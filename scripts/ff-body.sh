@@ -351,6 +351,12 @@ build_body() {
     echo "- **Hard cutover:** one atomic commit; no deferred work in scope."
     echo "- **Disposable-only autonomy:** \`N/A — no destroy/rebuild.\`"
     echo
+    echo "### Plan conformance"
+    echo
+    echo "**Winning candidate:** N/A — a pin wave moves gitlinks and touches no DESIGN requirement."
+    echo
+    echo "No DESIGN-governed surface — a pin wave moves gitlinks; no field, shape, kind, verb, capability or mechanism changes."
+    echo
     echo "---"
     echo
     echo "## Attribution"
@@ -705,6 +711,10 @@ if [ "${1:-}" = "--self-test" ]; then
   for want in "## Summary" "## How tested" "## Rulebook compliance" "## Change classification"; do
     grep -qxF "$want" "$tmp/body" || fail "body must carry the required heading '${want}'"
   done
+  grep -qxF "### Plan conformance" "$tmp/body" \
+    || fail "body must carry the R11 '### Plan conformance' block"
+  grep -qF "No DESIGN-governed surface —" "$tmp/body" \
+    || fail "the Plan conformance block must carry the no-DESIGN-surface line"
   grep -qxF "## Harness rulebook compliance" "$tmp/body" \
     && fail "the required heading is '## Rulebook compliance', never '## Harness rulebook compliance'"
   grep -q '^- \*\*Change class:\*\*' "$tmp/body" || fail "## Change classification must name the change class"
