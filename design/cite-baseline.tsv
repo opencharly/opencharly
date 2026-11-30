@@ -97,7 +97,6 @@ nested containerd and krun in a pod	layer-container-nesting/charly.yml	144-153	-
 NVIDIA CDI rootful and rootless	plugin-gpu/README.md	9-20	-	68caaa877662a84c
 pipeline run|validate|resume|schedule|agent|probe	plugin-pipeline/candy/plugin-pipeline/cli.go	140-143	runCLI	6d8d6ae5ea22056d
 pipeline run|validate|resume|schedule|agent|probe	plugin-pipeline/candy/plugin-pipeline/cli.go	177-186	runCLI	29a7e319164007fc
-pooled fan-out (lanes)	plugin-pipeline/candy/plugin-pipeline/workflowkit/graph_test.go	63-78	TestGraphEdgesKnowLanes	b7e72e987e95d087
 preempt status|restore	plugin-preempt/candy/plugin-preempt/command.go	26-58	runPreemptCLI	87ee3a388ee674a6
 refs:refs	plugin-refs/candy/plugin-refs/charly.yml	21-21	-	7e30172f1cc60303
 rootful vs rootless daemon	spec/schema/deploy.cue	163-167	#Deploy	76dfe733b294d4ec
