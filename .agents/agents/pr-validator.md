@@ -712,8 +712,9 @@ against the rule it now is.
     under item 11b (R12); a HIGH-RISK assumption (above all composition at the
     latest resolver-picked versions) is also proven on a `disposable: true` bed,
     not carried on a doc/code reading. ADE: EVERY new/changed candy ships a
-    non-empty `description:` AND a `plan:` with ≥1 deterministic `check:` step
-    (`charly box validate` hard-errors otherwise — confirm it was run).
+    non-empty `description:` AND a `plan:`; a `check:` step is OPTIONAL (DESIGN
+    D-VAL-1: no loader, validator or build rejects a candy for having none), and a
+    candy without one is proven only by the checks of the stacks that compose it.
     **SDD — the CUE-source mandate, enforced at 100% with ZERO tolerance**
     (the project rulebook "Schema Driven Design (SDD)"; detail in `/charly-internals:go`
     "Generation coverage"). CUE is the SINGLE source of every authored surface;

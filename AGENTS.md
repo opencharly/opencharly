@@ -17,12 +17,13 @@ a defect in one of them: fix it in the open, and say so. *Detail:* `/charly-inte
 **The ground-truth rules R0–R12 are the spine.** Every change is judged against them: by you
 before the push, and by the fresh `charly/pr-validator` after it. Every other section applies
 one or more of them, and its `Enforces:` line says which. Part I is the org-wide rulebook.
-Part II holds the rules for working in the umbrella, which is a *view* of the org: ~325
-submodules, each a real repo owned elsewhere. A subrepo's own `AGENTS.md` adds only rules
+Part II holds the rules for working in the umbrella, which is a *view* of the org: every
+submodule is a real repo owned elsewhere. A subrepo's own `AGENTS.md` adds only rules
 specific to that repo (`charly/AGENTS.md`: the charly core); it never replaces this file.
 History belongs only in `CHANGELOG/`.
 
-**The order of every change:** load the skills (R0) → RCA what you found (R1) → spike every
+**The order of every change:** claim the issue (Part II #6) → load the skills (R0) → RCA what you
+found (R1) → spike every
 candidate solution (R12) → check the winning plan against DESIGN (R11) → write the schema first
 if a shape changes (SDD) → implement the winning candidate → prove it (R7, ADE, R10) → land it.
 
@@ -150,8 +151,10 @@ maps to a rule here and to the skill that states its full criteria, so a BLOCK c
 an obligation you could read before the push. Use this table as your self-audit before the
 first push (`/charly-internals:git-workflow`, "The pre-validator self-audit"). A BLOCK that
 cites an obligation this rulebook does not state is an R1 rulebook defect.
-`scripts/check-validator-rule-map.mjs` (in `charly task verify`) keeps this table, the
-committed rulebook (`action-review/charly.yml`) and the live `AI_REVIEW_PROMPT` in step.
+`scripts/check-validator-rule-map.mjs` (in `charly task verify`) keeps the check IDS in step — this
+table's ids against the ids the committed rulebook defines, and every skill a row cites against the
+corpus. It compares ids and references, never the rulebook's prose, and it REPORTS a live
+`AI_REVIEW_PROMPT` that lags the committed copy as a re-sync pending.
 
 | Check | Verifies | Enforces | Full criteria |
 |---|---|---|---|
@@ -399,7 +402,7 @@ and everything the verdict asks for (a sign-off, every body change) is in place 
 *Enforces: R1, R6.* **When:** you write a PR body, issue, comment or commit, or need another
 session. **Do:** end it with the session footer — `*Agent: `<slug>` · <Harness> session
 `<session-id>`*` FIRST, the `Assisted-by:` trailer LAST — written by the ONE writer (`node
-scripts/gh/cli.ts footer`, or the `coord_footer` tool in OpenCode and pi); talk to other
+scripts/gh/cli.ts footer`) — never a hand-written one; talk to other
 sessions only through PR and issue comments that open with a coordination verb (Part II #7),
 on the threads of both sides. **Done when:** every item traces to its session. A local file, a
 chat or a memory note is never a coordination channel. *Detail:*
@@ -410,8 +413,9 @@ chat or a memory note is never a coordination channel. *Detail:*
 *Enforces: R1, R7.* **When:** work is bounded and independent, or you must wait. **Do:**
 delegate it to addressable agents and stay responsible for the briefs, the integration and the
 evidence; R1 uses a fresh root-cause-analyzer and landing a fresh independent `pr-validator`,
-never impersonated. Every wait has exactly one watcher — `node scripts/gh/cli.ts watch` — run as a
-managed background command, armed **before** the wait with **every event that wait requires**, and
+never impersonated. Every wait ON GITHUB has exactly one watcher — `node scripts/gh/cli.ts watch` —
+run as a managed background command (a bed, a long command or a stream is its own wait, never a
+second GitHub watcher), armed **before** the wait with **every event that wait requires**, and
 **re-armed after every wake, from which the session continues** (see
 [Continuous operation](#continuous-operation)). The event set is closed (`scripts/gh/lib/watch.ts`)
 and **all of it is mandatory wherever it applies**:
@@ -445,7 +449,8 @@ the wait requires**, and re-arming it after every wake, is **MANDATORY** (the cl
 [Agents, Workflows & Teams](#agents-workflows--teams)).
 **Done when:** the goal is complete and landed, or — and only then — a blocking question that the
 automatic RCA + spike loop (R1 + R12) could not settle has been put to the operator with the
-harness's operator-question tool (in Claude Code, `AskUserQuestion`), naming what was tried and the
+harness's operator-question tool (the one the harness provides for a question with choices),
+naming what was tried and the
 options. A free-text question, a status report, or silence are never the substitute for that tool,
 and the goal budget's ~80% stop (Part II #10) is itself such a question. This is a session-behaviour
 rule, not a diff property, so no validator check observes it; the operator's loop is its control.
@@ -481,44 +486,19 @@ clone-level hook — the umbrella's own — is installed once, in a clone of the
 
 Before declaring completion, answer every applicable item YES.
 
-- **R0:** every skill the dispatcher selects was loaded before the first tool action.
-- **R1:** every anomaly received a fresh RCA before remediation; every blocking finding is
-  fixed, and every blocker you filed is claimed by you; every non-blocking one is under
-  `## Filed issues`, RCA-complete and unclaimed; and every finding raised on the PR is fixed
-  or rebutted.
-- **R2–R5:** no duplication, no workaround, the product fixed before the prose, and no legacy
-  path or stale current documentation left (with the grep pasted).
-- **Volumes:** every volume's scope is fixed by its layer (`exclusive` default, `shared` only for
-  concurrency-safe content); no local entry restates `path` or `sharing`; a database directory is
-  never shared; no two instances place an exclusive volume at one host path.
-- **R6:** no unrelated or foreign work touched; no destructive git action, bypass or force-push.
-- **R7–R8:** the coverage fails without the change, the real changed source produced the
-  artifact under test, and live services ran live or skipped visibly.
-- **R9–R10:** the exact final-tree change-class gate passed with zero warnings, on a fresh
-  worktree-local build.
-- **R11:** every DESIGN requirement the change touches is cited and CONFORMED to, or filed as
-  design debt; the plan was mapped against DESIGN after the spike and before the first
-  implementation edit, and that map is in the body; no design was edited to fit the
-  implementation; host paths resolve through the one XDG resolver (D-STORE-1, D-STORE-11,
-  D-STORE-12).
-- **R12:** every plausible candidate solution was spiked before implementing, the diff
-  implements the working winner, and the round is pasted — or the body names its exemption.
-- **Pillars:** RDD proved every high-risk assumption on a live target, every changed candy's
-  `plan:` passes (ADE), and every changed shape was written in CUE first (SDD).
-- **Review:** every validator result and every comment was read in full before each push.
-- **Identity:** every body, comment and commit you authored ends with your session footer.
-- **Labels:** every issue you filed carries exactly one `category:` and one `type:` from
-  the org-wide closed sets, with its remedy/files named and its verified RCA; any issue you
-  closed had its labels confirmed against the merged PR; a two-category issue was split,
-  never double-labelled.
-- **Cutover:** the approved plan completed, with no hidden phase, TODO or substitute.
-- **Continuity:** every wait was armed with its matching watcher events (the closed set in
-  [Agents, Workflows & Teams](#agents-workflows--teams)), every wake was acted on, and the next wait
-  armed; no task ended in a report or an idle stop; any stop was the harness's operator-question tool,
-  backed by an automatic RCA + spike loop that could not settle the question.
-- **Landing:** every repository landed through one attributed squash commit, a fresh
-  independent validator, a protected merge and an immutable merge-time tag; every resolved issue
-  is closed, and every coordination thread you opened ends with `RESOLVED`.
+- **Every rule's `Done when` holds** for this change — R0's skills honored, R1's findings fixed or
+  filed, R5's sweep pasted, R7–R10's proof on the final tree, R11's map in the body, R12's round
+  pasted.
+- **Volumes:** every volume's scope is fixed by its layer, a database directory is never shared, and
+  no two instances place an exclusive volume at one host path (D-VOL-1).
+- **Scope:** nothing unrelated or foreign was touched; every wait was armed and re-armed, every
+  wake acted on; every issue filed is labelled and every resolved one is closed.
+- **Landing:** one attributed squash commit per repository, a fresh independent validator, a
+  protected merge, an immutable merge-time tag, and `RESOLVED` on every claim.
+
+This list used to restate R0–R12 bullet by bullet. That was the duplication
+opencharly/opencharly#1206 removes; the RULES are the checklist, and only the items no rule covers
+are written out here.
 
 # Part II — Umbrella rules
 
@@ -548,7 +528,8 @@ Before declaring completion, answer every applicable item YES.
     this repo declares. The `distro-*` paths are EDGES — each equals `charly`'s own `box/*` gitlink —
     so `charly` advances first. A wave's order is ff → init → verify, and while it runs no other
     git command runs in that worktree. **Done when:** every pin is at the tip its intent names;
-    `charly task verify` FAILS on a pin that is behind, and no tag is consulted anywhere. *Detail:*
+    `charly task verify` FAILS on a pin that is behind, and no tag is consulted to decide a pin's
+    currency (a tag records the merge; it is never a pin's input). *Detail:*
     `/charly-internals:git-workflow` (`references/pin-intent-and-currency.md`, umbrella mechanics).
 
 4. **Read the subrepo's own rulebook first.** *(R0)* **When:** before acting in a subrepo.
@@ -578,9 +559,9 @@ Before declaring completion, answer every applicable item YES.
    closed: `WAITING` is the blocked side and `HOLDING` the blocking side. The latest `OWNING`
    wins. Takeover is comment-first — no comment, no takeover, ever; the takeover window is 60
    minutes without a completed `charly/pr-validator` run. A maintainer sign-off counts only from
-   `atrawog`/`aitrawog` — the posting ACCOUNT is the entire gate — and never on an agent's own
-   initiative. A PR the validator auto-closes after `AI_REVIEW_AUTO_CLOSE_AFTER`, default 5 (read
-   it: `opencharly/charly` sets 20), continues in a new PR: the old one gets `RESOLVED —
+   the configured maintainer set (the `AI_REVIEW_MAINTAINER` org variable) — the posting ACCOUNT is
+   the entire gate — and never on an agent's own initiative. A PR the validator auto-closes after
+   the configured round limit continues in a new PR: the old one gets `RESOLVED —
    superseded by #<n>`. **Done when:** no claimed branch was pushed without a handover, a
    takeover or an operator sign-off. *Detail:* `/charly-internals:git-workflow`
    (B2b.1).
@@ -607,13 +588,9 @@ Before declaring completion, answer every applicable item YES.
     OVER` or question to your slug is answered before your next push. *Detail:*
     `/charly-internals:git-workflow` (B2b.1).
 
-12. **Continuous operation in umbrella sessions.** *(R1, R10)* **When:** a session works a multi-step
-    plan in the umbrella. **Do:** act on every wake (a watcher's verdict, a merge, a check run, a
-    delegated result) and arm the next wait; never end a task with a report while actionable work
-    remains; ask the operator with the harness's operator-question tool only when the automatic
-    RCA + spike loop cannot settle a blocking question. **Done when:** the plan is landed, or that
-    question has been asked and answered. *Detail:* [Continuous operation](#continuous-operation) in
-    Part I, `/charly-internals:agents`.
+12. **Continuous operation in umbrella sessions.** *(R1, R10)* Part I's
+    [Continuous operation](#continuous-operation) is the rule; in the umbrella it binds every
+    multi-step plan, with no separate copy here.
 
 ## Where things are documented
 
