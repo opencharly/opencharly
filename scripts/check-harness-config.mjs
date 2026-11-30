@@ -64,6 +64,7 @@
 
 import { existsSync, lstatSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { spawnSync } from "node:child_process";
+import { corpusTag } from "./lib/corpus-tag.mjs";
 import { fileURLToPath } from "node:url";
 import { dirname, join, resolve } from "node:path";
 import { CLAUDE_CATALOG, CORPUS_NEEDS, corpusSkipReason } from "./lib/corpus.mjs";
@@ -338,9 +339,13 @@ if (argv.includes("--self-test")) {
     // (a) INVARIANT: a row pointing at a skill that does not exist (a dangling
     //     `/charly-<family>:<skill>` ref — the docs build treats that as a hard error).
     ["marketplace/DISPATCHER.md", (p) => writeFileSync(p, readFileSync(p, "utf8").replace(/^\| .+ \| `\/charly-internals:git-workflow` \|$/m, "| a dropped row | `/charly-internals:no-such-skill` |")), "every DISPATCHER.md row resolves", "9 (a row must resolve to a real skill — the dangling-ref arm)", true],
-    // (b) RATCHET: deleting a row leaves its skill unrouted, pushing the count past the
-    //     ceiling. This is the arm that makes the gate able to fail at all.
-    ["marketplace/DISPATCHER.md", (p) => writeFileSync(p, readFileSync(p, "utf8").replace(/^\| .+ \| `\/charly-check:check` \|$\n/m, "")), "dispatcher coverage ratchet holds", "9 (the ratchet — dropping a row must FAIL, or the gate cannot notice coverage loss)", true],
+    // (b) RATCHET: deleting rows leaves their skills unrouted, pushing the count past the ceiling.
+    //     This is the arm that makes the gate able to fail at all — so it must not depend on the
+    //     TREE's slack. A single-row mutation only bites while the tree sits AT the ceiling; the
+    //     2026-11-28 corpus advance left one row of slack (173 unrouted against a 174 ceiling) and
+    //     the arm went green-when-mutated, i.e. a control that could not fail. Dropping EVERY row is
+    //     data-independent: unrouted becomes the whole corpus, which no ceiling can admit.
+    ["marketplace/DISPATCHER.md", (p) => writeFileSync(p, readFileSync(p, "utf8").replace(/^\| .+ \| `\/charly-[^`]+` \|$\n/gm, "")), "dispatcher coverage ratchet holds", "9 (the ratchet — dropping the rows must FAIL, or the gate cannot notice coverage loss)", true],
     // (c) INVARIANT: a skill the hand-curated AGENTS.md table routes to must exist in the corpus.
     ["AGENTS.md", (p) => writeFileSync(p, readFileSync(p, "utf8").replace("`/charly-internals:git-workflow`", "`/charly-internals:no-such-skill`")), "every skill a root .md routes to resolves", "9 (a root-document route must resolve — the hand-curated-table arm)", true],
     [".opencode/agent/root-cause-analyzer.md", (p) => writeFileSync(p, readFileSync(p, "utf8").replace("marketplace/internals/agents/root-cause-analyzer.md", "marketplace/internals/agents/no-such-agent.md")), "every opencode agent pointer names an existing corpus definition", "9 (a dangling corpus-agent pointer must FAIL)"],
@@ -811,26 +816,15 @@ ok(existsSync(join(root, ".dsh/watch.items")), ".dsh/watch.items (the DSH watch 
   const pin = (Array.isArray(settings.packages) ? settings.packages : [])
     .map((p) => /^git:github\.com\/opencharly\/marketplace@(.+)$/.exec(String(p)))
     .find(Boolean);
-  const corpus = join(root, "marketplace");
   if (!pin) {
     ok(false, ".pi/settings.json pins the marketplace skill corpus (a git package on `packages`)");
-  } else if (!existsSync(join(corpus, ".git"))) {
-    pass(
-      `marketplace/ is not checked out in ${root} — the pi package pin currency check skipped (the registration assertion above still holds)`,
-    );
   } else {
-    // The corpus tag THIS tree pins: the nearest tag reachable from the submodule's HEAD. The
-    // remote is not asked — the pi package must be the corpus this tree carries, never the newest
-    // one published, and a gate that reaches the network is not a gate.
-    const described = spawnSync("git", ["describe", "--tags", "--abbrev=0", "HEAD"], {
-      cwd: corpus,
-      encoding: "utf8",
-    });
-    const tag = (described.stdout ?? "").trim();
-    if (described.status !== 0 || tag === "") {
-      pass(
-        `marketplace/ carries no reachable tag in ${root} — the pi package pin currency check skipped (the registration assertion above still holds)`,
-      );
+    // The corpus tag THIS tree pins — read by the ONE library the DERIVATION also writes from
+    // (`scripts/lib/corpus-tag.mjs`), so the gate and `charly task ff` cannot disagree
+    // (opencharly/opencharly#1344).
+    const { tag, reason } = corpusTag(root);
+    if (tag === "") {
+      pass(`${reason} — the pi package pin currency check skipped (the registration assertion above still holds)`);
     } else {
       ok(
         pin[1] === tag,
