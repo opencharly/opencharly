@@ -465,14 +465,17 @@ The playbook:
    (one bed at a time), while different token groups and the no-token pool
    run in parallel.
 
-   **A POD never declares `requires_exclusive:`.** A pod's GPU claim is
+   **A pod never declares `requires_exclusive:` for a GPU or host device.** A pod's GPU claim is
    `requires_shared: [nvidia-gpu]`, which is REFCOUNTED: the arbiter flips the
    IOMMU group vfio → nvidia+CDI at the FIRST claimant and back only when the
    LAST releases, so any number of pods run CONCURRENTLY on the card (subject
    to VRAM). On this repo, `check-cachyos-{comfyui,immich}-pod` and every
    other GPU pod bed are `requires_shared`, so they run concurrently — they
-   are NOT a serial group. A pod bed declaring `requires_exclusive:` is an
-   R1 defect: change it to `requires_shared`. `test-lock` =
+   are NOT a serial group. A pod bed declaring `requires_exclusive:` on a GPU
+   or host device is an R1 defect: change it to `requires_shared`. The
+   synthetic `test-lock` arbiter beds are the one exception: they claim a
+   selector-less test token exclusively to exercise the preempt path itself
+   and touch no device. `test-lock` =
    {`check-preempt-arbiter-pod`, `check-preempt-live-pod`} is genuinely
    exclusive (serial). A read-only GPU detection bed (`check-gpu-local`,
    `charly vm gpu status`) declares no token → parallel pool.
