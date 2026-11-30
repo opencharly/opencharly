@@ -222,6 +222,7 @@ the generated table has no row for. *Detail:* `/charly-internals:skills`,
 | Container lifecycle / status / config (`charly config`, `charly status`, `charly start/stop/remove`) | `/charly-core:charly-config` |
 | Health / dependency / hardware diagnosis (`charly doctor`) | `/charly-core:charly-doctor` |
 | `charly deploy add/del` / pod or container deploys | `/charly-core:deploy` |
+| Volume sharing (`sharing:`), a shared cache/model store vs a per-instance database/state, multiple instances of one pod (`<base>/<instance>`), a local `volume:` placement (`type`/`host`, incl. encrypted) | `/charly-core:deploy`, `/charly-image:layer`, `/charly-pod-verbs:volume`, `/charly-internals:design` |
 | `charly clean` / `keep_images` / `keep_check_runs` / image-tag pruning / `.check` run cleanup | `/charly-core:clean` |
 | Secrets / `charly secrets` / Secret Service / GPG `.secrets` | `/charly-build:secrets` |
 | Editing a box (`box/<name>/charly.yml`) / box composition | `/charly-image:image` |
@@ -263,6 +264,23 @@ unit runs as the image user under `UserNS=keep-id`, and a GPU stays a CDI device
 derived devices-only spec. **Done when:** no unit carries `userns=host` with `User=0:0`, and no
 `HOME`/`XDG_*` is pinned to compensate. *Detail:* `/charly-distros:cdi`,
 `/charly-automation:enc`, `/charly-internals:xdg`.
+
+## Volume sharing and local placement
+
+*Enforces: R7, R11.* **When:** you author or change a volume, its sharing, or a deployment's local
+placement; or you run more than one instance of a pod. **Do:** declare the volume's container
+`path` and its `sharing` in the LAYER (`charly.yml` candy/box) — `exclusive` (the default) for
+single-writer content (a database, an index, writable state), `shared` for content every deployment
+of the box may mount (a package cache, a model store, read-mostly data). The LOCAL deploy entry
+only places a **declared** volume: its backing `type` (`volume` | `bind` | `encrypted`) and, for a
+bind, the `host` where it lives on this host. The local entry never restates the container path or
+the sharing, and never adds a volume. Sharing is orthogonal to backing: any backing — including an
+encrypted store — may be exclusive or shared. A second instance is `<base>/<instance>`: it gets its
+own exclusive volumes and mounts the box's shared ones. **Done when:** no shared volume carries
+single-writer content; no local entry carries `path` or `sharing`; every deployment of a box mounts
+the same shared store; removing one instance never deletes a shared volume. *Detail:*
+`/charly-core:deploy`, `/charly-image:layer`, `/charly-pod-verbs:volume`,
+`/charly-internals:design`.
 
 ## Candyboxing
 
@@ -502,6 +520,9 @@ Before declaring completion, answer every applicable item YES.
   or rebutted.
 - **R2–R5:** no duplication, no workaround, the product fixed before the prose, and no legacy
   path or stale current documentation left (with the grep pasted).
+- **Volumes:** every volume's scope is fixed by its layer (`exclusive` default, `shared` only for
+  concurrency-safe content); no local entry restates `path` or `sharing`; a database directory is
+  never shared; no two instances place an exclusive volume at one host path.
 - **R6:** no unrelated or foreign work touched; no destructive git action, bypass or force-push.
 - **R7–R8:** the coverage fails without the change, the real changed source produced the
   artifact under test, and live services ran live or skipped visibly.
