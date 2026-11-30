@@ -118,6 +118,13 @@ _capture: {filesystem: {}, process: {}} @vocab(core)
 _captureWord: [for w, _ in _capture {w}]
 _leaseMode: {shared: {}, exclusive: {}} @vocab(core)
 _leaseModeWord: [for w, _ in _leaseMode {w}]
+// A volume's sharing (D-VOL-1): `exclusive` is one stored directory per realized deployment;
+// `shared` is one stored directory per box, mounted by every deployment of it.
+_volumeSharing: {exclusive: {}, shared: {}} @vocab(core)
+_volumeSharingWord: [for w, _ in _volumeSharing {w}]
+// The local backing a deployment may choose for a declared volume (D-VOL-2).
+_volumeBacking: {volume: {}, bind: {}, encrypted: {}} @vocab(core)
+_volumeBackingWord: [for w, _ in _volumeBacking {w}]
 _transport: {tcp: {}, udp: {}} @vocab(core)
 _transportWord: [for w, _ in _transport {w}]
 _protocol: {http: {}, mcp: {}, grpc: {}} @vocab(core)
@@ -334,7 +341,7 @@ _subsystemDefaultDriver: {for k, _ in _subsystem {(k): [for w, r in _driver if r
 // inside CUE, so these lists are written out; design-consistency.sh checks them against the
 // definitions.
 _candyField: ["description", "from", "step", "require", "need", "use", "provide", "package", "os_override", "file", "package_repo", "path_append", "var", "service", "user", "volume", "export", "module", "packaging", "platform", "build_with", "entrypoint", "tag", "capture"]
-_deployField: ["description", "step", "disposable", "preemptible", "update_gate", "concurrency", "instrument", "ephemeral", "need", "use", "provide", "require", "create", "connect", "from", "publish", "node_selector", "node", "config", "env", "install_opt", "default_namespace", "admission_policy", "kubeconfig_context", "storage", "ingress", "image_default", "pod_default", "kubeconfig", "kubevirt", "label", "annotation"]
+_deployField: ["description", "step", "disposable", "preemptible", "update_gate", "concurrency", "instrument", "ephemeral", "need", "use", "provide", "volume", "require", "create", "connect", "from", "publish", "node_selector", "node", "config", "env", "install_opt", "default_namespace", "admission_policy", "kubeconfig_context", "storage", "ingress", "image_default", "pod_default", "kubeconfig", "kubevirt", "label", "annotation"]
 
 _kindWord: [for w, _ in #KindAlt {w}]
 _verbWord: [for w, _ in #VerbAlt {w}]
@@ -429,8 +436,9 @@ _reserved: strings.Join(list.Concat([_kindWord, _deploymentKindWord]), "|")
 }
 
 #PackageRepo: {url!: #Url, gpgkey?: #Url}
-// A persistent directory; `encrypted` is granted by the kind as an encrypted filesystem (M4).
-#Volume: {path!: #AbsPath, encrypted: *false | bool}
+// A persistent directory; `sharing` is its data contract (D-VOL-1). The local backing and the
+// host location are the deployment's placement (D-VOL-2), never the candy's.
+#Volume: {path!: #AbsPath, sharing: *"exclusive" | or(_volumeSharingWord)} // D-VOL-1
 #Export: {path!: #AbsPath, mode?: #FileMode}
 // A pinned download: a disk source, an iso source, a downloaded or extracted file.
 #Download: {url!: #Url, sha256!: #Sha256}
@@ -662,6 +670,9 @@ _leasableWord: [for w, r in _capability if r.lease {w}]
 	harness_check: #StepAlt.harness_check
 }
 #LabelStep: or([for _, a in #LabelStepAlt {a}])
+// The resolved volumes the artifact carries. `sharing` rides the label because a pulled
+// artifact is read from labels alone (D-CANDY-4); an absent value means exclusive.
+#LabelVolume: {name!: #Name, path!: #AbsPath, sharing?: or(_volumeSharingWord)}
 #Labels: {
 	box!:     #Ref            // the box's identity (D-NEST-4)
 	release?: #Release        // the release of the project it was built from, when it has one
@@ -671,6 +682,7 @@ _leasableWord: [for w, r in _capability if r.lease {w}]
 	use?:     #Use
 	provide?: #Provide
 	step?:    [...#LabelStep]
+	volume?:  [...#LabelVolume]
 }
 // D-DEP-8: a deployment's checks observe the deployment.
 #DeploymentStepAlt: {
@@ -994,9 +1006,17 @@ _permissionWord: [for w, _ in _permission {w}]
 	need?:        #Need
 	use?:         #Use
 	provide?:     #Provide // what it sets for its box and the nodes inside it (D-CAP-3)
+	volume?:      [...#VolumePlacement] // how this host places the box's declared volumes (D-VOL-2)
 }
 #Instrument: {record!: or(_recorderWord)}
 #Ephemeral: {ttl!: #Duration}
+// How a deployment places a volume its box declares (D-VOL-2): the local backing and the host
+// location. It never restates the container path or the sharing.
+#VolumePlacement: { // D-VOL-2
+	name!: #Name
+	type?: or(_volumeBackingWord)   // volume | bind | encrypted
+	host?: #AbsPath                 // where it is mounted on this host
+}
 // What a deployment kind takes inside its body: `require:` candies (D-DEP-2).
 #ContentFields: {require?: #RefSet @ref(candy)} // D-DEP-2
 

@@ -1,0 +1,9 @@
+# rule: D-VOL-2
+# expect: node.x.pod.volume.0.type: conflicting values "bind" and "zfs"
+x:
+  pod:
+    description: A pod whose local placement names an unknown backing.
+    from: b
+    volume:
+      - name: data
+        type: zfs
