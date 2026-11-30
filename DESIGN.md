@@ -1034,6 +1034,8 @@ owner's tests.
 | D-VAL-14 | A node names a capability at most once: under `need:` or under `use:`, never both (D-CAP-1). | core | `rules.cue` |
 | D-VAL-15 | Two endpoints of one stack never have the same address — the same port, transport, protocol, host and path (D-CAP-8); the error names both. | core | `rules.cue` |
 | D-VAL-16 | Every kind and verb word a document writes is served by a plugin its `plugin:` declares, or by a plugin candy of the same document (D-PLUG-4); the error names the word and the plugin that owns it. | core | `rules.cue` |
+| D-VAL-17 | A deployment's `volume:` entry names a volume its box declares; it carries only the local backing (`type`) and the host location (`host`), never the container `path` or the `sharing`, and a `bind` entry states `host`. An undeclared name, or either restated field, is invalid. | container plugin | — |
+| D-VAL-18 | When `exclusive` volumes name the same host path, the configuration warns, naming both deployments and the path, rather than failing: the operator may be mid-migration, and the warning says to declare the volume `shared` in the box if that is intended. | container plugin | — |
 
 The other requirements that need the whole load are stated where their concept lives and checked
 by core: a name defined twice (§11.2 rule 2), an undeclared or unused plugin word (D-PLUG-4,
@@ -1396,7 +1398,7 @@ release:
 | `var` | a candy's declared variables, `NAME` (an uppercase identifier) to value; a step's `${NAME}` is substituted from `var` ∪ the auto-exported set (§11), and the same map rides the candy's metadata so a bed's runner can supply it |
 | `service` | services by name |
 | `user` | users by name |
-| `volume` | persistent directories by name, each optionally `encrypted` |
+| `volume` | persistent directories by name, each with its container `path` and `sharing` (D-VOL-1) |
 | `export` | files a deployment hands back to the operator, by name |
 | `module` | makes the candy a plugin (§4.1) |
 | `packaging` | native-package metadata for charly's own packages, owned by the operations plugin; it declares only the packages core needs (D-CANDY-6) |
@@ -1742,6 +1744,7 @@ the definition the concern is authored in — the label contract adds no shape o
 | `use` | the union of its stack's uses (`#Use`) |
 | `provide` | its stack's provides (`#Provide`) |
 | `step` | its stack's checks, each with its phase written out (`#LabelStep`) |
+| `volume` | its resolved volumes: name, container path and `sharing` (`#LabelVolume`) |
 
 The labels of a box built from a web-server candy, decoded, each under its word:
 
@@ -1774,11 +1777,15 @@ step:
           endpoint: web
           body:
               contains: hello
+volume:
+    - name: models
+      path: /models
+      sharing: shared
 ```
 
 | ID | Requirement |
 |---|---|
-| D-CANDY-8 | An artifact carries exactly the labels of the `#Labels` table, each the OCI label `ai.opencharly.<word>` of its word and each value the JSON encoding of that concern's authoring definition; a concern the stack does not have has no label, and no other `ai.opencharly.` label exists. |
+| D-CANDY-8 | An artifact carries exactly the labels of the `#Labels` table, each the OCI label `ai.opencharly.<word>` of its word and each value the JSON encoding of that concern's authoring definition; a concern the stack does not have has no label, and no other `ai.opencharly.` label exists. The `volume` label carries the resolved list (`#LabelVolume`), each entry carrying the volume's name, container path and sharing. |
 | D-CANDY-9 | A label carries checks only (`#LabelStep`): the install steps are already in the artifact. The build writes every check's phase out, the default of D-VERB-7 included, so reading a label needs neither the project nor the defaults. |
 
 ## 17. Deployments
@@ -1816,6 +1823,7 @@ Every deployment kind takes these fields:
 | `need` | capabilities that MUST be set, including host capabilities (§9) |
 | `use` | capabilities that CAN be set (§8) |
 | `provide` | capabilities it sets for its box and the nodes inside it (§8.2) |
+| `volume` | how this host places each volume the box declares: the local backing and the host location (§17.8) |
 
 `pod` and `vm` are created with these (D-DEP-1, D-DEP-7):
 
@@ -2379,6 +2387,85 @@ VNC or SPICE, its keys and its pointer), `forward` (a port) and `power`. The dep
 |---|---|
 | D-VENUE-1 | An interaction with a deployment is one access of its venue, reached through the one deployment command set (§22) and `venue_exec`; no kind, driver or application has an interaction path of its own. |
 | D-VENUE-2 | A venue declares the accesses it serves (`#VenueFields`). An access it lacks — a microVM venue serves no `exec` — is refused naming the venue, never emulated, and a step that needs it is a load error (D-VAL-12). |
+
+### 17.8 Volume sharing and local placement
+
+A volume is authored in the candy and placed by the deployment, and each file owns one half. The
+candy's `charly.yml` declares the container path and the sharing. The local `charly.yml` places
+that declared volume on this host: the backing and the host location. Neither restates the
+other's half; a local entry never carries a `path` or a `sharing`, and it never introduces a
+volume the box does not declare.
+
+<!-- schema: #Volume -->
+| Field | Meaning |
+|---|---|
+| `path` | the container path the volume is mounted at |
+| `sharing` | `exclusive` (default) or `shared` (D-VOL-1) |
+
+<!-- schema: #VolumePlacement -->
+| Field | Meaning |
+|---|---|
+| `name` | the declared volume's name |
+| `type` | the local backing: `volume`, `bind` or `encrypted` |
+| `host` | where the volume is mounted on this host; required for `bind` |
+
+<!-- example: volume-contract uses-context -->
+```yaml
+vol-share-models:
+    description: A model store and an archive every deployment of the box may share.
+    volume:
+        models: {path: /models, sharing: shared}
+        archive: {path: /archive, sharing: shared}
+    step:
+        - check: the model store is mounted
+          file: {path: /models}
+vol-share-box:
+    description: A box that carries the shared model store and archive.
+    from: arch.arch-image
+    require: [vol-share-models]
+```
+
+<!-- example: volume-placement uses-context -->
+```yaml
+vol-share-one:
+    pod:
+        description: One deployment of the model server.
+        from: vol-share-box
+        volume:
+            - name: models
+              type: bind
+              host: /srv/models
+            - name: archive
+              type: encrypted
+              host: /srv/archive
+```
+
+`sharing: exclusive` gives each realized deployment instance its own stored directory; a
+`sharing: shared` volume is one stored directory per box, so every deployment of that box mounts
+the same one. A shared volume's content must be safe for concurrent use: a package cache or a
+model store is shared, while a database, an index or any writable state is exclusive. Sharing is
+orthogonal to the local backing: a volume can be an engine-managed named volume, a bind or an
+encrypted store, and any of those can be exclusive or shared. An encrypted store shared by a box
+is one box-scoped cipher and plain directory, mounted once and shared by every deployment of it.
+
+The realized identity is derived, never authored. An exclusive named volume is
+`charly-<deployment>[-<instance>]-<name>`, and a shared one is
+`charly-shared-<box>-<name>`; the `charly-shared-` prefix is reserved, so a deployment whose own
+identity would collide with it is an error rather than a silent leak into a shared store. An
+explicit `host:` says where the bytes live and never decides the sharing.
+
+A box can be deployed more than once: `<base>/<instance>` is one realized deployment. Each gets
+its own ports, state and exclusive volumes, while shared volumes are common. Removing one
+deployment never deletes a shared volume, and `charly volume reset` refuses a shared volume while
+another deployment of the box is configured. Seeding a shared volume is no-clobber and
+serialized, so a later configuration never overwrites files already present.
+
+| ID | Requirement |
+|---|---|
+| D-VOL-1 | A candy volume declares a container `path` and a `sharing`: `exclusive` (the default) is one stored directory per realized deployment instance, and `shared` is one stored directory per box, mounted by every deployment of that box. Shared content tolerates concurrent use (a cache or a model store); single-writer content (a database, an index, writable state) is exclusive. |
+| D-VOL-2 | A deployment places a volume its box declares with a local `volume:` entry: its backing (`type`: `volume`, `bind` or `encrypted`) and the host location (`host`). The entry never restates the container path or the sharing, never introduces a volume the box does not declare, and a `bind` entry states `host`. Sharing is orthogonal to backing: any backing, an encrypted store included, may be exclusive or shared. |
+| D-VOL-3 | A realized exclusive named volume is `charly-<deployment>[-<instance>]-<name>`; a shared one is `charly-shared-<box>-<name>`, and the `charly-shared-` prefix is reserved. A box deployed as `<base>/<instance>` has its own ports, state and exclusive volumes; shared volumes are common. Removing one deployment never deletes a shared volume, and `charly volume reset` refuses a shared volume while another deployment of the box is configured. |
+| D-VOL-4 | Seeding a shared volume — engine-managed, bind or an encrypted store's plain directory — is no-clobber and serialized; a later configuration never overwrites files already present. |
 
 ## 18. Names, references and fetching
 

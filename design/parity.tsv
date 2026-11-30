@@ -153,7 +153,7 @@ verb:dns	verb	plugin-dns	kept	M7	§23 D-VERB-6	fact verb `dns`	candy manifest pr
 verb:dsh	verb	plugin-dsh	non-first-party	M7	D-PLUG-7 D-VERB-6	`dsh.<verb>` or `http`/`command`	candy manifest providers
 verb:egress	verb	plugin-egress	merged	M4	D-ROLE-3	an `api` the deployment plugins call to validate what they write	candy manifest providers
 verb:emit	verb	plugin-pipeline	merged	workflow	§22	a `command` step running `box build --emit`	candy manifest providers
-verb:enc	verb	plugin-enc	merged	M4	§16.1 §17.1	`volume: {encrypted: true}`, granted by the kind	candy manifest providers
+verb:enc	verb	plugin-enc	merged	M4	§16.1 §17.1	a `volume:` placement with `type: encrypted`, chosen by the deployment	candy manifest providers
 verb:file	verb	plugin-file	kept	M7	§23 D-VERB-6	fact verb `file`	candy manifest providers
 verb:file-parity	verb	plugin-task	retired	M7	D-LAW-2	zero corpus uses	candy manifest providers
 verb:firecracker	verb	plugin-firecracker	merged	M3	D-DRV-3	the `firecracker` driver row; its state through `status`	candy manifest providers
