@@ -4,7 +4,7 @@
 // assertions over the SHIPPED code (comments stripped), plus a real TypeScript parse, each
 // proven to FAIL by a mutation.
 //
-// Why it exists (R2). The tool once carried its own `gh` shell-outs, its own classifier and
+// Why it exists (C4). The tool once carried its own `gh` shell-outs, its own classifier and
 // its own 60 s poll loop — a fourth watcher, with five measured defects of its own. It is now
 // a BINDING of the ONE engine (`scripts/gh/lib/watch.ts`, opencharly/opencharly#1140), whose
 // behaviour `scripts/check-gh-tools.mjs` tests. This gate holds the binding to that shape:
@@ -55,7 +55,7 @@ function check() {
   const raw = readFileSync(file, "utf8");
   const code = stripComments(raw);
 
-  // 0. PARSE (R1: a regex gate cannot see an unparseable extension).
+  // 0. PARSE (C1: a regex gate cannot see an unparseable extension).
   const parseErr = parseTypeScript(raw);
   if (parseErr) fail(`${REL} parses as TypeScript (${parseErr})`);
 

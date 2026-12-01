@@ -207,19 +207,19 @@ $ true
 \`\`\`
 
 ## Rulebook compliance
-- **R0 — skills first:** fixture.
-- **R1 — RCA every anomaly:** N/A — no anomaly in this fixture.
-- **R2 — no duplication:** fixture.
-- **R3 — no workarounds:** fixture.
-- **R4 — fix the product first:** fixture.
-- **R5 — delete legacy completely:** fixture.
-- **R6 — git safety:** fixture.
-- **R7 — prove behaviour, not compilation (+ emitted artifacts):** fixture.
-- **R8 — live or skip:** fixture.
-- **R9 — binary equals source:** fixture.
-- **R10 — fresh disposable proof:** fixture.
-- **R11 — conform to DESIGN:** fixture.
-- **R12 — spike before implementing:** fixture.
+- **C0 — skills first:** fixture.
+- **C1 — RCA every anomaly:** N/A — no anomaly in this fixture.
+- **C4 — no duplication:** fixture.
+- **C5 — no workarounds:** fixture.
+- **C7 — fix the product first:** fixture.
+- **C6 — delete legacy completely:** fixture.
+- **C12 — git safety:** fixture.
+- **C8 — prove behaviour, not compilation (+ emitted artifacts):** fixture.
+- **C9 — live or skip:** fixture.
+- **C10 — binary equals source:** fixture.
+- **C11 — fresh disposable proof:** fixture.
+- **C3 — conform to DESIGN:** fixture.
+- **C2 — spike before implementing:** fixture.
 
 ### Plan conformance
 **Winning candidate:** N/A — a test fixture, no candidate to spike.
@@ -869,7 +869,7 @@ if (argv.includes("--self-test")) {
     // The fourth body leg: the CLAIMS check. Without it, the hook reads the body's FORM
     // and its STRUCTURE and never its CLAIMS -- and a body can pass both while saying a
     // thing the tree refuses. The mutation deletes the leg's call and asserts that the
-    // gate notices; a deletion that leaves every test green is the R10 gap this arm
+    // gate notices; a deletion that leaves every test green is the C11 gap this arm
     // exists to close.
     [
       "the claims leg is deleted",

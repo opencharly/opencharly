@@ -14,7 +14,7 @@
 #   3. bring every module STORE up to the new pins (`init-submodules.sh --stores`, into the
 #      clone's common git dir), so the pre-push DESIGN gate can read every pin;
 #   4. materialize the working set in the worktree (`init-submodules.sh`);
-#   5. build the worktree's own `charly/bin/charly` (R9 — never the main clone's binary).
+#   5. build the worktree's own `charly/bin/charly` (C10 — never the main clone's binary).
 #
 # Usage: bash scripts/new-worktree.sh <slug>
 #        CHARLY_WORKTREE_SLUG=<slug> charly task worktree

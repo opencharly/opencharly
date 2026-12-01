@@ -5,7 +5,7 @@
 // WHY THIS EXISTS (opencharly/opencharly#810, review round 1). That change moved the rule
 // out of the umbrella: the umbrella's reconciler carried a SECOND implementation of the
 // `!`-marker relation (`scripts/check-pr-body-diff.mjs`'s marker arm) and the corpus's
-// `scripts/pr_body_lint.py` carried the first. R2 forbids two implementations of one
+// `scripts/pr_body_lint.py` carried the first. C4 forbids two implementations of one
 // behaviour, so the umbrella's copy was deleted — and the review named the two things that
 // deletion alone does NOT prove:
 //
@@ -14,7 +14,7 @@
 //     canonical linter is the one that now runs. A PR body that says "the linter checks
 //     this" is a claim in prose, not a control.
 //
-//   FINDING 5 — "R7 is not met": the change deleted the arm's self-test arms and added no
+//   FINDING 5 — "C8 is not met": the change deleted the arm's self-test arms and added no
 //     committed test that fails if the arm comes BACK. A cutover with no regression check
 //     is a cutover that can be silently undone.
 //
@@ -80,7 +80,7 @@ const skip = (m) => console.log(`  SKIP  ${m}`);
 
 // --- ARM 1: the retired arm's identifiers ----------------------------------------
 //
-// The five names the deleted arm defined. They are the KEY SET of the R5 sweep: the claim
+// The five names the deleted arm defined. They are the KEY SET of the C6 sweep: the claim
 // is "the umbrella's second copy of the rule is gone", and a claim keyed by a NAME is only
 // as good as the names it carries. This file holds them, so the sweep is committed rather
 // than written into a PR body, and this file excludes ITSELF from the sweep (a gate that
@@ -105,7 +105,7 @@ const RETIRED_RE = new RegExp(`\\b(?:${RETIRED.join("|")})\\b`);
 // description stops naming a case the self-test still exercises.
 //
 // The retired wording is NOT quoted here, and deliberately so: a quotation is a COPY of the
-// retired phrasing, and R5 deletes copies in the same phase that names the new wording.
+// retired phrasing, and C6 deletes copies in the same phase that names the new wording.
 // This comment says HOW MANY cases the old description named; the CASE list below says
 // what each case is. (Round 1 of opencharly/opencharly#812 quoted the old phrasing here,
 // and the claim-keyed sweep could not see it — a retired phrasing that survives a line
@@ -357,7 +357,7 @@ function descriptionArm(dir) {
   return false;
 }
 
-// --- the self-test: every arm must be able to go RED (R7) ---------------------------
+// --- the self-test: every arm must be able to go RED (C8) ---------------------------
 
 function linterFixture(body) {
   const dir = mkdtempSync(join(tmpdir(), "charly-bang-linter-"));

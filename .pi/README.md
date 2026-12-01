@@ -16,7 +16,7 @@ startup warnings (`pi --approve`).
 | `mcp.json` | Native pi MCP: the remote `deepwiki` server. |
 | `extensions/charly-gates.ts` | The git gates (`pre-commit`/`pre-push`), SOUL + condensed-rule injection, and the `charly_load_skills` / worktree tools. |
 | `extensions/github-pr-status.ts` | `gh_pr_status` — a one-shot read of each PR's state and verdict, through the shared engine. |
-| `extensions/watch.ts` | The wake binding: arms the ONE watcher (`node scripts/gh/cli.ts watch` from `.pi/watch.items`, `scripts/check-bed-watch.sh` for R10 beds) and delivers every event as a user turn. |
+| `extensions/watch.ts` | The wake binding: arms the ONE watcher (`node scripts/gh/cli.ts watch` from `.pi/watch.items`, `scripts/check-bed-watch.sh` for C11 beds) and delivers every event as a user turn. |
 | `watch.items` | The pi GitHub watch list — comment-only, so the watcher is INERT until armed. |
 | `extensions/question.ts` | The `question` tool — asks the operator and BLOCKS for the answer (builtin `ctx.ui.select`/`input`; a headless session gets a clear no-UI result). |
 | `APPEND_SYSTEM.md` | The pi↔rulebook binding (skill addressing, gates, watcher discipline, coordination, plan discipline). |
@@ -35,7 +35,7 @@ private COPY of the immutable half. MEASURED on this clone (2026-10-06, umbrella
 | `git submodule update --init --recursive` (the former default) | **~0.86 s per module → ~6 min · 376 MB** of worktree-PRIVATE module objects, plus ~230 MB of checkouts |
 | `submodule update --init --reference .git/modules/<path> <path>` (the default now) | **0.5–0.8 s per module · 1 MB**, borrowed through an `alternates` file |
 | the NESTED level of a materialized module (`charly`'s six `box/*` twins) | **9.0 MB** — 5.2 MB of working trees plus 3.8 MB of blobless object stores, MEASURED in a real .pi worktree (2026-10-26); the post-condition the umbrella's own gate asserts (opencharly/opencharly#710); the whole graph is still never cloned |
-| the per-worktree binary (`charly/scripts/bootstrap-charly.sh`) | ~1m20s · **54 MB** (size MEASURED 2026-10-26 in a real .pi worktree; the table's other rows are measured on 2026-10-06, when the `charly` pin was `c5ea6c91` — the pin has since advanced to `f1f85d19` and the binary tracks the pin, so its size moves with it) — required and never shared (R9, plus concurrent sessions) |
+| the per-worktree binary (`charly/scripts/bootstrap-charly.sh`) | ~1m20s · **54 MB** (size MEASURED 2026-10-26 in a real .pi worktree; the table's other rows are measured on 2026-10-06, when the `charly` pin was `c5ea6c91` — the pin has since advanced to `f1f85d19` and the binary tracks the pin, so its size moves with it) — required and never shared (C10, plus concurrent sessions) |
 
 So `charly_worktree_create` materializes **only `charly` and `marketplace`** — the modules the
 harness's own tools and gates read — and any other module is named explicitly through the tool's
@@ -79,14 +79,14 @@ Two measured NEGATIVES, recorded so they are not re-proposed:
   a shallow submodule cannot serve the history-reading a cutover may need, for a ~3 MB saving on
   a small repo. Not used.
 
-## Watching GitHub (and R10 beds)
+## Watching GitHub (and C11 beds)
 
 The harness-independent watcher tooling is the ONE watcher every harness uses,
 `node scripts/gh/cli.ts watch` (opencharly/opencharly#1140), plus the bed runner
 `scripts/check-bed-watch.sh`. `extensions/watch.ts` is pi's thin
 wake binding: it spawns those scripts and turns each event line into a user turn
 (`pi.sendUserMessage`), because pi has no background-completion notification. GitHub scopes
-are armed from `.pi/watch.items`; an R10 bed is armed with the `watch_arm` tool. See
+are armed from `.pi/watch.items`; an C11 bed is armed with the `watch_arm` tool. See
 `APPEND_SYSTEM.md`.
 
 ## The package pin tracks the corpus pin

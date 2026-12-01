@@ -35,7 +35,7 @@
 // environment, and the expander never sees it.
 //
 // ASSERTED — each proven LIVE by --self-test against a mutation of the shipped text
-// (R2: the gate reads the shipped file):
+// (C4: the gate reads the shipped file):
 //   V. No step's `command:` text contains a `${…}` reference.
 //   B. COVERAGE: every `command:` key in the file is a step's OWN command — the channel
 //      this rule governs. A `command:` key anywhere else (a plugin input field named
@@ -80,7 +80,7 @@ const REF = "${…}";
 /** The character the PRODUCT prints for the reference: U+2026. */
 const TOKEN = "…";
 
-/** The line this gate prints when it is clean. ONE owner for the printed text (R2), so
+/** The line this gate prints when it is clean. ONE owner for the printed text (C4), so
  *  the self-test can assert the SAME string the main path prints. The reference is a
  *  PARAMETER, so the self-test can build the line from a MUTATED reference and run the
  *  same predicate over it — the mutation then exercises THIS file's own builder instead
@@ -88,7 +88,7 @@ const TOKEN = "…";
 const okLine = (ref = REF) => `check-task-command-vars: OK — no command step's text carries a ${ref} reference`;
 
 /** The one predicate of assertion T: the printed line must carry the product's own
- *  token. ONE owner (R2), so the self-test's assertion and its mutation check read the
+ *  token. ONE owner (C4), so the self-test's assertion and its mutation check read the
  *  SAME predicate. */
 const printsOwnToken = (line) => line.includes(TOKEN);
 
@@ -361,7 +361,7 @@ if (argv.includes("--self-test")) {
 
   // T. The PRINTED token is the PRODUCT's own token (U+2026). The printed text is THIS
   //    FILE's own text, so the assertion reads this file — and a mutation of it turns the
-  //    assertion RED. (The ASCII rendering is NOT present in this file at all: the R5
+  //    assertion RED. (The ASCII rendering is NOT present in this file at all: the C6
   //    sweep greps for that literal, and the gate must not defeat its own sweep.)
   const SELF = readFileSync(fileURLToPath(import.meta.url), "utf8");
   const printedRefOf = (src) => (src.match(/^const REF = "(.*)";$/m) || [null, null])[1];

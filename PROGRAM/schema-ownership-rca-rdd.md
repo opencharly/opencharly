@@ -288,7 +288,7 @@ Paired process-boundary arm (`sdk/loaderkit/node_validate_gate_test.go`): an **e
 
 ## 5. The migration — ordered, generic, one cutover per shape
 
-Each step is a hard cutover (R5, `/charly-internals:cutover-policy`); steps 1–4 are the
+Each step is a hard cutover (C6, `/charly-internals:cutover-policy`); steps 1–4 are the
 *mechanism* and land before any body move depends on them.
 
 | # | change | repos | why this order |
@@ -297,7 +297,7 @@ Each step is a hard cutover (R5, `/charly-internals:cutover-policy`); steps 1–
 | **2** | **I2+I3 declared gate** — delete `KindValueDefs` and the fallback; require `InputDef` on every `class:kind` provider; declare `#CandyValue` on the candy provider (pointing at the still-base-declared def) | spec, charly, plugin-candy-kind, plugin-substrate | declare before move: every step must compile |
 | **3** | **I4 threaded gate** — `spec.Threaded.KindGates` (path + served source); delete the `pn.Disc == "candy"` branch and the base lookup | spec, sdk, charly, plugin-box | makes the loader's gate composed, closing the process boundary |
 | **4** | **I5 the ownership checker + the two tests** — `scripts/check-schema-ownership.mjs`, `kind_wire_uniformity_test.go`, `node_validate_gate_test.go`; add to `charly task verify` | spec, sdk, charly, umbrella | from here, drift is a red gate, not a review opinion |
-| **5** | **the word moves**, in §3.1 order — `candy` (+`box`, IR actions) → build plugin; `pod`→container; `vm`+`local`+libvirt/qemu/krun/firecracker rows→machine; `kubernetes`/`kindcluster`→kubernetes; `android`→android; `distro`/`init`/`builder`/`os`→build | each word's owner | mechanical once 1–4 land; each remains its own cutover with its own R10 |
+| **5** | **the word moves**, in §3.1 order — `candy` (+`box`, IR actions) → build plugin; `pod`→container; `vm`+`local`+libvirt/qemu/krun/firecracker rows→machine; `kubernetes`/`kindcluster`→kubernetes; `android`→android; `distro`/`init`/`builder`/`os`→build | each word's owner | mechanical once 1–4 land; each remains its own cutover with its own C11 |
 | **6** | **the census close-out** — every `MOVE` emptied, every `KEEPER` witnessed, the four dead defs deleted, the stale claims corrected | umbrella | `TODO.md` 11.1/11.2 can then be green, and TODO.md deleted |
 
 **Rollback:** steps 1–4 revert as one squash (no body moved; the wire and the maps return and
@@ -416,7 +416,7 @@ hook?: #CandyHook @go(Hook,optional=nillable)
 
 1. **the IR stops carrying the authored shape.** `#CandyModel.service` becomes an opaque body (`bytes` / a `RawBody` twin), exactly as the WIRE already does (I1, D-SCH-7). This is a `spec` + `charly` Go-type change, and it is the largest piece — the reason unit 8 (`vm`) took a whole wave.
 2. **the body moves** into the plugin the manifest declares (`kind:candy` → `plugin-candy-kind`), citing the spec shapes as `schema.#…`.
-3. **the consumers re-point**, and the R10 beds prove it.
+3. **the consumers re-point**, and the C11 beds prove it.
 
 **This is `DESIGN.md` being implemented, not reduced.** §10.2 already says the IR is `spec`-owned; I1 already says the wire carries bytes. What is left is that the IR still carries ONE shape it should carry opaquely — and until it does, the plugin cannot own its body without the IR losing a type it needs.
 

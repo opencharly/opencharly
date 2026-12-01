@@ -42,7 +42,7 @@
 //   5. opencode.json auto-allows the READ-ONLY `charly status *`, and does
 //      NOT auto-allow ANY of the three `charly check *` verbs — each runs
 //      code an operator would want to approve: `check run *` is the
-//      destructive R10 bed gate, `check box *` starts a disposable
+//      destructive C11 bed gate, `check box *` starts a disposable
 //      container, `check live *` checks a running deployment.
 //                                                 [status: disc | negative: struct]
 //   6. Every harness surface that supports MCP declares the DeepWiki
@@ -50,7 +50,7 @@
 //   7. SOUL.md is injected into every harness that has an additive mechanism.
 //                                                                     [discriminating]
 //   8. The PR watcher is bound per harness (pi, DSH).                  [discriminating]
-//   9. The R0 dispatcher table resolves to real skills, every skill a
+//   9. The C0 dispatcher table resolves to real skills, every skill a
 //      root .md routes to resolves, and the unrouted-skill count
 //      holds under its ratchet.                                      [structural]
 //  10. The DSH arm's .dsh/skills farm IS its derivation from the corpus
@@ -86,16 +86,16 @@ const root = rootIdx === -1 ? resolve(here, "..") : resolve(argv[rootIdx + 1]);
 //   gh pr merge           — "No agent merges" (AGENTS.md, "Commit, push, land", step 6);
 //                           the glob also covers `--admin` and `--auto`, both forbidden by
 //                           the git-workflow skill.
-//   git push --force      — force-push is forbidden on every branch (R6). The pre-push gate
+//   git push --force      — force-push is forbidden on every branch (C12). The pre-push gate
 //                           is the precise enforcement (it parses flags and refspecs); this
 //                           is the coarse second belt.
-//   git commit --no-verify — hooks are never bypassed (R6). The pre-commit gate parses the
+//   git commit --no-verify — hooks are never bypassed (C12). The pre-commit gate parses the
 //                           flags precisely; this catches the plain form even if that hook
 //                           is not wired.
 const MUST_DENY = [
   ["gh pr merge*", "no agent merges (AGENTS.md 'Commit, push, land' step 6); also covers --admin/--auto"],
-  ["git push *--force*", "force-push is forbidden on every branch (R6)"],
-  ["git commit *--no-verify*", "hooks are never bypassed (R6)"],
+  ["git push *--force*", "force-push is forbidden on every branch (C12)"],
+  ["git commit *--no-verify*", "hooks are never bypassed (C12)"],
 ];
 
 // The dispatcher-coverage RATCHET (check 9). MEASURED on the tree this gate ships with:
@@ -620,7 +620,7 @@ ok(existsSync(join(root, ".claude/workflows/audit-deploy-configs.js")), ".claude
 ok(existsSync(join(root, ".pi/watch.items")), ".pi/watch.items (the pi watch binding) exists");
 ok(existsSync(join(root, ".dsh/watch.items")), ".dsh/watch.items (the DSH watch binding) exists");
 
-// 9. Dispatcher coverage: the R0 dispatcher table in `marketplace/DISPATCHER.md` is the
+// 9. Dispatcher coverage: the C0 dispatcher table in `marketplace/DISPATCHER.md` is the
 //     routing half of the corpus, emitted one row per `type: skill` entity carrying a
 //     `triggers:` list (see `plugin-marketplace/candy/plugin-marketplace/emit_dispatcher.go`).
 //     Three assertions, and they catch DIFFERENT defects ((c) is written beside (a), below):
@@ -658,7 +658,7 @@ ok(existsSync(join(root, ".dsh/watch.items")), ".dsh/watch.items (the DSH watch 
     );
 
     // (c) every skill a hand-authored root document routes to resolves, by the same rule as (a).
-    //     The R0 table in AGENTS.md is hand-curated OUTSIDE the generated markers, so (a) never
+    //     The C0 table in AGENTS.md is hand-curated OUTSIDE the generated markers, so (a) never
     //     reads it: `/charly-tools:generate-podcast` sat in that table for six weeks while the
     //     pinned corpus had no such skill (opencharly/opencharly#1226).
     // The harness-authored documents that route to skills: the root narrative AND the

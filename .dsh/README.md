@@ -7,9 +7,9 @@ repo-local arm, alongside `.claude/`, `.opencode/`, `.codex/`, `.pi/` and
 
 | Path | What it is |
 |---|---|
-| `skills/` | **The R0 skill-corpus binding — DERIVED, never hand-made.** DSH's `dsh-skill-filesystem` scans `<projectRoot>/.dsh/skills` at rank 100 and discovers only depth-1 `<name>/SKILL.md` bundles. The `opencharly/marketplace` corpus is three levels deep (`marketplace/<family>/skills/<name>/SKILL.md`), so each corpus skill is bound as a flat symlink `<name> -> ../../marketplace/<family>/skills/<name>`. `scripts/sync-skill-bindings.mjs` writes that farm from the corpus; `charly task ff` runs it as part of the pin advance, and `check-harness-config` asserts the artifact IS that derivation. The farm follows the `marketplace` gitlink — no generated copy and no second pin — and adding a family costs nobody a hand-made entry. |
+| `skills/` | **The C0 skill-corpus binding — DERIVED, never hand-made.** DSH's `dsh-skill-filesystem` scans `<projectRoot>/.dsh/skills` at rank 100 and discovers only depth-1 `<name>/SKILL.md` bundles. The `opencharly/marketplace` corpus is three levels deep (`marketplace/<family>/skills/<name>/SKILL.md`), so each corpus skill is bound as a flat symlink `<name> -> ../../marketplace/<family>/skills/<name>`. `scripts/sync-skill-bindings.mjs` writes that farm from the corpus; `charly task ff` runs it as part of the pin advance, and `check-harness-config` asserts the artifact IS that derivation. The farm follows the `marketplace` gitlink — no generated copy and no second pin — and adding a family costs nobody a hand-made entry. |
 | `watch.items` | The portable watch item list (`owner/repo#num`, the same grammar `.pi/watch.items` uses). Inert by default; see the file header for how a DSH background job arms it. |
-| `ledger/` | The local catch-up ledger — `dsh-config-catchup.md` once a session has written it (R1 findings, gaps, work items, RDD probes). **The content is git-ignored**: the DIRECTORY is tracked via `.gitkeep`, so a fresh clone has the home but no stale ledger. Same class as the root `plan/` dir. |
+| `ledger/` | The local catch-up ledger — `dsh-config-catchup.md` once a session has written it (C1 findings, gaps, work items, RDD probes). **The content is git-ignored**: the DIRECTORY is tracked via `.gitkeep`, so a fresh clone has the home but no stale ledger. Same class as the root `plan/` dir. |
 | `README.md` | This signpost. |
 
 ## Goal budget — the round cap is a per-goal decision (RCA, 2026-10-08)
@@ -98,5 +98,5 @@ stalled. A STALL is a takeover candidate, not a re-arm.
 - `node scripts/gh/cli.ts watch <owner>/<repo>#<n>` — your PR's verdict (a re-run included),
   merge or close; `--events merged,closed,stall` for another session's blocker.
 - `node scripts/gh/cli.ts status <owner>/<repo>#<n>` — the state and verdict, read once.
-- `scripts/check-bed-watch.sh <bed>` — one R10 bed; the exit code is the honest signal
+- `scripts/check-bed-watch.sh <bed>` — one C11 bed; the exit code is the honest signal
   (3 = prereq SKIP).

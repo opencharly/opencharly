@@ -1,6 +1,6 @@
 // ts-syntax.mjs — parse a TypeScript source WITHOUT resolving its imports.
 //
-// WHY (R1). A gate that reads an extension's text with regexes cannot notice the
+// WHY (C1). A gate that reads an extension's text with regexes cannot notice the
 // extension does not PARSE. Measured: a one-line edit to `charly-gates.ts`'s injected
 // rules block left an unescaped backtick inside the template literal; every
 // `scripts/check-*.mjs` stayed green and the breakage surfaced only when pi loaded the

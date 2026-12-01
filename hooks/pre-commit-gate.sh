@@ -47,7 +47,7 @@
 #      was, so it cannot violate the check. The class is a deliberate SUPERSET of
 #      the violation set — a charly.yml edit that touches no pin block still fires
 #      the check, and costs 29 s — because the check reads the whole manifest, so
-#      a change to it can change what the check compares, and R3 forbids
+#      a change to it can change what the check compares, and C5 forbids
 #      cleverness in place of a rule.
 #
 #      The edge's `want` side is read from the `pinned_from` CHECKOUT's HEAD, and
@@ -137,7 +137,7 @@ fi
 
 echo "pre-commit: the pin check RUNS: this commit changes the pin contract's inputs."
 
-# The binary is THIS tree's own build (R9: binary equals source). The main clone's
+# The binary is THIS tree's own build (C10: binary equals source). The main clone's
 # binary is NOT a fallback: it is a DIFFERENT source's build, and in a linked
 # worktree it cannot load the project at all (opencharly/opencharly#602) — the
 # mechanism that killed every docs-only worktree commit.

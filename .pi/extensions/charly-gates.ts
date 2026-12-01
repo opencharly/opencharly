@@ -20,12 +20,12 @@
  *   - a direct push to `main`
  *
  * Attribution identity/confidence, change class, CHANGELOG coverage,
- * architecture, and R0–R12 proof are judged once by the fresh pr-validator,
+ * architecture, and C0–C12 proof are judged once by the fresh pr-validator,
  * never here. Hooks guard mechanics; agents judge policy and evidence.
  *
  * ## System prompt injection (before_agent_start)
  *
- * Injects the rulebook sections (R1–R12, "Commit, push, land", the attribution
+ * Injects the rulebook sections (C1–C12, "Commit, push, land", the attribution
  * tiers) READ from the project-root AGENTS.md every turn — AND the full SOUL.md identity
  * (read from the project root) at every turn, so the injected text is the
  * soul itself, not a pointer to it. This survives compaction because it is
@@ -62,7 +62,7 @@ const GATE_SCRIPTS = [
  *   - `charly`      — the binary is built from it (`charly/scripts/bootstrap-charly.sh`),
  *                     and `charly task pin-check` (the pre-commit hook's first step) reads
  *                     its `box/*` gitlinks.
- *   - `marketplace` — the R0 skill corpus `charly_load_skills` reads, and the
+ *   - `marketplace` — the C0 skill corpus `charly_load_skills` reads, and the
  *                     `DISPATCHER.md` the harness-config gate resolves its rows against.
  *
  * Everything else the umbrella carries is a submodule a cutover needs only if it actually
@@ -93,7 +93,7 @@ const REQUIRED_WORKTREE_MODULES = ["charly", "marketplace"];
 
 /**
  * The rulebook sections re-injected every turn so they survive compaction. They are READ from
- * the project-root AGENTS.md, never copied into this file (R2: a rule is stated once — the
+ * the project-root AGENTS.md, never copied into this file (C4: a rule is stated once — the
  * hand-copied block this replaces had drifted to a retired numbering).
  */
 const INJECTED_SECTIONS = [
@@ -112,11 +112,11 @@ export function extractSection(md: string, heading: string): string | null {
   return lines.slice(start, end).join("\n").trim();
 }
 
-/** The pi binding of R0 plus the canonical rulebook sections, read from AGENTS.md. */
+/** The pi binding of C0 plus the canonical rulebook sections, read from AGENTS.md. */
 async function readRulesBlock(cwd: string): Promise<string> {
   const header =
     "## Charly Engineering Rules — from AGENTS.md\n\n" +
-    "### R0 — Skills First (pi binding)\n" +
+    "### C0 — Skills First (pi binding)\n" +
     "Before the first tool call of every task, use `charly_load_skills` to load the SKILL.md files " +
     "whose trigger column matches the task (the dispatcher table is in AGENTS.md). Load ALL matching " +
     "skills before acting.";
@@ -139,7 +139,7 @@ async function readRulesBlock(cwd: string): Promise<string> {
  * `/` and `,` are all separators. Used by BOTH halves of trigger matching so a keyword and a
  * dispatcher cell are compared on the same footing.
  *
- * WHY NOT SUBSTRINGS (R1, measured). Matching used to be a bidirectional substring test over
+ * WHY NOT SUBSTRINGS (C1, measured). Matching used to be a bidirectional substring test over
  * chunks produced by splitting a dispatcher cell on `/` and `,`, so a chunk could be a single
  * token taken out of a path: the cell of the `local:`/`vm` row contains `~/.config/charly/`, so
  * splitting it yields the chunk `charly`, and `keyword.includes("charly")` is true for almost
@@ -178,10 +178,10 @@ function phraseMatches(phraseTokens: string[], textTokens: string[]): boolean {
  * hand-curated subset (opencharly/opencharly#379). So: prefer the marked region when
  * present (a generated table), else the `Skill Dispatcher` section.
  *
- * THE HEADING LEVEL IS NOT AN ASSUMPTION (R1, measured). This parse once matched the
+ * THE HEADING LEVEL IS NOT AN ASSUMPTION (C1, measured). This parse once matched the
  * literal `### Skill Dispatcher` and the rulebook then promoted the table to a top-level
  * `## Skill Dispatcher` section: every call answered "Could not parse the skill dispatcher
- * table", so R0 could not be discharged through this tool at all, and no gate noticed
+ * table", so C0 could not be discharged through this tool at all, and no gate noticed
  * (a text assertion over the extension cannot see a rulebook reshape; the missed control
  * is the FIRED load-skills assertion in `scripts/check-pi-gates.mjs`). Match the heading
  * at ANY level. A skill cell may hold SEVERAL `/charly-...` refs, split on `,`.
@@ -198,7 +198,7 @@ function parseDispatcherTable(content: string): Array<{ trigger: string; paths: 
     // Fall back to the curated `Skill Dispatcher` section. The section opens with a
     // prose paragraph BEFORE its table, so skip to the first table row, then take rows
     // until the first line that is neither a table row nor blank. `#{1,6}` on purpose:
-    // see the function comment — a fixed level is what broke R0.
+    // see the function comment — a fixed level is what broke C0.
     const heading = content.search(/^#{1,6}\s+Skill Dispatcher\s*$/m);
     if (heading === -1) return result;
     const lines = content.slice(heading).split("\n");
@@ -268,10 +268,10 @@ export default function (pi: ExtensionAPI) {
     description:
       "Load the full content of SKILL.md files matching the given trigger keywords. " +
       "Call this at the start of every task after consulting the skill dispatcher " +
-      "table in AGENTS.md (R0). Pass the trigger keywords from the user's request.",
+      "table in AGENTS.md (C0). Pass the trigger keywords from the user's request.",
     promptSnippet: "Load skill documentation matching the current task",
     promptGuidelines: [
-      "Use charly_load_skills at the START of every task to load the skills the dispatcher selects (R0).",
+      "Use charly_load_skills at the START of every task to load the skills the dispatcher selects (C0).",
       "Pass the trigger keywords from the user's request or AGENTS.md dispatcher: e.g. ['charly box build', 'Containerfile'].",
       "The tool returns the full SKILL.md content for every matching skill.",
       "The tool also loads the /charly-internals:git-workflow skill when the task involves git operations.",
@@ -476,7 +476,7 @@ export default function (pi: ExtensionAPI) {
             borrowed += 1;
           }
           args.push("--", modulePath);
-          // FAIL CLOSED (R3, opencharly/opencharly#1312). `pi.exec` RESOLVES on a non-zero exit —
+          // FAIL CLOSED (C5, opencharly/opencharly#1312). `pi.exec` RESOLVES on a non-zero exit —
           // `code` is the only failure signal there is (the lesson opencharly/opencharly#410 put
           // into `charly_worktree_remove` and step 3b already follows). This call DISCARDED it, so
           // a failed module clone fell through as an empty directory, the nested step then skipped
@@ -495,7 +495,7 @@ export default function (pi: ExtensionAPI) {
           // a `.git` in the checkout, so `!existsSync(.git)` cannot hold while the exit code is 0.
           // An empty module is exactly what a FAILED clone leaves behind, and the exit code above is
           // what catches it — the same signal `charly_worktree_remove` uses. A guard that cannot fire
-          // is an unreachable arm; R5 deletes it rather than keeping it "just in case".
+          // is an unreachable arm; C6 deletes it rather than keeping it "just in case".
         }
 
         // Step 3b: the NESTED level of every materialized module.
@@ -517,7 +517,7 @@ export default function (pi: ExtensionAPI) {
         // The gate asserts the post-condition itself, precisely because the report cannot.
         //
         // The umbrella's OWN initializer does it, re-rooted at the module: ONE lifecycle
-        // implementation at every level (R2). At a module's root, `--all` IS that module's
+        // implementation at every level (C4). At a module's root, `--all` IS that module's
         // nested level — every submodule path the module's own `.gitmodules` declares —
         // and the whole graph is still never cloned. MEASURED in a real .pi worktree
         // (2026-10-26): charly's six `box/*` twins cost 9.0 MB — 5.2 MB of working trees
@@ -651,7 +651,7 @@ export default function (pi: ExtensionAPI) {
       // while `ctx.cwd` may reach the same place through a symlink. `realpathSync` was CALLED
       // here without ever being imported, and the try/catch below turned the resulting
       // ReferenceError into a silent "use the path as given" — a fallback branch hiding a
-      // defect (R3), invisible to the syntax-only parse check its gate runs. The import is the
+      // defect (C5), invisible to the syntax-only parse check its gate runs. The import is the
       // fix; `check-pi-gates.mjs` now asserts every `node:fs` identifier the file CALLS is bound.
       const real = (p: string) => {
         try {
@@ -768,7 +768,7 @@ export default function (pi: ExtensionAPI) {
           scriptPresent = false;
         }
         if (!scriptPresent) {
-          // FAIL CLOSED (T3/R3): the gate cannot run because its script is absent —
+          // FAIL CLOSED (T3/C5): the gate cannot run because its script is absent —
           // a wiring that silently proceeds (continue) is a bypass path. Block,
           // naming the missing script.
           return {
@@ -783,7 +783,7 @@ export default function (pi: ExtensionAPI) {
             cwd: ctx.cwd,
           });
         } catch (err) {
-          // FAIL CLOSED (T3/R3): an unexpected execution error means the gate
+          // FAIL CLOSED (T3/C5): an unexpected execution error means the gate
           // could not run — a wiring that silently proceeds on its own script's
           // failure is a bypass path. Block, naming the error.
           return {

@@ -28,7 +28,7 @@ const rootIdx = argv.indexOf("--root");
 const root = rootIdx === -1 ? resolve(here, "..") : resolve(argv[rootIdx + 1]);
 const pluginPath = join(root, ".opencode/plugins/pr-watch.ts");
 const loopPath = join(root, ".opencode/lib/watcher-loop.ts");
-// The shared detached loop now lives in `lib/watcher-loop.ts` (R2 extraction) and
+// The shared detached loop now lives in `lib/watcher-loop.ts` (C4 extraction) and
 // `pr-watch.ts` imports it; the primitive assertions therefore scan the PAIR.
 const source =
   readFileSync(pluginPath, "utf8") + "\n" + readFileSync(loopPath, "utf8");
@@ -65,7 +65,7 @@ ok(
   "default export is the V2 { id, setup } definition",
 );
 ok(typeof pickSessionID === "function", "the pure helper pickSessionID is exported");
-// THE ITEM GRAMMAR IS THE ENGINE'S (R2, opencharly/opencharly#1308): the plugin must import the
+// THE ITEM GRAMMAR IS THE ENGINE'S (C4, opencharly/opencharly#1308): the plugin must import the
 // shared reader and own no acceptance set — its private copy silently dropped `#issuecomment`
 // URLs the engine accepts.
 {

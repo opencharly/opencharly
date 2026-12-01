@@ -122,7 +122,7 @@ others rather than copied.
 | file | what it is |
 |---|---|
 | `README.md` | This file: the user-facing overview of the umbrella and of the org. |
-| `AGENTS.md` | The rulebook — R0–R12, the umbrella rules, the acceptance checklist, the skill dispatcher. The one harness-neutral source every harness reads directly. |
+| `AGENTS.md` | The rulebook — C0–C12, the umbrella rules, the acceptance checklist, the skill dispatcher. The one harness-neutral source every harness reads directly. |
 | `SOUL.md` | Identity: who charly is, what drives it, what it refuses. Read it first. |
 | `VISION.md` | The thesis behind the candybox: the twelve tenets, and where the factory is heading. |
 | `GRIEVANCES.md` | The six grievances the project answers, and the one property their answers compose into. |
@@ -155,8 +155,8 @@ each harness resolves by its own conventions.
 | `.agents/skills/cutover-policy/SKILL.md` | Hard Cutover by Default: the forbidden framings, the required deliverables, and how a cutover is scoped. |
 | `.agents/skills/git-workflow/SKILL.md` | The landing discipline — `feat/` branch, the gate on the committed tree, PR-only, `pr-validator`, native auto-merge, CalVer at merge. |
 | `.agents/skills/repo-setup/SKILL.md` | The one org ruleset, the dotgithub workflows, and the checklist for a new repository. |
-| `.agents/skills/root-cause-analyzer/SKILL.md` | R1's mandatory 8-step root cause analysis. |
-| `.agents/skills/strict-policy/SKILL.md` | R1–R5 operationalized, plus the RDD and ADE pillars. |
+| `.agents/skills/root-cause-analyzer/SKILL.md` | C1's mandatory 8-step root cause analysis. |
+| `.agents/skills/strict-policy/SKILL.md` | C1, C4, C5, C6, C7 operationalized, plus the RDD and ADE pillars. |
 | `.agents/skills/agents/references/agent-roster.md` | Agent Roster & Primitives |
 | `.agents/skills/agents/references/hooks-and-lifecycle.md` | Hooks, Delegation & Lifecycle |
 | `.agents/skills/agents/references/orchestration-model.md` | Orchestration Model |
@@ -174,7 +174,7 @@ each harness resolves by its own conventions.
 | `.agents/agents/deploy-verifier.md` | Probes a deployment config or a running deploy, read-only, and reports evidence-backed findings. |
 | `.agents/agents/layer-validator.md` | Validates a proposed `charly.yml` change against the schema and the checked-out repos. |
 | `.agents/agents/pr-validator.md` | The fresh, independent PR evaluator — a new context that re-derives the verdict from the PR, the rulebook and the skills. |
-| `.agents/agents/root-cause-analyzer.md` | The enforcer behind R1: the 8-step RCA, before any remediation. |
+| `.agents/agents/root-cause-analyzer.md` | The enforcer behind C1: the 8-step RCA, before any remediation. |
 | `.agents/agents/testing-validator.md` | Confirms the changed paths were actually tested, from the recorded evidence. |
 
 ### Technical specs — how the machinery works
@@ -986,7 +986,7 @@ form — `charly task …`, the same shape a packaged `charly` gives you:
 | `charly task design-check` | the DESIGN gate — the six controls of `DESIGN.md` A.1/A.2: the CUE toolchain, `DESIGN.md`↔`DESIGN.cue`, the examples and their negatives, the capability ledger, every citation into a pinned module resolved at its pin, and the schema patterns of every pinned plugin module. It is the same command `hooks/pre-push` runs for a push that changes a surface those controls read |
 | `charly task hooks` | install this clone's git hooks — `pre-commit` and `pre-push` |
 | `charly task org-map` | verify the org-map tables above against the repo and `.gitmodules` |
-| `charly task skills` | splice the generated R0 dispatcher from the pinned marketplace into `AGENTS.md` |
+| `charly task skills` | splice the generated C0 dispatcher from the pinned marketplace into `AGENTS.md` |
 | `charly task self-test` | self-test the committed CI body and pin-evidence builders, the dispatcher splice, the submodule initializer, and the measurement's clone path |
 | `charly task prune` | reap merged-upstream session worktrees and branches (`MODE=report` is a dry run) |
 

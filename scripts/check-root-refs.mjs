@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // check-root-refs.mjs — the "referenced root file exists" landing gate.
 //
-// WHY THIS EXISTS (R1, opencharly/opencharly#356). The four canonical root narratives
+// WHY THIS EXISTS (C1, opencharly/opencharly#356). The four canonical root narratives
 // — SOUL.md, VISION.md, GRIEVANCES.md, LIBERATION.md — were relocated from the charly
 // SUBMODULE root to the UMBRELLA root (where every agent session is rooted). The
 // relocation landed delete-first across two repos: charly#791 removed the four from

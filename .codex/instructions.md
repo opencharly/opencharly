@@ -25,7 +25,7 @@ has refreshed to a newer marketplace release.
   `AGENTS.md` for checks. Use `git -C <absolute-path>` for Git operations.
 - Preserve existing work. Verify status and branch/worktree provenance before
   changing files or gitlinks.
-- Follow the issue-first, feature-worktree, R10 gate, and PR-only landing
+- Follow the issue-first, feature-worktree, C11 gate, and PR-only landing
   lifecycle in `AGENTS.md` and `/charly-internals:git-workflow`.
 - Bootstrap installs and verifies the default Codex plugins declared by the pinned catalog.
 

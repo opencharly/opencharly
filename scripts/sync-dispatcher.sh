@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# sync-dispatcher.sh — splice the generated R0 skill dispatcher from the pinned
+# sync-dispatcher.sh — splice the generated C0 skill dispatcher from the pinned
 # marketplace submodule into AGENTS.md between the stable markers.
 #
 # The marketplace corpus is the single source of the generated dispatcher: each

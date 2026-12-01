@@ -32,7 +32,7 @@
 // The TRACKED SET this gate sweeps is the library's (`scripts/lib/tracked-tree.mjs`): what a
 // tracked file IS, and which tracked files are this repo's own to judge, are stated once
 // there. This gate narrows what it judges — its own CHANGELOG/ exclusion, its own extra
-// surfaces — and it does not re-answer the walk (R2). Its fixtures are real git trees
+// surfaces — and it does not re-answer the walk (C4). Its fixtures are real git trees
 // through the same library, so the self-test exercises the walk production takes.
 //
 // A surface that is not checked out (a submodule in a session worktree) SKIPS visibly;
@@ -359,7 +359,7 @@ function lineOf(text, offset) {
 export function scanFiles(dir) {
   const files = new Set();
   // The tracked set, and the rule of what a tracked file IS, come from the library that
-  // owns them (R2) — this gate narrows what it judges (its own CHANGELOG/ exclusion,
+  // owns them (C4) — this gate narrows what it judges (its own CHANGELOG/ exclusion,
   // its own extra surfaces) but it does not re-answer the walk.
   for (const rel of trackedFiles(dir)) {
     if (rel.startsWith("CHANGELOG/")) continue; // history
@@ -471,7 +471,7 @@ function selfTest() {
     };
     // A fixture is a TRACKED git tree, because the sweep reads the tracked set through
     // git: a plain directory would prove the matcher and not the walk, and the walk is
-    // what this gate changed (R7). The tree is made AFTER every file is written —
+    // what this gate changed (C8). The tree is made AFTER every file is written —
     // including the ones an arm mutates in — so the arm's copy is tracked too.
     const track = (d) => gitTrackTree(d);
     const cases = [

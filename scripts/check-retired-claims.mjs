@@ -51,7 +51,7 @@
 // list item, a table row, a quote — used to be DROPPED from the claim stream, text and
 // all. So a claim a reader sees in a list item was invisible to the scan, and the
 // umbrella's own rulebook is written as list items: the shape the claims live in was
-// the shape the gate could not see. MEASURED on this PR's own body, whose R1 findings
+// the shape the gate could not see. MEASURED on this PR's own body, whose C1 findings
 // are list items: the scan reported ONE hit where the prose carried TWO. So a block
 // start's TEXT is a claim and enters the stream, with the block MARKER stripped
 // (the marker is syntax; the text is what a reader sees), and a list item CONTINUES on
@@ -115,7 +115,7 @@ const root = rootIdx === -1 ? resolve(here, "..") : resolve(argv[rootIdx + 1]);
 /* The tracked set's own `git ls-files -s -z` grows with the repo, and the default
  * 1 MiB exec buffer throws ENOBUFS on a large tree — a gate that stops judging is a
  * gate that fails silently. ONE ceiling, raised ONCE, and no call may set another
- * (R2: one canonical implementation per behaviour): the ceiling now lives with the
+ * (C4: one canonical implementation per behaviour): the ceiling now lives with the
  * walk it belongs to, in scripts/lib/tracked-tree.mjs. */
 
 
@@ -125,7 +125,7 @@ const root = rootIdx === -1 ? resolve(here, "..") : resolve(argv[rootIdx + 1]);
 // claim that names ONE repo's command and states the rule ORG-WIDE is false in every
 // repo but one (in opencharly/charly the same command exits 1 with `unknown task
 // "verify"`). The guard that tells those two apart is therefore a PHRASE, and it is ONE
-// constant shared by every class that needs it (R2): a copy of a rule is a rule with two
+// constant shared by every class that needs it (C4): a copy of a rule is a rule with two
 // homes, and the two homes drift. MEASURED: the key this file shipped excused any
 // claim carrying the word "umbrella" ANYWHERE, so a claim that named the umbrella's
 // command and then stated the rule org-wide escaped it.
@@ -184,7 +184,7 @@ const REPO_OBJECT = "(?:repo|repos|repository|repositories|clone|clones)";
 // umbrella"). It is the only swept object a binder can tie back to ONE repo.
 const COPY_OBJECT = "(?:clone|clones)";
 // A BINDER ties a swept object back to ONE repo. It is the org-wide marker's own
-// exception, and it is ONE constant, shared by the two sets (R2).
+// exception, and it is ONE constant, shared by the two sets (C4).
 const BOUND_TO_ONE_REPO =
   "\\s+(?:of|in)\\s+(?:the|this|that|your|my)\\s+(?:umbrella|repo(?:sitory)?|clone)\\b";
 
@@ -201,7 +201,7 @@ const STATED_SCOPE_PHRASES =
 // The REPO-WIDE sweep is a MARKER — except a bound sweep over COPIES, which is the
 // one form the scope set also admits. The exclusion is stated with the SAME binder
 // and the SAME copy object the scope set uses, so the two sets cannot drift apart
-// (R2): a sweep that the scope set calls a scope is never also a marker.
+// (C4): a sweep that the scope set calls a scope is never also a marker.
 const ORG_WIDE_MARKERS =
   "\\b(?!" + EVERY_REPO_DET + "\\s+" + COPY_OBJECT + BOUND_TO_ONE_REPO + ")" +
   EVERY_REPO_DET + "\\s+(?:member\\s+)?" + REPO_OBJECT + "\\b" +
@@ -251,13 +251,13 @@ const CLASS_DETERMINERS =
 
 // THE PIN-CLASS NOUNS — the class's direct objects. ONE constant, shared by the
 // class's pattern and by the MEASUREMENT below, so the two cannot name different
-// nouns (R2).
+// nouns (C4).
 const PIN_CLASS_NOUNS = "(?:submodule|gitlink|pin)s?";
 
 // THE CLASS'S TRIGGER — the SHAPE, with NO scope requirement: a diff condition whose
 // DIRECT OBJECT is a pin-class input. The class's PATTERN is this shape behind the
 // scope guard; the MEASUREMENT is this shape ALONE, so the two can never disagree
-// about what a trigger is (R2: one shape, two uses).
+// about what a trigger is (C4: one shape, two uses).
 const CLASS_TRIGGER =
   "[^\\n]*?\\b(?:diffs?|patch(?:es)?)\\b[^\\n]{0,60}?\\b(?:" + CLASS_VERBS + ")\\s+" +
   "(?:" + CLASS_DETERMINERS + "\\s+)?" + PIN_CLASS_NOUNS + "\\b";
@@ -605,7 +605,7 @@ const PATTERNS = [
     // excused any claim carrying the word "umbrella" ANYWHERE, so a claim that named
     // the umbrella's command and then stated the rule org-wide escaped; the guard is
     // the shared STATED_SCOPE constant above, and it is ONE constant for both classes
-    // (R2).
+    // (C4).
     //
     // MEASURED on the umbrella's tree at e35485a (the base this change is written
     // against — e35485adc1933d468d0d6ca3af66b82a1130df26): the prefix
@@ -796,7 +796,7 @@ const fail = (m) => {
 const ok = (m) => console.log(`  PASS  ${m}`);
 
 /* The tracked REGULAR files of a tree — derived from the INDEX, never hand-kept —
- * live in scripts/lib/tracked-tree.mjs, the ONE implementation of that walk (R2).
+ * live in scripts/lib/tracked-tree.mjs, the ONE implementation of that walk (C4).
  * This gate used to carry its own copy, and the umbrella's copies had DRIFTED: one of
  * them read through a symlink and judged another repo's content under this repo's
  * rulebook. A copy of a walk is a walk with two homes, and the second home is the one
@@ -1011,7 +1011,7 @@ function streamLine(stream, index) {
 /**
  * The MEASUREMENT — the figures this file's comments quote, computed BY the key.
  *
- * A MEASURED figure in a comment is a CLAIM (R1), and a claim nobody can re-derive is a
+ * A MEASURED figure in a comment is a CLAIM (C1), and a claim nobody can re-derive is a
  * claim that drifts: the tree grows under a moving reference, so a figure measured once
  * is false a year later — and the file states it in the present tense. The command that
  * produced the figure was part of the claim, and it was NOT written down, so the figure
@@ -1019,7 +1019,7 @@ function streamLine(stream, index) {
  *
  * So the command IS written down, and it is this one. Every figure below is computed
  * from the key's OWN constants and read over the same CLAIM STREAM the scan reads, so
- * the measurement and the verdict can never be about different texts (R2: one shape, two
+ * the measurement and the verdict can never be about different texts (C4: one shape, two
  * uses). READ-ONLY: it never writes, and it never changes the scan's verdict.
  */
 function measure(dir) {
@@ -1099,7 +1099,7 @@ function printMeasurement(dir) {
 /* The two carriers the instances are injected into. A claim's SHAPE decides where it
  * can live: a claim that is written in a comment marker is a CODE claim, and a claim
  * written in prose is a claim that can live anywhere. The carriers are COPIES of
- * tracked files, never the real tree (R6). */
+ * tracked files, never the real tree (C12). */
 const CARRIERS = [
   { rel: "README.md", code: false },
   { rel: "scripts/init-submodules.sh", code: true },
@@ -1165,7 +1165,7 @@ function selfTest() {
 
     // The MEASUREMENT must measure what the comments claim: a trigger line is FOUND, and
     // it is classified with the key's OWN scope and marker sets. A mode that reported
-    // anything at all would satisfy a self-test that never looked at it (R7: a test
+    // anything at all would satisfy a self-test that never looked at it (C8: a test
     // that cannot fail proves nothing).
     {
       const { dir } = fixture(scratch);
@@ -1212,7 +1212,7 @@ function selfTest() {
     }
 
     // Every instance must be EFFECTIVE: injected into a copy of a tracked file, it turns
-    // the scan RED. The copy is never the real tree (R6).
+    // the scan RED. The copy is never the real tree (C12).
     const carrier = join(root, "README.md");
     let checked = 0;
     for (const { pattern, instances, why } of PATTERNS) {

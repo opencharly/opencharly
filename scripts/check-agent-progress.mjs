@@ -371,7 +371,7 @@ if (mod) {
       ok(report.includes(needle), `formatReport renders '${needle}'`);
     }
     ok(topTools({ shell: 3, read: 1 }) === "shell×3 read×1", "topTools orders by count");
-    // The artifact DISPLAY reconciles with the verdict (R1): a stale session whose only
+    // The artifact DISPLAY reconciles with the verdict (C1): a stale session whose only
     // artifacts are OLDER than ARTIFACT_TAIL assistant turns renders them as an explicitly
     // labelled transcript history — so a report showing artifacts can never sit beside a
     // "no artifact" verdict without saying why.
@@ -452,7 +452,7 @@ if (mod) {
       ok(!wrote, `the store handle is READ-ONLY — a write is refused by ${handle.driver}`);
       handle.close();
 
-      // R1: the `all` input the schema advertises is HONOURED (not inert).
+      // C1: the `all` input the schema advertises is HONOURED (not inert).
       eq(resolveTarget({}), { mode: "all" }, "resolveTarget: no `session`/`all` ⇒ the whole set");
       eq(resolveTarget({ session: "all" }), { mode: "all" }, "resolveTarget: `session: all` ⇒ the whole set");
       eq(resolveTarget({ all: true, session: "ses_x" }), { mode: "all" }, "resolveTarget: `all: true` forces the whole set (overrides `session`)");
@@ -461,7 +461,7 @@ if (mod) {
       eq(resolveTarget({ all: false, session: "ses_live01" }), { mode: "one", sessionID: "ses_live01" }, "resolveTarget: `all: false` + a `session` picks it");
       ok("error" in resolveTarget({ session: "not-a-session" }), "resolveTarget: a non-ses_ id is refused (never silently scanned)");
 
-      // R2: the ONE shared collector both tool branches call — and limit/sinceMin clamping.
+      // C4: the ONE shared collector both tool branches call — and limit/sinceMin clamping.
       ok(resolveLimit({ limit: 100 }) === 50 && resolveLimit({}) === DEFAULT_LIMIT, "resolveLimit clamps `limit` (cap 50, DEFAULT_LIMIT fallback)");
       ok(resolveSinceMin({ sinceMin: 30 }) === 30 && resolveSinceMin({}) === DEFAULT_SINCE_MIN, "resolveSinceMin honours `sinceMin` (DEFAULT_SINCE_MIN fallback)");
       {
@@ -553,7 +553,7 @@ if (mod) {
       ok(/delete ses_live01 FAILED/.test(del.content), "runControl delete: a failing opencode CLI is reported FAILED (never a false success)");
 
       // wait: exercised through runControl with a stubbed ctx.session.wait — BOTH the idle
-      // result and the bounded-timeout result (R10: a path with no test fails to exist).
+      // result and the bounded-timeout result (C11: a path with no test fails to exist).
       {
         let waitedFor = null;
         const idleStub = { session: { wait: async (a) => { waitedFor = a; } } };

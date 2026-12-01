@@ -118,7 +118,7 @@ function check() {
   if (!/SKIPPED/.test(gate)) fail(`${gateRel} says the pin check is SKIPPED when the change class skips it`);
   if (!/bootstrap-charly\.sh/.test(gate)) fail(`${gateRel} names the fix when the pin check cannot run`);
 
-  // 4. NO main-clone fallback (R9: the binary equals the source). The fallback was
+  // 4. NO main-clone fallback (C10: the binary equals the source). The fallback was
   //    the mechanism that killed every docs-only worktree commit: a different
   //    source's build, which in a linked worktree cannot load the project at all.
   if (/git-common-dir/.test(gate)) fail(`${gateRel} does not fall back to the main clone's binary`);

@@ -1,10 +1,10 @@
 # Wave gate policy — ONE gate per change, chosen by change class
 
-**Authority: `.dsh/skills/check/references/beds-and-r10.md` §"R10 gate by change class" (line 481),
+**Authority: `.dsh/skills/check/references/beds-and-r10.md` §"C11 gate by change class" (line 481),
 which the check skill names as the SOLE OWNER of this matrix.** This page applies it; it does not
 redefine it. Where the two disagree, the skill wins.
 
-The R10 principle is **exercise, not ceremony**: *"a gate that cannot fail on the change proves
+The C11 principle is **exercise, not ceremony**: *"a gate that cannot fail on the change proves
 nothing (wasted verification), and a change whose gate never executed is unproven."* So the rule is
 **the smallest gate that genuinely exercises every changed code path — run in full.** Never the
 whole roster "to be safe", and never a substitute for the class's mandated gate.
@@ -16,7 +16,7 @@ whole roster "to be safe", and never a substitute for the class's mandated gate.
 | **Contract / library module** — a Go module with NO `main` and NO `disposable: true` entity (`spec`, `sdk`) | the repo's own committed module CI on the PR head: `go build ./...`, `go test ./...`, `gofmt -l .`, `golangci-lint run ./...` | **NO — "no bed CAN exist"** |
 | **Documentation-only** — `*.md`, comment-only | non-runtime standards only | **NO** |
 | **Hook / workflow scripts**, harness config (`scripts/`, `hooks/`, `charly.yml`) | `bash -n` / parse, then **execute the changed script live**, plus `--self-test` | **NO** |
-| **`charly` Go code** | `go test ./...` + `go vet` + R9 `scripts/bootstrap-charly.sh`, then **one `charly check run <bed>` whose KIND matches the touched code path** | **YES — exactly one, by kind** |
+| **`charly` Go code** | `go test ./...` + `go vet` + C10 `scripts/bootstrap-charly.sh`, then **one `charly check run <bed>` whose KIND matches the touched code path** | **YES — exactly one, by kind** |
 | **Candy / box / pod / vm / k8s / local config** | `charly box validate`, then a bed that composes the changed entity | **YES — the composing bed** |
 
 **Mixed changes take the UNION of their classes' gates**, and docs ride along at the code class's

@@ -4,7 +4,7 @@
 // check-pi-gates.mjs and check-pr-watch.mjs: static assertions over the SHIPPED code
 // (comments stripped), each proven to FAIL by a mutation.
 //
-// Why it exists (T3/R3/R10). The pi extension is the ONLY thing that turns a
+// Why it exists (T3/C5/C11). The pi extension is the ONLY thing that turns a
 // harness-neutral watcher event into a pi user turn — pi has no background-completion
 // notification, so without it every wait is hand-polled or dropped. The properties this
 // gate pins, each a real defect class:
@@ -12,7 +12,7 @@
 //   1. IT DELEGATES — it must spawn the harness-neutral tools
 //      (`scripts/gh/cli.ts watch`, the ONE watcher, and `scripts/check-bed-watch.sh`) and contain NO
 //      hand-rolled poll loop (`setInterval` / `while(true)` / `for(;;)` / `pollOnce`). A
-//      re-implementation is the R2 duplication this check forbids.
+//      re-implementation is the C4 duplication this check forbids.
 //   2. IT WAKES — delivery is `pi.sendUserMessage(..., {deliverAs:"followUp"})`, and the
 //      GitHub watcher is AUTO-ARMED from `.pi/watch.items` at `session_start`.
 //   3. IT RE-ARMS — the one-shot watcher is re-armed on its exit (the re-arm invariant);
@@ -26,7 +26,7 @@
 //      watcher start and ONE wake in the 20 s window. A binding that re-armed a state-event
 //      item would start the watcher every few seconds (the hot-loop opencharly#1163 fixed).
 //      The starts are counted by one line added after the shebang of the scratch copy of
-//      `cli.ts`; GitHub is never stood in for (R8, opencharly/opencharly#1170). With
+//      `cli.ts`; GitHub is never stood in for (C9, opencharly/opencharly#1170). With
 //      `LIVE_PI` unset, or with no GitHub credential, the layer SKIPS visibly; with
 //      `LIVE_PI=1` and no `pi` on PATH it FAILS — a live run that was asked for did not
 //      happen.
@@ -76,7 +76,7 @@ function check() {
   const raw = readFileSync(extPath, "utf8");
   const code = stripComments(raw);
 
-  // 0. PARSE. A regex gate cannot see an unparseable extension (R1).
+  // 0. PARSE. A regex gate cannot see an unparseable extension (C1).
   const parseErr = parseTypeScript(raw);
   if (parseErr) fail(`${REL_EXT} parses as TypeScript (${parseErr})`);
 
@@ -144,7 +144,7 @@ function check() {
 
   // 5. the tool surface.
   if (!/name:\s*["'`]watch_arm["'`]/.test(code)) fail(`registers the watch_arm tool`);
-  // THE ITEM GRAMMAR IS THE ENGINE'S (R2, opencharly/opencharly#1308). This assertion used to
+  // THE ITEM GRAMMAR IS THE ENGINE'S (C4, opencharly/opencharly#1308). This assertion used to
   // REQUIRE the binding to carry its own `isGithubItem` — i.e. the gate pinned the duplicate.
   // MEASURED: that copy dropped `opencharly/opencharly/pull/1301#issuecomment-42` (the shape
   // `gh pr comment` PRINTS), a scheme-less `github.com/...` and a trailing-slash URL that the

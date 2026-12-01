@@ -15,7 +15,7 @@
 //      same figure on the same line as its date. A figure that is dated in one place
 //      and undated in another is one figure with two half-lives.
 //   3. The prose's bands and the table's bands were the same numbers TWICE, with no
-//      control that said so. Two copies of a number is one copy too many (R2): the
+//      control that said so. Two copies of a number is one copy too many (C4): the
 //      second copy is where the drift lives.
 //
 // So the numbers in the README are not free prose. They are a set of BANDs, and this
@@ -106,7 +106,7 @@ function collapse(text) {
 }
 
 /** A file's text, or null when it is unreadable or not prose — the library's one
- *  reading rule, so a file is read the same way everywhere in this repo (R2). */
+ *  reading rule, so a file is read the same way everywhere in this repo (C4). */
 function read(rootDir, rel) {
   return readTextFile(join(rootDir, rel));
 }
@@ -325,7 +325,7 @@ function normaliseEmphasis(text) {
 /** The umbrella's own prose and script surfaces, read from the tracked file set.
  *
  *  The FILE SET is the library's — `trackedFiles` — so the gitlink and symlink
- *  exclusions are the umbrella's one rule and not this gate's (R2). What this gate
+ *  exclusions are the umbrella's one rule and not this gate's (C4). What this gate
  *  adds is its OWN narrowing: `CHANGELOG/` is history, not prose it judges. */
 function listShapeSurfaces(rootDir) {
   let files;
@@ -924,7 +924,7 @@ function parseSamples(text) {
 // --- the self-test: every assertion must be able to fail ---------------------
 /** Mutate a text, and SAY SO if the pattern is not there: a self-test whose
  *  mutation never applied proves nothing, and a silent no-op mutation is a
- *  self-test that cannot fail (R7). */
+ *  self-test that cannot fail (C8). */
 function mutate(text, re, replacement, what) {
   if (!re.test(text)) throw new Error(`the mutation did not apply: ${what}`);
   return text.replace(re, replacement);
@@ -1001,7 +1001,7 @@ function runSelfTest(readme, script, manifest, samples, measure, shapes) {
       "a shape the runs repeated carries a BAND, not one number");
     // The mutation must produce a band the PROSE does not state, whatever the
     // committed band is. Narrowing 71–71 M to 71–71 M is a no-op, and a self-test
-    // whose mutation changes nothing proves nothing (R7) — so a band the runs
+    // whose mutation changes nothing proves nothing (C8) — so a band the runs
     // produced at one value is shifted instead of narrowed.
     const narrow = +lightCell[1] < +lightCell[3]
       ? `${lightCell[3]}${lightCell[2]}${lightCell[3]}`
@@ -1268,7 +1268,7 @@ function main() {
     console.log("check-readme-measurements: the self-test — every assertion must be able to fail");
     for (const line of r.report) console.log(line);
     if (!r.ok) {
-      console.log("SELF-TEST FAILED — an assertion that cannot fail is not a control (R7).");
+      console.log("SELF-TEST FAILED — an assertion that cannot fail is not a control (C8).");
       process.exit(1);
     }
     console.log("SELF-TEST OK — every assertion was seen to fail on a mutation.");

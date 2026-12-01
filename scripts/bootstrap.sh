@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # bootstrap.sh — one command from a fresh clone of the umbrella to a working session root.
 #
-# It COMPOSES the existing steps; it re-implements none of them (R2):
+# It COMPOSES the existing steps; it re-implements none of them (C4):
 #
 #   1. scripts/init-submodules.sh          materialize the working set (args pass through: --all, …)
 #   2. scripts/init-submodules.sh --stores every declared submodule's OBJECT STORE in the clone's
@@ -10,7 +10,7 @@
 #                                          (opencharly/opencharly#1155); and fetch.recurseSubmodules
 #                                          off, so a superproject fetch never reaches into a path
 #                                          that has no checkout ("Could not access submodule …")
-#   3. charly/scripts/bootstrap-charly.sh  build ./charly/bin/charly from the checkout (R9)
+#   3. charly/scripts/bootstrap-charly.sh  build ./charly/bin/charly from the checkout (C10)
 #   4. charly task hooks                   install this clone's git hooks
 #   5. scripts/sync-skill-bindings.mjs     assert the committed harness skill bindings ARE the
 #                                          corpus derivation (--check: a bootstrap never rewrites

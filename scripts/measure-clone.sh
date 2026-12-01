@@ -9,7 +9,7 @@
 # never re-measured. This script is the MEASUREMENT half;
 # `scripts/check-readme-measurements.mjs` is the COMPARISON half — it reads the bands
 # the README commits and, with `--samples <log>`, checks every reading this script
-# produced against them. One rule, one implementation, two halves (R2).
+# produced against them. One rule, one implementation, two halves (C4).
 #
 # It is a MANUAL tool: it needs the network, the toolchain, and about ten minutes, so
 # it is NOT a `charly task verify` step. Its durable half — the comparison, and the

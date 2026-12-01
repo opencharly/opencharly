@@ -22,7 +22,7 @@
 // ASSERTED — each proven LIVE by --self-test against a mutation of a fixture body:
 //   Z. The body's SIZE is within GitHub's cap for an issue or pull-request body. The
 //      cap is ONE number, read from `scripts/lib/pr-body-cap` — the same place
-//      `scripts/ff-body.sh` reads it, so the two guards cannot drift (R2). An
+//      `scripts/ff-body.sh` reads it, so the two guards cannot drift (C4). An
 //      over-cap body is refused by the API with a 422 AFTER the push has already
 //      succeeded, so the branch is pushed and the pull request keeps a STALE body,
 //      and the operator finally sees a validator BLOCK about the body instead of
@@ -40,9 +40,9 @@
 //      block renders as CODE, and the org's linter reads the body's LINES, so it
 //      counts such a heading as a present section (opencharly/opencharly#717). A
 //      section the body hides in a fence is a hard failure naming its line.
-//   P. The body's PLAN CONFORMANCE MAP agrees with the DIFF. R11's map is a claim
+//   P. The body's PLAN CONFORMANCE MAP agrees with the DIFF. C3's map is a claim
 //      about the plan; the diff is that plan realized. The map's PRESENCE and SHAPE
-//      belong to the org linter, so this arm asks only what the diff can settle. R11 is
+//      belong to the org linter, so this arm asks only what the diff can settle. C3 is
 //      CONFORMANCE: a map saying no DESIGN-governed surface was touched beside a diff
 //      editing `DESIGN.md`/`DESIGN.cue`/`design/` is a contradiction, and so is a
 //      conformance map published beside a diff that edits the design it claims to
@@ -216,7 +216,7 @@ const notice = (m) => console.log(`  NOTE  ${m}`);
 /**
  * The ONE cap on a PR body's size, in BYTES — GitHub's limit for an issue or
  * pull-request body. It is read from `scripts/lib/pr-body-cap`, the SAME place
- * `scripts/ff-body.sh` reads it, so the two guards cannot drift (R2): one
+ * `scripts/ff-body.sh` reads it, so the two guards cannot drift (C4): one
  * definition, two readers.
  *
  * The environment variable `GITHUB_BODY_MAX` overrides the number, in BOTH readers,
@@ -1156,7 +1156,7 @@ function checkRecordClaims(body, baseRef, statuses, headRef) {
  * Z. The body's size is within GitHub's cap for an issue or pull-request body.
  *
  * The cap is ONE number, read from `scripts/lib/pr-body-cap` — the same place
- * `scripts/ff-body.sh` reads it (R2). The count is BYTES, the way `wc -c`
+ * `scripts/ff-body.sh` reads it (C4). The count is BYTES, the way `wc -c`
  * counts, and the message is that guard's message: the offending size, the cap,
  * and which section to bound.
  */
@@ -1255,7 +1255,7 @@ function checkSectionVisibility(body) {
 }
 
 // ── P. the plan conformance map, against the diff ─────────────────────────────────
-// R11's map is a claim about the PLAN; the diff is that plan realized. The org linter
+// C3's map is a claim about the PLAN; the diff is that plan realized. The org linter
 // (`marketplace/scripts/pr_body_lint.py`) owns the map's PRESENCE and SHAPE — a block
 // that is missing, a row that leaves the disposition set, a `debt filed #N` with no
 // issue — and this arm never repeats those. It asks the one question only the diff can
@@ -1303,7 +1303,7 @@ function checkPlanConformance(body, changed) {
     bad += 1;
     fail(
       `the diff changes ${designFiles.join(", ")}, and the map publishes conformance rows for it — ` +
-        "a diff cannot both edit the design and claim to conform to it (R11 is conformance; a design " +
+        "a diff cannot both edit the design and claim to conform to it (C3 is conformance; a design " +
         "change is the operator's own cutover)",
     );
   }
@@ -1643,19 +1643,19 @@ ${evidence}
 ${fence}
 
 ## Rulebook compliance
-- **R0 — skills first:** fixture.
-- **R1 — RCA every anomaly:** N/A — no anomaly in this fixture.
-- **R2 — no duplication:** fixture.
-- **R3 — no workarounds:** fixture.
-- **R4 — fix the product first:** fixture.
-- **R5 — delete legacy completely:** fixture.
-- **R6 — git safety:** fixture.
-- **R7 — prove behaviour, not compilation (+ emitted artifacts):** fixture.
-- **R8 — live or skip:** fixture.
-- **R9 — binary equals source:** fixture.
-- **R10 — fresh disposable proof:** fixture.
-- **R11 — conform to DESIGN:** fixture.
-- **R12 — spike before implementing:** fixture.
+- **C0 — skills first:** fixture.
+- **C1 — RCA every anomaly:** N/A — no anomaly in this fixture.
+- **C4 — no duplication:** fixture.
+- **C5 — no workarounds:** fixture.
+- **C7 — fix the product first:** fixture.
+- **C6 — delete legacy completely:** fixture.
+- **C12 — git safety:** fixture.
+- **C8 — prove behaviour, not compilation (+ emitted artifacts):** fixture.
+- **C9 — live or skip:** fixture.
+- **C10 — binary equals source:** fixture.
+- **C11 — fresh disposable proof:** fixture.
+- **C3 — conform to DESIGN:** fixture.
+- **C2 — spike before implementing:** fixture.
 
 ### Plan conformance
 **Winning candidate:** the fixture winner.
@@ -1744,7 +1744,7 @@ function readCapBytes() {
     // The cap is the ONE cap FROM THE FILE, never the ambient override. The
     // builder's own self-test pins it for exactly this reason — an ambient
     // GITHUB_BODY_MAX in the caller's shell must not decide whether the fixture
-    // fits — and the two self-tests must agree on that (R2). Here the ambient
+    // fits — and the two self-tests must agree on that (C4). Here the ambient
     // override used to size the fixture, so a tight override made this self-test die
     // on a fixture-size error that named neither the override nor the cap
     // (opencharly/opencharly#720).

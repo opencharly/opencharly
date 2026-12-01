@@ -4,7 +4,7 @@
  * Intercepts shell tool calls and runs `.claude/hooks/pre-commit-gate.sh` /
  * `pre-push-gate.sh`; the gates exit 2 to BLOCK.
  *
- * DUAL CONTRACT (R1 fix, 2026-09-28). opencode has TWO plugin shapes and the
+ * DUAL CONTRACT (C1 fix, 2026-09-28). opencode has TWO plugin shapes and the
  * loader picks by the shape of the default export:
  *   - opencode 1.x  — `default export { id, server(input) }` returning a hooks
  *     object (`"tool.execute.before"`); a definition WITHOUT `server` is

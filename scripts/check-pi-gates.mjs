@@ -4,7 +4,7 @@
 // check-pr-watch.mjs: static assertions over the SHIPPED code (comments stripped),
 // each proven to FAIL by a mutation.
 //
-// Why it exists (T3/R3/R10): the pi extension is the harness's git-workflow gate
+// Why it exists (T3/C5/C11): the pi extension is the harness's git-workflow gate
 // wiring — it intercepts every `tool_call` and blocks commands the gate scripts
 // reject. `check-harness-config.mjs` only asserts the surfaces PARSE and are wired;
 // it does NOT catch a broken gate, so without this file the extension's behaviour is
@@ -43,13 +43,13 @@
 //      worktree). A text assertion cannot see either: the call shape is text, the EFFECT
 //      is a materialized tree.
 //
-//   8. R0 READS THE RULEBOOK (opencharly/opencharly R0). `charly_load_skills` parses a
-//      HAND-MAINTAINED table out of AGENTS.md and is the ONLY way a pi session discharges R0.
+//   8. C0 READS THE RULEBOOK (opencharly/opencharly C0). `charly_load_skills` parses a
+//      HAND-MAINTAINED table out of AGENTS.md and is the ONLY way a pi session discharges C0.
 //      Its input is therefore a surface the extension does not own, and every assertion that
 //      reads the extension's TEXT is blind to a change there. MEASURED: the rulebook promoted
 //      the curated dispatcher to a top-level `## Skill Dispatcher` section while the parse still
 //      matched the literal `###`, so every call answered "Could not parse the skill dispatcher
-//      table" — R0 un-dischargeable — with every gate green. Asserted by FIRING the tool against
+//      table" — C0 un-dischargeable — with every gate green. Asserted by FIRING the tool against
 //      the shipped AGENTS.md and corpus: the row count it reads must equal the count the gate
 //      parses independently, a caller's phrase must load EXACTLY its row's skills (the retired
 //      matcher let a `charly` path fragment drag the `local:`/`vm` row into `charly box build`),
@@ -204,7 +204,7 @@ function check() {
   const raw = readFileSync(file, "utf8");
   const code = stripComments(raw);
 
-  // 0. PARSE. A regex gate cannot see an unparseable extension (R1: an unescaped backtick
+  // 0. PARSE. A regex gate cannot see an unparseable extension (C1: an unescaped backtick
   //    in the injected rules block stayed green here and only broke when pi loaded it).
   const parseErr = parseTypeScript(raw);
   if (parseErr) fail(`${rel} parses as TypeScript (${parseErr})`);
@@ -269,7 +269,7 @@ function check() {
   //    `differs (no checkout of box/cachyos to judge ancestry)`.
   //
   //    The extension DELEGATES it to the umbrella's own initializer, re-rooted at the
-  //    module — ONE lifecycle implementation at every level (R2), never a hand-rolled
+  //    module — ONE lifecycle implementation at every level (C4), never a hand-rolled
   //    second materializer — and it FAILS CLOSED: `pi.exec` RESOLVES on a non-zero exit
   //    (the #410 lesson), so the exit code is read, never assumed.
   if (!/init-submodules\.sh/.test(code))
@@ -397,7 +397,7 @@ export default { Type };
       `${rel} FIRED: before_agent_start re-injects the project-root SOUL.md identity every turn`,
     );
 
-    // F0c — the RULES are read from the project-root AGENTS.md (R2: stated once, never copied
+    // F0c — the RULES are read from the project-root AGENTS.md (C4: stated once, never copied
     //       into the extension). Every injected section must be present verbatim, and no
     //       "changed shape" marker may appear — a renamed AGENTS.md heading turns this red.
     const agentsMd = existsSync(join(fireRoot, "AGENTS.md")) ? readFileSync(join(fireRoot, "AGENTS.md"), "utf8") : "";
@@ -595,13 +595,13 @@ export default { Type };
       `charly_worktree_create FIRED: a build that exits 0 WITHOUT the binary fails the tool (the report names a file, so the file decides it)`,
     );
 
-    // ── F8 — R0 FIRED: `charly_load_skills` reads the REAL rulebook ─────────────────
-    // The tool is the ONLY way a pi session discharges R0, and its input is a HAND-MAINTAINED
+    // ── F8 — C0 FIRED: `charly_load_skills` reads the REAL rulebook ─────────────────
+    // The tool is the ONLY way a pi session discharges C0, and its input is a HAND-MAINTAINED
     // table inside AGENTS.md — a surface the extension does not own and every existing
     // assertion above is blind to, because they all read the extension's own TEXT.
     // MEASURED: the rulebook promoted the curated dispatcher to a top-level `## Skill
     // Dispatcher` section (it had been `###`), the parse still matched the literal `###`, and
-    // from then on every call answered "Could not parse the skill dispatcher table" — R0
+    // from then on every call answered "Could not parse the skill dispatcher table" — C0
     // could not be discharged through the tool at all, with every gate green. So these fire
     // the tool against the SHIPPED AGENTS.md and the SHIPPED corpus.
     const loadSkills = tools.get("charly_load_skills");
@@ -667,8 +667,8 @@ export default { Type };
     );
 
     // F8c — the heading LEVEL is not an assumption. The rulebook is a live document: a
-    //       section can be promoted or demoted between R0's subsection and a top-level one,
-    //       and that edit alone silently disabled R0. Fired against a reshaped copy, with the
+    //       section can be promoted or demoted between C0's subsection and a top-level one,
+    //       and that edit alone silently disabled C0. Fired against a reshaped copy, with the
     //       corpus symlinked so the ONLY difference is the heading level.
     const reshaped = join(scratch, "reshaped");
     mkdirSync(reshaped, { recursive: true });

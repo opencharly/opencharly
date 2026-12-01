@@ -5,7 +5,7 @@ pi-specific by construction and lives in `.pi/` (rule 5), never in `AGENTS.md`. 
 `AGENTS.md` as a context file; the gate extension re-injects `SOUL.md` and the condensed
 rules every turn so they survive compaction.
 
-## Skill addressing (R0)
+## Skill addressing (C0)
 
 `AGENTS.md` addresses skills as `/charly-<family>:<skill>` (e.g.
 `/charly-internals:git-workflow`). pi does not accept the namespaced form: the marketplace
@@ -51,7 +51,7 @@ Never materialize the whole graph "just in case", and never share a working tree
 - **Automatic arming.** `extensions/watch.ts` arms the ONE watcher at
   `session_start` from `.pi/watch.items` and delivers each event as a user turn. The
   `watch_arm` tool reports what is armed (`action: "status"`), re-reads the items file
-  (`"restart"`), and runs + watches an R10 bed (`"bed"`). A wait therefore needs no
+  (`"restart"`), and runs + watches an C11 bed (`"bed"`). A wait therefore needs no
   hand-polling — but a watcher is only re-armed at the next `session_start` or `restart`,
   so add a scope to `.pi/watch.items` (or `restart`) when the wait list changes.
 - **The ONE watcher.** `node scripts/gh/cli.ts watch` — the implementation every harness
@@ -60,7 +60,7 @@ Never materialize the whole graph "just in case", and never share a working tree
   `verdict,merged,closed,conflict`; another session's item is `merged,closed,stall`. `gh_pr_status`
   reads the same verdict once (the decision table: git-workflow,
   `references/watch-and-wake.md`, "Which watcher to arm").
-- **R10 beds.** `watch_arm` with `action: "bed"` drives `scripts/check-bed-watch.sh` (the
+- **C11 beds.** `watch_arm` with `action: "bed"` drives `scripts/check-bed-watch.sh` (the
   harness-neutral bed runner/reporter) — never run a long bed inline when a wake is wanted.
   A bed's authoritative signal is its process EXIT CODE (3 = prereq SKIP), never
   `summary.yml` alone; the full output is kept in the returned log path.
