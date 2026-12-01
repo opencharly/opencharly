@@ -734,7 +734,7 @@ if [ "${1:-}" = "--self-test" ]; then
     || fail "the rule-7 Agent: line must directly precede the Assisted-by trailer"
 
   # Every ground-truth rule C0–C12 has its own `## Rulebook compliance` row. The org body
-  # linter (`pr_body_lint.py`, default `--rules C0..C2`) and the validator's A1 both demand a
+  # linter (`pr_body_lint.py`, default `--rules C0..C12`) and the validator's A1 both demand a
   # line per rule, and a renumbering that leaves a number with no row (the old C7 → C5 left C7
   # empty, opencharly/opencharly#448) must fail here rather than in a nightly wave PR.
   for r in C0 C1 C4 C5 C7 C6 C12 C8 C9 C10 C11 C3 C2; do

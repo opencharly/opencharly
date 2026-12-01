@@ -555,16 +555,16 @@ you skipped without deciding it inapplicable is an incomplete review (re-open it
 
 The R-numbers were re-cut on 2026-10-09, so a reference written before that date
 names a DIFFERENT rule than the same number does today. The renumbering's own
-record, `CHANGELOG/2026.282.0718.md` ("Renumbered to a contiguous C1, C4, C5, C6, C7, C8, C9, C10, C11, C12"), is the ONE
+record, `CHANGELOG/2026.282.0718.md` ("Renumbered to a contiguous R1–R10"), is the ONE
 canonical mapping — read it there, never re-derive it from a memory of the old text.
 For this checklist the translation is:
 
 | an older reference to | is now |
 |---|---|
-| old C5 / old C7 / old R4a | C4 / C5 / C7 |
+| old R3 / old R4 / old R4a | C4 / C5 / C7 |
 | old R7a | C9 |
-| old C4 ("finish the whole cutover") | Hard Cutover by Default |
-| old C9 ("preserve emitted artifacts") | C8 |
+| old R2 ("finish the whole cutover") | Hard Cutover by Default |
+| old R8 ("preserve emitted artifacts") | C8 |
 
 A finding that cites an old number is not yet actionable: map it first, then judge it
 against the rule it now is.
