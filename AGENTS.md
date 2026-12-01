@@ -82,36 +82,18 @@ the violation and rerun the gate, or stop and ask the operator. *Detail:*
   A blocker you file is yours to fix; an issue is filed only after a verified RCA; a finding
   raised on your own PR is fixed or rebutted, never filed away. *Detail:*
   `/charly-internals:root-cause-analyzer`, `/charly-internals:strict-policy` ("C1, applied").
-- **C4 — No duplication.** **When:** a pattern is about to exist twice. **Do:** extract it
-  and delete the copies in the same cutover. **Done when:** one canonical implementation or
-  rule per behavior.
-- **C5 — No workarounds.** **When:** a sleep, a blind retry, a suppression, a fallback
-  branch, a manual infrastructure command, a magic fixture or a race-hiding serialization is
-  tempting. **Do:** fix the cause instead.
-- **C7 — Fix the product first; docs never route around a defect.** **When:** a doc and the
-  product disagree. **Do:** fix the code before the prose. **Done when:** every documented
-  command works with nothing but the `charly` binary installed. *Detail:* `/charly-build:docs`.
-- **C6 — Delete legacy completely.** **When:** a cutover replaces something. **Do:** delete
-  old names, paths, shims, aliases, TODOs and stale docs in the same phase — one cutover per PR,
-  with no dual path and no deferred half. **Done when:** a claim-keyed repo-wide grep finds none.
-- **C12 — Preserve user work and Git safety.** **When:** before any git action. **Do:** run
-  `git status` first; never overwrite another session's work. No destructive reset/checkout,
-  force-push, history rewrite, hook bypass (`--no-verify`, `core.hooksPath`), or direct push
-  to `main`.
-- **C8 — Prove behavior, not compilation.** **When:** a change alters behavior. **Do:** add
-  coverage that fails without the change, run the changed path live with commands, outputs
-  and exit codes retained, and validate emitted artifacts at their actual boundary; prove
-  concurrency under load. **Done when:** a test that could fail did not.
-- **C9 — Live or skip, never fake a live service.** **When:** a real-service boundary is
-  tested. **Do:** run it against that service, or skip visibly when its credential is absent.
-  Never mock it.
-- **C10 — Binary equals source.** **When:** any run that proves a change. **Do:** use the
-  worktree-local, CalVer-stamped build, never a shared install. *Detail:* `charly/AGENTS.md`.
-- **C11 — Fresh disposable proof.** **When:** before every push. **Do:** run the gate
-  `/charly-check:check` selects for the change class, on the committed tree you will push;
-  a runtime change also needs a fresh rebuild and a live check bed run (`charly check run`) on
-  every affected `disposable: true` target. **Done when:** that gate passed with zero
-  warnings. No change class is exempt. *Detail:* `/charly-check:check`.
+- **C2 — Spike every candidate solution before implementing.** **When:** an RCA has named
+  the cause and you are about to implement a fix or a solution; and, forward-looking, whenever a
+  plan rests on a high-risk assumption, which is proved on a `disposable: true` target BEFORE the
+  edits that depend on it (RDD). **Do:** list every plausible
+  solution for that cause and spike each one, on a `disposable: true` target or against the
+  real generator or artifact. Implement only a candidate that works: its success is the proof
+  the RCA was right. If none works, the RCA is wrong — redo it. The winner is not implemented
+  until C3's plan conformance pass has cleared it: a spike decides the mechanism, never its
+  conformance. **Done when:** the round is pasted as `### Spike` under `## How tested`, or the
+  body names the exemption that applies. A spike never ships and never replaces C11. *Detail:*
+  `/charly-internals:strict-policy` ("Spike-first").
+
 - **C3 — Conform to DESIGN (the ratchet).** **When:** twice — over the PLAN once C2's round has
   named its winning candidate and before the first implementation edit, then over the DIFF before
   the push. **Do:** at the first pass, map every planned change (each field, shape, kind, verb,
@@ -132,18 +114,36 @@ the violation and rerun the gate, or stop and ask the operator. *Detail:*
   diff touches has a row, nothing moved further from DESIGN, and untouched non-conforming code is
   filed design debt. *Detail:* `/charly-internals:design` ("The plan conformance pass", "When the plan
   does not conform"), `/charly-internals:xdg`.
-- **C2 — Spike every candidate solution before implementing.** **When:** an RCA has named
-  the cause and you are about to implement a fix or a solution; and, forward-looking, whenever a
-  plan rests on a high-risk assumption, which is proved on a `disposable: true` target BEFORE the
-  edits that depend on it (RDD). **Do:** list every plausible
-  solution for that cause and spike each one, on a `disposable: true` target or against the
-  real generator or artifact. Implement only a candidate that works: its success is the proof
-  the RCA was right. If none works, the RCA is wrong — redo it. The winner is not implemented
-  until C3's plan conformance pass has cleared it: a spike decides the mechanism, never its
-  conformance. **Done when:** the round is pasted as `### Spike` under `## How tested`, or the
-  body names the exemption that applies. A spike never ships and never replaces C11. *Detail:*
-  `/charly-internals:strict-policy` ("Spike-first").
-
+- **C4 — No duplication.** **When:** a pattern is about to exist twice. **Do:** extract it
+  and delete the copies in the same cutover. **Done when:** one canonical implementation or
+  rule per behavior.
+- **C5 — No workarounds.** **When:** a sleep, a blind retry, a suppression, a fallback
+  branch, a manual infrastructure command, a magic fixture or a race-hiding serialization is
+  tempting. **Do:** fix the cause instead.
+- **C6 — Delete legacy completely.** **When:** a cutover replaces something. **Do:** delete
+  old names, paths, shims, aliases, TODOs and stale docs in the same phase — one cutover per PR,
+  with no dual path and no deferred half. **Done when:** a claim-keyed repo-wide grep finds none.
+- **C7 — Fix the product first; docs never route around a defect.** **When:** a doc and the
+  product disagree. **Do:** fix the code before the prose. **Done when:** every documented
+  command works with nothing but the `charly` binary installed. *Detail:* `/charly-build:docs`.
+- **C8 — Prove behavior, not compilation.** **When:** a change alters behavior. **Do:** add
+  coverage that fails without the change, run the changed path live with commands, outputs
+  and exit codes retained, and validate emitted artifacts at their actual boundary; prove
+  concurrency under load. **Done when:** a test that could fail did not.
+- **C9 — Live or skip, never fake a live service.** **When:** a real-service boundary is
+  tested. **Do:** run it against that service, or skip visibly when its credential is absent.
+  Never mock it.
+- **C10 — Binary equals source.** **When:** any run that proves a change. **Do:** use the
+  worktree-local, CalVer-stamped build, never a shared install. *Detail:* `charly/AGENTS.md`.
+- **C11 — Fresh disposable proof.** **When:** before every push. **Do:** run the gate
+  `/charly-check:check` selects for the change class, on the committed tree you will push;
+  a runtime change also needs a fresh rebuild and a live check bed run (`charly check run`) on
+  every affected `disposable: true` target. **Done when:** that gate passed with zero
+  warnings. No change class is exempt. *Detail:* `/charly-check:check`.
+- **C12 — Preserve user work and Git safety.** **When:** before any git action. **Do:** run
+  `git status` first; never overwrite another session's work. No destructive reset/checkout,
+  force-push, history rewrite, hook bypass (`--no-verify`, `core.hooksPath`), or direct push
+  to `main`.
 ## What the validator checks
 
 The fresh `charly/pr-validator` **enforces this rulebook; it never instructs.** Every check
