@@ -292,8 +292,12 @@ export const SURFACES = [
     extract: (t) => capture(t, /export const CANONICAL = \[([\s\S]*?)\]/),
   },
   {
-    name: "action-review charly.yml (the validator's own closed set)",
-    file: "action-review/charly.yml",
+    // The validator's own closed set. Since action-review#33 the rulebook is a GENERATED
+    // artifact (rulebook/rulebook.md from rulebook/sources.txt), so the statement lives in
+    // the generated file; a pin that still carries the inline block has no rulebook.md and
+    // the surface SKIPs visibly rather than failing.
+    name: "action-review rulebook (the validator's own closed set)",
+    file: "action-review/rulebook/rulebook.md",
     extract: (t) => capture(t, /closed set: ([^.]*)\./),
   },
   {

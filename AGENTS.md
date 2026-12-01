@@ -407,12 +407,12 @@ BODY-BEFORE-PUSH RULE", "The `!` marker", the pre-validator self-audit).
 ### Before every update push: read everything, fix everything
 
 *Enforces: R1, R7.* **When:** before every push to an open PR and every re-run of its
-validator, including a body change and `gh pr update-branch`. **Do:** Read every new comment in
+validator, including a body change and `gh pr update-branch`. **Do:** read every new comment in
 full — every review and thread, and every comment on the issues the PR relates to; read every
 `charly/pr-validator` result in full — the whole `## Review` comment and its `### Blocks`
-list — and every red or `INCONCLUSIVE` check. Every validation failure is an R1 anomaly: RCA it
-and post that RCA, naming the missed control, in the round's PR comment. Answer coordination
-first. **Done
+list — and every red or `INCONCLUSIVE` check. RCA every validation failure: it is an R1 anomaly,
+so RCA it and post that RCA, naming the missed control, in the round's PR comment. Answer
+coordination first. **Done
 when:** every finding is fixed or rebutted with evidence, and everything the verdict asks for
 (a T4 sign-off, every body change) is in place before the push. An `INCONCLUSIVE` is
 classified and escalated, not "fixed" in your diff. *Detail:* `/charly-internals:git-workflow`
@@ -611,10 +611,10 @@ Before declaring completion, answer every applicable item YES.
    wins. Takeover is comment-first — no comment, no takeover, ever; the takeover window is 60
    minutes without a completed `charly/pr-validator` run. A maintainer sign-off counts only from
    `atrawog`/`aitrawog` — the posting ACCOUNT is the entire gate — and never on an agent's own
-   initiative. A PR the validator auto-closes after `AI_REVIEW_AUTO_CLOSE_AFTER`, default 5 (read
-   it: `opencharly/charly` sets 20), continues in a new PR: the old one gets `RESOLVED —
-   superseded by #<n>`. **Done when:** no claimed branch was pushed without a handover, a
-   takeover or an operator sign-off. *Detail:* `/charly-internals:git-workflow`
+   initiative. A PR the validator auto-closes after `AI_REVIEW_AUTO_CLOSE_AFTER` — the configured
+   round limit, default 5 (read it: `opencharly/charly` sets 20) — continues in a new PR: the old
+   one gets `RESOLVED — superseded by #<n>`. **Done when:** no claimed branch was pushed without a
+   handover, a takeover or an operator sign-off. *Detail:* `/charly-internals:git-workflow`
    (B2b.1).
 
 8. **Before ANY update push, read everything and fix everything.** *(R1)* The gate is

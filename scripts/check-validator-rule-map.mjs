@@ -8,7 +8,10 @@
 // on an obligation no agent could have read before the push. That is the validator instructing
 // instead of enforcing. This gate makes that drift non-silent:
 //
-//   1. the check ids the committed rulebook defines == the ids the AGENTS.md table lists;
+//   1. the check ids the committed rulebook defines == the ids the AGENTS.md table lists. The
+//      rulebook is read in whichever shape the checked-out `action-review` pin carries it: the
+//      inline `AI_REVIEW_PROMPT` block, or (since action-review#33) the committed generated
+//      artifact `rulebook/rulebook.md` its ordered sources assemble;
 //   2. every skill a table row cites resolves to a SKILL.md in the marketplace corpus;
 //   3. the committed rulebook == the LIVE org variable (R8: run against the real variable, or
 //      SKIP visibly when `gh` is not authenticated, never a mock). ONE difference is REPORTED
@@ -129,6 +132,28 @@ export function previousPrompt(dir) {
   return prompt === null ? null : { sha: prev, prompt };
 }
 
+/**
+ * The rulebook IN FORCE at the checked-out `action-review` pin, in whichever shape the pin
+ * carries it: the inline `AI_REVIEW_PROMPT` block of the pre-#33 contract, or — since
+ * action-review#33 made the rulebook a GENERATED artifact of ordered sources — the committed
+ * `rulebook/rulebook.md` those sources assemble. Returns { prompt, source } or null.
+ */
+function committedRulebook(dir) {
+  const yml = join(dir, "action-review/charly.yml");
+  const inline = committedPrompt(readFileSync(yml, "utf8"));
+  if (inline !== null) {
+    return { prompt: inline, source: "the inline AI_REVIEW_PROMPT block of action-review/charly.yml" };
+  }
+  const generated = join(dir, "action-review/rulebook/rulebook.md");
+  if (existsSync(generated)) {
+    return {
+      prompt: readFileSync(generated, "utf8").replace(/\n+$/, ""),
+      source: "action-review/rulebook/rulebook.md (generated from rulebook/sources.txt)",
+    };
+  }
+  return null;
+}
+
 function check(dir) {
   const agentsPath = join(dir, "AGENTS.md");
   if (!existsSync(agentsPath)) {
@@ -151,10 +176,12 @@ function check(dir) {
   if (!existsSync(rulebookPath)) {
     skip("action-review/ is not checked out: the id comparison did not run (git submodule update --init action-review)");
   } else {
-    prompt = committedPrompt(readFileSync(rulebookPath, "utf8"));
+    const committed = committedRulebook(dir);
+    prompt = committed === null ? null : committed.prompt;
     if (prompt === null) {
-      fail("action-review/charly.yml declares an AI_REVIEW_PROMPT block");
+      fail("action-review declares no rulebook: neither an inline AI_REVIEW_PROMPT block nor rulebook/rulebook.md is present");
     } else {
+      ok(`the rulebook in force is ${committed.source}`);
       const defined = promptIds(prompt);
       const missing = defined.filter((id) => !table.ids.includes(id));
       const extra = table.ids.filter((id) => !defined.includes(id));
