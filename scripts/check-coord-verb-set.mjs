@@ -292,8 +292,8 @@ export const SURFACES = [
     extract: (t) => capture(t, /export const CANONICAL = \[([\s\S]*?)\]/),
   },
   {
-    name: "action-review charly.yml (the validator's own closed set)",
-    file: "action-review/charly.yml",
+    name: "action-review rulebook/rulebook.md (the validator's own closed set)",
+    file: "action-review/rulebook/rulebook.md",
     extract: (t) => capture(t, /closed set: ([^.]*)\./),
   },
   {

@@ -269,6 +269,35 @@ body, push a NEW commit — never re-dispatch the same head. `node scripts/gh/cl
 <owner>/<repo>#<pr>` reads the current verdict once without waiting. Detail:
 `references/watch-and-wake.md`.
 
+## The PR body — its sections, and the attribution tiers
+
+**The body is the changelog**, and its sections are a fixed set: `## Summary`, `## How tested`
+(with the `### Spike` round whenever R12 applies), `## Rulebook compliance`, `## Change
+classification`, and `## Filed issues` whenever R1 filed anything; it ends with the session
+footer (`Agent:` first, `Assisted-by:` last — see B2b). *How tested* pastes the gate that owns the
+change, run on the final tree (in the umbrella: `./charly/bin/charly task verify`). A Conventional
+Commits `!` subject declares a hard cutover, so `## Change classification` must carry a
+`**Breaking change + rollback:**` line with a real answer — a bare or empty `none` is not one. A
+pasted commit id is the full 40-character output of the command that produced it.
+`marketplace/scripts/pr_body_lint.py` checks the body's form, and the umbrella's pre-push gate
+runs it.
+
+**The attribution tiers, and the proof each one owes.** A commit ends with
+`Assisted-by: <Harness> <Provider Full Model Name> (<confidence>)`, its `Agent:` line directly
+before it; a PR body, issue or comment ends with the matching italic footer. The tier on a pushed
+commit is the tier it earned:
+
+| Confidence | Required proof |
+|---|---|
+| `fully tested and validated` | The change-class gate passed on the final tree (every affected fresh-rebuild R10 target for runtime changes); changed paths executed live. |
+| `analysed on a live system` | The changed runtime path ran live with retained output; the full gate did not pass. |
+| `documentation reviewed` | Docs, comments, or a docs-only gitlink changed, and every non-runtime standard passed. Forbidden if code, pins, scripts, or behavioral config changed; runtime tiers are forbidden for prose-only work. |
+| `syntax check only` | Compile, unit, or dry-run proof only — local commits only, never pushed. |
+| `theoretical suggestion` | No validation — local commits only, never pushed. |
+
+Human-only work carries no trailer; a model-free CI body uses the `<Harness> <Runtime>` form; the
+merge commit `gh pr update-branch` writes owes none.
+
 ## Non-negotiable invariants
 
 - **MANDATORY PRECONDITION — read this skill (and every dispatched skill) BEFORE ANY code change.** As soon as a task will edit a file, create a branch, commit, push, open or update a PR, touch a submodule, or run any git/`gh` action, this skill MUST be loaded FIRST. It is NOT optional: a git/PR action taken before loading it is an R0 violation and the change is not landable.
@@ -325,7 +354,7 @@ body, push a NEW commit — never re-dispatch the same head. `node scripts/gh/cl
 - **Check-coverage is part of R10.** The change must ship the test coverage that proves its functionality (`check:` checks for new/changed layers & images, Go tests for `charly` code) AND the live run must have exercised it. A change whose new functionality has no test that would fail without it is not landable.
 - **Every repo is tagged at merge.** The superproject, every `box/<distro>`, `plugins`, and `docs` all mint `v<YYYY.DDD.HHMM>` on their own merged HEAD — the tag marks the MERGE, decoupled from any `charly.yml` `version:` schema field, so a repo needs no `charly.yml` to be tagged. The sole exception is the sdk contract repo, which tags under its own Go-module scheme `v0.<YYYYDDD>.<HHMM with all leading zeros stripped>` (B2 step 0) — **not an exemption but a hard Go-module requirement**: `v<YYYY.DDD.HHMM>` is not a valid Go module version (semver forbids a leading-zero segment — `0733`→`733` — and a `major ≥ 2` would force a `/vN` module-path suffix that breaks every `import github.com/opencharly/sdk`), so the stripped `v0.<…>` form is mandatory, not a choice. A skipped tag is a defect, not an exemption: the orchestrator verifies the tag landed after each merge (`git ls-remote --tags origin v<VER>` non-empty) and, if tag-on-merge skipped it, backfills it add-only on the merged HEAD (`git tag -a v<VER> -m "<subject>" <merged-HEAD>` + `git push origin refs/tags/v<VER>`) — tags are immutable, so a backfill only adds one, never moves an existing tag.
 
-## Umbrella mechanics (when you work in the ~400-submodule umbrella)
+## Umbrella mechanics (when you work in the multi-repo umbrella)
 
 **These are umbrella-REPO-maintenance mechanics, run inside a checkout of the
 `opencharly/opencharly` umbrella — never commands a charly user runs with only the
@@ -376,7 +405,7 @@ pipe`). Full detail: `references/umbrella-mechanics.md`.
 | B5 (the fresh evaluator + fork/PR path, the two-gate autonomous-landing model), CalVer generation, post-landing cleanliness + report format, and the validation-FAILS recovery sequence | `references/validator-and-calver.md` |
 | Evidence discipline — provenance vs plausibility of a pasted gate, the three freshness surfaces (head / body / pasted output), positive-vs-negative claim decay, sweeping for claims a fix invalidated, the merged-tree gate for a `BEHIND` PR, source-and-regeneration as one cross-repo cutover, submodule pointers reverted by a non-conflicting merge, and why status-absence on a known head proves nothing | `references/evidence-and-freshness.md` |
 | The pin contract — a pin declares its INTENT (`upstream:<ref>` leaf vs `derived-from:<path>` edge), the two structural rules (an edge may not point at an edge; every leaf remote-verifiable), the states with what each obliges, why `behind` and a named `blocked-by` FAIL and what each obliges, and the producer-first leg order | `references/pin-intent-and-currency.md` |
-| Umbrella mechanics — the ~400-submodule view, the pin contract's umbrella side (policy B is its edge mechanism), the full `charly task` maintenance table, session worktrees, the no-edit-in-submodule rule, pin discipline | `references/umbrella-mechanics.md` |
+| Umbrella mechanics — the multi-repo view, the pin contract's umbrella side (policy B is its edge mechanism), the full `charly task` maintenance table, session worktrees, the no-edit-in-submodule rule, pin discipline | `references/umbrella-mechanics.md` |
 | Watch-and-wake — the ONE watcher every harness uses (`scripts/gh/cli.ts`), which one to arm for which wait, what a verdict is, the wake lines and exit codes, and the arm → wake → act → re-arm runbook | `references/watch-and-wake.md` |
 | The pre-validator self-audit — the six BLOCK classes detectable before the first push, the ten-step preflight that removes them, and the delegating-parent duties | `references/pre-validator-self-audit.md` |
 | Issue labels — the org-wide closed `category:`/`type:` taxonomy: every value's test, the precedence order, the boundaries (loader vs capability, docs-site build vs content, pin proof vs wave), the org form's four fields and the `cli.ts issue` wrapper, the under-specified/split protocol, the audit + close-time verifier, the held-out cold-reader protocol, retired labels, and the DESIGN/rulebook/skill violation table | `references/issue-labels.md` |
