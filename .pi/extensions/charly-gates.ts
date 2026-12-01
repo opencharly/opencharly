@@ -97,7 +97,7 @@ const REQUIRED_WORKTREE_MODULES = ["charly", "marketplace"];
  * hand-copied block this replaces had drifted to a retired numbering).
  */
 const INJECTED_SECTIONS = [
-  "The ground-truth rules R1–R12",
+  "The ground-truth rules C0–C12",
   "Commit, push, land",
   "AI Attribution (Fedora Policy Compliant)",
 ];

@@ -44,7 +44,7 @@ const ok = (m) => console.log(`  PASS  ${m}`);
 const skip = (m) => console.log(`  SKIP  ${m}`);
 const report = (m) => console.log(`  PASS  ${m} (REPORTED: re-sync pending)`);
 
-const CHECK_ID = "(?:T\\d|A\\d|R\\d+|HC|PIL|CONC|ARCH|DISP|QUAL|COORD)";
+const CHECK_ID = "(?:S\\d|L\\d|C\\d+)";
 
 /** The ids in the first column of the AGENTS.md "What the validator checks" table. */
 export function tableIds(agents) {
@@ -217,10 +217,10 @@ function selfTest() {
   const rulebook = (ids) =>
     `review-contract:\n  candy:\n    var:\n      AI_REVIEW_PROMPT: |\n${ids.map((id) => `        ${id} — a check.\n        more text.`).join("\n")}\n    env_accept: []\n`;
   const cases = [
-    ["matching ids", ["T1–T2", "R1", "COORD"], ["T1", "T2", "R1", "COORD"], true],
-    ["a rulebook check with no row", ["T1–T2", "R1"], ["T1", "T2", "R1", "COORD"], false],
-    ["a row naming no check", ["T1–T2", "R1", "HC"], ["T1", "T2", "R1"], false],
-    ["a duplicated row", ["R1", "R1"], ["R1"], false],
+    ["matching ids", ["S1–S2", "C1", "L3"], ["S1", "S2", "C1", "L3"], true],
+    ["a rulebook check with no row", ["S1–S2", "C1"], ["S1", "S2", "C1", "L3"], false],
+    ["a row naming no check", ["S1–S2", "C1", "C9"], ["S1", "S2", "C1"], false],
+    ["a duplicated row", ["C1", "C1"], ["C1"], false],
   ];
   let bad = 0;
   for (const [name, tableIdsIn, ruleIds, green] of cases) {
