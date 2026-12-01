@@ -29,7 +29,7 @@ export function judgeLiveCall(text, calledRe, resultRe) {
 
 /**
  * Whether the CLI can authenticate to real GitHub: a token in `env`, or a logged-in `gh`.
- * A live layer SKIPS visibly without one (R8: live or skip, never fake).
+ * A live layer SKIPS visibly without one (C9: live or skip, never fake).
  */
 export function hasGithubCredential(env = process.env) {
   if (env.GITHUB_TOKEN || env.GH_TOKEN) return true;

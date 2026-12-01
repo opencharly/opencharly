@@ -2,7 +2,7 @@
 // tracked file's text", and of "a throwaway git tree to sweep", shared by the umbrella's
 // gates that judge a tree's own files.
 //
-// WHY THIS IS A LIBRARY AND NOT A COPY (R2): a sweep that walks a tree asks the same
+// WHY THIS IS A LIBRARY AND NOT A COPY (C4): a sweep that walks a tree asks the same
 // question in every gate — "which files does this tree hold, and which of them are THIS
 // repo's to judge?" — and the answers have to agree. Two copies of that walk are two
 // answers, and the second one to be written is the one that forgets an exclusion.
@@ -54,7 +54,7 @@ import { dirname, join } from "node:path";
 /* The tracked set's own `git ls-files -s -z` grows with the repo, and the default
  * 1 MiB exec buffer throws ENOBUFS on a large tree — a gate that stops judging is a
  * gate that fails silently. ONE ceiling, raised ONCE, and no call may set another
- * (R2: one canonical implementation per behaviour). */
+ * (C4: one canonical implementation per behaviour). */
 const MAX_EXEC_BYTES = 64 * 1024 * 1024;
 
 /** Every tracked path of a tree, with the mode git records for it. */
@@ -101,7 +101,7 @@ export function trackedFiles(dir) {
  * a truncated multi-byte sequence, a BOM then NUL, UTF-16LE, and two overlong
  * encodings). So the copies never disagreed about a FILE; they disagreed about WHERE to
  * look, which is seven places to look and seven places to forget. One implementation,
- * one rule: the bytes are read, and a NUL byte is what makes a file binary (R2).
+ * one rule: the bytes are read, and a NUL byte is what makes a file binary (C4).
  *
  * WHAT IS NOT THIS RULE. A SIZE ceiling on the read is a different question — how much
  * a gate pulls into memory — and it stayed where it was: exactly one gate carried one,
@@ -116,7 +116,7 @@ export function textFromBytes(buf) {
  * A file's WORKING-TREE text, or null when it is unreadable or binary.
  *
  * The binary rule is `textFromBytes`, above — the same rule a gate that reads a blob
- * out of the INDEX applies, so the two readings cannot drift (R2).
+ * out of the INDEX applies, so the two readings cannot drift (C4).
  */
 export function readTextFile(abs) {
   let buf;
@@ -134,7 +134,7 @@ export function readTextFile(abs) {
  * The sweep reads the tracked set through git, so a fixture that is a plain directory
  * proves the matcher and not the walk. This is the ONE way a fixture becomes tracked,
  * so a fixture and the production tree are the same shape — a self-test that built a
- * plain directory proved a path the gate never takes in production (R7: coverage must
+ * plain directory proved a path the gate never takes in production (C8: coverage must
  * fail without the change, and it must exercise the changed path).
  */
 export function gitTrackTree(dir) {

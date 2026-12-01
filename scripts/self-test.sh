@@ -12,7 +12,7 @@
 # Part II #2 mandates one for every session). The consequence was measured: a fresh
 # worktree could not commit (opencharly/opencharly#498).
 #
-# ONE OWNER (R2). The task (charly.yml) and the commit gate
+# ONE OWNER (C4). The task (charly.yml) and the commit gate
 # (hooks/pre-commit-gate.sh) both call THIS file, so the set of judged builders is
 # declared once and cannot drift between the two callers.
 #

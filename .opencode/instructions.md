@@ -55,7 +55,7 @@ opencode has TWO plugin shapes, and the loader picks by the default export:
   The bare function form (`async (input) => ({...})`) does not load on ≥ 2.0.
 
 A plugin MUST export **both** `setup` and `server` (sharing ONE implementation) so
-it loads and enforces under EITHER generation. Measured (2026-09-28, R1): a
+it loads and enforces under EITHER generation. Measured (2026-09-28, C1): a
 `setup`-only plugin was REJECTED by the then-installed **1.18.33** with
 `failed to load plugin … must default export an object with server()` on every
 startup, and the gates blocked nothing — the regression this rule prevents. The

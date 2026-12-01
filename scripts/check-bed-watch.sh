@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# check-bed-watch.sh — run R10 check beds and report each one as it completes.
+# check-bed-watch.sh — run C11 check beds and report each one as it completes.
 #
 # HARNESS-NEUTRAL. No harness knowledge: it emits ONE line per bed on stdout and exits;
 # the caller's harness turns each line into a wake (a pi binding sends it as a user turn;
@@ -7,9 +7,9 @@
 # watcher (`scripts/gh/cli.ts`), kept
 # in the umbrella's own `scripts/` because its subject — the umbrella's `.check/` runs —
 # is umbrella tooling. If a non-umbrella consumer ever needs it, it promotes to
-# `marketplace/scripts/` at that point (R2: extract on the second occurrence).
+# `marketplace/scripts/` at that point (C4: extract on the second occurrence).
 #
-# WHY IT EXISTS (R1). `charly check run <bed>` is the R10 gate, but it is a FOREGROUND
+# WHY IT EXISTS (C1). `charly check run <bed>` is the C11 gate, but it is a FOREGROUND
 # command: an agent that runs it blocks its whole turn for the length of a fresh build +
 # deploy + live check + teardown (tens of minutes). A harness with no background-completion
 # notification therefore cannot "start the bed and act when it finishes" at all. This

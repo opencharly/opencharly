@@ -10,7 +10,7 @@
 //
 //   1. the check ids the committed rulebook defines == the ids the AGENTS.md table lists;
 //   2. every skill a table row cites resolves to a SKILL.md in the marketplace corpus;
-//   3. the committed rulebook == the LIVE org variable (R8: run against the real variable, or
+//   3. the committed rulebook == the LIVE org variable (C9: run against the real variable, or
 //      SKIP visibly when `gh` is not authenticated, never a mock). ONE difference is REPORTED
 //      rather than failed: a live variable that equals the rulebook at the umbrella's PREVIOUS
 //      `action-review` pin. That is the producer-first window — the pin has advanced to a merged
@@ -44,7 +44,7 @@ const ok = (m) => console.log(`  PASS  ${m}`);
 const skip = (m) => console.log(`  SKIP  ${m}`);
 const report = (m) => console.log(`  PASS  ${m} (REPORTED: re-sync pending)`);
 
-const CHECK_ID = "(?:T\\d|A\\d|R\\d+|HC|PIL|CONC|ARCH|DISP|QUAL|COORD)";
+const CHECK_ID = "(?:S\\d|L\\d|C\\d+)";
 
 /** The ids in the first column of the AGENTS.md "What the validator checks" table. */
 export function tableIds(agents) {
@@ -181,7 +181,7 @@ function check(dir) {
       : fail(`table cites skills with no SKILL.md: ${dangling.join(", ")}`);
   }
 
-  // 3. committed rulebook == live org variable (R8: live or skip)
+  // 3. committed rulebook == live org variable (C9: live or skip)
   if (prompt !== null && !argv.includes("--no-live")) {
     const gh = spawnSync("gh", ["variable", "get", "AI_REVIEW_PROMPT", "--org", "opencharly"], { encoding: "utf8" });
     if (gh.error || gh.status !== 0) {
@@ -217,10 +217,10 @@ function selfTest() {
   const rulebook = (ids) =>
     `review-contract:\n  candy:\n    var:\n      AI_REVIEW_PROMPT: |\n${ids.map((id) => `        ${id} — a check.\n        more text.`).join("\n")}\n    env_accept: []\n`;
   const cases = [
-    ["matching ids", ["T1–T2", "R1", "COORD"], ["T1", "T2", "R1", "COORD"], true],
-    ["a rulebook check with no row", ["T1–T2", "R1"], ["T1", "T2", "R1", "COORD"], false],
-    ["a row naming no check", ["T1–T2", "R1", "HC"], ["T1", "T2", "R1"], false],
-    ["a duplicated row", ["R1", "R1"], ["R1"], false],
+    ["matching ids", ["S1–S2", "C1", "L3"], ["S1", "S2", "C1", "L3"], true],
+    ["a rulebook check with no row", ["S1–S2", "C1"], ["S1", "S2", "C1", "L3"], false],
+    ["a row naming no check", ["S1–S2", "C1", "C9"], ["S1", "S2", "C1"], false],
+    ["a duplicated row", ["C1", "C1"], ["C1"], false],
   ];
   let bad = 0;
   for (const [name, tableIdsIn, ruleIds, green] of cases) {
@@ -268,11 +268,11 @@ function selfTest() {
     const ar = join(fx, "action-review");
     mkdirSync(ar);
     run(ar, "init", "-q");
-    writeFileSync(join(ar, "charly.yml"), rulebook(["R1"]));
+    writeFileSync(join(ar, "charly.yml"), rulebook(["C1"]));
     run(ar, "add", "charly.yml");
     run(ar, "commit", "-qm", "one");
     const first = run(ar, "rev-parse", "HEAD");
-    writeFileSync(join(ar, "charly.yml"), rulebook(["R1", "R12"]));
+    writeFileSync(join(ar, "charly.yml"), rulebook(["C1", "C2"]));
     run(ar, "commit", "-qam", "two");
     const second = run(ar, "rev-parse", "HEAD");
     run(fx, "init", "-q");
@@ -280,7 +280,7 @@ function selfTest() {
     run(fx, "add", "f");
     run(fx, "update-index", "--add", "--cacheinfo", `160000,${first},action-review`);
     run(fx, "commit", "-qm", "pin one");
-    const firstPrompt = committedPrompt(rulebook(["R1"]));
+    const firstPrompt = committedPrompt(rulebook(["C1"]));
     // the index moved the gitlink: HEAD's pin is the previous one
     run(fx, "update-index", "--cacheinfo", `160000,${second},action-review`);
     const fromIndex = previousPrompt(fx);

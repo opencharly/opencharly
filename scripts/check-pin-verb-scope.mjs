@@ -9,7 +9,7 @@
 // the reader had NO SCOPE to read: the PERMISSION was legible ("advance pins only
 // with the pin-advance verb") and the scope was not, so the verb read like a targeted
 // tool and turned out to be a wave over EVERY pin the repo declares. A guidance
-// defect is a product defect (R4): the fix is a CONTROL that keeps the claim true,
+// defect is a product defect (C7): the fix is a CONTROL that keeps the claim true,
 // not a lesson in a comment.
 //
 // WHAT IS ASSERTED, over the SHIPPED text of the umbrella's own tree:

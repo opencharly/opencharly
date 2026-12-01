@@ -7,9 +7,9 @@
  * into the tool-removed list; there is no todo table, no `/session/:id/todo` endpoint, and
  * no `todo.updated` plugin event. So a durable file is this harness's mechanism, and this
  * plugin is it. It does NOT restate the rule, the verb grammar, or the GitHub workflow —
- * it IMPLEMENTS them and LINKS to their owners (R2: no duplication of rules or code).
+ * it IMPLEMENTS them and LINKS to their owners (C4: no duplication of rules or code).
  *
- * R2 — this plugin builds on the ONE shared toolset (`scripts/gh/lib/`,
+ * C4 — this plugin builds on the ONE shared toolset (`scripts/gh/lib/`,
  * opencharly/opencharly#1140) rather than copying it:
  *   - `scripts/gh/lib/github.ts`        — the GitHub client and the rate-limit contract;
  *   - `scripts/gh/lib/watch.ts`         — the item grammar and the watch engine;
@@ -208,7 +208,7 @@ export async function liveScope(it: Item, signal?: AbortSignal): Promise<LiveSco
     if (Array.isArray(comments)) {
       for (const c of comments) {
         const body = String(c?.body ?? "");
-        // R2 — the verb/footer grammar is owned by `coord.ts` (the closed VERBS set);
+        // C4 — the verb/footer grammar is owned by `coord.ts` (the closed VERBS set);
         // this reads through the SHARED parsers, never a hand-copied alternation.
         const verb = parseVerb(body);
         if (verb) {

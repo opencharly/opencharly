@@ -15,7 +15,7 @@
  *                                  --evidence E | --evidence-file FILE   --spike "<result|none: reason>"
  *                                  [--body extra] [--dry-run] [identity flags]
  *
- * An issue is the OUTPUT of a finished RCA (AGENTS.md R1): `issue` refuses to file without the
+ * An issue is the OUTPUT of a finished RCA (AGENTS.md C1): `issue` refuses to file without the
  * RCA's conclusion and its verified evidence, and without a classification. `--blocking` (the
  * issue blocks the filer's own progress) assigns the filer and posts the CLAIM — the filer fixes
  * it; `--non-blocking` leaves it unclaimed for a later session.
@@ -292,7 +292,7 @@ const ISSUE_SECTIONS = [
   ["Spike (its result, or `none` with the reason)", "spike"],
 ] as const;
 
-/** The RCA fields R1 requires before an issue exists; each must be non-empty. */
+/** The RCA fields C1 requires before an issue exists; each must be non-empty. */
 const RCA_FIELDS = ["mechanism", "missed-control", "blast-radius", "root-fix", "evidence", "spike"] as const;
 
 /**
@@ -341,7 +341,7 @@ async function cmdIssue(argv: string[], out: (s: string) => void): Promise<numbe
   const blocking = flags.blocking === "1";
   if (blocking === (flags["non-blocking"] === "1")) {
     throw new UsageError(
-      "exactly one of --blocking | --non-blocking is required — a blocker of your own progress is claimed and fixed by you; a non-blocking finding is left unclaimed (AGENTS.md R1)",
+      "exactly one of --blocking | --non-blocking is required — a blocker of your own progress is claimed and fixed by you; a non-blocking finding is left unclaimed (AGENTS.md C1)",
     );
   }
   flags.classification = blocking
@@ -354,7 +354,7 @@ async function cmdIssue(argv: string[], out: (s: string) => void): Promise<numbe
   const missing = RCA_FIELDS.filter((f) => !(flags[f] ?? "").trim());
   if (missing.length) {
     throw new UsageError(
-      `an issue is filed only after a full, verified RCA (AGENTS.md R1) — missing ${missing.map((m) => "--" + m).join(", ")}`,
+      `an issue is filed only after a full, verified RCA (AGENTS.md C1) — missing ${missing.map((m) => "--" + m).join(", ")}`,
     );
   }
   if (!evidenceHasTrace(flags.evidence)) {

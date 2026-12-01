@@ -24,7 +24,7 @@
 //
 // WHAT IT DOES NOT DO. It does not re-implement the reconcile: the checker, the
 // claims manifest and the stale-pointer control live in the pinned `dotgithub`
-// checkout, and this script INVOKES them (R2). It also does not copy that repo's
+// checkout, and this script INVOKES them (C4). It also does not copy that repo's
 // logic into this one, so the control's own fixes land in their own repo and
 // arrive here with the pin.
 //
@@ -59,7 +59,7 @@ const SKIP_MARK = "governance-reconcile: SKIP";
 // parent reads it, so the skip is a MARK the parent can see — not a behaviour
 // the parent has to infer from the absence of a failure.
 const NESTED_SKIP_MARK = "SKIP  mutation '";
-// The line the two status mutations below break, spelled ONCE (R2). The two
+// The line the two status mutations below break, spelled ONCE (C4). The two
 // entries break the SAME line in DIFFERENT ways — one swallows the reconcile's
 // exit status, one turns a PASSING reconcile red — so they share ONE target,
 // and the two cannot drift apart.
@@ -82,7 +82,7 @@ function spawnResult(r) {
  * A mutation's target must occur EXACTLY ONCE: zero means the text it breaks
  * is gone, and more than one means the replacement would land on an occurrence
  * that is not the code the mutation is about. Counting is what makes that
- * checkable instead of assumed (R7).
+ * checkable instead of assumed (C8).
  */
 function countMatches(source, target) {
   const matches = source.match(new RegExp(target.source, "g"));
@@ -135,7 +135,7 @@ function report(res) {
 //
 // Each assertion is paired with a MUTATION of this script that breaks it, and the
 // mutated script is judged by the SAME assertion: a mutation that does not break
-// its assertion is a failure, because it means the assertion cannot fail (R7).
+// its assertion is a failure, because it means the assertion cannot fail (C8).
 // Two mechanisms carry that proof, because the code lives in two places — see
 // the mutation table below.
 //
@@ -290,7 +290,7 @@ function selfTest() {
   // ONCE in this file — and the harness PROVES that, per mutation, before it
   // applies one. Two of the five entries break the SAME line in DIFFERENT
   // ways, and they share ONE target (STATUS_TARGET), so the two cannot drift
-  // apart (R2).
+  // apart (C4).
   const mutations = [
     [
       "the gate stops propagating the reconcile's exit status",

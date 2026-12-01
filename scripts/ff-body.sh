@@ -33,7 +33,7 @@ set -euo pipefail
 # guard only; the FULL table renders at fleet scale). GITHUB_BODY_MAX overrides the
 # platform cap the hard guard enforces; the cap ITSELF is the ONE number in
 # `scripts/lib/pr-body-cap` — the same file the umbrella's body/diff gate reads
-# (R2), so the two cannot drift apart.
+# (C4), so the two cannot drift apart.
 #
 # NO separate moved-path list is emitted: the per-pin evidence table names every moved
 # path AND carries its proof, so a second list is redundant bytes. The table is inlined
@@ -307,18 +307,18 @@ build_body() {
     echo
     echo "## Rulebook compliance"
     echo
-    echo "- **R0 skills:** the wave is owned by \`/charly-internals:git-workflow\`; this PR is"
+    echo "- **C0 skills:** the wave is owned by \`/charly-internals:git-workflow\`; this PR is"
     echo "  produced by \`charly task ff\`, the verb that skill names."
-    echo "- **R1 RCA + warnings measured, not asserted:** the producer resolves each pin and"
+    echo "- **C1 RCA + warnings measured, not asserted:** the producer resolves each pin and"
     echo "  names any repo it cannot resolve rather than guessing. The pasted producer output"
     echo "  carries **${PRODUCER_WARNINGS}** \`WARNING:\` line(s) and **${PRODUCER_FAILED}** failed-step"
     echo "  line(s), counted from that output; each one is accounted for in this body, and a"
     echo "  warning or a failed step is never asserted away as zero."
-    echo "- **R1 fix or file:** a defect found in THIS sync is fixed here; content behind a"
+    echo "- **C1 fix or file:** a defect found in THIS sync is fixed here; content behind a"
     echo "  moved gitlink belongs to its OWNING repo (which gated it before tagging)."
-    echo "- **R2 no duplication:** the pin contract is asserted by \`charly task pin-check\` — the ONE"
+    echo "- **C4 no duplication:** the pin contract is asserted by \`charly task pin-check\` — the ONE"
     echo "  implementation \`charly task verify\` also composes."
-    echo "- **R3 no workaround:** every non-\`distro-*\` pin **was** its owning repo's default-branch HEAD"
+    echo "- **C5 no workaround:** every non-\`distro-*\` pin **was** its owning repo's default-branch HEAD"
     echo "  when this run resolved it, and every \`distro-*\` pin is charly's own gitlink. The producer"
     echo "  never pins a PR branch, and no pin is hand-edited to close a gap after the fact."
     if [ "$RACE_COUNT" -gt 0 ]; then
@@ -328,24 +328,24 @@ build_body() {
     else
       echo "  No row is flagged \`!\`: every staged pin still equals its default-branch HEAD."
     fi
-    echo "- **R4 product before prose:** \`N/A — a gitlink sync changes no documentation and routes around no defect.\`"
-    echo "- **R5 hard cutover + grep:** the pointers are replaced, not appended to."
-    echo "- **R6 git safety:** a fresh branch per run; no force-push; no push to \`main\`."
-    echo "- **R7 runtime gate:** \`charly task verify\` on the final tree — the wave"
+    echo "- **C7 product before prose:** \`N/A — a gitlink sync changes no documentation and routes around no defect.\`"
+    echo "- **C6 hard cutover + grep:** the pointers are replaced, not appended to."
+    echo "- **C12 git safety:** a fresh branch per run; no force-push; no push to \`main\`."
+    echo "- **C8 runtime gate:** \`charly task verify\` on the final tree — the wave"
     echo "  is hand-run in a HUMAN tree, where that gate's nested-submodule half is meaningful —"
     echo "  plus the per-pin \`git ls-remote\` default-branch evidence above; \`distro-*\` pins (when"
     echo "  any move) are additionally asserted by the pin contract. No generated artifact or OCI"
     echo "  label is emitted."
-    echo "- **R8 live or skip:** the per-pin \`git ls-remote\` evidence runs against the real"
+    echo "- **C9 live or skip:** the per-pin \`git ls-remote\` evidence runs against the real"
     echo "  GitHub remotes; no remote is mocked."
-    echo "- **R9 binary == source:** \`N/A — no binary is built by this sync.\`"
-    echo "- **R10 disposable + coverage:** the coverage is the per-pin \`git ls-remote\`"
+    echo "- **C10 binary == source:** \`N/A — no binary is built by this sync.\`"
+    echo "- **C11 disposable + coverage:** the coverage is the per-pin \`git ls-remote\`"
     echo "  default-branch evidence above (it fails if a pin is a PR branch or a non-HEAD"
     echo "  commit); the pin contract additionally gates any moved \`distro-*\` pin."
-    echo "- **R11 conform to DESIGN:** \`N/A — a pin wave moves gitlinks and touches no DESIGN"
+    echo "- **C3 conform to DESIGN:** \`N/A — a pin wave moves gitlinks and touches no DESIGN"
     echo "  requirement (no field, shape, kind, verb, capability or mechanism).\`"
-    echo "- **R12 spike before implementing:** \`N/A — a pin wave fixes and implements no behaviour; it"
-    echo "  moves gitlinks to commits their owning repos already merged, each with its own R12 round.\`"
+    echo "- **C2 spike before implementing:** \`N/A — a pin wave fixes and implements no behaviour; it"
+    echo "  moves gitlinks to commits their owning repos already merged, each with its own C2 round.\`"
     echo "- **RDD / ADE / SDD:** RDD — the producer resolves refs from the real repos, not from"
     echo "  a doc. ADE — no candy. SDD — \`N/A\`, no schema/generated-code change."
     echo "- **Hard cutover:** one atomic commit; no deferred work in scope."
@@ -609,11 +609,11 @@ if [ "${1:-}" = "--self-test" ]; then
   grep -qF 'as this run resolved it' "$tmp/body4" \
     || fail "the Summary must qualify the contract with \"as this run resolved it\""
   grep -qF '**was** its owning repo' "$tmp/body4" \
-    || fail "R3 must state the pin contract in the past tense (the head at resolution, not an invariant)"
+    || fail "C5 must state the pin contract in the past tense (the head at resolution, not an invariant)"
   grep -qF 'Part II #3' "$tmp/body4" \
-    || fail "R3 must name the rule that reports a behind pin instead of chasing it"
+    || fail "C5 must name the rule that reports a behind pin instead of chasing it"
   # AND THE VERB IT NAMES IS THE ONE THE TREE SHIPS. The pin-advance verb was renamed in a hard cutover
-  # (opencharly/opencharly#1357); a body that sends the operator to the retired spelling is the R5 miss
+  # (opencharly/opencharly#1357); a body that sends the operator to the retired spelling is the C6 miss
   # this arm exists to catch — the earlier arms pinned the rule but not the verb, so a stale name in the
   # emitted sentence stayed green.
   grep -qF 'charly task ff' "$tmp/body4" \
@@ -712,7 +712,7 @@ if [ "${1:-}" = "--self-test" ]; then
     grep -qxF "$want" "$tmp/body" || fail "body must carry the required heading '${want}'"
   done
   grep -qxF "### Plan conformance" "$tmp/body" \
-    || fail "body must carry the R11 '### Plan conformance' block"
+    || fail "body must carry the C3 '### Plan conformance' block"
   grep -qF "No DESIGN-governed surface —" "$tmp/body" \
     || fail "the Plan conformance block must carry the no-DESIGN-surface line"
   grep -qxF "## Harness rulebook compliance" "$tmp/body" \
@@ -733,11 +733,11 @@ if [ "${1:-}" = "--self-test" ]; then
   tail -n 2 "$tmp/body" | head -n 1 | grep -qxF '*Agent: `self-test-slug` · Self-test session `00000000-0000-0000-0000-000000000000`*' \
     || fail "the rule-7 Agent: line must directly precede the Assisted-by trailer"
 
-  # Every ground-truth rule R0–R12 has its own `## Rulebook compliance` row. The org body
-  # linter (`pr_body_lint.py`, default `--rules R0..R12`) and the validator's A1 both demand a
+  # Every ground-truth rule C0–C12 has its own `## Rulebook compliance` row. The org body
+  # linter (`pr_body_lint.py`, default `--rules C0..C12`) and the validator's A1 both demand a
   # line per rule, and a renumbering that leaves a number with no row (the old R4 → R3 left R4
   # empty, opencharly/opencharly#448) must fail here rather than in a nightly wave PR.
-  for r in R0 R1 R2 R3 R4 R5 R6 R7 R8 R9 R10 R11 R12; do
+  for r in C0 C1 C4 C5 C7 C6 C12 C8 C9 C10 C11 C3 C2; do
     grep -qE "^- \*\*${r} " "$tmp/body" || fail "the Rulebook compliance section has no ${r} row"
   done
 

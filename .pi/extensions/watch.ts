@@ -4,18 +4,18 @@
  * WHY IT EXISTS. A pi session is woken ONLY when a tool call returns. It has no
  * background-completion notification and no subagent (the `pi-subagents` package is
  * deliberately not installed), so a long wait — a PR's `charly/pr-validator` verdict, a
- * reviewer's BLOCK comment, a 40-minute R10 bed, an issue reply — is either hand-polled
- * (the R3 band-aid) or dropped. The sibling harnesses bind a watcher (opencode's
+ * reviewer's BLOCK comment, a 40-minute C11 bed, an issue reply — is either hand-polled
+ * (the C5 band-aid) or dropped. The sibling harnesses bind a watcher (opencode's
  * `pr-watch.ts` + `ctx.session.synthetic`); pi has nothing. This extension is that binding.
  *
- * IT IS DELIBERATELY THIN (R2). It contains NO watching logic: it SPAWNS the umbrella's
+ * IT IS DELIBERATELY THIN (C4). It contains NO watching logic: it SPAWNS the umbrella's
  * ONE watcher CLI and turns each line it prints into a user turn. All the real behaviour —
  * the verdict, the poll floor, the single-instance lock, the rate-limit back-off, the stall
  * alarm, the exit codes — lives in the shared tools every harness uses
  * (opencharly/opencharly#1140):
  *
  *   - `scripts/gh/cli.ts watch`             — PRs + issues (`scripts/gh/lib/watch.ts`)
- *   - `scripts/check-bed-watch.sh`           — R10 check beds (this repo's bed surface)
+ *   - `scripts/check-bed-watch.sh`           — C11 check beds (this repo's bed surface)
  *
  * WAKE DELIVERY. The watcher prints one line per event and exits.
  * `pi.sendUserMessage(text, {deliverAs:"followUp"})` delivers that line as a USER TURN, so
@@ -25,7 +25,7 @@
  * invariant, `.agents/skills/git-workflow/references/watch-and-wake.md`).
  *
  * AUTO-ARM. On `session_start` the extension arms the watcher from `.pi/watch.items`
- * (comment-only by default, so it is INERT until the operator arms a scope). R10 beds are
+ * (comment-only by default, so it is INERT until the operator arms a scope). C11 beds are
  * launched explicitly through the `watch_arm` tool — never auto-launched, because running a
  * `disposable: true` bed is a deliberate, evidence-producing act.
  *
@@ -44,7 +44,7 @@ import { STATE_EVENTS, parseItemsFile } from "../../scripts/gh/lib/watch.ts";
 // ── the neutral tooling this binding drives (relative to the project root) ─────
 /** The ONE GitHub watcher CLI (harness-neutral; this repo's `scripts/gh/`). */
 const GH_WATCH_REL = "scripts/gh/cli.ts";
-/** The R10 bed runner/reporter (harness-neutral; this repo's `scripts/`). */
+/** The C11 bed runner/reporter (harness-neutral; this repo's `scripts/`). */
 const BED_WATCH_REL = "scripts/check-bed-watch.sh";
 /** The pi GitHub watch list (comment-only = inert). */
 const ITEMS_REL = ".pi/watch.items";
@@ -198,7 +198,7 @@ function handleGhLine(pi: ExtensionAPI, line: string): void {
   // (`open = open.filter(...)` in `watchStream`), and this binding's child is the ONE-SHOT `watch`
   // — `runWatch` returns a single fire, so a child prints at most one line and is gone before its
   // item could be retired behind its back. A guard here would be an unreachable arm, which
-  // CONC(a) blocks and R5 removes.
+  // CONC(a) blocks and C6 removes.
   if (STATE_EVENTS.has(ev.toLowerCase())) gh.retired.add(item);
   deliver(pi, `WATCHER ${line.trim()}`);
 }
@@ -264,7 +264,7 @@ function armGh(pi: ExtensionAPI): void {
       gh.rearmTimer = setTimeout(() => armGh(pi), 60000);
       return;
     }
-    // A rate limit (7) or a usage error (5) is terminal: never blind-retry it (R3).
+    // A rate limit (7) or a usage error (5) is terminal: never blind-retry it (C5).
     if (code === 7 || code === 5) {
       deliver(
         pi,
@@ -309,7 +309,7 @@ async function restartGh(pi: ExtensionAPI): Promise<string> {
     : `GitHub watcher armed on ${gh.items.length} item(s): ${gh.items.join(", ")}`;
 }
 
-// ── R10 bed lifecycle (delegated to the neutral check-bed-watch.sh) ────────────
+// ── C11 bed lifecycle (delegated to the neutral check-bed-watch.sh) ────────────
 
 /** Launch one bed through the neutral watcher; its exit lines are delivered as wakes. */
 function armBed(pi: ExtensionAPI, bed: string, timeout: number): string {
@@ -355,7 +355,7 @@ export default function (pi: ExtensionAPI) {
         "Never hand-poll and never block a turn on a long wait. The `watch` extension arms the\n" +
         "harness-neutral watcher family and delivers every event as a user turn:\n\n" +
         "- GitHub (PRs + issues): auto-armed at session start from `.pi/watch.items`.\n" +
-        "- R10 beds: `watch_arm` with `action: \"bed\"` (runs `charly check run <bed>` and wakes\n" +
+        "- C11 beds: `watch_arm` with `action: \"bed\"` (runs `charly check run <bed>` and wakes\n" +
         "  you with its exit code + newest `summary.yml`); never run a bed inline when a wake is\n" +
         "  wanted.\n" +
         "- `watch_arm` with `action: \"status\"` shows what is armed; `\"restart\"` re-reads the\n" +
@@ -403,19 +403,19 @@ export default function (pi: ExtensionAPI) {
       "`.pi/watch.items` (GitHub PRs/issues) and re-arms; `\"bed\"` runs `charly check run <bed>` " +
       "in the background through `scripts/check-bed-watch.sh` and wakes you with its exit code " +
       "and newest summary.yml. Use it whenever you would otherwise wait for a PR, an issue " +
-      "reply, a validator verdict, or an R10 bed.",
-    promptSnippet: "Arm a background watcher (GitHub, or an R10 bed)",
+      "reply, a validator verdict, or an C11 bed.",
+    promptSnippet: "Arm a background watcher (GitHub, or an C11 bed)",
     promptGuidelines: [
-      "Whenever you must wait for a PR, an issue reply, a validator verdict, or an R10 bed, ensure a watcher is armed — never hand-poll (R3).",
+      "Whenever you must wait for a PR, an issue reply, a validator verdict, or an C11 bed, ensure a watcher is armed — never hand-poll (C5).",
       "GitHub watching is auto-armed from .pi/watch.items; add a scope to that file (owner/repo#num) and call watch_arm action=restart.",
-      "For an R10 bed, call watch_arm action=bed with the bed name instead of running `charly check run` inline — its completion arrives as a wake.",
+      "For an C11 bed, call watch_arm action=bed with the bed name instead of running `charly check run` inline — its completion arrives as a wake.",
       "A wake is an ADDITION to the ledger, never a reset; re-arm explicitly only when the wake is a STALL takeover candidate.",
     ],
     parameters: Type.Object({
       action: StringEnum(["status", "restart", "bed"] as const, {
-        description: "status = report armed watchers; restart = re-read .pi/watch.items; bed = run+watch an R10 bed",
+        description: "status = report armed watchers; restart = re-read .pi/watch.items; bed = run+watch an C11 bed",
       }),
-      bed: Type.Optional(Type.String({ description: "the R10 bed name (for action=bed)" })),
+      bed: Type.Optional(Type.String({ description: "the C11 bed name (for action=bed)" })),
       timeoutSeconds: Type.Optional(
         Type.Number({ description: "per-bed deadline in seconds (action=bed; default 0=none)" }),
       ),

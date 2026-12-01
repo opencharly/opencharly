@@ -30,7 +30,7 @@
 //      `coord_watch` returns MERGED for a real PR that merged long ago (read-only), and
 //      `coord_comment` builds a real coordination comment as a DRY RUN — a gate never posts a
 //      real comment, and a dry run is a real call that does not write, not a fake. GitHub is
-//      never stood in for (R8, opencharly/opencharly#1170). Skipped visibly when unset or
+//      never stood in for (C9, opencharly/opencharly#1170). Skipped visibly when unset or
 //      without a GitHub credential.
 //
 // Usage: node scripts/check-gh-tools.mjs [--root <dir>] [--self-test]
@@ -451,7 +451,7 @@ try {
     "--evidence", "$ charly box build x\nmkdir: cannot create directory '/opt/x/y': No such file or directory\nexit=1",
     "--spike", "none: reproduced directly by the build above",
   ];
-  const issueBase = ["issue", "--repo", "acme/widget", "--title", "a defect", "--category", "category:runtime", "--type", "type:fix", "--remedy", "candy/x/charly.yml run: step", "--cited", "R7"];
+  const issueBase = ["issue", "--repo", "acme/widget", "--title", "a defect", "--category", "category:runtime", "--type", "type:fix", "--remedy", "candy/x/charly.yml run: step", "--cited", "C8"];
   const issueArgs = [...issueBase, ...rcaArgs];
   r = await cli([...issueArgs, "--non-blocking", "--dry-run", ...idArgs]);
   expect(
@@ -459,7 +459,7 @@ try {
       r.out.includes("### Category\n\ncategory:runtime") &&
       r.out.includes("### Type\n\ntype:fix") &&
       r.out.includes("### Remedy / files the remedy will touch\n\ncandy/x/charly.yml run: step") &&
-      r.out.includes("### Cited design decision or org-rulebook rule (or `none`)\n\nR7") &&
+      r.out.includes("### Cited design decision or org-rulebook rule (or `none`)\n\nC8") &&
       r.out.includes("### Classification\n\n**Non-blocking**") &&
       r.out.includes("### Evidence (verified: commands with output, file:line, measurements)\n\n$ charly box build x") &&
       r.out.includes("### Mechanism\n\nthe run: step writes") &&

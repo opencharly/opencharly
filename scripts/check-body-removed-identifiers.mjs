@@ -5,9 +5,9 @@
 // defect in four costumes:
 //
 //   9.  the change table named the caller's function and missed the callee's rename;
-//   10. the R7 list named a test that had been renamed;
-//   11. R5 claimed a rename sweep that had left two test functions behind;
-//   12. R5 pasted a grep saying "no matches" — forty lines above an R7 row containing the name.
+//   10. the C8 list named a test that had been renamed;
+//   11. C6 claimed a rename sweep that had left two test functions behind;
+//   12. C6 pasted a grep saying "no matches" — forty lines above an C8 row containing the name.
 //
 // `check-pr-body-diff.mjs` reads the body's STRUCTURE against the diff: it catches a missing file,
 // a stale hash, a wrong count. It does not read the body's CLAIMS against each other. Neither does
@@ -374,7 +374,7 @@ function hasAnnotatedFence(bodyText) {
 
 // ONE definition of each blanking pass. A body's inline quotes and table rows are blanked for BOTH
 // readers; a fence is blanked only for the PROSE reader, because the pasted N/M stays readable as
-// the evidence a prose claim is judged against. Two copies of the inline chain is the R2 defect the
+// the evidence a prose claim is judged against. Two copies of the inline chain is the C4 defect the
 // first version of this fix introduced.
 function blankFences(text) {
   return text.replace(/```[\s\S]*?(?:```|$)/g, (m) => m.replace(/[^\n]/g, " "));
@@ -558,7 +558,7 @@ function collectRemoved(diff, bodyText) {
 //
 // NOT every fenced block is command output. A fence starting with `$`, `>`, `---`, `FAIL`, `PASS  `
 // or `#` is a pasted command or its output, where an old name is legitimate (`git diff` shows it).
-// A fence that is a BARE LIST — the R7 evidence table, an enumeration — is prose the reader reads
+// A fence that is a BARE LIST — the C8 evidence table, an enumeration — is prose the reader reads
 // as a claim, and blanking it let a planted old test name through the first version of this check.
 
 function prose(text) {

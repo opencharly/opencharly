@@ -310,7 +310,7 @@ staged_gitlink() {
 # how it tells a reader to READ a `!` is load-bearing, and the earlier wording got it wrong:
 # it claimed a blanket "must be EQUAL", which calls a MEASURED-BENIGN case a violation.
 #
-# Root cause (R1, measured on this wave). A walk resolves each remote default-branch HEAD at
+# Root cause (C1, measured on this wave). A walk resolves each remote default-branch HEAD at
 # the moment the walk RUNS; this table compares the staged gitlink against HEAD at the moment
 # the table is GENERATED — later, by however long the ff PR body takes to assemble. So a
 # non-`distro-*` `!` has exactly two readings, told apart by the two commits themselves:

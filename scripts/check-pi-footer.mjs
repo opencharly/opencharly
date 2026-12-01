@@ -3,7 +3,7 @@
 // (`.pi/extensions/footer.ts`, opencharly/opencharly#1119), mirroring the other
 // `check-pi-*.mjs` gates.
 //
-// Why it exists (R7/R2). Every agent-authored PR body, issue and comment ends with the
+// Why it exists (C8/C4). Every agent-authored PR body, issue and comment ends with the
 // session footer, and pi exposes its session id only to extensions — so this tool is the
 // ONLY way a pi session can write a footer that names its own session. The properties that
 // matter, each a real defect class:

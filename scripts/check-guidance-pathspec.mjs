@@ -408,7 +408,7 @@ const isExcluded = (rel) => EXCLUSIONS.find((e) => rel.startsWith(e.prefix));
 
 // The covered surface: the tracked markdown, minus the declared exclusions. The FILE
 // SET is the library's — the gitlink and symlink exclusions are the umbrella's one
-// rule (R2), not this gate's.
+// rule (C4), not this gate's.
 function coveredSurface(dir) {
   const all = trackedFiles(dir);
   const files = all.filter((f) => f.endsWith(".md") && !isExcluded(f));
@@ -521,7 +521,7 @@ function liveArm() {
   return problems;
 }
 
-// The SELF-TEST (R7: a test that cannot fail is invalid). Every instance must turn the
+// The SELF-TEST (C8: a test that cannot fail is invalid). Every instance must turn the
 // scan RED; every counter-instance must leave it GREEN.
 const INSTANCES = [
   { text: "`git ls-tree HEAD <sub>`", why: "the issue's group-A shape: a placeholder in a gitlink read" },

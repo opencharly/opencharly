@@ -49,7 +49,7 @@
 //      2026-10-27, when the pin moved to `v0.2026300.951` and the scan found 0).
 //      The widths are asserted, so the shape is a live fact and not a habit.
 //   P. The pinned charly's go.mod is the OWNER of the version. If the checkout is not
-//      here, the version cannot be derived and the gate SKIPS VISIBLY (R8: live or
+//      here, the version cannot be derived and the gate SKIPS VISIBLY (C9: live or
 //      skip, never fake) — it never judges against a version it made up. The
 //      --self-test SKIPS VISIBLY in the same tree, for the same reason: its mutations
 //      are built FROM that version, so a tree that cannot derive it cannot run them,
@@ -71,7 +71,7 @@
 //      stops judging on exactly the trees it exists to judge. Every git call
 //      therefore goes through ONE helper that raises the ceiling, and the ceiling
 //      is applied AFTER the caller's own options: the gate has one ceiling, and no
-//      call may set another (R2 — one canonical implementation per behaviour).
+//      call may set another (C4 — one canonical implementation per behaviour).
 //   T. WHICH TREE IS JUDGED: a commit ships the INDEX, not the worktree, so the gate
 //      judges the INDEX's copy of every file where the worktree and the index
 //      disagree, and the worktree's copy where they are identical (where the
@@ -113,7 +113,7 @@ const MAX_EXEC_BYTES = 64 * 1024 * 1024;
 /** Every git call goes through here, so the ceiling above is raised ONCE. The
  *  ceiling is placed AFTER the spread, so a caller's own `maxBuffer` cannot
  *  replace it: the gate has ONE buffer ceiling and no call may set another
- *  (R2 — one canonical implementation per behaviour; R5 — no second copy of a
+ *  (C4 — one canonical implementation per behaviour; C6 — no second copy of a
  *  rule). With the spread last, a future call that passed `maxBuffer` would
  *  restore the exact defect this ceiling exists to remove. */
 function gitOut(args, opts = {}) {
@@ -260,7 +260,7 @@ function charlyPath(rootDir) {
  *  WHEN the version cannot be derived, the REASON is classified, because the two
  *  classes are not the same defect and must not be reported the same way:
  *    absent — this TREE cannot run the check: the checkout is not materialized, or
- *             the index could not be read. A visible SKIP (R8): a check that cannot
+ *             the index could not be read. A visible SKIP (C9): a check that cannot
  *             run says so and names the one command that fixes it, the shape the
  *             sibling gates use.
  *    broken — the tree is INCONSISTENT with what the check needs: the manifest
@@ -522,7 +522,7 @@ if (selfTest) {
 
   if (!pinned.version) {
     if (pinned.kind === "absent") {
-      // LIVE-OR-SKIP, never a silent pass (R8): the mutations below are built FROM
+      // LIVE-OR-SKIP, never a silent pass (C9): the mutations below are built FROM
       // the pinned version, so a tree whose pinned charly has no checkout cannot
       // derive it and cannot run them. Failing there would turn every such tree's
       // verify red over a check that cannot run — the fail-closed-infrastructure

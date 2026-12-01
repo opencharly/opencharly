@@ -215,7 +215,7 @@ function armRefusedByBoth(dir, repo, bodyFile, label, content) {
  * A5 — the reconciler's self-test must be GREEN under an ambient GITHUB_BODY_MAX.
  * The override is a documented knob, and the ambient value must not decide the
  * size of the fixture the self-test builds: the builder's own self-test pins the
- * cap for exactly that reason, and the two self-tests must agree on it (R2).
+ * cap for exactly that reason, and the two self-tests must agree on it (C4).
  */
 function armAmbientOverride() {
   const r = spawnSync(process.execPath, [join(root, JS_READER_REL), "--self-test"], {
@@ -249,7 +249,7 @@ function armHeaderStatesTheRule() {
 
 /**
  * The umbrella's own TRACKED text files. The FILE SET is the library's — the
- * gitlink and symlink exclusions are the umbrella's one rule (R2) — and what this
+ * gitlink and symlink exclusions are the umbrella's one rule (C4) — and what this
  * gate adds is its OWN narrowing: `CHANGELOG/` is the record of what happened, not
  * a current claim, and this gate excludes ITSELF, because it must NAME the wording
  * it forbids.
@@ -267,7 +267,7 @@ function trackedTextFiles(tree) {
 
 /**
  * A7 — the RETIRED rule's wording must be GONE from the umbrella's own tracked tree
- * (R5), with the two exceptions the scan itself makes, and states in its verdict: THIS
+ * (C6), with the two exceptions the scan itself makes, and states in its verdict: THIS
  * GATE, which must name the wording it forbids, and `CHANGELOG/`, which is the record
  * of what happened rather than a current claim. The old header promised the readers a
  * rule they did not both implement, and a promise is what made the disagreement

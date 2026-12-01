@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// check-live-boundaries.mjs — the skip-and-mock detector for DESIGN D-CODE-5 (R11, TODO 14.4).
+// check-live-boundaries.mjs — the skip-and-mock detector for DESIGN D-CODE-5 (C3, TODO 14.4).
 //
 // THE RULE. `DESIGN.md:2650`: D-CODE-5 | Live boundaries are tested against the real service or
 // skipped visibly. A test that SKIPS *and* MOCKS the same boundary does neither: the mock stands in
@@ -303,7 +303,7 @@ else {
   const { findings, skipped } = run(root, { emitCensus: args.includes('--emit-census') });
   if (args.includes('--emit-census')) process.exit(0);
   // A gate that skipped EVERY repo has judged nothing, and a green there is the worst outcome this
-  // script can produce: it looks like a pass over a population of zero. R7 says a test that cannot
+  // script can produce: it looks like a pass over a population of zero. C8 says a test that cannot
   // fail is invalid; a run that examined no file cannot fail. This runs BEFORE the findings exit,
   // so the message a reader needs is printed whether or not a stale row also fired.
   if (skipped.length === REPOS.length) {

@@ -89,7 +89,7 @@ export function parseItem(raw: unknown): Item | null {
  * item strings it carries, in order. A blank line or a `#` comment is skipped; EVERYTHING else
  * is passed through VERBATIM and is NOT validated here.
  *
- * WHY THIS LIVES IN THE ENGINE (R2, measured). `parseItem` above is the item grammar, but there
+ * WHY THIS LIVES IN THE ENGINE (C4, measured). `parseItem` above is the item grammar, but there
  * was no file reader beside it, so each harness binding wrote its own — `.pi/extensions/watch.ts`
  * (`parseItems` + `isGithubItem`) and `.opencode/lib/watcher-loop.ts` (`parseItems`) — each with
  * its OWN acceptance set, and they had

@@ -1,6 +1,6 @@
 // corpus-tag.mjs — the ONE reading of "the corpus tag this tree pins".
 //
-// WHY THIS IS A LIBRARY AND NOT TWO COPIES (R2). Two surfaces need the same answer and they must never
+// WHY THIS IS A LIBRARY AND NOT TWO COPIES (C4). Two surfaces need the same answer and they must never
 // disagree:
 //
 //   - `scripts/check-harness-config.mjs` (check 14) JUDGES `.pi/settings.json`'s marketplace package pin

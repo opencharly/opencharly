@@ -18,7 +18,7 @@
 # EXPLICIT FLAG on the init command: `filter = blob:none` in .gitmodules is NOT
 # honoured by `git submodule update` (measured, git 2.56.0).
 #
-# THE WORKING SET IS DERIVED, never hand-listed (R2 — a second hand-maintained list
+# THE WORKING SET IS DERIVED, never hand-listed (C4 — a second hand-maintained list
 # drifts silently, and nothing would notice). It is derived from four committed
 # sources:
 #   1. charly.yml's `import:` local paths — what the project loads from.
@@ -43,7 +43,7 @@
 # QUOTED path counts: a path in a COMMENT is a source citation (sdk/kit/runner.go
 # is one), not a read.
 #
-# SAFETY (R6): a materialized path is never clobbered. A dirty checkout is left
+# SAFETY (C12): a materialized path is never clobbered. A dirty checkout is left
 # alone; a checkout that has commits the recorded gitlink does not contain is left
 # alone and reported. Only a checkout that is a strict ANCESTOR of the recorded
 # gitlink is advanced (the pin-wave case: the index moved, the checkout follows).
@@ -63,7 +63,7 @@
 # class left UNDETERMINED, and the pin's state becomes a `blocked-by` that names
 # the producer. The nested level is therefore materialized by the SAME script,
 # re-rooted at the path's own root: ONE implementation of the path lifecycle at
-# every level (R2), and the R6 policy — never clobber a checkout that carries
+# every level (C4), and the C12 policy — never clobber a checkout that carries
 # work — holds at every level too. (opencharly/opencharly#647)
 #
 # A CHECKOUT THAT NEVER LANDED IS A STATE, NOT A SUCCESS. git clones a
@@ -226,7 +226,7 @@ fi
 # committed sources (charly.yml, the .dsh/skills farm) and scans the gate scripts for
 # the paths they quote, which is a text scan with a comment-aware rule — a shell
 # rewrite of it would be a second, weaker implementation of the same derivation
-# (R2). A missing requirement must be a LOUD failure that names it: the
+# (C4). A missing requirement must be a LOUD failure that names it: the
 # alternative is a derivation that fails and is SWALLOWED, and this script's
 # whole contract is that a failed derivation never becomes a green run.
 for req in git python3; do
@@ -409,7 +409,7 @@ PY
 # ── the declared set ────────────────────────────────────────────────────────────
 # The declared submodule paths of a root. The root is a PARAMETER because the
 # NESTED level of a path is declared by the path's OWN .gitmodules: the same
-# read, one implementation, at every level (R2). The status is git's own —
+# read, one implementation, at every level (C4). The status is git's own —
 # 0 when the set is non-empty, 1 when it is empty (no .gitmodules at all, or
 # one that declares nothing), and non-zero for a read that broke.
 declared_submodules() {
@@ -435,7 +435,7 @@ declared_submodules() {
 # exist still fails loud (rc=1): the magic is PARSED, not literalized.
 #
 # The EXCLUDE form is the same magic with an exclusion, so every reader of a path
-# is built from ONE definition and the two cannot drift (R2).
+# is built from ONE definition and the two cannot drift (C4).
 #
 # $1 — the magic ("literal", "exclude,literal"); $2 — the path.
 pathspec_for() {
@@ -496,7 +496,7 @@ is_materialized() {
 # killed run leaves behind, and it is NOT anybody's work: the clone's HEAD sits
 # on the remote's default branch (git's own artifact), there are no files, and
 # there is no index to lose. A checkout with content in it never takes this
-# branch — that is the R6 case, and it is reported, never touched.
+# branch — that is the C12 case, and it is reported, never touched.
 never_checked_out() {
   local path="$1"
   [ "$(submodule_index_count "$path")" -eq 0 ] || return 1
@@ -508,7 +508,7 @@ never_checked_out() {
 # HEAD is a commit that exists upstream (the clone's default-branch tip), so
 # moving it to the pin loses nothing: the newer commit stays in the object
 # store and on the remote-tracking ref. A HEAD that is NOT upstream — a local
-# commit — is somebody's work and is never moved (R6).
+# commit — is somebody's work and is never moved (C12).
 repairable() {
   local path="$1" head
   head="$(git -C "$ROOT/$path" rev-parse HEAD 2>/dev/null || true)"
@@ -522,12 +522,12 @@ repairable() {
 # blobs from the remote, which is the slow half of a wave.
 land_pin() {
   local path="$1" recorded out rc=0 gitdir
-  # R6 — THE NO-CLOBBER GUARD LIVES HERE, and not only in the repair pass that
+  # C12 — THE NO-CLOBBER GUARD LIVES HERE, and not only in the repair pass that
   # calls this function. `land_pin` is the ONE thing in this script that touches
   # a checkout, and it ends in `checkout -q -f --detach`, which DISCARDS tracked
   # changes. A direct `--land` on a checkout that carries work would therefore
   # throw that work away, so the guard the repair pass applies is expressed here,
-  # once (R2), and it FAILS CLOSED on any invocation:
+  # once (C4), and it FAILS CLOSED on any invocation:
   #   - the checkout must carry NOTHING: an empty index AND an empty worktree
   #     (a dirty or populated checkout is somebody's work), and
   #   - its HEAD must be an upstream commit (a local commit is somebody's work).
@@ -585,7 +585,7 @@ land_pin() {
 # SILENTLY DISCARDS its local commits (measured 2026-10-26: rc=0, no warning,
 # the nested checkout's own commit dropped from its HEAD) — so the advance does
 # not recurse, and the script's own recursion owns the nested level, under the
-# R6 policy, at every level.
+# C12 policy, at every level.
 materialize_uninitialized() {
   local -a todo=()
   local path
@@ -718,7 +718,7 @@ follow_path() {
 }
 
 # Advance ONE already-materialized path to the recorded gitlink, or leave it
-# alone and report why. Never clobbers (R6).
+# alone and report why. Never clobbers (C12).
 advance_path() {
   local path="$1" head recorded
   head="$(git -C "$ROOT/$path" rev-parse HEAD 2>/dev/null || true)"
@@ -791,7 +791,7 @@ advance_path() {
 # is materialized under the SAME policy as the top level: a twin behind its
 # record is advanced, a twin that carries work is reported and left alone, a
 # twin already at its record is left where it is. One implementation of the path
-# lifecycle, applied at every level (R2).
+# lifecycle, applied at every level (C4).
 #
 # The nested gitlinks live in the path's OWN tree, so they are only meaningful
 # at the path's recorded gitlink: a path that is not there has a nested level
@@ -1120,7 +1120,7 @@ run_live() {
 
 # ── the self-test ───────────────────────────────────────────────────────────────
 # Every claim the script makes is exercised on a temp fixture, and each mutation
-# of the script must turn a claim red (R7 — a test that cannot fail is invalid).
+# of the script must turn a claim red (C8 — a test that cannot fail is invalid).
 run_self_test() {
   # The fixture's git environment: isolated from the host, deterministic, no
   # network. `protocol.file.allow` is what lets git fetch the fixture's own
@@ -1363,7 +1363,7 @@ other"
   for p in core extra corpus other gated; do
     local want_sha got_sha
     # NOT via pathspec_for: the ORACLE reads the FIXTURE's own record, so no
-    # expectation in this file is the code's own output (R7).
+    # expectation in this file is the code's own output (C8).
     want_sha="$(git -C "$fixture" ls-files -s -- ":(literal)$p" | awk '{print $2}')"
     got_sha="$(git -C "$fixture/$p" rev-parse HEAD 2>/dev/null || true)"
     if [ "$want_sha" != "$got_sha" ]; then
@@ -1451,7 +1451,7 @@ other"
     fails=$((fails + 1))
   fi
 
-  # ── claim 10: a checkout with its OWN commits is never clobbered (R6) ────────
+  # ── claim 10: a checkout with its OWN commits is never clobbered (C12) ────────
   git -C "$fixture/extra" -c user.email=fixture@example.invalid -c user.name=fixture commit -q --allow-empty -m "local work"
   local local_sha
   local_sha="$(git -C "$fixture/extra" rev-parse HEAD)"
@@ -1717,7 +1717,7 @@ other"
   fi
 
   # ── claim 20: a NESTED checkout with its OWN commits is REPORTED, not
-  # ──          clobbered (the R6 half of the nested level) ─────────────────
+  # ──          clobbered (the C12 half of the nested level) ─────────────────
   # git's own recursion force-checks a nested checkout out to the recorded
   # gitlink and SILENTLY DISCARDS its local commits (measured 2026-10-26: rc=0,
   # no warning, the nested checkout's own commit dropped from its HEAD). The

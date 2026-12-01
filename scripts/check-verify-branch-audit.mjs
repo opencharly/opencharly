@@ -4,7 +4,7 @@
 // branch, exercised against FIXTURES built in a temp dir.
 //
 // The step is EXTRACTED FROM charly.yml, never copied, so a fixture run always
-// exercises the shipped text and the two cannot drift (R2). It stays INLINE in
+// exercises the shipped text and the two cannot drift (C4). It stays INLINE in
 // charly.yml because no verb owns the clause.
 //
 // WHAT THIS GATE DOES NOT COVER, and who does: this gate exercises the step's TEXT

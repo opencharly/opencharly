@@ -438,7 +438,7 @@ declares_construct() {
 
 # judge_construct <file> <cited-path> <subject> <ledger> <cap> <where> <out>
 #
-# ONE implementation for BOTH call sites (R2). A construct citation arrives from two loops — one judging
+# ONE implementation for BOTH call sites (C4). A construct citation arrives from two loops — one judging
 # a citation into a pinned module, one judging a citation into this repository's own tree — and the two
 # copies differed only in WHICH file they read and HOW they said so: exactly the pair of divergences that
 # let the same citation get two verdicts depending on the loop that reached it (opencharly/opencharly#1356
