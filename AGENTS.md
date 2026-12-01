@@ -68,7 +68,7 @@ is a harness-profile defect, never permission to skip. *Detail:* `/charly-intern
 
 ## The ground-truth rules C0–C12
 
-**Any R-rule violation forbids the push.** A lower confidence tier never legalizes one. Fix
+**Any C-rule violation forbids the push.** A lower confidence tier never legalizes one. Fix
 the violation and rerun the gate, or stop and ask the operator. *Detail:*
 `/charly-internals:strict-policy`.
 
@@ -150,7 +150,7 @@ The fresh `charly/pr-validator` **enforces this rulebook; it never instructs.** 
 maps to a rule here and to the skill that states its full criteria, so a BLOCK can only cite
 an obligation you could read before the push. Use this table as your self-audit before the
 first push (`/charly-internals:git-workflow`, "The pre-validator self-audit"). A BLOCK that
-cites an obligation this rulebook does not state is an C1 rulebook defect.
+cites an obligation this rulebook does not state is a C1 rulebook defect.
 `scripts/check-validator-rule-map.mjs` (in `charly task verify`) keeps the check IDS in step — this
 table's ids against the ids the committed rulebook defines, and every skill a row cites against the
 corpus. It compares ids and references, never the rulebook's prose, and it REPORTS a live
