@@ -146,14 +146,14 @@ function check(dir) {
     : fail(`the AGENTS.md table lists a check id twice: ${dupes.join(", ")}`);
 
   // 1. rulebook ids == table ids
-  const rulebookPath = join(dir, "action-review/charly.yml");
+  const rulebookPath = join(dir, "action-review/rulebook/rulebook.md");
   let prompt = null;
   if (!existsSync(rulebookPath)) {
     skip("action-review/ is not checked out: the id comparison did not run (git submodule update --init action-review)");
   } else {
-    prompt = committedPrompt(readFileSync(rulebookPath, "utf8"));
-    if (prompt === null) {
-      fail("action-review/charly.yml declares an AI_REVIEW_PROMPT block");
+    prompt = readFileSync(rulebookPath, "utf8");
+    if (prompt.trim() === "") {
+      fail("action-review/rulebook/rulebook.md is empty");
     } else {
       const defined = promptIds(prompt);
       const missing = defined.filter((id) => !table.ids.includes(id));
