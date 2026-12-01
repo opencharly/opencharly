@@ -187,9 +187,13 @@ function check(dir) {
     if (gh.error || gh.status !== 0) {
       skip(`live AI_REVIEW_PROMPT not readable (gh unauthenticated or no org access): the committed-vs-live comparison did not run`);
     } else {
+      // BOTH sides are stripped the same way: the live value comes back with the newline `gh`
+      // prints, and the artifact ends with its own. The old YAML block had no trailing newline,
+      // which is why stripping the live side alone used to compare equal.
       const live = gh.stdout.replace(/\n+$/, "");
-      const previous = live === prompt ? null : previousPrompt(dir);
-      const verdict = judgeLive(live, prompt, previous ? previous.prompt : null);
+      const committedKey = prompt.replace(/\n+$/, "");
+      const previous = live === committedKey ? null : previousPrompt(dir);
+      const verdict = judgeLive(live, committedKey, previous ? previous.prompt : null);
       if (verdict === "equal") ok("the committed rulebook equals the live AI_REVIEW_PROMPT org variable");
       else if (verdict === "pending")
         report(
@@ -199,6 +203,11 @@ function check(dir) {
       else fail("the committed rulebook (action-review/charly.yml) differs from the live AI_REVIEW_PROMPT org variable, and from the rulebook at the previous action-review pin");
     }
   }
+}
+
+/** The artifact form the gate reads: plain text with one `<ID> — ` definition per id. */
+function ruleText(ids) {
+  return ids.map((id) => `${id} — x`).join("\n") + "\n";
 }
 
 function selfTest() {
@@ -218,8 +227,8 @@ function selfTest() {
     const dir = mkdtempSync(join(tmpdir(), "check-validator-rule-map-"));
     try {
       writeFileSync(join(dir, "AGENTS.md"), agents(tableIdsIn));
-      mkdirSync(join(dir, "action-review"));
-      writeFileSync(join(dir, "action-review/charly.yml"), rulebook(ruleIds));
+      mkdirSync(join(dir, "action-review/rulebook"), { recursive: true });
+      writeFileSync(join(dir, "action-review/rulebook/rulebook.md"), ruleText(ruleIds));
       const r = spawnSync(process.execPath, [fileURLToPath(import.meta.url), "--root", dir, "--no-live"], { encoding: "utf8" });
       const gotGreen = r.status === 0;
       if (gotGreen === green) console.log(`  PASS  self-test '${name}' is ${green ? "GREEN" : "RED"}`);
