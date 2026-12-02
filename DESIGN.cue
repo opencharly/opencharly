@@ -423,9 +423,19 @@ _reserved: strings.Join(list.Concat([_kindWord, _deploymentKindWord]), "|")
 }
 // The native-package metadata of charly's own packages (D-CANDY-6), owned by the operations plugin.
 #Packaging: {
-	name!:   #Name
-	format!: [...or(_packageFormatWord)] & list.UniqueItems()
-	depend?: {[or(_packageFormatWord)]: #NameSet}
+	name!:    #Name
+	format!:  [...or(_packageFormatWord)] & list.UniqueItems()
+	depend?:  {[or(_packageFormatWord)]: #NameSet} // what core itself needs, per package format
+	variant?: {[#Name]: #PackagingVariant}         // D-CANDY-6
+}
+// A variant is one package of the family (D-CANDY-6). The variant keyed by the packaging `name`
+// is the package of that name; every other variant `<v>` is the package `<name>-<v>`. `plugin`
+// names the plugins the variant ships; `depend` names plugins it ships none of but whose packages
+// it needs (a plugin compiled into core). The variant's packages are `depend` of its format, plus
+// the union of the `package:` of every plugin either list names: never a transcribed list.
+#PackagingVariant: {
+	plugin?: #NameSet
+	depend?: #NameSet
 }
 
 // Box build settings: declared only on a box.
