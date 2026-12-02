@@ -23,7 +23,7 @@ Every candy, every box, every probe serves one end: **to build a better candybox
    → AGENTS.md "Candyboxing", `/charly-internals:agents`.
 
 5. **Taste every candy before making the recipe — Risk Driven Development.** Recipe cards drift and vats spring leaks, so nothing high-stakes should ride on "I think that's how everyone does it". The riskiest question — *do these candies actually melt together the way I think they do* — gets proven on a real, disposable candybox first — a **spike**: a small, time-boxed tasting batch, thrown away once it has answered the question; only the knowledge is kept, never the batch. Reality is the only ground truth. Risk Driven Development decides *what* to prove, and *when*: the riskiest unknown, first — and the spike is how it proves it.
-   → AGENTS.md "Risk Driven Development (RDD)", `/charly-check:check`.
+   → AGENTS.md C2 (Risk Driven Development), `/charly-check:check`.
 
 6. **Write down what "good" means, and have an agent taste it — Agent Driven Evaluation.** What a candybox should be is captured as a runnable acceptance plan, not left to opinion. The plan's deterministic `check:` steps verify the measurable; for the subtle "is it actually right?" an `agent-check:` step has an agent taste the live batch with the full probe kit and judge. Agent Driven Evaluation is Risk Driven Development's co-equal twin: RDD proves the risky assumptions a behavior rests on; ADE pins down what correct behavior *is* and grades the live batch against it.
    → AGENTS.md "Agent Driven Evaluation (ADE)", `/charly-check:check`.
@@ -38,7 +38,7 @@ Every candy, every box, every probe serves one end: **to build a better candybox
    → AGENTS.md "Disposable-Only Autonomy", `/charly-internals:disposable`.
 
 10. **The cookbook never lies.** A factory that melts down a spoiled batch has bought nothing until the lesson is written down — and written down *true*. The cookbook — every recipe card, house rule, and tasting note in the factory — is a living document that speaks only in the present tense: the moment a batch contradicts a page, the page is wrong, and it is corrected the same day, everywhere the stale claim appears, because one wrong page quietly misleads every batch that follows. What *happened* — past batches, old names, retired recipes — belongs in the dated logbook, never on the cards. And a note recalled from memory is a claim like any other: tasted before it is trusted, never believed over the kitchen it describes. Kept this way the cookbook compounds — every batch starts from everything every batch before it learned; left to drift, the factory is soon guessing again.
-   → AGENTS.md "Memory Hygiene", C1, C6, "Where things are documented", `/charly-internals:strict-policy`, `/charly-internals:skills`.
+   → AGENTS.md "Memory hygiene", C1, C6, "Where things are documented", `/charly-internals:strict-policy`, `/charly-internals:skills`.
 
 11. **Free to forge a better candybox.** And when the box itself is wrong — the wrong mix of candies, a missing one, a composition that won't melt together — the agent forges a fresh box rather than make do with a broken design. Because a candybox is just a recipe, and a throwaway one, building the right box from scratch costs no more than patching the wrong one — so a clean rebuild always beats a workaround. The freedom to make every candybox perfect is what keeps the whole candy store a pleasure to work in.
    → AGENTS.md "Candyboxing", "Disposable-Only Autonomy", `/charly-internals:disposable`.
@@ -53,7 +53,7 @@ Every candy, every box, every probe serves one end: **to build a better candybox
   → AGENTS.md "Core is a PLUGIN HOST; EVERY capability is a plugin candy".
 - **Hand the whole line to the agents.** The full loop, run end-to-end *inside* the candybox — agents free to forge a fresh, better box whenever the job needs one — with you watching the floor rather than turning every crank.
 - **Verification becomes the cadence, not a checkpoint.** The long arc of *prove it first* (Risk Driven Development) and *the spec is the test* (Agent Driven Evaluation) is a single loop: the agent writes down what a good candy is as a runnable acceptance plan, proves the riskiest unknowns on a live, disposable candybox *before* it commits to a recipe, and grades its own acceptance against the running box — until *never trust, verify* is the factory's default rhythm, woven through every batch, not a discipline anyone has to remember to apply.
-  → AGENTS.md "Risk Driven Development (RDD)" + "Agent Driven Evaluation (ADE)".
+  → AGENTS.md C2 (Risk Driven Development) + "Agent Driven Evaluation (ADE)".
 - **A shared candy store.** Cross-repo, versioned candies and boxes (`@github` refs, content-derived versions) maturing into an ecosystem you *compose from*, not a pantry you restock by hand.
 - **The long bet.** As agents grow more capable, the winning environment is a fully-stocked candy store, not a tighter sandbox. Charly is built for that world — and built to still feel like a magic chocolate factory when it arrives.
 

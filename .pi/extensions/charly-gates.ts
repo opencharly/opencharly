@@ -118,7 +118,8 @@ async function readRulesBlock(cwd: string): Promise<string> {
     "## Charly Engineering Rules — from AGENTS.md\n\n" +
     "### C0 — Skills First (pi binding)\n" +
     "Before the first tool call of every task, use `charly_load_skills` to load the SKILL.md files " +
-    "whose trigger column matches the task (the dispatcher table is in AGENTS.md). Load ALL matching " +
+    "whose trigger column matches the task (the process rows are in AGENTS.md, every domain row in the generated " +
+    "marketplace/DISPATCHER.md; the tool reads both). Load ALL matching " +
     "skills before acting.";
   let md: string;
   try {
@@ -166,7 +167,11 @@ function tokens(phrase: string): string[] {
  * describe every row.
  */
 function phraseMatches(phraseTokens: string[], textTokens: string[]): boolean {
-  return phraseTokens.length > 0 && phraseTokens.every((t) => textTokens.some((c) => c.startsWith(t)));
+  if (phraseTokens.length === 0) return false;
+  for (let i = 0; i + phraseTokens.length <= textTokens.length; i++) {
+    if (phraseTokens.every((t, j) => textTokens[i + j].startsWith(t))) return true;
+  }
+  return false;
 }
 
 /**
@@ -268,7 +273,7 @@ export default function (pi: ExtensionAPI) {
     description:
       "Load the full content of SKILL.md files matching the given trigger keywords. " +
       "Call this at the start of every task after consulting the skill dispatcher " +
-      "table in AGENTS.md (C0). Pass the trigger keywords from the user's request.",
+      "tables (AGENTS.md process rows + the generated marketplace/DISPATCHER.md) (C0). Pass the trigger keywords from the user's request.",
     promptSnippet: "Load skill documentation matching the current task",
     promptGuidelines: [
       "Use charly_load_skills at the START of every task to load the skills the dispatcher selects (C0).",
@@ -295,7 +300,22 @@ export default function (pi: ExtensionAPI) {
         };
       }
 
-      const dispatcher = parseDispatcherTable(content);
+      // The dispatcher is TWO layers read by ONE parser: the curated process rows of AGENTS.md
+      // and the generated full table, `marketplace/DISPATCHER.md` (one row per `triggers:`-bearing
+      // skill, emitted by `charly marketplace generate`). The rulebook keeps only the cross-cutting
+      // rows and routes every domain trigger to the generated table, so reading AGENTS.md alone
+      // would leave every domain skill unreachable (opencharly/opencharly#1377). The generated
+      // table is required, never optional: `marketplace` is a REQUIRED_WORKTREE_MODULES entry.
+      let generated: string;
+      try {
+        generated = await readFile(join(ctx.cwd, "marketplace", "DISPATCHER.md"), "utf8");
+      } catch {
+        return {
+          content: [{ type: "text", text: "Error: marketplace/DISPATCHER.md not found — materialize the marketplace module." }],
+          details: { error: "DISPATCHER.md not found" },
+        };
+      }
+      const dispatcher = [...parseDispatcherTable(content), ...parseDispatcherTable(generated)];
       if (dispatcher.length === 0) {
         return {
           content: [{ type: "text", text: "Error: Could not parse the skill dispatcher table from AGENTS.md." }],

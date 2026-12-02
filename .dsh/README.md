@@ -29,8 +29,9 @@ out.** The work itself was unharmed (the ledger and hand-over survived), and the
 guidance rather than configuration — the mechanism already had a sane default.
 
 **The rule (AGENTS.md Part II rule 10):** size the cap to the objective's projected owner-turns
-and never below the default without a stated reason; once a goal passes ~80% of its budget with
-work remaining, **STOP and ask the operator** how to proceed rather than narrating an ending.
+and never below the default without a stated reason. A budget is never a reason to stop: running
+low is a signal to re-plan or simplify, and the factory loop ends only when the work is fully
+solved and upstreamed or on a truly new operator question.
 Sizing a campaign: one owner turn per PR per verdict round, plus one bed per runtime change.
 
 ## Skill addressing
