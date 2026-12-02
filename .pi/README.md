@@ -13,7 +13,6 @@ startup warnings (`pi --approve`).
 | Path | Purpose |
 |---|---|
 | `settings.json` | The marketplace skill corpus as a pi package (pinned to the corpus tag this tree's `marketplace` submodule records), plus the five project extensions. |
-| `mcp.json` | Native pi MCP: the remote `deepwiki` server. |
 | `extensions/charly-gates.ts` | The git gates (`pre-commit`/`pre-push`), SOUL + condensed-rule injection, and the `charly_load_skills` / worktree tools. |
 | `extensions/github-pr-status.ts` | `gh_pr_status` — a one-shot read of each PR's state and verdict, through the shared engine. |
 | `extensions/watch.ts` | The wake binding: arms the ONE watcher (`node scripts/gh/cli.ts watch` from `.pi/watch.items`, `scripts/check-bed-watch.sh` for C11 beds) and delivers every event as a user turn. |

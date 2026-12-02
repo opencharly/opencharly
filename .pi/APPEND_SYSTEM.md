@@ -97,11 +97,6 @@ interruption, never reset), delegate heavy, long, or noisy work to a background 
 never re-read a durable artifact once per turn. (This minimal config ships no pi todo
 package; keep the ledger in `plan/` or in the owning `charly` artifact.)
 
-## DeepWiki
-
-`.pi/mcp.json` registers the remote `deepwiki` MCP server. Where a grep cannot answer *how*
-a repo is put together, query it — its answer is a pointer to read, never truth.
-
 ## Project trust
 
 This `.pi/` carries executable extensions, so pi asks for project trust. Trust it once with
