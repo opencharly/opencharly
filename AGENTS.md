@@ -305,8 +305,8 @@ contradicts. A proven, generalizable lesson belongs in its owning skill, not onl
 *Enforces: C4, C6, C3.* **When:** you create, name or fill a repo. **Do:** let the name carry the
 class (DESIGN §24): bare names for core/contract repos (`charly`, `sdk`, `spec`, `marketplace`,
 `docs`) and appliances only; every other repo takes its class prefix (`distro-`, `charly-`/`pkg-`,
-`layer-`, `plugin-`, `pod-`, `vm-`), and a product family is a `layer-<family>` repo; `charly task
-org-map` verifies what each class may hold. *Detail:* `/charly-internals:repo-setup`.
+`layer-`, `plugin-`, `pod-`, `vm-`, `box-`, `cloud-`), and a product family is a `layer-<family>`
+repo; `charly task org-map` verifies what each class may hold. *Detail:* `/charly-internals:repo-setup`.
 
 ### Issue categories and types
 

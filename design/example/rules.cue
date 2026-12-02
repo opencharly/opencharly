@@ -44,7 +44,16 @@ _refs: [
 		{node: n, field: "build_with", ref: r, want: ["builder"]}
 	},
 	for n, v in _node for k, b in v if k == "pod" || k == "vm" for f, r in b if f == "from" {
-		{node: n, field: "\(k).from", ref: r, want: ["box", "source"]}
+		{node: n, field: "\(k).from", ref: r, want: ["box", "source", "pod", "vm"]}
+	},
+	for n, v in _node for k, b in v if k == "pod" || k == "vm" for an, x in b if _deployFieldSet[an] == _|_ for kk, ab in x if kk == "agent" for f, r in ab if f == "from" {
+		{node: "\(n).\(an)", field: "agent.from", ref: r, want: ["box", "source"]}
+	},
+	for n, v in _node for k, b in v if k == "volume" for f, r in b if f == "from" {
+		{node: n, field: "volume.from", ref: r, want: ["source", "box", "volume"]}
+	},
+	for c in _candies for f, m in c.value if f == "mount" for mp, x in m for g, l in x if g == "pull" for e in l for h, r in e if h == "source" {
+		{node: c.at, field: "mount.\(mp).pull.source", ref: r, want: ["source"]}
 	},
 	for n, v in _node for k, b in v if k == "local" for f, l in b if f == "require" for r in l {
 		{node: n, field: "\(k).require", ref: r, want: ["candy"]}
@@ -184,6 +193,11 @@ violation: [
 	},
 	for x in _check if !x.namespaced && x.found && x.kind != "" && !list.Contains(x.want, x.kind) {
 		{rule: "D-VAL-2", node: x.node, message: "\(x.field): \(x.ref) is a \(x.kind), want \(strings.Join(x.want, " or "))"}
+	},
+	// D-VAL-19: a source a box, pod or vm starts from names an `os`
+	for x in _check if !x.namespaced && x.found && x.kind == "source" && (x.field == "from" || x.field == "pod.from" || x.field == "vm.from" || x.field == "agent.from") if !strings.Contains(x.ref, ".")
+	for k, b in _node[x.ref] if k == "source" if b.os == _|_ {
+		{rule: "D-VAL-19", node: x.node, message: "\(x.field): starts from source \(x.ref), which names no `os`"}
 	},
 	// D-VAL-4
 	for a, _ in _ns if _node[a] != _|_ {

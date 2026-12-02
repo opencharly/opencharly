@@ -1,0 +1,18 @@
+# rule: D-VAL-19
+# expect: agent.from: starts from source x, which names no `os`
+x:
+  source:
+    description: A source that names no operating system.
+    oci: quay.io/x
+b:
+  description: A box the machine runs.
+  from: x
+  package: [curl]
+y:
+  pod:
+    description: A machine that hosts an agent.
+    from: b
+    helper:
+      agent:
+        description: An agent started from the os-less source.
+        from: x

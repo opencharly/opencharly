@@ -1,0 +1,8 @@
+# rule: D-VOL-2
+# expect: mount.data.sharing: field not allowed
+x:
+  pod:
+    description: A pod whose mount names a sharing class instead of a volume.
+    from: b
+    mount:
+      data: {sharing: shared}

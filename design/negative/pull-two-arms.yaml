@@ -1,0 +1,14 @@
+# rule: D-PULL-1
+# expect: node.x.mount.models.pull.0.command: field not allowed
+x:
+  description: A candy whose pull entry is both a download and a command.
+  mount:
+    models:
+      path: /models
+      pull:
+        - url: https://example.org/m.bin
+          command: fetch-model
+          guard: {creates: /models/m.bin}
+  step:
+    - check: it runs
+      command: "true"

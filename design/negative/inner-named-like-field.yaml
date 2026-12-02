@@ -1,5 +1,5 @@
 # rule: D-SCH-6
-# expect: node.x.pod.publish.pod: conflicting values
+# expect: node.x.pod.publish.pod.from: field not allowed
 x:
   pod:
     description: A pod.

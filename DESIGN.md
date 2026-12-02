@@ -64,7 +64,7 @@ system, and it is what keeps the target small while losing no capability.
 |---|---|---|---|---|
 | M1 | Content → IR | a candy's content compiles to the IR's actions; managers, builders, operating systems and inits are data nodes | `#Content`, `#ActionAlt` | §14.4, §16 |
 | M2 | Artifact | `build(start, IR, form)` produces an image or a disk, by one builder | `#ArtifactRef`, the `build` method | §14.2, §14.3 |
-| M3 | Deployment = kind × driver | every deployment kind is a row of the deployment-kind table; what drives a kind — and every other pluggable subsystem (an engine, a hypervisor, a cluster tool, an agent runtime, a secret backend) — is a row of the driver table chosen by the user configuration; a deployment is created where it is written or connected through a venue | `_deploymentKind`, `_driver` | §17.1, §17.6 |
+| M3 | Deployment = kind × driver | every deployment kind is a row of the deployment-kind table; what drives a kind — and every other pluggable subsystem (an engine, a hypervisor, a cluster tool, an agent runtime, a secret backend) — is a row of the driver table chosen by the local document; a deployment is created where it is written or connected through a venue | `_deploymentKind`, `_driver` | §17.1, §17.6 |
 | M4 | Need → grant | one table of capability types, each row stating what a need and a provide of it carry and whether it is a leasable host resource; capacity (cpu, memory, storage) is a need like any other; a deployment gets nothing it does not need, and its kind decides how — and at which lease — a need is granted | `_capability` | §8, §9 |
 | M5 | Lifecycle and state | realize, one `transition` to a target state (running, stopped, absent), capture with a scope, restore; leases on every held resource | `_method`, `#GrantItem` | §14.3, §17.3, §9.2 |
 | M6 | Venue | one table of venues; `connect:` writes one, a kind's `venue` method returns it resolved, and every interaction is one access it serves | `#VenueAlt`, `_access` | §17.7 |
@@ -112,13 +112,18 @@ forms included). A registered term has one meaning; a second meaning gets its ow
 | **os** | an `os:` node: an operating system's family, version, package manager, inits and boot content | distro |
 | **artifact** | the built form of a box: an **image** (OCI) or a **disk** | — |
 | **form** | which artifact a deployment needs: image for `pod` and Kubernetes workloads; for `vm`, the form its hypervisor boots — a disk, a root drive with the `os` kernel, or an image (§14.2) | — |
+| **volume** | a `volume` node: a named store of bytes with its own lifecycle, which deployments mount (§17.8) | — |
+| **mount** | a deployment's use of a volume at a guest path; a candy declares a **mount point** (§17.8) | — |
+| **instance** | a deployment `from:` another deployment (D-DEP-9) | — |
+| **local document** | the machine's own `charly.yml`, the one place its host fields and host-bound values are written (§20) | — |
+| **default** | what applies where nothing more specific names a value: a `default` field or map entry (§14.5) | — |
 | **capture** | a box whose `from:` names a deployment: that deployment's checked state | snapshot, golden image |
 | **deployment** | a node of a deployment kind: `pod`, `vm`, `kubernetes`, `local`, `agent` | fleet, member |
 | **host** | a machine charly applies to or runs on, reached by a `connect:` (the shell of the one charly runs on, ssh, or an IP-KVM) | — |
 | **guest** | the system inside a `pod` (container) or `vm` | — |
 | **venue** | where a deployment is reached: a container, ssh, the host shell, an IP-KVM, or the cluster API; every interaction is one **access** it serves (§17.7) | substrate |
 | **access** | one kind of interaction a venue serves: `exec`, `copy`, `log`, `console`, `display`, `forward`, `power` (§17.7) | — |
-| **driver** | a row of the driver table: the engine, hypervisor, cluster tool, agent runtime or secret backend that drives one pluggable subsystem, chosen by the user configuration (§17.6) | — |
+| **driver** | a row of the driver table: the engine, hypervisor, cluster tool, agent runtime or secret backend that drives one pluggable subsystem, chosen by the local document (§17.6) | — |
 | **isolation** | the boundary a deployment runs behind, beyond the kind's own: `microvm`, a guest kernel of its own (§9.1) | — |
 | **restore** | returning a deployment to a capture it took (§17.3) | revert, rollback |
 | **workload** | a `pod`, `vm` or `agent` inside a `kubernetes` node | — |
@@ -231,7 +236,7 @@ architecture, not a part of it. A new plugin adds rows; it never changes core's.
 | the `harness` kind, the `pipeline` kind (the one workflow kind, §15.1), the `agent`, `tui`, `pipeline` and `review` commands, the `harness` capability type, the binding of `mcp` endpoints, and the agent-runtime driver rows `pi`, `tmux` | agent plugin |
 | `packaging`, the `secret`, `config`, `cache`, `clean`, `doctor`, `preempt`, `alias`, `release-package`, `local-install` and `audit` commands, the `env` and `secret` capability types, and the secret-backend driver rows `secret_service`, `gpg`, `file` | operations plugin |
 | the `skill`, `hook`, `marketplace` and `doc` kinds, the `doc generate` and `marketplace generate` commands | documentation plugin |
-| the capability table (`_capability`): the host capability types `gpu`, `device`, `cpu`, `memory`, `storage`, `mount`, `isolation`, `privilege`, `driver_api`, and the `endpoint`, `network` and `parameter` types | `spec` (envelope), granted by each deployment kind's `grant` |
+| the capability table (`_capability`): the host capability types `gpu`, `device`, `cpu`, `memory`, `storage`, `isolation`, `privilege`, `driver_api`, and the `endpoint`, `network` and `parameter` types | `spec` (envelope), granted by each deployment kind's `grant` |
 | every other word: an application's commands and checks, a site's own kinds | its non-first-party plugin, under its namespace (D-PLUG-7) |
 | which init runs services | the `os` node (container init for `pod`, system init for `vm`) |
 | a `<manager>:` package prefix | build-time managers (`npm`, `cargo`, `pip`, `aur`, `flatpak`): a `builder` node, run in its own `box`, which `build_with:` selects when several builders serve the manager; apply-time managers (`helm`): the deployment kind |
@@ -369,7 +374,7 @@ drives. It is closed: adding a method amends this document.
 | Method | Gives | Permitted when |
 |---|---|---|
 | `venue_exec` | runs a command in a deployment's venue, through the sdk executor for its `#VenueOutput` (following `via` for a nested venue); streams I/O and returns the exit status | the call being served operates on that deployment or a node inside it, or the step runs `on: {host: {}}` (the host venue) |
-| `get` | one entry by its key (`#StoreKey`), returned keyed by its store (`#StoreValue`): `content` by digest from the content-addressed store (D-STORE-3); `state`, a record of a deployment (D-DEP-5) in the shape the calling kind's module defines; `secret`, a secret's value; `config`, the caller's section of the user configuration (D-STORE-2) | `content`: always. `state`: the caller's plugin owns that deployment's kind, under the lock core holds (D-DEP-4). `secret`: the secret is bound to the deployment the call operates on (D-CAP-4), or the caller created it. `config`: always |
+| `get` | one entry by its key (`#StoreKey`), returned keyed by its store (`#StoreValue`): `content` by digest from the content-addressed store (D-STORE-3); `state`, a record of a deployment (D-DEP-5) in the shape the calling kind's module defines; `secret`, a secret's value; `config`, the caller's section of the local document (D-STORE-2) | `content`: always. `state`: the caller's plugin owns that deployment's kind, under the lock core holds (D-DEP-4). `secret`: the secret is bound to the deployment the call operates on (D-CAP-4), or the caller created it. `config`: always |
 | `put` | writes a value named by its store (`#PutInput`) and returns its digest: `content`, a content-addressed entry (immutable, no key); `state` at its key, a deployment's record; `secret` at its key, a secret the caller generates for a deployment it owns (an ssh key for its venue), in the configured backend. `config` is read only | `content`: always. `state` and `secret`: the caller's plugin owns that deployment's kind |
 | `project` | the resolved value of a node (§12.3) | the node is in the call's project |
 | `call` | an `api` method of another plugin | the caller's plugin candy lists that api in `need:` (D-CAP-5) |
@@ -387,7 +392,7 @@ writes it. `#StoreKey`, `#StoreValue` and `#PutInput` are derived from its rows.
 | `content` | its digest (D-STORE-3) | bytes, addressed by their digest and immutable | yes, without a key |
 | `state` | `#StateKey`: a deployment and a record name | the record the calling kind's module defines (S10, D-DEP-5) | yes |
 | `secret` | the secret's name | bytes | yes |
-| `config` | none (`{}`) | the caller's own user-configuration section (S10, D-STORE-2) | no: read only |
+| `config` | none (`{}`) | the caller's own section of the local document (S10, D-STORE-2) | no: read only |
 
 | ID | Requirement |
 |---|---|
@@ -558,7 +563,7 @@ plugin:
 | ID | Requirement |
 |---|---|
 | D-PLUG-4 | A project declares every plugin it uses in `plugin:` (same shape as an import). The registry is exactly the words of the declared plugins of the project and its imports; an undeclared word is an error at its `file:line`. Placement never changes which plugin runs: a declared plugin runs in-process only on the exact match of D-CORE-4; otherwise it is fetched as a prebuilt binary for the host platform, or built from source for a `path:` declaration. |
-| D-PLUG-5 | Commands that run without a project (`secret`, `config`, `doctor` without a node, `clean`, `cache`, `preempt`) use the `plugin:` list of the user configuration, or of the system configuration a native package installs. |
+| D-PLUG-5 | Commands that run without a project (`secret`, `config`, `doctor` without a node, `clean`, `cache`, `preempt`) use the `plugin:` list of the local document, or of the system configuration a native package installs. |
 | D-PLUG-6 | `charly box validate` reports every declared plugin, the words it provides, whether each is used, and how it runs; a declared plugin whose words are never used is an error (D-LAW-2). |
 | D-PLUG-7 | A word of a plugin outside the first-party set — kind, verb, command, type or api — is written under the namespace its project binds the plugin to (`strata.status`, `qdrant.collection`), so it never shadows a first-party word. |
 
@@ -643,12 +648,11 @@ deployment provides it, and the agent runs without it otherwise.
 | `endpoint` | endpoint names, each `{protocol}` | a node's `provide:`, wired by the endpoint's protocol (MCP registration for `mcp`) |
 | `network` | network names | a node's `provide:` |
 | `harness` | `harness` nodes | the named `harness` node |
-| `gpu` | `nvidia`, `amd`, `intel`; leasable; `gpu: {}` names no vendor and takes any GPU | the deployment kind's grant (§9) |
+| `gpu` | `nvidia`, `amd`, `intel`, each optionally `{memory}` (the device memory needed, D-HW-11); leasable; `gpu: {}` names no vendor and takes any GPU | the deployment kind's grant (§9) |
 | `device` | `kvm`, `render`, `fuse`, `tun`, `vhost_net`, `vsock`, `hwrng`, `kfd`; leasable | the deployment kind's grant (§9) |
 | `cpu` | `core`, each `{count}`; leasable | the deployment kind's grant (§9) |
 | `memory` | `ram`, `shm`, each `{size}`; leasable | the deployment kind's grant (§9) |
 | `storage` | `root`, each `{size}`; leasable | the deployment kind's grant (§9) |
-| `mount` | mount names, each `{host, path, writable}`; leasable | the deployment kind's grant (§9) |
 | `isolation` | `microvm`, `userns` | the deployment kind's grant (§9) |
 | `privilege` | `rootful` | the deployment kind's grant (§9) |
 | `driver_api` | driver words (`_driverWord`) | the deployment kind's grant (§9) |
@@ -741,7 +745,7 @@ lab-signing:
     description: Signs artefacts with a key kept on the host.
     use:
         secret:
-            lab-signing-key: {src: /home/operator/.ssh/id_ed25519, dst: /run/lab/id_ed25519, optional: true}
+            lab-signing-key: {src: ~/.ssh/id_ed25519, dst: /run/lab/id_ed25519, optional: true}
     step:
         - check: the key is readable when the host had one
           command: test -r /run/lab/id_ed25519 || true
@@ -799,7 +803,6 @@ second concept.
 | `isolation: userns` | a seccomp profile that admits user-namespace sandboxes and the user-namespace capabilities and unmasked `/proc` they mount, nothing wider (never unconfined) | nothing: the guest has its own kernel | verified unprivileged user namespaces | the same profile in the pod security context |
 | `isolation: microvm` | the microVM runtime of the engine: the container gets a guest kernel of its own, and its venue serves no `exec` | nothing: the guest already has its own kernel | — | the microVM RuntimeClass |
 | `privilege: rootful` | the engine's rootful mode, preflighted against the driver row | — | verified root access | a privileged security context |
-| `mount` | bind mount | virtiofs share | verified present | hostPath on a single-node cluster |
 | `memory: shm` | `/dev/shm` of that size | a guest tmpfs of that size | verified free | a memory-backed `emptyDir` |
 | `memory: ram`, `cpu: core` | the engine's memory and CPU limits, leased from the host's capacity | the guest's memory and vCPUs, leased from the host's capacity | verified free | resource requests and limits |
 | `storage: root` | the container's writable storage quota | the root disk of that size | verified free | an ephemeral-storage request |
@@ -809,13 +812,14 @@ second concept.
 | D-HW-1 | Nothing is granted without a need or use; detection only answers whether the host can grant one. |
 | D-HW-2 | The grant of a deployment covers the host capabilities it needs and uses (D-CAP-6); `charly box inspect` and `charly status` show each granted item, each unbound use, and the node that named it. |
 | D-HW-3 | A host need the host cannot grant fails before anything is realized (D-CAP-3); `charly doctor <node>` reports every host need and use against the host. |
-| D-HW-4 | A lease names the concrete host resource the solver chose — one listed in the user configuration's `resource:`, written as the need it satisfies with that need's attributes as its capacity (`{memory: ram, size: 64Gi}`) — and only it is granted; a `preemptible` holder yields to a non-preemptible request. |
-| D-HW-5 | No candy, box or deployment carries raw runtime settings (capability lists, security options, device paths, libvirt XML); a grant that no host capability type expresses is added as a new type by its plugin. **One exception, and it is S10's.** A `pod` or `vm` body may carry `config:` — the one open field, whose fields the OWNING driver's plugin defines and this document never types — holding only what the vehicle's own shape needs and no grant expresses (a domain definition, a machine type, an instancetype, a firmware). A `config:` never names a driver (D-DRV-2), never restates a grant or a size (D-HW-4), and never carries a capability list, a security option or a device path, which stay needs and capability types. Two consequences are deliberate, not oversights: because D-DRV-2 keeps the driver out of the document, `config:` is validated against the BOUND driver row's schema before anything is realized and fails naming that driver when its row declares none — so this check happens at preflight rather than at authoring time as D-IR-6 otherwise requires; and a document that carries `config:` is portable only across drivers whose rows declare a config schema, which narrows D-DRV-2's "a box runs unchanged under every driver of its kind" to payload-free documents. |
+| D-HW-4 | A lease names the concrete host resource the solver chose — one listed in the local document's `resource:`, written as the need it satisfies with that need's attributes as its capacity (`{memory: ram, size: 64Gi}`) — and only it is granted; a `preemptible` holder yields to a non-preemptible request. |
+| D-HW-5 | No candy, box or deployment carries raw runtime settings (capability lists, security options, device paths, libvirt XML); a grant that no host capability type expresses is added as a new type by its plugin. **One exception, and it is S10's.** A `pod` or `vm` body may carry `config:` — the one open field, whose fields the OWNING driver's plugin defines and this document never types — holding only what the vehicle's own shape needs and no grant expresses (a domain definition, a machine type, a firmware; a KubeVirt guest's instancetype and preference are its `placement`'s, never `config:`'s). A `config:` never names a driver (D-DRV-2), never restates a grant or a size (D-HW-4), and never carries a capability list, a security option or a device path, which stay needs and capability types. Two consequences are deliberate, not oversights: because D-DRV-2 keeps the driver out of the document, `config:` is validated against the BOUND driver row's schema before anything is realized and fails naming that driver when its row declares none — so this check happens at preflight rather than at authoring time as D-IR-6 otherwise requires; and a document that carries `config:` is portable only across drivers whose rows declare a config schema, which narrows D-DRV-2's "a box runs unchanged under every driver of its kind" to payload-free documents. |
 | D-HW-6 | A venue declares the capabilities **and the version** it grants, and every versioned host capability is asserted as a **preflight**: the kind's own version (a kernel for `isolation`, a driver's API for `driver_api`) or the server's (a cluster's API version). The rule is stated on the capability, so every deployment kind follows it. |
 | D-HW-7 | `isolation` (`microvm`, `userns`) and `privilege` are host capabilities like any other: a kind grants each through its driver row (a runtime, a RuntimeClass, a seccomp profile) and preflights it (D-HW-6). Under `isolation: microvm` a leased GPU is not grantable — `device: render` is granted as a paravirtual GPU — and the venue's accesses are D-VENUE-2's. |
-| D-HW-8 | Every need or use entry of a leasable type (a `_capability` row with `lease: true`: `gpu`, `device`, `cpu`, `memory`, `storage`, `mount`) is `exclusive: true` or shares by default; no other type has the field. A grant that holds a host resource returns the lease mode its mechanism imposes, declared by the driver row (D-DRV-3) — `exclusive` where it takes the resource from the host (VFIO passthrough, a passed-through device, a published host port), `shared` where the resource stays the host's (CDI, a paravirtual GPU, a device node) — and core leases the resource at the stricter of the two. On one resource, `shared` leases coexist and an `exclusive` lease coexists with none; a conflicting request fails before realization naming the holder, unless the holder is `preemptible` (D-HW-4). |
-| D-HW-9 | A `gpu` need or use that names no vendor (`gpu: {}`) is satisfied by any GPU the user configuration lists as leasable, at the lease mode its grant's mechanism imposes (D-HW-8); the solver chooses the GPU and the lease names it (D-HW-4). |
+| D-HW-8 | Every need or use entry of a leasable type (a `_capability` row with `lease: true`: `gpu`, `device`, `cpu`, `memory`, `storage`) is `exclusive: true` or shares by default; no other type has the field. A grant that holds a host resource returns the lease mode its mechanism imposes, declared by the driver row (D-DRV-3) — `exclusive` where it takes the resource from the host (VFIO passthrough, a passed-through device, a published host port), `shared` where the resource stays the host's (CDI, a paravirtual GPU, a device node) — and core leases the resource at the stricter of the two. On one resource, `shared` leases coexist and an `exclusive` lease coexists with none; a conflicting request fails before realization naming the holder, unless the holder is `preemptible` (D-HW-4). |
+| D-HW-9 | A `gpu` need or use that names no vendor (`gpu: {}`) is satisfied by any GPU the local document lists as leasable, at the lease mode its grant's mechanism imposes (D-HW-8); the solver chooses the GPU and the lease names it (D-HW-4). |
 | D-HW-10 | A deployment is rootless unless a need in its stack is `privilege: rootful`: its kind's grant runs it on the driver's rootless mode — a rootless engine, the user's own hypervisor session, the user a `local` connects as — with the box's workload as the box's user, and no other field, setting or default makes it privileged (D-HW-5). |
+| D-HW-11 | A `gpu` need may name the device `memory` it needs. The grant leases that capacity on the card at the need's lease mode, and realization waits for it as a declared readiness condition (D-LAW-5); no deployment measures free device memory by script. |
 
 ### 9.2 Leases
 
@@ -908,7 +912,7 @@ is never bent.
 | plugin protocol: method table, plugin service, host service, manifest | `spec` package `protocol` |
 | IR, step results, diagnostics, events | `spec` packages `ir`, `result` |
 | persisted state: deployment record, bindings, leases | `spec` package `state` |
-| the user configuration and its driver rows (`#UserConfig`, `#Driver`) | `spec` package `config` |
+| the local document's host fields and its driver rows (`#Document`, `#Driver`) | `spec` package `config` |
 | OCI label contract | `spec` package `labels` |
 | each kind's body, verb input, capability type, api message, command arguments, kind state | the owning plugin's CUE module (§3.1) |
 
@@ -978,7 +982,7 @@ Stages 1–5 execute no command and expand no variable; the only plugin code the
 
 ### 11.3 What the loader never does
 
-- merge another file into a project document — machine-wide settings are user configuration
+- merge another file into a project document — machine-wide settings are the local document's
   (§20);
 - apply deployment state to the project;
 - rewrite bytes before parsing;
@@ -1034,8 +1038,9 @@ owner's tests.
 | D-VAL-14 | A node names a capability at most once: under `need:` or under `use:`, never both (D-CAP-1). | core | `rules.cue` |
 | D-VAL-15 | Two endpoints of one stack never have the same address — the same port, transport, protocol, host and path (D-CAP-8); the error names both. | core | `rules.cue` |
 | D-VAL-16 | Every kind and verb word a document writes is served by a plugin its `plugin:` declares, or by a plugin candy of the same document (D-PLUG-4); the error names the word and the plugin that owns it. | core | `rules.cue` |
-| D-VAL-17 | A deployment's `volume:` entry names a volume its box declares; it carries only the local backing (`type`) and the host location (`host`), never the container `path` or the `sharing`, and a `bind` entry states `host`. An undeclared name, or either restated field, is invalid. | container plugin | — |
-| D-VAL-18 | When `exclusive` volumes name the same host path, the configuration warns, naming both deployments and the path, rather than failing: the operator may be mid-migration, and the warning says to declare the volume `shared` in the box if that is intended. | container plugin | — |
+| D-VAL-17 | A `mount` entry whose key names no declared mount point states its `path`; a `name` mount carries no `type` or `host`; a `name` and a guest-side `volume` node of one deployment never share a name. The error names the deployment and the mount. | container plugin, machine plugin | — |
+| D-VAL-18 | Two mounts that take a writer's lease on one `exclusive` volume are an error naming both deployments; distinct volumes placed at one host path are an error naming both volumes and the path. | container plugin, machine plugin | — |
+| D-VAL-19 | A source that a box, `pod` or `vm` starts from names an `os` (D-SRC-2); only a volume may start from a source without one. | build plugin | `rules.cue` |
 
 The other requirements that need the whole load are stated where their concept lives and checked
 by core: a name defined twice (§11.2 rule 2), an undeclared or unused plugin word (D-PLUG-4,
@@ -1120,9 +1125,10 @@ back off a value.
 | Node | `from:` names | Meaning |
 |---|---|---|
 | box | a source, a box, or a `pod` or `vm` | start the stack there; from a deployment it is a capture |
-| `pod`, `vm` | a box or a source | run that box's artifact (a candy without `from:` has no starting point and is not admissible, D-VAL-2) |
+| `pod`, `vm` | a box, a source, or another `pod` or `vm` | run that box's artifact (a candy without `from:` has no starting point and is not admissible, D-VAL-2); from a deployment it is an **instance** of it (§17.1) |
 | `kubernetes`, `local` | — | a cluster is created or connected; candies are applied to a host |
 | `agent` | a box or a source | an agent workload: deployed, started, stopped and observed like any other (§17.1) |
+| `volume` | a source, a box or a `volume` (optional) | the content the volume starts with: an artifact, a box's content at the mount's path, or a clone; without `from:` it starts empty (D-VOL-7) |
 
 ### 14.2 One box, every form
 
@@ -1195,6 +1201,58 @@ deployment lock (D-DEP-4); no command has a private path.
 | D-IR-6 | An action for a manager that declares a config carries it as its `config` (`#Opaque`, S10), validated against the owning plugin's schema at **authoring** time, never at execution. |
 | D-IR-7 | A manager word's **work is done at its time**: a build-time manager's package is built by a `builder` node, so a `build_with` key must be a build-time manager (`#BuildManager`); an apply-time manager's package is applied by the deployment kind. A body may **declare** a package of either time — `#PackageSet` is unscoped — because the time decides who does the work, never what may be written. |
 
+### 14.5 Defaults
+
+A **default** is what applies where nothing more specific names a value, and it is written `default`
+and nothing else. The one primitive takes the forms below, with one meaning:
+
+| Form | Written on | Its content |
+|---|---|---|
+| value | a `use:` entry, a pipeline parameter, a command argument | a value of the entry's own type |
+| selection | the owner of a named set (a subsystem's drivers) | one key of that set |
+| node | a candy or box, a `kubernetes` cluster, a document | a partial of the fields a `pod` or `vm` writes, in their shape (`#NodeDefault`) |
+
+Inside any map of named entries — `publish:`, `mount:` — the key `default` is the entry default: its
+fields apply to every entry that does not name them, and, in a map that covers a declaration (the
+endpoints a stack provides, the mount points it declares), to every declared entry. `default` is
+therefore never a user's name.
+
+A deployment's value for a field is resolved once, by one function, most specific first: a command-line
+flag or environment override; the deployment's own field; the `default:` of the nodes it is written in,
+nearest first (a cluster for its workloads); its `from:` origin — a box's `default:`, or for an instance
+the deployment it is `from:` (D-DEP-9); the `default:` of the candies the box composes, nearest first;
+the local document's `default:`; the project document's `default:`; and last the schema's own default.
+Maps merge per key, lists of named entries per name, and any other value is replaced; an explicit
+`null` clears what a less specific step supplied.
+
+<!-- example: defaults uses-context -->
+```yaml
+def-web-box:
+    description: A web server whose deployments publish its page and keep its cache bound by default.
+    from: arch.arch-image
+    provide:
+        endpoint:
+            page: {port: 8080, protocol: http}
+    mount:
+        cache: {path: /var/cache/web}
+    default:
+        publish: {page: {}}
+        mount:
+            default: {type: bind}
+def-web:
+    pod:
+        description: A deployment that takes every default and pins nothing.
+        from: def-web-box
+```
+
+| ID | Requirement |
+|---|---|
+| D-DEF-1 | A default is written `default`, and only so: no `<word>_default`, `default_<word>`, `defaults` block, boolean default flag or positional default exists. |
+| D-DEF-2 | A node `default:` is a `#NodeDefault`: a partial of the fields a `pod` or `vm` writes. It never defaults identity or authorization — `from`, `connect`, `disposable`, `preemptible`, `ephemeral` — and a value the governed node cannot write itself is a policy of its owner, never a default. |
+| D-DEF-3 | One function resolves every field in the order above, and every plugin calls it; no plugin keeps a precedence chain of its own. |
+| D-DEF-4 | The key `default` in a map of named entries is that map's entry default; it is reserved, and no user name may be `default`. |
+| D-DEF-5 | An explicit `null` clears the value a less specific step supplied, for any field. |
+
 ## 15. Kinds and directives
 
 <!-- schema: _kindWord -->
@@ -1207,6 +1265,7 @@ deployment lock (D-DEP-4); no command has a private path.
 | `vm` | a virtual machine deployment | machine plugin |
 | `local` | candies applied to a host | machine plugin |
 | `kubernetes` | a cluster, created or existing | kubernetes plugin |
+| `volume` | a volume: a named store of bytes with its own lifecycle, mounted by deployments (§17.8) | container plugin |
 | `init` | an init system's service rendering | build plugin |
 | `builder` | a builder: bootstraps a root filesystem or builds a language manager's packages | build plugin |
 | `harness` | an AI CLI invocation used by `harness_run`/`harness_check` | agent plugin |
@@ -1309,7 +1368,7 @@ reviewer:
         version_command: [claude, --version]
         timeout: 25m
         env: {CLAUDE_NO_UPDATE: "1"}
-        working_dir: /srv/review
+        working_dir: $CHARLY_CACHE_HOME/review
         output_format: stream-json
         progress: {interval: 30s, no_improvement: 10m}
         need:
@@ -1349,7 +1408,7 @@ release:
                       skill: [release-notes]
                       tool: [git, gh]
                       turn: 12
-                      cache: {path: /tmp/review-cache, key: sha, field: commit}
+                      cache: {path: $CHARLY_CACHE_HOME/review-cache, key: sha, field: commit}
                       checkout: [opencharly/charly]
                       output: {summary: {}}
                     - harness_check: the change is ready to publish
@@ -1398,10 +1457,11 @@ release:
 | `var` | a candy's declared variables, `NAME` (an uppercase identifier) to value; a step's `${NAME}` is substituted from `var` ∪ the auto-exported set (§11), and the same map rides the candy's metadata so a bed's runner can supply it |
 | `service` | services by name |
 | `user` | users by name |
-| `volume` | persistent directories by name, each with its container `path` and `sharing` (D-VOL-1) |
+| `mount` | mount points by name, each with its guest `path`, the `lease` mode a writer takes, whether this box writes it, and how its volume is filled (`pull`) (D-VOL-1) |
 | `export` | files a deployment hands back to the operator, by name |
 | `module` | makes the candy a plugin (§4.1) |
-| `packaging` | native-package metadata for charly's own packages, owned by the operations plugin; it declares only the packages core needs (D-CANDY-6) |
+| `packaging` | native-package metadata for charly's own packages, owned by the operations plugin. It declares only the packages core needs, and one `variant` per package of the family, which names the plugins it ships (`plugin`) and the plugins it needs without shipping them (`depend`) (D-CANDY-6) |
+| `default` | what applies to the deployments made from a box that composes this candy, where they name nothing (§14.5) |
 | `platform` | boxes only: target platforms |
 | `build_with` | boxes only: the `builder` node that builds each build-time manager's packages, when the project has more than one for that manager |
 | `entrypoint` | boxes only: the image entrypoint |
@@ -1444,10 +1504,27 @@ configuration, a service and its checks, shared by many boxes, so it is a candy 
 | D-CANDY-3 | A candy never names an init system: service strings and environment values are init-neutral (no `%`-specifiers). The init comes from the `os` (§3.1). |
 | D-CANDY-4 | An artifact's labels carry its stack's resolved checks, provides, needs and uses, so a pulled artifact can be checked and wired without its project (§16.6). |
 | D-CANDY-5 | A candy has no authored version: its digest addresses its content, and its human-readable coordinate is its repository release. |
-| D-CANDY-6 | On a plugin candy (§4.1), `package:` and `os_override:` declare the OS packages the plugin needs in order to run, resolved against the `os` family of the host that runs it. The `packaging:` metadata that builds charly's own native packages declares only what core needs: a plugin's packages enter those packages through the union of the plugins a variant lists, never as a transcribed list. Reporting and installing them on a host is D-STORE-9. |
+| D-CANDY-6 | On a plugin candy (§4.1), `package:` and `os_override:` declare the OS packages the plugin needs in order to run, resolved against the `os` family of the host that runs it. The `packaging:` metadata that builds charly's own native packages declares only what core needs (`depend`). Each `variant` is one package of the family, and its packages are that `depend` plus the union of the `package:` of the plugins it ships (`plugin`) and of the plugins it needs without shipping them (`depend`, such as a plugin compiled into core), never a transcribed list. Reporting and installing them on a host is D-STORE-9. |
 | D-CANDY-7 | Every capability type that §8's type tables define appears in the OCI label contract, and the contract's **completeness gate is its proof**: a capability type the tables define but the labels cannot carry is a contract that cannot be honoured by `charly deploy from-box`, which reads labels and nothing else. |
 
 ### 16.2 Examples
+
+The packaging of charly itself (D-CANDY-6). The variant keyed by the packaging `name` is the package `charly`, and `cloud` is `charly-cloud`, a lighter package for a cloud session. `cloud` ships three plugins and needs two compiled-in ones without shipping them. Each variant's packages are the format's `depend` plus the union of those plugins' own `package:`:
+
+<!-- example: packaging-variant uses-context -->
+```yaml
+charly-packaging:
+    description: The charly CLI and its native packages.
+    packaging:
+        name: charly
+        format: [deb, rpm, pac, apk]
+        depend:
+            deb: [git, ca-certificates]
+            rpm: [git, ca-certificates]
+        variant:
+            charly: {plugin: [plugin-doctor, plugin-clean, plugin-secrets, plugin-vm]}
+            cloud: {plugin: [plugin-doctor, plugin-clean, plugin-secrets], depend: [plugin-refs, plugin-oci]}
+```
 
 A candy, and a box built on the Arch source of the `arch` repository (imported as in §18.2):
 
@@ -1644,7 +1721,7 @@ systemd:
 | ID | Requirement |
 |---|---|
 | D-SRC-1 | A source has exactly one origin. A `disk` or `iso` origin is pinned by `sha256`; an `oci` origin is a tag or a digest, a tag resolves to a digest recorded in state (D-STORE-5), and `charly box reconcile` writes that digest back (D-REF-5). |
-| D-SRC-2 | `os:` names an `os` node; the `os` fixes the package manager, the `os_override:` keys that match, both inits, and every form conversion. |
+| D-SRC-2 | `os:` names an `os` node; the `os` fixes the package manager, the `os_override:` keys that match, both inits, and every form conversion. A source that only fills a volume — an artifact of the `volume` form — names no `os`. |
 
 ### 16.4 Operating systems
 
@@ -1744,7 +1821,7 @@ the definition the concern is authored in — the label contract adds no shape o
 | `use` | the union of its stack's uses (`#Use`) |
 | `provide` | its stack's provides (`#Provide`) |
 | `step` | its stack's checks, each with its phase written out (`#LabelStep`) |
-| `volume` | its resolved volumes: name, container path and `sharing` (`#LabelVolume`) |
+| `mount` | its declared mount points: name, guest path, `lease` and `writable` (`#LabelMount`) |
 
 The labels of a box built from a web-server candy, decoded, each under its word:
 
@@ -1777,15 +1854,15 @@ step:
           endpoint: web
           body:
               contains: hello
-volume:
+mount:
     - name: models
       path: /models
-      sharing: shared
+      lease: shared
 ```
 
 | ID | Requirement |
 |---|---|
-| D-CANDY-8 | An artifact carries exactly the labels of the `#Labels` table, each the OCI label `ai.opencharly.<word>` of its word and each value the JSON encoding of that concern's authoring definition; a concern the stack does not have has no label, and no other `ai.opencharly.` label exists. The `volume` label carries the resolved list (`#LabelVolume`), each entry carrying the volume's name, container path and sharing. |
+| D-CANDY-8 | An artifact carries exactly the labels of the `#Labels` table, each the OCI label `ai.opencharly.<word>` of its word and each value the JSON encoding of that concern's authoring definition; a concern the stack does not have has no label, and no other `ai.opencharly.` label exists. The `mount` label carries the declared mount points (`#LabelMount`), each entry carrying the name, guest path, `lease` and `writable`. |
 | D-CANDY-9 | A label carries checks only (`#LabelStep`): the install steps are already in the artifact. The build writes every check's phase out, the default of D-VERB-7 included, so reading a label needs neither the project nor the defaults. |
 
 ## 17. Deployments
@@ -1795,11 +1872,12 @@ volume:
 <!-- schema: _deploymentKindWord -->
 | Kind | Takes | Realization | Venue |
 |---|---|---|---|
-| `pod` | `from:` a box or source, `publish:` | the image form, run by the configured container engine | `container` |
-| `vm` | `from:` a box or source, `publish:` | the form its hypervisor boots, copy-on-write | `ssh` |
-| `kubernetes` | `node:` to create a cluster where it is written, by the configured cluster driver, or `connect: {kube}` to an existing one; `default_namespace:`, `admission_policy:`, `kubeconfig_context:`, `storage:` and `ingress:` set its policy | a cluster; workloads are inner nodes | `kube` |
+| `pod` | `from:` a box, a source or a deployment, `publish:`, `mount:` | the image form, run by the configured container engine | `container` |
+| `vm` | `from:` a box, a source or a deployment, `publish:`, `mount:` | the form its hypervisor boots, copy-on-write | `ssh` |
+| `kubernetes` | `node:` to create a cluster where it is written, by the configured cluster driver, or `connect: {kube}` to an existing one; `default:`, `admission_policy:`, `kubeconfig_context:`, `storage:` and `ingress:` set its policy | a cluster; workloads are inner nodes | `kube` |
 | `local` | `require:` candies; at top level, `connect:` to its host through `shell`, `ssh` or `kvm` | the IR applied to that host | `shell`, `ssh` or `kvm` |
 | `agent` | `from:` a box or a source, the runtime's own `config` | a workload, deployed and observed like any other | the machine it runs on |
+| `volume` | `type`, `host`, `config`, `lease`, `external`, an optional `from:` and `pull:` | a store of bytes on its backing, filled once (§17.8) | none: it is mounted, never entered |
 
 Each kind is one row of `_deploymentKind` (S11): `create` is what creating it takes, `connect` the
 venues it may be reached through instead, `top` how a top-level or beside node of it is placed,
@@ -1823,17 +1901,17 @@ Every deployment kind takes these fields:
 | `need` | capabilities that MUST be set, including host capabilities (§9) |
 | `use` | capabilities that CAN be set (§8) |
 | `provide` | capabilities it sets for its box and the nodes inside it (§8.2) |
-| `volume` | how this host places each volume the box declares: the local backing and the host location (§17.8) |
 
 `pod` and `vm` are created with these (D-DEP-1, D-DEP-7):
 
 <!-- schema: #MachineFields -->
 | Field | Meaning |
 |---|---|
-| `from` | the box or source it runs |
-| `publish` | the host port of each provided `endpoint` it publishes, by the endpoint's name (D-VAL-13) |
-| `node_selector` | where the cluster a workload is a guest of places it, by the labels that cluster's nodes carry; the cluster's `pod_default` applies where it names none (D-DEP-1) |
-| `config` | what the **bound** driver's plugin understands — a domain definition, a machine type, an instancetype, a firmware (D-HW-5, S10). It is the one open field: this document never types it, it never names a driver (D-DRV-2), and it never restates a grant or a size (D-HW-4) |
+| `from` | the box or source it runs, or the deployment it is an instance of (D-DEP-9) |
+| `publish` | the host side of each provided `endpoint` it publishes, by the endpoint's name: a pinned `port`, `auto`, or none to derive one, and the `address` (D-VAL-13, D-PUB-1) |
+| `mount` | how it mounts each volume: a declared mount point or any name with its own `path`, onto a named `volume` node or an implicit inner one (§17.8) |
+| `placement` | where a cluster it is a guest of places it — namespace, node selector, priority, tolerations, pull policy and secrets, storage, KubeVirt instancetype and preference; the cluster's `default:` applies where it names none (D-DEP-1) |
+| `config` | what the **bound** driver's plugin understands — a domain definition, a machine type, a firmware (D-HW-5, S10). It is the one open field: this document never types it, it never names a driver (D-DRV-2), and it never restates a grant or a size (D-HW-4) |
 
 Sizing is a need (§8): `cpu: {core: {count: 2}}`, `memory: {ram: {size: 2Gi}}`,
 `storage: {root: {size: 20Gi}}`, leased like any other host resource (§9.2); a network is a
@@ -1843,14 +1921,57 @@ with its kind's `create` fields, or connected through one venue of `#VenueAlt` i
 
 | ID | Requirement |
 |---|---|
-| D-DEP-1 | `pod` and `vm` are written identically: the same `from:`, fields, inner nodes and captures. A pattern that works on one and not the other is a defect in the plugins, never a documented limitation; what differs between them is driver data (D-DRV-3) and the `os` boot content (§16.4). A workload that is a guest of a cluster says where it lands: its own `node_selector`, with the cluster's `pod_default` applying where it names none — so the placement of a `vm` written inside a `kubernetes` body is the `vm`'s to state, not only the cluster's. |
+| D-DEP-1 | `pod` and `vm` are written identically: the same `from:`, fields, inner nodes and captures. A pattern that works on one and not the other is a defect in the plugins, never a documented limitation; what differs between them is driver data (D-DRV-3) and the `os` boot content (§16.4). A workload that is a guest of a cluster says where it lands: its own `placement`, with the cluster's `default:` applying where it names none (§14.5) — so the placement of a `vm` written inside a `kubernetes` body is the `vm`'s to state, not only the cluster's. |
 | D-DEP-2 | A `pod`, `vm` or `kubernetes` deployment takes no `require:`; content comes from the box, or from an inner `local` node applied to the running venue. |
-| D-DEP-3 | `disposable: true` is the only authorization for unattended destroy, rebuild, or apply-and-reverse; inner nodes inherit it and cannot widen it. |
+| D-DEP-3 | `disposable: true` is the only authorization for unattended destroy, rebuild, or apply-and-reverse; inner nodes inherit it and cannot widen it. An `ephemeral` deployment — one that must be removed when its time to live ends — is disposable by that declaration; nothing else implies `disposable`. |
 | D-DEP-4 | Core holds a deployment's lock for the whole of every command that mutates it (its argument definition declares `mutates: true`); every method the command calls runs under that one lock, and a second mutator fails immediately naming the holder. |
 | D-DEP-5 | Realized state (resolved ports and images, bindings, leases, reverse records, the kind's own records) lives in the state root (§20), written through `put` with a `state` key. |
 | D-DEP-6 | A deployment is either created where it is written — the default, with its kind's `create` fields — or connected (`connect:`), never both; which a kind admits at top level is its row's `top`, and an inner node is always created. |
-| D-DEP-7 | Publishing belongs to `pod` and `vm` only; sizing and networks are needs of any deployment (§8). |
+| D-DEP-7 | Publishing and mounting belong to `pod` and `vm`; a `default:` may supply them, never carry a second meaning (§14.5). Sizing and networks are needs of any deployment (§8). |
 | D-DEP-8 | A deployment's checks are deployment checks (§16.5). |
+| D-DEP-9 | A `pod` or `vm` whose `from:` names another `pod` or `vm` is an **instance** of it: the source's body is its origin step of the defaults chain (§14.5), inner and beside nodes included, but its identity-bound values — a pinned published `port` and the implicit volume nodes — are its own. A box deployed more than once is several deployments; there is no other instance form. |
+
+**Publishing.** A deployment publishes any number of the endpoints its stack provides, each to its own
+host port, so any number of deployments may serve the same guest port. Each `publish` entry is a
+`#Publication`: a number pins the port, `auto` leases a free one at every realization, and an entry
+with no port derives one that is stable for the deployment — its identity hashed into the local
+document's `port_range`, probed in order on a collision and recorded in state (D-DEP-5) — so twenty
+pods that all serve `8080` each get their own localhost port with nothing written. A published host
+port is a lease (D-HW-8): two deployments holding one address and port are refused, naming both.
+
+<!-- example: publish-ports uses-context -->
+```yaml
+pub-web-box:
+    description: A web server that serves its page and an admin endpoint.
+    from: arch.arch-image
+    provide:
+        endpoint:
+            page: {port: 8080, protocol: http}
+            admin: {port: 9090, protocol: http}
+    default:
+        publish: {page: {}, admin: {}}
+pub-web-a:
+    pod:
+        description: One deployment, with its page pinned on a known port.
+        from: pub-web-box
+        publish: {page: {port: 41235}}
+pub-web-b:
+    pod:
+        description: An instance of the first; both ports derived, so they never clash.
+        from: pub-web-a
+pub-web-scratch:
+    pod:
+        description: A deployment that takes fresh free ports at every start.
+        from: pub-web-box
+        publish: {page: {port: auto}, admin: {port: auto}}
+```
+
+| ID | Requirement |
+|---|---|
+| D-PUB-1 | A `publish` entry names a provided endpoint and carries a `#Publication`: an optional `port` (a number or `auto`) and an `address`, `127.0.0.1` by default. D-VAL-13 applies to the entries after the defaults chain is applied. |
+| D-PUB-2 | A published host port is leased (D-HW-8) at the address it binds: a second holder of one address and port is refused, naming both deployments. |
+| D-PUB-3 | An entry without a port takes one derived from the deployment's identity (D-NEST-4) within `port_range`, stable across realizations and recorded in state; `auto` leases any free port of `port_range` at each realization and never one another deployment's pinned or derived port names. `port_range` is `40000`–`49999` unless the local document sets one (the schema's default, D-DEF-3). |
+| D-PUB-4 | A check, a document or a test reaches an endpoint by its name (D-VERB-8), never by a host port; `charly status` shows each deployment's resolved `endpoint → address:port` from state. |
 
 ### 17.2 Nesting: where a node is written is what it means
 
@@ -1870,6 +1991,8 @@ inner node as a candy; every other body, and the place beside a node, admits no 
 | `pod` or `vm` | `pod`, `vm` | a container on the guest's engine, a VM on the guest's hypervisor |
 | `pod` or `vm` | `local` (without `connect`) | candies applied live inside the running guest |
 | `pod` or `vm` | `kubernetes`, created | a cluster on the guest |
+| `pod` or `vm` | `volume` | a volume whose lifetime is the deployment's: realized with it and removed with it (§17.8) |
+| `volume` | nothing | a volume holds bytes, never a node |
 | a machine (`pod`, `vm`, `agent`), or a `kubernetes` body | `agent` | an agent workload, deployed onto that machine |
 | `local` | candies, `kubernetes`, created | content applied to the host; a cluster on it |
 | `kubernetes` | `pod`, `vm`, `agent` | a workload, a KubeVirt VM, or an agent, in the cluster |
@@ -1890,7 +2013,7 @@ without one does not.
 |---|---|
 | `pod`, `kubernetes` | `device: {fuse, tun}`, `isolation: {userns}` |
 | `vm` | `device: {kvm, vhost_net}` |
-| `local`, `agent` | nothing |
+| `local`, `agent`, `volume` | nothing |
 
 | ID | Requirement |
 |---|---|
@@ -1941,7 +2064,7 @@ web-shell-pod:
     pod:
         description: The shell as a rootless pod.
         from: web-shell
-        publish: {ssh: 2222}
+        publish: {ssh: {}}
         disposable: true
         step:
             - check: sshd listens
@@ -1951,7 +2074,7 @@ web-shell-vm:
     vm:
         description: The same shell as a VM.
         from: web-shell
-        publish: {ssh: 2223}
+        publish: {ssh: {}}
         config: {machine: q35, firmware: {loader: /usr/share/OVMF/OVMF_CODE.fd}, video: {model: virtio}}
         need: {cpu: {core: {count: 2}}, memory: {ram: {size: 2Gi}}}
         disposable: true
@@ -2197,15 +2320,14 @@ check-kind-workload:
         node:
             control: {control_plane: true}
             worker: {image: "kindest/node:v1.31.0", port: {container: 30080, host: 30080}}
-        default_namespace: demo
         admission_policy: [restricted]
         kubeconfig_context: kind-demo
         storage: {name: local-path}
         ingress: {name: traefik, issuer: letsencrypt}
-        kubeconfig: /var/lib/charly/kubeconfig
+        kubeconfig: $CHARLY_DATA_HOME/kube/demo.kubeconfig
         kubevirt: {enabled: true, cdi: true, emulation: false}
-        image_default: {pull_policy: IfNotPresent, pull_secret: [lab-registry]}
-        pod_default: {priority: batch, node_selector: {os: linux}, toleration: [{key: dedicated, operator: Equal, value: lab, effect: NoSchedule}]}
+        default:
+            placement: {namespace: demo, pull_policy: IfNotPresent, pull_secret: [lab-registry], priority: batch, node_selector: {os: linux}, toleration: [{key: dedicated, operator: Equal, value: lab, effect: NoSchedule}]}
         label: {team: lab}
         annotation: {owner: charly}
         disposable: true
@@ -2217,8 +2339,8 @@ check-kind-workload:
             vm:
                 description: The same box as a KubeVirt guest, placed on the nodes the guest names.
                 from: demo.app
-                node_selector: {os: linux}
-                config: {instancetype: lab-medium, firmware: {bootloader: efi}}
+                placement: {node_selector: {os: linux}, instancetype: lab-medium}
+                config: {firmware: {bootloader: efi}}
                 need: {cpu: {core: {count: 2}}, memory: {ram: {size: 4Gi}}}
                 disposable: true
                 step:
@@ -2237,30 +2359,29 @@ check-kind-workload:
 
 A driver is what drives one pluggable subsystem: the container engine of `pod`, the hypervisor of
 `vm`, the cluster tool of `kubernetes`, the runtime of `agent`, the backend that holds secrets. It is
-chosen by the user configuration (`#UserConfig`, §20), so the same box runs unchanged on every
-machine. Every driver is one row of the driver table (`_driver`, S11): its subsystem, whether it is
-that subsystem's default, the forms it consumes, the accesses its venue serves, the captures it
+chosen by the local document's `driver:` (§20), so the same box runs unchanged on every
+machine. Every driver is one row of the driver table (`_driver`, S11): its subsystem, the forms it consumes, the accesses its venue serves, the captures it
 takes, the lease mode each grant it makes imposes, and its tool.
 
 <!-- schema: _driverWord -->
 | Driver | Subsystem | Default |
 |---|---|---|
-| `podman` | `pod` | yes |
+| `podman` | `pod` | the default |
 | `docker` | `pod` | |
 | `containerd` | `pod` | |
-| `libvirt` | `vm` | yes |
+| `libvirt` | `vm` | the default |
 | `qemu` | `vm` | |
 | `krun` | `vm` | |
 | `firecracker` | `vm` | |
-| `kind` | `kubernetes` | yes |
+| `kind` | `kubernetes` | the default |
 | `k3s` | `kubernetes` | |
-| `pi` | `agent` | yes |
+| `pi` | `agent` | the default |
 | `tmux` | `agent` | |
-| `secret_service` | `secret` | yes |
+| `secret_service` | `secret` | the default |
 | `gpg` | `secret` | |
 | `file` | `secret` | |
 
-<!-- example: user-config user-config -->
+<!-- example: local-document -->
 ```yaml
 driver:
     pod: containerd
@@ -2271,11 +2392,20 @@ resource:
     rtx: {gpu: nvidia}
     host-ram: {memory: ram, size: 64Gi}
 local_install: false
+port_range: {from: 40000, to: 49999}
+default:
+    mount:
+        default: {type: bind}
+models:
+    volume:
+        description: The model store on this machine's large disk.
+        type: bind
+        host: /srv/models
 ```
 
 | ID | Requirement |
 |---|---|
-| D-DRV-1 | Every subsystem (`_subsystem`) takes its driver from the user configuration (`#Driver`): one word among that subsystem's rows of the driver table, defaulting to the one row marked `default` — exactly one per subsystem. A driver is a row, never a plugin, kind, field or command of its own. |
+| D-DRV-1 | Every subsystem (`_subsystem`) takes its driver from the local document's `driver:` (`#Driver`): one word among that subsystem's rows of the driver table, defaulting to the subsystem row's `default` — one of its own drivers, so a subsystem has exactly one default. A driver is a row, never a plugin, kind, field or command of its own. |
 | D-DRV-2 | No authored document names a driver. A box runs unchanged under every driver of its kind; a need its driver cannot grant is an unmet need (D-HW-3). |
 | D-DRV-3 | A driver row declares what it gives: the form it consumes (§14.2), the accesses its venue serves (§17.7), the capture scopes it supports (D-CAPTURE-4), the isolation and privilege it can grant (§9.1), and the lease mode each grant imposes (D-HW-8). The kind's methods read the row; a difference between two drivers is a row value, never a code branch outside the row. |
 
@@ -2388,84 +2518,126 @@ VNC or SPICE, its keys and its pointer), `forward` (a port) and `power`. The dep
 | D-VENUE-1 | An interaction with a deployment is one access of its venue, reached through the one deployment command set (§22) and `venue_exec`; no kind, driver or application has an interaction path of its own. |
 | D-VENUE-2 | A venue declares the accesses it serves (`#VenueFields`). An access it lacks — a microVM venue serves no `exec` — is refused naming the venue, never emulated, and a step that needs it is a load error (D-VAL-12). |
 
-### 17.8 Volume sharing and local placement
+### 17.8 Volumes and mounts
 
-A volume is authored in the candy and placed by the deployment, and each file owns one half. The
-candy's `charly.yml` declares the container path and the sharing. The local `charly.yml` places
-that declared volume on this host: the backing and the host location. Neither restates the
-other's half; a local entry never carries a `path` or a `sharing`, and it never introduces a
-volume the box does not declare.
+A **volume** is a node of its own, kind `volume`: a named store of bytes with its own lifecycle. No
+deployment owns a volume. A deployment **mounts** it, and how long it lives follows from where its node
+is written, by the nesting rules of §17.2. The candy declares only what its content needs: a **mount
+point**, which is the guest path, the lease mode a writer takes, whether this box writes it, and how a
+volume mounted there is filled. Which volume a deployment mounts there, and where that volume is stored,
+belongs to the deployment.
 
-<!-- schema: #Volume -->
+<!-- schema: #MountPoint -->
 | Field | Meaning |
 |---|---|
-| `path` | the container path the volume is mounted at |
-| `sharing` | `exclusive` (default) or `shared` (D-VOL-1) |
+| `path` | the guest path the volume is mounted at |
+| `lease` | the lease a writer takes: `shared` (default; concurrent writers are safe) or `exclusive` (one writer, such as a database) (D-VOL-6) |
+| `writable` | `false`: this box only reads it, and the mount is read-only (default `true`) |
+| `pull` | what fills a volume mounted here, in order (D-PULL-1) |
 
-<!-- schema: #VolumePlacement -->
+<!-- schema: #Mount -->
 | Field | Meaning |
 |---|---|
-| `name` | the declared volume's name |
-| `type` | the local backing: `volume`, `bind` or `encrypted` |
-| `host` | where the volume is mounted on this host; required for `bind` |
+| `path` | the guest path, for a mount the box does not declare |
+| `name` | the top-level `volume` node it mounts; `null` clears a name a default supplied |
+| `writable` | read-only when `false`; a reader never conflicts with a writer (D-VOL-6) |
+| `type` | the backing of the implicit inner node, when `name` is absent |
+| `host` | where the implicit inner node is stored on this host, when `name` is absent |
+
+<!-- schema: #VolumeFields -->
+| Field | Meaning |
+|---|---|
+| `from` | optional: an `oci` source, a box, or another volume, whose content it starts with (D-VOL-7) |
+| `type` | the backing: `volume` (engine-managed, default), `bind` or `encrypted` |
+| `host` | where it is stored on this host; derived from its name when absent |
+| `config` | the backing's own options (S10) |
+| `lease` | the lease mode a writable mount takes (D-VOL-6) |
+| `external` | `true`: it exists already, and is mounted, never created, filled or removed |
+| `pull` | what fills it, in order (D-PULL-1) |
+
+**Name and lifetime.** A volume's realized name `R` is its node's foreign name (D-NEST-4), so the name
+format never depends on how the volume is used:
+
+| The volume node | `R` | Lifetime | Mounted by |
+|---|---|---|---|
+| implicit, inner to a deployment: what a mount without `name` realizes | `<deployment>--<mount>` | realized with the deployment and removed with it (D-NEST-5) | that deployment |
+| written inside a `pod` or `vm` body | `<deployment>--<name>` | the same | that deployment and its inner nodes |
+| top-level, written or generated for a `name` | `<name>` | its own: removed only by `charly volume remove`, or by `charly clean` retention once nothing mounts it | every deployment whose mount names it |
+
+A mount is realized by the deployment's kind: a bind or engine-volume mount in a `pod`, a virtiofs share in a `vm`, a claim in a cluster. Two deployments that name one volume share it, and neither owns it: the node alone holds the bytes,
+the backing and the lifetime, and removing either deployment, or both, never deletes it. Every backing
+stores a volume under `R` and nowhere else: the engine volume `charly-R`, a `bind` at `host` or
+`$CHARLY_DATA_HOME/volume/R`, and an `encrypted` store whose cipher is at `host` or
+`$CHARLY_DATA_HOME/volume/R` and whose plaintext is at `$CHARLY_RUNTIME_DIR/volume/R`.
 
 <!-- example: volume-contract uses-context -->
 ```yaml
 vol-share-models:
-    description: A model store and an archive every deployment of the box may share.
-    volume:
-        models: {path: /models, sharing: shared}
-        archive: {path: /archive, sharing: shared}
+    description: A model store every deployment of every composing box shares, filled at first start.
+    mount:
+        models:
+            path: /models
+            pull:
+                - url: https://example.org/models/base.safetensors
+                  to: checkpoints/base.safetensors
+                  sha256: "9f2c4e6a8b0d1f3e5a7c9b1d3f5e7a9c0b2d4f6e8a1c3e5b7d9f0a2c4e6b8d0f"
+                - command: model-tool fetch default
+                  guard: {creates: /models/default/ready}
+    default:
+        mount:
+            models: {name: vol-shared-models}
     step:
         - check: the model store is mounted
           file: {path: /models}
 vol-share-box:
-    description: A box that carries the shared model store and archive.
+    description: A box that carries the model store and its own database.
     from: arch.arch-image
     require: [vol-share-models]
+    mount:
+        db: {path: /var/lib/db, lease: exclusive}
 ```
 
 <!-- example: volume-placement uses-context -->
 ```yaml
+vol-shared-models:
+    volume:
+        description: The model store, bound on this host's large disk.
+        type: bind
+        host: $CHARLY_DATA_HOME/models
 vol-share-one:
     pod:
-        description: One deployment of the model server.
+        description: One deployment; its database is an implicit volume, its models the named one.
         from: vol-share-box
-        volume:
-            - name: models
-              type: bind
-              host: /srv/models
-            - name: archive
-              type: encrypted
-              host: /srv/archive
+        mount:
+            db: {type: encrypted}
+vol-share-two:
+    pod:
+        description: A second deployment that reads the model store and keeps its own database.
+        from: vol-share-box
+        mount:
+            models: {writable: false}
 ```
 
-`sharing: exclusive` gives each realized deployment instance its own stored directory; a
-`sharing: shared` volume is one stored directory per box, so every deployment of that box mounts
-the same one. A shared volume's content must be safe for concurrent use: a package cache or a
-model store is shared, while a database, an index or any writable state is exclusive. Sharing is
-orthogonal to the local backing: a volume can be an engine-managed named volume, a bind or an
-encrypted store, and any of those can be exclusive or shared. An encrypted store shared by a box
-is one box-scoped cipher and plain directory, mounted once and shared by every deployment of it.
-
-The realized identity is derived, never authored. An exclusive named volume is
-`charly-<deployment>[-<instance>]-<name>`, and a shared one is
-`charly-shared-<box>-<name>`; the `charly-shared-` prefix is reserved, so a deployment whose own
-identity would collide with it is an error rather than a silent leak into a shared store. An
-explicit `host:` says where the bytes live and never decides the sharing.
-
-A box can be deployed more than once: `<base>/<instance>` is one realized deployment. Each gets
-its own ports, state and exclusive volumes, while shared volumes are common. Removing one
-deployment never deletes a shared volume, and `charly volume reset` refuses a shared volume while
-another deployment of the box is configured. Seeding a shared volume is no-clobber and
-serialized, so a later configuration never overwrites files already present.
+**Filling.** A volume is filled by its `from:` once, at its first realization, and then by its `pull`
+list, in order, wherever an entry is not yet satisfied. An `url` pull is the common case: charly
+downloads it through the store (D-STORE-3), verifies it when `sha256` pins it — and otherwise records the
+digest it got, as it does for a mutable tag (D-STORE-5) — and places it at `to` without overwriting. A
+`command` pull runs a tool of the box, in the venue of a deployment that mounts the volume writable, after
+the services its `after` names are running, and is skipped while its guard holds. A `source` pull places a
+pinned artifact under `to`. Pulls only ever add. They run under the volume node's lock (D-DEP-4): the
+first writer fills it, and every other mount — every reader among them — waits on the volume's
+readiness (D-LAW-5).
 
 | ID | Requirement |
 |---|---|
-| D-VOL-1 | A candy volume declares a container `path` and a `sharing`: `exclusive` (the default) is one stored directory per realized deployment instance, and `shared` is one stored directory per box, mounted by every deployment of that box. Shared content tolerates concurrent use (a cache or a model store); single-writer content (a database, an index, writable state) is exclusive. |
-| D-VOL-2 | A deployment places a volume its box declares with a local `volume:` entry: its backing (`type`: `volume`, `bind` or `encrypted`) and the host location (`host`). The entry never restates the container path or the sharing, never introduces a volume the box does not declare, and a `bind` entry states `host`. Sharing is orthogonal to backing: any backing, an encrypted store included, may be exclusive or shared. |
-| D-VOL-3 | A realized exclusive named volume is `charly-<deployment>[-<instance>]-<name>`; a shared one is `charly-shared-<box>-<name>`, and the `charly-shared-` prefix is reserved. A box deployed as `<base>/<instance>` has its own ports, state and exclusive volumes; shared volumes are common. Removing one deployment never deletes a shared volume, and `charly volume reset` refuses a shared volume while another deployment of the box is configured. |
-| D-VOL-4 | Seeding a shared volume — engine-managed, bind or an encrypted store's plain directory — is no-clobber and serialized; a later configuration never overwrites files already present. |
+| D-VOL-1 | A candy declares mount points: a guest `path`, the `lease` mode a writer takes, whether this box writes, and how a volume mounted there is filled. It never names, places or shares a volume; that is the deployment's (D-VOL-2). |
+| D-VOL-2 | A deployment's `mount:` maps a declared mount point, or any name with its own `path`, to a volume: a top-level `volume` node by `name`, or else an implicit inner node configured by `type` and `host`. A `name` mount carries no `type` or `host`, because a volume's backing is its node's. |
+| D-VOL-3 | A volume's realized name is its node's D-NEST-4 foreign name, and one function maps it to storage for every backing — the engine volume `charly-<name>`, `$CHARLY_DATA_HOME/volume/<name>`, and for an encrypted volume the plaintext at `$CHARLY_RUNTIME_DIR/volume/<name>`. No volume name or path says how the volume is used. |
+| D-VOL-4 | Filling a volume — `from:` and `pull` — is no-clobber and serialized under the volume node's lock; a later configuration never overwrites files already present. |
+| D-VOL-5 | A `volume` node has its own lifecycle (M5). Removing a deployment removes its inner volume nodes and nothing else; `charly volume remove` refuses a node a configured deployment mounts, and never removes an `external` one. |
+| D-VOL-6 | A writable mount takes a lease on its volume in the volume's `lease` mode — `exclusive` admits one writer — and a `writable: false` mount takes a reader's lease that conflicts with no one. A read-only mount is enforced by the backing, never only declared; a conflict is a lease refusal naming both deployments (D-HW-8). |
+| D-VOL-7 | A volume's `from:` is optional: without it the volume starts empty; with it the volume starts as an `oci` source's artifact, a box's content at the mount's guest path, or a clone of another volume. A box's own content at a declared mount point is the implicit volume's `from:` by default. |
+| D-PULL-1 | A `pull` entry is one row of `#PullAlt`: `url` (a download, optionally pinned by `sha256`, credentialed by a `secret` the deployment uses, optionally `extract`ed), `command` (a tool of the box, with its `guard`, the services it waits `after`, and `background` to let the deployment become ready before it completes) or `source` (a pinned source placed under `to`). A new way to fill a volume is a row. |
 
 ## 18. Names, references and fetching
 
@@ -2600,15 +2772,14 @@ hello-box:
 
 hello-pod:
     pod:
-        description: The hello box as a rootless pod on host port 18080.
+        description: The hello box as a rootless pod, its page published on a port derived for it.
         from: hello-box
-        publish: {http: 18080}
+        publish: {http: {}}
         disposable: true
         step:
             - check: the page answers on the published port
-              command: curl -fsS http://127.0.0.1:18080/
+              http: {endpoint: http, body: {contains: hello from charly}}
               on: {host: {}}
-              stdout: {contains: hello from charly}
 
 hello-pod-checked:
     description: Capture of hello-pod after its checks pass.
@@ -2618,14 +2789,14 @@ hello-pod-copy:
     pod:
         description: A second pod started from the capture.
         from: hello-pod-checked
-        publish: {http: 18081}
+        publish: {http: {}}
         disposable: true
 
 hello-vm:
     vm:
         description: The same hello box as a VM.
         from: hello-box
-        publish: {http: 18082}
+        publish: {http: {}}
         need: {cpu: {core: {count: 2}}, memory: {ram: {size: 2Gi}}}
         disposable: true
         step:
@@ -2667,7 +2838,7 @@ charly deploy add hello-vm-next     # realizes and captures hello-vm first if ne
 | ID | Requirement |
 |---|---|
 | D-STORE-1 | The roots, resolved by ONE resolver on the contract surface — `spec/storeroot`, so the plugin host and every plugin it serves resolve the same trees from the same code, with `sdk/storekit` re-exporting it as its own API — configuration `$XDG_CONFIG_HOME/charly` with search path `$XDG_CONFIG_DIRS/charly`, data `$XDG_DATA_HOME/charly` with search path `$XDG_DATA_DIRS/charly`, state `$XDG_STATE_HOME/charly`, cache `$XDG_CACHE_HOME/charly` (the compatibility override `CHARLY_CACHE_DIR`, used verbatim), runtime `$XDG_RUNTIME_DIR/charly`. It implements the XDG Base Directory semantics of `github.com/adrg/xdg`; an empty or relative XDG variable takes the specification's default, and an unset `XDG_RUNTIME_DIR` falls back to the state root. Each XDG input has a charly-only override — `CHARLY_CONFIG_HOME`, `CHARLY_CONFIG_DIRS`, `CHARLY_DATA_HOME`, `CHARLY_DATA_DIRS`, `CHARLY_STATE_HOME`, `CHARLY_CACHE_HOME` and `CHARLY_RUNTIME_DIR` — which takes precedence for charly over its XDG input. The `CHARLY_*_HOME` and `CHARLY_*_DIR` overrides name a COMPLETE charly root (an absolute path, not an XDG base); the `CHARLY_*_DIRS` overrides name a colon-separated list of COMPLETE charly directories (not XDG bases). A relative or empty value is invalid and is ignored, so the XDG input's default applies; when both cache overrides are set, `CHARLY_CACHE_HOME` wins. It additionally keeps the operator's `CHARLY_REPO_CACHE` (operator direction, 2026-11-20 — no CHARLY_ variable is dropped): when set, it names the remote-repo `repos` directory verbatim; it is a path-naming compatibility override, never a root override, and it never moves any other root. |
-| D-STORE-2 | The user configuration (`#UserConfig`) holds only what the user sets — one driver per subsystem (D-DRV-1), the leasable host resources (D-HW-4), image registry, the project-less `plugin:` list, whether the OS packages a plugin needs may be installed on the host (D-STORE-9), and each plugin's own section — under its own schema. |
+| D-STORE-2 | The local document's host fields hold only what the user sets — one driver per subsystem (D-DRV-1), the leasable host resources (D-HW-4), image registry, the project-less `plugin:` list, whether the OS packages a plugin needs may be installed on the host (D-STORE-9), and each plugin's own section — under its own schema. |
 | D-STORE-3 | One content-addressed store holds every cached item: fetched repositories, CUE modules, plugin binaries, load results and artifacts. Its on-disk form IS an OCI Image Layout, and no other on-disk cache format exists: a store tree is that layout and nothing else — no `.lock`, no `locks/`, and no sidecar file of any kind. A view is a derived, hardlinked reconstruction of an entry for a consumer that needs real files; it is not a second store and holds no content of its own. The payload/validity split that keeps a resolution record out of the payload's digest is D-STORE-6. Entries are immutable, keyed by input digest, published by atomic rename; reads take no lock. |
 | D-STORE-4 | A plugin binary's key covers its module source, `go.sum`, the toolchain and the platform. |
 | D-STORE-5 | A mutable name (a branch) resolves to a commit before it reaches the store; it re-resolves only on `--refresh`. |
@@ -2677,7 +2848,24 @@ charly deploy add hello-vm-next     # realizes and captures hello-vm first if ne
 | D-STORE-9 | `local_install` is `false` by default, so charly installs nothing on the host that runs it unless the operator enables it. `charly local-install` (§22) is the one command that installs the OS packages a declared plugin needs (D-CANDY-6) on that host; it refuses while `local_install` is `false`, unless `--local-install` enables the install for that invocation. While the switch is `false` every other path reports the missing packages (`charly doctor`) or fails naming them — never installs. |
 | D-STORE-10 | The store is served, read-only, as an image registry to the deployments that pull images — a container engine, a cluster's nodes — and a built image reaches a cluster through that view or by delivery into the engine store the cluster reads. The registry is a view of store entries (D-STORE-3), never a second copy, and nothing it serves is fetched again from a public registry. |
 | D-STORE-11 | The resolver is the only reader of the host's base-directory environment for charly-owned paths. Outside `spec/storeroot`, no code reads `HOME`, an `XDG_*` variable or a `CHARLY_*` root override, or builds `.config`, `.local/share`, `.local/state` or `.cache` into a charly path. A user-supplied `~`/`$HOME` expansion and a third-party application's own base directory are the named exceptions, each in the XDG gate's allowlist with its reason. |
-| D-STORE-12 | `$XDG_DATA_HOME/charly` holds durable user data that cannot be re-derived — SSH keys, VM disks and per-VM state, encrypted-volume plaintext, bind-mounted volumes. It never holds a cached item: a built image or artifact remains the cache store's (D-STORE-3, D-STORE-10), and `charly clean` never evicts the data root (D-STORE-7). |
+| D-STORE-12 | `$XDG_DATA_HOME/charly` holds durable user data that cannot be re-derived — SSH keys, VM disks and per-VM state, bind and encrypted volumes (`volume/`, D-VOL-3); an encrypted volume's plaintext is a mount in the runtime root, never stored. It never holds a cached item: a built image or artifact remains the cache store's (D-STORE-3, D-STORE-10), and `charly clean` never evicts the data root (D-STORE-7). |
+
+| D-STORE-13 | A host path a document writes is a literal absolute path, or a path relative to `~/` or to a root token — `$CHARLY_CONFIG_HOME`, `$CHARLY_DATA_HOME`, `$CHARLY_STATE_HOME`, `$CHARLY_CACHE_HOME`, `$CHARLY_RUNTIME_DIR` for charly's own roots, `$XDG_CONFIG_HOME`, `$XDG_DATA_HOME`, `$XDG_STATE_HOME`, `$XDG_CACHE_HOME`, `$XDG_RUNTIME_DIR` for another application's — and one function expands it through the resolver (D-STORE-1), so a relocated root moves every path written against it. |
+| D-STORE-14 | A repository's document writes a host path — a field the schema types `#HostPath` — only in the token or `~/` form; a literal absolute host path is the local document's alone. A guest path, and a step's path in the venue it runs in, is not a host path. |
+
+**The local document.** The machine's own `$CHARLY_CONFIG_HOME/charly.yml` is a `#Document` like any
+repository's: it `import:`s the repositories it deploys from and declares this machine's deployments and
+volumes as its own nodes, and it never merges into a project document (§11.3). Its top-level host fields —
+`driver`, `resource`, `image_registry`, `local_install`, `section`, `port_range` — and every **host-bound**
+field — a published port, a mount's or volume's `host`, a `connect:` — are written there, or under a
+`default:`, and nowhere else.
+
+| ID | Requirement |
+|---|---|
+| D-DOC-1 | A repository's `charly.yml` and the local document are one schema, `#Document`; there is no separate configuration shape. |
+| D-DOC-2 | A host field, and a host-bound field outside a `default:`, appear only in the local document; in a repository's document they are an error naming the field and the two places it may go. |
+| D-DOC-3 | The local document references repositories through `import:` and never merges into a project document. |
+| D-DOC-4 | `charly deploy add`, `charly deploy del` and `charly config` are its only writers; realized values — derived and `auto` ports, resolved images, leases — live in state (D-DEP-5) and are never written into a document. |
 
 ### 20.1 The audit record
 
@@ -2868,8 +3056,7 @@ needed, and in particular no Go.
 `DESIGN.cue`, beside this document, is the single copy of the schema: the authoring schema of
 Part III and the core↔plugin protocol of §4. It is written with the patterns of §10.1.
 When implemented, its definitions move into their owning modules (§10.2, §3.1). Any document can be
-validated with `cue vet -d '#Document' DESIGN.cue charly.yml`, and a user configuration with
-`cue vet -d '#UserConfig' DESIGN.cue config.yml`.
+validated with `cue vet -d '#Document' DESIGN.cue charly.yml`, the local document included.
 
 | File | Role |
 |---|---|
@@ -3011,13 +3198,11 @@ of a line and is preceded by a marker naming it:
 <!-- example: <id> -->               a complete document
 <!-- example: <id> context -->       part of the shared project
 <!-- example: <id> uses-context -->  a fragment of the shared project
-<!-- example: <id> user-config -->   a user configuration, validated against #UserConfig
 <!-- example: <id> labels -->        an artifact's decoded labels, validated against #Labels
 ```
 
 A YAML block with no marker, a ```` ```yml ```` fence and an indented YAML fence each fail the
-check, so no example escapes validation; example IDs are unique. A `user-config` example is
-validated by `cue vet -d '#UserConfig'` alone, and a `labels` example by `cue vet -d '#Labels'`
+check, so no example escapes validation; example IDs are unique. A `labels` example is validated by `cue vet -d '#Labels'`
 alone. Each `alone` and `context`
 example is a document of its own. The `context` blocks (the imports of §18.2 and the plugins of
 §7) and every `uses-context` block together form **one** project, validated as one document —
@@ -3200,11 +3385,11 @@ section records those too:
 | a driver's own command surface | D-DRV-1 — a driver is a row, never a plugin, kind, field or command of its own | a driver declares what it serves (`form`, `access`, `capture`); the operations it needs are verbs and capability types, never fields on its row |
 | a step that runs several verbs | D-VERB-1 — a check carries exactly one verb | several checks, one per verb; a shared `input` is a parameter and an `output` is a capture |
 | a shared GitHub client that also writes issues and pull requests | D-SDK-1 lists the shared `sdk` mechanisms and a pull-request write is not among them, and D-SDK-2 bars domain logic from `sdk` | fetching stays shared; an issue or pull-request operation is a plugin's OWN namespaced word (D-PLUG-7), never an arm of the shared mechanism |
-| an image re-tag or a seeded volume in the authored model | D-CLI-2's writer list names what may write, and D-STORE-3 makes one content-addressed store the only cache | a re-tag is the store's own operation and a seed is the user configuration's data seeding, so neither is an authored field; what a document does write is a kind:vm declaration, which D-CLI-2 already lists |
+| an image re-tag or a seeded volume in the authored model | D-CLI-2's writer list names what may write, and D-STORE-3 makes one content-addressed store the only cache | a re-tag is the store's own operation and a seed is a volume's own `from:` or `pull` (D-VOL-7), so neither is an authored field; what a document does write is a kind:vm declaration, which D-CLI-2 already lists |
 | a second on-disk cache | D-STORE-3 — one content-addressed store holds every cached item, and no other on-disk cache | `clear`, `refresh` and `bypass` act on the STORE, so a cache command that managed a second disk cache has nothing to manage |
 | a udev rule manager | the `device` grant is a leasable capability type that declares what a node takes | the rules are the grant's, so no operation generates, installs or removes them separately |
 | a parameter regeneration step | a `parameter:` field is a declaration, and D-CLI-2's writer list already names what may write | the value is declared where it is used, so nothing has to regenerate it afterwards |
-| a document that selects its driver | D-DRV-2 — no authored document names a driver; the user configuration's `driver:` word chooses it, and the same box runs under every driver of its kind | a vm's `config:` holds what the BOUND driver understands (D-HW-5), but which driver is bound is the operator's one word, never a field |
+| a document that selects its driver | D-DRV-2 — no authored document names a driver; the local document's `driver:` word chooses it, and the same box runs under every driver of its kind | a vm's `config:` holds what the BOUND driver understands (D-HW-5), but which driver is bound is the operator's one word, never a field |
 | a host driver mode set by a document | D-HW-9 — the solver chooses the GPU and the lease names it, so the host's vfio/native mode is the operator's | readiness and the list of what is leasable are `charly doctor` and `status`; setting the host's driver mode is a host operation, never an authored field, and a dry run is `charly box inspect` |
 | a second pipeline engine | D-FLOW-1 — `charly pipeline run <name>` is the only runner, and no subsystem row offers another | the engine is the PIPELINE KIND's own implementation, so no alternative engine can be provided and the engine's workflow surface does not enter the registry |
 | a verb per command-line tool | a `builder` row does exactly one thing, and a command is a `run:` step with `run_as` | mise is PROVISIONED by a builder and INVOKED by a run step; there is no verb per tool, and the arbitrary subcommand a tool offers is the run step's command line |
@@ -3213,21 +3398,21 @@ section records those too:
 | a step that places a plugin's binary | section 20 — one content-addressed store, and every fetched or built thing is an entry core delivers | a plugin is a store entry, so no step puts its binary somewhere: the store does, and a deployment reads a view |
 | a `group` kind | D-NEST-2 — a node written inside another is part of it, and a node beside it is an alongside root | a group is a TREE POSITION, not a kind: what it gathers are the nodes inside it, and there is no targetless node to name |
 | an umbrella maintenance verb in the authored model | D-FLOW-1 — every action is a named set of stages of a loaded project's pipeline | the umbrella's own maintenance verbs run where no project exists yet, so they are outside the authored model — the design describes documents, not the tool that materialises them |
-| a project-declared host-resource token | D-HW-4 with D-HW-5 — a resource is one listed in the user configuration's `resource:`, and a raw vendor id is a raw runtime setting | the machine's owner lists its resources; a project names one of them by a closed name (`nvidia`, `amd`, `intel`) and never a vendor id |
+| a project-declared host-resource token | D-HW-4 with D-HW-5 — a resource is one listed in the local document's `resource:`, and a raw vendor id is a raw runtime setting | the machine's owner lists its resources; a project names one of them by a closed name (`nvidia`, `amd`, `intel`) and never a vendor id |
 | a second way back to a known state | D-CAPTURE-5 — it is the one way back to a known state; a kind or a driver has no second one | the capture is the only way back, and it is not a deployment's knob: no mode, consistency or force-stop setting per document |
 | a body authored inside a node | a skill's and a hook's body is derived from the node's name (`.agents/skills/<name>/SKILL.md`) and never authored in the node | an inline body, a separate `skills:` tree and a split `references/` are all that derivation's alternatives, and it has none |
-| a driver named by an authored document | D-DRV-2 — no authored document names a driver; the driver is the user configuration's | a deploy names its KIND, and which driver serves that kind is the machine's choice |
+| a driver named by an authored document | D-DRV-2 — no authored document names a driver; the driver is the local document's | a deploy names its KIND, and which driver serves that kind is the machine's choice |
 | a second path into a capture | D-VAL-11 — a deployment names a driver whose row declares process capture | what a driver can capture is its ROW's, so a path the row does not declare is not a path a document can ask for |
 | a runtime mode or a raw filesystem setting on a deployment | §9.1 grants only the engine's rootful mode, preflighted against the driver row, and D-HW-5 bars raw settings | the mode is the driver's, not a four-word choice per document; a read-only root filesystem is a raw setting and has no field |
 | an application's own interaction path | D-VENUE-1 — a venue access is one of `exec`, `copy`, `log`, `console`, `display`, `forward`, `power`, and no kind, driver or application has one of its own | a tunnel is `forward`, a terminal channel is `console`, and the operations a channel offers are the venue's, shared by everything that reaches it that way |
-| a host's own settings in the authored model | D-VENUE-2 gives a venue only the accesses it serves, D-HW-5 bars a security option from every authored body, and D-STORE-2 holds each plugin's own section in the user configuration under its own schema | a host reached through an IP-KVM is declared as a venue (`#VenueKvm`: an address and a secret); its TLS trust and its console-installer recipes are the plugin's own records in the user configuration, and the install itself is the plugin's own namespaced word (D-PLUG-7), never a verb (D-VERB-1) |
+| a host's own settings in the authored model | D-VENUE-2 gives a venue only the accesses it serves, D-HW-5 bars a security option from every authored body, and D-STORE-2 holds each plugin's own section in the local document under its own schema | a host reached through an IP-KVM is declared as a venue (`#VenueKvm`: an address and a secret); its TLS trust and its console-installer recipes are the plugin's own records in the local document, and the install itself is the plugin's own namespaced word (D-PLUG-7), never a verb (D-VERB-1) |
 | a KubeVirt guest's live migration, and a DataVolume of its own, as operations | D-VERB-1 — a verb observes and never changes state, and the one step that changes state is a `run:` step; D-SCH-5 — `migrate` names the schema reshape; D-ROLE-1 — the method table is the whole plugin contract, and every kind takes its methods from it | a KubeVirt guest is a `vm` written inside a `kubernetes` body: a migration and a DataVolume are READ with the `kube` verb's `resource` operation, the guest's disk is that `vm`'s `from:`, and neither is an operation of its own |
 | a named routine's execution model — a `dir`, a `vars` map's `${VAR}` substitution, a `depends_on` closure, its staleness model, its `silent`/`interactive` flags and its platform filters | D-FLOW-1 — a routine is a pipeline of one stage: a stage's steps run in the host venue, ordered by `after:`, and a pipeline's parameters are its needs and uses (§8) | a routine is a pipeline: order with `after:`, pass values as `need:`/`use:`, and write each command as a `run:` step; nothing skips on staleness and no document filters itself by platform |
 | a check verb that resolves what a check would assert and prints it without running | §22 — the checks group names the check verbs, and a check runs; a box's resolved configuration is read with `box inspect` (D-HW-2) | the checks a box declares are read from its resolved configuration; a check runs |
 | a lane driven by an earlier step's list, batched with a pause, under configurable item and index variable names | D-FLOW-1 — a stage may run once per item of the list a parameter holds (`lane:`), with at most `concurrency:` lanes or deployments at once | a lane iterates a parameter's list, `concurrency:` is the pool, and the step reads its item as `LANE_ITEM`; there is no pause between batches, no index variable and no configurable name |
-| a microVM's own host surface — the VMM release pin with its jailer posture, the containerd snapshotter with its devmapper device, the tap/CNI path with forwarding and the fireactions runner pool — and the extra drives and rate limiters a document named on the vehicle | D-DRV-1 — a driver is a row, never a plugin, kind, field or command of its own; D-HW-5 — no candy, box or deployment carries a capability list, a security option or a device path, and S10's `config:` reaches only a `pod` or `vm` body; D-STORE-2 — the user configuration holds what the user sets, each plugin's own section under its own schema | a `vm` names its own shape in `config:` and its sizes as needs; the machine that runs it is the operator's, held in that driver plugin's section of the user configuration, installed through `charly local-install` (D-STORE-9) and reported by `charly doctor` (D-HW-3); a runner pool is a host service, so it is a candy's `service:` in a `local` deployment; and a drive for which the design defines no capability type is one its plugin adds (D-HW-5), never a device path in a document |
+| a microVM's own host surface — the VMM release pin with its jailer posture, the containerd snapshotter with its devmapper device, the tap/CNI path with forwarding and the fireactions runner pool — and the extra drives and rate limiters a document named on the vehicle | D-DRV-1 — a driver is a row, never a plugin, kind, field or command of its own; D-HW-5 — no candy, box or deployment carries a capability list, a security option or a device path, and S10's `config:` reaches only a `pod` or `vm` body; D-STORE-2 — the local document's host fields hold what the user sets, each plugin's own section under its own schema | a `vm` names its own shape in `config:` and its sizes as needs; the machine that runs it is the operator's, held in that driver plugin's section of the local document, installed through `charly local-install` (D-STORE-9) and reported by `charly doctor` (D-HW-3); a runner pool is a host service, so it is a candy's `service:` in a `local` deployment; and a drive for which the design defines no capability type is one its plugin adds (D-HW-5), never a device path in a document |
 | a guest's boot medium when it is a claim the cluster already holds, and a `clone` of one | D-SRC-1 — a source has exactly one origin, and a `disk` or `iso` origin is pinned by `sha256`; §14's concept table — a source is an external starting point, one origin plus its `os`; D-DRV-2 with §14.2 — a box runs unchanged under every driver of its kind | a guest's disk is that `vm`'s `from:` — a source charly fetches and pins, or a capture; a claim is the cluster's own storage rather than an origin, so it is read with the `kube` verb's `resource` operation (§17.7) instead |
-| a workload's raw `affinity` object | D-HW-5 — a `pod` or `vm` body has one open field, `config:`, and it holds only what the vehicle's own shape needs, so a scheduling payload is not its to carry; the cluster's `#ClusterPodDefault` holds the raw payloads as S10's open struct | a workload names its own `node_selector` (D-DEP-1), and a finer scheduling payload is written with the cluster it constrains, in that cluster's `pod_default` (§17.1) |
+| a workload's raw `affinity` object | D-HW-5 — a `pod` or `vm` body has one open field, `config:`, and it holds only what the vehicle's own shape needs, so a scheduling payload is not its to carry; the workload's `#Placement` holds the raw payloads as S10's open struct | a workload names its own `placement` (D-DEP-1), and a finer scheduling payload is written with the cluster it constrains, in that cluster's `default: {placement: …}` (§14.5, §17.1) |
 
 Each narrowing is a trade the document makes once and states once; a ledger row that records one says
 `accept retirement` in its action and cites this section, so a reader can see the rule rather than a
