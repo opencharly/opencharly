@@ -1,7 +1,5 @@
 # OpenCharly — umbrella
 
-[![Ask DeepWiki](https://deepwiki.com/badge.svg)](https://deepwiki.com/opencharly/charly)
-
 **The Agentic DevOps Factory for you and your agents.** Write one list of **candies**. `charly`
 turns it into a container, a VM, a Kubernetes workload, or a host install —
 proves it on a throwaway test bed before anything real sees it — and hands the whole loop to

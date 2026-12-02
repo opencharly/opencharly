@@ -48,17 +48,6 @@ zero skills. The collision rule is the farm's alone: a flat, name-keyed farm can
 same-named skills, so the generator hard-fails on one rather than shadowing either. Check 8
 asserts `watch.items` exists for DSH as it does for pi.
 
-## What is NOT here (host-level `$DSH_HOME` config)
-
-DSH's patch precedence is bundle layers → profile `cordis.patch.yml` → **home**
-`~/.dsh/cordis.patch.yml` → invocation overlay; there is **no project patch file**, so the
-following cannot be bound from this repo and live in the machine's `$DSH_HOME` profile, landed
-producer-first in `opencharly/pod-dsh`:
-
-- the `dsh-mcp-client` row for the `deepwiki` server (DSH does **not** read the root
-  `.mcp.json`). **Still absent** — there is no `mcp-client` row in the composed tree, so this is
-  the one row of the original list that is genuinely missing.
-
 ## What IS provided, by the pinned `opencharly/dsh-opencharly` plugin
 
 The three gaps this section used to list are **closed**, by the native DSH plugin

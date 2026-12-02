@@ -10,9 +10,6 @@
       "Bash(gh api --method POST repos/opencharly:*)"
     ]
   },
-  "enabledMcpjsonServers": [
-    "deepwiki"
-  ],
   "hooks": {
     "PreToolUse": [
       {
