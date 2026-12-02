@@ -1460,7 +1460,7 @@ release:
 | `mount` | mount points by name, each with its guest `path`, the `lease` mode a writer takes, whether this box writes it, and how its volume is filled (`pull`) (D-VOL-1) |
 | `export` | files a deployment hands back to the operator, by name |
 | `module` | makes the candy a plugin (§4.1) |
-| `packaging` | native-package metadata for charly's own packages, owned by the operations plugin; it declares only the packages core needs (D-CANDY-6) |
+| `packaging` | native-package metadata for charly's own packages, owned by the operations plugin. It declares only the packages core needs, and one `variant` per package of the family, which names the plugins it ships (`plugin`) and the plugins it needs without shipping them (`depend`) (D-CANDY-6) |
 | `default` | what applies to the deployments made from a box that composes this candy, where they name nothing (§14.5) |
 | `platform` | boxes only: target platforms |
 | `build_with` | boxes only: the `builder` node that builds each build-time manager's packages, when the project has more than one for that manager |
@@ -1504,10 +1504,27 @@ configuration, a service and its checks, shared by many boxes, so it is a candy 
 | D-CANDY-3 | A candy never names an init system: service strings and environment values are init-neutral (no `%`-specifiers). The init comes from the `os` (§3.1). |
 | D-CANDY-4 | An artifact's labels carry its stack's resolved checks, provides, needs and uses, so a pulled artifact can be checked and wired without its project (§16.6). |
 | D-CANDY-5 | A candy has no authored version: its digest addresses its content, and its human-readable coordinate is its repository release. |
-| D-CANDY-6 | On a plugin candy (§4.1), `package:` and `os_override:` declare the OS packages the plugin needs in order to run, resolved against the `os` family of the host that runs it. The `packaging:` metadata that builds charly's own native packages declares only what core needs: a plugin's packages enter those packages through the union of the plugins a variant lists, never as a transcribed list. Reporting and installing them on a host is D-STORE-9. |
+| D-CANDY-6 | On a plugin candy (§4.1), `package:` and `os_override:` declare the OS packages the plugin needs in order to run, resolved against the `os` family of the host that runs it. The `packaging:` metadata that builds charly's own native packages declares only what core needs (`depend`). Each `variant` is one package of the family, and its packages are that `depend` plus the union of the `package:` of the plugins it ships (`plugin`) and of the plugins it needs without shipping them (`depend`, such as a plugin compiled into core), never a transcribed list. Reporting and installing them on a host is D-STORE-9. |
 | D-CANDY-7 | Every capability type that §8's type tables define appears in the OCI label contract, and the contract's **completeness gate is its proof**: a capability type the tables define but the labels cannot carry is a contract that cannot be honoured by `charly deploy from-box`, which reads labels and nothing else. |
 
 ### 16.2 Examples
+
+The packaging of charly itself (D-CANDY-6). The variant keyed by the packaging `name` is the package `charly`, and `cloud` is `charly-cloud`, a lighter package for a cloud session. `cloud` ships three plugins and needs two compiled-in ones without shipping them. Each variant's packages are the format's `depend` plus the union of those plugins' own `package:`:
+
+<!-- example: packaging-variant uses-context -->
+```yaml
+charly-packaging:
+    description: The charly CLI and its native packages.
+    packaging:
+        name: charly
+        format: [deb, rpm, pac, apk]
+        depend:
+            deb: [git, ca-certificates]
+            rpm: [git, ca-certificates]
+        variant:
+            charly: {plugin: [plugin-doctor, plugin-clean, plugin-secrets, plugin-vm]}
+            cloud: {plugin: [plugin-doctor, plugin-clean, plugin-secrets], depend: [plugin-refs, plugin-oci]}
+```
 
 A candy, and a box built on the Arch source of the `arch` repository (imported as in §18.2):
 
