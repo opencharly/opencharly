@@ -211,8 +211,8 @@ guidance belongs"): mandate in `AGENTS.md`, detail in the skill.
 
 Every wait is ONE `node scripts/gh/cli.ts watch` over every item it covers. The event set is
 **CLOSED** (`EVENT_NAMES` in `scripts/gh/lib/watch.ts`) — `verdict`, `merged`, `closed`, `conflict`,
-`comment`, `stall` — and the rulebook's "Agents, Workflows & Teams" owns the wait-class → event
-mapping. This skill's half is the lifecycle:
+`comment`, `stall` — and `/charly-internals:git-workflow` (`references/watch-and-wake.md`, "Which
+watcher to arm") owns the wait-class → event mapping. This skill's half is the lifecycle:
 
 - arm the watcher **before** the wait, as a managed background command (never `&`/`disown`);
 - arm it with the **UNION** of the events its waits require. An own PR defaults to
@@ -223,7 +223,8 @@ mapping. This skill's half is the lifecycle:
 - **one watcher per session**: re-arming REPLACES it (stop the live one first; `pgrep` is the
   authority, not the launcher);
 - after a wake, act and re-arm. **A wait without its watcher is not a wait** (rulebook "Continuous
-  operation").
+  operation" — the factory loop, whose only exits are *done and upstreamed* or *a truly new
+  operator question*).
 
 The command syntax, the wake lines and the exit codes: `/charly-internals:git-workflow`
 ("Waiting — the ONE watcher").
@@ -232,7 +233,7 @@ The command syntax, the wake lines and the exit codes: `/charly-internals:git-wo
 
 Commands run with SIGPIPE ignored, so `grep <pat> <huge-file> | head -N` floods the
 output with `grep: write error: Broken pipe`. The umbrella rulebook states the mandate
-("Command hygiene & context discipline"); the how:
+("Charly CLI discipline"); the how:
 
 - **`grep -m N` for "first N matches"** — never `grep | head`.
 - **Redirect a large output to a file** (`cmd > <scratch>/x.log 2>&1`), then read it

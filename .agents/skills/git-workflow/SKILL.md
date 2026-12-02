@@ -457,8 +457,8 @@ ONE watch of the umbrella's `scripts/gh/cli.ts` (opencharly/opencharly#1140), ru
 harness's managed background command: its exit is the wake. OpenCode and pi run the same
 engine (`scripts/gh/lib/watch.ts`) through their bindings. The event set is **CLOSED**
 (`EVENT_NAMES` in `scripts/gh/lib/watch.ts`) and **every event is MANDATORY wherever it applies**
-(the rulebook's "Agents, Workflows & Teams" carries the mapping table). Which events to arm, by
-situation:
+(`references/watch-and-wake.md`, "Which watcher to arm", carries the mapping table). Which events
+to arm, by situation:
 
 - **your own PR**, including after a REST re-run: `node scripts/gh/cli.ts watch <owner>/<repo>#<pr>`
   (the default `verdict,merged,closed,conflict`: a PR that conflicts with its base gets no

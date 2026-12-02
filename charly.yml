@@ -185,6 +185,9 @@ root-cause-analyzer-skill:
         name: root-cause-analyzer
         family: internals
         owner: opencharly-guidance
+        triggers:
+            - "C1 — any unexpected failure, error, warning, anomaly, or doc-vs-reality divergence, before any remediation"
+            - "Filing an issue: the verified RCA (mechanism, missed control, blast radius, root fix) it must carry"
 git-workflow-skill:
     skill:
         name: git-workflow
