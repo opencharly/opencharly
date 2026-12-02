@@ -85,8 +85,9 @@ already reported is not reported again). A STATE event (merged/closed/**stall**)
 re-arm would re-fire it at once, because a merged PR stays merged and a stalled item stays
 stalled. A STALL is a takeover candidate, not a re-arm.
 
-- `node scripts/gh/cli.ts watch <owner>/<repo>#<n>` — your PR's verdict (a re-run included),
-  merge or close; `--events merged,closed,stall` for another session's blocker.
+- `node scripts/gh/cli.ts watch <owner>/<repo>#<n> …` — ONE watch over every item you depend on,
+  with no `--events`: it wakes on any new information (verdict, BEHIND/DIRTY, failing checks,
+  other sessions' comments, a PASS that is not landing, merge, close, stall).
 - `node scripts/gh/cli.ts status <owner>/<repo>#<n>` — the state and verdict, read once.
 - `scripts/check-bed-watch.sh <bed>` — one C11 bed; the exit code is the honest signal
   (3 = prereq SKIP).

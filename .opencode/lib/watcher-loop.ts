@@ -20,6 +20,7 @@
 import {
   DEFAULT_CHECK,
   DEFAULT_INTERVAL_S,
+  DEFAULT_LAND_MIN,
   DEFAULT_STALL_MIN,
   DEFAULT_WORKFLOW,
   checkInterval,
@@ -105,8 +106,10 @@ export async function v2SessionSink(
 }
 
 export interface WatchLoopOptions {
-  /** Comma list of events (the engine's vocabulary). */
-  events: string;
+  /** Comma list of events (the engine's vocabulary); default: every event (`DEFAULT_EVENTS`). */
+  events?: string;
+  /** This session's id: its own comments never wake it. */
+  selfSession?: string;
   /** The validator workflow (default `charly/pr-validator`). */
   wf?: string;
   /** Poll cadence, seconds (default and floor 300). */
@@ -149,6 +152,8 @@ export async function watchLoop(items: Item[], opts: WatchLoopOptions): Promise<
       events: parseEvents(opts.events),
       intervalSec: checkInterval(opts.intervalSec ?? DEFAULT_INTERVAL_S),
       stallMin: opts.stallMin ?? DEFAULT_STALL_MIN,
+      landMin: DEFAULT_LAND_MIN,
+      selfSession: opts.selfSession ?? "",
       workflow: opts.wf ?? DEFAULT_WORKFLOW,
       check: DEFAULT_CHECK,
       signal: abort.signal,

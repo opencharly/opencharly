@@ -66,9 +66,9 @@ one loop:
 if a shape changes (SDD) → **implement** → **prove** it (C8, C11) → **land** it producer-first
 ([Commit, push, land](#commit-push-land)) → **close out** → take the next item.
 
-- **Every wait has a watcher — MANDATORY.** Arm it BEFORE the wait, with every event the wait
-  requires, as a managed background command; when it wakes, act on the wake, then re-arm it. A wait
-  without its watcher is not a wait. *Detail:* [Agents, Workflows & Teams](#agents-workflows--teams).
+- **Every wait has a watcher — MANDATORY.** Arm it BEFORE the wait, over every item the session
+  depends on, as a managed background command; when it wakes, act on the wake, then re-arm it. A
+  wait without its watcher is not a wait. *Detail:* [Agents, Workflows & Teams](#agents-workflows--teams).
 - **A report is never the end of a task**, and a session never idles while actionable work remains.
 - **There are exactly two valid reasons to stop:**
   1. **Done** — the plan and every claimed issue are FULLY solved and FULLY upstreamed: merged,
@@ -322,36 +322,40 @@ issue's labels match its merged PR. *Detail:* `/charly-internals:git-workflow` (
 addressable agents and stay responsible for the briefs, the integration and the evidence; C1 uses a
 fresh root-cause-analyzer and landing a fresh independent `pr-validator`, never impersonated. Every
 wait on GitHub has exactly ONE watcher per session — `node scripts/gh/cli.ts watch` over every item
-— armed before the wait with every event that wait requires (an own PR:
-`verdict,merged,closed,conflict`, plus `comment` when a reply is owed; a blocker owned elsewhere:
-`merged,closed,stall`), and re-armed after every wake. A bed or a long command is its own managed
+the session depends on (its own PRs, the issues they close, every blocker and every thread it waits
+on) — whose one purpose is to wake the session on ANY new information GitHub carries about them. It
+is armed with NO event selection (the default is the whole closed set; `--events` only narrows
+deliberately), before the wait, and re-armed after every wake. A bed or a long command is its own managed
 background job; a file, log or stream is the harness's Monitor. Keep every open item in the
 session's durable todo ledger and reconcile any interruption into it first — an interruption is an
 addition, never a reset. **Done when:** every delegated result came back as verbatim commands,
-outputs and exit codes. *Detail:* `/charly-internals:git-workflow` (`references/watch-and-wake.md`,
-the closed event set), `/charly-internals:agents`.
+outputs and exit codes. *Detail:* `/charly-internals:git-workflow` (`references/watch-and-wake.md`:
+the closed event set, what each wake drives), `/charly-internals:agents`.
 
 ## Commit, push, land
 
 *Enforces: C1, C12, C8, C11.* One lifecycle, for every repo. *Detail:*
 `/charly-internals:git-workflow`.
 
-1. **Branch.** A `feat/` branch off fresh `origin/main`, in a session worktree (Part II #2), after
-   claiming the issue for this work (Part II #6).
-2. **Commit locally, freely.** Before the first push a local commit may carry any honest tier, and
-   amending it is fine.
-3. **Gate the committed tree.** Run the change-class C11 gate on exactly the commit you will push:
-   zero warnings, every C1 finding fixed or filed.
-4. **The first push opens a ready PR.** Write the WHOLE body before the push, with the tier the
-   commit earned. No draft PRs; never push at `syntax check only` or `theoretical suggestion`.
-5. **Each review round is one new commit**, pushed once, after the gate below. After the first push,
-   never amend and never force-push; a `BEHIND` branch is updated with `gh pr update-branch`.
-6. **Land.** No agent merges. A `charly/pr-validator` PASS arms native auto-merge (squash), and
-   `tag-on-merge` writes `CHANGELOG/<CalVer>.md` from the PR body. Cross-repo work is
-   **producer-first**: producer PR → merge → tag → consumer ff → umbrella PR. Never `gh pr merge`,
-   `--admin`, bypass protection, or move a release tag.
-7. **Close out.** Close every issue the PR resolved (`Closes #N` does not close it by itself), and
-   post `RESOLVED` on every coordination thread you claimed.
+1. **Branch.** A `feat/` branch off fresh `origin/main`, in a session worktree (Part II #2),
+   after filing and claiming the issue for this work, or claiming the existing one (Part II #6).
+2. **Commit locally, freely.** Before the first push a local commit may carry any honest
+   tier, and amending it is fine.
+3. **Gate the committed tree.** Run the change-class C11 gate on exactly the commit you will
+   push: zero warnings, every C1 finding fixed or filed.
+4. **The first push opens a ready PR.** Write the WHOLE body before the push, with the tier
+   the commit earned. No draft PRs; never push at `syntax check only` or `theoretical
+   suggestion`.
+5. **Each review round is one new commit**, pushed once, after the read-in-full gate below.
+   After the first push, never amend and never force-push; a `BEHIND` branch takes the base in
+   ONE act — merge it locally, re-gate the merged tree, re-key the body to the merge head, push
+   once — never `gh pr update-branch` (it pushes a head the body cannot name) and never a rebase.
+6. **Land.** No agent merges. A `charly/pr-validator` PASS arms native auto-merge (squash),
+   and `tag-on-merge` writes `CHANGELOG/<CalVer>.md` from the PR body. Cross-repo work is
+   **producer-first**: producer PR → merge → tag → consumer ff → umbrella PR. Never
+   `gh pr merge`, `--admin`, bypass protection, or move a release tag.
+7. **Close out.** Close every issue the PR resolved (`Closes #N` does not close it by
+   itself), and post `RESOLVED` on every coordination thread you claimed.
 
 **The PR body is the changelog**: a fixed set of sections ending with the session footer. A
 Conventional Commits `!` subject declares a hard cutover and obliges the body's breaking-change

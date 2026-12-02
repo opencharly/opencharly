@@ -13,7 +13,9 @@
 //        * a REST RE-RUN — a NEW check run on the same head — fires VERDICT, whether it
 //          BLOCKs again or PASSes (the defect of opencharly/marketplace#628);
 //        * a run that completes after arm fires; a run that is only in flight does not;
-//        * a PR that conflicts with its base (no validator run can exist) wakes CONFLICT;
+//        * a PR that falls BEHIND or becomes DIRTY wakes MERGE (and at arm); a PASS that does not
+//          land wakes LANDING; a sibling check failing wakes CHECKS; another session's comment —
+//          on the PR or an issue it closes — wakes COMMENT, this session's own never does;
 //        * MERGED at arm, TIMEOUT (4), a sub-floor interval (5), a rate limit (7), a failed
 //          initial poll (8), and a second watch of the same items TAKING OVER the first
 //          (the first exits 143);
@@ -33,7 +35,7 @@
 //      never stood in for (C9, opencharly/opencharly#1170). Skipped visibly when unset or
 //      without a GitHub credential.
 //
-// Usage: node scripts/check-gh-tools.mjs [--root <dir>] [--self-test]
+// Usage: node scripts/check-gh-tools.mjs [--root <dir>] [--self-test] [--fail-fast]
 // exit 0 clean · 1 finding
 
 import { spawn, spawnSync } from "node:child_process";
@@ -49,10 +51,14 @@ const argv = process.argv.slice(2);
 const rootIdx = argv.indexOf("--root");
 const root = rootIdx === -1 ? resolve(here, "..") : resolve(argv[rootIdx + 1]);
 
+// --fail-fast: exit RED at the first failure. The self-test's mutation arms only have to prove
+// the gate goes RED, so they stop there instead of running the whole gate.
+const failFast = argv.includes("--fail-fast");
 let failures = 0;
 const fail = (m) => {
   failures += 1;
   console.error(`  FAIL  ${m}`);
+  if (failFast) process.exit(1);
 };
 const ok = (m) => console.log(`  PASS  ${m}`);
 const expect = (cond, m) => (cond ? ok(m) : fail(m));
@@ -87,14 +93,25 @@ if (argv.includes("--self-test")) {
     ["the deadline waits a whole interval", W, (s) => s.replace("Math.max(0, Math.min(wait * 1000, leftMs))", "wait * 1000")],
     ["ARM printed only at the end", W, (s) => s.replace("opts.onArm?.(reports);", "")],
     ["no takeover", "scripts/gh/lib/lock.ts", (s) => s.replace('process.kill(holder, "SIGTERM");', "void holder;")],
-    ["a conflict never wakes", W, (s) => s.replace('cur.mergeable === "conflicting") return "conflict";', 'cur.mergeable === "never") return "conflict";')],
+    ["a BEHIND or DIRTY PR never wakes (#624)", W, (s) => s.replace('const AUTHOR_MERGE_STATES = new Set(["behind", "dirty"]);', 'const AUTHOR_MERGE_STATES = new Set<string>([]);')],
+    ["the merge state is never read", W, (s) => s.replace("s.mergeState = lower(pr.mergeStateStatus);", 's.mergeState = "";')],
+    ["a failing sibling check is never collected", W, (s) => s.replace("if (lower(r?.status) === \"completed\" && c && !PASSING_CONCLUSIONS.has(c)) s.failingChecks.push(`${r?.name}:${c}`);", "void c;")],
+    ["the issues a PR closes are not read", W, (s) => s.replace("for (const c of iss?.comments?.nodes ?? []) s.commentLog.push(seenComment(where, c));", "void where;")],
+    ["this session's own comments wake it", W, (s) => s.replace("&& !(selfSession && c.session === selfSession)", "")],
+    ["an UNKNOWN merge state fires LANDING", W, (s) => s.replace('if (!cur.mergeState || cur.mergeState === "unknown") return "";', "")],
+    ["stall re-fires on every re-arm (no transition)", W, (s) => s.replace("!isStalled(seed, seed.observedEpoch, opts.stallMin)", "true")],
+    ["a PASS that never lands never wakes (#309)", W, (s) => s.replace("if (opts.nowEpoch - cur.checkCompletedEpoch < opts.landMin * 60) return \"\";", "return \"\";")],
+    ["only a verdict wakes at arm", W, (s) => s.replace("return AUTHOR_MERGE_STATES.has(snap.mergeState) || snap.failingChecks.length > 0 || !!landingState(snap, opts);", "return false;")],
+    ["the default is a narrow event set again", W, (s) => s.replace('export const DEFAULT_EVENTS = EVENT_NAMES.join(",");', 'export const DEFAULT_EVENTS = "verdict,merged,closed";')],
     ["footer shape drifts", "scripts/gh/lib/coord.ts", (s) => s.replace(" · ${id.harness} session", " · session")],
     ["the V2 type pin is lost", ".opencode/package.json", (s) => s.replace('"@opencode-ai/plugin"', '"@opencode-ai/plugin-gone"')],
   ];
   // Every arm runs the WHOLE gate against its OWN staged copy, and the arms run IN
   // PARALLEL: each gate run owns its local GitHub (port 0) and its lock directory, so the
   // runs share nothing. Sequential, eleven 15-second runs outgrew the plan runner's
-  // never-hang bound; parallel, the self-test costs about one run.
+  // never-hang bound; parallel, the self-test costs about one run — and with --fail-fast a
+  // caught arm costs only up to its first FAIL (21 parallel full runs measured 109 s, over the
+  // 90 s bound; fail-fast arms 41 s).
   const tmp = mkdtempSync(join(tmpdir(), "check-gh-tools-st-"));
   const stageCopy = (name, file, text) => {
     const dir = join(tmp, String(name).replace(/[^a-z0-9]+/gi, "-"));
@@ -104,9 +121,13 @@ if (argv.includes("--self-test")) {
     }
     return dir;
   };
+  // Every arm runs with --fail-fast: a mutated arm stops at its first FAIL, and the unmutated
+  // arm (which has none) still runs the whole gate — so it also proves --fail-fast never exits
+  // RED without a failure, which would make every mutation look caught.
   const runGate = (dir) =>
     new Promise((done) => {
-      const child = spawn(process.execPath, [fileURLToPath(import.meta.url), "--root", dir], { stdio: "ignore" });
+      const args = [fileURLToPath(import.meta.url), "--root", dir, "--fail-fast"];
+      const child = spawn(process.execPath, args, { stdio: "ignore" });
       child.on("exit", (code) => done(code));
     });
   const arms = [["unmutated", null, null], ...mutations];
@@ -171,7 +192,7 @@ const CLI = join(root, "scripts/gh/cli.ts");
     eq(judgeLiveCall('execute {"code":"return await tools.coord_watch({})"}\nTIMEOUT', called, LIVE_MERGED_LINE), "FAIL", "the live judge: a call without its result is a FAIL");
     eq(judgeLiveCall(`the tool would print: ${line}`, called, LIVE_MERGED_LINE), "SKIP", "the live judge: an echoed result with no call is NOT a pass");
   }
-  eq([...W.parseEvents(undefined)].join(","), "verdict,merged,closed,conflict", "the default events are your-own-PR events, a conflict with the base included");
+  eq([...W.parseEvents(undefined)].sort().join(","), [...W.EVENT_NAMES].sort().join(","), "the default events are EVERY event — a watch wakes on any new information");
   threw = false;
   try {
     W.checkInterval(60, {});
@@ -181,10 +202,13 @@ const CLI = join(root, "scripts/gh/cli.ts");
   expect(threw, "checkInterval REFUSES a sub-floor interval (never clamps)");
   eq(W.checkInterval(1, { ALLOW_FAST_POLL: "1" }), 1, "ALLOW_FAST_POLL=1 admits a test interval");
 
+  const nowS = Math.floor(Date.now() / 1000);
   const snap = (o) => ({
-    isPr: true, state: "open", merged: false, comments: 0, latestComment: "", updatedEpoch: Math.floor(Date.now() / 1000),
-    headOid: "h1", checkRunId: "", checkStatus: "", checkConclusion: "", suiteStatus: "", reviewClass: "", ...o,
+    isPr: true, state: "open", merged: false, mergeable: "mergeable", mergeState: "clean", autoMerge: false, commentLog: [],
+    updatedEpoch: nowS, observedEpoch: nowS, headOid: "h1", checkRunId: "", checkStatus: "", checkConclusion: "", checkCompletedEpoch: 0,
+    failingChecks: [], suiteStatus: "", reviewClass: "", ...o,
   });
+  const evOpts = { nowEpoch: nowS, stallMin: 60, landMin: 10, selfSession: "me-1" };
   const done = (id, concl, extra = {}) => snap({ checkRunId: id, checkStatus: "completed", checkConclusion: concl, suiteStatus: "completed", ...extra });
   eq(W.classify(done("1", "success")), "PASS", "classify: a successful check run is PASS");
   eq(W.classify(done("1", "failure")), "BLOCK", "classify: a failed check run is BLOCK");
@@ -199,9 +223,61 @@ const CLI = join(root, "scripts/gh/cli.ts");
   expect(!W.verdictIsNew(done("1", "failure"), snap({ checkRunId: "2", checkStatus: "in_progress", suiteStatus: "in_progress" })), "verdictIsNew: a run only in flight is not a verdict");
   const it = W.parseItem("acme/widget#1");
   expect(/^VERDICT  acme\/widget#1  BLOCK  validate \/ validate failure at h1  https:\/\/github\.com\/acme\/widget\/pull\/1$/.test(
-    W.formatWake(it, "verdict", done("1", "failure"), done("2", "failure"), { stallMin: 60, check: W.DEFAULT_CHECK })),
+    W.formatWake(it, "verdict", done("1", "failure"), done("2", "failure"), { ...evOpts, check: W.DEFAULT_CHECK }).replace(/  state=.*(?=  https)/, "")),
   "formatWake: the VERDICT line carries the class, the check and the head");
-  expect(W.armNotable(done("1", "failure")) && !W.armNotable(done("1", "success")), "armNotable: a BLOCK at arm needs action, a PASS does not");
+  expect(/  state=open  verdict=BLOCK  merge=clean  auto-merge=off  https/.test(
+    W.formatWake(it, "verdict", done("1", "failure"), done("2", "failure"), { ...evOpts, check: W.DEFAULT_CHECK })),
+  "formatWake: every wake line carries the item's full state");
+
+  // merge — the PR's merge state changed in a way that needs its author (opencharly/marketplace#624)
+  const pass = (extra = {}) => done("1", "success", { checkCompletedEpoch: nowS - 60, ...extra });
+  eq(W.watchEvent(pass(), pass({ mergeState: "behind" }), W.parseEvents(undefined), evOpts), "merge", "a PASSed PR that falls BEHIND its base wakes MERGE");
+  eq(W.watchEvent(snap(), snap({ mergeState: "dirty" }), W.parseEvents(undefined), evOpts), "merge", "a PR that becomes DIRTY (conflicts) wakes MERGE");
+  eq(W.watchEvent(pass({ autoMerge: true }), pass({ autoMerge: false }), W.parseEvents(undefined), evOpts), "merge", "an auto-merge arm that vanishes on an open PR wakes MERGE");
+  eq(W.watchEvent(pass({ mergeState: "behind" }), pass({ mergeState: "behind" }), W.parseEvents(undefined), evOpts), null, "an unchanged BEHIND does not wake again (a delta, never a loop)");
+  expect(/^MERGE    acme\/widget#1  BEHIND its base .*git merge origin\/main.*re-key the body/.test(
+    W.formatWake(it, "merge", pass(), pass({ mergeState: "behind" }), { ...evOpts, check: W.DEFAULT_CHECK })),
+  "the MERGE wake names BEHIND and its remedy (merge the base locally, re-key the body, push once)");
+
+  // checks — a check run other than the verdict check newly failing on the head
+  eq(W.watchEvent(snap(), snap({ failingChecks: ["ci / test:failure"] }), W.parseEvents(undefined), evOpts), "checks", "a sibling check newly failing on the head wakes CHECKS");
+  eq(W.watchEvent(snap({ failingChecks: ["ci / test:failure"] }), snap({ failingChecks: ["ci / test:failure"] }), W.parseEvents(undefined), evOpts), null, "a check that was already failing does not wake again");
+  expect(/^CHECKS   acme\/widget#1  failing on h1: ci \/ test:failure/.test(
+    W.formatWake(it, "checks", snap(), snap({ failingChecks: ["ci / test:failure"] }), { ...evOpts, check: W.DEFAULT_CHECK })),
+  "the CHECKS wake names the failing check and its conclusion");
+
+  // comment — new comments and reviews, on the PR and on the issues it closes, never this session's own
+  const c = (id, where, session, first = "STATUS — x") => ({ id, where, login: "aitrawog", agent: session ? "peer" : "", session, first });
+  eq(W.watchEvent(snap(), snap({ commentLog: [c("1", "#1", "other-2")] }), W.parseEvents(undefined), evOpts), "comment", "another session's new comment on the PR wakes COMMENT");
+  eq(W.watchEvent(snap(), snap({ commentLog: [c("1", "acme/widget#9", "other-2")] }), W.parseEvents(undefined), evOpts), "comment", "a new comment on an issue the PR closes wakes COMMENT");
+  eq(W.watchEvent(snap(), snap({ commentLog: [c("1", "#1", "me-1")] }), W.parseEvents(undefined), evOpts), null, "this session's own comment never wakes it");
+  eq(W.watchEvent(snap({ commentLog: [c("1", "#1", "other-2")] }), snap({ commentLog: [c("1", "#1", "other-2")] }), W.parseEvents(undefined), evOpts), null, "a comment already seen does not wake again");
+  expect(/^COMMENT  acme\/widget#1  acme\/widget#9 @aitrawog agent=peer: STATUS — x/.test(
+    W.formatWake(it, "comment", snap(), snap({ commentLog: [c("1", "acme/widget#9", "other-2")] }), { ...evOpts, check: W.DEFAULT_CHECK })),
+  "the COMMENT wake names where, who, the posting agent and the first line");
+
+  // landing — a PASS that is not merging within the bound (opencharly/.github#309)
+  eq(W.landingState(pass({ checkCompletedEpoch: nowS - 11 * 60 }), evOpts), "not-armed", "a PASS never armed after the bound is not landing");
+  eq(W.landingState(pass({ checkCompletedEpoch: nowS - 11 * 60, autoMerge: true }), evOpts), "armed-clean", "an armed CLEAN PASS not merged after the bound is not landing (#309)");
+  eq(W.landingState(pass({ checkCompletedEpoch: nowS - 60, autoMerge: true }), evOpts), "", "a PASS inside the bound may still land");
+  eq(W.landingState(pass({ checkCompletedEpoch: nowS - 11 * 60, mergeState: "behind" }), evOpts), "", "BEHIND is MERGE's, not LANDING's");
+  eq(W.landingState(pass({ checkCompletedEpoch: nowS - 11 * 60, autoMerge: true, mergeState: "unknown" }), evOpts), "", "an UNKNOWN (not yet computed) merge state never fires LANDING");
+  // landing and stall fire on the TRANSITION, judged at each observation's own time — an item
+  // already there at arm is the ARM wake's, once; a re-arm never re-fires it (the own-quiet-issue loop).
+  const landed = nowS - 11 * 60;
+  eq(W.watchEvent(pass({ checkCompletedEpoch: landed, observedEpoch: nowS - 120 }), pass({ checkCompletedEpoch: landed }), W.parseEvents(undefined), evOpts), "landing", "a PASS that crosses the bound while watched wakes LANDING");
+  eq(W.watchEvent(pass({ checkCompletedEpoch: landed }), pass({ checkCompletedEpoch: landed }), W.parseEvents(undefined), evOpts), null, "a PASS already past the bound at the last poll does not re-fire LANDING");
+  const quietSince = nowS - 61 * 60;
+  eq(W.watchEvent(snap({ updatedEpoch: quietSince, observedEpoch: nowS - 120 }), snap({ updatedEpoch: quietSince }), W.parseEvents(undefined), evOpts), "stall", "an item that crosses the stall window while watched wakes STALL");
+  eq(W.watchEvent(snap({ updatedEpoch: quietSince }), snap({ updatedEpoch: quietSince }), W.parseEvents(undefined), evOpts), null, "an item already stalled does not re-fire STALL on a re-arm (no alarm without a clearing condition)");
+  expect(W.armNotable(snap({ updatedEpoch: quietSince }), evOpts), "armNotable: an item already stalled at arm is reported once by the ARM wake");
+
+  // arm — anything that already needs the author wakes at arm
+  expect(W.armNotable(done("1", "failure"), evOpts) && !W.armNotable(pass(), evOpts), "armNotable: a BLOCK at arm needs action, a fresh PASS does not");
+  expect(W.armNotable(pass({ mergeState: "behind" }), evOpts), "armNotable: a PASS that is already BEHIND at arm wakes (the stall of opencharly/opencharly#1398)");
+  expect(W.armNotable(snap({ failingChecks: ["ci / test:failure"] }), evOpts), "armNotable: a failing check at arm wakes");
+  expect(/^ARM {6}acme\/widget#1  state=open  verdict=PASS  merge=behind  auto-merge=armed  https/.test(W.armReport(it, pass({ mergeState: "behind", autoMerge: true }))),
+    "the ARM line shows the merge state and the auto-merge arm, never a bare mergeable=");
 
   eq(C.canonicalVerb("taking_over"), "TAKING OVER", "canonicalVerb normalises a two-word verb");
   eq(C.canonicalVerb("BLOCKS"), "", "canonicalVerb refuses a word outside the closed set");
@@ -245,14 +321,22 @@ const server = createServer((req, res) => {
             state: s.merged ? "MERGED" : "OPEN",
             merged: !!s.merged,
             mergeable: s.mergeable ?? "MERGEABLE",
+            mergeStateStatus: s.mergeState ?? (s.mergeable === "CONFLICTING" ? "DIRTY" : "CLEAN"),
+            autoMergeRequest: s.autoMerge ? { enabledAt: "2026-01-01T00:00:00Z" } : null,
             updatedAt: new Date().toISOString(),
             headRefOid: s.head ?? "h1",
-            comments: { totalCount: (s.comments ?? []).length, nodes: s.comments ?? [] },
+            comments: { nodes: (s.comments ?? []).map((c, i) => ({ databaseId: c.id ?? 100 + i, ...c })) },
+            reviews: { nodes: [] },
+            closingIssuesReferences: { nodes: (s.linked ?? []).map((l) => ({
+              number: l.number, repository: { nameWithOwner: "acme/widget" },
+              comments: { nodes: l.comments.map((c, i) => ({ databaseId: c.id ?? 500 + i, ...c })) },
+            })) },
             commits: {
               nodes: [{ commit: { oid: s.head ?? "h1", checkSuites: { nodes: [{
                 status: (s.suite ?? "COMPLETED"),
                 workflowRun: { workflow: { name: "charly/pr-validator" } },
-                checkRuns: { nodes: s.run ? [{ databaseId: s.run.id, status: s.run.status, conclusion: s.run.conclusion ?? null, startedAt: s.run.started ?? "2026-01-01T00:00:00Z" }] : [] },
+                allRuns: { nodes: s.siblings ?? [] },
+                checkRuns: { nodes: s.run ? [{ databaseId: s.run.id, status: s.run.status, conclusion: s.run.conclusion ?? null, startedAt: s.run.started ?? "2026-01-01T00:00:00Z", completedAt: s.run.completed ?? (s.run.status === "COMPLETED" ? new Date().toISOString() : null) }] : [] },
               }] } } }],
             },
           },
@@ -371,16 +455,52 @@ try {
   // that only waited for one would wait forever (opencharly/opencharly#1145, measured).
   scenario = () => ({ mergeable: "CONFLICTING" });
   r = await cli(watch("acme/widget#1"));
-  expect(r.code === 0 && /^CONFLICT acme\/widget#1  conflicts with its base/.test(r.out) && /mergeable=conflicting/.test(r.err), "a PR that conflicts with its base wakes CONFLICT at arm (the default events)");
-  r = await cli(["watch", "--interval", "1", "--no-arm-wake", "acme/widget#1"]);
-  expect(r.code === 0 && /^CONFLICT acme\/widget#1/.test(r.out), "--no-arm-wake does NOT suppress a state event at arm — so a re-arming binding must retire the item, or it hot-loops");
+  expect(r.code === 0 && /^ARM {6}acme\/widget#1  state=open  verdict=[A-Z]+  merge=dirty/.test(r.out), "a PR that is DIRTY at arm wakes at arm with its merge state (the default events)");
+  r = await cli(["watch", "--interval", "1", "--timeout", "2", "--no-arm-wake", "acme/widget#1"]);
+  expect(r.code === 4, "--no-arm-wake suppresses an arm-time DIRTY (a delta, so a re-arm never hot-loops)");
   gqlCalls = 0;
   scenario = (n) => ({ mergeable: n === 1 ? "MERGEABLE" : "CONFLICTING" });
   r = await cli(watch("--timeout", "10", "acme/widget#1"));
-  expect(r.code === 0 && /^CONFLICT acme\/widget#1/.test(r.out), "a conflict that appears after arm wakes CONFLICT");
-  scenario = () => ({ mergeable: "UNKNOWN" });
+  expect(r.code === 0 && /^MERGE    acme\/widget#1  DIRTY/.test(r.out), "a conflict that appears after arm wakes MERGE DIRTY");
+  scenario = () => ({ mergeable: "UNKNOWN", mergeState: "UNKNOWN" });
   r = await cli(watch("--timeout", "2", "acme/widget#1"));
-  expect(r.code === 4, "an uncomputed mergeability (UNKNOWN) never fires CONFLICT; the watch times out (exit 4)");
+  expect(r.code === 4, "an uncomputed merge state (UNKNOWN) never wakes; the watch times out (exit 4)");
+
+  // THE STALL OF opencharly/opencharly#1398: a PASSed, armed PR that its base left BEHIND.
+  const passed = { id: 31, status: "COMPLETED", conclusion: "SUCCESS" };
+  scenario = () => ({ run: passed, autoMerge: true, mergeState: "BEHIND" });
+  r = await cli(watch("acme/widget#1"));
+  expect(r.code === 0 && /^ARM {6}acme\/widget#1  state=open  verdict=PASS  merge=behind  auto-merge=armed/.test(r.out), "a PASSed, armed PR that is already BEHIND wakes at arm (#1398)");
+  gqlCalls = 0;
+  scenario = (n) => ({ run: passed, autoMerge: true, mergeState: n === 1 ? "CLEAN" : "BEHIND" });
+  r = await cli(watch("--timeout", "10", "acme/widget#1"));
+  expect(r.code === 0 && /^MERGE    acme\/widget#1  BEHIND its base .*git merge origin\/main/.test(r.out), "a PASSed PR that falls BEHIND after arm wakes MERGE BEHIND with its remedy (opencharly/marketplace#624)");
+
+  // A PASS that does not merge within the landing bound (opencharly/.github#309): reported at the
+  // FIRST arm, and NOT again on a re-arm — an alarm the watcher cannot clear must not loop.
+  scenario = () => ({ run: { ...passed, completed: "2026-01-01T00:00:00Z" }, autoMerge: true, mergeState: "CLEAN" });
+  r = await cli(watch("acme/widget#1"));
+  expect(r.code === 0 && /^ARM {6}acme\/widget#1  state=open  verdict=PASS  merge=clean  auto-merge=armed/.test(r.out), "an armed CLEAN PASS past the bound wakes the FIRST arm (opencharly/.github#309)");
+  r = await cli(["watch", "--interval", "1", "--timeout", "3", "--no-arm-wake", "acme/widget#1"]);
+  expect(r.code === 4, "a re-arm on the same not-landing PASS stays quiet (exit 4) — no wake loop");
+
+  // A check run other than the verdict check failing on the head.
+  gqlCalls = 0;
+  scenario = (n) => ({ run: passed, siblings: n === 1 ? [] : [{ name: "ci / test", status: "COMPLETED", conclusion: "FAILURE" }] });
+  r = await cli(watch("--timeout", "10", "acme/widget#1"));
+  expect(r.code === 0 && /^CHECKS   acme\/widget#1  failing on h1: ci \/ test:failure/.test(r.out), "a sibling check failing after arm wakes CHECKS");
+
+  // Comments: another session's comment on an issue the PR closes wakes; this session's own does not.
+  const peer = { author: { login: "aitrawog" }, body: "STATUS — moved\n\n*Agent: `peer` · Claude Code session `other-2`*" };
+  const mine = { author: { login: "aitrawog" }, body: "STATUS — mine\n\n*Agent: `me` · Claude Code session `me-1`*" };
+  gqlCalls = 0;
+  scenario = (n) => ({ run: passed, linked: [{ number: 9, comments: n === 1 ? [] : [{ id: 7, ...peer }] }] });
+  r = await cli(watch("--timeout", "10", "--session", "me-1", "acme/widget#1"));
+  expect(r.code === 0 && /^COMMENT  acme\/widget#1  acme\/widget#9 @aitrawog agent=peer: STATUS — moved/.test(r.out), "another session's comment on an issue the PR closes wakes COMMENT with where, who and the agent");
+  gqlCalls = 0;
+  scenario = (n) => ({ run: passed, comments: n === 1 ? [] : [{ id: 8, ...mine }] });
+  r = await cli(watch("--timeout", "3", "--session", "me-1", "acme/widget#1"));
+  expect(r.code === 4, "this session's own comment never wakes it (the watch times out, exit 4)");
 
   r = await cli(["watch", "--interval", "60", "acme/widget#1"], { env: { ALLOW_FAST_POLL: "" } });
   expect(r.code === 5 && /below the 300s poll floor/.test(r.err), "a sub-floor interval is refused (exit 5)");
@@ -402,7 +522,7 @@ try {
 
   scenario = () => ({ run: failed, comments: [blockComment("h1")] });
   r = await cli(["status", "acme/widget#1"]);
-  expect(r.code === 0 && /^STATUS   acme\/widget#1  state=open  verdict=BLOCK  check=completed\/failure/.test(r.out), "status reads the verdict on the head");
+  expect(r.code === 0 && /^STATUS   acme\/widget#1  state=open  verdict=BLOCK  merge=clean  auto-merge=off  check=completed\/failure/.test(r.out), "status reads the verdict AND the merge state on the head");
 
   // `items <file>` — the ONE reader for the watch-items grammar (opencharly/opencharly#1308).
   // Every harness binding used to carry its own copy of this acceptance set, and they had

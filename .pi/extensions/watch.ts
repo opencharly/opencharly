@@ -52,13 +52,9 @@ const ITEMS_REL = ".pi/watch.items";
 /** The watcher's poll interval and stall window (the watcher refuses a sub-300s interval). */
 const INTERVAL = "300";
 const STALL_MIN = "60";
-/**
- * The delivered event set. `comment` (a reply on an issue OR PR) and `verdict` (the
- * validator's final verdict on the PR head, a re-run included) are included because the
- * operator's ask is explicitly "issue, PR and validation comments and results"; `stall`
- * is the silence alarm.
- */
-const EVENTS = "comment,verdict,merged,closed,conflict,stall";
+// The delivered event set is the ENGINE's default — every event — so this binding passes no
+// `--events`: a list kept here is the second copy that silently missed every event the engine
+// gained after it was written (it never learned `merge`, `checks` or `landing`).
 
 /** A child that exits this fast without printing a line is a FAILURE, not a quiet watch. */
 const FAST_FAIL_MS = 5000;
@@ -89,7 +85,7 @@ interface GhState {
    * before anything else, and `--no-arm-wake` does not suppress it), so re-arming an item still
    * in that state re-fires it at once: a hot-loop of wakes and API requests. WHICH events are
    * state events is the engine's own `STATE_EVENTS`; this binding names none of them, because a
-   * hand-kept list missed `conflict` the day the engine gained it. */
+   * hand-kept list misses every state event the engine gains after it was written. */
   retired: Set<string>;
   fastFailures: number;
   startedAt: number;
@@ -203,6 +199,11 @@ function handleGhLine(pi: ExtensionAPI, line: string): void {
   deliver(pi, `WATCHER ${line.trim()}`);
 }
 
+/** This pi session's id — the one the footer writer uses (`ctx.sessionManager.getSessionId()`). */
+function sessionId(): string {
+  return String(latestCtx?.sessionManager?.getSessionId?.() ?? "").trim();
+}
+
 /** Arm (or re-arm) the one-shot watcher over the items not yet terminal. */
 function armGh(pi: ExtensionAPI): void {
   if (stopping) return;
@@ -222,8 +223,8 @@ function armGh(pi: ExtensionAPI): void {
     INTERVAL,
     "--stallmin",
     STALL_MIN,
-    "--events",
-    EVENTS,
+    // This session's own comments never wake it: name the session the footer writer names.
+    ...(sessionId() ? ["--session", sessionId()] : []),
     // A verdict already on the head wakes the FIRST arm only; a re-arm must not re-report it.
     ...(gh.gen > 0 ? ["--no-arm-wake"] : []),
     ...active,

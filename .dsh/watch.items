@@ -15,14 +15,12 @@
 # same constraint the `.pi` binding is built around, with no
 # bespoke plugin to write. Arm ONE watch over the items you act on:
 #
-#   node scripts/gh/cli.ts watch <owner>/<repo>#<pr> …                   # your PRs: verdict, merge, close
-#   node scripts/gh/cli.ts watch --events merged,closed,stall <item> …   # another session's blocker
+#   node scripts/gh/cli.ts watch <owner>/<repo>#<pr> <blocker> …         # every item, every event
 #   scripts/check-bed-watch.sh <bed>                                     # one R10 bed
 #
 # Each wake is one finite run: act, then re-arm with `--no-arm-wake`. A STATE wake
-# (merged/closed/stall) is done — a re-arm would re-fire it at once (a merged PR stays
-# merged, a stalled item stays stalled); a STALL is a takeover candidate, never a
-# re-arm. NEVER hand-roll a poll loop.
+# (merged/closed) is done — drop the item; a STALL is a takeover candidate. A deadline
+# of your own (a takeover window) is the watch's `--timeout`. NEVER hand-roll a poll loop.
 #
 # Keep the list SHORT and CURRENT: re-derive it from the scopes actually in
 # flight (a stale list produces false stall alarms).

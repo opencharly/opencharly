@@ -57,8 +57,8 @@ const eq = (a, b, m) =>
   ok(JSON.stringify(a) === JSON.stringify(b), `${m} (got ${JSON.stringify(a)})`);
 
 const mod = await import(pathToFileURL(pluginPath).href);
-const { pickSessionID, WATCH_EVENTS } = mod;
-const { parseItemsFile } = await import(pathToFileURL(join(root, "scripts", "gh", "lib", "watch.ts")).href);
+const { pickSessionID } = mod;
+const { parseItemsFile, DEFAULT_EVENTS, EVENT_NAMES } = await import(pathToFileURL(join(root, "scripts", "gh", "lib", "watch.ts")).href);
 
 ok(
   mod.default !== null && typeof mod.default === "object" && typeof mod.default.setup === "function",
@@ -83,13 +83,14 @@ ok(typeof pickSessionID === "function", "the pure helper pickSessionID is export
   );
 }
 
-// THE FIX: the delivered event set MUST include `comment` (the BLOCK/PASS review) AND
-// `verdict` (the charly/pr-validator run reaching a status) beside the terminal outcomes.
+// THE EVENT SET IS THE ENGINE'S DEFAULT — every event (C4): a list kept in this plugin is the
+// second copy that silently missed each event the engine gained after it was written (it
+// never learned `merge`, `checks`, `landing` or `stall`, so a BEHIND PR never woke anyone).
 {
-  const set = new Set(String(WATCH_EVENTS).split(",").map((s) => s.trim()));
-  for (const ev of ["comment", "verdict", "merged", "closed"]) {
-    ok(set.has(ev), `WATCH_EVENTS includes '${ev}' (got ${WATCH_EVENTS})`);
-  }
+  const src = readFileSync(pluginPath, "utf8");
+  ok(!/\bWATCH_EVENTS\b|events:\s*["'`]/.test(src), "the plugin passes no event list of its own (the engine's default applies)");
+  ok("WATCH_EVENTS" in mod === false, "the plugin exports no event set");
+  eq([...String(DEFAULT_EVENTS).split(",")].sort(), [...EVENT_NAMES].sort(), "the engine's default event set is EVERY event");
 }
 
 eq(
