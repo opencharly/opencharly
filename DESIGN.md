@@ -1970,7 +1970,7 @@ pub-web-scratch:
 |---|---|
 | D-PUB-1 | A `publish` entry names a provided endpoint and carries a `#Publication`: an optional `port` (a number or `auto`) and an `address`, `127.0.0.1` by default. D-VAL-13 applies to the entries after the defaults chain is applied. |
 | D-PUB-2 | A published host port is leased (D-HW-8) at the address it binds: a second holder of one address and port is refused, naming both deployments. |
-| D-PUB-3 | An entry without a port takes one derived from the deployment's identity (D-NEST-4) within `port_range`, stable across realizations and recorded in state; `auto` leases any free port of `port_range` at each realization and never one another deployment's pinned or derived port names. |
+| D-PUB-3 | An entry without a port takes one derived from the deployment's identity (D-NEST-4) within `port_range`, stable across realizations and recorded in state; `auto` leases any free port of `port_range` at each realization and never one another deployment's pinned or derived port names. `port_range` is `40000`–`49999` unless the local document sets one (the schema's default, D-DEF-3). |
 | D-PUB-4 | A check, a document or a test reaches an endpoint by its name (D-VERB-8), never by a host port; `charly status` shows each deployment's resolved `endpoint → address:port` from state. |
 
 ### 17.2 Nesting: where a node is written is what it means
