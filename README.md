@@ -211,6 +211,8 @@ rule, and the class prefix in the repo name states it. The rule itself is stated
 | plugins | `plugin-` | 116 | the provider candy: the words charly speaks — kinds, deploys, verbs, steps, builders, commands, engines |
 | pods | `pod-` | 40 | a candy with a `service:`, i.e. something that runs |
 | virtual machines | `vm-` | 2 | `kind: vm` definitions for a family that has no image repo |
+| standalone boxes | `box-` | 0 | ONE box (a candy with `from:`) and its beds, for a box that belongs to no distro or product family |
+| cloud environments | `cloud-` | 0 | a cloud-environment target family: the generic cloud candy, one target candy per cloud, the setup artefacts it emits, and their beds |
 | product and tooling | bare or product-specific | 12 | appliances, the org's review action, vendored upstream forks |
 
 Two repositories are deliberately **not** listed as their own-name submodules:
