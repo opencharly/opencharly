@@ -172,7 +172,7 @@ done < "$work/unmarked"
 # ── 2 word lists that mirror definitions ─────────────────────────────────────────
 LIST_PAIRS=(
 	"_candyField=#Candy #BoxFields"
-	"_deployField=#DeploymentFields #ContentFields _placementWord #MachineFields #KubernetesFields #LocalFields #AgentFields"
+	"_deployField=#DeploymentFields #ContentFields _placementWord #MachineFields #KubernetesFields #LocalFields #AgentFields #VolumeFields"
 	"_directiveWord=#Document"
 )
 for pair in "${LIST_PAIRS[@]}"; do

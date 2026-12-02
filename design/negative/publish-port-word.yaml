@@ -1,0 +1,8 @@
+# rule: D-PUB-1
+# expect: publish.http.port
+x:
+  pod:
+    description: A pod that publishes an endpoint on a port word that is not `auto`.
+    from: b
+    publish:
+      http: {port: any}

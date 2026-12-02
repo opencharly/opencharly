@@ -1,0 +1,6 @@
+# rule: D-VOL-5
+# expect: node.x.volume.path: field not allowed
+x:
+  volume:
+    description: A volume node that restates a guest path, which only a mount point declares.
+    path: /data

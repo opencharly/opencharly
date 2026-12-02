@@ -1,0 +1,8 @@
+# rule: D-STORE-13
+# expect: mount.data.host: invalid value "$HOME/data"
+x:
+  pod:
+    description: A pod whose mount names its host path through an unknown variable.
+    from: b
+    mount:
+      data: {type: bind, host: $HOME/data}
