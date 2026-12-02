@@ -149,7 +149,7 @@ _targetStateWord: [for w, r in _state if r.target {w}]
 // What a venue serves (§17.7); a venue lacking one refuses it (D-VENUE-2).
 _access: {exec: {}, copy: {}, log: {}, console: {}, display: {}, forward: {}, power: {}} @vocab(core)
 _accessWord: [for w, _ in _access {w}]
-// Every pluggable subsystem whose driver the user configuration chooses (D-DRV-1).
+// Every pluggable subsystem whose driver the local document chooses (D-DRV-1).
 // D-DRV-1: a subsystem's `default` selects one of its own drivers (the selection form of §14.5).
 #SubsystemRow: {default!: or(_driverWord)}
 _subsystem: [#Word]: #SubsystemRow
@@ -1012,7 +1012,7 @@ _permissionWord: [for w, _ in _permission {w}]
 }
 
 // ════ M3 — deployments (§17) ════
-#DeploymentFields: { // D-DRV-2: no driver field — the driver is user configuration
+#DeploymentFields: { // D-DRV-2: no driver field — the driver is the local document's
 	description!: #Text
 	step?:        [...#DeploymentStep]
 	disposable:   *false | bool

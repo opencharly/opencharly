@@ -112,7 +112,7 @@ kind:local	kind	plugin-substrate	kept	M3	§17.1 D-NEST-6	`local:` node	candy man
 kind:marketplace	kind	plugin-harness-kind	kept	authoring	§15	`marketplace:` node	candy manifest providers
 kind:pipeline	kind	plugin-pipeline	kept	workflow	D-FLOW-1 §15.1	`pipeline:` node	candy manifest providers
 kind:pod	kind	plugin-substrate	kept	M3	§17.1 D-DRV-1	`pod:` node	candy manifest providers
-kind:resource	kind	plugin-resource	merged	M4	D-HW-4	a `resource:` row of the user configuration and a need of its type	candy manifest providers
+kind:resource	kind	plugin-resource	merged	M4	D-HW-4	a `resource:` row of the local document and a need of its type	candy manifest providers
 kind:session	kind	plugin-desktop-kind	retired	M1	D-LAW-2	zero corpus uses; desktop content is candy `file:`/`service:`	candy manifest providers
 kind:sidecar	kind	plugin-sidecar	merged	M3	§17.2 D-NEST-5	an alongside node	candy manifest providers
 kind:skill	kind	plugin-harness-kind	kept	authoring	§15 D-KIND-5	`skill:` node; body at `.agents/skills/<name>/SKILL.md`	candy manifest providers
