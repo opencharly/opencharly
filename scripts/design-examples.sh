@@ -6,7 +6,6 @@
 #   <!-- example: <id> -->               a complete document
 #   <!-- example: <id> context -->       part of the shared project context (also validated alone)
 #   <!-- example: <id> uses-context -->  a fragment of the shared project
-#   <!-- example: <id> user-config -->   a user configuration, validated by cue vet -d '#UserConfig' alone
 #   <!-- example: <id> labels -->        an artifact's decoded labels, validated by cue vet -d '#Labels' alone
 # An unmarked block, a ```yml fence or an indented yaml fence fails the check, so no example
 # escapes validation. DESIGN.md's context blocks and every uses-context block of a document form
@@ -69,7 +68,7 @@ shape() {
 # context blocks (A.5), so its examples are held to this design without colliding with its names.
 docs=(DESIGN.md GRIEVANCES.md)
 # The definition a single-definition mode is validated against alone (A.5).
-declare -A mode_def=([user-config]='#UserConfig' [labels]='#Labels')
+declare -A mode_def=([labels]='#Labels')
 
 # extract <document> <dir>: writes <dir>/<id>.yaml, .mode and .line; reports unmarked blocks,
 # bad fences and duplicate ids under the document's own name.

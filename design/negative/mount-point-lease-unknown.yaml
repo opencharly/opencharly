@@ -1,0 +1,9 @@
+# rule: D-VOL-6
+# expect: node.x.mount.data.lease: conflicting values "exclusive" and "sole"
+x:
+  description: A candy whose mount point names an unknown lease mode.
+  mount:
+    data: {path: /data, lease: sole}
+  step:
+    - check: it runs
+      command: "true"

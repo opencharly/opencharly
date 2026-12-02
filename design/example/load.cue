@@ -24,6 +24,14 @@ envelope:  #Envelope & doc
 	plugin?:   {[#Name]: #RepositoryRef}
 	import?:   {[#Namespace]: #RepositoryRef} // D-KIND-4: the same guard the schema states
 	discover?: [...#Text]
+	// the local document's fields (§20): one #Document schema
+	default?:        #NodeDefault
+	driver?:         #Driver
+	resource?:       {[#Name]: #Resource}
+	image_registry?: #Hostname | #Address
+	local_install?:  bool
+	section?:        {[#Name]: #Opaque} // S10
+	port_range?:     #PortRange
 	[#TopName]: _
 }
 
