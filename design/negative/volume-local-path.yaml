@@ -1,9 +1,0 @@
-# rule: D-VOL-2
-# expect: node.x.pod.volume.0.path: field not allowed
-x:
-  pod:
-    description: A pod whose local placement restates the container path.
-    from: b
-    volume:
-      - name: data
-        path: /data
