@@ -35,6 +35,7 @@ import {
   DEFAULT_CHECK,
   DEFAULT_EVENTS,
   DEFAULT_INTERVAL_S,
+  DEFAULT_LAND_MIN,
   DEFAULT_STALL_MIN,
   DEFAULT_WORKFLOW,
   POLL_FLOOR,
@@ -191,10 +192,11 @@ export default {
       draft.add({
         name: "coord_watch",
         description:
-          "Wait (one-shot, bounded) for the first GitHub event on one or more PRs/issues — " +
-          "merged / closed / comment / verdict / stall — and return the ARM baseline plus the " +
-          "wake line, or a TIMEOUT notice. Your own PR: events verdict,merged,closed,conflict (the " +
-          "default; sees a REST re-run). A blocker: merged,closed,stall. A reply: comment.",
+          "Wait (one-shot, bounded) for the first new GitHub information on one or more " +
+          "PRs/issues — merged / closed / verdict / merge (BEHIND, DIRTY, auto-merge disarmed) / " +
+          "checks / comment (other sessions only, PR and the issues it closes) / landing / stall — " +
+          "and return the ARM baseline plus the wake line, or a TIMEOUT notice. Pass NO events: " +
+          "the default is every event; `events` only narrows a watch deliberately.",
         input: {
           type: "object",
           properties: {
@@ -238,6 +240,8 @@ export default {
             events,
             intervalSec,
             stallMin: typeof input.stallmin === "number" && input.stallmin >= 0 ? input.stallmin : DEFAULT_STALL_MIN,
+            landMin: DEFAULT_LAND_MIN,
+            selfSession: String(toolCtx?.sessionID ?? ""),
             workflow: String(input.workflow ?? DEFAULT_WORKFLOW),
             check: DEFAULT_CHECK,
             timeoutSec,

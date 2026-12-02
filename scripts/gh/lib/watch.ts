@@ -6,12 +6,28 @@
  * `marketplace/scripts/{gh_watch,pr_watch_many,pr_state_watch}.sh` and the OpenCode-only
  * engine, which disagreed with each other about what a verdict is.
  *
+ * THE PURPOSE: wake the agent the moment GitHub carries ANY new information it must act on
+ * about an item it depends on — never sit silent while a PR cannot land. So the DEFAULT event
+ * set is EVERY event, and `--events` exists only to narrow a watch deliberately.
+ *
  * THE CONTRACT
  *   * Items: `owner/repo#num`, `owner/repo/pull|issues/num`, or a GitHub URL; PRs and issues.
- *   * Events, evaluated per item in this order (the first match wins):
+ *   * Events, evaluated per item in this order (the first match wins; every wake line also
+ *     carries the item's full current state, so a second change is never hidden):
  *       merged   STATE  the PR is merged; fires from the arm baseline too
  *       closed   STATE  the item is closed without merging
- *       comment  DELTA  the comment count changed since arm
+ *       verdict  DELTA  (below)
+ *       merge    DELTA  the PR's merge state changed in a way that needs its author: it became
+ *                       BEHIND (a strict required check holds it), DIRTY (it conflicts with its
+ *                       base, so no validator can run), or its auto-merge arm appeared/vanished
+ *       landing  DELTA  the PR CROSSED into: the head carries a PASS, open, not BEHIND/DIRTY, and still
+ *                       not merged `landMin` minutes after the verdict completed: it is
+ *                       not armed, or armed and silent (opencharly/.github#309)
+ *       checks   DELTA  a check run on the head OTHER than the verdict check completed with a
+ *                       failing conclusion it did not carry before
+ *       comment  DELTA  a new comment or review on the PR — or a new comment on an issue the
+ *                       PR closes — that THIS session did not post (its footer names another
+ *                       session, or none); the wake line names where, who, and its first line
  *       verdict  DELTA  the validator's verdict on the PR HEAD is new and FINAL: the newest
  *                       `<check>` check run (default `validate / validate`) of the
  *                       `<workflow>` suite (default `charly/pr-validator`) is completed, and
@@ -19,13 +35,14 @@
  *                       at arm. A REST re-run is a NEW check run (a new id), so a re-run's
  *                       verdict fires (the defect of opencharly/marketplace#628). A run that
  *                       is merely queued or in progress never fires.
- *       stall    STATE  open and unmerged, and no update for `stallMin` minutes
+ *       stall    DELTA  the item CROSSED into: open, unmerged, no update for `stallMin` minutes
  *   * A verdict carries its CLASS: PASS (the check run succeeded), INCONCLUSIVE (it failed
  *     and the validator's comment for this head says INCONCLUSIVE), or BLOCK (any other
  *     failing conclusion).
- *   * The ARM report is the first emission per item: its state and its current verdict
- *     class. A PR whose head ALREADY carries a BLOCK or INCONCLUSIVE verdict wakes at arm
- *     with that report, so a verdict that landed before the watch armed is never missed.
+ *   * The ARM report is the first emission per item: its full state. A PR that ALREADY needs
+ *     its author at arm — a BLOCK or INCONCLUSIVE verdict, a BEHIND or DIRTY merge state, or a
+ *     failing check on the head — wakes at arm with that report, so nothing that happened
+ *     before the watch armed is missed. A re-arm after acting passes `armWake: false`.
  *   * One batched GraphQL request per poll for all items; the poll FLOOR is 300 s and a
  *     shorter interval is REFUSED (`ALLOW_FAST_POLL=1` exists for tests only).
  */
@@ -40,15 +57,21 @@ export const DEFAULT_INTERVAL_S = POLL_FLOOR;
 /** Default stall window, minutes. */
 export const DEFAULT_STALL_MIN = 60;
 
+/**
+ * Default landing bound, minutes: how long a PASSed, mergeable PR may stay unmerged before the
+ * owner is woken. The org's measured PASS→merge bound is 7m41s (opencharly/.github#309).
+ */
+export const DEFAULT_LAND_MIN = 10;
+
 /** The validator workflow, and the check run inside it that carries the verdict. */
 export const DEFAULT_WORKFLOW = "charly/pr-validator";
 export const DEFAULT_CHECK = "validate / validate";
 
-/** The default event set: what you wait for on your OWN PR. */
-export const DEFAULT_EVENTS = "verdict,merged,closed,conflict";
-
 /** Every event name the engine knows. */
-export const EVENT_NAMES = ["merged", "closed", "conflict", "comment", "verdict", "stall"] as const;
+export const EVENT_NAMES = ["merged", "closed", "merge", "landing", "checks", "comment", "verdict", "stall"] as const;
+
+/** The default event set: EVERY event — a watch wakes on any new information about its items. */
+export const DEFAULT_EVENTS = EVENT_NAMES.join(",");
 export type WatchEventName = (typeof EVENT_NAMES)[number];
 
 /** A usage error: a bad item, event, interval or flag. The CLI exits 5. */
@@ -146,6 +169,18 @@ export function checkInterval(sec: unknown, env: Record<string, string | undefin
 /** The validator verdict class on a PR head. */
 export type VerdictClass = "PASS" | "BLOCK" | "INCONCLUSIVE" | "PENDING" | "NONE";
 
+/** One comment or review an observation saw. */
+export interface CommentSeen {
+  id: string;
+  /** `#<num>` for the item itself, `owner/repo#<num>` for an issue the PR closes. */
+  where: string;
+  login: string;
+  /** The `Agent:` slug and the harness session id its footer names ("" when it has no footer). */
+  agent: string;
+  session: string;
+  first: string;
+}
+
 /** The observed state of one item at one poll. */
 export interface Snap {
   isPr: boolean;
@@ -157,15 +192,27 @@ export interface Snap {
    * no `pull_request` workflow — the validator included — ever runs on it.
    */
   mergeable: string;
-  comments: number | null;
-  /** First non-blank line of the latest comment ("" when none). */
-  latestComment: string;
+  /** GitHub's merge state of an open PR, lower-case ("behind", "dirty", "clean", "blocked", …; "" for an issue). */
+  mergeState: string;
+  /** Whether native auto-merge is armed on the PR. */
+  autoMerge: boolean;
+  /**
+   * Every comment and review seen on the PR, and every comment on an issue it closes: the
+   * comment id, where it was posted, its author, and the `Agent:`/session of its footer.
+   */
+  commentLog: CommentSeen[];
   updatedEpoch: number;
+  /** When this observation was taken (Unix seconds): a transition is judged at each side's own time. */
+  observedEpoch: number;
   headOid: string;
   /** The newest verdict check run on the head: id, status, conclusion (lower-case). */
   checkRunId: string;
   checkStatus: string;
   checkConclusion: string;
+  /** When the verdict check run completed (Unix seconds; 0 while not completed). */
+  checkCompletedEpoch: number;
+  /** Check runs on the head, other than the verdict check, that completed failing: `name:conclusion`. */
+  failingChecks: string[];
   /** The verdict suite's own status — a queued re-run shows here before its check run. */
   suiteStatus: string;
   /** The class the validator's comment for THIS head carries ("" when none). */
@@ -200,6 +247,22 @@ export function parseReviewClass(body: unknown): string {
   return m ? m[1].toUpperCase() : "";
 }
 
+/** Check-run conclusions that never need the author. */
+const PASSING_CONCLUSIONS = new Set(["success", "neutral", "skipped"]);
+
+/** A comment as an observation records it: where, who, and the session its footer names. */
+function seenComment(where: string, c: any): CommentSeen {
+  const body = String(c?.body ?? "");
+  return {
+    id: String(c?.databaseId ?? ""),
+    where,
+    login: String(c?.author?.login ?? ""),
+    agent: (/\*Agent: `([^`]+)`/.exec(body) ?? [])[1] ?? "",
+    session: (/ session `([^`]+)`\*/.exec(body) ?? [])[1] ?? "",
+    first: firstNonBlankLine(body),
+  };
+}
+
 /** The author whose comments carry the validator's verdict. */
 export const VALIDATOR_AUTHOR = "github-actions";
 
@@ -223,13 +286,17 @@ function emptySnap(): Snap {
     state: "unknown",
     merged: false,
     mergeable: "",
-    comments: null,
-    latestComment: "",
+    mergeState: "",
+    autoMerge: false,
+    commentLog: [],
     updatedEpoch: nowEpoch(),
+    observedEpoch: nowEpoch(),
     headOid: "",
     checkRunId: "",
     checkStatus: "",
     checkConclusion: "",
+    checkCompletedEpoch: 0,
+    failingChecks: [],
     suiteStatus: "",
     reviewClass: "",
   };
@@ -258,13 +325,17 @@ export async function batchSnapshot(
     fields.push(
       `i${i}: repository(owner: $o${i}, name: $r${i}) {
         pullRequest(number: $n${i}) {
-          state merged mergeable updatedAt headRefOid
-          comments(last: 10) { totalCount nodes { author { login } body } }
+          state merged mergeable mergeStateStatus autoMergeRequest { enabledAt } updatedAt headRefOid
+          comments(last: 10) { nodes { databaseId author { login } body } }
+          reviews(last: 10) { nodes { databaseId author { login } body } }
+          closingIssuesReferences(first: 10) { nodes { number repository { nameWithOwner }
+            comments(last: 10) { nodes { databaseId author { login } body } } } }
           commits(last: 1) { nodes { commit { oid
             checkSuites(last: 20) { nodes { status workflowRun { workflow { name } }
-              checkRuns(first: 20, filterBy: { checkName: $check }) { nodes { databaseId status conclusion startedAt } } } } } } }
+              allRuns: checkRuns(first: 50) { nodes { name status conclusion } }
+              checkRuns(first: 20, filterBy: { checkName: $check }) { nodes { databaseId status conclusion startedAt completedAt } } } } } } }
         }
-        issue(number: $n${i}) { state updatedAt comments(last: 1) { totalCount nodes { body } } }
+        issue(number: $n${i}) { state updatedAt comments(last: 10) { nodes { databaseId author { login } body } } }
       }`,
     );
   });
@@ -284,11 +355,17 @@ export async function batchSnapshot(
       s.state = lower(pr.state) || "unknown";
       s.merged = pr.merged === true;
       s.mergeable = lower(pr.mergeable);
+      s.mergeState = lower(pr.mergeStateStatus);
+      s.autoMerge = !!pr.autoMergeRequest;
       s.updatedEpoch = toEpoch(pr.updatedAt) || s.updatedEpoch;
+      for (const c of pr.comments?.nodes ?? []) s.commentLog.push(seenComment(`#${it.num}`, c));
+      for (const r of pr.reviews?.nodes ?? []) if (String(r?.body ?? "").trim()) s.commentLog.push(seenComment(`#${it.num} review`, r));
+      for (const iss of pr.closingIssuesReferences?.nodes ?? []) {
+        const where = `${iss?.repository?.nameWithOwner ?? "?"}#${iss?.number ?? "?"}`;
+        for (const c of iss?.comments?.nodes ?? []) s.commentLog.push(seenComment(where, c));
+      }
       s.headOid = String(pr.headRefOid ?? "");
       const cnodes: any[] = pr.comments?.nodes ?? [];
-      s.latestComment = firstNonBlankLine(cnodes.at(-1)?.body);
-      if (typeof pr.comments?.totalCount === "number") s.comments = pr.comments.totalCount;
       // The validator's comment for THIS head: the newest bot comment naming the head SHA.
       for (const c of [...cnodes].reverse()) {
         const login = String(c?.author?.login ?? "");
@@ -305,7 +382,13 @@ export async function batchSnapshot(
       let newest: any = null;
       let newestStarted = -1;
       for (const suite of commit?.checkSuites?.nodes ?? []) {
-        if (suite?.workflowRun?.workflow?.name !== opts.workflow) continue;
+        const isVerdictSuite = suite?.workflowRun?.workflow?.name === opts.workflow;
+        for (const r of suite?.allRuns?.nodes ?? []) {
+          if (isVerdictSuite && r?.name === opts.check) continue;
+          const c = lower(r?.conclusion);
+          if (lower(r?.status) === "completed" && c && !PASSING_CONCLUSIONS.has(c)) s.failingChecks.push(`${r?.name}:${c}`);
+        }
+        if (!isVerdictSuite) continue;
         const status = lower(suite?.status);
         if (status && status !== "completed") s.suiteStatus = status;
         else if (!s.suiteStatus) s.suiteStatus = status;
@@ -321,12 +404,12 @@ export async function batchSnapshot(
         s.checkRunId = String(newest.databaseId ?? "");
         s.checkStatus = lower(newest.status);
         s.checkConclusion = lower(newest.conclusion);
+        s.checkCompletedEpoch = toEpoch(newest.completedAt);
       }
     } else if (issue) {
       s.state = lower(issue.state) || "unknown";
       s.updatedEpoch = toEpoch(issue.updatedAt) || s.updatedEpoch;
-      if (typeof issue.comments?.totalCount === "number") s.comments = issue.comments.totalCount;
-      s.latestComment = firstNonBlankLine(issue.comments?.nodes?.at(-1)?.body);
+      for (const c of issue.comments?.nodes ?? []) s.commentLog.push(seenComment(`#${it.num}`, c));
     }
     snaps.set(it.key, s);
   });
@@ -340,6 +423,55 @@ export interface EventOptions {
   nowEpoch: number;
   /** Stall window, minutes. */
   stallMin: number;
+  /** Landing bound, minutes (see `landing`). */
+  landMin: number;
+  /** This session's harness session id: a comment whose footer names it never wakes its author. */
+  selfSession: string;
+}
+
+/** Whether an item is open, unmerged and has had no update for `stallMin` minutes at time `at`. */
+export function isStalled(s: Snap, at: number, stallMin: number): boolean {
+  return (
+    !s.merged &&
+    s.state !== "closed" &&
+    s.state !== "" &&
+    s.state !== "unknown" &&
+    Math.floor((at - s.updatedEpoch) / 60) >= stallMin
+  );
+}
+
+/** The merge states that hold a PR until its author acts. */
+const AUTHOR_MERGE_STATES = new Set(["behind", "dirty"]);
+
+/** Why a PASSed, open PR is not landing ("not-armed" / "armed-<state>"), or "" while it may still land. */
+export function landingState(cur: Snap, opts: { nowEpoch: number; landMin: number }): string {
+  if (!cur.isPr || cur.merged || cur.state !== "open" || classify(cur) !== "PASS") return "";
+  if (AUTHOR_MERGE_STATES.has(cur.mergeState) || !cur.checkCompletedEpoch) return "";
+  // GitHub reports UNKNOWN while it is still computing mergeability: that is no evidence that a
+  // mergeable PR is not merging (measured: a BEHIND PR read `merge=unknown` and woke LANDING with
+  // the wrong remedy), so a state it has not computed never fires.
+  if (!cur.mergeState || cur.mergeState === "unknown") return "";
+  if (opts.nowEpoch - cur.checkCompletedEpoch < opts.landMin * 60) return "";
+  return cur.autoMerge ? `armed-${cur.mergeState || "unknown"}` : "not-armed";
+}
+
+/** The merge-state change between `seed` and `cur` that needs the author, or "". */
+export function mergeChange(seed: Snap, cur: Snap): string {
+  if (!cur.isPr || cur.merged || cur.state !== "open") return "";
+  if (AUTHOR_MERGE_STATES.has(cur.mergeState) && cur.mergeState !== seed.mergeState) return cur.mergeState;
+  if (seed.autoMerge && !cur.autoMerge) return "auto-merge-disarmed";
+  return "";
+}
+
+/** Failing checks on `cur` that `seed` did not carry. */
+export function newFailingChecks(seed: Snap, cur: Snap): string[] {
+  return cur.failingChecks.filter((f) => !seed.failingChecks.includes(f));
+}
+
+/** Comments and reviews on `cur` that `seed` did not carry and this session did not post. */
+export function newComments(seed: Snap, cur: Snap, selfSession: string): CommentSeen[] {
+  const known = new Set(seed.commentLog.map((c) => `${c.where}|${c.id}`));
+  return cur.commentLog.filter((c) => !known.has(`${c.where}|${c.id}`) && !(selfSession && c.session === selfSession));
 }
 
 /** Whether the verdict between `seed` and `cur` is new and final (see THE CONTRACT). */
@@ -359,46 +491,87 @@ export function watchEvent(
 ): WatchEventName | null {
   if (events.has("merged") && cur.merged) return "merged";
   if (events.has("closed") && cur.state === "closed" && !cur.merged) return "closed";
-  if (events.has("conflict") && cur.isPr && cur.state === "open" && cur.mergeable === "conflicting") return "conflict";
-  if (events.has("comment") && cur.comments !== null && seed.comments !== null && cur.comments !== seed.comments) {
-    return "comment";
-  }
   if (events.has("verdict") && verdictIsNew(seed, cur)) return "verdict";
+  if (events.has("merge") && mergeChange(seed, cur)) return "merge";
+  if (events.has("checks") && newFailingChecks(seed, cur).length > 0) return "checks";
+  if (events.has("comment") && newComments(seed, cur, opts.selfSession).length > 0) return "comment";
+  // `landing` and `stall` fire on the TRANSITION into the state, judged at each observation's own
+  // time: an item already there when the watch armed is reported ONCE by the ARM wake (`armNotable`),
+  // never again on a re-arm — an alarm the watcher cannot clear must not re-fire forever (an own
+  // quiet issue woke every re-arm at once, opencharly/marketplace#624's first live run).
+  if (
+    events.has("landing") &&
+    landingState(cur, opts) &&
+    !landingState(seed, { nowEpoch: seed.observedEpoch, landMin: opts.landMin })
+  ) {
+    return "landing";
+  }
   if (
     events.has("stall") &&
-    !cur.merged &&
-    cur.state !== "closed" &&
-    cur.state !== "" &&
-    cur.state !== "unknown" &&
-    Math.floor((opts.nowEpoch - cur.updatedEpoch) / 60) >= opts.stallMin
+    isStalled(cur, opts.nowEpoch, opts.stallMin) &&
+    !isStalled(seed, seed.observedEpoch, opts.stallMin)
   ) {
     return "stall";
   }
   return null;
 }
 
-/** The wake line for a fired event: `<EVENT>  <item>  <detail>  <url>`. */
+/** The item's full current state, carried by every ARM, wake and STATUS line. */
+export function stateSummary(cur: Snap): string {
+  const state = cur.merged ? "merged" : cur.state || "unknown";
+  if (!cur.isPr) return `state=${state}`;
+  const parts = [`state=${state}`, `verdict=${classify(cur)}`];
+  if (!cur.merged && cur.state === "open") {
+    parts.push(`merge=${cur.mergeState || "unknown"}`, `auto-merge=${cur.autoMerge ? "armed" : "off"}`);
+    if (cur.failingChecks.length) parts.push(`failing=${cur.failingChecks.join(",")}`);
+  }
+  return parts.join("  ");
+}
+
+/** What the author does about a merge state that holds the PR. */
+const MERGE_REMEDY: Record<string, string> = {
+  behind:
+    "BEHIND its base — a strict required check holds the merge: merge the base locally (git merge origin/main), re-key the body to the merge head, push once",
+  dirty:
+    "DIRTY — conflicts with its base, so no validator can run: merge the base, resolve, re-key the body, push once",
+  "auto-merge-disarmed": "auto-merge was DISARMED while the PR is open and unmerged — read the PR and its checks",
+};
+
+/** The wake line for a fired event: `<EVENT>  <item>  <detail>  <state>  <url>`. */
 export function formatWake(
   it: Item,
   event: WatchEventName,
   seed: Snap,
   cur: Snap,
-  opts: { stallMin: number; check: string },
+  opts: EventOptions & { check: string },
 ): string {
   const url = `https://github.com/${it.owner}/${it.repo}/${cur.isPr ? "pull" : "issues"}/${it.num}`;
+  const tail = `  ${stateSummary(cur)}  ${url}`;
   switch (event) {
     case "merged":
-      return `MERGED   ${it.key}  (unblocked)  ${url}`;
+      return `MERGED   ${it.key}  (unblocked)${tail}`;
     case "closed":
-      return `CLOSED   ${it.key}  closed without merging — find its successor  ${url}`;
-    case "conflict":
-      return `CONFLICT ${it.key}  conflicts with its base — the validator cannot run until the base is merged in  ${url}`;
-    case "comment":
-      return `COMMENT  ${it.key}  new comment (${seed.comments} -> ${cur.comments})  ${url}`;
+      return `CLOSED   ${it.key}  closed without merging — find its successor${tail}`;
     case "verdict":
-      return `VERDICT  ${it.key}  ${classify(cur)}  ${opts.check} ${cur.checkConclusion || cur.checkStatus} at ${cur.headOid.slice(0, 12)}  ${url}`;
+      return `VERDICT  ${it.key}  ${classify(cur)}  ${opts.check} ${cur.checkConclusion || cur.checkStatus} at ${cur.headOid.slice(0, 12)}${tail}`;
+    case "merge":
+      return `MERGE    ${it.key}  ${MERGE_REMEDY[mergeChange(seed, cur)] ?? mergeChange(seed, cur)}${tail}`;
+    case "checks":
+      return `CHECKS   ${it.key}  failing on ${cur.headOid.slice(0, 12)}: ${newFailingChecks(seed, cur).join(", ")} — read the run; a red check holds the merge${tail}`;
+    case "comment":
+      return `COMMENT  ${it.key}  ${newComments(seed, cur, opts.selfSession)
+        .map((c) => `${c.where} @${c.login}${c.agent ? ` agent=${c.agent}` : ""}: ${c.first.slice(0, 100)}`)
+        .join(" | ")}${tail}`;
+    case "landing": {
+      const why = landingState(cur, opts);
+      const detail =
+        why === "not-armed"
+          ? `PASS but auto-merge never armed after ${opts.landMin}m`
+          : `PASS, auto-merge armed and ${why.slice("armed-".length)}, yet not merged after ${opts.landMin}m`;
+      return `LANDING  ${it.key}  ${detail} — push one empty re-trigger commit with the body re-keyed (opencharly/.github#309)${tail}`;
+    }
     case "stall":
-      return `STALL    ${it.key}  no progress for ${opts.stallMin}m (open, unmerged) — takeover candidate  ${url}`;
+      return `STALL    ${it.key}  no progress for ${opts.stallMin}m (open, unmerged) — takeover candidate${tail}`;
   }
   return "";
 }
@@ -406,15 +579,20 @@ export function formatWake(
 /** The ARM report for one item: the baseline the watch armed on. */
 export function armReport(it: Item, cur: Snap): string {
   const url = `https://github.com/${it.owner}/${it.repo}/${cur.isPr ? "pull" : "issues"}/${it.num}`;
-  const state = cur.merged ? "merged" : cur.state || "unknown";
-  const merge = cur.isPr && !cur.merged && cur.state === "open" ? `  mergeable=${cur.mergeable || "unknown"}` : "";
-  return `ARM      ${it.key}  state=${state}  verdict=${classify(cur)}${merge}  ${url}`;
+  return `ARM      ${it.key}  ${stateSummary(cur)}  ${url}`;
 }
 
-/** An arm baseline that already needs action: a BLOCK or INCONCLUSIVE verdict on the head. */
-export function armNotable(snap: Snap): boolean {
+/**
+ * An arm baseline that already needs its author: a BLOCK or INCONCLUSIVE verdict, a BEHIND or
+ * DIRTY merge state, a failing check on the head, a PASS that is not landing, or an item that
+ * is already stalled. It wakes the FIRST arm once; a re-arm passes `armWake: false`.
+ */
+export function armNotable(snap: Snap, opts: { nowEpoch: number; landMin: number; stallMin: number }): boolean {
   const cls = classify(snap);
-  return cls === "BLOCK" || cls === "INCONCLUSIVE";
+  if (cls === "BLOCK" || cls === "INCONCLUSIVE") return true;
+  if (isStalled(snap, opts.nowEpoch, opts.stallMin)) return true;
+  if (!snap.isPr || snap.merged || snap.state !== "open") return false;
+  return AUTHOR_MERGE_STATES.has(snap.mergeState) || snap.failingChecks.length > 0 || !!landingState(snap, opts);
 }
 
 /** A fired event plus the seed/observation that produced it. */
@@ -436,6 +614,8 @@ export interface ArmReport {
 export interface PollOptions extends ObserveOptions {
   events: Set<string>;
   stallMin: number;
+  landMin: number;
+  selfSession: string;
 }
 
 /**
@@ -453,10 +633,11 @@ export async function pollOnce(
   for (const it of items) {
     const cur = snaps.get(it.key) ?? emptySnap();
     const seed = seeds.get(it.key);
-    const ev = seed ? watchEvent(seed, cur, opts.events, { nowEpoch: now, stallMin: opts.stallMin }) : null;
+    const evOpts = { nowEpoch: now, stallMin: opts.stallMin, landMin: opts.landMin, selfSession: opts.selfSession };
+    const ev = seed ? watchEvent(seed, cur, opts.events, evOpts) : null;
     seeds.set(it.key, cur);
     if (ev && !fire) {
-      fire = { item: it, event: ev, seed: seed as Snap, snap: cur, line: formatWake(it, ev, seed as Snap, cur, opts) };
+      fire = { item: it, event: ev, seed: seed as Snap, snap: cur, line: formatWake(it, ev, seed as Snap, cur, { ...evOpts, check: opts.check }) };
     }
   }
   return { fire, rate };
@@ -496,6 +677,10 @@ export interface RunOptions {
   events: Set<string>;
   intervalSec: number;
   stallMin: number;
+  /** Landing bound, minutes (`DEFAULT_LAND_MIN`). */
+  landMin: number;
+  /** This session's harness session id; its own comments never wake it ("" = none known). */
+  selfSession: string;
   workflow: string;
   check: string;
   /** 0 = no timeout. */
@@ -509,9 +694,9 @@ export interface RunOptions {
    */
   onArm?: (reports: ArmReport[]) => void;
   /**
-   * Whether a BLOCK/INCONCLUSIVE already on the head at arm ends the watch at once
-   * (default true). A continuous watcher re-arms after every wake, so it passes false
-   * after its first arm, or the same baseline would wake it forever.
+   * Whether an item that already needs its author at arm (`armNotable`) ends the watch at once
+   * (default true). A continuous watcher re-arms after every wake, so it passes false after
+   * its first arm, or the same baseline would wake it forever.
    */
   armWake?: boolean;
 }
@@ -548,20 +733,21 @@ export async function runWatch(items: Item[], opts: RunOptions): Promise<RunResu
   }
   opts.onArm?.(reports);
   const now = nowEpoch();
+  const evOpts = { nowEpoch: now, stallMin: opts.stallMin, landMin: opts.landMin, selfSession: opts.selfSession };
   for (const it of items) {
     const snap = seeds.get(it.key);
     if (!snap) continue;
-    const ev = watchEvent(snap, snap, opts.events, { nowEpoch: now, stallMin: opts.stallMin });
+    const ev = watchEvent(snap, snap, opts.events, evOpts);
     if (ev) {
       return {
-        fire: { item: it, event: ev, seed: snap, snap, line: formatWake(it, ev, snap, snap, opts) },
+        fire: { item: it, event: ev, seed: snap, snap, line: formatWake(it, ev, snap, snap, { ...evOpts, check: opts.check }) },
         reports,
         armFired: false,
         timedOut: false,
       };
     }
   }
-  if (opts.armWake !== false && opts.events.has("verdict") && reports.some((r) => armNotable(r.snap))) {
+  if (opts.armWake !== false && reports.some((r) => armNotable(r.snap, evOpts))) {
     return { fire: null, reports, armFired: true, timedOut: false };
   }
   const start = Date.now();
@@ -578,7 +764,13 @@ export async function runWatch(items: Item[], opts: RunOptions): Promise<RunResu
     }
     let outcome;
     try {
-      outcome = await pollOnce(items, seeds, { ...observe, events: opts.events, stallMin: opts.stallMin });
+      outcome = await pollOnce(items, seeds, {
+        ...observe,
+        events: opts.events,
+        stallMin: opts.stallMin,
+        landMin: opts.landMin,
+        selfSession: opts.selfSession,
+      });
     } catch (err) {
       if (err instanceof RateLimitedError) return { ...none, reports, rateLimited: err };
       if (opts.signal?.aborted) return { ...none, reports };
@@ -593,7 +785,7 @@ export async function runWatch(items: Item[], opts: RunOptions): Promise<RunResu
 }
 
 /** The events that end a watch for their item: once fired, that item is done. */
-export const STATE_EVENTS: ReadonlySet<string> = new Set(["merged", "closed", "conflict", "stall"]);
+export const STATE_EVENTS: ReadonlySet<string> = new Set(["merged", "closed"]);
 
 /**
  * A continuous watch: `runWatch` re-armed after every wake, delivering each ARM report

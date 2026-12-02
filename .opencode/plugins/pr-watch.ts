@@ -30,13 +30,9 @@ import { makeWarn, readText, v2SessionSink, watchLoop } from "../lib/watcher-loo
 // owns none of it: a private copy here silently dropped `#issuecomment` URLs the engine
 // accepts (opencharly/opencharly#1308).
 
-/**
- * The watcher event set delivered to the session. It MUST include `comment` (the
- * BLOCK/PASS review comment) AND `verdict` (the `charly/pr-validator` run reaching a
- * status) — omitting either is the defect that let a BLOCK pass silently — beside the
- * terminal outcomes.
- */
-export const WATCH_EVENTS = "comment,merged,closed,conflict,verdict";
+// The delivered event set is the ENGINE's default — every event — so this plugin names none:
+// a list kept here is the second copy that silently missed every event the engine gained
+// after it was written (it never learned `merge`, `checks`, `landing` or `stall`).
 
 /** The validator workflow whose COMPLETED runs are the progress signal. */
 const WF = DEFAULT_WORKFLOW;
@@ -95,10 +91,10 @@ async function watchV2(ctx: any, dir: string) {
   const items = await loadItems(dir);
   if (items.length === 0) return;
   await watchLoop(items, {
-    events: WATCH_EVENTS,
     wf: WF,
     deliver: sink.deliver,
     warn,
+    selfSession: sink.sessionID(),
   });
 }
 
@@ -127,5 +123,5 @@ async function watchV1(client: any, dir: string) {
   };
   const items = await loadItems(dir);
   if (items.length === 0) return;
-  await watchLoop(items, { events: WATCH_EVENTS, wf: WF, deliver, warn });
+  await watchLoop(items, { wf: WF, deliver, warn });
 }

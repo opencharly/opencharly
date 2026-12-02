@@ -56,10 +56,11 @@ Never materialize the whole graph "just in case", and never share a working tree
   so add a scope to `.pi/watch.items` (or `restart`) when the wait list changes.
 - **The ONE watcher.** `node scripts/gh/cli.ts watch` — the implementation every harness
   uses, spawned by the extension, never hand-rolled. ONE watch per session; poll floor 300s.
-  Its `--events` follow what you wait for: your own PR, a REST re-run included, is
-  `verdict,merged,closed,conflict`; another session's item is `merged,closed,stall`. `gh_pr_status`
-  reads the same verdict once (the decision table: git-workflow,
-  `references/watch-and-wake.md`, "Which watcher to arm").
+  Its one purpose is to wake you on ANY new information about the items you depend on, so it
+  runs with NO `--events` (the default is every event: verdict, merge state — BEHIND, DIRTY,
+  auto-merge disarmed — failing checks, other sessions' comments on the PR and the issues it
+  closes, a PASS that is not landing, merged, closed, stall). `gh_pr_status` reads the same state
+  once (git-workflow, `references/watch-and-wake.md`, "Which watcher to arm").
 - **C11 beds.** `watch_arm` with `action: "bed"` drives `scripts/check-bed-watch.sh` (the
   harness-neutral bed runner/reporter) — never run a long bed inline when a wake is wanted.
   A bed's authoritative signal is its process EXIT CODE (3 = prereq SKIP), never

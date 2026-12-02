@@ -381,8 +381,8 @@ export default {
             // A BOUNDED, session-invoked wait: `detached:false` AWAITS the loop and
             // `firstOnly:true` returns on the first delivered event (the documented
             // one-shot wait) — not a detached arm-and-return.
+            // Every event (the engine's default): a tracked scope wakes on ANY new information.
             await watchLoop(items, {
-              events: "merged,closed,stall",
               wf,
               stallMin,
               signal: toolCtx?.signal,

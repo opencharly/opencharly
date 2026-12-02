@@ -51,7 +51,7 @@ command:clean	plugin-clean/candy/plugin-clean/charly.yml	6-9	-	d03834f47e9b76de
 command:containerd	plugin-nerdctl/candy/plugin-containerd/charly.yml	43-47	-	a91feb5e0950136f
 command:deploy	plugin-fleet/candy/plugin-fleet/deploy_cmd.go	28-38	DeployCmd	7ba64c193df1fe85
 command:docs	plugin-docs/candy/plugin-docs/command.go	14-14	docsCLI	ab027eafd5be402f
-command:generate-packages	plugin-generate-packages/candy/generate-packages/cli.go	18-33	cli	1ffdb526788b0376
+command:generate-packages	plugin-generate-packages/candy/generate-packages/cli.go	18-33	cli	fa2a500eb85ccbae
 command:gh	plugin-gh/candy/plugin-gh/cli.go	34-34	CliMain	669c46569ad203c7
 command:pipeline	plugin-pipeline/candy/plugin-pipeline/cli.go	20-26	-	913e238ae782131f
 command:preempt	plugin-preempt/candy/plugin-preempt/command.go	24-33	runPreemptCLI	b2a7ae8bc09a277c
@@ -65,17 +65,17 @@ command:udev	plugin-udev/candy/plugin-udev/command.go	72-77	UdevCmd	9f8fe33495a7
 command:update	charly/charly/commands.go	29-41	podUpdateCmd	9e99857a4e6f92aa
 command:vm	plugin-vm/candy/plugin-vm/vm.go	22-44	VmCmd	851a76d1baa49e5d
 containerd namespace per deployment	plugin-deploy-pod/candy/plugin-deploy-pod/engine_ops.go	129-136	engineDefaultRuntime	9faf935c657e9407
-containerd namespace per deployment	spec/schema/deploy.cue	164-166	#Deploy	289b8b9f9cf57785
+containerd namespace per deployment	spec/schema/deploy.cue	168-170	#Deploy	289b8b9f9cf57785
 deploy from-box|export|import	plugin-fleet/candy/plugin-fleet/deploy_cmd.go	33-34	DeployCmd	dcf9ee0c6c91b388
 deploy path|show|status	plugin-fleet/candy/plugin-fleet/deploy_cmd.go	35-38	DeployCmd	4554767870bf05c1
 deploy reset	plugin-fleet/candy/plugin-fleet/deploy_cmd.go	36-36	DeployCmd	c1ac8ef293f68d89
 engine:containerd	plugin-nerdctl/candy/plugin-containerd/charly.yml	44-44	-	f37c0cce47fc3e2d
-fast reset with --rm and read-only rootfs	spec/schema/deploy.cue	326-326	#Deploy	5a9b0014660d2ff7
+fast reset with --rm and read-only rootfs	spec/schema/deploy.cue	330-330	#Deploy	5a9b0014660d2ff7
 Firecracker rootfs + kernel	plugin-substrate/candy/plugin-substrate/schema/firecracker.cue	38-57	#Firecracker	35a43a3e9de14ec4
 Firecracker rootfs + kernel	spec/schema/vm.cue	19-19	-	0bd2f1d19826fa37
 GPU shared through CDI vs held alone through VFIO	plugin-gpu/README.md	23-29	-	bd4c32a2246cbb41
 GPU shared through CDI vs held alone through VFIO	spec/schema/arbiter.cue	40-56	#PreemptLease	815228e090db8a3a
-GPU shared through CDI vs held alone through VFIO	spec/schema/deploy.cue	328-328	#Deploy	c5b928edd97d201b
+GPU shared through CDI vs held alone through VFIO	spec/schema/deploy.cue	332-332	#Deploy	c5b928edd97d201b
 kind:builder	spec/schema/builder.cue	9-33	#Builder	1e67df59c651e055
 kind:cua	plugin-cua/candy/plugin-cua/schema/cua.cue	173-191	#CuaDeviceInput	7b7bdd4ccee16f37
 kind:distro	plugin-distro/candy/plugin-distro/schema/distro.cue	32-47	#DistroInput	fdb988c388629d51
@@ -99,7 +99,7 @@ pipeline run|validate|resume|schedule|agent|probe	plugin-pipeline/candy/plugin-p
 pipeline run|validate|resume|schedule|agent|probe	plugin-pipeline/candy/plugin-pipeline/cli.go	177-186	runCLI	29a7e319164007fc
 preempt status|restore	plugin-preempt/candy/plugin-preempt/command.go	26-58	runPreemptCLI	87ee3a388ee674a6
 refs:refs	plugin-refs/candy/plugin-refs/charly.yml	21-21	-	7e30172f1cc60303
-rootful vs rootless daemon	spec/schema/deploy.cue	167-171	#Deploy	76dfe733b294d4ec
+rootful vs rootless daemon	spec/schema/deploy.cue	171-175	#Deploy	76dfe733b294d4ec
 rootful vs rootless daemon	spec/schema/deploy.cue	58-63	#DeployTraits	698844570957a001
 rootful vs rootless daemon	spec/schema/engine.cue	94-94	-	82f6f9ca1156d5f4
 runtime handler crun/krun (one switch to a microVM)	spec/container/engine.go	198-198	engineCapabilities	cc274245dbc0ce1c

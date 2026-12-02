@@ -53,7 +53,7 @@ marketplace	kimi.plugin.json	Claude Code, Codex, and Kimi plugins for OpenCharly
 # is a PIN-CURRENCY question, reported by the docs deploy's own pin report.
 docs	astro.config.mjs	The Agentic DevOps Factory for you and your agents.
 docs	README.md	the agentic DevOps Factory for you and your agents
-docs	STYLE.md	OpenCharly is the agentic DevOps Factory for people and their agents.
+docs	STYLE.md	OpenCharly is **the Agentic DevOps Factory for you and your agents.**
 
 # ── the legacy per-distro package repos (kept consistent until they are archived) ──────
 pkg-arch	PKGBUILD	The Agentic DevOps Factory for you and your agents:
