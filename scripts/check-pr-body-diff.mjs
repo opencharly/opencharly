@@ -849,9 +849,16 @@ function recordedPinIds() {
 function objectsInStore(dir, shas) {
   const found = new Set();
   if (shas.length === 0) return { found, answered: true };
+  // GIT_NO_LAZY_FETCH: this is a LOOKUP, and the ids come from a body that may name any
+  // repository's commits. In a blobless (promisor) clone, an id this store lacks would be
+  // lazily fetched from ITS remote, which refuses one it does not serve ("not our ref"), and
+  // the whole batch then dies with exit 128 — so no id resolved, and every pasted id was
+  // misreported as absent (measured on opencharly/opencharly#1394's PR body: the branch's own
+  // HEAD reported missing, because a `charly` pin sat in the same batch).
   const r = spawnSync("git", ["-C", dir, "cat-file", "--batch-check"], {
     encoding: "utf8",
     input: `${shas.join("\n")}\n`,
+    env: { ...process.env, GIT_NO_LAZY_FETCH: "1" },
   });
   if (r.status !== 0) return { found, answered: false };
   for (const line of (r.stdout ?? "").split("\n")) {
@@ -2406,6 +2413,28 @@ function readCapBytes() {
     console.error(`  FAIL  the self-test fixture could not be built (${err instanceof Error ? err.message : String(err)})`);
   } finally {
     rmSync(scratch, { recursive: true, force: true });
+  }
+  // The store lookup in a PARTIAL clone, live on this tree: a batch that mixes this repo's own
+  // HEAD with a submodule's pin (an id this store does not hold) must still ANSWER and resolve
+  // HEAD. Only a promisor clone can show the defect, so another clone says so instead.
+  {
+    const cfg = (k) => spawnSync("git", ["-C", root, "config", "--get", k], { encoding: "utf8" }).stdout.trim();
+    const head = spawnSync("git", ["-C", root, "rev-parse", "HEAD"], { encoding: "utf8" }).stdout.trim();
+    const foreign = recordedPinIds();
+    const held = objectsInStore(root, [...foreign]).found;
+    const absent = [...foreign].find((sha) => !held.has(sha));
+    if (cfg("remote.origin.promisor") !== "true" || !absent) {
+      console.log("  NOTE  this tree is not a partial clone missing a pin's commit — the lazy-fetch arm is inapplicable here");
+    } else {
+      const res = objectsInStore(root, [absent, head]);
+      if (res.answered && res.found.has(head)) {
+        stLive += 1;
+        console.log("  PASS  a partial clone's store lookup ANSWERS a batch holding a foreign pin, and resolves its own HEAD");
+      } else {
+        stFails += 1;
+        console.error(`  FAIL  a partial clone's store lookup did not answer (answered=${res.answered}) or lost its own HEAD — a foreign id was lazily fetched`);
+      }
+    }
   }
   if (stFails) {
     console.error(`check-pr-body-diff --self-test: FAIL (${stFails})`);
