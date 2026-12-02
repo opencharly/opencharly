@@ -1,9 +1,0 @@
-# rule: D-VOL-1
-# expect: node.x.mount.data.sharing: field not allowed
-x:
-  description: A candy that declares a sharing class on a mount point instead of naming a volume.
-  mount:
-    data: {path: /data, sharing: shared}
-  step:
-    - check: it runs
-      command: "true"

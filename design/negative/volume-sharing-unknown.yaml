@@ -1,0 +1,9 @@
+# rule: D-VOL-1
+# expect: node.x.volume.data.sharing: conflicting values "exclusive" and "global"
+x:
+  description: A candy whose volume names an unknown sharing.
+  volume:
+    data: {path: /data, sharing: global}
+  step:
+    - check: it runs
+      command: "true"

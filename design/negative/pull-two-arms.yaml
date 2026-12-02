@@ -2,7 +2,7 @@
 # expect: exactly one of
 x:
   description: A candy whose pull entry is both a download and a command.
-  mount:
+  volume:
     models:
       path: /models
       pull:

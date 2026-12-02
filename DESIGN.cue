@@ -121,8 +121,11 @@ _capture: {filesystem: {}, process: {}} @vocab(core)
 _captureWord: [for w, _ in _capture {w}]
 _leaseMode: {shared: {}, exclusive: {}} @vocab(core)
 _leaseModeWord: [for w, _ in _leaseMode {w}]
-// The backing a volume node is stored on (D-VOL-3): the engine's own volume, a host directory, or an
-// encrypted store.
+// A volume's sharing (D-VOL-1): `exclusive` is one stored directory per realized deployment;
+// `shared` is one stored directory per box, mounted by every deployment of it.
+_volumeSharing: {exclusive: {}, shared: {}} @vocab(core)
+_volumeSharingWord: [for w, _ in _volumeSharing {w}]
+// The local backing a deployment may choose for a declared volume (D-VOL-2).
 _volumeBacking: {volume: {}, bind: {}, encrypted: {}} @vocab(core)
 _volumeBackingWord: [for w, _ in _volumeBacking {w}]
 _transport: {tcp: {}, udp: {}} @vocab(core)
@@ -342,8 +345,8 @@ _subsystemDefault: {for k, r in _subsystem {(k): r.default & or(_subsystemDriver
 // Field names of the bodies that can hold named nodes. Optional fields cannot be enumerated
 // inside CUE, so these lists are written out; design-consistency.sh checks them against the
 // definitions.
-_candyField: ["description", "from", "step", "require", "need", "use", "provide", "package", "os_override", "file", "package_repo", "path_append", "var", "service", "user", "mount", "export", "module", "packaging", "default", "platform", "build_with", "entrypoint", "tag", "capture"]
-_deployField: ["description", "step", "disposable", "preemptible", "update_gate", "concurrency", "instrument", "ephemeral", "need", "use", "provide", "require", "create", "connect", "from", "publish", "mount", "placement", "node", "config", "env", "install_opt", "default", "admission_policy", "kubeconfig_context", "storage", "ingress", "kubeconfig", "kubevirt", "label", "annotation", "type", "host", "lease", "external", "pull"]
+_candyField: ["description", "from", "step", "require", "need", "use", "provide", "package", "os_override", "file", "package_repo", "path_append", "var", "service", "user", "volume", "export", "module", "packaging", "default", "platform", "build_with", "entrypoint", "tag", "capture"]
+_deployField: ["description", "step", "disposable", "preemptible", "update_gate", "concurrency", "instrument", "ephemeral", "need", "use", "provide", "volume", "require", "create", "connect", "from", "publish", "placement", "node", "config", "env", "install_opt", "default", "admission_policy", "kubeconfig_context", "storage", "ingress", "kubeconfig", "kubevirt", "label", "annotation"]
 
 _kindWord: [for w, _ in #KindAlt {w}]
 _verbWord: [for w, _ in #VerbAlt {w}]
@@ -405,7 +408,7 @@ _reserved: strings.Join(list.Concat([_kindWord, _deploymentKindWord]), "|")
 	var?: {[=~"^[A-Z_][A-Z0-9_]*$"]: string}
 	service?:      {[#Name]: #Service}
 	user?:         {[#Name]: #User}
-	mount?:        {[#Name]: #MountPoint}
+	volume?:       {[#Name]: #Volume}
 	export?:       {[#Name]: #Export}
 }
 #CandyFields: {
@@ -449,15 +452,9 @@ _reserved: strings.Join(list.Concat([_kindWord, _deploymentKindWord]), "|")
 }
 
 #PackageRepo: {url!: #Url, gpgkey?: #Url}
-// A mount point a candy declares (D-VOL-1): the guest path, the lease mode a writer takes, whether this
-// box writes it, and how its volume is filled. Which volume it mounts, and where that volume is stored,
-// is the deployment's.
-#MountPoint: {
-	path!:    #AbsPath
-	lease:    *"shared" | or(_leaseModeWord) // D-VOL-6
-	writable: *true | bool
-	pull?:    [...#Pull] // D-PULL-1
-}
+// A persistent directory; `sharing` is its data contract (D-VOL-1). The local backing and the
+// host location are the deployment's placement (D-VOL-2), never the candy's.
+#Volume: {path!: #AbsPath, sharing: *"exclusive" | or(_volumeSharingWord), pull?: [...#Pull]} // D-VOL-1; `pull` fills it (§17.8)
 #Export: {path!: #AbsPath, mode?: #FileMode}
 // A pinned download: a disk source, an iso source, a downloaded or extracted file.
 #Download: {url!: #Url, sha256!: #Sha256}
@@ -515,11 +512,12 @@ _capability: {
 	endpoint:   {key: #Name, need: #EndpointNeed, use: #EndpointNeed, provide: #Endpoint}
 	network:    {key: #Name, need: {}, use: {}, provide: {}}
 	harness:    {key: #Ref, need: {}, use: {}, ref: ["harness"]}
-	gpu:        {key: or(_gpuWord), need: #GpuNeed, use: #GpuNeed, lease: true}
+	gpu:        {key: or(_gpuWord), need: {}, use: {}, lease: true}
 	device:     {key: or(_deviceWord), need: {}, use: {}, lease: true}
 	cpu:        {key: or(_cpuWord), need: #CountNeed, use: #CountNeed, lease: true}
 	memory:     {key: or(_memoryWord), need: #SizeNeed, use: #SizeNeed, lease: true}
 	storage:    {key: or(_storageWord), need: #SizeNeed, use: #SizeNeed, lease: true}
+	mount:      {key: #Name, need: #MountNeed, use: #MountNeed, lease: true}
 	isolation:  {key: or(_isolationWord), need: {}, use: {}} // D-HW-7: a boundary is a need, never a runtime setting
 	privilege:  {key: or(_privilegeWord), need: {}, use: {}}
 	driver_api: {key: or(_driverWord), need: {}, use: {}}
@@ -552,7 +550,7 @@ _leasableWord: [for w, r in _capability if r.lease {w}]
 #EndpointNeed: {protocol!: or(_protocolWord)}
 #CountNeed: {count!: #Count}
 #SizeNeed: {size!: #Size}
-#GpuNeed: {memory?: #Size} // D-HW-11: the device memory a deployment needs on the card
+#MountNeed: {host!: #AbsPath, path!: #AbsPath, writable: *false | bool}
 // An endpoint the content serves: its port and transport, and the protocol, path and host name it
 // is reached by. The five together are its address, and endpoints may share a port (D-CAP-8). A
 // deployment publishes endpoints by name, one publication per shared port (D-VAL-13).
@@ -689,8 +687,9 @@ _leasableWord: [for w, r in _capability if r.lease {w}]
 	harness_check: #StepAlt.harness_check
 }
 #LabelStep: or([for _, a in #LabelStepAlt {a}])
-// The declared mount points the artifact carries, read from labels alone (D-CANDY-4).
-#LabelMount: {name!: #Name, path!: #AbsPath, lease?: or(_leaseModeWord), writable?: bool}
+// The resolved volumes the artifact carries. `sharing` rides the label because a pulled
+// artifact is read from labels alone (D-CANDY-4); an absent value means exclusive.
+#LabelVolume: {name!: #Name, path!: #AbsPath, sharing?: or(_volumeSharingWord)}
 #Labels: {
 	box!:     #Ref            // the box's identity (D-NEST-4)
 	release?: #Release        // the release of the project it was built from, when it has one
@@ -700,7 +699,7 @@ _leasableWord: [for w, r in _capability if r.lease {w}]
 	use?:     #Use
 	provide?: #Provide
 	step?:    [...#LabelStep]
-	mount?:   [...#LabelMount]
+	volume?:  [...#LabelVolume]
 }
 // D-DEP-8: a deployment's checks observe the deployment.
 #DeploymentStepAlt: {
@@ -1024,18 +1023,16 @@ _permissionWord: [for w, _ in _permission {w}]
 	need?:        #Need
 	use?:         #Use
 	provide?:     #Provide // what it sets for its box and the nodes inside it (D-CAP-3)
+	volume?:      [...#VolumePlacement] // how this host places the box's declared volumes (D-VOL-2)
 }
 #Instrument: {record!: or(_recorderWord)}
 #Ephemeral: {ttl!: #Duration}
-// A mount (D-VOL-2): how a pod or vm mounts one volume. Its key is a declared mount point, or any name
-// with its own `path`. `name` mounts a top-level volume node; without it the mount realizes an implicit
-// inner node, which `type` and `host` configure.
-#Mount: {
-	path?:     #AbsPath
-	name?:     #Name | null // null clears an inherited name (§14.5)
-	writable?: bool
-	type?:     or(_volumeBackingWord)
-	host?:     #HostPath
+// How a deployment places a volume its box declares (D-VOL-2): the local backing and the host
+// location. It never restates the container path or the sharing.
+#VolumePlacement: { // D-VOL-2
+	name!: #Name
+	type?: or(_volumeBackingWord)   // volume | bind | encrypted
+	host?: #HostPath                // where it is mounted on this host
 }
 // A publication: the host side of one provided endpoint. A number pins the port, `auto` leases a
 // free one at realization, and an absent port is derived from the deployment's identity (§17.1).
@@ -1053,15 +1050,15 @@ _permissionWord: [for w, _ in _permission {w}]
 	toleration?:    [...#Opaque] // S10: a toleration is a foreign Kubernetes payload, so its shape stays the owning system's
 	pull_policy?:   "Always" | "IfNotPresent" | "Never"
 	pull_secret?:   [...#Name]
-	storage?:      #Name // the storage provisioner the workload's claims use
+	storage?:       #Name // the storage provisioner the workload's claims use
 	instancetype?:  #Name // a KubeVirt guest's instancetype
 	preference?:    #Name // a KubeVirt guest's preference
 }
-// D-DEF-2: the node form of a default — a partial of the fields a pod or vm writes. A box's, a candy's, a
-// cluster's and a document's `default:` all have this one shape.
+// D-DEF-2: the node form of a default — a partial of the fields a pod or vm writes. A candy's, a box's,
+// a cluster's and a document's `default:` all have this one shape.
 #NodeDefault: {
 	publish?:     {[#Name]: #Publication}
-	mount?:       {[#Name]: #Mount}
+	volume?:      [...#VolumePlacement]
 	placement?:   #Placement
 	need?:        #Need
 	use?:         #Use
@@ -1069,18 +1066,7 @@ _permissionWord: [for w, _ in _permission {w}]
 	update_gate?: or(_updateGateWord)
 	concurrency?: #Count
 }
-// A volume node: the volume itself, with its own lifecycle (§17.8). `from` fills it once, `pull` fills
-// what is missing; an `external` volume is mounted, never created, filled or removed.
-#VolumeFields: { // D-VOL-5
-	from?:    #Ref @ref(source, box, volume) // optional — without it the volume starts empty (§17.8)
-	type:     *"volume" | or(_volumeBackingWord)
-	host?:    #HostPath
-	config?:  #Opaque // S10: the backing's own options
-	lease:    *"shared" | or(_leaseModeWord) // §17.8
-	external: *false | bool
-	pull?:    [...#Pull]
-}
-// D-PULL-1: one pull: a download, a tool's command, or a pinned source placed under a sub-path.
+// D-PULL-1: one pull into a volume — a download, a tool's command, or a pinned source under a sub-path.
 #PullAlt: {
 	url:     {url!: #Url, #PullUrlFields...}
 	command: {command!: #Text, #PullCommandFields...} // D-IR-2: a command pull carries its guard
@@ -1095,16 +1081,15 @@ _permissionWord: [for w, _ in _permission {w}]
 
 // The fields a node of each kind writes to create it where it is written (D-DEP-6). A pod and a vm
 // are created from a box or a source and publish the endpoints it provides (D-VAL-13).
-#MachineFields: { // D-DEP-1, D-DEP-7: pod and vm share one field set; publishing and mounting belong to them only
-	from!:     #Ref @ref(box, source, pod, vm) // from a pod or vm, it is an instance of that deployment (§17.1)
-	publish?:  {[#Name]: #Publication}
-	mount?:    {[#Name]: #Mount}       // D-VOL-2
-	placement?: #Placement             // D-DEP-1: where a cluster it is a guest of places it
+#MachineFields: { // D-DEP-1, D-DEP-7: pod and vm share one field set; publishing belongs to them only
+	from!:    #Ref @ref(box, source)
+	publish?: {[#Name]: #Publication} // the host side of each provided endpoint it publishes
+	placement?: #Placement // D-DEP-1: where a cluster it is a guest of places it
 	config?:  #Opaque // D-HW-5: what the BOUND driver's plugin understands, which this document never types // S10
 }
 #KubernetesFields: {
 	node?: {[#Name]: #ClusterNode}
-	// The cluster's own policy, and the defaults it supplies to its workloads (D-DEF-2).
+	// The cluster's own policy, and the defaults it supplies to its workloads (§14.5).
 	default?:            #NodeDefault     // e.g. a workload's placement where it names none
 	admission_policy?:   [...#Name]       // the policy names the cluster enforces on admission
 	kubeconfig_context?: #Name            // the context this cluster's kubeconfig selects
@@ -1177,12 +1162,11 @@ _#EngineHost:     {device: {fuse: _, tun: _}, isolation: {userns: _}}
 _#HypervisorHost: {device: {kvm: _, vhost_net: _}}
 _deploymentKind: [#Word]: #DeploymentKindRow
 _deploymentKind: {
-	pod:        {create: #MachineFields, top: ["create"], admit: ["pod", "vm", "local", "kubernetes", "agent", "volume"], beside: ["pod", "vm", "local"], host: _#EngineHost}
-	vm:         {create: #MachineFields, top: ["create"], admit: ["pod", "vm", "local", "kubernetes", "agent", "volume"], beside: ["pod", "vm", "local"], host: _#HypervisorHost}
+	pod:        {create: #MachineFields, top: ["create"], admit: ["pod", "vm", "local", "kubernetes", "agent"], beside: ["pod", "vm", "local"], host: _#EngineHost}
+	vm:         {create: #MachineFields, top: ["create"], admit: ["pod", "vm", "local", "kubernetes", "agent"], beside: ["pod", "vm", "local"], host: _#HypervisorHost}
 	kubernetes: {create: #KubernetesFields, connect: ["kube"], top: ["create", "connect"], admit: ["pod", "vm", "agent"], host: _#EngineHost}
 	local:      {create: #LocalFields, connect: ["shell", "ssh", "kvm"], top: ["connect"], admit: ["candy", "kubernetes"], content: true, connect_create: true}
 	agent:      {create: #AgentFields, top: []}
-	volume:     {create: #VolumeFields, top: ["create"]} // §17.8
 } @vocab(registry)
 // The deployment kinds (§2, §17.1).
 _deploymentKindWord: [for w, _ in _deploymentKind {w}]
