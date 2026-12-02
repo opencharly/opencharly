@@ -2,7 +2,7 @@
 // check-validator-rule-map.mjs — the validator enforces ONLY what the rulebook states.
 //
 // Why it exists (opencharly/opencharly#446). The org validator (`charly/pr-validator`) reads its
-// rulebook from the `AI_REVIEW_PROMPT` org variable, mirrored in `action-review/charly.yml`.
+// rulebook from the `AI_REVIEW_PROMPT` org variable, committed as `action-review/rulebook/rulebook.md`.
 // AGENTS.md "What the validator checks" maps every validator check to the rule it enforces and
 // to the skill section that states its full criteria. When the two drift, the validator BLOCKs
 // on an obligation no agent could have read before the push. That is the validator instructing
@@ -68,22 +68,6 @@ export function tableIds(agents) {
   return { ids, rows };
 }
 
-/** The committed AI_REVIEW_PROMPT block of action-review/charly.yml, dedented. */
-export function committedPrompt(yml) {
-  const lines = yml.split("\n");
-  const at = lines.findIndex((l) => /^\s+AI_REVIEW_PROMPT: \|\s*$/.test(l));
-  if (at === -1) return null;
-  const indent = lines[at].match(/^(\s*)/)[1].length + 2;
-  const out = [];
-  for (let i = at + 1; i < lines.length; i += 1) {
-    const l = lines[i];
-    if (l.trim() !== "" && l.match(/^(\s*)/)[1].length < indent) break;
-    out.push(l.slice(indent));
-  }
-  while (out.length && out[out.length - 1] === "") out.pop();
-  return out.join("\n");
-}
-
 /** The check ids the rulebook defines: a line that OPENS with `<ID> — `. */
 export function promptIds(prompt) {
   const re = new RegExp(`^(${CHECK_ID}) — `, "gm");
@@ -123,10 +107,10 @@ export function previousPrompt(dir) {
     if (moved) prev = git(dir, ["rev-parse", `${moved}^:action-review`]);
   }
   if (!prev) return null;
-  const yml = git(join(dir, "action-review"), ["show", `${prev}:charly.yml`]);
-  if (yml === null) return null;
-  const prompt = committedPrompt(yml);
-  return prompt === null ? null : { sha: prev, prompt };
+  // The rulebook is the generated file `rulebook/rulebook.md` (opencharly/opencharly#1376),
+  // stripped of trailing newlines exactly as the live and committed sides are.
+  const text = git(join(dir, "action-review"), ["show", `${prev}:rulebook/rulebook.md`]);
+  return text === null ? null : { sha: prev, prompt: text.replace(/\n+$/, "") };
 }
 
 function check(dir) {
@@ -200,7 +184,7 @@ function check(dir) {
           `the live AI_REVIEW_PROMPT is the rulebook at the previous action-review pin ${previous.sha.slice(0, 12)}; ` +
             "set the org variable to the committed rulebook once this pin has merged",
         );
-      else fail("the committed rulebook (action-review/charly.yml) differs from the live AI_REVIEW_PROMPT org variable, and from the rulebook at the previous action-review pin");
+      else fail("the committed rulebook (action-review/rulebook/rulebook.md) differs from the live AI_REVIEW_PROMPT org variable, and from the rulebook at the previous action-review pin");
     }
   }
 }
@@ -214,8 +198,6 @@ function selfTest() {
   const row = (id) => `| ${id} | x | y | \`/charly-internals:strict-policy\` |`;
   const agents = (ids) =>
     `# t\n\n## What the validator checks\n\n| Check | Verifies | Enforces | Full criteria |\n|---|---|---|---|\n${ids.map(row).join("\n")}\n\n## Next\n`;
-  const rulebook = (ids) =>
-    `review-contract:\n  candy:\n    var:\n      AI_REVIEW_PROMPT: |\n${ids.map((id) => `        ${id} — a check.\n        more text.`).join("\n")}\n    env_accept: []\n`;
   const cases = [
     ["matching ids", ["S1–S2", "C1", "L3"], ["S1", "S2", "C1", "L3"], true],
     ["a rulebook check with no row", ["S1–S2", "C1"], ["S1", "S2", "C1", "L3"], false],
@@ -268,11 +250,12 @@ function selfTest() {
     const ar = join(fx, "action-review");
     mkdirSync(ar);
     run(ar, "init", "-q");
-    writeFileSync(join(ar, "charly.yml"), rulebook(["C1"]));
-    run(ar, "add", "charly.yml");
+    mkdirSync(join(ar, "rulebook"));
+    writeFileSync(join(ar, "rulebook/rulebook.md"), ruleText(["C1"]));
+    run(ar, "add", "rulebook/rulebook.md");
     run(ar, "commit", "-qm", "one");
     const first = run(ar, "rev-parse", "HEAD");
-    writeFileSync(join(ar, "charly.yml"), rulebook(["C1", "C2"]));
+    writeFileSync(join(ar, "rulebook/rulebook.md"), ruleText(["C1", "C2"]));
     run(ar, "commit", "-qam", "two");
     const second = run(ar, "rev-parse", "HEAD");
     run(fx, "init", "-q");
@@ -280,7 +263,7 @@ function selfTest() {
     run(fx, "add", "f");
     run(fx, "update-index", "--add", "--cacheinfo", `160000,${first},action-review`);
     run(fx, "commit", "-qm", "pin one");
-    const firstPrompt = committedPrompt(rulebook(["C1"]));
+    const firstPrompt = ruleText(["C1"]).replace(/\n+$/, "");
     // the index moved the gitlink: HEAD's pin is the previous one
     run(fx, "update-index", "--cacheinfo", `160000,${second},action-review`);
     const fromIndex = previousPrompt(fx);
