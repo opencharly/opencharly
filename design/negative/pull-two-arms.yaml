@@ -1,8 +1,8 @@
 # rule: D-PULL-1
-# expect: exactly one of
+# expect: node.x.mount.models.pull.0.command: field not allowed
 x:
   description: A candy whose pull entry is both a download and a command.
-  volume:
+  mount:
     models:
       path: /models
       pull:

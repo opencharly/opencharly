@@ -1,6 +1,10 @@
-# rule: D-SRC-2
-# expect: node.x.source.os: field is required but not present
+# rule: D-VAL-19
+# expect: names no `os`
 x:
   source:
-    description: A source.
+    description: A source that names no operating system.
     oci: quay.io/x
+y:
+  description: A box that starts from it.
+  from: x
+  package: [curl]
