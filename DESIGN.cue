@@ -373,7 +373,7 @@ _reserved: strings.Join(list.Concat([_kindWord, _deploymentKindWord]), "|")
 	image_registry?:  #Hostname | #Address
 	local_install?:   bool                         // the switch of D-STORE-9
 	section?:         {[#Name]: #Opaque}          // S10: each plugin's own section, under its own schema
-	port_range?:      #PortRange                  // where derived and `auto` ports are leased from (§17.1)
+	port_range:       *_defaultPortRange | #PortRange // where derived and `auto` ports are leased from; the schema default is the last step of D-DEF-3 (§17.1, D-PUB-3)
 	[#TopName]: #Node
 }
 
@@ -1054,6 +1054,7 @@ _permissionWord: [for w, _ in _permission {w}]
 	address: *"127.0.0.1" | #Hostname
 }
 #PortRange: {from!: #Port, to!: #Port}
+_defaultPortRange: #PortRange & {from: 40000, to: 49999} // port_range where the local document sets none (§17.1)
 // Where a cluster places a workload (D-DEP-1): every field is the workload's own, so a cluster's
 // `default:` can supply it where the workload names none (§14.5).
 #Placement: {
