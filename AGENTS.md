@@ -353,8 +353,9 @@ artifacts, docs and changelogs moving together. *Detail:* `/charly-internals:cut
    the commit earned. No draft PRs; never push at `syntax check only` or `theoretical
    suggestion`.
 5. **Each review round is one new commit**, pushed once, after the read-in-full gate below.
-   After the first push, never amend and never force-push; a `BEHIND` branch is updated with
-   `gh pr update-branch`, never rebased.
+   After the first push, never amend and never force-push; a `BEHIND` branch takes the base in
+   ONE act — merge it locally, re-gate the merged tree, re-key the body to the merge head, push
+   once — never `gh pr update-branch` (it pushes a head the body cannot name) and never a rebase.
 6. **Land.** No agent merges. A `charly/pr-validator` PASS arms native auto-merge (squash),
    and `tag-on-merge` writes `CHANGELOG/<CalVer>.md` from the PR body. Cross-repo work is
    **producer-first**: producer PR → merge → tag → consumer ff → umbrella PR. Never
@@ -394,23 +395,25 @@ delegate it to addressable agents and stay responsible for the briefs, the integ
 evidence; C1 uses a fresh root-cause-analyzer and landing a fresh independent `pr-validator`,
 never impersonated. Every wait ON GITHUB has exactly one watcher — `node scripts/gh/cli.ts watch` —
 run as a managed background command (a bed, a long command or a stream is its own wait, never a
-second GitHub watcher), armed **before** the wait with **every event that wait requires**, and
-**re-armed after every wake, from which the session continues** (see
-[Continuous operation](#continuous-operation)). The event set is closed (`scripts/gh/lib/watch.ts`)
-and **all of it is mandatory wherever it applies**:
+second GitHub watcher), armed **before** the wait over **every item the session depends on** (its own
+PRs, the issues they close, every blocker and every thread it waits on), and **re-armed after every
+wake, from which the session continues** (see [Continuous operation](#continuous-operation)). **Its
+one purpose is to wake the session on ANY new information GitHub carries about those items**, so it
+is armed with NO event selection: the default is the whole closed set (`scripts/gh/lib/watch.ts`),
+and `--events` only narrows a watch deliberately. Every wake line names what changed and carries the
+item's full state; an item that already needs its author wakes at arm:
 
-| Event | Fires on | Arm it for |
-|---|---|---|
-| `verdict` | the validator's `PASS`/`BLOCK`/`INCONCLUSIVE` on the head | every PR you own |
-| `merged` | the PR merged | every PR you own; a producer leg you depend on |
-| `closed` | closed without merging — find its successor | every PR you own; a blocker that may die |
-| `conflict` | the PR conflicts with its base, so the validator cannot run | every PR you own |
-| `comment` | a new comment on the PR or issue | any thread you must answer, and every item you coordinate on |
-| `stall` | no progress for N minutes (open, unmerged) | another session's item that blocks you — the takeover candidate |
+| Event | Fires on |
+|---|---|
+| `merged` / `closed` | the PR merged / the item closed without merging — find its successor |
+| `verdict` | the validator's final `PASS`/`BLOCK`/`INCONCLUSIVE` on the head |
+| `merge` | the PR became `BEHIND` or `DIRTY`, or its auto-merge arm vanished — it cannot land until its author acts |
+| `checks` | a check run other than the verdict newly failing on the head |
+| `comment` | a new comment or review by another session — on the PR or an issue it closes |
+| `landing` | a PASS that has still not merged after the landing bound |
+| `stall` | no progress for N minutes (open, unmerged) — the takeover candidate |
 
-So an **own PR** arms the default `verdict,merged,closed,conflict`; add `comment` whenever a reply is
-owed; a **blocking item owned elsewhere** arms `merged,closed,stall` (plus `comment` if it needs a
-reply); **several items** go in ONE watch; a **bed or a long command** is its own managed background
+**Several items** go in ONE watch; a **bed or a long command** is its own managed background
 job; a **file, log or stream** is the harness's Monitor. A wait without its watcher is not a wait, and
 a watcher that fired is re-armed, never left to lapse. **Done when:**
 every delegated result came back as verbatim commands, outputs and exit codes. *Detail:*
@@ -423,9 +426,9 @@ every delegated result came back as verbatim commands, outputs and exit codes. *
 verdict, a merge or close, a check run, a delegated result, a monitor event. **Do:** act on the wake
 and keep working the approved plan without waiting to be prompted: read the result in full, fix or
 file what it names, then arm the next wait. **A report is never the end of a task, and a session does
-not idle while actionable work remains.** Arming the watcher **before** the wait with **every event
-the wait requires**, and re-arming it after every wake, is **MANDATORY** (the closed event set is in
-[Agents, Workflows & Teams](#agents-workflows--teams)).
+not idle while actionable work remains.** Arming the watcher **before** the wait over **every item the
+session depends on**, with no event selection, and re-arming it after every wake, is **MANDATORY**
+(the closed event set is in [Agents, Workflows & Teams](#agents-workflows--teams)).
 **Done when:** the goal is complete and landed, or — and only then — a blocking question that the
 automatic RCA + spike loop (C1 + C2) could not settle has been put to the operator with the
 harness's operator-question tool (the one the harness provides for a question with choices),

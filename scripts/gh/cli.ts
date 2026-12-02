@@ -3,7 +3,7 @@
  * cli.ts — the ONE command line for the GitHub watcher and coordination tools
  * (opencharly/opencharly#1140). Run it with node from the umbrella root:
  *
- *   node scripts/gh/cli.ts watch   [--events E] [--interval S] [--stallmin M] [--timeout S] [--no-arm-wake] <item>…
+ *   node scripts/gh/cli.ts watch   [--events E] [--interval S] [--stallmin M] [--landmin M] [--timeout S] [--session S] [--no-arm-wake] <item>…
  *   node scripts/gh/cli.ts status  <item>…
  *   node scripts/gh/cli.ts items   <file>      (print the items a watch-items file carries)
  *   node scripts/gh/cli.ts footer  [--agent A] [--model M] [--confidence T] [--parent P] [--harness H --session S]
@@ -20,25 +20,31 @@
  * issue blocks the filer's own progress) assigns the filer and posts the CLAIM — the filer fixes
  * it; `--non-blocking` leaves it unclaimed for a later session.
  *
- * WHICH WATCH TO ARM — by what you wait for:
- *   your own PR's verdict and landing (also after a REST re-run)   --events verdict,merged,closed,conflict   (the default)
- *   another session's PR or issue that blocks you                  --events merged,closed,stall
- *   a reply on a thread                                            --events comment
- *   several items: list them all in ONE watch (one watcher per session).
+ * WHAT TO ARM: ONE watch over EVERY item you depend on — your own PRs, the issues they close,
+ * a blocker another session owns, a thread you wait on — with NO `--events`: the default is
+ * every event, because the watch exists to wake you on ANY new information about those items.
+ * `--events` only narrows a watch, deliberately.
  *
- * `watch` prints the ARM baseline to stderr, then ONE wake line to stdout and exits:
- *   MERGED   <item>  (unblocked)  <url>
- *   CLOSED   <item>  closed without merging — find its successor  <url>
- *   CONFLICT <item>  conflicts with its base — the validator cannot run until the base is merged in  <url>
- *   COMMENT  <item>  new comment (<n> -> <m>)  <url>
- *   VERDICT  <item>  PASS|BLOCK|INCONCLUSIVE  <check> <conclusion> at <head>  <url>
- *   STALL    <item>  no progress for <m>m (open, unmerged) — takeover candidate  <url>
- *   ARM      <item>  state=<s>  verdict=BLOCK|INCONCLUSIVE  <url>   (a verdict already on the head at arm)
+ * `watch` prints the ARM baseline to stderr, then ONE wake line to stdout and exits. Every
+ * line ends with the item's full state (`state=… verdict=… merge=… auto-merge=… failing=…`):
+ *   MERGED   <item>  (unblocked)
+ *   CLOSED   <item>  closed without merging — find its successor
+ *   VERDICT  <item>  PASS|BLOCK|INCONCLUSIVE  <check> <conclusion> at <head>
+ *   MERGE    <item>  BEHIND|DIRTY|auto-merge DISARMED — and what to do about it
+ *   CHECKS   <item>  failing on <head>: <check>:<conclusion>, …
+ *   COMMENT  <item>  <where> @<login> agent=<slug>: <first line> | …   (never your own session's)
+ *   LANDING  <item>  PASS but not merged after <m>m (not armed / armed and silent) — what to do
+ *   STALL    <item>  no progress for <m>m (open, unmerged) — takeover candidate
+ *   ARM      <item>  <state>   (the item already needs you at arm: BLOCK/INCONCLUSIVE, BEHIND/DIRTY,
+ *                              a failing check, a PASS that is not landing, or already stalled —
+ *                              reported ONCE: a re-arm with --no-arm-wake is not woken by it again)
+ *   A deadline (a takeover window) is the watch's --timeout: its TIMEOUT line is the wake.
  *   TIMEOUT  no event within <n>s
  * Run it as the harness's MANAGED background command (never `&`/`disown`): its exit is the
  * wake. Re-arm after acting on a wake; arming the same watch again takes over the old one.
  * A binding that re-arms automatically passes `--no-arm-wake` on every re-arm after the
- * first, so a verdict already reported at arm does not wake it again.
+ * first, so a state already reported at arm does not wake it again. `--session` names the
+ * session whose own comments never wake it (default: the harness's own session id).
  *
  * Identity for `footer`/`comment`: explicit flags, else `COORD_HARNESS` + `COORD_SESSION`,
  * else the harness's own environment (`CLAUDE_CODE_SESSION_ID`, `DSH_SESSION_ID`); the
@@ -54,6 +60,7 @@ import {
   DEFAULT_CHECK,
   DEFAULT_EVENTS,
   DEFAULT_INTERVAL_S,
+  DEFAULT_LAND_MIN,
   DEFAULT_STALL_MIN,
   DEFAULT_WORKFLOW,
   UsageError,
@@ -61,17 +68,18 @@ import {
   armNotable,
   batchSnapshot,
   checkInterval,
-  classify,
   parseEvents,
   parseItem,
   parseItemsFile,
   runWatch,
+  stateSummary,
   type Item,
 } from "./lib/watch.ts";
 import {
   buildComment,
   buildFooter,
   canonicalVerb,
+  harnessSession,
   isTier,
   missingIdentity,
   postComment,
@@ -139,11 +147,13 @@ function uint(v: string | undefined, dflt: number, name: string): number {
 
 async function cmdWatch(argv: string[], out: (s: string) => void, err: (s: string) => void): Promise<number> {
   const { flags, pos } = parseArgs(argv, ["no-arm-wake"]);
-  onlyFlags(flags, ["events", "interval", "stallmin", "timeout", "workflow", "check", "no-arm-wake"]);
+  onlyFlags(flags, ["events", "interval", "stallmin", "landmin", "timeout", "session", "workflow", "check", "no-arm-wake"]);
   const its = items(pos);
   const events = parseEvents(flags.events, DEFAULT_EVENTS);
   const intervalSec = checkInterval(flags.interval ?? DEFAULT_INTERVAL_S);
   const stallMin = uint(flags.stallmin, DEFAULT_STALL_MIN, "stallmin");
+  const landMin = uint(flags.landmin, DEFAULT_LAND_MIN, "landmin");
+  const selfSession = flags.session ?? harnessSession(process.env).session;
   const timeoutSec = uint(flags.timeout, 0, "timeout");
   const workflow = flags.workflow ?? DEFAULT_WORKFLOW;
   const check = flags.check ?? DEFAULT_CHECK;
@@ -163,6 +173,8 @@ async function cmdWatch(argv: string[], out: (s: string) => void, err: (s: strin
       events,
       intervalSec,
       stallMin,
+      landMin,
+      selfSession,
       workflow,
       check,
       timeoutSec,
@@ -189,7 +201,8 @@ async function cmdWatch(argv: string[], out: (s: string) => void, err: (s: strin
       return EXIT.OK;
     }
     if (res.armFired) {
-      for (const r of res.reports) if (armNotable(r.snap)) out(r.line);
+      const now = Math.floor(Date.now() / 1000);
+      for (const r of res.reports) if (armNotable(r.snap, { nowEpoch: now, landMin, stallMin })) out(r.line);
       return EXIT.OK;
     }
     if (res.timedOut) {
@@ -232,9 +245,7 @@ async function cmdStatus(argv: string[], out: (s: string) => void): Promise<numb
     const s = snaps.get(it.key);
     if (!s) continue;
     const run = s.checkRunId ? `${s.checkStatus}${s.checkConclusion ? "/" + s.checkConclusion : ""}` : "none";
-    out(
-      `STATUS   ${it.key}  state=${s.merged ? "merged" : s.state}  verdict=${classify(s)}  check=${run}  head=${s.headOid.slice(0, 12) || "-"}  ${armReport(it, s).split("  ").at(-1)}`,
-    );
+    out(`STATUS   ${it.key}  ${stateSummary(s)}  check=${run}  head=${s.headOid.slice(0, 12) || "-"}  ${armReport(it, s).split("  ").at(-1)}`);
   }
   return EXIT.OK;
 }

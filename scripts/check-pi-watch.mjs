@@ -112,17 +112,25 @@ function check() {
     fail(`supersedes the running arm BEFORE a restart kills it (armGh may return without arming)`);
   if (!/code === 6/.test(code)) fail(`treats a lock loss (exit 6) as a peer holder, not as a failure`);
 
-  // 3c. STATE EVENTS RETIRE THEIR ITEM (the CONFLICT hot-loop). A state event fires from the arm
+  // 3c. STATE EVENTS RETIRE THEIR ITEM (the state-event hot-loop). A state event fires from the arm
   //     baseline, so re-arming an item still in that state re-fires it at once — every ~2s, a
   //     user turn and an API request each time. The set of state events is the ENGINE's own
-  //     `STATE_EVENTS`: a list kept here missed `conflict` the day the engine gained it.
+  //     `STATE_EVENTS`: a list kept here misses every state event the engine gains after it.
   if (!/import\s*\{[^}]*\bSTATE_EVENTS\b[^}]*\}\s*from\s*["'`]\.\.\/\.\.\/scripts\/gh\/lib\/watch\.ts["'`]/.test(code))
     fail(`imports STATE_EVENTS from the shared engine (scripts/gh/lib/watch.ts)`);
   if (!/STATE_EVENTS\.has\(/.test(code)) fail(`retires an item on ANY engine state event (STATE_EVENTS.has)`);
   if (/\bev\s*[!=]==?\s*["'`][A-Z]+["'`]|["'`][A-Z]+["'`]\s*[!=]==?\s*ev\b/.test(code))
-    fail(`names no watcher event by hand — every comparison of \`ev\` with a literal event is a second list (a hand-kept list is how CONFLICT hot-looped)`);
+    fail(`names no watcher event by hand — every comparison of \`ev\` with a literal event is a second list (a hand-kept list is how a state event hot-looped)`);
   if (!/code\s*===\s*7/.test(code) || !/code\s*===\s*5/.test(code))
     fail(`treats a rate limit (7) / usage error (5) as terminal — never blind-retried`);
+
+  // 3c'. THE EVENT SET IS THE ENGINE'S DEFAULT — EVERY EVENT (C4). A `--events` list kept here
+  //      is the second copy that never learned `merge`, `checks` or `landing`, so a BEHIND PR
+  //      woke no pi session (the stall of opencharly/opencharly#1398, opencharly/marketplace#624).
+  //      And this session's own comments must never wake it: the child is told its session.
+  if (/["'`]--events["'`]/.test(code)) fail(`passes no --events of its own (the engine's default — every event — applies)`);
+  if (!/["'`]--session["'`]/.test(code) || !/getSessionId/.test(code))
+    fail(`passes --session with the pi session id, so its own comments never wake it`);
 
   // 3d. THE STATUS LINE MAY NOT CONTRADICT ITS OWN FIELD (opencharly/opencharly#1310). MEASURED:
   //     `retired: - (a state event fired — not re-armed; restart to re-watch)` — the explanation of
@@ -226,6 +234,8 @@ if (argv.includes("--self-test")) {
     ["no restart supersede", REL_EXT, () => ext.replace(/gh\.gen\+\+;/, ""), "supersedes the running arm"],
     ["state events kept by hand", REL_EXT, () => ext.replace(/STATE_EVENTS\.has\(ev\.toLowerCase\(\)\)/, 'ev === "STALL"'), "STATE_EVENTS.has"],
     ["a terminal event named by hand", REL_EXT, () => ext.replace(/if \(STATE_EVENTS\.has\(ev\.toLowerCase\(\)\)\) gh\.retired\.add\(item\);/, 'if (STATE_EVENTS.has(ev.toLowerCase()) && ev !== "MERGED") gh.retired.add(item);'), "names no watcher event by hand"],
+    ["a private event list", REL_EXT, () => ext.replace(/"--stallmin",/, '"--events", "verdict,merged", "--stallmin",'), "passes no --events"],
+    ["own comments wake it", REL_EXT, () => ext.replace(/\.\.\.\(sessionId\(\) \? \["--session", sessionId\(\)\] : \[\]\),/, ""), "passes --session"],
     ["no engine import", REL_EXT, () => ext.replace(/import \{[^}]*\bSTATE_EVENTS\b[^}]*\} from "\.\.\/\.\.\/scripts\/gh\/lib\/watch\.ts";\n/, ""), "imports STATE_EVENTS"],
     // THE ITEM GRAMMAR (opencharly/opencharly#1308): a private copy in the binding is the
     // duplication the gate now forbids — the mutation puts back the exact shape that shipped
