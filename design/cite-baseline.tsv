@@ -51,7 +51,7 @@ command:clean	plugin-clean/candy/plugin-clean/charly.yml	6-9	-	d03834f47e9b76de
 command:containerd	plugin-nerdctl/candy/plugin-containerd/charly.yml	43-47	-	a91feb5e0950136f
 command:deploy	plugin-fleet/candy/plugin-fleet/deploy_cmd.go	28-38	DeployCmd	7ba64c193df1fe85
 command:docs	plugin-docs/candy/plugin-docs/command.go	14-14	docsCLI	ab027eafd5be402f
-command:generate-packages	plugin-generate-packages/candy/generate-packages/cli.go	18-32	cli	99a285f4f02ce4b6
+command:generate-packages	plugin-generate-packages/candy/generate-packages/cli.go	18-33	cli	1ffdb526788b0376
 command:gh	plugin-gh/candy/plugin-gh/cli.go	34-34	CliMain	669c46569ad203c7
 command:pipeline	plugin-pipeline/candy/plugin-pipeline/cli.go	20-26	-	913e238ae782131f
 command:preempt	plugin-preempt/candy/plugin-preempt/command.go	24-33	runPreemptCLI	b2a7ae8bc09a277c
