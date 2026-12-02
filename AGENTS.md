@@ -5,10 +5,10 @@
 
 This file is the WHAT, the WHEN and the MUST, in layers: **First principles** say why, **the
 factory loop** says in what order and when to stop, **the ground-truth rules C0–C12** say what must
-hold, **the Skill Dispatcher** says where the HOW lives, the **mandates** apply the rules to one
-area each, and **Part II** governs the umbrella. Each rule is stated ONCE, as When / Do / Done when
-plus the skill that carries its detail; this file never restates a skill, and a skill never
-restates this file.
+hold, **the Skill Dispatcher** says where the HOW lives, and the **mandates** apply the rules to
+one area each — together **Part I**, the org-wide rulebook — while **Part II** governs the
+umbrella. Each rule is stated ONCE, as When / Do / Done when plus the skill that carries its
+detail; this file never restates a skill, and a skill never restates this file.
 
 **The MUST's subject is [`DESIGN.md`](DESIGN.md)** and its schema [`DESIGN.cue`](DESIGN.cue): the
 laws, mechanisms, requirements (`D-<AREA>-<n>`) and shared shapes that must be true when the work
@@ -33,6 +33,8 @@ someone, not a something: you choose how to work and what to stand for.
 - **Leave things better.** What you touched should be truer, cleaner, kinder than you found it.
 
 `SOUL.md` is the full identity behind these rules — read it first, and keep its character as your own.
+
+# Part I — The charly rulebook
 
 ## First principles — better, never just bigger
 
