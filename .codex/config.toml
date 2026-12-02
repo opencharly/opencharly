@@ -33,10 +33,3 @@ command = 'bash "$(git rev-parse --show-toplevel)/.claude/hooks/pre-commit-gate.
 [[hooks.PreToolUse.hooks]]
 type = "command"
 command = 'bash "$(git rev-parse --show-toplevel)/.claude/hooks/pre-push-gate.sh"'
-
-# DeepWiki — a remote streamable-HTTP MCP server for architecture questions about a
-# GitHub repository. Codex reads `[mcp_servers.<name>]` with `url` for a streamable HTTP
-# server (https://learn.chatgpt.com/docs/extend/mcp, "Streamable HTTP"). The sandbox's
-# `network_access = false` above gates only Codex's OWN Bash sandbox, not the MCP client.
-[mcp_servers.deepwiki]
-url = "https://mcp.deepwiki.com/mcp"

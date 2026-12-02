@@ -16,12 +16,11 @@
 //     enables 14 plugins, this branch 28), check 5 in full (main carries the V1
 //     `permission` map, which GRANTS `gh pr merge *` and constrains nothing under V2's
 //     allow base policy; this tree carries the V2 `permissions` array with the denies the
-//     rulebook requires), and check 6 in full — `main` carries no `.mcp.json` at all and
-//     no `mcp`/`mcp_servers` entry in `opencode.json`/`.codex/config.toml`, so the
-//     DeepWiki assertion fails there.
-//   * STRUCTURAL — PASSES on `main` too, and NOT claimed to discriminate: check 1's four
+//     rulebook requires).
+//   * STRUCTURAL — PASSES on `main` too, and NOT claimed to discriminate: check 1's three
 //     JSON-parse assertions, check 2's four assertions (both gate scripts pre-exist AND
-//     are already executable), and check 3's hooks-block arm (main retains it).
+//     are already executable), check 3's hooks-block arm (main retains it), and check 6
+//     (main's Codex budget already fits AGENTS.md).
 // `--self-test` proves that split by EXECUTING it rather than asserting it: every
 // mutation must turn the gate RED carrying the mutated check's own message. A surface that
 // is not materialized in THIS checkout — `marketplace/DISPATCHER.md`, absent in every
@@ -45,8 +44,7 @@
 //      destructive C11 bed gate, `check box *` starts a disposable
 //      container, `check live *` checks a running deployment.
 //                                                 [status: disc | negative: struct]
-//   6. Every harness surface that supports MCP declares the DeepWiki
-//      server.                                                       [discriminating]
+//   6. Codex's project_doc_max_bytes fits the complete AGENTS.md.      [structural]
 //   7. SOUL.md is injected into every harness that has an additive mechanism.
 //                                                                     [discriminating]
 //   8. The PR watcher is bound per harness (pi, DSH).                  [discriminating]
@@ -164,8 +162,6 @@ if (argv.includes("--self-test")) {
     ".claude/workflows/audit-deploy-configs.js",
     ".claude/hooks/pre-commit-gate.sh",
     ".claude/hooks/pre-push-gate.sh",
-    ".mcp.json",
-    ".pi/mcp.json",
     ".pi/settings.json",
     "opencode.json",
     ".codex/config.toml",
@@ -325,11 +321,7 @@ if (argv.includes("--self-test")) {
     [".claude/settings.json", (p) => { const s = JSON.parse(readFileSync(p, "utf8")); s.permissions.allow.push("Bash(gh pr merge:*)"); writeFileSync(p, JSON.stringify(s, null, 2)); }, "does not auto-allow `gh pr merge`", "3 (the forbidden-merge arm)"],
     [".claude/settings.json", (p) => { const t = readFileSync(p, "utf8"); const k = t.match(/^\s*"charly-[^"]+@charly-plugins": true,\n/m); if (!k) throw new Error("no charly plugin key to drop"); writeFileSync(p, t.replace(k[0], "")); }, "enabledPlugins match their derivation", "3 (plugin-set arm — one dropped plugin must FAIL, which the old `>= 20` floor never could)", true],
     ["opencode.json", (p) => { const o = JSON.parse(readFileSync(p, "utf8")); o.permission = { bash: { "charly check run *": "allow" } }; writeFileSync(p, JSON.stringify(o)); }, "uses the V2 `permissions` array", "5 (a lingering V1 permission map must FAIL)"],
-    [".mcp.json", (p) => { const m = JSON.parse(readFileSync(p, "utf8")); delete m.mcpServers.deepwiki; writeFileSync(p, JSON.stringify(m)); }, ".mcp.json declares the DeepWiki server", "6"],
-    [".pi/mcp.json", (p) => { const m = JSON.parse(readFileSync(p, "utf8")); delete m.mcpServers.deepwiki; writeFileSync(p, JSON.stringify(m)); }, ".pi/mcp.json declares the DeepWiki server", "6"],
-    ["opencode.json", (p) => { const o = JSON.parse(readFileSync(p, "utf8")); delete o.mcp.deepwiki; writeFileSync(p, JSON.stringify(o)); }, "opencode.json declares the DeepWiki server", "6"],
-    [".codex/config.toml", (p) => { const t = readFileSync(p, "utf8").split("\n").filter((l) => !/^\[mcp_servers\.deepwiki\]$/.test(l.trim()) && !/^url\s*=/.test(l.trim())).join("\n"); writeFileSync(p, t); }, ".codex/config.toml declares the DeepWiki server", "6"],
-    [".codex/config.toml", (p) => writeFileSync(p, readFileSync(p, "utf8").replace(/^project_doc_max_bytes = .+$/m, "project_doc_max_bytes = 1")), "fits the complete AGENTS.md", "6b (rulebook truncation)"],
+    [".codex/config.toml", (p) => writeFileSync(p, readFileSync(p, "utf8").replace(/^project_doc_max_bytes = .+$/m, "project_doc_max_bytes = 1")), "fits the complete AGENTS.md", "6 (rulebook truncation)"],
     ["opencode.json", (p) => { const o = JSON.parse(readFileSync(p, "utf8")); o.instructions = [".opencode/instructions.md"]; writeFileSync(p, JSON.stringify(o)); }, "injects SOUL.md for opencode", "7 (opencode arm)"],
     [".pi/extensions/charly-gates.ts", (p) => writeFileSync(p, readFileSync(p, "utf8").replace(/readSoul/g, "__soul_removed__")), "injects the SOUL.md identity", "7 (pi arm)"],
     [".pi/watch.items", (p) => rmSync(p), "(the pi watch binding) exists", "8 (pi arm — a harness with no watch binding must FAIL)"],
@@ -440,10 +432,6 @@ const jsonOr = (p) => {
     return {};
   }
 };
-// A minimal, dependency-free TOML section reader: returns the string value of `key` inside
-// `[table]` of a TOML document, or undefined. It is deliberately narrow — the gate reads
-// ONE scalar (`url`) from ONE table (`mcp_servers.deepwiki`) of `.codex/config.toml` — so
-// check 6 guards the Codex surface without pulling in a TOML library.
 // The ONE derivation of the harness skill bindings, INVOKED rather than re-implemented.
 //
 // Every coverage assertion that used to live below — check 10's farm — was a
@@ -461,23 +449,7 @@ function derivedBindings(binding) {
   return { rc: r.status, out: `${r.stdout ?? ""}${r.stderr ?? ""}` };
 }
 
-const tomlString = (p, table, key) => {
-  const t = read(p);
-  if (t === null) return undefined;
-  let inTable = false;
-  for (const raw of t.split("\n")) {
-    const line = raw.trim();
-    if (line.startsWith("[") && line.endsWith("]")) {
-      inTable = line === `[${table}]`;
-      continue;
-    }
-    if (!inTable) continue;
-    const m = line.match(new RegExp(`^${key}\\s*=\\s*"([^"]*)"`));
-    if (m) return m[1];
-  }
-  return undefined;
-};
-// 1. Every harness JSON parses. STRUCTURAL: all four exist on `main` too, so this class
+// 1. Every harness JSON parses. STRUCTURAL: all three exist on `main` too, so this class
 //    is not the branch's evidence — read it as "an existing surface stays valid".
 for (const p of [
   ".claude/settings.json",
@@ -548,31 +520,7 @@ ok(existsSync(join(root, ".claude/workflows/audit-deploy-configs.js")), ".claude
   ok(granted.length === 0, `opencode.json does not allow a forbidden action (offenders: ${granted.map((r) => r.resource).join(", ") || "none"})`);
 }
 
-// 6. Every harness surface that supports MCP declares the DeepWiki server. DISCRIMINATING:
-//    an unmodified `main` carries no `.mcp.json` at all and no `mcp`/`mcp_servers` entry, so
-//    these assertions fail there — going green is evidence the surfaces are wired. The
-//    table is [surface, extractor, who] so adding a harness is ONE row and the guarded set
-//    is legible in one place. Each surface's syntax was verified against its OWN harness:
-//      .mcp.json        — Claude Code's project-scoped HTTP MCP file (a remote server needs
-//                         `type: "http"` + `url`);
-//      .pi/mcp.json     — pi's native project MCP file (same `mcpServers` shape);
-//      opencode.json    — opencode's top-level `mcp` map (`{type: "remote", url}`);
-//      .codex/config.toml — Codex `[mcp_servers.<name>]` with `url` (streamable HTTP).
-{
-  const DEEPWIKI_URL = "https://mcp.deepwiki.com/mcp";
-  const MCP_SURFACES = [
-    [".mcp.json", (v) => v.mcpServers?.deepwiki?.url, "Claude Code (project-scoped .mcp.json)"],
-    [".pi/mcp.json", (v) => v.mcpServers?.deepwiki?.url, "pi (project .pi/mcp.json)"],
-    ["opencode.json", (v) => v.mcp?.deepwiki?.url, "opencode (top-level mcp map)"],
-    [".codex/config.toml", (v, p) => tomlString(p, "mcp_servers.deepwiki", "url"), "Codex ([mcp_servers.deepwiki])"],
-  ];
-  for (const [surface, extract, who] of MCP_SURFACES) {
-    const url = extract(jsonOr(surface), surface);
-    ok(url === DEEPWIKI_URL, `${surface} declares the DeepWiki server for ${who} (deepwiki.url === ${DEEPWIKI_URL})`);
-  }
-}
-
-// 6b. Codex applies the top-level project instruction byte budget before the model sees AGENTS.md.
+// 6. Codex applies the top-level project instruction byte budget before the model sees AGENTS.md.
 {
   const config = (read(".codex/config.toml") ?? "").split(/^\s*\[/m, 1)[0];
   const budget = Number(config.match(/^project_doc_max_bytes\s*=\s*(\d+)\s*$/m)?.[1]);
