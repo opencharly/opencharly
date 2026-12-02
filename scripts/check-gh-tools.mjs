@@ -35,7 +35,7 @@
 //      never stood in for (C9, opencharly/opencharly#1170). Skipped visibly when unset or
 //      without a GitHub credential.
 //
-// Usage: node scripts/check-gh-tools.mjs [--root <dir>] [--self-test]
+// Usage: node scripts/check-gh-tools.mjs [--root <dir>] [--self-test] [--fail-fast]
 // exit 0 clean · 1 finding
 
 import { spawn, spawnSync } from "node:child_process";
@@ -51,10 +51,14 @@ const argv = process.argv.slice(2);
 const rootIdx = argv.indexOf("--root");
 const root = rootIdx === -1 ? resolve(here, "..") : resolve(argv[rootIdx + 1]);
 
+// --fail-fast: exit RED at the first failure. The self-test's mutation arms only have to prove
+// the gate goes RED, so they stop there instead of running the whole gate.
+const failFast = argv.includes("--fail-fast");
 let failures = 0;
 const fail = (m) => {
   failures += 1;
   console.error(`  FAIL  ${m}`);
+  if (failFast) process.exit(1);
 };
 const ok = (m) => console.log(`  PASS  ${m}`);
 const expect = (cond, m) => (cond ? ok(m) : fail(m));
@@ -105,7 +109,9 @@ if (argv.includes("--self-test")) {
   // Every arm runs the WHOLE gate against its OWN staged copy, and the arms run IN
   // PARALLEL: each gate run owns its local GitHub (port 0) and its lock directory, so the
   // runs share nothing. Sequential, eleven 15-second runs outgrew the plan runner's
-  // never-hang bound; parallel, the self-test costs about one run.
+  // never-hang bound; parallel, the self-test costs about one run — and with --fail-fast a
+  // caught arm costs only up to its first FAIL (21 parallel full runs measured 109 s, over the
+  // 90 s bound; fail-fast arms 41 s).
   const tmp = mkdtempSync(join(tmpdir(), "check-gh-tools-st-"));
   const stageCopy = (name, file, text) => {
     const dir = join(tmp, String(name).replace(/[^a-z0-9]+/gi, "-"));
@@ -115,9 +121,13 @@ if (argv.includes("--self-test")) {
     }
     return dir;
   };
+  // Every arm runs with --fail-fast: a mutated arm stops at its first FAIL, and the unmutated
+  // arm (which has none) still runs the whole gate — so it also proves --fail-fast never exits
+  // RED without a failure, which would make every mutation look caught.
   const runGate = (dir) =>
     new Promise((done) => {
-      const child = spawn(process.execPath, [fileURLToPath(import.meta.url), "--root", dir], { stdio: "ignore" });
+      const args = [fileURLToPath(import.meta.url), "--root", dir, "--fail-fast"];
+      const child = spawn(process.execPath, args, { stdio: "ignore" });
       child.on("exit", (code) => done(code));
     });
   const arms = [["unmutated", null, null], ...mutations];
