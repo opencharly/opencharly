@@ -1,0 +1,14 @@
+# rule: D-PULL-1
+# expect: exactly one of
+x:
+  description: A candy whose pull entry is both a download and a command.
+  mount:
+    models:
+      path: /models
+      pull:
+        - url: https://example.org/m.bin
+          command: fetch-model
+          guard: {creates: /models/m.bin}
+  step:
+    - check: it runs
+      command: "true"
