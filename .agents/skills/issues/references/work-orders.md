@@ -57,4 +57,4 @@ never from what a thread says about itself:
 | The list never shrinks | New findings are filed into the same labels as you work | That is the ratchet working; keep going, and report the rate in `STATUS` |
 | Two sessions claim the same issue | Both listed before either claimed | The later claim withdraws: the latest ownership comment wins |
 | A `READY` issue cannot be fixed as filed | Its RCA is wrong or incomplete | Redo the RCA on the thread, relabel if the axes change, then proceed |
-| Every remaining issue is `BLOCKED` | The order depends on work outside it | Name the blockers in `STATUS`; the order is done for now |
+| Every remaining issue is `BLOCKED` | The order depends on work outside it | Name the blockers in `STATUS`; the order is done until a blocker clears |

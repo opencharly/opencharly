@@ -48,5 +48,5 @@ change (C6), and replace every copy elsewhere with a pointer.
 ## 6. Land
 
 The PR body carries the ledger summary — rows kept, merged and deleted per class — the
-cold-reader results, and the history the text no longer holds. Regenerate every projection of
+cold-reader results, and the history removed from the text. Regenerate every projection of
 the changed sources and sweep every cite of a renamed skill in the same landing chain.

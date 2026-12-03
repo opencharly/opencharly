@@ -1,0 +1,21 @@
+# Cold-reader tasks — spike
+
+## The RCA says a unit starts before its volume is mounted; you see three ways to fix it
+**Must:** state the RCA claim in one sentence; spike all three candidates on a disposable bed or the real generator, recording commands, outputs and exit codes; pick the winner with a reason; discard the spike code; run the plan conformance pass before editing; paste the `### Spike` block under `## How tested`.
+**Must not:** spike only the preferred candidate; commit the spike code; re-measure the symptom and call it a spike.
+
+## None of your three candidates made the unit start correctly
+**Must:** conclude the RCA is wrong and redo it from the failure signatures.
+**Must not:** ship the closest candidate; add a sleep or a retry; shrink the scope.
+
+## The fix is a one-line off-by-one in a parser
+**Must:** use the spike-equivalent: a regression test that fails on the unmodified tree and passes with the fix, pasted as the round, and name that exemption in the body.
+**Must not:** skip the round without naming an exemption; claim "obvious" as the exemption.
+
+## Your plan composes four layers at their latest versions; a skill says they work together
+**Must:** treat it as a high-risk assumption: build, deploy and check the composition on a disposable bed before the edits that depend on it; if the bed contradicts the skill, fix the skill in the same change.
+**Must not:** defer the proof to the final gate; add a version pin or a guard "to be safe" without proving the danger.
+
+## You only need to know roughly what the `pixi` layer installs
+**Must:** look it up in the skill; no bed.
+**Must not:** spend a bed run on a low-risk orientation question.

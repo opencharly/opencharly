@@ -84,6 +84,6 @@ subject and never restates that skill or the rulebook. Budget: 150 lines.
 
 ## The gate
 
-`node scripts/check-skill-shape.mjs [<repo-root>]`: frontmatter and directory name agree, the
+`node scripts/check-guidance.mjs skill-shape [--root <repo>]`: frontmatter and directory name agree, the
 five sections exist in order, the budgets hold, every listed reference exists and every
 reference file is listed, the cold-reader tasks are present.

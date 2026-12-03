@@ -28,7 +28,7 @@ the validator rulebook carry their own. A set has three to eight tasks:
 3. A grader — a second fresh agent — receives the answer and the `Must` / `Must not` lists and
    returns pass or fail per item, quoting the answer.
 4. Any failed item is a defect in the text: fix the text, then run that task again with a NEW
-   reader. A reader that has seen the fix is no longer cold.
+   reader. A reader that has seen the fix is not cold.
 
 ## When it runs
 

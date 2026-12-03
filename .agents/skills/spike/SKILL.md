@@ -1,0 +1,96 @@
+---
+name: spike
+description: |-
+  Choosing a fix or building on an unproven assumption (C2, Risk Driven Development): the spike round over every candidate solution, the Spike block of the PR body, the exemptions, and proving a high-risk assumption on a disposable bed before editing on it. Load once an RCA has named a cause, and whenever a plan rests on something only a doc or a code reading asserts.
+---
+
+# spike — prove the solution before you build it
+
+## When to load
+
+An RCA has named a cause and you are about to implement a fix; or the plan depends on a claim
+nothing has proven — a composition at its latest versions, a new mechanism, "the code does X".
+
+## Rules that never bend
+
+1. **You spike SOLUTIONS, never the cause.** The RCA's evidence establishes the cause; a "spike"
+   that re-measures the symptom is not one.
+2. **Every plausible candidate is spiked** — the obvious fix, the structural fix, the fix at the
+   producer, the fix at the consumer, the mechanism a sibling already uses. A round of one is
+   legal only when the body says why no other candidate exists.
+3. **On the real instrument**: a live `disposable: true` bed, or the real generator, emitted
+   artifact or engine where the behaviour lives. A doc or a code reading is not a spike.
+4. **A candidate that works proves the RCA.** If none works, the RCA is wrong: go back to C1.
+   Never implement, work around or shrink scope after a round in which nothing worked.
+5. **Spike code never ships.** Keep the winning mechanism and the evidence; write the
+   implementation fresh.
+6. **A spike decides the mechanism, nothing else.** Whether the work is done is C11's decision;
+   whether it happens at all is the plan's. A refuted candidate means "try the next HOW".
+7. **The winner goes through C3 before the first edit**: every planned change mapped to the
+   DESIGN requirement that governs it (`/charly-internals:design`).
+8. **Risk is the trigger, not documentation status.** A wrong answer that would invalidate the
+   plan, be costly to reverse or mislead an RCA is proven on a bed — whatever a skill, the
+   rulebook or the code says. Orientation is a skill lookup, and costs no bed.
+9. **When the bed contradicts a text, the text is outdated**: fix it in the same change.
+10. **An exemption is named, or it does not apply.**
+
+## The procedure
+
+1. **State the RCA's claim** in one sentence: the cause the solution must remove.
+2. **List every plausible candidate.**
+3. **Spike each one**, time-boxed and throwaway, scoped to one question: does this candidate
+   make the intended behaviour happen? Independent candidates may each go to their own worker
+   (`/charly-internals:delegation`): the brief names the cause, the one candidate and the
+   instrument; the worker returns commands, outputs and exit codes verbatim.
+4. **Record each result** — works or fails — with its commands, outputs and exit codes. Before
+   trusting a "fails", prove the instrument could observe (`/charly-internals:evidence`).
+5. **Pick the winner.** If several work: fewer moving parts, the canonical mechanism, the
+   producer side — and say why. If none works: stop, redo the RCA.
+6. **Discard the spike code and beds.**
+7. **Run the plan conformance pass** on the winner (rule 7).
+8. **Paste the round** under `## How tested`, and carry it in any issue the RCA files:
+
+   ```
+   ### Spike
+   **RCA claim:** <the cause, one sentence>
+   **Candidates spiked:** <each: the instrument, commands, output, exit code, works / fails>
+   **Winner:** <the candidate the diff implements, and why it beat the others — or "none worked">
+   **RCA verdict:** confirmed — <winner> works / refuted — no candidate works, RCA redone
+   ```
+
+**The same round on other instruments**
+
+| You are about to | The candidates are | The instrument |
+|---|---|---|
+| fix or implement behaviour | solutions | a disposable bed, or the real generator / artifact / engine |
+| add or change a shape (SDD) | schema shapes | the CUE toolchain: the def compiles, the generated type round-trips, the gate accepts and rejects as intended |
+| move or fold existing code | the target layouts | a measured trace: the real call graph and sizes, file by file — never the shape a brief asserts |
+| edit on a high-risk assumption | — (one claim) | a disposable bed, before the edits that depend on it |
+
+**Exemptions**
+
+- A change that fixes or implements no behaviour — a typo, a comment, prose only — and a revert
+  to a state already proven are outside C2.
+- A single obvious candidate is satisfied by a spike-equivalent: a regression test that fails
+  on the unmodified tree and passes with the fix, or a live bed run at the exact boundary,
+  pasted as the round.
+
+The body names the exemption it relies on and why it fits.
+
+## When it goes wrong
+
+| Symptom | Cause | The ONE action |
+|---|---|---|
+| "The fix is obvious, no need to spike" | One candidate | It costs one spike-equivalent: write the failing test |
+| Only the candidate you prefer was spiked | The round is incomplete | Spike every plausible one |
+| No candidate works | The cause is wrong | Redo the RCA from its failure signatures |
+| The spike passed, so its code is being committed | Spike code is shipping | Discard it; implement fresh; C11 still runs |
+| A guard, a fallback or a pinned-back version is added "to be safe" | An unproven caution | Prove the danger on a bed, or remove the guard |
+| The layers "probably compose" and the plan proceeds | The riskiest unknown is deferred to the most expensive moment | Build, deploy and check the composition now |
+| A bed is spent confirming what a skill already says, with nothing depending on it | Low risk | Use the skill lookup |
+| A spike result argues for dropping part of the plan | A scope change | That is an operator question only if the plan cannot conform; otherwise find the next HOW |
+
+## References
+
+None. The gate that proves the final code is `/charly-check:check`; the conformance pass is
+`/charly-internals:design`; trusting a measurement is `/charly-internals:evidence`.

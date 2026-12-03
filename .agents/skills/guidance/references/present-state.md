@@ -23,7 +23,7 @@ tree it ships in. The PR body is the only place that says what changed.
 | a count, version, pin or size nobody re-derives | it goes stale silently | the command that prints it |
 | "TODO", "temporary", "for now", "until" | it describes a plan, not the tree | finish it, or file the issue and describe what is |
 
-A name that no longer exists is never explained. It is deleted; the migration help text that
+A name the tree does not carry is never explained. It is deleted; the migration help text that
 names a legacy form for a user's benefit is the one exception.
 
 ## Outdated text
@@ -47,7 +47,7 @@ Nothing in `CHANGELOG/` is guidance, and nobody is asked to read it to do their 
 
 ## The gate
 
-`node scripts/check-present-state.mjs [<repo-root>]` scans tracked prose and comment lines for
-the history classes above. `CHANGELOG/`, fenced tool output and quoted error strings are
-outside its scope. A flagged sentence that is true today is rephrased as a present fact; the
+`node scripts/check-guidance.mjs present-state [--root <repo>]` scans a repo's tracked guidance
+— its `AGENTS.md`, its README, its skills and agent definitions — for the history classes
+above. A fenced block, a code span and a quoted word are mentions, not uses. A flagged sentence that is true today is rephrased as a present fact; the
 gate's key set is never loosened to let a story through.

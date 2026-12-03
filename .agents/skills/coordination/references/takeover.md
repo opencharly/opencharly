@@ -39,8 +39,8 @@ reaches the repo's limit (`gh variable list --repo <owner>/<repo>` shows
 `AI_REVIEW_AUTO_CLOSE_AFTER`), or its premise is withdrawn. When the work continues in a new
 PR, four surfaces say so:
 
-1. **The closed PR**: `RESOLVED`, naming the successor and why it closed; the closed thread is
-   no longer acted on.
+1. **The closed PR**: `RESOLVED`, naming the successor and why it closed; nobody acts on the closed
+   thread.
 2. **The successor's body**: `Supersedes #<n>` with the reason, and every finding of the
    predecessor fixed in its one commit — not re-argued.
 3. **The issue** the work closes: a `STATUS` naming the successor.

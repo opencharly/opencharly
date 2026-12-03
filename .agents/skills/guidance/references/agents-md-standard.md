@@ -43,5 +43,5 @@ README); history. A rule every repo needs is a PR to the umbrella, not a local c
 
 ## The gate
 
-`node scripts/check-subrepo-agents.mjs [<repo-root>]`: the header block, the sections in order,
+`node scripts/check-guidance.mjs agents-md --root <repo>`: the title, the header block, the sections in order,
 no C-rule definition line, no verb table, the budget.

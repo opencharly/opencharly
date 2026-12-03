@@ -15,9 +15,9 @@ It is not the manual (the docs site), not the rulebook (`AGENTS.md`), and not a 
 
 ## One description of OpenCharly
 
-The product is described in one voice. The tagline lives once, in the umbrella's
-`brand/surfaces.tsv`; every README that carries it is a row there, and
-`scripts/check-brand.py` holds each surface to the exact text. A README never paraphrases it.
+The product is described in one voice. The umbrella's `brand/` holds it once: the tagline's
+surfaces in `brand/surfaces.tsv` (held by `scripts/check-brand.py`) and the README footer in
+`brand/readme-footer.md`. A README never paraphrases either.
 
 ## A subrepo README — about 60 lines
 
@@ -35,12 +35,7 @@ The product is described in one voice. The tagline lives once, in the umbrella's
 Full reference: <its page on opencharly.ai>
 
 ## OpenCharly
-<the tagline, exactly as registered>
-
-- Documentation: https://opencharly.ai
-- Development happens in the [opencharly/opencharly](https://github.com/opencharly/opencharly)
-  umbrella: its README is the dev setup, its `AGENTS.md` is the rulebook.
-- Issues: file them in this repository, through the org issue form.
+<the registered footer, `brand/readme-footer.md`, unchanged>
 ```
 
 - **The first sentence is the repo's own `description:`** from `charly.yml`, so the README, the
@@ -59,7 +54,7 @@ In this order:
 1. **What charly is** — the tagline, then one short paragraph: what you write (candies, boxes),
    what `charly` does with it (build, run, deploy, evaluate), why being wrong is cheap
    (disposable candyboxes). The argument is linked, not repeated.
-2. **Set up a charly dev environment** — complete, and first: prerequisites, the clone, the
+2. **Set up a development environment** — complete, and first: prerequisites, the clone, the
    bootstrap, the check that it worked, a session worktree, a first check bed, staying current,
    the maintenance verbs, enabling an agent harness. Every command runs as written.
 3. **How the org is laid out** — one paragraph and a link to `ORG-MAP.md`.
@@ -71,6 +66,6 @@ In this order:
 
 ## The gate
 
-`node scripts/check-readme-shape.mjs [<repo-root>]`: the sections in order, the first sentence
-equal to the `charly.yml` description, the `## OpenCharly` block equal to the registered one,
-no forbidden section, the budget.
+`node scripts/check-guidance.mjs readme --root <repo> --umbrella <umbrella>`: the title, the
+sections in order with no other, the `## OpenCharly` block equal to the registered footer
+(`brand/readme-footer.md` in the umbrella), the budget.

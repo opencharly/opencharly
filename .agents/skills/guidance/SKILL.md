@@ -59,9 +59,10 @@ and whenever you must decide where a new fact belongs.
 3. **Sweep the claim.** Grep the org for every other statement of the same fact, and replace
    each with a pointer in the same change (C4, C6). Search by the claim's shortest distinctive
    fragment, not the sentence as written.
-4. **Run the gates** from the repo root: `node scripts/check-present-state.mjs`,
-   `node scripts/check-skill-shape.mjs`, `node scripts/check-subrepo-agents.mjs`,
-   `node scripts/check-readme-shape.mjs` — or all four with `charly task guidance-audit`.
+4. **Run the gate** from the umbrella root: `node scripts/check-guidance.mjs` holds all four
+   standards (`present-state`, `skill-shape`, `agents-md`, `readme`); for another repo add
+   `--root <repo> --umbrella <umbrella>`. `charly task guidance-audit` runs it over every
+   materialized repo.
 5. **Run the cold-reader tasks** for every text you changed (`references/cold-read.md`).
 6. **Regenerate what projects from it** (`/charly-internals:marketplace` for the skill corpus,
    `/charly-build:docs` for the site), and put the history of the change in the PR body.
