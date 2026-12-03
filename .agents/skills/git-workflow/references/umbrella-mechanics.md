@@ -189,7 +189,7 @@ against or edit.
   current at ff can be behind by the end of verify (opencharly/opencharly#1417). `verify` asks
   currency FIRST to keep that window short, and `charly task pins --param MODE=currency` asks it
   alone right before the push; a pin it reports behind is re-advanced with
-  `ff`, and the body is re-keyed.
+  `ff`, and the PR body's pasted head, tree and pin evidence are regenerated for the new commit.
 - **The pin is the INDEX entry; the checkout follows it.** `charly task init` is
   the second half of a wave: it materializes a path the wave advanced without a
   checkout AT the pin the index now carries, and it advances an
