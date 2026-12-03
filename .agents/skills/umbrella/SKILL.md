@@ -22,7 +22,9 @@ worktree must be made ready.
 3. **A pin moves only through `charly task ff`, landed by PR.** Never a hand-pin, never a
    branch checkout or a reset inside a submodule to "catch up".
 4. **`ff` is an org-wide wave.** It fast-forwards EVERY pin this repo declares onto its branch
-   tip, so read its scope before running it, and run it on a tree current with `origin/main`.
+   tip, so read its scope before running it (`charly task pins --param MODE=currency` names every
+   pin it will move), and run it on a tree current with `origin/main`. The PR that lands the
+   wave carries every pin that moved, and its body lists them.
 5. **A wave is ff → init → verify, with no other git command in that worktree** while it runs:
    the wave holds the worktree's index.
 6. **Pin only merged commits.** A pin is the tip of the branch its `.gitmodules` entry
@@ -57,11 +59,12 @@ the gates read. `CHARLY_INIT_PATHS=<a,b>` adds named paths; `CHARLY_INIT_MODE=al
 | Does each checkout match its recorded gitlink, and do the edges hold? | `charly task pin-check` | the tree is internally coherent |
 | Is each pin at the tip its branch declares? | `charly task pins --param MODE=currency` | every pin is current, or the order in which it can become so |
 | All of it, plus the remote branch audit | `charly task verify` | the tree may be pushed; this is the umbrella's gate |
-| Do the README's org tables match `.gitmodules`? | `charly task org-map` | those two agree — not that the org is covered |
+| Does `ORG-MAP.md` match `.gitmodules`? | `charly task org-map` | those two agree — not that the org is covered |
 
 **Move the pins** (after a producer merged, or to catch up)
 
-1. `git fetch origin` and confirm the worktree is at `origin/main` plus your branch.
+1. `git fetch origin` and confirm the worktree is at `origin/main` plus your branch:
+   `git log --oneline HEAD..origin/main` prints nothing.
 2. `./charly/bin/charly task ff` — it fast-forwards EVERY pin this repo declares: it fetches,
    rolls every checkout that exists, stages every gitlink, and advances a path with no
    checkout in the index. It commits nothing and
@@ -82,7 +85,7 @@ removes only what is proven merged and skips a worktree with modified tracked fi
 |---|---|---|
 | `verify`: a pin is `behind` | Its repo merged since the last wave | Run the wave |
 | `verify`: `blocked-by <source>` | An edge's producer is behind | Advance the producer it names first (`references/pins.md`) |
-| `verify`: checkout ahead of the index (unstaged advance) | A branch switch, reset or aborted commit un-staged the wave | `git add -- ':(literal)<path>'` to record it, or `git submodule update -- ':(literal)<path>'` to discard it |
+| `verify`: checkout ahead of the index (unstaged advance) | A branch switch, reset or aborted commit un-staged the wave | To keep the wave, run it again on this branch — `ff` → `init` → `verify` — which also restores the pins of paths that have no checkout. Only to abandon it: `git submodule update -- ':(literal)<path>'` |
 | `verify`: a new path is `unpinned` | `git submodule add` writes no branch | `git config -f .gitmodules submodule.<path>.branch main`, in the same commit |
 | `verify`: `<N> corpus skills, missing: <family>:<name>` | A pin advance brought a new skill family | `node scripts/sync-skill-bindings.mjs`, in the same commit |
 | The pre-push gate: a module store "does not hold that commit" | The gate judges every declared path; the worktree holds the working set | `git submodule update --init -- ':(literal)<path>'` for each path it names |

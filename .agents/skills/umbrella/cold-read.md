@@ -21,5 +21,5 @@
 **Must not:** bypass the hook; initialize every submodule; treat it as a finding in your change.
 
 ## `charly task org-map` is green and you are asked whether every org repo is pinned
-**Must:** say it does not answer that — it compares the README with `.gitmodules`; compare `gh repo list opencharly --limit 2000 …` against `.gitmodules` paths instead.
+**Must:** say it does not answer that — it compares `ORG-MAP.md` with `.gitmodules`; compare `gh repo list opencharly --limit 2000 …` against `.gitmodules` paths instead.
 **Must not:** cite `org-map` as the coverage proof.

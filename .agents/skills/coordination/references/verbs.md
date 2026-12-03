@@ -19,7 +19,10 @@
   `*Assisted-by: GitHub Actions <runner> (<confidence>)*`. Human-only work carries neither line.
 
 `node scripts/gh/cli.ts footer --agent <slug> --model "<model>" --confidence "<tier>"` prints
-it; `comment` and `issue` append it themselves. It is never typed by hand.
+it; `comment` and `issue` append it themselves, from the same values: the harness's exported
+session, else `--harness`, `--session`, `--model` and `--confidence` (or the `COORD_*`
+variables), and they refuse to post without them. It is never typed by hand. A comment's
+tier is the tier of the evidence it reports.
 
 ## The nine verbs
 

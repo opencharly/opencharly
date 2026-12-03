@@ -16,14 +16,16 @@ nothing has proven — a composition at its latest versions, a new mechanism, "t
 1. **You spike SOLUTIONS, never the cause.** The RCA's evidence establishes the cause; a "spike"
    that re-measures the symptom is not one.
 2. **Every plausible candidate is spiked** — the obvious fix, the structural fix, the fix at the
-   producer, the fix at the consumer, the mechanism a sibling already uses. A round of one is
-   legal only when the body says why no other candidate exists.
+   producer, the fix at the consumer, the mechanism a sibling already uses. A candidate that is itself a
+   workaround (a sleep, a retry, a serialization) is not plausible: C5 excludes it. A round
+   of one is legal only when the body says why no other candidate exists.
 3. **On the real instrument**: a live `disposable: true` bed, or the real generator, emitted
    artifact or engine where the behaviour lives. A doc or a code reading is not a spike.
 4. **A candidate that works proves the RCA.** If none works, the RCA is wrong: go back to C1.
    Never implement, work around or shrink scope after a round in which nothing worked.
 5. **Spike code never ships.** Keep the winning mechanism and the evidence; write the
-   implementation fresh.
+   implementation fresh. A regression test written as a spike-equivalent is not spike code:
+   it is the change's coverage (C8), and it ships.
 6. **A spike decides the mechanism, nothing else.** Whether the work is done is C11's decision;
    whether it happens at all is the plan's. A refuted candidate means "try the next HOW".
 7. **The winner goes through C3 before the first edit**: every planned change mapped to the
@@ -31,7 +33,8 @@ nothing has proven — a composition at its latest versions, a new mechanism, "t
 8. **Risk is the trigger, not documentation status.** A wrong answer that would invalidate the
    plan, be costly to reverse or mislead an RCA is proven on a bed — whatever a skill, the
    rulebook or the code says. Orientation is a skill lookup, and costs no bed.
-9. **When the bed contradicts a text, the text is outdated**: fix it in the same change.
+9. **When the bed contradicts a text, the text is outdated**: fix it in the same change, or
+   producer-first in the repo that authors it.
 10. **An exemption is named, or it does not apply.**
 
 ## The procedure
@@ -48,7 +51,9 @@ nothing has proven — a composition at its latest versions, a new mechanism, "t
    producer side — and say why. If none works: stop, redo the RCA.
 6. **Discard the spike code and beds.**
 7. **Run the plan conformance pass** on the winner (rule 7).
-8. **Paste the round** under `## How tested`, and carry it in any issue the RCA files:
+8. **Paste the round** under `## How tested`, and carry it in any issue the RCA files. A
+   refuted round is posted as a `STATUS` on the claimed issue when it happens, and the body
+   later carries every round, the refuted ones first:
 
    ```
    ### Spike
@@ -64,16 +69,19 @@ nothing has proven — a composition at its latest versions, a new mechanism, "t
 |---|---|---|
 | fix or implement behaviour | solutions | a disposable bed, or the real generator / artifact / engine |
 | add or change a shape (SDD) | schema shapes | the CUE toolchain: the def compiles, the generated type round-trips, the gate accepts and rejects as intended |
-| move or fold existing code | the target layouts | a measured trace: the real call graph and sizes, file by file — never the shape a brief asserts |
-| edit on a high-risk assumption | — (one claim) | a disposable bed, before the edits that depend on it |
+| move or fold existing code | the target layouts | the toolchain's own output — the compiler's or linter's call graph and sizes, file by file — never a reading, and never the shape a brief asserts |
+| edit on a high-risk assumption | — (one claim; the block's "RCA claim" is the assumption) | a disposable bed, before the edits that depend on it |
+
+Running a bed — which one, launching it, reading its verdict: `/charly-internals:bed-runs`.
 
 **Exemptions**
 
 - A change that fixes or implements no behaviour — a typo, a comment, prose only — and a revert
   to a state already proven are outside C2.
-- A single obvious candidate is satisfied by a spike-equivalent: a regression test that fails
-  on the unmodified tree and passes with the fix, or a live bed run at the exact boundary,
-  pasted as the round.
+- A single obvious candidate is a round of one, and its spike may be a spike-equivalent: a
+  regression test that fails on the unmodified tree and passes with the fix, or a live bed
+  run at the exact boundary. It is pasted as the `### Spike` block, which also says why no
+  other candidate exists.
 
 The body names the exemption it relies on and why it fits.
 
@@ -88,9 +96,9 @@ The body names the exemption it relies on and why it fits.
 | A guard, a fallback or a pinned-back version is added "to be safe" | An unproven caution | Prove the danger on a bed, or remove the guard |
 | The layers "probably compose" and the plan proceeds | The riskiest unknown is deferred to the most expensive moment | Build, deploy and check the composition now |
 | A bed is spent confirming what a skill already says, with nothing depending on it | Low risk | Use the skill lookup |
-| A spike result argues for dropping part of the plan | A scope change | That is an operator question only if the plan cannot conform; otherwise find the next HOW |
+| A candidate fails and dropping part of the plan looks easier | A scope change dressed as a result | Spike the next candidate; when none works the RCA is redone. Scope is never cut on a spike result |
 
 ## References
 
-None. The gate that proves the final code is `/charly-check:check`; the conformance pass is
+This skill has no reference files. Running a bed is `/charly-internals:bed-runs`. The gate that proves the final code is `/charly-check:check`; the conformance pass is
 `/charly-internals:design`; trusting a measurement is `/charly-internals:evidence`.

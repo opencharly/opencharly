@@ -24,7 +24,7 @@ is it the thing my claim is about?**
    submodules sit elsewhere.
 3. **Parse, never transcribe.** A value in a body is extracted from the tool's output by key.
    A commit id is the full 40 characters the command printed; a prefix is quoted as a prefix
-   and never completed.
+   and never completed by hand — `git rev-parse <prefix>` prints the full id.
 4. **Name the object.** The exact string, file or command the claim is about — and for a
    count, what was counted, in which scope, with which pattern. Two counts can differ and both
    be right when they count different things.
@@ -47,17 +47,21 @@ is it the thing my claim is about?**
 
 1. **Name the object and the tree** the claim is about, before measuring.
 2. **Measure on that tree**, with a command whose output would differ for a different object
-   or a different tree. Tree identity is one command:
-   `git rev-parse <A>^{tree} <B>^{tree}` — two equal hashes.
+   or a different tree. When two COMMITS hold one tree — a reworded message, an empty
+   re-trigger commit — one command shows it, and the evidence taken on the first stands for
+   the second: `git rev-parse <A>^{tree} <B>^{tree}` prints two equal hashes. When the
+   hashes differ, the evidence is re-taken.
 3. **Prove the instrument** (`references/instruments.md`): a positive control, a non-zero
    "before", or a mutation that turns it red.
 4. **Paste it with its provenance inside the fence**: the head and the command as the first
    lines, then the output, unedited.
 
    ```
-   # head 3f2c… (git rev-parse HEAD)
+   # head <the 40-character id> (git rev-parse HEAD); git status --short: empty
    $ ./charly/bin/charly task verify
    …
+   $ echo $?
+   0
    ```
 
 5. **State a shape, not arithmetic, where the next commit would falsify a number**: "the fix

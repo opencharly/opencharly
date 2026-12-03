@@ -10,7 +10,7 @@ verb owns it — `git-submodules`, from `plugin-task` — in four modes: `status
 | Intent | Kind | "Current" means |
 |---|---|---|
 | `upstream:<ref>` | leaf | the tip of the owning repo's own ref, read from the remote |
-| `derived-from:<path>` | edge | equal to `<path>`'s gitlink as recorded in this repo |
+| `derived-from:<path>` | edge | equal to `<path>`'s gitlink as recorded in this repo; a `pin_map` edge equals the gitlink its source records for the twin path |
 
 - A path with `branch =` in `.gitmodules` and no explicit intent is a leaf on that branch.
 - An entry in the manifest's `pin_map` is an edge to its `pinned_from` source. The `distro-*`
@@ -19,7 +19,11 @@ verb owns it — `git-submodules`, from `plugin-task` — in four modes: `status
   that adds a submodule also declares its branch.
 - **An edge never points at an edge**, and **every leaf is verifiable against the remote**.
 - **No tag decides a pin.** A pin is at a branch tip; whether a merge was tagged is the release
-  workflow's question.
+  workflow's question. A wave therefore needs the producer MERGED, not tagged; a consumer
+  that names a version (an `@github` reference, a Go module requirement) needs the tag.
+- **A `pin_map` edge is fixed in its source.** `blocked-by charly:box/arch (behind)` names the
+  source and its twin path: `charly`'s own `box/arch` gitlink is behind; it moves by a PR in `opencharly/charly`, and the umbrella's
+  wave then carries `charly` and the edge together.
 
 ## The states
 
