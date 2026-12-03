@@ -71,10 +71,54 @@ export function buildFooter(id: Identity): string {
   );
 }
 
-/** A coordination comment: the verb on the first line, the optional body, then the footer. */
-export function buildComment(verb: string, body: string | undefined, id: Identity): string {
+/**
+ * A coordination comment: the verb on the first line, the addressee on the next (`to: <slug>`,
+ * when it has one), the optional body, then the footer.
+ */
+export function buildComment(verb: string, body: string | undefined, id: Identity, opts: { to?: string } = {}): string {
+  const head = opts.to ? `${verb}\nto: \`${opts.to}\`` : verb;
   const footer = buildFooter(id);
-  return body ? `${verb}\n\n${body}\n\n${footer}` : `${verb}\n\n${footer}`;
+  return body ? `${head}\n\n${body}\n\n${footer}` : `${head}\n\n${footer}`;
+}
+
+/**
+ * What a verb's comment must carry, checked before it is posted. Returns the problems, empty
+ * when the comment is well-formed. `on` is the OTHER thread of a wait or a hold.
+ */
+export function verbProblems(verb: string, c: { body?: string; to?: string; on?: string }): string[] {
+  const body = (c.body ?? "").trim();
+  const out: string[] = [];
+  const needBody = (what: string) => {
+    if (!body) out.push(`${verb} needs a body: ${what}`);
+  };
+  switch (verb) {
+    case "CLAIM":
+      break;
+    case "OWNING":
+    case "CLEARED":
+      break;
+    case "STATUS":
+      needBody("the head, what is done, what is next, when the next update is due");
+      break;
+    case "HANDING OVER":
+      if (!c.to) out.push("HANDING OVER needs --to <slug>: the session that receives the scope");
+      needBody("the state and the next step");
+      break;
+    case "TAKING OVER":
+      if (!/authority:\s*(hand-off|operator|window-expired)/i.test(body)) {
+        out.push("TAKING OVER needs 'authority: hand-off | operator | window-expired' in its body");
+      }
+      break;
+    case "WAITING":
+    case "HOLDING":
+      if (!c.on) out.push(`${verb} needs --on <item>: the other thread — a block is posted on both sides`);
+      needBody(verb === "WAITING" ? "what you need and what unblocks it" : "what you hold and when it clears");
+      break;
+    case "RESOLVED":
+      if (!/#\d+|\/pull\/\d+/.test(body)) out.push("RESOLVED needs the merged or superseding PR in its body");
+      break;
+  }
+  return out;
 }
 
 /** The first-line verb predicate, derived from `VERBS`. */
