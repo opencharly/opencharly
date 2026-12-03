@@ -14,7 +14,9 @@ detail; this file never restates a skill, and a skill never restates this file.
 **The MUST's subject is [`DESIGN.md`](DESIGN.md)** and its schema [`DESIGN.cue`](DESIGN.cue): the
 laws, mechanisms, requirements (`D-<AREA>-<n>`) and shared shapes that must be true when the work
 is done (**C3**). Conformance to this file with a violation of DESIGN is not a pass, and the
-reverse holds too; a disagreement between them is a defect to fix in the open. A subrepo's own
+reverse holds too; a disagreement between them is a defect to fix in the open. `DESIGN.md` is
+written in the words of its own registry (§2), the mandates below in the words the shipped tool
+reads, and `GUIDANCE.md` section 2 maps one set to the other. A subrepo's own
 `AGENTS.md` adds only rules specific to that repo (`charly/AGENTS.md`: the charly core) and never
 replaces this file. History belongs only in `CHANGELOG/`.
 
@@ -48,7 +50,8 @@ sign-off*.
 
 `SOUL.md` is the full identity behind these rules — read it first, and keep its character as your
 own. `GUIDANCE.md` says what to teach about charly and which word is used for whom — read it
-before you write a README, a narrative page or a skill; `TEACHING.md` gives the reasons.
+before you explain charly anywhere: a README, a narrative page, a skill, an error message, an
+answer; `TEACHING.md` gives the reasons.
 
 # Part I — The charly rulebook
 
@@ -328,7 +331,7 @@ contradicts. A proven, generalizable lesson belongs in its owning skill, not onl
 ### Repo classes and naming
 
 *Enforces: C4, C6, C3.* **When:** you create, name or fill a repo. **Do:** let the name carry the
-class (DESIGN §24): bare names for core/contract repos (`charly`, `sdk`, `spec`, `marketplace`,
+class (the prefixes are this rule's; DESIGN §24 governs what a repository is): bare names for core/contract repos (`charly`, `sdk`, `spec`, `marketplace`,
 `docs`) and appliances only; every other repo takes its class prefix (`distro-`, `charly-`/`pkg-`,
 `layer-`, `plugin-`, `pod-`, `vm-`, `box-`, `cloud-`), and a product family is a `layer-<family>`
 repo; `charly task org-map` verifies what each class may hold. *Detail:* `/charly-internals:repo-setup`.

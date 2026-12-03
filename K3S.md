@@ -4,6 +4,12 @@ k3s configured against the **one shared containerd** from [CONTAINERD.md](CONTAI
 with crun as the runtime family and krun for microVM pods — plus a tested backup and restore
 procedure for the whole cluster.
 
+This is one of charly's host references. It is for whoever prepares a host for charly's
+containerd substrate; "you" on this page is that reader. [IMAGES.md](IMAGES.md) specifies the
+images that prepare such a host. The measurements on this page come from two machines, the
+**measured hosts**: the **btrfs host** and the **XFS host**, with the filesystem layouts of
+CONTAINERD.md §12 and §13.
+
 Baseline: k3s ≥ 1.30 (tested 1.36.5+k3s1), containerd ≥ 2.3 with the CRI config from
 CONTAINERD.md, cgroup v2, systemd, crun/krun.
 
@@ -37,7 +43,8 @@ are therefore outside what a pod can use:
   file's rootful framing as a prohibition on rootless process state. A pod's filesystem
   snapshot is a different thing entirely and is covered by §6.6 and §10 below.
 
-krun's own device model, and the annotations a RuntimeClass sets, are in LIBKRUN.md.
+krun's own device model, and the `krun.*` annotations a pod can carry, are in LIBKRUN.md
+(§1 and §6).
 
 ## 2. Configuration
 
@@ -241,10 +248,13 @@ config, e.g. `https://127.0.0.1:6444`); the cluster CA is unchanged, so a pre-ex
 kubeconfig keeps working. Measured: node `Ready` in seconds (~3 s), workloads and the PVC object back,
 CoreDNS resolving, and pods reusing images already in the shared containerd (no re-pull).
 
-This destructive restore was executed on the deployed host on its keeper's explicit direction (the
+This destructive restore was executed on one of the measured hosts on its keeper's explicit direction (the
 keeper is whoever is responsible for a host: they set it up, they decide what may be done to it,
-and the loss is theirs if it breaks) during the specification spikes; it is not an
-autonomous-validation claim (no `disposable: true` target was used).
+and the loss is theirs if it breaks) during the specification spikes (a spike is a throwaway
+experiment that answers one question before anything is built on the answer — AGENTS.md, C2).
+It is not something an agent validated on its own: no `disposable: true` target was used
+(`disposable: true` is the mark on a target charly may destroy and rebuild unattended —
+AGENTS.md, "Disposable-Only Autonomy").
 
 **Recreate pods that mount restored volumes.** A pod that survived the datadir loss keeps the
 kubelet bind mount of the *deleted* local-path directory, so it sees an empty or missing
@@ -316,7 +326,7 @@ backup of §6.2 remains the portable path.
 
 The k3s data dir — objects (SQLite), token, TLS, and the local-path volumes under `storage/`
 — must be a btrfs subvolume to use the O(1) snapshot/revert of §10. **This setup is
-optional**: k3s itself uses the generic overlayfs snapshotter (§11) on both deployments; the
+optional**: k3s itself uses the generic overlayfs snapshotter (§11) on both measured hosts; the
 subvolume only enables the datadir snapshot of §10.1. One-time setup:
 
 ```sh
@@ -340,17 +350,17 @@ sudo rm -rf /var/lib/rancher/k3s.plain
 
 ## 9. XFS: datadir on the single XFS root
 
-On the XFS deployment the data dir is a plain directory on the single XFS root
+On the XFS host the data dir is a plain directory on the single XFS root
 (CONTAINERD.md §13) — no subvolume, no extra device, and no filesystem snapshot primitive.
 XFS reflink copies are the snapshot primitive (§10).
 
-Measured on the deployed host (`reflink=1`, `ftype=1`): the same
+Measured on the XFS host (`reflink=1`, `ftype=1`): the same
 `/etc/rancher/k3s/config.yaml` works unchanged, and the cluster runs with the external
 containerd exactly as in §2–§4.
 
 ## 10. Snapshot and revert
 
-Cluster-level snapshot and revert, tested on both deployments. The portable path remains the
+Cluster-level snapshot and revert, tested on both measured hosts. The portable path remains the
 §6.2 backup/restore.
 
 ### 10.1 BTRFS
@@ -396,7 +406,7 @@ sudo systemctl start k3s
 sudo rm -rf /var/lib/rancher/k3s.cur
 ```
 
-Measured on the deployed host: the copy took 0.07 s; a namespace created after the snapshot
+Measured on the XFS host: the copy took 0.07 s; a namespace created after the snapshot
 was gone after the revert, the node came back `Ready`, and the system pods were running.
 
 ### 10.3 Common
@@ -406,13 +416,13 @@ was gone after the revert, the node came back `Ready`, and the system pods were 
 - Restart containerd after the swap (§6.4).
 - The snapshot is only as durable as the disk; for off-host backups use the §6.2
   `sqlite3 .backup` + `storage.tar.gz` pair.
-- The destructive §10.1/§10.2 procedures were executed on the deployed hosts on their keeper's
+- The destructive §10.1/§10.2 procedures were executed on the measured hosts on their keeper's
   explicit direction, not on a `disposable: true` target.
 
 ## 11. Containerd snapshotters
 
 k3s does not select a snapshotter: the CRI plugin uses containerd's default, `overlayfs`. The
-cluster therefore runs on the generic overlayfs snapshotter on both deployments — on btrfs
+cluster therefore runs on the generic overlayfs snapshotter on both measured hosts — on btrfs
 (where the btrfs snapshotter is optional and unused here) and on the single XFS root. Every
 pod layer is an overlayfs snapshot in the same shared containerd store; the CRI runtime
 handler (crun or krun) is chosen independently of the snapshotter.
@@ -439,7 +449,7 @@ The CRI uses the runtime handlers from containerd's config (CONTAINERD.md §3.1)
 the `nvidia` handler is registered by CONTAINERD.md §14.2. k3s ships the RuntimeClasses
 `nvidia` and `nvidia-experimental`, so a GPU pod needs only the image and the class.
 
-Measured on the deployed host:
+Measured on one of the measured hosts:
 
 ```sh
 sudo nerdctl -n k8s.io pull nvidia/cuda:12.6.0-base-ubuntu24.04   # or imagePullPolicy: Never

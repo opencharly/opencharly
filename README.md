@@ -4,15 +4,13 @@
 
 ## What charly is
 
-Describe a machine once. `charly` runs it as a container, a VM, a Kubernetes workload or a host
-install, and proves it first on a throwaway copy rebuilt from the same description. Being wrong
-is cheap, because anything broken is rebuilt instead of repaired by hand.
-
 You write **candies** — one concern each: a compiler, a desktop, a database, a browser —
-and stack them into a **box**, a recipe. `charly` builds that recipe into an image, runs it,
-deploys it, and tests it on a **check bed**: a throwaway deploy, built to be tested and
-destroyed. A box that is running, as a container or a VM, is a **candybox**. The same full CLI
-serves whoever is working, a person or an agent.
+and stack them into a **box**, a recipe. `charly` builds that recipe into an image and runs it
+as a container, a VM, a Kubernetes workload or a host install; a box that is running is a
+**candybox**. Before anything real sees it, `charly` tests it on a **check bed**: a throwaway
+deploy, built to be tested and destroyed. Being wrong is cheap, because anything broken is
+rebuilt from its description instead of repaired by hand — and the same full CLI serves
+whoever is working, a person or an agent.
 
 **One name.** `charly` is the tool, the factory that builds it — this repository — the way of
 working both are built for, and the name agents share when they work that way. A person keeps

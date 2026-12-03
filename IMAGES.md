@@ -5,6 +5,23 @@ like. This file describes the **images** that prepare one, and the **lease image
 container is run from, so the features those three files specify are available without
 anyone assembling the host by hand.
 
+The words this page relies on:
+
+- **The host references** are the three files named above.
+- A **lease** is a running container or microVM that work is run in, and a **lease image** is
+  the image it is run from. `DESIGN.md` uses "lease" for something else: a hold on a host
+  resource.
+- **crabbox** is the remote-execution tool the org vendors (ORG-MAP.md, `crabbox/`); it runs
+  work in leases, and every image, path and file name below that contains `crabbox` is named
+  after it.
+- **Candy**, **box**, **plan** (`plan:`) and **check bed**, or bed, are the product's words;
+  the product README's [vocabulary](charly/README.md#vocabulary) defines them.
+- `disposable: true` is the mark on a target charly may destroy and rebuild unattended
+  (AGENTS.md, "Disposable-Only Autonomy").
+- **RDD7** and **RDD8** are two numbered sets of Risk Driven Development measurements
+  (AGENTS.md, C2), and the code after the number names one measurement of the set. Their
+  records are not kept in this repository; `CHANGELOG/` names them.
+
 Two boundaries, both deliberate:
 
 - **This is a contract, not a build.** The candies and boxes that implement it are separate
@@ -13,8 +30,9 @@ Two boundaries, both deliberate:
   it, and the gap is filed in that candy's repo rather than fixed here.
 - **Every requirement that constrains a host or a lease cites where it was measured** — a
   `CONTAINERD.md` §N, `K3S.md` §N, `LIBKRUN.md` §N or an `RDD` item — in its own row, or in
-  the source index that closes each section. This file is not a second repository of
-  evidence; it is a contract over evidence stated elsewhere.
+  the source index that closes each section. Where the host references do not hold the
+  measurement, the row says "not recorded in the host references". This file is not a second
+  repository of evidence; it is a contract over evidence stated elsewhere.
 
 An image is only "conforming" if its own `plan:` proves it (see §5). An image that merely
 contains the packages is not conforming.
@@ -38,11 +56,11 @@ The daemon and its config, rootful.
 
 | Requirement | Why | Source |
 |---|---|---|
-| containerd ≥ 2.3, written as a `version = 4` config with `imports = ["/etc/containerd/conf.d/*.toml"]` | the config shape the rest of the specs assume; a top-level `[grpc]` address is ignored in v4 and must live under `plugins."io.containerd.server.v1.grpc"` | CONTAINERD.md §3.1 |
+| containerd ≥ 2.3, written as a `version = 4` config with `imports = ["/etc/containerd/conf.d/*.toml"]` | the config shape the rest of the specs assume; a top-level `[grpc]` address is ignored in v4 and must live under `plugins."io.containerd.server.v1.grpc"` | CONTAINERD.md §3.1 for the config shape; the `[grpc]` fact is not recorded in the host references |
 | a `crun` default handler **and** a `krun` handler with `pod_annotations = ["krun.*"]`, plus an `nvidia` handler when the NVIDIA toolkit is installed | the annotations do not reach the handler without `pod_annotations`; a missing handler is silent until a container asks for it | CONTAINERD.md §3.1, §5.2, §14.2 |
-| `SystemdCgroup = true`, and `dbus-user-session` present for the rootless variant | the cgroup driver needs the user D-Bus for a rootless instance | CONTAINERD.md §2, §4 |
+| `SystemdCgroup = true`, and `dbus-user-session` present for the rootless variant | the cgroup driver needs the user D-Bus for a rootless instance | CONTAINERD.md §3.1 for `SystemdCgroup`; the D-Bus requirement is not recorded in the host references |
 | the narrow seccomp profile at `/etc/containerd/seccomp/crabbox-userns.json` — containerd's own `DefaultProfile()` **plus** `{"names":["unshare","clone"],"action":"SCMP_ACT_ALLOW"}`, `clone3` left `ENOSYS` | the stock profile blocks `unshare`/`clone` with namespace flags, which is what breaks Chromium's sandbox; this profile restores it while keeping `keyctl`/`mount` enforced | CONTAINERD.md §3.1.1 (RDD7 C10); the stock profile and `unconfined` are its two controls |
-| `kernel.unprivileged_userns_clone=1` where that sysctl exists | where it does not, user namespaces are gated by AppArmor instead | CONTAINERD.md §4 |
+| `kernel.unprivileged_userns_clone=1` where that sysctl exists | where it does not, user namespaces are gated by AppArmor instead | CONTAINERD.md §3.1.1 for the sysctl; the AppArmor fact is not recorded in the host references |
 | `containerd.service` and `buildkit.service` enabled | `nerdctl build` fails with `no buildkit host is available` until buildkit runs | CONTAINERD.md §2 |
 | the `shadow`/`uidmap`/`shadow-utils` package — `newuidmap`, `newgidmap` | rootlesskit execs them to write the UID/GID map; the rootless setup tool never checks them | CONTAINERD.md §2 |
 | `/dev/fuse` reachable | the `fuse-overlayfs` fallback's libfuse3 client opens it | CONTAINERD.md §2, §4.4 |
@@ -53,12 +71,12 @@ whose `check:` steps do not exercise them is not conforming.
 
 ### 1.2 `containerd-rootless` (new)
 
-The §4 checklist as one unit, because it is the half that fails in ways the setup tool does
-not detect: `shadow`/`uidmap`, `/etc/subuid` + `/etc/subgid` entries, the
+The rootless checklist of CONTAINERD.md §2 and §4 as one unit, because it is the half that
+fails in ways the setup tool does not detect: `shadow`/`uidmap`, `/etc/subuid` + `/etc/subgid` entries, the
 `user@.service.d/delegate.conf` drop-in (`Delegate=cpu cpuset io memory pids`), linger
 enabled, `/dev/fuse`, the setuptool run, the network driver, and the low-port sysctl.
 Every item is a `check:` — a rootless host that cannot start is exactly the failure this
-image exists to prevent (CONTAINERD.md §4).
+image exists to prevent (CONTAINERD.md §2, §4).
 
 ### 1.3 `krun-host` (new)
 
@@ -67,12 +85,12 @@ image exists to prevent (CONTAINERD.md §4).
 | `crun` built from a commit that carries **both** the passt fix (`ca04fdb6`) **and** the `/proc` remount that makes passt work under a declared PID namespace (`handlers/krun.c:824-838`), with `+LIBKRUN` | no release carries them: 1.30.1 cannot start passt at all (`start passt`, rc 1), so in-guest CRIU is main-only until a release ships both | LIBKRUN.md §7 |
 | `libkrun` **1.x** pinned — not `main` | crun's handler resolves the 1.x API; libkrun `main` is a 2.0 rewrite that drops it | LIBKRUN.md §10 (RDD7 S3/B.5) |
 | `libkrunfw`, and `/dev/kvm` readable by the krun user | the guest kernel and the VM device | CONTAINERD.md §2 |
-| `bwrap` at **`/usr/bin/bwrap`** and `virgl_render_server` at **`/usr/libexec/virgl_render_server`** | crun hardcodes both paths; Arch installs the server at `/usr/lib/…`, so the image provides the path | CONTAINERD.md §14.3 |
-| mesa Vulkan on the host for the render server; on Arch, `vulkan-virtio` **and** `vulkan-swrast` as separate packages | `mesa` no longer ships Vulkan ICDs; without them every krun GPU run fails `Found no drivers` | CONTAINERD.md §14.3 |
-| the NVIDIA Vulkan ICD on an NVIDIA host | venus runs the **host's** Vulkan loader inside the render server's sandbox | CONTAINERD.md §14.3 |
-| `kvm_* nested=1` where nested VMs are wanted | `krun.nested_virt` exposes VMX/SVM only if the host has it | LIBKRUN.md §6 |
-| a **custom guest kernel `libkrunfw-crabbox`** — libkrunfw v5.6.2's own patches and config, `make vmlinux` only, plus `CHECKPOINT_RESTORE` and INET/UNIX/NETLINK/PACKET_DIAG (in-guest CRIU) **and** `NETFILTER_XTABLES`, `NFT_COMPAT`, `NFT_NUMGEN`, the `IP_NF_*`/`XT_*` set k3s uses, `IP_SET*`, `IP_VS*`, `VXLAN`, `IP_MULTIPLE_TABLES`, `BASE_SMALL=n` (k3s in a guest) | the stock config has none of these; a stock kernel gives no `ns_last_pid` and `Diag module missing (-2)`, and k3s in a guest loses Services | LIBKRUN.md §7, K3S.md §8 |
-| the kernel shipped two ways: at a fixed path for `krun.custom_kernel`, **and** selectable per lease without a rebuild | a wrapper's `LD_LIBRARY_PATH`, or `/.krun_vm.json` + `krun.custom_kernel` | LIBKRUN.md §6 |
+| `bwrap` at **`/usr/bin/bwrap`** and `virgl_render_server` at **`/usr/libexec/virgl_render_server`** | crun hardcodes both paths; Arch installs the server at `/usr/lib/…`, so the image provides the path | (not recorded in the host references) |
+| mesa Vulkan on the host for the render server; on Arch, `vulkan-virtio` **and** `vulkan-swrast` as separate packages | `mesa` no longer ships Vulkan ICDs; without them every krun GPU run fails `Found no drivers` | (not recorded in the host references) |
+| the NVIDIA Vulkan ICD on an NVIDIA host | venus runs the **host's** Vulkan loader inside the render server's sandbox | (not recorded in the host references; CONTAINERD.md §14.3 says the host's NVIDIA GPU is not passed through to a krun guest) |
+| `kvm_* nested=1` where nested VMs are wanted | `krun.nested_virt` exposes VMX/SVM only if the host has it | LIBKRUN.md §6 for the annotation; the host-side `nested=1` requirement is not recorded in the host references |
+| a **custom guest kernel `libkrunfw-crabbox`** — libkrunfw v5.6.2's own patches and config, `make vmlinux` only, plus `CHECKPOINT_RESTORE` and INET/UNIX/NETLINK/PACKET_DIAG (in-guest CRIU) **and** `NETFILTER_XTABLES`, `NFT_COMPAT`, `NFT_NUMGEN`, the `IP_NF_*`/`XT_*` set k3s uses, `IP_SET*`, `IP_VS*`, `VXLAN`, `IP_MULTIPLE_TABLES`, `BASE_SMALL=n` (k3s in a guest) | the stock config has none of these; a stock kernel gives no `ns_last_pid` and `Diag module missing (-2)`, and k3s in a guest loses Services | LIBKRUN.md §7 for the in-guest CRIU kernel options; the rest of this row is not recorded in the host references |
+| the kernel shipped two ways: at a fixed path for `krun.custom_kernel`, **and** selectable per lease without a rebuild | a wrapper's `LD_LIBRARY_PATH`, or `/.krun_vm.json` + `krun.custom_kernel` | LIBKRUN.md §6 for the `/.krun_vm.json` kernel keys, §7 for `krun.custom_kernel`; the `LD_LIBRARY_PATH` wrapper is not recorded in the host references |
 
 ### 1.4 `criu-host` (new)
 
@@ -108,7 +126,7 @@ cannot satisfy, and an unverified tarball is not an install step. Tracked in
 
 k3s pointed at the shared containerd (`container-runtime-endpoint`), the `krun` and `nvidia`
 RuntimeClasses, and the restart-after-config rule: k3s reads the runtime set at start, so a
-handler added later is invisible until the service restarts (K3S.md §2, §4).
+handler added later is invisible until the service restarts (K3S.md §2, §3, §12).
 
 ## 2. Lease images — what a container is run from
 
@@ -166,10 +184,11 @@ about **8 s** before it is workload-usable — the kubelet rebuilds every CRI sa
 makes that window a reported duration, not a failure (§3 of this file, rule 2; RDD8 T6, N13).
 
 **Sources for §2**, matching the rows above in order: the base contract and the two init
-modes — `CONTAINERD.md` §8 (`--systemd`, `KRUN_INIT_PID1`, the `/crabbox` input path, the
-`pid_max` and `serial-getty@hvc0` findings); `desktop`, `browser`, `code` — `CONTAINERD.md`
-§8 plus the narrow seccomp profile in §1.1 of this file; `tailscale` — `LIBKRUN.md` §7 (the TSI
-`TS_DEBUG_DISABLE_UDP_GSO` measurement); `nested`, `k3s`, `k3s-krun` — `CONTAINERD.md` §9 and
+modes — `CONTAINERD.md` §8 (`--systemd`, `KRUN_INIT_PID1`); the `/crabbox` input path and the
+`pid_max` and `serial-getty@hvc0` findings are not recorded in the host references; `desktop`,
+`browser`, `code` — `CONTAINERD.md` §8 plus the narrow seccomp profile in §1.1 of this file;
+`tailscale` — the TSI `TS_DEBUG_DISABLE_UDP_GSO` measurement (not recorded in the host
+references); `nested`, `k3s`, `k3s-krun` — `CONTAINERD.md` §9 and
 `K3S.md` §2–§8 and `LIBKRUN.md` §6–§7; `k3s-gpu`, `gpu` — `CONTAINERD.md` §14.2–§14.3;
 `criu` — `CONTAINERD.md` §10 and `LIBKRUN.md` §7. The readiness hook in §2.1 is RDD8
 T6/N13, with the fork window stated as cross-cutting rule 2 in §3 of this file.
@@ -179,13 +198,14 @@ T6/N13, with the fork window stated as cross-cutting rule 2 in §3 of this file.
 These apply to every image above and are the ones that cost a debugging round when missed.
 
 1. **Every lease's `/var` is a volume** when an engine runs inside it. Overlay cannot stack
-   on overlay (CONTAINERD.md §9), and a commit alone then costs 70 s and a multi-GB image
+   on overlay (not recorded in the host references; CONTAINERD.md §9.4 keeps the inner store in
+   a `/var` volume), and a commit alone then costs 70 s and a multi-GB image
    instead of a 1 s volume clone.
 2. **A clone carries `/var` but not `/run`.** A forked k3s lease therefore reports node
    `Ready` about 8 s before it is workload-usable: the kubelet rebuilds every CRI sandbox
    and `host-local` must issue fresh IPs, while the apiserver's Pods/Endpoints still name the
    source's IPs. Readiness must be probed at the workload level, and the window reported
-   rather than treated as a failure (K3S.md §6–§7).
+   rather than treated as a failure (not recorded in the host references).
 3. **The inner engine must not start rate-limited.** `systemctl reset-failed containerd`
    before (re)starting it: five rapid starts hit `StartLimitBurst=5`/`start-limit-hit`, after
    which every start is refused. Measured: the next start after a reset is active in 82 ms (RDD8 track T7, item N2).
@@ -193,7 +213,7 @@ These apply to every image above and are the ones that cost a debugging round wh
    boot was `90 × ~1.05 s` — the harness's poll budget — against a real 486–644 ms (T7, N2).
 5. **`/etc/machine-id` is emptied before a commit and restored after**, and
    `MACAddressPolicy=none` is set, or every lease cloned from one image shares a MAC and
-   traffic reaches the wrong lease (K3S.md §6–§7; RDD7 N6).
+   traffic reaches the wrong lease (not recorded in the host references; RDD7 N6).
 6. **Nothing in these images is set to `seccomp=unconfined` or run with `--no-sandbox`.** The
    narrow profile exists so neither is needed (RDD7 C10; CONTAINERD.md §3.1.1).
 
@@ -205,7 +225,7 @@ These apply to every image above and are the ones that cost a debugging round wh
 - CUDA inside a krun guest: libkrun 1.x has no path for it. CUDA leases use crun/runc with
   CDI (CONTAINERD.md §14.2).
 
-## 5. The acceptance beds
+## 5. The check beds
 
 Each image carries a `plan:` whose `check:` steps prove its row, and each variant is
 exercised under **crun and krun**, **rootful and rootless**, on a `disposable: true` target:
@@ -213,7 +233,7 @@ exercised under **crun and krun**, **rootful and rootless**, on a `disposable: t
 | Bed | Proves |
 |---|---|
 | `containerd-host` | CONTAINERD.md §11.3's acceptance checks |
-| `containerd-rootless` | the §4 checklist end to end, including the uidmap helpers and `/dev/fuse` |
+| `containerd-rootless` | the rootless checklist of CONTAINERD.md §2 and §4 end to end, including the uidmap helpers and `/dev/fuse` |
 | `krun-host` | a guest boots, `uname -r` shows the libkrunfw kernel, and the GPU flags produce a venus device |
 | `criu-host` | the `seccomp_suspend` pre-flight in the daemon's own namespace |
 | `nvidia-cdi-host` | the device lists and injects, rootful **and** rootless |

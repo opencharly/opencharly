@@ -22,15 +22,15 @@ to core.
 
 The first-party plugins are one instance of that architecture: they compose **candies** into
 **boxes**, build boxes into **artifacts**, bring them to life as **deployments** (pods, VMs,
-Kubernetes clusters, configured hosts and devices), and prove each result with the **checks** its
+Kubernetes clusters, configured hosts and agent workloads), and prove each result with the **checks** its
 candies carry. Every example in this document uses a first-party word; none of them is a rule
 about that word.
 
 This document specifies the software and the documents it reads, as they must be when the work is
-done; not every part of it is implemented yet. Its words are the registry of §2, which is stricter
-than the product README, the description of what ships today: where the README uses another word
-for one of these terms, that word usually stands under "Not" in §2, beside the term that replaces
-it. The name charly also stands for a way of working, for the factory that builds this software
+done; the shipped tool does not implement every part of it. Its words are the registry of §2, which
+is stricter than the product README, the description of the shipped tool: where the README uses
+another word for one of these terms, that word usually stands under "Not" in §2, beside the term
+that replaces it. The name charly also stands for a way of working, for the factory that builds this software
 and for the agents that work that way ([`GUIDANCE.md`](GUIDANCE.md)); none of that is specified
 here. Where a requirement turns on who answers for something, the word is **keeper**: whoever is
 responsible for a project, a host or a deployment — they set it up, they decide what may be done
@@ -194,7 +194,7 @@ forms included). A registered term has one meaning; a second meaning gets its ow
 
 ## 3. Core, sdk, spec and plugins
 
-charly is made of the kinds of module below, and each has one job:
+OpenCharly is made of the kinds of module below, and each has one job:
 
 - **`spec`** is the contract: the CUE definitions of the document envelope, the protocol, the IR,
   persisted state and the label contract, and the Go generated from them. It holds no mechanism.
@@ -1906,9 +1906,8 @@ The instance of an entry `<entry>` is the node `check-<entry>`, generated as if 
 `<run>` is the run's own deadline. `check-` is a reserved prefix: no top-level name a document writes
 starts with it (D-NAME-2), so a check instance never shares an identity, a foreign name (D-NEST-4) or
 an implicit volume with a node a document writes, and its name stays a valid DNS label wherever the
-foreign name lands. The hand-written `check-*` deployments repositories carry today are retired by the
-check-instance migration (`charly migrate`, #1391): each becomes an `on:` entry of the candy it
-checks, naming the deployment or box it ran.
+foreign name lands. `charly migrate` turns a hand-written `check-*` deployment into an `on:` entry of
+the candy it checks, naming the deployment or box it ran.
 
 <!-- example: check-instances uses-context -->
 ```yaml
@@ -2961,9 +2960,8 @@ published to — are written there, or under a `default:`, and nowhere else.
 
 ### 20.1 The audit record
 
-The only requirement area whose subject was genuinely **absent**: charly logged, but kept no
-append-only record of an action and its outcome, and — like OCE, whose own RFC-0013 is unimplemented — had
-no read path for one. Records live in the state root (D-DEP-5), so they inherit its durability story.
+The audit record is an append-only record of every action and its outcome, with a read path of its
+own; a log is neither. Records live in the state root (D-DEP-5), so they inherit its durability.
 
 | ID | Requirement |
 |---|---|
@@ -3198,8 +3196,8 @@ that each check can fail.
 pre-push hook (`hooks/pre-push`) runs this command for a push whose commits change one of the
 surfaces these six controls read, and refuses the push on a finding. Which pushes those are is
 defined once, in `scripts/design-gate-inputs.sh`; `scripts/check-design-gate.mjs` asserts that
-the caller is wired and FIRES it, because an unwired gate is how this one came to run only when
-somebody remembered. The command above stays runnable at any time.
+the caller is wired and FIRES it, because an unwired gate runs only when somebody remembers
+it. The command above stays runnable at any time.
 
 ### A.3 `scripts/design-cue.sh` — the toolchain
 
@@ -3456,10 +3454,9 @@ cites a decision of the design's keeper, with its date.
 | `step:apk-install` | keeper decision 2026-11-27 (Android removed completely); no replacement — the step leaves with the platform | 0 of 121 |
 
 The count column is D-LAW-2's test, not a description: a capability retires when nothing authored
-uses it. It was measured by grepping every authored `.yml`/`.yaml` outside `CHANGELOG/`, `docs/` and
-generated `.build/` trees for the capability's own key (the transcript is in the change that recorded
-the retirements); a capability that gains a use later is a capability this document no longer
-retires, and its ledger row must say so. Every row records `accept retirement` in its ledger `action`
+uses it. It is measured by grepping every authored `.yml`/`.yaml` outside `CHANGELOG/`, `docs/` and
+generated `.build/` trees for the capability's own key; a capability that gains a use is one this
+document does not retire, and its ledger row must say so. Every row records `accept retirement` in its ledger `action`
 and cites `§A.9` where a ledger row remains; a capability retired together with the module that
 provided it has no ledger row left, and this section is its record.
 
@@ -3631,15 +3628,12 @@ bash scripts/design-cite.sh --emit-baseline # print design/cite-baseline.tsv fro
 ```
 
 The ledgers of A.7 and A.8 cite the pinned source they reason about — `design/dulling.tsv` says *what shows today*
-by pointing at a file of a pinned module. Those are claims about somebody else's commit, and until
-this control existed nothing here resolved them: the ledger check (A.8) refuses a `DESIGN.md` or
-`DESIGN.cue` line citation because a line drifts on every edit of THIS document, but a citation into
-a pinned submodule was accepted in the line form and never opened. So the one citation form that
-rots on a schedule this repository does not control was the one form no gate read, and a pin advance
-that moved a construct out from under a row left `bash scripts/design-check.sh` green
-(opencharly/opencharly#963; the two `cua` rows of the same shape were falsified by the advance of
-#962 and repaired by hand in #964, and the two `jetkvm` rows it left behind are what this control
-found).
+by pointing at a file of a pinned module. Those are claims about somebody else's commit, and this control
+is what resolves them. The ledger check (A.8) refuses a `DESIGN.md` or `DESIGN.cue` line citation
+because a line drifts on every edit of THIS document; a citation into a pinned submodule drifts on
+a schedule this repository does not control, so every one of them is opened at the pin. Without
+that, a pin advance that moves a construct out from under a row leaves
+`bash scripts/design-check.sh` green.
 
 **The citation forms, each judged on what its own text decides (the list below, not a count).** A
 citation names a path of a pinned module (`<module>/<path in that module>`), and its subject is one
@@ -3650,8 +3644,8 @@ of:
   not carry is a failure, never a skip.
 - **a name citation**, `<path>:<definition name>` — "this file declares this construct". Judged: the
   pinned file declares that name at the pin. A pin advance cannot falsify this form, because a
-  name is not a position, and it is why A.8 offers it beside the line form: the design document
-  moved its own citations off line numbers for exactly this reason.
+  name is not a position, and it is why A.8 offers it beside the line form, and why this document
+  is never cited by line.
 - **a line citation**, `<path>:<a>` or `<path>:<a>-<b>` — "these lines are the artifact". Judged on
   three decidable facts: the range is inside the file at the pin (`1 <= a <= b <= <lines>`, and
   non-empty); the construct the range MOSTLY showed when the row was affirmed is still the one it
@@ -3672,7 +3666,7 @@ guarded, cites the construct by name.
 --stage`), and each module is read from its own object store at the pinned commit — the store
 `scripts/design-module-store.sh` resolves, so this control does not carry a second copy of where a
 linked worktree keeps its submodule repositories. A checkout beside the store is never consulted: it
-can be stale, dirty or absent, and five rounds of this campaign were spent on gates that judged one.
+can be stale, dirty or absent, and a gate that judges one judges the wrong tree.
 A pin whose store or commit cannot be read is a failure that names the module and the remedy, never
 a smaller scan that still reports success.
 
@@ -3705,15 +3699,11 @@ committed artifact, and the check holds the committed header to the one the cont
 reviewed like any other, because every row it changes is a citation whose bytes moved and that nobody
 re-read.
 
-**The measurement on this tree.** On the pins `main` carried when this control landed (2026-11-10)
-it read 409 gitlinks and judged 177 line citations in about thirteen seconds. It found two citations
-pointing at an artifact the pin does not carry — `charly/commands.go`, because that module's Go
-package lives under `charly/` inside its own repository, and `spec/schema/_common.cue`, renamed
-`00_common.cue` upstream with its range slid off the policy definition it meant — and three
-citations of
-repositories this tree does not pin, which it reports as unchecked. The two `jetkvm` rows #962
-falsified are the failure it cannot decide for an unnamed range: they were found by reading the pin,
-and both were repaired to the name form before those capabilities were retired (§A.9). The self-test plants a real module store — a bare repository under
+**What it reports and what it cannot decide.** A citation of an artifact the pin does not carry — a
+wrong path, or a file renamed upstream — is a failure. A citation of a repository this tree does not
+pin is reported as unchecked. An unnamed line range that still exists at the pin, but no longer
+holds the construct the row meant, is the one failure the text cannot decide: it is found by
+reading the pin, and its remedy is the name form. The self-test plants a real module store — a bare repository under
 `<fixture>/.git/modules/<path>`, with the pins written into the fixture's own index — and a STALE
 CHECKOUT beside it with different content. It proves, case by case: a range past the end of the
 pinned file, a range whose start follows its end, a path the pin does not have, a citation that

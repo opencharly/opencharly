@@ -94,7 +94,8 @@ once, in [GUIDANCE.md](GUIDANCE.md), section 2.
 
 ## Why it is taught in this order
 
-Three reasons carry the rules in [GUIDANCE.md](GUIDANCE.md).
+Three reasons carry the rules in [GUIDANCE.md](GUIDANCE.md) and in the `guidance` skill it
+builds on.
 
 **Concrete before abstract.** A mind takes in what it does more readily than what it is
 told. So a newcomer does something that works first, and feels that being wrong was cheap

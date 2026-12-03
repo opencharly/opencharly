@@ -3,6 +3,12 @@
 Configuration reference for containerd, nerdctl, k3s and crun/krun on one Linux host —
 rootful and rootless, with and without nested instances.
 
+This is one of charly's host references. It is for whoever prepares a host for charly's
+containerd substrate; "you" on this page is that reader. [IMAGES.md](IMAGES.md) specifies the
+images that prepare such a host. The measurements on this page come from two machines, the
+**measured hosts**: the **btrfs host** has a btrfs root filesystem and the **XFS host** a
+single XFS root filesystem.
+
 Baseline: containerd ≥ 2.3 (config version 4; on 2.1/2.2 use `version = 3`), nerdctl 2.x,
 crun with libkrun support, k3s, cgroup v2, systemd, kernel ≥ 5.13 (rootless overlayfs).
 
@@ -32,8 +38,8 @@ A non-root `nerdctl` always talks to the **rootless** containerd, even when `--a
 points at the rootful socket (the socket is `root:root 0660`). Rootful commands therefore
 use `sudo`.
 
-**The fallback is silent, and only for a permission-denied socket.** Measured on the
-deployed hosts:
+**The fallback is silent, and only for a permission-denied socket.** Measured on both
+hosts:
 
 | Command (as a non-root user) | Result |
 |---|---|
@@ -192,9 +198,10 @@ would use is a different setting, and there is none configured (§3.2).
 #### 3.1.1 The narrow seccomp profile — Chromium's sandbox without `unconfined`
 
 containerd's stock profile blocks the `unshare`/`clone` calls Chromium's sandbox makes with
-namespace flags, so a browser or desktop lease either hangs or has to be run with
-`seccomp=unconfined` and `--no-sandbox`. The narrow profile restores exactly those two
-syscalls and keeps everything else the stock profile enforces.
+namespace flags, so a browser or desktop lease (a lease is a running container or microVM that
+work is run in; IMAGES.md §2 specifies the images a lease is run from) either hangs or has to
+be run with `seccomp=unconfined` and `--no-sandbox`. The narrow profile restores exactly those
+two syscalls and keeps everything else the stock profile enforces.
 
 **Generate it from the installed containerd, never from a copied JSON blob.** The profile is
 capability-dependent (`DefaultProfile` walks `Process.Capabilities.Bounding`) and changes
@@ -245,6 +252,9 @@ go run gen-seccomp.go > crabbox-userns.json
 install -D -m 0644 crabbox-userns.json /etc/containerd/seccomp/crabbox-userns.json
 ```
 
+The file is named after crabbox, the remote-execution tool the org vendors (ORG-MAP.md,
+`crabbox/`).
+
 The appended rule is exactly `{"names":["unshare","clone"],"action":"SCMP_ACT_ALLOW"}`. Three
 points are part of the contract, not style:
 
@@ -275,7 +285,8 @@ sudo nerdctl run --rm --security-opt seccomp=/etc/containerd/seccomp/crabbox-use
 
 Never `unconfined`, and never `--no-sandbox` in the workload. The profile is accepted only
 with a three-way A/B on the host, with the same image and the same command (measured,
-RDD7 C10):
+RDD7 C10 — one measurement of a numbered set of Risk Driven Development measurements, not
+rule C10 of AGENTS.md; IMAGES.md says what the sets are):
 
 | Run | Expected |
 |---|---|
@@ -316,7 +327,7 @@ $ sudo containerd config dump | grep -A3 "plugins.'io.containerd.runtime.v2.task
 ```
 
 No `default_runtime_name` in the task plugin, so the unqualified default is the daemon's
-own — measured on the deployed hosts, it is **runc**: a nerdctl container started with no
+own — measured on both hosts, it is **runc**: a nerdctl container started with no
 `--runtime` restores a CRIU checkpoint successfully, which only a handler that accepts
 `-no-subreaper` can do (§10). Always pass `--runtime "$RT"`; do not rely on either default.
 
@@ -343,7 +354,7 @@ filesystem layouts that host the store are §12 (BTRFS) and §13 (XFS).
 `overlayfs` is containerd's default — the same mechanism as Docker's `overlay2` driver,
 though containerd does not call it that. It is the generic choice: it works on btrfs, XFS,
 ext4 and any filesystem that supports overlayfs, rootful and rootless (the rootless instance
-uses unprivileged overlayfs in a user namespace). Measured on both deployed hosts (btrfs root
+uses unprivileged overlayfs in a user namespace). Measured on both hosts (btrfs root
 and XFS root): explicit `--snapshotter overlayfs` runs succeed rootful and rootless.
 
 Inspect it:
@@ -401,7 +412,7 @@ snapshot excludes them (§12.6), and the store layout/migration on btrfs is §12
 
 #### 3.3.4 Snapshot and revert
 
-Five levels, all tested on the deployed hosts: image-level, a container's writable layer, the
+Five levels, all tested on the measured hosts: image-level, a container's writable layer, the
 whole store, the snapshotter API, and microVMs. The **process-state (CRIU)** level is a
 separate one, covered in §10 — it captures a running process rather than a filesystem, and
 its restore needs a runtime handler whose `restore` accepts `-no-subreaper` (runc does, crun
@@ -442,23 +453,26 @@ Stop containerd, snapshot with the filesystem primitive, swap it back to revert:
 
 ```sh
 sudo systemctl stop k3s && sudo systemctl stop containerd
-# btrfs — only when the store is its own subvolume (§12.2); on the deployed btrfs host it
+# btrfs — only when the store is its own subvolume (§12.2); on the btrfs host it
 # still lives inside @, so run the §12.5 migration first:
 sudo btrfs subvolume snapshot /var/lib/containerd /var/lib/containerd-A
-# XFS (§13.1) — the deployed XFS host:
+# XFS (§13.1) — the XFS host:
 sudo cp -a --reflink=always /var/lib/containerd /var/lib/containerd-A
 sudo systemctl start containerd && sudo systemctl start k3s
 ```
 
 Revert: stop the services, move the current store aside, put the snapshot at
-`/var/lib/containerd`, start again. Measured: the XFS branch on the XFS deployment (a removed
+`/var/lib/containerd`, start again. Measured: the XFS branch on the XFS host (a removed
 image was back after the revert, containers and k3s pods ran) and the btrfs subvolume branch
 on a scratch store (§12.6).
 
-The destructive swap was executed on the deployed hosts on their keeper's explicit direction (the
+The destructive swap was executed on the measured hosts on their keeper's explicit direction (the
 keeper is whoever is responsible for a host: they set it up, they decide what may be done to it,
-and the loss is theirs if it breaks) during the specification spikes; it is not an
-autonomous-validation claim (no `disposable: true` target was used).
+and the loss is theirs if it breaks) during the specification spikes (a spike is a throwaway
+experiment that answers one question before anything is built on the answer — AGENTS.md, C2).
+It is not something an agent validated on its own: no `disposable: true` target was used
+(`disposable: true` is the mark on a target charly may destroy and rebuild unattended —
+AGENTS.md, "Disposable-Only Autonomy").
 
 ##### The snapshotter API: discard and re-prepare
 
@@ -514,7 +528,7 @@ lacks unprivileged overlayfs.
 ### 3.4 Storage backends
 
 The snapshotter runs on whatever filesystem holds `/var/lib/containerd` (or the rootless
-store): a btrfs root on one deployment, a single XFS root on another. Both are covered in
+store): a btrfs root on the btrfs host, a single XFS root on the XFS host. Both are covered in
 dedicated sections — §12 (BTRFS) and §13 (XFS).
 
 ## 4. Rootless instance
@@ -574,7 +588,7 @@ systemctl --user is-active containerd buildkit      # → active active
 ### 4.4 Rootless overlayfs fallback
 
 Rootless overlayfs needs kernel ≥ 5.13 (any distro), ≥ 5.11 on non-SELinux distros, or
-Ubuntu. Not exercised in this deployment: both hosts support unprivileged overlayfs, so the
+Ubuntu. Not exercised on the measured hosts: both hosts support unprivileged overlayfs, so the
 fallback is not installed. Otherwise:
 
 ```sh
@@ -737,7 +751,7 @@ k3s imports the tarballs in `/var/lib/rancher/k3s/agent/images/` only when it ru
 sudo nerdctl -n k8s.io load -i /path/to/k3s-airgap-images-<arch>.tar.zst
 ```
 
-Not exercised in this deployment: no airgap tarball was available, so the load path is
+Not exercised on the measured hosts: no airgap tarball was available, so the load path is
 specified from the k3s documentation rather than measured here.
 
 ### 6.3 RuntimeClasses
@@ -1222,8 +1236,8 @@ So the honest statement is that *containerd's own* rootless `checkpoint create` 
 not that rootless cannot checkpoint.
 
 **Restoring requires a runtime handler whose `restore` accepts `-no-subreaper`.**
-containerd invokes the OCI binary's `restore` subcommand with that flag — measured on the
-deployed hosts by capturing the argv containerd passes to the handler. The flag is not
+containerd invokes the OCI binary's `restore` subcommand with that flag — measured on both
+hosts by capturing the argv containerd passes to the handler. The flag is not
 conditional: there is no config key, no environment variable, and no runtime-type check
 that turns it off, so every containerd-managed restore carries it:
 
@@ -1355,7 +1369,7 @@ reverted and compressed independently. Everything btrfs-specific in this documen
 
 **The btrfs snapshotter is optional.** Overlayfs is fully supported on btrfs and remains the
 default (§3.3); enabling the btrfs snapshotter only adds subvolume snapshots of individual
-container layers (§3.3.3). The measured plugin status on this host shows both `overlayfs` and
+container layers (§3.3.3). The measured plugin status on the btrfs host shows both `overlayfs` and
 `btrfs` as `ok`.
 
 | Path | Subvolume | Mount options | Why |
@@ -1400,7 +1414,7 @@ findmnt -no TARGET,OPTIONS /var/lib/containerd
 A subvolume may be mounted at its own path — that is how it gets options that differ from
 `/` (measured).
 
-State of the deployed host: the rootful store currently lives on the root subvolume `@`
+State of the btrfs host: the rootful store currently lives on the root subvolume `@`
 (already compressed with zstd, but with `relatime` and no dedicated subvolume). The layout
 above is the recommended target and §12.5 is the migration; the rootless store (§12.3) and
 the k3s datadir (K3S.md §8) already are dedicated subvolumes.
@@ -1475,7 +1489,7 @@ sudo mv /var/lib/containerd.new /var/lib/containerd
 sudo systemctl start containerd && sudo systemctl start k3s
 ```
 
-Run on the keeper's direction on a scratch store on the deployed host (not a `disposable: true` target): moved subvolumes stayed subvolumes (`btrfs subvolume show`
+Run on the keeper's direction on a scratch store on the btrfs host (not a `disposable: true` target): moved subvolumes stayed subvolumes (`btrfs subvolume show`
 succeeds, layer files intact), the copy kept content store and metadata, and the migrated
 store served containers normally.
 
@@ -1496,7 +1510,7 @@ store served containers normally.
 
 ## 13. XFS layout
 
-The XFS deployment is a **single XFS root filesystem** — no separate device, no LVM, no
+The XFS host has a **single XFS root filesystem** — no separate device, no LVM, no
 extra partition. Everything runs on that one filesystem:
 
 | Path | Where | Notes |
@@ -1505,7 +1519,7 @@ extra partition. Everything runs on that one filesystem:
 | `/var/lib/rancher/k3s` | directory on the XFS root | cluster state + local-path storage |
 | `~/.local/share/containerd` | directory on the XFS root | rootless store |
 
-Verify the filesystem (measured on the deployed host: one disk, `sda1` mounted at `/`):
+Verify the filesystem (measured on the XFS host: one disk, `sda1` mounted at `/`):
 
 ```sh
 findmnt -no SOURCE,FSTYPE,OPTIONS /        # /dev/sda1 xfs rw,noatime,inode64,…
@@ -1514,7 +1528,7 @@ xfs_info / | grep -E 'reflink|ftype'       # reflink=1  ftype=1
 
 `ftype=1` is required for overlayfs; `noatime` removes atime writes. Nothing needs to be
 created or mounted: containerd writes its store on the root filesystem. Measured snapshotter
-status on this host: `overlayfs` and `native` are `ok`; `btrfs` and `zfs` are `skip`.
+status on the XFS host: `overlayfs` and `native` are `ok`; `btrfs` and `zfs` are `skip`.
 
 ### 13.1 Reflink snapshot and revert (measured)
 
@@ -1525,7 +1539,7 @@ sudo cp -a --reflink=always /var/lib/containerd /var/lib/containerd-A
 ```
 
 The store-level procedure (stop services, snapshot, swap back) is §3.3.4; the k3s datadir
-procedure is K3S.md §10.2. Measured on the deployed host: an 810 MiB store snapshot took
+procedure is K3S.md §10.2. Measured on the XFS host: an 810 MiB store snapshot took
 **1.7 s** and added **2 MiB** of disk usage; an image removed after the snapshot was back
 after the revert and the node returned `Ready`; a k3s datadir reflink copy took **0.07 s**.
 
@@ -1534,14 +1548,14 @@ snapshotter works in a user namespace (measured: `nerdctl run` returns `ok`), an
 reflink copy can snapshot that store while the rootless daemon is stopped.
 
 Durability: reflink copies share the same filesystem, so they protect against in-place
-damage only. For off-host backups use the §10 image/volume exports and the §6.2
-`sqlite3 .backup` + `storage.tar.gz` pair (K3S.md §6.2).
+damage only. For off-host backups use the §10 image/volume exports and the
+`sqlite3 .backup` + `storage.tar.gz` pair of K3S.md §6.2.
 
 ## 14. GPU devices
 
 Two mechanisms: vendor-neutral DRM/render devices (`/dev/dri`, `/dev/kfd`) passed with
 `--device`, and NVIDIA GPUs through the NVIDIA Container Toolkit (nct) with a runtime handler
-or CDI. Measured on the deployed host (NVIDIA RTX 4080 SUPER, driver 615.78.08, plus an AMD
+or CDI. Measured on one of the measured hosts (NVIDIA RTX 4080 SUPER, driver 615.78.08, plus an AMD
 Radeon 610M iGPU).
 
 ### 14.1 DRM/render devices (`/dev/dri`, `/dev/kfd`)

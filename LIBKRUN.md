@@ -4,6 +4,12 @@ libkrun's virtio device model, and how to set up and use **virtio-vsock** and **
 (Transparent Socket Impersonation) — on a Linux host, both through crun's `krun` mode and
 through libkrun's C API directly.
 
+This is one of charly's host references. It is for whoever prepares a host for charly's
+containerd substrate, and for whoever writes a libkrun launcher in C; "you" on this page is
+either reader. [IMAGES.md](IMAGES.md) specifies the images that prepare such a host. Appendix B
+lists the versions of the host its measured test log comes from; the page names no other
+measured host.
+
 Baseline: libkrun 1.19.6 + libkrunfw 5.6.2 (guest kernel 6.12.109), crun 1.30.1 with
 libkrun support, Linux host with `/dev/kvm`, cgroup v2, systemd. See §10 for the two
 version bounds that are load-bearing.
@@ -340,7 +346,7 @@ A microVM's writable layer is a containerd snapshot — the guest rootfs is that
 shared over virtio-fs — so the btrfs layout of CONTAINERD.md §12 applies to the store that
 holds the guest rootfs. **The btrfs snapshotter is optional**: krun uses overlayfs (see
 §7 above), and enabling the btrfs snapshotter only adds subvolume
-snapshots of individual layers (CONTAINERD.md §12.4). The store on its own subvolume is what gives the
+snapshots of individual layers (CONTAINERD.md §3.3.3). The store on its own subvolume is what gives the
 store-level snapshot of CONTAINERD.md §3.3.4. Nothing is libkrun-specific; the guest kernel and initrd come
 from libkrunfw and are unaffected by the host filesystem.
 
@@ -359,7 +365,8 @@ libkrun entry points: `krun_set_vm_config`, `krun_set_gpu_options` and `krun_sta
 libkrun `main` (the 2.0 API rewrite) removes them, so a crun built against `main` cannot
 resolve them. Pin libkrun to the 1.x line; the
 baseline in this file is 1.19.6. Source read: crun `src/libcrun/handlers/krun.c` and
-libkrun `main` (RDD7 S3, B.5).
+libkrun `main` (RDD7 S3, B.5 — two measurements of a numbered set of Risk Driven Development
+measurements; IMAGES.md says what the sets are).
 
 **crun 1.30.1 cannot start passt, and passt is what in-guest CRIU needs.** Measured:
 `HANDLER_CONFIGURE_AFTER_MOUNTS: start passt` fails with rc 1, so a krun guest gets no

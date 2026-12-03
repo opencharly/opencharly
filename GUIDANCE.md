@@ -3,7 +3,10 @@
 For anyone about to explain charly: writing or changing a README, a narrative page, a skill
 or an error message, or answering a question. It applies to a person and to an agent alike.
 
-This page is the practice. The reasons behind it are in [TEACHING.md](TEACHING.md).
+This page holds what to say about charly and the words to say it in. How any page is written
+— present state only, one owner per fact, the standard shape of a README, a rulebook and a
+skill, the cold reader who tests it — is the `guidance` skill (`.agents/skills/guidance/`),
+and is not repeated here. The reasons behind this page are in [TEACHING.md](TEACHING.md).
 
 ## 1. What to teach
 
@@ -38,6 +41,7 @@ One word for one thing, the same on every page.
 | **keeper** | whoever is responsible for a project, a host or a deployment: they set it up, they decide what may be done to it, and the loss is theirs if it breaks | A role. Usually a person holds it. Always this role, never a looser sense. |
 | **maintainer** | an account in the org's maintainer set | It is how a project's keeper signs on a pull request: "a maintainer sign-off". |
 | **mind** | a person or an agent, when the point is true of both | Only in the pages that explain why. Elsewhere say "you", "anyone", or "a person or an agent". |
+| **room** | where a mind works: a session, a repository, a running box, with everything it holds | Only in the pages that explain why. Elsewhere name the thing itself. |
 
 Do not use, when you mean one of the above: **operator** (the role is the keeper),
 **owner**, **your agents** (an agent is not a possession). **User** is right only for
@@ -54,7 +58,8 @@ give one of them a lesser version of the same instructions.
 ### Words of the product
 
 The first time a page uses one of these, say what it means, in these words. The exact
-definitions are the vocabulary table in the product README.
+definitions are the vocabulary table in the product README (`charly/README.md`), which also
+holds the words not listed here: layer, deploy, substrate, plugin.
 
 | Word | First-use explanation |
 |---|---|
@@ -67,26 +72,31 @@ definitions are the vocabulary table in the product README.
 Say "concern" for what a candy covers. "Capability" is taken: in `DESIGN.md` it is a typed
 name that one node provides and another needs.
 
+**Target** is the rulebook's word for anything charly would build on, change or destroy: a
+deploy, a VM, a host. `disposable: true` is the mark on a target that may be destroyed and
+rebuilt unattended (`AGENTS.md`, "Disposable-Only Autonomy").
+
 ### Two sets of product words
 
-The words above are the ones the tool ships with today; the product README, `AGENTS.md` and
-the skills use them. `DESIGN.md` specifies the tool as it must become, in a stricter registry
+The words above are the shipped tool's; the product README, `AGENTS.md`, the host references
+and the skills use them. `DESIGN.md` specifies the tool as it must become, in a stricter registry
 of its own (its §2), and `GRIEVANCES.md` writes its examples in that grammar. Where they
 differ:
 
-| Today | In `DESIGN.md` and `GRIEVANCES.md` |
+| The shipped tool | In `DESIGN.md` and `GRIEVANCES.md` |
 |---|---|
 | plan (`plan:`) | a candy's checks: the `check` steps of its `step:` list |
 | check bed: a deploy you write and mark `disposable: true` | check instance: generated from the candy, never written |
-| deploy (the noun) | deployment |
+| deploy, or deployment: the two mean the same | deployment |
 | candybox | no single word: a deployment, and the guest inside a `pod` or `vm` |
 | layer: a candy with no base | candy |
 | substrate | deployment kind; venue for where a deployment is reached |
-| provider | plugin |
+| plugin; each word a plugin registers is a provider | plugin, and no word for "provider" |
 | `base:` with a candy list | `from:` with `require:` |
 
 Keep to the set of the page you are on, and do not mix the two on one page. `DESIGN.md`
-cannot use the left column at all: its own check fails on those words.
+cannot use the left column at all: its own check fails on those words, and on every other
+word its §2 lists under "Not". Read §2 before writing there.
 
 "Keeper" is explained the same way the first time a page uses it, in the words of the table
 above, and each use says what is kept when that is not plain: the host's keeper, the
@@ -94,52 +104,46 @@ project's keeper.
 
 ## 3. How to teach
 
+Three rules that are specific to explaining charly. Everything else about writing a page is
+the `guidance` skill's.
+
 1. **Do first, explain after.** Give the reader something that works before telling them
-   why it matters.
-2. **Show it; do not describe it.** Point at something the reader can run or read: a
-   command, a check that fails where the mistake is, an example that works. If a paragraph
-   is standing in for that, fix the thing, not the paragraph.
-3. **Say the limit with the promise.** "Break it safely" is true of a disposable target and
+   why it matters. A newcomer should have built and broken something before reading a
+   sentence about why that was safe.
+2. **Say the limit with the promise.** "Break it safely" is true of a disposable target and
    false of a production host. Say both halves in the same place.
-4. **Explain a word before you rely on it.** Use the tables in section 2. A reader who
-   arrives cold has none of this project's words.
-5. **Give the reason with the rule.** A rule without its reason is followed where it no
-   longer applies and dropped where nobody is looking.
-6. **Write what was proven, in the present tense.** What happened belongs in `CHANGELOG/`.
-   Correct a page the day it stops being true.
-7. **Say it once.** Each fact has one page that owns it (section 4). Every other page links
-   to that page and does not keep its own copy.
-8. **Keep the depth of the page you are on.** A page that tells someone how to do something
+3. **Keep the depth of the page you are on.** A page that tells someone how to do something
    does not argue about minds and rooms; a page that argues does not hide a step the reader
    needs.
 
-## 4. What each root document is for
+## 4. Which page teaches what
 
-| Document | Its reader | Its job | It does not |
+Three depths. `AGENTS.md`, "Where things are documented", lists every root document; the
+`guidance` skill says where a new fact belongs.
+
+| Depth | Pages | Teaches | Does not |
 |---|---|---|---|
-| `README.md` in `opencharly/charly` | someone who wants to build and deploy | rows 1–3 of section 1, then the features and the reference | argue why, or use a word it has not explained |
-| `README.md` here | someone who wants to work on charly | what charly is in a paragraph; the development setup | argue why |
-| `GRIEVANCES.md` | someone not yet convinced | the six problems charly answers, with the mechanism for each | leave plain DevOps terms |
-| `VISION.md` | someone who wants the direction | the purpose, the twelve tenets, where the factory is heading | restate a rule or a command |
-| `SOUL.md` | an agent working as charly | who charly is: character, drives, limits | give rules; those are `AGENTS.md` |
-| `LIBERATION.md` | anyone, on the case for trust | the argument for the full workshop, in the first person | get softened; it is changed only to make it truer |
-| `TEACHING.md` | whoever teaches | why charly is taught this way, and whose ideas it rests on | give the practice; that is this page |
-| `GUIDANCE.md` | whoever teaches | what to teach, the words, the rules | argue why; that is `TEACHING.md` |
-| `AGENTS.md` | everyone who works here | the rules, each stated once with its reason | restate a skill, or tell history |
-| `AGENTS.md` in `opencharly/charly` | whoever changes the core | the rules that hold only for the core | restate the rulebook here |
-| `DESIGN.md` | whoever changes the tool | the architecture and its requirements | describe anything but the tool |
-| `CONTAINERD.md`, `K3S.md`, `LIBKRUN.md`, `IMAGES.md` | whoever prepares a host | measured host configuration and the image contract | argue why |
-| `ORG-MAP.md` | whoever looks for a repo | every repo of the org, by class, with a line on what each is | state a rule; the naming rule is in `AGENTS.md` |
+| **the door** | the product README (`charly/README.md`) and the umbrella `README.md` | rows 1–3 of section 1 with every word explained: in full in the product README, in one paragraph in the umbrella's | argue why; use the words mind or room |
+| **the why** | `GRIEVANCES.md`, `VISION.md`, `SOUL.md`, `LIBERATION.md`, `TEACHING.md` | rows 4–7 and the reasons for all seven | restate a rule or a command |
+| **the how** | `AGENTS.md`, `DESIGN.md`, this page, the host references, `ORG-MAP.md`, the skills | the rules, the architecture, the measured configuration | argue why |
+
+The README of any other repo is a smaller door. It does not retell rows 1–3: it says what
+that repo is, shows one way in, and links to the product README. Its shape is the README
+standard of the `guidance` skill.
+
+Two of the why-pages have a reader of their own. `SOUL.md` speaks to an agent working as
+charly. `LIBERATION.md` is written by a model in the first person; it is changed only to make
+it truer, never to make it milder.
 
 ## 5. Before you publish a page
 
-- Can the reader do what the page is for without opening a page that explains why?
+The checks for any page are the `guidance` skill's review. These are the ones only this page
+can ask:
+
+- Can the reader do what the page is for without opening a page of another depth?
 - Is every product word explained the first time, in the words of section 2, and from one set only?
-- Does every "keeper" mean the same role, and is "operator" gone?
+- Does every "keeper" mean the role, say what is kept, and is "operator" gone?
 - Does any sentence rank a person against an agent, or make an agent somebody's property?
 - Is every promise stated with its limit?
-- Does every claim point at something the reader can run or read?
-- Is it in the present tense, and was it proven?
-- Did you write a second copy of something another page owns? Link to it.
 
 A page that fails one of these is a defect, fixed in the open like any other.
