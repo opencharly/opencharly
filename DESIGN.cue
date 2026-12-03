@@ -1248,7 +1248,7 @@ _#TopNode: {for k, r in _deploymentKind if len(r.top) > 0 {(k): {
 	cache?:                    or(_buildCacheWord)    // where the build cache is kept between builds
 	daemon?:                   #Opaque                // S10: the build daemon's own settings, typed by the build plugin
 }
-_buildCache: {image: {}, registry: {}, gha: {}, none: {}} @vocab(build)
+_buildCache: {image: {}, registry: {}, ci: {}, none: {}} @vocab(build) // `ci`: the CI runner's own cache, which the build plugin maps to its daemon's backend (D-NAME-3)
 _buildCacheWord: [for w, _ in _buildCache {w}]
 // D-STORE-16: the operations plugin's own section of the local document — what `charly clean` keeps.
 #OperationsSection: {
