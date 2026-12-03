@@ -210,7 +210,7 @@ plugin; it reaches core through the host service (§4.6) and other plugins throu
 | D-SPEC-1 | `spec` contains the §10.2 packages and the code generated from them; no mechanism, no hand-written logic beyond behaviour methods on generated types. |
 | D-SDK-1 | `sdk` contains `Serve` (the one plugin entrypoint, D-PROTO-1), the role interfaces, the typed host client, the protocol conformance harness (§4.7), and the shared mechanisms: executors (shell, ssh, container), the store (§20), locks, readiness waits, matchers, repository fetching, CalVer, check sessions and recording. |
 | D-SDK-2 | `sdk` contains no domain logic or domain type; each package owns one mechanism, has no package-level mutable state, and has tests that fail without it. |
-| D-CORE-1 | Core consists of: the CLI shell and its commands (§3.1), the loader and linker (§11–§12), the registry, one gRPC transport, schema composition and validation, the capability solver (§8), the stage driver (§14.3), the venue accesses (§17.7), leases, the store instance (built on the sdk store, §20) and its registry view, the protocol and host service (§4.3–§4.6), and the MCP server. |
+| D-CORE-1 | Core consists of: the CLI shell and its commands (§3.1), the loader and linker (§11–§12), its defaults resolver (D-DEF-3) included, the registry, one gRPC transport, schema composition and validation, the capability solver (§8), the stage driver (§14.3), the venue accesses (§17.7), leases, the store instance (built on the sdk store, §20) and its registry view, the protocol and host service (§4.3–§4.6), and the MCP server. |
 | D-CORE-2 | Core contains no domain data and no kind, verb or capability-type word. Its words are the directives, the intents, the phases, the modifiers and step-level matchers, the role words, and the command words §3.1 assigns to it. |
 | D-CORE-3 | Core uses no package-level singletons, no `os.Setenv`, no re-execution of its own binary and no fallback branch. |
 | D-CORE-4 | Which plugins a release binary embeds is packaging data (`release.yml`), an optimization only: an embedded plugin runs only when a project declares that exact module, release and digest. |
@@ -226,7 +226,7 @@ architecture, not a part of it. A new plugin adds rows; it never changes core's.
 
 | Concept or word | Owner |
 |---|---|
-| directives, intents, phases, modifiers and step-level matchers, node tree, linking, the namespace table and name resolution (D-LOAD-6), registry, solver, leases, the store instance and its read-only image-registry view (D-STORE-10), the venue accesses (§17.7), the protocol (§4.3–§4.6), the host service, deployment locks, the role words, the MCP server | core |
+| directives, intents, phases, modifiers and step-level matchers, node tree, linking and the defaults chain (D-DEF-3), the namespace table and name resolution (D-LOAD-6), registry, solver, leases, the store instance and its read-only image-registry view (D-STORE-10), the venue accesses (§17.7), the protocol (§4.3–§4.6), the host service, deployment locks, the role words, the MCP server | core |
 | the `box` and deployment commands of §22, `migrate`, `registry`, `version`, `help`, `mcp serve` (which of them write authored files is D-CLI-2) | core |
 | the candy body, boxes, sources, the IR and its actions, artifact builds through the one builder (§14.3), the `os`, `init` and `builder` kinds | build plugin |
 | `pod` (and its grants, its venue, its captures, the container-engine driver rows `podman`, `docker`, `containerd`) | container plugin |
@@ -954,7 +954,7 @@ positions; every diagnostic carries its `file:line`.
 | 1 | Read | the project root, its `discover:` documents and its `import:` closure (each fetched into the store by digest) → documents, and the **namespace table** (`import:` key → the repository reference it binds, at its pinned release) — established FIRST, because a namespaced reference resolves through it and nothing else (D-LOAD-6) | core |
 | 2 | Register | the `plugin:` declarations of the project and its imports → each plugin's manifest and CUE module, read as data → the registry | core |
 | 3 | Parse | documents + registry → node tree, each node dispatched to its definition by its tags (§11.2, D-LOAD-5) | core |
-| 4 | Link | node tree + the `@ref` attributes and type-table `ref` lists of the composed schema (S9) → the reference graph, checked and topologically ordered (§12.1) | core |
+| 4 | Link | node tree + the `@ref` attributes and type-table `ref` lists of the composed schema (S9) → the reference graph, checked and topologically ordered, and every node's fields resolved along the defaults chain (§12.1, D-DEF-3) | core |
 | 5 | Validate | linked nodes + composed schema → diagnostics (§12.2) | core + kind plugins |
 | 6 | Resolve | linked nodes, in reference order → resolved project (§12.3) | kind plugins + core solver |
 
@@ -999,6 +999,8 @@ Stages 1–5 execute no command and expand no variable; the only plugin code the
 2. Core checks every edge against the kinds the attribute admits (D-VAL-2) and the whole graph
    for cycles (D-VAL-3).
 3. The graph orders validation and resolution: a node is handled after every node it references.
+4. In that order, core resolves every node's fields along the defaults chain (§14.5, D-DEF-3), so
+   validation, resolution and every plugin call see resolved values and never a `default:` to apply.
 
 ### 12.2 Validation
 
@@ -1010,7 +1012,7 @@ Stages 1–5 execute no command and expand no variable; the only plugin code the
 
 ### 12.3 Resolution
 
-1. In reference order, each kind's `resolve` returns the node's resolved value and digest.
+1. In reference order, each kind's `resolve`, given the node with its defaults already applied (§12.1), returns the node's resolved value and digest.
 2. The solver binds every `need:` (§8).
 3. The resolved project is a table: identity → (kind, resolved value, digest).
 
@@ -1221,7 +1223,7 @@ fields apply to every entry that does not name them, and, in a map that covers a
 endpoints a stack provides, the mount points it declares), to every declared entry. `default` is
 therefore never a user's name.
 
-A deployment's value for a field is resolved once, by one function, most specific first: a command-line
+A deployment's value for a field is resolved once, by one function in core's linker (D-DEF-3), most specific first: a command-line
 flag or environment override; the deployment's own field; the `default:` of the nodes it is written in,
 nearest first (a cluster for its workloads); its `from:` origin — a box's `default:`, or for an instance
 the deployment it is `from:` (D-DEP-9); the `default:` of the candies the box composes, nearest first;
@@ -1251,9 +1253,9 @@ def-web:
 
 | ID | Requirement |
 |---|---|
-| D-DEF-1 | A default is written `default`, and only so: no `<word>_default`, `default_<word>`, `defaults` block, boolean default flag or positional default exists. |
+| D-DEF-1 | A default is written `default`, and only so: no `<word>_default`, `default_<word>`, `defaults` block, boolean default flag or positional default exists. It reaches every schema and protocol shape, authored or not: a `defaults` map, a `has_default` flag beside a `default`, and a `default` word in a closed set standing for the absent value are each that same forbidden spelling, and the absent field is the default. A foreign system's own notion that only shares the word — git's default branch — is not a default, and is named for what it is (D-NAME-3). |
 | D-DEF-2 | A node `default:` is a `#NodeDefault`: a partial of the fields a `pod` or `vm` writes; a document's is a `#DocumentDefault`, which adds the one document-level host-bound value, `image_registry` (D-CANDY-10). It never defaults identity or authorization — `from`, `connect`, `disposable`, `preemptible`, `ephemeral` — and a value the governed node cannot write itself is a policy of its owner, never a default. |
-| D-DEF-3 | One function resolves every field in the order above, and every plugin calls it; no plugin keeps a precedence chain of its own. |
+| D-DEF-3 | One function, in core's linker, resolves every field in the order above before any plugin sees the node; a plugin receives resolved values and keeps no precedence chain of its own. The function is generic: it merges the node's own fields with each step's `default:` partial by the composed schema's shape — maps per key, lists of named entries per name, any other value replaced, an explicit `null` clearing (D-DEF-5) — and names no kind, verb or capability word (D-CORE-2). It is part of linking, which D-LAW-3 gives to core, not a concrete behaviour of a kind. |
 | D-DEF-4 | The key `default` in a map of named entries is that map's entry default; it is reserved, and no user name may be `default`. |
 | D-DEF-5 | An explicit `null` clears the value a less specific step supplied, for any field. |
 
