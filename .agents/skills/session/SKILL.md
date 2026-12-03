@@ -114,6 +114,7 @@ continues in a new goal sized to it, with the ledger current.
 |---|---|---|
 | You are about to write a summary and end the turn | The ledger still has an actionable entry | Do the entry |
 | A stop is refused by the harness's stop control | Something you own is unwatched, unanswered or not closed out | Run the command it prints |
+| The stop control says an item is unwatched right after you armed the watcher | The watcher records its items once it has read GitHub and printed its `ARM` lines | Wait for the `ARM` lines, then ask again |
 | After a compaction you do not know what is in flight | The ledger was kept in your head | Step 2: reconcile from GitHub, then read the ledger |
 | A wake arrives mid-task | — | Add it to the ledger, finish the step in hand if it is atomic, then act on the wake |
 | You want to ask "should I continue?" | It is not a question | Continue |
