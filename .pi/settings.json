@@ -7,7 +7,7 @@
     "./extensions/footer.ts"
   ],
   "packages": [
-    "git:github.com/opencharly/marketplace@v2026.336.2000"
+    "git:github.com/opencharly/marketplace@v2026.337.0142"
   ],
   "theme": "dark",
   "compaction": {
