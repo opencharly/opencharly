@@ -115,6 +115,7 @@ forms included). A registered term has one meaning; a second meaning gets its ow
 | **volume** | a `volume` node: a named store of bytes with its own lifecycle, which deployments mount (§17.8) | — |
 | **mount** | a deployment's use of a volume at a guest path; a candy declares a **mount point** (§17.8) | — |
 | **instance** | a deployment `from:` another deployment (D-DEP-9) | — |
+| **check instance** | the ephemeral deployment `check_<entry>` that `charly check run` generates from one entry of a candy's `on:`, realizes, checks and removes (§16.7) | bed, roster |
 | **local document** | the machine's own `charly.yml`, the one place its host fields and host-bound values are written (§20) | — |
 | **default** | what applies where nothing more specific names a value: a `default` field or map entry (§14.5) | — |
 | **capture** | a box whose `from:` names a deployment: that deployment's checked state | snapshot, golden image |
@@ -132,7 +133,7 @@ forms included). A registered term has one meaning; a second meaning gets its ow
 | **step** | one entry of a `step:` list: one intent, its verb, modifiers | plan, feature |
 | **intent** | a step's kind of work: `run`, `check`, `harness_run`, `harness_check` | — |
 | **pipeline** | a `pipeline` node: the one workflow kind, a named set of stages run in the host venue (§15.1) | task |
-| **stage** | one entry of a pipeline: steps, another pipeline, deployments to check, or a question to the operator | — |
+| **stage** | one entry of a pipeline: steps, another pipeline, deployments to check, candies to check, or a question to the operator | — |
 | **phase** | what a check observes: `artifact` (the built artifact, in an instance that runs nothing), `ready` (a realized deployment, as the readiness condition its realization waits on, D-LAW-5) or `deployment` (a realized deployment once it is ready) (§16.5) | — |
 | **verb** | the operation a step performs or observes: a **fact verb** (`command`, `file`, …) or a **protocol verb** (`http`, `display`, …) (§23) | probe |
 | **operation** | one of a multi-operation verb's choices (`kube: {node: …}`) | — |
@@ -1023,7 +1024,7 @@ owner's tests.
 | ID | Rule | Owner | Design check |
 |---|---|---|---|
 | D-VAL-1 | A `check:` step is optional: a candy with content and no check is valid, and no loader, validator or build rejects it for having none. A candy's checks, when it has them, are its acceptance; a candy without them is proven only by the checks of the stacks that compose it. | build plugin | — |
-| D-VAL-2 | Every reference names a node of a kind its `@ref` attribute admits: `from:` of a candy names a source, box, `pod` or `vm` (a capture); `from:` of a `pod` or `vm` a box or source; `require:` candies; a source's `os:` an `os` node; an `os` node's inits `init` nodes; a bootstrap `builder` a `builder` node; a builder's `box` boxes; `build_with` `builder` nodes; `harness` references `harness` nodes; a stage's `deployment` and a check's `on: {node}` name `pod`, `vm`, `local` or `kubernetes` nodes, and a stage's `pipeline` a `pipeline` node. A namespaced reference resolves through its import. | core | `rules.cue` **Its proof is split:** this row is the **local** half, proven by `rules.cue` and fired only for a reference that is not namespaced; the **namespaced** half is D-VAL-9, proven by core's tests because the examples carry no second repository. |
+| D-VAL-2 | Every reference names a node of a kind its `@ref` attribute admits: `from:` of a candy names a source, box, `pod` or `vm` (a capture); `from:` of a `pod` or `vm` a box or source; `require:` candies; a source's `os:` an `os` node; an `os` node's inits `init` nodes; a bootstrap `builder` a `builder` node; a builder's `box` boxes; `build_with` `builder` nodes; `harness` references `harness` nodes; a stage's `deployment` names `pod`, `vm`, `local` or `kubernetes` nodes; a check's `on: {node}` and each `node` of a candy's `on:` name a box or a `pod`, `vm`, `local` or `kubernetes` node; a stage's `candy` names candies or boxes, and a stage's `pipeline` a `pipeline` node. A namespaced reference resolves through its import. | core | `rules.cue` **Its proof is split:** this row is the **local** half, proven by `rules.cue` and fired only for a reference that is not namespaced; the **namespaced** half is D-VAL-9, proven by core's tests because the examples carry no second repository. |
 | D-VAL-3 | References form no cycle. | core | — |
 | D-VAL-4 | Namespaces and top-level node names are disjoint. | core | `rules.cue` |
 | D-VAL-5 | One release per repository across a load, imports of imports included. | core | — |
@@ -1041,6 +1042,7 @@ owner's tests.
 | D-VAL-17 | A `mount` entry whose key names no declared mount point states its `path`; a `name` mount carries no `type` or `host`; a `name` and a guest-side `volume` node of one deployment never share a name. The error names the deployment and the mount. | container plugin, machine plugin | — |
 | D-VAL-18 | Two mounts that take a writer's lease on one `exclusive` volume are an error naming both deployments; distinct volumes placed at one host path are an error naming both volumes and the path. | container plugin, machine plugin | — |
 | D-VAL-19 | A source that a box, `pod` or `vm` starts from names an `os` (D-SRC-2); only a volume may start from a source without one. | build plugin | `rules.cue` |
+| D-VAL-20 | Each `node` of a candy's `on:` names a top-level node charly creates: a box, or a `pod`, `vm` or `kubernetes` node written without `connect:`. A connected node — a top-level `local` among them — or an inner node is an error naming the candy and the entry (D-CHK-1). | check plugin | `rules.cue` |
 
 The other requirements that need the whole load are stated where their concept lives and checked
 by core: a name defined twice (§11.2 rule 2), an undeclared or unused plugin word (D-PLUG-4,
@@ -1431,7 +1433,7 @@ release:
 
 | ID | Requirement |
 |---|---|
-| D-FLOW-1 | A pipeline is a named set of stages run in the host venue, ordered by `after:`. A stage does exactly one thing (`#StageAlt`) — runs steps, runs another pipeline, realizes deployments and runs their checks, or asks the operator — and may run once per item of the list a parameter holds (`lane:`), with at most `concurrency:` lanes or deployments at once. A stage's steps observe the host venue, so their checks are deployment checks (§16.5). A pipeline's parameters are its needs and uses (§8). A stage's condition is a matcher per parameter (`when:`), never an expression; a gate over deployments, an agent loop over a run and an approval are stages, never fields of their own. That one runner is what a declared `schedule:` fires: a due `cron:` starts `charly pipeline run <name>`, never a second runner or engine, and maintaining the schedule is CLI maintenance. An ask is a stage whose answer is part of the flow (D-FLOW-3). |
+| D-FLOW-1 | A pipeline is a named set of stages run in the host venue, ordered by `after:`. A stage does exactly one thing (`#StageAlt`) — runs steps, runs another pipeline, realizes deployments and runs their checks, checks candies on their check instances (D-CHK-3), or asks the operator — and may run once per item of the list a parameter holds (`lane:`), with at most `concurrency:` lanes or deployments at once. A stage's steps observe the host venue, so their checks are deployment checks (§16.5). A pipeline's parameters are its needs and uses (§8). A stage's condition is a matcher per parameter (`when:`), never an expression; a gate over deployments, an agent loop over a run and an approval are stages, never fields of their own. That one runner is what a declared `schedule:` fires: a due `cron:` starts `charly pipeline run <name>`, never a second runner or engine, and maintaining the schedule is CLI maintenance. An ask is a stage whose answer is part of the flow (D-FLOW-3). |
 | D-FLOW-2 | A stage's `attempt:` is a declared, bounded count and the only repetition of a stage; it never repeats a failed plugin call (D-PROTO-7) and is never blind (D-LAW-5). |
 | D-FLOW-3 | An ask is answered. `#StageAsk` carries an answer channel (`#Answer`): the response contract (`expect:`, a matcher, D-VERB-3) a response must satisfy to be `granted`, and the outcome that applies when nobody answers (`unanswered:`, `refused` by default). A run that reaches an ask waits in `paused`; `charly pipeline resume <name>` supplies the answer, which settles the gate on one of `_answer`'s outcome words — `granted` carries the run on, `refused` and `cancelled` fail the stage under its `on_error:`. `paused` is a state, never a `transition` target, because a run is paused by asking and resumes by answering; `resume` answers a gate and is never a step verb (D-VERB-1). |
 
@@ -1445,6 +1447,7 @@ release:
 | `description` | what the candy is and what its steps prove (required) |
 | `from` | boxes only: the starting point (§14.1) |
 | `step` | the candy's steps |
+| `on` | the entries its checks run on — boxes, `pod`, `vm` and created `kubernetes` nodes, or `host` — each realized as a check instance by `charly check run` (D-CHK-1) |
 | `require` | candies this one is built from, by reference: each a whole concern with its own packages, files, services, per-OS names and checks (D-CANDY-2) |
 | `need` | capabilities that MUST be set (§8); a `parameter` it needs is a bounded choice (D-SCH-7) |
 | `use` | capabilities that CAN be set (§8); a `parameter` it uses is a bounded choice with a default |
@@ -1454,7 +1457,7 @@ release:
 | `file` | files by literal absolute path, one effect each |
 | `package_repo` | package repositories by name |
 | `path_append` | directories appended to `PATH` |
-| `var` | a candy's declared variables, `NAME` (an uppercase identifier) to value; a step's `${NAME}` is substituted from `var` ∪ the auto-exported set (§11), and the same map rides the candy's metadata so a bed's runner can supply it |
+| `var` | a candy's declared variables, `NAME` (an uppercase identifier) to value; a step's `${NAME}` is substituted from `var` ∪ the auto-exported set (§11), and the same map rides the candy's metadata so a check instance's runner can supply it |
 | `service` | services by name |
 | `user` | users by name |
 | `mount` | mount points by name, each with its guest `path`, the `lease` mode a writer takes, whether this box writes it, and how its volume is filled (`pull`) (D-VOL-1) |
@@ -1865,6 +1868,64 @@ mount:
 | D-CANDY-8 | An artifact carries exactly the labels of the `#Labels` table, each the OCI label `ai.opencharly.<word>` of its word and each value the JSON encoding of that concern's authoring definition; a concern the stack does not have has no label, and no other `ai.opencharly.` label exists. The `mount` label carries the declared mount points (`#LabelMount`), each entry carrying the name, guest path, `lease` and `writable`. |
 | D-CANDY-9 | A label carries checks only (`#LabelStep`): the install steps are already in the artifact. The build writes every check's phase out, the default of D-VERB-7 included, so reading a label needs neither the project nor the defaults. |
 
+### 16.7 Check instances
+
+A candy's checks run on the deployments its `on:` names, and on nothing else. Each entry is a
+`#CheckOn`: a box, realized on its own; a `pod`, a `vm` or a created `kubernetes` node, together
+with its inner and beside nodes; or `host`, which realizes nothing and runs the checks in the host
+venue. `charly check run <candy>` turns every entry into a **check instance** — an ordinary
+deployment it generates, realizes, checks and removes — so a check never runs against, changes or
+removes the deployment it names, and no repository writes a deployment for its checks alone.
+
+The instance of an entry `<entry>` is the node `check_<entry>`, generated as if it were written:
+
+| Entry | The generated node |
+|---|---|
+| a box | `check_<entry>: {<kind>: {from: <entry>, ephemeral: {ttl: <run>}, publish: {default: {port: auto}}}}`, where `<kind>` is `pod` when the box's `os` produces the image form and `vm` otherwise (D-VAL-6) |
+| a `pod` or `vm` | `check_<entry>: {<kind>: {from: <entry>, ephemeral: {ttl: <run>}, publish: {default: {port: auto}}}}`, an instance of the entry (D-DEP-9) |
+| a created `kubernetes` | `check_<entry>: {kubernetes: {<the entry's body>, ephemeral: {ttl: <run>}}}`: a copy of the cluster and its workloads, because only a `pod` or `vm` has an instance form (D-DEP-9); each workload publishes `auto` |
+| `host` | none: the checks run in the host venue |
+
+`<run>` is the run's own deadline. The `_` in `check_` is a separator no user name admits
+(D-NAME-2), so a check instance never shares an identity, a foreign name (D-NEST-4) or an implicit
+volume with a node a document writes.
+
+<!-- example: check-instances uses-context -->
+```yaml
+shell-search:
+    description: Ripgrep in the shell, checked on the box alone, as a pod and as a VM.
+    require: [devtool.ripgrep]
+    on:
+        - node: web-shell
+        - node: web-shell-pod
+        - node: web-shell-vm
+    step:
+        - check: ripgrep runs
+          command: rg --version
+        - check: sshd answers in the VM guest
+          on: {node: web-shell-vm}
+          port: {port: 22}
+
+candy-checks:
+    pipeline:
+        description: Every candy's checks, on their check instances, two candies at a time.
+        stage:
+            candies:
+                candy: [shell-search, web-server]
+                concurrency: 2
+```
+
+`charly check run shell-search` realizes `check_web-shell` as a pod from the box,
+`check_web-shell-pod` and `check_web-shell-vm` as instances of the two deployments, runs the first
+check in all three and the second only in `check_web-shell-vm`, and removes all three whether the
+checks pass or fail.
+
+| ID | Requirement |
+|---|---|
+| D-CHK-1 | A candy's `on:` names the deployments its checks run on, each a `#CheckOn`: a box, realized in the form its `os` produces; a `pod`, a `vm` or a created `kubernetes` node, with its inner and beside nodes; or `host`, which realizes nothing. A connected node (`connect:`) is refused, because charly does not realize it (D-VAL-20). `on:` is optional (D-VAL-1): a candy without it is checked by the stacks that compose it. |
+| D-CHK-2 | `charly check run <candy>` generates, for each entry of its `on:`, the check instance `check_<entry>` of the table above, realizes it, runs the candy's checks in it, and removes it whether they pass or fail. The instance is written to no document and recorded only in state (D-DOC-4); it is `ephemeral`, so disposable (D-DEP-3), and the identity-bound values of the deployment it is `from:` — a pinned published `port`, the implicit volume nodes — are its own, never inherited (D-DEP-9). A named volume it mounts is the entry's, under that volume's own lease (D-VOL-6). |
+| D-CHK-3 | A check step without `on:` runs in the root of each entry's check instance; a step whose `on:` names a node runs only in the check instance of the entry that is that node or holds it as an inner or beside node, in that node's venue there. Checking several candies is a pipeline stage that names them (`candy:`, D-FLOW-1), at most `concurrency:` candies at once; there is no other set of checks. |
+
 ## 17. Deployments
 
 ### 17.1 Deployment kinds
@@ -1923,7 +1984,7 @@ with its kind's `create` fields, or connected through one venue of `#VenueAlt` i
 |---|---|
 | D-DEP-1 | `pod` and `vm` are written identically: the same `from:`, fields, inner nodes and captures. A pattern that works on one and not the other is a defect in the plugins, never a documented limitation; what differs between them is driver data (D-DRV-3) and the `os` boot content (§16.4). A workload that is a guest of a cluster says where it lands: its own `placement`, with the cluster's `default:` applying where it names none (§14.5) — so the placement of a `vm` written inside a `kubernetes` body is the `vm`'s to state, not only the cluster's. |
 | D-DEP-2 | A `pod`, `vm` or `kubernetes` deployment takes no `require:`; content comes from the box, or from an inner `local` node applied to the running venue. |
-| D-DEP-3 | `disposable: true` is the only authorization for unattended destroy, rebuild, or apply-and-reverse; inner nodes inherit it and cannot widen it. An `ephemeral` deployment — one that must be removed when its time to live ends — is disposable by that declaration; nothing else implies `disposable`. |
+| D-DEP-3 | `disposable: true` is the only authorization for unattended destroy, rebuild, or apply-and-reverse; inner nodes inherit it and cannot widen it. An `ephemeral` deployment — one that must be removed when its time to live ends — is disposable by that declaration; nothing else implies `disposable`. A check instance is `ephemeral` (D-CHK-2), so it is disposable whatever the deployment it is `from:` declares, and that authorization never reaches the deployment it is `from:`. |
 | D-DEP-4 | Core holds a deployment's lock for the whole of every command that mutates it (its argument definition declares `mutates: true`); every method the command calls runs under that one lock, and a second mutator fails immediately naming the holder. |
 | D-DEP-5 | Realized state (resolved ports and images, bindings, leases, reverse records, the kind's own records) lives in the state root (§20), written through `put` with a `state` key. |
 | D-DEP-6 | A deployment is either created where it is written — the default, with its kind's `create` fields — or connected (`connect:`), never both; which a kind admits at top level is its row's `top`, and an inner node is always created. |
@@ -2760,6 +2821,9 @@ hello-web:
             exec: python3 -m http.server 8080 --directory /srv/hello
     provide:
         endpoint: {http: {port: 8080, protocol: http}}
+    on:
+        - node: hello-pod
+        - node: hello-vm
     step:
         - check: the page is served
           http: {url: "http://127.0.0.1:8080/", body: {contains: hello from charly}}
@@ -2825,7 +2889,7 @@ hello-vm-next:
 
 ```bash
 charly box validate                 # the declared plugins, their words, and how each runs
-charly check run hello-pod          # realizes hello-pod and runs its checks
+charly check run hello-web          # realizes check_hello-pod and check_hello-vm, checks, removes them
 charly deploy add hello-vm-next     # realizes and captures hello-vm first if needed
 ```
 
@@ -3005,12 +3069,12 @@ sshd-account:
 |---|---|
 | D-VERB-1 | A verb observes and never changes state: a state change is a field (§14.4), and the one step that changes state is a `run:` step (D-VERB-5). Which verbs exist is D-VERB-6. |
 | D-VERB-2 | A verb shares its name with the field whose state it checks (`package`, `service`, `file`). |
-| D-VERB-3 | Step modifiers are defined once in `spec`: every step takes `id`, `run_as` and `timeout` (default `60s`); checks add `phase` (D-VERB-7), `retry` (`#Retry`: re-run the check while its result does not match, until a deadline or for a bounded number of attempts, `interval` apart, default `2s` — the same repetition a stage takes, D-FLOW-2), `on` (where the check runs: by default its deployment's venue, `{host: {}}` the host's, or `{node: …}` another deployment's), `exit_status` (default `0`), `stdout` and `stderr`. A matcher is exactly one comparison; `not` negates one and `json` applies one at a JSON path. |
+| D-VERB-3 | Step modifiers are defined once in `spec`: every step takes `id`, `run_as` and `timeout` (default `60s`); checks add `phase` (D-VERB-7), `retry` (`#Retry`: re-run the check while its result does not match, until a deadline or for a bounded number of attempts, `interval` apart, default `2s` — the same repetition a stage takes, D-FLOW-2), `on` (where the check runs: by default its deployment's venue, `{host: {}}` the host's, or `{node: …}` another node's — a box's is its check instance, D-CHK-3), `exit_status` (default `0`), `stdout` and `stderr`. A matcher is exactly one comparison; `not` negates one and `json` applies one at a JSON path. |
 | D-VERB-4 | A verb with several operations takes one operation key (`kube: {resource: …}`), never a `method:` string; operation inputs use plain field names, and a wait is the `retry` modifier, never an operation. |
 | D-VERB-5 | A step has exactly one intent, and the step table (`#StepAlt`) has one alternative per intent. A `run` step carries its `guard` and exactly one of its `command` or its `render` block, and no verb (D-VERB-1, D-IR-2); a `check` step carries exactly one verb (`#Verb`); `harness_run` and `harness_check` carry none, and a `harness_check` names the venue accesses it may read as `evidence`. |
 | D-VERB-6 | A verb is a fact verb or a protocol verb (`#FactVerbAlt`, `#ProtocolVerbAlt`), never both. An application's own checks are `http` with JSON-path matchers, `command`, or a namespaced verb of its non-first-party plugin (D-PLUG-7); a plugin's internal operation is an `api` method (D-ROLE-3), never a verb. |
 | D-VERB-7 | Only a check has a phase (§16.5). Each verb declares the phases it can observe: every fact verb observes an artifact and a deployment, because the artifact's instance starts the init and services it declares; only a protocol verb observes a deployment alone. A check's phase is `artifact` when its verb can observe one and `deployment` otherwise, unless the check writes `ready` or `deployment`; a `harness_check` observes a deployment. A phase the verb cannot observe is a load error. |
-| D-VERB-8 | An `http` check names either a `url` or an `endpoint` its stack provides. The endpoint form takes the scheme from the endpoint's `protocol`, and the host, port and path from its address, resolved where the check runs — the published host port when the check runs outside the deployment — so the address is written once, where the endpoint is provided (D-CAP-8). |
+| D-VERB-8 | An `http` check names either a `url` or an `endpoint` its stack provides. The endpoint form takes the scheme from the endpoint's `protocol`, and the host, port and path from its address, resolved where the check runs — the published host port when the check runs outside the deployment, which for a check instance is the port its `auto` publication leased (D-CHK-2) — so the address is written once, where the endpoint is provided (D-CAP-8). |
 
 ## 24. Repositories
 

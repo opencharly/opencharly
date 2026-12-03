@@ -210,11 +210,11 @@ vm create|start|stop|destroy|list	subcommand	—	merged	M5	§22	`deploy add`, `s
 kubevirt create|build|start|stop|restart|destroy|console|ssh|snapshot|migrate|gpu	subcommand	—	merged	M5	D-CLI-1	the same kind-neutral commands	Kong command tree
 check read|append	subcommand	—	merged	M7	§22	`check report`, `check note`	Kong command tree
 check plan	subcommand	—	merged	M7	§22	`check box`	Kong command tree
-check run-local	subcommand	—	merged	M7	§22	`check run` on a `local` deployment	Kong command tree
+check run-local	subcommand	—	merged	M7	§22	`check live` on a `local` deployment; a candy's checks on the host are `on: [{host: {}}]` (D-CHK-1)	Kong command tree
 check list-agent	subcommand	—	merged	M7	§22	`check list-harness`	Kong command tree
 check feature	subcommand	—	merged	M7	§22	`check harness`	Kong command tree
 check run --anchor	subcommand	—	merged	M5	D-CAPTURE-5	`restore` between runs	Kong command tree
-check-roster (a set of beds as one gate)	subcommand	—	merged	workflow	D-FLOW-1	a `pipeline` stage `deployment: […]` with `concurrency:`	Kong command tree
+check-roster (a set of beds as one gate)	subcommand	—	merged	workflow	D-CHK-3	a `pipeline` stage `candy: […]` with `concurrency:`, each candy checked on its check instances	Kong command tree
 iterate (an agent loop over a bed)	subcommand	—	merged	workflow	D-FLOW-1	a `pipeline` of `harness_run` stages	Kong command tree
 deploy path|show|status	subcommand	—	merged	M5	§22	`status --format json`	Kong command tree
 deploy reset	subcommand	—	merged	M5	§22	`deploy del` then `deploy add`	Kong command tree
