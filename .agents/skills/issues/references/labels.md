@@ -41,6 +41,7 @@ text, its open or closed state, its assignee and its coordination comments.
 | Value | The remedy |
 |---|---|
 | `type:fix` | corrects a named defect in existing behaviour, or a stated rule or design requirement the tree violates — including text that contradicts the tree |
+| `type:repo` | creates a repository the org does not have yet: the repo, its settings, its umbrella pin and its org-map row (`/charly-internals:repo-setup`); the category is the capability it will hold, and the content landed in it afterwards is its own issue |
 | `type:feat` | adds behaviour, coverage or a mechanism that does not exist; no defect is named |
 | `type:design` | amends `DESIGN.md` / `DESIGN.cue` as the primary deliverable |
 | `type:spec` | is declaration-only in the machine-checked contract, while the design already states the intent |
@@ -48,7 +49,7 @@ text, its open or closed state, its assignee and its coordination comments.
 | `type:chore` | changes no behaviour, schema or prose: deps, pins, CI config, generated code, a pure refactor |
 
 **Precedence:** declaration-only in the contract → `spec`; a design amendment as the primary
-deliverable → `design`; a named defect, a violated rule, or text the tree contradicts → `fix`;
+deliverable → `design`; a new repository as the deliverable → `repo`; a named defect, a violated rule, or text the tree contradicts → `fix`;
 prose that corrects nothing → `docs`; no behaviour change → `chore`; a new capability → `feat`;
 none of these → under-specified.
 
@@ -60,7 +61,8 @@ none of these → under-specified.
 | `basis:rulebook` | cites an `AGENTS.md` rule or mandate, or a skill, that code, config, tooling or process violates |
 | `basis:outdated` | quotes an authored text — doc, skill, rulebook, README, comment — stating something the tree does not do, with the output that contradicts it |
 | `basis:behavior` | names an observed wrong or missing product behaviour with a reproducing command, and cites no normative text |
-| `basis:debt` | none of the above: nothing stated is violated and no output is wrong — duplication, dead code, a legacy name, a workaround to remove, missing coverage |
+| `basis:request` | asks for a capability, a repository or an addition someone needs, says who needs it and why, and names no violated requirement and no wrong output — a feature request |
+| `basis:debt` | none of the above: nothing stated is violated, no output is wrong and nobody asks for a new capability — duplication, dead code, a legacy name, a workaround to remove, missing coverage |
 
 First match wins, top to bottom. `--cited` names what the basis points at: a D-id for
 `design`, a rule or skill for `rulebook`, the file for `outdated`.
@@ -81,6 +83,8 @@ of a disagreement, the issue is that component's ordinary defect and carries ano
 | The org rulebook is wrong or needs a policy change | `governance` | `fix` or `docs` | `rulebook` |
 | Non-conforming code a change did not touch (design debt) | the component's | `fix` | `design` |
 | A cleanup with nothing violated | the component's | `chore` | `debt` |
+| A feature request: a capability someone needs, nothing violated | that capability's | `feat` | `request` |
+| A new repository in the org | the capability it will hold | `repo` | `request`, or `design` / `rulebook` when a cited requirement demands it |
 
 A violation is a property of the violating code or text, never of the document it violates.
 

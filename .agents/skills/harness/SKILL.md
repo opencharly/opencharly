@@ -17,7 +17,8 @@ tool or a gate is missing; and before you touch any harness configuration or hoo
 1. **A missing mechanism never excuses the rule.** Where a harness lacks one, the substitute in
    `references/roles.md` carries it. A gap is a harness defect to fix or file, never
    permission to skip.
-2. **Harness configuration lives only at the umbrella root** — `.claude/`, `.codex/`, `.dsh/`,
+2. **The supported harnesses are Claude Code, Codex, OpenCode, pi and the DeepSeek Harness (`dsh`)**, and their
+   configuration lives only at the umbrella root — `.claude/`, `.codex/`, `.dsh/`,
    `.opencode/`, `.pi/`, `opencode.json` — because a session's configuration resolves from its
    project root and sessions root at the umbrella. No pinned repo carries a copy.
 3. **A harness file binds the rulebook to mechanics; it never restates a rule.** A rule lives

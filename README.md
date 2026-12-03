@@ -36,8 +36,10 @@ export PATH="$PWD/charly/bin:$PATH"    # from here on this page reads `charly �
 
 The bootstrap materializes the **working set** — the repos the project builds against, not all
 of them — builds `charly/bin/charly` from the checkout, installs the clone's git hooks, and
-registers the skill corpus with each agent harness it finds on `PATH` (Claude Code, Codex;
-opencode, pi and DSH read the committed configuration and need no install step). Every
+registers the skill corpus with each agent harness it finds on `PATH`. The supported harnesses
+are Claude Code, Codex, OpenCode, pi and the DeepSeek Harness (`dsh`): Claude Code and Codex get
+an install record, and OpenCode, pi and `dsh` read the committed configuration with no install
+step. Every
 submodule URL is plain HTTPS, so a read-only clone needs no credentials. Without the `export`,
 the same commands run as `./charly/bin/charly …`.
 

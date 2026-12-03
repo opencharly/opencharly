@@ -437,7 +437,7 @@ stop — fully solved, fully upstreamed, every claim `RESOLVED`.
 
 5. **Harness config lives only in the umbrella — and a skill lives with the thing it describes.**
    *(C4)* **When:** you author harness configuration, a skill or an agent definition. **Do:** keep
-   every harness's configuration at this repo's root; author a skill's `SKILL.md` (and an agent's
+   every harness's configuration at this repo's root. The supported harnesses are Claude Code, Codex, OpenCode, pi and the DeepSeek Harness (`dsh`); no configuration, skill, plugin manifest or text is kept for any other; author a skill's `SKILL.md` (and an agent's
    `<name>.md`) under the `.agents/` trees at the ROOT of the repo whose code, plugin or config it
    describes — general guidance lives in this umbrella — with its `owner:` naming a candy defined in
    that same repo. **Done when:** every harness-to-corpus binding is DERIVED from the pinned corpus,
