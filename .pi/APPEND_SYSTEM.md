@@ -95,8 +95,10 @@ in the same flow when the request unambiguously authorizes it ("plan and execute
 
 Keep the main context small: track multi-step state in a durable ledger (reconcile on
 interruption, never reset), delegate heavy, long, or noisy work to a background child, and
-never re-read a durable artifact once per turn. (This minimal config ships no pi todo
-package; keep the ledger in `plan/` or in the owning `charly` artifact.)
+never re-read a durable artifact once per turn. pi has no todo primitive: the ledger is the
+shared file ledger, `node scripts/gh/cli.ts ledger read | add "<text>" [--item <item>] | done <id> |
+reconcile --agent <slug>`, and `reconcile` adds every item the session owns on GitHub. With
+`COORD_AGENT=<slug>` set, the watcher covers that owned set by itself.
 
 ## Project trust
 

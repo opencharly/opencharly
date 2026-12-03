@@ -1,23 +1,19 @@
 #!/usr/bin/env node
-// check-issue-tracker.mjs — regression gate for the OpenCode session tracker plugin
-// (`.opencode/plugins/tracker.ts`) and its extracted shared loop
-// (`.opencode/lib/watcher-loop.ts`).
+// check-issue-tracker.mjs — the gate for OpenCode's session tracker plugin
+// (`.opencode/plugins/tracker.ts`).
 //
-// The tracker is PURE TypeScript (operator directive, 2026-09-29): it implements the
-// durable ledger + the live scope join NATIVELY and NEVER delegates to a `.sh`. This
-// gate has FIVE layers:
+// The tracker is a BINDING: it owns no ledger, no GitHub client and no ownership rule, and
+// runs the shared toolset's commands (`scripts/gh/cli.ts`) in process. The layers:
 //
-//   0  STATIC — `tracker.ts`/`watcher-loop.ts` (comments stripped) contain NO `.sh`
-//      reference, NO `spawnSync`, NO `Bun.spawn`. The native path exists so the plugin
-//      loads its code AND behaviour from the SAME ref, with NO `marketplace` pin.
+//   0  STATIC — the plugin delegates to no shell (no `.sh`, `spawnSync`, `Bun.spawn`) and
+//      carries no ledger store, no GitHub call and no verb table of its own.
 //   A  the real module is a V2 definition with BOTH loader entry points, and `setup()`
 //      registers exactly the three tools (with a when-to-use description each).
-//   B  the pure helpers behave — `normaliseEntry` (kind validation + scope canonicalisation)
-//      and `reconcile` (the rule-9 core invariant: an interruption ADDS, never resets).
-//   B2 the tool HANDLERS actually RUN — `tracker_ledger` writes/merges the ledger FILE
-//      (reconcile-on-interruption preserved on disk), and `tracker_status`/`tracker_sync`
-//      execute the LIVE GitHub join (`liveScope`) against a LOCAL capture server
-//      (`GITHUB_API_URL`) — the real fetch/parse path, never a stub.
+//   B  the pure helpers behave — the argv a ledger call becomes, and the identity flags.
+//   B2 the tool HANDLERS run — `tracker_ledger` writes the SHARED ledger file (the one
+//      `cli.ts ledger` reads) and an interruption adds to it; `tracker_status` and
+//      `tracker_sync` run the ownership derivation against a LOCAL server standing in for
+//      the GitHub API (`GITHUB_API_URL`) — the real request and parse path, never a stub.
 //   C  LIVE_OPENCODE=1 drives the REAL `opencode` binary and asserts the plugin LOADS.
 //      Live-or-skip: skipped VISIBLY when unset (never a silent pass).
 
@@ -37,7 +33,6 @@ function arg(name, dflt) {
 }
 
 const trackerPath = resolve(root, arg("--plugin", ".opencode/plugins/tracker.ts"));
-const loopPath = resolve(root, arg("--loop", ".opencode/lib/watcher-loop.ts"));
 
 let failures = 0;
 const pass = (m) => console.log(`  PASS  ${m}`);
@@ -59,7 +54,7 @@ function stripComments(src) {
 console.log(`check-issue-tracker: ${trackerPath}`);
 
 // --- Layer 0: STATIC — no shell delegation, no .sh dependency ----------------
-for (const p of [trackerPath, loopPath]) {
+for (const p of [trackerPath]) {
   if (!existsSync(p)) {
     fail(`missing ${p}`);
     continue;
@@ -71,12 +66,14 @@ for (const p of [trackerPath, loopPath]) {
   ok(!/\.sh\b/.test(code), `${rel}: contains NO .sh reference (no shell delegation)`);
   ok(!/execFile\(\s*["']bash/.test(code), `${rel}: no bash execFile`);
 }
-// C4 — the verb/footer grammar is OWNED by coord.ts. tracker.ts must NOT re-hardcode
-// the closed verb set: no literal alternation of two-or-more coordination verbs.
+// C4 — the tracker is a binding. A ledger store, a GitHub request or a verb table inside it
+// is a second implementation of something `scripts/gh/` owns.
 {
   const trackerCode = stripComments(readFileSync(trackerPath, "utf8"));
-  const hardcoded = /\(\s*CLAIM\s*\|[^)]*\bOWNING\b/.test(trackerCode);
-  ok(!hardcoded, "tracker.ts does NOT re-hardcode the verb table (derives it from coord.ts's VERBS)");
+  ok(!/\(\s*CLAIM\s*\|[^)]*\bOWNING\b/.test(trackerCode), "tracker.ts carries no verb table (coord.ts owns it)");
+  ok(!/writeFile|readFile|mkdir/.test(trackerCode), "tracker.ts carries no ledger store (scripts/gh/lib/ledger.ts owns it)");
+  ok(!/ghJson|ghGraphql|fetch\(/.test(trackerCode), "tracker.ts makes no GitHub request of its own (scripts/gh/lib/owned.ts owns the derivation)");
+  ok(/from "\.\.\/\.\.\/scripts\/gh\/cli\.ts"/.test(trackerCode), "tracker.ts runs the shared CLI in process");
 }
 
 // --- Layer A: the real plugin module is a V2 definition ---------------------
@@ -119,132 +116,101 @@ if (mod) {
   }
   const HANDLERS = Object.fromEntries(added.map((t) => [t.name, t.execute]));
 
-  // --- Layer B: the pure helpers — the rule-9 invariant -------------------
-  const { normaliseEntry, reconcile, LEDGER_KINDS } = mod;
-  ok(Array.isArray(LEDGER_KINDS) && LEDGER_KINDS.includes("subagent") && LEDGER_KINDS.includes("pr"),
-    `LEDGER_KINDS covers rule 9's categories (${LEDGER_KINDS})`);
-  ok(normaliseEntry({ id: "x", kind: "nope" }) === null, "normaliseEntry rejects an unknown kind");
-  const e = normaliseEntry({ kind: "pr", scope: "https://github.com/o/r/pull/7", state: "open", next: "watch" });
-  ok(e && e.scope === "o/r#7" && e.id === "o/r#7", "normaliseEntry canonicalises a URL scope to owner/repo#num");
-  const before = [
-    { id: "a", kind: "pr", state: "open", next: "watch", updated: 1 },
-    { id: "b", kind: "blocker", state: "blocked", next: "ask", updated: 1 },
-  ];
-  const after = reconcile(before, [{ id: "c", kind: "subagent", state: "running", next: "monitor", updated: 2 }]);
-  eq(after.map((x) => x.id).sort(), ["a", "b", "c"], "reconcile KEEPS every in-flight item and ADDS the new one (rule 9: add, never reset)");
-  const updated = reconcile(before, [{ id: "a", kind: "pr", state: "merged", next: "close issue", updated: 9 }]);
-  eq(updated.length, 2, "reconcile does not duplicate a same-id entry");
-  eq(updated.find((x) => x.id === "a").state, "merged", "reconcile updates a same-id entry's state");
+  // --- Layer B: the pure helpers ---------------------------------------------
+  const { ledgerArgv, identityArgs } = mod;
+  eq(ledgerArgv({}), ["ledger", "read"], "a ledger call with no action reads");
+  eq(ledgerArgv({ action: "add", text: "watch the PR", item: "o/r#7" }), ["ledger", "add", "watch the PR", "--item", "o/r#7"], "`add` carries its text and its item");
+  eq(ledgerArgv({ action: "done", id: 3 }), ["ledger", "done", "3"], "`done` carries the entry id");
+  ok(typeof ledgerArgv({ action: "add" }) === "string", "`add` without text is refused with a message, never run");
+  ok(typeof ledgerArgv({ action: "done" }) === "string", "`done` without an id is refused with a message, never run");
+  ok(/unknown action 'replace'/.test(String(ledgerArgv({ action: "replace" }))), "there is NO `replace`: an interruption adds, nothing replaces the list");
+  eq(identityArgs({ slug: "gate" }, { sessionID: "ses_1" }), ["--agent", "gate", "--session", "ses_1"], "the identity flags carry the slug and the harness session");
+  eq(identityArgs({}, {}), [], "no slug and no session yield no identity flag (the CLI then reads COORD_AGENT)");
 
   // --- Layer B2: the tool HANDLERS actually run ----------------------------
   const session = "ses_tracker_gate";
   const ctx = { sessionID: session };
+  const ledgerDir = join(sandbox, "ledger-store");
+  const prev = { dir: process.env.GH_LEDGER_DIR, api: process.env.GITHUB_API_URL, token: process.env.GITHUB_TOKEN, agent: process.env.COORD_AGENT };
+  process.env.GH_LEDGER_DIR = ledgerDir;
+  delete process.env.COORD_AGENT;
 
-  // tracker_ledger WRITES the durable file; a second reconcile MERGES (rule-9 on disk).
-  {
-    const r1 = await HANDLERS.tracker_ledger(
-      { action: "reconcile", slug: "gate", entries: [{ id: "o/r#7", kind: "pr", scope: "o/r#7", state: "open", next: "watch" }] },
-      { ...ctx },
-    );
-    ok(typeof r1?.content === "string" && /o\/r#7/.test(r1.content), "tracker_ledger reconcile returns the written ledger");
-    const file = join(sandbox, ".opencode", "ledger", `${session}.json`);
-    ok(existsSync(file), "tracker_ledger WROTE .opencode/ledger/<session>.json (the durable file really exists)");
-    // A SECOND reconcile (the interruption case) must ADD, never reset.
-    await HANDLERS.tracker_ledger(
-      { action: "reconcile", entries: [{ id: "b1", kind: "blocker", state: "blocked", next: "ask" }] },
-      { ...ctx },
-    );
-    const onDisk = JSON.parse(readFileSync(file, "utf8"));
-    const ids = onDisk.entries.map((x) => x.id).sort();
-    eq(ids, ["b1", "o/r#7"], "a second tracker_ledger reconcile ADDED the new entry and KEPT the open one (rule 9 on disk)");
-  }
-
-  // A closed ISSUE in the ledger: tracker_sync must render it with the ONE closed wording
-  // (closedDetail in scripts/gh/lib/watch.ts), never the PR's "find its successor"
-  // (opencharly/opencharly#1423).
-  await HANDLERS.tracker_ledger(
-    { action: "reconcile", entries: [{ id: "o/r#9", kind: "issue", scope: "o/r#9", state: "open", next: "watch" }] },
-    { ...ctx },
-  );
-
-  // A LOCAL capture server stands in for the GitHub API at the HTTP boundary; the
-  // plugin's REAL fetch/parse path (liveScope) runs against it.
-  const state = { merged: false };
-  const prNode = () => ({
-    state: "OPEN",
-    merged: state.merged,
-    updatedAt: new Date().toISOString(),
-    commits: { nodes: [{ commit: { oid: "abc123", committedDate: new Date().toISOString(), checkSuites: { nodes: [] } } }] },
+  const mineF = "*Agent: `gate` · OpenCode session `ses_tracker_gate`*\n*Assisted-by: H (x)*";
+  const peerF = "*Agent: `other-slug` · OpenCode session `ses_x`*\n*Assisted-by: H (x)*";
+  const iso = new Date().toISOString();
+  const cm = (id, body) => ({ databaseId: id, author: { login: "tester" }, body, createdAt: iso });
+  const issue = (n, comments) => ({
+    __typename: "Issue", number: n, title: `issue ${n}`, body: "", state: "OPEN", createdAt: iso, updatedAt: iso,
+    author: { login: "tester" }, repository: { nameWithOwner: "o/r" },
+    assignees: { nodes: [{ login: "tester" }] }, labels: { nodes: [] }, comments: { nodes: comments },
   });
+  let open = [];
+  const queries = [];
   const server = createServer((req, res) => {
-    // The watcher seeds/polls over GraphQL (`batchSnapshot`), one alias per item.
-    if (/\/graphql/.test(req.url)) {
+    let raw = "";
+    req.on("data", (c) => (raw += c));
+    req.on("end", () => {
       res.setHeader("content-type", "application/json");
-      res.end(JSON.stringify({ data: { i0: { pullRequest: prNode() }, i1: { pullRequest: prNode() } } }));
-      return;
-    }
-    if (/\/comments/.test(req.url)) {
-      res.setHeader("content-type", "application/json");
-      res.end(JSON.stringify([
-        { body: "OWNING — gate\n\n*Agent: `other-slug` · session `ses_x`*\n*Assisted-by: H (x)*" },
-        // The retired `BLOCKS`/`UNBLOCKS` labels are gone; the blocked side now says
-        // `WAITING` and the blocking side `HOLDING`. The tracker's parseVerb path
-        // must read the new labels, and the LATEST coordination comment still wins.
-        { body: "WAITING — producer pin\n\n*Agent: `other-slug` · session `ses_x`*\n*Assisted-by: H (x)*" },
-      ]));
-      return;
-    }
-    // o/r#9 is an ISSUE: its /pulls read is a 404 (liveScope then reads /issues), and the
-    // issue is closed as completed.
-    if (/\/pulls\/9$/.test(req.url)) {
+      let gql = {};
+      try { gql = JSON.parse(raw || "{}"); } catch { /* a non-JSON body is answered as an empty query */ }
+      const q = String(gql.query ?? "");
+      if (/viewer \{/.test(q)) return res.end(JSON.stringify({ data: { viewer: { login: "tester" } } }));
+      if (/search\(/.test(q)) {
+        queries.push(String(gql.variables?.q ?? ""));
+        const nodes = /is:merged/.test(String(gql.variables?.q ?? "")) ? [] : open;
+        return res.end(JSON.stringify({ data: { search: { issueCount: nodes.length, pageInfo: { hasNextPage: false, endCursor: null }, nodes } } }));
+      }
       res.statusCode = 404;
-      res.setHeader("content-type", "application/json");
-      res.end(JSON.stringify({ message: "Not Found" }));
-      return;
-    }
-    if (/\/issues\/9$/.test(req.url)) {
-      res.setHeader("content-type", "application/json");
-      res.end(JSON.stringify({ state: "closed", state_reason: "completed", updated_at: new Date().toISOString(), comments: 1 }));
-      return;
-    }
-    const body = /\/pulls\//.test(req.url)
-      ? { state: "open", merged: state.merged, merged_at: state.merged ? new Date().toISOString() : null, updated_at: new Date().toISOString() }
-      : { state: "open", updated_at: new Date().toISOString(), comments: 1 };
-    res.setHeader("content-type", "application/json");
-    res.end(JSON.stringify(body));
+      res.end(JSON.stringify({ message: `unexpected request ${req.method} ${req.url}` }));
+    });
   });
   await new Promise((r) => server.listen(0, "127.0.0.1", r));
-  const prevApi = process.env.GITHUB_API_URL;
   process.env.GITHUB_API_URL = `http://127.0.0.1:${server.address().port}`;
   process.env.GITHUB_TOKEN = "test-token";
   try {
-    // tracker_status runs liveScope for the ledger's scope.
-    const st = await HANDLERS.tracker_status({}, { ...ctx });
-    ok(typeof st?.content === "string" && st.content.includes("o/r#7"), "tracker_status EXECUTES liveScope and reports the ledger scope");
-    ok(st.content.includes("other-slug"), "tracker_status surfaces the latest coordination verb's OWNER slug (coordination check)");
-    ok(st.content.includes("via WAITING"), "tracker_status reads the new-grammar `WAITING` label and reports it as the latest coordination verb");
-    // tracker_sync runs liveScope and classifies OK/merged/closed/stall.
-    const sy = await HANDLERS.tracker_sync({}, { ...ctx });
-    ok(typeof sy?.content === "string" && /OK\s+o\/r#7/.test(sy.content), "tracker_sync EXECUTES the live join and classifies the scope");
-    const closedLine = (sy.content.split("\n").find((l) => /^CLOSED\s+o\/r#9/.test(l))) ?? "";
-    ok(/issue closed as completed — read its closing comment/.test(closedLine) && !/successor/.test(closedLine),
-      `tracker_sync renders a closed ISSUE with the shared closedDetail wording, never "find its successor" (#1423) [${closedLine}]`);
-    const synced = JSON.parse(readFileSync(join(sandbox, ".opencode", "ledger", `${session}.json`), "utf8")).entries.find((e) => e.id === "o/r#9");
-    ok(synced?.state === "closed" && /^issue closed as completed/.test(synced?.next ?? ""), "tracker_sync records the closed issue's next step from the same wording in the ledger");
-    // tracker_sync `watch:true` is a BOUNDED one-shot wait (detached:false, firstOnly):
-    // the server answers `merged`, so the arm-report delivers immediately and the call
-    // RETURNS on the first event rather than detaching — the path the docs promise.
-    state.merged = true;
-    // Bound the wait so the gate can never hang if the bounded-wait path regresses.
-    const ac = new AbortController();
-    const t = setTimeout(() => ac.abort(), 8000);
-    const w = await HANDLERS.tracker_sync({ watch: true }, { ...ctx, signal: ac.signal });
-    clearTimeout(t);
-    ok(typeof w?.content === "string" && /woke:|aborted/.test(w.content), "tracker_sync watch:true is a BOUNDED wait that returns on the first event (never detaches)");
+    // tracker_ledger writes the SHARED ledger file, keyed by the slug.
+    const r1 = await HANDLERS.tracker_ledger({ action: "add", slug: "gate", text: "watch the PR", item: "o/r#7" }, { ...ctx });
+    ok(/^OPEN\s+1\s+o\/r#7\s+watch the PR/.test(r1?.content ?? ""), `tracker_ledger add returns the entry [${r1?.content}]`);
+    const file = join(ledgerDir, "gate.json");
+    ok(existsSync(file), "tracker_ledger wrote the shared ledger file, <ledger dir>/<slug>.json");
+    ok(!existsSync(join(sandbox, ".opencode", "ledger")), "nothing is written to a ledger store of OpenCode's own");
+    // The interruption case: a second add keeps the first.
+    await HANDLERS.tracker_ledger({ action: "add", slug: "gate", text: "ask the operator" }, { ...ctx });
+    const onDisk = JSON.parse(readFileSync(file, "utf8"));
+    eq(onDisk.entries.map((x) => x.text), ["watch the PR", "ask the operator"], "a second add KEPT the open entry and ADDED the new one");
+    // The CLI reads what the tool wrote: one ledger, two readers.
+    const cli = spawnSync(process.execPath, [join(root, "scripts/gh/cli.ts"), "ledger", "read", "--agent", "gate"], { encoding: "utf8", env: { ...process.env } });
+    ok(cli.status === 0 && /watch the PR/.test(cli.stdout) && /ask the operator/.test(cli.stdout), "`cli.ts ledger read` prints the entries the tool wrote (one file, every harness)");
+    const d = await HANDLERS.tracker_ledger({ action: "done", slug: "gate", id: 2 }, { ...ctx });
+    ok(/^DONE\s+2/.test(d?.content ?? ""), "tracker_ledger done closes the entry by id");
+    const rd = await HANDLERS.tracker_ledger({ slug: "gate" }, { ...ctx });
+    ok(/watch the PR/.test(rd.content) && !/ask the operator/.test(rd.content), "tracker_ledger read lists the open entries only");
+    const bad = await HANDLERS.tracker_ledger({ action: "replace", slug: "gate" }, { ...ctx });
+    ok(/unknown action/.test(bad.content) && JSON.parse(readFileSync(file, "utf8")).entries.length === 2, "a `replace` is refused and the file is untouched");
+    const noId = await HANDLERS.tracker_ledger({ action: "read" }, {});
+    ok(/no session identity|needs --agent/.test(noId.content), `a call with no slug says what is missing, never guesses a ledger [${noId.content}]`);
+
+    // tracker_status: the owned set and the inbox, from the shared derivation.
+    open = [issue(10, [cm(1, `CLAIM\n\nmine\n\n${mineF}`), cm(2, `STATUS\nto: \`gate\`\n\nplease answer\n\n${peerF}`)])];
+    const st = await HANDLERS.tracker_status({ slug: "gate" }, { ...ctx });
+    ok(/OWNED\s+o\/r#10\s+claimed/.test(st.content), `tracker_status prints the owned set [${st.content}]`);
+    ok(/TO-YOU\s+o\/r#10.*agent=other-slug/.test(st.content), "tracker_status prints the unanswered comment addressed to this session, with who wrote it");
+    ok(queries.some((q) => /is:open "gate" in:body,comments/.test(q)), "tracker_status ran the shared search keyed on the slug");
+    // reconcile brings the owned item into the ledger.
+    const rc = await HANDLERS.tracker_ledger({ action: "reconcile", slug: "gate" }, { ...ctx });
+    ok(/ADDED\s+\d+\s+o\/r#10/.test(rc.content), "tracker_ledger reconcile adds an entry for an owned item the ledger lacked");
+    ok(/NOT-OWNED\s+1\s+o\/r#7/.test(rc.content), "tracker_ledger reconcile reports an entry whose item is not owned, and leaves it open");
+
+    // tracker_sync: the close-out check.
+    open = [];
+    const sy = await HANDLERS.tracker_sync({ slug: "gate" }, { ...ctx });
+    ok(/OK\s+nothing landed by this session is left open/.test(sy.content), `tracker_sync runs the close-out check [${sy.content}]`);
+    ok(queries.some((q) => /is:pr is:merged "gate"/.test(q)), "tracker_sync read the merged pull requests that name this session");
   } finally {
-    if (prevApi === undefined) delete process.env.GITHUB_API_URL;
-    else process.env.GITHUB_API_URL = prevApi;
-    delete process.env.GITHUB_TOKEN;
+    for (const [k, v] of [["GH_LEDGER_DIR", prev.dir], ["GITHUB_API_URL", prev.api], ["GITHUB_TOKEN", prev.token], ["COORD_AGENT", prev.agent]]) {
+      if (v === undefined) delete process.env[k];
+      else process.env[k] = v;
+    }
     server.close();
     rmSync(sandbox, { recursive: true, force: true });
   }

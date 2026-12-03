@@ -160,6 +160,10 @@ function check() {
   // engine reader and own no acceptance set of its own.
   if (!/import\s*\{[^}]*\bparseItemsFile\b[^}]*\}\s*from\s*["'`]\.\.\/\.\.\/scripts\/gh\/lib\/watch\.ts["'`]/.test(code))
     fail(`imports the engine's item reader (parseItemsFile from scripts/gh/lib/watch.ts)`);
+  // THE WATCH SET IS DERIVED. With a work slug the binding hands the engine `--owned`; it keeps
+  // no list of what the session owns, because a remembered list is the one that goes stale.
+  if (!/slug \? \["--owned", "--agent", slug\] : \[\]/.test(code)) fail(`arms over the derived owned set (watch --owned --agent <slug>) when the work slug is known`);
+  if (!/if \(active\.length === 0 && !slug\) return;/.test(code)) fail(`arms on the owned set alone: no listed item is needed when the slug is known`);
   for (const bad of ["isGithubItem", "function parseItems"])
     if (new RegExp(`\\b${bad.replace(/ /g, "\\s+")}\\b`).test(code))
       fail(`owns no item grammar of its own (found '${bad}' — the engine's parseItemsFile/parseItem is the ONE home)`);
@@ -266,6 +270,8 @@ if (argv.includes("--self-test")) {
       () => ext.replace(/import \{ STATE_EVENTS, parseItemsFile \} from/, "import { STATE_EVENTS } from"),
       "imports the engine's item reader",
     ],
+    ["the owned set is not watched", REL_EXT, () => ext.replace('...(slug ? ["--owned", "--agent", slug] : []),', ""), "arms over the derived owned set"],
+    ["no arm without a listed item", REL_EXT, () => ext.replace("if (active.length === 0 && !slug) return;", "if (active.length === 0) return;"), "arms on the owned set alone"],
     ["lock loss is a failure", REL_EXT, () => ext.replace(/if \(code === 6\) \{/, "if (false) {"), "lock loss (exit 6)"],
     ["armed items", REL_ITEMS, () => "\nacme/widget#12\n", "ships INERT"],
     ["unwired", REL_SETTINGS, () => JSON.stringify({ extensions: ["./extensions/charly-gates.ts"] }), "lists ./extensions/watch.ts"],
