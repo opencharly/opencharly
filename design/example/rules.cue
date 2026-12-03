@@ -52,6 +52,12 @@ _refs: [
 	for n, v in _node for k, b in v if k == "kubernetes" for f, r in b if f == "from" {
 		{node: n, field: "kubernetes.from", ref: r, want: ["kubernetes"]}
 	},
+	for n, v in _node for k, b in v if k == "kubernetes" for f, m in b if f == "node" for cn, x in m for g, r in x if g == "image" {
+		{node: n, field: "kubernetes.node.\(cn).image", ref: r, want: ["box", "source"]}
+	},
+	for n, v in _node for k, b in v if k == "local" for f, o in b if f == "install_opt" for g, r in o if g == "builder_image" {
+		{node: n, field: "local.install_opt.builder_image", ref: r, want: ["box", "source"]}
+	},
 	for n, v in _node for k, b in v if k == "volume" for f, r in b if f == "from" {
 		{node: n, field: "volume.from", ref: r, want: ["source", "box", "volume"]}
 	},

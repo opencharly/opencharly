@@ -1,0 +1,14 @@
+# rule: D-SRC-3
+# expect: from: invalid value "ghcr.io/x/y:tag"
+tools:
+  description: The jq tool, checked on a box that starts from a raw registry image.
+  package: [jq]
+  on:
+    - node: tool-box
+  step:
+    - check: jq runs
+      command: jq --version
+tool-box:
+  description: A box on a raw registry image, with no box or source behind it.
+  from: "ghcr.io/x/y:tag"
+  require: [tools]

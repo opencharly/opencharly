@@ -1,0 +1,7 @@
+# rule: D-SRC-3
+# expect: pod.from: invalid value "ghcr.io/x/y:tag"
+web:
+  pod:
+    description: A disposable pod of a raw registry image.
+    from: "ghcr.io/x/y:tag"
+    disposable: true

@@ -1142,7 +1142,7 @@ _defaultPortRange: #PortRange & {from: 40000, to: 49999} // port_range where the
 }
 #ClusterNode: {
 	control_plane: *false | bool
-	image?:        #ImageRef   // this node's image, where it differs from the deployment's `from:`
+	image?:        #Ref @ref(source, box) // D-SRC-3: this node's image, a source or box of the load, where it differs from the deployment's `from:`
 	port?:         #ClusterPort // an extra port the cluster maps into the node -- the ingress/NodePort reach path
 }
 // A port the cluster maps into a node: the container port and the host port the reach path publishes.
@@ -1158,7 +1158,7 @@ _defaultPortRange: #PortRange & {from: 40000, to: 49999} // port_range where the
 	allow_root_task?:   bool // let a step run as root
 	skip_incompatible?: bool // keep going past a package the host cannot satisfy
 	verify?:            bool // verify the install after it lands
-	builder_image?:     #ImageRef // the image the host build runs in
+	builder_image?:     #Ref @ref(box, source) // D-SRC-3: the box or source the host build runs in
 }
 #AgentFields: {
 	from!:   #Ref @ref(box, source) // the agent is deployed from a box, like any machine

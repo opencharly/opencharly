@@ -1024,7 +1024,7 @@ owner's tests.
 | ID | Rule | Owner | Design check |
 |---|---|---|---|
 | D-VAL-1 | A `check:` step is optional: a candy with content and no check is valid, and no loader, validator or build rejects it for having none. A candy's checks, when it has them, are its acceptance; a candy without them is proven only by the checks of the stacks that compose it. | build plugin | — |
-| D-VAL-2 | Every reference names a node of a kind its `@ref` attribute admits: `from:` of a candy names a source, box, `pod` or `vm` (a capture); `from:` of a `pod` or `vm` a box or source; `from:` of a `kubernetes` a `kubernetes` node; `require:` candies; a source's `os:` an `os` node; an `os` node's inits `init` nodes; a bootstrap `builder` a `builder` node; a builder's `box` boxes; `build_with` `builder` nodes; `harness` references `harness` nodes; a stage's `deployment` names `pod`, `vm`, `local` or `kubernetes` nodes; a check's `on: {node}` and each `node` of a candy's `on:` name a box or a `pod`, `vm`, `local` or `kubernetes` node; a stage's `candy` names candies or boxes, and a stage's `pipeline` a `pipeline` node. A namespaced reference resolves through its import. | core | `rules.cue` **Its proof is split:** this row is the **local** half, proven by `rules.cue` and fired only for a reference that is not namespaced; the **namespaced** half is D-VAL-9, proven by core's tests because the examples carry no second repository. |
+| D-VAL-2 | Every reference names a node of a kind its `@ref` attribute admits: `from:` of a candy names a source, box, `pod` or `vm` (a capture); `from:` of a `pod` or `vm` a box or source; `from:` of a `kubernetes` a `kubernetes` node; a cluster node's `image` and a host build's `builder_image` a box or source; `require:` candies; a source's `os:` an `os` node; an `os` node's inits `init` nodes; a bootstrap `builder` a `builder` node; a builder's `box` boxes; `build_with` `builder` nodes; `harness` references `harness` nodes; a stage's `deployment` names `pod`, `vm`, `local` or `kubernetes` nodes; a check's `on: {node}` and each `node` of a candy's `on:` name a box or a `pod`, `vm`, `local` or `kubernetes` node; a stage's `candy` names candies or boxes, and a stage's `pipeline` a `pipeline` node. A namespaced reference resolves through its import. | core | `rules.cue` **Its proof is split:** this row is the **local** half, proven by `rules.cue` and fired only for a reference that is not namespaced; the **namespaced** half is D-VAL-9, proven by core's tests because the examples carry no second repository. |
 | D-VAL-3 | References form no cycle. | core | — |
 | D-VAL-4 | Namespaces and top-level node names are disjoint. | core | `rules.cue` |
 | D-VAL-5 | One release per repository across a load, imports of imports included. | core | — |
@@ -1726,6 +1726,7 @@ systemd:
 |---|---|
 | D-SRC-1 | A source has exactly one origin. A `disk` or `iso` origin is pinned by `sha256`; an `oci` origin is a tag or a digest, a tag resolves to a digest recorded in state (D-STORE-5), and `charly box reconcile` writes that digest back (D-REF-5). |
 | D-SRC-2 | `os:` names an `os` node; the `os` fixes the package manager, the `os_override:` keys that match, both inits, and every form conversion. A source that only fills a volume — an artifact of the `volume` form — names no `os`. |
+| D-SRC-3 | A source's `oci` origin is the only image reference a document writes. Every other field that names what runs — the `from:` of a box, a deployment or an agent, a cluster node's `image`, a host build's `builder_image` — names a box or a source of the load, so every image a deployment or a check instance (D-CHK-2) runs is built from a recipe in the load or is a pinned upstream source (D-SRC-1). A raw image reference in any of those fields is an error naming the field. |
 
 ### 16.4 Operating systems
 
@@ -2369,7 +2370,7 @@ host-tools:
         require: [devtool.ripgrep]
         disposable: true
         env: {HOST_GATE: "1"}
-        install_opt: {allow_root_task: false, with_service: false, verify: true}
+        install_opt: {allow_root_task: false, with_service: false, verify: true, builder_image: arch.arch-image}
         step:
             - check: ripgrep runs on the host
               command: rg --version
@@ -2379,12 +2380,17 @@ host-tools:
 
 <!-- example: deploy-kubernetes uses-context -->
 ```yaml
+kind-node-image:
+    source:
+        description: The kind project's node image, a pinned third-party upstream the cluster's nodes run.
+        oci: docker.io/kindest/node:v1.31.0
+
 kind-workload:
     kubernetes:
         description: A box deployed as a workload into a disposable cluster.
         node:
             control: {control_plane: true}
-            worker: {image: "kindest/node:v1.31.0", port: {container: 30080, host: 30080}}
+            worker: {image: kind-node-image, port: {container: 30080, host: 30080}}
         admission_policy: [restricted]
         kubeconfig_context: kind-demo
         storage: {name: local-path}
