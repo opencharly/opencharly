@@ -1,0 +1,7 @@
+# rule: D-DEF-2
+# expect: envelope.default.platform: field not allowed
+default:
+  platform: [linux/amd64]
+tools:
+  description: The jq tool.
+  package: [jq]

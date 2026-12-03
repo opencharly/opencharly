@@ -1,0 +1,4 @@
+# rule: D-STORE-15
+# def: #BuildSection
+# expect: cache: conflicting values "ci" and "gha"
+cache: gha
