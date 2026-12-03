@@ -83,7 +83,7 @@ removes only what is proven merged and skips a worktree with modified tracked fi
 
 | Symptom | Cause | The ONE action |
 |---|---|---|
-| `verify`: a pin is `behind` | Its repo merged since the last wave | Run the wave |
+| `verify`: a pin is `behind` | Its repo merged since the last wave. `verify` FAILS on it when your change moved that pin and REPORTS it otherwise | Moved by you: run the wave again. Reported only: nothing — the next pin wave carries it |
 | `verify`: `blocked-by <source>` | An edge's producer is behind | Advance the producer it names first (`references/pins.md`) |
 | `verify`: checkout ahead of the index (unstaged advance) | A branch switch, reset or aborted commit un-staged the wave | To keep the wave, run it again on this branch — `ff` → `init` → `verify` — which also restores the pins of paths that have no checkout. Only to abandon it: `git submodule update -- ':(literal)<path>'` |
 | `verify`: a new path is `unpinned` | `git submodule add` writes no branch | `git config -f .gitmodules submodule.<path>.branch main`, in the same commit |

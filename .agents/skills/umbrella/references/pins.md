@@ -30,10 +30,16 @@ verb owns it — `git-submodules`, from `plugin-task` — in four modes: `status
 `charly task pins --param MODE=currency` reads the recorded gitlink and the remote — no
 checkout — and reports one state per pin:
 
+`verify` judges the pins a change MOVED since its merge base with `origin/main`: a
+not-current state (`behind`, a `blocked-by` naming a leg, `not-on-the-served-line`) on a pin
+the change did not move is reported, never failed, because the org moving on during a gate is
+the pin wave's job. A structural state fails in every scope. The column below is the
+judgement of a moved pin.
+
 | State | Fails `verify`? | What to do |
 |---|---|---|
 | `cur` | no | nothing |
-| `behind` | yes | run the wave: the recorded commit is an ancestor of the served tip |
+| `behind` | yes, for a pin the change moved | run the wave: the recorded commit is an ancestor of the served tip |
 | `blocked-by <source> (<state>)` | yes | advance the producer it names; this pin follows |
 | `not-on-the-served-line` | yes | run the wave; history is squash-merged, so a pin from before a merge is unreachable — `ff` refuses if it is not a fast-forward |
 | `differs (no checkout to judge ancestry)` | no | nothing: a light tree has many, and ancestry is reported unread rather than guessed |
