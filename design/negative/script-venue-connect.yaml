@@ -1,0 +1,6 @@
+# rule: D-VENUE-3
+# expect: node.emitted.local.connect.script: field not allowed
+emitted:
+    local:
+        description: A host that tries to connect to the script venue, which no kind may write.
+        connect: {script: {}}

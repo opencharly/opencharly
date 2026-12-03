@@ -2592,6 +2592,7 @@ VNC or SPICE, its keys and its pointer), `forward` (a port) and `power`. The dep
 |---|---|
 | D-VENUE-1 | An interaction with a deployment is one access of its venue, reached through the one deployment command set (§22) and `venue_exec`; no kind, driver or application has an interaction path of its own. |
 | D-VENUE-2 | A venue declares the accesses it serves (`#VenueFields`). An access it lacks — a microVM venue serves no `exec` — is refused naming the venue, never emulated, and a step that needs it is a load error (D-VAL-12). |
+| D-VENUE-3 | The `script` venue serves `exec` and `copy` by **recording** them, in order, into one POSIX shell script instead of performing them; nothing it records runs where the command runs. No kind lists it under `connect:`: a command run with `--emit` (D-CLI-6) makes it the root parent venue of the deployments it realizes, so every kind and driver renders through its own `realize`. A read that `realize` needs becomes a guarded shell conditional (D-IR-2), and a read with no guarded form fails the emit, naming the step. The script uses the driver D-DRV-1 selects and needs on its target only that driver row's `tool` and the `os`'s package manager, never charly. A publication entry with `auto` (D-PUB-3) fails the emit, naming the entry: a script runs without charly and records nothing, so it cannot lease a port that stays stable and recorded in state; a literal host port emits as written. |
 
 ### 17.8 Volumes and mounts
 
@@ -2974,7 +2975,7 @@ no read path for one. Records live in the state root (D-DEP-5), so they inherit 
 |---|---|
 | boxes | `box build <box> [--form image\|disk] [--emit]`, `box validate`, `box new`, `box pull`, `box push`, `box inspect`, `box list`, `box load <box> <deployment>`, `box merge`, `box reconcile`, `box set`, `box add-candy`, `box rm-candy`, `box write`, `box cat` |
 | candy | `candy set`, `candy add-<fmt>`, `candy params` |
-| deployments (every kind) | `deploy add`, `deploy del`, `deploy adopt`, `deploy from-box`, `deploy export`, `deploy import`, `update`, `start`, `stop`, `restart`, `restore`, `status`, `log`, `shell`, `cmd`, `cp`, `console`, `display`, `forward`, `power`, `service`, `volume` |
+| deployments (every kind) | `deploy add [--emit]`, `deploy del`, `deploy adopt`, `deploy from-box`, `deploy export`, `deploy import`, `update`, `start`, `stop`, `restart`, `restore`, `status`, `log`, `shell`, `cmd`, `cp`, `console`, `display`, `forward`, `power`, `service`, `volume` |
 | vm | `vm clone`, `vm import`, `vm import-container-disk` (the authored-file writers; the VM surface itself is §17.6) |
 | checks | `check box`, `check step`, `check live`, `check harness`, `check run`, `check list`, `check report`, `check note`, `check stop`, `check scope`, `check last-tag`, `check self-evaluate`, `check list-harness`, `check sync-credential` |
 | agents | `agent …` (runtime, session, run, followup, steer, dispatch, delegate, team, federation, terminal, incident, rca, recover), `tui` |
@@ -2996,6 +2997,7 @@ the one command group the table names.
 | D-CLI-3 | Tools inside a deployment are reached with `charly cmd <deployment> <tool>`, and an application's own commands under its plugin's namespace (D-PLUG-7); there are no first-party per-application commands. |
 | D-CLI-4 | Every command supports `--format json`; help and MCP tools are generated from the same command definitions. |
 | D-CLI-5 | Every command works with only the `charly` binary installed, for projects whose plugins are released `{repo, release, digest}` references; the OS packages a plugin declares (D-CANDY-6) are the one further requirement, met by the operator's own package manager or by `charly local-install` under D-STORE-9. |
+| D-CLI-6 | `--emit` renders what a command would perform instead of performing it, and prints it: `box build --emit` prints the box's build input, and `deploy add --emit` prints the POSIX script that realizes the deployments through the `script` venue (D-VENUE-3). A command run with `--emit` changes nothing where it runs. |
 
 ## 23. Verbs
 

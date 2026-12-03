@@ -1352,6 +1352,7 @@ _detailCodeWord: [for w, _ in _detailCode {w}]
 	shell:     {shell!: {}}
 	kvm:       {kvm!: #VenueKvm}
 	kube:      {kube!: #VenueKube}
+	script:    {script!: {}} // D-VENUE-3
 }
 _venueWord: [for w, _ in #VenueAlt {w}]
 #VenueContainer: {driver!: or(_subsystemDriver.pod), name!: #Text, namespace: *"default" | #Label, isolation?: or(_isolationWord)}
