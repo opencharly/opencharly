@@ -1,0 +1,4 @@
+# rule: D-STORE-15
+# def: #BuildSection
+# expect: stage_parallelism: field not allowed
+stage_parallelism: 2

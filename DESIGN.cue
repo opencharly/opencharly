@@ -1237,6 +1237,27 @@ _#TopNode: {for k, r in _deploymentKind if len(r.top) > 0 {(k): {
 
 // ════════════════════════════════════════════════════════════════ Part 2 — the local document (§20)
 // What the user sets is the local document's host fields (#Document, §20), never a second shape.
+// D-STORE-15: the build plugin's own section of the local document — how this machine builds.
+// A repository's document never carries it; each field is optional, and the build plugin's
+// schema default applies where it is absent (D-DEF-3).
+#BuildSection: {
+	concurrency?:              #Count                 // how many boxes build at once
+	action_concurrency?:       #Count | "auto"        // how many IR actions of one build run at once; `auto` is the host's CPU count, at most `action_concurrency_limit`
+	action_concurrency_limit?: #Count                 // the ceiling `auto` takes
+	context_ignore?:           #TextSet               // paths kept out of every build context, beside the build plugin's own
+	cache?:                    or(_buildCacheWord)    // where the build cache is kept between builds
+	daemon?:                   #Opaque                // S10: the build daemon's own settings, typed by the build plugin
+}
+_buildCache: {image: {}, registry: {}, ci: {}, none: {}} @vocab(build) // `ci`: the CI runner's own cache, which the build plugin maps to its daemon's backend (D-NAME-3)
+_buildCacheWord: [for w, _ in _buildCache {w}]
+// D-STORE-16: the operations plugin's own section of the local document — what `charly clean` keeps.
+#OperationsSection: {
+	retention?: #Retention
+}
+#Retention: {
+	image?:     #Count // the newest tags of each box kept
+	check_run?: #Count // the newest check-run records of each check instance kept
+}
 // D-DRV-1: one driver per subsystem, a word of that subsystem's rows of the driver table.
 #Driver: {for s, d in _subsystemDefault {(s): *d | or(_subsystemDriver[s])}}
 // A leasable host resource: written as the need it satisfies, with that need's attributes giving

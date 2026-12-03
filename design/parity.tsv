@@ -256,3 +256,6 @@ BuildKit as the one image builder	capability	—	kept	M2	§14.3	the build plugin
 local registry mirror for build inputs	capability	—	kept	M8	D-STORE-10	the store's registry view	sdk#428
 pooled fan-out (lanes)	capability	—	kept	workflow	D-FLOW-1	a stage's `lane:`	spec#264
 skill and agent bodies under .agents/	capability	—	kept	authoring	§15	`skill:` node, body path derived	spec#247, spec#256
+repo-wide box defaults (`defaults:` box fields)	capability	—	retired	authoring	D-DEF-2	each box states its fields, or composes a shared base box or candy (`from:`, `require:`)	spec/schema/node.cue
+build tunables in `defaults:` (jobs, stage_parallelism, cache, context_ignore, buildkit)	capability	—	renamed	M8	D-STORE-15	the build plugin's `section:` of the local document (`#BuildSection`); `cache: ci` replaces `gha`	spec/schema/box.cue
+retention in `defaults:` (keep_images, keep_check_runs)	capability	—	renamed	M8	D-STORE-16	the operations plugin's `section:` of the local document (`#OperationsSection`)	spec/schema/box.cue
