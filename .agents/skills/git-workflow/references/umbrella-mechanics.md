@@ -84,8 +84,8 @@ list does.
 **That is the fourth instrument in this surface whose NAME suggests a question it
 does not answer**, and the pattern is the reason `task map`/`task verify`/currency
 had to be separated in the first place: `task map` is STATE (a listing, not a
-correctness claim), `task verify` is CONSISTENCY AND CURRENCY (it FAILS on a pin behind
-the tip its branch declares),
+correctness claim), `task verify` is CONSISTENCY AND CURRENCY (it FAILS on a pin the change
+moved that is behind the tip its branch declares, and reports one it did not move),
 `prune MODE=report` is a parameter the task does not accept while the DEFAULT is
 already the report, and `org-map` is README-vs-`.gitmodules`. **Read every one of
 them by what its output compares, never by its name.**
