@@ -559,7 +559,7 @@ baseline_header() {
 # D-PAT-1's never-table (`close(`, `f?: _|_`, an open struct that is not #Opaque, a #Opaque use with
 # no `// S10`), D-PAT-2's one-name-one-home (a top-level definition declared in a second pinned
 # module), and D-PAT-3's no-union-written-out (a `|` disjunction outside `or(...)`, other than the
-# two-value literal default). The tree carries violations of all three today — the §10.1 rewrite is
+# two-value literal default or a named scalar with one reserved word). The tree carries violations of all three today — the §10.1 rewrite is
 # D-PAT-1..4 — and a gate that is red on landing enforces nothing, so they are recorded here as a
 # census: the gate is green on this tree, and red on every new violation. DESIGN.md A.11 states
 # which half of D-PAT-2 and D-PAT-3 is NOT decidable from this text and why.
