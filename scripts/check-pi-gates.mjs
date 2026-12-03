@@ -613,11 +613,16 @@ export default { Type };
     const agentsText = existsSync(join(root, "AGENTS.md")) ? readFileSync(join(root, "AGENTS.md"), "utf8") : "";
     // The dispatcher rows parsed HERE — the gate's own instrument, so the count the tool
     // reports is compared against something the extension did not produce.
-    const dispatcherRows = (() => {
-      const at = agentsText.search(/^#{1,6}\s+Skill Dispatcher\s*$/m);
+    // TWO layers, as the tool reads them: the curated rows under AGENTS.md's `Skill Dispatcher`
+    // heading, and the generated region of `marketplace/DISPATCHER.md` (opencharly/opencharly#1377).
+    const generatedText = existsSync(join(root, "marketplace", "DISPATCHER.md"))
+      ? readFileSync(join(root, "marketplace", "DISPATCHER.md"), "utf8")
+      : "";
+    const tableRows = (text, startPattern) => {
+      const at = text.search(startPattern);
       if (at === -1) return [];
       const rows = [];
-      for (const line of agentsText.slice(at).split("\n")) {
+      for (const line of text.slice(at).split("\n")) {
         if (!line.trim().startsWith("|")) {
           if (rows.length > 0 && line.trim() !== "") break;
           continue;
@@ -631,7 +636,11 @@ export default { Type };
         if (refs.length > 0) rows.push({ trigger: cells[0].trim(), refs });
       }
       return rows;
-    })();
+    };
+    const dispatcherRows = [
+      ...tableRows(agentsText, /^#{1,6}\s+Skill Dispatcher\s*$/m),
+      ...tableRows(generatedText, /<!-- BEGIN GENERATED SKILL DISPATCHER -->/),
+    ];
     const probe = "Skill authoring or maintenance";
     const loaded = await fireLoad(root, [probe]);
     expect(
@@ -647,10 +656,12 @@ export default { Type };
     //       retired substring matcher: its cells were split on `/` and `,`, so a path inside a
     //       cell (`~/.config/charly/`) yielded the fragment `charly`, and `charly box build`
     //       therefore loaded the `local:`/`vm` row as well (5 refs instead of 3).
-    const exactProbes = ["charly box build", probe].map((p) => ({
-      p,
-      row: dispatcherRows.find((r) => r.trigger.toLowerCase().includes(p.toLowerCase())),
-    }));
+    // The expected set is the union of EVERY row whose trigger carries the phrase verbatim — a
+    // trigger may sit in a curated row and in one or more generated rows at once.
+    const exactProbes = ["charly box build", probe].map((p) => {
+      const rows = dispatcherRows.filter((r) => r.trigger.toLowerCase().includes(p.toLowerCase()));
+      return { p, row: rows.length ? { refs: [...new Set(rows.flatMap((r) => r.refs))] } : undefined };
+    });
     const exactResults = [];
     for (const e of exactProbes) {
       const res = await fireLoad(root, [e.p]);
@@ -880,6 +891,20 @@ if (argv.includes("--self-test")) {
           /phraseMatches\(k, cellTokens\)/,
           '(phraseMatches(k, cellTokens) || k.some((t) => "charly".includes(t)))',
         ),
+      `EXACTLY its row's skills`,
+    ],
+    // #1377's two defect classes: the rulebook routes every domain trigger to the generated
+    // table, so a tool that reads AGENTS.md alone leaves every domain skill unreachable; and a
+    // phrase whose tokens may match ANYWHERE in a cell drags in rows that merely mention its
+    // words (`charly box build` loaded the Fedora builder rows).
+    [
+      "the generated dispatcher table is not read (static checks stay green)",
+      (s) => s.replace(/\[\.\.\.parseDispatcherTable\(content\), \.\.\.parseDispatcherTable\(generated\)\]/, "[...parseDispatcherTable(content)]"),
+      `EXACTLY its row's skills`,
+    ],
+    [
+      "a phrase's tokens match scattered across a cell (static checks stay green)",
+      (s) => s.replace(/if \(phraseTokens\.every\(\(t, j\) => textTokens\[i \+ j\]\.startsWith\(t\)\)\) return true;/, "if (phraseTokens.every((t) => textTokens.some((c) => c.startsWith(t)))) return true;"),
       `EXACTLY its row's skills`,
     ],
     [
