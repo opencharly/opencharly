@@ -590,12 +590,14 @@ verify:
       # nothing in the gate said so.
       #
       # The verb answers it in the shape a control wants: it NAMES every pin that is not
-      # current and the producer-first legs that would make it current, and it FAILS on a
-      # `behind` pin or on a `blocked-by` that names a leg. The one non-failure is a pin whose
-      # ancestry cannot be judged at all (`differs (no checkout to judge ancestry)`), which is
-      # reported rather than guessed at — the umbrella tracks `main`, so a pin known to be
-      # behind is a finding, and `charly task ff` is its remedy.
-      - check: every pin is CURRENT — each recorded gitlink is the tip of the branch its intent names (the question the consistency half below does not answer)
+      # current and the producer-first legs that would make it current, and — for a pin THIS
+      # CHANGE MOVED — it FAILS on a `behind` pin or on a `blocked-by` that names a leg. A pin
+      # the change did not move is REPORTED when it is behind, never failed (changed_since
+      # below): the umbrella tracks `main`, so the org's lag is a finding for the pin wave, whose
+      # remedy is `charly task ff`. The one non-failure of every scope is a pin whose ancestry
+      # cannot be judged at all (`differs (no checkout to judge ancestry)`), reported rather
+      # than guessed at.
+      - check: every pin this change MOVED is CURRENT — each moved gitlink is the tip of the branch its intent names, and a behind pin the change did not move is reported (the question the consistency half below does not answer)
         # CURRENCY asks every remote what they serve: measured 4m00s–5m15s on
         # 2026-10-23, umbrella trees f2c7db1 and 4f0777a, so the hop's attempt
         # carries a declared ceiling above the runner's 90s floor.
