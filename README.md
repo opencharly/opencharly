@@ -47,7 +47,7 @@ its change class, and by an independent fresh `charly/pr-validator` after the pu
 
 ## This repo: one clone of the whole org
 
-`opencharly/opencharly` is the org-level **umbrella**: every OpenCharly repo (319 today) is pinned
+`opencharly/opencharly` is the org-level **umbrella**: every OpenCharly repo (301 today) is pinned
 here as a git submodule — a "gitlink" — flat at the root, so the submodule path equals the repo
 name for all but one alias: `.github` is pinned at the `dotgithub/` path.
 
@@ -266,15 +266,13 @@ a scannable index. Their themes:
 
 ### Package repositories
 
-10 repos — the published native package repos, the packaging sources they are built from, and the plugin that generates packaging material from a project.
+8 repos — the published native package repos, the packaging sources they are built from, and the plugin that generates packaging material from a project.
 
 | path | repo | role |
 |---|---|---|
-| `charly-alpine/` | [charly-alpine](https://github.com/opencharly/charly-alpine) | Published native package repo (Alpine). |
 | `charly-arch/` | [charly-arch](https://github.com/opencharly/charly-arch) | Published native package repo (Arch). |
 | `charly-debian/` | [charly-debian](https://github.com/opencharly/charly-debian) | Published native package repo (Debian). |
 | `charly-fedora/` | [charly-fedora](https://github.com/opencharly/charly-fedora) | Published native package repo (Fedora). |
-| `charly-openwrt/` | [charly-openwrt](https://github.com/opencharly/charly-openwrt) | Published native package repo (OpenWrt). |
 | `charly-ubuntu/` | [charly-ubuntu](https://github.com/opencharly/charly-ubuntu) | Published native package repo (Ubuntu). |
 | `pkg-arch/` | [pkg-arch](https://github.com/opencharly/pkg-arch) | Arch PKGBUILD source for the `charly` binary. |
 | `pkg-debian/` | [pkg-debian](https://github.com/opencharly/pkg-debian) | Debian/Ubuntu packaging source for the `charly` binary. |
@@ -392,21 +390,17 @@ merge mints a CalVer tag plus `CHANGELOG/<CalVer>.md`. Upstream sync runs throug
 
 ### Candy layers: AI agents and assistant CLIs
 
-15 repos — the coding agents, gateways and agent-side tooling a box can compose.
+11 repos — the coding agents, gateways and agent-side tooling a box can compose.
 
 | path | repo |
 |---|---|
 | `layer-claude-code/` | [opencharly/layer-claude-code](https://github.com/opencharly/layer-claude-code) |
 | `layer-clawhub/` | [opencharly/layer-clawhub](https://github.com/opencharly/layer-clawhub) |
 | `layer-codex/` | [opencharly/layer-codex](https://github.com/opencharly/layer-codex) |
-| `layer-cua/` | [opencharly/layer-cua](https://github.com/opencharly/layer-cua) |
-| `layer-forgecode/` | [opencharly/layer-forgecode](https://github.com/opencharly/layer-forgecode) |
-| `layer-gemini/` | [opencharly/layer-gemini](https://github.com/opencharly/layer-gemini) |
 | `layer-hermes-playwright/` | [opencharly/layer-hermes-playwright](https://github.com/opencharly/layer-hermes-playwright) |
 | `layer-kimi/` | [opencharly/layer-kimi](https://github.com/opencharly/layer-kimi) |
 | `layer-mcporter/` | [opencharly/layer-mcporter](https://github.com/opencharly/layer-mcporter) |
 | `layer-openclaw/` | [opencharly/layer-openclaw](https://github.com/opencharly/layer-openclaw) |
-| `layer-oracle/` | [opencharly/layer-oracle](https://github.com/opencharly/layer-oracle) |
 | `layer-pi-agent/` | [opencharly/layer-pi-agent](https://github.com/opencharly/layer-pi-agent) |
 | `layer-playwright/` | [opencharly/layer-playwright](https://github.com/opencharly/layer-playwright) |
 | `layer-strata/` | [opencharly/layer-strata](https://github.com/opencharly/layer-strata) |
@@ -437,20 +431,13 @@ merge mints a CalVer tag plus `CHANGELOG/<CalVer>.md`. Upstream sync runs throug
 
 ### Candy layers: Personal and productivity CLIs
 
-11 repos — the single-binary services and accounts an agent drives over HTTP.
+4 repos — the single-binary services and accounts an agent drives over HTTP.
 
 | path | repo |
 |---|---|
-| `layer-blogwatcher/` | [opencharly/layer-blogwatcher](https://github.com/opencharly/layer-blogwatcher) |
 | `layer-camsnap/` | [opencharly/layer-camsnap](https://github.com/opencharly/layer-camsnap) |
 | `layer-gifgrep/` | [opencharly/layer-gifgrep](https://github.com/opencharly/layer-gifgrep) |
-| `layer-gogcli/` | [opencharly/layer-gogcli](https://github.com/opencharly/layer-gogcli) |
 | `layer-goplaces/` | [opencharly/layer-goplaces](https://github.com/opencharly/layer-goplaces) |
-| `layer-himalaya/` | [opencharly/layer-himalaya](https://github.com/opencharly/layer-himalaya) |
-| `layer-ordercli/` | [opencharly/layer-ordercli](https://github.com/opencharly/layer-ordercli) |
-| `layer-sag/` | [opencharly/layer-sag](https://github.com/opencharly/layer-sag) |
-| `layer-songsee/` | [opencharly/layer-songsee](https://github.com/opencharly/layer-songsee) |
-| `layer-wacli/` | [opencharly/layer-wacli](https://github.com/opencharly/layer-wacli) |
 | `layer-xurl/` | [opencharly/layer-xurl](https://github.com/opencharly/layer-xurl) |
 
 ### Candy layers: Security, secrets and connectivity
@@ -468,14 +455,12 @@ merge mints a CalVer tag plus `CHANGELOG/<CalVer>.md`. Upstream sync runs throug
 
 ### Candy layers: Desktops and terminals
 
-6 repos — the browser, the KDE shell, the punktfunk layers, the editors and the terminals an image ships.
+4 repos — the browser, the KDE shell, the editors and the terminals an image ships.
 
 | path | repo |
 |---|---|
 | `layer-chrome/` | [opencharly/layer-chrome](https://github.com/opencharly/layer-chrome) |
 | `layer-kde-shell/` | [opencharly/layer-kde-shell](https://github.com/opencharly/layer-kde-shell) |
-| `layer-punktfunk/` | [opencharly/layer-punktfunk](https://github.com/opencharly/layer-punktfunk) |
-| `layer-punktfunk-client/` | [opencharly/layer-punktfunk-client](https://github.com/opencharly/layer-punktfunk-client) |
 | `layer-vscode/` | [opencharly/layer-vscode](https://github.com/opencharly/layer-vscode) |
 | `layer-xterm/` | [opencharly/layer-xterm](https://github.com/opencharly/layer-xterm) |
 
@@ -582,7 +567,7 @@ merge mints a CalVer tag plus `CHANGELOG/<CalVer>.md`. Upstream sync runs throug
 
 ### Plugins: Check and control verbs
 
-16 repos — the live probes and control surfaces a `check:`/`plan:` step or a host task speaks.
+14 repos — the live probes and control surfaces a `check:`/`plan:` step or a host task speaks.
 
 | path | repo |
 |---|---|
@@ -590,13 +575,11 @@ merge mints a CalVer tag plus `CHANGELOG/<CalVer>.md`. Upstream sync runs throug
 | `plugin-cardwire/` | [opencharly/plugin-cardwire](https://github.com/opencharly/plugin-cardwire) |
 | `plugin-cdp/` | [opencharly/plugin-cdp](https://github.com/opencharly/plugin-cdp) |
 | `plugin-cstream/` | [opencharly/plugin-cstream](https://github.com/opencharly/plugin-cstream) |
-| `plugin-cua/` | [opencharly/plugin-cua](https://github.com/opencharly/plugin-cua) |
 | `plugin-dbus/` | [opencharly/plugin-dbus](https://github.com/opencharly/plugin-dbus) |
 | `plugin-helm/` | [opencharly/plugin-helm](https://github.com/opencharly/plugin-helm) |
 | `plugin-kube/` | [opencharly/plugin-kube](https://github.com/opencharly/plugin-kube) |
 | `plugin-media/` | [opencharly/plugin-media](https://github.com/opencharly/plugin-media) |
 | `plugin-mise/` | [opencharly/plugin-mise](https://github.com/opencharly/plugin-mise) |
-| `plugin-punktfunk/` | [opencharly/plugin-punktfunk](https://github.com/opencharly/plugin-punktfunk) |
 | `plugin-quickshell/` | [opencharly/plugin-quickshell](https://github.com/opencharly/plugin-quickshell) |
 | `plugin-record/` | [opencharly/plugin-record](https://github.com/opencharly/plugin-record) |
 | `plugin-spice/` | [opencharly/plugin-spice](https://github.com/opencharly/plugin-spice) |
@@ -739,7 +722,7 @@ merge mints a CalVer tag plus `CHANGELOG/<CalVer>.md`. Upstream sync runs throug
 
 ### Pods: AI and ML services
 
-12 repos — the CDI GPU pod base box, inference servers, the photo library with its ML backend, the model trainers, and the agent front-ends that talk to them.
+11 repos — the CDI GPU pod base box, inference servers, the photo library with its ML backend, the model trainers, and the agent front-ends that talk to them.
 
 | path | repo |
 |---|---|
@@ -747,7 +730,6 @@ merge mints a CalVer tag plus `CHANGELOG/<CalVer>.md`. Upstream sync runs throug
 | `pod-cdi/` | [opencharly/pod-cdi](https://github.com/opencharly/pod-cdi) |
 | `pod-comfyui/` | [opencharly/pod-comfyui](https://github.com/opencharly/pod-comfyui) |
 | `pod-hermes/` | [opencharly/pod-hermes](https://github.com/opencharly/pod-hermes) |
-| `pod-hermes-full/` | [opencharly/pod-hermes-full](https://github.com/opencharly/pod-hermes-full) |
 | `pod-immich/` | [opencharly/pod-immich](https://github.com/opencharly/pod-immich) |
 | `pod-ollama/` | [opencharly/pod-ollama](https://github.com/opencharly/pod-ollama) |
 | `pod-openwebui/` | [opencharly/pod-openwebui](https://github.com/opencharly/pod-openwebui) |
