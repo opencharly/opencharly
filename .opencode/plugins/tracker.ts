@@ -27,7 +27,7 @@
  *   tracker_status  join the ledger against LIVE GitHub: what this session is on, the
  *                   latest `OWNING`/`TAKING OVER` for each scope, and where it must
  *                   comment.
- *   tracker_sync    reconcile merged (unblock) / closed (find successor) / stalled
+ *   tracker_sync    reconcile merged (unblock) / closed (a PR: find its successor; an issue: read why) / stalled
  *                   (takeover candidate) from LIVE state and update the ledger; with
  *                   `watch: true` it arms the shared loop over the ledger's scopes.
  *
@@ -39,7 +39,7 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { ghJson, rateLimitMessage, RateLimitedError } from "../../scripts/gh/lib/github.ts";
-import { DEFAULT_WORKFLOW, parseItem, type Item } from "../../scripts/gh/lib/watch.ts";
+import { DEFAULT_WORKFLOW, closedDetail, parseItem, type Item } from "../../scripts/gh/lib/watch.ts";
 import { VERBS, parseAgent, parseVerb } from "../../scripts/gh/lib/coord.ts";
 import { makeWarn, v2SessionSink, watchLoop } from "../lib/watcher-loop.ts";
 
@@ -166,6 +166,8 @@ export interface LiveScope {
   isPr: boolean;
   state: string;
   merged: boolean;
+  /** Why a closed issue was closed (GitHub's `state_reason`), or "". */
+  stateReason: string;
   updatedEpoch: number;
   comments: number | null;
   /** The latest coordination verb (CLAIM/OWNING/…) observed, or "". */
@@ -186,6 +188,7 @@ export async function liveScope(it: Item, signal?: AbortSignal): Promise<LiveSco
     isPr: false,
     state: "unknown",
     merged: false,
+    stateReason: "",
     updatedEpoch: 0,
     comments: null,
     verb: "",
@@ -200,6 +203,7 @@ export async function liveScope(it: Item, signal?: AbortSignal): Promise<LiveSco
       node = await ghJson(`${base}/issues/${it.num}`, { signal });
     }
     out.state = String(node?.state ?? "unknown").toLowerCase();
+    out.stateReason = String(node?.state_reason ?? "").toLowerCase();
     out.merged = node?.merged === true || !!node?.merged_at || !!node?.pull_request?.merged_at;
     out.updatedEpoch = Date.parse(String(node?.updated_at ?? "")) / 1000 || 0;
     out.comments = typeof node?.comments === "number" ? node.comments : null;
@@ -352,7 +356,7 @@ export default {
         name: "tracker_sync",
         description:
           "Reconcile the durable ledger against LIVE GitHub and report the B2b events: " +
-          "`merged` (unblocked), `closed` (find its successor — carry-forward), and `stall` " +
+          "`merged` (unblocked), `closed` (a PR: find its successor — carry-forward; an issue: read why it closed), and `stall` " +
           "(no progress past the window while open+unmerged → a takeover candidate; comment " +
           "FIRST, wait the 60-minute floor, then TAKING OVER before any push). Updates each " +
           "scope's ledger state from live state. Progress is a COMPLETED validator run, " +
@@ -414,10 +418,11 @@ export default {
                 entry.next = entry.next || "record MERGED on the thread; close the issue";
               }
             } else if (l.state === "closed") {
-              events.push(`CLOSED   ${it.key}  closed without merging — find its successor`);
+              const detail = closedDetail(l.isPr, l.stateReason);
+              events.push(`CLOSED   ${it.key}  ${detail}`);
               if (entry) {
                 entry.state = "closed";
-                entry.next = "closed without merging — find its successor (carry-forward)";
+                entry.next = detail;
               }
             } else if (Math.floor((now - l.updatedEpoch) / 60) >= stallMin) {
               events.push(`STALL    ${it.key}  no progress for ${stallMin}m (open, unmerged) — takeover candidate`);

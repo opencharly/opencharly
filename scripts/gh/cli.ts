@@ -28,7 +28,8 @@
  * `watch` prints the ARM baseline to stderr, then ONE wake line to stdout and exits. Every
  * line ends with the item's full state (`state=… verdict=… merge=… auto-merge=… failing=…`):
  *   MERGED   <item>  (unblocked)
- *   CLOSED   <item>  closed without merging — find its successor
+ *   CLOSED   <item>  closed without merging — find its successor   (a PR)
+ *   CLOSED   <item>  issue closed as <reason> — read its closing comment …   (an issue)
  *   VERDICT  <item>  PASS|BLOCK|INCONCLUSIVE  <check> <conclusion> at <head>
  *   MERGE    <item>  BEHIND|DIRTY|auto-merge DISARMED — and what to do about it
  *   CHECKS   <item>  failing on <head>: <check>:<conclusion>, …
