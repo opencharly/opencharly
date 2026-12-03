@@ -1,0 +1,8 @@
+# rule: D-CHK-2
+# expect: envelope."check-web": field not allowed
+check-web:
+  description: A candy whose name takes the prefix reserved for a check instance.
+  package: [jq]
+  step:
+    - check: jq runs
+      command: jq --version

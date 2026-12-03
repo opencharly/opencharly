@@ -1,0 +1,10 @@
+# rule: D-VAL-21
+# expect: kubernetes.from: lab is a connected cluster; only a cluster created where it is written has an instance
+lab:
+  kubernetes:
+    description: An existing cluster, reached through its API.
+    connect: {kube: {context: lab}}
+lab-copy:
+  kubernetes:
+    description: An instance of the connected cluster.
+    from: lab

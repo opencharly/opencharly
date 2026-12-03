@@ -1,0 +1,24 @@
+# rule: D-VAL-20
+# expect: on: web.helper is an inner node; a check instance is realized from a top-level node
+import:
+  arch: {repo: opencharly/arch, release: v2026.276.1200, digest: "sha256:3f9a00d1e2f3a4b5c6d7e8f9a0b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9"}
+b:
+  description: A box the pod runs.
+  from: arch.arch-image
+  package: [curl]
+web:
+  pod:
+    description: A pod with an inner pod.
+    from: b
+    helper:
+      pod:
+        description: The inner pod.
+        from: b
+tools:
+  description: The jq tool, checked on an inner node.
+  package: [jq]
+  on:
+    - node: web.helper
+  step:
+    - check: jq runs
+      command: jq --version
