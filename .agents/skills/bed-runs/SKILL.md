@@ -65,8 +65,8 @@ checks reference the assigned port by variable. A pod claims a GPU as `requires_
 
 **Speed that does not shrink the proof**: a pod bed builds its image once — the fresh update
 restarts onto it; same-base beds share cached layers, so build one first; a check-only edit
-rebuilds in seconds because labels are emitted last; `--jobs` and `--stage-parallelism` raise
-build parallelism.
+rebuilds in seconds because labels are emitted last; the stages of one build run in parallel
+up to `stage_parallelism` (ceiling `stage_parallelism_cap`) in the project's `defaults:`.
 
 ## When it goes wrong
 
