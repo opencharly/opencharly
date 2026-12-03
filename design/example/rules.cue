@@ -49,6 +49,9 @@ _refs: [
 	for n, v in _node for k, b in v if k == "pod" || k == "vm" for an, x in b if _deployFieldSet[an] == _|_ for kk, ab in x if kk == "agent" for f, r in ab if f == "from" {
 		{node: "\(n).\(an)", field: "agent.from", ref: r, want: ["box", "source"]}
 	},
+	for n, v in _node for k, b in v if k == "kubernetes" for f, r in b if f == "from" {
+		{node: n, field: "kubernetes.from", ref: r, want: ["kubernetes"]}
+	},
 	for n, v in _node for k, b in v if k == "volume" for f, r in b if f == "from" {
 		{node: n, field: "volume.from", ref: r, want: ["source", "box", "volume"]}
 	},
@@ -214,6 +217,11 @@ violation: [
 	},
 	for x in _onEntry if !strings.Contains(x.ref, ".") && _node[x.ref] != _|_ for k, b in _node[x.ref] if _deploymentKind[k] != _|_ for h, _ in b if h == "connect" {
 		{rule: "D-VAL-20", node: x.at, message: "on: \(x.ref) is a connected \(k); charly does not realize it, so it has no check instance"}
+	},
+	// D-VAL-21: a cluster instance is `from:` a created cluster, never a connected one
+	for n, v in _node for k, b in v if k == "kubernetes" for f, r in b if f == "from" if !strings.Contains(r, ".") && _node[r] != _|_
+	for kk, bb in _node[r] if kk == "kubernetes" for h, _ in bb if h == "connect" {
+		{rule: "D-VAL-21", node: n, message: "kubernetes.from: \(r) is a connected cluster; only a cluster created where it is written has an instance"}
 	},
 	// D-VAL-4
 	for a, _ in _ns if _node[a] != _|_ {

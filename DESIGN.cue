@@ -350,7 +350,7 @@ _verbWord: [for w, _ in #VerbAlt {w}]
 _reserved: strings.Join(list.Concat([_kindWord, _deploymentKindWord]), "|")
 
 // D-SCH-6: node names never collide with kind words, directives or body field names (S8).
-#TopName:        #Name & !~"^(\(strings.Join(_directiveWord, "|"))|\(_reserved))$"
+#TopName:        #Name & !~"^(\(strings.Join(_directiveWord, "|"))|\(_reserved))$" & !~"^check-" // D-CHK-2: `check-` is the reserved prefix of a check instance (D-NAME-2)
 #InnerCandyName: #Name & !~"^(\(strings.Join(_candyField, "|"))|\(_reserved))$"
 #InnerNodeName:  #Name & !~"^(\(strings.Join(_deployField, "|"))|\(_reserved))$"
 // A namespace is a named scope (§2) and the first segment of a namespaced reference (D-REF-1).
@@ -374,7 +374,7 @@ _reserved: strings.Join(list.Concat([_kindWord, _deploymentKindWord]), "|")
 	local_install?:   bool                         // the switch of D-STORE-9
 	section?:         {[#Name]: #Opaque}          // S10: each plugin's own section, under its own schema
 	port_range:       *_defaultPortRange | #PortRange // where derived and `auto` ports are leased from; the schema default is the last step of D-DEF-3 (§17.1, D-PUB-3)
-	[#TopName]: #Node // D-CHK-2: a `#TopName` never holds `_`, so no document writes a check instance `check_<entry>`
+	[#TopName]: #Node
 }
 
 // D-REF-3: a released repository pinned by release and digest, or a local path.
@@ -1117,6 +1117,7 @@ _defaultPortRange: #PortRange & {from: 40000, to: 49999} // port_range where the
 	config?:  #Opaque // D-HW-5: what the BOUND driver's plugin understands, which this document never types // S10
 }
 #KubernetesFields: {
+	from?: #Ref @ref(kubernetes) // D-DEP-9: an instance of another created cluster
 	node?: {[#Name]: #ClusterNode}
 	// The cluster's own policy, and the defaults it supplies to its workloads (D-DEF-2).
 	default?:            #NodeDefault     // e.g. a workload's placement where it names none
