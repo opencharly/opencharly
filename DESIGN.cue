@@ -55,8 +55,10 @@ import (
 #Line:        int & >=1
 #Fraction:    number & >=0 & <=1
 #Port:        int & >0 & <65536
-#Hostname:    =~"^[a-z0-9]([a-z0-9.-]*[a-z0-9])?$"
-#Address:     =~"^[a-z0-9]([a-z0-9.-]*[a-z0-9])?:[0-9]+$"
+_hostPattern: "[a-z0-9]([a-z0-9.-]*[a-z0-9])?"
+#Hostname:    =~"^\(_hostPattern)$"
+#Address:     =~"^\(_hostPattern):[0-9]+$"
+#ImageRegistry: =~"^\(_hostPattern)(:[0-9]+)?(/[a-z0-9._-]+)*$" // D-CANDY-10: a registry host, its port, and an optional namespace path
 #Url:         =~"^[a-z][a-z0-9+.-]*://[^ ]+$"
 // D-REF-3: one repository form everywhere: `owner/name` on GitHub, `host/owner/name` on any other
 // host, so a GitHub repository has exactly one spelling.
@@ -370,7 +372,7 @@ _reserved: strings.Join(list.Concat([_kindWord, _deploymentKindWord]), "|")
 	default?:  #NodeDefault // the document's step of the defaults chain (§14.5)
 	driver?:          #Driver
 	resource?:        {[#Name]: #Resource} // the host resources a lease may take (D-HW-4)
-	image_registry?:  #Hostname | #Address
+	image_registry?:  #ImageRegistry // D-CANDY-10: where this machine publishes its boxes
 	local_install?:   bool                         // the switch of D-STORE-9
 	section?:         {[#Name]: #Opaque}          // S10: each plugin's own section, under its own schema
 	port_range:       *_defaultPortRange | #PortRange // where derived and `auto` ports are leased from; the schema default is the last step of D-DEF-3 (§17.1, D-PUB-3)

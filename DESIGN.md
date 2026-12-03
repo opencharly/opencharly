@@ -157,7 +157,7 @@ forms included). A registered term has one meaning; a second meaning gets its ow
 | **registry** | the words of a load and the plugin that owns each | — |
 | **tag table** | the definition that holds the alternatives of a key-tagged union, keyed by tag (S4) | — |
 | **vocabulary table** | a table keyed by word whose rows carry each word's data; its word list is derived from it (S3) | — |
-| **image registry** | an OCI distribution endpoint images are pulled from and pushed to | — |
+| **image registry** | an OCI distribution endpoint, with an optional namespace path under it, that images are pulled from and pushed to; the local document's `image_registry` is where a box is published (D-CANDY-10) | — |
 | **manifest** | a plugin candy's `provide:` of role words | — |
 | **repository reference** | an `import:` or `plugin:` entry: `{repo, release, digest}` or `{path}` | — |
 | **namespace** | a named scope: the name an `import:` binds a repository reference to, a deployment's scope. It is the FIRST SEGMENT of every namespaced reference (D-REF-1) | `import alias`, `import namespace` (the bare word also names a command and an ssh configuration entry, and neither of those is a scope) |
@@ -1044,6 +1044,7 @@ owner's tests.
 | D-VAL-19 | A source that a box, `pod` or `vm` starts from names an `os` (D-SRC-2); only a volume may start from a source without one. | build plugin | `rules.cue` |
 | D-VAL-20 | Each `node` of a candy's `on:` names a top-level node charly creates: a box, or a `pod`, `vm` or `kubernetes` node written without `connect:`. A connected node — a top-level `local` among them — or an inner node is an error naming the candy and the entry (D-CHK-1). | check plugin | `rules.cue` |
 | D-VAL-21 | A `kubernetes` node's `from:` names a `kubernetes` node created where it is written: an instance of a connected cluster is an error naming both nodes (D-DEP-9). | kubernetes plugin | `rules.cue` |
+| D-VAL-22 | A source whose `oci` repository — its reference without tag or digest — is the published repository of a box of the load (D-CANDY-10) is an error naming the source and the box: a box's own image is built from its recipe, never pulled back through a source (D-SRC-3). It is checked when a load is read with the local document whose `image_registry` it needs (D-DOC-2), so the examples, which are repository documents, cannot carry it. | build plugin | — |
 
 The other requirements that need the whole load are stated where their concept lives and checked
 by core: a name defined twice (§11.2 rule 2), an undeclared or unused plugin word (D-PLUG-4,
@@ -1726,7 +1727,7 @@ systemd:
 |---|---|
 | D-SRC-1 | A source has exactly one origin. A `disk` or `iso` origin is pinned by `sha256`; an `oci` origin is a tag or a digest, a tag resolves to a digest recorded in state (D-STORE-5), and `charly box reconcile` writes that digest back (D-REF-5). |
 | D-SRC-2 | `os:` names an `os` node; the `os` fixes the package manager, the `os_override:` keys that match, both inits, and every form conversion. A source that only fills a volume — an artifact of the `volume` form — names no `os`. |
-| D-SRC-3 | A source's `oci` origin is the only image reference a document writes. Every other field that names what runs — the `from:` of a box, a deployment or an agent, a cluster node's `image`, a host build's `builder_image` — names a box or a source of the load, so every image a deployment or a check instance (D-CHK-2) runs is built from a recipe in the load or is a pinned upstream source (D-SRC-1). A raw image reference in any of those fields is an error naming the field. |
+| D-SRC-3 | A source's `oci` origin is the only image reference a document writes. Every other field that names what runs — the `from:` of a box, a deployment or an agent, a cluster node's `image`, a host build's `builder_image` — names a box or a source of the load, so every image a deployment or a check instance (D-CHK-2) runs is built from a recipe in the load or is a pinned upstream source (D-SRC-1). A raw image reference in any of those fields is an error naming the field, and a source never names a box's own published image (D-VAL-22). |
 
 ### 16.4 Operating systems
 
@@ -1869,6 +1870,7 @@ mount:
 |---|---|
 | D-CANDY-8 | An artifact carries exactly the labels of the `#Labels` table, each the OCI label `ai.opencharly.<word>` of its word and each value the JSON encoding of that concern's authoring definition; a concern the stack does not have has no label, and no other `ai.opencharly.` label exists. The `mount` label carries the declared mount points (`#LabelMount`), each entry carrying the name, guest path, `lease` and `writable`. |
 | D-CANDY-9 | A label carries checks only (`#LabelStep`): the install steps are already in the artifact. The build writes every check's phase out, the default of D-VERB-7 included, so reading a label needs neither the project nor the defaults. |
+| D-CANDY-10 | A box's image is published as `<image_registry>/<foreign name>:<tag>`: the local document's `image_registry` (a registry host, its port, and an optional namespace path, D-STORE-2), the box's D-NEST-4 foreign name, and its `tag`. Its **published repository** is that reference without the tag. Nothing else names where a box is published, and a machine with no `image_registry` publishes no box. |
 
 ### 16.7 Check instances
 

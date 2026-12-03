@@ -28,7 +28,7 @@ envelope:  #Envelope & doc
 	default?:        #NodeDefault
 	driver?:         #Driver
 	resource?:       {[#Name]: #Resource}
-	image_registry?: #Hostname | #Address
+	image_registry?: #ImageRegistry
 	local_install?:  bool
 	section?:        {[#Name]: #Opaque} // S10
 	port_range?:     #PortRange
