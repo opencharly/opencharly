@@ -43,7 +43,15 @@ export const AGENTS_MD_HEADER = "The org rulebook is the umbrella `AGENTS.md`";
 export const AGENTS_MD_FIRST = "C0 for this repo";
 export const AGENTS_MD_LAST = ["The gate", "Where things are documented"];
 export const README_FOOTER = "brand/readme-footer.md";
-const VERBS = ["CLAIM", "OWNING", "HANDING OVER", "TAKING OVER", "WAITING", "HOLDING", "CLEARED", "STATUS", "RESOLVED"];
+/**
+ * The coordination labels, read from the ONE implementation that owns them
+ * (`scripts/gh/lib/coord.ts`): this gate only asks whether a subrepo rulebook restates them.
+ */
+function coordinationLabels() {
+  const src = readFileSync(new URL("./gh/lib/coord.ts", import.meta.url), "utf8");
+  const body = (/export const VERBS = \[([\s\S]*?)\]/.exec(src) ?? [])[1] ?? "";
+  return [...body.matchAll(/"([^"]+)"/g)].map((m) => m[1]);
+}
 
 /**
  * The history classes. A key names a CLASS of statement about the past, not one wording:
@@ -178,7 +186,9 @@ export function agentsMdFindings(root, files) {
   lines.forEach((l, i) => {
     if (/\*\*C\d{1,2} — /.test(l)) out.push(`AGENTS.md:${i + 1}: restates a C-rule — cite its id, the org rulebook states it`);
   });
-  const verbs = VERBS.filter((v) => text.includes(`\`${v}\``)).length;
+  const labels = coordinationLabels();
+  const verbs = labels.filter((v) => text.includes(`\`${v}\``)).length;
+  if (labels.length === 0) out.push("AGENTS.md: the coordination labels could not be read from scripts/gh/lib/coord.ts — the restatement check did not run");
   if (verbs >= 6) out.push("AGENTS.md: restates the coordination verbs — they are the org rulebook's");
   if (lineCount(text) > BUDGET.agentsMd) out.push(`AGENTS.md: ${lineCount(text)} lines — the budget is ${BUDGET.agentsMd}; the rest is skill content`);
   return out;
@@ -329,6 +339,7 @@ function selfTest() {
   fires("agents-md", { "AGENTS.md": agentsMd.replace("# demo — agent rules", "# AGENTS.md — demo") }, /the title is/, "agents-md: a non-standard title is flagged");
   fires("agents-md", { "AGENTS.md": agentsMd.replace(AGENTS_MD_HEADER, "See the umbrella") }, /standard header is missing/, "agents-md: a missing header is flagged");
   fires("agents-md", { "AGENTS.md": agentsMd + "\n- **C4 — No duplication.** restated\n" }, /restates a C-rule/, "agents-md: a restated C-rule is flagged");
+  fires("agents-md", { "AGENTS.md": agentsMd + `\nOpen a comment with ${coordinationLabels().map((v) => `\`${v}\``).join(", ")}.\n` }, /restates the coordination verbs/, "agents-md: a restated verb set is flagged, against the labels the implementation owns");
   fires("agents-md", { "AGENTS.md": agentsMd.replace("## The boundary law\n\n*Enforces: C4.* **When:** x **Do:** y **Done when:** z\n\n", "") }, /states no rule of its own/, "agents-md: a pointer-only file is flagged");
   fires("agents-md", { "AGENTS.md": agentsMd + "\nline\n".repeat(140) }, /the budget is 150/, "agents-md: a file over budget is flagged");
   clean("agents-md", { "AGENTS.md": "# anything\n", ".gitmodules": "", "DESIGN.md": "# d\n" }, "agents-md: the umbrella's own rulebook is not a subrepo's");

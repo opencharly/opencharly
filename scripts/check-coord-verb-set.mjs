@@ -297,6 +297,12 @@ export const SURFACES = [
     extract: (t) => capture(t, /closed set: ([^.]*)\./),
   },
   {
+    // The grammar's owning skill: its verb table is the copy an agent reads.
+    name: "umbrella .agents/skills/coordination/references/verbs.md (the verb table)",
+    file: ".agents/skills/coordination/references/verbs.md",
+    extract: (t) => tableVerbs(t),
+  },
+  {
     // AUTHORED HERE since opencharly/opencharly#672: the coordination grammar lives in
     // THIS repo's `.agents/skills/git-workflow/` — the umbrella is its home (AGENTS.md
     // Part II #5's measured exception), so the surface is a local path. It was
