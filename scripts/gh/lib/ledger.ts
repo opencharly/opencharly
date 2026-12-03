@@ -55,9 +55,12 @@ export function writeLedger(dir: string, ledger: Ledger): void {
   renameSync(tmp, p);
 }
 
-/** Append an open entry; an open entry for the same GitHub item is kept, not duplicated. */
+/**
+ * Append an open entry. An open entry with the same text and item is kept, not duplicated, so a
+ * repeated add is idempotent. Two different steps on one GitHub item are two entries.
+ */
 export function addEntry(ledger: Ledger, text: string, item = ""): LedgerEntry {
-  const existing = item ? ledger.entries.find((e) => e.item === item && e.state === "open") : undefined;
+  const existing = ledger.entries.find((e) => e.state === "open" && e.item === item && e.text === text);
   if (existing) return existing;
   const entry: LedgerEntry = { id: ledger.entries.reduce((m, e) => Math.max(m, e.id), 0) + 1, text, item, state: "open" };
   ledger.entries.push(entry);
@@ -80,6 +83,7 @@ export function doneEntry(ledger: Ledger, id: number): LedgerEntry | null {
 export function reconcile(ledger: Ledger, owned: Array<{ key: string; title: string; why: string[] }>): { added: LedgerEntry[]; unowned: LedgerEntry[] } {
   const keys = new Set(owned.map((o) => o.key));
   const open = new Set(ledger.entries.filter((e) => e.state === "open" && e.item).map((e) => e.item));
+  // One entry per owned item: an item that already has any open entry is covered.
   const added = owned.filter((o) => !open.has(o.key)).map((o) => addEntry(ledger, `${o.why.join("+")}: ${o.title}`, o.key));
   const unowned = ledger.entries.filter((e) => e.state === "open" && e.item && !keys.has(e.item));
   return { added, unowned };

@@ -137,7 +137,8 @@ if (argv.includes("--self-test")) {
     ["the third label axis is optional", "scripts/gh/cli.ts", (s) => s.replace('export const AXES = ["category", "type", "basis"] as const;', 'export const AXES = ["category", "type"] as const;')],
     ["a watch never names the owned items it omits", "scripts/gh/cli.ts", (s) => s.replace("else for (const m of missing) err(", "else for (const m of [] as typeof missing) err(")],
     ["reconcile closes an entry that left the owned set", "scripts/gh/lib/ledger.ts", (s) => s.replace("return { added, unowned };", 'for (const e of unowned) e.state = "done";\n  return { added, unowned };')],
-    ["reconcile adds an owned item twice", "scripts/gh/lib/ledger.ts", (s) => s.replace("  if (existing) return existing;\n", "").replace("const added = owned.filter((o) => !open.has(o.key))", "const added = owned")],
+    ["reconcile adds an owned item twice", "scripts/gh/lib/ledger.ts", (s) => s.replace("const added = owned.filter((o) => !open.has(o.key))", "const added = owned")],
+    ["add collapses two steps on one item", "scripts/gh/lib/ledger.ts", (s) => s.replace("e.item === item && e.text === text", "e.item === item && (!!item || e.text === text)")],
     ["footer shape drifts", "scripts/gh/lib/coord.ts", (s) => s.replace(" · ${id.harness} session", " · session")],
     ["the V2 type pin is lost", ".opencode/package.json", (s) => s.replace('"@opencode-ai/plugin"', '"@opencode-ai/plugin-gone"')],
   ];
@@ -907,6 +908,18 @@ try {
   expect(r.code === 0 && /^OK  the ledger holds no open item/.test(r.out), "ledger read on a fresh ledger is empty");
   r = await led(["add", "run the bed on the merged tree"]);
   expect(r.code === 0 && /^OPEN  1  run the bed/.test(r.out), "ledger add appends an open entry");
+  // Two plan steps on ONE item are two entries; the same step added twice is one.
+  {
+    const home = mkdtempSync(join(tmpdir(), "check-gh-tools-ledger-steps-"));
+    const step = (args) => cli(["ledger", ...args, ...meArgs], { env: { GH_LEDGER_DIR: home } });
+    await step(["add", "phase 1: open the PR", "--item", "o/r#7"]);
+    const second = await step(["add", "phase 2: the rulebook switch", "--item", "o/r#7"]);
+    await step(["add", "phase 2: the rulebook switch", "--item", "o/r#7"]);
+    const all = await step(["read"]);
+    expect(/^OPEN  2  o\/r#7  phase 2/.test(second.out) && (all.out.match(/^OPEN /gm) ?? []).length === 2,
+      "ledger add keeps two different steps on one item as two entries, and a repeated add as one");
+    rmSync(home, { recursive: true, force: true });
+  }
   search = () => openSet;
   r = await led(["reconcile"]);
   expect(
