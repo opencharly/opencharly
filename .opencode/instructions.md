@@ -286,7 +286,7 @@ Three tools:
   with its `Agent:` slug. Flags a scope owned by **another** slug — coordinate, do not push.
   The join is what answers *what am I on, and where must I comment* from live state rather
   than from this session's memory.
-- **`tracker_sync`** — reconciles `merged` (unblock) / `closed` (find successor) / `stall`
+- **`tracker_sync`** — reconciles `merged` (unblock) / `closed` (a PR: find its successor; an issue: read why it closed) / `stall`
   (takeover candidate) from live state; `watch: true` arms the shared loop over the ledger's
   scopes (one-shot wait).
 
