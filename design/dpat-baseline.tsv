@@ -150,7 +150,6 @@ plugin-mount/candy/plugin-mount/schema/mount.cue	union	#MountMatcherList: (#Moun
 plugin-mount/candy/plugin-mount/schema/mount.cue	union	#MountMatcher: (string | bool | number | #MountMatchOp)	1
 plugin-mount/candy/plugin-mount/schema/mount.cue	union	#MountMatchOp: {equals: _} | {not_equals: _} | {contains: _} | {not_contains: _} | {matches: _} | {not_matches: _} | {lt: _} | {le: _} | {gt: _} | {ge: _}	1
 plugin-nerdctl/candy/plugin-containerd/schema/plugin.cue	union	method: "info" | "runtimes" | "cdi_devices" | "criu_preflight" | "krun_guest" | "image"	1
-plugin-openclaw/candy/plugin-openclaw/schema/openclaw.cue	union	method: "health" | "ready" | "startup" | "status" | "models" | "channels" | "version"	1
 plugin-pipeline/candy/plugin-pipeline/schema/pipeline.cue	union	type: "string" | "int" | "bool" | "enum" | "string_list" | "object"	1
 plugin-pipeline/candy/plugin-pipeline/schema/pipeline.cue	union	#RedoSpec: { on_fail?: [...string] | string, triggers?: {[string]: string}, max?: int & >0, escalate_after?: int & >0 }	1
 plugin-pipeline/candy/plugin-pipeline/schema/pipeline.cue	union	format?: "yaml" | "json" @go(Format)	1

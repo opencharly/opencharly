@@ -65,7 +65,6 @@
     "charly-pipeline@charly-plugins": true,
     "charly-pod-verbs@charly-plugins": true,
     "charly-pod@charly-plugins": true,
-    "charly-punktfunk@charly-plugins": true,
     "charly-qdrant@charly-plugins": true,
     "charly-qwen3-tts@charly-plugins": true,
     "charly-review@charly-plugins": true,
