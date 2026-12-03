@@ -844,7 +844,13 @@ The one sanctioned catch-up is a fast-forward, and it is the only thing that mov
 charly task ff        # fast-forward EVERY pin this repo declares onto its branch tip, stage the gitlinks; commits nothing
 charly task init      # materialize the paths the wave advanced, AT their new gitlinks
 charly task verify    # judge the tree, and FAIL if any pin is still behind
+charly task pins --param MODE=currency   # right before the push: the org may have merged since ff
 ```
+
+The last line is the one question a merge ANYWHERE in the org can change after `ff`, so it is asked
+again, alone (about three minutes), at the moment of the push; a pin it reports behind is
+re-advanced with `ff`, not argued with. `verify` asks it first for the same reason
+(opencharly/opencharly#1417).
 
 Then land the wave as a PR through the org's validation chain. `ff` refuses a move that is not a
 fast-forward — a checkout carrying a local commit, or an edge whose twin is behind it — and names
