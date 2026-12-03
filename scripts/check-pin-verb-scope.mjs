@@ -109,6 +109,8 @@ const SURFACES = [
   { id: "README.md — the maintenance table's `charly task pins` row", rel: "README.md", kind: "line", anchor: /^\| `charly task pins` \|/ },
   { id: "README.md — the catching-up paragraph", rel: "README.md", kind: "block", anchor: /^The one sanctioned catch-up is a fast-forward/ },
   { id: "README.md — the sanctioned catch-up sequence", rel: "README.md", kind: "line", anchor: /^charly task ff\s+# fast-forward/ },
+  { id: "umbrella/SKILL.md — the org-wide-wave rule", rel: ".agents/skills/umbrella/SKILL.md", kind: "block", anchor: /^4\. \*\*`ff` is an org-wide wave\.\*\*/ },
+  { id: "umbrella/SKILL.md — the wave's first step", rel: ".agents/skills/umbrella/SKILL.md", kind: "block", anchor: /^2\. `\.\/charly\/bin\/charly task ff` — /},
   { id: "AGENTS.md — Part II #3's permission clause", rel: "AGENTS.md", kind: "block", anchor: /\*\*Do:\*\* advance pins only with$/ },
   { id: "git-workflow/SKILL.md — the hard rules", rel: ".agents/skills/git-workflow/SKILL.md", kind: "block", anchor: /per-commit gate\. Hard rules/ },
   { id: "umbrella-mechanics.md — the task table's `charly task ff` row", rel: ".agents/skills/git-workflow/references/umbrella-mechanics.md", kind: "line", anchor: /^\| `charly task ff` \|/ },
@@ -126,6 +128,14 @@ const SURFACES = [
  * judgement with no stated reason is a judgement nobody can check.
  */
 const NON_CLAIM_MENTIONS = new Map([
+  [
+    ".agents/skills/umbrella/cold-read.md",
+    "the skill's cold-reader tasks: each names the verb inside the answer a reader must give, and the scope is stated by the skill the reader is tested on",
+  ],
+  [
+    ".agents/skills/umbrella/references/pins.md",
+    "the pin states and their remedies: it names the CURRENCY mode, which asks whether each pin is at its tip and advances nothing",
+  ],
   [
     ".dsh/README.md",
     "a table of the DSH skill farm's paths: the cell names the verb's SIDE EFFECT (it re-derives the bindings), and the reader is not being told to run the verb",

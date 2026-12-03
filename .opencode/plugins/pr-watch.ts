@@ -4,7 +4,7 @@
  * The watcher is the ONE engine every harness uses, `scripts/gh/lib/watch.ts`
  * (opencharly/opencharly#1140), imported in-process. Its contract — the events, the
  * verdict, the wake lines — is stated there. The OpenCode delivery (session capture,
- * `ctx.session.synthetic`) lives in `../lib/watcher-loop.ts`, which `tracker.ts` shares;
+ * `ctx.session.synthetic`) lives in `../lib/watcher-loop.ts`;
  * this plugin is the `pr-watch.items` CONFIG binding over it.
  *
  * DELIVERY — measured 2026-09-28 against the REAL v2.0.18 binary. The V2 `setup(ctx)`

@@ -9,7 +9,7 @@
  * exit.
  */
 import { createHash } from "node:crypto";
-import { readFileSync, rmSync, writeFileSync } from "node:fs";
+import { readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -65,4 +65,43 @@ export async function acquireLock(
       /* already gone */
     }
   };
+}
+
+const ARMED = /^charly-gh-armed-(\d+)\.json$/;
+
+/**
+ * Record what THIS watcher is armed over, so anything on the host can answer "is this item
+ * watched?" from the watchers themselves instead of from a process listing. Returns the
+ * function that removes the record; a record whose process is gone is ignored and removed.
+ */
+export function recordArmed(items: string[], env: Record<string, string | undefined> = process.env): () => void {
+  const path = join(lockDir(env), `charly-gh-armed-${process.pid}.json`);
+  writeFileSync(path, JSON.stringify(items) + "\n");
+  return () => rmSync(path, { force: true });
+}
+
+/** Every item a LIVE watcher on this host is armed over. */
+export function armedItems(env: Record<string, string | undefined> = process.env): Set<string> {
+  const dir = lockDir(env);
+  const out = new Set<string>();
+  let names: string[] = [];
+  try {
+    names = readdirSync(dir);
+  } catch {
+    return out;
+  }
+  for (const name of names) {
+    const m = ARMED.exec(name);
+    if (!m) continue;
+    if (!alive(Number(m[1]))) {
+      rmSync(join(dir, name), { force: true });
+      continue;
+    }
+    try {
+      for (const item of JSON.parse(readFileSync(join(dir, name), "utf8"))) out.add(String(item));
+    } catch {
+      /* a record being written: its watcher is arming, and the next read sees it */
+    }
+  }
+  return out;
 }

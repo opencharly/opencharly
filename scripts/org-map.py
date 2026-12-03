@@ -1,27 +1,24 @@
 #!/usr/bin/env python3
-"""org-map.py — the ONE reconciliation of the README's "## The org map" against `.gitmodules`.
+"""org-map.py — the ONE reconciliation of `ORG-MAP.md` against `.gitmodules`.
 
-WHY BOTH DIRECTIONS (opencharly/opencharly#1030). The README's tables and `.gitmodules` are
-two halves of ONE set: the tables are the INVENTORY of what the umbrella pins, the manifest is
-the DECLARATION of it. Checking one direction only — "every submodule has a row" — passes over
-the other half's defect: a row advertising a repo the umbrella does NOT pin. That is exactly
-the state a retirement produces (the pins go, the prose stays), and it is also what a rename
-leaves behind when it sweeps the gitlinks and not the org map. Both directions are findings
-now, so a cutover that moves both halves and a change that moves only one are judged by the
-same arms.
+WHY BOTH DIRECTIONS. The map's tables and `.gitmodules` are two halves of ONE set: the tables
+are the INVENTORY of what the umbrella pins, the manifest is the DECLARATION of it. Checking
+one direction only — "every submodule has a row" — passes over the other half's defect: a row
+advertising a repo the umbrella does NOT pin, which is the state a retirement or a rename
+leaves when it moves the gitlinks and not the map. Both directions are findings, so a cutover
+that moves both halves and a change that moves only one are judged by the same arms.
 
 THE ARMS
-  A0 anchors          README.md carries both `## The org map` and the tracking section
+  A0 anchors          ORG-MAP.md carries both its title and its `## Census` section
   A1 section claim    each `### <section>` states `N repos` and lists exactly N rows
   A2 section order    a section's rows are sorted (the map is read as an inventory)
   A3 submodule→row    every `[submodule "p"]` has a row `| `p/` |`
-  A4 row→submodule    every row's path is a declared `[submodule "p"]`   <- the arm #1030 missed
-  A5 header census    `every OpenCharly repo (N today)` == the declared-path count
+  A4 row→submodule    every row's path is a declared `[submodule "p"]`
+  A5 census           `every OpenCharly repo (N today)` == the declared-path count
 
 ONE PARSE, TWO READERS. `parse()` is the single read of the two files; `_arms()` is the single
 implementation of the arms; `check()` returns the findings and `report()` prints them. A
-reader that parsed the tree itself would be a second copy of the grammar, and the two would
-drift the first time either changed (R2).
+reader that parsed the tree itself would be a second copy of the grammar (C4).
 
 Every arm is proved to FAIL on its OWN mutation by `--self-test`, the clean fixture is proved
 to pass in the same run, the DISPLAY path is exercised on a broken tree (a control that
@@ -45,8 +42,9 @@ CLAIM_RE = re.compile(r"^(\d+) repos", re.M)
 SUB_RE = re.compile(r'^\[submodule "([^"]+)"\]', re.M)
 HEADER_RE = re.compile(r"every OpenCharly repo \((\d+) today\)")
 
-MAP_START = "## The org map"
-MAP_END = "## Tracking upstream `main`"
+MAP_FILE = "ORG-MAP.md"
+MAP_START = "# The OpenCharly org map"
+MAP_END = "## Census"
 
 
 def parse(root):
@@ -54,26 +52,25 @@ def parse(root):
 
     `error` is an A0 finding when the tree cannot be read or does not carry the anchors, and
     the other four are then empty/None. Both readers below consume THIS, so the display path
-    cannot raise where the checking path returns a finding — the defect this function exists
-    to make impossible (the reporter used to index the anchors itself, unguarded).
+    cannot raise where the checking path returns a finding.
     """
     try:
-        readme = (Path(root) / "README.md").read_text()
+        org_map = (Path(root) / MAP_FILE).read_text()
         gitmodules = (Path(root) / ".gitmodules").read_text()
     except OSError as exc:
         return [], [], [], None, ("A0 anchors", f"cannot read {exc.filename}: {exc.strerror}")
     try:
-        body = readme[readme.index(MAP_START):readme.index(MAP_END)]
+        body = org_map[org_map.index(MAP_START):org_map.index(MAP_END)]
     except ValueError:
         return [], [], [], None, (
             "A0 anchors",
-            f"README.md carries both `{MAP_START}` and `{MAP_END}` — it does not",
+            f"{MAP_FILE} carries both `{MAP_START}` and `{MAP_END}` — it does not",
         )
     return (
         re.split(r"\n(?=### )", body)[1:],
         ROW_RE.findall(body),
         SUB_RE.findall(gitmodules),
-        HEADER_RE.search(readme),
+        HEADER_RE.search(org_map),
         None,
     )
 
@@ -121,7 +118,7 @@ def _arms(sections, rows, declared, header_match):
         if mod not in row_set:
             findings.append(("A3 submodule→row", f"`.gitmodules` declares {mod!r} and no section has a row for it"))
 
-    # A4: the documentation must be a declaration. This is the arm #1030 missed.
+    # A4: the documentation must be a declaration.
     for row in rows:
         if row not in declared_set:
             findings.append(
@@ -130,7 +127,7 @@ def _arms(sections, rows, declared, header_match):
 
     # A5: the census beside the map.
     if header_match is None:
-        findings.append(("A5 header census", "README.md carries no `every OpenCharly repo (N today)` figure"))
+        findings.append(("A5 header census", f"{MAP_FILE} carries no `every OpenCharly repo (N today)` figure"))
     elif header_match.group(1) != str(len(declared)):
         findings.append(
             (
@@ -176,9 +173,7 @@ def report(root):
 
 # ── the self-test: every arm turns RED on its own mutation ──────────────────────────────────
 
-FIXTURE_README = """# fixture
-
-## The org map
+FIXTURE_MAP = """# The OpenCharly org map
 
 Intro prose, which the anchors bracket.
 
@@ -201,7 +196,7 @@ Intro prose, which the anchors bracket.
 | `gamma/` | g | third |
 
 
-## Tracking upstream `main`
+## Census
 
 and every OpenCharly repo (3 today) is pinned here.
 """
@@ -218,9 +213,9 @@ FIXTURE_GITMODULES = """[submodule "alpha"]
 """
 
 
-def _tree(root, readme=FIXTURE_README, gitmodules=FIXTURE_GITMODULES):
+def _tree(root, org_map=FIXTURE_MAP, gitmodules=FIXTURE_GITMODULES):
     root = Path(root)
-    (root / "README.md").write_text(readme)
+    (root / MAP_FILE).write_text(org_map)
     (root / ".gitmodules").write_text(gitmodules)
     return root
 
@@ -234,20 +229,20 @@ def self_test():
     DISPLAY path — a control that tracebacks on broken input is not reporting its finding."""
     failures = 0
 
-    def arm(label, expected, readme=FIXTURE_README, gitmodules=FIXTURE_GITMODULES):
+    def arm(label, expected, org_map=FIXTURE_MAP, gitmodules=FIXTURE_GITMODULES):
         nonlocal failures
         with tempfile.TemporaryDirectory(prefix="org-map-") as tmp:
-            got = _arms_of(check(_tree(tmp, readme, gitmodules)))
+            got = _arms_of(check(_tree(tmp, org_map, gitmodules)))
         ok = got == expected
         failures += 0 if ok else 1
         print(f"  {'PASS' if ok else 'FAIL'}  {label}: arms={got} expected={expected}")
 
-    def report_arm(label, want_rc, want_text, readme=FIXTURE_README, gitmodules=FIXTURE_GITMODULES):
+    def report_arm(label, want_rc, want_text, org_map=FIXTURE_MAP, gitmodules=FIXTURE_GITMODULES):
         """Exercise `report()` itself with its stdout captured — the path the hook runs."""
         nonlocal failures
         buf = io.StringIO()
         with tempfile.TemporaryDirectory(prefix="org-map-") as tmp:
-            _tree(tmp, readme, gitmodules)
+            _tree(tmp, org_map, gitmodules)
             try:
                 with contextlib.redirect_stdout(buf):
                     rc = report(tmp)
@@ -272,17 +267,17 @@ def self_test():
     arm(
         "A0 — no tracking-section anchor",
         ["A0 anchors"],
-        readme=FIXTURE_README.replace(MAP_END, "## Something else"),
+        org_map=FIXTURE_MAP.replace(MAP_END, "## Something else"),
     )
     arm(
         "A1 — a section claims more rows than it lists",
         ["A1 section claim"],
-        readme=FIXTURE_README.replace("2 repos — two of them.", "3 repos — two of them."),
+        org_map=FIXTURE_MAP.replace("2 repos — two of them.", "3 repos — two of them."),
     )
     arm(
         "A2 — two rows out of order",
         ["A2 section order"],
-        readme=FIXTURE_README.replace(
+        org_map=FIXTURE_MAP.replace(
             "| `alpha/` | a | first |\n| `beta/` | b | second |",
             "| `beta/` | b | second |\n| `alpha/` | a | first |",
         ),
@@ -290,13 +285,13 @@ def self_test():
     arm(
         "A3 — a submodule with no row (header kept honest)",
         ["A3 submodule→row"],
-        readme=FIXTURE_README.replace("(3 today)", "(4 today)"),
+        org_map=FIXTURE_MAP.replace("(3 today)", "(4 today)"),
         gitmodules=FIXTURE_GITMODULES + '[submodule "delta"]\n\tpath = delta\n',
     )
     arm(
-        "A4 — a row with no submodule (the arm #1030 missed)",
+        "A4 — a row with no submodule",
         ["A4 row→submodule"],
-        readme=FIXTURE_README.replace("1 repos — one of them.", "2 repos — one of them.").replace(
+        org_map=FIXTURE_MAP.replace("1 repos — one of them.", "2 repos — one of them.").replace(
             "| `gamma/` | g | third |",
             "| `delta/` | d | stale |\n| `gamma/` | g | third |",
         ),
@@ -304,22 +299,21 @@ def self_test():
     arm(
         "A5 — the header census is stale",
         ["A5 header census"],
-        readme=FIXTURE_README.replace("(3 today)", "(4 today)"),
+        org_map=FIXTURE_MAP.replace("(3 today)", "(4 today)"),
     )
 
     # the DISPLAY path: `report()` is what the hook runs, and the broken tree is the case it
-    # must survive. It used to index the anchors itself and raise instead of printing A0.
+    # must survive: a tree without the anchors prints A0 instead of raising.
     report_arm(
         "the DISPLAY path on a tree with no anchors prints the A0 finding and exits 1",
         1,
         "FAIL A0 anchors",
-        readme=FIXTURE_README.replace(MAP_END, "## Something else"),
+        org_map=FIXTURE_MAP.replace(MAP_END, "## Something else"),
     )
     report_arm("the DISPLAY path on the clean fixture exits 0", 0, "OK: both directions reconcile")
 
-    # A6: the control must have a CALLER. A gate nobody runs cannot notice that it is wrong,
-    # which is exactly how the missing direction survived (opencharly/opencharly#1030). The
-    # shipped pre-commit hook is that caller, and this arm fails if the leg is removed.
+    # A6: the control must have a CALLER. A gate nobody runs cannot notice that it is wrong.
+    # The shipped pre-commit hook is that caller, and this arm fails if the leg is removed.
     print()
     hook = Path(__file__).resolve().parents[1] / "hooks" / "pre-commit"
     hook_text = hook.read_text() if hook.is_file() else ""

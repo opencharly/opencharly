@@ -1,7 +1,6 @@
 /**
  * watcher-loop.ts — the OpenCode delivery binding of the ONE watcher engine
- * (`scripts/gh/lib/watch.ts`, opencharly/opencharly#1140), shared by `pr-watch.ts` and
- * `tracker.ts`.
+ * (`scripts/gh/lib/watch.ts`), used by `pr-watch.ts`.
  *
  * The engine, its event contract and its loop live in `scripts/gh/lib/watch.ts`; this
  * module adds only what is OpenCode's: capturing the live session id and delivering a

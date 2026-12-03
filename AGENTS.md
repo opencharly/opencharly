@@ -80,6 +80,12 @@ if a shape changes (SDD) → **implement** → **prove** it (C8, C11) → **land
      operator-question tool (the one for a question with choices), naming what was tried and the
      options.
 
+  A gate that refuses an action the plan needs — a hook, a permission layer, a classifier, a
+  safety check — is such a question: a blocking finding to RCA (C1) and to ask the operator's
+  permission for at once, naming the action, what refused it and why the plan needs it. It is
+  never retried in another shape, and never a reason to skip a plan step or to implement a
+  lesser fix than the best one; everything that does not depend on the answer continues.
+
   Anything else — a status report, a free-text question, silence, a spent budget, "out of scope" —
   is a violation. This is a session-behaviour rule, not a diff property, so no validator check
   observes it; the operator's loop is its control. *Detail:* `/charly-internals:agents`.
@@ -431,7 +437,7 @@ stop — fully solved, fully upstreamed, every claim `RESOLVED`.
 
 5. **Harness config lives only in the umbrella — and a skill lives with the thing it describes.**
    *(C4)* **When:** you author harness configuration, a skill or an agent definition. **Do:** keep
-   every harness's configuration at this repo's root; author a skill's `SKILL.md` (and an agent's
+   every harness's configuration at this repo's root. The supported harnesses are Claude Code, Codex, OpenCode, pi and the DeepSeek Harness (`dsh`); no configuration, skill, plugin manifest or text is kept for any other; author a skill's `SKILL.md` (and an agent's
    `<name>.md`) under the `.agents/` trees at the ROOT of the repo whose code, plugin or config it
    describes — general guidance lives in this umbrella — with its `owner:` naming a candy defined in
    that same repo. **Done when:** every harness-to-corpus binding is DERIVED from the pinned corpus,
@@ -486,9 +492,10 @@ stop — fully solved, fully upstreamed, every claim `RESOLVED`.
   `IMAGES.md` — the image contract that prepares such a host.
 - `DESIGN.md` — the normative architecture (requirements `D-<AREA>-<n>`); `DESIGN.cue` — its
   schema, the single copy; `design/` — the design check's examples, negatives and ledgers.
-- `README.md` — the org map, user overview, and the maintenance-command table
-  (`./charly/bin/charly task list`; build the binary once per clone with
-  `./charly/scripts/bootstrap-charly.sh`).
+- `README.md` — what charly is, the development setup, and the maintenance-command table
+  (`./charly/bin/charly task list`; one command from a fresh clone: `bash scripts/bootstrap.sh`);
+  `ORG-MAP.md` — every repo of the org by class, held equal to `.gitmodules` by
+  `charly task org-map`.
 - this umbrella's own `.agents/` trees — where the org's GENERAL-GUIDANCE skills are authored
   (Part II #5): `.agents/skills/<name>/SKILL.md` for a skill, and the sibling
   `.agents/agents/<name>.md` for an `agent`-type node. Every other skill lives in the repo of

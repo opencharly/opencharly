@@ -551,6 +551,37 @@ for label, command, expected in (
 ):
     expect(label, gate(PUSH_GATE, command), expected)
 
+# The read-everything precondition: a push waits while a comment on what the session owns is
+# unanswered. A fake project root carries the toolset path and a stub `node` plays `inbox`.
+def push_with_inbox(rc, session="ses_x", toolset=True):
+    root = tempfile.mkdtemp(prefix="gate-inbox-")
+    if toolset:
+        os.makedirs(os.path.join(root, "scripts", "gh"))
+        open(os.path.join(root, "scripts", "gh", "cli.ts"), "w").close()
+    bindir = os.path.join(root, "bin")
+    os.makedirs(bindir)
+    stub = os.path.join(bindir, "node")
+    with open(stub, "w") as f:
+        f.write("#!/bin/sh\necho 'UNREAD   acme/widget#10  @peer: please rebase'\nexit %d\n" % rc)
+    os.chmod(stub, 0o755)
+    env = dict(os.environ, CLAUDE_PROJECT_DIR=root, PATH=bindir + os.pathsep + os.environ["PATH"])
+    env.pop("COORD_AGENT", None)
+    event = {"tool_input": {"command": "git push origin feat/x"}}
+    if session:
+        event["session_id"] = session
+    res = subprocess.run([PUSH_GATE], input=json.dumps(event), capture_output=True, text=True, env=env)
+    shutil.rmtree(root)
+    return ("BLOCK" if res.returncode == 2 else "ALLOW"), res.stderr
+
+
+verdict, stderr = push_with_inbox(1)
+expect("push: an unanswered comment on owned work blocks the push", verdict, "BLOCK")
+expect("push: the block lists the unanswered comment", "acme/widget#10" in stderr, True)
+expect("push: an empty inbox allows the push", push_with_inbox(0)[0], "ALLOW")
+expect("push: an unreachable GitHub never blocks a push", push_with_inbox(5)[0], "ALLOW")
+expect("push: an unknown session is not judged", push_with_inbox(1, session="")[0], "ALLOW")
+expect("push: a tree without the toolset is not judged", push_with_inbox(1, toolset=False)[0], "ALLOW")
+
 print("\n%d case(s), %d failure(s)" % (ran, len(failures)))
 for failure in failures:
     print("  FAILED:", failure)

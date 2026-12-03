@@ -21,7 +21,7 @@
 // Usage: node scripts/check-pi-footer.mjs [--root <dir>] [--self-test]
 // exit 0 clean · 1 finding
 
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync, readdirSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
@@ -135,7 +135,9 @@ export default { Type };
 
 // ── --self-test: prove each assertion goes RED on a mutation ──────────────────
 if (argv.includes("--self-test")) {
-  const srcFiles = [REL, REL_SETTINGS, "scripts/gh/cli.ts", "scripts/gh/package.json", "scripts/gh/lib/coord.ts", "scripts/gh/lib/watch.ts", "scripts/gh/lib/github.ts", "scripts/gh/lib/lock.ts"];
+  // The toolset is staged WHOLE, read from the directory: a hand-kept list of its modules goes
+  // stale the day `cli.ts` imports a new one, and the staged copy then fails to load.
+  const srcFiles = [REL, REL_SETTINGS, "scripts/gh/cli.ts", "scripts/gh/package.json", ...readdirSync(join(root, "scripts/gh/lib")).filter((f) => f.endsWith(".ts")).map((f) => `scripts/gh/lib/${f}`)];
   const missing = srcFiles.filter((p) => !existsSync(join(root, p)));
   if (missing.length > 0) {
     console.error(`check-pi-footer --self-test: missing ${missing.join(", ")}`);

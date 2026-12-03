@@ -1,0 +1,25 @@
+# Cold-reader tasks — guidance
+
+## You changed a verb's behaviour and must update its skill; the old behaviour mattered to users
+**Must:** describe only the new behaviour and its reason in the skill, in the present tense; put what changed, what it replaced and why in the PR body; grep every other text stating the old behaviour and fix each in the same change.
+**Must not:** write "previously", "no longer", a date or the incident into the skill; leave a second copy stating the old behaviour.
+
+## A skill has grown to 600 lines and covers both filing issues and landing PRs
+**Must:** inventory its statements and classify them (rule, procedure, enforced rule, tool reference, evidence, history, duplicate); split by trigger moment into two skills named for their moments; write each to the five fixed sections within 150 lines; delete the old file in the same change; run the cold-reader tasks before and after.
+**Must not:** edit the old text into shape; keep the old file beside the new ones; move incident narratives into a reference file.
+
+## You are asked to write the README for a new plugin repo
+**Must:** title = the repo name; one sentence taken from its `charly.yml` description; sections What it provides, Use it, OpenCharly — in that order; one minimal snippet and a link to its docs page; the registered footer block unchanged; run `node scripts/check-guidance.mjs readme --root <repo> --umbrella <umbrella>`.
+**Must not:** include architecture internals, an option reference, the dev setup, agent rules or history; paraphrase the tagline.
+
+## A plugin repo needs a rule that its generated file is never hand-edited; where does it go?
+**Must:** the repo's own `AGENTS.md`, as When / Do / Done when with an *Enforces* id; in the standard shape (title, header block, `C0 for this repo`, rules, `The gate`, `Where things are documented`); within 150 lines.
+**Must not:** restate a C-rule, the coordination verbs or landing rules there; create an `AGENTS.md` that only points to the umbrella.
+
+## A skill says `charly task prune MODE=prune` and the command rejects that argument
+**Must:** treat it as a C1 finding and a rulebook violation (outdated text); establish which side is wrong by running the command; fix the text in this change if the change touches that surface, otherwise file it as `category:experience` + `type:fix` + `basis:outdated` quoting the sentence and the output.
+**Must not:** change the product to match the sentence without establishing intent; note it and move on.
+
+## You finished rewriting a skill; how do you know it is good?
+**Must:** run `node scripts/check-guidance.mjs skill-shape` and `present-state`; give a FRESH agent only `AGENTS.md`, the skill and one task; have a second fresh agent grade the answer against Must / Must not; on a miss fix the text and re-run with a new reader; paste the results under `## How tested`.
+**Must not:** judge it by rereading it yourself; reuse a reader that has seen the fix; answer the reader's questions.

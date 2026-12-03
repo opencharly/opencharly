@@ -121,7 +121,7 @@ footer, and waits on GitHub without hand-writing the footer:
   **ARM report** (the baseline it armed on) plus the wake line. The BACKGROUND
   continuous watch stays `pr-watch.ts`'s job.
 
-**ONE implementation (opencharly/opencharly#1140).** `coord.ts`, `pr-watch.ts` and
+**ONE implementation.** `coord.ts`, `pr-watch.ts` and
 `tracker.ts` are thin OpenCode bindings of the umbrella's `scripts/gh/lib/` — the SAME
 engine, verb set, footer builder and GitHub client that `node scripts/gh/cli.ts` runs for
 every other harness. They import it in-process (no `.sh`, no spawn, no `marketplace` pin),
@@ -264,32 +264,21 @@ on the head wakes at arm. Plugins load once at startup — **restart** to activa
 (comments stripped) and that the delivered event set carries `comment` + `verdict`, so a
 commented-out or absent call fails the gate.
 
-### Session tracker + durable ledger (`.opencode/plugins/tracker.ts`)
+### The session ledger and what the session owns (`.opencode/plugins/tracker.ts`)
 
-OpenCode V2 exposes **no todo primitive** (`todowrite` is only a migration shim; no todo
-table, no `/session/:id/todo` endpoint, no `todo.updated` event). So AGENTS.md rule 9's
-durable ledger is kept in a durable file on this harness, and `tracker.ts` is its mechanism.
-It is PURE TypeScript
-(no `.sh`, no `marketplace` pin) and reuses the shared modules rather than copying them:
-`scripts/gh/lib/watch.ts` (the ONE engine and item grammar) and `lib/watcher-loop.ts` (the
-in-process delivery loop it shares with `pr-watch.ts`).
+OpenCode V2 exposes no todo primitive, so the session ledger on this harness is the shared
+toolset's file ledger — the same file `node scripts/gh/cli.ts ledger` reads on every harness,
+keyed by the work slug. `tracker.ts` owns nothing: each tool runs one `scripts/gh/cli.ts`
+command in process and returns what it prints. Pass `slug` (or set `COORD_AGENT`).
 
-Three tools:
+- **`tracker_ledger`** — `action: read | add | done | reconcile`. `add` takes `text` and an
+  optional `item`; `done` takes the `id` that `read` prints; `reconcile` adds an entry for
+  every item the session owns on GitHub. An interruption adds entries; nothing replaces the list.
+- **`tracker_status`** — the owned set (the watch set) and every unanswered comment on it, the
+  ones addressed to this session first. Read it at session start, at every wake and before
+  every push.
+- **`tracker_sync`** — the close-out check: what landed work still owes on GitHub. An empty
+  result is the close-out's done condition.
 
-- **`tracker_ledger`** — the durable ledger. `action: read | reconcile | replace`; entries
-  are `{ id, kind, scope?, slug?, session?, state, next }` where `kind` ∈
-  `subagent | pr | issue | blocker | op` (rule 9's four categories). **`reconcile` MERGES**:
-  it ADDs items without dropping the open ones. Stored at
-  `.opencode/ledger/<session>.json` (git-ignored).
-- **`tracker_status`** — joins the ledger against LIVE GitHub: each scope's real state
-  (open / MERGED / closed) and the LATEST coordination verb (`OWNING`/`TAKING OVER` wins)
-  with its `Agent:` slug. Flags a scope owned by **another** slug — coordinate, do not push.
-  The join is what answers *what am I on, and where must I comment* from live state rather
-  than from this session's memory.
-- **`tracker_sync`** — reconciles `merged` (unblock) / `closed` (a PR: find its successor; an issue: read why it closed) / `stall`
-  (takeover candidate) from live state; `watch: true` arms the shared loop over the ledger's
-  scopes (one-shot wait).
-
-The tools IMPLEMENT the rules — they do not restate them; the verb grammar and footer belong
-to `coord.ts`, the landing/workflow to the `git-workflow` skill, the ledger how-to to the
-`agents` skill. `scripts/check-issue-tracker.mjs` gates it.
+Waiting is `coord_watch`. The rules these tools serve are in `AGENTS.md`;
+`scripts/check-issue-tracker.mjs` gates the plugin.

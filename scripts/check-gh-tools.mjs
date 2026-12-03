@@ -39,7 +39,7 @@
 // exit 0 clean · 1 finding
 
 import { spawn, spawnSync } from "node:child_process";
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
@@ -74,6 +74,8 @@ if (argv.includes("--self-test")) {
     "scripts/gh/lib/watch.ts",
     "scripts/gh/lib/coord.ts",
     "scripts/gh/lib/lock.ts",
+    "scripts/gh/lib/owned.ts",
+    "scripts/gh/lib/ledger.ts",
     ".opencode/plugins/coord.ts",
     // coord imports agent-progress's read-only store handle for the derived agent slug;
     // a staged copy without it fails to load, which would make every arm red for the
@@ -101,10 +103,42 @@ if (argv.includes("--self-test")) {
     ["an UNKNOWN merge state fires LANDING", W, (s) => s.replace('if (!cur.mergeState || cur.mergeState === "unknown") return "";', "")],
     ["stall re-fires on every re-arm (no transition)", W, (s) => s.replace("!isStalled(seed, seed.observedEpoch, opts.stallMin)", "true")],
     ["a PASS that never lands never wakes (#309)", W, (s) => s.replace("if (opts.nowEpoch - cur.checkCompletedEpoch < opts.landMin * 60) return \"\";", "return \"\";")],
-    ["only a verdict wakes at arm", W, (s) => s.replace("return AUTHOR_MERGE_STATES.has(snap.mergeState) || snap.failingChecks.length > 0 || !!landingState(snap, opts);", "return false;")],
+    ["only a verdict wakes at arm", W, (s) => s.replace('(wants("merge") && AUTHOR_MERGE_STATES.has(snap.mergeState)) ||\n    (wants("checks") && snap.failingChecks.length > 0) ||\n    (wants("landing") && !!landingState(snap, opts))', "false")],
     ["the default is a narrow event set again", W, (s) => s.replace('export const DEFAULT_EVENTS = EVENT_NAMES.join(",");', 'export const DEFAULT_EVENTS = "verdict,merged,closed";')],
     ["an issue's close reads as a PR's (#1423)", W, (s) => s.replace('if (isPr) return "closed without merging', 'if (true) return "closed without merging')],
     ["the issue's state reason is never read (#1423)", W, (s) => s.replace("issue(number: $n${i}) { state stateReason updatedAt", "issue(number: $n${i}) { state updatedAt")],
+    ["an own item raises STALL", "scripts/gh/lib/watch.ts", (s) => s.replace("    !opts.own &&\n", "").replace('wants("stall") && !opts.own &&', 'wants("stall") &&')],
+    ["the arm wake ignores the event selection (#1434)", "scripts/gh/lib/watch.ts", (s) => s.replace("const wants = (e: WatchEventName) => !opts.events || opts.events.has(e);", "const wants = (_e: WatchEventName) => true;")],
+    ["the stop control ignores unwatched owned items", "scripts/gh/cli.ts", (s) => s.replace("const missing = state.owned.filter((o) => !covered.has(o.key));", "const missing: typeof state.owned = [];")],
+    ["the stop control ignores unanswered comments", "scripts/gh/cli.ts", (s) => s.replace("if (state.unread.length) {\n    problems.push(", "if (false) {\n    problems.push(")],
+    ["the stop control ignores an open close-out", "scripts/gh/cli.ts", (s) => s.replace("if (left.length) problems.push(", "if (false) problems.push(")],
+    ["the stop control can loop", "scripts/gh/cli.ts", (s) => s.replace("if (hook.stop_hook_active === true) return EXIT.OK;", "")],
+    ["the stop control traps a session when GitHub is down", "scripts/gh/cli.ts", (s) => s.replace("out(`session: GitHub could not be read (${e?.message ?? e}) — the check did not run`);\n    return EXIT.OK;", "throw e;")],
+    ["a dead watcher's record still covers", "scripts/gh/lib/lock.ts", (s) => s.replace("if (!alive(Number(m[1]))) {\n      rmSync(join(dir, name), { force: true });\n      continue;\n    }", "")],
+    ["a watch records nothing", "scripts/gh/cli.ts", (s) => s.replace("const forget = recordArmed(its.map((i) => i.key));", "const forget = () => {};")],
+    ["a claimed issue with no PR is not owned", "scripts/gh/lib/owned.ts", (s) => s.replace('add(t, "claimed");', "void t;")],
+    ["the issues an own PR closes are not owned", "scripts/gh/lib/owned.ts", (s) => s.replace('for (const c of t.closes) if (c.state === "open") add(c, "closes");', "")],
+    ["a wait is never owned", "scripts/gh/lib/owned.ts", (s) => s.replace('if (block === "WAITING") add(t, "waiting");', "")],
+    ["a handed-over scope stays owned", "scripts/gh/lib/owned.ts", (s) => s.replace("if (RELEASES.has(verb)) return null;", "")],
+    ["a cleared wait still counts", "scripts/gh/lib/owned.ts", (s) => s.replace('if (verb === "CLEARED" || verb === "RESOLVED") return "";', "")],
+    ["the inbox shows answered comments", "scripts/gh/lib/owned.ts", (s) => s.replace("t.comments.slice(lastMine + 1)", "t.comments")],
+    ["the inbox shows the validator's verdicts", "scripts/gh/lib/owned.ts", (s) => s.replace("if (c.login === VALIDATOR_AUTHOR) continue;", "")],
+    ["an addressed comment is not put first", "scripts/gh/lib/owned.ts", (s) => s.replace('addressed: me.agent !== "" && to === me.agent,', "addressed: false,")],
+    ["closeout ignores an issue left open", "scripts/gh/lib/owned.ts", (s) => s.replace('if (iss.state === "open") out.push({ key: iss.key, what: "issue-open"', 'if (false) out.push({ key: iss.key, what: "issue-open"')],
+    ["closeout ignores a missing RESOLVED", "scripts/gh/lib/owned.ts", (s) => s.replace('if (!resolved) out.push(', "if (false) out.push(")],
+    ["closeout ignores a remote branch left", "scripts/gh/lib/owned.ts", (s) => s.replace('if (pr.headBranch) out.push(', "if (false) out.push(")],
+    ["closeout judges a peer's merged PR", "scripts/gh/lib/owned.ts", (s) => s.replace("if (!pr.isPr || !isMine(footerOf(pr.body), me)) continue;", "if (!pr.isPr) continue;")],
+    ["a stale claim reads as a live one", "scripts/gh/lib/owned.ts", (s) => s.replace('else if (quietMin >= TAKEOVER_WINDOW_MIN) cls = "stale-claim";', "")],
+    ["a waiting owner does not read as blocked", "scripts/gh/lib/owned.ts", (s) => s.replace('if (ownerVerbs.at(-1) === "WAITING") cls = "blocked";\n        else if', "if")],
+    ["the work order is not oldest first", "scripts/gh/lib/owned.ts", (s) => s.replace(".sort((a, b) => a.createdEpoch - b.createdEpoch);", ";")],
+    ["a truncated search is reported as complete", "scripts/gh/cli.ts", (s) => s.replace("if (r.truncated) err(", "if (false) err(")],
+    ["a verb's requirements are not checked", "scripts/gh/lib/coord.ts", (s) => s.replace("  const out: string[] = [];\n  const needBody", "  const out: string[] = [];\n  if (verb) return out;\n  const needBody")],
+    ["a block is posted on one thread only", "scripts/gh/cli.ts", (s) => s.replace("if (other) out(await postComment(other, paired));", "")],
+    ["the third label axis is optional", "scripts/gh/cli.ts", (s) => s.replace('export const AXES = ["category", "type", "basis"] as const;', 'export const AXES = ["category", "type"] as const;')],
+    ["a watch never names the owned items it omits", "scripts/gh/cli.ts", (s) => s.replace("else for (const m of missing) err(", "else for (const m of [] as typeof missing) err(")],
+    ["reconcile closes an entry that left the owned set", "scripts/gh/lib/ledger.ts", (s) => s.replace("return { added, unowned };", 'for (const e of unowned) e.state = "done";\n  return { added, unowned };')],
+    ["reconcile adds an owned item twice", "scripts/gh/lib/ledger.ts", (s) => s.replace("const added = owned.filter((o) => !open.has(o.key))", "const added = owned")],
+    ["add collapses two steps on one item", "scripts/gh/lib/ledger.ts", (s) => s.replace("e.item === item && e.text === text", "e.item === item && (!!item || e.text === text)")],
     ["footer shape drifts", "scripts/gh/lib/coord.ts", (s) => s.replace(" · ${id.harness} session", " · session")],
     ["the V2 type pin is lost", ".opencode/package.json", (s) => s.replace('"@opencode-ai/plugin"', '"@opencode-ai/plugin-gone"')],
   ];
@@ -287,6 +321,14 @@ const CLI = join(root, "scripts/gh/cli.ts");
   eq(W.watchEvent(snap({ updatedEpoch: quietSince, observedEpoch: nowS - 120 }), snap({ updatedEpoch: quietSince }), W.parseEvents(undefined), evOpts), "stall", "an item that crosses the stall window while watched wakes STALL");
   eq(W.watchEvent(snap({ updatedEpoch: quietSince }), snap({ updatedEpoch: quietSince }), W.parseEvents(undefined), evOpts), null, "an item already stalled does not re-fire STALL on a re-arm (no alarm without a clearing condition)");
   expect(W.armNotable(snap({ updatedEpoch: quietSince }), evOpts), "armNotable: an item already stalled at arm is reported once by the ARM wake");
+  // the arm wake is the arm-time form of an EVENT: it honours the selection, and an item the
+  // session owns never raises the takeover signal (opencharly/opencharly#1434)
+  expect(!W.armNotable(snap({ updatedEpoch: quietSince }), { ...evOpts, events: W.parseEvents("merged") }), "armNotable: a quiet item does not end a watch narrowed to `merged` (#1434)");
+  expect(!W.armNotable(done("1", "failure"), { ...evOpts, events: W.parseEvents("merged") }) && W.armNotable(done("1", "failure"), { ...evOpts, events: W.parseEvents("verdict") }),
+    "armNotable: a BLOCK at arm wakes only a watch that selected `verdict`");
+  expect(!W.armNotable(snap({ updatedEpoch: quietSince }), { ...evOpts, own: true }), "armNotable: a quiet item the session OWNS is not a takeover candidate");
+  eq(W.watchEvent(snap({ updatedEpoch: quietSince, observedEpoch: nowS - 120 }), snap({ updatedEpoch: quietSince }), W.parseEvents(undefined), { ...evOpts, own: true }), null,
+    "an item the session owns never raises STALL — a session cannot take over from itself");
 
   // arm — anything that already needs the author wakes at arm
   expect(W.armNotable(done("1", "failure"), evOpts) && !W.armNotable(pass(), evOpts), "armNotable: a BLOCK at arm needs action, a fresh PASS does not");
@@ -315,6 +357,8 @@ const REAL_ENV = { ...process.env };
 process.env.GITHUB_TOKEN = "test-token";
 let scenario = () => ({});
 let gqlCalls = 0;
+let search = () => [];
+const searches = [];
 const posts = [];
 const created = [];
 const assigned = [];
@@ -327,6 +371,14 @@ const server = createServer((req, res) => {
       res.end(JSON.stringify(o));
     };
     if (req.url === "/graphql") {
+      // The ownership derivation's two queries: who the account is, and one search.
+      const gql = JSON.parse(body);
+      if (/viewer \{/.test(gql.query)) return json({ data: { viewer: { login: "tester" } } });
+      if (/search\(/.test(gql.query)) {
+        searches.push(gql.variables.q);
+        const nodes = search(gql.variables.q, gql.variables.after);
+        return json({ data: { search: { issueCount: nodes.total ?? nodes.length, pageInfo: { hasNextPage: !!nodes.more, endCursor: nodes.more ? "next" : null }, nodes } } });
+      }
       const s = scenario(++gqlCalls);
       if (s.http) return json(s.body ?? {}, s.http, s.headers ?? {});
       const names = [...JSON.parse(body).query.matchAll(/\bi(\d+):/g)].map((m) => m[1]);
@@ -358,6 +410,7 @@ const server = createServer((req, res) => {
           },
           issue: null,
         };
+        if (s.issue) data[`i${n}`] = { pullRequest: null, issue: { state: s.issue.state, stateReason: s.issue.stateReason ?? null, updatedAt: s.issue.updatedAt, comments: { nodes: s.issue.comments ?? [] } } };
       }
       return json({ data });
     }
@@ -374,6 +427,10 @@ const server = createServer((req, res) => {
       created.push(payload);
       if (payload.title === "reject") return json({ message: "Validation Failed", errors: [{ resource: "Issue", field: "labels" }] }, 422);
       return json({ html_url: "https://github.com/acme/widget/issues/7", number: 7 }, 201);
+    }
+    if (req.method === "GET" && /\/labels\/[^/]+$/.test(req.url)) {
+      const name = decodeURIComponent(req.url.split("/labels/")[1]);
+      return name === "basis:missing" ? json({ message: "Not Found" }, 404) : json({ name });
     }
     if (/\/user$/.test(req.url)) return json({ login: "tester" });
     return json({ message: "not found" }, 404);
@@ -571,8 +628,32 @@ try {
   expect(r.code === 0 && r.out.startsWith("*Agent: `a` · Claude Code session `cc-9`*"), "footer reads Claude Code's own session id");
   r = await cli(["footer", "--agent", "a", "--model", "M", "--confidence", "documentation reviewed"]);
   expect(r.code === 5 && /missing --session/.test(r.err), "footer refuses a footer with no session (exit 5)");
-  r = await cli(["comment", "handing_over", "acme/widget#1", "--body", "hi", "--dry-run", ...idArgs]);
-  eq(r.out, `HANDING OVER\n\nhi\n\n*Agent: \`slug-x\` · OpenCode session \`ses_x\`*\n*Assisted-by: OpenCode M (documentation reviewed)*\n`, "comment --dry-run builds the verb, body and footer");
+  r = await cli(["comment", "handing_over", "acme/widget#1", "--to", "peer", "--body", "hi", "--dry-run", ...idArgs]);
+  eq(r.out, `HANDING OVER\nto: \`peer\`\n\nhi\n\n*Agent: \`slug-x\` · OpenCode session \`ses_x\`*\n*Assisted-by: OpenCode M (documentation reviewed)*\n`, "comment --dry-run builds the verb, the addressee line, the body and the footer");
+  // every verb carries what it needs, or the comment is refused before anything is posted
+  const refusals = [
+    [["handing_over", "acme/widget#1", "--body", "hi"], /HANDING OVER needs --to/, "HANDING OVER without --to"],
+    [["taking_over", "acme/widget#1", "--body", "mine now"], /authority: hand-off \| operator \| window-expired/, "TAKING OVER without its authority"],
+    [["WAITING", "acme/widget#1", "--body", "need the tag"], /WAITING needs --on/, "WAITING without the other thread"],
+    [["HOLDING", "acme/widget#1", "--on", "acme/widget#2"], /HOLDING needs a body/, "HOLDING without saying what it holds"],
+    [["RESOLVED", "acme/widget#1", "--body", "done"], /RESOLVED needs the merged or superseding PR/, "RESOLVED without the PR"],
+    [["STATUS", "acme/widget#1"], /STATUS needs a body/, "STATUS without a body"],
+  ];
+  for (const [argv, re, what] of refusals) {
+    const before = posts.length;
+    r = await cli(["comment", ...argv, ...idArgs]);
+    expect(r.code === 5 && re.test(r.err) && posts.length === before, `comment refuses ${what} and posts nothing (exit 5)`);
+  }
+  // a block is ONE act on BOTH threads, each comment naming the other side
+  let pairBefore = posts.length;
+  r = await cli(["comment", "WAITING", "acme/widget#1", "--on", "acme/widget#2", "--to", "peer", "--body", "need v1 tagged", ...idArgs]);
+  expect(
+    r.code === 0 && posts.length === pairBefore + 2 &&
+      posts.at(-2).startsWith("WAITING\nto: `peer`\n\nneed v1 tagged\n\nOther side: acme/widget#2") &&
+      posts.at(-1).startsWith("WAITING\nto: `peer`\n\nneed v1 tagged\n\nOther side: acme/widget#1") &&
+      /watch it: node scripts\/gh\/cli\.ts watch --owned --agent slug-x/.test(r.out),
+    "comment WAITING --on posts the block on BOTH threads, each naming the other, and prints the watch command",
+  );
   r = await cli(["comment", "STATUS", "acme/widget#1", "--body", "posted", ...idArgs]);
   expect(r.code === 0 && /issuecomment-9/.test(r.out) && posts.at(-1)?.startsWith("STATUS\n\nposted\n\n*Agent:"), "comment POSTs the coordination comment and prints its URL");
   r = await cli(["comment", "BLOCKS", "acme/widget#1", ...idArgs]);
@@ -587,13 +668,14 @@ try {
     "--evidence", "$ charly box build x\nmkdir: cannot create directory '/opt/x/y': No such file or directory\nexit=1",
     "--spike", "none: reproduced directly by the build above",
   ];
-  const issueBase = ["issue", "--repo", "acme/widget", "--title", "a defect", "--category", "category:runtime", "--type", "type:fix", "--remedy", "candy/x/charly.yml run: step", "--cited", "C8"];
+  const issueBase = ["issue", "--repo", "acme/widget", "--title", "a defect", "--category", "category:runtime", "--type", "type:fix", "--basis", "basis:rulebook", "--remedy", "candy/x/charly.yml run: step", "--cited", "C8"];
   const issueArgs = [...issueBase, ...rcaArgs];
   r = await cli([...issueArgs, "--non-blocking", "--dry-run", ...idArgs]);
   expect(
     r.code === 0 &&
       r.out.includes("### Category\n\ncategory:runtime") &&
       r.out.includes("### Type\n\ntype:fix") &&
+      r.out.includes("### Basis\n\nbasis:rulebook") &&
       r.out.includes("### Remedy / files the remedy will touch\n\ncandy/x/charly.yml run: step") &&
       r.out.includes("### Cited design decision or org-rulebook rule (or `none`)\n\nC8") &&
       r.out.includes("### Classification\n\n**Non-blocking**") &&
@@ -614,10 +696,19 @@ try {
   let assignedBefore = assigned.length;
   r = await cli([...issueArgs, "--non-blocking", ...idArgs]);
   expect(
-    r.code === 0 && r.out.includes("/issues/7") && created.at(-1)?.labels?.join(",") === "category:runtime,type:fix" && created.at(-1)?.body?.includes("### Root fix"),
-    "issue --non-blocking POSTs both axes as labels and the RCA body",
+    r.code === 0 && r.out.includes("/issues/7") && created.at(-1)?.labels?.join(",") === "category:runtime,type:fix,basis:rulebook" && created.at(-1)?.body?.includes("### Root fix"),
+    "issue --non-blocking POSTs all three axes as labels and the RCA body",
   );
   expect(posts.length === postsBefore && assigned.length === assignedBefore, "issue --non-blocking posts no CLAIM and assigns no one (left for a later session)");
+
+  // a label the repo lacks is refused before anything is written: GitHub would create it
+  {
+    const createdBefore = created.length;
+    const missingArgs = issueArgs.map((a) => (a === "basis:rulebook" ? "basis:missing" : a));
+    r = await cli([...missingArgs, "--non-blocking", ...idArgs]);
+    expect(r.code === 5 && /has no label basis:missing — the wrapper never creates a label/.test(r.err) && created.length === createdBefore,
+      "issue refuses a label the repo lacks and creates no issue, so no label is created out of band");
+  }
 
   // blocking: created, then CLAIMED by the filer and assigned to it
   postsBefore = posts.length;
@@ -676,12 +767,246 @@ try {
   r = await cli([...fileArgv, "--evidence", "$ x", "--dry-run", ...idArgs]);
   expect(r.code === 5 && /--evidence or --evidence-file, not both/.test(r.err), "issue refuses --evidence together with --evidence-file (exit 5)");
 
-  r = await cli(["issue", "--repo", "acme/widget", "--title", "t", "--category", "category:runtime", "--type", "type:fix", "--non-blocking", ...rcaArgs, ...idArgs]);
+  r = await cli(["issue", "--repo", "acme/widget", "--title", "t", "--category", "category:runtime", "--type", "type:fix", "--basis", "basis:behavior", "--non-blocking", ...rcaArgs, ...idArgs]);
   expect(r.code === 5 && /--remedy is required/.test(r.err), "issue refuses without --remedy (exit 5)");
-  r = await cli(["issue", "--repo", "acme/widget", "--title", "t", "--category", "runtime", "--type", "type:fix", "--remedy", "x", "--non-blocking", ...rcaArgs, ...idArgs]);
+  r = await cli(["issue", "--repo", "acme/widget", "--title", "t", "--category", "runtime", "--type", "type:fix", "--basis", "basis:behavior", "--remedy", "x", "--non-blocking", ...rcaArgs, ...idArgs]);
   expect(r.code === 5 && /must be 'category:<value>'/.test(r.err), "issue refuses a category without its axis prefix (exit 5)");
-  r = await cli(["issue", "--repo", "acme/widget", "--title", "reject", "--category", "category:runtime", "--type", "type:fix", "--remedy", "x", "--non-blocking", ...rcaArgs, ...idArgs]);
+  r = await cli(["issue", "--repo", "acme/widget", "--title", "reject", "--category", "category:runtime", "--type", "type:fix", "--basis", "basis:behavior", "--remedy", "x", "--non-blocking", ...rcaArgs, ...idArgs]);
   expect(r.code === 5 && /Validation Failed/.test(r.err), "issue surfaces an API label rejection as exit 5 (never a silent create)");
+  r = await cli(["issue", "--repo", "acme/widget", "--title", "t", "--category", "category:runtime", "--type", "type:fix", "--remedy", "x", "--non-blocking", ...rcaArgs, ...idArgs]);
+  expect(r.code === 5 && /--basis is required/.test(r.err), "issue refuses without --basis, the third axis (exit 5)");
+  r = await cli(["issue", "--repo", "acme/widget", "--title", "t", "--category", "category:runtime", "--type", "type:fix", "--basis", "basis:design", "--remedy", "x", "--cited", "none", "--non-blocking", ...rcaArgs, ...idArgs]);
+  expect(r.code === 5 && /--basis basis:design needs --cited to name a D-<AREA>-<n> id/.test(r.err), "issue refuses basis:design that cites no design requirement (exit 5)");
+  r = await cli(["issue", "--repo", "acme/widget", "--title", "t", "--category", "category:experience", "--type", "type:fix", "--basis", "basis:design", "--remedy", "x", "--cited", "D-VAL-1", "--non-blocking", "--dry-run", ...rcaArgs, ...idArgs]);
+  expect(r.code === 0 && r.out.includes("### Basis\n\nbasis:design"), "issue accepts basis:design citing a D-id");
+
+  // ── B2. what a session owns, derived from GitHub ─────────────────────────────────
+  // Threads as GitHub's search returns them. `mine` is the session under test (slug-x /
+  // ses_x); `peer` is another session on the same account.
+  const foot = (agent, session) => `*Agent: \`${agent}\` · OpenCode session \`${session}\`*\n*Assisted-by: OpenCode M (documentation reviewed)*`;
+  const mineF = foot("slug-x", "ses_x");
+  const peerF = foot("peer", "ses_p");
+  const cm = (id, body, at = "2026-01-01T00:00:00Z", login = "tester") => ({ databaseId: id, author: { login }, body, createdAt: at });
+  const node = (type, number, o = {}) => ({
+    __typename: type, number, title: o.title ?? `t${number}`, body: o.body ?? "", state: o.state ?? "OPEN", merged: !!o.merged,
+    createdAt: o.createdAt ?? "2026-01-01T00:00:00Z", updatedAt: o.updatedAt ?? new Date().toISOString(),
+    author: { login: "tester" }, repository: { nameWithOwner: "acme/widget" },
+    assignees: { nodes: (o.assignees ?? []).map((login) => ({ login })) }, labels: { nodes: [] },
+    comments: { nodes: o.comments ?? [] },
+    ...(type === "PullRequest" ? { headRef: o.headRef ? { name: o.headRef } : null, closingIssuesReferences: { nodes: o.closes ?? [] } } : {}),
+  });
+  const claimed = node("Issue", 10, { assignees: ["tester"], comments: [cm(1, `CLAIM\n\nmine\n\n${mineF}`), cm(2, `STATUS\nto: \`slug-x\`\n\nplease rebase\n\n${peerF}`)] });
+  const peers = node("Issue", 11, { assignees: ["tester"], comments: [cm(3, `CLAIM\n\ntheirs\n\n${peerF}`)] });
+  const handed = node("Issue", 12, { assignees: ["tester"], comments: [cm(4, `CLAIM\n\nx\n\n${mineF}`), cm(5, `HANDING OVER\nto: \`peer\`\n\ndone my part\n\n${mineF}`)] });
+  const closedBy = node("Issue", 13, { comments: [cm(6, "a human asks a question", "2026-01-01T00:00:00Z", "someone")] });
+  const myPr = node("PullRequest", 20, { body: `## Summary\n\n${mineF}`, closes: [closedBy], headRef: "feat/x", comments: [cm(7, `## Review — BLOCK\n\nfix it`, "2026-01-01T00:00:00Z", "github-actions")] });
+  const waitedOn = node("PullRequest", 21, { body: `theirs\n\n${peerF}`, comments: [cm(8, `WAITING\n\nneed it\n\nOther side: acme/widget#20\n\n${mineF}`)] });
+  const cleared = node("PullRequest", 22, { body: `theirs\n\n${peerF}`, comments: [cm(9, `WAITING\n\nneed it\n\n${mineF}`), cm(10, `CLEARED\n\nlanded\n\n${mineF}`)] });
+  const openSet = [claimed, peers, handed, myPr, waitedOn, cleared];
+  search = (q) => (/is:merged/.test(q) ? [] : /label:/.test(q) ? [] : openSet);
+  const meArgs = ["--agent", "slug-x", "--session", "ses_x"];
+
+  r = await cli(["owned", ...meArgs]);
+  const ownedLines = r.out.trim().split("\n");
+  expect(
+    r.code === 0 &&
+      ownedLines.length === 4 &&
+      /^OWNED  acme\/widget#10  claimed  /.test(ownedLines[0]) &&
+      /^OWNED  acme\/widget#13  closes  /.test(ownedLines[1]) &&
+      /^OWNED  acme\/widget#20  pr  /.test(ownedLines[2]) &&
+      /^OWNED  acme\/widget#21  waiting  /.test(ownedLines[3]),
+    "owned derives the watch set: a claimed issue with no PR, the session's own PR, the issue that PR closes, and a thread it waits on",
+  );
+  expect(!/#11|#12|#22/.test(r.out), "owned leaves out a peer's claim, a scope this session handed over, and a wait it cleared");
+  expect(searches.at(-1) === 'org:opencharly is:open "slug-x" in:body,comments sort:updated-desc', "owned reads the open threads that name this session's slug, in ONE search — the account is shared, so its threads are not the session's");
+  r = await cli(["owned", "--check", "acme/widget#20", "acme/widget#10", ...meArgs]);
+  expect(r.code === 1 && /^UNWATCHED  acme\/widget#13  closes/m.test(r.out) && /^UNWATCHED  acme\/widget#21  waiting/m.test(r.out) && !/#20 |#10 /.test(r.out),
+    "owned --check names every owned item missing from the list and exits 1");
+  r = await cli(["owned", "--check", "acme/widget#10", "acme/widget#13", "acme/widget#20", "acme/widget#21", ...meArgs]);
+  expect(r.code === 0 && /^OK  all 4 owned/.test(r.out), "owned --check passes when the list covers the owned set");
+  r = await cli(["owned"]);
+  expect(r.code === 5 && /no session identity/.test(r.err), "owned refuses to guess whose set to derive (exit 5)");
+
+  r = await cli(["inbox", ...meArgs]);
+  const inboxLines = r.out.trim().split("\n");
+  expect(
+    r.code === 1 && inboxLines.length === 2 &&
+      /^TO-YOU   acme\/widget#10  @tester agent=peer: STATUS/.test(inboxLines[0]) &&
+      /^UNREAD   acme\/widget#13  @someone: a human asks a question/.test(inboxLines[1]),
+    "inbox lists every unanswered comment on the owned set — the one addressed to this session first — and exits 1",
+  );
+  expect(!/Review — BLOCK/.test(r.out), "inbox leaves the validator's verdict comment to the VERDICT event");
+  search = () => [node("Issue", 10, { assignees: ["tester"], comments: [cm(1, `CLAIM\n\nmine\n\n${mineF}`), cm(2, `STATUS\n\nq\n\n${peerF}`), cm(3, `STATUS\n\nanswered\n\n${mineF}`)] })];
+  r = await cli(["inbox", ...meArgs]);
+  expect(r.code === 0 && /^OK  no unanswered comment/.test(r.out), "inbox is empty once this session has answered on the thread");
+
+  // watch --owned arms over the derived set; a watch over named items says what it leaves out
+  search = () => openSet;
+  scenario = () => ({ merged: true });
+  r = await cli(["watch", "--owned", "--interval", "1", "--timeout", "5", ...meArgs]);
+  expect(r.code === 0 && /^MERGED/.test(r.out) && ["#10", "#13", "#20", "#21"].every((k) => r.err.includes(`acme/widget${k}`)),
+    "watch --owned arms over every owned item");
+  r = await cli(["watch", "--interval", "1", "--timeout", "5", "acme/widget#20", ...meArgs]);
+  expect(/acme\/widget#10 is owned by this session and is NOT in this watch/.test(r.err), "a watch over named items names each owned item it leaves out");
+  // a claimed issue is quiet while its code is written: it must not end the watch at arm
+  search = () => [node("Issue", 10, { assignees: ["tester"], updatedAt: "2026-01-01T00:00:00Z", comments: [cm(1, `CLAIM\n\nmine\n\n${mineF}`)] })];
+  scenario = () => ({ issue: { state: "OPEN", updatedAt: "2026-01-01T00:00:00Z" } });
+  r = await cli(["watch", "--owned", "--interval", "1", "--timeout", "3", ...meArgs]);
+  expect(r.code === 4 && /^TIMEOUT/.test(r.out), "watch --owned over a quiet claimed issue waits — its own quiet is not a stall (#1434)");
+  r = await cli(["watch", "--interval", "1", "--timeout", "3", "acme/widget#10"]);
+  expect(r.code === 0 && /^ARM {6}acme\/widget#10  state=open/.test(r.out), "the same quiet issue, watched as someone else's, wakes at arm as a takeover candidate");
+  r = await cli(["watch", "--events", "merged", "--interval", "1", "--timeout", "3", "acme/widget#10"]);
+  expect(r.code === 4, "a watch narrowed to `merged` is not ended by a quiet item (#1434)");
+  scenario = () => ({});
+  search = () => [];
+  r = await cli(["watch", "--owned", ...meArgs]);
+  expect(r.code === 5 && /nothing to watch/.test(r.err), "watch --owned with nothing owned and nothing named is refused (exit 5)");
+  scenario = () => ({});
+
+  // closeout — what a merged PR of this session still owes
+  const stillOpen = node("Issue", 30, { comments: [] });
+  const resolvedIssue = node("Issue", 31, { state: "CLOSED", comments: [cm(11, `RESOLVED\n\nmerged in #40\n\n${mineF}`)] });
+  const landed = node("PullRequest", 40, { merged: true, state: "MERGED", body: `x\n\n${mineF}`, closes: [stillOpen, resolvedIssue], headRef: "feat/landed" });
+  const peerLanded = node("PullRequest", 41, { merged: true, state: "MERGED", body: `x\n\n${peerF}`, closes: [node("Issue", 32, {})], headRef: "feat/peer" });
+  search = (q) => (/is:merged/.test(q) ? [landed, peerLanded] : [handed]);
+  r = await cli(["closeout", "--check", ...meArgs]);
+  expect(
+    r.code === 1 &&
+      /^CLOSE-OUT  acme\/widget#40  branch-left  remote branch feat\/landed still exists/m.test(r.out) &&
+      /^CLOSE-OUT  acme\/widget#30  issue-open  resolved by merged acme\/widget#40 but still open/m.test(r.out) &&
+      /^CLOSE-OUT  acme\/widget#30  resolved-missing/m.test(r.out) &&
+      /^CLOSE-OUT  acme\/widget#12  still-assigned/m.test(r.out) &&
+      !/#31|#32|#41/.test(r.out) && /charly task prune/.test(r.out),
+    "closeout --check names an issue left open, a missing RESOLVED, a remote branch left, and a released issue still assigned — and nothing of a peer's",
+  );
+  expect(/is:pr is:merged "slug-x" in:body merged:>=\d{4}-\d{2}-\d{2}/.test(searches.find((q) => /is:merged/.test(q)) ?? ""), "closeout reads the recently merged pull requests whose body names this session");
+  search = (q) => (/is:merged/.test(q) ? [node("PullRequest", 40, { merged: true, state: "MERGED", body: `x\n\n${mineF}`, closes: [resolvedIssue] })] : []);
+  r = await cli(["closeout", "--check", ...meArgs]);
+  expect(r.code === 0 && /^OK  nothing landed by this session is left open/m.test(r.out), "closeout --check passes once the issue is closed, RESOLVED is posted and the branch is gone");
+  r = await cli(["closeout", ...meArgs]);
+  expect(r.code === 5 && /read-only/.test(r.err), "closeout without --check is refused: it never changes anything (exit 5)");
+
+  // worklist — a label combination is a work order
+  const old = new Date(Date.now() - 3 * 3600 * 1000).toISOString();
+  const wl = [
+    node("Issue", 50, { createdAt: "2026-01-03T00:00:00Z", title: "ready one" }),
+    node("Issue", 51, { createdAt: "2026-01-02T00:00:00Z", title: "live claim", assignees: ["tester"], comments: [cm(12, `CLAIM\n\nx\n\n${peerF}`)] }),
+    node("Issue", 52, { createdAt: "2026-01-01T00:00:00Z", title: "stale claim", updatedAt: old, assignees: ["tester"], comments: [cm(13, `CLAIM\n\nx\n\n${peerF}`, old)] }),
+    node("Issue", 53, { createdAt: "2026-01-04T00:00:00Z", title: "blocked", assignees: ["tester"], comments: [cm(14, `CLAIM\n\nx\n\n${peerF}`), cm(15, `WAITING\n\nneed y\n\n${peerF}`)] }),
+  ];
+  search = () => wl;
+  r = await cli(["worklist", "--label", "basis:design", "--label", "type:fix"]);
+  const wlLines = r.out.trim().split("\n");
+  expect(
+    r.code === 0 && wlLines.length === 5 &&
+      /^STALE-CLAIM  acme\/widget#52  owner=peer/.test(wlLines[0]) &&
+      /^CLAIMED      acme\/widget#51  owner=peer/.test(wlLines[1]) &&
+      /^READY        acme\/widget#50  quiet=/.test(wlLines[2]) &&
+      /^BLOCKED      acme\/widget#53  owner=peer/.test(wlLines[3]) &&
+      wlLines[4] === "4 open: 1 ready · 1 claimed · 1 stale-claim · 1 blocked",
+    "worklist classifies a work order — ready, claimed, stale-claim, blocked — oldest first, with counts",
+  );
+  expect(searches.at(-1) === 'org:opencharly is:issue is:open label:"basis:design" label:"type:fix" sort:created-asc', "worklist asks for the issues carrying ALL the labels");
+  r = await cli(["worklist"]);
+  expect(r.code === 5 && /at least one --label/.test(r.err), "worklist without a label is refused (exit 5)");
+  const many = Object.assign([node("Issue", 60)], { more: true, total: 999 });
+  search = () => many;
+  r = await cli(["worklist", "--label", "type:fix"]);
+  expect(/read \d+ of 999 matches — the result is INCOMPLETE/.test(r.err), "a search that stops at its page limit says the result is incomplete — never a silent window");
+
+  // ledger — the session ledger as a file, keyed by the work slug
+  const ledgerHome = mkdtempSync(join(tmpdir(), "check-gh-tools-ledger-"));
+  const led = (args) => cli(["ledger", ...args, ...meArgs], { env: { GH_LEDGER_DIR: ledgerHome } });
+  r = await led(["read"]);
+  expect(r.code === 0 && /^OK  the ledger holds no open item/.test(r.out), "ledger read on a fresh ledger is empty");
+  r = await led(["add", "run the bed on the merged tree"]);
+  expect(r.code === 0 && /^OPEN  1  run the bed/.test(r.out), "ledger add appends an open entry");
+  // Two plan steps on ONE item are two entries; the same step added twice is one.
+  {
+    const home = mkdtempSync(join(tmpdir(), "check-gh-tools-ledger-steps-"));
+    const step = (args) => cli(["ledger", ...args, ...meArgs], { env: { GH_LEDGER_DIR: home } });
+    await step(["add", "phase 1: open the PR", "--item", "o/r#7"]);
+    const second = await step(["add", "phase 2: the rulebook switch", "--item", "o/r#7"]);
+    await step(["add", "phase 2: the rulebook switch", "--item", "o/r#7"]);
+    const all = await step(["read"]);
+    expect(/^OPEN  2  o\/r#7  phase 2/.test(second.out) && (all.out.match(/^OPEN /gm) ?? []).length === 2,
+      "ledger add keeps two different steps on one item as two entries, and a repeated add as one");
+    rmSync(home, { recursive: true, force: true });
+  }
+  search = () => openSet;
+  r = await led(["reconcile"]);
+  expect(
+    r.code === 0 && ["#10", "#13", "#20", "#21"].every((k) => new RegExp(`^ADDED  \\d+  acme/widget${k}  `, "m").test(r.out)) && /^OPEN  1  run the bed/m.test(r.out),
+    "ledger reconcile adds every owned item and keeps what was there — an interruption is an addition",
+  );
+  r = await led(["reconcile"]);
+  expect(r.code === 0 && !/^ADDED/m.test(r.out), "ledger reconcile adds an owned item once");
+  r = await led(["done", "1"]);
+  expect(r.code === 0 && /^DONE  1/.test(r.out), "ledger done closes an entry by id");
+  search = () => [];
+  r = await led(["reconcile"]);
+  expect(r.code === 0 && /^NOT-OWNED  \d+  acme\/widget#20/m.test(r.out) && /^OPEN  \d+  acme\/widget#20/m.test(r.out),
+    "ledger reconcile REPORTS an entry whose item left the owned set and keeps it open: a merged PR still owes its close-out");
+  r = await cli(["ledger", "read", "--session", "ses_x"], { env: { GH_LEDGER_DIR: ledgerHome } });
+  expect(r.code === 5 && /keyed by the work slug/.test(r.err), "ledger refuses a session with no slug (exit 5)");
+  rmSync(ledgerHome, { recursive: true, force: true });
+
+  // session start / stop — the harness's session-start and stop controls
+  const hookIn = (args, input, env = {}) =>
+    new Promise((done) => {
+      const child = spawn(process.execPath, [CLI, "session", ...args], { env: { ...process.env, GH_WATCH_RUNTIME_DIR: runtime, CLAUDE_CODE_SESSION_ID: "", DSH_SESSION_ID: "", ...env } });
+      let out = "";
+      let err = "";
+      child.stdout.on("data", (d) => (out += d));
+      child.stderr.on("data", (d) => (err += d));
+      child.on("exit", (code) => done({ code, out, err }));
+      child.stdin.end(input);
+    });
+  const armedFile = join(runtime, `charly-gh-armed-${process.pid}.json`);
+  search = (q) => (/is:merged/.test(q) ? [] : openSet);
+  r = await hookIn(["start"], JSON.stringify({ session_id: "ses_x" }));
+  expect(
+    r.code === 0 && /^OWNED  acme\/widget#10  claimed/m.test(r.out) && /^UNREAD   acme\/widget#13/m.test(r.out) &&
+      /answer the comments above before any other work/.test(r.out) && /arm the watcher: node scripts\/gh\/cli\.ts watch --owned/.test(r.out),
+    "session start reads the session id from the hook's JSON and prints what the session owns, its unanswered comments and the watch command",
+  );
+  r = await hookIn(["stop"], JSON.stringify({ session_id: "ses_x" }));
+  expect(r.code === 2 && /unanswered comment\(s\)/.test(r.err) && /owned item\(s\) are not watched \(acme\/widget#10, acme\/widget#13, acme\/widget#20, acme\/widget#21\)/.test(r.err),
+    "session stop refuses (exit 2) while a comment is unanswered and owned items are unwatched, naming both commands");
+  const quiet = [node("Issue", 10, { assignees: ["tester"], comments: [cm(1, `CLAIM\n\nmine\n\n${mineF}`)] })];
+  search = (q) => (/is:merged/.test(q) ? [] : quiet);
+  r = await hookIn(["stop"], JSON.stringify({ session_id: "ses_x" }));
+  expect(r.code === 2 && /1 owned item\(s\) are not watched \(acme\/widget#10\)/.test(r.err) && !/unanswered/.test(r.err), "session stop refuses while a claimed issue is unwatched");
+  writeFileSync(armedFile, JSON.stringify(["acme/widget#10"]));
+  r = await hookIn(["stop"], JSON.stringify({ session_id: "ses_x" }));
+  expect(r.code === 0 && r.err === "", "session stop allows the stop once a live watcher is armed over everything owned — the session is WAITING");
+  writeFileSync(join(runtime, "charly-gh-armed-999999999.json"), JSON.stringify(["acme/widget#10"]));
+  rmSync(armedFile);
+  r = await hookIn(["stop"], JSON.stringify({ session_id: "ses_x" }));
+  expect(r.code === 2 && !existsSync(join(runtime, "charly-gh-armed-999999999.json")), "a record left by a watcher that is gone covers nothing, and is removed");
+  r = await hookIn(["stop"], JSON.stringify({ session_id: "ses_x", stop_hook_active: true }));
+  expect(r.code === 0, "session stop never refuses a stop that already results from its own refusal — it cannot loop");
+  writeFileSync(armedFile, JSON.stringify(["acme/widget#10"]));
+  search = (q) => (/is:merged/.test(q) ? [landed] : quiet);
+  r = await hookIn(["stop"], JSON.stringify({ session_id: "ses_x" }), { COORD_AGENT: "slug-x" });
+  expect(r.code === 2 && /close-out step\(s\) are open — node scripts\/gh\/cli\.ts closeout --check --agent slug-x/.test(r.err), "session stop refuses while a merged PR's close-out is open");
+  rmSync(armedFile);
+  r = await hookIn(["stop"], "", {});
+  expect(r.code === 0 && /no identity/.test(r.out), "session stop with no identity has nothing to derive and allows the stop");
+  r = await hookIn(["stop"], JSON.stringify({ session_id: "ses_x" }), { GITHUB_API_URL: "http://127.0.0.1:1" });
+  expect(r.code === 0 && /GitHub could not be read/.test(r.out), "session stop never traps a session when GitHub is unreachable: it says the check did not run");
+  // a watcher records what it is armed over, and removes the record when it exits
+  search = (q) => (/is:merged/.test(q) ? [] : quiet);
+  scenario = () => ({ issue: { state: "OPEN", updatedAt: new Date().toISOString() } });
+  const armedDuring = [];
+  const watching = cli(["watch", "--owned", "--interval", "1", "--timeout", "3", ...meArgs]);
+  await new Promise((res) => setTimeout(res, 1500));
+  for (const f of readdirSync(runtime)) if (/^charly-gh-armed-\d+\.json$/.test(f)) armedDuring.push(readFileSync(join(runtime, f), "utf8").trim());
+  r = await watching;
+  expect(armedDuring.includes('["acme/widget#10"]') && !readdirSync(runtime).some((f) => /^charly-gh-armed-/.test(f)),
+    "a running watch records the items it is armed over, and removes the record on exit");
+  scenario = () => ({});
+  search = () => [];
 
   // ── C. the OpenCode binding, in process ──────────────────────────────────────────
   const plugin = (await import(pathToFileURL(join(root, ".opencode/plugins/coord.ts")).href)).default;

@@ -3,12 +3,18 @@
  * cli.ts — the ONE command line for the GitHub watcher and coordination tools
  * (opencharly/opencharly#1140). Run it with node from the umbrella root:
  *
- *   node scripts/gh/cli.ts watch   [--events E] [--interval S] [--stallmin M] [--landmin M] [--timeout S] [--session S] [--no-arm-wake] <item>…
+ *   node scripts/gh/cli.ts watch   [--owned] [--agent A] [--events E] [--interval S] [--stallmin M] [--landmin M] [--timeout S] [--session S] [--no-arm-wake] [<item>…]
  *   node scripts/gh/cli.ts status  <item>…
  *   node scripts/gh/cli.ts items   <file>      (print the items a watch-items file carries)
  *   node scripts/gh/cli.ts footer  [--agent A] [--model M] [--confidence T] [--parent P] [--harness H --session S]
- *   node scripts/gh/cli.ts comment <VERB> <item> [--body T | --body-file F] [--assign] [--dry-run] [identity flags]
- *   node scripts/gh/cli.ts issue   --repo O/R --title T --category category:<v> --type type:<v>
+ *   node scripts/gh/cli.ts comment <VERB> <item> [--to SLUG] [--on OTHER-ITEM] [--body T | --body-file F] [--assign] [--dry-run] [identity flags]
+ *   node scripts/gh/cli.ts owned   [--agent A] [--org O] [--json] | --check [<item>…]
+ *   node scripts/gh/cli.ts inbox   [--agent A] [--org O] [--json] [<item>…]
+ *   node scripts/gh/cli.ts closeout --check [--agent A] [--org O] [--days N]
+ *   node scripts/gh/cli.ts worklist --label L [--label L…] [--repo O/R | --org O] [--json]
+ *   node scripts/gh/cli.ts ledger  read | add "<text>" [--item I] | done <id> | reconcile   [--agent A]
+ *   node scripts/gh/cli.ts session start | stop   [--agent A]   (the harness's session-start and stop controls)
+ *   node scripts/gh/cli.ts issue   --repo O/R --title T --category category:<v> --type type:<v> --basis basis:<v>
  *                                  --remedy "files/behaviour the remedy will touch" [--cited "<rule|none>"]
  *                                  --blocking | --non-blocking
  *                                  --mechanism M --missed-control C --blast-radius B --root-fix F
@@ -20,9 +26,31 @@
  * issue blocks the filer's own progress) assigns the filer and posts the CLAIM — the filer fixes
  * it; `--non-blocking` leaves it unclaimed for a later session.
  *
- * WHAT TO ARM: ONE watch over EVERY item you depend on — your own PRs, the issues they close,
- * a blocker another session owns, a thread you wait on — with NO `--events`: the default is
- * every event, because the watch exists to wake you on ANY new information about those items.
+ * WHAT A SESSION OWNS is derived from GitHub, by its work slug (`--agent` / `COORD_AGENT`) and its
+ * harness session id — never remembered:
+ *   owned     the watch set: every issue it claimed (with or without a PR), every PR it opened,
+ *             every issue those PRs close, every thread it waits or holds on. `--check` exits 1
+ *             and names each owned item missing from the given list.
+ *   inbox     every comment on that set it has not answered, addressed ones (`to: <slug>`) first;
+ *             exit 1 while one is unanswered.
+ *   closeout  what its merged PRs still owe: an issue left open, a missing RESOLVED, a remote
+ *             branch; exit 1 while anything is left.
+ *   worklist  a work order: the open issues carrying ALL the labels — READY (unclaimed),
+ *             CLAIMED, STALE-CLAIM (no movement for the takeover window), BLOCKED — oldest first.
+ *   ledger    the session ledger as a file, keyed by the slug; `reconcile` adds every owned item.
+ *   session   `start` prints what the session owns, its unanswered comments and its ledger;
+ *             `stop` exits 2 — naming the one command to run — while something owned is
+ *             unwatched, a comment is unanswered or a close-out step is open. Both read a
+ *             hook's JSON on stdin for the session id.
+ *
+ * A COMMENT carries what its verb needs or is refused: STATUS a body; HANDING OVER `--to`;
+ * TAKING OVER `authority: hand-off | operator | window-expired`; WAITING and HOLDING `--on` (the
+ * other thread — the block is posted on BOTH, each naming the other); RESOLVED the merged or
+ * superseding PR. `--to <slug>` writes the addressee on the line after the verb.
+ *
+ * WHAT TO ARM: ONE watch over everything the session owns — `watch --owned` derives the list,
+ * and a watch armed over named items says which owned items it leaves out — with NO `--events`:
+ * the default is every event, because the watch exists to wake you on ANY new information.
  * `--events` only narrows a watch, deliberately.
  *
  * `watch` prints the ARM baseline to stderr, then ONE wake line to stdout and exits. Every
@@ -51,7 +79,7 @@
  * else the harness's own environment (`CLAUDE_CODE_SESSION_ID`, `DSH_SESSION_ID`); the
  * agent, model and tier from flags or `COORD_AGENT`/`COORD_MODEL`/`COORD_CONFIDENCE`.
  *
- * EXIT  0 event / success · 4 timeout · 5 usage or API error · 6 lock (a peer would not
+ * EXIT  0 event / success · 1 a finding (owned --check, inbox, closeout) · 2 the stop control refuses · 4 timeout · 5 usage or API error · 6 lock (a peer would not
  *       yield) · 7 rate limit (never retried) · 8 the initial poll failed · 143 terminated
  */
 import { existsSync, readFileSync, realpathSync } from "node:fs";
@@ -87,10 +115,26 @@ import {
   resolveIdentity,
   TIERS,
   VERBS,
+  verbProblems,
 } from "./lib/coord.ts";
-import { acquireLock } from "./lib/lock.ts";
+import { acquireLock, armedItems, recordArmed } from "./lib/lock.ts";
+import {
+  DEFAULT_ORG,
+  closeoutFindings,
+  inbox,
+  labelThreads,
+  mergedThreads,
+  openThreads,
+  ownedSet,
+  toItems,
+  viewerLogin,
+  worklist,
+  type Me,
+  type SearchResult,
+} from "./lib/owned.ts";
+import { addEntry, doneEntry, ledgerDir, openEntries, readLedger, reconcile, writeLedger } from "./lib/ledger.ts";
 
-export const EXIT = { OK: 0, TIMEOUT: 4, USAGE: 5, LOCK: 6, RATE: 7, POLL: 8 } as const;
+export const EXIT = { OK: 0, FINDING: 1, BLOCK: 2, TIMEOUT: 4, USAGE: 5, LOCK: 6, RATE: 7, POLL: 8 } as const;
 
 function usage(): string {
   const src = readFileSync(new URL(import.meta.url), "utf8");
@@ -147,9 +191,31 @@ function uint(v: string | undefined, dflt: number, name: string): number {
 }
 
 async function cmdWatch(argv: string[], out: (s: string) => void, err: (s: string) => void): Promise<number> {
-  const { flags, pos } = parseArgs(argv, ["no-arm-wake"]);
-  onlyFlags(flags, ["events", "interval", "stallmin", "landmin", "timeout", "session", "workflow", "check", "no-arm-wake"]);
-  const its = items(pos);
+  const { flags, pos } = parseArgs(argv, ["no-arm-wake", "owned"]);
+  onlyFlags(flags, ["events", "interval", "stallmin", "landmin", "timeout", "session", "workflow", "check", "no-arm-wake", "owned", "agent", "org"]);
+  // The watch set is DERIVED: `--owned` arms over everything the session owns plus any item
+  // named explicitly; a watch armed over named items alone says which owned items it omits.
+  const explicit = pos.length || flags.owned !== "1" ? items(pos) : [];
+  const me = meFrom(flags);
+  let its = explicit;
+  // What the session owns OUTRIGHT never raises `stall`: its quiet is the session's own working
+  // time. A thread it only waits or holds on is someone else's, and its stall still matters.
+  const ownKeys = new Set<string>();
+  if (flags.owned === "1" || me.agent) {
+    try {
+      const owned = (await readOwned(flags.org ?? DEFAULT_ORG, me, err)).owned;
+      for (const o of owned) if (o.why.some((w) => w === "claimed" || w === "pr" || w === "closes")) ownKeys.add(o.key);
+      const mine = toItems(owned.map((o) => o.key));
+      const have = new Set(explicit.map((i) => i.key));
+      const missing = mine.filter((i) => !have.has(i.key));
+      if (flags.owned === "1") its = [...explicit, ...missing];
+      else for (const m of missing) err(`gh watch: ${m.key} is owned by this session and is NOT in this watch — arm with --owned`);
+    } catch (e: any) {
+      if (flags.owned === "1") throw e;
+      err(`gh watch: the owned set could not be read (${e?.message ?? e}); watching the named items only`);
+    }
+  }
+  if (its.length === 0) throw new UsageError("nothing to watch — this session owns nothing and no item was named");
   const events = parseEvents(flags.events, DEFAULT_EVENTS);
   const intervalSec = checkInterval(flags.interval ?? DEFAULT_INTERVAL_S);
   const stallMin = uint(flags.stallmin, DEFAULT_STALL_MIN, "stallmin");
@@ -159,12 +225,17 @@ async function cmdWatch(argv: string[], out: (s: string) => void, err: (s: strin
   const workflow = flags.workflow ?? DEFAULT_WORKFLOW;
   const check = flags.check ?? DEFAULT_CHECK;
 
-  const key = JSON.stringify([its.map((i) => i.key).sort(), [...events].sort(), workflow, check]);
+  // A watch over a named list is keyed on the list; the OWNED watch is keyed on whose it is, so
+  // re-arming it after the owned set changed REPLACES the running one instead of adding a second.
+  const key = flags.owned === "1"
+    ? JSON.stringify(["owned", me.agent || me.session, [...events].sort(), workflow, check])
+    : JSON.stringify([its.map((i) => i.key).sort(), [...events].sort(), workflow, check]);
   const release = await acquireLock(key);
   if (!release) {
     err("gh watch: could not take over the watch lock — a peer watching the same items would not exit");
     return EXIT.LOCK;
   }
+  const forget = recordArmed(its.map((i) => i.key));
   const abort = new AbortController();
   const onTerm = () => abort.abort();
   process.once("SIGTERM", onTerm);
@@ -176,6 +247,7 @@ async function cmdWatch(argv: string[], out: (s: string) => void, err: (s: strin
       stallMin,
       landMin,
       selfSession,
+      ownKeys,
       workflow,
       check,
       timeoutSec,
@@ -203,7 +275,7 @@ async function cmdWatch(argv: string[], out: (s: string) => void, err: (s: strin
     }
     if (res.armFired) {
       const now = Math.floor(Date.now() / 1000);
-      for (const r of res.reports) if (armNotable(r.snap, { nowEpoch: now, landMin, stallMin })) out(r.line);
+      for (const r of res.reports) if (armNotable(r.snap, { nowEpoch: now, landMin, stallMin, events, own: ownKeys.has(r.item.key) })) out(r.line);
       return EXIT.OK;
     }
     if (res.timedOut) {
@@ -214,6 +286,7 @@ async function cmdWatch(argv: string[], out: (s: string) => void, err: (s: strin
   } finally {
     process.off("SIGTERM", onTerm);
     process.off("SIGINT", onTerm);
+    forget();
     release();
   }
 }
@@ -275,24 +348,48 @@ function cmdFooter(argv: string[], out: (s: string) => void): number {
 
 async function cmdComment(argv: string[], out: (s: string) => void): Promise<number> {
   const { flags, pos } = parseArgs(argv, ["assign", "dry-run"]);
-  onlyFlags(flags, [...IDENTITY_FLAGS, "body", "body-file", "assign", "dry-run"]);
+  onlyFlags(flags, [...IDENTITY_FLAGS, "body", "body-file", "assign", "dry-run", "to", "on"]);
   if (pos.length !== 2) throw new UsageError("comment takes <VERB> <item> — quote a two-word verb or write it with '_'");
   const verb = canonicalVerb(pos[0]);
   if (!verb) throw new UsageError(`invalid verb '${pos[0]}' — one of: ${VERBS.join(", ")}`);
   const [item] = items([pos[1]]);
+  const other = flags.on ? items([flags.on])[0] : undefined;
   const body = flags["body-file"] ? readFileSync(flags["body-file"], "utf8").replace(/\n+$/, "") : flags.body;
-  const comment = buildComment(verb, body, identityFrom(flags));
+  const problems = verbProblems(verb, { body, to: flags.to, on: flags.on });
+  if (problems.length) throw new UsageError(problems.join("; "));
+  const id = identityFrom(flags);
+  // A block is ONE act on BOTH threads: each comment names the other side.
+  const here = other ? `${body}\n\nOther side: ${other.key}` : body;
+  const there = other ? `${body}\n\nOther side: ${item.key}` : "";
+  const comment = buildComment(verb, here, id, { to: flags.to });
+  const paired = other ? buildComment(verb, there, id, { to: flags.to }) : "";
   if (flags["dry-run"]) {
     out(comment);
+    if (paired) out(`--- the same ${verb} on ${other!.key} ---\n${paired}`);
     return EXIT.OK;
   }
   out(await postComment(item, comment, { assign: flags.assign === "1" }));
+  if (other) out(await postComment(other, paired));
+  if (["CLAIM", "WAITING", "HOLDING", "TAKING OVER"].includes(verb)) {
+    out(`watch it: node scripts/gh/cli.ts watch --owned --agent ${id.agent}`);
+  }
   return EXIT.OK;
 }
+
+/** The label axes every issue carries exactly one value of — the one list `issue` and `worklist` share. */
+export const AXES = ["category", "type", "basis"] as const;
+
+/** What `--cited` must name for a basis that points at a normative text. */
+const CITE_SHAPE: Record<string, { re: RegExp; what: string }> = {
+  "basis:design": { re: /D-[A-Z]+-\d+|DESIGN\.(md|cue)|§\s*\d/, what: "a D-<AREA>-<n> id, a DESIGN.md section or a DESIGN.cue shape" },
+  "basis:rulebook": { re: /\bC\d{1,2}\b|AGENTS\.md|Part II|\/charly-[a-z-]+:[a-z-]+/, what: "an AGENTS.md rule or mandate, or a skill" },
+  "basis:outdated": { re: /\S+\.\w+|AGENTS\.md|README/, what: "the file that carries the outdated statement" },
+};
 
 const ISSUE_SECTIONS = [
   ["Category", "category"],
   ["Type", "type"],
+  ["Basis", "basis"],
   ["Remedy / files the remedy will touch", "remedy"],
   ["Cited design decision or org-rulebook rule (or `none`)", "cited"],
   ["Classification", "classification"],
@@ -335,13 +432,13 @@ async function cmdIssue(argv: string[], out: (s: string) => void): Promise<numbe
   const { flags, pos } = parseArgs(argv, ["dry-run", "blocking", "non-blocking"]);
   onlyFlags(flags, [
     ...IDENTITY_FLAGS,
-    "repo", "title", "category", "type", "remedy", "cited", "body", "dry-run",
+    "repo", "title", "category", "type", "basis", "remedy", "cited", "body", "dry-run",
     "blocking", "non-blocking", ...RCA_FIELDS, "evidence-file",
   ]);
   if (pos.length) throw new UsageError(`issue takes no positional argument (got '${pos[0]}')`);
   if (!/^[^/\s]+\/[^/\s]+$/.test(flags.repo ?? "")) throw new UsageError("--repo must be owner/repo");
   if (!(flags.title ?? "").trim()) throw new UsageError("--title is required");
-  for (const axis of ["category", "type"] as const) {
+  for (const axis of AXES) {
     const v = (flags[axis] ?? "").trim();
     if (!v) throw new UsageError(`--${axis} is required (one ${axis}: value from the closed set)`);
     if (!v.startsWith(`${axis}:`) || v === `${axis}:`) throw new UsageError(`--${axis} must be '${axis}:<value>', got '${v}'`);
@@ -350,6 +447,11 @@ async function cmdIssue(argv: string[], out: (s: string) => void): Promise<numbe
     throw new UsageError("--remedy is required (the files/behaviour the remedy will touch) — an issue that names neither its remedy nor its files is under-specified");
   }
   if (!(flags.cited ?? "").trim()) flags.cited = "none";
+  // An issue measured against the design or the rulebook names WHAT it is measured against.
+  const cite = CITE_SHAPE[flags.basis];
+  if (cite && !cite.re.test(flags.cited)) {
+    throw new UsageError(`--basis ${flags.basis} needs --cited to name ${cite.what}, got '${flags.cited}'`);
+  }
   const blocking = flags.blocking === "1";
   if (blocking === (flags["non-blocking"] === "1")) {
     throw new UsageError(
@@ -384,9 +486,26 @@ async function cmdIssue(argv: string[], out: (s: string) => void): Promise<numbe
     if (claim) out("--- CLAIM (posted after the issue is created) ---\n" + claim);
     return EXIT.OK;
   }
+  // GitHub creates any label an issue is created with that the repo lacks — grey, with no
+  // description, outside the taxonomy. So every label must already exist: the taxonomy's
+  // labels are provisioned by `labels.sh sync` in opencharly/.github, never by filing.
+  const missingLabels: string[] = [];
+  for (const name of AXES.map((a) => flags[a])) {
+    try {
+      await ghJson(`/repos/${flags.repo}/labels/${encodeURIComponent(name)}`);
+    } catch (e: any) {
+      if (!(e instanceof GhError) || !/404|not found/i.test(String(e.message))) throw e;
+      missingLabels.push(name);
+    }
+  }
+  if (missingLabels.length) {
+    throw new UsageError(
+      `${flags.repo} has no label ${missingLabels.join(", ")} — the wrapper never creates a label; provision the taxonomy with labels.sh sync (opencharly/.github), then file again`,
+    );
+  }
   const res = await ghJson<{ html_url?: string; number?: number }>(`/repos/${flags.repo}/issues`, {
     method: "POST",
-    body: { title: flags.title.trim(), body, labels: [flags.category, flags.type] },
+    body: { title: flags.title.trim(), body, labels: AXES.map((a) => flags[a]) },
   });
   out(String(res?.html_url ?? ""));
   if (blocking) {
@@ -395,6 +514,254 @@ async function cmdIssue(argv: string[], out: (s: string) => void): Promise<numbe
     out(await postComment(item, claim, { assign: true }));
   }
   return EXIT.OK;
+}
+
+/** Who is asking: the work slug (`--agent` / `COORD_AGENT`) and the harness session. */
+function meFrom(flags: Record<string, string>): Me {
+  return {
+    agent: flags.agent ?? process.env.COORD_AGENT ?? "",
+    session: flags.session ?? harnessSession(process.env).session,
+  };
+}
+
+function requireMe(flags: Record<string, string>): Me {
+  const me = meFrom(flags);
+  if (!me.agent && !me.session) {
+    throw new UsageError("no session identity — pass --agent <slug> (or set COORD_AGENT), or run inside a harness that exports its session id");
+  }
+  return me;
+}
+
+/** A search that stopped at its page limit is a WINDOW: say so, loudly, never report it as the whole set. */
+function noteTruncated(what: string, r: SearchResult, err: (s: string) => void): void {
+  if (r.truncated) err(`gh: ${what} read ${r.threads.length} of ${r.total} matches — the result is INCOMPLETE; narrow it with --repo or --org`);
+}
+
+async function readOwned(org: string, me: Me, err: (s: string) => void) {
+  const login = await viewerLogin();
+  const open = await openThreads(org, me);
+  noteTruncated("the owned set", open, err);
+  return { login, open, owned: ownedSet(open.threads, me) };
+}
+
+/** `owned` — the session's watch set; `--check <item>…` names every owned item missing from the list. */
+async function cmdOwned(argv: string[], out: (s: string) => void, err: (s: string) => void): Promise<number> {
+  const { flags, pos } = parseArgs(argv, ["check", "json"]);
+  onlyFlags(flags, ["agent", "session", "org", "check", "json"]);
+  const { owned } = await readOwned(flags.org ?? DEFAULT_ORG, requireMe(flags), err);
+  if (flags.check === "1") {
+    const have = new Set(pos.length ? items(pos).map((i) => i.key) : []);
+    const missing = owned.filter((o) => !have.has(o.key));
+    for (const m of missing) out(`UNWATCHED  ${m.key}  ${m.why.join("+")}  ${m.title}`);
+    if (missing.length) return EXIT.FINDING;
+    out(`OK  all ${owned.length} owned item(s) are in the list`);
+    return EXIT.OK;
+  }
+  if (pos.length) throw new UsageError("owned takes items only with --check");
+  if (flags.json === "1") out(JSON.stringify(owned));
+  else for (const o of owned) out(`OWNED  ${o.key}  ${o.why.join("+")}  ${o.title}`);
+  return EXIT.OK;
+}
+
+/** `inbox` — every unanswered comment on the owned set; exit 1 when there is one. */
+async function cmdInbox(argv: string[], out: (s: string) => void, err: (s: string) => void): Promise<number> {
+  const { flags, pos } = parseArgs(argv, ["json"]);
+  onlyFlags(flags, ["agent", "session", "org", "json"]);
+  const me = requireMe(flags);
+  const open = await openThreads(flags.org ?? DEFAULT_ORG, me);
+  noteTruncated("the inbox", open, err);
+  const only = new Set(pos.length ? items(pos).map((i) => i.key) : []);
+  const entries = inbox(open.threads, me).filter((e) => only.size === 0 || only.has(e.key));
+  if (flags.json === "1") out(JSON.stringify(entries));
+  else for (const e of entries) out(`${e.addressed ? "TO-YOU " : "UNREAD "}  ${e.key}  @${e.login}${e.agent ? " agent=" + e.agent : ""}: ${e.first}`);
+  if (entries.length === 0 && flags.json !== "1") out("OK  no unanswered comment on the owned set");
+  return entries.length ? EXIT.FINDING : EXIT.OK;
+}
+
+/** `closeout --check` — what landed work still owes on GitHub; exit 1 when anything is left. */
+async function cmdCloseout(argv: string[], out: (s: string) => void, err: (s: string) => void): Promise<number> {
+  const { flags, pos } = parseArgs(argv, ["check"]);
+  onlyFlags(flags, ["agent", "session", "org", "days", "check"]);
+  if (pos.length) throw new UsageError(`closeout takes no positional argument (got '${pos[0]}')`);
+  if (flags.check !== "1") throw new UsageError("closeout is read-only: run it as `closeout --check`");
+  const me = requireMe(flags);
+  const org = flags.org ?? DEFAULT_ORG;
+  const login = await viewerLogin();
+  const now = Math.floor(Date.now() / 1000);
+  const merged = await mergedThreads(org, me, uint(flags.days, 14, "days"), now);
+  const open = await openThreads(org, me);
+  noteTruncated("the merged pull requests", merged, err);
+  noteTruncated("the open threads", open, err);
+  const findings = closeoutFindings(merged.threads, open.threads, me, login);
+  for (const f of findings) out(`CLOSE-OUT  ${f.key}  ${f.what}  ${f.detail}`);
+  out("local worktrees and branches of merged work: ./charly/bin/charly task prune");
+  if (findings.length) return EXIT.FINDING;
+  out("OK  nothing landed by this session is left open on GitHub");
+  return EXIT.OK;
+}
+
+/** `worklist` — the open issues carrying ALL the given labels, classified by who holds them. */
+async function cmdWorklist(argv: string[], out: (s: string) => void, err: (s: string) => void): Promise<number> {
+  const labels: string[] = [];
+  const rest: string[] = [];
+  for (let i = 0; i < argv.length; i++) {
+    if (argv[i] === "--label") {
+      if (i + 1 >= argv.length) throw new UsageError("flag --label needs a value");
+      labels.push(argv[++i]);
+    } else rest.push(argv[i]);
+  }
+  const { flags, pos } = parseArgs(rest, ["json"]);
+  onlyFlags(flags, ["repo", "org", "json"]);
+  if (pos.length) throw new UsageError(`worklist takes no positional argument (got '${pos[0]}')`);
+  if (labels.length === 0) throw new UsageError("worklist needs at least one --label — a work order is a label combination");
+  if (flags.repo && !/^[^/\s]+\/[^/\s]+$/.test(flags.repo)) throw new UsageError("--repo must be owner/repo");
+  const res = await labelThreads(flags.repo ? `repo:${flags.repo}` : `org:${flags.org ?? DEFAULT_ORG}`, labels);
+  noteTruncated("the work order", res, err);
+  const entries = worklist(res.threads, Math.floor(Date.now() / 1000));
+  if (flags.json === "1") {
+    out(JSON.stringify(entries));
+    return EXIT.OK;
+  }
+  const pad = (c: string) => c.toUpperCase().padEnd(11);
+  for (const e of entries) out(`${pad(e.cls)}  ${e.key}  ${e.owner ? "owner=" + e.owner + "  " : ""}quiet=${e.quietMin}m  ${e.title}`);
+  const count = (c: string) => entries.filter((e) => e.cls === c).length;
+  out(`${entries.length} open: ${count("ready")} ready · ${count("claimed")} claimed · ${count("stale-claim")} stale-claim · ${count("blocked")} blocked`);
+  return EXIT.OK;
+}
+
+/** `ledger read | add <text> [--item I] | done <id> | reconcile` — the session ledger as a file. */
+async function cmdLedger(argv: string[], out: (s: string) => void, err: (s: string) => void): Promise<number> {
+  const [action, ...rest] = argv;
+  const { flags, pos } = parseArgs(rest);
+  onlyFlags(flags, ["agent", "session", "org", "item"]);
+  const me = requireMe(flags);
+  if (!me.agent) throw new UsageError("ledger needs --agent <slug> (or COORD_AGENT): the ledger is keyed by the work slug");
+  const dir = ledgerDir();
+  const ledger = readLedger(dir, me.agent);
+  const show = () => {
+    const open = openEntries(ledger);
+    for (const e of open) out(`OPEN  ${e.id}  ${e.item ? e.item + "  " : ""}${e.text}`);
+    if (open.length === 0) out("OK  the ledger holds no open item");
+  };
+  switch (action) {
+    case "read":
+      show();
+      return EXIT.OK;
+    case "add": {
+      if (pos.length !== 1 || !pos[0].trim()) throw new UsageError("ledger add takes ONE quoted text");
+      if (flags.item) items([flags.item]);
+      const e = addEntry(ledger, pos[0].trim(), flags.item ? items([flags.item])[0].key : "");
+      writeLedger(dir, ledger);
+      out(`OPEN  ${e.id}  ${e.item ? e.item + "  " : ""}${e.text}`);
+      return EXIT.OK;
+    }
+    case "done": {
+      const e = doneEntry(ledger, Number(pos[0]));
+      if (!e) throw new UsageError(`ledger done: no open entry with id '${pos[0] ?? ""}'`);
+      writeLedger(dir, ledger);
+      out(`DONE  ${e.id}  ${e.text}`);
+      return EXIT.OK;
+    }
+    case "reconcile": {
+      const { owned } = await readOwned(flags.org ?? DEFAULT_ORG, me, err);
+      const r = reconcile(ledger, owned);
+      writeLedger(dir, ledger);
+      for (const e of r.added) out(`ADDED  ${e.id}  ${e.item}  ${e.text}`);
+      for (const e of r.unowned) out(`NOT-OWNED  ${e.id}  ${e.item}  ${e.text} — no longer in the owned set: close it out, then mark it done`);
+      show();
+      return EXIT.OK;
+    }
+    default:
+      throw new UsageError("ledger takes read | add <text> [--item <item>] | done <id> | reconcile");
+  }
+}
+
+function readStdinJson(): Record<string, unknown> {
+  if (process.stdin.isTTY) return {};
+  try {
+    const text = readFileSync(0, "utf8").trim();
+    return text ? JSON.parse(text) : {};
+  } catch {
+    return {};
+  }
+}
+
+/** What a session start must see first: what it owns, what it has not answered, its ledger. */
+async function sessionState(me: Me, org: string, err: (s: string) => void) {
+  const open = await openThreads(org, me);
+  noteTruncated("the owned set", open, err);
+  return { owned: ownedSet(open.threads, me), unread: inbox(open.threads, me), open };
+}
+
+/**
+ * `session start` — print what the session owns, its unanswered comments and its ledger, so a
+ * fresh, resumed or compacted session reconciles before it works. Always exit 0: it informs.
+ * `session stop` — the stop control. A session may end its turn only when nothing it owns is
+ * unwatched, unanswered or left open after a merge; otherwise exit 2 with the ONE command to
+ * run on stderr (the harness feeds it back to the agent). A hook's JSON on stdin supplies the
+ * session id; a stop that is already the result of this control is allowed, so it cannot loop.
+ * GitHub being unreachable never traps a session: the control reports it and allows the stop.
+ */
+async function cmdSession(argv: string[], out: (s: string) => void, err: (s: string) => void): Promise<number> {
+  const [action, ...rest] = argv;
+  const { flags, pos } = parseArgs(rest);
+  onlyFlags(flags, ["agent", "session", "org"]);
+  if (pos.length || (action !== "start" && action !== "stop")) throw new UsageError("session takes start | stop");
+  const hook = readStdinJson();
+  if (!flags.session && typeof hook.session_id === "string") flags.session = hook.session_id;
+  const me = meFrom(flags);
+  if (!me.agent && !me.session) {
+    out("session: no identity (no --agent, no COORD_AGENT, no harness session id) — nothing to derive");
+    return EXIT.OK;
+  }
+  const org = flags.org ?? DEFAULT_ORG;
+  let state;
+  try {
+    state = await sessionState(me, org, err);
+  } catch (e: any) {
+    if (e instanceof UsageError) throw e;
+    out(`session: GitHub could not be read (${e?.message ?? e}) — the check did not run`);
+    return EXIT.OK;
+  }
+  const slug = me.agent ? ` --agent ${me.agent}` : "";
+  if (action === "start") {
+    if (state.owned.length === 0) out("session: this session owns nothing on GitHub");
+    for (const o of state.owned) out(`OWNED  ${o.key}  ${o.why.join("+")}  ${o.title}`);
+    for (const e of state.unread) out(`${e.addressed ? "TO-YOU " : "UNREAD "}  ${e.key}  @${e.login}${e.agent ? " agent=" + e.agent : ""}: ${e.first}`);
+    if (state.unread.length) out("answer the comments above before any other work");
+    if (state.owned.length) out(`arm the watcher: node scripts/gh/cli.ts watch --owned${slug}`);
+    if (me.agent) {
+      try {
+        for (const e of openEntries(readLedger(ledgerDir(), me.agent))) out(`LEDGER ${e.id}  ${e.item ? e.item + "  " : ""}${e.text}`);
+      } catch {
+        /* no git directory: no file ledger here */
+      }
+    }
+    return EXIT.OK;
+  }
+  if (hook.stop_hook_active === true) return EXIT.OK;
+  const problems: string[] = [];
+  if (state.unread.length) {
+    problems.push(`${state.unread.length} unanswered comment(s) on what you own — read and answer them: node scripts/gh/cli.ts inbox${slug}`);
+  }
+  if (state.owned.length) {
+    const covered = armedItems();
+    const missing = state.owned.filter((o) => !covered.has(o.key));
+    if (missing.length) {
+      problems.push(`${missing.length} owned item(s) are not watched (${missing.map((m) => m.key).join(", ")}) — arm the watcher as a background command: node scripts/gh/cli.ts watch --owned${slug}`);
+    }
+  }
+  try {
+    const merged = await mergedThreads(org, me, 14, Math.floor(Date.now() / 1000));
+    const left = closeoutFindings(merged.threads, state.open.threads, me, await viewerLogin());
+    if (left.length) problems.push(`${left.length} close-out step(s) are open — node scripts/gh/cli.ts closeout --check${slug}`);
+  } catch (e: any) {
+    err(`session stop: close-out could not be read (${e?.message ?? e})`);
+  }
+  if (problems.length === 0) return EXIT.OK;
+  err("The session may not stop yet (AGENTS.md, The factory loop):");
+  for (const p of problems) err(`- ${p}`);
+  return EXIT.BLOCK;
 }
 
 /** Run the CLI; returns the exit code. */
@@ -418,6 +785,18 @@ export async function main(
         return await cmdComment(rest, out);
       case "issue":
         return await cmdIssue(rest, out);
+      case "owned":
+        return await cmdOwned(rest, out, err);
+      case "inbox":
+        return await cmdInbox(rest, out, err);
+      case "closeout":
+        return await cmdCloseout(rest, out, err);
+      case "worklist":
+        return await cmdWorklist(rest, out, err);
+      case "ledger":
+        return await cmdLedger(rest, out, err);
+      case "session":
+        return await cmdSession(rest, out, err);
       case "-h":
       case "--help":
       case "help":
@@ -425,7 +804,7 @@ export async function main(
         return EXIT.OK;
       default:
         err(usage());
-        err(`gh: unknown command '${cmd ?? ""}' — watch | status | items | footer | comment | issue`);
+        err(`gh: unknown command '${cmd ?? ""}' — watch | status | items | footer | comment | issue | owned | inbox | closeout | worklist | ledger | session`);
         return EXIT.USAGE;
     }
   } catch (e: any) {

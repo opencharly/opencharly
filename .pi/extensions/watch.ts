@@ -24,8 +24,10 @@
  * replaced by the extension re-arming the one-shot watcher on its exit (the re-arm
  * invariant, `.agents/skills/git-workflow/references/watch-and-wake.md`).
  *
- * AUTO-ARM. On `session_start` the extension arms the watcher from `.pi/watch.items`
- * (comment-only by default, so it is INERT until the operator arms a scope). C11 beds are
+ * AUTO-ARM. On `session_start` the extension arms the watcher over two sets: what the session
+ * OWNS on GitHub, derived by the engine (`watch --owned`) when the work slug is known
+ * (`COORD_AGENT`), and the explicit items of `.pi/watch.items` (comment-only by default).
+ * With no slug and no item it is INERT. C11 beds are
  * launched explicitly through the `watch_arm` tool — never auto-launched, because running a
  * `disposable: true` bed is a deliberate, evidence-producing act.
  *
@@ -204,11 +206,17 @@ function sessionId(): string {
   return String(latestCtx?.sessionManager?.getSessionId?.() ?? "").trim();
 }
 
-/** Arm (or re-arm) the one-shot watcher over the items not yet terminal. */
+/** The session's work slug: with it, the engine derives the owned set itself. */
+export function workSlug(env: Record<string, string | undefined> = process.env): string {
+  return String(env.COORD_AGENT ?? "").trim();
+}
+
+/** Arm (or re-arm) the one-shot watcher over the owned set and the items not yet terminal. */
 function armGh(pi: ExtensionAPI): void {
   if (stopping) return;
   const active = gh.items.filter((i) => !gh.retired.has(i));
-  if (active.length === 0) return;
+  const slug = workSlug();
+  if (active.length === 0 && !slug) return;
 
   const script = join(projectRoot, GH_WATCH_REL);
   if (!existsSync(script)) {
@@ -227,6 +235,8 @@ function armGh(pi: ExtensionAPI): void {
     ...(sessionId() ? ["--session", sessionId()] : []),
     // A verdict already on the head wakes the FIRST arm only; a re-arm must not re-report it.
     ...(gh.gen > 0 ? ["--no-arm-wake"] : []),
+    // Everything the session owns, derived from GitHub by the engine — never a remembered list.
+    ...(slug ? ["--owned", "--agent", slug] : []),
     ...active,
   ];
   const gen = ++gh.gen;
@@ -305,9 +315,11 @@ async function restartGh(pi: ExtensionAPI): Promise<string> {
   gh.retired.clear();
   gh.fastFailures = 0;
   armGh(pi);
-  return gh.items.length === 0
-    ? `${ITEMS_REL} is empty/comment-only — no GitHub watch armed (inert by design).`
-    : `GitHub watcher armed on ${gh.items.length} item(s): ${gh.items.join(", ")}`;
+  const owned = workSlug() ? `everything \`${workSlug()}\` owns` : "";
+  const listed = gh.items.length ? `${gh.items.length} listed item(s): ${gh.items.join(", ")}` : "";
+  return owned || listed
+    ? `GitHub watcher armed on ${[owned, listed].filter(Boolean).join(" and ")}`
+    : `no work slug (COORD_AGENT) and ${ITEMS_REL} is empty/comment-only — no GitHub watch armed.`;
 }
 
 // ── C11 bed lifecycle (delegated to the neutral check-bed-watch.sh) ────────────
@@ -355,7 +367,7 @@ export default function (pi: ExtensionAPI) {
         "\n\n## Waiting (pi wake binding)\n\n" +
         "Never hand-poll and never block a turn on a long wait. The `watch` extension arms the\n" +
         "harness-neutral watcher family and delivers every event as a user turn:\n\n" +
-        "- GitHub (PRs + issues): auto-armed at session start from `.pi/watch.items`.\n" +
+        "- GitHub (PRs + issues): auto-armed at session start over everything the session owns (with `COORD_AGENT` set) and the items of `.pi/watch.items`.\n" +
         "- C11 beds: `watch_arm` with `action: \"bed\"` (runs `charly check run <bed>` and wakes\n" +
         "  you with its exit code + newest `summary.yml`); never run a bed inline when a wake is\n" +
         "  wanted.\n" +
@@ -371,9 +383,9 @@ export default function (pi: ExtensionAPI) {
     latestCtx = ctx;
     stopping = false;
     gh.items = await readItems();
-    if (gh.items.length > 0) {
+    if (gh.items.length > 0 || workSlug()) {
       armGh(pi);
-      note(ctx, `watch: GitHub watcher armed on ${gh.items.length} item(s)`);
+      note(ctx, `watch: GitHub watcher armed${workSlug() ? ` on everything \`${workSlug()}\` owns` : ""}${gh.items.length ? ` and ${gh.items.length} listed item(s)` : ""}`);
     }
   });
 
@@ -408,7 +420,7 @@ export default function (pi: ExtensionAPI) {
     promptSnippet: "Arm a background watcher (GitHub, or an C11 bed)",
     promptGuidelines: [
       "Whenever you must wait for a PR, an issue reply, a validator verdict, or an C11 bed, ensure a watcher is armed — never hand-poll (C5).",
-      "GitHub watching is auto-armed from .pi/watch.items; add a scope to that file (owner/repo#num) and call watch_arm action=restart.",
+      "GitHub watching is auto-armed over the session's owned set (COORD_AGENT) and .pi/watch.items; to add an item the session does not own, add it to that file (owner/repo#num) and call watch_arm action=restart.",
       "For an C11 bed, call watch_arm action=bed with the bed name instead of running `charly check run` inline — its completion arrives as a wake.",
       "A wake is an ADDITION to the ledger, never a reset; re-arm explicitly only when the wake is a STALL takeover candidate.",
     ],
