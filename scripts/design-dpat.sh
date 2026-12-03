@@ -40,7 +40,8 @@
 #     is what makes "the census must reach zero" true instead of aspirational: the last row
 #     deleted leaves a plain check with nothing to tolerate.
 #
-# `design/dpat-baseline.tsv` is FROZEN: it may only shrink. New known debt enters through
+# `design/dpat-baseline.tsv` is FROZEN: it may only shrink, and the check holds it to that by comparing
+# it with itself at the merge base (DPAT_BASE, default origin/main). New known debt enters through
 # `design/dpat-admission.tsv`, one row per (file, rule, symbol) with WHY it cannot be retired yet
 # and the ISSUE that retires it; the check merges the two into one census. That is how a pin
 # advance that surfaces an upstream shape — spec#402's `os:`/`source:` defs mirrored by
@@ -65,6 +66,8 @@
 #
 #   bash scripts/design-dpat.sh [<root>]        check the tree (exit 1 on any finding)
 #   bash scripts/design-dpat.sh --self-test     prove every rule and both census directions fail
+#   DPAT_BASE=<ref> bash scripts/design-dpat.sh  judge the frozen census against <ref>'s merge base
+#                                                (default origin/main)
 #   bash scripts/design-dpat.sh --emit-census   print the census these pins produce
 #   bash scripts/design-dpat.sh -v              also list every known violation
 set -uo pipefail
@@ -504,6 +507,30 @@ census() {
 		}
 	}
 	' "$2" "$1"
+}
+
+# frozen <base census> <census> <fail-out> — the FROZEN rule, enforced: the baseline may only
+# shrink. Every row of <census> must exist in <base census> (the same file at the merge base), with a
+# count no higher than it had there. A new row, or a raised count, is how a new violation would be
+# blessed by editing the census instead of entering through the admission ledger with its why and
+# its issue (opencharly/opencharly#1411). census() cannot see this: it judges the tree against the
+# file as it stands, so an appended row reads exactly like an old one.
+#
+# The base is told apart by its NAME (FILENAME == ARGV[1]), never by FNR == NR: an empty base never
+# advances NR, so FNR == NR would read every current row as base and judge nothing. The findings are
+# APPENDED (>>): run_check has already written <fail-out>, and awk's `>` truncates it on first write.
+frozen() {
+	awk -F'\t' -v fail="$3" '
+	function row() { return !($0 ~ /^#/ || $0 == "" || ($1 == "file" && $2 == "rule")) && NF == 4 }
+	FILENAME == ARGV[1] { if (row()) base[$1 SUBSEP $2 SUBSEP $3] = $4 + 0; next }
+	row() {
+		k = $1 SUBSEP $2 SUBSEP $3
+		if (!(k in base))
+			printf "FAIL design/dpat-baseline.tsv:%d: %s \"%s\" in %s is not in the baseline at the merge base — the census is FROZEN; new known debt enters through design/dpat-admission.tsv with its why and its issue\n", FNR, $2, $3, $1 >> fail
+		else if ($4 + 0 > base[k])
+			printf "FAIL design/dpat-baseline.tsv:%d: raises %s \"%s\" in %s from %d to %d — the census is FROZEN; new known debt enters through design/dpat-admission.tsv with its why and its issue\n", FNR, $2, $3, $1, base[k], $4 >> fail
+	}
+	' "$1" "$2"
 }
 
 # emit_census <findings> — the census rows the current tree produces, in first-seen order.
@@ -1013,7 +1040,44 @@ EOF
 	rm -f "$work/b/admission.tsv"
 	head -n -3 "$work/tree/fixture/schema/ok.cue" >"$work/trim" && mv "$work/trim" "$work/tree/fixture/schema/ok.cue"
 
-	printf 'design-dpat: self-test passed (%s cases; every rule, both census directions, the admission ledger, and the boundary each fail when they must)\n' "$cases"
+	# ── the FROZEN census: compared with itself at the merge base, it may only shrink (#1411)
+	{ printf 'file\trule\tsymbol\tcount\n'; printf 'a.cue\tclose\t#A: close({\t2\n'; printf 'b.cue\tunion\tx?: 1 | 2\t1\n'; } >"$work/b/frozen-base.tsv"
+	cases=$((cases + 1)); : >"$work/b/fail.$cases"
+	frozen "$work/b/frozen-base.tsv" "$work/b/frozen-base.tsv" "$work/b/fail.$cases"
+	pass_like "a census unchanged from its merge base"
+	{ printf 'file\trule\tsymbol\tcount\n'; printf 'a.cue\tclose\t#A: close({\t1\n'; } >"$work/b/frozen-cur.tsv"
+	cases=$((cases + 1)); : >"$work/b/fail.$cases"
+	frozen "$work/b/frozen-base.tsv" "$work/b/frozen-cur.tsv" "$work/b/fail.$cases"
+	pass_like "a census that shrank (a lower count, a row gone)"
+	{ cat "$work/b/frozen-base.tsv"; printf 'c.cue\tclose\t#C: close({\t1\n'; } >"$work/b/frozen-cur.tsv"
+	cases=$((cases + 1)); : >"$work/b/fail.$cases"
+	frozen "$work/b/frozen-base.tsv" "$work/b/frozen-cur.tsv" "$work/b/fail.$cases"
+	fail_like "a row appended to the frozen census" 'is not in the baseline at the merge base'
+	{ printf 'file\trule\tsymbol\tcount\n'; printf 'a.cue\tclose\t#A: close({\t3\n'; } >"$work/b/frozen-cur.tsv"
+	cases=$((cases + 1)); : >"$work/b/fail.$cases"
+	frozen "$work/b/frozen-base.tsv" "$work/b/frozen-cur.tsv" "$work/b/fail.$cases"
+	fail_like "a count raised in the frozen census" 'raises close .* from 2 to 3'
+
+	: >"$work/b/frozen-empty.tsv"
+	cases=$((cases + 1)); : >"$work/b/fail.$cases"
+	frozen "$work/b/frozen-empty.tsv" "$work/b/frozen-base.tsv" "$work/b/fail.$cases"
+	fail_like "an EMPTY base census (every row is new)" 'is not in the baseline at the merge base'
+	if [[ $(grep -c 'is not in the baseline at the merge base' "$work/b/fail.$cases") -ne 2 ]]; then
+		printf 'FAIL self-test: an empty base did not judge BOTH current rows\n'
+		exit 1
+	fi
+	{ printf 'file\trule\tsymbol\tcount\n'; printf 'c.cue\tclose\t#C: close({\t1\n'; } >"$work/b/frozen-cur.tsv"
+	cases=$((cases + 1))
+	printf 'FAIL fixture/schema/ok.cue:1: close: an earlier finding run_check wrote\n' >"$work/b/fail.$cases"
+	frozen "$work/b/frozen-base.tsv" "$work/b/frozen-cur.tsv" "$work/b/fail.$cases"
+	if ! grep -q 'an earlier finding run_check wrote' "$work/b/fail.$cases" || ! grep -q 'is not in the baseline at the merge base' "$work/b/fail.$cases"; then
+		printf 'FAIL self-test: a frozen finding did not ADD to the findings already written\n'
+		sed 's/^/  /' "$work/b/fail.$cases"
+		exit 1
+	fi
+	printf '  self-test %-52s keeps both\n' "a tree finding and a frozen finding together"
+
+	printf 'design-dpat: self-test passed (%s cases; every rule, both census directions, the frozen baseline, the admission ledger, and the boundary each fail when they must)\n' "$cases"
 }
 
 # ── the modes ────────────────────────────────────────────────────────────────────────────────
@@ -1062,15 +1126,30 @@ stream_pins "$ROOT" >"$work/stream" || {
 }
 scope || { printf 'design-dpat: FAILED — this run judged no schema\n'; exit 1; }
 run_check "$work/stream" "$BASELINE" "$ADMISSION" "$work/fail" "$work/known"
+# The FROZEN rule (#1411): the census is judged against ITSELF at the merge base with
+# DPAT_BASE (default origin/main) — the same base the pre-push gate reads a PR against. A base that
+# cannot be resolved is a finding: a ratchet with nothing to compare against holds nothing.
+dpat_base=${DPAT_BASE:-origin/main}
+if base_sha=$(git -C "$ROOT" merge-base HEAD "$dpat_base" 2>/dev/null); then
+	if git -C "$ROOT" show "$base_sha:design/dpat-baseline.tsv" >"$work/base-census.tsv" 2>/dev/null; then
+		frozen "$work/base-census.tsv" "$BASELINE" "$work/fail"
+	else
+		printf 'FAIL design/dpat-baseline.tsv: the census does not exist at the merge base %s, so it cannot be compared — a census is FROZEN from the commit that first carries it\n' "${base_sha:0:12}" >>"$work/fail"
+	fi
+else
+	printf 'FAIL design/dpat-baseline.tsv: no merge base with %s, so the FROZEN census cannot be compared — fetch it, or set DPAT_BASE to the branch this tree merges into\n' "$dpat_base" >>"$work/fail"
+fi
 if [[ -s "$work/fail" ]]; then
 	# A finding is acted on only if the reader knows WHICH COMMIT was judged. The schema is read
 	# from the index gitlinks, never from a checkout, so each failing module pin is named beside
 	# its finding — a teammate once chased a design-dpat failure already fixed at the spec tip
 	# (a phantom), because nothing said what had been read.
+	# Every line opens with `FAIL `; the module is the path's first segment. A finding in the
+	# umbrella's own files (design/…) names no pin, so it gets no line here.
 	while IFS= read -r mod; do
 		sha=$(pins "$ROOT" | awk -F'\t' -v m="$mod" '$1 == m { print $2 }')
-		printf 'design-dpat: the finding(s) in %s are at %s@%s\n' "$mod" "$mod" "${sha:-<not a pinned module>}"
-	done < <(cut -d: -f1 "$work/fail" | cut -d/ -f1 | sort -u)
+		[[ -n "$sha" ]] && printf 'design-dpat: the finding(s) in %s are at %s@%s\n' "$mod" "$mod" "$sha"
+	done < <(sed -n 's|^FAIL \([^/: ]*\)/.*|\1|p' "$work/fail" | sort -u)
 	sed 's/^/  /' "$work/fail"
 	printf 'design-dpat: FAILED (%s finding(s))\n' "$(wc -l <"$work/fail" | tr -d ' ')"
 	exit 1

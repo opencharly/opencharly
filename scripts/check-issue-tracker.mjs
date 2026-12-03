@@ -159,6 +159,14 @@ if (mod) {
     eq(ids, ["b1", "o/r#7"], "a second tracker_ledger reconcile ADDED the new entry and KEPT the open one (rule 9 on disk)");
   }
 
+  // A closed ISSUE in the ledger: tracker_sync must render it with the ONE closed wording
+  // (closedDetail in scripts/gh/lib/watch.ts), never the PR's "find its successor"
+  // (opencharly/opencharly#1423).
+  await HANDLERS.tracker_ledger(
+    { action: "reconcile", entries: [{ id: "o/r#9", kind: "issue", scope: "o/r#9", state: "open", next: "watch" }] },
+    { ...ctx },
+  );
+
   // A LOCAL capture server stands in for the GitHub API at the HTTP boundary; the
   // plugin's REAL fetch/parse path (liveScope) runs against it.
   const state = { merged: false };
@@ -186,6 +194,19 @@ if (mod) {
       ]));
       return;
     }
+    // o/r#9 is an ISSUE: its /pulls read is a 404 (liveScope then reads /issues), and the
+    // issue is closed as completed.
+    if (/\/pulls\/9$/.test(req.url)) {
+      res.statusCode = 404;
+      res.setHeader("content-type", "application/json");
+      res.end(JSON.stringify({ message: "Not Found" }));
+      return;
+    }
+    if (/\/issues\/9$/.test(req.url)) {
+      res.setHeader("content-type", "application/json");
+      res.end(JSON.stringify({ state: "closed", state_reason: "completed", updated_at: new Date().toISOString(), comments: 1 }));
+      return;
+    }
     const body = /\/pulls\//.test(req.url)
       ? { state: "open", merged: state.merged, merged_at: state.merged ? new Date().toISOString() : null, updated_at: new Date().toISOString() }
       : { state: "open", updated_at: new Date().toISOString(), comments: 1 };
@@ -205,6 +226,11 @@ if (mod) {
     // tracker_sync runs liveScope and classifies OK/merged/closed/stall.
     const sy = await HANDLERS.tracker_sync({}, { ...ctx });
     ok(typeof sy?.content === "string" && /OK\s+o\/r#7/.test(sy.content), "tracker_sync EXECUTES the live join and classifies the scope");
+    const closedLine = (sy.content.split("\n").find((l) => /^CLOSED\s+o\/r#9/.test(l))) ?? "";
+    ok(/issue closed as completed — read its closing comment/.test(closedLine) && !/successor/.test(closedLine),
+      `tracker_sync renders a closed ISSUE with the shared closedDetail wording, never "find its successor" (#1423) [${closedLine}]`);
+    const synced = JSON.parse(readFileSync(join(sandbox, ".opencode", "ledger", `${session}.json`), "utf8")).entries.find((e) => e.id === "o/r#9");
+    ok(synced?.state === "closed" && /^issue closed as completed/.test(synced?.next ?? ""), "tracker_sync records the closed issue's next step from the same wording in the ledger");
     // tracker_sync `watch:true` is a BOUNDED one-shot wait (detached:false, firstOnly):
     // the server answers `merged`, so the arm-report delivers immediately and the call
     // RETURNS on the first event rather than detaching — the path the docs promise.

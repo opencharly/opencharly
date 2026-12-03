@@ -40,7 +40,6 @@ builder:pixi	spec/spec/externalized_builders.go	17-17	ExternalizedBuilders	254ea
 BuildKit as the one image builder	plugin-build/README.md	1-25	-	046cf252c0f99383
 cache status|clear|refresh|bypass|push|pull|ingest	plugin-cache/candy/plugin-cache/plugin.go	103-111	CacheCmd	95732bc1bc427aa9
 candy set|params	plugin-candy/candy/plugin-candy/params.go	40-47	paramsUsage	bc7bee9cdd4451c5
-check plan	plugin-box/candy/plugin-box/inspect_list.go	81-96	dispatchInspect	508f7ece96e78d8b
 check plan	plugin-check/candy/plugin-check/plan_cmd.go	23-31	Run	58f1560629fd339e
 command:agent	plugin-agent/candy/plugin-agent/control.go	37-49	AgentCmd	5a2e99e1f326e081
 command:agentteams	plugin-agentteams/candy/plugin-agentteams/control.go	28-34	AgentTeamsCmd	9e14505afeecf7ff
@@ -51,7 +50,6 @@ command:clean	plugin-clean/candy/plugin-clean/charly.yml	6-9	-	d03834f47e9b76de
 command:containerd	plugin-nerdctl/candy/plugin-containerd/charly.yml	43-47	-	a91feb5e0950136f
 command:deploy	plugin-fleet/candy/plugin-fleet/deploy_cmd.go	28-38	DeployCmd	7ba64c193df1fe85
 command:docs	plugin-docs/candy/plugin-docs/command.go	14-14	docsCLI	ab027eafd5be402f
-command:generate-packages	plugin-generate-packages/candy/generate-packages/cli.go	18-33	cli	fa2a500eb85ccbae
 command:gh	plugin-gh/candy/plugin-gh/cli.go	34-34	CliMain	669c46569ad203c7
 command:pipeline	plugin-pipeline/candy/plugin-pipeline/cli.go	20-26	-	913e238ae782131f
 command:preempt	plugin-preempt/candy/plugin-preempt/command.go	24-33	runPreemptCLI	b2a7ae8bc09a277c
@@ -60,7 +58,6 @@ command:secrets	plugin-secrets/candy/plugin-secrets/command.go	116-127	Run	ef31a
 command:ssh	plugin-ssh/candy/plugin-ssh/tunnel.go	27-41	SshTunnelCmd	44462a4022d4c1b2
 command:strata	plugin-strata/candy/plugin-strata/charly.yml	33-34	-	6b82fed826233983
 command:task	plugin-task/candy/plugin-task/plugin.go	50-66	NewMeta	9b691de500778450
-command:tmux	plugin-agent/candy/plugin-agent/tmux_compat.go	21-36	TmuxCompatCmd	c32c271c55545811
 command:udev	plugin-udev/candy/plugin-udev/command.go	72-77	UdevCmd	9f8fe33495a775a3
 command:update	charly/charly/commands.go	29-41	podUpdateCmd	9e99857a4e6f92aa
 command:vm	plugin-vm/candy/plugin-vm/vm.go	22-44	VmCmd	851a76d1baa49e5d
@@ -77,7 +74,6 @@ GPU shared through CDI vs held alone through VFIO	plugin-gpu/README.md	23-29	-	b
 GPU shared through CDI vs held alone through VFIO	spec/schema/arbiter.cue	40-56	#PreemptLease	815228e090db8a3a
 GPU shared through CDI vs held alone through VFIO	spec/schema/deploy.cue	332-332	#Deploy	c5b928edd97d201b
 kind:builder	spec/schema/builder.cue	9-33	#Builder	1e67df59c651e055
-kind:cua	plugin-cua/candy/plugin-cua/schema/cua.cue	173-191	#CuaDeviceInput	7b7bdd4ccee16f37
 kind:distro	plugin-distro/candy/plugin-distro/schema/distro.cue	32-47	#DistroInput	fdb988c388629d51
 kind:firecracker	plugin-substrate/candy/plugin-substrate/schema/firecracker.cue	17-43	#Firecracker	14f1f819602aaa36
 kind:group	charly/charly/no_kind_switch_in_kernel_test.go	42-42	-	19a40f2967852815
@@ -123,14 +119,12 @@ step:shell-hook	plugin-installstep/candy/plugin-installstep/charly.yml	40-40	-	0
 step:shell-snippet	plugin-installstep/candy/plugin-installstep/charly.yml	41-41	-	c33a718a77f2c672
 step:system-packages	plugin-installstep/candy/plugin-installstep/charly.yml	47-47	-	13ad2a460062a72a
 terminal:tmux	plugin-tmux/candy/plugin-tmux/charly.yml	5-18	-	9d5b438fcfc617e1
-tmux attach|capture|cmd|kill|list|run|send|shell	plugin-agent/candy/plugin-agent/tmux_compat.go	21-36	TmuxCompatCmd	c32c271c55545811
 udev generate|install|remove|status	plugin-udev/candy/plugin-udev/command.go	72-77	UdevCmd	9f8fe33495a775a3
 verb:addr	plugin-addr/candy/plugin-addr/schema/addr.cue	2-4	-	f279eddc3b4c4905
 verb:bpf	plugin-bpf/candy/plugin-bpf/schema/bpf.cue	1-8	-	df150ea835ea0129
 verb:command	plugin-command/candy/plugin-command/schema/command.cue	1-45	#CommandInput	dafb060905e8ed54
 verb:credential	charly/charly.yml	503-503	-	c50a1805e8b53d6a
 verb:credential	charly/charly.yml	503-525	-	8ca3f01b3d83786f
-verb:cua	plugin-cua/candy/plugin-cua/schema/cua.cue	167-167	#CuaMethod	8060061f696fdc62
 verb:dbus	plugin-dbus/candy/plugin-dbus/schema/dbus.cue	28-28	#DbusInput	fe3d6164b9155b40
 verb:dns	plugin-dns/candy/plugin-dns/schema/dns.cue	1-12	-	f00a37be51239e61
 verb:egress	plugin-egress/candy/plugin-egress/main.go	145-145	validateInput	504f8529d34ab7c1
@@ -150,7 +144,6 @@ verb:package	plugin-package/candy/plugin-package/schema/package.cue	1-14	-	06488
 verb:pipeline	plugin-pipeline/candy/plugin-pipeline/plugin.go	55-80	Invoke	25e0139094355254
 verb:port	plugin-port/candy/plugin-port/schema/port.cue	1-10	-	c43cf0991e3f1112
 verb:process	plugin-process/candy/plugin-process/schema/process.cue	1-6	-	fe1db44720836407
-verb:punktfunk	plugin-punktfunk/candy/plugin-punktfunk/schema/punktfunk.cue	21-26	#PunktfunkInput	07e47f5a3a4966a7
 verb:record	plugin-record/candy/plugin-record/schema/record.cue	1-40	#RecordInput	77c2f5e8a1717026
 verb:retention	plugin-clean/candy/plugin-clean/provider.go	30-70	invokeCleanCLI	3cac06fc93498057
 verb:service	plugin-service/candy/plugin-service/schema/service.cue	1-45	#ServiceInput	cd6330abac258762
