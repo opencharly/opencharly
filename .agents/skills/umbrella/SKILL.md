@@ -85,7 +85,7 @@ removes only what is proven merged and skips a worktree with modified tracked fi
 | `verify`: checkout ahead of the index (unstaged advance) | A branch switch, reset or aborted commit un-staged the wave | `git add -- ':(literal)<path>'` to record it, or `git submodule update -- ':(literal)<path>'` to discard it |
 | `verify`: a new path is `unpinned` | `git submodule add` writes no branch | `git config -f .gitmodules submodule.<path>.branch main`, in the same commit |
 | `verify`: `<N> corpus skills, missing: <family>:<name>` | A pin advance brought a new skill family | `node scripts/sync-skill-bindings.mjs`, in the same commit |
-| The pre-push gate: a module store "does not hold that commit" | The gate judges every declared path; the worktree holds the working set | `git submodule update --init <the paths it names>` |
+| The pre-push gate: a module store "does not hold that commit" | The gate judges every declared path; the worktree holds the working set | `git submodule update --init -- ':(literal)<path>'` for each path it names |
 | `ff` reports a path it could not stage | Another git command took the index lock mid-wave | Ask currency (`charly task pins --param MODE=currency`); re-run the wave alone |
 | A bed builds old source after a merge | A merged gitlink does not move the checkout | `git -C <worktree> submodule update --checkout -- ':(literal)<path>'` |
 | `org-map` is green and a repo is still missing | It never reads the org | Compare `gh repo list opencharly --limit 2000 --json name,isFork,isArchived` with `.gitmodules` |

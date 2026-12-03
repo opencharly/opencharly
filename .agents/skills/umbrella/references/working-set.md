@@ -46,7 +46,7 @@ that module's commit in the local store. The working set covers the common case;
 names a path whose store "does not hold that commit", fetch exactly those paths:
 
 ```sh
-git submodule update --init <path> [<path>…]
+git submodule update --init -- ':(literal)<path>'    # once per path the gate names
 ```
 
 Do it before the first push: a blocked push costs a full gate run.
