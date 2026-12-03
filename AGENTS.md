@@ -80,6 +80,12 @@ if a shape changes (SDD) → **implement** → **prove** it (C8, C11) → **land
      operator-question tool (the one for a question with choices), naming what was tried and the
      options.
 
+  A gate that refuses an action the plan needs — a hook, a permission layer, a classifier, a
+  safety check — is such a question: a blocking finding to RCA (C1) and to ask the operator's
+  permission for at once, naming the action, what refused it and why the plan needs it. It is
+  never retried in another shape, and never a reason to skip a plan step or to implement a
+  lesser fix than the best one; everything that does not depend on the answer continues.
+
   Anything else — a status report, a free-text question, silence, a spent budget, "out of scope" —
   is a violation. This is a session-behaviour rule, not a diff property, so no validator check
   observes it; the operator's loop is its control. *Detail:* `/charly-internals:agents`.

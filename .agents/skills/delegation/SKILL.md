@@ -25,9 +25,10 @@ a piece of work is larger than the context you have left.
    tag, branch or moving issue number. Re-verify the brief's premise against upstream before
    every dispatch.
 5. **One task per worker.** A worker continues its own task — a fix round on its PR, the next
-   leg of its cutover, a base merge — and is stopped the moment that task lands. A different
+   leg of its cutover, a base merge — and is stopped the moment that task lands (a team worker's task ends when its PR merged, so it serves the fix rounds in between). A different
    task, however related, gets a fresh worker.
-6. **Progress is an artifact**: a pushed commit, an opened PR, a merge, a measured output.
+6. **Progress is an artifact**: a commit in the worker's worktree, a measured output — and for
+   a standalone session a pushed commit, an opened PR, a merge.
    Turn counts, idle notices and "still investigating" are neither progress nor a stall.
 7. **Rotate after two re-briefs.** A worker that produced no artifact after two re-briefs of
    the same task is stopped and replaced by a fresh one with a clean brief; never a third
@@ -56,7 +57,7 @@ a piece of work is larger than the context you have left.
 6. **Land the work.** In a team, workers commit in their own worktrees and hand them back; the
    orchestrator alone pushes, opens pull requests, reads every verdict in full and speaks on
    threads. A standalone session does all of that itself.
-7. **Stop the worker** by its id the moment its task is accepted, and write what it learned to
+7. **Stop the worker** by its id the moment its task has landed, and write what it learned to
    a durable place first — a PR comment, a hand-off note — so a successor starts from disk.
 8. **At the end**: no worker running, no scope orphaned — each is landed, handed over, or its
    block is on the thread.

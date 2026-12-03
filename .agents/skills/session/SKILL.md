@@ -117,6 +117,7 @@ continues in a new goal sized to it, with the ledger current.
 | After a compaction you do not know what is in flight | The ledger was kept in your head | Step 2: reconcile from GitHub, then read the ledger |
 | A wake arrives mid-task | — | Add it to the ledger, finish the step in hand if it is atomic, then act on the wake |
 | You want to ask "should I continue?" | It is not a question | Continue |
+| A gate refuses an action the plan needs | A permission was withheld | RCA it, ask the operator for the permission at once, keep everything else moving; never park the step or shrink the fix |
 | The operator-question tool has no interface (headless) | The harness cannot prompt | The `STATUS` on the claimed issue is the question; the watcher wakes you on the answer |
 | A goal reads disarmed while active | Its re-arm is broken | Report it and continue the work in a new goal |
 

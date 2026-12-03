@@ -20,14 +20,14 @@ tree it ships in. The PR body is the only place that says what changed.
 | "now", "new", "currently", "today", "as of" | it implies a before | the plain statement |
 | an issue or PR number as the reason for a rule | the reader must leave the text to understand it | the reason in one sentence |
 | what a PR, session or author did | it is a changelog line | — it belongs in the PR body |
+| a count, version, pin or size nobody re-derives | it goes stale silently | the command that prints it |
+| "TODO", "temporary", "for now", "until" | it describes a plan, not the tree | finish it, or file the issue and describe what is |
 
 **One allowance: a measured figure.** A figure that a committed gate re-derives is data, and
 its reading date is part of the datum. It lives in a section registered for it
 (`MEASURED_SECTIONS` in `scripts/check-guidance.mjs`), where a date and "measured on" are
 allowed; everything else in this table still applies there. A figure no gate re-derives is
 not written down at all.
-| a count, version, pin or size nobody re-derives | it goes stale silently | the command that prints it |
-| "TODO", "temporary", "for now", "until" | it describes a plan, not the tree | finish it, or file the issue and describe what is |
 
 A name the tree does not carry is never explained. It is deleted; the migration help text that
 names a legacy form for a user's benefit is the one exception.

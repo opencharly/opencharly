@@ -31,7 +31,7 @@ gate a change class needs: `/charly-check:check`.
 7. **Freeze your worktree's Go source for the length of your own run.** The binary is compared
    with the source at every heavy step, so an edit mid-run fails a green run.
 8. **One run per bed name at a time, on the whole host.** A bed's deploy names are derived
-   from its name, in every worktree; check for a live run of that name before you launch.
+   from its name, in every worktree; check for a live run of that name before you launch (`pgrep -fa 'charly check run <bed>'` shows every worktree's).
 9. **Never kill a running bed or roster.** A kill mid-build corrupts the image store, and a
    kill mid-create orphans a VM. Let it finish, or tear its deploys down with `charly` verbs.
 10. **The verdict is pasted verbatim, and the exit code decides.** A summary is not proof.
@@ -72,7 +72,7 @@ build parallelism.
 
 | Symptom | Cause | The ONE action |
 |---|---|---|
-| `database is locked` (exit 125) in several beds at once | podman's single container-store write lock under many concurrent beds | Set `transient_store = true` in the host's `storage.conf`; lower the number of concurrent beds until then |
+| `database is locked` (exit 125) in several beds at once | podman's single container-store write lock under many concurrent beds | Lower the number of concurrent beds and re-run the failed ones. The durable fix, `transient_store = true` in the host's `storage.conf`, is host configuration: the operator's (operator question 6) |
 | `held EXCLUSIVELY by "<bed>" — cannot share it` at the first step | Two exclusive claims on one resource | Run that group one at a time; clear a stranded lease with `charly preempt` |
 | A stale-binary refusal deep inside a green run | An edit to the Go source mid-run, or an inner bare `charly` resolving the host's | Rebuild, put the worktree's `bin` first on `PATH`, re-run without editing |
 | `charly version` reports `unknown` and a version step fails | The binary came from a bare `go build` | Build with the bootstrap script |

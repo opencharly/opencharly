@@ -30,9 +30,12 @@ tool or a gate is missing; and before you touch any harness configuration or hoo
 6. **Hooks guard deterministic mechanics only**: hook bypass, force-push, a direct push to
    `main`, an untokenizable command, the session controls. Policy, attribution and proof are
    judged by agents and the validator, never by a hook's pattern.
-7. **A refusal by a hook, a permission layer or a classifier is final for that action.** Never
-   reshape the command, wrap it in a script or retry it another way. Do everything that does
-   not depend on it, then tell the operator exactly what was refused and why it is needed.
+7. **A refusal by a hook, a permission layer or a classifier is a blocking finding.** Never
+   reshape the command, wrap it in a script or retry it another way (a gate that could not
+   READ the command — a parse failure — is different: write the command plainly) — and never let it shrink
+   the plan or the fix. RCA it; when it withheld a permission, ask the operator for that
+   permission at once (the rulebook's operator question on a refused action), and do
+   everything that does not depend on the answer meanwhile.
 8. **A worker's project root is its working directory.** Start it at the umbrella root and
    drive every repo by absolute path, or it loads none of the umbrella's configuration.
 9. **A change to a hook, a gate or a permission rule is a change to security machinery**: it
@@ -71,7 +74,8 @@ tool or a gate is missing; and before you touch any harness configuration or hoo
 |---|---|---|
 | `Unknown skill` for a `/charly-…` name | The corpus is not registered in this session (usual for a worker) | Read `marketplace/<family>/skills/<skill>/SKILL.md` by path |
 | A dispatcher row names a skill no session lists | The harness holds an older corpus than the tree pins | Step 2; move the plugin or package pin, then re-derive |
-| A tool call is refused and the text says to stop | A permission layer or classifier | Rule 7: no retry in another shape; report it to the operator |
+| A tool call is refused | A permission layer, a classifier or a safety check withheld the action | Rule 7: no retry in another shape; ask the operator for the permission now, with the operator-question tool, and post the same on the claimed issue |
+| You are about to drop a step, or choose a smaller fix, because a gate refused | A refusal is not a way out | Restore the step; ask for the permission; the plan and the best fix stand |
 | A worker is denied what the main session may do | It was rooted in a pinned repo, which carries no configuration | Start it at the umbrella root; use `git -C <absolute-path>` |
 | A gate reports it cannot parse a command | The command carries quoting the gate cannot tokenize, or a heredoc naming a git verb | Run the git command on its own, with its message in a file (`-F <file>`) |
 | The stop control refuses | Something owned is unwatched, unanswered or not closed out | Run the command it prints (`/charly-internals:session`) |
