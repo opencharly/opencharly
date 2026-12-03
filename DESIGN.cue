@@ -176,7 +176,7 @@ _manager: {
 _managerWord: [for w, _ in _manager {w}]
 _buildManagerWord: [for w, r in _manager if r.time == "build" {w}]
 #BuildManager: or(_buildManagerWord)
-_packageManager: {dnf: {}, apt: {}, pacman: {}, apk: {}, zypper: {}} @vocab(registry)
+_packageManager: {dnf: {}, apt: {}, pacman: {}, zypper: {}} @vocab(registry)
 _packageManagerWord: [for w, _ in _packageManager {w}]
 _serviceFormat: {systemd: {}, supervisord: {}} @vocab(build)
 // a file observation's node type: the artifact phase can see the files an image carries
@@ -205,7 +205,7 @@ _requestMethod: {get: {native: "GET"}, post: {native: "POST"}, put: {native: "PU
 _requestMethodWord: [for w, _ in _requestMethod {w}]
 _bus: {session: {}, system: {}} @vocab(desktop)
 _busWord: [for w, _ in _bus {w}]
-_packageFormat: {rpm: {}, deb: {}, pac: {}, apk: {}} @vocab(operations)
+_packageFormat: {rpm: {}, deb: {}, pac: {}} @vocab(operations)
 _packageFormatWord: [for w, _ in _packageFormat {w}]
 _skillCategory: {development: {}, commands: {}, kind: {}, images: {}} @vocab(documentation)
 _skillCategoryWord: [for w, _ in _skillCategory {w}]
@@ -887,7 +887,7 @@ _leasableWord: [for w, r in _capability if r.lease {w}]
 }
 #OsBootstrap:    {install?: #Text, package?: [...#Package], cache_mount?: [...#AbsPath]} // the command that fills the root, what it installs, what it caches between runs
 #OsFormat:       {validate?: [...#Text], local_package?: [...#Package]} // the rules a rendered unit must pass, and the packages only this os can supply
-#OsBootstrapper: {pacstrap?: #Text, debootstrap?: #Text, alpine?: #Text} // the from-scratch tool, by the family that has one
+#OsBootstrapper: {pacstrap?: #Text, debootstrap?: #Text} // the from-scratch tool, by the family that has one
 #OsDiskLayout:   {efi?: #AbsPath, root?: #AbsPath, swap?: #AbsPath} // the partitions an installer writes
 #OsInstaller:    {answer?: #AbsPath, volume?: #Name} // the answer file an unattended install reads, and the volume it is served on
 #OsInit: {for r, _ in _initRole {(r)!: #Ref @ref(init)}}

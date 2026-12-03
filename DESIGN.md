@@ -1535,7 +1535,7 @@ charly-packaging:
     description: The charly CLI and its native packages.
     packaging:
         name: charly
-        format: [deb, rpm, pac, apk]
+        format: [deb, rpm, pac]
         depend:
             deb: [git, ca-certificates]
             rpm: [git, ca-certificates]
@@ -1759,7 +1759,7 @@ systemd:
 | `workaround` | a known defect of this os, and what the build does about it |
 | `format` | the per-package-manager unit render: the `validate` rules a rendered unit must pass, and the `local_package` only this os can supply |
 | `base_user` | the account an image of this os adopts rather than creates |
-| `bootstrapper` | the from-scratch tool this os has, by the family that has one: `pacstrap`, `debootstrap` or `alpine` |
+| `bootstrapper` | the from-scratch tool this os has, by the family that has one: `pacstrap` or `debootstrap` |
 | `bootloader` | the bootloader an installer of this os writes |
 | `disk_layout` | the partitions an installer of this os creates: `efi`, `root` and `swap` |
 | `installer` | what an unattended install reads: the `answer` file and the `volume` it is served on |
