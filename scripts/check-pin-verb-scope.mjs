@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // check-pin-verb-scope.mjs — every place in the umbrella's OWN tree that presents the
-// pin-advance verb to an operator states the verb's SCOPE.
+// pin-advance verb to a reader states the verb's SCOPE.
 //
 // WHY (opencharly/opencharly#501): `charly task ff` is an ORG-WIDE cutover — it
 // fast-forwards EVERY pin the repo declares onto the tip of the branch its
@@ -93,8 +93,8 @@ const SCOPE_RE =
 const VERB_RE = /charly task ff|charly task pins|MODE=ff/;
 
 /**
- * The claim-maker surfaces: the places whose job is to tell an operator what the
- * pin-advance verb does, so the operator can decide whether to run it. Each states
+ * The claim-maker surfaces: the places whose job is to tell a reader what the
+ * pin-advance verb does, so the reader can decide whether to run it. Each states
  * the scope (assertion A) and is located by a STABLE anchor — an anchor that is not
  * part of the claim under test, so the gate's own mutation cannot make the surface
  * vanish instead of failing.
@@ -142,7 +142,7 @@ const NON_CLAIM_MENTIONS = new Map([
   ],
   [
     "hooks/pre-commit",
-    "one comment states WHY the cited-version leg turns RED on an advance (the version is DERIVED from the pin); it does not present the verb to an operator",
+    "one comment states WHY the cited-version leg turns RED on an advance (the version is DERIVED from the pin); it does not present the verb to a reader",
   ],
   [
     "scripts/ff-evidence.sh",

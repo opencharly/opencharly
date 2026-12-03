@@ -4,7 +4,7 @@
 // assertions over the SHIPPED code (comments stripped), plus a real TypeScript parse, each
 // proven to FAIL by a mutation.
 //
-// Why it exists (C8/C1). The tool is the operator's requested way for an agent to ask a
+// Why it exists (C8/C1). The tool is the project keeper's requested way for an agent to ask a
 // question and block for the answer. The properties that matter, each a real defect class:
 //
 //   1. NO HEAVY DEPENDENCY — it must use the builtin `ctx.ui.select` / `ctx.ui.input`, never

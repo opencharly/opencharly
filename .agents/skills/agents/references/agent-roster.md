@@ -49,9 +49,9 @@ validates/merges/tags) is the sole landing path in every harness.
   opt-in only (see "Agent teams" below).
 
 **Preference: agents over background tasks.** Everything that can run as an
-agent should run as an agent — prefer an addressable, operator-visible
+agent should run as an agent — prefer an addressable, keeper-visible
 sub-agent or agent-team teammate over an opaque background dynamic
-workflow. Team agents are the default for parallel work: the operator
+workflow. Team agents are the default for parallel work: the project's keeper
 watches and messages them live, which is exactly the visibility a
 background workflow hides. Reach for a background `Workflow` only as a last
 resort, when deterministic scripted control flow (loops/conditionals/large

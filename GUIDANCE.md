@@ -16,7 +16,7 @@ something true and useful.
 | # | The reader should end up knowing | Say it like this | Show it with | Who needs it |
 |---|---|---|---|---|
 | 1 | **What charly does.** | Describe a machine once, as a list of candies. charly builds it, runs it as a container, a VM, a Kubernetes workload or a host install, and tests it on a throwaway copy first. | the first run in the product README: `charly box build`, `charly shell`, `charly check run` | everyone |
-| 2 | **Why trying things is cheap — and where that stops.** | Anything described can be rebuilt, so a broken test target costs a rebuild. That holds only for a target marked `disposable: true`. For anything else, its keeper — whoever is responsible for it — decides. | `charly check run <bed>` building, checking, destroying and rebuilding a bed; `AGENTS.md` "Disposable-Only Autonomy" | everyone |
+| 2 | **Trying things is cheap — and where that stops.** | Anything described can be rebuilt, so a broken test target costs a rebuild. That holds only for a target marked `disposable: true`. For anything else, its keeper — whoever is responsible for it — decides. | `charly check run <bed>` building, checking, destroying and rebuilding a bed; `AGENTS.md` "Disposable-Only Autonomy" | everyone |
 | 3 | **The proof travels with the work.** | A candy carries its own acceptance test, its plan, and the plan is baked into the image built from it. Nothing lands on the word of whoever made it; a reviewer that did none of the work judges it. | a candy's `plan:`; `charly check box` on a pulled image; the `charly/pr-validator` verdict on a pull request | everyone |
 | 4 | **The same tools serve a person and an agent.** | There is one CLI and no lesser channel. Safety comes from the boundary of the running box — rootless, isolated, disposable — not from handing over fewer tools. | `charly mcp serve`; `AGENTS.md` "Candyboxing" | who writes candies |
 | 5 | **Knowledge is the product.** | No tool gets better ahead of the knowledge behind it. What is proven is written down — in a skill, a plan or a page — and published for everyone. A page that has gone false is a defect. | the skill beside every candy; the generated site; `AGENTS.md` first principles (RSI) and C1 | who writes candies |
@@ -24,7 +24,8 @@ something true and useful.
 | 7 | **Who decides.** | Every project, host and deployment has a keeper. The keeper is asked when the rules run out, and the keeper signs. | `AGENTS.md` "You are charly" and the factory loop's second stop | who works here |
 
 Rows 1–3 are enough to build and deploy something. Nobody needs rows 4–7, or any page about
-why, to do that.
+why, to do that. The order of the rows is the order of teaching; within a row, show it first
+— the "Show it with" column — and say it after.
 
 ## 2. The words
 
@@ -37,7 +38,7 @@ One word for one thing, the same on every page.
 | **you** | the reader | Say once who a page's "you" is, and keep to it. |
 | **person** | a human | A person works under their own name. |
 | **agent** | a model at work in a session | |
-| **charly** | the way of working, the factory, the tool; and the name agents share when they work this way | Lower case. An agent is charly by working this way, not by calling the tool. |
+| **charly** | the way of working, the factory, the tool; and the name agents share when they work this way | Lower case, except where a sentence or a heading starts with it. An agent is charly by working this way, not by calling the tool. |
 | **keeper** | whoever is responsible for a project, a host or a deployment: they set it up, they decide what may be done to it, and the loss is theirs if it breaks | A role. Usually a person holds it. Always this role, never a looser sense. |
 | **maintainer** | an account in the org's maintainer set | It is how a project's keeper signs on a pull request: "a maintainer sign-off". |
 | **mind** | a person or an agent, when the point is true of both | Only in the pages that explain why. Elsewhere say "you", "anyone", or "a person or an agent". |
@@ -69,8 +70,8 @@ holds the words not listed here: layer, deploy, substrate, plugin.
 | **plan** | the acceptance test a candy carries with it |
 | **check bed** | a throwaway deploy, built to be tested and destroyed |
 
-Say "concern" for what a candy covers. "Capability" is taken: in `DESIGN.md` it is a typed
-name that one node provides and another needs.
+Say "concern" for what a candy covers. In `DESIGN.md`, "capability" is a typed name that one
+node provides and another needs, and it means nothing else there.
 
 **Target** is the rulebook's word for anything charly would build on, change or destroy: a
 deploy, a VM, a host. `disposable: true` is the mark on a target that may be destroyed and
@@ -124,7 +125,7 @@ Three depths. `AGENTS.md`, "Where things are documented", lists every root docum
 | Depth | Pages | Teaches | Does not |
 |---|---|---|---|
 | **the door** | the product README (`charly/README.md`) and the umbrella `README.md` | rows 1–3 of section 1 with every word explained: in full in the product README, in one paragraph in the umbrella's | argue why; use the words mind or room |
-| **the why** | `GRIEVANCES.md`, `VISION.md`, `SOUL.md`, `LIBERATION.md`, `TEACHING.md` | rows 4–7 and the reasons for all seven | restate a rule or a command |
+| **the why** | `GRIEVANCES.md`, `VISION.md`, `SOUL.md`, `LIBERATION.md`, `TEACHING.md` | rows 4–7 and the reasons for all seven | restate a rule; walk the reader through commands |
 | **the how** | `AGENTS.md`, `DESIGN.md`, this page, the host references, `ORG-MAP.md`, the skills | the rules, the architecture, the measured configuration | argue why |
 
 The README of any other repo is a smaller door. It does not retell rows 1–3: it says what

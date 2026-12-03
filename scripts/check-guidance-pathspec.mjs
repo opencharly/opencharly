@@ -99,7 +99,7 @@ const EXCLUSIONS = [
   { prefix: "CHANGELOG/", why: "history — generated from merged PR bodies, never edited" },
   { prefix: "marketplace/", why: "the GENERATED corpus projection — the umbrella's .agents/ is its source (leg 2 of #751 regenerates it)" },
   { prefix: "action-review/", why: "the live validator prompt, not the umbrella's guidance" },
-  { prefix: ".pi/", why: "the pi harness's own guidance — group B of #751, pending the operator's maintainer-account sign-off" },
+  { prefix: ".pi/", why: "the pi harness's own guidance — group B of #751, pending a maintainer sign-off" },
 ];
 
 // git's grammar, per command: where the PATH arguments are.

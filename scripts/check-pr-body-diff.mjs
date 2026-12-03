@@ -25,7 +25,7 @@
 //      `scripts/ff-body.sh` reads it, so the two guards cannot drift (C4). An
 //      over-cap body is refused by the API with a 422 AFTER the push has already
 //      succeeded, so the branch is pushed and the pull request keeps a STALE body,
-//      and the operator finally sees a validator BLOCK about the body instead of
+//      and the author finally sees a validator BLOCK about the body instead of
 //      about its size (opencharly/opencharly#716).
 //   F. The body's FENCES PAIR. The reader answers "where does a fence end", and it
 //      answers that well; it was never asked "do the fences pair". A body with one
@@ -46,7 +46,7 @@
 //      CONFORMANCE: a map saying no DESIGN-governed surface was touched beside a diff
 //      editing `DESIGN.md`/`DESIGN.cue`/`design/` is a contradiction, and so is a
 //      conformance map published beside a diff that edits the design it claims to
-//      conform to. The ONE other form is the operator's own design-change cutover: a
+//      conform to. The ONE other form is the design keeper's own design-change cutover: a
 //      DESIGN-surface diff must declare `Design change — <reason>` and paste
 //      `design-check: all controls pass` (its maintainer sign-off is the validator's T4
 //      account check), while a `Design change` declaration over a diff that changes no
@@ -1311,7 +1311,7 @@ function checkPlanConformance(body, changed) {
     fail(
       `the diff changes ${designFiles.join(", ")}, and the map publishes conformance rows for it — ` +
         "a diff cannot both edit the design and claim to conform to it (C3 is conformance; a design " +
-        "change is the operator's own cutover)",
+        "change is the design keeper's own cutover)",
     );
   }
   if (designFiles.length > 0 && designChange && !pastesCheck) {
@@ -1352,7 +1352,7 @@ function check() {
 
   // ── Z. the body's size ───────────────────────────────────────────────────────────
   // It runs first: an over-cap body is refused by the API AFTER the push has
-  // succeeded, so what the operator finally sees is a stale body and a validator
+  // succeeded, so what the author finally sees is a stale body and a validator
   // BLOCK about it — far from the cause.
   checkBodySize(raw.length);
 
@@ -2371,10 +2371,10 @@ function readCapBytes() {
         }
       }
       // The GREEN directions: a conformance map that agrees with a diff touching no design
-      // surface, and the operator's design-change cutover with its proof pasted.
+      // surface, and the keeper's design-change cutover with its proof pasted.
       for (const [label, text, headRef] of [
         ["a conformance map beside a diff that changes no design surface", withPlan(body(FULL_TABLE, head), CONF("conforms")), head],
-        ["the operator's design-change cutover, with the design check pasted", withPlan(body(DESIGN_TABLE, designHead, "design-check: all controls pass"), DESIGN_CHANGE), designHead],
+        ["the keeper's design-change cutover, with the design check pasted", withPlan(body(DESIGN_TABLE, designHead, "design-check: all controls pass"), DESIGN_CHANGE), designHead],
       ]) {
         stLive += 1;
         const r = gateOn(text, headRef);

@@ -28,7 +28,7 @@
  * never a write, never a mock.
  *
  * PURE TYPESCRIPT — no shell delegation, no `marketplace` submodule pin (the same
- * operator directive the coord/pr-watch plugins follow; see opencharly/opencharly#302).
+ * directive of the project's keeper that the coord/pr-watch plugins follow; see opencharly/opencharly#302).
  * The plugin loads its code AND its data path from the SAME ref, even when the
  * `marketplace` gitlink lags.
  *
