@@ -97,7 +97,6 @@ kind:agent	kind	plugin-agent	kept	M3	§14.1 §17.1	`agent:` workload node	candy 
 kind:agent-team	kind	plugin-agent	retired	M3	D-LAW-2	zero corpus uses; one `agent` per member inside a machine or `kubernetes` body	candy manifest providers
 kind:builder	kind	plugin-builder	kept	M1	§15 D-PLUG-2	`builder:` node (one implementation)	candy manifest providers
 kind:candy	kind	plugin-candy-kind	kept	M1	§4.2 §16.1	the default node, registry key `kind:candy`	candy manifest providers
-kind:cua	kind	plugin-cua	merged	workflow	§15 §23	a `harness:` node and the `display` protocol verb	candy manifest providers
 kind:desktopentry	kind	plugin-desktop-kind	retired	M1	D-LAW-2	zero corpus uses; desktop content is candy `file:`	candy manifest providers
 kind:displaymanager	kind	plugin-desktop-kind	retired	M1	D-LAW-2	zero corpus uses; desktop content is candy `service:`	candy manifest providers
 kind:distro	kind	plugin-distro	renamed	M1	§16.4	`os:` node	candy manifest providers
@@ -147,7 +146,6 @@ verb:containerd	verb	plugin-nerdctl	retired	M6	D-CLI-3	`charly cmd <pod> nerdctl
 verb:crabbox	verb	plugin-crabbox	non-first-party	M7	D-PLUG-7 D-VERB-6	`crabbox.<verb>` or `http`/`command`	candy manifest providers
 verb:credential	verb	plugin-secrets	merged	M4	D-CAP-4	`secret` binding	candy manifest providers
 verb:cstream	verb	plugin-cstream	non-first-party	M7	D-PLUG-7 D-VERB-6	`cstream.<verb>` or `http`/`command`	candy manifest providers
-verb:cua	verb	plugin-cua	merged	M7	§23 D-VERB-6	protocol verb `display`	candy manifest providers
 verb:dbus	verb	plugin-dbus	kept	M7	§23 D-VERB-6	protocol verb `dbus`	candy manifest providers
 verb:dns	verb	plugin-dns	kept	M7	§23 D-VERB-6	fact verb `dns`	candy manifest providers
 verb:dsh	verb	plugin-dsh	non-first-party	M7	D-PLUG-7 D-VERB-6	`dsh.<verb>` or `http`/`command`	candy manifest providers
@@ -185,7 +183,6 @@ verb:port	verb	plugin-port	kept	M7	§23 D-VERB-6	fact verb `port`	candy manifest
 verb:probe	verb	plugin-pipeline	merged	workflow	D-VERB-5	a `harness_check` step	candy manifest providers
 verb:process	verb	plugin-process	kept	M7	§23 D-VERB-6	fact verb `process`	candy manifest providers
 verb:prune	verb	plugin-task	non-first-party	M7	D-PLUG-7	a namespaced verb of the repository-maintenance plugin	candy manifest providers
-verb:punktfunk	verb	plugin-punktfunk	non-first-party	M7	D-PLUG-7 D-VERB-6	`punktfunk.<verb>` or `http`/`command`	candy manifest providers
 verb:qdrant	verb	plugin-qdrant	non-first-party	M7	D-PLUG-7 D-VERB-6	`qdrant.<verb>` or `http`/`command`	candy manifest providers
 verb:quickshell	verb	plugin-quickshell	non-first-party	M7	D-PLUG-7 D-VERB-6	`quickshell.<verb>` or `http`/`command`	candy manifest providers
 verb:record	verb	plugin-record	merged	M7	§23 D-VERB-6	an `instrument` recording (`record: display`)	candy manifest providers
