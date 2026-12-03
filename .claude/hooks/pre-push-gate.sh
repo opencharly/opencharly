@@ -8,6 +8,11 @@
 #   - targets `main` directly (main advances ONLY via an agent-validated PR
 #     merge). A bare `git push` with no refspec is left to the server-side
 #     branch protection, the authoritative block.
+#   - would update work while a comment on what this session owns is unanswered
+#     (project rulebook, "Before every update push: read everything, fix
+#     everything"): the unanswered comments are listed and the push waits for
+#     the answer. It applies where the umbrella's GitHub toolset is present and
+#     the session is known; GitHub being unreachable never blocks a push.
 #   Local `git commit --amend` is NOT gated — amending a branch is a normal
 #   authoring action, legal until the branch's first push. What IS gated is the
 #   FORCE-PUSH a later amend would need to deliver, forbidden on every branch
@@ -25,13 +30,14 @@ esac
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 python3 -B - "$INPUT" "$HERE" <<'PY'
-import json, re, sys
+import json, os, re, subprocess, sys
 sys.path.insert(0, sys.argv[2])
 from gitcmd import (git_invocations, hooks_path_override, is_force_refspec,
                     mentions_subcommand, refspec_dst)
 
 try:
-    cmd = json.loads(sys.argv[1]).get("tool_input", {}).get("command", "")
+    event = json.loads(sys.argv[1])
+    cmd = event.get("tool_input", {}).get("command", "")
 except Exception:
     sys.exit(0)
 
@@ -82,6 +88,32 @@ for globs, args in invocations:
             block(FORCE)
         if refspec_dst(spec) in ("main", "refs/heads/main"):
             block(TOMAIN)
+
+
+def unanswered():
+    """The unanswered comments on what this session owns, or "" when none, unknown or unreadable."""
+    root = os.environ.get("CLAUDE_PROJECT_DIR") or ""
+    if not root:
+        top = subprocess.run(["git", "rev-parse", "--show-toplevel"], capture_output=True, text=True)
+        root = top.stdout.strip() if top.returncode == 0 else ""
+    cli = os.path.join(root, "scripts", "gh", "cli.ts")
+    session = event.get("session_id") or ""
+    if not root or not os.path.isfile(cli) or not (session or os.environ.get("COORD_AGENT")):
+        return ""
+    args = ["node", cli, "inbox"] + (["--session", session] if session else [])
+    try:
+        res = subprocess.run(args, capture_output=True, text=True, timeout=25)
+    except Exception:
+        return ""
+    # 1 = unanswered comments; anything else (clean, GitHub unreachable, a usage error) lets the push through.
+    return res.stdout.strip() if res.returncode == 1 else ""
+
+
+if invocations:
+    unread = unanswered()
+    if unread:
+        block("comments on what this session owns are unanswered — read each in full and answer "
+              "on its thread before pushing (project rulebook, \"Before every update push\"):\n" + unread)
 
 sys.exit(0)
 PY

@@ -13,6 +13,7 @@
  *   node scripts/gh/cli.ts closeout --check [--agent A] [--org O] [--days N]
  *   node scripts/gh/cli.ts worklist --label L [--label L…] [--repo O/R | --org O] [--json]
  *   node scripts/gh/cli.ts ledger  read | add "<text>" [--item I] | done <id> | reconcile   [--agent A]
+ *   node scripts/gh/cli.ts session start | stop   [--agent A]   (the harness's session-start and stop controls)
  *   node scripts/gh/cli.ts issue   --repo O/R --title T --category category:<v> --type type:<v> --basis basis:<v>
  *                                  --remedy "files/behaviour the remedy will touch" [--cited "<rule|none>"]
  *                                  --blocking | --non-blocking
@@ -37,6 +38,10 @@
  *   worklist  a work order: the open issues carrying ALL the labels — READY (unclaimed),
  *             CLAIMED, STALE-CLAIM (no movement for the takeover window), BLOCKED — oldest first.
  *   ledger    the session ledger as a file, keyed by the slug; `reconcile` adds every owned item.
+ *   session   `start` prints what the session owns, its unanswered comments and its ledger;
+ *             `stop` exits 2 — naming the one command to run — while something owned is
+ *             unwatched, a comment is unanswered or a close-out step is open. Both read a
+ *             hook's JSON on stdin for the session id.
  *
  * A COMMENT carries what its verb needs or is refused: STATUS a body; HANDING OVER `--to`;
  * TAKING OVER `authority: hand-off | operator | window-expired`; WAITING and HOLDING `--on` (the
@@ -74,7 +79,7 @@
  * else the harness's own environment (`CLAUDE_CODE_SESSION_ID`, `DSH_SESSION_ID`); the
  * agent, model and tier from flags or `COORD_AGENT`/`COORD_MODEL`/`COORD_CONFIDENCE`.
  *
- * EXIT  0 event / success · 1 a finding (owned --check, inbox, closeout) · 4 timeout · 5 usage or API error · 6 lock (a peer would not
+ * EXIT  0 event / success · 1 a finding (owned --check, inbox, closeout) · 2 the stop control refuses · 4 timeout · 5 usage or API error · 6 lock (a peer would not
  *       yield) · 7 rate limit (never retried) · 8 the initial poll failed · 143 terminated
  */
 import { existsSync, readFileSync, realpathSync } from "node:fs";
@@ -112,7 +117,7 @@ import {
   VERBS,
   verbProblems,
 } from "./lib/coord.ts";
-import { acquireLock } from "./lib/lock.ts";
+import { acquireLock, armedItems, recordArmed } from "./lib/lock.ts";
 import {
   DEFAULT_ORG,
   closeoutFindings,
@@ -129,7 +134,7 @@ import {
 } from "./lib/owned.ts";
 import { addEntry, doneEntry, ledgerDir, openEntries, readLedger, reconcile, writeLedger } from "./lib/ledger.ts";
 
-export const EXIT = { OK: 0, FINDING: 1, TIMEOUT: 4, USAGE: 5, LOCK: 6, RATE: 7, POLL: 8 } as const;
+export const EXIT = { OK: 0, FINDING: 1, BLOCK: 2, TIMEOUT: 4, USAGE: 5, LOCK: 6, RATE: 7, POLL: 8 } as const;
 
 function usage(): string {
   const src = readFileSync(new URL(import.meta.url), "utf8");
@@ -220,12 +225,17 @@ async function cmdWatch(argv: string[], out: (s: string) => void, err: (s: strin
   const workflow = flags.workflow ?? DEFAULT_WORKFLOW;
   const check = flags.check ?? DEFAULT_CHECK;
 
-  const key = JSON.stringify([its.map((i) => i.key).sort(), [...events].sort(), workflow, check]);
+  // A watch over a named list is keyed on the list; the OWNED watch is keyed on whose it is, so
+  // re-arming it after the owned set changed REPLACES the running one instead of adding a second.
+  const key = flags.owned === "1"
+    ? JSON.stringify(["owned", me.agent || me.session, [...events].sort(), workflow, check])
+    : JSON.stringify([its.map((i) => i.key).sort(), [...events].sort(), workflow, check]);
   const release = await acquireLock(key);
   if (!release) {
     err("gh watch: could not take over the watch lock — a peer watching the same items would not exit");
     return EXIT.LOCK;
   }
+  const forget = recordArmed(its.map((i) => i.key));
   const abort = new AbortController();
   const onTerm = () => abort.abort();
   process.once("SIGTERM", onTerm);
@@ -276,6 +286,7 @@ async function cmdWatch(argv: string[], out: (s: string) => void, err: (s: strin
   } finally {
     process.off("SIGTERM", onTerm);
     process.off("SIGINT", onTerm);
+    forget();
     release();
   }
 }
@@ -648,6 +659,94 @@ async function cmdLedger(argv: string[], out: (s: string) => void, err: (s: stri
   }
 }
 
+function readStdinJson(): Record<string, unknown> {
+  if (process.stdin.isTTY) return {};
+  try {
+    const text = readFileSync(0, "utf8").trim();
+    return text ? JSON.parse(text) : {};
+  } catch {
+    return {};
+  }
+}
+
+/** What a session start must see first: what it owns, what it has not answered, its ledger. */
+async function sessionState(me: Me, org: string, err: (s: string) => void) {
+  const open = await openThreads(org, me);
+  noteTruncated("the owned set", open, err);
+  return { owned: ownedSet(open.threads, me), unread: inbox(open.threads, me), open };
+}
+
+/**
+ * `session start` — print what the session owns, its unanswered comments and its ledger, so a
+ * fresh, resumed or compacted session reconciles before it works. Always exit 0: it informs.
+ * `session stop` — the stop control. A session may end its turn only when nothing it owns is
+ * unwatched, unanswered or left open after a merge; otherwise exit 2 with the ONE command to
+ * run on stderr (the harness feeds it back to the agent). A hook's JSON on stdin supplies the
+ * session id; a stop that is already the result of this control is allowed, so it cannot loop.
+ * GitHub being unreachable never traps a session: the control reports it and allows the stop.
+ */
+async function cmdSession(argv: string[], out: (s: string) => void, err: (s: string) => void): Promise<number> {
+  const [action, ...rest] = argv;
+  const { flags, pos } = parseArgs(rest);
+  onlyFlags(flags, ["agent", "session", "org"]);
+  if (pos.length || (action !== "start" && action !== "stop")) throw new UsageError("session takes start | stop");
+  const hook = readStdinJson();
+  if (!flags.session && typeof hook.session_id === "string") flags.session = hook.session_id;
+  const me = meFrom(flags);
+  if (!me.agent && !me.session) {
+    out("session: no identity (no --agent, no COORD_AGENT, no harness session id) — nothing to derive");
+    return EXIT.OK;
+  }
+  const org = flags.org ?? DEFAULT_ORG;
+  let state;
+  try {
+    state = await sessionState(me, org, err);
+  } catch (e: any) {
+    if (e instanceof UsageError) throw e;
+    out(`session: GitHub could not be read (${e?.message ?? e}) — the check did not run`);
+    return EXIT.OK;
+  }
+  const slug = me.agent ? ` --agent ${me.agent}` : "";
+  if (action === "start") {
+    if (state.owned.length === 0) out("session: this session owns nothing on GitHub");
+    for (const o of state.owned) out(`OWNED  ${o.key}  ${o.why.join("+")}  ${o.title}`);
+    for (const e of state.unread) out(`${e.addressed ? "TO-YOU " : "UNREAD "}  ${e.key}  @${e.login}${e.agent ? " agent=" + e.agent : ""}: ${e.first}`);
+    if (state.unread.length) out("answer the comments above before any other work");
+    if (state.owned.length) out(`arm the watcher: node scripts/gh/cli.ts watch --owned${slug}`);
+    if (me.agent) {
+      try {
+        for (const e of openEntries(readLedger(ledgerDir(), me.agent))) out(`LEDGER ${e.id}  ${e.item ? e.item + "  " : ""}${e.text}`);
+      } catch {
+        /* no git directory: no file ledger here */
+      }
+    }
+    return EXIT.OK;
+  }
+  if (hook.stop_hook_active === true) return EXIT.OK;
+  const problems: string[] = [];
+  if (state.unread.length) {
+    problems.push(`${state.unread.length} unanswered comment(s) on what you own — read and answer them: node scripts/gh/cli.ts inbox${slug}`);
+  }
+  if (state.owned.length) {
+    const covered = armedItems();
+    const missing = state.owned.filter((o) => !covered.has(o.key));
+    if (missing.length) {
+      problems.push(`${missing.length} owned item(s) are not watched (${missing.map((m) => m.key).join(", ")}) — arm the watcher as a background command: node scripts/gh/cli.ts watch --owned${slug}`);
+    }
+  }
+  try {
+    const merged = await mergedThreads(org, me, 14, Math.floor(Date.now() / 1000));
+    const left = closeoutFindings(merged.threads, state.open.threads, me, await viewerLogin());
+    if (left.length) problems.push(`${left.length} close-out step(s) are open — node scripts/gh/cli.ts closeout --check${slug}`);
+  } catch (e: any) {
+    err(`session stop: close-out could not be read (${e?.message ?? e})`);
+  }
+  if (problems.length === 0) return EXIT.OK;
+  err("The session may not stop yet (AGENTS.md, The factory loop):");
+  for (const p of problems) err(`- ${p}`);
+  return EXIT.BLOCK;
+}
+
 /** Run the CLI; returns the exit code. */
 export async function main(
   argv: string[],
@@ -679,6 +778,8 @@ export async function main(
         return await cmdWorklist(rest, out, err);
       case "ledger":
         return await cmdLedger(rest, out, err);
+      case "session":
+        return await cmdSession(rest, out, err);
       case "-h":
       case "--help":
       case "help":
@@ -686,7 +787,7 @@ export async function main(
         return EXIT.OK;
       default:
         err(usage());
-        err(`gh: unknown command '${cmd ?? ""}' — watch | status | items | footer | comment | issue | owned | inbox | closeout | worklist | ledger`);
+        err(`gh: unknown command '${cmd ?? ""}' — watch | status | items | footer | comment | issue | owned | inbox | closeout | worklist | ledger | session`);
         return EXIT.USAGE;
     }
   } catch (e: any) {

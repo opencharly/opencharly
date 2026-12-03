@@ -1,0 +1,69 @@
+# Pins — intent, states, and the order they advance in
+
+The umbrella records one commit per submodule and checks it out detached and clean. The pin
+contract says what that commit may be and whether it is the commit the owning repo serves. One
+verb owns it — `git-submodules`, from `plugin-task` — in four modes: `status`, `ff`, `verify`,
+`currency`. `ff` is the only mode that writes.
+
+## A pin declares its intent
+
+| Intent | Kind | "Current" means |
+|---|---|---|
+| `upstream:<ref>` | leaf | the tip of the owning repo's own ref, read from the remote |
+| `derived-from:<path>` | edge | equal to `<path>`'s gitlink as recorded in this repo |
+
+- A path with `branch =` in `.gitmodules` and no explicit intent is a leaf on that branch.
+- An entry in the manifest's `pin_map` is an edge to its `pinned_from` source. The `distro-*`
+  paths are the umbrella's edges: each equals `charly`'s own `box/*` gitlink.
+- A path with neither is `unpinned`. `git submodule add` creates exactly that, so the commit
+  that adds a submodule also declares its branch.
+- **An edge never points at an edge**, and **every leaf is verifiable against the remote**.
+- **No tag decides a pin.** A pin is at a branch tip; whether a merge was tagged is the release
+  workflow's question.
+
+## The states
+
+`charly task pins --param MODE=currency` reads the recorded gitlink and the remote — no
+checkout — and reports one state per pin:
+
+| State | Fails `verify`? | What to do |
+|---|---|---|
+| `cur` | no | nothing |
+| `behind` | yes | run the wave: the recorded commit is an ancestor of the served tip |
+| `blocked-by <source> (<state>)` | yes | advance the producer it names; this pin follows |
+| `not-on-the-served-line` | yes | run the wave; history is squash-merged, so a pin from before a merge is unreachable — `ff` refuses if it is not a fast-forward |
+| `differs (no checkout to judge ancestry)` | no | nothing: a light tree has many, and ancestry is reported unread rather than guessed |
+| `unpinned` | yes | declare the branch |
+| `no-source-pin` | yes | the edge's source names no path or records no gitlink: fix the declaration |
+| `pin-mismatch` | yes | an edge disagrees with its source: run the wave, or land the producer's PR |
+| `unmerged` | yes | the pin is ahead of what the repo serves: re-point it at a merged commit |
+| `ref-not-served` | yes | no branch or tag of that name exists at the URL: the intent is wrong |
+| `no-gitlink`, `no-url` | yes | the index or `.gitmodules` lacks the entry |
+| `blocked-by <source> (not a declared pin)` | yes | the edge names a producer that is not a pin: declare it, or give this pin its own `upstream:` intent |
+
+The counts in that output are a live reading of the org's remotes. Paste the output; never
+copy a count into prose.
+
+## What `ff` does and refuses
+
+- A path WITH a checkout: fetched, fast-forwarded detached, and its gitlink staged.
+- A path with NO checkout: advanced in the index; `init` materializes it afterwards.
+- It refuses, naming the path: a checkout carrying a local commit, an edge whose twin is behind
+  the checkout (a rewind — the producer advances first), a dirty tree, a path with no branch, a
+  remote that does not serve the branch.
+- Its answer is relative to the base it ran on. On a tree behind `origin/main` it stages pins
+  the base already carries; compute the wave on the branch that will land it, and re-derive it
+  if another wave merges first.
+- Nothing locks a shared checkout: never run a wave beside another session's git commands in
+  the same tree.
+
+## The order
+
+Currency ends with `producer-first legs:` — the leaves that can advance now, then the edges
+they unblock. That list is the work order: a `blocked-by` names the repo whose PR lands first.
+"None reachable from this repo" means this repo has pins behind and every one waits on a
+producer elsewhere — for a `distro-*` edge, on `opencharly/charly` advancing its own `box/*`.
+
+The verb knows paths, gitlinks and refs, and nothing about what a submodule contains. A fact
+about a repo's composition — a harness binding, a corpus family, a generated file — is that
+repo's own gate's to hold.

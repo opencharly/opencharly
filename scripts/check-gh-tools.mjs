@@ -39,7 +39,7 @@
 // exit 0 clean · 1 finding
 
 import { spawn, spawnSync } from "node:child_process";
-import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
@@ -109,6 +109,13 @@ if (argv.includes("--self-test")) {
     ["the issue's state reason is never read (#1423)", W, (s) => s.replace("issue(number: $n${i}) { state stateReason updatedAt", "issue(number: $n${i}) { state updatedAt")],
     ["an own item raises STALL", "scripts/gh/lib/watch.ts", (s) => s.replace("    !opts.own &&\n", "").replace('wants("stall") && !opts.own &&', 'wants("stall") &&')],
     ["the arm wake ignores the event selection (#1434)", "scripts/gh/lib/watch.ts", (s) => s.replace("const wants = (e: WatchEventName) => !opts.events || opts.events.has(e);", "const wants = (_e: WatchEventName) => true;")],
+    ["the stop control ignores unwatched owned items", "scripts/gh/cli.ts", (s) => s.replace("const missing = state.owned.filter((o) => !covered.has(o.key));", "const missing: typeof state.owned = [];")],
+    ["the stop control ignores unanswered comments", "scripts/gh/cli.ts", (s) => s.replace("if (state.unread.length) {\n    problems.push(", "if (false) {\n    problems.push(")],
+    ["the stop control ignores an open close-out", "scripts/gh/cli.ts", (s) => s.replace("if (left.length) problems.push(", "if (false) problems.push(")],
+    ["the stop control can loop", "scripts/gh/cli.ts", (s) => s.replace("if (hook.stop_hook_active === true) return EXIT.OK;", "")],
+    ["the stop control traps a session when GitHub is down", "scripts/gh/cli.ts", (s) => s.replace("out(`session: GitHub could not be read (${e?.message ?? e}) — the check did not run`);\n    return EXIT.OK;", "throw e;")],
+    ["a dead watcher's record still covers", "scripts/gh/lib/lock.ts", (s) => s.replace("if (!alive(Number(m[1]))) {\n      rmSync(join(dir, name), { force: true });\n      continue;\n    }", "")],
+    ["a watch records nothing", "scripts/gh/cli.ts", (s) => s.replace("const forget = recordArmed(its.map((i) => i.key));", "const forget = () => {};")],
     ["a claimed issue with no PR is not owned", "scripts/gh/lib/owned.ts", (s) => s.replace('add(t, "claimed");', "void t;")],
     ["the issues an own PR closes are not owned", "scripts/gh/lib/owned.ts", (s) => s.replace('for (const c of t.closes) if (c.state === "open") add(c, "closes");', "")],
     ["a wait is never owned", "scripts/gh/lib/owned.ts", (s) => s.replace('if (block === "WAITING") add(t, "waiting");', "")],
@@ -917,6 +924,62 @@ try {
   r = await cli(["ledger", "read", "--session", "ses_x"], { env: { GH_LEDGER_DIR: ledgerHome } });
   expect(r.code === 5 && /keyed by the work slug/.test(r.err), "ledger refuses a session with no slug (exit 5)");
   rmSync(ledgerHome, { recursive: true, force: true });
+
+  // session start / stop — the harness's session-start and stop controls
+  const hookIn = (args, input, env = {}) =>
+    new Promise((done) => {
+      const child = spawn(process.execPath, [CLI, "session", ...args], { env: { ...process.env, GH_WATCH_RUNTIME_DIR: runtime, CLAUDE_CODE_SESSION_ID: "", DSH_SESSION_ID: "", ...env } });
+      let out = "";
+      let err = "";
+      child.stdout.on("data", (d) => (out += d));
+      child.stderr.on("data", (d) => (err += d));
+      child.on("exit", (code) => done({ code, out, err }));
+      child.stdin.end(input);
+    });
+  const armedFile = join(runtime, `charly-gh-armed-${process.pid}.json`);
+  search = (q) => (/is:merged/.test(q) ? [] : openSet);
+  r = await hookIn(["start"], JSON.stringify({ session_id: "ses_x" }));
+  expect(
+    r.code === 0 && /^OWNED  acme\/widget#10  claimed/m.test(r.out) && /^UNREAD   acme\/widget#13/m.test(r.out) &&
+      /answer the comments above before any other work/.test(r.out) && /arm the watcher: node scripts\/gh\/cli\.ts watch --owned/.test(r.out),
+    "session start reads the session id from the hook's JSON and prints what the session owns, its unanswered comments and the watch command",
+  );
+  r = await hookIn(["stop"], JSON.stringify({ session_id: "ses_x" }));
+  expect(r.code === 2 && /unanswered comment\(s\)/.test(r.err) && /owned item\(s\) are not watched \(acme\/widget#10, acme\/widget#13, acme\/widget#20, acme\/widget#21\)/.test(r.err),
+    "session stop refuses (exit 2) while a comment is unanswered and owned items are unwatched, naming both commands");
+  const quiet = [node("Issue", 10, { assignees: ["tester"], comments: [cm(1, `CLAIM\n\nmine\n\n${mineF}`)] })];
+  search = (q) => (/is:merged/.test(q) ? [] : quiet);
+  r = await hookIn(["stop"], JSON.stringify({ session_id: "ses_x" }));
+  expect(r.code === 2 && /1 owned item\(s\) are not watched \(acme\/widget#10\)/.test(r.err) && !/unanswered/.test(r.err), "session stop refuses while a claimed issue is unwatched");
+  writeFileSync(armedFile, JSON.stringify(["acme/widget#10"]));
+  r = await hookIn(["stop"], JSON.stringify({ session_id: "ses_x" }));
+  expect(r.code === 0 && r.err === "", "session stop allows the stop once a live watcher is armed over everything owned — the session is WAITING");
+  writeFileSync(join(runtime, "charly-gh-armed-999999999.json"), JSON.stringify(["acme/widget#10"]));
+  rmSync(armedFile);
+  r = await hookIn(["stop"], JSON.stringify({ session_id: "ses_x" }));
+  expect(r.code === 2 && !existsSync(join(runtime, "charly-gh-armed-999999999.json")), "a record left by a watcher that is gone covers nothing, and is removed");
+  r = await hookIn(["stop"], JSON.stringify({ session_id: "ses_x", stop_hook_active: true }));
+  expect(r.code === 0, "session stop never refuses a stop that already results from its own refusal — it cannot loop");
+  writeFileSync(armedFile, JSON.stringify(["acme/widget#10"]));
+  search = (q) => (/is:merged/.test(q) ? [landed] : quiet);
+  r = await hookIn(["stop"], JSON.stringify({ session_id: "ses_x" }), { COORD_AGENT: "slug-x" });
+  expect(r.code === 2 && /close-out step\(s\) are open — node scripts\/gh\/cli\.ts closeout --check --agent slug-x/.test(r.err), "session stop refuses while a merged PR's close-out is open");
+  rmSync(armedFile);
+  r = await hookIn(["stop"], "", {});
+  expect(r.code === 0 && /no identity/.test(r.out), "session stop with no identity has nothing to derive and allows the stop");
+  r = await hookIn(["stop"], JSON.stringify({ session_id: "ses_x" }), { GITHUB_API_URL: "http://127.0.0.1:1" });
+  expect(r.code === 0 && /GitHub could not be read/.test(r.out), "session stop never traps a session when GitHub is unreachable: it says the check did not run");
+  // a watcher records what it is armed over, and removes the record when it exits
+  search = (q) => (/is:merged/.test(q) ? [] : quiet);
+  scenario = () => ({ issue: { state: "OPEN", updatedAt: new Date().toISOString() } });
+  const armedDuring = [];
+  const watching = cli(["watch", "--owned", "--interval", "1", "--timeout", "3", ...meArgs]);
+  await new Promise((res) => setTimeout(res, 1500));
+  for (const f of readdirSync(runtime)) if (/^charly-gh-armed-\d+\.json$/.test(f)) armedDuring.push(readFileSync(join(runtime, f), "utf8").trim());
+  r = await watching;
+  expect(armedDuring.includes('["acme/widget#10"]') && !readdirSync(runtime).some((f) => /^charly-gh-armed-/.test(f)),
+    "a running watch records the items it is armed over, and removes the record on exit");
+  scenario = () => ({});
   search = () => [];
 
   // ── C. the OpenCode binding, in process ──────────────────────────────────────────
