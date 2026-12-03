@@ -1401,8 +1401,8 @@ release:
                 lane: {over: deployment}
                 concurrency: 2
                 step:
-                    - check: the deployment passes its checks
-                      command: charly check run "$LANE_ITEM"
+                    - check: the deployment passes its checks live
+                      command: charly check live "$LANE_ITEM"
             review:
                 after: [deployment]
                 step:
