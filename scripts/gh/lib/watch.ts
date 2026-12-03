@@ -15,7 +15,8 @@
  *   * Events, evaluated per item in this order (the first match wins; every wake line also
  *     carries the item's full current state, so a second change is never hidden):
  *       merged   STATE  the PR is merged; fires from the arm baseline too
- *       closed   STATE  the item is closed without merging
+ *       closed   STATE  the item is closed without merging: a PR's successor is to be found, an
+ *                       issue's close is read (its state reason and closing comment)
  *       verdict  DELTA  (below)
  *       merge    DELTA  the PR's merge state changed in a way that needs its author: it became
  *                       BEHIND (a strict required check holds it), DIRTY (it conflicts with its
@@ -217,6 +218,8 @@ export interface Snap {
   suiteStatus: string;
   /** The class the validator's comment for THIS head carries ("" when none). */
   reviewClass: string;
+  /** Why a closed ISSUE was closed, lower-case ("completed", "not_planned", "duplicate"; "" otherwise). */
+  stateReason: string;
 }
 
 const nowEpoch = () => Math.floor(Date.now() / 1000);
@@ -299,6 +302,7 @@ function emptySnap(): Snap {
     failingChecks: [],
     suiteStatus: "",
     reviewClass: "",
+    stateReason: "",
   };
 }
 
@@ -335,7 +339,7 @@ export async function batchSnapshot(
               allRuns: checkRuns(first: 50) { nodes { name status conclusion } }
               checkRuns(first: 20, filterBy: { checkName: $check }) { nodes { databaseId status conclusion startedAt completedAt } } } } } } }
         }
-        issue(number: $n${i}) { state updatedAt comments(last: 10) { nodes { databaseId author { login } body } } }
+        issue(number: $n${i}) { state stateReason updatedAt comments(last: 10) { nodes { databaseId author { login } body } } }
       }`,
     );
   });
@@ -408,6 +412,7 @@ export async function batchSnapshot(
       }
     } else if (issue) {
       s.state = lower(issue.state) || "unknown";
+      s.stateReason = lower(issue.stateReason);
       s.updatedEpoch = toEpoch(issue.updatedAt) || s.updatedEpoch;
       for (const c of issue.comments?.nodes ?? []) s.commentLog.push(seenComment(`#${it.num}`, c));
     }
@@ -537,6 +542,18 @@ const MERGE_REMEDY: Record<string, string> = {
   "auto-merge-disarmed": "auto-merge was DISARMED while the PR is open and unmerged — read the PR and its checks",
 };
 
+/**
+ * What a close means to the reader, by item kind (opencharly/opencharly#1423). A PR closed
+ * unmerged leaves its work unlanded, so its successor is to be found; an ISSUE's close is
+ * normally its resolution, so the reader reads why (the state reason) and the closing comment
+ * — which, for a not-planned or duplicate close, names where the work went. The ONE wording,
+ * shared by every watcher surface (the OpenCode tracker included).
+ */
+export function closedDetail(isPr: boolean, stateReason: string): string {
+  if (isPr) return "closed without merging — find its successor";
+  return `issue closed as ${lower(stateReason) || "unspecified"} — read its closing comment for the resolution or where the work went`;
+}
+
 /** The wake line for a fired event: `<EVENT>  <item>  <detail>  <state>  <url>`. */
 export function formatWake(
   it: Item,
@@ -551,7 +568,7 @@ export function formatWake(
     case "merged":
       return `MERGED   ${it.key}  (unblocked)${tail}`;
     case "closed":
-      return `CLOSED   ${it.key}  closed without merging — find its successor${tail}`;
+      return `CLOSED   ${it.key}  ${closedDetail(cur.isPr, cur.stateReason)}${tail}`;
     case "verdict":
       return `VERDICT  ${it.key}  ${classify(cur)}  ${opts.check} ${cur.checkConclusion || cur.checkStatus} at ${cur.headOid.slice(0, 12)}${tail}`;
     case "merge":

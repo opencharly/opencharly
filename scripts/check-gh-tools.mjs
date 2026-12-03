@@ -103,6 +103,8 @@ if (argv.includes("--self-test")) {
     ["a PASS that never lands never wakes (#309)", W, (s) => s.replace("if (opts.nowEpoch - cur.checkCompletedEpoch < opts.landMin * 60) return \"\";", "return \"\";")],
     ["only a verdict wakes at arm", W, (s) => s.replace("return AUTHOR_MERGE_STATES.has(snap.mergeState) || snap.failingChecks.length > 0 || !!landingState(snap, opts);", "return false;")],
     ["the default is a narrow event set again", W, (s) => s.replace('export const DEFAULT_EVENTS = EVENT_NAMES.join(",");', 'export const DEFAULT_EVENTS = "verdict,merged,closed";')],
+    ["an issue's close reads as a PR's (#1423)", W, (s) => s.replace('if (isPr) return "closed without merging', 'if (true) return "closed without merging')],
+    ["the issue's state reason is never read (#1423)", W, (s) => s.replace("issue(number: $n${i}) { state stateReason updatedAt", "issue(number: $n${i}) { state updatedAt")],
     ["footer shape drifts", "scripts/gh/lib/coord.ts", (s) => s.replace(" · ${id.harness} session", " · session")],
     ["the V2 type pin is lost", ".opencode/package.json", (s) => s.replace('"@opencode-ai/plugin"', '"@opencode-ai/plugin-gone"')],
   ];
@@ -206,7 +208,7 @@ const CLI = join(root, "scripts/gh/cli.ts");
   const snap = (o) => ({
     isPr: true, state: "open", merged: false, mergeable: "mergeable", mergeState: "clean", autoMerge: false, commentLog: [],
     updatedEpoch: nowS, observedEpoch: nowS, headOid: "h1", checkRunId: "", checkStatus: "", checkConclusion: "", checkCompletedEpoch: 0,
-    failingChecks: [], suiteStatus: "", reviewClass: "", ...o,
+    failingChecks: [], suiteStatus: "", reviewClass: "", stateReason: "", ...o,
   });
   const evOpts = { nowEpoch: nowS, stallMin: 60, landMin: 10, selfSession: "me-1" };
   const done = (id, concl, extra = {}) => snap({ checkRunId: id, checkStatus: "completed", checkConclusion: concl, suiteStatus: "completed", ...extra });
@@ -255,6 +257,20 @@ const CLI = join(root, "scripts/gh/cli.ts");
   expect(/^COMMENT  acme\/widget#1  acme\/widget#9 @aitrawog agent=peer: STATUS — x/.test(
     W.formatWake(it, "comment", snap(), snap({ commentLog: [c("1", "acme/widget#9", "other-2")] }), { ...evOpts, check: W.DEFAULT_CHECK })),
   "the COMMENT wake names where, who, the posting agent and the first line");
+
+  // closed — a PR's close and an ISSUE's close mean different things (opencharly/opencharly#1423)
+  const issueSnap = (o) => snap({ isPr: false, mergeable: "", mergeState: "", ...o });
+  eq(W.watchEvent(issueSnap(), issueSnap({ state: "closed", stateReason: "completed" }), W.parseEvents(undefined), evOpts), "closed", "an issue that closes wakes CLOSED");
+  expect(/^CLOSED   acme\/widget#1  closed without merging — find its successor  .*\/pull\/1$/.test(
+    W.formatWake(it, "closed", snap(), snap({ state: "closed" }), { ...evOpts, check: W.DEFAULT_CHECK })),
+  "a PR closed unmerged wakes 'find its successor'");
+  const issueClosed = W.formatWake(it, "closed", issueSnap(), issueSnap({ state: "closed", stateReason: "completed" }), { ...evOpts, check: W.DEFAULT_CHECK });
+  expect(/^CLOSED   acme\/widget#1  issue closed as completed — read its closing comment/.test(issueClosed) && !/successor/.test(issueClosed) && /\/issues\/1$/.test(issueClosed),
+    "an ISSUE closed as completed wakes with its state reason and the closing comment — never 'find its successor'");
+  expect(/issue closed as not_planned — /.test(W.formatWake(it, "closed", issueSnap(), issueSnap({ state: "closed", stateReason: "not_planned" }), { ...evOpts, check: W.DEFAULT_CHECK })),
+    "an issue closed as not planned names that reason");
+  expect(/issue\(number: \$n\$\{i\}\) \{ state stateReason /.test(readFileSync(join(root, "scripts/gh/lib/watch.ts"), "utf8")),
+    "the issue query reads stateReason, which the issue CLOSED wake renders");
 
   // landing — a PASS that is not merging within the bound (opencharly/.github#309)
   eq(W.landingState(pass({ checkCompletedEpoch: nowS - 11 * 60 }), evOpts), "not-armed", "a PASS never armed after the bound is not landing");
