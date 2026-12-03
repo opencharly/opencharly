@@ -241,9 +241,10 @@ config, e.g. `https://127.0.0.1:6444`); the cluster CA is unchanged, so a pre-ex
 kubeconfig keeps working. Measured: node `Ready` in seconds (~3 s), workloads and the PVC object back,
 CoreDNS resolving, and pods reusing images already in the shared containerd (no re-pull).
 
-Keeper-run (the keeper is whoever is responsible for the host): this destructive restore was
-executed on the deployed host under explicit keeper direction during the specification spikes;
-it is not an autonomous-validation claim (no `disposable: true` target was used).
+This destructive restore was executed on the deployed host on its keeper's explicit direction (the
+keeper is whoever is responsible for a host: they set it up, they decide what may be done to it,
+and the loss is theirs if it breaks) during the specification spikes; it is not an
+autonomous-validation claim (no `disposable: true` target was used).
 
 **Recreate pods that mount restored volumes.** A pod that survived the datadir loss keeps the
 kubelet bind mount of the *deleted* local-path directory, so it sees an empty or missing
@@ -405,8 +406,8 @@ was gone after the revert, the node came back `Ready`, and the system pods were 
 - Restart containerd after the swap (§6.4).
 - The snapshot is only as durable as the disk; for off-host backups use the §6.2
   `sqlite3 .backup` + `storage.tar.gz` pair.
-- Keeper-run: the destructive §10.1/§10.2 procedures were executed on the deployed hosts
-  under explicit keeper direction, not on a `disposable: true` target.
+- The destructive §10.1/§10.2 procedures were executed on the deployed hosts on their keeper's
+  explicit direction, not on a `disposable: true` target.
 
 ## 11. Containerd snapshotters
 

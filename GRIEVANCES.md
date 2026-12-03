@@ -538,9 +538,10 @@ written and never typed by hand. Each need is a **capability**: a type and a nam
 `vm`, the VM needs what a rootless container engine needs: `device: {fuse, tun}` and
 `isolation: {userns}` (user-namespace sandboxes). Each parent's kind **grants** those needs, the pod's
 from the host and the VM's from its own virtual hardware. A VM inside a container and a container
-inside a VM are both ordinary trees — **candyboxing**.
+inside a VM are both ordinary trees — **candyboxing**. A box that is running, behind such a
+boundary, is a **candybox**.
 
-**Why this is the load-bearing one.** It lets the security model be *"secure the box, not the
+**Why this is the load-bearing one.** It lets the security model be *"secure the candybox, not the
 candy"*. If the boundary is kernel-enforced, rootless and nests, you can hand an agent the entire
 toolset inside a disposable environment instead of whitelisting the commands it may run. Command
 allowlists fail because the interesting attacks are compositions of boring commands. A wall does not

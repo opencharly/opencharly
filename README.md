@@ -8,13 +8,15 @@ Describe a machine once. `charly` runs it as a container, a VM, a Kubernetes wor
 install, and proves it first on a throwaway copy rebuilt from the same description. Being wrong
 is cheap, because anything broken is rebuilt instead of repaired by hand.
 
-You write **candies** — one capability each: a compiler, a desktop, a database, a browser —
+You write **candies** — one concern each: a compiler, a desktop, a database, a browser —
 and stack them into a **box**, a recipe. `charly` builds that recipe into an image, runs it,
-deploys it, and evaluates it on a disposable **candybox**: the throwaway running copy. The same
-full CLI serves whoever is working, a person or an agent.
+deploys it, and tests it on a **check bed**: a throwaway deploy, built to be tested and
+destroyed. A box that is running, as a container or a VM, is a **candybox**. The same full CLI
+serves whoever is working, a person or an agent.
 
-**One name.** `charly` is the tool, the factory that builds the tool — this repository — and the
-name an agent takes up when it works here. A person keeps their own name.
+**One name.** `charly` is the tool, the factory that builds it — this repository — the way of
+working both are built for, and the name agents share when they work that way. A person keeps
+their own name.
 
 Why it exists: [GRIEVANCES.md](GRIEVANCES.md). Where it is going: [VISION.md](VISION.md).
 How to explain it: [GUIDANCE.md](GUIDANCE.md). How to use it: [opencharly.ai](https://opencharly.ai).
@@ -73,7 +75,7 @@ worktree beside it, `.worktrees/<slug>/<repo>/`. Every change lands by pull requ
 ### 5. Run a check bed
 
 A check bed is a disposable target that a change is proven on: `charly check run <bed>` builds
-it fresh, runs its plan and destroys it. Which bed a change needs, and how to read the result:
+it fresh, runs its plan — the tests its candies carry — and destroys it. Which bed a change needs, and how to read the result:
 the [check reference](https://opencharly.ai) and the `/charly-check:check` skill.
 
 ### 6. Stay current

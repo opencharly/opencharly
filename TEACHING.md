@@ -137,6 +137,8 @@ Where charly departs from them, say so:
 - Her name belongs to the adult who prepared the room. Charly's belongs to the one who
   works in it — and that worker also prepares the room for the next. Founder and pupil are
   the same here. Take her structure, never the hierarchy of adult and child.
+- "Prepared mind" is this page's phrase, not hers. She wrote of the prepared environment, and of
+  the teacher's own preparation for it.
 - Her name was never protected, and many schools carry it in name only. Charly has the
   same exposure: nothing stops a room from taking the name without the practice. The only
   defence is the one used here for everything else — judge the work, not the label.

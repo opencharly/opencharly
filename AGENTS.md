@@ -1,7 +1,8 @@
 # AGENTS.md — the OpenCharly rulebook
 
-> The single, harness-neutral rulebook for every agent in the umbrella and every repo in
-> the org. Every harness reads this file directly; there is no second copy to keep in sync.
+> The single, harness-neutral rulebook for everyone working in the umbrella and in every repo
+> of the org: every agent, and every person beside them. Every harness reads this file
+> directly; there is no second copy to keep in sync.
 
 This file is the WHAT, the WHEN and the MUST, in layers: **First principles** say why, **the
 factory loop** says in what order and when to stop, **the ground-truth rules C0–C12** say what must
@@ -103,7 +104,7 @@ if a shape changes (SDD) → **implement** → **prove** it (C8, C11) → **land
 
   Anything else — a status report, a free-text question, silence, a spent budget, "out of scope" —
   is a violation. This is a session-behaviour rule, not a diff property, so no validator check
-  observes it; the keeper's loop is its control. *Detail:* `/charly-internals:agents`.
+  observes it; the keeper watching the session is its control. *Detail:* `/charly-internals:agents`.
 
 ## C0. Skills first
 
@@ -475,7 +476,7 @@ stop — fully solved, fully upstreamed, every claim `RESOLVED`.
    (the `AI_REVIEW_MAINTAINER` org variable; the posting ACCOUNT is the entire gate), never on an
    agent's own initiative. A PR the validator auto-closes after the configured round limit continues
    in a new PR, and the old one gets `RESOLVED — superseded by #<n>`. **Done when:** no claimed branch was pushed without a
-   handover, a takeover or a keeper sign-off. *Detail:* `/charly-internals:git-workflow` (B2b.1).
+   handover, a takeover or a maintainer sign-off. *Detail:* `/charly-internals:git-workflow` (B2b.1).
 
 8. **Before ANY update push, read everything and fix everything.** *(C1)* The gate is
    [Before every update push](#before-every-update-push-read-everything-fix-everything).

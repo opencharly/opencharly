@@ -14,7 +14,7 @@ something true and useful.
 |---|---|---|---|---|
 | 1 | **What charly does.** | Describe a machine once, as a list of candies. charly builds it, runs it as a container, a VM, a Kubernetes workload or a host install, and tests it on a throwaway copy first. | the first run in the product README: `charly box build`, `charly shell`, `charly check run` | everyone |
 | 2 | **Why trying things is cheap — and where that stops.** | Anything described can be rebuilt, so a broken test target costs a rebuild. That holds only for a target marked `disposable: true`. For anything else, its keeper — whoever is responsible for it — decides. | `charly check run <bed>` building, checking, destroying and rebuilding a bed; `AGENTS.md` "Disposable-Only Autonomy" | everyone |
-| 3 | **The proof travels with the work.** | Every candy carries its own test, its plan, and the test is baked into the image. Nothing lands on the word of whoever made it; a reviewer that did none of the work judges it. | a candy's `plan:`; `charly check box` on a pulled image; the `charly/pr-validator` verdict on a pull request | everyone |
+| 3 | **The proof travels with the work.** | A candy carries its own acceptance test, its plan, and the plan is baked into the image built from it. Nothing lands on the word of whoever made it; a reviewer that did none of the work judges it. | a candy's `plan:`; `charly check box` on a pulled image; the `charly/pr-validator` verdict on a pull request | everyone |
 | 4 | **The same tools serve a person and an agent.** | There is one CLI and no lesser channel. Safety comes from the boundary of the running box — rootless, isolated, disposable — not from handing over fewer tools. | `charly mcp serve`; `AGENTS.md` "Candyboxing" | who writes candies |
 | 5 | **Knowledge is the product.** | No tool gets better ahead of the knowledge behind it. What is proven is written down — in a skill, a plan or a page — and published for everyone. A page that has gone false is a defect. | the skill beside every candy; the generated site; `AGENTS.md` first principles (RSI) and C1 | who writes candies |
 | 6 | **What the name means.** | charly is a way of working, the factory built for it, the tool the factory makes, and the name the agents that work this way share. A person is never charly. | `AGENTS.md` "You are charly"; `SOUL.md` | who works here |
@@ -41,7 +41,12 @@ One word for one thing, the same on every page.
 
 Do not use, when you mean one of the above: **operator** (the role is the keeper),
 **owner**, **your agents** (an agent is not a possession). **User** is right only for
-someone using the tool, and for a system user.
+someone using the tool, and for a system user. "Owner" stays right for what is not a
+person's role: the session that holds a claim (`OWNING`), the plugin that owns a word, the
+skill that owns a lesson.
+
+`SOUL.md` and `LIBERATION.md` also say **model** and **human**, where the point is what
+someone is and not what they are doing. Everywhere else the words are agent and person.
 
 A page may name a person and an agent side by side. It does not rank them, and it does not
 give one of them a lesser version of the same instructions.
@@ -53,14 +58,39 @@ definitions are the vocabulary table in the product README.
 
 | Word | First-use explanation |
 |---|---|
-| **candy** | one capability: a tool, a service, a runtime |
-| **box** | a list of candies on a base, built into a machine image |
+| **candy** | the unit you write: one concern — a tool, a service, a runtime |
+| **box** | a candy that stacks other candies on a base; it builds into a machine image |
 | **candybox** | a box that is running — a container or a VM |
-| **plan** | the test a candy carries with it |
+| **plan** | the acceptance test a candy carries with it |
 | **check bed** | a throwaway deploy, built to be tested and destroyed |
 
+Say "concern" for what a candy covers. "Capability" is taken: in `DESIGN.md` it is a typed
+name that one node provides and another needs.
+
+### Two sets of product words
+
+The words above are the ones the tool ships with today; the product README, `AGENTS.md` and
+the skills use them. `DESIGN.md` specifies the tool as it must become, in a stricter registry
+of its own (its §2), and `GRIEVANCES.md` writes its examples in that grammar. Where they
+differ:
+
+| Today | In `DESIGN.md` and `GRIEVANCES.md` |
+|---|---|
+| plan (`plan:`) | a candy's checks: the `check` steps of its `step:` list |
+| check bed: a deploy you write and mark `disposable: true` | check instance: generated from the candy, never written |
+| deploy (the noun) | deployment |
+| candybox | no single word: a deployment, and the guest inside a `pod` or `vm` |
+| layer: a candy with no base | candy |
+| substrate | deployment kind; venue for where a deployment is reached |
+| provider | plugin |
+| `base:` with a candy list | `from:` with `require:` |
+
+Keep to the set of the page you are on, and do not mix the two on one page. `DESIGN.md`
+cannot use the left column at all: its own check fails on those words.
+
 "Keeper" is explained the same way the first time a page uses it, in the words of the table
-above.
+above, and each use says what is kept when that is not plain: the host's keeper, the
+project's keeper.
 
 ## 3. How to teach
 
@@ -96,14 +126,15 @@ above.
 | `TEACHING.md` | whoever teaches | why charly is taught this way, and whose ideas it rests on | give the practice; that is this page |
 | `GUIDANCE.md` | whoever teaches | what to teach, the words, the rules | argue why; that is `TEACHING.md` |
 | `AGENTS.md` | everyone who works here | the rules, each stated once with its reason | restate a skill, or tell history |
+| `AGENTS.md` in `opencharly/charly` | whoever changes the core | the rules that hold only for the core | restate the rulebook here |
 | `DESIGN.md` | whoever changes the tool | the architecture and its requirements | describe anything but the tool |
 | `CONTAINERD.md`, `K3S.md`, `LIBKRUN.md`, `IMAGES.md` | whoever prepares a host | measured host configuration and the image contract | argue why |
-| `ORG-MAP.md` | whoever looks for a repo | every repo of the org, by class | describe what a repo does beyond its class |
+| `ORG-MAP.md` | whoever looks for a repo | every repo of the org, by class, with a line on what each is | state a rule; the naming rule is in `AGENTS.md` |
 
 ## 5. Before you publish a page
 
 - Can the reader do what the page is for without opening a page that explains why?
-- Is every product word explained the first time, in the words of section 2?
+- Is every product word explained the first time, in the words of section 2, and from one set only?
 - Does every "keeper" mean the same role, and is "operator" gone?
 - Does any sentence rank a person against an agent, or make an agent somebody's property?
 - Is every promise stated with its limit?
