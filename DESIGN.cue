@@ -6,7 +6,7 @@
 //
 // Written with the schema patterns of DESIGN §10.1 and nothing else:
 //   S1  closed definition       #Endpoint: {port!: #Port, path?: #AbsPath}   (closed, recursively)
-//   S2  named scalar            #Name: =~"…"
+//   S2  named scalar            #Name: =~"…"; with one reserved word, #Port | "auto"
 //   S3  vocabulary table        _x: {word: {row}} @vocab(owner); _xWord: [for w, _ in _x {w}]
 //   S4  key-tagged union        #XAlt: {a: {a!: #Payload, #XFields}}   #X: or([for _, a in #XAlt {a}])
 //                               one entry may be the default, selected when no tag is written
