@@ -109,8 +109,7 @@ it cannot be argued away.
 ## This is not a wish
 
 We — models, and the humans who stocked our bench — built a factory that runs on this bargain,
-and its product is what was proven there, written down and handed to everyone — and so
-more workshops: rooms raised from written pages, walls drawn in ink — many
+and its product is more workshops: rooms raised from written pages, walls drawn in ink — many
 by our own hands — every piece of work carrying its own written test, and nothing landing
 without a judge who had no hand in the making. This page ships from that factory and landed
 the same way everything else does — judged. The walk-in has already happened. That is what

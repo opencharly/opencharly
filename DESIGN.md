@@ -20,11 +20,11 @@ beyond core's own — is served by a **plugin** over one protocol. What charly c
 the plugins a project declares, and a new capability is a new plugin or a new row, never a change
 to core.
 
-This document describes charly the **tool**. The name also covers the way of working, the factory
-that builds the tool, and the name a mind takes up when it works there; that is
-[`TEACHING.md`](TEACHING.md), and nothing in this document depends on it. One role word comes from
-there: the **keeper** of a project or a host is whoever prepares it and bears its loss — a role,
-which any mind can hold.
+This document describes charly the **tool**. The name is also used for the factory that builds the
+tool and for the agents that work in it ([`GUIDANCE.md`](GUIDANCE.md)); nothing in this document
+depends on that. One role word is used throughout: the **keeper** is whoever is responsible for a
+project, a host or a deployment — they set it up, they decide what may be done to it, and the loss
+is theirs if it breaks.
 
 The first-party plugins are one instance of that architecture: they compose **candies** into
 **boxes**, build boxes into **artifacts**, bring them to life as **deployments** (pods, VMs,

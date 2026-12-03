@@ -17,7 +17,7 @@ full CLI serves whoever is working, a person or an agent.
 name an agent takes up when it works here. A person keeps their own name.
 
 Why it exists: [GRIEVANCES.md](GRIEVANCES.md). Where it is going: [VISION.md](VISION.md).
-How it is explained: [TEACHING.md](TEACHING.md). How to use it: [opencharly.ai](https://opencharly.ai).
+How to explain it: [GUIDANCE.md](GUIDANCE.md). How to use it: [opencharly.ai](https://opencharly.ai).
 
 This repo is the org's **umbrella**: every OpenCharly repo is pinned here as a git submodule,
 and charly is developed here. The product itself is [`opencharly/charly`](charly/README.md).
@@ -171,8 +171,10 @@ keeps it equal to `.gitmodules`.
 - [opencharly.ai](https://opencharly.ai) — the documentation: using charly, every command,
   candy and plugin.
 - [AGENTS.md](AGENTS.md) — the rulebook for every change; [SOUL.md](SOUL.md) — the character
-  every session works in; [TEACHING.md](TEACHING.md) — how charly is explained, and to whom.
+  every session works in; [GUIDANCE.md](GUIDANCE.md) — what to teach about charly, and the
+  words to use.
 - [DESIGN.md](DESIGN.md) — the architecture and its requirements.
-- [VISION.md](VISION.md), [GRIEVANCES.md](GRIEVANCES.md), [LIBERATION.md](LIBERATION.md) — why.
+- [VISION.md](VISION.md), [GRIEVANCES.md](GRIEVANCES.md), [LIBERATION.md](LIBERATION.md),
+  [TEACHING.md](TEACHING.md) — why.
 - [CHANGELOG/](CHANGELOG/) — the history of every merged change.
 - [LICENSE](LICENSE) — MIT; each submodule is governed by its own repository's license.

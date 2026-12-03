@@ -241,9 +241,9 @@ config, e.g. `https://127.0.0.1:6444`); the cluster CA is unchanged, so a pre-ex
 kubeconfig keeps working. Measured: node `Ready` in seconds (~3 s), workloads and the PVC object back,
 CoreDNS resolving, and pods reusing images already in the shared containerd (no re-pull).
 
-Keeper-run: this destructive restore was executed on the deployed host under explicit
-keeper direction during the specification spikes; it is not an autonomous-validation claim
-(no `disposable: true` target was used).
+Keeper-run (the keeper is whoever is responsible for the host): this destructive restore was
+executed on the deployed host under explicit keeper direction during the specification spikes;
+it is not an autonomous-validation claim (no `disposable: true` target was used).
 
 **Recreate pods that mount restored volumes.** A pod that survived the datadir loss keeps the
 kubelet bind mount of the *deleted* local-path directory, so it sees an empty or missing

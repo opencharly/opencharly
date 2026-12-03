@@ -2,8 +2,8 @@
 
 `CONTAINERD.md`, `K3S.md` and `LIBKRUN.md` describe what a **prepared host** must look
 like. This file describes the **images** that prepare one, and the **lease images** a
-container is run from, so the features those three files specify are available without a
-keeper assembling a host by hand.
+container is run from, so the features those three files specify are available without the
+host's keeper (whoever is responsible for it) assembling it by hand.
 
 Two boundaries, both deliberate:
 

@@ -455,9 +455,9 @@ Revert: stop the services, move the current store aside, put the snapshot at
 image was back after the revert, containers and k3s pods ran) and the btrfs subvolume branch
 on a scratch store (§12.6).
 
-Keeper-run: the destructive swap was executed on the deployed hosts under explicit keeper
-direction during the specification spikes; it is not an autonomous-validation claim (no
-`disposable: true` target was used).
+Keeper-run (the keeper is whoever is responsible for the host): the destructive swap was executed
+on the deployed hosts under explicit keeper direction during the specification spikes; it is not
+an autonomous-validation claim (no `disposable: true` target was used).
 
 ##### The snapshotter API: discard and re-prepare
 
