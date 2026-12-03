@@ -800,9 +800,11 @@ not a failure.
 - An **edge** is a repo at another pinned repo's gitlink: the `distro-*` paths each equal
   `charly`'s own `box/*` gitlink, so the umbrella always means *"the org exactly as charly sees
   it"*. An edge may not point at an edge (depth ≤ 2).
-- **Behind is a failure.** A recorded gitlink that is an ancestor of the tip its branch declares
-  fails `charly task verify`; so does a `blocked-by`, which names the producer leg that must
-  advance first. A pin *ahead* of the tip, or one whose two sides disagree, fails too. The one
+- **Behind is a failure — for the pins a change moves.** A recorded gitlink that is an ancestor of
+  the tip its branch declares fails `charly task verify` when the change moved it; so does a
+  `blocked-by`, which names the producer leg that must advance first. A behind pin the change did
+  not move is REPORTED, not failed: the org moving on while a change is gated is the pin wave's job
+  (opencharly/opencharly#1417), and `charly task pins --param MODE=currency` judges every pin. A pin *ahead* of the tip, or one whose two sides disagree, fails too. The one
   non-failure is a pin whose ancestry cannot be judged at all — no checkout and no local objects —
   which is reported, never guessed at.
 - **No tag is consulted.** A pin is at a branch tip, not at a release tag; whether a merge landed
@@ -813,7 +815,7 @@ not a failure.
 | question | command | what it answers |
 |---|---|---|
 | where is each repo pinned? | `charly task map` | the **state** — every submodule with its pin |
-| does this tree agree with itself? | `charly task verify` | **consistency and currency** — every checkout sits at the gitlink the index records, and any pin behind its branch tip FAILS |
+| does this tree agree with itself? | `charly task verify` | **consistency and currency** — every checkout sits at the gitlink the index records, and any pin the change moved that is behind its branch tip FAILS |
 | which pins are behind? | `charly task pins --param MODE=currency` | the **currency** alone — every pin against the tip its intent names, judged from the index and the remote, never from a checkout |
 
 ### Catching up
@@ -825,7 +827,7 @@ The one sanctioned catch-up is a fast-forward, and it is the only thing that mov
 ```sh
 charly task ff        # fast-forward EVERY pin this repo declares onto its branch tip, stage the gitlinks; commits nothing
 charly task init      # materialize the paths the wave advanced, AT their new gitlinks
-charly task verify    # judge the tree, and FAIL if any pin is still behind
+charly task verify    # judge the tree, and FAIL if a pin the wave moved is still behind
 charly task pins --param MODE=currency   # right before the push: the org may have merged since ff
 ```
 

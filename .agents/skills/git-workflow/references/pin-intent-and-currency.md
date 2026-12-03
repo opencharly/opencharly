@@ -6,7 +6,9 @@ every repo but two vendor forks, which declare `av1` and `stable` — **as of th
 fast-forward**. What that recorded value is ALLOWED to be, and whether it is the value the owning
 repo actually serves, is the **tracking contract**. `charly task ff` is the operation that
 satisfies it: it fast-forwards EVERY pin this repo declares onto the tip of the branch its
-`.gitmodules` entry declares, and `charly task verify` FAILS on any pin that is behind. The
+`.gitmodules` entry declares, and `charly task verify` FAILS on a pin the change MOVED that is
+behind (a behind pin it did not move is reported: `changed_since: origin/main`,
+opencharly/opencharly#1417; `charly task pins --param MODE=currency` judges every pin). The
 contract lives in ONE verb —
 `verb: git-submodules`, owned by `opencharly/plugin-task` — whose `mode` is
 `status` | `ff` | `verify` | `currency`.

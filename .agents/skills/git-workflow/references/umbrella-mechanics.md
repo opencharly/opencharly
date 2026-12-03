@@ -185,11 +185,14 @@ against or edit.
   materializes the checkouts at those pins, and the verify judges them. On a tree
   that was never materialized, the materialization comes FIRST, because the
   project cannot load before its `import:` paths exist.
-- **Currency is re-asked at the push.** The org keeps merging while a wave runs, so a pin that was
-  current at ff can be behind by the end of verify (opencharly/opencharly#1417). `verify` asks
-  currency FIRST to keep that window short, and `charly task pins --param MODE=currency` asks it
-  alone right before the push; a pin it reports behind is re-advanced with
-  `ff`, and the PR body's pasted head, tree and pin evidence are regenerated for the new commit.
+- **Currency fails a change only on the pins it moves, and a wave re-asks it at the push.** The org
+  keeps merging while any gate runs (opencharly/opencharly#1417). `verify` passes `changed_since:
+  origin/main`, so a behind pin the change did not move is REPORTED, never failed — a feature PR
+  that moves no pin is not answerable for the org's lag. A WAVE moves its pins, so it is judged on
+  each: `verify` asks currency FIRST to keep that window short, and `charly task pins --param
+  MODE=currency` judges every pin alone right before the push; a pin it reports behind is
+  re-advanced with `ff`, and the PR body's pasted head, tree and pin evidence are regenerated for the
+  new commit.
 - **The pin is the INDEX entry; the checkout follows it.** `charly task init` is
   the second half of a wave: it materializes a path the wave advanced without a
   checkout AT the pin the index now carries, and it advances an
