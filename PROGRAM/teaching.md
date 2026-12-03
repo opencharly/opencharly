@@ -83,7 +83,7 @@ On the edited trees, with the scripts each repo ships:
 | `bash scripts/design-consistency.sh`, `design-disposition.sh`, `design-ledger.sh` | pass |
 | `python3 scripts/check-pin-verb-scope.py` (in `charly`) | pass |
 | `node scripts/check-readme-measurements.mjs` | pass |
-| `bash scripts/design-check.sh` | steps 1–2 and the 25 examples of step 3 pass (so the edited example validates); the negative cases and steps 4–6 had not finished when this was written |
+| `bash scripts/design-check.sh` | steps 1–4 pass: toolchain, `DESIGN.md`↔`DESIGN.cue`, 25 examples and 147 negative cases, the capability ledger. Step 5 fails with 276 findings, every one the same: the pinned plugin commits are not in this checkout's module stores, so their citations cannot be read. Step 6 did not run. Rerun on a tree with the plugin modules fetched. |
 | `node scripts/check-guidance.mjs`, `node scripts/check-pi-gates.mjs` | fail, and fail identically on the unedited tree |
 
 Not run: `charly task verify` (no binary was built), any check bed, the validator.
