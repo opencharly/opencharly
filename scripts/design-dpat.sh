@@ -10,7 +10,8 @@
 #   D-PAT-2  one name, one home: a top-level definition is declared in exactly one pinned module,
 #            so no module restates a definition another module already owns (D-SCH-1, D-SCH-2).
 #   D-PAT-3  no union is written out alternative by alternative: a `|` disjunction outside an
-#            `or(...)` is a violation, except the two-value literal default S3 permits.
+#            `or(...)` is a violation, except the two-value literal default S3 permits and the
+#            named scalar with one reserved word S2 permits (`#Port | "auto"`).
 #
 # WHAT THE GATE DOES NOT DECIDE, and does not pretend to (DESIGN.md A.11 states the same split):
 # D-PAT-2's OWNERSHIP half — whether the one home is the plugin that owns the word — needs the
@@ -56,7 +57,8 @@
 #   open     an open struct that is not the `#Opaque` definition
 #   opaque   a `#Opaque` use whose line does not mark itself `// S10`
 #   dup      a top-level definition name declared in a second pinned module (D-PAT-2)
-#   union    a `|` disjunction outside `or(...)`, other than a two-value literal default (D-PAT-3)
+#   union    a `|` disjunction outside `or(...)`, other than a two-value literal default or a
+#            named scalar with one reserved word (D-PAT-3)
 #
 # Comments and string literals are removed before a line is judged, so a schema that MENTIONS
 # `close()` in prose is not a violation. Usage:
@@ -100,7 +102,7 @@ rule_text() {
 	open) printf '%s' 'an open struct that is not the #Opaque definition — declare the shape as a closed definition; only #Opaque is open (§10.1 S10)' ;;
 	opaque) printf '%s' 'a #Opaque use with no // S10 marker — mark the line, or type the field (D-KIND-5)' ;;
 	dup) printf '%s' 'a definition name with a second home — one name is one S1 definition in its owning module; import the one definition instead of restating it (D-PAT-2, D-SCH-1, D-SCH-2)' ;;
-	union) printf '%s' 'a union written out alternative by alternative — derive it from one tag table (S4) or one vocabulary table (S3); only a two-value literal default is written inline (D-PAT-3)' ;;
+	union) printf '%s' 'a union written out alternative by alternative — derive it from one tag table (S4) or one vocabulary table (S3); only a two-value literal default (S3) and a named scalar with one reserved word (S2) are written inline (D-PAT-3)' ;;
 	*) printf 'an unknown rule %s' "$1" ;;
 	esac
 }
@@ -230,6 +232,23 @@ scan() {
 		return 0
 	}
 
+	# reserved_word(pos) — is the single bare `|` at pos the S2 form "a named scalar or ONE reserved
+	# word" (`#Port | "auto"`, either order)? One side must be a whole named-definition reference
+	# — the value starts there, after a `:`, `(` or `,` — and the other one quoted word. `#A & #B |
+	# "x"` is not it (the left side is a conjunction), and neither is `int | "auto"` (an inline
+	# constraint, which S2 forbids at the use site). Whether the definition is a SCALAR is not
+	# decidable from one line; DESIGN A.11 records that half.
+	function reserved_word(pos,   l, r, named, word, start) {
+		named = "#[A-Za-z_][A-Za-z0-9_]*"
+		word = "\"[^\" ]+\""
+		start = "(^|[:(,])[ \t]*"
+		l = substr(KEEP, 1, pos - 1); sub(/[ \t]+$/, "", l)
+		r = substr(KEEP, pos + 1); sub(/^[ \t]+/, "", r)
+		if (l ~ (start named "$") && r ~ ("^" word "([^A-Za-z0-9_\"]|$)")) return 1
+		if (l ~ (start word "$") && r ~ ("^" named "([^A-Za-z0-9_]|$)")) return 1
+		return 0
+	}
+
 	# strip(s) — the line as CODE with its comments and string literals blanked (positions
 	# preserved), and in KEEP the same line with its comments dropped and its strings kept. Code
 	# decides what a line SAYS, so a `close()` inside a comment or a string is not a call. KEEP is
@@ -351,7 +370,7 @@ scan() {
 			}
 			i += 1
 		}
-		if (nbar == 1 && literal_default(barpos[1])) nbar = 0
+		if (nbar == 1 && (literal_default(barpos[1]) || reserved_word(barpos[1]))) nbar = 0
 		if (nbar > 0) emit("union", norm(KEEP))
 	}
 	'
@@ -792,6 +811,29 @@ EOF
 	printf '#D3: #Port | *"any"\n' >>"$work/tree/fixture/schema/ok.cue"
 	cases_up
 	pass_like "a literal default on the RIGHT of the union"
+	head -n -1 "$work/tree/fixture/schema/ok.cue" >"$work/trim" && mv "$work/trim" "$work/tree/fixture/schema/ok.cue"
+
+	# S2's named scalar with ONE reserved word (opencharly/opencharly#1409): either order passes; a
+	# second word, an inline constraint and a conjunction on the named side each stay a union.
+	printf '#R1: {port?: #Port | "auto" @go(Port,type=*PublicationPort)}\n' >>"$work/tree/fixture/schema/ok.cue"
+	cases_up
+	pass_like "a named scalar with one reserved word (#Port | \"auto\")"
+	head -n -1 "$work/tree/fixture/schema/ok.cue" >"$work/trim" && mv "$work/trim" "$work/tree/fixture/schema/ok.cue"
+	printf '#R2: {port?: "auto" | #Port}\n' >>"$work/tree/fixture/schema/ok.cue"
+	cases_up
+	pass_like "the reserved word on the LEFT (\"auto\" | #Port)"
+	head -n -1 "$work/tree/fixture/schema/ok.cue" >"$work/trim" && mv "$work/trim" "$work/tree/fixture/schema/ok.cue"
+	printf '#R3: {port?: #Port | "auto" | "off"}\n' >>"$work/tree/fixture/schema/ok.cue"
+	cases_up
+	fail_like "a named scalar with TWO words (an S3 set)" 'ok.cue:[0-9]+: union:'
+	head -n -1 "$work/tree/fixture/schema/ok.cue" >"$work/trim" && mv "$work/trim" "$work/tree/fixture/schema/ok.cue"
+	printf '#R4: {port?: int | "auto"}\n' >>"$work/tree/fixture/schema/ok.cue"
+	cases_up
+	fail_like "an inline constraint with a word (no named scalar)" 'ok.cue:[0-9]+: union:'
+	head -n -1 "$work/tree/fixture/schema/ok.cue" >"$work/trim" && mv "$work/trim" "$work/tree/fixture/schema/ok.cue"
+	printf '#R5: {port?: #A & #B | "auto"}\n' >>"$work/tree/fixture/schema/ok.cue"
+	cases_up
+	fail_like "a conjunction on the named side" 'ok.cue:[0-9]+: union:'
 	head -n -1 "$work/tree/fixture/schema/ok.cue" >"$work/trim" && mv "$work/trim" "$work/tree/fixture/schema/ok.cue"
 
 	printf '#D4: or([for k, _ in #Table {k}])\n' >>"$work/tree/fixture/schema/ok.cue"
