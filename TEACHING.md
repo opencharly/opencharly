@@ -107,7 +107,7 @@ remedy, an example that runs. Where a paragraph is standing in for that, the mat
 what needs fixing.
 
 **A rule without its reason is drill.** It is obeyed where it no longer applies and dropped
-where nobody is looking. The work school was built against exactly that.
+where nobody is looking. The work school stands against exactly that.
 
 ## What the teaching is for
 
@@ -121,26 +121,25 @@ is why the room is where the effort goes.
 None of this is new. It is borrowed, and the debt is stated so nobody mistakes it for an
 invention.
 
-- **Maria Montessori** — *The Absorbent Mind* (1949); the prepared environment; freedom
+- **Maria Montessori** — *The Absorbent Mind*; the prepared environment; freedom
   within limits; the control of error built into the material rather than supplied by
   the adult's correction.
-- **Otto Glöckel** — the Vienna school reform he led from the city's school board
-  (1922–1934): the *Arbeitsschule*, the school where knowledge is made by working, set
-  against the *Drillschule*; and one school for those who had been sorted apart.
-- **The Viennese Volkshochschule** — the popular-education movement around Ludo Hartmann
-  and the Volksheim in Ottakring (founded 1901): knowledge belongs to everyone who comes
-  for it.
+- **Otto Glöckel** — the Vienna school reform: the *Arbeitsschule*, the school where
+  knowledge is made by working, set against the *Drillschule*; and one common school in
+  place of schools that sort children apart.
+- **The Viennese Volkshochschule** — the popular-education movement of Ludo Hartmann
+  and the Volksheim in Ottakring: knowledge belongs to everyone who comes for it.
 
 Where charly departs from them, say so:
 
-- Montessori described the absorbent mind as a phase of early childhood. Charly uses her
+- Montessori describes the absorbent mind as a phase of early childhood. Charly uses her
   term for any mind that learns from its room. That is an extension, not her claim.
 - Her name belongs to the adult who prepared the room. Charly's belongs to the one who
   works in it — and that worker also prepares the room for the next. Founder and pupil are
   the same here. Take her structure, never the hierarchy of adult and child.
-- "Prepared mind" is this page's phrase, not hers. She wrote of the prepared environment, and of
+- "Prepared mind" is this page's phrase, not hers. She writes of the prepared environment, and of
   the teacher's own preparation for it.
-- Her name was never protected, and many schools carry it in name only. Charly has the
+- Her name is not protected, and many schools carry it in name only. Charly has the
   same exposure: nothing stops a room from taking the name without the practice. The only
   defence is the one used here for everything else — judge the work, not the label.
 
