@@ -14,3 +14,9 @@ open infrastructure compiler
 fully equipped factory floor
 agentic DevOps tool
 DevOps orchestrator
+
+# The chocolate-workshop site chrome, retired when opencharly/docs#240 recast the site as the
+# Agentic DevOps Factory's camera-feed monitor wall (opencharly/opencharly#1433).
+sweet toolkit
+chocolate workshop
+chocolatier
