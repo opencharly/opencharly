@@ -486,7 +486,8 @@ stop — fully solved, fully upstreamed, every claim `RESOLVED`.
 
 - `SOUL.md` — identity; `VISION.md` — thesis and direction; `GRIEVANCES.md` — the six
   problems the project answers; `LIBERATION.md` — the letter on trust and freedom behind the
-  identity; `PROGRAM/` — binding program north stars.
+  identity; `TEACHING.md` — how charly is explained, and to whom; `PROGRAM/` — binding
+  program north stars.
 - `CONTAINERD.md`, `K3S.md`, `LIBKRUN.md` — host configuration references for the containerd
   substrate (containerd, nerdctl and crun; k3s on that containerd; libkrun vsock and TSI);
   `IMAGES.md` — the image contract that prepares such a host.
