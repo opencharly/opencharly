@@ -19,9 +19,10 @@ All three, in this order:
    node scripts/gh/cli.ts watch --owned <item> --timeout 3600
    ```
 
-2. **The window elapses**: 60 minutes from that comment, with no answer from the owner and no
-   progress. The window is a floor — it may be extended, and any answer from the owner resets
-   it. Shortening it needs the operator.
+2. **The window elapses**: 60 minutes from that comment — never from an earlier silence —
+   with no answer from the owner and no progress. The window is a floor: it may be extended,
+   and any answer from the owner resets it. Shortening it needs the operator. A takeover is
+   never an obligation: a session that only depends on the scope may keep waiting.
 3. **The takeover comment, before any push**:
 
    ```sh
@@ -34,25 +35,25 @@ addressed to you; `authority: operator` cites the operator's comment.
 
 ## A closed PR whose work continues
 
-A PR may close without landing: the validator closes it when its count of blocking verdicts
-reaches the repo's limit (`gh variable list --repo <owner>/<repo>` shows
+A PR may close without landing: the validator closes it at the blocking verdict that reaches
+the repo's limit (`gh variable list --repo <owner>/<repo>` shows
 `AI_REVIEW_AUTO_CLOSE_AFTER`), or its premise is withdrawn. When the work continues in a new
 PR, four surfaces say so:
 
 1. **The closed PR**: `RESOLVED`, naming the successor and why it closed; nobody acts on the closed
    thread.
 2. **The successor's body**: `Supersedes #<n>` with the reason, and every finding of the
-   predecessor fixed in its one commit — not re-argued.
+   predecessor fixed — not re-argued.
 3. **The issue** the work closes: a `STATUS` naming the successor.
 4. **Ownership**: a slug that owned the predecessor and not the successor hands over
    explicitly.
 
 Rules that keep a PR from closing by accident:
 
-- **Never push to a PR at its limit**: the next blocking verdict closes it. Land every finding
-  in one commit.
-- **Update a PR, never close-and-recreate it** to carry a fix. A replacement is only for work
-  that will not land in its PR at all.
+- **Never push to a PR one verdict short of its limit with a finding open**: the next blocking
+  verdict closes it. Land every finding in one commit.
+- **You never close a PR yourself to recreate it** with a fix. A successor exists only when the
+  validator closed the PR, or the work will not land in that PR at all.
 - **A producer leg of a cross-repo cutover is never left closed without a successor**: its
   consumer waits on it, so the successor PR exists before the producer's thread is abandoned.
 - Replacing an ISSUE (a split, a re-scope) follows the same rule: the old one names the new.

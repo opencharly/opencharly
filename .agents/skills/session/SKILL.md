@@ -19,12 +19,12 @@ or picking the work back up after an interruption or a compaction.
    is armed over everything you own; nothing else is actionable — no unanswered comment, no
    ready issue of the work order, no close-out step.
 3. **STOPPED has two forms only**: done — fully solved, fully upstreamed, closed out — or an
-   operator question from the rulebook's closed list.
+   operator question from the rulebook's closed list, once nothing else is actionable.
 4. **Scope, difficulty and budget are never questions.** First principles, the skills and the
    spike round answer them; a choice between candidates that all work is yours to make.
 5. **Asking never stops the rest.** Everything that does not depend on the answer continues.
-6. **The ledger is durable and only grows by addition.** An interruption — a new message, a
-   wake, a worker's report, a compaction — adds to it; it never resets it.
+6. **The ledger is durable, and an interruption only adds to it.** A new message, a wake, a
+   worker's report, a compaction: none resets it. An entry leaves only when it is done.
 7. **Reconcile first, then act.** On every interruption, bring the ledger up to date before
    doing anything else.
 8. **A status is read from the artifact, never from memory.** Re-read the thread, the tree or
@@ -36,8 +36,10 @@ or picking the work back up after an interruption or a compaction.
 
 ## The procedure
 
-1. **Start.** Load the skills (C0). Choose the work slug. Every `cli.ts` command below takes
-   it as `--agent <slug>`; a harness that sets a session environment exports it once as
+1. **Start.** Load the skills (C0). Choose the work slug: it names the branch (`feat/<slug>`)
+   and the worktree (`.worktrees/<slug>/`), so after a compaction the path you stand in gives
+   it back. Every `cli.ts` command takes it as `--agent <slug>` and runs from the umbrella
+   worktree's root; a harness that sets a session environment exports it once as
    `COORD_AGENT` (a shell variable set in one tool call is gone in the next).
 2. **Rebuild the ledger from live state** — on a fresh start and after every interruption:
 
@@ -49,18 +51,26 @@ or picking the work back up after an interruption or a compaction.
    A harness with a durable todo primitive keeps the ledger there; the file ledger is the same
    contract for one without (`/charly-internals:harness`). Either way every plan step, every
    claimed issue and PR, every thread you wait on and every long-running job is one entry:
-   `node scripts/gh/cli.ts ledger add "<what>" [--item <owner>/<repo>#<n>]`, `ledger done <id>`.
+   `ledger add "<what>" [--item <owner>/<repo>#<n>]`, `ledger done <id>`. Work that exists
+   only locally — an unpushed branch, a running job — is in no thread, so its entry is the
+   only record: add it before you start it.
 3. **Work the factory loop** on the first open entry. Before a long operation, the ledger
    already names it, so an interruption resumes from state.
 4. **Before a wait**, check the three conditions of rule 2. If something is actionable, do
-   that instead. Otherwise arm the watcher (`/charly-internals:coordination`) and let the turn
-   end: the wake resumes you.
-5. **Before a stop**, prove it:
+   that instead. Otherwise arm the one watcher as a managed background command and let the
+   turn end — the wake resumes you:
 
    ```sh
-   node scripts/gh/cli.ts closeout --check --agent <slug>   # nothing landed is left open
-   node scripts/gh/cli.ts owned --agent <slug>              # empty when you are done
-   node scripts/gh/cli.ts ledger read --agent <slug>        # no open entry
+   node scripts/gh/cli.ts watch --owned --agent <slug>
+   ```
+
+5. **Before a wait or a stop**, ask the same question the harness's stop control asks. It
+   exits 0 when the turn may end, and otherwise names what is unwatched, unanswered or not
+   closed out, with the command to run:
+
+   ```sh
+   node scripts/gh/cli.ts session stop --agent <slug>
+   node scripts/gh/cli.ts ledger read --agent <slug>        # done: no open entry
    ```
 
 6. **To ask the operator**: confirm the question is on the rulebook's list
@@ -84,8 +94,9 @@ or picking the work back up after an interruption or a compaction.
 ### Memory
 
 - A preference, a goal, who the user is: save it narrow, dated, one fact per entry.
-- A fact about how the system behaves: save it only after C1 established it and, when the plan
-  would depend on it, a spike proved it (`/charly-internals:spike`).
+- A fact about how the system behaves: save it only once it is established by what you
+  observed, never by a code reading; a high-risk one — a plan would rest on it — only after
+  a spike proved it (`/charly-internals:spike`). Save exactly what was shown, no more.
 - Verify a recalled file, flag or symbol still exists before you use it.
 - A proven lesson a stranger cloning the repo would want belongs in its owning skill, in the
   same change — memory is never its only home.
@@ -111,5 +122,6 @@ continues in a new goal sized to it, with the ledger current.
 
 ## References
 
-None: this skill is complete in one file. Roles and their per-harness mechanisms are in
-`/charly-internals:harness`.
+This skill has no reference files. What a managed background command, the ledger's home and
+the stop control are on your harness: `/charly-internals:harness`. The watch set and what
+each wake obliges: `/charly-internals:coordination`.

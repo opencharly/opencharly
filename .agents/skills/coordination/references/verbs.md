@@ -25,7 +25,8 @@ it; `comment` and `issue` append it themselves. It is never typed by hand.
 
 A coordination comment's first non-blank line is exactly one of these, upper-case; the next
 line may name the addressee as ``to: `<slug>` `` (`--to`). `cli.ts comment` refuses a comment
-that lacks what its verb needs.
+that lacks what its verb needs. On the command line a two-word verb is typed with an
+underscore (`TAKING_OVER`, `HANDING_OVER`), and an item is `<owner>/<repo>#<n>` or its URL.
 
 | Verb | Says | Must carry |
 |---|---|---|
@@ -35,12 +36,12 @@ that lacks what its verb needs.
 | `TAKING OVER` | I assume an unowned or window-expired scope | `authority: hand-off \| operator \| window-expired` |
 | `WAITING` | this scope waits on another | `--on` the other thread; what I need, what unblocks it |
 | `HOLDING` | this scope holds another up | `--on` the other thread; what I hold, when it clears |
-| `CLEARED` | the wait is over | who cleared it, what landed |
-| `STATUS` | progress, no change of authority | head, done, next, when the next update is due |
-| `RESOLVED` | the scope is done | the merged or superseding PR, and its tag |
+| `CLEARED` | the wait is over — posted by the side that learns it first | what landed |
+| `STATUS` | anything that changes no authority: progress, a question, a request, an answer | for progress: the head (or "no push yet"), done, next, when the next update is due; for a question or request: `--to` and what you need |
+| `RESOLVED` | the scope is done | the merged or superseding PR; the tag when it merged |
 
 The set is closed. A comment that opens with any other word is not a coordination comment, and
-no tool counts it as one.
+no tool counts it as one. A scope is one issue together with the PRs that close it.
 
 ## Who owns a scope
 

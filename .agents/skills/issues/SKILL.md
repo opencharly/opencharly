@@ -16,10 +16,11 @@ filed, when the operator names a label combination to work through, and after a 
 1. **Search the org before you file or start.** An issue that fits your work is claimed, never
    duplicated; a second issue or an unclaimed start is duplicate work.
 2. **An issue is the output of a finished RCA** (C1): verified evidence, the mechanism, the
-   missed control, the blast radius, the root fix and the spike result. "Probably", "seems" and
-   "I think" mean the RCA is not finished, so nothing is filed yet.
-3. **A blocker is yours.** If the finding blocks YOUR progress, file it `--blocking`: you are
-   assigned, the claim is posted, and you fix it — in this change, or producer-first in its
+   missed control, the blast radius and the root fix — and the spike result when a fix was
+   already tried (`--spike "none: <why>"` for a finding nobody has started fixing).
+   "Probably", "seems" and "I think" mean the RCA is not finished, so nothing is filed yet.
+3. **A blocker is yours.** If the finding blocks YOUR progress, file it `--blocking`: the
+   wrapper assigns you and posts the `CLAIM` itself, and you fix it — in this change, or producer-first in its
    repo. You never wait on your own issue.
 4. **A separable finding is filed unclaimed** (`--non-blocking`) and listed under the PR body's
    `## Filed issues`. A filed issue is the only legal deferral; claiming what you will not start
@@ -34,7 +35,8 @@ filed, when the operator names a label combination to work through, and after a 
 8. **Claim before you branch**, and post the plan as the first `STATUS` after the claim: the
    issue carries the plan for every harness and every later session.
 9. **Close it yourself.** After the resolving PR merges, the issue is closed with the merge
-   reference. An issue without a merged resolving PR is not resolved.
+   reference. An issue without a merged resolving PR is not resolved; one closed for another
+   reason — a split, a duplicate — says where the work went and closes as not planned.
 10. **A work order is worked one cutover at a time** (`references/work-orders.md`): never claim
     the list.
 
@@ -47,9 +49,13 @@ filed, when the operator names a label combination to work through, and after a 
    gh search prs    "<terms>" --owner opencharly --state open
    ```
 
-2. **An issue exists.** Read it and its comments in full. No live owner → add your evidence and
-   claim it. A live owner → coordinate on the thread: offer a named slice and claim only that,
-   or follow the takeover rules (`/charly-internals:coordination`).
+2. **An issue exists.** Read it and its comments in full. Its owner is the slug of the latest
+   `CLAIM`, `OWNING` or `TAKING OVER`, and is LIVE while the scope shows a new artifact (a
+   commit, a completed validator run) or an answer inside the last 60 minutes, or its latest
+   word is a wait. No owner → add your evidence and claim it. A live owner → ask on the thread
+   (`comment STATUS <item> --to <slug>`) for a named slice and claim only what is agreed. An
+   owner that is not live → the comment-first takeover, whose window starts at YOUR comment
+   (`/charly-internals:coordination`).
 
    ```sh
    node scripts/gh/cli.ts comment CLAIM <owner>/<repo>#<n> --assign --body "<the slice you take>"
@@ -75,7 +81,9 @@ filed, when the operator names a label combination to work through, and after a 
    from this moment: `node scripts/gh/cli.ts watch --owned`.
 5. **Reference it from the PR**: `Closes <owner>/<repo>#<n>` as plain text. A reference inside
    backticks is code to GitHub and closes nothing.
-6. **Close it after the merge** — part of close-out (`/charly-internals:git-workflow`):
+6. **Close it after the merge** — step 2 of close-out, whose other steps are in
+   `/charly-internals:git-workflow`. The tag is the one `tag-on-merge` cut for the merge commit
+   (`git ls-remote --tags origin 'v*'` in that repo's checkout); name the PR alone while it is not cut:
 
    ```sh
    gh issue view <n> --repo <owner>/<repo> --json state --jq .state     # still OPEN?
@@ -92,7 +100,7 @@ A work order — "fix every issue labelled X and Y" — follows `references/work
 | The wrapper refuses: "missing --mechanism …" | The RCA is not finished | Finish the RCA; do not fill the fields with guesses |
 | The wrapper refuses the evidence | It is prose with no trace | Paste the command and its output, or a `path:line` |
 | The API rejects a label | The value is outside the closed set | Read `references/labels.md`; never invent a label |
-| Two categories fit equally | Two co-equal deliverables | Split into two issues that name each other; close the original naming both |
+| Two categories fit equally | Two co-equal deliverables | Split (`references/labels.md`): file both halves, then close the original naming both, `gh issue close <n> --reason "not planned"` |
 | No axis can be decided | The issue names no file, artifact or requested addition | Add the reproducing step and the artifact, then label |
 | The PR merged and the issue is still open | The closing keyword did not fire | Step 6 |
 | An issue you filed blocks you and nobody takes it | It was filed `--non-blocking` | Claim it and fix it; a blocker is the filer's |

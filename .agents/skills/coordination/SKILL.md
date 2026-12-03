@@ -52,7 +52,7 @@ claim, a block, a reply, a takeover, a sign-off — and before every wait and at
 3. **Claim, and say what you will do.**
 
    ```sh
-   node scripts/gh/cli.ts comment CLAIM  <item> --assign --body "<the slice>"
+   node scripts/gh/cli.ts comment CLAIM  <item> --assign --body "<the slice>"   # <item>: <owner>/<repo>#<n>
    node scripts/gh/cli.ts comment STATUS <item> --body "<the plan: head, done, next, next update due>"
    ```
 
@@ -63,8 +63,8 @@ claim, a block, a reply, a takeover, a sign-off — and before every wait and at
    ```
 
 5. **Report at every milestone** with `STATUS`: when you open the PR, at the end of each review
-   round, when you are blocked or unblocked, when you hand over or land. Silence is what starts
-   a takeover window.
+   round, when you are blocked or unblocked, when you hand over or land — and when a claim has
+   produced no artifact for an hour, so that it does not read as abandoned.
 6. **A block is one act on both threads.**
 
    ```sh
@@ -78,8 +78,9 @@ claim, a block, a reply, a takeover, a sign-off — and before every wait and at
    Then keep working on everything the block does not touch; arm the watch with `--timeout` at
    the takeover window if you asked for a reply.
 7. **At a wake**: read the full thread, not the wake line; act (`references/watch.md` gives the
-   one action per wake); answer in the thread; re-arm.
-8. **Hand over or finish.** `HANDING OVER --to <slug>` with the state and the next step, or —
+   one action per wake); answer in the thread — a plain answer is a `STATUS --to <slug>`;
+   re-arm with `watch --owned --no-arm-wake`.
+8. **Hand over or finish.** `comment HANDING_OVER <item> --to <slug>` with the state and the next step, or —
    after the merge — `RESOLVED` on every thread you claimed or blocked on, as part of close-out.
 
 ## When it goes wrong

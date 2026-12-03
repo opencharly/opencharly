@@ -16,7 +16,7 @@ Every open issue carrying ALL the labels, oldest first:
 |---|---|---|
 | `READY` | nobody is assigned and no claim stands | take it |
 | `CLAIMED` | a session owns it and the thread is moving | leave it |
-| `STALE-CLAIM` | claimed, and nothing moved for the takeover window | start the comment-first takeover (`/charly-internals:coordination`) |
+| `STALE-CLAIM` | claimed, and nothing moved for 60 minutes: a takeover CANDIDATE | start the comment-first takeover; its window starts at your comment (`/charly-internals:coordination`) |
 | `BLOCKED` | its owner's latest word is a wait | leave it; name it in your final `STATUS` |
 
 If the tool says the result is incomplete, narrow it with `--repo` and work repo by repo.
@@ -34,7 +34,7 @@ If the tool says the result is incomplete, narrow it with `--repo` and work repo
 
 **Done** when the list shows no `READY` issue and `node scripts/gh/cli.ts owned` is empty.
 Report what remains — each `CLAIMED`, `STALE-CLAIM` and `BLOCKED` issue with its owner — in
-the final `STATUS` on the thread the order was given on. Remaining issues are never skipped
+the final `STATUS` on the last issue you resolved, and in your answer to the operator. Remaining issues are never skipped
 silently and never claimed in bulk.
 
 ## A backlog of pull requests

@@ -14,9 +14,11 @@ over it:
 3. every issue those PRs close;
 4. every thread you posted a wait or a hold on.
 
-Add a blocker or a thread you only asked a question on by naming it:
+A block posted with `--on` puts your wait or hold on the other thread too, so a blocker is in
+the set. A thread you only asked a question on is not derived: name it beside the set,
 `watch --owned <owner>/<repo>#<n>`. A watch armed over named items alone reports every owned
-item it leaves out.
+item it leaves out. To read a thread in full: `gh issue view <n> --repo <owner>/<repo>
+--comments` (a PR: `gh pr view`).
 
 ## The loop
 
@@ -37,7 +39,7 @@ status captured; a file, log or stream is the harness's monitor.
 
 | Wake | The ONE action |
 |---|---|
-| `MERGED` | Proceed to close-out; tell the thread that waited on it |
+| `MERGED` | Proceed to close-out; tell the thread that waited on it. A wait on a TAG ends when the tag exists (`git ls-remote --tags origin`), which follows the merge |
 | `CLOSED` (a PR) | It did not land: find its successor |
 | `CLOSED` (an issue) | Read its closing comment for the resolution or where the work went |
 | `VERDICT … PASS` | Nothing to fix; keep watching until `MERGED` |

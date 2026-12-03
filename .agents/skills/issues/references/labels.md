@@ -90,8 +90,10 @@ A violation is a property of the violating code or text, never of the document i
   or presents two conflicting controls without choosing one. It is not labelled; add the
   reproducing step, the artifact or the file first.
 - **Split**: two deliverables are co-equal with no primary. File one issue per half, each
-  naming the other (`Sibling: #N`) and the original (`Split from #N`); close the original with
-  a comment naming both. The halves do not overlap.
+  naming the original (`Split from #N`); the second names the first (`Sibling: #N`), and a
+  comment on the first names the second. Close the original as not planned with a comment
+  naming both. The halves do not overlap. Split an issue another session owns only with its
+  owner, on the thread.
 
 ## Checking labels
 
