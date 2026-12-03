@@ -1,0 +1,16 @@
+# rule: D-CHK-3
+# expect: candy: conflicting values "tools"
+tools:
+  description: The jq tool.
+  package: [jq]
+  on:
+    - host: {}
+  step:
+    - check: jq runs
+      command: jq --version
+gate:
+  pipeline:
+    description: A stage that names one candy without a list.
+    stage:
+      checks:
+        candy: tools

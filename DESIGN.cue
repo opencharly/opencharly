@@ -342,7 +342,7 @@ _subsystemDefault: {for k, r in _subsystem {(k): r.default & or(_subsystemDriver
 // Field names of the bodies that can hold named nodes. Optional fields cannot be enumerated
 // inside CUE, so these lists are written out; design-consistency.sh checks them against the
 // definitions.
-_candyField: ["description", "from", "step", "require", "need", "use", "provide", "package", "os_override", "file", "package_repo", "path_append", "var", "service", "user", "mount", "export", "module", "packaging", "default", "platform", "build_with", "entrypoint", "tag", "capture"]
+_candyField: ["description", "from", "step", "on", "require", "need", "use", "provide", "package", "os_override", "file", "package_repo", "path_append", "var", "service", "user", "mount", "export", "module", "packaging", "default", "platform", "build_with", "entrypoint", "tag", "capture"]
 _deployField: ["description", "step", "disposable", "preemptible", "update_gate", "concurrency", "instrument", "ephemeral", "need", "use", "provide", "require", "create", "connect", "from", "publish", "mount", "placement", "node", "config", "env", "install_opt", "default", "admission_policy", "kubeconfig_context", "storage", "ingress", "kubeconfig", "kubevirt", "label", "annotation", "type", "host", "lease", "external", "pull"]
 
 _kindWord: [for w, _ in #KindAlt {w}]
@@ -350,7 +350,7 @@ _verbWord: [for w, _ in #VerbAlt {w}]
 _reserved: strings.Join(list.Concat([_kindWord, _deploymentKindWord]), "|")
 
 // D-SCH-6: node names never collide with kind words, directives or body field names (S8).
-#TopName:        #Name & !~"^(\(strings.Join(_directiveWord, "|"))|\(_reserved))$"
+#TopName:        #Name & !~"^(\(strings.Join(_directiveWord, "|"))|\(_reserved))$" & !~"^check-" // D-CHK-2: `check-` is the reserved prefix of a check instance (D-NAME-2)
 #InnerCandyName: #Name & !~"^(\(strings.Join(_candyField, "|"))|\(_reserved))$"
 #InnerNodeName:  #Name & !~"^(\(strings.Join(_deployField, "|"))|\(_reserved))$"
 // A namespace is a named scope (§2) and the first segment of a namespaced reference (D-REF-1).
@@ -401,7 +401,7 @@ _reserved: strings.Join(list.Concat([_kindWord, _deploymentKindWord]), "|")
 	path_append?:  [...#AbsPath]
 	// var: a candy's declared variables. A step's ${NAME} resolves from
 	// var union the auto-exported set (§11), and the same map rides the candy's
-	// metadata so a bed's runner can supply it to a `check:` step.
+	// metadata so a check instance's runner can supply it to a `check:` step.
 	var?: {[=~"^[A-Z_][A-Z0-9_]*$"]: string}
 	service?:      {[#Name]: #Service}
 	user?:         {[#Name]: #User}
@@ -411,6 +411,7 @@ _reserved: strings.Join(list.Concat([_kindWord, _deploymentKindWord]), "|")
 #CandyFields: {
 	description!: #Text // D-KIND-3
 	step?:        [...#Step]
+	on?:          [...#CheckOn] & list.UniqueItems() // D-CHK-1: the deployments its checks run on, each realized as a check instance (D-CHK-2)
 	require?:     #RefSet @ref(candy) // D-CANDY-2: candies only, by reference
 	need?:        #CandyNeed
 	use?:         #CandyUse
@@ -604,10 +605,11 @@ _leasableWord: [for w, r in _capability if r.lease {w}]
 	interval: *"2s" | #Duration
 }
 // Where a check runs: the venue of the deployment it belongs to (the default), the host charly
-// runs on, or another deployment's venue.
+// runs on, or another node's venue — a box's is the check instance realized from it (D-CHK-2). A
+// candy's `on:` is a list of these: the entries its checks run on (D-CHK-1).
 #CheckOnAlt: {
 	host: {host!: {}}
-	node: {node!: #Ref @ref(pod, vm, local, kubernetes)}
+	node: {node!: #Ref @ref(box, pod, vm, local, kubernetes)}
 }
 #CheckOn: or([for _, a in #CheckOnAlt {a}])
 // A check step without its verb: the loader unifies it with the one verb arm the step names.
@@ -959,6 +961,7 @@ _permissionWord: [for w, _ in _permission {w}]
 	step:     {step!: [...#DeploymentStep], #StageFields...} // D-FLOW-1: a stage observes the host venue
 	pipeline: {pipeline!: #Ref @ref(pipeline), #StageFields...}
 	deployment: {deployment!: #RefSet @ref(pod, vm, local, kubernetes), #StageFields...} // realize each, run its checks
+	candy:    {candy!: #RefSet @ref(candy, box), #StageFields...} // D-CHK-3: check each candy on its `on:` entries
 	ask:      {ask!: #StageAsk, #StageFields...}
 }
 #Stage: or([for _, a in #StageAlt {a}])
@@ -1114,6 +1117,7 @@ _defaultPortRange: #PortRange & {from: 40000, to: 49999} // port_range where the
 	config?:  #Opaque // D-HW-5: what the BOUND driver's plugin understands, which this document never types // S10
 }
 #KubernetesFields: {
+	from?: #Ref @ref(kubernetes) // D-DEP-9: an instance of another created cluster
 	node?: {[#Name]: #ClusterNode}
 	// The cluster's own policy, and the defaults it supplies to its workloads (D-DEF-2).
 	default?:            #NodeDefault     // e.g. a workload's placement where it names none

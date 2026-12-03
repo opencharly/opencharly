@@ -1,0 +1,12 @@
+# rule: D-DEP-9
+# expect: kubernetes.from: field not allowed
+lab:
+  kubernetes:
+    description: A cluster created on the host.
+    node:
+      control: {control_plane: true}
+lab-copy:
+  kubernetes:
+    description: An instance that also connects to an existing cluster.
+    from: lab
+    connect: {kube: {context: lab}}
