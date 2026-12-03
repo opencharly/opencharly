@@ -59,7 +59,7 @@ The counts are `grep -oiw` over the files at this branch's base.
 | What | How |
 |---|---|
 | The opening paragraph under the tagline | Replace feature-first wording with the door's sentence from `TEACHING.md`: describe it once; run it as a container, a VM or a cluster; break it safely, because it rebuilds from its description. |
-| "hands the whole loop to your agents", "Built for you and your agents", "Agents get the same keys" | Reword so the worker is not a possession: the same CLI serves whoever works with it, a person or charly. |
+| "hands the whole loop to your agents", the "Built for you …" heading, "Agents get the same keys" | Reword so the worker is not a possession: the same CLI serves whoever works with it, a person or charly. |
 | Order of the product README | Put the first working run before the feature list and the area table. Concrete before abstract. |
 | New words in the first run | The 60-second example needs *candy*, *box*, *candybox*, *plan* and *check bed*. Introduce only the ones the first task needs, each in plain words where it first appears; move the rest to where they are first used. |
 | The "why" links | One line at the foot of the page, as now. Add `TEACHING.md` to it. No name from the tradition appears above that line. |
