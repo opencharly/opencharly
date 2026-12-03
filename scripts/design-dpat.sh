@@ -496,16 +496,20 @@ census() {
 # blessed by editing the census instead of entering through the admission ledger with its why and
 # its issue (opencharly/opencharly#1411). census() cannot see this: it judges the tree against the
 # file as it stands, so an appended row reads exactly like an old one.
+#
+# The base is told apart by its NAME (FILENAME == ARGV[1]), never by FNR == NR: an empty base never
+# advances NR, so FNR == NR would read every current row as base and judge nothing. The findings are
+# APPENDED (>>): run_check has already written <fail-out>, and awk's `>` truncates it on first write.
 frozen() {
 	awk -F'\t' -v fail="$3" '
 	function row() { return !($0 ~ /^#/ || $0 == "" || ($1 == "file" && $2 == "rule")) && NF == 4 }
-	FNR == NR { if (row()) base[$1 SUBSEP $2 SUBSEP $3] = $4 + 0; next }
+	FILENAME == ARGV[1] { if (row()) base[$1 SUBSEP $2 SUBSEP $3] = $4 + 0; next }
 	row() {
 		k = $1 SUBSEP $2 SUBSEP $3
 		if (!(k in base))
-			printf "FAIL design/dpat-baseline.tsv:%d: %s \"%s\" in %s is not in the baseline at the merge base — the census is FROZEN; new known debt enters through design/dpat-admission.tsv with its why and its issue\n", FNR, $2, $3, $1 > fail
+			printf "FAIL design/dpat-baseline.tsv:%d: %s \"%s\" in %s is not in the baseline at the merge base — the census is FROZEN; new known debt enters through design/dpat-admission.tsv with its why and its issue\n", FNR, $2, $3, $1 >> fail
 		else if ($4 + 0 > base[k])
-			printf "FAIL design/dpat-baseline.tsv:%d: raises %s \"%s\" in %s from %d to %d — the census is FROZEN; new known debt enters through design/dpat-admission.tsv with its why and its issue\n", FNR, $2, $3, $1, base[k], $4 > fail
+			printf "FAIL design/dpat-baseline.tsv:%d: raises %s \"%s\" in %s from %d to %d — the census is FROZEN; new known debt enters through design/dpat-admission.tsv with its why and its issue\n", FNR, $2, $3, $1, base[k], $4 >> fail
 	}
 	' "$1" "$2"
 }
@@ -1012,6 +1016,25 @@ EOF
 	frozen "$work/b/frozen-base.tsv" "$work/b/frozen-cur.tsv" "$work/b/fail.$cases"
 	fail_like "a count raised in the frozen census" 'raises close .* from 2 to 3'
 
+	: >"$work/b/frozen-empty.tsv"
+	cases=$((cases + 1)); : >"$work/b/fail.$cases"
+	frozen "$work/b/frozen-empty.tsv" "$work/b/frozen-base.tsv" "$work/b/fail.$cases"
+	fail_like "an EMPTY base census (every row is new)" 'is not in the baseline at the merge base'
+	if [[ $(grep -c 'is not in the baseline at the merge base' "$work/b/fail.$cases") -ne 2 ]]; then
+		printf 'FAIL self-test: an empty base did not judge BOTH current rows\n'
+		exit 1
+	fi
+	{ printf 'file\trule\tsymbol\tcount\n'; printf 'c.cue\tclose\t#C: close({\t1\n'; } >"$work/b/frozen-cur.tsv"
+	cases=$((cases + 1))
+	printf 'FAIL fixture/schema/ok.cue:1: close: an earlier finding run_check wrote\n' >"$work/b/fail.$cases"
+	frozen "$work/b/frozen-base.tsv" "$work/b/frozen-cur.tsv" "$work/b/fail.$cases"
+	if ! grep -q 'an earlier finding run_check wrote' "$work/b/fail.$cases" || ! grep -q 'is not in the baseline at the merge base' "$work/b/fail.$cases"; then
+		printf 'FAIL self-test: a frozen finding did not ADD to the findings already written\n'
+		sed 's/^/  /' "$work/b/fail.$cases"
+		exit 1
+	fi
+	printf '  self-test %-52s keeps both\n' "a tree finding and a frozen finding together"
+
 	printf 'design-dpat: self-test passed (%s cases; every rule, both census directions, the frozen baseline, the admission ledger, and the boundary each fail when they must)\n' "$cases"
 }
 
@@ -1066,8 +1089,11 @@ run_check "$work/stream" "$BASELINE" "$ADMISSION" "$work/fail" "$work/known"
 # cannot be resolved is a finding: a ratchet with nothing to compare against holds nothing.
 dpat_base=${DPAT_BASE:-origin/main}
 if base_sha=$(git -C "$ROOT" merge-base HEAD "$dpat_base" 2>/dev/null); then
-	git -C "$ROOT" show "$base_sha:design/dpat-baseline.tsv" >"$work/base-census.tsv" 2>/dev/null || : >"$work/base-census.tsv"
-	frozen "$work/base-census.tsv" "$BASELINE" "$work/fail"
+	if git -C "$ROOT" show "$base_sha:design/dpat-baseline.tsv" >"$work/base-census.tsv" 2>/dev/null; then
+		frozen "$work/base-census.tsv" "$BASELINE" "$work/fail"
+	else
+		printf 'FAIL design/dpat-baseline.tsv: the census does not exist at the merge base %s, so it cannot be compared — a census is FROZEN from the commit that first carries it\n' "${base_sha:0:12}" >>"$work/fail"
+	fi
 else
 	printf 'FAIL design/dpat-baseline.tsv: no merge base with %s, so the FROZEN census cannot be compared — fetch it, or set DPAT_BASE to the branch this tree merges into\n' "$dpat_base" >>"$work/fail"
 fi
