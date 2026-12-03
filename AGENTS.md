@@ -485,9 +485,10 @@ stop — fully solved, fully upstreamed, every claim `RESOLVED`.
   `IMAGES.md` — the image contract that prepares such a host.
 - `DESIGN.md` — the normative architecture (requirements `D-<AREA>-<n>`); `DESIGN.cue` — its
   schema, the single copy; `design/` — the design check's examples, negatives and ledgers.
-- `README.md` — the org map, user overview, and the maintenance-command table
-  (`./charly/bin/charly task list`; build the binary once per clone with
-  `./charly/scripts/bootstrap-charly.sh`).
+- `README.md` — what charly is, the development setup, and the maintenance-command table
+  (`./charly/bin/charly task list`; one command from a fresh clone: `bash scripts/bootstrap.sh`);
+  `ORG-MAP.md` — every repo of the org by class, held equal to `.gitmodules` by
+  `charly task org-map`.
 - this umbrella's own `.agents/` trees — where the org's GENERAL-GUIDANCE skills are authored
   (Part II #5): `.agents/skills/<name>/SKILL.md` for a skill, and the sibling
   `.agents/agents/<name>.md` for an `agent`-type node. Every other skill lives in the repo of

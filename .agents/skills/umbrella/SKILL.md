@@ -21,8 +21,8 @@ worktree must be made ready.
    checkouts stay detached at their gitlinks.
 3. **A pin moves only through `charly task ff`, landed by PR.** Never a hand-pin, never a
    branch checkout or a reset inside a submodule to "catch up".
-4. **`ff` is an org-wide wave.** It advances EVERY pin this repo declares, so read its scope
-   before running it, and run it on a tree current with `origin/main`.
+4. **`ff` is an org-wide wave.** It fast-forwards EVERY pin this repo declares onto its branch
+   tip, so read its scope before running it, and run it on a tree current with `origin/main`.
 5. **A wave is ff → init → verify, with no other git command in that worktree** while it runs:
    the wave holds the worktree's index.
 6. **Pin only merged commits.** A pin is the tip of the branch its `.gitmodules` entry
@@ -62,8 +62,9 @@ the gates read. `CHARLY_INIT_PATHS=<a,b>` adds named paths; `CHARLY_INIT_MODE=al
 **Move the pins** (after a producer merged, or to catch up)
 
 1. `git fetch origin` and confirm the worktree is at `origin/main` plus your branch.
-2. `./charly/bin/charly task ff` — it fetches, fast-forwards every checkout that exists, stages
-   every gitlink, and advances a path with no checkout in the index. It commits nothing and
+2. `./charly/bin/charly task ff` — it fast-forwards EVERY pin this repo declares: it fetches,
+   rolls every checkout that exists, stages every gitlink, and advances a path with no
+   checkout in the index. It commits nothing and
    refuses, by name, any move that is not a fast-forward.
 3. `./charly/bin/charly task init` — brings the checkouts to the pins the index carries.
 4. `./charly/bin/charly task verify` — paste its output; it is the gate.

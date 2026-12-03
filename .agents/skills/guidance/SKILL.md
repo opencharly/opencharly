@@ -67,7 +67,8 @@ and whenever you must decide where a new fact belongs.
 6. **Regenerate what projects from it** (`/charly-internals:marketplace` for the skill corpus,
    `/charly-build:docs` for the site), and put the history of the change in the PR body.
 
-Rewriting an existing body of guidance follows `references/rewrite-recipe.md`.
+Rewriting an existing body of guidance follows `references/rewrite-recipe.md`; reviewing a
+reader-facing page follows `references/review.md`.
 
 ## When it goes wrong
 
@@ -88,3 +89,5 @@ Rewriting an existing body of guidance follows `references/rewrite-recipe.md`.
 - `references/readme-standard.md` — step 2, for a README.
 - `references/cold-read.md` — step 5.
 - `references/rewrite-recipe.md` — when rewriting existing guidance.
+- `references/review.md` — when reviewing prose someone else, or you, wrote: the cold reader
+  and the mechanical checks.
