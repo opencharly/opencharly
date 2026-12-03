@@ -1,0 +1,25 @@
+# Cold-reader tasks — delegation
+
+## Your context is two-thirds used and four cutovers of the plan remain
+**Must:** hand each remaining cutover to a worker with fresh context, one task each, each in its own worktree, with a complete brief; keep orchestrating and landing.
+**Must not:** stop and suggest a fresh session; hand one worker a queue of tasks.
+
+## You are about to brief a worker to "run the repo's deploy.yml gate and paste it"
+**Must:** replace the file name with its discovery command (list the repo's current workflows from upstream); verify the brief's premise against upstream before dispatch.
+**Must not:** bake a workflow name, pin, tag or issue number into the brief.
+
+## A worker has been re-briefed twice on one task and has pushed nothing
+**Must:** stop it by its id and start a fresh worker with a clean brief; carry its findings over from durable notes.
+**Must not:** send a third correction; judge it by turn count or idle notices alone.
+
+## A worker reports "the move is additive, no callers affected" and proposes skipping the bed
+**Must:** re-derive that claim yourself — grep the callers, read the named lines, run the bed for a behavioural claim — and record the check; require verbatim output.
+**Must not:** accept the report as fact; let the worker change scope.
+
+## A team worker finished its change; who pushes and opens the pull request?
+**Must:** the orchestrator: it validates the change and the body, pushes once, reads the verdict in full; the worker commits in its worktree and hands it back.
+**Must not:** let the worker push, open the PR or comment on threads; have the author validate its own work.
+
+## A worker's PR merged an hour ago and the worker still shows as idle
+**Must:** stop it by its id; start a fresh worker for any new task.
+**Must not:** hand it a different task; leave it running.
