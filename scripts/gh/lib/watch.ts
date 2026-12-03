@@ -432,6 +432,12 @@ export interface EventOptions {
   landMin: number;
   /** This session's harness session id: a comment whose footer names it never wakes its author. */
   selfSession: string;
+  /**
+   * The item is this session's OWN (it claimed it, or opened it). Its quiet is the session's
+   * own working time, and a session cannot take over from itself — so `stall`, the takeover
+   * signal, is never raised for it.
+   */
+  own?: boolean;
 }
 
 /** Whether an item is open, unmerged and has had no update for `stallMin` minutes at time `at`. */
@@ -513,6 +519,7 @@ export function watchEvent(
   }
   if (
     events.has("stall") &&
+    !opts.own &&
     isStalled(cur, opts.nowEpoch, opts.stallMin) &&
     !isStalled(seed, seed.observedEpoch, opts.stallMin)
   ) {
@@ -604,12 +611,22 @@ export function armReport(it: Item, cur: Snap): string {
  * DIRTY merge state, a failing check on the head, a PASS that is not landing, or an item that
  * is already stalled. It wakes the FIRST arm once; a re-arm passes `armWake: false`.
  */
-export function armNotable(snap: Snap, opts: { nowEpoch: number; landMin: number; stallMin: number }): boolean {
+export function armNotable(
+  snap: Snap,
+  opts: { nowEpoch: number; landMin: number; stallMin: number; events?: Set<string>; own?: boolean },
+): boolean {
+  // A state reported at arm is the arm-time form of an EVENT, so it is reported only for an
+  // event the watch selected: a watch narrowed to `merged` is not ended by a quiet item.
+  const wants = (e: WatchEventName) => !opts.events || opts.events.has(e);
   const cls = classify(snap);
-  if (cls === "BLOCK" || cls === "INCONCLUSIVE") return true;
-  if (isStalled(snap, opts.nowEpoch, opts.stallMin)) return true;
+  if (wants("verdict") && (cls === "BLOCK" || cls === "INCONCLUSIVE")) return true;
+  if (wants("stall") && !opts.own && isStalled(snap, opts.nowEpoch, opts.stallMin)) return true;
   if (!snap.isPr || snap.merged || snap.state !== "open") return false;
-  return AUTHOR_MERGE_STATES.has(snap.mergeState) || snap.failingChecks.length > 0 || !!landingState(snap, opts);
+  return (
+    (wants("merge") && AUTHOR_MERGE_STATES.has(snap.mergeState)) ||
+    (wants("checks") && snap.failingChecks.length > 0) ||
+    (wants("landing") && !!landingState(snap, opts))
+  );
 }
 
 /** A fired event plus the seed/observation that produced it. */
@@ -633,6 +650,8 @@ export interface PollOptions extends ObserveOptions {
   stallMin: number;
   landMin: number;
   selfSession: string;
+  /** The keys of the items this session owns (see `EventOptions.own`). */
+  ownKeys?: Set<string>;
 }
 
 /**
@@ -650,7 +669,7 @@ export async function pollOnce(
   for (const it of items) {
     const cur = snaps.get(it.key) ?? emptySnap();
     const seed = seeds.get(it.key);
-    const evOpts = { nowEpoch: now, stallMin: opts.stallMin, landMin: opts.landMin, selfSession: opts.selfSession };
+    const evOpts = { nowEpoch: now, stallMin: opts.stallMin, landMin: opts.landMin, selfSession: opts.selfSession, own: opts.ownKeys?.has(it.key) };
     const ev = seed ? watchEvent(seed, cur, opts.events, evOpts) : null;
     seeds.set(it.key, cur);
     if (ev && !fire) {
@@ -698,6 +717,8 @@ export interface RunOptions {
   landMin: number;
   /** This session's harness session id; its own comments never wake it ("" = none known). */
   selfSession: string;
+  /** The keys of the items this session owns: they never raise `stall`. */
+  ownKeys?: Set<string>;
   workflow: string;
   check: string;
   /** 0 = no timeout. */
@@ -750,10 +771,12 @@ export async function runWatch(items: Item[], opts: RunOptions): Promise<RunResu
   }
   opts.onArm?.(reports);
   const now = nowEpoch();
-  const evOpts = { nowEpoch: now, stallMin: opts.stallMin, landMin: opts.landMin, selfSession: opts.selfSession };
+  const base = { nowEpoch: now, stallMin: opts.stallMin, landMin: opts.landMin, selfSession: opts.selfSession };
+  const optsFor = (key: string) => ({ ...base, own: opts.ownKeys?.has(key), events: opts.events });
   for (const it of items) {
     const snap = seeds.get(it.key);
     if (!snap) continue;
+    const evOpts = optsFor(it.key);
     const ev = watchEvent(snap, snap, opts.events, evOpts);
     if (ev) {
       return {
@@ -764,7 +787,7 @@ export async function runWatch(items: Item[], opts: RunOptions): Promise<RunResu
       };
     }
   }
-  if (opts.armWake !== false && reports.some((r) => armNotable(r.snap, evOpts))) {
+  if (opts.armWake !== false && reports.some((r) => armNotable(r.snap, optsFor(r.item.key)))) {
     return { fire: null, reports, armFired: true, timedOut: false };
   }
   const start = Date.now();
@@ -787,6 +810,7 @@ export async function runWatch(items: Item[], opts: RunOptions): Promise<RunResu
         stallMin: opts.stallMin,
         landMin: opts.landMin,
         selfSession: opts.selfSession,
+        ownKeys: opts.ownKeys,
       });
     } catch (err) {
       if (err instanceof RateLimitedError) return { ...none, reports, rateLimited: err };

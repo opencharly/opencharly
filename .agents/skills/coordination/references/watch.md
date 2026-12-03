@@ -1,0 +1,70 @@
+# The ONE watcher
+
+A session is woken only when a background command finishes. So each wait is one finite run of
+the watcher: it exits the moment GitHub carries anything new about what the session owns, and
+its exit is the wake.
+
+## The watch set
+
+`node scripts/gh/cli.ts owned` derives it from the threads themselves, and `watch --owned` arms
+over it:
+
+1. every issue you claimed or are assigned — with or without a PR;
+2. every PR you opened;
+3. every issue those PRs close;
+4. every thread you posted a wait or a hold on.
+
+Add a blocker or a thread you only asked a question on by naming it:
+`watch --owned <owner>/<repo>#<n>`. A watch armed over named items alone reports every owned
+item it leaves out.
+
+## The loop
+
+1. **Arm** before the wait, as the harness's managed background command — never `&`, `nohup`
+   or `disown`: a detached process wakes no one. No `--events`: every event is the default,
+   because the one question a narrowed watch gets wrong is which event matters.
+2. **Wake**: the one output line names what changed and carries the item's full state.
+3. **Act** — the table below — and answer on the thread.
+4. **Re-arm in the same turn** with `--no-arm-wake`, so a state already reported does not wake
+   you again. Arming the same watch replaces the running one. The owned set is re-derived at
+   every arm, so the list follows the work.
+
+One watcher per session: `pgrep -fa '^node .*scripts/gh/cli\.ts watch'` shows exactly one.
+A bed or a long command is not a watch item — it is its own managed background job, its exit
+status captured; a file, log or stream is the harness's monitor.
+
+## What each wake drives
+
+| Wake | The ONE action |
+|---|---|
+| `MERGED` | Proceed to close-out; tell the thread that waited on it |
+| `CLOSED` (a PR) | It did not land: find its successor |
+| `CLOSED` (an issue) | Read its closing comment for the resolution or where the work went |
+| `VERDICT … PASS` | Nothing to fix; keep watching until `MERGED` |
+| `VERDICT … BLOCK` | Read the whole review comment and every new comment; RCA; fix everything in one commit (`/charly-internals:git-workflow`) |
+| `VERDICT … INCONCLUSIVE` | No code finding: classify the cause from its diagnostics (`/charly-internals:git-workflow`, verdicts) |
+| `MERGE … BEHIND` / `DIRTY` | Take the base in as ONE local act: merge, re-gate, re-key the body, push once |
+| `MERGE … auto-merge DISARMED` | Read the PR and its checks: something removed the arm |
+| `CHECKS` | Read the failing run in full; fix it, or RCA it if it is not your change's |
+| `COMMENT` | Read the comment in full and answer on its thread — before any other work |
+| `LANDING` | A PASS that does not merge: one empty re-trigger commit, the body re-keyed to it |
+| `STALL` | A takeover candidate: `takeover.md` |
+| `TIMEOUT` | Your own deadline passed: act on it (the takeover, the operator question) |
+| `ARM` | The item already needed you when you armed: act as for its state |
+
+A wake that starts a new turn is an ADDITION to the ledger, never a reset
+(`/charly-internals:session`).
+
+## A wait with a deadline
+
+A wait that ends at a known time — a takeover window, a reply you asked for — is armed with
+`--timeout <seconds>`; its `TIMEOUT` line is the wake. `STALL` does not measure your window: it
+keys on the item's last update, which any other session's comment moves.
+
+## Reading state without waiting
+
+`node scripts/gh/cli.ts status <item>…` prints the same full state line once. The watcher
+polls every five minutes and refuses a shorter interval, so when you need the state now, read
+it once; a loop of reads is the poll the watcher replaces.
+
+Flags, events and exit codes: `node scripts/gh/cli.ts --help`.

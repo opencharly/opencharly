@@ -1,0 +1,61 @@
+# The verbs and the footer
+
+## The footer
+
+```markdown
+*Agent: `<slug>` · <Harness> session `<session-id>`*
+*Assisted-by: <Harness> <Provider Full Model Name> (<confidence>)*
+```
+
+- **slug** — a stable kebab-case name for the WORK, never the harness or the account. It is
+  who is doing the work, and what `owned`, `inbox` and `closeout` key on.
+- **session id** — the harness's own id for the session: how a reader resumes or inspects it.
+- A worker's footer names its parent: `*Agent: `<slug>` (subagent of `<parent-slug>`) · …*`.
+  Its claims, blocks and hand-overs are addressed to the accountable parent.
+- A commit carries the same two lines as plain trailers, `Agent:` directly before
+  `Assisted-by:`. In a PR body the `Assisted-by:` line is the final line.
+- A body written by a model-free generator names the automation and its runner instead:
+  `*Agent: `<workflow>` · GitHub Actions session `<run-id>`*` and
+  `*Assisted-by: GitHub Actions <runner> (<confidence>)*`. Human-only work carries neither line.
+
+`node scripts/gh/cli.ts footer --agent <slug> --model "<model>" --confidence "<tier>"` prints
+it; `comment` and `issue` append it themselves. It is never typed by hand.
+
+## The nine verbs
+
+A coordination comment's first non-blank line is exactly one of these, upper-case; the next
+line may name the addressee as ``to: `<slug>` `` (`--to`). `cli.ts comment` refuses a comment
+that lacks what its verb needs.
+
+| Verb | Says | Must carry |
+|---|---|---|
+| `CLAIM` | I take this scope, before branching | the slice |
+| `OWNING` | I am the standing owner of this live scope | — |
+| `HANDING OVER` | I pass the scope to a named slug | `--to`, the state and the next step |
+| `TAKING OVER` | I assume an unowned or window-expired scope | `authority: hand-off \| operator \| window-expired` |
+| `WAITING` | this scope waits on another | `--on` the other thread; what I need, what unblocks it |
+| `HOLDING` | this scope holds another up | `--on` the other thread; what I hold, when it clears |
+| `CLEARED` | the wait is over | who cleared it, what landed |
+| `STATUS` | progress, no change of authority | head, done, next, when the next update is due |
+| `RESOLVED` | the scope is done | the merged or superseding PR, and its tag |
+
+The set is closed. A comment that opens with any other word is not a coordination comment, and
+no tool counts it as one.
+
+## Who owns a scope
+
+- The owner is whoever posted the latest `CLAIM`, `OWNING` or `TAKING OVER` on it, until a
+  `HANDING OVER` or `RESOLVED` releases it. The assignee field mirrors it; labels never do.
+- Relaying another session's status is not a claim: a claim needs the verb.
+- You push to a branch or PR another slug owns only after a `HANDING OVER` addressed to you, a
+  `TAKING OVER` you posted with its authority, or the operator's authorization.
+- A claim obliges you to produce or hand over: an artifact, or `HANDING OVER` with the reason.
+  "Still investigating" past the window is a silent block.
+
+## What a good block comment contains
+
+Your slug; the exact file, gitlink, pin or tag you need; the change that unblocks you; the
+evidence; the dependency chain and the order in which it clears (producer legs → consumer →
+corpus). When the tag you waited for lands, say so on the waiting thread. The validator reads
+every comment on a PR as input to its verdict, so the thread is also the record the next
+reviewer judges.

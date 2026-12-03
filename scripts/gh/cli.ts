@@ -193,9 +193,14 @@ async function cmdWatch(argv: string[], out: (s: string) => void, err: (s: strin
   const explicit = pos.length || flags.owned !== "1" ? items(pos) : [];
   const me = meFrom(flags);
   let its = explicit;
+  // What the session owns OUTRIGHT never raises `stall`: its quiet is the session's own working
+  // time. A thread it only waits or holds on is someone else's, and its stall still matters.
+  const ownKeys = new Set<string>();
   if (flags.owned === "1" || me.agent) {
     try {
-      const mine = toItems((await readOwned(flags.org ?? DEFAULT_ORG, me, err)).owned.map((o) => o.key));
+      const owned = (await readOwned(flags.org ?? DEFAULT_ORG, me, err)).owned;
+      for (const o of owned) if (o.why.some((w) => w === "claimed" || w === "pr" || w === "closes")) ownKeys.add(o.key);
+      const mine = toItems(owned.map((o) => o.key));
       const have = new Set(explicit.map((i) => i.key));
       const missing = mine.filter((i) => !have.has(i.key));
       if (flags.owned === "1") its = [...explicit, ...missing];
@@ -232,6 +237,7 @@ async function cmdWatch(argv: string[], out: (s: string) => void, err: (s: strin
       stallMin,
       landMin,
       selfSession,
+      ownKeys,
       workflow,
       check,
       timeoutSec,
@@ -259,7 +265,7 @@ async function cmdWatch(argv: string[], out: (s: string) => void, err: (s: strin
     }
     if (res.armFired) {
       const now = Math.floor(Date.now() / 1000);
-      for (const r of res.reports) if (armNotable(r.snap, { nowEpoch: now, landMin, stallMin })) out(r.line);
+      for (const r of res.reports) if (armNotable(r.snap, { nowEpoch: now, landMin, stallMin, events, own: ownKeys.has(r.item.key) })) out(r.line);
       return EXIT.OK;
     }
     if (res.timedOut) {

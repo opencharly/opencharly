@@ -103,10 +103,12 @@ if (argv.includes("--self-test")) {
     ["an UNKNOWN merge state fires LANDING", W, (s) => s.replace('if (!cur.mergeState || cur.mergeState === "unknown") return "";', "")],
     ["stall re-fires on every re-arm (no transition)", W, (s) => s.replace("!isStalled(seed, seed.observedEpoch, opts.stallMin)", "true")],
     ["a PASS that never lands never wakes (#309)", W, (s) => s.replace("if (opts.nowEpoch - cur.checkCompletedEpoch < opts.landMin * 60) return \"\";", "return \"\";")],
-    ["only a verdict wakes at arm", W, (s) => s.replace("return AUTHOR_MERGE_STATES.has(snap.mergeState) || snap.failingChecks.length > 0 || !!landingState(snap, opts);", "return false;")],
+    ["only a verdict wakes at arm", W, (s) => s.replace('(wants("merge") && AUTHOR_MERGE_STATES.has(snap.mergeState)) ||\n    (wants("checks") && snap.failingChecks.length > 0) ||\n    (wants("landing") && !!landingState(snap, opts))', "false")],
     ["the default is a narrow event set again", W, (s) => s.replace('export const DEFAULT_EVENTS = EVENT_NAMES.join(",");', 'export const DEFAULT_EVENTS = "verdict,merged,closed";')],
     ["an issue's close reads as a PR's (#1423)", W, (s) => s.replace('if (isPr) return "closed without merging', 'if (true) return "closed without merging')],
     ["the issue's state reason is never read (#1423)", W, (s) => s.replace("issue(number: $n${i}) { state stateReason updatedAt", "issue(number: $n${i}) { state updatedAt")],
+    ["an own item raises STALL", "scripts/gh/lib/watch.ts", (s) => s.replace("    !opts.own &&\n", "").replace('wants("stall") && !opts.own &&', 'wants("stall") &&')],
+    ["the arm wake ignores the event selection (#1434)", "scripts/gh/lib/watch.ts", (s) => s.replace("const wants = (e: WatchEventName) => !opts.events || opts.events.has(e);", "const wants = (_e: WatchEventName) => true;")],
     ["a claimed issue with no PR is not owned", "scripts/gh/lib/owned.ts", (s) => s.replace('add(t, "claimed");', "void t;")],
     ["the issues an own PR closes are not owned", "scripts/gh/lib/owned.ts", (s) => s.replace('for (const c of t.closes) if (c.state === "open") add(c, "closes");', "")],
     ["a wait is never owned", "scripts/gh/lib/owned.ts", (s) => s.replace('if (block === "WAITING") add(t, "waiting");', "")],
@@ -311,6 +313,14 @@ const CLI = join(root, "scripts/gh/cli.ts");
   eq(W.watchEvent(snap({ updatedEpoch: quietSince, observedEpoch: nowS - 120 }), snap({ updatedEpoch: quietSince }), W.parseEvents(undefined), evOpts), "stall", "an item that crosses the stall window while watched wakes STALL");
   eq(W.watchEvent(snap({ updatedEpoch: quietSince }), snap({ updatedEpoch: quietSince }), W.parseEvents(undefined), evOpts), null, "an item already stalled does not re-fire STALL on a re-arm (no alarm without a clearing condition)");
   expect(W.armNotable(snap({ updatedEpoch: quietSince }), evOpts), "armNotable: an item already stalled at arm is reported once by the ARM wake");
+  // the arm wake is the arm-time form of an EVENT: it honours the selection, and an item the
+  // session owns never raises the takeover signal (opencharly/opencharly#1434)
+  expect(!W.armNotable(snap({ updatedEpoch: quietSince }), { ...evOpts, events: W.parseEvents("merged") }), "armNotable: a quiet item does not end a watch narrowed to `merged` (#1434)");
+  expect(!W.armNotable(done("1", "failure"), { ...evOpts, events: W.parseEvents("merged") }) && W.armNotable(done("1", "failure"), { ...evOpts, events: W.parseEvents("verdict") }),
+    "armNotable: a BLOCK at arm wakes only a watch that selected `verdict`");
+  expect(!W.armNotable(snap({ updatedEpoch: quietSince }), { ...evOpts, own: true }), "armNotable: a quiet item the session OWNS is not a takeover candidate");
+  eq(W.watchEvent(snap({ updatedEpoch: quietSince, observedEpoch: nowS - 120 }), snap({ updatedEpoch: quietSince }), W.parseEvents(undefined), { ...evOpts, own: true }), null,
+    "an item the session owns never raises STALL — a session cannot take over from itself");
 
   // arm — anything that already needs the author wakes at arm
   expect(W.armNotable(done("1", "failure"), evOpts) && !W.armNotable(pass(), evOpts), "armNotable: a BLOCK at arm needs action, a fresh PASS does not");
@@ -392,6 +402,7 @@ const server = createServer((req, res) => {
           },
           issue: null,
         };
+        if (s.issue) data[`i${n}`] = { pullRequest: null, issue: { state: s.issue.state, stateReason: s.issue.stateReason ?? null, updatedAt: s.issue.updatedAt, comments: { nodes: s.issue.comments ?? [] } } };
       }
       return json({ data });
     }
@@ -816,6 +827,16 @@ try {
     "watch --owned arms over every owned item");
   r = await cli(["watch", "--interval", "1", "--timeout", "5", "acme/widget#20", ...meArgs]);
   expect(/acme\/widget#10 is owned by this session and is NOT in this watch/.test(r.err), "a watch over named items names each owned item it leaves out");
+  // a claimed issue is quiet while its code is written: it must not end the watch at arm
+  search = () => [node("Issue", 10, { assignees: ["tester"], updatedAt: "2026-01-01T00:00:00Z", comments: [cm(1, `CLAIM\n\nmine\n\n${mineF}`)] })];
+  scenario = () => ({ issue: { state: "OPEN", updatedAt: "2026-01-01T00:00:00Z" } });
+  r = await cli(["watch", "--owned", "--interval", "1", "--timeout", "3", ...meArgs]);
+  expect(r.code === 4 && /^TIMEOUT/.test(r.out), "watch --owned over a quiet claimed issue waits — its own quiet is not a stall (#1434)");
+  r = await cli(["watch", "--interval", "1", "--timeout", "3", "acme/widget#10"]);
+  expect(r.code === 0 && /^ARM {6}acme\/widget#10  state=open/.test(r.out), "the same quiet issue, watched as someone else's, wakes at arm as a takeover candidate");
+  r = await cli(["watch", "--events", "merged", "--interval", "1", "--timeout", "3", "acme/widget#10"]);
+  expect(r.code === 4, "a watch narrowed to `merged` is not ended by a quiet item (#1434)");
+  scenario = () => ({});
   search = () => [];
   r = await cli(["watch", "--owned", ...meArgs]);
   expect(r.code === 5 && /nothing to watch/.test(r.err), "watch --owned with nothing owned and nothing named is refused (exit 5)");
