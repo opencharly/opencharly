@@ -34,10 +34,6 @@
 	path = distro-ubuntu
 	url = https://github.com/opencharly/distro-ubuntu.git
 	branch = main
-[submodule "charly-alpine"]
-	path = charly-alpine
-	url = https://github.com/opencharly/charly-alpine.git
-	branch = main
 [submodule "charly-arch"]
 	path = charly-arch
 	url = https://github.com/opencharly/charly-arch.git
@@ -49,10 +45,6 @@
 [submodule "charly-fedora"]
 	path = charly-fedora
 	url = https://github.com/opencharly/charly-fedora.git
-	branch = main
-[submodule "charly-openwrt"]
-	path = charly-openwrt
-	url = https://github.com/opencharly/charly-openwrt.git
 	branch = main
 [submodule "charly-ubuntu"]
 	path = charly-ubuntu
@@ -134,18 +126,9 @@
 	path = layer-python
 	url = https://github.com/opencharly/layer-python.git
 	branch = main
-[submodule "layer-gemini"]
-	path = layer-gemini
-	url = https://github.com/opencharly/layer-gemini.git
-	branch = main
 [submodule "layer-asciinema"]
 	path = layer-asciinema
 	url = https://github.com/opencharly/layer-asciinema.git
-	branch = main
-
-[submodule "layer-blogwatcher"]
-	path = layer-blogwatcher
-	url = https://github.com/opencharly/layer-blogwatcher.git
 	branch = main
 
 [submodule "layer-build-toolchain"]
@@ -273,11 +256,6 @@
 	url = https://github.com/opencharly/layer-examplebuilder-consumer.git
 	branch = main
 
-[submodule "layer-forgecode"]
-	path = layer-forgecode
-	url = https://github.com/opencharly/layer-forgecode.git
-	branch = main
-
 [submodule "layer-gh"]
 	path = layer-gh
 	url = https://github.com/opencharly/layer-gh.git
@@ -301,11 +279,6 @@
 [submodule "layer-gocryptfs"]
 	path = layer-gocryptfs
 	url = https://github.com/opencharly/layer-gocryptfs.git
-	branch = main
-
-[submodule "layer-gogcli"]
-	path = layer-gogcli
-	url = https://github.com/opencharly/layer-gogcli.git
 	branch = main
 
 [submodule "layer-google-cloud"]
@@ -408,16 +381,6 @@
 	url = https://github.com/opencharly/pod-ollama.git
 	branch = main
 
-[submodule "layer-oracle"]
-	path = layer-oracle
-	url = https://github.com/opencharly/layer-oracle.git
-	branch = main
-
-[submodule "layer-ordercli"]
-	path = layer-ordercli
-	url = https://github.com/opencharly/layer-ordercli.git
-	branch = main
-
 [submodule "pod-os-layer"]
 	path = pod-os-layer
 	url = https://github.com/opencharly/pod-os-layer.git
@@ -493,19 +456,9 @@
 	url = https://github.com/opencharly/layer-rust.git
 	branch = main
 
-[submodule "layer-sag"]
-	path = layer-sag
-	url = https://github.com/opencharly/layer-sag.git
-	branch = main
-
 [submodule "layer-sherpa-onnx"]
 	path = layer-sherpa-onnx
 	url = https://github.com/opencharly/layer-sherpa-onnx.git
-	branch = main
-
-[submodule "layer-songsee"]
-	path = layer-songsee
-	url = https://github.com/opencharly/layer-songsee.git
 	branch = main
 
 [submodule "layer-sqlite"]
@@ -566,11 +519,6 @@
 [submodule "layer-vscode"]
 	path = layer-vscode
 	url = https://github.com/opencharly/layer-vscode.git
-	branch = main
-
-[submodule "layer-wacli"]
-	path = layer-wacli
-	url = https://github.com/opencharly/layer-wacli.git
 	branch = main
 
 [submodule "pod-web-layer"]
@@ -643,10 +591,6 @@
 	path = layer-google-cloud-npm
 	url = https://github.com/opencharly/layer-google-cloud-npm.git
 	branch = main
-[submodule "layer-himalaya"]
-	path = layer-himalaya
-	url = https://github.com/opencharly/layer-himalaya.git
-	branch = main
 [submodule "pod-immich"]
 	path = pod-immich
 	url = https://github.com/opencharly/pod-immich.git
@@ -702,10 +646,6 @@
 [submodule "layer-container-nesting"]
 	path = layer-container-nesting
 	url = https://github.com/opencharly/layer-container-nesting.git
-	branch = main
-[submodule "pod-hermes-full"]
-	path = pod-hermes-full
-	url = https://github.com/opencharly/pod-hermes-full.git
 	branch = main
 [submodule "layer-hermes-playwright"]
 	path = layer-hermes-playwright
@@ -1079,18 +1019,6 @@
 	path = plugin-wl
 	url = https://github.com/opencharly/plugin-wl.git
 	branch = main
-[submodule "layer-punktfunk"]
-	path = layer-punktfunk
-	url = https://github.com/opencharly/layer-punktfunk.git
-	branch = main
-[submodule "plugin-punktfunk"]
-	path = plugin-punktfunk
-	url = https://github.com/opencharly/plugin-punktfunk.git
-	branch = main
-[submodule "layer-punktfunk-client"]
-	path = layer-punktfunk-client
-	url = https://github.com/opencharly/layer-punktfunk-client.git
-	branch = main
 [submodule "plugin-mise"]
 	path = plugin-mise
 	url = https://github.com/opencharly/plugin-mise.git
@@ -1222,14 +1150,6 @@
 [submodule "plugin-example-require"]
 	path = plugin-example-require
 	url = https://github.com/opencharly/plugin-example-require.git
-	branch = main
-[submodule "plugin-cua"]
-	path = plugin-cua
-	url = https://github.com/opencharly/plugin-cua.git
-	branch = main
-[submodule "layer-cua"]
-	path = layer-cua
-	url = https://github.com/opencharly/layer-cua.git
 	branch = main
 [submodule "plugin-task"]
 	path = plugin-task
