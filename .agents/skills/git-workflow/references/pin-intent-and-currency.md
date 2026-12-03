@@ -66,6 +66,13 @@ git config -f .gitmodules submodule.<path>.branch main
 
 ### The states, and what each obliges
 
+The **fails?** column is the judgement of a pin a change MOVED, and of every pin when no scope is
+set (`charly task pins --param MODE=currency`). `charly task verify` passes `changed_since:
+origin/main` (opencharly/opencharly#1417), and under it a NOT-CURRENT state — `behind`, a
+`blocked-by` that names a leg, `not-on-the-served-line` — on a pin the change did NOT move is
+REPORTED, never failed. A STRUCTURAL state (`unmerged`, `pin-mismatch`, `unpinned`,
+`no-source-pin`, `ref-not-served`) fails in every scope.
+
 | state | fails? | what it means, and what it obliges |
 |---|---|---|
 | `cur` | no | the recorded gitlink IS the tip its intent names. Obliges nothing. |

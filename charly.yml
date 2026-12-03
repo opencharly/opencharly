@@ -594,9 +594,10 @@ verify:
       # CHANGE MOVED — it FAILS on a `behind` pin or on a `blocked-by` that names a leg. A pin
       # the change did not move is REPORTED when it is behind, never failed (changed_since
       # below): the umbrella tracks `main`, so the org's lag is a finding for the pin wave, whose
-      # remedy is `charly task ff`. The one non-failure of every scope is a pin whose ancestry
-      # cannot be judged at all (`differs (no checkout to judge ancestry)`), reported rather
-      # than guessed at.
+      # remedy is `charly task ff`. In EVERY scope, a pin whose ancestry cannot be judged at all
+      # (`differs (no checkout to judge ancestry)`) is also reported rather than guessed at, and
+      # a STRUCTURAL failure (a pin ahead of the tip, or two sides that disagree) fails whether
+      # or not the change moved it.
       - check: every pin this change MOVED is CURRENT — each moved gitlink is the tip of the branch its intent names, and a behind pin the change did not move is reported (the question the consistency half below does not answer)
         # CURRENCY asks every remote what they serve: measured 4m00s–5m15s on
         # 2026-10-23, umbrella trees f2c7db1 and 4f0777a, so the hop's attempt

@@ -804,9 +804,11 @@ not a failure.
   the tip its branch declares fails `charly task verify` when the change moved it; so does a
   `blocked-by`, which names the producer leg that must advance first. A behind pin the change did
   not move is REPORTED, not failed: the org moving on while a change is gated is the pin wave's job
-  (opencharly/opencharly#1417), and `charly task pins --param MODE=currency` judges every pin. A pin *ahead* of the tip, or one whose two sides disagree, fails too. The one
-  non-failure is a pin whose ancestry cannot be judged at all — no checkout and no local objects —
-  which is reported, never guessed at.
+  (opencharly/opencharly#1417), and `charly task pins --param MODE=currency` judges every pin. A pin
+  *ahead* of the tip, or one whose two sides disagree, is a STRUCTURAL failure and fails whether or
+  not the change moved it. Two states are reported, never failed: a not-current pin the change did
+  not move (above), and a pin whose ancestry cannot be judged at all — no checkout and no local
+  objects — which is reported, never guessed at.
 - **No tag is consulted.** A pin is at a branch tip, not at a release tag; whether a merge landed
   tagged is the release workflow's business, not this repo's.
 
