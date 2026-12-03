@@ -88,11 +88,34 @@ export function proseLines(text) {
   return out;
 }
 
+/**
+ * The sections that hold MEASURED figures a committed gate re-derives. A reading is data, and
+ * its date is part of the datum — a figure with no date is the weaker statement — so the date
+ * and the "measured on" form are allowed there and nowhere else. Every other class still binds.
+ */
+export const MEASURED_SECTIONS = { "README.md": ["How big the clone is"] };
+const READING_KEYS = new Set(["a date", "an incident report"]);
+
+/** The 1-based line numbers of a file's registered measured sections. */
+export function measuredLines(rel, text) {
+  const names = MEASURED_SECTIONS[rel] ?? [];
+  const inside = new Set();
+  let depth = 0;
+  text.split("\n").forEach((line, i) => {
+    const h = /^(#{1,6}) (.+)$/.exec(line);
+    if (h) depth = names.includes(h[2].trim()) ? h[1].length : depth && h[1].length <= depth ? 0 : depth;
+    if (depth) inside.add(i + 1);
+  });
+  return inside;
+}
+
 export function historyFindings(rel, text) {
   const out = [];
+  const measured = measuredLines(rel, text);
   for (const { n, line } of proseLines(text)) {
     const bare = stripMentions(line);
     for (const [what, re] of HISTORY_KEYS) {
+      if (measured.has(n) && READING_KEYS.has(what)) continue;
       if (re.test(bare)) {
         out.push(`${rel}:${n}: ${what} — guidance describes what IS; history belongs in the PR body: ${line.trim().slice(0, 100)}`);
         break;
@@ -304,6 +327,10 @@ function selfTest() {
 
   // present-state
   clean("present-state", { "AGENTS.md": "# r — agent rules\n\nA body edit does not re-run the gate, because the ruleset acts only on push events.\n" }, "present-state: a present fact with its reason passes");
+  clean("present-state", { "README.md": "# r\n\n## Set up\n\n### How big the clone is\n\nEvery figure was measured on this machine on 2026-10-22.\n" }, "present-state: a dated reading inside a registered measured section passes");
+  fires("present-state", { "README.md": "# r\n\n## Set up\n\n### How big the clone is\n\nThe table formerly lived elsewhere.\n" }, /a history verb/, "present-state: a measured section still may not tell history");
+  fires("present-state", { "README.md": "# r\n\n## Set up\n\n### How big the clone is\n\nx\n\n### Next\n\nThe mode shipped 2026-10-23.\n" }, /a date/, "present-state: the allowance ends at the next heading");
+  fires("present-state", { "AGENTS.md": "# r — agent rules\n\n### How big the clone is\n\nMeasured on 2026-10-22.\n" }, /a date|an incident report/, "present-state: a file with no registered section gets no allowance");
   for (const [line, what] of [
     ["Measured on the wave of 20: five pins lagged.", "an incident report"],
     ["The mode shipped 2026-10-23.", "a date"],
