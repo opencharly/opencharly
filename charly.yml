@@ -214,6 +214,61 @@ strict-policy-skill:
             - "Agent Driven Evaluation (ADE) / `charly box feature run` / `charly check feature run` / `charly feature list/pending/validate` / authoring a candy's `plan:` + `description:` string / the agent grader for `agent-check:` steps"
             - "Engineering-discipline triggers (failure surfaced / dup pattern / ad-hoc fix tempting / \"out of scope\" framing)"
             - "Go code-quality / AGENTS.md-compliance audit / `golangci-lint` / `dupl` / duplication or dead-code check / `.golangci.yml`"
+session-skill:
+    skill:
+        name: session
+        family: internals
+        owner: opencharly-guidance
+issues-skill:
+    skill:
+        name: issues
+        family: internals
+        owner: opencharly-guidance
+coordination-skill:
+    skill:
+        name: coordination
+        family: internals
+        owner: opencharly-guidance
+spike-skill:
+    skill:
+        name: spike
+        family: internals
+        owner: opencharly-guidance
+engineering-rules-skill:
+    skill:
+        name: engineering-rules
+        family: internals
+        owner: opencharly-guidance
+evidence-skill:
+    skill:
+        name: evidence
+        family: internals
+        owner: opencharly-guidance
+umbrella-skill:
+    skill:
+        name: umbrella
+        family: internals
+        owner: opencharly-guidance
+delegation-skill:
+    skill:
+        name: delegation
+        family: internals
+        owner: opencharly-guidance
+harness-skill:
+    skill:
+        name: harness
+        family: internals
+        owner: opencharly-guidance
+bed-runs-skill:
+    skill:
+        name: bed-runs
+        family: internals
+        owner: opencharly-guidance
+guidance-skill:
+    skill:
+        name: guidance
+        family: internals
+        owner: opencharly-guidance
 design-skill:
     skill:
         name: design
@@ -1077,6 +1132,20 @@ prune:
         timeout: 30m
         prune:
           mode: "${MODE}"
+        context: [runtime]
+
+# guidance-audit — the standards for guidance (present state, skill shape, a subrepo's
+# AGENTS.md, a README), measured over the umbrella and every materialized submodule: one
+# findings row per repo. It reports and changes nothing; the umbrella's own tree is held to
+# the standards by `node scripts/check-guidance.mjs`.
+guidance-audit:
+  task:
+    description: Audit the guidance of the umbrella and every materialized submodule against the standards — one findings row per repo
+    dir: .
+    plan:
+      - run: audit every materialized repo's guidance against the standards
+        timeout: 10m
+        command: node scripts/check-guidance.mjs audit
         context: [runtime]
 
 # `charly check run check-all-beds` enumerates EVERY disposable bed in EVERY

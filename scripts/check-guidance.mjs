@@ -12,7 +12,10 @@
 //   agents-md       a SUBREPO's AGENTS.md has the standard shape and restates no org rule.
 //   readme          a README is a front door: the fixed sections, the registered footer.
 //
-// Usage: node scripts/check-guidance.mjs [present-state|skill-shape|agents-md|readme|all]
+//   audit           the four checks over the umbrella and every materialized submodule, as one
+//                   findings row per repo — the measure of what is left to conform.
+//
+// Usage: node scripts/check-guidance.mjs [present-state|skill-shape|agents-md|readme|all|audit]
 //                                        [--root <repo>] [--umbrella <dir>] [--only <skill,…>]
 //                                        [--report] [--self-test]
 //   --root      the repo to judge (default: the current directory)
@@ -26,6 +29,7 @@
 // The file set is the library's (`scripts/lib/tracked-tree.mjs`): this gate narrows what it
 // judges and does not re-answer the walk.
 
+import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync, rmSync } from "node:fs";
 import { basename, join, resolve } from "node:path";
 import { gitFixture, readTextFile, trackedFiles } from "./lib/tracked-tree.mjs";
@@ -226,6 +230,34 @@ export function run(check, root, opts = {}) {
   return out;
 }
 
+const CHECKS = ["present-state", "skill-shape", "agents-md", "readme"];
+
+/** The paths `.gitmodules` declares under `root`. */
+function submodulePaths(root) {
+  const res = spawnSync("git", ["-C", root, "config", "-f", ".gitmodules", "--get-regexp", "^submodule\\..*\\.path$"], { encoding: "utf8" });
+  return res.status === 0 ? res.stdout.split("\n").map((l) => l.split(" ")[1]).filter(Boolean).sort() : [];
+}
+
+/**
+ * One findings row per repo: the umbrella, then every submodule that is materialized. A path
+ * with no checkout is counted and named, never judged — an audit over a light tree says how
+ * much of the org it saw.
+ */
+export function audit(root) {
+  const rows = [];
+  const skipped = [];
+  const judge = (name, dir) => {
+    const counts = CHECKS.map((c) => run(c, dir, { umbrella: root }).length);
+    rows.push({ name, counts, total: counts.reduce((a, b) => a + b, 0) });
+  };
+  judge(".", root);
+  for (const p of submodulePaths(root)) {
+    if (existsSync(join(root, p, ".git"))) judge(p, join(root, p));
+    else skipped.push(p);
+  }
+  return { rows, skipped };
+}
+
 // ── self-test: every check must be able to fail ─────────────────────────────────────────
 function selfTest() {
   let fails = 0;
@@ -317,6 +349,18 @@ function selfTest() {
   fires("readme", { "README.md": umb + "\n## The org map\n\nrows\n", ".gitmodules": "", "DESIGN.md": "# d\n" }, /the umbrella README is exactly/, "readme: an umbrella README carrying another section is flagged");
   fires("readme", { "AGENTS.md": "x\n" }, /README\.md: missing/, "readme: a repo without a README is flagged", sub);
 
+  // audit — one row per repo, and an unmaterialized path is named as not judged
+  {
+    const u = tree({ "README.md": umb, ".gitmodules": '[submodule "sub"]\n\tpath = sub\n\turl = x\n[submodule "absent"]\n\tpath = absent\n\turl = y\n', "DESIGN.md": "# d\n", [README_FOOTER]: footer });
+    const subDir = gitFixture({ "README.md": "# other\n\nx\n", ".agents/skills/a/SKILL.md": "The sweep was retired.\n" }, "check-guidance-sub-");
+    made.push(subDir);
+    spawnSync("cp", ["-r", subDir, join(u, "sub")]);
+    const a = audit(u);
+    const sub = a.rows.find((r) => r.name === "sub");
+    expect(a.rows.length === 2 && a.rows[0].name === "." && a.rows[0].total === 0 && sub && sub.counts[0] === 1 && sub.counts[1] > 0 && sub.counts[3] > 0 && JSON.stringify(a.skipped) === '["absent"]',
+      "audit: judges the umbrella and each materialized submodule, and names an unmaterialized path as not judged");
+  }
+
   for (const d of made) rmSync(d, { recursive: true, force: true });
   console.log(fails ? `check-guidance --self-test: FAIL (${fails})` : "check-guidance --self-test: OK (every check can fail)");
   return fails ? 1 : 0;
@@ -332,11 +376,21 @@ function main(argv) {
   const valued = ["--root", "--umbrella", "--only"];
   const pos = argv.filter((a, i) => !a.startsWith("--") && !valued.includes(argv[i - 1]));
   const check = pos[0] ?? "all";
-  if (!["present-state", "skill-shape", "agents-md", "readme", "all"].includes(check) || pos.length > 1) {
-    console.error("usage: check-guidance.mjs [present-state|skill-shape|agents-md|readme|all] [--root <repo>] [--umbrella <dir>] [--only a,b] [--report] [--self-test]");
+  if (![...CHECKS, "all", "audit"].includes(check) || pos.length > 1) {
+    console.error("usage: check-guidance.mjs [present-state|skill-shape|agents-md|readme|all|audit] [--root <repo>] [--umbrella <dir>] [--only a,b] [--report] [--self-test]");
     return 2;
   }
   const root = resolve(flag("--root") ?? ".");
+  if (check === "audit") {
+    const { rows, skipped } = audit(root);
+    console.log(`| repo | ${CHECKS.join(" | ")} | total |`);
+    console.log(`|---|${CHECKS.map(() => "---").join("|")}|---|`);
+    for (const r of rows.filter((x) => x.total > 0)) console.log(`| ${r.name} | ${r.counts.join(" | ")} | ${r.total} |`);
+    const clean = rows.filter((x) => x.total === 0).length;
+    const sum = rows.reduce((a, r) => a + r.total, 0);
+    console.log(`check-guidance audit: ${rows.length} repo(s) judged, ${clean} clean, ${sum} finding(s); ${skipped.length} declared path(s) not materialized and NOT judged`);
+    return 0;
+  }
   const findings = run(check, root, { umbrella: resolve(flag("--umbrella") ?? root), only: flag("--only")?.split(",") });
   for (const f of findings) console.log(`  FAIL  ${f}`);
   console.log(`check-guidance ${check}: ${findings.length ? `${findings.length} finding(s)` : "OK"} — ${root}`);
