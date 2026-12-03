@@ -50,6 +50,8 @@ export interface Thread {
   authorLogin: string;
   createdEpoch: number;
   updatedEpoch: number;
+  /** When it was closed (0 while open, or when the query does not read it). */
+  closedEpoch: number;
   assignees: string[];
   labels: string[];
   comments: ThreadComment[];
@@ -221,6 +223,9 @@ export function closeoutFindings(merged: Thread[], open: Thread[], me: Me, login
     if (!pr.isPr || !isMine(footerOf(pr.body), me)) continue;
     if (pr.headBranch) out.push({ key: pr.key, what: "branch-left", detail: `remote branch ${pr.headBranch} still exists` });
     for (const iss of pr.closes) {
+      // An issue closed before the PR was opened is a reference, not something the PR resolved:
+      // GitHub links it when a closing keyword precedes it ("the closed #N"), and it owes nothing.
+      if (iss.state !== "open" && iss.closedEpoch > 0 && iss.closedEpoch < pr.createdEpoch) continue;
       if (iss.state === "open") out.push({ key: iss.key, what: "issue-open", detail: `resolved by merged ${pr.key} but still open` });
       const resolved = iss.comments.some((c) => isMine(footerOf(c.body), me) && parseVerb(c.body) === "RESOLVED");
       if (!resolved) out.push({ key: iss.key, what: "resolved-missing", detail: `no RESOLVED from this session naming merged ${pr.key}` });
@@ -296,7 +301,7 @@ const THREAD_FIELDS = `
     headRef { name }
     ${COMMENTS}
     closingIssuesReferences(first: 10) { nodes {
-      number title body state createdAt updatedAt author { login } repository { nameWithOwner }
+      number title body state createdAt updatedAt closedAt author { login } repository { nameWithOwner }
       assignees(first: 10) { nodes { login } } ${COMMENTS} } }
   }`;
 
@@ -312,6 +317,7 @@ function toThread(n: any, isPr: boolean): Thread {
     authorLogin: String(n?.author?.login ?? ""),
     createdEpoch: epoch(n?.createdAt),
     updatedEpoch: epoch(n?.updatedAt),
+    closedEpoch: epoch(n?.closedAt),
     assignees: (n?.assignees?.nodes ?? []).map((a: any) => String(a?.login ?? "")),
     labels: (n?.labels?.nodes ?? []).map((l: any) => String(l?.name ?? "")),
     comments: (n?.comments?.nodes ?? []).map((c: any) => ({
