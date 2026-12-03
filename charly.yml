@@ -369,6 +369,9 @@ pins:
       MODE:
         description: status|ff|verify|currency (the git-submodules mode) — ff fast-forwards EVERY pin this repo declares and does not commit
         default: verify
+      CHANGED_SINCE:
+        description: MODE=currency only — a ref (`origin/main`); a not-current pin this change did not move since its merge base with that ref is REPORTED, not failed (opencharly/opencharly#1417). Empty judges every pin
+        default: ""
     plan:
       - run: run git-submodules in the selected mode
         # The runner's per-attempt never-hang floor is 90s, and this verb's cost
@@ -381,6 +384,7 @@ pins:
         timeout: 30m
         git-submodules:
           mode: "${MODE}"
+          changed_since: "${CHANGED_SINCE}"
           pinned_from: charly
           # umbrella path -> its twin in the pinned charly checkout
           pin_map:
@@ -627,6 +631,37 @@ verify:
       # counts reach this task's verdict. The loss that was filed at opencharly/plugin-task#33
       # is fixed AT ITS OWNER, and this task still re-composes nothing — one verb, one
       # composition, which is what produced the contradictory counts.
+      # CURRENCY RUNS FIRST, AND FAILS ONLY ON THE PINS THIS CHANGE MOVES (opencharly/opencharly#1417,
+      # the operator's decision 2026-12-03). It is the one step whose verdict a merge ANYWHERE in the
+      # org can change, so it runs first, before the ~10-minute consistency audit; and a pin the
+      # change did not move since its merge base with `origin/main` is REPORTED when it is behind,
+      # never failed — the org moving on during a gate is the pin wave's job (a pin wave MOVES its
+      # pins, so it is still judged on every one of them). `charly task pins --param MODE=currency`
+      # judges EVERY pin, at the moment of a wave's push.
+      # The CURRENCY question, which the consistency half below does not answer: `verify`
+      # asserts that each checkout equals the gitlink the INDEX records; currency asks
+      # whether each pin is at the ref its INTENT names. A tree can be perfectly consistent
+      # while every pin is behind what its repo serves (opencharly/opencharly#621), and
+      # nothing in the gate said so.
+      #
+      # The verb answers it in the shape a control wants: it NAMES every pin that is not
+      # current and the producer-first legs that would make it current, and — for a pin THIS
+      # CHANGE MOVED — it FAILS on a `behind` pin or on a `blocked-by` that names a leg. A pin
+      # the change did not move is REPORTED when it is behind, never failed (changed_since
+      # below): the umbrella tracks `main`, so the org's lag is a finding for the pin wave, whose
+      # remedy is `charly task ff`. In EVERY scope, a pin whose ancestry cannot be judged at all
+      # (`differs (no checkout to judge ancestry)`) is also reported rather than guessed at, and
+      # a STRUCTURAL failure (a pin ahead of the tip, or two sides that disagree) fails whether
+      # or not the change moved it.
+      - check: every pin this change MOVED is CURRENT — each moved gitlink is the tip of the branch its intent names, and a behind pin the change did not move is reported (the question the consistency half below does not answer)
+        # CURRENCY asks every remote what they serve: measured 4m00s–5m15s on
+        # 2026-10-23, umbrella trees f2c7db1 and 4f0777a, so the hop's attempt
+        # carries a declared ceiling above the runner's 90s floor.
+        timeout: 15m
+        task:
+          task: pins
+          param: [MODE=currency, CHANGED_SINCE=origin/main]
+        context: [runtime]
       - check: the pin contract holds — every distro-* gitlink equals charly's own box/* gitlink (the EDGE), and every submodule is clean and checked out at its recorded gitlink (the CHECKOUT AUDIT), composed ONCE through `pins`
         # The composed run walks every checkout, so the hop's own attempt carries a
         # declared ceiling above the runner's 90s floor: a hop the floor cuts short
@@ -636,27 +671,6 @@ verify:
         task:
           task: pins
           param: [MODE=verify]
-        context: [runtime]
-      # The CURRENCY question, which the consistency half above does not answer: `verify`
-      # asserts that each checkout equals the gitlink the INDEX records; currency asks
-      # whether each pin is at the ref its INTENT names. A tree can be perfectly consistent
-      # while every pin is behind what its repo serves (opencharly/opencharly#621), and
-      # nothing in the gate said so.
-      #
-      # The verb answers it in the shape a control wants: it NAMES every pin that is not
-      # current and the producer-first legs that would make it current, and it FAILS on a
-      # `behind` pin or on a `blocked-by` that names a leg. The one non-failure is a pin whose
-      # ancestry cannot be judged at all (`differs (no checkout to judge ancestry)`), which is
-      # reported rather than guessed at — the umbrella tracks `main`, so a pin known to be
-      # behind is a finding, and `charly task ff` is its remedy.
-      - check: every pin is CURRENT — each recorded gitlink is the tip of the branch its intent names (the question the consistency half above does not answer)
-        # CURRENCY asks every remote what they serve: measured 4m00s–5m15s on
-        # 2026-10-23, umbrella trees f2c7db1 and 4f0777a, so the hop's attempt
-        # carries a declared ceiling above the runner's 90s floor.
-        timeout: 15m
-        task:
-          task: pins
-          param: [MODE=currency]
         context: [runtime]
       - check: every declared branch is either the remote default, or a branch the remote SERVES — KEPT INLINE, deliberately, because no verb owns this clause, and it is the expensive half (one git ls-remote per submodule, hence the timeout below)
         timeout: 20m

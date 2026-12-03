@@ -78,8 +78,12 @@ The one sanctioned catch-up is a fast-forward, and it is the only thing that mov
 ```sh
 charly task ff        # fast-forward EVERY pin this repo declares onto its branch tip, stage the gitlinks; commits nothing
 charly task init      # materialize the paths the wave advanced, AT their new gitlinks
-charly task verify    # judge the tree, and FAIL if any pin is still behind
+charly task verify    # judge the tree, and FAIL if a pin the wave moved is still behind
+charly task pins --param MODE=currency   # right before the push: the org may have merged since ff
 ```
+
+The last line is the one question a merge anywhere in the org can change after `ff`, so it is
+asked again, alone, at the moment of the push; a pin it reports behind is re-advanced with `ff`.
 
 Then land the wave as a PR through the org's validation chain. `ff` refuses a move that is not a
 fast-forward — a checkout carrying a local commit, or an edge whose twin is behind it — and names
@@ -87,7 +91,8 @@ the path and the direction rather than resetting it. A wave needs no full set: i
 with no checkout *in the index* and rolls a path that has one, so the two keep agreeing.
 
 Never catch up by hand: a gitlink is not edited in the index, and a submodule is not moved by
-checking out a newer commit inside it. A pin behind its branch tip fails `charly task verify`.
+checking out a newer commit inside it. `charly task verify` fails on a pin the change moved that
+is behind its branch tip, and reports a behind pin the change did not move.
 
 ### 7. Maintenance verbs
 

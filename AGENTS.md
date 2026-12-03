@@ -208,7 +208,7 @@ generated row is a defect in its skill entity's `triggers:`, fixed at the source
 | Trigger (what the user said or you're about to do) | Skill(s) to load |
 |---|---|
 | Git/`gh` workflow — `feat/` branch, commit, PR-only landing (no direct push to `main`), the `pr-validator` gate, native auto-merge + tag-on-merge CalVer, worktrees, sync-to-upstream, branch/worktree prune (`charly task prune`), cross-repo landing, claim-or-track an issue, coordination comments (`CLAIM`…`RESOLVED`), the session footer, issue labels | `/charly-internals:git-workflow` |
-| Pinning / gitlink policy — a pin tracks the branch `.gitmodules` declares, an edge tracks `charly`'s twin, a pin behind its tip FAILS / `charly task ff` / `charly task verify` | `/charly-internals:git-workflow` |
+| Pinning / gitlink policy — a pin tracks the branch `.gitmodules` declares, an edge tracks `charly`'s twin, a moved pin behind its tip FAILS / `charly task ff` / `charly task verify` | `/charly-internals:git-workflow` |
 | Filing an issue (its RCA, its `category:`+`type:`, blocking or non-blocking) | `/charly-internals:root-cause-analyzer`, `/charly-internals:strict-policy`, `/charly-internals:git-workflow` |
 | C1 — any unexpected failure, error, warning, anomaly, or doc-vs-reality divergence, before any remediation | `/charly-internals:root-cause-analyzer` |
 | An RCA has named a cause and a fix is about to be implemented / a spike round / a C2 exemption / a high-risk assumption (RDD) | `/charly-internals:strict-policy`, `/charly-internals:root-cause-analyzer`, `/charly-internals:design` |
@@ -428,7 +428,8 @@ stop — fully solved, fully upstreamed, every claim `RESOLVED`.
    stages the gitlinks, and REFUSES a move that is not a fast-forward. The `distro-*` paths are EDGES that equal `charly`'s own
    `box/*` gitlink, so `charly` advances first; a wave runs ff → init → verify with no other git
    command in that worktree. **Done when:** every pin is at the tip its intent names; `charly task
-   verify` FAILS on a pin that is behind, and no tag decides a pin's currency. *Detail:*
+   verify` FAILS on a pin the change MOVED that is behind, and REPORTS one it did not move (the org
+   moving on during a gate is the pin wave's job), and no tag decides a pin's currency. *Detail:*
    `/charly-internals:git-workflow` (`references/pin-intent-and-currency.md`).
 
 4. **Read the subrepo's own rulebook first.** *(C0)* **When:** before acting in a subrepo. **Do:**
