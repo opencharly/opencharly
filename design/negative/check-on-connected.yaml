@@ -1,0 +1,15 @@
+# rule: D-VAL-20
+# expect: on: workstation is a connected local; charly does not realize it, so it has no check instance
+workstation:
+  local:
+    description: The machine charly runs on, reached through its own shell.
+    connect: {shell: {}}
+    require: [tools]
+tools:
+  description: The jq tool, checked on a connected host.
+  package: [jq]
+  on:
+    - node: workstation
+  step:
+    - check: jq runs
+      command: jq --version

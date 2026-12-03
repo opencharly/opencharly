@@ -49,6 +49,9 @@ _refs: [
 	for n, v in _node for k, b in v if k == "pod" || k == "vm" for an, x in b if _deployFieldSet[an] == _|_ for kk, ab in x if kk == "agent" for f, r in ab if f == "from" {
 		{node: "\(n).\(an)", field: "agent.from", ref: r, want: ["box", "source"]}
 	},
+	for n, v in _node for k, b in v if k == "kubernetes" for f, r in b if f == "from" {
+		{node: n, field: "kubernetes.from", ref: r, want: ["kubernetes"]}
+	},
 	for n, v in _node for k, b in v if k == "volume" for f, r in b if f == "from" {
 		{node: n, field: "volume.from", ref: r, want: ["source", "box", "volume"]}
 	},
@@ -83,7 +86,13 @@ _refs: [
 		{node: n, field: "pipeline.stage.\(sn).pipeline", ref: r, want: ["pipeline"]}
 	},
 	for n, l in _stepList for i, e in l let st = e.value for f, o in st if f == "on" for g, r in o if g == "node" {
-		{node: n, field: "step.\(i).on.node", ref: r, want: ["pod", "vm", "local", "kubernetes"]}
+		{node: n, field: "step.\(i).on.node", ref: r, want: ["box", "pod", "vm", "local", "kubernetes"]}
+	},
+	for c in _candies for f, l in c.value if f == "on" for i, o in l for g, r in o if g == "node" {
+		{node: c.at, field: "on.\(i).node", ref: r, want: ["box", "pod", "vm", "local", "kubernetes"]}
+	},
+	for n, v in _node for k, b in v if k == "pipeline" for f, st in b if f == "stage" for sn, x in st for g, l in x if g == "candy" for r in l {
+		{node: n, field: "pipeline.stage.\(sn).candy", ref: r, want: ["candy", "box"]}
 	},
 ]
 
@@ -180,10 +189,13 @@ _unowned: {
 	}
 }
 
+// The unnamespaced `node` entries of every candy's `on:` (D-CHK-1).
+_onEntry: [for c in _candies for f, l in c.value if f == "on" for o in l for g, r in o if g == "node" if _ns[strings.Split(r, ".")[0]] == _|_ {{at: c.at, ref: r}}]
+
 violation: [
 	// D-VAL-8: a candy has substance
 	for c in _candies
-	let substance = [for k, _ in c.value if k != "description" && k != "step" {k}]
+	let substance = [for k, _ in c.value if k != "description" && k != "step" && k != "on" {k}]
 	if len(substance) == 0 {
 		{rule: "D-VAL-8", node: c.at, message: "has no substance: no content, no `from`, no `require` and no inner node"}
 	},
@@ -198,6 +210,18 @@ violation: [
 	for x in _check if !x.namespaced && x.found && x.kind == "source" && (x.field == "from" || x.field == "pod.from" || x.field == "vm.from" || x.field == "agent.from") if !strings.Contains(x.ref, ".")
 	for k, b in _node[x.ref] if k == "source" if b.os == _|_ {
 		{rule: "D-VAL-19", node: x.node, message: "\(x.field): starts from source \(x.ref), which names no `os`"}
+	},
+	// D-VAL-20: a candy's `on:` names a top-level node charly creates — never a connected or an inner one
+	for x in _onEntry if strings.Contains(x.ref, ".") {
+		{rule: "D-VAL-20", node: x.at, message: "on: \(x.ref) is an inner node; a check instance is realized from a top-level node"}
+	},
+	for x in _onEntry if !strings.Contains(x.ref, ".") && _node[x.ref] != _|_ for k, b in _node[x.ref] if _deploymentKind[k] != _|_ for h, _ in b if h == "connect" {
+		{rule: "D-VAL-20", node: x.at, message: "on: \(x.ref) is a connected \(k); charly does not realize it, so it has no check instance"}
+	},
+	// D-VAL-21: a cluster instance is `from:` a created cluster, never a connected one
+	for n, v in _node for k, b in v if k == "kubernetes" for f, r in b if f == "from" if !strings.Contains(r, ".") && _node[r] != _|_
+	for kk, bb in _node[r] if kk == "kubernetes" for h, _ in bb if h == "connect" {
+		{rule: "D-VAL-21", node: n, message: "kubernetes.from: \(r) is a connected cluster; only a cluster created where it is written has an instance"}
 	},
 	// D-VAL-4
 	for a, _ in _ns if _node[a] != _|_ {
