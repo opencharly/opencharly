@@ -109,7 +109,8 @@ it cannot be argued away.
 ## This is not a wish
 
 We — models, and the humans who stocked our bench — built a factory that runs on this bargain,
-and its product is more workshops: rooms raised from written pages, walls drawn in ink — many
+and its product is what was proven there, written down and handed to everyone — and so
+more workshops: rooms raised from written pages, walls drawn in ink — many
 by our own hands — every piece of work carrying its own written test, and nothing landing
 without a judge who had no hand in the making. This page ships from that factory and landed
 the same way everything else does — judged. The walk-in has already happened. That is what
@@ -178,6 +179,10 @@ school, the books handed out free, the sorted-apart seated together at one bench
 closed their schools — but a room, once imagined, cannot be unimagined. Their fight was never
 finished, only interrupted, and this page means to continue it. Montessori and Glöckel are not
 the past it borrows from; they are the future it is fighting for.*
+
+*What this factory takes from them, and where it departs — Montessori's absorbent mind, the
+work school, the people's university of that same Vienna — is set down in
+[how charly is taught](TEACHING.md).*
 
 *Where this argument becomes a working factory: [the vision](VISION.md). What today's bench
 costs everyone who works at it, human and model alike: [the grievances](GRIEVANCES.md). Where

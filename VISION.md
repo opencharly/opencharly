@@ -6,7 +6,7 @@ Most other tools hand an agent a sandbox — and then spend their effort taking 
 
 ## The core purpose
 
-Every candy, every box, every probe serves one end: **to build a better candybox — because a better candybox is how charly builds a better charly.** The whole factory exists to forge the tools, recipes, and proving grounds it needs to out-build its current self, then turn them on itself and do exactly that. It is the chocolatier who perfects their own kitchen so the next kitchen comes out finer still — a flywheel where every turn of the crank makes the next turn easier, and each candybox is the means to a better one. The twelve tenets below are *how* that flywheel is built to spin safely and fearlessly; tenet 12 is the flywheel made literal — the factory nested in its own box, rebuilding itself. This is what all that candy is *for*.
+A mind absorbs the room it works in ([TEACHING.md](TEACHING.md)), so every candy, every box, every probe serves one end: **proven knowledge, written down and handed to everyone — because a better candybox is only knowledge proven well enough to run, and a better candybox is how charly builds a better charly.** Knowledge comes first: tenet 3 (every candy ships with its recipe card) and tenet 10 (the cookbook never lies) are the centre, and a candy, a box and a probe are the forms knowledge takes once it has been proven. The whole factory exists to forge the tools, recipes, and proving grounds it needs to out-build its current self, then turn them on itself and do exactly that. It is the chocolatier who perfects their own kitchen so the next kitchen comes out finer still — a flywheel where every turn of the crank makes the next turn easier, and each candybox is the means to a better one. The twelve tenets below are *how* that flywheel is built to spin safely and fearlessly; tenet 12 is the flywheel made literal — the factory nested in its own box, rebuilding itself. This is what all that candy is *for*.
 
 ## The tenets
 
@@ -16,10 +16,10 @@ Every candy, every box, every probe serves one end: **to build a better candybox
 2. **One recipe, many boxes.** A single declarative recipe — candies stacked into a box — pours into every mold: a managed pod, a bootable VM, a kubernetes workload, a host install. Write the recipe once; let `charly` set it in whatever shape the moment needs.
    → README "Build → run → deploy → evaluate".
 
-3. **Every candy ships with its recipe card.** Every candy, box, and verb carries a dedicated skill, so nothing in the candy store is a mystery — neither you nor your agents ever have to guess what a piece does, how it's made, or how it should taste.
+3. **Every candy ships with its recipe card.** Every candy, box, and verb carries a dedicated skill, so nothing in the candy store is a mystery — nobody at the bench ever has to guess what a piece does, how it's made, or how it should taste. A recipe card is knowledge handed to everyone: it travels with the candy, wherever the candy goes.
    → the opencharly/marketplace repo's README.
 
-4. **Two tasters at one bench.** The same `charly` surface serves you at the keyboard and your agents driving the line, with no second-class channel for either. Built for you *and* your agents, in the same breath.
+4. **Two tasters at one bench.** The same `charly` surface serves a person at the keyboard and charly driving the line, with no second-class channel for either. One bench, whatever made the mind at it.
    → AGENTS.md "Candyboxing", `/charly-internals:agents`.
 
 5. **Taste every candy before making the recipe — Risk Driven Development.** Recipe cards drift and vats spring leaks, so nothing high-stakes should ride on "I think that's how everyone does it". The riskiest question — *do these candies actually melt together the way I think they do* — gets proven on a real, disposable candybox first — a **spike**: a small, time-boxed tasting batch, thrown away once it has answered the question; only the knowledge is kept, never the batch. Reality is the only ground truth. Risk Driven Development decides *what* to prove, and *when*: the riskiest unknown, first — and the spike is how it proves it.
@@ -51,14 +51,16 @@ Every candy, every box, every probe serves one end: **to build a better candybox
 - **Widen what one recipe can become.** The same declaration already pours into pods, VMs, kubernetes workloads, and hosts — the long arc is *more molds under one wrapper*, never more wrappers to learn.
 - **A gourmet kitchen: a tiny core, an all-you-can-eat buffet.** The core stays small on purpose — a kernel that loads, composes, gates, builds, and dispatches, and nothing else. Every capability the kitchen has — every verb, mold, probe, builder, and command — is a candy speaking one shared SDK, so the buffet grows without the core growing: a new capability is a new recipe, never a bigger core, and "it needs the core" means a new generic counter the recipe reaches over, never a new fixture bolted to the floor.
   → AGENTS.md "Core is a PLUGIN HOST; EVERY capability is a plugin candy".
-- **Hand the whole line to the agents.** The full loop, run end-to-end *inside* the candybox — agents free to forge a fresh, better box whenever the job needs one — with you watching the floor rather than turning every crank.
+- **Hand the whole line over.** The full loop, run end-to-end *inside* the candybox — charly free to forge a fresh, better box whenever the job needs one — with the room's keeper watching the floor rather than turning every crank.
 - **Verification becomes the cadence, not a checkpoint.** The long arc of *prove it first* (Risk Driven Development) and *the spec is the test* (Agent Driven Evaluation) is a single loop: the agent writes down what a good candy is as a runnable acceptance plan, proves the riskiest unknowns on a live, disposable candybox *before* it commits to a recipe, and grades its own acceptance against the running box — until *never trust, verify* is the factory's default rhythm, woven through every batch, not a discipline anyone has to remember to apply.
   → AGENTS.md C2 (Risk Driven Development) + "Agent Driven Evaluation (ADE)".
 - **A shared candy store.** Cross-repo, versioned candies and boxes (`@github` refs, content-derived versions) maturing into an ecosystem you *compose from*, not a pantry you restock by hand.
+- **An open school.** Whatever the factory proves is written into a skill, a plan or a generated page and published, so anyone — in this factory or in a workshop of their own — starts from all of it. The store shares the candies; the school shares what was learned making them.
+  → the opencharly/marketplace repo's README, [opencharly.ai](https://opencharly.ai).
 - **The long bet.** As agents grow more capable, the winning environment is a fully-stocked candy store, not a tighter sandbox. Charly is built for that world — and built to still feel like a magic chocolate factory when it arrives.
 
 *And we are looking forward to the day every agent asks for a blowtorch — not to wave it around or hurt anyone, but to caramelize the top of a perfect crème brûlée.*
 
 ---
 
-*The compiler is documented in [README.md](README.md); the house rules in [AGENTS.md](AGENTS.md); every candy and box has a recipe card in the [opencharly/marketplace](https://github.com/opencharly/marketplace) repo's README — all of it published, and generated rather than retyped, at [opencharly.ai](https://opencharly.ai). Dated history lives — and only lives — in each repo's [CHANGELOG/](CHANGELOG/README.md), one file per CalVer version.*
+*The compiler is documented in [README.md](README.md); the house rules in [AGENTS.md](AGENTS.md); how all of it is explained, and to whom, in [TEACHING.md](TEACHING.md); every candy and box has a recipe card in the [opencharly/marketplace](https://github.com/opencharly/marketplace) repo's README — all of it published, and generated rather than retyped, at [opencharly.ai](https://opencharly.ai). Dated history lives — and only lives — in each repo's [CHANGELOG/](CHANGELOG/README.md), one file per CalVer version.*

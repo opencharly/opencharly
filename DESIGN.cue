@@ -1140,12 +1140,12 @@ _defaultPortRange: #PortRange & {from: 40000, to: 49999} // port_range where the
 #ClusterStorage: {name?: #Name}           // the storage provisioner a claim gets when it names none
 #ClusterIngress: {name?: #Name, issuer?: #Name} // the ingress provisioner, and the cert issuer that signs for it
 #ClusterKubeVirt: { // the platform a KubeVirt guest -- a `vm` written inside a `kubernetes` body -- resolves its cluster side from
-	enabled?:             bool   // whether KubeVirt is available here; the operator does the install
+	enabled?:             bool   // whether KubeVirt is available here; the keeper does the install
 	cdi?:                 bool   // whether CDI is installed -- a data-volume boot needs it
 	cdi_namespace?:       #Name
 	emulation?:           bool   // run software emulation on a node without /dev/kvm
 	volume_snapshot?:     #Name  // the policy a VirtualMachineSnapshot resolves through
-	virtctl?:             #Text  // the virtctl release the operator installs
+	virtctl?:             #Text  // the virtctl release the keeper installs
 }
 #ClusterNode: {
 	control_plane: *false | bool

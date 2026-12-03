@@ -810,6 +810,12 @@ written in words you declared, compiled to one IR; you can hand it over because 
 nests; and the description is complete because it is composed of candies that each carry their own
 proof.
 
-For where that leads, see [the vision](VISION.md). For how it works, see
+That property is what makes a room preparable. An environment that is completely described can
+be stocked in full, walled where the danger is, and handed over whole, because its worst day
+costs a rebuild. And a description that carries its own proof is knowledge anyone can pick up
+and run, rather than a habit in one person's head.
+
+For where that leads, see [the vision](VISION.md). For how it is explained, and to whom, see
+[TEACHING.md](TEACHING.md). For how it works, see
 [DESIGN.md](https://github.com/opencharly/opencharly/blob/main/DESIGN.md), the
 [skills index](https://github.com/opencharly/marketplace) or [opencharly.ai](https://opencharly.ai).

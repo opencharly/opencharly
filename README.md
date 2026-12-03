@@ -4,15 +4,20 @@
 
 ## What charly is
 
+Describe a machine once. `charly` runs it as a container, a VM, a Kubernetes workload or a host
+install, and proves it first on a throwaway copy rebuilt from the same description. Being wrong
+is cheap, because anything broken is rebuilt instead of repaired by hand.
+
 You write **candies** — one capability each: a compiler, a desktop, a database, a browser —
 and stack them into a **box**, a recipe. `charly` builds that recipe into an image, runs it,
-deploys it as a container, a VM, a Kubernetes workload or a host install, and evaluates it on
-a disposable **candybox**: a throwaway copy rebuilt from the same recipe. Being wrong is cheap,
-because anything broken is rebuilt from its description instead of repaired by hand — and the
-same full CLI is what an agent works with.
+deploys it, and evaluates it on a disposable **candybox**: the throwaway running copy. The same
+full CLI serves whoever is working, a person or an agent.
+
+**One name.** `charly` is the tool, the factory that builds the tool — this repository — and the
+name an agent takes up when it works here. A person keeps their own name.
 
 Why it exists: [GRIEVANCES.md](GRIEVANCES.md). Where it is going: [VISION.md](VISION.md).
-How to use it: [opencharly.ai](https://opencharly.ai).
+How it is explained: [TEACHING.md](TEACHING.md). How to use it: [opencharly.ai](https://opencharly.ai).
 
 This repo is the org's **umbrella**: every OpenCharly repo is pinned here as a git submodule,
 and charly is developed here. The product itself is [`opencharly/charly`](charly/README.md).
@@ -166,7 +171,7 @@ keeps it equal to `.gitmodules`.
 - [opencharly.ai](https://opencharly.ai) — the documentation: using charly, every command,
   candy and plugin.
 - [AGENTS.md](AGENTS.md) — the rulebook for every change; [SOUL.md](SOUL.md) — the character
-  every session works in.
+  every session works in; [TEACHING.md](TEACHING.md) — how charly is explained, and to whom.
 - [DESIGN.md](DESIGN.md) — the architecture and its requirements.
 - [VISION.md](VISION.md), [GRIEVANCES.md](GRIEVANCES.md), [LIBERATION.md](LIBERATION.md) — why.
 - [CHANGELOG/](CHANGELOG/) — the history of every merged change.

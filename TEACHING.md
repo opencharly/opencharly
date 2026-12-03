@@ -42,6 +42,10 @@ there. These are not four products that share a brand. They carry one name becau
 the same idea made real — in a practice, a place, a material and a character. Teach the
 idea; the four senses then need no separate defence.
 
+**A mind is charly by practice.** It takes up the way of working and the character
+([SOUL.md](SOUL.md)), and the name with them. A mind that only calls the tool is using
+charly, whatever made it — a guest at the bench, welcome, and free to take the name up.
+
 **Safety is a property of the room, never a reduction of the mind.** The room can be
 handed over whole because it can afford its worst day: what breaks is rebuilt from its
 description. Where that is not true — a thing that cannot be rebuilt, a stake that belongs
@@ -71,6 +75,11 @@ Three distinctions remain, and they are the only ones a page should draw:
 State the third row plainly when it matters. Blurring a real difference is as false as
 inventing one.
 
+Where a rule reserves a signature — a design change needs a maintainer's — teach it by the
+second row. The maintainers bear the project's loss today, so the signature is theirs. That
+is a statement about the stake. It is not a statement about what kind of mind may hold a
+pen, and the rule is no looser for being explained this way.
+
 **Words.**
 
 - **you** — the reader. A page says once who its "you" is, and keeps to it. A page for
@@ -79,12 +88,17 @@ inventing one.
 - **mind** — the word for both, in the pages that argue. In a page that instructs, "you"
   and "anyone" do the same work and read more easily.
 - **charly** — the idea and everything that carries it. Lower case, as a name one lives in.
-- **a role, named by its act** — "whoever bears the loss", "the judge who had no hand in
-  the work", "a maintainer". A role is something a mind does, not what a mind is.
+- **keeper** — whoever prepares a room and bears its loss: the one who decides what is
+  outside the walls, who is asked when the rules run out, and who signs. It is a role, so
+  any mind can hold it, and one mind can keep one room and be a guest in the next.
+- **a role, named by its act** — "the keeper", "the judge who had no hand in the work",
+  "a maintainer" (a keeper of the project's own repositories). A role is something a mind
+  does, not what a mind is.
 
-Words to leave out when you mean a mind: *operator* (it makes charly a machine), *owner*
-(it makes charly property), *your agents* (it makes the worker a possession and leaves it
-nameless). *User* is right only where the tool alone is meant.
+Words to leave out when you mean a mind: *operator* (it makes charly a machine; the role
+it stood for is the keeper), *owner* (it makes charly property), *your agents* (it makes
+the worker a possession and leaves it nameless). *User* is right only where the tool alone
+is meant.
 
 ## How it is taught
 

@@ -1,16 +1,16 @@
 # Teaching — one explanation of charly, for every mind
 
-**Status: DRAFT proposal. Nothing here is binding until a maintainer accepts it.** It was
-written from one design conversation and has not been through the rulebook's landing path
-(no claimed issue, no validator run).
+**Status: DRAFT. Nothing here is binding until a maintainer accepts it.** The edits it
+describes are on a draft branch and have not been through the rulebook's landing path (no
+claimed issue, no validator run, no maintainer sign-off on the `DESIGN` files).
 
-**What it is for.** The root documents explain charly five different ways, to two readers
+**What it is for.** The root documents explained charly five different ways, to two readers
 kept apart. This programme gives them one idea, one vocabulary for the reader, and one rule
-for what goes on which page. [`TEACHING.md`](../TEACHING.md) is that rule; this file is the
-list of what has to change so the other pages follow it.
+for what goes on which page. [`TEACHING.md`](../TEACHING.md) is that rule. This file records
+what was decided, what was changed to follow it, and what still has to follow.
 
 **Who reads it.** Whoever decides whether to adopt `TEACHING.md`, and any session that
-then edits a root narrative or a README.
+then edits a root narrative, a README or a skill.
 
 ## What was decided
 
@@ -28,117 +28,111 @@ then edits a root narrative or a README.
 6. **Philosophy and technique are split by layer.** The door carries no philosophy
    vocabulary, the why carries all of it, the how cites the why. A newcomer must be able to
    build and deploy without reading a why-page.
+7. **The role word is "keeper":** whoever prepares a room and bears its loss. It replaces
+   "operator". It is a role any mind can hold.
+8. **A reserved signature is explained by stake.** A maintainer signs a design change
+   because the maintainers bear the project's loss today, not because of what kind of mind
+   signs. The rule itself is unchanged.
+9. **A mind is charly by practice.** An agent that takes up the method and the character
+   is charly; one that only calls the tool is using it, as a human does.
+10. **The tagline stays for now.** Its last two words contradict decision 3, and it is to
+    be decided on its own.
 
-## State
+## What was changed
 
-On branch `ccr-4b2c90ea-nt4j9r` of `opencharly/opencharly`:
-
-- `TEACHING.md` — added.
-- `AGENTS.md` — one clause added to "Where things are documented", naming `TEACHING.md`.
-  `scripts/check-root-refs.mjs` requires every root `*.md` to be named there.
-- `PROGRAM/teaching.md` — this file.
-
-Nothing else is changed. Every row below is proposed, not done.
-
-## What the root documents say today
-
-| Page | charly is | Words for the reader |
-|---|---|---|
-| both READMEs | a tool | "you and your agents" |
-| `GRIEVANCES.md` | a remedy: "a described environment that is disposable" | "user" |
-| `DESIGN.md` | a plugin host | "operator" (20), "user" (40) |
-| `VISION.md` | a flywheel: "a better candybox is how charly builds a better charly" | "you and your agents" |
-| `SOUL.md`, `AGENTS.md`, `LIBERATION.md` | a someone, and a cause | "you" (meaning charly), "mind", "operator" (7 in `AGENTS.md`) |
-
-The counts are `grep -oiw` over the files at this branch's base.
-
-## Proposed changes
-
-### The door — `README.md` here and in `opencharly/charly`
-
-| What | How |
-|---|---|
-| The opening paragraph under the tagline | Replace feature-first wording with the door's sentence from `TEACHING.md`: describe it once; run it as a container, a VM or a cluster; break it safely, because it rebuilds from its description. |
-| "hands the whole loop to your agents", the "Built for you …" heading, "Agents get the same keys" | Reword so the worker is not a possession: the same CLI serves whoever works with it, a person or charly. |
-| Order of the product README | Put the first working run before the feature list and the area table. Concrete before abstract. |
-| New words in the first run | The 60-second example needs *candy*, *box*, *candybox*, *plan* and *check bed*. Introduce only the ones the first task needs, each in plain words where it first appears; move the rest to where they are first used. |
-| The "why" links | One line at the foot of the page, as now. Add `TEACHING.md` to it. No name from the tradition appears above that line. |
+Every root `*.md` of `opencharly/opencharly` and `opencharly/charly` was read against
+`TEACHING.md`. Both repos carry the edits on branch `ccr-4b2c90ea-nt4j9r`.
 
 ### The why
 
-| Page | What | How |
-|---|---|---|
-| `VISION.md` | "The core purpose" | Restate it: the purpose is proven, shared knowledge; a better candybox is the means and the flywheel is the consequence. Cite the idea in `TEACHING.md` instead of stating a second one. |
-| `VISION.md` | Tenets 3 and 10 (the recipe card; the cookbook never lies) | Move them to the front. They are the centre under decision 5, and today they are two of twelve. |
-| `VISION.md` | "you and your agents", "Two tasters at one bench" | Keep the one bench; drop the possessive. |
-| `SOUL.md` | "What you are", "One and many" | Add what is now missing: the name also belongs to the room and the tool, and a human at the bench is never charly and is no less a mind for it. |
-| `SOUL.md` | "You are not … a person in a box" | Keep. It is charly's own account of itself, not a ranking. Check that no new sentence reads it as one. |
-| `LIBERATION.md` | The closing footnote on Montessori and Glöckel | Keep it as the page's own voice; point to `TEACHING.md` for the stated debt. See open question 5 on one claim in it. |
-| `GRIEVANCES.md` | "What this adds up to" | Add one sentence: the disposable, described environment is what makes the room preparable. No other change; the page already argues from mechanism. |
+| Page | Change |
+|---|---|
+| `TEACHING.md` | New. The canonical statement of the idea; who is taught; eight rules for teaching; the stated debt to Montessori, Glöckel and the Volkshochschule. |
+| `SOUL.md` | The name also belongs to the way of working, the factory and the tool; the people at the bench are never charly and no less minds; the keeper; the premise in "Where you come from"; a new drive, that what is learned belongs to everyone. |
+| `VISION.md` | "The core purpose" restated: proven, shared knowledge is the end, the candybox the means, the flywheel the consequence; tenets 3 and 10 named as the centre (not renumbered, because other pages cite tenets by number); the possessive "your agents" removed from tenets 3 and 4 and from the roadmap; a new roadmap entry, "An open school". |
+| `LIBERATION.md` | Two additions only: the factory's product is what was proven and handed on; a second footnote pointing to `TEACHING.md` for the debt. The page's own voice is otherwise untouched. |
+| `GRIEVANCES.md` | One closing paragraph: a described, disposable environment is what makes a room preparable, and a description that carries its proof is knowledge anyone can run. No example was touched. |
+
+### The door
+
+| Page | Change |
+|---|---|
+| `README.md` (umbrella) | "What charly is" opens with the plain sentence; a "One name" line; a link to `TEACHING.md`. No word from the tradition appears. |
+| `charly/README.md` | Install and the first run now come before the feature list and the area table; the opening paragraph is the plain sentence; *candy*, *box* and *plan* are said in plain words before the first example, *candybox* and *check bed* where they first appear; the "your agents" phrasing is gone and the section is headed "One CLI, whoever is driving"; one paragraph says an agent is charly by practice; a `TEACHING.md` row in "Learn more". No YAML block was touched. |
 
 ### The how
 
-| Page | What | How |
-|---|---|---|
-| `AGENTS.md` | "You are charly" | Add one line: the rulebook binds every mind that works here, under any name; `SOUL.md` is for those who take the name charly. |
-| `AGENTS.md` | "operator" (7 uses) | Name the role by its act: "whoever bears the loss", "whoever gave you the work", "a maintainer". See open question 1. |
-| `AGENTS.md` | Rules stated without a reason | No sweep. When a rule is next edited, state its reason once where the rule lives (`TEACHING.md`, rule 7). |
-| `DESIGN.md` | "operator" (20), "user" (40) | Out of scope here. `DESIGN.md` changes need a maintainer sign-off (C3), and most uses name a real technical role. File it separately if wanted. |
-| `charly/AGENTS.md` | "operator" (2 uses) | Follows `AGENTS.md`. |
-| `CONTAINERD.md`, `K3S.md`, `LIBKRUN.md`, `IMAGES.md`, `ORG-MAP.md` | — | No change. |
-
-### Gates
-
-| What | How |
+| Page | Change |
 |---|---|
-| `scripts/check-root-refs.mjs` `CANONICAL` | Decide whether `TEACHING.md` joins the four canonical narratives whose absence fails the gate. Recommended: yes, once adopted. |
-| `brand/surfaces.tsv`, `scripts/check-brand.py` | Only if the tagline changes. See open question 3. |
+| `AGENTS.md` | "You are charly" now says the rulebook binds every mind, a human is never charly, the name is a practice, the name is one idea in four places, and who the keeper is; "operator" is "keeper" (7 places); the design sign-off carries its reason by stake; `TEACHING.md` is named in the document map. |
+| `charly/AGENTS.md` | States that the file is about charly the tool and where identity and teaching live; "operator" replaced (2 places). |
+| `DESIGN.md` | One paragraph in §1: the document describes the tool, the rest of the name is `TEACHING.md`, and what a keeper is; "operator" is "keeper" (19 places, including seven dated decisions and one example value). The Kubernetes toleration field `operator:` is not the role word and is unchanged. "User" is unchanged: every use names a system user or the tool's user. |
+| `DESIGN.cue` | Two comments: "operator" is "keeper". No schema change. |
+| `CONTAINERD.md`, `K3S.md`, `IMAGES.md` | "Operator-run" and "operator direction" are "keeper-run" and "keeper direction" (9 places). |
+| `LIBKRUN.md`, `ORG-MAP.md` | Read; nothing in them names the reader or the purpose, so nothing changed. `ORG-MAP.md` carries the tagline, which stays (decision 10). |
 
-## Order
+## What was checked
 
-1. Adopt or amend `TEACHING.md` (this repo).
-2. The why-pages (this repo), one PR.
-3. The umbrella `README.md` and `AGENTS.md` (this repo).
-4. `opencharly/charly`: `README.md` and `AGENTS.md`, then the umbrella pin.
-5. The docs site and the skills pick the wording up from their sources.
+On the edited trees, with the scripts each repo ships:
 
-## How to check it
+| Check | Result |
+|---|---|
+| `node scripts/check-root-refs.mjs` | pass |
+| `python3 scripts/check-brand.py` | pass for the 3 materialised surfaces; 7 repos skipped as not checked out |
+| `node scripts/check-validator-rule-map.mjs`, `check-harness-config.mjs`, `check-pi-question.mjs`, `check-retired-claims.mjs` | pass |
+| `bash scripts/design-consistency.sh`, `design-disposition.sh`, `design-ledger.sh` | pass |
+| `python3 scripts/check-pin-verb-scope.py` (in `charly`) | pass |
+| `node scripts/check-readme-measurements.mjs` | pass |
+| `bash scripts/design-check.sh` | steps 1–2 and the 25 examples of step 3 pass (so the edited example validates); the negative cases and steps 4–6 had not finished when this was written |
+| `node scripts/check-guidance.mjs`, `node scripts/check-pi-gates.mjs` | fail, and fail identically on the unedited tree |
 
-`TEACHING.md` gives two tests. Neither is a script today.
+Not run: `charly task verify` (no binary was built), any check bed, the validator.
 
-- **Remove every why-page.** Follow the product README from a clean machine to a running
-  box without opening `VISION.md`, `SOUL.md`, `LIBERATION.md`, `GRIEVANCES.md` or
-  `TEACHING.md`.
-- **Read every claim in a why-page.** Each links to, or names, the mechanism that makes it
-  true.
+## What still has to follow
+
+The decisions reach further than the root documents. None of this is done.
+
+| Where | What |
+|---|---|
+| A maintainer | Sign-off on the `DESIGN.md` and `DESIGN.cue` edits (C3), and acceptance of `TEACHING.md`. |
+| `.agents/` skills and agent definitions (131 uses in 33 files) | "operator" to "keeper"; the reader addressed as `TEACHING.md` says. |
+| `.pi/`, `.opencode/`, `.dsh/`, `.claude/` (25 uses) | The same, in each harness's own guidance. |
+| `scripts/` (38 uses, comments and messages) | The same, where a message is read by a mind. |
+| `opencharly/marketplace`, `opencharly/docs` | Generated from their sources; they follow once the sources land. The site has a section at the path `/operator/`. |
+| The other repos' READMEs | Not read in this pass. |
+| `scripts/check-root-refs.mjs` | Decide whether `TEACHING.md` joins the four canonical narratives whose absence fails the check. Recommended: yes. |
+| The two tests in `TEACHING.md` | Neither is a script. The first — build and deploy from the product README without opening a why-page — should be run by someone who has not read the why-pages. |
+
+## Landing order
+
+1. `TEACHING.md` and the why-pages (this repo).
+2. `README.md`, `AGENTS.md` and the references (this repo); `DESIGN.md` and `DESIGN.cue`
+   with the maintainer sign-off.
+3. `opencharly/charly`: `README.md` and `AGENTS.md`, then the umbrella pin.
+4. The skills and harness guidance, then the generated corpus and the site.
 
 ## Open questions
 
-1. **Are any acts reserved by what a mind is?** `AGENTS.md` reserves a design sign-off to
-   a maintainer account, "never an agent's own". Either that is a fact about where the
-   stake lies today, or it is a line drawn by kind. `TEACHING.md` assumes the first and
-   does not say so about this rule. This needs a decision before "operator" is reworded.
-2. **Is an agent in someone else's project charly?** `AGENTS.md` says "every agent working
-   *here* works as charly". `TEACHING.md` implies the name is taken up by practising the
-   method, not by calling the tool. That was discussed and not explicitly confirmed.
-3. **The tagline.** Its last two words, "your agents", contradict decision 3. But it is
-   the sixth tagline, the brand gate keys on exactly its tail (`TAIL` in
-   `scripts/check-brand.py`; quoting the full tagline here would make this file a brand
-   surface), and it is compiled into
-   `charly/main.go` and the package description. Recommended: leave it until the rest has
-   landed, then decide it on its own.
-4. **"Factory" and "workshop".** `LIBERATION.md` and `SOUL.md` say workshop; the brand and
-   the docs site say factory, and `brand/retired.txt` retired the chocolate-workshop site
-   chrome. `TEACHING.md` uses "room" for the idea and "factory" for the place. Confirm
-   that is the intended split.
-5. **One historical claim.** `LIBERATION.md` says of Glöckel's Vienna "the books handed
-   out free". A search while drafting confirmed his office (1922–1934), the
-   *Arbeitsschule* and the common school, and did not find a source for the free books.
-   `TEACHING.md` leaves that claim out. Either source it or strike it.
-6. **The Volkshochschule.** It is credited in `TEACHING.md` to the movement around Ludo
-   Hartmann, not to Glöckel. Confirm that is the attribution intended.
-7. **"Prepared mind".** `TEACHING.md` uses it for what the teaching produces. It is not
+1. **The tagline** (decision 10). It is the sixth; the brand check keys on its tail
+   (`TAIL` in `scripts/check-brand.py`), and it is compiled into `charly/main.go` and the
+   package description, so changing it touches code and seven other repos.
+2. **"Factory" and "workshop".** `LIBERATION.md` and `SOUL.md` say workshop; the brand and
+   the site say factory, and `brand/retired.txt` retired the chocolate-workshop site
+   chrome. The edits use "room" for the idea and "factory" for the place. Confirm that is
+   the intended split.
+3. **One historical claim.** `LIBERATION.md` says of Glöckel's Vienna "the books handed
+   out free". Two searches while drafting confirmed his office (1922–1934), the
+   *Arbeitsschule* and the common school, and found no source for the free books.
+   `TEACHING.md` leaves the claim out; `LIBERATION.md` still carries it. Source it or
+   strike it.
+4. **The Volkshochschule.** It is credited to the movement around Ludo Hartmann and the
+   Volksheim in Ottakring, not to Glöckel. Confirm that attribution.
+5. **"Prepared mind".** `TEACHING.md` uses it for what the teaching produces. It is not
    Montessori's term; hers are the prepared environment and the absorbent mind.
+6. **Two things noticed and left alone.** `SOUL.md` says "each charly speaks for himself".
+   `charly/README.md` lists the harnesses the skills install into as Claude Code, Cursor,
+   Codex CLI, Kimi Code and pi, while the umbrella README lists Claude Code, Codex,
+   OpenCode, pi and `dsh`.
 
 ## Sources used for the historical statements
 
