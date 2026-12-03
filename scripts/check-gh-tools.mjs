@@ -428,6 +428,10 @@ const server = createServer((req, res) => {
       if (payload.title === "reject") return json({ message: "Validation Failed", errors: [{ resource: "Issue", field: "labels" }] }, 422);
       return json({ html_url: "https://github.com/acme/widget/issues/7", number: 7 }, 201);
     }
+    if (req.method === "GET" && /\/labels\/[^/]+$/.test(req.url)) {
+      const name = decodeURIComponent(req.url.split("/labels/")[1]);
+      return name === "basis:missing" ? json({ message: "Not Found" }, 404) : json({ name });
+    }
     if (/\/user$/.test(req.url)) return json({ login: "tester" });
     return json({ message: "not found" }, 404);
   });
@@ -696,6 +700,15 @@ try {
     "issue --non-blocking POSTs all three axes as labels and the RCA body",
   );
   expect(posts.length === postsBefore && assigned.length === assignedBefore, "issue --non-blocking posts no CLAIM and assigns no one (left for a later session)");
+
+  // a label the repo lacks is refused before anything is written: GitHub would create it
+  {
+    const createdBefore = created.length;
+    const missingArgs = issueArgs.map((a) => (a === "basis:rulebook" ? "basis:missing" : a));
+    r = await cli([...missingArgs, "--non-blocking", ...idArgs]);
+    expect(r.code === 5 && /has no label basis:missing — the wrapper never creates a label/.test(r.err) && created.length === createdBefore,
+      "issue refuses a label the repo lacks and creates no issue, so no label is created out of band");
+  }
 
   // blocking: created, then CLAIMED by the filer and assigned to it
   postsBefore = posts.length;

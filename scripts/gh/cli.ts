@@ -486,6 +486,23 @@ async function cmdIssue(argv: string[], out: (s: string) => void): Promise<numbe
     if (claim) out("--- CLAIM (posted after the issue is created) ---\n" + claim);
     return EXIT.OK;
   }
+  // GitHub creates any label an issue is created with that the repo lacks — grey, with no
+  // description, outside the taxonomy. So every label must already exist: the taxonomy's
+  // labels are provisioned by `labels.sh sync` in opencharly/.github, never by filing.
+  const missingLabels: string[] = [];
+  for (const name of AXES.map((a) => flags[a])) {
+    try {
+      await ghJson(`/repos/${flags.repo}/labels/${encodeURIComponent(name)}`);
+    } catch (e: any) {
+      if (!(e instanceof GhError) || !/404|not found/i.test(String(e.message))) throw e;
+      missingLabels.push(name);
+    }
+  }
+  if (missingLabels.length) {
+    throw new UsageError(
+      `${flags.repo} has no label ${missingLabels.join(", ")} — the wrapper never creates a label; provision the taxonomy with labels.sh sync (opencharly/.github), then file again`,
+    );
+  }
   const res = await ghJson<{ html_url?: string; number?: number }>(`/repos/${flags.repo}/issues`, {
     method: "POST",
     body: { title: flags.title.trim(), body, labels: AXES.map((a) => flags[a]) },
