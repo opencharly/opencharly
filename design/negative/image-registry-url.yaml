@@ -1,0 +1,7 @@
+# rule: D-CANDY-10
+# expect: image_registry: invalid value "https://ghcr.io/opencharly"
+default:
+  image_registry: "https://ghcr.io/opencharly"
+tools:
+  description: The jq tool.
+  package: [jq]

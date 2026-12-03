@@ -1,0 +1,12 @@
+# rule: D-SRC-3
+# expect: builder_image: invalid value "ghcr.io/x/y:tag"
+workstation:
+  local:
+    description: A disposable host install whose build runs in a raw registry image.
+    connect: {shell: {}}
+    disposable: true
+    require: [tools]
+    install_opt: {builder_image: "ghcr.io/x/y:tag"}
+tools:
+  description: The jq tool.
+  package: [jq]

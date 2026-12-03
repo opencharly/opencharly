@@ -1,0 +1,9 @@
+# rule: D-SRC-3
+# expect: image: invalid value "ghcr.io/x/y:tag"
+lab:
+  kubernetes:
+    description: A disposable cluster whose worker runs a raw registry image.
+    disposable: true
+    node:
+      control: {control_plane: true}
+      worker: {image: "ghcr.io/x/y:tag"}

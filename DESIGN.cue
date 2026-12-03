@@ -55,8 +55,10 @@ import (
 #Line:        int & >=1
 #Fraction:    number & >=0 & <=1
 #Port:        int & >0 & <65536
-#Hostname:    =~"^[a-z0-9]([a-z0-9.-]*[a-z0-9])?$"
-#Address:     =~"^[a-z0-9]([a-z0-9.-]*[a-z0-9])?:[0-9]+$"
+_hostPattern: "[a-z0-9]([a-z0-9.-]*[a-z0-9])?"
+#Hostname:    =~"^\(_hostPattern)$"
+#Address:     =~"^\(_hostPattern):[0-9]+$"
+#ImageRegistry: =~"^\(_hostPattern)(:[0-9]+)?(/[a-z0-9._-]+)*$" // D-CANDY-10: a registry host, its port, and an optional namespace path
 #Url:         =~"^[a-z][a-z0-9+.-]*://[^ ]+$"
 // D-REF-3: one repository form everywhere: `owner/name` on GitHub, `host/owner/name` on any other
 // host, so a GitHub repository has exactly one spelling.
@@ -104,7 +106,7 @@ import (
 // own identifier for a word is its row's `native` (D-NAME-3).
 #NativeRow: {native?: #Text}
 
-_directive: {repo: {}, plugin: {}, import: {}, discover: {}, default: {}, driver: {}, resource: {}, image_registry: {}, local_install: {}, section: {}, port_range: {}} @vocab(core)
+_directive: {repo: {}, plugin: {}, import: {}, discover: {}, default: {}, driver: {}, resource: {}, local_install: {}, section: {}, port_range: {}} @vocab(core)
 _directiveWord: [for w, _ in _directive {w}]
 _intent: {run: {}, check: {}, harness_check: {}, harness_run: {}} @vocab(core)
 _intentWord: [for w, _ in _intent {w}]
@@ -360,17 +362,16 @@ _reserved: strings.Join(list.Concat([_kindWord, _deploymentKindWord]), "|")
 
 // ── document (§11.2) ─────────────────────────────────────────────────────────
 // One schema for a repository's document and the local document (§20). The host fields — driver,
-// resource, image_registry, local_install, section, port_range — are written only in the local
+// resource, local_install, section, port_range — are written only in the local
 // document (§12.4).
 #Document: {
 	repo?:     #Repo
 	plugin?:   {[#Name]: #RepositoryRef} // D-PLUG-4
 	import?:   {[#Namespace]: #RepositoryRef}
 	discover?: #TextSet
-	default?:  #NodeDefault // the document's step of the defaults chain (§14.5)
+	default?:  #DocumentDefault // the document's step of the defaults chain (§14.5)
 	driver?:          #Driver
 	resource?:        {[#Name]: #Resource} // the host resources a lease may take (D-HW-4)
-	image_registry?:  #Hostname | #Address
 	local_install?:   bool                         // the switch of D-STORE-9
 	section?:         {[#Name]: #Opaque}          // S10: each plugin's own section, under its own schema
 	port_range:       *_defaultPortRange | #PortRange // where derived and `auto` ports are leased from; the schema default is the last step of D-DEF-3 (§17.1, D-PUB-3)
@@ -1083,6 +1084,12 @@ _defaultPortRange: #PortRange & {from: 40000, to: 49999} // port_range where the
 	update_gate?: or(_updateGateWord)
 	concurrency?: #Count
 }
+// D-DEF-2: a document's `default:` is the node form plus the one document-level host-bound value,
+// the registry its boxes are published to (D-CANDY-10); the local document's overrides the project's.
+#DocumentDefault: {
+	#NodeDefault...
+	image_registry?: #ImageRegistry // D-CANDY-10
+}
 // A volume node: the volume itself, with its own lifecycle (§17.8). `from` fills it once, `pull` fills
 // what is missing; an `external` volume is mounted, never created, filled or removed.
 #VolumeFields: { // D-VOL-5
@@ -1142,7 +1149,7 @@ _defaultPortRange: #PortRange & {from: 40000, to: 49999} // port_range where the
 }
 #ClusterNode: {
 	control_plane: *false | bool
-	image?:        #ImageRef   // this node's image, where it differs from the deployment's `from:`
+	image?:        #Ref @ref(source, box) // D-SRC-3: this node's image, a source or box of the load, where it differs from the deployment's `from:`
 	port?:         #ClusterPort // an extra port the cluster maps into the node -- the ingress/NodePort reach path
 }
 // A port the cluster maps into a node: the container port and the host port the reach path publishes.
@@ -1158,7 +1165,7 @@ _defaultPortRange: #PortRange & {from: 40000, to: 49999} // port_range where the
 	allow_root_task?:   bool // let a step run as root
 	skip_incompatible?: bool // keep going past a package the host cannot satisfy
 	verify?:            bool // verify the install after it lands
-	builder_image?:     #ImageRef // the image the host build runs in
+	builder_image?:     #Ref @ref(box, source) // D-SRC-3: the box or source the host build runs in
 }
 #AgentFields: {
 	from!:   #Ref @ref(box, source) // the agent is deployed from a box, like any machine

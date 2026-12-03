@@ -52,6 +52,12 @@ _refs: [
 	for n, v in _node for k, b in v if k == "kubernetes" for f, r in b if f == "from" {
 		{node: n, field: "kubernetes.from", ref: r, want: ["kubernetes"]}
 	},
+	for n, v in _node for k, b in v if k == "kubernetes" for f, m in b if f == "node" for cn, x in m for g, r in x if g == "image" {
+		{node: n, field: "kubernetes.node.\(cn).image", ref: r, want: ["box", "source"]}
+	},
+	for n, v in _node for k, b in v if k == "local" for f, o in b if f == "install_opt" for g, r in o if g == "builder_image" {
+		{node: n, field: "local.install_opt.builder_image", ref: r, want: ["box", "source"]}
+	},
 	for n, v in _node for k, b in v if k == "volume" for f, r in b if f == "from" {
 		{node: n, field: "volume.from", ref: r, want: ["source", "box", "volume"]}
 	},
@@ -192,6 +198,15 @@ _unowned: {
 // The unnamespaced `node` entries of every candy's `on:` (D-CHK-1).
 _onEntry: [for c in _candies for f, l in c.value if f == "on" for o in l for g, r in o if g == "node" if _ns[strings.Split(r, ".")[0]] == _|_ {{at: c.at, ref: r}}]
 
+// D-CANDY-10: the published repository of each top-level box, from the document's own `default:`
+// `image_registry`; a source's `oci` repository is its reference without tag or digest (D-VAL-22).
+_registry: [for f, d in *doc.default | {} if f == "image_registry" {d}]
+_published: {if len(_registry) == 1 for n, _ in _node if _refKind[n] == "box" {("\(_registry[0])/\(n)"): n}}
+_ociRepo: {for n, v in _node for k, b in v if k == "source" for f, r in b if f == "oci" {
+	let seg = strings.Split(strings.Split(r, "@")[0], "/")
+	(n): strings.Join(list.Concat([list.Slice(seg, 0, len(seg)-1), [strings.Split(seg[len(seg)-1], ":")[0]]]), "/")
+}}
+
 violation: [
 	// D-VAL-8: a candy has substance
 	for c in _candies
@@ -222,6 +237,10 @@ violation: [
 	for n, v in _node for k, b in v if k == "kubernetes" for f, r in b if f == "from" if !strings.Contains(r, ".") && _node[r] != _|_
 	for kk, bb in _node[r] if kk == "kubernetes" for h, _ in bb if h == "connect" {
 		{rule: "D-VAL-21", node: n, message: "kubernetes.from: \(r) is a connected cluster; only a cluster created where it is written has an instance"}
+	},
+	// D-VAL-22: a source never names a box's own published image
+	for src, repo in _ociRepo if _published[repo] != _|_ {
+		{rule: "D-VAL-22", node: src, message: "source.oci: \(repo) is the published repository of box \(_published[repo]); build the box instead of pulling it back"}
 	},
 	// D-VAL-4
 	for a, _ in _ns if _node[a] != _|_ {
