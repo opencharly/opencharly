@@ -25,10 +25,9 @@ envelope:  #Envelope & doc
 	import?:   {[#Namespace]: #RepositoryRef} // D-KIND-4: the same guard the schema states
 	discover?: [...#Text]
 	// the local document's fields (§20): one #Document schema
-	default?:        #NodeDefault
+	default?:        #DocumentDefault
 	driver?:         #Driver
 	resource?:       {[#Name]: #Resource}
-	image_registry?: #ImageRegistry
 	local_install?:  bool
 	section?:        {[#Name]: #Opaque} // S10
 	port_range?:     #PortRange

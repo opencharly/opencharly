@@ -106,7 +106,7 @@ _hostPattern: "[a-z0-9]([a-z0-9.-]*[a-z0-9])?"
 // own identifier for a word is its row's `native` (D-NAME-3).
 #NativeRow: {native?: #Text}
 
-_directive: {repo: {}, plugin: {}, import: {}, discover: {}, default: {}, driver: {}, resource: {}, image_registry: {}, local_install: {}, section: {}, port_range: {}} @vocab(core)
+_directive: {repo: {}, plugin: {}, import: {}, discover: {}, default: {}, driver: {}, resource: {}, local_install: {}, section: {}, port_range: {}} @vocab(core)
 _directiveWord: [for w, _ in _directive {w}]
 _intent: {run: {}, check: {}, harness_check: {}, harness_run: {}} @vocab(core)
 _intentWord: [for w, _ in _intent {w}]
@@ -362,17 +362,16 @@ _reserved: strings.Join(list.Concat([_kindWord, _deploymentKindWord]), "|")
 
 // ── document (§11.2) ─────────────────────────────────────────────────────────
 // One schema for a repository's document and the local document (§20). The host fields — driver,
-// resource, image_registry, local_install, section, port_range — are written only in the local
+// resource, local_install, section, port_range — are written only in the local
 // document (§12.4).
 #Document: {
 	repo?:     #Repo
 	plugin?:   {[#Name]: #RepositoryRef} // D-PLUG-4
 	import?:   {[#Namespace]: #RepositoryRef}
 	discover?: #TextSet
-	default?:  #NodeDefault // the document's step of the defaults chain (§14.5)
+	default?:  #DocumentDefault // the document's step of the defaults chain (§14.5)
 	driver?:          #Driver
 	resource?:        {[#Name]: #Resource} // the host resources a lease may take (D-HW-4)
-	image_registry?:  #ImageRegistry // D-CANDY-10: where this machine publishes its boxes
 	local_install?:   bool                         // the switch of D-STORE-9
 	section?:         {[#Name]: #Opaque}          // S10: each plugin's own section, under its own schema
 	port_range:       *_defaultPortRange | #PortRange // where derived and `auto` ports are leased from; the schema default is the last step of D-DEF-3 (§17.1, D-PUB-3)
@@ -1084,6 +1083,12 @@ _defaultPortRange: #PortRange & {from: 40000, to: 49999} // port_range where the
 	instrument?:  {[#Name]: #Instrument}
 	update_gate?: or(_updateGateWord)
 	concurrency?: #Count
+}
+// D-DEF-2: a document's `default:` is the node form plus the one document-level host-bound value,
+// the registry its boxes are published to (D-CANDY-10); the local document's overrides the project's.
+#DocumentDefault: {
+	#NodeDefault...
+	image_registry?: #ImageRegistry // D-CANDY-10
 }
 // A volume node: the volume itself, with its own lifecycle (§17.8). `from` fills it once, `pull` fills
 // what is missing; an `external` volume is mounted, never created, filled or removed.

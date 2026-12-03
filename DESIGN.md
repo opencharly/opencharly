@@ -157,7 +157,7 @@ forms included). A registered term has one meaning; a second meaning gets its ow
 | **registry** | the words of a load and the plugin that owns each | — |
 | **tag table** | the definition that holds the alternatives of a key-tagged union, keyed by tag (S4) | — |
 | **vocabulary table** | a table keyed by word whose rows carry each word's data; its word list is derived from it (S3) | — |
-| **image registry** | an OCI distribution endpoint, with an optional namespace path under it, that images are pulled from and pushed to; the local document's `image_registry` is where a box is published (D-CANDY-10) | — |
+| **image registry** | an OCI distribution endpoint, with an optional namespace path under it, that images are pulled from and pushed to; the effective `image_registry` of a document's `default:` is where a box is published (D-CANDY-10) | — |
 | **manifest** | a plugin candy's `provide:` of role words | — |
 | **repository reference** | an `import:` or `plugin:` entry: `{repo, release, digest}` or `{path}` | — |
 | **namespace** | a named scope: the name an `import:` binds a repository reference to, a deployment's scope. It is the FIRST SEGMENT of every namespaced reference (D-REF-1) | `import alias`, `import namespace` (the bare word also names a command and an ssh configuration entry, and neither of those is a scope) |
@@ -1044,7 +1044,7 @@ owner's tests.
 | D-VAL-19 | A source that a box, `pod` or `vm` starts from names an `os` (D-SRC-2); only a volume may start from a source without one. | build plugin | `rules.cue` |
 | D-VAL-20 | Each `node` of a candy's `on:` names a top-level node charly creates: a box, or a `pod`, `vm` or `kubernetes` node written without `connect:`. A connected node — a top-level `local` among them — or an inner node is an error naming the candy and the entry (D-CHK-1). | check plugin | `rules.cue` |
 | D-VAL-21 | A `kubernetes` node's `from:` names a `kubernetes` node created where it is written: an instance of a connected cluster is an error naming both nodes (D-DEP-9). | kubernetes plugin | `rules.cue` |
-| D-VAL-22 | A source whose `oci` repository — its reference without tag or digest — is the published repository of a box of the load (D-CANDY-10) is an error naming the source and the box: a box's own image is built from its recipe, never pulled back through a source (D-SRC-3). It is checked when a load is read with the local document whose `image_registry` it needs (D-DOC-2), so the examples, which are repository documents, cannot carry it. | build plugin | — |
+| D-VAL-22 | A source whose `oci` repository — its reference without tag or digest — is the published repository of a box of the load (D-CANDY-10) is an error naming the source and the box: a box's own image is built from its recipe, never pulled back through a source (D-SRC-3). `rules.cue` proves it against the `image_registry` of the document's own `default:`; core checks it again at load against the effective value, when the local document overrides it. | build plugin | `rules.cue` |
 
 The other requirements that need the whole load are stated where their concept lives and checked
 by core: a name defined twice (§11.2 rule 2), an undeclared or unused plugin word (D-PLUG-4,
@@ -1214,7 +1214,7 @@ and nothing else. The one primitive takes the forms below, with one meaning:
 |---|---|---|
 | value | a `use:` entry, a pipeline parameter, a command argument | a value of the entry's own type |
 | selection | the owner of a named set (a subsystem's drivers) | one key of that set |
-| node | a candy or box, a `kubernetes` cluster, a document | a partial of the fields a `pod` or `vm` writes, in their shape (`#NodeDefault`) |
+| node | a candy or box, a `kubernetes` cluster, a document | a partial of the fields a `pod` or `vm` writes, in their shape (`#NodeDefault`); a document's adds `image_registry`, where its boxes are published (`#DocumentDefault`, D-CANDY-10) |
 
 Inside any map of named entries — `publish:`, `mount:` — the key `default` is the entry default: its
 fields apply to every entry that does not name them, and, in a map that covers a declaration (the
@@ -1252,7 +1252,7 @@ def-web:
 | ID | Requirement |
 |---|---|
 | D-DEF-1 | A default is written `default`, and only so: no `<word>_default`, `default_<word>`, `defaults` block, boolean default flag or positional default exists. |
-| D-DEF-2 | A node `default:` is a `#NodeDefault`: a partial of the fields a `pod` or `vm` writes. It never defaults identity or authorization — `from`, `connect`, `disposable`, `preemptible`, `ephemeral` — and a value the governed node cannot write itself is a policy of its owner, never a default. |
+| D-DEF-2 | A node `default:` is a `#NodeDefault`: a partial of the fields a `pod` or `vm` writes; a document's is a `#DocumentDefault`, which adds the one document-level host-bound value, `image_registry` (D-CANDY-10). It never defaults identity or authorization — `from`, `connect`, `disposable`, `preemptible`, `ephemeral` — and a value the governed node cannot write itself is a policy of its owner, never a default. |
 | D-DEF-3 | One function resolves every field in the order above, and every plugin calls it; no plugin keeps a precedence chain of its own. |
 | D-DEF-4 | The key `default` in a map of named entries is that map's entry default; it is reserved, and no user name may be `default`. |
 | D-DEF-5 | An explicit `null` clears the value a less specific step supplied, for any field. |
@@ -1870,7 +1870,7 @@ mount:
 |---|---|
 | D-CANDY-8 | An artifact carries exactly the labels of the `#Labels` table, each the OCI label `ai.opencharly.<word>` of its word and each value the JSON encoding of that concern's authoring definition; a concern the stack does not have has no label, and no other `ai.opencharly.` label exists. The `mount` label carries the declared mount points (`#LabelMount`), each entry carrying the name, guest path, `lease` and `writable`. |
 | D-CANDY-9 | A label carries checks only (`#LabelStep`): the install steps are already in the artifact. The build writes every check's phase out, the default of D-VERB-7 included, so reading a label needs neither the project nor the defaults. |
-| D-CANDY-10 | A box's image is published as `<image_registry>/<foreign name>:<tag>`: the local document's `image_registry` (a registry host, its port, and an optional namespace path, D-STORE-2), the box's D-NEST-4 foreign name, and its `tag`. Its **published repository** is that reference without the tag. Nothing else names where a box is published, and a machine with no `image_registry` publishes no box. |
+| D-CANDY-10 | A box's image is published as `<image_registry>/<foreign name>:<tag>`: the effective `image_registry` (a registry host, its port, and an optional namespace path), the box's D-NEST-4 foreign name, and its `tag`. The effective `image_registry` is resolved by the one function of D-DEF-3 along §14.5's chain: the local document's `default:` overrides the project document's, so a repository declares where it publishes and a machine may redirect it. Its **published repository** is that reference without the tag. Nothing else names where a box is published, and with no effective `image_registry` no box is published. |
 
 ### 16.7 Check instances
 
@@ -2914,7 +2914,7 @@ charly deploy add hello-vm-next     # realizes and captures hello-vm first if ne
 | ID | Requirement |
 |---|---|
 | D-STORE-1 | The roots, resolved by ONE resolver on the contract surface — `spec/storeroot`, so the plugin host and every plugin it serves resolve the same trees from the same code, with `sdk/storekit` re-exporting it as its own API — configuration `$XDG_CONFIG_HOME/charly` with search path `$XDG_CONFIG_DIRS/charly`, data `$XDG_DATA_HOME/charly` with search path `$XDG_DATA_DIRS/charly`, state `$XDG_STATE_HOME/charly`, cache `$XDG_CACHE_HOME/charly` (the compatibility override `CHARLY_CACHE_DIR`, used verbatim), runtime `$XDG_RUNTIME_DIR/charly`. It implements the XDG Base Directory semantics of `github.com/adrg/xdg`; an empty or relative XDG variable takes the specification's default, and an unset `XDG_RUNTIME_DIR` falls back to the state root. Each XDG input has a charly-only override — `CHARLY_CONFIG_HOME`, `CHARLY_CONFIG_DIRS`, `CHARLY_DATA_HOME`, `CHARLY_DATA_DIRS`, `CHARLY_STATE_HOME`, `CHARLY_CACHE_HOME` and `CHARLY_RUNTIME_DIR` — which takes precedence for charly over its XDG input. The `CHARLY_*_HOME` and `CHARLY_*_DIR` overrides name a COMPLETE charly root (an absolute path, not an XDG base); the `CHARLY_*_DIRS` overrides name a colon-separated list of COMPLETE charly directories (not XDG bases). A relative or empty value is invalid and is ignored, so the XDG input's default applies; when both cache overrides are set, `CHARLY_CACHE_HOME` wins. It additionally keeps the operator's `CHARLY_REPO_CACHE` (operator direction, 2026-11-20 — no CHARLY_ variable is dropped): when set, it names the remote-repo `repos` directory verbatim; it is a path-naming compatibility override, never a root override, and it never moves any other root. |
-| D-STORE-2 | The local document's host fields hold only what the user sets — one driver per subsystem (D-DRV-1), the leasable host resources (D-HW-4), image registry, the project-less `plugin:` list, whether the OS packages a plugin needs may be installed on the host (D-STORE-9), and each plugin's own section — under its own schema. |
+| D-STORE-2 | The local document's host fields hold only what the user sets — one driver per subsystem (D-DRV-1), the leasable host resources (D-HW-4), the project-less `plugin:` list, whether the OS packages a plugin needs may be installed on the host (D-STORE-9), and each plugin's own section — under its own schema. |
 | D-STORE-3 | One content-addressed store holds every cached item: fetched repositories, CUE modules, plugin binaries, load results and artifacts. Its on-disk form IS an OCI Image Layout, and no other on-disk cache format exists: a store tree is that layout and nothing else — no `.lock`, no `locks/`, and no sidecar file of any kind. A view is a derived, hardlinked reconstruction of an entry for a consumer that needs real files; it is not a second store and holds no content of its own. The payload/validity split that keeps a resolution record out of the payload's digest is D-STORE-6. Entries are immutable, keyed by input digest, published by atomic rename; reads take no lock. |
 | D-STORE-4 | A plugin binary's key covers its module source, `go.sum`, the toolchain and the platform. |
 | D-STORE-5 | A mutable name (a branch) resolves to a commit before it reaches the store; it re-resolves only on `--refresh`. |
@@ -2932,9 +2932,9 @@ charly deploy add hello-vm-next     # realizes and captures hello-vm first if ne
 **The local document.** The machine's own `$CHARLY_CONFIG_HOME/charly.yml` is a `#Document` like any
 repository's: it `import:`s the repositories it deploys from and declares this machine's deployments and
 volumes as its own nodes, and it never merges into a project document (§11.3). Its top-level host fields —
-`driver`, `resource`, `image_registry`, `local_install`, `section`, `port_range` — and every **host-bound**
-field — a published port, a mount's or volume's `host`, a `connect:` — are written there, or under a
-`default:`, and nowhere else.
+`driver`, `resource`, `local_install`, `section`, `port_range` — and every **host-bound**
+field — a published port, a mount's or volume's `host`, a `connect:`, the `image_registry` boxes are
+published to — are written there, or under a `default:`, and nowhere else.
 
 | ID | Requirement |
 |---|---|
