@@ -101,7 +101,7 @@ fi
 # them — the machine's accumulated store, the defect this script exists to avoid.
 #
 # And git's own error is never silenced: a measurement that dies must say WHY, or the
-# operator is left with a bare "the clone failed" and no way to tell a network failure
+# caller is left with a bare "the clone failed" and no way to tell a network failure
 # from a moved ref. (Measured: a run whose source branch was rewritten between the
 # light and the full shape died with that bare message, while the cause was a ref that
 # had moved — the cause was in git's output, which the script threw away.)

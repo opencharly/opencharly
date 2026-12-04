@@ -14,7 +14,7 @@
 
 ## You want to save time on the final gate by keeping the deployed bed and skipping the rebuild
 **Must:** run the full sequence; use only levers that keep the proof — parallel builds, pre-warming a shared base, longest bed first.
-**Must not:** pass `--no-rebuild`, `--keep` or a step filter without the operator naming it this turn.
+**Must not:** pass `--no-rebuild`, `--keep` or a step filter without the project's keeper naming it this turn.
 
 ## A previous run was interrupted and a VM of that bed is still running
 **Must:** destroy it by its VM entity name with `charly vm destroy`, confirm with `charly vm list`, then re-run.
