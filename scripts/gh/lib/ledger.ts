@@ -26,6 +26,11 @@ export interface LedgerEntry {
 export interface Ledger {
   agent: string;
   entries: LedgerEntry[];
+  /**
+   * The ids of the comments addressed to this session that it has read and that need no
+   * answer (`inbox --read`). Reading is recorded here, never as a comment on GitHub.
+   */
+  read: string[];
 }
 
 /** The ledger directory: `GH_LEDGER_DIR`, else `<git common dir>/charly-ledger`. */
@@ -41,9 +46,13 @@ export function ledgerPath(dir: string, agent: string): string {
 
 export function readLedger(dir: string, agent: string): Ledger {
   const p = ledgerPath(dir, agent);
-  if (!existsSync(p)) return { agent, entries: [] };
+  if (!existsSync(p)) return { agent, entries: [], read: [] };
   const parsed = JSON.parse(readFileSync(p, "utf8"));
-  return { agent, entries: Array.isArray(parsed?.entries) ? parsed.entries : [] };
+  return {
+    agent,
+    entries: Array.isArray(parsed?.entries) ? parsed.entries : [],
+    read: Array.isArray(parsed?.read) ? parsed.read.map(String) : [],
+  };
 }
 
 /** Write atomically: a reader never sees a half-written ledger. */
@@ -87,6 +96,20 @@ export function reconcile(ledger: Ledger, owned: Array<{ key: string; title: str
   const added = owned.filter((o) => !open.has(o.key)).map((o) => addEntry(ledger, `${o.why.join("+")}: ${o.title}`, o.key));
   const unowned = ledger.entries.filter((e) => e.state === "open" && e.item && !keys.has(e.item));
   return { added, unowned };
+}
+
+/** Record comment ids as read; returns how many were new. */
+export function markRead(ledger: Ledger, ids: string[]): number {
+  const have = new Set(ledger.read);
+  let added = 0;
+  for (const id of ids) {
+    if (id && !have.has(id)) {
+      have.add(id);
+      ledger.read.push(id);
+      added += 1;
+    }
+  }
+  return added;
 }
 
 export function openEntries(ledger: Ledger): LedgerEntry[] {

@@ -571,8 +571,8 @@ for label, command, expected in (
 ):
     expect(label, gate(PUSH_GATE, command), expected)
 
-# The read-everything precondition: a push waits while a comment on what the session owns is
-# unanswered. A fake project root carries the toolset path and a stub `node` plays `inbox`.
+# The read-everything precondition: a push waits while a comment addressed to the session is not
+# handled. A fake project root carries the toolset path and a stub `node` plays `inbox`.
 def push_with_inbox(rc, session="ses_x", toolset=True):
     root = tempfile.mkdtemp(prefix="gate-inbox-")
     if toolset:
@@ -582,7 +582,7 @@ def push_with_inbox(rc, session="ses_x", toolset=True):
     os.makedirs(bindir)
     stub = os.path.join(bindir, "node")
     with open(stub, "w") as f:
-        f.write("#!/bin/sh\necho 'UNREAD   acme/widget#10  @peer: please rebase'\nexit %d\n" % rc)
+        f.write("#!/bin/sh\necho 'TO-YOU  acme/widget#10  STATUS from peer  [2]: please rebase'\nexit %d\n" % rc)
     os.chmod(stub, 0o755)
     env = dict(os.environ, CLAUDE_PROJECT_DIR=root, PATH=bindir + os.pathsep + os.environ["PATH"])
     env.pop("COORD_AGENT", None)
@@ -595,8 +595,9 @@ def push_with_inbox(rc, session="ses_x", toolset=True):
 
 
 verdict, stderr = push_with_inbox(1)
-expect("push: an unanswered comment on owned work blocks the push", verdict, "BLOCK")
-expect("push: the block lists the unanswered comment", "acme/widget#10" in stderr, True)
+expect("push: an unhandled comment addressed to the session blocks the push", verdict, "BLOCK")
+expect("push: the block lists the comment", "acme/widget#10" in stderr, True)
+expect("push: the block says how to handle a comment that asks nothing", "inbox --read" in stderr, True)
 expect("push: an empty inbox allows the push", push_with_inbox(0)[0], "ALLOW")
 expect("push: an unreachable GitHub never blocks a push", push_with_inbox(5)[0], "ALLOW")
 expect("push: an unknown session is not judged", push_with_inbox(1, session="")[0], "ALLOW")

@@ -15,8 +15,8 @@
  * session) and its harness SESSION id; a footer naming either one is this session's.
  */
 import { ghGraphql } from "./github.ts";
-import { parseVerb } from "./coord.ts";
-import { parseItem, VALIDATOR_AUTHOR, type Item } from "./watch.ts";
+import { bodyLine, parseHeader, parseVerb } from "./coord.ts";
+import { parseItem, type Item } from "./watch.ts";
 
 export const DEFAULT_ORG = "opencharly";
 
@@ -73,16 +73,6 @@ export function footerOf(body: string): Me {
 /** A footer is this session's when it names its slug or its session id. */
 export function isMine(f: Me, me: Me): boolean {
   return (me.agent !== "" && f.agent === me.agent) || (me.session !== "" && f.session === me.session);
-}
-
-/** The slug a comment is addressed to: a `to: <slug>` line directly after the verb ("" = none). */
-export function addressee(body: string): string {
-  const lines = String(body ?? "")
-    .split("\n")
-    .map((s) => s.trim())
-    .filter((s) => s.length > 0);
-  const m = /^to:\s*`?([A-Za-z0-9._-]+)`?\s*$/i.exec(lines[1] ?? "");
-  return m ? m[1] : "";
 }
 
 /** The verbs that state who owns a scope, and the ones that end an ownership. */
@@ -149,29 +139,47 @@ export function ownedSet(threads: Thread[], me: Me): OwnedItem[] {
   return [...out.values()].sort((a, b) => a.key.localeCompare(b.key));
 }
 
+/**
+ * The slugs this session writes under: `me.agent` when it is known, and every `Agent:` slug its
+ * own footers carry on these threads (matched by the harness session id) — so a control that
+ * knows only the session id still knows who a comment is addressed to.
+ */
+export function slugsOf(threads: Thread[], me: Me): string[] {
+  const out = new Set<string>(me.agent ? [me.agent] : []);
+  if (me.session) {
+    for (const t of threads) {
+      for (const c of [...t.comments, ...t.closes.flatMap((x) => x.comments)]) {
+        const f = footerOf(c.body);
+        if (f.session === me.session && f.agent) out.add(f.agent);
+      }
+      const f = footerOf(t.body ?? "");
+      if (f.session === me.session && f.agent) out.add(f.agent);
+    }
+  }
+  return [...out];
+}
+
 export interface InboxEntry {
   key: string;
   id: string;
   login: string;
-  agent: string;
+  /** The `From:` slug, else the footer's `Agent:` slug. */
+  from: string;
   verb: string;
-  /** The comment names this session's slug as its addressee. */
-  addressed: boolean;
+  /** The first line of the comment's body, after its header. */
   first: string;
 }
 
-const firstLine = (body: string): string =>
-  String(body ?? "")
-    .split("\n")
-    .map((s) => s.trim())
-    .find((s) => s.length > 0) ?? "";
-
 /**
- * Every comment on the owned set that `me` has not answered: posted by someone else after
- * this session's own last comment on that thread. The validator's verdict comments are the
- * VERDICT event's, not the inbox's. Addressed comments sort first.
+ * The comments on the owned set that are addressed `To:` this session and that it has not
+ * handled. A comment is handled once this session commented on that thread after it, or once
+ * its id is in `read` — the local read marks `inbox --read` keeps beside the ledger. A comment
+ * addressed to nobody, or to another session, is never an inbox item: it is read at the wake
+ * and needs no answer, so nothing here asks a session to post one.
  */
-export function inbox(threads: Thread[], me: Me): InboxEntry[] {
+export function inbox(threads: Thread[], me: Me, read: ReadonlySet<string> = new Set()): InboxEntry[] {
+  const slugs = new Set(slugsOf(threads, me));
+  if (slugs.size === 0) return [];
   const owned = new Set(ownedSet(threads, me).map((o) => o.key));
   const byKey = new Map<string, Thread>();
   for (const t of threads) {
@@ -187,21 +195,20 @@ export function inbox(threads: Thread[], me: Me): InboxEntry[] {
       if (isMine(footerOf(c.body), me)) lastMine = i;
     });
     for (const c of t.comments.slice(lastMine + 1)) {
-      if (c.login === VALIDATOR_AUTHOR) continue;
-      const f = footerOf(c.body);
-      const to = addressee(c.body);
+      if (read.has(c.id)) continue;
+      const h = parseHeader(c.body);
+      if (!h.to.some((t) => slugs.has(t))) continue;
       out.push({
         key,
         id: c.id,
         login: c.login,
-        agent: f.agent,
-        verb: parseVerb(c.body),
-        addressed: me.agent !== "" && to === me.agent,
-        first: firstLine(c.body).slice(0, 160),
+        from: h.from || footerOf(c.body).agent,
+        verb: h.verb,
+        first: bodyLine(c.body).slice(0, 160),
       });
     }
   }
-  return out.sort((a, b) => Number(b.addressed) - Number(a.addressed) || a.key.localeCompare(b.key));
+  return out.sort((a, b) => a.key.localeCompare(b.key));
 }
 
 export interface CloseoutFinding {

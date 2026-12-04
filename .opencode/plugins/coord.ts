@@ -50,8 +50,10 @@ import {
   TIERS,
   VERBS,
   buildComment,
+  verbProblems,
   buildFooter,
   canonicalVerb,
+  foreignSession,
   isTier,
   missingIdentity,
   parseConf,
@@ -91,12 +93,14 @@ export async function sessionAgentSlug(sessionID: string): Promise<string> {
 }
 
 async function identity(input: Record<string, any>, conf: Record<string, string>, sessionID: string | undefined) {
-  const id = resolveIdentity(input, process.env, conf, sessionID ? { harness: HARNESS, session: sessionID } : undefined);
+  const live = sessionID ? { harness: HARNESS, session: sessionID } : undefined;
+  const id = { ...resolveIdentity(input, process.env, conf, live), foreign: foreignSession(input, process.env, live) };
   if (!id.agent && id.session) id.agent = await sessionAgentSlug(id.session);
   return id;
 }
 
 function identityError(tool: string, id: Awaited<ReturnType<typeof identity>>): string | null {
+  if (id.foreign) return `${tool}: session '${id.session}' is not this session '${id.foreign}' — the footer names the session the hooks know; drop the session arg`;
   const missing = missingIdentity(id);
   if (missing.length) {
     return `${tool}: missing ${missing.map((m) => "--" + m).join(", ")} — pass them as tool args, set COORD_* env, or fill .opencode/coord.conf`;
@@ -129,7 +133,12 @@ export default {
           properties: {
             verb: { type: "string", description: `one of: ${VERBS.join(", ")}` },
             item: { type: "string", description: "owner/repo#num (or owner/repo/pull/num, or a full URL)" },
-            body: { type: "string", description: "GitHub-Markdown body (optional)" },
+            body: { type: "string", description: "GitHub-Markdown body (optional); never address a session in it — use `to`" },
+            to: {
+              type: "array",
+              items: { type: "string" },
+              description: "the slugs the comment is for, one `To:` line each (`keeper` for the keeper)",
+            },
             agent: {
               type: "string",
               description: "work slug for the `Agent:` line (default: this session's `<slug>-<session id>`)",
@@ -152,7 +161,15 @@ export default {
           const id = await identity(input, conf, toolCtx?.sessionID);
           const bad = identityError("coord_comment", id);
           if (bad) return { content: bad };
-          const comment = buildComment(verb, input.body ? String(input.body) : undefined, id);
+          const body = input.body ? String(input.body) : undefined;
+          const to: string[] = Array.isArray(input.to) ? input.to.map(String) : input.to ? [String(input.to)] : [];
+          const problems = verbProblems(verb, { body, to });
+          if (problems.length) {
+            return {
+              content: `coord_comment: ${problems.join("; ")} — a block on both threads is posted with \`node scripts/gh/cli.ts comment ${verb.replace(" ", "_")} <mine> --on <theirs> --to <slug>\``,
+            };
+          }
+          const comment = buildComment(verb, body, id, { to });
           if (input.dryRun) return { content: comment };
           try {
             const url = await postComment(item, comment, { assign: !!input.assign, signal: toolCtx?.signal });
