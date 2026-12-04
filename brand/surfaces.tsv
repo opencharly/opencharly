@@ -28,12 +28,11 @@ charly	README.md	**The Agentic DevOps Factory for you and your agents.**
 charly	charly/main.go	OpenCharly — The Agentic DevOps Factory for you and your agents.
 charly	packaging/charly.yml	The OpenCharly CLI — The Agentic DevOps Factory for you and your agents.
 
-# ── the agent definition that QUOTES the tail without being a tagline ───────────────────
+# ── the corpus copy of an agent definition that QUOTES the tail without being a tagline ─
 # The coverage predicate is the tagline's stable tail, which is deliberately broad (a new
-# tagline noun is unknowable). These two carry the tail in a QUOTED goal, so they are
-# registered with the text they must keep; the marketplace copy is GENERATED from the
-# umbrella's, and both rows are asserted so the projection cannot drift.
-.	.agents/agents/deploy-verifier.md	evaluate deployment configs, for you and your agents
+# tagline noun is unknowable). The pinned corpus serves a deploy-verifier definition that
+# quotes it in a goal; the umbrella's own definition does not, and the row leaves with the
+# corpus copy once the corpus is regenerated from it.
 marketplace	internals/agents/deploy-verifier.md	evaluate deployment configs, for you and your agents
 
 # ── opencharly/pod-charly-hooks (the ONE marketplace: description) ──────────────────────

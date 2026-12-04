@@ -1,6 +1,6 @@
 # `.dsh/` — the DSH harness config at the umbrella root
 
-`AGENTS.md` Part II rule 5: every harness's configuration lives at this repo's root and
+`AGENTS.md` Part II #5: every harness's configuration lives at this repo's root and
 nowhere else, and authored content is not harness config. This directory is DSH's
 repo-local arm, alongside `.claude/`, `.opencode/`, `.codex/`, `.pi/` and
 `opencode.json`.
@@ -28,7 +28,7 @@ never asked: **the cap was mis-sized by the agent, and no rule required asking b
 out.** The work itself was unharmed (the ledger and hand-over survived), and the root fix is
 guidance rather than configuration — the mechanism already had a sane default.
 
-**The rule (AGENTS.md Part II rule 10):** size the cap to the objective's projected owner-turns
+**The rule (`/charly-internals:session`, the goal budget):** size the cap to the objective's projected owner-turns
 and never below the default without a stated reason. A budget is never a reason to stop: running
 low is a signal to re-plan or simplify, and the factory loop ends only when the work is fully
 solved and upstreamed or on a truly new question for the keeper.

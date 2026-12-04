@@ -22,7 +22,7 @@
  * the agent acts on it in a fresh turn — the pi equivalent of opencode's
  * `ctx.session.synthetic`. The agent's own re-arm is
  * replaced by the extension re-arming the one-shot watcher on its exit (the re-arm
- * invariant, `.agents/skills/git-workflow/references/watch-and-wake.md`).
+ * invariant, `.agents/skills/coordination/references/watch.md`).
  *
  * AUTO-ARM. On `session_start` the extension arms the watcher over two sets: what the session
  * OWNS on GitHub, derived by the engine (`watch --owned`) when the work slug is known
@@ -92,6 +92,12 @@ interface GhState {
   fastFailures: number;
   startedAt: number;
   lastErr: string;
+  /**
+   * The last NEEDS-YOU line delivered. A re-arm passes --no-arm-wake, so an item that already
+   * needs the session is reported only on the watcher's stderr; the line is delivered as a turn
+   * when it changes, never again for the same set (no re-arm loop).
+   */
+  lastNeeds: string;
   rearmTimer: ReturnType<typeof setTimeout> | null;
 }
 const gh: GhState = {
@@ -102,6 +108,7 @@ const gh: GhState = {
   fastFailures: 0,
   startedAt: 0,
   lastErr: "",
+  lastNeeds: "",
   rearmTimer: null,
 };
 
@@ -253,7 +260,13 @@ function armGh(pi: ExtensionAPI): void {
   });
   readLines(proc.stderr, (line) => {
     if (gen !== gh.gen) return;
-    gh.lastErr = line.trim();
+    const text = line.trim();
+    if (text.startsWith("NEEDS-YOU") && text !== gh.lastNeeds) {
+      gh.lastNeeds = text;
+      deliver(pi, text);
+      return;
+    }
+    gh.lastErr = text;
   });
 
   proc.on("error", (err) => {

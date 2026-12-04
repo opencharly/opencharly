@@ -402,13 +402,14 @@ export default { Type };
     //       "changed shape" marker may appear — a renamed AGENTS.md heading turns this red.
     const agentsMd = existsSync(join(fireRoot, "AGENTS.md")) ? readFileSync(join(fireRoot, "AGENTS.md"), "utf8") : "";
     const prompt = started?.systemPrompt ?? "";
-    const wanted = ["## The ground-truth rules C0–C12", "## Commit, push, land", "## AI Attribution (Fedora Policy Compliant)"];
+    // The list is the extension's own: one copy, read where it is declared.
+    const wanted = (await import(join(fireRoot, rel))).INJECTED_SECTIONS.map((h) => `## ${h}`);
     expect(
       agentsMd.length > 0 &&
         wanted.every((h) => agentsMd.includes(`\n${h}\n`) && prompt.includes(h)) &&
         prompt.includes("**C1 — RCA every anomaly") &&
         !prompt.includes("the rulebook changed shape"),
-      `${rel} FIRED: before_agent_start injects the C0–C12, "Commit, push, land" and attribution sections READ from AGENTS.md`,
+      `${rel} FIRED: before_agent_start injects every INJECTED_SECTIONS section (the loop, C0, C1–C12, Watch, landing, close-out) READ from AGENTS.md`,
     );
 
     // 3. Fixtures — one real repository per state the tool must tell apart.
@@ -641,7 +642,7 @@ export default { Type };
       ...tableRows(agentsText, /^#{1,6}\s+Skill Dispatcher\s*$/m),
       ...tableRows(generatedText, /<!-- BEGIN GENERATED SKILL DISPATCHER -->/),
     ];
-    const probe = "Skill authoring or maintenance";
+    const probe = "Writing or changing guidance";
     const loaded = await fireLoad(root, [probe]);
     expect(
       dispatcherRows.length > 0 &&

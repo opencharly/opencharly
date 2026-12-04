@@ -1,15 +1,23 @@
 /**
- * coord.ts — the ONE coordination toolset (opencharly/opencharly#1140): the closed verb
- * grammar, the coordination comment, the two-line session footer, the session identity,
- * and posting. It replaced `marketplace/scripts/coord.sh` and the OpenCode-only copy.
+ * coord.ts — the ONE coordination toolset: the closed verb grammar, the coordination comment
+ * and its header, the two-line session footer, the session identity, and posting.
  *
- * Every agent-authored PR body, issue and comment ends with the session footer
- * (AGENTS.md "Session identity and inter-session communication"):
+ * A coordination comment has one form, written only by `buildComment` (AGENTS.md "Claim and
+ * coordinate"):
  *
- *     *Agent: `<slug>` · <Harness> session `<session-id>`*
+ *     STATUS
+ *
+ *     From: `<my-slug>`
+ *     To: `<slug1>`
+ *     To: `<slug2>`
+ *
+ *     <body>
+ *
+ *     *Agent: `<my-slug>` · <Harness> session `<session-id>`*
  *     *Assisted-by: <Harness> <Provider Model> (<confidence>)*
  *
- * The first line is the shape `marketplace/scripts/pr_body_lint.py`'s SESSION_LINE accepts.
+ * The footer's first line is the shape `marketplace/scripts/pr_body_lint.py`'s SESSION_LINE
+ * accepts.
  */
 import { ghJson } from "./github.ts";
 import type { Item } from "./watch.ts";
@@ -71,23 +79,87 @@ export function buildFooter(id: Identity): string {
   );
 }
 
+/** A slug as it may appear in a header line: the characters a session slug or `keeper` uses. */
+const SLUG = "[A-Za-z0-9._-]+";
+/** One header line: `From:` or `To:`, then one slug — or, for `To:`, a comma list — each optionally in backticks. */
+const ONE = `\`?${SLUG}\`?`;
+const HEADER_LINE = new RegExp(`^(From|To):\\s*(${ONE}(?:\\s*,\\s*${ONE})*)\\s*$`, "i");
+/** A body that writes the `Other side:` line the writer appends for `--on`. */
+const OTHER_SIDE = /^Other side:/im;
+/** A body that addresses a slug itself instead of through a `To:` line. */
+const INLINE_ADDRESS = /\*\*To `[^`]+`|^To `[^`]+`:/im;
+
+/** Who a coordination comment is from and for. */
+export interface Header {
+  verb: string;
+  /** The `From:` slug ("" when the comment has no header). */
+  from: string;
+  /** Every `To:` slug, in order (empty when it is addressed to nobody). */
+  to: string[];
+}
+
 /**
- * A coordination comment: the verb on the first line, the addressee on the next (`to: <slug>`,
- * when it has one), the optional body, then the footer.
+ * The header of a coordination comment: the verb on its first non-blank line, then the
+ * `From:` and `To:` lines that follow it (blank lines between them are skipped). Matching is
+ * case-insensitive, so a comment that names one addressee as `to: <slug>` reads the same way.
  */
-export function buildComment(verb: string, body: string | undefined, id: Identity, opts: { to?: string } = {}): string {
-  const head = opts.to ? `${verb}\nto: \`${opts.to}\`` : verb;
-  const footer = buildFooter(id);
-  return body ? `${head}\n\n${body}\n\n${footer}` : `${head}\n\n${footer}`;
+export function parseHeader(body: string): Header {
+  const lines = String(body ?? "").split("\n").map((s) => s.trim());
+  const start = lines.findIndex((s) => s.length > 0);
+  const out: Header = { verb: parseVerb(body), from: "", to: [] };
+  if (start === -1) return out;
+  for (const line of lines.slice(start + 1)) {
+    if (line === "") continue;
+    const m = HEADER_LINE.exec(line);
+    if (!m) break;
+    const slugs = m[2].split(",").map((x) => x.trim().replace(/`/g, ""));
+    if (m[1].toLowerCase() === "from") out.from = slugs[0];
+    else out.to.push(...slugs);
+  }
+  return out;
+}
+
+/** The first line of a comment's body: what follows its header, or "" when it has none. */
+export function bodyLine(body: string): string {
+  const lines = String(body ?? "").split("\n").map((s) => s.trim());
+  const start = lines.findIndex((s) => s.length > 0);
+  for (const line of lines.slice(start + 1)) {
+    if (line === "" || HEADER_LINE.test(line)) continue;
+    return line.startsWith("*Agent:") ? "" : line;
+  }
+  return "";
+}
+
+/**
+ * A coordination comment: the verb alone on the first line; `From:` this session's slug; one
+ * `To:` line per addressee; the body; the footer. Blank lines separate the three blocks.
+ */
+export function buildComment(verb: string, body: string | undefined, id: Identity, opts: { to?: string[] } = {}): string {
+  const header = [`From: \`${id.agent}\``, ...(opts.to ?? []).map((t) => `To: \`${t}\``)].join("\n");
+  const parts = [verb, header];
+  if (body) parts.push(body);
+  parts.push(buildFooter(id));
+  return parts.join("\n\n");
 }
 
 /**
  * What a verb's comment must carry, checked before it is posted. Returns the problems, empty
  * when the comment is well-formed. `on` is the OTHER thread of a wait or a hold.
  */
-export function verbProblems(verb: string, c: { body?: string; to?: string; on?: string }): string[] {
+export function verbProblems(verb: string, c: { body?: string; to?: string[]; on?: string }): string[] {
   const body = (c.body ?? "").trim();
+  const to = c.to ?? [];
   const out: string[] = [];
+  for (const t of to) if (!new RegExp(`^${SLUG}$`).test(t)) out.push(`--to '${t}' is not a slug`);
+  if (OTHER_SIDE.test(body)) {
+    out.push("the body writes an 'Other side:' line — the writer appends it from --on, once per thread");
+  }
+  if (INLINE_ADDRESS.test(body)) {
+    out.push("the body addresses a session inline — name each addressee with --to, which writes its `To:` line");
+  }
+  const needTo = (who: string) => {
+    if (to.length === 0) out.push(`${verb} needs --to <slug>: ${who}`);
+  };
   const needBody = (what: string) => {
     if (!body) out.push(`${verb} needs a body: ${what}`);
   };
@@ -98,13 +170,14 @@ export function verbProblems(verb: string, c: { body?: string; to?: string; on?:
     case "CLEARED":
       break;
     case "STATUS":
-      needBody("the head, what is done, what is next, when the next update is due");
+      needBody("what the addressees need to know or do — the plan after a claim, an answer, a request");
       break;
     case "HANDING OVER":
-      if (!c.to) out.push("HANDING OVER needs --to <slug>: the session that receives the scope");
+      needTo("the session that receives the scope");
       needBody("the state and the next step");
       break;
     case "TAKING OVER":
+      needTo("the session whose scope you take");
       if (!/authority:\s*(hand-off|operator|window-expired)/i.test(body)) {
         out.push("TAKING OVER needs 'authority: hand-off | operator | window-expired' in its body");
       }
@@ -112,6 +185,7 @@ export function verbProblems(verb: string, c: { body?: string; to?: string; on?:
     case "WAITING":
     case "HOLDING":
       if (!c.on) out.push(`${verb} needs --on <item>: the other thread — a block is posted on both sides`);
+      needTo(verb === "WAITING" ? "the session you wait for" : "the session you hold up");
       needBody(verb === "WAITING" ? "what you need and what unblocks it" : "what you hold and when it clears");
       break;
     case "RESOLVED":
@@ -188,6 +262,22 @@ export function resolveIdentity(
     confidence: pick(args.confidence, env.COORD_CONFIDENCE, conf.confidence),
     parent: pick(args.parent, env.COORD_PARENT, conf.parent) || undefined,
   };
+}
+
+/**
+ * The harness's own session id when an explicit `--session` names a DIFFERENT one for that same
+ * harness, else "". The hooks know a session only by the id its harness exports, so a footer
+ * naming any other id is never recognised as the session's own: its answers stay unanswered
+ * and its owned set reads as someone else's.
+ */
+export function foreignSession(
+  args: Partial<Identity>,
+  env: Record<string, string | undefined>,
+  live?: { harness: string; session: string },
+): string {
+  const own = live?.session ? live : harnessSession(env);
+  if (!own.session || !args.session || args.session === own.session) return "";
+  return !args.harness || args.harness === own.harness ? own.session : "";
 }
 
 /** The identity fields still missing, in a fixed order. */
