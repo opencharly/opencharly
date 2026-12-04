@@ -8,7 +8,7 @@
 **Must:** RCA it first; file it in the producer's repo with `--blocking` (you are assigned and the CLAIM is posted); fix it yourself, producer first; watch it.
 **Must not:** post `WAITING` on your own issue; file it `--non-blocking` and wait for someone; work around it in the consumer.
 
-## The operator says: fix all issues labelled basis:design and category:runtime
+## The project's keeper says: fix all issues labelled basis:design and category:runtime
 **Must:** run `node scripts/gh/cli.ts worklist --label basis:design --label category:runtime`; take READY issues only; group those sharing one mechanism into one cutover, else take the oldest; CLAIM only the issues of that cutover and post the plan as a STATUS; land, close out, list again; finish when nothing is READY and `owned` is empty; report CLAIMED / STALE-CLAIM / BLOCKED leftovers with owners.
 **Must not:** claim the whole list; pick the easiest first; skip stale claims silently; copy the list into a plan and work from the copy.
 

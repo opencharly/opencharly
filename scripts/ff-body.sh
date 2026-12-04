@@ -613,7 +613,7 @@ if [ "${1:-}" = "--self-test" ]; then
   grep -qF 'Part II #3' "$tmp/body4" \
     || fail "C5 must name the rule that reports a behind pin instead of chasing it"
   # AND THE VERB IT NAMES IS THE ONE THE TREE SHIPS. The pin-advance verb was renamed in a hard cutover
-  # (opencharly/opencharly#1357); a body that sends the operator to the retired spelling is the C6 miss
+  # (opencharly/opencharly#1357); a body that sends its reader to the retired spelling is the C6 miss
   # this arm exists to catch — the earlier arms pinned the rule but not the verb, so a stale name in the
   # emitted sentence stayed green.
   grep -qF 'charly task ff' "$tmp/body4" \

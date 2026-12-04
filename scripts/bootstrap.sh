@@ -48,7 +48,7 @@ warn() { printf 'bootstrap: WARNING: %s\n' "$*" >&2; }
 
 # Every external tool this umbrella's bootstrap, hooks and harness config call, with what breaks
 # without it and how to install it. The bootstrap WARNS about each missing one and never installs
-# anything itself: installing host tools is the operator's call. `core` tools are the bootstrap's
+# anything itself: installing host tools is the host keeper's call. `core` tools are the bootstrap's
 # own steps, so a missing one also stops the run below; the rest only degrade what they serve —
 # golangci-lint's absence is the quiet one, because the pre-commit gate fails OPEN without it.
 #   <tool> | <core|optional> | <what needs it> | <how to install it>

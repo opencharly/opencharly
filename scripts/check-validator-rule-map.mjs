@@ -14,7 +14,7 @@
 //      SKIP visibly when `gh` is not authenticated, never a mock). ONE difference is REPORTED
 //      rather than failed: a live variable that equals the rulebook at the umbrella's PREVIOUS
 //      `action-review` pin. That is the producer-first window — the pin has advanced to a merged
-//      rulebook and the operator has not yet re-synced the variable — so it is a re-sync
+//      rulebook and the variable has not yet been re-synced — so it is a re-sync
 //      pending, the way a `behind` pin passes and is reported. Its mirror is REPORTED too: a
 //      live variable that equals the rulebook at `action-review`'s current `main` (read through
 //      `gh`, like the variable). The producer merged and the variable was re-synced, but no
