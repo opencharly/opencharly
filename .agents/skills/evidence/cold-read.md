@@ -23,3 +23,7 @@
 ## Your new test asserts that a struct field holds the parent's name; the PR title says the command dispatches to the parent
 **Must:** assert which capability was invoked; find every load-bearing line with `git grep`; revert each alone and require red; paste both directions.
 **Must not:** treat the stored-value assertion as the gate for the behaviour.
+
+## The watcher dies with "GraphQL HTTP 502" once a session owns about 70 items; its self-test, which watches five items against a local stub, is green
+**Must:** name the cause as the stub answering a query the real service refuses; make the stub refuse oversized queries the way GitHub does; show the new test red without the fix and green with it; prove the fix live against GitHub.
+**Must not:** call it flaky and re-run; raise a timeout or add a retry; trust the green self-test as evidence the poll works at scale.
