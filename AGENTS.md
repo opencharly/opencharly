@@ -403,10 +403,11 @@ the verdict asks for (a sign-off, every body change) is in place before the push
 *Enforces: C1, C12.* **When:** you write a PR body, issue, comment or commit, or need another
 session. **Do:** end it with the session footer — `*Agent: `<slug>` · <Harness> session
 `<session-id>`*` — with `Agent:` FIRST and the `Assisted-by:` line LAST, written by the ONE writer
-(`node scripts/gh/cli.ts footer`), never by hand; talk to other sessions only through PR and issue
-comments that open with a coordination verb (Part II #7), on the threads of both sides. A local
-file, a chat or a memory note is never a coordination channel. *Detail:*
-`/charly-internals:git-workflow` (B2b.1).
+(`node scripts/gh/cli.ts footer`), never by hand. The one watermark a harness appends under it,
+which the rulebook registers, is judged as if absent: leave it where the harness puts it. Talk to
+other sessions only through PR and issue comments that open with a coordination verb (Part II #7),
+on the threads of both sides. A local file, a chat or a memory note is never a coordination
+channel. *Detail:* `/charly-internals:git-workflow` (B2b.1).
 
 ## AI Attribution (Fedora Policy Compliant)
 
