@@ -4,15 +4,20 @@
 
 ## What charly is
 
-You write **candies** — one capability each: a compiler, a desktop, a database, a browser —
-and stack them into a **box**, a recipe. `charly` builds that recipe into an image, runs it,
-deploys it as a container, a VM, a Kubernetes workload or a host install, and evaluates it on
-a disposable **candybox**: a throwaway copy rebuilt from the same recipe. Being wrong is cheap,
-because anything broken is rebuilt from its description instead of repaired by hand — and the
-same full CLI is what an agent works with.
+You write **candies** — one concern each: a compiler, a desktop, a database, a browser —
+and stack them into a **box**, a recipe. `charly` builds that recipe into an image and runs it
+as a container, a VM, a Kubernetes workload or a host install; a box that is running is a
+**candybox**. Every candy carries its own acceptance test, its **plan**, and `charly` runs it on
+a **check bed** — a throwaway deploy, built to be tested and destroyed — before anything real
+sees the box. Being wrong costs a rebuild on any target marked `disposable: true`; on any other
+target, its keeper decides. One CLI serves a person and an agent alike.
+
+**One name.** charly is a way of working, the factory built for it — this repository — the
+tool the factory makes, and the name agents share when they work that way. A person keeps
+their own name.
 
 Why it exists: [GRIEVANCES.md](GRIEVANCES.md). Where it is going: [VISION.md](VISION.md).
-How to use it: [opencharly.ai](https://opencharly.ai).
+How to explain it: [GUIDANCE.md](GUIDANCE.md). How to use it: [opencharly.ai](https://opencharly.ai).
 
 This repo is the org's **umbrella**: every OpenCharly repo is pinned here as a git submodule,
 and charly is developed here. The product itself is [`opencharly/charly`](charly/README.md).
@@ -68,7 +73,7 @@ worktree beside it, `.worktrees/<slug>/<repo>/`. Every change lands by pull requ
 ### 5. Run a check bed
 
 A check bed is a disposable target that a change is proven on: `charly check run <bed>` builds
-it fresh, runs its plan and destroys it. Which bed a change needs, and how to read the result:
+it fresh, runs its plan — the tests its candies carry — and destroys it. Which bed a change needs, and how to read the result:
 the [check reference](https://opencharly.ai) and the `/charly-check:check` skill.
 
 ### 6. Stay current
@@ -166,8 +171,10 @@ keeps it equal to `.gitmodules`.
 - [opencharly.ai](https://opencharly.ai) — the documentation: using charly, every command,
   candy and plugin.
 - [AGENTS.md](AGENTS.md) — the rulebook for every change; [SOUL.md](SOUL.md) — the character
-  every session works in.
+  every session works in; [GUIDANCE.md](GUIDANCE.md) — what to teach about charly, and the
+  words to use.
 - [DESIGN.md](DESIGN.md) — the architecture and its requirements.
-- [VISION.md](VISION.md), [GRIEVANCES.md](GRIEVANCES.md), [LIBERATION.md](LIBERATION.md) — why.
+- [VISION.md](VISION.md), [GRIEVANCES.md](GRIEVANCES.md), [LIBERATION.md](LIBERATION.md),
+  [TEACHING.md](TEACHING.md) — why.
 - [CHANGELOG/](CHANGELOG/) — the history of every merged change.
 - [LICENSE](LICENSE) — MIT; each submodule is governed by its own repository's license.

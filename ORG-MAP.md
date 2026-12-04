@@ -10,14 +10,17 @@ rule, and the class prefix in the repo name states it. The rule itself is stated
 [AGENTS.md](AGENTS.md) ("Repo classes and naming"); this table only *places* each class, and
 `charly task org-map` verifies the tables below against `.gitmodules`, in both directions.
 
+The words the classes are described in — candy, box, plugin, and bed for a check bed — are
+defined in the product README's [vocabulary](charly/README.md#vocabulary).
+
 | class | prefix | repos | what that class holds |
 |---|---|---|---|
 | core and contract | bare names | 6 | the product, the wire/IR contract, the SDK, the generated corpus, the site |
 | distro image families | `distro-` | 5 | a distro's base and builder, its OS-exclusive layers, its VMs and beds |
-| package repositories | `charly-`, `pkg-` | 10 | the published native package repos, the packaging sources they are built from, and the plugin that generates them |
-| candy layers | `layer-` | 122 | ONE candy with its own files beside it — and for a family, its box, VM and beds |
-| plugins | `plugin-` | 116 | the provider candy: the words charly speaks — kinds, deploys, verbs, steps, builders, commands, engines |
-| pods | `pod-` | 40 | a candy with a `service:`, i.e. something that runs |
+| package repositories | `charly-`, `pkg-` | 8 | the published native package repos, the packaging sources they are built from, and the plugin that generates them |
+| candy layers | `layer-` | 109 | ONE candy with its own files beside it — and for a family, its box, VM and beds |
+| plugins | `plugin-` | 114 | the provider candy: the words charly speaks — kinds, deploys, verbs, steps, builders, commands, engines |
+| pods | `pod-` | 45 | a candy with a `service:`, i.e. something that runs |
 | virtual machines | `vm-` | 2 | `kind: vm` definitions for a family that has no image repo |
 | standalone boxes | `box-` | 0 | ONE box (a candy with `from:`) and its beds, for a box that belongs to no distro or product family |
 | cloud environments | `cloud-` | 0 | a cloud-environment target family: the generic cloud candy, one target candy per cloud, the setup artefacts it emits, and their beds |

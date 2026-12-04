@@ -40,7 +40,7 @@
 //      exactly that.                                                    [discriminating]
 //   5. opencode.json auto-allows the READ-ONLY `charly status *`, and does
 //      NOT auto-allow ANY of the three `charly check *` verbs — each runs
-//      code an operator would want to approve: `check run *` is the
+//      code the host's keeper would want to approve: `check run *` is the
 //      destructive C11 bed gate, `check box *` starts a disposable
 //      container, `check live *` checks a running deployment.
 //                                                 [status: disc | negative: struct]
@@ -550,7 +550,7 @@ ok(existsSync(join(root, ".claude/workflows/audit-deploy-configs.js")), ".claude
 //      pi        — `.pi/extensions/charly-gates.ts` reads the project-root SOUL.md inside
 //                  its `before_agent_start` handler and injects it every turn.
 //    Codex uses its native additive SessionStart context; verify that profile live with the CLI.
-//    Claude Code stays on the `AGENTS.md` pointer (operator decision): no new hook here.
+//    Claude Code stays on the `AGENTS.md` pointer (the project keeper's decision): no new hook here.
 {
   const SOUL_SURFACES = [
     [

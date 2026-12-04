@@ -654,7 +654,7 @@ export default function (pi: ExtensionAPI) {
 
       // Remove the worktree, escalating to `--force` on the ORDINARY refusal: a worktree
       // holding modified or untracked files. A single `--force` is deliberate — a LOCKED
-      // worktree needs `-f -f`, and that override is the operator's call, not this tool's.
+      // worktree needs `-f -f`, and that override is the project keeper's call, not this tool's.
       let removalFailure: string | null = null;
       const first = await run(["worktree", "remove", worktreePath]);
       if (first.code !== 0) {

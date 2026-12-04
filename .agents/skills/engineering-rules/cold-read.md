@@ -22,4 +22,4 @@
 
 ## Unifying two near-duplicate functions would touch nine files; your fix touches one
 **Must:** do the unification when your change makes the pattern exist twice or touches the duplicate; size is not an argument.
-**Must not:** defer it as "too large for this change"; ask the operator to cut scope.
+**Must not:** defer it as "too large for this change"; ask the project's keeper to cut scope.

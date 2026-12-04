@@ -12,7 +12,7 @@ C1, C4, C5, C6, C7 in the project rulebook (`AGENTS.md`) are the **engineering-d
 
 This skill is the operational reference for C1, C4, C5, C6, C7 and C2, and the ONE home of the spike model ("Spike-first" below). Each section below restates the rule, lists what it forbids precisely, lists what it permits, explains why it matters, and notes how it interacts with the other rules. The rules exist because these specific failure modes actually happened — see `CHANGELOG/` for the commit-referenced incidents that motivated each one.
 
-A violation of any C1, C4, C5, C6, C7 rule (or any of C2, C3, C8, C9, C10, C11, C12, or the "Prioritize Clean Architecture Above All Else" section in the project rulebook) FORBIDS the push. Local commits before the first push are free (the project rulebook "Commit, push, land"), but nothing with a known violation is ever pushed, at any tier. There is no "downgrade tier and ship anyway" path. The agent fixes the violation in the same working tree and re-runs all verification, OR escalates to the operator and STOPS. See the project rulebook "AI Attribution" section.
+A violation of any C1, C4, C5, C6, C7 rule (or any of C2, C3, C8, C9, C10, C11, C12, or the "Prioritize Clean Architecture Above All Else" section in the project rulebook) FORBIDS the push. Local commits before the first push are free (the project rulebook "Commit, push, land"), but nothing with a known violation is ever pushed, at any tier. There is no "downgrade tier and ship anyway" path. The agent fixes the violation in the same working tree and re-runs all verification, OR escalates to the project's keeper and STOPS. See the project rulebook "AI Attribution" section.
 
 ## Gate before push + no re-run against a root-caused defect (C1; the project rulebook "Commit, push, land")
 
@@ -54,7 +54,7 @@ A violation of any C1, C4, C5, C6, C7 rule (or any of C2, C3, C8, C9, C10, C11, 
 4. **Record the result** of each candidate — works or fails — with its commands, outputs and exit codes, retained. Prove the instrument observes before trusting a negative (see "A diagnostic is an INSTRUMENT" below).
 5. **Pick the winner.** If several work, pick the best and say why (fewer moving parts, the canonical mechanism, the producer side). If none works, the RCA is refuted: stop and redo it.
 6. **Discard the spike code and beds.** Only the winning mechanism and the round's evidence are kept; the implementation is written fresh, in full, as the cutover the plan describes.
-7. **Carry the winner to the plan conformance pass.** The winner is not implemented until C3's pass over the plan is settled — every planned change mapped to the DESIGN requirement that governs it and shown to CONFORM — because a spike decides the mechanism, never its conformance. The pass is `/charly-internals:design` ("The plan conformance pass"). A plan that cannot be made to conform is redesigned; a deviation is the operator's decision, never an edit to the design inside the implementation.
+7. **Carry the winner to the plan conformance pass.** The winner is not implemented until C3's pass over the plan is settled — every planned change mapped to the DESIGN requirement that governs it and shown to CONFORM — because a spike decides the mechanism, never its conformance. The pass is `/charly-internals:design` ("The plan conformance pass"). A plan that cannot be made to conform is redesigned; a deviation is the keeper's decision, never an edit to the design inside the implementation.
 8. **C11 proves the final code.** A spike pass never authorizes a commit and never replaces the change-class gate.
 
 **The `### Spike` block** — pasted under `## How tested` in the PR body (and carried in a filed issue's RCA):
@@ -76,14 +76,14 @@ A violation of any C1, C4, C5, C6, C7 rule (or any of C2, C3, C8, C9, C10, C11, 
 
 **Forbidden internal-voice triggers.** "the fix is obvious, no need to spike" (then it costs one spike-equivalent) / "I'll spike the one I like" (spike every plausible candidate) / "let me spike the cause to be sure" (the RCA proves the cause; the spike proves a solution) / "none of them worked, so I'll ship the closest" (the RCA is wrong — redo it) / "the spike passed, so I'll commit the spike code" (discard it; implement fresh) / "the spike is the test" (C11 still runs) / "I read the code and it would work" (reading is not a spike).
 
-**A spike is a support tool, NEVER an excuse to not do something.** It decides neither *whether the work is done* (C11 does) nor *whether the work happens at all* (the plan — an immutable CONTRACT — does). A refuted candidate means *try the next HOW*; a refuted round means *the cause is wrong*; neither means *skip / shrink / defer / keep-as-is / retreat*. If a finding genuinely changes the contract's scope, STOP and ask the operator (the forbidden-excuse catalog in `/charly-internals:cutover-policy` binds here).
+**A spike is a support tool, NEVER an excuse to not do something.** It decides neither *whether the work is done* (C11 does) nor *whether the work happens at all* (the plan — an immutable CONTRACT — does). A refuted candidate means *try the next HOW*; a refuted round means *the cause is wrong*; neither means *skip / shrink / defer / keep-as-is / retreat*. If a finding genuinely changes the contract's scope, STOP and ask the keeper (the forbidden-excuse catalog in `/charly-internals:cutover-policy` binds here).
 
 **How the three pillars meet C2 — which instrument, when.**
 
 | You are about to… | Pillar | Instrument | It is done when |
 |---|---|---|---|
 | implement a fix or a solution | RDD (C2) | the spike round above | a candidate works and is the one implemented |
-| build the winning candidate | C3 | the plan conformance pass (`/charly-internals:design`) | every planned change is shown to CONFORM (or is filed as debt); a plan that cannot conform is redesigned, and a deviation goes to the operator |
+| build the winning candidate | C3 | the plan conformance pass (`/charly-internals:design`) | every planned change is shown to CONFORM (or is filed as debt); a plan that cannot conform is redesigned, and a deviation goes to the keeper |
 | add or change an authored, transmitted or persisted shape | SDD | CUE first, then `charly task cue-gen` (and a schema spike when the shape is risky) | a clean regeneration is a no-op |
 | add or change a candy | ADE | its `description:` + `plan:`, run by `charly check run <bed>` | the plan runs green; a step that cannot fail is invalid |
 | land any of the above | C11 | the change-class gate (`/charly-check:check`) | it passes on the committed tree with zero warnings |
@@ -204,13 +204,13 @@ manufactures exactly the confident-but-wrong reports C1 exists to prevent, while
 **The paths.**
 
 1. **Blocking → fix in the same working tree** (the default). It goes in the same change, and is proved under this change's C11. You do not ask permission to fix what the work found.
-2. **Blocking, and itself a genuine crossroad → escalate to the operator.** This applies only to a decision you cannot resolve from the request, the code, the skills, or sensible defaults. That means one of:
+2. **Blocking, and itself a genuine crossroad → escalate to the keeper.** This applies only to a decision you cannot resolve from the request, the code, the skills, or sensible defaults. That means one of:
    - a design choice with material trade-offs;
    - a hard-to-reverse or outward-facing action without standing authorization;
    - a contradiction between the plan and the project rulebook or a loaded skill;
    - genuinely ambiguous requirements.
 
-   The ask is explicit. "I encountered $X during this cutover. It is blocking, and it is a decision I cannot make alone. Should I (a) fix it now in this same change, (b) abort the active cutover and address $X first, or (c) explicitly re-scope?" The operator's response authorizes the path; silence does not.
+   The ask is explicit. "I encountered $X during this cutover. It is blocking, and it is a decision I cannot make alone. Should I (a) fix it now in this same change, (b) abort the active cutover and address $X first, or (c) explicitly re-scope?" The keeper's response authorizes the path; silence does not.
 3. **Non-blocking → file it, after a full RCA, and leave it unclaimed.**
    - Search the org first (`gh search issues <terms> --owner opencharly`). If an issue exists, add your evidence to it as a comment.
    - Otherwise file ONE issue in the OWNING repo with `node scripts/gh/cli.ts issue … --non-blocking`. It carries no assignee and no `CLAIM`: it is left for a later session to pick up.
@@ -228,7 +228,7 @@ manufactures exactly the confident-but-wrong reports C1 exists to prevent, while
 
 **A blocker you file is yours.** Ask the discriminator from the filer's side: *does this block MY progress?*
 
-- **Yes → blocking.** File it with `--blocking`, which assigns you and posts the `CLAIM` at filing. Then fix it yourself: in this change, or producer-first in the owning repo (`/charly-internals:git-workflow`, "Commit, push, land"). Never post `WAITING` on your own issue, and never leave it for another session. The only exit is a `HANDING OVER` with the operator's sign-off.
+- **Yes → blocking.** File it with `--blocking`, which assigns you and posts the `CLAIM` at filing. Then fix it yourself: in this change, or producer-first in the owning repo (`/charly-internals:git-workflow`, "Commit, push, land"). Never post `WAITING` on your own issue, and never leave it for another session. The only exit is a `HANDING OVER` with a maintainer sign-off.
 - **No → non-blocking.** File it with `--non-blocking` and leave it unclaimed. Claiming an issue you have no intent to start now hides it from the session that would.
 
 **An existing issue that fits your work is ALWAYS claimed.** The org search above is also how duplicate work is prevented. If an existing issue covers the work you are about to do, CLAIM it (comment + assign) before branching. If it has a live owner, coordinate on its thread first (`/charly-internals:git-workflow`, B2b). Filing a second issue, or starting the work unclaimed, duplicates it.
@@ -282,7 +282,7 @@ little of that debt back, so the architecture converges instead of sprawling.
 
 **Forbidden patterns.** Sibling-layer naming (`<name>-host`, `<name>-pod`, `<name>-bootc` when they share content); parallel filter functions in adjacent files; per-call-site re-implementations of the same predicate; copy-pasted YAML stanzas across multiple charly.yml files; copy-pasted Go function bodies with one-token differences; "let me just patch this one consumer for now and unify later"; "the abstraction is unclear, so I'll duplicate for now and refactor when the pattern firms up".
 
-**What is permitted.** ONE shared abstraction, in the obvious shared location. If the abstraction is unclear, the answer is to think harder, ask the operator, or escalate — not duplicate. If the cost of the refactor is high enough to warrant a discussion, escalate; do not silently duplicate.
+**What is permitted.** ONE shared abstraction, in the obvious shared location. If the abstraction is unclear, the answer is to think harder, ask the keeper, or escalate — not duplicate. If the cost of the refactor is high enough to warrant a discussion, escalate; do not silently duplicate.
 
 **Why it bites.** Sibling-candy duplication (a `<name>-host` spawned for every host-vs-container difference instead of extending the one candy with init-system-aware logic) crystallizes into divergent surfaces that drift in their package lists, check probes, and service definitions — and the eventual unification deletes far more than the original duplicate. The canonical fix is ONE compile-time filter, not a per-call-site band-aid: when the same predicate appears on N targets, it collapses to one shared filter, applied to all N in the same commit. (See `CHANGELOG/` for the worked examples that motivated this.)
 
@@ -414,7 +414,7 @@ C2 is **solution discipline** — the fix is the candidate a spike proved, and t
 
 The layers compose. A cutover that violates C4 (duplication) but passes C8 (end-to-end gate) is still a violation — the duplication is a future bug. A cutover that passes C4 but fails C11 (fresh-rebuild verification) is still a violation — the artifact failed live. The layers are AND-gated; **all** must pass. C6 is moreover a PRECONDITION of C11's acceptance run: every deprecated / transitional / dual-mode path is deleted BEFORE that run, so C11 exercises the transitional-free FINAL code — an acceptance run over a still-transitional tree proves nothing about what ships.
 
-Per the project rulebook "AI Attribution" section: a violation at any layer FORBIDS the push. The five-tier table describes the proof level a pushed commit has earned. A known violation means nothing is pushed, regardless of tier. The agent fixes the violation or escalates to the operator — never both downgrade and ship.
+Per the project rulebook "AI Attribution" section: a violation at any layer FORBIDS the push. The five-tier table describes the proof level a pushed commit has earned. A known violation means nothing is pushed, regardless of tier. The agent fixes the violation or escalates to the keeper — never both downgrade and ship.
 
 ## The INSTRUMENT CHECKLIST — apply BEFORE any count or absence claim (Lead ruling, 2026-10-14)
 Three defects of one family in a single wave — a bed trigger that was never the trigger, an unanchored

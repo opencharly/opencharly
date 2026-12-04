@@ -39,7 +39,7 @@ If not given, resolve the PR for the current branch with `gh pr view`.
 parent starts you in the clean author worktree at the exact PR head and provides a
 self-contained envelope: PR identity, literal superproject and target paths, current
 target protected-base and PR-head SHAs, protected-policy object SHA, complete
-repository/gitlink map, clean-status evidence, operator constraints, required approval
+repository/gitlink map, clean-status evidence, the project keeper's constraints, required approval
 categories, and mutation limits. The target repository's protected base and the
 superproject's gitlink are distinct objects; record both and never infer one from the
 other.
@@ -685,7 +685,7 @@ against the rule it now is.
     `**Winning candidate:**` must name the same candidate the `### Spike` block's
     `**Winner:**` names — a spike decides the mechanism, never its conformance. A
     diff that contradicts a cited D-id FAILS.
-    The ONE exception is the operator's own design-change cutover: a diff that changes
+    The ONE exception is the keeper's own design-change cutover: a diff that changes
     `DESIGN.md`/`DESIGN.cue`/`design/` carries the `Design change — <reason>` block form,
     the design-check output on the final tree, and a maintainer sign-off comment (the T4
     account rule); any of the three missing FAILS, and an implementation PR using that
@@ -817,7 +817,7 @@ against the rule it now is.
      non-compliant while building more on top of it. Landed precedent:
      `sdk#85`'s `clean_wire` cutover (the touched hand-written wire type was
      CUE-sourced in the same PR instead of extended as-is). Generalized by
-     standing operator directive (any PR modifying a hand-written
+     standing directive of the keeper (any PR modifying a hand-written
      wire surface must convert it) — first applied to `sdk/spec/arbiter_wire.go`
      (`sdk#90`, LANDED: FLOOR-SLIM Unit-8B) and then to the entire remaining
      `sdk/spec/*_wire.go` class in one SDD-conversion batch (deploy, init, gpu,
@@ -921,7 +921,7 @@ against the rule it now is.
       explicitly — `placement: CORRECT` or
       `placement: SHOULD-BE-<core|sdk|candy> (<what moves where>)` — alongside the
       per-item trace above. A missing placement verdict IN THE POSTED COMMENT is an
-      INCOMPLETE validation: an internal-only report the operator cannot see does not
+      INCOMPLETE validation: an internal-only report nobody else can see does not
       discharge the duty. See `/charly-internals:plugin` (the boundary law) +
       the project rulebook ("Core is a PLUGIN HOST").
 16. **Disposable-Only Autonomy.** Any autonomous destroy/rebuild in the evidence

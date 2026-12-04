@@ -1,7 +1,7 @@
 /**
- * question.ts — a `question` tool so a pi agent can ASK THE OPERATOR and block for the answer.
+ * question.ts — a `question` tool so a pi agent can ASK THE KEEPER and block for the answer.
  *
- * WHY IT EXISTS. The operator asks agents to "use the question tool" when they need a decision.
+ * WHY IT EXISTS. The project's keeper asks agents to "use the question tool" when they need a decision.
  * pi ships the PRIMITIVE (`ctx.ui.select` / `ctx.ui.input` / `ctx.ui.confirm`, `docs/tui.md`) but
  * no model-callable tool, and the `.pi/` restore deliberately dropped the `pi-subagents` /
  * question packages (a `typebox` manifest warning). Without it an agent that needs a decision
@@ -9,7 +9,7 @@
  *
  * NEUTRALITY. This is unavoidably pi-SPECIFIC: it binds pi's own UI primitive, and there is no
  * harness-neutral way to prompt a live session. It is exactly the "only if needed" case the
- * operator's neutral-first directive allows. Everything else the umbrella needs is neutral.
+ * keeper's neutral-first directive allows. Everything else the umbrella needs is neutral.
  *
  * IT IS DELIBERATELY THIN. It does NOT use the heavy `@earendil-works/pi-tui` custom-widget
  * example (`examples/extensions/question.ts`): the builtin `ctx.ui.select` / `ctx.ui.input`
@@ -29,7 +29,7 @@ import { Type } from "typebox";
 interface QuestionDetails {
   question: string;
   options: string[];
-  /** The chosen option or typed text, or null when the operator cancelled. */
+  /** The chosen option or typed text, or null when the question was cancelled. */
   answer: string | null;
   /** True when the answer was typed rather than picked from `options`. */
   wasCustom: boolean;
@@ -40,21 +40,21 @@ interface QuestionDetails {
 export default function (pi: ExtensionAPI) {
   pi.registerTool({
     name: "question",
-    label: "Ask the operator a question",
+    label: "Ask the keeper a question",
     description:
-      "Ask the operator a question and BLOCK until they answer. Pass `options` for a " +
-      "pick-one list (the operator can also type a custom answer), or omit it for free text. " +
+      "Ask the project's keeper a question and BLOCK until they answer. Pass `options` for a " +
+      "pick-one list (a custom answer can also be typed), or omit it for free text. " +
       "Use this whenever you need a decision, an approval, or a missing fact instead of asking " +
       "in prose and stopping. In a non-interactive session it returns a clear 'no UI' result.",
-    promptSnippet: "Ask the operator a question and wait for the answer",
+    promptSnippet: "Ask the keeper a question and wait for the answer",
     promptGuidelines: [
-      "Use `question` when you need the operator's decision or approval; do not ask in prose and end the turn.",
+      "Use `question` when you need the keeper's decision or approval; do not ask in prose and end the turn.",
       "Pass `options` when the choice is a closed set, and omit it for free text.",
       "Only one question per call; call it again for a second question.",
       "In a non-interactive session the tool reports that no UI is available — then ask in prose and stop.",
     ],
     parameters: Type.Object({
-      question: Type.String({ description: "The question to put to the operator." }),
+      question: Type.String({ description: "The question to put to the keeper." }),
       options: Type.Optional(
         Type.Array(Type.String(), {
           description: "Optional pick-one list. Omit for a free-text answer.",
@@ -89,7 +89,7 @@ export default function (pi: ExtensionAPI) {
             {
               type: "text",
               text:
-                `No interactive UI in this session (mode: ${ctx.mode}). Ask the operator in ` +
+                `No interactive UI in this session (mode: ${ctx.mode}). Ask the keeper in ` +
                 `prose and stop — do not retry this tool here.`,
             },
           ],
@@ -101,7 +101,7 @@ export default function (pi: ExtensionAPI) {
         const picked = await ctx.ui.select(title, options);
         if (picked === null || picked === undefined) {
           return {
-            content: [{ type: "text", text: "The operator cancelled the question (no answer)." }],
+            content: [{ type: "text", text: "The question was cancelled (no answer)." }],
             details: { question, options, answer: null, wasCustom: false, reason: "cancelled" } as QuestionDetails,
           };
         }
@@ -114,7 +114,7 @@ export default function (pi: ExtensionAPI) {
       const typed = await ctx.ui.input(title, "Type your answer and press Enter");
       if (typed === null || typed === undefined) {
         return {
-          content: [{ type: "text", text: "The operator cancelled the question (no answer)." }],
+          content: [{ type: "text", text: "The question was cancelled (no answer)." }],
           details: { question, options, answer: null, wasCustom: true, reason: "cancelled" } as QuestionDetails,
         };
       }

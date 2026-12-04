@@ -222,7 +222,7 @@ violates.
 | Code/config contradicts an existing DESIGN decision | the violating component's capability (`runtime`/`delivery`/`verification`) | `fix` | the decision + design-check output |
 | Same, but the only remedy is declaration-only in the machine-checked contract | the capability owning that contract | `spec` | the decision + clean generation output |
 | A DESIGN requirement describes a capability the tree entirely lacks | that capability's category | `feat` — never `design` | the decision |
-| The design contract itself is wrong/incomplete and must change | `runtime` | `design` (primary deliverable) | design-check output, decision diff, operator sign-off |
+| The design contract itself is wrong/incomplete and must change | `runtime` | `design` (primary deliverable) | design-check output, decision diff, maintainer sign-off |
 | The design contract is amended producer-first to enable a capability | the capability's category | the capability's `fix`/`feat`; the design edit is a dependent | the decision |
 | Code/config violates a stated org-rulebook rule | the violating component's capability | `fix` | the rule (R-number/section) |
 | **An authored prose surface** (skill, docs, README, documentation comment) contradicts the org rulebook, the design contract, or the machine contract | `experience` | `fix` — never `docs` or `design` | the rule/decision/shape + check output |

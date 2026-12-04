@@ -220,7 +220,7 @@ what each one fires on and what it drives. This skill's half is the lifecycle:
   authority, not the launcher); a re-arm after acting passes `--no-arm-wake`;
 - after a wake, act and re-arm. **A wait without its watcher is not a wait** (rulebook "Continuous
   operation" — the factory loop, whose only exits are *done and upstreamed* or *a truly new
-  operator question*).
+  question for the keeper*).
 
 The command syntax, the wake lines and the exit codes: `/charly-internals:git-workflow`
 ("Waiting — the ONE watcher").
