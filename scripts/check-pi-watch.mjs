@@ -97,6 +97,10 @@ function check() {
   // 3. it re-arms on exit; a rate limit / usage error is terminal.
   if (!/proc\.on\(\s*["'`]exit["'`]/.test(code)) fail(`re-arms on the watcher's exit`);
   if (!/rearmTimer/.test(code)) fail(`schedules the re-arm (rearmTimer)`);
+  // 3a. a silent re-arm still SHOWS what needs the session: the watcher's NEEDS-YOU stderr line
+  //     is delivered as a turn when it changes, because under --no-arm-wake it never wakes.
+  if (!/startsWith\(\s*["'`]NEEDS-YOU["'`]\s*\)[\s\S]{0,120}deliver\(pi/.test(code))
+    fail(`delivers the watcher's NEEDS-YOU line (what a --no-arm-wake re-arm will not wake on)`);
 
   // 3b. ARM GENERATION (the defect of #408). A superseded arm's exit must never be counted as a
   //     failure and must never re-arm: an ALREADY-STOPPED child's exit used to clear the live
@@ -228,6 +232,7 @@ if (argv.includes("--self-test")) {
     ["re-arm re-wakes", REL_EXT, () => ext.replace(/--no-arm-wake/g, "--arm-again"), "--no-arm-wake"],
     ["no bed watcher", REL_EXT, () => ext.replace(/check-bed-watch\.sh/g, "check-bed-DISABLED.sh"), "check-bed-watch.sh"],
     ["no delivery", REL_EXT, () => ext.replace(/sendUserMessage/g, "__no_send__"), "sendUserMessage"],
+    ["NEEDS-YOU swallowed", REL_EXT, () => ext.replace('text.startsWith("NEEDS-YOU")', 'text.startsWith("__NEVER__")'), "NEEDS-YOU line"],
     ["poll loop", REL_EXT, () => ext + "\nsetInterval(() => {}, 1);\n", "poll loop"],
     ["no session_start", REL_EXT, () => ext.replace(/pi\.on\(\s*"session_start"/g, 'pi.on("session_start_DISABLED"'), "session_start"],
     ["no shutdown kill", REL_EXT, () => ext.replace(/pi\.on\(\s*"session_shutdown"/g, 'pi.on("session_shutdown_DISABLED"'), "session_shutdown"],

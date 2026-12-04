@@ -11,8 +11,8 @@
  *   tracker_ledger  the session ledger: read | add | done | reconcile. `reconcile` adds an
  *                   open entry for every item the session owns on GitHub; nothing here
  *                   replaces the list, because an interruption is an addition.
- *   tracker_status  what the session owns on GitHub, and every comment there it has not
- *                   answered — the watch set and the inbox.
+ *   tracker_status  what the session owns on GitHub, and the comments there addressed To: it
+ *                   that it has not handled — the watch set and the inbox.
  *   tracker_sync    what landed work still owes: resolved issues left open, threads without
  *                   their `RESOLVED`, merged branches left behind.
  *
@@ -97,11 +97,12 @@ export default {
       draft.add({
         name: "tracker_status",
         description:
-          "What does this session own on GitHub, and what must it answer? Prints the owned " +
+          "What does this session own on GitHub, and what is addressed to it? Prints the owned " +
           "set — every issue claimed or assigned, every pull request opened, the issues those " +
-          "close, every thread it waits or holds on — and every comment there the session has " +
-          "not answered, the ones addressed to it first. Use it at session start, at every " +
-          "wake and before every push.",
+          "close, every thread it waits or holds on — and every comment there addressed To: " +
+          "this session that it has not handled. Answer only what asks something; mark the " +
+          "rest read with `node scripts/gh/cli.ts inbox --read <id>`. Use it at session start, " +
+          "at every wake and before every push.",
         input: { type: "object", properties: { slug: SLUG } },
         execute: async (input: Record<string, any>, toolCtx: any) => {
           const id = identityArgs(input, toolCtx);

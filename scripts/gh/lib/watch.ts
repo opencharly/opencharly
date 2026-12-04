@@ -47,6 +47,7 @@
  *   * One batched GraphQL request per poll for all items; the poll FLOOR is 300 s and a
  *     shorter interval is REFUSED (`ALLOW_FAST_POLL=1` exists for tests only).
  */
+import { bodyLine, parseHeader } from "./coord.ts";
 import { ghGraphql, RateLimitedError, RATE_FLOOR, BACKOFF_FACTOR, MAX_BACKOFF_S, rateLimitMessage, type RateInfo } from "./github.ts";
 
 /** The poll-interval FLOOR, seconds. */
@@ -179,6 +180,11 @@ export interface CommentSeen {
   /** The `Agent:` slug and the harness session id its footer names ("" when it has no footer). */
   agent: string;
   session: string;
+  /** The verb, `From:` and `To:` slugs of a coordination comment (empty when it has none). */
+  verb: string;
+  from: string;
+  to: string[];
+  /** The first line of the body after the header (the first line, for any other comment). */
   first: string;
 }
 
@@ -256,13 +262,17 @@ const PASSING_CONCLUSIONS = new Set(["success", "neutral", "skipped"]);
 /** A comment as an observation records it: where, who, and the session its footer names. */
 function seenComment(where: string, c: any): CommentSeen {
   const body = String(c?.body ?? "");
+  const h = parseHeader(body);
   return {
     id: String(c?.databaseId ?? ""),
     where,
     login: String(c?.author?.login ?? ""),
     agent: (/\*Agent: `([^`]+)`/.exec(body) ?? [])[1] ?? "",
     session: (/ session `([^`]+)`\*/.exec(body) ?? [])[1] ?? "",
-    first: firstNonBlankLine(body),
+    verb: h.verb,
+    from: h.from,
+    to: h.to,
+    first: h.verb ? bodyLine(body) : firstNonBlankLine(body),
   };
 }
 
@@ -614,7 +624,10 @@ export function formatWake(
       return `CHECKS   ${it.key}  failing on ${cur.headOid.slice(0, 12)}: ${newFailingChecks(seed, cur).join(", ")} — read the run; a red check holds the merge${tail}`;
     case "comment":
       return `COMMENT  ${it.key}  ${newComments(seed, cur, opts.selfSession)
-        .map((c) => `${c.where} @${c.login}${c.agent ? ` agent=${c.agent}` : ""}: ${c.first.slice(0, 100)}`)
+        .map(
+          (c) =>
+            `${c.where} ${c.verb ? `${c.verb} from=${c.from || c.agent || "@" + c.login} to=${c.to.join(",") || "-"}` : `@${c.login}${c.agent ? ` agent=${c.agent}` : ""}`}: ${c.first.slice(0, 100)}`,
+        )
         .join(" | ")}${tail}`;
     case "landing": {
       const why = landingState(cur, opts);
@@ -723,6 +736,41 @@ export async function seedAll(
   return { seeds: snaps, reports };
 }
 
+/** The longest wait for a reset GitHub names: its rate-limit window is one hour. */
+export const MAX_RESET_WAIT_S = 3660;
+/** Seconds added past a named reset, so the first call after it lands in the new window. */
+export const RESET_MARGIN_S = 5;
+
+/**
+ * Wait until the reset a rate limit names, so a watch rides it out ARMED instead of exiting
+ * and leaving the session unwatched. It is a wait with a deadline GitHub states, never a blind
+ * retry: a limit with no reset, or one past the hour window, returns false and stays fatal.
+ */
+export async function waitForReset(
+  err: RateLimitedError,
+  signal?: AbortSignal,
+  notice?: (line: string) => void,
+): Promise<boolean> {
+  const left = err.resetAt - Math.floor(Date.now() / 1000);
+  if (err.resetAt <= 0 || left > MAX_RESET_WAIT_S) return false;
+  const waitS = Math.max(0, left) + RESET_MARGIN_S;
+  notice?.(`RATE-LIMITED  ${err.kind} — waiting ${waitS}s for the reset at ${new Date(err.resetAt * 1000).toISOString()}; the watch stays armed`);
+  await sleepAbortable(waitS * 1000, signal);
+  return !signal?.aborted;
+}
+
+/** Run `fn`, waiting out each rate limit whose reset is named within the window. */
+export async function afterReset<T>(fn: () => Promise<T>, signal?: AbortSignal, notice?: (line: string) => void): Promise<T> {
+  for (;;) {
+    try {
+      return await fn();
+    } catch (err) {
+      if (err instanceof RateLimitedError && (await waitForReset(err, signal, notice))) continue;
+      throw err;
+    }
+  }
+}
+
 /** A `setTimeout` that resolves early (without throwing) when `signal` aborts. */
 export function sleepAbortable(ms: number, signal?: AbortSignal): Promise<void> {
   return new Promise((resolve) => {
@@ -793,7 +841,7 @@ export async function runWatch(items: Item[], opts: RunOptions): Promise<RunResu
   let seeds: Map<string, Snap>;
   let reports: ArmReport[];
   try {
-    ({ seeds, reports } = await seedAll(items, observe));
+    ({ seeds, reports } = await afterReset(() => seedAll(items, observe), opts.signal, opts.onNotice));
   } catch (err: any) {
     if (err instanceof RateLimitedError) return { ...none, rateLimited: err };
     if (opts.signal?.aborted) return none;
@@ -843,7 +891,10 @@ export async function runWatch(items: Item[], opts: RunOptions): Promise<RunResu
         ownKeys: opts.ownKeys,
       });
     } catch (err) {
-      if (err instanceof RateLimitedError) return { ...none, reports, rateLimited: err };
+      if (err instanceof RateLimitedError) {
+        if (await waitForReset(err, opts.signal, opts.onNotice)) continue;
+        return { ...none, reports, rateLimited: err };
+      }
       if (opts.signal?.aborted) return { ...none, reports };
       continue; // a transient API failure skips this poll
     }

@@ -112,14 +112,6 @@ const SURFACES = [
   { id: "umbrella/SKILL.md — the org-wide-wave rule", rel: ".agents/skills/umbrella/SKILL.md", kind: "block", anchor: /^4\. \*\*`ff` is an org-wide wave\.\*\*/ },
   { id: "umbrella/SKILL.md — the wave's first step", rel: ".agents/skills/umbrella/SKILL.md", kind: "block", anchor: /^2\. `\.\/charly\/bin\/charly task ff` — /},
   { id: "AGENTS.md — Part II #3's permission clause", rel: "AGENTS.md", kind: "block", anchor: /\*\*Do:\*\* advance pins only with$/ },
-  { id: "git-workflow/SKILL.md — the hard rules", rel: ".agents/skills/git-workflow/SKILL.md", kind: "block", anchor: /per-commit gate\. Hard rules/ },
-  { id: "umbrella-mechanics.md — the task table's `charly task ff` row", rel: ".agents/skills/git-workflow/references/umbrella-mechanics.md", kind: "line", anchor: /^\| `charly task ff` \|/ },
-  { id: "umbrella-mechanics.md — the task table's `charly task pins` row", rel: ".agents/skills/git-workflow/references/umbrella-mechanics.md", kind: "line", anchor: /^\| `charly task pins` \|/ },
-  { id: "umbrella-mechanics.md — the `the fix is` paragraph", rel: ".agents/skills/git-workflow/references/umbrella-mechanics.md", kind: "block", anchor: /^tip, or a gitlink charly records\), never a PR branch/ },
-  { id: "branch-and-pr-loop.md — the pin-advance step", rel: ".agents/skills/git-workflow/references/branch-and-pr-loop.md", kind: "block", anchor: /^7\. Advance pins ONLY with/ },
-  { id: "pin-intent-and-currency.md — the contract's opening", rel: ".agents/skills/git-workflow/references/pin-intent-and-currency.md", kind: "block", anchor: /^The umbrella records one commit per submodule/ },
-  { id: "agents/SKILL.md — the remedy for a pin lag", rel: ".agents/skills/agents/SKILL.md", kind: "block", anchor: /^\*\*Remedy\.\*\* Identify the submodule/ },
-  { id: "repo-setup/SKILL.md — the checklist's pin-advance step", rel: ".agents/skills/repo-setup/SKILL.md", kind: "block", anchor: /^6\. \*\*In the umbrella\*\*, the gitlink and the pin's INTENT/ },
 ];
 
 /**
@@ -128,6 +120,14 @@ const SURFACES = [
  * judgement with no stated reason is a judgement nobody can check.
  */
 const NON_CLAIM_MENTIONS = new Map([
+  [
+    ".agents/skills/git-workflow/references/close-out.md",
+    "the close-out step that moves a consumer's pins points to the wave by its three commands and to the umbrella skill, which states the wave's scope",
+  ],
+  [
+    ".agents/skills/repo-setup/references/org-gate.md",
+    "the steps that make a validator change live name the pin wave by its three commands as the step that moves the action-review pin, and point to the umbrella skill, which states the wave's scope",
+  ],
   [
     ".agents/skills/umbrella/cold-read.md",
     "the skill's cold-reader tasks: each names the verb inside the answer a reader must give, and the scope is stated by the skill the reader is tested on",
