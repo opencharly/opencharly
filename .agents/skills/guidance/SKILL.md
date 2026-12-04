@@ -15,7 +15,7 @@ and whenever you must decide where a new fact belongs.
 
 1. **Present state only.** Text describes what IS — the behaviour, the rule, and the reasoning
    behind it — in the present tense, true of the tree it ships in. History has one home: the PR
-   body, which becomes the `CHANGELOG/` entry. A reader who never saw an earlier version must
+   body, which becomes the squash commit's message in `git log`. A reader who never saw an earlier version must
    lose nothing.
 2. **Outdated text is a rulebook violation.** A statement the current code, config or schema
    contradicts is a C1 finding. Decide which side is wrong first: a product defect is fixed in

@@ -377,7 +377,6 @@ function findings(rootDir, overrides = new Map()) {
   const files = new Set(trackedFiles(rootDir));
   for (const rel of overrides.keys()) files.add(rel);
   for (const rel of files) {
-    if (rel.startsWith("CHANGELOG/")) continue; // history, not a current claim
     if (claimMaker.has(rel) || NON_CLAIM_MENTIONS.has(rel) || EXEMPT_FILES.has(rel)) continue;
     const text = textOf(rel);
     if (text === null || !VERB_RE.test(text)) continue;

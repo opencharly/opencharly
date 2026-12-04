@@ -36,8 +36,7 @@
 //      list, because a list of files is itself a claim about a collection that grows —
 //      and it skips the gitlinks (another repo's content), the symlinks (another
 //      PATH's content — the umbrella's own `.dsh/skills/*` farm points into the
-//      corpus, which has its own gate) and `CHANGELOG/` (history is
-//      immutable, and a changelog entry may name any old version). A citation is a
+//      corpus, which has its own gate). A citation is a
 //      version literal on a line that NAMES plugin-task; a line naming a different
 //      module is not a citation of this one, so the plugin-candy example in the
 //      git-workflow skill is NOT flagged.
@@ -92,12 +91,17 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { textFromBytes, trackedFiles } from "./lib/tracked-tree.mjs";
+import { useTempRoot } from "./lib/temp-root.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const argv = process.argv.slice(2);
 const rootIdx = argv.indexOf("--root");
 const root = rootIdx === -1 ? resolve(here, "..") : resolve(argv[rootIdx + 1]);
 const selfTest = argv.includes("--self-test");
+
+// Every temp this gate creates, and every process it spawns, lives under one root removed on
+// every exit (scripts/lib/temp-root.mjs).
+useTempRoot("check-cited-plugin-task-version");
 
 /** A file larger than this is not prose, and is not read. */
 const MAX_BYTES = 1_000_000;
@@ -221,7 +225,6 @@ function scanCitations(rootDir, overrides = new Map()) {
   const out = [];
   const differing = differingFiles(rootDir);
   for (const rel of trackedFiles(rootDir)) {
-    if (rel.startsWith("CHANGELOG/")) continue; // history is immutable
     let text = overrides.get(rel);
     if (text === undefined) {
       text = contentOf(rootDir, rel, differing);

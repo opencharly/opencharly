@@ -198,7 +198,7 @@ one worktree each):
 - Owns: its ONE task end-to-end — design within the contract,
   implementation, unit gates (build/test/lint/gofmt/cue-gen-repro), short
   foreground checks (`charly box validate` / `charly check box`), C6
-  sweeps, ADE plans, CHANGELOGs, **reading `charly/pr-validator`'s results
+  sweeps, ADE plans, PR bodies, **reading `charly/pr-validator`'s results
   IN FULL and fixing EVERY finding in ONE commit — that IS the worker's
   job**, handoff packages when context runs short. It COMMITS freely in its
   worktree (many commits fine).

@@ -237,13 +237,14 @@ scan() {
 
 	# reserved_word(pos) — is the single bare `|` at pos the S2 form "a named scalar or ONE reserved
 	# word" (`#Port | "auto"`, either order)? One side must be a whole named-definition reference
-	# — the value starts there, after a `:`, `(` or `,` — and the other one quoted word. `#A & #B |
+	# — the value starts there, after a `:`, `(` or `,` — and the other one quoted word or the
+	# bare CUE `null` (the D-DEF-5 tri-state: `null` clears an inherited name). `#A & #B |
 	# "x"` is not it (the left side is a conjunction), and neither is `int | "auto"` (an inline
 	# constraint, which S2 forbids at the use site). Whether the definition is a SCALAR is not
 	# decidable from one line; DESIGN A.11 records that half.
 	function reserved_word(pos,   l, r, named, word, start) {
 		named = "#[A-Za-z_][A-Za-z0-9_]*"
-		word = "\"[^\" ]+\""
+		word = "(\"[^\" ]+\"|null)"
 		start = "(^|[:(,])[ \t]*"
 		l = substr(KEEP, 1, pos - 1); sub(/[ \t]+$/, "", l)
 		r = substr(KEEP, pos + 1); sub(/^[ \t]+/, "", r)
@@ -849,6 +850,16 @@ EOF
 	printf '#R2: {port?: "auto" | #Port}\n' >>"$work/tree/fixture/schema/ok.cue"
 	cases_up
 	pass_like "the reserved word on the LEFT (\"auto\" | #Port)"
+	head -n -1 "$work/tree/fixture/schema/ok.cue" >"$work/trim" && mv "$work/trim" "$work/tree/fixture/schema/ok.cue"
+	# S2 with the bare CUE null (D-DEF-5): null is the one reserved word; null PLUS a second
+	# word still stays a union.
+	printf '#R2N: {name?: #Name | null}\n' >>"$work/tree/fixture/schema/ok.cue"
+	cases_up
+	pass_like "a bare null as the one reserved word (#Name | null)"
+	head -n -1 "$work/tree/fixture/schema/ok.cue" >"$work/trim" && mv "$work/trim" "$work/tree/fixture/schema/ok.cue"
+	printf '#R2X: {name?: #Name | null | "x"}\n' >>"$work/tree/fixture/schema/ok.cue"
+	cases_up
+	fail_like "a named scalar with null AND a word" 'ok.cue:[0-9]+: union:'
 	head -n -1 "$work/tree/fixture/schema/ok.cue" >"$work/trim" && mv "$work/trim" "$work/tree/fixture/schema/ok.cue"
 	printf '#R3: {port?: #Port | "auto" | "off"}\n' >>"$work/tree/fixture/schema/ok.cue"
 	cases_up

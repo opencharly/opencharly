@@ -1,16 +1,36 @@
 #!/usr/bin/env python3
 """Behavioral tests for the narrow commit gate and push safety gate."""
 
+import atexit
 import json
 import os
 import re
 import shutil
+import signal
 import stat
 import subprocess
 import sys
 import tempfile
 
 sys.dont_write_bytecode = True
+
+# Every temp this suite creates, and every gate it runs (which inherits TMPDIR), lives under ONE
+# root that is removed when the suite exits, however it exits.
+TEMP_ROOT = tempfile.mkdtemp(prefix="gate-test-")
+tempfile.tempdir = TEMP_ROOT
+os.environ["TMPDIR"] = TEMP_ROOT
+
+
+@atexit.register
+def _remove_temp_root():
+    """Remove the root; only its absence is tolerated, any other failure is raised."""
+    if os.path.exists(TEMP_ROOT):
+        shutil.rmtree(TEMP_ROOT)
+
+
+for _sig in (signal.SIGTERM, signal.SIGHUP):
+    signal.signal(_sig, lambda signum, _frame: sys.exit(128 + signum))
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 COMMIT_GATE = os.path.join(HERE, "pre-commit-gate.sh")
 PUSH_GATE = os.path.join(HERE, "pre-push-gate.sh")

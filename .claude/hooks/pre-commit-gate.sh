@@ -8,7 +8,7 @@
 #   - commit commands must tokenize cleanly; and
 #   - staged Go modules must be golangci-lint clean when the tool is available.
 #
-# Attribution identity/confidence, change class, CHANGELOG coverage,
+# Attribution identity/confidence, change class,
 # architecture, and all C0–C12 proof are judged once by the fresh pr-validator.
 # They are deliberately absent here so two policy implementations cannot drift.
 

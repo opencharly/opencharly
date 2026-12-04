@@ -96,7 +96,6 @@ const ok = (m) => console.log(`  PASS  ${m}`);
 // The covered surface. Every exclusion is NAMED, and every run reports it: a skipped
 // path that is not named is a gap nobody can see.
 const EXCLUSIONS = [
-  { prefix: "CHANGELOG/", why: "history — generated from merged PR bodies, never edited" },
   { prefix: "marketplace/", why: "the GENERATED corpus projection — the umbrella's .agents/ is its source (leg 2 of #751 regenerates it)" },
   { prefix: "action-review/", why: "the live validator prompt, not the umbrella's guidance" },
   { prefix: ".pi/", why: "the pi harness's own guidance — group B of #751, pending a maintainer sign-off" },

@@ -5,7 +5,7 @@ outside contributors alike. There is no direct-merge fast path.
 
 **The post-execution sequence** (the rulebook's "Landing and proof" mandate, in order):
 
-1. After the final gate, recheck the complete diff, manifest, gitlinks, changelogs,
+1. After the final gate, recheck the complete diff, manifest, gitlinks, PR body,
    attribution, worktree state, and retained evidence.
 2. Commit on a `feat/` branch at the confidence the proof supports, push without
    force, and open ONE PR with a structured body supplied by `--body-file`.
@@ -46,8 +46,8 @@ not bootstrap, run setup, retry around the boundary, or substitute candidate pol
   `charly/pr-validator` GitHub Actions gate; on PASS that same gate's workflow
   enables native auto-merge (squash) inline (there is no separate auto-merge
   workflow), and the org-wide `tag-on-merge`
-  workflow then finalizes the merge-time CalVer, writes `CHANGELOG/<CalVer>.md`
-  from the merged PR body, and tags the merged HEAD.
+  workflow then finalizes the merge-time CalVer and tags the squash commit, whose
+  message is the merged PR's title and body.
   Sequence + guardrails: `marketplace/internals/agents/pr-validator.md`. The gate
   never runs `gh pr merge --admin` (that bypasses it) and never force-pushes; a
   `BEHIND` branch is recovered by its author's ONE base-merge act (`branch-and-pr-loop.md`,
@@ -196,45 +196,29 @@ ends the agent's turn, so it records its verdict before attempting any gated act
 
 ## CalVer — generated at MERGE, by tag-on-merge
 
-The single CalVer stamp is `<YYYY.DDD.HHMM>` from the current UTC time. It is
-generated at the moment of merge, by the org-wide tag-on-merge workflow — not by the author.
+The single CalVer stamp is `<YYYY.DDD.HHMM>` from UTC time. It is generated at the
+moment of merge, by the org-wide tag-on-merge workflow — not by the author.
 Author-time stamps do not survive concurrency: with multiple PRs open and approved
 out of order, an author-time CalVer collides (same minute) and mis-orders (merge
-order ≠ author order). tag-on-merge generates it at merge and applies it to both
-the changelog and the tag (the "one stamp for both" invariant, applied at merge
-time). This holds for every repo, `plugins` and `docs` included:
-`plugins` and `docs` are no CHANGELOG-exceptions — every `plugins` AND every
-`docs` landing gets a `CHANGELOG/<YYYY.DDD.HHMM>.md` entry written from the merged
-PR body (the PR body IS the changelog) exactly like the
-superproject and `box/<distro>`. Once tagged,
-the same finalized CalVer names each repo's changelog file and its `v<…>` tag.
-Every component is fixed-width zero-padded so filenames and tags sort
-chronologically under a plain alphanumeric sort.
+order ≠ author order). This holds for every repo, `plugins` and `docs` included.
+Every component is fixed-width zero-padded so tags sort chronologically under a plain
+alphanumeric sort.
 
-- **The author writes no CalVer and no CHANGELOG file.** The PR body IS the
-  changelog (title + body are the release-notes source). For a schema cutover
-  the author still ships the `migrations.cue` entry in the same change (the
-  table is version-free — there is no `#SchemaVersion` to bump) — but the final CalVer for tag and changelog filename is minted
-  at merge, never by the author.
-- **tag-on-merge, at merge:** `VER` is minted from the MERGE COMMIT's committer
-  time (`date -u +%Y.%j.%H%M`; guard uniqueness — if `v$VER` or `CHANGELOG/$VER.md`
-  already exists on the current `main`, advance to the next free minute). The
-  workflow then acts in this order, and the order is the whole point: **(1) it
-  creates the tag AT THE MERGE COMMIT** — `refs/tags/v$VER` → `<merge-commit-sha>`
-  (idempotent, and INDEPENDENT of the CHANGELOG, which is why a tag can exist with
-  no entry beside it); **(2) it writes `CHANGELOG/$VER.md` on `main` from the merged
-  PR's title + body** (a bot token — GitHub App preferred, PAT fallback —
-  authorizes the protected-main write; the App is the ruleset bypass actor for the
-  single CHANGELOG path), which lands as the dispatcher's OWN follow-up commit
-  `docs: add CHANGELOG $VER for PR #<n>`. **So the tag does NOT contain the
-  entry**: the tagged tree is the merge commit, and the entry arrives in the commit
-  after it. MEASURED — opencharly/docs' `v2026.298.0740` → `dd289db1` (the entry
-  is absent from that tree; it arrives in `e5f90075`), and opencharly/opencharly's
-  `v2026.298.0430` → `4ea0846` (the entry arrives in `71350f0`). The entry is
-  still durable — it is on `main` — but a reader must look for it there, not in
-  the tagged tree. (every repo; `sdk`, `spec`, and `plugin-gh` substitute their
-  Go-module `v0.<…>` form). A schema cutover
-  ships its `migrations.cue` entry in the change that alters the schema; there is
+- **The record of a merge is its squash commit.** Every repo's
+  `squash_merge_commit_title` is `PR_TITLE` and its `squash_merge_commit_message` is
+  `PR_BODY` (enforced by `opencharly/.github`'s `org-ruleset.sh`), so the one commit the
+  merge adds to `main` carries the PR title and body. Nothing else is written to `main`
+  after a merge, and no repository keeps a `CHANGELOG/` (DESIGN D-CODE-4).
+- **The author writes no CalVer and no history file.** For a schema cutover the author
+  still ships the `migrations.cue` entry in the same change (the table is version-free —
+  there is no `#SchemaVersion` to bump) — but the CalVer is minted at merge, never by the
+  author.
+- **tag-on-merge, at merge:** `VER` is minted from the MERGE COMMIT's committer time
+  (`date -u +%Y.%j.%H%M`), and the workflow creates `refs/tags/v$VER` → the merge commit
+  (idempotent; every repo; `sdk`, `spec`, and `plugin-gh` substitute their Go-module
+  `v0.<…>` form, and a subdir-module `plugin-*` repo also gets `candy/<repo>/v0.<…>`).
+  `git log -1 v$VER` prints the PR's title and body: the tag names the record. A schema
+  cutover ships its `migrations.cue` entry in the change that alters the schema; there is
   no `#SchemaVersion` / `version:` re-stamp.
 
 One fresh stamp per merge, immutable (only ever added) — the tag marks the MERGE,
@@ -245,15 +229,9 @@ leading-zeros-stripped>` scheme (not an exemption — Go modules require semver,
 forbids a leading-zero segment — `0733`→`733`). A YAML schema/format change does
 both: it ships its `migrations.cue` entry and it gets its tag. See `/charly-build:migrate`.
 
-**A merged `CHANGELOG/<CalVer>.md` is immutable, exactly like the tag sharing its
-CalVer.** Once tag-on-merge writes the entry from a PR body at
-`CHANGELOG/$VER.md`, that file is closed history — follow-up work in
-the same theme, branch, or session never appends to it or edits its content, even to
-add a directly-related narrative. It gets its own
-`CHANGELOG/<merge-time VER>.md` entry written from its own PR body at its own merge.
-Editing an already-merged entry re-dates
-history out from under its own filename↔tag pairing — a permanent divergence the
-instant it lands, not a convenience.
+**A merged squash commit is immutable, exactly like the tag naming it.** Follow-up work in
+the same theme, branch, or session never rewrites it; it lands as its own PR, whose own
+body becomes its own squash commit at its own merge.
 
 ## After landing — cleanliness + report
 
@@ -349,7 +327,7 @@ record: another agent (or the next `pr-validator` running comment intake) arrivi
 at it must be able to follow the thread to where the work continued, and issue
 comments are the coordination channel (B2b). Never silently abandon a closed or
 replaced PR/issue; the reference comment is mandatory, not optional. (A closed PR
-whose diff never landed also has no tag/CHANGELOG; the new PR is the landing
+whose diff never landed also has no tag and no squash commit; the new PR is the landing
 vehicle.) The canonical, four-surface form of this rule lives in B2b
 ("PR closed, work continues → the successor protocol"); this section states the
 rule for a hand-off, B2b owns the detail.
