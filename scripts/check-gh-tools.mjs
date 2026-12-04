@@ -20,7 +20,7 @@
 //          initial poll (8), and a second watch of the same items TAKING OVER the first
 //          (the first exits 143);
 //        * `status`, `footer`, `comment --dry-run`, a real `comment` POST, and `issue`
-//          (both axes + the remedy are mandatory; the four form fields and the footer are
+//          (all three axes + the remedy are mandatory; the five form fields and the footer are
 //          emitted; an API label rejection surfaces as exit 5).
 //   C. THE OPENCODE BINDING: `coord_footer`, `coord_comment` (dry run and POST) and
 //      `coord_watch` run in-process against the same server.
@@ -674,7 +674,7 @@ try {
   r = await cli(["comment", "BLOCKS", "acme/widget#1", ...idArgs]);
   expect(r.code === 5 && /invalid verb/.test(r.err), "comment refuses a verb outside the closed set (exit 5)");
 
-  // ── B2. `issue`: both axes, the remedy, the RCA, the classification and the footer are mandatory ──
+  // ── B2. `issue`: all three axes, the remedy, the RCA, the classification and the footer are mandatory ──
   const rcaArgs = [
     "--mechanism", "the run: step writes before its parent exists",
     "--missed-control", "no check: step probes the parent",

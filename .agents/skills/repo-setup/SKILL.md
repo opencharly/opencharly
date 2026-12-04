@@ -185,30 +185,32 @@ purpose. So the order is:
       sync/audit workflows and the tests. **A repository ships no label configuration of its
       own, ever.**
    b. **The bootstrap sync provisions the labels.** `bootstrap-repo-main.yml` runs
-      `scripts/labels.sh sync --repo <name>`; the 12 labels (`category:runtime`,
-      `category:delivery`, `category:verification`, `category:experience`,
-      `category:governance`, `category:hygiene`; `type:fix`, `type:feat`, `type:design`,
-      `type:spec`, `type:docs`, `type:chore`) exist in every non-archived repo. Verify them:
-      `gh label list -R opencharly/<name> --limit 100 | grep -E '^(category|type):'` must show
-      all 12; if the label sync has not run, run `gh workflow run label-sync.yml --repo
-      opencharly/.github -f repos=<name>`.
-   c. **Do not ship a repository-specific issue template** unless it carries the same four
-      required fields as the org form — Category, Type, Remedy / files the remedy will touch,
-      and Cited design decision or org-rulebook rule (or `none`). A repo template **overrides**
-      the org default (a GitHub limitation), so a template without those fields silently breaks
-      mandatory labelling for that repo. The safest choice is no template at all.
+      `scripts/labels.sh sync --repo <name>`; the 19 labels on the three closed axes
+      (`category:runtime`, `category:delivery`, `category:verification`, `category:experience`,
+      `category:governance`, `category:hygiene`; `type:fix`, `type:repo`, `type:feat`,
+      `type:design`, `type:spec`, `type:docs`, `type:chore`; `basis:design`, `basis:rulebook`,
+      `basis:outdated`, `basis:behavior`, `basis:request`, `basis:debt`) exist in every
+      non-archived repo. Verify them: `gh label list -R opencharly/<name> --limit 100 |
+      grep -E '^(category|type|basis):'` must show all 19; if the label sync has not run, run
+      `gh workflow run label-sync.yml --repo opencharly/.github -f repos=<name>`.
+   c. **Do not ship a repository-specific issue template** unless it carries the same five
+      required fields as the org form — Category, Type, Basis, Remedy / files the remedy will
+      touch, and Cited design decision, org-rulebook rule or outdated file (or `none`). A repo
+      template **overrides** the org default (a GitHub limitation), so a template without those
+      fields silently breaks mandatory labelling for that repo. The safest choice is no template
+      at all.
    d. **No repository-specific label.** Labels are fully generic: the repository name is never
       a classification signal, every category is available in every repo, and a new or future
       repo needs no mapping. A label like `session:`, `owner:`, `priority:`, `severity:`,
       `size:`, `status:` or any repo/product-named label is a defect the audit reports.
    e. **File through the org form or `scripts/gh/cli.ts issue`**, which refuses without
-      `category:`, `type:`, remedy/files, the cited rule, the verified RCA and a
+      `category:`, `type:` and `basis:`, remedy/files, the cited rule, the verified RCA and a
       `--blocking`/`--non-blocking` classification — never a bare `gh issue create`.
       The full "which label" rules, the split protocol and the DESIGN/rulebook violation table
-      are in `/charly-internals:git-workflow`, under its issue-labels reference page.
+      are in `/charly-internals:issues` (`references/labels.md`).
    f. **Expect the org `label-audit` to check the new repo** daily: it reports missing axes,
       two values on one axis, retired/default labels and unknown labels (report-only by
-      default); `label-sync` re-provisions the 12 labels because GitHub recreates its 9
+      default); `label-sync` re-provisions the 19 labels because GitHub recreates its 9
       defaults on every new repository.
 
 ### Onboarding a fork
