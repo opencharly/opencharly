@@ -538,9 +538,10 @@ written and never typed by hand. Each need is a **capability**: a type and a nam
 `vm`, the VM needs what a rootless container engine needs: `device: {fuse, tun}` and
 `isolation: {userns}` (user-namespace sandboxes). Each parent's kind **grants** those needs, the pod's
 from the host and the VM's from its own virtual hardware. A VM inside a container and a container
-inside a VM are both ordinary trees — **candyboxing**.
+inside a VM are both ordinary trees — **candyboxing**. A box that is running, behind such a
+boundary, is a **candybox**.
 
-**Why this is the load-bearing one.** It lets the security model be *"secure the box, not the
+**Why this is the load-bearing one.** It lets the security model be *"secure the candybox, not the
 candy"*. If the boundary is kernel-enforced, rootless and nests, you can hand an agent the entire
 toolset inside a disposable environment instead of whitelisting the commands it may run. Command
 allowlists fail because the interesting attacks are compositions of boring commands. A wall does not
@@ -810,6 +811,12 @@ written in words you declared, compiled to one IR; you can hand it over because 
 nests; and the description is complete because it is composed of candies that each carry their own
 proof.
 
-For where that leads, see [the vision](VISION.md). For how it works, see
+Two things follow from it. Nothing has to be withheld to keep such an environment safe: its
+worst day costs a rebuild, so it can be handed over in full, to a colleague or to an agent. And
+because the description carries its own proof, what one person learned about building it is
+something anyone can run, not a habit in one head.
+
+For where that leads, see [the vision](VISION.md). For why it is explained the way
+it is, see [TEACHING.md](TEACHING.md). For how it works, see
 [DESIGN.md](https://github.com/opencharly/opencharly/blob/main/DESIGN.md), the
 [skills index](https://github.com/opencharly/marketplace) or [opencharly.ai](https://opencharly.ai).

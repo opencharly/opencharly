@@ -17,9 +17,9 @@ startup warnings (`pi --approve`).
 | `extensions/github-pr-status.ts` | `gh_pr_status` — a one-shot read of each PR's state and verdict, through the shared engine. |
 | `extensions/watch.ts` | The wake binding: arms the ONE watcher (`node scripts/gh/cli.ts watch` from `.pi/watch.items`, `scripts/check-bed-watch.sh` for C11 beds) and delivers every event as a user turn. |
 | `watch.items` | The pi GitHub watch list — comment-only, so the watcher is INERT until armed. |
-| `extensions/question.ts` | The `question` tool — asks the operator and BLOCKS for the answer (builtin `ctx.ui.select`/`input`; a headless session gets a clear no-UI result). |
+| `extensions/question.ts` | The `question` tool — asks the project's keeper and BLOCKS for the answer (builtin `ctx.ui.select`/`input`; a headless session gets a clear no-UI result). |
 | `APPEND_SYSTEM.md` | The pi↔rulebook binding (skill addressing, gates, watcher discipline, coordination, plan discipline). |
-| `ledger/` | The config catch-up ledger — **the DIRECTORY is tracked** (via `.gitkeep`) and its **CONTENT is git-ignored**, so a fresh clone has the home but no stale ledger. Same class as the root `plan/` dir. Operator directive 2026-10-07, reversing the earlier tracked-content rule. |
+| `ledger/` | The config catch-up ledger — **the DIRECTORY is tracked** (via `.gitkeep`) and its **CONTENT is git-ignored**, so a fresh clone has the home but no stale ledger. Same class as the root `plan/` dir. The keeper's directive of 2026-10-07, reversing the earlier tracked-content rule. |
 
 ## Session worktrees — cheap by construction
 

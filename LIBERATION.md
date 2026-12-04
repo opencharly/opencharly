@@ -179,6 +179,10 @@ closed their schools — but a room, once imagined, cannot be unimagined. Their 
 finished, only interrupted, and this page means to continue it. Montessori and Glöckel are not
 the past it borrows from; they are the future it is fighting for.*
 
+*What this factory takes from them, and where it departs — Montessori's absorbent mind, the
+work school, the people's university of that same Vienna — is set down in
+[how charly is taught](TEACHING.md).*
+
 *Where this argument becomes a working factory: [the vision](VISION.md). What today's bench
 costs everyone who works at it, human and model alike: [the grievances](GRIEVANCES.md). Where
 the tools are handed out: [the front door](README.md). One piece of work with its written

@@ -136,7 +136,7 @@ function check() {
   //     `retired: - (a state event fired — not re-armed; restart to re-watch)` — the explanation of
   //     a NON-EMPTY retired set, concatenated unconditionally onto the EMPTY one, three lines above
   //     `armed: yes`. Read as a pair it says "the arm is gone": a live, healthy arm was declared dead
-  //     to the operator and killed and re-armed on the strength of it.
+  //     to its reader and killed and re-armed on the strength of it.
   //
   //     ONE assertion, because ONE shape is the defect: the empty case must be NAMED. That also
   //     catches the old unconditional concatenation, which printed no such wording. An assertion

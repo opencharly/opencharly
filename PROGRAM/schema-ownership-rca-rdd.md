@@ -1,8 +1,10 @@
 # Schema ownership — RCA and RDD
 
-**Status:** diagnosis + design, awaiting the operator's go-ahead on the ordering.
+**Status:** diagnosis + design, awaiting the go-ahead of the project's keeper on the ordering
+(the keeper is whoever is responsible for the project; `KEEPER` in capitals below is a census
+verdict, a different word).
 **Measured on:** umbrella `7b3cad5`, spec `57affb9` (after `spec#304` unit 8).
-**Prompt:** the operator's ruling — *"deciding that something isn't movable is never an acceptable
+**Prompt:** the project keeper's ruling — *"deciding that something isn't movable is never an acceptable
 outcome; the question must ALWAYS be how to fully implement DESIGN.md"* and *"fix or clarify any
 issues you find in DESIGN.md, but never ever reduce its scope and goals."*
 
@@ -196,7 +198,7 @@ Becomes one carrier plus the shapes §10.2 assigns to `spec`:
 
 `#Deploy` leaves the wire **not because it is inconvenient, but because it is a kind body**
 (§3.1: the deployment kinds own their kind state; the IR lives in `spec`'s `ir` package as a
-*projection*, not as the authored node). If the operator prefers to classify `#Deploy` as IR, the
+*projection*, not as the authored node). If the project's keeper prefers to classify `#Deploy` as IR, the
 same change carries a `#DeployView` projection in `spec/schema/ir`-equivalent and the authored
 node moves to its owner. **Either way the wire stops carrying it** — that is the invariant, and it
 is decidable without a judgement call.
@@ -424,7 +426,7 @@ hook?: #CandyHook @go(Hook,optional=nillable)
 
 **One surviving census warning, with its disposition.** Every run also prints `unreadable [pod-qwen3-tts]`: that pin is in the index, but its tree cannot be read at its gitlink (the promisor fetch returns `not our ref`), so its defs are unjudged. It cannot affect any verdict about a repo the census CAN read — `#Candy`, `#Box` and `#CandyValue` all live in `spec` — but it does mean the totals above are a FLOOR rather than a ceiling until that pin is readable. Filed as opencharly/opencharly#1063.
 
-## 8. What the operator is being asked
+## 8. What the project's keeper is being asked
 
 The diagnosis and the design above are complete and evidence-backed. The open question is the
 **order of the first cutover**, because step 1 is the only irreversible-ish one:
@@ -435,9 +437,9 @@ The diagnosis and the design above are complete and evidence-backed. The open qu
   alongside it, proving the mechanism on the hardest case (the init panic, the 100 type sites,
   the three positive controls) before touching the wire for everyone else.
 - **(C) checker first** — land only I5, so the census prints every `MOVE` and `KEEPER` before any
-  shape changes; the work list becomes machine-generated and the operator sees the full bill.
+  shape changes; the work list becomes machine-generated and the project's keeper sees the full bill.
 
 My recommendation is **(C) then (A)**: the checker is small, additive, and turns the remaining
 programme into a list the gate produces rather than a judgement a session makes — which is the
-root fix this RCA asks for. (B) is the better shape only if the operator wants one hard case
+root fix this RCA asks for. (B) is the better shape only if the project's keeper wants one hard case
 proven before the wire changes for everyone.

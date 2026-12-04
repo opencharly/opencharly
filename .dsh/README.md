@@ -23,7 +23,7 @@ profile's `defaultMaxGoalRounds`.
 
 **RCA (measured on this repo's own campaign).** A 76-issue, multi-cluster campaign was created
 with `max_goal_rounds: 40` — 6.4× *below* the harness default — for an objective needing
-roughly 150–250 owner turns. It reached `round-limit` and disarmed mid-flight with the operator
+roughly 150–250 owner turns. It reached `round-limit` and disarmed mid-flight with the project's keeper
 never asked: **the cap was mis-sized by the agent, and no rule required asking before it ran
 out.** The work itself was unharmed (the ledger and hand-over survived), and the root fix is
 guidance rather than configuration — the mechanism already had a sane default.
@@ -31,7 +31,7 @@ guidance rather than configuration — the mechanism already had a sane default.
 **The rule (AGENTS.md Part II rule 10):** size the cap to the objective's projected owner-turns
 and never below the default without a stated reason. A budget is never a reason to stop: running
 low is a signal to re-plan or simplify, and the factory loop ends only when the work is fully
-solved and upstreamed or on a truly new operator question.
+solved and upstreamed or on a truly new question for the keeper.
 Sizing a campaign: one owner turn per PR per verdict round, plus one bed per runtime change.
 
 ## Skill addressing

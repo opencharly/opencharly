@@ -69,9 +69,9 @@ Never materialize the whole graph "just in case", and never share a working tree
   body before the push; read the live PR comments and validator verdict before ANY update
   push. Owner: `/charly-internals:git-workflow`.
 
-## Asking the operator
+## Asking the keeper
 
-`question` puts a question to the operator and BLOCKS until they answer: pass `options` for a
+`question` puts a question to the project's keeper and BLOCKS until they answer: pass `options` for a
 pick-one list, or omit it for free text. Use it when you need a decision, an approval, or a
 missing fact — instead of asking in prose and ending the turn. In a non-interactive session
 (`pi -p`, a child) there is no UI, so the tool returns a clear "no UI" result: then ask in prose

@@ -111,7 +111,7 @@
 #     (measured: a step whose text read `${CHARLY_INIT_MODE}` never ran).
 # An ENVIRONMENT value is DATA: the shell never re-parses the result of a
 # parameter expansion, so the value cannot become source. The step inherits the
-# operator's environment, and this script reads it — as ONE implementation that
+# caller's environment, and this script reads it — as ONE implementation that
 # owns path handling, next to the flags that say the same thing.
 set -euo pipefail
 
@@ -816,7 +816,7 @@ materialize_nested_level() {
   mapfile -t nested <<<"$nested_set"
   # The child's stdout is dropped: its own verdict line would otherwise read as
   # this run's. Its stderr carries the lines that name the offending nested
-  # path, and those must reach the operator.
+  # path, and those must reach whoever runs it.
   #
   # The child inherits this process's ENVIRONMENT, and two of the variables in it
   # could in principle turn the child into a listing (`CHARLY_INIT_MODE=list`
@@ -1136,7 +1136,7 @@ run_self_test() {
   export GIT_AUTHOR_EMAIL=fixture@example.invalid
   export GIT_COMMITTER_NAME=fixture
   export GIT_COMMITTER_EMAIL=fixture@example.invalid
-  # The self-test is HERMETIC about the environment channel: the operator's own
+  # The self-test is HERMETIC about the environment channel: the calling shell's own
   # CHARLY_INIT_MODE / CHARLY_INIT_PATHS must not reach it, or the claims would
   # assert whatever the shell that ran the test happened to carry.
   unset CHARLY_INIT_MODE CHARLY_INIT_PATHS
@@ -1506,7 +1506,7 @@ other"
   fi
 
   # ── claim 13: the ENVIRONMENT channel selects the mode ─────────────────────
-  # `charly task init` has no operator value in its command text, so the mode
+  # `charly task init` has no caller-supplied value in its command text, so the mode
   # arrives in the environment. The claims below are the whole contract of that
   # channel — and they are all non-mutating, so the tree is untouched.
   local env_list

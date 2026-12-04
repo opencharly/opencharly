@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // check-agent-progress.mjs — regression gate for `.opencode/plugins/agent-progress.ts`.
 //
-// The agent-progress monitor is PURE TypeScript (operator directive; see
+// The agent-progress monitor is PURE TypeScript (the project keeper's directive; see
 // opencharly/opencharly#302): it reads the opencode store READ-ONLY and NEVER
 // delegates to a `.sh`, so it loads its code AND its data path from the SAME ref
 // with NO `marketplace` submodule pin. This gate has THREE jobs:

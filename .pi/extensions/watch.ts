@@ -450,7 +450,7 @@ export default function (pi: ExtensionAPI) {
       // explanation of a NON-EMPTY retired set was concatenated unconditionally, so an EMPTY set —
       // already rendered as `-` — carried the same sentence, three lines above `armed: yes`. That
       // pair reads as "the arm is gone", which is how it was read: a live, healthy arm was declared
-      // dead to the operator, and killed and re-armed on the strength of it.
+      // dead to its reader, and killed and re-armed on the strength of it.
       const retired = [...gh.retired];
       const retiredLine =
         retired.length > 0

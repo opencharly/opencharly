@@ -181,7 +181,7 @@ function readClaude(r) {
 }
 
 /** The derived keys first, in byte order, then every OTHER marketplace's key in its written order and
- *  with its written value — those are an operator's choice, not a projection of this corpus. */
+ *  with its written value — those are the project keeper's choice, not a projection of this corpus. */
 function renderClaudePlugins(keys, others, indent) {
   const lines = [...keys.map((k) => [k, true]), ...others].map(([k, v]) => `${indent}${JSON.stringify(k)}: ${JSON.stringify(v)}`);
   return "\n" + lines.join(",\n");

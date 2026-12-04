@@ -21,7 +21,7 @@ common fallback, and the way a worker loads a skill.
 
 | Role | Claude Code | Codex | DeepSeek Harness | OpenCode | pi |
 |---|---|---|---|---|---|
-| Operator question with choices | the harness's question tool | — | — | — | the `question` tool |
+| Question for the keeper, with choices | the harness's question tool | — | — | — | the `question` tool |
 | Ledger | the todo tool | — | — | — | — |
 | Plan | plan mode, as a draft | — | — | — | — |
 | Managed background command | a background shell command; its completion wakes the session | the same | the same | the `coord_watch` tool, in process | `.pi/extensions/watch.ts` runs it and delivers its line as a user turn |
@@ -33,8 +33,8 @@ common fallback, and the way a worker loads a skill.
 
 **The substitutes, where a cell is "—"**
 
-- **Operator question** → post the question as a `STATUS` on the claimed issue, addressed
-  `to: operator`, with the choices and the recommendation; the watcher wakes the session on
+- **Question for the keeper** → post the question as a `STATUS` on the claimed issue, addressed
+  `to: keeper`, with the choices and the recommendation; the watcher wakes the session on
   the answer. This is also the durable copy on every harness.
 - **Ledger** → `node scripts/gh/cli.ts ledger read | add | done | reconcile --agent <slug>`:
   a file in the clone's git directory, keyed by the work slug.

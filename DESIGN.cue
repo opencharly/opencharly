@@ -1140,12 +1140,12 @@ _defaultPortRange: #PortRange & {from: 40000, to: 49999} // port_range where the
 #ClusterStorage: {name?: #Name}           // the storage provisioner a claim gets when it names none
 #ClusterIngress: {name?: #Name, issuer?: #Name} // the ingress provisioner, and the cert issuer that signs for it
 #ClusterKubeVirt: { // the platform a KubeVirt guest -- a `vm` written inside a `kubernetes` body -- resolves its cluster side from
-	enabled?:             bool   // whether KubeVirt is available here; the operator does the install
+	enabled?:             bool   // whether KubeVirt is available here; the cluster's keeper does the install
 	cdi?:                 bool   // whether CDI is installed -- a data-volume boot needs it
 	cdi_namespace?:       #Name
 	emulation?:           bool   // run software emulation on a node without /dev/kvm
 	volume_snapshot?:     #Name  // the policy a VirtualMachineSnapshot resolves through
-	virtctl?:             #Text  // the virtctl release the operator installs
+	virtctl?:             #Text  // the virtctl release the cluster's keeper installs
 }
 #ClusterNode: {
 	control_plane: *false | bool
@@ -1236,7 +1236,7 @@ _#TopNode: {for k, r in _deploymentKind if len(r.top) > 0 {(k): {
 }}}
 
 // ════════════════════════════════════════════════════════════════ Part 2 — the local document (§20)
-// What the user sets is the local document's host fields (#Document, §20), never a second shape.
+// What the host's keeper sets is the local document's host fields (#Document, §20), never a second shape.
 // D-STORE-15: the build plugin's own section of the local document — how this machine builds.
 // A repository's document never carries it; each field is optional, and the build plugin's
 // schema default applies where it is absent (D-DEF-3).

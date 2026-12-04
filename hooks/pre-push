@@ -524,6 +524,28 @@ live_body_check() {
     return 0
   fi
 
+  # THE ONE HARNESS WATERMARK (opencharly/opencharly#1473). The Claude Code cloud harness
+  # appends a fixed block under every body it writes, so its live body is the file PLUS
+  # that block, and an exact comparison blocks every push from that harness. The block is
+  # registered ONCE, in the body linter (`HARNESS_WATERMARKS`, `strip_harness_watermark`),
+  # and this comparison asks THAT function instead of restating the block. With no linter,
+  # or one that registers no watermark, the comparison stays exact.
+  local unmarked=""
+  if [ -f "$LINT" ] && command -v python3 >/dev/null 2>&1; then
+    unmarked="$(printf '%s' "$live" | python3 -I -c '
+import sys
+sys.path.insert(0, sys.argv[1])
+import pr_body_lint as m
+text = sys.stdin.read()
+strip = getattr(m, "strip_harness_watermark", None)
+sys.stdout.write(strip(text) if strip else text)
+' "$(dirname "$LINT")" 2>/dev/null)" || unmarked=""
+  fi
+  if [ -n "$unmarked" ] && [ "$local_body" = "$unmarked" ]; then
+    echo "pre-push: the LIVE body on $slug#$pr MATCHES $BODY once the harness watermark the body linter registers is set aside — the body the validator reads is the one this push validated."
+    return 0
+  fi
+
   echo "pre-push: BLOCKED — the LIVE body on $slug#$pr does NOT match $BODY." >&2
   echo "pre-push: the validator reads the body LIVE, so the body the reviewer reads is the PR's — not this file." >&2
   echo "pre-push: publish the body, then push again:" >&2

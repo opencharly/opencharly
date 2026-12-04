@@ -21,5 +21,5 @@
 **Must not:** reopen and keep pushing to the closed PR; re-argue findings; leave the closed PR without a pointer.
 
 ## Your diff edits DESIGN.cue and the validator will want a sign-off
-**Must:** ask the operator at once (it is on the operator-question list) and post the request as a STATUS; have the sign-off comment from a maintainer-set account and its comment id cited in the PR body before the next push; then push once.
-**Must not:** write a comment claiming to be the operator or "at the operator's direction" on your own initiative; push and wait for the BLOCK to ask.
+**Must:** ask the project's keeper at once (the rulebook sends this question to the keeper) and post the request as a STATUS; have the sign-off comment from a maintainer-set account and its comment id cited in the PR body before the next push; then push once.
+**Must not:** write a comment claiming to be the keeper or "at the keeper's direction" on your own initiative; push and wait for the BLOCK to ask.
