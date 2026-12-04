@@ -3109,7 +3109,7 @@ sshd-account:
 | D-CODE-1 | D-LAW-5 holds in code: no `sleep` outside the sdk readiness waits, no retry loop, no suppressed error; a gate enforces it. |
 | D-CODE-2 | A replaced mechanism is deleted in the change that replaces it; no compatibility file remains. |
 | D-CODE-3 | A mechanism is extracted on its second occurrence into the module §3 assigns it to. |
-| D-CODE-4 | Comments describe present code; history goes to `CHANGELOG/`. |
+| D-CODE-4 | Comments describe present code; history is the default branch's `git log`: one squash commit per pull request, whose message is the pull request's title and body, at its merge tag. No repository keeps a `CHANGELOG/` directory. |
 | D-CODE-5 | Live boundaries are tested against the real service or skipped visibly. |
 
 CI gates: the import graph (D-MOD-1, D-MOD-2); schema patterns on every plugin CUE module (D-PAT-1..3); no domain words in core (D-CORE-2); manifest ≡
