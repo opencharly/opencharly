@@ -20,6 +20,16 @@ TEMP_ROOT = tempfile.mkdtemp(prefix="gate-test-")
 tempfile.tempdir = TEMP_ROOT
 os.environ["TMPDIR"] = TEMP_ROOT
 
+# The harness exports its own coordination identity (COORD_AGENT, COORD_MODEL, …). The push gate
+# reads the session's GitHub inbox for that identity, so an inherited one makes these cases depend on
+# whatever is addressed to the session right now. Each case names the identity it means.
+def isolate_identity():
+    for k in [k for k in os.environ if k.startswith("COORD_")]:
+        del os.environ[k]
+
+
+isolate_identity()
+
 
 @atexit.register
 def _remove_temp_root():
@@ -573,7 +583,7 @@ for label, command, expected in (
 
 # The read-everything precondition: a push waits while a comment addressed to the session is not
 # handled. A fake project root carries the toolset path and a stub `node` plays `inbox`.
-def push_with_inbox(rc, session="ses_x", toolset=True):
+def push_with_inbox(rc, session="ses_x", toolset=True, pop_identity=True):
     root = tempfile.mkdtemp(prefix="gate-inbox-")
     if toolset:
         os.makedirs(os.path.join(root, "scripts", "gh"))
@@ -585,7 +595,8 @@ def push_with_inbox(rc, session="ses_x", toolset=True):
         f.write("#!/bin/sh\necho 'TO-YOU  acme/widget#10  STATUS from peer  [2]: please rebase'\nexit %d\n" % rc)
     os.chmod(stub, 0o755)
     env = dict(os.environ, CLAUDE_PROJECT_DIR=root, PATH=bindir + os.pathsep + os.environ["PATH"])
-    env.pop("COORD_AGENT", None)
+    if pop_identity:
+        env.pop("COORD_AGENT", None)
     event = {"tool_input": {"command": "git push origin feat/x"}}
     if session:
         event["session_id"] = session
@@ -602,6 +613,13 @@ expect("push: an empty inbox allows the push", push_with_inbox(0)[0], "ALLOW")
 expect("push: an unreachable GitHub never blocks a push", push_with_inbox(5)[0], "ALLOW")
 expect("push: an unknown session is not judged", push_with_inbox(1, session="")[0], "ALLOW")
 expect("push: a tree without the toolset is not judged", push_with_inbox(1, toolset=False)[0], "ALLOW")
+# A harness that exports its identity must not reach these cases: isolate_identity drops it, so a
+# push with no session is not judged against whatever is addressed to that identity right now.
+os.environ["COORD_AGENT"] = "harness-slug"
+os.environ["COORD_MODEL"] = "Harness Model"
+isolate_identity()
+expect("push: a harness-exported COORD_AGENT does not reach the cases (isolate_identity drops it)",
+       push_with_inbox(1, session="", pop_identity=False)[0], "ALLOW")
 
 print("\n%d case(s), %d failure(s)" % (ran, len(failures)))
 for failure in failures:
