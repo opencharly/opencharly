@@ -856,6 +856,7 @@ verify:
       - check: the gh-tools gate discriminates — each mutation of the toolset turns it RED
         command: node scripts/check-gh-tools.mjs --self-test
         context: [runtime]
+        timeout: 10m
       - check: the PR-watch plugin's pure logic + its shipped (uncommented) SDK delivery primitives
         command: node scripts/check-pr-watch.mjs
         context: [runtime]
