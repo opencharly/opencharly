@@ -1,0 +1,8 @@
+# rule: D-VAL-23
+# expect: declares packaging and also package; a packaging node holds only its description and packaging
+charly:
+    description: The charly CLI, installed from its repository, with its native-package metadata restated beside it.
+    package: [charly]
+    packaging:
+        name: charly
+        format: [pac]
