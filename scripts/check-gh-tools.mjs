@@ -383,8 +383,8 @@ const server = createServer((req, res) => {
       const s = scenario(++gqlCalls);
       if (s.http) return json(s.body ?? {}, s.http, s.headers ?? {});
       const names = [...JSON.parse(body).query.matchAll(/\bi(\d+):/g)].map((m) => m[1]);
-      // GitHub answers a query too large to resolve in time with a bare 502 (measured: 72
-      // watched items fail, 36 succeed); `maxAliases` plays that limit.
+      // GitHub answers a query too large to resolve in time with a bare 502; `maxAliases`
+      // plays that limit, so a poll that does not chunk fails here as it fails live.
       if (s.maxAliases && names.length > s.maxAliases) return json({ message: "Bad Gateway" }, 502);
       const data = {};
       for (const n of names) {
