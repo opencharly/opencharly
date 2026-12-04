@@ -757,7 +757,7 @@ SHA comes from `git ls-remote origin refs/heads/<branch>` — `gh pr view --json
 headRefOid` LAGS a fresh push and will post the status on a stale SHA. Deriving the
 merge-time CalVer from a COMMIT's recorded date (`git show --date=format:'<fmt>'
 <sha>`, `git log -1 --format=%cd`) uses that commit's own author/committer TZ
-offset, not UTC, and can mis-stamp the tag/changelog by hours — `$VER` always comes
+offset, not UTC, and can mis-stamp the tag by hours — `$VER` always comes
 from the LIVE clock at the moment of merge (`date -u +%Y.%j.%H%M`; the CalVer contract
 lives in `references/validator-and-calver.md`, not in this file), never from a
 commit's stored timestamp. A metric or grep verification

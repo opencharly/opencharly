@@ -224,7 +224,7 @@ function selfTest() {
     ]);
     cases.push([
       "a COMMENT-ONLY mention is out of scope (14.3's subject, not a mechanism)",
-      fixture(join(scratch, "e"), (dir) => writeFileSync(join(dir, "spec", "notes.go"), "package spec\n\n// compat: the old path was removed; see CHANGELOG\nfunc Note() {}\n")),
+      fixture(join(scratch, "e"), (dir) => writeFileSync(join(dir, "spec", "notes.go"), "package spec\n\n// compat: the old path was removed; see git log\nfunc Note() {}\n")),
       true,
     ]);
     cases.push([

@@ -26,14 +26,15 @@ NEW repository.
     `validate / validate`;
   * `non_fast_forward`, `deletion`, `creation`.
   The ONLY bypass actor is the `charly-auto-merge` GitHub App (its protected-main
-  CHANGELOG writes must land). There is NO human bypass and NO `pull_request`
+  writes — bootstrapping `main`, syncing forks — must land). There is NO human bypass and NO `pull_request`
   review rule — the validator IS the gate.
 - Owner script: `opencharly/.github/scripts/org-ruleset.sh` (`apply` / `verify`).
   It builds **two** org rulesets from ONE payload builder — A for the active
   non-fork `main`-default repos, B for the active **forks** on `~DEFAULT_BRANCH` —
   deletes redundant per-repo rulesets and any surviving legacy branch protection,
-  and enforces the settings that have NO org-level default: `allow_auto_merge=true`,
-  `delete_branch_on_merge=true`, and `allow_update_branch=false`.
+  and enforces the settings that have NO org-level default, from its ONE `repo_settings()`
+  table: `allow_auto_merge=true`, `delete_branch_on_merge=true`, `allow_update_branch=false`,
+  `squash_merge_commit_title=PR_TITLE` and `squash_merge_commit_message=PR_BODY`.
 - The sets are `discover_repos` (**active, non-fork, default `main`**) and
   `discover_forks` (active forks, with their default branch). Ruleset A targets the
   first on `refs/heads/main`; ruleset B targets the second on `~DEFAULT_BRANCH` —
@@ -65,8 +66,9 @@ NEW repository.
 3. After the merge, the PER-REPO caller `.github/workflows/tag-on-merge.yml`
    fires (on `workflow_run` of `charly/pr-validator` + `push` to main) → calls the
    org reusable `tag-on-merge.yml`, which mints the CalVer tag
-   `v<YYYY>.<DDD>.<HHMM>` at the merge commit and writes `CHANGELOG/<CalVer>.md`
-   from the merged PR body (the body IS the changelog). Proxy-consumed root
+   `v<YYYY>.<DDD>.<HHMM>` at the merge commit. It writes nothing to `main`: the squash
+   commit's message IS the PR title and body (`squash_merge_commit_message=PR_BODY`), so the
+   tag names the record of the merge. Proxy-consumed root
    modules (`sdk`, `spec`, `plugin-gh`) get the Go-module `v0.<YYYYDDD>.<HHMM>`
    form instead.
 
@@ -145,17 +147,17 @@ purpose. So the order is:
    `.github/workflows/tag-on-merge.yml` caller** — so do NOT hand-add that file. The installed caller
    IS the canonical `tag-on-merge-dispatcher.yml`; a committed copy differs by a byte (no final
    newline) and fights every future template regeneration.
-4. **Set the three repository settings the App cannot** (it holds no `administration` permission):
+4. **Set the repository settings the App cannot** (it holds no `administration` permission):
 
    ```sh
-   gh api --method PATCH repos/opencharly/<name> \
-     -f default_branch=main -f allow_auto_merge=true -f delete_branch_on_merge=true
+   gh api --method PATCH repos/opencharly/<name> -f default_branch=main
+   scripts/org-ruleset.sh apply     # in opencharly/.github: every other per-repo setting
    ```
 
    Until this runs the repo is **outside the org gate**: no required `validate / validate`, no CalVer
-   tag, no CHANGELOG (`org-ruleset.sh verify` reports it as `needs_operator_settings=<n>`). Do NOT
+   tag (`org-ruleset.sh verify` reports it as `needs_operator_settings=<n>`). Do NOT
    re-apply the org ruleset on its behalf — the ONE ruleset targets `~ALL` minus an explicit exclude
-   set, so a new repo is already covered; only these three settings have no org-level default.
+   set, so a new repo is already covered; only the per-repo settings have no org-level default.
 5. **Land the content as ONE PR off `main`** (never a direct push): a `feat/` branch, the commit, the
    change-class gate on that tree, the whole body, one push, a ready PR. Because step 3 installed the
    caller, the FIRST merge is tagged.
@@ -219,12 +221,13 @@ purpose. So the order is:
    `.github/workflows/reconcile-tag-on-merge-callers.yml` with `scope=forks`. An
    absent caller is INSTALLED there (the targets scope never installs); a copy that
    pins the reusable to a SHA keeps that policy with the current `.github` main sha.
-3. **Confirm the settings** `org-ruleset.sh apply` asserts (`allow_auto_merge`,
-   `delete_branch_on_merge`, `allow_update_branch=false`). With auto-merge disabled,
+3. **Confirm the settings** `org-ruleset.sh apply` asserts (its `repo_settings()` table:
+   `allow_auto_merge`, `delete_branch_on_merge`, `allow_update_branch=false`, and the squash
+   title/body). With auto-merge disabled,
    an approved PR renders as a FAILED check (opencharly/.github#212).
 4. **Land one canary PR.** Confirm exactly ONE `validate / validate` run on the head
    (two is a duplicate producer — stop), native squash auto-merge armed, the merge,
-   and a CalVer tag plus `CHANGELOG/<CalVer>.md` on the fork's DEFAULT branch.
+   and a CalVer tag at the squash commit on the fork's DEFAULT branch.
 5. **Sync from upstream with `sync-forks.yml`**, never a user-token `gh repo sync`
    (the `workflows` rule blocks a direct push).
 6. **Tag-on-merge means the fork mints CalVer**: a landing on the fork's default branch is

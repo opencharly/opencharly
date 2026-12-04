@@ -75,7 +75,7 @@ This is why the wave plan is ordered as it is:
 $ git grep -nE '^[[:space:]]*disposable:' -- '*.yml' '*.yaml'    # no match
 ```
 
-**Anchor the key at line start.** The bare string also appears in CHANGELOG prose and Go string
+**Anchor the key at line start.** The bare string also appears in prose and Go string
 literals, and a bare `grep 'charly.yml'` also matches `*.charly.yml.golden` fixtures — either form
 makes the premise a false negative.
 
@@ -92,8 +92,8 @@ order. A library PR never waits on a bed it cannot host.
 **2. A zero needs the control that would have found the word — in the repos you did not think to look at.** A `grep` scoped to `schema/` returning 0 is a true statement about `schema/`, not about the tree. The form that means something:
 
 ```console
-$ git grep -n '<name>' HEAD -- . ':!CHANGELOG' | wc -l      # gone from this repo — necessary
-$ git grep -n '<name>' HEAD~1 -- . ':!CHANGELOG' | wc -l    # the control: what it WOULD have found
+$ git grep -n '<name>' HEAD -- . | wc -l      # gone from this repo — necessary
+$ git grep -n '<name>' HEAD~1 -- . | wc -l    # the control: what it WOULD have found
 ```
 
 **3. A deletion's proof is the absence of READERS, not the absence of the name.** `spec` is not the world. A cutover that breaks at a distance — in a repo the PR never touched, on the consumer's next pin bump — has still broken. Before deleting, sweep the CONSUMERS by name:

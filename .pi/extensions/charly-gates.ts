@@ -19,7 +19,7 @@
  *   - `git push --force` / `--force-with-lease` / `-f`
  *   - a direct push to `main`
  *
- * Attribution identity/confidence, change class, CHANGELOG coverage,
+ * Attribution identity/confidence, change class,
  * architecture, and C0–C12 proof are judged once by the fresh pr-validator,
  * never here. Hooks guard mechanics; agents judge policy and evidence.
  *
@@ -354,9 +354,6 @@ export default function (pi: ExtensionAPI) {
       // Read each matching SKILL.md. Dispatcher entries are canonical
       // `/charly-<family>:<skill>` references; the corpus lives in the pinned
       // `marketplace/` submodule at `marketplace/<family>/skills/<skill>/SKILL.md`.
-      // (The former `.agents/skills/<family>--<skill>/SKILL.md` farm was deleted; the
-      // path was re-pointed at it by the harness-absorb commit and was broken until
-      // this fix — see CHANGELOG.)
       const results: string[] = [];
       for (const skillPath of matchedPaths) {
         const ref = skillPath.replace(/^\//, "");

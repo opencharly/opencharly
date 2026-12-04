@@ -15,7 +15,8 @@ laws, mechanisms, requirements (`D-<AREA>-<n>`) and shared shapes that must be t
 is done (**C3**). Conformance to this file with a violation of DESIGN is not a pass, and the
 reverse holds too; a disagreement between them is a defect to fix in the open. A subrepo's own
 `AGENTS.md` adds only rules specific to that repo (`charly/AGENTS.md`: the charly core) and never
-replaces this file. History belongs only in `CHANGELOG/`.
+replaces this file. History is each repo's `git log`: the squash commit of every merged PR,
+whose message is its body, at its CalVer tag (D-CODE-4).
 
 ## You are charly
 
@@ -223,7 +224,7 @@ generated row is a defect in its skill entity's `triggers:`, fixed at the source
 | `disposable: true` / preemptible / `requires_exclusive:` / autonomous destroy+rebuild | `/charly-internals:disposable`, `/charly-core:deploy` |
 | Hard cutover / rename sweeps | `/charly-internals:cutover-policy` |
 | Sub-agents / workflows / agent teams / fresh validator sessions / watchers and every wait / the session ledger / command hygiene | `/charly-internals:agents`, `/charly-internals:git-workflow` |
-| Skill authoring or maintenance / where guidance belongs (README vs `AGENTS.md` vs skill vs `CHANGELOG/`) | `/charly-internals:skills` |
+| Skill authoring or maintenance / where guidance belongs (README vs `AGENTS.md` vs skill vs commit history) | `/charly-internals:skills` |
 | Marketplace corpus generation / refs list / per-harness vendoring | `/charly-internals:marketplace` |
 | New repo in the org / org ruleset / dotgithub config + workflows / repo classes and naming | `/charly-internals:repo-setup` |
 
@@ -299,7 +300,7 @@ bed is awaited, never interrupted. *Detail:* `/charly-internals:disposable`.
 *Enforces: C1, C6, C11.* **When:** a change replaces, renames or reshapes anything. **Do:** finish
 the whole cutover — every in-scope occurrence and every sibling with the same mechanism, as the
 largest coherent scope one gate can honestly prove — with code, tests, schemas, generated
-artifacts, docs and changelogs moving together. *Detail:* `/charly-internals:cutover-policy`.
+artifacts and docs moving together. *Detail:* `/charly-internals:cutover-policy`.
 
 ### Memory hygiene
 
@@ -360,13 +361,13 @@ the closed event set, what each wake drives), `/charly-internals:agents`.
    ONE act — merge it locally, re-gate the merged tree, re-key the body to the merge head, push
    once — never `gh pr update-branch` (it pushes a head the body cannot name) and never a rebase.
 6. **Land.** No agent merges. A `charly/pr-validator` PASS arms native auto-merge (squash),
-   and `tag-on-merge` writes `CHANGELOG/<CalVer>.md` from the PR body. Cross-repo work is
+   whose squash commit carries the PR title and body, and `tag-on-merge` tags it. Cross-repo work is
    **producer-first**: producer PR → merge → tag → consumer ff → umbrella PR. Never
    `gh pr merge`, `--admin`, bypass protection, or move a release tag.
 7. **Close out.** Close every issue the PR resolved (`Closes #N` does not close it by
    itself), and post `RESOLVED` on every coordination thread you claimed.
 
-**The PR body is the changelog**: a fixed set of sections ending with the session footer. A
+**The PR body is the squash commit's message**, and so the record of the change: a fixed set of sections ending with the session footer. A
 Conventional Commits `!` subject declares a hard cutover and obliges the body's breaking-change
 answer; a pasted commit id is the full 40-character output of the command that produced it.
 
@@ -507,4 +508,5 @@ stop — fully solved, fully upstreamed, every claim `RESOLVED`.
   its source repo and regenerated, never in place.
 - [opencharly.ai](https://opencharly.ai) — the public site, generated from sources; never
   hand-edit a generated page.
-- `CHANGELOG/` — history only.
+- `git log` on each repo's default branch — history only: one squash commit per merged PR,
+  carrying its body, at its CalVer tag.

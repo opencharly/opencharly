@@ -104,27 +104,6 @@
 //      rules — the length rule, and the closing fence's rule that only whitespace may
 //      follow it — so a body that PASTES a directive as evidence is not making one, and
 //      a directive after a nested fence is still caught.
-//   C. Every claim a CHANGED RECORD states is VISIBLE IN THE BODY. A file under
-//      `CHANGELOG/` is a record of what happened; a correction PR rewrites one. The
-//      record's own claims must be reproducible from the body that publishes the
-//      correction, and the BODY is that reproduction:
-//        C1. every PATH the record's added prose names must be named in the body — a
-//            record that names a file and a body that never shows it is a record whose
-//            classification the reader cannot check;
-//        C2. every bare NUMBER the record's added prose states must appear in the
-//            body's PASTED OUTPUT — a quantity is a measurement, and a measurement is
-//            shown by a command's output, not asserted in prose.
-//      This arm exists because the `charly/pr-validator` BLOCKed a correction PR
-//      (2026-10-26, opencharly/opencharly#696) whose record stated "8 commits behind
-//      the corpus's main" and classified two corpus CHANGELOG files as the surviving
-//      hits — and whose body ran no command for the first and showed no sweep for the
-//      second. T, H, N and E all accepted it: the record's two claims were TRUE, and
-//      nothing in them was mechanically FALSE. The defect was REPRODUCIBILITY, and the
-//      record's own evidence — the corpus sweep it classified — was in the record while
-//      the body carried a different, thinner set. The arm is scoped to files under
-//      `CHANGELOG/` and to the diff's ADDED lines: the normal flow never adds one (the
-//      merge writes the record FROM the body), so the arm is live only for a
-//      correction, which is exactly where the class lives.
 //   I. Every 40-character id the body pastes must EXIST. A pasted id is a
 //      MEASUREMENT — it is the output of a command — and a measurement that names
 //      nothing is not a measurement: it is a fabrication, and no tree can be
@@ -1071,93 +1050,6 @@ function checkClosingDirectives(body, baseRef) {
     );
 }
 
-/**
- * A path-like token: a slash and an extension (`dir/file.ext`). A record names a file;
- * the body must show the same name, so a reader can find the evidence behind it.
- */
-function pathTokens(text) {
-  const out = new Set();
-  for (const m of text.matchAll(/[A-Za-z0-9_.\-]*\/[A-Za-z0-9_.\-]*\.[A-Za-z0-9_]+/g)) {
-    const t = m[0].replace(/[.,;:)]+$/, "");
-    if (t.length > 3 && !t.includes("..")) out.add(t);
-  }
-  return out;
-}
-
-/**
- * The bare NUMBERS a text states: integers that are not part of a version-like token
- * (`2026.299.0132`), not part of a letter-adjacent token (`d0d55ccc`, `9540ca5371` —
- * their digits never sit on a word boundary), and not an issue or PR reference
- * (`#185`).
- */
-function numberTokens(text) {
-  const masked = text.replace(/\b\d+(?:\.\d+)+\b/g, " ").replace(/#\d+\b/g, " ");
-  const out = new Set();
-  for (const m of masked.matchAll(/\b\d+\b/g)) out.add(m[0]);
-  return out;
-}
-
-/**
- * The ADDED lines of every changed file under `CHANGELOG/` — the records this diff
- * rewrites. A record is written by the merge FROM a body, so a diff that adds one is
- * a correction: the body publishing the correction must carry the record's claims.
- */
-function recordAdditions(baseRef, statuses, headRef) {
-  const out = [];
-  for (const [, file] of statuses) {
-    if (!file.startsWith("CHANGELOG/")) continue;
-    const diff = gitRaw("diff", `${baseRef}...${headRef}`, "--", file);
-    if (diff === null) continue;
-    const added = diff
-      .split("\n")
-      .filter((l) => l.startsWith("+") && !l.startsWith("+++"))
-      .join("\n");
-    if (added.trim() === "") continue;
-    out.push({ file, added });
-  }
-  return out;
-}
-
-/**
- * C. Every claim a changed record states is visible in the body.
- */
-function checkRecordClaims(body, baseRef, statuses, headRef) {
-  const records = recordAdditions(baseRef, statuses, headRef);
-  if (records.length === 0) {
-    notice("the diff rewrites no CHANGELOG record — the record-claim rule is inapplicable");
-    return;
-  }
-  const bodyPaths = pathTokens(body);
-  const bodyNumbers = numberTokens(
-    fencedBlocks(body)
-      .map((b) => b.lines.map((l) => l.text).join("\n"))
-      .join("\n"),
-  );
-  let bad = 0;
-  for (const r of records) {
-    for (const p of pathTokens(r.added)) {
-      if (bodyPaths.has(p)) continue;
-      bad += 1;
-      fail(
-        `the record ${r.file} names "${p}", and the body does not name it — the record's evidence ` +
-          `is not in the body, so the claim it makes is not reproducible from the PR`,
-      );
-    }
-    for (const n of numberTokens(r.added)) {
-      if (bodyNumbers.has(n)) continue;
-      bad += 1;
-      fail(
-        `the record ${r.file} states the number ${n}, and the body's pasted output does not show it — ` +
-          `a quantity is a measurement, and a measurement is shown by a command's output`,
-      );
-    }
-  }
-  if (bad === 0)
-    ok(
-      `every claim the ${records.length} rewritten record(s) state is visible in the body ` +
-        `(paths and numbers)`,
-    );
-}
 
 /**
  * Z. The body's size is within GitHub's cap for an issue or pull-request body.
@@ -1435,11 +1327,6 @@ function check() {
   // file table, so it runs whether or not the body carries one.
   checkCounts(body, table, statuses);
 
-  // C. the record's claims, against the body that publishes the correction. It runs
-  // before the table arm and independently of it: a body that carries no table still
-  // has to show what a rewritten record claims.
-  checkRecordClaims(body, baseRef, statuses, headRef);
-
   // T. the file table.
   if (table === null) {
     notice("the body carries no file table — the table rule is inapplicable");
@@ -1528,13 +1415,6 @@ if (argv.includes("--self-test")) {
     writeFileSync(join(repo, "a.txt"), "a2\n");
     writeFileSync(join(repo, "c.txt"), "c\n");
     writeFileSync(join(repo, "scripts/two.sh"), "#!/bin/sh\n");
-    // A RECORD the correction rewrites: it names a file (`scripts/one.sh`) and states a
-    // number (2 lines), and both must be visible in the body that publishes it.
-    mkdirSync(join(repo, "CHANGELOG"), { recursive: true });
-    writeFileSync(
-      join(repo, "CHANGELOG/2026.001.0001.md"),
-      "## Summary\n\nThe gate script `scripts/one.sh` grew by 2 lines.\n",
-    );
     g("add", "-A");
     writeFileSync(join(scratch, "msg.txt"), "feat\n");
     g("commit", "-q", "-F", join(scratch, "msg.txt"));
@@ -1564,8 +1444,7 @@ if (argv.includes("--self-test")) {
     // is a choice the fixture can make. `git push origin other` publishes `other`'s
     // commit while the checkout still sits on `feat` — so a gate that reads `HEAD`
     // reconciles the body against a tree the push does not publish. The branch
-    // changes a DIFFERENT file (`b.txt`) and adds another (`d.txt`), and rewrites no
-    // record, so a body that describes it is a body about another tree in every arm
+    // changes a DIFFERENT file (`b.txt`) and adds another (`d.txt`), so a body that describes it is a body about another tree in every arm
     // that reads the tree.
     g("checkout", "-q", "-b", "other", "main");
     writeFileSync(join(repo, "b.txt"), "b2\n");
@@ -1586,19 +1465,11 @@ if (argv.includes("--self-test")) {
     // is not the discriminator and the TABLE is.
     const OTHER_TABLE = "| `b.txt` | a change |\n| `d.txt` | a change |";
     const OTHER_EVIDENCE = "scripts/blank.sh:2:#!/bin/sh\nscripts/one.sh:1:#!/bin/sh";
-    // The template's table carries the fixture's RECORD row, because the record arm
-    // needs a body that publishes it. The other branch rewrites no record, so that
-    // row is a phantom there — it is removed rather than forked per arm.
-    const withoutRecordRow = (t) =>
-      t.replace(/^\| `CHANGELOG\/2026\.001\.0001\.md` \| a record \|\n/m, "");
 
     // The pasted command is a GLOB over the fixture's `scripts` directory, sorted, so
     // the output it claims is exactly the evidence block below it — the command and
     // its output name the same files, in a fixed order (grep's own file order is not
-    // stable, so the sort is what makes the pasted output reproducible). It cannot
-    // name ONE of them: the record-path mutation below works by REMOVING the
-    // record's file from the evidence, and a command that named that file would keep
-    // the body naming it, so the mutation would not fire.
+    // stable, so the sort is what makes the pasted output reproducible).
 
     const DEFAULT_EVIDENCE =
       "scripts/blank.sh:2:#!/bin/sh\nscripts/one.sh:1:#!/bin/sh\nscripts/two.sh:1:#!/bin/sh";
@@ -1635,7 +1506,6 @@ A fixture body.
 | file | what it carries |
 |---|---|
 ${tableRows}
-| \`CHANGELOG/2026.001.0001.md\` | a record |
 
 ## How tested
 
@@ -1817,7 +1687,6 @@ function readCapBytes() {
           OTHER_EVIDENCE,
           "",
           BACKTICK_FENCE,
-          withoutRecordRow,
         ),
         "does not change it",
       ],
@@ -1859,26 +1728,6 @@ function readCapBytes() {
           "scripts/blank.sh:1:#!/bin/sh",
         ),
         "the evidence was taken on another tree",
-      ],
-      [
-        "the record names a file the body does not name",
-        body(
-          FULL_TABLE,
-          head,
-          "",
-          "scripts/blank.sh:2:#!/bin/sh",
-        ),
-        "the body does not name it",
-      ],
-      [
-        "the record states a number the body's pasted output does not show",
-        body(
-          FULL_TABLE,
-          head,
-          "",
-          "scripts/one.sh:1:#!/bin/sh",
-        ),
-        "the body's pasted output does not show it",
       ],
       // I. The commit ids the body pastes. The id is the one the defect carried
       // (opencharly/opencharly#762): its first TEN characters are the tree's own, and
@@ -1953,9 +1802,8 @@ function readCapBytes() {
         "the evidence was taken on another tree",
       ],
       // As the EVIDENCE BLOCK — the shape a real body has. The OLD reader does not
-      // see the block's content either, so it reports a DIFFERENT finding (the record
-      // arm, which cannot see the pasted output); what it never reports is the
-      // evidence finding. The arm below is about the EVIDENCE arm firing.
+      // see the block's content either, so what it never reports is the evidence
+      // finding. The arm below is about the EVIDENCE arm firing.
       [
         "the body pastes evidence in a TILDE fence the tree does not hold",
         body(
@@ -2149,7 +1997,6 @@ function readCapBytes() {
           OTHER_EVIDENCE,
           "",
           BACKTICK_FENCE,
-          withoutRecordRow,
         ),
         ["--head", "other"],
       ],
@@ -2202,11 +2049,6 @@ function readCapBytes() {
     writeFileSync(join(diverge, "a.txt"), DIVERGE_HEAD);
     writeFileSync(join(diverge, "c.txt"), "c\n");
     writeFileSync(join(diverge, "scripts/two.sh"), "#!/bin/sh\n");
-    mkdirSync(join(diverge, "CHANGELOG"), { recursive: true });
-    writeFileSync(
-      join(diverge, "CHANGELOG/2026.001.0001.md"),
-      "## Summary\n\nThe gate script `scripts/one.sh` grew by 2 lines.\n",
-    );
     dg("add", "-A");
     dg("commit", "-q", "-m", "feat");
     const divergeHead = dg("rev-parse", "HEAD").stdout.trim();

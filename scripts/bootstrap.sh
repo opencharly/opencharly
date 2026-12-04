@@ -20,7 +20,7 @@
 # Step 5 exists because enablement is not installation. `.claude/settings.json`'s `enabledPlugins`
 # is the enablement half; Claude Code loads a plugin's skills only when its plugin registry
 # (~/.claude/plugins/installed_plugins.json) ALSO holds an install record for this project — and
-# nothing in a clone writes that record (measured twice: CHANGELOG/2026.240.2141, and
+# nothing in a clone writes that record (measured twice: v2026.240.2141, and
 # opencharly/opencharly#1100, where the registry was empty and the session loaded no /charly-* skill
 # at all). So the bootstrap writes it, from the repo's own declaration: the marketplace source
 # from `extraKnownMarketplaces`, the plugin keys from the derived `enabledPlugins`.

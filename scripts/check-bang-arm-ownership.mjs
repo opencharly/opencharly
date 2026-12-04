@@ -21,8 +21,7 @@
 // So this file is that control, in the repo, and it holds two arms:
 //
 //   ARM 1 — OWNERSHIP. The umbrella's own tracked tree carries no implementation of the
-//     rule: none of the retired arm's identifiers survives outside `CHANGELOG/` (history) and
-//     outside this file (which holds the key set itself). The key set is COMMITTED here, so
+//     rule: none of the retired arm's identifiers survives outside this file (which holds the key set itself). The key set is COMMITTED here, so
 //     the claim cannot be missed because the wording was written in a PR body.
 //
 //   ARM 2 — PARITY. The umbrella's OWN prose states the rule's shapes (AGENTS.md, "The `!`
@@ -136,7 +135,6 @@ function scanForRetired(dir) {
   const hits = [];
   for (const rel of trackedFiles(dir)) {
     if (rel === SELF_REL) continue;
-    if (rel.startsWith("CHANGELOG/")) continue;
     const text = readTextFile(join(dir, rel));
     if (text === null) continue; // unreadable or binary
 
@@ -243,7 +241,7 @@ function ownershipArm(dir) {
   if (hits.length === 0) {
     ok(
       `the umbrella's tracked tree carries no copy of the marker rule (${RETIRED.length} retired identifier(s); ` +
-        `scope: this tree's tracked files, gitlinks excluded, CHANGELOG/ excluded, this gate's own key set excluded)`,
+        `scope: this tree's tracked files, gitlinks excluded, this gate's own key set excluded)`,
     );
     return true;
   }
