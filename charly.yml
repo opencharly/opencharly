@@ -876,7 +876,7 @@ verify:
         command: node scripts/check-harness-config.mjs --self-test
         context: [runtime]
       # /tmp is one quota shared by every session and every charly run on the host, so a gate
-      # that leaves its temps behind fills it for everyone (opencharly/opencharly#1463).
+      # that leaves its temps behind fills it for everyone.
       - check: the gates leave TMPDIR as they found it — a useTempRoot process leaves nothing on a normal end, process.exit and SIGTERM, and each listed gate run leaves a fresh TMPDIR empty (fixtures)
         command: node scripts/check-temp-root.mjs
         context: [runtime]

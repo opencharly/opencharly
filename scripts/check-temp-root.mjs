@@ -2,7 +2,7 @@
 // check-temp-root.mjs — the umbrella's gates leave TMPDIR as they found it.
 //
 // `/tmp` is one quota shared by every session and every charly run on a host, and a gate run on
-// every commit that leaves its temps behind fills it for everyone (opencharly/opencharly#1463).
+// every commit that leaves its temps behind fills it for everyone.
 // Two assertions, each run under a fresh TMPDIR that must be empty afterwards:
 //
 //   A. the mechanism — a process that calls `useTempRoot` (scripts/lib/temp-root.mjs) and

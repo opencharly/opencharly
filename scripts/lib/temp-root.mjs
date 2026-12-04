@@ -1,7 +1,7 @@
 // temp-root.mjs — one temporary root per gate process, removed on every exit.
 //
 // `/tmp` is one quota shared by every session and every charly run on a host, so a gate that
-// leaves its temps behind fills it for everyone (opencharly/opencharly#1463). `useTempRoot`
+// leaves its temps behind fills it for everyone. `useTempRoot`
 // creates the root, points TMPDIR at it — so `os.tmpdir()` and every process the gate spawns
 // land inside it — and removes it on the normal end, on `process.exit`, and on SIGINT, SIGTERM
 // and SIGHUP.
