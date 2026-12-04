@@ -43,8 +43,8 @@ One word for one thing, the same on every page.
 | **maintainer** | an account in the org's maintainer set | It is how a project's keeper signs on a pull request: "a maintainer sign-off". |
 | **mind** | a person or an agent, when the point is true of both | Only in the pages that explain why. Elsewhere say "you", "anyone", or "a person or an agent". |
 | **room** | the everyday word for a prepared environment: where a mind works — a session, a repository, a running box — with everything it holds | Only in the pages that explain why. Elsewhere name the thing itself. |
-| **prepared environment** | Maria Montessori's term: an environment arranged so a mind can work in it without being led — everything within reach, limits it can see, material that shows its own errors | Her term, exactly, wherever her idea is named. Never "prepared room" or "prepared mind". |
-| **absorbent mind** | Montessori's term for a mind that takes in its environment without being taught it | Her term, exactly. She means early childhood; these pages extend it to any mind, and `TEACHING.md` says so. |
+| **prepared environment** | Maria Montessori's term: an environment arranged so a mind can work in it without being led — everything within reach, limits it can see, material that shows its own errors | Her term, exactly; never "prepared room". |
+| **absorbent mind** | Montessori's term for a mind that takes in the environment it works in | Her term, exactly. |
 
 Do not use, when you mean one of the above: **operator** (the role is the keeper),
 **owner**, **your agents** (an agent is not a possession). **User** is right only for

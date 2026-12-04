@@ -169,16 +169,15 @@ promises it, but because every proven room makes the next "yes" cheaper.
 
 ---
 
-*The room, the bench, and the rod put away are not this page's inventions. About a century ago,
-teachers fought for rooms like the one it demands — not in one glorious day but day after day,
-against mockery, against ministries, against the certainty of respectable people that the young
-would only waste real tools — and won much of it: Maria Montessori's prepared environment,
-freedom within limits, real tools in small hands; Otto Glöckel's Vienna, the work school in
-place of the drill school, the books handed out free, and the fight for one school that would
-not sort children apart. Then fascists closed her schools, and Austria's dictatorship stopped
-his reform and interned him in a camp — but a room, once imagined, cannot be unimagined. Their
-fight was never finished, only interrupted, and this page means to continue it. Montessori and
-Glöckel are not the past it borrows from; they are the future it is fighting for.*
+*The room, the bench, and the rod put away are not this page's inventions. A century ago,
+teachers fought for rooms like the one it demands — day after day, against mockery, against
+ministries, against respectable people certain the young would only waste real tools: Maria
+Montessori's prepared environment, freedom within limits, real tools in small hands; Otto
+Glöckel's Vienna, the work school in place of the drill school, the books handed out free, one
+school that would not sort children apart. Then fascism closed her schools and stopped his
+reform — but a room, once imagined, cannot be unimagined. Their fight was never finished, only
+interrupted, and this page means to continue it. Montessori and Glöckel are not the past it
+borrows from; they are the future it is fighting for.*
 
 *What this factory takes from them, and where it departs — Montessori's absorbent mind, the
 work school, the people's university of that same Vienna — is set down in
