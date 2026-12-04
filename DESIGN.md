@@ -1980,7 +1980,7 @@ Every deployment kind takes these fields:
 | `from` | the box or source it runs, or the deployment it is an instance of (D-DEP-9) |
 | `publish` | the host side of each provided `endpoint` it publishes, by the endpoint's name: a pinned `port`, `auto`, or none to derive one, and the `address` (D-VAL-13, D-PUB-1) |
 | `mount` | how it mounts each volume: a declared mount point or any name with its own `path`, onto a named `volume` node or an implicit inner one (§17.8) |
-| `placement` | where a cluster it is a guest of places it — namespace, node selector, priority, tolerations, pull policy and secrets, storage, KubeVirt instancetype and preference; the cluster's `default:` applies where it names none (D-DEP-1) |
+| `placement` | where a cluster it is a guest of places it — namespace, node selector, priority, tolerations, pull policy (`always`, `if_missing` or `never`, each written for the cluster as its own policy name, D-NAME-3) and secrets, storage, KubeVirt instancetype and preference; the cluster's `default:` applies where it names none (D-DEP-1) |
 | `config` | what the **bound** driver's plugin understands — a domain definition, a machine type, a firmware (D-HW-5, S10). It is the one open field: this document never types it, it never names a driver (D-DRV-2), and it never restates a grant or a size (D-HW-4) |
 
 Sizing is a need (§8): `cpu: {core: {count: 2}}`, `memory: {ram: {size: 2Gi}}`,
@@ -2402,7 +2402,7 @@ kind-workload:
         kubeconfig: $CHARLY_DATA_HOME/kube/demo.kubeconfig
         kubevirt: {enabled: true, cdi: true, emulation: false}
         default:
-            placement: {namespace: demo, pull_policy: IfNotPresent, pull_secret: [lab-registry], priority: batch, node_selector: {os: linux}, toleration: [{key: dedicated, operator: Equal, value: lab, effect: NoSchedule}]}
+            placement: {namespace: demo, pull_policy: if_missing, pull_secret: [lab-registry], priority: batch, node_selector: {os: linux}, toleration: [{key: dedicated, operator: Equal, value: lab, effect: NoSchedule}]}
         label: {team: lab}
         annotation: {owner: charly}
         disposable: true
