@@ -313,16 +313,41 @@ export interface ObserveOptions {
 }
 
 /**
- * Observe EVERY item in ONE batched GraphQL query (one alias per item). Partial data with
- * field errors (an issue number queried as a pull request) is tolerated.
+ * The most items one GraphQL query carries. GitHub answers a query too large to resolve in
+ * time with a bare HTTP 502: measured on this query shape, 72 items fail and 36 succeed.
+ */
+export const SNAPSHOT_CHUNK = 25;
+
+/**
+ * Observe EVERY item, in GraphQL queries of at most SNAPSHOT_CHUNK items each (one alias
+ * per item), run in turn. Partial data with field errors (an issue number queried as a pull
+ * request) is tolerated. The rate returned is the last query's, the lowest remaining.
  */
 export async function batchSnapshot(
   items: Item[],
   opts: ObserveOptions,
 ): Promise<{ snaps: Map<string, Snap>; rate: RateInfo }> {
+  const data: Record<string, any> = {};
+  let rate: RateInfo | undefined;
+  for (let start = 0; start < items.length; start += SNAPSHOT_CHUNK) {
+    const part = await snapshotQuery(items, start, Math.min(start + SNAPSHOT_CHUNK, items.length), opts);
+    Object.assign(data, part.data ?? {});
+    rate = part.rate;
+  }
+  return { snaps: snapshotsFrom(items, data, opts), rate: rate as RateInfo };
+}
+
+/** One GraphQL query over items[start, end); each alias keeps its index in `items`. */
+async function snapshotQuery(
+  items: Item[],
+  start: number,
+  end: number,
+  opts: ObserveOptions,
+): Promise<{ data: any; rate: RateInfo }> {
   const fields: string[] = [];
   const vars: Record<string, unknown> = { check: opts.check };
-  items.forEach((it, i) => {
+  items.slice(start, end).forEach((it, k) => {
+    const i = start + k;
     vars[`o${i}`] = it.owner;
     vars[`r${i}`] = it.repo;
     vars[`n${i}`] = it.num;
@@ -346,8 +371,11 @@ export async function batchSnapshot(
   const decl = Object.keys(vars)
     .map((k) => `$${k}: ${k.startsWith("n") ? "Int" : "String"}!`)
     .join(", ");
-  const { data, rate } = await ghGraphql(`query(${decl}) { ${fields.join("\n")} }`, vars, { signal: opts.signal });
+  return ghGraphql(`query(${decl}) { ${fields.join("\n")} }`, vars, { signal: opts.signal });
+}
 
+/** The snapshots of `items` from the merged query data (alias `i<index>` per item). */
+function snapshotsFrom(items: Item[], data: Record<string, any>, opts: ObserveOptions): Map<string, Snap> {
   const snaps = new Map<string, Snap>();
   items.forEach((it, i) => {
     const node = data?.[`i${i}`] ?? {};
@@ -418,7 +446,7 @@ export async function batchSnapshot(
     }
     snaps.set(it.key, s);
   });
-  return { snaps, rate };
+  return snaps;
 }
 
 // --- deciding ----------------------------------------------------------------------

@@ -383,6 +383,9 @@ const server = createServer((req, res) => {
       const s = scenario(++gqlCalls);
       if (s.http) return json(s.body ?? {}, s.http, s.headers ?? {});
       const names = [...JSON.parse(body).query.matchAll(/\bi(\d+):/g)].map((m) => m[1]);
+      // GitHub answers a query too large to resolve in time with a bare 502 (measured: 72
+      // watched items fail, 36 succeed); `maxAliases` plays that limit.
+      if (s.maxAliases && names.length > s.maxAliases) return json({ message: "Bad Gateway" }, 502);
       const data = {};
       for (const n of names) {
         data[`i${n}`] = {
@@ -586,6 +589,10 @@ try {
   scenario = () => ({ http: 500, body: { errors: [{ message: "boom" }] } });
   r = await cli(watch("acme/widget#1"));
   expect(r.code === 8 && /the initial poll failed/.test(r.err), "a failed initial poll exits 8");
+
+  scenario = () => ({ maxAliases: 25, run: { id: 41, status: "IN_PROGRESS" }, suite: "IN_PROGRESS" });
+  r = await cli(watch("--timeout", "2", ...Array.from({ length: 60 }, (_, i) => `acme/widget#${i + 1}`)));
+  expect(r.code === 4, "a watch over more items than one GraphQL query can carry polls them in chunks (no 502; it times out, exit 4)");
 
   scenario = () => ({ run: { id: 41, status: "IN_PROGRESS" }, suite: "IN_PROGRESS" });
   const first = cli(watch("--timeout", "15", "acme/widget#9"));
