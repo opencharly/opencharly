@@ -43,7 +43,7 @@
 // THE SCOPE OF THIS OWNERSHIP, stated so a reader can check it: every gate that walks a
 // tracked tree gets its file set from `trackedFiles` here, and every gate that reads a
 // file's text gets it from `readTextFile`/`textFromBytes` here. A gate may narrow what it
-// judges (its own exclusions — a CHANGELOG/ it does not want, a file that names it), but
+// judges (its own exclusions — a path it does not want, a file that names it), but
 // it does not re-answer the walk.
 
 import { spawnSync } from "node:child_process";

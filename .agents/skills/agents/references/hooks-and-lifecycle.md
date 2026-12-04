@@ -271,13 +271,13 @@ signal confirms the child actually ended.
 
 **7. Validator evidence discipline — six lessons, each a real
 validation-round finding.**
-- **Cross-repo PR/issue citations in any CHANGELOG entry or PR body must
+- **Cross-repo PR/issue citations in any PR body or commit message must
   carry the owner/repo qualifier** — a bare `#N` is ambiguous the moment
   it's read from a different repo than the one it names; qualify every
   cross-repo reference as `owner/repo#N` (e.g. `opencharly/charly#126`).
 - **The repo set a citation check must search is
   `opencharly/{charly, plugins, sdk, distro-*, pkg-*, .github}`** —
-  checking only the repo the CHANGELOG lives in (or guessing a
+  checking only the repo the body lives in (or guessing a
   plausible-sounding repo name) is how a real citation gets misdiagnosed
   as fabricated.
 - **A validator (or any agent) verifying a claim against a local checkout
@@ -286,7 +286,7 @@ validation-round finding.**
   verifying a claim against a local tree that had already fallen behind
   the remote.
 - **Every evidence attestation (a grep count, a checklist line, a balance
-  check) pasted into a PR body or CHANGELOG must be re-run at the final
+  check) pasted into a PR body or commit message must be re-run at the final
   head immediately before pasting** — never transcribed from memory or an
   earlier run. A fabricated grep count that didn't reproduce, and an
   independent parallel-repo validator round hitting the identical
@@ -381,7 +381,7 @@ the hooks.
 | `pre-commit-gate.sh` | `PreToolUse(Bash)` in `.claude/settings.json` (Claude Code), `~/.kimi-code/config.toml` (kimi) | blocks hook bypass (`--no-verify`/`-n`/`core.hooksPath`), untokenizable commit commands, configured Go lint failures for staged Go modules, and a new-or-grown `charly/*_aliases.go` file or declaration-form kit-alias line (the ZERO-ALIASES gate) |
 | `pre-push-gate.sh` | `PreToolUse(Bash)` in `.claude/settings.json` (Claude Code), `~/.kimi-code/config.toml` (kimi) | blocks force-push and a direct push to `main` |
 
-Attribution identity/confidence, change class, CHANGELOG coverage,
+Attribution identity/confidence, change class,
 architecture, and C0–C12 evidence belong exclusively to the fresh
 `pr-validator`; the hooks contain no duplicate policy regexes. The honest
 division of labor: **hooks guard command mechanics; agents judge policy and

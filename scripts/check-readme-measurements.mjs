@@ -313,8 +313,7 @@ function normaliseEmphasis(text) {
 
 // The surfaces: the umbrella's OWN prose and scripts, DERIVED from the tracked
 // file set. A gitlink is another repo's tree; a symlink is a projection of
-// another repo's content (the corpus farm); CHANGELOG/ is history, and history
-// may name the legacy form.
+// another repo's content (the corpus farm).
 //
 // EVERY tracked TEXT file is a surface. An extension allowlist would be a
 // second, hand-kept copy of "which files carry prose", and it is wrong the
@@ -325,8 +324,7 @@ function normaliseEmphasis(text) {
 /** The umbrella's own prose and script surfaces, read from the tracked file set.
  *
  *  The FILE SET is the library's — `trackedFiles` — so the gitlink and symlink
- *  exclusions are the umbrella's one rule and not this gate's (C4). What this gate
- *  adds is its OWN narrowing: `CHANGELOG/` is history, not prose it judges. */
+ *  exclusions are the umbrella's one rule and not this gate's (C4). */
 function listShapeSurfaces(rootDir) {
   let files;
   try {
@@ -336,7 +334,6 @@ function listShapeSurfaces(rootDir) {
   }
   const surfaces = [];
   for (const file of files) {
-    if (file.startsWith("CHANGELOG/")) continue;                    // history
     const text = readTextFile(join(rootDir, file));
     if (text === null) continue;                                   // not text
     surfaces.push({ file, text });
