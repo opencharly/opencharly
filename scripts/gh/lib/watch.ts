@@ -329,13 +329,14 @@ export async function batchSnapshot(
   opts: ObserveOptions,
 ): Promise<{ snaps: Map<string, Snap>; rate: RateInfo }> {
   const data: Record<string, any> = {};
-  let rate: RateInfo | undefined;
+  // No query runs for an empty item list, so the quota is unknown, not stale.
+  let rate: RateInfo = { remaining: null, resetAt: 0 };
   for (let start = 0; start < items.length; start += SNAPSHOT_CHUNK) {
     const part = await snapshotQuery(items, start, Math.min(start + SNAPSHOT_CHUNK, items.length), opts);
     Object.assign(data, part.data ?? {});
     rate = part.rate;
   }
-  return { snaps: snapshotsFrom(items, data, opts), rate: rate as RateInfo };
+  return { snaps: snapshotsFrom(items, data, opts), rate };
 }
 
 /** One GraphQL query over items[start, end); each alias keeps its index in `items`. */
