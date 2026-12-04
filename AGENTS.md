@@ -229,7 +229,7 @@ generated row is a defect in its skill entity's `triggers:`, fixed at the source
 |---|---|
 | Git/`gh` workflow — `feat/` branch, commit, PR-only landing (no direct push to `main`), the `pr-validator` gate, native auto-merge + tag-on-merge CalVer, worktrees, sync-to-upstream, branch/worktree prune (`charly task prune`), cross-repo landing, claim-or-track an issue, coordination comments (`CLAIM`…`RESOLVED`), the session footer, issue labels | `/charly-internals:git-workflow` |
 | Pinning / gitlink policy — a pin tracks the branch `.gitmodules` declares, an edge tracks `charly`'s twin, a moved pin behind its tip FAILS / `charly task ff` / `charly task verify` | `/charly-internals:git-workflow` |
-| Filing an issue (its RCA, its `category:`+`type:`, blocking or non-blocking) | `/charly-internals:root-cause-analyzer`, `/charly-internals:strict-policy`, `/charly-internals:git-workflow` |
+| Filing an issue (its RCA, its `category:` + `type:` + `basis:`, blocking or non-blocking) | `/charly-internals:issues`, `/charly-internals:root-cause-analyzer`, `/charly-internals:strict-policy`, `/charly-internals:git-workflow` |
 | C1 — any unexpected failure, error, warning, anomaly, or doc-vs-reality divergence, before any remediation | `/charly-internals:root-cause-analyzer` |
 | An RCA has named a cause and a fix is about to be implemented / a spike round / a C2 exemption / a high-risk assumption (RDD) | `/charly-internals:strict-policy`, `/charly-internals:root-cause-analyzer`, `/charly-internals:design` |
 | Engineering discipline — a first-principles question (is it necessary, is there a simpler way), a duplicate pattern, a tempting shortcut or workaround, an "out of scope" framing | `/charly-internals:strict-policy` |
@@ -336,13 +336,14 @@ class (the prefixes are this rule's; DESIGN §24 governs what a repository is): 
 `layer-`, `plugin-`, `pod-`, `vm-`, `box-`, `cloud-`), and a product family is a `layer-<family>`
 repo; `charly task org-map` verifies what each class may hold. *Detail:* `/charly-internals:repo-setup`.
 
-### Issue categories and types
+### Issue categories, types and basis
 
 *Enforces: C1, C4.* **When:** you file or close an issue. **Do:** give it exactly one `category:`
-(the capability the remedy changes) and one `type:` (the remedy) from the org-wide closed sets,
-never by the repository name, through the org issue form or `node scripts/gh/cli.ts issue`; labels
-state reproducible facts only, an undecidable issue is split rather than guessed, and a closed
-issue's labels match its merged PR. *Detail:* `/charly-internals:git-workflow` (issue labels).
+(the capability the remedy changes), one `type:` (the remedy) and one `basis:` (what the issue is
+measured against) from the org-wide closed sets, never by the repository name, through the org
+issue form or `node scripts/gh/cli.ts issue`; labels state reproducible facts only, an undecidable
+issue is split rather than guessed, and a closed issue's labels match its merged PR. *Detail:*
+`/charly-internals:issues` (labels).
 
 ### Agents, Workflows & Teams
 

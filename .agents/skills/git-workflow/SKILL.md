@@ -419,30 +419,18 @@ pipe`). Full detail: `references/umbrella-mechanics.md`.
 | Umbrella mechanics — the multi-repo view, the pin contract's umbrella side (policy B is its edge mechanism), the full `charly task` maintenance table, session worktrees, the no-edit-in-submodule rule, pin discipline | `references/umbrella-mechanics.md` |
 | Watch-and-wake — the ONE watcher every harness uses (`scripts/gh/cli.ts`), which one to arm for which wait, what a verdict is, the wake lines and exit codes, and the arm → wake → act → re-arm runbook | `references/watch-and-wake.md` |
 | The pre-validator self-audit — the six BLOCK classes detectable before the first push, the ten-step preflight that removes them, and the delegating-parent duties | `references/pre-validator-self-audit.md` |
-| Issue labels — the org-wide closed `category:`/`type:` taxonomy: every value's test, the precedence order, the boundaries (loader vs capability, docs-site build vs content, pin proof vs wave), the org form's four fields and the `cli.ts issue` wrapper, the under-specified/split protocol, the audit + close-time verifier, the held-out cold-reader protocol, retired labels, and the DESIGN/rulebook/skill violation table | `references/issue-labels.md` |
 
-## Issue labels — `category:` and `type:` on every issue
+## Issue labels
 
-Every issue carries **exactly one `category:`** (the capability the remedy changes or
-exercises) and **exactly one `type:`** (the remedy: fix, feat, design, spec, docs, chore).
-Both sets are closed, org-wide and generic; there is **no fallback value**, no severity or
-priority axis, and **no session/owner/status label** — ownership is the assignee plus the
-latest `CLAIM`/`OWNING` comment. **The repository name is never a signal.**
-
-Creation paths, both mandatory-label: the org issue form (default community-health file in
-`opencharly/.github`, four required fields — Category, Type, Remedy/files, Cited decision
-or rule) or `node scripts/gh/cli.ts issue`, which refuses to create without them, without the
-verified RCA (mechanism, missed control, blast radius, root fix, evidence, spike), or without
-one of `--blocking` (claims it for the filer) / `--non-blocking` (left unclaimed). An issue
-that cannot be decided is improved (under-specified) or split into two per-category issues
-that reference each other — never labelled with a guess. `labels.sh audit --org` reports
-missing/two-value/unknown labels; `verify-close <pr> <issue>` compares the merged PR's paths
-to the labels.
-
-The full rules — each value's test, the precedence order, the boundaries, worked cases, the
-split protocol and the DESIGN/rulebook/skill violation table — are in
-`references/issue-labels.md`. The mandate is the project rulebook's "Issue categories and
-types".
+The org-wide three-axis taxonomy — exactly one `category:` (the capability the remedy changes),
+one `type:` (the remedy) and one `basis:` (what the issue is measured against) — is owned by
+`/charly-internals:issues` (`references/labels.md`): every value's test, the precedence order, the
+org form's five fields, the `cli.ts issue` wrapper, the under-specified/split protocol, retired
+labels and the DESIGN/rulebook/skill violation table. This skill keeps only the close-time
+mechanics: `labels.sh verify-close <pr> <issue>` compares a merged PR's paths and subject with the
+issue's category and type and requires exactly one basis; `labels.sh audit --org` reports
+missing/two-value/unknown labels. The mandate is the project rulebook's "Issue categories, types
+and basis".
 
 ## The pre-validator self-audit — one pass before the first push
 
