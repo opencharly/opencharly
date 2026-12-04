@@ -128,8 +128,9 @@ invention.
   within limits; the control of error built into the material rather than supplied by
   the adult's correction.
 - **Otto Glöckel** — the Vienna school reform: the *Arbeitsschule*, the school where
-  knowledge is made by working, set against the *Drillschule*; and one common school in
-  place of schools that sort children apart.
+  knowledge is made by working, set against the *Drillschule*; free school books; and the
+  aim of one common school for all children from ten to fourteen, in place of schools that
+  sort them apart — tried in Vienna from 1922 and only partly adopted in 1927.
 - **The Viennese Volkshochschule** — the popular-education movement of Ludo Hartmann
   and the Volksheim in Ottakring: knowledge belongs to everyone who comes for it.
 
@@ -137,14 +138,16 @@ Where charly departs from them, say so:
 
 - Montessori describes the absorbent mind as a phase of early childhood. Charly uses her
   term for any mind that takes in its environment. That is an extension, not her claim.
-- Her name belongs to the adult who prepared the environment. Charly's belongs to the one
-  who works in it — and that worker also prepares the environment for the next. Founder and
-  pupil are the same here. Take her structure, never the hierarchy of adult and child.
+- Her method carries the name of the adult who prepared the environment. Charly's name
+  belongs to the one who works in it — and that worker also prepares the environment for
+  the next. Founder and pupil are the same here. Take her structure, never the hierarchy
+  of adult and child.
 - The other pages often say **room** for the prepared environment, in everyday words. It is
   the same thing; where her idea is named, it is named in her words. She also writes of the
   teacher's own preparation, which here is everyone's: each mind prepares the environment
   for the next.
-- Her name is not protected, and many schools carry it in name only. Charly has the
+- Her name is not protected: in 1967 a United States trademark board refused any one
+  organisation exclusive use of it, and many schools carry it in name only. Charly has the
   same exposure: nothing stops an environment from taking the name without the practice. The only
   defence is the one used here for everything else — judge the work, not the label.
 
