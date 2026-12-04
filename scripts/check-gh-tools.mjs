@@ -45,18 +45,16 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { LIVE_MERGED_LINE, LIVE_MERGED_PR, hasGithubCredential, judgeLiveCall } from "./lib/live-github.mjs";
+import { useTempRoot } from "./lib/temp-root.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const argv = process.argv.slice(2);
 const rootIdx = argv.indexOf("--root");
 const root = rootIdx === -1 ? resolve(here, "..") : resolve(argv[rootIdx + 1]);
 
-// Every temp this gate creates — and every process it spawns, which inherits TMPDIR — lives
-// under ONE root, removed on every exit: the normal end, a --fail-fast exit and a signal alike.
-const tempRoot = mkdtempSync(join(tmpdir(), "check-gh-tools-"));
-process.env.TMPDIR = tempRoot;
-process.on("exit", () => rmSync(tempRoot, { recursive: true, force: true }));
-for (const [sig, code] of [["SIGINT", 130], ["SIGTERM", 143], ["SIGHUP", 129]]) process.on(sig, () => process.exit(code));
+// Every temp this gate creates, and every process it spawns, lives under one root removed on
+// every exit (scripts/lib/temp-root.mjs).
+useTempRoot("check-gh-tools");
 
 // --fail-fast: exit RED at the first failure. The self-test's mutation arms only have to prove
 // the gate goes RED, so they stop there instead of running the whole gate.

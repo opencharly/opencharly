@@ -19,9 +19,18 @@ sys.dont_write_bytecode = True
 TEMP_ROOT = tempfile.mkdtemp(prefix="gate-test-")
 tempfile.tempdir = TEMP_ROOT
 os.environ["TMPDIR"] = TEMP_ROOT
-atexit.register(shutil.rmtree, TEMP_ROOT, ignore_errors=True)
+
+
+@atexit.register
+def _remove_temp_root():
+    """Remove the root; only its absence is tolerated, any other failure is raised."""
+    if os.path.exists(TEMP_ROOT):
+        shutil.rmtree(TEMP_ROOT)
+
+
 for _sig in (signal.SIGTERM, signal.SIGHUP):
     signal.signal(_sig, lambda signum, _frame: sys.exit(128 + signum))
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 COMMIT_GATE = os.path.join(HERE, "pre-commit-gate.sh")
 PUSH_GATE = os.path.join(HERE, "pre-push-gate.sh")

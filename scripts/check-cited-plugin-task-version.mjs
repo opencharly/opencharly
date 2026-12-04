@@ -91,6 +91,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { textFromBytes, trackedFiles } from "./lib/tracked-tree.mjs";
+import { useTempRoot } from "./lib/temp-root.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const argv = process.argv.slice(2);
@@ -98,12 +99,9 @@ const rootIdx = argv.indexOf("--root");
 const root = rootIdx === -1 ? resolve(here, "..") : resolve(argv[rootIdx + 1]);
 const selfTest = argv.includes("--self-test");
 
-// Every temp this gate creates — its fixture repos and the gate runs it spawns, which inherit
-// TMPDIR — lives under ONE root, removed on every exit: the normal end, an early exit and a signal.
-const tempRoot = mkdtempSync(join(tmpdir(), "check-cited-plugin-task-version-"));
-process.env.TMPDIR = tempRoot;
-process.on("exit", () => rmSync(tempRoot, { recursive: true, force: true }));
-for (const [sig, code] of [["SIGINT", 130], ["SIGTERM", 143], ["SIGHUP", 129]]) process.on(sig, () => process.exit(code));
+// Every temp this gate creates, and every process it spawns, lives under one root removed on
+// every exit (scripts/lib/temp-root.mjs).
+useTempRoot("check-cited-plugin-task-version");
 
 /** A file larger than this is not prose, and is not read. */
 const MAX_BYTES = 1_000_000;

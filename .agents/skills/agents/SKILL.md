@@ -244,8 +244,9 @@ output with `grep: write error: Broken pipe`. The umbrella rulebook states the m
   needs, not the multi-gigabyte log behind it.
 - **A script or gate that needs temps makes ONE root and removes it on every exit**
   (the normal end, an early exit and a signal), with `TMPDIR` pointed at it so the
-  processes it spawns land there too: `scripts/check-gh-tools.mjs`,
-  `.claude/hooks/gate_test.py`.
+  processes it spawns land there too. A Node gate calls `useTempRoot` from
+  `scripts/lib/temp-root.mjs`, and `scripts/check-temp-root.mjs` (in `charly task verify`)
+  fails any listed gate that leaves a temp behind.
 - **Delegate output-heavy investigation** to a subagent that returns a verdict plus
   evidence paths.
 - **Never re-issue the same diagnostic command in a loop** — change the approach.

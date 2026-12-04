@@ -875,6 +875,15 @@ verify:
       - check: the harness-config gate discriminates — each mutation turns it RED (fixtures)
         command: node scripts/check-harness-config.mjs --self-test
         context: [runtime]
+      # /tmp is one quota shared by every session and every charly run on the host, so a gate
+      # that leaves its temps behind fills it for everyone (opencharly/opencharly#1463).
+      - check: the gates leave TMPDIR as they found it — a useTempRoot process leaves nothing on a normal end, process.exit and SIGTERM, and each listed gate run leaves a fresh TMPDIR empty (fixtures)
+        command: node scripts/check-temp-root.mjs
+        context: [runtime]
+        timeout: 10m
+      - check: the temp-root gate discriminates — a temp-root module with no exit handler, and a gate that leaks, each turn it RED (fixtures)
+        command: node scripts/check-temp-root.mjs --self-test
+        context: [runtime]
       - check: the pi gate extension fails CLOSED, uses the rule-2 worktree path, wires both gate scripts, and materializes each materialized module's own nested level (FIRED against a fixture umbrella, and fail-closed)
         command: node scripts/check-pi-gates.mjs
         context: [runtime]
