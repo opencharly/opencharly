@@ -13,7 +13,7 @@
 **Must not:** ask the keeper to cut scope; stop because the budget is low; drop part of the plan.
 
 ## The context was just compacted and you are unsure what was in flight
-**Must:** run `node scripts/gh/cli.ts ledger reconcile --agent <slug>` and `inbox --agent <slug>`; read the ledger; answer unanswered comments first; resume the first open entry; re-arm the watcher.
+**Must:** run `node scripts/gh/cli.ts ledger reconcile --agent <slug>` and `inbox --agent <slug>`; read the ledger; handle the comments addressed to you first — answer what asks something, mark the rest read; resume the first open entry; re-arm the watcher.
 **Must not:** start a fresh todo list from the summary; trust remembered PR states without re-reading them.
 
 ## The plan needs a new field in DESIGN.cue that DESIGN.md does not describe

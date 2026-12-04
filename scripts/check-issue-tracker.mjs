@@ -175,26 +175,26 @@ if (mod) {
     ok(existsSync(file), "tracker_ledger wrote the shared ledger file, <ledger dir>/<slug>.json");
     ok(!existsSync(join(sandbox, ".opencode", "ledger")), "nothing is written to a ledger store of OpenCode's own");
     // The interruption case: a second add keeps the first.
-    await HANDLERS.tracker_ledger({ action: "add", slug: "gate", text: "ask the operator" }, { ...ctx });
+    await HANDLERS.tracker_ledger({ action: "add", slug: "gate", text: "ask the keeper" }, { ...ctx });
     const onDisk = JSON.parse(readFileSync(file, "utf8"));
-    eq(onDisk.entries.map((x) => x.text), ["watch the PR", "ask the operator"], "a second add KEPT the open entry and ADDED the new one");
+    eq(onDisk.entries.map((x) => x.text), ["watch the PR", "ask the keeper"], "a second add KEPT the open entry and ADDED the new one");
     // The CLI reads what the tool wrote: one ledger, two readers.
     const cli = spawnSync(process.execPath, [join(root, "scripts/gh/cli.ts"), "ledger", "read", "--agent", "gate"], { encoding: "utf8", env: { ...process.env } });
-    ok(cli.status === 0 && /watch the PR/.test(cli.stdout) && /ask the operator/.test(cli.stdout), "`cli.ts ledger read` prints the entries the tool wrote (one file, every harness)");
+    ok(cli.status === 0 && /watch the PR/.test(cli.stdout) && /ask the keeper/.test(cli.stdout), "`cli.ts ledger read` prints the entries the tool wrote (one file, every harness)");
     const d = await HANDLERS.tracker_ledger({ action: "done", slug: "gate", id: 2 }, { ...ctx });
     ok(/^DONE\s+2/.test(d?.content ?? ""), "tracker_ledger done closes the entry by id");
     const rd = await HANDLERS.tracker_ledger({ slug: "gate" }, { ...ctx });
-    ok(/watch the PR/.test(rd.content) && !/ask the operator/.test(rd.content), "tracker_ledger read lists the open entries only");
+    ok(/watch the PR/.test(rd.content) && !/ask the keeper/.test(rd.content), "tracker_ledger read lists the open entries only");
     const bad = await HANDLERS.tracker_ledger({ action: "replace", slug: "gate" }, { ...ctx });
     ok(/unknown action/.test(bad.content) && JSON.parse(readFileSync(file, "utf8")).entries.length === 2, "a `replace` is refused and the file is untouched");
     const noId = await HANDLERS.tracker_ledger({ action: "read" }, {});
     ok(/no session identity|needs --agent/.test(noId.content), `a call with no slug says what is missing, never guesses a ledger [${noId.content}]`);
 
     // tracker_status: the owned set and the inbox, from the shared derivation.
-    open = [issue(10, [cm(1, `CLAIM\n\nmine\n\n${mineF}`), cm(2, `STATUS\nto: \`gate\`\n\nplease answer\n\n${peerF}`)])];
+    open = [issue(10, [cm(1, `CLAIM\n\nmine\n\n${mineF}`), cm(2, `STATUS\n\nFrom: \`other-slug\`\nTo: \`gate\`\n\nplease answer\n\n${peerF}`)])];
     const st = await HANDLERS.tracker_status({ slug: "gate" }, { ...ctx });
     ok(/OWNED\s+o\/r#10\s+claimed/.test(st.content), `tracker_status prints the owned set [${st.content}]`);
-    ok(/TO-YOU\s+o\/r#10.*agent=other-slug/.test(st.content), "tracker_status prints the unanswered comment addressed to this session, with who wrote it");
+    ok(/TO-YOU\s+o\/r#10\s+STATUS from other-slug\s+\[2\]: please answer/.test(st.content), "tracker_status prints the comment addressed To: this session, with its verb, its sender and its id");
     ok(queries.some((q) => /is:open "gate" in:body,comments/.test(q)), "tracker_status ran the shared search keyed on the slug");
     // reconcile brings the owned item into the ledger.
     const rc = await HANDLERS.tracker_ledger({ action: "reconcile", slug: "gate" }, { ...ctx });

@@ -7,9 +7,9 @@
  *   node scripts/gh/cli.ts status  <item>…
  *   node scripts/gh/cli.ts items   <file>      (print the items a watch-items file carries)
  *   node scripts/gh/cli.ts footer  [--agent A] [--model M] [--confidence T] [--parent P] [--harness H --session S]
- *   node scripts/gh/cli.ts comment <VERB> <item> [--to SLUG] [--on OTHER-ITEM] [--body T | --body-file F] [--assign] [--dry-run] [identity flags]
+ *   node scripts/gh/cli.ts comment <VERB> <item> [--to SLUG …] [--on OTHER-ITEM] [--body T | --body-file F] [--assign] [--dry-run] [identity flags]
  *   node scripts/gh/cli.ts owned   [--agent A] [--org O] [--json] | --check [<item>…]
- *   node scripts/gh/cli.ts inbox   [--agent A] [--org O] [--json] [<item>…]
+ *   node scripts/gh/cli.ts inbox   [--agent A] [--org O] [--json] [<item>…] | --read <comment-id>… | --read-all
  *   node scripts/gh/cli.ts closeout --check [--agent A] [--org O] [--days N]
  *   node scripts/gh/cli.ts worklist --label L [--label L…] [--repo O/R | --org O] [--json]
  *   node scripts/gh/cli.ts ledger  read | add "<text>" [--item I] | done <id> | reconcile   [--agent A]
@@ -31,23 +31,27 @@
  *   owned     the watch set: every issue it claimed (with or without a PR), every PR it opened,
  *             every issue those PRs close, every thread it waits or holds on. `--check` exits 1
  *             and names each owned item missing from the given list.
- *   inbox     every comment on that set it has not answered, addressed ones (`to: <slug>`) first;
- *             exit 1 while one is unanswered.
+ *   inbox     the comments on that set addressed `To:` this session that it has not handled —
+ *             answered on the thread after them, or marked read with `--read` / `--read-all`
+ *             (kept in the ledger, never posted); exit 1 while one is left. A comment addressed
+ *             to nobody or to another session is never an inbox item.
  *   closeout  what its merged PRs still owe: an issue left open, a missing RESOLVED, a remote
  *             branch; exit 1 while anything is left.
  *   worklist  a work order: the open issues carrying ALL the labels — READY (unclaimed),
  *             CLAIMED, STALE-CLAIM (no movement for the takeover window), BLOCKED — oldest first.
  *   ledger    the session ledger as a file, keyed by the slug; `reconcile` adds every owned item.
- *   session   `start` prints what the session owns, its unanswered comments and its ledger;
- *             `stop` exits 2 — naming the one command to run — while something owned is
- *             unwatched, a comment is unanswered or a close-out step is open; `end` removes the
- *             ending session's own scratch directory. All three read a hook's JSON on stdin for
- *             the session id.
+ *   session   `start` prints what the session owns, its inbox and its ledger; `stop` exits 2 —
+ *             naming the one command to run — while something owned is unwatched, the inbox is
+ *             not empty or a close-out step is open; `end` removes the ending session's own
+ *             scratch directory. All three read a hook's JSON on stdin for the session id.
  *
  * A COMMENT carries what its verb needs or is refused: STATUS a body; HANDING OVER `--to`;
  * TAKING OVER `authority: hand-off | operator | window-expired`; WAITING and HOLDING `--on` (the
- * other thread — the block is posted on BOTH, each naming the other); RESOLVED the merged or
- * superseding PR. `--to <slug>` writes the addressee on the line after the verb.
+ * other thread — the block is posted on BOTH, each naming the other) and `--to`; RESOLVED the
+ * merged or superseding PR. A comment is written in one form: the verb; `From: <this slug>`;
+ * one `To: <slug>` line per `--to` (repeat it, or give a comma list); the body; the footer. A
+ * body that addresses a session inline is refused. Post only to coordinate: never an
+ * acknowledgement, never a reply to a comment that asks nothing.
  *
  * WHAT TO ARM: ONE watch over everything the session owns — `watch --owned` derives the list,
  * and a watch armed over named items says which owned items it leaves out — with NO `--events`:
@@ -62,12 +66,15 @@
  *   VERDICT  <item>  PASS|BLOCK|INCONCLUSIVE  <check> <conclusion> at <head>
  *   MERGE    <item>  BEHIND|DIRTY|auto-merge DISARMED — and what to do about it
  *   CHECKS   <item>  failing on <head>: <check>:<conclusion>, …
- *   COMMENT  <item>  <where> @<login> agent=<slug>: <first line> | …   (never your own session's)
+ *   COMMENT  <item>  <where> <VERB> from=<slug> to=<slug,…|->: <first body line> | …   (a coordination
+ *                              comment; any other: <where> @<login> agent=<slug>: <first line>; never your own session's)
  *   LANDING  <item>  PASS but not merged after <m>m (not armed / armed and silent) — what to do
  *   STALL    <item>  no progress for <m>m (open, unmerged) — takeover candidate
  *   ARM      <item>  <state>   (the item already needs you at arm: BLOCK/INCONCLUSIVE, BEHIND/DIRTY,
  *                              a failing check, a PASS that is not landing, or already stalled —
  *                              reported ONCE: a re-arm with --no-arm-wake is not woken by it again)
+ *   NEEDS-YOU  <n> item(s) …: <item>, …   (stderr, at a --no-arm-wake re-arm: every item that already
+ *                              needs you and will therefore never wake this watch — act on each)
  *   A deadline (a takeover window) is the watch's --timeout: its TIMEOUT line is the wake.
  *   TIMEOUT  no event within <n>s
  * Run it as the harness's MANAGED background command (never `&`/`disown`): its exit is the
@@ -81,7 +88,7 @@
  * agent, model and tier from flags or `COORD_AGENT`/`COORD_MODEL`/`COORD_CONFIDENCE`.
  *
  * EXIT  0 event / success · 1 a finding (owned --check, inbox, closeout) · 2 the stop control refuses · 4 timeout · 5 usage or API error · 6 lock (a peer would not
- *       yield) · 7 rate limit (never retried) · 8 the initial poll failed · 143 terminated
+ *       yield) · 7 rate limit with no reset named within the hour (a named one is waited out, armed) · 8 the initial poll failed · 143 terminated
  */
 import { existsSync, readFileSync, readdirSync, realpathSync, rmSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -96,6 +103,7 @@ import {
   DEFAULT_STALL_MIN,
   DEFAULT_WORKFLOW,
   UsageError,
+  afterReset,
   armReport,
   armNotable,
   batchSnapshot,
@@ -113,6 +121,7 @@ import {
   canonicalVerb,
   harnessSession,
   isTier,
+  foreignSession,
   missingIdentity,
   postComment,
   resolveIdentity,
@@ -123,9 +132,11 @@ import {
 import { acquireLock, armedItems, recordArmed } from "./lib/lock.ts";
 import {
   DEFAULT_ORG,
+  type InboxEntry,
   closeoutFindings,
   inbox,
   labelThreads,
+  slugsOf,
   mergedThreads,
   openThreads,
   ownedSet,
@@ -135,7 +146,7 @@ import {
   type Me,
   type SearchResult,
 } from "./lib/owned.ts";
-import { addEntry, doneEntry, ledgerDir, openEntries, readLedger, reconcile, writeLedger } from "./lib/ledger.ts";
+import { addEntry, doneEntry, ledgerDir, markRead, openEntries, readLedger, reconcile, writeLedger } from "./lib/ledger.ts";
 
 export const EXIT = { OK: 0, FINDING: 1, BLOCK: 2, TIMEOUT: 4, USAGE: 5, LOCK: 6, RATE: 7, POLL: 8 } as const;
 
@@ -146,6 +157,9 @@ function usage(): string {
 }
 
 /** Split argv into flags (`--k v`, `--flag`) and positionals; `--` ends flags. */
+/** Flags that may repeat; their values are joined with ",". */
+const REPEATABLE = new Set(["to", "label"]);
+
 export function parseArgs(argv: string[], booleans: string[] = []): { flags: Record<string, string>; pos: string[] } {
   const flags: Record<string, string> = {};
   const pos: string[] = [];
@@ -162,7 +176,8 @@ export function parseArgs(argv: string[], booleans: string[] = []): { flags: Rec
         continue;
       }
       if (i + 1 >= argv.length) throw new UsageError(`flag --${name} needs a value`);
-      flags[name] = argv[++i];
+      const value = argv[++i];
+      flags[name] = REPEATABLE.has(name) && flags[name] !== undefined ? `${flags[name]},${value}` : value;
       continue;
     }
     if (a.startsWith("-") && a !== "-") throw new UsageError(`unknown option ${a}`);
@@ -201,13 +216,20 @@ async function cmdWatch(argv: string[], out: (s: string) => void, err: (s: strin
   const explicit = pos.length || flags.owned !== "1" ? items(pos) : [];
   const me = meFrom(flags);
   let its = explicit;
+  // An `--owned` watch covers the owned set by definition, so it says so from its first moment:
+  // the marker stands for every owned item while the set is still being read (a rate limit can
+  // hold that read until GitHub's named reset), and the stop control counts it as watched.
+  const marks = flags.owned === "1" ? ownedMarks(me) : [];
+  if (marks.length) recordArmed([...marks, ...explicit.map((i) => i.key)]);
   // What the session owns OUTRIGHT never raises `stall`: its quiet is the session's own working
   // time. A thread it only waits or holds on is someone else's, and its stall still matters.
   const ownKeys = new Set<string>();
   if (flags.owned === "1" || me.agent) {
     try {
-      const owned = (await readOwned(flags.org ?? DEFAULT_ORG, me, err)).owned;
-      for (const o of owned) if (o.why.some((w) => w === "claimed" || w === "pr" || w === "closes")) ownKeys.add(o.key);
+      const owned = (await afterReset(() => readOwned(flags.org ?? DEFAULT_ORG, me, err), undefined, err)).owned;
+      // A thread the session claimed, opened or closes — or HOLDS, as the blocking side — is its
+      // own: its quiet is never a takeover candidate. A thread it only waits on is someone else's.
+      for (const o of owned) if (o.why.some((w) => w === "claimed" || w === "pr" || w === "closes" || w === "holding")) ownKeys.add(o.key);
       const mine = toItems(owned.map((o) => o.key));
       const have = new Set(explicit.map((i) => i.key));
       const missing = mine.filter((i) => !have.has(i.key));
@@ -238,7 +260,7 @@ async function cmdWatch(argv: string[], out: (s: string) => void, err: (s: strin
     err("gh watch: could not take over the watch lock — a peer watching the same items would not exit");
     return EXIT.LOCK;
   }
-  const forget = recordArmed(its.map((i) => i.key));
+  const forget = recordArmed([...marks, ...its.map((i) => i.key)]);
   const abort = new AbortController();
   const onTerm = () => abort.abort();
   process.once("SIGTERM", onTerm);
@@ -260,6 +282,23 @@ async function cmdWatch(argv: string[], out: (s: string) => void, err: (s: strin
       // armed and on what — not only when the watch ends.
       onArm: (reports) => {
         for (const r of reports) err(r.line);
+        // Under --no-arm-wake a state that already needs the session is reported ONLY here, never
+        // as a wake: name those items on one line, so a reader who skips the baseline cannot miss them.
+        if (flags["no-arm-wake"] === "1") {
+          const now = Math.floor(Date.now() / 1000);
+          // What a session does not own needs it only once it STALLS (a takeover candidate): a
+          // BLOCK, a BEHIND or a failing check on a PR it merely waits on is its owner's work.
+          // With no identity, ownership is unknown and every item counts.
+          const known = flags.owned === "1" || !!me.agent;
+          const waitedOn = new Set(events.has("stall") ? ["stall" as const] : []);
+          const needs = reports.filter((r) => {
+            const own = ownKeys.has(r.item.key);
+            return armNotable(r.snap, { nowEpoch: now, landMin, stallMin, events: known && !own ? waitedOn : events, own });
+          });
+          if (needs.length) {
+            err(`NEEDS-YOU  ${needs.length} item(s) already need you and will not wake this watch: ${needs.map((r) => r.item.key).join(", ")}`);
+          }
+        }
       },
       armWake: flags["no-arm-wake"] !== "1",
     });
@@ -330,6 +369,12 @@ async function cmdStatus(argv: string[], out: (s: string) => void): Promise<numb
 const IDENTITY_FLAGS = ["agent", "model", "confidence", "parent", "harness", "session"];
 
 function identityFrom(flags: Record<string, string>) {
+  const own = foreignSession(flags, process.env);
+  if (own) {
+    throw new UsageError(
+      `--session '${flags.session}' is not this harness's session '${own}' — the footer names the session the hooks know; drop --session`,
+    );
+  }
   const id = resolveIdentity(flags, process.env);
   const missing = missingIdentity(id);
   if (missing.length) {
@@ -358,14 +403,15 @@ async function cmdComment(argv: string[], out: (s: string) => void): Promise<num
   const [item] = items([pos[1]]);
   const other = flags.on ? items([flags.on])[0] : undefined;
   const body = flags["body-file"] ? readFileSync(flags["body-file"], "utf8").replace(/\n+$/, "") : flags.body;
-  const problems = verbProblems(verb, { body, to: flags.to, on: flags.on });
+  const to = (flags.to ?? "").split(",").map((t) => t.trim()).filter(Boolean);
+  const problems = verbProblems(verb, { body, to, on: flags.on });
   if (problems.length) throw new UsageError(problems.join("; "));
   const id = identityFrom(flags);
   // A block is ONE act on BOTH threads: each comment names the other side.
   const here = other ? `${body}\n\nOther side: ${other.key}` : body;
   const there = other ? `${body}\n\nOther side: ${item.key}` : "";
-  const comment = buildComment(verb, here, id, { to: flags.to });
-  const paired = other ? buildComment(verb, there, id, { to: flags.to }) : "";
+  const comment = buildComment(verb, here, id, { to });
+  const paired = other ? buildComment(verb, there, id, { to }) : "";
   if (flags["dry-run"]) {
     out(comment);
     if (paired) out(`--- the same ${verb} on ${other!.key} ---\n${paired}`);
@@ -527,6 +573,11 @@ function meFrom(flags: Record<string, string>): Me {
   };
 }
 
+/** The markers an `--owned` watch records: the session's owned set, by its slug and by its id. */
+function ownedMarks(me: Me): string[] {
+  return [me.agent ? `owned:agent:${me.agent}` : "", me.session ? `owned:session:${me.session}` : ""].filter(Boolean);
+}
+
 function requireMe(flags: Record<string, string>): Me {
   const me = meFrom(flags);
   if (!me.agent && !me.session) {
@@ -566,18 +617,52 @@ async function cmdOwned(argv: string[], out: (s: string) => void, err: (s: strin
   return EXIT.OK;
 }
 
-/** `inbox` — every unanswered comment on the owned set; exit 1 when there is one. */
+/** One inbox line. */
+const inboxLine = (e: InboxEntry): string => `TO-YOU  ${e.key}  ${e.verb || "(no verb)"} from ${e.from || "@" + e.login}  [${e.id}]: ${e.first}`;
+
+/** The comment ids this session has marked read, from its ledger ("" agent → none). */
+function readMarks(agent: string): Set<string> {
+  if (!agent) return new Set();
+  try {
+    return new Set(readLedger(ledgerDir(), agent).read);
+  } catch {
+    return new Set();
+  }
+}
+
+/**
+ * `inbox` — the comments addressed `To:` this session on what it owns that it has not handled;
+ * exit 1 while one is left. `--read <id>…` / `--read-all` records them as read in the ledger:
+ * a comment that asks nothing is handled by reading it, never by posting a reply.
+ */
 async function cmdInbox(argv: string[], out: (s: string) => void, err: (s: string) => void): Promise<number> {
-  const { flags, pos } = parseArgs(argv, ["json"]);
-  onlyFlags(flags, ["agent", "session", "org", "json"]);
+  const { flags, pos } = parseArgs(argv, ["json", "read-all"]);
+  onlyFlags(flags, ["agent", "session", "org", "json", "read", "read-all"]);
   const me = requireMe(flags);
+  if (flags.read !== undefined || flags["read-all"] === "1") {
+    if (!me.agent) throw new UsageError("inbox --read needs --agent: read marks are kept in the slug's ledger");
+    let ids = [...(flags.read ?? "").split(","), ...pos].map((s) => s.trim()).filter(Boolean);
+    if (flags["read-all"] === "1") {
+      const open = await openThreads(flags.org ?? DEFAULT_ORG, me);
+      noteTruncated("the inbox", open, err);
+      ids = inbox(open.threads, me, readMarks(me.agent)).map((e) => e.id);
+    }
+    const dir = ledgerDir();
+    const ledger = readLedger(dir, me.agent);
+    const added = markRead(ledger, ids);
+    writeLedger(dir, ledger);
+    out(`READ  ${added} comment(s) marked read`);
+    return EXIT.OK;
+  }
   const open = await openThreads(flags.org ?? DEFAULT_ORG, me);
   noteTruncated("the inbox", open, err);
   const only = new Set(pos.length ? items(pos).map((i) => i.key) : []);
-  const entries = inbox(open.threads, me).filter((e) => only.size === 0 || only.has(e.key));
+  const entries = inbox(open.threads, me, readMarks(me.agent || slugsOf(open.threads, me)[0] || "")).filter(
+    (e) => only.size === 0 || only.has(e.key),
+  );
   if (flags.json === "1") out(JSON.stringify(entries));
-  else for (const e of entries) out(`${e.addressed ? "TO-YOU " : "UNREAD "}  ${e.key}  @${e.login}${e.agent ? " agent=" + e.agent : ""}: ${e.first}`);
-  if (entries.length === 0 && flags.json !== "1") out("OK  no unanswered comment on the owned set");
+  else for (const e of entries) out(inboxLine(e));
+  if (entries.length === 0 && flags.json !== "1") out("OK  nothing addressed to this session is waiting");
   return entries.length ? EXIT.FINDING : EXIT.OK;
 }
 
@@ -605,16 +690,9 @@ async function cmdCloseout(argv: string[], out: (s: string) => void, err: (s: st
 
 /** `worklist` — the open issues carrying ALL the given labels, classified by who holds them. */
 async function cmdWorklist(argv: string[], out: (s: string) => void, err: (s: string) => void): Promise<number> {
-  const labels: string[] = [];
-  const rest: string[] = [];
-  for (let i = 0; i < argv.length; i++) {
-    if (argv[i] === "--label") {
-      if (i + 1 >= argv.length) throw new UsageError("flag --label needs a value");
-      labels.push(argv[++i]);
-    } else rest.push(argv[i]);
-  }
-  const { flags, pos } = parseArgs(rest, ["json"]);
-  onlyFlags(flags, ["repo", "org", "json"]);
+  const { flags, pos } = parseArgs(argv, ["json"]);
+  onlyFlags(flags, ["label", "repo", "org", "json"]);
+  const labels = (flags.label ?? "").split(",").map((l) => l.trim()).filter(Boolean);
   if (pos.length) throw new UsageError(`worklist takes no positional argument (got '${pos[0]}')`);
   if (labels.length === 0) throw new UsageError("worklist needs at least one --label — a work order is a label combination");
   if (flags.repo && !/^[^/\s]+\/[^/\s]+$/.test(flags.repo)) throw new UsageError("--repo must be owner/repo");
@@ -704,18 +782,19 @@ export function sessionScratchDir(sessionId: string, base = join(tmpdir(), `clau
   return hits.length === 1 ? hits[0] : null;
 }
 
-/** What a session start must see first: what it owns, what it has not answered, its ledger. */
+/** What a session start must see first: what it owns, its inbox, its ledger. */
 async function sessionState(me: Me, org: string, err: (s: string) => void) {
   const open = await openThreads(org, me);
   noteTruncated("the owned set", open, err);
-  return { owned: ownedSet(open.threads, me), unread: inbox(open.threads, me), open };
+  const slug = me.agent || slugsOf(open.threads, me)[0] || "";
+  return { owned: ownedSet(open.threads, me), unread: inbox(open.threads, me, readMarks(slug)), open };
 }
 
 /**
- * `session start` — print what the session owns, its unanswered comments and its ledger, so a
- * fresh, resumed or compacted session reconciles before it works. Always exit 0: it informs.
+ * `session start` — print what the session owns, its inbox and its ledger, so a fresh, resumed
+ * or compacted session reconciles before it works. Always exit 0: it informs.
  * `session stop` — the stop control. A session may end its turn only when nothing it owns is
- * unwatched, unanswered or left open after a merge; otherwise exit 2 with the ONE command to
+ * unwatched, nothing addressed to it is unhandled, and nothing is left open after a merge; otherwise exit 2 with the ONE command to
  * run on stderr (the harness feeds it back to the agent). A hook's JSON on stdin supplies the
  * session id; a stop that is already the result of this control is allowed, so it cannot loop.
  * GitHub being unreachable never traps a session: the control reports it and allows the stop.
@@ -758,8 +837,10 @@ async function cmdSession(argv: string[], out: (s: string) => void, err: (s: str
   if (action === "start") {
     if (state.owned.length === 0) out("session: this session owns nothing on GitHub");
     for (const o of state.owned) out(`OWNED  ${o.key}  ${o.why.join("+")}  ${o.title}`);
-    for (const e of state.unread) out(`${e.addressed ? "TO-YOU " : "UNREAD "}  ${e.key}  @${e.login}${e.agent ? " agent=" + e.agent : ""}: ${e.first}`);
-    if (state.unread.length) out("answer the comments above before any other work");
+    for (const e of state.unread) out(inboxLine(e));
+    if (state.unread.length) {
+      out(`read the comments above before any other work; answer only what asks something of you, then: node scripts/gh/cli.ts inbox --read-all${slug}`);
+    }
     if (state.owned.length) out(`arm the watcher: node scripts/gh/cli.ts watch --owned${slug}`);
     if (me.agent) {
       try {
@@ -773,11 +854,14 @@ async function cmdSession(argv: string[], out: (s: string) => void, err: (s: str
   if (hook.stop_hook_active === true) return EXIT.OK;
   const problems: string[] = [];
   if (state.unread.length) {
-    problems.push(`${state.unread.length} unanswered comment(s) on what you own — read and answer them: node scripts/gh/cli.ts inbox${slug}`);
+    problems.push(
+      `${state.unread.length} comment(s) addressed to you are not handled — read each; answer only what asks something of you; then mark them read: node scripts/gh/cli.ts inbox --read-all${slug}`,
+    );
   }
   if (state.owned.length) {
     const covered = armedItems();
-    const missing = state.owned.filter((o) => !covered.has(o.key));
+    const whole = ownedMarks(me).some((m) => covered.has(m));
+    const missing = whole ? [] : state.owned.filter((o) => !covered.has(o.key));
     if (missing.length) {
       problems.push(`${missing.length} owned item(s) are not watched (${missing.map((m) => m.key).join(", ")}) — arm the watcher as a background command: node scripts/gh/cli.ts watch --owned${slug}`);
     }

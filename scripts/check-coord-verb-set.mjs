@@ -98,11 +98,8 @@ export const MIN_STATEMENT_LABELS = 7;
  * that starts no canonical label is reported as `unknown` — that is how a copy that
  * renamed a label to something else is caught.
  *
- * `|` is a separator because a documented GREP RECIPE states the set as a regex
- * alternation: `grep -E '^(CLAIM|OWNING|…|RESOLVED)\b'`. That recipe is a copy of the
- * set, and a rename that leaves it behind makes the recipe find NOTHING at run time —
- * a silent failure in the one place the grammar is looked up. A parser that cannot
- * read the shape cannot compare it, and a copy nobody compares is a copy free to drift.
+ * `|` is a separator because a Markdown table row and a regex alternation both state the
+ * set with it; a parser that cannot read a shape cannot compare it.
  */
 export function parseLabels(region) {
   const words = String(region)
@@ -267,14 +264,9 @@ function tableVerbs(text) {
  */
 export const SURFACES = [
   {
-    name: "umbrella AGENTS.md (Part II #7, the grammar rule)",
+    name: "umbrella AGENTS.md (\"Claim and coordinate\", the comment form)",
     file: "AGENTS.md",
-    extract: (t) => capture(t, /one label from ([^.]*)\./),
-  },
-  {
-    name: "umbrella .pi/APPEND_SYSTEM.md (the pi harness prompt)",
-    file: ".pi/APPEND_SYSTEM.md",
-    extract: (t) => capture(t, /one label: ([^.]*)\./),
+    extract: (t) => capture(t, /one label alone on the first line — ([^—]*) — then/),
   },
   {
     // The ONE implementation's list. Every tool description (OpenCode's coord_comment,
@@ -303,54 +295,10 @@ export const SURFACES = [
     extract: (t) => tableVerbs(t),
   },
   {
-    // AUTHORED HERE since opencharly/opencharly#672: the coordination grammar lives in
-    // THIS repo's `.agents/skills/git-workflow/` — the umbrella is its home (AGENTS.md
-    // Part II #5's measured exception), so the surface is a local path. It was
-    // `layer-charly-internals/...` while that carrier owned the body, and that path is
-    // gone with the carrier: a locator that names a retired repo would SKIP forever and
-    // leave these copies uncompared.
-    name: "umbrella .agents/skills/git-workflow/SKILL.md (the CLOSED set)",
-    file: ".agents/skills/git-workflow/SKILL.md",
-    extract: (t) => capture(t, /CLOSED set — ([^.]*)\./),
-  },
-  {
-    name: "umbrella .agents/skills/git-workflow/SKILL.md (the B2 row)",
-    file: ".agents/skills/git-workflow/SKILL.md",
-    extract: (t) => capture(t, /the (CLAIM\/[^)]*?) verb grammar/),
-  },
-  {
-    name: "umbrella .agents/skills/git-workflow/references/multi-repo-coordination.md (the verb table)",
-    file: ".agents/skills/git-workflow/references/multi-repo-coordination.md",
+    // The corpus projection of the verb table: what an agent loading the skill by name reads.
+    name: "the corpus projection of coordination/references/verbs.md (the verb table)",
+    file: "marketplace/internals/skills/coordination/references/verbs.md",
     extract: (t) => tableVerbs(t),
-  },
-  {
-    // The documented GREP RECIPE states the set as a regex alternation. It is a copy
-    // of the set like any other, and it is the copy that BREAKS SILENTLY: a rename
-    // that misses it leaves a recipe that matches nothing, and the recipe is how an
-    // agent looks the grammar up. A recipe nobody compares is a recipe free to drift.
-    name: "umbrella .agents/skills/git-workflow/references/multi-repo-coordination.md (the grep recipe)",
-    file: ".agents/skills/git-workflow/references/multi-repo-coordination.md",
-    extract: (t) => capture(t, /grep -E '\^\(([^)]*)\)/),
-  },
-  {
-    name: "the corpus projection of git-workflow SKILL.md (the CLOSED set)",
-    file: "marketplace/internals/skills/git-workflow/SKILL.md",
-    extract: (t) => capture(t, /CLOSED set — ([^.]*)\./),
-  },
-  {
-    name: "the corpus projection of git-workflow SKILL.md (the B2 row)",
-    file: "marketplace/internals/skills/git-workflow/SKILL.md",
-    extract: (t) => capture(t, /the (CLAIM\/[^)]*?) verb grammar/),
-  },
-  {
-    name: "the corpus projection of multi-repo-coordination.md (the verb table)",
-    file: "marketplace/internals/skills/git-workflow/references/multi-repo-coordination.md",
-    extract: (t) => tableVerbs(t),
-  },
-  {
-    name: "the corpus projection of multi-repo-coordination.md (the grep recipe)",
-    file: "marketplace/internals/skills/git-workflow/references/multi-repo-coordination.md",
-    extract: (t) => capture(t, /grep -E '\^\(([^)]*)\)/),
   },
 ];
 
@@ -459,7 +407,7 @@ function selfTest() {
   const dir = mkdtempSync(join(tmpdir(), "check-coord-verb-set-"));
   try {
     const agents = (set) =>
-      `# t\n\n- A coordination comment opens with one label from ${set}.\n`;
+      `# t\n\n- A coordination comment has one form: one label alone on the first line — ${set} — then \`From:\`.\n`;
     // The ONE implementation's shape: the VERBS array.
     const coordTs = (set) =>
       `export const VERBS = [\n${set.split(" · ").map((l) => `  "${l}",`).join("\n")}\n];\n`;
@@ -571,69 +519,6 @@ function selfTest() {
         }
       } finally {
         rmSync(d, { recursive: true, force: true });
-      }
-    }
-
-    // --- the GREP RECIPE: a copy of the set in the shape a recipe takes ------------
-    // A documented recipe states the closed set as a regex ALTERNATION, and it is the
-    // copy that breaks silently: a rename that misses it leaves a recipe that matches
-    // nothing, in the one place the grammar is looked up. These two arms prove the
-    // gate READS that shape and COMPARES it — before the fix the recipe was invisible
-    // to the gate, and a retired label in it passed unnoticed.
-    {
-      const refFile = ".agents/skills/git-workflow/references/multi-repo-coordination.md";
-      const coordRef = (alternation) => {
-        const rows = CANONICAL.map((l) => `| \`${l}\` | it means what it says |`).join("\n");
-        return [
-          "# coordination",
-          "",
-          "| Verb | Means | Required fields |",
-          "|---|---|---|",
-          rows,
-          "",
-          "```bash",
-          "gh pr view <n> --repo <r> --json comments --jq '.comments[].body' \\",
-          `  | grep -E '^(${alternation})\\b'`,
-          "```",
-          "",
-        ].join("\n");
-      };
-      const recipeCases = [
-        ["a grep recipe that states the nine labels", CANONICAL.join("|"), true, null],
-        [
-          "a grep recipe that still carries the retired BLOCKS",
-          [...CANONICAL.slice(0, 4), "BLOCKS", ...CANONICAL.slice(4)].join("|"),
-          false,
-          // The message names the RETIRED LABEL, not the first word of the region. That
-          // is what proves the alternation was READ: a parser that cannot split on `|`
-          // stops at the first word and reports the whole run instead.
-          "lists the label 'BLOCKS'",
-        ],
-      ];
-      for (const [name, alternation, green, expect] of recipeCases) {
-        const d = mkdtempSync(join(tmpdir(), "check-coord-verb-set-recipe-"));
-        try {
-          writeFixture(d, CANONICAL.join(" · "));
-          mkdirSync(join(d, dirname(refFile)), { recursive: true });
-          writeFileSync(join(d, refFile), coordRef(alternation));
-          track(d);
-          const r = spawnSync(process.execPath, [fileURLToPath(import.meta.url), "--root", d], {
-            encoding: "utf8",
-          });
-          const gotGreen = r.status === 0;
-          const said = `${r.stdout}${r.stderr}`;
-          const sawExpectation = expect === null || said.includes(expect);
-          if (gotGreen === green && sawExpectation) {
-            console.log(`  PASS  self-test '${name}' is ${green ? "GREEN" : "RED"}`);
-          } else {
-            bad += 1;
-            console.error(
-              `  FAIL  self-test '${name}' expected ${green ? "GREEN" : "RED"}, got exit ${r.status}\n${said}`,
-            );
-          }
-        } finally {
-          rmSync(d, { recursive: true, force: true });
-        }
       }
     }
 

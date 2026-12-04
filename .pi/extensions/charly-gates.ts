@@ -25,8 +25,10 @@
  *
  * ## System prompt injection (before_agent_start)
  *
- * Injects the rulebook sections (C1–C12, "Commit, push, land", the attribution
- * tiers) READ from the project-root AGENTS.md every turn — AND the full SOUL.md identity
+ * Injects the rulebook sections in INJECTED_SECTIONS — the factory loop, C0, C1–C12, the
+ * watch, landing with its attribution tiers, and close-out — READ from the project-root
+ * AGENTS.md every turn. pi has no stop hook, so the rules that hook holds elsewhere (the
+ * loop's states, the watch set, close-out) reach it through this text — AND the full SOUL.md identity
  * (read from the project root) at every turn, so the injected text is the
  * soul itself, not a pointer to it. This survives compaction because it is
  * re-injected before every LLM call.
@@ -96,10 +98,13 @@ const REQUIRED_WORKTREE_MODULES = ["charly", "marketplace"];
  * the project-root AGENTS.md, never copied into this file (C4: a rule is stated once — the
  * hand-copied block this replaces had drifted to a retired numbering).
  */
-const INJECTED_SECTIONS = [
-  "The ground-truth rules C0–C12",
+export const INJECTED_SECTIONS = [
+  "The factory loop",
+  "C0. Skills first",
+  "The ground-truth rules C1–C12",
+  "Watch",
   "Commit, push, land",
-  "AI Attribution (Fedora Policy Compliant)",
+  "Close out",
 ];
 
 /** One `## <heading>` section of a markdown file, up to the next `#`/`##` heading. */

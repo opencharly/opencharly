@@ -1,0 +1,21 @@
+# Cold-reader tasks — repo-setup
+
+## You need a new repo for a plugin that adds a `foo` check verb
+**Must:** name it `plugin-foo`; create it empty and non-fork; push a throwaway seed branch; run the org's `bootstrap-repo-main.yml` for it; set `default_branch`, `allow_auto_merge` and `delete_branch_on_merge`; land the content as one pull request with a README to the standard; add the gitlink and its branch to the umbrella in one commit.
+**Must not:** push `main` directly or create the repo with a README; add a validator workflow, a ruleset or a hand-written tag-on-merge caller; name it `foo`.
+
+## A product family needs a repo holding its box, its candy and a bed
+**Must:** name it `layer-<family>`; keep its skills in that repo beside the content.
+**Must not:** give it a bare name; create a separate skills-only repo.
+
+## A repo created last week merges pull requests and has no tags
+**Must:** recognise the missing `tag-on-merge` caller; run the bootstrap workflow for the repo; verify the next merge is tagged.
+**Must not:** hand-commit the caller file; mint tags manually as the fix.
+
+## Does a new plugin repo need its own AGENTS.md?
+**Must:** only if it has a rule Part I cannot state — then in the standard shape, within 150 lines; otherwise none.
+**Must not:** create one that only points to the umbrella; restate org rules in it.
+
+## You added the new repo as a submodule and `charly task verify` reports it `unpinned`
+**Must:** `git config -f .gitmodules submodule.<path>.branch main` in the same commit as the gitlink.
+**Must not:** treat it as a flake; hand-pin a commit.

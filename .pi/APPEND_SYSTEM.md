@@ -1,7 +1,7 @@
 # Pi harness — umbrella context
 
 This file binds the harness-neutral `AGENTS.md` rulebook to pi's mechanics. It is
-pi-specific by construction and lives in `.pi/` (rule 5), never in `AGENTS.md`. pi loads
+pi-specific by construction and lives in `.pi/` (`AGENTS.md` Part II #5), never in `AGENTS.md`. pi loads
 `AGENTS.md` as a context file; the gate extension re-injects `SOUL.md` and the condensed
 rules every turn so they survive compaction.
 
@@ -60,7 +60,7 @@ Never materialize the whole graph "just in case", and never share a working tree
   runs with NO `--events` (the default is every event: verdict, merge state — BEHIND, DIRTY,
   auto-merge disarmed — failing checks, other sessions' comments on the PR and the issues it
   closes, a PASS that is not landing, merged, closed, stall). `gh_pr_status` reads the same state
-  once (git-workflow, `references/watch-and-wake.md`, "Which watcher to arm").
+  once (the coordination skill, `references/watch.md`).
 - **C11 beds.** `watch_arm` with `action: "bed"` drives `scripts/check-bed-watch.sh` (the
   harness-neutral bed runner/reporter) — never run a long bed inline when a wake is wanted.
   A bed's authoritative signal is its process EXIT CODE (3 = prereq SKIP), never
@@ -77,13 +77,15 @@ missing fact — instead of asking in prose and ending the turn. In a non-intera
 (`pi -p`, a child) there is no UI, so the tool returns a clear "no UI" result: then ask in prose
 and stop, never retry it there.
 
-## Coordination (AGENTS.md rules 6–7)
+## Coordination (AGENTS.md, "Claim and coordinate")
 
-Every PR body, issue and comment you author ends with the two-line session footer the
-`coord_footer` tool returns (`Agent:` FIRST, naming this pi session's id; `Assisted-by:`
-LAST), and a coordination comment opens with one label: `CLAIM` · `OWNING` ·
-`HANDING OVER` · `TAKING OVER` · `WAITING` · `HOLDING` · `CLEARED` · `STATUS` · `RESOLVED`. Post with `gh`
-(`gh pr comment`, `gh issue comment`); the watcher supplies the wake.
+Every PR body and issue you author ends with the two-line session footer the `coord_footer`
+tool returns (`Agent:` FIRST, naming this pi session's id; `Assisted-by:` LAST). A
+coordination comment is posted only with `node scripts/gh/cli.ts comment <VERB> <item>
+[--to <slug>…]`, which writes its one form: the verb, `From:`, one `To:` per addressee, the
+body, the footer. Post only to coordinate — never an acknowledgement or a reply to a comment
+that asks nothing; mark such a comment read with `node scripts/gh/cli.ts inbox --read <id>`.
+The watcher supplies the wake.
 
 ## Plan discipline
 

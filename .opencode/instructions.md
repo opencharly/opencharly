@@ -134,8 +134,8 @@ arm — a REST re-run creates a new check run, so it fires. Its class is PASS, B
 INCONCLUSIVE (the validator's comment for that head says so). A run that is only in flight
 never wakes anyone. The ARM report (stderr for the CLI, the first lines of the tool result
 here) is the baseline per item, and a BLOCK or INCONCLUSIVE already on the head wakes at
-arm, once. The wake lines, the event semantics and the decision table are the git-workflow
-skill's `references/watch-and-wake.md`.
+arm, once. The wake lines, the event semantics and the decision table are the coordination
+skill's `references/watch.md`.
 
 Identity (`agent`/`harness`/`model`/`confidence`) resolves highest-first from the tool
 arg, `COORD_*` env, then `.opencode/coord.conf` (git-ignored; copy
@@ -151,8 +151,9 @@ slug is wanted (the `coord.conf.example` deliberately ships no `agent=` line).
 
 **API efficiency and rate limits.** ONE batched GraphQL request per poll for N items. The
 remaining quota is read from that response's header; below 200 the watch backs off (×2,
-capped at 600 s) visibly. Any rate-limit signal (REST 403/429, GraphQL `RATE_LIMITED`) is
-FATAL: the tool returns a `RATE-LIMITED …` message and the watch stops. `POLL_FLOOR = 300`:
+capped at 600 s) visibly. A rate-limit signal (REST 403/429, GraphQL `RATE_LIMITED`) whose
+reset GitHub names within the hour is waited out with the watch armed; any other is FATAL: the
+tool returns a `RATE-LIMITED …` message and the watch stops. `POLL_FLOOR = 300`:
 a shorter interval is refused.
 
 **Execution is async and abortable.** `coord_watch` runs a long-lived poll loop, fully
@@ -274,9 +275,10 @@ command in process and returns what it prints. Pass `slug` (or set `COORD_AGENT`
 - **`tracker_ledger`** — `action: read | add | done | reconcile`. `add` takes `text` and an
   optional `item`; `done` takes the `id` that `read` prints; `reconcile` adds an entry for
   every item the session owns on GitHub. An interruption adds entries; nothing replaces the list.
-- **`tracker_status`** — the owned set (the watch set) and every unanswered comment on it, the
-  ones addressed to this session first. Read it at session start, at every wake and before
-  every push.
+- **`tracker_status`** — the owned set (the watch set) and the comments on it addressed `To:`
+  this session that it has not handled. Read it at session start, at every wake and before
+  every push; answer only what asks something, and mark the rest read
+  (`node scripts/gh/cli.ts inbox --read <id>`).
 - **`tracker_sync`** — the close-out check: what landed work still owes on GitHub. An empty
   result is the close-out's done condition.
 

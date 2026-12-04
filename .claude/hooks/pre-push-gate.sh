@@ -8,17 +8,19 @@
 #   - targets `main` directly (main advances ONLY via an agent-validated PR
 #     merge). A bare `git push` with no refspec is left to the server-side
 #     branch protection, the authoritative block.
-#   - would update work while a comment on what this session owns is unanswered
-#     (project rulebook, "Before every update push: read everything, fix
-#     everything"): the unanswered comments are listed and the push waits for
-#     the answer. It applies where the umbrella's GitHub toolset is present and
-#     the session is known; GitHub being unreachable never blocks a push.
+#   - would update work while a comment addressed `To:` this session on what it
+#     owns is not handled (project rulebook, "Before every update push: read
+#     everything, fix everything"): the comments are listed and the push waits
+#     until each is answered or, when it asks nothing, marked read
+#     (`inbox --read`). A comment addressed to nobody never holds a push. It
+#     applies where the umbrella's GitHub toolset is present and the session is
+#     known; GitHub being unreachable never blocks a push.
 #   Local `git commit --amend` is NOT gated — amending a branch is a normal
 #   authoring action, legal until the branch's first push. What IS gated is the
 #   FORCE-PUSH a later amend would need to deliver, forbidden on every branch
 #   (a pushed branch advances only by adding commits).
 # Shares git-command parsing with pre-commit-gate via gitcmd.py; obfuscation is
-# out of scope by construction (see gitcmd.py / /charly-internals:agents).
+# out of scope by construction (see gitcmd.py / /charly-internals:harness).
 #
 # Fast path: only a git-push-mentioning command reaches the analyzer.
 
@@ -90,8 +92,8 @@ for globs, args in invocations:
             block(TOMAIN)
 
 
-def unanswered():
-    """The unanswered comments on what this session owns, or "" when none, unknown or unreadable."""
+def unhandled():
+    """The comments addressed to this session that it has not handled, or "" when none, unknown or unreadable."""
     root = os.environ.get("CLAUDE_PROJECT_DIR") or ""
     if not root:
         top = subprocess.run(["git", "rev-parse", "--show-toplevel"], capture_output=True, text=True)
@@ -105,15 +107,17 @@ def unanswered():
         res = subprocess.run(args, capture_output=True, text=True, timeout=25)
     except Exception:
         return ""
-    # 1 = unanswered comments; anything else (clean, GitHub unreachable, a usage error) lets the push through.
+    # 1 = unhandled addressed comments; anything else (clean, GitHub unreachable, a usage error) lets the push through.
     return res.stdout.strip() if res.returncode == 1 else ""
 
 
 if invocations:
-    unread = unanswered()
+    unread = unhandled()
     if unread:
-        block("comments on what this session owns are unanswered — read each in full and answer "
-              "on its thread before pushing (project rulebook, \"Before every update push\"):\n" + unread)
+        block("comments addressed to this session are not handled — read each in full; answer on its "
+              "thread only what asks something of you, and mark the rest read "
+              "(node scripts/gh/cli.ts inbox --read <id>…) before pushing "
+              "(project rulebook, \"Before every update push\"):\n" + unread)
 
 sys.exit(0)
 PY

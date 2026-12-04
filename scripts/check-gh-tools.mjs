@@ -91,14 +91,20 @@ if (argv.includes("--self-test")) {
   const original = new Map(files.map((p) => [p, readFileSync(join(root, p), "utf8")]));
   const W = "scripts/gh/lib/watch.ts";
   const mutations = [
+    ["a footer may name a session the hooks do not know", "scripts/gh/lib/coord.ts", (s) => s.replace("return !args.harness || args.harness === own.harness ? own.session : \"\";", "return \"\";")],
     ["a re-run is invisible (#628)", W, (s) => s.replace("if (cur.checkRunId !== seed.checkRunId) return true;", "")],
     ["the floor is clamped, not refused", W, (s) => s.replace("throw new UsageError(`interval ${n}s is below", "return POLL_FLOOR; throw new UsageError(`interval ${n}s is below")],
     ["INCONCLUSIVE reads as BLOCK", W, (s) => s.replace('return "INCONCLUSIVE";\n  const m', 'return "";\n  const m')],
     ["an in-flight run fires", W, (s) => s.replace('if (cls === "PENDING" || cls === "NONE") return false;', 'if (cls === "NONE") return false;')],
     ["--no-arm-wake ignored", W, (s) => s.replace("opts.armWake !== false &&", "true &&")],
+    ["a named reset is not waited out", "scripts/gh/lib/watch.ts", (s) => s.replace("if (err.resetAt <= 0 || left > MAX_RESET_WAIT_S) return false;", "return false;")],
+    ["an --owned watcher's marker does not cover the owned set", "scripts/gh/cli.ts", (s) => s.replace("const whole = ownedMarks(me).some((m) => covered.has(m));", "const whole = false;")],
+    ["NEEDS-YOU names a waited-on item's BLOCK", "scripts/gh/cli.ts", (s) => s.replace("events: known && !own ? waitedOn : events, own", "events, own")],
     ["a rate limit is not exit 7", "scripts/gh/cli.ts", (s) => s.replace("      return EXIT.RATE;\n    }\n    if (res.seedError)", "      return EXIT.OK;\n    }\n    if (res.seedError)")],
     ["the deadline waits a whole interval", W, (s) => s.replace("Math.max(0, Math.min(wait * 1000, leftMs))", "wait * 1000")],
     ["ARM printed only at the end", W, (s) => s.replace("opts.onArm?.(reports);", "")],
+    ["a held thread reads as someone else's", "scripts/gh/cli.ts", (s) => s.replace(' || w === "holding")) ownKeys.add(o.key);', ')) ownKeys.add(o.key);')],
+    ["a silent re-arm hides what already needs the session", "scripts/gh/cli.ts", (s) => s.replace("if (needs.length) {", "if (false) {")],
     ["no takeover", "scripts/gh/lib/lock.ts", (s) => s.replace('process.kill(holder, "SIGTERM");', "void holder;")],
     ["a BEHIND or DIRTY PR never wakes (#624)", W, (s) => s.replace('const AUTHOR_MERGE_STATES = new Set(["behind", "dirty"]);', 'const AUTHOR_MERGE_STATES = new Set<string>([]);')],
     ["the merge state is never read", W, (s) => s.replace("s.mergeState = lower(pr.mergeStateStatus);", 's.mergeState = "";')],
@@ -114,21 +120,26 @@ if (argv.includes("--self-test")) {
     ["the issue's state reason is never read (#1423)", W, (s) => s.replace("issue(number: $n${i}) { state stateReason updatedAt", "issue(number: $n${i}) { state updatedAt")],
     ["an own item raises STALL", "scripts/gh/lib/watch.ts", (s) => s.replace("    !opts.own &&\n", "").replace('wants("stall") && !opts.own &&', 'wants("stall") &&')],
     ["the arm wake ignores the event selection (#1434)", "scripts/gh/lib/watch.ts", (s) => s.replace("const wants = (e: WatchEventName) => !opts.events || opts.events.has(e);", "const wants = (_e: WatchEventName) => true;")],
-    ["the stop control ignores unwatched owned items", "scripts/gh/cli.ts", (s) => s.replace("const missing = state.owned.filter((o) => !covered.has(o.key));", "const missing: typeof state.owned = [];")],
+    ["the stop control ignores unwatched owned items", "scripts/gh/cli.ts", (s) => s.replace("const missing = whole ? [] : state.owned.filter((o) => !covered.has(o.key));", "const missing: typeof state.owned = [];")],
     ["the stop control ignores unanswered comments", "scripts/gh/cli.ts", (s) => s.replace("if (state.unread.length) {\n    problems.push(", "if (false) {\n    problems.push(")],
     ["the stop control ignores an open close-out", "scripts/gh/cli.ts", (s) => s.replace("if (left.length) problems.push(", "if (false) problems.push(")],
     ["the stop control can loop", "scripts/gh/cli.ts", (s) => s.replace("if (hook.stop_hook_active === true) return EXIT.OK;", "")],
     ["the stop control traps a session when GitHub is down", "scripts/gh/cli.ts", (s) => s.replace("out(`session: GitHub could not be read (${e?.message ?? e}) — the check did not run`);\n    return EXIT.OK;", "throw e;")],
     ["a dead watcher's record still covers", "scripts/gh/lib/lock.ts", (s) => s.replace("if (!alive(Number(m[1]))) {\n      rmSync(join(dir, name), { force: true });\n      continue;\n    }", "")],
-    ["a watch records nothing", "scripts/gh/cli.ts", (s) => s.replace("const forget = recordArmed(its.map((i) => i.key));", "const forget = () => {};")],
+    ["a watch records nothing", "scripts/gh/cli.ts", (s) => s.replace("const forget = recordArmed([...marks, ...its.map((i) => i.key)]);", "const forget = () => {};")],
     ["a claimed issue with no PR is not owned", "scripts/gh/lib/owned.ts", (s) => s.replace('add(t, "claimed");', "void t;")],
     ["the issues an own PR closes are not owned", "scripts/gh/lib/owned.ts", (s) => s.replace('for (const c of t.closes) if (c.state === "open") add(c, "closes");', "")],
     ["a wait is never owned", "scripts/gh/lib/owned.ts", (s) => s.replace('if (block === "WAITING") add(t, "waiting");', "")],
     ["a handed-over scope stays owned", "scripts/gh/lib/owned.ts", (s) => s.replace("if (RELEASES.has(verb)) return null;", "")],
     ["a cleared wait still counts", "scripts/gh/lib/owned.ts", (s) => s.replace('if (verb === "CLEARED" || verb === "RESOLVED") return "";', "")],
     ["the inbox shows answered comments", "scripts/gh/lib/owned.ts", (s) => s.replace("t.comments.slice(lastMine + 1)", "t.comments")],
-    ["the inbox shows the validator's verdicts", "scripts/gh/lib/owned.ts", (s) => s.replace("if (c.login === VALIDATOR_AUTHOR) continue;", "")],
-    ["an addressed comment is not put first", "scripts/gh/lib/owned.ts", (s) => s.replace('addressed: me.agent !== "" && to === me.agent,', "addressed: false,")],
+    ["the inbox lists a comment addressed to nobody", "scripts/gh/lib/owned.ts", (s) => s.replace("if (!h.to.some((t) => slugs.has(t))) continue;", "")],
+    ["a read mark does not handle a comment", "scripts/gh/lib/owned.ts", (s) => s.replace("if (read.has(c.id)) continue;", "")],
+    ["a To: line reads only its first slug", "scripts/gh/lib/coord.ts", (s) => s.replace("else out.to.push(...slugs);", "else out.to.push(slugs[0]);")],
+    ["the header keeps only the first To:", "scripts/gh/lib/coord.ts", (s) => s.replace("else out.to.push(...slugs);", "else if (out.to.length === 0) out.to.push(...slugs);")],
+    ["a body may write its own Other side: line", "scripts/gh/lib/coord.ts", (s) => s.replace("if (OTHER_SIDE.test(body)) {", "if (false) {")],
+    ["a body may address a session inline", "scripts/gh/lib/coord.ts", (s) => s.replace("if (INLINE_ADDRESS.test(body)) {", "if (false) {")],
+    ["the writer leaves out From:", "scripts/gh/lib/coord.ts", (s) => s.replace("const header = [`From: \\`${id.agent}\\``, ", "const header = [")],
     ["closeout ignores an issue left open", "scripts/gh/lib/owned.ts", (s) => s.replace('if (iss.state === "open") out.push({ key: iss.key, what: "issue-open"', 'if (false) out.push({ key: iss.key, what: "issue-open"')],
     ["closeout owes a RESOLVED on an issue closed before the PR existed", "scripts/gh/lib/owned.ts", (s) => s.replace("if (iss.state !== \"open\" && iss.closedEpoch > 0 && iss.closedEpoch < pr.createdEpoch) continue;", "")],
     ["closeout ignores a missing RESOLVED", "scripts/gh/lib/owned.ts", (s) => s.replace('if (!resolved) out.push(', "if (false) out.push(")],
@@ -138,7 +149,7 @@ if (argv.includes("--self-test")) {
     ["a waiting owner does not read as blocked", "scripts/gh/lib/owned.ts", (s) => s.replace('if (ownerVerbs.at(-1) === "WAITING") cls = "blocked";\n        else if', "if")],
     ["the work order is not oldest first", "scripts/gh/lib/owned.ts", (s) => s.replace(".sort((a, b) => a.createdEpoch - b.createdEpoch);", ";")],
     ["a truncated search is reported as complete", "scripts/gh/cli.ts", (s) => s.replace("if (r.truncated) err(", "if (false) err(")],
-    ["a verb's requirements are not checked", "scripts/gh/lib/coord.ts", (s) => s.replace("  const out: string[] = [];\n  const needBody", "  const out: string[] = [];\n  if (verb) return out;\n  const needBody")],
+    ["a verb's requirements are not checked", "scripts/gh/lib/coord.ts", (s) => s.replace("  const out: string[] = [];\n  for (const t of to)", "  const out: string[] = [];\n  if (verb) return out;\n  for (const t of to)")],
     ["a block is posted on one thread only", "scripts/gh/cli.ts", (s) => s.replace("if (other) out(await postComment(other, paired));", "")],
     ["the third label axis is optional", "scripts/gh/cli.ts", (s) => s.replace('export const AXES = ["category", "type", "basis"] as const;', 'export const AXES = ["category", "type"] as const;')],
     ["a watch never names the owned items it omits", "scripts/gh/cli.ts", (s) => s.replace("else for (const m of missing) err(", "else for (const m of [] as typeof missing) err(")],
@@ -356,6 +367,12 @@ const CLI = join(root, "scripts/gh/cli.ts");
   eq(`${own.harness}/${own.session}`, "Claude Code/cc-1", "resolveIdentity reads the harness's own session from its environment");
   const named = C.resolveIdentity({ harness: "OpenCode" }, { CLAUDE_CODE_SESSION_ID: "cc-1" });
   eq(named.session, "", "resolveIdentity never lends one harness's session id to another");
+  const ccEnv = { CLAUDE_CODE_SESSION_ID: "cc-1" };
+  eq(C.foreignSession({ session: "session_01X" }, ccEnv), "cc-1", "foreignSession: a --session other than the harness's own is named");
+  eq(C.foreignSession({ harness: "Claude Code", session: "session_01X" }, ccEnv), "cc-1", "foreignSession: the same harness named explicitly is still checked");
+  eq(C.foreignSession({ session: "cc-1" }, ccEnv), "", "foreignSession: the harness's own id passes");
+  eq(C.foreignSession({ harness: "OpenCode", session: "oc-9" }, ccEnv), "", "foreignSession: another harness's session is not judged by this one");
+  eq(C.foreignSession({ session: "anything" }, {}), "", "foreignSession: with no harness session exported, any --session passes");
 }
 
 // ── the local GitHub ───────────────────────────────────────────────────────────────
@@ -493,6 +510,10 @@ try {
   scenario = (n) => ({ run: n === 1 ? failed : { id: 12, status: "COMPLETED", conclusion: "FAILURE" }, comments: [blockComment("h1")] });
   r = await cli([...watch("--no-arm-wake", "acme/widget#1")]);
   expect(r.code === 0 && /^VERDICT  acme\/widget#1  BLOCK  /.test(r.out), "a RE-RUN that BLOCKs again fires VERDICT BLOCK (#628), and --no-arm-wake did not re-report the arm");
+  expect(/^NEEDS-YOU  1 item\(s\) already need you and will not wake this watch: acme\/widget#1$/m.test(r.err), "a silent re-arm names, on one stderr line, every item that already needs the session (a BLOCK on the head)");
+  gqlCalls = 0;
+  r = await cli([...watch("--no-arm-wake", "acme/widget#1"), "--agent", "slug-x", "--session", "ses_x"]);
+  expect(!/NEEDS-YOU/.test(r.err), "a BLOCK on a PR the session only waits on (it owns nothing) is its owner's work: NEEDS-YOU does not name it");
 
   gqlCalls = 0;
   scenario = (n) => ({ run: n === 1 ? failed : { id: 13, status: "COMPLETED", conclusion: "SUCCESS" } });
@@ -582,12 +603,12 @@ try {
   expect(r.code === 0 && /^CHECKS   acme\/widget#1  failing on h1: ci \/ test:failure/.test(r.out), "a sibling check failing after arm wakes CHECKS");
 
   // Comments: another session's comment on an issue the PR closes wakes; this session's own does not.
-  const peer = { author: { login: "aitrawog" }, body: "STATUS — moved\n\n*Agent: `peer` · Claude Code session `other-2`*" };
+  const peer = { author: { login: "aitrawog" }, body: "STATUS\n\nFrom: `peer`\nTo: `me`\nTo: `third`\n\nmoved\n\n*Agent: `peer` · Claude Code session `other-2`*" };
   const mine = { author: { login: "aitrawog" }, body: "STATUS — mine\n\n*Agent: `me` · Claude Code session `me-1`*" };
   gqlCalls = 0;
   scenario = (n) => ({ run: passed, linked: [{ number: 9, comments: n === 1 ? [] : [{ id: 7, ...peer }] }] });
   r = await cli(watch("--timeout", "10", "--session", "me-1", "acme/widget#1"));
-  expect(r.code === 0 && /^COMMENT  acme\/widget#1  acme\/widget#9 @aitrawog agent=peer: STATUS — moved/.test(r.out), "another session's comment on an issue the PR closes wakes COMMENT with where, who and the agent");
+  expect(r.code === 0 && /^COMMENT  acme\/widget#1  acme\/widget#9 STATUS from=peer to=me,third: moved/.test(r.out), "another session's comment on an issue the PR closes wakes COMMENT with where, its verb, its sender, its addressees and its first body line");
   gqlCalls = 0;
   scenario = (n) => ({ run: passed, comments: n === 1 ? [] : [{ id: 8, ...mine }] });
   r = await cli(watch("--timeout", "3", "--session", "me-1", "acme/widget#1"));
@@ -598,7 +619,18 @@ try {
 
   scenario = () => ({ http: 429, body: { message: "API rate limit exceeded" }, headers: { "x-ratelimit-remaining": "0" } });
   r = await cli(watch("acme/widget#1"));
-  expect(r.code === 7 && /FATAL gh watch: RATE-LIMITED/.test(r.err), "a rate limit is FATAL, never retried (exit 7)");
+  expect(r.code === 7 && /FATAL gh watch: RATE-LIMITED/.test(r.err), "a rate limit whose reset lies past the hour window is FATAL, never retried (exit 7)");
+
+  // A rate limit that NAMES its reset within the hour is waited out ARMED: the watch sleeps to
+  // the reset and goes on, so the session is never left unwatched by a limit it cannot change.
+  gqlCalls = 0;
+  scenario = (n) =>
+    n === 1
+      ? { http: 429, body: { message: "API rate limit exceeded" }, headers: { "x-ratelimit-remaining": "0", "x-ratelimit-reset": String(Math.floor(Date.now() / 1000) + 1) } }
+      : { merged: true };
+  r = await cli(watch("--events", "merged,closed,stall", "acme/widget#1"));
+  expect(r.code === 0 && /^MERGED   acme\/widget#1/.test(r.out) && /RATE-LIMITED  \S+ — waiting \d+s for the reset at .*; the watch stays armed/.test(r.err),
+    "a rate limit with a named reset within the hour is waited out, armed, and the watch then fires (exit 0)");
 
   scenario = () => ({ http: 500, body: { errors: [{ message: "boom" }] } });
   r = await cli(watch("acme/widget#1"));
@@ -651,7 +683,7 @@ try {
   r = await cli(["footer", "--agent", "a", "--model", "M", "--confidence", "documentation reviewed"]);
   expect(r.code === 5 && /missing --session/.test(r.err), "footer refuses a footer with no session (exit 5)");
   r = await cli(["comment", "handing_over", "acme/widget#1", "--to", "peer", "--body", "hi", "--dry-run", ...idArgs]);
-  eq(r.out, `HANDING OVER\nto: \`peer\`\n\nhi\n\n*Agent: \`slug-x\` · OpenCode session \`ses_x\`*\n*Assisted-by: OpenCode M (documentation reviewed)*\n`, "comment --dry-run builds the verb, the addressee line, the body and the footer");
+  eq(r.out, `HANDING OVER\n\nFrom: \`slug-x\`\nTo: \`peer\`\n\nhi\n\n*Agent: \`slug-x\` · OpenCode session \`ses_x\`*\n*Assisted-by: OpenCode M (documentation reviewed)*\n`, "comment --dry-run builds the verb, the From: and To: lines, the body and the footer");
   // every verb carries what it needs, or the comment is refused before anything is posted
   const refusals = [
     [["handing_over", "acme/widget#1", "--body", "hi"], /HANDING OVER needs --to/, "HANDING OVER without --to"],
@@ -660,6 +692,11 @@ try {
     [["HOLDING", "acme/widget#1", "--on", "acme/widget#2"], /HOLDING needs a body/, "HOLDING without saying what it holds"],
     [["RESOLVED", "acme/widget#1", "--body", "done"], /RESOLVED needs the merged or superseding PR/, "RESOLVED without the PR"],
     [["STATUS", "acme/widget#1"], /STATUS needs a body/, "STATUS without a body"],
+    [["STATUS", "acme/widget#1", "--body", "**To `peer`:** done"], /addresses a session inline/, "a body that addresses a session inline"],
+    [["WAITING", "acme/widget#1", "--on", "acme/widget#2", "--body", "need v1"], /WAITING needs --to/, "WAITING without the session it waits for"],
+    [["taking_over", "acme/widget#1", "--body", "authority: operator"], /TAKING OVER needs --to/, "TAKING OVER without the session whose scope it takes"],
+    [["STATUS", "acme/widget#1", "--to", "not a slug", "--body", "x"], /is not a slug/, "an addressee that is not a slug"],
+    [["WAITING", "acme/widget#1", "--on", "acme/widget#2", "--to", "peer", "--body", "need v1\n\nOther side: acme/widget#2"], /writes an 'Other side:' line/, "a body that writes the Other side: line itself"],
   ];
   for (const [argv, re, what] of refusals) {
     const before = posts.length;
@@ -671,13 +708,15 @@ try {
   r = await cli(["comment", "WAITING", "acme/widget#1", "--on", "acme/widget#2", "--to", "peer", "--body", "need v1 tagged", ...idArgs]);
   expect(
     r.code === 0 && posts.length === pairBefore + 2 &&
-      posts.at(-2).startsWith("WAITING\nto: `peer`\n\nneed v1 tagged\n\nOther side: acme/widget#2") &&
-      posts.at(-1).startsWith("WAITING\nto: `peer`\n\nneed v1 tagged\n\nOther side: acme/widget#1") &&
+      posts.at(-2).startsWith("WAITING\n\nFrom: `slug-x`\nTo: `peer`\n\nneed v1 tagged\n\nOther side: acme/widget#2") &&
+      posts.at(-1).startsWith("WAITING\n\nFrom: `slug-x`\nTo: `peer`\n\nneed v1 tagged\n\nOther side: acme/widget#1") &&
       /watch it: node scripts\/gh\/cli\.ts watch --owned --agent slug-x/.test(r.out),
     "comment WAITING --on posts the block on BOTH threads, each naming the other, and prints the watch command",
   );
   r = await cli(["comment", "STATUS", "acme/widget#1", "--body", "posted", ...idArgs]);
-  expect(r.code === 0 && /issuecomment-9/.test(r.out) && posts.at(-1)?.startsWith("STATUS\n\nposted\n\n*Agent:"), "comment POSTs the coordination comment and prints its URL");
+  expect(r.code === 0 && /issuecomment-9/.test(r.out) && posts.at(-1)?.startsWith("STATUS\n\nFrom: `slug-x`\n\nposted\n\n*Agent:"), "comment POSTs the coordination comment and prints its URL");
+  r = await cli(["comment", "STATUS", "acme/widget#1", "--to", "a", "--to", "b,keeper", "--body", "x", "--dry-run", ...idArgs]);
+  expect(r.code === 0 && r.out.startsWith("STATUS\n\nFrom: `slug-x`\nTo: `a`\nTo: `b`\nTo: `keeper`\n\nx\n\n"), "comment writes one To: line per addressee, from repeated --to and from a comma list");
   r = await cli(["comment", "BLOCKS", "acme/widget#1", ...idArgs]);
   expect(r.code === 5 && /invalid verb/.test(r.err), "comment refuses a verb outside the closed set (exit 5)");
 
@@ -817,9 +856,9 @@ try {
     comments: { nodes: o.comments ?? [] },
     ...(type === "PullRequest" ? { headRef: o.headRef ? { name: o.headRef } : null, closingIssuesReferences: { nodes: o.closes ?? [] } } : {}),
   });
-  const claimed = node("Issue", 10, { assignees: ["tester"], comments: [cm(1, `CLAIM\n\nmine\n\n${mineF}`), cm(2, `STATUS\nto: \`slug-x\`\n\nplease rebase\n\n${peerF}`)] });
+  const claimed = node("Issue", 10, { assignees: ["tester"], comments: [cm(1, `CLAIM\n\nmine\n\n${mineF}`), cm(2, `STATUS\n\nFrom: \`peer\`\nTo: \`slug-x\`\n\nplease rebase\n\n${peerF}`), cm(11, `STATUS\n\nFrom: \`peer\`\n\nprogress nobody needs to act on\n\n${peerF}`)] });
   const peers = node("Issue", 11, { assignees: ["tester"], comments: [cm(3, `CLAIM\n\ntheirs\n\n${peerF}`)] });
-  const handed = node("Issue", 12, { assignees: ["tester"], comments: [cm(4, `CLAIM\n\nx\n\n${mineF}`), cm(5, `HANDING OVER\nto: \`peer\`\n\ndone my part\n\n${mineF}`)] });
+  const handed = node("Issue", 12, { assignees: ["tester"], comments: [cm(4, `CLAIM\n\nx\n\n${mineF}`), cm(5, `HANDING OVER\n\nFrom: \`slug-x\`\nTo: \`peer\`\n\ndone my part\n\n${mineF}`)] });
   const closedBy = node("Issue", 13, { comments: [cm(6, "a human asks a question", "2026-01-01T00:00:00Z", "someone")] });
   const myPr = node("PullRequest", 20, { body: `## Summary\n\n${mineF}`, closes: [closedBy], headRef: "feat/x", comments: [cm(7, `## Review — BLOCK\n\nfix it`, "2026-01-01T00:00:00Z", "github-actions")] });
   const waitedOn = node("PullRequest", 21, { body: `theirs\n\n${peerF}`, comments: [cm(8, `WAITING\n\nneed it\n\nOther side: acme/widget#20\n\n${mineF}`)] });
@@ -856,18 +895,34 @@ try {
   expect(r.code === 5 && /no session identity/.test(r.err) && process.env.COORD_AGENT === undefined,
     "a harness-exported COORD_AGENT does not reach the identity tests (isolateIdentity drops it)");
 
-  r = await cli(["inbox", ...meArgs]);
+  const inboxHome = mkdtempSync(join(tmpdir(), "check-gh-tools-inbox-"));
+  const inb = (args) => cli(["inbox", ...args, ...meArgs], { env: { GH_LEDGER_DIR: inboxHome } });
+  r = await inb([]);
   const inboxLines = r.out.trim().split("\n");
   expect(
-    r.code === 1 && inboxLines.length === 2 &&
-      /^TO-YOU   acme\/widget#10  @tester agent=peer: STATUS/.test(inboxLines[0]) &&
-      /^UNREAD   acme\/widget#13  @someone: a human asks a question/.test(inboxLines[1]),
-    "inbox lists every unanswered comment on the owned set — the one addressed to this session first — and exits 1",
+    r.code === 1 && inboxLines.length === 1 && /^TO-YOU  acme\/widget#10  STATUS from peer  \[2\]: please rebase$/.test(inboxLines[0]),
+    "inbox lists only the comment addressed To: this session — verb, sender, id and first body line — and exits 1",
   );
+  expect(!/progress nobody|a human asks/.test(r.out), "inbox leaves out a comment addressed to nobody: it is read at the wake and needs no answer");
   expect(!/Review — BLOCK/.test(r.out), "inbox leaves the validator's verdict comment to the VERDICT event");
-  search = () => [node("Issue", 10, { assignees: ["tester"], comments: [cm(1, `CLAIM\n\nmine\n\n${mineF}`), cm(2, `STATUS\n\nq\n\n${peerF}`), cm(3, `STATUS\n\nanswered\n\n${mineF}`)] })];
+  r = await inb(["--read", "2"]);
+  expect(r.code === 0 && /^READ  1 comment\(s\) marked read/.test(r.out), "inbox --read records the comment as read in the ledger");
+  r = await inb([]);
+  expect(r.code === 0 && /^OK  nothing addressed to this session is waiting/.test(r.out), "a read mark handles an addressed comment without posting anything");
+  r = await inb(["--read", "2"]);
+  expect(r.code === 0 && /^READ  0 comment\(s\) marked read/.test(r.out), "inbox --read is idempotent");
+  rmSync(inboxHome, { recursive: true, force: true });
+  const legacy = node("Issue", 10, { assignees: ["tester"], comments: [cm(1, `CLAIM\n\nmine\n\n${mineF}`), cm(12, `WAITING\nto: \`slug-x\`\n\nneed it\n\n${peerF}`)] });
+  search = () => [legacy];
   r = await cli(["inbox", ...meArgs]);
-  expect(r.code === 0 && /^OK  no unanswered comment/.test(r.out), "inbox is empty once this session has answered on the thread");
+  expect(r.code === 1 && /^TO-YOU  acme\/widget#10  WAITING from peer  \[12\]: need it$/m.test(r.out), "inbox reads a one-line `to:` addressee the same way as a `To:` line");
+  const listed = node("Issue", 10, { assignees: ["tester"], comments: [cm(1, `CLAIM\n\nmine\n\n${mineF}`), cm(13, `STATUS\n\nto: \`other\`, \`slug-x\`\n\nboth of you\n\n${peerF}`)] });
+  search = () => [listed];
+  r = await cli(["inbox", ...meArgs]);
+  expect(r.code === 1 && /^TO-YOU  acme\/widget#10  STATUS from peer  \[13\]: both of you$/m.test(r.out), "inbox reads a comma list of addressees on one to: line");
+  search = () => [node("Issue", 10, { assignees: ["tester"], comments: [cm(1, `CLAIM\n\nmine\n\n${mineF}`), cm(2, `STATUS\n\nFrom: \`peer\`\nTo: \`slug-x\`\n\nq\n\n${peerF}`), cm(3, `STATUS\n\nFrom: \`slug-x\`\nTo: \`peer\`\n\nanswered\n\n${mineF}`)] })];
+  r = await cli(["inbox", ...meArgs]);
+  expect(r.code === 0 && /^OK  nothing addressed to this session is waiting/.test(r.out), "inbox is empty once this session has answered on the thread");
 
   // watch --owned arms over the derived set; a watch over named items says what it leaves out
   search = () => openSet;
@@ -882,6 +937,10 @@ try {
   scenario = () => ({ issue: { state: "OPEN", updatedAt: "2026-01-01T00:00:00Z" } });
   r = await cli(["watch", "--owned", "--interval", "1", "--timeout", "3", ...meArgs]);
   expect(r.code === 4 && /^TIMEOUT/.test(r.out), "watch --owned over a quiet claimed issue waits — its own quiet is not a stall (#1434)");
+  // a thread the session HOLDS — it is the blocking side — is its own to clear, never a takeover candidate
+  search = () => [node("Issue", 30, { updatedAt: "2026-01-01T00:00:00Z", comments: [cm(1, `HOLDING\n\nFrom: \`slug-x\`\nTo: \`peer\`\n\nmy verify is red\n\nOther side: acme/widget#31\n\n${mineF}`)] })];
+  r = await cli(["watch", "--owned", "--interval", "1", "--timeout", "3", ...meArgs]);
+  expect(r.code === 4 && /^TIMEOUT/.test(r.out) && !/NEEDS-YOU/.test(r.err), "watch --owned over a quiet thread the session holds waits — its own hold is not a stall");
   r = await cli(["watch", "--interval", "1", "--timeout", "3", "acme/widget#10"]);
   expect(r.code === 0 && /^ARM {6}acme\/widget#10  state=open/.test(r.out), "the same quiet issue, watched as someone else's, wakes at arm as a takeover candidate");
   r = await cli(["watch", "--events", "merged", "--interval", "1", "--timeout", "3", "acme/widget#10"]);
@@ -999,17 +1058,19 @@ try {
   search = (q) => (/is:merged/.test(q) ? [] : openSet);
   r = await hookIn(["start"], JSON.stringify({ session_id: "ses_x" }));
   expect(
-    r.code === 0 && /^OWNED  acme\/widget#10  claimed/m.test(r.out) && /^UNREAD   acme\/widget#13/m.test(r.out) &&
-      /answer the comments above before any other work/.test(r.out) && /arm the watcher: node scripts\/gh\/cli\.ts watch --owned/.test(r.out),
-    "session start reads the session id from the hook's JSON and prints what the session owns, its unanswered comments and the watch command",
+    r.code === 0 && /^OWNED  acme\/widget#10  claimed/m.test(r.out) && /^TO-YOU  acme\/widget#10  STATUS from peer/m.test(r.out) &&
+      !/acme\/widget#13  /.test(r.out.replace(/^OWNED.*$/gm, "")) &&
+      /answer only what asks something of you, then: node scripts\/gh\/cli\.ts inbox --read-all/.test(r.out) &&
+      /arm the watcher: node scripts\/gh\/cli\.ts watch --owned/.test(r.out),
+    "session start reads the session id from the hook's JSON and prints what the session owns, its inbox and the watch command",
   );
   r = await hookIn(["stop"], JSON.stringify({ session_id: "ses_x" }));
-  expect(r.code === 2 && /unanswered comment\(s\)/.test(r.err) && /owned item\(s\) are not watched \(acme\/widget#10, acme\/widget#13, acme\/widget#20, acme\/widget#21\)/.test(r.err),
-    "session stop refuses (exit 2) while a comment is unanswered and owned items are unwatched, naming both commands");
+  expect(r.code === 2 && /1 comment\(s\) addressed to you are not handled/.test(r.err) && /inbox --read-all/.test(r.err) && /owned item\(s\) are not watched \(acme\/widget#10, acme\/widget#13, acme\/widget#20, acme\/widget#21\)/.test(r.err),
+    "session stop refuses (exit 2) while a comment addressed to the session is unhandled and owned items are unwatched, naming both commands");
   const quiet = [node("Issue", 10, { assignees: ["tester"], comments: [cm(1, `CLAIM\n\nmine\n\n${mineF}`)] })];
   search = (q) => (/is:merged/.test(q) ? [] : quiet);
   r = await hookIn(["stop"], JSON.stringify({ session_id: "ses_x" }));
-  expect(r.code === 2 && /1 owned item\(s\) are not watched \(acme\/widget#10\)/.test(r.err) && !/unanswered/.test(r.err), "session stop refuses while a claimed issue is unwatched");
+  expect(r.code === 2 && /1 owned item\(s\) are not watched \(acme\/widget#10\)/.test(r.err) && !/addressed to you/.test(r.err), "session stop refuses while a claimed issue is unwatched");
   writeFileSync(armedFile, JSON.stringify(["acme/widget#10"]));
   r = await hookIn(["stop"], JSON.stringify({ session_id: "ses_x" }));
   expect(r.code === 0 && r.err === "", "session stop allows the stop once a live watcher is armed over everything owned — the session is WAITING");
@@ -1017,6 +1078,15 @@ try {
   rmSync(armedFile);
   r = await hookIn(["stop"], JSON.stringify({ session_id: "ses_x" }));
   expect(r.code === 2 && !existsSync(join(runtime, "charly-gh-armed-999999999.json")), "a record left by a watcher that is gone covers nothing, and is removed");
+  // An --owned watch whose owned set is still being read (a rate limit holds it until GitHub's
+  // named reset) records only its marker; the marker covers every owned item.
+  writeFileSync(armedFile, JSON.stringify(["owned:session:ses_x"]));
+  r = await hookIn(["stop"], JSON.stringify({ session_id: "ses_x" }));
+  expect(r.code === 0 && r.err === "", "session stop counts a live --owned watcher's marker as watching every owned item");
+  writeFileSync(armedFile, JSON.stringify(["owned:session:someone-else"]));
+  r = await hookIn(["stop"], JSON.stringify({ session_id: "ses_x" }));
+  expect(r.code === 2 && /1 owned item\(s\) are not watched/.test(r.err), "another session's marker covers nothing of this session's");
+  rmSync(armedFile);
   r = await hookIn(["stop"], JSON.stringify({ session_id: "ses_x", stop_hook_active: true }));
   expect(r.code === 0, "session stop never refuses a stop that already results from its own refusal — it cannot loop");
   writeFileSync(armedFile, JSON.stringify(["acme/widget#10"]));
@@ -1063,8 +1133,8 @@ try {
   await new Promise((res) => setTimeout(res, 1500));
   for (const f of readdirSync(runtime)) if (/^charly-gh-armed-\d+\.json$/.test(f)) armedDuring.push(readFileSync(join(runtime, f), "utf8").trim());
   r = await watching;
-  expect(armedDuring.includes('["acme/widget#10"]') && !readdirSync(runtime).some((f) => /^charly-gh-armed-/.test(f)),
-    "a running watch records the items it is armed over, and removes the record on exit");
+  expect(armedDuring.includes('["owned:agent:slug-x","owned:session:ses_x","acme/widget#10"]') && !readdirSync(runtime).some((f) => /^charly-gh-armed-/.test(f)),
+    "a running --owned watch records the items it is armed over and its owned-set marker, and removes the record on exit");
   scenario = () => ({});
   search = () => [];
 
@@ -1094,7 +1164,11 @@ try {
   const ftr = await tools.coord_footer.execute({ agent: "slug-x", model: "M", confidence: "documentation reviewed" }, { sessionID: "ses_live" });
   eq(ftr.content, "*Agent: `slug-x` · OpenCode session `ses_live`*\n*Assisted-by: OpenCode M (documentation reviewed)*", "coord_footer names the live OpenCode session");
   const dry = await tools.coord_comment.execute({ verb: "claim", item: "acme/widget#1", dryRun: true, agent: "a", model: "M", confidence: "documentation reviewed" }, { sessionID: "ses_live" });
-  expect(/^CLAIM\n\n\*Agent: `a` · OpenCode session `ses_live`\*/.test(dry.content), "coord_comment (dry run) builds the shared comment");
+  expect(/^CLAIM\n\nFrom: `a`\n\n\*Agent: `a` · OpenCode session `ses_live`\*/.test(dry.content), "coord_comment (dry run) builds the shared comment, From: line included");
+  const toDry = await tools.coord_comment.execute({ verb: "status", item: "acme/widget#1", body: "need X", to: ["b", "c"], dryRun: true, agent: "a", model: "M", confidence: "documentation reviewed" }, { sessionID: "ses_live" });
+  expect(toDry.content.startsWith("STATUS\n\nFrom: `a`\nTo: `b`\nTo: `c`\n\nneed X\n\n"), "coord_comment writes one To: line per addressee");
+  const inline = await tools.coord_comment.execute({ verb: "status", item: "acme/widget#1", body: "**To `b`:** done", dryRun: true, agent: "a", model: "M", confidence: "documentation reviewed" }, { sessionID: "ses_live" });
+  expect(/addresses a session inline/.test(inline.content), "coord_comment refuses what the CLI refuses — the same verb checks");
 
   // The agent slug is DERIVED per session — `<session_v2.slug>-<full session id>` — read
   // through agent-progress's read-only handle against a REAL database file, when no arg,
