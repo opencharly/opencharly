@@ -332,7 +332,7 @@ function fire() {
         writeFileSync(join(scratch, "msg.txt"), "c\n");
         git("commit", "-q", "-F", join(scratch, "msg.txt"));
       });
-      stage(fixture, "CHANGELOG/README.md", "notes\n");
+      stage(fixture, "notes/README.md", "notes\n");
       const r = runHook(fixture);
       expect(r.ran === 0, `the gate does NOT run on a diff that changes none of its inputs (ran ${r.ran}x)`);
       expect(/changes none of its inputs/.test(r.out), "the class skip SAYS so, with the by-hand command");
@@ -353,7 +353,7 @@ function fire() {
       });
       const base = stage(fixture, "DESIGN.md", "the published baseline\n");
       fixture.git("update-ref", "refs/remotes/origin/main", base);
-      stage(fixture, "CHANGELOG/README.md", "a docs row\n");
+      stage(fixture, "notes/README.md", "a docs row\n");
       const r = runHook(fixture);
       expect(r.ran === 0, `the gate does NOT run on a docs-only commit above a design-bearing PUBLISHED base (ran ${r.ran}x)`);
       expect(r.code === 0, "a docs-only push above a design-bearing base is not blocked");

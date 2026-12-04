@@ -60,8 +60,8 @@ const SURFACES = [
 
 // A root-file reference: an optional path prefix, then a basename whose stem starts with
 // an uppercase letter (SOUL.md, VISION.md, …) and ends in `.md`. Lowercase-stem paths
-// (marketplace/internals/agents/pr-validator.md) and digit-leading stems (CHANGELOG/
-// 2026.277.1539.md) are deliberately NOT matched — they are not root-narrative
+// (marketplace/internals/agents/pr-validator.md) and digit-leading stems
+// (2026.277.1539.md) are deliberately NOT matched — they are not root-narrative
 // references.
 const REF = /(?:^|[\s`'"([{<])((?:[A-Za-z0-9._-]+\/)*)([A-Z][A-Z0-9_-]*)\.md\b/g;
 

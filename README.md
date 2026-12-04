@@ -176,5 +176,5 @@ keeps it equal to `.gitmodules`.
 - [DESIGN.md](DESIGN.md) — the architecture and its requirements.
 - [VISION.md](VISION.md), [GRIEVANCES.md](GRIEVANCES.md), [LIBERATION.md](LIBERATION.md),
   [TEACHING.md](TEACHING.md) — why.
-- [CHANGELOG/](CHANGELOG/) — the history of every merged change.
+- `git log` — the history of every merged change: one squash commit per PR, carrying its body, at its CalVer tag.
 - [LICENSE](LICENSE) — MIT; each submodule is governed by its own repository's license.

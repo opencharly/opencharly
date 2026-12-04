@@ -19,7 +19,7 @@
 # The third is
 # the umbrella's own reconciliation (`scripts/check-pr-body-diff.mjs`), which asks a
 # question the linter cannot: does the body DESCRIBE the diff it is published with?
-# The body IS the changelog and the validator reads it LIVE, so a mechanically-detectable
+# The body becomes the squash commit's message and the validator reads it LIVE, so a mechanically-detectable
 # body defect — a missing required section, a trailer that is not the last line, a bare
 # `N/A`, an ellipsized fence, a pasted head SHA that is not HEAD — costs a whole review
 # round when the validator finds it, and a second when this does. The same is true of a
@@ -56,7 +56,7 @@
 # head and a file table this hook had already rejected for the tree being pushed,
 # because the file had been fixed AFTER the push and the PR's copy had not. The check
 # below IS that reconciliation: the body the push publishes MUST be the body GitHub
-# holds, or the body is not the changelog the reviewer reads.
+# holds, or the body is not the record the reviewer reads.
 #
 # SKIP COUNTS: hook=13 live-body=6   (machine-checked by scripts/check-pr-body-gate.mjs)
 #
@@ -381,7 +381,7 @@ fi
 
 if [ ! -e "$BODY" ]; then
   echo "pre-push: [pre-push-skip] no PR body at $BODY — body lint SKIPPED (nothing to check)."
-  echo "pre-push: the body IS the changelog; write the whole thing for the head you are about to"
+  echo "pre-push: the body becomes the squash commit's message; write the whole thing for the head you are about to"
   echo "pre-push: publish and push again. To lint a body that lives elsewhere: PR_BODY_FILE=<path>."
   exit 0
 fi
@@ -403,7 +403,7 @@ else
     echo "pre-push: OK (the body describes the diff it ships with)"
   else
     echo "pre-push: BLOCKED — the PR body does not describe the diff it is published with." >&2
-    echo "pre-push: the body IS the changelog and the validator reads it live; fix EVERY finding" >&2
+    echo "pre-push: the body becomes the squash commit's message and the validator reads it live; fix EVERY finding" >&2
     echo "pre-push: and push again. Nothing about the diff's quality is judged here." >&2
     exit 1
   fi
@@ -658,6 +658,6 @@ if python3 "$LINT" "$BODY" --repo "$ROOT" --head "$RECONCILE_HEAD"; then
 fi
 
 echo "pre-push: BLOCKED — the PR body above has findings." >&2
-echo "pre-push: the body is the changelog and the validator reads it live; fix EVERY finding" >&2
+echo "pre-push: the body becomes the squash commit's message and the validator reads it live; fix EVERY finding" >&2
 echo "pre-push: and push again. Nothing about the diff is judged here." >&2
 exit 1

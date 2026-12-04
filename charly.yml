@@ -893,7 +893,7 @@ verify:
       # PR's first push had already retired. So the scan joins a wrap and keeps a sentence
       # boundary hard, and the self-test proves the wrapped form is EFFECTIVE — and that
       # every key is SOUND, because a key that cries wolf is a gate that gets switched off.
-      - check: the umbrella's own tracked tree carries no RETIRED claim form — the key set is COMMITTED, not written in a PR body, and the scan's unit is the CLAIM, which WRAPS (CHANGELOG/ is history, not a current claim)
+      - check: the umbrella's own tracked tree carries no RETIRED claim form — the key set is COMMITTED, not written in a PR body, and the scan's unit is the CLAIM, which WRAPS
         command: node scripts/check-retired-claims.mjs
         context: [runtime]
       - check: the retired-claim gate discriminates — every key turns the scan RED when injected into a COPY of a tracked file, and every qualified wording leaves it GREEN (fixtures)

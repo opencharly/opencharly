@@ -36,8 +36,7 @@
 //      list, because a list of files is itself a claim about a collection that grows —
 //      and it skips the gitlinks (another repo's content), the symlinks (another
 //      PATH's content — the umbrella's own `.dsh/skills/*` farm points into the
-//      corpus, which has its own gate) and `CHANGELOG/` (history is
-//      immutable, and a changelog entry may name any old version). A citation is a
+//      corpus, which has its own gate). A citation is a
 //      version literal on a line that NAMES plugin-task; a line naming a different
 //      module is not a citation of this one, so the plugin-candy example in the
 //      git-workflow skill is NOT flagged.
@@ -221,7 +220,6 @@ function scanCitations(rootDir, overrides = new Map()) {
   const out = [];
   const differing = differingFiles(rootDir);
   for (const rel of trackedFiles(rootDir)) {
-    if (rel.startsWith("CHANGELOG/")) continue; // history is immutable
     let text = overrides.get(rel);
     if (text === undefined) {
       text = contentOf(rootDir, rel, differing);
