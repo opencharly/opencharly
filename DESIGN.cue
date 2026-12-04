@@ -1059,6 +1059,11 @@ _permissionWord: [for w, _ in _permission {w}]
 }
 #PortRange: {from!: #Port, to!: #Port}
 _defaultPortRange: #PortRange & {from: 40000, to: 49999} // port_range where the local document sets none (§17.1)
+// When a cluster pulls a workload's image: each word's `native` is the cluster's own policy name,
+// which its generator writes (D-NAME-3).
+_pullPolicy: [#Word]: #NativeRow
+_pullPolicy: {always: {native: "Always"}, if_missing: {native: "IfNotPresent"}, never: {native: "Never"}} @vocab(core) // D-NAME-3
+_pullPolicyWord: [for w, _ in _pullPolicy {w}]
 // Where a cluster places a workload (D-DEP-1): every field is the workload's own, so a cluster's
 // `default:` can supply it where the workload names none (§14.5).
 #Placement: {
@@ -1066,7 +1071,7 @@ _defaultPortRange: #PortRange & {from: 40000, to: 49999} // port_range where the
 	node_selector?: {[#Name]: #Text}
 	priority?:      #Name
 	toleration?:    [...#Opaque] // S10: a toleration is a foreign Kubernetes payload, so its shape stays the owning system's
-	pull_policy?:   "Always" | "IfNotPresent" | "Never"
+	pull_policy?:   or(_pullPolicyWord)
 	pull_secret?:   [...#Name]
 	storage?:      #Name // the storage provisioner the workload's claims use
 	instancetype?:  #Name // a KubeVirt guest's instancetype
