@@ -145,7 +145,6 @@ verb:pipeline	plugin-pipeline/candy/plugin-pipeline/plugin.go	55-80	Invoke	25e01
 verb:port	plugin-port/candy/plugin-port/schema/port.cue	1-10	-	c43cf0991e3f1112
 verb:process	plugin-process/candy/plugin-process/schema/process.cue	1-6	-	fe1db44720836407
 verb:record	plugin-record/candy/plugin-record/schema/record.cue	1-40	#RecordInput	77c2f5e8a1717026
-verb:retention	plugin-clean/candy/plugin-clean/provider.go	30-70	invokeCleanCLI	3cac06fc93498057
 verb:service	plugin-service/candy/plugin-service/schema/service.cue	1-45	#ServiceInput	cd6330abac258762
 verb:transcode	plugin-media/candy/plugin-media/schema/transcode.cue	1-8	-	fe2d47559ccfdf36
 verb:tunnel	plugin-tunnel/candy/plugin-tunnel/schema/tunnel.cue	1-20	-	20355dbbffc8b2f2
