@@ -59,8 +59,7 @@
 // item is one claim.
 //
 // WHAT IS ASSERTED (--self-test must see each one go RED):
-//   R. No tracked file, except CHANGELOG/ (the record of what happened, not a current
-//      claim), contains any retired claim form. Every hit is a file and a line, and the
+//   R. No tracked file contains any retired claim form. Every hit is a file and a line, and the
 //      gate names it.
 //   K. Every pattern is EFFECTIVE: each of its INSTANCES — the concrete wordings that
 //      class has actually been written in — turns the scan RED when injected into a
@@ -91,7 +90,7 @@
 //   class's own list) and the DIFF-TOUCH WORDINGS (a diff condition beside a class
 //   verb) — each read over the same CLAIM STREAM the scan reads, from the key's OWN
 //   constants, over the SCOPE above (the umbrella's own tracked files, minus the key's
-//   own file and CHANGELOG/). A MEASURED figure in a comment is a CLAIM, and a claim
+//   own file). A MEASURED figure in a comment is a CLAIM, and a claim
 //   nobody can re-derive drifts: the tree grows under a moving reference. So the
 //   command that produced the figure is written down, and the figures are quoted
 //   against an immutable commit.
@@ -432,7 +431,7 @@ const PATTERNS = [
     instances: [
       // the retired legend clause — the umbrella's own evidence table's mechanism claim
       "the STAGED GITLINK this PR records (`git rev-parse --verify --quiet :<path>` from the index, `git ls-tree HEAD` fallback)",
-      // the retired wording in the changelog record of the read's own introduction
+      // the retired wording in the merge record of the read's own introduction
       "`staged_gitlink` reads the STAGED INDEX gitlink with `git rev-parse --verify --quiet :<path>` (the index entry)",
     ],
     counterInstances: [
@@ -972,9 +971,7 @@ function claimStream(text, isMarkdown) {
 /**
  * The scan: every retired claim class, in the tracked tree.
  *
- * Two paths are excluded, and both are exclusions of a DIRECTORY or a FILE, not of a
- * claim:
- *   - `CHANGELOG/` — a past release's gate output is HISTORY, not a current claim.
+ * One path is excluded, and it is an exclusion of a FILE, not of a claim:
  *   - THIS FILE — the patterns and their instances live here, so they are IN the tracked
  *     tree by construction. A gate that found itself would be a gate that can never be
  *     green, and the self-test proves every instance is effective against a COPY of a
@@ -983,7 +980,7 @@ function claimStream(text, isMarkdown) {
 function scan(dir) {
   const hits = [];
   for (const rel of trackedFiles(dir)) {
-    if (rel === SELF_REL || rel.startsWith("CHANGELOG/")) continue;
+    if (rel === SELF_REL) continue;
     const text = readTextFile(join(dir, rel));
     if (text === null) continue;
     const { stream, lineAt } = claimStream(text, /\.md$/i.test(rel));
@@ -1041,7 +1038,7 @@ function measure(dir) {
   const sites = [];
   const wordings = [];
   for (const rel of trackedFiles(dir)) {
-    if (rel === SELF_REL || rel.startsWith("CHANGELOG/")) continue;
+    if (rel === SELF_REL) continue;
     const text = readTextFile(join(dir, rel));
     if (text === null) continue;
     const { stream, lineAt } = claimStream(text, /\.md$/i.test(rel));

@@ -23,7 +23,7 @@ before it existed. This file is the convention it promises.
 | Philosophy, architecture, key rules | the root `AGENTS.md` |
 | How to use a command, layer property, image composition | the owning skill (`marketplace/<family>/skills/<name>/`) |
 | A single repo's user overview | that repo's `README.md` |
-| What changed, why, when | `CHANGELOG/` — history only |
+| What changed, why, when | each repo's `git log` — the squash commit of every merged PR, at its tag |
 
 The test is the reader, not the topic. If a session would load it to *do its job in one
 repo*, it is a skill or a README. If a session would load it to understand *what a programme
@@ -46,7 +46,7 @@ is trying to achieve and where it got to*, it belongs here.
 
 - **Current, not historical.** A programme document describes the world as it is and what is
   still open. When a programme finishes, its closing section says so and the document stays
-  as the record; its history belongs in the `CHANGELOG/` of the repos it landed in.
+  as the record; its history belongs in the `git log` of the repos it landed in.
 - **Update it where the work happens.** A programme document is edited by the session that
   moves the programme, in the same change that moves it, so it never trails the work.
 - **Corrections are explicit.** A record with a quiet edit in it is worse than one with a

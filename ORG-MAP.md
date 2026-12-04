@@ -113,7 +113,7 @@ a scannable index. Their themes:
 
 The vendored forks are gated like every other landing repo: the org's fork ruleset
 runs the same required `charly/pr-validator`, native auto-merge arms on PASS, and a
-merge mints a CalVer tag plus `CHANGELOG/<CalVer>.md`. Upstream sync runs through
+merge mints a CalVer tag at its squash commit. Upstream sync runs through
 `opencharly/.github`'s `sync-forks.yml` (the App token), never a user-token
 `gh repo sync`.
 

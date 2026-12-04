@@ -250,9 +250,8 @@ function armHeaderStatesTheRule() {
 /**
  * The umbrella's own TRACKED text files. The FILE SET is the library's — the
  * gitlink and symlink exclusions are the umbrella's one rule (C4) — and what this
- * gate adds is its OWN narrowing: `CHANGELOG/` is the record of what happened, not
- * a current claim, and this gate excludes ITSELF, because it must NAME the wording
- * it forbids.
+ * gate adds is its OWN narrowing: it excludes ITSELF, because it must NAME the
+ * wording it forbids.
  */
 function trackedTextFiles(tree) {
   let files;
@@ -262,14 +261,13 @@ function trackedTextFiles(tree) {
     fail(`the tracked set cannot be read from ${tree} — ${e.message}`);
     return [];
   }
-  return files.filter((rel) => rel !== SELF_REL && !rel.startsWith("CHANGELOG/"));
+  return files.filter((rel) => rel !== SELF_REL);
 }
 
 /**
  * A7 — the RETIRED rule's wording must be GONE from the umbrella's own tracked tree
- * (C6), with the two exceptions the scan itself makes, and states in its verdict: THIS
- * GATE, which must name the wording it forbids, and `CHANGELOG/`, which is the record
- * of what happened rather than a current claim. The old header promised the readers a
+ * (C6), with the one exception the scan itself makes, and states in its verdict: THIS
+ * GATE, which must name the wording it forbids. The old header promised the readers a
  * rule they did not both implement, and a promise is what made the disagreement
  * invisible: a reader that diverged from the prose was diverging from the ONE
  * description of the cap, so nothing but this gate could see it. The scan is
@@ -289,13 +287,13 @@ function armRetiredWordingGone() {
   if (hits.length) {
     fail(
       `the RETIRED rule's wording must be GONE from every tracked file except this gate, which names it in ` +
-        `order to forbid it, and except CHANGELOG/, which is the record of what happened — it survives at ` +
+        `order to forbid it — it survives at ` +
         `${hits.join(", ")}`,
     );
   } else {
     ok(
       `the RETIRED rule's wording is gone from every tracked file EXCEPT this gate — which names it in order ` +
-        `to forbid it — and except CHANGELOG/, which is the record of what happened ` +
+        `to forbid it ` +
         `(${rels.length} tracked file(s) scanned)`,
     );
   }

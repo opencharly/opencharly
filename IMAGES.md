@@ -20,7 +20,8 @@ The words this page relies on:
   (AGENTS.md, "Disposable-Only Autonomy").
 - **RDD7** and **RDD8** are two numbered sets of Risk Driven Development measurements
   (AGENTS.md, C2), and the code after the number names one measurement of the set. Their
-  records are not kept in this repository; `CHANGELOG/` names them.
+  records are not kept in this repository's tree; the merged pull requests that name them,
+  at tags `v2026.295.0411`, `v2026.295.0424` and `v2026.295.0932`, are in its history.
 
 Two boundaries, both deliberate:
 

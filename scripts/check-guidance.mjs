@@ -343,7 +343,7 @@ function selfTest() {
     fires("present-state", { ".agents/skills/x/SKILL.md": `Fine.\n${line}\n` }, /guidance describes what IS/, `present-state: ${what} is flagged`);
   }
   clean("present-state", { "README.md": 'Never write "was retired", `no longer`, or "TODO".\n\n```\n2026-01-01 measured on the bed\n```\n' }, "present-state: a MENTION (quoted, code span, fence) is not a use");
-  clean("present-state", { "CHANGELOG/2026.001.0000.md": "The sweep was retired on 2026-01-01.\n", "scripts/x.mjs": "// formerly\n" }, "present-state: CHANGELOG and code are outside the guidance set");
+  clean("present-state", { "notes/2026.001.0000.md": "The sweep was retired on 2026-01-01.\n", "scripts/x.mjs": "// formerly\n" }, "present-state: a non-guidance document and code are outside the guidance set");
 
   // skill-shape
   clean("skill-shape", good, "skill-shape: a conforming skill passes");
