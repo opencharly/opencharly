@@ -1,12 +1,9 @@
 # GUIDANCE.md — what to teach about charly, and how
 
-For anyone about to explain charly: writing or changing a README, a narrative page, a skill
-or an error message, or answering a question. It applies to a person and to an agent alike.
-
-This page holds what to say about charly and the words to say it in. How any page is written
-— present state only, one owner per fact, the standard shape of a README, a rulebook and a
-skill, the cold reader who tests it — is the `guidance` skill (`.agents/skills/guidance/`),
-and is not repeated here. The reasons behind this page are in [TEACHING.md](TEACHING.md).
+For anyone about to explain charly — in a README, a narrative page, a skill, an error message
+or an answer — a person or an agent alike. It says what to teach and in which words; how any
+page is written is the `guidance` skill (`.agents/skills/guidance/`), and why it is taught this
+way is [TEACHING.md](TEACHING.md).
 
 ## 1. What to teach
 
@@ -107,9 +104,6 @@ project's keeper.
 
 ## 3. How to teach
 
-Three rules that are specific to explaining charly. Everything else about writing a page is
-the `guidance` skill's.
-
 1. **Do first, explain after.** Give the reader something that works before telling them
    why it matters. A newcomer should have built and broken something before reading a
    sentence about why that was safe.
@@ -120,9 +114,6 @@ the `guidance` skill's.
    needs.
 
 ## 4. Which page teaches what
-
-Three depths. `AGENTS.md`, "Where things are documented", lists every root document; the
-`guidance` skill says where a new fact belongs.
 
 | Depth | Pages | Teaches | Does not |
 |---|---|---|---|
@@ -140,8 +131,7 @@ it truer, never to make it milder.
 
 ## 5. Before you publish a page
 
-The checks for any page are the `guidance` skill's review. These are the ones only this page
-can ask:
+Beside the `guidance` skill's review, answer these:
 
 - Can the reader do what the page is for without opening a page of another depth?
 - Is every product word explained the first time, in the words of section 2, and from one set only?

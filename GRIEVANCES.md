@@ -816,7 +816,6 @@ worst day costs a rebuild, so it can be handed over in full, to a colleague or t
 because the description carries its own proof, what one person learned about building it is
 something anyone can run, not a habit in one head.
 
-For where that leads, see [the vision](VISION.md). For why it is explained the way
-it is, see [TEACHING.md](TEACHING.md). For how it works, see
+For where that leads, see [the vision](VISION.md). For how it works, see
 [DESIGN.md](https://github.com/opencharly/opencharly/blob/main/DESIGN.md), the
 [skills index](https://github.com/opencharly/marketplace) or [opencharly.ai](https://opencharly.ai).

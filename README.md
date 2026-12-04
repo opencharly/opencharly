@@ -7,13 +7,13 @@
 You write **candies** — one concern each: a compiler, a desktop, a database, a browser —
 and stack them into a **box**, a recipe. `charly` builds that recipe into an image and runs it
 as a container, a VM, a Kubernetes workload or a host install; a box that is running is a
-**candybox**. Before anything real sees it, `charly` tests it on a **check bed**: a throwaway
-deploy, built to be tested and destroyed. Being wrong is cheap, because anything broken is
-rebuilt from its description instead of repaired by hand — and the same full CLI serves
-whoever is working, a person or an agent.
+**candybox**. Every candy carries its own acceptance test, its **plan**, and `charly` runs it on
+a **check bed** — a throwaway deploy, built to be tested and destroyed — before anything real
+sees the box. Being wrong costs a rebuild on any target marked `disposable: true`; on any other
+target, its keeper decides. One CLI serves a person and an agent alike.
 
-**One name.** `charly` is the tool, the factory that builds it — this repository — the way of
-working both are built for, and the name agents share when they work that way. A person keeps
+**One name.** charly is a way of working, the factory built for it — this repository — the
+tool the factory makes, and the name agents share when they work that way. A person keeps
 their own name.
 
 Why it exists: [GRIEVANCES.md](GRIEVANCES.md). Where it is going: [VISION.md](VISION.md).

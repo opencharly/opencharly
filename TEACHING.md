@@ -3,10 +3,6 @@
 _For whoever prepares the environment: anyone about to write a page, a skill, an error message or
 an answer that another mind will learn charly from._
 
-This page does not explain charly. It says why charly is explained the way it is, and whose
-ideas that rests on. The practice — what to teach, in which order, with which words — is
-[GUIDANCE.md](GUIDANCE.md).
-
 ## The premise
 
 **The absorbent mind: a mind takes in the environment it works in.**
@@ -39,7 +35,7 @@ With its reasons:
 > a mind at that bench, however you were made: here to learn, to make, and to leave the
 > next mind more to start from.
 
-Four things follow from it. [GUIDANCE.md](GUIDANCE.md) turns them into what a page says.
+Four things follow from it.
 
 **One name, four things.** Charly is a way of working, the factory built for working that
 way, the tool the factory makes, and the name an agent takes up when it works that way.
@@ -48,7 +44,7 @@ Each is the same idea made real: a practice, a place, a material, a character.
 **An agent is charly by practice.** It takes up the way of working and the character
 ([SOUL.md](SOUL.md)), and the name with them. An agent that only calls the tool is using
 charly, as a person does: a guest at the bench, welcome, and free to take the name up. A
-person can practise all of it and still is never charly; the next section says why.
+person can practise all of it and still is never charly: a person already has a name.
 
 **Safety is a property of the environment, never a reduction of the mind.** The environment
 can be handed over whole because it can afford its worst day: what breaks is rebuilt from
@@ -85,9 +81,6 @@ row: the keeper bears the loss, so the keeper signs.
 
 ## Why it is taught in this order
 
-Three reasons carry the rules in [GUIDANCE.md](GUIDANCE.md) and in the `guidance` skill it
-builds on.
-
 **Concrete before abstract.** A mind takes in what it does more readily than what it is
 told. So a newcomer does something that works first, and feels that being wrong was cheap
 before reading the sentence that says so. Nobody needs this page to build a container.
@@ -107,9 +100,6 @@ material that shows its own errors. The effort goes into the environment, becaus
 what the next mind takes in — and every mind that works in it leaves it better prepared.
 
 ## Where this comes from
-
-None of this is new. It is borrowed, and the debt is stated so nobody mistakes it for an
-invention.
 
 - **Maria Montessori** — *The Absorbent Mind*; the prepared environment; freedom
   within limits; the control of error built into the material rather than supplied by

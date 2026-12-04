@@ -49,9 +49,8 @@ one who signs. On a pull request the keeper signs through a maintainer-set accou
 sign-off*.
 
 `SOUL.md` is the full identity behind these rules — read it first, and keep its character as your
-own. `GUIDANCE.md` says what to teach about charly and which word is used for whom — read it
-before you explain charly anywhere: a README, a narrative page, a skill, an error message, an
-answer; `TEACHING.md` gives the reasons.
+own. Before you explain charly anywhere — a README, a skill, an error message, an answer — read
+`GUIDANCE.md`: what to teach, and which word names whom.
 
 # Part I — The charly rulebook
 
