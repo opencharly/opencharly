@@ -15,8 +15,12 @@
 //      rather than failed: a live variable that equals the rulebook at the umbrella's PREVIOUS
 //      `action-review` pin. That is the producer-first window — the pin has advanced to a merged
 //      rulebook and the variable has not yet been re-synced — so it is a re-sync
-//      pending, the way a `behind` pin passes and is reported. Any other difference (a second
-//      advance with no re-sync, a hand-edited variable, a drifted committed copy) still FAILS.
+//      pending, the way a `behind` pin passes and is reported. Its mirror is REPORTED too: a
+//      live variable that equals the rulebook at `action-review`'s current `main` (read through
+//      `gh`, like the variable). The producer merged and the variable was re-synced, but no
+//      pin wave (AGENTS.md Part II #3) has advanced the umbrella's pin yet: the pin is `behind`, which `verify`
+//      reports for a pin the change did not move. Any other difference (a second advance with
+//      no re-sync, a hand-edited variable, a drifted committed copy) still FAILS.
 //
 // A surface that is not checked out (`action-review/`, `marketplace/` in a session worktree)
 // SKIPS visibly; a silent pass is forbidden.
@@ -42,7 +46,7 @@ const fail = (m) => {
 };
 const ok = (m) => console.log(`  PASS  ${m}`);
 const skip = (m) => console.log(`  SKIP  ${m}`);
-const report = (m) => console.log(`  PASS  ${m} (REPORTED: re-sync pending)`);
+const report = (m, why) => console.log(`  PASS  ${m} (REPORTED: ${why})`);
 
 const CHECK_ID = "(?:S\\d|L\\d|C\\d+)";
 
@@ -76,12 +80,22 @@ export function promptIds(prompt) {
 
 /**
  * How the live variable relates to the committed rulebook: "equal"; "pending" when it equals
- * the rulebook at the previous `action-review` pin (the producer-first window); else "differs".
+ * the rulebook at the previous `action-review` pin (the producer-first window); "behind" when
+ * it equals the rulebook at `action-review`'s current `main` (the pin awaits the pin wave);
+ * else "differs".
  */
-export function judgeLive(live, committed, previous) {
+export function judgeLive(live, committed, previous, tip) {
   if (live === committed) return "equal";
   if (previous !== null && previous !== undefined && live === previous) return "pending";
+  if (tip !== null && tip !== undefined && live === tip) return "behind";
   return "differs";
+}
+
+/** The rulebook at `action-review`'s current `main`, read through `gh`; null when unreadable. */
+function producerTipPrompt() {
+  const r = spawnSync("gh", ["api", "repos/opencharly/action-review/contents/rulebook/rulebook.md", "--jq", ".content"], { encoding: "utf8" });
+  if (r.error || r.status !== 0) return null;
+  return Buffer.from(r.stdout.replace(/\s+/g, ""), "base64").toString("utf8").replace(/\n+$/, "");
 }
 
 const git = (cwd, args) => {
@@ -177,14 +191,27 @@ function check(dir) {
       const live = gh.stdout.replace(/\n+$/, "");
       const committedKey = prompt.replace(/\n+$/, "");
       const previous = live === committedKey ? null : previousPrompt(dir);
-      const verdict = judgeLive(live, committedKey, previous ? previous.prompt : null);
+      const tip = live === committedKey || (previous && live === previous.prompt) ? null : producerTipPrompt();
+      const verdict = judgeLive(live, committedKey, previous ? previous.prompt : null, tip);
       if (verdict === "equal") ok("the committed rulebook equals the live AI_REVIEW_PROMPT org variable");
       else if (verdict === "pending")
         report(
           `the live AI_REVIEW_PROMPT is the rulebook at the previous action-review pin ${previous.sha.slice(0, 12)}; ` +
             "set the org variable to the committed rulebook once this pin has merged",
+          "re-sync pending",
         );
-      else fail("the committed rulebook (action-review/rulebook/rulebook.md) differs from the live AI_REVIEW_PROMPT org variable, and from the rulebook at the previous action-review pin");
+      else if (verdict === "behind")
+        report(
+          "the live AI_REVIEW_PROMPT is the rulebook at action-review's current main, past the umbrella's pin; " +
+            "the pin is behind, and the pin wave (AGENTS.md Part II #3) advances it",
+          "ff pending",
+        );
+      else
+        fail(
+          "the committed rulebook (action-review/rulebook/rulebook.md) differs from the live AI_REVIEW_PROMPT org variable, " +
+            "and the live variable equals neither the rulebook at the previous action-review pin nor the rulebook at action-review's current main" +
+            (tip === null ? " (action-review main's rulebook could not be read through gh, so that comparison did not run)" : ""),
+        );
     }
   }
 }
@@ -226,11 +253,13 @@ function selfTest() {
   const judged = [
     ["live equals the committed rulebook", "B", "B", "A", "equal"],
     ["live is the previous pin's rulebook (re-sync pending)", "A", "B", "A", "pending"],
-    ["live is neither the committed nor the previous rulebook", "X", "B", "A", "differs"],
+    ["live is the producer's current rulebook, past the pin (pin behind)", "C", "B", "A", "behind", "C"],
+    ["live is neither the committed, the previous nor the producer's rulebook", "X", "B", "A", "differs", "C"],
     ["live differs and no previous pin is readable", "A", "B", null, "differs"],
+    ["live differs and the producer's rulebook is unreadable", "C", "B", "A", "differs", null],
   ];
-  for (const [name, live, committed, previous, want] of judged) {
-    const got = judgeLive(live, committed, previous);
+  for (const [name, live, committed, previous, want, tip = null] of judged) {
+    const got = judgeLive(live, committed, previous, tip);
     if (got === want) console.log(`  PASS  self-test '${name}' is ${want}`);
     else {
       bad += 1;

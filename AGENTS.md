@@ -207,7 +207,8 @@ push (`/charly-internals:git-workflow`, "The pre-validator self-audit"). A BLOCK
 obligation this rulebook does not state is a C1 rulebook defect. `scripts/check-validator-rule-map.mjs`
 (in `charly task verify`) keeps this table's ids in step with the committed rulebook's ids and
 every skill a row cites with the corpus; it REPORTS a live `AI_REVIEW_PROMPT` that lags the
-committed copy as a re-sync pending.
+committed copy as a re-sync pending, and one that is ahead of the `action-review` pin, at that
+repo's `main`, as a behind pin for the pin wave (Part II #3).
 
 | Check | Verifies | Enforces | Full criteria |
 |---|---|---|---|
