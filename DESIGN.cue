@@ -1459,12 +1459,13 @@ _pluginMethodWord: [for w, _ in _pluginMethod {w}]
 	method!: {for w, _ in _role {(w)?: {[#KeyWord]: [...or(_roleMethod[w])] & list.UniqueItems()}}}
 }
 
-// D-PROTO-8: every call carries its deadline.
+// D-PROTO-8: every call carries its deadline, and the grace its cancellation allows.
 #CallHeader: {
 	call_id!:  #CallId
 	key!:      #Key
 	project!:  #Digest
 	deadline!: #Duration
+	grace:     #Duration | *"10s"
 }
 #RequestFields: {header!: #CallHeader}
 #CallFields: {call_id!: #CallId}
