@@ -125,6 +125,7 @@ if (argv.includes("--self-test")) {
     ["the inbox shows the validator's verdicts", "scripts/gh/lib/owned.ts", (s) => s.replace("if (c.login === VALIDATOR_AUTHOR) continue;", "")],
     ["an addressed comment is not put first", "scripts/gh/lib/owned.ts", (s) => s.replace('addressed: me.agent !== "" && to === me.agent,', "addressed: false,")],
     ["closeout ignores an issue left open", "scripts/gh/lib/owned.ts", (s) => s.replace('if (iss.state === "open") out.push({ key: iss.key, what: "issue-open"', 'if (false) out.push({ key: iss.key, what: "issue-open"')],
+    ["closeout owes a RESOLVED on an issue closed before the PR existed", "scripts/gh/lib/owned.ts", (s) => s.replace("if (iss.state !== \"open\" && iss.closedEpoch > 0 && iss.closedEpoch < pr.createdEpoch) continue;", "")],
     ["closeout ignores a missing RESOLVED", "scripts/gh/lib/owned.ts", (s) => s.replace('if (!resolved) out.push(', "if (false) out.push(")],
     ["closeout ignores a remote branch left", "scripts/gh/lib/owned.ts", (s) => s.replace('if (pr.headBranch) out.push(', "if (false) out.push(")],
     ["closeout judges a peer's merged PR", "scripts/gh/lib/owned.ts", (s) => s.replace("if (!pr.isPr || !isMine(footerOf(pr.body), me)) continue;", "if (!pr.isPr) continue;")],
@@ -789,7 +790,7 @@ try {
   const cm = (id, body, at = "2026-01-01T00:00:00Z", login = "tester") => ({ databaseId: id, author: { login }, body, createdAt: at });
   const node = (type, number, o = {}) => ({
     __typename: type, number, title: o.title ?? `t${number}`, body: o.body ?? "", state: o.state ?? "OPEN", merged: !!o.merged,
-    createdAt: o.createdAt ?? "2026-01-01T00:00:00Z", updatedAt: o.updatedAt ?? new Date().toISOString(),
+    createdAt: o.createdAt ?? "2026-01-01T00:00:00Z", updatedAt: o.updatedAt ?? new Date().toISOString(), closedAt: o.closedAt ?? null,
     author: { login: "tester" }, repository: { nameWithOwner: "acme/widget" },
     assignees: { nodes: (o.assignees ?? []).map((login) => ({ login })) }, labels: { nodes: [] },
     comments: { nodes: o.comments ?? [] },
@@ -866,7 +867,10 @@ try {
   // closeout — what a merged PR of this session still owes
   const stillOpen = node("Issue", 30, { comments: [] });
   const resolvedIssue = node("Issue", 31, { state: "CLOSED", comments: [cm(11, `RESOLVED\n\nmerged in #40\n\n${mineF}`)] });
-  const landed = node("PullRequest", 40, { merged: true, state: "MERGED", body: `x\n\n${mineF}`, closes: [stillOpen, resolvedIssue], headRef: "feat/landed" });
+  // GitHub links an issue a closing keyword precedes even when it closed long before ("the closed #33").
+  const closedBefore = node("Issue", 33, { state: "CLOSED", closedAt: "2025-06-01T00:00:00Z" });
+  const closedByPr = node("Issue", 34, { state: "CLOSED", closedAt: "2026-02-01T00:00:00Z" });
+  const landed = node("PullRequest", 40, { merged: true, state: "MERGED", body: `x\n\n${mineF}`, closes: [stillOpen, resolvedIssue, closedBefore, closedByPr], headRef: "feat/landed" });
   const peerLanded = node("PullRequest", 41, { merged: true, state: "MERGED", body: `x\n\n${peerF}`, closes: [node("Issue", 32, {})], headRef: "feat/peer" });
   search = (q) => (/is:merged/.test(q) ? [landed, peerLanded] : [handed]);
   r = await cli(["closeout", "--check", ...meArgs]);
@@ -876,8 +880,9 @@ try {
       /^CLOSE-OUT  acme\/widget#30  issue-open  resolved by merged acme\/widget#40 but still open/m.test(r.out) &&
       /^CLOSE-OUT  acme\/widget#30  resolved-missing/m.test(r.out) &&
       /^CLOSE-OUT  acme\/widget#12  still-assigned/m.test(r.out) &&
-      !/#31|#32|#41/.test(r.out) && /charly task prune/.test(r.out),
-    "closeout --check names an issue left open, a missing RESOLVED, a remote branch left, and a released issue still assigned — and nothing of a peer's",
+      /^CLOSE-OUT  acme\/widget#34  resolved-missing/m.test(r.out) &&
+      !/#31|#32|#33|#41/.test(r.out) && /charly task prune/.test(r.out),
+    "closeout --check names an issue left open, a missing RESOLVED, a remote branch left, and a released issue still assigned — and nothing of a peer's, nor an issue closed before the PR existed",
   );
   expect(/is:pr is:merged "slug-x" in:body merged:>=\d{4}-\d{2}-\d{2}/.test(searches.find((q) => /is:merged/.test(q)) ?? ""), "closeout reads the recently merged pull requests whose body names this session");
   search = (q) => (/is:merged/.test(q) ? [node("PullRequest", 40, { merged: true, state: "MERGED", body: `x\n\n${mineF}`, closes: [resolvedIssue] })] : []);
