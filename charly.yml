@@ -45,7 +45,7 @@ import:
     # opencharly/pod-kde-vnc — the kde-vnc POD: the `kde-vnc` image (base `pod-cdi.pod-cdi`)
     # serving a fullscreen GPU-accelerated KDE Plasma over VNC, and its bed
     # `kde-vnc.check-kde-vnc-pod`. Restored after umbrella#1295 retired the desktop closure:
-    # the operator's 2026-11-26 decision was to keep building on it, so the import and the
+    # the project keeper's 2026-11-26 decision was to keep building on it, so the import and the
     # submodules come back. The namespace is THIS key; the version rides the GITLINK.
     - kde-vnc: ./pod-kde-vnc
     # opencharly/pod-kde-vnc-cdp — the KDE-over-VNC desktop WITH the org's full CDP surface: the
@@ -487,8 +487,8 @@ init:
     dir: .
     plan:
       - run: materialize the umbrella's submodules
-        # The MODE arrives in the OPERATOR'S ENVIRONMENT, and the script reads
-        # it — this command text carries NO operator value at all, which is the
+        # The MODE arrives in the CALLER'S ENVIRONMENT, and the script reads
+        # it — this command text carries NO caller-supplied value at all, which is the
         # whole point. Measured, not assumed:
         #   - the plan runner substitutes an UPPER-CASE param's VALUE into the
         #     command TEXT, and the shell then PARSES that text, so a param
@@ -512,7 +512,7 @@ init:
         #     environment would therefore be a silent no-op, not a read.
         # An ENVIRONMENT value is DATA: the shell never re-parses the result of
         # a parameter expansion, so the value cannot become source. The step
-        # inherits the operator's environment (measured), and the script owns
+        # inherits the caller's environment (measured), and the script owns
         # the mode, the comma-split and the validation of every path against
         # the declared set (an undeclared path fails loud).
         command: bash scripts/init-submodules.sh
@@ -632,7 +632,7 @@ verify:
       # is fixed AT ITS OWNER, and this task still re-composes nothing — one verb, one
       # composition, which is what produced the contradictory counts.
       # CURRENCY RUNS FIRST, AND FAILS ONLY ON THE PINS THIS CHANGE MOVES (opencharly/opencharly#1417,
-      # the operator's decision 2026-12-03). It is the one step whose verdict a merge ANYWHERE in the
+      # the project keeper's decision 2026-12-03). It is the one step whose verdict a merge ANYWHERE in the
       # org can change, so it runs first, before the ~10-minute consistency audit; and a pin the
       # change did not move since its merge base with `origin/main` is REPORTED when it is behind,
       # never failed — the org moving on during a gate is the pin wave's job (a pin wave MOVES its
@@ -685,7 +685,7 @@ verify:
           # message, same exit status — and it gains one property a serial loop
           # could not have: a parallel run cannot stop at the first mismatch without
           # losing the rest, so EVERY mismatching path is named.
-          # The parallelism is an OPERATOR value, and it travels in the ENVIRONMENT, never
+          # The parallelism is a CALLER'S value, and it travels in the ENVIRONMENT, never
           # in this text. The plan runner expands a braced reference in a command's text
           # against the task's merged env (kit.ExpandOpVars), so a braced read HERE is
           # CLAIMED by the runner — and an unresolvable one does not fail the step, it
@@ -856,6 +856,7 @@ verify:
       - check: the gh-tools gate discriminates — each mutation of the toolset turns it RED
         command: node scripts/check-gh-tools.mjs --self-test
         context: [runtime]
+        timeout: 10m
       - check: the PR-watch plugin's pure logic + its shipped (uncommented) SDK delivery primitives
         command: node scripts/check-pr-watch.mjs
         context: [runtime]
@@ -1165,7 +1166,7 @@ guidance-audit:
 # imported namespace (select defaults to '*'), runs them at `lanes` parallelism,
 # serializes exclusive-resource token groups (auto-derived from each bed's own
 # requires_exclusive:/requires_shared:), refuses host-local beds (they mutate the
-# operator workstation), and aggregates honest exit codes.
+# host they run on), and aggregates honest exit codes.
 #
 # `charly check-roster` is a FLAT kind served by candy/plugin-check (compiled into
 # the charly binary). Run it with a charly binary that carries this cutover:

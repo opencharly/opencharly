@@ -307,7 +307,7 @@ rulebook's "never by hook regexes".
   `delete_branch_on_merge`). Sweep leftovers: `git branch --merged main` → delete
   local; `git fetch --prune` drops remote-tracking refs deleted upstream. **Only
   ever delete branches confirmed `--merged`**; never `-D` an unmerged/abandoned
-  branch without operator confirmation — it may hold unlanded work.
+  branch without the project keeper's confirmation — it may hold unlanded work.
 - **The mechanical reaper — `charly task prune`.** The per-session close-out
   above is PROSE an agent self-enforces, and it is NOT executed when a session is
   auto-closed at the validator's block threshold, when a fix lands on a NEW
@@ -374,7 +374,7 @@ checkouts stay DETACHED at their recorded gitlinks.
    remove it.
 3. Delete the local branch ONLY if merged: `git branch --merged main` must list
    it, then `git branch -d feat/<slug>`. NEVER `-D` an unmerged/abandoned
-   branch without operator sign-off — it may hold unlanded work.
+   branch without the keeper's confirmation — it may hold unlanded work.
    `delete_branch_on_merge` already deleted the REMOTE branch;
    `git fetch --prune` drops the stale remote-tracking ref.
 4. Fast-forward the local default branch (`main`) ONLY: `git fetch origin

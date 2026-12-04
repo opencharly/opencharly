@@ -30,7 +30,7 @@
 //      parses it, so a task parameter's value becomes shell code (measured: a param
 //      carrying `$(touch /tmp/marker)` created the marker). A value in a command's TEXT is
 //      SOURCE; a value in the process ENVIRONMENT is DATA.
-// So the only channel a command step has for an operator's value is the environment, and
+// So the only channel a command step has for a caller's value is the environment, and
 // it is read with a BARE `$NAME` — the shell expands it at run time, out of the process
 // environment, and the expander never sees it.
 //

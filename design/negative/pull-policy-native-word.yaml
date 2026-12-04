@@ -1,0 +1,4 @@
+# rule: D-NAME-3
+# def: #Placement
+# expect: pull_policy: conflicting values "if_missing" and "IfNotPresent"
+pull_policy: IfNotPresent

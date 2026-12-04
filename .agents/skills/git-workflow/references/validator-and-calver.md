@@ -27,7 +27,7 @@ outside contributors alike. There is no direct-merge fast path.
 self-contained handoff as transient spawn context. It is never recorded as an
 author-worktree artifact.** It names the PR, literal
 superproject and target paths, current target protected-base and PR-head SHAs,
-protected-policy object SHA, complete repository/gitlink map, clean status, operator
+protected-policy object SHA, complete repository/gitlink map, clean status, the project keeper's
 constraints, required approval categories, and mutation limits. For a submodule PR, the
 target protected base and superproject gitlink remain separate objects; do not validate
 one by guessing from the other.
@@ -125,10 +125,10 @@ status exists — never `gh pr merge --admin`, never a force-push, never editing
 **An agent cannot apply the `autoMode.allow` grant itself.** Writing one's own
 permission-weakening config trips the classifier's **Self-Modification** block, and that
 block does not clear even on explicit in-chat user authorization (proven: the `autoMode`
-edit was denied immediately after the operator authorized it). This is the security
+edit was denied immediately after the keeper authorized it). This is the security
 guarantee that makes `autoMode` trustworthy — merge authority can be granted only by a
 human editing the settings file hands-on (or an admin via managed settings). The agent's
-job is to hand the operator the exact rule to paste.
+job is to hand the keeper the exact rule to paste.
 
 **Two rooting/poison consequences remain load-bearing (about the status POST):**
 
@@ -148,9 +148,9 @@ job is to hand the operator the exact rule to paste.
 
 **Operational consequence for the autonomous loop.** A validator (or the main session)
 can always do everything up to the merge — validate, and post the `success` status
-(cleared by `permissions.allow`). The merge lands autonomously only when the operator's
+(cleared by `permissions.allow`). The merge lands autonomously only when the keeper's
 `autoMode.allow` rule is in effect (or, non-durably, under fresh in-context user consent).
-Absent the rule, the operator completes the merge (`gh pr merge <n> --repo <r> --squash
+Absent the rule, the keeper completes the merge (`gh pr merge <n> --repo <r> --squash
 --delete-branch` — the status is already green) or the main session does under fresh
 consent. Posting a `failure` status never trips Self-Approval (it marks nothing passed),
 so a FAIL verdict always goes through. Never `--admin`; never `--auto` (the classifier
@@ -163,7 +163,7 @@ identity guarantee.
 superproject.** The status-post half of the loop depends on the standing
 `permissions.allow` rules in the superproject's `.claude/settings.json` — committed
 there, so a whole team inherits them and the `success` POST is autonomous by default
-(the merge half additionally needs the operator's `autoMode.allow` rule — the two-gate
+(the merge half additionally needs the keeper's `autoMode.allow` rule — the two-gate
 model above). Claude Code resolves `.claude/settings.json` from the agent's project root,
 which is its working directory. A validator told to work *inside* `marketplace/` or `sdk/`
 roots in that submodule — which ships no `.claude/` — and therefore silently loads no
@@ -185,7 +185,7 @@ independently of project root; the scope-of-validity note below). So:
 rooted in the superproject posted `success` with zero denials. Scope was the entire cause
 of the status-post denial (the merge is the separate Merge-Without-Review gate above).
 **Scope of validity:** the denial reproduces only when no
-user/managed-level grant covers the action — user-level settings (e.g. the operator's
+user/managed-level grant covers the action — user-level settings (e.g. the keeper's
 `autoMode.allow` rule) apply independently of project root, and a submodule-rooted
 validator under that rule posted `success` and merged with zero denials. Superproject
 rooting remains the rule (project-level rules, the AGENTS.md hierarchy, and transcript
@@ -341,7 +341,7 @@ A FAIL is a return-to-implementation signal, not a stopping point:
 ### Replacing a PR or an ISSUE — always comment on the OLD one
 
 Whenever you REPLACE a PR or an issue with a new one — an auto-closed PR picked up
-again (the gate auto-closes after N consecutive BLOCK rounds, or the operator
+again (the gate auto-closes after N consecutive BLOCK rounds, or a person
 closes it), a re-scoped or split issue, a superseded or re-filed issue/PR — you
 MUST post a comment on the OLD one that **references the new one** (its
 number/URL) and states what it supersedes. The old thread is a durable, public

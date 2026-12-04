@@ -3,7 +3,7 @@
 > **Status: normative.** This document and its schema `DESIGN.cue` define how charly, its
 > contract module `spec`, its author library `sdk`, every plugin and every candy repository work.
 > Code, configuration or documentation that diverges from them is a defect. A deviation amends
-> them first, with operator sign-off.
+> them first, with a maintainer sign-off.
 >
 > Requirements carry stable IDs (`D-<AREA>-<n>`); every sentence of a requirement is binding. A
 > rule is stated in exactly one place; other places cite its ID.
@@ -22,9 +22,20 @@ to core.
 
 The first-party plugins are one instance of that architecture: they compose **candies** into
 **boxes**, build boxes into **artifacts**, bring them to life as **deployments** (pods, VMs,
-Kubernetes clusters, configured hosts and devices), and prove each result with the **checks** its
+Kubernetes clusters, configured hosts and agent workloads), and prove each result with the **checks** its
 candies carry. Every example in this document uses a first-party word; none of them is a rule
 about that word.
+
+This document specifies the software and the documents it reads, as they must be when the work is
+done; the shipped tool does not implement every part of it. Its words are the registry of §2, which
+is stricter than the product README, the description of the shipped tool: where the README uses
+another word for one of these terms, that word usually stands under "Not" in §2, beside the term
+that replaces it. The name charly also stands for a way of working, for the factory that builds this software
+and for the agents that work that way ([`GUIDANCE.md`](GUIDANCE.md)); none of that is specified
+here. Where a requirement turns on who answers for something, the word is **keeper**: whoever is
+responsible for a project, a host or a deployment — they set it up, they decide what may be done
+to it, and the loss is theirs if it breaks. Each use says what is kept: the design, a project, a
+host, a cluster.
 
 The document follows the architecture. **Part I** is the plugin architecture: what core is, what a
 plugin is, how the two talk, how plugins reach each other, how a plugin is built and declared, and
@@ -133,7 +144,7 @@ forms included). A registered term has one meaning; a second meaning gets its ow
 | **step** | one entry of a `step:` list: one intent, its verb, modifiers | plan, feature |
 | **intent** | a step's kind of work: `run`, `check`, `harness_run`, `harness_check` | — |
 | **pipeline** | a `pipeline` node: the one workflow kind, a named set of stages run in the host venue (§15.1) | task |
-| **stage** | one entry of a pipeline: steps, another pipeline, deployments to check, candies to check, or a question to the operator | — |
+| **stage** | one entry of a pipeline: steps, another pipeline, deployments to check, candies to check, or a question to the project's keeper | — |
 | **phase** | what a check observes: `artifact` (the built artifact, in an instance that runs nothing), `ready` (a realized deployment, as the readiness condition its realization waits on, D-LAW-5) or `deployment` (a realized deployment once it is ready) (§16.5) | — |
 | **verb** | the operation a step performs or observes: a **fact verb** (`command`, `file`, …) or a **protocol verb** (`http`, `display`, …) (§23) | probe |
 | **operation** | one of a multi-operation verb's choices (`kube: {node: …}`) | — |
@@ -183,7 +194,7 @@ forms included). A registered term has one meaning; a second meaning gets its ow
 
 ## 3. Core, sdk, spec and plugins
 
-charly is made of the kinds of module below, and each has one job:
+OpenCharly is made of the kinds of module below, and each has one job:
 
 - **`spec`** is the contract: the CUE definitions of the document envelope, the protocol, the IR,
   persisted state and the label contract, and the Go generated from them. It holds no mechanism.
@@ -629,7 +640,7 @@ search-pod:
         description: The search agent as a pod, with its key and a verbose log.
         from: search-box
         provide:
-            env: {OPENAI_API_KEY: {value: from-the-operator}, SEARCH_LOG_LEVEL: {value: debug}}
+            env: {OPENAI_API_KEY: {value: from-the-keeper}, SEARCH_LOG_LEVEL: {value: debug}}
         disposable: true
 ```
 
@@ -1437,7 +1448,7 @@ release:
 
 | ID | Requirement |
 |---|---|
-| D-FLOW-1 | A pipeline is a named set of stages run in the host venue, ordered by `after:`. A stage does exactly one thing (`#StageAlt`) — runs steps, runs another pipeline, realizes deployments and runs their checks, checks candies on their check instances (D-CHK-3), or asks the operator — and may run once per item of the list a parameter holds (`lane:`), with at most `concurrency:` lanes or deployments at once. A stage's steps observe the host venue, so their checks are deployment checks (§16.5). A pipeline's parameters are its needs and uses (§8). A stage's condition is a matcher per parameter (`when:`), never an expression; a gate over deployments, an agent loop over a run and an approval are stages, never fields of their own. That one runner is what a declared `schedule:` fires: a due `cron:` starts `charly pipeline run <name>`, never a second runner or engine, and maintaining the schedule is CLI maintenance. An ask is a stage whose answer is part of the flow (D-FLOW-3). |
+| D-FLOW-1 | A pipeline is a named set of stages run in the host venue, ordered by `after:`. A stage does exactly one thing (`#StageAlt`) — runs steps, runs another pipeline, realizes deployments and runs their checks, checks candies on their check instances (D-CHK-3), or asks the project's keeper — and may run once per item of the list a parameter holds (`lane:`), with at most `concurrency:` lanes or deployments at once. A stage's steps observe the host venue, so their checks are deployment checks (§16.5). A pipeline's parameters are its needs and uses (§8). A stage's condition is a matcher per parameter (`when:`), never an expression; a gate over deployments, an agent loop over a run and an approval are stages, never fields of their own. That one runner is what a declared `schedule:` fires: a due `cron:` starts `charly pipeline run <name>`, never a second runner or engine, and maintaining the schedule is CLI maintenance. An ask is a stage whose answer is part of the flow (D-FLOW-3). |
 | D-FLOW-2 | A stage's `attempt:` is a declared, bounded count and the only repetition of a stage; it never repeats a failed plugin call (D-PROTO-7) and is never blind (D-LAW-5). |
 | D-FLOW-3 | An ask is answered. `#StageAsk` carries an answer channel (`#Answer`): the response contract (`expect:`, a matcher, D-VERB-3) a response must satisfy to be `granted`, and the outcome that applies when nobody answers (`unanswered:`, `refused` by default). A run that reaches an ask waits in `paused`; `charly pipeline resume <name>` supplies the answer, which settles the gate on one of `_answer`'s outcome words — `granted` carries the run on, `refused` and `cancelled` fail the stage under its `on_error:`. `paused` is a state, never a `transition` target, because a run is paused by asking and resumes by answering; `resume` answers a gate and is never a step verb (D-VERB-1). |
 
@@ -1465,7 +1476,7 @@ release:
 | `service` | services by name |
 | `user` | users by name |
 | `mount` | mount points by name, each with its guest `path`, the `lease` mode a writer takes, whether this box writes it, and how its volume is filled (`pull`) (D-VOL-1) |
-| `export` | files a deployment hands back to the operator, by name |
+| `export` | files a deployment hands back to the host that runs charly, by name |
 | `module` | makes the candy a plugin (§4.1) |
 | `packaging` | native-package metadata for charly's own packages, owned by the operations plugin. It declares only the packages core needs, and one `variant` per package of the family, which names the plugins it ships (`plugin`) and the plugins it needs without shipping them (`depend`) (D-CANDY-6) |
 | `default` | what applies to the deployments made from a box that composes this candy, where they name nothing (§14.5) |
@@ -1895,9 +1906,8 @@ The instance of an entry `<entry>` is the node `check-<entry>`, generated as if 
 `<run>` is the run's own deadline. `check-` is a reserved prefix: no top-level name a document writes
 starts with it (D-NAME-2), so a check instance never shares an identity, a foreign name (D-NEST-4) or
 an implicit volume with a node a document writes, and its name stays a valid DNS label wherever the
-foreign name lands. The hand-written `check-*` deployments repositories carry today are retired by the
-check-instance migration (`charly migrate`, #1391): each becomes an `on:` entry of the candy it
-checks, naming the deployment or box it ran.
+foreign name lands. `charly migrate` turns a hand-written `check-*` deployment into an `on:` entry of
+the candy it checks, naming the deployment or box it ran.
 
 <!-- example: check-instances uses-context -->
 ```yaml
@@ -1980,7 +1990,7 @@ Every deployment kind takes these fields:
 | `from` | the box or source it runs, or the deployment it is an instance of (D-DEP-9) |
 | `publish` | the host side of each provided `endpoint` it publishes, by the endpoint's name: a pinned `port`, `auto`, or none to derive one, and the `address` (D-VAL-13, D-PUB-1) |
 | `mount` | how it mounts each volume: a declared mount point or any name with its own `path`, onto a named `volume` node or an implicit inner one (§17.8) |
-| `placement` | where a cluster it is a guest of places it — namespace, node selector, priority, tolerations, pull policy and secrets, storage, KubeVirt instancetype and preference; the cluster's `default:` applies where it names none (D-DEP-1) |
+| `placement` | where a cluster it is a guest of places it — namespace, node selector, priority, tolerations, pull policy (`always`, `if_missing` or `never`, each written for the cluster as its own policy name, D-NAME-3) and secrets, storage, KubeVirt instancetype and preference; the cluster's `default:` applies where it names none (D-DEP-1) |
 | `config` | what the **bound** driver's plugin understands — a domain definition, a machine type, a firmware (D-HW-5, S10). It is the one open field: this document never types it, it never names a driver (D-DRV-2), and it never restates a grant or a size (D-HW-4) |
 
 Sizing is a need (§8): `cpu: {core: {count: 2}}`, `memory: {ram: {size: 2Gi}}`,
@@ -2402,7 +2412,7 @@ kind-workload:
         kubeconfig: $CHARLY_DATA_HOME/kube/demo.kubeconfig
         kubevirt: {enabled: true, cdi: true, emulation: false}
         default:
-            placement: {namespace: demo, pull_policy: IfNotPresent, pull_secret: [lab-registry], priority: batch, node_selector: {os: linux}, toleration: [{key: dedicated, operator: Equal, value: lab, effect: NoSchedule}]}
+            placement: {namespace: demo, pull_policy: if_missing, pull_secret: [lab-registry], priority: batch, node_selector: {os: linux}, toleration: [{key: dedicated, operator: Equal, value: lab, effect: NoSchedule}]}
         label: {team: lab}
         annotation: {owner: charly}
         disposable: true
@@ -2916,15 +2926,15 @@ charly deploy add hello-vm-next     # realizes and captures hello-vm first if ne
 
 | ID | Requirement |
 |---|---|
-| D-STORE-1 | The roots, resolved by ONE resolver on the contract surface — `spec/storeroot`, so the plugin host and every plugin it serves resolve the same trees from the same code, with `sdk/storekit` re-exporting it as its own API — configuration `$XDG_CONFIG_HOME/charly` with search path `$XDG_CONFIG_DIRS/charly`, data `$XDG_DATA_HOME/charly` with search path `$XDG_DATA_DIRS/charly`, state `$XDG_STATE_HOME/charly`, cache `$XDG_CACHE_HOME/charly` (the compatibility override `CHARLY_CACHE_DIR`, used verbatim), runtime `$XDG_RUNTIME_DIR/charly`. It implements the XDG Base Directory semantics of `github.com/adrg/xdg`; an empty or relative XDG variable takes the specification's default, and an unset `XDG_RUNTIME_DIR` falls back to the state root. Each XDG input has a charly-only override — `CHARLY_CONFIG_HOME`, `CHARLY_CONFIG_DIRS`, `CHARLY_DATA_HOME`, `CHARLY_DATA_DIRS`, `CHARLY_STATE_HOME`, `CHARLY_CACHE_HOME` and `CHARLY_RUNTIME_DIR` — which takes precedence for charly over its XDG input. The `CHARLY_*_HOME` and `CHARLY_*_DIR` overrides name a COMPLETE charly root (an absolute path, not an XDG base); the `CHARLY_*_DIRS` overrides name a colon-separated list of COMPLETE charly directories (not XDG bases). A relative or empty value is invalid and is ignored, so the XDG input's default applies; when both cache overrides are set, `CHARLY_CACHE_HOME` wins. It additionally keeps the operator's `CHARLY_REPO_CACHE` (operator direction, 2026-11-20 — no CHARLY_ variable is dropped): when set, it names the remote-repo `repos` directory verbatim; it is a path-naming compatibility override, never a root override, and it never moves any other root. |
-| D-STORE-2 | The local document's host fields hold only what the user sets — one driver per subsystem (D-DRV-1), the leasable host resources (D-HW-4), the project-less `plugin:` list, whether the OS packages a plugin needs may be installed on the host (D-STORE-9), and each plugin's own section — under its own schema: the build plugin's `#BuildSection` (D-STORE-15) and the operations plugin's `#OperationsSection` (D-STORE-16) among them. |
+| D-STORE-1 | The roots, resolved by ONE resolver on the contract surface — `spec/storeroot`, so the plugin host and every plugin it serves resolve the same trees from the same code, with `sdk/storekit` re-exporting it as its own API — configuration `$XDG_CONFIG_HOME/charly` with search path `$XDG_CONFIG_DIRS/charly`, data `$XDG_DATA_HOME/charly` with search path `$XDG_DATA_DIRS/charly`, state `$XDG_STATE_HOME/charly`, cache `$XDG_CACHE_HOME/charly` (the compatibility override `CHARLY_CACHE_DIR`, used verbatim), runtime `$XDG_RUNTIME_DIR/charly`. It implements the XDG Base Directory semantics of `github.com/adrg/xdg`; an empty or relative XDG variable takes the specification's default, and an unset `XDG_RUNTIME_DIR` falls back to the state root. Each XDG input has a charly-only override — `CHARLY_CONFIG_HOME`, `CHARLY_CONFIG_DIRS`, `CHARLY_DATA_HOME`, `CHARLY_DATA_DIRS`, `CHARLY_STATE_HOME`, `CHARLY_CACHE_HOME` and `CHARLY_RUNTIME_DIR` — which takes precedence for charly over its XDG input. The `CHARLY_*_HOME` and `CHARLY_*_DIR` overrides name a COMPLETE charly root (an absolute path, not an XDG base); the `CHARLY_*_DIRS` overrides name a colon-separated list of COMPLETE charly directories (not XDG bases). A relative or empty value is invalid and is ignored, so the XDG input's default applies; when both cache overrides are set, `CHARLY_CACHE_HOME` wins. It additionally honours `CHARLY_REPO_CACHE` (decided by the design's keeper, 2026-11-20 — no CHARLY_ variable is dropped): when set, it names the remote-repo `repos` directory verbatim; it is a path-naming compatibility override, never a root override, and it never moves any other root. |
+| D-STORE-2 | The local document's host fields hold only what the host's keeper sets — one driver per subsystem (D-DRV-1), the leasable host resources (D-HW-4), the project-less `plugin:` list, whether the OS packages a plugin needs may be installed on the host (D-STORE-9), and each plugin's own section — under its own schema: the build plugin's `#BuildSection` (D-STORE-15) and the operations plugin's `#OperationsSection` (D-STORE-16) among them. |
 | D-STORE-3 | One content-addressed store holds every cached item: fetched repositories, CUE modules, plugin binaries, load results and artifacts. Its on-disk form IS an OCI Image Layout, and no other on-disk cache format exists: a store tree is that layout and nothing else — no `.lock`, no `locks/`, and no sidecar file of any kind. A view is a derived, hardlinked reconstruction of an entry for a consumer that needs real files; it is not a second store and holds no content of its own. The payload/validity split that keeps a resolution record out of the payload's digest is D-STORE-6. Entries are immutable, keyed by input digest, published by atomic rename; reads take no lock. |
 | D-STORE-4 | A plugin binary's key covers its module source, `go.sum`, the toolchain and the platform. |
 | D-STORE-5 | A mutable name (a branch) resolves to a commit before it reaches the store; it re-resolves only on `--refresh`. |
 | D-STORE-6 | Stored payloads contain no timestamps or absolute paths unless they are inputs. Validity metadata — which necessarily carries a resolution time — lives in the entry's config blob, deliberately outside the payload digest, and that split is a requirement rather than a compromise: never "fix" it by stripping the validity record or by polluting a payload with it. |
 | D-STORE-7 | `charly clean` keeps what state references and evicts the rest within a size budget; locks die with their holder. It never touches the data root (D-STORE-12). |
 | D-STORE-8 | Tests use injected roots — the resolver's `Resolver` type — and write nothing outside their temporary directory; the process-environment default is covered by one non-parallel or subprocess test. |
-| D-STORE-9 | `local_install` is `false` by default, so charly installs nothing on the host that runs it unless the operator enables it. `charly local-install` (§22) is the one command that installs the OS packages a declared plugin needs (D-CANDY-6) on that host; it refuses while `local_install` is `false`, unless `--local-install` enables the install for that invocation. While the switch is `false` every other path reports the missing packages (`charly doctor`) or fails naming them — never installs. |
+| D-STORE-9 | `local_install` is `false` by default, so charly installs nothing on the host that runs it unless the host's keeper enables it. `charly local-install` (§22) is the one command that installs the OS packages a declared plugin needs (D-CANDY-6) on that host; it refuses while `local_install` is `false`, unless `--local-install` enables the install for that invocation. While the switch is `false` every other path reports the missing packages (`charly doctor`) or fails naming them — never installs. |
 | D-STORE-10 | The store is served, read-only, as an image registry to the deployments that pull images — a container engine, a cluster's nodes — and a built image reaches a cluster through that view or by delivery into the engine store the cluster reads. The registry is a view of store entries (D-STORE-3), never a second copy, and nothing it serves is fetched again from a public registry. |
 | D-STORE-11 | The resolver is the only reader of the host's base-directory environment for charly-owned paths. Outside `spec/storeroot`, no code reads `HOME`, an `XDG_*` variable or a `CHARLY_*` root override, or builds `.config`, `.local/share`, `.local/state` or `.cache` into a charly path. A user-supplied `~`/`$HOME` expansion and a third-party application's own base directory are the named exceptions, each in the XDG gate's allowlist with its reason. |
 | D-STORE-12 | `$XDG_DATA_HOME/charly` holds durable user data that cannot be re-derived — SSH keys, VM disks and per-VM state, bind and encrypted volumes (`volume/`, D-VOL-3); an encrypted volume's plaintext is a mount in the runtime root, never stored. It never holds a cached item: a built image or artifact remains the cache store's (D-STORE-3, D-STORE-10), and `charly clean` never evicts the data root (D-STORE-7). |
@@ -2950,9 +2960,8 @@ published to — are written there, or under a `default:`, and nowhere else.
 
 ### 20.1 The audit record
 
-The only requirement area whose subject was genuinely **absent**: charly logged, but kept no
-append-only record of an action and its outcome, and — like OCE, whose own RFC-0013 is unimplemented — had
-no read path for one. Records live in the state root (D-DEP-5), so they inherit its durability story.
+The audit record is an append-only record of every action and its outcome, with a read path of its
+own; a log is neither. Records live in the state root (D-DEP-5), so they inherit its durability.
 
 | ID | Requirement |
 |---|---|
@@ -2996,7 +3005,7 @@ the one command group the table names.
 | D-CLI-2 | Only `box new`, `box set`, `box add-candy`, `box rm-candy`, `box write`, `box reconcile`, `candy set`, `candy add-<fmt>`, `candy params`, `config setup`, `deploy adopt`, `udev install`, `vm clone`, `vm import`, `vm import-container-disk` and `migrate` write authored files, and each prints what it changed. |
 | D-CLI-3 | Tools inside a deployment are reached with `charly cmd <deployment> <tool>`, and an application's own commands under its plugin's namespace (D-PLUG-7); there are no first-party per-application commands. |
 | D-CLI-4 | Every command supports `--format json`; help and MCP tools are generated from the same command definitions. |
-| D-CLI-5 | Every command works with only the `charly` binary installed, for projects whose plugins are released `{repo, release, digest}` references; the OS packages a plugin declares (D-CANDY-6) are the one further requirement, met by the operator's own package manager or by `charly local-install` under D-STORE-9. |
+| D-CLI-5 | Every command works with only the `charly` binary installed, for projects whose plugins are released `{repo, release, digest}` references; the OS packages a plugin declares (D-CANDY-6) are the one further requirement, met by the host's own package manager or by `charly local-install` under D-STORE-9. |
 | D-CLI-6 | `--emit` renders what a command would perform instead of performing it, and prints it: `box build --emit` prints the box's build input, and `deploy add --emit` prints the POSIX script that realizes the deployments through the `script` venue (D-VENUE-3). A command run with `--emit` changes nothing where it runs. |
 
 ## 23. Verbs
@@ -3187,8 +3196,8 @@ that each check can fail.
 pre-push hook (`hooks/pre-push`) runs this command for a push whose commits change one of the
 surfaces these six controls read, and refuses the push on a finding. Which pushes those are is
 defined once, in `scripts/design-gate-inputs.sh`; `scripts/check-design-gate.mjs` asserts that
-the caller is wired and FIRES it, because an unwired gate is how this one came to run only when
-somebody remembered. The command above stays runnable at any time.
+the caller is wired and FIRES it, because an unwired gate runs only when somebody remembers
+it. The command above stays runnable at any time.
 
 ### A.3 `scripts/design-cue.sh` — the toolchain
 
@@ -3423,7 +3432,8 @@ count, in A.9 — and its row cites it.
 
 A capability the target drops on purpose is a **decision**, and a decision belongs in this document
 where it can be read and checked — not in a review thread. This section is that record. Every row
-below has `accept retirement` in its ledger `action` and cites `§A.9`.
+below has `accept retirement` in its ledger `action` and cites `§A.9`. A row that cites no requirement
+cites a decision of the design's keeper, with its date.
 
 | Capability | Retired by | The count that makes it dead |
 |---|---|---|
@@ -3435,19 +3445,18 @@ below has `accept retirement` in its ledger `action` and cites `§A.9`.
 | `verb:file-parity` | D-LAW-2: retired with zero authored uses, and no arm of `#FactVerbAlt`/`#ProtocolVerbAlt` remains | 0 of 148 |
 | `verb:module-pins` | D-LAW-2: retired with zero authored uses, no verb arm remains | 0 of 148 |
 | `verb:splice-region` | D-LAW-2: retired with zero authored uses, no verb arm remains | 0 of 148 |
-| `kind:android` | operator decision 2026-11-27 (Android removed completely, including its device support); no replacement | 0 of 121 authored manifests |
-| `deploy:android` | operator decision 2026-11-27 (Android removed completely, including its device support); no replacement | 0 of 121 |
-| `verb:adb` | operator decision 2026-11-27 (Android removed completely); no replacement — the `adb:` venue arm and every typed device operation leave with it | 0 of 121 |
-| `verb:appium` | operator decision 2026-11-27 (Android removed completely); no replacement — the `appium:` protocol verb and its checks leave with it | 0 of 121 |
-| `kind:jetkvm` | operator decision 2026-11-27 (JetKVM removed); no replacement | 0 of 121 |
-| `verb:jetkvm` | operator decision 2026-11-27 (JetKVM removed); no replacement — the generic `display` verb and the `kvm` venue stay | 0 of 121 |
-| `step:apk-install` | operator decision 2026-11-27 (Android removed completely); no replacement — the step leaves with the platform | 0 of 121 |
+| `kind:android` | keeper decision 2026-11-27 (Android removed completely, including its device support); no replacement | 0 of 121 authored manifests |
+| `deploy:android` | keeper decision 2026-11-27 (Android removed completely, including its device support); no replacement | 0 of 121 |
+| `verb:adb` | keeper decision 2026-11-27 (Android removed completely); no replacement — the `adb:` venue arm and every typed device operation leave with it | 0 of 121 |
+| `verb:appium` | keeper decision 2026-11-27 (Android removed completely); no replacement — the `appium:` protocol verb and its checks leave with it | 0 of 121 |
+| `kind:jetkvm` | keeper decision 2026-11-27 (JetKVM removed); no replacement | 0 of 121 |
+| `verb:jetkvm` | keeper decision 2026-11-27 (JetKVM removed); no replacement — the generic `display` verb and the `kvm` venue stay | 0 of 121 |
+| `step:apk-install` | keeper decision 2026-11-27 (Android removed completely); no replacement — the step leaves with the platform | 0 of 121 |
 
 The count column is D-LAW-2's test, not a description: a capability retires when nothing authored
-uses it. It was measured by grepping every authored `.yml`/`.yaml` outside `CHANGELOG/`, `docs/` and
-generated `.build/` trees for the capability's own key (the transcript is in the change that recorded
-the retirements); a capability that gains a use later is a capability this document no longer
-retires, and its ledger row must say so. Every row records `accept retirement` in its ledger `action`
+uses it. It is measured by grepping every authored `.yml`/`.yaml` outside `CHANGELOG/`, `docs/` and
+generated `.build/` trees for the capability's own key; a capability that gains a use is one this
+document does not retire, and its ledger row must say so. Every row records `accept retirement` in its ledger `action`
 and cites `§A.9` where a ledger row remains; a capability retired together with the module that
 provided it has no ledger row left, and this section is its record.
 
@@ -3471,8 +3480,8 @@ section records those too:
 | a second on-disk cache | D-STORE-3 — one content-addressed store holds every cached item, and no other on-disk cache | `clear`, `refresh` and `bypass` act on the STORE, so a cache command that managed a second disk cache has nothing to manage |
 | a udev rule manager | the `device` grant is a leasable capability type that declares what a node takes | the rules are the grant's, so no operation generates, installs or removes them separately |
 | a parameter regeneration step | a `parameter:` field is a declaration, and D-CLI-2's writer list already names what may write | the value is declared where it is used, so nothing has to regenerate it afterwards |
-| a document that selects its driver | D-DRV-2 — no authored document names a driver; the local document's `driver:` word chooses it, and the same box runs under every driver of its kind | a vm's `config:` holds what the BOUND driver understands (D-HW-5), but which driver is bound is the operator's one word, never a field |
-| a host driver mode set by a document | D-HW-9 — the solver chooses the GPU and the lease names it, so the host's vfio/native mode is the operator's | readiness and the list of what is leasable are `charly doctor` and `status`; setting the host's driver mode is a host operation, never an authored field, and a dry run is `charly box inspect` |
+| a document that selects its driver | D-DRV-2 — no authored document names a driver; the local document's `driver:` word chooses it, and the same box runs under every driver of its kind | a vm's `config:` holds what the BOUND driver understands (D-HW-5), but which driver is bound is the host keeper's one word, never a field |
+| a host driver mode set by a document | D-HW-9 — the solver chooses the GPU and the lease names it, so the host's vfio/native mode is the host keeper's | readiness and the list of what is leasable are `charly doctor` and `status`; setting the host's driver mode is a host operation, never an authored field, and a dry run is `charly box inspect` |
 | a second pipeline engine | D-FLOW-1 — `charly pipeline run <name>` is the only runner, and no subsystem row offers another | the engine is the PIPELINE KIND's own implementation, so no alternative engine can be provided and the engine's workflow surface does not enter the registry |
 | a verb per command-line tool | a `builder` row does exactly one thing, and a command is a `run:` step with `run_as` | mise is PROVISIONED by a builder and INVOKED by a run step; there is no verb per tool, and the arbitrary subcommand a tool offers is the run step's command line |
 | a manager's own settings named by the design | S10 — a manager package's `config` is `#Opaque`, the ONE open struct, because the owning manager plugin defines its fields | a helm release's `repo`, `release`, `namespace`, `wait` and `timeout` are the PLUGIN's keys inside `config`, so the design neither names nor type-checks them |
@@ -3481,7 +3490,7 @@ section records those too:
 | a `group` kind | D-NEST-2 — a node written inside another is part of it, and a node beside it is an alongside root | a group is a TREE POSITION, not a kind: what it gathers are the nodes inside it, and there is no targetless node to name |
 | a repository-wide default for box fields | D-DEF-2 — a document's `default:` is a partial of the fields a `pod` or `vm` writes, plus `image_registry`; a box's own fields are never defaulted | each box states its fields, or composes a shared base box or candy (`from:`, `require:`); the build and retention settings that rode in the same block are the machine's (D-STORE-15, D-STORE-16) |
 | an umbrella maintenance verb in the authored model | D-FLOW-1 — every action is a named set of stages of a loaded project's pipeline | the umbrella's own maintenance verbs run where no project exists yet, so they are outside the authored model — the design describes documents, not the tool that materialises them |
-| a project-declared host-resource token | D-HW-4 with D-HW-5 — a resource is one listed in the local document's `resource:`, and a raw vendor id is a raw runtime setting | the machine's owner lists its resources; a project names one of them by a closed name (`nvidia`, `amd`, `intel`) and never a vendor id |
+| a project-declared host-resource token | D-HW-4 with D-HW-5 — a resource is one listed in the local document's `resource:`, and a raw vendor id is a raw runtime setting | the host's keeper lists its resources; a project names one of them by a closed name (`nvidia`, `amd`, `intel`) and never a vendor id |
 | a second way back to a known state | D-CAPTURE-5 — it is the one way back to a known state; a kind or a driver has no second one | the capture is the only way back, and it is not a deployment's knob: no mode, consistency or force-stop setting per document |
 | a body authored inside a node | a skill's and a hook's body is derived from the node's name (`.agents/skills/<name>/SKILL.md`) and never authored in the node | an inline body, a separate `skills:` tree and a split `references/` are all that derivation's alternatives, and it has none |
 | a driver named by an authored document | D-DRV-2 — no authored document names a driver; the driver is the local document's | a deploy names its KIND, and which driver serves that kind is the machine's choice |
@@ -3493,7 +3502,7 @@ section records those too:
 | a named routine's execution model — a `dir`, a `vars` map's `${VAR}` substitution, a `depends_on` closure, its staleness model, its `silent`/`interactive` flags and its platform filters | D-FLOW-1 — a routine is a pipeline of one stage: a stage's steps run in the host venue, ordered by `after:`, and a pipeline's parameters are its needs and uses (§8) | a routine is a pipeline: order with `after:`, pass values as `need:`/`use:`, and write each command as a `run:` step; nothing skips on staleness and no document filters itself by platform |
 | a check verb that resolves what a check would assert and prints it without running | §22 — the checks group names the check verbs, and a check runs; a box's resolved configuration is read with `box inspect` (D-HW-2) | the checks a box declares are read from its resolved configuration; a check runs |
 | a lane driven by an earlier step's list, batched with a pause, under configurable item and index variable names | D-FLOW-1 — a stage may run once per item of the list a parameter holds (`lane:`), with at most `concurrency:` lanes or deployments at once | a lane iterates a parameter's list, `concurrency:` is the pool, and the step reads its item as `LANE_ITEM`; there is no pause between batches, no index variable and no configurable name |
-| a microVM's own host surface — the VMM release pin with its jailer posture, the containerd snapshotter with its devmapper device, the tap/CNI path with forwarding and the fireactions runner pool — and the extra drives and rate limiters a document named on the vehicle | D-DRV-1 — a driver is a row, never a plugin, kind, field or command of its own; D-HW-5 — no candy, box or deployment carries a capability list, a security option or a device path, and S10's `config:` reaches only a `pod` or `vm` body; D-STORE-2 — the local document's host fields hold what the user sets, each plugin's own section under its own schema | a `vm` names its own shape in `config:` and its sizes as needs; the machine that runs it is the operator's, held in that driver plugin's section of the local document, installed through `charly local-install` (D-STORE-9) and reported by `charly doctor` (D-HW-3); a runner pool is a host service, so it is a candy's `service:` in a `local` deployment; and a drive for which the design defines no capability type is one its plugin adds (D-HW-5), never a device path in a document |
+| a microVM's own host surface — the VMM release pin with its jailer posture, the containerd snapshotter with its devmapper device, the tap/CNI path with forwarding and the fireactions runner pool — and the extra drives and rate limiters a document named on the vehicle | D-DRV-1 — a driver is a row, never a plugin, kind, field or command of its own; D-HW-5 — no candy, box or deployment carries a capability list, a security option or a device path, and S10's `config:` reaches only a `pod` or `vm` body; D-STORE-2 — the local document's host fields hold what the host's keeper sets, each plugin's own section under its own schema | a `vm` names its own shape in `config:` and its sizes as needs; the machine that runs it is its keeper's, held in that driver plugin's section of the local document, installed through `charly local-install` (D-STORE-9) and reported by `charly doctor` (D-HW-3); a runner pool is a host service, so it is a candy's `service:` in a `local` deployment; and a drive for which the design defines no capability type is one its plugin adds (D-HW-5), never a device path in a document |
 | a guest's boot medium when it is a claim the cluster already holds, and a `clone` of one | D-SRC-1 — a source has exactly one origin, and a `disk` or `iso` origin is pinned by `sha256`; §14's concept table — a source is an external starting point, one origin plus its `os`; D-DRV-2 with §14.2 — a box runs unchanged under every driver of its kind | a guest's disk is that `vm`'s `from:` — a source charly fetches and pins, or a capture; a claim is the cluster's own storage rather than an origin, so it is read with the `kube` verb's `resource` operation (§17.7) instead |
 | a workload's raw `affinity` object | D-HW-5 — a `pod` or `vm` body has one open field, `config:`, and it holds only what the vehicle's own shape needs, so a scheduling payload is not its to carry; the workload's `#Placement` holds the raw payloads as S10's open struct | a workload names its own `placement` (D-DEP-1), and a finer scheduling payload is written with the cluster it constrains, in that cluster's `default: {placement: …}` (§14.5, §17.1) |
 
@@ -3619,15 +3628,12 @@ bash scripts/design-cite.sh --emit-baseline # print design/cite-baseline.tsv fro
 ```
 
 The ledgers of A.7 and A.8 cite the pinned source they reason about — `design/dulling.tsv` says *what shows today*
-by pointing at a file of a pinned module. Those are claims about somebody else's commit, and until
-this control existed nothing here resolved them: the ledger check (A.8) refuses a `DESIGN.md` or
-`DESIGN.cue` line citation because a line drifts on every edit of THIS document, but a citation into
-a pinned submodule was accepted in the line form and never opened. So the one citation form that
-rots on a schedule this repository does not control was the one form no gate read, and a pin advance
-that moved a construct out from under a row left `bash scripts/design-check.sh` green
-(opencharly/opencharly#963; the two `cua` rows of the same shape were falsified by the advance of
-#962 and repaired by hand in #964, and the two `jetkvm` rows it left behind are what this control
-found).
+by pointing at a file of a pinned module. Those are claims about somebody else's commit, and this control
+is what resolves them. The ledger check (A.8) refuses a `DESIGN.md` or `DESIGN.cue` line citation
+because a line drifts on every edit of THIS document; a citation into a pinned submodule drifts on
+a schedule this repository does not control, so every one of them is opened at the pin. Without
+that, a pin advance that moves a construct out from under a row leaves
+`bash scripts/design-check.sh` green.
 
 **The citation forms, each judged on what its own text decides (the list below, not a count).** A
 citation names a path of a pinned module (`<module>/<path in that module>`), and its subject is one
@@ -3638,8 +3644,8 @@ of:
   not carry is a failure, never a skip.
 - **a name citation**, `<path>:<definition name>` — "this file declares this construct". Judged: the
   pinned file declares that name at the pin. A pin advance cannot falsify this form, because a
-  name is not a position, and it is why A.8 offers it beside the line form: the design document
-  moved its own citations off line numbers for exactly this reason.
+  name is not a position, and it is why A.8 offers it beside the line form, and why this document
+  is never cited by line.
 - **a line citation**, `<path>:<a>` or `<path>:<a>-<b>` — "these lines are the artifact". Judged on
   three decidable facts: the range is inside the file at the pin (`1 <= a <= b <= <lines>`, and
   non-empty); the construct the range MOSTLY showed when the row was affirmed is still the one it
@@ -3660,7 +3666,7 @@ guarded, cites the construct by name.
 --stage`), and each module is read from its own object store at the pinned commit — the store
 `scripts/design-module-store.sh` resolves, so this control does not carry a second copy of where a
 linked worktree keeps its submodule repositories. A checkout beside the store is never consulted: it
-can be stale, dirty or absent, and five rounds of this campaign were spent on gates that judged one.
+can be stale, dirty or absent, and a gate that judges one judges the wrong tree.
 A pin whose store or commit cannot be read is a failure that names the module and the remedy, never
 a smaller scan that still reports success.
 
@@ -3693,15 +3699,11 @@ committed artifact, and the check holds the committed header to the one the cont
 reviewed like any other, because every row it changes is a citation whose bytes moved and that nobody
 re-read.
 
-**The measurement on this tree.** On the pins `main` carried when this control landed (2026-11-10)
-it read 409 gitlinks and judged 177 line citations in about thirteen seconds. It found two citations
-pointing at an artifact the pin does not carry — `charly/commands.go`, because that module's Go
-package lives under `charly/` inside its own repository, and `spec/schema/_common.cue`, renamed
-`00_common.cue` upstream with its range slid off the policy definition it meant — and three
-citations of
-repositories this tree does not pin, which it reports as unchecked. The two `jetkvm` rows #962
-falsified are the failure it cannot decide for an unnamed range: they were found by reading the pin,
-and both were repaired to the name form before those capabilities were retired (§A.9). The self-test plants a real module store — a bare repository under
+**What it reports and what it cannot decide.** A citation of an artifact the pin does not carry — a
+wrong path, or a file renamed upstream — is a failure. A citation of a repository this tree does not
+pin is reported as unchecked. An unnamed line range that still exists at the pin, but no longer
+holds the construct the row meant, is the one failure the text cannot decide: it is found by
+reading the pin, and its remedy is the name form. The self-test plants a real module store — a bare repository under
 `<fixture>/.git/modules/<path>`, with the pins written into the fixture's own index — and a STALE
 CHECKOUT beside it with different content. It proves, case by case: a range past the end of the
 pinned file, a range whose start follows its end, a path the pin does not have, a citation that
