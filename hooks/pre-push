@@ -524,7 +524,7 @@ live_body_check() {
     return 0
   fi
 
-  # THE ONE HARNESS WATERMARK (opencharly/opencharly#1473). The Claude Code cloud harness
+  # THE ONE HARNESS WATERMARK. The Claude Code cloud harness
   # appends a fixed block under every body it writes, so its live body is the file PLUS
   # that block, and an exact comparison blocks every push from that harness. The block is
   # registered ONCE, in the body linter (`HARNESS_WATERMARKS`, `strip_harness_watermark`),

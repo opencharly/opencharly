@@ -1286,6 +1286,17 @@ function planConformanceBlock(body) {
   return out;
 }
 
+/** The requirement ids (`D-<AREA>-<n>`) on the changed lines of the diff's DESIGN surfaces. */
+function designIdsEdited() {
+  const out = git("diff", "-U0", `${baseRef}...${headRef}`, "--", "DESIGN.md", "DESIGN.cue", "design/") ?? "";
+  const ids = new Set();
+  for (const line of out.split("\n")) {
+    if (!/^[-+]/.test(line) || /^(?:\+\+\+|---) /.test(line)) continue;
+    for (const id of line.match(/D-[A-Z]+-\d+/g) ?? []) ids.add(id);
+  }
+  return ids;
+}
+
 function checkPlanConformance(body, changed) {
   const block = planConformanceBlock(body);
   if (block === null) {
@@ -1306,12 +1317,17 @@ function checkPlanConformance(body, changed) {
       `the plan map says no DESIGN-governed surface was touched, and the diff changes ${designFiles.join(", ")}`,
     );
   }
-  if (designFiles.length > 0 && data.length > 0) {
+  // A row conforms to the design it names. It is void only when the diff edits that
+  // requirement: a requirement whose id appears on a changed line of a DESIGN surface.
+  const editedIds = designFiles.length > 0 ? designIdsEdited() : new Set();
+  const selfRows = data.filter((l) => (l.match(/D-[A-Z]+-\d+/g) ?? []).some((id) => editedIds.has(id)));
+  if (selfRows.length > 0) {
     bad += 1;
+    const ids = [...new Set(selfRows.flatMap((l) => (l.match(/D-[A-Z]+-\d+/g) ?? []).filter((id) => editedIds.has(id))))];
     fail(
-      `the diff changes ${designFiles.join(", ")}, and the map publishes conformance rows for it — ` +
-        "a diff cannot both edit the design and claim to conform to it (C3 is conformance; a design " +
-        "change is the design keeper's own cutover)",
+      `the diff changes ${designFiles.join(", ")}, and the map publishes conformance rows for ${ids.join(", ")}, ` +
+        "which the same diff edits — a diff cannot both edit a requirement and claim to conform to it " +
+        "(C3 is conformance; a design change is the design keeper's own cutover)",
     );
   }
   if (designFiles.length > 0 && designChange && !pastesCheck) {
@@ -2300,7 +2316,7 @@ function readCapBytes() {
     // tests it.
     {
       g("checkout", "-q", "-b", "design", "feat");
-      writeFileSync(join(repo, "DESIGN.md"), "# The design\n\nA fixture contract.\n");
+      writeFileSync(join(repo, "DESIGN.md"), "# The design\n\n| D-PAT-4 | A fixture contract. |\n");
       g("add", "-A");
       writeFileSync(join(scratch, "msg.txt"), "design\n");
       g("commit", "-q", "-F", join(scratch, "msg.txt"));
@@ -2338,7 +2354,7 @@ function readCapBytes() {
           "a conformance map published beside a diff that edits the design it claims to conform to",
           withPlan(withDesign, CONF("conforms")),
           designHead,
-          "publishes conformance rows for it",
+          "publishes conformance rows for D-PAT-4, which the same diff edits",
         ],
         [
           "a design-change cutover with no pasted design-check",
@@ -2375,6 +2391,14 @@ function readCapBytes() {
       for (const [label, text, headRef] of [
         ["a conformance map beside a diff that changes no design surface", withPlan(body(FULL_TABLE, head), CONF("conforms")), head],
         ["the keeper's design-change cutover, with the design check pasted", withPlan(body(DESIGN_TABLE, designHead, "design-check: all controls pass"), DESIGN_CHANGE), designHead],
+        [
+          "a design-change cutover whose rows cite only requirements the diff does not edit",
+          withPlan(
+            body(DESIGN_TABLE, designHead, "design-check: all controls pass"),
+            `${DESIGN_CHANGE}\n| Planned change | DESIGN requirement | Disposition |\n|---|---|---|\n| the fixture script | D-CODE-1 | conforms |`,
+          ),
+          designHead,
+        ],
       ]) {
         stLive += 1;
         const r = gateOn(text, headRef);
