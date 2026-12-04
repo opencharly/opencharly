@@ -168,7 +168,6 @@ plugin-sidecar/candy/plugin-sidecar/schema/sidecar.cue	union	cgroupns?: "host" |
 plugin-sidecar/candy/plugin-sidecar/schema/sidecar.cue	union	ipc_mode?: "host" | "private" | "shareable" | ""	1
 plugin-substrate/candy/plugin-substrate/schema/firecracker.cue	union	#FirecrackerValue: (#Firecracker | schema.#DeployValue) @go(-)	1
 plugin-substrate/candy/plugin-substrate/schema/kindcluster.cue	union	#KindclusterValue: (#Kindcluster | schema.#DeployValue) @go(-)	1
-plugin-substrate/candy/plugin-substrate/schema/kubernetes.cue	open	tolerations?: [...{...}]	1
 plugin-substrate/candy/plugin-substrate/schema/kubernetes.cue	union	#KubernetesValue: (#Kubernetes | schema.#DeployValue) @go(-)	1
 plugin-substrate/candy/plugin-substrate/schema/kubevirt.cue	union	machine?: "q35" | "pc-i440fx" | "" @go(Machine)	1
 plugin-substrate/candy/plugin-substrate/schema/kubevirt.cue	open	affinity?: {...}	1
