@@ -342,14 +342,14 @@ plugin built against a different protocol shape fails at its first message, nami
 ### 4.5 Calls
 
 Every call is a `#Request`: a call header (call id, registry key, project digest, remaining
-deadline) and exactly one method key holding that method's input. Every answer is a `#Reply`: the
-method's output under its method key, or an `#Error`.
+deadline, cancellation grace) and exactly one method key holding that method's input. Every
+answer is a `#Reply`: the method's output under its method key, or an `#Error`.
 
 | ID | Requirement |
 |---|---|
 | D-PROTO-6 | Both sides validate every message on receipt against its definition: the protocol part for the envelope, the owning module for word payloads. A message that does not validate is answered with `invalid`, naming the definition and field; it is never coerced. |
 | D-PROTO-7 | Errors are `#Error` values with one code of `_errorCode`, a message, and the identity and `file:line` they concern. The gRPC status carries the same code. Core reports errors as received and never repeats a call that failed; `unavailable` and `deadline` fail the operation. Re-running a `check` under its `retry` modifier is observation, not a repeated call (D-VERB-3). |
-| D-PROTO-8 | Every call carries a deadline: the step's `timeout` (declared default `60s`), or the deadline the command's argument definition declares. On deadline or cancellation (Ctrl-C, a failed sibling), core cancels the call; the plugin stops its work, releases what it holds, and answers `cancelled` or `deadline`. |
+| D-PROTO-8 | Every call carries a deadline: the step's `timeout` (declared default `60s`), or the deadline the command's argument definition declares. On deadline or cancellation (Ctrl-C, a failed sibling), core cancels the call; the plugin stops its work, releases what it holds, and answers `cancelled` or `deadline`. Cancelling is one sequence: core asks the work to stop, waits the call's `grace` (declared default `10s`, the stop timeout podman gives a container), and then ends whatever is left; the call returns by its deadline plus its grace, and nothing the work leaves behind holds it past that. |
 | D-PROTO-9 | Plugin methods are safe to call concurrently for different identities. Locking is core's alone (D-DEP-4). |
 | D-PROTO-10 | A long-running method is one whose row carries `stream: true` (the table below). It streams `#Stream` messages on the call: output chunks, terminal resizes, and the exit status. Progress goes through `Host.report` as `#Event`s. A plugin's stdout and stderr are not part of the protocol: core writes them to the invocation log. |
 | D-PROTO-11 | Core calls the methods in the stage order of §11.1 and §14.3; a plugin never calls another plugin directly (D-ROLE-3). |
