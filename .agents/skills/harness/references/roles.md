@@ -29,6 +29,7 @@ common fallback, and the way a worker loads a skill.
 | Footer writer | `node scripts/gh/cli.ts footer` | the same | the same | the `coord_footer` tool | the `coord_footer` tool |
 | Session-start control | the `SessionStart` hook → `session start` | — | — | — | — |
 | Stop control | the `Stop` hook → `session stop` | — | — | — | — |
+| Session-end control | the `SessionEnd` hook → `session end` | — | — | — | — |
 | Commit and push gates | `PreToolUse` hooks → `.claude/hooks/pre-commit-gate.sh`, `pre-push-gate.sh` | `PreToolUse` hooks → the same scripts | the org plugin's pre-execute listener → the same scripts | `.opencode/plugins/umbrella-gates.ts` → the same scripts | `.pi/extensions/charly-gates.ts` |
 
 **The substitutes, where a cell is "—"**
@@ -46,6 +47,9 @@ common fallback, and the way a worker loads a skill.
   first command of the session and after every compaction.
 - **Stop control** → run `node scripts/gh/cli.ts session stop --agent <slug>` before ending a
   turn; exit 2 names what is still owed.
+- **Session-end control** → before the session ends, remove the scratch it made. `session end`
+  removes only the per-session scratch directory Claude Code creates
+  (`<tmp>/claude-<uid>/<project>/<session id>/`).
 
 Every harness has the clone-level git hooks as well (`./charly/bin/charly task hooks`): they
 run for every commit and push, whoever issues it.

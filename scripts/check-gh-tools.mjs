@@ -51,6 +51,13 @@ const argv = process.argv.slice(2);
 const rootIdx = argv.indexOf("--root");
 const root = rootIdx === -1 ? resolve(here, "..") : resolve(argv[rootIdx + 1]);
 
+// Every temp this gate creates — and every process it spawns, which inherits TMPDIR — lives
+// under ONE root, removed on every exit: the normal end, a --fail-fast exit and a signal alike.
+const tempRoot = mkdtempSync(join(tmpdir(), "check-gh-tools-"));
+process.env.TMPDIR = tempRoot;
+process.on("exit", () => rmSync(tempRoot, { recursive: true, force: true }));
+for (const [sig, code] of [["SIGINT", 130], ["SIGTERM", 143], ["SIGHUP", 129]]) process.on(sig, () => process.exit(code));
+
 // --fail-fast: exit RED at the first failure. The self-test's mutation arms only have to prove
 // the gate goes RED, so they stop there instead of running the whole gate.
 const failFast = argv.includes("--fail-fast");
@@ -142,6 +149,8 @@ if (argv.includes("--self-test")) {
     ["add collapses two steps on one item", "scripts/gh/lib/ledger.ts", (s) => s.replace("e.item === item && e.text === text", "e.item === item && (!!item || e.text === text)")],
     ["footer shape drifts", "scripts/gh/lib/coord.ts", (s) => s.replace(" · ${id.harness} session", " · session")],
     ["the V2 type pin is lost", ".opencode/package.json", (s) => s.replace('"@opencode-ai/plugin"', '"@opencode-ai/plugin-gone"')],
+    ["session end keeps the scratch", "scripts/gh/cli.ts", (s) => s.replace("    rmSync(dir, { recursive: true, force: true });\n    out(`session end: removed", "    out(`session end: removed")],
+    ["session end takes any session id", "scripts/gh/cli.ts", (s) => s.replace("if (!SESSION_ID.test(sessionId) || !existsSync(base)) return null;", "if (!existsSync(base)) return null;")],
   ];
   // Every arm runs the WHOLE gate against its OWN staged copy, and the arms run IN
   // PARALLEL: each gate run owns its local GitHub (port 0) and its lock directory, so the
@@ -1007,6 +1016,33 @@ try {
   expect(r.code === 0 && /no identity/.test(r.out), "session stop with no identity has nothing to derive and allows the stop");
   r = await hookIn(["stop"], JSON.stringify({ session_id: "ses_x" }), { GITHUB_API_URL: "http://127.0.0.1:1" });
   expect(r.code === 0 && /GitHub could not be read/.test(r.out), "session stop never traps a session when GitHub is unreachable: it says the check did not run");
+  // session end — removes the ending session's OWN scratch directory and nothing else
+  {
+    const tmpRoot = mkdtempSync(join(tmpdir(), "session-end-"));
+    const scratchBase = join(tmpRoot, `claude-${process.getuid()}`);
+    const mine = "0f1e2d3c-4b5a-4968-8776-655443322110";
+    const other = "11111111-2222-4333-8444-555555555555";
+    const twice = "99999999-8888-4777-8666-555555555555";
+    const mk = (...p) => {
+      mkdirSync(join(scratchBase, ...p), { recursive: true });
+      writeFileSync(join(scratchBase, ...p, "note.txt"), "x");
+    };
+    mk("proj-a", mine, "scratchpad");
+    mk("proj-a", other, "scratchpad");
+    mk("proj-a", twice);
+    mk("proj-b", twice);
+    const end = (id) => hookIn(["end"], JSON.stringify({ session_id: id }), { TMPDIR: tmpRoot });
+    r = await end(mine);
+    expect(r.code === 0 && /^session end: removed .*proj-a\/0f1e2d3c-/m.test(r.out) && !existsSync(join(scratchBase, "proj-a", mine)) && existsSync(join(scratchBase, "proj-a", other, "scratchpad", "note.txt")),
+      "session end removes the ending session's own scratch directory and leaves another session's untouched");
+    rmSync(join(scratchBase, "proj-b"), { recursive: true, force: true });
+    r = await end("../proj-a");
+    expect(r.code === 0 && existsSync(join(scratchBase, "proj-a", other)), "session end refuses a session id that is not a UUID: it cannot select another directory");
+    mk("proj-b", twice);
+    r = await end(twice);
+    expect(r.code === 0 && existsSync(join(scratchBase, "proj-a", twice)) && existsSync(join(scratchBase, "proj-b", twice)), "session end removes nothing when the session id matches more than one directory");
+    rmSync(tmpRoot, { recursive: true, force: true });
+  }
   // a watcher records what it is armed over, and removes the record when it exits
   search = (q) => (/is:merged/.test(q) ? [] : quiet);
   scenario = () => ({ issue: { state: "OPEN", updatedAt: new Date().toISOString() } });

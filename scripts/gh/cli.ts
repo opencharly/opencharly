@@ -13,7 +13,7 @@
  *   node scripts/gh/cli.ts closeout --check [--agent A] [--org O] [--days N]
  *   node scripts/gh/cli.ts worklist --label L [--label L…] [--repo O/R | --org O] [--json]
  *   node scripts/gh/cli.ts ledger  read | add "<text>" [--item I] | done <id> | reconcile   [--agent A]
- *   node scripts/gh/cli.ts session start | stop   [--agent A]   (the harness's session-start and stop controls)
+ *   node scripts/gh/cli.ts session start | stop | end   [--agent A]   (the harness's session-start, stop and session-end controls)
  *   node scripts/gh/cli.ts issue   --repo O/R --title T --category category:<v> --type type:<v> --basis basis:<v>
  *                                  --remedy "files/behaviour the remedy will touch" [--cited "<rule|none>"]
  *                                  --blocking | --non-blocking
@@ -40,8 +40,9 @@
  *   ledger    the session ledger as a file, keyed by the slug; `reconcile` adds every owned item.
  *   session   `start` prints what the session owns, its unanswered comments and its ledger;
  *             `stop` exits 2 — naming the one command to run — while something owned is
- *             unwatched, a comment is unanswered or a close-out step is open. Both read a
- *             hook's JSON on stdin for the session id.
+ *             unwatched, a comment is unanswered or a close-out step is open; `end` removes the
+ *             ending session's own scratch directory. All three read a hook's JSON on stdin for
+ *             the session id.
  *
  * A COMMENT carries what its verb needs or is refused: STATUS a body; HANDING OVER `--to`;
  * TAKING OVER `authority: hand-off | operator | window-expired`; WAITING and HOLDING `--on` (the
@@ -82,7 +83,9 @@
  * EXIT  0 event / success · 1 a finding (owned --check, inbox, closeout) · 2 the stop control refuses · 4 timeout · 5 usage or API error · 6 lock (a peer would not
  *       yield) · 7 rate limit (never retried) · 8 the initial poll failed · 143 terminated
  */
-import { existsSync, readFileSync, realpathSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, realpathSync, rmSync, statSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { GhError, RateLimitedError, ghJson, rateLimitMessage } from "./lib/github.ts";
 import {
@@ -686,6 +689,21 @@ function readStdinJson(): Record<string, unknown> {
   }
 }
 
+const SESSION_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
+/**
+ * The scratch directory the harness created for this session, `<tmp>/claude-<uid>/<project>/<session
+ * id>/`, or null when there is not exactly one. Only a session id of the harness's UUID form is
+ * looked up, so no other value can select a directory, and two matches select none.
+ */
+export function sessionScratchDir(sessionId: string, base = join(tmpdir(), `claude-${process.getuid?.() ?? ""}`)): string | null {
+  if (!SESSION_ID.test(sessionId) || !existsSync(base)) return null;
+  const hits = readdirSync(base)
+    .map((project) => join(base, project, sessionId))
+    .filter((dir) => existsSync(dir) && statSync(dir).isDirectory());
+  return hits.length === 1 ? hits[0] : null;
+}
+
 /** What a session start must see first: what it owns, what it has not answered, its ledger. */
 async function sessionState(me: Me, org: string, err: (s: string) => void) {
   const open = await openThreads(org, me);
@@ -701,14 +719,27 @@ async function sessionState(me: Me, org: string, err: (s: string) => void) {
  * run on stderr (the harness feeds it back to the agent). A hook's JSON on stdin supplies the
  * session id; a stop that is already the result of this control is allowed, so it cannot loop.
  * GitHub being unreachable never traps a session: the control reports it and allows the stop.
+ * `session end` — the session-end control. It removes the ending session's own scratch directory
+ * (`sessionScratchDir`), which nothing else removes; scratch is the session's, so it ends with it.
+ * It never reads GitHub and always exits 0.
  */
 async function cmdSession(argv: string[], out: (s: string) => void, err: (s: string) => void): Promise<number> {
   const [action, ...rest] = argv;
   const { flags, pos } = parseArgs(rest);
   onlyFlags(flags, ["agent", "session", "org"]);
-  if (pos.length || (action !== "start" && action !== "stop")) throw new UsageError("session takes start | stop");
+  if (pos.length || !["start", "stop", "end"].includes(action)) throw new UsageError("session takes start | stop | end");
   const hook = readStdinJson();
   if (!flags.session && typeof hook.session_id === "string") flags.session = hook.session_id;
+  if (action === "end") {
+    const dir = sessionScratchDir(flags.session ?? "");
+    if (!dir) {
+      out("session end: no scratch directory of this session");
+      return EXIT.OK;
+    }
+    rmSync(dir, { recursive: true, force: true });
+    out(`session end: removed ${dir}`);
+    return EXIT.OK;
+  }
   const me = meFrom(flags);
   if (!me.agent && !me.session) {
     out("session: no identity (no --agent, no COORD_AGENT, no harness session id) — nothing to derive");
