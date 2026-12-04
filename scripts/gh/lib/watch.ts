@@ -313,10 +313,11 @@ export interface ObserveOptions {
 }
 
 /**
- * The most items one GraphQL query carries. GitHub answers a query too large to resolve in
- * time with a bare HTTP 502: measured on this query shape, 72 items fail and 36 succeed.
+ * The most items one GraphQL query carries. GitHub answers a query it cannot resolve within
+ * its ~10 s limit with a bare HTTP 502. Measured on this query shape: 72 items always fail;
+ * 25 items take about 5–7 s and fail intermittently under load; 10 items take about 2–3 s.
  */
-export const SNAPSHOT_CHUNK = 25;
+export const SNAPSHOT_CHUNK = 10;
 
 /**
  * Observe EVERY item, in GraphQL queries of at most SNAPSHOT_CHUNK items each (one alias
