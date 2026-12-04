@@ -206,7 +206,12 @@ function check(dir) {
             "the pin is behind, and the pin wave (AGENTS.md Part II #3) advances it",
           "ff pending",
         );
-      else fail("the committed rulebook (action-review/rulebook/rulebook.md) differs from the live AI_REVIEW_PROMPT org variable, and from the rulebook at the previous action-review pin");
+      else
+        fail(
+          "the committed rulebook (action-review/rulebook/rulebook.md) differs from the live AI_REVIEW_PROMPT org variable, " +
+            "and the live variable equals neither the rulebook at the previous action-review pin nor the rulebook at action-review's current main" +
+            (tip === null ? " (action-review main's rulebook could not be read through gh, so that comparison did not run)" : ""),
+        );
     }
   }
 }
