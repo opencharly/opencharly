@@ -242,6 +242,12 @@ violation: [
 	for src, repo in _ociRepo if _published[repo] != _|_ {
 		{rule: "D-VAL-22", node: src, message: "source.oci: \(repo) is the published repository of box \(_published[repo]); build the box instead of pulling it back"}
 	},
+	// D-VAL-23: a node that declares `packaging` declares nothing else but its description
+	for c in _candies for f, _ in c.value if f == "packaging"
+	let extra = [for k, _ in c.value if k != "description" && k != "packaging" {k}]
+	if len(extra) > 0 {
+		{rule: "D-VAL-23", node: c.at, message: "declares packaging and also \(extra[0]); a packaging node holds only its description and packaging"}
+	},
 	// D-VAL-4
 	for a, _ in _ns if _node[a] != _|_ {
 		{rule: "D-VAL-4", node: a, message: "namespace \(a) is also a top-level node name"}
