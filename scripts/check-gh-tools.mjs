@@ -26,10 +26,7 @@
 //          `worklist` classifies a label combination; `closeout` names what a merge still owes.
 //   C. THE OPENCODE BINDING: `coord_footer`, `coord_comment` (dry run and POST) and
 //      `coord_watch` run in-process against the same server.
-//   D. THE FOOTER IS THE LINTER'S SHAPE: the CLI's session line matches
-//      `marketplace/scripts/pr_body_lint.py`'s SESSION_LINE (skipped visibly when the
-//      marketplace checkout is absent).
-//   E. LIVE (LIVE_OPENCODE=1): the REAL `opencode` binary loads the binding with its shared
+//   D. LIVE (LIVE_OPENCODE=1): the REAL `opencode` binary loads the binding with its shared
 //      lib from a throwaway project that has no marketplace checkout, against REAL GitHub:
 //      `coord_watch` returns MERGED for a real PR that merged long ago (read-only), and
 //      `coord_comment` builds a real coordination comment as a DRY RUN — a gate never posts a
@@ -742,14 +739,14 @@ try {
   // every verb carries what it needs, or the comment is refused before anything is posted
   const refusals = [
     [["handing_over", "acme/widget#1", "--body", "hi"], /HANDING OVER needs --to/, "HANDING OVER without --to"],
-    [["taking_over", "acme/widget#1", "--body", "mine now"], /authority: hand-off \| operator \| window-expired/, "TAKING OVER without its authority"],
+    [["taking_over", "acme/widget#1", "--body", "mine now"], /authority: hand-off \| keeper \| window-expired/, "TAKING OVER without its authority"],
     [["WAITING", "acme/widget#1", "--body", "need the tag"], /WAITING needs --on/, "WAITING without the other thread"],
     [["HOLDING", "acme/widget#1", "--on", "acme/widget#2"], /HOLDING needs a body/, "HOLDING without saying what it holds"],
     [["RESOLVED", "acme/widget#1", "--body", "done"], /RESOLVED needs the merged or superseding PR/, "RESOLVED without the PR"],
     [["STATUS", "acme/widget#1"], /STATUS needs a body/, "STATUS without a body"],
     [["STATUS", "acme/widget#1", "--body", "**To `peer`:** done"], /addresses a session inline/, "a body that addresses a session inline"],
     [["WAITING", "acme/widget#1", "--on", "acme/widget#2", "--body", "need v1"], /WAITING needs --to/, "WAITING without the session it waits for"],
-    [["taking_over", "acme/widget#1", "--body", "authority: operator"], /TAKING OVER needs --to/, "TAKING OVER without the session whose scope it takes"],
+    [["taking_over", "acme/widget#1", "--body", "authority: keeper"], /TAKING OVER needs --to/, "TAKING OVER without the session whose scope it takes"],
     [["STATUS", "acme/widget#1", "--to", "not a slug", "--body", "x"], /is not a slug/, "an addressee that is not a slug"],
     [["WAITING", "acme/widget#1", "--on", "acme/widget#2", "--to", "peer", "--body", "need v1\n\nOther side: acme/widget#2"], /writes an 'Other side:' line/, "a body that writes the Other side: line itself"],
   ];
@@ -1349,17 +1346,7 @@ try {
   expect(/^WAKE {5}acme\/widget#1  state=open  verdict=BLOCK/m.test(w.content), "coord_watch runs the shared engine (a BLOCK at arm wakes)");
   delete process.env.ALLOW_FAST_POLL;
 
-  // ── D. the footer is the linter's shape ──────────────────────────────────────────
-  const lint = join(root, "marketplace/scripts/pr_body_lint.py");
-  if (!existsSync(lint)) {
-    console.log("  SKIP  the footer vs pr_body_lint.py SESSION_LINE: marketplace/ is not checked out (the comparison did not run)");
-  } else {
-    const line = "*Agent: `slug-x` · OpenCode session `ses_x`*";
-    const py = spawnSync("python3", ["-c", "import sys; sys.path.insert(0, sys.argv[1]); from pr_body_lint import SESSION_LINE; sys.exit(0 if SESSION_LINE.fullmatch(sys.argv[2]) else 1)", dirname(lint), line]);
-    expect(py.status === 0, "the footer's session line is the shape pr_body_lint.py's SESSION_LINE accepts");
-  }
-
-  // ── E. LIVE: the REAL opencode binary, the shared lib, REAL GitHub ─────────────────
+  // ── D. LIVE: the REAL opencode binary, the shared lib, REAL GitHub ─────────────────
   // A throwaway project carries `.opencode/plugins/coord.ts` AND `scripts/gh/` (the
   // binding imports the shared lib by relative path) and NO `marketplace/`, so a pass
   // proves the binding depends on no shell script and no submodule pin. The model's

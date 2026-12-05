@@ -18,9 +18,9 @@ set -euo pipefail
 # `Agent:` line (`` `<slug>` · <Harness> session `<session-id>` ``, the text after `Agent: `
 # in the first line `node scripts/gh/cli.ts footer` prints) and FF_ASSISTED_BY the `Assisted-by:` footer — so the
 # run that opens the PR records its own identity, never a canned one. Rule 7 fixes their
-# order: `Agent:` FIRST, `Assisted-by:` LAST, ADJACENT — which is exactly what the body
-# linter asserts (`pr_body_lint.py`'s footer check requires the `Agent:` line to be the line
-# DIRECTLY above the trailer). The trailer is also the ONE source of the attribution tier the
+# order: `Agent:` FIRST, `Assisted-by:` LAST, ADJACENT — the footer contract the
+# git-workflow skill's PR-body reference states and the validator checks. The trailer is also
+# the ONE source of the attribution tier the
 # `## Change classification` section reports, so the section and the footer cannot disagree.
 #
 # Modes:
@@ -361,7 +361,7 @@ build_body() {
     echo
     # BOTH are validated at the top of build_body — ONE guard each, not two — and the
     # Assisted-by trailer stays the FINAL line, with the Agent line directly above it: that
-    # is the footer contract `marketplace/scripts/pr_body_lint.py` asserts.
+    # is the footer contract of the git-workflow skill's PR-body reference.
     echo "*Agent: ${FF_AGENT}*"
     echo "*Assisted-by: ${FF_ASSISTED_BY}*"
   } > "$out_body"
@@ -402,10 +402,9 @@ if [ "${1:-}" = "--self-test" ]; then
   tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT
   # The Assisted-by footer is caller-supplied (no workflow owns the wave any more), so
   # the self-test supplies a fixed fixture value for the build_body calls below.
-  # THREE whitespace-separated identity tokens: squash_body.py's TRAILER — the ONE
-  # Assisted-by grammar — is `<Harness> <Provider Full Model Name> (<confidence>)`, so the
-  # fixture must be grammar-valid or the rendered body fails the body linter for a
-  # fixture's sake. The tier is what the Change classification section reads back.
+  # The Assisted-by grammar (AGENTS.md "AI attribution") is
+  # `<Harness> <Provider Full Model Name> (<confidence>)`, so the fixture is grammar-valid.
+  # The tier is what the Change classification section reads back.
   export FF_ASSISTED_BY="Self-test Harness Fixture (fully tested and validated)"
   # Rule 7's `Agent:` line, caller-supplied the same way, so the ordering + tracking arms
   # below can name a value the fixture actually set rather than one that merely looks right.
@@ -695,11 +694,10 @@ if [ "${1:-}" = "--self-test" ]; then
 
   # THE ACCEPTANCE SURFACE. AGENTS.md requires the body to carry `## Summary`,
   # `## How tested`, `## Rulebook compliance` and `## Change classification`, with the
-  # italic trailer as the FINAL line; `marketplace/scripts/pr_body_lint.py` is that same
-  # contract as a deterministic check. It FAILED this builder (12 findings, measured): the
-  # heading read `## Harness rulebook compliance`, so `## Rulebook compliance` was "missing"
-  # and every rule it must answer read as unanswered, and `## Change classification` carried
-  # neither the verification gate nor the attribution tier. Assert the contract here.
+  # italic trailer as the FINAL line, and the validator judges a body against exactly that.
+  # This builder's own output is code, so its contract is asserted here: the heading is
+  # `## Rulebook compliance` and never `## Harness rulebook compliance`, and
+  # `## Change classification` carries the verification gate and the attribution tier.
   for want in "## Summary" "## How tested" "## Rulebook compliance" "## Change classification"; do
     grep -qxF "$want" "$tmp/body" || fail "body must carry the required heading '${want}'"
   done
@@ -720,27 +718,21 @@ if [ "${1:-}" = "--self-test" ]; then
 
   # Rule 7's two-line footer: the `Agent:` line is present AND is the line DIRECTLY above the
   # trailer. Both halves are asserted — presence alone would pass a body that put the line
-  # anywhere, and the adjacency is the part the body linter actually enforces
-  # (`pr_body_lint.py`: "the `Agent:` line must directly precede the Assisted-by trailer").
+  # anywhere, and the adjacency is what the footer contract requires.
   tail -n 2 "$tmp/body" | head -n 1 | grep -qxF '*Agent: `self-test-slug` · Self-test session `00000000-0000-0000-0000-000000000000`*' \
     || fail "the rule-7 Agent: line must directly precede the Assisted-by trailer"
 
-  # Every ground-truth rule C0–C12 has its own `## Rulebook compliance` row. The org body
-  # linter (`pr_body_lint.py`, default `--rules C0..C12`) and the validator's A1 both demand a
-  # line per rule, and a renumbering that leaves a number with no row (the old R4 → R3 left R4
-  # empty, opencharly/opencharly#448) must fail here rather than in a nightly wave PR.
+  # Every ground-truth rule C0–C12 has its own `## Rulebook compliance` row. The validator
+  # demands a line per rule, so a renumbering that leaves a number with no row must fail here
+  # rather than in a wave PR.
   for r in C0 C1 C4 C5 C7 C6 C12 C8 C9 C10 C11 C3 C2; do
     grep -qE "^- \*\*${r} " "$tmp/body" || fail "the Rulebook compliance section has no ${r} row"
   done
 
   # ...and the rendered body must carry EXACTLY ONE literal `Assisted-by:` — the trailer
-  # itself. The constructor the owning skill names as canonical
-  # (`marketplace/scripts/squash_body.py`) fails LOUD on prose containing an `Assisted-by:`
-  # trailer ("squash prose must not contain an Assisted-by trailer"), and that module is where
-  # the org defines the ONE trailer grammar — so a SECOND occurrence in the body, whose natural
-  # home is the Attribution prose directly above the trailer, would make this builder's output
-  # unacceptable to it. MEASURED, not imagined: the first cut of this change put exactly such a
-  # line there and nothing in the suite noticed. This arm is what would have.
+  # itself. The squash commit carries the body as its message, and git reads an
+  # `Assisted-by:` line as a trailer, so a SECOND occurrence in the prose — whose natural home
+  # is the Attribution text directly above the trailer — would read as a second attribution.
   ab_count=$(grep -c 'Assisted-by:' "$tmp/body" || true)
   [ "$ab_count" -eq 1 ] \
     || fail "the rendered body must carry exactly one literal 'Assisted-by:' (the trailer); found ${ab_count}"
@@ -813,7 +805,7 @@ if [ "${1:-}" = "--self-test" ]; then
   grep -q 'below the fleet-scale floor' "$tmp/err-fleet" \
     || fail "the floor guard must name the floor, on stderr"
 
-  echo "ff-body: self-test OK (fleet-scale BODY — the umbrella's live submodule count, read from .gitmodules — carries the COMPLETE compact evidence table — every path named, no elision — and stays under the ${PR_BODY_CAP_BYTES}-byte cap; the caller's evidence file keeps a convenience copy; neither names a CI run artifact; small input names its paths with no elision; the producer excerpt is verbatim for BOTH the historical per-pin form and the CURRENT summary shape (pinned N pin_map entr(y|ies) (…; P moved) after rolling R leaf submodule(s) to their default-branch HEAD (RM moved) and advancing A leaf pin(s) in the index (AM moved); T pin(s) moved); the body carries the four required sections, the Change classification's change class + verification gate + attribution tier, and rule 7's two-line footer — the Agent: line directly above the italic Assisted-by trailer as the FINAL line, and exactly ONE literal 'Assisted-by:' in the body so squash_body.py's prose contract holds; an unset FF_AGENT fails loud, and the Agent: line is shown to TRACK its variable rather than a literal; a trailer with no (tier) fails loud; over-cap trips the hard guard; a .gitmodules with no submodule entry counts as 0 and reaches the floor guard's own message instead of aborting on grep's exit status)"
+  echo "ff-body: self-test OK (fleet-scale BODY — the umbrella's live submodule count, read from .gitmodules — carries the COMPLETE compact evidence table — every path named, no elision — and stays under the ${PR_BODY_CAP_BYTES}-byte cap; the caller's evidence file keeps a convenience copy; neither names a CI run artifact; small input names its paths with no elision; the producer excerpt is verbatim for BOTH the historical per-pin form and the CURRENT summary shape (pinned N pin_map entr(y|ies) (…; P moved) after rolling R leaf submodule(s) to their default-branch HEAD (RM moved) and advancing A leaf pin(s) in the index (AM moved); T pin(s) moved); the body carries the four required sections, the Change classification's change class + verification gate + attribution tier, and rule 7's two-line footer — the Agent: line directly above the italic Assisted-by trailer as the FINAL line, and exactly ONE literal 'Assisted-by:' in the body, so the squash commit carries one attribution trailer; an unset FF_AGENT fails loud, and the Agent: line is shown to TRACK its variable rather than a literal; a trailer with no (tier) fails loud; over-cap trips the hard guard; a .gitmodules with no submodule entry counts as 0 and reaches the floor guard's own message instead of aborting on grep's exit status)"
   exit 0
 fi
 
