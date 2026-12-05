@@ -1,8 +1,9 @@
 # Work orders — a label combination as a backlog
 
-When the project's keeper names labels — "fix every `basis:outdated` issue", "clear `basis:design` +
+When the project's keeper names labels — "fix every `basis:outdated` issue", "clear `basis:debt` +
 `category:runtime`" — the combination is the scope. The list is read from GitHub each round;
-it is never copied into a plan.
+it is never copied into a plan. Design debt is `basis:debt`; a DESIGN-cited live defect is
+`basis:behavior`; a deliberate DESIGN amendment is `basis:request`.
 
 ## Read the order
 

@@ -874,10 +874,10 @@ try {
   expect(r.code === 5 && /Validation Failed/.test(r.err), "issue surfaces an API label rejection as exit 5 (never a silent create)");
   r = await cli(["issue", "--repo", "acme/widget", "--title", "t", "--category", "category:runtime", "--type", "type:fix", "--remedy", "x", "--non-blocking", ...rcaArgs, ...idArgs]);
   expect(r.code === 5 && /--basis is required/.test(r.err), "issue refuses without --basis, the third axis (exit 5)");
-  r = await cli(["issue", "--repo", "acme/widget", "--title", "t", "--category", "category:runtime", "--type", "type:fix", "--basis", "basis:design", "--remedy", "x", "--cited", "none", "--non-blocking", ...rcaArgs, ...idArgs]);
-  expect(r.code === 5 && /--basis basis:design needs --cited to name a D-<AREA>-<n> id/.test(r.err), "issue refuses basis:design that cites no design requirement (exit 5)");
-  r = await cli(["issue", "--repo", "acme/widget", "--title", "t", "--category", "category:experience", "--type", "type:fix", "--basis", "basis:design", "--remedy", "x", "--cited", "D-VAL-1", "--non-blocking", "--dry-run", ...rcaArgs, ...idArgs]);
-  expect(r.code === 0 && r.out.includes("### Basis\n\nbasis:design"), "issue accepts basis:design citing a D-id");
+  r = await cli(["issue", "--repo", "acme/widget", "--title", "t", "--category", "category:runtime", "--type", "type:fix", "--basis", "basis:debt", "--remedy", "x", "--cited", "none", "--non-blocking", "--dry-run", ...rcaArgs, ...idArgs]);
+  expect(r.code === 0 && r.out.includes("### Basis\n\nbasis:debt"), "issue accepts basis:debt without a citation");
+  r = await cli(["issue", "--repo", "acme/widget", "--title", "t", "--category", "category:governance", "--type", "type:fix", "--basis", "basis:rulebook", "--remedy", "x", "--cited", "none", "--non-blocking", ...rcaArgs, ...idArgs]);
+  expect(r.code === 5 && /--basis basis:rulebook needs --cited to name an AGENTS.md rule or mandate, or a skill/.test(r.err), "issue refuses basis:rulebook that cites no rule (exit 5)");
 
   // ── B2. what a session owns, derived from GitHub ─────────────────────────────────
   // Threads as GitHub's search returns them. `mine` is the session under test (slug-x /
@@ -1025,7 +1025,7 @@ try {
     node("Issue", 53, { createdAt: "2026-01-04T00:00:00Z", title: "blocked", assignees: ["tester"], comments: [cm(14, `CLAIM\n\nx\n\n${peerF}`), cm(15, `WAITING\n\nneed y\n\n${peerF}`)] }),
   ];
   search = () => wl;
-  r = await cli(["worklist", "--label", "basis:design", "--label", "type:fix"]);
+  r = await cli(["worklist", "--label", "basis:debt", "--label", "type:fix"]);
   const wlLines = r.out.trim().split("\n");
   expect(
     r.code === 0 && wlLines.length === 5 &&
@@ -1036,7 +1036,7 @@ try {
       wlLines[4] === "4 open: 1 ready · 1 claimed · 1 stale-claim · 1 blocked",
     "worklist classifies a work order — ready, claimed, stale-claim, blocked — oldest first, with counts",
   );
-  expect(searches.at(-1) === 'org:opencharly is:issue is:open label:"basis:design" label:"type:fix" sort:created-asc', "worklist asks for the issues carrying ALL the labels");
+  expect(searches.at(-1) === 'org:opencharly is:issue is:open label:"basis:debt" label:"type:fix" sort:created-asc', "worklist asks for the issues carrying ALL the labels");
   r = await cli(["worklist"]);
   expect(r.code === 5 && /at least one --label/.test(r.err), "worklist without a label is refused (exit 5)");
   const many = Object.assign([node("Issue", 60)], { more: true, total: 999 });
