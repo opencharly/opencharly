@@ -32,6 +32,13 @@ before the push; and whenever a change adds or reshapes anything the design gove
    the change, and the change does not widen it.
 9. **When prose and schema disagree, neither wins**: the disagreement is a defect to fix in
    the change that finds it — and that change is a design change (rule 4).
+10. **A contract word set is reused only through a construct the design permits.** A plugin
+    schema that needs a closed word set the contract owns cites a public definition of the
+    contract (`schema.#X`). It never selects an optional field (`schema.#Placement.pull_policy`),
+    which leaves the citing field open to any value or closed to the words it should accept, and
+    never uses a public alias of a private table, which D-LAW-1 and D-MOD-2 forbid. A test that
+    accepts the words and refuses a word outside them proves the reuse. Where no public
+    definition exists, that is a question for the keeper, never a reason for a second table.
 
 ## The procedure
 
