@@ -64,13 +64,20 @@ export function readLedger(dir: string, agent: string): Ledger {
   };
 }
 
+/**
+ * Write a file atomically: a reader never sees a half-written one. One implementation, for every
+ * state file this toolset keeps.
+ */
+export function writeAtomic(path: string, body: string): void {
+  mkdirSync(dirname(path), { recursive: true });
+  const tmp = `${path}.${process.pid}.tmp`;
+  writeFileSync(tmp, body);
+  renameSync(tmp, path);
+}
+
 /** Write atomically: a reader never sees a half-written ledger. */
 export function writeLedger(dir: string, ledger: Ledger): void {
-  mkdirSync(dir, { recursive: true });
-  const p = ledgerPath(dir, ledger.agent);
-  const tmp = `${p}.${process.pid}.tmp`;
-  writeFileSync(tmp, JSON.stringify(ledger, null, 2) + "\n");
-  renameSync(tmp, p);
+  writeAtomic(ledgerPath(dir, ledger.agent), JSON.stringify(ledger, null, 2) + "\n");
 }
 
 /**
