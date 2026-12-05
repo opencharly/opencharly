@@ -25,6 +25,13 @@ common fallback, and the way a worker loads a skill.
 | Ledger | the todo tool | — | — | — | — |
 | Plan | plan mode, as a draft | — | — | — | — |
 | Managed background command | a background shell command; its completion wakes the session | the same | the same | the `coord_watch` tool, in process | `.pi/extensions/watch.ts` runs it and delivers its line as a user turn |
+
+A watcher is a MANAGED background command, never a detached one: started with the harness's own
+background mechanism, so its exit is delivered as a wake. A watcher detached from that mechanism
+keeps running and never tells anyone — it records the verdict it saw and the session goes on
+believing it is unwatched. Each watcher's lock is keyed on the session as well as on the watch,
+so two sessions that resolve one work slug keep a watcher each instead of taking over each
+other's by SIGTERM.
 | Session id for the footer | `CLAUDE_CODE_SESSION_ID` | `COORD_HARNESS` + `COORD_SESSION` | `DSH_SESSION_ID` | the tool context | the session manager |
 | Footer writer | `node scripts/gh/cli.ts footer` | the same | the same | the `coord_footer` tool | the `coord_footer` tool |
 | Session-start control | the `SessionStart` hook → `session start` | — | — | — | — |
