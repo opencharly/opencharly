@@ -1,0 +1,11 @@
+# rule: D-FLOW-2
+# expect: invalid value 0 (out of bound >0)
+p:
+  pipeline:
+    description: A stage whose stall bound counts no try, so a stall could never end it.
+    stage:
+      tree:
+        retry: {stall: 0}
+        step:
+          - check: the working tree is clean
+            command: git diff --quiet
