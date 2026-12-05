@@ -643,12 +643,12 @@ export function formatWake(
   return "";
 }
 
-/** The ARM report for one item: the baseline the watch armed on. */
 /** The item's GitHub URL — one builder for every arm-report formatter. */
 function itemUrl(it: Item, cur: Snap): string {
   return `https://github.com/${it.owner}/${it.repo}/${cur.isPr ? "pull" : "issues"}/${it.num}`;
 }
 
+/** The ARM report for one item: the baseline the watch armed on. */
 export function armReport(it: Item, cur: Snap): string {
   return `ARM      ${it.key}  ${stateSummary(cur)}  ${itemUrl(it, cur)}`;
 }
