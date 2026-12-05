@@ -69,7 +69,6 @@
   },
   "enabledPlugins": {
     "charly-agent@charly-plugins": true,
-    "charly-agentteams@charly-plugins": true,
     "charly-ai-toolkit@charly-plugins": true,
     "charly-authoring@charly-plugins": true,
     "charly-automation@charly-plugins": true,
@@ -85,7 +84,6 @@
     "charly-crabbox@charly-plugins": true,
     "charly-distros@charly-plugins": true,
     "charly-feature@charly-plugins": true,
-    "charly-filebrowser@charly-plugins": true,
     "charly-fireactions@charly-plugins": true,
     "charly-firecracker@charly-plugins": true,
     "charly-hermes@charly-plugins": true,
@@ -109,7 +107,6 @@
     "charly-selkies@charly-plugins": true,
     "charly-strata@charly-plugins": true,
     "charly-tools@charly-plugins": true,
-    "charly-versa@charly-plugins": true,
     "charly-vm@charly-plugins": true,
     "claude-md-management@claude-plugins-official": true,
     "gopls-lsp@claude-plugins-official": true
