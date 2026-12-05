@@ -143,7 +143,6 @@ plugin-mcp/candy/plugin-mcp/schema/mcp.cue	union	method: "ping" | "servers" | "l
 plugin-migrate/candy/plugin-migrate/schema/migration.cue	union	#Scope: "root" | "any" @go(-)	1
 plugin-migrate/candy/plugin-migrate/schema/migration.cue	close	#RenameKey: close({op: "rename_key", from: string, to: string, scope: #Scope | *"any", under_kind?: string}) @go(-)	1
 plugin-migrate/candy/plugin-migrate/schema/migration.cue	close	#DeleteKey: close({op: "delete_key", key: string, scope: #Scope | *"any", under_kind?: string}) @go(-)	1
-plugin-migrate/candy/plugin-migrate/schema/migration.cue	close	#RemapScalar: close({op: "remap_scalar", key: string, from: string, to: string, under_kind?: string}) @go(-)	1
 plugin-migrate/candy/plugin-migrate/schema/migration.cue	close	#MoveKey: close({op: "move_key", key: string, from_parent: string, to_parent: string, under_kind?: string}) @go(-)	1
 plugin-mise/candy/plugin-mise/schema/mise.cue	union	command: "install" | "use" | "run" | "exec" | "x" | "env" | "ls" | "doctor" | "version" | "shims" | "reshim" | "trust" | string	1
 plugin-mount/candy/plugin-mount/schema/mount.cue	union	#MountMatcherList: (#MountMatcher | [...#MountMatcher])	1
