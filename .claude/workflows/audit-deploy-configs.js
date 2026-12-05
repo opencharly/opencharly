@@ -1,7 +1,7 @@
 export const meta = {
   name: 'audit-deploy-configs',
   description:
-    'Evaluate deployment configs — for AI agents and people. Runs `charly box validate` once (config correctness), then per target a deploy-verifier pass and aggregates a health report: `charly check box` (a pure-box check in a DISPOSABLE container, build-scope) for built images, and `charly check live` (a full-stack check against a RUNNING deployment) plus `charly status` for running deploys. It builds nothing, deploys nothing, and tears nothing down; the single container `check box` starts is throwaway. For the destructive R10 bed gate — which builds, deploys, probes and tears down — use `charly check run <roster>` (a `kind:check-roster` entity) instead.',
+    'Evaluate deployment configs — for AI agents and people. Runs `charly box validate` once (config correctness), then per target a deploy-verifier pass and aggregates a health report: `charly check box` (a pure-box check in a DISPOSABLE container, build-scope) for built images, and `charly check live` (a full-stack check against a RUNNING deployment) plus `charly status` for running deploys. It builds nothing, deploys nothing, and tears nothing down; the single container `check box` starts is throwaway. For the destructive check bed gate — which builds, deploys, probes and tears down — use `charly check run <roster>` (a `kind:check-roster` entity) instead.',
   phases: [
     { title: 'Validate', detail: 'charly box validate — config + warnings' },
     { title: 'Discover', detail: 'enumerate target images/deploys to audit' },
@@ -83,7 +83,7 @@ const validation = await agent(
   { schema: VALIDATE_SCHEMA, label: 'charly box validate', phase: 'Validate' }
 )
 if (validation && validation.warnings && validation.warnings.length) {
-  log(`charly box validate: ${validation.warnings.length} warning(s) — these block a clean R10 (zero-warnings gate).`)
+  log(`charly box validate: ${validation.warnings.length} warning(s) — these block a clean C11 (zero-warnings gate).`)
 }
 
 // Phase 2 — what to audit. Explicit args win; otherwise enumerate enabled images.

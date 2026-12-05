@@ -41,7 +41,7 @@
 #      - code rules       — D-CODE-1: every non-test sleep in charly, sdk and spec is a
 #                           declared, bounded readiness wait
 #      - retired names    — D-CODE-2: a replaced mechanism leaves no compatibility file
-#      - bed watcher      — the R10 bed watcher's own self-test
+#      - bed watcher      — the C11 bed watcher's own self-test
 #
 # Deliberately NOT here (see `charly task verify`): the per-submodule `git ls-remote`
 # default-branch audit, which reads remote state no commit can change, and the whole-tree
