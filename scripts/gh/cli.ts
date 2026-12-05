@@ -12,6 +12,7 @@
  *   node scripts/gh/cli.ts inbox   [--agent A] [--org O] [--json] [<item>…] | --read <comment-id>… | --read-all
  *   node scripts/gh/cli.ts closeout --check [--agent A] [--org O] [--days N]
  *   node scripts/gh/cli.ts worklist --label L [--label L…] [--repo O/R | --org O] [--json]
+ *   node scripts/gh/cli.ts stale   [--org O | --repo O/R] [--duplicates] [--json]
  *   node scripts/gh/cli.ts ledger  read | add "<text>" [--item I] | done <id> | reconcile   [--agent A]
  *   node scripts/gh/cli.ts session start | stop | end   [--agent A]   (the harness's session-start, stop and session-end controls)
  *   node scripts/gh/cli.ts issue   --repo O/R --title T --category category:<v> --type type:<v> --basis basis:<v>
@@ -44,6 +45,12 @@
  *             naming the one command to run — while something owned is unwatched, the inbox is
  *             not empty or a close-out step is open; `end` removes the ending session's own
  *             scratch directory. All three read a hook's JSON on stdin for the session id.
+ *
+ * `stale` is READ-ONLY triage, not ownership: it prints CANDIDATES for the keeper's "close the
+ * stale, superseded and duplicate issues" — FIXED? (an open issue whose merged cross-referenced
+ * PR resolves it), SUPERSEDED?/OBSOLETE? (an explicit marker in the body or a comment), and with
+ * `--duplicates` DUPLICATE? pairs from normalized titles. It never closes and never labels: read
+ * each thread and name the evidence before closing.
  *
  * A COMMENT carries what its verb needs or is refused: STATUS a body; HANDING OVER `--to`;
  * TAKING OVER `authority: hand-off | operator | window-expired`; WAITING and HOLDING `--on` (the
@@ -134,17 +141,23 @@ import {
   DEFAULT_ORG,
   type InboxEntry,
   closeoutFindings,
+  duplicatePairs,
   inbox,
   labelThreads,
+  mergedReferences,
   slugsOf,
   mergedThreads,
+  openIssueThreads,
   openThreads,
   ownedSet,
+  searchThreads,
+  staleMarker,
   toItems,
   viewerLogin,
   worklist,
   type Me,
   type SearchResult,
+  type StaleCandidate,
 } from "./lib/owned.ts";
 import { addEntry, doneEntry, ledgerDir, markRead, openEntries, readLedger, reconcile, writeLedger } from "./lib/ledger.ts";
 
@@ -710,6 +723,65 @@ async function cmdWorklist(argv: string[], out: (s: string) => void, err: (s: st
   return EXIT.OK;
 }
 
+/** `stale` — READ-ONLY stale/superseded/duplicate candidates; it closes and labels nothing. */
+async function cmdStale(argv: string[], out: (s: string) => void, err: (s: string) => void): Promise<number> {
+  const { flags, pos } = parseArgs(argv, ["duplicates", "json"]);
+  onlyFlags(flags, ["org", "repo", "duplicates", "json"]);
+  if (pos.length) throw new UsageError(`stale takes no positional argument (got '${pos[0]}')`);
+  if (flags.repo && !/^[^/\s]+\/[^/\s]+$/.test(flags.repo)) throw new UsageError("--repo must be owner/repo");
+  const scope = flags.repo ? `repo:${flags.repo}` : `org:${flags.org ?? DEFAULT_ORG}`;
+
+  const open = await openIssueThreads(scope);
+  noteTruncated("the open issues", open, err);
+
+  const candidates: StaleCandidate[] = [];
+  const seen = new Set<string>();
+  const add = (c: StaleCandidate) => {
+    const id = `${c.kind}|${c.key}`;
+    if (seen.has(id)) return;
+    seen.add(id);
+    candidates.push(c);
+  };
+
+  // FIXED? — an open issue whose MERGED cross-referenced PR resolves it. A merged reference is a
+  // candidate, never proof: the reader checks the PR's diff and the thread before closing.
+  const linked = await searchThreads(`${scope} is:issue is:open linked:pr sort:created-asc`);
+  noteTruncated("the issues linked to a pull request", linked, err);
+  for (const t of linked.threads) {
+    if (t.isPr || t.state !== "open") continue;
+    for (const r of await mergedReferences(t.key)) {
+      const when = r.mergedAt ? `merged ${r.mergedAt.slice(0, 10)}` : "merged";
+      add({ kind: "fixed", key: t.key, detail: `← ${r.prKey} (${when})` });
+    }
+  }
+
+  // SUPERSEDED? / OBSOLETE? / a marker-level FIXED? — the thread says so in its body or a comment.
+  for (const t of open.threads) {
+    if (t.isPr) continue;
+    for (const text of [t.body, ...t.comments.map((c) => c.body)]) {
+      const m = staleMarker(text);
+      if (m.kind) {
+        add({ kind: m.kind, key: t.key, detail: `"${m.phrase}"` });
+        break;
+      }
+    }
+  }
+
+  const duplicates = flags.duplicates === "1" ? duplicatePairs(open.threads) : [];
+  candidates.sort((a, b) => a.key.localeCompare(b.key) || a.kind.localeCompare(b.kind));
+
+  if (flags.json === "1") {
+    out(JSON.stringify({ candidates, duplicates }));
+    return candidates.length || duplicates.length ? EXIT.FINDING : EXIT.OK;
+  }
+  const tag = (k: string) => `${k.toUpperCase()}?`.padEnd(12);
+  for (const c of candidates) out(`${tag(c.kind)}  ${c.key}  ${c.detail}`);
+  for (const d of duplicates) out(`${tag("duplicate")}  ${d.a} ↔ ${d.b}  score=${d.jaccard.toFixed(2)} containment=${d.containment.toFixed(2)} shared=${d.shared}`);
+  const count = (k: string) => candidates.filter((c) => c.kind === k).length;
+  out(`${candidates.length} candidate(s): ${count("fixed")} fixed · ${count("superseded")} superseded · ${count("obsolete")} obsolete${flags.duplicates === "1" ? ` · ${duplicates.length} duplicate pair(s)` : ""}; READ-ONLY — read each thread and name the evidence before closing`);
+  return candidates.length || duplicates.length ? EXIT.FINDING : EXIT.OK;
+}
+
 /** `ledger read | add <text> [--item I] | done <id> | reconcile` — the session ledger as a file. */
 async function cmdLedger(argv: string[], out: (s: string) => void, err: (s: string) => void): Promise<number> {
   const [action, ...rest] = argv;
@@ -908,6 +980,8 @@ export async function main(
         return await cmdCloseout(rest, out, err);
       case "worklist":
         return await cmdWorklist(rest, out, err);
+      case "stale":
+        return await cmdStale(rest, out, err);
       case "ledger":
         return await cmdLedger(rest, out, err);
       case "session":
@@ -919,7 +993,7 @@ export async function main(
         return EXIT.OK;
       default:
         err(usage());
-        err(`gh: unknown command '${cmd ?? ""}' — watch | status | items | footer | comment | issue | owned | inbox | closeout | worklist | ledger | session`);
+        err(`gh: unknown command '${cmd ?? ""}' — watch | status | items | footer | comment | issue | owned | inbox | closeout | worklist | stale | ledger | session`);
         return EXIT.USAGE;
     }
   } catch (e: any) {

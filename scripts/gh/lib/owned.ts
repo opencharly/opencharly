@@ -398,6 +398,147 @@ export async function labelThreads(scope: string, labels: string[], opts: { sign
   return searchThreads(`${scope} is:issue is:open ${q} sort:created-asc`, opts);
 }
 
+/** The six category labels — the partition key that keeps each stale read under the 1000-result search cap. */
+export const CATEGORY_LABELS = [
+  "category:runtime",
+  "category:delivery",
+  "category:verification",
+  "category:experience",
+  "category:governance",
+  "category:hygiene",
+];
+
+/**
+ * Every open issue in scope, partitioned by the category axis: one search per value plus the
+ * remainder with every value negated, unioned by key. A single org query is capped at 1000
+ * results, so the partition is what makes the read complete; a truncated partition is reported.
+ */
+export async function openIssueThreads(scope: string, opts: { signal?: AbortSignal } = {}): Promise<SearchResult> {
+  const byKey = new Map<string, Thread>();
+  let truncated = false;
+  const parts = [
+    ...CATEGORY_LABELS.map((l) => `label:"${l}"`),
+    CATEGORY_LABELS.map((l) => `-label:"${l}"`).join(" "),
+  ];
+  for (const part of parts) {
+    const r = await searchThreads(`${scope} is:issue is:open ${part} sort:created-asc`, opts);
+    truncated ||= r.truncated;
+    for (const t of r.threads) if (!byKey.has(t.key)) byKey.set(t.key, t);
+  }
+  return { threads: [...byKey.values()], truncated, total: byKey.size };
+}
+
+/** A stale-triage CANDIDATE — never a verdict: the reader confirms the evidence before closing. */
+export interface StaleCandidate {
+  kind: "fixed" | "superseded" | "obsolete";
+  key: string;
+  detail: string;
+}
+
+/** The marker phrases a thread uses to say its work is already done or went elsewhere. */
+const STALE_MARKERS: Array<[StaleCandidate["kind"], RegExp]> = [
+  ["fixed", /\balready fixed\b|\bfixed by #?\d+/i],
+  ["superseded", /\bsuperseded by\b|\breplaced by\b|\bduplicate of\b|\bduplicated by\b/i],
+  ["obsolete", /\bobsolete\b|\bno longer (?:needed|exists|supported|applies|relevant)\b/i],
+];
+
+/** The first stale marker in a text, with the line that carried it ("" when none). */
+export function staleMarker(text: string): { kind: StaleCandidate["kind"] | ""; phrase: string } {
+  for (const line of String(text ?? "").split("\n")) {
+    for (const [kind, re] of STALE_MARKERS) {
+      if (re.test(line)) return { kind, phrase: line.trim().slice(0, 160) };
+    }
+  }
+  return { kind: "", phrase: "" };
+}
+
+const STOP_WORDS = new Set([
+  "the", "and", "for", "with", "that", "this", "from", "into", "when", "then", "than", "are",
+  "was", "were", "has", "have", "had", "not", "but", "its", "of", "to", "in", "on", "by", "is",
+  "be", "as", "at", "or", "we", "you", "our", "their", "can", "will", "should", "must", "all",
+  "any", "each", "how", "what", "which", "who", "why",
+]);
+
+/** A normalized title's comparable terms: the Conventional Commits prefix, punctuation, short words and stop words removed. */
+export function titleTerms(title: string): Set<string> {
+  const text = String(title ?? "")
+    .replace(/^[A-Za-z]+(?:\([^)]*\))?!?:\s*/, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ");
+  return new Set(text.split(" ").filter((w) => w.length >= 4 && !STOP_WORDS.has(w)));
+}
+
+/** How alike two titles are: Jaccard over their terms, and containment (the shared terms over the smaller title). */
+export function titleSimilarity(a: string, b: string): { jaccard: number; containment: number; shared: number } {
+  const A = titleTerms(a);
+  const B = titleTerms(b);
+  let shared = 0;
+  for (const w of A) if (B.has(w)) shared++;
+  const union = A.size + B.size - shared;
+  const smaller = Math.min(A.size, B.size);
+  return { jaccard: union ? shared / union : 0, containment: smaller ? shared / smaller : 0, shared };
+}
+
+export interface DuplicatePair {
+  a: string;
+  b: string;
+  jaccard: number;
+  containment: number;
+  shared: number;
+}
+
+/**
+ * Near-duplicate open issues from their titles alone: Jaccard >= 0.6, or containment >= 0.85
+ * with >= 4 shared terms. A CANDIDATE generator — a shared title shape is not a duplicate.
+ */
+export function duplicatePairs(threads: Thread[]): DuplicatePair[] {
+  const issues = threads.filter((t) => !t.isPr && t.state === "open");
+  const pairs: DuplicatePair[] = [];
+  for (let i = 0; i < issues.length; i++) {
+    for (let j = i + 1; j < issues.length; j++) {
+      const s = titleSimilarity(issues[i].title, issues[j].title);
+      if (s.jaccard >= 0.6 || (s.containment >= 0.85 && s.shared >= 4)) {
+        pairs.push({ a: issues[i].key, b: issues[j].key, ...s });
+      }
+    }
+  }
+  return pairs.sort((x, y) => y.jaccard - x.jaccard || y.containment - x.containment || x.a.localeCompare(y.a));
+}
+
+/** A merged pull request a thread's timeline cross-references — the evidence a merged fix exists. */
+export interface MergedReference {
+  prKey: string;
+  mergedAt: string;
+}
+
+export async function mergedReferences(key: string, opts: { signal?: AbortSignal } = {}): Promise<MergedReference[]> {
+  const m = /^([^#\s]+\/[^#\s]+)#(\d+)$/.exec(key);
+  if (!m) return [];
+  const [owner, repo] = m[1].split("/");
+  const { data } = await ghGraphql(
+    `query($owner: String!, $repo: String!, $num: Int!) {
+       repository(owner: $owner, name: $repo) {
+         issue(number: $num) {
+           timelineItems(first: 100, itemTypes: [CROSS_REFERENCED_EVENT]) { nodes {
+             ... on CrossReferencedEvent { source { ... on PullRequest {
+               number merged mergedAt repository { nameWithOwner } } } }
+           } }
+         }
+       }
+     }`,
+    { owner, repo, num: Number(m[2]) },
+    opts,
+  );
+  const nodes = data?.repository?.issue?.timelineItems?.nodes ?? [];
+  const out: MergedReference[] = [];
+  for (const n of nodes) {
+    const src = n?.source;
+    if (!src?.merged) continue;
+    out.push({ prKey: `${src.repository?.nameWithOwner ?? ""}#${src.number}`, mergedAt: String(src.mergedAt ?? "") });
+  }
+  return out;
+}
+
 /** Item keys as watch items; a malformed key is dropped (it cannot be one GitHub returned). */
 export function toItems(keys: string[]): Item[] {
   return keys.map((k) => parseItem(k)).filter((i): i is Item => i !== null);
