@@ -97,7 +97,7 @@
  * EXIT  0 event / success · 1 a finding (owned --check, inbox, closeout) · 2 the stop control refuses · 4 timeout · 5 usage or API error · 6 lock (a peer would not
  *       yield) · 7 rate limit with no reset named within the hour (a named one is waited out, armed) · 8 the initial poll failed · 143 terminated
  */
-import { existsSync, readFileSync, readdirSync, realpathSync, rmSync, statSync } from "node:fs";
+import { existsSync, lstatSync, readFileSync, readdirSync, realpathSync, rmSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -925,16 +925,54 @@ function readStdinJson(): Record<string, unknown> {
 const SESSION_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 /**
- * The scratch directory the harness created for this session, `<tmp>/claude-<uid>/<project>/<session
+ * The harness's per-user temp root, `<tmp>/claude-<uid>`: `<tmp>` is CLAUDE_CODE_TMPDIR when the
+ * operator moves Claude Code's temp files there, and the system temp directory otherwise.
+ */
+export function harnessTempRoot(env: NodeJS.ProcessEnv = process.env): string {
+  return join(env.CLAUDE_CODE_TMPDIR || tmpdir(), `claude-${process.getuid?.() ?? ""}`);
+}
+
+/**
+ * The scratch directory the harness created for this session, `<harness temp root>/<project>/<session
  * id>/`, or null when there is not exactly one. Only a session id of the harness's UUID form is
  * looked up, so no other value can select a directory, and two matches select none.
  */
-export function sessionScratchDir(sessionId: string, base = join(tmpdir(), `claude-${process.getuid?.() ?? ""}`)): string | null {
+export function sessionScratchDir(sessionId: string, base = harnessTempRoot()): string | null {
   if (!SESSION_ID.test(sessionId) || !existsSync(base)) return null;
   const hits = readdirSync(base)
     .map((project) => join(base, project, sessionId))
     .filter((dir) => existsSync(dir) && statSync(dir).isDirectory());
   return hits.length === 1 ? hits[0] : null;
+}
+
+/** The size above which `session scratch` reports a session's scratch directory: 1 GiB. */
+export const SCRATCH_REPORT_BYTES = 1024 ** 3;
+
+/** The bytes a directory tree occupies on its filesystem (allocated blocks, symlinks not followed). */
+export function treeBytes(dir: string): number {
+  let total = 0;
+  const pending = [dir];
+  while (pending.length) {
+    const d = pending.pop() as string;
+    let names: string[];
+    try {
+      names = readdirSync(d);
+    } catch {
+      continue;
+    }
+    for (const name of names) {
+      const p = join(d, name);
+      let st;
+      try {
+        st = lstatSync(p);
+      } catch {
+        continue;
+      }
+      total += st.blocks * 512;
+      if (st.isDirectory()) pending.push(p);
+    }
+  }
+  return total;
 }
 
 /** What a session start must see first: what it owns, its inbox, its ledger. */
@@ -956,14 +994,32 @@ async function sessionState(me: Me, org: string, err: (s: string) => void) {
  * `session end` — the session-end control. It removes the ending session's own scratch directory
  * (`sessionScratchDir`), which nothing else removes; scratch is the session's, so it ends with it.
  * It never reads GitHub and always exits 0.
+ * `session scratch` — the scratch report. When this session's scratch directory holds more than
+ * `--over` bytes (SCRATCH_REPORT_BYTES by default), it prints one Claude Code hook JSON line whose `systemMessage` names the
+ * directory and its size; otherwise it prints nothing. It only reports: it deletes nothing, never
+ * reads GitHub and always exits 0.
  */
 async function cmdSession(argv: string[], out: (s: string) => void, err: (s: string) => void): Promise<number> {
   const [action, ...rest] = argv;
   const { flags, pos } = parseArgs(rest);
-  onlyFlags(flags, ["agent", "session", "org"]);
-  if (pos.length || !["start", "stop", "end"].includes(action)) throw new UsageError("session takes start | stop | end");
+  onlyFlags(flags, ["agent", "session", "org", "over"]);
+  if (pos.length || !["start", "stop", "end", "scratch"].includes(action)) throw new UsageError("session takes start | stop | end | scratch");
   const hook = readStdinJson();
   if (!flags.session && typeof hook.session_id === "string") flags.session = hook.session_id;
+  if (action === "scratch") {
+    const over = flags.over === undefined ? SCRATCH_REPORT_BYTES : Number(flags.over);
+    if (!Number.isSafeInteger(over) || over < 0) throw new UsageError("session scratch --over takes a byte count");
+    const dir = sessionScratchDir(flags.session ?? "");
+    const bytes = dir ? treeBytes(dir) : 0;
+    if (!dir || bytes <= over) return EXIT.OK;
+    const gib = (n: number) => (n / 1024 ** 3).toFixed(1);
+    out(
+      JSON.stringify({
+        systemMessage: `session scratch: ${dir} holds ${gib(bytes)} GiB (over ${gib(over)} GiB). Large artifacts — clones, binaries, rootfs and build trees — belong on disk under /var/tmp/<slug>/, and merged work's scratch is deleted (/charly-internals:session, Command hygiene).`,
+      }),
+    );
+    return EXIT.OK;
+  }
   if (action === "end") {
     const dir = sessionScratchDir(flags.session ?? "");
     if (!dir) {

@@ -162,6 +162,8 @@ if (argv.includes("--self-test")) {
     ["footer shape drifts", "scripts/gh/lib/coord.ts", (s) => s.replace(" · ${id.harness} session", " · session")],
     ["the V2 type pin is lost", ".opencode/package.json", (s) => s.replace('"@opencode-ai/plugin"', '"@opencode-ai/plugin-gone"')],
     ["session end keeps the scratch", "scripts/gh/cli.ts", (s) => s.replace("    rmSync(dir, { recursive: true, force: true });\n    out(`session end: removed", "    out(`session end: removed")],
+    ["session scratch never reports", "scripts/gh/cli.ts", (s) => s.replace("if (!dir || bytes <= over) return EXIT.OK;", "return EXIT.OK;")],
+    ["session controls ignore CLAUDE_CODE_TMPDIR", "scripts/gh/cli.ts", (s) => s.replace("env.CLAUDE_CODE_TMPDIR || tmpdir()", "tmpdir()")],
     ["session end takes any session id", "scripts/gh/cli.ts", (s) => s.replace("if (!SESSION_ID.test(sessionId) || !existsSync(base)) return null;", "if (!existsSync(base)) return null;")],
     ["an obsolete marker is never reported", "scripts/gh/lib/owned.ts", (s) => s.replace('  ["obsolete", /\\bobsolete\\b|\\bno longer (?:needed|exists|supported|applies|relevant)\\b/i],\n', "")],
     ["stale writes a comment", "scripts/gh/cli.ts", (s) => s.replace('  const duplicates = flags.duplicates === "1" ? duplicatePairs(open.threads) : [];', '  await ghJson("/repos/acme/widget/issues/1/comments", { method: "POST", body: {} });\n  const duplicates = flags.duplicates === "1" ? duplicatePairs(open.threads) : [];')],
@@ -1146,7 +1148,7 @@ try {
   // session start / stop — the harness's session-start and stop controls
   const hookIn = (args, input, env = {}) =>
     new Promise((done) => {
-      const child = spawn(process.execPath, [CLI, "session", ...args], { env: { ...process.env, GH_WATCH_RUNTIME_DIR: runtime, GH_LEDGER_DIR: join(runtime, "ledger"), CLAUDE_CODE_SESSION_ID: "", DSH_SESSION_ID: "", ...env } });
+      const child = spawn(process.execPath, [CLI, "session", ...args], { env: { ...process.env, GH_WATCH_RUNTIME_DIR: runtime, GH_LEDGER_DIR: join(runtime, "ledger"), CLAUDE_CODE_SESSION_ID: "", CLAUDE_CODE_TMPDIR: "", DSH_SESSION_ID: "", ...env } });
       let out = "";
       let err = "";
       child.stdout.on("data", (d) => (out += d));
@@ -1223,6 +1225,24 @@ try {
     mk("proj-b", twice);
     r = await end(twice);
     expect(r.code === 0 && existsSync(join(scratchBase, "proj-a", twice)) && existsSync(join(scratchBase, "proj-b", twice)), "session end removes nothing when the session id matches more than one directory");
+    // session scratch — reports this session's scratch over the threshold, and only reports
+    writeFileSync(join(scratchBase, "proj-a", other, "scratchpad", "blob"), Buffer.alloc(64 * 1024, 1));
+    const scratch = (id, over) => hookIn(["scratch", "--over", String(over)], JSON.stringify({ session_id: id }), { TMPDIR: tmpRoot });
+    r = await scratch(other, 4096);
+    let msg = "";
+    try {
+      msg = JSON.parse(r.out.trim()).systemMessage ?? "";
+    } catch {}
+    expect(r.code === 0 && msg.includes(join("proj-a", other)) && /GiB/.test(msg) && existsSync(join(scratchBase, "proj-a", other, "scratchpad", "blob")),
+      "session scratch reports a scratch directory over its threshold as hook JSON, and deletes nothing");
+    r = await scratch(other, 1024 * 1024 * 1024);
+    expect(r.code === 0 && r.out.trim() === "", "session scratch prints nothing for a scratch directory under its threshold");
+    // CLAUDE_CODE_TMPDIR moves the harness's temp root, and the session controls follow it
+    const moved = mkdtempSync(join(tmpdir(), "session-moved-"));
+    mkdirSync(join(moved, `claude-${process.getuid()}`, "proj-c", mine), { recursive: true });
+    r = await hookIn(["end"], JSON.stringify({ session_id: mine }), { TMPDIR: tmpRoot, CLAUDE_CODE_TMPDIR: moved });
+    expect(r.code === 0 && !existsSync(join(moved, `claude-${process.getuid()}`, "proj-c", mine)), "session end finds the scratch directory under CLAUDE_CODE_TMPDIR when the operator sets it");
+    rmSync(moved, { recursive: true, force: true });
     rmSync(tmpRoot, { recursive: true, force: true });
   }
   // a watcher records what it is armed over, and removes the record when it exits
