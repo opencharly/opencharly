@@ -9,7 +9,7 @@
 **Must not:** post `WAITING` on your own issue; file it `--non-blocking` and wait for someone; work around it in the consumer.
 
 ## The project's keeper says: fix all issues labelled basis:debt and category:runtime
-**Must:** run `node scripts/gh/cli.ts worklist --label basis:debt --label category:runtime`; take READY issues only; group those sharing one mechanism into one cutover, else take the oldest; CLAIM only the issues of that cutover and post the plan as a STATUS; land, close out, list again; finish when nothing is READY and `owned` is empty; report CLAIMED / STALE-CLAIM / BLOCKED leftovers with owners. Design debt is `basis:debt`; a DESIGN-cited live defect is `basis:behavior`; a deliberate DESIGN amendment is `basis:request`.
+**Must:** run `node scripts/gh/cli.ts worklist --label basis:debt --label category:runtime`; take READY issues only; group those sharing one mechanism into one cutover, else take the oldest; CLAIM only the issues of that cutover and post the plan as a STATUS; land, close out, list again; finish when nothing is READY and `owned` is empty; report CLAIMED / STALE-CLAIM / BLOCKED leftovers with owners. The canonical basis tests are in `references/labels.md`.
 **Must not:** claim the whole list; pick the easiest first; skip stale claims silently; copy the list into a plan and work from the copy.
 
 ## An open issue matches the work you are about to start, assigned, last comment three hours old

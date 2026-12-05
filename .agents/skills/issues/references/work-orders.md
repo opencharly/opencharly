@@ -2,8 +2,7 @@
 
 When the project's keeper names labels — "fix every `basis:outdated` issue", "clear `basis:debt` +
 `category:runtime`" — the combination is the scope. The list is read from GitHub each round;
-it is never copied into a plan. Design debt is `basis:debt`; a DESIGN-cited live defect is
-`basis:behavior`; a deliberate DESIGN amendment is `basis:request`.
+it is never copied into a plan. The canonical basis tests are in `labels.md`.
 
 ## Read the order
 
