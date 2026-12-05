@@ -187,7 +187,10 @@ if (mod) {
     ok(/watch the PR/.test(rd.content) && !/ask the keeper/.test(rd.content), "tracker_ledger read lists the open entries only");
     const bad = await HANDLERS.tracker_ledger({ action: "replace", slug: "gate" }, { ...ctx });
     ok(/unknown action/.test(bad.content) && JSON.parse(readFileSync(file, "utf8")).entries.length === 2, "a `replace` is refused and the file is untouched");
-    const noId = await HANDLERS.tracker_ledger({ action: "read" }, {});
+    // The earlier calls registered `gate` for the harness session, so a no-slug read on THAT
+    // session correctly resolves `gate` (#1577: a session's slug is the session's). The
+    // no-identity probe must use a session that has never registered a slug.
+    const noId = await HANDLERS.tracker_ledger({ action: "read" }, { sessionID: "no-slug-session" });
     ok(/no session identity|needs --agent/.test(noId.content), `a call with no slug says what is missing, never guesses a ledger [${noId.content}]`);
 
     // tracker_status: the owned set and the inbox, from the shared derivation.
