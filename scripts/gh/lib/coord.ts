@@ -263,6 +263,46 @@ export function resolveIdentity(
   };
 }
 
+/** What may name a session's work slug, and what may not. */
+export interface AgentSources {
+  /** `--agent` on the command line — the session's own word. */
+  arg?: string;
+  /** The slug this harness session registered earlier, keyed by its session id. */
+  recorded?: string;
+  /** `COORD_AGENT` from the process environment. */
+  env?: string;
+  /**
+   * The slug a PROJECT-SCOPED settings file pins for every session rooted at that directory.
+   * It is never an identity: it is the checkout's default, and a session that inherits it
+   * answers for whichever session happened to write it.
+   */
+  projectDefault?: string;
+}
+
+/**
+ * The session's work slug, or `""` when it has none.
+ *
+ * The slug is the session's OWN word, so it is resolved in that order: the flag, then the
+ * record this session registered, then the process environment. The one entry that is never
+ * used as an identity is the checkout-wide default a project settings file pins — inheriting it
+ * is what makes two sessions on one checkout answer for each other.
+ */
+export function resolveAgent(s: AgentSources): string {
+  const pick = (...vals: Array<string | undefined>) => vals.find((v) => typeof v === "string" && v !== "") ?? "";
+  if (s.arg) return s.arg;
+  if (s.recorded) return s.recorded;
+  const fromEnv = pick(s.env);
+  if (fromEnv && fromEnv !== s.projectDefault) return fromEnv;
+  return "";
+}
+
+/** True when the only slug on offer is the checkout's pinned default, which no session may inherit. */
+export function inheritedDefaultAgent(s: AgentSources): string {
+  if (s.arg || s.recorded) return "";
+  const fromEnv = s.env ?? "";
+  return fromEnv && fromEnv === s.projectDefault ? fromEnv : "";
+}
+
 /**
  * The harness's own session id when an explicit `--session` names a DIFFERENT one for that same
  * harness, else "". The hooks know a session only by the id its harness exports, so a footer
