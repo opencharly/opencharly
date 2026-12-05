@@ -47,6 +47,7 @@ claim, a block, a reply, a takeover, a sign-off — and before every wait and at
    takeover, ever.
 10. **A sign-off is valid by its ACCOUNT, never by its words** (`references/sign-off.md`). An
     agent never impersonates the keeper and never posts a sign-off on its own initiative.
+
 ## The procedure
 
 1. **Identify yourself.** Choose a kebab-case slug for the work (`c7-plugin-adoption`) and keep
