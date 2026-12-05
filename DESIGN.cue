@@ -598,11 +598,13 @@ _leasableWord: [for w, r in _capability if r.lease {w}]
 	run_as?: #Name
 	timeout: *"60s" | #Duration
 }
-// The one repetition model of a check and a stage: until a deadline, or a bounded attempt count,
-// each try `interval` apart (D-VERB-3, D-FLOW-2).
+// The one repetition model of a check and a stage: until a deadline, for a bounded attempt count, or
+// until the tries stall — `stall` tries in a row whose score, the number of checks a try passed, beats
+// no earlier try's — each try `interval` apart (D-VERB-3, D-FLOW-2).
 #Retry: {
 	until?:   #Duration
 	attempt?: #Count // D-FLOW-2
+	stall?:   #Count // D-FLOW-2: end after this many tries in a row that pass no more checks than the best before them
 	interval: *"2s" | #Duration
 }
 // Where a check runs: the venue of the deployment it belongs to (the default), the host charly
