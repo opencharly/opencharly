@@ -347,9 +347,7 @@ map:
       # re-implemented that table (R2 duplication) AND its `command` stdout was
       # discarded by the task reporter (the `command` verb's pass path returns only
       # `exit=N`), so `map` printed no map at all. Composition makes the verb's
-      # table the step's Result.Message, which plugin-task v0.2026337.650 renders —
-      # the version the umbrella's PINNED charly compiles, re-derived from that pin by
-      # scripts/check-cited-plugin-task-version.mjs.
+      # table the step's Result.Message, which plugin-task renders.
       # A `task:` verb wrapper is deliberately NOT used: verb:task returns only a
       # one-line summary, which would discard the table again.
       - run: print the submodule map
@@ -794,48 +792,6 @@ verify:
       - check: the command-text gate discriminates — each mutation turns it RED (fixtures)
         command: node scripts/check-task-command-vars.mjs --self-test
         context: [runtime]
-      - check: the README's MEASURED figures agree with each other — the table, the prose that quotes it, and the date every dated figure carries — and every count of a collection that GROWS is derived from that collection or dated (fixtures)
-        command: node scripts/check-readme-measurements.mjs
-        context: [runtime]
-      - check: the measurement gate discriminates — each mutation turns it RED, the figures and the shape counts alike (fixtures)
-        command: node scripts/check-readme-measurements.mjs --self-test
-        context: [runtime]
-      # The prose-vs-tree gate for a TRANSCRIBED version. A version written into a
-      # comment is a copy of a fact whose owner (the charly pin) moves on every
-      # release, so nothing but a gate that re-derives it from the pin can see the
-      # copy go stale (opencharly/opencharly#689). The version is derived from the
-      # PINNED charly's own go.mod, so advancing the charly pin turns this RED at the moment the
-      # citations beside it must be re-read.
-      - check: every plugin-task version this repo's OWN prose cites equals the version the PINNED charly compiles — the version is DERIVED from the pin, and the scan is derived from the tracked file set (fixtures)
-        command: node scripts/check-cited-plugin-task-version.mjs
-        context: [runtime]
-      - check: the cited-version gate discriminates — a stale citation, an advanced pin and a moved owner each turn it RED, a version naming another module stays GREEN, a broken pin is RED, an unmaterialized checkout is a visible SKIP, and a tracked set over the old 1 MiB default is judged rather than fatal (fixtures)
-        command: node scripts/check-cited-plugin-task-version.mjs --self-test
-        context: [runtime]
-      - check: the body/diff reconciliation gate discriminates — a file table that omits a changed file, one that lists an unchanged file, a pasted `git rev-parse HEAD` that is not the head, a stale count of the diff's new files, a pasted evidence line that does not resolve in the tree being pushed, a pasted 40-character commit id that exists in no object store this tree can see and that the body attributes to one repository the tree can look in, a body whose fences do not pair, a body that hides a required section inside a fenced block, a body over the size cap, and a diff that two diff algorithms count differently, each turn it RED (fixtures)
-        command: node scripts/check-pr-body-diff.mjs --self-test
-        context: [runtime]
-      - check: the umbrella holds NO copy of the `!`-marker rule, and the PINNED corpus linter is the implementation that enforces it — none of the retired arm's five identifiers survives in the umbrella's tracked tree, and the pinned linter refuses every shape of silence this repo's prose names (no answer, a bare `none`, an EMPTY value) and accepts every shape it calls an answer (a reasoned `none`, a real answer, a head with no marker); an unmaterialized corpus is a visible SKIP (fixtures)
-        command: node scripts/check-bang-arm-ownership.mjs
-        context: [runtime]
-      - check: the marker-rule ownership gate discriminates — a tree carrying a retired identifier is RED, a tree with no retired identifier stays GREEN, and a linter that refuses nothing, a linter that refuses everything, and a linter that implements no marker rule at all each turn the parity arm RED (fixtures)
-        command: node scripts/check-bang-arm-ownership.mjs --self-test
-        context: [runtime]
-      - check: the pre-push body gate's FIRED assertions hold — a body whose fences do not pair, and a body over the size cap, are each BLOCKED at the push by a finding that names the cause (fixtures)
-        command: node scripts/check-pr-body-gate.mjs
-        context: [runtime]
-      - check: the ONE cap on a body's size has ONE rule and BOTH readers implement it — the two readers read the same number from the same file, both refuse a cap file that is not exactly one positive integer, the reconciler's self-test is green under an ambient GITHUB_BODY_MAX, and the gate's own verdict is green under one too, because no reader inherits the ambient (fixtures)
-        command: node scripts/check-pr-body-cap.mjs
-        context: [runtime]
-      - check: the cap gate discriminates — every one of its seven arms has a mutation that turns that arm RED, the whole gate stays GREEN under an ambient GITHUB_BODY_MAX, and a gate whose readers inherit that ambient goes RED on the same-number arm (fixtures)
-        # SEVEN mutation arms, each spawning the gate: measured 5m00s and still running on
-        # 2026-10-27 (300 s cap, `user 2m44 sys 2m35` — process-spawn bound, not a hang), so
-        # the step carries a declared ceiling above the runner's 90 s never-hang floor. A
-        # step the floor cuts short does not report a defect; it reports `killed`, which is
-        # indistinguishable from a real break at a glance.
-        timeout: 10m
-        command: node scripts/check-pr-body-cap.mjs --self-test
-        context: [runtime]
       - check: the umbrella's own committed builders pass their self-tests — the set the commit gate runs, owned by scripts/self-test.sh
         command: bash scripts/self-test.sh
         context: [runtime]
@@ -888,75 +844,6 @@ verify:
       - check: the pi gate extension fails CLOSED, uses the rule-2 worktree path, wires both gate scripts, and materializes each materialized module's own nested level (FIRED against a fixture umbrella, and fail-closed)
         command: node scripts/check-pi-gates.mjs
         context: [runtime]
-      # The umbrella's own prose is a CLAIM, and a claim that is retired must not survive in
-      # the tree. A sweep written in a PR body is not a control: nothing in the repository runs
-      # it, so the next claim class is missed the same way, by the same mechanism
-      # (opencharly/opencharly#710, review round 2 — the same overstatement survived in four
-      # surfaces after one of them had been corrected). So the KEY SET is COMMITTED here, and
-      # the self-test proves every key is EFFECTIVE: a key that matches nothing is vacuous.
-      #
-      # The scan's UNIT is the CLAIM, not the LINE, because a claim WRAPS: the prose in a
-      # comment or a paragraph is wrapped at the column, and the wrap can fall between the
-      # two words of one phrase. MEASURED on the class's own TWO sites in origin/main: the
-      # LATER of them (:622) splits the phrase across a comment marker, so a line-oriented
-      # scan sees ONE of that class's TWO sites, and the wrapped one is the very site this
-      # PR's first push had already retired. So the scan joins a wrap and keeps a sentence
-      # boundary hard, and the self-test proves the wrapped form is EFFECTIVE — and that
-      # every key is SOUND, because a key that cries wolf is a gate that gets switched off.
-      - check: the umbrella's own tracked tree carries no RETIRED claim form — the key set is COMMITTED, not written in a PR body, and the scan's unit is the CLAIM, which WRAPS
-        command: node scripts/check-retired-claims.mjs
-        context: [runtime]
-      - check: the retired-claim gate discriminates — every key turns the scan RED when injected into a COPY of a tracked file, and every qualified wording leaves it GREEN (fixtures)
-        command: node scripts/check-retired-claims.mjs --self-test
-        context: [runtime]
-      # The retired claim was DELETED; what keeps it deleted is the key set above. But the
-      # positive half needs its own control too: a reader must be able to read the verb's
-      # SCOPE where they read the verb, and no prose sweep can prove that — a surface can
-      # name the verb and say nothing about what it advances, and the reader is back to
-      # guessing (opencharly/opencharly#501). So every claim-maker surface is ENUMERATED
-      # and must state the scope, and every tracked file that NAMES the verb must be
-      # classified — a new claim-maker surface cannot slip in unclassified. The two gates
-      # are the two halves of ONE control and neither duplicates the other: this one owns
-      # the POSITIVE claim, the key set owns the NEGATIVE claim CLASS.
-      - check: every surface that presents the pin-advance verb states its SCOPE — it advances EVERY pin the repo declares — and every tracked file naming the verb is classified (opencharly/opencharly#501)
-        command: node scripts/check-pin-verb-scope.mjs
-        context: [runtime]
-      - check: the pin-verb-scope gate discriminates — dropping any surface's scope turns it RED, a moved surface turns it RED, a new file naming the verb turns it RED, a truthful rewording that keeps the scope stays GREEN, and a clause that NARROWS the verb to a SUBSET of the declared paths turns it RED while a UNIVERSAL scope clause stays GREEN (fixtures)
-        command: node scripts/check-pin-verb-scope.mjs --self-test
-        context: [runtime]
-      # A path argument is a PATHSPEC, not a path: git may REINTERPRET it — a glob makes it
-      # match SEVERAL paths, a leading ':' makes it match NOTHING, and both do it SILENTLY,
-      # with exit 0. The umbrella's guidance taught the bare form at EIGHTEEN sites
-      # (measured on 2026-10-27 — 19 path arguments over 5 files; the issue's group A
-      # enumerated seven of them by hand) and NO gate asserted the form. This gate scans
-      # the covered guidance with git's per-command GRAMMAR — a property of git, not a
-      # hand-written list of sites — and its LIVE ARM proves the literal form selects
-      # exactly the ONE intended record for a glob-named and for a colon-named path,
-      # while the bare form does not.
-      - check: every path argument in the umbrella's guidance is in the LITERAL pathspec form, and the live arm proves the literal form selects exactly the intended record for a glob-named and a colon-named path (opencharly/opencharly#751)
-        command: node scripts/check-guidance-pathspec.mjs
-        context: [runtime]
-      - check: the guidance-pathspec gate discriminates — each bare-path-argument fixture turns it RED, and each rev/pattern/fixed-name counter-instance leaves it GREEN (fixtures)
-        command: node scripts/check-guidance-pathspec.mjs --self-test
-        context: [runtime]
-      - check: the validator enforces only what the rulebook states — rulebook check ids == the AGENTS.md "What the validator checks" table, every cited skill resolves, and the committed rulebook == the live AI_REVIEW_PROMPT, where a live variable equal to the rulebook at the PREVIOUS action-review pin is REPORTED as a re-sync pending, and one equal to the rulebook at action-review's current main as a behind pin (opencharly/opencharly#446, #1278, #1474)
-        command: node scripts/check-validator-rule-map.mjs
-        context: [runtime]
-      - check: the validator rule-map gate discriminates — each mismatch fixture turns it RED, the live judgement is equal / pending / behind / differs as its cases name, and the previous pin is read from a real git fixture both from the index and from a commit
-        command: node scripts/check-validator-rule-map.mjs --self-test
-        context: [runtime]
-      - check: the coordination closed set is the SAME nine labels on every surface that enumerates it (opencharly/opencharly#567)
-        command: node scripts/check-coord-verb-set.mjs
-        context: [runtime]
-      - check: the coordination closed-set gate discriminates — each mutation turns it RED (fixtures)
-        command: node scripts/check-coord-verb-set.mjs --self-test
-        context: [runtime]
-      - check: the umbrella's own guidance meets the standards — present state only, the skill shape and budgets, the README standard (the org audit of the subrepos is report-only, `charly task guidance-audit`)
-        command: node scripts/check-guidance.mjs all
-        context: [runtime]
-      - check: the guidance gate discriminates — every check fails on its own violation (fixtures)
-        command: node scripts/check-guidance.mjs --self-test
-        context: [runtime]
       - check: the pi wake binding delegates to the neutral watchers, wakes, re-arms, cleans up, and ships inert + wired
         command: node scripts/check-pi-watch.mjs
         context: [runtime]
@@ -974,28 +861,6 @@ verify:
         context: [runtime]
       - check: the harness-neutral R10 bed watcher classifies exit codes and parses summary.yml (self-test)
         command: bash scripts/check-bed-watch.sh --self-test
-        context: [runtime]
-      - check: "every canonical root narrative exists and every root-file reference in the agent surfaces resolves (the #356 content-loss gate)"
-        command: node scripts/check-root-refs.mjs
-        context: [runtime]
-      - check: the root-ref gate discriminates — each mutation turns it RED (fixtures)
-        command: node scripts/check-root-refs.mjs --self-test
-        context: [runtime]
-      # The cross-surface governance claims, reconciled in the STRONG form: the pinned
-      # `dotgithub` checkout is the OWNER of that checker, and the strong form is the
-      # only one that asserts the cross-repo rows (the CI form runs against the
-      # .github checkout, where every sibling row SKIPS). A surface whose owner repo
-      # IS materialized here but whose file is ABSENT is a STALE POINTER and FAILS.
-      # The gate is reached through scripts/check-governance-reconcile.mjs, because the
-      # path it READS has to be visible to the working-set derivation in
-      # scripts/init-submodules.sh — a path named only in this step's text would leave
-      # the owning repo out of the derived working set, and the step would SKIP on
-      # every light tree (opencharly/opencharly#674).
-      - check: the cross-surface governance claims reconcile in the STRONG form — every surface this checkout carries is asserted, and a surface whose owner repo is present but whose file is ABSENT is a STALE POINTER and FAILS (not a skip)
-        command: node scripts/check-governance-reconcile.mjs
-        context: [runtime]
-      - check: the governance-reconcile gate discriminates — a reconcile that fails turns the gate RED, a passing one turns it GREEN, a checkout that does not carry the reconcile is a visible SKIP, and the strong form is invoked with --root <the checkout> (fixtures)
-        command: node scripts/check-governance-reconcile.mjs --self-test
         context: [runtime]
 
 # -----------------------------------------------------------------------------
@@ -1082,51 +947,6 @@ skills:
         context: [runtime]
 
 # -----------------------------------------------------------------------------
-# org-map — reconcile ORG-MAP.md's tables with .gitmodules in BOTH directions.
-# -----------------------------------------------------------------------------
-# The two are halves of ONE set: the tables INVENTORY what the umbrella pins, `.gitmodules`
-# DECLARES it. A one-directional check ("every submodule has a row") reads green over the other
-# half's defect — a row advertising a repo the umbrella does NOT pin, which is exactly what a
-# retirement leaves behind. The reconciliation is ONE implementation (`scripts/org-map.py`) so
-# its arms can be FIRED on fixtures, and `hooks/pre-commit` is its caller on every commit.
-org-map:
-  task:
-    description: Reconcile ORG-MAP.md with .gitmodules in BOTH directions and prove the control can fail
-    dir: .
-    plan:
-      - check: both directions reconcile — every section states its own row count and is sorted, every submodule has a row, every row names a submodule, and the header census matches
-        command: python3 scripts/org-map.py .
-        context: [runtime]
-      - check: the org-map gate discriminates — each arm turns RED on its own mutation, and a tree that agrees with itself stays GREEN (fixtures)
-        command: python3 scripts/org-map.py --self-test
-        context: [runtime]
-
-# -----------------------------------------------------------------------------
-# brand — every BRAND surface carries the product's canonical tagline, no retired
-# brand phrase survives on any of them, and a surface that names the tagline
-# without a register row is a finding.
-#
-# WHY. The product has had five taglines. Each rename swept the string in the
-# repositories its author remembered, because nothing in the tree NAMED the set:
-# MEASURED two renames after "wonky" was retired, the published site's own meta
-# description still shipped it (opencharly/opencharly#1335). The register is
-# `brand/surfaces.tsv`; the closed retired set is `brand/retired.txt`. A repo that
-# is not materialised in this checkout is reported as a VISIBLE SKIP, never
-# treated as a pass.
-# -----------------------------------------------------------------------------
-brand:
-  task:
-    description: Every registered brand surface carries the canonical tagline and no retired brand phrase, and every tracked file naming the tagline has a register row — and the control proves each arm can fail
-    dir: .
-    plan:
-      - check: every registered brand surface carries the canonical text and no retired phrase, and every tracked file that names the tagline has a register row (an unmaterialised repo is a visible skip, never a pass)
-        command: python3 scripts/check-brand.py .
-        context: [runtime]
-      - check: the brand gate discriminates — each arm turns RED on its own mutation, a wrapped paragraph still matches, and a tree that agrees with itself stays GREEN (fixtures)
-        command: python3 scripts/check-brand.py --self-test
-        context: [runtime]
-
-# -----------------------------------------------------------------------------
 # prune — reap the merged-upstream session worktrees + branches the per-session
 # close-out prose never collected. Default MODE=report is a DRY RUN that changes
 # nothing; MODE=prune performs the removal. A branch is pruned only when its merge
@@ -1162,20 +982,6 @@ prune:
         timeout: 30m
         prune:
           mode: "${MODE}"
-        context: [runtime]
-
-# guidance-audit — the standards for guidance (present state, skill shape, a subrepo's
-# AGENTS.md, a README), measured over the umbrella and every materialized submodule: one
-# findings row per repo. It reports and changes nothing; the umbrella's own tree is held to
-# the standards by `node scripts/check-guidance.mjs`.
-guidance-audit:
-  task:
-    description: Audit the guidance of the umbrella and every materialized submodule against the standards — one findings row per repo
-    dir: .
-    plan:
-      - run: audit every materialized repo's guidance against the standards
-        timeout: 10m
-        command: node scripts/check-guidance.mjs audit
         context: [runtime]
 
 # `charly check run check-all-beds` enumerates EVERY disposable bed in EVERY

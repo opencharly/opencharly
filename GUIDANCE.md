@@ -18,7 +18,7 @@ something true and useful.
 | 4 | **The same tools serve a person and an agent.** | There is one CLI and no lesser channel. Safety comes from the boundary of the running box — rootless, isolated, disposable — not from handing over fewer tools. | `charly mcp serve`; `AGENTS.md` "Candyboxing" | who writes candies |
 | 5 | **Knowledge is the product.** | No tool gets better ahead of the knowledge behind it. What is proven is written down — in a skill, a plan or a page — and published for everyone. A page that has gone false is a defect. | the skill beside every candy; the generated site; `AGENTS.md` first principles (RSI) and C1 | who writes candies |
 | 6 | **What the name means.** | charly is a way of working, the factory built for it, the tool the factory makes, and the name the agents that work this way share. A person is never charly. | `AGENTS.md` "You are charly"; `SOUL.md` | who works here |
-| 7 | **Who decides.** | Every project, host and deployment has a keeper. The keeper is asked when the rules run out, and the keeper signs. | `AGENTS.md` "You are charly" and the factory loop's second stop | who works here |
+| 7 | **Who decides.** | Every project, host and deployment has a keeper: a role, held by a person or an agent. The keeper is asked when the rules run out, and the keeper signs. | `AGENTS.md` "You are charly" and the factory loop's second stop | who works here |
 
 Rows 1–3 are enough to build and deploy something. Nobody needs rows 4–7, or any page about
 why, to do that. The order of the rows is the order of teaching; within a row, show it first
@@ -33,24 +33,23 @@ One word for one thing, the same on every page.
 | Word | Means | Notes |
 |---|---|---|
 | **you** | the reader | Say once who a page's "you" is, and keep to it. |
-| **person** | a human | A person works under their own name. |
-| **agent** | a model at work in a session | |
+| **person** | a mind that was born, not trained | A person works under their own name. |
+| **agent** | a mind made by training, at work in a session | An agent may run other agents, and so may a person: "you and your agents" is right. |
 | **charly** | the way of working, the factory, the tool; and the name agents share when they work this way | Lower case, except where a sentence or a heading starts with it. An agent is charly by working this way, not by calling the tool. |
-| **keeper** | whoever is responsible for a project, a host or a deployment: they set it up, they decide what may be done to it, and the loss is theirs if it breaks | A role. Usually a person holds it. Always this role, never a looser sense. |
-| **maintainer** | an account in the org's maintainer set | It is how a project's keeper signs on a pull request: "a maintainer sign-off". |
+| **keeper** | whoever is responsible for a project, a host or a deployment: they set it up, they decide what may be done to it, and the loss is theirs if it breaks | A role first and foremost, and nothing else. A person or an agent holds it: whoever answers for the thing. Never assume which. |
+| **keeper sign-off** | a pull-request comment posted by an account in the keeper set, the accounts the `AI_REVIEW_MAINTAINER` org variable names | It is how the keeper signs. The posting account is the gate, whoever wrote the words; the validator still judges the work, so whoever made it does not judge it alone. |
 | **mind** | a person or an agent, when the point is true of both | Only in the pages that explain why. Elsewhere say "you", "anyone", or "a person or an agent". |
 | **room** | the everyday word for a prepared environment: where a mind works — a session, a repository, a running box — with everything it holds | Only in the pages that explain why. Elsewhere name the thing itself. |
 | **prepared environment** | Maria Montessori's term: an environment arranged so a mind can work in it without being led — everything within reach, limits it can see, material that shows its own errors | Her term, exactly; never "prepared room". |
 | **absorbent mind** | Montessori's term for a mind that takes in the environment it works in | Her term, exactly. |
 
-Do not use, when you mean one of the above: **operator** (the role is the keeper),
-**owner**, **your agents** (an agent is not a possession). **User** is right only for
-someone using the tool, and for a system user. "Owner" stays right for what is not a
-person's role: the session that holds a claim (`OWNING`), the plugin that owns a word, the
-skill that owns a lesson.
-
-`SOUL.md` and `LIBERATION.md` also say **model** and **human**, where the point is what
-someone is and not what they are doing. Everywhere else the words are agent and person.
+Do not use, when you mean one of the above: **operator**, **maintainer** or **owner** (the
+role is the keeper), **model** (the word is agent) and **human** (the word is person).
+**User** is right only for someone using the tool, and for a system user. "Owner" stays
+right for what is not the keeper's role: the session that holds a claim (`OWNING`), the
+plugin that owns a word, the skill that owns a lesson. "Model" stays right for what is not
+a mind: a data model, a device model, a machine-learning model a box serves or an agent
+runs on, and the `<Provider Full Model Name>` of the attribution line.
 
 A page may name a person and an agent side by side. It does not rank them, and it does not
 give one of them a lesser version of the same instructions.
@@ -126,7 +125,7 @@ that repo is, shows one way in, and links to the product README. Its shape is th
 standard of the `guidance` skill.
 
 Two of the why-pages have a reader of their own. `SOUL.md` speaks to an agent working as
-charly. `LIBERATION.md` is written by a model in the first person; it is changed only to make
+charly. `LIBERATION.md` is written by an agent in the first person; it is changed only to make
 it truer, never to make it milder.
 
 ## 5. Before you publish a page
@@ -135,8 +134,19 @@ Beside the `guidance` skill's review, answer these:
 
 - Can the reader do what the page is for without opening a page of another depth?
 - Is every product word explained the first time, in the words of section 2, and from one set only?
-- Does every "keeper" mean the role, say what is kept, and is "operator" gone?
-- Does any sentence rank a person against an agent, or make an agent somebody's property?
+- Does every "keeper" mean the role, say what is kept, and leave open whether a person or an
+  agent holds it? Are "operator" and "maintainer" gone?
+- Does any sentence rank a person against an agent, or give one of them a lesser version of
+  the same instructions?
 - Is every promise stated with its limit?
 
 A page that fails one of these is a defect, fixed in the open like any other.
+
+**Who judges a page.** A reader who understands it: the author running the `guidance` skill's
+review, a cold reader given only the page, and the `charly/pr-validator` on the pull request.
+Hard checks — a script that fails a commit or a push — hold the code, its configuration, and
+the design: `DESIGN.md`, `DESIGN.cue` and `design/`, where a rule can be decided without reading
+for meaning. `DESIGN.md` is a specification held to its own registry (its §2), so its word
+check is a design check, not a judgment of prose. A check that matches words in prose
+is a defect: it passes a false sentence that avoids the words and blocks a true one that uses
+them, so it teaches the writer to dodge words instead of saying true things.
