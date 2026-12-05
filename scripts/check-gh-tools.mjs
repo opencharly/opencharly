@@ -83,6 +83,7 @@ if (argv.includes("--self-test")) {
     "scripts/gh/lib/lock.ts",
     "scripts/gh/lib/owned.ts",
     "scripts/gh/lib/ledger.ts",
+    "scripts/gh/lib/sessions.ts",
     ".opencode/plugins/coord.ts",
     // coord imports agent-progress's read-only store handle for the derived agent slug;
     // a staged copy without it fails to load, which would make every arm red for the
