@@ -13,8 +13,9 @@
  * A session registers its slug once — any command carrying `--agent` records it — and from then
  * on every hook and tool resolves it from the session id alone.
  */
-import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { writeAtomic } from "./ledger.ts";
 
 /** A path-safe key for one harness session. */
 export function sessionKey(harness: string, session: string): string {
@@ -43,9 +44,5 @@ export function readSessionAgent(dir: string, harness: string, session: string):
 /** Record the slug for this harness session. Idempotent; the last word wins. */
 export function recordSessionAgent(dir: string, harness: string, session: string, agent: string): void {
   if (!harness || !session || !agent) return;
-  const p = sessionAgentPath(dir, harness, session);
-  mkdirSync(join(dir, "sessions"), { recursive: true });
-  const tmp = `${p}.${process.pid}.tmp`;
-  writeFileSync(tmp, JSON.stringify({ harness, session, agent }, null, 2) + "\n");
-  renameSync(tmp, p);
+  writeAtomic(sessionAgentPath(dir, harness, session), JSON.stringify({ harness, session, agent }, null, 2) + "\n");
 }
