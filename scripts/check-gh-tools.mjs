@@ -154,6 +154,7 @@ if (argv.includes("--self-test")) {
     ["the third label axis is optional", "scripts/gh/cli.ts", (s) => s.replace('export const AXES = ["category", "type", "basis"] as const;', 'export const AXES = ["category", "type"] as const;')],
     ["a watch never names the owned items it omits", "scripts/gh/cli.ts", (s) => s.replace("else for (const m of missing) err(", "else for (const m of [] as typeof missing) err(")],
     ["reconcile closes an entry that left the owned set", "scripts/gh/lib/ledger.ts", (s) => s.replace("return { added, unowned };", 'for (const e of unowned) e.state = "done";\n  return { added, unowned };')],
+    ["the ledger follows the working directory", "scripts/gh/lib/ledger.ts", (s) => s.replace("export function ledgerDir(cwd: string = TOOLSET_DIR,", "export function ledgerDir(cwd: string = process.cwd(),")],
     ["reconcile adds an owned item twice", "scripts/gh/lib/ledger.ts", (s) => s.replace("const added = owned.filter((o) => !open.has(o.key))", "const added = owned")],
     ["add collapses two steps on one item", "scripts/gh/lib/ledger.ts", (s) => s.replace("e.item === item && e.text === text", "e.item === item && (!!item || e.text === text)")],
     ["footer shape drifts", "scripts/gh/lib/coord.ts", (s) => s.replace(" · ${id.harness} session", " · session")],
@@ -477,10 +478,12 @@ process.env.GITHUB_API_URL = base;
 const runtime = mkdtempSync(join(tmpdir(), "check-gh-tools-rt-"));
 
 /** Run the CLI as a real child process, asynchronously (the server lives in this process). */
+// Every command a test runs keeps its ledger in the run's runtime directory: no test reads or
+// writes the real session ledger of the clone it runs in.
 function cli(args, { env = {}, timeoutMs = 20000 } = {}) {
   return new Promise((resolveRun) => {
     const child = spawn(process.execPath, [CLI, ...args], {
-      env: { ...process.env, ALLOW_FAST_POLL: "1", GH_WATCH_RUNTIME_DIR: runtime, CLAUDE_CODE_SESSION_ID: "", DSH_SESSION_ID: "", ...env },
+      env: { ...process.env, ALLOW_FAST_POLL: "1", GH_WATCH_RUNTIME_DIR: runtime, GH_LEDGER_DIR: join(runtime, "ledger"), CLAUDE_CODE_SESSION_ID: "", DSH_SESSION_ID: "", ...env },
     });
     let out = "";
     let err = "";
@@ -1007,6 +1010,26 @@ try {
   expect(/read \d+ of 999 matches — the result is INCOMPLETE/.test(r.err), "a search that stops at its page limit says the result is incomplete — never a silent window");
 
   // ledger — the session ledger as a file, keyed by the work slug
+  {
+    // The ledger belongs to the clone that holds the toolset, never to the working directory: a
+    // command run from another repository's worktree reaches the same ledger and read marks.
+    const home = mkdtempSync(join(tmpdir(), "check-gh-tools-ledgerdir-"));
+    const toolset = join(home, "toolset");
+    const other = join(home, "other");
+    for (const d of [toolset, other]) {
+      mkdirSync(d, { recursive: true });
+      spawnSync("git", ["init", "-q", d]);
+    }
+    cpSync(join(root, "scripts/gh/lib/ledger.ts"), join(toolset, "ledger.ts"));
+    const probe = spawnSync(
+      process.execPath,
+      ["--input-type=module", "-e", `import { ledgerDir } from ${JSON.stringify(pathToFileURL(join(toolset, "ledger.ts")).href)}; process.stdout.write(ledgerDir(undefined, {}));`],
+      { cwd: other, encoding: "utf8" },
+    );
+    const want = join(spawnSync("git", ["-C", toolset, "rev-parse", "--path-format=absolute", "--git-common-dir"], { encoding: "utf8" }).stdout.trim(), "charly-ledger");
+    eq(probe.stdout, want, "ledgerDir: the toolset's clone holds the ledger, whatever directory the command runs from");
+    rmSync(home, { recursive: true, force: true });
+  }
   const ledgerHome = mkdtempSync(join(tmpdir(), "check-gh-tools-ledger-"));
   const led = (args) => cli(["ledger", ...args, ...meArgs], { env: { GH_LEDGER_DIR: ledgerHome } });
   r = await led(["read"]);
@@ -1046,7 +1069,7 @@ try {
   // session start / stop — the harness's session-start and stop controls
   const hookIn = (args, input, env = {}) =>
     new Promise((done) => {
-      const child = spawn(process.execPath, [CLI, "session", ...args], { env: { ...process.env, GH_WATCH_RUNTIME_DIR: runtime, CLAUDE_CODE_SESSION_ID: "", DSH_SESSION_ID: "", ...env } });
+      const child = spawn(process.execPath, [CLI, "session", ...args], { env: { ...process.env, GH_WATCH_RUNTIME_DIR: runtime, GH_LEDGER_DIR: join(runtime, "ledger"), CLAUDE_CODE_SESSION_ID: "", DSH_SESSION_ID: "", ...env } });
       let out = "";
       let err = "";
       child.stdout.on("data", (d) => (out += d));

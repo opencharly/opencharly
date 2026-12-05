@@ -49,7 +49,9 @@ or picking the work back up after an interruption or a compaction.
    ```
 
    A harness with a durable todo primitive keeps the ledger there; the file ledger is the same
-   contract for one without (`/charly-internals:harness`). Either way every plan step, every
+   contract for one without (`/charly-internals:harness`). The file ledger, with its read
+   marks, lives in the git directory of the umbrella clone that holds `scripts/gh`: every
+   worktree and every working directory — another repo's worktree included — reach the same one. Either way every plan step, every
    claimed issue and PR, every thread you wait on and every long-running job is one entry:
    `ledger add "<what>" [--item <owner>/<repo>#<n>]`, `ledger done <id>`. Work that exists
    only locally — an unpushed branch, a running job — is in no thread, so its entry is the
