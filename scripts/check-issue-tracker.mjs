@@ -131,9 +131,24 @@ if (mod) {
   const session = "ses_tracker_gate";
   const ctx = { sessionID: session };
   const ledgerDir = join(sandbox, "ledger-store");
-  const prev = { dir: process.env.GH_LEDGER_DIR, api: process.env.GITHUB_API_URL, token: process.env.GITHUB_TOKEN, agent: process.env.COORD_AGENT };
+  const prev = {
+    dir: process.env.GH_LEDGER_DIR,
+    api: process.env.GITHUB_API_URL,
+    token: process.env.GITHUB_TOKEN,
+    agent: process.env.COORD_AGENT,
+    harness: process.env.COORD_HARNESS,
+    session: process.env.COORD_SESSION,
+    claude: process.env.CLAUDE_CODE_SESSION_ID,
+    dsh: process.env.DSH_SESSION_ID,
+  };
   process.env.GH_LEDGER_DIR = ledgerDir;
-  delete process.env.COORD_AGENT;
+  // The handlers under test must run with NO ambient identity: a live harness session id lets
+  // any `--agent` call record a slug against it (the session-record fallback), so the
+  // deliberately identity-less call below would resolve that slug instead of refusing. Clearing
+  // the identity variables makes the case test the refusal it names, on every host.
+  for (const k of ["COORD_AGENT", "COORD_HARNESS", "COORD_SESSION", "CLAUDE_CODE_SESSION_ID", "DSH_SESSION_ID"]) {
+    delete process.env[k];
+  }
 
   const mineF = "*Agent: `gate` · OpenCode session `ses_tracker_gate`*\n*Assisted-by: H (x)*";
   const peerF = "*Agent: `other-slug` · OpenCode session `ses_x`*\n*Assisted-by: H (x)*";
@@ -207,7 +222,16 @@ if (mod) {
     ok(/OK\s+nothing landed by this session is left open/.test(sy.content), `tracker_sync runs the close-out check [${sy.content}]`);
     ok(queries.some((q) => /is:pr is:merged "gate"/.test(q)), "tracker_sync read the merged pull requests that name this session");
   } finally {
-    for (const [k, v] of [["GH_LEDGER_DIR", prev.dir], ["GITHUB_API_URL", prev.api], ["GITHUB_TOKEN", prev.token], ["COORD_AGENT", prev.agent]]) {
+    for (const [k, v] of [
+      ["GH_LEDGER_DIR", prev.dir],
+      ["GITHUB_API_URL", prev.api],
+      ["GITHUB_TOKEN", prev.token],
+      ["COORD_AGENT", prev.agent],
+      ["COORD_HARNESS", prev.harness],
+      ["COORD_SESSION", prev.session],
+      ["CLAUDE_CODE_SESSION_ID", prev.claude],
+      ["DSH_SESSION_ID", prev.dsh],
+    ]) {
       if (v === undefined) delete process.env[k];
       else process.env[k] = v;
     }
