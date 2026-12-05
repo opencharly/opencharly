@@ -164,6 +164,7 @@ if (argv.includes("--self-test")) {
     ".claude/hooks/pre-push-gate.sh",
     ".claude/hooks/session-start.sh",
     ".claude/hooks/stop-gate.sh",
+    ".claude/hooks/scratch-report.sh",
     ".claude/hooks/session-end.sh",
     ".pi/settings.json",
     "opencode.json",
@@ -326,6 +327,8 @@ if (argv.includes("--self-test")) {
     [".claude/settings.json", (p) => { const s = JSON.parse(readFileSync(p, "utf8")); delete s.hooks.SessionStart; writeFileSync(p, JSON.stringify(s, null, 2)); }, "wires the session-start control", "3 (a dropped SessionStart hook)"],
     [".claude/settings.json", (p) => { const s = JSON.parse(readFileSync(p, "utf8")); delete s.hooks.SessionEnd; writeFileSync(p, JSON.stringify(s, null, 2)); }, "wires the session-end control", "3 (a dropped SessionEnd hook)"],
     [".claude/hooks/session-end.sh", (p) => rmSync(p), "session-end.sh exists", "2 (the session-end control's script)"],
+    [".claude/hooks/scratch-report.sh", (p) => rmSync(p), "scratch-report.sh exists", "2 (the scratch report's script)"],
+    [".claude/settings.json", (p) => { const s = JSON.parse(readFileSync(p, "utf8")); s.hooks.Stop = s.hooks.Stop.map((g) => ({ ...g, hooks: g.hooks.filter((h) => !h.command.includes("scratch-report.sh")) })); writeFileSync(p, JSON.stringify(s, null, 2)); }, "wires the scratch report", "3 (a dropped scratch-report Stop hook)"],
     [".claude/settings.json", (p) => { const s = JSON.parse(readFileSync(p, "utf8")); s.permissions.allow.push("Bash(gh pr merge:*)"); writeFileSync(p, JSON.stringify(s, null, 2)); }, "does not auto-allow `gh pr merge`", "3 (the forbidden-merge arm)"],
     [".claude/settings.json", (p) => { const t = readFileSync(p, "utf8"); const k = t.match(/^\s*"charly-[^"]+@charly-plugins": true,\n/m); if (!k) throw new Error("no charly plugin key to drop"); writeFileSync(p, t.replace(k[0], "")); }, "enabledPlugins match their derivation", "3 (plugin-set arm — one dropped plugin must FAIL, which the old `>= 20` floor never could)", true],
     ["opencode.json", (p) => { const o = JSON.parse(readFileSync(p, "utf8")); o.permission = { bash: { "charly check run *": "allow" } }; writeFileSync(p, JSON.stringify(o)); }, "uses the V2 `permissions` array", "5 (a lingering V1 permission map must FAIL)"],
@@ -480,7 +483,7 @@ for (const p of [
 // 2. The committed gate scripts exist and are executable. STRUCTURAL: both are on `main`
 //    already — an absent script or a lost exec bit is still a silent capability loss, so
 //    the assertion is worth keeping even though it is not this branch's evidence.
-for (const h of [".claude/hooks/pre-commit-gate.sh", ".claude/hooks/pre-push-gate.sh", ".claude/hooks/session-start.sh", ".claude/hooks/stop-gate.sh", ".claude/hooks/session-end.sh"]) {
+for (const h of [".claude/hooks/pre-commit-gate.sh", ".claude/hooks/pre-push-gate.sh", ".claude/hooks/session-start.sh", ".claude/hooks/stop-gate.sh", ".claude/hooks/scratch-report.sh", ".claude/hooks/session-end.sh"]) {
   const p = join(root, h);
   const exists = existsSync(p);
   ok(exists, `${h} exists`);
@@ -500,11 +503,13 @@ for (const h of [".claude/hooks/pre-commit-gate.sh", ".claude/hooks/pre-push-gat
   ok(Array.isArray(s.hooks?.PreToolUse) && s.hooks.PreToolUse.length > 0, ".claude/settings.json retains the PreToolUse hooks block");
   // The session controls (AGENTS.md, "The factory loop"): a session start that shows what the
   // session owns, and a stop that is refused while something owned is unwatched, unanswered or
-  // not closed out, and a session end that removes the session's own scratch. A dropped entry
-  // is a rule with no control again.
+  // not closed out, a session end that removes the session's own scratch, and a scratch report at
+  // every stop that names a scratch directory over its threshold. A dropped entry is a rule with
+  // no control again.
   const wired = (event, script) => JSON.stringify(s.hooks?.[event] ?? []).includes(`.claude/hooks/${script}`);
   ok(wired("SessionStart", "session-start.sh"), ".claude/settings.json wires the session-start control (SessionStart → session-start.sh)");
   ok(wired("Stop", "stop-gate.sh"), ".claude/settings.json wires the stop control (Stop → stop-gate.sh)");
+  ok(wired("Stop", "scratch-report.sh"), ".claude/settings.json wires the scratch report (Stop → scratch-report.sh)");
   ok(wired("SessionEnd", "session-end.sh"), ".claude/settings.json wires the session-end control (SessionEnd → session-end.sh)");
   const allow = s.permissions?.allow ?? [];
   const merges = allow.filter((a) => /^Bash\(gh pr merge\b/.test(a));
