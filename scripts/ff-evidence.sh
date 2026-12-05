@@ -474,17 +474,17 @@ charly.yml" "" || fail "a manifest edit among plain files must still touch an in
   # shown/total (so a huge ff can never overflow the body nor emit an empty fence).
   rows_all=$(printf 'r1\nr2\nr3\n' | bounded_rows 1000 3)
   [ "$(printf '%s\n' "$rows_all" | grep -c .)" = "3" ] || fail "generous budget must emit all 3 rows"
-  printf '%s\n' "$rows_all" | grep -q 'elided\|rows shown' && fail "generous budget must not emit an elision notice"
+  grep -q 'elided\|rows shown' <<< "$rows_all" && fail "generous budget must not emit an elision notice"
   rows_cap=$(printf 'aaaaaaa\nbbbbbbb\nccccccc\nddddddd\n' | bounded_rows 10 4)
-  echo "$rows_cap" | grep -q '^aaaaaaa$' || fail "bounded_rows must emit at least the first row at a tiny budget"
-  echo "$rows_cap" | grep -q 'rows shown' || fail "bounded_rows must emit an elision notice when truncating"
-  echo "$rows_cap" | grep -q '3 rows shown\|1 of 4 rows shown\|1 of 4' || fail "elision notice must name shown/total"
+  grep -q '^aaaaaaa$' <<< "$rows_cap" || fail "bounded_rows must emit at least the first row at a tiny budget"
+  grep -q 'rows shown' <<< "$rows_cap" || fail "bounded_rows must emit an elision notice when truncating"
+  grep -q '3 rows shown\|1 of 4 rows shown\|1 of 4' <<< "$rows_cap" || fail "elision notice must name shown/total"
   # The elision notice must name the CALLER's evidence file, never a CI run artifact:
   # the ff is hand-run (`charly task ff` + a PR), so no workflow run exists to
   # attach an `ff-evidence` artifact to.
-  echo "$rows_cap" | grep -q 'run artifact' && fail "elision notice must not promise a CI run artifact"
+  grep -q 'run artifact' <<< "$rows_cap" && fail "elision notice must not promise a CI run artifact"
   rows_named=$(printf 'aaaaaaa\nbbbbbbb\nccccccc\nddddddd\n' | bounded_rows 10 4 /tmp/evidence.txt)
-  echo "$rows_named" | grep -q '/tmp/evidence.txt' || fail "elision notice must name the caller's evidence file"
+  grep -q '/tmp/evidence.txt' <<< "$rows_named" || fail "elision notice must name the caller's evidence file"
 
   # staged_gitlink: a REAL fixture repo where the STAGED pin differs from both the
   # HEAD pin and any submodule working-tree state — so reading the working tree (or
@@ -658,7 +658,7 @@ charly.yml" "" || fail "a manifest edit among plain files must still touch an in
   got=$(file_row plainfile abcd1234ef56)
   [ "$got" = '  plainfile  abcd1234ef56  (file)' ] \
     || fail "file_row must render a flagless (file) row, got '$got'"
-  printf '%s\n' "$got" | grep -qE '[!=]$' \
+  grep -qE '[!=]$' <<< "$got" \
     && fail "a file row must carry NO =/! flag (there is no remote to compare)"
 
   # removed_row: the row for a path this diff DELETES. It names the path and carries
@@ -667,7 +667,7 @@ charly.yml" "" || fail "a manifest edit among plain files must still touch an in
   got=$(removed_row sub2)
   [ "$got" = '  sub2  (removed)' ] \
     || fail "removed_row must render a flagless (removed) row, got '$got'"
-  printf '%s\n' "$got" | grep -qE '[!=]$' \
+  grep -qE '[!=]$' <<< "$got" \
     && fail "a removed row must carry NO =/! flag (there is no staged pin to compare)"
 
   # THE BODY ON A REMOVED GITLINK — the coverage this defect had none of.
@@ -712,21 +712,21 @@ charly.yml" "" || fail "a manifest edit among plain files must still touch an in
   # race a violation; these arms fail if either reading or the discriminating check goes
   # missing, or if the blanket claim comes back.
   LEGEND="$(evidence_legend)"
-  printf '%s\n' "$LEGEND" | grep -q 'THE WALK RACE' \
+  grep -q 'THE WALK RACE' <<< "$LEGEND" \
     || fail "legend must name the walk race (the benign reading of a non-distro-* !)"
-  printf '%s\n' "$LEGEND" | grep -q 'A REAL FINDING' \
+  grep -q 'A REAL FINDING' <<< "$LEGEND" \
     || fail "legend must name the real-finding reading (a pin not on the default branch)"
-  printf '%s\n' "$LEGEND" | grep -q 'merge-base --is-ancestor' \
+  grep -q 'merge-base --is-ancestor' <<< "$LEGEND" \
     || fail "legend must give the check that tells the two readings apart"
-  printf '%s\n' "$LEGEND" | grep -q 'as of the walk that produced this diff' \
+  grep -q 'as of the walk that produced this diff' <<< "$LEGEND" \
     || fail "legend must scope every pin to the WALK, never to table-generation time"
-  printf '%s\n' "$LEGEND" | grep -q 'must be EQUAL' \
+  grep -q 'must be EQUAL' <<< "$LEGEND" \
     && fail "legend must not reinstate the blanket 'must be EQUAL' claim"
-  printf '%s\n' "$LEGEND" | grep -q '(= equal · ! ' \
+  grep -q '(= equal · ! ' <<< "$LEGEND" \
     || fail "legend must keep the compact flag line"
-  printf '%s\n' "$LEGEND" | grep -q 'is never `!`-flagged' \
+  grep -q 'is never `!`-flagged' <<< "$LEGEND" \
     || fail "legend must keep the file-row clause"
-  printf '%s\n' "$LEGEND" | grep -q 'is rendered `  <path>  (removed)`' \
+  grep -q 'is rendered `  <path>  (removed)`' <<< "$LEGEND" \
     || fail "legend must keep the removed-row clause (a removal is not a divergence)"
 
   echo "ff-evidence: self-test OK (compact <path> <staged> <remote> <flag> rows both ways; coverage both directions; bounded_rows emits all under budget and >=1 + elision notice over budget; staged-gitlink reads the index + falls back to HEAD; a REMOVED gitlink renders a (removed) row and NO comparison row, and so does a COMMITTED removal seen only through the base; evidence_legend states BOTH readings of a non-distro-* ! and the check that tells them apart)"
