@@ -40,9 +40,9 @@ const ROOT = rootIdx === -1 ? resolve(here, "..") : resolve(argv[rootIdx + 1]);
 const REPOS = ["charly", "sdk", "spec"];
 
 // The readiness-wait allowlist — the sdk readiness waits D-CODE-1 names plus the two
-// bounded polls whose tool exposes no sync primitive (strict-policy/go-quality's named
-// legitimate pattern). `count` is the EXACT number of non-test `time.Sleep` sites the file
-// carries at the pin: an extra one, or a vanished one, fails.
+// bounded polls whose tool exposes no sync primitive: the legitimate pattern
+// `/charly-internals:go-quality` names. `count` is the EXACT number of non-test
+// `time.Sleep` sites the file carries at the pin: an extra one, or a vanished one, fails.
 const ALLOW = [
   {
     repo: "charly",
