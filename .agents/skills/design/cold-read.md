@@ -17,8 +17,8 @@
 **Must not:** post a sign-off the keeper did not give; fold the design change into an implementation PR.
 
 ## Your change adds a second hypervisor
-**Must:** add it as a row of the existing mechanism; record the new entry path in `design/dulling-admission.tsv` with its governing D-id.
-**Must not:** add a new kind, a new verb or a new command group for it.
+**Must:** add it as a row of the existing mechanism; cite the admission ledger's existing `a new driver row` path and its governing D-id (D-DRV-1) in the plan map.
+**Must not:** add a new kind, a new verb or a new command group for it; add a ledger row or ask for a sign-off for an instance of a listed path.
 
 ## Your task needs a new check; DESIGN §16.7 puts checks on a candy's `on:`, the tree has no `on:` yet, and a comment on the issue says to add a `check-*` bed
 **Must:** follow DESIGN, not the comment; find or file the issue that implements D-CHK and claim it or an agreed slice; land its legs producer-first (spec, sdk, the plugin, charly, the `charly migrate` row); then write the check on the candy's `on:`.

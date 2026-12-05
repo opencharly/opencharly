@@ -214,14 +214,15 @@ fixed at the source. *Detail:* `/charly-internals:marketplace`.
 violation and rerun the gate, or ask the keeper when the [factory loop](#the-factory-loop)'s
 list allows it.
 
-- **C1 — RCA every anomaly, then fix it or file it.** **When:** the first failure, warning,
-  error, unexpected exit, validation failure, doc divergence or rule violation. **Do:** stop, run a
-  fresh RCA naming the mechanism, the missed control, the blast radius and the root fix, and hand
-  the root fix to C2. A **blocking** finding (this change introduces it, its gate is red because of
-  it, or its claim is false without the fix; unsure means blocking) is fixed in this change; a
-  **non-blocking** one is filed, unclaimed, and listed under `## Filed issues`. A blocker you file is
-  yours to fix; a finding raised on your own PR is fixed or rebutted, never filed away. **Done
-  when:** zero warnings remain and every finding is fixed or filed. *Detail:*
+- **C1 — RCA every anomaly, then fix it or file it.** **When:** the first failure, warning, error,
+  unexpected exit, validation failure, doc divergence or rule violation. **Do:** stop, run a fresh
+  RCA naming the mechanism, the missed control, the blast radius and the root fix, and hand the root
+  fix to C2. A failure that passes on a re-run names a race or a load effect to find: "flaky" names
+  no mechanism and is never a cause. A **blocking** finding (this change introduces it, its gate is
+  red because of it, or its claim is false without the fix; unsure means blocking) is fixed in this
+  change; a **non-blocking** one is filed, unclaimed, and listed under `## Filed issues`. A blocker
+  you file is yours to fix; a finding raised on your own PR is fixed or rebutted, never filed away.
+  **Done when:** zero warnings remain and every finding is fixed or filed. *Detail:*
   `/charly-internals:root-cause-analyzer`.
 - **C2 — Spike every candidate solution before implementing.** **When:** an RCA has named the
   cause and a fix is about to be implemented, or a plan rests on a high-risk assumption (Risk
@@ -268,11 +269,12 @@ list allows it.
   readiness condition belongs (a wait is a declared readiness condition with a deadline, D-LAW-5); a
   blind retry, a re-run hoping for green, or a refused action retried in another shape; a
   suppression that hides a failure (`2>/dev/null`, `|| true`, `//nolint`, `skip_if_unavailable=1`, a
-  skipped check); a fallback or degrade branch; a manual infrastructure command where a `charly`
-  verb belongs; a magic fixture or number; a race-hiding serialization; an environment pinned to
-  compensate; a disposable target patched in place; and a stand-in for a feature DESIGN specifies or
-  lacks (C3). **Do:** fix the cause instead, and remove (or file) the workaround you touch rather
-  than building on it. **Done when:** the change adds no workaround, stands on none it touched, and
+  check skipped to get green — a visible C9 skip for an absent credential is not one); a fallback or
+  degrade branch; a manual infrastructure command where a `charly` verb belongs; a magic fixture or
+  number; a race-hiding serialization; an environment pinned to compensate; a disposable target
+  patched in place; and a stand-in for a feature DESIGN specifies or lacks (C3). **Do:** fix the
+  cause instead, and remove (or file) the workaround you touch rather than building on it. **Done
+  when:** the change adds no workaround, stands on none it touched, and
   `scripts/check-code-rules.mjs` passes. *Detail:* `/charly-internals:engineering-rules`.
 - **C6 — Delete legacy completely; leave it simpler.** **When:** a cutover replaces something.
   **Do:** delete old names, paths, shims, aliases, TODOs and stale docs in the same phase — one

@@ -45,8 +45,8 @@ to add something, copy something, wait for something, or reach around a tool.
 
 ## The procedure
 
-1. **Ask the six questions** at the plan, the diff and the review — in this order, because each
-   can end the work early:
+1. **Answer all six questions for every change, in the PR body** — at the plan, the diff and
+   the review, in this order, because each can end the work early:
 
    | # | Question | Answer it with | A "no" means |
    |---|---|---|---|
@@ -88,7 +88,7 @@ to add something, copy something, wait for something, or reach around a tool.
 
 | Symptom | Cause | The ONE action |
 |---|---|---|
-| "Just one more flag / branch / special case" | Questions 1, 2 and 4 were skipped | Ask them; extend the existing mechanism or do not add |
+| "Just one more flag / branch / special case" | The six questions were not all answered | Answer all six (step 1); extend the existing mechanism or do not add |
 | "A small workaround, the real fix later" | A shortcut the next one will stand on | Fix the cause now, or stop and file it — never both add and defer |
 | The abstraction is unclear, so the code is copied | Unfinished design | Think it through; a spike over the candidate shapes (`/charly-internals:spike`) |
 | A test needs a sleep to pass | A race | RCA the race (`/charly-internals:root-cause-analyzer`) |

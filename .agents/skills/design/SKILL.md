@@ -38,8 +38,9 @@ functionality DESIGN lacks.
 8. **Non-conforming code the change does not touch is filed design debt**; it does not block
    the change unless the change's own gate is red because of it, which makes it blocking (C1).
    The change never widens it. A designed feature the work NEEDS is never debt (rule 7).
-9. **When prose and schema disagree, neither wins**: the disagreement is a design defect, fixed
-   by its own signed design cutover (rules 3 and 4), never inside an implementation PR.
+9. **When a grep shows `DESIGN.md` and `DESIGN.cue` contradicting each other, neither wins**: it
+   is a design defect, fixed by its own signed cutover (rules 3 and 4). Where DESIGN names the
+   shape (as §16.7 does for `check-*`), the case is step 8, with no keeper question.
 10. **A contract word set is reused only through a construct the design permits.** A plugin
     schema that needs a closed word set the contract owns cites a public definition of the
     contract (`schema.#X`). It never selects an optional field (`schema.#Placement.pull_policy`),
@@ -79,11 +80,11 @@ functionality DESIGN lacks.
 4. **A row with no governing requirement stops the pass.** Either the change is a row of a
    mechanism the design already has — find it and cite it — or it is redesigned. If neither
    works, DESIGN lacks the functionality: procedure step 10.
-5. **A new way for a capability to enter** — a kind, a verb, an operation, a driver row, a
-   capability type, a stage — adds its row to `design/dulling-admission.tsv`, with the
-   governing D-id. That file is under `design/`, so the row is a design change: rule 4's
-   sign-off applies, and rule 5 decides first whether the capability is such a new way at
-   all or a row of a mechanism that exists.
+5. **A capability enters by a path `design/dulling-admission.tsv` lists** (DESIGN A.8: one row
+   per path — a kind, a verb, an operation, a driver row, a capability type, a stage). The map
+   cites that path's row and its `guideline` D-id; a new instance of a listed path, such as a
+   second hypervisor (`a new driver row`, D-DRV-1), edits no ledger and needs no sign-off. A
+   path the ledger does not list is a `design/` change: step 10 and rule 4's sign-off.
 6. **Implement**, then read the same map back against the diff before the push. It goes under
    the body's `## Rulebook compliance`.
 7. **Run the design check** when the diff touches a surface it reads:

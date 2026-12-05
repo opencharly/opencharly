@@ -75,7 +75,7 @@ up to `stage_parallelism` (ceiling `stage_parallelism_cap`) in the project's `de
 |---|---|---|
 | `database is locked` (exit 125) in several beds at once | podman's single container-store write lock under many concurrent beds | The fix is `transient_store = true` in the host's `storage.conf`, host configuration the host's keeper controls: ask them (the factory loop's question 6). A failing bed run alone only separates load from defect; fewer concurrent beds hides the lock and is no fix (C5) |
 | `held EXCLUSIVELY by "<bed>" — cannot share it` at the first step | Two exclusive claims on one resource | Run that group one at a time; clear a stranded lease with `charly preempt` |
-| A stale-binary refusal deep inside a green run | An edit to the Go source mid-run, or an inner bare `charly` resolving the host's | Rebuild, put the worktree's `bin` first on `PATH`, re-run without editing |
+| A stale-binary refusal deep inside a green run | An edit to the Go source mid-run, or a step that runs a bare `charly` and resolves the host's | The guard is right and never the defect. Rebuild, put the worktree's `bin` first on `PATH`, re-run without editing. A host step that runs charly writes `${CHARLY_BIN}`, which the runner resolves to the active binary; a guest, a unit or an ssh hop runs the build under test the bed installs, proven by `${CHARLY_VERSION}` (`/charly-check:check`). A bare `charly` in a step is a bed defect |
 | `charly version` reports `unknown` and a version step fails | The binary came from a bare `go build` | Build with the bootstrap script |
 | `Address already in use` at start | A hard-coded host port | Use auto-allocation |
 | A bed passes alone and fails in a pool | A shared ceiling, usually the store lock | First row; never call it flaky |
