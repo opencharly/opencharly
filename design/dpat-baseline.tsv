@@ -290,3 +290,8 @@ spec/schema/deploy.cue	dup	#DeployRecord	1
 spec/schema/deploy.cue	dup	#CandyRecord	1
 spec/schemaparams/testdata/import/schema/tunnel.cue	dup	#TunnelInput	1
 spec/schemaparams/testdata/twin/schema/tunnel.cue	dup	#TunnelInput	1
+spec/schema/00_common.cue	union	#MatchOpMap: {equals: _} | {not_equals: _} | {contains: _} | {not_contains: _} | {matches: _} | {not_matches: _} | {lt: _} | {le: _} | {gt: _} | {ge: _}	1
+spec/schema/00_common.cue	union	#Matcher: (string | bool | number | #MatchOpMap) @go(-)	1
+spec/schema/00_common.cue	union	#MatcherList: (#Matcher | [...#Matcher]) @go(-)	1
+spec/schema/00_common.cue	union	#StrVal: string | number | bool	1
+spec/schema/00_common.cue	union	#PackageItem: ((string & !="") | {	1
