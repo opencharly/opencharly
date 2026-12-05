@@ -215,7 +215,7 @@ check list-agent	subcommand	—	merged	M7	§22	`check list-harness`	Kong command
 check feature	subcommand	—	merged	M7	§22	`check harness`	Kong command tree
 check run --anchor	subcommand	—	merged	M5	D-CAPTURE-5	`restore` between runs	Kong command tree
 check-roster (a set of beds as one gate)	subcommand	—	merged	workflow	D-CHK-3	a `pipeline` stage `candy: […]` with `concurrency:`, each candy checked on its check instances	Kong command tree
-iterate (an agent loop over a bed)	subcommand	—	merged	workflow	D-FLOW-1	a `pipeline` of `harness_run` stages	Kong command tree
+iterate (an agent loop over a bed)	subcommand	—	merged	workflow	D-FLOW-2	a `pipeline` stage repeating a `harness_run` step and a `candy:` stage under `retry: {stall: <n>}`	Kong command tree
 deploy path|show|status	subcommand	—	merged	M5	§22	`status --format json`	Kong command tree
 deploy reset	subcommand	—	merged	M5	§22	`deploy del` then `deploy add`	Kong command tree
 deploy from-box|export|import	subcommand	—	merged	M5	§22 D-CANDY-7	`deploy from-box`, `deploy export`, `deploy import`	Kong command tree
