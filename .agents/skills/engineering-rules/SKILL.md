@@ -21,6 +21,10 @@ to add something, copy something, wait for something, or reach around a tool.
    same change. "Duplicate for now, unify later" is the violation.
 3. **Fix the cause, never around it (C5).** No sleep, blind retry, suppression, silent fallback,
    magic number, hard-coded port, environment-specific path or serialisation that hides a race.
+   One race to know by name: a script under `pipefail` never pipes `echo` or `printf` into a
+   reader that stops early (`grep -q`, `head`). bash writes a multi-line value one line per
+   `write()`, so a write after the reader exits fails (EPIPE, or death by SIGPIPE) and the
+   pipeline fails by timing; hand the value over in one piece: `grep -q 'x' <<< "$value"`.
 4. **Never build on a shortcut.** If the code you extend is itself a workaround, remove it
    first, or file it and do not add to it.
 5. **The `charly` CLI is the only operational interface** to a charly-managed resource. A probe
@@ -38,12 +42,6 @@ to add something, copy something, wait for something, or reach around a tool.
 10. **Secure the boundary, not the toolset.** People and agents get the full `charly` CLI inside
     rootless containers, isolated VMs, encrypted volumes and disposable targets; a wrong
     disposable candybox is rebuilt from its recipe, never patched in place.
-11. **A script under `pipefail` never pipes into a reader that stops early.** `grep -q`, `head`
-    and the like exit at their first answer, while bash's `echo` and `printf` write a multi-line
-    value one line per `write()`. A later write then fails — EPIPE where SIGPIPE is ignored, as
-    in a harness's own shell, or death by SIGPIPE where it is not — and `pipefail` reports
-    either as a failure that depends on timing. Hand the value over in one piece:
-    `grep -q 'x' <<< "$value"`, or a file.
 
 ## The procedure
 
