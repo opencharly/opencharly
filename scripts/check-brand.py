@@ -59,11 +59,11 @@ RETIRED_REL = "brand/retired.txt"
 # a new tagline with a different noun still matches, and still needs a register row.
 TAIL = "for you and your agents"
 
-# Paths that carry history or generated caches, never a live brand surface — plus the
-# control's OWN two files, which name the tail by construction (the coverage arm would
-# otherwise report the instrument as a surface).
+# Paths that are never a live brand surface: generated caches, and the control's OWN inputs
+# and source (`brand/` and this file), which name the tail by construction — the coverage arm
+# would otherwise report the instrument as a surface. History is not one of them: it lives in
+# `git log`, so no tree carries a history directory to exempt (D-CODE-4).
 EXCLUDES = [
-    "CHANGELOG",
     "node_modules",
     ".build",
     ".git",
@@ -314,6 +314,17 @@ def self_test():
         )
         subprocess.run(["git", "-C", str(base / "repoA"), "add", "-A"], check=True)
         expect("A3 coverage", base, True, "A3 coverage")
+
+        # A3 is not vacuous over history: no tree carries a history directory, so a
+        # changelog file that named the tail and never got a register row is a surface
+        # the coverage arm must still see (D-CODE-4 — history is `git log`).
+        base = fixture(tmp, "history-dir")
+        (base / "repoA/CHANGELOG").mkdir(parents=True, exist_ok=True)
+        (base / "repoA/CHANGELOG/2026.001.0001.md").write_text(
+            "docs: the agentic DevOps Factory for you and your agents.\n", encoding="utf-8"
+        )
+        subprocess.run(["git", "-C", str(base / "repoA"), "add", "-A"], check=True)
+        expect("A3 over a history directory", base, True, "A3 coverage")
 
         # A0: the REGISTER itself. Every reject branch in parse_register/parse_retired
         # needs a fixture that turns it RED, or the arm is new behaviour with no test.
