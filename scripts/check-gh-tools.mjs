@@ -1346,7 +1346,9 @@ try {
   }
   process.env.ALLOW_FAST_POLL = "1";
   scenario = () => ({ run: failed, comments: [blockComment("h1")] });
-  const w = await tools.coord_watch.execute({ items: ["acme/widget#1"], interval: 1, timeout: 5 }, {});
+  // The arm is immediate; the 30s bound is the failure path, sized for the verify's and
+  // the self-test's load. A 5s bound is red under load for a reason unrelated to the test.
+  const w = await tools.coord_watch.execute({ items: ["acme/widget#1"], interval: 1, timeout: 30 }, {});
   expect(/^WAKE {5}acme\/widget#1  state=open  verdict=BLOCK/m.test(w.content), "coord_watch runs the shared engine (a BLOCK at arm wakes)");
   delete process.env.ALLOW_FAST_POLL;
 
