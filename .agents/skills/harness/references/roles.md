@@ -25,6 +25,7 @@ common fallback, and the way a worker loads a skill.
 | Ledger | the todo tool | — | — | — | — |
 | Plan | plan mode, as a draft | — | — | — | — |
 | Managed background command | a background shell command; its completion wakes the session | the same | the same | the `coord_watch` tool, in process | `.pi/extensions/watch.ts` runs it and delivers its line as a user turn |
+
 | Session id for the footer | `CLAUDE_CODE_SESSION_ID` | `COORD_HARNESS` + `COORD_SESSION` | `DSH_SESSION_ID` | the tool context | the session manager |
 | Footer writer | `node scripts/gh/cli.ts footer` | the same | the same | the `coord_footer` tool | the `coord_footer` tool |
 | Session-start control | the `SessionStart` hook → `session start` | — | — | — | — |
@@ -66,6 +67,16 @@ run for every commit and push, whoever issues it.
 | A worker with fresh context | a sub-agent from an agent definition, or a team teammate | a fresh agent thread with a role file (`.codex/agents/`) | a child session (`.opencode/agent/`) |
 | A scripted fan-out | a workflow (`.claude/workflows/*.js`) | — | — |
 | Seeing and stopping a worker | the task list; stop by task id | — | the `agent_progress` and `agent_control` tools |
+
+A watcher is a MANAGED background command, never a detached one: started with the harness's own
+background mechanism, so its exit is delivered as a wake. A watcher detached from that mechanism
+keeps running and never tells anyone — it records the verdict it saw and the session goes on
+believing it is unwatched.
+
+**A work slug belongs to ONE session.** Two sessions sharing a slug is a defect in how the slug
+resolves, never a state to work in: it merges two sessions' owned sets, their inboxes and their
+claims into one. A watcher's lock is therefore keyed on the session as well as on the watch, so
+two sessions never take over each other's watcher by SIGTERM.
 
 On a harness with no worker mechanism, a fresh session started with the agent definition's
 file as its brief is the worker: context isolation is what makes it independent.
