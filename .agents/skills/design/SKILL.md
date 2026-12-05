@@ -39,6 +39,7 @@ before the push; and whenever a change adds or reshapes anything the design gove
     never uses a public alias of a private table, which D-LAW-1 and D-MOD-2 forbid. A test that
     accepts the words and refuses a word outside them proves the reuse. Where no public
     definition exists, that is a question for the keeper, never a reason for a second table.
+
 ## The procedure
 
 1. **Find the governing text.**
