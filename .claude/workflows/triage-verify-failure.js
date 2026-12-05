@@ -1,7 +1,7 @@
 export const meta = {
   name: 'triage-verify-failure',
   description:
-    'Competing-hypotheses RCA of a FAILING pinning gate (AGENTS.md R1). Fans out N independent root-cause hypotheses for a failed `./charly/bin/charly task verify`, validates EACH on the live checkout, cross-checks them adversarially, converges on the surviving root cause, and returns a concrete fix to apply before re-running the gate. Read-mostly probing; never edits source or commits.',
+    'Competing-hypotheses RCA of a FAILING pinning gate (AGENTS.md C1). Fans out N independent root-cause hypotheses for a failed `./charly/bin/charly task verify`, validates EACH on the live checkout, cross-checks them adversarially, converges on the surviving root cause, and returns a concrete fix to apply before re-running the gate. Read-mostly probing; never edits source or commits.',
   phases: [
     { title: 'Reproduce', detail: 'run the gate verbosely and capture the failing invariant' },
     { title: 'Hypothesize', detail: 'N independent root-cause theories, each gitlink-validated' },

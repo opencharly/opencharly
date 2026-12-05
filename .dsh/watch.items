@@ -16,7 +16,7 @@
 # bespoke plugin to write. Arm ONE watch over the items you act on:
 #
 #   node scripts/gh/cli.ts watch <owner>/<repo>#<pr> <blocker> …         # every item, every event
-#   scripts/check-bed-watch.sh <bed>                                     # one R10 bed
+#   scripts/check-bed-watch.sh <bed>                                     # one check bed
 #
 # Each wake is one finite run: act, then re-arm with `--no-arm-wake`. A STATE wake
 # (merged/closed) is done — drop the item; a STALL is a takeover candidate. A deadline
