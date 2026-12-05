@@ -1,7 +1,7 @@
 ---
 name: design
 description: |-
-  Conforming a change to DESIGN.md and DESIGN.cue (C3): finding the governing requirement, the plan conformance pass after the spike and before the first edit, the map in the PR body, what to do when a plan cannot conform, and the design check. Load before adding or reshaping a field, shape, kind, verb, capability or mechanism, when citing a D-id, and before touching DESIGN.md, DESIGN.cue or design/.
+  Conforming a change to DESIGN.md and DESIGN.cue (C3): finding the governing requirement, implementing a designed feature the work needs, the plan conformance pass after the spike and before the first edit, the map in the PR body, what to do when a plan cannot conform, and the design check. Load before adding or reshaping a field, shape, kind, verb, capability or mechanism, when citing a D-id, when what to do is in doubt, when the work needs a feature DESIGN specifies and the code lacks, and before touching DESIGN.md, DESIGN.cue or design/.
 ---
 
 # design — conforming to DESIGN (C3)
@@ -9,14 +9,15 @@ description: |-
 ## When to load
 
 Once the spike named its winner and before the first implementation edit; again over the diff
-before the push; and whenever a change adds or reshapes anything the design governs.
+before the push; whenever a change adds or reshapes anything the design governs; whenever what to
+do is in doubt; and the moment the work needs a feature DESIGN specifies and the code lacks.
 
 ## Rules that never bend
 
 1. **A change conforms to every DESIGN requirement it touches.** A planned change the design
    does not permit is redesigned until it does.
 2. **A change never moves code, config or documentation further from DESIGN.**
-3. **The design is never edited to fit an implementation.** A plan that cannot conform is an
+3. **The design is never edited to fit an implementation.** A plan that cannot conform is a
    question for the keeper; a design change is the keeper's own cutover, never a paragraph in an
    implementation PR.
 4. **Any change to `DESIGN.md`, `DESIGN.cue` or `design/` needs a keeper sign-off** and the
@@ -27,9 +28,11 @@ before the push; and whenever a change adds or reshapes anything the design gove
 6. **The requirement is found, never recalled.** Grep the design for it and quote the sentence
    the change satisfies; a row that cannot name its sentence does not conform.
 7. **"The code does it differently today" is the gap, not a reason.** DESIGN is the target; the
-   ratchet closes the gap one touched area at a time.
+   ratchet closes the gap one touched area at a time. A bed, a comment, a skill or a memory that
+   shows another shape is the same gap: evidence of the past, never a precedent (C3).
 8. **Non-conforming code the change does not touch is filed design debt**; it does not block
-   the change, and the change does not widen it.
+   the change, and the change does not widen it. A designed feature the work NEEDS is never
+   debt: it is implemented now (rule 11).
 9. **When prose and schema disagree, neither wins**: the disagreement is a defect to fix in
    the change that finds it — and that change is a design change (rule 4).
 10. **A contract word set is reused only through a construct the design permits.** A plugin
@@ -39,6 +42,9 @@ before the push; and whenever a change adds or reshapes anything the design gove
     never uses a public alias of a private table, which D-LAW-1 and D-MOD-2 forbid. A test that
     accepts the words and refuses a word outside them proves the reuse. Where no public
     definition exists, that is a question for the keeper, never a reason for a second table.
+11. **A designed feature the work needs (C3) is built by procedure step 8**, leg by leg. Until
+    it lands there is no stand-in: no workaround in code, and no new content in a retired
+    shape, such as a hand-written `check-*` deployment (DESIGN §16.7) or a retired field.
 
 ## The procedure
 
@@ -83,7 +89,21 @@ before the push; and whenever a change adds or reshapes anything the design gove
    ./charly/bin/charly task design-check      # or: bash scripts/design-check.sh
    ```
 
-8. **A capability's retirement sweeps its schema fields.** When a capability is retired, find the
+8. **A designed feature the work needs, and the code lacks** (rule 11) becomes the work, in
+   this order:
+   1. Read its D-ids and its `DESIGN.cue` shapes, and its row in `design/dulling.tsv` for how
+      far the tree has come.
+   2. Search for its issue; claim it, or the slice its owner agrees to
+      (`/charly-internals:issues`), or file it `--blocking` and claim it.
+   3. List the legs, producer first: the schema in `spec` (`/charly-internals:go`), then
+      `sdk`, then the owning plugin (`/charly-internals:plugin`), then `charly`, then the
+      `charly migrate` row that moves authored content off the retired shape, then the
+      content itself. Skip a leg only when the feature has nothing in it.
+   4. Land each leg as its own change through this procedure and C11, merged and tagged
+      before the next one moves (`/charly-internals:git-workflow`, `references/cross-repo.md`).
+   5. Resume the work that needed it, on the shape DESIGN gives. Work that does not depend on
+      the feature continues meanwhile; nothing is authored in the old shape in between.
+9. **A capability's retirement sweeps its schema fields.** When a capability is retired, find the
    fields only its reader used; a reader-less field is dead schema, deleted with its vocabulary
    and regenerated types, its authored values dropped by a migrate row, and a test that the
    retired field is rejected keeps the sweep from regressing.
@@ -96,11 +116,15 @@ before the push; and whenever a change adds or reshapes anything the design gove
 | `DESIGN.cue` | the schema of the design: the one copy of every target shape |
 | `spec`'s CUE packages, each plugin's CUE module | where a design shape lives once implemented; code that diverges is the defect |
 | `design/` | the design check's inputs: examples, negative cases, the capability ledger |
+| older code, skills, issue and PR comments, beds, memory | evidence of what was done before; where it disagrees with DESIGN on `main`, DESIGN decides |
 
 ## When it goes wrong
 
 | Symptom | Cause | The ONE action |
 |---|---|---|
+| You are unsure what to do | Two texts or two candidates disagree | Do what DESIGN on `main` says: implement and migrate to it (rule 11) |
+| The work needs a feature DESIGN specifies and the code lacks | The tree is behind the design | Procedure step 8; never a stand-in, never "out of scope" |
+| A comment, skill or bed shows a shape DESIGN retires | Older evidence | Follow DESIGN; fix the text or file it (`/charly-internals:issues`) |
 | No requirement governs the planned change | The plan reaches for a new mechanism | Find the existing mechanism's row; redesign to it |
 | The plan only works if DESIGN changes | The plan cannot conform | Ask the keeper; never edit the design in an implementation PR |
 | The body linter refuses the map | A disposition outside the two, a debt row with no issue, or a missing winning candidate | Fix the map; file the debt and list it under `## Filed issues` |

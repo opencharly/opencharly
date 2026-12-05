@@ -53,7 +53,7 @@ to add something, copy something, wait for something, or reach around a tool.
    | 1 | Is it necessary? | the behaviour that breaks without it, and its caller | delete it, or do not add it |
    | 2 | Is there a simpler way? | the candidates, counted in concepts, moving parts and special cases | take the simplest that works |
    | 3 | Cause or symptom? | the RCA's mechanism: the fix removes it | redo the RCA |
-   | 4 | Does it already exist? | a search for the same behaviour | reuse or extend the canonical one |
+   | 4 | Does it already exist — in the code, or in DESIGN? | a search for the same behaviour in the code, and for its shape in `DESIGN.md` and `DESIGN.cue` | reuse or extend the canonical one; a designed shape the code lacks is built (`/charly-internals:design`) |
    | 5 | Is it built on a shortcut? | a reading of the code it calls | remove that shortcut first |
    | 6 | Is the system better afterwards? | the line in step 4 | the change is not done |
 
@@ -70,6 +70,7 @@ to add something, copy something, wait for something, or reach around a tool.
    | a second copy with one token changed | the shared function, parameterised |
    | a sibling entity per variant (`x-host`, `x-pod`) | the one entity, aware of the variant |
    | a `podman` / `systemctl` / `virsh` command | the `charly` verb (`references/charly-verbs.md`) |
+   | a stand-in for a feature DESIGN specifies and the code lacks — today's shape, a hand-written bed | the feature itself, leg by leg (`/charly-internals:design`) |
 
 3. **Check the diff for what it should have removed**: dead code, an alias, a shim, a `TODO`, a
    stale comment, a dual path (`/charly-internals:cutover-policy` owns the cutover itself).
