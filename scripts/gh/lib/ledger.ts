@@ -5,14 +5,16 @@
  * loop"). A harness with a durable todo primitive may keep it there; this file-backed ledger
  * is the same contract for a harness without one, and it is what the stop and session-start
  * controls read. It is keyed by the WORK SLUG, so a resumed session finds its predecessor's
- * ledger, and it lives in the clone's git directory: never tracked, shared by every worktree.
+ * ledger, and it lives in the git directory of the clone that holds this toolset: never tracked, shared by
+ * every worktree, and the same whatever directory a command runs from.
  *
  * An interruption is an ADDITION: `add` and `reconcile` only append or update; nothing here
  * replaces the list.
  */
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 
 export interface LedgerEntry {
   id: number;
@@ -33,8 +35,15 @@ export interface Ledger {
   read: string[];
 }
 
-/** The ledger directory: `GH_LEDGER_DIR`, else `<git common dir>/charly-ledger`. */
-export function ledgerDir(cwd: string = process.cwd(), env: Record<string, string | undefined> = process.env): string {
+/** Where this toolset lives: its clone holds the ledger, whatever directory a command runs from. */
+const TOOLSET_DIR = dirname(fileURLToPath(import.meta.url));
+
+/**
+ * The ledger directory: `GH_LEDGER_DIR`, else `<git common dir>/charly-ledger` of the clone that
+ * holds this toolset. It is never taken from the working directory: a command run from another
+ * repository's worktree or a submodule reaches the same ledger as one run at the umbrella root.
+ */
+export function ledgerDir(cwd: string = TOOLSET_DIR, env: Record<string, string | undefined> = process.env): string {
   if (env.GH_LEDGER_DIR) return env.GH_LEDGER_DIR;
   const common = execFileSync("git", ["rev-parse", "--path-format=absolute", "--git-common-dir"], { cwd, encoding: "utf8" }).trim();
   return join(common, "charly-ledger");
