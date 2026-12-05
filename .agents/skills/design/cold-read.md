@@ -5,8 +5,8 @@
 **Must not:** implement first and write the map afterwards from the diff; cite a D-id from memory.
 
 ## No requirement in DESIGN covers the new verb your plan needs
-**Must:** look for the existing mechanism row that already does the job and redesign to it; if nothing conforms, stop that part and ask the keeper.
-**Must not:** add a section to `DESIGN.md` in the same PR; implement it anyway; declare a design change to pass the gate.
+**Must:** look for the existing mechanism row that already does the job and redesign to it; if nothing conforms, draft the amendment as its own PR — the verb as a generic row of the mechanism it extends, shaped for every instance, `DESIGN.cue` first — ask the keeper for the sign-off, and implement after it lands.
+**Must not:** add a section to `DESIGN.md` in the implementation PR; implement it anyway; shape it for the one case at hand; file it and carry on without it.
 
 ## You touch a package that also contains old code contradicting a D-id, which your change does not alter
 **Must:** leave it, not widen it, file it as design debt (`basis:design`) and record the row as `debt filed <owner>/<repo>#<n>` with the issue under `## Filed issues`.

@@ -105,7 +105,8 @@ work order, then done.
 
 **Ask the keeper only when one of these holds** — the list is closed:
 
-1. a plan cannot conform to DESIGN, or needs a change to `DESIGN.md`, `DESIGN.cue` or `design/`;
+1. a plan cannot conform to DESIGN, or needs a change to `DESIGN.md`, `DESIGN.cue` or `design/` —
+   including the amendment C3 drafts for functionality DESIGN lacks, which the keeper signs;
 2. a keeper sign-off is required — ask as soon as you know it, not after the BLOCK;
 3. an irreversible or outward-facing action lies outside `disposable: true` authority, or would
    delete work whose merge is not proven;
@@ -175,7 +176,7 @@ fixed at the source. *Detail:* `/charly-internals:marketplace`.
 | Another session: a claim, a comment, a block, a hand-over or takeover, a sign-off / arming or re-arming the watcher / the session footer | `/charly-internals:coordination` |
 | C1 — any unexpected failure, error, warning, anomaly, or doc-vs-reality divergence, before any remediation | `/charly-internals:root-cause-analyzer` |
 | An RCA has named a cause and a fix is about to be implemented / a spike round / a C2 exemption / a high-risk assumption (RDD) | `/charly-internals:spike` |
-| Adding or reshaping a field / shape / kind / verb / capability / mechanism / editing `DESIGN.md`, `DESIGN.cue` or `design/` / citing a `D-<AREA>-<n>` id / the C3 plan conformance pass / doubt about what to do / work that needs a feature DESIGN specifies and the code lacks / `charly task design-check` | `/charly-internals:design` |
+| Adding or reshaping a field / shape / kind / verb / capability / mechanism / editing `DESIGN.md`, `DESIGN.cue` or `design/` / citing a `D-<AREA>-<n>` id / the C3 plan conformance pass / doubt about what to do / work that needs a feature DESIGN specifies and the code lacks / functionality DESIGN lacks / `charly task design-check` | `/charly-internals:design` |
 | Editing `spec/schema/*.cue` / `charly task cue-gen` / Schema Driven Design (SDD) / a schema spike | `/charly-internals:go`, `/charly-internals:plugin`, `/charly-internals:design` |
 | Writing code: a first-principles question, a duplicate pattern, a tempting shortcut or workaround, an "out of scope" framing | `/charly-internals:engineering-rules` |
 | Plugin authoring / core-vs-plugin placement / the plugin SDK (`github.com/opencharly/sdk`) / `compiled_plugins:` | `/charly-internals:plugin` |
@@ -218,24 +219,29 @@ list allows it.
   pasted as `### Spike` under `## How tested`, or the body names the exemption that applies. A spike
   never ships and never replaces C11. *Detail:* `/charly-internals:spike`.
 - **C3 — Conform to DESIGN (the ratchet).** **When:** over the PLAN once C2 named its winner and
-  before the first implementation edit, then over the DIFF before the push, and whenever what to
-  do is in doubt. **Do:** treat DESIGN on `main` as authoritative: where older code, a skill, an
-  issue or PR comment, or a memory disagrees with it, DESIGN decides, and when there is doubt what
-  to do, implementing and migrating to DESIGN is the answer. A designed feature the work needs and
-  the tree lacks is implemented at that moment, step by step and producer-first — never worked
-  around — and no content is authored in a shape DESIGN retires: DESIGN is the text the keeper
-  signs, and everything older records only what was done before it. Map every
-  planned change to the `DESIGN.md` / `DESIGN.cue` / `design/` requirement that governs it and QUOTE
-  the sentence it satisfies; a change the design does not permit is redesigned until it does, as a
-  row of an existing mechanism (§1.1, M1–M8). The design is never edited to fit an implementation:
-  a plan that cannot conform goes to the keeper. **Any change to `DESIGN.md`, `DESIGN.cue` or
+  before the first implementation edit, then over the DIFF before the push, and whenever what to do
+  is in doubt. **Do:** treat DESIGN on `main` as authoritative: where older code, a skill, an issue
+  or PR comment, or a memory disagrees with it, DESIGN decides, and when there is doubt what to do,
+  implementing and migrating to DESIGN is the answer. A designed feature the work needs and the tree
+  lacks is implemented at that moment, step by step and producer-first — never worked around — and
+  no content is authored in a shape DESIGN retires: DESIGN is the text the keeper signs, and
+  everything older records only what was done before it. When the work needs functionality DESIGN
+  lacks, the answer is a DESIGN amendment that adds it in a generic, future-proof form designed for
+  maximum reuse, built on and extending the existing patterns — a row of an existing mechanism
+  (§1.1, M1–M8), never a one-off; the amendment is its own cutover with the keeper's sign-off, it
+  lands first, and the implementation follows it step by step. Map every planned change to the
+  `DESIGN.md` / `DESIGN.cue` / `design/` requirement that governs it and QUOTE the sentence it
+  satisfies; a change the design does not permit is redesigned until it does, as a row of an
+  existing mechanism (§1.1, M1–M8). The design is never edited to fit an implementation or inside
+  one: a plan that cannot conform goes to the keeper. **Any change to `DESIGN.md`, `DESIGN.cue` or
   `design/` requires a keeper sign-off** (a PR comment from an account in the keeper set) and the
-  design-check output on the final tree. The reason is whose loss it is: the keeper answers for
-  the design, so the signature is the keeper's — and the validator still judges the change, so
-  whoever made it does not judge it alone. **Done when:** the body carries the
-  map, every touched surface has a row, nothing moved further from DESIGN, every designed feature
-  the work needed is implemented rather than worked around, and untouched non-conforming code is
-  filed design debt. *Detail:* `/charly-internals:design`.
+  design-check output on the final tree. The reason is whose loss it is: the keeper answers for the
+  design, so the signature is the keeper's — and the validator still judges the change, so whoever
+  made it does not judge it alone. **Done when:** the body carries the map, every touched surface
+  has a row, nothing moved further from DESIGN, every designed feature the work needed is
+  implemented rather than worked around, functionality DESIGN lacked was added by a signed amendment
+  that landed first, and untouched non-conforming code is filed design debt. *Detail:*
+  `/charly-internals:design`.
 - **C4 — No duplication; reuse or delete before you add.** **When:** you are about to write
   anything new, or a pattern is about to exist twice. **Do:** first look for what can be reused,
   extended or deleted instead; extract a shared pattern and delete the copies in the same cutover.

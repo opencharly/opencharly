@@ -1,7 +1,7 @@
 ---
 name: design
 description: |-
-  Conforming a change to DESIGN.md and DESIGN.cue (C3): finding the governing requirement, implementing a designed feature the work needs, the plan conformance pass after the spike and before the first edit, the map in the PR body, what to do when a plan cannot conform, and the design check. Load before adding or reshaping a field, shape, kind, verb, capability or mechanism, when citing a D-id, when what to do is in doubt, when the work needs a feature DESIGN specifies and the code lacks, and before touching DESIGN.md, DESIGN.cue or design/.
+  Conforming a change to DESIGN.md and DESIGN.cue (C3): finding the governing requirement, implementing a designed feature the work needs, drafting the amendment for functionality DESIGN lacks, the plan conformance pass after the spike and before the first edit, the map in the PR body, what to do when a plan cannot conform, and the design check. Load before adding or reshaping a field, shape, kind, verb, capability or mechanism, when citing a D-id, when what to do is in doubt, when the work needs a feature DESIGN specifies and the code lacks or functionality DESIGN lacks, and before touching DESIGN.md, DESIGN.cue or design/.
 ---
 
 # design — conforming to DESIGN (C3)
@@ -10,16 +10,18 @@ description: |-
 
 Once the spike named its winner and before the first implementation edit; again over the diff
 before the push; whenever a change adds or reshapes anything the design governs; whenever what to
-do is in doubt; and the moment the work needs a feature DESIGN specifies and the code lacks.
+do is in doubt; and the moment the work needs a feature DESIGN specifies and the code lacks, or
+functionality DESIGN lacks.
 
 ## Rules that never bend
 
 1. **A change conforms to every DESIGN requirement it touches.** A planned change the design
    does not permit is redesigned until it does.
 2. **A change never moves code, config or documentation further from DESIGN.**
-3. **The design is never edited to fit an implementation.** A plan that cannot conform is a
-   question for the keeper; a design change is the keeper's own cutover, never a paragraph in an
-   implementation PR.
+3. **The design is never edited to fit an implementation.** Functionality DESIGN lacks is
+   added by an amendment drafted by procedure step 10 — generic, a row of an existing mechanism,
+   its own keeper-signed cutover that lands before the implementation — never a paragraph in
+   an implementation PR.
 4. **Any change to `DESIGN.md`, `DESIGN.cue` or `design/` needs a keeper sign-off** and the
    design-check output on the final tree (`/charly-internals:coordination`).
 5. **Every capability is a row of an existing mechanism** (DESIGN §1.1, M1–M8). A new engine,
@@ -41,7 +43,7 @@ do is in doubt; and the moment the work needs a feature DESIGN specifies and the
     which leaves the citing field open to any value or closed to the words it should accept, and
     never uses a public alias of a private table, which D-LAW-1 and D-MOD-2 forbid. A test that
     accepts the words and refuses a word outside them proves the reuse. Where no public
-    definition exists, that is a question for the keeper, never a reason for a second table.
+    definition exists, DESIGN lacks one (procedure step 10), never a reason for a second table.
 11. **A designed feature the work needs (C3) is built by procedure step 8**, leg by leg. Until
     it lands there is no stand-in: no workaround in code, and no new content in a retired
     shape, such as a hand-written `check-*` deployment (DESIGN §16.7) or a retired field.
@@ -75,7 +77,7 @@ do is in doubt; and the moment the work needs a feature DESIGN specifies and the
    governed surface says so in one line: `No DESIGN-governed surface — <reason>`.
 4. **A row with no governing requirement stops the pass.** Either the change is a row of a
    mechanism the design already has — find it and cite it — or it is redesigned. If neither
-   works, ask the keeper (the factory loop's question 1).
+   works, DESIGN lacks the functionality: procedure step 10.
 5. **A new way for a capability to enter** — a kind, a verb, an operation, a driver row, a
    capability type, a stage — adds its row to `design/dulling-admission.tsv`, with the
    governing D-id. That file is under `design/`, so the row is a design change: rule 4's
@@ -107,6 +109,15 @@ do is in doubt; and the moment the work needs a feature DESIGN specifies and the
    fields only its reader used; a reader-less field is dead schema, deleted with its vocabulary
    and regenerated types, its authored values dropped by a migrate row, and a test that the
    retired field is rejected keeps the sweep from regressing.
+10. **Functionality the work needs and DESIGN lacks** becomes an amendment, before any code:
+    1. Name the mechanism (§1.1) it extends and the patterns it builds on; shape it for every
+       instance it will serve, not the one at hand, and judge it by P1–P4 (step 2).
+    2. Make it its own cutover in DESIGN A.6's order (an RFC first when the call is contested) —
+       `DESIGN.cue`, examples and negatives, prose, a `design/dulling-admission.tsv` row for a new
+       entry path, the design check — its plan conformance block `Design change — <reason>`.
+    3. Ask the keeper for the sign-off at once (`/charly-internals:coordination`); work that
+       does not depend on it continues.
+    4. Once it lands, implement it by step 8.
 
 **Which text decides**
 
@@ -126,7 +137,7 @@ do is in doubt; and the moment the work needs a feature DESIGN specifies and the
 | The work needs a feature DESIGN specifies and the code lacks | The tree is behind the design | Procedure step 8; never a stand-in, never "out of scope" |
 | A comment, skill or bed shows a shape DESIGN retires | Older evidence | Follow DESIGN; fix the text or file it (`/charly-internals:issues`) |
 | No requirement governs the planned change | The plan reaches for a new mechanism | Find the existing mechanism's row; redesign to it |
-| The plan only works if DESIGN changes | The plan cannot conform | Ask the keeper; never edit the design in an implementation PR |
+| The plan only works if DESIGN changes | DESIGN lacks the functionality | Step 10: the generic amendment, its own signed cutover, landed first; never a one-off, never inside the implementation PR |
 | The body linter refuses the map | A disposition outside the two, a debt row with no issue, or a missing winning candidate | Fix the map; file the debt and list it under `## Filed issues` |
 | The diff edits `DESIGN.md` and the map claims conformance | One change cannot both edit the design and conform to it | Split: the design change is its own signed-off cutover |
 | The design check fails on prose against schema | A disagreement inside the design | A design defect: a question for the keeper, then its own cutover |
