@@ -1447,10 +1447,61 @@ release:
                       guard: {creates: /tmp/release-announced}
 ```
 
+A loop is a stage repeated under `retry:` (D-FLOW-2), and it needs no word of its own. An agent
+that works until a candy's checks pass is a pipeline whose one stage runs a round — a `harness_run`
+step that changes the tree, then a `candy:` stage that checks the candy on its check instances
+(D-CHK-3) — and repeats the round until the checks pass or the tries stall. Each round reads what
+the previous one left failing from `RETRY_RESULT`, and is judged by the checks the run started
+with. The same bound ends any repetition whose tries make measurable progress, an agent's or not:
+a set of deployments re-checked while each try passes more of their checks.
+
+<!-- example: workflow-rounds uses-context -->
+```yaml
+coder:
+    harness:
+        description: The repair harness, a coding agent that edits the working tree.
+        argv: [claude, --print]
+        tool: [git]
+        permission: bounded
+        version_command: [claude, --version]
+        timeout: 30m
+        progress: {interval: 5m, no_improvement: 30m}
+        need:
+            env: {ANTHROPIC_API_KEY: {}}
+
+shell-search-repair:
+    pipeline:
+        description: The coder edits the tree until shell-search passes on its check instances, or three rounds in a row pass no more of its checks.
+        stage:
+            round:
+                pipeline: shell-search-round
+                retry: {stall: 3}
+
+shell-search-round:
+    pipeline:
+        description: One round — the coder edits the tree, then shell-search is checked on its check instances.
+        stage:
+            edit:
+                step:
+                    - harness_run: make the checks that RETRY_RESULT lists as failed pass, by changing the candy's content and never its checks
+                      harness: coder
+            score:
+                after: [edit]
+                candy: [shell-search]
+
+slow-start:
+    pipeline:
+        description: Re-check two deployments while each try passes more of their checks, and stop once two tries in a row pass no more.
+        stage:
+            converge:
+                deployment: [web-shell-pod, web-shell-vm]
+                retry: {stall: 2, interval: 30s}
+```
+
 | ID | Requirement |
 |---|---|
 | D-FLOW-1 | A pipeline is a named set of stages run in the host venue, ordered by `after:`. A stage does exactly one thing (`#StageAlt`) — runs steps, runs another pipeline, realizes deployments and runs their checks, checks candies on their check instances (D-CHK-3), or asks the project's keeper — and may run once per item of the list a parameter holds (`lane:`), with at most `concurrency:` lanes or deployments at once. A stage's steps observe the host venue, so their checks are deployment checks (§16.5). A pipeline's parameters are its needs and uses (§8). A stage's condition is a matcher per parameter (`when:`), never an expression; a gate over deployments, an agent loop over a run and an approval are stages, never fields of their own. That one runner is what a declared `schedule:` fires: a due `cron:` starts `charly pipeline run <name>`, never a second runner or engine, and maintaining the schedule is CLI maintenance. An ask is a stage whose answer is part of the flow (D-FLOW-3). |
-| D-FLOW-2 | A stage's `attempt:` is a declared, bounded count and the only repetition of a stage; it never repeats a failed plugin call (D-PROTO-7) and is never blind (D-LAW-5). |
+| D-FLOW-2 | A stage's `retry:` (`#Retry`) is the only repetition of a stage: it re-runs the stage while the stage fails, until a deadline (`until:`), for a declared, bounded count (`attempt:`), or until the tries **stall** (`stall:`) — that many tries in a row whose **score**, the number of checks the try passed, beats no earlier try's. A score never exceeds the number of checks the stage runs, so a stall bounds every repetition that declares it. Each try after the first is given the previous try's verdicts — every check it ran, by `id`, and whether it passed — in the file `RETRY_RESULT` names, as a lane's step reads its item as `LANE_ITEM`. A try realizes from the tree as it stands when the try starts and is judged by the checks the run loaded when it started, so no try changes the checks that judge it. The stage's result is its last try's. A repetition never repeats a failed plugin call (D-PROTO-7) and is never blind (D-LAW-5). |
 | D-FLOW-3 | An ask is answered. `#StageAsk` carries an answer channel (`#Answer`): the response contract (`expect:`, a matcher, D-VERB-3) a response must satisfy to be `granted`, and the outcome that applies when nobody answers (`unanswered:`, `refused` by default). A run that reaches an ask waits in `paused`; `charly pipeline resume <name>` supplies the answer, which settles the gate on one of `_answer`'s outcome words — `granted` carries the run on, `refused` and `cancelled` fail the stage under its `on_error:`. `paused` is a state, never a `transition` target, because a run is paused by asking and resumes by answering; `resume` answers a gate and is never a step verb (D-VERB-1). |
 
 ## 16. Candies, boxes, sources and operating systems
@@ -3099,7 +3150,7 @@ sshd-account:
 |---|---|
 | D-VERB-1 | A verb observes and never changes state: a state change is a field (§14.4), and the one step that changes state is a `run:` step (D-VERB-5). Which verbs exist is D-VERB-6. |
 | D-VERB-2 | A verb shares its name with the field whose state it checks (`package`, `service`, `file`). |
-| D-VERB-3 | Step modifiers are defined once in `spec`: every step takes `id`, `run_as` and `timeout` (default `60s`); checks add `phase` (D-VERB-7), `retry` (`#Retry`: re-run the check while its result does not match, until a deadline or for a bounded number of attempts, `interval` apart, default `2s` — the same repetition a stage takes, D-FLOW-2), `on` (where the check runs: by default its deployment's venue, `{host: {}}` the host's, or `{node: …}` another node's — a box's is its check instance, D-CHK-3), `exit_status` (default `0`), `stdout` and `stderr`. A matcher is exactly one comparison; `not` negates one and `json` applies one at a JSON path. |
+| D-VERB-3 | Step modifiers are defined once in `spec`: every step takes `id`, `run_as` and `timeout` (default `60s`); checks add `phase` (D-VERB-7), `retry` (`#Retry`: re-run the check while its result does not match, until a deadline, for a bounded number of attempts or until the tries stall, `interval` apart, default `2s` — the same repetition a stage takes, D-FLOW-2), `on` (where the check runs: by default its deployment's venue, `{host: {}}` the host's, or `{node: …}` another node's — a box's is its check instance, D-CHK-3), `exit_status` (default `0`), `stdout` and `stderr`. A matcher is exactly one comparison; `not` negates one and `json` applies one at a JSON path. |
 | D-VERB-4 | A verb with several operations takes one operation key (`kube: {resource: …}`), never a `method:` string; operation inputs use plain field names, and a wait is the `retry` modifier, never an operation. |
 | D-VERB-5 | A step has exactly one intent, and the step table (`#StepAlt`) has one alternative per intent. A `run` step carries its `guard` and exactly one of its `command` or its `render` block, and no verb (D-VERB-1, D-IR-2); a `check` step carries exactly one verb (`#Verb`); `harness_run` and `harness_check` carry none, and a `harness_check` names the venue accesses it may read as `evidence`. |
 | D-VERB-6 | A verb is a fact verb or a protocol verb (`#FactVerbAlt`, `#ProtocolVerbAlt`), never both. An application's own checks are `http` with JSON-path matchers, `command`, or a namespaced verb of its non-first-party plugin (D-PLUG-7); a plugin's internal operation is an `api` method (D-ROLE-3), never a verb. |
