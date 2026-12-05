@@ -129,6 +129,7 @@ if (argv.includes("--self-test")) {
     ["the stop control traps a session when GitHub is down", "scripts/gh/cli.ts", (s) => s.replace("out(`session: GitHub could not be read (${e?.message ?? e}) — the check did not run`);\n    return EXIT.OK;", "throw e;")],
     ["a dead watcher's record still covers", "scripts/gh/lib/lock.ts", (s) => s.replace("if (!alive(Number(m[1]))) {\n      rmSync(join(dir, name), { force: true });\n      continue;\n    }", "")],
     ["a watch records nothing", "scripts/gh/cli.ts", (s) => s.replace("const forget = recordArmed([...marks, ...its.map((i) => i.key)]);", "const forget = () => {};")],
+    ["the watch key ignores the session", "scripts/gh/lib/lock.ts", (s) => s.replace("[who.agent, who.session, ...watching,", "[who.agent || who.session, ...watching,")],
     ["a claimed issue with no PR is not owned", "scripts/gh/lib/owned.ts", (s) => s.replace('add(t, "claimed");', "void t;")],
     ["the issues an own PR closes are not owned", "scripts/gh/lib/owned.ts", (s) => s.replace('for (const c of t.closes) if (c.state === "open") add(c, "closes");', "")],
     ["a wait is never owned", "scripts/gh/lib/owned.ts", (s) => s.replace('if (block === "WAITING") add(t, "waiting");', "")],
