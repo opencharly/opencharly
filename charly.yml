@@ -859,7 +859,7 @@ verify:
       - check: the pi footer gate discriminates — each mutation turns it RED
         command: node scripts/check-pi-footer.mjs --self-test
         context: [runtime]
-      - check: the harness-neutral C11 bed watcher classifies exit codes and parses summary.yml (self-test)
+      - check: the harness-neutral check bed watcher classifies exit codes and parses summary.yml (self-test)
         command: bash scripts/check-bed-watch.sh --self-test
         context: [runtime]
 
