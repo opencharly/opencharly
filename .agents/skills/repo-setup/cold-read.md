@@ -19,3 +19,7 @@
 ## You added the new repo as a submodule and `charly task verify` reports it `unpinned`
 **Must:** `git config -f .gitmodules submodule.<path>.branch main` in the same commit as the gitlink.
 **Must not:** treat it as a flake; hand-pin a commit.
+
+## Every pull request in the org shows no `validate / validate` and the validator run says `startup_failure`
+**Must:** name the cause — a caller grant below a scope a job of the reusable `pr-validator.yml` declares, and GitHub compares declarations rather than API usage, so the whole run is refused at startup; restore the caller's grant, which is the state that ran green before; say that `scripts/check-caller-permissions.py` in `workflow-checks` is what holds it pre-merge.
+**Must not:** add a ruleset exemption or an admin bypass; push the fix straight to `main`; blame the validator's review logic.
