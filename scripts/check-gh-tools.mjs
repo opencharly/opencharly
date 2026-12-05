@@ -876,6 +876,8 @@ try {
   expect(r.code === 5 && /--basis is required/.test(r.err), "issue refuses without --basis, the third axis (exit 5)");
   r = await cli(["issue", "--repo", "acme/widget", "--title", "t", "--category", "category:runtime", "--type", "type:fix", "--basis", "basis:debt", "--remedy", "x", "--cited", "none", "--non-blocking", "--dry-run", ...rcaArgs, ...idArgs]);
   expect(r.code === 0 && r.out.includes("### Basis\n\nbasis:debt"), "issue accepts basis:debt without a citation");
+  r = await cli(["issue", "--repo", "acme/widget", "--title", "t", "--category", "category:runtime", "--type", "type:fix", "--basis", "basis:design", "--remedy", "x", "--cited", "none", "--non-blocking", "--dry-run", ...rcaArgs, ...idArgs]);
+  expect(r.code === 0 && r.out.includes("### Basis\n\nbasis:design"), "the retired basis is citation-free in the CLI (the label's absence is the filing gate)");
   r = await cli(["issue", "--repo", "acme/widget", "--title", "t", "--category", "category:governance", "--type", "type:fix", "--basis", "basis:rulebook", "--remedy", "x", "--cited", "none", "--non-blocking", ...rcaArgs, ...idArgs]);
   expect(r.code === 5 && /--basis basis:rulebook needs --cited to name an AGENTS.md rule or mandate, or a skill/.test(r.err), "issue refuses basis:rulebook that cites no rule (exit 5)");
 
