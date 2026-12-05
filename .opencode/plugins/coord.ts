@@ -40,6 +40,8 @@ import {
   DEFAULT_WORKFLOW,
   POLL_FLOOR,
   UsageError,
+  armNotable,
+  armWakeReport,
   checkInterval,
   parseEvents,
   parseItem,
@@ -253,10 +255,11 @@ export default {
           }
           const timeoutSec =
             typeof input.timeout === "number" && input.timeout >= 0 ? input.timeout : DEFAULT_WATCH_TIMEOUT_S;
+          const stallMin = typeof input.stallmin === "number" && input.stallmin >= 0 ? input.stallmin : DEFAULT_STALL_MIN;
           const res = await runWatch(items, {
             events,
             intervalSec,
-            stallMin: typeof input.stallmin === "number" && input.stallmin >= 0 ? input.stallmin : DEFAULT_STALL_MIN,
+            stallMin,
             landMin: DEFAULT_LAND_MIN,
             selfSession: String(toolCtx?.sessionID ?? ""),
             workflow: String(input.workflow ?? DEFAULT_WORKFLOW),
@@ -271,7 +274,18 @@ export default {
           const tail = res.fire
             ? res.fire.line
             : res.armFired
-              ? ""
+              ? res.reports
+                  .filter((r) =>
+                    armNotable(r.snap, {
+                      nowEpoch: Math.floor(Date.now() / 1000),
+                      stallMin,
+                      landMin: DEFAULT_LAND_MIN,
+                      events,
+                      own: false,
+                    }),
+                  )
+                  .map((r) => armWakeReport(r.item, r.snap))
+                  .join("\n")
               : res.timedOut
                 ? `TIMEOUT  no event within ${timeoutSec}s`
                 : "coord_watch: watch ended with no event";
