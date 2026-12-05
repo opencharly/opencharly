@@ -2,7 +2,7 @@
 # design-cite.sh — the CITATION-AT-THE-PIN control (DESIGN.md A.13).
 #
 # design/dulling.tsv cites the pinned source it reasons about by `path:line` —
-# `plugin-jetkvm/candy/plugin-jetkvm/schema/jetkvm.cue:437-473`. That is a claim about a PINNED
+# `spec/schema/deploy.cue:90-140`. That is a claim about a PINNED
 # commit's BYTES, and nothing in this tree resolved it: `scripts/design-ledger.sh` checks that a
 # citation into `DESIGN.md`/`DESIGN.cue` names a requirement, a section or a definition, and
 # deliberately refuses a LINE there ("a line number drifts on every edit of this document") — but a
