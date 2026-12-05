@@ -278,17 +278,15 @@ export interface AgentSources {
    * answers for whichever session happened to write it.
    */
   projectDefault?: string;
-  /** A config file's own `agent`. */
-  conf?: string;
 }
 
 /**
  * The session's work slug, or `""` when it has none.
  *
  * The slug is the session's OWN word, so it is resolved in that order: the flag, then the
- * record this session registered, then the process environment, then a config file. The one
- * entry that is never used as an identity is the checkout-wide default a project settings file
- * pins — inheriting it is what makes two sessions on one checkout answer for each other.
+ * record this session registered, then the process environment. The one entry that is never
+ * used as an identity is the checkout-wide default a project settings file pins — inheriting it
+ * is what makes two sessions on one checkout answer for each other.
  */
 export function resolveAgent(s: AgentSources): string {
   const pick = (...vals: Array<string | undefined>) => vals.find((v) => typeof v === "string" && v !== "") ?? "";
@@ -296,7 +294,7 @@ export function resolveAgent(s: AgentSources): string {
   if (s.recorded) return s.recorded;
   const fromEnv = pick(s.env);
   if (fromEnv && fromEnv !== s.projectDefault) return fromEnv;
-  return pick(s.conf);
+  return "";
 }
 
 /** True when the only slug on offer is the checkout's pinned default, which no session may inherit. */

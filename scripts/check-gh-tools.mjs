@@ -386,7 +386,7 @@ const CLI = join(root, "scripts/gh/cli.ts");
   eq(C.resolveAgent({ recorded: "r", env: "e" }), "r", "resolveAgent: a registered slug beats the environment");
   eq(C.resolveAgent({ env: "e", projectDefault: "p" }), "e", "resolveAgent: an env slug that is NOT the checkout default is used");
   eq(C.resolveAgent({ env: "p", projectDefault: "p" }), "", "resolveAgent: the checkout's pinned default is never an identity");
-  eq(C.resolveAgent({ env: "p", projectDefault: "p", conf: "c" }), "c", "resolveAgent: a config file still supplies a slug when the env one is the default");
+  eq(C.resolveAgent({ env: "p", projectDefault: "p" }), "", "resolveAgent: nothing but the checkout default leaves the session without a slug");
   eq(C.resolveAgent({ env: "p", projectDefault: "p", recorded: "r" }), "r", "resolveAgent: a registering session keeps working beside the checkout default");
   eq(C.inheritedDefaultAgent({ env: "p", projectDefault: "p" }), "p", "inheritedDefaultAgent names the slug a session may not inherit");
   eq(C.inheritedDefaultAgent({ env: "p", projectDefault: "p", arg: "a" }), "", "inheritedDefaultAgent: an explicit slug is never an inherited default");
