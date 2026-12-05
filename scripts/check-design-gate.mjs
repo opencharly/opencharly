@@ -15,9 +15,7 @@
 //
 //   THE WIRING IS THERE — hooks/pre-push runs the gate, decided by the change class in
 //   scripts/design-gate-inputs.sh, the class watches every surface the six controls
-//   read, the leg blocks on a failure, and its skips are visible. The leg must sit
-//   BEFORE every body condition, because a push with no body file yet must not walk
-//   past the TREE assertion.
+//   read, the leg blocks on a failure, and its skips are visible.
 //
 //   THE WIRING FIRES — every fixture is a REAL git repository and the REAL shipped
 //   hook, run the way git runs it (by path, with the repository as its cwd, the refs
@@ -114,15 +112,9 @@ function check() {
   if (!/design-gate-inputs\.sh/.test(hook)) fail(`${hookRel} sources the ONE definition of its change class`);
   if (/DESIGN_GATE_ROOT_FILES=/.test(hook)) fail(`${hookRel} keeps no copy of the class — it reads ${inputsRel}`);
 
-  // 2. THE LEG CANNOT BE SKIPPED BY A BODY CONDITION. The gate judges the TREE, and
-  //    the hook's body legs may all stand down (no body file, no linter, no python3);
-  //    a tree assertion that stood down with them would report a pass it never earned.
+  // 2. THE LEG IS CALLED, AND ITS FAILURE BLOCKS THE PUSH.
   const legCall = hook.indexOf("design_gate_leg");
-  const bodyGate = hook.indexOf('[ ! -e "$BODY" ]');
   if (legCall === -1) fail(`${hookRel} calls the design leg`);
-  if (bodyGate === -1) fail(`${hookRel} still gates on the PR body`);
-  if (legCall !== -1 && bodyGate !== -1 && legCall > bodyGate)
-    fail(`${hookRel} runs the design leg BEFORE any body condition (a body-less push must not skip the tree assertion)`);
   if (!/if ! design_gate_leg; then/.test(hook)) fail(`${hookRel} BLOCKS the push when the design leg fails`);
   if (!/BLOCKED — the DESIGN controls/.test(hook)) fail(`${hookRel} names the design gate's own refusal`);
   if (!/bash scripts\/design-check\.sh/.test(hook)) fail(`${hookRel} names the one command that runs the gate by hand`);
@@ -232,7 +224,7 @@ function check() {
 
   if (failures === 0)
     ok(
-      `${hookRel} runs the DESIGN gate once, before any body condition, decided by ${inputsRel}; ` +
+      `${hookRel} runs the DESIGN gate once, decided by ${inputsRel}; ` +
         `it blocks on findings and names the by-hand command, and the same gate is the design-check task`,
     );
 }
@@ -284,7 +276,7 @@ function fire() {
       cwd: fixture.repo,
       encoding: "utf8",
       input: refs,
-      env: { ...process.env, FAKE_DESIGN_LOG: log, FAKE_DESIGN_EXIT: String(exit), PR_BODY_FILE: join(fixture.scratch, "PR_BODY.md") },
+      env: { ...process.env, FAKE_DESIGN_LOG: log, FAKE_DESIGN_EXIT: String(exit) },
     });
     const ran = existsSync(log) ? readFileSync(log, "utf8").split("\n").filter((l) => l.trim() !== "").length : 0;
     return { code: r.status, out: `${r.stdout ?? ""}${r.stderr ?? ""}`, ran };

@@ -33,11 +33,11 @@
 # already found to be declared.)
 #
 # WHY SOURCE 4 EXISTS — the light tree's gate must cover what the full tree's
-# covers. Gate scripts compare surfaces that live in a submodule:
-# action-review/charly.yml (the committed rulebook) and
-# marketplace/scripts/pr_body_lint.py (the org body linter). When those checkouts are
-# absent, both gates SKIP the comparison and still exit 0 — a GREEN GATE THAT
-# PROVES LESS, which is the defect class the light-tree cutover existed to end.
+# covers. A gate script can compare a surface that lives in a submodule —
+# check-gh-tools.mjs compares the session footer with
+# marketplace/scripts/pr_body_lint.py's SESSION_LINE. When that checkout is absent,
+# the gate SKIPS the comparison and still exits 0 — a GREEN GATE THAT PROVES LESS,
+# which is the defect class the light-tree cutover existed to end.
 # Measured on a light clone, 2026-10-22: the light tree's `charly task verify`
 # reported 26/26 steps passed while six cross-repo comparisons never ran. Only a
 # QUOTED path counts: a path in a COMMENT is a source citation (sdk/kit/runner.go

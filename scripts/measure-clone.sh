@@ -2,20 +2,16 @@
 # measure-clone.sh — measure the umbrella's clone shapes from FRESH clones of the tree
 # under test, and print every reading.
 #
-# WHY IT EXISTS (opencharly/opencharly#608): the README's clone-shape table carries
-# BANDS — the range the runs produced — and a band that no committed script re-derives
-# is a fence about a session: the next edit can restate a figure inside it, and no
-# control notices, so the next reader inherits a number that was measured once and
-# never re-measured. This script is the MEASUREMENT half;
-# `scripts/check-readme-measurements.mjs` is the COMPARISON half — it reads the bands
-# the README commits and, with `--samples <log>`, checks every reading this script
-# produced against them. One rule, one implementation, two halves (C4).
+# WHY IT EXISTS: the README's clone-shape table carries BANDS — the range the runs
+# produced — and a band that no committed script re-derives is a number measured once
+# and never again. This script re-measures it; whoever edits the table runs it and
+# compares its readings with the bands by reading both (the README standard of the
+# guidance skill says so).
 #
 # It is a MANUAL tool: it needs the network, the toolchain, and about ten minutes, so
-# it is NOT a `charly task verify` step. Its durable half — the comparison, and the
-# self-test that proves the comparison can fail — IS in the gate. The clone path this
-# script owns IS in the gate too, through this script's own `--self-test`: a fixture
-# of its own, no network, every assertion able to fail.
+# it is NOT a `charly task verify` step. The clone path this script owns IS in the gate,
+# through this script's own `--self-test`: a fixture of its own, no network, every
+# assertion able to fail.
 #
 # WHAT IT MEASURES:
 #   1. the LIGHT shape — the derived working set, blobless — from THREE fresh clones,
@@ -234,7 +230,7 @@ self_test() {
   SHA="0000000000000000000000000000000000000000"
   dir="$fixture/clone-bogus"
   out="$(clone_at "$dir" 2>&1)"
-  if printf '%s\n' "$out" | grep -q "fatal"; then
+  if grep -q "fatal" <<< "$out"; then
     echo "  PASS  a failed clone names git's own error"
   else
     echo "  FAIL  a failed clone names git's own error (got: $out)"
@@ -347,4 +343,4 @@ fi
 
 echo
 echo "measure-clone: every reading is above; compare them against the bands the"
-echo "README commits with: node scripts/check-readme-measurements.mjs --samples <this log>"
+echo "README's clone-shape table commits, and update the table if one falls outside"

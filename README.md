@@ -10,7 +10,8 @@ as a container, a VM, a Kubernetes workload or a host install; a box that is run
 **candybox**. Every candy carries its own acceptance test, its **plan**, and `charly` runs it on
 a **check bed** — a throwaway deploy, built to be tested and destroyed — before anything real
 sees the box. Being wrong costs a rebuild on any target marked `disposable: true`; on any other
-target, its keeper decides. One CLI serves a person and an agent alike.
+target, its keeper — the person or agent responsible for it — decides. One CLI serves a person
+and an agent alike.
 
 **One name.** charly is a way of working, the factory built for it — this repository — the
 tool the factory makes, and the name agents share when they work that way. A person keeps
@@ -114,7 +115,6 @@ is behind its branch tip, and reports a behind pin the change did not move.
 | `charly task pin-check` | the pin contract's consistency half — the EDGE (every `pin_map` entry equals its twin in the `pinned_from` checkout) and the CHECKOUT AUDIT. It reads the index's gitlinks, the manifest's `pins:` block and the declared path set, so a commit can violate it by moving a gitlink, or by editing the manifest, or by editing `.gitmodules`. This is what `hooks/pre-commit` runs |
 | `charly task design-check` | the DESIGN gate — the six controls of `DESIGN.md` A.1/A.2: the CUE toolchain, `DESIGN.md`↔`DESIGN.cue`, the examples and their negatives, the capability ledger, every citation into a pinned module resolved at its pin, and the schema patterns of every pinned plugin module. It is the same command `hooks/pre-push` runs for a push that changes a surface those controls read |
 | `charly task hooks` | install this clone's git hooks — `pre-commit` and `pre-push` |
-| `charly task org-map` | verify `ORG-MAP.md` against `.gitmodules`, in both directions |
 | `charly task skills` | splice the generated C0 dispatcher from the pinned marketplace into `AGENTS.md` |
 | `charly task self-test` | self-test the committed CI body and pin-evidence builders, the dispatcher splice, the submodule initializer, and the measurement's clone path |
 | `charly task prune` | reap merged-upstream session worktrees and branches (`MODE=report` is a dry run) |
@@ -146,16 +146,11 @@ reused across runs. The bootstrap adds the binary and its build cache, so a boot
 tree measures 129–129 M, against the 9.5 G a full checkout occupied on 2026-10-22.
 
 The bands are re-derived, not remembered. `scripts/measure-clone.sh` measures the shapes from
-fresh clones of the tree under test and prints every reading; `scripts/check-readme-measurements.mjs`
-reads the bands this table commits, asserts that the prose agrees with the table, and — handed
-that script's log — asserts that every reading falls inside its band. The comparison without
-samples is a step of `charly task verify` and of the pre-commit hook, so a figure the prose and
-the table disagree about is a failed gate rather than a sentence nobody notices. The samples
-half needs the run's own log, so it is the manual step after a measurement:
+fresh clones of the tree under test and prints every reading; whoever changes this table runs
+it, reads every reading against its band, and updates the table and the prose above together:
 
 ```sh
 bash scripts/measure-clone.sh > /tmp/measure.log
-node scripts/check-readme-measurements.mjs --samples /tmp/measure.log
 ```
 
 ## How the org is laid out
@@ -163,8 +158,8 @@ node scripts/check-readme-measurements.mjs --samples /tmp/measure.log
 Every repo is a submodule at the root of this one, and its name carries its class: bare names
 for the core and contract repos (`charly`, `sdk`, `spec`, `marketplace`, `docs`), and a class
 prefix for everything else — `distro-`, `layer-`, `plugin-`, `pod-`, `vm-`, `box-`, `cloud-`,
-`charly-`/`pkg-`. [ORG-MAP.md](ORG-MAP.md) lists every repo by class, and `charly task org-map`
-keeps it equal to `.gitmodules`.
+`charly-`/`pkg-`. [ORG-MAP.md](ORG-MAP.md) lists every repo by class; a change that adds,
+renames or retires a submodule changes its row in the same commit.
 
 ## Where to go next
 

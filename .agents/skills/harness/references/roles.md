@@ -50,8 +50,8 @@ common fallback, and the way a worker loads a skill.
 - **Session-end control** → before the session ends, remove the scratch it made. `session end`
   removes only the per-session scratch directory Claude Code creates
   (`<tmp>/claude-<uid>/<project>/<session id>/`). `<tmp>` is `CLAUDE_CODE_TMPDIR` when it is
-  set and the system temp directory otherwise; on the shared host the operator sets it in the
-  session launcher to a directory on disk, a host setting no repository file carries.
+  set and the system temp directory otherwise; on the shared host the host's keeper sets it in
+  the session launcher to a directory on disk, a host setting no repository file carries.
 - **Scratch report** → at every stop, `session scratch` (the Stop hook `scratch-report.sh`)
   names this session's scratch directory when it holds more than 1 GiB, as a hook
   `systemMessage`. It only reports; the session itself moves its large files to disk or deletes them.

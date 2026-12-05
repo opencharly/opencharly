@@ -21,7 +21,7 @@
 **Must not:** reopen and keep pushing to the closed PR; re-argue findings; leave the closed PR without a pointer.
 
 ## Your diff edits DESIGN.cue and the validator will want a sign-off
-**Must:** ask the keeper at once (it is on the factory loop's list of keeper questions) and post the request as a STATUS; have the sign-off comment from a maintainer-set account and its comment id cited in the PR body before the next push; then push once.
+**Must:** ask the keeper at once (it is on the factory loop's list of keeper questions) and post the request as a STATUS; have the sign-off comment from an account in the keeper set and its comment id cited in the PR body before the next push; then push once.
 **Must not:** write a comment claiming to be the keeper or "at the keeper's direction" on your own initiative; push and wait for the BLOCK to ask.
 
 ## The watcher exits with `COMMENT  acme/widget#901  #901 STATUS from=peer to=<your-slug>: read your plan, nothing for me` while your work goes as planned
