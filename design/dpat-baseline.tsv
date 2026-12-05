@@ -189,20 +189,6 @@ plugin-vision/candy/plugin-vision/schema/vision.cue	union	mime?: *"image/png" | 
 plugin-vnc/candy/plugin-vnc/schema/vnc.cue	union	method: "status" | "screenshot" | "click" | "mouse" | "type" | "key" | "rfb" | "session"	1
 plugin-vnc/candy/plugin-vnc/schema/vnc.cue	union	action?: "start" | "stop" | "status" @go(Action)	1
 plugin-wl/candy/plugin-wl/schema/wl.cue	union	method: "status" | "toplevel" | "windows" | "geometry" | "xprop" | "atspi" | "screenshot" | "ocr" | "clipboard" | "click" | "double-click" | "mouse" | "scroll" | "drag" | "type" | "key" | "key-combo" | "focus" | "close" | "fullscreen" | "minimize" | "exec" | "resolution" | "overlay-list" | "overlay-status" | "overlay-show" | "overlay-hide" | "hypr-monitors" | "hypr-clients" | "hypr-layers" | "hypr-workspaces" | "hypr-systeminfo" | "hypr-dispatch" | "hypr-eval" | "sway-tree" | "sway-workspaces" | "sway-outputs" | "sway-msg" | "sway-focus" | "sway-move" | "sway-resize" | "sway-layout" | "sway-workspace" | "sway-kill" | "sway-floating" | "sway-reload"	1
-spec/schema/00_common.cue	absence	{#Op, run: string & !="", check?: _|_, "agent-run"?: _|_, "agent-check"?: _|_, include?: _|_, venue?: _|_, intent_do?: _|_} |	1
-spec/schema/00_common.cue	union	{#Op, run: string & !="", check?: _|_, "agent-run"?: _|_, "agent-check"?: _|_, include?: _|_, venue?: _|_, intent_do?: _|_} |	1
-spec/schema/00_common.cue	absence	{#Op, check: string & !="", run?: _|_, "agent-run"?: _|_, "agent-check"?: _|_, include?: _|_, venue?: _|_, intent_do?: _|_} |	1
-spec/schema/00_common.cue	union	{#Op, check: string & !="", run?: _|_, "agent-run"?: _|_, "agent-check"?: _|_, include?: _|_, venue?: _|_, intent_do?: _|_} |	1
-spec/schema/00_common.cue	absence	{#Op, "agent-run": string & !="", run?: _|_, check?: _|_, "agent-check"?: _|_, include?: _|_, venue?: _|_, intent_do?: _|_} |	1
-spec/schema/00_common.cue	union	{#Op, "agent-run": string & !="", run?: _|_, check?: _|_, "agent-check"?: _|_, include?: _|_, venue?: _|_, intent_do?: _|_} |	1
-spec/schema/00_common.cue	absence	{#Op, "agent-check": string & !="", run?: _|_, check?: _|_, "agent-run"?: _|_, include?: _|_, venue?: _|_, intent_do?: _|_} |	1
-spec/schema/00_common.cue	union	{#Op, "agent-check": string & !="", run?: _|_, check?: _|_, "agent-run"?: _|_, include?: _|_, venue?: _|_, intent_do?: _|_} |	1
-spec/schema/00_common.cue	absence	{#Op, include: string & !="", run?: _|_, check?: _|_, "agent-run"?: _|_, "agent-check"?: _|_, venue?: _|_, intent_do?: _|_} @go(-)	1
-spec/schema/00_common.cue	union	#MatchOpMap: {equals: _} | {not_equals: _} | {contains: _} | {not_contains: _} | {matches: _} | {not_matches: _} | {lt: _} | {le: _} | {gt: _} | {ge: _}	1
-spec/schema/00_common.cue	union	#Matcher: (string | bool | number | #MatchOpMap) @go(-)	1
-spec/schema/00_common.cue	union	#MatcherList: (#Matcher | [...#Matcher]) @go(-)	1
-spec/schema/00_common.cue	union	#StrVal: string | number | bool	1
-spec/schema/00_common.cue	union	#PackageItem: ((string & !="") | {	1
 spec/schema/agent_control.cue	open	params?: {...} @go(Params,type=map[string]any)	1
 spec/schema/agent_control.cue	open	payload?: {...} @go(Payload,type=map[string]any)	1
 spec/schema/agent_control.cue	open	readiness?: {...} @go(Readiness,type=map[string]any)	1
