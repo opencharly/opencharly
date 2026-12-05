@@ -67,12 +67,10 @@ deploy from-box|export|import	plugin-fleet/candy/plugin-fleet/deploy_cmd.go	33-3
 deploy path|show|status	plugin-fleet/candy/plugin-fleet/deploy_cmd.go	35-38	DeployCmd	4554767870bf05c1
 deploy reset	plugin-fleet/candy/plugin-fleet/deploy_cmd.go	36-36	DeployCmd	c1ac8ef293f68d89
 engine:containerd	plugin-nerdctl/candy/plugin-containerd/charly.yml	44-44	-	f37c0cce47fc3e2d
-fast reset with --rm and read-only rootfs	spec/schema/deploy.cue	330-330	#Deploy	5a9b0014660d2ff7
 Firecracker rootfs + kernel	plugin-substrate/candy/plugin-substrate/schema/firecracker.cue	38-57	#Firecracker	35a43a3e9de14ec4
 Firecracker rootfs + kernel	spec/schema/vm.cue	19-19	-	0bd2f1d19826fa37
 GPU shared through CDI vs held alone through VFIO	plugin-gpu/README.md	23-29	-	bd4c32a2246cbb41
 GPU shared through CDI vs held alone through VFIO	spec/schema/arbiter.cue	40-56	#PreemptLease	815228e090db8a3a
-GPU shared through CDI vs held alone through VFIO	spec/schema/deploy.cue	332-332	#Deploy	c5b928edd97d201b
 kind:builder	spec/schema/builder.cue	9-33	#Builder	1e67df59c651e055
 kind:distro	plugin-distro/candy/plugin-distro/schema/distro.cue	32-47	#DistroInput	fdb988c388629d51
 kind:firecracker	plugin-substrate/candy/plugin-substrate/schema/firecracker.cue	17-43	#Firecracker	14f1f819602aaa36
