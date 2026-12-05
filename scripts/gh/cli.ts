@@ -140,7 +140,7 @@ import {
   verbProblems,
 } from "./lib/coord.ts";
 import { readSessionAgent, recordSessionAgent } from "./lib/sessions.ts";
-import { acquireLock, armedItems, recordArmed } from "./lib/lock.ts";
+import { acquireLock, armedItems, recordArmed, watchKey } from "./lib/lock.ts";
 import {
   DEFAULT_ORG,
   type InboxEntry,
@@ -267,11 +267,13 @@ async function cmdWatch(argv: string[], out: (s: string) => void, err: (s: strin
   const workflow = flags.workflow ?? DEFAULT_WORKFLOW;
   const check = flags.check ?? DEFAULT_CHECK;
 
-  // A watch over a named list is keyed on the list; the OWNED watch is keyed on whose it is, so
-  // re-arming it after the owned set changed REPLACES the running one instead of adding a second.
-  const key = flags.owned === "1"
-    ? JSON.stringify(["owned", me.agent || me.session, [...events].sort(), workflow, check])
-    : JSON.stringify([its.map((i) => i.key).sort(), [...events].sort(), workflow, check]);
+  // The lock key names WHO watches before what is watched (lock.ts's `watchKey`): a re-arm by this
+  // session replaces its own watcher, and a session that shares the work slug with another keeps
+  // its own instead of the two taking each other over.
+  const key = watchKey(
+    { agent: me.agent, session: me.session },
+    { owned: flags.owned === "1", items: its.map((i) => i.key), events, workflow, check },
+  );
   const release = await acquireLock(key);
   if (!release) {
     err("gh watch: could not take over the watch lock — a peer watching the same items would not exit");
