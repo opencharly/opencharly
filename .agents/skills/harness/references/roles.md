@@ -25,7 +25,6 @@ common fallback, and the way a worker loads a skill.
 | Ledger | the todo tool | — | — | — | — |
 | Plan | plan mode, as a draft | — | — | — | — |
 | Managed background command | a background shell command; its completion wakes the session | the same | the same | the `coord_watch` tool, in process | `.pi/extensions/watch.ts` runs it and delivers its line as a user turn |
-
 | Session id for the footer | `CLAUDE_CODE_SESSION_ID` | `COORD_HARNESS` + `COORD_SESSION` | `DSH_SESSION_ID` | the tool context | the session manager |
 | Footer writer | `node scripts/gh/cli.ts footer` | the same | the same | the `coord_footer` tool | the `coord_footer` tool |
 | Session-start control | the `SessionStart` hook → `session start` | — | — | — | — |
