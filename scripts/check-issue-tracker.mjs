@@ -125,15 +125,24 @@ if (mod) {
   ok(typeof ledgerArgv({ action: "done" }) === "string", "`done` without an id is refused with a message, never run");
   ok(/unknown action 'replace'/.test(String(ledgerArgv({ action: "replace" }))), "there is NO `replace`: an interruption adds, nothing replaces the list");
   eq(identityArgs({ slug: "gate" }, { sessionID: "ses_1" }), ["--agent", "gate", "--session", "ses_1"], "the identity flags carry the slug and the harness session");
-  eq(identityArgs({}, {}), [], "no slug and no session yield no identity flag (the CLI then reads COORD_AGENT)");
+  eq(identityArgs({}, {}), [], "no slug and no session yield no identity flag (the handler says what is missing, never reads the environment)");
 
   // --- Layer B2: the tool HANDLERS actually run ----------------------------
   const session = "ses_tracker_gate";
   const ctx = { sessionID: session };
   const ledgerDir = join(sandbox, "ledger-store");
-  const prev = { dir: process.env.GH_LEDGER_DIR, api: process.env.GITHUB_API_URL, token: process.env.GITHUB_TOKEN, agent: process.env.COORD_AGENT };
+  const IDENTITY_ENV = ["COORD_AGENT", "COORD_HARNESS", "COORD_SESSION", "DSH_SESSION_ID", "CLAUDE_CODE_SESSION_ID"];
+  const prev = {
+    dir: process.env.GH_LEDGER_DIR,
+    api: process.env.GITHUB_API_URL,
+    token: process.env.GITHUB_TOKEN,
+    identity: IDENTITY_ENV.map((k) => process.env[k]),
+  };
   process.env.GH_LEDGER_DIR = ledgerDir;
-  delete process.env.COORD_AGENT;
+  for (const k of IDENTITY_ENV) delete process.env[k];
+  // A known harness identity, set here rather than inherited: the no-identity assertion below is
+  // judged under a real harness session, so it cannot pass vacuously where no harness exports one.
+  process.env.CLAUDE_CODE_SESSION_ID = "ses_tracker_ambient";
 
   const mineF = "*Agent: `gate` · OpenCode session `ses_tracker_gate`*\n*Assisted-by: H (x)*";
   const peerF = "*Agent: `other-slug` · OpenCode session `ses_x`*\n*Assisted-by: H (x)*";
@@ -187,8 +196,10 @@ if (mod) {
     ok(/watch the PR/.test(rd.content) && !/ask the keeper/.test(rd.content), "tracker_ledger read lists the open entries only");
     const bad = await HANDLERS.tracker_ledger({ action: "replace", slug: "gate" }, { ...ctx });
     ok(/unknown action/.test(bad.content) && JSON.parse(readFileSync(file, "utf8")).entries.length === 2, "a `replace` is refused and the file is untouched");
+    const bySession = await HANDLERS.tracker_ledger({ action: "read" }, { ...ctx });
+    ok(/watch the PR/.test(bySession.content), "a call with no slug but with its session context reads this session's recorded ledger");
     const noId = await HANDLERS.tracker_ledger({ action: "read" }, {});
-    ok(/no session identity|needs --agent/.test(noId.content), `a call with no slug says what is missing, never guesses a ledger [${noId.content}]`);
+    ok(/no session identity|needs --agent/.test(noId.content), `a call with no identity says what is missing, never guesses a ledger [${noId.content}]`);
 
     // tracker_status: the owned set and the inbox, from the shared derivation.
     open = [issue(10, [cm(1, `CLAIM\n\nmine\n\n${mineF}`), cm(2, `STATUS\n\nFrom: \`other-slug\`\nTo: \`gate\`\n\nplease answer\n\n${peerF}`)])];
@@ -207,10 +218,15 @@ if (mod) {
     ok(/OK\s+nothing landed by this session is left open/.test(sy.content), `tracker_sync runs the close-out check [${sy.content}]`);
     ok(queries.some((q) => /is:pr is:merged "gate"/.test(q)), "tracker_sync read the merged pull requests that name this session");
   } finally {
-    for (const [k, v] of [["GH_LEDGER_DIR", prev.dir], ["GITHUB_API_URL", prev.api], ["GITHUB_TOKEN", prev.token], ["COORD_AGENT", prev.agent]]) {
+    for (const [k, v] of [["GH_LEDGER_DIR", prev.dir], ["GITHUB_API_URL", prev.api], ["GITHUB_TOKEN", prev.token]]) {
       if (v === undefined) delete process.env[k];
       else process.env[k] = v;
     }
+    IDENTITY_ENV.forEach((k, i) => {
+      const v = prev.identity[i];
+      if (v === undefined) delete process.env[k];
+      else process.env[k] = v;
+    });
     server.close();
     rmSync(sandbox, { recursive: true, force: true });
   }
