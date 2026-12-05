@@ -31,7 +31,8 @@ functionality DESIGN lacks.
    the change satisfies; a row that cannot name its sentence does not conform.
 7. **"The code does it differently today" is the gap, not a reason.** DESIGN is the target; the
    ratchet closes the gap one touched area at a time. A bed, a comment, a skill or a memory that
-   shows another shape is the same gap: evidence of the past, never a precedent (C3).
+   shows another shape is the same gap: evidence of the past, never a precedent (C3). Working
+   code that diverges is reimplemented to DESIGN by step 8 — never kept, wrapped or adapted.
 8. **Non-conforming code the change does not touch is filed design debt**; it does not block
    the change unless the change's own gate is red because of it, which makes it blocking (C1).
    The change never widens it. A designed feature the work NEEDS is never debt (rule 11).
@@ -92,8 +93,7 @@ functionality DESIGN lacks.
    ./charly/bin/charly task design-check      # or: bash scripts/design-check.sh
    ```
 
-8. **A designed feature the work needs, and the code lacks** (rule 11) becomes the work, in
-   this order:
+8. **A designed feature the work needs that the code lacks or does differently** (rule 11):
    1. Read its D-ids and its `DESIGN.cue` shapes, and its row in `design/dulling.tsv` for how
       far the tree has come.
    2. Search for its issue; claim it, or the slice its owner agrees to

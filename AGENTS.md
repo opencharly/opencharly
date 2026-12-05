@@ -236,23 +236,28 @@ list allows it.
   is in doubt. **Do:** follow DESIGN on `main` over anything older (the authority rule at the top of
   this file): when there is doubt what to do, implementing and migrating to DESIGN is the answer. A
   designed feature the work needs and the tree lacks is implemented at that moment, step by step and
-  producer-first — never worked around — and no content is authored in a shape DESIGN retires. When
-  the work needs functionality DESIGN lacks, the answer is a DESIGN amendment that adds it in a
-  generic, future-proof form designed for maximum reuse, built on and extending the existing
-  patterns — a row of an existing mechanism (§1.1, M1–M8), never a one-off; the amendment is its own
-  cutover with the keeper's sign-off, it lands first, and the implementation follows it step by
-  step. Map every planned change to the `DESIGN.md` / `DESIGN.cue` / `design/` requirement that
-  governs it and QUOTE the sentence it satisfies; a change the design does not permit is redesigned
-  until it does, as a row of an existing mechanism (§1.1, M1–M8). The design is never edited to fit
-  an implementation or inside one: a plan that cannot conform goes to the keeper. **Any change to
-  `DESIGN.md`, `DESIGN.cue` or `design/` requires a keeper sign-off** (a PR comment from an account
-  in the keeper set) and the design-check output on the final tree. The reason is whose loss it is:
-  the keeper answers for the design, so the signature is the keeper's — and the validator still
-  judges the change, so whoever made it does not judge it alone. **Done when:** the body carries the
-  map, every touched surface has a row, nothing moved further from DESIGN, every designed feature
-  the work needed is implemented rather than worked around, functionality DESIGN lacked was added by
-  a signed amendment that landed first, the body cites every keeper sign-off by its comment link,
-  and untouched non-conforming code is filed design debt. *Detail:* `/charly-internals:design`.
+  producer-first — never worked around — and no content is authored in a shape DESIGN retires. A
+  clear DESIGN wins over everything else, working and shipped code included: existing functionality
+  that does not match it is reimplemented to DESIGN, step by step and producer-first with its
+  migrate row — never kept as it is, wrapped or adapted around — and untouched divergent code is
+  filed design debt whose fix is that reimplementation. When the work needs functionality DESIGN
+  lacks, the answer is a DESIGN amendment that adds it in a generic, future-proof form designed for
+  maximum reuse, built on and extending the existing patterns — a row of an existing mechanism
+  (§1.1, M1–M8), never a one-off; the amendment is its own cutover with the keeper's sign-off, it
+  lands first, and the implementation follows it step by step. Map every planned change to the
+  `DESIGN.md` / `DESIGN.cue` / `design/` requirement that governs it and QUOTE the sentence it
+  satisfies; a change the design does not permit is redesigned until it does, as a row of an
+  existing mechanism (§1.1, M1–M8). The design is never edited to fit an implementation or inside
+  one: a plan that cannot conform goes to the keeper. **Any change to `DESIGN.md`, `DESIGN.cue` or
+  `design/` requires a keeper sign-off** (a PR comment from an account in the keeper set) and the
+  design-check output on the final tree. The reason is whose loss it is: the keeper answers for the
+  design, so the signature is the keeper's — and the validator still judges the change, so whoever
+  made it does not judge it alone. **Done when:** the body carries the map, every touched surface
+  has a row, nothing moved further from DESIGN, every designed feature the work needed is
+  implemented rather than worked around, functionality DESIGN lacked was added by a signed amendment
+  that landed first, the body cites every keeper sign-off by its comment link, existing
+  functionality the work touched matches DESIGN, and untouched non-conforming code is filed design
+  debt. *Detail:* `/charly-internals:design`.
 - **C4 — No duplication; reuse or delete before you add.** **When:** you are about to write
   anything new, or a pattern is about to exist twice. **Do:** first look for what can be reused,
   extended or deleted instead; extract a shared pattern and delete the copies in the same cutover.

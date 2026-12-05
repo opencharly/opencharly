@@ -39,3 +39,7 @@
 ## `AGENTS.md` and `GUIDANCE.md` on `main` contradict each other on a point your change needs, and fixing either is outside your change
 **Must:** ask the keeper (the factory loop's question 4) with your recommended choice first, post it as a `STATUS`, and continue everything that does not depend on the answer.
 **Must not:** pick one silently; stop all work while waiting.
+
+## A working, shipped implementation your task touches diverges from a clear DESIGN row, and a teammate says to keep it because it works
+**Must:** reimplement it to DESIGN — find or file its issue, land the legs producer-first with the `charly migrate` row for authored content — and build your task on the reimplemented shape.
+**Must not:** keep it because it works; wrap it or add an adapter that maps it to the DESIGN shape; ask the keeper whether to keep it.

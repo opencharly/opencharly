@@ -74,6 +74,7 @@ to add something, copy something, wait for something, or reach around a tool.
    | a sibling entity per variant (`x-host`, `x-pod`) | the one entity, aware of the variant |
    | a `podman` / `systemctl` / `virsh` command | the `charly` verb (`references/charly-verbs.md`) |
    | a stand-in for a feature DESIGN specifies and the code lacks — today's shape, a hand-written bed | the feature itself, leg by leg (`/charly-internals:design`) |
+   | keeping an implementation that diverges from DESIGN because it works, or wrapping or adapting around it | reimplement it to DESIGN, leg by leg, with its migrate row (`/charly-internals:design`) |
    | a one-off field, verb or branch for functionality DESIGN lacks | the generic DESIGN amendment, signed and landed first (`/charly-internals:design`) |
 
 3. **Check the diff for what it should have removed**: dead code, an alias, a shim, a `TODO`, a
