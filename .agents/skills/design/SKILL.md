@@ -39,12 +39,6 @@ before the push; and whenever a change adds or reshapes anything the design gove
     never uses a public alias of a private table, which D-LAW-1 and D-MOD-2 forbid. A test that
     accepts the words and refuses a word outside them proves the reuse. Where no public
     definition exists, that is a question for the keeper, never a reason for a second table.
-11. **A field whose reader is gone is deleted in the cutover that deletes the reader.** When a
-    capability is retired, sweep the schema for the fields only its reader used; a field with no
-    reader is dead schema, deleted with its vocabulary and regenerated types, and its authored
-    values are dropped by a migrate row. A test that the retired field is rejected keeps the
-    sweep from regressing.
-
 ## The procedure
 
 1. **Find the governing text.**
@@ -87,6 +81,11 @@ before the push; and whenever a change adds or reshapes anything the design gove
    ```sh
    ./charly/bin/charly task design-check      # or: bash scripts/design-check.sh
    ```
+
+8. **A capability's retirement sweeps its schema fields.** When a capability is retired, find the
+   fields only its reader used; a reader-less field is dead schema, deleted with its vocabulary
+   and regenerated types, its authored values dropped by a migrate row, and a test that the
+   retired field is rejected keeps the sweep from regressing.
 
 **Which text decides**
 
