@@ -19,7 +19,7 @@ before the push; and whenever a change adds or reshapes anything the design gove
 3. **The design is never edited to fit an implementation.** A plan that cannot conform is an
    question for the keeper; a design change is the keeper's own cutover, never a paragraph in an
    implementation PR.
-4. **Any change to `DESIGN.md`, `DESIGN.cue` or `design/` needs a maintainer sign-off** and the
+4. **Any change to `DESIGN.md`, `DESIGN.cue` or `design/` needs a keeper sign-off** and the
    design-check output on the final tree (`/charly-internals:coordination`).
 5. **Every capability is a row of an existing mechanism** (DESIGN §1.1, M1–M8). A new engine,
    hypervisor, cluster tool or application is a row — never a new kind, verb, command group or
@@ -82,6 +82,11 @@ before the push; and whenever a change adds or reshapes anything the design gove
    ```sh
    ./charly/bin/charly task design-check      # or: bash scripts/design-check.sh
    ```
+
+8. **A capability's retirement sweeps its schema fields.** When a capability is retired, find the
+   fields only its reader used; a reader-less field is dead schema, deleted with its vocabulary
+   and regenerated types, its authored values dropped by a migrate row, and a test that the
+   retired field is rejected keeps the sweep from regressing.
 
 **Which text decides**
 

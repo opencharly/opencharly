@@ -29,9 +29,14 @@ common fallback, and the way a worker loads a skill.
 A watcher is a MANAGED background command, never a detached one: started with the harness's own
 background mechanism, so its exit is delivered as a wake. A watcher detached from that mechanism
 keeps running and never tells anyone — it records the verdict it saw and the session goes on
-believing it is unwatched. Each watcher's lock is keyed on the session as well as on the watch,
-so two sessions that resolve one work slug keep a watcher each instead of taking over each
-other's by SIGTERM.
+believing it is unwatched.
+
+**A work slug belongs to ONE session.** Two sessions sharing a slug is a defect in how the slug
+is resolved, not a state to tolerate: it merges two sessions' owned sets, their inboxes and their
+claims into one, and opencharly/opencharly#1536 fixes it by binding the slug to the session rather
+than to the checkout. Until that lands, a watcher's lock is keyed on the session as well as on the
+watch, so a shared slug cannot make two sessions take each other's watcher over by SIGTERM — a
+backstop against the symptom, never a licence for the condition.
 | Session id for the footer | `CLAUDE_CODE_SESSION_ID` | `COORD_HARNESS` + `COORD_SESSION` | `DSH_SESSION_ID` | the tool context | the session manager |
 | Footer writer | `node scripts/gh/cli.ts footer` | the same | the same | the `coord_footer` tool | the `coord_footer` tool |
 | Session-start control | the `SessionStart` hook → `session start` | — | — | — | — |
@@ -57,8 +62,8 @@ other's by SIGTERM.
 - **Session-end control** → before the session ends, remove the scratch it made. `session end`
   removes only the per-session scratch directory Claude Code creates
   (`<tmp>/claude-<uid>/<project>/<session id>/`). `<tmp>` is `CLAUDE_CODE_TMPDIR` when it is
-  set and the system temp directory otherwise; on the shared host the operator sets it in the
-  session launcher to a directory on disk, a host setting no repository file carries.
+  set and the system temp directory otherwise; on the shared host the host's keeper sets it in
+  the session launcher to a directory on disk, a host setting no repository file carries.
 - **Scratch report** → at every stop, `session scratch` (the Stop hook `scratch-report.sh`)
   names this session's scratch directory when it holds more than 1 GiB, as a hook
   `systemMessage`. It only reports; the session itself moves its large files to disk or deletes them.

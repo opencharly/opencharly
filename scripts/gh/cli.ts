@@ -112,6 +112,7 @@ import {
   UsageError,
   afterReset,
   armReport,
+  armWakeReport,
   armNotable,
   batchSnapshot,
   checkInterval,
@@ -332,7 +333,7 @@ async function cmdWatch(argv: string[], out: (s: string) => void, err: (s: strin
     }
     if (res.armFired) {
       const now = Math.floor(Date.now() / 1000);
-      for (const r of res.reports) if (armNotable(r.snap, { nowEpoch: now, landMin, stallMin, events, own: ownKeys.has(r.item.key) })) out(r.line);
+      for (const r of res.reports) if (armNotable(r.snap, { nowEpoch: now, landMin, stallMin, events, own: ownKeys.has(r.item.key) })) out(armWakeReport(r.item, r.snap));
       return EXIT.OK;
     }
     if (res.timedOut) {
