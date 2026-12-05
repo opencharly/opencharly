@@ -650,6 +650,16 @@ export function armReport(it: Item, cur: Snap): string {
 }
 
 /**
+ * The ARM-WAKE line: an item that already needs its session when the watch arms, which the
+ * watch returns at once as its wake. It carries its own verb so a reader cannot mistake it for
+ * the `ARM` baseline and conclude the watcher armed and then died.
+ */
+export function armWakeReport(it: Item, cur: Snap): string {
+  const url = `https://github.com/${it.owner}/${it.repo}/${cur.isPr ? "pull" : "issues"}/${it.num}`;
+  return `WAKE     ${it.key}  ${stateSummary(cur)}  ${url}  (already needs you — the watch armed and returned it)`;
+}
+
+/**
  * An arm baseline that already needs its author: a BLOCK or INCONCLUSIVE verdict, a BEHIND or
  * DIRTY merge state, a failing check on the head, a PASS that is not landing, or an item that
  * is already stalled. It wakes the FIRST arm once; a re-arm passes `armWake: false`.

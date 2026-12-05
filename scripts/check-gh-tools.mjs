@@ -306,6 +306,21 @@ const CLI = join(root, "scripts/gh/cli.ts");
     W.formatWake(it, "checks", snap(), snap({ failingChecks: ["ci / test:failure"] }), { ...evOpts, check: W.DEFAULT_CHECK })),
   "the CHECKS wake names the failing check and its conclusion");
 
+  // The ARM-WAKE must not read as the ARM baseline. An item that already needs the session when a
+  // watch arms is returned as that watch's wake; printed in the baseline's shape it reads as "the
+  // watcher armed and then died", which is exactly the wrong RCA a session drew from it
+  // (opencharly/opencharly#1532).
+  expect(/^ARM {6}acme\/widget#1 {2}/.test(W.armReport(it, snap())), "the arm BASELINE line carries the ARM verb");
+  expect(
+    /^WAKE {5}acme\/widget#1 {2}.*\(already needs you/.test(W.armWakeReport(it, snap())),
+    "the ARM-WAKE line carries its own verb and says the item already needs the session",
+  );
+  eq(
+    W.armWakeReport(it, snap()).startsWith("ARM"),
+    false,
+    "the ARM-WAKE line can never be mistaken for the arm baseline",
+  );
+
   // comment — new comments and reviews, on the PR and on the issues it closes, never this session's own
   const c = (id, where, session, first = "STATUS — x") => ({ id, where, login: "aitrawog", agent: session ? "peer" : "", session, first });
   eq(W.watchEvent(snap(), snap({ commentLog: [c("1", "#1", "other-2")] }), W.parseEvents(undefined), evOpts), "comment", "another session's new comment on the PR wakes COMMENT");
@@ -526,7 +541,7 @@ try {
 
   scenario = () => ({ run: failed, comments: [blockComment("h1")] });
   let r = await cli(watch("acme/widget#1"));
-  expect(r.code === 0 && /^ARM {6}acme\/widget#1  state=open  verdict=BLOCK/.test(r.out), "a BLOCK already on the head wakes at arm (ARM … verdict=BLOCK, exit 0)");
+  expect(r.code === 0 && /^WAKE {5}acme\/widget#1  state=open  verdict=BLOCK/.test(r.out), "a BLOCK already on the head wakes at arm (WAKE … verdict=BLOCK, exit 0)");
 
   gqlCalls = 0;
   scenario = (n) => ({ run: n === 1 ? failed : { id: 12, status: "COMPLETED", conclusion: "FAILURE" }, comments: [blockComment("h1")] });
@@ -589,7 +604,7 @@ try {
   // that only waited for one would wait forever (opencharly/opencharly#1145, measured).
   scenario = () => ({ mergeable: "CONFLICTING" });
   r = await cli(watch("acme/widget#1"));
-  expect(r.code === 0 && /^ARM {6}acme\/widget#1  state=open  verdict=[A-Z]+  merge=dirty/.test(r.out), "a PR that is DIRTY at arm wakes at arm with its merge state (the default events)");
+  expect(r.code === 0 && /^WAKE {5}acme\/widget#1  state=open  verdict=[A-Z]+  merge=dirty/.test(r.out), "a PR that is DIRTY at arm wakes at arm with its merge state (the default events)");
   r = await cli(["watch", "--interval", "1", "--timeout", "2", "--no-arm-wake", "acme/widget#1"]);
   expect(r.code === 4, "--no-arm-wake suppresses an arm-time DIRTY (a delta, so a re-arm never hot-loops)");
   gqlCalls = 0;
@@ -604,7 +619,7 @@ try {
   const passed = { id: 31, status: "COMPLETED", conclusion: "SUCCESS" };
   scenario = () => ({ run: passed, autoMerge: true, mergeState: "BEHIND" });
   r = await cli(watch("acme/widget#1"));
-  expect(r.code === 0 && /^ARM {6}acme\/widget#1  state=open  verdict=PASS  merge=behind  auto-merge=armed/.test(r.out), "a PASSed, armed PR that is already BEHIND wakes at arm (#1398)");
+  expect(r.code === 0 && /^WAKE {5}acme\/widget#1  state=open  verdict=PASS  merge=behind  auto-merge=armed/.test(r.out), "a PASSed, armed PR that is already BEHIND wakes at arm (#1398)");
   gqlCalls = 0;
   scenario = (n) => ({ run: passed, autoMerge: true, mergeState: n === 1 ? "CLEAN" : "BEHIND" });
   r = await cli(watch("--timeout", "10", "acme/widget#1"));
@@ -614,7 +629,7 @@ try {
   // FIRST arm, and NOT again on a re-arm — an alarm the watcher cannot clear must not loop.
   scenario = () => ({ run: { ...passed, completed: "2026-01-01T00:00:00Z" }, autoMerge: true, mergeState: "CLEAN" });
   r = await cli(watch("acme/widget#1"));
-  expect(r.code === 0 && /^ARM {6}acme\/widget#1  state=open  verdict=PASS  merge=clean  auto-merge=armed/.test(r.out), "an armed CLEAN PASS past the bound wakes the FIRST arm (opencharly/.github#309)");
+  expect(r.code === 0 && /^WAKE {5}acme\/widget#1  state=open  verdict=PASS  merge=clean  auto-merge=armed/.test(r.out), "an armed CLEAN PASS past the bound wakes the FIRST arm (opencharly/.github#309)");
   r = await cli(["watch", "--interval", "1", "--timeout", "3", "--no-arm-wake", "acme/widget#1"]);
   expect(r.code === 4, "a re-arm on the same not-landing PASS stays quiet (exit 4) — no wake loop");
 
@@ -964,7 +979,7 @@ try {
   r = await cli(["watch", "--owned", "--interval", "1", "--timeout", "3", ...meArgs]);
   expect(r.code === 4 && /^TIMEOUT/.test(r.out) && !/NEEDS-YOU/.test(r.err), "watch --owned over a quiet thread the session holds waits — its own hold is not a stall");
   r = await cli(["watch", "--interval", "1", "--timeout", "3", "acme/widget#10"]);
-  expect(r.code === 0 && /^ARM {6}acme\/widget#10  state=open/.test(r.out), "the same quiet issue, watched as someone else's, wakes at arm as a takeover candidate");
+  expect(r.code === 0 && /^WAKE {5}acme\/widget#10  state=open/.test(r.out), "the same quiet issue, watched as someone else's, wakes at arm as a takeover candidate");
   r = await cli(["watch", "--events", "merged", "--interval", "1", "--timeout", "3", "acme/widget#10"]);
   expect(r.code === 4, "a watch narrowed to `merged` is not ended by a quiet item (#1434)");
   scenario = () => ({});
@@ -1295,7 +1310,7 @@ try {
   process.env.ALLOW_FAST_POLL = "1";
   scenario = () => ({ run: failed, comments: [blockComment("h1")] });
   const w = await tools.coord_watch.execute({ items: ["acme/widget#1"], interval: 1, timeout: 5 }, {});
-  expect(/^ARM {6}acme\/widget#1  state=open  verdict=BLOCK/.test(w.content), "coord_watch runs the shared engine (a BLOCK at arm wakes)");
+  expect(/^WAKE {5}acme\/widget#1  state=open  verdict=BLOCK/m.test(w.content), "coord_watch runs the shared engine (a BLOCK at arm wakes)");
   delete process.env.ALLOW_FAST_POLL;
 
   // ── D. the footer is the linter's shape ──────────────────────────────────────────

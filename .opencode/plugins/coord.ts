@@ -40,6 +40,7 @@ import {
   DEFAULT_WORKFLOW,
   POLL_FLOOR,
   UsageError,
+  armWakeReport,
   checkInterval,
   parseEvents,
   parseItem,
@@ -271,7 +272,7 @@ export default {
           const tail = res.fire
             ? res.fire.line
             : res.armFired
-              ? ""
+              ? res.reports.map((r) => armWakeReport(r.item, r.snap)).join("\n")
               : res.timedOut
                 ? `TIMEOUT  no event within ${timeoutSec}s`
                 : "coord_watch: watch ended with no event";
