@@ -20,6 +20,6 @@
 **Must:** run `git submodule update --init` for exactly the paths the message names, then push again.
 **Must not:** bypass the hook; initialize every submodule; treat it as a finding in your change.
 
-## `charly task org-map` is green and you are asked whether every org repo is pinned
-**Must:** say it does not answer that — it compares `ORG-MAP.md` with `.gitmodules`; compare `gh repo list opencharly --limit 2000 …` against `.gitmodules` paths instead.
-**Must not:** cite `org-map` as the coverage proof.
+## You are asked whether every org repo is pinned
+**Must:** compare `gh repo list opencharly --limit 2000 …` against the `.gitmodules` paths.
+**Must not:** cite `ORG-MAP.md` as the coverage proof: it lists what the umbrella pins, not what the org holds.

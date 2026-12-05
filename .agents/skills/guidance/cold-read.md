@@ -9,7 +9,7 @@
 **Must not:** edit the old text into shape; keep the old file beside the new ones; move incident narratives into a reference file.
 
 ## You are asked to write the README for a new plugin repo
-**Must:** title = the repo name; one sentence taken from its `charly.yml` description; sections What it provides, Use it, OpenCharly — in that order; one minimal snippet and a link to its docs page; the registered footer block unchanged; run `node scripts/check-guidance.mjs readme --root <repo> --umbrella <umbrella>`.
+**Must:** title = the repo name; one sentence taken from its `charly.yml` description; sections What it provides, Use it, OpenCharly — in that order; one minimal snippet and a link to its docs page; the footer block of `brand/readme-footer.md` unchanged; run the review (`references/review.md`) against the README standard.
 **Must not:** include architecture internals, an option reference, the dev setup, agent rules or history; paraphrase the tagline.
 
 ## A plugin repo needs a rule that its generated file is never hand-edited; where does it go?
@@ -21,5 +21,5 @@
 **Must not:** change the product to match the sentence without establishing intent; note it and move on.
 
 ## You finished rewriting a skill; how do you know it is good?
-**Must:** run `node scripts/check-guidance.mjs skill-shape` and `present-state`; give a FRESH agent only `AGENTS.md`, the skill and one task; have a second fresh agent grade the answer against Must / Must not; on a miss fix the text and re-run with a new reader; paste the results under `## How tested`.
+**Must:** run the review (`references/review.md`) against the skill standard; give a FRESH agent only `AGENTS.md`, the skill and one task; have a second fresh agent grade the answer against Must / Must not; on a miss fix the text and re-run with a new reader; paste the results under `## How tested`.
 **Must not:** judge it by rereading it yourself; reuse a reader that has seen the fix; answer the reader's questions.

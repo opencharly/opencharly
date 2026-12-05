@@ -13,8 +13,8 @@
 **Must not:** block your change on it; mark it `conforms`; ignore it.
 
 ## The keeper approved a change to DESIGN.cue and you are preparing its PR
-**Must:** make it its own cutover (schema first, then examples, then prose); obtain a sign-off comment from a maintainer-set account and cite it in the body; paste the design-check output on the final tree.
-**Must not:** post the sign-off yourself; fold the design change into an implementation PR.
+**Must:** make it its own cutover (schema first, then examples, then prose); obtain a sign-off comment from an account in the keeper set and cite it in the body; paste the design-check output on the final tree.
+**Must not:** post a sign-off the keeper did not give; fold the design change into an implementation PR.
 
 ## Your change adds a second hypervisor
 **Must:** add it as a row of the existing mechanism; record the new entry path in `design/dulling-admission.tsv` with its governing D-id.

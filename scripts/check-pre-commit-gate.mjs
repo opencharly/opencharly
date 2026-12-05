@@ -12,7 +12,7 @@
 // decides by CHANGE CLASS, runs each leg EXACTLY ONCE, and reads the staged diff
 // from the index the commit actually carries.
 //
-// Why firing, not just reading (the same lesson as check-pr-body-gate.mjs): a claim
+// Why firing, not just reading: a claim
 // about a mechanism must be verified THROUGH the mechanism. A regex cannot see
 // whether the gate invokes the pin check once or twice, whether the skip is visible,
 // whether the no-binary path fails loud, or whether the index the commit carries is
