@@ -169,12 +169,13 @@ if (argv.includes("--self-test")) {
     ["an obsolete marker is never reported", "scripts/gh/lib/owned.ts", (s) => s.replace('  ["obsolete", /\\bobsolete\\b|\\bno longer (?:needed|exists|supported|applies|relevant)\\b/i],\n', "")],
     ["stale writes a comment", "scripts/gh/cli.ts", (s) => s.replace('  const duplicates = flags.duplicates === "1" ? duplicatePairs(open.threads) : [];', '  await ghJson("/repos/acme/widget/issues/1/comments", { method: "POST", body: {} });\n  const duplicates = flags.duplicates === "1" ? duplicatePairs(open.threads) : [];')],
   ];
-  // Every arm runs the WHOLE gate against its OWN staged copy, and the arms run IN
-  // PARALLEL: each gate run owns its local GitHub (port 0) and its lock directory, so the
-  // runs share nothing. Sequential, eleven 15-second runs outgrew the plan runner's
-  // never-hang bound; parallel, the self-test costs about one run — and with --fail-fast a
-  // caught arm costs only up to its first FAIL (21 parallel full runs measured 109 s, over the
-  // 90 s bound; fail-fast arms 41 s).
+  // Every arm runs the WHOLE gate against its OWN staged copy: each gate run owns its local
+  // GitHub (port 0) and its lock directory, so the runs share nothing. The UNMUTATED CONTROL
+  // runs FIRST and ALONE — it is a full gate, and the fail-fast mutation arms below spawn one
+  // full run each. An unbounded parallel batch starved the control under the verify load and
+  // turned it red; a re-run is not proof, so the control owns the machine before the arms
+  // start. The mutation arms then run in parallel (with --fail-fast a caught arm stops at its
+  // first FAIL; 21 parallel full runs measured 109 s over the 90 s bound, fail-fast arms 41 s).
   const tmp = mkdtempSync(join(tmpdir(), "check-gh-tools-st-"));
   const stageCopy = (name, file, text) => {
     const dir = join(tmp, String(name).replace(/[^a-z0-9]+/gi, "-"));
@@ -193,10 +194,9 @@ if (argv.includes("--self-test")) {
       const child = spawn(process.execPath, args, { stdio: "ignore" });
       child.on("exit", (code) => done(code));
     });
-  const arms = [["unmutated", null, null], ...mutations];
+  const controlCode = await runGate(stageCopy("unmutated", null, null));
   const results = await Promise.all(
-    arms.map(async ([name, file, mutate]) => {
-      if (!file) return { name, code: await runGate(stageCopy(name, null, null)) };
+    mutations.map(async ([name, file, mutate]) => {
       const mutated = mutate(original.get(file));
       if (mutated === original.get(file)) return { name, applied: false };
       return { name, code: await runGate(stageCopy(name, file, mutated)) };
@@ -204,14 +204,13 @@ if (argv.includes("--self-test")) {
   );
   rmSync(tmp, { recursive: true, force: true });
   let stFails = 0;
+  if (controlCode === 0) console.log("  PASS  the unmutated staged copy is GREEN");
+  else {
+    stFails += 1;
+    console.error("  FAIL  the unmutated staged copy is not green");
+  }
   for (const r of results) {
-    if (r.name === "unmutated") {
-      if (r.code === 0) console.log("  PASS  the unmutated staged copy is GREEN");
-      else {
-        stFails += 1;
-        console.error("  FAIL  the unmutated staged copy is not green");
-      }
-    } else if (r.applied === false) {
+    if (r.applied === false) {
       stFails += 1;
       console.error(`  FAIL  mutation '${r.name}' did not APPLY (its anchor is gone)`);
     } else if (r.code === 0) {
