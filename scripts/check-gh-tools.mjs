@@ -391,6 +391,17 @@ const CLI = join(root, "scripts/gh/cli.ts");
   eq(C.inheritedDefaultAgent({ env: "p", projectDefault: "p" }), "p", "inheritedDefaultAgent names the slug a session may not inherit");
   eq(C.inheritedDefaultAgent({ env: "p", projectDefault: "p", arg: "a" }), "", "inheritedDefaultAgent: an explicit slug is never an inherited default");
   eq(C.inheritedDefaultAgent({ env: "e", projectDefault: "p" }), "", "inheritedDefaultAgent: an env slug of the session's own is not the default");
+
+  // A green suite cannot see a copy-pasted assertion: the same input asserted twice passes twice.
+  // So the arms are compared, not just run (opencharly/opencharly#1530 — two byte-identical
+  // `resolveAgent` arms shipped and the suite stayed green).
+  const selfSrc = readFileSync(new URL(import.meta.url), "utf8");
+  const agentArms = [...selfSrc.matchAll(/eq\(C\.resolveAgent\((\{[^)]*\})\)/g)].map((m) => m[1].replace(/\s+/g, ""));
+  eq(
+    new Set(agentArms).size,
+    agentArms.length,
+    "no two resolveAgent arms assert the same input — a duplicate proves nothing twice",
+  );
 }
 
 // ── the local GitHub ───────────────────────────────────────────────────────────────
