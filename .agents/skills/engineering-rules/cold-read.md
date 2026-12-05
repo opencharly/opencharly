@@ -23,3 +23,11 @@
 ## Unifying two near-duplicate functions would touch nine files; your fix touches one
 **Must:** do the unification when your change makes the pattern exist twice or touches the duplicate; size is not an argument.
 **Must not:** defer it as "too large for this change"; ask the project's keeper to cut scope.
+
+## A `disposable: true` candybox came up with a wrong package, and a shell inside it could fix it in a minute
+**Must:** fix the recipe and rebuild the candybox through its deploy command.
+**Must not:** patch the running candybox in place.
+
+## Two goroutines race on a map, and wrapping the whole handler in one global mutex makes the test pass
+**Must:** find the shared state and fix its ownership; prove it under `-race` and load.
+**Must not:** serialize everything to hide the race; run the tests with `-p 1`.
