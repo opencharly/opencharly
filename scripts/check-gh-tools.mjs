@@ -306,10 +306,9 @@ const CLI = join(root, "scripts/gh/cli.ts");
     W.formatWake(it, "checks", snap(), snap({ failingChecks: ["ci / test:failure"] }), { ...evOpts, check: W.DEFAULT_CHECK })),
   "the CHECKS wake names the failing check and its conclusion");
 
-  // The ARM-WAKE must not read as the ARM baseline. An item that already needs the session when a
-  // watch arms is returned as that watch's wake; printed in the baseline's shape it reads as "the
-  // watcher armed and then died", which is exactly the wrong RCA a session drew from it
-  // (opencharly/opencharly#1532).
+  // The ARM-WAKE and the ARM baseline are two different reports, so each carries its own verb. A
+  // wake printed in the baseline's shape is indistinguishable from a watcher that armed and is
+  // still running.
   expect(/^ARM {6}acme\/widget#1 {2}/.test(W.armReport(it, snap())), "the arm BASELINE line carries the ARM verb");
   expect(
     /^WAKE {5}acme\/widget#1 {2}.*\(already needs you/.test(W.armWakeReport(it, snap())),

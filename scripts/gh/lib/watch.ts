@@ -644,19 +644,22 @@ export function formatWake(
 }
 
 /** The ARM report for one item: the baseline the watch armed on. */
+/** The item's GitHub URL — one builder for every arm-report formatter. */
+function itemUrl(it: Item, cur: Snap): string {
+  return `https://github.com/${it.owner}/${it.repo}/${cur.isPr ? "pull" : "issues"}/${it.num}`;
+}
+
 export function armReport(it: Item, cur: Snap): string {
-  const url = `https://github.com/${it.owner}/${it.repo}/${cur.isPr ? "pull" : "issues"}/${it.num}`;
-  return `ARM      ${it.key}  ${stateSummary(cur)}  ${url}`;
+  return `ARM      ${it.key}  ${stateSummary(cur)}  ${itemUrl(it, cur)}`;
 }
 
 /**
- * The ARM-WAKE line: an item that already needs its session when the watch arms, which the
- * watch returns at once as its wake. It carries its own verb so a reader cannot mistake it for
- * the `ARM` baseline and conclude the watcher armed and then died.
+ * The ARM-WAKE line: an item that already needs its session when the watch arms, which the watch
+ * returns at once as its wake. Its verb differs from `ARM` so a reader never mistakes the wake
+ * for the baseline.
  */
 export function armWakeReport(it: Item, cur: Snap): string {
-  const url = `https://github.com/${it.owner}/${it.repo}/${cur.isPr ? "pull" : "issues"}/${it.num}`;
-  return `WAKE     ${it.key}  ${stateSummary(cur)}  ${url}  (already needs you — the watch armed and returned it)`;
+  return `WAKE     ${it.key}  ${stateSummary(cur)}  ${itemUrl(it, cur)}  (already needs you — the watch armed and returned it)`;
 }
 
 /**
