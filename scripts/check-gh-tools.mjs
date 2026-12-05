@@ -229,6 +229,7 @@ if (argv.includes("--self-test")) {
 const lib = (p) => import(pathToFileURL(join(root, "scripts/gh/lib", p)).href);
 const W = await lib("watch.ts");
 const C = await lib("coord.ts");
+const L = await lib("lock.ts");
 const CLI = join(root, "scripts/gh/cli.ts");
 
 // ── A. the contract, as pure functions ─────────────────────────────────────────────
@@ -365,6 +366,21 @@ const CLI = join(root, "scripts/gh/cli.ts");
 
   eq(C.canonicalVerb("taking_over"), "TAKING OVER", "canonicalVerb normalises a two-word verb");
   eq(C.canonicalVerb("BLOCKS"), "", "canonicalVerb refuses a word outside the closed set");
+
+  // The watch lock key names WHO watches and what: a re-arm replaces this session's own watcher,
+  // and two sessions that resolve the same work slug keep theirs instead of taking each other over.
+  {
+    const watch = { owned: true, items: [], events: ["comment"], workflow: "w", check: "c" };
+    const me = { agent: "guidance-rebuild", session: "s-1" };
+    const key = (who, w = watch) => L.watchKey(who, w);
+    eq(key(me), key({ agent: "guidance-rebuild", session: "s-1" }), "watchKey: a re-arm by the same session replaces its own watcher");
+    expect(key(me) !== key({ agent: "guidance-rebuild", session: "s-2" }),
+      "watchKey: two sessions sharing one work slug never share a key, so neither takes the other's watcher over");
+    expect(key(me) !== key({ agent: "another-slug", session: "s-1" }),
+      "watchKey: one session id under another slug is another key");
+    expect(key(me) !== key(me, { ...watch, owned: false, items: ["acme/widget#1"] }),
+      "watchKey: the owned watch and a named list are different watches");
+  }
   eq(
     C.buildFooter({ agent: "s", session: "x", harness: "OpenCode", model: "M", confidence: "documentation reviewed", parent: "lead" }),
     "*Agent: `s` (subagent of `lead`) · OpenCode session `x`*\n*Assisted-by: OpenCode M (documentation reviewed)*",
