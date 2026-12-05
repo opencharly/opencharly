@@ -273,8 +273,10 @@ list allows it.
   degrade branch; a manual infrastructure command where a `charly` verb belongs; a magic fixture or
   number; a race-hiding serialization; an environment pinned to compensate; a disposable target
   patched in place; and a stand-in for a feature DESIGN specifies or lacks (C3). **Do:** fix the
-  cause instead, and remove (or file) the workaround you touch rather than building on it. **Done
-  when:** the change adds no workaround, stands on none it touched, and
+  cause instead, and remove (or file) the workaround you touch rather than building on it. A lint or
+  check finding is fixed in the code it flags — an unhandled error gets handled — never suppressed,
+  never answered by loosening the lint configuration, and never by a `skip_if_unavailable`-style
+  fallback. **Done when:** the change adds no workaround, stands on none it touched, and
   `scripts/check-code-rules.mjs` passes. *Detail:* `/charly-internals:engineering-rules`.
 - **C6 — Delete legacy completely; leave it simpler.** **When:** a cutover replaces something.
   **Do:** delete old names, paths, shims, aliases, TODOs and stale docs in the same phase — one
