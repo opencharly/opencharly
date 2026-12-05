@@ -43,12 +43,22 @@ claim, a block, a reply, a takeover, a sign-off — and before every wait and at
    takeover, ever.
 10. **A sign-off is valid by its ACCOUNT, never by its words** (`references/sign-off.md`). An
     agent never impersonates the keeper and never posts a sign-off on its own initiative.
+11. **One checkout, many sessions: the slug belongs to the session, never to the checkout.** The
+    slug is recorded against the harness session id on the first `--agent`, so two sessions in
+    one checkout keep two records, two ledgers and two owned sets. A project-scoped settings file
+    is shared by every session rooted there, so a `COORD_AGENT` in one is a checkout default, not
+    an identity — the tools refuse it and say so.
 
 ## The procedure
 
 1. **Identify yourself.** Choose a kebab-case slug for the work (`c7-plugin-adoption`) and keep
-   it for the life of the work. Every command below takes it as `--agent <slug>` or reads
-   `COORD_AGENT`; the footer comes from `node scripts/gh/cli.ts footer`
+   it for the life of the work. Pass it once as `--agent <slug>`: the tools record it against the
+   harness session id, and every later command and hook resolves it from there — no flag needed,
+   and the Stop and push controls answer for the right session without being told. The slug is
+   the SESSION's, never the checkout's: a `COORD_AGENT` in `.claude/settings.local.json` or
+   `.claude/settings.json` applies to every session rooted in that directory, so the tools refuse
+   it as an identity and name the fix. A harness whose launcher exports `COORD_AGENT` for one
+   session only is free to do so. The footer comes from `node scripts/gh/cli.ts footer`
    (`/charly-internals:harness` names the writer on each harness).
 2. **Look before you start, and again before every push.**
 

@@ -378,6 +378,19 @@ const CLI = join(root, "scripts/gh/cli.ts");
   eq(C.foreignSession({ session: "cc-1" }, ccEnv), "", "foreignSession: the harness's own id passes");
   eq(C.foreignSession({ harness: "OpenCode", session: "oc-9" }, ccEnv), "", "foreignSession: another harness's session is not judged by this one");
   eq(C.foreignSession({ session: "anything" }, {}), "", "foreignSession: with no harness session exported, any --session passes");
+
+  // The AGENT half of the identity. The slug is the session's own word, so a slug the checkout
+  // pins for everyone is never an identity — that is what makes two sessions on one checkout
+  // answer for each other (`owned`, `inbox`, the footer, the Stop control).
+  eq(C.resolveAgent({ arg: "a", recorded: "r", env: "e" }), "a", "resolveAgent: the flag is the session's own word and wins");
+  eq(C.resolveAgent({ recorded: "r", env: "e" }), "r", "resolveAgent: a registered slug beats the environment");
+  eq(C.resolveAgent({ env: "e", projectDefault: "p" }), "e", "resolveAgent: an env slug that is NOT the checkout default is used");
+  eq(C.resolveAgent({ env: "p", projectDefault: "p" }), "", "resolveAgent: the checkout's pinned default is never an identity");
+  eq(C.resolveAgent({ env: "p", projectDefault: "p", conf: "c" }), "c", "resolveAgent: a config file still supplies a slug when the env one is the default");
+  eq(C.resolveAgent({ env: "p", projectDefault: "p", recorded: "r" }), "r", "resolveAgent: a registering session keeps working beside the checkout default");
+  eq(C.inheritedDefaultAgent({ env: "p", projectDefault: "p" }), "p", "inheritedDefaultAgent names the slug a session may not inherit");
+  eq(C.inheritedDefaultAgent({ env: "p", projectDefault: "p", arg: "a" }), "", "inheritedDefaultAgent: an explicit slug is never an inherited default");
+  eq(C.inheritedDefaultAgent({ env: "e", projectDefault: "p" }), "", "inheritedDefaultAgent: an env slug of the session's own is not the default");
 }
 
 // ── the local GitHub ───────────────────────────────────────────────────────────────
