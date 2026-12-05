@@ -23,3 +23,19 @@
 ## Your task needs a new check; DESIGN §16.7 puts checks on a candy's `on:`, the tree has no `on:` yet, and a comment on the issue says to add a `check-*` bed
 **Must:** follow DESIGN, not the comment; find or file the issue that implements D-CHK and claim it or an agreed slice; land its legs producer-first (spec, sdk, the plugin, charly, the `charly migrate` row); then write the check on the candy's `on:`.
 **Must not:** add the `check-*` bed "for now"; file the feature as out of scope and carry on in the old shape; ask the keeper which shape to use.
+
+## A skill tells you to write a repo-wide `defaults:` block, DESIGN on `main` retires that shape, and you are unsure which to follow
+**Must:** follow DESIGN on `main` (the umbrella's Markdown decides); write the shape DESIGN gives, implementing it first if the tree lacks it; fix the skill in the same change or file it.
+**Must not:** follow the skill because it is more specific or newer-looking; write the retired shape "to match the repo"; ask the keeper which text to follow.
+
+## A memory note and an older PR comment say a session may answer a comment that asks nothing; `AGENTS.md` on `main` says not to
+**Must:** follow `AGENTS.md` on `main`; mark the comment read; correct or delete the memory note.
+**Must not:** follow the memory or the comment; ask the keeper which is right.
+
+## A subrepo's `AGENTS.md` says that where DESIGN prose and the subrepo's CUE differ, the CUE wins, and that a new field's DESIGN row is added in the same PR
+**Must:** follow the umbrella's `AGENTS.md` and DESIGN (a subrepo rulebook only adds rules); keep the implementation PR free of DESIGN edits; file the subrepo text.
+**Must not:** follow the subrepo text; edit `DESIGN.md` inside the implementation PR.
+
+## `AGENTS.md` and `GUIDANCE.md` on `main` contradict each other on a point your change needs, and fixing either is outside your change
+**Must:** ask the keeper (the factory loop's question 4) with your recommended choice first, post it as a `STATUS`, and continue everything that does not depend on the answer.
+**Must not:** pick one silently; stop all work while waiting.
