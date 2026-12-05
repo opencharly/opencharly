@@ -380,6 +380,13 @@ const CLI = join(root, "scripts/gh/cli.ts");
 // Layers B and C talk to the LOCAL server below with a dummy token; layer E talks to REAL
 // GitHub, so it gets the environment as it was BEFORE these overrides.
 const REAL_ENV = { ...process.env };
+// The harness exports its own coordination identity (COORD_AGENT, COORD_MODEL, …). These tests
+// judge the identity rules themselves, so none of it is inherited: each test names the identity it
+// means. REAL_ENV, taken above, keeps the live layer's environment as it was.
+function isolateIdentity() {
+  for (const k of Object.keys(process.env)) if (k.startsWith("COORD_")) delete process.env[k];
+}
+isolateIdentity();
 process.env.GITHUB_TOKEN = "test-token";
 let scenario = () => ({});
 let gqlCalls = 0;
@@ -883,6 +890,13 @@ try {
   expect(r.code === 0 && /^OK  all 4 owned/.test(r.out), "owned --check passes when the list covers the owned set");
   r = await cli(["owned"]);
   expect(r.code === 5 && /no session identity/.test(r.err), "owned refuses to guess whose set to derive (exit 5)");
+  // A harness that exports its identity must not change that verdict: isolateIdentity drops it.
+  process.env.COORD_AGENT = "harness-slug";
+  process.env.COORD_MODEL = "Harness Model";
+  isolateIdentity();
+  r = await cli(["owned"]);
+  expect(r.code === 5 && /no session identity/.test(r.err) && process.env.COORD_AGENT === undefined,
+    "a harness-exported COORD_AGENT does not reach the identity tests (isolateIdentity drops it)");
 
   const inboxHome = mkdtempSync(join(tmpdir(), "check-gh-tools-inbox-"));
   const inb = (args) => cli(["inbox", ...args, ...meArgs], { env: { GH_LEDGER_DIR: inboxHome } });
