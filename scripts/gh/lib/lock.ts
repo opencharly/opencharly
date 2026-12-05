@@ -23,6 +23,22 @@ export function lockPath(key: string, env: Record<string, string | undefined> = 
   return join(lockDir(env), `charly-gh-watch-${createHash("sha1").update(key).digest("hex")}.pid`);
 }
 
+/**
+ * The lock key for a watch: WHO watches and WHAT it watches.
+ *
+ * Who comes first, and it is the pair — the work slug AND the harness session id. A re-arm by the
+ * same session therefore replaces its own watcher, while two sessions that resolve the same work
+ * slug each keep theirs: keyed on the slug alone, both compute one key, and each arm takes the
+ * other's watcher over by SIGTERM, so neither stays armed.
+ */
+export function watchKey(
+  who: { agent: string; session: string },
+  what: { owned: boolean; items: string[]; events: Iterable<string>; workflow: string; check: string },
+): string {
+  const watching = what.owned ? ["owned"] : what.items.slice().sort();
+  return JSON.stringify([who.agent, who.session, ...watching, [...what.events].sort(), what.workflow, what.check]);
+}
+
 function alive(pid: number): boolean {
   try {
     process.kill(pid, 0);

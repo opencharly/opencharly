@@ -32,8 +32,7 @@ set -euo pipefail
 # (default 50000, passed to ff-evidence.sh for the per-pin table — a fallback
 # guard only; the FULL table renders at fleet scale). GITHUB_BODY_MAX overrides the
 # platform cap the hard guard enforces; the cap ITSELF is the ONE number in
-# `scripts/lib/pr-body-cap` — the same file the umbrella's body/diff gate reads
-# (C4), so the two cannot drift apart.
+# `scripts/lib/pr-body-cap`.
 #
 # NO separate moved-path list is emitted: the per-pin evidence table names every moved
 # path AND carries its proof, so a second list is redundant bytes. The table is inlined
@@ -48,17 +47,11 @@ PR_BODY_CAP_FILE="$SCRIPT_DIR/lib/pr-body-cap"
 # number in this script is a second cap, and the two would disagree the first time
 # one of them is changed.
 #
-# The RULE is the cap file's, stated there and implemented here and in
-# `scripts/check-pr-body-diff.mjs`: a line whose first non-blank character is `#` is
-# a comment, a blank line is blank, everything else is a content line, and the file
-# holds EXACTLY ONE content line — which, with its surrounding whitespace removed, is
-# a positive integer and nothing else. A second content line is not a second reading
-# of the cap, it is a cap that cannot be read, and it fails loud here exactly as it
-# fails loud in the JS reader. The two readers used to disagree on the same file
-# (opencharly/opencharly#720): this one took the FIRST content line, the other
-# concatenated them all, so a cap file with two numbers read 65536 here and
-# 6553665537 there. `scripts/check-pr-body-cap.mjs` runs both against the same file
-# and proves they agree.
+# The RULE is the cap file's, stated there and implemented here: a line whose first
+# non-blank character is `#` is a comment, a blank line is blank, everything else is a
+# content line, and the file holds EXACTLY ONE content line — which, with its
+# surrounding whitespace removed, is a positive integer and nothing else. A second
+# content line is a cap that cannot be read, and it fails loud.
 PR_BODY_CAP_LINES=""
 if [ -r "$PR_BODY_CAP_FILE" ]; then
   PR_BODY_CAP_LINES="$(awk '
@@ -533,9 +526,8 @@ if [ "${1:-}" = "--self-test" ]; then
   # The STEP MESSAGE, read from the product's own source
   # (`candy/plugin-task/verbs.go:819` in the module the binary is built from —
   # `charly/charly/go.mod` at the umbrella's PINNED charly pins
-  # `plugin-task v0.2026337.650`, and that version is the SENTINEL for the source
-  # lines beside it: scripts/check-cited-plugin-task-version.mjs re-derives it from
-  # that pin and fails when it moves, so these lines are re-read, not re-remembered)
+  # `plugin-task v0.2026337.650`; a pin advance that moves that version is the moment
+  # to re-read these lines)
   # and confirmed end
   # to end by a real pin wave on this repo (the umbrella's wave
   # PR #671, and the wave that advances this pin):

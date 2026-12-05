@@ -1,126 +1,51 @@
 #!/usr/bin/env bash
-# pre-commit — the umbrella's real gate.
+# pre-commit — the umbrella's commit gate.
 #
 # Activated per clone with `charly task hooks` (git config core.hooksPath hooks).
 # This is repo configuration, not the `git -c core.hooksPath=… commit` bypass that
-# .claude/hooks/gitcmd.py blocks (AGENTS.md R6).
+# .claude/hooks/gitcmd.py blocks (AGENTS.md C12).
 #
-# The gate is THREE parts:
+# The gate holds the CODE and the TOOLING the umbrella ships, by running it. It never
+# judges prose: a page, a skill, a rulebook or a PR body is judged by a reader who
+# understands it — the guidance skill's review and the `charly/pr-validator` — because a
+# script that matches words passes a false sentence that avoids them and blocks a true one
+# that uses them (GUIDANCE.md section 5). The DESIGN gate is the other hard check; it runs
+# at push time (hooks/pre-push), because it takes minutes.
 #
-#   1. the default-branch guard — `scripts/check-default-branch.mjs`, called FIRST. Every
-#      other leg judges the DIFF, and none of them can make a commit on the default branch
-#      visible to the org: the clone-level guards are push-only, so a commit made on `main`
-#      is reviewed by nothing and announced by nothing (charly#842). It needs no binary, no
-#      project and no submodule, so it runs even where the rest is skipped.
-#   2. the change-class legs — `hooks/pre-commit-gate.sh`, called ONCE. They are the
-#      umbrella's own builders' self-tests (cheap: 3.4 s measured 2026-10-24, and they
-#      need no binary, no project and no submodule) and the pin check (29 s measured
-#      2026-10-24 over the umbrella's whole pin set, so it is decided by CHANGE CLASS:
-#      it runs only when the staged diff changes one of the pin contract's
-#      commit-carried inputs — a gitlink, the manifest that declares the pin
-#      contract (charly.yml), or the declared path set (.gitmodules) — because those
-#      are the only things it can violate; the checkout drift it also sees is caused
-#      by no commit and stays with `charly task verify`
-#      (opencharly/opencharly#661)). The legs live in their own file so that their
-#      decision can be fired in isolation (`node scripts/check-pre-commit-gate.mjs`)
-#      and so that the charly-backed pair has ONE owner — it used to run TWICE per
-#      commit (opencharly/opencharly#645).
-#   3. the file-claim gates below — each one a claim about a file in this repo, and
-#      each one cheap enough to run on every commit. All but the last are node; the
-#      last is pure python over ORG-MAP.md + .gitmodules (`scripts/org-map.py`).
+# The gate is THREE parts, in order:
 #
-# The per-commit gates, in order:
-#   1. opencode gate     — the TypeScript gate plugin contract
-#   1a. gh tools         — the ONE GitHub watcher and coordination toolset (`scripts/gh/`):
-#                          the verdict contract (a REST re-run fires), the CLI's exit codes
-#                          and lock, and the OpenCode binding (`node scripts/check-gh-tools.mjs`;
-#                          opencharly/opencharly#1140)
-#   2. pr-watch gate     — the PR-watch plugin's pure logic + SDK delivery primitives
-#   3. pi gate           — the pi gate extension fails CLOSED, uses the rule-2 worktree
-#                          path, and wires both gate scripts (`node scripts/check-pi-gates.mjs`)
-#   4. pi watch binding  — the pi wake binding spawns the ONE watcher CLI, wakes,
-#                          re-arms, and ships inert (`node scripts/check-pi-watch.mjs`); plus
-#                          the bed watcher's own `--self-test`
-#   5. pi pr-status      — the PR-status tool is a one-shot read through the shared engine,
-#                          with no second classifier and no watch loop
-#   6. pi question       — the `question` tool is dependency-free, headless-safe, serialized,
-#                          and wired into `.pi/settings.json`
-#   7. task contexts     — every step of every task in charly.yml declares a context the plan
-#                          runner activates, so no step is a no-op in every mode
-#                          (`node scripts/check-task-contexts.mjs`; opencharly/opencharly#413)
-#   8. command text      — no `command:` step's text carries a braced reference: the plan
-#                          runner CLAIMS one, and an unresolvable one SKIPS the step instead of
-#                          failing it, so the gate reads green over a check that never ran
-#                          (`node scripts/check-task-command-vars.mjs`)
-#   9. pr-body gate      — the committed PRE-PUSH body gate (`hooks/pre-push`) is executable,
-#                          defaults its body path to the git dir, skips visibly rather than
-#                          fail-closed, and actually BLOCKS a defective body — asserted by
-#                          FIRING it (`node scripts/check-pr-body-gate.mjs`;
-#                          opencharly/marketplace#404)
-#  10. commit gate       — the change-class legs above are decided by the index the commit
-#                          carries, each leg runs EXACTLY ONCE, the no-binary path fails
-#                          LOUD when the pin check is the leg that cannot run, and the skip
-#                          is visible — asserted by FIRING the gate
-#                          (`node scripts/check-pre-commit-gate.mjs`;
-#                          opencharly/opencharly#602, #645, #498)
-#  11. validator rule map — the validator's check ids equal the AGENTS.md "What the validator
-#                          checks" table (`node scripts/check-validator-rule-map.mjs --no-live`;
-#                          the committed-vs-live rulebook leg reads remote state, so it runs in
-#                          `charly task verify`; opencharly/opencharly#446)
-#  12. README measurements — the umbrella's MEASURED figures agree with each other: the
-#                          clone-shape table, the prose that quotes it, and the date every
-#                          dated figure carries (`node scripts/check-readme-measurements.mjs`).
-#                          The SHAPE half rides with it: a count of a collection that GROWS
-#                          (the submodules, the pins, the paths, the remotes) is a claim
-#                          about a moving target, so it must be derived from the collection
-#                          or carry the day it was measured.
-#                          The SAMPLES half — a reading against its band — is NOT here: it
-#                          needs the run's own log, so it is the MANUAL `--samples <log>`
-#                          step after a measurement (the README says which), because a
-#                          reading nobody measured is a reading no gate can see.
-#  13. cited plugin-task version — every plugin-task version this repo's OWN prose cites
-#                          equals the version the PINNED charly compiles; the version is
-#                          DERIVED from the pin, so a charly pin advance (`charly task ff`) turns the gate RED
-#                          at the moment the citations beside it must be re-read
-#                          (`node scripts/check-cited-plugin-task-version.mjs`;
-#                          opencharly/opencharly#689)
-#  14. the ONE body cap — the cap file states ONE rule and BOTH of its readers
-#                          implement it: they read the same number from the same file,
-#                          and both refuse a cap file that is not exactly one positive
-#                          integer; and no reader inherits an ambient
-#                          GITHUB_BODY_MAX, so the gate's verdict is the same whatever
-#                          the caller's shell carries — asserted by FIRING both readers
-#                          against the same file (`node scripts/check-pr-body-cap.mjs`;
-#                          opencharly/opencharly#720)
-#  15. design gate caller — the DESIGN gate (`bash scripts/design-check.sh`, seven
-#                          controls: four with `--self-test` mutations, the examples
-#                          proven by their committed negative cases, the toolchain
-#                          control proving the pinned `cue`) has a CALLER:
-#                          `hooks/pre-push` runs
-#                          it for a push whose commits change one of the surfaces the
-#                          controls read, decided by `scripts/design-gate-inputs.sh` and
-#                          BLOCKING on a finding. Until that leg existed, nothing in the
-#                          tree ran the gate at all — the "gate with no caller" defect —
-#                          so the caller is asserted statically AND by FIRING the shipped
-#                          hook on each input class plus a mutation arm
-#                          (`node scripts/check-design-gate.mjs`)
-#  16. org map            — `ORG-MAP.md` reconciles with `.gitmodules` in BOTH directions:
-#                          every submodule has a row AND every row names a submodule, each
-#                          section states its own row count and is sorted, and the census
-#                          matches. The row→submodule arm is the one a retirement needs: a map
-#                          that still advertises an unpinned repo is a finding. Pure python
-#                          over two files in THIS repo, so it is cheap enough
-#                          to run on every commit. Its `--self-test` — a step of
-#                          `charly task org-map` — proves each arm turns RED on its own
-#                          mutation AND that this hook still carries the call
-#                          (`scripts/org-map.py`)
+#   1. the default-branch guard — `scripts/check-default-branch.mjs`, FIRST. Every other leg
+#      judges the diff, and none of them makes a commit on the default branch visible to the
+#      org: the clone-level guards are push-only. It needs no binary, no project and no
+#      submodule, so it runs even where the rest is skipped.
+#   2. the change-class legs — `hooks/pre-commit-gate.sh`, called ONCE: the umbrella's own
+#      builders' self-tests, and the pin check, which runs only when the staged diff changes
+#      one of the pin contract's commit-carried inputs (a gitlink, charly.yml, .gitmodules),
+#      because those are the only things a commit can violate there. The legs live in their
+#      own file so that their decision can be fired in isolation
+#      (`node scripts/check-pre-commit-gate.mjs`).
+#   3. the tooling gates below, each cheap enough to run on every commit:
+#      - opencode gate    — the TypeScript gate plugin's contract
+#      - gh tools         — the ONE GitHub watcher and coordination toolset (`scripts/gh/`)
+#      - pr-watch         — the PR-watch plugin's pure logic and SDK delivery primitives
+#      - pi gates         — the pi gate extension fails closed and wires both gate scripts
+#      - pi watch         — the pi wake binding spawns the one watcher, wakes and re-arms
+#      - pi pr-status     — a one-shot read through the shared engine
+#      - pi question      — the `question` tool is dependency-free and headless-safe
+#      - task contexts    — every step of every task in charly.yml is reachable by the runner
+#      - command text     — no `command:` step carries a braced reference the runner would skip
+#      - commit gate      — the change-class legs above, fired (`check-pre-commit-gate.mjs`)
+#      - design gate caller — hooks/pre-push runs the DESIGN gate for every push whose
+#                           commits change what its controls read, fired on each input class
+#      - code rules       — D-CODE-1: every non-test sleep in charly, sdk and spec is a
+#                           declared, bounded readiness wait
+#      - retired names    — D-CODE-2: a replaced mechanism leaves no compatibility file
+#      - bed watcher      — the R10 bed watcher's own self-test
 #
-# Deliberately NOT here (see `charly task verify`): the per-submodule
-# `git ls-remote` default-branch audit — it reads remote state no commit can change
-# — and the whole-tree cleanliness assertions, which are about the checkout rather
-# than the diff. Also deliberately not here: the DESIGN gate ITSELF, which fires at
-# PUSH time by change class — it is measured at ~12 minutes, and a per-commit leg
-# would put minutes on the average commit (see hooks/pre-push's design leg).
+# Deliberately NOT here (see `charly task verify`): the per-submodule `git ls-remote`
+# default-branch audit, which reads remote state no commit can change, and the whole-tree
+# cleanliness assertions, which are about the checkout rather than the diff.
+
 set -euo pipefail
 
 # Resolve the root FIRST: git exports GIT_DIR/GIT_INDEX_FILE to hooks so that git
@@ -152,12 +77,7 @@ node "$ROOT/scripts/check-default-branch.mjs"
 bash "$ROOT/hooks/pre-commit-gate.sh" "$COMMIT_INDEX"
 
 # ASCII `...`, never U+2026: this banner opens the transcript a PR pastes as its gate
-# evidence. The codepoint is named here, never embedded, so a grep for it over this file
-# stays meaningful, and the banner a gate prints is ASCII for the same reason. The org's
-# body linter (marketplace/scripts/pr_body_lint.py) refuses the AUTHOR's elision of the
-# evidence - an elided command line, an elided `head` command's output, a dropped line -
-# and ALLOWS a program's own token (opencharly/marketplace#537), so a gate's own progress
-# line is no longer a body finding: a pasted transcript is the product's, not the body's.
+# evidence, and an ASCII banner reads the same in every terminal and every body.
 echo "pre-commit: running the umbrella gate..."
 
 node "$ROOT/scripts/check-opencode-plugin.mjs"
@@ -169,17 +89,10 @@ node "$ROOT/scripts/check-pi-pr-status.mjs"
 node "$ROOT/scripts/check-pi-question.mjs"
 node "$ROOT/scripts/check-task-contexts.mjs"
 node "$ROOT/scripts/check-task-command-vars.mjs"
-node "$ROOT/scripts/check-pr-body-gate.mjs"
-node "$ROOT/scripts/check-pr-body-cap.mjs"
 node "$ROOT/scripts/check-pre-commit-gate.mjs"
 node "$ROOT/scripts/check-design-gate.mjs"
 node "$ROOT/scripts/check-code-rules.mjs"
 node "$ROOT/scripts/check-retired-names.mjs"
-node "$ROOT/scripts/check-validator-rule-map.mjs" --no-live
-node "$ROOT/scripts/check-readme-measurements.mjs"
-node "$ROOT/scripts/check-cited-plugin-task-version.mjs"
-python3 "$ROOT/scripts/org-map.py" "$ROOT"
-python3 "$ROOT/scripts/check-brand.py" "$ROOT"
 bash "$ROOT/scripts/check-bed-watch.sh" --self-test
 
 echo "pre-commit: OK"

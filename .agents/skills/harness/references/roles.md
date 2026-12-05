@@ -50,8 +50,8 @@ common fallback, and the way a worker loads a skill.
 - **Session-end control** → before the session ends, remove the scratch it made. `session end`
   removes only the per-session scratch directory Claude Code creates
   (`<tmp>/claude-<uid>/<project>/<session id>/`). `<tmp>` is `CLAUDE_CODE_TMPDIR` when it is
-  set and the system temp directory otherwise; on the shared host the operator sets it in the
-  session launcher to a directory on disk, a host setting no repository file carries.
+  set and the system temp directory otherwise; on the shared host the host's keeper sets it in
+  the session launcher to a directory on disk, a host setting no repository file carries.
 - **Scratch report** → at every stop, `session scratch` (the Stop hook `scratch-report.sh`)
   names this session's scratch directory when it holds more than 1 GiB, as a hook
   `systemMessage`. It only reports; the session itself moves its large files to disk or deletes them.
@@ -66,6 +66,16 @@ run for every commit and push, whoever issues it.
 | A worker with fresh context | a sub-agent from an agent definition, or a team teammate | a fresh agent thread with a role file (`.codex/agents/`) | a child session (`.opencode/agent/`) |
 | A scripted fan-out | a workflow (`.claude/workflows/*.js`) | — | — |
 | Seeing and stopping a worker | the task list; stop by task id | — | the `agent_progress` and `agent_control` tools |
+
+A watcher is a MANAGED background command, never a detached one: started with the harness's own
+background mechanism, so its exit is delivered as a wake. A watcher detached from that mechanism
+keeps running and never tells anyone — it records the verdict it saw and the session goes on
+believing it is unwatched.
+
+**A work slug belongs to ONE session.** Two sessions sharing a slug is a defect in how the slug
+resolves, never a state to work in: it merges two sessions' owned sets, their inboxes and their
+claims into one. A watcher's lock is therefore keyed on the session as well as on the watch, so
+two sessions never take over each other's watcher by SIGTERM.
 
 On a harness with no worker mechanism, a fresh session started with the agent definition's
 file as its brief is the worker: context isolation is what makes it independent.

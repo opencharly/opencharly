@@ -7,8 +7,8 @@ those pins.
 
 Every submodule is listed below, grouped by what it is. Every class has exactly one placement
 rule, and the class prefix in the repo name states it. The rule itself is stated once in
-[AGENTS.md](AGENTS.md) ("Repo classes and naming"); this table only *places* each class, and
-`charly task org-map` verifies the tables below against `.gitmodules`, in both directions.
+[AGENTS.md](AGENTS.md) ("Repo classes and naming"); this table only *places* each class. A change
+that adds, renames or retires a submodule changes its row here in the same commit.
 
 The words the classes are described in — candy, box, plugin, and bed for a check bed — are
 defined in the product README's [vocabulary](charly/README.md#vocabulary).
@@ -599,5 +599,5 @@ merge mints a CalVer tag at its squash commit. Upstream sync runs through
 
 ## Census
 
-In total, every OpenCharly repo (301 today) is pinned in the umbrella. `charly task org-map`
-compares that figure, every section's count and every row with `.gitmodules`.
+Every OpenCharly repo is pinned in the umbrella. `git config -f .gitmodules --get-regexp
+'\.path$' | wc -l` counts them.

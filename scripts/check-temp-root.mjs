@@ -28,8 +28,6 @@ const LIB = join(here, "lib", "temp-root.mjs");
 /** The gates that keep their temps under one root, each as `charly task verify` runs it. */
 const GATES = [
   ["node", "scripts/check-gh-tools.mjs"],
-  ["node", "scripts/check-cited-plugin-task-version.mjs"],
-  ["node", "scripts/check-cited-plugin-task-version.mjs", "--self-test"],
   ["python3", ".claude/hooks/gate_test.py"],
 ];
 
