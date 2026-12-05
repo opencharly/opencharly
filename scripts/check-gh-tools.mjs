@@ -163,6 +163,8 @@ if (argv.includes("--self-test")) {
     ["the V2 type pin is lost", ".opencode/package.json", (s) => s.replace('"@opencode-ai/plugin"', '"@opencode-ai/plugin-gone"')],
     ["session end keeps the scratch", "scripts/gh/cli.ts", (s) => s.replace("    rmSync(dir, { recursive: true, force: true });\n    out(`session end: removed", "    out(`session end: removed")],
     ["session end takes any session id", "scripts/gh/cli.ts", (s) => s.replace("if (!SESSION_ID.test(sessionId) || !existsSync(base)) return null;", "if (!existsSync(base)) return null;")],
+    ["an obsolete marker is never reported", "scripts/gh/lib/owned.ts", (s) => s.replace('  ["obsolete", /\\bobsolete\\b|\\bno longer (?:needed|exists|supported|applies|relevant)\\b/i],\n', "")],
+    ["stale writes a comment", "scripts/gh/cli.ts", (s) => s.replace('  const duplicates = flags.duplicates === "1" ? duplicatePairs(open.threads) : [];', '  await ghJson("/repos/acme/widget/issues/1/comments", { method: "POST", body: {} });\n  const duplicates = flags.duplicates === "1" ? duplicatePairs(open.threads) : [];')],
   ];
   // Every arm runs the WHOLE gate against its OWN staged copy, and the arms run IN
   // PARALLEL: each gate run owns its local GitHub (port 0) and its lock directory, so the
@@ -399,6 +401,9 @@ const searches = [];
 const posts = [];
 const created = [];
 const assigned = [];
+// Every write the CLI could make — a REST call that is not a GET, or a GraphQL mutation — so a
+// read-only command can be asserted against the whole write surface, not just comments/creates.
+const writes = [];
 const server = createServer((req, res) => {
   let body = "";
   req.on("data", (c) => (body += c));
@@ -407,9 +412,11 @@ const server = createServer((req, res) => {
       res.writeHead(status, { "content-type": "application/json", "x-ratelimit-remaining": "4999", "x-ratelimit-reset": "1893456000", ...headers });
       res.end(JSON.stringify(o));
     };
+    if (req.url !== "/graphql" && req.method !== "GET") writes.push(`${req.method} ${req.url}`);
     if (req.url === "/graphql") {
       // The ownership derivation's two queries: who the account is, and one search.
       const gql = JSON.parse(body);
+      if (/^\s*mutation\b/.test(gql.query)) writes.push("graphql mutation");
       if (/viewer \{/.test(gql.query)) return json({ data: { viewer: { login: "tester" } } });
       if (/search\(/.test(gql.query)) {
         searches.push(gql.variables.q);
@@ -1027,28 +1034,31 @@ try {
     node("Issue", 31, { title: "the widget cache is never invalidated when a deploy finishes" }),
     node("Issue", 32, { title: "fix the widget cache invalidation on deploy", body: "nothing here" }),
     node("Issue", 33, { title: "an unrelated docs typo", body: "no markers here" }),
+    node("Issue", 35, { title: "an old docs pointer in the release note", body: "obsolete — the file it points at no longer exists" }),
   ];
   const linkedIssue = node("Issue", 34, { title: "stale linked", body: "" });
   timelines["acme/widget#34"] = [{ number: 40, mergedAt: "2026-12-01T10:00:00Z" }];
   search = (q) => (/linked:pr/.test(q) ? [linkedIssue] : staleOpen);
-  const stalePostsBefore = posts.length;
-  const staleCreatedBefore = created.length;
+  const staleWritesBefore = writes.length;
   r = await cli(["stale", "--org", "acme", "--duplicates"]);
   expect(r.code === 1 && /^FIXED\?\s+acme\/widget#34\s+← acme\/widget#40 \(merged 2026-12-01\)/m.test(r.out),
     "stale names an open issue whose merged cross-referenced PR resolves it — a candidate, never a verdict");
   expect(/^SUPERSEDED\?\s+acme\/widget#30\s+"superseded by #31"/m.test(r.out), "stale reports an explicit supersession marker from the issue body");
+  expect(/^OBSOLETE\?\s+acme\/widget#35\s+"obsolete — the file it points at no longer exists"/m.test(r.out),
+    "stale reports an explicit obsolete marker from the issue body");
   expect(/^DUPLICATE\?\s+acme\/widget#3[01] ↔ acme\/widget#3[01]\s+score=0\.83 containment=1\.00 shared=5/m.test(r.out),
     "stale --duplicates pairs near-identical titles; a shared title shape alone is never enough");
-  expect(/READ-ONLY/.test(r.out) && posts.length === stalePostsBefore && created.length === staleCreatedBefore,
-    "stale is read-only — it posts nothing, closes nothing and labels nothing");
+  expect(/READ-ONLY/.test(r.out) && writes.length === staleWritesBefore,
+    "stale is read-only — no REST write and no GraphQL mutation");
   r = await cli(["stale", "--org", "acme", "--json"]);
   const staleJson = JSON.parse(r.out);
   expect(
     r.code === 1 &&
       staleJson.candidates.some((c) => c.kind === "fixed" && c.key === "acme/widget#34") &&
       staleJson.candidates.some((c) => c.kind === "superseded" && c.key === "acme/widget#30") &&
+      staleJson.candidates.some((c) => c.kind === "obsolete" && c.key === "acme/widget#35") &&
       staleJson.duplicates.length === 0,
-    "stale --json carries the candidates; the near-duplicate pass runs only with --duplicates",
+    "stale --json carries all three marker classes; the near-duplicate pass runs only with --duplicates",
   );
   timelines = {};
 
