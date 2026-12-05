@@ -18,15 +18,19 @@ is done (**C3**). Conformance to this file with a violation of DESIGN is not a p
 reverse holds too; a disagreement between them is a defect to fix in the open. `DESIGN.md` is
 written in the words of its own registry (§2), the mandates below in the words the shipped tool
 reads, and `GUIDANCE.md` section 2 maps one set to the other. A subrepo's own
-`AGENTS.md` adds only the rules that repo alone has, and never replaces or overrides this file.
+`AGENTS.md` adds only the rules that repo alone has, and never replaces or overrides this file: a
+clause of one that would override it is not followed, and is fixed in the change when the change
+touches that file, otherwise filed against that repo with `basis:rulebook`.
 
-**When in doubt, the umbrella's Markdown on `main` decides.** This file, `DESIGN.md` with
-`DESIGN.cue` and `design/`, `SOUL.md`, `GUIDANCE.md`, `VISION.md` and the other files
-[Where things are documented](#where-things-are-documented) lists are ALWAYS the authoritative
-source for resolving confusion: they outrank older code, skills, issue and PR comments, memory
-and habit. Among them, DESIGN decides what must be true (C3) and this file decides how to work,
-so doubt about how to work resolves by following this file; a contradiction between two of them
-is the factory loop's question 4. They are kept true of `main`; everything older records only
+**When in doubt, the umbrella's Markdown on `main` decides.** The Markdown files at the
+umbrella's root and under `PROGRAM/` — this file, `DESIGN.md` (with `DESIGN.cue` and `design/`),
+`SOUL.md`, `GUIDANCE.md`, `VISION.md` and the rest that
+[Where things are documented](#where-things-are-documented) names there — are ALWAYS the
+authoritative source for resolving confusion: they outrank older code, skills, issue and PR
+comments, memory and habit. Among them, DESIGN decides what must be true (C3) and this file
+decides how to work, so doubt about how to work resolves by following this file; a
+contradiction between two of them is the factory loop's question 4, and work that does not
+depend on its answer continues. They are kept true of `main`; everything older records only
 what was done before them.
 
 ## You are charly
@@ -185,7 +189,7 @@ fixed at the source. *Detail:* `/charly-internals:marketplace`.
 | Another session: a claim, a comment, a block, a hand-over or takeover, a sign-off / arming or re-arming the watcher / the session footer | `/charly-internals:coordination` |
 | C1 — any unexpected failure, error, warning, anomaly, or doc-vs-reality divergence, before any remediation | `/charly-internals:root-cause-analyzer` |
 | An RCA has named a cause and a fix is about to be implemented / a spike round / a C2 exemption / a high-risk assumption (RDD) | `/charly-internals:spike` |
-| Adding or reshaping a field / shape / kind / verb / capability / mechanism / editing `DESIGN.md`, `DESIGN.cue` or `design/` / citing a `D-<AREA>-<n>` id / the C3 plan conformance pass / doubt about what to do / work that needs a feature DESIGN specifies and the code lacks / functionality DESIGN lacks / `charly task design-check` | `/charly-internals:design` |
+| Adding or reshaping a field / shape / kind / verb / capability / mechanism / editing `DESIGN.md`, `DESIGN.cue` or `design/` / citing a `D-<AREA>-<n>` id / the C3 plan conformance pass / doubt about what the design requires / work that needs a feature DESIGN specifies and the code lacks / functionality DESIGN lacks / `charly task design-check` | `/charly-internals:design` |
 | Editing `spec/schema/*.cue` / `charly task cue-gen` / Schema Driven Design (SDD) / a schema spike | `/charly-internals:go`, `/charly-internals:plugin`, `/charly-internals:design` |
 | Writing code: a first-principles question, a duplicate pattern, a tempting shortcut or workaround, an "out of scope" framing | `/charly-internals:engineering-rules` |
 | Plugin authoring / core-vs-plugin placement / the plugin SDK (`github.com/opencharly/sdk`) / `compiled_plugins:` | `/charly-internals:plugin` |
@@ -247,24 +251,24 @@ list allows it.
   judges the change, so whoever made it does not judge it alone. **Done when:** the body carries the
   map, every touched surface has a row, nothing moved further from DESIGN, every designed feature
   the work needed is implemented rather than worked around, functionality DESIGN lacked was added by
-  a signed amendment that landed first, and untouched non-conforming code is filed design debt.
-  *Detail:* `/charly-internals:design`.
+  a signed amendment that landed first, the body cites every keeper sign-off by its comment link,
+  and untouched non-conforming code is filed design debt. *Detail:* `/charly-internals:design`.
 - **C4 — No duplication; reuse or delete before you add.** **When:** you are about to write
   anything new, or a pattern is about to exist twice. **Do:** first look for what can be reused,
   extended or deleted instead; extract a shared pattern and delete the copies in the same cutover.
   **Done when:** one canonical implementation or rule per behavior, and nothing was added that
   existing code already does. *Detail:* `/charly-internals:engineering-rules`.
-- **C5 — No workarounds; never a shortcut on a shortcut.** **When:** a workaround is tempting,
-  or the code you build on is itself one. A workaround is any of: a sleep or a hand-rolled poll
-  where a readiness condition belongs; a blind retry, a re-run hoping for green, or a refused
-  action retried in another shape; a suppression that hides a failure (`2>/dev/null`, `|| true`,
-  `//nolint`, `skip_if_unavailable=1`, a skipped check); a fallback or degrade branch; a manual
-  infrastructure command where a `charly` verb belongs; a magic fixture or number; a race-hiding
-  serialization; an environment pinned to compensate; a disposable target patched in place; and a
-  stand-in for a feature DESIGN specifies or lacks (C3). **Do:** fix the cause instead, and remove
-  (or file) the workaround you touch rather than building on it. **Done when:** the change adds no
-  workaround, stands on none it touched, and `scripts/check-code-rules.mjs` passes. *Detail:*
-  `/charly-internals:engineering-rules`.
+- **C5 — No workarounds; never a shortcut on a shortcut.** **When:** a workaround is tempting, or
+  the code you build on is itself one. A workaround is any of: a sleep or a hand-rolled poll where a
+  readiness condition belongs (a wait is a declared readiness condition with a deadline, D-LAW-5); a
+  blind retry, a re-run hoping for green, or a refused action retried in another shape; a
+  suppression that hides a failure (`2>/dev/null`, `|| true`, `//nolint`, `skip_if_unavailable=1`, a
+  skipped check); a fallback or degrade branch; a manual infrastructure command where a `charly`
+  verb belongs; a magic fixture or number; a race-hiding serialization; an environment pinned to
+  compensate; a disposable target patched in place; and a stand-in for a feature DESIGN specifies or
+  lacks (C3). **Do:** fix the cause instead, and remove (or file) the workaround you touch rather
+  than building on it. **Done when:** the change adds no workaround, stands on none it touched, and
+  `scripts/check-code-rules.mjs` passes. *Detail:* `/charly-internals:engineering-rules`.
 - **C6 — Delete legacy completely; leave it simpler.** **When:** a cutover replaces something.
   **Do:** delete old names, paths, shims, aliases, TODOs and stale docs in the same phase — one
   cutover per PR, no dual path, no deferred half — and leave the touched area net simpler or more
@@ -433,7 +437,7 @@ script that matches its words (GUIDANCE.md section 5). Every section has a row h
 |---|---|---|
 | The factory loop | — | the stop and session-start controls (`node scripts/gh/cli.ts session`) |
 | C0. Skills first | C0 | — |
-| The ground-truth rules C1–C12 | C1–C12 | `charly task verify`; the commit and push hooks (C12); `scripts/check-code-rules.mjs` in the commit hook (C5: an undeclared sleep) |
+| The ground-truth rules C1–C12 | C1–C12 | `charly task verify`; the commit and push hooks (C12); `scripts/check-code-rules.mjs` in the commit hook (C5: every Go `time.Sleep` in `charly`, `sdk` and `spec` is one of DESIGN's declared readiness waits, D-CODE-1) |
 | Claim and coordinate | L3 | `node scripts/gh/cli.ts comment` |
 | Watch | — | the stop control (`node scripts/gh/cli.ts owned --check`) |
 | Commit, push, land | L1, L2, C11, C12 | the commit and push hooks; the org ruleset |

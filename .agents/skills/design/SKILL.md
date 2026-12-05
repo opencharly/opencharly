@@ -22,8 +22,8 @@ functionality DESIGN lacks.
    added by an amendment drafted by procedure step 10 — generic, a row of an existing mechanism,
    its own keeper-signed cutover that lands before the implementation — never a paragraph in
    an implementation PR.
-4. **Any change to `DESIGN.md`, `DESIGN.cue` or `design/` needs a keeper sign-off** and the
-   design-check output on the final tree (`/charly-internals:coordination`).
+4. **Any change to `DESIGN.md`, `DESIGN.cue` or `design/` needs a keeper sign-off**, which the
+   body cites by its comment link, and the design-check output on the final tree.
 5. **Every capability is a row of an existing mechanism** (DESIGN §1.1, M1–M8). A new engine,
    hypervisor, cluster tool or application is a row — never a new kind, verb, command group or
    mechanism.
@@ -33,10 +33,10 @@ functionality DESIGN lacks.
    ratchet closes the gap one touched area at a time. A bed, a comment, a skill or a memory that
    shows another shape is the same gap: evidence of the past, never a precedent (C3).
 8. **Non-conforming code the change does not touch is filed design debt**; it does not block
-   the change, and the change does not widen it. A designed feature the work NEEDS is never
-   debt: it is implemented now (rule 11).
-9. **When prose and schema disagree, neither wins**: the disagreement is a defect to fix in
-   the change that finds it — and that change is a design change (rule 4).
+   the change unless the change's own gate is red because of it, which makes it blocking (C1).
+   The change never widens it. A designed feature the work NEEDS is never debt (rule 11).
+9. **When prose and schema disagree, neither wins**: the disagreement is a design defect, fixed
+   by its own signed design cutover (rules 3 and 4), never inside an implementation PR.
 10. **A contract word set is reused only through a construct the design permits.** A plugin
     schema that needs a closed word set the contract owns cites a public definition of the
     contract (`schema.#X`). It never selects an optional field (`schema.#Placement.pull_policy`),
@@ -58,8 +58,8 @@ functionality DESIGN lacks.
    ```
 
 2. **Find the mechanism** the change is a row of, and judge the proposal by DESIGN §1's four
-   principles: mechanism not instance, one term for many instances, derived not authored, no
-   foreign concept. A proposal that needs an exception is redesigned.
+   principles: P1 mechanism not instance, P2 one term for many instances, P3 derived not
+   authored, P4 no foreign concept. A proposal that needs an exception is redesigned.
 3. **Run the plan conformance pass**: one row per planned change — each field, shape, kind,
    verb, capability, mechanism, dependency, config key and emitted artifact — with the
    requirement that governs it and the sentence it satisfies.
@@ -74,7 +74,8 @@ functionality DESIGN lacks.
    ```
 
    The dispositions are exactly `conforms` and `debt filed #<n>`. A change that touches no
-   governed surface says so in one line: `No DESIGN-governed surface — <reason>`.
+   governed surface says `No DESIGN-governed surface — <reason>`; a design cutover (step 10)
+   says `Design change — <reason>`; each is one line in place of the rows.
 4. **A row with no governing requirement stops the pass.** Either the change is a row of a
    mechanism the design already has — find it and cite it — or it is redesigned. If neither
    works, DESIGN lacks the functionality: procedure step 10.
@@ -102,7 +103,7 @@ functionality DESIGN lacks.
       `charly migrate` row that moves authored content off the retired shape, then the
       content itself. Skip a leg only when the feature has nothing in it.
    4. Land each leg as its own change through this procedure and C11, merged and tagged
-      before the next one moves (`/charly-internals:git-workflow`, `references/cross-repo.md`).
+      before the next one moves (`/charly-internals:git-workflow`, its `references/cross-repo.md`).
    5. Resume the work that needed it, on the shape DESIGN gives. Work that does not depend on
       the feature continues meanwhile; nothing is authored in the old shape in between.
 9. **A capability's retirement sweeps its schema fields.** When a capability is retired, find the
@@ -115,8 +116,8 @@ functionality DESIGN lacks.
     2. Make it its own cutover in DESIGN A.6's order (an RFC first when the call is contested) —
        `DESIGN.cue`, examples and negatives, prose, a `design/dulling-admission.tsv` row for a new
        entry path, the design check — its plan conformance block `Design change — <reason>`.
-    3. Ask the keeper for the sign-off at once (`/charly-internals:coordination`); work that
-       does not depend on it continues.
+    3. Ask the keeper for the sign-off at once (`/charly-internals:coordination`) and cite its
+       comment link in the body; work that does not depend on it continues.
     4. Once it lands, implement it by step 8.
 
 **Which text decides**
