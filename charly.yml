@@ -344,7 +344,7 @@ map:
     plan:
       # Composes the ONE status implementation (verb:git-submodules status) — the
       # same table `pins MODE=status` produces. The former inline shell
-      # re-implemented that table (R2 duplication) AND its `command` stdout was
+      # re-implemented that table (C4 duplication) AND its `command` stdout was
       # discarded by the task reporter (the `command` verb's pass path returns only
       # `exit=N`), so `map` printed no map at all. Composition makes the verb's
       # table the step's Result.Message, which plugin-task renders.
@@ -434,7 +434,7 @@ self-test:
     plan:
       # The SET is owned by scripts/self-test.sh, so the commit gate can reach it
       # without the charly binary (opencharly/opencharly#498) and the two callers
-      # cannot drift (R2).
+      # cannot drift (C4).
       - run: self-test ff-evidence + ff-body + sync-dispatcher + init-submodules + measure-clone
         command: bash scripts/self-test.sh
         context: [runtime]
@@ -537,7 +537,7 @@ init:
 # It fetches origin/main, adds <umbrella>/.worktrees/<slug>/opencharly on feat/<slug>,
 # brings every module STORE up to the new pins (the pre-push DESIGN gate reads them),
 # materializes the working set (the body linter, the pin check's inputs) and builds the
-# worktree's own binary (R9). A bare `git worktree add` gives none of that: its pre-push
+# worktree's own binary (C10). A bare `git worktree add` gives none of that: its pre-push
 # SKIPPED the body linter, measured. The slug travels in the ENVIRONMENT, never as a task
 # param — the same channel and the same reason as `init` above.
 # -----------------------------------------------------------------------------
@@ -601,7 +601,7 @@ ff:
 # branch audit). The pin-contract edge half and the checkout audit are ONE verb,
 # verb:git-submodules (the former hand-rolled checkout loop is deleted: it was a
 # second implementation of a clause the verb already owns, and the drift it kept
-# reintroducing is the reason R2 exists). The default-branch audit and charly's
+# reintroducing is the reason C4 exists). The default-branch audit and charly's
 # nested-submodule check stay INLINE — no verb owns either clause. The inline
 # nested step is exercised by scripts/check-verify-submodules.mjs.
 # -----------------------------------------------------------------------------
@@ -859,7 +859,7 @@ verify:
       - check: the pi footer gate discriminates — each mutation turns it RED
         command: node scripts/check-pi-footer.mjs --self-test
         context: [runtime]
-      - check: the harness-neutral R10 bed watcher classifies exit codes and parses summary.yml (self-test)
+      - check: the harness-neutral C11 bed watcher classifies exit codes and parses summary.yml (self-test)
         command: bash scripts/check-bed-watch.sh --self-test
         context: [runtime]
 
@@ -877,7 +877,7 @@ verify:
 # task is the same control through the umbrella's own verb surface, so a contributor
 # can run it on demand and a session can paste its output as gate evidence.
 #
-# The step delegates and adds no logic (R2): scripts/design-check.sh owns the set and
+# The step delegates and adds no logic (C4): scripts/design-check.sh owns the set and
 # its order, and DESIGN.md A.2 is where that set is documented. The ceiling is
 # declared because the gate is measured at ~12 minutes (109 committed negative cases,
 # each spawning a `cue export`), above the runner's 90s per-attempt floor.
@@ -935,11 +935,11 @@ live-boundaries:
         context: [runtime]
 
 # -----------------------------------------------------------------------------
-# skills — splice the generated R0 dispatcher from the pinned marketplace.
+# skills — splice the generated C0 dispatcher from the pinned marketplace.
 # -----------------------------------------------------------------------------
 skills:
   task:
-    description: Splice the generated R0 dispatcher from the pinned marketplace into AGENTS.md
+    description: Splice the generated C0 dispatcher from the pinned marketplace into AGENTS.md
     dir: .
     plan:
       - run: splice the dispatcher (no-op until the fragment AND target markers exist)
@@ -1004,7 +1004,7 @@ check-all-beds:
         expected_fail:
             - charly.check-r10-two-vm-fail
             - charly.check-r10-stage-race
-        # Excluded: an `iterate:` AI-iteration loop, not a deterministic R10 bed.
+        # Excluded: an `iterate:` AI-iteration loop, not a deterministic check bed.
         exclude:
             - charly.check-preflight-local
             # Needs an exclusive NVIDIA host plus pre-staged weights: named venue
