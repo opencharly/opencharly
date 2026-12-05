@@ -21,7 +21,9 @@
 //          (the first exits 143);
 //        * `status`, `footer`, `comment --dry-run`, a real `comment` POST, and `issue`
 //          (all three axes + the remedy are mandatory; the five form fields and the footer are
-//          emitted; an API label rejection surfaces as exit 5).
+//          emitted; an API label rejection surfaces as exit 5);
+//        * `stale` prints READ-ONLY fixed/superseded/duplicate candidates and writes nothing;
+//          `worklist` classifies a label combination; `closeout` names what a merge still owes.
 //   C. THE OPENCODE BINDING: `coord_footer`, `coord_comment` (dry run and POST) and
 //      `coord_watch` run in-process against the same server.
 //   D. THE FOOTER IS THE LINTER'S SHAPE: the CLI's session line matches
@@ -390,6 +392,8 @@ process.env.GITHUB_TOKEN = "test-token";
 let scenario = () => ({});
 let gqlCalls = 0;
 let search = () => [];
+// Cross-referenced merged pull requests, keyed `owner/repo#num` — the stale verb's timeline read.
+let timelines = {};
 const searches = [];
 const posts = [];
 const created = [];
@@ -410,6 +414,14 @@ const server = createServer((req, res) => {
         searches.push(gql.variables.q);
         const nodes = search(gql.variables.q, gql.variables.after);
         return json({ data: { search: { issueCount: nodes.total ?? nodes.length, pageInfo: { hasNextPage: !!nodes.more, endCursor: nodes.more ? "next" : null }, nodes } } });
+      }
+      if (/timelineItems/.test(gql.query)) {
+        const v = gql.variables ?? {};
+        const key = `${v.owner}/${v.repo}#${v.num}`;
+        const nodes = (timelines[key] ?? []).map((p) => ({
+          source: { number: p.number, merged: true, mergedAt: p.mergedAt, repository: { nameWithOwner: p.repo ?? `${v.owner}/${v.repo}` } },
+        }));
+        return json({ data: { repository: { issue: { timelineItems: { nodes } } } } });
       }
       const s = scenario(++gqlCalls);
       if (s.http) return json(s.body ?? {}, s.http, s.headers ?? {});
@@ -1005,6 +1017,37 @@ try {
   search = () => many;
   r = await cli(["worklist", "--label", "type:fix"]);
   expect(/read \d+ of 999 matches — the result is INCOMPLETE/.test(r.err), "a search that stops at its page limit says the result is incomplete — never a silent window");
+
+  // stale — READ-ONLY triage CANDIDATES: fixed, superseded/obsolete markers, near-duplicate titles
+  const staleOpen = [
+    node("Issue", 30, { title: "the widget cache is never invalidated on deploy", body: "superseded by #31" }),
+    node("Issue", 31, { title: "the widget cache is never invalidated when a deploy finishes" }),
+    node("Issue", 32, { title: "fix the widget cache invalidation on deploy", body: "nothing here" }),
+    node("Issue", 33, { title: "an unrelated docs typo", body: "no markers here" }),
+  ];
+  const linkedIssue = node("Issue", 34, { title: "stale linked", body: "" });
+  timelines["acme/widget#34"] = [{ number: 40, mergedAt: "2026-12-01T10:00:00Z" }];
+  search = (q) => (/linked:pr/.test(q) ? [linkedIssue] : staleOpen);
+  const stalePostsBefore = posts.length;
+  const staleCreatedBefore = created.length;
+  r = await cli(["stale", "--org", "acme", "--duplicates"]);
+  expect(r.code === 1 && /^FIXED\?\s+acme\/widget#34\s+← acme\/widget#40 \(merged 2026-12-01\)/m.test(r.out),
+    "stale names an open issue whose merged cross-referenced PR resolves it — a candidate, never a verdict");
+  expect(/^SUPERSEDED\?\s+acme\/widget#30\s+"superseded by #31"/m.test(r.out), "stale reports an explicit supersession marker from the issue body");
+  expect(/^DUPLICATE\?\s+acme\/widget#3[01] ↔ acme\/widget#3[01]\s+score=0\.83 containment=1\.00 shared=5/m.test(r.out),
+    "stale --duplicates pairs near-identical titles; a shared title shape alone is never enough");
+  expect(/READ-ONLY/.test(r.out) && posts.length === stalePostsBefore && created.length === staleCreatedBefore,
+    "stale is read-only — it posts nothing, closes nothing and labels nothing");
+  r = await cli(["stale", "--org", "acme", "--json"]);
+  const staleJson = JSON.parse(r.out);
+  expect(
+    r.code === 1 &&
+      staleJson.candidates.some((c) => c.kind === "fixed" && c.key === "acme/widget#34") &&
+      staleJson.candidates.some((c) => c.kind === "superseded" && c.key === "acme/widget#30") &&
+      staleJson.duplicates.length === 0,
+    "stale --json carries the candidates; the near-duplicate pass runs only with --duplicates",
+  );
+  timelines = {};
 
   // ledger — the session ledger as a file, keyed by the work slug
   const ledgerHome = mkdtempSync(join(tmpdir(), "check-gh-tools-ledger-"));
