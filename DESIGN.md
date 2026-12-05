@@ -3,7 +3,7 @@
 > **Status: normative.** This document and its schema `DESIGN.cue` define how charly, its
 > contract module `spec`, its author library `sdk`, every plugin and every candy repository work.
 > Code, configuration or documentation that diverges from them is a defect. A deviation amends
-> them first, with a maintainer sign-off.
+> them first, with a keeper sign-off.
 >
 > Requirements carry stable IDs (`D-<AREA>-<n>`); every sentence of a requirement is binding. A
 > rule is stated in exactly one place; other places cite its ID.
@@ -32,10 +32,10 @@ is stricter than the product README, the description of the shipped tool: where 
 another word for one of these terms, that word usually stands under "Not" in §2, beside the term
 that replaces it. The name charly also stands for a way of working, for the factory that builds this software
 and for the agents that work that way ([`GUIDANCE.md`](GUIDANCE.md)); none of that is specified
-here. Where a requirement turns on who answers for something, the word is **keeper**: whoever is
-responsible for a project, a host or a deployment — they set it up, they decide what may be done
-to it, and the loss is theirs if it breaks. Each use says what is kept: the design, a project, a
-host, a cluster.
+here. Where a requirement turns on who answers for something, the word is **keeper**: a role,
+held by a person or an agent — whoever is responsible for a project, a host or a deployment: they
+set it up, they decide what may be done to it, and the loss is theirs if it breaks. Each use says
+what is kept: the design, a project, a host, a cluster.
 
 The document follows the architecture. **Part I** is the plugin architecture: what core is, what a
 plugin is, how the two talk, how plugins reach each other, how a plugin is built and declared, and
