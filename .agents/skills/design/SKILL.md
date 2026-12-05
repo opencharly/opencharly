@@ -29,13 +29,15 @@ functionality DESIGN lacks.
    mechanism.
 6. **The requirement is found, never recalled.** Grep the design for it and quote the sentence
    the change satisfies; a row that cannot name its sentence does not conform.
-7. **"The code does it differently today" is the gap, not a reason.** DESIGN is the target; the
-   ratchet closes the gap one touched area at a time. A bed, a comment, a skill or a memory that
-   shows another shape is the same gap: evidence of the past, never a precedent (C3). Working
-   code that diverges is reimplemented to DESIGN by step 8 — never kept, wrapped or adapted.
+7. **"The code does it differently today" is the gap, not a reason, and step 8 closes it.**
+   A bed, a comment, a skill or a memory that shows another shape is the same gap: evidence of
+   the past, never a precedent (C3). A designed feature the work needs, missing or divergent, is
+   built by procedure step 8, leg by leg: working code is reimplemented, never kept, wrapped or
+   adapted. Until it lands there is no stand-in: no workaround in code, and no new content in a
+   retired shape, such as a hand-written `check-*` deployment (DESIGN §16.7) or a retired field.
 8. **Non-conforming code the change does not touch is filed design debt**; it does not block
    the change unless the change's own gate is red because of it, which makes it blocking (C1).
-   The change never widens it. A designed feature the work NEEDS is never debt (rule 11).
+   The change never widens it. A designed feature the work NEEDS is never debt (rule 7).
 9. **When prose and schema disagree, neither wins**: the disagreement is a design defect, fixed
    by its own signed design cutover (rules 3 and 4), never inside an implementation PR.
 10. **A contract word set is reused only through a construct the design permits.** A plugin
@@ -45,9 +47,6 @@ functionality DESIGN lacks.
     never uses a public alias of a private table, which D-LAW-1 and D-MOD-2 forbid. A test that
     accepts the words and refuses a word outside them proves the reuse. Where no public
     definition exists, DESIGN lacks one (procedure step 10), never a reason for a second table.
-11. **A designed feature the work needs (C3) is built by procedure step 8**, leg by leg. Until
-    it lands there is no stand-in: no workaround in code, and no new content in a retired
-    shape, such as a hand-written `check-*` deployment (DESIGN §16.7) or a retired field.
 
 ## The procedure
 
@@ -93,7 +92,7 @@ functionality DESIGN lacks.
    ./charly/bin/charly task design-check      # or: bash scripts/design-check.sh
    ```
 
-8. **A designed feature the work needs that the code lacks or does differently** (rule 11):
+8. **A designed feature the work needs that the code lacks or does differently** (rule 7):
    1. Read its D-ids and its `DESIGN.cue` shapes, and its row in `design/dulling.tsv` for how
       far the tree has come.
    2. Search for its issue; claim it, or the slice its owner agrees to
@@ -134,7 +133,7 @@ functionality DESIGN lacks.
 
 | Symptom | Cause | The ONE action |
 |---|---|---|
-| You are unsure what to do | Two texts or two candidates disagree | Do what DESIGN on `main` says: implement and migrate to it (rule 11) |
+| You are unsure what to do | Two texts or two candidates disagree | Do what DESIGN on `main` says: implement and migrate to it (rule 7) |
 | The work needs a feature DESIGN specifies and the code lacks | The tree is behind the design | Procedure step 8; never a stand-in, never "out of scope" |
 | A comment, skill or bed shows a shape DESIGN retires | Older evidence | Follow DESIGN; fix the text or file it (`/charly-internals:issues`) |
 | No requirement governs the planned change | The plan reaches for a new mechanism | Find the existing mechanism's row; redesign to it |
