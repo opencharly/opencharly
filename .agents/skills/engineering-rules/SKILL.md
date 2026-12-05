@@ -63,6 +63,8 @@ to add something, copy something, wait for something, or reach around a tool.
    |---|---|
    | `sleep N`, then check | a readiness probe, a lock, a condition, a deterministic order |
    | retry on a flaky failure | find the race, fix it, remove the retry |
+   | `2>/dev/null`, `\|\| true`, `//nolint`, `skip_if_unavailable=1` over a failure | test for the condition the failure means and handle it, or let it fail naming the cause |
+   | fewer concurrent jobs so a contended lock stops failing | the lock's cause fixed; serial runs only diagnose load versus defect |
    | a magic number | a named value from configuration, validated on load |
    | a hard-coded port | allocation, or a service-discovery lookup |
    | a path that exists on your machine | the standard path, resolved at start (`/charly-internals:xdg`) |

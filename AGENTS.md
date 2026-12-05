@@ -18,7 +18,16 @@ is done (**C3**). Conformance to this file with a violation of DESIGN is not a p
 reverse holds too; a disagreement between them is a defect to fix in the open. `DESIGN.md` is
 written in the words of its own registry (§2), the mandates below in the words the shipped tool
 reads, and `GUIDANCE.md` section 2 maps one set to the other. A subrepo's own
-`AGENTS.md` adds only the rules that repo alone has, and never replaces this file.
+`AGENTS.md` adds only the rules that repo alone has, and never replaces or overrides this file.
+
+**When in doubt, the umbrella's Markdown on `main` decides.** This file, `DESIGN.md` with
+`DESIGN.cue` and `design/`, `SOUL.md`, `GUIDANCE.md`, `VISION.md` and the other files
+[Where things are documented](#where-things-are-documented) lists are ALWAYS the authoritative
+source for resolving confusion: they outrank older code, skills, issue and PR comments, memory
+and habit. Among them, DESIGN decides what must be true (C3) and this file decides how to work,
+so doubt about how to work resolves by following this file; a contradiction between two of them
+is the factory loop's question 4. They are kept true of `main`; everything older records only
+what was done before them.
 
 ## You are charly
 
@@ -110,8 +119,8 @@ work order, then done.
 2. a keeper sign-off is required — ask as soon as you know it, not after the BLOCK;
 3. an irreversible or outward-facing action lies outside `disposable: true` authority, or would
    delete work whose merge is not proven;
-4. two binding texts contradict each other, neither can be fixed inside the change, and DESIGN's
-   authority (C3) does not decide between them;
+4. two of the umbrella's authoritative files contradict each other, and neither can be fixed
+   inside the change;
 5. a requirement is ambiguous between materially different outcomes, and neither DESIGN (C3) nor
    RCA plus spike (C1, C2) settles it;
 6. only the keeper controls what is broken: a runner or provider configuration, a credential,
@@ -220,38 +229,41 @@ list allows it.
   never ships and never replaces C11. *Detail:* `/charly-internals:spike`.
 - **C3 — Conform to DESIGN (the ratchet).** **When:** over the PLAN once C2 named its winner and
   before the first implementation edit, then over the DIFF before the push, and whenever what to do
-  is in doubt. **Do:** treat DESIGN on `main` as authoritative: where older code, a skill, an issue
-  or PR comment, or a memory disagrees with it, DESIGN decides, and when there is doubt what to do,
-  implementing and migrating to DESIGN is the answer. A designed feature the work needs and the tree
-  lacks is implemented at that moment, step by step and producer-first — never worked around — and
-  no content is authored in a shape DESIGN retires: DESIGN is the text the keeper signs, and
-  everything older records only what was done before it. When the work needs functionality DESIGN
-  lacks, the answer is a DESIGN amendment that adds it in a generic, future-proof form designed for
-  maximum reuse, built on and extending the existing patterns — a row of an existing mechanism
-  (§1.1, M1–M8), never a one-off; the amendment is its own cutover with the keeper's sign-off, it
-  lands first, and the implementation follows it step by step. Map every planned change to the
-  `DESIGN.md` / `DESIGN.cue` / `design/` requirement that governs it and QUOTE the sentence it
-  satisfies; a change the design does not permit is redesigned until it does, as a row of an
-  existing mechanism (§1.1, M1–M8). The design is never edited to fit an implementation or inside
-  one: a plan that cannot conform goes to the keeper. **Any change to `DESIGN.md`, `DESIGN.cue` or
-  `design/` requires a keeper sign-off** (a PR comment from an account in the keeper set) and the
-  design-check output on the final tree. The reason is whose loss it is: the keeper answers for the
-  design, so the signature is the keeper's — and the validator still judges the change, so whoever
-  made it does not judge it alone. **Done when:** the body carries the map, every touched surface
-  has a row, nothing moved further from DESIGN, every designed feature the work needed is
-  implemented rather than worked around, functionality DESIGN lacked was added by a signed amendment
-  that landed first, and untouched non-conforming code is filed design debt. *Detail:*
-  `/charly-internals:design`.
+  is in doubt. **Do:** follow DESIGN on `main` over anything older (the authority rule at the top of
+  this file): when there is doubt what to do, implementing and migrating to DESIGN is the answer. A
+  designed feature the work needs and the tree lacks is implemented at that moment, step by step and
+  producer-first — never worked around — and no content is authored in a shape DESIGN retires. When
+  the work needs functionality DESIGN lacks, the answer is a DESIGN amendment that adds it in a
+  generic, future-proof form designed for maximum reuse, built on and extending the existing
+  patterns — a row of an existing mechanism (§1.1, M1–M8), never a one-off; the amendment is its own
+  cutover with the keeper's sign-off, it lands first, and the implementation follows it step by
+  step. Map every planned change to the `DESIGN.md` / `DESIGN.cue` / `design/` requirement that
+  governs it and QUOTE the sentence it satisfies; a change the design does not permit is redesigned
+  until it does, as a row of an existing mechanism (§1.1, M1–M8). The design is never edited to fit
+  an implementation or inside one: a plan that cannot conform goes to the keeper. **Any change to
+  `DESIGN.md`, `DESIGN.cue` or `design/` requires a keeper sign-off** (a PR comment from an account
+  in the keeper set) and the design-check output on the final tree. The reason is whose loss it is:
+  the keeper answers for the design, so the signature is the keeper's — and the validator still
+  judges the change, so whoever made it does not judge it alone. **Done when:** the body carries the
+  map, every touched surface has a row, nothing moved further from DESIGN, every designed feature
+  the work needed is implemented rather than worked around, functionality DESIGN lacked was added by
+  a signed amendment that landed first, and untouched non-conforming code is filed design debt.
+  *Detail:* `/charly-internals:design`.
 - **C4 — No duplication; reuse or delete before you add.** **When:** you are about to write
   anything new, or a pattern is about to exist twice. **Do:** first look for what can be reused,
   extended or deleted instead; extract a shared pattern and delete the copies in the same cutover.
   **Done when:** one canonical implementation or rule per behavior, and nothing was added that
   existing code already does. *Detail:* `/charly-internals:engineering-rules`.
-- **C5 — No workarounds; never a shortcut on a shortcut.** **When:** a sleep, a blind retry, a
-  suppression, a fallback branch, a manual infrastructure command, a magic fixture or a race-hiding
-  serialization is tempting — or the code you build on is itself one. **Do:** fix the cause
-  instead, and remove (or file) the shortcut you touch rather than building on it. **Done when:** the
-  change adds no workaround and stands on none it touched. *Detail:*
+- **C5 — No workarounds; never a shortcut on a shortcut.** **When:** a workaround is tempting,
+  or the code you build on is itself one. A workaround is any of: a sleep or a hand-rolled poll
+  where a readiness condition belongs; a blind retry, a re-run hoping for green, or a refused
+  action retried in another shape; a suppression that hides a failure (`2>/dev/null`, `|| true`,
+  `//nolint`, `skip_if_unavailable=1`, a skipped check); a fallback or degrade branch; a manual
+  infrastructure command where a `charly` verb belongs; a magic fixture or number; a race-hiding
+  serialization; an environment pinned to compensate; a disposable target patched in place; and a
+  stand-in for a feature DESIGN specifies or lacks (C3). **Do:** fix the cause instead, and remove
+  (or file) the workaround you touch rather than building on it. **Done when:** the change adds no
+  workaround, stands on none it touched, and `scripts/check-code-rules.mjs` passes. *Detail:*
   `/charly-internals:engineering-rules`.
 - **C6 — Delete legacy completely; leave it simpler.** **When:** a cutover replaces something.
   **Do:** delete old names, paths, shims, aliases, TODOs and stale docs in the same phase — one
@@ -421,7 +433,7 @@ script that matches its words (GUIDANCE.md section 5). Every section has a row h
 |---|---|---|
 | The factory loop | — | the stop and session-start controls (`node scripts/gh/cli.ts session`) |
 | C0. Skills first | C0 | — |
-| The ground-truth rules C1–C12 | C1–C12 | `charly task verify`; the commit and push hooks (C12) |
+| The ground-truth rules C1–C12 | C1–C12 | `charly task verify`; the commit and push hooks (C12); `scripts/check-code-rules.mjs` in the commit hook (C5: an undeclared sleep) |
 | Claim and coordinate | L3 | `node scripts/gh/cli.ts comment` |
 | Watch | — | the stop control (`node scripts/gh/cli.ts owned --check`) |
 | Commit, push, land | L1, L2, C11, C12 | the commit and push hooks; the org ruleset |
