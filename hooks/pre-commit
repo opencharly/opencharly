@@ -32,6 +32,7 @@
 #      - pi watch         — the pi wake binding spawns the one watcher, wakes and re-arms
 #      - pi pr-status     — a one-shot read through the shared engine
 #      - pi question      — the `question` tool is dependency-free and headless-safe
+#      - pi worker        — the `pi -p` wrapper's envelope, identity, profiles and evidence
 #      - task contexts    — every step of every task in charly.yml is reachable by the runner
 #      - command text     — no `command:` step carries a braced reference the runner would skip
 #      - commit gate      — the change-class legs above, fired (`check-pre-commit-gate.mjs`)
@@ -87,6 +88,7 @@ node "$ROOT/scripts/check-pi-gates.mjs"
 node "$ROOT/scripts/check-pi-watch.mjs"
 node "$ROOT/scripts/check-pi-pr-status.mjs"
 node "$ROOT/scripts/check-pi-question.mjs"
+node "$ROOT/scripts/check-pi-worker.mjs"
 node "$ROOT/scripts/check-task-contexts.mjs"
 node "$ROOT/scripts/check-task-command-vars.mjs"
 node "$ROOT/scripts/check-pre-commit-gate.mjs"
