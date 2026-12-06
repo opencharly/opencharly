@@ -66,7 +66,8 @@ the gates read. `CHARLY_INIT_PATHS=<a,b>` adds named paths; `CHARLY_INIT_MODE=al
 1. **Look for a wave in flight first.** A wave moves every pin, so a second one only
    duplicates it: `gh api -X GET search/issues -f q='org:opencharly is:pr is:open pins in:title'`
    lists the open ones (REST, so it works when the GraphQL budget is spent). When one is live,
-   post the producer that landed on its thread (`comment STATUS <its PR> --to <its slug>`)
+   post the producer that landed on its thread
+   (`comment STATUS <its PR> --to <its slug> --body '<what landed and what it carries>'`)
    and let that wave carry it; never open a second.
 2. `git fetch origin` and confirm the worktree is at `origin/main` plus your branch:
    `git log --oneline HEAD..origin/main` prints nothing.
