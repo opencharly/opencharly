@@ -853,11 +853,11 @@ verify:
       - check: the pi `question` tool is dependency-free, headless-safe, serialized, and wired into .pi/settings.json
         command: node scripts/check-pi-question.mjs
         context: [runtime]
-      - check: the pi `coord_footer` tool, fired, writes this session's footer with the shared builder, byte-identical to scripts/gh/cli.ts footer, refuses a blank session, and is wired (opencharly/opencharly#1119)
-        command: node scripts/check-pi-footer.mjs
+      - check: the pi worker wrapper builds the one-shot envelope — --approve, JSON evidence, env sanitation, profiles, role append and exit mapping — and its regression gate discriminates
+        command: node scripts/check-pi-worker.mjs
         context: [runtime]
-      - check: the pi footer gate discriminates — each mutation turns it RED
-        command: node scripts/check-pi-footer.mjs --self-test
+      - check: the pi worker gate discriminates — each mutation turns it RED (fixtures)
+        command: node scripts/check-pi-worker.mjs --self-test
         context: [runtime]
       - check: the harness-neutral check bed watcher classifies exit codes and parses summary.yml (self-test)
         command: bash scripts/check-bed-watch.sh --self-test
