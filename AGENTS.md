@@ -382,7 +382,7 @@ auto-close. Repair through the gate-fix channel, in this order: pin around the f
 keeper-controlled variable (`vars.REVIEW_CONFIG_REF` for the runner config, `vars.CHARLY_VERSION`
 for the engine), so reviews run again with no merge; repair the input at its owner; land the gate's
 own workflow change with the keeper's sign-off on the pull request and the keeper performing the
-merge (the T13 posture) — no agent merges, no bypass; then re-run each blocked pull request's failed
+merge (the validator workflow's T13 posture, `opencharly/.github` `pr-validator.yml`) — no agent merges, no bypass; then re-run each blocked pull request's failed
 run by REST and unset the variable. File ONE RCA issue for the event. **Done when:** the gate's
 input loads again, the repair landed by that channel, the blocked PRs were re-run, and the RCA names
 the missed control — a schema cutover's consumer census includes every config the org RUNS, not only
