@@ -805,6 +805,14 @@ try {
     r = await cli(["comment", ...argv, ...idArgs]);
     expect(r.code === 5 && re.test(r.err) && posts.length === before, `comment refuses ${what} and posts nothing (exit 5)`);
   }
+  // The TAKING OVER authority SET, proven by BEHAVIOUR rather than by the message text: the
+  // keeper's word passes end-to-end, and the word it replaced is refused before anything is
+  // posted. The refusal arms above match the message; these two fail if the set changes.
+  let authBefore = posts.length;
+  r = await cli(["comment", "TAKING OVER", "acme/widget#1", "--to", "peer", "--body", "authority: keeper\nthe scope and why", "--dry-run", ...idArgs]);
+  expect(r.code === 0 && /^TAKING OVER/.test(r.out), "comment ACCEPTS `authority: keeper` on a TAKING OVER (the keeper's word), exit 0");
+  r = await cli(["comment", "TAKING OVER", "acme/widget#1", "--to", "peer", "--body", "authority: operator\nthe scope and why", ...idArgs]);
+  expect(r.code === 5 && posts.length === authBefore, "comment still REFUSES `authority: operator`, the retired word, exit 5, posting nothing");
   // a block is ONE act on BOTH threads, each comment naming the other side
   let pairBefore = posts.length;
   r = await cli(["comment", "WAITING", "acme/widget#1", "--on", "acme/widget#2", "--to", "peer", "--body", "need v1 tagged", ...idArgs]);
