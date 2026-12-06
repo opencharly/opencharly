@@ -101,21 +101,21 @@ secrets get|set|list|delete|import|export|gpg|encrypt|decrypt|edit|env|recipient
 secrets get|set|list|delete|import|export|gpg|encrypt|decrypt|edit|env|recipients|setup|show|unset|doctor	plugin-secrets/candy/plugin-secrets/secrets_gpg.go	25-36	SecretsGpgCmd	d929a1631d542e04
 ssh spice|vnc	plugin-ssh/candy/plugin-ssh/tunnel.go	31-41	SshTunnelCmd	a0cd71a5971bcf03
 ssh tunnel	plugin-ssh/candy/plugin-ssh/tunnel.go	31-41	SshTunnelCmd	a0cd71a5971bcf03
-step:builder	plugin-installstep/candy/plugin-installstep/charly.yml	48-48	-	e1f89f1fd3cb5613
+step:builder	plugin-installstep/candy/plugin-installstep/charly.yml	47-47	-	e1f89f1fd3cb5613
 step:builder	spec/spec/install_step_vocab.go	140-181	BuilderStep	430a078ee9186a04
 step:file	plugin-installstep/candy/plugin-installstep/charly.yml	39-39	-	a8046d02613a4f04
 step:helm-release	layer-helm-chart/charly.yml	41-54	-	c17a834588f9abc4
 step:helm-release	layer-helm-chart/charly.yml	45-54	-	74b11cd0248a0d57
-step:local-pkg-install	plugin-installstep/candy/plugin-installstep/charly.yml	49-49	-	4524317a439492af
-step:op	plugin-installstep/candy/plugin-installstep/charly.yml	50-50	-	abe96085d5de2561
+step:local-pkg-install	plugin-installstep/candy/plugin-installstep/charly.yml	48-48	-	4524317a439492af
+step:op	plugin-installstep/candy/plugin-installstep/charly.yml	49-49	-	abe96085d5de2561
 step:op	spec/spec/install_step_vocab.go	216-248	OpStep	26d35c6440316a9a
-step:reboot	plugin-installstep/candy/plugin-installstep/charly.yml	46-46	-	89e4370519471a30
+step:reboot	plugin-installstep/candy/plugin-installstep/charly.yml	45-45	-	89e4370519471a30
 step:repo-change	plugin-installstep/candy/plugin-installstep/charly.yml	44-44	-	b64afe1329bb1e8c
 step:service-custom	plugin-installstep/candy/plugin-installstep/charly.yml	43-43	-	635a8dc075a9108f
 step:service-packaged	plugin-installstep/candy/plugin-installstep/charly.yml	42-42	-	da9c24e49be9f387
 step:shell-hook	plugin-installstep/candy/plugin-installstep/charly.yml	40-40	-	0ad5a0b5cf2a5b28
 step:shell-snippet	plugin-installstep/candy/plugin-installstep/charly.yml	41-41	-	c33a718a77f2c672
-step:system-packages	plugin-installstep/candy/plugin-installstep/charly.yml	47-47	-	13ad2a460062a72a
+step:system-packages	plugin-installstep/candy/plugin-installstep/charly.yml	46-46	-	13ad2a460062a72a
 terminal:tmux	plugin-tmux/candy/plugin-tmux/charly.yml	5-18	-	9d5b438fcfc617e1
 udev generate|install|remove|status	plugin-udev/candy/plugin-udev/command.go	72-77	UdevCmd	9f8fe33495a775a3
 verb:addr	plugin-addr/candy/plugin-addr/schema/addr.cue	2-4	-	f279eddc3b4c4905
