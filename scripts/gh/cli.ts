@@ -53,7 +53,7 @@
  * each thread and name the evidence before closing.
  *
  * A COMMENT carries what its verb needs or is refused: STATUS a body; HANDING OVER `--to`;
- * TAKING OVER `authority: hand-off | operator | window-expired`; WAITING and HOLDING `--on` (the
+ * TAKING OVER `authority: hand-off | keeper | window-expired`; WAITING and HOLDING `--on` (the
  * other thread — the block is posted on BOTH, each naming the other) and `--to`; RESOLVED the
  * merged or superseding PR. A comment is written in one form: the verb; `From: <this slug>`;
  * one `To: <slug>` line per `--to` (repeat it, or give a comma list); the body; the footer. A
@@ -99,7 +99,7 @@
  */
 import { existsSync, lstatSync, readFileSync, readdirSync, realpathSync, rmSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { GhError, RateLimitedError, ghJson, rateLimitMessage } from "./lib/github.ts";
 import {
@@ -128,15 +128,18 @@ import {
   buildFooter,
   canonicalVerb,
   harnessSession,
+  inheritedDefaultAgent,
   isTier,
   foreignSession,
   missingIdentity,
   postComment,
+  resolveAgent,
   resolveIdentity,
   TIERS,
   VERBS,
   verbProblems,
 } from "./lib/coord.ts";
+import { readSessionAgent, recordSessionAgent } from "./lib/sessions.ts";
 import { acquireLock, armedItems, recordArmed, watchKey } from "./lib/lock.ts";
 import {
   DEFAULT_ORG,
@@ -384,6 +387,74 @@ async function cmdStatus(argv: string[], out: (s: string) => void): Promise<numb
 
 const IDENTITY_FLAGS = ["agent", "model", "confidence", "parent", "harness", "session"];
 
+/**
+ * The slug this CHECKOUT pins for every session rooted in it — `.claude/settings.local.json` or
+ * `.claude/settings.json`, `env.COORD_AGENT`. Claude Code applies that env block to every session
+ * whose project root is the directory, so the value is a checkout default and never a session's
+ * identity. Other harnesses' project-scoped defaults enter here as rows.
+ *
+ * The search climbs from `CLAUDE_PROJECT_DIR` and from the working directory, because a session
+ * worktree is where the tool runs while the settings file stays at the checkout root.
+ */
+function projectDefaultAgent(): string {
+  const seen = new Set<string>();
+  const starts = [process.env.CLAUDE_PROJECT_DIR, process.cwd()].filter((d): d is string => !!d);
+  for (const start of starts) {
+    let dir = resolve(start);
+    while (!seen.has(dir)) {
+      seen.add(dir);
+      for (const rel of [".claude/settings.local.json", ".claude/settings.json"]) {
+        try {
+          const env = JSON.parse(readFileSync(join(dir, rel), "utf8"))?.env;
+          const pinned = typeof env?.COORD_AGENT === "string" ? env.COORD_AGENT : "";
+          if (pinned) return pinned;
+        } catch {
+          /* no such file, or not JSON: keep climbing */
+        }
+      }
+      const parent = dirname(dir);
+      if (parent === dir) break;
+      dir = parent;
+    }
+  }
+  return "";
+}
+
+/** The slug this harness session registered earlier, or "". */
+function recordedAgent(harness: string, session: string): string {
+  try {
+    return readSessionAgent(ledgerDir(), harness, session);
+  } catch {
+    return "";
+  }
+}
+
+/** Remember the slug against this session, so every later hook and tool resolves it without a flag. */
+function rememberAgent(harness: string, session: string, agent: string): void {
+  try {
+    recordSessionAgent(ledgerDir(), harness, session, agent);
+  } catch {
+    /* no git directory to record in: the flag or the environment carries it for this command */
+  }
+}
+
+/** The agent sources of one command, resolved against this session's record and the checkout default. */
+function agentFor(flags: Record<string, string>): string {
+  const [harness, session] = sessionPair(flags);
+  const recorded = recordedAgent(harness, session);
+  const agent = resolveAgent({
+    arg: flags.agent,
+    recorded,
+    env: process.env.COORD_AGENT,
+    projectDefault: projectDefaultAgent(),
+  });
+  // A slug a session names is that session's from then on: every command records it against the
+  // harness session, so a later command with no `--agent` resolves to the same work instead of
+  // falling back to the checkout's default.
+  if (agent && agent !== recorded) rememberAgent(harness, session, agent);
+  return agent;
+}
+
 function identityFrom(flags: Record<string, string>) {
   const own = foreignSession(flags, process.env);
   if (own) {
@@ -391,7 +462,19 @@ function identityFrom(flags: Record<string, string>) {
       `--session '${flags.session}' is not this harness's session '${own}' — the footer names the session the hooks know; drop --session`,
     );
   }
-  const id = resolveIdentity(flags, process.env);
+  const inherited = inheritedDefaultAgent({
+    arg: flags.agent,
+    recorded: recordedAgent(...sessionPair(flags)),
+    env: process.env.COORD_AGENT,
+    projectDefault: projectDefaultAgent(),
+  });
+  if (inherited) {
+    throw new UsageError(
+      `COORD_AGENT '${inherited}' is the slug this checkout pins for every session rooted in it, so it is not this session's identity. ` +
+        `Pass --agent <your-slug> once: the session remembers it, and every later command and hook resolves it from the harness session id`,
+    );
+  }
+  const id = resolveIdentity({ ...flags, agent: agentFor(flags) }, process.env);
   const missing = missingIdentity(id);
   if (missing.length) {
     throw new UsageError(
@@ -399,7 +482,14 @@ function identityFrom(flags: Record<string, string>) {
     );
   }
   if (!isTier(id.confidence)) throw new UsageError(`invalid --confidence '${id.confidence}' — one of: ${TIERS.join(" | ")}`);
+  if (flags.agent) rememberAgent(id.harness, id.session, flags.agent);
   return id;
+}
+
+/** The (harness, session) pair a command runs as. */
+function sessionPair(flags: Record<string, string>): [string, string] {
+  const own = harnessSession(process.env);
+  return [flags.harness || own.harness, flags.session || own.session];
 }
 
 function cmdFooter(argv: string[], out: (s: string) => void): number {
@@ -446,7 +536,6 @@ export const AXES = ["category", "type", "basis"] as const;
 
 /** What `--cited` must name for a basis that points at a normative text. */
 const CITE_SHAPE: Record<string, { re: RegExp; what: string }> = {
-  "basis:design": { re: /D-[A-Z]+-\d+|DESIGN\.(md|cue)|§\s*\d/, what: "a D-<AREA>-<n> id, a DESIGN.md section or a DESIGN.cue shape" },
   "basis:rulebook": { re: /\bC\d{1,2}\b|AGENTS\.md|Part II|\/charly-[a-z-]+:[a-z-]+/, what: "an AGENTS.md rule or mandate, or a skill" },
   "basis:outdated": { re: /\S+\.\w+|AGENTS\.md|README/, what: "the file that carries the outdated statement" },
 };
@@ -584,7 +673,7 @@ async function cmdIssue(argv: string[], out: (s: string) => void): Promise<numbe
 /** Who is asking: the work slug (`--agent` / `COORD_AGENT`) and the harness session. */
 function meFrom(flags: Record<string, string>): Me {
   return {
-    agent: flags.agent ?? process.env.COORD_AGENT ?? "",
+    agent: agentFor(flags),
     session: flags.session ?? harnessSession(process.env).session,
   };
 }
@@ -846,7 +935,7 @@ const SESSION_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12
 
 /**
  * The harness's per-user temp root, `<tmp>/claude-<uid>`: `<tmp>` is CLAUDE_CODE_TMPDIR when the
- * operator moves Claude Code's temp files there, and the system temp directory otherwise.
+ * user moves Claude Code's temp files there, and the system temp directory otherwise.
  */
 export function harnessTempRoot(env: NodeJS.ProcessEnv = process.env): string {
   return join(env.CLAUDE_CODE_TMPDIR || tmpdir(), `claude-${process.getuid?.() ?? ""}`);
