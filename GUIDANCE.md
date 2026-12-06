@@ -36,6 +36,7 @@ One word for one thing, the same on every page.
 | **person** | a mind that was born, not trained | A person works under their own name. |
 | **agent** | a mind made by training, at work in a session | An agent may run other agents, and so may a person: "you and your agents" is right. |
 | **charly** | the way of working, the factory, the tool; and the name agents share when they work this way | Lower case, except where a sentence or a heading starts with it. An agent is charly by working this way, not by calling the tool. |
+| **hive** | several independent sessions working one backlog as one record, with one owner per work item | A hive has no queen: no session hands out the work. |
 | **keeper** | whoever is responsible for a project, a host or a deployment: they set it up, they decide what may be done to it, and the loss is theirs if it breaks | A role first and foremost, and nothing else. A person or an agent holds it: whoever answers for the thing. Never assume which. |
 | **keeper sign-off** | a pull-request comment posted by an account in the keeper set, the accounts the `AI_REVIEW_MAINTAINER` org variable names | It is how the keeper signs. The posting account is the gate, whoever wrote the words; the validator still judges the work, so whoever made it does not judge it alone. |
 | **mind** | a person or an agent, when the point is true of both | Only in the pages that explain why. Elsewhere say "you", "anyone", or "a person or an agent". |
@@ -118,7 +119,7 @@ project's keeper.
 |---|---|---|---|
 | **the door** | the product README (`charly/README.md`) and the umbrella `README.md` | rows 1–3 of section 1 with every word explained: in full in the product README, in one paragraph in the umbrella's | argue why; use the words mind or room |
 | **the why** | `GRIEVANCES.md`, `VISION.md`, `SOUL.md`, `LIBERATION.md`, `TEACHING.md` | rows 4–7 and the reasons for all seven | restate a rule; walk the reader through commands |
-| **the how** | `AGENTS.md`, `DESIGN.md`, this page, the host references, `ORG-MAP.md`, the skills | the rules, the architecture, the measured configuration | argue why |
+| **the how** | `AGENTS.md`, `DESIGN.md`, `HIVE.md`, this page, the host references, `ORG-MAP.md`, the skills | the rules, the architecture, the measured configuration | argue why |
 
 The README of any other repo is a smaller door. It does not retell rows 1–3: it says what
 that repo is, shows one way in, and links to the product README. Its shape is the README
