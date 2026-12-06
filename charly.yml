@@ -437,6 +437,7 @@ self-test:
       # cannot drift (C4).
       - run: self-test ff-evidence + ff-body + sync-dispatcher + init-submodules + measure-clone
         command: bash scripts/self-test.sh
+        timeout: 5m
         context: [runtime]
 
 # -----------------------------------------------------------------------------
@@ -794,6 +795,7 @@ verify:
         context: [runtime]
       - check: the umbrella's own committed builders pass their self-tests — the set the commit gate runs, owned by scripts/self-test.sh
         command: bash scripts/self-test.sh
+        timeout: 5m
         context: [runtime]
       - check: the commit gate decides by CHANGE CLASS and runs each leg EXACTLY ONCE — the pin check only when the diff touches one of the pin contract's commit-carried inputs (a gitlink, the manifest charly.yml, the declared path set .gitmodules), the skip visible, the missing binary loud, and the index the commit carries read (fixtures)
         command: node scripts/check-pre-commit-gate.mjs
