@@ -65,14 +65,17 @@ is `fix`. `chore` is non-prose and changes no behaviour; non-prose generated out
 
 | Value | The issue |
 |---|---|
-| `basis:rulebook` | cites an `AGENTS.md` rule or mandate, or a skill/process, that code, config, tooling or process violates |
-| `basis:outdated` | quotes an authored text — doc, skill, rulebook, README, comment — stating something the tree does not do, with the output that contradicts it |
 | `basis:behavior` | names an observed wrong output with a reproducing command; a cited D-id or rule may corroborate it, but the basis is the observed behaviour |
+| `basis:rulebook` | cites an `AGENTS.md` rule or mandate, or a skill/process, that code, config, tooling or process violates, with no reproduced wrong output |
+| `basis:outdated` | quotes an authored text — doc, skill, rulebook, README, comment — stating something the tree does not do, with the output that contradicts it |
 | `basis:request` | asks for a capability, repository, addition or deliberate DESIGN amendment someone needs, says who needs it and why, and names no violated requirement and no wrong output |
 | `basis:debt` | known non-conformance or cleanup with nothing observed wrong: design debt (non-conforming code a change did not touch; DESIGN lacks a shape the tree has, or the tree lacks what DESIGN requires), duplication, dead code, a legacy name, a workaround to remove, missing coverage |
 
-First match wins, top to bottom. `--cited` names what the evidence points at: a D-id, a rule or
-skill, the file with the outdated statement. A D-id is corroboration, never a basis of its own.
+First match wins, top to bottom: a reproduced wrong output makes the issue `behavior` even when a
+rule or D-id is also cited — the citation is corroboration; a process or policy rule violation
+with no reproduced wrong output is `rulebook`. `--cited` names what the evidence points at: a
+D-id, a rule or skill, the file with the outdated statement. A D-id is corroboration, never a
+basis of its own.
 
 `basis:outdated` is always `category:experience` + `type:fix`. When the CODE is the wrong side
 of a disagreement, the issue is that component's ordinary defect and carries another basis.
@@ -97,7 +100,7 @@ a factual text/tree mismatch with no rule cited.
 | DESIGN itself must change | `runtime` | `decision` | `request` |
 | Non-conforming code a change did not touch (design debt) | the component's | `fix` or `chore` | `debt` |
 | A cleanup with nothing violated | the component's | `chore` | `debt` |
-| Code, config or tooling violates a rulebook rule | the violating component's | `fix` | `rulebook` |
+| Code, config or tooling violates a rulebook rule | the violating component's | `fix` | `rulebook`, or `behavior` when a reproduced wrong output is the issue |
 | A text contradicts the tree it describes | `experience` | `fix` | `outdated` |
 | A text contradicts the rulebook | `experience` | `fix` | `rulebook` |
 | A text contradicts DESIGN | `experience` | `fix` | `outdated` |
@@ -115,7 +118,7 @@ A violation is a property of the violating code or text, never of the document i
 | `type:decision` | always `category:runtime` |
 | `basis:outdated` | always `category:experience` + `type:fix` |
 | `type:repo` | the category of the capability the repository will hold |
-| `basis:debt` | may be `type:fix` (correct a violated requirement) or `type:chore` (cleanup); the cited D-id stays in `--cited` |
+| `basis:debt` | may be `type:fix` (a violated requirement), `type:feat` (a capability the tree lacks) or `type:chore` (cleanup); the cited D-id stays in `--cited` |
 
 ## Under-specified and split
 
