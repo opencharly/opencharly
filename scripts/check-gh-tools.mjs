@@ -405,6 +405,23 @@ const CLI = join(root, "scripts/gh/cli.ts");
   );
   const own = C.resolveIdentity({}, { CLAUDE_CODE_SESSION_ID: "cc-1", DSH_SESSION_ID: "d-1" });
   eq(`${own.harness}/${own.session}`, "Claude Code/cc-1", "resolveIdentity reads the harness's own session from its environment");
+  // A pi child under Claude Code inherits CLAUDE_CODE_SESSION_ID; its own PI_SESSION_ID must win,
+  // or every footer/owned/inbox names the parent (opencharly/opencharly#1549).
+  const piEnv = { CLAUDE_CODE_SESSION_ID: "cc-1", PI_CODING_AGENT: "true", PI_SESSION_ID: "pi-1", PI_MODEL: "pi-model" };
+  const piOwn = C.resolveIdentity({}, piEnv);
+  eq(`${piOwn.harness}/${piOwn.session}`, "pi/pi-1", "resolveIdentity prefers pi's own session over an inherited Claude Code id");
+  eq(piOwn.model, "pi-model", "resolveIdentity uses PI_MODEL for the Assisted-by line");
+  eq(C.foreignSession({ harness: "pi", session: "pi-1" }, piEnv), "", "foreignSession: the pi session's own id passes");
+  eq(
+    `${C.resolveIdentity({}, { AI_AGENT: "pi", PI_SESSION_ID: "pi-2" }).harness}`,
+    "pi",
+    "resolveIdentity reads AI_AGENT=pi as the same harness marker",
+  );
+  eq(
+    C.buildFooter(C.resolveIdentity({ agent: "pi-live", confidence: "documentation reviewed" }, piEnv)),
+    "*Agent: `pi-live` · pi session `pi-1`*\n*Assisted-by: pi pi-model (documentation reviewed)*",
+    "the pi identity produces the canonical two-line footer through the ONE shared builder",
+  );
   const named = C.resolveIdentity({ harness: "OpenCode" }, { CLAUDE_CODE_SESSION_ID: "cc-1" });
   eq(named.session, "", "resolveIdentity never lends one harness's session id to another");
   const ccEnv = { CLAUDE_CODE_SESSION_ID: "cc-1" };

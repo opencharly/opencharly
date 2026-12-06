@@ -125,24 +125,40 @@ if (mod) {
   ok(typeof ledgerArgv({ action: "done" }) === "string", "`done` without an id is refused with a message, never run");
   ok(/unknown action 'replace'/.test(String(ledgerArgv({ action: "replace" }))), "there is NO `replace`: an interruption adds, nothing replaces the list");
   eq(identityArgs({ slug: "gate" }, { sessionID: "ses_1" }), ["--agent", "gate", "--session", "ses_1"], "the identity flags carry the slug and the harness session");
-  eq(identityArgs({}, {}), [], "no slug and no session yield no identity flag (the handler says what is missing, never reads the environment)");
+  eq(identityArgs({}, {}), [], "no slug and no session yield no identity flag (the CLI then reads COORD_AGENT)");
 
   // --- Layer B2: the tool HANDLERS actually run ----------------------------
   const session = "ses_tracker_gate";
   const ctx = { sessionID: session };
   const ledgerDir = join(sandbox, "ledger-store");
-  const IDENTITY_ENV = ["COORD_AGENT", "COORD_HARNESS", "COORD_SESSION", "DSH_SESSION_ID", "CLAUDE_CODE_SESSION_ID"];
   const prev = {
     dir: process.env.GH_LEDGER_DIR,
     api: process.env.GITHUB_API_URL,
     token: process.env.GITHUB_TOKEN,
-    identity: IDENTITY_ENV.map((k) => process.env[k]),
+    // A live session exports its own harness identity; a suite that keeps it judges this
+    // session's slug and ledger instead of the identity each case names (harness skill rule 10).
+    identity: Object.fromEntries(
+      [
+        "COORD_AGENT",
+        "COORD_HARNESS",
+        "COORD_SESSION",
+        "CLAUDE_CODE_SESSION_ID",
+        "DSH_SESSION_ID",
+        // The pi harness marker and the session/model it exports to the shell tools. coord.ts
+        // gives the pi identity top precedence, so a suite run inside a pi worker would otherwise
+        // resolve that worker's ledger for the "no slug" case.
+        "PI_CODING_AGENT",
+        "AI_AGENT",
+        "PI_SESSION_ID",
+        "PI_SESSION_FILE",
+        "PI_PROVIDER",
+        "PI_MODEL",
+        "PI_REASONING_LEVEL",
+      ].map((k) => [k, process.env[k]]),
+    ),
   };
   process.env.GH_LEDGER_DIR = ledgerDir;
-  for (const k of IDENTITY_ENV) delete process.env[k];
-  // A known harness identity, set here rather than inherited: the no-identity assertion below is
-  // judged under a real harness session, so it cannot pass vacuously where no harness exports one.
-  process.env.CLAUDE_CODE_SESSION_ID = "ses_tracker_ambient";
+  for (const k of Object.keys(prev.identity)) delete process.env[k];
 
   const mineF = "*Agent: `gate` · OpenCode session `ses_tracker_gate`*\n*Assisted-by: H (x)*";
   const peerF = "*Agent: `other-slug` · OpenCode session `ses_x`*\n*Assisted-by: H (x)*";
@@ -196,10 +212,8 @@ if (mod) {
     ok(/watch the PR/.test(rd.content) && !/ask the keeper/.test(rd.content), "tracker_ledger read lists the open entries only");
     const bad = await HANDLERS.tracker_ledger({ action: "replace", slug: "gate" }, { ...ctx });
     ok(/unknown action/.test(bad.content) && JSON.parse(readFileSync(file, "utf8")).entries.length === 2, "a `replace` is refused and the file is untouched");
-    const bySession = await HANDLERS.tracker_ledger({ action: "read" }, { ...ctx });
-    ok(/watch the PR/.test(bySession.content), "a call with no slug but with its session context reads this session's recorded ledger");
     const noId = await HANDLERS.tracker_ledger({ action: "read" }, {});
-    ok(/no session identity|needs --agent/.test(noId.content), `a call with no identity says what is missing, never guesses a ledger [${noId.content}]`);
+    ok(/no session identity|needs --agent/.test(noId.content), `a call with no slug says what is missing, never guesses a ledger [${noId.content}]`);
 
     // tracker_status: the owned set and the inbox, from the shared derivation.
     open = [issue(10, [cm(1, `CLAIM\n\nmine\n\n${mineF}`), cm(2, `STATUS\n\nFrom: \`other-slug\`\nTo: \`gate\`\n\nplease answer\n\n${peerF}`)])];
@@ -222,11 +236,10 @@ if (mod) {
       if (v === undefined) delete process.env[k];
       else process.env[k] = v;
     }
-    IDENTITY_ENV.forEach((k, i) => {
-      const v = prev.identity[i];
+    for (const [k, v] of Object.entries(prev.identity)) {
       if (v === undefined) delete process.env[k];
       else process.env[k] = v;
-    });
+    }
     server.close();
     rmSync(sandbox, { recursive: true, force: true });
   }

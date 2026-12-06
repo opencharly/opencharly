@@ -386,6 +386,8 @@ export default function (pi: ExtensionAPI) {
         "  wanted.\n" +
         "- `watch_arm` with `action: \"status\"` shows what is armed; `\"restart\"` re-reads the\n" +
         "  items file.\n\n" +
+        "In a print/json one-shot the watcher is disabled (a one-shot cannot be woken); report the\n" +
+        "wait as a blocker in your final message.\n\n" +
         "An `Agent:`/`Assisted-by:` footer and the CLAIM/OWNING/... grammar still apply to any\n" +
         "coordination comment. A wake is an ADDITION to the ledger, never a reset.\n",
     };
@@ -395,6 +397,9 @@ export default function (pi: ExtensionAPI) {
     projectRoot = ctx.cwd;
     latestCtx = ctx;
     stopping = false;
+    // A one-shot print/json run cannot be woken: the watcher's exit is its only wake, and a
+    // watcher failure delivered as a user turn makes a worker do unrequested work (S5, #1546).
+    if (ctx.mode === "print" || ctx.mode === "json") return;
     gh.items = await readItems();
     if (gh.items.length > 0 || workSlug()) {
       armGh(pi);
@@ -446,7 +451,22 @@ export default function (pi: ExtensionAPI) {
         Type.Number({ description: "per-bed deadline in seconds (action=bed; default 0=none)" }),
       ),
     }),
-    async execute(_toolCallId, params, _signal, _onUpdate, _ctx) {
+    async execute(_toolCallId, params, _signal, _onUpdate, ctx) {
+      // A one-shot run has no later turn to wake into. Refuse plainly; a silent spawn would
+      // leak a watcher or deliver a failure the caller never asked to act on (S5, #1546).
+      if (ctx.mode === "print" || ctx.mode === "json") {
+        return {
+          content: [
+            {
+              type: "text",
+              text:
+                `watch_arm: a one-shot ${ctx.mode} session cannot be woken. Report the wait ` +
+                `as a blocker in your final message instead of arming a watcher.`,
+            },
+          ],
+          details: {},
+        };
+      }
       const action = params.action as string;
       if (action === "restart") {
         return { content: [{ type: "text", text: await restartGh(pi) }], details: {} };
