@@ -226,7 +226,7 @@ list allows it.
   the design, so the signature is the keeper's — and the validator still judges the change, so
   whoever made it does not judge it alone. **Done when:** the body carries the
   map, every touched surface has a row, nothing moved further from DESIGN, and untouched
-  non-conforming code is filed design debt. *Detail:* `/charly-internals:design`.
+  non-conforming code is filed design debt (`basis:debt`). *Detail:* `/charly-internals:design`.
 - **C4 — No duplication; reuse or delete before you add.** **When:** you are about to write
   anything new, or a pattern is about to exist twice. **Do:** first look for what can be reused,
   extended or deleted instead; extract a shared pattern and delete the copies in the same cutover.
@@ -566,8 +566,9 @@ repo; `ORG-MAP.md` lists every repo the umbrella pins, by class. *Detail:* `/cha
 
 *Enforces: C1, C4.* **When:** you file or close an issue, or are given a work order. **Do:** give
 every issue exactly one value on each of three org-wide closed axes — `category:` (the capability
-the remedy changes), `type:` (the remedy), `basis:` (what the issue is measured against: the
-design, the rulebook, outdated text, observed behaviour, or debt) — never by the repository name,
+the remedy changes), `type:` (the remedy), `basis:` (why the issue exists: a rulebook violation,
+outdated text, an observed wrong output, a requested addition or amendment, or existing debt —
+including design debt) — never by the repository name,
 through the org issue form or `node scripts/gh/cli.ts issue`. Labels state reproducible facts
 only; an undecidable issue is split rather than guessed; a closed issue's labels match its merged
 PR. **A label combination the keeper names is a work order**: list it with
