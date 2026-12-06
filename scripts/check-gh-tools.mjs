@@ -171,12 +171,11 @@ if (argv.includes("--self-test")) {
     ["stale writes a comment", "scripts/gh/cli.ts", (s) => s.replace('  const duplicates = flags.duplicates === "1" ? duplicatePairs(open.threads) : [];', '  await ghJson("/repos/acme/widget/issues/1/comments", { method: "POST", body: {} });\n  const duplicates = flags.duplicates === "1" ? duplicatePairs(open.threads) : [];')],
   ];
   // Every arm runs the WHOLE gate against its OWN staged copy: each gate run owns its local
-  // GitHub (port 0) and its lock directory, so the runs share nothing. The UNMUTATED CONTROL
-  // runs FIRST and ALONE — it is a full gate, and the fail-fast mutation arms below spawn one
-  // full run each. An unbounded parallel batch starved the control under the verify load and
-  // turned it red; a re-run is not proof, so the control owns the machine before the arms
-  // start. The mutation arms then run in parallel (with --fail-fast a caught arm stops at its
-  // first FAIL; 21 parallel full runs measured 109 s over the 90 s bound, fail-fast arms 41 s).
+  // GitHub (port 0) and its lock directory, so the runs share nothing. The unmutated CONTROL
+  // runs FIRST and ALONE: it is a full gate, and the fail-fast mutation arms below spawn one
+  // full run each. A parallel batch starves the control under load, so the control owns the
+  // machine before the arms start. The mutation arms then run in parallel; --fail-fast stops a
+  // caught arm at its first FAIL.
   const tmp = mkdtempSync(join(tmpdir(), "check-gh-tools-st-"));
   const stageCopy = (name, file, text) => {
     const dir = join(tmp, String(name).replace(/[^a-z0-9]+/gi, "-"));
@@ -943,7 +942,7 @@ try {
   r = await cli(["issue", "--repo", "acme/widget", "--title", "t", "--category", "category:runtime", "--type", "type:fix", "--basis", "basis:debt", "--remedy", "x", "--cited", "none", "--non-blocking", "--dry-run", ...rcaArgs, ...idArgs]);
   expect(r.code === 0 && r.out.includes("### Basis\n\nbasis:debt"), "issue accepts basis:debt without a citation");
   r = await cli(["issue", "--repo", "acme/widget", "--title", "t", "--category", "category:runtime", "--type", "type:fix", "--basis", "basis:design", "--remedy", "x", "--cited", "none", "--non-blocking", "--dry-run", ...rcaArgs, ...idArgs]);
-  expect(r.code === 0 && r.out.includes("### Basis\n\nbasis:design"), "the retired basis is citation-free in the CLI (the label's absence is the filing gate)");
+  expect(r.code === 0 && r.out.includes("### Basis\n\nbasis:design"), "the design-basis value is citation-free in the CLI (the label's absence is the filing gate)");
   r = await cli(["issue", "--repo", "acme/widget", "--title", "t", "--category", "category:governance", "--type", "type:fix", "--basis", "basis:rulebook", "--remedy", "x", "--cited", "none", "--non-blocking", ...rcaArgs, ...idArgs]);
   expect(r.code === 5 && /--basis basis:rulebook needs --cited to name an AGENTS.md rule or mandate, or a skill/.test(r.err), "issue refuses basis:rulebook that cites no rule (exit 5)");
 
