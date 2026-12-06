@@ -437,6 +437,7 @@ self-test:
       # cannot drift (C4).
       - run: self-test ff-evidence + ff-body + sync-dispatcher + init-submodules + measure-clone
         command: bash scripts/self-test.sh
+        timeout: 5m
         context: [runtime]
 
 # -----------------------------------------------------------------------------
@@ -794,6 +795,7 @@ verify:
         context: [runtime]
       - check: the umbrella's own committed builders pass their self-tests — the set the commit gate runs, owned by scripts/self-test.sh
         command: bash scripts/self-test.sh
+        timeout: 5m
         context: [runtime]
       - check: the commit gate decides by CHANGE CLASS and runs each leg EXACTLY ONCE — the pin check only when the diff touches one of the pin contract's commit-carried inputs (a gitlink, the manifest charly.yml, the declared path set .gitmodules), the skip visible, the missing binary loud, and the index the commit carries read (fixtures)
         command: node scripts/check-pre-commit-gate.mjs
@@ -810,10 +812,17 @@ verify:
       - check: the ONE GitHub watcher and coordination toolset (scripts/gh/) — the verdict contract, a REST re-run firing VERDICT (opencharly/marketplace#628), the CLI's exit codes and lock against a local GitHub, and the OpenCode binding (opencharly/opencharly#1140)
         command: node scripts/check-gh-tools.mjs
         context: [runtime]
+        timeout: 10m
       - check: the gh-tools gate discriminates — each mutation of the toolset turns it RED
         command: node scripts/check-gh-tools.mjs --self-test
         context: [runtime]
         timeout: 10m
+      - check: HIVE.cue vets, both fixtures behave, and its vocabularies equal the implementation's — the hive gate the `hive-check` task also runs
+        command: node scripts/check-hive.mjs
+        context: [runtime]
+      - check: the hive gate discriminates — its drift and fixture self-test arms fire
+        command: node scripts/check-hive.mjs --self-test
+        context: [runtime]
       - check: the PR-watch plugin's pure logic + its shipped (uncommented) SDK delivery primitives
         command: node scripts/check-pr-watch.mjs
         context: [runtime]
@@ -890,6 +899,28 @@ design-check:
       - check: the six design controls pass on THIS tree
         command: bash scripts/design-check.sh
         timeout: 30m
+        context: [runtime]
+
+# -----------------------------------------------------------------------------
+# hive-check — the gate of HIVE.md and HIVE.cue.
+#
+# HIVE.cue is the machine shape of the coordination message, the work item, the thread, the
+# work order, the work classes, the watch events and the binding capabilities. The gate proves
+# that it vets with the pinned CUE toolchain, that its fixtures hold in both directions, and
+# that its vocabularies still EQUAL the implementation's (coord.ts, owned.ts, watch.ts) — a
+# drifted copy is the defect the gate exists to catch. --self-test proves the drift and fixture
+# arms can fail. The step delegates and adds no logic: scripts/check-hive.mjs owns the checks.
+# -----------------------------------------------------------------------------
+hive-check:
+  task:
+    description: Prove HIVE.cue vets, its fixtures hold, and its vocabularies still equal the implementation's (coord.ts, owned.ts, watch.ts), then self-test the gate
+    dir: .
+    plan:
+      - check: HIVE.cue vets, both fixtures behave, and the vocabularies equal the implementation's
+        command: node scripts/check-hive.mjs
+        context: [runtime]
+      - check: the drift and fixture self-test arms fire
+        command: node scripts/check-hive.mjs --self-test
         context: [runtime]
 
 # -----------------------------------------------------------------------------
