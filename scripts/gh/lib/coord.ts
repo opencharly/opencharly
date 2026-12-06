@@ -226,6 +226,11 @@ export function parseVerb(body: string): string {
  */
 export function harnessSession(env: Record<string, string | undefined>): { harness: string; session: string } {
   if (env.COORD_HARNESS && env.COORD_SESSION) return { harness: env.COORD_HARNESS, session: env.COORD_SESSION };
+  // A pi process exports its own session to the shell tools. It must win over an inherited
+  // CLAUDE_CODE_SESSION_ID/DSH_SESSION_ID: a pi child spawned by another harness otherwise
+  // attributes its footer, owned set and inbox to its parent (opencharly/opencharly#1549).
+  if ((env.PI_CODING_AGENT === "true" || env.AI_AGENT === "pi") && env.PI_SESSION_ID)
+    return { harness: "pi", session: env.PI_SESSION_ID };
   if (env.CLAUDE_CODE_SESSION_ID) return { harness: "Claude Code", session: env.CLAUDE_CODE_SESSION_ID };
   if (env.DSH_SESSION_ID) return { harness: "DeepSeek Harness", session: env.DSH_SESSION_ID };
   return { harness: "", session: "" };
@@ -258,10 +263,57 @@ export function resolveIdentity(
     agent: pick(args.agent, env.COORD_AGENT, conf.agent),
     session,
     harness,
-    model: pick(args.model, env.COORD_MODEL, conf.model),
+    // A pi session's model is exported to its shell tools; use it when no explicit model is
+    // named, so the `Assisted-by:` line carries the model that actually ran (not a guess).
+    model: pick(
+      args.model,
+      env.COORD_MODEL,
+      env.PI_CODING_AGENT === "true" || env.AI_AGENT === "pi" ? env.PI_MODEL : undefined,
+      conf.model,
+    ),
     confidence: pick(args.confidence, env.COORD_CONFIDENCE, conf.confidence),
     parent: pick(args.parent, env.COORD_PARENT, conf.parent) || undefined,
   };
+}
+
+/** What may name a session's work slug, and what may not. */
+export interface AgentSources {
+  /** `--agent` on the command line — the session's own word. */
+  arg?: string;
+  /** The slug this harness session registered earlier, keyed by its session id. */
+  recorded?: string;
+  /** `COORD_AGENT` from the process environment. */
+  env?: string;
+  /**
+   * The slug a PROJECT-SCOPED settings file pins for every session rooted at that directory.
+   * It is never an identity: it is the checkout's default, and a session that inherits it
+   * answers for whichever session happened to write it.
+   */
+  projectDefault?: string;
+}
+
+/**
+ * The session's work slug, or `""` when it has none.
+ *
+ * The slug is the session's OWN word, so it is resolved in that order: the flag, then the
+ * record this session registered, then the process environment. The one entry that is never
+ * used as an identity is the checkout-wide default a project settings file pins — inheriting it
+ * is what makes two sessions on one checkout answer for each other.
+ */
+export function resolveAgent(s: AgentSources): string {
+  const pick = (...vals: Array<string | undefined>) => vals.find((v) => typeof v === "string" && v !== "") ?? "";
+  if (s.arg) return s.arg;
+  if (s.recorded) return s.recorded;
+  const fromEnv = pick(s.env);
+  if (fromEnv && fromEnv !== s.projectDefault) return fromEnv;
+  return "";
+}
+
+/** True when the only slug on offer is the checkout's pinned default, which no session may inherit. */
+export function inheritedDefaultAgent(s: AgentSources): string {
+  if (s.arg || s.recorded) return "";
+  const fromEnv = s.env ?? "";
+  return fromEnv && fromEnv === s.projectDefault ? fromEnv : "";
 }
 
 /**

@@ -54,6 +54,10 @@
 //  10. The DSH arm's .dsh/skills farm IS its derivation from the corpus
 //      (scripts/sync-skill-bindings.mjs --only farm), every entry is a
 //      symlink, and the README signpost is present.               [discriminating]
+//  14. .pi/settings.json registers EXACTLY the committed extensions and its
+//      marketplace package pin is the corpus tag this tree pins.  [discriminating]
+//  15. The pi worker surface exists: .pi/SUBAGENT.md (the headless contract)
+//      and scripts/pi-worker.mjs passing --approve.               [discriminating]
 //
 // Usage:
 //   node scripts/check-harness-config.mjs                 # check this tree
@@ -171,12 +175,14 @@ if (argv.includes("--self-test")) {
     ".codex/config.toml",
     ".pi/watch.items",
     ".pi/extensions/watch.ts",
-    ".pi/extensions/footer.ts",
+    ".pi/extensions/subagent.ts",
+    ".pi/SUBAGENT.md",
     ".pi/extensions/question.ts",
     ".pi/extensions/github-pr-status.ts",
     ".opencode/package.json",
     ".opencode/agent",
     ".pi/extensions/charly-gates.ts",
+    "scripts/pi-worker.mjs",
     ".dsh/skills",
     ".dsh/watch.items",
     ".dsh/README.md",
@@ -336,7 +342,9 @@ if (argv.includes("--self-test")) {
     ["opencode.json", (p) => { const o = JSON.parse(readFileSync(p, "utf8")); o.instructions = [".opencode/instructions.md"]; writeFileSync(p, JSON.stringify(o)); }, "injects SOUL.md for opencode", "7 (opencode arm)"],
     [".pi/extensions/charly-gates.ts", (p) => writeFileSync(p, readFileSync(p, "utf8").replace(/readSoul/g, "__soul_removed__")), "injects the SOUL.md identity", "7 (pi arm)"],
     [".pi/watch.items", (p) => rmSync(p), "(the pi watch binding) exists", "8 (pi arm — a harness with no watch binding must FAIL)"],
-    [".pi/settings.json", (p) => { const s = JSON.parse(readFileSync(p, "utf8")); s.extensions = s.extensions.filter((e) => !e.includes("footer")); writeFileSync(p, JSON.stringify(s)); }, "registers EXACTLY the committed .pi/extensions", "14 (registration — a dropped extension silently removes a tool AGENTS.md routes work through)"],
+    [".pi/settings.json", (p) => { const s = JSON.parse(readFileSync(p, "utf8")); s.extensions = s.extensions.filter((e) => !e.includes("subagent")); writeFileSync(p, JSON.stringify(s)); }, "registers EXACTLY the committed .pi/extensions", "14 (registration — a dropped extension silently removes a tool AGENTS.md routes work through)"],
+    [".pi/SUBAGENT.md", (p) => rmSync(p), ".pi/SUBAGENT.md exists", "15 (a headless worker without its contract)"],
+    ["scripts/pi-worker.mjs", (p) => writeFileSync(p, readFileSync(p, "utf8").replace(/"--approve", /, "")), "passes --approve", "15 (a worker that is not charly)"],
     [".pi/settings.json", (p) => { const s = JSON.parse(readFileSync(p, "utf8")); s.packages = s.packages.map((x) => String(x).replace(/@v[0-9.]+$/, "@v1999.001.0001")); writeFileSync(p, JSON.stringify(s)); }, "marketplace package pin matches the corpus this tree pins", "14 (currency — the pin the pi package resolves must be the corpus THIS tree carries; the staged corpus is tagged at the real pin, so this is the drift the check exists for)"],
     // Check 9 has TWO arms that catch different defects, so it needs two mutations.
     // (a) INVARIANT: a row pointing at a skill that does not exist (a dangling
@@ -466,6 +474,7 @@ for (const p of [
   ".claude/settings.json",
   "opencode.json",
   ".opencode/package.json",
+  ".pi/settings.json",
 ]) {
   const t = read(p);
   if (t === null) {
@@ -747,8 +756,8 @@ ok(existsSync(join(root, ".dsh/watch.items")), ".dsh/watch.items (the DSH watch 
 //
 //       (a) REGISTRATION. The extensions it declares must be EXACTLY the extensions committed
 //           in `.pi/extensions/`. AGENTS.md routes work through `charly_load_skills`,
-//           `charly_worktree_create`/`_remove`, `gh_pr_status`, `watch_arm`, `question` and
-//           `coord_footer`; dropping one line here removes a tool the rulebook depends on,
+//           `charly_worktree_create`/`_remove`, `gh_pr_status`, `watch_arm`, `question` and the
+//           subagent contract; dropping one line here removes a tool the rulebook depends on,
 //           silently, with no other symptom — `check-pi-gates.mjs` loads an extension directly
 //           and never reads `settings.json`, so the file stays green while pi never loads it.
 //
@@ -801,6 +810,18 @@ ok(existsSync(join(root, ".dsh/watch.items")), ".dsh/watch.items (the DSH watch 
       );
     }
   }
+}
+
+// 15. The pi WORKER surface. The headless contract and the one-shot wrapper are what make a
+//     delegated `pi -p` child charly; a missing contract or a wrapper without `--approve` is a
+//     silent capability loss (S1/S5 in the discovery record).
+{
+  ok(existsSync(join(root, ".pi/SUBAGENT.md")), ".pi/SUBAGENT.md exists (the headless worker contract)");
+  const worker = read("scripts/pi-worker.mjs");
+  ok(
+    worker !== null && worker.includes('"--approve"'),
+    "scripts/pi-worker.mjs passes --approve (a bare pi -p skips .pi, the gates and the skill corpus)",
+  );
 }
 
 if (failures > 0) {
