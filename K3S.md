@@ -5,15 +5,18 @@ with crun as the runtime family and krun for microVM pods — plus a tested back
 procedure for the whole cluster.
 
 This is one of charly's host references. It is for whoever prepares a host for charly's
-containerd substrate; "you" on this page is that reader. [IMAGES.md](IMAGES.md) specifies the
+containerd substrate; "you" on this page is that reader. [IMAGE.md](IMAGE.md) specifies the
 images that prepare such a host. The measurements on this page come from two machines, the
 **measured hosts**: the **btrfs host** and the **XFS host**, with the filesystem layouts of
-CONTAINERD.md §12 and §13.
+CONTAINERD.md `CTR-BTRFS` and CONTAINERD.md `CTR-XFS`.
+
+Every section of this page carries an ID — `K3S-<AREA>` for a section, `K3S-<AREA>-<n>` for one
+inside it. An ID is never reused or renumbered; cite a section by its ID, never by its place.
 
 Baseline: k3s ≥ 1.30 (tested 1.36.5+k3s1), containerd ≥ 2.3 with the CRI config from
 CONTAINERD.md, cgroup v2, systemd, crun/krun.
 
-## 1. Design
+## K3S-ARCH — Design
 
 - **One daemon.** k3s does not start its bundled containerd; `container-runtime-endpoint`
   points it at the shared `/run/containerd/containerd.sock`. Both workloads share one image
@@ -31,9 +34,9 @@ are therefore outside what a pod can use:
   shares; the rootless instance has no such namespace. Everything in this file is
   therefore a rootful-daemon story.
 - **CRIU checkpoints are a nerdctl surface, not a CRI one.** The CRI plugin exposes no
-  checkpoint operation, so `nerdctl checkpoint create` (CONTAINERD.md §10) is the way to
+  checkpoint operation, so `nerdctl checkpoint create` (CONTAINERD.md `CTR-STATE`) is the way to
   take a process checkpoint. Against a **rootless** daemon that command is blocked
-  (CONTAINERD.md §10, "The rootless instance cannot checkpoint") — but that is
+  (CONTAINERD.md `CTR-STATE`, "The rootless instance cannot checkpoint") — but that is
   containerd's own checkpoint path, **not** a statement that rootless cannot checkpoint.
   Two configurations do, without a rootful daemon: a rootless **krun** container runs CRIU
   **inside the guest**, where the guest kernel's root performs the dump and the host sees
@@ -41,16 +44,16 @@ are therefore outside what a pod can use:
   `seccomp=unconfined` plus the three capabilities (`SYS_ADMIN`, `SYS_PTRACE`,
   `CHECKPOINT_RESTORE`) and `criu --unprivileged`, at a weaker isolation. Do not read this
   file's rootful framing as a prohibition on rootless process state. A pod's filesystem
-  snapshot is a different thing entirely and is covered by §6.6 and §10 below.
+  snapshot is a different thing entirely and is covered by `K3S-BACKUP-6` and `K3S-SNAP`.
 
 krun's own device model, and the `krun.*` annotations a pod can carry, are in LIBKRUN.md
-(§1 and §6).
+(LIBKRUN.md `KRUN-DEV` and LIBKRUN.md `KRUN-ANNOT`).
 
-## 2. Configuration
+## K3S-CONF — Configuration
 
-### 2.1 containerd (CRI)
+### K3S-CONF-1 — containerd (CRI)
 
-The CRI side of `/etc/containerd/config.toml` is exactly the block in CONTAINERD.md §3.1
+The CRI side of `/etc/containerd/config.toml` is exactly the block in CONTAINERD.md `CTR-ROOTFUL-1`
 (the `io.containerd.cri.v1.runtime` plugin: CNI dirs, `crun` default, `crun`/`krun`
 handlers). k3s-specific are the two CNI keys:
 
@@ -63,7 +66,7 @@ handlers). k3s-specific are the two CNI keys:
 They are required: k3s writes its flannel conflist and CNI binaries under its own data dir,
 which stock containerd does not read. Without them pods start but have no network.
 
-### 2.2 k3s
+### K3S-CONF-2 — k3s
 
 `/etc/rancher/k3s/config.yaml`:
 
@@ -74,9 +77,9 @@ container-runtime-endpoint: unix:///run/containerd/containerd.sock
 `https-listen-port: 6444` only if 6443 is taken. `kubelet-arg: cgroup-driver=systemd` is not
 needed: k3s takes the driver from the CRI runtime.
 
-### 2.3 Start order
+### K3S-CONF-3 — Start order
 
-1. containerd configured and running (CONTAINERD.md §3.1).
+1. containerd configured and running (CONTAINERD.md `CTR-ROOTFUL-1`).
 2. k3s installed/started: `curl -sfL https://get.k3s.io | sh -` (write the config first — the
    installer starts k3s immediately).
 3. After any containerd runtime-handler change: `sudo systemctl restart k3s`.
@@ -86,18 +89,18 @@ stock `runc`/`cgroupfs` at that moment, kubelet latches `cgroupfs` and every cru
 fails with `bpf pin to '/sys/fs/bpf/crun/kubepods/...': No such file or directory`. Restarting
 k3s after the containerd config is in place gives `systemd` and flat scopes.
 
-## 3. Runtime selection
+## K3S-RUNTIME — Runtime selection
 
 | Pod | Runtime | How |
 |---|---|---|
 | default | crun (CRI default handler) | no `runtimeClassName` |
 | microVM | krun | RuntimeClass `krun` + `runtimeClassName: krun` |
 
-Create the RuntimeClass once, exactly as in CONTAINERD.md §5.2 (`kind: RuntimeClass`,
+Create the RuntimeClass once, exactly as in CONTAINERD.md `CTR-RUNTIME-2` (`kind: RuntimeClass`,
 `metadata.name: krun`, `handler: krun`). `krun.*` annotations on a pod reach the VM because the handler declares
 `pod_annotations = ["krun.*"]` (e.g. `krun.ram_mib: "512"`).
 
-## 4. Verification
+## K3S-VERIFY — Verification
 
 ```sh
 # k3s writes the kubeconfig root-only; copy it for your user once
@@ -110,7 +113,7 @@ kubectl get nodes -o wide          # Ready, containerd://2.x
 ```
 
 `kubectl` is a standalone binary (measured: v1.37.1) and reads `~/.kube/config` by default;
-the export above (or `--kubeconfig`) is what points it at the k3s copy.
+the `KUBECONFIG` export (or `--kubeconfig`) is what points it at the k3s copy.
 
 ```sh
 # pods run crun: kernel is the host kernel
@@ -134,7 +137,7 @@ kubectl logs net && kubectl delete pod net
 sudo nerdctl -n k8s.io ps
 ```
 
-## 5. Image handling
+## K3S-IMAGE — Image handling
 
 Because the image store is shared, images built or loaded with nerdctl are visible to k3s:
 
@@ -148,9 +151,9 @@ k3s does **not** import airgap images when containerd is external — load them 
 (`sudo nerdctl -n k8s.io load -i k3s-airgap-images-<arch>.tar.zst`). No `--address` is needed
 because the external containerd is at its default socket.
 
-## 6. Backup and restore
+## K3S-BACKUP — Backup and restore
 
-### 6.1 What the cluster state consists of
+### K3S-BACKUP-1 — What the cluster state consists of
 
 | Part | Location | In the cluster backup? |
 |---|---|---|
@@ -168,7 +171,7 @@ CLI parses `config.yaml` but skips the k3s-only keys it does not know with an
 `Unknown flag --container-runtime-endpoint found in config.yaml, skipping` warning
 (`https-listen-port` likewise), so with a custom port it defaults to `127.0.0.1:6443`.
 
-### 6.2 Backup
+### K3S-BACKUP-2 — Backup
 
 Online, consistent, no downtime (create the destination first — `sqlite3 .backup` does not
 create directories):
@@ -185,7 +188,7 @@ sudo tar czf /backup/storage.tar.gz -C /var/lib/rancher/k3s storage
 The `storage` directory is created by the local-path provisioner with the first PVC; on a
 fresh cluster `mkdir -p` is a no-op and the tar then produces a valid empty archive.
 
-The restore checks below use a `backup-test` workload; create it before taking the backup:
+The restore checks use a `backup-test` workload; create it before taking the backup:
 
 ```sh
 kubectl create ns backup-test
@@ -212,12 +215,12 @@ kubectl -n backup-test exec writer -- cat /data/file     # spike-data
 
 Offline alternative (stop k3s first, then copy `.../server/db/` as a directory). A full
 datadir tar (`/var/lib/rancher/k3s` + `/etc/rancher/k3s`) is a valid belt-and-braces copy, but
-the DB copy above is the part that matters for a datastore restore.
+the datastore DB copy is the part that matters for a datastore restore.
 
 Keep the token with the backup: a snapshot/DB restored with a different token cannot decrypt
 the confidential data inside it.
 
-### 6.3 Restore — logical (objects deleted or corrupted)
+### K3S-BACKUP-3 — Restore — logical (objects deleted or corrupted)
 
 ```sh
 sudo systemctl stop k3s
@@ -230,7 +233,7 @@ sudo systemctl start k3s
 Measured: a deleted namespace came back `Active` with its deployment, pods, service and PVC
 after the restart; the PVC content was untouched (the datadir was intact).
 
-### 6.4 Restore — full data-dir loss
+### K3S-BACKUP-4 — Restore — full data-dir loss
 
 ```sh
 sudo systemctl stop k3s
@@ -263,7 +266,7 @@ disk. Delete and re-apply those pods:
 
 ```sh
 kubectl -n backup-test delete pod writer
-kubectl apply -f writer.yaml        # or re-apply the manifest above
+kubectl apply -f writer.yaml        # or re-apply the writer manifest
 kubectl -n backup-test exec writer -- cat /data/file     # spike-data
 ```
 
@@ -283,7 +286,7 @@ systemd restarts it (`Restart=always`), and the new instance watches the recreat
 deliberately — `sudo systemctl restart containerd` after moving the datadir — instead of
 relying on the crash-and-restart.
 
-### 6.5 Measured backup/restore log
+### K3S-BACKUP-5 — Measured backup/restore log
 
 ```
 # backup
@@ -307,12 +310,12 @@ getent hosts kubernetes.default.svc.cluster.local    → 10.43.0.1
 nerdctl -n k8s.io ps                                 → k8s://backup-test/... Up
 ```
 
-### 6.6 Instant snapshot and revert
+### K3S-BACKUP-6 — Instant snapshot and revert
 
-Instant same-host snapshot and revert is in §10 (BTRFS: §8 setup; XFS: §9 facts). The DB
-backup of §6.2 remains the portable path.
+Instant same-host snapshot and revert is in `K3S-SNAP` (BTRFS: `K3S-BTRFS` setup; XFS: `K3S-XFS` facts). The DB
+backup of `K3S-BACKUP-2` remains the portable path.
 
-## 7. Operating notes
+## K3S-OPS — Operating notes
 
 - Restart safety: `systemctl restart containerd` does not stop k3s pods (shims hold them);
   `systemctl restart k3s` does restart kubelet and reschedules containers.
@@ -322,12 +325,12 @@ backup of §6.2 remains the portable path.
 - k3s's `metrics-server` logs transient endpoint errors during startup; they settle once the
   pod is Ready.
 
-## 8. BTRFS: datadir setup
+## K3S-BTRFS — BTRFS: datadir setup
 
 The k3s data dir — objects (SQLite), token, TLS, and the local-path volumes under `storage/`
-— must be a btrfs subvolume to use the O(1) snapshot/revert of §10. **This setup is
-optional**: k3s itself uses the generic overlayfs snapshotter (§11) on both measured hosts; the
-subvolume only enables the datadir snapshot of §10.1. One-time setup:
+— must be a btrfs subvolume to use the O(1) snapshot/revert of `K3S-SNAP`. **This setup is
+optional**: k3s itself uses the generic overlayfs snapshotter (`K3S-SNAPSHOTTER`) on both measured hosts; the
+subvolume only enables the datadir snapshot of `K3S-SNAP-1`. One-time setup:
 
 ```sh
 sudo btrfs subvolume show /var/lib/rancher/k3s        # fails: not a subvolume
@@ -345,25 +348,25 @@ sudo rm -rf /var/lib/rancher/k3s.plain
   nested child as an empty directory), so a separate `storage` subvolume would be excluded
   from the datadir snapshot and would need its own snapshot pair.
 - The datadir snapshot is atomic at the subvolume level and can be taken while k3s runs; the
-  revert needs k3s stopped (§10).
-- The containerd side of the same layout is CONTAINERD.md §12.
+  revert needs k3s stopped (`K3S-SNAP`).
+- The containerd side of the same layout is CONTAINERD.md `CTR-BTRFS`.
 
-## 9. XFS: datadir on the single XFS root
+## K3S-XFS — XFS: datadir on the single XFS root
 
 On the XFS host the data dir is a plain directory on the single XFS root
-(CONTAINERD.md §13) — no subvolume, no extra device, and no filesystem snapshot primitive.
-XFS reflink copies are the snapshot primitive (§10).
+(CONTAINERD.md `CTR-XFS`) — no subvolume, no extra device, and no filesystem snapshot primitive.
+XFS reflink copies are the snapshot primitive (`K3S-SNAP`).
 
 Measured on the XFS host (`reflink=1`, `ftype=1`): the same
 `/etc/rancher/k3s/config.yaml` works unchanged, and the cluster runs with the external
-containerd exactly as in §2–§4.
+containerd exactly as in `K3S-CONF` to `K3S-VERIFY`.
 
-## 10. Snapshot and revert
+## K3S-SNAP — Snapshot and revert
 
 Cluster-level snapshot and revert, tested on both measured hosts. The portable path remains the
-§6.2 backup/restore.
+`K3S-BACKUP-2` backup/restore.
 
-### 10.1 BTRFS
+### K3S-SNAP-1 — BTRFS
 
 Snapshot (live, atomic at the subvolume level):
 
@@ -379,7 +382,7 @@ Make a change, then revert:
 sudo systemctl stop k3s
 sudo mv /var/lib/rancher/k3s /var/lib/rancher/k3s.cur
 sudo btrfs subvolume snapshot /var/lib/rancher/k3s.snap-<stamp> /var/lib/rancher/k3s
-sudo systemctl restart containerd                     # same CNI-watch rule as §6.4
+sudo systemctl restart containerd                     # same CNI-watch rule as `K3S-BACKUP-4`
 sudo systemctl start k3s
 
 # verify, then clean up
@@ -389,7 +392,7 @@ sudo btrfs subvolume delete /var/lib/rancher/k3s.cur
 Measured: a namespace created after the snapshot was gone after the revert, the node came
 back `Ready`, and the workload pods were running again.
 
-### 10.2 XFS
+### K3S-SNAP-2 — XFS
 
 ```sh
 sudo systemctl stop k3s
@@ -401,7 +404,7 @@ sudo systemctl start k3s
 sudo systemctl stop k3s
 sudo mv /var/lib/rancher/k3s /var/lib/rancher/k3s.cur
 sudo mv /var/lib/rancher/k3s.snap-<stamp> /var/lib/rancher/k3s
-sudo systemctl restart containerd      # its CNI watch followed the moved dir (§6.4)
+sudo systemctl restart containerd      # its CNI watch followed the moved dir (`K3S-BACKUP-4`)
 sudo systemctl start k3s
 sudo rm -rf /var/lib/rancher/k3s.cur
 ```
@@ -409,17 +412,17 @@ sudo rm -rf /var/lib/rancher/k3s.cur
 Measured on the XFS host: the copy took 0.07 s; a namespace created after the snapshot
 was gone after the revert, the node came back `Ready`, and the system pods were running.
 
-### 10.3 Common
+### K3S-SNAP-3 — Common
 
 - The snapshot includes the cluster CA and admin credentials, so kubeconfigs keep working
   after the revert (measured).
-- Restart containerd after the swap (§6.4).
-- The snapshot is only as durable as the disk; for off-host backups use the §6.2
+- Restart containerd after the swap (`K3S-BACKUP-4`).
+- The snapshot is only as durable as the disk; for off-host backups use the `K3S-BACKUP-2`
   `sqlite3 .backup` + `storage.tar.gz` pair.
-- The destructive §10.1/§10.2 procedures were executed on the measured hosts on their keeper's
+- The destructive `K3S-SNAP-1`/`K3S-SNAP-2` procedures were executed on the measured hosts on their keeper's
   explicit direction, not on a `disposable: true` target.
 
-## 11. Containerd snapshotters
+## K3S-SNAPSHOTTER — Containerd snapshotters
 
 k3s does not select a snapshotter: the CRI plugin uses containerd's default, `overlayfs`. The
 cluster therefore runs on the generic overlayfs snapshotter on both measured hosts — on btrfs
@@ -439,14 +442,14 @@ XFS host `overlayfs ok` and `btrfs skip`.
 
 Snapshot and revert: the snapshotter model and the per-level recipes — image-level, a
 container's writable layer, the whole store, and the snapshotter-API revert (stop, remove the
-active snapshot, re-prepare from the parent, start) — are CONTAINERD.md §3.3.4. For
+active snapshot, re-prepare from the parent, start) — are CONTAINERD.md `CTR-ROOTFUL-8`. For
 k8s-managed pods the unit of revert is the pod (delete and recreate it); the cluster datadir
-snapshot/revert is §10.
+snapshot/revert is `K3S-SNAP`.
 
-## 12. GPU devices
+## K3S-GPU — GPU devices
 
-The CRI uses the runtime handlers from containerd's config (CONTAINERD.md §3.1): the default is `crun`, and
-the `nvidia` handler is registered by CONTAINERD.md §14.2. k3s ships the RuntimeClasses
+The CRI uses the runtime handlers from containerd's config (CONTAINERD.md `CTR-ROOTFUL-1`): the default is `crun`, and
+the `nvidia` handler is registered by CONTAINERD.md `CTR-GPU-2`. k3s ships the RuntimeClasses
 `nvidia` and `nvidia-experimental`, so a GPU pod needs only the image and the class.
 
 Measured on one of the measured hosts:

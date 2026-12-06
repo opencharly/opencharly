@@ -13,8 +13,8 @@ set -euo pipefail
 # evidence-file assembly exerciseable in-tree (`--self-test`), exactly as
 # `ff-evidence.sh` is.
 #
-# The fast-forward is now run BY HAND (`charly task ff` + a PR); nothing schedules
-# it. BOTH identity lines are therefore caller-supplied — FF_AGENT carries rule 7's
+# The fast-forward is run BY HAND (`charly task ff` + a PR); nothing schedules
+# it. BOTH identity lines are therefore caller-supplied — FF_AGENT carries the
 # `Agent:` line (`` `<slug>` · <Harness> session `<session-id>` ``, the text after `Agent: `
 # in the first line `node scripts/gh/cli.ts footer` prints) and FF_ASSISTED_BY the `Assisted-by:` footer — so the
 # run that opens the PR records its own identity, never a canned one. Rule 7 fixes their
@@ -143,7 +143,7 @@ build_body() {
   # calling run had to add it by hand (measured: opencharly/opencharly#392, and the defect
   # filed as #395). ONE guard, here, before anything is written.
   if [ -z "${FF_AGENT:-}" ]; then
-    echo "::error::FF_AGENT is unset — AGENTS.md rule 7 requires the 'Agent:' session line (work slug, harness and session id) on every agent-authored PR body, directly above the Assisted-by trailer; refusing to emit a body without it" >&2
+    echo "::error::FF_AGENT is unset — the rulebook's *Identity and the verb grammar* requires the 'Agent:' session line (work slug, harness and session id) on every agent-authored PR body, directly above the Assisted-by trailer; refusing to emit a body without it" >&2
     return 1
   fi
 
@@ -206,7 +206,7 @@ build_body() {
     if [ "$RACE_COUNT" -gt 0 ]; then
       echo "**$RACE_COUNT of the $GITLINK_COUNT gitlink row(s) raced**: their repo's default branch advanced"
       echo "while this wave ran, so the staged commit is a strict ANCESTOR of that branch's HEAD and a"
-      echo "DESCENDANT of the pin it replaces. AGENTS.md Part II #3 says a \`behind\` pin is REPORTED, not"
+      echo "DESCENDANT of the pin it replaces. the rulebook's U3 says a \`behind\` pin is REPORTED, not"
       echo "chased; \`charly task ff\` advances it on the next wave."
     else
       echo "No row raced: every staged pin still equals its repo's default-branch HEAD, so the"
@@ -291,7 +291,7 @@ build_body() {
       echo "- **Change class:** ${CLASS}. ${CLASS_DESC}."
     fi
     echo "- **Verification gate:** \`charly task verify\` — the full pinning gate — on"
-    echo "  the final tree, plus the per-pin \`git ls-remote\` default-branch table above (rule 10:"
+    echo "  the final tree, plus the per-pin \`git ls-remote\` default-branch table above (C11:"
     echo "  that IS the gate for a diff that touches one of the pin contract's commit-carried"
     echo "  inputs — a gitlink, the manifest \`charly.yml\`, the declared path set \`.gitmodules\`)."
     echo "- **Attribution tier:** \`${FF_TIER}\` — read from this run's \`Assisted-by\` trailer, so"
@@ -317,7 +317,7 @@ build_body() {
     if [ "$RACE_COUNT" -gt 0 ]; then
       echo "  **$RACE_COUNT row(s) are flagged \`!\`** because that branch moved on during the wave: each is a"
       echo "  strict ANCESTOR of the branch HEAD now and a DESCENDANT of the pin it replaces, so no row pins"
-      echo "  a PR branch and none rolls a pin back. Part II #3 reports a \`behind\` pin; it is never chased."
+      echo "  a PR branch and none rolls a pin back. U3 reports a \`behind\` pin; it is never chased."
     else
       echo "  No row is flagged \`!\`: every staged pin still equals its default-branch HEAD."
     fi
@@ -357,7 +357,7 @@ build_body() {
     echo "This body is emitted by the tested \`scripts/ff-body.sh\`"
     echo "from a manual \`charly task ff\` run; its \`--self-test\` runs in the pre-commit"
     echo "gate. \`FF_AGENT\` carries this run's \`Agent:\` line and \`FF_ASSISTED_BY\` the"
-    echo "trailer beneath it: rule 7's one canonical order, \`Agent:\` first, trailer last."
+    echo "trailer beneath it: the one canonical order of *Identity and the verb grammar*, \`Agent:\` first, trailer last."
     echo
     # BOTH are validated at the top of build_body — ONE guard each, not two — and the
     # Assisted-by trailer stays the FINAL line, with the Agent line directly above it: that
@@ -601,7 +601,7 @@ if [ "${1:-}" = "--self-test" ]; then
     || fail "the Summary must qualify the contract with \"as this run resolved it\""
   grep -qF '**was** its owning repo' "$tmp/body4" \
     || fail "C5 must state the pin contract in the past tense (the head at resolution, not an invariant)"
-  grep -qF 'Part II #3' "$tmp/body4" \
+  grep -qF 'U3 reports a' "$tmp/body4" \
     || fail "C5 must name the rule that reports a behind pin instead of chasing it"
   # AND THE VERB IT NAMES IS THE ONE THE TREE SHIPS. The pin-advance verb was renamed in a hard cutover
   # (opencharly/opencharly#1357); a body that sends its reader to the retired spelling is the C6 miss
@@ -805,7 +805,7 @@ if [ "${1:-}" = "--self-test" ]; then
   grep -q 'below the fleet-scale floor' "$tmp/err-fleet" \
     || fail "the floor guard must name the floor, on stderr"
 
-  echo "ff-body: self-test OK (fleet-scale BODY — the umbrella's live submodule count, read from .gitmodules — carries the COMPLETE compact evidence table — every path named, no elision — and stays under the ${PR_BODY_CAP_BYTES}-byte cap; the caller's evidence file keeps a convenience copy; neither names a CI run artifact; small input names its paths with no elision; the producer excerpt is verbatim for BOTH the historical per-pin form and the CURRENT summary shape (pinned N pin_map entr(y|ies) (…; P moved) after rolling R leaf submodule(s) to their default-branch HEAD (RM moved) and advancing A leaf pin(s) in the index (AM moved); T pin(s) moved); the body carries the four required sections, the Change classification's change class + verification gate + attribution tier, and rule 7's two-line footer — the Agent: line directly above the italic Assisted-by trailer as the FINAL line, and exactly ONE literal 'Assisted-by:' in the body, so the squash commit carries one attribution trailer; an unset FF_AGENT fails loud, and the Agent: line is shown to TRACK its variable rather than a literal; a trailer with no (tier) fails loud; over-cap trips the hard guard; a .gitmodules with no submodule entry counts as 0 and reaches the floor guard's own message instead of aborting on grep's exit status)"
+  echo "ff-body: self-test OK (fleet-scale BODY — the umbrella's live submodule count, read from .gitmodules — carries the COMPLETE compact evidence table — every path named, no elision — and stays under the ${PR_BODY_CAP_BYTES}-byte cap; the caller's evidence file keeps a convenience copy; neither names a CI run artifact; small input names its paths with no elision; the producer excerpt is verbatim for BOTH the historical per-pin form and the CURRENT summary shape (pinned N pin_map entr(y|ies) (…; P moved) after rolling R leaf submodule(s) to their default-branch HEAD (RM moved) and advancing A leaf pin(s) in the index (AM moved); T pin(s) moved); the body carries the four required sections, the Change classification's change class + verification gate + attribution tier, and the two-line footer of *Identity and the verb grammar* — the Agent: line directly above the italic Assisted-by trailer as the FINAL line, and exactly ONE literal 'Assisted-by:' in the body, so the squash commit carries one attribution trailer; an unset FF_AGENT fails loud, and the Agent: line is shown to TRACK its variable rather than a literal; a trailer with no (tier) fails loud; over-cap trips the hard guard; a .gitmodules with no submodule entry counts as 0 and reaches the floor guard's own message instead of aborting on grep's exit status)"
   exit 0
 fi
 

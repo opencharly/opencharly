@@ -515,7 +515,7 @@ def hooks_installed_gate(repo):
 
     The umbrella's pre-commit and pre-push gates are `hooks/`, armed per clone by
     `charly task hooks` (`git config core.hooksPath hooks`). A clone set up WITHOUT that step
-    (e.g. `init-submodules.sh` and `bootstrap-charly.sh` by hand, the order AGENTS.md Part II #2
+    (e.g. `init-submodules.sh` and `bootstrap-charly.sh` by hand, the order AGENTS.md U2
     states first) committed with NO gate at all, and nothing noticed (opencharly/opencharly#1155).
     The umbrella is recognised by its committed `hooks/pre-commit` beside `.claude/hooks/`.
     """

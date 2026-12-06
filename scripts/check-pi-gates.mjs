@@ -219,8 +219,8 @@ function check() {
 
   // 2. rule-2 paths
   if (/\.claude["'`,\s]*,\s*["'`]worktrees/.test(code) || /join\([^)]*\.claude[^)]*worktrees/.test(code))
-    fail(`uses <umbrella>/.worktrees/<slug>/ (rule 2), not .claude/worktrees`);
-  if (!/\.worktrees/.test(code)) fail(`uses <umbrella>/.worktrees/<slug>/ (rule 2)`);
+    fail(`uses <umbrella>/.worktrees/<slug>/ (U2), not .claude/worktrees`);
+  if (!/\.worktrees/.test(code)) fail(`uses <umbrella>/.worktrees/<slug>/ (U2)`);
   if (!/charly\/bin\/charly/.test(code)) fail(`names the worktree binary charly/bin/charly`);
 
   // 3. registered

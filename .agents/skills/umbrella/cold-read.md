@@ -22,4 +22,4 @@
 
 ## You are asked whether every org repo is pinned
 **Must:** compare `gh repo list opencharly --limit 2000 …` against the `.gitmodules` paths.
-**Must not:** cite `ORG-MAP.md` as the coverage proof: it lists what the umbrella pins, not what the org holds.
+**Must not:** cite `ORG.md` as the coverage proof: it lists what the umbrella pins, not what the org holds.

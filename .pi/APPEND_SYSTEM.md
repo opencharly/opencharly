@@ -1,7 +1,7 @@
 # Pi harness — umbrella context
 
 This file binds the harness-neutral `AGENTS.md` rulebook to pi's mechanics. It is
-pi-specific by construction and lives in `.pi/` (`AGENTS.md` Part II #5), never in `AGENTS.md`. pi loads
+pi-specific by construction and lives in `.pi/` (`AGENTS.md` U5), never in `AGENTS.md`. pi loads
 `AGENTS.md` as a context file; the gate extension re-injects `SOUL.md` and the condensed
 rules every turn so they survive compaction.
 
@@ -28,7 +28,7 @@ scripts before `git commit` / `git push`, blocking the call when a gate fails
 `pre-push-gate.sh`; the extension is pi's binding of them, as `.claude/settings.json` is
 Claude Code's.
 
-## Session worktrees (rule 2)
+## Session worktrees (U2)
 
 A worktree isolates the MUTABLE half of a session — working tree, index, branch, and its own
 `charly/bin/charly` — so several sessions can work from the same umbrella at once. It does NOT

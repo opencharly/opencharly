@@ -2,7 +2,7 @@
 //
 // `existsSync("marketplace")` is the WRONG predicate on this system, and the failure it caused is
 // measured rather than theoretical: `git worktree add` creates the submodule MOUNT POINT, so a session
-// worktree (the layout AGENTS.md Part II rule 2 prescribes for every lane) has `marketplace/` PRESENT
+// worktree (the layout AGENTS.md U2 prescribes for every lane) has `marketplace/` PRESENT
 // and EMPTY. A derivation that accepts that derives ZERO skills and then publishes the result as if it
 // were a state — it emptied the 353-entry `.dsh/skills` farm, reporting `exit=0 done`, while the gate's
 // own arm turned RED on the same tree (opencharly/opencharly#508).
