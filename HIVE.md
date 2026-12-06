@@ -78,7 +78,7 @@ protocol on one platform.
 | **Assignment** | at most the item's owner, set and cleared with the item |
 | **Thread** | append-only, one stable total order per item, every message carrying its author |
 | **Author identity** | carried in the footer, so the platform account decides nothing |
-| **Discovery** | list open items carrying every label of a combination |
+| **Discovery** | list open items carrying every label of a combination, and narrow that list to the items whose `requires:` set the member's declared capabilities satisfy |
 | **Wait** | a blocking wait for new messages on the watch set, with a poll floor, a backoff while the platform's rate limit is low, and a distinct rate-limit signal |
 | **Idempotence** | a retried append does not post the message twice |
 
@@ -187,6 +187,14 @@ round, never copied into a plan; the classes are `READY`, `CLAIMED`, `STALE-CLAI
   rulebook, the validator, and any gate, hook or permission rule. A session works one only when
   the keeper directs it to.
 
+**Capability matching.** An issue may carry any number of `requires:` values naming the test
+environment its fresh proof needs — the hardware, substrate, engine or VM backend, or host distro
+— with `requires:none` when it was checked and needs nothing. A session declares its own set once
+from `charly doctor --json` (`node scripts/gh/cli.ts profile --from-doctor --write`) or explicitly,
+and narrows the order to the issues whose `requires:` set it satisfies (`worklist --capable`, or
+`--profile <file>`). It takes only those: an issue it cannot prove is not its work, and its final
+`STATUS` names what it left and why.
+
 Each session claims its own item — one cutover's worth, never the list — and works it through
 the hive loop.
 
@@ -197,7 +205,9 @@ starts the others — starts standalone sessions with `charly deploy add` and `c
 terminal launch <runtime> --target <deployment>`, where the runtime is one `charly agent
 runtime list` reports. Each starts with its own slug, worktree, ledger and watcher, and a
 discovery brief: the work order and the commands that print it, never an item chosen for it —
-each session claims its own. A worker delegated inside a session is different: its brief names
+each session claims its own. The brief also names the session's capability profile — how it is
+produced (`node scripts/gh/cli.ts profile --from-doctor`) and where it lives — so the order it
+lists is the one its host can prove. A worker delegated inside a session is different: its brief names
 its one task and the work item it belongs to
 (`.agents/skills/delegation/references/brief.md`).
 
@@ -237,7 +247,8 @@ The reference binding is `scripts/gh`:
 - `lib/github.ts` — the one GitHub client.
 
 Its work items are issues and pull requests, addressed `owner/repo#n`; its labels are the three
-closed axes (`category:`, `type:`, `basis:`); its assignment mirrors ownership; a keeper
+required closed axes (`category:`, `type:`, `basis:`) plus the optional, multi-valued `requires:`
+set; its assignment mirrors ownership; a keeper
 sign-off is a pull-request comment posted by an account in the keeper set, the accounts the
 `AI_REVIEW_MAINTAINER` org variable names. The item form, the labels and the watcher's flags are
 the CLI's own contract, printed by `scripts/gh/cli.ts` and explained by the coordination skill.
