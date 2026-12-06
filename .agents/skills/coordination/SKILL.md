@@ -125,7 +125,6 @@ claim, a block, a reply, a takeover, a sign-off — and before every wait and at
 | The watcher exits 6 | A second watcher of this session holds the lock | `pgrep -fa '^node .*scripts/gh/cli\.ts watch'`; stop the old one, arm one |
 | The watcher exits 7 | A rate limit that names no reset within the hour; one that does is waited out with the watch armed | Re-arm once: the new watch waits out any reset it is told. A second exit 7 in a row is a quota only the keeper controls (`AGENTS.md`, question 6) |
 | A PR was auto-closed at the round limit | The validator's block count reached the repo's limit | `references/takeover.md`, "A closed PR whose work continues" |
-| A `scripts/gh` test passes on CI but fails in a live session | The case inherited a live harness session id, and an earlier `--agent` call recorded a slug against it, so an identity-less case reads that slug's ledger instead of refusing | For that case, clear `COORD_*` and the harness session id, then restore them (`scripts/check-issue-tracker.mjs`) |
 | A rule needs a sign-off | A protected surface changed | `references/sign-off.md`: ask the keeper at once |
 
 ## References
