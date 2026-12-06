@@ -138,7 +138,23 @@ if (mod) {
     // A live session exports its own harness identity; a suite that keeps it judges this
     // session's slug and ledger instead of the identity each case names (harness skill rule 10).
     identity: Object.fromEntries(
-      ["COORD_AGENT", "COORD_HARNESS", "COORD_SESSION", "CLAUDE_CODE_SESSION_ID", "DSH_SESSION_ID"].map((k) => [k, process.env[k]]),
+      [
+        "COORD_AGENT",
+        "COORD_HARNESS",
+        "COORD_SESSION",
+        "CLAUDE_CODE_SESSION_ID",
+        "DSH_SESSION_ID",
+        // The pi harness marker and the session/model it exports to the shell tools. coord.ts
+        // gives the pi identity top precedence, so a suite run inside a pi worker would otherwise
+        // resolve that worker's ledger for the "no slug" case.
+        "PI_CODING_AGENT",
+        "AI_AGENT",
+        "PI_SESSION_ID",
+        "PI_SESSION_FILE",
+        "PI_PROVIDER",
+        "PI_MODEL",
+        "PI_REASONING_LEVEL",
+      ].map((k) => [k, process.env[k]]),
     ),
   };
   process.env.GH_LEDGER_DIR = ledgerDir;
