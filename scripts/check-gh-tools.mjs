@@ -26,10 +26,7 @@
 //          `worklist` classifies a label combination; `closeout` names what a merge still owes.
 //   C. THE OPENCODE BINDING: `coord_footer`, `coord_comment` (dry run and POST) and
 //      `coord_watch` run in-process against the same server.
-//   D. THE FOOTER IS THE LINTER'S SHAPE: the CLI's session line matches
-//      `marketplace/scripts/pr_body_lint.py`'s SESSION_LINE (skipped visibly when the
-//      marketplace checkout is absent).
-//   E. LIVE (LIVE_OPENCODE=1): the REAL `opencode` binary loads the binding with its shared
+//   D. LIVE (LIVE_OPENCODE=1): the REAL `opencode` binary loads the binding with its shared
 //      lib from a throwaway project that has no marketplace checkout, against REAL GitHub:
 //      `coord_watch` returns MERGED for a real PR that merged long ago (read-only), and
 //      `coord_comment` builds a real coordination comment as a DRY RUN — a gate never posts a
@@ -170,12 +167,12 @@ if (argv.includes("--self-test")) {
     ["an obsolete marker is never reported", "scripts/gh/lib/owned.ts", (s) => s.replace('  ["obsolete", /\\bobsolete\\b|\\bno longer (?:needed|exists|supported|applies|relevant)\\b/i],\n', "")],
     ["stale writes a comment", "scripts/gh/cli.ts", (s) => s.replace('  const duplicates = flags.duplicates === "1" ? duplicatePairs(open.threads) : [];', '  await ghJson("/repos/acme/widget/issues/1/comments", { method: "POST", body: {} });\n  const duplicates = flags.duplicates === "1" ? duplicatePairs(open.threads) : [];')],
   ];
-  // Every arm runs the WHOLE gate against its OWN staged copy, and the arms run IN
-  // PARALLEL: each gate run owns its local GitHub (port 0) and its lock directory, so the
-  // runs share nothing. Sequential, eleven 15-second runs outgrew the plan runner's
-  // never-hang bound; parallel, the self-test costs about one run — and with --fail-fast a
-  // caught arm costs only up to its first FAIL (21 parallel full runs measured 109 s, over the
-  // 90 s bound; fail-fast arms 41 s).
+  // Every arm runs the WHOLE gate against its OWN staged copy: each gate run owns its local
+  // GitHub (port 0) and its lock directory, so the runs share nothing. The unmutated CONTROL
+  // runs FIRST and ALONE: it is a full gate, and the fail-fast mutation arms below spawn one
+  // full run each. A parallel batch starves the control under load, so the control owns the
+  // machine before the arms start. The mutation arms then run in parallel; --fail-fast stops a
+  // caught arm at its first FAIL.
   const tmp = mkdtempSync(join(tmpdir(), "check-gh-tools-st-"));
   const stageCopy = (name, file, text) => {
     const dir = join(tmp, String(name).replace(/[^a-z0-9]+/gi, "-"));
@@ -194,10 +191,9 @@ if (argv.includes("--self-test")) {
       const child = spawn(process.execPath, args, { stdio: "ignore" });
       child.on("exit", (code) => done(code));
     });
-  const arms = [["unmutated", null, null], ...mutations];
+  const controlCode = await runGate(stageCopy("unmutated", null, null));
   const results = await Promise.all(
-    arms.map(async ([name, file, mutate]) => {
-      if (!file) return { name, code: await runGate(stageCopy(name, null, null)) };
+    mutations.map(async ([name, file, mutate]) => {
       const mutated = mutate(original.get(file));
       if (mutated === original.get(file)) return { name, applied: false };
       return { name, code: await runGate(stageCopy(name, file, mutated)) };
@@ -205,14 +201,13 @@ if (argv.includes("--self-test")) {
   );
   rmSync(tmp, { recursive: true, force: true });
   let stFails = 0;
+  if (controlCode === 0) console.log("  PASS  the unmutated staged copy is GREEN");
+  else {
+    stFails += 1;
+    console.error("  FAIL  the unmutated staged copy is not green");
+  }
   for (const r of results) {
-    if (r.name === "unmutated") {
-      if (r.code === 0) console.log("  PASS  the unmutated staged copy is GREEN");
-      else {
-        stFails += 1;
-        console.error("  FAIL  the unmutated staged copy is not green");
-      }
-    } else if (r.applied === false) {
+    if (r.applied === false) {
       stFails += 1;
       console.error(`  FAIL  mutation '${r.name}' did not APPLY (its anchor is gone)`);
     } else if (r.code === 0) {
@@ -809,14 +804,14 @@ try {
   // every verb carries what it needs, or the comment is refused before anything is posted
   const refusals = [
     [["handing_over", "acme/widget#1", "--body", "hi"], /HANDING OVER needs --to/, "HANDING OVER without --to"],
-    [["taking_over", "acme/widget#1", "--body", "mine now"], /authority: hand-off \| operator \| window-expired/, "TAKING OVER without its authority"],
+    [["taking_over", "acme/widget#1", "--body", "mine now"], /authority: hand-off \| keeper \| window-expired/, "TAKING OVER without its authority"],
     [["WAITING", "acme/widget#1", "--body", "need the tag"], /WAITING needs --on/, "WAITING without the other thread"],
     [["HOLDING", "acme/widget#1", "--on", "acme/widget#2"], /HOLDING needs a body/, "HOLDING without saying what it holds"],
     [["RESOLVED", "acme/widget#1", "--body", "done"], /RESOLVED needs the merged or superseding PR/, "RESOLVED without the PR"],
     [["STATUS", "acme/widget#1"], /STATUS needs a body/, "STATUS without a body"],
     [["STATUS", "acme/widget#1", "--body", "**To `peer`:** done"], /addresses a session inline/, "a body that addresses a session inline"],
     [["WAITING", "acme/widget#1", "--on", "acme/widget#2", "--body", "need v1"], /WAITING needs --to/, "WAITING without the session it waits for"],
-    [["taking_over", "acme/widget#1", "--body", "authority: operator"], /TAKING OVER needs --to/, "TAKING OVER without the session whose scope it takes"],
+    [["taking_over", "acme/widget#1", "--body", "authority: keeper"], /TAKING OVER needs --to/, "TAKING OVER without the session whose scope it takes"],
     [["STATUS", "acme/widget#1", "--to", "not a slug", "--body", "x"], /is not a slug/, "an addressee that is not a slug"],
     [["WAITING", "acme/widget#1", "--on", "acme/widget#2", "--to", "peer", "--body", "need v1\n\nOther side: acme/widget#2"], /writes an 'Other side:' line/, "a body that writes the Other side: line itself"],
   ];
@@ -825,6 +820,15 @@ try {
     r = await cli(["comment", ...argv, ...idArgs]);
     expect(r.code === 5 && re.test(r.err) && posts.length === before, `comment refuses ${what} and posts nothing (exit 5)`);
   }
+  // The TAKING OVER authority SET, proven by BEHAVIOUR rather than by the message text: an
+  // authority in the set passes end-to-end, and an authority outside it is refused before
+  // anything is posted. The refusal arms above match the message; these two fail if the set
+  // changes.
+  let authBefore = posts.length;
+  r = await cli(["comment", "TAKING OVER", "acme/widget#1", "--to", "peer", "--body", "authority: keeper\nthe scope and why", "--dry-run", ...idArgs]);
+  expect(r.code === 0 && /^TAKING OVER/.test(r.out), "comment ACCEPTS `authority: keeper` on a TAKING OVER (the keeper's word), exit 0");
+  r = await cli(["comment", "TAKING OVER", "acme/widget#1", "--to", "peer", "--body", "authority: operator\nthe scope and why", ...idArgs]);
+  expect(r.code === 5 && posts.length === authBefore, "comment REFUSES `authority: operator`, a word outside the closed set, exit 5, posting nothing");
   // a block is ONE act on BOTH threads, each comment naming the other side
   let pairBefore = posts.length;
   r = await cli(["comment", "WAITING", "acme/widget#1", "--on", "acme/widget#2", "--to", "peer", "--body", "need v1 tagged", ...idArgs]);
@@ -958,10 +962,12 @@ try {
   expect(r.code === 5 && /Validation Failed/.test(r.err), "issue surfaces an API label rejection as exit 5 (never a silent create)");
   r = await cli(["issue", "--repo", "acme/widget", "--title", "t", "--category", "category:runtime", "--type", "type:fix", "--remedy", "x", "--non-blocking", ...rcaArgs, ...idArgs]);
   expect(r.code === 5 && /--basis is required/.test(r.err), "issue refuses without --basis, the third axis (exit 5)");
-  r = await cli(["issue", "--repo", "acme/widget", "--title", "t", "--category", "category:runtime", "--type", "type:fix", "--basis", "basis:design", "--remedy", "x", "--cited", "none", "--non-blocking", ...rcaArgs, ...idArgs]);
-  expect(r.code === 5 && /--basis basis:design needs --cited to name a D-<AREA>-<n> id/.test(r.err), "issue refuses basis:design that cites no design requirement (exit 5)");
-  r = await cli(["issue", "--repo", "acme/widget", "--title", "t", "--category", "category:experience", "--type", "type:fix", "--basis", "basis:design", "--remedy", "x", "--cited", "D-VAL-1", "--non-blocking", "--dry-run", ...rcaArgs, ...idArgs]);
-  expect(r.code === 0 && r.out.includes("### Basis\n\nbasis:design"), "issue accepts basis:design citing a D-id");
+  r = await cli(["issue", "--repo", "acme/widget", "--title", "t", "--category", "category:runtime", "--type", "type:fix", "--basis", "basis:debt", "--remedy", "x", "--cited", "none", "--non-blocking", "--dry-run", ...rcaArgs, ...idArgs]);
+  expect(r.code === 0 && r.out.includes("### Basis\n\nbasis:debt"), "issue accepts basis:debt without a citation");
+  r = await cli(["issue", "--repo", "acme/widget", "--title", "t", "--category", "category:runtime", "--type", "type:fix", "--basis", "basis:design", "--remedy", "x", "--cited", "none", "--non-blocking", "--dry-run", ...rcaArgs, ...idArgs]);
+  expect(r.code === 0 && r.out.includes("### Basis\n\nbasis:design"), "the design-basis value is citation-free in the CLI (the label's absence is the filing gate)");
+  r = await cli(["issue", "--repo", "acme/widget", "--title", "t", "--category", "category:governance", "--type", "type:fix", "--basis", "basis:rulebook", "--remedy", "x", "--cited", "none", "--non-blocking", ...rcaArgs, ...idArgs]);
+  expect(r.code === 5 && /--basis basis:rulebook needs --cited to name an AGENTS.md rule or mandate, or a skill/.test(r.err), "issue refuses basis:rulebook that cites no rule (exit 5)");
 
   // ── B2. what a session owns, derived from GitHub ─────────────────────────────────
   // Threads as GitHub's search returns them. `mine` is the session under test (slug-x /
@@ -1109,7 +1115,7 @@ try {
     node("Issue", 53, { createdAt: "2026-01-04T00:00:00Z", title: "blocked", assignees: ["tester"], comments: [cm(14, `CLAIM\n\nx\n\n${peerF}`), cm(15, `WAITING\n\nneed y\n\n${peerF}`)] }),
   ];
   search = () => wl;
-  r = await cli(["worklist", "--label", "basis:design", "--label", "type:fix"]);
+  r = await cli(["worklist", "--label", "basis:debt", "--label", "type:fix"]);
   const wlLines = r.out.trim().split("\n");
   expect(
     r.code === 0 && wlLines.length === 5 &&
@@ -1120,7 +1126,7 @@ try {
       wlLines[4] === "4 open: 1 ready · 1 claimed · 1 stale-claim · 1 blocked",
     "worklist classifies a work order — ready, claimed, stale-claim, blocked — oldest first, with counts",
   );
-  expect(searches.at(-1) === 'org:opencharly is:issue is:open label:"basis:design" label:"type:fix" sort:created-asc', "worklist asks for the issues carrying ALL the labels");
+  expect(searches.at(-1) === 'org:opencharly is:issue is:open label:"basis:debt" label:"type:fix" sort:created-asc', "worklist asks for the issues carrying ALL the labels");
   r = await cli(["worklist"]);
   expect(r.code === 5 && /at least one --label/.test(r.err), "worklist without a label is refused (exit 5)");
   const many = Object.assign([node("Issue", 60)], { more: true, total: 999 });
@@ -1412,21 +1418,13 @@ try {
   }
   process.env.ALLOW_FAST_POLL = "1";
   scenario = () => ({ run: failed, comments: [blockComment("h1")] });
-  const w = await tools.coord_watch.execute({ items: ["acme/widget#1"], interval: 1, timeout: 5 }, {});
+  // The arm is immediate; the 30s bound is the failure path, sized for the verify's and
+  // the self-test's load. A 5s bound is red under load for a reason unrelated to the test.
+  const w = await tools.coord_watch.execute({ items: ["acme/widget#1"], interval: 1, timeout: 30 }, {});
   expect(/^WAKE {5}acme\/widget#1  state=open  verdict=BLOCK/m.test(w.content), "coord_watch runs the shared engine (a BLOCK at arm wakes)");
   delete process.env.ALLOW_FAST_POLL;
 
-  // ── D. the footer is the linter's shape ──────────────────────────────────────────
-  const lint = join(root, "marketplace/scripts/pr_body_lint.py");
-  if (!existsSync(lint)) {
-    console.log("  SKIP  the footer vs pr_body_lint.py SESSION_LINE: marketplace/ is not checked out (the comparison did not run)");
-  } else {
-    const line = "*Agent: `slug-x` · OpenCode session `ses_x`*";
-    const py = spawnSync("python3", ["-c", "import sys; sys.path.insert(0, sys.argv[1]); from pr_body_lint import SESSION_LINE; sys.exit(0 if SESSION_LINE.fullmatch(sys.argv[2]) else 1)", dirname(lint), line]);
-    expect(py.status === 0, "the footer's session line is the shape pr_body_lint.py's SESSION_LINE accepts");
-  }
-
-  // ── E. LIVE: the REAL opencode binary, the shared lib, REAL GitHub ─────────────────
+  // ── D. LIVE: the REAL opencode binary, the shared lib, REAL GitHub ─────────────────
   // A throwaway project carries `.opencode/plugins/coord.ts` AND `scripts/gh/` (the
   // binding imports the shared lib by relative path) and NO `marketplace/`, so a pass
   // proves the binding depends on no shell script and no submodule pin. The model's

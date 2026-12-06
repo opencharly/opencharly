@@ -16,8 +16,7 @@
  *     *Agent: `<my-slug>` · <Harness> session `<session-id>`*
  *     *Assisted-by: <Harness> <Provider Model> (<confidence>)*
  *
- * The footer's first line is the shape `marketplace/scripts/pr_body_lint.py`'s SESSION_LINE
- * accepts.
+ * The footer's forms are stated once, in the coordination skill's `references/verbs.md`.
  */
 import { ghJson } from "./github.ts";
 import type { Item } from "./watch.ts";
@@ -178,8 +177,8 @@ export function verbProblems(verb: string, c: { body?: string; to?: string[]; on
       break;
     case "TAKING OVER":
       needTo("the session whose scope you take");
-      if (!/authority:\s*(hand-off|operator|window-expired)/i.test(body)) {
-        out.push("TAKING OVER needs 'authority: hand-off | operator | window-expired' in its body");
+      if (!/authority:\s*(hand-off|keeper|window-expired)/i.test(body)) {
+        out.push("TAKING OVER needs 'authority: hand-off | keeper | window-expired' in its body");
       }
       break;
     case "WAITING":
