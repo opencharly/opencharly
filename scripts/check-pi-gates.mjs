@@ -12,7 +12,7 @@
 //
 //   1. FAIL-CLOSED — a gate whose script ERRORS or is ABSENT must BLOCK, never
 //      `continue`. A fail-open wiring is a bypass path (the gate silently does not run).
-//   2. RULE-2 PATHS — the worktree tool must use `<umbrella>/.worktrees/<slug>/`,
+//   2. U2 WORKTREE PATHS — the worktree tool must use `<umbrella>/.worktrees/<slug>/`,
 //      not `.claude/worktrees/`, and name the binary `charly/bin/charly`.
 //   3. REGISTERED — the `tool_call` hook and both gate scripts are present.
 //   4. SOUL INJECTION (#359) — the identity itself is READ from the project-root SOUL.md
@@ -217,7 +217,7 @@ function check() {
     fail(`fails CLOSED when a gate script is ABSENT (the access() miss must block, never continue)`);
   if (!/block:\s*true/.test(code)) fail(`returns a block on a gate failure`);
 
-  // 2. rule-2 paths
+  // 2. U2 worktree paths
   if (/\.claude["'`,\s]*,\s*["'`]worktrees/.test(code) || /join\([^)]*\.claude[^)]*worktrees/.test(code))
     fail(`uses <umbrella>/.worktrees/<slug>/ (U2), not .claude/worktrees`);
   if (!/\.worktrees/.test(code)) fail(`uses <umbrella>/.worktrees/<slug>/ (U2)`);
@@ -301,7 +301,7 @@ function check() {
 
   if (failures === 0)
     ok(
-      `${rel}: fails closed, rule-2 paths, gate wiring + SOUL injection present, ` +
+      `${rel}: fails closed, U2 paths, gate wiring + SOUL injection present, ` +
         `binds every node:fs identifier it calls, ` +
         `and the worktree materializes a scoped module set from the shared object cache, ` +
         `with each materialized module's own nested level`,

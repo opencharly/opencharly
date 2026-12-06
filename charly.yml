@@ -848,7 +848,7 @@ verify:
       - check: the temp-root gate discriminates — a temp-root module with no exit handler, and a gate that leaks, each turn it RED (fixtures)
         command: node scripts/check-temp-root.mjs --self-test
         context: [runtime]
-      - check: the pi gate extension fails CLOSED, uses the rule-2 worktree path, wires both gate scripts, and materializes each materialized module's own nested level (FIRED against a fixture umbrella, and fail-closed)
+      - check: the pi gate extension fails CLOSED, uses the U2 worktree path, wires both gate scripts, and materializes each materialized module's own nested level (FIRED against a fixture umbrella, and fail-closed)
         command: node scripts/check-pi-gates.mjs
         context: [runtime]
       - check: the pi wake binding delegates to the neutral watchers, wakes, re-arms, cleans up, and ships inert + wired

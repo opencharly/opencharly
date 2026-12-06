@@ -206,7 +206,7 @@ build_body() {
     if [ "$RACE_COUNT" -gt 0 ]; then
       echo "**$RACE_COUNT of the $GITLINK_COUNT gitlink row(s) raced**: their repo's default branch advanced"
       echo "while this wave ran, so the staged commit is a strict ANCESTOR of that branch's HEAD and a"
-      echo "DESCENDANT of the pin it replaces. the rulebook's U3 says a \`behind\` pin is REPORTED, not"
+      echo "DESCENDANT of the pin it replaces. The rulebook's U3 says a \`behind\` pin is REPORTED, not"
       echo "chased; \`charly task ff\` advances it on the next wave."
     else
       echo "No row raced: every staged pin still equals its repo's default-branch HEAD, so the"
@@ -720,7 +720,7 @@ if [ "${1:-}" = "--self-test" ]; then
   # trailer. Both halves are asserted — presence alone would pass a body that put the line
   # anywhere, and the adjacency is what the footer contract requires.
   tail -n 2 "$tmp/body" | head -n 1 | grep -qxF '*Agent: `self-test-slug` · Self-test session `00000000-0000-0000-0000-000000000000`*' \
-    || fail "the rule-7 Agent: line must directly precede the Assisted-by trailer"
+    || fail "the Agent: line must directly precede the Assisted-by trailer"
 
   # Every ground-truth rule C0–C12 has its own `## Rulebook compliance` row. The validator
   # demands a line per rule, so a renumbering that leaves a number with no row must fail here
