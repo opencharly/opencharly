@@ -131,9 +131,34 @@ if (mod) {
   const session = "ses_tracker_gate";
   const ctx = { sessionID: session };
   const ledgerDir = join(sandbox, "ledger-store");
-  const prev = { dir: process.env.GH_LEDGER_DIR, api: process.env.GITHUB_API_URL, token: process.env.GITHUB_TOKEN, agent: process.env.COORD_AGENT };
+  const prev = {
+    dir: process.env.GH_LEDGER_DIR,
+    api: process.env.GITHUB_API_URL,
+    token: process.env.GITHUB_TOKEN,
+    // A live session exports its own harness identity; a suite that keeps it judges this
+    // session's slug and ledger instead of the identity each case names (harness skill rule 10).
+    identity: Object.fromEntries(
+      [
+        "COORD_AGENT",
+        "COORD_HARNESS",
+        "COORD_SESSION",
+        "CLAUDE_CODE_SESSION_ID",
+        "DSH_SESSION_ID",
+        // The pi harness marker and the session/model it exports to the shell tools. coord.ts
+        // gives the pi identity top precedence, so a suite run inside a pi worker would otherwise
+        // resolve that worker's ledger for the "no slug" case.
+        "PI_CODING_AGENT",
+        "AI_AGENT",
+        "PI_SESSION_ID",
+        "PI_SESSION_FILE",
+        "PI_PROVIDER",
+        "PI_MODEL",
+        "PI_REASONING_LEVEL",
+      ].map((k) => [k, process.env[k]]),
+    ),
+  };
   process.env.GH_LEDGER_DIR = ledgerDir;
-  delete process.env.COORD_AGENT;
+  for (const k of Object.keys(prev.identity)) delete process.env[k];
 
   const mineF = "*Agent: `gate` · OpenCode session `ses_tracker_gate`*\n*Assisted-by: H (x)*";
   const peerF = "*Agent: `other-slug` · OpenCode session `ses_x`*\n*Assisted-by: H (x)*";
@@ -207,7 +232,11 @@ if (mod) {
     ok(/OK\s+nothing landed by this session is left open/.test(sy.content), `tracker_sync runs the close-out check [${sy.content}]`);
     ok(queries.some((q) => /is:pr is:merged "gate"/.test(q)), "tracker_sync read the merged pull requests that name this session");
   } finally {
-    for (const [k, v] of [["GH_LEDGER_DIR", prev.dir], ["GITHUB_API_URL", prev.api], ["GITHUB_TOKEN", prev.token], ["COORD_AGENT", prev.agent]]) {
+    for (const [k, v] of [["GH_LEDGER_DIR", prev.dir], ["GITHUB_API_URL", prev.api], ["GITHUB_TOKEN", prev.token]]) {
+      if (v === undefined) delete process.env[k];
+      else process.env[k] = v;
+    }
+    for (const [k, v] of Object.entries(prev.identity)) {
       if (v === undefined) delete process.env[k];
       else process.env[k] = v;
     }

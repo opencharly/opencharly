@@ -18,8 +18,35 @@ startup warnings (`pi --approve`).
 | `extensions/watch.ts` | The wake binding: arms the ONE watcher (`node scripts/gh/cli.ts watch` from `.pi/watch.items`, `scripts/check-bed-watch.sh` for C11 beds) and delivers every event as a user turn. |
 | `watch.items` | The pi GitHub watch list — comment-only, so the watcher is INERT until armed. |
 | `extensions/question.ts` | The `question` tool — asks the project's keeper and BLOCKS for the answer (builtin `ctx.ui.select`/`input`; a headless session gets a clear no-UI result). |
+| `extensions/subagent.ts` | The worker contract: registers `--charly-subagent`/`--charly-agent` and appends `SUBAGENT.md` to every print/json run (or a flagged session). |
+| `SUBAGENT.md` | The headless worker contract (scope, profiles, evidence, no unrequested actions). |
 | `APPEND_SYSTEM.md` | The pi↔rulebook binding (skill addressing, gates, watcher discipline, coordination, plan discipline). |
 | `ledger/` | The config catch-up ledger — **the DIRECTORY is tracked** (via `.gitkeep`) and its **CONTENT is git-ignored**, so a fresh clone has the home but no stale ledger. Same class as the root `plan/` dir. The keeper's directive of 2026-10-07, reversing the earlier tracked-content rule. |
+
+## Workers (`pi -p`)
+
+Any harness with a shell starts a charly pi worker through ONE command:
+
+```sh
+node scripts/pi-worker.mjs --slug <child-slug> --parent <parent-slug> \
+  [--agent <role>] [--worktree <abs>] [--model <id>] [--thinking <level>] \
+  [--standalone] [--brief <file|->] -- "<task>"
+```
+
+The wrapper runs at the umbrella root, passes `--approve` (without it pi skips `.pi`, the gates and
+the skill corpus in print mode), names the child's own `COORD_*` identity, and never inherits the
+parent's `CLAUDE_CODE_SESSION_ID`/`DSH_SESSION_ID`. It prints only the final assistant text; the
+JSONL stream, the task and the report stay in `/var/tmp/charly-pi/<slug>/<session-id>/`.
+
+- **Worker (default):** `question`, `watch_arm`, `charly_worktree_create` and
+  `charly_worktree_remove` are excluded. The child edits and commits locally; the parent lands.
+- **`--standalone`:** the full toolset; the contract runs `session start`/`stop`.
+- **`--agent <role>`:** appends `.agents/agents/<role>.md` (frontmatter stripped).
+- **Headless guard:** a print/json run cannot be woken, so `watch.ts` does not auto-arm and
+  `watch_arm` refuses. A wait is reported as a blocker.
+- **Footer:** the one writer is `node scripts/gh/cli.ts footer --confidence "<tier>"`; the pi
+  branch in `scripts/gh/lib/coord.ts` reads `PI_SESSION_ID`/`PI_MODEL`, and the wrapper also sets
+  `COORD_*`.
 
 ## Session worktrees — cheap by construction
 
