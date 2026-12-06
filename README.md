@@ -169,6 +169,8 @@ renames or retires a submodule changes its row in the same commit.
   every session works in; [GUIDANCE.md](GUIDANCE.md) — what to teach about charly, and the
   words to use.
 - [DESIGN.md](DESIGN.md) — the architecture and its requirements.
+- [HIVE.md](HIVE.md) — the hive: how several sessions work one backlog together, and what
+  any message-exchange platform must provide.
 - [VISION.md](VISION.md), [GRIEVANCES.md](GRIEVANCES.md), [LIBERATION.md](LIBERATION.md),
   [TEACHING.md](TEACHING.md) — why.
 - `git log` on `main` — the history of every merged change: one squash commit per pull request,
