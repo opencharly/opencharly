@@ -815,6 +815,12 @@ verify:
         command: node scripts/check-gh-tools.mjs --self-test
         context: [runtime]
         timeout: 10m
+      - check: HIVE.cue vets, both fixtures behave, and its vocabularies equal the implementation's — the hive gate the `hive-check` task also runs
+        command: node scripts/check-hive.mjs
+        context: [runtime]
+      - check: the hive gate discriminates — its drift and fixture self-test arms fire
+        command: node scripts/check-hive.mjs --self-test
+        context: [runtime]
       - check: the PR-watch plugin's pure logic + its shipped (uncommented) SDK delivery primitives
         command: node scripts/check-pr-watch.mjs
         context: [runtime]
