@@ -83,6 +83,7 @@ if (argv.includes("--self-test")) {
     "scripts/gh/lib/lock.ts",
     "scripts/gh/lib/owned.ts",
     "scripts/gh/lib/ledger.ts",
+    "scripts/gh/lib/sessions.ts",
     ".opencode/plugins/coord.ts",
     // coord imports agent-progress's read-only store handle for the derived agent slug;
     // a staged copy without it fails to load, which would make every arm red for the
@@ -230,6 +231,7 @@ if (argv.includes("--self-test")) {
 const lib = (p) => import(pathToFileURL(join(root, "scripts/gh/lib", p)).href);
 const W = await lib("watch.ts");
 const C = await lib("coord.ts");
+const S = await lib("sessions.ts");
 const L = await lib("lock.ts");
 const CLI = join(root, "scripts/gh/cli.ts");
 
@@ -428,6 +430,54 @@ const CLI = join(root, "scripts/gh/cli.ts");
   eq(C.foreignSession({ session: "cc-1" }, ccEnv), "", "foreignSession: the harness's own id passes");
   eq(C.foreignSession({ harness: "OpenCode", session: "oc-9" }, ccEnv), "", "foreignSession: another harness's session is not judged by this one");
   eq(C.foreignSession({ session: "anything" }, {}), "", "foreignSession: with no harness session exported, any --session passes");
+
+  // The AGENT half of the identity. The slug is the session's own word, so a slug the checkout
+  // pins for everyone is never an identity — that is what makes two sessions on one checkout
+  // answer for each other (`owned`, `inbox`, the footer, the Stop control).
+  eq(C.resolveAgent({ arg: "a", recorded: "r", env: "e" }), "a", "resolveAgent: the flag is the session's own word and wins");
+  eq(C.resolveAgent({ recorded: "r", env: "e" }), "r", "resolveAgent: a registered slug beats the environment");
+  eq(C.resolveAgent({ env: "e", projectDefault: "p" }), "e", "resolveAgent: an env slug that is NOT the checkout default is used");
+  eq(C.resolveAgent({ env: "p", projectDefault: "p" }), "", "resolveAgent: the checkout's pinned default is never an identity");
+  eq(C.resolveAgent({ projectDefault: "p" }), "", "resolveAgent: with no slug source at all the session has none");
+  eq(C.resolveAgent({ env: "p", projectDefault: "p", recorded: "r" }), "r", "resolveAgent: a registering session keeps working beside the checkout default");
+  eq(C.inheritedDefaultAgent({ env: "p", projectDefault: "p" }), "p", "inheritedDefaultAgent names the slug a session may not inherit");
+  eq(C.inheritedDefaultAgent({ env: "p", projectDefault: "p", arg: "a" }), "", "inheritedDefaultAgent: an explicit slug is never an inherited default");
+  eq(C.inheritedDefaultAgent({ env: "e", projectDefault: "p" }), "", "inheritedDefaultAgent: an env slug of the session's own is not the default");
+
+  // The session record: (harness, session id) -> slug. A regression here is silent otherwise — a
+  // key that collides, a JSON shape that changes, a lost atomic rename or a record that never
+  // lands would leave every hook resolving the wrong session with nothing to say so.
+  {
+    const dir = mkdtempSync(join(tmpdir(), "sessions-"));
+    try {
+      eq(S.readSessionAgent(dir, "Claude Code", "s1"), "", "readSessionAgent: an unregistered session has no slug");
+      S.recordSessionAgent(dir, "Claude Code", "s1", "work-a");
+      eq(S.readSessionAgent(dir, "Claude Code", "s1"), "work-a", "recordSessionAgent and readSessionAgent round-trip the slug on disk");
+      S.recordSessionAgent(dir, "Claude Code", "s1", "work-b");
+      eq(S.readSessionAgent(dir, "Claude Code", "s1"), "work-b", "a second record for one session replaces the first");
+      eq(S.readSessionAgent(dir, "Claude Code", "s2"), "", "another session id on the same host sees no slug");
+      eq(S.readSessionAgent(dir, "", "s1"), "", "no harness name reads no record");
+      eq(S.readSessionAgent(dir, "Claude Code", ""), "", "no session id reads no record");
+      eq(S.readSessionAgent(dir, "OpenCode", "s1"), "", "another harness with the same session id sees no slug");
+      eq(S.sessionKey("Claude Code", "abc"), S.sessionKey("Claude Code", "abc"), "sessionKey is deterministic");
+      expect(/^[A-Za-z0-9._-]+$/.test(S.sessionKey("Claude Code", "a/b:c")), "sessionKey is path-safe whatever the harness and session names carry");
+      eq(S.sessionAgentPath(dir, "Claude Code", "abc"), join(dir, "sessions", S.sessionKey("Claude Code", "abc") + ".json"), "the record lives under sessions/ keyed by the same key");
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  }
+
+  // A green suite cannot see a copy-pasted assertion: the same input asserted twice passes twice.
+  // So the arms are compared, not just run.
+  const selfSrc = readFileSync(new URL(import.meta.url), "utf8");
+  const agentArms = [...selfSrc.matchAll(/eq\(C\.(resolveAgent|inheritedDefaultAgent)\((\{[^)]*\})\)/g)].map(
+    (m) => m[1] + m[2].replace(/\s+/g, ""),
+  );
+  eq(
+    new Set(agentArms).size,
+    agentArms.length,
+    "no two resolver arms assert the same input — a duplicate proves nothing twice",
+  );
 }
 
 // ── the local GitHub ───────────────────────────────────────────────────────────────
