@@ -54,6 +54,8 @@ Never materialize the whole graph "just in case", and never share a working tree
   (`"restart"`), and runs + watches an C11 bed (`"bed"`). A wait therefore needs no
   hand-polling — but a watcher is only re-armed at the next `session_start` or `restart`,
   so add a scope to `.pi/watch.items` (or `restart`) when the wait list changes.
+  **In a print/json one-shot there is no auto-arm and `watch_arm` refuses**: a one-shot run
+  cannot be woken, so report the wait as a blocker in your final message.
 - **The ONE watcher.** `node scripts/gh/cli.ts watch` — the implementation every harness
   uses, spawned by the extension, never hand-rolled. ONE watch per session; poll floor 300s.
   Its one purpose is to wake you on ANY new information about the items you depend on, so it
@@ -79,13 +81,24 @@ and stop, never retry it there.
 
 ## Coordination (AGENTS.md, "Claim and coordinate")
 
-Every PR body and issue you author ends with the two-line session footer the `coord_footer`
-tool returns (`Agent:` FIRST, naming this pi session's id; `Assisted-by:` LAST). A
-coordination comment is posted only with `node scripts/gh/cli.ts comment <VERB> <item>
-[--to <slug>…]`, which writes its one form: the verb, `From:`, one `To:` per addressee, the
-body, the footer. Post only to coordinate — never an acknowledgement or a reply to a comment
-that asks nothing; mark such a comment read with `node scripts/gh/cli.ts inbox --read <id>`.
-The watcher supplies the wake.
+Every PR body, issue and comment you author ends with the two-line session footer written by the
+ONE writer: `node scripts/gh/cli.ts footer --confidence "<tier>"` (`Agent:` FIRST, naming this pi
+session's id; `Assisted-by:` LAST). The pi branch in `scripts/gh/lib/coord.ts` reads
+`PI_SESSION_ID`/`PI_MODEL`, and the worker wrapper also sets `COORD_AGENT`/`COORD_PARENT`/
+`COORD_HARNESS`/`COORD_SESSION`. A coordination comment is posted only with
+`node scripts/gh/cli.ts comment <VERB> <item> [--to <slug>…]`, which writes its one form: the
+verb, `From:`, one `To:` per addressee, the body, the footer. Post only to coordinate — never an
+acknowledgement or a reply to a comment that asks nothing; mark such a comment read with
+`node scripts/gh/cli.ts inbox --read <id>`. The watcher supplies the wake.
+
+## Workers (`pi -p`)
+
+A print/json run is a worker. `extensions/subagent.ts` injects `.pi/SUBAGENT.md` into every
+headless session (or one started with `--charly-subagent`); read it before the first tool call.
+The wrapper is `node scripts/pi-worker.mjs --slug <slug> --parent <parent> ...`. A worker edits
+and commits only, and never files, comments, pushes, opens a PR, claims or creates a worktree
+unless the brief grants standalone authority. A finding or wake outside the brief is the parent's
+to triage: report it, do not act on it.
 
 ## Plan discipline
 
