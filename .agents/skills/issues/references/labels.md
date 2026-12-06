@@ -58,8 +58,8 @@ none of these → under-specified.
 **Boundaries:** `decision` changes intent; `spec` realises existing intent; `fix` corrects a
 violation of existing intent. `docs` is prose correcting nothing; prose that contradicts the tree
 is `fix`. `chore` is non-prose and changes no behaviour; non-prose generated output is `chore`.
-`type:docs` / `category:experience` and `type:decision` / `category:runtime` are orthogonal pairs
-(what vs where), not duplicate values.
+`type:docs` / `category:experience` (except the org rulebook, which is `category:governance`) and
+`type:decision` / `category:runtime` are orthogonal pairs (what vs where), not duplicate values.
 
 ## `basis:` — why the issue exists
 
@@ -77,7 +77,8 @@ with no reproduced wrong output is `rulebook`. `--cited` names what the evidence
 D-id, a rule or skill, the file with the outdated statement. A D-id is corroboration, never a
 basis of its own.
 
-`basis:outdated` is always `category:experience` + `type:fix`. When the CODE is the wrong side
+`basis:outdated` is `category:experience` + `type:fix`, except the org rulebook's own text, which
+is `category:governance`. When the CODE is the wrong side
 of a disagreement, the issue is that component's ordinary defect and carries another basis.
 
 **DESIGN has no basis of its own.** A DESIGN-cited live defect is `basis:behavior`; a deliberate
@@ -101,7 +102,7 @@ a factual text/tree mismatch with no rule cited.
 | Non-conforming code a change did not touch (design debt) | the component's | `fix` or `chore` | `debt` |
 | A cleanup with nothing violated | the component's | `chore` | `debt` |
 | Code, config or tooling violates a rulebook rule | the violating component's | `fix` | `rulebook`, or `behavior` when a reproduced wrong output is the issue |
-| A text contradicts the tree it describes | `experience` | `fix` | `outdated` |
+| A text contradicts the tree it describes | `experience` (the org rulebook's own text is `governance`) | `fix` | `outdated` |
 | A text contradicts the rulebook | `experience` | `fix` | `rulebook` |
 | A text contradicts DESIGN | `experience` | `fix` | `outdated` |
 | The org rulebook is wrong or needs a policy change | `governance` | `fix` or `docs` | `rulebook` |
@@ -114,9 +115,9 @@ A violation is a property of the violating code or text, never of the document i
 
 | Combination | Rule |
 |---|---|
-| `type:docs` | always `category:experience` |
+| `type:docs` | `category:experience`, except a prose-only org-rulebook change, which is `category:governance` |
 | `type:decision` | always `category:runtime` |
-| `basis:outdated` | always `category:experience` + `type:fix` |
+| `basis:outdated` | `category:experience` + `type:fix`, except the org rulebook's own text, which is `category:governance` |
 | `type:repo` | the category of the capability the repository will hold |
 | `basis:debt` | may be `type:fix` (a violated requirement), `type:feat` (a capability the tree lacks) or `type:chore` (cleanup); the cited D-id stays in `--cited` |
 
