@@ -81,6 +81,41 @@ merges without a tag or without the required check.
 
 A fork follows `references/org-gate.md`, "Onboarding a fork".
 
+## When the gate cannot judge its own repair
+
+The validator's OWN inputs are outside every pull request's control: the workflow that runs it,
+the runner-config it checks out, and the `charly` release it pins. When one of them is the broken
+input, every run is verdict-less — including the run on the repair — and no ordinary landing
+path exists. This is the gate-fix channel; the rule is `AGENTS.md` "Commit, push, land".
+
+**The runner-config is `opencharly/action-review`, checked out at `vars.REVIEW_CONFIG_REF || 'main'`
+into `runner-config/`, and loaded by the pinned engine (`vars.CHARLY_VERSION`).** A config the
+engine cannot load (a retired node under a newer schema, a malformed file) stops the engine
+before any diff is read: the run log carries `loading charly.yml:`, no terminal class and no
+verdict, and the gate classifies it `config-load` — INFRASTRUCTURE, excluded from
+`AI_REVIEW_AUTO_CLOSE_AFTER`, never a finding about the pull request.
+
+**The repair, in order:**
+
+1. **Pin around it.** Set `vars.REVIEW_CONFIG_REF` to a branch or tag that loads, so reviews run
+   again while the repair is in flight; or, when the fault is the engine pin itself, set
+   `vars.CHARLY_VERSION` to the last release that reads the config. Both are keeper-controlled,
+   reversible, and need no merge.
+2. **Repair at the owner.** `action-review/charly.yml` is repaired in its own repository, under
+   the schema the PINNED engine reads — not under whatever the author's binary accepts.
+3. **Land the gate's own workflow change by the keeper's channel.** A change to `pr-validator.yml`
+   is T4: a keeper sign-off on the pull request, and the keeper performs the merge (T13's
+   posture). No agent merges, no `--admin`, no bypass.
+4. **Re-run, then unpin.** REST re-run each blocked pull request's failed run (`gh api -X POST
+   repos/<o>/<r>/actions/runs/<id>/rerun`), then unset the variable so `main` is the steady state
+   again.
+
+**A schema cutover's consumer census includes every config the org RUNS, not only the ones the
+compose loads.** The D-DEF cutover migrated every pinned repo's `charly.yml` and still missed
+`action-review`, because the validator checks it out by name rather than composing it — the
+census must enumerate the gate's runner-config, the label workflows' configs, and every other
+document a workflow reads at a ref.
+
 ## When it goes wrong
 
 | Symptom | Cause | The ONE action |
@@ -93,6 +128,7 @@ A fork follows `references/org-gate.md`, "Onboarding a fork".
 | A bare-named repo holds a box, a candy and skills | The name does not fit the class | Rename it to its class (`layer-<family>`) as a hard cutover |
 | A repo ships its own issue template | It overrides the org form | Delete it, or give it exactly the org form's fields |
 | Every pull request in the org shows no `validate / validate`, and the validator run is `startup_failure` | The caller grants less than a job of the reusable declares; GitHub compares declarations, not API usage | Restore the caller's grant, then reduce both surfaces together |
+| Every pull request's `validate / validate` is `INCONCLUSIVE` and the run log carries `loading charly.yml:` | The runner-config does not load under the pinned engine | "When the gate cannot judge its own repair": pin around it (`REVIEW_CONFIG_REF`, or `CHARLY_VERSION`), repair `action-review/charly.yml`, re-run the failed runs, then unpin |
 | A `sdk`, `spec` or `plugin-gh` merge has no tag minutes later | Those repos are tagged when the next validator run there completes | Not a defect; read `references/org-gate.md` before filing |
 
 ## References
