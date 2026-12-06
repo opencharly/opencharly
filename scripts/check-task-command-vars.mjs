@@ -326,8 +326,8 @@ if (argv.includes("--self-test")) {
       "B",
     ],
     [
-      "a `command:` key appears OUTSIDE any plan step (a `defaults:` block's own input) — the rule's coverage is not bounded by the plan",
-      (s) => s.replace("    keep_images: 3\n", "    keep_images: 3\n    command: echo hi\n"),
+      "a `command:` key appears OUTSIDE any plan step (the document default's own input) — the rule's coverage is not bounded by the plan",
+      (s) => s.replace("    image_registry: ghcr.io/opencharly\n", "    image_registry: ghcr.io/opencharly\n    command: echo hi\n"),
       "B",
     ],
   ];

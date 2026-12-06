@@ -56,22 +56,13 @@ import:
     # successor to the retired Fedora check-cross-pod-cdp, opencharly/distro-fedora#140). Two
     # entities here carry that namespace prefix, so the key stays `kde-vnc-cdp`.
     - kde-vnc-cdp: ./pod-kde-vnc-cdp
-defaults:
-    platform:
-        - linux/amd64
-    tag: auto
-    registry: ghcr.io/opencharly
-    # Build-speed tunables (see charly/charly.yml's own defaults for the rationale).
-    jobs: 4
-    stage_parallelism: 0
-    stage_parallelism_cap: 4
-    # Keep the newest 3 distinct images (and at most 3 tags of each) per box after a
-    # build. Without this the umbrella retained EVERY charly-labeled build image
-    # indefinitely — 175 tagged images (27x arch, 27x cachyos, 27x arch-builder, ...)
-    # accumulated and filled the host disk. `charly clean` applies the same retention
-    # on demand; this default makes the post-build prune enforce it automatically.
-    keep_images: 3
-    keep_check_runs: 3
+# D-DEF: the document default is written `default:` and carries `image_registry` only
+# (`#DocumentDefault`, D-DEF-1 / D-CANDY-10). The build and retention knobs are the
+# machine's (`section:`), set in the local document on each host; every box carries its
+# own `platform` and `tag` (box fields), so nothing here re-establishes a document-wide
+# build default.
+default:
+    image_registry: ghcr.io/opencharly
 # =============================================================================
 # The umbrella project manifest — the maintenance TASK surface.
 #
