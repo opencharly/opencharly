@@ -561,9 +561,9 @@ repo; `ORG-MAP.md` lists every repo the umbrella pins, by class. *Detail:* `/cha
 
 *Enforces: C1, C4.* **When:** you file or close an issue, or are given a work order. **Do:** give
 every issue exactly one value on each of three org-wide closed axes — `category:` (the capability
-the remedy changes), `type:` (the remedy), `basis:` (what the issue is measured against: the
-rulebook, outdated text, observed behaviour, a requested addition, or debt — including design
-debt) — never by the repository name,
+the remedy changes), `type:` (the remedy), `basis:` (why the issue exists: a rulebook violation,
+outdated text, an observed wrong output, a requested addition or amendment, or existing debt —
+including design debt) — never by the repository name,
 through the org issue form or `node scripts/gh/cli.ts issue`. Labels state reproducible facts
 only; an undecidable issue is split rather than guessed; a closed issue's labels match its merged
 PR. **A label combination the keeper names is a work order**: list it with
