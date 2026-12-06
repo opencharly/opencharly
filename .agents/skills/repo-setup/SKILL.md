@@ -111,10 +111,9 @@ verdict, and the gate classifies it `config-load` — INFRASTRUCTURE, excluded f
    again.
 
 **A schema cutover's consumer census includes every config the org RUNS, not only the ones the
-compose loads.** The D-DEF cutover migrated every pinned repo's `charly.yml` and still missed
-`action-review`, because the validator checks it out by name rather than composing it — the
-census must enumerate the gate's runner-config, the label workflows' configs, and every other
-document a workflow reads at a ref.
+compose loads.** The validator checks out `action-review` by name rather than composing it, so a
+census built from the compose misses it: the census enumerates the gate's runner-config, the label
+workflows' configs, and every other document a workflow reads at a ref.
 
 ## When it goes wrong
 
