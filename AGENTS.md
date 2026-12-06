@@ -258,7 +258,8 @@ list allows it.
   implemented rather than worked around, functionality DESIGN lacked was added by a signed amendment
   that landed first, the body cites every keeper sign-off by its comment link, existing
   functionality the work touched matches DESIGN, and untouched non-conforming code is filed design
-  debt. *Detail:* `/charly-internals:design`.
+  debt (`basis:debt`). *Detail:* `/charly-internals:design`.
+
 - **C4 — No duplication; reuse or delete before you add.** **When:** you are about to write
   anything new, or a pattern is about to exist twice. **Do:** first look for what can be reused,
   extended or deleted instead; extract a shared pattern and delete the copies in the same cutover.
@@ -606,8 +607,9 @@ repo; `ORG-MAP.md` lists every repo the umbrella pins, by class. *Detail:* `/cha
 
 *Enforces: C1, C4.* **When:** you file or close an issue, or are given a work order. **Do:** give
 every issue exactly one value on each of three org-wide closed axes — `category:` (the capability
-the remedy changes), `type:` (the remedy), `basis:` (what the issue is measured against: the
-design, the rulebook, outdated text, observed behaviour, or debt) — never by the repository name,
+the remedy changes), `type:` (the remedy), `basis:` (why the issue exists: a rulebook violation,
+outdated text, an observed wrong output, a requested addition or amendment, or existing debt —
+including design debt) — never by the repository name,
 through the org issue form or `node scripts/gh/cli.ts issue`. Labels state reproducible facts
 only; an undecidable issue is split rather than guessed; a closed issue's labels match its merged
 PR. **A label combination the keeper names is a work order**: list it with

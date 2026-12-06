@@ -35,12 +35,13 @@ functionality DESIGN lacks.
    built by procedure step 8, leg by leg: working code is reimplemented, never kept, wrapped or
    adapted. Until it lands there is no stand-in: no workaround in code, and no new content in a
    retired shape, such as a hand-written `check-*` deployment (DESIGN §16.7) or a retired field.
-8. **Non-conforming code the change does not touch is filed design debt**; it does not block
+8. **Non-conforming code the change does not touch is filed design debt (`basis:debt`)**; it does not block
    the change unless the change's own gate is red because of it, which makes it blocking (C1).
    The change never widens it. A designed feature the work NEEDS is never debt (rule 7).
 9. **When a grep shows `DESIGN.md` and `DESIGN.cue` contradicting each other, neither wins**: it
    is a design defect, fixed by its own signed cutover (rules 3 and 4). Where DESIGN names the
    shape (as §16.7 does for `check-*`), the case is step 8, with no keeper question.
+
 10. **A contract word set is reused only through a construct the design permits.** A plugin
     schema that needs a closed word set the contract owns cites a public definition of the
     contract (`schema.#X`). It never selects an optional field (`schema.#Placement.pull_policy`),
@@ -143,7 +144,9 @@ functionality DESIGN lacks.
 | The diff edits `DESIGN.md` and the map claims conformance | One change cannot both edit the design and conform to it | Split: the design change is its own signed-off cutover |
 | The design check fails on prose against schema | A disagreement inside the design | A design defect: a question for the keeper, then its own cutover |
 | The pre-push gate cannot read a pinned module | The module's commit is not in the local store | `/charly-internals:umbrella`: materialize the paths it names |
-| A reviewer finds code that contradicts a D-id you did not touch | Design debt | File it `basis:design` (`/charly-internals:issues`) |
+| A reviewer finds code that contradicts a D-id you did not touch | Design debt | File it `basis:debt` — a filed deferral, not a live contradiction (`/charly-internals:issues`) |
+| A DESIGN-cited defect is observed with a wrong output | A live defect, not debt | `basis:behavior`; the D-id goes in `--cited` |
+| The change itself must amend DESIGN | A design decision | `type:decision` + `basis:request`, its own signed-off cutover |
 
 ## References
 
