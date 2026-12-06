@@ -294,6 +294,11 @@ meet. *Detail:* `/charly-internals:issues` (find, file, claim, close),
   only through PR and issue comments, on the threads of both sides — a local file, a chat or a
   memory note is never a coordination channel. **Done when:** every agent-authored surface
   carries the footer and every coordination comment has the form.
+- **Hive work.** **When:** several sessions work one backlog, or one work item, together.
+  **Do:** follow `HIVE.md`: one owner per work item, helpers on agreed named slices only, the
+  owner the single writer of the branch and the pull request, and a fresh independent judge for
+  every change. **Done when:** no two sessions hold one scope and every slice names its owner on
+  the thread.
 - **Write only to coordinate.** **When:** another session or the keeper must know something
   to act, or must act. **Do:** look for live claims before you start and before every push. Post
   the plan as a `STATUS` after a claim, and a `STATUS` addressed to the sessions whose work a
@@ -638,6 +643,8 @@ fully solved, fully upstreamed, [closed out](#close-out).
   repo the umbrella pins, by class.
 - `DESIGN.md` — the normative architecture (requirements `D-<AREA>-<n>`); `DESIGN.cue` — its
   schema, the single copy; `design/` — the design check's examples, negatives and ledgers.
+- `HIVE.md` — the hive: how several sessions work one backlog, and when useful one work item,
+  together; `HIVE.cue` — the machine shape of its messages and platform capabilities.
 - `CONTAINERD.md`, `K3S.md`, `LIBKRUN.md` — host configuration references for the containerd
   substrate (containerd, nerdctl and crun; k3s on that containerd; libkrun vsock and TSI);
   `IMAGES.md` — the image contract that prepares such a host.
