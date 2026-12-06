@@ -448,7 +448,7 @@ export default function (pi: ExtensionAPI) {
     }),
     async execute(_toolCallId, params, _signal, _onUpdate, ctx) {
       const slug = params.slug.replace(/[^a-z0-9-]/g, "_");
-      // AGENTS.md rule 2 / "The development model": a session worktree lives at
+      // AGENTS.md U2: a session worktree lives at
       // `<umbrella>/.worktrees/<slug>/` (NOT `.claude/worktrees/`).
       const worktreePath = join(ctx.cwd, ".worktrees", slug);
       const branch = `feat/${slug}`;
@@ -636,7 +636,7 @@ export default function (pi: ExtensionAPI) {
     }),
     async execute(_toolCallId, params, _signal, _onUpdate, ctx) {
       const slug = params.slug.replace(/[^a-z0-9-]/g, "_");
-      // Mirrors charly_worktree_create: `<umbrella>/.worktrees/<slug>/` (rule 2).
+      // Mirrors charly_worktree_create: `<umbrella>/.worktrees/<slug>/` (U2).
       const worktreePath = join(ctx.cwd, ".worktrees", slug);
       const branch = `feat/${slug}`;
 

@@ -9,7 +9,7 @@
 # as the TEXT of the `self-test` task in charly.yml, so the commit gate could reach it
 # only through `charly task self-test` — which needs the binary and a loadable
 # project, and therefore could not run at all in a fresh session worktree (AGENTS.md
-# Part II #2 mandates one for every session). The consequence was measured: a fresh
+# U2 mandates one for every session). The consequence was measured: a fresh
 # worktree could not commit (opencharly/opencharly#498).
 #
 # ONE OWNER (C4). The task (charly.yml) and the commit gate

@@ -1,13 +1,13 @@
 # The OpenCharly org map
 
-`opencharly/opencharly` is the org-level umbrella: it pins every OpenCharly repo as a git
-submodule — a gitlink — flat at its root, so the submodule path equals the repo name for all
+`opencharly/opencharly` is the org-level umbrella: it pins the OpenCharly repos as git
+submodules — gitlinks — flat at its root, so the submodule path equals the repo name for all
 but one alias: `.github` is pinned at the `dotgithub/` path. This file is the inventory of
 those pins.
 
-Every submodule is listed below, grouped by what it is. Every class has exactly one placement
+Every submodule is listed in this map, grouped by what it is. Every class has exactly one placement
 rule, and the class prefix in the repo name states it. The rule itself is stated once in
-[AGENTS.md](AGENTS.md) ("Repo classes and naming"); this table only *places* each class. A change
+the rulebook ([AGENTS.md](AGENTS.md), the *Repo classes and naming* mandate); this map only *places* each class. A change
 that adds, renames or retires a submodule changes its row here in the same commit.
 
 The words the classes are described in — candy, box, plugin, and bed for a check bed — are
@@ -599,5 +599,6 @@ merge mints a CalVer tag at its squash commit. Upstream sync runs through
 
 ## Census
 
-Every OpenCharly repo is pinned in the umbrella. `git config -f .gitmodules --get-regexp
-'\.path$' | wc -l` counts them.
+`git config -f .gitmodules --get-regexp '\.path$' | wc -l` counts the pinned repos. Whether
+every repo of the org is pinned is a separate question: read `gh repo list opencharly --limit
+2000 --json name,isFork,isArchived` against `.gitmodules`.

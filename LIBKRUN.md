@@ -6,15 +6,19 @@ through libkrun's C API directly.
 
 This is one of charly's host references. It is for whoever prepares a host for charly's
 containerd substrate, and for whoever writes a libkrun launcher in C; "you" on this page is
-either reader. [IMAGES.md](IMAGES.md) specifies the images that prepare such a host. Appendix B
+either reader. [IMAGE.md](IMAGE.md) specifies the images that prepare such a host. `KRUN-TESTLOG`
 lists the versions of the host its measured test log comes from; the page names no other
 measured host.
 
+Every section of this page carries an ID — `KRUN-<AREA>` for a section, `KRUN-<AREA>-<n>` for
+one inside it. An ID is never reused or renumbered; cite a section by its ID, never by its
+place.
+
 Baseline: libkrun 1.19.6 + libkrunfw 5.6.2 (guest kernel 6.12.109), crun 1.30.1 with
-libkrun support, Linux host with `/dev/kvm`, cgroup v2, systemd. See §10 for the two
+libkrun support, Linux host with `/dev/kvm`, cgroup v2, systemd. See `KRUN-VERSION` for the two
 version bounds that are load-bearing.
 
-## 1. Device inventory
+## KRUN-DEV — Device inventory
 
 libkrun implements the following virtio devices. "Guest" is what appears inside the microVM;
 "API" is the libkrun C function that enables it; "crun" is the value reachable from
@@ -41,10 +45,10 @@ against.
 
 Filesystem state is not a libkrun device: a microVM's writable layer is the same containerd
 snapshot as a container's (the guest rootfs is that snapshot shared over virtio-fs). The
-snapshotter choice, snapshots and revert are therefore the CONTAINERD.md §3.3 recipes plus
-the filesystem sections CONTAINERD.md §12 (BTRFS) and §13 (XFS); nothing extra is needed for krun.
+snapshotter choice, snapshots and revert are therefore the CONTAINERD.md `CTR-ROOTFUL-4` recipes plus
+the filesystem sections CONTAINERD.md `CTR-BTRFS` (BTRFS) and CONTAINERD.md `CTR-XFS` (XFS); nothing extra is needed for krun.
 
-### 1.1 Networking is one choice or the other
+### KRUN-DEV-1 — Networking is one choice or the other
 
 libkrun has two mutually exclusive networking techniques:
 
@@ -55,14 +59,14 @@ libkrun has two mutually exclusive networking techniques:
 
 Do not mix them in one VM.
 
-## 2. virtio-vsock
+## KRUN-VSOCK — virtio-vsock
 
 The vsock device carries AF_VSOCK traffic between guest and host, and is also the transport
 under TSI. The guest sees `/dev/vsock` and uses the standard AF_VSOCK API with
 `VMADDR_CID_HOST` (2) to reach the host.
 
 By default libkrun creates the vsock device implicitly, with TSI hijacking enabled based on
-heuristics (see §3). For explicit control:
+heuristics (see `KRUN-TSI`). For explicit control:
 
 ```c
 krun_disable_implicit_vsock(ctx);
@@ -71,7 +75,7 @@ krun_add_vsock(ctx, KRUN_TSI_HIJACK_INET | KRUN_TSI_HIJACK_UNIX);  /* or 0 for n
 
 Only one vsock device is supported. A second `krun_add_vsock` returns an error.
 
-### 2.1 Guest to host: socket redirection
+### KRUN-VSOCK-1 — Guest to host: socket redirection
 
 `krun_add_vsock_port(ctx, port, host_unix_socket)` pairs a guest vsock port with a host UNIX
 socket. When the guest connects to `2:port`, libkrun connects to the UNIX socket; bytes flow
@@ -92,13 +96,13 @@ print("host-received:", c.recv(512).decode())
 c.sendall(b"hello-from-host")
 ```
 
-Guest side: the complete static client is listed in Appendix C (`vsock-client.c`); compile
+Guest side: the complete static client is listed in `KRUN-CLIENTS` (`vsock-client.c`); compile
 it with `gcc -static -O2 -o vsock-client vsock-client.c` and put it in the guest rootfs.
 
 Observed: host printed `host-received: hello-from-guest`, the guest read
 `hello-from-host`.
 
-### 2.2 Host to guest: listening redirection
+### KRUN-VSOCK-2 — Host to guest: listening redirection
 
 `krun_add_vsock_port2(ctx, port, host_unix_socket, true)` makes libkrun create the UNIX socket
 itself (the path must not exist at start); a host process connecting to it is forwarded to
@@ -121,27 +125,27 @@ Observed: the socket appears as `srwxr-xr-x root root`; the host read
 `hello-from-guest`, the guest printed `guest-received:hello-from-host`. The socket's mode is
 `0755`, so a non-root host client needs write access or root.
 
-### 2.3 vsock without TSI
+### KRUN-VSOCK-3 — vsock without TSI
 
-`krun_add_vsock(ctx, 0)` gives a vsock device with no socket hijacking. The Appendix A
+`krun_add_vsock(ctx, 0)` gives a vsock device with no socket hijacking. The `KRUN-LAUNCHER`
 launcher exposes this as mode `vsock0` (and `vsock0g2h` when a port map is added). Measured in
 the guest: `wget http://10.4.0.1:8082` → `Network unreachable`, while the port mapping from
-§2.1 still worked. This is the clean way to give a guest an IPC channel and no network.
+`KRUN-VSOCK-1` still worked. This is the clean way to give a guest an IPC channel and no network.
 
-### 2.4 From crun / nerdctl
+### KRUN-VSOCK-4 — From crun / nerdctl
 
 crun's `krun` mode configures the vsock implicitly and exposes **no** annotation for vsock
 port maps; the annotations are limited to `krun.cpus`, `krun.ram_mib`, `krun.gpu_flags`,
 `krun.use_passt`, `krun.tap_name`, `krun.nested_virt`, `krun.variant`. Use a small launcher
-against `libkrun` (Appendix A) when you need vsock redirection.
+against `libkrun` (`KRUN-LAUNCHER`) when you need vsock redirection.
 
-## 3. TSI (Transparent Socket Impersonation)
+## KRUN-TSI — TSI (Transparent Socket Impersonation)
 
 TSI lets a VM have full socket connectivity without any virtual network interface. The guest
 kernel forwards socket syscalls over virtio-vsock; the VMM (libkrun) performs the real
 socket operations in its own network and filesystem context.
 
-### 3.1 Enabling
+### KRUN-TSI-1 — Enabling
 
 - **AF_INET / AF_INET6**: enabled automatically when **no** network interface is added
   (`krun_add_net_*` / `krun_set_passt_fd` not called). The guest then has only `lo` and a
@@ -161,7 +165,7 @@ socket operations in its own network and filesystem context.
   `connect("/tmp/spike/tsi.sock")` reached the host's `/tmp/spike/tsi.sock`, confirmed with
   `strace` on the VMM (`connect(71, {sa_family=AF_UNIX, sun_path="/tmp/spike/tsi.sock"})`).
 
-### 3.2 Semantics
+### KRUN-TSI-2 — Semantics
 
 - **Outgoing**: any `connect()` in the guest (TCP, UDP, UNIX) is performed by the VMM.
   Measured: guest reached `192.168.1.1:80`, `example.com` over HTTPS, the pod/container
@@ -180,7 +184,7 @@ socket operations in its own network and filesystem context.
   received the guest's message. Only absolute paths are supported.
 - **UDP works** (DNS resolution inside the guest uses it).
 
-### 3.3 TSI checks
+### KRUN-TSI-3 — TSI checks
 
 Guest network shape (no interface):
 
@@ -204,19 +208,19 @@ sudo nerdctl run --rm --runtime /usr/bin/krun alpine \
   sh -c 'wget -qO- http://example.com >/dev/null && echo outbound-ok'
 ```
 
-AF_UNIX with an explicit vsock (Appendix A launcher):
+AF_UNIX with an explicit vsock (`KRUN-LAUNCHER` launcher):
 
 ```sh
-# host listener (the one-shot server from Appendix C)
+# host listener (the one-shot server from `KRUN-CLIENTS`)
 python3 -c 'import socket;s=socket.socket(socket.AF_UNIX);s.bind("/tmp/tsi.sock");s.listen(1);
 c,_=s.accept();print("host-received:",c.recv(512).decode());c.sendall(b"ok")' &
 
-# unix-client: the complete source is in Appendix C; copy the static binary into the rootfs
+# unix-client: the complete source is in `KRUN-CLIENTS`; copy the static binary into the rootfs
 sudo ./lk-launch /path/to/rootfs tsi /tmp/tsi.sock /unix-client /tmp/tsi.sock hello
 # guest prints: reply:ok        host prints: host-received: hello
 ```
 
-## 4. virtio-net
+## KRUN-NET — virtio-net
 
 A real NIC in the guest. Any of these disables TSI:
 
@@ -250,7 +254,7 @@ Measured caveats:
 Under crun the two annotations are `krun.tap_name` (tap name) and `krun.use_passt=1`; they are
 mutually exclusive.
 
-## 5. Other devices
+## KRUN-OTHER — Other devices
 
 - **virtio-fs** — `krun_set_root` shares the root; `krun_add_virtiofs` (and `…2/3/4`) add more
   shares with tags. Under crun, `-v host:guest` appears inside the shared root. Measured:
@@ -265,7 +269,7 @@ mutually exclusive.
   `/dev/dri/card0` and `renderD128`. A display additionally needs
   `krun_add_display` + `krun_set_display_backend`. This is a paravirtualized GPU, not the
   host's device: an NVIDIA GPU is not passed through to a krun guest — use crun/runc with
-  the NVIDIA Container Toolkit (CONTAINERD.md §14.2) for that.
+  the NVIDIA Container Toolkit (CONTAINERD.md `CTR-GPU-2`) for that.
 - **virtio-rng** — always present: guest `/dev/hwrng`. Measured random bytes.
 - **virtio-console** — always present; the guest console is libkrun's stdout, which is why
   `nerdctl logs <krun-container>` shows guest kernel/systemd lines.
@@ -276,7 +280,7 @@ mutually exclusive.
 - **virtio-balloon** — free-page reporting is automatic; there is no guest-visible control.
 - **virtio-input** — `krun_input_*` backend structures in `libkrun_input.h`.
 
-## 6. crun/krun annotation reference
+## KRUN-ANNOT — crun/krun annotation reference
 
 | Annotation / `.krun_vm.json` key | libkrun API | Effect |
 |---|---|---|
@@ -293,7 +297,7 @@ mutually exclusive.
 There is no crun annotation for vsock port maps or for TSI UNIX hijacking: crun uses the
 implicit vsock, so a crun/krun guest gets **TSI INET only** (no AF_UNIX TSI).
 
-## 7. Containerd snapshotters
+## KRUN-SNAPSHOTTER — Containerd snapshotters
 
 krun containers use containerd's default snapshotter, `overlayfs`: the guest rootfs is an
 overlayfs snapshot (committed image layers as `lowerdir`, the container's writable layer as
@@ -303,14 +307,14 @@ snapshotter; the btrfs snapshotter is optional and none of the recipes here enab
 Verify: `nerdctl info | grep -i 'storage driver'` → `overlayfs`.
 
 Snapshot and revert: the guest rootfs is an ordinary containerd snapshot, so every level of
-CONTAINERD.md §3.3.4 applies unchanged (image-level, the overlayfs `upperdir`, the
-snapshotter API, and the store — btrfs subvolume when the store is one, CONTAINERD.md §12.2,
-or XFS reflink, CONTAINERD.md §13.1). Measured on a `--runtime /usr/bin/krun` container: `/state=A` was committed into an
+CONTAINERD.md `CTR-ROOTFUL-8` applies unchanged (image-level, the overlayfs `upperdir`, the
+snapshotter API, and the store — btrfs subvolume when the store is one, CONTAINERD.md `CTR-BTRFS-2`,
+or XFS reflink, CONTAINERD.md `CTR-XFS-1`). Measured on a `--runtime /usr/bin/krun` container: `/state=A` was committed into an
 image, the committed image printed `A`, and the original image printed nothing (clean) — the
 revert; the `upperdir` copy/restore was exercised on the same container (A → B → A).
 
 **A krun guest's process state is not checkpointable FROM THE HOST — but it is from inside
-the guest.** The filesystem levels above all apply to a krun container unchanged, because its
+the guest.** The filesystem-level snapshots all apply to a krun container unchanged, because its
 rootfs is an ordinary containerd snapshot. The *host-side* process level does not work, and
 the reason is narrower than "CRIU cannot reach the processes": CRIU **does** attach to them
 and fails when it resolves the container root's file descriptor against the **host's** mount
@@ -338,25 +342,25 @@ table. Measured: `criu check` → `Looks good`, a counter dumped at tick 4, and 
 
 A krun container is therefore covered by the image, `upperdir` and store levels for its
 filesystem, and by the **in-guest** CRIU for its processes — not by the host-side CRIU level
-of CONTAINERD.md §10, which describes the crun and runc handlers.
+of CONTAINERD.md `CTR-STATE`, which describes the crun and runc handlers.
 
-## 8. BTRFS
+## KRUN-BTRFS — BTRFS
 
 A microVM's writable layer is a containerd snapshot — the guest rootfs is that snapshot
-shared over virtio-fs — so the btrfs layout of CONTAINERD.md §12 applies to the store that
+shared over virtio-fs — so the btrfs layout of CONTAINERD.md `CTR-BTRFS` applies to the store that
 holds the guest rootfs. **The btrfs snapshotter is optional**: krun uses overlayfs (see
-§7 above), and enabling the btrfs snapshotter only adds subvolume
-snapshots of individual layers (CONTAINERD.md §3.3.3). The store on its own subvolume is what gives the
-store-level snapshot of CONTAINERD.md §3.3.4. Nothing is libkrun-specific; the guest kernel and initrd come
+`KRUN-SNAPSHOTTER`), and enabling the btrfs snapshotter only adds subvolume
+snapshots of individual layers (CONTAINERD.md `CTR-ROOTFUL-7`). The store on its own subvolume is what gives the
+store-level snapshot of CONTAINERD.md `CTR-ROOTFUL-8`. Nothing is libkrun-specific; the guest kernel and initrd come
 from libkrunfw and are unaffected by the host filesystem.
 
-## 9. XFS
+## KRUN-XFS — XFS
 
-The same model on XFS (CONTAINERD.md §13): the guest rootfs is an `overlayfs` snapshot, XFS
+The same model on XFS (CONTAINERD.md `CTR-XFS`): the guest rootfs is an `overlayfs` snapshot, XFS
 provides only the `overlayfs`/`native` snapshotters (btrfs/zfs skip), and store
-snapshot/revert uses the reflink copies of CONTAINERD.md §13.1.
+snapshot/revert uses the reflink copies of CONTAINERD.md `CTR-XFS-1`.
 
-## 10. Versions
+## KRUN-VERSION — Versions
 
 Two version bounds are load-bearing. Both are measured; neither is a preference.
 
@@ -366,11 +370,11 @@ libkrun `main` (the 2.0 API rewrite) removes them, so a crun built against `main
 resolve them. Pin libkrun to the 1.x line; the
 baseline in this file is 1.19.6. Source read: crun `src/libcrun/handlers/krun.c` and
 libkrun `main` (RDD7 S3, B.5 — two measurements of a numbered set of Risk Driven Development
-measurements; IMAGES.md says what the sets are).
+measurements; IMAGE.md says what the sets are).
 
 **crun 1.30.1 cannot start passt, and passt is what in-guest CRIU needs.** Measured:
 `HANDLER_CONFIGURE_AFTER_MOUNTS: start passt` fails with rc 1, so a krun guest gets no
-`virtio-net` interface and §7's in-guest CRIU path fails before its first check. The fix
+`virtio-net` interface and `KRUN-SNAPSHOTTER`'s in-guest CRIU path fails before its first check. The fix
 needs two things in the same crun:
 
 - the passt fix `ca04fdb6`, and
@@ -384,7 +388,7 @@ guests; passt is the exception (RDD7 S3/B.5, RDD8 T8).
 Everything else in this file is independent of these bounds. Where a recipe needs passt or
 in-guest CRIU, it needs the main-only crun.
 
-## Appendix A — building a libkrun launcher
+## KRUN-LAUNCHER — building a libkrun launcher
 
 `libkrun.h` comes with libkrun; link with `-lkrun`. The guest kernel and init come from
 libkrunfw, so no kernel/initrd paths are needed.
@@ -455,7 +459,7 @@ Two API quirks worth knowing:
 Build the rootfs for testing by unpacking any image (e.g. `docker export` or
 `skopeo copy`); the guest needs no init of its own, the exec target is run directly.
 
-## Appendix B — measured test log
+## KRUN-TESTLOG — measured test log
 
 Host: libkrun 1.19.6, libkrunfw 5.6.2, guest kernel `6.12.109`, host kernel `7.2.8`.
 
@@ -493,7 +497,7 @@ nerdctl logs sdvm                        → guest kernel/systemd lines
 krun_set_snd_device(true)                → VMM panic: Failed to connect to core: CreationFailed
 ```
 
-## Appendix C — guest test clients
+## KRUN-CLIENTS — guest test clients
 
 Static, self-contained programs for the vsock and TSI checks. Compile with
 `gcc -static -O2 -o <name> <name>.c` and copy into the guest rootfs (any libc will do; the
@@ -605,7 +609,7 @@ print("host-read:", s.recv(512).decode(errors="replace"))
 ```
 
 Put `vsock-client` / `vsock-server` / `unix-client` in the rootfs before starting the VM; the
-Appendix A launcher expects `/vsock-client`, `/vsock-server` and `/unix-client` inside.
+`KRUN-LAUNCHER` launcher expects `/vsock-client`, `/vsock-server` and `/unix-client` inside.
 
 ## Sources
 

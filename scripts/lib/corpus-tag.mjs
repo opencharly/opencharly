@@ -3,7 +3,7 @@
 // WHY THIS IS A LIBRARY AND NOT TWO COPIES (C4). Two surfaces need the same answer and they must never
 // disagree:
 //
-//   - `scripts/check-harness-config.mjs` (check 14) JUDGES `.pi/settings.json`'s marketplace package pin
+//   - `scripts/check-harness-config.mjs` (HC-PI-PKG) JUDGES `.pi/settings.json`'s marketplace package pin
 //     against it;
 //   - `scripts/sync-skill-bindings.mjs` WRITES that pin from it, because `charly task ff` advances the
 //     corpus and every harness surface that names it must follow in the same run.
@@ -26,7 +26,7 @@ import { join } from "node:path";
  *
  * `tag` is "" when the question cannot be answered, and `reason` then says why in the words the caller
  * reports. Both callers SKIP VISIBLY on an empty tag — a session worktree has `marketplace/` present and
- * EMPTY (Part II rule 2), which is a legitimate state and must never be a failure nor a silent pass.
+ * EMPTY (U2), which is a legitimate state and must never be a failure nor a silent pass.
  */
 export function corpusTag(root, corpusDir = "marketplace") {
   const dir = join(root, corpusDir);

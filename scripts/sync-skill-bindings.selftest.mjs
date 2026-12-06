@@ -246,7 +246,7 @@ export function runSelfTest() {
   // ---- the corpus-absent case: a clean, VISIBLE SKIP, never a crash ----------
   // The verdict here moved from FAIL (exit 1) to SKIP (exit 0) when the guard learned the difference
   // between a missing corpus and an empty one: the harness-config gate SKIPS on a tree without the
-  // corpus (Part II rule 2) and turns RED on a tree whose corpus reads as zero, so a writer that
+  // corpus (U2) and turns RED on a tree whose corpus reads as zero, so a writer that
   // failed where the gate skips would put the two arms back into disagreement — which is the defect
   // (opencharly/opencharly#508), not a detail of it. The anti-crash property asserted here is unchanged.
   {
@@ -292,7 +292,7 @@ export function runSelfTest() {
   }
 
   // ---- the corpus PRESENT but EMPTY: the case this defect shipped through -----
-  // `git worktree add` creates the submodule MOUNT POINT, so every session worktree (Part II rule 2)
+  // `git worktree add` creates the submodule MOUNT POINT, so every session worktree (U2)
   // has `marketplace/` present and EMPTY — and before this arm existed that was indistinguishable
   // from a corpus, so the writer derived ZERO skills and published it: 353 farm entries deleted,
   // `exit=0 done`. This arm is the one that fails without the

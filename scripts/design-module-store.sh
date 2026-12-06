@@ -6,7 +6,7 @@
 # PINNED COMMIT, never from the checkout: a checkout can be stale, dirty or absent, and a gate
 # that judged it would be judging a tree nobody ships. Both used to assume the store is
 # `<git-common-dir>/modules/<path>`. That is true of a plain clone and FALSE in the shape
-# AGENTS.md Part II #2 mandates for every session: a LINKED WORKTREE keeps its submodule
+# AGENTS.md U2 mandates for every session: a LINKED WORKTREE keeps its submodule
 # repositories under `<git-common-dir>/worktrees/<name>/modules/<path>`, and a pin advanced
 # inside that worktree is fetched THERE (measured, git 2.56).
 #
