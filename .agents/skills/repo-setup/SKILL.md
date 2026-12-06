@@ -81,7 +81,7 @@ merges without a tag or without the required check.
 
 A fork follows `references/org-gate.md`, "Onboarding a fork".
 
-## When the gate cannot judge its own repair
+### When the gate cannot judge its own repair
 
 The validator's OWN inputs are outside every pull request's control: the workflow that runs it,
 the runner-config it checks out, and the `charly` release it pins. When one of them is the broken
