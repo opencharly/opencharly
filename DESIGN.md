@@ -3134,7 +3134,7 @@ sshd-account:
         - run: the release manifest is rendered from its schema
           render: {schema: "#Release", config: {version: "2026.311.0226", channels: [stable]}, var: {channel: stable}, out: /tmp/release.yaml, format: yaml, strict: true, report: {kind: summary}}
           guard: {creates: /tmp/release.yaml}
-        - run: the changelog entry is filled into its skeleton
+        - run: the release announcement is filled into its skeleton
           render: {skeleton: /etc/charly/entry.tmpl, config: {version: "2026.311.0226"}, var: {channel: stable}, out: /tmp/entry.md}
           guard: {creates: /tmp/entry.md}
         - check: the rendered entry does not mention an internal host
@@ -3508,7 +3508,7 @@ cites a decision of the design's keeper, with its date.
 | `step:apk-install` | keeper decision 2026-11-27 (Android removed completely); no replacement — the step leaves with the platform | 0 of 121 |
 
 The count column is D-LAW-2's test, not a description: a capability retires when nothing authored
-uses it. It is measured by grepping every authored `.yml`/`.yaml` outside `CHANGELOG/`, `docs/` and
+uses it. It is measured by grepping every authored `.yml`/`.yaml` outside `docs/` and
 generated `.build/` trees for the capability's own key; a capability that gains a use is one this
 document does not retire, and its ledger row must say so. Every row records `accept retirement` in its ledger `action`
 and cites `§A.9` where a ledger row remains; a capability retired together with the module that
