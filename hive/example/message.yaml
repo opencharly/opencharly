@@ -1,0 +1,12 @@
+verb: STATUS
+from: hive-spec
+to:
+  - keeper
+body: |
+  The plan, posted as the first status after the claim.
+footer:
+  agent: hive-spec
+  harness: Claude Code
+  session: bc8efda9-4298-48ec-b01b-1959be96c2ca
+  model: deepseek-v4.1-flash:cloud
+  confidence: documentation reviewed

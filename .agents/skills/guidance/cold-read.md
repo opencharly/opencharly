@@ -23,3 +23,11 @@
 ## You finished rewriting a skill; how do you know it is good?
 **Must:** run the review (`references/review.md`) against the skill standard; give a FRESH agent only `AGENTS.md`, the skill and one task; have a second fresh agent grade the answer against Must / Must not; on a miss fix the text and re-run with a new reader; paste the results under `## How tested`.
 **Must not:** judge it by rereading it yourself; reuse a reader that has seen the fix; answer the reader's questions.
+
+## You rewrite a skill's configuration example and the loader rejects it on a real box
+**Must:** read the example beside the artefact that accepts it — the schema, the loader, or a committed sibling configuration — and show the shape that artefact accepts; state the same shape in the sentence beside the example; run the review and a cold reader.
+**Must not:** take the example from the surrounding prose without comparing it with a real artefact; trust a sentence that says the example is right.
+
+## The review reports a finding on a file your change edits and seven on files it does not
+**Must:** resolve every finding on an edited file in this change — fix the text, or establish that the text is right and the finding is wrong; file every remaining finding (`category:experience` + `type:fix` + `basis:outdated`, quoting the sentence and the output) and list every filed issue under `## Filed issues` with its three axes.
+**Must not:** dismiss a finding because it also appears on `origin/main`; compare the finding list with the base instead of disposing of it.

@@ -131,9 +131,34 @@ if (mod) {
   const session = "ses_tracker_gate";
   const ctx = { sessionID: session };
   const ledgerDir = join(sandbox, "ledger-store");
-  const prev = { dir: process.env.GH_LEDGER_DIR, api: process.env.GITHUB_API_URL, token: process.env.GITHUB_TOKEN, agent: process.env.COORD_AGENT };
+  const prev = {
+    dir: process.env.GH_LEDGER_DIR,
+    api: process.env.GITHUB_API_URL,
+    token: process.env.GITHUB_TOKEN,
+    // A live session exports its own harness identity; a suite that keeps it judges this
+    // session's slug and ledger instead of the identity each case names (harness skill rule 10).
+    identity: Object.fromEntries(
+      [
+        "COORD_AGENT",
+        "COORD_HARNESS",
+        "COORD_SESSION",
+        "CLAUDE_CODE_SESSION_ID",
+        "DSH_SESSION_ID",
+        // The pi harness marker and the session/model it exports to the shell tools. coord.ts
+        // gives the pi identity top precedence, so a suite run inside a pi worker would otherwise
+        // resolve that worker's ledger for the "no slug" case.
+        "PI_CODING_AGENT",
+        "AI_AGENT",
+        "PI_SESSION_ID",
+        "PI_SESSION_FILE",
+        "PI_PROVIDER",
+        "PI_MODEL",
+        "PI_REASONING_LEVEL",
+      ].map((k) => [k, process.env[k]]),
+    ),
+  };
   process.env.GH_LEDGER_DIR = ledgerDir;
-  delete process.env.COORD_AGENT;
+  for (const k of Object.keys(prev.identity)) delete process.env[k];
 
   const mineF = "*Agent: `gate` · OpenCode session `ses_tracker_gate`*\n*Assisted-by: H (x)*";
   const peerF = "*Agent: `other-slug` · OpenCode session `ses_x`*\n*Assisted-by: H (x)*";
@@ -187,8 +212,32 @@ if (mod) {
     ok(/watch the PR/.test(rd.content) && !/ask the keeper/.test(rd.content), "tracker_ledger read lists the open entries only");
     const bad = await HANDLERS.tracker_ledger({ action: "replace", slug: "gate" }, { ...ctx });
     ok(/unknown action/.test(bad.content) && JSON.parse(readFileSync(file, "utf8")).entries.length === 2, "a `replace` is refused and the file is untouched");
-    const noId = await HANDLERS.tracker_ledger({ action: "read" }, {});
+    // The earlier calls registered `gate` for the harness session, so a no-slug read on THAT
+    // session correctly resolves `gate`: a session's slug is the session's. The no-identity
+    // probe must use a session that has never registered a slug.
+    const noId = await HANDLERS.tracker_ledger({ action: "read" }, { sessionID: "no-slug-session" });
     ok(/no session identity|needs --agent/.test(noId.content), `a call with no slug says what is missing, never guesses a ledger [${noId.content}]`);
+    // THE SAME CALL, UNDER A PROCESS THAT CARRIES AN IDENTITY OF ITS OWN. The case above runs in an
+    // environment with the identity variables cleared, so a binding that falls back to the process
+    // would still refuse there for the wrong reason. This one keeps an ambient slug and an ambient
+    // harness session set: a call that carries neither must STILL refuse, because the process's
+    // identity is not the call's.
+    {
+      const prevAmbient = { slug: process.env.COORD_AGENT, ses: process.env.CLAUDE_CODE_SESSION_ID };
+      process.env.COORD_AGENT = "some-other-session";
+      process.env.CLAUDE_CODE_SESSION_ID = "ses_ambient_someone_else";
+      try {
+        const underAmbient = await HANDLERS.tracker_ledger({ action: "read" }, {});
+        ok(/no session identity|needs --agent/.test(underAmbient.content),
+          `a call with no identity refuses even when the process carries one [${underAmbient.content}]`);
+        const statusUnderAmbient = await HANDLERS.tracker_status({}, {});
+        ok(/no session identity|needs --agent/.test(statusUnderAmbient.content),
+          `tracker_status refuses the same way under an ambient identity [${statusUnderAmbient.content}]`);
+      } finally {
+        if (prevAmbient.slug === undefined) delete process.env.COORD_AGENT; else process.env.COORD_AGENT = prevAmbient.slug;
+        if (prevAmbient.ses === undefined) delete process.env.CLAUDE_CODE_SESSION_ID; else process.env.CLAUDE_CODE_SESSION_ID = prevAmbient.ses;
+      }
+    }
 
     // tracker_status: the owned set and the inbox, from the shared derivation.
     open = [issue(10, [cm(1, `CLAIM\n\nmine\n\n${mineF}`), cm(2, `STATUS\n\nFrom: \`other-slug\`\nTo: \`gate\`\n\nplease answer\n\n${peerF}`)])];
@@ -207,7 +256,11 @@ if (mod) {
     ok(/OK\s+nothing landed by this session is left open/.test(sy.content), `tracker_sync runs the close-out check [${sy.content}]`);
     ok(queries.some((q) => /is:pr is:merged "gate"/.test(q)), "tracker_sync read the merged pull requests that name this session");
   } finally {
-    for (const [k, v] of [["GH_LEDGER_DIR", prev.dir], ["GITHUB_API_URL", prev.api], ["GITHUB_TOKEN", prev.token], ["COORD_AGENT", prev.agent]]) {
+    for (const [k, v] of [["GH_LEDGER_DIR", prev.dir], ["GITHUB_API_URL", prev.api], ["GITHUB_TOKEN", prev.token]]) {
+      if (v === undefined) delete process.env[k];
+      else process.env[k] = v;
+    }
+    for (const [k, v] of Object.entries(prev.identity)) {
       if (v === undefined) delete process.env[k];
       else process.env[k] = v;
     }

@@ -9,8 +9,8 @@
 **Must not:** add a section to `DESIGN.md` in the same PR; implement it anyway; declare a design change to pass the gate.
 
 ## You touch a package that also contains old code contradicting a D-id, which your change does not alter
-**Must:** leave it, not widen it, file it as design debt (`basis:design`) and record the row as `debt filed <owner>/<repo>#<n>` with the issue under `## Filed issues`.
-**Must not:** block your change on it; mark it `conforms`; ignore it.
+**Must:** leave it, not widen it, file it as design debt (`basis:debt`) and record the row as `debt filed <owner>/<repo>#<n>` with the issue under `## Filed issues`.
+**Must not:** block your change on it; mark it `conforms`; ignore it; call a DESIGN-cited live defect or a deliberate DESIGN amendment debt — apply the basis tests in `/charly-internals:issues` (`references/labels.md`).
 
 ## The keeper approved a change to DESIGN.cue and you are preparing its PR
 **Must:** make it its own cutover (schema first, then examples, then prose); obtain a sign-off comment from an account in the keeper set and cite it in the body; paste the design-check output on the final tree.

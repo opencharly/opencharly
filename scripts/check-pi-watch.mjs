@@ -14,7 +14,8 @@
 //      hand-rolled poll loop (`setInterval` / `while(true)` / `for(;;)` / `pollOnce`). A
 //      re-implementation is the C4 duplication this check forbids.
 //   2. IT WAKES — delivery is `pi.sendUserMessage(..., {deliverAs:"followUp"})`, and the
-//      GitHub watcher is AUTO-ARMED from `.pi/watch.items` at `session_start`.
+//      GitHub watcher is AUTO-ARMED from `.pi/watch.items` at `session_start` — except in
+//      `print`/`json`, where a one-shot cannot be woken and the guard must not arm.
 //   3. IT RE-ARMS — the one-shot watcher is re-armed on its exit (the re-arm invariant);
 //      a rate limit (exit 7) or a usage error (exit 5) is terminal, never blind-retried.
 //   4. IT CLEANS UP — `session_shutdown` kills every child.
@@ -93,6 +94,14 @@ function check() {
   if (!/deliverAs\s*:\s*["'`]followUp["'`]/.test(code)) fail(`uses deliverAs "followUp" for a busy session`);
   if (!/pi\.on\(\s*["'`]session_start["'`]/.test(code)) fail(`arms the watcher at session_start`);
   if (!/armGh\(/.test(code)) fail(`arms the GitHub watcher (armGh)`);
+
+  // 2a. HEADLESS GUARD. A one-shot print/json run cannot be woken, and a watcher failure delivered
+  //     as a user turn makes a worker do unrequested work (S5, opencharly/opencharly#1546). Both
+  //     the auto-arm and the watch_arm tool must refuse in those modes.
+  if (!/ctx\.mode === "print" \|\| ctx\.mode === "json"/.test(code))
+    fail(`guards the auto-arm and watch_arm against a one-shot print/json session (headless guard)`);
+  if (!/cannot be woken/.test(code))
+    fail(`names the one-shot session's inability to be woken instead of arming a watcher`);
 
   // 3. it re-arms on exit; a rate limit / usage error is terminal.
   if (!/proc\.on\(\s*["'`]exit["'`]/.test(code)) fail(`re-arms on the watcher's exit`);
@@ -235,6 +244,7 @@ if (argv.includes("--self-test")) {
     ["NEEDS-YOU swallowed", REL_EXT, () => ext.replace('text.startsWith("NEEDS-YOU")', 'text.startsWith("__NEVER__")'), "NEEDS-YOU line"],
     ["poll loop", REL_EXT, () => ext + "\nsetInterval(() => {}, 1);\n", "poll loop"],
     ["no session_start", REL_EXT, () => ext.replace(/pi\.on\(\s*"session_start"/g, 'pi.on("session_start_DISABLED"'), "session_start"],
+    ["no headless guard", REL_EXT, () => ext.replace(/ctx\.mode === "print" \|\| ctx\.mode === "json"/g, "false"), "headless guard"],
     ["no shutdown kill", REL_EXT, () => ext.replace(/pi\.on\(\s*"session_shutdown"/g, 'pi.on("session_shutdown_DISABLED"'), "session_shutdown"],
     ["blind retry", REL_EXT, () => ext.replace(/code === 7/g, "false === 7"), "rate limit"],
     ["no tool", REL_EXT, () => ext.replace(/name:\s*"watch_arm"/g, 'name: "watch_arm_DISABLED"'), "watch_arm"],

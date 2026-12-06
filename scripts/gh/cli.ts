@@ -53,7 +53,7 @@
  * each thread and name the evidence before closing.
  *
  * A COMMENT carries what its verb needs or is refused: STATUS a body; HANDING OVER `--to`;
- * TAKING OVER `authority: hand-off | operator | window-expired`; WAITING and HOLDING `--on` (the
+ * TAKING OVER `authority: hand-off | keeper | window-expired`; WAITING and HOLDING `--on` (the
  * other thread — the block is posted on BOTH, each naming the other) and `--to`; RESOLVED the
  * merged or superseding PR. A comment is written in one form: the verb; `From: <this slug>`;
  * one `To: <slug>` line per `--to` (repeat it, or give a comma list); the body; the footer. A
@@ -536,7 +536,6 @@ export const AXES = ["category", "type", "basis"] as const;
 
 /** What `--cited` must name for a basis that points at a normative text. */
 const CITE_SHAPE: Record<string, { re: RegExp; what: string }> = {
-  "basis:design": { re: /D-[A-Z]+-\d+|DESIGN\.(md|cue)|§\s*\d/, what: "a D-<AREA>-<n> id, a DESIGN.md section or a DESIGN.cue shape" },
   "basis:rulebook": { re: /\bC\d{1,2}\b|AGENTS\.md|Part II|\/charly-[a-z-]+:[a-z-]+/, what: "an AGENTS.md rule or mandate, or a skill" },
   "basis:outdated": { re: /\S+\.\w+|AGENTS\.md|README/, what: "the file that carries the outdated statement" },
 };
@@ -936,7 +935,7 @@ const SESSION_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12
 
 /**
  * The harness's per-user temp root, `<tmp>/claude-<uid>`: `<tmp>` is CLAUDE_CODE_TMPDIR when the
- * operator moves Claude Code's temp files there, and the system temp directory otherwise.
+ * user moves Claude Code's temp files there, and the system temp directory otherwise.
  */
 export function harnessTempRoot(env: NodeJS.ProcessEnv = process.env): string {
   return join(env.CLAUDE_CODE_TMPDIR || tmpdir(), `claude-${process.getuid?.() ?? ""}`);
