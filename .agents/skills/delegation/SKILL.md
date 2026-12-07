@@ -90,8 +90,9 @@ dispatched as a fan-out until ONE repo has carried it end to end:
    wave, it is a backlog with a merge button.
    **A session NEVER holds more than FIVE pull requests open at once.** An opened pull request is
    judged, repaired and landed or closed before another opens; the cap bounds the open count, and a
-   wave or a backlog never raises it. A session the cap reaches mid-flight opens nothing new and
-   drains to five by landing or closing; from then on the invariant holds.
+   wave or a backlog never raises it. A session that already holds more than five open
+   pull requests when this rule takes effect opens nothing new and drains to five by landing or
+   closing; from then on it holds no more than five.
 4. **A brief never asks a worker to invent the shape.** A worker that cannot yet produce a PR the
    validator passes cleanly is not given the mass; it is given the canary-shaped task in one repo
    and the report comes back before anything fans out.

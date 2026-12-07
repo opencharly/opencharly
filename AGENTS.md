@@ -618,9 +618,9 @@ its PASS — never an unjudged template — as the template. Open the legs in ST
 a time, each batch judged and its findings fixed before the next opens, and ONE validator run per
 corrected body. **A session NEVER holds more than FIVE pull requests open at once**: an opened pull
 request is work in hand — judged, repaired and landed or closed — before another opens, so the open
-count is bounded by that cap, never by the size of a wave or a backlog. A session that the cap
-reaches mid-flight opens nothing new and drains to five by landing or closing, after which the
-invariant holds. A session or a worker that
+count is bounded by that cap, never by the size of a wave or a backlog. A session that already holds more than five
+open pull requests when this rule takes effect opens nothing new and drains to five by landing or
+closing; from then on it holds no more than five. A session or a worker that
 cannot yet produce a pull request the validator passes
 cleanly never starts the mass — the canary is how it learns to. **Done when:** the canary is merged
 and tagged, every later leg cites it, no stage opened before the previous one was clean, no moment
