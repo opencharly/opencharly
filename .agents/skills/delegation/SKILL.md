@@ -97,8 +97,6 @@ dispatched as a fan-out until ONE repo has carried it end to end:
 
 The canary is also the answer to "may I start the wave yet?" — it is merged or it is not.
 
-
-
 ## When it goes wrong
 
 | Symptom | Cause | The ONE action |

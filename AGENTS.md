@@ -481,7 +481,7 @@ reader (GUIDANCE.md, *Who judges a page*). Every section has a row here.
 | Rootless deployments | C3, C8 | — |
 | Volume sharing and local placement | C3, C8 | — |
 | Delegation | C1, C8 | — |
-| Mass changes across repos | C1, C11 | — |
+| Mass changes across repos | C1, C8, C11, C12 | — |
 | Repo classes and naming | C3, C6 | — |
 | Issue labels | L1 | `node scripts/gh/cli.ts issue`; the label audit of `opencharly/.github` |
 | Memory hygiene | — | keeper loop |
