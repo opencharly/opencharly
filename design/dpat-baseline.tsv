@@ -211,14 +211,6 @@ spec/schema/deploy.cue	union	#Preemptible: ([...(string & !="")] | {	1
 spec/schema/deploy.cue	open	repos?: [...{...}] @go(Repos)	1
 spec/schema/deploy.cue	open	raw_install_context?: {...} @go(RawInstallContext,type=map[string]any)	1
 spec/schema/deploy.cue	open	raw_stage_context?: {...} @go(RawStageContext,type=map[string]any)	1
-spec/schema/docs.cue	close	#DocsConfig: close({	1
-spec/schema/docs.cue	close	#DocsSources: close({	1
-spec/schema/docs.cue	close	#DocsCompiled: close({	1
-spec/schema/docs.cue	close	#DocsMarketplace: close({	1
-spec/schema/docs.cue	close	#DocsProjections: close({	1
-spec/schema/docs.cue	close	#DocsOutput: close({	1
-spec/schema/docs.cue	close	#DocsLanding: close({	1
-spec/schema/docs.cue	close	#DocsGates: close({	1
 spec/schema/hook.cue	close	#Hook: close({	1
 spec/schema/init.cue	union	unit_options?: {[string]: {[string]: string | [...string]}} @go(UnitOptions)	1
 spec/schema/instrument.cue	union	phase?: *["live"] | [...#Phase] @go(Phase,type=[]string)	1

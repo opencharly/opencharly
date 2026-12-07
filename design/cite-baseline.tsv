@@ -72,7 +72,7 @@ Firecracker rootfs + kernel	spec/schema/vm.cue	19-19	-	0bd2f1d19826fa37
 GPU shared through CDI vs held alone through VFIO	plugin-gpu/README.md	23-29	-	bd4c32a2246cbb41
 GPU shared through CDI vs held alone through VFIO	spec/schema/arbiter.cue	40-56	#PreemptLease	815228e090db8a3a
 kind:builder	spec/schema/builder.cue	9-33	#Builder	1e67df59c651e055
-kind:distro	plugin-distro/candy/plugin-distro/schema/distro.cue	32-47	#DistroInput	fdb988c388629d51
+kind:distro	plugin-distro/candy/plugin-distro/schema/distro.cue	32-47	#DistroInput	7089282cd3468dc6
 kind:firecracker	plugin-substrate/candy/plugin-substrate/schema/firecracker.cue	17-43	#Firecracker	14f1f819602aaa36
 kind:group	charly/charly/no_kind_switch_in_kernel_test.go	42-42	-	19a40f2967852815
 kind:hook	spec/schema/hook.cue	12-20	#Hook	a818367685f46363
