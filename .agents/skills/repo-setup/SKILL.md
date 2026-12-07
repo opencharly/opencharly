@@ -34,19 +34,16 @@ gate is red for an infrastructure reason and cannot judge its own repair.
    `runs-on` in a repo's own workflow is `${{ vars.CI_RUNNER_LABEL || 'ubuntu-latest' }}`, so the
    job runs on the org's fleet when that variable is set and falls back to a hosted runner when
    it is not; a hardcoded fleet label loses the fallback. A native-ARM job keeps its own GitHub
-   ARM runner, because the fleet is x86.
+   ARM runner, because the fleet is x86. An action's version pin is a policy too: a
+   major-version tag is the future-proof default (it follows the action's own fixes) unless the
+   repository runs the org's action-runtime pin control, which requires the full SHA; a lint
+   finding about `unpinned-uses` is a reason to decide the repo's policy, never to hard-pin a
+   change as a drive-by (`references/org-gate.md`, "Action versioning").
 10. **Extracting per-repo CI into a shared callee starts by enumerating every caller's
     dispatch inputs.** A capability one caller exposes through `workflow_dispatch` — a repair
     flag, a release override — is not boilerplate: the callee declares it as a `workflow_call`
     input, or the extraction names and files its removal. Done when each pre-extraction caller
     input has a callee input or a filed issue.
-11. **An action version pin is a policy decision, not a drive-by.** A `uses:` may name a
-    major-version tag — the future-proof default, which follows the action's own fixes — or a
-    full commit SHA, which is immutable but needs a manual bump for every fix. A repo that runs
-    the org's action-runtime pin control requires the SHA form; anywhere else a lint finding
-    about `unpinned-uses` is a reason to DECIDE the repo's policy, never to hard-pin a change
-    silently or as a drive-by in an unrelated fix (`references/org-gate.md`, "Action
-    versioning").
 
 ## The procedure
 

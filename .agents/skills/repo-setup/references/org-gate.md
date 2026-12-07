@@ -102,7 +102,7 @@ The required check is never repaired by weakening it. Three invariants decide th
    already proven to produce a verdict:
 
    ```sh
-   gh variable list --repo opencharly/.github          # record: the value today
+   gh variable list --repo opencharly/.github          # record the current value
    gh variable set CHARLY_VERSION --repo opencharly/.github --body <published-tag>
    # rerun the required check on the repair head (REST rerun)
    gh variable delete CHARLY_VERSION --repo opencharly/.github   # immediately after the merge
