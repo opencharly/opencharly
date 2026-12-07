@@ -9,7 +9,7 @@
 # BLOCKED with 14 findings once `marketplace/` was there). This script composes the steps every
 # session otherwise repeats by hand:
 #
-#   1. fetch `origin/main` (no submodule recursion: the stores are step 3's business);
+#   1. fetch `origin/main` (no submodule recursion: the module stores are the store step's business);
 #   2. add the worktree at `.worktrees/<slug>/opencharly` on `feat/<slug>`, off `origin/main`;
 #   3. bring every module STORE up to the new pins (`init-submodules.sh --stores`, into the
 #      clone's common git dir), so the pre-push DESIGN gate can read every pin;

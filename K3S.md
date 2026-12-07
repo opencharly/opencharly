@@ -84,7 +84,7 @@ needed: k3s takes the driver from the CRI runtime.
    installer starts k3s immediately).
 3. After any containerd runtime-handler change: `sudo systemctl restart k3s`.
 
-Step 3 matters: k3s asks the CRI for its cgroup driver once, at start. If containerd still has
+The restart after a runtime-handler change matters: k3s asks the CRI for its cgroup driver once, at start. If containerd still has
 stock `runc`/`cgroupfs` at that moment, kubelet latches `cgroupfs` and every crun pod sandbox
 fails with `bpf pin to '/sys/fs/bpf/crun/kubepods/...': No such file or directory`. Restarting
 k3s after the containerd config is in place gives `systemd` and flat scopes.

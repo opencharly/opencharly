@@ -157,7 +157,7 @@ function buildUmbrellaFixture(base, { nestedBroken = false, moduleBroken = false
   // about what the build step does.
   // The stub build can take three shapes, and each is a state the tool must tell apart:
   //   - the REAL one (default): lands `bin/charly`, so a created worktree is genuinely usable;
-  //   - `buildFails`: exits non-zero — the step-4 exit code must be read;
+  //   - `buildFails`: exits non-zero — the build step's exit code must be read;
   //   - `buildNoBinary`: exits 0 and writes NOTHING — a build that "succeeds" without the artifact
   //     its own report names (opencharly/opencharly#1312).
   const stubBuild = buildFails
@@ -249,7 +249,7 @@ function check() {
     fail(`borrows module objects from the main checkout (an explicit --reference)`);
   if (!/REQUIRED_WORKTREE_MODULES\s*=\s*\[\s*["'`]charly["'`]\s*,\s*["'`]marketplace["'`]\s*\]/.test(code))
     fail(`names the required module set (charly, marketplace)`);
-  // The required set is a FLOOR: step 4 builds the binary from `charly/scripts/
+  // The required set is a FLOOR: the build step builds the binary from `charly/scripts/
   // bootstrap-charly.sh`, so a cutover that names extra modules must never be able to drop it.
   // Asserted as a UNION (spread of the required set into the Set), not as the mere presence of
   // the name — `const modules = requested` would satisfy a name check and break the build (the
@@ -512,8 +512,8 @@ export default { Type };
     // ── F6/F7 — the NESTED POST-CONDITION, FIRED ─────────────────────────────────────
     // The create tool is fired against a FIXTURE umbrella: an origin that carries the REAL
     // `scripts/init-submodules.sh`, a `charly` module that DECLARES a nested submodule and
-    // a `marketplace` module that declares none. Static assertion 7 reads the TEXT of step
-    // 3b; these two fire the tool, because the post-condition is an EFFECT — a materialized
+    // a `marketplace` module that declares none. Static assertion 7 reads the TEXT of the
+    // nested-level step; these two fire the tool, because the post-condition is an EFFECT — a materialized
     // nested level in the worktree — and an EFFECT is not in the text.
     allowFileTransportInEnv();
     const create = tools.get("charly_worktree_create");
@@ -550,7 +550,7 @@ export default { Type };
     );
 
     // F7b — a MODULE whose clone fails. F6/F7 cover the NESTED post-condition, and both fixtures
-    //       clone their modules successfully — so the discarded exit codes at steps 3 and 4 were
+    //       clone their modules successfully — so the discarded exit codes of the materialize and build steps were
     //       unexercised in exactly the direction that broke three times
     //       (opencharly/opencharly#1312: "--reference` cloning failed with `fetch-pack: invalid
     //       index-pack output` and the tool reported `Modules materialized` + `Binary built at …`
@@ -566,7 +566,7 @@ export default { Type };
         /did not materialize/.test(brokenModule.res.details.error) &&
         !/Binary built at/.test(brokenText) &&
         !existsSync(join(brokenModule.worktree, "charly", "bin", "charly")),
-      `charly_worktree_create FIRED: a MODULE whose clone fails FAILS the tool and never claims a binary (the step-3/step-4 exit codes are read)`,
+      `charly_worktree_create FIRED: a MODULE whose clone fails FAILS the tool and never claims a binary (the materialize and build steps' exit codes are read)`,
     );
 
     // F7c / F7d — the BUILD step's two ways to lie, each with its own fixture. The first round of

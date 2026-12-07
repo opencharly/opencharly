@@ -17,7 +17,7 @@ set -euo pipefail
 # it. BOTH identity lines are therefore caller-supplied — FF_AGENT carries the
 # `Agent:` line (`` `<slug>` · <Harness> session `<session-id>` ``, the text after `Agent: `
 # in the first line `node scripts/gh/cli.ts footer` prints) and FF_ASSISTED_BY the `Assisted-by:` footer — so the
-# run that opens the PR records its own identity, never a canned one. Rule 7 fixes their
+# run that opens the PR records its own identity, never a canned one. The rulebook's *Identity and the verb grammar* fixes their
 # order: `Agent:` FIRST, `Assisted-by:` LAST, ADJACENT — the footer contract the
 # git-workflow skill's PR-body reference states and the validator checks. The trailer is also
 # the ONE source of the attribution tier the
@@ -136,7 +136,7 @@ build_body() {
     return 1
   fi
 
-  # Rule 7's `Agent:` line is caller-supplied too, and fails LOUD when unset for the same
+  # The identity rule's `Agent:` line is caller-supplied too, and fails LOUD when unset for the same
   # reason the tier guard does: a body emitted WITHOUT it violates the rulebook, and the run
   # that would have to notice is the run that forgot. Before this guard the builder shipped
   # only the Assisted-by trailer, so every body it rendered was missing the line and the
@@ -406,7 +406,7 @@ if [ "${1:-}" = "--self-test" ]; then
   # `<Harness> <Provider Full Model Name> (<confidence>)`, so the fixture is grammar-valid.
   # The tier is what the Change classification section reads back.
   export FF_ASSISTED_BY="Self-test Harness Fixture (fully tested and validated)"
-  # Rule 7's `Agent:` line, caller-supplied the same way, so the ordering + tracking arms
+  # The identity rule's `Agent:` line, caller-supplied the same way, so the ordering + tracking arms
   # below can name a value the fixture actually set rather than one that merely looks right.
   export FF_AGENT='`self-test-slug` · Self-test session `00000000-0000-0000-0000-000000000000`'
   # The cap the fixtures build under is the ONE cap, pinned: an ambient
@@ -716,7 +716,7 @@ if [ "${1:-}" = "--self-test" ]; then
   tail -n 1 "$tmp/body" | grep -qE '^\*Assisted-by: .+ \(fully tested and validated\)\*$' \
     || fail "the italic Assisted-by trailer must be the FINAL line"
 
-  # Rule 7's two-line footer: the `Agent:` line is present AND is the line DIRECTLY above the
+  # The identity rule's two-line footer: the `Agent:` line is present AND is the line DIRECTLY above the
   # trailer. Both halves are asserted — presence alone would pass a body that put the line
   # anywhere, and the adjacency is what the footer contract requires.
   tail -n 2 "$tmp/body" | head -n 1 | grep -qxF '*Agent: `self-test-slug` · Self-test session `00000000-0000-0000-0000-000000000000`*' \

@@ -7,8 +7,8 @@
 This file is the WHAT, the WHEN and the MUST, in the order a session uses it: **First
 principles** say why, **the factory loop** says in what order and when to stop, **C0–C12** say
 what must hold, **the lifecycle** takes one change from claim to close-out, and the **mandates**
-apply the rules to one area each — together **Part I**, the org-wide rulebook. **Part II**
-governs the umbrella checkout. Each rule is stated ONCE, as When / Do / Done when, with the
+apply the rules to one area each — together **the org-wide rulebook**. **The umbrella rules**
+govern the umbrella checkout. Each rule is stated ONCE, as When / Do / Done when, with the
 skill that carries its HOW; this file never restates a skill, and a skill never restates this
 file.
 
@@ -36,7 +36,7 @@ working on: the one you ask when the rules run out, and the one who signs, throu
 sign-off*. Before you explain charly anywhere — a README, a skill, an error message, an
 answer — read [`GUIDANCE.md`](GUIDANCE.md): what to teach, and which word names whom.
 
-# Part I — The charly rulebook
+# The org-wide rulebook
 
 ## First principles — better, never just bigger
 
@@ -595,7 +595,7 @@ change answered the [First principles](#first-principles--better-never-just-bigg
 left its area measurably better; and the [factory loop](#the-factory-loop) reached **done** —
 fully solved, fully upstreamed, [closed out](#close-out).
 
-# Part II — Umbrella rules
+# The umbrella rules
 
 - **U1 — Never edit inside a submodule.** *(C12)* **When:** a change touches a repo the umbrella
   pins. **Do:** land it by PR to the owning repo; the umbrella records only gitlinks. Run submodule
@@ -626,8 +626,8 @@ fully solved, fully upstreamed, [closed out](#close-out).
   `/charly-internals:umbrella`.
 
 - **U4 — Read the subrepo's rulebook first.** *(C0)* **When:** before acting in a subrepo. **Do:**
-  read its `AGENTS.md` if it has one: it adds that repo's own rules on top of Part I. A subrepo
-  carries one only for rules Part I cannot state, in the one shape the
+  read its `AGENTS.md` if it has one: it adds that repo's own rules on top of the org-wide rulebook. A subrepo
+  carries one only for rules the org-wide rulebook cannot state, in the one shape the
   standard gives. *Detail:* `/charly-internals:repo-setup`, `/charly-internals:guidance`.
 
 - **U5 — Harness config and skills live where they belong.** Harness config lives only in the

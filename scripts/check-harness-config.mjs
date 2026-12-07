@@ -75,7 +75,7 @@ const root = rootIdx === -1 ? resolve(here, "..") : resolve(argv[rootIdx + 1]);
 // the default already grants. The allow-only block this check used to assert was therefore
 // INERT — and it explicitly granted `gh pr merge *`, the one action AGENTS.md forbids
 // outright. Only `deny` and `ask` constrain, so this check asserts DENY rules:
-//   gh pr merge           — "No agent merges" (AGENTS.md, "Commit, push, land", step 6);
+//   gh pr merge           — "No agent merges" (AGENTS.md, the *Land* step of "Commit, push, land");
 //                           the glob also covers `--admin` and `--auto`, both forbidden by
 //                           the git-workflow skill.
 //   git push --force      — force-push is forbidden on every branch (C12). The pre-push gate
@@ -85,7 +85,7 @@ const root = rootIdx === -1 ? resolve(here, "..") : resolve(argv[rootIdx + 1]);
 //                           flags precisely; this catches the plain form even if that hook
 //                           is not wired.
 const MUST_DENY = [
-  ["gh pr merge*", "no agent merges (AGENTS.md 'Commit, push, land' step 6); also covers --admin/--auto"],
+  ["gh pr merge*", "no agent merges (AGENTS.md, the Land step of 'Commit, push, land'); also covers --admin/--auto"],
   ["git push *--force*", "force-push is forbidden on every branch (C12)"],
   ["git commit *--no-verify*", "hooks are never bypassed (C12)"],
 ];
@@ -226,7 +226,7 @@ if (argv.includes("--self-test")) {
       mkdirSync(dirname(join(tree, CLAUDE_CATALOG)), { recursive: true });
       cpSync(catalog, join(tree, CLAUDE_CATALOG));
     }
-    // CHECK 14's CURRENCY ARM NEEDS A TAGGED CORPUS TO JUDGE. On a tree where `marketplace/` is not
+    // HC-PI-PKG's CURRENCY ARM NEEDS A TAGGED CORPUS TO JUDGE. On a tree where `marketplace/` is not
     // a git checkout the currency assertion SKIPS VISIBLY — a legitimate state, and one a session
     // worktree really has — so a scratch tree without one can never exercise the assertion's
     // failure path at all, and an unprovable arm is exactly what the reviewer's BLOCK named. The
@@ -453,7 +453,7 @@ for (const h of [".claude/hooks/pre-commit-gate.sh", ".claude/hooks/pre-push-gat
 //    the other three bindings saw it (opencharly/opencharly#1100). A count cannot see drift; only
 //    the derivation can, so the generator owns it and this check asks "was the generator run" —
 //    the same shape as HC-DSH. The one auto-allow a rulebook FORBIDS is asserted absent: no agent
-//    merges (AGENTS.md, "Commit, push, land", step 6), so an allow rule that approves a merge with
+//    merges (AGENTS.md, the *Land* step of "Commit, push, land"), so an allow rule that approves a merge with
 //    no prompt is a weakened guardrail.
 {
   const s = jsonOr(".claude/settings.json");

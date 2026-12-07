@@ -536,7 +536,7 @@ export const AXES = ["category", "type", "basis"] as const;
 
 /** What `--cited` must name for a basis that points at a normative text. */
 const CITE_SHAPE: Record<string, { re: RegExp; what: string }> = {
-  "basis:rulebook": { re: /\bC\d{1,2}\b|AGENTS\.md|Part II|\/charly-[a-z-]+:[a-z-]+/, what: "an AGENTS.md rule or mandate, or a skill" },
+  "basis:rulebook": { re: /\b[CKU]\d{1,2}\b|AGENTS\.md|\/charly-[a-z-]+:[a-z-]+/, what: "an AGENTS.md rule or mandate, or a skill" },
   "basis:outdated": { re: /\S+\.\w+|AGENTS\.md|README/, what: "the file that carries the outdated statement" },
 };
 

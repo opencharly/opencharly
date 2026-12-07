@@ -71,10 +71,10 @@ const GATE_SCRIPTS = [
  * reads or edits it, and is named through the tool's `modules` argument, which ADDS to this set.
  * MEASURED (2026-10-06, umbrella tree `9501fb0`): an eager `--init --recursive` over the whole
  * submodule graph costs 376 MB of worktree-PRIVATE module objects and ~0.86 s per module, while
- * this scoped set costs 1 MB and ~1.4 s. `charly` can never be dropped: step 4 builds the
+ * this scoped set costs 1 MB and ~1.4 s. `charly` can never be dropped: the build step builds the
  * worktree binary from `charly/scripts/bootstrap-charly.sh`.
  *
- * A materialized module also carries its OWN nested level (step 3b). That is the
+ * A materialized module also carries its OWN nested level (the nested-level step). That is the
  * post-condition `charly task init` guarantees (opencharly/opencharly#647) and the
  * umbrella's gate now ASSERTS (opencharly/opencharly#710). The umbrella's currency
  * report cannot SEE the absence: a twin's currency is judged from the twin's REMOTE
@@ -462,13 +462,13 @@ export default function (pi: ExtensionAPI) {
       }
 
       try {
-        // Step 1: Fetch and ff main
+        // Fetch step: fetch and fast-forward main
         await pi.exec("git", ["fetch", "origin", "--prune", "--tags"], { cwd: ctx.cwd });
 
-        // Step 2: Create worktree with branch
+        // Worktree step: create the worktree with its branch
         await pi.exec("git", ["worktree", "add", worktreePath, "-b", branch, "origin/main"], { cwd: ctx.cwd });
 
-        // Step 3: materialize ONLY the modules this cutover needs — never the whole graph.
+        // Materialize step: materialize ONLY the modules this cutover needs — never the whole graph.
         //
         // MEASURED (2026-10-06, umbrella tree `9501fb0`): the former
         // `git submodule update --init --recursive` cloned every submodule into a
@@ -500,7 +500,7 @@ export default function (pi: ExtensionAPI) {
           args.push("--", modulePath);
           // FAIL CLOSED (C5, opencharly/opencharly#1312). `pi.exec` RESOLVES on a non-zero exit —
           // `code` is the only failure signal there is (the lesson opencharly/opencharly#410 put
-          // into `charly_worktree_remove` and step 3b already follows). This call DISCARDED it, so
+          // into `charly_worktree_remove` and the nested-level step already follows). This call DISCARDED it, so
           // a failed module clone fell through as an empty directory, the nested step then skipped
           // it (an empty module has no `.gitmodules`), the build could not run, and the report
           // below still claimed "Modules materialized" and "Binary built at …". MEASURED three
@@ -520,7 +520,7 @@ export default function (pi: ExtensionAPI) {
           // is an unreachable arm; C6 deletes it rather than keeping it "just in case".
         }
 
-        // Step 3b: the NESTED level of every materialized module.
+        // Nested-level step: the NESTED level of every materialized module.
         //
         // A module's OWN declared submodules, materialized at the gitlinks the module's
         // current tree records — the post-condition `charly task init` guarantees
@@ -569,8 +569,8 @@ export default function (pi: ExtensionAPI) {
           nested.push(modulePath);
         }
 
-        // Step 4: Build the worktree-local binary (the ONE non-charly entrypoint).
-        // FAIL CLOSED for the same reason as step 3: an empty `charly/` has no
+        // Build step: build the worktree-local binary (the ONE non-charly entrypoint).
+        // FAIL CLOSED for the same reason as the materialize step: an empty `charly/` has no
         // `scripts/bootstrap-charly.sh` at all, so a discarded exit code here reported a binary
         // that could never have been built (opencharly/opencharly#1312).
         const built = await pi.exec("bash", ["charly/scripts/bootstrap-charly.sh"], { cwd: worktreePath });
