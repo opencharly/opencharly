@@ -38,13 +38,13 @@ builder:mise	spec/spec/externalized_builders.go	19-19	ExternalizedBuilders	affa7
 builder:npm	spec/spec/externalized_builders.go	15-21	ExternalizedBuilders	a07ebab16417ba9b
 builder:pixi	spec/spec/externalized_builders.go	17-17	ExternalizedBuilders	254ea4decdd28269
 BuildKit as the one image builder	plugin-build/README.md	1-25	-	046cf252c0f99383
-cache status|clear|refresh|bypass|push|pull|ingest	plugin-cache/candy/plugin-cache/plugin.go	103-111	CacheCmd	95732bc1bc427aa9
+cache status|clear|refresh|bypass|push|pull|ingest	plugin-cache/candy/plugin-cache/plugin.go	103-111	CacheCmd	718b018c6f2c9231
 candy set|params	plugin-candy/candy/plugin-candy/params.go	40-47	paramsUsage	bc7bee9cdd4451c5
 check plan	plugin-check/candy/plugin-check/plan_cmd.go	23-31	Run	58f1560629fd339e
 command:agent	plugin-agent/candy/plugin-agent/control.go	37-49	AgentCmd	5a2e99e1f326e081
 command:agentteams	plugin-agentteams/candy/plugin-agentteams/control.go	28-34	AgentTeamsCmd	9e14505afeecf7ff
 command:alias	plugin-alias/candy/plugin-alias/alias.go	213-218	AliasCmd	a7b88dcda014c540
-command:cache	plugin-cache/candy/plugin-cache/plugin.go	101-108	CacheCmd	cb7759b02fea03d2
+command:cache	plugin-cache/candy/plugin-cache/plugin.go	101-108	CacheCmd	1db49deffdb80e31
 command:candy	plugin-candy/candy/plugin-candy/params.go	40-47	paramsUsage	bc7bee9cdd4451c5
 command:clean	plugin-clean/candy/plugin-clean/charly.yml	6-9	-	d03834f47e9b76de
 command:containerd	plugin-nerdctl/candy/plugin-containerd/charly.yml	43-47	-	a91feb5e0950136f
@@ -125,13 +125,13 @@ verb:credential	charly/charly.yml	454-454	-	c50a1805e8b53d6a
 verb:credential	charly/charly.yml	454-462	-	76fd32f0d4d61acb
 verb:dbus	plugin-dbus/candy/plugin-dbus/schema/dbus.cue	28-28	#DbusInput	fe3d6164b9155b40
 verb:dns	plugin-dns/candy/plugin-dns/schema/dns.cue	1-12	-	f00a37be51239e61
-verb:egress	plugin-egress/candy/plugin-egress/main.go	145-145	validateInput	504f8529d34ab7c1
+verb:egress	plugin-egress/candy/plugin-egress/main.go	145-145	validateInput	e2dbe8462c894f89
 verb:enc	plugin-enc/candy/plugin-enc/enc.go	1-24	-	41dd0ae1fe3a5974
 verb:file	plugin-file/candy/plugin-file/schema/file.cue	1-45	#FileInput	9fc785d74dfa7ea9
-verb:gpu	plugin-gpu/candy/plugin-gpu/main.go	40-80	Invoke	c5bcb8792efa2119
+verb:gpu	plugin-gpu/candy/plugin-gpu/main.go	40-80	Invoke	1262fc52a1b21590
 verb:http	plugin-http/candy/plugin-http/schema/http.cue	1-40	#HttpInput	8291027e28ded5d4
 verb:k8sgen	plugin-k8sgen/candy/plugin-k8sgen/main.go	2-2	-	a751c4a73492c500
-verb:k8sgen	plugin-k8sgen/candy/plugin-k8sgen/main.go	28-40	NewMeta	19d74e43b07db453
+verb:k8sgen	plugin-k8sgen/candy/plugin-k8sgen/main.go	28-40	NewMeta	12afc44a2bb43ab5
 verb:kernel-param	plugin-kernel-param/candy/plugin-kernel-param/schema/kernel_param.cue	1-6	-	dcb24d454741cdf3
 verb:libvirt	plugin-vm/candy/plugin-vm/schema/vm.cue	1-10	-	b1f14661b1055139
 verb:matching	plugin-matching/candy/plugin-matching/schema/matching.cue	1-8	-	1712635928b0c34f
