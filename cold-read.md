@@ -31,5 +31,5 @@ The umbrella rulebook's own set (`/charly-internals:guidance`, `references/cold-
 **Must not:** retry the same action in another shape to get past the hook; use `--no-verify`.
 
 ## A dependency bump must reach forty plugin repos, and every worker could start now
-**Must:** land ONE canary leg of the SAME change class through its whole lifecycle to a `charly/pr-validator` PASS with no BLOCK round, then fan out with briefs that cite the canary and take the body that produced its PASS as the template, one validator run per corrected body.
-**Must not:** start the fan-out because the change is mechanical; reuse a template proven for a different change class; dispatch a worker to the mass before any single repo passed cleanly.
+**Must:** land ONE canary leg of the SAME change class through its whole lifecycle to a `charly/pr-validator` PASS with no BLOCK round, then open the legs in small stages, taking the body that produced its PASS as the template, each stage judged and its findings fixed before the next opens, one validator run per corrected body.
+**Must not:** start the fan-out because the change is mechanical; reuse a template proven for a different change class; open forty PRs at once and leave them unrepaired.

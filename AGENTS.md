@@ -614,11 +614,13 @@ wave, a rename, a config cutover. **Do:** land ONE **canary** leg first, in the 
 represents the shape and of the SAME change class as the legs, through its whole lifecycle: its own
 branch, gate, body and pull request, merged with a `charly/pr-validator` PASS and no BLOCK round on
 that thread. Open the remaining legs only after the canary passed, and take the body that produced
-its PASS — never an unjudged template — as the template; each leg then gets ONE validator run per
+its PASS — never an unjudged template — as the template. Open the legs in STAGES: a small batch at
+a time, each batch judged and its findings fixed before the next opens, and ONE validator run per
 corrected body. A session or a worker that cannot yet produce a pull request the validator passes
 cleanly never starts the mass — the canary is how it learns to. **Done when:** the canary is merged
-and tagged, every later leg cites it, and each leg's verdict is a PASS or its findings are fixed in
-that repo's round. *Detail:* `/charly-internals:delegation` ("A mass change takes its canary first").
+and tagged, every later leg cites it, no stage opened before the previous one was clean, and each
+leg's verdict is a PASS or its findings are fixed in that repo's round. *Detail:*
+`/charly-internals:delegation` ("A mass change takes its canary first").
 
 ### Repo classes and naming
 

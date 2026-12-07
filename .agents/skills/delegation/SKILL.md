@@ -81,15 +81,19 @@ dispatched as a fan-out until ONE repo has carried it end to end:
    and a `charly/pr-validator` verdict. The canary must **pass** — a BLOCK round on the canary
    means the brief, the body or the recipe is not ready, and the mass has not started. The body
    that produced the PASS is the template; a body no verdict has judged is never fanned out.
-3. **Only then write the fan-out**: every other brief cites the canary's PR and tag, takes its
-   proven body as the template, and names the recipe's one variable (the repo, the module path).
+3. **Only then write the fan-out, staged.** Every other brief cites the canary's PR and tag, takes
+   its proven body as the template, and names the recipe's one variable (the repo, the module
+   path). Open the legs in small STAGES — about five at a time — and do not open the next stage
+   until every pull request in the current one has a terminal verdict with its findings fixed (and,
+   in a wave of waves, until the stage has merged). An opened stage is work in hand: it is judged
+   and repaired before anything else opens. Fifty PRs opened at once and never repaired is not a
+   wave, it is a backlog with a merge button.
 4. **A brief never asks a worker to invent the shape.** A worker that cannot yet produce a PR the
    validator passes cleanly is not given the mass; it is given the canary-shaped task in one repo
    and the report comes back before anything fans out.
 5. **One validator run per corrected body.** A body edit fires no run; close→reopen cancels an
    in-flight run and leaves cancelled checks on the head; a rerun without a fix spends a round of
-   the thread's auto-close budget and teaches nothing. Fix the whole body, then trigger once —
-   and stagger the fan-out in small groups so a group-1 BLOCK is fixed before group 2 fires.
+   the thread's auto-close budget and teaches nothing. Fix the whole body, then trigger once.
 
 The canary is also the answer to "may I start the wave yet?" — it is merged or it is not.
 
