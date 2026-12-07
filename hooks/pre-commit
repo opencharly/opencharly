@@ -9,7 +9,7 @@
 # judges prose: a page, a skill, a rulebook or a PR body is judged by a reader who
 # understands it — the guidance skill's review and the `charly/pr-validator` — because a
 # script that matches words passes a false sentence that avoids them and blocks a true one
-# that uses them (GUIDANCE.md section 5). The DESIGN gate is the other hard check; it runs
+# that uses them (GUIDANCE.md, *Who judges a page*). The DESIGN gate is the other hard check; it runs
 # at push time (hooks/pre-push), because it takes minutes.
 #
 # The gate is THREE parts, in order:

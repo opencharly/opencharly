@@ -23,7 +23,7 @@
 # OPTIONS / ENV
 #   --charly PATH     the charly binary to drive (default: $CHARLY_BIN, else
 #                     <root>/charly/bin/charly — the worktree-local, CalVer-stamped build,
-#                     rule 9)
+#                     C10)
 #   --timeout SEC     per-bed deadline (default: 0 = none). On expiry the bed gets SIGTERM
 #                     then SIGKILL 30s later, and a `timeout` line is emitted.
 #   --log-dir DIR     where per-bed logs go (default: <root>/.check/.watch)

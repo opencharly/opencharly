@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// check-harness-config.mjs — validates the umbrella's harness-config surfaces (rule 5:
+// check-harness-config.mjs — validates the umbrella's harness-config surfaces (U5:
 // harness config lives at this root, not in a submodule) and the wiring between them.
 //
 // It exists because the root carries several per-harness surfaces that nothing else
@@ -8,55 +8,45 @@
 // widens past read-only is a silent capability loss — none of it is exercised by
 // `task verify` (the pinning audit, which does not read these surfaces).
 //
-// WHICH assertions discriminate. Two classes, and they are NOT the same claim. The split
-// below is MEASURED, not intended — `node scripts/check-harness-config.mjs --root <a main
-// checkout>` is the measurement, and it is the one to re-run if `main` moves:
-//   * DISCRIMINATING — the assertion FAILS on `main`, so going green is evidence the
-//     surface is present and wired: check 4 in full, check 3's plugin-set arm (main
-//     enables 14 plugins, this branch 28), check 5 in full (main carries the V1
-//     `permission` map, which GRANTS `gh pr merge *` and constrains nothing under V2's
-//     allow base policy; this tree carries the V2 `permissions` array with the denies the
-//     rulebook requires).
-//   * STRUCTURAL — PASSES on `main` too, and NOT claimed to discriminate: check 1's three
-//     JSON-parse assertions, check 2's four assertions (both gate scripts pre-exist AND
-//     are already executable), check 3's hooks-block arm (main retains it), and check 6
-//     (main's Codex budget already fits AGENTS.md).
-// `--self-test` proves that split by EXECUTING it rather than asserting it: every
-// mutation must turn the gate RED carrying the mutated check's own message. A surface that
-// is not materialized in THIS checkout — `marketplace/DISPATCHER.md`, absent in every
-// session worktree (Part II rule 2) and in any CI checkout without submodules — is skipped
-// with a NOTICE, the SAME precondition the gate itself guards at checks 8/12/13; the report
-// then names how many arms were live instead of aborting on an ENOENT.
+// WHICH assertions discriminate. Each check is DISCRIMINATING when it fails on a tree that
+// lacks the surface it guards, and STRUCTURAL when it only re-confirms a surface every tree
+// carries; the tag after each check below says which. `--self-test` proves the split by
+// EXECUTING it rather than asserting it: every mutation must turn the gate RED carrying the
+// mutated check's own message. A surface that is not materialized in THIS checkout —
+// `marketplace/DISPATCHER.md`, absent in every session worktree (U2) and in any CI checkout
+// without submodules — is skipped with a NOTICE, the SAME precondition the gate itself guards
+// at HC-DISPATCH, HC-DSH and HC-PI-PKG; the report then names how many arms were live instead
+// of aborting on an ENOENT.
 //
 // Checks:
-//   1. Every harness JSON parses (and is an object).                        [structural]
-//   2. The two committed gate scripts exist and are executable.            [structural]
-//   3. .claude/settings.json retains its hooks block, auto-allows no
+//  HC-JSON: Every harness JSON parses (and is an object).                        [structural]
+//  HC-GATES: The two committed gate scripts exist and are executable.            [structural]
+//  HC-CLAUDE: .claude/settings.json retains its hooks block, auto-allows no
 //      `gh pr merge`, and its enabledPlugins ARE their derivation from the
 //      corpus catalog (sync-skill-bindings.mjs --only claude).
 //                                     [hooks: struct | merge: disc | plugins: disc]
-//   4. .claude/workflows/audit-deploy-configs.js EXISTS. A Claude workflow is invoked by
+//  HC-WORKFLOW: .claude/workflows/audit-deploy-configs.js EXISTS. A Claude workflow is invoked by
 //      name, so nothing "lists" it — existence is the whole check, and this comment says
 //      exactly that.                                                    [discriminating]
-//   5. opencode.json auto-allows the READ-ONLY `charly status *`, and does
+//  HC-OPENCODE: opencode.json auto-allows the READ-ONLY `charly status *`, and does
 //      NOT auto-allow ANY of the three `charly check *` verbs — each runs
 //      code the host's keeper would want to approve: `check run *` is the
 //      destructive C11 bed gate, `check box *` starts a disposable
 //      container, `check live *` checks a running deployment.
 //                                                 [status: disc | negative: struct]
-//   6. Codex's project_doc_max_bytes fits the complete AGENTS.md.      [structural]
-//   7. SOUL.md is injected into every harness that has an additive mechanism.
+//  HC-CODEX: Codex's project_doc_max_bytes fits the complete AGENTS.md.      [structural]
+//  HC-SOUL: SOUL.md is injected into every harness that has an additive mechanism.
 //                                                                     [discriminating]
-//   8. The PR watcher is bound per harness (pi, DSH).                  [discriminating]
-//   9. The C0 dispatcher table resolves to real skills, every skill a
+//  HC-WATCH: The PR watcher is bound per harness (pi, DSH).                  [discriminating]
+//  HC-DISPATCH: The C0 dispatcher table resolves to real skills, every skill a
 //      root .md routes to resolves, and the unrouted-skill count
 //      holds under its ratchet.                                      [structural]
-//  10. The DSH arm's .dsh/skills farm IS its derivation from the corpus
+//  HC-DSH: The DSH arm's .dsh/skills farm IS its derivation from the corpus
 //      (scripts/sync-skill-bindings.mjs --only farm), every entry is a
 //      symlink, and the README signpost is present.               [discriminating]
-//  14. .pi/settings.json registers EXACTLY the committed extensions and its
+//  HC-PI-PKG: .pi/settings.json registers EXACTLY the committed extensions and its
 //      marketplace package pin is the corpus tag this tree pins.  [discriminating]
-//  15. The pi worker surface exists: .pi/SUBAGENT.md (the headless contract)
+//  HC-PI-WORKER: The pi worker surface exists: .pi/SUBAGENT.md (the headless contract)
 //      and scripts/pi-worker.mjs passing --approve.               [discriminating]
 //
 // Usage:
@@ -85,7 +75,7 @@ const root = rootIdx === -1 ? resolve(here, "..") : resolve(argv[rootIdx + 1]);
 // the default already grants. The allow-only block this check used to assert was therefore
 // INERT — and it explicitly granted `gh pr merge *`, the one action AGENTS.md forbids
 // outright. Only `deny` and `ask` constrain, so this check asserts DENY rules:
-//   gh pr merge           — "No agent merges" (AGENTS.md, "Commit, push, land", step 6);
+//   gh pr merge           — "No agent merges" (AGENTS.md, the *Land* step of "Commit, push, land");
 //                           the glob also covers `--admin` and `--auto`, both forbidden by
 //                           the git-workflow skill.
 //   git push --force      — force-push is forbidden on every branch (C12). The pre-push gate
@@ -95,58 +85,18 @@ const root = rootIdx === -1 ? resolve(here, "..") : resolve(argv[rootIdx + 1]);
 //                           flags precisely; this catches the plain form even if that hook
 //                           is not wired.
 const MUST_DENY = [
-  ["gh pr merge*", "no agent merges (AGENTS.md 'Commit, push, land' step 6); also covers --admin/--auto"],
+  ["gh pr merge*", "no agent merges (AGENTS.md, the Land step of 'Commit, push, land'); also covers --admin/--auto"],
   ["git push *--force*", "force-push is forbidden on every branch (C12)"],
   ["git commit *--no-verify*", "hooks are never bypassed (C12)"],
 ];
 
-// The dispatcher-coverage RATCHET (check 9). MEASURED on the tree this gate ships with:
-// 355 corpus skills (`marketplace/*/skills/*/SKILL.md`) against 129 `DISPATCHER.md` rows,
-// i.e. 226 corpus skills carry no routing row.
-//
-// MEASURED AGAIN 2026-11-15 after the corpus repair (opencharly/marketplace#616). The gate's own
-// line IS the measurement, so these are read from it rather than inferred: `129/355 corpus skills
-// routed, 226 unrouted`, where the tree before the repair read `119/352`, 233 unrouted. TWO numbers
-// moved — corpus skills 352 → 355 and ROUTED rows 119 → 129 — and the unrouted gap is their
-// subtraction both times: 352 − 119 = 233, 355 − 129 = 226. The repair regenerated the corpus —
-// eight archived omarchy projections dropped here, while `qwen3-tts`, `openwebui-cli` and other
-// corpus additions account for the +3 net — and the endpoints are what the gate printed rather
-// than a decomposition nobody measured.
-// The ceiling follows it because it may only ever DECREASE — and because at 233 the gate's own
-// self-test stopped discriminating: its "dropping a DISPATCHER row must FAIL" arm mutates one row,
-// which took the gap to 227, still under the ceiling, so the mutation went unnoticed. `charly task
-// verify` caught that, which is the only reason it was found rather than assumed.
-//
-// MEASURED AGAIN 2026-11-23 when the pins advanced to the retired-corpus tree
-// (opencharly/marketplace#644): `134/358 corpus skills routed, 224 unrouted` (358 − 134 = 224).
-// The corpus lost `immich-ml` and `immich-ml-layer` to the retirement list, the routed rows did
-// not move, and at 226 the self-test's own dropping-a-row arm went green again — exactly the
-// slack this ratchet exists to forbid. The ceiling tightened to 224.
-//
-// MEASURED AGAIN the same day on the NEXT corpus (`135/361`, opencharly/marketplace#644 was
-// followed by a corpus that publishes three more skills — `ai-toolkit`, `ai-toolkit-layer`,
-// `cachyos-coder-tools` — and one more routing row): `135/361 corpus skills routed, 226
-// unrouted` (361 − 135 = 226). This is the ONE direction the comment above forbids taking
-// silently, so it is stated: the ceiling rises to follow a corpus that GREW, not to excuse a
-// routing regression — the routed set grew too, and the self-test's dropping-a-row arm still
-// fails at 227 (227 > 226), which is the property the ceiling exists to preserve. A ceiling
-// that cannot follow corpus growth would either block every corpus addition or be bypassed.
-//
-// MEASURED AGAIN 2026-11-24 when the pins advanced to the corpus after opencharly/marketplace#648
-// and #650 retired nine cards (opencharly/opencharly#1266): `130/352 corpus skills routed, 222
-// unrouted` (352 − 130 = 222). With the ceiling left at 226 the self-test's dropping-a-row arm
-// went green again (223 ≤ 226), the slack this ratchet forbids, so the ceiling tightens to 222.
-// MEASURED AGAIN 2026-11-27 on the corpus the harness-retirement pin wave carries
-// (opencharly/marketplace#662 and #663; corpus tag `v2026.331.0144`): `123/297 corpus skills
-// routed, 174 unrouted` (297 − 123 = 174). The retirement sweep removed 55 skills
-// (measured 2026-11-27), so
-// the ceiling tightens to 174 — at 222 the self-test's dropping-a-row arm went green
-// again, the slack this ratchet forbids.
-// MEASURED AGAIN 2026-11-28 on the corpus the branch update carries
-// (opencharly/marketplace#667; corpus tag `v2026.331.2137`): `119/292 corpus skills routed,
-// 173 unrouted` (292 − 119 = 173). At 174 the ceiling left ONE unit of slack, and the
-// self-test's dropping-a-row arm went green again (174 <= 174), so the ceiling tightens
-// to 173.
+// HC-DISPATCH's RATCHET. The gate prints `<routed>/<corpus> corpus skills routed, <n> unrouted`,
+// and MAX_UNROUTED is the ceiling on <n>. It sits exactly at the count the pinned corpus
+// produces: every unit of slack is a routing row that could be lost without the gate noticing.
+// The ceiling falls whenever routing improves or the corpus shrinks; it rises
+// only to follow a corpus that GREW, never to excuse a routing regression. The gate's own line
+// is the measurement: run `node scripts/check-harness-config.mjs` after a pin advance and set the
+// ceiling to the unrouted count it prints.
 const MAX_UNROUTED = 173;
 
 // ── --self-test: prove the discriminating/structural split by executing it ──────────
@@ -196,9 +146,9 @@ if (argv.includes("--self-test")) {
     for (const p of surfaces) {
       const src = join(root, p);
       // A SUBMODULE surface (`marketplace/DISPATCHER.md`) is ABSENT in a checkout that did not
-      // materialize its submodules — the session-worktree layout Part II rule 2 REQUIRES, and
+      // materialize its submodules — the session-worktree layout U2 REQUIRES, and
       // any CI checkout without submodules. Skip it in the SAME voice the gate itself already
-      // uses for this exact case (checks 9/10: "not checked out — <check> skipped") instead
+      // uses for this exact case (HC-DISPATCH/HC-DSH: "not checked out — <check> skipped") instead
       // of letting cpSync throw ENOENT out of the self-test and abort every remaining arm.
       if (!existsSync(src)) {
         console.log(`  NOTICE  surface ${p} is not materialized in this checkout — not staged`);
@@ -219,19 +169,18 @@ if (argv.includes("--self-test")) {
     // `marketplace` submodule is checked out, its families supply the oracle.
     const mkt = join(root, "marketplace");
     if (existsSync(mkt)) {
-      // Materialize one PLACEHOLDER SKILL.md per real skill, so check 9's skill inventory in
+      // Materialize one PLACEHOLDER SKILL.md per real skill, so HC-DISPATCH's skill inventory in
       // the staged tree matches the real one WITHOUT copying the corpus (346 files, some
       // large). The gate tests only EXISTENCE of `<family>/skills/<name>/SKILL.md`, so an
-      // empty file is a faithful stand-in — and without it check 9 would find zero skills
+      // empty file is a faithful stand-in — and without it HC-DISPATCH would find zero skills
       // in the staged tree and no mutation could ever turn it red (a test that cannot fail).
       //
-      // A SKILL IS A DIRECTORY THAT HOLDS A SKILL.md — the gate's own definition (check 9) —
+      // A SKILL IS A DIRECTORY THAT HOLDS A SKILL.md — the gate's own definition (HC-DISPATCH) —
       // never a directory that merely exists. A corpus retirement deletes the SKILL.md and can
       // leave the now-empty directory behind in a working checkout (git tracks no empty dirs,
       // so nothing reports it), and a directory-name oracle turns that leftover into a skill
-      // the corpus does not have: nine such leftovers made the staged tree carry 361 skills
-      // (measured 2026-11-24) against the real 352, so the unmutated copy was RED (ratchet
-      // 231 > 226, and the stale `.dsh/skills` derivation) while the live tree was GREEN.
+      // the corpus does not have, so the unmutated copy would count more skills than the corpus
+      // holds and read RED while the live tree is GREEN.
       // The guard below is what keeps this oracle faithful; `stage()` also plants one
       // deliberate empty directory so the base-green assertion keeps proving it.
       for (const fam of readdirSync(mkt, { withFileTypes: true })) {
@@ -245,7 +194,7 @@ if (argv.includes("--self-test")) {
           writeFileSync(dst, "");
         }
       }
-      // Check 9(d) asserts every `.opencode/agent/` pointer names an EXISTING corpus agent
+      // HC-DISPATCH's agent-pointer arm asserts every `.opencode/agent/` pointer names an EXISTING corpus agent
       // definition, so the staged tree carries one placeholder per real definition — the
       // `agents/` trees are small, and without them the unmutated copy would be RED for a
       // file it never staged.
@@ -270,19 +219,19 @@ if (argv.includes("--self-test")) {
         mkdirSync(join(tree, "marketplace", withSkills[0].name, "skills", "zzz-phantom"), { recursive: true });
       }
     }
-    // Check 3 derives from the corpus's Claude catalog, so the staged tree carries the real one — a
+    // HC-CLAUDE derives from the corpus's Claude catalog, so the staged tree carries the real one — a
     // single generated JSON file, copied as-is — or the plugin-set arm would have no input to fail on.
     const catalog = join(root, CLAUDE_CATALOG);
     if (existsSync(catalog)) {
       mkdirSync(dirname(join(tree, CLAUDE_CATALOG)), { recursive: true });
       cpSync(catalog, join(tree, CLAUDE_CATALOG));
     }
-    // CHECK 14's CURRENCY ARM NEEDS A TAGGED CORPUS TO JUDGE. On a tree where `marketplace/` is not
+    // HC-PI-PKG's CURRENCY ARM NEEDS A TAGGED CORPUS TO JUDGE. On a tree where `marketplace/` is not
     // a git checkout the currency assertion SKIPS VISIBLY — a legitimate state, and one a session
     // worktree really has — so a scratch tree without one can never exercise the assertion's
     // failure path at all, and an unprovable arm is exactly what the reviewer's BLOCK named. The
     // scratch tree therefore carries a real one-commit repo tagged at the pin `.pi/settings.json`
-    // declares: that IS the pristine state check 14 must call GREEN, and the mutation table below
+    // declares: that IS the pristine state HC-PI-PKG must call GREEN, and the mutation table below
     // moves the pin to make it RED.
     const pinnedTag = (JSON.parse(readFileSync(join(tree, ".pi/settings.json"), "utf8")).packages ?? [])
       .map((p) => /^git:github\.com\/opencharly\/marketplace@(.+)$/.exec(String(p)))
@@ -321,79 +270,78 @@ if (argv.includes("--self-test")) {
 
   // [surface, mutation, the message the mutation must provoke, the check it exercises]
   const mutations = [
-    [".claude/settings.json", (p) => writeFileSync(p, "{ nope"), "does not parse", "1"],
-    [".claude/hooks/pre-commit-gate.sh", (p) => rmSync(p), "pre-commit-gate.sh exists", "2"],
-    [".claude/settings.json", (p) => { const s = JSON.parse(readFileSync(p, "utf8")); delete s.hooks; writeFileSync(p, JSON.stringify(s)); }, "retains the PreToolUse hooks block", "3"],
-    [".claude/workflows/audit-deploy-configs.js", (p) => rmSync(p), "audit-deploy-configs.js exists", "4"],
-    ["opencode.json", (p) => { const o = JSON.parse(readFileSync(p, "utf8")); o.permissions = o.permissions.filter((r) => r.resource !== "gh pr merge*"); writeFileSync(p, JSON.stringify(o)); }, 'denies "gh pr merge*"', "5 (a dropped deny must FAIL — the forbidden-merge arm)"],
-    ["opencode.json", (p) => { const o = JSON.parse(readFileSync(p, "utf8")); o.permissions.push({ action: "shell", resource: "gh pr merge*", effect: "allow" }); writeFileSync(p, JSON.stringify(o)); }, "does not allow a forbidden action", "5 (an allow appended after the deny must FAIL)"],
-    [".claude/hooks/pre-push-gate.sh", (p) => chmodSync(p, 0o644), "pre-push-gate.sh is executable", "2 (a lost exec bit must FAIL, not pass)"],
-    [".claude/hooks/stop-gate.sh", (p) => rmSync(p), "stop-gate.sh exists", "2 (the stop control's script)"],
-    [".claude/settings.json", (p) => { const s = JSON.parse(readFileSync(p, "utf8")); delete s.hooks.Stop; writeFileSync(p, JSON.stringify(s, null, 2)); }, "wires the stop control", "3 (a dropped Stop hook)"],
-    [".claude/settings.json", (p) => { const s = JSON.parse(readFileSync(p, "utf8")); delete s.hooks.SessionStart; writeFileSync(p, JSON.stringify(s, null, 2)); }, "wires the session-start control", "3 (a dropped SessionStart hook)"],
-    [".claude/settings.json", (p) => { const s = JSON.parse(readFileSync(p, "utf8")); delete s.hooks.SessionEnd; writeFileSync(p, JSON.stringify(s, null, 2)); }, "wires the session-end control", "3 (a dropped SessionEnd hook)"],
-    [".claude/hooks/session-end.sh", (p) => rmSync(p), "session-end.sh exists", "2 (the session-end control's script)"],
-    [".claude/hooks/scratch-report.sh", (p) => rmSync(p), "scratch-report.sh exists", "2 (the scratch report's script)"],
-    [".claude/settings.json", (p) => { const s = JSON.parse(readFileSync(p, "utf8")); s.hooks.Stop = s.hooks.Stop.map((g) => ({ ...g, hooks: g.hooks.filter((h) => !h.command.includes("scratch-report.sh")) })); writeFileSync(p, JSON.stringify(s, null, 2)); }, "wires the scratch report", "3 (a dropped scratch-report Stop hook)"],
-    [".claude/settings.json", (p) => { const s = JSON.parse(readFileSync(p, "utf8")); s.permissions.allow.push("Bash(gh pr merge:*)"); writeFileSync(p, JSON.stringify(s, null, 2)); }, "does not auto-allow `gh pr merge`", "3 (the forbidden-merge arm)"],
-    [".claude/settings.json", (p) => { const t = readFileSync(p, "utf8"); const k = t.match(/^\s*"charly-[^"]+@charly-plugins": true,\n/m); if (!k) throw new Error("no charly plugin key to drop"); writeFileSync(p, t.replace(k[0], "")); }, "enabledPlugins match their derivation", "3 (plugin-set arm — one dropped plugin must FAIL, which the old `>= 20` floor never could)", true],
-    ["opencode.json", (p) => { const o = JSON.parse(readFileSync(p, "utf8")); o.permission = { bash: { "charly check run *": "allow" } }; writeFileSync(p, JSON.stringify(o)); }, "uses the V2 `permissions` array", "5 (a lingering V1 permission map must FAIL)"],
-    [".codex/config.toml", (p) => writeFileSync(p, readFileSync(p, "utf8").replace(/^project_doc_max_bytes = .+$/m, "project_doc_max_bytes = 1")), "fits the complete AGENTS.md", "6 (rulebook truncation)"],
-    ["opencode.json", (p) => { const o = JSON.parse(readFileSync(p, "utf8")); o.instructions = [".opencode/instructions.md"]; writeFileSync(p, JSON.stringify(o)); }, "injects SOUL.md for opencode", "7 (opencode arm)"],
-    [".pi/extensions/charly-gates.ts", (p) => writeFileSync(p, readFileSync(p, "utf8").replace(/readSoul/g, "__soul_removed__")), "injects the SOUL.md identity", "7 (pi arm)"],
-    [".pi/watch.items", (p) => rmSync(p), "(the pi watch binding) exists", "8 (pi arm — a harness with no watch binding must FAIL)"],
-    [".pi/settings.json", (p) => { const s = JSON.parse(readFileSync(p, "utf8")); s.extensions = s.extensions.filter((e) => !e.includes("subagent")); writeFileSync(p, JSON.stringify(s)); }, "registers EXACTLY the committed .pi/extensions", "14 (registration — a dropped extension silently removes a tool AGENTS.md routes work through)"],
-    [".pi/SUBAGENT.md", (p) => rmSync(p), ".pi/SUBAGENT.md exists", "15 (a headless worker without its contract)"],
-    ["scripts/pi-worker.mjs", (p) => writeFileSync(p, readFileSync(p, "utf8").replace(/"--approve", /, "")), "passes --approve", "15 (a worker that is not charly)"],
-    [".pi/settings.json", (p) => { const s = JSON.parse(readFileSync(p, "utf8")); s.packages = s.packages.map((x) => String(x).replace(/@v[0-9.]+$/, "@v1999.001.0001")); writeFileSync(p, JSON.stringify(s)); }, "marketplace package pin matches the corpus this tree pins", "14 (currency — the pin the pi package resolves must be the corpus THIS tree carries; the staged corpus is tagged at the real pin, so this is the drift the check exists for)"],
-    // Check 9 has TWO arms that catch different defects, so it needs two mutations.
+    [".claude/settings.json", (p) => writeFileSync(p, "{ nope"), "does not parse", "HC-JSON"],
+    [".claude/hooks/pre-commit-gate.sh", (p) => rmSync(p), "pre-commit-gate.sh exists", "HC-GATES"],
+    [".claude/settings.json", (p) => { const s = JSON.parse(readFileSync(p, "utf8")); delete s.hooks; writeFileSync(p, JSON.stringify(s)); }, "retains the PreToolUse hooks block", "HC-CLAUDE"],
+    [".claude/workflows/audit-deploy-configs.js", (p) => rmSync(p), "audit-deploy-configs.js exists", "HC-WORKFLOW"],
+    ["opencode.json", (p) => { const o = JSON.parse(readFileSync(p, "utf8")); o.permissions = o.permissions.filter((r) => r.resource !== "gh pr merge*"); writeFileSync(p, JSON.stringify(o)); }, 'denies "gh pr merge*"', "HC-OPENCODE (a dropped deny must FAIL — the forbidden-merge arm)"],
+    ["opencode.json", (p) => { const o = JSON.parse(readFileSync(p, "utf8")); o.permissions.push({ action: "shell", resource: "gh pr merge*", effect: "allow" }); writeFileSync(p, JSON.stringify(o)); }, "does not allow a forbidden action", "HC-OPENCODE (an allow appended after the deny must FAIL)"],
+    [".claude/hooks/pre-push-gate.sh", (p) => chmodSync(p, 0o644), "pre-push-gate.sh is executable", "HC-GATES (a lost exec bit must FAIL, not pass)"],
+    [".claude/hooks/stop-gate.sh", (p) => rmSync(p), "stop-gate.sh exists", "HC-GATES (the stop control's script)"],
+    [".claude/settings.json", (p) => { const s = JSON.parse(readFileSync(p, "utf8")); delete s.hooks.Stop; writeFileSync(p, JSON.stringify(s, null, 2)); }, "wires the stop control", "HC-CLAUDE (a dropped Stop hook)"],
+    [".claude/settings.json", (p) => { const s = JSON.parse(readFileSync(p, "utf8")); delete s.hooks.SessionStart; writeFileSync(p, JSON.stringify(s, null, 2)); }, "wires the session-start control", "HC-CLAUDE (a dropped SessionStart hook)"],
+    [".claude/settings.json", (p) => { const s = JSON.parse(readFileSync(p, "utf8")); delete s.hooks.SessionEnd; writeFileSync(p, JSON.stringify(s, null, 2)); }, "wires the session-end control", "HC-CLAUDE (a dropped SessionEnd hook)"],
+    [".claude/hooks/session-end.sh", (p) => rmSync(p), "session-end.sh exists", "HC-GATES (the session-end control's script)"],
+    [".claude/hooks/scratch-report.sh", (p) => rmSync(p), "scratch-report.sh exists", "HC-GATES (the scratch report's script)"],
+    [".claude/settings.json", (p) => { const s = JSON.parse(readFileSync(p, "utf8")); s.hooks.Stop = s.hooks.Stop.map((g) => ({ ...g, hooks: g.hooks.filter((h) => !h.command.includes("scratch-report.sh")) })); writeFileSync(p, JSON.stringify(s, null, 2)); }, "wires the scratch report", "HC-CLAUDE (a dropped scratch-report Stop hook)"],
+    [".claude/settings.json", (p) => { const s = JSON.parse(readFileSync(p, "utf8")); s.permissions.allow.push("Bash(gh pr merge:*)"); writeFileSync(p, JSON.stringify(s, null, 2)); }, "does not auto-allow `gh pr merge`", "HC-CLAUDE (the forbidden-merge arm)"],
+    [".claude/settings.json", (p) => { const t = readFileSync(p, "utf8"); const k = t.match(/^\s*"charly-[^"]+@charly-plugins": true,\n/m); if (!k) throw new Error("no charly plugin key to drop"); writeFileSync(p, t.replace(k[0], "")); }, "enabledPlugins match their derivation", "HC-CLAUDE (plugin-set arm — one dropped plugin must FAIL, which the old `>= 20` floor never could)", true],
+    ["opencode.json", (p) => { const o = JSON.parse(readFileSync(p, "utf8")); o.permission = { bash: { "charly check run *": "allow" } }; writeFileSync(p, JSON.stringify(o)); }, "uses the V2 `permissions` array", "HC-OPENCODE (a lingering V1 permission map must FAIL)"],
+    [".codex/config.toml", (p) => writeFileSync(p, readFileSync(p, "utf8").replace(/^project_doc_max_bytes = .+$/m, "project_doc_max_bytes = 1")), "fits the complete AGENTS.md", "HC-CODEX (rulebook truncation)"],
+    ["opencode.json", (p) => { const o = JSON.parse(readFileSync(p, "utf8")); o.instructions = [".opencode/instructions.md"]; writeFileSync(p, JSON.stringify(o)); }, "injects SOUL.md for opencode", "HC-SOUL (opencode arm)"],
+    [".pi/extensions/charly-gates.ts", (p) => writeFileSync(p, readFileSync(p, "utf8").replace(/readSoul/g, "__soul_removed__")), "injects the SOUL.md identity", "HC-SOUL (pi arm)"],
+    [".pi/watch.items", (p) => rmSync(p), "(the pi watch binding) exists", "HC-WATCH (pi arm — a harness with no watch binding must FAIL)"],
+    [".pi/settings.json", (p) => { const s = JSON.parse(readFileSync(p, "utf8")); s.extensions = s.extensions.filter((e) => !e.includes("subagent")); writeFileSync(p, JSON.stringify(s)); }, "registers EXACTLY the committed .pi/extensions", "HC-PI-PKG (registration — a dropped extension silently removes a tool AGENTS.md routes work through)"],
+    [".pi/SUBAGENT.md", (p) => rmSync(p), ".pi/SUBAGENT.md exists", "HC-PI-WORKER (a headless worker without its contract)"],
+    ["scripts/pi-worker.mjs", (p) => writeFileSync(p, readFileSync(p, "utf8").replace(/"--approve", /, "")), "passes --approve", "HC-PI-WORKER (a worker that is not charly)"],
+    [".pi/settings.json", (p) => { const s = JSON.parse(readFileSync(p, "utf8")); s.packages = s.packages.map((x) => String(x).replace(/@v[0-9.]+$/, "@v1999.001.0001")); writeFileSync(p, JSON.stringify(s)); }, "marketplace package pin matches the corpus this tree pins", "HC-PI-PKG (currency — the pin the pi package resolves must be the corpus THIS tree carries; the staged corpus is tagged at the real pin, so this is the drift the check exists for)"],
+    // HC-DISPATCH has TWO arms that catch different defects, so it needs two mutations.
     // (a) INVARIANT: a row pointing at a skill that does not exist (a dangling
     //     `/charly-<family>:<skill>` ref — the docs build treats that as a hard error).
-    ["marketplace/DISPATCHER.md", (p) => writeFileSync(p, readFileSync(p, "utf8").replace(/^\| .+ \| `\/charly-internals:git-workflow` \|$/m, "| a dropped row | `/charly-internals:no-such-skill` |")), "every DISPATCHER.md row resolves", "9 (a row must resolve to a real skill — the dangling-ref arm)", true],
+    ["marketplace/DISPATCHER.md", (p) => writeFileSync(p, readFileSync(p, "utf8").replace(/^\| .+ \| `\/charly-internals:git-workflow` \|$/m, "| a dropped row | `/charly-internals:no-such-skill` |")), "every DISPATCHER.md row resolves", "HC-DISPATCH (a row must resolve to a real skill — the dangling-ref arm)", true],
     // (b) RATCHET: deleting rows leaves their skills unrouted, pushing the count past the ceiling.
     //     This is the arm that makes the gate able to fail at all — so it must not depend on the
-    //     TREE's slack. A single-row mutation only bites while the tree sits AT the ceiling; the
-    //     2026-11-28 corpus advance left one row of slack (173 unrouted against a 174 ceiling) and
-    //     the arm went green-when-mutated, i.e. a control that could not fail. Dropping EVERY row is
+    //     TREE's slack. A single-row mutation only bites while the tree sits AT the ceiling — with
+    //     one row of slack it would go green-when-mutated, a control that cannot fail. Dropping EVERY row is
     //     data-independent: unrouted becomes the whole corpus, which no ceiling can admit.
-    ["marketplace/DISPATCHER.md", (p) => writeFileSync(p, readFileSync(p, "utf8").replace(/^\| .+ \| `\/charly-[^`]+` \|$\n/gm, "")), "dispatcher coverage ratchet holds", "9 (the ratchet — dropping the rows must FAIL, or the gate cannot notice coverage loss)", true],
+    ["marketplace/DISPATCHER.md", (p) => writeFileSync(p, readFileSync(p, "utf8").replace(/^\| .+ \| `\/charly-[^`]+` \|$\n/gm, "")), "dispatcher coverage ratchet holds", "HC-DISPATCH (the ratchet — dropping the rows must FAIL, or the gate cannot notice coverage loss)", true],
     // (c) INVARIANT: a skill the hand-curated AGENTS.md table routes to must exist in the corpus.
-    ["AGENTS.md", (p) => writeFileSync(p, readFileSync(p, "utf8").replace("`/charly-internals:git-workflow`", "`/charly-internals:no-such-skill`")), "every skill a root .md routes to resolves", "9 (a root-document route must resolve — the hand-curated-table arm)", true],
-    [".opencode/agent/root-cause-analyzer.md", (p) => writeFileSync(p, readFileSync(p, "utf8").replace("marketplace/internals/agents/root-cause-analyzer.md", "marketplace/internals/agents/no-such-agent.md")), "every opencode agent pointer names an existing corpus definition", "9 (a dangling corpus-agent pointer must FAIL)"],
+    ["AGENTS.md", (p) => writeFileSync(p, readFileSync(p, "utf8").replace("`/charly-internals:git-workflow`", "`/charly-internals:no-such-skill`")), "every skill a root .md routes to resolves", "HC-DISPATCH (a root-document route must resolve — the hand-curated-table arm)", true],
+    [".opencode/agent/root-cause-analyzer.md", (p) => writeFileSync(p, readFileSync(p, "utf8").replace("marketplace/internals/agents/root-cause-analyzer.md", "marketplace/internals/agents/no-such-agent.md")), "every opencode agent pointer names an existing corpus definition", "HC-DISPATCH (a dangling corpus-agent pointer must FAIL)"],
     // The DSH arm has three surfaces, so it needs three mutations plus the
     // corpus-level collision arm (the property a flat name-keyed farm can lose).
-    [".dsh/watch.items", (p) => rmSync(p), "(the DSH watch binding) exists", "8 (DSH arm — a harness with no watch binding must FAIL)"],
-    [".dsh/README.md", (p) => rmSync(p), "the DSH harness-config signpost", "10 (a missing signpost must FAIL)"],
+    [".dsh/watch.items", (p) => rmSync(p), "(the DSH watch binding) exists", "HC-WATCH (DSH arm — a harness with no watch binding must FAIL)"],
+    [".dsh/README.md", (p) => rmSync(p), "the DSH harness-config signpost", "HC-DSH (a missing signpost must FAIL)"],
     // COVERAGE: dropping one bound skill leaves its corpus SKILL.md unbound.
-    [".dsh/skills", (p) => rmSync(join(p, readdirSync(p).sort()[0]), { recursive: true, force: true }), "matches its derivation", "10 (coverage — an unbound corpus skill must FAIL)", true],
+    [".dsh/skills", (p) => rmSync(join(p, readdirSync(p).sort()[0]), { recursive: true, force: true }), "matches its derivation", "HC-DSH (coverage — an unbound corpus skill must FAIL)", true],
     // COLLISION: a second family offering the same skill directory name. A flat
     // farm is keyed by name, so this would silently shadow one of the two.
-    ["marketplace", (p) => { const name = readdirSync(join(tree, ".dsh/skills")).sort()[0]; const dst = join(p, "zzz-collision", "skills", name); mkdirSync(dst, { recursive: true }); writeFileSync(join(dst, "SKILL.md"), ""); }, "collisions", "10 (collision — a duplicate skill name across families must FAIL)", true],
+    ["marketplace", (p) => { const name = readdirSync(join(tree, ".dsh/skills")).sort()[0]; const dst = join(p, "zzz-collision", "skills", name); mkdirSync(dst, { recursive: true }); writeFileSync(join(dst, "SKILL.md"), ""); }, "collisions", "HC-DSH (collision — a duplicate skill name across families must FAIL)", true],
   ];
-  // The four corpus-measured arms (check 9's two, check 10's coverage + collision) are
+  // The four corpus-measured arms (HC-DISPATCH's two, HC-DSH's coverage + collision) are
   // measured against `marketplace/DISPATCHER.md`, so they can only be exercised where that
-  // submodule is materialized — the same precondition the GATE guards at checks 9 and 10.
+  // submodule is materialized — the same precondition the GATE guards at HC-DISPATCH and HC-DSH.
   const corpus = existsSync(join(root, "marketplace/DISPATCHER.md"));
   let skipped = 0;
   for (const [surface, mutate, expect, check, needsCorpus] of mutations) {
     stage(); // revert everything, then apply exactly this mutation
     const target = join(tree, surface);
     if (!existsSync(target) || (needsCorpus && !corpus)) {
-      console.log(`  NOTICE  check ${check}: ${surface} is not materialized in this checkout — arm skipped`);
+      console.log(`  NOTICE  ${check}: ${surface} is not materialized in this checkout — arm skipped`);
       skipped += 1;
       continue;
     }
     mutate(target);
     const r = runGate();
-    if (r.code === 0) bad(`check ${check}: mutating ${surface} did NOT make the gate fail`);
-    else if (!r.out.includes(expect)) bad(`check ${check}: mutating ${surface} failed, but without "${expect}":\n${r.out}`);
-    else console.log(`  PASS  check ${check}: mutating ${surface} is caught (${expect})`);
+    if (r.code === 0) bad(`${check}: mutating ${surface} did NOT make the gate fail`);
+    else if (!r.out.includes(expect)) bad(`${check}: mutating ${surface} failed, but without "${expect}":\n${r.out}`);
+    else console.log(`  PASS  ${check}: mutating ${surface} is caught (${expect})`);
   }
 
   // THE CORPUS-ABSENT ARM — the one arm here that must NOT turn the gate red. A session worktree that
-  // did not populate its submodules (Part II rule 2) must leave every corpus-dependent check SKIPPING
+  // did not populate its submodules (U2) must leave every corpus-dependent check SKIPPING
   // VISIBLY. The regression this exists for is a check that silently loses its skip and inverts from
-  // PASS to RED on every such tree, which is what checks 3 and 10 did when their coverage arms were
+  // PASS to RED on every such tree, which is what HC-CLAUDE and HC-DSH did when their coverage arms were
   // replaced by an unconditional generator call.
   stage();
   // Both surviving derivations read the shared corpus: the farm needs skill FILES, the Claude arm
@@ -401,7 +349,7 @@ if (argv.includes("--self-test")) {
   const skips = ["carries no skills", "carries no catalog", "the .dsh/skills derivation check skipped", "enabledPlugins derivation check skipped"];
   for (const state of ["absent", "present-but-empty"]) {
     // BOTH non-materialised shapes, because they are not the same tree and the difference is the defect:
-    // `git worktree add` creates the submodule MOUNT POINT, so a session worktree (Part II rule 2) has
+    // `git worktree add` creates the submodule MOUNT POINT, so a session worktree (U2) has
     // `marketplace/` PRESENT and EMPTY, not absent. Testing only the removed directory left the empty
     // one unguarded — and with it the writer published a zero-skill corpus as a state, emptying the
     // 353-entry farm (opencharly/opencharly#508).
@@ -414,7 +362,7 @@ if (argv.includes("--self-test")) {
     } else if (missing.length) {
       bad(`a tree whose corpus is ${state} is green, but did not report the visible skip(s): ${missing.join(" | ")}`);
     } else {
-      console.log(`  PASS  check 3/9/10: a tree whose corpus is ${state} SKIPS every derivation arm visibly and stays green`);
+      console.log(`  PASS  HC-CLAUDE/HC-DISPATCH/HC-DSH: a tree whose corpus is ${state} SKIPS every derivation arm visibly and stays green`);
     }
   }
 
@@ -441,7 +389,7 @@ const ok = (c, m) => (c ? pass(m) : fail(m));
 // of the gate, aborting all remaining checks with a stack trace instead of reporting which
 // surfaces are absent.
 const read = (p) => (existsSync(join(root, p)) ? readFileSync(join(root, p), "utf8") : null);
-// A JSON surface reads as {} when missing or malformed: check 1 reports that explicitly, so
+// A JSON surface reads as {} when missing or malformed: HC-JSON reports that explicitly, so
 // the check using it then fails on the absent field rather than aborting the whole gate.
 const jsonOr = (p) => {
   const t = read(p);
@@ -453,7 +401,7 @@ const jsonOr = (p) => {
 };
 // The ONE derivation of the harness skill bindings, INVOKED rather than re-implemented.
 //
-// Every coverage assertion that used to live below — check 10's farm — was a
+// Every coverage assertion that used to live below — HC-DSH's farm — was a
 // SECOND implementation of `scripts/sync-skill-bindings.mjs`'s derivation, including its `.well-known`
 // exclusion and its collision rule. Two implementations of one derivation drift apart, and the drift
 // is invisible because each agrees with itself. So the generator owns the derivation, and the checks
@@ -468,7 +416,7 @@ function derivedBindings(binding) {
   return { rc: r.status, out: `${r.stdout ?? ""}${r.stderr ?? ""}` };
 }
 
-// 1. Every harness JSON parses. STRUCTURAL: all three exist on `main` too, so this class
+// HC-JSON — Every harness JSON parses. STRUCTURAL: all three exist on `main` too, so this class
 //    is not the branch's evidence — read it as "an existing surface stays valid".
 for (const p of [
   ".claude/settings.json",
@@ -489,7 +437,7 @@ for (const p of [
   }
 }
 
-// 2. The committed gate scripts exist and are executable. STRUCTURAL: both are on `main`
+// HC-GATES — The committed gate scripts exist and are executable. STRUCTURAL: both are on `main`
 //    already — an absent script or a lost exec bit is still a silent capability loss, so
 //    the assertion is worth keeping even though it is not this branch's evidence.
 for (const h of [".claude/hooks/pre-commit-gate.sh", ".claude/hooks/pre-push-gate.sh", ".claude/hooks/session-start.sh", ".claude/hooks/stop-gate.sh", ".claude/hooks/scratch-report.sh", ".claude/hooks/session-end.sh"]) {
@@ -499,13 +447,13 @@ for (const h of [".claude/hooks/pre-commit-gate.sh", ".claude/hooks/pre-push-gat
   if (exists) ok((statSync(p).mode & 0o111) !== 0, `${h} is executable`);
 }
 
-// 3. .claude/settings.json keeps its hooks block, and its plugin set IS the corpus derivation.
+// HC-CLAUDE — .claude/settings.json keeps its hooks block, and its plugin set IS the corpus derivation.
 //    The set used to be asserted as `>= 20` — a floor that passed at 26 of the catalog's 44 plugins
 //    while every corpus family added since the last hand edit stayed invisible to Claude Code, and
 //    the other three bindings saw it (opencharly/opencharly#1100). A count cannot see drift; only
 //    the derivation can, so the generator owns it and this check asks "was the generator run" —
-//    the same shape as check 10. The one auto-allow a rulebook FORBIDS is asserted absent: no agent
-//    merges (AGENTS.md, "Commit, push, land", step 6), so an allow rule that approves a merge with
+//    the same shape as HC-DSH. The one auto-allow a rulebook FORBIDS is asserted absent: no agent
+//    merges (AGENTS.md, the *Land* step of "Commit, push, land"), so an allow rule that approves a merge with
 //    no prompt is a weakened guardrail.
 {
   const s = jsonOr(".claude/settings.json");
@@ -532,10 +480,10 @@ for (const h of [".claude/hooks/pre-commit-gate.sh", ".claude/hooks/pre-push-gat
   }
 }
 
-// 4. The Claude workflow exists (invoked by name — nothing lists it).
+// HC-WORKFLOW — The Claude workflow exists (invoked by name — nothing lists it).
 ok(existsSync(join(root, ".claude/workflows/audit-deploy-configs.js")), ".claude/workflows/audit-deploy-configs.js exists");
 
-// 5. opencode.json DENIES the actions the rulebook forbids. Under V2's allow base policy
+// HC-OPENCODE — opencode.json DENIES the actions the rulebook forbids. Under V2's allow base policy
 //    only deny/ask constrain, so this asserts the denies themselves — and that the migrated
 //    V1 `permission` map (which granted `gh pr merge *`) is gone rather than lingering.
 {
@@ -550,7 +498,7 @@ ok(existsSync(join(root, ".claude/workflows/audit-deploy-configs.js")), ".claude
   ok(granted.length === 0, `opencode.json does not allow a forbidden action (offenders: ${granted.map((r) => r.resource).join(", ") || "none"})`);
 }
 
-// 6. Codex applies the top-level project instruction byte budget before the model sees AGENTS.md.
+// HC-CODEX — Codex applies the top-level project instruction byte budget before the model sees AGENTS.md.
 {
   const config = (read(".codex/config.toml") ?? "").split(/^\s*\[/m, 1)[0];
   const budget = Number(config.match(/^project_doc_max_bytes\s*=\s*(\d+)\s*$/m)?.[1]);
@@ -558,7 +506,7 @@ ok(existsSync(join(root, ".claude/workflows/audit-deploy-configs.js")), ".claude
   ok(rulebook !== null && budget >= Buffer.byteLength(rulebook), "Codex project_doc_max_bytes fits the complete AGENTS.md");
 }
 
-// 7. SOUL.md is INJECTED into every harness's session context (opencharly/opencharly#359):
+// HC-SOUL — SOUL.md is INJECTED into every harness's session context (opencharly/opencharly#359):
 //    the identity is fed in as content, not merely mentioned for on-request reading.
 //    DISCRIMINATING: `main` (pre-fix) wires neither arm, so going green is evidence the
 //    injection took. The table is [surface, assertion, who] so adding a harness is ONE row.
@@ -591,14 +539,14 @@ ok(existsSync(join(root, ".claude/workflows/audit-deploy-configs.js")), ".claude
   }
 }
 
-// 8. The PR watcher is bound per harness. The harness-INDEPENDENT watcher is
+// HC-WATCH — The PR watcher is bound per harness. The harness-INDEPENDENT watcher is
 //    `scripts/gh/cli.ts`; the items file is the same `owner/repo#num` grammar the opencode
 //    plugin parses. The pi arm's items file is inert by design; the extension that arms it
 //    is verified by `scripts/check-pi-watch.mjs`.
 ok(existsSync(join(root, ".pi/watch.items")), ".pi/watch.items (the pi watch binding) exists");
 ok(existsSync(join(root, ".dsh/watch.items")), ".dsh/watch.items (the DSH watch binding) exists");
 
-// 9. Dispatcher coverage: the C0 dispatcher table in `marketplace/DISPATCHER.md` is the
+// HC-DISPATCH — Dispatcher coverage: the C0 dispatcher table in `marketplace/DISPATCHER.md` is the
 //     routing half of the corpus, emitted one row per `type: skill` entity carrying a
 //     `triggers:` list (see `plugin-marketplace/candy/plugin-marketplace/emit_dispatcher.go`).
 //     Three assertions, and they catch DIFFERENT defects ((c) is written beside (a), below):
@@ -702,7 +650,7 @@ ok(existsSync(join(root, ".dsh/watch.items")), ".dsh/watch.items (the DSH watch 
   }
 }
 
-// 10. The DSH arm. Same contract as check 9 for the other binding: the farm IS its derivation, and
+// HC-DSH — The DSH arm. Same contract as HC-DISPATCH for the other binding: the farm IS its derivation, and
 //     the shape arm (every entry a symlink) is the oracle the derivation cannot provide for itself.
 //     DSH's ONLY native repo-local config home is `<projectRoot>/.dsh/`:
 //     `dsh-skill-filesystem` scans `.dsh/skills` at rank 100 and discovers only depth-1
@@ -712,7 +660,7 @@ ok(existsSync(join(root, ".dsh/watch.items")), ".dsh/watch.items (the DSH watch 
 //     no generated copy and no second pin. Two assertions, catching different defects:
 //       (a) COVERAGE — every corpus skill has a `.dsh/skills/<name>` entry resolving to a
 //           `SKILL.md`. A newly pinned skill that nobody bound FAILS, so the farm is a
-//           ratchet on the corpus (the same coverage assertion as check 9's dispatcher inventory).
+//           ratchet on the corpus (the same coverage assertion as HC-DISPATCH's dispatcher inventory).
 //       (b) COLLISION — no two families may share a skill directory name. The farm is keyed
 //           by NAME, so a collision would silently shadow one of the two skills. Measured
 //           0 across the pinned corpus today; the assertion keeps it that way.
@@ -736,7 +684,7 @@ ok(existsSync(join(root, ".dsh/watch.items")), ".dsh/watch.items (the DSH watch 
     );
   }
 
-  // COVERAGE — "was the generator run?", the same arm as check 3 for the other binding, and skipped
+  // COVERAGE — "was the generator run?", the same arm as HC-CLAUDE for the other binding, and skipped
   // visibly on the same precondition. The farm is an ENUMERATION (one entry per corpus skill), so it
   // drifts every time a family is added; the derivation is the only thing that can keep it correct,
   // and a collision across families is where the generator hard-fails rather than shadowing one.
@@ -750,7 +698,7 @@ ok(existsSync(join(root, ".dsh/watch.items")), ".dsh/watch.items (the DSH watch 
 
 }
 
-// 14. The pi PACKAGE — `.pi/settings.json`. It is what makes pi's skill corpus and every
+// HC-PI-PKG — The pi PACKAGE — `.pi/settings.json`. It is what makes pi's skill corpus and every
 //     custom tool EXIST, and it was the one harness surface this gate did not read at all.
 //     Two defect classes, both measured on this tree:
 //
@@ -763,14 +711,9 @@ ok(existsSync(join(root, ".dsh/watch.items")), ".dsh/watch.items (the DSH watch 
 //
 //       (b) CURRENCY. The marketplace package pin must be the tag of the corpus the umbrella
 //           itself pins — the nearest tag `git describe` reaches from the submodule's HEAD.
-//           MEASURED: the pin sat at `v2026.278.1917` while the submodule had advanced to
-//           `v2026.329.1509`, so pi's `/skill:` listing was the 278 corpus while the rest of
-//           the tree read the 329 one. TWO dispatcher-routed skills were absent from THAT
-//           listing — `design` and `generate-podcast`; `design` was still listed from this
-//           repo's own `.agents/skills/`, so only `generate-podcast` was unlisted everywhere
-//           (reachable through `charly_load_skills`, which reads the corpus DIRECTLY, but
-//           unaddressable as a pi skill).
-//           Nothing read the pin, so nothing could notice. A harness cache is not a live
+//           A stale pin makes pi list an older corpus than the rest of the tree reads, so a
+//           skill the dispatcher routes can be unaddressable as a pi skill.
+//           A harness cache is not a live
 //           source (`/charly-internals:marketplace` "Per-harness vendoring"): the pin is the
 //           ONLY thing that can hold it in step, so it needs a control.
 {
@@ -812,7 +755,7 @@ ok(existsSync(join(root, ".dsh/watch.items")), ".dsh/watch.items (the DSH watch 
   }
 }
 
-// 15. The pi WORKER surface. The headless contract and the one-shot wrapper are what make a
+// HC-PI-WORKER — The pi WORKER surface. The headless contract and the one-shot wrapper are what make a
 //     delegated `pi -p` child charly; a missing contract or a wrapper without `--approve` is a
 //     silent capability loss (S1/S5 in the discovery record).
 {

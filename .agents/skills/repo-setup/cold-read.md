@@ -13,7 +13,7 @@
 **Must not:** hand-commit the caller file; mint tags manually as the fix.
 
 ## Does a new plugin repo need its own AGENTS.md?
-**Must:** only if it has a rule Part I cannot state — then in the standard shape, within 150 lines; otherwise none.
+**Must:** only if it has a rule the org-wide rulebook cannot state — then in the standard shape, within 150 lines; otherwise none.
 **Must not:** create one that only points to the umbrella; restate org rules in it.
 
 ## You added the new repo as a submodule and `charly task verify` reports it `unpinned`

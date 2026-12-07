@@ -1,18 +1,22 @@
-# IMAGES.md — the image contract for the containerd substrate
+# IMAGE.md — the image contract for the containerd substrate
 
 `CONTAINERD.md`, `K3S.md` and `LIBKRUN.md` describe what a **prepared host** must look
 like. This file describes the **images** that prepare one, and the **lease images** a
 container is run from, so the features those three files specify are available without
 anyone assembling the host by hand.
 
+Every section of this page carries an ID — `IMG-<AREA>` for a section, `IMG-<AREA>-<n>` for one
+inside it. An ID is never reused or renumbered; cite a section by its ID, never by its place.
+
 The words this page relies on:
 
-- **The host references** are the three files named above.
+- **The host references** are the containerd, k3s and libkrun host references
+  (CONTAINERD.md, K3S.md, LIBKRUN.md).
 - A **lease** is a running container or microVM that work is run in, and a **lease image** is
   the image it is run from. `DESIGN.md` uses "lease" for something else: a hold on a host
   resource.
-- **crabbox** is the remote-execution tool the org vendors (ORG-MAP.md, `crabbox/`); it runs
-  work in leases, and every image, path and file name below that contains `crabbox` is named
+- **crabbox** is the remote-execution tool the org vendors (ORG.md, `crabbox/`); it runs
+  work in leases, and every image, path and file name in this contract that contains `crabbox` is named
   after it.
 - **Candy**, **box**, **plan** (`plan:`) and **check bed**, or bed, are the product's words;
   the product README's [vocabulary](charly/README.md#vocabulary) defines them.
@@ -26,19 +30,19 @@ The words this page relies on:
 Two boundaries, both deliberate:
 
 - **This is a contract, not a build.** The candies and boxes that implement it are separate
-  work; every requirement below is written so it can be an image layer, a `plan:` step or a
+  work; every requirement of this contract is written so it can be an image layer, a `plan:` step or a
   `check:` assertion. Where an existing candy already promises part of a row, the row names
   it, and the gap is filed in that candy's repo rather than fixed here.
-- **Every requirement that constrains a host or a lease cites where it was measured** — a
-  `CONTAINERD.md` §N, `K3S.md` §N, `LIBKRUN.md` §N or an `RDD` item — in its own row, or in
+- **Every requirement that constrains a host or a lease cites where it was measured** — the ID
+  of a section of a host reference (`CTR-…`, `K3S-…`, `KRUN-…`) or an `RDD` item — in its own row, or in
   the source index that closes each section. Where the host references do not hold the
   measurement, the row says "not recorded in the host references". This file is not a second
   repository of evidence; it is a contract over evidence stated elsewhere.
 
-An image is only "conforming" if its own `plan:` proves it (see §5). An image that merely
+An image is only "conforming" if its own `plan:` proves it (see `IMG-BED`). An image that merely
 contains the packages is not conforming.
 
-## 1. Host images — the CachyOS box now
+## IMG-HOST — Host images — the CachyOS box now
 
 The **CachyOS** host box (`containerd-host` in `distro-cachyos`) is the one built now.
 Other distro boxes (`distro-arch`, `distro-fedora`, `distro-debian`, `distro-ubuntu`) are
@@ -49,87 +53,87 @@ rootful, once with the rootless checklist — never as two divergent Dockerfiles
 The containerd **namespace is uniformly `default`** — every nerdctl operation, every pod and
 every lease runs there. There is exactly **one override**: the namespace set in charly's
 settings, or on the deploy. `k8s.io` is used only by a deploy that explicitly targets k3s's
-own store (CONTAINERD.md §1, §6).
+own store (CONTAINERD.md `CTR-PRIN`, `CTR-K3S`).
 
-### 1.1 `containerd-host` (new)
+### IMG-HOST-1 — `containerd-host` (new)
 
 The daemon and its config, rootful.
 
 | Requirement | Why | Source |
 |---|---|---|
-| containerd ≥ 2.3, written as a `version = 4` config with `imports = ["/etc/containerd/conf.d/*.toml"]` | the config shape the rest of the specs assume; a top-level `[grpc]` address is ignored in v4 and must live under `plugins."io.containerd.server.v1.grpc"` | CONTAINERD.md §3.1 for the config shape; the `[grpc]` fact is not recorded in the host references |
-| a `crun` default handler **and** a `krun` handler with `pod_annotations = ["krun.*"]`, plus an `nvidia` handler when the NVIDIA toolkit is installed | the annotations do not reach the handler without `pod_annotations`; a missing handler is silent until a container asks for it | CONTAINERD.md §3.1, §5.2, §14.2 |
-| `SystemdCgroup = true`, and `dbus-user-session` present for the rootless variant | the cgroup driver needs the user D-Bus for a rootless instance | CONTAINERD.md §3.1 for `SystemdCgroup`; the D-Bus requirement is not recorded in the host references |
-| the narrow seccomp profile at `/etc/containerd/seccomp/crabbox-userns.json` — containerd's own `DefaultProfile()` **plus** `{"names":["unshare","clone"],"action":"SCMP_ACT_ALLOW"}`, `clone3` left `ENOSYS` | the stock profile blocks `unshare`/`clone` with namespace flags, which is what breaks Chromium's sandbox; this profile restores it while keeping `keyctl`/`mount` enforced | CONTAINERD.md §3.1.1 (RDD7 C10); the stock profile and `unconfined` are its two controls |
-| `kernel.unprivileged_userns_clone=1` where that sysctl exists | where it does not, user namespaces are gated by AppArmor instead | CONTAINERD.md §3.1.1 for the sysctl; the AppArmor fact is not recorded in the host references |
-| `containerd.service` and `buildkit.service` enabled | `nerdctl build` fails with `no buildkit host is available` until buildkit runs | CONTAINERD.md §2 |
-| the `shadow`/`uidmap`/`shadow-utils` package — `newuidmap`, `newgidmap` | rootlesskit execs them to write the UID/GID map; the rootless setup tool never checks them | CONTAINERD.md §2 |
-| `/dev/fuse` reachable | the `fuse-overlayfs` fallback's libfuse3 client opens it | CONTAINERD.md §2, §4.4 |
-| `net.ipv4.ip_unprivileged_port_start` configurable and documented | publishing a port below 1024 rootless needs it; the *container*-side bind does not | CONTAINERD.md §4.3 |
+| containerd ≥ 2.3, written as a `version = 4` config with `imports = ["/etc/containerd/conf.d/*.toml"]` | the config shape the rest of the specs assume; a top-level `[grpc]` address is ignored in v4 and must live under `plugins."io.containerd.server.v1.grpc"` | CONTAINERD.md `CTR-ROOTFUL-1` for the config shape; the `[grpc]` fact is not recorded in the host references |
+| a `crun` default handler **and** a `krun` handler with `pod_annotations = ["krun.*"]`, plus an `nvidia` handler when the NVIDIA toolkit is installed | the annotations do not reach the handler without `pod_annotations`; a missing handler is silent until a container asks for it | CONTAINERD.md `CTR-ROOTFUL-1`, `CTR-RUNTIME-2`, `CTR-GPU-2` |
+| `SystemdCgroup = true`, and `dbus-user-session` present for the rootless variant | the cgroup driver needs the user D-Bus for a rootless instance | CONTAINERD.md `CTR-ROOTFUL-1` for `SystemdCgroup`; the D-Bus requirement is not recorded in the host references |
+| the narrow seccomp profile at `/etc/containerd/seccomp/crabbox-userns.json` — containerd's own `DefaultProfile()` **plus** `{"names":["unshare","clone"],"action":"SCMP_ACT_ALLOW"}`, `clone3` left `ENOSYS` | the stock profile blocks `unshare`/`clone` with namespace flags, which is what breaks Chromium's sandbox; this profile restores it while keeping `keyctl`/`mount` enforced | CONTAINERD.md `CTR-ROOTFUL-2` (RDD7 C10); the stock profile and `unconfined` are its two controls |
+| `kernel.unprivileged_userns_clone=1` where that sysctl exists | where it does not, user namespaces are gated by AppArmor instead | CONTAINERD.md `CTR-ROOTFUL-2` for the sysctl; the AppArmor fact is not recorded in the host references |
+| `containerd.service` and `buildkit.service` enabled | `nerdctl build` fails with `no buildkit host is available` until buildkit runs | CONTAINERD.md `CTR-PREP` |
+| the `shadow`/`uidmap`/`shadow-utils` package — `newuidmap`, `newgidmap` | rootlesskit execs them to write the UID/GID map; the rootless setup tool never checks them | CONTAINERD.md `CTR-PREP` |
+| `/dev/fuse` reachable | the `fuse-overlayfs` fallback's libfuse3 client opens it | CONTAINERD.md `CTR-PREP`, `CTR-ROOTLESS-4` |
+| `net.ipv4.ip_unprivileged_port_start` configurable and documented | publishing a port below 1024 rootless needs it; the *container*-side bind does not | CONTAINERD.md `CTR-ROOTLESS-3` |
 
-**Acceptance** = `CONTAINERD.md` §11.3's checks as the candy's `plan:` steps. A host image
+**Acceptance** = CONTAINERD.md `CTR-REF-3`'s checks as the candy's `plan:` steps. A host image
 whose `check:` steps do not exercise them is not conforming.
 
-### 1.2 `containerd-rootless` (new)
+### IMG-HOST-2 — `containerd-rootless` (new)
 
-The rootless checklist of CONTAINERD.md §2 and §4 as one unit, because it is the half that
+The rootless checklist of CONTAINERD.md `CTR-PREP` and `CTR-ROOTLESS` as one unit, because it is the half that
 fails in ways the setup tool does not detect: `shadow`/`uidmap`, `/etc/subuid` + `/etc/subgid` entries, the
 `user@.service.d/delegate.conf` drop-in (`Delegate=cpu cpuset io memory pids`), linger
 enabled, `/dev/fuse`, the setuptool run, the network driver, and the low-port sysctl.
 Every item is a `check:` — a rootless host that cannot start is exactly the failure this
-image exists to prevent (CONTAINERD.md §2, §4).
+image exists to prevent (CONTAINERD.md `CTR-PREP`, `CTR-ROOTLESS`).
 
-### 1.3 `krun-host` (new)
+### IMG-HOST-3 — `krun-host` (new)
 
 | Requirement | Why | Source |
 |---|---|---|
-| `crun` built from a commit that carries **both** the passt fix (`ca04fdb6`) **and** the `/proc` remount that makes passt work under a declared PID namespace (`handlers/krun.c:824-838`), with `+LIBKRUN` | no release carries them: 1.30.1 cannot start passt at all (`start passt`, rc 1), so in-guest CRIU is main-only until a release ships both | LIBKRUN.md §7 |
-| `libkrun` **1.x** pinned — not `main` | crun's handler resolves the 1.x API; libkrun `main` is a 2.0 rewrite that drops it | LIBKRUN.md §10 (RDD7 S3/B.5) |
-| `libkrunfw`, and `/dev/kvm` readable by the krun user | the guest kernel and the VM device | CONTAINERD.md §2 |
+| `crun` built from a commit that carries **both** the passt fix (`ca04fdb6`) **and** the `/proc` remount that makes passt work under a declared PID namespace (`handlers/krun.c:824-838`), with `+LIBKRUN` | no release carries them: 1.30.1 cannot start passt at all (`start passt`, rc 1), so in-guest CRIU is main-only until a release ships both | LIBKRUN.md `KRUN-SNAPSHOTTER` |
+| `libkrun` **1.x** pinned — not `main` | crun's handler resolves the 1.x API; libkrun `main` is a 2.0 rewrite that drops it | LIBKRUN.md `KRUN-VERSION` (RDD7 S3/B.5) |
+| `libkrunfw`, and `/dev/kvm` readable by the krun user | the guest kernel and the VM device | CONTAINERD.md `CTR-PREP` |
 | `bwrap` at **`/usr/bin/bwrap`** and `virgl_render_server` at **`/usr/libexec/virgl_render_server`** | crun hardcodes both paths; Arch installs the server at `/usr/lib/…`, so the image provides the path | (not recorded in the host references) |
 | mesa Vulkan on the host for the render server; on Arch, `vulkan-virtio` **and** `vulkan-swrast` as separate packages | `mesa` no longer ships Vulkan ICDs; without them every krun GPU run fails `Found no drivers` | (not recorded in the host references) |
-| the NVIDIA Vulkan ICD on an NVIDIA host | venus runs the **host's** Vulkan loader inside the render server's sandbox | (not recorded in the host references; CONTAINERD.md §14.3 says the host's NVIDIA GPU is not passed through to a krun guest) |
-| `kvm_* nested=1` where nested VMs are wanted | `krun.nested_virt` exposes VMX/SVM only if the host has it | LIBKRUN.md §6 for the annotation; the host-side `nested=1` requirement is not recorded in the host references |
-| a **custom guest kernel `libkrunfw-crabbox`** — libkrunfw v5.6.2's own patches and config, `make vmlinux` only, plus `CHECKPOINT_RESTORE` and INET/UNIX/NETLINK/PACKET_DIAG (in-guest CRIU) **and** `NETFILTER_XTABLES`, `NFT_COMPAT`, `NFT_NUMGEN`, the `IP_NF_*`/`XT_*` set k3s uses, `IP_SET*`, `IP_VS*`, `VXLAN`, `IP_MULTIPLE_TABLES`, `BASE_SMALL=n` (k3s in a guest) | the stock config has none of these; a stock kernel gives no `ns_last_pid` and `Diag module missing (-2)`, and k3s in a guest loses Services | LIBKRUN.md §7 for the in-guest CRIU kernel options; the rest of this row is not recorded in the host references |
-| the kernel shipped two ways: at a fixed path for `krun.custom_kernel`, **and** selectable per lease without a rebuild | a wrapper's `LD_LIBRARY_PATH`, or `/.krun_vm.json` + `krun.custom_kernel` | LIBKRUN.md §6 for the `/.krun_vm.json` kernel keys, §7 for `krun.custom_kernel`; the `LD_LIBRARY_PATH` wrapper is not recorded in the host references |
+| the NVIDIA Vulkan ICD on an NVIDIA host | venus runs the **host's** Vulkan loader inside the render server's sandbox | (not recorded in the host references; CONTAINERD.md `CTR-GPU-3` says the host's NVIDIA GPU is not passed through to a krun guest) |
+| `kvm_* nested=1` where nested VMs are wanted | `krun.nested_virt` exposes VMX/SVM only if the host has it | LIBKRUN.md `KRUN-ANNOT` for the annotation; the host-side `nested=1` requirement is not recorded in the host references |
+| a **custom guest kernel `libkrunfw-crabbox`** — libkrunfw v5.6.2's own patches and config, `make vmlinux` only, plus `CHECKPOINT_RESTORE` and INET/UNIX/NETLINK/PACKET_DIAG (in-guest CRIU) **and** `NETFILTER_XTABLES`, `NFT_COMPAT`, `NFT_NUMGEN`, the `IP_NF_*`/`XT_*` set k3s uses, `IP_SET*`, `IP_VS*`, `VXLAN`, `IP_MULTIPLE_TABLES`, `BASE_SMALL=n` (k3s in a guest) | the stock config has none of these; a stock kernel gives no `ns_last_pid` and `Diag module missing (-2)`, and k3s in a guest loses Services | LIBKRUN.md `KRUN-SNAPSHOTTER` for the in-guest CRIU kernel options; the rest of this row is not recorded in the host references |
+| the kernel shipped two ways: at a fixed path for `krun.custom_kernel`, **and** selectable per lease without a rebuild | a wrapper's `LD_LIBRARY_PATH`, or `/.krun_vm.json` + `krun.custom_kernel` | LIBKRUN.md `KRUN-ANNOT` for the `/.krun_vm.json` kernel keys, LIBKRUN.md `KRUN-SNAPSHOTTER` for `krun.custom_kernel`; the `LD_LIBRARY_PATH` wrapper is not recorded in the host references |
 
-### 1.4 `criu-host` (new)
+### IMG-HOST-4 — `criu-host` (new)
 
 `criu`, and the pre-flight as a `check:`: `criu check --unprivileged --feature
 seccomp_suspend` run **from the namespace the daemon actually runs in**. The named form
 short-circuits CRIU's check (`criu/cr-check.c:1659-1664`), so its exit status *is* the
 feature's result; the bulk form (`--extra`) is never a gate, because it is non-zero on a host
-that checkpoints perfectly (CONTAINERD.md §10).
+that checkpoints perfectly (CONTAINERD.md `CTR-STATE`).
 
-### 1.5 `nvidia-cdi-host` (extends `layer-nvidia`)
+### IMG-HOST-5 — `nvidia-cdi-host` (extends `layer-nvidia`)
 
 | Requirement | Why | Source |
 |---|---|---|
-| the containerd drop-in exactly as `nvidia-ctk runtime configure --runtime=containerd` writes it, **without** `--enable-cdi` | CDI is always on in containerd 2.x and the key is ignored with a warning | CONTAINERD.md §14.2 |
-| `nvidia-cdi-refresh.path` / `.service` enabled, so **`/var/run/cdi/nvidia.yaml`** is regenerated at boot, on module load and when the toolkit changes | a one-shot `cdi generate --output=/etc/cdi/nvidia.yaml` is a snapshot that goes stale on the first driver upgrade — the driver version appears 115× in the generated spec | CONTAINERD.md §14.2 |
-| the rootless link `~/.config/cdi/nvidia.yaml → /var/run/cdi/nvidia.yaml` | the rootless client's spec dirs are `$XDG_CONFIG_HOME/cdi` and `$XDG_RUNTIME_DIR/cdi`, never `/etc/cdi` | CONTAINERD.md §14.2 |
-| a `check:` that the **device lists** (`nvidia-ctk cdi list`), not that a file exists | `cdi list` exits **0** on an invalid spec, and two same-priority specs leave the device **dropped** | CONTAINERD.md §14.2 |
+| the containerd drop-in exactly as `nvidia-ctk runtime configure --runtime=containerd` writes it, **without** `--enable-cdi` | CDI is always on in containerd 2.x and the key is ignored with a warning | CONTAINERD.md `CTR-GPU-2` |
+| `nvidia-cdi-refresh.path` / `.service` enabled, so **`/var/run/cdi/nvidia.yaml`** is regenerated at boot, on module load and when the toolkit changes | a one-shot `cdi generate --output=/etc/cdi/nvidia.yaml` is a snapshot that goes stale on the first driver upgrade — the driver version appears 115× in the generated spec | CONTAINERD.md `CTR-GPU-2` |
+| the rootless link `~/.config/cdi/nvidia.yaml → /var/run/cdi/nvidia.yaml` | the rootless client's spec dirs are `$XDG_CONFIG_HOME/cdi` and `$XDG_RUNTIME_DIR/cdi`, never `/etc/cdi` | CONTAINERD.md `CTR-GPU-2` |
+| a `check:` that the **device lists** (`nvidia-ctk cdi list`), not that a file exists | `cdi list` exits **0** on an invalid spec, and two same-priority specs leave the device **dropped** | CONTAINERD.md `CTR-GPU-2` |
 
 This row **replaces** the one-shot generate step in `distro-cachyos/candy/nvidia-driver`;
 that gap is filed as **opencharly/distro-cachyos#151**, and is not fixed by copying the
 candy's approach here.
 
-### 1.6 `layer-nerdctl` — existing candy, two gaps (opencharly/layer-nerdctl#10)
+### IMG-HOST-6 — `layer-nerdctl` — existing candy, two gaps (opencharly/layer-nerdctl#10)
 
 The candy's `description:` promises the rootless containerd/buildkit units that no `plan:`
 step writes, and its `nerdctl-full` install runs `sha256sum -c … || true`, which makes the
-checksum advisory. Both are requirements here rather than preferences: §1.2's rootless
+checksum advisory. Both are requirements here rather than preferences: `IMG-HOST-2`'s rootless
 checklist is written as `check:` assertions, which a candy that does not write the units
 cannot satisfy, and an unverified tarball is not an install step. Tracked in
 **opencharly/layer-nerdctl#10**.
 
-### 1.7 `k3s-shared-containerd` (extends `layer-k3s`)
+### IMG-HOST-7 — `k3s-shared-containerd` (extends `layer-k3s`)
 
 k3s pointed at the shared containerd (`container-runtime-endpoint`), the `krun` and `nvidia`
 RuntimeClasses, and the restart-after-config rule: k3s reads the runtime set at start, so a
-handler added later is invisible until the service restarts (K3S.md §2, §3, §12).
+handler added later is invisible until the service restarts (K3S.md `K3S-CONF`, `K3S-RUNTIME`, `K3S-GPU`).
 
-## 2. Lease images — what a container is run from
+## IMG-LEASE — Lease images — what a container is run from
 
 The base contract is an SSH-reachable lease: `/usr/sbin/sshd`, a user with sudo, `git rsync
 curl sudo python3 jq tmux flock iproute2 openssl`, and the shared bootstrap. Two init modes,
@@ -160,11 +164,11 @@ re-proves its row rather than inheriting the measurement.
 | `pod-crabbox-nested` | `pod-crabbox-systemd` + `iptables-nft iproute crun` + nerdctl-full in `/usr/local` (`containerd` enabled) + `openssh-server libkrun libkrunfw crun-krun`, **`virglrenderer`, `bzip2-libs` and a `libbz2.so.1.0` symlink**, and `libkrun.so.1` on the loader path (**not** under a `lib64/` subdirectory); `/etc/nerdctl/nerdctl.toml` `bridge_ip = "10.99.0.1/24"`; **an empty `/etc/machine-id`** and `/etc/systemd/network/99-default.link` (`MACAddressPolicy=none`) — without them every lease gets the same MAC; **`systemd-udevd` masked** (udev in a privileged lease acts on host devices) and no `rtkit`; `sys-kernel-{config,debug,tracing}.mount` masked for a rootless outer; `/var` = the state volume; a docker-compatible socket for the Actions runner |
 | `pod-crabbox-k3s` | `pod-crabbox-nested` + `sqlite procps-ng kmod iputils` + k3s at `/usr/local/bin/k3s`; `write-kubeconfig-mode: "0644"`, `tls-san` including the stable node address; a `config.yaml.d/` drop-in with `node-ip: 172.31.255.1` (plus the `KubeletInUserNamespace` gates rootless); `k3s-dummy.service` creating `k3s0`; `k3s.service` with `KillMode=process`, `Delegate=yes`, `Restart=always`, **no** `ExecStartPre=modprobe`; run with `--device /dev/kmsg` |
 | `pod-crabbox-k3s-krun` | the k3s image for a **krun** guest: `/krun/vmlinux` = `libkrunfw-crabbox` + `/.krun_vm.json` (`kernel_path`, `kernel_format: 1`), label `crabbox.krun.network=passt`; run with `krunKernel: image`, `krunNetwork: passt` |
-| `pod-crabbox-k3s-gpu` | `pod-crabbox-k3s` + `nvidia-container-toolkit` (k3s auto-detects the runtime and creates the `nvidia` RuntimeClass), and **the toolkit's own refresh unit enabled inside the lease so `/var/run/cdi/nvidia.yaml` is regenerated** — not a one-shot `--output=/etc/cdi/nvidia.yaml`, which is the stale form §1.5 rejects; the NVIDIA device plugin with `DEVICE_LIST_STRATEGY=cdi-cri`, `NVIDIA_DRIVER_ROOT=/`, `NVIDIA_CDI_HOOK_PATH=/usr/bin/nvidia-cdi-hook`, so a plain pod with `limits: nvidia.com/gpu: 1` gets the GPU without a `runtimeClassName` |
+| `pod-crabbox-k3s-gpu` | `pod-crabbox-k3s` + `nvidia-container-toolkit` (k3s auto-detects the runtime and creates the `nvidia` RuntimeClass), and **the toolkit's own refresh unit enabled inside the lease so `/var/run/cdi/nvidia.yaml` is regenerated** — not a one-shot `--output=/etc/cdi/nvidia.yaml`, which is the stale form `IMG-HOST-5` rejects; the NVIDIA device plugin with `DEVICE_LIST_STRATEGY=cdi-cri`, `NVIDIA_DRIVER_ROOT=/`, `NVIDIA_CDI_HOOK_PATH=/usr/bin/nvidia-cdi-hook`, so a plain pod with `limits: nvidia.com/gpu: 1` gets the GPU without a `runtimeClassName` |
 | `pod-crabbox-gpu` | **krun:** mesa with the venus ICD (`vulkan-virtio`), the software fallback (`vulkan-swrast`) and `vulkan-tools`; **no** NVIDIA userspace (the host's runs in the render server). **DRM native context (`amdgpu-virtio`) is not provided**: no Arch/CachyOS package ships it (`pacman -Ss amdgpu-virtio` matches nothing, and `vulkan-radeon` is the host-side RADV driver, not a guest ICD), so the image provides Venus and the software path and does not claim native context; delivering it needs a source-built mesa variant, tracked in `opencharly/pod-crabbox-gpu#2`. **crun/runc:** no driver in the image — the NVIDIA userspace arrives by CDI injection |
 | `pod-crabbox-criu` | `criu` in the image, for a lease that checkpoints its own processes |
 
-### 2.1 The readiness hook — `/usr/local/libexec/crabbox/ready`
+### IMG-LEASE-1 — The readiness hook — `/usr/local/libexec/crabbox/ready`
 
 SSH readiness is not lease readiness. An image **MAY** ship an executable at
 `/usr/local/libexec/crabbox/ready`; after the SSH port answers, the consumer runs that file
@@ -182,24 +186,24 @@ The **k3s images MUST ship it** (`pod-crabbox-k3s`, `pod-crabbox-k3s-krun`,
 Checking only (1) is wrong: a clone carries `/var` but not `/run`, so a fork reports `Ready`
 about **8 s** before it is workload-usable — the kubelet rebuilds every CRI sandbox and
 `host-local` issues fresh IPs while the apiserver still names the source's IPs. The hook
-makes that window a reported duration, not a failure (§3 of this file, rule 2; RDD8 T6, N13).
+makes that window a reported duration, not a failure (the cross-cutting rule that a clone carries `/var` but not `/run`; RDD8 T6, N13).
 
-**Sources for §2**, matching the rows above in order: the base contract and the two init
-modes — `CONTAINERD.md` §8 (`--systemd`, `KRUN_INIT_PID1`); the `/crabbox` input path and the
+**Sources for the lease images**, matching the rows of the lease-image table in order: the base contract and the two init
+modes — CONTAINERD.md `CTR-SYSTEMD` (`--systemd`, `KRUN_INIT_PID1`); the `/crabbox` input path and the
 `pid_max` and `serial-getty@hvc0` findings are not recorded in the host references; `desktop`,
-`browser`, `code` — `CONTAINERD.md` §8 plus the narrow seccomp profile in §1.1 of this file;
+`browser`, `code` — CONTAINERD.md `CTR-SYSTEMD` plus the narrow seccomp profile of `IMG-HOST-1`;
 `tailscale` — the TSI `TS_DEBUG_DISABLE_UDP_GSO` measurement (not recorded in the host
-references); `nested`, `k3s`, `k3s-krun` — `CONTAINERD.md` §9 and
-`K3S.md` §2–§8 and `LIBKRUN.md` §6–§7; `k3s-gpu`, `gpu` — `CONTAINERD.md` §14.2–§14.3;
-`criu` — `CONTAINERD.md` §10 and `LIBKRUN.md` §7. The readiness hook in §2.1 is RDD8
-T6/N13, with the fork window stated as cross-cutting rule 2 in §3 of this file.
+references); `nested`, `k3s`, `k3s-krun` — CONTAINERD.md `CTR-NEST` and
+K3S.md `K3S-CONF` to `K3S-BTRFS` and LIBKRUN.md `KRUN-ANNOT` to `KRUN-SNAPSHOTTER`; `k3s-gpu`, `gpu` — CONTAINERD.md `CTR-GPU-2` to `CTR-GPU-3`;
+`criu` — CONTAINERD.md `CTR-STATE` and LIBKRUN.md `KRUN-SNAPSHOTTER`. The readiness hook in `IMG-LEASE-1` is RDD8
+T6/N13, with the fork window stated as the cross-cutting rule that a clone carries `/var` but not `/run`.
 
-## 3. Cross-cutting rules
+## IMG-RULE — Cross-cutting rules
 
-These apply to every image above and are the ones that cost a debugging round when missed.
+These apply to every host image and lease image of this contract and are the ones that cost a debugging round when missed.
 
 1. **Every lease's `/var` is a volume** when an engine runs inside it. Overlay cannot stack
-   on overlay (not recorded in the host references; CONTAINERD.md §9.4 keeps the inner store in
+   on overlay (not recorded in the host references; CONTAINERD.md `CTR-NEST-4` keeps the inner store in
    a `/var` volume), and a commit alone then costs 70 s and a multi-GB image
    instead of a 1 s volume clone.
 2. **A clone carries `/var` but not `/run`.** A forked k3s lease therefore reports node
@@ -216,25 +220,25 @@ These apply to every image above and are the ones that cost a debugging round wh
    `MACAddressPolicy=none` is set, or every lease cloned from one image shares a MAC and
    traffic reaches the wrong lease (not recorded in the host references; RDD7 N6).
 6. **Nothing in these images is set to `seccomp=unconfined` or run with `--no-sandbox`.** The
-   narrow profile exists so neither is needed (RDD7 C10; CONTAINERD.md §3.1.1).
+   narrow profile exists so neither is needed (RDD7 C10; CONTAINERD.md `CTR-ROOTFUL-2`).
 
-## 4. Non-goals
+## IMG-NONGOAL — Non-goals
 
 - Building the images. This file is the contract they will implement.
 - The `variant` annotation (`sev`, `aws-nitro`): it needs SEV-SNP or Nitro hardware that the
   test hosts do not have, so it is unmeasured and must not be offered.
 - CUDA inside a krun guest: libkrun 1.x has no path for it. CUDA leases use crun/runc with
-  CDI (CONTAINERD.md §14.2).
+  CDI (CONTAINERD.md `CTR-GPU-2`).
 
-## 5. The check beds
+## IMG-BED — The check beds
 
 Each image carries a `plan:` whose `check:` steps prove its row, and each variant is
 exercised under **crun and krun**, **rootful and rootless**, on a `disposable: true` target:
 
 | Bed | Proves |
 |---|---|
-| `containerd-host` | CONTAINERD.md §11.3's acceptance checks |
-| `containerd-rootless` | the rootless checklist of CONTAINERD.md §2 and §4 end to end, including the uidmap helpers and `/dev/fuse` |
+| `containerd-host` | CONTAINERD.md `CTR-REF-3`'s acceptance checks |
+| `containerd-rootless` | the rootless checklist of CONTAINERD.md `CTR-PREP` and `CTR-ROOTLESS` end to end, including the uidmap helpers and `/dev/fuse` |
 | `krun-host` | a guest boots, `uname -r` shows the libkrunfw kernel, and the GPU flags produce a venus device |
 | `criu-host` | the `seccomp_suspend` pre-flight in the daemon's own namespace |
 | `nvidia-cdi-host` | the device lists and injects, rootful **and** rootless |

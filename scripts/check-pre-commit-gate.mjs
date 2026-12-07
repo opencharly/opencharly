@@ -7,7 +7,7 @@
 // only the NO-BINARY branch consulted, so the binary-present branch ran BOTH legs
 // on a diff that could violate neither. Worse, the no-binary branch FELL THROUGH to
 // a `run_charly` with an EMPTY binary, so a fresh session worktree — which
-// AGENTS.md Part II #2 mandates for every session, and which has no binary of its
+// AGENTS.md U2 mandates for every session, and which has no binary of its
 // own — could not commit AT ALL: the hook died on a command-not-found. The gate now
 // decides by CHANGE CLASS, runs each leg EXACTLY ONCE, and reads the staged diff
 // from the index the commit actually carries.
@@ -306,7 +306,7 @@ function fire() {
     );
 
     // F3 — the same docs-only commit in a tree with NO charly binary: the fresh
-    //      session worktree (AGENTS.md Part II #2). It must PASS: the old hook died
+    //      session worktree (AGENTS.md U2). It must PASS: the old hook died
     //      here with a command-not-found, which is what made a fresh worktree
     //      uncommittable (opencharly/opencharly#498).
     rmSync(charlyPath, { force: true });
