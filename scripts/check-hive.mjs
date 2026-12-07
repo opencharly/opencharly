@@ -11,7 +11,7 @@
 //   D. --self-test mutates the data and the expectation to prove B and C can fail.
 //
 // It reads machine data only: the CUE definition and the implementation's constants. No prose
-// is word-matched (GUIDANCE.md section 5).
+// is word-matched (GUIDANCE.md, *Who judges a page*).
 //
 // Usage: node scripts/check-hive.mjs [--root <dir>] [--self-test]
 // exit 0 clean · 1 finding

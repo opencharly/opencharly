@@ -21,9 +21,7 @@ import:
     - openclaw: ./layer-openclaw
     # opencharly/pod-strata — the Strata POD: the `strata` image (base `pod-cdi.pod-cdi`,
     # the CDI GPU pod contract) and the family's ONLY bed `strata.check-strata-gpu-pod`
-    # (the GPU-free mock mode is a runtime posture, not a bed; the withdrawn mock bed was
-    # PR #6, and the bed moved here from layer-strata in the extraction tracked by
-    # opencharly/opencharly#1174, decision record `opencharly/pod-strata `PIN-CHAIN.md``).
+    # (the GPU-free mock mode is a runtime posture, not a bed).
     #
     # The KEY is `strata` and stays `strata`: the namespace comes from THIS import key, not
     # from the repo's name, so the bed keeps the qualified name the roster and every doc
@@ -36,7 +34,7 @@ import:
     # from the index like every other one.
     #
     # Local path, like every entry here: the version rides the GITLINK, advanced with
-    # `charly task ff` (Part II #3), never a tag in the URL.
+    # `charly task ff` (U3), never a tag in the URL.
     - strata: ./pod-strata
     # opencharly/plugin-strata — the `charly strata` management CLI over HTTP, an
     # out-of-tree command plugin. A DISTINCT key, because the namespace is the key and
@@ -69,7 +67,7 @@ default:
 # The umbrella is a view of the org: ~325 submodules at the root, each a real repo
 # owned elsewhere. It ships NO image and composes NO box — its only candy is the
 # `opencharly-guidance` CONCEPT candy below, which exists to OWN the org's
-# general-guidance skills (Part II #5: a skill with no code, plugin, or config
+# general-guidance skills (U5: a skill with no code, plugin, or config
 # behind it belongs here, the one repo every consumer shares — and, by the same
 # rule's measured exception, a skill whose config repo cannot author skills; the
 # block below names both cases). Everything else on this manifest is the
@@ -110,7 +108,7 @@ default:
 # =============================================================================
 
 # -----------------------------------------------------------------------------
-# The org's GENERAL-GUIDANCE skills (AGENTS.md Part II #5).
+# The org's GENERAL-GUIDANCE skills (AGENTS.md U5).
 #
 # A skill with no code, plugin, or config behind it belongs here, because the
 # umbrella is the one repo every consumer shares and guidance with no home repo
@@ -137,7 +135,7 @@ opencharly-guidance:
     candy:
         description: |-
             Concept candy owning the umbrella's general-guidance skills — the ones with no code,
-            plugin, or config behind them — and the exception of AGENTS.md Part II #5: the two skills
+            plugin, or config behind them — and the exception of AGENTS.md U5: the two skills
             whose config home, opencharly/.github, cannot author skills. It also owns the AGENT ROSTER:
             the six `type: agent` definitions that describe a role in the org's development workflow.
             It ships no install content and composes no image; it carries the family's `skill:` routing
@@ -275,7 +273,7 @@ design-skill:
 # -----------------------------------------------------------------------------
 # The agent roster — the six `type: agent` definitions. Each describes a ROLE in the
 # org's development workflow — an evaluator, an executor, the root-cause analyzer — and
-# no code, plugin or config implements one, so the Part II #5 rule that places general
+# no code, plugin or config implements one, so the U5 rule that places general
 # guidance in the one repo every consumer shares places them here. Their bodies are the
 # sibling `.agents/agents/<name>.md` tree, the path `deploykit` reads for an `agent`-type
 # node's body; the skill that says which one
@@ -522,7 +520,7 @@ init:
 
 # -----------------------------------------------------------------------------
 # worktree — ONE command from a session slug to a READY session worktree
-# (AGENTS.md Part II #2; opencharly/opencharly#1155):
+# (AGENTS.md U2):
 #
 #   CHARLY_WORKTREE_SLUG=<slug> charly task worktree
 #
@@ -820,10 +818,10 @@ verify:
       - check: the agent-progress monitor+control plugin — static (no .sh), the classifier (RCA regression), and a read-only store
         command: node scripts/check-agent-progress.mjs
         context: [runtime]
-      - check: the session tracker plugin — the durable ledger (rule 9 invariant), the three tools, and the real-binary load
+      - check: the session tracker plugin — the shared durable ledger, the three tools, and the real-binary load
         command: node scripts/check-issue-tracker.mjs
         context: [runtime]
-      - check: every harness-config surface parses and is wired (rule 5)
+      - check: every harness-config surface parses and is wired (U5)
         command: node scripts/check-harness-config.mjs
         context: [runtime]
       - check: the Codex installer selects defaults and rejects missing or disabled plugins
@@ -841,7 +839,7 @@ verify:
       - check: the temp-root gate discriminates — a temp-root module with no exit handler, and a gate that leaks, each turn it RED (fixtures)
         command: node scripts/check-temp-root.mjs --self-test
         context: [runtime]
-      - check: the pi gate extension fails CLOSED, uses the rule-2 worktree path, wires both gate scripts, and materializes each materialized module's own nested level (FIRED against a fixture umbrella, and fail-closed)
+      - check: the pi gate extension fails CLOSED, uses the U2 worktree path, wires both gate scripts, and materializes each materialized module's own nested level (FIRED against a fixture umbrella, and fail-closed)
         command: node scripts/check-pi-gates.mjs
         context: [runtime]
       - check: the pi wake binding delegates to the neutral watchers, wakes, re-arms, cleans up, and ships inert + wired
@@ -1030,9 +1028,7 @@ check-all-beds:
         exclude:
             - charly.check-preflight-local
             # Needs an exclusive NVIDIA host plus pre-staged weights: named venue
-            # `cachyos-gpu-workstation-vm`, run on demand. The decision record is
-            # `opencharly/pod-strata `PIN-CHAIN.md`` (it SUPERSEDES the retired
-            # `layer-strata` LEDGER.md, whose section 57 this line used to cite).
+            # `cachyos-gpu-workstation-vm`, run on demand.
             - strata.check-strata-gpu-pod
             # The family imports the cachyos namespace transitively (its box is
             # `base: cachyos.cachyos`), so those beds are reachable twice — once via

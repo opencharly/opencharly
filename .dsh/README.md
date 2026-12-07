@@ -1,6 +1,6 @@
 # `.dsh/` — the DSH harness config at the umbrella root
 
-`AGENTS.md` Part II #5: every harness's configuration lives at this repo's root and
+The rulebook's U5 (`AGENTS.md`): every harness's configuration lives at this repo's root and
 nowhere else, and authored content is not harness config. This directory is DSH's
 repo-local arm, alongside `.claude/`, `.opencode/`, `.codex/`, `.pi/` and
 `opencode.json`.
@@ -42,11 +42,11 @@ A harness that cannot resolve the `/charly-…` form reads that path directly �
 the fallback, never a second copy.
 
 The binding is guarded by DERIVATION rather than by coverage arithmetic.
-`scripts/check-harness-config.mjs` check 10 asserts the farm IS what
+`scripts/check-harness-config.mjs` (HC-DSH) asserts the farm IS what
 `scripts/sync-skill-bindings.mjs --check --only farm` derives — one derivation, so a family
 added upstream and never bound fails at `task verify` time instead of loading silently as
 zero skills. The collision rule is the farm's alone: a flat, name-keyed farm cannot hold two
-same-named skills, so the generator hard-fails on one rather than shadowing either. Check 8
+same-named skills, so the generator hard-fails on one rather than shadowing either. HC-WATCH
 asserts `watch.items` exists for DSH as it does for pi.
 
 ## What IS provided, by the pinned `opencharly/dsh-opencharly` plugin
