@@ -1,6 +1,6 @@
 # OpenCharly — umbrella
 
-**The Agentic DevOps Factory for you and your agents.**
+**The Agentic DevOps Factory for you and your hive.**
 
 ## What charly is
 
