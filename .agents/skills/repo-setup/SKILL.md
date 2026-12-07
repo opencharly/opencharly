@@ -128,7 +128,7 @@ workflows' configs, and every other document a workflow reads at a ref.
 | A repo ships its own issue template | It overrides the org form | Delete it, or give it exactly the org form's fields |
 | Every pull request in the org shows no `validate / validate`, and the validator run is `startup_failure` | The caller grants less than a job of the reusable declares; GitHub compares declarations, not API usage | Restore the caller's grant, then reduce both surfaces together |
 | Every pull request's `validate / validate` is `INCONCLUSIVE` and the run log carries `loading charly.yml:` | The runner-config does not load under the pinned engine | "When the gate cannot judge its own repair": pin around it (`REVIEW_CONFIG_REF`, or `CHARLY_VERSION`), repair `action-review/charly.yml`, re-run the failed runs, then unpin |
-| A `sdk`, `spec` or `plugin-gh` merge has no tag minutes later | Those repos are tagged when the next validator run there completes | Not a defect; read `references/org-gate.md` before filing |
+| A merge has no tag minutes later | The tag job runs on `pull_request: closed (merged)`; a missed trigger is caught by the scheduled sweep over the last 24h | Not a finding inside the sweep window; file it after that |
 
 ## References
 
