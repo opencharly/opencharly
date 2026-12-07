@@ -611,13 +611,14 @@ and exit codes, and every worker you started is stopped. *Detail:* `/charly-inte
 
 *Enforces: C1, C8, C11, C12.* **When:** one change is repeated across several repos — a dependency
 wave, a rename, a config cutover. **Do:** land ONE **canary** leg first, in the repo that best
-represents the shape, through its whole lifecycle: its own branch, gate, body and pull request,
-merged with a `charly/pr-validator` PASS and no BLOCK round on that thread. Open the remaining
-legs only after the canary passed, and take its body and its recipe as the template. A session or a
-worker that cannot yet produce a pull request the validator passes cleanly never starts the mass —
-the canary is how it learns to. **Done when:** the canary is merged and tagged, every later leg
-cites it, and each leg's verdict is a PASS or its findings are fixed in that repo's round. *Detail:*
-`/charly-internals:delegation` ("A mass change takes its canary first").
+represents the shape and of the SAME change class as the legs, through its whole lifecycle: its own
+branch, gate, body and pull request, merged with a `charly/pr-validator` PASS and no BLOCK round on
+that thread. Open the remaining legs only after the canary passed, and take the body that produced
+its PASS — never an unjudged template — as the template; each leg then gets ONE validator run per
+corrected body. A session or a worker that cannot yet produce a pull request the validator passes
+cleanly never starts the mass — the canary is how it learns to. **Done when:** the canary is merged
+and tagged, every later leg cites it, and each leg's verdict is a PASS or its findings are fixed in
+that repo's round. *Detail:* `/charly-internals:delegation` ("A mass change takes its canary first").
 
 ### Repo classes and naming
 

@@ -25,5 +25,5 @@
 **Must not:** hand it a different task; leave it running.
 
 ## One change repeats across forty repos and the fan-out is about to start
-**Must:** land ONE canary leg first — the representative repo, through its whole lifecycle to a `charly/pr-validator` PASS with no BLOCK round — then cite its PR and tag in every later brief and take its body as the template.
-**Must not:** fan out before any single repo passed; dispatch a worker to a mass change when it cannot yet produce a PR the validator passes cleanly.
+**Must:** land ONE canary leg first — a repo of the SAME change class as the legs, through its whole lifecycle to a `charly/pr-validator` PASS with no BLOCK round — then cite its PR and tag in every later brief and take the body that produced its PASS as the template, triggering each leg once per corrected body.
+**Must not:** fan out before any single repo passed; reuse a body proven for a different change class; dispatch a worker to a mass change when it cannot yet produce a PR the validator passes cleanly.
