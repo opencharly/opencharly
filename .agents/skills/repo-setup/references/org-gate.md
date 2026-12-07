@@ -80,6 +80,80 @@ and every rule section in its coverage table. A change that adds, renames or rem
 changes those two tables in the umbrella PR of the same cutover; a reader of the three files
 checks that they name the same ids.
 
+## When the gate cannot judge its own repair
+
+The required check is never repaired by weakening it. Three invariants decide the repair:
+
+1. **The gate is the released engine and its released plugin bundle.** `Ensure charly`
+   resolves the pinned release and ALWAYS supplies its
+   `charly-plugins-linux-amd64.tar.gz` — including when the on-PATH charly already equals
+   the pin — exports `CHARLY_PLUGIN_DIR`, and refuses a bundle without `plugin-review` as
+   INFRA (`incomplete-bundle`). The fleet's charly is deploy-installed (`charly_install:
+   auto`) and can equal the pin, so a match is the NORMAL case, not an exemption from the
+   bundle. It never builds a plugin on a runner, so no runner's Go toolchain or module egress
+   is an input to a verdict (opencharly/.github#398).
+2. **An infrastructure cause is INFRA, not a verdict.** `engine-build` (the welded plugin
+   could not be built), `config-load` (the gate's own config could not load) and the asset
+   classes set `inconclusive_infra=true` and are excluded from
+   `AI_REVIEW_AUTO_CLOSE_AFTER`; `engine_defective` still wins (opencharly/.github#400).
+3. **The repair is a keeper act under the narrowest bootstrap.** The required caller reads
+   `pr-validator.yml@main`, so a PR repairing it cannot be judged by its own text. Use a
+   **repo-scoped** `CHARLY_VERSION` on the repairing repo, pointing at a published release
+   already proven to produce a verdict:
+
+   ```sh
+   gh variable list --repo opencharly/.github          # record: the value today
+   gh variable set CHARLY_VERSION --repo opencharly/.github --body <published-tag>
+   # rerun the required check on the repair head (REST rerun)
+   gh variable delete CHARLY_VERSION --repo opencharly/.github   # immediately after the merge
+   ```
+
+   The override is one repo, recorded in the PR body with its removal, and deleted as soon
+   as the repair merges. Never move the org pin, never add a human bypass, never patch the
+   fleet's on-PATH charly, and never merge past a red required check with `--admin`.
+
+The repair PR carries a control that runs in an ordinary workflow (`workflow-checks`), so it
+is proven even though the required gate cannot judge it: `scripts/ensure-charly_test.sh`
+extracts the shipped `Ensure charly` text and fails on the pre-fix match shape;
+`scripts/config-load-class_test.sh` covers the INFRA classes with a mutation control. The
+keeper signs the exact head before the run expected to produce a verdict (T4), and the live
+proof — a fresh review on a repo that inherits the org pin, logging the bundle fetch and a
+verdict — is posted after the merge.
+
+The permanent removal of the bootstrap is `opencharly/.github#401`: move the gate's
+orchestration out of the mutable required-workflow file into released code pinned by
+`CHARLY_VERSION`, so a future gate behaviour fix is a producer release + pin advance, which
+the keeper controls and no PR has to self-judge.
+
+## Action versioning: a policy, not a reflex
+
+A workflow's `uses:` may name a major-version tag (`actions/checkout@v5`) or a full commit SHA.
+The two are a deliberate trade-off:
+
+- a **version tag** follows the action's own patch and security fixes; the workflow stays
+  future-proof without maintenance, at the cost of accepting the action owner's releases;
+- a **full SHA** is immutable — it cannot be retargeted — at the cost of a manual bump for
+  every fix, which left undone is a stale action.
+
+The repository that runs the org's action-runtime pin control requires the SHA form for its own
+workflows. A repository that does not run that control should not acquire SHA pins by accident:
+a lint finding about `unpinned-uses` is a reason to DECIDE the repository's policy (and, if
+needed, adopt the control), never to hard-pin a change silently. Never pin as a drive-by in a
+fix for an unrelated behaviour.
+
+## The fleet's module egress
+
+The runner image ships **with no Go by design**; every job that runs `go` declares its
+toolchain with `actions/setup-go`, and the validation gate builds nothing. The self-hosted
+fleet's egress then refuses `proxy.golang.org`'s signed `storage.googleapis.com` redirect for
+modules the runner cache does not hold. Go's COMMA `GOPROXY` list advances past an entry only
+on HTTP 404/410 — every other status is terminal — so the default
+`https://proxy.golang.org,direct` aborts and `direct` is never tried. The PIPE form
+(`https://proxy.golang.org|direct`) falls through on ANY error and hands the module to its own
+VCS, github.com, which the runners reach. Workflows that fetch modules declare it; a fleet-wide
+runner `.env` carries it for the jobs that declare none. The egress itself is keeper
+infrastructure and is tracked at opencharly/.github#394.
+
 ## Onboarding a fork
 
 1. Add no repo ruleset and no validator workflow. Run `scripts/org-ruleset.sh apply`: ruleset B

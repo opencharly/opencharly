@@ -36,6 +36,12 @@ nothing has proven — a composition at its latest versions, a new mechanism, "t
 9. **When the bed contradicts a text, the text is outdated**: fix it in the same change, or
    producer-first in the repo that authors it.
 10. **An exemption is named, or it does not apply.**
+11. **The environment that failed is part of the instrument.** When the failure is
+    environmental — egress, a proxy, a toolchain, a cache — a local mock is a different failure
+    class: a proxy that refuses the connection is not a proxy whose redirect answers 403.
+    Reproduce the failure in the environment that carries it (the real guest, runner or host)
+    with the same artifact, and spike the fix there; a candidate that passes only in the mock is
+    unproven. Paste both the failure and the fix from that environment.
 
 ## The procedure
 

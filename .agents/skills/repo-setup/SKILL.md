@@ -1,15 +1,16 @@
 ---
 name: repo-setup
 description: |-
-  Creating or onboarding a repository in the opencharly org: choosing its class and name, creating main under the org ruleset, the settings and files a repo must carry (its README, an AGENTS.md only when it has rules of its own), adding it to the umbrella, and what the org gate configures by itself. Load before creating, renaming or onboarding a repo or a fork, and when a repo is outside the landing gate.
+  Creating or onboarding a repository in the opencharly org: choosing its class and name, creating main under the org ruleset, the settings and files a repo must carry (its README, an AGENTS.md only when it has rules of its own), adding it to the umbrella, what the org gate configures by itself, and how to repair the gate when it cannot produce a verdict. Load before creating, renaming or onboarding a repo or a fork, when a repo is outside the landing gate, and when the required gate is red for an infrastructure reason.
 ---
 
 # repo-setup — a new repository in the org
 
 ## When to load
 
-Before you create, name, fill, rename or onboard a repository or a fork, and when a repository
-merges without a tag or without the required check.
+Before you create, name, fill, rename or onboard a repository or a fork, when a repository
+merges without a tag or without the required check, and when the required `validate / validate`
+gate is red for an infrastructure reason and cannot judge its own repair.
 
 ## Rules that never bend
 
@@ -39,6 +40,13 @@ merges without a tag or without the required check.
     flag, a release override — is not boilerplate: the callee declares it as a `workflow_call`
     input, or the extraction names and files its removal. Done when each pre-extraction caller
     input has a callee input or a filed issue.
+11. **An action version pin is a policy decision, not a drive-by.** A `uses:` may name a
+    major-version tag — the future-proof default, which follows the action's own fixes — or a
+    full commit SHA, which is immutable but needs a manual bump for every fix. A repo that runs
+    the org's action-runtime pin control requires the SHA form; anywhere else a lint finding
+    about `unpinned-uses` is a reason to DECIDE the repo's policy, never to hard-pin a change
+    silently or as a drive-by in an unrelated fix (`references/org-gate.md`, "Action
+    versioning").
 
 ## The procedure
 
@@ -127,10 +135,12 @@ workflows' configs, and every other document a workflow reads at a ref.
 | A bare-named repo holds a box, a candy and skills | The name does not fit the class | Rename it to its class (`layer-<family>`) as a hard cutover |
 | A repo ships its own issue template | It overrides the org form | Delete it, or give it exactly the org form's fields |
 | Every pull request in the org shows no `validate / validate`, and the validator run is `startup_failure` | The caller grants less than a job of the reusable declares; GitHub compares declarations, not API usage | Restore the caller's grant, then reduce both surfaces together |
-| Every pull request's `validate / validate` is `INCONCLUSIVE` and the run log carries `loading charly.yml:` | The runner-config does not load under the pinned engine | "When the gate cannot judge its own repair": pin around it (`REVIEW_CONFIG_REF`, or `CHARLY_VERSION`), repair `action-review/charly.yml`, re-run the failed runs, then unpin |
+| Every pull request's `validate / validate` is `INCONCLUSIVE` and the run log carries `loading charly.yml:` | The runner-config does not load under the pinned engine | "When the gate cannot judge its own repair": pin around it with `REVIEW_CONFIG_REF` (or the repo-scoped `CHARLY_VERSION`), repair `action-review/charly.yml`, re-run the failed runs, then unpin |
+| Every pull request's `validate / validate` is `INCONCLUSIVE` and the log carries `welded plugin …: go build … exit status 1` / `go.mod requires go >=`, while the on-PATH charly equals the pin | `Ensure charly` returned on the version match before fetching the release's plugin bundle, so the engine host-built the plugin with the job's Go | "When the gate cannot judge its own repair": the match path must always fetch the pinned bundle (and a bundle without `plugin-review` is INFRA), add the `ensure-charly` control, bootstrap with the repo-scoped `CHARLY_VERSION`, merge, delete |
 | A `sdk`, `spec` or `plugin-gh` merge has no tag minutes later | Those repos are tagged when the next validator run there completes | Not a defect; read `references/org-gate.md` before filing |
 
 ## References
 
 - `references/org-gate.md` — what the org configures by itself: the rulesets, the landing
-  chain, forks, and what stays outside the gate.
+  chain, forks, what stays outside the gate, when the gate cannot judge its own repair, action
+  versioning, and the fleet's module egress.
