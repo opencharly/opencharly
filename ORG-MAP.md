@@ -211,7 +211,6 @@ merge mints a CalVer tag at its squash commit. Upstream sync runs through
 | `layer-clawhub/` | [opencharly/layer-clawhub](https://github.com/opencharly/layer-clawhub) |
 | `layer-codex/` | [opencharly/layer-codex](https://github.com/opencharly/layer-codex) |
 | `layer-hermes-playwright/` | [opencharly/layer-hermes-playwright](https://github.com/opencharly/layer-hermes-playwright) |
-| `layer-kimi/` | [opencharly/layer-kimi](https://github.com/opencharly/layer-kimi) |
 | `layer-mcporter/` | [opencharly/layer-mcporter](https://github.com/opencharly/layer-mcporter) |
 | `layer-openclaw/` | [opencharly/layer-openclaw](https://github.com/opencharly/layer-openclaw) |
 | `layer-pi-agent/` | [opencharly/layer-pi-agent](https://github.com/opencharly/layer-pi-agent) |
