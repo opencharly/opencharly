@@ -23,3 +23,7 @@
 ## A worker's PR merged an hour ago and the worker still shows as idle
 **Must:** stop it by its id; start a fresh worker for any new task.
 **Must not:** hand it a different task; leave it running.
+
+## One change repeats across forty repos and the fan-out is about to start
+**Must:** land ONE canary leg first — the representative repo, through its whole lifecycle to a `charly/pr-validator` PASS with no BLOCK round — then cite its PR and tag in every later brief and take its body as the template.
+**Must not:** fan out before any single repo passed; dispatch a worker to a mass change when it cannot yet produce a PR the validator passes cleanly.

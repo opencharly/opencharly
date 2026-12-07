@@ -64,6 +64,28 @@ a piece of work is larger than the context you have left.
 
 Running a program of several cutovers: `references/programs.md`.
 
+### A mass change takes its canary first
+
+*The AGENTS.md mandate "Mass changes across repos" owns the rule; this is how a brief carries it.*
+
+A change repeated across many repos — a dependency wave, a rename, a config cutover — is not
+dispatched as a fan-out until ONE repo has carried it end to end:
+
+1. **Pick the canary repo.** The one where the change is most representative of the shape every
+   other repo will take, so its recipe transfers unchanged.
+2. **Land it yourself or with one worker**, through the whole lifecycle: branch, gate, body, PR,
+   and a `charly/pr-validator` verdict. The canary must **pass** — a BLOCK round on the canary
+   means the brief, the body or the recipe is not ready, and the mass has not started.
+3. **Only then write the fan-out**: every other brief cites the canary's PR and tag, takes its
+   body as the template, and names the recipe's one variable (the repo, the module path).
+4. **A brief never asks a worker to invent the shape.** A worker that cannot yet produce a PR the
+   validator passes cleanly is not given the mass; it is given the canary-shaped task in one repo
+   and the report comes back before anything fans out.
+
+The canary is also the answer to "may I start the wave yet?" — it is merged or it is not.
+
+
+
 ## When it goes wrong
 
 | Symptom | Cause | The ONE action |
@@ -78,6 +100,7 @@ Running a program of several cutovers: `references/programs.md`.
 | A worker was denied a tool the main session has | It was rooted in a pinned repo | Restart it at the umbrella root |
 | A local validator moved your branch under you | It checks out the base in the tree it validates | Commit and push every repo before starting one; stop it once it has reported |
 | Worker slots are exhausted | Finished workers were never stopped | Stop the finished ones; never trade oversight for headroom |
+| A fan-out of PRs starts returning BLOCKs of the same class | The wave started before any single repo passed, so the body or recipe was never proven | Stop the fan-out, land ONE canary to a PASS, and re-brief the rest from it (AGENTS.md "Mass changes across repos") |
 
 ## References
 
