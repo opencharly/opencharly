@@ -217,6 +217,27 @@ if (mod) {
     // probe must use a session that has never registered a slug.
     const noId = await HANDLERS.tracker_ledger({ action: "read" }, { sessionID: "no-slug-session" });
     ok(/no session identity|needs --agent/.test(noId.content), `a call with no slug says what is missing, never guesses a ledger [${noId.content}]`);
+    // THE SAME CALL, UNDER A PROCESS THAT CARRIES AN IDENTITY OF ITS OWN. The case above runs in an
+    // environment with the identity variables cleared, so a binding that falls back to the process
+    // would still refuse there for the wrong reason. This one keeps an ambient slug and an ambient
+    // harness session set: a call that carries neither must STILL refuse, because the process's
+    // identity is not the call's.
+    {
+      const prevAmbient = { slug: process.env.COORD_AGENT, ses: process.env.CLAUDE_CODE_SESSION_ID };
+      process.env.COORD_AGENT = "some-other-session";
+      process.env.CLAUDE_CODE_SESSION_ID = "ses_ambient_someone_else";
+      try {
+        const underAmbient = await HANDLERS.tracker_ledger({ action: "read" }, {});
+        ok(/no session identity|needs --agent/.test(underAmbient.content),
+          `a call with no identity refuses even when the process carries one [${underAmbient.content}]`);
+        const statusUnderAmbient = await HANDLERS.tracker_status({}, {});
+        ok(/no session identity|needs --agent/.test(statusUnderAmbient.content),
+          `tracker_status refuses the same way under an ambient identity [${statusUnderAmbient.content}]`);
+      } finally {
+        if (prevAmbient.slug === undefined) delete process.env.COORD_AGENT; else process.env.COORD_AGENT = prevAmbient.slug;
+        if (prevAmbient.ses === undefined) delete process.env.CLAUDE_CODE_SESSION_ID; else process.env.CLAUDE_CODE_SESSION_ID = prevAmbient.ses;
+      }
+    }
 
     // tracker_status: the owned set and the inbox, from the shared derivation.
     open = [issue(10, [cm(1, `CLAIM\n\nmine\n\n${mineF}`), cm(2, `STATUS\n\nFrom: \`other-slug\`\nTo: \`gate\`\n\nplease answer\n\n${peerF}`)])];

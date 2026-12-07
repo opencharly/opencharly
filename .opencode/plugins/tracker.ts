@@ -18,8 +18,11 @@
  *
  * WAITING is not this plugin's business: the one watcher is `coord_watch` (`pr-watch.ts`).
  *
- * IDENTITY — the work slug: the tool's `slug` input, else `COORD_AGENT`. The ledger is keyed
- * by it, so a resumed session finds its predecessor's ledger.
+ * IDENTITY — the work slug is the one this tool call carries: the `slug` input, else the slug
+ * this session recorded, resolved from the harness session in the tool context. A call with
+ * neither says what is missing; the process environment belongs to whatever runs the plugin, not
+ * to the call, so it is never read here. The ledger is keyed by the slug, so a resumed session
+ * finds its predecessor's ledger.
  */
 import { main, EXIT } from "../../scripts/gh/cli.ts";
 
@@ -38,6 +41,18 @@ export function identityArgs(input: Record<string, any>, toolCtx: any): string[]
   const session = String(toolCtx?.sessionID ?? "").trim();
   if (session) args.push("--session", session);
   return args;
+}
+
+/**
+ * What a tool call is missing when it carries no identity of its own, or "" when it has one.
+ * `identityArgs` hands the CLI only the call's slug and session, so a call with neither would
+ * otherwise let the CLI fall back to the process environment's harness session and answer for
+ * another session's ledger. A binding tool call says what is missing instead.
+ */
+export function identityGap(input: Record<string, any>, toolCtx: any): string {
+  if (String(input?.slug ?? "").trim()) return "";
+  if (String(toolCtx?.sessionID ?? "").trim()) return "";
+  return "no session identity — pass `slug` (this session's Agent: line), or run inside a harness that gives the tool its session id";
 }
 
 /** The `ledger` argv for one tool call, or a usage message when the call is malformed. */
@@ -60,7 +75,12 @@ export function ledgerArgv(input: Record<string, any>): string[] | string {
   }
 }
 
-const SLUG = { type: "string", description: "this session's work slug (the `Agent:` line value); default: COORD_AGENT" };
+const SLUG = {
+  type: "string",
+  description:
+    "this session's work slug (the `Agent:` line value); default: the slug this session " +
+    "recorded, resolved from the harness session in the tool context",
+};
 
 export default {
   id: "tracker",
@@ -89,6 +109,8 @@ export default {
         execute: async (input: Record<string, any>, toolCtx: any) => {
           const argv = ledgerArgv(input);
           if (typeof argv === "string") return { content: argv };
+          const gap = identityGap(input, toolCtx);
+          if (gap) return { content: `tracker_ledger: ${gap}` };
           const r = await runCli([...argv, ...identityArgs(input, toolCtx)]);
           return { content: r.text };
         },
@@ -105,6 +127,8 @@ export default {
           "at every wake and before every push.",
         input: { type: "object", properties: { slug: SLUG } },
         execute: async (input: Record<string, any>, toolCtx: any) => {
+          const gap = identityGap(input, toolCtx);
+          if (gap) return { content: `tracker_status: ${gap}` };
           const id = identityArgs(input, toolCtx);
           const owned = await runCli(["owned", ...id]);
           if (owned.code !== EXIT.OK) return { content: owned.text };
@@ -129,6 +153,8 @@ export default {
           },
         },
         execute: async (input: Record<string, any>, toolCtx: any) => {
+          const gap = identityGap(input, toolCtx);
+          if (gap) return { content: `tracker_sync: ${gap}` };
           const days = typeof input?.days === "number" && input.days > 0 ? ["--days", String(Math.floor(input.days))] : [];
           const r = await runCli(["closeout", "--check", ...days, ...identityArgs(input, toolCtx)]);
           return { content: r.text };

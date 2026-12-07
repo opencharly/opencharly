@@ -71,6 +71,13 @@ nothing has proven — a composition at its latest versions, a new mechanism, "t
 | add or change a shape (SDD) | schema shapes | the CUE toolchain: the def compiles, the generated type round-trips, the gate accepts and rejects as intended |
 | move or fold existing code | the target layouts | the toolchain's own output — the compiler's or linter's call graph and sizes, file by file — never a reading, and never the shape a brief asserts |
 | edit on a high-risk assumption | — (one claim; the block's "RCA claim" is the assumption) | a disposable bed, before the edits that depend on it |
+| release a layer candy — a product with no `base:` of its own, in a repo that declares no box | the releases or versions in play | a fresh run of a bed that COMPOSES it in a consumer, pasted with what it resolved; the producer repo has no build of its own |
+
+A layer producer's live boundary is the consuming bed: its own gate is the static `box validate`.
+When the consumer already references the release being advanced (for another reason), that bed's run
+resolves it and is the spike. When the consumer can reference the change only through the tag this
+PR creates, the advance's consumer-visible effect — a version resolved, a Notice gone — is measured
+by the re-pin after that tag, and is never demanded as a pre-tag self-build.
 
 Running a bed — which one, launching it, reading its verdict: `/charly-internals:bed-runs`.
 
