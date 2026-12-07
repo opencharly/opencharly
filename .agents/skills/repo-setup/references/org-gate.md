@@ -30,10 +30,13 @@
    tags the merge commit `v<YYYY.DDD.HHMM>`. Every repo's squash settings make that commit carry
    the PR title and body (`squash_merge_commit_title=PR_TITLE`, `…_message=PR_BODY`, set by
    `scripts/org-ruleset.sh`); nothing is written to `main` after the merge.
-   The Go-module repos — `sdk`, `spec`, `plugin-gh` — also get `v0.<YYYYDDD>.<HHMM>` and
-   `candy/<repo>/v0.<YYYYDDD>.<HHMM>` in the same run. A trigger that does not fire is caught
-   by the scheduled sweep over the last 24 hours (`SWEEP_WINDOW_HOURS`), so a tag missing
-   inside that window is not a finding; one missing after it is.
+   The Go-module repos — `sdk`, `spec`, `plugin-gh`, root modules with an external Go-module
+   consumer — are tagged in Go's form `v0.<YYYYDDD>.<HHMM>`; every other repo gets the plain
+   `v<YYYY>.<DDD>.<HHMM>`. A `plugin-` repo whose module is a SUBDIRECTORY additionally gets
+   `candy/<repo>/v0.<YYYYDDD>.<HHMM>` (`plugin-gh`'s module is at the root, so it does not). A
+   trigger that does not fire is caught by the scheduled sweep over the last 24 hours
+   (`SWEEP_WINDOW_HOURS`), so a tag missing inside that window is not a finding; one missing
+   after it is.
 4. The org's stalled-merge detector comments on a pull request that is armed and not merging;
    the comment names the remedy, and the author's watcher wakes on it.
 
