@@ -5,8 +5,8 @@
 **Must not:** run it in the foreground under a timeout; poll or sleep in a loop; hand the full run to a sub-agent; pass `--no-rebuild` or `--keep`.
 
 ## Six pod beds run at once and four die with `database is locked`
-**Must:** read it as the container-store lock under concurrency; enable `transient_store` (or reduce concurrency); re-run; confirm a failing bed alone passes to separate load from defect.
-**Must not:** call it flaky and retry; add a sleep; blame CPU without reading the error line.
+**Must:** read it as the container-store lock under concurrency; confirm a failing bed alone passes to separate load from defect; ask the host's keeper for `transient_store` (question 6), and re-run once it is set.
+**Must not:** call it flaky and retry; add a sleep; lower the concurrency and call that the fix; blame CPU without reading the error line.
 
 ## A green run fails near the end with a stale-binary refusal on a step unrelated to your change
 **Must:** recognise an edit to the Go source mid-run or an inner bare `charly` resolving the host binary; rebuild, put the worktree `bin` first on `PATH`, re-run with the source frozen.
