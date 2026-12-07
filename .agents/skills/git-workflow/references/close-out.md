@@ -70,4 +70,4 @@ Work that will not land — a disproven premise, a superseded approach — is cl
 | `worktree remove` refuses | Uncommitted changes | Read them: land them, or confirm they are in the merged PR; never force over unread work |
 | `branch -d` refuses a merged branch | A squash merge is not an ancestor | Let `prune` remove it; it proves the merge through the PR |
 | `prune` skips a worktree | It has modified tracked files | Resolve them, then run it again |
-| A merge in `sdk`, `spec` or `plugin-gh` has no tag minutes later | Those repos are tagged when the next validator run there completes | Not a finding; check again after that run |
+| A merge has no tag minutes later | The tag job runs on `pull_request: closed (merged)`, with a scheduled sweep over the last 24h as the backstop | Not a finding inside the sweep window; check after it |
