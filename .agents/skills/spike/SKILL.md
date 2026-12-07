@@ -20,7 +20,11 @@ nothing has proven — a composition at its latest versions, a new mechanism, "t
    workaround (a sleep, a retry, a serialization) is not plausible: C5 excludes it. A round
    of one is legal only when the body says why no other candidate exists.
 3. **On the real instrument**: a live `disposable: true` bed, or the real generator, emitted
-   artifact or engine where the behaviour lives. A doc or a code reading is not a spike.
+   artifact or engine where the behaviour lives. A doc or a code reading is not a spike; when
+   the failure is environmental — egress, a proxy, a toolchain, a cache — a local mock is a
+   different failure class (a proxy that refuses the connection is not one whose redirect
+   answers 403), so reproduce the failure in the environment that carries it with the same
+   artifact, and spike the fix there.
 4. **A candidate that works proves the RCA.** If none works, the RCA is wrong: go back to C1.
    Never implement, work around or shrink scope after a round in which nothing worked.
 5. **Spike code never ships.** Keep the winning mechanism and the evidence; write the

@@ -377,15 +377,23 @@ tier on a pushed commit is the tier it earned. The five tiers and the proof each
 *Enforces: C1, C11, C12.* **When:** a required gate's own input is the broken one — its engine,
 the runner config it loads, the workflow that runs it, or the release it pins — so no pull request,
 including the repair, can obtain a verdict. **Do:** treat every such run as INFRASTRUCTURE (the
-notice class `config-load`/engine/runner classes): never a finding, never counted toward a thread's
-auto-close. Repair through the gate-fix channel, in this order: pin around the fault with the
-keeper-controlled variable (`vars.REVIEW_CONFIG_REF` for the runner config, `vars.CHARLY_VERSION`
-for the engine), so reviews run again with no merge; repair the input at its owner; land the gate's
-own workflow change with the keeper's sign-off on the pull request and the keeper performing the
-merge (the validator workflow's T13 posture, `opencharly/.github` `pr-validator.yml`) — no agent merges, no bypass; then re-run each blocked pull request's failed
-run by REST and unset the variable. File ONE RCA issue for the event. **Done when:** the gate's
-input loads again, the repair landed by that channel, the blocked PRs were re-run, and the RCA names
-the missed control — a schema cutover's consumer census includes every config the org RUNS, not only
+`config-load`, `engine-build` and `incomplete-bundle` notice classes, and the engine/runner classes):
+never a finding, never counted toward a thread's auto-close. Repair the CAUSE, not the runner: the
+gate runs the pinned release's engine **and its released plugin bundle**, never a host build, and no
+runner's toolchain is an input to a verdict; the repair carries a control that runs in an ordinary
+workflow (`workflow-checks`) and FAILS on the pre-fix text, so it is proven before the required gate
+can judge it. Then repair through the gate-fix channel, in this order: pin around the fault with the
+keeper-controlled variable (`vars.REVIEW_CONFIG_REF` for the runner config, a **repo-scoped**
+`vars.CHARLY_VERSION` for the engine/bundle), so reviews run again with no merge; repair the input
+at its owner; land the gate's own workflow change with the keeper's sign-off on the exact head and
+the NORMAL auto-merge on a PASS — NO AGENT CALLS MERGE, never a bypass, never a keeper `--admin`
+merge, never an org-wide pin move, a ruleset change or a fleet patch; then re-run each blocked
+pull request's failed run by REST and DELETE the override (recorded in the PR body with its
+removal). File ONE RCA issue for the event. **Done when:** a fresh review on a repo that inherits
+the org pin logs the bundle fetch and produces a `Verdict: PASS|BLOCK` with no host build; the
+control fails when the bundle is not supplied and passes on the merged tree; the blocked PRs were
+re-run; the override is gone; and the RCA names the
+missed control — a schema cutover's consumer census includes every config the org RUNS, not only
 those the compose loads. *Detail:* `/charly-internals:repo-setup`.
 
 ## What the validator checks
@@ -420,7 +428,7 @@ reader (GUIDANCE.md, *Who judges a page*). Every section has a row here.
 | Watch | — | the stop control (`node scripts/gh/cli.ts owned --check`) |
 | Commit, push, land | L1, L2, C11, C12 | the commit and push hooks; the org ruleset |
 | Before every update push: read everything, fix everything | C1 | the push gate (`node scripts/gh/cli.ts inbox`) |
-| When the gate cannot judge its own repair | — | the keeper sign-off on the gate PR; `vars.REVIEW_CONFIG_REF` and `vars.CHARLY_VERSION`; the `config-load` INFRA class |
+| When the gate cannot judge its own repair | — | the keeper sign-off on the gate PR; the repo-scoped `CHARLY_VERSION` bootstrap and its removal; `workflow-checks` (the ensure-charly control); the `config-load`/`engine-build`/`incomplete-bundle` INFRA classes |
 | AI attribution (Fedora policy compliant) | L1, L3 | `node scripts/gh/cli.ts footer` |
 | Close out | — | `node scripts/gh/cli.ts closeout --check`; the stop control |
 | Charly CLI discipline | C5, C7 | — |
