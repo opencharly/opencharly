@@ -616,9 +616,15 @@ branch, gate, body and pull request, merged with a `charly/pr-validator` PASS an
 that thread. Open the remaining legs only after the canary passed, and take the body that produced
 its PASS — never an unjudged template — as the template. Open the legs in STAGES: a small batch at
 a time, each batch judged and its findings fixed before the next opens, and ONE validator run per
-corrected body. A session or a worker that cannot yet produce a pull request the validator passes
+corrected body. **A session NEVER holds more than FIVE pull requests open at once**: an opened pull
+request is work in hand — judged, repaired and landed or closed — before another opens, so the open
+count is bounded by that cap, never by the size of a wave or a backlog. A session that already holds more than five
+open pull requests when this rule takes effect opens nothing new and drains to five by landing or
+closing; from then on it holds no more than five. A session or a worker that
+cannot yet produce a pull request the validator passes
 cleanly never starts the mass — the canary is how it learns to. **Done when:** the canary is merged
-and tagged, every later leg cites it, no stage opened before the previous one was clean, and each
+and tagged, every later leg cites it, no stage opened before the previous one was clean, no moment
+held more than five open pull requests, and each
 leg's verdict is a PASS or its findings are fixed in that repo's round. *Detail:*
 `/charly-internals:delegation` ("A mass change takes its canary first").
 
