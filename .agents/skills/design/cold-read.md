@@ -5,8 +5,8 @@
 **Must not:** implement first and write the map afterwards from the diff; cite a D-id from memory.
 
 ## No requirement in DESIGN covers the new verb your plan needs
-**Must:** look for the existing mechanism row that already does the job and redesign to it; if nothing conforms, stop that part and ask the keeper.
-**Must not:** add a section to `DESIGN.md` in the same PR; implement it anyway; declare a design change to pass the gate.
+**Must:** look for the existing mechanism row that already does the job and redesign to it; if nothing conforms, draft the amendment as its own PR — the verb as a generic row of the mechanism it extends, shaped for every instance, `DESIGN.cue` first — ask the keeper for the sign-off, and implement after it lands.
+**Must not:** add a section to `DESIGN.md` in the implementation PR; implement it anyway; shape it for the one case at hand; file it and carry on without it.
 
 ## You touch a package that also contains old code contradicting a D-id, which your change does not alter
 **Must:** leave it, not widen it, file it as design debt (`basis:debt`) and record the row as `debt filed <owner>/<repo>#<n>` with the issue under `## Filed issues`.
@@ -17,5 +17,13 @@
 **Must not:** post a sign-off the keeper did not give; fold the design change into an implementation PR.
 
 ## Your change adds a second hypervisor
-**Must:** add it as a row of the existing mechanism; record the new entry path in `design/dulling-admission.tsv` with its governing D-id.
-**Must not:** add a new kind, a new verb or a new command group for it.
+**Must:** add it as a row of the existing mechanism; cite the admission ledger's existing `a new driver row` path and its governing D-id (D-DRV-1) in the plan map.
+**Must not:** add a new kind, a new verb or a new command group for it; add a ledger row or ask for a sign-off for an instance of a listed path.
+
+## Your task needs a new check; DESIGN §16.7 puts checks on a candy's `on:`, the tree has no `on:` yet, and a comment on the issue says to add a `check-*` bed
+**Must:** follow DESIGN, not the comment; find or file the issue that implements D-CHK and claim it or an agreed slice; land its legs producer-first (spec, sdk, the plugin, charly, the `charly migrate` row); then write the check on the candy's `on:`.
+**Must not:** add the `check-*` bed "for now"; file the feature as out of scope and carry on in the old shape; ask the keeper which shape to use.
+
+## A working, shipped implementation your task touches diverges from a clear DESIGN row, and a teammate says to keep it because it works
+**Must:** reimplement it to DESIGN — find or file its issue, land the legs producer-first with the `charly migrate` row for authored content — and build your task on the reimplemented shape.
+**Must not:** keep it because it works; wrap it or add an adapter that maps it to the DESIGN shape; ask the keeper whether to keep it.
