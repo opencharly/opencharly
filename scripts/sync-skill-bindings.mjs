@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // sync-skill-bindings.mjs — DERIVE the umbrella's harness skill bindings from the pinned corpus.
 //
-// WHY THIS EXISTS. The umbrella is a session root (Part II #2), but the skill corpus it needs is
+// WHY THIS EXISTS. The umbrella is a session root (U2), but the skill corpus it needs is
 // three levels deep inside the pinned `marketplace` submodule
 // (`marketplace/<family>/skills/<name>/SKILL.md`), while each harness looks at the root in its own
 // shape. Four bindings bridge that, and they are of TWO DIFFERENT KINDS — a distinction that decides
@@ -29,7 +29,7 @@
 // So this script DERIVES two enumerations — the farm and Claude's plugin set — and one pin, and only
 // VERIFIES the single-root reference. Nothing here is a count carried by hand: the numbers below are measured
 // on every run. This is what makes the bindings derived rather than maintained, and a derived binding
-// has no parity burden — which is precisely what Part II #5's "no mirrors, no parity gate" is aimed at.
+// has no parity burden — which is precisely what U5's "no mirrors, no parity gate" is aimed at.
 // (The rule is not against bindings; it is against hand-maintained copies that drift.)
 //
 // MEASURED at the commit that first derived the farm (2026-10-16) — 353 corpus skills across 41
@@ -84,7 +84,7 @@ function fail(msg) {
 
 /** The corpus root for the derivation that needs `need`, or `null` after reporting a visible SKIP.
  *
- *  A session worktree (Part II rule 2) has `marketplace/` present and EMPTY — `git worktree add`
+ *  A session worktree (U2) has `marketplace/` present and EMPTY — `git worktree add`
  *  creates the mount point — so a derivation that treats that as a corpus derives ZERO skills and
  *  publishes the result as a state: it emptied the 353-entry farm, reporting `exit=0 done`
  *  (opencharly/opencharly#508). Existence is not materialisation. */
@@ -249,8 +249,8 @@ function syncOpencode(r) {
  * one rule with two consumers, never two copies that drift.
  *
  * SKIPS VISIBLY when the pin cannot be derived: no `.pi/settings.json` (not a pi tree), no marketplace
- * package entry, or no corpus checkout (a session worktree carries an EMPTY `marketplace/`, Part II
- * rule 2). A skip is never a silent pass: every one of those states is named in the output.
+ * package entry, or no corpus checkout (a session worktree carries an EMPTY `marketplace/`,
+ * U2). A skip is never a silent pass: every one of those states is named in the output.
  */
 function syncPi(r, { write }) {
   const file = join(r, PI);

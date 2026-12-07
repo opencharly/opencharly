@@ -4,24 +4,27 @@ Configuration reference for containerd, nerdctl, k3s and crun/krun on one Linux 
 rootful and rootless, with and without nested instances.
 
 This is one of charly's host references. It is for whoever prepares a host for charly's
-containerd substrate; "you" on this page is that reader. [IMAGES.md](IMAGES.md) specifies the
+containerd substrate; "you" on this page is that reader. [IMAGE.md](IMAGE.md) specifies the
 images that prepare such a host. The measurements on this page come from two machines, the
 **measured hosts**: the **btrfs host** has a btrfs root filesystem and the **XFS host** a
 single XFS root filesystem.
 
+Every section of this page carries an ID — `CTR-<AREA>` for a section, `CTR-<AREA>-<n>` for one
+inside it. An ID is never reused or renumbered; cite a section by its ID, never by its place.
+
 Baseline: containerd ≥ 2.3 (config version 4; on 2.1/2.2 use `version = 3`), nerdctl 2.x,
 crun with libkrun support, k3s, cgroup v2, systemd, kernel ≥ 5.13 (rootless overlayfs).
 
-## 1. Principles
+## CTR-PRIN — Principles
 
 1. **One daemon.** One containerd per instance. nerdctl uses namespace `default`, k3s uses
    `k8s.io` on the same socket.
 2. **One runtime family.** Every container runs with crun: `crun` for containers, `krun`
    (the same binary in libkrun mode) for microVMs. **Always pass `--runtime` explicitly** —
-   the daemon carries two different "defaults", and only one of them is crun (§3.2). The
-   optional `nvidia` handler added for GPUs (§14.2) is the only other handler in use.
+   the daemon carries two different "defaults", and only one of them is crun (`CTR-ROOTFUL-3`). The
+   optional `nvidia` handler added for GPUs (`CTR-GPU-2`) is the only other handler in use.
 3. **One snapshotter by default.** `overlayfs` everywhere; the btrfs snapshotter is an
-   optional alternative for subvolume-level layer snapshots (§3.3.3).
+   optional alternative for subvolume-level layer snapshots (`CTR-ROOTFUL-7`).
 4. **One switch for VM isolation.** The only difference between a container and a microVM is
    the runtime value: `$RT` for nerdctl, `runtimeClassName` for k3s.
 5. **Safe restarts.** containerd's unit uses `KillMode=process`, so each container is held by
@@ -32,7 +35,7 @@ crun with libkrun support, k3s, cgroup v2, systemd, kernel ≥ 5.13 (rootless ov
    with `bpf pin to '/sys/fs/bpf/crun/kubepods/...': No such file or directory`. After any
    runtime-handler change, restart k3s as well.
 
-### 1.1 Rootful vs rootless
+### CTR-PRIN-1 — Rootful vs rootless
 
 A non-root `nerdctl` always talks to the **rootless** containerd, even when `--address`
 points at the rootful socket (the socket is `root:root 0660`). Rootful commands therefore
@@ -69,9 +72,9 @@ nerdctl has no setting for a default runtime: every `nerdctl run` passes `--runt
 Set `RT=/usr/bin/crun` in the shell profile. `nerdctl compose` passes `--runtime` only when a
 service declares `runtime:` — set it in the compose file, otherwise services run on runc.
 That is not a cosmetic difference: the daemon's own unqualified default handler is **runc**
-on these hosts, not crun (§3.2).
+on these hosts, not crun (`CTR-ROOTFUL-3`).
 
-## 2. Host preparation
+## CTR-PREP — Host preparation
 
 Packages (names per distro):
 
@@ -106,7 +109,7 @@ Requirements:
   not found in $PATH`. A/B: the same `rootlesskit --state-dir=<dir> true` returns `rc=0`
   with the helpers on `$PATH`, and exactly that error with those two binaries alone
   removed from a `$PATH` built out of every other entry.
-- For the **fuse-overlayfs** fallback (§4.4): the **`/dev/fuse`** device node.
+- For the **fuse-overlayfs** fallback (`CTR-ROOTLESS-4`): the **`/dev/fuse`** device node.
   `fuse-overlayfs` is a libfuse3 client and libfuse3 opens the device. The setup tool
   checks the two *binaries* and never the *node*, so the fallback can install
   "successfully" and then fail at the mount with
@@ -131,9 +134,9 @@ sudo systemctl daemon-reload
 This gives the user manager the cpuset and io controllers (`--cpuset-cpus` and friends need
 them). A new login session always picks it up.
 
-## 3. Rootful instance
+## CTR-ROOTFUL — Rootful instance
 
-### 3.1 containerd config
+### CTR-ROOTFUL-1 — containerd config
 
 `/etc/containerd/config.toml`:
 
@@ -146,7 +149,7 @@ version = 4
   conf_dir = "/var/lib/rancher/k3s/agent/etc/cni/net.d"
 
 # k3s only: crun is the default runtime handler of the CRI plugin.
-# This key does NOT set the daemon-wide default — nerdctl does not read it (§3.2).
+# This key does NOT set the daemon-wide default — nerdctl does not read it (`CTR-ROOTFUL-3`).
 [plugins.'io.containerd.cri.v1.runtime'.containerd]
   default_runtime_name = "crun"
 
@@ -167,13 +170,13 @@ version = 4
 
 Notes:
 
-- The NVIDIA toolkit (§14.2) adds `imports = ["/etc/containerd/conf.d/*.toml"]` to this
-  file and keeps the nvidia runtime handler in a drop-in; the block above is the base config.
+- The NVIDIA toolkit (`CTR-GPU-2`) adds `imports = ["/etc/containerd/conf.d/*.toml"]` to this
+  file and keeps the nvidia runtime handler in a drop-in; this config block is the base config.
 - `version = 4` is current since containerd 2.3.0. containerd 2.1/2.2 need `version = 3`;
   on 2.4 a version-3 file still loads but logs a migration warning on every start.
 - The CRI plugin blocks are used only by k3s. nerdctl selects its runtime per container with
   `--runtime`, and the daemon-wide default it falls back to is **not** configured here
-  (§3.2) — so an unqualified `nerdctl run` does not pick crun.
+  (`CTR-ROOTFUL-3`) — so an unqualified `nerdctl run` does not pick crun.
 - `crun` and `krun` use the same shim (`io.containerd.runc.v2`) and differ only in
   `BinaryName`.
 - `pod_annotations = ["krun.*"]` forwards pod annotations to the VM, so
@@ -193,13 +196,13 @@ sudo journalctl -u containerd -b | grep 'starting cri plugin' | tail -1
 The journal line shows the CRI plugin's loaded runtime map and CNI dirs — that is the state
 the daemon actually runs with (`config dump` only reads the file). The `default_runtime_name`
 it prints is the **CRI** plugin's default (k3s); the daemon-wide default that nerdctl
-would use is a different setting, and there is none configured (§3.2).
+would use is a different setting, and there is none configured (`CTR-ROOTFUL-3`).
 
-#### 3.1.1 The narrow seccomp profile — Chromium's sandbox without `unconfined`
+#### CTR-ROOTFUL-2 — The narrow seccomp profile — Chromium's sandbox without `unconfined`
 
 containerd's stock profile blocks the `unshare`/`clone` calls Chromium's sandbox makes with
 namespace flags, so a browser or desktop lease (a lease is a running container or microVM that
-work is run in; IMAGES.md §2 specifies the images a lease is run from) either hangs or has to
+work is run in; IMAGE.md `IMG-LEASE` specifies the images a lease is run from) either hangs or has to
 be run with `seccomp=unconfined` and `--no-sandbox`. The narrow profile restores exactly those
 two syscalls and keeps everything else the stock profile enforces.
 
@@ -252,7 +255,7 @@ go run gen-seccomp.go > crabbox-userns.json
 install -D -m 0644 crabbox-userns.json /etc/containerd/seccomp/crabbox-userns.json
 ```
 
-The file is named after crabbox, the remote-execution tool the org vendors (ORG-MAP.md,
+The file is named after crabbox, the remote-execution tool the org vendors (ORG.md,
 `crabbox/`).
 
 The appended rule is exactly `{"names":["unshare","clone"],"action":"SCMP_ACT_ALLOW"}`. Three
@@ -286,7 +289,7 @@ sudo nerdctl run --rm --security-opt seccomp=/etc/containerd/seccomp/crabbox-use
 Never `unconfined`, and never `--no-sandbox` in the workload. The profile is accepted only
 with a three-way A/B on the host, with the same image and the same command (measured,
 RDD7 C10 — one measurement of a numbered set of Risk Driven Development measurements, not
-rule C10 of AGENTS.md; IMAGES.md says what the sets are):
+rule C10 of AGENTS.md; IMAGE.md says what the sets are):
 
 | Run | Expected |
 |---|---|
@@ -297,7 +300,7 @@ rule C10 of AGENTS.md; IMAGES.md says what the sets are):
 The middle row is the one that matters: it must both work **and** keep `keyctl`/`mount`
 denied. A profile that works with `keyctl`/`mount` allowed is not this profile.
 
-### 3.2 nerdctl
+### CTR-ROOTFUL-3 — nerdctl
 
 ```sh
 export RT=/usr/bin/crun
@@ -306,7 +309,7 @@ sudo nerdctl run --rm --runtime "$RT" alpine echo ok
 sudo nerdctl info | grep -i 'storage driver'        # → overlayfs
 ```
 
-Namespaces and k3s are covered in §6; the CRI default runtime applies to k3s, not to
+Namespaces and k3s are covered in `CTR-K3S`; the CRI default runtime applies to k3s, not to
 nerdctl.
 
 **One daemon, two defaults.** `default_runtime_name` in `config.toml` sets the default of
@@ -329,18 +332,18 @@ $ sudo containerd config dump | grep -A3 "plugins.'io.containerd.runtime.v2.task
 No `default_runtime_name` in the task plugin, so the unqualified default is the daemon's
 own — measured on both hosts, it is **runc**: a nerdctl container started with no
 `--runtime` restores a CRIU checkpoint successfully, which only a handler that accepts
-`-no-subreaper` can do (§10). Always pass `--runtime "$RT"`; do not rely on either default.
+`-no-subreaper` can do (`CTR-STATE`). Always pass `--runtime "$RT"`; do not rely on either default.
 
-### 3.3 Containerd snapshotters
+### CTR-ROOTFUL-4 — Containerd snapshotters
 
 A snapshotter stores every image layer and every container's writable layer as a **snapshot**.
 `overlayfs` is containerd's default; the other core plugins (`native`, `btrfs`, `zfs`,
 `erofs`, `blockfile`, `devmapper`) are enabled when their backing filesystem/tooling exists.
 This section covers everything about *using* a snapshotter: the data model, the default
 overlayfs, the optional btrfs snapshotter, selection, and snapshot/revert at every level. The
-filesystem layouts that host the store are §12 (BTRFS) and §13 (XFS).
+filesystem layouts that host the store are `CTR-BTRFS` (BTRFS) and `CTR-XFS` (XFS).
 
-#### 3.3.1 The snapshot model
+#### CTR-ROOTFUL-5 — The snapshot model
 
 - **Committed** snapshots are immutable layers: image layers and `nerdctl commit` results.
 - **Active** snapshots are a container's writable layer, parented on a committed snapshot.
@@ -349,7 +352,7 @@ filesystem layouts that host the store are §12 (BTRFS) and §13 (XFS).
 - `sudo ctr -n default snapshots --snapshotter <name> list` shows `KEY PARENT KIND`; an active
   key is normally the container ID.
 
-#### 3.3.2 Overlayfs (the default)
+#### CTR-ROOTFUL-6 — Overlayfs (the default)
 
 `overlayfs` is containerd's default — the same mechanism as Docker's `overlay2` driver,
 though containerd does not call it that. It is the generic choice: it works on btrfs, XFS,
@@ -377,7 +380,7 @@ sudo nerdctl --snapshotter overlayfs run --rm alpine echo ok   # explicit
 Each snapshotter has its own image unpacking and its own snapshot list; an image pulled for
 `overlayfs` is not unpacked for `native` (or `btrfs`).
 
-#### 3.3.3 The btrfs snapshotter (optional)
+#### CTR-ROOTFUL-7 — The btrfs snapshotter (optional)
 
 On btrfs the default overlayfs stays fully supported; the btrfs snapshotter is an optional
 alternative that stores each snapshot as a btrfs subvolume. Use it only when you want O(1)
@@ -408,13 +411,13 @@ Measured: the recipe restored `A` after the container had written `B`.
 
 Caveats: the btrfs snapshotter is root-only (measured rootless failure: `operation not
 permitted` while mounting the subvolume), its layers are nested subvolumes so a store
-snapshot excludes them (§12.6), and the store layout/migration on btrfs is §12.
+snapshot excludes them (`CTR-BTRFS-6`), and the store layout/migration on btrfs is `CTR-BTRFS`.
 
-#### 3.3.4 Snapshot and revert
+#### CTR-ROOTFUL-8 — Snapshot and revert
 
 Five levels, all tested on the measured hosts: image-level, a container's writable layer, the
 whole store, the snapshotter API, and microVMs. The **process-state (CRIU)** level is a
-separate one, covered in §10 — it captures a running process rather than a filesystem, and
+separate one, covered in `CTR-STATE` — it captures a running process rather than a filesystem, and
 its restore needs a runtime handler whose `restore` accepts `-no-subreaper` (runc does, crun
 does not), so it sits outside both the five levels and the "all tested" claim.
 
@@ -437,7 +440,7 @@ sudo nerdctl run --rm alpine sh -c 'cat /data 2>/dev/null || echo clean'   # cle
 sudo nerdctl run -d --name c1 alpine sh -c 'echo A > /data; sleep 600'
 id=$(sudo nerdctl ps -q --filter name=c1)
 upper=$(mount | grep -F "$id" | sed -n 's/.*upperdir=\([^,]*\).*/\1/p')
-sudo cp -a --reflink=auto "$upper" /var/lib/containerd/c1-A    # snapshot (reflink where supported, §12/§13)
+sudo cp -a --reflink=auto "$upper" /var/lib/containerd/c1-A    # snapshot (reflink where supported, `CTR-BTRFS`/`CTR-XFS`)
 sudo nerdctl exec c1 sh -c 'echo B > /data; echo extra > /later'   # change state
 sudo nerdctl stop c1
 sudo rsync -a --delete /var/lib/containerd/c1-A/ "$upper/"     # revert contents
@@ -453,10 +456,10 @@ Stop containerd, snapshot with the filesystem primitive, swap it back to revert:
 
 ```sh
 sudo systemctl stop k3s && sudo systemctl stop containerd
-# btrfs — only when the store is its own subvolume (§12.2); on the btrfs host it
-# still lives inside @, so run the §12.5 migration first:
+# btrfs — only when the store is its own subvolume (`CTR-BTRFS-2`); on the btrfs host it
+# still lives inside @, so run the `CTR-BTRFS-5` migration first:
 sudo btrfs subvolume snapshot /var/lib/containerd /var/lib/containerd-A
-# XFS (§13.1) — the XFS host:
+# XFS (`CTR-XFS-1`) — the XFS host:
 sudo cp -a --reflink=always /var/lib/containerd /var/lib/containerd-A
 sudo systemctl start containerd && sudo systemctl start k3s
 ```
@@ -464,7 +467,7 @@ sudo systemctl start containerd && sudo systemctl start k3s
 Revert: stop the services, move the current store aside, put the snapshot at
 `/var/lib/containerd`, start again. Measured: the XFS branch on the XFS host (a removed
 image was back after the revert, containers and k3s pods ran) and the btrfs subvolume branch
-on a scratch store (§12.6).
+on a scratch store (`CTR-BTRFS-6`).
 
 The destructive swap was executed on the measured hosts on their keeper's explicit direction (the
 keeper is the role of whoever is responsible for a host, a person or an agent: they set it up,
@@ -507,33 +510,33 @@ committed snapshot is not mountable directly
 
 ##### MicroVMs (krun)
 
-A microVM's writable layer is an ordinary containerd snapshot, so the image-level and overlayfs recipes above apply
+A microVM's writable layer is an ordinary containerd snapshot, so the image-level and overlayfs snapshot recipes apply
 unchanged. Measured on a `--runtime /usr/bin/krun` container: `/state=A` was committed into
 an image, running the committed image with krun printed `A`, and running the original image
-printed nothing (clean) — the revert. The overlayfs `upperdir` copy/restore above was
+printed nothing (clean) — the revert. The overlayfs `upperdir` copy/restore was
 also exercised on that same krun container (A → B → A).
 
-Snapshots never include volumes or bind mounts; capture those separately (§10). Snapshot and
+Snapshots never include volumes or bind mounts; capture those separately (`CTR-STATE`). Snapshot and
 revert are **offline** operations: stop the container (or the daemon for the store level)
 before touching the writable layer.
 
-#### 3.3.5 Rootless
+#### CTR-ROOTFUL-9 — Rootless
 
 Rootless containerd uses `overlayfs` — unprivileged overlayfs in a user namespace, measured on
 both btrfs and XFS. The btrfs snapshotter is not usable rootless (measured: `operation not
-permitted` while mounting the subvolume). See §4.4 for the rootless fallback when the kernel
+permitted` while mounting the subvolume). See `CTR-ROOTLESS-4` for the rootless fallback when the kernel
 lacks unprivileged overlayfs.
 
 
-### 3.4 Storage backends
+### CTR-ROOTFUL-10 — Storage backends
 
 The snapshotter runs on whatever filesystem holds `/var/lib/containerd` (or the rootless
 store): a btrfs root on the btrfs host, a single XFS root on the XFS host. Both are covered in
-dedicated sections — §12 (BTRFS) and §13 (XFS).
+dedicated sections — `CTR-BTRFS` (BTRFS) and `CTR-XFS` (XFS).
 
-## 4. Rootless instance
+## CTR-ROOTLESS — Rootless instance
 
-### 4.1 Setup (as the user)
+### CTR-ROOTLESS-1 — Setup (as the user)
 
 ```sh
 containerd-rootless-setuptool.sh install
@@ -548,7 +551,7 @@ No containerd config file is needed. containerd runs under RootlessKit in its ow
 mount and network namespace; `~/.config/containerd`, `~/.local/share/containerd` and
 `$XDG_RUNTIME_DIR/containerd` are bind-mounted to the standard paths.
 
-### 4.2 Checks
+### CTR-ROOTLESS-2 — Checks
 
 ```sh
 nerdctl run --rm --runtime "$RT" alpine echo ok
@@ -558,7 +561,7 @@ nerdctl info | grep -i 'storage driver'             # → overlayfs
 systemctl --user is-active containerd buildkit      # → active active
 ```
 
-### 4.3 Networking properties
+### CTR-ROOTLESS-3 — Networking properties
 
 - **Published ports bind `0.0.0.0`.** The rootlesskit `builtin` port driver listens on all
   interfaces, so `-p 8080:80` answers on `127.0.0.1` and on the host IP.
@@ -583,9 +586,9 @@ systemctl --user is-active containerd buildkit      # → active active
   own threshold, which is `0`, so a process inside a rootless lease binds a low port
   freely with no sysctl at all; only `--net host` keeps the `1024` threshold and the
   capability requirement. Do not prepare the host for the second case — it needs nothing.
-- Resource limits (memory, cpuset, io) require the `Delegate=` line from §2.
+- Resource limits (memory, cpuset, io) require the `Delegate=` line from `CTR-PREP`.
 
-### 4.4 Rootless overlayfs fallback
+### CTR-ROOTLESS-4 — Rootless overlayfs fallback
 
 Rootless overlayfs needs kernel ≥ 5.13 (any distro), ≥ 5.11 on non-SELinux distros, or
 Ubuntu. Not exercised on the measured hosts: both hosts support unprivileged overlayfs, so the
@@ -607,7 +610,7 @@ version = 3
 and export `CONTAINERD_SNAPSHOTTER=fuse-overlayfs`. If that fails too, use
 `CONTAINERD_SNAPSHOTTER=native` (copies files; slow).
 
-## 5. Runtimes: crun and krun
+## CTR-RUNTIME — Runtimes: crun and krun
 
 containerd starts one shim (`containerd-shim-runc-v2`) per container; the shim executes the
 OCI runtime binary named by `BinaryName` (k3s) or `--runtime` (nerdctl), which sets the
@@ -617,7 +620,7 @@ container up and exits.
 - `krun` (the same binary called by another name) boots the container in a libkrun microVM
   with its own guest kernel. It needs `/dev/kvm`.
 
-### 5.1 crun
+### CTR-RUNTIME-1 — crun
 
 ```sh
 sudo nerdctl run --rm --runtime /usr/bin/crun alpine uname -r    # → host kernel
@@ -633,7 +636,7 @@ kubectl logs c && kubectl delete pod c                            # → host ker
 Do not use `kubectl run --rm` without a TTY (`--rm should only be used for attached
 containers`); add `-it` only when interactive.
 
-### 5.2 krun
+### CTR-RUNTIME-2 — krun
 
 VM settings come from `krun.*` OCI annotations or a `/.krun_vm.json` file in the image;
 annotations take precedence.
@@ -643,7 +646,7 @@ annotations take precedence.
 | `krun.ram_mib=N` | VM RAM in MiB (default: the container memory limit, else 1024) |
 | `krun.cpus=N` | vCPUs (default: the container's CPU affinity) |
 | `krun.nested_virt=1` | expose VT-x/SVM to the guest |
-| `krun.gpu_flags=N` | virtio-gpu with virgl flags (needs `/dev/dri`; the crun form fails on this host — see §14.3) |
+| `krun.gpu_flags=N` | virtio-gpu with virgl flags (needs `/dev/dri`; the crun form fails on this host — see `CTR-GPU-3`) |
 | `krun.use_passt=1` | passt-based networking |
 | `krun.variant=sev\|aws-nitro` | alternative libkrun variant |
 
@@ -656,7 +659,7 @@ sudo nerdctl run --rm --runtime /usr/bin/krun --annotation krun.ram_mib=768 --an
   alpine sh -c 'free -m | sed -n 2p; nproc'
 ```
 
-k3s: uncomment/enable the `krun` handler (§3.1), create the RuntimeClass, and set
+k3s: uncomment/enable the `krun` handler (`CTR-ROOTFUL-1`), create the RuntimeClass, and set
 `runtimeClassName: krun`:
 
 ```sh
@@ -687,7 +690,7 @@ control-plane tools.
 libkrun's full virtio device model, and the setup of virtio-vsock and TSI, are specified in
 [LIBKRUN.md](LIBKRUN.md).
 
-## 6. k3s
+## CTR-K3S — k3s
 
 The complete k3s specification — the shared-containerd configuration, runtime selection, and
 a tested cluster backup/restore procedure — is in [K3S.md](K3S.md).
@@ -701,12 +704,12 @@ container-runtime-endpoint: unix:///run/containerd/containerd.sock
 Add `https-listen-port: 6444` if 6443 is already taken on the host.
 
 `kubelet-arg: cgroup-driver=systemd` is not needed: k3s asks the CRI runtime for the driver
-and uses the answer (with the containerd config above it is `systemd`).
+and uses the answer (with the containerd config of `CTR-ROOTFUL-1` it is `systemd`).
 
 Install and start, in this order:
 
 ```sh
-# 1. containerd configured and running (§3.1)
+# 1. containerd configured and running (`CTR-ROOTFUL-1`)
 # 2. k3s config written
 curl -sfL https://get.k3s.io | sh -      # the installer starts k3s immediately
 
@@ -725,7 +728,7 @@ kubectl get nodes -o wide
 If k3s is already running and the containerd runtime config changes, restart k3s
 (`sudo systemctl restart k3s`) so kubelet re-reads the CRI cgroup driver.
 
-### 6.1 nerdctl against k3s
+### CTR-K3S-1 — nerdctl against k3s
 
 ```sh
 sudo nerdctl -n k8s.io ps                    # containers started by k3s
@@ -742,7 +745,7 @@ A pod using a locally built image:
 kubectl run app --image=app:dev --image-pull-policy=Never --restart=Never -- cat /app.txt
 ```
 
-### 6.2 Airgap images
+### CTR-K3S-2 — Airgap images
 
 k3s imports the tarballs in `/var/lib/rancher/k3s/agent/images/` only when it runs its own
 (bundled) containerd. With an external containerd, load them explicitly:
@@ -754,14 +757,14 @@ sudo nerdctl -n k8s.io load -i /path/to/k3s-airgap-images-<arch>.tar.zst
 Not exercised on the measured hosts: no airgap tarball was available, so the load path is
 specified from the k3s documentation rather than measured here.
 
-### 6.3 RuntimeClasses
+### CTR-K3S-3 — RuntimeClasses
 
 k3s ships RuntimeClasses for the handlers it knows (`crun`, `nvidia`, wasm runtimes, …) but
-not for `krun`; create it once (§5.2).
+not for `krun`; create it once (`CTR-RUNTIME-2`).
 
-## 7. Name resolution and DNS
+## CTR-DNS — Name resolution and DNS
 
-### 7.1 How resolution works
+### CTR-DNS-1 — How resolution works
 
 - **nerdctl** resolves container names through `/etc/hosts` entries that nerdctl maintains
   per network: every container on the same user-defined network gets the names of its peers
@@ -773,7 +776,7 @@ not for `krun`; create it once (§5.2).
 - **krun microVMs** receive the same `/etc/hosts`/`resolv.conf` as a normal container, and
   their traffic is proxied, so name resolution inside a microVM behaves the same.
 
-### 7.2 Matrix
+### CTR-DNS-2 — Matrix
 
 | Scope | How |
 |---|---|
@@ -786,10 +789,10 @@ not for `krun`; create it once (§5.2).
 | nerdctl container → host | `--add-host host.internal:host-gateway` |
 | anything → rootless container | `<host-ip>` or `127.0.0.1` on the published port |
 | rootless container → host loopback | blocked; use the host IP |
-| nested containers → each other | names on the inner user-defined network (§9) |
-| nested container → outer/k3s | publish the inner port on the outer container too (§9.4) |
+| nested containers → each other | names on the inner user-defined network (`CTR-NEST`) |
+| nested container → outer/k3s | publish the inner port on the outer container too (`CTR-NEST-4`) |
 
-### 7.3 Checks
+### CTR-DNS-3 — Checks
 
 ```sh
 # rootful: container ↔ microVM by name
@@ -812,7 +815,7 @@ kubectl wait --for=condition=Ready pod/net --timeout=60s
 kubectl logs net
 ```
 
-## 8. systemd images
+## CTR-SYSTEMD — systemd images
 
 The image needs systemd and `/sbin/init` as its command:
 
@@ -860,7 +863,7 @@ Checks:
 
 ```sh
 sudo nerdctl build -t sd-httpd .
-# artefacts used by the nested examples in section 9.4
+# artefacts used by the nested examples of `CTR-NEST-4`
 sudo nerdctl tag sd-httpd sd-httpd:43
 sudo nerdctl save -o sd-httpd.tar sd-httpd:43
 
@@ -889,13 +892,13 @@ VM by HTTP.
 DNS inside a systemd container works like in any other container: external names resolve,
 and on a user-defined network peers resolve by name.
 
-## 9. Nesting
+## CTR-NEST — Nesting
 
 Nested instances run a full systemd + containerd + nerdctl stack inside a privileged
 container (the kind pattern). It works rootful and rootless; the inner instance is
 independent of the outer one (own store, own networks).
 
-### 9.1 Inner image
+### CTR-NEST-1 — Inner image
 
 ```dockerfile
 FROM fedora:43
@@ -911,7 +914,7 @@ The `nerdctl-full` tarball provides containerd, nerdctl, buildkitd and runc; the
 package adds `/usr/bin/crun` so the inner instance can use the same runtime family as the
 outer one.
 
-### 9.2 Rootful nesting
+### CTR-NEST-2 — Rootful nesting
 
 ```sh
 sudo nerdctl run -d --runtime /usr/bin/crun --name inner \
@@ -922,9 +925,9 @@ sudo nerdctl run -d --runtime /usr/bin/crun --name inner \
 `--privileged` with `--systemd` is rejected unless `--security-opt
 privileged-without-host-devices` is also passed.
 
-### 9.3 Rootless nesting
+### CTR-NEST-3 — Rootless nesting
 
-The rootless instance has its own image store, so transfer the image built in §9.1:
+The rootless instance has its own image store, so transfer the image built in `CTR-NEST-1`:
 
 ```sh
 sudo nerdctl save -o /tmp/inner-nerdctl.tar inner-nerdctl
@@ -941,7 +944,7 @@ The same image and flags; the outer instance is rootless, the inner systemd/cont
 namespace-root inside it. The inner systemd usually reports `degraded` (normal in a
 container); `systemctl is-active containerd` must be `active`.
 
-### 9.4 Inner configuration and checks
+### CTR-NEST-4 — Inner configuration and checks
 
 Give the inner nerdctl a bridge subnet that does not collide with the outer container's own
 network (`10.4.0.0/24` by default):
@@ -1009,13 +1012,13 @@ Those are three `dlopen` candidates and the check is **all three NULL**
 text blames `libkrun-awsnitro.so.1` whichever library actually failed. The `-sev` and
 `-awsnitro` variants are only *required* when the `krun.variant` annotation names them
 (`:438-454`); a plain krun needs only the base library. Measured, three arms: no library
-resolvable → the message above; only the two variant libraries resolvable → the different
+resolvable → that misleading message; only the two variant libraries resolvable → the different
 and decisive `the container requires libkrun but it's not available`; base library resolvable
 → the inner guest boots (`uname -r` shows the libkrunfw kernel, not the host's). If the image
 also wants GPU/Vulkan in the guest, it needs `virglrenderer`, `bzip2-libs` and a
 `libbz2.so.1.0` symlink, which some libkrun builds request by that soname.
 
-## 10. Images, state and fast reset
+## CTR-STATE — Images, state and fast reset
 
 | Level | Create | Restore |
 |---|---|---|
@@ -1028,8 +1031,8 @@ The table is written for the rootful instance: prefix every command with `sudo` 
 without `sudo` acts on the rootless instance, whose paths and stores are different).
 
 Images, commits and volumes are the *portable* backup/restore layer. For same-host,
-instant snapshots and revert of a container's writable layer see §3.3.4 (all levels), with the
-filesystem primitives in §12.6 (BTRFS) and §13.1 (XFS).
+instant snapshots and revert of a container's writable layer see `CTR-ROOTFUL-8` (all levels), with the
+filesystem primitives in `CTR-BTRFS-6` (BTRFS) and `CTR-XFS-1` (XFS).
 
 Rules:
 
@@ -1082,11 +1085,12 @@ directory behind. Without `--leave-running` the container is killed (`Exited (13
 it the container keeps running. The container must be stopped before a restore: while it
 still runs, `start --checkpoint` only warns `container <id> is already running` and does
 nothing. The **restore** is a different matter — it needs a handler that accepts
-`-no-subreaper`, which crun does not (below).
+`-no-subreaper`, which crun does not (see **Restoring requires a runtime handler whose
+`restore` accepts `-no-subreaper`**).
 
 **The rootful instance is the one that checkpoints.** On the rootless instance the
-create fails, and it is not a configuration mistake — see "**The rootless instance
-cannot checkpoint**" below.
+create fails, and it is not a configuration mistake — see **The rootless instance
+cannot checkpoint**.
 
 **Configuring CRIU.** CRIU takes its options from a config file as well as from
 the command line. The files are read in this order, each overriding the one before:
@@ -1138,7 +1142,7 @@ Measured, with the same binary and the same command in the init user namespace:
 So a non-root dump needs `cap_sys_admin` on the CRIU binary, not
 `cap_checkpoint_restore`. A file capability is granted in the **executing
 process's** user namespace, which is why it cannot help at all inside a rootless
-daemon (below). Note also that a file capability on a binary under a `nosuid`
+daemon (see **The rootless instance cannot checkpoint**). Note also that a file capability on a binary under a `nosuid`
 mount is **silently discarded at exec** — no error — so a capability test run
 from such a path reports "no capability" whatever the truth is.
 
@@ -1166,8 +1170,8 @@ Three rules make this a usable gate:
   check that reads one of them sees "no message" for half the failures, so
   capture each to its own file. The exit status is the authority; the message
   says *why* — `CRIU needs to have the CAP_SYS_ADMIN …` means the host lacks
-  the capability (remediable), `couldn't suspend seccomp` means the namespace
-  barrier below (not remediable by any capability).
+  the capability (remediable), `couldn't suspend seccomp` means the user-namespace
+  barrier of **The rootless instance cannot checkpoint** (not remediable by any capability).
 
 **The rootless instance cannot checkpoint.** This is a kernel property, not a
 configuration gap. The dump path suspends the target's seccomp filter through
@@ -1214,7 +1218,7 @@ read the log; do not tell them the file is root-only (the `0700 root:root` in th
 the rootful **data** root `/var/lib/containerd`). Never relax a mode to "make it readable":
 that would expose the process memory.
 
-**The rootless limitation above is containerd's own checkpoint path, not rootless CRIU.**
+**That rootless limitation is containerd's own checkpoint path, not rootless CRIU.**
 Two further configurations do checkpoint without a rootful daemon. They are not equivalent,
 and the difference is the point:
 
@@ -1284,7 +1288,7 @@ sudo ctr -n <ns> containers rm <id> # rc=0; the container and its task record ar
 ```
 
 The shim must be killed as root: the **task** record lives in containerd's metadata store
-(unlike a checkpoint, which is a directory in the nerdctl data root — above), so the kill
+(unlike a checkpoint, which is a directory in the nerdctl data root — see **Checkpointing**), so the kill
 clears the runtime's side and the two `ctr` calls clear the daemon's side. Note the
 ordering: because the container is killed and its task registered, the next restore then
 fails with `task <id>: already exists` — a different error that masks the real one — so use
@@ -1306,9 +1310,9 @@ image size, as long as the image is local.
 sudo nerdctl run --rm --runtime "$RT" --read-only --tmpfs /tmp --tmpfs /work <image> ./job
 ```
 
-## 11. Reference
+## CTR-REF — Reference
 
-### 11.1 Files
+### CTR-REF-1 — Files
 
 | File | Purpose |
 |---|---|
@@ -1318,7 +1322,7 @@ sudo nerdctl run --rm --runtime "$RT" --read-only --tmpfs /tmp --tmpfs /work <im
 | `~/.config/containerd/config.toml` | only for the fuse-overlayfs fallback |
 | `/etc/nerdctl/nerdctl.toml` | only inside a nested instance (`bridge_ip`) |
 
-### 11.2 Apply order
+### CTR-REF-2 — Apply order
 
 1. Write `/etc/containerd/config.toml`; `sudo systemctl restart containerd`.
 2. Write `/etc/rancher/k3s/config.yaml`; install/start k3s (restart it after any containerd
@@ -1328,7 +1332,7 @@ sudo nerdctl run --rm --runtime "$RT" --read-only --tmpfs /tmp --tmpfs /work <im
    `loginctl enable-linger "$USER"`.
 5. `export RT=/usr/bin/crun` in the shell profile.
 
-### 11.3 Acceptance checks
+### CTR-REF-3 — Acceptance checks
 
 ```sh
 # rootful
@@ -1361,25 +1365,25 @@ sudo nerdctl exec inner systemctl is-active containerd                  # active
 sudo nerdctl exec inner nerdctl run --rm --runtime /usr/bin/crun alpine echo ok
 ```
 
-## 12. BTRFS layout
+## CTR-BTRFS — BTRFS layout
 
 Btrfs provides subvolumes as independent snapshot / send / receive units that can carry
 their own mount options, so the containerd store and the k3s data dir can be snapshotted,
 reverted and compressed independently. Everything btrfs-specific in this document is here.
 
 **The btrfs snapshotter is optional.** Overlayfs is fully supported on btrfs and remains the
-default (§3.3); enabling the btrfs snapshotter only adds subvolume snapshots of individual
-container layers (§3.3.3). The measured plugin status on the btrfs host shows both `overlayfs` and
+default (`CTR-ROOTFUL-4`); enabling the btrfs snapshotter only adds subvolume snapshots of individual
+container layers (`CTR-ROOTFUL-7`). The measured plugin status on the btrfs host shows both `overlayfs` and
 `btrfs` as `ok`.
 
 | Path | Subvolume | Mount options | Why |
 |---|---|---|---|
 | `/var/lib/containerd` | recommended (currently on `@`) | `compress=zstd:3,noatime` | image/snapshot store; store-level snapshot + revert |
-| `/var/lib/rancher/k3s` | yes | inherited from `/` | cluster state (K3S.md §8) |
+| `/var/lib/rancher/k3s` | yes | inherited from `/` | cluster state (K3S.md `K3S-BTRFS`) |
 | `/var/lib/rancher/k3s/storage` | **no** — keep it inside the datadir | — | snapshots skip nested subvolumes; one datadir snapshot then covers every local-path PVC |
 | `~/.local/share/containerd` (rootless) | yes | `compress=zstd:3,noatime` | per-user store, isolated from `@home` snapshots |
 
-### 12.1 Overlayfs or the btrfs snapshotter?
+### CTR-BTRFS-1 — Overlayfs or the btrfs snapshotter?
 
 `overlayfs` is containerd's default and works on btrfs with no extra setup. The `btrfs`
 snapshotter is an alternative, not a replacement: it stores each snapshot as a btrfs
@@ -1393,13 +1397,13 @@ subvolume. Choose by how you want to snapshot a single container's writable laye
 | Rootless | works (native unprivileged overlayfs, measured) | not usable rootless: mounting the subvolume fails with `operation not permitted` (measured) |
 | Image unpacking | per snapshotter | per snapshotter |
 
-Use `overlayfs` by default — for containers, k3s and krun — and follow §3.3.4 for
+Use `overlayfs` by default — for containers, k3s and krun — and follow `CTR-ROOTFUL-8` for
 snapshot/revert. Enable the btrfs snapshotter only when you want O(1) subvolume snapshots of
-container filesystems; its recipe is §3.3.3. Both can coexist on one host (separate image
+container filesystems; its recipe is `CTR-ROOTFUL-7`. Both can coexist on one host (separate image
 stores). Note that a store snapshot then contains the overlayfs layers but not the btrfs
 snapshotter's layers.
 
-### 12.2 Rootful store
+### CTR-BTRFS-2 — Rootful store
 
 ```sh
 sudo btrfs subvolume create /var/lib/containerd
@@ -1415,11 +1419,11 @@ A subvolume may be mounted at its own path — that is how it gets options that 
 `/` (measured).
 
 State of the btrfs host: the rootful store currently lives on the root subvolume `@`
-(already compressed with zstd, but with `relatime` and no dedicated subvolume). The layout
-above is the recommended target and §12.5 is the migration; the rootless store (§12.3) and
-the k3s datadir (K3S.md §8) already are dedicated subvolumes.
+(already compressed with zstd, but with `relatime` and no dedicated subvolume). The rootful-store layout
+of `CTR-BTRFS-2` is the recommended target and `CTR-BTRFS-5` is the migration; the rootless store (`CTR-BTRFS-3`) and
+the k3s datadir (K3S.md `K3S-BTRFS`) already are dedicated subvolumes.
 
-### 12.3 Rootless store (rootless pods)
+### CTR-BTRFS-3 — Rootless store (rootless pods)
 
 Rootless containerd keeps its data in `$XDG_DATA_HOME/containerd` (normally
 `~/.local/share/containerd`) and its socket/state in `$XDG_RUNTIME_DIR/containerd`. Give the
@@ -1457,13 +1461,13 @@ not rely on CoW/snapshot sharing.
 Keeping the store in its own subvolume also keeps the container layers out of `@home`
 snapshots.
 
-### 12.4 The btrfs snapshotter (optional)
+### CTR-BTRFS-4 — The btrfs snapshotter (optional)
 
 Snapshotter usage — the subvolume layout, the recipe and the orphan cleanup — is with the
-other snapshotter usage in §3.3.3. This section keeps the filesystem side: the store on its
-own subvolume (§12.2), migration (§12.5) and the snapshot/send semantics (§12.6).
+other snapshotter usage in `CTR-ROOTFUL-7`. This section keeps the filesystem side: the store on its
+own subvolume (`CTR-BTRFS-2`), migration (`CTR-BTRFS-5`) and the snapshot/send semantics (`CTR-BTRFS-6`).
 
-### 12.5 Migration (existing store)
+### CTR-BTRFS-5 — Migration (existing store)
 
 containerd's btrfs snapshotter keeps its own snapshots as *nested* subvolumes under
 `.../io.containerd.snapshotter.v1.btrfs/{snapshots,active,view}`; a plain copy flattens them
@@ -1493,12 +1497,12 @@ Run on the keeper's direction on a scratch store on the btrfs host (not a `dispo
 succeeds, layer files intact), the copy kept content store and metadata, and the migrated
 store served containers normally.
 
-### 12.6 Snapshot and send semantics (measured)
+### CTR-BTRFS-6 — Snapshot and send semantics (measured)
 
 - `btrfs subvolume snapshot` is O(1) and does **not** descend into nested subvolumes: a
   snapshot of a parent subvolume shows the nested child as an empty directory. `btrfs send`
   has the same rule — the child must be sent separately (both measured locally).
-- Store-level snapshot + revert: the procedure is §3.3.4; on btrfs the primitive is a
+- Store-level snapshot + revert: the procedure is `CTR-ROOTFUL-8`; on btrfs the primitive is a
   subvolume snapshot. Run end-to-end on the keeper's direction on a scratch store: an image removed with
   `ctr images remove` after the snapshot left 0 images, and after the swap the image was back
   (1) and a container ran.
@@ -1508,7 +1512,7 @@ store served containers normally.
 - What is *not* covered here: shipping the `btrfs send` stream to another host. The stream
   was exercised locally only; treat transport as outside this document.
 
-## 13. XFS layout
+## CTR-XFS — XFS layout
 
 The XFS host has a **single XFS root filesystem** — no separate device, no LVM, no
 extra partition. Everything runs on that one filesystem:
@@ -1530,7 +1534,7 @@ xfs_info / | grep -E 'reflink|ftype'       # reflink=1  ftype=1
 created or mounted: containerd writes its store on the root filesystem. Measured snapshotter
 status on the XFS host: `overlayfs` and `native` are `ok`; `btrfs` and `zfs` are `skip`.
 
-### 13.1 Reflink snapshot and revert (measured)
+### CTR-XFS-1 — Reflink snapshot and revert (measured)
 
 XFS reflink copies are the snapshot primitive here:
 
@@ -1538,8 +1542,8 @@ XFS reflink copies are the snapshot primitive here:
 sudo cp -a --reflink=always /var/lib/containerd /var/lib/containerd-A
 ```
 
-The store-level procedure (stop services, snapshot, swap back) is §3.3.4; the k3s datadir
-procedure is K3S.md §10.2. Measured on the XFS host: an 810 MiB store snapshot took
+The store-level procedure (stop services, snapshot, swap back) is `CTR-ROOTFUL-8`; the k3s datadir
+procedure is K3S.md `K3S-SNAP-2`. Measured on the XFS host: an 810 MiB store snapshot took
 **1.7 s** and added **2 MiB** of disk usage; an image removed after the snapshot was back
 after the revert and the node returned `Ready`; a k3s datadir reflink copy took **0.07 s**.
 
@@ -1548,17 +1552,17 @@ snapshotter works in a user namespace (measured: `nerdctl run` returns `ok`), an
 reflink copy can snapshot that store while the rootless daemon is stopped.
 
 Durability: reflink copies share the same filesystem, so they protect against in-place
-damage only. For off-host backups use the §10 image/volume exports and the
-`sqlite3 .backup` + `storage.tar.gz` pair of K3S.md §6.2.
+damage only. For off-host backups use the `CTR-STATE` image/volume exports and the
+`sqlite3 .backup` + `storage.tar.gz` pair of K3S.md `K3S-BACKUP-2`.
 
-## 14. GPU devices
+## CTR-GPU — GPU devices
 
 Two mechanisms: vendor-neutral DRM/render devices (`/dev/dri`, `/dev/kfd`) passed with
 `--device`, and NVIDIA GPUs through the NVIDIA Container Toolkit (nct) with a runtime handler
 or CDI. Measured on one of the measured hosts (NVIDIA RTX 4080 SUPER, driver 615.78.08, plus an AMD
 Radeon 610M iGPU).
 
-### 14.1 DRM/render devices (`/dev/dri`, `/dev/kfd`)
+### CTR-GPU-1 — DRM/render devices (`/dev/dri`, `/dev/kfd`)
 
 ```sh
 sudo nerdctl run --rm --device /dev/dri alpine ls -l /dev/dri
@@ -1572,7 +1576,7 @@ non-root user inside the container, add the matching group (`--group-add video`,
 `--group-add render` where used). The rootless instance accepts `--device /dev/dri` too
 (measured: the devices appear, owned by the mapped `nobody`).
 
-### 14.2 NVIDIA Container Toolkit (nct)
+### CTR-GPU-2 — NVIDIA Container Toolkit (nct)
 
 The host must run the NVIDIA driver. Install the toolkit (`nvidia-container-toolkit` on
 Arch; NVIDIA's package repository on Fedora/Debian), then configure containerd:
@@ -1704,7 +1708,7 @@ which device is injected). Two specs of the **same** priority — two files in o
 directory — are a **conflict**, and the device is **dropped** entirely
 (`CDI cache refresh failed: conflicting device "…"`), not resolved in favour of
 one of them. The CDI library itself reads **no** environment variables; the
-XDG split above is applied by nerdctl.
+XDG split of the CDI spec directories is applied by nerdctl.
 
 `--cdi-spec-dirs` takes a **comma-separated** list. A colon-separated list is
 not split and resolves nothing, and repeating the same directory does not
@@ -1714,14 +1718,14 @@ create a conflict — two *different* specs in one directory do.
 teaches a key the daemon no longer reads. CDI is always on; the only question
 is which spec dirs the client scans.
 
-### 14.3 krun
+### CTR-GPU-3 — krun
 
 krun passes a paravirtualized virtio-gpu to the guest: with the libkrun API (`krun_set_gpu_options(1)`,
-LIBKRUN.md §5) the guest sees `/dev/dri/card0` and `renderD128`. The crun annotation form
+LIBKRUN.md `KRUN-OTHER`) the guest sees `/dev/dri/card0` and `renderD128`. The crun annotation form
 fails on this host — `sudo nerdctl run --runtime /usr/bin/krun --annotation krun.gpu_flags=1 …`
 prints `Couldn't open libEGL.so.1` and exits 139, because the VMM looks for libEGL inside the
 container rootfs; use the API launcher path. The host's NVIDIA GPU is not passed through to a
-krun guest; use crun/runc with §14.2 for NVIDIA work. For k3s pods, see K3S.md §12.
+krun guest; use crun/runc with `CTR-GPU-2` for NVIDIA work. For k3s pods, see K3S.md `K3S-GPU`.
 
 ## Sources
 

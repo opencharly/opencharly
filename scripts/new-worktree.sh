@@ -2,14 +2,14 @@
 # new-worktree.sh — ONE command from a session slug to a ready session worktree
 # (opencharly/opencharly#1155).
 #
-# AGENTS.md Part II #2 puts every session's edits in `<umbrella>/.worktrees/<slug>/opencharly/`,
+# AGENTS.md U2 puts every session's edits in `<umbrella>/.worktrees/<slug>/opencharly/`,
 # branched off fresh `origin/main`. A bare `git worktree add` gives a tree with NO working set and
 # NO binary: its pre-commit cannot run the pin check, and its pre-push could not run the body
 # linter (measured: a one-line body passed a push from a bare worktree, and the same body was
 # BLOCKED with 14 findings once `marketplace/` was there). This script composes the steps every
 # session otherwise repeats by hand:
 #
-#   1. fetch `origin/main` (no submodule recursion: the stores are step 3's business);
+#   1. fetch `origin/main` (no submodule recursion: the module stores are the store step's business);
 #   2. add the worktree at `.worktrees/<slug>/opencharly` on `feat/<slug>`, off `origin/main`;
 #   3. bring every module STORE up to the new pins (`init-submodules.sh --stores`, into the
 #      clone's common git dir), so the pre-push DESIGN gate can read every pin;
@@ -19,7 +19,7 @@
 # Usage: bash scripts/new-worktree.sh <slug>
 #        CHARLY_WORKTREE_SLUG=<slug> charly task worktree
 # The slug is lower-case kebab: [a-z0-9][a-z0-9-]*. It is DATA, never substituted into a
-# command's text (AGENTS.md Part II #2).
+# command's text (AGENTS.md U2).
 set -euo pipefail
 
 say() { printf 'worktree: %s\n' "$*"; }

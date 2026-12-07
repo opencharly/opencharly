@@ -17,7 +17,7 @@
 #                                          a tracked file; a stale binding is a finding, not a fix)
 #   6. harness install records             the per-USER state a harness keeps outside the repo
 #
-# Step 5 exists because enablement is not installation. `.claude/settings.json`'s `enabledPlugins`
+# The skill-binding check exists because enablement is not installation. `.claude/settings.json`'s `enabledPlugins`
 # is the enablement half; Claude Code loads a plugin's skills only when its plugin registry
 # (~/.claude/plugins/installed_plugins.json) ALSO holds an install record for this project — and
 # nothing in a clone writes that record (measured twice: v2026.240.2141, and
@@ -97,7 +97,7 @@ say "6/6 harness install records"
 # add is already there; with the record present it writes nothing (both measured,
 # opencharly/opencharly#1100). The
 # committed file is kept in exactly that form so the install is a fixed point, and this snapshot is
-# the control that keeps it one: any tracked file step 5 changes is a failure, named, below.
+# the control that keeps it one: any tracked file the skill-binding check changes is a failure, named, below.
 dirty_before="$(git diff --name-only)"
 
 # The marketplaces and plugin keys Claude Code must hold, read from the committed settings — the
