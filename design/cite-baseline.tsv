@@ -122,7 +122,7 @@ verb:addr	plugin-addr/candy/plugin-addr/schema/addr.cue	2-4	-	f279eddc3b4c4905
 verb:bpf	plugin-bpf/candy/plugin-bpf/schema/bpf.cue	1-8	-	df150ea835ea0129
 verb:command	plugin-command/candy/plugin-command/schema/command.cue	1-45	#CommandInput	dafb060905e8ed54
 verb:credential	charly/charly.yml	454-454	-	c50a1805e8b53d6a
-verb:credential	charly/charly.yml	454-476	-	8ca3f01b3d83786f
+verb:credential	charly/charly.yml	454-462	-	76fd32f0d4d61acb
 verb:dbus	plugin-dbus/candy/plugin-dbus/schema/dbus.cue	28-28	#DbusInput	fe3d6164b9155b40
 verb:dns	plugin-dns/candy/plugin-dns/schema/dns.cue	1-12	-	f00a37be51239e61
 verb:egress	plugin-egress/candy/plugin-egress/main.go	145-145	validateInput	504f8529d34ab7c1
