@@ -397,12 +397,13 @@ can judge it. Then repair through the gate-fix channel, in this order: pin aroun
 keeper-controlled variable (`vars.REVIEW_CONFIG_REF` for the runner config, a **repo-scoped**
 `vars.CHARLY_VERSION` for the engine/bundle), so reviews run again with no merge; repair the input
 at its owner; land the gate's own workflow change with the keeper's sign-off on the exact head and
-the NORMAL merge on a PASS — never a bypass, never a keeper `--admin` merge, never an org-wide pin
-move, a ruleset change or a fleet patch; then re-run each blocked pull request's failed run by REST
-and DELETE the override (recorded in the PR body with its removal). File ONE RCA issue for the
-event. **Done when:** a fresh review on a repo that inherits the org pin logs the bundle fetch and
-produces a `Verdict: PASS|BLOCK` with no host build; the control fails on the pre-fix tree and
-passes on the merged one; the blocked PRs were re-run; the override is gone; and the RCA names the
+the NORMAL auto-merge on a PASS — NO AGENT CALLS MERGE, never a bypass, never a keeper `--admin`
+merge, never an org-wide pin move, a ruleset change or a fleet patch; then re-run each blocked
+pull request's failed run by REST and DELETE the override (recorded in the PR body with its
+removal). File ONE RCA issue for the event. **Done when:** a fresh review on a repo that inherits
+the org pin logs the bundle fetch and produces a `Verdict: PASS|BLOCK` with no host build; the
+control fails when the bundle is not supplied and passes on the merged tree; the blocked PRs were
+re-run; the override is gone; and the RCA names the
 missed control — a schema cutover's consumer census includes every config the org RUNS, not only
 those the compose loads. *Detail:* `/charly-internals:repo-setup`.
 

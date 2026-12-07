@@ -91,11 +91,11 @@ The required check is never repaired by weakening it. Three invariants decide th
    INFRA (`incomplete-bundle`). The fleet's charly is deploy-installed (`charly_install:
    auto`) and can equal the pin, so a match is the NORMAL case, not an exemption from the
    bundle. It never builds a plugin on a runner, so no runner's Go toolchain or module egress
-   is an input to a verdict (opencharly/.github#398).
+   is an input to a verdict.
 2. **An infrastructure cause is INFRA, not a verdict.** `engine-build` (the welded plugin
    could not be built), `config-load` (the gate's own config could not load) and the asset
    classes set `inconclusive_infra=true` and are excluded from
-   `AI_REVIEW_AUTO_CLOSE_AFTER`; `engine_defective` still wins (opencharly/.github#400).
+   `AI_REVIEW_AUTO_CLOSE_AFTER`; `engine_defective` still wins.
 3. **The repair is a keeper act under the narrowest bootstrap.** The required caller reads
    `pr-validator.yml@main`, so a PR repairing it cannot be judged by its own text. Use a
    **repo-scoped** `CHARLY_VERSION` on the repairing repo, pointing at a published release
@@ -114,16 +114,15 @@ The required check is never repaired by weakening it. Three invariants decide th
 
 The repair PR carries a control that runs in an ordinary workflow (`workflow-checks`), so it
 is proven even though the required gate cannot judge it: `scripts/ensure-charly_test.sh`
-extracts the shipped `Ensure charly` text and fails on the pre-fix match shape;
-`scripts/config-load-class_test.sh` covers the INFRA classes with a mutation control. The
-keeper signs the exact head before the run expected to produce a verdict (T4), and the live
-proof — a fresh review on a repo that inherits the org pin, logging the bundle fetch and a
-verdict — is posted after the merge.
+extracts the shipped `Ensure charly` text and asserts the match invariants, which FAIL when the
+bundle is not supplied; `scripts/config-load-class_test.sh` covers the INFRA classes with a
+mutation control. The keeper signs the exact head before the run expected to produce a verdict
+(T4), and the run's own log carries the proof: the bundle fetch, `CHARLY_PLUGIN_DIR`, and a
+verdict.
 
-The permanent removal of the bootstrap is `opencharly/.github#401`: move the gate's
-orchestration out of the mutable required-workflow file into released code pinned by
-`CHARLY_VERSION`, so a future gate behaviour fix is a producer release + pin advance, which
-the keeper controls and no PR has to self-judge.
+The permanent removal of the bootstrap is to move the gate's orchestration out of the mutable
+required-workflow file into released code pinned by `CHARLY_VERSION`, so a future gate behaviour
+fix is a producer release + pin advance, which the keeper controls and no PR has to self-judge.
 
 ## Action versioning: a policy, not a reflex
 
@@ -152,7 +151,7 @@ on HTTP 404/410 — every other status is terminal — so the default
 (`https://proxy.golang.org|direct`) falls through on ANY error and hands the module to its own
 VCS, github.com, which the runners reach. Workflows that fetch modules declare it; a fleet-wide
 runner `.env` carries it for the jobs that declare none. The egress itself is keeper
-infrastructure and is tracked at opencharly/.github#394.
+infrastructure.
 
 ## Onboarding a fork
 
