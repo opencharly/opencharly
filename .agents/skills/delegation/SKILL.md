@@ -88,6 +88,10 @@ dispatched as a fan-out until ONE repo has carried it end to end:
    in a wave of waves, until the stage has merged). An opened stage is work in hand: it is judged
    and repaired before anything else opens. Fifty PRs opened at once and never repaired is not a
    wave, it is a backlog with a merge button.
+   **A session NEVER holds more than FIVE pull requests open at once.** An opened pull request is
+   judged, repaired and landed or closed before another opens; the cap bounds the open count, and a
+   wave or a backlog never raises it. A session above the cap opens nothing new until it is back
+   under it.
 4. **A brief never asks a worker to invent the shape.** A worker that cannot yet produce a PR the
    validator passes cleanly is not given the mass; it is given the canary-shaped task in one repo
    and the report comes back before anything fans out.
