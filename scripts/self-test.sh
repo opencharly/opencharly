@@ -49,3 +49,8 @@ for gate in "${GATES[@]}"; do
   echo "self-test: node $gate --self-test"
   node "$ROOT/$gate" --self-test
 done
+
+# The session CLI's own unit tests. lock.ts resolves the runtime directory every process of the
+# user shares; the test proves the watcher's environment and the stop hook's resolve one path.
+echo "self-test: node --test scripts/gh/lib/lock.test.ts"
+node --test "$ROOT/scripts/gh/lib/lock.test.ts"
