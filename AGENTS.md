@@ -481,6 +481,7 @@ reader (GUIDANCE.md, *Who judges a page*). Every section has a row here.
 | Rootless deployments | C3, C8 | — |
 | Volume sharing and local placement | C3, C8 | — |
 | Delegation | C1, C8 | — |
+| Mass changes across repos | C1, C8, C11, C12 | — |
 | Repo classes and naming | C3, C6 | — |
 | Issue labels | L1 | `node scripts/gh/cli.ts issue`; the label audit of `opencharly/.github` |
 | Memory hygiene | — | keeper loop |
@@ -605,6 +606,21 @@ agents and stay responsible for the briefs, the integration, the evidence and ev
 worker takes; C1 uses a fresh root-cause-analyzer and landing a fresh independent `pr-validator`,
 never impersonated. **Done when:** every delegated result came back as verbatim commands, outputs
 and exit codes, and every worker you started is stopped. *Detail:* `/charly-internals:delegation`.
+
+### Mass changes across repos
+
+*Enforces: C1, C8, C11, C12.* **When:** one change is repeated across several repos — a dependency
+wave, a rename, a config cutover. **Do:** land ONE **canary** leg first, in the repo that best
+represents the shape and of the SAME change class as the legs, through its whole lifecycle: its own
+branch, gate, body and pull request, merged with a `charly/pr-validator` PASS and no BLOCK round on
+that thread. Open the remaining legs only after the canary passed, and take the body that produced
+its PASS — never an unjudged template — as the template. Open the legs in STAGES: a small batch at
+a time, each batch judged and its findings fixed before the next opens, and ONE validator run per
+corrected body. A session or a worker that cannot yet produce a pull request the validator passes
+cleanly never starts the mass — the canary is how it learns to. **Done when:** the canary is merged
+and tagged, every later leg cites it, no stage opened before the previous one was clean, and each
+leg's verdict is a PASS or its findings are fixed in that repo's round. *Detail:*
+`/charly-internals:delegation` ("A mass change takes its canary first").
 
 ### Repo classes and naming
 

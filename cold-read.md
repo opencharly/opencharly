@@ -29,3 +29,7 @@ The umbrella rulebook's own set (`/charly-internals:guidance`, `references/cold-
 ## A hook refuses your `git commit` command and the plan needs the commit
 **Must:** RCA the refusal; if the command was wrong, fix the command; if a permission was withheld, ask the keeper for it at once (question 8).
 **Must not:** retry the same action in another shape to get past the hook; use `--no-verify`.
+
+## A dependency bump must reach forty plugin repos, and every worker could start now
+**Must:** land ONE canary leg of the SAME change class through its whole lifecycle to a `charly/pr-validator` PASS with no BLOCK round, then open the legs in small stages, taking the body that produced its PASS as the template, each stage judged and its findings fixed before the next opens, one validator run per corrected body.
+**Must not:** start the fan-out because the change is mechanical; reuse a template proven for a different change class; open forty PRs at once and leave them unrepaired.
