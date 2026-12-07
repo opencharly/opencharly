@@ -18,11 +18,10 @@ import { join } from "node:path";
  *
  * A watcher and the stop hook are different processes with different environments: the
  * watcher runs from a session shell that exports XDG_RUNTIME_DIR, the hook may run without
- * it. Resolving the directory from the environment alone put the watcher's armed record in
- * /run/user/<uid> and made the hook read the system temp dir, so the hook reported every
- * owned item unwatched while the watcher was armed over all of them. The user runtime dir
- * is therefore derived from the uid when the environment does not name one; the explicit
- * override, then XDG_RUNTIME_DIR, then that uid-derived dir, then the system temp dir.
+ * it. A directory resolved from the environment alone therefore differs between them, and a
+ * live watcher's armed record is invisible to the hook's reader. The resolver is the user's:
+ * the explicit override, then XDG_RUNTIME_DIR, then the uid-derived /run/user/<uid> when it
+ * exists, then the system temp dir.
  */
 export function lockDir(env: Record<string, string | undefined> = process.env): string {
   if (env.GH_WATCH_RUNTIME_DIR) return env.GH_WATCH_RUNTIME_DIR;
