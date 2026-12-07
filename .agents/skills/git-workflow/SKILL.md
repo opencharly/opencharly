@@ -103,6 +103,9 @@ sessions and the watcher are `/charly-internals:coordination`.
 | The verdict is PASS and the PR does not merge | An older failing run, a stalled arm, `BEHIND`, or a red sibling | `references/verdicts.md` |
 | A push fails naming a missing remote branch | The remote branch is gone: its PR merged | Stop: read the PR's state; pushing recreates an orphan branch |
 | The gate is red "for unrelated reasons" | Unproven | `/charly-internals:evidence`: show the run reached the stage that judges your change, then RCA |
+| A validator BLOCK cites a lint finding you described but did not paste | The body summarized the tool instead of quoting it | Paste the raw output; cure the findings on the surface the diff touches, or file the pre-existing classes with their three labels. Never hard-pin actions as a drive-by (`/charly-internals:repo-setup`, action versioning) |
+| The body's proof is a run that has not happened yet | A future-run promise | Post the real run's URL and output; if it is still running, say so, and post the conclusion before claiming the tier — a promise is not proof |
+| A gate repair's own validator cannot pass | The required caller reads the reusable from `main` | The repo-scoped `CHARLY_VERSION` bootstrap (`AGENTS.md`, "When the gate cannot judge its own repair") |
 | You have no write access to the repo | An outside contribution | Fork, push `feat/<slug>` to the fork, open the PR from it; the same rules hold |
 | A hook refuses a command | A deterministic guard | A wrong command: fix it. A withheld permission the plan needs: ask the keeper at once (`AGENTS.md`, question 8). Never reshape it to pass (`/charly-internals:harness`) |
 
