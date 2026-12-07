@@ -1,7 +1,7 @@
 ---
 name: design
 description: |-
-  Conforming a change to DESIGN.md and DESIGN.cue (C3): finding the governing requirement, implementing a designed feature the work needs, drafting the amendment for functionality DESIGN lacks, the plan conformance pass after the spike and before the first edit, the map in the PR body, what to do when a plan cannot conform, and the design check. Load before adding or reshaping a field, shape, kind, verb, capability or mechanism, when citing a D-id, when what to do is in doubt, when the work needs a feature DESIGN specifies and the code lacks or functionality DESIGN lacks, and before touching DESIGN.md, DESIGN.cue or design/.
+  Conforming a change to DESIGN.md and DESIGN.cue (C3): finding the governing requirement, building a designed feature the work needs, drafting the amendment for functionality DESIGN lacks, the plan conformance pass, the map in the PR body, what to do when a plan cannot conform, and the design check. Load before adding or reshaping a field, shape, kind, verb, capability or mechanism, when citing a D-id, when what to do is in doubt, when the work needs a feature DESIGN specifies and the code lacks or functionality DESIGN lacks, and before touching DESIGN.md, DESIGN.cue or design/.
 ---
 
 # design — conforming to DESIGN (C3)
@@ -18,10 +18,9 @@ functionality DESIGN lacks.
 1. **A change conforms to every DESIGN requirement it touches.** A planned change the design
    does not permit is redesigned until it does.
 2. **A change never moves code, config or documentation further from DESIGN.**
-3. **The design is never edited to fit an implementation.** Functionality DESIGN lacks is
-   added by an amendment drafted by procedure step 10 — generic, a row of an existing mechanism,
-   its own keeper-signed cutover that lands before the implementation — never a paragraph in
-   an implementation PR.
+3. **The design is never edited to fit an implementation.** Functionality DESIGN lacks is added
+   by an amendment from procedure step 10 — generic, a row of an existing mechanism, its own
+   keeper-signed cutover that lands before the implementation — never inside an implementation PR.
 4. **Any change to `DESIGN.md`, `DESIGN.cue` or `design/` needs a keeper sign-off**, which the
    body cites by its comment link, and the design-check output on the final tree.
 5. **Every capability is a row of an existing mechanism** (DESIGN §1.1, M1–M8). A new engine,
@@ -55,8 +54,7 @@ functionality DESIGN lacks.
 1. **Find the governing text.**
 
    ```sh
-   grep -n '<word>' DESIGN.md DESIGN.cue
-   grep -n '^| D-<AREA>-' DESIGN.md        # the area's requirement table
+   grep -n '<word>' DESIGN.md DESIGN.cue; grep -n '^| D-<AREA>-' DESIGN.md   # requirement tables
    ```
 
 2. **Find the mechanism** the change is a row of, and judge the proposal by DESIGN §1's four
@@ -83,9 +81,9 @@ functionality DESIGN lacks.
    works, DESIGN lacks the functionality: procedure step 10.
 5. **A capability enters by a path `design/dulling-admission.tsv` lists** (DESIGN A.8: one row
    per path — a kind, a verb, an operation, a driver row, a capability type, a stage). The map
-   cites that path's row and its `guideline` D-id; a new instance of a listed path, such as a
-   second hypervisor (`a new driver row`, D-DRV-1), edits no ledger and needs no sign-off. A
-   path the ledger does not list is a `design/` change: step 10 and rule 4's sign-off.
+   cites that path's row and its `guideline` D-id; a new instance of a listed path (a second
+   hypervisor, `a new driver row`, D-DRV-1) edits no ledger and needs no sign-off. A path the
+   ledger does not list is a `design/` change: step 10 and rule 4's sign-off.
 6. **Implement**, then read the same map back against the diff before the push. It goes under
    the body's `## Rulebook compliance`.
 7. **Run the design check** when the diff touches a surface it reads:
@@ -107,10 +105,9 @@ functionality DESIGN lacks.
       before the next one moves (`/charly-internals:git-workflow`, its `references/cross-repo.md`).
    5. Resume the work that needed it, on the shape DESIGN gives. Work that does not depend on
       the feature continues meanwhile; nothing is authored in the old shape in between.
-9. **A capability's retirement sweeps its schema fields.** When a capability is retired, find the
-   fields only its reader used; a reader-less field is dead schema, deleted with its vocabulary
-   and regenerated types, its authored values dropped by a migrate row, and a test that the
-   retired field is rejected keeps the sweep from regressing.
+9. **A capability's retirement sweeps its schema fields.** Find the fields only its reader used;
+   a reader-less field is dead schema: deleted with its vocabulary and regenerated types, its
+   authored values dropped by a migrate row, with a test that the retired field is rejected.
 10. **Functionality the work needs and DESIGN lacks** becomes an amendment, before any code:
     1. Name the mechanism (§1.1) it extends and the patterns it builds on; shape it for every
        instance it will serve, not the one at hand, and judge it by P1–P4 (step 2).
