@@ -57,7 +57,7 @@ command:registry	charly-registry/candy/plugin-registry/charly.yml	30-32	-	a3a633
 command:secrets	plugin-secrets/candy/plugin-secrets/command.go	116-127	Run	ef31a3b697310449
 command:ssh	plugin-ssh/candy/plugin-ssh/tunnel.go	27-41	SshTunnelCmd	44462a4022d4c1b2
 command:strata	plugin-strata/candy/plugin-strata/charly.yml	33-34	-	6b82fed826233983
-command:task	plugin-task/candy/plugin-task/plugin.go	50-66	NewMeta	9b691de500778450
+command:task	plugin-task/candy/plugin-task/plugin.go	50-66	NewMeta	f47d168b0d8f85d4
 command:udev	plugin-udev/candy/plugin-udev/command.go	72-77	UdevCmd	9f8fe33495a775a3
 command:update	charly/charly/commands.go	29-41	podUpdateCmd	9e99857a4e6f92aa
 command:vm	plugin-vm/candy/plugin-vm/vm.go	22-44	VmCmd	851a76d1baa49e5d
