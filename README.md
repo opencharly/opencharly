@@ -93,8 +93,8 @@ charly task verify    # judge the tree; fails if a pin the change moved is still
 charly task pins --param MODE=currency   # right before the push: the org may have merged since ff
 ```
 
-Land the result as a pull request. `charly task prune` reaps merged session worktrees and
-branches.
+Land the result as a pull request. `charly task prune --param SLUG=<slug>` reaps merged
+worktrees and branches, scoped to that slug's own work.
 
 ## How the org is laid out
 

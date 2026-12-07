@@ -984,6 +984,9 @@ prune:
       MODE:
         description: report (dry run) | prune (perform the removal)
         default: report
+      SLUG:
+        description: the session's work slug — scopes the sweep to `.worktrees/<slug>/` and the branch `feat/<slug>` plus the branches those worktrees held, so a close-out never touches another session's work; unset (or empty) covers the whole clone
+        default: ""
     plan:
       - run: prune merged-upstream worktrees and branches across the umbrella + submodules
         # The runner's per-attempt never-hang floor is 90s, and this verb's cost scales
@@ -1002,6 +1005,7 @@ prune:
         timeout: 30m
         prune:
           mode: "${MODE}"
+          slug: "${SLUG}"
         context: [runtime]
 
 # `charly check run check-all-beds` enumerates EVERY disposable bed in EVERY

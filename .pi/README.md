@@ -93,9 +93,10 @@ git -C <umbrella>/.worktrees/<slug> submodule update --init \
   --reference <umbrella>/.git/modules/<path> -- <path>
 ```
 
-Reap on landing: `charly_worktree_remove <slug>`; `charly task prune` reaps the worktrees and
-branches whose PR already merged (dry run by default — it reported 13 worktrees + 2 branches
-here (measured 2026-10-06)).
+Reap on landing: `charly_worktree_remove <slug>`; `charly task prune --param SLUG=<slug>` reaps
+the worktrees and branches whose PR already merged, scoped to that slug (dry run by default).
+A whole-clone dry run reports every merged worktree and branch; a scoped run reports only the
+slug's own work.
 
 Two measured NEGATIVES, recorded so they are not re-proposed:
 

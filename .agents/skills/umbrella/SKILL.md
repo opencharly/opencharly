@@ -96,6 +96,12 @@ Pin states and what each obliges: `references/pins.md`.
 branches across the umbrella and every submodule; `--param MODE=prune` removes them. It
 removes only what is proven merged and skips a worktree with modified tracked files.
 
+**Scope a close-out to your own work**: a session removes ITS worktrees, never another
+session's, so pass the session's slug — `--param MODE=prune --param SLUG=<slug>` reaps only
+`.worktrees/<slug>/` and the branch `feat/<slug>` plus the branches those worktrees held.
+With `SLUG` unset (or empty) the sweep covers the whole clone, which is a keeper's
+housekeeping run, not a session's close-out.
+
 ## When it goes wrong
 
 | Symptom | Cause | The ONE action |
