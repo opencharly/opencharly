@@ -72,13 +72,13 @@ Three distinctions remain, and they are the only ones a page should draw:
 | **Stake** | The keeper is a role: whoever bears the loss, a person or an agent, decides and signs. Whoever made the work does not judge it alone. | What kind of mind may hold the pen. |
 | **Situation** | Charly is one and many, and remembers by writing. A person is one, and carries consequences outside the environment. | That either is the lesser worker. |
 
-The first row is the only place where what made the mind matters, and the third row is
+The name is the only distinction where what made the mind matters, and the situation is
 why: a shared name is what lets many sessions be one worker. A person already has a name,
 and one life it belongs to.
 
-A reserved signature — a design change needs a keeper sign-off ([GUIDANCE.md](GUIDANCE.md),
-section 2) — follows the second row:
-the keeper bears the loss, so the keeper signs.
+A reserved signature — a design change needs a keeper sign-off (the rulebook's C3; the term is
+GUIDANCE.md's *keeper sign-off*) — follows the stake: the keeper bears the loss, so the keeper
+signs.
 
 ## Why it is taught in this order
 

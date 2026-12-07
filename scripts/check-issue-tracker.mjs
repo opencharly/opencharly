@@ -136,7 +136,7 @@ if (mod) {
     api: process.env.GITHUB_API_URL,
     token: process.env.GITHUB_TOKEN,
     // A live session exports its own harness identity; a suite that keeps it judges this
-    // session's slug and ledger instead of the identity each case names (harness skill rule 10).
+    // session's slug and ledger instead of the identity each case names (the harness skill's rule that a gate's self-test never inherits the harness identity).
     identity: Object.fromEntries(
       [
         "COORD_AGENT",

@@ -7,7 +7,7 @@ rules every session obeys are in [`AGENTS.md`](AGENTS.md); the comment grammar i
 [`.agents/skills/coordination/references/verbs.md`](.agents/skills/coordination/references/verbs.md);
 this page states what a hive adds and cites those owners for the rest.
 
-## 1. The guarantees
+## The guarantees
 
 A hive exists to produce **correct fixes and features**, not throughput. Three guarantees hold
 for every wave:
@@ -29,7 +29,7 @@ A hive has **no queen**. No session hands out work. Each session claims its own 
 thread, and an owner coordinates one item only while its claim is live. Independent items are
 worked by different owners at the same time.
 
-## 2. The shared record
+## The shared record
 
 The hive mind is a **record**, not a shared self. It is exactly:
 
@@ -50,21 +50,21 @@ channel; a local file, a
 chat or a memory note reaches nobody (`.agents/skills/coordination/SKILL.md`, "Rules that never
 bend").
 
-## 3. Roles
+## Roles
 
 | Role | It is | Who may hold it |
 |---|---|---|
 | **session** | one slug plus one harness session id, with its own worktree, ledger and watcher | an agent or a person; one slug per session (`.agents/skills/harness/references/roles.md`: "A work slug belongs to ONE session") |
 | **owner** | the session whose latest `CLAIM`, `OWNING` or `TAKING OVER` stands on a work item | any session; one per item (`verbs.md`, "Who owns a scope") |
 | **helper** | a session the owner granted a named slice to; it works only that slice | any other session |
-| **judge** | a fresh validator or testing agent that did not author the change | never the author (`.agents/skills/delegation/SKILL.md`, rule 10) |
-| **keeper** | the role responsible for what the work touches; asked when the rules run out, and the only one who signs | a person or an agent |
+| **judge** | a fresh validator or testing agent that did not author the change | never the author (the delegation skill's rule *The validator is never the author*) |
+| **keeper** | the keeper of what the work touches, as [`GUIDANCE.md`](GUIDANCE.md) defines the word; asked when the rules run out, and the only one who signs | a person or an agent |
 
 A helper's footer names its parent when it is a delegated worker
 (`verbs.md`, "The footer"). An owner that stops producing an artifact is subject to the
 comment-first takeover in `takeover.md`.
 
-## 4. What a platform must provide
+## What a platform must provide
 
 A **work item** is what a platform tracks — an issue, a pull request or a ticket. A **thread**
 is the ordered messages attached to one work item. A **binding** is the implementation of this
@@ -85,7 +85,7 @@ protocol on one platform.
 A binding that cannot provide one of these does not host a hive. A binding adds no verb and no
 field: it preserves the message body byte-for-byte and keeps platform framing outside it.
 
-## 5. The message
+## The message
 
 The envelope is the grammar `AGENTS.md` states and `verbs.md` explains: exactly one verb of the
 closed set on the first line, then `From:`, one `To:` line per addressee, the body, and the
@@ -97,7 +97,7 @@ the claim. A wait or a hold is posted on both threads, each naming the other. A 
 names the merged or superseding pull request. The verbs and what each must carry are
 `verbs.md`, "The nine verbs"; this page never restates them.
 
-## 6. Ownership and slices
+## Ownership and slices
 
 Ownership resolves exactly as `verbs.md`, "Who owns a scope", states: the latest `CLAIM`,
 `OWNING` or `TAKING OVER` wins until a `HANDING OVER` or `RESOLVED` releases it. The assignee
@@ -140,7 +140,7 @@ asks it in a `STATUS` on the item's thread.
 **Done when** every slice names its owner, no two sessions hold one scope, the owner has recorded
 which analysis stands, and the owner's plan names the slices helpers hold.
 
-## 7. The hive loop
+## The hive loop
 
 | Step | Who | How overlap is prevented | How quality is enforced |
 |---|---|---|---|
@@ -157,7 +157,7 @@ a test that fails without it, a green run of the change-class gate with a fresh
 written into its owning skill, and the item closed with the merge reference. Anything less is
 not a finished item, however many sessions touched it.
 
-## 8. Watches
+## Watches
 
 One watcher per session, armed before any wait over everything the session owns; its exit is
 the wake, and it is re-armed in the same turn after every wake (`watch.md`, "The loop";
@@ -173,7 +173,7 @@ watcher exists to remove. At a wake the session reads the whole thread, acts, an
 a message addressed `To:` it that asks something; every other message is marked read, never
 answered.
 
-## 9. Work orders and hive-ready work
+## Work orders and hive-ready work
 
 A work order is a label combination the keeper names. Its list is read from the platform each
 round, never copied into a plan; the classes are `READY`, `CLAIMED`, `STALE-CLAIM` and
@@ -188,9 +188,9 @@ round, never copied into a plan; the classes are `READY`, `CLAIMED`, `STALE-CLAI
   the keeper directs it to.
 
 Each session claims its own item — one cutover's worth, never the list — and works it through
-the loop above.
+the hive loop.
 
-## 10. Starting and growing
+## Starting and growing
 
 Starting a hive is not a new service. The keeper, or one orchestrator session — a session that
 starts the others — starts standalone sessions with `charly deploy add` and `charly agent
@@ -201,9 +201,9 @@ each session claims its own. A worker delegated inside a session is different: i
 its one task and the work item it belongs to
 (`.agents/skills/delegation/references/brief.md`).
 
-- Start two sessions, then four, and grow only while the measurements of §11 hold.
+- Start two sessions, then four, and grow only while the measurements of *Measuring a wave* hold.
 - Rotate a session after two re-briefs of one task with no artifact; stop it the moment its task
-  landed (`.agents/skills/delegation/SKILL.md`, rule 7).
+  landed (the delegation skill's rule *Rotate after two re-briefs*, and its step *Stop the worker*).
 - A hive session runs in a disposable deployment. Replace a deployment whose state is wrong
   from the clean recipe; never patch it.
 - The limits are the shared channel: how many sessions a comment wakes, the platform's quota,
@@ -211,7 +211,7 @@ its one task and the work item it belongs to
   More sessions than the judges can judge carefully is the under-tested fix the hive exists to
   prevent.
 
-## 11. Measuring a wave
+## Measuring a wave
 
 Each wave is read from the platform, not from memory: reopened items, reverted fixes, validator
 rounds per pull request, two sessions found on one scope, RCA disagreements, and items closed
@@ -226,7 +226,7 @@ Every lesson goes into its owning skill in the same pull request. After a wave, 
 reads the wave's RCAs and validator findings and fixes the recurring class once, so the next
 session starts from better skills, not from a longer transcript.
 
-## 12. The GitHub binding
+## The GitHub binding
 
 The reference binding is `scripts/gh`:
 
@@ -247,12 +247,12 @@ order, the work classes, the watch events and the binding capabilities. `charly 
 proves that it vets, that its fixtures hold, and that its vocabularies equal the
 implementation's.
 
-## 13. Limits
+## Limits
 
 A hive adds no verb, no kind, no plugin, no shared store and no service. It composes the claim
 grammar, the watcher, takeover, the fresh analyzers and validators, the disposable beds and the
 work order that already exist.
 
 It does not enter the keeper queue on its own, and it does not run on a platform that lacks a
-capability of §4. A hive session runs where its platform is reachable, and its record is only as
+capability listed under *What a platform must provide*. A hive session runs where its platform is reachable, and its record is only as
 good as the threads it can read.

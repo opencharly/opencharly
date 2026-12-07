@@ -54,7 +54,7 @@
 #      the checkout state is read from the working tree. Neither is commit-carried:
 #      a checkout that is dirty, or at another commit, is drift caused by NO
 #      commit, and it stays where the rulebook puts it — `charly task verify`
-#      (AGENTS.md Part II #1 — a dirty submodule fails verify), which composes the
+#      (AGENTS.md U1 — a dirty submodule fails verify), which composes the
 #      SAME verb.
 #
 # USAGE: pre-commit-gate.sh [index-file]
