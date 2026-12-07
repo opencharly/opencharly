@@ -5,17 +5,31 @@
  * watch armed twice is ONE watcher: a new arm TAKES OVER a live peer (it signals the peer
  * and waits for it to exit), which is how a re-arm REPLACES rather than adds. A peer that
  * will not exit within the grace period is a lock failure (the CLI exits 6). The lock is
- * a pid file in `$XDG_RUNTIME_DIR` (else the system temp dir), removed by its owner on
- * exit.
+ * a pid file in the user runtime dir (`$XDG_RUNTIME_DIR` when set, else `/run/user/<uid>`
+ * when it exists, else the system temp dir), removed by its owner on exit.
  */
 import { createHash } from "node:crypto";
-import { readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-/** The lock directory. */
+/**
+ * The lock directory — the SAME directory for every process of this user.
+ *
+ * A watcher and the stop hook are different processes with different environments: the
+ * watcher runs from a session shell that exports XDG_RUNTIME_DIR, the hook may run without
+ * it. Resolving the directory from the environment alone put the watcher's armed record in
+ * /run/user/<uid> and made the hook read the system temp dir, so the hook reported every
+ * owned item unwatched while the watcher was armed over all of them. The user runtime dir
+ * is therefore derived from the uid when the environment does not name one; the explicit
+ * override, then XDG_RUNTIME_DIR, then that uid-derived dir, then the system temp dir.
+ */
 export function lockDir(env: Record<string, string | undefined> = process.env): string {
-  return env.GH_WATCH_RUNTIME_DIR || env.XDG_RUNTIME_DIR || tmpdir();
+  if (env.GH_WATCH_RUNTIME_DIR) return env.GH_WATCH_RUNTIME_DIR;
+  if (env.XDG_RUNTIME_DIR) return env.XDG_RUNTIME_DIR;
+  const uid = typeof process.getuid === "function" ? process.getuid() : undefined;
+  const userRuntime = uid === undefined ? "" : `/run/user/${uid}`;
+  return userRuntime && existsSync(userRuntime) ? userRuntime : tmpdir();
 }
 
 /** The lock file for a watch key. */

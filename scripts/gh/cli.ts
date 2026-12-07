@@ -586,8 +586,8 @@ async function cmdIssue(argv: string[], out: (s: string) => void): Promise<numbe
   const { flags, pos } = parseArgs(argv, ["dry-run", "blocking", "non-blocking"]);
   onlyFlags(flags, [
     ...IDENTITY_FLAGS,
-    "repo", "title", "category", "type", "basis", "remedy", "cited", "body", "dry-run",
-    "blocking", "non-blocking", ...RCA_FIELDS, "evidence-file",
+    "repo", "title", "category", "type", "basis", "remedy", "cited", "classification",
+    "body", "dry-run", "blocking", "non-blocking", ...RCA_FIELDS, "evidence-file",
   ]);
   if (pos.length) throw new UsageError(`issue takes no positional argument (got '${pos[0]}')`);
   if (!/^[^/\s]+\/[^/\s]+$/.test(flags.repo ?? "")) throw new UsageError("--repo must be owner/repo");
