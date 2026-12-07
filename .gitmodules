@@ -326,11 +326,6 @@
 	url = https://github.com/opencharly/layer-keepassxc.git
 	branch = main
 
-[submodule "layer-kimi"]
-	path = layer-kimi
-	url = https://github.com/opencharly/layer-kimi.git
-	branch = main
-
 [submodule "layer-kind"]
 	path = layer-kind
 	url = https://github.com/opencharly/layer-kind.git
