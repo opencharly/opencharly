@@ -39,6 +39,13 @@
    after it is.
 4. The org's stalled-merge detector comments on a pull request that is armed and not merging;
    the comment names the remedy, and the author's watcher wakes on it.
+5. In a repository that carries the `merge queue` ruleset, a PASS is followed by
+   `enqueuePullRequest`; the queue re-runs the required workflow on its own head (a `merge_group`
+   run). A queue entry is its own concurrency subject: the required workflow's group is
+   `pr-validator-<repo>-<pull_request number || merge_group head_ref>`, because a `merge_group`
+   run carries no pull request — without the fallback every entry in a repository shares the
+   empty-number group, each entry's run cancels another's, and GitHub removes the cancelled entry
+   from the queue.
 
 ## A caller may not grant less than a job of the reusable declares
 

@@ -36,7 +36,11 @@ sessions and the watcher are `/charly-internals:coordination`.
    re-key the body, push once. Never `gh pr update-branch`, never a rebase. A repository that
    carries the `merge queue` ruleset needs no such act: the queue merges against the current base,
    and a PASS there also ENQUEUES the PR (`enqueuePullRequest` — auto-merge alone does not enter
-   the queue) so the required checks run on the queue head (a `merge_group` run).
+   the queue) so the required checks run on the queue head (a `merge_group` run). On such a
+   repository the arm job arms the request and the QUEUE performs the merge with its own
+   configured method, so the request's reported `mergeMethod` reads `MERGE`; the method that
+   governs a squash landing is the queue's configuration, not the request's reported method, and
+   the gate's `Enable auto-merge` step certifies it that way.
 9. **A red required check is never merged around.** Classify the verdict first
    (`references/verdicts.md`); only a `BLOCK` is a finding about your diff. A run is re-run on
    the same head only with `gh api -X POST repos/<owner>/<repo>/actions/runs/<run-id>/rerun`:
@@ -104,6 +108,7 @@ sessions and the watcher are `/charly-internals:coordination`.
 | The pull request's diff is empty | The base already contains the change | Nothing is left to land: close it with a `RESOLVED` naming the commit that carries the change |
 | The body was edited and no new run started | The required workflow runs on a push or a re-run, never on an edit | `references/verdicts.md`, "A body-only fix" |
 | The verdict is PASS and the PR does not merge | An older failing run, a stalled arm, `BEHIND`, or a red sibling | `references/verdicts.md` |
+| A queue-enabled PASS posts "Auto-merge was NOT armed" although the arm job logged that it armed | Auto-merge IS armed; the queue performs the merge with its own method, so the request reports `MERGE` | Read the arm job's log; the governing landing method is the queue's configuration (`opencharly/.github`'s `Enable auto-merge` step certifies it) |
 | A push fails naming a missing remote branch | The remote branch is gone: its PR merged | Stop: read the PR's state; pushing recreates an orphan branch |
 | The gate is red "for unrelated reasons" | Unproven | `/charly-internals:evidence`: show the run reached the stage that judges your change, then RCA |
 | A validator BLOCK cites a lint finding you described but did not paste | The body summarized the tool instead of quoting it | Paste the raw output; cure the findings on the surface the diff touches, or file the pre-existing classes with their three labels. Never hard-pin actions as a drive-by (`/charly-internals:repo-setup`, action versioning) |
