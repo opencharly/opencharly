@@ -33,7 +33,10 @@ sessions and the watcher are `/charly-internals:coordination`.
    short of its round limit with a finding still open (the limit is the repo variable
    `AI_REVIEW_AUTO_CLOSE_AFTER`; the blocking verdicts on the thread are the count).
 8. **A `BEHIND` branch takes the base in as ONE local act**: merge, re-gate the merged tree,
-   re-key the body, push once. Never `gh pr update-branch`, never a rebase.
+   re-key the body, push once. Never `gh pr update-branch`, never a rebase. A repository that
+   carries the `merge queue` ruleset needs no such act: the queue merges against the current base,
+   and a PASS there also ENQUEUES the PR (`enqueuePullRequest` — auto-merge alone does not enter
+   the queue) so the required checks run on the queue head (a `merge_group` run).
 9. **A red required check is never merged around.** Classify the verdict first
    (`references/verdicts.md`); only a `BLOCK` is a finding about your diff. A run is re-run on
    the same head only with `gh api -X POST repos/<owner>/<repo>/actions/runs/<run-id>/rerun`:
