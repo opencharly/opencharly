@@ -544,9 +544,10 @@ const CITE_SHAPE: Record<string, { re: RegExp; what: string }> = {
 /**
  * The body sections, in the SAME order and wording as the org issue form
  * (opencharly/.github `.github/ISSUE_TEMPLATE/issue.yml`), so a CLI-filed issue and a
- * form-filed one read identically. The section name prefixes the heading because a GitHub
- * form submits only a field's label as its `### ` heading; the three label axes are NOT
- * sections: the CLI posts them as labels on the same request.
+ * form-filed one read identically: the form's optional `Requires` answer also becomes a label
+ * and leaves the body. The section name prefixes the heading because a GitHub form submits only
+ * a field's label as its `### ` heading; the three required label axes are NOT sections: the
+ * CLI posts them as labels on the same request.
  */
 const ISSUE_SECTIONS = [
   ["Problem statement — expected vs actual", "problem"],

@@ -78,9 +78,11 @@ filed, when the project's keeper names a label combination to work through, and 
    ```
 
    `--dry-run` prints the body first. The org issue form is the same contract for a person: the
-   same section headings. Its four label answers become labels through the org label audit,
-   which then removes that block from the body; the CLI posts the labels directly and writes no
-   axis section, so a filed issue never repeats its labels.
+   same section headings. Its four label dropdowns — the required `category:`, `type:` and
+   `basis:`, and the optional multi-valued `requires:` — become labels through the org label
+   audit, which then removes that block from the body; the CLI has no `requires` flag, posts the
+   three required axes directly, and writes no axis section, so a filed issue never repeats its
+   labels.
 4. **Watch, then post the plan.** The claimed issue is in the watch set from the claim:
    `node scripts/gh/cli.ts watch --owned`. The first `STATUS` after the claim is the plan,
    posted once RCA, spike and the design pass have produced it and before the first
