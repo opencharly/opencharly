@@ -1085,8 +1085,9 @@ _pullPolicyWord: [for w, _ in _pullPolicy {w}]
 // D-DEF-2: the node form of a default — a partial of the fields a pod or vm writes. A box's, a candy's, a
 // cluster's and a document's `default:` all have this one shape.
 #NodeDefault: {
-	publish?:     {[#Name]: #Publication}
-	mount?:       {[#Name]: #Mount}
+	// §14.5/D-DEF-6: the entry default covers what the map's @covers marking names (S9).
+	publish?:     {[#Name]: #Publication} @covers(provide=endpoint)
+	mount?:       {[#Name]: #Mount} @covers(declare=mount)
 	placement?:   #Placement
 	need?:        #Need
 	use?:         #Use
@@ -1128,8 +1129,8 @@ _pullPolicyWord: [for w, _ in _pullPolicy {w}]
 // are created from a box or a source and publish the endpoints it provides (D-VAL-13).
 #MachineFields: { // D-DEP-1, D-DEP-7: pod and vm share one field set; publishing and mounting belong to them only
 	from!:     #Ref @ref(box, source, pod, vm) // from a pod or vm, it is an instance of that deployment (§17.1)
-	publish?:  {[#Name]: #Publication}
-	mount?:    {[#Name]: #Mount}       // D-VOL-2
+	publish?:  {[#Name]: #Publication} @covers(provide=endpoint) // §14.5/D-DEF-6: its entry default covers the provided endpoints (S9)
+	mount?:    {[#Name]: #Mount}       @covers(declare=mount) // D-VOL-2, §14.5/D-DEF-6: covers the candies' declared mount points
 	placement?: #Placement             // D-DEP-1: where a cluster it is a guest of places it
 	config?:  #Opaque // D-HW-5: what the BOUND driver's plugin understands, which this document never types // S10
 }
