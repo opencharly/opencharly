@@ -1,0 +1,181 @@
+# DGM.md — the hive's objective: coverage, width and cost
+
+The hive changes the rulebook, the skills and the coordination tooling — the program that
+does the changing — and proves each change on an instance it builds and removes. No other
+page states what it is optimizing. This page states that: a demand grid built from the
+org's own issues, three shares read from it, the archive rule that keeps a failed
+candidate, and the recursion that makes the benchmark the hive's own. *Coverage*, *width*
+and *clean* are defined here; they are this page's words, not product words. The page adds
+no rule — every obligation it leans on is cited by its ID in `AGENTS.md`, `HIVE.md` or
+`DESIGN.md`.
+
+## 1. The claim, stated once
+
+The hive runs the loop of a Darwin Gödel machine — a proposer, a candidate proven in
+isolation, a record with lineage — and has stricter safeguards than that literature's
+sandbox. What it lacks are the two parts that machine's result actually rests on: an
+objective that rewards **breadth over throughput**, and a **selection** step that prefers
+the least-served part of the work over the oldest item. It is not an autonomous DGM and not
+a benchmark farm: the proposer is a session, the evaluator is the org's gate, and the
+selector is the keeper's work order.
+
+The trade that makes it honest is the one a Gödel machine cannot make. Schmidhuber's machine
+must *prove* a rewrite raises expected utility, which no real system computes; DGM replaced
+the proof with a measured benchmark and inherited reward hacking. The hive splits the
+question instead: where it is reproducible, the gate is the proof (C11); where it is a value
+judgement — what the product should be — only the keeper's signature decides (C3, K1/K2).
+That split is why an agent may improve the hive and may not rewrite the constitution.
+
+## 2. The four parts, mapped once
+
+| Part of the loop | In the hive | Owned by |
+|---|---|---|
+| proposal | an issue's RCA and its spike round (C1, C2) | `AGENTS.md`, *The factory loop* |
+| evaluation | the change-class gate on an instance the hive destroys after the run, plus a fresh validator that never authored the change | C11, D-CHK-2, S1–S4 |
+| archive and lineage | the record, never the code (§3) | C2, C6, D-LAW-2 |
+| parent selection | the work order — `worklist` order, still **oldest first** | `scripts/gh/lib/owned.ts`, `worklist` |
+| objective | stated on this page; no other page owns it | this page |
+
+## 3. The archive is the record, not the code
+
+A losing candidate survives as a filed issue carrying its RCA and the `### Spike` round
+that killed it, as a row in `design/`'s parity or dulling ledger, and as `## Filed issues`
+in the pull request that landed instead. It survives in the record only: not as a branch, a
+commented-out path, a feature flag or a second code path. `D-LAW-2` and C6 delete *code* in
+one cutover, and the record is not code. Retrieval is a search of the record and a
+re-derivation from it, not a population of runnable variants kept warm.
+
+That is the one place this system is weaker than the machine it is modeled on, and the page
+says so: a candidate that failed cannot be resumed, only rebuilt from what its record
+states. C2 is what makes the record sufficient — the spike round is pasted, not remembered.
+
+## 4. The demand grid
+
+A **request** is an issue on the three closed axes the org's label taxonomy defines. Its
+**cell** is its `category:` value — six, owned by that taxonomy — crossed with its repo's
+class under the Repo classes rule: the bare core and contract repos, or a repo whose prefix
+names its class (`distro-`, `charly-`/`pkg-`, `layer-`, `plugin-`, `pod-`, `vm-`, `box-`,
+`cloud-`). The classification is mechanical, so a rename cannot silently move the grid. Only
+**populated** cells are scored, and their count is reported with the score: an empty cell is
+neither covered nor uncovered, and a shrinking populated count is a finding, not a gain.
+
+An issue is **served** when a merged pull request closes it, nothing reopens it afterwards,
+and no merged revert names it. Duplicate issues are collapsed before counting, so a repeated
+symptom is one demand, not several.
+
+## 5. Coverage, width and cost
+
+For each cell, `d` is the issues filed in it and `s` the served ones. Over the whole grid:
+
+- **Coverage = Σs / Σd** — the share of known demand that is served.
+- **Width = cells with s/d ≥ ½, over populated cells** — the share of the demand *space*
+  under control.
+- **Clean rate = clean / s** — the share of served issues that were got right the first
+  time. An issue is **clean** when all four hold: exactly one pull request is linked to it
+  as closing — GitHub's `closingIssuesReferences`, the link `owned.ts` reads — and that one
+  merged; the pull request's first verdict was `Verdict: PASS`, with no BLOCK round before
+  it; nothing reopened the issue; and its thread carried no `WAITING`, `HOLDING`,
+  `HANDING OVER` or `TAKING OVER` — the verbs `coord.ts` defines. `CLAIM`, `STATUS` and
+  `RESOLVED` are the normal record and do not count against it.
+- **Score = Coverage × Width × Clean rate**, in [0,1], read as the probability that a random
+  request is served, in a cell under control, and served first time.
+
+Three shares, and each is meaningless alone. Closing everything in one category gives
+coverage and a width of one cell; touching every cell gives the shape of width and no
+coverage; and a hive that reaches the same coverage through five pull requests and six
+BLOCK rounds per issue has a clean rate near zero and a score near zero. No term can be
+moved by volume, by breadth without depth, or by brute force.
+
+Read beside the score, not in it: the per-cell table of `d`, `s` and each cell's coverage,
+the **members** that served it — distinct `Agent:` slugs in the squash commit bodies on
+`main` — and the raw cost that makes the clean rate legible: mean pull requests per served
+issue, mean `Verdict: BLOCK` comments per merged pull request, mean comments per served
+issue, and the median days from opened to merged. Members are not a factor in the score:
+rewarding them would reward splitting one cell across sessions.
+
+Six rules keep the number honest:
+
+1. A cell counts once and an issue counts once; duplicates are collapsed.
+2. A served issue needs a survivor, not a close.
+3. Only demand enters the score, and it is three shares; the populated-cell count is
+   reported beside it, so a narrowing demand space cannot pass as gain.
+4. A cell that covered demand last wave keeps its coverage, or the loss is the keeper's to
+   accept (K1/K2). The grid reports the drop; it cannot prove no request remains.
+5. A served issue with no verdict comment is not clean — the gate is the witness, not an
+   assumption.
+6. No measured value — a coverage, a wave's counts — is written into this page. A baseline
+   belongs to the pull request that takes it, and the record is `git log` on `main`
+   (D-CODE-4).
+
+## 6. Reading the grid
+
+Every field is one the org already records, and each read below is the command that
+produces it — the reads of the GitHub binding `HIVE.md` describes, run where `scripts/gh`
+runs. Read repos, not searches: the search API is rate-limited across every session working
+the org and caps a query at 1 000 results, which an org-wide issue query exceeds.
+
+```
+# every issue with its state and labels, one repo at a time
+$ gh api 'repos/O/R/issues?state=all&per_page=100' --paginate \
+    --jq '.items[]|{state,labels:[.labels[].name]}'
+
+# each attempt at an issue: the pull requests GitHub links as closing
+$ gh api graphql -f query='query($o:String!,$r:String!,$n:Int!){
+    repository(owner:$o,name:$r){issue(number:$n){
+      closingIssuesReferences(first:20){nodes{number state merged}}}}}' \
+    -F o=O -F r=R -F n=N
+
+# the verdict rounds and the coordination verbs on a thread
+$ gh api repos/O/R/issues/N/comments --jq '[.[]|.body|split("\n")[0]]'
+```
+
+The cell needs only the issue's `category:` label and its repo's name. The clean rate needs
+the closing links above, the timeline's `reopened` event, and the first line of each
+comment; `node scripts/gh/cli.ts stale --duplicates` supplies the duplicate pairs the
+collapse uses.
+
+## 7. The benchmark is the hive's own
+
+DGM held its benchmark fixed so the candidate could not grade itself; that is what made its
+result comparable, and it is why its benchmark could not grow. This hive does the opposite
+on purpose: the grid is the demand its own sessions filed, the proof that a cell is served is
+its own gate, and the `verification` row of the grid is literally *how much of what charly
+does, charly can prove*. A check, a bed, a plan or a probe lands as a request like any other,
+so **the benchmark grows with the hive** — this is VISION.md's factory-in-the-loop
+evaluation, and tenet 12's "the evaluation verdict deciding the next one".
+
+An endogenous benchmark is only worth what guards it. Three do, and each answers a failure
+DGM measured:
+
+- **the survivor filter** (§5) — a closed issue is not a solved one; a fabricated close does
+  not count.
+- **the gate on an instance of its own** — the change is judged by the checks loaded when
+  the run started, "so no try changes the checks that judge it" (D-FLOW-2), and the required
+  workflow is defined in `opencharly/.github` — another repository than the one under review.
+- **the fresh validator** — a context that never authored the change, re-deriving every
+  claim from the pull request, the tree and the rulebook (S1–S4). It is why a rewritten
+  detection rule cannot pay: the reviewer's instructions come from `main`, not from the diff.
+
+## 8. Selection: which request next
+
+`worklist` returns the ready set oldest first (`scripts/gh/lib/owned.ts`, `worklist`), and
+the work order inherits that. A queue by age is the one place the hive ignores what the grid
+knows.
+The ordering the score implies is: the populated cell with the lowest coverage first, then
+the issue in it whose RCA names a `mechanism` shared by the most open issues — one root fix
+serves all of them — then the oldest, with a fraction of the work spent outside the cells
+the last waves touched, so breadth cannot starve.
+
+That ordering is not in force. It changes the work order, which `HIVE.md` reserves to the
+keeper, so it is requested rather than assumed: this page states what the objective implies,
+and the rulebook states what a session must do.
+
+## 9. Limits
+
+This page adds no verb, kind, plugin, store, service or persisted metrics file. The grid is
+a view computed at read time from records that already exist, which is `D-LAW-6` and the
+design principle *Derived, never authored* — a metrics file with no reader would be dead the
+day it was written. It records no measured result of a wave, because such a value goes stale
+and the record of a wave belongs to the pull request that took it (D-CODE-4). A cell
+regression is reported, not adjudicated: whether a class of request may be dropped is a
+keeper's question (K1/K2), and a counter cannot answer it.
