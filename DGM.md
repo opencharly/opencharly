@@ -70,13 +70,14 @@ For each cell, `d` is the issues filed in it and `s` the served ones. Over the w
 - **Coverage = Σs / Σd** — the share of known demand that is served.
 - **Width = cells with s/d ≥ ½, over populated cells** — the share of the demand *space*
   under control.
-- **Clean rate = clean / s** — the share of served issues that were got right the first
-  time. An issue is **clean** when all four hold: exactly one pull request is linked to it
-  as closing — GitHub's `closingIssuesReferences`, the link `owned.ts` reads — and that one
-  merged; the pull request's first verdict was `Verdict: PASS`, with no BLOCK round before
-  it; nothing reopened the issue; and its thread carried no `WAITING`, `HOLDING`,
-  `HANDING OVER` or `TAKING OVER` — the verbs `coord.ts` defines. `CLAIM`, `STATUS` and
-  `RESOLVED` are the normal record and do not count against it.
+- **Clean rate = clean / s** — the share of served issues got right the first time. An issue
+  is **clean** when all four hold: **every repository** that carries a pull request aimed at
+  it carries exactly one, and every one merged — a cross-repo remedy is one pull request in
+  each repository, and a repository that needed a second attempt disqualifies the issue; each
+  of those pull requests' first verdict was `Verdict: PASS`, with no BLOCK round before it;
+  nothing reopened the issue; and its thread carried no `WAITING`, `HOLDING`, `HANDING OVER`
+  or `TAKING OVER` — the verbs `coord.ts` defines. `CLAIM`, `STATUS` and `RESOLVED` are the
+  normal record and do not count against it.
 - **Score = Coverage × Width × Clean rate**, in [0,1], read as the probability that a random
   request is served, in a cell under control, and served first time.
 
@@ -88,10 +89,11 @@ moved by volume, by breadth without depth, or by brute force.
 
 Read beside the score, not in it: the per-cell table of `d`, `s` and each cell's coverage,
 the **members** that served it — distinct `Agent:` slugs in the squash commit bodies on
-`main` — and the raw cost that makes the clean rate legible: mean pull requests per served
-issue, mean `Verdict: BLOCK` comments per merged pull request, mean comments per served
-issue, and the median days from opened to merged. Members are not a factor in the score:
-rewarding them would reward splitting one cell across sessions.
+`main` — and the raw cost that makes the clean rate legible: mean attempts per repository
+(1.0 when nothing was retried), mean repositories per served issue (the cross-repo fan-out,
+informational), mean `Verdict: BLOCK` comments per merged pull request, mean comments per
+served issue, and the median days from opened to merged. Members are not a factor in the
+score: rewarding them would reward splitting one cell across sessions.
 
 Six rules keep the number honest:
 
@@ -119,20 +121,21 @@ the org and caps a query at 1 000 results, which an org-wide issue query exceeds
 $ gh api 'repos/O/R/issues?state=all&per_page=100' --paginate \
     --jq '.items[]|{state,labels:[.labels[].name]}'
 
-# each attempt at an issue: the pull requests GitHub links as closing
-$ gh api graphql -f query='query($o:String!,$r:String!,$n:Int!){
-    repository(owner:$o,name:$r){issue(number:$n){
-      closingIssuesReferences(first:20){nodes{number state merged}}}}}' \
-    -F o=O -F r=R -F n=N
+# every attempt at an issue: the pull requests its timeline cross-references
+$ gh api repos/O/R/issues/N/timeline \
+    --jq '[.[]|select(.event=="cross-referenced" and .source.issue.pull_request!=null)
+           |{repo:(.source.issue.repository_url|split("/")|last),pr:.source.issue.number}]'
 
 # the verdict rounds and the coordination verbs on a thread
 $ gh api repos/O/R/issues/N/comments --jq '[.[]|.body|split("\n")[0]]'
 ```
 
 The cell needs only the issue's `category:` label and its repo's name. The clean rate needs
-the closing links above, the timeline's `reopened` event, and the first line of each
-comment; `node scripts/gh/cli.ts stale --duplicates` supplies the duplicate pairs the
-collapse uses.
+the attempts above grouped by their repository, the timeline's `reopened` event, and the first
+line of each comment; `node scripts/gh/cli.ts stale --duplicates` supplies the duplicate pairs
+the collapse uses. The timeline's cross-reference is the read, not GitHub's closing link: the
+closing link is recorded only when a pull request's body uses a closing keyword, and the
+mention is recorded either way.
 
 ## 7. The benchmark is the hive's own
 
