@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { emptySnap, landingState, snapshotsFrom, stateSummary } from "./watch.ts";
+import { emptySnap, formatWake, landingState, mergeChange, snapshotsFrom, stateSummary } from "./watch.ts";
 
 // A PASSed, open, mergeable PR whose verdict completed a while ago: the shape landingState
 // judges. The merge-queue entry is the only variable the cases below add.
@@ -74,4 +74,53 @@ test("the shipped observe query selects the queue entry", () => {
   // `mergeQueueEntry` from data GitHub was never asked to return is always empty.
   const src = readFileSync(new URL("./watch.ts", import.meta.url), "utf8");
   assert.match(src, /mergeQueueEntry \{ state position \}/, "the observe query must select mergeQueueEntry");
+});
+
+function behindSnap() {
+  const s = passSnap();
+  s.mergeState = "behind";
+  return s;
+}
+
+test("a BEHIND head on a queue-enabled repository is not the author's act", () => {
+  const queued = behindSnap();
+  queued.queueEnabled = true;
+  queued.queueMethod = "SQUASH";
+  assert.equal(mergeChange(passSnap(), queued), "");
+});
+test("the queue is what clears the BEHIND wake", () => {
+  // CONTROL: the same transition on a repository without a queue still asks for the catch-up.
+  assert.equal(mergeChange(passSnap(), behindSnap()), "behind");
+});
+
+test("a conflict or a disarmed request still needs the author on a queue-enabled repository", () => {
+  const dirty = passSnap();
+  dirty.queueEnabled = true;
+  dirty.mergeState = "dirty";
+  assert.equal(mergeChange(passSnap(), dirty), "dirty");
+  const disarmed = passSnap();
+  disarmed.queueEnabled = true;
+  disarmed.autoMerge = false;
+  const seed = passSnap();
+  assert.equal(mergeChange(seed, disarmed), "auto-merge-disarmed");
+});
+
+test("the LANDING remedy is the enqueue where the repository has a queue", () => {
+  const item = { owner: "opencharly", repo: "opencharly", num: 1, key: "opencharly/opencharly#1" };
+  const opts = { check: "validate / validate", nowEpoch: 3000, landMin: 5 } as never;
+  const queued = passSnap();
+  queued.queueEnabled = true;
+  queued.queueMethod = "SQUASH";
+  const withQueue = formatWake(item, "landing", passSnap(), queued, opts);
+  assert.match(withQueue, /enqueue the PR/);
+  assert.doesNotMatch(withQueue, /empty re-trigger commit/);
+  const withoutQueue = formatWake(item, "landing", passSnap(), passSnap(), opts);
+  assert.match(withoutQueue, /empty re-trigger commit/);
+});
+
+test("the state summary names the repository's merge queue", () => {
+  const queued = passSnap();
+  queued.queueEnabled = true;
+  queued.queueMethod = "SQUASH";
+  assert.match(stateSummary(queued), /merge-queue=SQUASH/);
 });

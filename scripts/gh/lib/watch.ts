@@ -213,6 +213,14 @@ export interface Snap {
   /** The entry's position in the queue (0 when there is no entry). */
   queuePosition: number;
   /**
+   * Whether the repository carries a merge queue (its `mergeQueue` is set). A queue-enabled
+   * repository lands by ENQUEUE: the queue merges against the current base, so a BEHIND head is
+   * not the author's act there.
+   */
+  queueEnabled: boolean;
+  /** The queue's merge method (upper-case, "" when the repository has no queue). */
+  queueMethod: string;
+  /**
    * Every comment and review seen on the PR, and every comment on an issue it closes: the
    * comment id, where it was posted, its author, and the `Agent:`/session of its footer.
    */
@@ -312,6 +320,8 @@ export function emptySnap(): Snap {
     autoMerge: false,
     queueState: "",
     queuePosition: 0,
+    queueEnabled: false,
+    queueMethod: "",
     commentLog: [],
     updatedEpoch: nowEpoch(),
     observedEpoch: nowEpoch(),
@@ -389,6 +399,7 @@ async function snapshotQuery(
               checkRuns(first: 20, filterBy: { checkName: $check }) { nodes { databaseId status conclusion startedAt completedAt } } } } } } }
         }
         issue(number: $n${i}) { state stateReason updatedAt comments(last: 10) { nodes { databaseId author { login } body } } }
+        mergeQueue { configuration { mergeMethod } }
       }`,
     );
   });
@@ -415,6 +426,8 @@ export function snapshotsFrom(items: Item[], data: Record<string, any>, opts: Ob
       s.autoMerge = !!pr.autoMergeRequest;
       s.queueState = lower(pr.mergeQueueEntry?.state) || "";
       s.queuePosition = Number(pr.mergeQueueEntry?.position) || 0;
+      s.queueEnabled = !!node.mergeQueue;
+      s.queueMethod = String(node.mergeQueue?.configuration?.mergeMethod ?? "").trim().toUpperCase();
       s.updatedEpoch = toEpoch(pr.updatedAt) || s.updatedEpoch;
       for (const c of pr.comments?.nodes ?? []) s.commentLog.push(seenComment(`#${it.num}`, c));
       for (const r of pr.reviews?.nodes ?? []) if (String(r?.body ?? "").trim()) s.commentLog.push(seenComment(`#${it.num} review`, r));
@@ -528,6 +541,11 @@ export function landingState(cur: Snap, opts: { nowEpoch: number; landMin: numbe
 /** The merge-state change between `seed` and `cur` that needs the author, or "". */
 export function mergeChange(seed: Snap, cur: Snap): string {
   if (!cur.isPr || cur.merged || cur.state !== "open") return "";
+  // A BEHIND HEAD ON A QUEUE-ENABLED REPOSITORY IS NOT THE AUTHOR'S ACT: the queue merges the
+  // entry against the current base and re-runs the checks on its own head, so the catch-up
+  // (which would move the head) is exactly what a queue entry must not get. A conflict still
+  // needs the author, and a disarmed request still needs a look.
+  if (cur.mergeState === "behind" && cur.queueEnabled) return "";
   if (AUTHOR_MERGE_STATES.has(cur.mergeState) && cur.mergeState !== seed.mergeState) return cur.mergeState;
   if (seed.autoMerge && !cur.autoMerge) return "auto-merge-disarmed";
   return "";
@@ -595,6 +613,7 @@ export function stateSummary(cur: Snap): string {
   if (!cur.merged && cur.state === "open") {
     parts.push(`merge=${cur.mergeState || "unknown"}`, `auto-merge=${cur.autoMerge ? "armed" : "off"}`);
     if (cur.queueState) parts.push(`queue=${cur.queueState}${cur.queuePosition ? `@${cur.queuePosition}` : ""}`);
+    if (cur.queueEnabled) parts.push(`merge-queue=${cur.queueMethod || "on"}`);
     if (cur.failingChecks.length) parts.push(`failing=${cur.failingChecks.join(",")}`);
   }
   return parts.join("  ");
@@ -658,7 +677,10 @@ export function formatWake(
       // TWO LANDING PATHS, TWO REMEDIES: a queue-enabled repository lands by ENQUEUE, and an
       // empty re-trigger commit there would move the head and remove any queue entry; only a
       // repository without the queue takes the empty commit.
-      return `LANDING  ${it.key}  ${detail} — if the repository carries the merge queue ruleset, enqueue the PR (\`enqueuePullRequest\`); otherwise push one empty re-trigger commit with the body re-keyed (opencharly/.github#309)${tail}`;
+      const act = cur.queueEnabled
+        ? `enqueue the PR (\`enqueuePullRequest\`); the queue re-runs its checks on its own head`
+        : "push one empty re-trigger commit with the body re-keyed (opencharly/.github#309)";
+      return `LANDING  ${it.key}  ${detail} — ${act}${tail}`;
     }
     case "stall":
       return `STALL    ${it.key}  no progress for ${opts.stallMin}m (open, unmerged) — takeover candidate${tail}`;
