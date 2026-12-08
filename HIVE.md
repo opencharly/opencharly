@@ -1,7 +1,7 @@
 # HIVE.md — the hive: many sessions, one record
 
-A **hive** is several independent sessions working one backlog, and when it helps one work
-item, together. This page is the hive spec: the shared record, the roles, what any
+A **hive** is several independent sessions sharing one backlog, and working one item together
+when that helps. This page is the hive spec: the shared record, the roles, what any
 message-exchange platform must provide, and the rules that keep the work from overlapping. The
 rules every session obeys are in [`AGENTS.md`](AGENTS.md); the comment grammar is
 [`.agents/skills/coordination/references/verbs.md`](.agents/skills/coordination/references/verbs.md);
@@ -25,19 +25,23 @@ closes it. Speed is a side effect. A wave that closes fewer items right beats on
 many on shaky causes. The work is distributed bug fixing and development, never distributed
 compute: nothing is split across machines to run faster.
 
-A hive has **no queen**. No session hands out work. Each session claims its own item on the
-thread, and an owner coordinates one item only while its claim is live. Independent items are
-worked by different owners at the same time.
+A hive has **no queen**: no session unilaterally assigns another session's work item, and no
+hierarchy of sessions decides for one. Work arrives as a **request** — a person files an issue,
+or the keeper names a work order — and each session claims its own item on the thread. An owner
+coordinates one item only while its claim is live, and may hand a live scope to a named session
+or grant a helper a named slice on the thread; independent items are worked by different owners
+at the same time.
 
 ## The shared record
 
-The hive mind is a **record**, not a shared self. It is exactly:
+The hive mind is a **record**, not a shared self: it is how sessions share the work and
+coordinate it, and it is exactly:
 
 - the work-item threads;
 - the skills and the rulebook every session loads;
 - the work order the keeper named.
 
-Nothing else is shared. Each session owns its slug, worktree, ledger, branches and pull
+Nothing else is shared. Each session owns its slug, worktrees, ledger, branches and pull
 requests. What one session learns becomes shared by being written into its owning skill, not by
 sharing a process or a working tree (`AGENTS.md`, "First principles").
 
@@ -54,7 +58,7 @@ bend").
 
 | Role | It is | Who may hold it |
 |---|---|---|
-| **session** | one slug plus one harness session id, with its own worktree, ledger and watcher | an agent or a person; one slug per session (`.agents/skills/harness/references/roles.md`: "A work slug belongs to ONE session") |
+| **session** | one slug plus one harness session id, with its own worktrees, ledger and watcher | an agent or a person; one slug per session (`.agents/skills/harness/references/roles.md`: "A work slug belongs to ONE session") |
 | **owner** | the session whose latest `CLAIM`, `OWNING` or `TAKING OVER` stands on a work item | any session; one per item (`verbs.md`, "Who owns a scope") |
 | **helper** | a session the owner granted a named slice to; it works only that slice | any other session |
 | **judge** | a fresh validator or testing agent that did not author the change | never the author (the delegation skill's rule *The validator is never the author*) |
@@ -115,7 +119,8 @@ one bounded deliverable:
 
 The owner remains the single writer of the branch and the pull request. A helper reports on the
 thread and does not push to the owner's branch. Slices are file-disjoint or serialized by the
-owner, because two concurrent writers on one tree are the overlap a hive exists to prevent.
+owner, so two helpers never duplicate one artifact and no update is lost; the owner integrates
+what they report.
 
 A competing RCA is a **finding, not a vote**. Evidence beats consensus: one session holding
 contrary evidence outweighs every session that agrees, and nobody talks it into accepting the
@@ -130,12 +135,14 @@ listed in the change's `## Filed issues`. Ownership does not decide it; the evid
 spike do. A helper starts no fix before the owner agrees the slice; if the owner declines it, the
 finding stays on the thread. An owner that declines a finding the spike supports, without
 evidence of its own, has not disposed of it: the helper files it, unclaimed, naming the owner's
-refusal and the evidence, and does not take a live claim. An unanswered finding is not a block:
-the helper may keep waiting or withdraw. If it withdraws, it files the finding, unclaimed, naming
-the evidence, before it goes, so every finding ends fixed or filed; the wait stays on the thread.
-If the owner's claim goes stale, the takeover rules apply, and the helper takes over only after
-the comment-first window. A question for the keeper follows the factory loop's closed list; the owner
-asks it in a `STATUS` on the item's thread.
+refusal and the evidence, and claims that filed issue as its own scope when the finding blocks —
+so C1's rule that a blocker you file is yours to fix holds — or takes over the stalled scope after
+the comment-first window. A blocking finding refused on a live, active claim goes to the keeper
+(K7), so every finding ends fixed or keeper-disposed. An unanswered finding is not a block: the
+helper may keep waiting or withdraw. If it withdraws, it files the finding, unclaimed, naming the
+evidence, before it goes, so every finding ends fixed or filed; the wait stays on the thread. A
+question for the keeper follows the factory loop's closed list; the owner asks it as *How to ask*
+states, with the question tool and the same question as a `STATUS` on the item's thread.
 
 **Done when** every slice names its owner, no two sessions hold one scope, the owner has recorded
 which analysis stands, and the owner's plan names the slices helpers hold.
@@ -193,10 +200,11 @@ the hive loop.
 ## Starting and growing
 
 Starting a hive is not a new service. The keeper, or one orchestrator session — a session that
-starts the others — starts standalone sessions with `charly deploy add` and `charly agent
-terminal launch <runtime> --target <deployment>`, where the runtime is one `charly agent
-runtime list` reports. Each starts with its own slug, worktree, ledger and watcher, and a
-discovery brief: the work order and the commands that print it, never an item chosen for it —
+starts the others and claims no one's item — starts standalone sessions with `charly deploy add`
+and `charly agent terminal launch <runtime> --target <deployment>`, where the runtime is one
+`charly agent runtime list` reports. Each starts with its own slug, worktrees, ledger and watcher,
+and a discovery brief: the work order and the commands that print it, never an item chosen for
+it —
 each session claims its own. A worker delegated inside a session is different: its brief names
 its one task and the work item it belongs to
 (`.agents/skills/delegation/references/brief.md`).
@@ -215,8 +223,8 @@ its one task and the work item it belongs to
 
 Each wave is read from the platform, not from memory: reopened items, reverted fixes, validator
 rounds per pull request, two sessions found on one scope, RCA disagreements, and items closed
-against items filed. The run's record names the commands that print them; this page carries no
-figure that would go stale.
+against items filed. Read them from the platform each wave; this page carries no figure that
+would go stale.
 
 A wave is healthy when nothing overlaps, no reopened fix is traced to a wrong RCA, and validator
 rounds per pull request fall as the skills improve. A wave that does not show that is itself an
@@ -230,7 +238,7 @@ session starts from better skills, not from a longer transcript.
 
 The reference binding is `scripts/gh`:
 
-- `cli.ts` — `comment`, `watch`, `owned`, `inbox`, `closeout`, `worklist`, `stale`;
+- `cli.ts` — the verbs it prints (`node scripts/gh/cli.ts --help`);
 - `lib/coord.ts` — the envelope, the verbs, the footer;
 - `lib/owned.ts` — ownership, the watch set, the work order classes, close-out;
 - `lib/watch.ts` — the event set and the wake lines;
