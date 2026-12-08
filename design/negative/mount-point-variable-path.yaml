@@ -1,0 +1,9 @@
+# rule: D-SCH-7
+# expect: node.x.mount.data.path: invalid value
+x:
+  description: A candy whose mount point names its guest path through a variable instead of `~/`.
+  mount:
+    data: {path: $HOME/data}
+  step:
+    - check: it runs
+      command: "true"
