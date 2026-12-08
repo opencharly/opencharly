@@ -101,14 +101,6 @@ plugin-file/candy/plugin-file/schema/file.cue	union	filetype?: ("file" | "direct
 plugin-file/candy/plugin-file/schema/file.cue	union	#FileContains: (#FileMatcher | [...#FileMatcher])	1
 plugin-file/candy/plugin-file/schema/file.cue	union	#FileMatcher: (string | bool | number | #FileMatchOp)	1
 plugin-file/candy/plugin-file/schema/file.cue	union	#FileMatchOp: {equals: _} | {not_equals: _} | {contains: _} | {not_contains: _} | {matches: _} | {not_matches: _} | {lt: _} | {le: _} | {gt: _} | {ge: _}	1
-plugin-harness-kind/candy/plugin-harness-kind/schema/docs.cue	close	#DocsInput: close({	1
-plugin-harness-kind/candy/plugin-harness-kind/schema/docs.cue	close	#DocsSourcesInput: close({	1
-plugin-harness-kind/candy/plugin-harness-kind/schema/docs.cue	close	#DocsCompiledInput: close({	1
-plugin-harness-kind/candy/plugin-harness-kind/schema/docs.cue	close	#DocsMarketplaceInput: close({	1
-plugin-harness-kind/candy/plugin-harness-kind/schema/docs.cue	close	#DocsProjectionsInput: close({	1
-plugin-harness-kind/candy/plugin-harness-kind/schema/docs.cue	close	#DocsOutputInput: close({	1
-plugin-harness-kind/candy/plugin-harness-kind/schema/docs.cue	close	#DocsLandingInput: close({	1
-plugin-harness-kind/candy/plugin-harness-kind/schema/docs.cue	close	#DocsGatesInput: close({	1
 plugin-harness-kind/candy/plugin-harness-kind/schema/hook.cue	close	#HookInput: close({	1
 plugin-harness-kind/candy/plugin-harness-kind/schema/marketplace.cue	close	#MarketplaceInput: close({	1
 plugin-harness-kind/candy/plugin-harness-kind/schema/marketplace.cue	close	#MarketplaceFamilyInput: close({	1
@@ -219,14 +211,6 @@ spec/schema/deploy.cue	union	#Preemptible: ([...(string & !="")] | {	1
 spec/schema/deploy.cue	open	repos?: [...{...}] @go(Repos)	1
 spec/schema/deploy.cue	open	raw_install_context?: {...} @go(RawInstallContext,type=map[string]any)	1
 spec/schema/deploy.cue	open	raw_stage_context?: {...} @go(RawStageContext,type=map[string]any)	1
-spec/schema/docs.cue	close	#DocsConfig: close({	1
-spec/schema/docs.cue	close	#DocsSources: close({	1
-spec/schema/docs.cue	close	#DocsCompiled: close({	1
-spec/schema/docs.cue	close	#DocsMarketplace: close({	1
-spec/schema/docs.cue	close	#DocsProjections: close({	1
-spec/schema/docs.cue	close	#DocsOutput: close({	1
-spec/schema/docs.cue	close	#DocsLanding: close({	1
-spec/schema/docs.cue	close	#DocsGates: close({	1
 spec/schema/hook.cue	close	#Hook: close({	1
 spec/schema/init.cue	union	unit_options?: {[string]: {[string]: string | [...string]}} @go(UnitOptions)	1
 spec/schema/instrument.cue	union	phase?: *["live"] | [...#Phase] @go(Phase,type=[]string)	1
