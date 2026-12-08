@@ -20,9 +20,10 @@
 //          initial poll (8), and a second watch of the same items TAKING OVER the first
 //          (the first exits 143);
 //        * `status`, `footer`, `comment --dry-run`, a real `comment` POST, and `issue`
-//          (all three axes + the remedy are mandatory, the optional `requires:` answer is
-//          multi-valued; the five form fields and the footer are emitted; an API label
-//          rejection surfaces as exit 5);
+//          (all three axes + the problem statement, RCA, spike, remedy and citation are
+//          mandatory; the form's section headings and the footer are emitted, and the label
+//          axes never appear in the body — the optional `requires:` values are posted as
+//          labels; an API label rejection surfaces as exit 5);
 //        * `stale` prints READ-ONLY fixed/superseded/duplicate candidates and writes nothing;
 //          `worklist` classifies a label combination and narrows it by capability, and
 //          `profile --from-doctor` maps the doctor's hive facts to labels; `closeout` names
@@ -854,6 +855,7 @@ try {
 
   // ── B2. `issue`: all three axes, the remedy, the RCA, the classification and the footer are mandatory ──
   const rcaArgs = [
+    "--problem", "expected: the box builds; actual: mkdir fails with exit 1",
     "--mechanism", "the run: step writes before its parent exists",
     "--missed-control", "no check: step probes the parent",
     "--blast-radius", "every box composing candy x",
@@ -866,21 +868,22 @@ try {
   r = await cli([...issueArgs, "--non-blocking", "--dry-run", ...idArgs]);
   expect(
     r.code === 0 &&
-      r.out.includes("### Category\n\ncategory:runtime") &&
-      r.out.includes("### Type\n\ntype:fix") &&
-      r.out.includes("### Basis\n\nbasis:rulebook") &&
+      r.out.includes("### Problem statement — expected vs actual\n\nexpected: the box builds") &&
+      r.out.includes("### Problem statement — evidence (verified: commands with output, file:line, measurements)\n\n$ charly box build x") &&
+      r.out.includes("### Problem statement — classification\n\nNon-blocking") &&
+      r.out.includes("### Root cause analysis — mechanism\n\nthe run: step writes") &&
+      r.out.includes("### Root cause analysis — missed control\n\nno check: step") &&
+      r.out.includes("### Root cause analysis — blast radius\n\nevery box") &&
+      r.out.includes("### Root cause analysis — root fix\n\ncreate the parent") &&
+      r.out.includes("### Spike\n\nnone: reproduced") &&
       r.out.includes("### Remedy / files the remedy will touch\n\ncandy/x/charly.yml run: step") &&
-      r.out.includes("### Cited design decision or org-rulebook rule (or `none`)\n\nC8") &&
-      r.out.includes("### Classification\n\n**Non-blocking**") &&
-      r.out.includes("### Evidence (verified: commands with output, file:line, measurements)\n\n$ charly box build x") &&
-      r.out.includes("### Mechanism\n\nthe run: step writes") &&
-      r.out.includes("### Missed control\n\nno check: step") &&
-      r.out.includes("### Blast radius\n\nevery box") &&
-      r.out.includes("### Root fix\n\ncreate the parent") &&
-      r.out.includes("### Spike (its result, or `none` with the reason)\n\nnone: reproduced") &&
+      r.out.includes("### Cited DESIGN D-id, AGENTS.md rule or outdated file (or none)\n\nC8") &&
+      !r.out.includes("### Category") &&
+      !r.out.includes("### Type") &&
+      !r.out.includes("### Basis") &&
       !r.out.includes("CLAIM") &&
       r.out.trimEnd().endsWith("*Assisted-by: OpenCode M (documentation reviewed)*"),
-    "issue --dry-run emits the form fields, the classification, every RCA section and the session footer",
+    "issue --dry-run emits the form's section headings and never repeats the label axes, then the session footer",
   );
   eq(created.length, 0, "issue --dry-run writes nothing");
 
@@ -889,19 +892,18 @@ try {
   let assignedBefore = assigned.length;
   r = await cli([...issueArgs, "--non-blocking", ...idArgs]);
   expect(
-    r.code === 0 && r.out.includes("/issues/7") && created.at(-1)?.labels?.join(",") === "category:runtime,type:fix,basis:rulebook,requires:none" && created.at(-1)?.body?.includes("### Root fix"),
+    r.code === 0 && r.out.includes("/issues/7") && created.at(-1)?.labels?.join(",") === "category:runtime,type:fix,basis:rulebook,requires:none" && created.at(-1)?.body?.includes("### Root cause analysis — root fix"),
     "issue --non-blocking POSTs all three axes as labels and the RCA body",
   );
   expect(posts.length === postsBefore && assigned.length === assignedBefore, "issue --non-blocking posts no CLAIM and assigns no one (left for a later session)");
 
-  // requires: the optional multi-valued answer goes into the form shape and the label set, and
-  // a value without the axis prefix is refused.
+  // requires: the optional multi-valued values go into the label set, and a value without the
+  // axis prefix is refused.
   r = await cli([...issueArgs, "--requires", "requires:gpu-nvidia", "--requires", "requires:kvm", "--non-blocking", ...idArgs]);
   expect(
     r.code === 0 &&
-      created.at(-1)?.labels?.join(",") === "category:runtime,type:fix,basis:rulebook,requires:gpu-nvidia,requires:kvm" &&
-      created.at(-1)?.body?.includes("### Requires\n\nrequires:gpu-nvidia, requires:kvm"),
-    "issue --requires posts every selected value and writes the form answer",
+      created.at(-1)?.labels?.join(",") === "category:runtime,type:fix,basis:rulebook,requires:gpu-nvidia,requires:kvm",
+    "issue --requires posts every selected value",
   );
   r = await cli([...issueArgs, "--requires", "gpu-nvidia", "--non-blocking", ...idArgs]);
   expect(r.code === 5 && /--requires must be 'requires:<value>'/.test(r.err), "issue refuses a --requires without the axis prefix");
@@ -920,7 +922,7 @@ try {
   assignedBefore = assigned.length;
   r = await cli([...issueArgs, "--blocking", ...idArgs]);
   expect(
-    r.code === 0 && r.out.includes("/issues/7") && r.out.includes("issuecomment-9") && created.at(-1)?.body?.includes("### Classification\n\n**Blocking**"),
+    r.code === 0 && r.out.includes("/issues/7") && r.out.includes("issuecomment-9") && created.at(-1)?.body?.includes("### Problem statement — classification\n\nBlocking"),
     "issue --blocking creates the issue and prints the CLAIM comment's URL",
   );
   expect(
@@ -939,7 +941,7 @@ try {
   expect(r.code === 5 && /exactly one of --blocking \| --non-blocking/.test(r.err), "issue refuses both classifications at once (exit 5)");
 
   // every RCA field is mandatory
-  for (const field of ["mechanism", "missed-control", "blast-radius", "root-fix", "evidence", "spike"]) {
+  for (const field of ["problem", "mechanism", "missed-control", "blast-radius", "root-fix", "evidence", "spike"]) {
     const argv = [...issueBase, "--non-blocking"];
     for (let i = 0; i < rcaArgs.length; i += 2) if (rcaArgs[i] !== `--${field}`) argv.push(rcaArgs[i], rcaArgs[i + 1]);
     const before = created.length;
@@ -981,9 +983,9 @@ try {
   r = await cli(["issue", "--repo", "acme/widget", "--title", "t", "--category", "category:runtime", "--type", "type:fix", "--remedy", "x", "--non-blocking", ...rcaArgs, ...idArgs]);
   expect(r.code === 5 && /--basis is required/.test(r.err), "issue refuses without --basis, the third axis (exit 5)");
   r = await cli(["issue", "--repo", "acme/widget", "--title", "t", "--category", "category:runtime", "--type", "type:fix", "--basis", "basis:debt", "--remedy", "x", "--cited", "none", "--non-blocking", "--dry-run", ...rcaArgs, ...idArgs]);
-  expect(r.code === 0 && r.out.includes("### Basis\n\nbasis:debt"), "issue accepts basis:debt without a citation");
+  expect(r.code === 0 && !r.out.includes("### Basis"), "issue accepts basis:debt without a citation and never writes the axis into the body");
   r = await cli(["issue", "--repo", "acme/widget", "--title", "t", "--category", "category:runtime", "--type", "type:fix", "--basis", "basis:design", "--remedy", "x", "--cited", "none", "--non-blocking", "--dry-run", ...rcaArgs, ...idArgs]);
-  expect(r.code === 0 && r.out.includes("### Basis\n\nbasis:design"), "the design-basis value is citation-free in the CLI (the label's absence is the filing gate)");
+  expect(r.code === 0 && !r.out.includes("### Basis"), "the design-basis value is citation-free in the CLI (the label's absence is the filing gate)");
   r = await cli(["issue", "--repo", "acme/widget", "--title", "t", "--category", "category:governance", "--type", "type:fix", "--basis", "basis:rulebook", "--remedy", "x", "--cited", "none", "--non-blocking", ...rcaArgs, ...idArgs]);
   expect(r.code === 5 && /--basis basis:rulebook needs --cited to name an AGENTS.md rule or mandate, or a skill/.test(r.err), "issue refuses basis:rulebook that cites no rule (exit 5)");
 
