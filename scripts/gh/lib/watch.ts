@@ -204,6 +204,15 @@ export interface Snap {
   /** Whether native auto-merge is armed on the PR. */
   autoMerge: boolean;
   /**
+   * The PR's merge-queue entry state, lower-case ("queued", "awaiting_checks", "locked",
+   * "mergeable"), or "" when the PR has no entry (or the repository carries no queue). A
+   * non-empty state means the QUEUE is working: the PR is not stalled and the author has
+   * nothing to re-trigger.
+   */
+  queueState: string;
+  /** The entry's position in the queue (0 when there is no entry). */
+  queuePosition: number;
+  /**
    * Every comment and review seen on the PR, and every comment on an issue it closes: the
    * comment id, where it was posted, its author, and the `Agent:`/session of its footer.
    */
@@ -293,7 +302,7 @@ export function classify(s: Snap): VerdictClass {
   return "BLOCK";
 }
 
-function emptySnap(): Snap {
+export function emptySnap(): Snap {
   return {
     isPr: false,
     state: "unknown",
@@ -301,6 +310,8 @@ function emptySnap(): Snap {
     mergeable: "",
     mergeState: "",
     autoMerge: false,
+    queueState: "",
+    queuePosition: 0,
     commentLog: [],
     updatedEpoch: nowEpoch(),
     observedEpoch: nowEpoch(),
@@ -367,6 +378,7 @@ async function snapshotQuery(
       `i${i}: repository(owner: $o${i}, name: $r${i}) {
         pullRequest(number: $n${i}) {
           state merged mergeable mergeStateStatus autoMergeRequest { enabledAt } updatedAt headRefOid
+          mergeQueueEntry { state position }
           comments(last: 10) { nodes { databaseId author { login } body } }
           reviews(last: 10) { nodes { databaseId author { login } body } }
           closingIssuesReferences(first: 10) { nodes { number repository { nameWithOwner }
@@ -387,7 +399,7 @@ async function snapshotQuery(
 }
 
 /** The snapshots of `items` from the merged query data (alias `i<index>` per item). */
-function snapshotsFrom(items: Item[], data: Record<string, any>, opts: ObserveOptions): Map<string, Snap> {
+export function snapshotsFrom(items: Item[], data: Record<string, any>, opts: ObserveOptions): Map<string, Snap> {
   const snaps = new Map<string, Snap>();
   items.forEach((it, i) => {
     const node = data?.[`i${i}`] ?? {};
@@ -401,6 +413,8 @@ function snapshotsFrom(items: Item[], data: Record<string, any>, opts: ObserveOp
       s.mergeable = lower(pr.mergeable);
       s.mergeState = lower(pr.mergeStateStatus);
       s.autoMerge = !!pr.autoMergeRequest;
+      s.queueState = lower(pr.mergeQueueEntry?.state) || "";
+      s.queuePosition = Number(pr.mergeQueueEntry?.position) || 0;
       s.updatedEpoch = toEpoch(pr.updatedAt) || s.updatedEpoch;
       for (const c of pr.comments?.nodes ?? []) s.commentLog.push(seenComment(`#${it.num}`, c));
       for (const r of pr.reviews?.nodes ?? []) if (String(r?.body ?? "").trim()) s.commentLog.push(seenComment(`#${it.num} review`, r));
@@ -497,6 +511,11 @@ const AUTHOR_MERGE_STATES = new Set(["behind", "dirty"]);
 /** Why a PASSed, open PR is not landing ("not-armed" / "armed-<state>"), or "" while it may still land. */
 export function landingState(cur: Snap, opts: { nowEpoch: number; landMin: number }): string {
   if (!cur.isPr || cur.merged || cur.state !== "open" || classify(cur) !== "PASS") return "";
+  // A QUEUE ENTRY IS PROGRESS, NOT A STALL: while the PR sits in a merge queue the queue is
+  // running the required checks on its own head, and GitHub removes the entry itself when they
+  // fail — so a queued PR is never "armed and silent", and the non-queue remedy (an empty
+  // re-trigger commit) would move the head and REMOVE the entry being awaited.
+  if (cur.queueState) return "";
   if (AUTHOR_MERGE_STATES.has(cur.mergeState) || !cur.checkCompletedEpoch) return "";
   // GitHub reports UNKNOWN while it is still computing mergeability: that is no evidence that a
   // mergeable PR is not merging (measured: a BEHIND PR read `merge=unknown` and woke LANDING with
@@ -575,6 +594,7 @@ export function stateSummary(cur: Snap): string {
   const parts = [`state=${state}`, `verdict=${classify(cur)}`];
   if (!cur.merged && cur.state === "open") {
     parts.push(`merge=${cur.mergeState || "unknown"}`, `auto-merge=${cur.autoMerge ? "armed" : "off"}`);
+    if (cur.queueState) parts.push(`queue=${cur.queueState}${cur.queuePosition ? `@${cur.queuePosition}` : ""}`);
     if (cur.failingChecks.length) parts.push(`failing=${cur.failingChecks.join(",")}`);
   }
   return parts.join("  ");
@@ -635,7 +655,10 @@ export function formatWake(
         why === "not-armed"
           ? `PASS but auto-merge never armed after ${opts.landMin}m`
           : `PASS, auto-merge armed and ${why.slice("armed-".length)}, yet not merged after ${opts.landMin}m`;
-      return `LANDING  ${it.key}  ${detail} — push one empty re-trigger commit with the body re-keyed (opencharly/.github#309)${tail}`;
+      // TWO LANDING PATHS, TWO REMEDIES: a queue-enabled repository lands by ENQUEUE, and an
+      // empty re-trigger commit there would move the head and remove any queue entry; only a
+      // repository without the queue takes the empty commit.
+      return `LANDING  ${it.key}  ${detail} — if the repository carries the merge queue ruleset, enqueue the PR (\`enqueuePullRequest\`); otherwise push one empty re-trigger commit with the body re-keyed (opencharly/.github#309)${tail}`;
     }
     case "stall":
       return `STALL    ${it.key}  no progress for ${opts.stallMin}m (open, unmerged) — takeover candidate${tail}`;
