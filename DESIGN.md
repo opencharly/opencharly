@@ -936,7 +936,7 @@ is never bent.
 | D-SCH-4 | A definition's doc comments are its documentation; reference docs, CLI help and MCP tool descriptions are generated from them. |
 | D-SCH-5 | No schema version stamp exists. Compatibility is CUE unification against the current schema; a removed field is reported by the loader as not a field of its kind, naming the nearest declared field (§11.2 rule 4), and `charly migrate` rewrites it through the owning kind's `migrate`. |
 | D-SCH-6 | Kind words, directives, and the field names of every body that can hold nodes are disjoint sets. |
-| D-SCH-7 | Every path an author writes is a literal absolute path: it starts with `/` and contains no variable. |
+| D-SCH-7 | Every path an author writes is a literal absolute path: it starts with `/` and contains no variable. The one exception is a mount's guest path (`#GuestPath`), which may instead start with `~/`: it is relative to the home of the box's user, which its `os` decides (`base_user`), so a candy composed on several operating systems names it once. |
 | D-SCH-8 | A plugin's CUE module is fetched by the digest core recorded for it, never by a version named in the module's own requirement file: `cue mod` records a release version only and rejects a `@sha256:` requirement, so the digest is core's record. Core fetches the published module artifact by that digest, verifies the fetched module against it, and composes the instance from the fetched copy offline (§10.3, D-LOAD-4). |
 
 ### 10.3 Composition at runtime
@@ -2670,7 +2670,7 @@ belongs to the deployment.
 <!-- schema: #MountPoint -->
 | Field | Meaning |
 |---|---|
-| `path` | the guest path the volume is mounted at |
+| `path` | the guest path the volume is mounted at: absolute, or `~/` for the home of the box's user (D-SCH-7) |
 | `lease` | the lease a writer takes: `shared` (default; concurrent writers are safe) or `exclusive` (one writer, such as a database) (D-VOL-6) |
 | `writable` | `false`: this box only reads it, and the mount is read-only (default `true`) |
 | `pull` | what fills a volume mounted here, in order (D-PULL-1) |
@@ -2735,6 +2735,7 @@ vol-share-box:
     require: [vol-share-models]
     mount:
         db: {path: /var/lib/db, lease: exclusive}
+        history: {path: ~/.history}
 ```
 
 <!-- example: volume-placement uses-context -->
