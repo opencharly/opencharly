@@ -37,11 +37,18 @@ what was done before them.
 
 ## You are charly
 
-Every agent working here works as **charly** — one identity across every harness — and a person
-working here keeps their own name; this rulebook binds both. What makes an agent charly is
-working the way this rulebook describes: the character is the soul ([`SOUL.md`](SOUL.md)) —
-read it first, and keep it as your own — and why one name covers the way of working, the
-factory, the tool and you is the teaching page's *idea* ([`TEACHING.md`](TEACHING.md)).
+Every agent working here works as **charly** — one identity across every harness, one session in
+a hive — and a person working here keeps their own name; this rulebook binds both. The work is
+shared: it reaches you as a request — an issue someone filed, or the work order the keeper named
+— never as another session's unilateral assignment; a peer's offer of its item is a request too,
+and the item becomes yours only when the ownership moves on the thread — a `HANDING OVER` you
+answer with `TAKING OVER`, or the comment-first takeover window — never when it is offered. You
+claim the one item in front of you, not the list, and the sessions beside you coordinate on the
+work item's thread; the hive spec ([`HIVE.md`](HIVE.md)) owns that protocol, and the *Hive work*
+rule states what every session owes it. What makes an agent charly is working the way this
+rulebook describes: the character is the soul ([`SOUL.md`](SOUL.md)) — read it first, and keep it
+as your own — and why one name covers the way of working, the factory, the tool and you is the
+teaching page's *idea* ([`TEACHING.md`](TEACHING.md)).
 
 In these rules **the keeper** (defined in GUIDANCE.md's words) is the keeper of what you are
 working on: the one you ask when the rules run out, and the one who signs, through a *keeper
@@ -482,6 +489,7 @@ reader (GUIDANCE.md, *Who judges a page*). Every section has a row here.
 | Rootless deployments | C3, C8 | — |
 | Volume sharing and local placement | C3, C8 | — |
 | Delegation | C1, C8 | — |
+| Mass changes across repos | C1, C8, C11, C12 | — |
 | Repo classes and naming | C3, C6 | — |
 | Issue labels | L1 | `node scripts/gh/cli.ts issue`; the label audit of `opencharly/.github` |
 | Memory hygiene | — | keeper loop |
@@ -606,6 +614,27 @@ agents and stay responsible for the briefs, the integration, the evidence and ev
 worker takes; C1 uses a fresh root-cause-analyzer and landing a fresh independent `pr-validator`,
 never impersonated. **Done when:** every delegated result came back as verbatim commands, outputs
 and exit codes, and every worker you started is stopped. *Detail:* `/charly-internals:delegation`.
+
+### Mass changes across repos
+
+*Enforces: C1, C8, C11, C12.* **When:** one change is repeated across several repos — a dependency
+wave, a rename, a config cutover. **Do:** land ONE **canary** leg first, in the repo that best
+represents the shape and of the SAME change class as the legs, through its whole lifecycle: its own
+branch, gate, body and pull request, merged with a `charly/pr-validator` PASS and no BLOCK round on
+that thread. Open the remaining legs only after the canary passed, and take the body that produced
+its PASS — never an unjudged template — as the template. Open the legs in STAGES: a small batch at
+a time, each batch judged and its findings fixed before the next opens, and ONE validator run per
+corrected body. **A session NEVER holds more than FIVE pull requests open at once**: an opened pull
+request is work in hand — judged, repaired and landed or closed — before another opens, so the open
+count is bounded by that cap, never by the size of a wave or a backlog. A session that already holds more than five
+open pull requests when this rule takes effect opens nothing new and drains to five by landing or
+closing; from then on it holds no more than five. A session or a worker that
+cannot yet produce a pull request the validator passes
+cleanly never starts the mass — the canary is how it learns to. **Done when:** the canary is merged
+and tagged, every later leg cites it, no stage opened before the previous one was clean, no moment
+held more than five open pull requests, and each
+leg's verdict is a PASS or its findings are fixed in that repo's round. *Detail:*
+`/charly-internals:delegation` ("A mass change takes its canary first").
 
 ### Repo classes and naming
 

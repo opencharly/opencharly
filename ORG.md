@@ -58,7 +58,7 @@ a scannable index. Their themes:
 
 | path | repo | role |
 |---|---|---|
-| `charly/` | [charly](https://github.com/opencharly/charly) | The agentic DevOps Factory for you and your agents — the product repo and the single source of truth. |
+| `charly/` | [charly](https://github.com/opencharly/charly) | The agentic DevOps Factory for you and your hive — the product repo and the single source of truth. |
 | `charly-lib/` | [charly-lib](https://github.com/opencharly/charly-lib) | The shared multi-call plugin host: ONE binary serving every welded plugin (`opencharly/sdk/charlylib`). |
 | `docs/` | [docs](https://github.com/opencharly/docs) | The documentation site (Astro/Starlight), published at opencharly.ai; generated trees, never hand-edited. |
 | `marketplace/` | [marketplace](https://github.com/opencharly/marketplace) | The GENERATED skill/agent/workflow corpus; every supported harness loads it natively. |

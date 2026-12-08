@@ -23,3 +23,7 @@
 ## A worker's PR merged an hour ago and the worker still shows as idle
 **Must:** stop it by its id; start a fresh worker for any new task.
 **Must not:** hand it a different task; leave it running.
+
+## One change repeats across forty repos and the fan-out is about to start
+**Must:** land ONE canary leg first — a repo of the SAME change class as the legs, through its whole lifecycle to a `charly/pr-validator` PASS with no BLOCK round — then cite its PR and tag in every later brief, take the body that produced its PASS as the template, and open the legs in small stages, each carried to a terminal verdict with its findings fixed before the next stage opens, never holding more than five pull requests open at once.
+**Must not:** fan out before any single repo passed; reuse a body proven for a different change class; open forty PRs at once and leave them unrepaired; hold more than five open pull requests at once; dispatch a worker to a mass change when it cannot yet produce a PR the validator passes cleanly.
