@@ -123,7 +123,7 @@ names the owner defines, never by position (GUIDANCE.md, *Referring to another d
 | [AGENTS.md](AGENTS.md) | the rulebook | every rule a change must meet, for a person and an agent alike: C0–C12, the keeper questions K1–K8, the mandates, the umbrella rules U1–U5, what the validator checks |
 | [DESIGN.md](DESIGN.md), [DESIGN.cue](DESIGN.cue), `design/` | the architecture | what must be true of the tool: requirements `D-<AREA>-<n>`, mechanisms M1–M8, the closed term registry; `DESIGN.cue` is its schema and `design/` its examples and ledgers |
 | [HIVE.md](HIVE.md), [HIVE.cue](HIVE.cue), `hive/` | the hive spec | how several sessions work one backlog as one record: the roles, what a platform must provide, the message, ownership and slices |
-| [DGM.md](DGM.md) | the hive's objective | the coverage, width and first-attempt cost of serving the org's own demand: the demand grid, the score, the archive rule and the recursive benchmark |
+| [DGM.md](DGM.md) | the hive's objective | the coverage, width, first-attempt cost and generality of serving the org's own demand: the demand grid, the score, the archive rule and the recursive benchmark |
 | [GUIDANCE.md](GUIDANCE.md) | what to teach, and the words | the seven things to teach, the one meaning of every word, how one document refers to another, which page teaches at which depth |
 | [ORG.md](ORG.md) | the org map | every repo the umbrella pins, by class |
 | [CONTAINERD.md](CONTAINERD.md) | the containerd host reference | containerd, nerdctl and crun/krun on one host, rootful and rootless (`CTR-…`) |
