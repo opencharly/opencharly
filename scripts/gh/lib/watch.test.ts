@@ -69,11 +69,44 @@ test("the snapshot carries the entry from the query data", () => {
   assert.equal(s.queuePosition, 1);
 });
 
+test("the snapshot carries the repository's queue configuration", () => {
+  // The ENQUEUE-remedy branch reads these two fields: without the mapping they stay default
+  // (false / "") and the remedy silently degrades to the non-queue one.
+  const data = {
+    i0: {
+      mergeQueue: { configuration: { mergeMethod: "SQUASH" } },
+      pullRequest: {
+        state: "OPEN",
+        merged: false,
+        mergeable: "MERGEABLE",
+        mergeStateStatus: "BEHIND",
+        autoMergeRequest: { enabledAt: "2026-12-08T15:00:00Z" },
+        mergeQueueEntry: null,
+        updatedAt: "2026-12-08T15:00:00Z",
+        headRefOid: "abc",
+        comments: { nodes: [] },
+        reviews: { nodes: [] },
+        closingIssuesReferences: { nodes: [] },
+        commits: { nodes: [] },
+      },
+    },
+  };
+  const items = [{ owner: "opencharly", repo: "opencharly", num: 1, key: "opencharly/opencharly#1" }];
+  const s = snapshotsFrom(items, data, { check: "validate / validate" } as never).get("opencharly/opencharly#1");
+  assert.ok(s, "the snapshot was not built");
+  assert.equal(s.queueEnabled, true);
+  assert.equal(s.queueMethod, "SQUASH");
+  // and the two fields reach the wake through the query → snapshot → formatWake chain
+  const line = formatWake(items[0], "landing", emptySnap(), s, { check: "validate / validate", nowEpoch: 9999, landMin: 5 } as never);
+  assert.match(line, /enqueue the PR/);
+});
+
 test("the shipped observe query selects the queue entry", () => {
   // The mapping above can only ever see a field the query asks for: a snapshot that reads
   // `mergeQueueEntry` from data GitHub was never asked to return is always empty.
   const src = readFileSync(new URL("./watch.ts", import.meta.url), "utf8");
   assert.match(src, /mergeQueueEntry \{ state position \}/, "the observe query must select mergeQueueEntry");
+  assert.match(src, /mergeQueue \{ configuration \{ mergeMethod \} \}/, "the observe query must select the repository's mergeQueue");
 });
 
 function behindSnap() {
