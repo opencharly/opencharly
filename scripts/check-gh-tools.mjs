@@ -1189,8 +1189,7 @@ try {
     "profile --from-doctor maps the hive facts and emits no unlabeled device word",
   );
   // The WRITE path, not only stdout: the file must have exactly HIVE.cue's #CapabilityProfile
-  // shape (`capabilities: [requires: …]`) and read back through the same reader. The hand fix in
-  // 9277a79 is now held by a gate.
+  // shape (`capabilities: [requires: …]`) and read back through the same reader.
   const wrote = join(fakeBin, "written-profile.json");
   r = await cli(["profile", "--from-doctor", "--write", "--profile", wrote], { env: { CHARLY_BIN: fakeCharly } });
   const written = JSON.parse(readFileSync(wrote, "utf8"));
