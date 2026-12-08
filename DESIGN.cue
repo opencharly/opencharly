@@ -79,6 +79,9 @@ _hostPattern: "[a-z0-9]([a-z0-9.-]*[a-z0-9])?"
 #HeaderName:  =~"^[A-Za-z0-9-]+$"
 #FileMode:    =~"^0[0-7]{3}$"
 #AbsPath:     =~"^/[^$]*$" // D-SCH-7: a literal absolute path, no variables
+// D-SCH-7: a guest path — where a mount lands in the box — is a literal absolute path, or relative to
+// the home of the box's user (`~/`), which its `os` decides (`base_user`).
+#GuestPath:   =~"^(/|~/)[^$]*$"
 // D-STORE-13: a host path is a literal absolute path, or relative to a root token or to `~/`.
 #HostPath:    =~"^(/|~/|\\$(CHARLY_(CONFIG|DATA|STATE|CACHE)_HOME|CHARLY_RUNTIME_DIR|XDG_(CONFIG|DATA|STATE|CACHE)_HOME|XDG_RUNTIME_DIR)(/|$))[^$]*$"
 #RelPath:     =~"^[^/$~][^$]*$" & !~"(^|/)\\.\\.(/|$)" // a path under a root, never escaping it
@@ -465,7 +468,7 @@ _reserved: strings.Join(list.Concat([_kindWord, _deploymentKindWord]), "|")
 // box writes it, and how its volume is filled. Which volume it mounts, and where that volume is stored,
 // is the deployment's.
 #MountPoint: {
-	path!:    #AbsPath
+	path!:    #GuestPath
 	lease:    *"shared" | or(_leaseModeWord) // D-VOL-6
 	writable: *true | bool
 	pull?:    [...#Pull] // D-PULL-1
@@ -705,7 +708,7 @@ _leasableWord: [for w, r in _capability if r.lease {w}]
 }
 #LabelStep: or([for _, a in #LabelStepAlt {a}])
 // The declared mount points the artifact carries, read from labels alone (D-CANDY-4).
-#LabelMount: {name!: #Name, path!: #AbsPath, lease?: or(_leaseModeWord), writable?: bool}
+#LabelMount: {name!: #Name, path!: #GuestPath, lease?: or(_leaseModeWord), writable?: bool}
 #Labels: {
 	box!:     #Ref            // the box's identity (D-NEST-4)
 	release?: #Release        // the release of the project it was built from, when it has one
@@ -1047,7 +1050,7 @@ _permissionWord: [for w, _ in _permission {w}]
 // with its own `path`. `name` mounts a top-level volume node; without it the mount realizes an implicit
 // inner node, which `type` and `host` configure.
 #Mount: {
-	path?:     #AbsPath
+	path?:     #GuestPath
 	name?:     #Name | null // null clears an inherited name (§14.5)
 	writable?: bool
 	type?:     or(_volumeBackingWord)
@@ -1082,8 +1085,9 @@ _pullPolicyWord: [for w, _ in _pullPolicy {w}]
 // D-DEF-2: the node form of a default — a partial of the fields a pod or vm writes. A box's, a candy's, a
 // cluster's and a document's `default:` all have this one shape.
 #NodeDefault: {
-	publish?:     {[#Name]: #Publication}
-	mount?:       {[#Name]: #Mount}
+	// §14.5/D-DEF-6: the entry default covers what the map's @covers marking names (S9).
+	publish?:     {[#Name]: #Publication} @covers(provide=endpoint)
+	mount?:       {[#Name]: #Mount} @covers(declare=mount)
 	placement?:   #Placement
 	need?:        #Need
 	use?:         #Use
@@ -1125,8 +1129,8 @@ _pullPolicyWord: [for w, _ in _pullPolicy {w}]
 // are created from a box or a source and publish the endpoints it provides (D-VAL-13).
 #MachineFields: { // D-DEP-1, D-DEP-7: pod and vm share one field set; publishing and mounting belong to them only
 	from!:     #Ref @ref(box, source, pod, vm) // from a pod or vm, it is an instance of that deployment (§17.1)
-	publish?:  {[#Name]: #Publication}
-	mount?:    {[#Name]: #Mount}       // D-VOL-2
+	publish?:  {[#Name]: #Publication} @covers(provide=endpoint) // §14.5/D-DEF-6: its entry default covers the provided endpoints (S9)
+	mount?:    {[#Name]: #Mount}       @covers(declare=mount) // D-VOL-2, §14.5/D-DEF-6: covers the candies' declared mount points
 	placement?: #Placement             // D-DEP-1: where a cluster it is a guest of places it
 	config?:  #Opaque // D-HW-5: what the BOUND driver's plugin understands, which this document never types // S10
 }

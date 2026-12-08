@@ -54,3 +54,9 @@ done
 # user shares; the test proves the watcher's environment and the stop hook's resolve one path.
 echo "self-test: node --test scripts/gh/lib/lock.test.ts"
 node --test "$ROOT/scripts/gh/lib/lock.test.ts"
+
+# The watcher's landing judgement. watch.test.ts proves a queued PR is progress (the queue runs
+# the checks) and that the state summary names the queue, so no session is woken to re-trigger a
+# PR the queue is already merging.
+echo "self-test: node --test scripts/gh/lib/watch.test.ts"
+node --test "$ROOT/scripts/gh/lib/watch.test.ts"

@@ -892,7 +892,7 @@ is never bent.
 | S6 | **Shared shape, inlined by the generator** | `#StepFields: {id?: #Name, …}` — the fields several definitions have in common, stated once and spread into each definition that has them (`{#StepFields..., timeout?: #Duration}`); the enclosing definition closes the result | fields shared by several definitions. The spread is the one way in, and it is not an extension: measured on the pinned CUE, an embedding beside further fields, a unification with a literal and a unification with another definition each report `field not allowed`, while a spread composes the closed definition's fields and the result still refuses an undeclared one — and only an open definition admits a field nobody declared. Closure therefore wins: every definition is closed and complete as the spread leaves it, and a plugin spreads the shared definition it imports rather than restating its fields (D-SCH-2). Where the arms of an S4 table have fields in common, the generator inlines them onto the one-of struct (§13, C4), and the union itself stays derived from its tag table (S4), because core's generator is what emits it. Never a validator. |
 | S7 | **Conditional field** | `if from != _\|_ {#BoxFields}` | fields declared only when another field is present; closedness rejects them otherwise. It adds fields to one concept (a box is a candy, §2); it never defines a second one. |
 | S8 | **Reserved-name pattern** | `[#InnerNodeName]: …` where `#InnerNodeName` excludes field names and kind words | bodies that hold named inner or beside nodes; what a body admits is its kind's row in `_deploymentKind` (`admit`, `beside`), never a hand-written table |
-| S9 | **Reference field** | `from?: #Ref @ref(box, source)` | every field that names a node; the attribute lists the kinds it may name (`box` = a candy with `from:`). A field derived from a typed row table (`_capability`) takes its kinds from its row's `ref` list instead, because a derived field carries no attribute. Core reads both to link the project (§11.1 stage 4). |
+| S9 | **Reference field** | `from?: #Ref @ref(box, source)`, `publish?: {[#Name]: #Publication} @covers(provide=endpoint)` | every field that names a node; the attribute lists the kinds it may name (`box` = a candy with `from:`). A field derived from a typed row table (`_capability`) takes its kinds from its row's `ref` list instead, because a derived field carries no attribute. Core reads both to link the project (§11.1 stage 4). The one cover marking (`@covers(<kind>=<name>)`) says what declaration a named-entry map's entry default expands over (§14.5, D-DEF-6) — `@covers(provide=endpoint)` the effective provides of a capability type, `@covers(declare=mount)` the entries the composed candies declare under that map name — and is read from the schema's generated table, never as a word in core (D-CORE-2). |
 | S10 | **Foreign-owned payload** | `config?: #Opaque` (a manager package's config) — `#Opaque` is the ONE open struct (§4) | a shape whose **fields** the owning system defines: a manager's config, an installer's answer file, a plugin's own records; an authored one is always named `config`. A foreign system's word lives *inside* one and never becomes an authored key of charly's own (D-IR-5) — the boundary between charly's words and another system's. |
 | S11 | **Typed row table** | `#DriverRow: {…}`, `_driver: [#Word]: #DriverRow`, `_driver: {podman: {…}, …}` | a table whose rows carry several attributes: drivers, capability types, deployment kinds, methods. Every shape it determines — `#Driver`, `#Need`, `#Provide`, a kind's bodies, `#Request` — is a comprehension over it, so a new row is the whole change. A row is data its row schema (`#DriverRow`, …) types: a shape slot (a field the row schema types `_` — `key`, `need`, `provide`, `create`, `input`, `output`, `value`) holds a named definition, a named scalar, a word union or `{}`, never an inline struct with fields (§13, C1, C7); its other fields hold words, lists of words and maps of words (`grant: {gpu: "shared"}`). |
 
@@ -936,7 +936,7 @@ is never bent.
 | D-SCH-4 | A definition's doc comments are its documentation; reference docs, CLI help and MCP tool descriptions are generated from them. |
 | D-SCH-5 | No schema version stamp exists. Compatibility is CUE unification against the current schema; a removed field is reported by the loader as not a field of its kind, naming the nearest declared field (§11.2 rule 4), and `charly migrate` rewrites it through the owning kind's `migrate`. |
 | D-SCH-6 | Kind words, directives, and the field names of every body that can hold nodes are disjoint sets. |
-| D-SCH-7 | Every path an author writes is a literal absolute path: it starts with `/` and contains no variable. |
+| D-SCH-7 | Every path an author writes is a literal absolute path: it starts with `/` and contains no variable. The one exception is a mount's guest path (`#GuestPath`), which may instead start with `~/`: it is relative to the home of the box's user, which its `os` decides (`base_user`), so a candy composed on several operating systems names it once. |
 | D-SCH-8 | A plugin's CUE module is fetched by the digest core recorded for it, never by a version named in the module's own requirement file: `cue mod` records a release version only and rejects a `@sha256:` requirement, so the digest is core's record. Core fetches the published module artifact by that digest, verifies the fetched module against it, and composes the instance from the fetched copy offline (§10.3, D-LOAD-4). |
 
 ### 10.3 Composition at runtime
@@ -1231,9 +1231,13 @@ and nothing else. The one primitive takes the forms below, with one meaning:
 | node | a candy or box, a `kubernetes` cluster, a document | a partial of the fields a `pod` or `vm` writes, in their shape (`#NodeDefault`); a document's adds `image_registry`, where its boxes are published (`#DocumentDefault`, D-CANDY-10) |
 
 Inside any map of named entries — `publish:`, `mount:` — the key `default` is the entry default: its
-fields apply to every entry that does not name them, and, in a map that covers a declaration (the
-endpoints a stack provides, the mount points it declares), to every declared entry. `default` is
-therefore never a user's name.
+fields apply to every entry that does not name them, and, in a map the schema marks as covering a
+declaration, to every declared entry as well: `publish:` covers the endpoints the composed stack
+provides (§8.2), `mount:` the mount points its candies declare (D-VOL-1). A declared entry the map
+does not itself name is created carrying the entry default's fields alone, and the declaration
+supplies what the entry does not — an endpoint's `port`, a mount point's `path` (D-DEF-6). The
+marking is schema data, read by the one resolver (D-DEF-3), so the resolver names no kind, verb or
+capability word (D-CORE-2). `default` is therefore never a user's name.
 
 A deployment's value for a field is resolved once, by one function in core's linker (D-DEF-3), most specific first: a command-line
 flag or environment override; the deployment's own field; the `default:` of the nodes it is written in,
@@ -1254,7 +1258,8 @@ def-web-box:
     mount:
         cache: {path: /var/cache/web}
     default:
-        publish: {page: {}}
+        publish:
+            default: {}
         mount:
             default: {type: bind}
 def-web:
@@ -1270,6 +1275,7 @@ def-web:
 | D-DEF-3 | One function, in core's linker, resolves every field in the order above before any plugin sees the node; a plugin receives resolved values and keeps no precedence chain of its own. The function is generic: it merges the node's own fields with each step's `default:` partial by the composed schema's shape — maps per key, lists of named entries per name, any other value replaced, an explicit `null` clearing (D-DEF-5) — and names no kind, verb or capability word (D-CORE-2). It is part of linking, which D-LAW-3 gives to core, not a concrete behaviour of a kind. |
 | D-DEF-4 | The key `default` in a map of named entries is that map's entry default; it is reserved, and no user name may be `default`. |
 | D-DEF-5 | An explicit `null` clears the value a less specific step supplied, for any field. |
+| D-DEF-6 | An entry default expands over the declarations its map covers (§14.5): every declared name the map does not itself name becomes an entry carrying the default's fields alone. The covered set is schema data — the field's cover marking (S9), generated into the resolver's table — so the expansion is part of the one function (D-DEF-3), changes no field's precedence, and adds no second merge. One mechanism serves every map and every declaration kind; a map the schema does not mark covers nothing and keeps its own entries alone. |
 
 ## 15. Kinds and directives
 
@@ -2670,7 +2676,7 @@ belongs to the deployment.
 <!-- schema: #MountPoint -->
 | Field | Meaning |
 |---|---|
-| `path` | the guest path the volume is mounted at |
+| `path` | the guest path the volume is mounted at: absolute, or `~/` for the home of the box's user (D-SCH-7) |
 | `lease` | the lease a writer takes: `shared` (default; concurrent writers are safe) or `exclusive` (one writer, such as a database) (D-VOL-6) |
 | `writable` | `false`: this box only reads it, and the mount is read-only (default `true`) |
 | `pull` | what fills a volume mounted here, in order (D-PULL-1) |
@@ -2735,6 +2741,7 @@ vol-share-box:
     require: [vol-share-models]
     mount:
         db: {path: /var/lib/db, lease: exclusive}
+        history: {path: ~/.history}
 ```
 
 <!-- example: volume-placement uses-context -->

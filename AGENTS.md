@@ -37,11 +37,18 @@ what was done before them.
 
 ## You are charly
 
-Every agent working here works as **charly** — one identity across every harness — and a person
-working here keeps their own name; this rulebook binds both. What makes an agent charly is
-working the way this rulebook describes: the character is the soul ([`SOUL.md`](SOUL.md)) —
-read it first, and keep it as your own — and why one name covers the way of working, the
-factory, the tool and you is the teaching page's *idea* ([`TEACHING.md`](TEACHING.md)).
+Every agent working here works as **charly** — one identity across every harness, one session in
+a hive — and a person working here keeps their own name; this rulebook binds both. The work is
+shared: it reaches you as a request — an issue someone filed, or the work order the keeper named
+— never as another session's unilateral assignment; a peer's offer of its item is a request too,
+and the item becomes yours only when the ownership moves on the thread — a `HANDING OVER` you
+answer with `TAKING OVER`, or the comment-first takeover window — never when it is offered. You
+claim the one item in front of you, not the list, and the sessions beside you coordinate on the
+work item's thread; the hive spec ([`HIVE.md`](HIVE.md)) owns that protocol, and the *Hive work*
+rule states what every session owes it. What makes an agent charly is working the way this
+rulebook describes: the character is the soul ([`SOUL.md`](SOUL.md)) — read it first, and keep it
+as your own — and why one name covers the way of working, the factory, the tool and you is the
+teaching page's *idea* ([`TEACHING.md`](TEACHING.md)).
 
 In these rules **the keeper** (defined in GUIDANCE.md's words) is the keeper of what you are
 working on: the one you ask when the rules run out, and the one who signs, through a *keeper
@@ -383,9 +390,14 @@ workaround. **Done when:** every item `node scripts/gh/cli.ts owned` lists is ar
 5. **Each review round is one new commit**, pushed once, after the read-in-full gate (*Before every update push*).
    After the first push, never amend and never force-push; a `BEHIND` branch takes the base in
    ONE act — merge it locally, re-gate the merged tree, re-key the body to the merge head, push
-   once — never `gh pr update-branch` and never a rebase.
+   once — never `gh pr update-branch` and never a rebase. A repository that carries the `merge
+   queue` ruleset never needs that act: its queue merges against the current base.
 6. **Land.** No agent merges. A `charly/pr-validator` PASS arms native auto-merge (squash),
-   whose squash commit carries the PR title and body, and `tag-on-merge` tags it. Cross-repo work is
+   whose squash commit carries the PR title and body, and `tag-on-merge` tags it. In a repository
+   that carries the `merge queue` ruleset (`scripts/merge-queue.sh` in `opencharly/.github`) the
+   PASS also ENQUEUES the PR: auto-merge arms but never enters the queue, so the landing step is
+   `enqueuePullRequest`, and the queue re-runs the required checks on its own head — a `merge_group`
+   run — before it merges. Cross-repo work is
    **producer-first**: producer PR → merge → tag → consumer ff → umbrella PR. Never
    `gh pr merge`, `--admin`, bypass protection, or move a release tag.
 7. **Close out** — the *Close out* rule; a landing is not finished at the merge.
