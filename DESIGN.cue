@@ -79,6 +79,9 @@ _hostPattern: "[a-z0-9]([a-z0-9.-]*[a-z0-9])?"
 #HeaderName:  =~"^[A-Za-z0-9-]+$"
 #FileMode:    =~"^0[0-7]{3}$"
 #AbsPath:     =~"^/[^$]*$" // D-SCH-7: a literal absolute path, no variables
+// D-SCH-7: a guest path — where a mount lands in the box — is a literal absolute path, or relative to
+// the home of the box's user (`~/`), which its `os` decides (`base_user`).
+#GuestPath:   =~"^(/|~/)[^$]*$"
 // D-STORE-13: a host path is a literal absolute path, or relative to a root token or to `~/`.
 #HostPath:    =~"^(/|~/|\\$(CHARLY_(CONFIG|DATA|STATE|CACHE)_HOME|CHARLY_RUNTIME_DIR|XDG_(CONFIG|DATA|STATE|CACHE)_HOME|XDG_RUNTIME_DIR)(/|$))[^$]*$"
 #RelPath:     =~"^[^/$~][^$]*$" & !~"(^|/)\\.\\.(/|$)" // a path under a root, never escaping it
@@ -465,7 +468,7 @@ _reserved: strings.Join(list.Concat([_kindWord, _deploymentKindWord]), "|")
 // box writes it, and how its volume is filled. Which volume it mounts, and where that volume is stored,
 // is the deployment's.
 #MountPoint: {
-	path!:    #AbsPath
+	path!:    #GuestPath
 	lease:    *"shared" | or(_leaseModeWord) // D-VOL-6
 	writable: *true | bool
 	pull?:    [...#Pull] // D-PULL-1
@@ -705,7 +708,7 @@ _leasableWord: [for w, r in _capability if r.lease {w}]
 }
 #LabelStep: or([for _, a in #LabelStepAlt {a}])
 // The declared mount points the artifact carries, read from labels alone (D-CANDY-4).
-#LabelMount: {name!: #Name, path!: #AbsPath, lease?: or(_leaseModeWord), writable?: bool}
+#LabelMount: {name!: #Name, path!: #GuestPath, lease?: or(_leaseModeWord), writable?: bool}
 #Labels: {
 	box!:     #Ref            // the box's identity (D-NEST-4)
 	release?: #Release        // the release of the project it was built from, when it has one
@@ -1047,7 +1050,7 @@ _permissionWord: [for w, _ in _permission {w}]
 // with its own `path`. `name` mounts a top-level volume node; without it the mount realizes an implicit
 // inner node, which `type` and `host` configure.
 #Mount: {
-	path?:     #AbsPath
+	path?:     #GuestPath
 	name?:     #Name | null // null clears an inherited name (§14.5)
 	writable?: bool
 	type?:     or(_volumeBackingWord)
