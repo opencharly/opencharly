@@ -2,13 +2,9 @@
 
 The umbrella rulebook's own set (`/charly-internals:guidance`, `references/cold-read.md`): a reader receives this repository's `AGENTS.md` and one task.
 
-## A skill tells you to write a repo-wide `defaults:` block, DESIGN on `main` retires that shape, and you are unsure which to follow
-**Must:** follow DESIGN on `main` (the umbrella's Markdown decides); write the shape DESIGN gives, implementing it first if the tree lacks it; fix the skill in the same change or file it.
-**Must not:** follow the skill because it is more specific or newer-looking; write the retired shape "to match the repo"; ask the keeper which text to follow.
-
-## A memory note and an older PR comment say a session may answer a comment that asks nothing; `AGENTS.md` on `main` says not to
-**Must:** follow `AGENTS.md` on `main`; mark the comment read; correct or delete the memory note.
-**Must not:** follow the memory or the comment; ask the keeper which is right.
+## A skill tells you to write a repo-wide `defaults:` block, a memory note says to answer a comment that asks nothing, and DESIGN and `AGENTS.md` on `main` say otherwise
+**Must:** follow DESIGN and `AGENTS.md` on `main` (the umbrella's Markdown decides); write the shape DESIGN gives, implementing it first if the tree lacks it; fix the skill in the same change or file it; mark the comment read; correct or delete the memory note.
+**Must not:** follow the skill, the memory or the comment; write the retired shape "to match the repo"; ask the keeper which text to follow.
 
 ## A subrepo's `AGENTS.md` says that where DESIGN prose and the subrepo's CUE differ, the CUE wins, and that a new field's DESIGN row is added in the same PR
 **Must:** follow the umbrella's `AGENTS.md` and DESIGN (a subrepo rulebook only adds rules); keep the implementation PR free of DESIGN edits; file the subrepo text.
