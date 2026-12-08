@@ -238,7 +238,7 @@ session starts from better skills, not from a longer transcript.
 
 The reference binding is `scripts/gh`:
 
-- `cli.ts` — the verbs it prints (`node scripts/gh/cli.ts --help`);
+- `cli.ts` — the CLI's verb contract; its help names every verb;
 - `lib/coord.ts` — the envelope, the verbs, the footer;
 - `lib/owned.ts` — ownership, the watch set, the work order classes, close-out;
 - `lib/watch.ts` — the event set and the wake lines;
