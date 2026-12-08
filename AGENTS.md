@@ -390,9 +390,14 @@ workaround. **Done when:** every item `node scripts/gh/cli.ts owned` lists is ar
 5. **Each review round is one new commit**, pushed once, after the read-in-full gate (*Before every update push*).
    After the first push, never amend and never force-push; a `BEHIND` branch takes the base in
    ONE act — merge it locally, re-gate the merged tree, re-key the body to the merge head, push
-   once — never `gh pr update-branch` and never a rebase.
+   once — never `gh pr update-branch` and never a rebase. A repository that carries the `merge
+   queue` ruleset never needs that act: its queue merges against the current base.
 6. **Land.** No agent merges. A `charly/pr-validator` PASS arms native auto-merge (squash),
-   whose squash commit carries the PR title and body, and `tag-on-merge` tags it. Cross-repo work is
+   whose squash commit carries the PR title and body, and `tag-on-merge` tags it. In a repository
+   that carries the `merge queue` ruleset (`scripts/merge-queue.sh` in `opencharly/.github`) the
+   PASS also ENQUEUES the PR: auto-merge arms but never enters the queue, so the landing step is
+   `enqueuePullRequest`, and the queue re-runs the required checks on its own head — a `merge_group`
+   run — before it merges. Cross-repo work is
    **producer-first**: producer PR → merge → tag → consumer ff → umbrella PR. Never
    `gh pr merge`, `--admin`, bypass protection, or move a release tag.
 7. **Close out** — the *Close out* rule; a landing is not finished at the merge.
