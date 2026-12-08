@@ -48,6 +48,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { LIVE_MERGED_LINE, LIVE_MERGED_PR, hasGithubCredential, judgeLiveCall } from "./lib/live-github.mjs";
 import { useTempRoot } from "./lib/temp-root.mjs";
+import { readProfile } from "./gh/lib/requires.ts";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const argv = process.argv.slice(2);
@@ -1186,6 +1187,24 @@ try {
       caps.includes("requires:kvm") && caps.includes("requires:podman") && caps.includes("requires:libvirt") &&
       caps.includes("requires:vm") && caps.includes("requires:local") && !caps.includes("requires:fuse"),
     "profile --from-doctor maps the hive facts and emits no unlabeled device word",
+  );
+  // The WRITE path, not only stdout: the file must have exactly HIVE.cue's #CapabilityProfile
+  // shape (`capabilities: [requires: …]`) and read back through the same reader. The hand fix in
+  // 9277a79 is now held by a gate.
+  const wrote = join(fakeBin, "written-profile.json");
+  r = await cli(["profile", "--from-doctor", "--write", "--profile", wrote], { env: { CHARLY_BIN: fakeCharly } });
+  const written = JSON.parse(readFileSync(wrote, "utf8"));
+  expect(
+    r.code === 0 &&
+      Object.keys(written).join(",") === "capabilities" &&
+      Array.isArray(written.capabilities) &&
+      written.capabilities.includes("requires:distro-fedora") &&
+      written.capabilities.every((c) => c.startsWith("requires:")),
+    "profile --write writes exactly the #CapabilityProfile shape (capabilities: [requires: …])",
+  );
+  expect(
+    readProfile(wrote).join(",") === written.capabilities.join(","),
+    "readProfile reads back the file writeProfile wrote",
   );
   const amdOnly = join(fakeBin, "amd-only.json");
   writeFileSync(amdOnly, JSON.stringify({ capabilities: ["requires:amd64"] }));
