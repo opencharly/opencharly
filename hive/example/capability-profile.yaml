@@ -1,4 +1,4 @@
-labels:
+capabilities:
   - "requires:amd64"
   - "requires:distro-fedora"
   - "requires:gpu-nvidia"

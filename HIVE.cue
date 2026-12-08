@@ -102,7 +102,7 @@ _workState: {open: {}, closed: {}}
 // #CapabilityProfile is what a session declares it can prove on its own host: the requires:
 // values it holds, from `charly doctor --json` or an explicit list.
 #CapabilityProfile: {
-	labels: [...#Label]
+	capabilities: [...#Label]
 }
 
 // The work order classes, in the implementation's own values; the CLI prints them upper-case.
