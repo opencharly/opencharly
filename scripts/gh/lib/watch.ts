@@ -541,13 +541,16 @@ export function landingState(cur: Snap, opts: { nowEpoch: number; landMin: numbe
 /** The merge-state change between `seed` and `cur` that needs the author, or "". */
 export function mergeChange(seed: Snap, cur: Snap): string {
   if (!cur.isPr || cur.merged || cur.state !== "open") return "";
+  // A DISARMED REQUEST IS ALWAYS THE AUTHOR'S: the check runs FIRST, because a disarmed request
+  // on a queue-enabled repository is exactly the state that needs a look (the queue will not
+  // merge an unarmed entry) — suppressing a BEHIND wake must never swallow it.
+  if (seed.autoMerge && !cur.autoMerge) return "auto-merge-disarmed";
   // A BEHIND HEAD ON A QUEUE-ENABLED REPOSITORY IS NOT THE AUTHOR'S ACT: the queue merges the
   // entry against the current base and re-runs the checks on its own head, so the catch-up
   // (which would move the head) is exactly what a queue entry must not get. A conflict still
-  // needs the author, and a disarmed request still needs a look.
+  // needs the author.
   if (cur.mergeState === "behind" && cur.queueEnabled) return "";
   if (AUTHOR_MERGE_STATES.has(cur.mergeState) && cur.mergeState !== seed.mergeState) return cur.mergeState;
-  if (seed.autoMerge && !cur.autoMerge) return "auto-merge-disarmed";
   return "";
 }
 

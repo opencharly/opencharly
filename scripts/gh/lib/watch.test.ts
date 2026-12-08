@@ -138,6 +138,16 @@ test("a conflict or a disarmed request still needs the author on a queue-enabled
   assert.equal(mergeChange(seed, disarmed), "auto-merge-disarmed");
 });
 
+test("a disarmed request on a queue-enabled repository still wakes, even BEHIND", () => {
+  // The disarm check runs before the BEHIND suppression: the queue will not merge an unarmed
+  // entry, so a disarmed request is the author's act whatever the merge state says.
+  const cur = behindSnap();
+  cur.queueEnabled = true;
+  cur.autoMerge = false;
+  const seed = passSnap();
+  assert.equal(mergeChange(seed, cur), "auto-merge-disarmed");
+});
+
 test("the LANDING remedy is the enqueue where the repository has a queue", () => {
   const item = { owner: "opencharly", repo: "opencharly", num: 1, key: "opencharly/opencharly#1" };
   const opts = { check: "validate / validate", nowEpoch: 3000, landMin: 5 } as never;
