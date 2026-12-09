@@ -390,7 +390,7 @@ _reserved: strings.Join(list.Concat([_kindWord, _deploymentKindWord]), "|")
 	repo: {repo!: #Repo, #PinFields...}
 	path: {path!: #Text}
 }
-#RepositoryRef: or([#RepositoryRefAlt.repo, #RepositoryRefAlt.path, #AuthoredRepositoryRef])
+#RepositoryRef: or([or([for _, a in #RepositoryRefAlt {a}]), #AuthoredRepositoryRef])
 
 
 // ════ M1 — content: what a candy installs; an `os_override` overrides the same shape ════
