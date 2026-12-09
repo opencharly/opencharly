@@ -587,9 +587,11 @@ of the tree, and the guidance skill's review passes. *Detail:* `/charly-internal
 ### Hard Cutover by Default
 
 *Enforces: C1, C6, C11.* **When:** a change replaces, renames or reshapes anything. **Do:** finish
-the whole cutover — every in-scope occurrence and every sibling with the same mechanism, as the
-largest coherent scope one gate can honestly prove — with code, tests, schemas, generated
-artifacts and docs moving together. *Detail:* `/charly-internals:cutover-policy`.
+the whole cutover — every in-scope occurrence and every sibling with the same mechanism — with
+code, tests, schemas, generated artifacts and docs moving together. A cutover larger than one pull
+request is split into issues the hive works in parallel, one per coherent slice, each slice a
+complete cutover of what its issue names: size is never a reason for a half, and a surface is never
+carved into halves. *Detail:* `/charly-internals:cutover-policy`.
 
 ### Schema Driven Design (SDD)
 
