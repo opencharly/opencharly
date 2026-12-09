@@ -2807,22 +2807,10 @@ readiness (D-LAW-5).
 ```yaml
 repo: example/lab
 import:
-    arch:
-        repo: opencharly/arch
-        release: v2026.276.1200
-        digest: sha256:2d44107f8e9d0c1b2a3f4e5d6c7b8a9f0e1d2c3b4a5f6e7d8c9b0a1f2e3d4c56
-    devtool:
-        repo: opencharly/devtool
-        release: v2026.276.1200
-        digest: sha256:4f1c9e2a3b4c5d6e7f8a9b0c1d2e3f4a5b6c7d8e9f0a1b2c3d4e5f6a7b8c9d0e
-    charly:
-        repo: opencharly/charly
-        release: v2026.276.1200
-        digest: sha256:0c9e12a3b4c5d6e7f8091a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d5e6f
-    cachyos:
-        repo: opencharly/cachyos
-        release: v2026.276.1200
-        digest: sha256:7e3b5c9d1f2a4b6c8d0e2f4a6b8c0d2e4f6a8b0c2d4e6f8a0b2c4d6e8f0a2b4c
+    arch: '@github.com/opencharly/arch:v2026.276.1200'
+    devtool: '@github.com/opencharly/devtool:v2026.276.1200'
+    charly: '@github.com/opencharly/charly:v2026.276.1200'
+    cachyos: '@github.com/opencharly/cachyos:v2026.276.1200'
     demo:
         path: ../demo
 ```

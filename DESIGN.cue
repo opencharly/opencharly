@@ -381,13 +381,16 @@ _reserved: strings.Join(list.Concat([_kindWord, _deploymentKindWord]), "|")
 	[#TopName]: #Node
 }
 
-// D-REF-3: a released repository pinned by release and digest, or a local path.
+// D-REF-3: a released repository pinned by release and digest, or a local path. An `import:`
+// value and a pin write the manifest string (`@github.com/<owner>/<name>:<tag>`), parsed by core
+// into {repo, release, digest} with the tag resolved to its verified tree digest (D-VAL-24).
+#AuthoredRepositoryRef: =~"^@github\\.com/[A-Za-z0-9-]+/[A-Za-z0-9_.-]+:[A-Za-z0-9._/-]+$"
 #PinFields: {release!: #Release, digest!: #Digest}
 #RepositoryRefAlt: {
 	repo: {repo!: #Repo, #PinFields...}
 	path: {path!: #Text}
 }
-#RepositoryRef: or([for _, a in #RepositoryRefAlt {a}])
+#RepositoryRef: or([#RepositoryRefAlt.repo, #RepositoryRefAlt.path, #AuthoredRepositoryRef])
 
 
 // ════ M1 — content: what a candy installs; an `os_override` overrides the same shape ════
