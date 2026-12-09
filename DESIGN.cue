@@ -94,7 +94,7 @@ _hostPattern: "[a-z0-9]([a-z0-9.-]*[a-z0-9])?"
 #Package:        #OsPackage | #ManagerLocator
 
 // Lists of references and of plain values (S5): unique items.
-#RefSet:  [...#Ref] & list.UniqueItems()
+#RefSet:  [...(#Ref | #AuthoredRepositoryRef)] & list.UniqueItems() // D-REF-3: a pin may be authored as the manifest string
 #NameSet: [...#Name] & list.UniqueItems()
 #TextSet: [...#Text] & list.UniqueItems()
 #RepoSet: [...#Repo] & list.UniqueItems()
