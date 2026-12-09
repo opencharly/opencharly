@@ -17,4 +17,4 @@ web-copy:
   from: web-src
   package: [curl]
 import:
-  arch: {repo: opencharly/arch, release: v2026.276.1200, digest: "sha256:2d44107f8e9d0c1b2a3f4e5d6c7b8a9f0e1d2c3b4a5f6e7d8c9b0a1f2e3d4c56"}
+  arch: '@github.com/opencharly/arch:v2026.276.1200'

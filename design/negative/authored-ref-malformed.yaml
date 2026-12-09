@@ -1,0 +1,5 @@
+# rule: D-REF-3
+# expect: in empty disjunction
+repo: example/lab
+import:
+    arch: '@github.com/opencharly/arch'

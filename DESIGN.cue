@@ -94,7 +94,7 @@ _hostPattern: "[a-z0-9]([a-z0-9.-]*[a-z0-9])?"
 #Package:        #OsPackage | #ManagerLocator
 
 // Lists of references and of plain values (S5): unique items.
-#RefSet:  [...#Ref] & list.UniqueItems()
+#RefSet:  [...(#Ref | #AuthoredRepositoryRef)] & list.UniqueItems() // D-REF-3: a pin may be authored as the manifest string
 #NameSet: [...#Name] & list.UniqueItems()
 #TextSet: [...#Text] & list.UniqueItems()
 #RepoSet: [...#Repo] & list.UniqueItems()
@@ -369,8 +369,8 @@ _reserved: strings.Join(list.Concat([_kindWord, _deploymentKindWord]), "|")
 // document (§12.4).
 #Document: {
 	repo?:     #Repo
-	plugin?:   {[#Name]: #RepositoryRef} // D-PLUG-4
-	import?:   {[#Namespace]: #RepositoryRef}
+	plugin?:   {[#Name]: #PluginRef} // D-PLUG-4
+	import?:   {[#Namespace]: #ImportRef}
 	discover?: #TextSet
 	default?:  #DocumentDefault // the document's step of the defaults chain (§14.5)
 	driver?:          #Driver
@@ -381,13 +381,18 @@ _reserved: strings.Join(list.Concat([_kindWord, _deploymentKindWord]), "|")
 	[#TopName]: #Node
 }
 
-// D-REF-3: a released repository pinned by release and digest, or a local path.
+// D-REF-3: a released repository pinned by release and digest, or a local path. An `import:`
+// value and a pin write the manifest string (`@github.com/<owner>/<name>:<tag>`), parsed by core
+// into {repo, release, digest} with the tag resolved to its verified tree digest (D-VAL-24).
+#AuthoredRepositoryRef: =~"^@github\\.com/[A-Za-z0-9-]+/[A-Za-z0-9_.-]+:[A-Za-z0-9._/-]+$"
 #PinFields: {release!: #Release, digest!: #Digest}
-#RepositoryRefAlt: {
-	repo: {repo!: #Repo, #PinFields...}
-	path: {path!: #Text}
-}
-#RepositoryRef: or([for _, a in #RepositoryRefAlt {a}])
+// D-REF-3: an `import:` value is authored as the manifest string for a GitHub repository, as the
+// map for a repository on any other host (whose `host/owner/name` form the string cannot carry),
+// or as a path — one authored surface per import.
+#ForeignRepo: =~"^[a-z0-9-]+\\.[a-z0-9.-]+/[A-Za-z0-9-]+/[A-Za-z0-9_.-]+$" & !~"^github\\.com/"
+#ForeignImportRef: {repo!: #ForeignRepo, #PinFields...}
+#ImportRef: or([#AuthoredRepositoryRef, #ForeignImportRef, {path!: #Text}])
+#PluginRef: {repo!: #Repo, #PinFields...}
 
 
 // ════ M1 — content: what a candy installs; an `os_override` overrides the same shape ════
