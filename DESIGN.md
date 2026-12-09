@@ -1060,6 +1060,7 @@ owner's tests.
 | D-VAL-22 | A source whose `oci` repository — its reference without tag or digest — is the published repository of a box of the load (D-CANDY-10) is an error naming the source and the box: a box's own image is built from its recipe, never pulled back through a source (D-SRC-3). `rules.cue` proves it against the `image_registry` of the document's own `default:`; core checks it again at load against the effective value, when the local document overrides it. | build plugin | `rules.cue` |
 | D-VAL-23 | A node that declares `packaging` declares nothing else but its `description`: it holds the metadata of charly's own packages and installs nothing (D-CANDY-11). | operations plugin | `rules.cue` |
 | D-VAL-24 | The authored manifest string `'@github.com/<owner>/<name>:<tag>'` in an `import:` value for a GitHub repository or a `candy:` or `require:` pin parses to `{repo: <owner>/<name>, release: <tag>, digest: <the tag's verified tree digest>}`; a malformed string is rejected with an error naming it. | core | — |
+
 The other requirements that need the whole load are stated where their concept lives and checked
 by core: a name defined twice (§11.2 rule 2), an undeclared or unused plugin word (D-PLUG-4,
 D-PLUG-6), a registry key with two owners (D-ROLE-4), and a non-first-party kind without its
