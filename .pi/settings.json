@@ -7,7 +7,7 @@
     "./extensions/subagent.ts"
   ],
   "packages": [
-    "git:github.com/opencharly/marketplace@v2026.342.1900"
+    "git:github.com/opencharly/marketplace@v2026.343.1955"
   ],
   "theme": "dark",
   "compaction": {
