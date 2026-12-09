@@ -292,10 +292,16 @@ list allows it.
 - **C10 — Binary equals source.** **When:** any run that proves a change. **Do:** use the
   worktree-local, CalVer-stamped build, never a shared install. *Detail:* `charly/AGENTS.md`.
 - **C11 — Fresh disposable proof.** **When:** before every push. **Do:** run the gate
-  `/charly-check:check` selects for the change class on the committed tree you will push; a runtime
+  `/charly-check:check` selects for the change class on the committed tree you will push, and run it
+  over the repository's **own CI surface** — every module and every job that repository's workflow
+  runs, never only the module the change edits: a multi-module repository (a `tools/` tree beside the
+  root module, a fixture or testdata module with its own `go.mod`) fails its own workflow while a
+  root-only test run is green, and because only the org validator is a required check, that red is
+  caught no earlier than the push. Run what the workflow runs, or the repository's one command for
+  it (in `charly`, `charly task mods-tidy`'s check, which sweeps the `tools/*` modules); a runtime
   change also needs a fresh rebuild and a live `charly check run` on every affected
   `disposable: true` target. **Done when:** that gate passed with zero warnings. No change class is
-  exempt. *Detail:* `/charly-check:check`.
+  exempt. *Detail:* `/charly-check:check`, `/charly-internals:go`.
 - **C12 — Preserve user work and Git safety.** **When:** before any git action. **Do:** run
   `git status` first; never overwrite another session's work. No destructive reset/checkout,
   force-push, history rewrite, hook bypass (`--no-verify`, `core.hooksPath`), or direct push to
@@ -384,7 +390,8 @@ workaround. **Done when:** every item `node scripts/gh/cli.ts owned` lists is ar
 2. **Commit locally, freely.** Before the first push a local commit may carry any honest
    tier, and amending it is fine.
 3. **Gate the committed tree.** Run the change-class C11 gate on exactly the commit you will
-   push: zero warnings, every C1 finding fixed or filed.
+   push: zero warnings, every C1 finding fixed or filed — over the repository's own CI surface, not
+   only the module the change touches (C11).
 4. **The first push opens a ready PR.** Write the WHOLE body before the push, with the tier
    the commit earned. No draft PRs; never push at `syntax check only` or `theoretical
    suggestion`.
