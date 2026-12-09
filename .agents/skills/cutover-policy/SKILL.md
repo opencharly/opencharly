@@ -113,6 +113,12 @@ yours.
    requires one; it cannot waive C11's zero-warnings requirement, and a class the rulebook does
    not define is not a class. Fix the tree, or restructure the import so one side is green
    first.
+5. **Find why the cycle exists at all.** It usually exists for a TEST: repo A imports repo B
+   only so one bed can render B's box — and B imports A because that is what its base is. Then
+   the cycle is a property of the test, and DESIGN decides it: a reference cycle is invalid
+   (D-VAL-3), and the proof of namespaced references belongs to core's tests (D-VAL-2's proof
+   split), not to a consumer repo's bed. Delete the reverse edge and its bed; the cycle is gone
+   and the product keeps the proof it owns.
 
 **Done when:** one side's `box validate` is green with no branch refs in the shipped tree, and
 the ordered legs that follow cite its tag.
