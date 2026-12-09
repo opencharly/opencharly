@@ -201,6 +201,7 @@ fixed at the source. *Detail:* `/charly-internals:marketplace`.
 | Writing or changing guidance — a skill, an agent definition, an `AGENTS.md`, a README, a doc, a comment / where a fact belongs | `/charly-internals:guidance` |
 | Marketplace corpus generation / refs list / per-harness vendoring | `/charly-internals:marketplace` |
 | New repo in the org / org ruleset / dotgithub config + workflows / repo classes and naming / a subrepo `AGENTS.md` | `/charly-internals:repo-setup` |
+| Authoring or changing a GitHub Actions workflow / a reusable workflow / a caller job / a shared composite action | `/charly-internals:repo-setup` |
 
 ## The ground-truth rules C1–C12
 
@@ -499,6 +500,7 @@ reader (GUIDANCE.md, *Who judges a page*). Every section has a row here.
 | Volume sharing and local placement | C3, C8 | — |
 | Delegation | C1, C8 | — |
 | Mass changes across repos | C1, C8, C11, C12 | — |
+| Shared workflows (dotgithub) | C4, C6 | — |
 | Repo classes and naming | C3, C6 | — |
 | Issue labels | L1 | `node scripts/gh/cli.ts issue`; the label audit of `opencharly/.github` |
 | Memory hygiene | — | keeper loop |
@@ -644,6 +646,16 @@ and tagged, every later leg cites it, no stage opened before the previous one wa
 held more than five open pull requests, and each
 leg's verdict is a PASS or its findings are fixed in that repo's round. *Detail:*
 `/charly-internals:delegation` ("A mass change takes its canary first").
+
+### Shared workflows (dotgithub)
+
+*Enforces: C4, C6.* **When:** you author or change a GitHub Actions workflow in an org repo.
+**Do:** a capability's workflow lives ONCE in `opencharly/.github` — a reusable workflow
+(`workflow_call`) or a composite action — and the repository's workflow is a thin caller naming that
+shape and passing its inputs; it carries no `runs-on`, setup, cache decision or toolchain pin of its
+own for a shape the org shares, and it never invokes another repository's local action. A per-repo
+job that re-implements a shared shape is a defect, fixed in the change that touches it.
+*Detail:* `/charly-internals:repo-setup`.
 
 ### Repo classes and naming
 

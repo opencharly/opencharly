@@ -15,9 +15,10 @@ filed, when the project's keeper names a label combination to work through, and 
 
 1. **Search the org before you file or start.** An issue that fits your work is claimed, never
    duplicated; a second issue or an unclaimed start is duplicate work.
-2. **An issue is the output of a finished RCA** (C1): verified evidence, the mechanism, the
-   missed control, the blast radius and the root fix — and the spike result when a fix was
-   already tried (`--spike "none: <why>"` for a finding nobody has started fixing).
+2. **An issue is the output of a finished RCA** (C1): the problem statement (expected vs
+   actual), verified evidence, the mechanism, the missed control, the blast radius and the root
+   fix — and the spike result when a fix was already tried (`--spike "none: <why>"` for a
+   finding nobody has started fixing).
    "Probably", "seems" and "I think" mean the RCA is not finished, so nothing is filed yet.
 3. **A blocker is yours.** If the finding blocks YOUR progress, file it `--blocking`: the
    wrapper assigns you and posts the `CLAIM` itself, and you fix it — in this change, or producer-first in its
@@ -71,11 +72,17 @@ filed, when the project's keeper names a label combination to work through, and 
      --category category:<v> --type type:<v> --basis basis:<v> \
      --remedy "<files or behaviour the fix touches>" --cited "<the rule, D-id or file, or none>" \
      --blocking | --non-blocking \
+     --problem "expected: …; actual: …" \
      --mechanism "…" --missed-control "…" --blast-radius "…" --root-fix "…" \
      --evidence-file <pasted-commands-and-output.md> --spike "<the round's result | none: why>"
    ```
 
-   `--dry-run` prints the body first. The org issue form is the same contract for a person.
+   `--dry-run` prints the body first. The org issue form is the same contract for a person: the
+   same section headings. Its four label dropdowns — the required `category:`, `type:` and
+   `basis:`, and the optional multi-valued `requires:` — become labels through the org label
+   audit, which then removes that block from the body; the CLI has no `requires` flag, posts the
+   three required axes directly, and writes no axis section, so a filed issue never repeats its
+   labels.
 4. **Watch, then post the plan.** The claimed issue is in the watch set from the claim:
    `node scripts/gh/cli.ts watch --owned`. The first `STATUS` after the claim is the plan,
    posted once RCA, spike and the design pass have produced it and before the first

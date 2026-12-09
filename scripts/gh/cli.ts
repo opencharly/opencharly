@@ -18,6 +18,7 @@
  *   node scripts/gh/cli.ts issue   --repo O/R --title T --category category:<v> --type type:<v> --basis basis:<v>
  *                                  --remedy "files/behaviour the remedy will touch" [--cited "<rule|none>"]
  *                                  --blocking | --non-blocking
+ *                                  --problem "expected: …; actual: …"
  *                                  --mechanism M --missed-control C --blast-radius B --root-fix F
  *                                  --evidence E | --evidence-file FILE   --spike "<result|none: reason>"
  *                                  [--body extra] [--dry-run] [identity flags]
@@ -540,23 +541,29 @@ const CITE_SHAPE: Record<string, { re: RegExp; what: string }> = {
   "basis:outdated": { re: /\S+\.\w+|AGENTS\.md|README/, what: "the file that carries the outdated statement" },
 };
 
+/**
+ * The body sections, in the SAME order and wording as the org issue form
+ * (opencharly/.github `.github/ISSUE_TEMPLATE/issue.yml`), so a CLI-filed issue and a
+ * form-filed one read identically: the form's optional `Requires` answer also becomes a label
+ * and leaves the body. The section name prefixes the heading because a GitHub form submits only
+ * a field's label as its `### ` heading; the three required label axes are NOT sections: the
+ * CLI posts them as labels on the same request.
+ */
 const ISSUE_SECTIONS = [
-  ["Category", "category"],
-  ["Type", "type"],
-  ["Basis", "basis"],
+  ["Problem statement — expected vs actual", "problem"],
+  ["Problem statement — evidence (verified: commands with output, file:line, measurements)", "evidence"],
+  ["Problem statement — classification", "classification"],
+  ["Root cause analysis — mechanism", "mechanism"],
+  ["Root cause analysis — missed control", "missed-control"],
+  ["Root cause analysis — blast radius", "blast-radius"],
+  ["Root cause analysis — root fix", "root-fix"],
+  ["Spike", "spike"],
   ["Remedy / files the remedy will touch", "remedy"],
-  ["Cited design decision or org-rulebook rule (or `none`)", "cited"],
-  ["Classification", "classification"],
-  ["Evidence (verified: commands with output, file:line, measurements)", "evidence"],
-  ["Mechanism", "mechanism"],
-  ["Missed control", "missed-control"],
-  ["Blast radius", "blast-radius"],
-  ["Root fix", "root-fix"],
-  ["Spike (its result, or `none` with the reason)", "spike"],
+  ["Cited DESIGN D-id, AGENTS.md rule or outdated file (or none)", "cited"],
 ] as const;
 
-/** The RCA fields C1 requires before an issue exists; each must be non-empty. */
-const RCA_FIELDS = ["mechanism", "missed-control", "blast-radius", "root-fix", "evidence", "spike"] as const;
+/** The problem statement and RCA fields C1 requires before an issue exists; each must be non-empty. */
+const RCA_FIELDS = ["problem", "mechanism", "missed-control", "blast-radius", "root-fix", "evidence", "spike"] as const;
 
 /**
  * Evidence is VERIFIED only when it carries an instrument's trace: a fenced block of pasted
@@ -613,8 +620,8 @@ async function cmdIssue(argv: string[], out: (s: string) => void): Promise<numbe
     );
   }
   flags.classification = blocking
-    ? "**Blocking** — it blocks the filer's own progress, so the filer claims it at filing and fixes it."
-    : "**Non-blocking** — genuinely separable; left unclaimed for a later session to pick up.";
+    ? "Blocking — it blocks the filer's own progress, so the filer claims it at filing and fixes it."
+    : "Non-blocking — genuinely separable; left unclaimed for a later session to pick up.";
   if (flags["evidence-file"]) {
     if ((flags.evidence ?? "").trim()) throw new UsageError("pass --evidence or --evidence-file, not both");
     flags.evidence = readFileSync(flags["evidence-file"], "utf8");
@@ -622,7 +629,7 @@ async function cmdIssue(argv: string[], out: (s: string) => void): Promise<numbe
   const missing = RCA_FIELDS.filter((f) => !(flags[f] ?? "").trim());
   if (missing.length) {
     throw new UsageError(
-      `an issue is filed only after a full, verified RCA (AGENTS.md C1) — missing ${missing.map((m) => "--" + m).join(", ")}`,
+      `an issue is filed only after the problem statement and a full, verified RCA (AGENTS.md C1) — missing ${missing.map((m) => "--" + m).join(", ")}`,
     );
   }
   if (!evidenceHasTrace(flags.evidence)) {
