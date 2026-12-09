@@ -367,8 +367,9 @@ meet. *Detail:* `/charly-internals:issues` (find, file, claim, close),
   variable; the posting ACCOUNT is the entire gate), and only as the keeper's act: whoever posts
   it, a person or an agent, does so as the keeper or at the keeper's explicit direction, and says
   which. A
-  PR the validator auto-closes after the configured round limit continues in a new PR, and the old
-  one gets `RESOLVED — superseded by #<n>`. **Done when:** no claimed branch was pushed without a
+  PR the validator auto-closes after a configured round limit — the `BLOCK`/engine-eval count, or
+  the independent engine/eval `INCONCLUSIVE` count — continues in a new PR, and the old one gets
+  `RESOLVED — superseded by #<n>`. **Done when:** no claimed branch was pushed without a
   hand-over, a takeover or a keeper sign-off.
 
 ## Watch
@@ -452,18 +453,20 @@ the runner config it loads, the workflow that runs it, or the release it pins �
 including the repair, can obtain a verdict. **Do:** treat every such run as INFRASTRUCTURE (the
 `config-load`, `engine-build` and `incomplete-bundle` notice classes, and the engine/runner classes):
 never a finding, never counted toward a thread's auto-close. Repair the CAUSE, not the runner: the
-gate runs the pinned release's engine **and its released plugin bundle**, never a host build, and no
-runner's toolchain is an input to a verdict; the repair carries a control that runs in an ordinary
-workflow (`workflow-checks`) and FAILS on the pre-fix text, so it is proven before the required gate
-can judge it. Then repair through the gate-fix channel, in this order: pin around the fault with the
-keeper-controlled variable (`vars.REVIEW_CONFIG_REF` for the runner config, a **repo-scoped**
-`vars.CHARLY_VERSION` for the engine/bundle), so reviews run again with no merge; repair the input
-at its owner; land the gate's own workflow change with the keeper's sign-off on the exact head and
-the NORMAL auto-merge on a PASS — NO AGENT CALLS MERGE, never a bypass, never a keeper `--admin`
-merge, never an org-wide pin move, a ruleset change or a fleet patch; then re-run each blocked
-pull request's failed run by REST and DELETE the override (recorded in the PR body with its
-removal). File ONE RCA issue for the event. **Done when:** a fresh review on a repo that inherits
-the org pin logs the bundle fetch and produces a `Verdict: PASS|BLOCK` with no host build; the
+gate runs the LATEST published release's engine **and its released plugin bundle**, resolved at run
+time from the release API, never a host build, and no runner's toolchain is an input to a verdict;
+the repair carries a control that runs in an ordinary workflow (`workflow-checks`) and FAILS on the
+pre-fix text, so it is proven before the required gate can judge it. Then repair through the gate-fix
+channel, in this order: pin around the fault with the keeper-controlled variable
+(`vars.REVIEW_CONFIG_REF` for the runner config, a **repo-scoped** emergency `vars.CHARLY_VERSION`
+for the engine/bundle — the normal state is EMPTY, which means the latest release, and it is never
+set at org scope), so reviews run again with no merge; repair the input at its owner; land the gate's
+own workflow change with the keeper's sign-off on the exact head and the NORMAL auto-merge on a
+PASS — NO AGENT CALLS MERGE, never a bypass, never a keeper `--admin` merge, never an org-wide
+variable, a ruleset change or a fleet patch; then re-run each blocked pull request's failed run by
+REST and DELETE the override (recorded in the PR body with its removal). File ONE RCA issue for the
+event. **Done when:** a fresh review on a repo that inherits the org default logs
+`engine_source=latest` and the bundle fetch and produces a `Verdict: PASS|BLOCK` with no host build; the
 control fails when the bundle is not supplied and passes on the merged tree; the blocked PRs were
 re-run; the override is gone; and the RCA names the
 missed control — a schema cutover's consumer census includes every config the org RUNS, not only
@@ -734,12 +737,18 @@ fully solved, fully upstreamed, [closed out](#close-out).
 - **U3 — Pins follow their branch.** A pin tracks the branch its `.gitmodules` entry declares; a
   moved pin behind it is a failure. *(C12, C11)* **When:** you catch up the umbrella, or a pin must
   move. **Do:** advance pins only with `./charly/bin/charly task ff` plus a PR, never with a
-  hand-pin or a branch checkout. `ff` is an ORG-WIDE pin fast-forward, not a way to move one pin: it
-  fast-forwards EVERY pin this repo declares onto the tip of the branch its `.gitmodules` entry
-  declares (`main` unless the entry says otherwise), stages the gitlinks, and REFUSES a move that is
-  not a fast-forward. The `distro-*` paths are EDGES that equal `charly`'s own `box/*` gitlink, so
-  `charly` advances first; a pin fast-forward runs ff → init → verify with no other git command in
-  that worktree. **Done when:** every pin is at the tip its intent names; `charly task verify` FAILS
+  hand-pin or a branch checkout. `ff` fast-forwards the pins in its SCOPE: an EMPTY scope moves every
+  pin this repo declares (the LOCAL SYNC, never a pull request); a comma-separated scope moves only
+  the named repositories (the ADOPTION pass a repinning PR carries), validated against
+  `.gitmodules`, and a `pin_map` edge named without its `pinned_from` source is refused by name. It
+  advances each pin onto the tip of the branch its `.gitmodules` entry declares (`main` unless the
+  entry says otherwise), stages the gitlinks, and REFUSES a move that is not a fast-forward. **A
+  repinning PR carries only the repositories the session changed:** land the index with a plain
+  full-index commit — a path-limited commit cannot carry an unmaterialized gitlink — and a sync that
+  moves pins you do not own is the symptom of an umbrella `main` that lags upstream, not permission
+  to absorb them. The `distro-*` paths are EDGES that equal `charly`'s own `box/*` gitlink, so
+  `charly` advances first; a pin pass runs ff → init → verify with no other git command in that
+  worktree. **Done when:** every pin the PR MOVES is at the tip its intent names; `charly task verify` FAILS
   on a pin the change MOVED that is behind and REPORTS one it did not move (the org moving on during
   a gate is the next pin fast-forward's job), and no tag decides a pin's currency. *Detail:*
   `/charly-internals:umbrella`.
