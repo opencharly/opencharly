@@ -351,12 +351,15 @@ map:
 # -----------------------------------------------------------------------------
 pins:
   task:
-    description: The pin operation over EVERY declared path (mode via param) — the `distro-*` paths are its EDGE subset (the `pin_map`), MODE=ff fast-forwards EVERY pin this repo declares onto the tip of its branch, MODE=currency asks whether every pin is at that tip, and its Message IS the answer
+    description: The pin operation (mode via param) — the `distro-*` paths are its EDGE subset (the `pin_map`), MODE=ff fast-forwards the pins in SCOPE (every pin when SCOPE is empty, the local sync) onto the tip of their branches, MODE=currency asks whether every pin is at that tip, and its Message IS the answer
     dir: .
     params:
       MODE:
-        description: status|ff|verify|currency (the git-submodules mode) — ff fast-forwards EVERY pin this repo declares and does not commit
+        description: status|ff|verify|currency (the git-submodules mode) — ff fast-forwards the pins in SCOPE and does not commit
         default: verify
+      SCOPE:
+        description: MODE=ff only — a comma-separated submodule path list to move (the adoption pass a repinning PR carries). Empty moves EVERY pin (the local sync). A name that is not declared is refused; a pin_map edge needs its pinned_from source in the same scope
+        default: ""
       CHANGED_SINCE:
         description: MODE=currency only — a ref (`origin/main`); a not-current pin this change did not move since its merge base with that ref is REPORTED, not failed (opencharly/opencharly#1417). Empty judges every pin
         default: ""
@@ -372,6 +375,7 @@ pins:
         timeout: 30m
         git-submodules:
           mode: "${MODE}"
+          scope: "${SCOPE}"
           changed_since: "${CHANGED_SINCE}"
           pinned_from: charly
           # umbrella path -> its twin in the pinned charly checkout
@@ -564,7 +568,7 @@ worktree:
 # -----------------------------------------------------------------------------
 ff:
   task:
-    description: Fast-forward EVERY submodule pin this repo declares onto the tip of its branch (it advances the checkouts that exist, stages the gitlinks, refuses a move that is not a fast-forward, and does not commit)
+    description: Fast-forward EVERY submodule pin this repo declares onto the tip of its branch — the LOCAL SYNC (it advances the checkouts that exist, stages the gitlinks, refuses a move that is not a fast-forward, and does not commit). A repinning PR uses `task pins --param MODE=ff --param SCOPE=<repo>[,<repo>]` instead, and commits the index
     dir: .
     plan:
       - run: fast-forward EVERY submodule pin this repo declares (charly first, then distro-* from its new gitlinks)

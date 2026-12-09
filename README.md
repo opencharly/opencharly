@@ -82,15 +82,18 @@ reference on [opencharly.ai](https://opencharly.ai) and the `/charly-check:check
 
 ### Stay current
 
-`charly task ff` is the one way a pin moves: it fast-forwards every pin this repo declares onto
-the tip of the branch its `.gitmodules` entry declares, and refuses any move that is not a
-fast-forward (the rulebook's U3).
+`charly task pins --param MODE=ff` is the one way a pin moves: with `SCOPE` empty it fast-forwards
+EVERY pin onto the tip of the branch its `.gitmodules` entry declares (the local sync); with a
+comma-separated `SCOPE` it moves only the named repositories (the pass a repinning PR carries), and
+it refuses any move that is not a fast-forward (the rulebook's U3). `charly task ff` is the
+local-sync convenience; a repinning PR commits the index with a plain full-index commit.
 
 ```sh
-charly task ff        # fast-forward every pin; stages the gitlinks, commits nothing
-charly task init      # materialize the paths the fast-forward advanced, at their new gitlinks
-charly task verify    # judge the tree; fails if a pin the change moved is still behind
-charly task pins --param MODE=currency   # right before the push: the org may have merged since ff
+charly task ff                                 # the local sync: fast-forward every pin; stages the gitlinks, commits nothing
+charly task pins --param MODE=ff --param SCOPE=charly,plugin-task   # a repinning PR: move only the named pins
+charly task init                               # materialize the paths the pass advanced, at their new gitlinks
+charly task verify                             # judge the tree; fails if a pin the change moved is still behind
+charly task pins --param MODE=currency         # right before the push: the org may have merged since the pass
 ```
 
 Land the result as a pull request. `charly task prune --param SLUG=<slug>` reaps merged
