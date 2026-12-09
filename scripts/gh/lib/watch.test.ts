@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { emptySnap, formatWake, landingState, mergeChange, snapshotsFrom, stateSummary } from "./watch.ts";
+import { emptySnap, formatWake, landingState, mergeChange, passSuperseded, snapshotsFrom, stateSummary } from "./watch.ts";
 
 // A PASSed, open, mergeable PR whose verdict completed a while ago: the shape landingState
 // judges. The merge-queue entry is the only variable the cases below add.
@@ -22,6 +22,43 @@ function passSnap() {
   s.updatedEpoch = 2000;
   return s;
 }
+
+// A comment log entry as the verdict reader sees it: the review heading is the first line.
+function verdict(id: string, cls: string) {
+  return { id, where: "#1", login: "github-actions", agent: "", session: "", verb: "", from: "", to: [], first: `## Review — ${cls}` };
+}
+
+test("a later BLOCK supersedes an earlier PASS", () => {
+  const s = passSnap();
+  s.checkConclusion = "failure";
+  s.checkStatus = "completed";
+  s.commentLog = [verdict("1", "PASS"), verdict("2", "BLOCK")];
+  assert.equal(passSuperseded(s), true);
+  assert.match(stateSummary(s), /verdict=BLOCK/);
+  assert.match(stateSummary(s), /superseded-pass=yes/);
+  const line = formatWake(
+    { key: "opencharly/x#1", owner: "opencharly", repo: "x", num: 1 },
+    "verdict",
+    emptySnap(),
+    s,
+    { check: "validate / validate" } as never,
+  );
+  assert.match(line, /SUPERSEDED by this BLOCK/);
+});
+
+test("a BLOCK with no earlier PASS is not a supersession", () => {
+  const s = passSnap();
+  s.checkConclusion = "failure";
+  s.commentLog = [verdict("1", "BLOCK")];
+  assert.equal(passSuperseded(s), false);
+  assert.doesNotMatch(stateSummary(s), /superseded-pass/);
+});
+
+test("a later PASS after the BLOCK clears the supersession", () => {
+  const s = passSnap();
+  s.commentLog = [verdict("1", "PASS"), verdict("2", "BLOCK"), verdict("3", "PASS")];
+  assert.equal(passSuperseded(s), false);
+});
 
 test("a queued PR is progress, not a landing stall", () => {
   const queued = passSnap();

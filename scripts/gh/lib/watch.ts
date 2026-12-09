@@ -273,6 +273,24 @@ export function parseReviewClass(body: unknown): string {
   return m ? m[1].toUpperCase() : "";
 }
 
+/**
+ * A later BLOCK on the same thread SUPERSEDES an earlier PASS. The latest verdict governs; the
+ * earlier arm cannot land the head because the required check is red. The class is read from
+ * the comment log in arrival order — the verdict arrives as an issue comment, so the log's
+ * order is the chronological one.
+ */
+export function passSuperseded(s: Snap): boolean {
+  const classes = s.commentLog
+    .map((c) => parseReviewClass(c.first))
+    .filter((v) => v === "PASS" || v === "BLOCK");
+  if (classes.length < 2) return false;
+  return classes[classes.length - 1] === "BLOCK" && classes.slice(0, -1).includes("PASS");
+}
+
+/** What a superseded PASS means for the author — carried wherever the verdict is rendered. */
+export const SUPERSEDED_PASS_NOTE =
+  "an earlier PASS is SUPERSEDED by this BLOCK — the later verdict governs: fix or rebut in a new commit, never re-run for the old PASS";
+
 /** Check-run conclusions that never need the author. */
 const PASSING_CONCLUSIONS = new Set(["success", "neutral", "skipped"]);
 
@@ -613,6 +631,7 @@ export function stateSummary(cur: Snap): string {
   const state = cur.merged ? "merged" : cur.state || "unknown";
   if (!cur.isPr) return `state=${state}`;
   const parts = [`state=${state}`, `verdict=${classify(cur)}`];
+  if (classify(cur) === "BLOCK" && passSuperseded(cur)) parts.push("superseded-pass=yes");
   if (!cur.merged && cur.state === "open") {
     parts.push(`merge=${cur.mergeState || "unknown"}`, `auto-merge=${cur.autoMerge ? "armed" : "off"}`);
     if (cur.queueState) parts.push(`queue=${cur.queueState}${cur.queuePosition ? `@${cur.queuePosition}` : ""}`);
@@ -659,7 +678,7 @@ export function formatWake(
     case "closed":
       return `CLOSED   ${it.key}  ${closedDetail(cur.isPr, cur.stateReason)}${tail}`;
     case "verdict":
-      return `VERDICT  ${it.key}  ${classify(cur)}  ${opts.check} ${cur.checkConclusion || cur.checkStatus} at ${cur.headOid.slice(0, 12)}${tail}`;
+      return `VERDICT  ${it.key}  ${classify(cur)}${classify(cur) === "BLOCK" && passSuperseded(cur) ? `  (${SUPERSEDED_PASS_NOTE})` : ""}  ${opts.check} ${cur.checkConclusion || cur.checkStatus} at ${cur.headOid.slice(0, 12)}${tail}`;
     case "merge":
       return `MERGE    ${it.key}  ${MERGE_REMEDY[mergeChange(seed, cur)] ?? mergeChange(seed, cur)}${tail}`;
     case "checks":
