@@ -386,16 +386,12 @@ _reserved: strings.Join(list.Concat([_kindWord, _deploymentKindWord]), "|")
 // into {repo, release, digest} with the tag resolved to its verified tree digest (D-VAL-24).
 #AuthoredRepositoryRef: =~"^@github\\.com/[A-Za-z0-9-]+/[A-Za-z0-9_.-]+:[A-Za-z0-9._/-]+$"
 #PinFields: {release!: #Release, digest!: #Digest}
-#RepositoryRefAlt: {
-	repo: {repo!: #Repo, #PinFields...}
-	path: {path!: #Text}
-}
 // D-REF-3: an `import:` value is authored as the manifest string for a GitHub repository, as the
 // map for a repository on any other host (whose `host/owner/name` form the string cannot carry),
 // or as a path — one authored surface per import.
 #ForeignRepo: =~"^[a-z0-9-]+\\.[a-z0-9.-]+/[A-Za-z0-9-]+/[A-Za-z0-9_.-]+$" & !~"^github\\.com/"
 #ForeignImportRef: {repo!: #ForeignRepo, #PinFields...}
-#ImportRef: or([#AuthoredRepositoryRef, #ForeignImportRef, #RepositoryRefAlt.path])
+#ImportRef: or([#AuthoredRepositoryRef, #ForeignImportRef, {path!: #Text}])
 #PluginRef: {repo!: #Repo, #PinFields...}
 
 
