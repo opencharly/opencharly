@@ -217,6 +217,10 @@ list allows it.
   red because of it, or its claim is false without the fix; unsure means blocking) is fixed in this
   change; a **non-blocking** one is filed, unclaimed, and listed under `## Filed issues`. A blocker
   you file is yours to fix; a finding raised on your own PR is fixed or rebutted, never filed away.
+  **A later BLOCK is never discharged by an earlier PASS:** a PASS judges the one head it saw, and
+  a BLOCK on a later head — a new push, a re-run, the merge queue's own `merge_group` check —
+  governs; every one of its findings is fixed on that head or rebutted on its own evidence before
+  the next push, and the earlier PASS is never offered as the answer.
   **Done when:** zero warnings remain and every finding is fixed or filed. *Detail:*
   `/charly-internals:root-cause-analyzer`.
 - **C2 — Spike every candidate solution before implementing.** **When:** an RCA has named the
@@ -426,10 +430,9 @@ answer; a pasted commit id is the full 40-character output of the command that p
 *Enforces: C1, C8.* **When:** before every push to an open PR and every re-run of its validator.
 **Do:** read every new comment, every validator result in full, and every red or `INCONCLUSIVE`
 check; answer coordination first; RCA every validation failure and name the missed control in the
-round's comment. **The LATEST verdict governs, and a later verdict supersedes an earlier one:** a
-`BLOCK` that lands after a `PASS` (a re-review, a re-run) supersedes it — the session fixes or
-rebuts that `BLOCK` in a new commit, never re-runs to recover the old `PASS`, because the earlier
-arm cannot land a head whose required check is red. The watcher marks this state
+round's comment. **The LATEST verdict governs (C1).** The merge queue's own `merge_group`
+re-check is one such later verdict, and the earlier arm cannot land a head whose required check is
+red, so a re-run cannot recover the old `PASS`. The watcher marks this state
 `superseded-pass=yes` and names the remedy in the wake line. **Done when:** every finding is fixed
 or rebutted with evidence, and everything the verdict asks for (a sign-off, every body change) is
 in place before the push.
