@@ -394,7 +394,7 @@ _reserved: strings.Join(list.Concat([_kindWord, _deploymentKindWord]), "|")
 // D-REF-3: an `import:` value is authored as the manifest string for a GitHub repository, as the
 // map for a repository on any other host (whose `host/owner/name` form the string cannot carry),
 // or as a path — one authored surface per import.
-#ForeignRepo: =~"^[a-z0-9-]+\\.[a-z0-9.-]+/[A-Za-z0-9-]+/[A-Za-z0-9_.-]+$"
+#ForeignRepo: =~"^[a-z0-9-]+\\.[a-z0-9.-]+/[A-Za-z0-9-]+/[A-Za-z0-9_.-]+$" & !~"^github\\.com/"
 #ForeignImportRef: {repo: {repo!: #ForeignRepo, #PinFields...}}
 #ImportRef: or([#AuthoredRepositoryRef, #ForeignImportRef, #RepositoryRefAlt.path])
 
