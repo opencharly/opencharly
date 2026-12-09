@@ -370,7 +370,7 @@ _reserved: strings.Join(list.Concat([_kindWord, _deploymentKindWord]), "|")
 #Document: {
 	repo?:     #Repo
 	plugin?:   {[#Name]: #RepositoryRef} // D-PLUG-4
-	import?:   {[#Namespace]: #RepositoryRef}
+	import?:   {[#Namespace]: #ImportRef}
 	discover?: #TextSet
 	default?:  #DocumentDefault // the document's step of the defaults chain (§14.5)
 	driver?:          #Driver
@@ -391,6 +391,12 @@ _reserved: strings.Join(list.Concat([_kindWord, _deploymentKindWord]), "|")
 	path: {path!: #Text}
 }
 #RepositoryRef: or([or([for _, a in #RepositoryRefAlt {a}]), #AuthoredRepositoryRef])
+// D-REF-3: an `import:` value is authored as the manifest string for a GitHub repository, as the
+// map for a repository on any other host (whose `host/owner/name` form the string cannot carry),
+// or as a path — one authored surface per import.
+#ForeignRepo: =~"^[a-z0-9-]+\\.[a-z0-9.-]+/[A-Za-z0-9-]+/[A-Za-z0-9_.-]+$"
+#ForeignImportRef: {repo: {repo!: #ForeignRepo, #PinFields...}}
+#ImportRef: or([#AuthoredRepositoryRef, #ForeignImportRef, #RepositoryRefAlt.path])
 
 
 // ════ M1 — content: what a candy installs; an `os_override` overrides the same shape ════
