@@ -3,7 +3,8 @@
 // AGENTS.md states the rule, .agents/skills/coordination/references/verbs.md explains the
 // grammar, and scripts/gh/lib/coord.ts is the reference implementation. This file is the
 // machine shape of the coordination message, the work item, the thread, the work order, the
-// work classes, the watch events and the capabilities a platform binding provides.
+// work classes, the watch events, the member's capability profile and the capabilities a
+// platform binding provides.
 //
 // `node scripts/check-hive.mjs` proves that this file vets, that its fixtures hold, and that
 // its vocabularies equal the implementation's.
@@ -96,6 +97,12 @@ _workState: {open: {}, closed: {}}
 // #WorkOrder is the label combination that names a scope; at least one label.
 #WorkOrder: {
 	labels: [#Label, ...#Label]
+}
+
+// #CapabilityProfile is what a session declares it can prove on its own host: the requires:
+// values it holds, from `charly doctor --json` or an explicit list.
+#CapabilityProfile: {
+	capabilities: [...#Label]
 }
 
 // The work order classes, in the implementation's own values; the CLI prints them upper-case.

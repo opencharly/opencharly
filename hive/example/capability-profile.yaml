@@ -1,0 +1,8 @@
+capabilities:
+  - "requires:amd64"
+  - "requires:distro-fedora"
+  - "requires:gpu-nvidia"
+  - "requires:kvm"
+  - "requires:vm"
+  - "requires:podman"
+  - "requires:libvirt"

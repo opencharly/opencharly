@@ -22,9 +22,12 @@
 //        * `status`, `footer`, `comment --dry-run`, a real `comment` POST, and `issue`
 //          (all three axes + the problem statement, RCA, spike, remedy and citation are
 //          mandatory; the form's section headings and the footer are emitted, and the label
-//          axes never appear in the body; an API label rejection surfaces as exit 5);
+//          axes never appear in the body — the optional `requires:` values are posted as
+//          labels; an API label rejection surfaces as exit 5);
 //        * `stale` prints READ-ONLY fixed/superseded/duplicate candidates and writes nothing;
-//          `worklist` classifies a label combination; `closeout` names what a merge still owes.
+//          `worklist` classifies a label combination and narrows it by capability, and
+//          `profile --from-doctor` maps the doctor's hive facts to labels; `closeout` names
+//          what a merge still owes.
 //   C. THE OPENCODE BINDING: `coord_footer`, `coord_comment` (dry run and POST) and
 //      `coord_watch` run in-process against the same server.
 //   D. LIVE (LIVE_OPENCODE=1): the REAL `opencode` binary loads the binding with its shared
@@ -46,6 +49,7 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { LIVE_MERGED_LINE, LIVE_MERGED_PR, hasGithubCredential, judgeLiveCall } from "./lib/live-github.mjs";
 import { useTempRoot } from "./lib/temp-root.mjs";
+import { readProfile } from "./gh/lib/requires.ts";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const argv = process.argv.slice(2);
@@ -82,6 +86,7 @@ if (argv.includes("--self-test")) {
     "scripts/gh/lib/owned.ts",
     "scripts/gh/lib/ledger.ts",
     "scripts/gh/lib/sessions.ts",
+    "scripts/gh/lib/requires.ts",
     ".opencode/plugins/coord.ts",
     // coord imports agent-progress's read-only store handle for the derived agent slug;
     // a staged copy without it fails to load, which would make every arm red for the
@@ -98,6 +103,7 @@ if (argv.includes("--self-test")) {
     ["INCONCLUSIVE reads as BLOCK", W, (s) => s.replace('return "INCONCLUSIVE";\n  const m', 'return "";\n  const m')],
     ["an in-flight run fires", W, (s) => s.replace('if (cls === "PENDING" || cls === "NONE") return false;', 'if (cls === "NONE") return false;')],
     ["--no-arm-wake ignored", W, (s) => s.replace("opts.armWake !== false &&", "true &&")],
+    ["capability matching ignores a requirement", "scripts/gh/lib/requires.ts", (s) => s.replace("const missing = required.filter((r) => r !== REQUIRES_NONE && !have.has(r));", "const missing = [];")],
     ["a named reset is not waited out", "scripts/gh/lib/watch.ts", (s) => s.replace("if (err.resetAt <= 0 || left > MAX_RESET_WAIT_S) return false;", "return false;")],
     ["an --owned watcher's marker does not cover the owned set", "scripts/gh/cli.ts", (s) => s.replace("const whole = ownedMarks(me).some((m) => covered.has(m));", "const whole = false;")],
     ["NEEDS-YOU names a waited-on item's BLOCK", "scripts/gh/cli.ts", (s) => s.replace("events: known && !own ? waitedOn : events, own", "events, own")],
@@ -886,10 +892,21 @@ try {
   let assignedBefore = assigned.length;
   r = await cli([...issueArgs, "--non-blocking", ...idArgs]);
   expect(
-    r.code === 0 && r.out.includes("/issues/7") && created.at(-1)?.labels?.join(",") === "category:runtime,type:fix,basis:rulebook" && created.at(-1)?.body?.includes("### Root cause analysis — root fix"),
+    r.code === 0 && r.out.includes("/issues/7") && created.at(-1)?.labels?.join(",") === "category:runtime,type:fix,basis:rulebook,requires:none" && created.at(-1)?.body?.includes("### Root cause analysis — root fix"),
     "issue --non-blocking POSTs all three axes as labels and the RCA body",
   );
   expect(posts.length === postsBefore && assigned.length === assignedBefore, "issue --non-blocking posts no CLAIM and assigns no one (left for a later session)");
+
+  // requires: the optional multi-valued values go into the label set, and a value without the
+  // axis prefix is refused.
+  r = await cli([...issueArgs, "--requires", "requires:gpu-nvidia", "--requires", "requires:kvm", "--non-blocking", ...idArgs]);
+  expect(
+    r.code === 0 &&
+      created.at(-1)?.labels?.join(",") === "category:runtime,type:fix,basis:rulebook,requires:gpu-nvidia,requires:kvm",
+    "issue --requires posts every selected value",
+  );
+  r = await cli([...issueArgs, "--requires", "gpu-nvidia", "--non-blocking", ...idArgs]);
+  expect(r.code === 5 && /--requires must be 'requires:<value>'/.test(r.err), "issue refuses a --requires without the axis prefix");
 
   // a label the repo lacks is refused before anything is written: GitHub would create it
   {
@@ -983,7 +1000,7 @@ try {
     __typename: type, number, title: o.title ?? `t${number}`, body: o.body ?? "", state: o.state ?? "OPEN", merged: !!o.merged,
     createdAt: o.createdAt ?? "2026-01-01T00:00:00Z", updatedAt: o.updatedAt ?? new Date().toISOString(), closedAt: o.closedAt ?? null,
     author: { login: "tester" }, repository: { nameWithOwner: "acme/widget" },
-    assignees: { nodes: (o.assignees ?? []).map((login) => ({ login })) }, labels: { nodes: [] },
+    assignees: { nodes: (o.assignees ?? []).map((login) => ({ login })) }, labels: { nodes: (o.labels ?? []).map((name) => ({ name })) },
     comments: { nodes: o.comments ?? [] },
     ...(type === "PullRequest" ? { headRef: o.headRef ? { name: o.headRef } : null, closingIssuesReferences: { nodes: o.closes ?? [] } } : {}),
   });
@@ -1136,6 +1153,76 @@ try {
   search = () => many;
   r = await cli(["worklist", "--label", "type:fix"]);
   expect(/read \d+ of 999 matches — the result is INCOMPLETE/.test(r.err), "a search that stops at its page limit says the result is incomplete — never a silent window");
+
+  // worklist --capability — an issue matches iff every requires: value on it is in the declared
+  // set; an issue with none and requires:none always match. The values are the taxonomy's.
+  search = () => [
+    node("Issue", 54, { title: "universal" }),
+    node("Issue", 55, { title: "amd64", labels: ["requires:amd64"] }),
+    node("Issue", 56, { title: "gpu", labels: ["requires:gpu-nvidia"] }),
+    node("Issue", 57, { title: "none", labels: ["requires:none"] }),
+  ];
+  r = await cli(["worklist", "--label", "type:fix", "--capability", "requires:amd64"]);
+  expect(
+    r.code === 0 && /#54\b/.test(r.out) && /#55\b/.test(r.out) && /#57\b/.test(r.out) && !/#56\b/.test(r.out),
+    "worklist --capability keeps the subset and skips an issue needing hardware the member lacks",
+  );
+  expect(/^SKIPPED  acme\/widget#56  needs requires:gpu-nvidia/m.test(r.err), "worklist names a skipped issue and the atom it lacks");
+  r = await cli(["worklist", "--label", "type:fix", "--capability", "requires:amd64", "--json"]);
+  expect(JSON.parse(r.out).find((e) => e.key === "acme/widget#55")?.requires?.join(",") === "requires:amd64", "worklist --json carries each issue's requires set");
+  r = await cli(["worklist", "--label", "type:fix", "--capability", "gpu-nvidia"]);
+  expect(r.code === 5 && /--capability must be 'requires:<value>'/.test(r.err), "worklist refuses a --capability without the axis prefix");
+
+  // profile --from-doctor — the doctor's hive facts become the requires: labels a member holds.
+  const fakeBin = mkdtempSync(join(tmpdir(), "charly-bin-"));
+  const fakeCharly = join(fakeBin, "charly");
+  writeFileSync(
+    fakeCharly,
+    `#!/bin/sh\nprintf '%s' '{"hive":{"arch":"amd64","distro":"fedora","gpu":["nvidia"],"devices":["kvm","fuse"],"engines":["podman"],"vm_backends":["libvirt"],"vm":true,"local":true}}'\n`,
+  );
+  spawnSync("chmod", ["+x", fakeCharly]);
+  r = await cli(["profile", "--from-doctor"], { env: { CHARLY_BIN: fakeCharly } });
+  const caps = JSON.parse(r.out).capabilities;
+  expect(
+    r.code === 0 &&
+      caps.includes("requires:amd64") && caps.includes("requires:distro-fedora") && caps.includes("requires:gpu-nvidia") &&
+      caps.includes("requires:kvm") && caps.includes("requires:podman") && caps.includes("requires:libvirt") &&
+      caps.includes("requires:vm") && caps.includes("requires:local") && !caps.includes("requires:fuse"),
+    "profile --from-doctor maps the hive facts and emits no unlabeled device word",
+  );
+  // The WRITE path, not only stdout: the file must have exactly HIVE.cue's #CapabilityProfile
+  // shape (`capabilities: [requires: …]`) and read back through the same reader.
+  const wrote = join(fakeBin, "written-profile.json");
+  r = await cli(["profile", "--from-doctor", "--write", "--profile", wrote], { env: { CHARLY_BIN: fakeCharly } });
+  const written = JSON.parse(readFileSync(wrote, "utf8"));
+  expect(
+    r.code === 0 &&
+      Object.keys(written).join(",") === "capabilities" &&
+      Array.isArray(written.capabilities) &&
+      written.capabilities.includes("requires:distro-fedora") &&
+      written.capabilities.every((c) => c.startsWith("requires:")),
+    "profile --write writes exactly the #CapabilityProfile shape (capabilities: [requires: …])",
+  );
+  expect(
+    readProfile(wrote).join(",") === written.capabilities.join(","),
+    "readProfile reads back the file writeProfile wrote",
+  );
+  const amdOnly = join(fakeBin, "amd-only.json");
+  writeFileSync(amdOnly, JSON.stringify({ capabilities: ["requires:amd64"] }));
+  r = await cli(["worklist", "--label", "type:fix", "--profile", amdOnly]);
+  expect(r.code === 0 && /#55\b/.test(r.out) && !/#56\b/.test(r.out), "worklist --profile reads the profile file");
+  // An EMPTY declared profile is still a filter: only the issues requiring nothing match, and the
+  // ones requiring hardware are named. The safety property must hold on this reachable input.
+  const emptyProfile = join(fakeBin, "empty-profile.json");
+  writeFileSync(emptyProfile, JSON.stringify({ capabilities: [] }));
+  r = await cli(["worklist", "--label", "type:fix", "--profile", emptyProfile]);
+  expect(
+    r.code === 0 && /#54\b/.test(r.out) && /#57\b/.test(r.out) && !/#55\b/.test(r.out) && !/#56\b/.test(r.out),
+    "an empty declared profile narrows to the unlabelled and requires:none issues",
+  );
+  expect(/^SKIPPED  acme\/widget#55  needs requires:amd64/m.test(r.err), "an empty declared profile names the skipped issue");
+  r = await cli(["profile", "--from-doctor"], { env: { CHARLY_BIN: join(fakeBin, "missing") } });
+  expect(r.code === 5 && /doctor --json.*failed/.test(r.err), "profile --from-doctor fails visibly when charly is absent");
 
   // stale — READ-ONLY triage CANDIDATES: fixed, superseded/obsolete markers, near-duplicate titles
   const staleOpen = [

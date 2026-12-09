@@ -12,6 +12,8 @@
  *   node scripts/gh/cli.ts inbox   [--agent A] [--org O] [--json] [<item>…] | --read <comment-id>… | --read-all
  *   node scripts/gh/cli.ts closeout --check [--agent A] [--org O] [--days N]
  *   node scripts/gh/cli.ts worklist --label L [--label L…] [--repo O/R | --org O] [--json]
+ *                                  [--capable | --profile FILE] [--capability requires:<v>…]
+ *   node scripts/gh/cli.ts profile --from-doctor [--write] [--profile FILE]
  *   node scripts/gh/cli.ts stale   [--org O | --repo O/R] [--duplicates] [--json]
  *   node scripts/gh/cli.ts ledger  read | add "<text>" [--item I] | done <id> | reconcile   [--agent A]
  *   node scripts/gh/cli.ts session start | stop | end   [--agent A]   (the harness's session-start, stop and session-end controls)
@@ -21,7 +23,7 @@
  *                                  --problem "expected: …; actual: …"
  *                                  --mechanism M --missed-control C --blast-radius B --root-fix F
  *                                  --evidence E | --evidence-file FILE   --spike "<result|none: reason>"
- *                                  [--body extra] [--dry-run] [identity flags]
+ *                                  [--requires requires:<v>…] [--body extra] [--dry-run] [identity flags]
  *
  * An issue is the OUTPUT of a finished RCA (AGENTS.md C1): `issue` refuses to file without the
  * RCA's conclusion and its verified evidence, and without a classification. `--blocking` (the
@@ -104,6 +106,19 @@ import { dirname, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { GhError, RateLimitedError, ghJson, rateLimitMessage } from "./lib/github.ts";
 import {
+  PROFILE_ENV,
+  REQUIRES_AXIS,
+  REQUIRES_NONE,
+  REQUIRES_PREFIX,
+  defaultProfilePath,
+  factsToCapabilities,
+  readProfile,
+  requiresLabels,
+  runCharlyDoctor,
+  satisfied,
+  writeProfile,
+} from "./lib/requires.ts";
+import {
   DEFAULT_CHECK,
   DEFAULT_EVENTS,
   DEFAULT_INTERVAL_S,
@@ -176,7 +191,7 @@ function usage(): string {
 
 /** Split argv into flags (`--k v`, `--flag`) and positionals; `--` ends flags. */
 /** Flags that may repeat; their values are joined with ",". */
-const REPEATABLE = new Set(["to", "label"]);
+const REPEATABLE = new Set(["to", "label", "requires", "capability"]);
 
 export function parseArgs(argv: string[], booleans: string[] = []): { flags: Record<string, string>; pos: string[] } {
   const flags: Record<string, string> = {};
@@ -593,7 +608,7 @@ async function cmdIssue(argv: string[], out: (s: string) => void): Promise<numbe
   const { flags, pos } = parseArgs(argv, ["dry-run", "blocking", "non-blocking"]);
   onlyFlags(flags, [
     ...IDENTITY_FLAGS,
-    "repo", "title", "category", "type", "basis", "remedy", "cited", "body", "dry-run",
+    "repo", "title", "category", "type", "basis", "requires", "remedy", "cited", "body", "dry-run",
     "blocking", "non-blocking", ...RCA_FIELDS, "evidence-file",
   ]);
   if (pos.length) throw new UsageError(`issue takes no positional argument (got '${pos[0]}')`);
@@ -603,6 +618,15 @@ async function cmdIssue(argv: string[], out: (s: string) => void): Promise<numbe
     const v = (flags[axis] ?? "").trim();
     if (!v) throw new UsageError(`--${axis} is required (one ${axis}: value from the closed set)`);
     if (!v.startsWith(`${axis}:`) || v === `${axis}:`) throw new UsageError(`--${axis} must be '${axis}:<value>', got '${v}'`);
+  }
+  // requires: is OPTIONAL and multi-valued. Absence declares no special environment; the label
+  // `requires:none` records it when the caller selected nothing.
+  const requires = (flags.requires ?? "").split(",").map((v) => v.trim()).filter(Boolean);
+  if (requires.length === 0) requires.push(REQUIRES_NONE);
+  for (const v of requires) {
+    if (!v.startsWith(REQUIRES_PREFIX) || v === REQUIRES_PREFIX) {
+      throw new UsageError(`--requires must be '${REQUIRES_PREFIX}<value>', got '${v}'`);
+    }
   }
   if (!(flags.remedy ?? "").trim()) {
     throw new UsageError("--remedy is required (the files/behaviour the remedy will touch) — an issue that names neither its remedy nor its files is under-specified");
@@ -651,7 +675,7 @@ async function cmdIssue(argv: string[], out: (s: string) => void): Promise<numbe
   // description, outside the taxonomy. So every label must already exist: the taxonomy's
   // labels are provisioned by `labels.sh sync` in opencharly/.github, never by filing.
   const missingLabels: string[] = [];
-  for (const name of AXES.map((a) => flags[a])) {
+  for (const name of [...AXES.map((a) => flags[a]), ...requires]) {
     try {
       await ghJson(`/repos/${flags.repo}/labels/${encodeURIComponent(name)}`);
     } catch (e: any) {
@@ -666,7 +690,7 @@ async function cmdIssue(argv: string[], out: (s: string) => void): Promise<numbe
   }
   const res = await ghJson<{ html_url?: string; number?: number }>(`/repos/${flags.repo}/issues`, {
     method: "POST",
-    body: { title: flags.title.trim(), body, labels: AXES.map((a) => flags[a]) },
+    body: { title: flags.title.trim(), body, labels: [...AXES.map((a) => flags[a]), ...requires] },
   });
   out(String(res?.html_url ?? ""));
   if (blocking) {
@@ -802,23 +826,74 @@ async function cmdCloseout(argv: string[], out: (s: string) => void, err: (s: st
 
 /** `worklist` — the open issues carrying ALL the given labels, classified by who holds them. */
 async function cmdWorklist(argv: string[], out: (s: string) => void, err: (s: string) => void): Promise<number> {
-  const { flags, pos } = parseArgs(argv, ["json"]);
-  onlyFlags(flags, ["label", "repo", "org", "json"]);
+  const { flags, pos } = parseArgs(argv, ["json", "capable"]);
+  onlyFlags(flags, ["label", "repo", "org", "json", "capable", "profile", "capability"]);
   const labels = (flags.label ?? "").split(",").map((l) => l.trim()).filter(Boolean);
   if (pos.length) throw new UsageError(`worklist takes no positional argument (got '${pos[0]}')`);
   if (labels.length === 0) throw new UsageError("worklist needs at least one --label — a work order is a label combination");
   if (flags.repo && !/^[^/\s]+\/[^/\s]+$/.test(flags.repo)) throw new UsageError("--repo must be owner/repo");
   const res = await labelThreads(flags.repo ? `repo:${flags.repo}` : `org:${flags.org ?? DEFAULT_ORG}`, labels);
   noteTruncated("the work order", res, err);
-  const entries = worklist(res.threads, Math.floor(Date.now() / 1000));
+  // The capability filter: an issue matches iff every requires: label on it is in the member's
+  // declared set; an issue with none always matches, and requires:none is always satisfiable.
+  // The values are the taxonomy's; this reads labels, never a second value list.
+  const profilePath = flags.profile || (flags.capable === "1" ? process.env[PROFILE_ENV] || defaultProfilePath() : "");
+  const capabilities = profilePath ? readProfile(profilePath) : [];
+  const capabilityFlags = (flags.capability ?? "").split(",").map((v) => v.trim()).filter(Boolean);
+  for (const c of capabilityFlags) {
+    if (!c.startsWith(REQUIRES_PREFIX)) throw new UsageError(`--capability must be '${REQUIRES_PREFIX}<value>', got '${c}'`);
+    capabilities.push(c);
+  }
+  // Filtering is requested by a flag, NOT by a non-empty profile: an empty declared profile
+  // still narrows to the issues requiring nothing (the unlabelled and `requires:none` ones).
+  const filterRequested = Boolean(profilePath) || capabilityFlags.length > 0;
+  let threads = res.threads;
+  const skipped: Array<{ key: string; missing: string[] }> = [];
+  if (filterRequested) {
+    threads = [];
+    for (const t of res.threads) {
+      const verdict = satisfied(requiresLabels(t.labels), capabilities);
+      if (verdict.ok) threads.push(t);
+      else skipped.push({ key: t.key, missing: verdict.missing });
+    }
+    for (const s of skipped.slice(0, 10)) err(`SKIPPED  ${s.key}  needs ${s.missing.join(", ")}`);
+    if (skipped.length > 10) err(`SKIPPED  ... ${skipped.length - 10} more`);
+  }
+  const entries = worklist(threads, Math.floor(Date.now() / 1000));
   if (flags.json === "1") {
-    out(JSON.stringify(entries));
+    const byKey = new Map(threads.map((t) => [t.key, t]));
+    out(
+      JSON.stringify(
+        entries.map((e) => {
+          const need = requiresLabels(byKey.get(e.key)?.labels ?? []);
+          return { ...e, requires: need, missing: satisfied(need, capabilities).missing };
+        }),
+      ),
+    );
     return EXIT.OK;
   }
   const pad = (c: string) => c.toUpperCase().padEnd(11);
   for (const e of entries) out(`${pad(e.cls)}  ${e.key}  ${e.owner ? "owner=" + e.owner + "  " : ""}quiet=${e.quietMin}m  ${e.title}`);
   const count = (c: string) => entries.filter((e) => e.cls === c).length;
-  out(`${entries.length} open: ${count("ready")} ready · ${count("claimed")} claimed · ${count("stale-claim")} stale-claim · ${count("blocked")} blocked`);
+  const skipNote = skipped.length ? ` · ${skipped.length} skipped (capability)` : "";
+  out(`${entries.length} open: ${count("ready")} ready · ${count("claimed")} claimed · ${count("stale-claim")} stale-claim · ${count("blocked")} blocked${skipNote}`);
+  return EXIT.OK;
+}
+
+/** `profile` — the member's capability set, derived from `charly doctor --json`'s hive facts. */
+async function cmdProfile(argv: string[], out: (s: string) => void): Promise<number> {
+  const { flags, pos } = parseArgs(argv, ["from-doctor", "write"]);
+  onlyFlags(flags, ["from-doctor", "write", "profile"]);
+  if (pos.length) throw new UsageError(`profile takes no positional argument (got '${pos[0]}')`);
+  if (flags["from-doctor"] !== "1") throw new UsageError("profile needs --from-doctor — the host facts come from `charly doctor --json`");
+  const facts = await runCharlyDoctor(process.env.CHARLY_BIN || "charly");
+  const capabilities = factsToCapabilities(facts);
+  const path = flags.profile || process.env[PROFILE_ENV] || defaultProfilePath();
+  if (flags.write === "1") {
+    writeProfile(path, capabilities);
+    out(`wrote ${path}`);
+  }
+  out(JSON.stringify({ capabilities }, null, 2));
   return EXIT.OK;
 }
 
@@ -1135,6 +1210,8 @@ export async function main(
         return await cmdCloseout(rest, out, err);
       case "worklist":
         return await cmdWorklist(rest, out, err);
+      case "profile":
+        return await cmdProfile(rest, out);
       case "stale":
         return await cmdStale(rest, out, err);
       case "ledger":
@@ -1148,7 +1225,7 @@ export async function main(
         return EXIT.OK;
       default:
         err(usage());
-        err(`gh: unknown command '${cmd ?? ""}' — watch | status | items | footer | comment | issue | owned | inbox | closeout | worklist | stale | ledger | session`);
+        err(`gh: unknown command '${cmd ?? ""}' — watch | status | items | footer | comment | issue | owned | inbox | closeout | worklist | profile | stale | ledger | session`);
         return EXIT.USAGE;
     }
   } catch (e: any) {

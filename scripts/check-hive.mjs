@@ -6,8 +6,9 @@
 //   B. Its vocabularies still EQUAL the implementation's: the verb set and the confidence
 //      tiers in scripts/gh/lib/coord.ts, the work-order classes in owned.ts, and the watch
 //      events in watch.ts. A mismatch is drift, named on both sides.
-//   C. Its fixtures behave: hive/example/message.yaml unifies with #Message, and
-//      hive/negative/unknown-verb.yaml fails for its unknown verb.
+//   C. Its fixtures behave: hive/example/message.yaml unifies with #Message,
+//      hive/negative/unknown-verb.yaml fails for its unknown verb, and
+//      hive/example/capability-profile.yaml unifies with #CapabilityProfile.
 //   D. --self-test mutates the data and the expectation to prove B and C can fail.
 //
 // It reads machine data only: the CUE definition and the implementation's constants. No prose
@@ -38,6 +39,7 @@ const OWNED = p("scripts", "gh", "lib", "owned.ts");
 const WATCH = p("scripts", "gh", "lib", "watch.ts");
 const EXAMPLE = p("hive", "example", "message.yaml");
 const NEGATIVE = p("hive", "negative", "unknown-verb.yaml");
+const PROFILE = p("hive", "example", "capability-profile.yaml");
 
 const findings = [];
 function fail(msg) {
@@ -119,13 +121,13 @@ function readSource(path) {
   }
 }
 
-function fixtureFindings(cue, file, mustPass, expected) {
-  const r = run(cue, ["vet", "-d", "#Message", HIVE, file]);
+function fixtureFindings(cue, def, file, mustPass, expected) {
+  const r = run(cue, ["vet", "-d", def, HIVE, file]);
   const text = `${r.stdout || ""}${r.stderr || ""}`;
   if (mustPass) {
-    return r.status === 0 ? [] : [`${file} must unify with #Message but does not: ${first(text, 3)}`];
+    return r.status === 0 ? [] : [`${file} must unify with ${def} but does not: ${first(text, 3)}`];
   }
-  if (r.status === 0) return [`${file} must fail, but it unified with #Message`];
+  if (r.status === 0) return [`${file} must fail, but it unified with ${def}`];
   if (expected && !text.includes(expected)) {
     return [`${file} failed for an unexpected reason (wanted ${expected}): ${first(text, 3)}`];
   }
@@ -133,15 +135,16 @@ function fixtureFindings(cue, file, mustPass, expected) {
 }
 
 function checkFixtures(cue) {
-  for (const [file, mustPass, expected] of [
-    [EXAMPLE, true, ""],
-    [NEGATIVE, false, "APPROVE"],
+  for (const [def, file, mustPass, expected] of [
+    ["#Message", EXAMPLE, true, ""],
+    ["#Message", NEGATIVE, false, "APPROVE"],
+    ["#CapabilityProfile", PROFILE, true, ""],
   ]) {
     if (!existsSync(file)) {
       fail(`${file} is missing`);
       continue;
     }
-    for (const finding of fixtureFindings(cue, file, mustPass, expected)) fail(finding);
+    for (const finding of fixtureFindings(cue, def, file, mustPass, expected)) fail(finding);
   }
 }
 
@@ -194,14 +197,18 @@ function selfTestArms() {
   // would, and the example passes where the negative is expected to.
   const cue = cueBinary();
   if (!cue) return;
-  if (fixtureFindings(cue, EXAMPLE, true, "").length !== 0) {
+  if (fixtureFindings(cue, "#Message", EXAMPLE, true, "").length !== 0) {
     fail("self-test: the example does not unify");
   }
-  if (fixtureFindings(cue, NEGATIVE, false, "APPROVE").length !== 0) {
+  if (fixtureFindings(cue, "#Message", NEGATIVE, false, "APPROVE").length !== 0) {
     fail("self-test: the negative fixture did not fail for its verb");
   }
-  if (fixtureFindings(cue, NEGATIVE, true, "").length === 0) {
+  if (fixtureFindings(cue, "#Message", NEGATIVE, true, "").length === 0) {
     fail("self-test: the fixture arm did not fire");
+  }
+  // The profile arm discriminates too: a message fixture must NOT unify with #CapabilityProfile.
+  if (fixtureFindings(cue, "#CapabilityProfile", EXAMPLE, true, "").length === 0) {
+    fail("self-test: the profile fixture arm did not fire");
   }
 }
 

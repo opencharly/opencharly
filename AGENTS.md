@@ -90,7 +90,7 @@ pay for itself is a defect to fix in the open, not a constraint to work around. 
 if a shape changes (SDD) → **implement** → **prove** it (C8, C11) → **land** it producer-first
 ([Commit, push, land](#commit-push-land)) → **close out** ([Close out](#close-out)) → **take the
 next item**: the next open item in the session ledger, then the next ready issue of the active
-work order, then done.
+work order that the session's capability profile satisfies, then done.
 
 **A session is always in exactly one of three states:**
 
@@ -318,8 +318,9 @@ meet. *Detail:* `/charly-internals:issues` (find, file, claim, close),
 
 - **Issue first.** **When:** before any non-trivial work. **Do:** search the org for an existing
   issue or PR; CLAIM a fitting one (comment + assign) before branching, coordinate on its thread
-  if it has a live owner, or file ONE RCA-complete issue and claim it. Post the plan as the first
-  `STATUS` after the claim. Never edit, revert, stage or commit a file, branch, worktree or PR
+  if it has a live owner, or file ONE RCA-complete issue and claim it. An issue whose `requires:`
+  the session's capability profile (from `charly doctor --json`, or an explicit list) does not
+  satisfy is not fitting: never claim it. Post the plan as the first `STATUS` after the claim. Never edit, revert, stage or commit a file, branch, worktree or PR
   another session authored. **Done when:** no work is duplicated and every issue is closed when its
   PR merges.
 - **Identity and the verb grammar.** **When:** you write a PR body, issue, comment or commit, or
@@ -673,11 +674,16 @@ repo; the org map (`ORG.md`) lists every repo the umbrella pins, by class. *Deta
 every issue exactly one value on each of three org-wide closed axes — `category:` (the capability
 the remedy changes), `type:` (the remedy), `basis:` (why the issue exists: a rulebook violation,
 outdated text, an observed wrong output, a requested addition or amendment, or existing debt —
-including design debt) — never by the repository name,
+including design debt) — and, when the fresh proof needs a specific environment, any number of
+values on the optional `requires:` axis (the hardware, substrate, engine or VM backend, or host
+distro the C11 run needs; `requires:none` when it was checked and needs nothing) — never by the
+repository name,
 through the org issue form or `node scripts/gh/cli.ts issue`. Labels state reproducible facts
 only; an undecidable issue is split rather than guessed; a closed issue's labels match its merged
-PR. **A label combination the keeper names is a work order**: list it with
-`node scripts/gh/cli.ts worklist`, claim one cutover's worth, land it, close out, and list again
+PR. A session claims only an issue whose `requires:` its capability profile satisfies (HIVE.md
+§9). **A label combination the keeper names is a work order**: list it with
+`node scripts/gh/cli.ts worklist` (narrowed to what the session can prove with `--capable` or
+`--profile <file>`), claim one cutover's worth, land it, close out, and list again
 until nothing is ready. *Detail:* `/charly-internals:issues`.
 
 ### Memory hygiene
