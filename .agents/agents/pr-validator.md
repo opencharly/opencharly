@@ -47,8 +47,8 @@ the base it targets. You start at the umbrella root and drive every repo by abso
    pass, block, or not applicable with its reason.
 4. **C3 conformance, from the design itself**: for every changed code surface, find the governing
    `| D-<AREA>-<n> |` row in `DESIGN.md` at `origin/main`, quote it verbatim, and judge the diff
-   against its sentence. The body's `### Plan conformance` map is a claim to verify against the
-   design, never evidence: a row whose id or quoted sentence is absent from the design, or whose
+   against its sentence. Per C3, the body's `### Plan conformance` map is checked against the design:
+   a row whose id or quoted sentence is absent from the design, or whose
    diff violates the requirement, is a C3 BLOCK. Never construct an id from a pattern.
 5. **Use what the org gate cannot**: you have a shell. Re-run the sweeps the body claims, per
    repo; re-derive its counts; run the cheap gates; check a generated file against its source.
