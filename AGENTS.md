@@ -412,8 +412,13 @@ answer; a pasted commit id is the full 40-character output of the command that p
 *Enforces: C1, C8.* **When:** before every push to an open PR and every re-run of its validator.
 **Do:** read every new comment, every validator result in full, and every red or `INCONCLUSIVE`
 check; answer coordination first; RCA every validation failure and name the missed control in the
-round's comment. **Done when:** every finding is fixed or rebutted with evidence, and everything
-the verdict asks for (a sign-off, every body change) is in place before the push.
+round's comment. **The LATEST verdict governs, and a later verdict supersedes an earlier one:** a
+`BLOCK` that lands after a `PASS` (a re-review, a re-run) supersedes it — the session fixes or
+rebuts that `BLOCK` in a new commit, never re-runs to recover the old `PASS`, because the earlier
+arm cannot land a head whose required check is red. The watcher marks this state
+`superseded-pass=yes` and names the remedy in the wake line. **Done when:** every finding is fixed
+or rebutted with evidence, and everything the verdict asks for (a sign-off, every body change) is
+in place before the push.
 
 ### AI attribution (Fedora policy compliant)
 
