@@ -23,12 +23,15 @@ gate is red for an infrastructure reason and cannot judge its own repair.
    content is skills is not a class.
 4. **`main` is created by the org's bootstrap workflow.** The ruleset refuses every other way
    of creating that ref.
-5. **Nothing landing-related is added by hand**: no per-repo validator workflow, no repo
-   ruleset, no hand-written `tag-on-merge` caller, no label configuration. The org supplies
-   them. The `tag-on-merge` caller is the canonical THIN caller of the dotgithub reusable
-   (`opencharly/.github/.github/workflows/tag-on-merge.yml@main`): the bootstrap installs it in a
-   new repo, and the reconciler sweep installs it where absent and replaces a stale copy in every
-   existing repo.
+5. **Nothing landing-related is added by hand, and one rule applies it to every repo**: no
+   per-repo validator workflow, no repo ruleset, no hand-written `tag-on-merge` caller, no label
+   configuration. The org supplies them, each by ONE owner: the `tag-on-merge` caller is the
+   canonical THIN caller of the dotgithub reusable
+   (`opencharly/.github/.github/workflows/tag-on-merge.yml@main`), installed by the bootstrap in a
+   new repo and kept canonical by the reconciler against every existing one; the settings come
+   from `org-ruleset.sh`; the labels from the label sync. A per-repo copy, a per-scope exception
+   or a hand edit is a defect fixed at the tool, never a decision made again for one repo; when
+   two repos must differ, the rule itself changes, once.
 6. **Content lands by pull request, from the first commit on.**
 7. **In the umbrella, the gitlink and its branch land in one commit.**
 8. **A repo ships a README to the standard, and an `AGENTS.md` only for rules of its own**
@@ -47,12 +50,6 @@ gate is red for an infrastructure reason and cannot judge its own repair.
     flag, a release override — is not boilerplate: the callee declares it as a `workflow_call`
     input, or the extraction names and files its removal. Done when each pre-extraction caller
     input has a callee input or a filed issue.
-11. **An org-wide setting is ONE rule applied by ONE tool to EVERY repo.** The `tag-on-merge`
-    caller comes from the reconciler sweep, the settings from `org-ruleset.sh`, the labels from the
-    label sync — each the owner of its rule, each applying it uniformly and installing where absent.
-    A per-repo copy, a per-scope exception, or a hand edit is a defect fixed at the tool, never a
-    decision made again for one repo. When two repos need to differ, the rule itself is what
-    changes, and it changes once.
 
 ## The procedure
 
