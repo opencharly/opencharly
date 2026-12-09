@@ -143,14 +143,8 @@ words need:
 <!-- example: grievance-require -->
 ```yaml
 import: # new in §2
-    distro-cachyos: # new in §2
-        repo: opencharly/distro-cachyos # new in §2
-        release: v2026.327.0930 # new in §2
-        digest: sha256:d32aa5fae9181727628f2f32b056ca2f7d4e0893d61474e2ccf80387b4fca814 # new in §2
-    layer-example: # new in §2
-        repo: opencharly/layer-example # new in §2
-        release: v2026.327.1754 # new in §2
-        digest: sha256:1ee8d0bb20372722fa49bdf27c8f4ffbd3346e59a13f726a3ccaaf6c24c5e7e9 # new in §2
+    distro-cachyos: '@github.com/opencharly/distro-cachyos:v2026.327.0930' # new in §2
+    layer-example: '@github.com/opencharly/layer-example:v2026.327.1754' # new in §2
 
 plugin: # new in §2
     plugin-candy-kind: # new in §2
@@ -169,9 +163,10 @@ my-box: # new in §2
         - layer-example.search-tools # new in §2
 ```
 
-**`import:`** names the repositories the project builds on, each at a **release** (a CalVer tag) and
-the **digest** of that release, so the same file always means the same content. A repository on
-GitHub is written `owner/name`; one on any other host keeps its host, as in `gitlab.com/owner/name`.
+**`import:`** names the repositories the project builds on, each at a **release** (a CalVer tag) whose
+**digest** the loader verifies, so the same file always means the same content. A GitHub repository
+is written as the manifest string `'@github.com/owner/name:<release>'`; one on any other host writes
+the map with its host, as in `gitlab.com/owner/name`.
 Each import binds a **namespace**, here the repository's own name, and a dotted reference walks into
 it: `distro-cachyos.cachyos` is the `cachyos` box of the repository imported as `distro-cachyos`, and
 `layer-example.search-tools` is the candy from §1.
@@ -264,14 +259,8 @@ Your project's box now requires it too, and never thinks about the name again:
 <!-- example: grievance-distribution -->
 ```yaml
 import:
-    distro-cachyos:
-        repo: opencharly/distro-cachyos
-        release: v2026.327.0930
-        digest: sha256:d32aa5fae9181727628f2f32b056ca2f7d4e0893d61474e2ccf80387b4fca814
-    layer-example:
-        repo: opencharly/layer-example
-        release: v2026.327.1754
-        digest: sha256:1ee8d0bb20372722fa49bdf27c8f4ffbd3346e59a13f726a3ccaaf6c24c5e7e9
+    distro-cachyos: '@github.com/opencharly/distro-cachyos:v2026.327.0930'
+    layer-example: '@github.com/opencharly/layer-example:v2026.327.1754'
 
 plugin:
     plugin-candy-kind:
@@ -330,14 +319,8 @@ as workloads. Changing the kind is the whole change:
 <!-- example: grievance-pod-and-vm -->
 ```yaml
 import:
-    distro-cachyos:
-        repo: opencharly/distro-cachyos
-        release: v2026.327.0930
-        digest: sha256:d32aa5fae9181727628f2f32b056ca2f7d4e0893d61474e2ccf80387b4fca814
-    layer-example:
-        repo: opencharly/layer-example
-        release: v2026.327.1754
-        digest: sha256:1ee8d0bb20372722fa49bdf27c8f4ffbd3346e59a13f726a3ccaaf6c24c5e7e9
+    distro-cachyos: '@github.com/opencharly/distro-cachyos:v2026.327.0930'
+    layer-example: '@github.com/opencharly/layer-example:v2026.327.1754'
 
 plugin:
     plugin-candy-kind:
@@ -461,14 +444,8 @@ inside the VM.
 <!-- example: grievance-candybox -->
 ```yaml
 import:
-    distro-cachyos:
-        repo: opencharly/distro-cachyos
-        release: v2026.327.0930
-        digest: sha256:d32aa5fae9181727628f2f32b056ca2f7d4e0893d61474e2ccf80387b4fca814
-    layer-example:
-        repo: opencharly/layer-example
-        release: v2026.327.1754
-        digest: sha256:1ee8d0bb20372722fa49bdf27c8f4ffbd3346e59a13f726a3ccaaf6c24c5e7e9
+    distro-cachyos: '@github.com/opencharly/distro-cachyos:v2026.327.0930'
+    layer-example: '@github.com/opencharly/layer-example:v2026.327.1754'
 
 plugin:
     plugin-candy-kind:
@@ -659,14 +636,8 @@ Your project's last addition is a box that requires the web server:
 <!-- example: grievance-tests -->
 ```yaml
 import:
-    distro-cachyos:
-        repo: opencharly/distro-cachyos
-        release: v2026.327.0930
-        digest: sha256:d32aa5fae9181727628f2f32b056ca2f7d4e0893d61474e2ccf80387b4fca814
-    layer-example:
-        repo: opencharly/layer-example
-        release: v2026.327.1754
-        digest: sha256:1ee8d0bb20372722fa49bdf27c8f4ffbd3346e59a13f726a3ccaaf6c24c5e7e9
+    distro-cachyos: '@github.com/opencharly/distro-cachyos:v2026.327.0930'
+    layer-example: '@github.com/opencharly/layer-example:v2026.327.1754'
 
 plugin:
     plugin-candy-kind:
