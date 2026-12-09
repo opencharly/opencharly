@@ -62,7 +62,7 @@ command:udev	plugin-udev/candy/plugin-udev/command.go	72-77	UdevCmd	9f8fe33495a7
 command:update	charly/charly/commands.go	29-41	podUpdateCmd	9e99857a4e6f92aa
 command:vm	plugin-vm/candy/plugin-vm/vm.go	22-44	VmCmd	851a76d1baa49e5d
 containerd namespace per deployment	plugin-deploy-pod/candy/plugin-deploy-pod/engine_ops.go	129-136	engineDefaultRuntime	9faf935c657e9407
-containerd namespace per deployment	spec/schema/deploy.cue	169-171	#Deploy	289b8b9f9cf57785
+containerd namespace per deployment	spec/schema/deploy.cue	172-174	#Deploy	289b8b9f9cf57785
 deploy from-box|export|import	plugin-fleet/candy/plugin-fleet/deploy_cmd.go	33-34	DeployCmd	dcf9ee0c6c91b388
 deploy path|show|status	plugin-fleet/candy/plugin-fleet/deploy_cmd.go	35-38	DeployCmd	4554767870bf05c1
 deploy reset	plugin-fleet/candy/plugin-fleet/deploy_cmd.go	36-36	DeployCmd	c1ac8ef293f68d89
@@ -87,13 +87,13 @@ krun virtio-gpu; no NVIDIA in krun	spec/schema/vm.cue	45-48	#VmKrun	d9bba839caa9
 krun VM backend (OCI image boot)	plugin-vm/candy/plugin-vm/vm_krun_plan.go	25-30	-	385c608f9b64aa9a
 loader:loader	plugin-loader/candy/plugin-loader/charly.yml	21-21	-	7e69435f2eaf2009
 local registry mirror for build inputs	plugin-build/README.md	18-24	-	4e33d8071c62661f
-nested containerd and krun in a pod	layer-container-nesting/charly.yml	144-153	-	92d782fb7cdace8e
+nested containerd and krun in a pod	layer-container-nesting/charly.yml	147-156	-	92d782fb7cdace8e
 NVIDIA CDI rootful and rootless	plugin-gpu/README.md	9-20	-	68caaa877662a84c
 pipeline run|validate|resume|schedule|agent|probe	plugin-pipeline/candy/plugin-pipeline/cli.go	140-143	runCLI	6d8d6ae5ea22056d
 pipeline run|validate|resume|schedule|agent|probe	plugin-pipeline/candy/plugin-pipeline/cli.go	177-186	runCLI	29a7e319164007fc
 preempt status|restore	plugin-preempt/candy/plugin-preempt/command.go	26-58	runPreemptCLI	87ee3a388ee674a6
 refs:refs	plugin-refs/candy/plugin-refs/charly.yml	21-21	-	7e30172f1cc60303
-rootful vs rootless daemon	spec/schema/deploy.cue	172-176	#Deploy	76dfe733b294d4ec
+rootful vs rootless daemon	spec/schema/deploy.cue	175-179	#Deploy	76dfe733b294d4ec
 rootful vs rootless daemon	spec/schema/deploy.cue	58-63	#DeployTraits	698844570957a001
 rootful vs rootless daemon	spec/schema/engine.cue	94-94	-	82f6f9ca1156d5f4
 runtime handler crun/krun (one switch to a microVM)	spec/container/engine.go	198-198	engineCapabilities	cc274245dbc0ce1c
