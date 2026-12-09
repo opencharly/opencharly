@@ -32,7 +32,6 @@ test("a later BLOCK supersedes an earlier PASS", () => {
   const s = passSnap();
   s.checkConclusion = "failure";
   s.checkStatus = "completed";
-  s.checkConclusion = "failure";
   s.commentLog = [verdict("1", "PASS"), verdict("2", "BLOCK")];
   assert.equal(passSuperseded(s), true);
   assert.match(stateSummary(s), /verdict=BLOCK/);

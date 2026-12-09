@@ -274,11 +274,10 @@ export function parseReviewClass(body: unknown): string {
 }
 
 /**
- * A later BLOCK on the same thread SUPERSEDES an earlier PASS (measured on
- * opencharly/layer-whisper#17: PASS at 23:27, a re-review BLOCK at 23:52). The latest verdict
- * governs; the earlier arm never lands the head because the required check is red. The class
- * is read from the comment log in arrival order — the verdict arrives as an issue comment, so
- * the log's order is the chronological one.
+ * A later BLOCK on the same thread SUPERSEDES an earlier PASS. The latest verdict governs; the
+ * earlier arm cannot land the head because the required check is red. The class is read from
+ * the comment log in arrival order — the verdict arrives as an issue comment, so the log's
+ * order is the chronological one.
  */
 export function passSuperseded(s: Snap): boolean {
   const classes = s.commentLog
