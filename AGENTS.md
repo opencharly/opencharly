@@ -201,6 +201,7 @@ fixed at the source. *Detail:* `/charly-internals:marketplace`.
 | Writing or changing guidance — a skill, an agent definition, an `AGENTS.md`, a README, a doc, a comment / where a fact belongs | `/charly-internals:guidance` |
 | Marketplace corpus generation / refs list / per-harness vendoring | `/charly-internals:marketplace` |
 | New repo in the org / org ruleset / dotgithub config + workflows / repo classes and naming / a subrepo `AGENTS.md` | `/charly-internals:repo-setup` |
+| Authoring or changing a GitHub Actions workflow / a reusable workflow / a caller job / a shared composite action | `/charly-internals:repo-setup` |
 
 ## The ground-truth rules C1–C12
 
@@ -291,10 +292,16 @@ list allows it.
 - **C10 — Binary equals source.** **When:** any run that proves a change. **Do:** use the
   worktree-local, CalVer-stamped build, never a shared install. *Detail:* `charly/AGENTS.md`.
 - **C11 — Fresh disposable proof.** **When:** before every push. **Do:** run the gate
-  `/charly-check:check` selects for the change class on the committed tree you will push; a runtime
+  `/charly-check:check` selects for the change class on the committed tree you will push, and run it
+  over the repository's **own CI surface** — every module and every job that repository's workflow
+  runs, never only the module the change edits: a multi-module repository (a `tools/` tree beside the
+  root module, a fixture or testdata module with its own `go.mod`) fails its own workflow while a
+  root-only test run is green, and because only the org validator is a required check, that red is
+  caught no earlier than the push. Run what the workflow runs, or the repository's one command for
+  it (in `charly`, `charly task mods-tidy`'s check, which sweeps the `tools/*` modules); a runtime
   change also needs a fresh rebuild and a live `charly check run` on every affected
   `disposable: true` target. **Done when:** that gate passed with zero warnings. No change class is
-  exempt. *Detail:* `/charly-check:check`.
+  exempt. *Detail:* `/charly-check:check`, `/charly-internals:go`.
 - **C12 — Preserve user work and Git safety.** **When:** before any git action. **Do:** run
   `git status` first; never overwrite another session's work. No destructive reset/checkout,
   force-push, history rewrite, hook bypass (`--no-verify`, `core.hooksPath`), or direct push to
@@ -384,7 +391,8 @@ workaround. **Done when:** every item `node scripts/gh/cli.ts owned` lists is ar
 2. **Commit locally, freely.** Before the first push a local commit may carry any honest
    tier, and amending it is fine.
 3. **Gate the committed tree.** Run the change-class C11 gate on exactly the commit you will
-   push: zero warnings, every C1 finding fixed or filed.
+   push: zero warnings, every C1 finding fixed or filed — over the repository's own CI surface, not
+   only the module the change touches (C11).
 4. **The first push opens a ready PR.** Write the WHOLE body before the push, with the tier
    the commit earned. No draft PRs; never push at `syntax check only` or `theoretical
    suggestion`.
@@ -495,6 +503,7 @@ reader (GUIDANCE.md, *Who judges a page*). Every section has a row here.
 | Volume sharing and local placement | C3, C8 | — |
 | Delegation | C1, C8 | — |
 | Mass changes across repos | C1, C8, C11, C12 | — |
+| Shared workflows (dotgithub) | C4, C6 | — |
 | Repo classes and naming | C3, C6 | — |
 | Issue labels | L1 | `node scripts/gh/cli.ts issue`; the label audit of `opencharly/.github` |
 | Memory hygiene | — | keeper loop |
@@ -640,6 +649,16 @@ and tagged, every later leg cites it, no stage opened before the previous one wa
 held more than five open pull requests, and each
 leg's verdict is a PASS or its findings are fixed in that repo's round. *Detail:*
 `/charly-internals:delegation` ("A mass change takes its canary first").
+
+### Shared workflows (dotgithub)
+
+*Enforces: C4, C6.* **When:** you author or change a GitHub Actions workflow in an org repo.
+**Do:** a capability's workflow lives ONCE in `opencharly/.github` — a reusable workflow
+(`workflow_call`) or a composite action — and the repository's workflow is a thin caller naming that
+shape and passing its inputs; it carries no `runs-on`, setup, cache decision or toolchain pin of its
+own for a shape the org shares, and it never invokes another repository's local action. A per-repo
+job that re-implements a shared shape is a defect, fixed in the change that touches it.
+*Detail:* `/charly-internals:repo-setup`.
 
 ### Repo classes and naming
 
