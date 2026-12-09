@@ -50,10 +50,9 @@ on:
 
 permissions:
   contents: write
-  # The reusable's tag job enqueues an armed PR (opencharly/.github#450) and a reusable's
-  # permissions are a ceiling its caller must match: with `read` here every run fails at
-  # startup and the landing is left untagged. This is the grant
-  # `scripts/reconcile-tag-on-merge-callers.sh` writes.
+  # The reusable's tag job enqueues an armed PR, and a reusable's permissions are a ceiling
+  # its caller must match: a caller granting less fails at startup and leaves the landing
+  # untagged. This is the grant the org's caller-reconcile sweep writes.
   pull-requests: write
 
 jobs:
