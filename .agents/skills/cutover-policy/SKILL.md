@@ -117,8 +117,8 @@ yours.
    only so one bed can render B's box — and B imports A because that is what its base is. Then
    the cycle is a property of the test, and DESIGN decides it: a reference cycle is invalid
    (D-VAL-3), and the proof of namespaced references belongs to core's tests (D-VAL-2's proof
-   split), not to a consumer repo's bed. Delete the reverse edge and its bed; the cycle is gone
-   and the product keeps the proof it owns.
+   split names that namespaced half D-VAL-9), not to a consumer repo's bed. Delete the reverse
+   edge and its bed; the cycle is gone and the product keeps the proof it owns.
 
 **Done when:** one side's `box validate` is green with no branch refs in the shipped tree, and
 the ordered legs that follow cite its tag.
