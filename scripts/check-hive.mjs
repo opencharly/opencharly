@@ -206,6 +206,10 @@ function selfTestArms() {
   if (fixtureFindings(cue, "#Message", NEGATIVE, true, "").length === 0) {
     fail("self-test: the fixture arm did not fire");
   }
+  // The profile arm discriminates too: a message fixture must NOT unify with #CapabilityProfile.
+  if (fixtureFindings(cue, "#CapabilityProfile", EXAMPLE, true, "").length === 0) {
+    fail("self-test: the profile fixture arm did not fire");
+  }
 }
 
 if (selfTest) selfTestArms();

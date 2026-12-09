@@ -839,13 +839,17 @@ async function cmdWorklist(argv: string[], out: (s: string) => void, err: (s: st
   // The values are the taxonomy's; this reads labels, never a second value list.
   const profilePath = flags.profile || (flags.capable === "1" ? process.env[PROFILE_ENV] || defaultProfilePath() : "");
   const capabilities = profilePath ? readProfile(profilePath) : [];
-  for (const c of (flags.capability ?? "").split(",").map((v) => v.trim()).filter(Boolean)) {
+  const capabilityFlags = (flags.capability ?? "").split(",").map((v) => v.trim()).filter(Boolean);
+  for (const c of capabilityFlags) {
     if (!c.startsWith(REQUIRES_PREFIX)) throw new UsageError(`--capability must be '${REQUIRES_PREFIX}<value>', got '${c}'`);
     capabilities.push(c);
   }
+  // Filtering is requested by a flag, NOT by a non-empty profile: an empty declared profile
+  // still narrows to the issues requiring nothing (the unlabelled and `requires:none` ones).
+  const filterRequested = Boolean(profilePath) || capabilityFlags.length > 0;
   let threads = res.threads;
   const skipped: Array<{ key: string; missing: string[] }> = [];
-  if (capabilities.length) {
+  if (filterRequested) {
     threads = [];
     for (const t of res.threads) {
       const verdict = satisfied(requiresLabels(t.labels), capabilities);

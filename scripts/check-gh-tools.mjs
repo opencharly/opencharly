@@ -1211,6 +1211,16 @@ try {
   writeFileSync(amdOnly, JSON.stringify({ capabilities: ["requires:amd64"] }));
   r = await cli(["worklist", "--label", "type:fix", "--profile", amdOnly]);
   expect(r.code === 0 && /#55\b/.test(r.out) && !/#56\b/.test(r.out), "worklist --profile reads the profile file");
+  // An EMPTY declared profile is still a filter: only the issues requiring nothing match, and the
+  // ones requiring hardware are named. The safety property must hold on this reachable input.
+  const emptyProfile = join(fakeBin, "empty-profile.json");
+  writeFileSync(emptyProfile, JSON.stringify({ capabilities: [] }));
+  r = await cli(["worklist", "--label", "type:fix", "--profile", emptyProfile]);
+  expect(
+    r.code === 0 && /#54\b/.test(r.out) && /#57\b/.test(r.out) && !/#55\b/.test(r.out) && !/#56\b/.test(r.out),
+    "an empty declared profile narrows to the unlabelled and requires:none issues",
+  );
+  expect(/^SKIPPED  acme\/widget#55  needs requires:amd64/m.test(r.err), "an empty declared profile names the skipped issue");
   r = await cli(["profile", "--from-doctor"], { env: { CHARLY_BIN: join(fakeBin, "missing") } });
   expect(r.code === 5 && /doctor --json.*failed/.test(r.err), "profile --from-doctor fails visibly when charly is absent");
 
