@@ -64,11 +64,12 @@ and whenever you must decide where a new fact belongs.
 4. **Scan the added lines.** Before a push that adds or rewrites prose, read the lines the diff
    ADDS for the vocabulary history and identifiers leave behind — a history word and an issue or
    PR number are D-CODE-4 findings there, and a phrase carried through a rewrite is an added line
-   like any other:
+   like any other. A scan whose own pattern line is in the diff hits itself: drop that line first,
+   and read whatever else it prints:
 
    ```sh
-   git diff origin/main...HEAD | grep '^+' | grep -nEi '\b(no longer|now|currently|formerly|previously|used to|before this)\b'
-   git diff origin/main...HEAD | grep '^+' | grep -nE '#[0-9]+'
+   git diff origin/main...HEAD | grep '^+' | grep -vF 'grep -nEi' | grep -nEi '\b(no longer|now|currently|formerly|previously|used to|before this)\b'
+   git diff origin/main...HEAD | grep '^+' | grep -vF "grep -nE '#" | grep -nE '#[0-9]+'
    ```
 
 5. **Sweep the claim.** Grep the org for every other statement of the same fact, and replace
