@@ -381,7 +381,10 @@ _reserved: strings.Join(list.Concat([_kindWord, _deploymentKindWord]), "|")
 	[#TopName]: #Node
 }
 
-// D-REF-3: a released repository pinned by release and digest, or a local path.
+// D-REF-3: a released repository pinned by release and digest, or a local path. The AUTHORED
+// surface of a pinned reference is the manifest string `@github.com/<owner>/<name>:<tag>`, parsed
+// into {repo, release, digest} with the tag resolved to its verified tree digest.
+#AuthoredRepositoryRef: =~"^@github\\.com/[A-Za-z0-9-]+/[A-Za-z0-9_.-]+:[A-Za-z0-9._/-]+$"
 #PinFields: {release!: #Release, digest!: #Digest}
 #RepositoryRefAlt: {
 	repo: {repo!: #Repo, #PinFields...}

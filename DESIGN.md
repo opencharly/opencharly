@@ -170,7 +170,7 @@ forms included). A registered term has one meaning; a second meaning gets its ow
 | **vocabulary table** | a table keyed by word whose rows carry each word's data; its word list is derived from it (S3) | — |
 | **image registry** | an OCI distribution endpoint, with an optional namespace path under it, that images are pulled from and pushed to; the effective `image_registry` of a document's `default:` is where a box is published (D-CANDY-10) | — |
 | **manifest** | a plugin candy's `provide:` of role words | — |
-| **repository reference** | an `import:` or `plugin:` entry: `{repo, release, digest}` or `{path}` | — |
+| **repository reference** | an `import:` or `plugin:` entry: `{repo, release, digest}` or `{path}`, authored as that form or as the manifest string `'@github.com/<owner>/<name>:<tag>'` the loader parses into it (D-REF-3) | — |
 | **namespace** | a named scope: the name an `import:` binds a repository reference to, a deployment's scope. It is the FIRST SEGMENT of every namespaced reference (D-REF-1) | `import alias`, `import namespace` (the bare word also names a command and an ssh configuration entry, and neither of those is a scope) |
 | **parameter** | the capability type of a value a node takes from whoever references it (§8); a candy's parameter is a bounded choice (`one_of`), never a substitution | — |
 | **transition** | moving a deployment to a target state — `running`, `stopped` or `absent` — the one lifecycle method beside `realize` (§4.2) | — |
@@ -2829,7 +2829,7 @@ import:
 
 | ID | Requirement |
 |---|---|
-| D-REF-3 | A repository reference is `{repo, release, digest}` or `{path}`. `repo` is `owner/name` for a repository on GitHub and `host/owner/name` for one on any other host, and this one form names a repository everywhere: a document's `repo:`, `import:` and `plugin:`, a harness's `checkout:` and the CLI (D-REF-7). `github.com/owner/name` is not a second spelling and is rejected; `release` is a tag; `digest` is the sha256 of the release's tree, verified on every fetch. |
+| D-REF-3 | A repository reference is `{repo, release, digest}` or `{path}`. `repo` is `owner/name` for a repository on GitHub and `host/owner/name` for one on any other host, and this one form names a repository everywhere: a document's `repo:`, `import:` and `plugin:`, a harness's `checkout:` and the CLI (D-REF-7). `release` is a tag; `digest` is the sha256 of the release's tree, verified on every fetch. The AUTHORED surface of a reference is the manifest string `'@github.com/<owner>/<name>:<tag>'` — an `import:` value, a `candy:` pin or a `require:` entry — which the loader parses into `{repo: <owner>/<name>, release: <tag>, digest: <the tag's verified tree digest>}`; it is the spelling of the one form, parsed at load, never a second reference. `repo` written as `github.com/owner/name` is not a second spelling and is rejected. |
 | D-REF-4 | A namespace names its repository, in the singular; its recommended form is the repository's own name. |
 | D-REF-5 | `charly box reconcile` is the only writer of `release`, `digest` and the digests that pin `oci` origins; it prints the diff. |
 | D-REF-6 | An imported project resolves its own names through its own imports, which the importer does not see. A released project's references are all `{repo, release, digest}`. |
