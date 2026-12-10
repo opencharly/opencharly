@@ -94,6 +94,7 @@ pipeline run|validate|resume|schedule|agent|probe	plugin-pipeline/candy/plugin-p
 preempt status|restore	plugin-preempt/candy/plugin-preempt/command.go	26-58	runPreemptCLI	87ee3a388ee674a6
 refs:refs	plugin-refs/candy/plugin-refs/charly.yml	21-21	-	7e30172f1cc60303
 rootful vs rootless daemon	spec/schema/deploy.cue	181-185	#Deploy	76dfe733b294d4ec
+rootful vs rootless daemon	spec/schema/deploy.cue	63-70	#DeployTraits	6425ae0ca782317d
 rootful vs rootless daemon	spec/schema/engine.cue	94-94	-	82f6f9ca1156d5f4
 runtime handler crun/krun (one switch to a microVM)	spec/container/engine.go	198-198	engineCapabilities	cc274245dbc0ce1c
 secrets get|set|list|delete|import|export|gpg|encrypt|decrypt|edit|env|recipients|setup|show|unset|doctor	plugin-secrets/candy/plugin-secrets/command.go	116-126	Run	cbfe0a60f2472af6
