@@ -140,8 +140,8 @@ build_body() {
     echo "::error::FF_TRAILERS carries no 'From:' or no 'Confidence:' tier — the Change classification tier line and the trailer block must agree; refusing to emit a body" >&2
     return 1
   fi
-  if [ "$ff_ab" != "$ff_harness $ff_model ($FF_TIER)" ]; then
-    echo "::error::FF_TRAILERS' Assisted-by: is not its derivation '$ff_harness $ff_model ($FF_TIER)' (HOP.md section 9); refusing to emit a body" >&2
+  if [ "$ff_ab" != "$ff_harness $ff_model" ]; then
+    echo "::error::FF_TRAILERS' Assisted-by: is not its derivation '$ff_harness $ff_model' (HOP.md section 9); refusing to emit a body" >&2
     return 1
   fi
   # A pull request implements an issue's PLAN (HOP.md section 5): the wave names both.
@@ -413,7 +413,7 @@ Harness: Self-test
 Session: 00000000-0000-0000-0000-000000000000
 Model: Harness Fixture
 Confidence: fully tested and validated
-Assisted-by: Self-test Harness Fixture (fully tested and validated)'
+Assisted-by: Self-test Harness Fixture'
   # The cap the fixtures build under is the ONE cap, pinned: an ambient
   # GITHUB_BODY_MAX in the caller's shell must not decide whether the fleet-scale
   # fixture fits, so the self-test states the platform's cap itself. The arm that
@@ -722,7 +722,7 @@ Assisted-by: Self-test Harness Fixture (fully tested and validated)'
   # The trailer block is the LAST paragraph, and git reads it as the squash commit's trailers.
   git interpret-trailers --parse --no-divider < "$tmp/body" | grep -qxF 'From: self-test-slug' \
     || fail "git must read the trailer block as the body's trailers (From: self-test-slug)"
-  tail -n 1 "$tmp/body" | grep -qxF 'Assisted-by: Self-test Harness Fixture (fully tested and validated)' \
+  tail -n 1 "$tmp/body" | grep -qxF 'Assisted-by: Self-test Harness Fixture' \
     || fail "the derived Assisted-by trailer must be the FINAL line"
   grep -qF 'should use [HOP](https://github.com/opencharly/opencharly/blob/main/HOP.md)' "$tmp/body" \
     || fail "the body must carry HOP's footer line before its trailer block"
@@ -762,7 +762,7 @@ Assisted-by: Self-test Harness Fixture (fully tested and validated)'
     && fail "a block with no Confidence: must fail loud, not emit a body with an empty tier"
   grep -q 'Confidence' "$tmp/err5" || fail "the tier guard must say what is missing, on stderr"
   # ...and a forged Assisted-by is refused: it must be its derivation (HOP.md section 9).
-  ( FF_TRAILERS="$(printf '%s\n' "$FF_TRAILERS" | sed 's/^Assisted-by: .*/Assisted-by: Forged (fully tested and validated)/')" build_body "$tmp" "$moved" "$producer" "$pinlog" "$tmp/body6" "$tmp/ev6" ) 2>"$tmp/err6" \
+  ( FF_TRAILERS="$(printf '%s\n' "$FF_TRAILERS" | sed 's/^Assisted-by: .*/Assisted-by: Forged Model/')" build_body "$tmp" "$moved" "$producer" "$pinlog" "$tmp/body6" "$tmp/ev6" ) 2>"$tmp/err6" \
     && fail "a forged Assisted-by must fail loud"
   grep -q 'derivation' "$tmp/err6" || fail "the derivation guard must say what is wrong, on stderr"
 

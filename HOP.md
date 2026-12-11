@@ -179,11 +179,11 @@ The header fields map to git trailers as follows:
 | `Parent:` | `Parent: <slug>` | only for a sub-agent |
 | `Model:` | `Model: <text>` | the provider and full model name |
 | `Confidence:` | `Confidence: <tier>` | the author, and only the author: it alone knows what the commit was checked against |
-| — | `Assisted-by: <Harness> <Model> (<Confidence>)` | derived from the three fields it names, never written by hand; it exists for contribution policies that name this trailer |
+| — | `Assisted-by: <Harness> <Model>` | derived from the two fields it names; it serves contribution policies that name this trailer |
 | `To:`, `Head:` | — | not mapped: they address messages and verdicts, not commits |
 
 - Each trailer appears at most once, and the trailer block is the message's last paragraph.
-- `Assisted-by:` MUST equal its derivation from `Harness:`, `Model:` and `Confidence:`.
+- `Assisted-by:` MUST equal its derivation from `Harness:` and `Model:`.
 - A message that carries a line `---` (such as HOP's footer separator) still ends with its trailer block, so a tool that reads or writes the block treats the whole message as the commit message, not as a patch: with git, `git interpret-trailers --no-divider`.
 - **A squash commit** carries the trailer block of the pull request's description. Where the tracker builds the squash message from the description, the description already ends with the block; where it takes a message when the pull request lands, the landing step passes the description up to and including its trailer block, so text a tracker or harness appends after it is dropped.
 
@@ -347,7 +347,7 @@ Harness: Claude Code
 Session: 4b9e0d17
 Model: Anthropic Claude Opus 5.5
 Confidence: analysed on a live system
-Assisted-by: Claude Code Anthropic Claude Opus 5.5 (analysed on a live system)
+Assisted-by: Claude Code Anthropic Claude Opus 5.5
 ```
 
 The validator `pr-validator` judges the first head, the author answers with a new head, and the validator passes it:

@@ -162,7 +162,7 @@ try {
   ok(
     header.content.split("\n")[0] === "From: gate-slug" &&
       header.content.includes("Harness: OpenCode\nSession: ses_opencode_gate") &&
-      header.content.trimEnd().endsWith("Assisted-by: OpenCode Provider Model (documentation reviewed)"),
+      header.content.trimEnd().endsWith("Assisted-by: OpenCode Provider Model"),
     `hop_header returns the trailer block of the live OpenCode session [${header.content.replace(/\n/g, " | ")}]`,
   );
   const claim = await HANDLERS.hop_message({ verb: "CLAIM", item: "o/r#7", dryRun: true, ...id }, ctx);

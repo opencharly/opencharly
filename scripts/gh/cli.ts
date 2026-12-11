@@ -122,9 +122,11 @@ import {
   missingIdentity,
   postComment,
   renderTrailerBlock,
+  KEEPER,
   resolveAgent,
   resolveIdentity,
   trailerFields,
+  VALIDATOR,
   type Identity,
 } from "./lib/hop.ts";
 import { readSession, recordSession, stateDir } from "./lib/sessions.ts";
@@ -263,13 +265,18 @@ function remember(harness: string, session: string, flags: Record<string, string
   }
 }
 
-/** The session's slug — the flag, its record, the environment — never the checkout's default. */
+/**
+ * The session's slug — the flag, its record, the environment — never the checkout's default. The
+ * record keeps the slug the session works as: a reserved slug (`keeper`, `pr-validator`) names the
+ * one message it is passed for, and the recorded slug stays the session's own.
+ */
 function agentFor(flags: Record<string, string>): string {
   const [harness, session] = sessionPair(flags);
   const rec = recorded(harness, session);
   const agent = resolveAgent({ arg: flags.agent, recorded: rec.agent, env: process.env.COORD_AGENT, projectDefault: projectDefaultAgent() });
-  if ((agent && agent !== rec.agent) || (flags.model && flags.model !== rec.model) || (flags.parent && flags.parent !== rec.parent)) {
-    remember(harness, session, flags, agent);
+  const own = agent === KEEPER || agent === VALIDATOR ? (rec.agent ?? "") : agent;
+  if ((own && own !== rec.agent) || (flags.model && flags.model !== rec.model) || (flags.parent && flags.parent !== rec.parent)) {
+    remember(harness, session, flags, own);
   }
   return agent;
 }

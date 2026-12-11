@@ -115,6 +115,7 @@ if (argv.includes("--self-test")) {
     ["a CLAIM over a live owner counts", H, (s) => s.replace("if (st.owner) {\n          const ask = quietOwnerAsk(", "if (false) {\n          const ask = quietOwnerAsk(")],
     ["a reservation is not honoured", H, (s) => s.replace("} else if (st.reservation && st.reservation.to !== m.from) {", "} else if (false) {")],
     ["the 2T window is T for another agent", H, (s) => s.replace("if (age >= (p.msg.from === claimer ? t : 2 * t)) return p;", "if (age >= t) return p;")],
+    ["a reserved slug is recorded as the session's", CLI, (s) => s.replace("const own = agent === KEEPER || agent === VALIDATOR ? (rec.agent ?? \"\") : agent;", "const own = agent;")],
     ["Assisted-by is not checked", H, (s) => s.replace("if (t[\"Assisted-by\"] !== want) out.push(", "if (false) out.push(")],
     ["an ASK needs no To:", H, (s) => s.replace('if (m.verb === "ASK" && m.to.length === 0) out.push(', "if (false) out.push(")],
     ["a header may name a session the hooks do not know", H, (s) => s.replace("return !args.harness || args.harness === own.harness ? own.session : \"\";", "return \"\";")],
@@ -367,7 +368,7 @@ const msg = (verb, from, o = {}) =>
   eq(H.foreignSession({ harness: "OpenCode", session: "oc-9" }, ccEnv), "", "foreignSession: another harness's session is not judged by this one");
   eq(
     H.renderTrailerBlock(H.resolveIdentity({ agent: "pi-live", confidence: "documentation reviewed" }, piEnv)),
-    "From: pi-live\nHarness: pi\nSession: pi-1\nModel: pi-model\nConfidence: documentation reviewed\nAssisted-by: pi pi-model (documentation reviewed)",
+    "From: pi-live\nHarness: pi\nSession: pi-1\nModel: pi-model\nConfidence: documentation reviewed\nAssisted-by: pi pi-model",
     "the trailer block: the header fields in HOP.md section 9's order, Assisted-by derived last",
   );
   eq(H.resolveAgent({ arg: "a", recorded: "r", env: "e" }), "a", "resolveAgent: the flag is the session's own word and wins");
@@ -641,11 +642,18 @@ try {
   // ── B2. header: the trailer block, and the commit-msg hook ─────────────────────────
   const idArgs = ["--agent", "slug-x", "--harness", "OpenCode", "--session", "ses_x", "--model", "M", "--confidence", "documentation reviewed"];
   r = await cli(["header", "--trailers", ...idArgs]);
-  eq(r.out, "From: slug-x\nHarness: OpenCode\nSession: ses_x\nModel: M\nConfidence: documentation reviewed\nAssisted-by: OpenCode M (documentation reviewed)\n", "header --trailers prints the trailer block, Assisted-by derived");
+  eq(r.out, "From: slug-x\nHarness: OpenCode\nSession: ses_x\nModel: M\nConfidence: documentation reviewed\nAssisted-by: OpenCode M\n", "header --trailers prints the trailer block, Assisted-by derived");
   r = await cli(["header", "--trailers", "--confidence", "syntax check only"], { env: { CLAUDE_CODE_SESSION_ID: "cc-9", COORD_AGENT: "a", COORD_MODEL: "M" } });
   expect(r.code === 0 && r.out.includes("Harness: Claude Code\nSession: cc-9\n"), "header reads Claude Code's own session id");
   r = await cli(["header", "--trailers", "--agent", "a", "--model", "M", "--confidence", "documentation reviewed"]);
   expect(r.code === 5 && /missing --harness, --session/.test(r.err), "header refuses a block with no session (exit 5)");
+  // A reserved slug names the one message it is passed for; the session's record keeps its own.
+  const rs = { env: { CLAUDE_CODE_SESSION_ID: "cc-reserved", COORD_AGENT: "" } };
+  await cli(["header", "--trailers", "--agent", "own-slug", "--model", "M", "--confidence", "documentation reviewed"], rs);
+  r = await cli(["header", "--trailers", "--agent", "keeper", "--model", "M", "--confidence", "documentation reviewed"], rs);
+  expect(r.code === 0 && r.out.startsWith("From: keeper\n"), "a message passed --agent keeper is From: keeper");
+  r = await cli(["header", "--trailers", "--model", "M", "--confidence", "documentation reviewed"], rs);
+  expect(r.code === 0 && r.out.startsWith("From: own-slug\n"), "a reserved slug is never recorded: the next command is the session's own slug again");
   {
     const dir = mkdtempSync(join(tmpdir(), "commit-msg-"));
     const file = (name, text) => {
@@ -653,13 +661,13 @@ try {
       return join(dir, name);
     };
     const hookEnv = { CLAUDE_CODE_SESSION_ID: "cc-hook", COORD_AGENT: "hook-slug", COORD_MODEL: "Provider Model" };
-    const f1 = file("m1", "feat: x\n\nbody\n\n---\n\nAll comments should use HOP.\n\nClaude-Session: https://example/x\nConfidence: analysed on a live system\nAssisted-by: Fake (fully tested and validated)\n");
+    const f1 = file("m1", "feat: x\n\nbody\n\n---\n\nAll comments should use HOP.\n\nClaude-Session: https://example/x\nConfidence: analysed on a live system\nAssisted-by: Fake Model\n");
     r = await cli(["header", "--apply", f1], { env: hookEnv });
     const applied = readFileSync(f1, "utf8");
     const parsed = spawnSync("git", ["interpret-trailers", "--parse", "--no-divider"], { input: applied, encoding: "utf8" }).stdout;
     expect(
       r.code === 0 &&
-        parsed === "Claude-Session: https://example/x\nFrom: hook-slug\nHarness: Claude Code\nSession: cc-hook\nModel: Provider Model\nConfidence: analysed on a live system\nAssisted-by: Claude Code Provider Model (analysed on a live system)\n",
+        parsed === "Claude-Session: https://example/x\nFrom: hook-slug\nHarness: Claude Code\nSession: cc-hook\nModel: Provider Model\nConfidence: analysed on a live system\nAssisted-by: Claude Code Provider Model\n",
       "header --apply fills the HOP trailers after a foreign trailer, derives Assisted-by over a forged one, and git reads them past a --- line",
     );
     r = await cli(["header", "--apply", file("m2", "feat: y\n")], { env: hookEnv });
