@@ -18,7 +18,11 @@ nothing has proven — a composition at its latest versions, a new mechanism, "t
 2. **Every plausible candidate is spiked** — the obvious fix, the structural fix, the fix at the
    producer, the fix at the consumer, the mechanism a sibling already uses. A candidate that is itself a
    workaround (a sleep, a retry, a serialization) is not plausible: C5 excludes it. A round
-   of one is legal only when the body says why no other candidate exists.
+   of one is legal only when the body says why no other candidate exists. **Each spike tries
+   something different**: another candidate, or the same one on a changed instrument. The same
+   candidate on the same instrument gives the same outcome, so running it again decides nothing
+   and is never posted as a `SPIKE`; a result you doubt is settled by proving the instrument
+   could observe (procedure, step 4), not by repeating it.
 3. **On the real instrument**: a live `disposable: true` bed, or the real generator, emitted
    artifact or engine where the behaviour lives. A doc or a code reading is not a spike; when
    the failure is environmental — egress, a proxy, a toolchain, a cache — a local mock is a
@@ -41,10 +45,6 @@ nothing has proven — a composition at its latest versions, a new mechanism, "t
    producer-first in the repo that authors it.
 10. **No change is exempt.** Every `PLAN` rests on a supporting `SPIKE` (HOP.md rule 3); a small
     change has a small one.
-11. **Each spike tries something different.** A round is a set of different candidates, or one
-    candidate on a changed instrument. The same candidate on the same instrument gives the same
-    outcome, so running it again decides nothing and is never posted as a `SPIKE`. A result you
-    doubt is settled by proving the instrument could observe (procedure, step 4), not by repeating it.
 
 ## The procedure
 
