@@ -207,9 +207,11 @@ if shutil.which("golangci-lint") is not None:
         stream.write("package main\n\nfunc main() { helper() }\nfunc helper() {}\n")
     subprocess.run(["git", "-C", cached, "add", "main.go"], capture_output=True)
     env = dict(os.environ)
+    # Go keeps the host's module cache: a toolchain the lint leg's probe downloads lands there,
+    # read-only as Go writes it, and is reused by the next run. HOME alone is redirected.
+    host_go = {k: subprocess.run(["go", "env", k], capture_output=True, text=True).stdout.strip() for k in ("GOMODCACHE", "GOPATH")}
+    env.update({k: v for k, v in host_go.items() if v})
     env["HOME"] = cache_home
-    env["GOMODCACHE"] = os.path.join(cache_home, "go", "pkg", "mod")
-    env["GOPATH"] = os.path.join(cache_home, "go")
     result = subprocess.run(
         [COMMIT_GATE],
         input=json.dumps({"tool_input": {"command": f"git -C {cached} commit -m x"}}),
