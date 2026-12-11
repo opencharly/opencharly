@@ -438,8 +438,8 @@ in place before the push.
 
 *Enforces: C8.* **When:** you author a commit, a description or a message. **Do:** sign it with
 HOP's header fields (HOP.md section 9): a message carries them as its header; a description and a
-commit end with them as a trailer block, whose `Assisted-by:` is DERIVED from `Harness:`, `Model:`
-and `Confidence:` — so every commit stays compliant with Fedora's AI-assisted contribution policy
+commit end with them as a trailer block, whose `Assisted-by:` is DERIVED from `Harness:` and
+`Model:` — so every commit stays compliant with Fedora's AI-assisted contribution policy
 without anyone typing it. The `commit-msg` hook (`./charly/bin/charly task hooks` installs it in
 the umbrella and every module store) fills the block from the session's record and refuses a
 commit with no `Confidence:` tier. **Done when:** the tier on a pushed commit is the tier it
