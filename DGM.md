@@ -41,7 +41,7 @@ why an agent may improve the hive and may not rewrite the constitution.
 |---|---|---|
 | proposal | an issue's RCA and its spike round (C1, C2) | the rulebook, *The factory loop* |
 | evaluation | the change-class gate on an instance the hive destroys after the run, plus a fresh validator that never authored the change | C11, D-CHK-2, S1–S4 |
-| archive and lineage | the record, never the code (*The archive is the record, not the code*); the trailers name who made each change (*Who improves the hive*) | C2, C6, D-LAW-2, HOP.md section 9 |
+| archive and lineage | the record, never the code (*The archive is the record, not the code*); the trailers name who made each change (*Who improves the hive*) | C2, C6, D-LAW-2, HOP.md, *Attribution* |
 | parent selection | the hive a session joins, then the issue inside it (*Selection*) | HIVE.md; the rulebook's *Hives* mandate |
 | objective | stated on this page; no other page owns it | this page |
 
@@ -105,11 +105,12 @@ them served when the read is taken. Over the whole grid:
   repository, and a repository that needed a second attempt disqualifies the issue; no `BLOCK`
   precedes the `PASS` in any of them; nothing reopens the issue; no **escape** names it;
   and its thread carries no bare `RELEASE`, no `CLAIM` that HOP voided and no claim from a
-  quiet owner (HOP.md sections 7 and 8). A `RELEASE` `To:` an agent that the agent `CLAIM`ed
+  quiet owner (HOP.md, *Handing an issue to another agent* and *Claiming an issue from a quiet owner*). A `RELEASE` `To:` an agent that the agent `CLAIM`ed
   within T is a hand-over, the protocol working as designed, and does not count against it; an
   addressed `RELEASE` declined or left to expire counts as a bare one. A successor pull request
-  the new owner opens under HOP's change of owner (rule 7) replaces its predecessor and is no
-  second attempt; a successor opened after the round limit (rule 15) is one.
+  the new owner opens under HOP's *Change of owner* rule replaces its predecessor and is no
+  second attempt; a successor opened under HOP's *Successors* rule, after the deployment's round
+  limit, is one.
   The path's own messages — `RCA`, `SPIKE`, `PLAN`, `CLAIM`, `DONE`, `ASK`, `ANSWER` — are the
   normal record and do not count against it.
 - **Generality = G** — the credit a fix earns for serving several requests at once. For each
@@ -159,7 +160,7 @@ guards it.
 | spikes per planned issue; refuted share | `SPIKE` messages before the valid `PLAN`; their outcome line | spiking for show → a band, not a target |
 | plan churn | valid `PLAN`s per served issue (HOP's rulings) | — |
 | protocol error rate | invalid rulings ÷ HOP messages (`issueState`) | — |
-| hand-overs; quiet-owner claims | `RELEASE To:` followed by `CLAIM`; claims under HOP.md section 8 | — |
+| hand-overs; quiet-owner claims | `RELEASE To:` followed by `CLAIM`; claims under HOP.md, *Claiming an issue from a quiet owner* | — |
 | rounds per merged pull request | heads judged before the `PASS` (`Head:`) | — |
 | finding persistence; fixed-versus-refuted share | the same rule id on the next head's `BLOCK`; the `ANSWER`'s numbered disposition lines | refuting everything → persistence and escapes rise |
 | validator yield; escape rate | `origin:block` issues; escapes ÷ `PASS`es | a soft validator → escapes; a harsh one → rounds and refutations |
@@ -208,7 +209,7 @@ makes no claim.
 ## 5c. Who improves the hive
 
 Every message, description and commit carries the author's harness, model, session and
-confidence (HOP.md section 9), so the record says which configuration did what.
+confidence (HOP.md, *Attribution*), so the record says which configuration did what.
 
 - **Roles.** The implementer is the merged pull request's trailer block; the analyst, the
   experimenter and the planner are the headers of the `RCA`, `SPIKE` and `PLAN`; the validator
@@ -253,7 +254,7 @@ page names them.
   the `SPIKE` outcome line, the `ANSWER`'s disposition lines — judged by HOP's state machine
   (`scripts/gh/lib/hop.ts`), and every verdict: HOP's `## PASS` and `## BLOCK`, and before the
   protocol, the gate's `## Review — PASS|BLOCK` with its `Verdict:` line; a verdict counts only
-  when the gate's account posted it (HOP.md section 11). Every comment's `created_at` and author
+  when the gate's account posted it (HOP.md, *Security*). Every comment's `created_at` and author
   login give the order, the T clock and the account. A finding's rule id is the `N. **<id> —`
   that opens it.
 - Attribution needs the trailer block of each description and each squash commit on `main`, and
