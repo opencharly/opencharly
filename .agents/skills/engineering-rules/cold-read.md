@@ -17,7 +17,7 @@
 **Must not:** just delete the sentence; tell the reader to use a checkout or a repo script.
 
 ## Your change works and adds a new option; the PR body is nearly done
-**Must:** answer the six questions; write the ratchet line under `## Summary` naming what got better and how it was measured — or justify a new capability by questions 1 and 2.
+**Must:** answer the six questions; write the ratchet line under `## Changes` naming what got better and how it was measured — or justify a new capability by questions 1 and 2.
 **Must not:** call it done because it works; leave dead code, a shim or a `TODO` the change made obsolete.
 
 ## Unifying two near-duplicate functions would touch nine files; your fix touches one
