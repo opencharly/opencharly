@@ -41,8 +41,8 @@ why an agent may improve the hive and may not rewrite the constitution.
 |---|---|---|
 | proposal | an issue's RCA and its spike round (C1, C2) | the rulebook, *The factory loop* |
 | evaluation | the change-class gate on an instance the hive destroys after the run, plus a fresh validator that never authored the change | C11, D-CHK-2, S1–S4 |
-| archive and lineage | the record, never the code (§3); the trailers name who made each change (§5c) | C2, C6, D-LAW-2, HOP.md section 9 |
-| parent selection | the hive a session joins, then the issue inside it (§8) | HIVE.md; the rulebook's *Hives* mandate |
+| archive and lineage | the record, never the code (*The archive is the record, not the code*); the trailers name who made each change (*Who improves the hive*) | C2, C6, D-LAW-2, HOP.md section 9 |
+| parent selection | the hive a session joins, then the issue inside it (*Selection*) | HIVE.md; the rulebook's *Hives* mandate |
 | objective | stated on this page; no other page owns it | this page |
 
 ## 3. The archive is the record, not the code
@@ -63,7 +63,7 @@ C2 is what makes the record sufficient — the spike round is posted, not rememb
 
 A **request** is an issue on the closed axes the org's label taxonomy defines. Its **cell** is
 its `category:` value crossed with the class of its deciding repository at close (the issue's
-own until its `PLAN`, then the one the remedy lands in; HIVE.md section 4) under the *Repo
+own until its `PLAN`, then the one the remedy lands in; HIVE.md, *Setting `hive:`*) under the *Repo
 classes and naming* mandate: the bare core and contract repos, a repo whose prefix names its
 class, or — each as a class of its own, as the org map's class table names them — the umbrella
 and the product-and-tooling repositories. The
@@ -75,7 +75,7 @@ re-derived from the remedy by whoever posted its `PLAN`.
 
 An issue is **served** when a merged pull request closes it, nothing reopens it afterwards, and
 no merged revert names it. A pull request names the issues it serves by a closing keyword or
-by a timeline cross-reference; the closing link alone is the weaker signal (§6). Duplicate
+by a timeline cross-reference; the closing link alone is the weaker signal (*Reading the grid*). Duplicate
 issues are collapsed before counting — a duplicate is closed with GitHub's duplicate reason —
 so a repeated symptom is one demand, not several.
 
@@ -103,7 +103,7 @@ them served when the read is taken. Over the whole grid:
   **clean** when all of these hold: **every repository** that carries a pull request aimed at it
   carries exactly one, and every one merged — a cross-repo remedy is one pull request in each
   repository, and a repository that needed a second attempt disqualifies the issue; no `BLOCK`
-  precedes the `PASS` in any of them; nothing reopens the issue; no escape names it (rule 7);
+  precedes the `PASS` in any of them; nothing reopens the issue; no **escape** names it;
   and its thread carries no bare `RELEASE`, no `CLAIM` that HOP voided and no claim from a
   quiet owner (HOP.md sections 7 and 8). A `RELEASE` `To:` an agent that the agent `CLAIM`ed
   within T is a hand-over, the protocol working as designed, and does not count against it; an
@@ -144,7 +144,7 @@ Eight rules keep the number honest:
 7. An **escape** is a fix the gate passed that proved wrong: its issue reopens or a merged
    revert names it after the `PASS`, or an `origin:regression` issue names its pull request. The
    issue leaves `s`; the escape is counted in the wave in which the reopen, the revert or the
-   regression issue happened, and against the validator (§5a).
+   regression issue happened, and against the validator (the process vector).
 8. Labels at close decide a closed issue's cell and hives; a relabel after close is reported
    as a hygiene count, never folded into the grid silently.
 
@@ -174,7 +174,7 @@ The score says how well the hive serves; these say whether it gets better *becau
 itself* — the recursion a Darwin Gödel machine is named for.
 
 - A **meta-change** is a served `hive:charly` issue whose pull request changes a
-    way-of-working surface (HIVE.md section 4). The rules it changes are the `rule:` values its
+  way-of-working surface (HIVE.md, *Setting `hive:`*). The rules it changes are the `rule:` values its
   `PLAN` added — the ones the remedy changes — not those the issue cited as violated at filing.
   For a meta-change landed in several pull requests, its merge is the last leg's.
 - **Recurrence of rule X** after a meta-change M that changes X: take the twenty pull
@@ -243,7 +243,7 @@ page names them.
 - The served condition needs the issue's state and `state_reason`, its timeline's `reopened`,
   `cross-referenced`, `labeled` and `unlabeled` events, and each pull request's state,
   `merged_at` and changed files. A revert is a merged pull request whose title begins `Revert`
-    and that cross-references the original. A pull request aimed at an issue is one that closes
+  and that cross-references the original. A pull request aimed at an issue is one that closes
   it or that its `PLAN` names as a leg; a pin advance that only follows a producer is none. An
   attempt on a cell is a pull request, merged or closed, that cross-references an issue in it.
   A populated hive has an issue filed in the wave. A hive's members are the slugs whose
@@ -286,7 +286,7 @@ and tenet 12's "the evaluation verdict deciding the next one".
 An endogenous benchmark is only worth what guards it. Four do, and each answers a failure DGM
 measured:
 
-- **the survivor filter** (§5) — a closed issue is not a solved one; a fabricated close does
+- **the survivor filter** (*Coverage, width, cost and generality*) — a closed issue is not a solved one; a fabricated close does
   not count, and an escape costs the fix that caused it.
 - **the gate on an instance of its own** — the change is judged by the checks loaded when the
   run started, "so no try changes the checks that judge it" (D-FLOW-2), and the required
@@ -294,7 +294,7 @@ measured:
 - **the fresh validator** — a context that never authored the change, re-deriving every claim
   from the pull request, the tree and the rulebook (S1–S4). It is why a rewritten detection
   rule cannot pay: the reviewer's instructions come from `main`, not from the diff.
-- **the pinned rulebook and the keeper's signature** (§5b) — recurrence is counted against the
+- **the pinned rulebook and the keeper's signature** (*Is the hive improving itself?*) — recurrence is counted against the
   rules as they stood, and every change to the rules, the protocol, this objective or the judge
   carries the keeper's sign-off. Deleting the marker that detects a failure — the cheat DGM
   caught its own agent making — shows up as an unresolved rule, not as an improvement.
@@ -303,7 +303,7 @@ measured:
 
 Selection is two-level. **First the hive**: a session joins one hive at a time, and the
 keeper's work order decides; otherwise it joins the least-covered hive it can serve, as the
-hive page computes it (HIVE.md section 5) from this page's per-hive coverage. **Then the issue
+hive page computes it (HIVE.md, *Choosing a hive*) from this page's per-hive coverage. **Then the issue
 inside it**: the ordering this objective implies weights a ready issue by its cell's uncovered
 share (1 − coverage), divides by one plus the attempts on that cell over the last four waves —
 so exploration does not starve, the role DGM's archive sampling plays — and multiplies by one
