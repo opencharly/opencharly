@@ -1,4 +1,7 @@
-# Issue labels — three required axes, and an optional `requires:` set
+# Issue labels — three required axes, and the optional `requires:` set
+
+The four other optional axes — `hive:`, `rule:`, `design:` and `origin:` — are in
+`optional-axes.md`.
 
 Every issue in the org carries exactly one `category:`, one `type:` and one `basis:`. The sets
 are closed and identical in every repository. The bare value sets are disjoint: no value names
