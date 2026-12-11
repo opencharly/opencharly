@@ -679,7 +679,7 @@ try {
     __typename: type, number, title: o.title ?? `t${number}`, body: o.body ?? "", state: o.state ?? "OPEN", merged: !!o.merged,
     createdAt: o.createdAt ?? "2026-01-01T00:00:00Z", updatedAt: new Date().toISOString(),
     author: { login: "tester" }, repository: { nameWithOwner: "acme/widget" },
-    assignees: { nodes: (o.assignees ?? []).map((login) => ({ login })) }, labels: { nodes: (o.labels ?? []).map((name) => ({ name })) },
+    labels: { nodes: (o.labels ?? []).map((name) => ({ name })) },
     comments: { nodes: o.comments ?? [] },
     ...(type === "Issue" ? { closedByPullRequestsReferences: { nodes: o.landed ? [{ merged: true }] : [] } } : {}),
     ...(type === "PullRequest" ? { headRef: o.headRef ? { name: o.headRef } : null, closingIssuesReferences: { nodes: o.closes ?? [] } } : {}),
