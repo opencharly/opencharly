@@ -51,12 +51,12 @@ whenever `node scripts/gh/cli.ts due` lists something.
    node scripts/gh/cli.ts comment RCA   <owner>/<repo>#<n> --body-file rca.md     --confidence "<tier>"
    node scripts/gh/cli.ts comment SPIKE <owner>/<repo>#<n> --body-file spike.md   --confidence "<tier>"
    node scripts/gh/cli.ts comment PLAN  <owner>/<repo>#<n> --body-file plan.md    --confidence "<tier>"
-      node scripts/gh/cli.ts comment CLAIM <owner>/<repo>#<n> --body "Implementing the PLAN above." --confidence "<tier>"
+   node scripts/gh/cli.ts comment CLAIM <owner>/<repo>#<n> --body "Implementing the PLAN above." --confidence "<tier>"
    ```
 
    An `RCA` carries the steps, inputs, versions, and the observed and expected behaviour; a
    `SPIKE` says whether it supports or refutes the `RCA`, by HOP.md rule 2's three conditions;
-      the `PLAN` names them by link and carries the C3 conformance map
+   the `PLAN` names them by link and carries the C3 conformance map
    (`/charly-internals:design`), the helpers' shares, any dependency on another item, and the
    issue's labels as the remedy decides them (`/charly-internals:issues`, optional axes). A valid
    `CLAIM` assigns you; then arm the watcher.
