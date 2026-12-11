@@ -97,13 +97,13 @@ checks that they name the same ids.
 The required check is never repaired by weakening it. Three invariants decide the repair:
 
 1. **The gate is the released engine and its released plugin bundle.** `Ensure charly`
-   resolves the pinned release and ALWAYS supplies its
-   `charly-plugins-linux-amd64.tar.gz` — including when the on-PATH charly already equals
-   the pin — exports `CHARLY_PLUGIN_DIR`, and refuses a bundle without `plugin-review` as
-   INFRA (`incomplete-bundle`). The fleet's charly is deploy-installed (`charly_install:
-   auto`) and can equal the pin, so a match is the NORMAL case, not an exemption from the
-   bundle. It never builds a plugin on a runner, so no runner's Go toolchain or module egress
-   is an input to a verdict.
+   resolves the pinned release, fetches its digest-verified binary and its
+   `charly-plugins-linux-amd64.tar.gz` into the job's own directory, puts that binary first
+   on `PATH`, exports `CHARLY_PLUGIN_DIR`, and refuses a bundle without `plugin-review` as
+   INFRA (`incomplete-bundle`). A charly installed on the runner is never run, whatever its
+   version: it is a host build, whose freshness guard refuses a checkout newer than itself
+   and whose plugin set is not the release's. The gate never builds a plugin on a runner, so
+   no runner's Go toolchain or module egress is an input to a verdict.
 2. **An infrastructure cause is INFRA, not a verdict.** `engine-build` (the welded plugin
    could not be built), `config-load` (the gate's own config could not load) and the asset
    classes set `inconclusive_infra=true` and are excluded from
@@ -126,8 +126,8 @@ The required check is never repaired by weakening it. Three invariants decide th
 
 The repair PR carries a control that runs in an ordinary workflow (`workflow-checks`), so it
 is proven even though the required gate cannot judge it: `scripts/ensure-charly_test.sh`
-extracts the shipped `Ensure charly` text and asserts the match invariants, which FAIL when the
-bundle is not supplied; `scripts/config-load-class_test.sh` covers the INFRA classes with a
+extracts the shipped `Ensure charly` text and runs it against fixtures, asserting that the
+release's binary and bundle are fetched and an installed charly is never executed; `scripts/config-load-class_test.sh` covers the INFRA classes with a
 mutation control. The keeper signs the exact head before the run expected to produce a verdict
 (T4), and the run's own log carries the proof: the bundle fetch, `CHARLY_PLUGIN_DIR`, and a
 verdict.
