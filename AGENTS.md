@@ -521,6 +521,7 @@ reader (GUIDANCE.md, *Who judges a page*). Every section has a row here.
 | Shared workflows (dotgithub) | C4, C6 | — |
 | Repo classes and naming | C3, C6 | — |
 | Issue labels | L1 | `node scripts/gh/cli.ts issue`; the label audit of `opencharly/.github` |
+| Hives | — | `node scripts/gh/cli.ts worklist --label hive:<h>` (the work order a hive is) |
 | Memory hygiene | — | keeper loop |
 | U1 Never edit inside a submodule | C12 | `charly task verify` (a modified submodule fails) |
 | U2 Edit in a session worktree | C10, C12 | `charly task worktree` |
@@ -690,7 +691,8 @@ outdated text, an observed wrong output, a requested addition or amendment, or e
 including design debt) — and, when the fresh proof needs a specific environment, any number of
 values on the optional `requires:` axis (the hardware, substrate, engine or VM backend, or host
 distro the C11 run needs; `requires:none` when it was checked and needs nothing) — never by the
-repository name, and never in the description: they are labels, set by
+repository name (the one exception is the area value of `hive:`, which the *Hives* mandate reads
+from the org map), and never in the description: they are labels, set by
 `node scripts/gh/cli.ts issue` or on the issue itself, whose description is HOP's issue template.
 Labels state reproducible facts only; an undecidable issue is split rather than guessed; a closed
 issue's labels match its merged PR. A session claims only an issue whose `requires:` its
@@ -698,6 +700,44 @@ capability profile satisfies. **A label combination the keeper names is a work o
 with `node scripts/gh/cli.ts worklist` — each issue placed on its HOP path, narrowed to what the
 session can prove with `--capable` or `--profile <file>` — take one cutover's worth down its path,
 land it, close out, and list again until nothing is ready. *Detail:* `/charly-internals:issues`.
+
+### Hives
+
+*Enforces: C1, C12.* **When:** you start a session's work, file or claim an issue in any org
+repository, or land a change to a guarded surface. **Do:**
+- **Label.** Give every issue its `hive:` values by each value's test in the label taxonomy, twice:
+  at filing from the issue alone, and again when you post its `PLAN`, from the remedy the `PLAN`
+  names, stating the resulting labels in the `PLAN`. The area hive is read from the deciding
+  repository — the issue's own at filing, the repository the remedy lands in from the `PLAN` on
+  (for a remedy in several repositories, the leg the `PLAN` lands first);
+  if that repository is pinned the issue takes exactly one area hive (`hive:charly` when the subject
+    is a way-of-working surface), and none if it is not. An open issue in a pinned repository that
+  carries no `hive:` gets its values from the first session that posts on it.
+- **Join.** Join one hive at a time, and take its work order
+  (`node scripts/gh/cli.ts worklist --label hive:<h> --capable`). The keeper's work order wins;
+    otherwise choose by the hive page's steps, and end the first HOP message you post after joining
+    with a body line `Hive: hive:<h> (<the step that chose it>)`, after the `Labels:` line when that
+  message is a `PLAN`; a join is new when no earlier `Hive:` line of this session records it.
+- **Charly-hive guards.** A change to a guarded surface lands only with the keeper's sign-off on
+  its head: the keeper's `ANSWER` naming the pull request's current head (*HOP*); a new head
+  needs a new one (HOP.md rule 14). The guarded surfaces are the rules and the judge: every
+  `AGENTS.md`, `HOP.md`/`HOP.cue`, `DGM.md`, `HIVE.md`, the label taxonomy, `action-review`,
+  `plugin-review`, and the org's required review workflow (`org-wide-pr-validator-required.yml`
+  and `pr-validator.yml` in `opencharly/.github`). Never claim, or take a share in a `PLAN` for,
+  an issue whose remedy changes the text, the validator check or the control of rule X while you
+  author an open pull request with a `BLOCK` finding citing X — naming X, or a section whose
+  *Enforces* line names X first — that no pushed commit fixed and no `ANSWER` refuted; dispose of
+    that finding first, or leave the issue to another session. X is an id of this rulebook; a
+  subrepository's `AGENTS.md` carries no ids, so for it only the sign-off applies. A pin advance
+  that only follows a guarded producer already landed with its sign-off needs none of its own.
+
+**Done when:** every issue you filed carries the `hive:` values the tests give it; your work came
+from one hive's order, the keeper's, a blocker of that work — filed by you or already open —
+that you took down its path, or an issue you filed from your own work; and every change you
+landed to a guarded surface carries the keeper's sign-off on its head. Joining a hive never
+forbids taking an issue outside it; the guard above adds one condition to a claim, beside the
+others this rulebook sets. *Detail:* [`HIVE.md`](HIVE.md),
+`/charly-internals:issues`.
 
 ### Memory hygiene
 
