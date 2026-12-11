@@ -36,8 +36,14 @@ import { parseItem, type Item } from "./watch.ts";
 
 export const DEFAULT_ORG = "opencharly";
 
-/** Search pages read before the result is reported as truncated (100 threads a page). */
-export const MAX_PAGES = 5;
+/**
+ * Threads one search page asks for. GitHub prices a query by the page sizes it asks for, not
+ * by what comes back, so a page is kept near what one session's search returns.
+ */
+export const PAGE_SIZE = 25;
+
+/** Search pages read before the result is reported as truncated (`PAGE_SIZE` threads a page). */
+export const MAX_PAGES = 20;
 
 /** Who is asking: the work slug and the harness session id (either may be ""). */
 export interface Me {
@@ -64,7 +70,6 @@ export interface Thread {
   authorLogin: string;
   createdEpoch: number;
   updatedEpoch: number;
-  assignees: string[];
   labels: string[];
   comments: ThreadComment[];
   /** A PR: the issues it implements, with their descriptions and threads. */
@@ -210,18 +215,18 @@ const THREAD_FIELDS = `
   __typename
   ... on Issue {
     number title body state createdAt updatedAt author { login } repository { nameWithOwner }
-    assignees(first: 10) { nodes { login } } labels(first: 30) { nodes { name } }
+    labels(first: 30) { nodes { name } }
     closedByPullRequestsReferences(first: 5, includeClosedPrs: true) { nodes { merged } }
     ${COMMENTS}
   }
   ... on PullRequest {
     number title body state merged createdAt updatedAt author { login } repository { nameWithOwner }
-    assignees(first: 10) { nodes { login } } labels(first: 30) { nodes { name } }
+    labels(first: 30) { nodes { name } }
     headRef { name }
     ${COMMENTS}
     closingIssuesReferences(first: 10) { nodes {
       number title body state createdAt updatedAt author { login } repository { nameWithOwner }
-      assignees(first: 10) { nodes { login } } ${COMMENTS} } }
+      ${COMMENTS} } }
   }`;
 
 function toThread(n: any, isPr: boolean): Thread {
@@ -236,7 +241,6 @@ function toThread(n: any, isPr: boolean): Thread {
     authorLogin: String(n?.author?.login ?? ""),
     createdEpoch: epoch(n?.createdAt),
     updatedEpoch: epoch(n?.updatedAt),
-    assignees: (n?.assignees?.nodes ?? []).map((a: any) => String(a?.login ?? "")),
     labels: (n?.labels?.nodes ?? []).map((l: any) => String(l?.name ?? "")),
     comments: (n?.comments?.nodes ?? []).map((c: any) => ({
       id: String(c?.databaseId ?? ""),
@@ -264,7 +268,7 @@ export async function searchThreads(query: string, opts: { signal?: AbortSignal 
   let total = 0;
   for (let page = 0; page < MAX_PAGES; page++) {
     const { data } = await ghGraphql(
-      `query($q: String!, $after: String) { search(query: $q, type: ISSUE, first: 100, after: $after) {
+      `query($q: String!, $after: String) { search(query: $q, type: ISSUE, first: ${PAGE_SIZE}, after: $after) {
          issueCount pageInfo { hasNextPage endCursor } nodes { ${THREAD_FIELDS} } } }`,
       { q: query, after },
       opts,

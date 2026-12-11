@@ -83,6 +83,9 @@ if (argv.includes("--self-test")) {
   const CLI = "scripts/gh/cli.ts";
   const SE = "scripts/gh/lib/sessions.ts";
   const mutations = [
+    ["the thread search asks for 100 a page again", "scripts/gh/lib/owned.ts", (s) => s.replace("export const PAGE_SIZE = 25;", "export const PAGE_SIZE = 100;")],
+    ["the thread search selects assignees again", "scripts/gh/lib/owned.ts", (s) => s.replace("labels(first: 30) { nodes { name } }", "assignees(first: 10) { nodes { login } } labels(first: 30) { nodes { name } }")],
+    ["a missing token sends anonymous requests", "scripts/gh/lib/github.ts", (s) => s.replace("if (!cachedToken) throw", "if (false) throw")],
     // the session records
     ["a hook's GIT_DIR moves the session records", SE, (s) => s.replace(", env: gitEnv }).trim();", " }).trim();")],
     // the watcher
@@ -403,10 +406,12 @@ let gqlCalls = 0;
 let search = () => [];
 let thread = null;
 const searches = [];
+const searchQueries = [];
 const posts = [];
 const created = [];
 const assigned = [];
 const writes = [];
+const anonymous = [];
 const server = createServer((req, res) => {
   let body = "";
   req.on("data", (c) => (body += c));
@@ -415,6 +420,7 @@ const server = createServer((req, res) => {
       res.writeHead(status, { "content-type": "application/json", "x-ratelimit-remaining": "4999", "x-ratelimit-reset": "1893456000", ...headers });
       res.end(JSON.stringify(o));
     };
+    if (!req.headers.authorization) anonymous.push(req.url);
     if (req.url !== "/graphql" && req.method !== "GET") writes.push(`${req.method} ${req.url}`);
     if (req.url === "/graphql") {
       const gql = JSON.parse(body);
@@ -422,6 +428,7 @@ const server = createServer((req, res) => {
       if (/issueOrPullRequest/.test(gql.query)) return json({ data: { repository: { issueOrPullRequest: thread } } });
       if (/search\(/.test(gql.query)) {
         searches.push(gql.variables.q);
+        searchQueries.push(gql.query);
         const nodes = search(gql.variables.q, gql.variables.after);
         return json({ data: { search: { issueCount: nodes.total ?? nodes.length, pageInfo: { hasNextPage: !!nodes.more, endCursor: nodes.more ? "next" : null }, nodes } } });
       }
@@ -615,6 +622,12 @@ try {
   scenario = () => ({ http: 429, body: { message: "API rate limit exceeded" }, headers: { "x-ratelimit-remaining": "0" } });
   r = await cli(watch("acme/widget#1"));
   expect(r.code === 7 && /FATAL gh watch: RATE-LIMITED/.test(r.err), "a rate limit whose reset lies past the hour window is FATAL (exit 7)");
+
+  // No token is a failure, never an anonymous request: GitHub gives those 60 an hour per IP.
+  const noGh = mkdtempSync(join(tmpdir(), "check-gh-tools-nogh-"));
+  writeFileSync(join(noGh, "gh"), "#!/bin/sh\nexit 1\n", { mode: 0o755 });
+  r = await cli(["status", "acme/widget#1"], { env: { GITHUB_TOKEN: "", GH_TOKEN: "", PATH: noGh } });
+  expect(r.code !== 0 && /no GitHub token/.test(r.err) && anonymous.length === 0, "with no token nothing is sent, and the command says why");
   gqlCalls = 0;
   scenario = (n) =>
     n === 1
@@ -679,7 +692,7 @@ try {
     __typename: type, number, title: o.title ?? `t${number}`, body: o.body ?? "", state: o.state ?? "OPEN", merged: !!o.merged,
     createdAt: o.createdAt ?? "2026-01-01T00:00:00Z", updatedAt: new Date().toISOString(),
     author: { login: "tester" }, repository: { nameWithOwner: "acme/widget" },
-    assignees: { nodes: (o.assignees ?? []).map((login) => ({ login })) }, labels: { nodes: (o.labels ?? []).map((name) => ({ name })) },
+    labels: { nodes: (o.labels ?? []).map((name) => ({ name })) },
     comments: { nodes: o.comments ?? [] },
     ...(type === "Issue" ? { closedByPullRequestsReferences: { nodes: o.landed ? [{ merged: true }] : [] } } : {}),
     ...(type === "PullRequest" ? { headRef: o.headRef ? { name: o.headRef } : null, closingIssuesReferences: { nodes: o.closes ?? [] } } : {}),
@@ -926,6 +939,10 @@ try {
   r = await watching;
   expect(armedDuring.includes('["owned:agent:slug-x","owned:session:ses_x","acme/widget#10"]') && !readdirSync(runtime).some((f) => /^charly-gh-armed-/.test(f)),
     "a running --owned watch records the items it is armed over and its owned-set marker, and removes the record on exit");
+
+  // GitHub prices a query by the page sizes it asks for, so the search's shape is its cost.
+  expect(searchQueries.length > 0 && searchQueries.every((q) => /type: ISSUE, first: 25,/.test(q) && !/assignees/.test(q)),
+    "every thread search asks for 25 threads a page and selects no assignees");
 } finally {
   server.close();
   rmSync(runtime, { recursive: true, force: true });

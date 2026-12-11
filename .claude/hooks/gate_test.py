@@ -208,8 +208,11 @@ if shutil.which("golangci-lint") is not None:
     subprocess.run(["git", "-C", cached, "add", "main.go"], capture_output=True)
     env = dict(os.environ)
     env["HOME"] = cache_home
-    env["GOMODCACHE"] = os.path.join(cache_home, "go", "pkg", "mod")
-    env["GOPATH"] = os.path.join(cache_home, "go")
+    # The host's module cache stays: under a redirected one the gate's pinned
+    # toolchain is downloaded again, read-only, and nothing can remove it.
+    env["GOMODCACHE"] = subprocess.run(
+        ["go", "env", "GOMODCACHE"], capture_output=True, text=True, check=True
+    ).stdout.strip()
     result = subprocess.run(
         [COMMIT_GATE],
         input=json.dumps({"tool_input": {"command": f"git -C {cached} commit -m x"}}),
