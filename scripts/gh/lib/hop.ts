@@ -287,8 +287,8 @@ export function messageFrom(id: Identity, verb: Verb, body: string, opts: { to?:
 // --- attribution: the trailer block (HOP.md section 9) -------------------------------------
 
 /** The `Assisted-by:` value, derived and never written by hand. */
-export function assistedBy(harness: string, model: string, confidence: string): string {
-  return `${harness} ${model} (${confidence})`;
+export function assistedBy(harness: string, model: string): string {
+  return `${harness} ${model}`;
 }
 
 /** The trailer block's fields, in section 9's order, `Assisted-by:` derived last. */
@@ -298,7 +298,7 @@ export function trailerFields(id: Identity): Array<[string, string]> {
   if (id.parent) out.push(["Parent", id.parent]);
   if (id.model) out.push(["Model", id.model]);
   if (id.confidence) out.push(["Confidence", id.confidence]);
-  if (id.model && id.confidence) out.push(["Assisted-by", assistedBy(id.harness, id.model, id.confidence)]);
+  if (id.model) out.push(["Assisted-by", assistedBy(id.harness, id.model)]);
   return out;
 }
 
@@ -337,8 +337,8 @@ export function trailerProblems(t: Record<string, string>): string[] {
   if (t.Confidence !== undefined && !isTier(t.Confidence)) out.push(`Confidence: '${t.Confidence}' is not a tier`);
   if (t.Parent !== undefined && !isSlug(t.Parent)) out.push("Parent: is not a slug");
   if (t["Assisted-by"] !== undefined) {
-    const want = t.Model && t.Confidence ? assistedBy(t.Harness ?? "", t.Model, t.Confidence) : "";
-    if (t["Assisted-by"] !== want) out.push(`Assisted-by: must be its derivation '${want || "(needs Model: and Confidence:)"}'`);
+    const want = t.Model ? assistedBy(t.Harness ?? "", t.Model) : "";
+    if (t["Assisted-by"] !== want) out.push(`Assisted-by: must be its derivation '${want || "(needs Model:)"}'`);
   }
   return out;
 }

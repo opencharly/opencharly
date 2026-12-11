@@ -101,8 +101,8 @@ _headerFields: {
 	parent?:     #Slug
 	model?:      #Text
 	confidence?: #Tier
-	if model != _|_ if confidence != _|_ {
-		assisted_by: "\(harness) \(model) (\(confidence))"
+	if model != _|_ {
+		assisted_by: "\(harness) \(model)"
 	}
 	assisted_by?: string
 }
