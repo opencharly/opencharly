@@ -83,6 +83,8 @@ if (argv.includes("--self-test")) {
   const CLI = "scripts/gh/cli.ts";
   const SE = "scripts/gh/lib/sessions.ts";
   const mutations = [
+    ["the thread search asks for 100 a page again", "scripts/gh/lib/owned.ts", (s) => s.replace("export const PAGE_SIZE = 25;", "export const PAGE_SIZE = 100;")],
+    ["the thread search selects assignees again", "scripts/gh/lib/owned.ts", (s) => s.replace("labels(first: 30) { nodes { name } }", "assignees(first: 10) { nodes { login } } labels(first: 30) { nodes { name } }")],
     ["a missing token sends anonymous requests", "scripts/gh/lib/github.ts", (s) => s.replace("if (!cachedToken) throw", "if (false) throw")],
     // the session records
     ["a hook's GIT_DIR moves the session records", SE, (s) => s.replace(", env: gitEnv }).trim();", " }).trim();")],
@@ -404,6 +406,7 @@ let gqlCalls = 0;
 let search = () => [];
 let thread = null;
 const searches = [];
+const searchQueries = [];
 const posts = [];
 const created = [];
 const assigned = [];
@@ -425,6 +428,7 @@ const server = createServer((req, res) => {
       if (/issueOrPullRequest/.test(gql.query)) return json({ data: { repository: { issueOrPullRequest: thread } } });
       if (/search\(/.test(gql.query)) {
         searches.push(gql.variables.q);
+        searchQueries.push(gql.query);
         const nodes = search(gql.variables.q, gql.variables.after);
         return json({ data: { search: { issueCount: nodes.total ?? nodes.length, pageInfo: { hasNextPage: !!nodes.more, endCursor: nodes.more ? "next" : null }, nodes } } });
       }
@@ -935,6 +939,10 @@ try {
   r = await watching;
   expect(armedDuring.includes('["owned:agent:slug-x","owned:session:ses_x","acme/widget#10"]') && !readdirSync(runtime).some((f) => /^charly-gh-armed-/.test(f)),
     "a running --owned watch records the items it is armed over and its owned-set marker, and removes the record on exit");
+
+  // GitHub prices a query by the page sizes it asks for, so the search's shape is its cost.
+  expect(searchQueries.length > 0 && searchQueries.every((q) => /type: ISSUE, first: 25,/.test(q) && !/assignees/.test(q)),
+    "every thread search asks for 25 threads a page and selects no assignees");
 } finally {
   server.close();
   rmSync(runtime, { recursive: true, force: true });
