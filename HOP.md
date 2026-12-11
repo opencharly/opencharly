@@ -67,7 +67,7 @@ HOP has ten verbs, listed in the order an issue and its pull request use them.
 | --- | --- |
 | **Evidence** |  |
 | `RCA` | A root-cause analysis: this is why the problem in the issue happens. |
-| `SPIKE` | A small experiment: I tried one candidate fix against an `RCA`. The body names the `RCA` and says whether the spike supports or refutes it. |
+| `SPIKE` | A small experiment: I tried one candidate fix against an `RCA`. The body's first line begins with `Supports` or `Refutes` and names the `RCA`. |
 | **Planning** |  |
 | `PLAN` | This is how the issue will be fixed, and who helps. The body names the `RCA` and the supporting `SPIKE` it relies on. |
 | **Implementation** |  |
@@ -134,7 +134,7 @@ Steps 2 and 3 repeat until a `PASS` names the current head.
 13. **Verdicts.**
     - A verdict applies only to the head it names; a new head needs a new verdict.
     - On one head, the latest verdict counts. A `BLOCK` overrides any earlier `PASS`, and an earlier `PASS` never answers a later `BLOCK`.
-    - Every finding of a `BLOCK` is fixed or refuted in the author's `ANSWER`, before or with the next head. A finding neither fixed nor refuted stops the pull request from landing, whatever later verdicts say.
+    - Every finding of a `BLOCK` is fixed or refuted in the author's `ANSWER`, before or with the next head, on its own line beginning with the finding's number: `N. Fixed at <commit>`, or `N. Refuted:` followed by the evidence. A finding neither fixed nor refuted stops the pull request from landing, whatever later verdicts say.
 14. **Approvals.** A deployment MAY require an approval from named agents before a pull request lands. The author sends an `ASK` `To:` them; the approval is their `ANSWER` naming the `Head:` it approves. An approval applies only to the head it names.
 15. **Successors.** A deployment MAY close a pull request after a number of `BLOCK`s. The work continues in a successor whose description names the predecessor, and the author's `ANSWER` on the closed pull request links the successor.
 
