@@ -59,7 +59,7 @@ command:ssh	plugin-ssh/candy/plugin-ssh/tunnel.go	27-41	SshTunnelCmd	44462a4022d
 command:strata	plugin-strata/candy/plugin-strata/charly.yml	33-34	-	6b82fed826233983
 command:task	plugin-task/candy/plugin-task/plugin.go	50-66	NewMeta	f47d168b0d8f85d4
 command:udev	plugin-udev/candy/plugin-udev/command.go	72-77	UdevCmd	9f8fe33495a775a3
-command:update	charly/charly/commands.go	29-41	podUpdateCmd	9e99857a4e6f92aa
+command:update	charly/charly/commands.go	29-46	podUpdateCmd	235fa6940828842c
 command:vm	plugin-vm/candy/plugin-vm/vm.go	22-44	VmCmd	851a76d1baa49e5d
 containerd namespace per deployment	plugin-deploy-pod/candy/plugin-deploy-pod/engine_ops.go	129-136	engineDefaultRuntime	9faf935c657e9407
 containerd namespace per deployment	spec/schema/deploy.cue	178-180	#Deploy	289b8b9f9cf57785
@@ -121,8 +121,8 @@ udev generate|install|remove|status	plugin-udev/candy/plugin-udev/command.go	72-
 verb:addr	plugin-addr/candy/plugin-addr/schema/addr.cue	2-4	-	f279eddc3b4c4905
 verb:bpf	plugin-bpf/candy/plugin-bpf/schema/bpf.cue	1-8	-	df150ea835ea0129
 verb:command	plugin-command/candy/plugin-command/schema/command.cue	1-45	#CommandInput	dafb060905e8ed54
-verb:credential	charly/charly.yml	454-454	-	c50a1805e8b53d6a
-verb:credential	charly/charly.yml	454-462	-	76fd32f0d4d61acb
+verb:credential	charly/charly.yml	453-453	-	c50a1805e8b53d6a
+verb:credential	charly/charly.yml	453-461	-	76fd32f0d4d61acb
 verb:dbus	plugin-dbus/candy/plugin-dbus/schema/dbus.cue	28-28	#DbusInput	fe3d6164b9155b40
 verb:dns	plugin-dns/candy/plugin-dns/schema/dns.cue	1-12	-	f00a37be51239e61
 verb:egress	plugin-egress/candy/plugin-egress/main.go	145-145	validateInput	e2dbe8462c894f89
