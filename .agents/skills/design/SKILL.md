@@ -64,16 +64,16 @@ doubt, or the work needs a feature the code lacks or DESIGN lacks.
 
    ```
    ### Plan conformance
-   **Winning candidate:** <the same candidate the Spike block names as Winner>
+   **Winning candidate:** <the candidate the supporting `SPIKE` on the issue names>
    | Planned change | Governing requirement | Disposition |
    |---|---|---|
-   | <what will exist, in the design's vocabulary> | <D-id or § — "the quoted sentence"> | conforms |
-   | <a touched area that still diverges, not widened> | <D-id> | debt filed <owner>/<repo>#<n> |
+   | <what will exist, in the design's vocabulary> | <D-id or §> | conforms — "<the quoted sentence it satisfies>" |
+   | <a touched area that still diverges, not widened> | <D-id> | debt filed <owner>/<repo>#<n> — <why the gap is separable> |
    ```
 
-   The dispositions are exactly `conforms` and `debt filed #<n>`. A change that touches no
-   governed surface says `No DESIGN-governed surface — <reason>`; a design cutover (step 10)
-   says `Design change — <reason>`; each is one line in place of the rows.
+   The dispositions are exactly `conforms — <sentence>` and `debt filed #<n> — <why>` (the
+   rulebook's C3). A change touching no governed surface says `No DESIGN-governed surface —
+   <reason>`, a design cutover (step 10) `Design change — <reason>`: one line for the rows.
 4. **A row with no governing requirement stops the pass.** Either the change is a row of a
    mechanism the design already has — find it and cite it — or it is redesigned. If neither
    works, DESIGN lacks the functionality: procedure step 10.
