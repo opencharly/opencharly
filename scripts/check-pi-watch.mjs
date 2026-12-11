@@ -1,7 +1,6 @@
 #!/usr/bin/env node
 // check-pi-watch.mjs — regression gate for the pi wake binding
-// (`.pi/extensions/watch.ts`) and its armed-items file (`.pi/watch.items`), mirroring
-// check-pi-gates.mjs and check-pr-watch.mjs: static assertions over the SHIPPED code
+// (`.pi/extensions/watch.ts`), mirroring check-pi-gates.mjs and check-pr-watch.mjs: static assertions over the SHIPPED code
 // (comments stripped), each proven to FAIL by a mutation.
 //
 // Why it exists (T3/C5/C11). The pi extension is the ONLY thing that turns a
@@ -14,23 +13,22 @@
 //      hand-rolled poll loop (`setInterval` / `while(true)` / `for(;;)` / `pollOnce`). A
 //      re-implementation is the C4 duplication this check forbids.
 //   2. IT WAKES — delivery is `pi.sendUserMessage(..., {deliverAs:"followUp"})`, and the
-//      GitHub watcher is AUTO-ARMED from `.pi/watch.items` at `session_start` — except in
-//      `print`/`json`, where a one-shot cannot be woken and the guard must not arm.
+//      GitHub watcher is AUTO-ARMED over the session's owned set (`watch --owned`, HOP.md rule
+//      11) at `session_start` — except in `print`/`json`, where a one-shot cannot be woken and
+//      the guard must not arm. It keeps no list of items: the watch set is derived.
 //   3. IT RE-ARMS — the one-shot watcher is re-armed on its exit (the re-arm invariant);
 //      a rate limit (exit 7) or a usage error (exit 5) is terminal, never blind-retried.
 //   4. IT CLEANS UP — `session_shutdown` kills every child.
-//   5. SHIPPED INERT — `.pi/watch.items` is comment-only, and the extension is listed in
-//      `.pi/settings.json` (an unwired extension is the defect this catches).
+//   5. WIRED — the extension is listed in `.pi/settings.json` (an unwired extension is the
+//      defect this catches), and no static item list ships beside it.
 //   6. LIVE (`LIVE_PI=1`) — the REAL `pi` runtime loads the extension with its shared-lib
-//      import, against REAL GitHub: it watches a real PR that merged long ago (a state that
-//      never changes, read-only), and the `MERGED` state event must retire the item — ONE
-//      watcher start and ONE wake in the 20 s window. A binding that re-armed a state-event
-//      item would start the watcher every few seconds (the hot-loop opencharly#1163 fixed).
-//      The starts are counted by one line added after the shebang of the scratch copy of
-//      `cli.ts`; GitHub is never stood in for (C9, opencharly/opencharly#1170). With
-//      `LIVE_PI` unset, or with no GitHub credential, the layer SKIPS visibly; with
-//      `LIVE_PI=1` and no `pi` on PATH it FAILS — a live run that was asked for did not
-//      happen.
+//      import, against REAL GitHub, as a session whose slug owns nothing: the watcher refuses
+//      (`nothing to watch`, exit 5, terminal) and the binding must NOT re-arm it — ONE watcher
+//      start in the 20 s window. A binding that re-armed a terminal exit would start the
+//      watcher every few seconds. The starts are counted by one line added after the shebang
+//      of the scratch copy of `cli.ts`; GitHub is never stood in for (C9). With `LIVE_PI`
+//      unset, or with no GitHub credential, the layer SKIPS visibly; with `LIVE_PI=1` and no
+//      `pi` on PATH it FAILS — a live run that was asked for did not happen.
 //
 // Usage: node scripts/check-pi-watch.mjs [--root <dir>] [--self-test]
 // exit 0 clean · 1 finding
@@ -41,7 +39,7 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseTypeScript } from "./lib/ts-syntax.mjs";
-import { LIVE_MERGED_PR, hasGithubCredential } from "./lib/live-github.mjs";
+import { hasGithubCredential } from "./lib/live-github.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const argv = process.argv.slice(2);
@@ -125,15 +123,10 @@ function check() {
     fail(`supersedes the running arm BEFORE a restart kills it (armGh may return without arming)`);
   if (!/code === 6/.test(code)) fail(`treats a lock loss (exit 6) as a peer holder, not as a failure`);
 
-  // 3c. STATE EVENTS RETIRE THEIR ITEM (the state-event hot-loop). A state event fires from the arm
-  //     baseline, so re-arming an item still in that state re-fires it at once — every ~2s, a
-  //     user turn and an API request each time. The set of state events is the ENGINE's own
-  //     `STATE_EVENTS`: a list kept here misses every state event the engine gains after it.
-  if (!/import\s*\{[^}]*\bSTATE_EVENTS\b[^}]*\}\s*from\s*["'`]\.\.\/\.\.\/scripts\/gh\/lib\/watch\.ts["'`]/.test(code))
-    fail(`imports STATE_EVENTS from the shared engine (scripts/gh/lib/watch.ts)`);
-  if (!/STATE_EVENTS\.has\(/.test(code)) fail(`retires an item on ANY engine state event (STATE_EVENTS.has)`);
+  // 3c. A TERMINAL EXIT IS NEVER RE-ARMED: a rate limit (7) or a usage error (5) — `nothing to
+  //     watch` included — stops the arm instead of restarting it every few seconds.
   if (/\bev\s*[!=]==?\s*["'`][A-Z]+["'`]|["'`][A-Z]+["'`]\s*[!=]==?\s*ev\b/.test(code))
-    fail(`names no watcher event by hand — every comparison of \`ev\` with a literal event is a second list (a hand-kept list is how a state event hot-looped)`);
+    fail(`names no watcher event by hand — the engine's wake lines are delivered as they are`);
   if (!/code\s*===\s*7/.test(code) || !/code\s*===\s*5/.test(code))
     fail(`treats a rate limit (7) / usage error (5) as terminal — never blind-retried`);
 
@@ -145,53 +138,20 @@ function check() {
   if (!/["'`]--session["'`]/.test(code) || !/getSessionId/.test(code))
     fail(`passes --session with the pi session id, so its own comments never wake it`);
 
-  // 3d. THE STATUS LINE MAY NOT CONTRADICT ITS OWN FIELD (opencharly/opencharly#1310). MEASURED:
-  //     `retired: - (a state event fired — not re-armed; restart to re-watch)` — the explanation of
-  //     a NON-EMPTY retired set, concatenated unconditionally onto the EMPTY one, three lines above
-  //     `armed: yes`. Read as a pair it says "the arm is gone": a live, healthy arm was declared dead
-  //     to its reader and killed and re-armed on the strength of it.
-  //
-  //     ONE assertion, because ONE shape is the defect: the empty case must be NAMED. That also
-  //     catches the old unconditional concatenation, which printed no such wording. An assertion
-  //     matching the concatenation by regex was tried first and DELETED: the real shape closes the
-  //     interpolation with `}` and the pattern expected `)`, so it could never match — a dead
-  //     assertion in a file this change edits (CONC(a)), and one the mutation did not turn RED.
-  if (!/nothing retired/.test(code))
-    fail(`names the EMPTY retired set instead of leaving an unexplained '-'`);
-
   // 4. it cleans up.
   if (!/pi\.on\(\s*["'`]session_shutdown["'`]/.test(code)) fail(`kills its children in session_shutdown`);
   if (!/\.kill\(/.test(code)) fail(`kills the child processes`);
 
   // 5. the tool surface.
   if (!/name:\s*["'`]watch_arm["'`]/.test(code)) fail(`registers the watch_arm tool`);
-  // THE ITEM GRAMMAR IS THE ENGINE'S (C4, opencharly/opencharly#1308). This assertion used to
-  // REQUIRE the binding to carry its own `isGithubItem` — i.e. the gate pinned the duplicate.
-  // MEASURED: that copy dropped `opencharly/opencharly/pull/1301#issuecomment-42` (the shape
-  // `gh pr comment` PRINTS), a scheme-less `github.com/...` and a trailing-slash URL that the
-  // engine accepts, while passing `#0` that the engine refuses. So the binding must IMPORT the
-  // engine reader and own no acceptance set of its own.
-  if (!/import\s*\{[^}]*\bparseItemsFile\b[^}]*\}\s*from\s*["'`]\.\.\/\.\.\/scripts\/gh\/lib\/watch\.ts["'`]/.test(code))
-    fail(`imports the engine's item reader (parseItemsFile from scripts/gh/lib/watch.ts)`);
-  // THE WATCH SET IS DERIVED. With a work slug the binding hands the engine `--owned`; it keeps
-  // no list of what the session owns, because a remembered list is the one that goes stale.
-  if (!/slug \? \["--owned", "--agent", slug\] : \[\]/.test(code)) fail(`arms over the derived owned set (watch --owned --agent <slug>) when the work slug is known`);
-  if (!/if \(active\.length === 0 && !slug\) return;/.test(code)) fail(`arms on the owned set alone: no listed item is needed when the slug is known`);
-  for (const bad of ["isGithubItem", "function parseItems"])
-    if (new RegExp(`\\b${bad.replace(/ /g, "\\s+")}\\b`).test(code))
-      fail(`owns no item grammar of its own (found '${bad}' — the engine's parseItemsFile/parseItem is the ONE home)`);
+  // THE WATCH SET IS DERIVED (HOP.md rule 11). The binding hands the engine `--owned` and keeps
+  // no list of items: a remembered list is the one that goes stale.
+  if (!/["'`]--owned["'`],/.test(code)) fail(`arms over the derived owned set (watch --owned)`);
+  for (const bad of ["parseItemsFile", "isGithubItem", "watch.items", "--stallmin"])
+    if (code.includes(bad)) fail(`keeps no item list and no stall window of its own (found '${bad}')`);
 
-  // 6. shipped inert + wired.
-  if (!existsSync(join(root, REL_ITEMS))) {
-    fail(`${REL_ITEMS} exists`);
-  } else {
-    const active = readFileSync(join(root, REL_ITEMS), "utf8")
-      .split("\n")
-      .map((l) => l.trim())
-      .filter((l) => l.length > 0 && !l.startsWith("#"));
-    if (active.length > 0)
-      fail(`${REL_ITEMS} ships INERT (comment-only) — found an armed item: ${active[0]}`);
-  }
+  // 6. wired, and no item list ships beside it.
+  if (existsSync(join(root, REL_ITEMS))) fail(`${REL_ITEMS} does not exist: the watch set is derived, never listed`);
   if (!existsSync(join(root, REL_SETTINGS))) {
     fail(`${REL_SETTINGS} exists`);
   } else {
@@ -201,12 +161,12 @@ function check() {
       fail(`${REL_SETTINGS} lists ./extensions/watch.ts (an unwired extension never loads)`);
   }
 
-  if (failures === 0) ok(`${REL_EXT}: delegates, wakes, re-arms, cleans up, ships inert + wired`);
+  if (failures === 0) ok(`${REL_EXT}: delegates, wakes, re-arms, cleans up, derives its watch set, is wired`);
 }
 
 // ── --self-test: prove each assertion goes RED on a mutation ──────────────────
 if (argv.includes("--self-test")) {
-  const srcFiles = [REL_EXT, REL_ITEMS, REL_SETTINGS];
+  const srcFiles = [REL_EXT, REL_SETTINGS];
   const missing = srcFiles.filter((p) => !existsSync(join(root, p)));
   if (missing.length > 0) {
     console.error(`check-pi-watch --self-test: missing ${missing.join(", ")}`);
@@ -251,44 +211,13 @@ if (argv.includes("--self-test")) {
     ["no arm-generation guard", REL_EXT, () => ext.replace(/if \(gen !== gh\.gen\) return;/g, "if (false) return;"), "SUPERSEDED arm"],
     ["stale arm clears the live slot", REL_EXT, () => ext.replace(/if \(gh\.proc === proc\) gh\.proc = null;/, "gh.proc = null;"), "only for its OWN child"],
     ["no restart supersede", REL_EXT, () => ext.replace(/gh\.gen\+\+;/, ""), "supersedes the running arm"],
-    ["state events kept by hand", REL_EXT, () => ext.replace(/STATE_EVENTS\.has\(ev\.toLowerCase\(\)\)/, 'ev === "STALL"'), "STATE_EVENTS.has"],
-    ["a terminal event named by hand", REL_EXT, () => ext.replace(/if \(STATE_EVENTS\.has\(ev\.toLowerCase\(\)\)\) gh\.retired\.add\(item\);/, 'if (STATE_EVENTS.has(ev.toLowerCase()) && ev !== "MERGED") gh.retired.add(item);'), "names no watcher event by hand"],
-    ["a private event list", REL_EXT, () => ext.replace(/"--stallmin",/, '"--events", "verdict,merged", "--stallmin",'), "passes no --events"],
+    ["an event named by hand", REL_EXT, () => ext.replace('deliver(pi, `WATCHER ${line.trim()}`);', 'const ev = line.trim().split(" ")[0];\n  if (ev === "COMMENT") return;\n  deliver(pi, `WATCHER ${line.trim()}`);'), "names no watcher event by hand"],
+    ["a private event list", REL_EXT, () => ext.replace(/"--owned",/, '"--events", "verdict,merged", "--owned",'), "passes no --events"],
     ["own comments wake it", REL_EXT, () => ext.replace(/\.\.\.\(sessionId\(\) \? \["--session", sessionId\(\)\] : \[\]\),/, ""), "passes --session"],
-    ["no engine import", REL_EXT, () => ext.replace(/import \{[^}]*\bSTATE_EVENTS\b[^}]*\} from "\.\.\/\.\.\/scripts\/gh\/lib\/watch\.ts";\n/, ""), "imports STATE_EVENTS"],
-    // THE ITEM GRAMMAR (opencharly/opencharly#1308): a private copy in the binding is the
-    // duplication the gate now forbids — the mutation puts back the exact shape that shipped
-    // (a local `isGithubItem` filter over the items lines).
-    [
-      "an empty retired set explained as if the arm were gone",
-      REL_EXT,
-      () =>
-        ext.replace(
-          '          : `  retired: - (nothing retired)`;',
-          '          : `  retired: - (a state event fired — not re-armed; restart to re-watch)`;',
-        ),
-      "does not explain an EMPTY retired set",
-    ],
-    [
-      "a private item grammar",
-      REL_EXT,
-      () =>
-        ext.replace(
-          "export function watcherEvent(",
-          'export function isGithubItem(raw: string): boolean {\n  return /^[^/\\s#]+\\/[^/\\s#]+#[0-9]+$/.test(raw);\n}\n\nexport function watcherEvent(',
-        ),
-      "owns no item grammar",
-    ],
-    [
-      "the engine reader is not imported",
-      REL_EXT,
-      () => ext.replace(/import \{ STATE_EVENTS, parseItemsFile \} from/, "import { STATE_EVENTS } from"),
-      "imports the engine's item reader",
-    ],
-    ["the owned set is not watched", REL_EXT, () => ext.replace('...(slug ? ["--owned", "--agent", slug] : []),', ""), "arms over the derived owned set"],
-    ["no arm without a listed item", REL_EXT, () => ext.replace("if (active.length === 0 && !slug) return;", "if (active.length === 0) return;"), "arms on the owned set alone"],
+    ["the owned set is not watched", REL_EXT, () => ext.replace('    "--owned",\n', ""), "arms over the derived owned set"],
+    ["a stall window of its own", REL_EXT, () => ext.replace('    INTERVAL,\n', '    INTERVAL,\n    "--stallmin",\n    "60",\n'), "no stall window of its own"],
+    ["a usage error re-arms", REL_EXT, () => ext.replace(/code === 7 \|\| code === 5/, "code === 7"), "rate limit"],
     ["lock loss is a failure", REL_EXT, () => ext.replace(/if \(code === 6\) \{/, "if (false) {"), "lock loss (exit 6)"],
-    ["armed items", REL_ITEMS, () => "\nacme/widget#12\n", "ships INERT"],
     ["unwired", REL_SETTINGS, () => JSON.stringify({ extensions: ["./extensions/charly-gates.ts"] }), "lists ./extensions/watch.ts"],
   ];
 
@@ -334,7 +263,7 @@ async function live() {
     mkdirSync(join(proj, ".pi/extensions"), { recursive: true });
     cpSync(join(root, "scripts/gh"), join(proj, "scripts/gh"), { recursive: true });
     cpSync(join(root, REL_EXT), join(proj, REL_EXT));
-    writeFileSync(join(proj, REL_ITEMS), `${LIVE_MERGED_PR}\n`);
+
     // Count the watcher's starts: one statement right after the shebang (which must stay
     // line 1) of the SCRATCH copy. The CLI itself runs unchanged against real GitHub.
     const cli = join(proj, "scripts/gh/cli.ts");
@@ -343,24 +272,24 @@ async function live() {
     writeFileSync(cli, [shebang, `import { appendFileSync as __count } from "node:fs"; __count(${JSON.stringify(starts)}, "start\\n");`, ...rest].join("\n"));
     const child = spawn("pi", ["--mode", "rpc", "--no-session", "--offline", "--no-extensions", "-e", join(proj, REL_EXT)], {
       cwd: proj,
-      env: { ...process.env, GH_WATCH_RUNTIME_DIR: proj },
+      // A slug that owns nothing: `watch --owned` refuses with `nothing to watch` (exit 5).
+      env: { ...process.env, GH_WATCH_RUNTIME_DIR: proj, GH_STATE_DIR: proj, COORD_AGENT: "check-pi-watch-live-probe" },
       stdio: ["pipe", "pipe", "pipe"],
     });
     let out = "";
     child.stdout.on("data", (d) => (out += d));
     child.stderr.on("data", (d) => (out += d));
     // Longer than several re-arm delays (2 s each), far shorter than the 300 s poll floor:
-    // a binding that re-arms a retired item starts the watcher many times here, a correct one ONCE.
+    // a binding that re-arms a terminal exit starts the watcher many times here, a correct one ONCE.
     await new Promise((r) => setTimeout(r, 20000));
     child.kill("SIGTERM");
     await new Promise((r) => child.once("exit", r));
     const startCount = existsSync(starts) ? readFileSync(starts, "utf8").split("\n").filter(Boolean).length : 0;
-    const wakes = (out.match(/"event":"send_user_message"/g) || []).length;
     const loadErr = /Cannot find module|ERR_MODULE_NOT_FOUND|Failed to load extension/i.exec(out);
     if (loadErr) fail(`real pi: the extension and its shared-lib import load (found '${loadErr[0]}')`);
     else ok("real pi: the extension and its shared-lib import load");
-    if (startCount === 1 && wakes === 1) ok(`real pi: a real MERGED state event (${LIVE_MERGED_PR}) retires its item — 1 watcher start, 1 wake in 20 s`);
-    else fail(`real pi: a real MERGED state event (${LIVE_MERGED_PR}) retires its item — expected 1 watcher start and 1 wake in 20 s, got ${startCount} and ${wakes} (a re-arm loop, or no watch at all)`);
+    if (startCount === 1) ok("real pi: a terminal watcher exit (a slug that owns nothing) is not re-armed — 1 watcher start in 20 s");
+    else fail(`real pi: a terminal watcher exit must not be re-armed — expected 1 watcher start in 20 s, got ${startCount} (a re-arm loop, or no watch at all)`);
   } finally {
     rmSync(proj, { recursive: true, force: true });
   }

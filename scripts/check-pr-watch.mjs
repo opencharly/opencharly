@@ -4,8 +4,9 @@
 // pr-watch.ts is the OpenCode delivery binding of the ONE watcher engine
 // (`scripts/gh/lib/watch.ts`, opencharly/opencharly#1140), whose behaviour
 // `scripts/check-gh-tools.mjs` tests. So it is proven by (a) the real module importing
-// cleanly as a V2 definition, (b) the pure helpers (`parseItems`/`pickSessionID`)
-// behaving, and (c) the delivery
+// cleanly as a V2 definition, (b) the pure helper `pickSessionID` behaving, (c) its watch
+// set being DERIVED (HOP.md rule 11: `ownedSet` over `openThreads`, never a list it keeps),
+// and (d) the delivery
 // AND native-poll primitives being present as CODE (not commented out) on BOTH
 // generations:
 //   - V2 (opencode >= 2.0, MEASURED 2026-09-28 against v2.0.18): the context has NO
@@ -58,29 +59,24 @@ const eq = (a, b, m) =>
 
 const mod = await import(pathToFileURL(pluginPath).href);
 const { pickSessionID } = mod;
-const { parseItemsFile, DEFAULT_EVENTS, EVENT_NAMES } = await import(pathToFileURL(join(root, "scripts", "gh", "lib", "watch.ts")).href);
+const { DEFAULT_EVENTS, EVENT_NAMES } = await import(pathToFileURL(join(root, "scripts", "gh", "lib", "watch.ts")).href);
 
 ok(
   mod.default !== null && typeof mod.default === "object" && typeof mod.default.setup === "function",
   "default export is the V2 { id, setup } definition",
 );
 ok(typeof pickSessionID === "function", "the pure helper pickSessionID is exported");
-// THE ITEM GRAMMAR IS THE ENGINE'S (C4, opencharly/opencharly#1308): the plugin must import the
-// shared reader and own no acceptance set — its private copy silently dropped `#issuecomment`
-// URLs the engine accepts.
+// THE WATCH SET IS DERIVED (HOP.md rule 11): before every arm the plugin derives what the
+// session owns from GitHub through the shared `ownedSet`; it keeps no list of items and reads
+// no items file, because a remembered list is the one that goes stale.
 {
-  const src = readFileSync(pluginPath, "utf8");
-  // Asserted on the IMPORT, not on the name appearing somewhere: a mutation that deletes the
-  // import but keeps the calls would leave a dangling identifier and still satisfy a name test.
+  const src = stripComments(readFileSync(pluginPath, "utf8"));
   ok(
-    /import\s*\{[^}]*\bparseItemsFile\b[^}]*\}\s*from\s*["'][^"']*scripts\/gh\/lib\/watch\.ts["']/.test(src),
-    "the plugin imports the engine's item reader (parseItemsFile from scripts/gh/lib/watch.ts)",
+    /import\s*\{[^}]*\bownedSet\b[^}]*\}\s*from\s*["'][^"']*scripts\/gh\/lib\/owned\.ts["']/.test(src) && /ownedSet\(/.test(src),
+    "the plugin derives its watch set with the shared ownedSet (scripts/gh/lib/owned.ts)",
   );
-  // Any local definition counts, whatever the binding form — `function`, `const` or a class.
-  ok(
-    !/\b(?:function|const|let|var|class)\s+parseItems\b|isGithubItem/.test(src),
-    "the plugin owns no item grammar of its own",
-  );
+  ok(typeof mod.deriveOwned === "function", "the derivation is exported (deriveOwned)");
+  ok(!/pr-watch\.items|parseItemsFile|readText\(/.test(src), "the plugin reads no items file and keeps no item list");
 }
 
 // THE EVENT SET IS THE ENGINE'S DEFAULT — every event (C4): a list kept in this plugin is the
@@ -94,17 +90,9 @@ ok(typeof pickSessionID === "function", "the pure helper pickSessionID is export
 }
 
 eq(
-  parseItemsFile("acme/widget#12\n\n# comment\n  acme/other#3  \n"),
-  ["acme/widget#12", "acme/other#3"],
-  "the shared reader trims, drops blanks and # comments, preserves order",
-);
-eq(parseItemsFile("# only comments\n\n"), [], "the shared reader yields [] for a comment-only config");
-// The forms a binding's private copy dropped: the reader must PASS THEM THROUGH (the engine
-// validates by name, exit 5 — a reader that filtered turned that refusal into silence).
-eq(
-  parseItemsFile("opencharly/opencharly/pull/1301#issuecomment-1\ngithub.com/o/r/pull/5\no/r/pull/5/"),
-  ["opencharly/opencharly/pull/1301#issuecomment-1", "github.com/o/r/pull/5", "o/r/pull/5/"],
-  "the shared reader passes item forms through verbatim (no private acceptance set)",
+  await mod.deriveOwned("/nonexistent", () => "")(),
+  { items: [], me: "" },
+  "with no slug and no session the derived set is empty and reads nothing from GitHub",
 );
 
 const dir = "/work";
@@ -158,11 +146,9 @@ for (const needle of [
   ok(code.includes(needle), `the shipped code (comments stripped) contains ${needle}`);
 }
 
-// ── --self-test: prove the delegation assertions can FAIL ────────────────────
-// The two assertions below are the control opencharly/opencharly#1308 needed: the gate used to
-// pin the plugin's PRIVATE item grammar, so the duplicate could not be removed without a gate
-// going red. A delegation assertion nobody has seen fail is the same defect one step out — so
-// each mutation restores one half of the retired shape and must turn the gate RED.
+// ── --self-test: prove the derivation assertions can FAIL ────────────────────
+// A delegation assertion nobody has seen fail proves nothing: each mutation puts back a shape
+// the derived watch set replaced and must turn the gate RED.
 if (argv.includes("--self-test")) {
   const { mkdtempSync, mkdirSync, cpSync, writeFileSync: write } = await import("node:fs");
   const { tmpdir } = await import("node:os");
@@ -186,14 +172,14 @@ if (argv.includes("--self-test")) {
   const pristine = readFileSync(plugin, "utf8");
   const mutations = [
     [
-      "a private item grammar",
-      (s) => s.replace("for (const line of parseItemsFile(raw)) {", "const parseItems = (t: string) => t.split(\"\\n\");\n  for (const line of parseItems(raw)) {"),
-      "owns no item grammar",
+      "a listed item file",
+      (s) => s.replace("export function deriveOwned(", 'const ITEMS = ".opencode/pr-watch.items";\nexport function deriveOwned('),
+      "reads no items file",
     ],
     [
-      "the engine reader is not imported",
-      (s) => s.replace("parseItemsFile, ", ""),
-      "imports the engine's item reader",
+      "the owned set is not derived",
+      (s) => s.replace("ownedSet(open.threads, me).map((o) => o.key)", "[] as string[]"),
+      "derives its watch set with the shared ownedSet",
     ],
   ];
   let bad = 0;

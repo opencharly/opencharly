@@ -434,17 +434,15 @@ self-test:
         context: [runtime]
 
 # -----------------------------------------------------------------------------
-# hooks — install the pre-commit gate for this clone.
+# hooks — install the clone's git hooks.
 # -----------------------------------------------------------------------------
 hooks:
   task:
-    description: Install the clone-level git hooks — pre-commit (the default-branch guard, the pin check, the self-tests, the gh-tools, opencode, pi and pr-watch gates) and pre-push (the DESIGN gate and the PR-body gates)
+    description: Install the clone-level git hooks — pre-commit (the default-branch guard, the pin check, the self-tests, the gh-tools, opencode, pi and pr-watch gates), pre-push (the DESIGN gate and the PR-body gates) and HOP's attribution hook (HOP.md section 9) — and that attribution hook alone on every module store, so every subrepo worktree carries it
     dir: .
     plan:
-      - run: set core.hooksPath and report it
-        command: |
-          git config core.hooksPath hooks
-          echo "core.hooksPath = $(git config --get core.hooksPath) — hooks/pre-commit and hooks/pre-push are live"
+      - run: set core.hooksPath on the umbrella and on every module store, and report it
+        command: bash scripts/install-hooks.sh
         context: [runtime]
 
 # -----------------------------------------------------------------------------
@@ -810,11 +808,11 @@ verify:
         command: node scripts/check-gh-tools.mjs --self-test
         context: [runtime]
         timeout: 10m
-      - check: HIVE.cue vets, both fixtures behave, and its vocabularies equal the implementation's — the hive gate the `hive-check` task also runs
-        command: node scripts/check-hive.mjs
+      - check: HOP.cue vets, HOP.md's examples and the negative fixtures behave, and its vocabularies equal hop.ts's — the HOP gate the `hop-check` task also runs
+        command: node scripts/check-hop.mjs
         context: [runtime]
-      - check: the hive gate discriminates — its drift and fixture self-test arms fire
-        command: node scripts/check-hive.mjs --self-test
+      - check: the HOP gate discriminates — its drift and fixture self-test arms fire
+        command: node scripts/check-hop.mjs --self-test
         context: [runtime]
       - check: the PR-watch plugin's pure logic + its shipped (uncommented) SDK delivery primitives
         command: node scripts/check-pr-watch.mjs
@@ -822,8 +820,11 @@ verify:
       - check: the agent-progress monitor+control plugin — static (no .sh), the classifier (RCA regression), and a read-only store
         command: node scripts/check-agent-progress.mjs
         context: [runtime]
-      - check: the session tracker plugin — the shared durable ledger, the three tools, and the real-binary load
-        command: node scripts/check-issue-tracker.mjs
+      - check: OpenCode's HOP binding — it runs the shared CLI in process, its four tools, a HOP slug, and the handlers against a local GitHub
+        command: node scripts/check-opencode-hop.mjs
+        context: [runtime]
+      - check: the OpenCode HOP gate discriminates — each mutation of the binding turns it RED
+        command: node scripts/check-opencode-hop.mjs --self-test
         context: [runtime]
       - check: every harness-config surface parses and is wired (U5)
         command: node scripts/check-harness-config.mjs
@@ -895,25 +896,26 @@ design-check:
         context: [runtime]
 
 # -----------------------------------------------------------------------------
-# hive-check — the gate of HIVE.md and HIVE.cue.
+# hop-check — the gate of HOP.md and HOP.cue.
 #
-# HIVE.cue is the machine shape of the coordination message, the work item, the thread, the
-# work order, the work classes, the watch events and the binding capabilities. The gate proves
-# that it vets with the pinned CUE toolchain, that its fixtures hold in both directions, and
-# that its vocabularies still EQUAL the implementation's (coord.ts, owned.ts, watch.ts) — a
-# drifted copy is the defect the gate exists to catch. --self-test proves the drift and fixture
-# arms can fail. The step delegates and adds no logic: scripts/check-hive.mjs owns the checks.
+# HOP.cue is the machine shape of HOP: the message, the header fields, the verbs, the tiers,
+# the trailer block, the templates' sections and charly's profile. The gate proves that it vets
+# with the pinned CUE toolchain, that HOP.md's own examples parse with scripts/gh/lib/hop.ts and
+# unify with it while every hop/negative/ fixture fails, and that its vocabularies still EQUAL
+# the implementation's (hop.ts, watch.ts) — a drifted copy is the defect the gate exists to
+# catch. --self-test proves the drift and fixture arms can fail. The step delegates and adds no
+# logic: scripts/check-hop.mjs owns the checks.
 # -----------------------------------------------------------------------------
-hive-check:
+hop-check:
   task:
-    description: Prove HIVE.cue vets, its fixtures hold, and its vocabularies still equal the implementation's (coord.ts, owned.ts, watch.ts), then self-test the gate
+    description: Prove HOP.cue vets, HOP.md's examples and the negative fixtures behave, and its vocabularies still equal the implementation's (hop.ts, watch.ts), then self-test the gate
     dir: .
     plan:
-      - check: HIVE.cue vets, both fixtures behave, and the vocabularies equal the implementation's
-        command: node scripts/check-hive.mjs
+      - check: HOP.cue vets, the fixtures behave, and the vocabularies equal the implementation's
+        command: node scripts/check-hop.mjs
         context: [runtime]
       - check: the drift and fixture self-test arms fire
-        command: node scripts/check-hive.mjs --self-test
+        command: node scripts/check-hop.mjs --self-test
         context: [runtime]
 
 # -----------------------------------------------------------------------------

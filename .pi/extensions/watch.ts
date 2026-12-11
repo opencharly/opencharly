@@ -10,9 +10,9 @@
  *
  * IT IS DELIBERATELY THIN (C4). It contains NO watching logic: it SPAWNS the umbrella's
  * ONE watcher CLI and turns each line it prints into a user turn. All the real behaviour —
- * the verdict, the poll floor, the single-instance lock, the rate-limit back-off, the stall
- * alarm, the exit codes — lives in the shared tools every harness uses
- * (opencharly/opencharly#1140):
+ * the verdict, the poll floor, the single-instance lock, the rate-limit back-off, HOP's
+ * timers (an ASK or a RELEASE to answer, a claim that became valid), the exit codes — lives in
+ * the shared tools every harness uses:
  *
  *   - `scripts/gh/cli.ts watch`             — PRs + issues (`scripts/gh/lib/watch.ts`)
  *   - `scripts/check-bed-watch.sh`           — C11 check beds (this repo's bed surface)
@@ -22,12 +22,12 @@
  * the agent acts on it in a fresh turn — the pi equivalent of opencode's
  * `ctx.session.synthetic`. The agent's own re-arm is
  * replaced by the extension re-arming the one-shot watcher on its exit (the re-arm
- * invariant, `.agents/skills/coordination/references/watch.md`).
+ * invariant, `.agents/skills/hop/references/watch.md`).
  *
- * AUTO-ARM. On `session_start` the extension arms the watcher over two sets: what the session
- * OWNS on GitHub, derived by the engine (`watch --owned`) when the work slug is known
- * (`COORD_AGENT`), and the explicit items of `.pi/watch.items` (comment-only by default).
- * With no slug and no item it is INERT. C11 beds are
+ * AUTO-ARM. On `session_start` the extension arms the watcher over what the session OWNS on
+ * GitHub — HOP's watch set (HOP.md rule 11), derived by the engine (`watch --owned`) from the
+ * session's slug (`COORD_AGENT`, else the slug the session recorded against its pi session
+ * id). A session with neither is INERT. C11 beds are
  * launched explicitly through the `watch_arm` tool — never auto-launched, because running a
  * `disposable: true` bed is a deliberate, evidence-producing act.
  *
@@ -38,22 +38,16 @@ import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { StringEnum } from "@earendil-works/pi-ai";
 import { spawn, type ChildProcess } from "node:child_process";
 import { existsSync } from "node:fs";
-import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { Type } from "typebox";
-import { STATE_EVENTS, parseItemsFile } from "../../scripts/gh/lib/watch.ts";
 
 // ── the neutral tooling this binding drives (relative to the project root) ─────
 /** The ONE GitHub watcher CLI (harness-neutral; this repo's `scripts/gh/`). */
 const GH_WATCH_REL = "scripts/gh/cli.ts";
 /** The C11 bed runner/reporter (harness-neutral; this repo's `scripts/`). */
 const BED_WATCH_REL = "scripts/check-bed-watch.sh";
-/** The pi GitHub watch list (comment-only = inert). */
-const ITEMS_REL = ".pi/watch.items";
-
-/** The watcher's poll interval and stall window (the watcher refuses a sub-300s interval). */
+/** The watcher's poll interval (the watcher refuses a sub-300s interval). */
 const INTERVAL = "300";
-const STALL_MIN = "60";
 // The delivered event set is the ENGINE's default — every event — so this binding passes no
 // `--events`: a list kept here is the second copy that silently missed every event the engine
 // gained after it was written (it never learned `merge`, `checks` or `landing`).
@@ -80,15 +74,6 @@ interface GhState {
    * stopped for good, and a stray watcher kept holding the lock.
    */
   gen: number;
-  items: string[];
-  /**
-   * Items whose STATE event fired — never re-armed until a restart (`watch_arm` with
-   * `action: "restart"`). A state event fires from the arm baseline (`runWatch` checks it
-   * before anything else, and `--no-arm-wake` does not suppress it), so re-arming an item still
-   * in that state re-fires it at once: a hot-loop of wakes and API requests. WHICH events are
-   * state events is the engine's own `STATE_EVENTS`; this binding names none of them, because a
-   * hand-kept list misses every state event the engine gains after it was written. */
-  retired: Set<string>;
   fastFailures: number;
   startedAt: number;
   lastErr: string;
@@ -103,8 +88,6 @@ interface GhState {
 const gh: GhState = {
   proc: null,
   gen: 0,
-  items: [],
-  retired: new Set(),
   fastFailures: 0,
   startedAt: 0,
   lastErr: "",
@@ -118,18 +101,6 @@ interface BedRun {
   sawLine: boolean;
 }
 const beds = new Map<string, BedRun>();
-
-// ── pure helpers (asserted statically by scripts/check-pi-watch.mjs) ───────────
-
-/** The event token of a watcher line (`MERGED`, `COMMENT`, …), upper-cased. */
-export function watcherEvent(line: string): string {
-  return (line.trim().split(/\s+/)[0] ?? "").toUpperCase();
-}
-
-/** The item token of a watcher line (`owner/repo#num`), or "". */
-export function watcherItem(line: string): string {
-  return line.trim().split(/\s+/)[1] ?? "";
-}
 
 // ── delivery + child plumbing ─────────────────────────────────────────────────
 
@@ -173,15 +144,6 @@ function note(ctx: any, msg: string): void {
   }
 }
 
-/** Read `.pi/watch.items` (absent/comment-only => inert). */
-async function readItems(): Promise<string[]> {
-  try {
-    return parseItemsFile(await readFile(join(projectRoot, ITEMS_REL), "utf8"));
-  } catch {
-    return [];
-  }
-}
-
 // ── GitHub watcher lifecycle ───────────────────────────────────────────────────
 
 function clearRearm(): void {
@@ -191,39 +153,30 @@ function clearRearm(): void {
   }
 }
 
-/** Handle one watcher event line: de-duplicate STATE fires, then deliver. */
+/**
+ * Handle one watcher event line: deliver it. A merged or closed item leaves the owned set the
+ * engine derives at the next arm (the watch set holds open threads only), so nothing here keeps
+ * a list of finished items.
+ */
 function handleGhLine(pi: ExtensionAPI, line: string): void {
-  const ev = watcherEvent(line);
-  const item = watcherItem(line);
-  // A STATE event ends the watch for its item, exactly as the engine's own continuous loop
-  // drops it (`watchStream`); the set of state events is the engine's, imported, never restated.
-  //
-  // NO retired-item guard here, and its absence is a MEASURED decision, not an omission
-  // (opencharly/opencharly#1310). The engine's continuous loop already drops a retired item
-  // (`open = open.filter(...)` in `watchStream`), and this binding's child is the ONE-SHOT `watch`
-  // — `runWatch` returns a single fire, so a child prints at most one line and is gone before its
-  // item could be retired behind its back. A guard here would be an unreachable arm, which
-  // CONC(a) blocks and C6 removes.
-  if (STATE_EVENTS.has(ev.toLowerCase())) gh.retired.add(item);
   deliver(pi, `WATCHER ${line.trim()}`);
 }
 
-/** This pi session's id — the one the footer writer uses (`ctx.sessionManager.getSessionId()`). */
+/** This pi session's id — the one the header writer uses (`ctx.sessionManager.getSessionId()`). */
 function sessionId(): string {
   return String(latestCtx?.sessionManager?.getSessionId?.() ?? "").trim();
 }
 
-/** The session's work slug: with it, the engine derives the owned set itself. */
+/** The session's work slug when the environment names it; else the CLI resolves the recorded one. */
 export function workSlug(env: Record<string, string | undefined> = process.env): string {
   return String(env.COORD_AGENT ?? "").trim();
 }
 
-/** Arm (or re-arm) the one-shot watcher over the owned set and the items not yet terminal. */
+/** Arm (or re-arm) the one-shot watcher over the session's owned set (HOP.md rule 11). */
 function armGh(pi: ExtensionAPI): void {
   if (stopping) return;
-  const active = gh.items.filter((i) => !gh.retired.has(i));
   const slug = workSlug();
-  if (active.length === 0 && !slug) return;
+  if (!slug && !sessionId()) return;
 
   const script = join(projectRoot, GH_WATCH_REL);
   if (!existsSync(script)) {
@@ -236,15 +189,13 @@ function armGh(pi: ExtensionAPI): void {
     "watch",
     "--interval",
     INTERVAL,
-    "--stallmin",
-    STALL_MIN,
-    // This session's own comments never wake it: name the session the footer writer names.
+    // This session's own messages never wake it: name the session its header names.
     ...(sessionId() ? ["--session", sessionId()] : []),
     // A verdict already on the head wakes the FIRST arm only; a re-arm must not re-report it.
     ...(gh.gen > 0 ? ["--no-arm-wake"] : []),
     // Everything the session owns, derived from GitHub by the engine — never a remembered list.
-    ...(slug ? ["--owned", "--agent", slug] : []),
-    ...active,
+    "--owned",
+    ...(slug ? ["--agent", slug] : []),
   ];
   const gen = ++gh.gen;
   const proc = spawn("node", args, { cwd: projectRoot, env: process.env });
@@ -313,26 +264,22 @@ function armGh(pi: ExtensionAPI): void {
   });
 }
 
-/** Re-read the items file and (re)start the watcher from scratch. */
+/** (Re)start the watcher from scratch, re-deriving the owned set. */
 async function restartGh(pi: ExtensionAPI): Promise<string> {
   clearRearm();
   // Supersede the running arm BEFORE killing it. This bump is load-bearing, not decorative:
-  // `armGh` may return WITHOUT arming (every item already terminal), so without it the killed
-  // child's exit would still match the current generation and be counted as a fast failure.
+  // `armGh` may return WITHOUT arming (no identity), so without it the killed child's exit
+  // would still match the current generation and be counted as a fast failure.
   gh.gen++;
   if (gh.proc) {
     gh.proc.kill("SIGTERM");
     gh.proc = null;
   }
-  gh.items = await readItems();
-  gh.retired.clear();
   gh.fastFailures = 0;
   armGh(pi);
-  const owned = workSlug() ? `everything \`${workSlug()}\` owns` : "";
-  const listed = gh.items.length ? `${gh.items.length} listed item(s): ${gh.items.join(", ")}` : "";
-  return owned || listed
-    ? `GitHub watcher armed on ${[owned, listed].filter(Boolean).join(" and ")}`
-    : `no work slug (COORD_AGENT) and ${ITEMS_REL} is empty/comment-only — no GitHub watch armed.`;
+  return workSlug() || sessionId()
+    ? `GitHub watcher armed on everything ${workSlug() ? `\`${workSlug()}\`` : "this session"} owns`
+    : "no slug (COORD_AGENT) and no pi session id — no GitHub watch armed.";
 }
 
 // ── C11 bed lifecycle (delegated to the neutral check-bed-watch.sh) ────────────
@@ -380,16 +327,17 @@ export default function (pi: ExtensionAPI) {
         "\n\n## Waiting (pi wake binding)\n\n" +
         "Never hand-poll and never block a turn on a long wait. The `watch` extension arms the\n" +
         "harness-neutral watcher family and delivers every event as a user turn:\n\n" +
-        "- GitHub (PRs + issues): auto-armed at session start over everything the session owns (with `COORD_AGENT` set) and the items of `.pi/watch.items`.\n" +
+        "- GitHub (PRs + issues): auto-armed at session start over everything the session owns (HOP.md rule 11): every open issue and pull request it posted a HOP message on, every pull request it authors.\n" +
         "- C11 beds: `watch_arm` with `action: \"bed\"` (runs `charly check run <bed>` and wakes\n" +
         "  you with its exit code + newest `summary.yml`); never run a bed inline when a wake is\n" +
         "  wanted.\n" +
-        "- `watch_arm` with `action: \"status\"` shows what is armed; `\"restart\"` re-reads the\n" +
-        "  items file.\n\n" +
+        "- `watch_arm` with `action: \"status\"` shows what is armed; `\"restart\"` re-derives\n" +
+        "  the owned set.\n\n" +
         "In a print/json one-shot the watcher is disabled (a one-shot cannot be woken); report the\n" +
         "wait as a blocker in your final message.\n\n" +
-        "An `Agent:`/`Assisted-by:` footer and the CLAIM/OWNING/... grammar still apply to any\n" +
-        "coordination comment. A wake is an ADDITION to the ledger, never a reset.\n",
+        "Every comment on an issue or pull request is a HOP message (HOP.md), written with\n" +
+        "`node scripts/gh/cli.ts comment`. A wake adds to what the threads already carry; read the\n" +
+        "whole thread before acting (HOP.md rule 11).\n",
     };
   });
 
@@ -400,10 +348,9 @@ export default function (pi: ExtensionAPI) {
     // A one-shot print/json run cannot be woken: the watcher's exit is its only wake, and a
     // watcher failure delivered as a user turn makes a worker do unrequested work (S5, #1546).
     if (ctx.mode === "print" || ctx.mode === "json") return;
-    gh.items = await readItems();
-    if (gh.items.length > 0 || workSlug()) {
+    if (workSlug() || sessionId()) {
       armGh(pi);
-      note(ctx, `watch: GitHub watcher armed${workSlug() ? ` on everything \`${workSlug()}\` owns` : ""}${gh.items.length ? ` and ${gh.items.length} listed item(s)` : ""}`);
+      note(ctx, `watch: GitHub watcher armed on everything ${workSlug() ? `\`${workSlug()}\`` : "this session"} owns`);
     }
   });
 
@@ -430,21 +377,21 @@ export default function (pi: ExtensionAPI) {
     label: "Arm a background watcher",
     description:
       "Arm the harness-neutral watcher tooling for this pi session and receive every " +
-      "event as a user turn. `action: \"status\"` reports what is armed; `\"restart\"` re-reads " +
-      "`.pi/watch.items` (GitHub PRs/issues) and re-arms; `\"bed\"` runs `charly check run <bed>` " +
+      "event as a user turn. `action: \"status\"` reports what is armed; `\"restart\"` re-derives " +
+      "the owned set (GitHub PRs/issues) and re-arms; `\"bed\"` runs `charly check run <bed>` " +
       "in the background through `scripts/check-bed-watch.sh` and wakes you with its exit code " +
       "and newest summary.yml. Use it whenever you would otherwise wait for a PR, an issue " +
       "reply, a validator verdict, or an C11 bed.",
     promptSnippet: "Arm a background watcher (GitHub, or an C11 bed)",
     promptGuidelines: [
       "Whenever you must wait for a PR, an issue reply, a validator verdict, or an C11 bed, ensure a watcher is armed — never hand-poll (C5).",
-      "GitHub watching is auto-armed over the session's owned set (COORD_AGENT) and .pi/watch.items; to add an item the session does not own, add it to that file (owner/repo#num) and call watch_arm action=restart.",
+      "GitHub watching is auto-armed over the session's owned set (HOP.md rule 11); to watch an issue or pull request, post a HOP message on it — the set follows the threads — then call watch_arm action=restart.",
       "For an C11 bed, call watch_arm action=bed with the bed name instead of running `charly check run` inline — its completion arrives as a wake.",
-      "A wake is an ADDITION to the ledger, never a reset; re-arm explicitly only when the wake is a STALL takeover candidate.",
+      "A wake adds to what the threads carry; read the whole thread, act, and the extension re-arms the watcher itself.",
     ],
     parameters: Type.Object({
       action: StringEnum(["status", "restart", "bed"] as const, {
-        description: "status = report armed watchers; restart = re-read .pi/watch.items; bed = run+watch an C11 bed",
+        description: "status = report armed watchers; restart = re-derive the owned set; bed = run+watch an C11 bed",
       }),
       bed: Type.Optional(Type.String({ description: "the C11 bed name (for action=bed)" })),
       timeoutSeconds: Type.Optional(
@@ -479,21 +426,9 @@ export default function (pi: ExtensionAPI) {
         const timeout = (params.timeoutSeconds as number | undefined) ?? 0;
         return { content: [{ type: "text", text: armBed(pi, bed, timeout) }], details: {} };
       }
-      // The retired set is reported as what it IS. MEASURED (opencharly/opencharly#1310): the
-      // explanation of a NON-EMPTY retired set was concatenated unconditionally, so an EMPTY set —
-      // already rendered as `-` — carried the same sentence, three lines above `armed: yes`. That
-      // pair reads as "the arm is gone", which is how it was read: a live, healthy arm was declared
-      // dead to its reader, and killed and re-armed on the strength of it.
-      const retired = [...gh.retired];
-      const retiredLine =
-        retired.length > 0
-          ? `  retired: ${retired.join(", ")} (a state event fired — not re-armed; restart to re-watch)`
-          : `  retired: - (nothing retired)`;
       const lines = [
         `project:  ${projectRoot}`,
-        `GitHub:   ${gh.items.length === 0 ? "inert (.pi/watch.items empty/comment-only)" : `${gh.items.length} item(s)`}`,
-        `  items:  ${gh.items.join(", ") || "-"}`,
-        retiredLine,
+        `GitHub:   ${workSlug() || sessionId() ? `the owned set of ${workSlug() || "this session"}` : "inert (no slug, no pi session id)"}`,
         `  armed:  ${gh.proc ? "yes (this session's arm is tracked)" : gh.rearmTimer ? "re-arm pending" : "no — this session tracks no arm"}`,
         `beds:     ${beds.size === 0 ? "none" : [...beds.keys()].join(", ")}`,
       ];

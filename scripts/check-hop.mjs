@@ -1,0 +1,217 @@
+#!/usr/bin/env node
+// check-hop.mjs — the gate of HOP.md and HOP.cue.
+//
+// What it proves, each against a committed artifact:
+//   A. HOP.cue vets as a package with the pinned CUE toolchain (design-cue.sh).
+//   B. Its vocabularies EQUAL the implementation's: the verbs, the tiers, the header fields,
+//      the profile (T, the required fields, the reserved slugs) and the work classes in
+//      scripts/gh/lib/hop.ts, and the watch events in watch.ts. A mismatch is drift, named on
+//      both sides.
+//   C. Its fixtures behave. The positive fixtures are HOP.md's own examples — every fenced
+//      block of section 13 that opens with a verb line parses with hop.ts and unifies with
+//      #Message, and every commit block whose last paragraph is a trailer block passes
+//      trailerProblems and unifies with #Trailers — so the examples cannot drift from the
+//      grammar. Every file under hop/negative/ fails, at the parser or at the schema.
+//   D. --self-test proves B and C can fail.
+//
+// It reads code blocks and constants only; no prose is word-matched (GUIDANCE.md, *Who judges
+// a page*).
+//
+// Usage: node scripts/check-hop.mjs [--root <dir>] [--self-test]
+// exit 0 clean · 1 finding
+
+import { spawnSync } from "node:child_process";
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
+
+const here = dirname(fileURLToPath(import.meta.url));
+const argOf = (name, dflt) => {
+  const i = process.argv.indexOf(name);
+  return i !== -1 && i + 1 < process.argv.length ? process.argv[i + 1] : dflt;
+};
+const root = resolve(argOf("--root", resolve(here, "..")));
+const selfTest = process.argv.includes("--self-test");
+const p = (...parts) => join(root, ...parts);
+const SCHEMA = "HOP.cue";
+const SPEC = p("HOP.md");
+const HOP_TS = p("scripts", "gh", "lib", "hop.ts");
+const WATCH_TS = p("scripts", "gh", "lib", "watch.ts");
+const NEGATIVE = p("hop", "negative");
+
+const findings = [];
+const fail = (msg) => findings.push(msg);
+const first = (text, n) => String(text || "").split("\n").slice(0, n).join("\n");
+const run = (cmd, args) => spawnSync(cmd, args, { cwd: root, encoding: "utf8", maxBuffer: 8 << 20 });
+const sorted = (list) => [...new Set(list)].sort();
+const sameSet = (a, b) => JSON.stringify(sorted(a)) === JSON.stringify(sorted(b));
+
+const tmp = mkdtempSync(join(process.env.TMPDIR || tmpdir(), "check-hop-"));
+process.on("exit", () => rmSync(tmp, { recursive: true, force: true }));
+
+function cueBinary() {
+  const r = run("bash", [p("scripts", "design-cue.sh")]);
+  const bin = String(r.stdout || "").trim().split("\n").pop();
+  if (r.status !== 0 || !bin) {
+    fail(`the pinned CUE toolchain is unavailable: ${first(r.stderr || r.stdout, 3)}`);
+    return null;
+  }
+  return bin;
+}
+
+function cueExport(cue, expr) {
+  const r = run(cue, ["export", SCHEMA, "-e", expr, "--out", "json"]);
+  if (r.status !== 0) {
+    fail(`cue export ${expr} failed: ${first(r.stderr || r.stdout, 3)}`);
+    return null;
+  }
+  return JSON.parse(r.stdout);
+}
+
+/** A drift finding, or null when the schema's values equal the implementation's. */
+export function vocabFinding(label, schemaValues, implValues, source) {
+  if (schemaValues == null || implValues == null) return null;
+  const a = Array.isArray(schemaValues) ? schemaValues : [schemaValues];
+  const b = Array.isArray(implValues) ? implValues : [implValues];
+  if (sameSet(a.map(String), b.map(String))) return null;
+  return `${label} drifted: ${SCHEMA} ${JSON.stringify(sorted(a))} vs ${source} ${JSON.stringify(sorted(b))}`;
+}
+
+/** Vet one JSON value against a definition; returns the failure text, or "" when it unifies. */
+function vet(cue, def, value, name) {
+  const file = join(tmp, `${name.replace(/[^A-Za-z0-9._-]/g, "_")}.json`);
+  writeFileSync(file, JSON.stringify(value));
+  const r = run(cue, ["vet", "-d", def, SCHEMA, file]);
+  return r.status === 0 ? "" : first(`${r.stdout || ""}${r.stderr || ""}`, 3) || "vet failed";
+}
+
+/** The fenced blocks of HOP.md's examples section, with their info string. */
+export function exampleBlocks(spec) {
+  const start = spec.search(/^## 13\. Example messages$/m);
+  if (start === -1) return [];
+  const out = [];
+  const re = /^```(\w*)\n([\s\S]*?)^```$/gm;
+  for (const m of spec.slice(start).matchAll(re)) out.push({ lang: m[1], text: m[2] });
+  return out;
+}
+
+/** A parsed message as #Message's JSON: undefined fields dropped. */
+function messageJson(m) {
+  return Object.fromEntries(Object.entries(m).filter(([, v]) => v !== undefined));
+}
+
+/** The trailer block as #Trailers's JSON. */
+function trailersJson(t) {
+  const out = { from: t.From, harness: t.Harness };
+  for (const [k, j] of [["Session", "session"], ["Parent", "parent"], ["Model", "model"], ["Confidence", "confidence"], ["Assisted-by", "assisted_by"]]) {
+    if (t[k] !== undefined) out[j] = t[k];
+  }
+  return out;
+}
+
+/** Findings for the fixtures: every example must pass, every negative must fail. */
+async function fixtureFindings(cue, hop, spec, negatives) {
+  const out = [];
+  const blocks = exampleBlocks(spec);
+  const messages = blocks.filter((b) => b.lang === "markdown");
+  const commits = blocks.filter((b) => b.lang === "text");
+  if (messages.length === 0) out.push("HOP.md section 13 has no example messages");
+  messages.forEach((b, i) => {
+    const m = hop.parseMessage(b.text);
+    if (!m) return out.push(`HOP.md example ${i + 1} does not parse: ${first(b.text, 1)}`);
+    const why = vet(cue, "#Message", messageJson(m), `example-${i}`);
+    if (why) out.push(`HOP.md example ${i + 1} (${m.verb}) does not unify with #Message: ${why}`);
+  });
+  let trailerExamples = 0;
+  commits.forEach((b, i) => {
+    const t = hop.parseTrailerBlock(b.text);
+    if (!t || !("From" in t)) return;
+    trailerExamples++;
+    const problems = hop.trailerProblems(t);
+    if (problems.length) out.push(`HOP.md commit example ${i + 1}: ${problems.join("; ")}`);
+    const why = vet(cue, "#Trailers", trailersJson(t), `commit-${i}`);
+    if (why) out.push(`HOP.md commit example ${i + 1} does not unify with #Trailers: ${why}`);
+  });
+  if (trailerExamples === 0) out.push("HOP.md section 13 has no commit example with a trailer block");
+  for (const [name, text] of negatives) {
+    if (name.endsWith(".txt")) {
+      const t = hop.parseTrailerBlock(text);
+      const rejected = !t || hop.trailerProblems(t).length > 0 || vet(cue, "#Trailers", trailersJson(t), name) !== "";
+      if (!rejected) out.push(`hop/negative/${name} must fail, but its trailers pass`);
+      continue;
+    }
+    const m = hop.parseMessage(text);
+    if (m && vet(cue, "#Message", messageJson(m), name) === "") out.push(`hop/negative/${name} must fail, but it parses and unifies`);
+  }
+  if (negatives.length === 0) out.push("hop/negative/ holds no fixtures");
+  return out;
+}
+
+function readText(path) {
+  try {
+    return readFileSync(path, "utf8");
+  } catch {
+    fail(`cannot read ${path}`);
+    return null;
+  }
+}
+
+function negatives() {
+  if (!existsSync(NEGATIVE)) return [];
+  return readdirSync(NEGATIVE).sort().map((f) => [f, readFileSync(join(NEGATIVE, f), "utf8")]);
+}
+
+async function gate() {
+  for (const f of [SPEC, p(SCHEMA), HOP_TS]) if (!existsSync(f)) fail(`${f} is required`);
+  if (findings.length) return;
+  const cue = cueBinary();
+  if (!cue) return;
+  const v = run(cue, ["vet", SCHEMA]);
+  if (v.status !== 0) return fail(`${SCHEMA} does not vet: ${first(v.stderr || v.stdout, 3)}`);
+
+  const hop = await import(pathToFileURL(HOP_TS).href);
+  const watch = readText(WATCH_TS);
+  const events = watch && watch.match(/export const EVENT_NAMES = \[([\s\S]*?)\] as const;/);
+  const workClass = readText(HOP_TS)?.match(/export type WorkClass = ([^;]+);/);
+  if (!events) fail(`${WATCH_TS}: no EVENT_NAMES constant`);
+  if (!workClass) fail(`${HOP_TS}: no WorkClass type`);
+  const quoted = (m) => [...m[1].matchAll(/"([^"]+)"/g)].map((x) => x[1]);
+  const profile = cueExport(cue, "profile");
+  for (const f of [
+    vocabFinding("the verbs", cueExport(cue, "[for v, _ in _verb {v}]"), [...hop.VERBS], HOP_TS),
+    vocabFinding("the tiers", cueExport(cue, "[for t, _ in _tier {t}]"), [...hop.TIERS], HOP_TS),
+    vocabFinding("the header fields", cueExport(cue, "[for f, _ in _field {f}]"), [...hop.FIELDS], HOP_TS),
+    vocabFinding("the work classes", cueExport(cue, "[for c, _ in _workClass {c}]"), workClass && quoted(workClass), HOP_TS),
+    vocabFinding("the watch events", cueExport(cue, "[for e, _ in _watchEvent {e}]"), events && quoted(events), WATCH_TS),
+    vocabFinding("T (minutes)", profile?.replyMinutes, hop.REPLY_MINUTES, HOP_TS),
+    vocabFinding("the required fields", profile?.requiredFields, [...hop.REQUIRED_FIELDS], HOP_TS),
+    vocabFinding("the reserved slugs", profile && Object.values(profile.reserved), [hop.VALIDATOR, hop.KEEPER], HOP_TS),
+  ]) {
+    if (f) fail(f);
+  }
+  const spec = readText(SPEC);
+  if (spec) for (const f of await fixtureFindings(cue, hop, spec, negatives())) fail(f);
+}
+
+async function selfTestArms() {
+  // B must be able to fail: a mutated vocabulary is a finding.
+  if (!vocabFinding("the verbs", ["CLAIM", "DONE"], ["CLAIM", "DONEX"], "self-test")) fail("self-test: the drift arm did not fire");
+  if (vocabFinding("T", 60, 60, "self-test")) fail("self-test: equal values were reported as drift");
+  const cue = cueBinary();
+  if (!cue) return;
+  const hop = await import(pathToFileURL(HOP_TS).href);
+  const spec = readText(SPEC);
+  if (!spec) return;
+  // C must be able to fail in both directions.
+  if ((await fixtureFindings(cue, hop, spec, negatives())).length !== 0) fail("self-test: the committed fixtures do not pass");
+  const broken = spec.replace(/^## SPIKE$/m, "## SPIKED");
+  if ((await fixtureFindings(cue, hop, broken, negatives())).length === 0) fail("self-test: a broken example did not fail");
+  const passing = [["now-valid.md", "## CLAIM\n\nFrom: sync-client\n\nImplementing the PLAN above.\n"]];
+  if ((await fixtureFindings(cue, hop, spec, passing)).length === 0) fail("self-test: a negative that passes did not fail");
+}
+
+await (selfTest ? selfTestArms() : gate());
+for (const f of findings) console.error(`FAIL ${f}`);
+if (findings.length === 0) console.log(`hop-check: clean${selfTest ? " (self-test)" : ""}`);
+process.exit(findings.length === 0 ? 0 : 1);
