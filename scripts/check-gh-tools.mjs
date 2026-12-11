@@ -83,6 +83,7 @@ if (argv.includes("--self-test")) {
   const CLI = "scripts/gh/cli.ts";
   const SE = "scripts/gh/lib/sessions.ts";
   const mutations = [
+    ["a missing token sends anonymous requests", "scripts/gh/lib/github.ts", (s) => s.replace("if (!cachedToken) throw", "if (false) throw")],
     // the session records
     ["a hook's GIT_DIR moves the session records", SE, (s) => s.replace(", env: gitEnv }).trim();", " }).trim();")],
     // the watcher
@@ -407,6 +408,7 @@ const posts = [];
 const created = [];
 const assigned = [];
 const writes = [];
+const anonymous = [];
 const server = createServer((req, res) => {
   let body = "";
   req.on("data", (c) => (body += c));
@@ -415,6 +417,7 @@ const server = createServer((req, res) => {
       res.writeHead(status, { "content-type": "application/json", "x-ratelimit-remaining": "4999", "x-ratelimit-reset": "1893456000", ...headers });
       res.end(JSON.stringify(o));
     };
+    if (!req.headers.authorization) anonymous.push(req.url);
     if (req.url !== "/graphql" && req.method !== "GET") writes.push(`${req.method} ${req.url}`);
     if (req.url === "/graphql") {
       const gql = JSON.parse(body);
@@ -615,6 +618,12 @@ try {
   scenario = () => ({ http: 429, body: { message: "API rate limit exceeded" }, headers: { "x-ratelimit-remaining": "0" } });
   r = await cli(watch("acme/widget#1"));
   expect(r.code === 7 && /FATAL gh watch: RATE-LIMITED/.test(r.err), "a rate limit whose reset lies past the hour window is FATAL (exit 7)");
+
+  // No token is a failure, never an anonymous request: GitHub gives those 60 an hour per IP.
+  const noGh = mkdtempSync(join(tmpdir(), "check-gh-tools-nogh-"));
+  writeFileSync(join(noGh, "gh"), "#!/bin/sh\nexit 1\n", { mode: 0o755 });
+  r = await cli(["status", "acme/widget#1"], { env: { GITHUB_TOKEN: "", GH_TOKEN: "", PATH: noGh } });
+  expect(r.code !== 0 && /no GitHub token/.test(r.err) && anonymous.length === 0, "with no token nothing is sent, and the command says why");
   gqlCalls = 0;
   scenario = (n) =>
     n === 1

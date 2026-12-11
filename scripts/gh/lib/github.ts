@@ -33,17 +33,21 @@ export const MAX_BACKOFF_S = 600;
 
 let cachedToken: string | undefined;
 
-/** Resolve a token: `GITHUB_TOKEN` / `GH_TOKEN`, else the `gh` CLI's stored token. */
-export async function resolveToken(): Promise<string | undefined> {
+/**
+ * Resolve a token: `GITHUB_TOKEN` / `GH_TOKEN`, else the `gh` CLI's stored token. With none it
+ * throws: an anonymous request gets 60 an hour per IP. A failed lookup is not remembered.
+ */
+export async function resolveToken(): Promise<string> {
   const env = process.env.GITHUB_TOKEN || process.env.GH_TOKEN;
   if (env) return env;
-  if (cachedToken !== undefined) return cachedToken || undefined;
+  if (cachedToken) return cachedToken;
   cachedToken = await new Promise<string>((resolve) => {
     execFile("gh", ["auth", "token"], { encoding: "utf8" }, (err, stdout) =>
       resolve(err ? "" : String(stdout).trim()),
     );
   });
-  return cachedToken || undefined;
+  if (!cachedToken) throw new GhError(401, "no GitHub token — set GH_TOKEN or run `gh auth login`");
+  return cachedToken;
 }
 
 /** A non-2xx GitHub API response, or a network failure (status 0). */
@@ -78,14 +82,12 @@ export function graphqlUrl(): string {
 }
 
 async function authHeaders(): Promise<Record<string, string>> {
-  const token = await resolveToken();
-  const headers: Record<string, string> = {
+  return {
     Accept: "application/vnd.github+json",
+    Authorization: `token ${await resolveToken()}`,
     "X-GitHub-Api-Version": "2022-11-28",
     "User-Agent": "opencharly-gh-tools",
   };
-  if (token) headers.Authorization = `token ${token}`;
-  return headers;
 }
 
 const headerEpoch = (res: Response): number => {
