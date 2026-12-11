@@ -1,7 +1,7 @@
 ---
 name: issues
 description: |-
-  Finding and filing an issue in HOP's issue template, and closing it; the three required label axes (category, type, basis) and the optional requires: set; working a label-combination work order or a backlog batch. Load before starting non-trivial work, before filing anything, and when a merged PR must close its issue.
+  Finding and filing an issue in HOP's issue template, and closing it; the three required label axes (category, type, basis), the optional requires: set and the optional hive:, rule:, design: and origin: axes; working a label-combination work order or a backlog batch. Load before starting non-trivial work, before filing anything, and when a merged PR must close its issue.
 ---
 
 # issues — find, file, label, close
@@ -29,13 +29,14 @@ filed, when the project's keeper names a label combination to work through, and 
    your `ANSWER` with evidence.
 6. **Exactly one value on each of three required axes** — `category:`, `type:`, `basis:` — decided
    by the tests in `references/labels.md`, never by the repository's name; plus any number of
-   optional `requires:` values when the fresh proof needs a specific environment. There is no
+   optional `requires:` values when the fresh proof needs a specific environment, and the
+   optional `hive:`, `rule:`, `design:` and `origin:` values (`references/optional-axes.md`). There is no
    fallback value: an issue that cannot be decided is improved or split, never guessed.
 7. **Labels say what the work is, never who has it, and never live in the description.**
    Ownership is HOP's: the valid `CLAIM` on the thread, which the assignee mirrors.
 8. **Close it yourself.** After the implementing PR merges, the owner posts `DONE` and closes the
-   issue. An issue without a merged PR is not resolved; one closed for another reason — a split,
-   a duplicate — says where the work went and closes as not planned.
+   issue. An issue without a merged PR is not resolved. A split says where the work went and
+   closes as not planned; a duplicate closes as a duplicate (`references/optional-axes.md`).
 9. **A work order is worked one cutover at a time** (`references/work-orders.md`): never claim
    the list.
 
@@ -51,15 +52,19 @@ filed, when the project's keeper names a label combination to work through, and 
 2. **An issue exists.** Read it and its whole thread. Take its next step on HOP's path
    (`/charly-internals:coordination`) — an `RCA`, a `SPIKE`, a `PLAN`, a `CLAIM` — or, while another agent
    owns it, `ASK` the owner about its `PLAN` or for a share.
-3. **No issue exists.** File ONE issue in the repo that owns the remedy:
+3. **No issue exists.** File ONE issue in the repository whose file or output the problem
+   statement quotes as wrong — when it quotes several, the one whose rule or requirement it
+   cites, else the umbrella; the `PLAN` decides where the remedy lands:
 
    ```sh
    node scripts/gh/cli.ts issue --repo opencharly/<repo> --title "<the specific defect>" \
      --category category:<v> --type type:<v> --basis basis:<v> [--requires requires:<v> …] \
      --problem "<what happens, and what should happen instead>" \
      --observed "…" --expected "…" [--steps "…"] [--inputs "…"] [--impact "…"] \
-     [--rca-file rca.md] [--spike-file spike.md] [--remedies "…"]
+               [--rca-file rca.md] [--spike-file spike.md] [--remedies "…"] --confidence "<tier>"   # the tier your evidence earned
    ```
+
+   Then set the optional axes the issue owes (`references/optional-axes.md`).
 
    `--dry-run` prints the description and the labels first. The wrapper writes the template's
    sections, the footer line and your trailer block, and posts the axes and every `--requires`
@@ -72,7 +77,7 @@ filed, when the project's keeper names a label combination to work through, and 
    is the one `tag-on-merge` cut for the merge commit (`git ls-remote --tags origin 'v*'`):
 
    ```sh
-   node scripts/gh/cli.ts comment DONE <owner>/<repo>#<n> --body "Fixed: <outcome, how checked>. Merged in #<pr> (v<CalVer>)."
+   node scripts/gh/cli.ts comment DONE <owner>/<repo>#<n> --confidence "<tier>" --body "Fixed: <outcome, how checked>. Merged in <owner>/<repo>#<pr> (v<CalVer>)."
    gh issue close <n> --repo <owner>/<repo> --reason completed
    ```
 
@@ -94,4 +99,6 @@ A work order — "fix every issue labelled X and Y" — follows `references/work
 ## References
 
 - `references/labels.md` — step 3: every value's test, the boundaries, the violation table.
+- `references/optional-axes.md` — step 3: when `hive:`, `rule:`, `design:` and `origin:` are
+  owed, where their tests are, and how to set them after filing.
 - `references/work-orders.md` — a label combination or a backlog batch.

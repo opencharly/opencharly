@@ -164,6 +164,14 @@ VCS, github.com, which the runners reach. Workflows that fetch modules declare i
 runner `.env` carries it for the jobs that declare none. The egress itself is keeper
 infrastructure.
 
+## The fleet's Go caches
+
+Every `actions/setup-go` step states its cache decision: `cache: false` on a fleet job,
+`cache: ${{ runner.environment == 'github-hosted' }}` on a hosted one. A fleet machine's runners
+share one persistent Go cache, so a restore untars an archive over files other jobs read, and two
+restores at once leave modules half-extracted. The org's Go gate (`plugin-go.yml`) carries the
+decision; `.github`'s `scripts/setup-go-cache_test.sh` checks it.
+
 ## Onboarding a fork
 
 1. Add no repo ruleset and no validator workflow. Run `scripts/org-ruleset.sh apply`: ruleset B
