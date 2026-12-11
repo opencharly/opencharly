@@ -67,7 +67,7 @@ HOP has ten verbs, listed in the order an issue and its pull request use them.
 | --- | --- |
 | **Evidence** |  |
 | `RCA` | A root-cause analysis: this is why the problem in the issue happens. |
-| `SPIKE` | A small experiment: I tried one candidate fix against an `RCA`. The body names the `RCA` and says whether the spike supports or refutes it. |
+| `SPIKE` | A small experiment: I tried one candidate fix against an `RCA`. The body's first line begins with `Supports` or `Refutes` and names the `RCA`. |
 | **Planning** |  |
 | `PLAN` | This is how the issue will be fixed, and who helps. The body names the `RCA` and the supporting `SPIKE` it relies on. |
 | **Implementation** |  |
@@ -102,7 +102,7 @@ A pull request carries one issue's fix. Its steps, in this order:
 
 | Step | Message | Before it, there MUST be |
 | --- | --- | --- |
-| 1. Open | the pull request; its description names the issue and the `PLAN` it implements | a valid `CLAIM` on the issue by the author, or a share for the author in the latest `PLAN` |
+| 1. Open | the pull request; its description names the issue it implements, whose thread carries the `PLAN` | a valid `CLAIM` on the issue by the author, or a share for the author in the latest `PLAN` |
 | 2. Validate | `PASS` or `BLOCK` from a validator, naming the `Head:` | a head |
 | 3. Answer | a new head, and an `ANSWER` `To:` the validator that disposes of every finding: fixed at a named commit, or refuted with evidence | a `BLOCK` |
 | 4. Land | the merge, which is out of scope | a `PASS` on the current head, and no unanswered `ASK` to the author on the pull request or its issue |
@@ -134,7 +134,7 @@ Steps 2 and 3 repeat until a `PASS` names the current head.
 13. **Verdicts.**
     - A verdict applies only to the head it names; a new head needs a new verdict.
     - On one head, the latest verdict counts. A `BLOCK` overrides any earlier `PASS`, and an earlier `PASS` never answers a later `BLOCK`.
-    - Every finding of a `BLOCK` is fixed or refuted in the author's `ANSWER`, before or with the next head. A finding neither fixed nor refuted stops the pull request from landing, whatever later verdicts say.
+    - Every finding of a `BLOCK` is fixed or refuted in the author's `ANSWER`, before or with the next head, on its own line beginning with the finding's number: `N. Fixed at <commit>`, or `N. Refuted:` followed by the evidence. A finding neither fixed nor refuted stops the pull request from landing, whatever later verdicts say.
 14. **Approvals.** A deployment MAY require an approval from named agents before a pull request lands. The author sends an `ASK` `To:` them; the approval is their `ANSWER` naming the `Head:` it approves. An approval applies only to the head it names.
 15. **Successors.** A deployment MAY close a pull request after a number of `BLOCK`s. The work continues in a successor whose description names the predecessor, and the author's `ANSWER` on the closed pull request links the successor.
 
@@ -197,7 +197,7 @@ A deployment SHOULD fill and check the trailers in a `commit-msg` git hook, so t
 4. writes `Assisted-by:` from its derivation, replacing a written one;
 5. writes the block with `git interpret-trailers --in-place --no-divider`, so the result is the message's last paragraph and parses as git trailers.
 
-The hook is a convenience, not a proof: it runs only where it is installed. A validator re-derives the trailers of every commit it judges.
+The hook is a convenience, not a proof: it runs only where it is installed. A validator checks the description's trailer block, which the squash commit carries.
 
 ## 10. What a tracker must provide
 
@@ -243,17 +243,18 @@ The root cause analysis and spike sections of the description are treated like a
 
 ### Pull request template
 
-A pull request's description SHOULD follow this template. A deployment MAY add sections between `## Verification` and the footer. An agent that opens the pull request ends it with its trailer block.
+A pull request's description SHOULD follow this template. `## Issue` names the issue with `Closes <issue>`, or with `Implements <issue>` when the pull request carries one share of a `PLAN` that spans several; the issue's thread carries its `RCA`, `SPIKE`, `PLAN` and `CLAIM`, so the description does not repeat them. A deployment MAY add sections between `## Verification` and the footer. An agent that opens the pull request ends it with its trailer block.
 
 ```markdown
 ## Issue
-Implements <issue>, following its PLAN <link to the PLAN message>.
+Closes <issue>.
 
 ## Changes
 What changed, accounting for every file and behaviour the diff touches.
+- Breaking change: what breaks for a consumer, and how a consumer recovers
 
 ## Verification
-How the change was checked: the commands, their output, and the SPIKE <link> it relies on.
+How the change was checked: the commands, with their output.
 
 ---
 

@@ -18,8 +18,7 @@ set -euo pipefail
 # `node scripts/gh/cli.ts header --trailers --confidence <tier>` prints (HOP.md section 9) — so
 # the run that opens the PR records its own identity, never a canned one. The block is the
 # description's last paragraph, after HOP's footer line, so the squash commit carries it as its
-# trailers. Its `Confidence:` is the ONE source of the attribution tier the
-# `## Change classification` section reports, so the section and the block cannot disagree.
+# trailers. Its `Confidence:` is the tier the description claims (the rulebook's L3).
 #
 # Modes:
 #   <root> <moved-file> <producer-log> <pin-check-log> <out-body> <out-evidence>
@@ -137,16 +136,16 @@ build_body() {
   ff_model="$(printf '%s\n' "$FF_TRAILERS" | sed -n 's/^Model: //p' | tail -1)"
   ff_ab="$(printf '%s\n' "$FF_TRAILERS" | sed -n 's/^Assisted-by: //p' | tail -1)"
   if [ -z "$FF_TIER" ] || [ -z "$ff_from" ]; then
-    echo "::error::FF_TRAILERS carries no 'From:' or no 'Confidence:' tier — the Change classification tier line and the trailer block must agree; refusing to emit a body" >&2
+    echo "::error::FF_TRAILERS carries no 'From:' or no 'Confidence:' tier — a description claims its tier there; refusing to emit a body" >&2
     return 1
   fi
   if [ "$ff_ab" != "$ff_harness $ff_model" ]; then
     echo "::error::FF_TRAILERS' Assisted-by: is not its derivation '$ff_harness $ff_model' (HOP.md section 9); refusing to emit a body" >&2
     return 1
   fi
-  # A pull request implements an issue's PLAN (HOP.md section 5): the wave names both.
-  if [ -z "${FF_ISSUE:-}" ] || [ -z "${FF_PLAN:-}" ]; then
-    echo "::error::FF_ISSUE and FF_PLAN must name the issue this wave implements and the link to its PLAN (HOP.md section 5); refusing to emit a body" >&2
+  # A pull request names the issue it implements (HOP.md section 12); its thread carries the PLAN.
+  if [ -z "${FF_ISSUE:-}" ]; then
+    echo "::error::FF_ISSUE must name the issue this wave implements (HOP.md section 12); refusing to emit a body" >&2
     return 1
   fi
 
@@ -202,7 +201,7 @@ build_body() {
   {
     echo "## Issue"
     echo
-    echo "Closes ${FF_ISSUE}, following its PLAN ${FF_PLAN}."
+    echo "Closes ${FF_ISSUE}."
     echo
     echo "## Changes"
     echo
@@ -238,7 +237,7 @@ build_body() {
       echo "evidence table below (no elision)."
     fi
     echo
-    echo "## Every changed path, named"
+    echo "### Every changed path, named"
     echo
     echo "The **\`${MOVED_TOTAL}\`** changed paths are named in full — each moved gitlink with its"
     echo "\`staged-gitlink\` vs remote default-branch \`HEAD\` proof, each moved non-gitlink path with its"
@@ -256,6 +255,13 @@ build_body() {
     echo "This PR cannot review submodule content and does not restate it."
     echo
     echo "## Verification"
+    echo
+    echo "- Gate: \`charly task verify\` — the full pinning gate — on the final tree, plus the per-pin"
+    echo "  \`git ls-remote\` default-branch table below (C11: that IS the gate for a diff that touches"
+    echo "  one of the pin contract's commit-carried inputs — a gitlink, the manifest \`charly.yml\`,"
+    echo "  the declared path set \`.gitmodules\`)."
+    echo "- Changed path ran live: yes — the producer below ran the pass, and the table is read from"
+    echo "  the index it staged."
     echo
     echo "**The producer that opened this PR**, pasted verbatim from the wave run"
     echo "(bounded to \`PRODUCER_MAX=${PRODUCER_MAX}\` lines — the producer's own words, never"
@@ -297,13 +303,7 @@ build_body() {
       fi
       echo "- **Change class:** ${CLASS}. ${CLASS_DESC}."
     fi
-    echo "- **Verification gate:** \`charly task verify\` — the full pinning gate — on"
-    echo "  the final tree, plus the per-pin \`git ls-remote\` default-branch table above (C11:"
-    echo "  that IS the gate for a diff that touches one of the pin contract's commit-carried"
-    echo "  inputs — a gitlink, the manifest \`charly.yml\`, the declared path set \`.gitmodules\`)."
-    echo "- **Attribution tier:** \`${FF_TIER}\` — read from this run's \`Confidence\` trailer, so"
-    echo "  this line and the trailer block cannot disagree."
-    echo "- **Breaking change + rollback:** none — a revert restores the previous snapshot."
+    echo "- **Rollback:** a revert restores the previous snapshot."
     echo
     echo "## Rulebook compliance"
     echo
@@ -407,7 +407,6 @@ if [ "${1:-}" = "--self-test" ]; then
   # supplies a fixed, derivation-valid fixture (HOP.md section 9) for the build_body calls
   # below; its `Confidence:` is what the Change classification section reads back.
   export FF_ISSUE='opencharly/opencharly#1'
-  export FF_PLAN='https://github.com/opencharly/opencharly/issues/1#issuecomment-1'
   export FF_TRAILERS='From: self-test-slug
 Harness: Self-test
 Session: 00000000-0000-0000-0000-000000000000
@@ -714,11 +713,9 @@ Assisted-by: Self-test Harness Fixture'
   grep -qxF "## Harness rulebook compliance" "$tmp/body" \
     && fail "the required heading is '## Rulebook compliance', never '## Harness rulebook compliance'"
   grep -q '^- \*\*Change class:\*\*' "$tmp/body" || fail "## Change classification must name the change class"
-  grep -q '^- \*\*Verification gate:\*\*' "$tmp/body" || fail "## Change classification must name the verification gate"
-  grep -q '^- \*\*Attribution tier:\*\*' "$tmp/body" || fail "## Change classification must name the attribution tier"
-  # The tier line and the trailer block are ONE value, read from `Confidence:` — never re-typed.
-  grep -qF '**Attribution tier:** `fully tested and validated`' "$tmp/body" \
-    || fail "the attribution tier must be read back from the Confidence trailer"
+  grep -q '^- Gate: `charly task verify`' "$tmp/body" || fail "## Verification must name the gate"
+  grep -q '^- Changed path ran live: ' "$tmp/body" || fail "## Verification must say whether the changed path ran live"
+  grep -qx 'Closes opencharly/opencharly#1\.' "$tmp/body" || fail "## Issue must name the issue with Closes"
   # The trailer block is the LAST paragraph, and git reads it as the squash commit's trailers.
   git interpret-trailers --parse --no-divider < "$tmp/body" | grep -qxF 'From: self-test-slug' \
     || fail "git must read the trailer block as the body's trailers (From: self-test-slug)"
@@ -736,8 +733,8 @@ Assisted-by: Self-test Harness Fixture'
 
   # ...and the rendered body must carry EXACTLY ONE literal `Assisted-by:` — the trailer
   # itself. The squash commit carries the body as its message, and git reads an
-  # `Assisted-by:` line as a trailer, so a SECOND occurrence in the prose — whose natural home
-  # is the Attribution text directly above the trailer — would read as a second attribution.
+  # `Assisted-by:` line as a trailer, so a SECOND occurrence in the prose would read as a second
+  # attribution.
   ab_count=$(grep -c 'Assisted-by:' "$tmp/body" || true)
   [ "$ab_count" -eq 1 ] \
     || fail "the rendered body must carry exactly one literal 'Assisted-by:' (the trailer); found ${ab_count}"
@@ -766,14 +763,6 @@ Assisted-by: Self-test Harness Fixture'
     && fail "a forged Assisted-by must fail loud"
   grep -q 'derivation' "$tmp/err6" || fail "the derivation guard must say what is wrong, on stderr"
 
-  # ...and the tier line TRACKS the trailer — it is not a literal that happens to match the
-  # fixture. A second run with a DIFFERENT tier must report THAT tier (without this arm a
-  # hard-coded `fully tested and validated` passes every assertion above, since that is the
-  # fixture's own tier — measured: the first version of this arm did not discriminate).
-  ( FF_TRAILERS="$(printf '%s\n' "$FF_TRAILERS" | sed 's/fully tested and validated/documentation reviewed/')" \
-      build_body "$tmp" "$moved" "$producer" "$pinlog" "$tmp/body7" "$tmp/ev7" )
-  grep -qF '**Attribution tier:** `documentation reviewed`' "$tmp/body7" \
-    || fail "the tier line must track the trailer's tier, not a fixed literal"
 
   # The HARD GUARD: a body over the cap must FAIL LOUD (never silently pass).
   # The smaller cap lives in a SUBSHELL: a variable assignment in front of a shell
