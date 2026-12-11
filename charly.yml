@@ -829,6 +829,12 @@ verify:
       - check: every harness-config surface parses and is wired (U5)
         command: node scripts/check-harness-config.mjs
         context: [runtime]
+      - check: every backticked references/ path in a skill's pages names a file of that skill, the form the docs generator resolves
+        command: node scripts/check-skill-references.mjs
+        context: [runtime]
+      - check: the skill-reference gate discriminates — a planted dangling path is reported
+        command: node scripts/check-skill-references.mjs --self-test
+        context: [runtime]
       - check: the Codex installer selects defaults and rejects missing or disabled plugins
         command: python3 scripts/test_install_codex_plugins.py
         context: [runtime]
