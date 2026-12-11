@@ -89,6 +89,8 @@ ok(typeof pickSessionID === "function", "the pure helper pickSessionID is export
   eq([...String(DEFAULT_EVENTS).split(",")].sort(), [...EVENT_NAMES].sort(), "the engine's default event set is EVERY event");
 }
 
+// The premise is "no slug": a launcher's exported COORD_AGENT would be one, so it is removed.
+delete process.env.COORD_AGENT;
 eq(
   await mod.deriveOwned("/nonexistent", () => "")(),
   { items: [], me: "" },
