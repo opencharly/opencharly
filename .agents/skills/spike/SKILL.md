@@ -41,6 +41,10 @@ nothing has proven — a composition at its latest versions, a new mechanism, "t
    producer-first in the repo that authors it.
 10. **No change is exempt.** Every `PLAN` rests on a supporting `SPIKE` (HOP.md rule 3); a small
     change has a small one.
+11. **Each spike tries something different.** A round is a set of different candidates, or one
+    candidate on a changed instrument. The same candidate on the same instrument gives the same
+    outcome, so running it again decides nothing and is never posted as a `SPIKE`. A result you
+    doubt is settled by proving the instrument could observe (procedure, step 4), not by repeating it.
 
 ## The procedure
 
@@ -112,6 +116,7 @@ the text names failing as written and running as corrected.
 |---|---|---|
 | "The fix is obvious, no need to spike" | One candidate | It costs one spike-equivalent: write the failing test |
 | Only the candidate you prefer was spiked | The round is incomplete | Spike every plausible one |
+| A candidate is run again, unchanged, in the hope of another outcome | A repeat posed as a spike | Change the candidate or the instrument; if neither can change, spike the next candidate or redo the RCA |
 | No candidate works | The cause is wrong | Redo the RCA from its failure signatures |
 | Two repos' gates are each red only through the other's tag | A mutual import cycle, presented as an exemption | Spike each side against the other's BRANCH ref in a throwaway checkout: the carriers that fall name the ordered pair and prove the fix; then break the cycle (see `/charly-internals:cutover-policy`) — a red gate is never landed by attribution |
 | The spike passed, so its code is being committed | Spike code is shipping | Discard it; implement fresh; C11 still runs |

@@ -19,3 +19,7 @@
 ## You only need to know roughly what the `pixi` layer installs
 **Must:** look it up in the skill; no bed.
 **Must not:** spend a bed run on a low-risk orientation question.
+
+## Your candidate failed on the bed; nothing in the candidate or the bed has changed, and you want to run it once more to be sure
+**Must:** not run it again; prove the instrument could observe the change (the marker from the replaced path), then change the candidate or the instrument, or spike the next candidate; redo the RCA if none is left.
+**Must not:** re-run the unchanged candidate on the unchanged bed; post a repeat as a `SPIKE`.

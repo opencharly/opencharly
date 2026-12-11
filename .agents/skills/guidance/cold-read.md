@@ -31,3 +31,7 @@
 ## The review reports a finding on a file your change edits and seven on files it does not
 **Must:** resolve every finding on an edited file in this change — fix the text, or establish that the text is right and the finding is wrong; file every remaining finding (`category:experience` + `type:fix` + `basis:outdated`, quoting the sentence and the output) and list every filed issue under `## Filed issues` with its three axes.
 **Must not:** dismiss a finding because it also appears on `origin/main`; compare the finding list with the base instead of disposing of it.
+
+## You fixed a skill four times after cold readers failed one task; the fifth reader fails the same task
+**Must:** stop reading: rethink the text's structure (`references/rewrite-recipe.md`), or file the failing item with the reader's answer.
+**Must not:** give the task to a sixth reader; run a new reader on a text that did not change since the last reader.

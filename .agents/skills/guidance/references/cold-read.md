@@ -29,6 +29,12 @@ the validator rulebook carry their own. A set has three to eight tasks:
    returns pass or fail per item, quoting the answer.
 4. Any failed item is a defect in the text: fix the text, then run that task again with a NEW
    reader. A reader that has seen the fix is not cold.
+5. **At most five independent readers verify one text change.** A new reader runs only after the
+   text changed since the last one: an unchanged text gives the same answer. A task that still
+   fails with the fifth reader shows that the text's approach is wrong. Stop reading: rethink the
+   text's structure (`rewrite-recipe.md`), or file the failing item with the reader's answer.
+   Never give the task to a sixth reader of that text. A rewrite of the structure is a new
+   approach, so it is a new text change with its own five; a further patch of the same text is not.
 
 ## When it runs
 
