@@ -23,7 +23,7 @@ profile's `defaultMaxGoalRounds`.
 with `max_goal_rounds: 40` — 6.4× *below* the harness default — for an objective needing
 roughly 150–250 owner turns. It reached `round-limit` and disarmed mid-flight with the project's keeper
 never asked: **the cap was mis-sized by the agent, and no rule required asking before it ran
-out.** The work itself was unharmed (the ledger and hand-over survived), and the root fix is
+out.** The work itself was unharmed (its threads carried it), and the root fix is
 guidance rather than configuration — the mechanism already had a sane default.
 
 **The rule (`/charly-internals:session`, the goal budget):** size the cap to the objective's projected owner-turns

@@ -17,7 +17,7 @@
 //          sibling check wakes CHECKS; another session's HOP message — on the PR or an issue it
 //          closes — wakes COMMENT, this session's own never does; MERGED at arm, TIMEOUT (4), a
 //          sub-floor interval (5), a rate limit (7), a failed initial poll (8), and a second
-//          watch of the same items TAKING OVER the first (143);
+//          watch of the same items replacing the first (143);
 //        * `comment` judges a message against the live thread and posts only a valid one;
 //          `issue` writes HOP's issue template with its labels; `header` writes the trailer
 //          block, and `header --apply` is the commit-msg hook; `due` derives what needs the
