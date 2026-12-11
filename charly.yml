@@ -186,7 +186,7 @@ session-skill:
         family: internals
         owner: opencharly-guidance
         triggers:
-            - "Starting, resuming or ending a session: the factory loop's states, when a session may wait or stop, how to ask the keeper, the ledger, command hygiene, memory"
+            - "Starting, resuming or ending a session: the factory loop's states, when a session may wait or stop, how to ask the keeper, command hygiene, memory"
             - "A gate refuses an action the plan needs: RCA it and ask the keeper for the permission"
 issues-skill:
     skill:
@@ -194,7 +194,7 @@ issues-skill:
         family: internals
         owner: opencharly-guidance
         triggers:
-            - "Finding, filing, claiming or closing an issue; its three labels (category, type, basis)"
+            - "Finding or filing an issue in HOP's issue template; its three labels (category, type, basis)"
             - "A work order: \"fix every issue labelled …\" / `node scripts/gh/cli.ts worklist`"
 coordination-skill:
     skill:
@@ -202,8 +202,8 @@ coordination-skill:
         family: internals
         owner: opencharly-guidance
         triggers:
-            - "Another session: a claim, a comment, a wait or hold, a hand-over or takeover, a sign-off"
-            - "Arming or re-arming the one watcher (`node scripts/gh/cli.ts watch --owned`) / the session footer"
+            - "Any HOP message on an issue or a pull request — RCA, SPIKE, PLAN, CLAIM, RELEASE, DONE, PASS, BLOCK, ASK, ANSWER — a hand-over, a quiet owner, an approval"
+            - "Arming or re-arming the one watcher (`node scripts/gh/cli.ts watch --owned`) / what is due (`due`) / the header fields, the trailer block and the commit-msg hook"
 spike-skill:
     skill:
         name: spike
@@ -800,7 +800,7 @@ verify:
       - check: the opencode gate plugin contract (the check-opencode-plugin gate the former verify-pins.sh ran)
         command: node scripts/check-opencode-plugin.mjs
         context: [runtime]
-      - check: the ONE GitHub watcher and coordination toolset (scripts/gh/) — the verdict contract, a REST re-run firing VERDICT (opencharly/marketplace#628), the CLI's exit codes and lock against a local GitHub, and the OpenCode binding (opencharly/opencharly#1140)
+      - check: the ONE HOP and watcher toolset (scripts/gh/) — the verdict contract, HOP's timers, a REST re-run firing VERDICT, the message judge, the issue template, the trailer block and the commit-msg hook, and the CLI's exit codes and lock against a local GitHub
         command: node scripts/check-gh-tools.mjs
         context: [runtime]
         timeout: 10m

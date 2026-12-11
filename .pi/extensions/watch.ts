@@ -22,7 +22,7 @@
  * the agent acts on it in a fresh turn — the pi equivalent of opencode's
  * `ctx.session.synthetic`. The agent's own re-arm is
  * replaced by the extension re-arming the one-shot watcher on its exit (the re-arm
- * invariant, `.agents/skills/hop/references/watch.md`).
+ * invariant, `.agents/skills/coordination/references/watch.md`).
  *
  * AUTO-ARM. On `session_start` the extension arms the watcher over what the session OWNS on
  * GitHub — HOP's watch set (HOP.md rule 11), derived by the engine (`watch --owned`) from the

@@ -43,13 +43,14 @@ BLOCKERS: <what the parent must decide or fix, or "none">
 
 Never summarise a failure away. A command that failed is reported with its output and exit code.
 
-## Footer
+## Attribution
 
-Every surface you are allowed to author ends with the one writer:
+Every commit you make carries HOP's trailer block (HOP.md section 9): give it your tier and the
+`commit-msg` hook writes the rest, `Parent:` naming your parent:
 
 ```sh
-node scripts/gh/cli.ts footer --confidence "<one of the five tiers>"
+git commit --trailer "Confidence: <one of the five tiers>" -F <message-file>
 ```
 
 The agent, parent, harness/session and model come from the environment the wrapper set. Do not
-hand-write the footer.
+hand-write the other trailers.

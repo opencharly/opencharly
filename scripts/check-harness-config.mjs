@@ -37,7 +37,7 @@
 //  HC-CODEX: Codex's project_doc_max_bytes fits the complete AGENTS.md.      [structural]
 //  HC-SOUL: SOUL.md is injected into every harness that has an additive mechanism.
 //                                                                     [discriminating]
-//  HC-WATCH: The PR watcher is bound per harness (pi, DSH).                  [discriminating]
+//  HC-WATCH: The watcher arms HOP's derived watch set; no harness keeps an item list. [discriminating]
 //  HC-DISPATCH: The C0 dispatcher table resolves to real skills, every skill a
 //      root .md routes to resolves, and the unrouted-skill count
 //      holds under its ratchet.                                      [structural]
@@ -123,7 +123,6 @@ if (argv.includes("--self-test")) {
     ".pi/settings.json",
     "opencode.json",
     ".codex/config.toml",
-    ".pi/watch.items",
     ".pi/extensions/watch.ts",
     ".pi/extensions/subagent.ts",
     ".pi/SUBAGENT.md",
@@ -134,7 +133,6 @@ if (argv.includes("--self-test")) {
     ".pi/extensions/charly-gates.ts",
     "scripts/pi-worker.mjs",
     ".dsh/skills",
-    ".dsh/watch.items",
     ".dsh/README.md",
     "marketplace/DISPATCHER.md",
   ];
@@ -290,7 +288,7 @@ if (argv.includes("--self-test")) {
     [".codex/config.toml", (p) => writeFileSync(p, readFileSync(p, "utf8").replace(/^project_doc_max_bytes = .+$/m, "project_doc_max_bytes = 1")), "fits the complete AGENTS.md", "HC-CODEX (rulebook truncation)"],
     ["opencode.json", (p) => { const o = JSON.parse(readFileSync(p, "utf8")); o.instructions = [".opencode/instructions.md"]; writeFileSync(p, JSON.stringify(o)); }, "injects SOUL.md for opencode", "HC-SOUL (opencode arm)"],
     [".pi/extensions/charly-gates.ts", (p) => writeFileSync(p, readFileSync(p, "utf8").replace(/readSoul/g, "__soul_removed__")), "injects the SOUL.md identity", "HC-SOUL (pi arm)"],
-    [".pi/watch.items", (p) => rmSync(p), "(the pi watch binding) exists", "HC-WATCH (pi arm — a harness with no watch binding must FAIL)"],
+    [".pi/extensions/watch.ts", (p) => writeFileSync(p, readFileSync(p, "utf8").replace('"--owned",', "")), "arms the derived owned set", "HC-WATCH (pi arm — a binding that does not arm HOP's watch set must FAIL)"],
     [".pi/settings.json", (p) => { const s = JSON.parse(readFileSync(p, "utf8")); s.extensions = s.extensions.filter((e) => !e.includes("subagent")); writeFileSync(p, JSON.stringify(s)); }, "registers EXACTLY the committed .pi/extensions", "HC-PI-PKG (registration — a dropped extension silently removes a tool AGENTS.md routes work through)"],
     [".pi/SUBAGENT.md", (p) => rmSync(p), ".pi/SUBAGENT.md exists", "HC-PI-WORKER (a headless worker without its contract)"],
     ["scripts/pi-worker.mjs", (p) => writeFileSync(p, readFileSync(p, "utf8").replace(/"--approve", /, "")), "passes --approve", "HC-PI-WORKER (a worker that is not charly)"],
@@ -310,7 +308,7 @@ if (argv.includes("--self-test")) {
     [".opencode/agent/root-cause-analyzer.md", (p) => writeFileSync(p, readFileSync(p, "utf8").replace("marketplace/internals/agents/root-cause-analyzer.md", "marketplace/internals/agents/no-such-agent.md")), "every opencode agent pointer names an existing corpus definition", "HC-DISPATCH (a dangling corpus-agent pointer must FAIL)"],
     // The DSH arm has three surfaces, so it needs three mutations plus the
     // corpus-level collision arm (the property a flat name-keyed farm can lose).
-    [".dsh/watch.items", (p) => rmSync(p), "(the DSH watch binding) exists", "HC-WATCH (DSH arm — a harness with no watch binding must FAIL)"],
+    [".dsh/README.md", (p) => writeFileSync(join(dirname(p), "watch.items"), "acme/widget#12\n"), "no static watch item list ships", "HC-WATCH (a static item list beside a harness must FAIL — the watch set is derived)"],
     [".dsh/README.md", (p) => rmSync(p), "the DSH harness-config signpost", "HC-DSH (a missing signpost must FAIL)"],
     // COVERAGE: dropping one bound skill leaves its corpus SKILL.md unbound.
     [".dsh/skills", (p) => rmSync(join(p, readdirSync(p).sort()[0]), { recursive: true, force: true }), "matches its derivation", "HC-DSH (coverage — an unbound corpus skill must FAIL)", true],
@@ -539,12 +537,13 @@ ok(existsSync(join(root, ".claude/workflows/audit-deploy-configs.js")), ".claude
   }
 }
 
-// HC-WATCH — The PR watcher is bound per harness. The harness-INDEPENDENT watcher is
-//    `scripts/gh/cli.ts`; the items file is the same `owner/repo#num` grammar the opencode
-//    plugin parses. The pi arm's items file is inert by design; the extension that arms it
-//    is verified by `scripts/check-pi-watch.mjs`.
-ok(existsSync(join(root, ".pi/watch.items")), ".pi/watch.items (the pi watch binding) exists");
-ok(existsSync(join(root, ".dsh/watch.items")), ".dsh/watch.items (the DSH watch binding) exists");
+// HC-WATCH — The watcher arms HOP's watch set (HOP.md rule 11), derived from GitHub at every arm,
+//    never a list a harness keeps. The harness-INDEPENDENT watcher is `scripts/gh/cli.ts watch
+//    --owned`; the pi extension that arms it is verified in full by `scripts/check-pi-watch.mjs`.
+ok(/"--owned",/.test(readFileSync(join(root, ".pi/extensions/watch.ts"), "utf8")), ".pi/extensions/watch.ts arms the derived owned set (watch --owned)");
+for (const list of [".pi/watch.items", ".dsh/watch.items", ".opencode/pr-watch.items"]) {
+  ok(!existsSync(join(root, list)), `${list} does not exist: no static watch item list ships (the watch set is derived)`);
+}
 
 // HC-DISPATCH — Dispatcher coverage: the C0 dispatcher table in `marketplace/DISPATCHER.md` is the
 //     routing half of the corpus, emitted one row per `type: skill` entity carrying a

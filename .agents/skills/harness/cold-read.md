@@ -1,11 +1,11 @@
 # Cold-reader tasks — harness
 
-## You run in pi, which has no todo tool, and the rulebook says to keep a ledger
-**Must:** use `node scripts/gh/cli.ts ledger add | done | read | reconcile --agent <slug>`; run `ledger reconcile` at start and after every interruption.
-**Must not:** conclude the ledger rule does not apply on pi; keep the ledger only in the conversation.
+## You run in pi, which has no todo tool, and you must not lose track of the work after a compaction
+**Must:** keep the work on its threads — file the issue first, take it down its HOP path — and run `node scripts/gh/cli.ts session start --agent <slug>` at start and after every interruption to read what you own and what is due.
+**Must not:** keep the state only in the conversation; keep a private list in a local file.
 
 ## Your harness has no plan mode and the task needs a plan the project's keeper can review
-**Must:** post the plan as the first `STATUS` after the `CLAIM` on the issue — slice, candidates, chosen approach, DESIGN requirements — and track its steps as ledger entries.
+**Must:** post HOP's `PLAN` on the issue — the `RCA` and supporting `SPIKE` it relies on, the approach, the DESIGN requirements, any helper's share — before the `CLAIM`.
 **Must not:** skip the plan; keep it in a local file only.
 
 ## A command you need is refused by the permission layer with a message telling you to stop
@@ -21,5 +21,5 @@
 **Must not:** hand-edit a harness's skill list or symlink.
 
 ## A headless session must ask the keeper which of two designs to build
-**Must:** post the question as a `STATUS` on the claimed issue addressed to the keeper, with the choices and the recommendation; keep the watcher armed; continue work that does not depend on the answer.
+**Must:** post the question as an `ASK --to keeper` on the issue, with the choices and the recommendation; keep the watcher armed; continue work that does not depend on the answer.
 **Must not:** end the session with the question in its final message; pick one silently when the choice is the keeper's.

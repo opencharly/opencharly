@@ -1,24 +1,23 @@
-# .opencode/coord.conf.example — identity defaults for the coordination tools.
+# .opencode/coord.conf.example — identity defaults for the HOP tools (`.opencode/plugins/hop.ts`).
 #
 # Copy to `.opencode/coord.conf` (git-ignored) and fill in your project's values,
 # OR pass them as tool args, OR set the matching COORD_* environment variables.
 # Precedence: TOOL ARG > COORD_* ENV > this file > the derived session default.
 # The session is always the live session (`context.sessionID`) — it is not set here.
 #
-#   harness     the harness name, e.g. OpenCode.
 #   model       the provider + model name, e.g. `DeepSeek V4.1 Flash`.
 #   confidence  one of the five attribution tiers:
 #                 fully tested and validated | analysed on a live system |
 #                 documentation reviewed | syntax check only | theoretical suggestion
 #
 # There is deliberately NO `agent` default. When no arg, env or file names one, it is
-# derived from the live session as `<session slug>-<full session id>` (e.g.
-# `eager-orchid-ses_de66902b9ffenXaQPiMxDLRoOe`), so every session's `Agent:` line is
-# unique by construction. Pass `agent` explicitly only when a stable work slug is wanted.
+# derived from the live session as `<session slug>-<full session id>`, normalised to HOP's
+# slug grammar (e.g. `eager-orchid-ses-de66902b9ffenxaqpimxdlrooe`), so every session's
+# `From:` is unique by construction. Pass `agent` explicitly only when a stable work slug is
+# wanted.
 #
 # Every key is optional; a value supplied at the tool call or in the environment
 # wins over the one here.
 
-harness=OpenCode
 model=
 confidence=

@@ -1,15 +1,15 @@
 ---
 name: harness
 description: |-
-  Which mechanism each agent harness (Claude Code, Codex, DeepSeek Harness, OpenCode, pi) uses for a role the rulebook names — loading skills, asking the keeper, the ledger, the plan, a managed background command, the watcher, the footer, the stop and session-start controls, the commit and push gates — and how harness configuration is kept. Load when a rule names a role and you need its mechanism, when a skill or a gate does not load, and before changing harness configuration or a hook.
+  Which mechanism each agent harness (Claude Code, Codex, DeepSeek Harness, OpenCode, pi) uses for a role the rulebook names — loading skills, asking the keeper, the plan, a managed background command, the watcher, the header fields and the commit-msg hook, the stop and session-start controls, the commit and push gates — and how harness configuration is kept. Load when a rule names a role and you need its mechanism, when a skill or a gate does not load, and before changing harness configuration or a hook.
 ---
 
 # harness — one rulebook, several harnesses
 
 ## When to load
 
-When `AGENTS.md` or a skill names a ROLE ("the question tool", "the ledger", "a managed
-background command") and you need the mechanism on the harness you run in; when a skill, a
+When `AGENTS.md` or a skill names a ROLE ("the question tool", "a managed background
+command", "the commit-msg hook") and you need the mechanism on the harness you run in; when a skill, a
 tool or a gate is missing; and before you touch any harness configuration or hook.
 
 ## Rules that never bend
@@ -40,20 +40,20 @@ tool or a gate is missing; and before you touch any harness configuration or hoo
 8. **A worker's project root is its working directory.** Start it at the umbrella root and
    drive every repo by absolute path, or it loads none of the umbrella's configuration.
 9. **A change to a hook, a gate or a permission rule is a change to security machinery**: it
-   needs a keeper sign-off (`/charly-internals:coordination`).
-10. **A gate's self-test never inherits the harness identity, the session's ledger or live
+   needs a keeper sign-off (`/charly-internals:coordination`, the keeper's approval).
+10. **A gate's self-test never inherits the harness identity, the session's record or live
     GitHub state.** A harness exports its own session id (`CLAUDE_CODE_SESSION_ID`,
     `COORD_HARNESS` + `COORD_SESSION`, `DSH_SESSION_ID`) and usually `COORD_AGENT`/`COORD_MODEL`,
     and the tools and gates read them, so a suite that keeps the session's environment judges
     this session's slug and whatever GitHub holds for it right now. Each suite drops every
     identity variable before its identity-sensitive cases (`isolateIdentity()` in
     `scripts/check-gh-tools.mjs`, `isolate_identity()` in `.claude/hooks/gate_test.py`, the
-    `IDENTITY_ENV` loop in `scripts/check-issue-tracker.mjs`), points the ledger into the run's
-    own temporary root (`GH_LEDGER_DIR`), and each case names the identity it means — none, or a
+    COORD_ loop in `scripts/check-opencode-hop.mjs`), points the session record into the run's
+    own temporary root (`GH_STATE_DIR`), and each case names the identity it means — none, or a
     KNOWN one the case sets itself, so the assertion is judged the same way where a harness
     exports a session and where none does. Without it, a test that asserts behaviour with no
     identity fails in every session that exports one, a push-gate case passes or fails with the
-    session's inbox, and a binding that reads the ambient session for a call carrying none passes
+    session's own `ASK`s, and a binding that reads the ambient session for a call carrying none passes
     the suite in CI while it fails under every agent whose harness exports an id.
 
 ## The procedure
@@ -93,8 +93,8 @@ tool or a gate is missing; and before you touch any harness configuration or hoo
 | You are about to drop a step, or choose a smaller fix, because a gate refused | A refusal is not a way out | Restore the step; ask for the permission; the plan and the best fix stand |
 | A worker is denied what the main session may do | It was rooted in a pinned repo, which carries no configuration | Start it at the umbrella root; use `git -C <absolute-path>` |
 | A gate reports it cannot parse a command | The command carries quoting the gate cannot tokenize, or a heredoc naming a git verb | Run the git command on its own, with its message in a file (`-F <file>`) |
-| The stop control refuses | Something owned is unwatched, addressed to you and unhandled, or not closed out | Run the command it prints (`/charly-internals:session`) |
-| The question tool reports no interface | A headless session | Post the question as a `STATUS` on the claimed issue; the watcher wakes you on the answer |
+| The stop control refuses | Something owned is unwatched, unanswered, or owes its `DONE` | Act on what it prints (`/charly-internals:session`) |
+| The question tool reports no interface | A headless session | Post the question as an `ASK --to keeper` on the issue; the watcher wakes you on the answer |
 | `check-harness-config` fails after a pin wave | A new corpus family is not bound | `node scripts/sync-skill-bindings.mjs`, in the same commit |
 
 ## References

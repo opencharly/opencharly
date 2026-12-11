@@ -73,8 +73,8 @@ as your own checklist before the first push.
 ## Working beside other sessions
 
 Several people and agents may work at once. They meet on the issue and pull-request threads,
-never in a private channel; the rulebook's *Claim and coordinate* says how, and the hive spec
-([HIVE.md](HIVE.md)) how many sessions share one backlog without overlapping.
+never in a private channel: every message is one of the Hive Optimization Protocol
+([HOP.md](HOP.md)), and the rulebook's *HOP* rule gives charly's values for it.
 
 ## Where history lives
 

@@ -103,30 +103,28 @@ re-measured on 2.4.2: `ctx.session.synthetic` (the `pr-watch.ts` delivery path) 
 watch item was armed, so its wake never fired; the 2.0.18 measurement stands for it
 until a bed exercises a wake.
 
-### Coordination tools (`.opencode/plugins/coord.ts`)
+### HOP tools (`.opencode/plugins/hop.ts`)
 
-`coord.ts` registers three V2 custom tools implemented NATIVELY in TypeScript, so a
-session posts the canonical coordination comment, ends a PR body with its session
-footer, and waits on GitHub without hand-writing the footer:
+`hop.ts` registers four V2 custom tools, so a session works by HOP (HOP.md) without
+hand-writing a header:
 
-- **`coord_comment`** — builds the verb-labelled coordination comment (the closed verb
-  set and the canonical two-line identity footer are the `AGENTS.md` contract, not this
-  file's) and POSTs it directly through the GitHub REST API; it can `assign` the posting
-  account (a CLAIM).
-- **`coord_footer`** — returns the two-line session footer for THIS session (the
-  `Agent:` line with the live session id, then the `Assisted-by:` trailer) to end a PR
-  body, an issue or a comment with; it posts nothing.
-- **`coord_watch`** — a bounded, session-invoked one-shot wait
-  (`events`/`timeout`/`stallmin`) that runs the shared engine in-process and returns the
-  **ARM report** (the baseline it armed on) plus the wake line. The BACKGROUND
+- **`hop_message`** — posts ONE HOP message on an issue or a pull request (`comment <VERB>
+  <item>`), judged against the thread first and refused when HOP would ignore it; `dryRun`
+  returns it unposted.
+- **`hop_header`** — this session's header fields, or with `trailers` its trailer block to end
+  an issue or pull request description with; it posts nothing.
+- **`hop_due`** — what needs this session now: an unanswered `ASK` or `BLOCK`, a `RELEASE` to
+  answer, a claim that became valid, and what landed work still owes.
+- **`hop_watch`** — a bounded, session-invoked one-shot wait (`events`/`timeout`) that runs the
+  shared engine in process and returns the **ARM report** plus the wake line. The BACKGROUND
   continuous watch stays `pr-watch.ts`'s job.
 
-**ONE implementation.** `coord.ts`, `pr-watch.ts` and
-`tracker.ts` are thin OpenCode bindings of the umbrella's `scripts/gh/lib/` — the SAME
-engine, verb set, footer builder and GitHub client that `node scripts/gh/cli.ts` runs for
-every other harness. They import it in-process (no `.sh`, no spawn, no `marketplace` pin),
-so OpenCode cannot drift from the other harnesses: the contract is one code path, tested
-once by `scripts/check-gh-tools.mjs`.
+**ONE implementation.** `hop.ts` and `pr-watch.ts` are thin OpenCode bindings of the umbrella's
+`scripts/gh/` — the SAME grammar, judge, header writer, engine and GitHub client that
+`node scripts/gh/cli.ts` runs for every other harness. The first three tools run the CLI itself
+in process; the watch tools import the engine (no `.sh`, no spawn, no `marketplace` pin), so
+OpenCode cannot drift from the other harnesses. `scripts/check-opencode-hop.mjs` gates the
+binding, and `scripts/check-gh-tools.mjs` the toolset.
 
 **The verdict.** `verdict` fires when the newest `validate / validate` check run of the
 `charly/pr-validator` suite on the PR's head reaches a FINAL conclusion that is new since
@@ -156,11 +154,11 @@ reset GitHub names within the hour is waited out with the watch armed; any other
 tool returns a `RATE-LIMITED …` message and the watch stops. `POLL_FLOOR = 300`:
 a shorter interval is refused.
 
-**Execution is async and abortable.** `coord_watch` runs a long-lived poll loop, fully
+**Execution is async and abortable.** `hop_watch` runs a long-lived poll loop, fully
 async; the tool executor's `context.signal` reaches every `fetch` and the poll sleep, so
 stopping the session ends the watch promptly. Auth is `GITHUB_TOKEN`/`GH_TOKEN`, else
 `gh auth token`; `GITHUB_API_URL` overrides the API base (GitHub Enterprise / tests).
-`scripts/check-gh-tools.mjs` drives these tools in-process against a local GitHub, and
+`scripts/check-opencode-hop.mjs` drives these tools in-process against a local GitHub, and
 with `LIVE_OPENCODE=1` through the REAL opencode binary (skipped visibly when unset).
 
 ### Monitoring AND controlling agents (`.opencode/plugins/agent-progress.ts`)
@@ -217,9 +215,9 @@ Actions (`action`, optional `session`):
   what it stopped — so a session another slug owns is **never silently killed**. The `list`
   path is read-only.
 
-**PURE TYPESCRIPT, no `.sh`, no `marketplace` pin** — same directive as `coord.ts`. The
+**PURE TYPESCRIPT, no `.sh`, no `marketplace` pin** — same directive as `hop.ts`. The
 control half's ONE `execFile` drives the **opencode CLI** (a tool, exactly like `gh` in
-`coord.ts`) — never a `.sh`. `scripts/check-agent-progress.mjs` gates it: **(A)** static (no
+`hop.ts`) — never a `.sh`. `scripts/check-agent-progress.mjs` gates it: **(A)** static (no
 `.sh`/`spawnSync`/`Bun.spawn`, read-only both drivers, DB path, the closed action set + the
 explicit-session rail); **(B)** unit — the classifier, INCLUDING the RCA regression (a
 turn-count-heavy-but-working transcript is `WORKING`, not stalled), the control actions
@@ -256,31 +254,12 @@ the wake is a logged warning, never a silent drop.
 true, parts: […] } })`, the target resolved from `client.session.list()` (the most
 recently updated root session in this directory).
 
-Config: one item per line in `.opencode/pr-watch.items` (`acme/widget#12`; blank lines
-and `#` comments ignored). The shipped file contains only comments, so the plugin is
-**inert until you add an item**. It watches `comment,merged,closed,verdict`, so a new
-comment and a final verdict (a re-run included) both wake the session, and a BLOCK already
-on the head wakes at arm. Plugins load once at startup — **restart** to activate.
-`scripts/check-pr-watch.mjs` asserts the delivery primitives are present as CODE
-(comments stripped) and that the delivered event set carries `comment` + `verdict`, so a
-commented-out or absent call fails the gate.
+The watch set is DERIVED, never configured: before every arm the plugin derives what this
+session owns on GitHub — HOP's watch set (HOP.md rule 11), every open issue and pull request it
+posted a HOP message on and every pull request it authors — from its slug (`COORD_AGENT`,
+`.opencode/coord.conf` `agent=`, or the slug `hop.ts` derives from the live session) and its live
+session id. Owning nothing, it waits an interval and derives again. Every event is delivered, so
+a new message, a HOP timer and a final verdict all wake the session. Plugins load once at
+startup — **restart** to activate. `scripts/check-pr-watch.mjs` asserts the delivery primitives
+are present as CODE (comments stripped) and that the set is derived.
 
-### The session ledger and what the session owns (`.opencode/plugins/tracker.ts`)
-
-OpenCode V2 exposes no todo primitive, so the session ledger on this harness is the shared
-toolset's file ledger — the same file `node scripts/gh/cli.ts ledger` reads on every harness,
-keyed by the work slug. `tracker.ts` owns nothing: each tool runs one `scripts/gh/cli.ts`
-command in process and returns what it prints. Pass `slug` (or set `COORD_AGENT`).
-
-- **`tracker_ledger`** — `action: read | add | done | reconcile`. `add` takes `text` and an
-  optional `item`; `done` takes the `id` that `read` prints; `reconcile` adds an entry for
-  every item the session owns on GitHub. An interruption adds entries; nothing replaces the list.
-- **`tracker_status`** — the owned set (the watch set) and the comments on it addressed `To:`
-  this session that it has not handled. Read it at session start, at every wake and before
-  every push; answer only what asks something, and mark the rest read
-  (`node scripts/gh/cli.ts inbox --read <id>`).
-- **`tracker_sync`** — the close-out check: what landed work still owes on GitHub. An empty
-  result is the close-out's done condition.
-
-Waiting is `coord_watch`. The rules these tools serve are in `AGENTS.md`;
-`scripts/check-issue-tracker.mjs` gates the plugin.

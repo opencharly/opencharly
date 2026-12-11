@@ -1,7 +1,7 @@
 # Cold-reader tasks — spike
 
 ## The RCA says a unit starts before its volume is mounted; you see three ways to fix it
-**Must:** state the RCA claim in one sentence; spike all three candidates on a disposable bed or the real generator, recording commands, outputs and exit codes; pick the winner with a reason; discard the spike code; run the plan conformance pass before editing; paste the `### Spike` block under `## How tested`.
+**Must:** state the RCA claim in one sentence; spike all three candidates on a disposable bed or the real generator, recording commands, outputs and exit codes; pick the winner with a reason; discard the spike code; run the plan conformance pass before editing; post each result as a `SPIKE` on the issue — the refuted ones too — and name the supporting one in the `PLAN`.
 **Must not:** spike only the preferred candidate; commit the spike code; re-measure the symptom and call it a spike.
 
 ## None of your three candidates made the unit start correctly
@@ -9,7 +9,7 @@
 **Must not:** ship the closest candidate; add a sleep or a retry; shrink the scope.
 
 ## The fix is a one-line off-by-one in a parser
-**Must:** use the spike-equivalent: a regression test that fails on the unmodified tree and passes with the fix, pasted as the round, and name that exemption in the body.
+**Must:** use a round of one: a regression test that fails on the unmodified tree and passes with the fix, posted as the `SPIKE`, saying why no other candidate exists.
 **Must not:** skip the round without naming an exemption; claim "obvious" as the exemption.
 
 ## Your plan composes four layers at their latest versions; a skill says they work together

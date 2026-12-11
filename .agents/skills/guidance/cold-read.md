@@ -14,7 +14,7 @@
 
 ## A plugin repo needs a rule that its generated file is never hand-edited; where does it go?
 **Must:** the repo's own `AGENTS.md`, as When / Do / Done when with an *Enforces* id; in the standard shape (title, header block, `C0 for this repo`, rules, `The gate`, `Where things are documented`); within 150 lines.
-**Must not:** restate a C-rule, the coordination verbs or landing rules there; create an `AGENTS.md` that only points to the umbrella.
+**Must not:** restate a C-rule, HOP's verbs or landing rules there; create an `AGENTS.md` that only points to the umbrella.
 
 ## A skill says `charly task prune MODE=prune` and the command rejects that argument
 **Must:** treat it as a C1 finding and a rulebook violation (outdated text); establish which side is wrong by running the command; fix the text in this change if the change touches that surface, otherwise file it as `category:experience` + `type:fix` + `basis:outdated` quoting the sentence and the output.
