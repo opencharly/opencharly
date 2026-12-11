@@ -341,7 +341,12 @@ attribution and the templates — and this rule states only charly's values for 
   - **Every message, description and commit** carries `Harness:`, `Session:`, `Model:` and
     `Confidence:` (and `Parent:` for a sub-agent), written by `node scripts/gh/cli.ts comment`,
     `issue` and `header` and by the `commit-msg` hook — never by hand. Pass `--agent` and
-    `--model` once: the session records them.
+    `--model` once: the session records them. `--model` is the model's maker and the model's
+    name as the maker spells it, the maker's name written once (`Anthropic Claude Opus 5.5`,
+    `DeepSeek V4.1 Flash`), never the router or service that served it, so one model has one
+    spelling across the record.
+  - **A `BLOCK` finding** opens with its number and the id this rulebook gives the rule it
+    enforces: `N. **<id> — <what>**`, so a finding is counted by its rule.
   - **`pr-validator`** is the validator's slug; its `PASS`, `BLOCK` and its `RCA` notice
     (INCONCLUSIVE) count only when the gate's account posted them. **`keeper`** is the keeper's
     slug: a keeper sign-off is the keeper's `ANSWER` naming the `Head:`, posted by an account in
@@ -693,7 +698,15 @@ distro the C11 run needs; `requires:none` when it was checked and needs nothing)
 repository name, and never in the description: they are labels, set by
 `node scripts/gh/cli.ts issue` or on the issue itself, whose description is HOP's issue template.
 Labels state reproducible facts only; an undecidable issue is split rather than guessed; a closed
-issue's labels match its merged PR. A session claims only an issue whose `requires:` its
+issue's labels describe the remedy its merged PR landed, and are its labels at close: relabel only with the reason on
+the thread. At filing nobody knows the remedy yet, so every label is decided from the issue
+alone; whoever posts the issue's `PLAN` re-derives each label that depends on the remedy
+(`category:`, `type:`, `requires:` for the proof the `PLAN` names, and the remedy-dependent values
+of `hive:`, `rule:` and `design:`) from
+the remedy it names, applies it, and states the labels in the `PLAN`, which is the relabel's
+reason. The optional `hive:`, `rule:`, `design:` and `origin:` axes are set on the issue right
+after filing, each by its value's test. A duplicate closes with GitHub's duplicate reason
+and names the issue that stays. A session claims only an issue whose `requires:` its
 capability profile satisfies. **A label combination the keeper names is a work order**: list it
 with `node scripts/gh/cli.ts worklist` — each issue placed on its HOP path, narrowed to what the
 session can prove with `--capable` or `--profile <file>` — take one cutover's worth down its path,

@@ -37,6 +37,8 @@ All comments on this pull request should use [HOP](https://github.com/opencharly
 <the trailer block: `node scripts/gh/cli.ts header --trailers --confidence "<tier>"`>
 ```
 
+- **Each trailer on exactly one physical line**, however long, never folded: a value that
+  wraps ends the block, and git then reads no trailer at all.
 - **The trailer block is the last paragraph**: nothing follows it, so git reads it as the squash
   commit's trailers; `header --trailers` writes it, `Assisted-by:` derived.
 
