@@ -8,8 +8,6 @@ repo-local arm, alongside `.claude/`, `.opencode/`, `.codex/`, `.pi/` and
 | Path | What it is |
 |---|---|
 | `skills/` | **The C0 skill-corpus binding — DERIVED, never hand-made.** DSH's `dsh-skill-filesystem` scans `<projectRoot>/.dsh/skills` at rank 100 and discovers only depth-1 `<name>/SKILL.md` bundles. The `opencharly/marketplace` corpus is three levels deep (`marketplace/<family>/skills/<name>/SKILL.md`), so each corpus skill is bound as a flat symlink `<name> -> ../../marketplace/<family>/skills/<name>`. `scripts/sync-skill-bindings.mjs` writes that farm from the corpus; `charly task ff` runs it as part of the pin advance, and `check-harness-config` asserts the artifact IS that derivation. The farm follows the `marketplace` gitlink — no generated copy and no second pin — and adding a family costs nobody a hand-made entry. |
-| `watch.items` | The portable watch item list (`owner/repo#num`, the same grammar `.pi/watch.items` uses). Inert by default; see the file header for how a DSH background job arms it. |
-| `ledger/` | The local catch-up ledger — `dsh-config-catchup.md` once a session has written it (C1 findings, gaps, work items, RDD probes). **The content is git-ignored**: the DIRECTORY is tracked via `.gitkeep`, so a fresh clone has the home but no stale ledger. Same class as the root `plan/` dir. |
 | `README.md` | This signpost. |
 
 ## Goal budget — the round cap is a per-goal decision (RCA, 2026-10-08)
@@ -25,7 +23,7 @@ profile's `defaultMaxGoalRounds`.
 with `max_goal_rounds: 40` — 6.4× *below* the harness default — for an objective needing
 roughly 150–250 owner turns. It reached `round-limit` and disarmed mid-flight with the project's keeper
 never asked: **the cap was mis-sized by the agent, and no rule required asking before it ran
-out.** The work itself was unharmed (the ledger and hand-over survived), and the root fix is
+out.** The work itself was unharmed (its threads carried it), and the root fix is
 guidance rather than configuration — the mechanism already had a sane default.
 
 **The rule (`/charly-internals:session`, the goal budget):** size the cap to the objective's projected owner-turns
@@ -47,7 +45,8 @@ The binding is guarded by DERIVATION rather than by coverage arithmetic.
 added upstream and never bound fails at `task verify` time instead of loading silently as
 zero skills. The collision rule is the farm's alone: a flat, name-keyed farm cannot hold two
 same-named skills, so the generator hard-fails on one rather than shadowing either. HC-WATCH
-asserts `watch.items` exists for DSH as it does for pi.
+asserts that no harness keeps a static watch item list: the watch set is HOP's, derived from
+GitHub at every arm (`node scripts/gh/cli.ts watch --owned`).
 
 ## What IS provided, by the pinned `opencharly/dsh-opencharly` plugin
 
@@ -59,7 +58,7 @@ The three gaps this section used to list are **closed**, by the native DSH plugi
 |---|---|
 | **the git gates** | the plugin's `tools/pre-execute` listener **DENIED** `git commit --no-verify -m …` with this repo's own gate text (`pre-commit-gate BLOCKED: \`git commit --no-verify\` (or \`-n\`) bypasses project hooks.`). The command never executed; HEAD and the index were unchanged afterwards. |
 | **SOUL injection** | `SOUL.md` is injected byte-for-byte — lines 1–14, line 103 (`crème brûlée`), and the closing "This is yours" section all match the live system prompt. |
-| **session-start watch auto-arm** | `session/created` arms the watcher from `.dsh/watch.items` as a background job (measured with the shell watcher it then spawned; the plugin's move to `node scripts/gh/cli.ts watch` is the opencharly/dsh-opencharly leg of opencharly/opencharly#1140). It is inert **here only** because `watch.items` is comment-only by design, so nothing observable was armed. |
+| **session-start watch auto-arm** | the plugin arms the ONE watcher as a background job at `session/created`, so its exit is the session's wake; it arms over the session's owned set (`node scripts/gh/cli.ts watch --owned`) |
 
 **Correction worth keeping** (measured 2026-10-07): the watch itself is NOT host config — DSH notifies the
 session when a background job finishes, so a canonical watcher armed as a background job already turns its
@@ -68,11 +67,6 @@ own exit into the wake. The auto-arm is the piece that was missing, and the plug
 The `dsh-hooks-claude-code` bridge is therefore **superseded for DSH**: the native plugin is the route, and
 the bridge's non-application is no longer the blocker this text used to describe. Its non-application
 remains true for the bridge itself, which is why the bridge is not the route.
-
-See `ledger/dsh-config-catchup.md` — a LOCAL, git-ignored file — for the measured evidence and the open
-high-risk assumptions. **Its git-gate, SOUL and auto-arm entries predate the plugin and are superseded by
-the table above**; it is another session's file, so its owner reconciles it rather than this signpost
-rewriting it.
 
 ## Watch discipline
 

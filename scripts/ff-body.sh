@@ -14,14 +14,12 @@ set -euo pipefail
 # `ff-evidence.sh` is.
 #
 # The fast-forward is run BY HAND (`charly task ff` + a PR); nothing schedules
-# it. BOTH identity lines are therefore caller-supplied — FF_AGENT carries the
-# `Agent:` line (`` `<slug>` · <Harness> session `<session-id>` ``, the text after `Agent: `
-# in the first line `node scripts/gh/cli.ts footer` prints) and FF_ASSISTED_BY the `Assisted-by:` footer — so the
-# run that opens the PR records its own identity, never a canned one. The rulebook's *Identity and the verb grammar* fixes their
-# order: `Agent:` FIRST, `Assisted-by:` LAST, ADJACENT — the footer contract the
-# git-workflow skill's PR-body reference states and the validator checks. The trailer is also
-# the ONE source of the attribution tier the
-# `## Change classification` section reports, so the section and the footer cannot disagree.
+# it. The identity is therefore caller-supplied — FF_TRAILERS carries the trailer block that
+# `node scripts/gh/cli.ts header --trailers --confidence <tier>` prints (HOP.md section 9) — so
+# the run that opens the PR records its own identity, never a canned one. The block is the
+# description's last paragraph, after HOP's footer line, so the squash commit carries it as its
+# trailers. Its `Confidence:` is the ONE source of the attribution tier the
+# `## Change classification` section reports, so the section and the block cannot disagree.
 #
 # Modes:
 #   <root> <moved-file> <producer-log> <pin-check-log> <out-body> <out-evidence>
@@ -123,27 +121,32 @@ build_body() {
   MOVED="$(cat "$moved_file")"
   MOVED_TOTAL=$(printf '%s\n' "$MOVED" | grep -c . || true); MOVED_TOTAL=${MOVED_TOTAL:-0}
 
-  # The attribution tier is READ, never re-typed: it comes from the caller's Assisted-by
-  # trailer — the ONE place the run states it — so the `## Change classification` tier line
-  # and the footer cannot drift apart. Fail LOUD on an unset FF_ASSISTED_BY or a trailer
-  # with no `(<tier>)`, BEFORE anything is written: the calling run then never gets a
-  # complete body to open a PR with, so a manual run cannot ship an anonymous one.
-  local FF_TIER
-  FF_TIER="$(printf '%s' "${FF_ASSISTED_BY:?set FF_ASSISTED_BY to the Assisted-by footer for the run opening this PR}" \
-    | sed -n 's/.*[[:space:]]*(\([^()]*\))[[:space:]]*$/\1/p')"
-  if [ -z "$FF_TIER" ]; then
-    echo "::error::FF_ASSISTED_BY carries no '(<confidence tier>)' — the Change classification tier line and the footer must agree; refusing to emit a body" >&2
+  # The identity is the caller's trailer block, and the attribution tier is READ from its
+  # `Confidence:` line, never re-typed, so the `## Change classification` tier line and the
+  # block cannot drift apart. Fail LOUD on an unset FF_TRAILERS, a block with no `From:` or no
+  # `Confidence:`, or an `Assisted-by:` that is not its derivation, BEFORE anything is written:
+  # the calling run then never gets a complete body to open a PR with.
+  if [ -z "${FF_TRAILERS:-}" ]; then
+    echo "::error::FF_TRAILERS is unset — set it to the trailer block 'node scripts/gh/cli.ts header --trailers --confidence <tier>' prints (HOP.md section 9); refusing to emit a body without it" >&2
     return 1
   fi
-
-  # The identity rule's `Agent:` line is caller-supplied too, and fails LOUD when unset for the same
-  # reason the tier guard does: a body emitted WITHOUT it violates the rulebook, and the run
-  # that would have to notice is the run that forgot. Before this guard the builder shipped
-  # only the Assisted-by trailer, so every body it rendered was missing the line and the
-  # calling run had to add it by hand (measured: opencharly/opencharly#392, and the defect
-  # filed as #395). ONE guard, here, before anything is written.
-  if [ -z "${FF_AGENT:-}" ]; then
-    echo "::error::FF_AGENT is unset — the rulebook's *Identity and the verb grammar* requires the 'Agent:' session line (work slug, harness and session id) on every agent-authored PR body, directly above the Assisted-by trailer; refusing to emit a body without it" >&2
+  local FF_TIER ff_from ff_harness ff_model ff_ab
+  FF_TIER="$(printf '%s\n' "$FF_TRAILERS" | sed -n 's/^Confidence: //p' | tail -1)"
+  ff_from="$(printf '%s\n' "$FF_TRAILERS" | sed -n 's/^From: //p' | tail -1)"
+  ff_harness="$(printf '%s\n' "$FF_TRAILERS" | sed -n 's/^Harness: //p' | tail -1)"
+  ff_model="$(printf '%s\n' "$FF_TRAILERS" | sed -n 's/^Model: //p' | tail -1)"
+  ff_ab="$(printf '%s\n' "$FF_TRAILERS" | sed -n 's/^Assisted-by: //p' | tail -1)"
+  if [ -z "$FF_TIER" ] || [ -z "$ff_from" ]; then
+    echo "::error::FF_TRAILERS carries no 'From:' or no 'Confidence:' tier — the Change classification tier line and the trailer block must agree; refusing to emit a body" >&2
+    return 1
+  fi
+  if [ "$ff_ab" != "$ff_harness $ff_model ($FF_TIER)" ]; then
+    echo "::error::FF_TRAILERS' Assisted-by: is not its derivation '$ff_harness $ff_model ($FF_TIER)' (HOP.md section 9); refusing to emit a body" >&2
+    return 1
+  fi
+  # A pull request implements an issue's PLAN (HOP.md section 5): the wave names both.
+  if [ -z "${FF_ISSUE:-}" ] || [ -z "${FF_PLAN:-}" ]; then
+    echo "::error::FF_ISSUE and FF_PLAN must name the issue this wave implements and the link to its PLAN (HOP.md section 5); refusing to emit a body" >&2
     return 1
   fi
 
@@ -163,7 +166,7 @@ build_body() {
 
   # Render the per-pin evidence section's BODY form ONCE, capturing the moved-path split from
   # the ONE place that classifies each path (ff-evidence.sh, by index mode 160000) — so
-  # this builder's Summary count and Change-class line cannot disagree with the table below.
+  # this builder's Changes count and Change-class line cannot disagree with the table below.
   # The full table is appended to the caller's evidence file by that same run (its
   # FF_EVIDENCE_OUT path); rendering it a SECOND time here (the old shape) would both
   # duplicate the network work and risk the two copies diverging.
@@ -197,7 +200,11 @@ build_body() {
   RACE_COUNT=$(printf '%s\n' "$evidence_body" | grep -cE '(^|[[:space:]])!$' || true)
 
   {
-    echo "## Summary"
+    echo "## Issue"
+    echo
+    echo "Closes ${FF_ISSUE}, following its PLAN ${FF_PLAN}."
+    echo
+    echo "## Changes"
     echo
     echo "Gitlink sync: every umbrella submodule pin advanced to what **the pin contract** requires"
     echo "— \`charly\` to its own default-branch HEAD, \`distro-*\` to exactly the commits charly's"
@@ -236,7 +243,7 @@ build_body() {
     echo "The **\`${MOVED_TOTAL}\`** changed paths are named in full — each moved gitlink with its"
     echo "\`staged-gitlink\` vs remote default-branch \`HEAD\` proof, each moved non-gitlink path with its"
     echo "staged blob, each removed path with the fact that this diff deletes it — in the complete"
-    echo "per-pin evidence table in **How tested** below. That one table IS the changed-path list"
+    echo "per-pin evidence table in **Verification** below. That one table IS the changed-path list"
     echo "and the evidence: no separate list is emitted and no row is elided, so nothing points"
     echo "at a file for evidence that must be pasted here."
     echo
@@ -248,7 +255,7 @@ build_body() {
     echo "never compared against a remote it has no staged pin for."
     echo "This PR cannot review submodule content and does not restate it."
     echo
-    echo "## How tested"
+    echo "## Verification"
     echo
     echo "**The producer that opened this PR**, pasted verbatim from the wave run"
     echo "(bounded to \`PRODUCER_MAX=${PRODUCER_MAX}\` lines — the producer's own words, never"
@@ -294,8 +301,8 @@ build_body() {
     echo "  the final tree, plus the per-pin \`git ls-remote\` default-branch table above (C11:"
     echo "  that IS the gate for a diff that touches one of the pin contract's commit-carried"
     echo "  inputs — a gitlink, the manifest \`charly.yml\`, the declared path set \`.gitmodules\`)."
-    echo "- **Attribution tier:** \`${FF_TIER}\` — read from this run's \`Assisted-by\` trailer, so"
-    echo "  this line and the footer cannot disagree."
+    echo "- **Attribution tier:** \`${FF_TIER}\` — read from this run's \`Confidence\` trailer, so"
+    echo "  this line and the trailer block cannot disagree."
     echo "- **Breaking change + rollback:** none — a revert restores the previous snapshot."
     echo
     echo "## Rulebook compliance"
@@ -350,20 +357,16 @@ build_body() {
     echo
     echo "No DESIGN-governed surface — a pin wave moves gitlinks; no field, shape, kind, verb, capability or mechanism changes."
     echo
+    echo "This body is emitted by the tested \`scripts/ff-body.sh\` from a manual"
+    echo "\`charly task ff\` run; its \`--self-test\` runs in the pre-commit gate."
+    echo
     echo "---"
     echo
-    echo "## Attribution"
+    echo "All comments on this pull request should use [HOP](https://github.com/opencharly/opencharly/blob/main/HOP.md)."
     echo
-    echo "This body is emitted by the tested \`scripts/ff-body.sh\`"
-    echo "from a manual \`charly task ff\` run; its \`--self-test\` runs in the pre-commit"
-    echo "gate. \`FF_AGENT\` carries this run's \`Agent:\` line and \`FF_ASSISTED_BY\` the"
-    echo "trailer beneath it: the one canonical order of *Identity and the verb grammar*, \`Agent:\` first, trailer last."
-    echo
-    # BOTH are validated at the top of build_body — ONE guard each, not two — and the
-    # Assisted-by trailer stays the FINAL line, with the Agent line directly above it: that
-    # is the footer contract of the git-workflow skill's PR-body reference.
-    echo "*Agent: ${FF_AGENT}*"
-    echo "*Assisted-by: ${FF_ASSISTED_BY}*"
+    # The trailer block, validated at the top of build_body, is the LAST paragraph (HOP.md
+    # section 9), so the squash commit carries it as its trailers.
+    printf '%s\n' "$FF_TRAILERS"
   } > "$out_body"
 
   # HARD GUARD: GitHub rejects a body over the cap. Fail LOUD here, naming the size, so a
@@ -400,15 +403,17 @@ fleet_floor_guard() {
 if [ "${1:-}" = "--self-test" ]; then
   fail() { echo "FAIL: ff-body self-test: $*" >&2; exit 1; }
   tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT
-  # The Assisted-by footer is caller-supplied (no workflow owns the wave any more), so
-  # the self-test supplies a fixed fixture value for the build_body calls below.
-  # The Assisted-by grammar (AGENTS.md "AI attribution") is
-  # `<Harness> <Provider Full Model Name> (<confidence>)`, so the fixture is grammar-valid.
-  # The tier is what the Change classification section reads back.
-  export FF_ASSISTED_BY="Self-test Harness Fixture (fully tested and validated)"
-  # The identity rule's `Agent:` line, caller-supplied the same way, so the ordering + tracking arms
-  # below can name a value the fixture actually set rather than one that merely looks right.
-  export FF_AGENT='`self-test-slug` · Self-test session `00000000-0000-0000-0000-000000000000`'
+  # The trailer block is caller-supplied (no workflow owns the wave any more), so the self-test
+  # supplies a fixed, derivation-valid fixture (HOP.md section 9) for the build_body calls
+  # below; its `Confidence:` is what the Change classification section reads back.
+  export FF_ISSUE='opencharly/opencharly#1'
+  export FF_PLAN='https://github.com/opencharly/opencharly/issues/1#issuecomment-1'
+  export FF_TRAILERS='From: self-test-slug
+Harness: Self-test
+Session: 00000000-0000-0000-0000-000000000000
+Model: Harness Fixture
+Confidence: fully tested and validated
+Assisted-by: Self-test Harness Fixture (fully tested and validated)'
   # The cap the fixtures build under is the ONE cap, pinned: an ambient
   # GITHUB_BODY_MAX in the caller's shell must not decide whether the fleet-scale
   # fixture fits, so the self-test states the platform's cap itself. The arm that
@@ -598,7 +603,7 @@ if [ "${1:-}" = "--self-test" ]; then
   # past tense are what stop the body asserting an invariant its own `!` legend refutes — the sentence
   # the org validator read as a regression on opencharly/opencharly#1348.
   grep -qF 'as this run resolved it' "$tmp/body4" \
-    || fail "the Summary must qualify the contract with \"as this run resolved it\""
+    || fail "the Changes section must qualify the contract with \"as this run resolved it\""
   grep -qF '**was** its owning repo' "$tmp/body4" \
     || fail "C5 must state the pin contract in the past tense (the head at resolution, not an invariant)"
   grep -qF 'U3 reports a' "$tmp/body4" \
@@ -692,13 +697,14 @@ if [ "${1:-}" = "--self-test" ]; then
   grep -q 'each removed path with the fact that this diff deletes it' "$tmp/body8" \
     || fail "the changed-path section must name the removed shape"
 
-  # THE ACCEPTANCE SURFACE. AGENTS.md requires the body to carry `## Summary`,
-  # `## How tested`, `## Rulebook compliance` and `## Change classification`, with the
-  # italic trailer as the FINAL line, and the validator judges a body against exactly that.
+  # THE ACCEPTANCE SURFACE. A description follows HOP's pull request template — `## Issue`,
+  # `## Changes`, `## Verification` — then charly's `## Rulebook compliance` and
+  # `## Change classification`, with the trailer block LAST, and the validator judges a body
+  # against exactly that.
   # This builder's own output is code, so its contract is asserted here: the heading is
   # `## Rulebook compliance` and never `## Harness rulebook compliance`, and
   # `## Change classification` carries the verification gate and the attribution tier.
-  for want in "## Summary" "## How tested" "## Rulebook compliance" "## Change classification"; do
+  for want in "## Issue" "## Changes" "## Verification" "## Rulebook compliance" "## Change classification"; do
     grep -qxF "$want" "$tmp/body" || fail "body must carry the required heading '${want}'"
   done
   grep -qxF "### Plan conformance" "$tmp/body" \
@@ -710,17 +716,16 @@ if [ "${1:-}" = "--self-test" ]; then
   grep -q '^- \*\*Change class:\*\*' "$tmp/body" || fail "## Change classification must name the change class"
   grep -q '^- \*\*Verification gate:\*\*' "$tmp/body" || fail "## Change classification must name the verification gate"
   grep -q '^- \*\*Attribution tier:\*\*' "$tmp/body" || fail "## Change classification must name the attribution tier"
-  # The tier line and the footer are ONE value, read from the trailer — never re-typed.
+  # The tier line and the trailer block are ONE value, read from `Confidence:` — never re-typed.
   grep -qF '**Attribution tier:** `fully tested and validated`' "$tmp/body" \
-    || fail "the attribution tier must be read back from the Assisted-by trailer"
-  tail -n 1 "$tmp/body" | grep -qE '^\*Assisted-by: .+ \(fully tested and validated\)\*$' \
-    || fail "the italic Assisted-by trailer must be the FINAL line"
-
-  # The identity rule's two-line footer: the `Agent:` line is present AND is the line DIRECTLY above the
-  # trailer. Both halves are asserted — presence alone would pass a body that put the line
-  # anywhere, and the adjacency is what the footer contract requires.
-  tail -n 2 "$tmp/body" | head -n 1 | grep -qxF '*Agent: `self-test-slug` · Self-test session `00000000-0000-0000-0000-000000000000`*' \
-    || fail "the Agent: line must directly precede the Assisted-by trailer"
+    || fail "the attribution tier must be read back from the Confidence trailer"
+  # The trailer block is the LAST paragraph, and git reads it as the squash commit's trailers.
+  git interpret-trailers --parse --no-divider < "$tmp/body" | grep -qxF 'From: self-test-slug' \
+    || fail "git must read the trailer block as the body's trailers (From: self-test-slug)"
+  tail -n 1 "$tmp/body" | grep -qxF 'Assisted-by: Self-test Harness Fixture (fully tested and validated)' \
+    || fail "the derived Assisted-by trailer must be the FINAL line"
+  grep -qF 'should use [HOP](https://github.com/opencharly/opencharly/blob/main/HOP.md)' "$tmp/body" \
+    || fail "the body must carry HOP's footer line before its trailer block"
 
   # Every ground-truth rule C0–C12 has its own `## Rulebook compliance` row. The validator
   # demands a line per rule, so a renumbering that leaves a number with no row must fail here
@@ -737,35 +742,37 @@ if [ "${1:-}" = "--self-test" ]; then
   [ "$ab_count" -eq 1 ] \
     || fail "the rendered body must carry exactly one literal 'Assisted-by:' (the trailer); found ${ab_count}"
 
-  # ...and an UNSET FF_AGENT must fail LOUD rather than emit a body with no Agent: line —
-  # the exact defect this builder shipped (#395): #392's body carried the line only because
-  # it was inserted by hand. A subshell with an explicit `unset`, so the arm cannot inherit
-  # the export above.
-  ( unset FF_AGENT; build_body "$tmp" "$moved" "$producer" "$pinlog" "$tmp/body8" "$tmp/ev8" ) 2>"$tmp/err8" \
-    && fail "an unset FF_AGENT must fail loud, not emit a body with no Agent: line"
-  grep -q 'FF_AGENT' "$tmp/err8" || fail "the Agent: guard must name the missing variable, on stderr"
+  # ...and an UNSET FF_TRAILERS must fail LOUD rather than emit an anonymous body. A subshell
+  # with an explicit `unset`, so the arm cannot inherit the export above.
+  ( unset FF_ISSUE; build_body "$tmp" "$moved" "$producer" "$pinlog" "$tmp/body10" "$tmp/ev10" ) 2>"$tmp/err10" \
+    && fail "a wave that names no issue must fail loud (HOP.md section 5)"
+  grep -q 'FF_ISSUE' "$tmp/err10" || fail "the issue guard must name the missing variable, on stderr"
+  ( unset FF_TRAILERS; build_body "$tmp" "$moved" "$producer" "$pinlog" "$tmp/body8" "$tmp/ev8" ) 2>"$tmp/err8" \
+    && fail "an unset FF_TRAILERS must fail loud, not emit a body with no trailer block"
+  grep -q 'FF_TRAILERS' "$tmp/err8" || fail "the identity guard must name the missing variable, on stderr"
 
-  # ...and the Agent: line TRACKS its variable — not a literal that happens to match the
-  # fixture (without this arm a hard-coded slug line passes every assertion above).
-  ( FF_AGENT='`other-slug` · Self-test session `11111111-1111-1111-1111-111111111111`' \
+  # ...and the block TRACKS its variable — not a literal that happens to match the fixture.
+  ( FF_TRAILERS="$(printf '%s\n' "$FF_TRAILERS" | sed 's/^From: self-test-slug$/From: other-slug/')" \
       build_body "$tmp" "$moved" "$producer" "$pinlog" "$tmp/body9" "$tmp/ev9" )
-  tail -n 2 "$tmp/body9" | head -n 1 | grep -qxF '*Agent: `other-slug` · Self-test session `11111111-1111-1111-1111-111111111111`*' \
-    || fail "the Agent: line must track FF_AGENT, not a fixed literal"
+  grep -qxF 'From: other-slug' "$tmp/body9" || fail "the trailer block must track FF_TRAILERS, not a fixed literal"
 
   # The tier guard fails LOUD, before writing anything: a body whose tier line silently read
-  # empty would be an attribution claim with nothing behind it. (A subshell, so the fixture
-  # value cannot leak into the arms that follow.)
-  ( FF_ASSISTED_BY="No Tier Harness" build_body "$tmp" "$moved" "$producer" "$pinlog" "$tmp/body5" "$tmp/ev5" ) 2>"$tmp/err5" \
-    && fail "a trailer with no (tier) must fail loud, not emit a body with an empty tier"
-  grep -q 'confidence tier' "$tmp/err5" || fail "the tier guard must say what is missing, on stderr"
+  # empty would be an attribution claim with nothing behind it.
+  ( FF_TRAILERS="$(printf '%s\n' "$FF_TRAILERS" | grep -v '^Confidence:')" build_body "$tmp" "$moved" "$producer" "$pinlog" "$tmp/body5" "$tmp/ev5" ) 2>"$tmp/err5" \
+    && fail "a block with no Confidence: must fail loud, not emit a body with an empty tier"
+  grep -q 'Confidence' "$tmp/err5" || fail "the tier guard must say what is missing, on stderr"
+  # ...and a forged Assisted-by is refused: it must be its derivation (HOP.md section 9).
+  ( FF_TRAILERS="$(printf '%s\n' "$FF_TRAILERS" | sed 's/^Assisted-by: .*/Assisted-by: Forged (fully tested and validated)/')" build_body "$tmp" "$moved" "$producer" "$pinlog" "$tmp/body6" "$tmp/ev6" ) 2>"$tmp/err6" \
+    && fail "a forged Assisted-by must fail loud"
+  grep -q 'derivation' "$tmp/err6" || fail "the derivation guard must say what is wrong, on stderr"
 
   # ...and the tier line TRACKS the trailer — it is not a literal that happens to match the
   # fixture. A second run with a DIFFERENT tier must report THAT tier (without this arm a
   # hard-coded `fully tested and validated` passes every assertion above, since that is the
   # fixture's own tier — measured: the first version of this arm did not discriminate).
-  ( FF_ASSISTED_BY="Self-test Harness Fixture (documentation reviewed)" \
-      build_body "$tmp" "$moved" "$producer" "$pinlog" "$tmp/body6" "$tmp/ev6" )
-  grep -qF '**Attribution tier:** `documentation reviewed`' "$tmp/body6" \
+  ( FF_TRAILERS="$(printf '%s\n' "$FF_TRAILERS" | sed 's/fully tested and validated/documentation reviewed/')" \
+      build_body "$tmp" "$moved" "$producer" "$pinlog" "$tmp/body7" "$tmp/ev7" )
+  grep -qF '**Attribution tier:** `documentation reviewed`' "$tmp/body7" \
     || fail "the tier line must track the trailer's tier, not a fixed literal"
 
   # The HARD GUARD: a body over the cap must FAIL LOUD (never silently pass).
@@ -805,7 +812,7 @@ if [ "${1:-}" = "--self-test" ]; then
   grep -q 'below the fleet-scale floor' "$tmp/err-fleet" \
     || fail "the floor guard must name the floor, on stderr"
 
-  echo "ff-body: self-test OK (fleet-scale BODY — the umbrella's live submodule count, read from .gitmodules — carries the COMPLETE compact evidence table — every path named, no elision — and stays under the ${PR_BODY_CAP_BYTES}-byte cap; the caller's evidence file keeps a convenience copy; neither names a CI run artifact; small input names its paths with no elision; the producer excerpt is verbatim for BOTH the historical per-pin form and the CURRENT summary shape (pinned N pin_map entr(y|ies) (…; P moved) after rolling R leaf submodule(s) to their default-branch HEAD (RM moved) and advancing A leaf pin(s) in the index (AM moved); T pin(s) moved); the body carries the four required sections, the Change classification's change class + verification gate + attribution tier, and the two-line footer of *Identity and the verb grammar* — the Agent: line directly above the italic Assisted-by trailer as the FINAL line, and exactly ONE literal 'Assisted-by:' in the body, so the squash commit carries one attribution trailer; an unset FF_AGENT fails loud, and the Agent: line is shown to TRACK its variable rather than a literal; a trailer with no (tier) fails loud; over-cap trips the hard guard; a .gitmodules with no submodule entry counts as 0 and reaches the floor guard's own message instead of aborting on grep's exit status)"
+  echo "ff-body: self-test OK (fleet-scale BODY — the umbrella's live submodule count, read from .gitmodules — carries the COMPLETE compact evidence table — every path named, no elision — and stays under the ${PR_BODY_CAP_BYTES}-byte cap; the caller's evidence file keeps a convenience copy; neither names a CI run artifact; small input names its paths with no elision; the producer excerpt is verbatim for BOTH the historical per-pin form and the CURRENT summary shape (pinned N pin_map entr(y|ies) (…; P moved) after rolling R leaf submodule(s) to their default-branch HEAD (RM moved) and advancing A leaf pin(s) in the index (AM moved); T pin(s) moved); the body carries HOP's pull request sections (Issue, Changes, Verification) and charly's two, the wave's issue and PLAN (a wave that names none fails loud), the Change classification's change class + verification gate + attribution tier, HOP's footer line and the caller's trailer block as its LAST paragraph — git reads it as the squash commit's trailers, the derived Assisted-by the FINAL line, and exactly ONE literal 'Assisted-by:' in the body; an unset FF_TRAILERS fails loud, the block is shown to TRACK its variable rather than a literal, and a block with no Confidence: tier or a forged Assisted-by fails loud; over-cap trips the hard guard; a .gitmodules with no submodule entry counts as 0 and reaches the floor guard's own message instead of aborting on grep's exit status)"
   exit 0
 fi
 

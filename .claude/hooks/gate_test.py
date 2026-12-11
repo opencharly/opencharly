@@ -20,9 +20,9 @@ TEMP_ROOT = tempfile.mkdtemp(prefix="gate-test-")
 tempfile.tempdir = TEMP_ROOT
 os.environ["TMPDIR"] = TEMP_ROOT
 
-# The harness exports its own coordination identity (COORD_AGENT, COORD_MODEL, …). The push gate
-# reads the session's GitHub inbox for that identity, so an inherited one makes these cases depend on
-# whatever is addressed to the session right now. Each case names the identity it means.
+# The harness exports its own identity (COORD_AGENT, COORD_MODEL, …). The push gate reads what is
+# due for that identity on GitHub, so an inherited one makes these cases depend on whatever is
+# addressed to the session right now. Each case names the identity it means.
 def isolate_identity():
     for k in [k for k in os.environ if k.startswith("COORD_")]:
         del os.environ[k]
@@ -581,10 +581,13 @@ for label, command, expected in (
 ):
     expect(label, gate(PUSH_GATE, command), expected)
 
-# The read-everything precondition: a push waits while a comment addressed to the session is not
-# handled. A fake project root carries the toolset path and a stub `node` plays `inbox`.
-def push_with_inbox(rc, session="ses_x", toolset=True, pop_identity=True):
-    root = tempfile.mkdtemp(prefix="gate-inbox-")
+# The read-everything precondition: a push waits while an ASK, a BLOCK or a RELEASE addressed to the
+# session is unanswered (HOP.md rules 10 and 13). A fake project root carries the toolset path and a
+# stub `node` plays `due --json`.
+DUE_ASK = '{"dues":[{"kind":"ask","key":"acme/widget#10","what":"ASK from peer: please rebase"}]}'
+DUE_DONE = '{"dues":[{"kind":"done","key":"acme/widget#11","what":"post DONE"}]}'
+def push_with_due(rc, session="ses_x", toolset=True, pop_identity=True, due=DUE_ASK):
+    root = tempfile.mkdtemp(prefix="gate-due-")
     if toolset:
         os.makedirs(os.path.join(root, "scripts", "gh"))
         open(os.path.join(root, "scripts", "gh", "cli.ts"), "w").close()
@@ -592,7 +595,7 @@ def push_with_inbox(rc, session="ses_x", toolset=True, pop_identity=True):
     os.makedirs(bindir)
     stub = os.path.join(bindir, "node")
     with open(stub, "w") as f:
-        f.write("#!/bin/sh\necho 'TO-YOU  acme/widget#10  STATUS from peer  [2]: please rebase'\nexit %d\n" % rc)
+        f.write("#!/bin/sh\necho '%s'\nexit %d\n" % (due, rc))
     os.chmod(stub, 0o755)
     env = dict(os.environ, CLAUDE_PROJECT_DIR=root, PATH=bindir + os.pathsep + os.environ["PATH"])
     if pop_identity:
@@ -605,21 +608,22 @@ def push_with_inbox(rc, session="ses_x", toolset=True, pop_identity=True):
     return ("BLOCK" if res.returncode == 2 else "ALLOW"), res.stderr
 
 
-verdict, stderr = push_with_inbox(1)
-expect("push: an unhandled comment addressed to the session blocks the push", verdict, "BLOCK")
-expect("push: the block lists the comment", "acme/widget#10" in stderr, True)
-expect("push: the block says how to handle a comment that asks nothing", "inbox --read" in stderr, True)
-expect("push: an empty inbox allows the push", push_with_inbox(0)[0], "ALLOW")
-expect("push: an unreachable GitHub never blocks a push", push_with_inbox(5)[0], "ALLOW")
-expect("push: an unknown session is not judged", push_with_inbox(1, session="")[0], "ALLOW")
-expect("push: a tree without the toolset is not judged", push_with_inbox(1, toolset=False)[0], "ALLOW")
+verdict, stderr = push_with_due(0)
+expect("push: an unanswered ASK addressed to the session blocks the push", verdict, "BLOCK")
+expect("push: the block lists the message", "acme/widget#10" in stderr, True)
+expect("push: the block says how to answer it", "ANSWER" in stderr and "HOP.md" in stderr, True)
+expect("push: nothing due allows the push", push_with_due(0, due='{"dues":[]}')[0], "ALLOW")
+expect("push: a close-out item never holds a push", push_with_due(0, due=DUE_DONE)[0], "ALLOW")
+expect("push: an unreachable GitHub never blocks a push", push_with_due(5)[0], "ALLOW")
+expect("push: an unknown session is not judged", push_with_due(0, session="")[0], "ALLOW")
+expect("push: a tree without the toolset is not judged", push_with_due(0, toolset=False)[0], "ALLOW")
 # A harness that exports its identity must not reach these cases: isolate_identity drops it, so a
 # push with no session is not judged against whatever is addressed to that identity right now.
 os.environ["COORD_AGENT"] = "harness-slug"
 os.environ["COORD_MODEL"] = "Harness Model"
 isolate_identity()
 expect("push: a harness-exported COORD_AGENT does not reach the cases (isolate_identity drops it)",
-       push_with_inbox(1, session="", pop_identity=False)[0], "ALLOW")
+       push_with_due(0, session="", pop_identity=False)[0], "ALLOW")
 
 print("\n%d case(s), %d failure(s)" % (ran, len(failures)))
 for failure in failures:

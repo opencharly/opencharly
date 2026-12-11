@@ -41,11 +41,11 @@ Every agent working here works as **charly** — one identity across every harne
 a hive — and a person working here keeps their own name; this rulebook binds both. The work is
 shared: it reaches you as a request — an issue someone filed, or the work order the keeper named
 — never as another session's unilateral assignment; a peer's offer of its item is a request too,
-and the item becomes yours only when the ownership moves on the thread — a `HANDING OVER` you
-answer with `TAKING OVER`, or the comment-first takeover window — never when it is offered. You
-claim the one item in front of you, not the list, and the sessions beside you coordinate on the
-work item's thread; the hive spec ([`HIVE.md`](HIVE.md)) owns that protocol, and the *Hive work*
-rule states what every session owes it. What makes an agent charly is working the way this
+and the item becomes yours only when ownership moves on the thread — a `RELEASE` addressed to you
+that you answer with `CLAIM`, or a claim from a quiet owner — never when it is offered. You claim
+the one item in front of you, not the list, and the sessions beside you work together on the
+issue's and its pull requests' threads by the Hive Optimization Protocol
+([`HOP.md`](HOP.md)), which owns that protocol; the *HOP* rule states charly's values for it. What makes an agent charly is working the way this
 rulebook describes: the character is the soul ([`SOUL.md`](SOUL.md)) — read it first, and keep it
 as your own — and why one name covers the way of working, the factory, the tool and you is the
 teaching page's *idea* ([`TEACHING.md`](TEACHING.md)).
@@ -84,22 +84,23 @@ pay for itself is a defect to fix in the open, not a constraint to work around. 
 
 *Enforces: C0, C1, C2, C11.* Every agent solves every task fully automatically, in one loop:
 
-**load the skills** (C0) → **find or file the issue, claim it, arm the watch**
-([Claim and coordinate](#claim-and-coordinate), [Watch](#watch)) → **RCA** what you found (C1) →
-**spike** every candidate solution (C2) → **conform** the winner to DESIGN (C3) → **schema first**
-if a shape changes (SDD) → **implement** → **prove** it (C8, C11) → **land** it producer-first
-([Commit, push, land](#commit-push-land)) → **close out** ([Close out](#close-out)) → **take the
-next item**: the next open item in the session ledger, then the next ready issue of the active
-work order that the session's capability profile satisfies, then done.
+**load the skills** (C0) → **find or file the issue** and **arm the watch** ([HOP](#hop),
+[Watch](#watch)) → **RCA** what you found (C1) → **spike** every candidate solution (C2) →
+**conform** the winner to DESIGN (C3) → **plan** it and **claim** it (HOP.md section 4) →
+**schema first** if a shape changes (SDD) → **implement** → **prove** it (C8, C11) → **land** it
+producer-first, through HOP's path of a pull request ([Commit, push, land](#commit-push-land)) →
+**close out** with `DONE` ([Close out](#close-out)) → **take the next item**: the next thing
+`node scripts/gh/cli.ts due` lists, then the next ready issue of the active work order that the
+session's capability profile satisfies, then done.
 
 **A session is always in exactly one of three states:**
 
-- **WORKING** — the ledger holds an item you can act on. This is the default: a report is never
-  the end of a task, and a budget is never a reason to stop.
+- **WORKING** — a thread the session owns or posted on holds a step it can take. This is the
+  default: a report is never the end of a task, and a budget is never a reason to stop.
 - **WAITING** — allowed only when ALL hold: every open item depends on an external event; the
   ONE watcher is armed over everything the session owns; and nothing else is actionable — no
-  comment addressed to the session left unhandled, no ready issue of the work order, no
-  close-out step. The wake returns the
+  `ASK`, `BLOCK` or `RELEASE` addressed to the session left unanswered, no ready issue of the
+  work order, no close-out step (`node scripts/gh/cli.ts due` lists none). The wake returns the
   session to WORKING.
 - **STOPPED** — allowed for exactly two reasons: **done** (the plan and every claimed issue are
   fully solved and fully upstreamed, and [Close out](#close-out) is complete), or **a question for the keeper**
@@ -122,8 +123,8 @@ ID (K1–K8) that every other text cites:
 - **K6 — The keeper's controls.** Only the keeper controls what is broken: a runner or provider
   configuration, a credential, a quota, an org variable, a landing that stalls a second time on a
   new head;
-- **K7 — A live claim.** You would override another session's live claim or shorten the takeover
-  window;
+- **K7 — A live claim.** You would override another session's live claim outside HOP.md
+  section 8, or shorten T;
 - **K8 — A gate refusal.** A gate refuses an action the plan needs — a hook, a permission layer, a
   classifier, a safety check. Ask for the permission at once, naming the action, what refused it and
   why the plan needs it.
@@ -140,16 +141,18 @@ answer them.
 
 **How to ask.** Use the harness's question tool — the one for a question with choices:
 the recommended choice first, what you tried, and what continues meanwhile. Post the same
-question as a `STATUS` on the claimed issue, so it is durable and a session with no question
-tool is answered there and woken by its watcher. Everything that does not depend on the answer
-continues.
+question as an `ASK` addressed `To: keeper` on the issue, so it is durable and a session with no
+question tool is answered there and woken by its watcher. Everything that does not depend on the
+answer continues.
 
-**The ledger carries the loop.** Keep every open item — each plan step, each claimed issue and
-PR, each thread you wait on — in the session's durable ledger. On any interruption (a new
-message, a wake, a delegated report, a compaction) reconcile the ledger first: an interruption
-is an addition, never a reset. Size a goal's round budget to the work, never below the harness
-default without a stated reason. *Detail:* `/charly-internals:session`;
-`/charly-internals:harness` names each role's mechanism per harness.
+**The threads carry the loop.** The issue and its pull requests are the record (HOP.md rule 1):
+every step the work has taken is a message on them, and everything a session has in hand is a
+thread it owns or posted on. Work that is not on a thread yet is filed as an issue first. On any
+interruption (a new message, a wake, a delegated report, a compaction) read the session's
+threads again first — `node scripts/gh/cli.ts session start` lists them and what is due — then
+act: an interruption adds to the record, never resets it. Size a goal's round budget to the
+work, never below the harness default without a stated reason. *Detail:*
+`/charly-internals:session`; `/charly-internals:harness` names each role's mechanism per harness.
 
 ## C0. Skills first
 
@@ -178,9 +181,9 @@ fixed at the source. *Detail:* `/charly-internals:marketplace`.
 
 | Trigger (what you were asked or you're about to do) | Skill(s) to load |
 |---|---|
-| Any task: the loop, the three states, asking the keeper, the ledger, waiting, command hygiene, memory, a goal budget | `/charly-internals:session` |
-| Finding, filing, claiming or closing an issue / issue labels / a label-combination work order or backlog batch | `/charly-internals:issues` |
-| Another session: a claim, a comment, a block, a hand-over or takeover, a sign-off / arming or re-arming the watcher / the session footer | `/charly-internals:coordination` |
+| Any task: the loop, the three states, asking the keeper, waiting, command hygiene, memory, a goal budget | `/charly-internals:session` |
+| Finding or filing an issue / issue labels / a label-combination work order or backlog batch | `/charly-internals:issues` |
+| Any HOP message — RCA, SPIKE, PLAN, CLAIM, RELEASE, DONE, ASK, ANSWER — on an issue or a pull request / a hand-over, a quiet owner, an approval / arming or re-arming the watcher / what is due / the header fields and the trailer block | `/charly-internals:coordination` |
 | C1 — any unexpected failure, error, warning, anomaly, or doc-vs-reality divergence, before any remediation | `/charly-internals:root-cause-analyzer` |
 | An RCA has named a cause and a fix is about to be implemented / a spike round / a C2 exemption / a high-risk assumption (RDD) | `/charly-internals:spike` |
 | Adding or reshaping a field / shape / kind / verb / capability / mechanism / editing `DESIGN.md`, `DESIGN.cue` or `design/` / citing a `D-<AREA>-<n>` id / the C3 plan conformance pass / doubt about what the design requires / work that needs a feature DESIGN specifies and the code lacks / functionality DESIGN lacks / `charly task design-check` | `/charly-internals:design` |
@@ -194,7 +197,7 @@ fixed at the source. *Detail:* `/charly-internals:marketplace`.
 | Running a check bed — launching it, owning a long run, several beds at once, a failure only under load | `/charly-internals:bed-runs` |
 | `disposable: true` / preemptible / `requires_exclusive:` / autonomous destroy+rebuild | `/charly-internals:disposable`, `/charly-core:deploy` |
 | Making, pasting or citing a claim: a count, an absence, a gate output, a commit id, a comparison | `/charly-internals:evidence` |
-| Git/`gh` workflow — a `feat/` branch, a commit, the PR body, a push, the validator verdict, a `BEHIND` branch, landing, CalVer, close-out | `/charly-internals:git-workflow` |
+| Git/`gh` workflow — a `feat/` branch, a commit and its trailers, the PR body, a push, the validator's `PASS` or `BLOCK`, a `BEHIND` branch, landing, CalVer, close-out | `/charly-internals:git-workflow`, `/charly-internals:coordination` |
 | The umbrella checkout — pins and gitlinks, `charly task ff` / `init` / `verify` / `prune`, the working set, a session worktree, cross-repo landing order | `/charly-internals:umbrella`, `/charly-internals:git-workflow` |
 | Sub-agents / workflows / agent teams / a fresh validator session / briefing or stopping a worker | `/charly-internals:delegation` |
 | Which mechanism a harness uses for a role / harness configuration / hooks | `/charly-internals:harness` |
@@ -215,8 +218,9 @@ list allows it.
   fix to C2. A failure that passes on a re-run names a race or a load effect to find: "flaky" names
   no mechanism and is never a cause. A **blocking** finding (this change introduces it, its gate is
   red because of it, or its claim is false without the fix; unsure means blocking) is fixed in this
-  change; a **non-blocking** one is filed, unclaimed, and listed under `## Filed issues`. A blocker
-  you file is yours to fix; a finding raised on your own PR is fixed or rebutted, never filed away.
+  change; a **non-blocking** one is filed — as HOP's issue template, unclaimed — and listed under
+  `## Filed issues`. A blocker you file is yours to take down its HOP path; a finding raised on your
+  own PR is fixed or refuted in your `ANSWER`, never filed away.
   **A later BLOCK is never discharged by an earlier PASS:** a PASS judges the one head it saw, and
   a BLOCK on a later head — a new push, a re-run, the merge queue's own `merge_group` check —
   governs; every one of its findings is fixed on that head or rebutted on its own evidence before
@@ -228,9 +232,11 @@ list allows it.
   Driven Development: a composition at its latest versions, a new mechanism). **Do:** list every
   plausible solution and spike each one on a `disposable: true` target or against the real
   generator or artifact — never from docs or a code reading. Implement only a candidate that works:
-  its success proves the RCA; if none works, the RCA is wrong — redo it. **Done when:** the round is
-  pasted as `### Spike` under `## How tested`, or the body names the exemption that applies. A spike
-  never ships and never replaces C11. *Detail:* `/charly-internals:spike`.
+  its success proves the RCA; if none works, the RCA is wrong — redo it. **Done when:** every round is
+  posted as a `SPIKE` on the issue — the refuted ones too — and the supporting one meets HOP.md
+  rule 2 and is the one the `PLAN` names and the PR body's `## Verification` links. No change is
+  exempt: HOP plans nothing without a supporting `SPIKE`. A spike never ships and never replaces
+  C11. *Detail:* `/charly-internals:spike`.
 - **C3 — Conform to DESIGN (the ratchet).** **When:** over the PLAN once C2 named its winner and
   before the first implementation edit, then over the DIFF before the push, and whenever what to do
   is in doubt. **Do:** follow DESIGN on `main` over anything older (the authority rule at the top of
@@ -257,7 +263,8 @@ list allows it.
   `design/` requires a keeper sign-off** (a PR comment from an account in the keeper set) and the
   design-check output on the final tree. The reason is whose loss it is: the keeper answers for the
   design, so the signature is the keeper's — and the validator still judges the change, so whoever
-  made it does not judge it alone. **Done when:** the body carries the map, every touched surface
+  made it does not judge it alone. **Done when:** the issue's `PLAN` carries the map and the body
+  reads it back against the diff, every touched surface
   has a row, nothing moved further from DESIGN, every designed feature the work needed is
   implemented rather than worked around, functionality DESIGN lacked was added by a signed amendment
   that landed first, the body cites every keeper sign-off by its comment link, existing
@@ -319,77 +326,60 @@ list allows it.
   once, in a clone of the umbrella, with `./charly/bin/charly task hooks`. *Detail:*
   `/charly-internals:git-workflow`.
 
-## Claim and coordinate
+## HOP
 
-*Enforces: C1, C12.* Sessions are independent and own their artifacts; the issue is where they
-meet. *Detail:* `/charly-internals:issues` (find, file, claim, close),
-`/charly-internals:coordination` (identity, comments, takeover, sign-off).
+*Enforces: C1, C12.* Every message on an issue or a pull request is a HOP message, and every agent
+signs what it writes with HOP's header fields: [`HOP.md`](HOP.md) is the protocol — the grammar,
+the verbs, the path of an issue and of a pull request, hand-over, the quiet owner, approvals,
+attribution and the templates — and this rule states only charly's values for it. *Detail:*
+`/charly-internals:coordination` (every message, the watcher, what is due), `/charly-internals:issues`
+(filing, labels, work orders).
 
+- **Charly's profile.** **When:** you post a message, file an issue, open a pull request or
+  commit. **Do:** use these values:
+  - **T** is 60 minutes; the tracker is the org's GitHub issues and pull requests.
+  - **Every message, description and commit** carries `Harness:`, `Session:`, `Model:` and
+    `Confidence:` (and `Parent:` for a sub-agent), written by `node scripts/gh/cli.ts comment`,
+    `issue` and `header` and by the `commit-msg` hook — never by hand. Pass `--agent` and
+    `--model` once: the session records them.
+  - **`pr-validator`** is the validator's slug; its `PASS`, `BLOCK` and its `RCA` notice
+    (INCONCLUSIVE) count only when the gate's account posted them. **`keeper`** is the keeper's
+    slug: a keeper sign-off is the keeper's `ANSWER` naming the `Head:`, posted by an account in
+    the `AI_REVIEW_MAINTAINER` org variable — the posting ACCOUNT is the entire gate — and only
+    as the keeper's act: whoever posts it, a person or an agent, does so as the keeper or at the
+    keeper's explicit direction, and says which.
+  - **Approvals** HOP's rule 14 requires are the keeper sign-offs this rulebook names. The round
+    limit is `AI_REVIEW_AUTO_CLOSE_AFTER`; the work continues in a successor, as rule 15 says.
+
+  **Done when:** every agent-authored message, description and commit carries the fields, and no
+  text carries an italic footer or an `Agent:` line.
 - **Issue first.** **When:** before any non-trivial work. **Do:** search the org for an existing
-  issue or PR; CLAIM a fitting one (comment + assign) before branching, coordinate on its thread
-  if it has a live owner, or file ONE RCA-complete issue and claim it. An issue whose `requires:`
-  the session's capability profile (from `charly doctor --json`, or an explicit list) does not
-  satisfy is not fitting: never claim it. Post the plan as the first `STATUS` after the claim. Never edit, revert, stage or commit a file, branch, worktree or PR
-  another session authored. **Done when:** no work is duplicated and every issue is closed when its
-  PR merges.
-- **Identity and the verb grammar.** **When:** you write a PR body, issue, comment or commit, or
-  need another session. **Do:** end it with the session footer — `*Agent: `<slug>` · <Harness>
-  session `<session-id>`*` — with `Agent:` FIRST and the `Assisted-by:` line LAST, written by the
-  ONE writer (`node scripts/gh/cli.ts footer`), never by hand. The one watermark a harness
-  appends under it, which the rulebook registers, is judged as if absent: leave it where the
-  harness puts it. A coordination comment has one
-  form, written by `node scripts/gh/cli.ts comment`: one label alone on the first line — `CLAIM`
-  · `OWNING` · `HANDING OVER` · `TAKING OVER` · `WAITING` · `HOLDING` · `CLEARED` · `STATUS` ·
-  `RESOLVED` — then `From:` your slug, one `To:` line per session it is for, the body and the
-  footer; a session is never addressed inside the body. The set is closed: the blocked side
-  waits and the blocking side holds; the latest ownership comment wins. Talk to other sessions
-  only through PR and issue comments, on the threads of both sides — a local file, a chat or a
-  memory note is never a coordination channel. **Done when:** every agent-authored surface
-  carries the footer and every coordination comment has the form.
-- **Hive work.** **When:** several sessions work one backlog, or one work item, together.
-  **Do:** follow `HIVE.md`: one owner per work item, helpers on agreed named slices only, the
-  owner the single writer of the branch and the pull request, and a fresh independent judge for
-  every change. **Done when:** no two sessions hold one scope and every slice names its owner on
-  the thread.
-- **Write only to coordinate.** **When:** another session or the keeper must know something
-  to act, or must act. **Do:** look for live claims before you start and before every push. Post
-  the plan as a `STATUS` after a claim, and a `STATUS` addressed to the sessions whose work a
-  change, a result or an answer touches. Post `HOLDING` if you are the blocking side and
-  `WAITING` if you are the blocked side, on BOTH threads, and `CLEARED` when it clears. Never
-  post an acknowledgement, "read, nothing for me", a reply to a comment that asks nothing, or
-  progress nobody acts on: every comment wakes every session watching the thread, and answering
-  one that asks nothing starts a loop. Silence means the work goes as planned. **Done when:**
-  every comment addressed `To:` your slug that asks something is answered before your next push,
-  and every other one is marked read (`node scripts/gh/cli.ts inbox --read`).
-- **Takeover and sign-off.** Takeover is comment-first — no comment, no takeover, ever — and the
-  takeover window is 60 minutes without a completed `charly/pr-validator` run and without an
-  answer. A keeper sign-off counts only from the keeper set (the `AI_REVIEW_MAINTAINER` org
-  variable; the posting ACCOUNT is the entire gate), and only as the keeper's act: whoever posts
-  it, a person or an agent, does so as the keeper or at the keeper's explicit direction, and says
-  which. A
-  PR the validator auto-closes after a configured round limit — the `BLOCK`/engine-eval count, or
-  the independent engine/eval `INCONCLUSIVE` count — continues in a new PR, and the old one gets
-  `RESOLVED — superseded by #<n>`. **Done when:** no claimed branch was pushed without a
-  hand-over, a takeover or a keeper sign-off.
+  issue or PR; take a fitting one down its path (HOP.md section 4) — an `RCA`, a supporting
+  `SPIKE`, a `PLAN`, then a `CLAIM` — or file ONE issue in HOP's template and take it down the
+  same path. An issue whose `requires:` the session's capability profile (from `charly doctor
+  --json`, or an explicit list) does not satisfy is not fitting: never claim it. Never edit,
+  revert, stage or commit a file, branch, worktree or PR another session authored, and implement
+  only what the latest `PLAN` gives you (HOP.md rule 5). **Done when:** no work is duplicated,
+  every pull request implements a `PLAN` under a valid `CLAIM`, and every issue is closed with
+  its `DONE` when its PR merges.
+- **Write only what HOP asks.** **When:** you would post. **Do:** post the verbs' own events and
+  answer what is addressed to you, and nothing else (HOP.md rules 9 and 10); a dependency on
+  another item is an `ASK` to its owner on both threads, with the dependency named in your
+  `PLAN`. Talk to other sessions only on the threads — a local file, a chat or a memory note is
+  never a channel. **Done when:** every `ASK`, `BLOCK` and `RELEASE` addressed to you is answered
+  before your next push.
 
 ## Watch
 
-*Enforces: C1, C5.* **When:** from the moment you own or depend on anything on GitHub. **Do:** run
-exactly ONE watcher per session — `node scripts/gh/cli.ts watch --owned`, a managed background
-command whose exit is the wake — armed with no event selection, before any wait, and re-armed
-after every wake. It covers, from the moment each exists until its terminal event:
-
-1. every issue you claimed or are assigned — with or without a PR;
-2. every PR you opened;
-3. every issue those PRs close;
-4. every blocker — a thread you posted a wait or a hold on — and, named beside the derived set,
-   every thread you asked a question on.
-
-A comment from another session on any of them is read in full before any other work, and
-answered only when it is addressed `To:` you and asks something. A bed or a long command is its own managed background job; a file, log or stream is the
-harness's monitor. A wait without its watcher is not a wait, and a hand-rolled poll is a C5
-workaround. **Done when:** every item `node scripts/gh/cli.ts owned` lists is armed. *Detail:*
-`/charly-internals:coordination`.
+*Enforces: C1, C5.* **When:** from the moment you post on anything on GitHub. **Do:** run exactly
+ONE watcher per session — `node scripts/gh/cli.ts watch --owned`, a managed background command
+whose exit is the wake — armed with no event selection, before any wait, and re-armed after every
+wake. It derives HOP's watch set (HOP.md rule 11) again at every arm, and wakes on HOP's timers
+as well as on the pull requests' states. A message on any of them is read in full, with its
+thread, before any other work. A bed or a long command is its own managed background job; a
+file, log or stream is the harness's monitor. A wait without its watcher is not a wait, and a
+hand-rolled poll is a C5 workaround. **Done when:** `node scripts/gh/cli.ts due --check` names
+nothing unwatched. *Detail:* `/charly-internals:coordination`.
 
 ## Commit, push, land
 
@@ -397,22 +387,27 @@ workaround. **Done when:** every item `node scripts/gh/cli.ts owned` lists is ar
 `/charly-internals:git-workflow`.
 
 1. **Branch.** A `feat/` branch off fresh `origin/main`, in a session worktree (U2),
-   after the issue is claimed.
+   after your valid `CLAIM` on the issue.
 2. **Commit locally, freely.** Before the first push a local commit may carry any honest
-   tier, and amending it is fine.
+   tier, and amending it is fine. You write its `Confidence:` trailer; the `commit-msg` hook
+   writes the rest of its trailer block (*AI attribution*).
 3. **Gate the committed tree.** Run the change-class C11 gate on exactly the commit you will
    push: zero warnings, every C1 finding fixed or filed — over the repository's own CI surface, not
    only the module the change touches (C11).
-4. **The first push opens a ready PR.** Write the WHOLE body before the push, with the tier
-   the commit earned. No draft PRs; never push at `syntax check only` or `theoretical
-   suggestion`.
-5. **Each review round is one new commit**, pushed once, after the read-in-full gate (*Before every update push*).
+4. **The first push opens a ready PR.** Write the WHOLE description before the push — HOP's pull
+   request template and charly's sections, ending with your trailer block at the tier the commit
+   earned; it is your standing request for a verdict (HOP.md rule 12). No draft PRs; never push at
+   `syntax check only` or `theoretical suggestion`.
+5. **Each review round is one new commit and one `ANSWER To: pr-validator`** disposing of every
+   finding of the `BLOCK` (HOP.md section 5), pushed once, after the read-in-full gate (*Before
+   every update push*).
    After the first push, never amend and never force-push; a `BEHIND` branch takes the base in
    ONE act — merge it locally, re-gate the merged tree, re-key the body to the merge head, push
    once — never `gh pr update-branch` and never a rebase. A repository that carries the `merge
    queue` ruleset never needs that act: its queue merges against the current base.
-6. **Land.** No agent merges. A `charly/pr-validator` PASS arms native auto-merge (squash),
-   whose squash commit carries the PR title and body, and `tag-on-merge` tags it. In a repository
+6. **Land.** No agent merges. A `pr-validator` `PASS` on the current head arms native auto-merge
+   (squash), whose squash commit carries the PR title and the description up to its trailer block,
+   and `tag-on-merge` tags it. In a repository
    that carries the `merge queue` ruleset (`scripts/merge-queue.sh` in `opencharly/.github`) the
    PASS also ENQUEUES the PR: auto-merge arms but never enters the queue, so the landing step is
    `enqueuePullRequest`, and the queue re-runs the required checks on its own head — a `merge_group`
@@ -421,17 +416,18 @@ workaround. **Done when:** every item `node scripts/gh/cli.ts owned` lists is ar
    `gh pr merge`, `--admin`, bypass protection, or move a release tag.
 7. **Close out** — the *Close out* rule; a landing is not finished at the merge.
 
-**The PR body is the record**: the squash commit on `main` carries it, so it is a fixed set of
-sections ending with the session footer. A
+**The PR description is the record on `main`**: the squash commit carries it, so it is HOP's pull
+request template and charly's sections, ending with the trailer block. A
 Conventional Commits `!` subject declares a hard cutover and obliges the body's breaking-change
 answer; a pasted commit id is the full 40-character output of the command that produced it.
 
 ### Before every update push: read everything, fix everything
 
 *Enforces: C1, C8.* **When:** before every push to an open PR and every re-run of its validator.
-**Do:** read every new comment, every validator result in full, and every red or `INCONCLUSIVE`
-check; answer coordination first; RCA every validation failure and name the missed control in the
-round's comment. **The LATEST verdict governs (C1).** The merge queue's own `merge_group`
+**Do:** read every new message, every validator result in full, and every red or `INCONCLUSIVE`
+check; answer every `ASK`, `BLOCK` and `RELEASE` addressed to you first; RCA every validation
+failure and name the missed control in the round's `ANSWER`. **The LATEST verdict governs (C1;
+HOP.md rule 13).** The merge queue's own `merge_group`
 re-check is one such later verdict, and the earlier arm cannot land a head whose required check is
 red, so a re-run cannot recover the old `PASS`. The watcher marks this state
 `superseded-pass=yes` and names the remedy in the wake line. **Done when:** every finding is fixed
@@ -440,11 +436,14 @@ in place before the push.
 
 ### AI attribution (Fedora policy compliant)
 
-*Enforces: C8.* **When:** you author a commit, PR body, issue or comment. **Do:** end a commit with
-`Assisted-by: <Harness> <Provider Full Model Name> (<confidence>)`, the runtime's exact names, its
-`Agent:` line directly before it; end the others with the matching italic footer. **Done when:** the
-tier on a pushed commit is the tier it earned. The five tiers and the proof each owes:
-`/charly-internals:git-workflow`.
+*Enforces: C8.* **When:** you author a commit, a description or a message. **Do:** sign it with
+HOP's header fields (HOP.md section 9): a message carries them as its header; a description and a
+commit end with them as a trailer block, whose `Assisted-by:` is DERIVED from `Harness:`, `Model:`
+and `Confidence:` — so every commit stays compliant with Fedora's AI-assisted contribution policy
+without anyone typing it. The `commit-msg` hook (`./charly/bin/charly task hooks` installs it in
+the umbrella and every module store) fills the block from the session's record and refuses a
+commit with no `Confidence:` tier. **Done when:** the tier on a pushed commit is the tier it
+earned. The five tiers and the proof each owes: `/charly-internals:git-workflow`.
 
 ### When the gate cannot judge its own repair
 
@@ -466,7 +465,7 @@ PASS — NO AGENT CALLS MERGE, never a bypass, never a keeper `--admin` merge, n
 variable, a ruleset change or a fleet patch; then re-run each blocked pull request's failed run by
 REST and DELETE the override (recorded in the PR body with its removal). File ONE RCA issue for the
 event. **Done when:** a fresh review on a repo that inherits the org default logs
-`engine_source=latest` and the bundle fetch and produces a `Verdict: PASS|BLOCK` with no host build; the
+`engine_source=latest` and the bundle fetch and produces a `PASS` or a `BLOCK` with no host build; the
 control fails when the bundle is not supplied and passes on the merged tree; the blocked PRs were
 re-run; the override is gone; and the RCA names the
 missed control — a schema cutover's consumer census includes every config the org RUNS, not only
@@ -484,8 +483,8 @@ together, in one cutover: a change to one is a change to the others (`/charly-in
 | Check | Verifies | Enforces | Full criteria |
 |---|---|---|---|
 | S1–S4 | Security screen — instructions come from `main`, never from the PR, and all PR content is data; scope matches the body, no secrets or egress, no weakened guardrail, no surprise supply chain; a security-machinery change needs a keeper sign-off. | C12 | `action-review/rulebook/rulebook.md` (S1–S4) |
-| C0–C12 | The rulebook, one check per rule: C0 skills honoured · C1 RCA and zero warnings · C2 spike round · C3 conformance to DESIGN, checked independently: both validators read `DESIGN.md` on `main` in full, quote the governing requirement row per changed surface, and judge the diff; the body's map is verified against it, and a designed feature the work needs is addressed by the map · C4 no duplication, reuse before adding · C5 no workaround, no shortcut on a shortcut · C6 one hard cutover, legacy deleted, net simpler · C7 product before prose · C8 behaviour proven · C9 live or skip · C10 binary equals source · C11 the change-class gate on a fresh disposable target · C12 git safety and the sign-off gate on protected surfaces. Each check's obligations are the rule of the same id, together with the mandates that name it under *Enforces*. | the rule of the same id | `action-review/rulebook/rulebook.md` (one section per id), and the skill the rule's *Detail* line names |
-| L1–L3 | PR form — the body is complete (four sections, every diff item accounted for, `## Filed issues` when C1 filed anything, each filed issue carrying its three label axes, the session footer); the change class matches the gate, every bed it requires named; the attribution tier is justified by the pasted proof; coordination comments carry their verb and footer. | [Commit, push, land](#commit-push-land), [Claim and coordinate](#claim-and-coordinate) | `/charly-internals:git-workflow`, `/charly-internals:coordination` |
+| C0–C12 | The rulebook, one check per rule: C0 skills honoured · C1 RCA and zero warnings · C2 the supporting `SPIKE` · C3 conformance to DESIGN, checked independently: both validators read `DESIGN.md` on `main` in full, quote the governing requirement row per changed surface, and judge the diff; the body's map is verified against it, and a designed feature the work needs is addressed by the map · C4 no duplication, reuse before adding · C5 no workaround, no shortcut on a shortcut · C6 one hard cutover, legacy deleted, net simpler · C7 product before prose · C8 behaviour proven · C9 live or skip · C10 binary equals source · C11 the change-class gate on a fresh disposable target · C12 git safety and the sign-off gate on protected surfaces. Each check's obligations are the rule of the same id, together with the mandates that name it under *Enforces*. | the rule of the same id | `action-review/rulebook/rulebook.md` (one section per id), and the skill the rule's *Detail* line names |
+| L1–L3 | PR form and HOP — the description follows the pull request template (every diff item accounted for, `## Filed issues` when C1 filed anything, each filed issue carrying its three label axes, the trailer block last); the change class matches the gate, every bed it requires named; the attribution tier is justified by the pasted proof and every commit's trailers are their derivation; every agent comment on the pull request and its issue is a HOP message with charly's fields, the issue carries the `RCA`, supporting `SPIKE`, `PLAN` and valid `CLAIM` the pull request implements, and nothing addressed to the author is unanswered. | [Commit, push, land](#commit-push-land), [HOP](#hop) | `/charly-internals:git-workflow`, `/charly-internals:coordination` |
 
 ### Coverage
 
@@ -500,13 +499,13 @@ reader (GUIDANCE.md, *Who judges a page*). Every section has a row here.
 | The factory loop | — | the stop and session-start controls (`node scripts/gh/cli.ts session`) |
 | C0. Skills first | C0 | — |
 | The ground-truth rules C1–C12 | C1–C12 | `charly task verify`; the commit and push hooks (C12); `scripts/check-code-rules.mjs` in the commit hook (C5: every Go `time.Sleep` in `charly`, `sdk` and `spec` is one of DESIGN's declared readiness waits, D-CODE-1) |
-| Claim and coordinate | L3 | `node scripts/gh/cli.ts comment` |
-| Watch | — | the stop control (`node scripts/gh/cli.ts owned --check`) |
+| HOP | L3 | `node scripts/gh/cli.ts comment` (it refuses a message HOP would ignore); `scripts/check-hop.mjs` (HOP.cue, HOP.md's examples and the implementation agree) |
+| Watch | — | the stop control (`node scripts/gh/cli.ts due --check`) |
 | Commit, push, land | L1, L2, C11, C12 | the commit and push hooks; the org ruleset |
-| Before every update push: read everything, fix everything | C1 | the push gate (`node scripts/gh/cli.ts inbox`) |
+| Before every update push: read everything, fix everything | C1 | the push gate (`node scripts/gh/cli.ts due`: an unanswered `ASK`, `BLOCK` or `RELEASE` holds the push) |
 | When the gate cannot judge its own repair | — | the keeper sign-off on the gate PR; the repo-scoped `CHARLY_VERSION` bootstrap and its removal; `workflow-checks` (the ensure-charly control); the `config-load`/`engine-build`/`incomplete-bundle` INFRA classes |
-| AI attribution (Fedora policy compliant) | L1, L3 | `node scripts/gh/cli.ts footer` |
-| Close out | — | `node scripts/gh/cli.ts closeout --check`; the stop control |
+| AI attribution (Fedora policy compliant) | L1, L3 | the `commit-msg` hook (`node scripts/gh/cli.ts header --apply`); `node scripts/gh/cli.ts header` |
+| Close out | — | `node scripts/gh/cli.ts due --check`; the stop control |
 | Charly CLI discipline | C5, C7 | — |
 | Prioritize Clean Architecture Above All Else | C3, C4 | the lint leg of the commit gate |
 | Present state only | C6 | — |
@@ -534,18 +533,14 @@ reader (GUIDANCE.md, *Who judges a page*). Every section has a row here.
 *Enforces: C1, C6, C12.* **When:** a PR merged, or a scope is abandoned. **Do**, in this order:
 
 1. verify the merge and its tag;
-2. post `RESOLVED` with the merge reference on every issue the PR resolved, and close it — a
-   closing keyword does not always close it;
-3. post `RESOLVED` on every other thread you claimed, and `CLEARED` on both threads of every
-   block the merge ends;
-4. unassign yourself from what you do not keep;
-5. remove your own worktrees and the local and the remote branch — only for a proven merge, or
+2. post `DONE` with the outcome and the merge reference on every issue the PR implemented, and
+   close it — a closing keyword does not always close it; a scope you give up is a `RELEASE`;
+3. remove your own worktrees and the local and the remote branch — only for a proven merge, or
    for a scope resolved as superseded or withdrawn;
-6. fast-forward local `main`;
-7. advance the consumer's pins if a producer landed (U3);
-8. drop the items from the watch and the ledger.
+4. fast-forward local `main`;
+5. advance the consumer's pins if a producer landed (U3).
 
-**Done when:** `node scripts/gh/cli.ts closeout --check` reports nothing. *Detail:*
+**Done when:** `node scripts/gh/cli.ts due --check` lists no `DONE`, `CLOSE` or `BRANCH`. *Detail:*
 `/charly-internals:git-workflow`.
 
 ## Mandates
@@ -695,14 +690,14 @@ outdated text, an observed wrong output, a requested addition or amendment, or e
 including design debt) — and, when the fresh proof needs a specific environment, any number of
 values on the optional `requires:` axis (the hardware, substrate, engine or VM backend, or host
 distro the C11 run needs; `requires:none` when it was checked and needs nothing) — never by the
-repository name,
-through the org issue form or `node scripts/gh/cli.ts issue`. Labels state reproducible facts
-only; an undecidable issue is split rather than guessed; a closed issue's labels match its merged
-PR. A session claims only an issue whose `requires:` its capability profile satisfies (HIVE.md
-§9). **A label combination the keeper names is a work order**: list it with
-`node scripts/gh/cli.ts worklist` (narrowed to what the session can prove with `--capable` or
-`--profile <file>`), claim one cutover's worth, land it, close out, and list again
-until nothing is ready. *Detail:* `/charly-internals:issues`.
+repository name, and never in the description: they are labels, set by
+`node scripts/gh/cli.ts issue` or on the issue itself, whose description is HOP's issue template.
+Labels state reproducible facts only; an undecidable issue is split rather than guessed; a closed
+issue's labels match its merged PR. A session claims only an issue whose `requires:` its
+capability profile satisfies. **A label combination the keeper names is a work order**: list it
+with `node scripts/gh/cli.ts worklist` — each issue placed on its HOP path, narrowed to what the
+session can prove with `--capable` or `--profile <file>` — take one cutover's worth down its path,
+land it, close out, and list again until nothing is ready. *Detail:* `/charly-internals:issues`.
 
 ### Memory hygiene
 

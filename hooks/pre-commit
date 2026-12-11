@@ -26,8 +26,11 @@
 #      (`node scripts/check-pre-commit-gate.mjs`).
 #   3. the tooling gates below, each cheap enough to run on every commit:
 #      - opencode gate    — the TypeScript gate plugin's contract
-#      - gh tools         — the ONE GitHub watcher and coordination toolset (`scripts/gh/`)
-#      - pr-watch         — the PR-watch plugin's pure logic and SDK delivery primitives
+#      - HOP              — HOP.cue vets, HOP.md's examples and the negative fixtures behave,
+#                           and its vocabularies equal hop.ts's (`check-hop.mjs`)
+#      - gh tools         — the ONE HOP and watcher toolset (`scripts/gh/`)
+#      - opencode HOP     — OpenCode's HOP binding runs the shared CLI and owns nothing else
+#      - pr-watch         — the PR-watch plugin derives its watch set and keeps its delivery primitives
 #      - pi gates         — the pi gate extension fails closed and wires both gate scripts
 #      - pi watch         — the pi wake binding spawns the one watcher, wakes and re-arms
 #      - pi pr-status     — a one-shot read through the shared engine
@@ -82,7 +85,9 @@ bash "$ROOT/hooks/pre-commit-gate.sh" "$COMMIT_INDEX"
 echo "pre-commit: running the umbrella gate..."
 
 node "$ROOT/scripts/check-opencode-plugin.mjs"
+node "$ROOT/scripts/check-hop.mjs"
 node "$ROOT/scripts/check-gh-tools.mjs"
+node "$ROOT/scripts/check-opencode-hop.mjs"
 node "$ROOT/scripts/check-pr-watch.mjs"
 node "$ROOT/scripts/check-pi-gates.mjs"
 node "$ROOT/scripts/check-pi-watch.mjs"

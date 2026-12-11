@@ -1,12 +1,12 @@
 # DGM.md — the hive's objective: coverage, width, cost and generality
 
-The hive changes the rulebook, the skills and the coordination tooling — the program that
+The hive changes the rulebook, the skills and the HOP tooling — the program that
 does the changing — and proves each change on an instance it builds and removes. No other
 page states what it is optimizing. This page states that: a demand grid built from the
 org's own issues, three shares read from it, the archive rule that keeps a failed
 candidate, and the recursion that makes the benchmark the hive's own. *Coverage*, *width*
 and *clean* are defined here; they are this page's words, not product words. The page adds
-no rule — every obligation it leans on is cited by its ID in `AGENTS.md`, `HIVE.md` or
+no rule — every obligation it leans on is cited by its ID in `AGENTS.md`, `HOP.md` or
 `DESIGN.md`.
 
 ## 1. The claim, stated once
@@ -74,10 +74,10 @@ For each cell, `d` is the issues filed in it and `s` the served ones. Over the w
   is **clean** when all four hold: **every repository** that carries a pull request aimed at
   it carries exactly one, and every one merged — a cross-repo remedy is one pull request in
   each repository, and a repository that needed a second attempt disqualifies the issue; no
-  BLOCK round precedes a `Verdict: PASS` in any of them; nothing reopens the issue; and its
-  thread carries no `WAITING`, `HOLDING`, `HANDING OVER` or `TAKING OVER` — the verbs
-  `coord.ts` defines. `CLAIM`, `STATUS` and `RESOLVED` are the normal record and do not count
-  against it.
+  `BLOCK` precedes the `PASS` in any of them; nothing reopens the issue; and its thread
+  carries no `RELEASE`, no `CLAIM` that HOP voided and no claim from a quiet owner (HOP.md
+  sections 7 and 8). The path's own messages — `RCA`, `SPIKE`, `PLAN`, one `CLAIM`, `DONE` —
+  are the normal record and do not count against it.
 - **Generality = G** — the credit a fix earns for serving several requests at once. For each
   served issue, `k` is the number of served issues that the same merged pull request also
   served; the issue's credit is `2 − 1/k`, and `G` is the mean of that credit over the served
@@ -99,11 +99,11 @@ being measured on how much of its work forecloses a class of request, not on a s
 spectacular change.
 
 Read beside the score, not in it: the per-cell table of `d`, `s` and each cell's coverage,
-the **members** that served it — distinct `Agent:` slugs in the squash commit bodies on
-`main` — and the raw cost that makes the clean rate legible: mean attempts per repository
-(1.0 when nothing is retried), mean repositories per served issue (the cross-repo fan-out,
-informational), mean issues per merged pull request (`k`), mean `Verdict: BLOCK` comments per
-merged pull request, mean comments per served issue, and the median days from opened to
+the **members** that served it — distinct `From:` slugs in the trailer blocks of the squash
+commits on `main` — and the raw cost that makes the clean rate legible: mean attempts per
+repository (1.0 when nothing is retried), mean repositories per served issue (the cross-repo
+fan-out, informational), mean issues per merged pull request (`k`), mean `BLOCK`s per merged
+pull request, mean messages per served issue, and the median days from opened to
 merged. Member count is not a factor in the score, because it rewards splitting one cell
 across sessions.
 
@@ -116,7 +116,7 @@ Six rules keep the number honest:
    narrowing demand space cannot pass as gain.
 4. A cell that covered demand last wave keeps its coverage, or the loss is the keeper's to
    accept (K1/K2). The grid reports the drop; it cannot prove no request remains.
-5. A served issue with no verdict comment is not clean — the gate is the witness, not an
+5. A served issue with no verdict message is not clean — the gate is the witness, not an
    assumption.
 6. No measured value — a coverage, a wave's counts — is written into this page. A baseline
    belongs to the pull request that takes it, and the record is the squash commits on `main`
@@ -127,10 +127,11 @@ Six rules keep the number honest:
 The grid is a read, not a store: every field it needs is one GitHub already returns, and this
 page names them. The cell needs the issue's `category:` label and its repository's name. The
 served condition needs the issue's state, its timeline's `reopened` and `cross-referenced`
-events, and each pull request's state. The clean rate adds the first line of each comment —
-the coordination verb — and the `Verdict:` comments on each pull request. Generality groups
-the served issues by the pull request that served them, and `k` is a group's size. Members
-come from the `Agent:` footer of each squash commit body on `main`.
+events, and each pull request's state. The clean rate adds each HOP message's verb and the
+`PASS` and `BLOCK` messages on each pull request, judged by HOP's state machine
+(`scripts/gh/lib/hop.ts`). Generality groups the served issues by the pull request that served
+them, and `k` is a group's size. Members come from the `From:` trailer of each squash commit on
+`main`.
 
 The read is per repository, not by search: the search API caps a query at 1 000 results and is
 rate-limited across every session working the org, while a repository's issues paginate
@@ -138,7 +139,7 @@ without a cap. GitHub's closing link is the weaker signal — it is recorded onl
 request's body uses a closing keyword — so the timeline's cross-reference is what names an
 attempt.
 
-The org's GitHub binding (`scripts/gh`, described in HIVE.md) reads most of these fields
+The org's GitHub binding of HOP (`scripts/gh`) reads most of these fields
 today. A `charly` verb that computes the grid is requested rather than assumed: a recipe that
 needs `gh`, `node` and a checkout is not a command this product's reader can run, and C7 puts
 the fix in the product, not in a page.
@@ -175,7 +176,7 @@ the issue in it whose RCA names a `mechanism` shared by the most open issues —
 serves all of them — then the oldest, with a fraction of the work spent outside the cells
 the last waves touched, so breadth cannot starve.
 
-That ordering is not in force. It changes the work order, which `HIVE.md` reserves to the
+That ordering is not in force. It changes the work order, which the rulebook reserves to the
 keeper, so it is requested rather than assumed: this page states what the objective implies,
 and the rulebook states what a session must do.
 

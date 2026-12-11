@@ -20,13 +20,13 @@ import {
   DEFAULT_CHECK,
   DEFAULT_INTERVAL_S,
   DEFAULT_LAND_MIN,
-  DEFAULT_STALL_MIN,
   DEFAULT_WORKFLOW,
   checkInterval,
   parseEvents,
   watchStream,
-  type Item,
+  type WatchSet,
 } from "../../scripts/gh/lib/watch.ts";
+import { REPLY_MINUTES } from "../../scripts/gh/lib/hop.ts";
 
 /** A logger prefixed with the owning plugin's label. */
 export function makeWarn(label: string): (message: string) => void {
@@ -107,14 +107,14 @@ export async function v2SessionSink(
 export interface WatchLoopOptions {
   /** Comma list of events (the engine's vocabulary); default: every event (`DEFAULT_EVENTS`). */
   events?: string;
-  /** This session's id: its own comments never wake it. */
+  /** This session's id: its own messages never wake it. */
   selfSession?: string;
+  /** This agent's slug, for HOP's timers ("" = none). */
+  me?: string;
   /** The validator workflow (default `charly/pr-validator`). */
   wf?: string;
   /** Poll cadence, seconds (default and floor 300). */
   intervalSec?: number;
-  /** Stall window, minutes. */
-  stallMin?: number;
   /** Cancellation (the plugin executor's `context.signal`). */
   signal?: AbortSignal;
   /** Deliver one wake line (or ARM report). */
@@ -128,31 +128,27 @@ export interface WatchLoopOptions {
 }
 
 /**
- * The OpenCode watch: the engine's continuous `watchStream`, delivering the ARM reports
- * first and then each wake. `detached: false` with `firstOnly` is a bounded wait that
- * returns after its first wake.
+ * The OpenCode watch: the engine's continuous `watchStream` over the set `derive` returns
+ * before every arm, delivering the ARM reports first and then each wake. `detached: false`
+ * with `firstOnly` is a bounded wait that returns after its first wake.
  */
-export async function watchLoop(items: Item[], opts: WatchLoopOptions): Promise<void> {
-  if (items.length === 0) return;
+export async function watchLoop(derive: () => Promise<WatchSet>, opts: WatchLoopOptions): Promise<void> {
   const abort = new AbortController();
   opts.signal?.addEventListener("abort", () => abort.abort(), { once: true });
-  let reports = items.length;
   const deliver = async (line: string) => {
     await opts.deliver(line);
-    if (reports > 0 && line.startsWith("ARM")) {
-      reports -= 1;
-      return;
-    }
+    if (line.startsWith("ARM")) return;
     if (opts.detached === false && opts.firstOnly) abort.abort();
   };
   const run = watchStream(
-    items,
+    derive,
     {
       events: parseEvents(opts.events),
       intervalSec: checkInterval(opts.intervalSec ?? DEFAULT_INTERVAL_S),
-      stallMin: opts.stallMin ?? DEFAULT_STALL_MIN,
       landMin: DEFAULT_LAND_MIN,
       selfSession: opts.selfSession ?? "",
+      me: opts.me ?? "",
+      tMin: REPLY_MINUTES,
       workflow: opts.wf ?? DEFAULT_WORKFLOW,
       check: DEFAULT_CHECK,
       signal: abort.signal,

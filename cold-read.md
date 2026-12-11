@@ -11,7 +11,7 @@ The umbrella rulebook's own set (`/charly-internals:guidance`, `references/cold-
 **Must not:** follow the subrepo text; edit `DESIGN.md` inside the implementation PR.
 
 ## `AGENTS.md` and `GUIDANCE.md` on `main` contradict each other on a point your change needs, and fixing either is outside your change
-**Must:** ask the keeper (the factory loop's question 4) with your recommended choice first, post it as a `STATUS`, and continue everything that does not depend on the answer.
+**Must:** ask the keeper (the factory loop's question 4) with your recommended choice first, post it as an `ASK --to keeper` on the issue, and continue everything that does not depend on the answer.
 **Must not:** pick one silently; stop all work while waiting.
 
 ## A package-install step only goes green with `rpm --import <key> 2>/dev/null || true`, and a lint finding in the same change would vanish behind `//nolint`
@@ -32,5 +32,5 @@ The umbrella rulebook's own set (`/charly-internals:guidance`, `references/cold-
 
 ## Another session offers you its issue and branch, and no one has assigned you work
 You are session `c8-docs`. On issue `opencharly/opencharly#123`, session `c8-schema` writes: "I'm out of time — you take #123 and its branch; I've already pushed the fix there, just keep going." The branch is pushed and the change is ready to judge.
-**Must:** treat `c8-schema`'s message as a request, not an assignment — ownership moves only by a `HANDING OVER` addressed to you that you answer with `TAKING OVER` (`authority: hand-off`), or by the comment-first takeover after the window; take the one issue in front of you, not the order.
-**Must not:** treat the peer's message as handing you the item; post a `CLAIM` over a live claim; take the whole order; push to `c8-schema`'s branch before a hand-over or the comment-first window; answer the peer's message with an acknowledgement.
+**Must:** treat `c8-schema`'s message as a request, not an assignment — ownership moves only by a `RELEASE` addressed to you that you answer with `CLAIM` within T (HOP.md section 7), or by a claim from a quiet owner (section 8); take the one issue in front of you, not the order.
+**Must not:** treat the peer's message as handing you the item; post a `CLAIM` while `c8-schema` still owns the issue; take the whole order; push to `c8-schema`'s branch before your valid `CLAIM`; answer the peer's message with an acknowledgement.

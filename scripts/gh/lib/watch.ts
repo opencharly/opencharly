@@ -26,9 +26,16 @@
  *                       not armed, or armed and silent (opencharly/.github#309)
  *       checks   DELTA  a check run on the head OTHER than the verdict check completed with a
  *                       failing conclusion it did not carry before
+ *       ask      DELTA  a HOP `ASK` To: this agent that it has not answered (HOP.md rule 10)
+ *       release  DELTA  a HOP `RELEASE` To: this agent, still reserving the issue (HOP.md
+ *                       section 7): CLAIM or ANSWER within T
+ *       claimable DELTA this agent's unanswered `ASK` to an issue's owner reached T (2T for
+ *                       another agent's), so a section-8 CLAIM is now valid
+ *       reserved-lapsed DELTA this agent's `RELEASE` To: an agent passed T unanswered
  *       comment  DELTA  a new comment or review on the PR — or a new comment on an issue the
- *                       PR closes — that THIS session did not post (its footer names another
- *                       session, or none); the wake line names where, who, and its first line
+ *                       PR closes — that THIS session did not post (its HOP header names another
+ *                       session, or none); the wake line names where, the verb, who, and its
+ *                       first line
  *       verdict  DELTA  the validator's verdict on the PR HEAD is new and FINAL: the newest
  *                       `<check>` check run (default `validate / validate`) of the
  *                       `<workflow>` suite (default `charly/pr-validator`) is completed, and
@@ -36,10 +43,11 @@
  *                       at arm. A REST re-run is a NEW check run (a new id), so a re-run's
  *                       verdict fires (the defect of opencharly/marketplace#628). A run that
  *                       is merely queued or in progress never fires.
- *       stall    DELTA  the item CROSSED into: open, unmerged, no update for `stallMin` minutes
  *   * A verdict carries its CLASS: PASS (the check run succeeded), INCONCLUSIVE (it failed
- *     and the validator's comment for this head says INCONCLUSIVE), or BLOCK (any other
- *     failing conclusion).
+ *     and the validator's message for this head is an `RCA`, the gate's notice that no
+ *     verdict was produced), or BLOCK (any other failing conclusion). The validator's messages
+ *     are HOP messages `From: pr-validator`, trusted only from the gate's account (HOP.md
+ *     section 11).
  *   * The ARM report is the first emission per item: its full state. A PR that ALREADY needs
  *     its author at arm — a BLOCK or INCONCLUSIVE verdict, a BEHIND or DIRTY merge state, or a
  *     failing check on the head — wakes at arm with that report, so nothing that happened
@@ -47,7 +55,7 @@
  *   * One batched GraphQL request per poll for all items; the poll FLOOR is 300 s and a
  *     shorter interval is REFUSED (`ALLOW_FAST_POLL=1` exists for tests only).
  */
-import { bodyLine, parseHeader } from "./coord.ts";
+import { duesOn, firstBodyLine, parseMessage, parseTrailerBlock, REPLY_MINUTES, VALIDATOR, type Due, type Message, type Post } from "./hop.ts";
 import { ghGraphql, RateLimitedError, RATE_FLOOR, BACKOFF_FACTOR, MAX_BACKOFF_S, rateLimitMessage, type RateInfo } from "./github.ts";
 
 /** The poll-interval FLOOR, seconds. */
@@ -55,9 +63,6 @@ export const POLL_FLOOR = 300;
 
 /** Default poll cadence, seconds (the floor). */
 export const DEFAULT_INTERVAL_S = POLL_FLOOR;
-
-/** Default stall window, minutes. */
-export const DEFAULT_STALL_MIN = 60;
 
 /**
  * Default landing bound, minutes: how long a PASSed, mergeable PR may stay unmerged before the
@@ -70,7 +75,19 @@ export const DEFAULT_WORKFLOW = "charly/pr-validator";
 export const DEFAULT_CHECK = "validate / validate";
 
 /** Every event name the engine knows. */
-export const EVENT_NAMES = ["merged", "closed", "merge", "landing", "checks", "comment", "verdict", "stall"] as const;
+export const EVENT_NAMES = [
+  "merged",
+  "closed",
+  "merge",
+  "landing",
+  "checks",
+  "verdict",
+  "ask",
+  "release",
+  "claimable",
+  "reserved-lapsed",
+  "comment",
+] as const;
 
 /** The default event set: EVERY event — a watch wakes on any new information about its items. */
 export const DEFAULT_EVENTS = EVENT_NAMES.join(",");
@@ -107,34 +124,6 @@ export function parseItem(raw: unknown): Item | null {
   const num = Number(m[3]);
   if (!owner || !repo || !Number.isInteger(num) || num <= 0) return null;
   return { owner, repo, num, key: `${owner}/${repo}#${num}` };
-}
-
-/**
- * Read the ITEMS FILE format — the one grammar every harness's watch list shares — into the
- * item strings it carries, in order. A blank line or a `#` comment is skipped; EVERYTHING else
- * is passed through VERBATIM and is NOT validated here.
- *
- * WHY THIS LIVES IN THE ENGINE (C4, measured). `parseItem` above is the item grammar, but there
- * was no file reader beside it, so each harness binding wrote its own — `.pi/extensions/watch.ts`
- * (`parseItems` + `isGithubItem`) and `.opencode/lib/watcher-loop.ts` (`parseItems`) — each with
- * its OWN acceptance set, and they had
- * already drifted: `opencharly/opencharly/pull/1301#issuecomment-42` (the shape `gh pr comment`
- * PRINTS), `github.com/o/r/pull/1301` and a trailing-slash URL were accepted by the engine and
- * SILENTLY DROPPED by pi, while `opencharly/opencharly#0` was refused by the engine
- * and passed through by pi. A dropped item is a watcher that never wakes while the session
- * believes it is armed.
- *
- * WHY IT DOES NOT VALIDATE. Validation has exactly ONE home already: `parseItem`, called by the
- * CLI, which REFUSES a malformed item by name and exits 5 (measured: `gh watch: malformed item
- * 'not-an-item' — want owner/repo#123 or a GitHub PR/issue URL`). A binding that pre-filtered
- * turned that loud refusal into silence, which is the defect this reader ends: bindings DELIVER,
- * the engine DECIDES.
- */
-export function parseItemsFile(text: string): string[] {
-  return String(text ?? "")
-    .split("\n")
-    .map((s) => s.trim())
-    .filter((s) => s.length > 0 && !s.startsWith("#"));
 }
 
 /** Parse a comma-separated event list; an unknown name is a usage error. */
@@ -177,15 +166,16 @@ export interface CommentSeen {
   /** `#<num>` for the item itself, `owner/repo#<num>` for an issue the PR closes. */
   where: string;
   login: string;
-  /** The `Agent:` slug and the harness session id its footer names ("" when it has no footer). */
-  agent: string;
+  /** When it was posted (Unix seconds). */
+  at: number;
+  /** The comment as a HOP message, or null when it is not one (HOP ignores it). */
+  msg: Message | null;
+  /** The harness session its HOP header names ("" when it names none). */
   session: string;
-  /** The verb, `From:` and `To:` slugs of a coordination comment (empty when it has none). */
-  verb: string;
-  from: string;
-  to: string[];
-  /** The first line of the body after the header (the first line, for any other comment). */
+  /** The first line of the message's body (the first line, for any other comment). */
   first: string;
+  /** The commit a verdict names: its `Head:` field, or the gate's pre-HOP `Head SHA:` line. */
+  head: string;
 }
 
 /** The observed state of one item at one poll. */
@@ -222,9 +212,11 @@ export interface Snap {
   queueMethod: string;
   /**
    * Every comment and review seen on the PR, and every comment on an issue it closes: the
-   * comment id, where it was posted, its author, and the `Agent:`/session of its footer.
+   * comment id, where it was posted, its author, when, and its HOP message.
    */
   commentLog: CommentSeen[];
+  /** The description of each thread in `commentLog`, by its `where`. */
+  descriptions: Record<string, string>;
   updatedEpoch: number;
   /** When this observation was taken (Unix seconds): a transition is judged at each side's own time. */
   observedEpoch: number;
@@ -262,27 +254,37 @@ export function firstNonBlankLine(body: unknown): string {
 }
 
 /**
- * The class a validator comment carries: `## Review — PASS|BLOCK`, or `## validator
- * INCONCLUSIVE …`. Anything else is "". The INCONCLUSIVE heading mentions BLOCK in prose
- * and must never read as one, so it is matched first.
+ * The class a validator message carries: `PASS` or `BLOCK` for a verdict, `INCONCLUSIVE` for
+ * the gate's `RCA` notice that no verdict was produced; "" for anything else. Only a comment
+ * posted by the gate's account counts (HOP.md section 11). The gate's engine writes HOP's
+ * `## PASS|BLOCK` from `pr-validator`; a verdict it wrote before that, `## Review — PASS|BLOCK`
+ * or `## validator INCONCLUSIVE`, still classifies, so a thread reads whole across the engine's
+ * release.
  */
-export function parseReviewClass(body: unknown): string {
-  const first = firstNonBlankLine(body);
+export function reviewClassOf(c: CommentSeen): string {
+  if (!c.login.startsWith(VALIDATOR_AUTHOR)) return "";
+  if (!c.msg) return gateHeadingClass(c.first);
+  if (c.msg.from !== VALIDATOR) return "";
+  if (c.msg.verb === "PASS" || c.msg.verb === "BLOCK") return c.msg.verb;
+  return c.msg.verb === "RCA" ? "INCONCLUSIVE" : "";
+}
+
+/**
+ * The class of the gate's pre-HOP verdict heading. The INCONCLUSIVE heading mentions BLOCK in
+ * prose, so it is matched first.
+ */
+function gateHeadingClass(first: string): string {
   if (/^#{1,6}\s*validator\s+INCONCLUSIVE\b/i.test(first)) return "INCONCLUSIVE";
   const m = /^#{1,6}\s*Review\b[^A-Za-z0-9]{0,4}(BLOCK|PASS)\b/i.exec(first);
   return m ? m[1].toUpperCase() : "";
 }
 
 /**
- * A later BLOCK on the same thread SUPERSEDES an earlier PASS. The latest verdict governs; the
- * earlier arm cannot land the head because the required check is red. The class is read from
- * the comment log in arrival order — the verdict arrives as an issue comment, so the log's
- * order is the chronological one.
+ * A later BLOCK SUPERSEDES an earlier PASS (HOP.md rule 13): the latest verdict governs, and the
+ * earlier arm cannot land the head because the required check is red. Read in arrival order.
  */
 export function passSuperseded(s: Snap): boolean {
-  const classes = s.commentLog
-    .map((c) => parseReviewClass(c.first))
-    .filter((v) => v === "PASS" || v === "BLOCK");
+  const classes = s.commentLog.map(reviewClassOf).filter((v) => v === "PASS" || v === "BLOCK");
   if (classes.length < 2) return false;
   return classes[classes.length - 1] === "BLOCK" && classes.slice(0, -1).includes("PASS");
 }
@@ -294,20 +296,19 @@ export const SUPERSEDED_PASS_NOTE =
 /** Check-run conclusions that never need the author. */
 const PASSING_CONCLUSIONS = new Set(["success", "neutral", "skipped"]);
 
-/** A comment as an observation records it: where, who, and the session its footer names. */
-function seenComment(where: string, c: any): CommentSeen {
+/** A comment as an observation records it: where, who, when, and its HOP message. */
+export function seenComment(where: string, c: any): CommentSeen {
   const body = String(c?.body ?? "");
-  const h = parseHeader(body);
+  const msg = parseMessage(body);
   return {
     id: String(c?.databaseId ?? ""),
     where,
     login: String(c?.author?.login ?? ""),
-    agent: (/\*Agent: `([^`]+)`/.exec(body) ?? [])[1] ?? "",
-    session: (/ session `([^`]+)`\*/.exec(body) ?? [])[1] ?? "",
-    verb: h.verb,
-    from: h.from,
-    to: h.to,
-    first: h.verb ? bodyLine(body) : firstNonBlankLine(body),
+    at: toEpoch(c?.createdAt),
+    msg,
+    session: msg?.session ?? "",
+    first: msg ? firstBodyLine(msg) : firstNonBlankLine(body),
+    head: msg?.head ?? (/^Head SHA: `([0-9a-f]{40})`/m.exec(body)?.[1] ?? ""),
   };
 }
 
@@ -341,6 +342,7 @@ export function emptySnap(): Snap {
     queueEnabled: false,
     queueMethod: "",
     commentLog: [],
+    descriptions: {},
     updatedEpoch: nowEpoch(),
     observedEpoch: nowEpoch(),
     headOid: "",
@@ -407,16 +409,17 @@ async function snapshotQuery(
         pullRequest(number: $n${i}) {
           state merged mergeable mergeStateStatus autoMergeRequest { enabledAt } updatedAt headRefOid
           mergeQueueEntry { state position }
-          comments(last: 10) { nodes { databaseId author { login } body } }
-          reviews(last: 10) { nodes { databaseId author { login } body } }
-          closingIssuesReferences(first: 10) { nodes { number repository { nameWithOwner }
-            comments(last: 10) { nodes { databaseId author { login } body } } } }
+          body
+          comments(last: 30) { nodes { databaseId author { login } body createdAt } }
+          reviews(last: 10) { nodes { databaseId author { login } body createdAt } }
+          closingIssuesReferences(first: 10) { nodes { number repository { nameWithOwner } body
+            comments(last: 30) { nodes { databaseId author { login } body createdAt } } } }
           commits(last: 1) { nodes { commit { oid
             checkSuites(last: 20) { nodes { status workflowRun { workflow { name } }
               allRuns: checkRuns(first: 50) { nodes { name status conclusion } }
               checkRuns(first: 20, filterBy: { checkName: $check }) { nodes { databaseId status conclusion startedAt completedAt } } } } } } }
         }
-        issue(number: $n${i}) { state stateReason updatedAt comments(last: 10) { nodes { databaseId author { login } body } } }
+        issue(number: $n${i}) { state stateReason updatedAt body comments(last: 30) { nodes { databaseId author { login } body createdAt } } }
         mergeQueue { configuration { mergeMethod } }
       }`,
     );
@@ -447,22 +450,19 @@ export function snapshotsFrom(items: Item[], data: Record<string, any>, opts: Ob
       s.queueEnabled = !!node.mergeQueue;
       s.queueMethod = String(node.mergeQueue?.configuration?.mergeMethod ?? "").trim().toUpperCase();
       s.updatedEpoch = toEpoch(pr.updatedAt) || s.updatedEpoch;
+      s.descriptions[`#${it.num}`] = String(pr.body ?? "");
       for (const c of pr.comments?.nodes ?? []) s.commentLog.push(seenComment(`#${it.num}`, c));
       for (const r of pr.reviews?.nodes ?? []) if (String(r?.body ?? "").trim()) s.commentLog.push(seenComment(`#${it.num} review`, r));
       for (const iss of pr.closingIssuesReferences?.nodes ?? []) {
         const where = `${iss?.repository?.nameWithOwner ?? "?"}#${iss?.number ?? "?"}`;
+        s.descriptions[where] = String(iss?.body ?? "");
         for (const c of iss?.comments?.nodes ?? []) s.commentLog.push(seenComment(where, c));
       }
       s.headOid = String(pr.headRefOid ?? "");
-      const cnodes: any[] = pr.comments?.nodes ?? [];
-      // The validator's comment for THIS head: the newest bot comment naming the head SHA.
-      for (const c of [...cnodes].reverse()) {
-        const login = String(c?.author?.login ?? "");
-        const body = String(c?.body ?? "");
-        if (!login.startsWith(VALIDATOR_AUTHOR)) continue;
-        const cls = parseReviewClass(body);
-        if (!cls) continue;
-        if (s.headOid && !body.includes(s.headOid)) continue;
+      // The validator's message for THIS head: the newest one naming it in its Head: field.
+      for (const c of [...s.commentLog].reverse()) {
+        const cls = reviewClassOf(c);
+        if (!cls || (s.headOid && c.head !== s.headOid)) continue;
         s.reviewClass = cls;
         break;
       }
@@ -499,6 +499,7 @@ export function snapshotsFrom(items: Item[], data: Record<string, any>, opts: Ob
       s.state = lower(issue.state) || "unknown";
       s.stateReason = lower(issue.stateReason);
       s.updatedEpoch = toEpoch(issue.updatedAt) || s.updatedEpoch;
+      s.descriptions[`#${it.num}`] = String(issue.body ?? "");
       for (const c of issue.comments?.nodes ?? []) s.commentLog.push(seenComment(`#${it.num}`, c));
     }
     snaps.set(it.key, s);
@@ -511,29 +512,55 @@ export function snapshotsFrom(items: Item[], data: Record<string, any>, opts: Ob
 export interface EventOptions {
   /** Unix seconds of this poll. */
   nowEpoch: number;
-  /** Stall window, minutes. */
-  stallMin: number;
   /** Landing bound, minutes (see `landing`). */
   landMin: number;
-  /** This session's harness session id: a comment whose footer names it never wakes its author. */
+  /** This session's harness session id: a message whose `Session:` names it never wakes it. */
   selfSession: string;
-  /**
-   * The item is this session's OWN (it claimed it, or opened it). Its quiet is the session's
-   * own working time, and a session cannot take over from itself — so `stall`, the takeover
-   * signal, is never raised for it.
-   */
-  own?: boolean;
+  /** This agent's slug: the HOP timers are computed for it ("" = none known, no timers). */
+  me: string;
+  /** T, in minutes (HOP.md section 1; charly's profile). */
+  tMin: number;
 }
 
-/** Whether an item is open, unmerged and has had no update for `stallMin` minutes at time `at`. */
-export function isStalled(s: Snap, at: number, stallMin: number): boolean {
-  return (
-    !s.merged &&
-    s.state !== "closed" &&
-    s.state !== "" &&
-    s.state !== "unknown" &&
-    Math.floor((at - s.updatedEpoch) / 60) >= stallMin
-  );
+/** Whether `me` authors the pull request a snapshot observes: its description's trailer block names it (HOP.md section 9). */
+export function authoredBy(s: Snap, me: string): boolean {
+  if (!s.isPr) return false;
+  const own = Object.entries(s.descriptions).find(([where]) => /^#\d+$/.test(where));
+  return !!own && parseTrailerBlock(own[1])?.From === me;
+}
+
+/** The HOP dues of `me` on every thread a snapshot carries (HOP.md rules 10, 13; sections 7, 8). */
+export function duesOf(s: Snap, me: string, nowEpoch: number, tMin: number): Due[] {
+  if (!me) return [];
+  const byWhere = new Map<string, Post[]>();
+  for (const c of s.commentLog) {
+    if (c.where.endsWith(" review")) continue;
+    const list = byWhere.get(c.where) ?? [];
+    list.push({ id: c.id, at: c.at, login: c.login, msg: c.msg });
+    byWhere.set(c.where, list);
+  }
+  const out: Due[] = [];
+  for (const [where, posts] of byWhere) {
+    posts.sort((a, b) => a.at - b.at);
+    out.push(...duesOn(where, s.descriptions[where] ?? "", posts, me, nowEpoch, tMin));
+  }
+  return out;
+}
+
+const dueKey = (d: Due) => `${d.kind}|${d.key}|${d.post.id}`;
+
+/**
+ * The HOP timer that fires between `seed` and `cur`: an `ask` or `release` that is new, or a
+ * `claimable` or `reserved-lapsed` whose moment passed since the seed was observed.
+ */
+export function hopTimer(seed: Snap, cur: Snap, events: Set<string>, opts: EventOptions): Due | null {
+  const before = new Set(duesOf(seed, opts.me, seed.observedEpoch, opts.tMin).filter((d) => d.at <= seed.observedEpoch || d.kind === "ask" || d.kind === "release").map(dueKey));
+  for (const d of duesOf(cur, opts.me, opts.nowEpoch, opts.tMin)) {
+    if (!events.has(d.kind) || before.has(dueKey(d))) continue;
+    if (d.kind === "ask" || d.kind === "release") return d;
+    if (d.at <= opts.nowEpoch) return d;
+  }
+  return null;
 }
 
 /** The merge states that hold a PR until its author acts. */
@@ -603,8 +630,10 @@ export function watchEvent(
   if (events.has("verdict") && verdictIsNew(seed, cur)) return "verdict";
   if (events.has("merge") && mergeChange(seed, cur)) return "merge";
   if (events.has("checks") && newFailingChecks(seed, cur).length > 0) return "checks";
+  const timer = hopTimer(seed, cur, events, opts);
+  if (timer) return timer.kind as WatchEventName;
   if (events.has("comment") && newComments(seed, cur, opts.selfSession).length > 0) return "comment";
-  // `landing` and `stall` fire on the TRANSITION into the state, judged at each observation's own
+  // `landing` fires on the TRANSITION into the state, judged at each observation's own
   // time: an item already there when the watch armed is reported ONCE by the ARM wake (`armNotable`),
   // never again on a re-arm — an alarm the watcher cannot clear must not re-fire forever (an own
   // quiet issue woke every re-arm at once, opencharly/marketplace#624's first live run).
@@ -614,14 +643,6 @@ export function watchEvent(
     !landingState(seed, { nowEpoch: seed.observedEpoch, landMin: opts.landMin })
   ) {
     return "landing";
-  }
-  if (
-    events.has("stall") &&
-    !opts.own &&
-    isStalled(cur, opts.nowEpoch, opts.stallMin) &&
-    !isStalled(seed, seed.observedEpoch, opts.stallMin)
-  ) {
-    return "stall";
   }
   return null;
 }
@@ -683,11 +704,19 @@ export function formatWake(
       return `MERGE    ${it.key}  ${MERGE_REMEDY[mergeChange(seed, cur)] ?? mergeChange(seed, cur)}${tail}`;
     case "checks":
       return `CHECKS   ${it.key}  failing on ${cur.headOid.slice(0, 12)}: ${newFailingChecks(seed, cur).join(", ")} — read the run; a red check holds the merge${tail}`;
+    case "ask":
+    case "release":
+    case "claimable":
+    case "reserved-lapsed": {
+      const d = hopTimer(seed, cur, new Set([event]), opts);
+      const label = event === "reserved-lapsed" ? "LAPSED" : event.toUpperCase();
+      return `${label.padEnd(8)} ${it.key}  ${d ? `${d.key}: ${d.what} (due ${new Date(d.at * 1000).toISOString()})` : ""}${tail}`;
+    }
     case "comment":
       return `COMMENT  ${it.key}  ${newComments(seed, cur, opts.selfSession)
         .map(
           (c) =>
-            `${c.where} ${c.verb ? `${c.verb} from=${c.from || c.agent || "@" + c.login} to=${c.to.join(",") || "-"}` : `@${c.login}${c.agent ? ` agent=${c.agent}` : ""}`}: ${c.first.slice(0, 100)}`,
+            `${c.where} ${c.msg ? `${c.msg.verb} from=${c.msg.from} to=${c.msg.to.join(",") || "-"}${c.msg.head ? ` head=${c.msg.head.slice(0, 12)}` : ""}` : `@${c.login}`}: ${c.first.slice(0, 100)}`,
         )
         .join(" | ")}${tail}`;
     case "landing": {
@@ -704,8 +733,6 @@ export function formatWake(
         : "push one empty re-trigger commit with the body re-keyed (opencharly/.github#309)";
       return `LANDING  ${it.key}  ${detail} — ${act}${tail}`;
     }
-    case "stall":
-      return `STALL    ${it.key}  no progress for ${opts.stallMin}m (open, unmerged) — takeover candidate${tail}`;
   }
   return "";
 }
@@ -731,20 +758,26 @@ export function armWakeReport(it: Item, cur: Snap): string {
 
 /**
  * An arm baseline that already needs its author: a BLOCK or INCONCLUSIVE verdict, a BEHIND or
- * DIRTY merge state, a failing check on the head, a PASS that is not landing, or an item that
- * is already stalled. It wakes the FIRST arm once; a re-arm passes `armWake: false`.
+ * DIRTY merge state, a failing check on the head, a PASS that is not landing, or a HOP due
+ * already in force (an unanswered ASK or BLOCK, a RELEASE to answer, a claim now valid). It
+ * wakes the FIRST arm once; a re-arm passes `armWake: false`.
  */
 export function armNotable(
   snap: Snap,
-  opts: { nowEpoch: number; landMin: number; stallMin: number; events?: Set<string>; own?: boolean },
+  opts: { nowEpoch: number; landMin: number; me?: string; tMin?: number; events?: Set<string> },
 ): boolean {
   // A state reported at arm is the arm-time form of an EVENT, so it is reported only for an
   // event the watch selected: a watch narrowed to `merged` is not ended by a quiet item.
   const wants = (e: WatchEventName) => !opts.events || opts.events.has(e);
   const cls = classify(snap);
-  if (wants("verdict") && (cls === "BLOCK" || cls === "INCONCLUSIVE")) return true;
-  if (wants("stall") && !opts.own && isStalled(snap, opts.nowEpoch, opts.stallMin)) return true;
-  if (!snap.isPr || snap.merged || snap.state !== "open") return false;
+  // A pull request's own state — its verdict, merge state, checks, landing — is its AUTHOR's
+  // work: it needs this agent only when the agent authors it (or is unknown). HOP's dues need it
+  // wherever it is addressed.
+  const authors = !opts.me || authoredBy(snap, opts.me);
+  if (authors && wants("verdict") && (cls === "BLOCK" || cls === "INCONCLUSIVE")) return true;
+  const dues = duesOf(snap, opts.me ?? "", opts.nowEpoch, opts.tMin ?? REPLY_MINUTES);
+  if (dues.some((d) => (d.kind === "block" ? wants("verdict") : wants(d.kind as WatchEventName)) && (d.kind !== "claimable" && d.kind !== "reserved-lapsed" ? true : d.at <= opts.nowEpoch))) return true;
+  if (!authors || !snap.isPr || snap.merged || snap.state !== "open") return false;
   return (
     (wants("merge") && AUTHOR_MERGE_STATES.has(snap.mergeState)) ||
     (wants("checks") && snap.failingChecks.length > 0) ||
@@ -770,11 +803,11 @@ export interface ArmReport {
 
 export interface PollOptions extends ObserveOptions {
   events: Set<string>;
-  stallMin: number;
   landMin: number;
   selfSession: string;
-  /** The keys of the items this session owns (see `EventOptions.own`). */
-  ownKeys?: Set<string>;
+  /** This agent's slug, for the HOP timers. */
+  me: string;
+  tMin: number;
 }
 
 /**
@@ -792,7 +825,7 @@ export async function pollOnce(
   for (const it of items) {
     const cur = snaps.get(it.key) ?? emptySnap();
     const seed = seeds.get(it.key);
-    const evOpts = { nowEpoch: now, stallMin: opts.stallMin, landMin: opts.landMin, selfSession: opts.selfSession, own: opts.ownKeys?.has(it.key) };
+    const evOpts = { nowEpoch: now, landMin: opts.landMin, selfSession: opts.selfSession, me: opts.me, tMin: opts.tMin };
     const ev = seed ? watchEvent(seed, cur, opts.events, evOpts) : null;
     seeds.set(it.key, cur);
     if (ev && !fire) {
@@ -870,13 +903,14 @@ export function sleepAbortable(ms: number, signal?: AbortSignal): Promise<void> 
 export interface RunOptions {
   events: Set<string>;
   intervalSec: number;
-  stallMin: number;
   /** Landing bound, minutes (`DEFAULT_LAND_MIN`). */
   landMin: number;
-  /** This session's harness session id; its own comments never wake it ("" = none known). */
+  /** This session's harness session id; its own messages never wake it ("" = none known). */
   selfSession: string;
-  /** The keys of the items this session owns: they never raise `stall`. */
-  ownKeys?: Set<string>;
+  /** This agent's slug, for the HOP timers ("" = none). */
+  me: string;
+  /** T, in minutes. */
+  tMin: number;
   workflow: string;
   check: string;
   /** 0 = no timeout. */
@@ -929,12 +963,12 @@ export async function runWatch(items: Item[], opts: RunOptions): Promise<RunResu
   }
   opts.onArm?.(reports);
   const now = nowEpoch();
-  const base = { nowEpoch: now, stallMin: opts.stallMin, landMin: opts.landMin, selfSession: opts.selfSession };
-  const optsFor = (key: string) => ({ ...base, own: opts.ownKeys?.has(key), events: opts.events });
+  const base = { nowEpoch: now, landMin: opts.landMin, selfSession: opts.selfSession, me: opts.me, tMin: opts.tMin };
+  const evBase = { ...base, events: opts.events };
   for (const it of items) {
     const snap = seeds.get(it.key);
     if (!snap) continue;
-    const evOpts = optsFor(it.key);
+    const evOpts = evBase;
     const ev = watchEvent(snap, snap, opts.events, evOpts);
     if (ev) {
       return {
@@ -945,7 +979,7 @@ export async function runWatch(items: Item[], opts: RunOptions): Promise<RunResu
       };
     }
   }
-  if (opts.armWake !== false && reports.some((r) => armNotable(r.snap, optsFor(r.item.key)))) {
+  if (opts.armWake !== false && reports.some((r) => armNotable(r.snap, evBase))) {
     return { fire: null, reports, armFired: true, timedOut: false };
   }
   const start = Date.now();
@@ -965,10 +999,10 @@ export async function runWatch(items: Item[], opts: RunOptions): Promise<RunResu
       outcome = await pollOnce(items, seeds, {
         ...observe,
         events: opts.events,
-        stallMin: opts.stallMin,
         landMin: opts.landMin,
         selfSession: opts.selfSession,
-        ownKeys: opts.ownKeys,
+        me: opts.me,
+        tMin: opts.tMin,
       });
     } catch (err) {
       if (err instanceof RateLimitedError) {
@@ -986,24 +1020,43 @@ export async function runWatch(items: Item[], opts: RunOptions): Promise<RunResu
   }
 }
 
-/** The events that end a watch for their item: once fired, that item is done. */
-export const STATE_EVENTS: ReadonlySet<string> = new Set(["merged", "closed"]);
+/** What a continuous watch arms over: the items, and the agent HOP's timers are computed for. */
+export interface WatchSet {
+  items: Item[];
+  /** This agent's slug once known ("" keeps the timers off for this arm). */
+  me: string;
+}
 
 /**
- * A continuous watch: `runWatch` re-armed after every wake, delivering each ARM report
- * once and each wake line as it fires. An item whose STATE event fired is dropped. It
- * returns when no item is left, the signal aborts, or a rate limit is hit.
+ * A continuous watch over a DERIVED set (HOP.md rule 11): before every arm the set is derived
+ * again — so it follows the threads, and a merged or closed item leaves it — then `runWatch`
+ * runs until its wake, which is delivered. The first arm delivers its ARM reports; an empty set
+ * waits one interval and derives again. It returns when the signal aborts or a rate limit is hit.
  */
 export async function watchStream(
-  items: Item[],
+  derive: () => Promise<WatchSet>,
   opts: Omit<RunOptions, "timeoutSec" | "armWake">,
   deliver: (line: string) => Promise<void>,
   warn: (message: string) => void,
 ): Promise<void> {
-  let open = [...items];
   let first = true;
-  while (open.length > 0 && !opts.signal?.aborted) {
-    const res = await runWatch(open, { ...opts, timeoutSec: 0, armWake: first });
+  while (!opts.signal?.aborted) {
+    let set: WatchSet;
+    try {
+      set = await derive();
+    } catch (err: any) {
+      if (err instanceof RateLimitedError) {
+        warn(rateLimitMessage(err));
+        return;
+      }
+      warn(`the watch set could not be derived: ${err?.message ?? err}`);
+      set = { items: [], me: opts.me };
+    }
+    if (set.items.length === 0) {
+      await sleepAbortable(opts.intervalSec * 1000, opts.signal);
+      continue;
+    }
+    const res = await runWatch(set.items, { ...opts, me: set.me || opts.me, timeoutSec: 0, armWake: first });
     if (first) for (const r of res.reports) await deliver(r.line);
     first = false;
     if (res.rateLimited) {
@@ -1015,9 +1068,6 @@ export async function watchStream(
       await sleepAbortable(opts.intervalSec * 1000, opts.signal);
       continue;
     }
-    if (res.fire) {
-      await deliver(res.fire.line);
-      if (STATE_EVENTS.has(res.fire.event)) open = open.filter((it) => it.key !== res.fire!.item.key);
-    }
+    if (res.fire) await deliver(res.fire.line);
   }
 }

@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# commit-msg — HOP's attribution trailers (HOP.md section 9, "Filling trailers with a git hook").
+#
+# Installed by `charly task hooks` (scripts/install-hooks.sh): for the umbrella through
+# `core.hooksPath hooks`, and for every module store — so every subrepo session worktree —
+# through `hooks/hop/`, which holds this hook alone, because the umbrella's own pre-commit and
+# pre-push gates judge only the umbrella.
+#
+# It fills From:, Harness:, Session:, Parent: and Model: from the session's record and the
+# harness's environment, derives Assisted-by:, and refuses a commit without a Confidence: tier
+# or with a legacy Agent: trailer; a commit made without an agent session is left alone. The
+# logic is `node scripts/gh/cli.ts header --apply` — this file only finds it.
+set -euo pipefail
+root="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/.." && pwd)"
+exec node "$root/scripts/gh/cli.ts" header --apply "$1"

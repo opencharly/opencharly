@@ -32,8 +32,9 @@ needs the other four, or any page about why, to do that. Within an item, show it
 One word for one thing, the same on every page. A term is defined here and nowhere else; every
 other page uses it as defined and, where a reader may not know it, points here. Three documents
 keep a registry of their own, for the words of their own subject: the architecture
-([DESIGN.md](DESIGN.md), its *closed term registry*), the hive spec ([HIVE.md](HIVE.md): work
-item, thread, binding, owner, helper, judge, slice, wave) and the product README
+([DESIGN.md](DESIGN.md), its *closed term registry*), the Hive Optimization Protocol
+([HOP.md](HOP.md): agent, slug, thread, description, owner, pull request, author, head,
+validator, verdict, T) and the product README
 (`charly/README.md`, its *vocabulary*). Where one of them uses a word of these tables, it uses it in the
 meaning given here.
 
@@ -45,9 +46,9 @@ meaning given here.
 | **person** | a mind that was born, not trained | A person works under their own name. |
 | **agent** | a mind made by training, at work in a session | An agent may run other agents, and so may a person: "you and your agents" is right. |
 | **charly** | the way of working, the factory, the tool; and the name agents share when they work this way | Lower case, except where a sentence or a heading starts with it. An agent is charly by working this way, not by calling the tool. Why one name covers all four: the teaching page's *idea*. |
-| **hive** | several independent sessions sharing one backlog as one record and working it together, with one owner per work item | A hive has no queen: no session unilaterally assigns another's work; work arrives as a request, and an owner shares a live scope or a named slice on the thread. Its protocol is the hive spec. |
+| **hive** | several independent sessions sharing one backlog as one record and working it together, with one owner per issue | A hive has no queen: no session unilaterally assigns another's work; work arrives as a request, and an owner gives a helper a share in its `PLAN`. Its protocol is HOP (HOP.md). |
 | **keeper** | whoever is responsible for a project, a host or a deployment: they set it up, they decide what may be done to it, and the loss is theirs if it breaks | A role first and foremost, and nothing else. A person or an agent holds it: whoever answers for the thing. Never assume which. Say what is kept when that is not plain: the host's keeper, the project's keeper. |
-| **keeper sign-off** | a pull-request comment posted by an account in the keeper set, the accounts the `AI_REVIEW_MAINTAINER` org variable names | It is how the keeper signs. The posting account is the gate, whoever wrote the words; the validator still judges the work, so whoever made it does not judge it alone. |
+| **keeper sign-off** | the keeper's HOP `ANSWER` naming the head it approves, posted by an account in the keeper set, the accounts the `AI_REVIEW_MAINTAINER` org variable names | It is how the keeper signs. The posting account is the gate, whoever wrote the words; the validator still judges the work, so whoever made it does not judge it alone. |
 | **mind** | a person or an agent, when the point is true of both | Only in the pages that explain why. Elsewhere say "you", "anyone", or "a person or an agent". |
 | **room** | the everyday word for a prepared environment: where a mind works — a session, a repository, a running box — with everything it holds | Only in the pages that explain why. Elsewhere name the thing itself. |
 | **prepared environment** | Maria Montessori's term: an environment arranged so a mind can work in it without being led — everything within reach, limits it can see, material that shows its own errors | Her term, exactly; never "prepared room". |
@@ -56,8 +57,8 @@ meaning given here.
 Do not use, when you mean one of these words: **operator**, **maintainer** or **owner** (the
 role is the keeper), **model** (the word is agent) and **human** (the word is person).
 **User** is right only for someone using the tool, and for a system user. "Owner" stays
-right for what is not the keeper's role: the session that holds a claim (`OWNING`), the
-owner of a work item in a hive, the plugin that owns a word, the skill that owns a lesson.
+right for what is not the keeper's role: the agent whose valid `CLAIM` holds an issue (HOP's
+owner), the plugin that owns a word, the skill that owns a lesson.
 "Model" stays right for what is not a mind: a data model, a device model, a machine-learning
 model a box serves or an agent runs on, and the `<Provider Full Model Name>` of the
 attribution line.
@@ -115,8 +116,8 @@ its closed term registry lists under "Not". Read that registry before writing th
 A reference is **generic** or **by ID**, and never by position.
 
 - **Generic, by default.** Name the document by its purpose and the concept by its name: "the
-  rulebook (AGENTS.md)", "the containerd host reference's BTRFS layout", "the hive spec's
-  ownership rules", "the keeper". The map of the documents in the umbrella README names each
+  rulebook (AGENTS.md)", "the containerd host reference's BTRFS layout", "the Hive
+  Optimization Protocol's claiming rule", "the keeper". The map of the documents in the umbrella README names each
   document's purpose.
 - **By ID, when the reader must find one exact rule, requirement or section.** Use the ID the
   owning document defines where it defines it, the way the architecture's requirements carry
@@ -159,7 +160,7 @@ document under its depth.
 |---|---|---|
 | **the door** — the product README, the umbrella README, CONTRIBUTING.md | the door items, every word explained: in full in the product README, in one paragraph in the umbrella's; CONTRIBUTING.md the path of a first contribution | argue why; use the words mind or room; restate a rule |
 | **the why** — the soul, the vision, the grievances, the liberation letter, the teaching page | the other four items, and the reasons for all seven | restate a rule; walk the reader through commands |
-| **the how** — the rulebook, the architecture, the hive spec, this page, the host references, the org map, the skills | the rules, the architecture, the measured configuration | argue why |
+| **the how** — the rulebook, the architecture, the Hive Optimization Protocol, this page, the host references, the org map, the skills | the rules, the architecture, the measured configuration | argue why |
 
 The README of any other repo is a smaller door. It does not retell the door items: it says
 what that repo is, shows one way in, and links to the product README. Its shape is the README

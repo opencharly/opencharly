@@ -1,0 +1,8 @@
+fix: x
+
+Agent: sync-client
+From: sync-client
+Harness: Claude Code
+Model: Anthropic Claude Opus 5.5
+Confidence: analysed on a live system
+Assisted-by: Claude Code Anthropic Claude Opus 5.5 (fully tested and validated)

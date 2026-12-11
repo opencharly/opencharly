@@ -8,8 +8,8 @@
  * same one `scripts/gh/cli.ts status` and every harness's watcher use; this file adds no
  * logic of its own.
  *
- * WAITING is not this tool's job: arm the watcher (`watch_arm`, or `.pi/watch.items`),
- * whose wake is a user turn. A poll loop here would be a second, unfloored watcher.
+ * Waiting is not this tool's job: the watcher (`watch_arm`) is, over the session's owned set,
+ * and its wake is a user turn. A poll loop here would be a second, unfloored watcher.
  */
 
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";

@@ -15,13 +15,11 @@ startup warnings (`pi --approve`).
 | `settings.json` | The marketplace skill corpus as a pi package (pinned to the corpus tag this tree's `marketplace` submodule records), plus the five project extensions. |
 | `extensions/charly-gates.ts` | The git gates (`pre-commit`/`pre-push`), SOUL + condensed-rule injection, and the `charly_load_skills` / worktree tools. |
 | `extensions/github-pr-status.ts` | `gh_pr_status` — a one-shot read of each PR's state and verdict, through the shared engine. |
-| `extensions/watch.ts` | The wake binding: arms the ONE watcher (`node scripts/gh/cli.ts watch` from `.pi/watch.items`, `scripts/check-bed-watch.sh` for C11 beds) and delivers every event as a user turn. |
-| `watch.items` | The pi GitHub watch list — comment-only, so the watcher is INERT until armed. |
+| `extensions/watch.ts` | The wake binding: arms the ONE watcher (`node scripts/gh/cli.ts watch --owned`, HOP's watch set, `scripts/check-bed-watch.sh` for C11 beds) and delivers every event as a user turn. |
 | `extensions/question.ts` | The `question` tool — asks the project's keeper and BLOCKS for the answer (builtin `ctx.ui.select`/`input`; a headless session gets a clear no-UI result). |
 | `extensions/subagent.ts` | The worker contract: registers `--charly-subagent`/`--charly-agent` and appends `SUBAGENT.md` to every print/json run (or a flagged session). |
 | `SUBAGENT.md` | The headless worker contract (scope, profiles, evidence, no unrequested actions). |
 | `APPEND_SYSTEM.md` | The pi↔rulebook binding (skill addressing, gates, watcher discipline, coordination, plan discipline). |
-| `ledger/` | The config catch-up ledger — **the DIRECTORY is tracked** (via `.gitkeep`) and its **CONTENT is git-ignored**, so a fresh clone has the home but no stale ledger. Same class as the root `plan/` dir. The keeper's directive of 2026-10-07, reversing the earlier tracked-content rule. |
 
 ## Workers (`pi -p`)
 
@@ -44,9 +42,9 @@ JSONL stream, the task and the report stay in `/var/tmp/charly-pi/<slug>/<sessio
 - **`--agent <role>`:** appends `.agents/agents/<role>.md` (frontmatter stripped).
 - **Headless guard:** a print/json run cannot be woken, so `watch.ts` does not auto-arm and
   `watch_arm` refuses. A wait is reported as a blocker.
-- **Footer:** the one writer is `node scripts/gh/cli.ts footer --confidence "<tier>"`; the pi
-  branch in `scripts/gh/lib/coord.ts` reads `PI_SESSION_ID`/`PI_MODEL`, and the wrapper also sets
-  `COORD_*`.
+- **Attribution:** HOP's header fields — `node scripts/gh/cli.ts comment` and `header` write
+  them, the `commit-msg` hook writes a commit's trailers; the pi branch in `scripts/gh/lib/hop.ts`
+  reads `PI_SESSION_ID`/`PI_MODEL`, and the wrapper also sets `COORD_*`.
 
 ## Session worktrees — cheap by construction
 
@@ -112,8 +110,8 @@ The harness-independent watcher tooling is the ONE watcher every harness uses,
 `node scripts/gh/cli.ts watch` (opencharly/opencharly#1140), plus the bed runner
 `scripts/check-bed-watch.sh`. `extensions/watch.ts` is pi's thin
 wake binding: it spawns those scripts and turns each event line into a user turn
-(`pi.sendUserMessage`), because pi has no background-completion notification. GitHub scopes
-are armed from `.pi/watch.items`; an C11 bed is armed with the `watch_arm` tool. See
+(`pi.sendUserMessage`), because pi has no background-completion notification. GitHub is watched
+over the session's owned set, derived at every arm; an C11 bed is armed with the `watch_arm` tool. See
 `APPEND_SYSTEM.md`.
 
 ## The package pin tracks the corpus pin

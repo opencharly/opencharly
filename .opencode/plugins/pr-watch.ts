@@ -5,7 +5,7 @@
  * (opencharly/opencharly#1140), imported in-process. Its contract — the events, the
  * verdict, the wake lines — is stated there. The OpenCode delivery (session capture,
  * `ctx.session.synthetic`) lives in `../lib/watcher-loop.ts`;
- * this plugin is the `pr-watch.items` CONFIG binding over it.
+ * this plugin is the binding that hands it HOP's watch set (HOP.md rule 11).
  *
  * DELIVERY — measured 2026-09-28 against the REAL v2.0.18 binary. The V2 `setup(ctx)`
  * context does NOT carry `client`; the V2 "inject context without starting a turn"
@@ -15,20 +15,23 @@
  * (`ctx.session.hook("prompt", …)`). The 1.x `server(input)` path keeps the documented
  * SDK-client shape (`client.tui.showToast` + `noReply: true`).
  *
- * Config: one item per line in `.opencode/pr-watch.items` (blank lines and `#`
- * comments ignored). Absent or comment-only → the plugin watches nothing (inert).
- * opencode loads plugins ONCE at startup — RESTART after editing.
- * `setup()` starts the loop detached and returns immediately.
+ * WATCH SET — DERIVED, never listed: before every arm the loop derives what this session
+ * owns on GitHub (`scripts/gh/lib/owned.ts` `ownedSet`): every open issue and pull request it
+ * posted a HOP message on, every pull request it authors, every issue those implement. The
+ * session is named by its slug (`COORD_AGENT`, else `.opencode/coord.conf` `agent=`, else the
+ * slug `hop.ts` derives from the live session) and its live session id. Owning nothing, it waits
+ * an interval and derives again. `setup()` starts the loop detached and returns immediately.
  *
  * Defensive: if the session domain is unavailable or a poll fails transiently, the
  * plugin logs/skips and no-ops; opencode keeps running.
  */
-import { DEFAULT_WORKFLOW, parseItem, parseItemsFile, type Item } from "../../scripts/gh/lib/watch.ts";
-import { makeWarn, readText, v2SessionSink, watchLoop } from "../lib/watcher-loop.ts";
-
-// The config-line grammar is the ENGINE's (`parseItemsFile`, over `parseItem`). This plugin
-// owns none of it: a private copy here silently dropped `#issuecomment` URLs the engine
-// accepts (opencharly/opencharly#1308).
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { parseConf } from "../../scripts/gh/lib/hop.ts";
+import { DEFAULT_ORG, openThreads, ownedSet, toItems, type Me } from "../../scripts/gh/lib/owned.ts";
+import { DEFAULT_WORKFLOW, type WatchSet } from "../../scripts/gh/lib/watch.ts";
+import { makeWarn, v2SessionSink, watchLoop } from "../lib/watcher-loop.ts";
+import { sessionAgentSlug } from "./hop.ts";
 
 // The delivered event set is the ENGINE's default — every event — so this plugin names none:
 // a list kept here is the second copy that silently missed every event the engine gained
@@ -62,25 +65,29 @@ export default {
 
 const warn = makeWarn("pr-watch");
 
-/** Parse `.opencode/pr-watch.items` into watch targets (inert when absent/empty). */
-async function loadItems(dir: string): Promise<Item[]> {
-  const file = `${dir}/.opencode/pr-watch.items`;
-  let raw: string;
+/** The slug `.opencode/coord.conf` names, or "". */
+function confAgent(dir: string): string {
   try {
-    raw = await readText(file);
+    return parseConf(readFileSync(join(dir, ".opencode", "coord.conf"), "utf8")).agent ?? "";
   } catch {
-    return []; // no config → watch nothing (inert by default)
+    return "";
   }
-  const items: Item[] = [];
-  for (const line of parseItemsFile(raw)) {
-    const it = parseItem(line);
-    if (!it) {
-      warn(`ignoring malformed item '${line}' (want owner/repo#num)`);
-      continue;
-    }
-    items.push(it);
-  }
-  return items;
+}
+
+/** Who this session is: its slug and its live session id ("" while not yet captured). */
+async function whoAmI(dir: string, sessionID: string): Promise<Me> {
+  const named = process.env.COORD_AGENT || confAgent(dir);
+  return { agent: named || (sessionID ? await sessionAgentSlug(sessionID) : ""), session: sessionID };
+}
+
+/** HOP's watch set of this session, derived from GitHub before every arm (HOP.md rule 11). */
+export function deriveOwned(dir: string, sessionID: () => string): () => Promise<WatchSet> {
+  return async () => {
+    const me = await whoAmI(dir, sessionID());
+    if (!me.agent && !me.session) return { items: [], me: "" };
+    const open = await openThreads(DEFAULT_ORG, me);
+    return { items: toItems(ownedSet(open.threads, me).map((o) => o.key)), me: me.agent };
+  };
 }
 
 // --- V2 binding (measured opencode >= 2.0) ----------------------------------
@@ -88,9 +95,7 @@ async function loadItems(dir: string): Promise<Item[]> {
 async function watchV2(ctx: any, dir: string) {
   const sink = await v2SessionSink(ctx, "PR-watch:", warn);
   if (!sink) return;
-  const items = await loadItems(dir);
-  if (items.length === 0) return;
-  await watchLoop(items, {
+  await watchLoop(deriveOwned(dir, sink.sessionID), {
     wf: WF,
     deliver: sink.deliver,
     warn,
@@ -121,7 +126,5 @@ async function watchV1(client: any, dir: string) {
       /* session list/prompt unavailable — the toast already fired */
     }
   };
-  const items = await loadItems(dir);
-  if (items.length === 0) return;
-  await watchLoop(items, { wf: WF, deliver, warn });
+  await watchLoop(deriveOwned(dir, () => ""), { wf: WF, deliver, warn });
 }

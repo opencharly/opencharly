@@ -48,12 +48,11 @@ Never materialize the whole graph "just in case", and never share a working tree
   each PR's state, head SHA and its verdict class on that head (PASS / BLOCK / INCONCLUSIVE /
   PENDING), read by the shared engine. It is a ONE-SHOT read — to WAIT, arm the watcher
   (below), the pi wake, because pi has no background notification.
-- **Automatic arming.** `extensions/watch.ts` arms the ONE watcher at
-  `session_start` from `.pi/watch.items` and delivers each event as a user turn. The
-  `watch_arm` tool reports what is armed (`action: "status"`), re-reads the items file
-  (`"restart"`), and runs + watches an C11 bed (`"bed"`). A wait therefore needs no
-  hand-polling — but a watcher is only re-armed at the next `session_start` or `restart`,
-  so add a scope to `.pi/watch.items` (or `restart`) when the wait list changes.
+- **Automatic arming.** `extensions/watch.ts` arms the ONE watcher at `session_start` over
+  everything the session owns — HOP's watch set (HOP.md rule 11), derived from GitHub at every
+  arm — and delivers each event as a user turn. The `watch_arm` tool reports what is armed
+  (`action: "status"`), re-derives the set (`"restart"`), and runs + watches an C11 bed
+  (`"bed"`). A wait therefore needs no hand-polling; to watch a thread, post on it.
   **In a print/json one-shot there is no auto-arm and `watch_arm` refuses**: a one-shot run
   cannot be woken, so report the wait as a blocker in your final message.
 - **The ONE watcher.** `node scripts/gh/cli.ts watch` — the implementation every harness
@@ -79,17 +78,18 @@ missing fact — instead of asking in prose and ending the turn. In a non-intera
 (`pi -p`, a child) there is no UI, so the tool returns a clear "no UI" result: then ask in prose
 and stop, never retry it there.
 
-## Coordination (AGENTS.md, "Claim and coordinate")
+## HOP (AGENTS.md, "HOP")
 
-Every PR body, issue and comment you author ends with the two-line session footer written by the
-ONE writer: `node scripts/gh/cli.ts footer --confidence "<tier>"` (`Agent:` FIRST, naming this pi
-session's id; `Assisted-by:` LAST). The pi branch in `scripts/gh/lib/coord.ts` reads
-`PI_SESSION_ID`/`PI_MODEL`, and the worker wrapper also sets `COORD_AGENT`/`COORD_PARENT`/
-`COORD_HARNESS`/`COORD_SESSION`. A coordination comment is posted only with
-`node scripts/gh/cli.ts comment <VERB> <item> [--to <slug>…]`, which writes its one form: the
-verb, `From:`, one `To:` per addressee, the body, the footer. Post only to coordinate — never an
-acknowledgement or a reply to a comment that asks nothing; mark such a comment read with
-`node scripts/gh/cli.ts inbox --read <id>`. The watcher supplies the wake.
+Every message on an issue or a pull request is a HOP message (HOP.md), posted only with
+`node scripts/gh/cli.ts comment <VERB> <item> [--to <slug>…]`, which writes its header — `From:`,
+one `To:` per addressee, `Harness:`, `Session:`, `Model:`, `Confidence:` — and refuses a message
+HOP would ignore. A description you author ends with the trailer block
+(`node scripts/gh/cli.ts header --trailers --confidence "<tier>"`); a commit carries the same
+trailers, written by the `commit-msg` hook from your `Confidence:`. The pi branch in
+`scripts/gh/lib/hop.ts` reads `PI_SESSION_ID`/`PI_MODEL`, and the worker wrapper also sets
+`COORD_AGENT`/`COORD_PARENT`/`COORD_HARNESS`/`COORD_SESSION`. Answer every `ASK`, `BLOCK` and
+`RELEASE` addressed to you, and post nothing else unasked — no acknowledgements, no progress.
+The watcher supplies the wake.
 
 ## Workers (`pi -p`)
 
@@ -108,12 +108,11 @@ in the same flow when the request unambiguously authorizes it ("plan and execute
 
 ## Context economy
 
-Keep the main context small: track multi-step state in a durable ledger (reconcile on
-interruption, never reset), delegate heavy, long, or noisy work to a background child, and
-never re-read a durable artifact once per turn. pi has no todo primitive: the ledger is the
-shared file ledger, `node scripts/gh/cli.ts ledger read | add "<text>" [--item <item>] | done <id> |
-reconcile --agent <slug>`, and `reconcile` adds every item the session owns on GitHub. With
-`COORD_AGENT=<slug>` set, the watcher covers that owned set by itself.
+Keep the main context small: the issue's thread carries the work's state (HOP.md rule 1) —
+read it on interruption with `node scripts/gh/cli.ts session start --agent <slug>`, never
+reset — delegate heavy, long, or noisy work to a background child, and never re-read a durable
+artifact once per turn. With `COORD_AGENT=<slug>` set, the watcher covers the owned set by
+itself.
 
 ## Project trust
 

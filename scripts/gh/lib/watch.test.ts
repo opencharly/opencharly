@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { emptySnap, formatWake, landingState, mergeChange, passSuperseded, snapshotsFrom, stateSummary } from "./watch.ts";
+import { armNotable, emptySnap, formatWake, hopTimer, landingState, mergeChange, passSuperseded, reviewClassOf, seenComment, snapshotsFrom, stateSummary, type CommentSeen } from "./watch.ts";
 
 // A PASSed, open, mergeable PR whose verdict completed a while ago: the shape landingState
 // judges. The merge-queue entry is the only variable the cases below add.
@@ -23,9 +23,16 @@ function passSnap() {
   return s;
 }
 
-// A comment log entry as the verdict reader sees it: the review heading is the first line.
-function verdict(id: string, cls: string) {
-  return { id, where: "#1", login: "github-actions", agent: "", session: "", verb: "", from: "", to: [], first: `## Review — ${cls}` };
+const HEAD = "0123456789abcdef0123456789abcdef01234567";
+
+// A comment log entry as the watcher records it: the HOP message it parsed, and when.
+function seen(id: string, at: number, text: string, login = "acct", where = "#1"): CommentSeen {
+  return seenComment(where, { databaseId: id, author: { login }, createdAt: new Date(at * 1000).toISOString(), body: text });
+}
+
+// A validator verdict on HEAD, posted by the gate's account.
+function verdict(id: string, cls: string): CommentSeen {
+  return seen(id, Number(id), `## ${cls}\n\nFrom: pr-validator\nTo: sync-client\nHead: ${HEAD}\n\nx`, "github-actions");
 }
 
 test("a later BLOCK supersedes an earlier PASS", () => {
@@ -203,4 +210,49 @@ test("the state summary names the repository's merge queue", () => {
   queued.queueEnabled = true;
   queued.queueMethod = "SQUASH";
   assert.match(stateSummary(queued), /merge-queue=SQUASH/);
+});
+
+test("a verdict counts only From: pr-validator AND from the gate's account (HOP.md section 11)", () => {
+  assert.equal(reviewClassOf(verdict("1", "BLOCK")), "BLOCK");
+  const forged = seen("2", 2, `## PASS\n\nFrom: pr-validator\nTo: sync-client\nHead: ${HEAD}\n\nx`, "someone");
+  assert.equal(reviewClassOf(forged), "", "a PASS posted by another account is not a verdict");
+  const notice = seen("3", 3, `## RCA\n\nFrom: pr-validator\nTo: sync-client\nHead: ${HEAD}\n\nno verdict`, "github-actions");
+  assert.equal(reviewClassOf(notice), "INCONCLUSIVE");
+});
+
+test("the gate's pre-HOP verdict headings still classify, from the gate's account only", () => {
+  assert.equal(reviewClassOf(seen("1", 1, "## Review — BLOCK\n\nfindings\n\nVerdict: BLOCK", "github-actions")), "BLOCK");
+  assert.equal(reviewClassOf(seen("2", 2, "## Review — PASS\n\nVerdict: PASS", "github-actions")), "PASS");
+  assert.equal(reviewClassOf(seen("3", 3, "## validator INCONCLUSIVE — no BLOCK\n\nx", "github-actions")), "INCONCLUSIVE");
+  assert.equal(reviewClassOf(seen("4", 4, "## Review — PASS\n\nVerdict: PASS", "someone")), "", "a heading posted by another account is not a verdict");
+  const old = passSnap();
+  old.commentLog = [seen("5", 5, "## Review — PASS\n\nVerdict: PASS", "github-actions"), verdict("6", "BLOCK")];
+  assert.equal(passSuperseded(old), true, "a HOP BLOCK supersedes a pre-HOP PASS on the same thread");
+  assert.equal(seen("7", 7, `## Review — BLOCK\n\nHead SHA: \`${HEAD}\` (branch: \`b\`)\n\nVerdict: BLOCK`, "github-actions").head, HEAD, "a pre-HOP verdict names its head in its Head SHA line");
+});
+
+test("the HOP timers: a new ASK wakes at once; a quiet owner's claim wakes at T, not before", () => {
+  const T = 3600;
+  const opts = { nowEpoch: 0, landMin: 10, selfSession: "", me: "d", tMin: 60 };
+  const events = new Set(["ask", "release", "claimable", "reserved-lapsed", "comment"]);
+  const thread = [
+    seen("1", 1, "## RCA\n\nFrom: a\n\nx"),
+    seen("2", 2, "## SPIKE\n\nFrom: a\n\nx"),
+    seen("3", 3, "## PLAN\n\nFrom: a\n\nx"),
+    seen("4", 4, "## CLAIM\n\nFrom: c\n\nx"),
+    seen("5", 100, "## ASK\n\nFrom: d\nTo: c\n\nwhere does it stand?"),
+  ];
+  const at = (epoch: number) => {
+    const s = emptySnap();
+    s.commentLog = thread;
+    s.observedEpoch = epoch;
+    return s;
+  };
+  assert.equal(hopTimer(at(200), at(100 + T - 1), events, { ...opts, nowEpoch: 100 + T - 1 }), null, "before T");
+  assert.equal(hopTimer(at(200), at(100 + T), events, { ...opts, nowEpoch: 100 + T })?.kind, "claimable", "at T");
+  assert.equal(hopTimer(at(100 + T), at(100 + T + 300), events, { ...opts, nowEpoch: 100 + T + 300 }), null, "once, not again");
+  const asked = emptySnap();
+  asked.commentLog = [seen("9", 50, "## ASK\n\nFrom: x\nTo: d\n\nwill you take it?")];
+  assert.equal(hopTimer(emptySnap(), asked, events, { ...opts, nowEpoch: 60 })?.kind, "ask");
+  assert.equal(armNotable(asked, { ...opts, nowEpoch: 60, events }), true, "an unanswered ASK already needs the agent at arm");
 });

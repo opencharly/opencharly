@@ -8,13 +8,13 @@
 #   - targets `main` directly (main advances ONLY via an agent-validated PR
 #     merge). A bare `git push` with no refspec is left to the server-side
 #     branch protection, the authoritative block.
-#   - would update work while a comment addressed `To:` this session on what it
-#     owns is not handled (project rulebook, "Before every update push: read
-#     everything, fix everything"): the comments are listed and the push waits
-#     until each is answered or, when it asks nothing, marked read
-#     (`inbox --read`). A comment addressed to nobody never holds a push. It
-#     applies where the umbrella's GitHub toolset is present and the session is
-#     known; GitHub being unreachable never blocks a push.
+#   - would update work while an ASK, a BLOCK or a RELEASE addressed `To:` this
+#     session is unanswered (HOP.md rules 10 and 13; project rulebook, "Before
+#     every update push: read everything, fix everything"): they are listed and
+#     the push waits until each is answered. A message addressed to nobody, and
+#     any other verb, never holds a push. It applies where the umbrella's GitHub
+#     toolset is present and the session is known; GitHub being unreachable never
+#     blocks a push.
 #   Local `git commit --amend` is NOT gated — amending a branch is a normal
 #   authoring action, legal until the branch's first push. What IS gated is the
 #   FORCE-PUSH a later amend would need to deliver, forbidden on every branch
@@ -93,7 +93,7 @@ for globs, args in invocations:
 
 
 def unhandled():
-    """The comments addressed to this session that it has not handled, or "" when none, unknown or unreadable."""
+    """The ASKs, BLOCKs and RELEASEs addressed to this session it has not answered, or "" when none, unknown or unreadable."""
     root = os.environ.get("CLAUDE_PROJECT_DIR") or ""
     if not root:
         top = subprocess.run(["git", "rev-parse", "--show-toplevel"], capture_output=True, text=True)
@@ -102,22 +102,23 @@ def unhandled():
     session = event.get("session_id") or ""
     if not root or not os.path.isfile(cli) or not (session or os.environ.get("COORD_AGENT")):
         return ""
-    args = ["node", cli, "inbox"] + (["--session", session] if session else [])
+    args = ["node", cli, "due", "--json"] + (["--session", session] if session else [])
     try:
         res = subprocess.run(args, capture_output=True, text=True, timeout=25)
+        dues = json.loads(res.stdout).get("dues", []) if res.returncode == 0 else []
     except Exception:
         return ""
-    # 1 = unhandled addressed comments; anything else (clean, GitHub unreachable, a usage error) lets the push through.
-    return res.stdout.strip() if res.returncode == 1 else ""
+    # Only what HOP says must be answered holds a push; GitHub unreachable or a usage error lets it through.
+    owed = [d for d in dues if d.get("kind") in ("ask", "block", "release")]
+    return "\n".join(f"{d['kind'].upper()}  {d['key']}  {d['what']}" for d in owed)
 
 
 if invocations:
     unread = unhandled()
     if unread:
-        block("comments addressed to this session are not handled — read each in full; answer on its "
-              "thread only what asks something of you, and mark the rest read "
-              "(node scripts/gh/cli.ts inbox --read <id>…) before pushing "
-              "(project rulebook, \"Before every update push\"):\n" + unread)
+        block("messages addressed to this session are unanswered — read each thread in full and answer "
+              "each with ANSWER, or the verb it calls for (node scripts/gh/cli.ts comment …), before pushing "
+              "(HOP.md rules 10 and 13; project rulebook, \"Before every update push\"):\n" + unread)
 
 sys.exit(0)
 PY
