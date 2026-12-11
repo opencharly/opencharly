@@ -18,7 +18,11 @@ nothing has proven — a composition at its latest versions, a new mechanism, "t
 2. **Every plausible candidate is spiked** — the obvious fix, the structural fix, the fix at the
    producer, the fix at the consumer, the mechanism a sibling already uses. A candidate that is itself a
    workaround (a sleep, a retry, a serialization) is not plausible: C5 excludes it. A round
-   of one is legal only when the body says why no other candidate exists.
+   of one is legal only when the body says why no other candidate exists. **Each spike tries
+   something different**: another candidate, or the same one on a changed instrument. The same
+   candidate on the same instrument gives the same outcome, so running it again decides nothing
+   and is never posted as a `SPIKE`; a result you doubt is settled by proving the instrument
+   could observe (procedure, step 4), not by repeating it.
 3. **On the real instrument**: a live `disposable: true` bed, or the real generator, emitted
    artifact or engine where the behaviour lives. A doc or a code reading is not a spike; when
    the failure is environmental — egress, a proxy, a toolchain, a cache — a local mock is a
@@ -112,6 +116,7 @@ the text names failing as written and running as corrected.
 |---|---|---|
 | "The fix is obvious, no need to spike" | One candidate | It costs one spike-equivalent: write the failing test |
 | Only the candidate you prefer was spiked | The round is incomplete | Spike every plausible one |
+| A candidate is run again, unchanged, in the hope of another outcome | A repeat posed as a spike | Change the candidate or the instrument; if neither can change, spike the next candidate or redo the RCA |
 | No candidate works | The cause is wrong | Redo the RCA from its failure signatures |
 | Two repos' gates are each red only through the other's tag | A mutual import cycle, presented as an exemption | Spike each side against the other's BRANCH ref in a throwaway checkout: the carriers that fall name the ordered pair and prove the fix; then break the cycle (see `/charly-internals:cutover-policy`) — a red gate is never landed by attribution |
 | The spike passed, so its code is being committed | Spike code is shipping | Discard it; implement fresh; C11 still runs |
