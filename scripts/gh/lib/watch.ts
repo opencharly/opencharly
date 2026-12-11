@@ -867,7 +867,7 @@ export async function waitForReset(
   const left = err.resetAt - Math.floor(Date.now() / 1000);
   if (err.resetAt <= 0 || left > MAX_RESET_WAIT_S) return false;
   const waitS = Math.max(0, left) + RESET_MARGIN_S;
-  notice?.(`RATE-LIMITED  ${err.kind} — waiting ${waitS}s for the reset at ${new Date(err.resetAt * 1000).toISOString()}; the watch stays armed`);
+  notice?.(`RATE-LIMITED  ${err.kind} — waiting ${waitS}s for the reset at ${new Date(err.resetAt * 1000).toISOString()}; the watch stays armed  ${err.message}`);
   await sleepAbortable(waitS * 1000, signal);
   return !signal?.aborted;
 }

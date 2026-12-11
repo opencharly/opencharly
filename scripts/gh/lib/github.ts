@@ -9,9 +9,10 @@
  * `<REST>/graphql`. `GITHUB_API_URL` overrides the base (GitHub Enterprise, tests).
  *
  * RATE LIMITS — ONE policy, used by every caller:
- *   * a REST 403 whose quota header reads 0, any 429, a GraphQL `RATE_LIMITED` error, or
- *     an error message about a rate limit throws `RateLimitedError`. It is never retried
- *     as "no event": the CLI exits 7 and the in-process callers surface it;
+ *   * any 429, a 403 that carries `retry-after`, reads a quota of 0 or names a rate limit, a
+ *     GraphQL `RATE_LIMITED` error, or an error message about a rate limit throws
+ *     `RateLimitedError`, naming the limit, resource and quota GitHub reported. It is never
+ *     retried as "no event": the CLI exits 7 and the in-process callers surface it;
  *   * the remaining quota is read from each response's own `x-ratelimit-remaining`
  *     header (free, no extra call). Below `RATE_FLOOR` the watch backs off by
  *     `BACKOFF_FACTOR`, capped at `MAX_BACKOFF_S`.
@@ -115,8 +116,26 @@ export interface GhOptions {
   signal?: AbortSignal;
 }
 
-function rateLimitedStatus(res: Response): boolean {
-  return res.status === 429 || (res.status === 403 && headerRemaining(res) === 0);
+/** Whether a response refuses for a rate limit, primary or secondary. */
+async function refusedForRate(res: Response): Promise<boolean> {
+  if (res.status === 429) return true;
+  if (res.status !== 403) return false;
+  return headerRemaining(res) === 0 || res.headers.has("retry-after") || /rate limit/i.test(await res.clone().text());
+}
+
+/**
+ * The error of a rate limit. It waits for what GitHub says: `retry-after`, else the quota's
+ * reset; a secondary limit with quota left and neither waits the documented minute.
+ */
+function rateLimited(kind: "rest" | "graphql", res: Response, why: string, secondary = false): RateLimitedError {
+  const now = Math.floor(Date.now() / 1000);
+  const resetAt = res.headers.has("retry-after")
+    ? now + Number(res.headers.get("retry-after"))
+    : secondary && headerRemaining(res) !== 0
+      ? now + 60
+      : headerEpoch(res);
+  const h = (name: string) => res.headers.get(`x-ratelimit-${name}`) ?? "?";
+  return new RateLimitedError(kind, resetAt, `${why} (resource=${h("resource")} remaining=${h("remaining")}/${h("limit")})`);
 }
 
 /** Perform one REST request, returning the raw `Response` (2xx only). */
@@ -135,9 +154,7 @@ export async function ghFetch(path: string, opts: GhOptions = {}): Promise<Respo
     if (opts.signal?.aborted) throw err;
     throw new GhError(0, `network error: ${err?.message ?? String(err)}`);
   }
-  if (rateLimitedStatus(res)) {
-    throw new RateLimitedError("rest", headerEpoch(res), `REST ${res.status} — rate limited`);
-  }
+  if (await refusedForRate(res)) throw rateLimited("rest", res, `REST ${res.status}`, res.status === 403);
   if (!res.ok) {
     const text = await res.text().catch(() => "");
     throw new GhError(res.status, `${opts.method ?? "GET"} ${path} → ${res.status} ${text.slice(0, 300)}`);
@@ -171,15 +188,14 @@ export async function ghGraphql(
     throw new GhError(0, `network error: ${err?.message ?? String(err)}`);
   }
   const rate: RateInfo = { remaining: headerRemaining(res), resetAt: headerEpoch(res) };
-  if (rateLimitedStatus(res)) {
-    throw new RateLimitedError("rest", rate.resetAt, `GraphQL HTTP ${res.status} — rate limited`);
-  }
+  if (await refusedForRate(res)) throw rateLimited("graphql", res, `GraphQL HTTP ${res.status}`, res.status === 403);
   const body: any = await res.json().catch(() => ({}));
   const errors: any[] = Array.isArray(body?.errors) ? body.errors : [];
   for (const e of errors) {
     const type = String(e?.type ?? e?.extensions?.code ?? "");
     if (type === "RATE_LIMITED" || /rate limit/i.test(String(e?.message ?? ""))) {
-      throw new RateLimitedError("graphql", rate.resetAt, `GraphQL RATE_LIMITED: ${e?.message ?? ""}`);
+      const message = String(e?.message ?? "");
+      throw rateLimited("graphql", res, `GraphQL RATE_LIMITED: ${message}`, /secondary rate limit/i.test(message));
     }
   }
   if (!body?.data) {
@@ -192,5 +208,5 @@ export async function ghGraphql(
 /** Human-readable rate-limit message (used verbatim by every caller). */
 export function rateLimitMessage(e: RateLimitedError): string {
   const when = e.resetAt > 0 ? ` resets at ${new Date(e.resetAt * 1000).toISOString()}` : "";
-  return `RATE-LIMITED (${e.kind}) — GitHub API rate limit hit.${when} No retry (fail hard).`;
+  return `RATE-LIMITED (${e.kind}) — ${e.message}.${when} No retry (fail hard).`;
 }
