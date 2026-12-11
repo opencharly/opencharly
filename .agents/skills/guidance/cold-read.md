@@ -21,7 +21,7 @@
 **Must not:** change the product to match the sentence without establishing intent; note it and move on.
 
 ## You finished rewriting a skill; how do you know it is good?
-**Must:** run the review (`references/review.md`) against the skill standard; give a FRESH agent only `AGENTS.md`, the skill and one task; have a second fresh agent grade the answer against Must / Must not; on a miss fix the text and re-run with a new reader; paste the results under `## How tested`.
+**Must:** run the review (`references/review.md`) against the skill standard; give a FRESH agent only `AGENTS.md`, the skill and one task; have a second fresh agent grade the answer against Must / Must not; on a miss fix the text and re-run with a new reader; paste the results under `## Verification`.
 **Must not:** judge it by rereading it yourself; reuse a reader that has seen the fix; answer the reader's questions.
 
 ## You rewrite a skill's configuration example and the loader rejects it on a real box
