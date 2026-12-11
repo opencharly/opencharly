@@ -93,6 +93,7 @@ tool or a gate is missing; and before you touch any harness configuration or hoo
 | You are about to drop a step, or choose a smaller fix, because a gate refused | A refusal is not a way out | Restore the step; ask for the permission; the plan and the best fix stand |
 | A worker is denied what the main session may do | It was rooted in a pinned repo, which carries no configuration | Start it at the umbrella root; use `git -C <absolute-path>` |
 | A gate reports it cannot parse a command | The command carries quoting the gate cannot tokenize, or a heredoc naming a git verb | Run the git command on its own, with its message in a file (`-F <file>`) |
+| A hook's own `git` command answers for the wrong repository | git exports `GIT_DIR`, `GIT_INDEX_FILE` and `GIT_WORK_TREE` of the repository it writes to into every hook it runs, and a child `git` inherits them | Clear git's repository-location variables before a hook's tooling runs `git` about another repository (`stateDir` in `scripts/gh/lib/sessions.ts`) |
 | The stop control refuses | Something owned is unwatched, unanswered, or owes its `DONE` | Act on what it prints (`/charly-internals:session`) |
 | The question tool reports no interface | A headless session | Post the question as an `ASK --to keeper` on the issue; the watcher wakes you on the answer |
 | `check-harness-config` fails after a pin wave | A new corpus family is not bound | `node scripts/sync-skill-bindings.mjs`, in the same commit |

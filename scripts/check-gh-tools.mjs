@@ -74,13 +74,17 @@ if (argv.includes("--self-test")) {
     "scripts/gh/lib/hop.test.ts",
     "scripts/gh/lib/watch.test.ts",
     "scripts/gh/lib/lock.test.ts",
+    "scripts/gh/lib/sessions.test.ts",
   ];
   const original = new Map(files.map((p) => [p, readFileSync(join(root, p), "utf8")]));
   const W = "scripts/gh/lib/watch.ts";
   const H = "scripts/gh/lib/hop.ts";
   const O = "scripts/gh/lib/owned.ts";
   const CLI = "scripts/gh/cli.ts";
+  const SE = "scripts/gh/lib/sessions.ts";
   const mutations = [
+    // the session records
+    ["a hook's GIT_DIR moves the session records", SE, (s) => s.replace(", env: gitEnv }).trim();", " }).trim();")],
     // the watcher
     ["a re-run is invisible (#628)", W, (s) => s.replace("if (cur.checkRunId !== seed.checkRunId) return true;", "")],
     ["the floor is clamped, not refused", W, (s) => s.replace("throw new UsageError(`interval ${n}s is below", "return POLL_FLOOR; throw new UsageError(`interval ${n}s is below")],

@@ -23,14 +23,20 @@ import type { Recorded } from "./hop.ts";
 /** Where this toolset lives: its clone holds the records, whatever directory a command runs from. */
 const TOOLSET_DIR = dirname(fileURLToPath(import.meta.url));
 
+/** The variables by which git names a repository other than the one at the working directory. */
+const GIT_LOCATION_VARS = ["GIT_DIR", "GIT_COMMON_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_PREFIX", "GIT_OBJECT_DIRECTORY"];
+
 /**
  * The state directory: `GH_STATE_DIR`, else `<git common dir>/charly-hop` of the clone that
- * holds this toolset. It is never taken from the working directory: a command run from another
- * repository's worktree or a submodule reaches the same records as one run at the umbrella root.
+ * holds this toolset. It is never taken from the working directory or from the repository git
+ * names in the environment: a command run from another repository's worktree or a submodule —
+ * and the `commit-msg` hook, to which git exports `GIT_DIR` of the repository being committed
+ * to — reaches the same records as one run at the umbrella root.
  */
 export function stateDir(cwd: string = TOOLSET_DIR, env: Record<string, string | undefined> = process.env): string {
   if (env.GH_STATE_DIR) return env.GH_STATE_DIR;
-  const common = execFileSync("git", ["rev-parse", "--path-format=absolute", "--git-common-dir"], { cwd, encoding: "utf8" }).trim();
+  const gitEnv = Object.fromEntries(Object.entries(env).filter(([k]) => !GIT_LOCATION_VARS.includes(k)));
+  const common = execFileSync("git", ["rev-parse", "--path-format=absolute", "--git-common-dir"], { cwd, encoding: "utf8", env: gitEnv }).trim();
   return join(common, "charly-hop");
 }
 
