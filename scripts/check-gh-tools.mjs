@@ -714,7 +714,7 @@ try {
     labels: { nodes: (o.labels ?? []).map((name) => ({ name })) },
     comments: { nodes: o.comments ?? [] },
     ...(type === "Issue" ? { closedByPullRequestsReferences: { nodes: o.landed ? [{ merged: true }] : [] } } : {}),
-    ...(type === "PullRequest" ? { headRef: o.headRef ? { name: o.headRef } : null, closingIssuesReferences: { nodes: o.closes ?? [] } } : {}),
+    ...(type === "PullRequest" ? { headRefOid: o.headOid ?? H1, headRef: o.headRef ? { name: o.headRef, target: { oid: o.refOid ?? H1 } } : null, closingIssuesReferences: { nodes: o.closes ?? [] } } : {}),
   });
   const planned = [cm(1, msg("RCA", "a")), cm(2, msg("SPIKE", "a")), cm(3, msg("PLAN", "a"))];
   thread = node("Issue", 1, { comments: [cm(1, msg("RCA", "a"))] });
@@ -780,11 +780,17 @@ try {
   const askedMe = node("Issue", 10, { comments: [...planned, mineClaim, cm(11, msg("ASK", "peer", { to: ["slug-x"], body: "please rebase" }), iso(60))] });
   const myPr = node("PullRequest", 20, { body: "## Issue\nx\n\nFrom: slug-x\nHarness: OpenCode", closes: [node("Issue", 13)], comments: [cm(12, msg("BLOCK", "pr-validator", { to: ["slug-x"], head: H1 }), iso(30), "github-actions")] });
   const peersOnly = node("Issue", 11, { comments: [cm(13, msg("CLAIM", "peer"))] });
-  const open = [askedMe, myPr, peersOnly];
+  // A merged PR's branch NAME can head something newer: the session's slug names its branch, so a
+  // second PR reuses it, or the branch takes commits after the merge. GitHub resolves `headRef` by
+  // name, so only the ref's own commit tells the merged head from what replaced it.
+  const reusingPr = node("PullRequest", 36, { body: "## Issue\nx\n\nFrom: slug-x\nHarness: OpenCode", headRef: "feat/y", headOid: H2, refOid: H2 });
+  const open = [askedMe, myPr, peersOnly, reusingPr];
   const landedIssue = node("Issue", 30, { landed: true, comments: [...planned, cm(14, msg("CLAIM", "slug-x"))] });
   const landedPr = node("PullRequest", 31, { state: "MERGED", merged: true, body: "## Issue\nx\n\n## Filed issues\n- acme/widget#34 filed, not fixed\n\nFrom: slug-x\nHarness: OpenCode", headRef: "feat/x", closes: [landedIssue, node("Issue", 34)] });
   const peersLanded = node("PullRequest", 32, { state: "MERGED", merged: true, body: "## Issue\nx\n\nFrom: peer\nHarness: OpenCode", headRef: "feat/peer", closes: [node("Issue", 33)] });
-  search = (q) => (/is:merged/.test(q) ? [landedPr, peersLanded] : /label:/.test(q) ? [] : open);
+  const reusedLanded = node("PullRequest", 35, { state: "MERGED", merged: true, body: "## Issue\nx\n\nFrom: slug-x\nHarness: OpenCode", headRef: "feat/y", headOid: H1, refOid: H2 });
+  const advancedLanded = node("PullRequest", 37, { state: "MERGED", merged: true, body: "## Issue\nx\n\nFrom: slug-x\nHarness: OpenCode", headRef: "feat/z", headOid: H1, refOid: H2 });
+  search = (q) => (/is:merged/.test(q) ? [landedPr, peersLanded, reusedLanded, advancedLanded] : /label:/.test(q) ? [] : open);
   r = await cli(["due", ...meArgs]);
   expect(
     /^OWNED  acme\/widget#10  posted/m.test(r.out) && /^OWNED  acme\/widget#20  pr/m.test(r.out) && /^OWNED  acme\/widget#13  closes/m.test(r.out) && !/acme\/widget#11/.test(r.out),
@@ -795,6 +801,8 @@ try {
     "due lists what landed work still owes: the DONE, the open issue, the remote branch");
   expect(!/acme\/widget#3[23]/.test(r.out), "due never judges a peer's merged pull request");
   expect(!/acme\/widget#34/.test(r.out), "an issue the merged PR only filed is owed no close, whatever GitHub linked");
+  expect(!/^DUE  BRANCH +acme\/widget#35/m.test(r.out), "due owes no deletion of a merged PR's branch name that now heads an open PR (deleting it would close #36)");
+  expect(!/^DUE  BRANCH +acme\/widget#37/m.test(r.out), "due owes no deletion of a branch that took commits after its PR merged (deleting it would lose them)");
   expect(searches.some((q) => q === 'org:opencharly is:open "slug-x" in:body,comments sort:updated-desc'), "due reads the open threads that name this session");
   r = await cli(["due", "--check", "acme/widget#10", ...meArgs]);
   expect(r.code === 1 && /^UNWATCHED  acme\/widget#20/m.test(r.out), "due --check exits 1 and names an owned item missing from the watch list");

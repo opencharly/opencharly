@@ -74,7 +74,9 @@ export interface Thread {
   comments: ThreadComment[];
   /** A PR: the issues it implements, with their descriptions and threads. */
   closes: Thread[];
-  /** A PR: its head branch, while it still exists on the remote. */
+  /** A PR: its head branch, while the remote branch still holds this PR's head. GitHub resolves
+   * `headRef` by name, so a branch reused by a later PR, or advanced after the merge, is not this
+   * PR's: its ref no longer points at `headRefOid`, and the field is empty. */
   headBranch: string;
   /** An issue: a merged pull request closes it. */
   landed: boolean;
@@ -236,7 +238,7 @@ const THREAD_FIELDS = `
   ... on PullRequest {
     number title body state merged createdAt updatedAt author { login } repository { nameWithOwner }
     labels(first: 30) { nodes { name } }
-    headRef { name }
+    headRefOid headRef { name target { oid } }
     ${COMMENTS}
     closingIssuesReferences(first: 10) { nodes {
       number title body state createdAt updatedAt author { login } repository { nameWithOwner }
@@ -263,7 +265,7 @@ function toThread(n: any, isPr: boolean): Thread {
       createdEpoch: epoch(c?.createdAt),
     })),
     closes: (n?.closingIssuesReferences?.nodes ?? []).map((c: any) => toThread(c, false)),
-    headBranch: String(n?.headRef?.name ?? ""),
+    headBranch: n?.headRef && n.headRef.target?.oid === n.headRefOid ? String(n.headRef.name) : "",
     landed: (n?.closedByPullRequestsReferences?.nodes ?? []).some((r: any) => r?.merged === true),
   };
 }
