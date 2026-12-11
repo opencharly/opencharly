@@ -71,21 +71,19 @@ live proof.
 
 ## Changing what the validator enforces
 
-The validator reads its rulebook from the `AI_REVIEW_PROMPT` org variable; the committed copy is
-`opencharly/action-review`'s `rulebook/rulebook.md`, and the umbrella pins it. A change lands in
-this order:
+The validator's rulebook is `opencharly/action-review`'s `rulebook/rulebook.md`: the gate checks
+that repository out at `vars.REVIEW_CONFIG_REF` (empty means `main`) and its `Load the org
+rulebook` step exports the file as the engine's `AI_REVIEW_PROMPT`, so a merge there is in force
+on the next review. The umbrella pins it. A change lands in this order:
 
-1. The `action-review` PR, with a keeper sign-off (security machinery), merges and is tagged.
-2. `AI_REVIEW_PROMPT` is set to that `rulebook/rulebook.md` as merged, by the keeper or with
-   the keeper's authorization; read the previous value first and keep it for a rollback.
-3. The umbrella's next pin PR (`charly task pins --param MODE=ff --param SCOPE=action-review` →
+1. The `action-review` PR, with a keeper sign-off (security machinery), merges and is tagged; the
+   next review runs with it.
+2. The umbrella's next pin PR (`charly task pins --param MODE=ff --param SCOPE=action-review` →
    `init` → `verify`, landed by PR) moves the `action-review` pin onto it.
 
-Where the variable stands is read, not remembered: compare
-`gh variable get AI_REVIEW_PROMPT --org opencharly` with the pinned
-`action-review/rulebook/rulebook.md`. Equal to the pinned rulebook is current; equal to
-`action-review`'s `main` means step 3 is due; equal to the previous pin's rulebook means step 2
-is due; any other value is a hand edit or a rulebook no merge produced — an anomaly to RCA (C1).
+The keeper serves another revision without a merge by setting `REVIEW_CONFIG_REF` to that branch
+or tag. Which rulebook a review used is read from its run: the load step prints
+`rulebook=runner-config/rulebook/rulebook.md bytes=<n> ref=<commit>`.
 
 The umbrella `AGENTS.md` names every check id of that rulebook in "What the validator checks",
 and every rule section in its coverage table. A change that adds, renames or removes a check id
