@@ -1,8 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { parseMessage } from "./hop.ts";
-import { armNotable, emptySnap, formatWake, hopTimer, landingState, mergeChange, passSuperseded, reviewClassOf, snapshotsFrom, stateSummary, type CommentSeen } from "./watch.ts";
+import { armNotable, emptySnap, formatWake, hopTimer, landingState, mergeChange, passSuperseded, reviewClassOf, seenComment, snapshotsFrom, stateSummary, type CommentSeen } from "./watch.ts";
 
 // A PASSed, open, mergeable PR whose verdict completed a while ago: the shape landingState
 // judges. The merge-queue entry is the only variable the cases below add.
@@ -28,8 +27,7 @@ const HEAD = "0123456789abcdef0123456789abcdef01234567";
 
 // A comment log entry as the watcher records it: the HOP message it parsed, and when.
 function seen(id: string, at: number, text: string, login = "acct", where = "#1"): CommentSeen {
-  const msg = parseMessage(text);
-  return { id, where, login, at, msg, session: msg?.session ?? "", first: "" };
+  return seenComment(where, { databaseId: id, author: { login }, createdAt: new Date(at * 1000).toISOString(), body: text });
 }
 
 // A validator verdict on HEAD, posted by the gate's account.
@@ -220,6 +218,17 @@ test("a verdict counts only From: pr-validator AND from the gate's account (HOP.
   assert.equal(reviewClassOf(forged), "", "a PASS posted by another account is not a verdict");
   const notice = seen("3", 3, `## RCA\n\nFrom: pr-validator\nTo: sync-client\nHead: ${HEAD}\n\nno verdict`, "github-actions");
   assert.equal(reviewClassOf(notice), "INCONCLUSIVE");
+});
+
+test("the gate's pre-HOP verdict headings still classify, from the gate's account only", () => {
+  assert.equal(reviewClassOf(seen("1", 1, "## Review — BLOCK\n\nfindings\n\nVerdict: BLOCK", "github-actions")), "BLOCK");
+  assert.equal(reviewClassOf(seen("2", 2, "## Review — PASS\n\nVerdict: PASS", "github-actions")), "PASS");
+  assert.equal(reviewClassOf(seen("3", 3, "## validator INCONCLUSIVE — no BLOCK\n\nx", "github-actions")), "INCONCLUSIVE");
+  assert.equal(reviewClassOf(seen("4", 4, "## Review — PASS\n\nVerdict: PASS", "someone")), "", "a heading posted by another account is not a verdict");
+  const old = passSnap();
+  old.commentLog = [seen("5", 5, "## Review — PASS\n\nVerdict: PASS", "github-actions"), verdict("6", "BLOCK")];
+  assert.equal(passSuperseded(old), true, "a HOP BLOCK supersedes a pre-HOP PASS on the same thread");
+  assert.equal(seen("7", 7, `## Review — BLOCK\n\nHead SHA: \`${HEAD}\` (branch: \`b\`)\n\nVerdict: BLOCK`, "github-actions").head, HEAD, "a pre-HOP verdict names its head in its Head SHA line");
 });
 
 test("the HOP timers: a new ASK wakes at once; a quiet owner's claim wakes at T, not before", () => {

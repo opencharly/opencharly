@@ -174,6 +174,8 @@ export interface CommentSeen {
   session: string;
   /** The first line of the message's body (the first line, for any other comment). */
   first: string;
+  /** The commit a verdict names: its `Head:` field, or the gate's pre-HOP `Head SHA:` line. */
+  head: string;
 }
 
 /** The observed state of one item at one poll. */
@@ -253,13 +255,28 @@ export function firstNonBlankLine(body: unknown): string {
 
 /**
  * The class a validator message carries: `PASS` or `BLOCK` for a verdict, `INCONCLUSIVE` for
- * the gate's `RCA` notice that no verdict was produced; "" for anything else. Only a message
- * `From: pr-validator` posted by the gate's account counts (HOP.md section 11).
+ * the gate's `RCA` notice that no verdict was produced; "" for anything else. Only a comment
+ * posted by the gate's account counts (HOP.md section 11). The gate's engine writes HOP's
+ * `## PASS|BLOCK` from `pr-validator`; a verdict it wrote before that, `## Review — PASS|BLOCK`
+ * or `## validator INCONCLUSIVE`, still classifies, so a thread reads whole across the engine's
+ * release.
  */
 export function reviewClassOf(c: CommentSeen): string {
-  if (!c.msg || c.msg.from !== VALIDATOR || !c.login.startsWith(VALIDATOR_AUTHOR)) return "";
+  if (!c.login.startsWith(VALIDATOR_AUTHOR)) return "";
+  if (!c.msg) return gateHeadingClass(c.first);
+  if (c.msg.from !== VALIDATOR) return "";
   if (c.msg.verb === "PASS" || c.msg.verb === "BLOCK") return c.msg.verb;
   return c.msg.verb === "RCA" ? "INCONCLUSIVE" : "";
+}
+
+/**
+ * The class of the gate's pre-HOP verdict heading. The INCONCLUSIVE heading mentions BLOCK in
+ * prose, so it is matched first.
+ */
+function gateHeadingClass(first: string): string {
+  if (/^#{1,6}\s*validator\s+INCONCLUSIVE\b/i.test(first)) return "INCONCLUSIVE";
+  const m = /^#{1,6}\s*Review\b[^A-Za-z0-9]{0,4}(BLOCK|PASS)\b/i.exec(first);
+  return m ? m[1].toUpperCase() : "";
 }
 
 /**
@@ -280,7 +297,7 @@ export const SUPERSEDED_PASS_NOTE =
 const PASSING_CONCLUSIONS = new Set(["success", "neutral", "skipped"]);
 
 /** A comment as an observation records it: where, who, when, and its HOP message. */
-function seenComment(where: string, c: any): CommentSeen {
+export function seenComment(where: string, c: any): CommentSeen {
   const body = String(c?.body ?? "");
   const msg = parseMessage(body);
   return {
@@ -291,6 +308,7 @@ function seenComment(where: string, c: any): CommentSeen {
     msg,
     session: msg?.session ?? "",
     first: msg ? firstBodyLine(msg) : firstNonBlankLine(body),
+    head: msg?.head ?? (/^Head SHA: `([0-9a-f]{40})`/m.exec(body)?.[1] ?? ""),
   };
 }
 
@@ -444,7 +462,7 @@ export function snapshotsFrom(items: Item[], data: Record<string, any>, opts: Ob
       // The validator's message for THIS head: the newest one naming it in its Head: field.
       for (const c of [...s.commentLog].reverse()) {
         const cls = reviewClassOf(c);
-        if (!cls || (s.headOid && c.msg?.head !== s.headOid)) continue;
+        if (!cls || (s.headOid && c.head !== s.headOid)) continue;
         s.reviewClass = cls;
         break;
       }
