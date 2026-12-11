@@ -83,6 +83,9 @@ if (argv.includes("--self-test")) {
   const CLI = "scripts/gh/cli.ts";
   const SE = "scripts/gh/lib/sessions.ts";
   const mutations = [
+    ["a retry-after is not read", "scripts/gh/lib/github.ts", (s) => s.replace('res.headers.has("retry-after")\n    ? now', 'false\n    ? now')],
+    ["a refused GraphQL request is named rest", "scripts/gh/lib/github.ts", (s) => s.replace('throw rateLimited("graphql", res, `GraphQL HTTP', 'throw rateLimited("rest", res, `GraphQL HTTP')],
+    ["a filed issue owes a close", "scripts/gh/lib/owned.ts", (s) => s.replace("if (filed.has(issue.key)) continue;", "")],
     ["the thread search asks for 100 a page again", "scripts/gh/lib/owned.ts", (s) => s.replace("export const PAGE_SIZE = 25;", "export const PAGE_SIZE = 100;")],
     ["the thread search selects assignees again", "scripts/gh/lib/owned.ts", (s) => s.replace("labels(first: 30) { nodes { name } }", "assignees(first: 10) { nodes { login } } labels(first: 30) { nodes { name } }")],
     ["a missing token sends anonymous requests", "scripts/gh/lib/github.ts", (s) => s.replace("if (!cachedToken) throw", "if (false) throw")],
@@ -430,6 +433,7 @@ const server = createServer((req, res) => {
         searches.push(gql.variables.q);
         searchQueries.push(gql.query);
         const nodes = search(gql.variables.q, gql.variables.after);
+        if (nodes.http) return json(nodes.body ?? {}, nodes.http, nodes.headers ?? {});
         return json({ data: { search: { issueCount: nodes.total ?? nodes.length, pageInfo: { hasNextPage: !!nodes.more, endCursor: nodes.more ? "next" : null }, nodes } } });
       }
       const s = scenario(++gqlCalls);
@@ -635,6 +639,13 @@ try {
       : { merged: true };
   r = await cli(watch("--events", "merged,closed", "acme/widget#1"));
   expect(r.code === 0 && /^MERGED   acme\/widget#1/.test(r.out) && /RATE-LIMITED  \S+ — waiting \d+s for the reset/.test(r.err), "a rate limit with a named reset within the hour is waited out, armed");
+  gqlCalls = 0;
+  scenario = (n) => (n === 1 ? { http: 403, body: { message: "You have exceeded a secondary rate limit." }, headers: { "retry-after": "1" } } : { merged: true });
+  r = await cli(watch("--events", "merged,closed", "acme/widget#1"));
+  expect(r.code === 0 && /^MERGED   acme\/widget#1/.test(r.out), "a secondary limit with quota left is waited out for its retry-after");
+  scenario = () => ({ http: 403, body: { message: "rate limit" }, headers: { "x-ratelimit-remaining": "0", "x-ratelimit-resource": "graphql" } });
+  r = await cli(watch("acme/widget#1"));
+  expect(r.code === 7 && /RATE-LIMITED \(graphql\).*resource=graphql remaining=0/.test(r.err), "a refused GraphQL request names its limit, resource and quota");
   scenario = () => ({ http: 500, body: { errors: [{ message: "boom" }] } });
   r = await cli(watch("acme/widget#1"));
   expect(r.code === 8 && /the initial poll failed/.test(r.err), "a failed initial poll exits 8");
@@ -763,7 +774,7 @@ try {
   const peersOnly = node("Issue", 11, { comments: [cm(13, msg("CLAIM", "peer"))] });
   const open = [askedMe, myPr, peersOnly];
   const landedIssue = node("Issue", 30, { landed: true, comments: [...planned, cm(14, msg("CLAIM", "slug-x"))] });
-  const landedPr = node("PullRequest", 31, { state: "MERGED", merged: true, body: "## Issue\nx\n\nFrom: slug-x\nHarness: OpenCode", headRef: "feat/x", closes: [landedIssue] });
+  const landedPr = node("PullRequest", 31, { state: "MERGED", merged: true, body: "## Issue\nx\n\n## Filed issues\n- acme/widget#34 filed, not fixed\n\nFrom: slug-x\nHarness: OpenCode", headRef: "feat/x", closes: [landedIssue, node("Issue", 34)] });
   const peersLanded = node("PullRequest", 32, { state: "MERGED", merged: true, body: "## Issue\nx\n\nFrom: peer\nHarness: OpenCode", headRef: "feat/peer", closes: [node("Issue", 33)] });
   search = (q) => (/is:merged/.test(q) ? [landedPr, peersLanded] : /label:/.test(q) ? [] : open);
   r = await cli(["due", ...meArgs]);
@@ -775,6 +786,7 @@ try {
   expect(/^DUE  DONE +acme\/widget#30  post DONE/m.test(r.out) && /^DUE  CLOSE +acme\/widget#30/m.test(r.out) && /^DUE  BRANCH +acme\/widget#31  delete the remote branch feat\/x/m.test(r.out),
     "due lists what landed work still owes: the DONE, the open issue, the remote branch");
   expect(!/acme\/widget#3[23]/.test(r.out), "due never judges a peer's merged pull request");
+  expect(!/acme\/widget#34/.test(r.out), "an issue the merged PR only filed is owed no close, whatever GitHub linked");
   expect(searches.some((q) => q === 'org:opencharly is:open "slug-x" in:body,comments sort:updated-desc'), "due reads the open threads that name this session");
   r = await cli(["due", "--check", "acme/widget#10", ...meArgs]);
   expect(r.code === 1 && /^UNWATCHED  acme\/widget#20/m.test(r.out), "due --check exits 1 and names an owned item missing from the watch list");
@@ -943,6 +955,15 @@ try {
   // GitHub prices a query by the page sizes it asks for, so the search's shape is its cost.
   expect(searchQueries.length > 0 && searchQueries.every((q) => /type: ISSUE, first: 25,/.test(q) && !/assignees/.test(q)),
     "every thread search asks for 25 threads a page and selects no assignees");
+
+  // The lock comes before the owned-set read, so a re-arm replaces a watcher that is still waiting.
+  search = () => ({ http: 429, body: { message: "API rate limit exceeded" }, headers: { "x-ratelimit-remaining": "0", "x-ratelimit-reset": String(Math.floor(Date.now() / 1000) + 30) } });
+  const waiting = cli(["watch", "--owned", "--interval", "1", "--timeout", "3", ...meArgs], { timeoutMs: 60000 });
+  await new Promise((res) => setTimeout(res, 1500));
+  search = (q) => (/is:merged/.test(q) ? [] : quiet);
+  const rearm = await cli(["watch", "--owned", "--interval", "1", "--timeout", "2", ...meArgs]);
+  const replaced = await waiting;
+  expect(replaced.code === 143 && rearm.code === 4, `a re-arm replaces a watcher waiting for a reset (waiting exit ${replaced.code}, re-arm exit ${rearm.code})`);
 } finally {
   server.close();
   rmSync(runtime, { recursive: true, force: true });

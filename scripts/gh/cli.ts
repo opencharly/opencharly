@@ -592,25 +592,6 @@ async function cmdWatch(argv: string[], out: (s: string) => void, err: (s: strin
   const explicit = pos.length || flags.owned !== "1" ? items(pos) : [];
   const me = meFrom(flags);
   let its = explicit;
-  // An `--owned` watch covers the owned set by definition from its first moment: the marker
-  // stands for every owned item while the set is still being read.
-  const marks = flags.owned === "1" ? ownedMarks(me) : [];
-  if (marks.length) recordArmed([...marks, ...explicit.map((i) => i.key)]);
-  if (flags.owned === "1" || me.agent) {
-    try {
-      const open = await afterReset(() => openThreads(flags.org ?? DEFAULT_ORG, me), undefined, err);
-      noteTruncated("the owned set", open, err);
-      const mine = toItems(ownedSet(open.threads, me).map((o) => o.key));
-      const have = new Set(explicit.map((i) => i.key));
-      const missing = mine.filter((i) => !have.has(i.key));
-      if (flags.owned === "1") its = [...explicit, ...missing];
-      else for (const m of missing) err(`gh watch: ${m.key} is owned by this session and is NOT in this watch — arm with --owned`);
-    } catch (e: any) {
-      if (flags.owned === "1") throw e;
-      err(`gh watch: the owned set could not be read (${e?.message ?? e}); watching the named items only`);
-    }
-  }
-  if (its.length === 0) throw new UsageError("nothing to watch — this session owns nothing and no item was named");
   const events = parseEvents(flags.events, DEFAULT_EVENTS);
   const intervalSec = checkInterval(flags.interval ?? DEFAULT_INTERVAL_S);
   const landMin = uint(flags.landmin, DEFAULT_LAND_MIN, "landmin");
@@ -618,17 +599,39 @@ async function cmdWatch(argv: string[], out: (s: string) => void, err: (s: strin
   const timeoutSec = uint(flags.timeout, 0, "timeout");
   const workflow = flags.workflow ?? DEFAULT_WORKFLOW;
   const check = flags.check ?? DEFAULT_CHECK;
-  const key = watchKey({ agent: me.agent, session: me.session }, { owned: flags.owned === "1", items: its.map((i) => i.key), events, workflow, check });
+  // The lock comes first: a re-arm must replace a watcher that is still reading the owned set,
+  // which may be waiting out a rate limit. The owned watch's key names no item.
+  const key = watchKey({ agent: me.agent, session: me.session }, { owned: flags.owned === "1", items: explicit.map((i) => i.key), events, workflow, check });
   const release = await acquireLock(key);
   if (!release) {
     err("gh watch: could not take over the watch lock — a peer watching the same items would not exit");
     return EXIT.LOCK;
   }
-  const forget = recordArmed([...marks, ...its.map((i) => i.key)]);
   const abort = new AbortController();
   const onTerm = () => abort.abort();
   process.once("SIGTERM", onTerm);
   process.once("SIGINT", onTerm);
+  // An `--owned` watch covers the owned set by definition from its first moment: the marker
+  // stands for every owned item while the set is still being read.
+  const marks = flags.owned === "1" ? ownedMarks(me) : [];
+  if (marks.length) recordArmed([...marks, ...explicit.map((i) => i.key)]);
+  if (flags.owned === "1" || me.agent) {
+    try {
+      const open = await afterReset(() => openThreads(flags.org ?? DEFAULT_ORG, me, { signal: abort.signal }), abort.signal, err);
+      noteTruncated("the owned set", open, err);
+      const mine = toItems(ownedSet(open.threads, me).map((o) => o.key));
+      const have = new Set(explicit.map((i) => i.key));
+      const missing = mine.filter((i) => !have.has(i.key));
+      if (flags.owned === "1") its = [...explicit, ...missing];
+      else for (const m of missing) err(`gh watch: ${m.key} is owned by this session and is NOT in this watch — arm with --owned`);
+    } catch (e: any) {
+      if (abort.signal.aborted) return 143;
+      if (flags.owned === "1") throw e;
+      err(`gh watch: the owned set could not be read (${e?.message ?? e}); watching the named items only`);
+    }
+  }
+  if (its.length === 0) throw new UsageError("nothing to watch — this session owns nothing and no item was named");
+  const forget = recordArmed([...marks, ...its.map((i) => i.key)]);
   const notable = { landMin, me: me.agent, tMin: REPLY_MINUTES, events };
   try {
     const res = await runWatch(its, {

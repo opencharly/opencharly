@@ -146,6 +146,18 @@ export interface Obligation {
 }
 
 /**
+ * The issues a description lists under `## Filed issues` and does not name under `## Issue`:
+ * filed, not implemented. GitHub links one as closed when prose such as "Root fix: <ref>"
+ * precedes it.
+ */
+function filedOnly(body: string): Set<string> {
+  const section = (title: string) =>
+    body.split(/^## /m).find((s) => s.split("\n")[0].trim() === title)?.match(/[\w.-]+\/[\w.-]+#\d+/g) ?? [];
+  const implemented = new Set(section("Issue"));
+  return new Set(section("Filed issues").filter((key) => !implemented.has(key)));
+}
+
+/**
  * Everything that needs `me`: the HOP dues on every owned open thread and on the issues its
  * pull requests implement, and — for each of its pull requests that merged — the issue's DONE,
  * the issue itself while still open, and the remote branch while it exists.
@@ -166,7 +178,9 @@ export function obligations(open: Thread[], merged: Thread[], me: Me, nowEpoch: 
   }
   for (const pr of merged) {
     if (!pr.isPr || pr.state !== "merged" || !authored(pr, me)) continue;
+    const filed = filedOnly(pr.body);
     for (const issue of pr.closes) {
+      if (filed.has(issue.key)) continue;
       const st = issueState(issue.body, postsOf(issue), tMin);
       const mine = postsOf(issue).some((p) => p.msg?.verb === "CLAIM" && names(me, p.msg.from, p.msg.session));
       if (mine && !st.done) out.push({ kind: "done", key: issue.key, at: 0, what: `post DONE — ${pr.key} landed` });
