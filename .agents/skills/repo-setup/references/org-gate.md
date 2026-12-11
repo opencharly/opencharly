@@ -82,7 +82,7 @@ on the next review. The umbrella pins it. A change lands in this order:
    `init` → `verify`, landed by PR) moves the `action-review` pin onto it.
 
 The keeper serves another revision without a merge by setting `REVIEW_CONFIG_REF` to that branch
-or tag. Which rulebook a review used is read from its run, not remembered: the load step prints
+or tag. Which rulebook a review used is read from its run: the load step prints
 `rulebook=runner-config/rulebook/rulebook.md bytes=<n> ref=<commit>`.
 
 The umbrella `AGENTS.md` names every check id of that rulebook in "What the validator checks",
