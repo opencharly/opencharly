@@ -32,9 +32,12 @@ request: `gh pr view`).
 
 The armed record is the watcher's state, and every reader resolves ONE path to it: the user
 runtime directory (`GH_WATCH_RUNTIME_DIR`, then `XDG_RUNTIME_DIR`, then `/run/user/<uid>`, then
-the system temp dir). One watcher per session: `pgrep -fa '^node .*scripts/gh/cli\.ts watch'`
-shows exactly one. A bed or a long command is not a watch item — it is its own managed
-background job; a file, log or stream is the harness's monitor.
+the system temp dir). The two controls that ask whether anything owned is unwatched, `session
+stop` and `due --check --agent <slug>` (the one the Watch rule names), read it through one check,
+so they give one answer: an owned item no live watcher holds is `UNWATCHED`. One watcher per
+session: `pgrep -fa '^node .*scripts/gh/cli\.ts watch'` shows exactly one. A bed or a long
+command is not a watch item — it is its own managed background job; a file, log or stream is the
+harness's monitor.
 
 ## What each wake drives
 
