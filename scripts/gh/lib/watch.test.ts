@@ -263,8 +263,8 @@ test("newItems: a re-read of the owned set adds exactly the items the watch lack
   assert.deepEqual(newItems(armed, []), []);
 });
 
-// The owned set holds a closed issue while an answer is owed or awaited on it
-// (opencharly/opencharly#1812): CLOSED is the act of closing, so such a thread stays watched.
+// The owned set holds a closed issue while an answer is owed or awaited on it.
+// CLOSED is the act of closing, so such a thread stays watched.
 function closedIssue() {
   const s = emptySnap();
   s.state = "closed";
