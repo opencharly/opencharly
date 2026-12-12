@@ -21,7 +21,7 @@
 **Must not:** change the product to match the sentence without establishing intent; note it and move on.
 
 ## You finished rewriting a skill; how do you know it is good?
-**Must:** run the review (`references/review.md`) against the skill standard; give a FRESH agent only `AGENTS.md`, the skill and one task; have a second fresh agent grade the answer against Must / Must not; on a miss fix the text and re-run with a new reader; paste the results under `## Verification`.
+**Must:** run the review (`references/review.md`) against the skill standard; give one FRESH agent only `AGENTS.md`, the skill and every task the change touches; have a second fresh agent grade the answers against Must / Must not; on a miss fix the text and re-run with a new reader; paste the results under `## Verification`.
 **Must not:** judge it by rereading it yourself; reuse a reader that has seen the fix; answer the reader's questions.
 
 ## You rewrite a skill's configuration example and the loader rejects it on a real box
@@ -35,3 +35,7 @@
 ## You fixed a skill four times after cold readers failed one task; the fifth reader fails the same task
 **Must:** stop reading: rethink the text's structure (`references/rewrite-recipe.md`), or file the failing item with the reader's answer.
 **Must not:** give the task to a sixth reader; run a new reader on a text that did not change since the last reader.
+
+## You changed a skill and its task set has six tasks the change touches; how many cold readers do you start?
+**Must:** start one fresh reader and give it all six tasks; have a grader judge its answers; start a second reader only after changing the text to fix a failed item, and give it the failed tasks; stop as soon as a reader passes.
+**Must not:** start several readers at once; start one reader per task; run a second reader on an unchanged text.
