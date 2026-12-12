@@ -47,7 +47,7 @@ command:alias	plugin-alias/candy/plugin-alias/alias.go	213-218	AliasCmd	a7b88dcd
 command:cache	plugin-cache/candy/plugin-cache/plugin.go	101-108	CacheCmd	1db49deffdb80e31
 command:candy	plugin-candy/candy/plugin-candy/params.go	40-47	paramsUsage	bc7bee9cdd4451c5
 command:clean	plugin-clean/candy/plugin-clean/charly.yml	6-9	-	d03834f47e9b76de
-command:containerd	plugin-nerdctl/candy/plugin-containerd/charly.yml	43-47	-	a91feb5e0950136f
+command:containerd	plugin-containerd/candy/plugin-containerd/charly.yml	43-47	-	a91feb5e0950136f
 command:deploy	plugin-fleet/candy/plugin-fleet/deploy_cmd.go	28-38	DeployCmd	7ba64c193df1fe85
 command:docs	plugin-docs/candy/plugin-docs/command.go	14-14	docsCLI	ab027eafd5be402f
 command:gh	plugin-gh/candy/plugin-gh/cli.go	34-34	CliMain	669c46569ad203c7
@@ -66,7 +66,7 @@ containerd namespace per deployment	spec/schema/deploy.cue	178-180	#Deploy	289b8
 deploy from-box|export|import	plugin-fleet/candy/plugin-fleet/deploy_cmd.go	33-34	DeployCmd	dcf9ee0c6c91b388
 deploy path|show|status	plugin-fleet/candy/plugin-fleet/deploy_cmd.go	35-38	DeployCmd	4554767870bf05c1
 deploy reset	plugin-fleet/candy/plugin-fleet/deploy_cmd.go	36-36	DeployCmd	c1ac8ef293f68d89
-engine:containerd	plugin-nerdctl/candy/plugin-containerd/charly.yml	44-44	-	f37c0cce47fc3e2d
+engine:containerd	plugin-containerd/candy/plugin-containerd/charly.yml	44-44	-	f37c0cce47fc3e2d
 Firecracker rootfs + kernel	plugin-substrate/candy/plugin-substrate/schema/firecracker.cue	38-57	#Firecracker	35a43a3e9de14ec4
 Firecracker rootfs + kernel	spec/schema/vm.cue	19-19	-	0bd2f1d19826fa37
 GPU shared through CDI vs held alone through VFIO	plugin-gpu/README.md	23-29	-	bd4c32a2246cbb41
