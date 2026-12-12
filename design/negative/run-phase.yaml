@@ -1,5 +1,5 @@
 # rule: D-VERB-7
-# expect: node.x.step.0.phase: field not allowed
+# expect: step.x.0.phase: field not allowed
 x:
   description: A candy.
   package: [curl]

@@ -3200,7 +3200,7 @@ This document and `DESIGN.cue` state the same design twice: once in prose and ta
 once as schema for machines. Two statements of one thing drift unless something compares them.
 The design check is that comparison. It runs locally and on demand — there is no CI gate — and a
 change to `DESIGN.md`, `DESIGN.cue`, `GRIEVANCES.md` or the check itself lands only with its output on
-the final committed tree pasted into the PR body. It relies on the pinned CUE v0.18.0-rc.1, on
+the final committed tree pasted into the PR body. It relies on the pinned CUE v0.18.0, on
 `git` — the schema-pattern gate (A.11) and the citation control (A.13)
 read the pinned modules through the tree's own index — and on `python3`, which the ledger's
 definition-shape walk (`scripts/design-shape-check.py`) already needs. No other toolchain is
@@ -3216,7 +3216,7 @@ validated with `cue vet -d '#Document' DESIGN.cue charly.yml`, the local documen
 | `DESIGN.md` | the design, normative |
 | `DESIGN.cue` | the schema, the single copy |
 | `scripts/design-check.sh` | runs every control below, in order; the one command to run |
-| `scripts/design-cue.sh` | provides the pinned CUE v0.18.0-rc.1 |
+| `scripts/design-cue.sh` | provides the pinned CUE v0.18.0 |
 | `scripts/design-consistency.sh` | compares DESIGN.md with DESIGN.cue |
 | `scripts/design-examples.sh` | validates every example and every negative case |
 | `scripts/design-dpat.sh` | checks the schema patterns (D-PAT-1, D-PAT-2, D-PAT-3) in every pinned plugin CUE module, on the half of each the pinned CUE text decides (A.11) |
@@ -3263,17 +3263,16 @@ it. The command above stays runnable at any time.
 
 ### A.3 `scripts/design-cue.sh` — the toolchain
 
-Prints the path of a CUE v0.18.0-rc.1 binary; every other script obtains `cue` through it. It uses `cue`
-from `PATH` only if `cue version` reports exactly `v0.18.0-rc.1`. Otherwise it downloads the release
-archive for the host platform into `$XDG_CACHE_HOME/charly/tool/cue/v0.18.0-rc.1/`, verifies its sha256
+Prints the path of a CUE v0.18.0 binary; every other script obtains `cue` through it. It uses `cue`
+from `PATH` only if `cue version` reports exactly `v0.18.0`. Otherwise it downloads the release
+archive for the host platform into `$XDG_CACHE_HOME/charly/tool/cue/v0.18.0/`, verifies its sha256
 against a table pinned in the script (the digests GitHub publishes for the release assets), checks
-that the unpacked binary reports `v0.18.0-rc.1`, and publishes it into the cache with an atomic rename.
+that the unpacked binary reports `v0.18.0`, and publishes it into the cache with an atomic rename.
 A digest or version mismatch fails; there is no fallback to another version.
 
-v0.18.0-rc.1 is pinned because the schema uses language v0.18.0: strict embedding with the `...`
+v0.18.0 is pinned because the schema uses language v0.18.0: strict embedding with the `...`
 spread (S6), and errors reported through hidden fields, which let a package-level vet check the
-schema's own tables. When v0.18.0 is released, the pin moves to it with its digests; nothing else
-changes.
+schema's own tables.
 
 ### A.4 `scripts/design-consistency.sh` — DESIGN.md ↔ DESIGN.cue
 
@@ -3378,12 +3377,7 @@ pass each stage below, in order:
    Diagnostics therefore name the field that is wrong in the alternative the author chose.
    Deeper nodes and their steps are unified through their parent's definition: CUE cannot
    recurse over arbitrary data, so the dispatch stops at that depth, and the negative cases below
-   it assert the field CUE reports. The loader in core dispatches at every depth. The loader runs
-   with CUE's structure sharing off (`CUE_DEBUG=sharing=false`, set on its calls alone in
-   `design-examples.sh`): measured on v0.18.0-alpha.3 and v0.18.0-rc.1, with sharing on a closed
-   arm of a union stays viable when the same data is referenced from several loader fields, so a
-   valid nested step is reported as ambiguous. The setting goes when a CUE release without the
-   defect is pinned.
+   it assert the field CUE reports. The loader in core dispatches at every depth.
 2. **The root union.** `cue vet -d '#Document'` must give the same verdict. This proves that the
    one-line command of A.1 and the loader's view agree, and it covers nested nodes completely.
 3. **Whole-document rules** (`design/example/rules.cue`): the §12.4 rules whose "Design check"

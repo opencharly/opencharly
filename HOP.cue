@@ -1,4 +1,4 @@
-// HOP.cue — the machine schema of HOP.md (CUE v0.18.0-rc.1).
+// HOP.cue — the machine schema of HOP.md (CUE v0.18.0).
 //
 // HOP.md states the protocol; this file is its one machine shape: the message, the header
 // fields, the verbs, the tiers, the trailer block, the templates' sections, and charly's
