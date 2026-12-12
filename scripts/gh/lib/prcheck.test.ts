@@ -92,6 +92,13 @@ test("Assisted-by must be the derivation of Harness and Model (spec#609)", () =>
   assert.match(only(facts({ body: body({ trailers }) })).join("\n"), /L1: Assisted-by: must be its derivation/);
 });
 
+test("a trailer line wider than the 72 columns a squash wraps at is refused", () => {
+  const model = "Anthropic Claude Opus 5.5 Extended Thinking Prev";
+  const trailers = TRAILERS.replace("Model: Anthropic Claude Opus 5.5", `Model: ${model}`).replace("Assisted-by: Claude Code Anthropic Claude Opus 5.5", `Assisted-by: Claude Code ${model}`);
+  assert.match(only(facts({ body: body({ trailers }) })).join("\n"), /L1: Assisted-by: is 73 columns, wider than the 72/);
+  assert.deepEqual(only(facts({ body: body({}) })).filter((l) => /columns/.test(l)), []);
+});
+
 test("'documentation reviewed' is refused on a diff with a non-documentation file", () => {
   const trailers = TRAILERS.replace("Confidence: analysed on a live system", "Confidence: documentation reviewed");
   assert.match(only(facts({ body: body({ trailers }) })).join("\n"), /L3: 'documentation reviewed' with a non-documentation file in the diff: scripts\/x\.ts/);

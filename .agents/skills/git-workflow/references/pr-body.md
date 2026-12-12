@@ -15,8 +15,10 @@ validator receives the description, the diff, the commit subjects, the threads a
 named in `## Issue` — never a link's target, a run log or a file outside the diff — so every
 claim is backed by output pasted in the description.
 
-- **Each trailer on exactly one physical line**, however long, never folded: a value that
-  wraps ends the block, and git then reads no trailer at all.
+- **Each trailer on exactly one physical line of at most 72 columns**, never folded: a value
+  that wraps ends the block, and git then reads no trailer at all. GitHub word-wraps the
+  description it squashes into the commit at 72 columns, so a wider line is split at the merge;
+  `header --trailers`, the `commit-msg` hook and `pr-check` refuse one.
 - **The trailer block is the last paragraph**: nothing follows it, so git reads it as the squash
   commit's trailers; `header --trailers` writes it, `Assisted-by:` derived.
 
