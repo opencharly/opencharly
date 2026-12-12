@@ -176,8 +176,8 @@ decision; `.github`'s `scripts/setup-go-cache_test.sh` checks it.
 
 1. Add no repo ruleset and no validator workflow. Run `scripts/org-ruleset.sh apply`: ruleset B
    picks the fork up.
-2. Install the tag-on-merge caller: dispatch `reconcile-tag-on-merge-callers.yml` with
-   `scope=forks`.
+2. Add the tag-on-merge caller by a pull request carrying the template verbatim (the skill's
+   procedure step 4); the reconciler's `scope=forks` report then shows it canonical.
 3. Confirm the settings `apply` asserts.
 4. Land one canary pull request: exactly one `validate / validate` run on its head, auto-merge
    armed, the merge, and the tag on the fork's default branch.
