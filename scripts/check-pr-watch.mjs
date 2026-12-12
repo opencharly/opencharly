@@ -180,7 +180,7 @@ if (argv.includes("--self-test")) {
     ],
     [
       "the owned set is not derived",
-      (s) => s.replace("ownedSet(open.threads, me).map((o) => o.key)", "[] as string[]"),
+      (s) => s.replace("ownedSet(open.threads, me, Math.floor(Date.now() / 1000)).map((o) => o.key)", "[] as string[]"),
       "derives its watch set with the shared ownedSet",
     ],
   ];

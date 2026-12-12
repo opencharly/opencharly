@@ -133,7 +133,9 @@ if (argv.includes("--self-test")) {
     ["a header may name a session the hooks do not know", H, (s) => s.replace("return !args.harness || args.harness === own.harness ? own.session : \"\";", "return \"\";")],
     ["a pi child reports its parent's session (#1549)", H, (s) => s.replace('if ((env.PI_CODING_AGENT === "true" || env.AI_AGENT === "pi") && env.PI_SESSION_ID)', "if (false)")],
     // the derivation
-    ["a thread the session posted on is not owned", O, (s) => s.replace('if (postedOn(t, me)) add(t, "posted");', "")],
+    ["an issue the session owns is not watched", O, (s) => s.replace('.owner === slug) add(t, "claimed");', '.owner === slug) {}')],
+    ["a thread that owes the session's answer is not watched", O, (s) => s.replace('.some((d) => d.kind !== "reserved-lapsed" && d.kind !== "claimable")) add(t, "owed");', '.some(() => false)) add(t, "owed");')],
+    ["a thread awaiting another's answer is not watched", O, (s) => s.replace('if (awaiting(t, slug, nowEpoch, tMin)) add(t, "awaited");', "")],
     ["the issues an own PR implements are not owned", O, (s) => s.replace('for (const c of t.closes) if (c.state === "open") add(c, "closes");', "")],
     ["a landed PR owes no DONE", O, (s) => s.replace("if (mine && !st.done) out.push(", "if (false) out.push(")],
     ["a landed PR's open issue owes nothing", O, (s) => s.replace('if (issue.state === "open") out.push(', "if (false) out.push(")],
@@ -820,7 +822,12 @@ try {
   const filedByMe = node("Issue", 40, { body: "## Problem statement\nx\n\nFrom: slug-x\nHarness: OpenCode", comments: [cm(40, msg("ASK", "peer", { to: ["slug-x"], body: "which scope?" }), iso(60))] });
   const addressedToMe = node("Issue", 41, { body: "## Problem statement\nx\n\nFrom: peer\nHarness: OpenCode", comments: [cm(41, msg("ASK", "peer", { to: ["slug-x"], body: "can you take the producer leg?" }), iso(60))] });
   const filedQuiet = node("Issue", 42, { body: "## Problem statement\nx\n\nFrom: slug-x\nHarness: OpenCode" });
-  const open = [askedMe, myPr, peersOnly, reusingPr, filedByMe, addressedToMe, filedQuiet];
+  // Posting on a thread is not having work there: watched is only what is in flight — an
+  // ASK the session sent and still awaits, never one already answered or a bare RCA.
+  const postedOnly = node("Issue", 43, { comments: [cm(43, msg("RCA", "slug-x", { session: "ses_x" }))] });
+  const awaitingPeer = node("Issue", 44, { comments: [cm(44, msg("ASK", "slug-x", { session: "ses_x", to: ["peer"], body: "does #487 touch propose_basis?" }), iso(60))] });
+  const answeredMine = node("Issue", 45, { comments: [cm(45, msg("ASK", "slug-x", { session: "ses_x", to: ["peer"], body: "which leg first?" }), iso(120)), cm(46, msg("ANSWER", "peer", { to: ["slug-x"], body: "the producer" }), iso(60))] });
+  const open = [askedMe, myPr, peersOnly, reusingPr, filedByMe, addressedToMe, filedQuiet, postedOnly, awaitingPeer, answeredMine];
   const landedIssue = node("Issue", 30, { landed: true, comments: [...planned, cm(14, msg("CLAIM", "slug-x"))] });
   const landedPr = node("PullRequest", 31, { state: "MERGED", merged: true, body: "## Issue\nx\n\n## Filed issues\n- acme/widget#34 filed, not fixed\n\nFrom: slug-x\nHarness: OpenCode", headRef: "feat/x", closes: [landedIssue, node("Issue", 34)] });
   const peersLanded = node("PullRequest", 32, { state: "MERGED", merged: true, body: "## Issue\nx\n\nFrom: peer\nHarness: OpenCode", headRef: "feat/peer", closes: [node("Issue", 33)] });
@@ -829,17 +836,20 @@ try {
   search = (q) => (/is:merged/.test(q) ? [landedPr, peersLanded, reusedLanded, advancedLanded] : /label:/.test(q) ? [] : open);
   r = await cli(["due", ...meArgs]);
   expect(
-    /^OWNED  acme\/widget#10  posted/m.test(r.out) && /^OWNED  acme\/widget#20  pr/m.test(r.out) && /^OWNED  acme\/widget#13  closes/m.test(r.out) && !/acme\/widget#11/.test(r.out),
-    "due derives the owned set: a thread the session posted on, its own PR, the issue that PR implements — never a peer's",
+    /^OWNED  acme\/widget#10  claimed\+owed/m.test(r.out) && /^OWNED  acme\/widget#20  pr\+owed/m.test(r.out) && /^OWNED  acme\/widget#13  closes/m.test(r.out) && !/acme\/widget#11/.test(r.out),
+    "due derives the watch set: an issue the session owns, its own PR, the issue that PR implements — never a peer's",
   );
   expect(/^DUE  ASK +acme\/widget#10  ASK from peer: please rebase/m.test(r.out) && /^DUE  BLOCK +acme\/widget#20/m.test(r.out), "due lists the unanswered ASK and BLOCK addressed to the session");
   expect(/^DUE  DONE +acme\/widget#30  post DONE/m.test(r.out) && /^DUE  CLOSE +acme\/widget#30/m.test(r.out) && /^DUE  BRANCH +acme\/widget#31  delete the remote branch feat\/x/m.test(r.out),
     "due lists what landed work still owes: the DONE, the open issue, the remote branch");
   expect(!/acme\/widget#3[23]/.test(r.out), "due never judges a peer's merged pull request");
   expect(!/acme\/widget#34/.test(r.out), "an issue the merged PR only filed is owed no close, whatever GitHub linked");
-  expect(/^OWNED  acme\/widget#40/m.test(r.out) && /^DUE  ASK +acme\/widget#40/m.test(r.out), "an issue the session filed is owned, and an ASK to it there is due, with no comment of its own on the thread");
-  expect(/^DUE  ASK +acme\/widget#41/m.test(r.out), "an ASK addressed To: the session is due on a thread it never posted on");
-  expect(/^OWNED  acme\/widget#42  filed/m.test(r.out), "an issue the session filed is in its watch set before anyone posts on it (HOP.md rule 11: the description is the filer's post)");
+  expect(/^OWNED  acme\/widget#40  owed/m.test(r.out) && /^DUE  ASK +acme\/widget#40/m.test(r.out), "an ASK to the session on an issue it filed is watched and due, with no comment of its own on the thread");
+  expect(/^OWNED  acme\/widget#41  owed/m.test(r.out) && /^DUE  ASK +acme\/widget#41/m.test(r.out), "an ASK addressed To: the session is watched and due on a thread it never posted on");
+  expect(!/acme\/widget#42/.test(r.out), "an issue the session only filed, with nothing addressed to it, is not watched: nothing is in flight there");
+  expect(!/acme\/widget#43/.test(r.out), "a thread the session only posted on is not watched: posting is not work in flight");
+  expect(/^OWNED  acme\/widget#44  awaited/m.test(r.out), "a thread where the session's ASK is unanswered is watched: it awaits the answer");
+  expect(!/acme\/widget#45/.test(r.out), "a thread whose ASK was answered is not watched");
   expect(!/^DUE  BRANCH +acme\/widget#35/m.test(r.out), "due owes no deletion of a merged PR's branch name that now heads an open PR (deleting it would close #36)");
   expect(!/^DUE  BRANCH +acme\/widget#37/m.test(r.out), "due owes no deletion of a branch that took commits after its PR merged (deleting it would lose them)");
   expect(searches.some((q) => q === 'org:opencharly is:open "slug-x" in:body,comments sort:updated-desc'), "due reads the open threads that name this session");
@@ -922,7 +932,7 @@ try {
   const sid = (extra = {}) => JSON.stringify({ session_id: "ses_x", ...extra });
   search = (q) => (/is:merged/.test(q) ? [] : open);
   r = await hookIn(["start"], sid(), { COORD_AGENT: "slug-x" });
-  expect(r.code === 0 && /^OWNED  acme\/widget#10  posted/m.test(r.out) && /^DUE  ASK +acme\/widget#10/m.test(r.out) && /arm the watcher: node scripts\/gh\/cli\.ts watch --owned/.test(r.out),
+  expect(r.code === 0 && /^OWNED  acme\/widget#10  claimed\+owed/m.test(r.out) && /^DUE  ASK +acme\/widget#10/m.test(r.out) && /arm the watcher: node scripts\/gh\/cli\.ts watch --owned/.test(r.out),
     "session start prints what the session owns, what is due, and the watch command");
   r = await hookIn(["stop"], sid(), { COORD_AGENT: "slug-x" });
   expect(r.code === 2 && /thing\(s\) are due/.test(r.err) && /owned item\(s\) are not watched/.test(r.err), "session stop refuses (exit 2) while something is due and owned items are unwatched");

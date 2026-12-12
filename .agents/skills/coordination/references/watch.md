@@ -6,13 +6,15 @@ of HOP's timers comes due, and its exit is the wake.
 
 ## The watch set
 
-HOP.md rule 11: every open issue and pull request you posted a HOP message on, and every pull
-request you author. `watch --owned` derives it again at every arm — so the list follows the
-threads; it adds the issues your pull requests implement, the issues you filed (a description
-is its filer's post) and every thread where a message is addressed `To:` you; `due` prints it,
-each with its reason. The set is read from GitHub's search index, which lags a thread created
+HOP.md rule 11: the work you have in flight — every open issue you own (`claimed`), every pull
+request you author (`pr`) and the open issues it implements (`closes`), and every thread where
+an answer is outstanding: one you owe to an `ASK`, `BLOCK` or `RELEASE` addressed `To:` you
+(`owed`), or one you await to your own `ASK` or `RELEASE` (`awaited`). An issue you only filed
+or posted on, with nothing outstanding, is not in it. `watch --owned` derives it again at every
+arm, so the list follows the threads; `due` prints it, each item with its reasons. An empty set
+is not a wait: `watch --owned` refuses it, and you take the next item or are done. The set is read from GitHub's search index, which lags a thread created
 moments before, so the watch reads it again before every poll: an owned thread missing from the
-set read earlier — created moments before the arm, or yours only since — wakes it as `JOINED`. To watch any other thread, post on it. To read a thread in full: `gh issue view <n> --repo <owner>/<repo> --comments` (a pull
+set read earlier — created moments before the arm, or yours only since — wakes it as `JOINED`. A thread outside the set is never watched to see what happens: when you need its state, read it once with `status <item>`. To read a thread in full: `gh issue view <n> --repo <owner>/<repo> --comments` (a pull
 request: `gh pr view`).
 
 ## The loop

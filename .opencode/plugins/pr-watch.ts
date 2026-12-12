@@ -16,10 +16,11 @@
  * SDK-client shape (`client.tui.showToast` + `noReply: true`).
  *
  * WATCH SET — DERIVED, never listed: before every arm the loop derives what this session
- * owns on GitHub (`scripts/gh/lib/owned.ts` `ownedSet`): every open issue and pull request it
- * posted a HOP message on, every pull request it authors, every issue those implement. The
+ * has in flight on GitHub (`scripts/gh/lib/owned.ts` `ownedSet`): every open issue it owns,
+ * every pull request it authors and every issue those implement, and every thread where it owes
+ * or awaits an answer. The
  * session is named by its slug (`COORD_AGENT`, else `.opencode/coord.conf` `agent=`, else the
- * slug `hop.ts` derives from the live session) and its live session id. Owning nothing, it waits
+ * slug `hop.ts` derives from the live session) and its live session id. With nothing in flight, it waits
  * an interval and derives again. `setup()` starts the loop detached and returns immediately.
  *
  * Defensive: if the session domain is unavailable or a poll fails transiently, the
@@ -86,7 +87,7 @@ export function deriveOwned(dir: string, sessionID: () => string): () => Promise
     const me = await whoAmI(dir, sessionID());
     if (!me.agent && !me.session) return { items: [], me: "" };
     const open = await openThreads(DEFAULT_ORG, me);
-    return { items: toItems(ownedSet(open.threads, me).map((o) => o.key)), me: me.agent };
+    return { items: toItems(ownedSet(open.threads, me, Math.floor(Date.now() / 1000)).map((o) => o.key)), me: me.agent };
   };
 }
 

@@ -4,10 +4,11 @@
  * Nothing here is remembered: it is read from the threads, and every judgement is hop.ts's.
  * One derivation answers three questions:
  *
- *   ownedSet    the watch set (HOP.md rule 11): every open issue and pull request the session
- *               posted a HOP message on, every pull request it authors, every issue those
- *               pull requests implement, every issue it filed (the description is the filer's
- *               post), and every thread where a message is addressed `To:` it;
+ *   ownedSet    the watch set (HOP.md rule 11): the work the session has in flight — every
+ *               open issue it owns, every pull request it authors and every issue those pull
+ *               requests implement, and every thread where an answer is outstanding: one owed
+ *               to a message addressed `To:` it, or one it awaits to its own ASK or RELEASE.
+ *               A thread it only filed or posted on, with nothing outstanding, is not watched;
  *   obligations what needs the session now: an unanswered ASK or BLOCK, a RELEASE to answer,
  *               a claim that became valid, a lapsed reservation, and what landed work still
  *               owes — a DONE, an open issue, a remote branch;
@@ -116,7 +117,7 @@ export function slugOf(threads: Thread[], me: Me): string {
   return "";
 }
 
-export type OwnedWhy = "posted" | "pr" | "closes" | "filed" | "addressed";
+export type OwnedWhy = "claimed" | "pr" | "closes" | "owed" | "awaited";
 
 export interface OwnedItem {
   key: string;
@@ -125,8 +126,32 @@ export interface OwnedItem {
   title: string;
 }
 
-/** The watch set of `me` among OPEN threads (HOP.md rule 11). */
-export function ownedSet(threads: Thread[], me: Me): OwnedItem[] {
+/**
+ * Whether the slug awaits an answer on a thread: an ASK it sent that an addressee has not
+ * answered since, or a RELEASE `To:` an agent that is still reserved for it.
+ */
+export function awaiting(t: Thread, slug: string, nowEpoch: number, tMin = REPLY_MINUTES): boolean {
+  if (!slug) return false;
+  const posts = postsOf(t);
+  const asked = posts.some(
+    (p, i) =>
+      p.msg?.verb === "ASK" &&
+      p.msg.from === slug &&
+      p.msg.to.some((to) => !posts.slice(i + 1).some((q) => q.msg && q.msg.from === to && (q.msg.to.includes(slug) || q.msg.verb === "RELEASE" || q.msg.verb === "CLAIM"))),
+  );
+  if (asked) return true;
+  if (t.isPr) return false;
+  const r = issueState(t.body, posts, tMin).reservation;
+  return !!r && r.from === slug && nowEpoch < r.until;
+}
+
+/**
+ * The watch set of `me` among OPEN threads (HOP.md rule 11): the work in flight. An issue the
+ * session owns; a pull request it authors and the open issues it implements; a thread where it
+ * owes an answer (a HOP due addressed to it) or awaits one (`awaiting`).
+ */
+export function ownedSet(threads: Thread[], me: Me, nowEpoch: number, tMin = REPLY_MINUTES): OwnedItem[] {
+  const slug = slugOf(threads, me);
   const out = new Map<string, OwnedItem>();
   const add = (t: Thread, why: OwnedWhy) => {
     const cur = out.get(t.key) ?? { key: t.key, isPr: t.isPr, why: [], title: t.title };
@@ -135,13 +160,13 @@ export function ownedSet(threads: Thread[], me: Me): OwnedItem[] {
   };
   for (const t of threads) {
     if (t.state !== "open") continue;
-    if (postedOn(t, me)) add(t, "posted");
+    if (!t.isPr && slug && issueState(t.body, postsOf(t), tMin).owner === slug) add(t, "claimed");
     if (t.isPr && authored(t, me)) {
       add(t, "pr");
       for (const c of t.closes) if (c.state === "open") add(c, "closes");
     }
-    if (!t.isPr && authored(t, me)) add(t, "filed");
-    if (addressedTo(t, me.agent)) add(t, "addressed");
+    if (slug && duesOn(t.key, t.body, postsOf(t), slug, nowEpoch, tMin).some((d) => d.kind !== "reserved-lapsed" && d.kind !== "claimable")) add(t, "owed");
+    if (awaiting(t, slug, nowEpoch, tMin)) add(t, "awaited");
   }
   return [...out.values()];
 }
