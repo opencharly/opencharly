@@ -1053,7 +1053,7 @@ owner's tests.
 | D-VAL-15 | Two endpoints of one stack never have the same address — the same port, transport, protocol, host and path (D-CAP-8); the error names both. | core | `rules.cue` |
 | D-VAL-16 | Every kind and verb word a document writes is served by a plugin its `plugin:` declares, or by a plugin candy of the same document (D-PLUG-4); the error names the word and the plugin that owns it. | core | `rules.cue` |
 | D-VAL-17 | A `mount` entry whose key names no declared mount point states its `path`; a `name` mount carries no `type` or `host`; a `name` and a guest-side `volume` node of one deployment never share a name. The error names the deployment and the mount. | container plugin, machine plugin | — |
-| D-VAL-18 | Two mounts that take a writer's lease on one `exclusive` volume are an error naming both deployments; distinct volumes placed at one host path are an error naming both volumes and the path. | container plugin, machine plugin | — |
+| D-VAL-18 | Two mounts that take a writer's lease on one volume whose lease is `exclusive` (D-VOL-6) are an error naming both deployments; a volume node whose `lease: shared` meets a mount point that declares `exclusive` is an error naming the node and the box; distinct volumes placed at one host path are an error naming both volumes and the path. | container plugin, machine plugin | — |
 | D-VAL-19 | A source that a box, `pod` or `vm` starts from names an `os` (D-SRC-2); only a volume may start from a source without one. | build plugin | `rules.cue` |
 | D-VAL-20 | Each `node` of a candy's `on:` names a top-level node charly creates: a box, or a `pod`, `vm` or `kubernetes` node written without `connect:`. A connected node — a top-level `local` among them — or an inner node is an error naming the candy and the entry (D-CHK-1). | check plugin | `rules.cue` |
 | D-VAL-21 | A `kubernetes` node's `from:` names a `kubernetes` node created where it is written: an instance of a connected cluster is an error naming both nodes (D-DEP-9). | kubernetes plugin | `rules.cue` |
@@ -1237,6 +1237,9 @@ declaration, to every declared entry as well: `publish:` covers the endpoints th
 provides (§8.2), `mount:` the mount points its candies declare (D-VOL-1). A declared entry the map
 does not itself name is created carrying the entry default's fields alone, and the declaration
 supplies what the entry does not — an endpoint's `port`, a mount point's `path` (D-DEF-6). The
+schema's own default of a `pod` or `vm` `mount:` is `{default: {}}`, so every declared mount point is
+mounted unless a deployment clears its entry with `null`; `publish:` has no such default, because
+publishing opens a port and mounting does not. The
 marking is schema data, read by the one resolver (D-DEF-3), so the resolver names no kind, verb or
 capability word (D-CORE-2). `default` is therefore never a user's name.
 
@@ -1251,7 +1254,7 @@ Maps merge per key, lists of named entries per name, and any other value is repl
 <!-- example: defaults uses-context -->
 ```yaml
 def-web-box:
-    description: A web server whose deployments publish its page and keep its cache bound by default.
+    description: A web server whose deployments publish its page by default.
     from: arch.arch-image
     provide:
         endpoint:
@@ -1261,8 +1264,6 @@ def-web-box:
     default:
         publish:
             default: {}
-        mount:
-            default: {type: bind}
 def-web:
     pod:
         description: A deployment that takes every default and pins nothing.
@@ -2678,7 +2679,7 @@ belongs to the deployment.
 | Field | Meaning |
 |---|---|
 | `path` | the guest path the volume is mounted at: absolute, or `~/` for the home of the box's user (D-SCH-7) |
-| `lease` | the lease a writer takes: `shared` (default; concurrent writers are safe) or `exclusive` (one writer, such as a database) (D-VOL-6) |
+| `lease` | the lease a writer takes: `exclusive` (default; one writer, such as a database) or `shared` (concurrent writers are safe, as for a model store or a download cache) (D-VOL-6) |
 | `writable` | `false`: this box only reads it, and the mount is read-only (default `true`) |
 | `pull` | what fills a volume mounted here, in order (D-PULL-1) |
 
@@ -2695,12 +2696,22 @@ belongs to the deployment.
 | Field | Meaning |
 |---|---|
 | `from` | optional: an `oci` source, a box, or another volume, whose content it starts with (D-VOL-7) |
-| `type` | the backing: `volume` (engine-managed, default), `bind` or `encrypted` |
+| `type` | the backing: `bind` (default; a directory of the host), `volume` (engine-managed) or `encrypted` |
 | `host` | where it is stored on this host; derived from its name when absent |
 | `config` | the backing's own options (S10) |
-| `lease` | the lease mode a writable mount takes (D-VOL-6) |
+| `lease` | optional, `exclusive` only tightens: every writer of the volume then takes an exclusive lease; it never loosens what a mount point declares (D-VOL-6) |
 | `external` | `true`: it exists already, and is mounted, never created, filled or removed |
 | `pull` | what fills it, in order (D-PULL-1) |
+
+**What is shared.** What a mount point holds decides whether it is shared, and the box is the only
+one who knows it. **Reusable content** — models, download and build caches — is safe for concurrent
+writers and worth sharing, because a second deployment, or a second instance of the first (D-DEP-9),
+then finds it already filled: its mount point declares `lease: shared`, and its candy's `default:`
+names the volume (`mount: {<key>: {name: <volume>}}`), so every deployment of every box that names it
+mounts one store. **Instance state** — a database, configuration, user files — is never shared: its
+mount point declares nothing, so its lease is `exclusive`, and with no name each deployment mounts an
+implicit inner volume of its own. A volume is shared by its name, never by its mount path, so two
+boxes share one store whatever path each mounts it at. Where a volume lives is the host's (§20).
 
 **Name and lifetime.** A volume's realized name `R` is its node's foreign name (D-NEST-4), so the name
 format never depends on how the volume is used:
@@ -2724,6 +2735,7 @@ vol-share-models:
     mount:
         models:
             path: /models
+            lease: shared
             pull:
                 - url: https://example.org/models/base.safetensors
                   to: checkpoints/base.safetensors
@@ -2741,7 +2753,7 @@ vol-share-box:
     from: arch.arch-image
     require: [vol-share-models]
     mount:
-        db: {path: /var/lib/db, lease: exclusive}
+        db: {path: /var/lib/db}
         history: {path: ~/.history}
 ```
 
@@ -2779,11 +2791,11 @@ readiness (D-LAW-5).
 | ID | Requirement |
 |---|---|
 | D-VOL-1 | A candy declares mount points: a guest `path`, the `lease` mode a writer takes, whether this box writes, and how a volume mounted there is filled. It never names, places or shares a volume; that is the deployment's (D-VOL-2). |
-| D-VOL-2 | A deployment's `mount:` maps a declared mount point, or any name with its own `path`, to a volume: a top-level `volume` node by `name`, or else an implicit inner node configured by `type` and `host`. A `name` mount carries no `type` or `host`, because a volume's backing is its node's. |
+| D-VOL-2 | A deployment's `mount:` maps a declared mount point, or any name with its own `path`, to a volume: a top-level `volume` node by `name`, or else an implicit inner node configured by `type` and `host`. A `name` mount carries no `type` or `host`, because a volume's backing is its node's. A declared mount point the map names no entry for is mounted on an implicit inner node (the schema default of `mount:`, §14.5). |
 | D-VOL-3 | A volume's realized name is its node's D-NEST-4 foreign name, and one function maps it to storage for every backing — the engine volume `charly-<name>`, `$CHARLY_DATA_HOME/volume/<name>`, and for an encrypted volume the plaintext at `$CHARLY_RUNTIME_DIR/volume/<name>`. No volume name or path says how the volume is used. |
 | D-VOL-4 | Filling a volume — `from:` and `pull` — is no-clobber and serialized under the volume node's lock; a later configuration never overwrites files already present. |
 | D-VOL-5 | A `volume` node has its own lifecycle (M5). Removing a deployment removes its inner volume nodes and nothing else; `charly volume remove` refuses a node a configured deployment mounts, and never removes an `external` one. |
-| D-VOL-6 | A writable mount takes a lease on its volume in the volume's `lease` mode — `exclusive` admits one writer — and a `writable: false` mount takes a reader's lease that conflicts with no one. A read-only mount is enforced by the backing, never only declared; a conflict is a lease refusal naming both deployments (D-HW-8). |
+| D-VOL-6 | A writable mount takes a lease on its volume in the strictest mode declared for it: `exclusive` when any mount point of a box that mounts it, or the volume node itself, says `exclusive`, otherwise `shared`. `exclusive` admits one writer; a `writable: false` mount takes a reader's lease that conflicts with no one. A volume node never loosens a mount point's `exclusive`. A read-only mount is enforced by the backing, never only declared; a conflict is a lease refusal naming both deployments (D-HW-8). |
 | D-VOL-7 | A volume's `from:` is optional: without it the volume starts empty; with it the volume starts as an `oci` source's artifact, a box's content at the mount's guest path, or a clone of another volume. A box's own content at a declared mount point is the implicit volume's `from:` by default. |
 | D-PULL-1 | A `pull` entry is one row of `#PullAlt`: `url` (a download, optionally pinned by `sha256`, credentialed by a `secret` the deployment uses, optionally `extract`ed), `command` (a tool of the box, with its `guard`, the services it waits `after`, and `background` to let the deployment become ready before it completes) or `source` (a pinned source placed under `to`). A new way to fill a volume is a row. |
 
@@ -3006,7 +3018,7 @@ published to — are written there, or under a `default:`, and nowhere else.
 | D-DOC-1 | A repository's `charly.yml` and the local document are one schema, `#Document`; there is no separate configuration shape. |
 | D-DOC-2 | A host field, and a host-bound field outside a `default:`, appear only in the local document; in a repository's document they are an error naming the field and the two places it may go. |
 | D-DOC-3 | The local document references repositories through `import:` and never merges into a project document. |
-| D-DOC-4 | `charly deploy add`, `charly deploy del` and `charly config` are its only writers; realized values — derived and `auto` ports, resolved images, leases — live in state (D-DEP-5) and are never written into a document. |
+| D-DOC-4 | `charly deploy add`, `charly deploy del`, `charly config` and `charly migrate` are its only writers, and no person writes it. `deploy add` writes the deployment — its `description`, taken from the box, and its `from:` — and the placement of every volume it mounts that is not yet placed: for an implicit inner volume, the mount's `host` at `$CHARLY_DATA_HOME/volume/<deployment>--<mount>`; for a named one, its top-level `volume` node with `description` and `host` at `$CHARLY_DATA_HOME/volume/<name>`, which every later deployment naming it reuses. Each `host` is written in root-token form (D-STORE-13). `config` changes a placement or tightens a lease; `migrate` writes the same shape from an earlier document, keeping each volume's current directory. Realized values — derived and `auto` ports, resolved images, leases — live in state (D-DEP-5) and are never written into a document. |
 
 ### 20.1 The audit record
 
@@ -3052,7 +3064,7 @@ the one command group the table names.
 | ID | Requirement |
 |---|---|
 | D-CLI-1 | One command per operation, valid for every deployment kind and every driver; no kind- or driver-specific command groups (an application's commands: D-CLI-3). |
-| D-CLI-2 | Only `box new`, `box set`, `box add-candy`, `box rm-candy`, `box write`, `box reconcile`, `candy set`, `candy add-<fmt>`, `candy params`, `config setup`, `deploy adopt`, `udev install`, `vm clone`, `vm import`, `vm import-container-disk` and `migrate` write authored files, and each prints what it changed. |
+| D-CLI-2 | Only `box new`, `box set`, `box add-candy`, `box rm-candy`, `box write`, `box reconcile`, `candy set`, `candy add-<fmt>`, `candy params`, `config setup`, `config`, `deploy add`, `deploy del` and `deploy adopt` (the local document's writers, D-DOC-4), `udev install`, `vm clone`, `vm import`, `vm import-container-disk` and `migrate` write authored files, and each prints what it changed. |
 | D-CLI-3 | Tools inside a deployment are reached with `charly cmd <deployment> <tool>`, and an application's own commands under its plugin's namespace (D-PLUG-7); there are no first-party per-application commands. |
 | D-CLI-4 | Every command supports `--format json`; help and MCP tools are generated from the same command definitions. |
 | D-CLI-5 | Every command works with only the `charly` binary installed, for projects whose plugins are released `{repo, release, digest}` references; the OS packages a plugin declares (D-CANDY-6) are the one further requirement, met by the host's own package manager or by `charly local-install` under D-STORE-9. |
