@@ -71,6 +71,11 @@ if (argv.includes("--self-test")) {
     "scripts/gh/lib/owned.ts",
     "scripts/gh/lib/sessions.ts",
     "scripts/gh/lib/requires.ts",
+    "scripts/gh/lib/prcheck.ts",
+    "scripts/gh/lib/prcheck.test.ts",
+    // pr-check vets HOP.cue's shapes with the pinned CUE binary.
+    "HOP.cue",
+    "scripts/design-cue.sh",
     "scripts/gh/lib/hop.test.ts",
     "scripts/gh/lib/watch.test.ts",
     "scripts/gh/lib/lock.test.ts",
@@ -81,6 +86,7 @@ if (argv.includes("--self-test")) {
   const H = "scripts/gh/lib/hop.ts";
   const O = "scripts/gh/lib/owned.ts";
   const CLI = "scripts/gh/cli.ts";
+  const P = "scripts/gh/lib/prcheck.ts";
   const SE = "scripts/gh/lib/sessions.ts";
   const mutations = [
     ["a retry-after is not read", "scripts/gh/lib/github.ts", (s) => s.replace('res.headers.has("retry-after")\n    ? now', 'false\n    ? now')],
@@ -147,6 +153,10 @@ if (argv.includes("--self-test")) {
     ["a watch records nothing", CLI, (s) => s.replace("const forget = recordArmed(its.map((i) => i.key));", "const forget = () => {};")],
     ["a read watch keeps the owned marker", CLI, (s) => s.replace("const forget = recordArmed(its.map((i) => i.key));", "const forget = recordArmed([...marks, ...its.map((i) => i.key)]);")],
     ["a watch never reads its owned set again", CLI, (s) => s.replace("      grow,\n    });", "    });")],
+    ["pr-check never vets the plan conformance map", P, (s) => s.replace('const why = vet("#PlanConformance", map);', 'const why = "";')],
+    ["pr-check accepts any pasted stat", P, (s) => s.replace("if (f && f.additions + f.deletions !== Number(m[2]))", "if (false)")],
+    ["pr-check never compares the winners", P, (s) => s.replace("map.winner !== label) out.push", "false) out.push")],
+    ["pr-check never reads the citations", P, (s) => s.replace("out.push(...citationProblems(", "void (")],
     ["a truncated search is reported as complete", CLI, (s) => s.replace("if (r.truncated) err(", "if (false) err(")],
     ["the third label axis is optional", CLI, (s) => s.replace('export const AXES = ["category", "type", "basis"] as const;', 'export const AXES = ["category", "type"] as const;')],
     ["a watch never names the owned items it omits", CLI, (s) => s.replace("else for (const m of missing) err(", "else for (const m of [] as typeof missing) err(")],
@@ -503,7 +513,7 @@ process.env.GITHUB_API_URL = `http://127.0.0.1:${server.address().port}`;
 const runtime = mkdtempSync(join(tmpdir(), "check-gh-tools-rt-"));
 
 /** Run the CLI as a real child process (the server lives in this process). No test reads or writes the clone's real session records. */
-function cli(args, { env = {}, timeoutMs = 20000 } = {}) {
+function cli(args, { env = {}, timeoutMs = 20000, onErr = null } = {}) {
   return new Promise((resolveRun) => {
     const child = spawn(process.execPath, [CLI, ...args], {
       env: { ...process.env, ALLOW_FAST_POLL: "1", GH_WATCH_RUNTIME_DIR: runtime, GH_STATE_DIR: join(runtime, "state"), CLAUDE_CODE_SESSION_ID: "", DSH_SESSION_ID: "", PI_SESSION_ID: "", ...env },
@@ -511,13 +521,27 @@ function cli(args, { env = {}, timeoutMs = 20000 } = {}) {
     let out = "";
     let err = "";
     child.stdout.on("data", (d) => (out += d));
-    child.stderr.on("data", (d) => (err += d));
+    child.stderr.on("data", (d) => {
+      err += d;
+      onErr?.(err);
+    });
     const t = setTimeout(() => child.kill("SIGKILL"), timeoutMs);
     child.on("exit", (code, signal) => {
       clearTimeout(t);
       resolveRun({ code: code ?? (signal ? 128 : -1), out, err });
     });
   });
+}
+/**
+ * A CLI run, and its readiness: `ready` resolves true the moment its stderr first matches
+ * `pattern`, and false if it exits first — a declared condition, never a sleep.
+ */
+function cliReady(args, pattern, opts = {}) {
+  let fire;
+  const ready = new Promise((res) => (fire = res));
+  const done = cli(args, { ...opts, onErr: (soFar) => pattern.test(soFar) && fire(true) });
+  done.then(() => fire(false));
+  return { ready, done };
 }
 const gate = { author: { login: "github-actions" } };
 const blockComment = (head, to = "slug-x") => ({ ...gate, body: msg("BLOCK", "pr-validator", { to: [to], head, body: "1. fix it" }) });
@@ -568,11 +592,16 @@ try {
   }
   {
     const child = spawn(process.execPath, [CLI, ...watch("--timeout", "8", "acme/widget#1")], { env: { ...process.env, ALLOW_FAST_POLL: "1", GH_WATCH_RUNTIME_DIR: runtime } });
+    // Ready when the ARM line arrives; the watch's own --timeout is the deadline (its exit).
     let errSoFar = "";
-    child.stderr.on("data", (d) => (errSoFar += d));
     const exited = new Promise((res) => child.on("exit", res));
-    await new Promise((res) => setTimeout(res, 2500));
-    const armedWhileRunning = /^ARM {6}acme\/widget#1  state=open/m.test(errSoFar) && child.exitCode === null;
+    const armedWhileRunning = await new Promise((res) => {
+      child.stderr.on("data", (d) => {
+        errSoFar += d;
+        if (/^ARM {6}acme\/widget#1  state=open/m.test(errSoFar)) res(child.exitCode === null);
+      });
+      exited.then(() => res(false));
+    });
     child.kill("SIGTERM");
     await exited;
     expect(armedWhileRunning, "the ARM baseline is printed when the watch arms, while it is still running");
@@ -656,11 +685,11 @@ try {
   r = await cli(watch("--timeout", "2", ...Array.from({ length: 60 }, (_, i) => `acme/widget#${i + 1}`)));
   expect(r.code === 4, "a watch over more items than one query can carry polls them in chunks (no 502)");
   scenario = () => ({ run: { id: 41, status: "IN_PROGRESS" }, suite: "IN_PROGRESS" });
-  const first = cli(watch("--timeout", "15", "acme/widget#9"));
-  await new Promise((res) => setTimeout(res, 1500));
+  const first = cliReady(watch("--timeout", "15", "acme/widget#9"), /^ARM /m);
+  const firstArmed = await first.ready;
   const second = await cli(watch("--timeout", "2", "acme/widget#9"));
-  const firstDone = await first;
-  expect(firstDone.code === 143 && second.code === 4, `a second watch of the same items TAKES OVER the first (first exit ${firstDone.code}, second exit ${second.code})`);
+  const firstDone = await first.done;
+  expect(firstArmed && firstDone.code === 143 && second.code === 4, `a second watch of the same items TAKES OVER the first (first exit ${firstDone.code}, second exit ${second.code})`);
   scenario = () => ({ run: failed, comments: [blockComment(H1)] });
   r = await cli(["status", "acme/widget#1"]);
   expect(r.code === 0 && /^STATUS   acme\/widget#1  state=open  verdict=BLOCK  merge=clean  auto-merge=off  check=completed\/failure/.test(r.out), "status reads the verdict AND the merge state on the head");
@@ -968,13 +997,18 @@ try {
     rmSync(tmpRoot, { recursive: true, force: true });
   }
   // a watcher records what it is armed over, and removes the record when it exits
-  search = (q) => (/is:merged/.test(q) ? [] : quiet);
-  scenario = () => ({ issue: { state: "OPEN", updatedAt: new Date().toISOString() } });
+  // The record is sampled at the watch's SECOND read of the owned set: the first read is the arm,
+  // and the record names the items it holds before any later read, however slowly the CLI starts.
   const armedDuring = [];
-  const watching = cli(["watch", "--owned", "--interval", "1", "--timeout", "3", ...meArgs]);
-  await new Promise((res) => setTimeout(res, 1500));
-  for (const f of readdirSync(runtime)) if (/^charly-gh-armed-\d+\.json$/.test(f)) armedDuring.push(readFileSync(join(runtime, f), "utf8").trim());
-  r = await watching;
+  let recordReads = 0;
+  search = (q) => {
+    if (!/is:merged/.test(q) && ++recordReads === 2) {
+      for (const f of readdirSync(runtime)) if (/^charly-gh-armed-\d+\.json$/.test(f)) armedDuring.push(readFileSync(join(runtime, f), "utf8").trim());
+    }
+    return /is:merged/.test(q) ? [] : quiet;
+  };
+  scenario = () => ({ issue: { state: "OPEN", updatedAt: new Date().toISOString() } });
+  r = await cli(["watch", "--owned", "--interval", "1", "--timeout", "3", ...meArgs]);
   expect(armedDuring.includes('["acme/widget#10"]') && !readdirSync(runtime).some((f) => /^charly-gh-armed-/.test(f)),
     "a running --owned watch records the items it is armed over — once the set is read, no owned-set marker — and removes the record on exit");
 
@@ -989,12 +1023,12 @@ try {
   // a thread that becomes the session's after the arm joins a waiting --owned watch, and wakes it
   const askedLater = cm(50, msg("ASK", "peer", { to: ["slug-x"], body: "can you take this?" }), iso(30));
   const lateThread = node("Issue", 50, { body: "## Problem statement\nx\n\nFrom: peer\nHarness: OpenCode", comments: [askedLater] });
-  search = (q) => (/is:merged/.test(q) ? [] : quiet);
+  // The thread becomes the session's after the arm's read — keyed to the read, not to a clock,
+  // so a CLI that starts slowly under load still reads the set without it first.
+  let lateReads = 0;
+  search = (q) => (/is:merged/.test(q) ? [] : ++lateReads === 1 ? quiet : [...quiet, lateThread]);
   scenario = () => ({ issue: { state: "OPEN", updatedAt: new Date().toISOString(), comments: [askedLater] } });
-  const late = cli(["watch", "--owned", "--no-arm-wake", "--interval", "1", "--timeout", "8", ...meArgs], { timeoutMs: 60000 });
-  await new Promise((res) => setTimeout(res, 1500));
-  search = (q) => (/is:merged/.test(q) ? [] : [...quiet, lateThread]);
-  r = await late;
+  r = await cli(["watch", "--owned", "--no-arm-wake", "--interval", "1", "--timeout", "8", ...meArgs], { timeoutMs: 60000 });
   expect(r.code === 0 && /^JOINED  acme\/widget#50 /m.test(r.out),
     `a waiting --owned watch takes in a thread that became the session's after the arm, through an ASK addressed to it, and wakes as JOINED (exit ${r.code}: ${r.out.trim().split("\n").at(-1) ?? ""})`);
   scenario = () => ({ issue: { state: "OPEN", updatedAt: new Date().toISOString() } });
@@ -1005,12 +1039,12 @@ try {
 
   // The lock comes before the owned-set read, so a re-arm replaces a watcher that is still waiting.
   search = () => ({ http: 429, body: { message: "API rate limit exceeded" }, headers: { "x-ratelimit-remaining": "0", "x-ratelimit-reset": String(Math.floor(Date.now() / 1000) + 30) } });
-  const waiting = cli(["watch", "--owned", "--interval", "1", "--timeout", "3", ...meArgs], { timeoutMs: 60000 });
-  await new Promise((res) => setTimeout(res, 1500));
+  const waiting = cliReady(["watch", "--owned", "--interval", "1", "--timeout", "3", ...meArgs], /RATE-LIMITED/, { timeoutMs: 60000 });
+  const waitingForReset = await waiting.ready;
   search = (q) => (/is:merged/.test(q) ? [] : quiet);
   const rearm = await cli(["watch", "--owned", "--interval", "1", "--timeout", "2", ...meArgs]);
-  const replaced = await waiting;
-  expect(replaced.code === 143 && rearm.code === 4, `a re-arm replaces a watcher waiting for a reset (waiting exit ${replaced.code}, re-arm exit ${rearm.code})`);
+  const replaced = await waiting.done;
+  expect(waitingForReset && replaced.code === 143 && rearm.code === 4, `a re-arm replaces a watcher waiting for a reset (waiting exit ${replaced.code}, re-arm exit ${rearm.code})`);
 } finally {
   server.close();
   rmSync(runtime, { recursive: true, force: true });

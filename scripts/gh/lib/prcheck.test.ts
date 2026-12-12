@@ -1,0 +1,135 @@
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { test } from "node:test";
+import { parseMessage, type Post } from "./hop.ts";
+import { cueVet, prProblems, statProblems, type PrFacts } from "./prcheck.ts";
+
+// The schema is HOP.cue, vetted by the pinned CUE binary — the same pair pr-check uses.
+const cue = execFileSync("bash", [new URL("../../design-cue.sh", import.meta.url).pathname], { encoding: "utf8" }).trim().split("\n").pop()!;
+const vet = cueVet(cue, new URL("../../../HOP.cue", import.meta.url).pathname);
+
+const DESIGN = [
+  '| D-CODE-1 | D-LAW-5 holds in code: no `sleep` outside the sdk readiness waits, no retry loop, no suppressed error; a gate enforces it. |',
+  '| D-CODE-4 | Comments describe present code; history is the default branch\'s `git log`. |',
+].join("\n");
+
+let n = 0;
+const post = (text: string, at: number): Post => ({ id: String(++n), at, login: "bot", msg: parseMessage(text) });
+const msg = (verb: string, from: string, body: string, to: string[] = []) => [`## ${verb}`, "", `From: ${from}`, ...to.map((t) => `To: ${t}`), "", body].join("\n");
+
+const MAP = [
+  "**Winning candidate:** (a) — one checker",
+  "",
+  "| Planned change | Governing requirement | Disposition |",
+  "|---|---|---|",
+  '| the check fails on any finding | D-CODE-1 — "no retry loop, no suppressed error" | conforms — a failed read is a failure |',
+].join("\n");
+const TRAILERS = "From: author-x\nHarness: Claude Code\nSession: s1\nModel: Anthropic Claude Opus 5.5\nConfidence: analysed on a live system\nAssisted-by: Claude Code Anthropic Claude Opus 5.5";
+const body = (o: { map?: string; trailers?: string; verification?: string } = {}) =>
+  [
+    "## Issue\nCloses acme/widget#1.",
+    "## Changes\nOne checker.",
+    `## Verification\n${o.verification ?? "- Gate: ran."}`,
+    `## Rulebook compliance\n- C3 — the map.\n\n### Plan conformance\n${o.map ?? MAP}`,
+    "## Change classification\n- Change class: tooling.",
+    "---",
+    o.trailers ?? TRAILERS,
+  ].join("\n\n");
+
+const issuePosts = (spikeBody = "Supports.\n\n**Winner:** (a)", plan = "The plan.") => [
+  post(msg("RCA", "author-x", "Cause."), 1),
+  post(msg("SPIKE", "author-x", spikeBody), 2),
+  post(msg("PLAN", "author-x", plan), 3),
+  post(msg("CLAIM", "author-x", "Implementing."), 4),
+];
+const facts = (o: Partial<PrFacts> = {}): PrFacts => ({
+  body: body(),
+  files: [{ filename: "scripts/x.ts", additions: 3, deletions: 1 }],
+  design: DESIGN,
+  issue: { key: "acme/widget#1", body: "## Problem statement\nx", posts: issuePosts() },
+  prPosts: [],
+  dependencies: {},
+  sections: ["## Issue", "## Changes", "## Verification", "## Rulebook compliance", "## Change classification"],
+  ...o,
+});
+const only = (f: PrFacts) => prProblems(f, vet);
+
+test("a description in the shape, on a claimed issue with its winner, has no finding", () => {
+  assert.deepEqual(only(facts()), []);
+});
+
+test("a bare `conforms` is refused by #PlanConformance", () => {
+  const map = MAP.replace("conforms — a failed read is a failure", "conforms");
+  assert.match(only(facts({ body: body({ map }) })).join("\n"), /C3: ### Plan conformance does not match/);
+});
+
+test("a two-column map is refused: it has no disposition column", () => {
+  const map = ["**Winning candidate:** (a) — one", "", "| Planned change | Governing requirement |", "|---|---|", '| x | D-CODE-1 — "no retry loop" |'].join("\n");
+  assert.match(only(facts({ body: body({ map }) })).join("\n"), /C3: ### Plan conformance does not match/);
+});
+
+test("a winner without its label is refused", () => {
+  const map = MAP.replace("**Winning candidate:** (a) — one checker", "**Winning candidate:** the one checker");
+  assert.match(only(facts({ body: body({ map }) })).join("\n"), /C3: ### Plan conformance does not match/);
+});
+
+test("the map's winner must be the SPIKE's", () => {
+  const f = facts({ issue: { key: "acme/widget#1", body: "x", posts: issuePosts("Supports.\n\n**Winner:** (b)") } });
+  assert.match(only(f).join("\n"), /C2: the map's winning candidate \(a\) is not the SPIKE's winner \(b\)/);
+});
+
+test("a cited D-id with no row, and a quote not in its row, are refused; a quote is read only right after its id", () => {
+  const map = MAP.replace('D-CODE-1 — "no retry loop, no suppressed error"', 'D-CODE-9 — "anything", D-CODE-1 — "no retry loop and no sleep anywhere"');
+  const out = only(facts({ body: body({ map }) })).join("\n");
+  assert.match(out, /C3: D-CODE-9 has no row in DESIGN\.md/);
+  assert.match(out, /C3: D-CODE-1: the quoted "no retry loop and no sleep anywhere" is not in its row/);
+  const straddle = MAP.replace('D-CODE-1 — "no retry loop, no suppressed error"', 'D-CODE-4 and D-CODE-1 — "no retry loop, no suppressed error"');
+  assert.deepEqual(only(facts({ body: body({ map: straddle }) })), []);
+});
+
+test("Assisted-by must be the derivation of Harness and Model (spec#609)", () => {
+  const trailers = TRAILERS.replace("Assisted-by: Claude Code Anthropic Claude Opus 5.5", "Assisted-by: Claude Code Anthropic Claude Opus 5.5 (analysed on a live system)");
+  assert.match(only(facts({ body: body({ trailers }) })).join("\n"), /L1: Assisted-by: must be its derivation/);
+});
+
+test("'documentation reviewed' is refused on a diff with a non-documentation file", () => {
+  const trailers = TRAILERS.replace("Confidence: analysed on a live system", "Confidence: documentation reviewed");
+  assert.match(only(facts({ body: body({ trailers }) })).join("\n"), /L3: 'documentation reviewed' with a non-documentation file in the diff: scripts\/x\.ts/);
+  assert.deepEqual(only(facts({ body: body({ trailers }), files: [{ filename: "README.md", additions: 1, deletions: 0 }] })), []);
+});
+
+test("a pasted diff --stat must match the diff (sdk#788); paths match exactly unless git abbreviated them", () => {
+  const files = [
+    { filename: "deploykit/need_envelope_fill_test.go", additions: 48, deletions: 0 },
+    { filename: "candy/docs-sources/charly.yml", additions: 4, deletions: 4 },
+  ];
+  const pasted = (lines: string) => "```\n$ git diff --stat origin/main...HEAD\n" + lines + "\n```";
+  assert.deepEqual(statProblems(pasted(" deploykit/need_envelope_fill_test.go | 50 +++++"), files), [
+    "evidence: the pasted stat gives deploykit/need_envelope_fill_test.go 50 lines; the diff has 48",
+  ]);
+  // The root charly.yml is another file than candy/docs-sources/charly.yml.
+  assert.deepEqual(statProblems(pasted(" charly.yml                    | 124 +++---\n candy/docs-sources/charly.yml |   8 +--"), files), []);
+  assert.equal(statProblems(pasted(" .../need_envelope_fill_test.go | 50 +++++"), files).length, 1);
+});
+
+test("an unanswered BLOCK is refused; an ANSWER after it answers it", () => {
+  const block = post(msg("BLOCK", "pr-validator", "1. A finding.", ["author-x"]), 10);
+  assert.match(only(facts({ prPosts: [block] })).join("\n"), /C1: BLOCK \d+ has no ANSWER from author-x/);
+  const answer = post(msg("ANSWER", "author-x", "Fixed.", ["pr-validator"]), 11);
+  assert.deepEqual(only(facts({ prPosts: [block, answer] })), []);
+});
+
+test("a PLAN's Depends on: needs the author's ASK on both threads", () => {
+  const posts = issuePosts(undefined, "The plan.\n\nDepends on: acme/other#7");
+  const f = facts({ issue: { key: "acme/widget#1", body: "x", posts }, dependencies: { "acme/other#7": [] } });
+  assert.match(only(f).join("\n"), /HOP: the PLAN depends on acme\/other#7/);
+  const ask = (at: number) => post(msg("ASK", "author-x", "When?", ["peer"]), at);
+  const ok = facts({ issue: { key: "acme/widget#1", body: "x", posts: [...posts, ask(5)] }, dependencies: { "acme/other#7": [ask(6)] } });
+  assert.deepEqual(only(ok), []);
+});
+
+test("a description that is not on an issue's path is refused", () => {
+  assert.match(only(facts({ issue: null })).join("\n"), /HOP: the description names no issue it implements/);
+  const unclaimed = issuePosts().slice(0, 3);
+  assert.match(only(facts({ issue: { key: "acme/widget#1", body: "x", posts: unclaimed } })).join("\n"), /HOP: acme\/widget#1 is not claimed by author-x/);
+});
