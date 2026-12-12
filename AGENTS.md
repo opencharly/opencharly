@@ -519,6 +519,7 @@ reader (GUIDANCE.md, *Who judges a page*). Every section has a row here.
 | Prioritize Clean Architecture Above All Else | C3, C4 | the lint leg of the commit gate |
 | Present state only | C6 | — |
 | Hard Cutover by Default | C6 | — |
+| Forward-only toolchains and dependencies | C5, C6, C11 | `charly task toolchain` (`scripts/check-toolchain.mjs`, its census against `toolchain.cue`) in `charly task verify`; `--touched` in the commit hook |
 | Schema Driven Design (SDD) | C8 | `charly task cue-gen` as a no-op |
 | Agent Driven Evaluation (ADE) | C8 | `charly box validate` |
 | Disposable-Only Autonomy | C11 | — |
@@ -597,6 +598,17 @@ code, tests, schemas, generated artifacts and docs moving together. A cutover la
 request is split into issues the hive works in parallel, one per coherent slice, each slice a
 complete cutover of what its issue names: size is never a reason for a half, and a surface is never
 carved into halves. *Detail:* `/charly-internals:cutover-policy`.
+
+### Forward-only toolchains and dependencies
+
+*Enforces: C5, C6, C11.* **When:** a change touches a Go toolchain (a `go` directive or a pinned
+Go version), a Go module requirement, the CUE toolchain or a pinned build or lint tool. **Do:** move
+it to the release `toolchain.cue` names, in a producer-first hard cutover, and adapt every consumer
+to it; keep no path for an older version and never pin one back. When upstream releases, `charly
+task toolchain --param MODE=advance` moves `toolchain.cue` forward, and that change is reviewed like
+any other. **Done when:** `charly task toolchain` passes and `scripts/toolchain-baseline.tsv`, the
+drift a wave still carries, only shrank. A pin left behind is the next failure: a linter older than
+its Go, or a library its upstream does not patch. *Detail:* `/charly-internals:umbrella`.
 
 ### Schema Driven Design (SDD)
 

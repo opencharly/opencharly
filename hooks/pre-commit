@@ -100,6 +100,7 @@ node "$ROOT/scripts/check-pre-commit-gate.mjs"
 node "$ROOT/scripts/check-design-gate.mjs"
 node "$ROOT/scripts/check-code-rules.mjs"
 node "$ROOT/scripts/check-retired-names.mjs"
+node "$ROOT/scripts/check-toolchain.mjs" --touched HEAD
 bash "$ROOT/scripts/check-bed-watch.sh" --self-test
 
 echo "pre-commit: OK"
