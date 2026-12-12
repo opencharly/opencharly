@@ -220,15 +220,11 @@ test("a verdict counts only From: pr-validator AND from the gate's account (HOP.
   assert.equal(reviewClassOf(notice), "INCONCLUSIVE");
 });
 
-test("the gate's pre-HOP verdict headings still classify, from the gate's account only", () => {
-  assert.equal(reviewClassOf(seen("1", 1, "## Review — BLOCK\n\nfindings\n\nVerdict: BLOCK", "github-actions")), "BLOCK");
-  assert.equal(reviewClassOf(seen("2", 2, "## Review — PASS\n\nVerdict: PASS", "github-actions")), "PASS");
-  assert.equal(reviewClassOf(seen("3", 3, "## validator INCONCLUSIVE — no BLOCK\n\nx", "github-actions")), "INCONCLUSIVE");
-  assert.equal(reviewClassOf(seen("4", 4, "## Review — PASS\n\nVerdict: PASS", "someone")), "", "a heading posted by another account is not a verdict");
-  const old = passSnap();
-  old.commentLog = [seen("5", 5, "## Review — PASS\n\nVerdict: PASS", "github-actions"), verdict("6", "BLOCK")];
-  assert.equal(passSuperseded(old), true, "a HOP BLOCK supersedes a pre-HOP PASS on the same thread");
-  assert.equal(seen("7", 7, `## Review — BLOCK\n\nHead SHA: \`${HEAD}\` (branch: \`b\`)\n\nVerdict: BLOCK`, "github-actions").head, HEAD, "a pre-HOP verdict names its head in its Head SHA line");
+test("a gate comment that is not a HOP message is no verdict and names no head", () => {
+  const heading = seen("1", 1, `## Review — BLOCK\n\nHead SHA: \`${HEAD}\` (branch: \`b\`)\n\nVerdict: BLOCK`, "github-actions");
+  assert.equal(reviewClassOf(heading), "", "a `## Review —` heading from the gate's account is not a verdict");
+  assert.equal(heading.head, "", "a `Head SHA:` line is not a head");
+  assert.equal(reviewClassOf(seen("2", 2, "## validator INCONCLUSIVE — no BLOCK\n\nx", "github-actions")), "");
 });
 
 test("the HOP timers: a new ASK wakes at once; a quiet owner's claim wakes at T, not before", () => {
