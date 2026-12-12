@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # design-consistency.sh — check that DESIGN.md and DESIGN.cue say the same thing
-# (DESIGN.md Appendix A). CUE v0.18.0-rc.1 only; no other toolchain.
+# (DESIGN.md Appendix A). CUE v0.18.0 only; no other toolchain.
 #
 #   1 tables   every table under <!-- schema: <source>… [col=N] --> lists exactly the names of
 #              its sources, in both directions. A source is

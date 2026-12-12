@@ -1,5 +1,5 @@
 # rule: D-VERB-4
-# expect: step.x.0.kube.node: field not allowed
+# expect: step.x.0.kube.wait_node: field not allowed
 x:
   description: A candy.
   step:
