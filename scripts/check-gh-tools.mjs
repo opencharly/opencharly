@@ -965,8 +965,16 @@ try {
   await new Promise((res) => setTimeout(res, 1500));
   for (const f of readdirSync(runtime)) if (/^charly-gh-armed-\d+\.json$/.test(f)) armedDuring.push(readFileSync(join(runtime, f), "utf8").trim());
   r = await watching;
-  expect(armedDuring.includes('["owned:agent:slug-x","owned:session:ses_x","acme/widget#10"]') && !readdirSync(runtime).some((f) => /^charly-gh-armed-/.test(f)),
-    "a running --owned watch records the items it is armed over and its owned-set marker, and removes the record on exit");
+  expect(armedDuring.includes('["acme/widget#10"]') && !readdirSync(runtime).some((f) => /^charly-gh-armed-/.test(f)),
+    "a running --owned watch records the items it is armed over — once the set is read, no owned-set marker — and removes the record on exit");
+
+  // GitHub's search index lags a new thread: the read at arm lacks it, a later read returns it.
+  let reads = 0;
+  const lagged = node("Issue", 11, { comments: [...planned, mineClaim] });
+  search = (q) => (/is:merged/.test(q) ? [] : ++reads === 1 ? quiet : [...quiet, lagged]);
+  r = await cli(["watch", "--owned", "--interval", "1", "--timeout", "5", ...meArgs]);
+  expect(r.code === 0 && /^JOINED  acme\/widget#11 /m.test(r.out),
+    "an owned thread missing from the set read at arm wakes the --owned watch as JOINED at the next read");
 
   // GitHub prices a query by the page sizes it asks for, so the search's shape is its cost.
   expect(searchQueries.length > 0 && searchQueries.every((q) => /type: ISSUE, first: 25,/.test(q) && !/assignees/.test(q)),

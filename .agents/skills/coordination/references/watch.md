@@ -8,7 +8,9 @@ of HOP's timers comes due, and its exit is the wake.
 
 HOP.md rule 11: every open issue and pull request you posted a HOP message on, and every pull
 request you author. `watch --owned` derives it again at every arm — so the list follows the
-threads — and adds the issues your pull requests implement; `due` prints it. To watch a thread,
+threads — and adds the issues your pull requests implement; `due` prints it. The set is read from
+GitHub's search index, which lags a thread created moments before, so the watch reads it again
+before every poll: an item missing at arm wakes it as `JOINED`. To watch a thread,
 post on it. To read a thread in full: `gh issue view <n> --repo <owner>/<repo> --comments` (a pull
 request: `gh pr view`).
 
@@ -47,6 +49,7 @@ background job; a file, log or stream is the harness's monitor.
 | `ASK` | Answer it within T — `ANSWER --to <asker>`, or the verb it calls for |
 | `RELEASE` | An issue is offered to you: `CLAIM` it, or `ANSWER --to <owner>` to decline, within T |
 | `CLAIMABLE` | Your `ASK` to a quiet owner went unanswered for T (2T for another agent's): a `CLAIM` is valid now |
+| `JOINED` | An owned thread was missing from the set read at arm: read it in full — it may already hold a verdict — then re-arm |
 | `LAPSED` | Your `RELEASE` went unanswered for T: the issue is unowned; nothing to post |
 | `COMMENT` | Read the message and its thread in full before any other work; it obliges you only if it is addressed `To:` you |
 | `LANDING` | A `PASS` that does not merge: on a merge-queue repository enqueue it; otherwise one empty re-trigger commit, the description re-keyed to it |

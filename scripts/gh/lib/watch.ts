@@ -924,6 +924,13 @@ export interface RunOptions {
    */
   onArm?: (reports: ArmReport[]) => void;
   /**
+   * The watch set derived again (`--owned`: the owned set), read before every poll. GitHub's
+   * search index lags a new thread, so the set read at arm can lack an item created moments
+   * before; an item this read adds ends the watch as JOINED, with its ARM report, because it
+   * was unwatched until now and may already hold what the session waits for.
+   */
+  grow?: () => Promise<Item[]>;
+  /**
    * Whether an item that already needs its author at arm (`armNotable`) ends the watch at once
    * (default true). A continuous watcher re-arms after every wake, so it passes false after
    * its first arm, or the same baseline would wake it forever.
@@ -941,6 +948,16 @@ export interface RunResult {
   rateLimited?: RateLimitedError;
   /** The seed failed for a reason other than a rate limit. */
   seedError?: Error;
+  /** Items `grow` found that the watch lacked, with their ARM reports. */
+  joined?: ArmReport[];
+  /** `grow` failed for a reason other than a rate limit: the watch set is unknown. */
+  growError?: Error;
+}
+
+/** The items of `derived` that `have` lacks, by key: what a re-read adds to the watch. */
+export function newItems(have: Item[], derived: Item[]): Item[] {
+  const keys = new Set(have.map((i) => i.key));
+  return derived.filter((i) => !keys.has(i.key));
 }
 
 /**
@@ -993,6 +1010,21 @@ export async function runWatch(items: Item[], opts: RunOptions): Promise<RunResu
     if (opts.signal?.aborted) return { ...none, reports };
     if (opts.timeoutSec > 0 && Date.now() - start >= opts.timeoutSec * 1000) {
       return { fire: null, reports, armFired: false, timedOut: true };
+    }
+    if (opts.grow) {
+      let joined: ArmReport[];
+      try {
+        const added = newItems(items, await opts.grow());
+        joined = added.length ? (await seedAll(added, observe)).reports : [];
+      } catch (err: any) {
+        if (err instanceof RateLimitedError) {
+          if (await waitForReset(err, opts.signal, opts.onNotice)) continue;
+          return { ...none, reports, rateLimited: err };
+        }
+        if (opts.signal?.aborted) return { ...none, reports };
+        return { ...none, reports, growError: err };
+      }
+      if (joined.length) return { ...none, reports, joined };
     }
     let outcome;
     try {
