@@ -871,6 +871,10 @@ verify:
       - check: the harness-neutral check bed watcher classifies exit codes and parses summary.yml (self-test)
         command: bash scripts/check-bed-watch.sh --self-test
         context: [runtime]
+      - check: every pinned Go module and toolchain file names the release toolchain.cue names, or is a toolchain-baseline row (forward-only)
+        task:
+          task: toolchain
+        context: [runtime]
 
 # -----------------------------------------------------------------------------
 # design-check — the DESIGN gate (DESIGN.md A.1/A.2) as ONE command.
@@ -952,6 +956,32 @@ retired-names:
         context: [runtime]
       - check: the gate's self-test arms fire (census, new shim, extra site, vanished site, test file, comment-only, missing-checkout)
         command: node scripts/check-retired-names.mjs --self-test
+        context: [runtime]
+
+# toolchain — the forward-only control (AGENTS.md, "Forward-only toolchains and dependencies"):
+# every pinned Go module and toolchain file names the release toolchain.cue names, or is a row of
+# scripts/toolchain-baseline.tsv, which only counts down. MODE=advance moves toolchain.cue to the
+# latest upstream releases; it is the one mode that reads the network.
+toolchain:
+  task:
+    description: Hold every pinned Go module and toolchain file to the releases toolchain.cue names (MODE=check), or move toolchain.cue to the latest upstream releases (MODE=advance)
+    dir: .
+    params:
+      MODE:
+        description: check (the census and its self-test) | advance (rewrite toolchain.cue from upstream)
+        default: check
+    plan:
+      - check: every pinned Go module and toolchain file names the manifest's release, or is a baseline row, and no baseline row is stale
+        command: |
+          set -euo pipefail
+          case "$MODE" in
+            check) node scripts/check-toolchain.mjs ;;
+            advance) node scripts/check-toolchain.mjs --advance ;;
+            *) echo "toolchain: MODE must be check or advance, got '$MODE'" >&2; exit 1 ;;
+          esac
+        context: [runtime]
+      - check: the census's self-test arms fire (stale go, stale cue, yaml.v3, another YAML version, new drift, stale row, touched scope)
+        command: node scripts/check-toolchain.mjs --self-test
         context: [runtime]
 
 live-boundaries:

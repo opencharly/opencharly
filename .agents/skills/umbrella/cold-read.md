@@ -23,3 +23,12 @@
 ## You are asked whether every org repo is pinned
 **Must:** compare `gh repo list opencharly --limit 2000 …` against the `.gitmodules` paths.
 **Must not:** cite `ORG.md` as the coverage proof: it lists what the umbrella pins, not what the org holds.
+
+## Your umbrella commit moves the `plugin-foo` gitlink, and the commit hook prints `FAIL new drift (not in the baseline): plugin-foo  candy/plugin-foo/go.mod  go  1.26.8`
+**Must:** move `plugin-foo`'s `go` directive forward to the release `toolchain.cue` names, by a pull request to `plugin-foo` (producer first), then re-pin it.
+**Must not:** add the row to `scripts/toolchain-baseline.tsv` by hand; pin the module back to the older gitlink; edit `toolchain.cue` down to 1.26.8; bypass the hook.
+
+## A pin pass advances `sdk`, whose own pull request moved it to the current Go and CUE releases, and `charly task toolchain` prints `FAIL stale baseline row (its drift is gone — remove it): sdk  go.mod  go  1.26.8`
+**Must:** remove that row (and any other stale `sdk` row it prints) from `scripts/toolchain-baseline.tsv` in the same commit as the pin advance; rerun `charly task toolchain` until it passes.
+**Must not:** keep the row; revert the pin advance; regenerate the whole baseline to hide other changes.
+
