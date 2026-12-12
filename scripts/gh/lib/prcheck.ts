@@ -238,6 +238,24 @@ export function dependencies(planBody: string): string[] {
   return [...String(planBody).matchAll(/^Depends on: ([A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+#\d+)/gm)].map((m) => m[1]);
 }
 
+/** One finding as the gate posts it: the id of the rule it enforces, and what is wrong. */
+export interface Finding {
+  id: string;
+  what: string;
+}
+
+/** A finding line (`<id>: <what>`) as its parts. */
+export function asFinding(line: string): Finding {
+  const at = line.indexOf(": ");
+  if (at <= 0) throw new Error(`pr-check finding without a rule id: ${line}`);
+  return { id: line.slice(0, at), what: line.slice(at + 2) };
+}
+
+/** The author a description names: its trailer block's `From:`, or null when it has none. */
+export function descriptionAuthor(body: string): string | null {
+  return parseTrailerBlock(body)?.From ?? null;
+}
+
 /** Every decidable problem of one pull request. */
 export function prProblems(f: PrFacts, vet: Vet): string[] {
   const out: string[] = [];

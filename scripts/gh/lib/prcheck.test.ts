@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { test } from "node:test";
 import { parseMessage, type Post } from "./hop.ts";
-import { cueVet, implementedIssue, prProblems, statProblems, type PrFacts } from "./prcheck.ts";
+import { asFinding, cueVet, descriptionAuthor, implementedIssue, prProblems, statProblems, type PrFacts } from "./prcheck.ts";
 
 // The schema is HOP.cue, vetted by the pinned CUE binary — the same pair pr-check uses.
 const cue = execFileSync("bash", [new URL("../../design-cue.sh", import.meta.url).pathname], { encoding: "utf8" }).trim().split("\n").pop()!;
@@ -201,7 +201,8 @@ test("a diff that changes code cites D-CODE-1, D-CODE-4 and D-CODE-5 (the rulebo
     only(facts({ body: body({ map: `**Winning candidate:** (a) — one checker\n\n${oneLine}` }) })).filter((p) => p.includes("D-CODE")),
     ["C3: the diff changes code (scripts/x.ts), and the map has the one-line form; code needs rows citing D-CODE-1, D-CODE-4, D-CODE-5"],
   );
-  const oneRow = MAP.split("\n").slice(0, 5).join("\n");
+  // The map with its D-CODE-1 row only: the D-CODE-4 and D-CODE-5 rows are dropped by their ids.
+  const oneRow = MAP.split("\n").filter((l) => !/D-CODE-[45]\b/.test(l)).join("\n");
   assert.deepEqual(only(facts({ body: body({ map: oneRow }) })), [
     "C3: the diff changes code (scripts/x.ts), and no row cites D-CODE-4",
     "C3: the diff changes code (scripts/x.ts), and no row cites D-CODE-5",
@@ -212,4 +213,21 @@ test("a diff that changes code cites D-CODE-1, D-CODE-4 and D-CODE-5 (the rulebo
   assert.deepEqual(only(facts({ body: body({ map: `**Winning candidate:** (a) — one checker\n\n${oneLine}` }), files: prose })), [], "prose and configuration take the one-line form");
   const comment = { filename: "scripts/x.sh", additions: 1, deletions: 0, patch: "@@ -3,0 +4 @@\n+# what the step reads" };
   assert.deepEqual(only(facts({ body: body({ map: oneRow }), files: [comment] })), [], "a comment-only change is documentation, not code");
+});
+
+test("every finding opens with the id of the rule it enforces, as the gate's BLOCK lines need", () => {
+  const variants = [
+    facts({ body: body({ map: "**Winning candidate:** (a) — x\n\nNo DESIGN-governed surface — a script." }) }),
+    facts({ body: body({ verification: "- Gate: ran." }) }),
+    facts({ body: body({ trailers: TRAILERS.replace("Confidence: analysed on a live system", "Confidence: theoretical suggestion") }) }),
+    facts({ issue: null }),
+    facts({ body: body() + "\n```\n$ git diff --stat origin/main...HEAD\n scripts/x.ts | 9 +++\n```" }),
+  ];
+  const ids = variants.flatMap((f) => only(f)).map((p) => asFinding(p).id);
+  assert.ok(ids.length >= 5, `the variants raise findings: ${ids.join(", ")}`);
+  for (const id of ids) assert.match(id, /^(L[1-3]|C(?:[0-9]|1[0-2]))$/, `a rulebook id: ${id}`);
+  assert.deepEqual(asFinding("C3: D-X-1 has no row in DESIGN.md"), { id: "C3", what: "D-X-1 has no row in DESIGN.md" });
+  assert.throws(() => asFinding("no id here"), /without a rule id/);
+  assert.equal(descriptionAuthor(body()), "author-x");
+  assert.equal(descriptionAuthor("## Issue\nnothing"), null);
 });
