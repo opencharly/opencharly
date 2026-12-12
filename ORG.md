@@ -362,6 +362,7 @@ merge mints a CalVer tag at its squash commit. Upstream sync runs through
 | path | repo |
 |---|---|
 | `plugin-boot-kind/` | [opencharly/plugin-boot-kind](https://github.com/opencharly/plugin-boot-kind) |
+| `plugin-containerd/` | [opencharly/plugin-containerd](https://github.com/opencharly/plugin-containerd) |
 | `plugin-deploy-local/` | [opencharly/plugin-deploy-local](https://github.com/opencharly/plugin-deploy-local) |
 | `plugin-deploy-pod/` | [opencharly/plugin-deploy-pod](https://github.com/opencharly/plugin-deploy-pod) |
 | `plugin-deploy-vm/` | [opencharly/plugin-deploy-vm](https://github.com/opencharly/plugin-deploy-vm) |
@@ -371,7 +372,6 @@ merge mints a CalVer tag at its squash commit. Upstream sync runs through
 | `plugin-harness-kind/` | [opencharly/plugin-harness-kind](https://github.com/opencharly/plugin-harness-kind) |
 | `plugin-k8sgen/` | [opencharly/plugin-k8sgen](https://github.com/opencharly/plugin-k8sgen) |
 | `plugin-kubevirt/` | [opencharly/plugin-kubevirt](https://github.com/opencharly/plugin-kubevirt) |
-| `plugin-nerdctl/` | [opencharly/plugin-nerdctl](https://github.com/opencharly/plugin-nerdctl) |
 | `plugin-pod/` | [opencharly/plugin-pod](https://github.com/opencharly/plugin-pod) |
 | `plugin-preempt/` | [opencharly/plugin-preempt](https://github.com/opencharly/plugin-preempt) |
 | `plugin-substrate/` | [opencharly/plugin-substrate](https://github.com/opencharly/plugin-substrate) |

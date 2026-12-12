@@ -534,6 +534,37 @@ frozen() {
 	' "$1" "$2"
 }
 
+# gitlink_renames <base sha> — the submodules this change MOVED: a gitlink path the merge base has
+# and the index does not, paired with a gitlink path the index has and the merge base does not,
+# when the old commit is the new one or an ancestor of it in the new path's module store (a move
+# may also advance the pin). One "old<TAB>new" line each. A moved module is the same module, so its
+# census rows are the same debt under the new path, never new debt.
+gitlink_renames() {
+	local -A base=() cur=()
+	local mode type sha path stage gitdir old new
+	while read -r mode type sha path; do [[ $type == commit ]] && base[$path]=$sha; done < <(git -C "$ROOT" ls-tree -r "$1")
+	while read -r mode sha stage path; do [[ $mode == 160000 ]] && cur[$path]=$sha; done < <(git -C "$ROOT" ls-files -s)
+	for new in "${!cur[@]}"; do
+		[[ -v base[$new] ]] && continue
+		gitdir=$(design_module_store "$ROOT" "$new") || gitdir="$ROOT/.git/modules/$new"
+		for old in "${!base[@]}"; do
+			[[ -v cur[$old] ]] && continue
+			if [[ ${base[$old]} == "${cur[$new]}" ]] || git --git-dir "$gitdir" merge-base --is-ancestor "${base[$old]}" "${cur[$new]}"; then
+				printf '%s\t%s\n' "$old" "$new"
+			fi
+		done
+	done
+}
+
+# renamed_census <renames> <census> — <census> with each moved module's path prefix rewritten to its
+# new path, so the FROZEN comparison follows a moved module instead of reading it as new debt.
+renamed_census() {
+	awk -F'\t' 'BEGIN { OFS = "\t" }
+	FILENAME == ARGV[1] { ren[$1] = $2; next }
+	{ for (o in ren) if (index($1, o "/") == 1) { $1 = ren[o] substr($1, length(o) + 1); break } ; print }
+	' "$1" "$2"
+}
+
 # emit_census <findings> — the census rows the current tree produces, in first-seen order.
 emit_census() {
 	awk -F'\t' '
@@ -1069,6 +1100,23 @@ EOF
 	frozen "$work/b/frozen-base.tsv" "$work/b/frozen-cur.tsv" "$work/b/fail.$cases"
 	fail_like "a count raised in the frozen census" 'raises close .* from 2 to 3'
 
+	# A module this change MOVED (its gitlink at a new path) keeps its census rows: the base is read
+	# through the rename, so the moved rows are the same debt — and a row the move adds still fails.
+	{ printf 'file\trule\tsymbol\tcount\n'; printf 'old-mod/s.cue\tunion\tm: "a" | "b"\t1\n'; } >"$work/b/frozen-mvbase.tsv"
+	printf 'old-mod\tnew-mod\n' >"$work/b/renames.tsv"
+	renamed_census "$work/b/renames.tsv" "$work/b/frozen-mvbase.tsv" >"$work/b/frozen-mvbase.renamed.tsv"
+	{ printf 'file\trule\tsymbol\tcount\n'; printf 'new-mod/s.cue\tunion\tm: "a" | "b"\t1\n'; } >"$work/b/frozen-cur.tsv"
+	cases=$((cases + 1)); : >"$work/b/fail.$cases"
+	frozen "$work/b/frozen-mvbase.renamed.tsv" "$work/b/frozen-cur.tsv" "$work/b/fail.$cases"
+	pass_like "a moved module's rows under its new path"
+	cases=$((cases + 1)); : >"$work/b/fail.$cases"
+	frozen "$work/b/frozen-mvbase.tsv" "$work/b/frozen-cur.tsv" "$work/b/fail.$cases"
+	fail_like "the same rows judged WITHOUT the rename" 'is not in the baseline at the merge base'
+	{ cat "$work/b/frozen-cur.tsv"; printf 'new-mod/t.cue\tclose\t#T: close({\t1\n'; } >"$work/b/frozen-cur2.tsv"
+	cases=$((cases + 1)); : >"$work/b/fail.$cases"
+	frozen "$work/b/frozen-mvbase.renamed.tsv" "$work/b/frozen-cur2.tsv" "$work/b/fail.$cases"
+	fail_like "a row a moved module adds" 'is not in the baseline at the merge base'
+
 	: >"$work/b/frozen-empty.tsv"
 	cases=$((cases + 1)); : >"$work/b/fail.$cases"
 	frozen "$work/b/frozen-empty.tsv" "$work/b/frozen-base.tsv" "$work/b/fail.$cases"
@@ -1143,7 +1191,9 @@ run_check "$work/stream" "$BASELINE" "$ADMISSION" "$work/fail" "$work/known"
 dpat_base=${DPAT_BASE:-origin/main}
 if base_sha=$(git -C "$ROOT" merge-base HEAD "$dpat_base" 2>/dev/null); then
 	if git -C "$ROOT" show "$base_sha:design/dpat-baseline.tsv" >"$work/base-census.tsv" 2>/dev/null; then
-		frozen "$work/base-census.tsv" "$BASELINE" "$work/fail"
+		gitlink_renames "$base_sha" >"$work/renames.tsv"
+		renamed_census "$work/renames.tsv" "$work/base-census.tsv" >"$work/base-census.renamed.tsv"
+		frozen "$work/base-census.renamed.tsv" "$BASELINE" "$work/fail"
 	else
 		printf 'FAIL design/dpat-baseline.tsv: the census does not exist at the merge base %s, so it cannot be compared — a census is FROZEN from the commit that first carries it\n' "${base_sha:0:12}" >>"$work/fail"
 	fi

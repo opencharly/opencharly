@@ -1138,9 +1138,9 @@
 	path = layer-nerdctl
 	url = https://github.com/opencharly/layer-nerdctl.git
 	branch = main
-[submodule "plugin-nerdctl"]
-	path = plugin-nerdctl
-	url = https://github.com/opencharly/plugin-nerdctl.git
+[submodule "plugin-containerd"]
+	path = plugin-containerd
+	url = https://github.com/opencharly/plugin-containerd.git
 	branch = main
 [submodule "plugin-example-require"]
 	path = plugin-example-require

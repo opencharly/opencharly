@@ -27,7 +27,7 @@ command:check	command	plugin-check	kept	M7	§22	`check …`	candy manifest provi
 command:clean	command	plugin-clean	kept	M8	§22 D-STORE-7	`clean`	candy manifest providers
 command:cmd	command	plugin-cmd	kept	M6	D-VENUE-1	`cmd`	candy manifest providers
 command:config	command	plugin-pod	merged	M5	§22	`deploy add`, `volume`, `config`	candy manifest providers
-command:containerd	command	plugin-nerdctl	retired	M6	D-CLI-3	`charly cmd <pod> nerdctl …`	candy manifest providers
+command:containerd	command	plugin-containerd	retired	M6	D-CLI-3	`charly cmd <pod> nerdctl …`	candy manifest providers
 command:cp	command	plugin-pod	kept	M6	D-VENUE-1	`cp`	candy manifest providers
 command:deploy	command	plugin-fleet	kept	M5	§22	`deploy …`	candy manifest providers
 command:docs	command	plugin-docs	renamed	authoring	§22	`doc generate`	candy manifest providers
@@ -92,7 +92,7 @@ deploy:kubevirt	deploy	plugin-kubevirt	merged	M3	§4.2 D-ROLE-1	the `kubernetes`
 deploy:local	deploy	plugin-deploy-local	merged	M3	§4.2 D-ROLE-1	the `local` kind's methods	candy manifest providers
 deploy:pod	deploy	plugin-deploy-pod	merged	M3	§4.2 D-ROLE-1	the `pod` kind's methods	candy manifest providers
 deploy:vm	deploy	plugin-deploy-vm	merged	M3	§4.2 D-ROLE-1	the `vm` kind's methods	candy manifest providers
-engine:containerd	engine	plugin-nerdctl	merged	M3	D-DRV-1	the `containerd` driver row of the container plugin	candy manifest providers
+engine:containerd	engine	plugin-containerd	merged	M3	D-DRV-1	the `containerd` driver row of the container plugin	candy manifest providers
 kind:agent	kind	plugin-agent	kept	M3	§14.1 §17.1	`agent:` workload node	candy manifest providers
 kind:agent-team	kind	plugin-agent	retired	M3	D-LAW-2	zero corpus uses; one `agent` per member inside a machine or `kubernetes` body	candy manifest providers
 kind:builder	kind	plugin-builder	kept	M1	§15 D-PLUG-2	`builder:` node (one implementation)	candy manifest providers
@@ -142,7 +142,7 @@ verb:arbiter	verb	plugin-preempt	merged	M5	D-HW-4	core leases	candy manifest pro
 verb:bpf	verb	plugin-bpf	non-first-party	M7	D-PLUG-7 D-VERB-6	`bpf.<verb>` or `http`/`command`	candy manifest providers
 verb:cdp	verb	plugin-cdp	kept	M7	§23 D-VERB-6	protocol verb `cdp`	candy manifest providers
 verb:command	verb	plugin-command	kept	M7	§23 D-VERB-6	fact verb `command`	candy manifest providers
-verb:containerd	verb	plugin-nerdctl	retired	M6	D-CLI-3	`charly cmd <pod> nerdctl …`	candy manifest providers
+verb:containerd	verb	plugin-containerd	retired	M6	D-CLI-3	`charly cmd <pod> nerdctl …`	candy manifest providers
 verb:crabbox	verb	plugin-crabbox	non-first-party	M7	D-PLUG-7 D-VERB-6	`crabbox.<verb>` or `http`/`command`	candy manifest providers
 verb:credential	verb	plugin-secrets	merged	M4	D-CAP-4	`secret` binding	candy manifest providers
 verb:cstream	verb	plugin-cstream	non-first-party	M7	D-PLUG-7 D-VERB-6	`cstream.<verb>` or `http`/`command`	candy manifest providers
