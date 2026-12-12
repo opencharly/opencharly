@@ -6,7 +6,8 @@
  *
  *   ownedSet    the watch set (HOP.md rule 11): every open issue and pull request the session
  *               posted a HOP message on, every pull request it authors, every issue those
- *               pull requests implement;
+ *               pull requests implement, every issue it filed (the description is the filer's
+ *               post), and every thread where a message is addressed `To:` it;
  *   obligations what needs the session now: an unanswered ASK or BLOCK, a RELEASE to answer,
  *               a claim that became valid, a lapsed reservation, and what landed work still
  *               owes — a DONE, an open issue, a remote branch;
@@ -98,6 +99,11 @@ export function authored(t: Thread, me: Me): boolean {
   return !!tb && names(me, tb.From, tb.Session);
 }
 
+/** Whether a HOP message on a thread is addressed `To:` the slug — owed an answer wherever it is. */
+export function addressedTo(t: Thread, slug: string): boolean {
+  return !!slug && postsOf(t).some((p) => p.msg !== null && p.msg.to.includes(slug));
+}
+
 /** Whether this session posted a HOP message on a thread. */
 export function postedOn(t: Thread, me: Me): boolean {
   return postsOf(t).some((p) => p.msg && names(me, p.msg.from, p.msg.session));
@@ -110,7 +116,7 @@ export function slugOf(threads: Thread[], me: Me): string {
   return "";
 }
 
-export type OwnedWhy = "posted" | "pr" | "closes";
+export type OwnedWhy = "posted" | "pr" | "closes" | "filed" | "addressed";
 
 export interface OwnedItem {
   key: string;
@@ -134,6 +140,8 @@ export function ownedSet(threads: Thread[], me: Me): OwnedItem[] {
       add(t, "pr");
       for (const c of t.closes) if (c.state === "open") add(c, "closes");
     }
+    if (!t.isPr && authored(t, me)) add(t, "filed");
+    if (addressedTo(t, me.agent)) add(t, "addressed");
   }
   return [...out.values()];
 }
@@ -175,7 +183,7 @@ export function obligations(open: Thread[], merged: Thread[], me: Me, nowEpoch: 
   };
   for (const t of open) {
     if (t.state !== "open") continue;
-    if (postedOn(t, me) || (t.isPr && authored(t, me))) dueOn(t);
+    if (postedOn(t, me) || authored(t, me) || addressedTo(t, slug)) dueOn(t);
     if (t.isPr && authored(t, me)) for (const c of t.closes) if (c.state === "open") dueOn(c);
   }
   for (const pr of merged) {
