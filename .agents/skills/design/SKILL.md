@@ -58,9 +58,9 @@ doubt, or the work needs a feature the code lacks or DESIGN lacks.
 2. **Find the mechanism** the change is a row of, and judge the proposal by DESIGN §1's four
    principles: P1 mechanism not instance, P2 one term for many instances, P3 derived not
    authored, P4 no foreign concept. A proposal that needs an exception is redesigned.
-3. **Run the plan conformance pass**: one row per planned change — each field, shape, kind,
-   verb, capability, mechanism, dependency, config key and emitted artifact — with the
-   requirement that governs it and the sentence it satisfies.
+3. **Run the plan conformance pass**: one row per planned change — each field, shape, kind, verb, capability,
+   mechanism, dependency, config key and emitted artifact — with the requirement that governs it and the
+   sentence it satisfies. Code, tooling included, also takes a row for each of D-CODE-1, D-CODE-4 and D-CODE-5.
 
    ```
    ### Plan conformance
