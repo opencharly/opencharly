@@ -31,7 +31,7 @@ whenever `node scripts/gh/cli.ts due` lists something.
    within T, every `BLOCK` with an `ANSWER` and a new head, every `RELEASE` with `CLAIM` or
    `ANSWER`. No acknowledgements and no progress reports: each one wakes every watcher on the
    thread.
-6. **One watcher, armed before any wait, over everything you posted on.** Its exit is the wake;
+6. **One watcher, armed before any wait, over everything you own** — what you posted on or filed, your pull requests, and every thread addressed `To:` you. Its exit is the wake;
    it is re-armed in the same turn. A hand-rolled poll or a `sleep` is a C5 workaround.
 7. **An approval is valid by its ACCOUNT, never by its words** (`references/sign-off.md`). An
    agent never answers `To:` itself as the keeper.
