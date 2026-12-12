@@ -216,9 +216,12 @@ export function obligations(open: Thread[], merged: Thread[], me: Me, nowEpoch: 
     const filed = filedOnly(pr.body);
     for (const issue of pr.closes) {
       if (filed.has(issue.key)) continue;
-      const st = issueState(issue.body, postsOf(issue), tMin);
-      const mine = postsOf(issue).some((p) => p.msg?.verb === "CLAIM" && names(me, p.msg.from, p.msg.session));
-      if (mine && !st.done) out.push({ kind: "done", key: issue.key, at: 0, what: `post DONE — ${pr.key} landed` });
+      // The close-out asks what this session posted, never whether the path was valid when it was
+      // walked: the validator judged that on the merged pull request, and a DONE the path state
+      // would not count could not be posted again.
+      const posts = postsOf(issue);
+      const mine = (verb: string) => posts.some((p) => p.msg?.verb === verb && names(me, p.msg.from, p.msg.session));
+      if (mine("CLAIM") && !mine("DONE")) out.push({ kind: "done", key: issue.key, at: 0, what: `post DONE — ${pr.key} landed` });
       if (issue.state === "open") out.push({ kind: "close", key: issue.key, at: 0, what: `close it — ${pr.key} landed` });
     }
     if (pr.headBranch) out.push({ kind: "branch", key: pr.key, at: 0, what: `delete the remote branch ${pr.headBranch}` });
