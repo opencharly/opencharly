@@ -950,7 +950,7 @@ export interface RunResult {
   seedError?: Error;
   /** Items `grow` found that the watch lacked, with their ARM reports. */
   joined?: ArmReport[];
-  /** `grow` failed for a reason other than a rate limit: the watch set is unknown. */
+  /** Reading the set again, or seeding an item it added, failed for a reason other than a rate limit. */
   growError?: Error;
 }
 

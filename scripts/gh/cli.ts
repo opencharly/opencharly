@@ -683,7 +683,7 @@ async function cmdWatch(argv: string[], out: (s: string) => void, err: (s: strin
       return EXIT.OK;
     }
     if (res.growError) {
-      err(`gh watch: the owned set could not be read again: ${res.growError.message}`);
+      err(`gh watch: the owned set could not be read again, or an item it added could not be seeded: ${res.growError.message}`);
       return EXIT.POLL;
     }
     if (res.joined?.length) {
