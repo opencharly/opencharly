@@ -995,8 +995,8 @@ try {
   await new Promise((res) => setTimeout(res, 1500));
   search = (q) => (/is:merged/.test(q) ? [] : [...quiet, lateThread]);
   r = await late;
-  expect(r.code === 0 && /^ASK +acme\/widget#50 .*ASK from peer: can you take this\?/m.test(r.out),
-    `a waiting --owned watch takes in a thread that became the session's after the arm, and an ASK there wakes it (exit ${r.code}: ${r.out.trim().split("\n").at(-1) ?? ""})`);
+  expect(r.code === 0 && /^JOINED  acme\/widget#50 /m.test(r.out),
+    `a waiting --owned watch takes in a thread that became the session's after the arm, through an ASK addressed to it, and wakes as JOINED (exit ${r.code}: ${r.out.trim().split("\n").at(-1) ?? ""})`);
   scenario = () => ({ issue: { state: "OPEN", updatedAt: new Date().toISOString() } });
 
   // GitHub prices a query by the page sizes it asks for, so the search's shape is its cost.
