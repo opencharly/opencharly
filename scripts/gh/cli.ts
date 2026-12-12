@@ -455,11 +455,6 @@ async function cmdIssue(argv: string[], out: (s: string) => void): Promise<numbe
 
 // --- header: the message header, the trailer block, and the commit-msg hook ------------------
 
-/**
- * The commit-msg hook (HOP.md section 9, "Filling trailers with a git hook"): fill the HOP
- * trailers of the message in `file`, derive `Assisted-by:`, and refuse a commit without a
- * `Confidence:` tier or with a legacy trailer. A commit without an agent session is left alone.
- */
 /** The trailer block a description ends with, refused when a squash commit would split a line of it. */
 function checkedTrailerBlock(id: Identity): string {
   const wide = trailerWidthProblems(trailerFields(id));
@@ -467,6 +462,11 @@ function checkedTrailerBlock(id: Identity): string {
   return renderTrailerBlock(id);
 }
 
+/**
+ * The commit-msg hook (HOP.md section 9, "Filling trailers with a git hook"): fill the HOP
+ * trailers of the message in `file`, derive `Assisted-by:`, and refuse a commit without a
+ * `Confidence:` tier or with a legacy trailer. A commit without an agent session is left alone.
+ */
 export function applyTrailers(file: string, env: Record<string, string | undefined>, flags: Record<string, string> = {}): string[] {
   const own = harnessSession(env);
   if (!own.session) return [];

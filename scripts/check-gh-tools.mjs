@@ -800,6 +800,15 @@ try {
       !/## Root cause analysis|category:|### /.test(r.out.split("labels:")[0]) && created.length === 0,
     "issue --dry-run writes HOP's template — the filled sections only, the footer line, the trailer block — never the label axes",
   );
+  {
+    // The description an issue gets ends with the trailer block, so a line the squash would split is refused there too.
+    const wideId = idArgs.map((a) => (a === "OpenCode" ? "Claude Code" : a === "M" ? wideModel : a));
+    const before = created.length;
+    r = await cli([...issueBase, "--dry-run", ...wideId]);
+    expect(r.code === 5 && r.out === "" && /Assisted-by: is 73 columns, wider than the 72/.test(r.err), "issue --dry-run refuses a description whose trailer line is wider than the squash wrap (exit 5)");
+    r = await cli([...issueBase, ...wideId]);
+    expect(r.code === 5 && created.length === before && /Assisted-by: is 73 columns/.test(r.err), "issue refuses that description before it POSTs anything");
+  }
   const rca = join(mkdtempSync(join(tmpdir(), "issue-rca-")), "rca.md");
   writeFileSync(rca, "The step writes before its parent exists.\n");
   r = await cli([...issueBase, "--rca-file", rca, "--requires", "requires:kvm", ...idArgs]);
