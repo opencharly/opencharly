@@ -103,7 +103,7 @@ if (argv.includes("--self-test")) {
     ["INCONCLUSIVE reads as BLOCK", W, (s) => s.replace('return c.msg.verb === "RCA" ? "INCONCLUSIVE" : "";', 'return "";')],
     ["a verdict from another account counts", W, (s) => s.replace("if (!c.login.startsWith(VALIDATOR_AUTHOR)) return \"\";", "")],
     ["the verdict ignores its head", W, (s) => s.replace("if (!cls || (s.headOid && c.head !== s.headOid)) continue;", "if (!cls) continue;")],
-    ["a pre-HOP verdict heading is not read", W, (s) => s.replace("if (!c.msg) return gateHeadingClass(c.first);", "if (!c.msg) return \"\";")],
+    ["a gate heading that is not a HOP message is read as a verdict", W, (s) => s.replace('if (!c.msg || c.msg.from !== VALIDATOR) return "";', 'if (!c.msg) return /BLOCK/.test(c.first) ? "BLOCK" : ""; if (c.msg.from !== VALIDATOR) return "";')],
     ["an in-flight run fires", W, (s) => s.replace('if (cls === "PENDING" || cls === "NONE") return false;', 'if (cls === "NONE") return false;')],
     ["--no-arm-wake ignored", W, (s) => s.replace("opts.armWake !== false &&", "true &&")],
     ["a named reset is not waited out", W, (s) => s.replace("if (err.resetAt <= 0 || left > MAX_RESET_WAIT_S) return false;", "return false;")],
