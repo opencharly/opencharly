@@ -976,6 +976,19 @@ try {
   expect(armedDuring.includes('["owned:agent:slug-x","owned:session:ses_x","acme/widget#10"]') && !readdirSync(runtime).some((f) => /^charly-gh-armed-/.test(f)),
     "a running --owned watch records the items it is armed over and its owned-set marker, and removes the record on exit");
 
+  // a thread that becomes the session's after the arm joins a waiting --owned watch, and wakes it
+  const askedLater = cm(50, msg("ASK", "peer", { to: ["slug-x"], body: "can you take this?" }), iso(30));
+  const lateThread = node("Issue", 50, { body: "## Problem statement\nx\n\nFrom: peer\nHarness: OpenCode", comments: [askedLater] });
+  search = (q) => (/is:merged/.test(q) ? [] : quiet);
+  scenario = () => ({ issue: { state: "OPEN", updatedAt: new Date().toISOString(), comments: [askedLater] } });
+  const late = cli(["watch", "--owned", "--no-arm-wake", "--interval", "1", "--timeout", "8", ...meArgs], { timeoutMs: 60000 });
+  await new Promise((res) => setTimeout(res, 1500));
+  search = (q) => (/is:merged/.test(q) ? [] : [...quiet, lateThread]);
+  r = await late;
+  expect(r.code === 0 && /^ASK +acme\/widget#50 .*ASK from peer: can you take this\?/m.test(r.out),
+    `a waiting --owned watch takes in a thread that became the session's after the arm, and an ASK there wakes it (exit ${r.code}: ${r.out.trim().split("\n").at(-1) ?? ""})`);
+  scenario = () => ({ issue: { state: "OPEN", updatedAt: new Date().toISOString() } });
+
   // GitHub prices a query by the page sizes it asks for, so the search's shape is its cost.
   expect(searchQueries.length > 0 && searchQueries.every((q) => /type: ISSUE, first: 25,/.test(q) && !/assignees/.test(q)),
     "every thread search asks for 25 threads a page and selects no assignees");
