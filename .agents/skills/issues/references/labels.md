@@ -78,9 +78,9 @@ is `fix`. `chore` is non-prose and changes no behaviour; non-prose generated out
 
 First match wins, top to bottom: a reproduced wrong output makes the issue `behavior` even when a
 rule or D-id is also cited — the citation is corroboration; a process or policy rule violation
-with no reproduced wrong output is `rulebook`. `--cited` names what the evidence points at: a
-D-id, a rule or skill, the file with the outdated statement. A D-id is corroboration, never a
-basis of its own.
+with no reproduced wrong output is `rulebook`. The issue's text names what the evidence points
+at: a D-id, a rule or skill, the file with the outdated statement. A D-id is corroboration, never
+a basis of its own.
 
 `basis:outdated` is `category:experience` + `type:fix`, except the org rulebook's own text, which
 is `category:governance`. When the CODE is the wrong side
@@ -88,7 +88,7 @@ of a disagreement, the issue is that component's ordinary defect and carries ano
 
 **DESIGN has no basis of its own.** A DESIGN-cited live defect is `basis:behavior`; a deliberate
 DESIGN amendment is `basis:request`; a DESIGN gap and design debt are `basis:debt`; an authored
-text that contradicts DESIGN is `basis:outdated`. The D-id stays in `--cited`.
+text that contradicts DESIGN is `basis:outdated`. The D-id is named in the issue's text.
 
 **Boundaries:** `behavior` vs `request` = existing behaviour wrong (a repro) vs a capability that
 does not exist or a change wanted; `behavior` vs `debt` = observed wrong now vs a known
@@ -154,7 +154,7 @@ A violation is a property of the violating code or text, never of the document i
 | `type:decision` | always `category:runtime` |
 | `basis:outdated` | `category:experience` + `type:fix`, except the org rulebook's own text, which is `category:governance` |
 | `type:repo` | the category of the capability the repository will hold |
-| `basis:debt` | may be `type:fix` (a violated requirement), `type:feat` (a capability the tree lacks) or `type:chore` (cleanup); the cited D-id stays in `--cited` |
+| `basis:debt` | may be `type:fix` (a violated requirement), `type:feat` (a capability the tree lacks) or `type:chore` (cleanup); the D-id is named in the issue's text |
 
 ## Under-specified and split
 
