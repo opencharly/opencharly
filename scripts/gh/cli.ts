@@ -11,7 +11,7 @@
  *                                  [--rca-file F] [--spike-file F] [--remedies R] [--requires requires:<v>…]
  *                                  [--dry-run] [identity flags]
  *   node scripts/gh/cli.ts header  [--trailers] [identity flags]  |  --apply <commit-msg-file>
- *   node scripts/gh/cli.ts due     [--agent A] [--org O] [--days N] [--check [<item>…]] [--json]
+ *   node scripts/gh/cli.ts due     [--agent A] [--org O] [--days N] [--check] [--json]
  *   node scripts/gh/cli.ts worklist --label L [--label L…] [--repo O/R | --org O] [--json]
  *                                  [--capable | --profile FILE] [--capability requires:<v>…]
  *   node scripts/gh/cli.ts watch   [--owned] [--agent A] [--events E] [--interval S] [--landmin M] [--timeout S] [--session S] [--no-arm-wake] [<item>…]
@@ -40,7 +40,7 @@
  * due       what needs this session (lib/owned.ts `obligations`): an unanswered ASK or BLOCK, a
  *           RELEASE to answer, a claim that became valid, a lapsed reservation, a DONE, an issue
  *           or a branch that landed work still owes. --check exits 1 while any is due, and also
- *           names every owned item missing from the given watch list.
+ *           names every owned item no live watcher on this host covers (UNWATCHED).
  * worklist  a work order: the open issues carrying ALL the labels, each on its HOP path —
  *           NEEDS-RCA, NEEDS-SPIKE, NEEDS-PLAN, READY, RESERVED, CLAIMED, QUIET-OWNER, DONE-MISSING.
  *
@@ -325,6 +325,12 @@ function ownedMarks(me: Me): string[] {
   return [me.agent ? `owned:agent:${me.agent}` : "", me.session ? `owned:session:${me.session}` : ""].filter(Boolean);
 }
 
+/** The owned items no live watcher on this host covers: neither its armed record nor its owned marker. */
+function unwatchedOf<T extends { key: string }>(owned: T[], me: Me): T[] {
+  const covered = armedItems();
+  return ownedMarks(me).some((m) => covered.has(m)) ? [] : owned.filter((o) => !covered.has(o.key));
+}
+
 /** A search that stopped at its page limit is a WINDOW: say so, loudly. */
 function noteTruncated(what: string, r: SearchResult, err: (s: string) => void): void {
   if (r.truncated) err(`gh: ${what} read ${r.threads.length} of ${r.total} matches — the result is INCOMPLETE; narrow it with --repo or --org`);
@@ -513,10 +519,10 @@ async function readDue(flags: Record<string, string>, me: Me, err: (s: string) =
 async function cmdDue(argv: string[], out: (s: string) => void, err: (s: string) => void): Promise<number> {
   const { flags, pos } = parseArgs(argv, ["check", "json"]);
   onlyFlags(flags, ["agent", "session", "org", "days", "check", "json"]);
+  if (pos.length) throw new UsageError(`due takes no positional argument (got '${pos[0]}')`);
   const me = requireMe(flags);
   const { now, owned, dues } = await readDue(flags, me, err);
-  const watched = new Set(flags.check === "1" && pos.length ? items(pos).map((i) => i.key) : []);
-  const unwatched = flags.check === "1" && pos.length ? owned.filter((o) => !watched.has(o.key)) : [];
+  const unwatched = flags.check === "1" ? unwatchedOf(owned, me) : [];
   if (flags.json === "1") {
     out(JSON.stringify({ owned, dues, unwatched }));
   } else {
@@ -852,9 +858,7 @@ async function cmdSession(argv: string[], out: (s: string) => void, err: (s: str
   const due = state.dues.filter((d) => STOPS.has(d.kind) && d.at <= state.now);
   if (due.length) problems.push(`${due.length} thing(s) are due — node scripts/gh/cli.ts due${slug}:\n${due.map((d) => `  ${dueLine(d, state.now)}`).join("\n")}`);
   if (state.owned.length) {
-    const covered = armedItems();
-    const whole = ownedMarks(me).some((m) => covered.has(m));
-    const missing = whole ? [] : state.owned.filter((o) => !covered.has(o.key));
+    const missing = unwatchedOf(state.owned, me);
     if (missing.length) {
       problems.push(`${missing.length} owned item(s) are not watched (${missing.map((m) => m.key).join(", ")}) — arm the watcher as a background command: node scripts/gh/cli.ts watch --owned${slug}`);
     }

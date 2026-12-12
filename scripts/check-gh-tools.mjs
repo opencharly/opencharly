@@ -137,10 +137,10 @@ if (argv.includes("--self-test")) {
     ["the judge lets an invalid CLAIM through", O, (s) => s.replace("if (ruling && !ruling.valid) return { problems:", "if (false) return { problems:")],
     ["a verdict from the PR's author passes", O, (s) => s.replace("if (PR_VERBS.has(msg.verb) && authored(thread, {", "if (false && authored(thread, {")],
     // the CLI
-    ["an --owned watcher's marker does not cover the owned set", CLI, (s) => s.replace("const whole = ownedMarks(me).some((m) => covered.has(m));", "const whole = false;")],
+    ["an --owned watcher's marker does not cover the owned set", CLI, (s) => s.replace("return ownedMarks(me).some((m) => covered.has(m)) ? [] : owned.filter(", "return false ? [] : owned.filter(")],
     ["a rate limit is not exit 7", CLI, (s) => s.replace("      return EXIT.RATE;\n    }\n    if (res.seedError)", "      return EXIT.OK;\n    }\n    if (res.seedError)")],
     ["a silent re-arm hides what already needs the session", CLI, (s) => s.replace("if (needs.length) err(", "if (false) err(")],
-    ["the stop control ignores unwatched owned items", CLI, (s) => s.replace("const missing = whole ? [] : state.owned.filter((o) => !covered.has(o.key));", "const missing: typeof state.owned = [];")],
+    ["the stop control ignores unwatched owned items", CLI, (s) => s.replace("const missing = unwatchedOf(state.owned, me);", "const missing: typeof state.owned = [];")],
     ["the stop control ignores what is due", CLI, (s) => s.replace("if (due.length) problems.push(", "if (false) problems.push(")],
     ["the stop control can loop", CLI, (s) => s.replace("if (hook.stop_hook_active === true) return EXIT.OK;", "")],
     ["the stop control traps a session when GitHub is down", CLI, (s) => s.replace("out(`session: GitHub could not be read (${e?.message ?? e}) — the check did not run`);\n    return EXIT.OK;", "throw e;")],
@@ -150,6 +150,7 @@ if (argv.includes("--self-test")) {
     ["a truncated search is reported as complete", CLI, (s) => s.replace("if (r.truncated) err(", "if (false) err(")],
     ["the third label axis is optional", CLI, (s) => s.replace('export const AXES = ["category", "type", "basis"] as const;', 'export const AXES = ["category", "type"] as const;')],
     ["a watch never names the owned items it omits", CLI, (s) => s.replace("else for (const m of missing) err(", "else for (const m of [] as typeof missing) err(")],
+    ["due --check ignores the armed record", CLI, (s) => s.replace('const unwatched = flags.check === "1" ? unwatchedOf(owned, me) : [];', "const unwatched: typeof owned = [];")],
     ["the hook accepts a missing tier", CLI, (s) => s.replace("if (!isTier(confidence)) {", "if (false) {")],
     ["the hook keeps a legacy Agent:", CLI, (s) => s.replace("for (const k of LEGACY_TRAILERS) {", "for (const k of [] as string[]) {")],
     ["a person's commit gets trailers", CLI, (s) => s.replace("if (!own.session) return [];", "")],
@@ -814,8 +815,20 @@ try {
   expect(!/^DUE  BRANCH +acme\/widget#35/m.test(r.out), "due owes no deletion of a merged PR's branch name that now heads an open PR (deleting it would close #36)");
   expect(!/^DUE  BRANCH +acme\/widget#37/m.test(r.out), "due owes no deletion of a branch that took commits after its PR merged (deleting it would lose them)");
   expect(searches.some((q) => q === 'org:opencharly is:open "slug-x" in:body,comments sort:updated-desc'), "due reads the open threads that name this session");
-  r = await cli(["due", "--check", "acme/widget#10", ...meArgs]);
-  expect(r.code === 1 && /^UNWATCHED  acme\/widget#20/m.test(r.out), "due --check exits 1 and names an owned item missing from the watch list");
+  r = await cli(["due", "--check", ...meArgs]);
+  expect(r.code === 1 && /^UNWATCHED  acme\/widget#10/m.test(r.out) && /^UNWATCHED  acme\/widget#20/m.test(r.out),
+    "due --check with no watcher armed exits 1 and names every owned item UNWATCHED");
+  const dueArmed = join(runtime, `charly-gh-armed-${process.pid}.json`);
+  writeFileSync(dueArmed, JSON.stringify(["acme/widget#10"]));
+  r = await cli(["due", "--check", ...meArgs]);
+  expect(r.code === 1 && /^UNWATCHED  acme\/widget#20/m.test(r.out) && !/^UNWATCHED  acme\/widget#10 /m.test(r.out),
+    "due --check reads a live watcher's armed record: the item it holds is watched, the rest are named");
+  writeFileSync(dueArmed, JSON.stringify(["owned:agent:slug-x"]));
+  r = await cli(["due", "--check", ...meArgs]);
+  expect(!/^UNWATCHED/m.test(r.out), "due --check counts a live --owned watcher's marker as covering every owned item");
+  rmSync(dueArmed);
+  r = await cli(["due", "acme/widget#10", ...meArgs]);
+  expect(r.code === 5 && /due takes no positional argument/.test(r.err), "due refuses an item argument (exit 5)");
   scenario = () => ({ merged: true });
   r = await cli([...watch("--events", "merged,closed", "acme/widget#13"), ...meArgs]);
   expect(/acme\/widget#10 is owned by this session and is NOT in this watch/.test(r.err), "a watch over named items names each owned item it leaves out");
