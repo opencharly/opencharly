@@ -29,7 +29,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { parseConf } from "../../scripts/gh/lib/hop.ts";
-import { DEFAULT_ORG, openThreads, ownedSet, toItems, type Me } from "../../scripts/gh/lib/owned.ts";
+import { DEFAULT_ORG, inFlightThreads, ownedSet, toItems, type Me } from "../../scripts/gh/lib/owned.ts";
 import { DEFAULT_WORKFLOW, type WatchSet } from "../../scripts/gh/lib/watch.ts";
 import { makeWarn, v2SessionSink, watchLoop } from "../lib/watcher-loop.ts";
 import { sessionAgentSlug } from "./hop.ts";
@@ -86,7 +86,7 @@ export function deriveOwned(dir: string, sessionID: () => string): () => Promise
   return async () => {
     const me = await whoAmI(dir, sessionID());
     if (!me.agent && !me.session) return { items: [], me: "" };
-    const open = await openThreads(DEFAULT_ORG, me);
+    const open = await inFlightThreads(DEFAULT_ORG, me, Math.floor(Date.now() / 1000));
     return { items: toItems(ownedSet(open.threads, me, Math.floor(Date.now() / 1000)).map((o) => o.key)), me: me.agent };
   };
 }

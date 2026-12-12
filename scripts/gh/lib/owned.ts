@@ -159,7 +159,14 @@ export function ownedSet(threads: Thread[], me: Me, nowEpoch: number, tMin = REP
     out.set(t.key, cur);
   };
   for (const t of threads) {
-    if (t.state !== "open") continue;
+    if (t.state !== "open") {
+      // A closed issue holds work in flight only while an answer is owed or awaited on it. A pull
+      // request's work ends at its merge or close, which the close-out covers.
+      if (t.isPr) continue;
+      if (slug && duesOn(t.key, t.body, postsOf(t), slug, nowEpoch, tMin).some((d) => d.kind === "ask")) add(t, "owed");
+      if (awaiting(t, slug, nowEpoch, tMin)) add(t, "awaited");
+      continue;
+    }
     if (!t.isPr && slug && issueState(t.body, postsOf(t), tMin).owner === slug) add(t, "claimed");
     if (t.isPr && authored(t, me)) {
       add(t, "pr");
@@ -201,13 +208,17 @@ export function obligations(open: Thread[], merged: Thread[], me: Me, nowEpoch: 
   const slug = slugOf([...open, ...merged], me);
   const out: Obligation[] = [];
   const seen = new Set<string>();
-  const dueOn = (t: Thread) => {
+  const dueOn = (t: Thread, only?: Due["kind"]) => {
     if (seen.has(t.key) || !slug) return;
     seen.add(t.key);
-    for (const d of duesOn(t.key, t.body, postsOf(t), slug, nowEpoch, tMin)) out.push({ kind: d.kind, key: t.key, at: d.at, what: d.what });
+    for (const d of duesOn(t.key, t.body, postsOf(t), slug, nowEpoch, tMin)) if (!only || d.kind === only) out.push({ kind: d.kind, key: t.key, at: d.at, what: d.what });
   };
   for (const t of open) {
-    if (t.state !== "open") continue;
+    if (t.state !== "open") {
+      // On a closed issue only a question addressed to the session is still due.
+      if (!t.isPr && (postedOn(t, me) || authored(t, me) || addressedTo(t, slug))) dueOn(t, "ask");
+      continue;
+    }
     if (postedOn(t, me) || authored(t, me) || addressedTo(t, slug)) dueOn(t);
     if (t.isPr && authored(t, me)) for (const c of t.closes) if (c.state === "open") dueOn(c);
   }
@@ -359,8 +370,19 @@ function termOf(me: Me): string {
  * Many sessions share one account, so the account's threads are not the session's: the search
  * is keyed on the session's own header values, in descriptions and comments.
  */
-export async function openThreads(org: string, me: Me, opts: { signal?: AbortSignal } = {}): Promise<SearchResult> {
-  return searchThreads(`org:${org} is:open "${termOf(me)}" in:body,comments sort:updated-desc`, opts);
+/** How long a closed thread stays in reach: an answer owed or awaited on it is still work in flight. */
+export const CLOSED_DAYS = 14;
+
+/**
+ * The threads that can hold this session's work in flight (HOP.md rule 11): the open ones that name
+ * it, and the closed issues that name it and changed in the last CLOSED_DAYS days, where an ASK
+ * it sent or received may still wait for its answer after a DONE closed the issue.
+ */
+export async function inFlightThreads(org: string, me: Me, nowEpoch: number, opts: { signal?: AbortSignal } = {}): Promise<SearchResult> {
+  const since = new Date((nowEpoch - CLOSED_DAYS * 86400) * 1000).toISOString().slice(0, 10);
+  const open = await searchThreads(`org:${org} is:open "${termOf(me)}" in:body,comments sort:updated-desc`, opts);
+  const closed = await searchThreads(`org:${org} is:issue is:closed "${termOf(me)}" in:body,comments updated:>=${since} sort:updated-desc`, opts);
+  return { threads: [...open.threads, ...closed.threads], truncated: open.truncated || closed.truncated, total: open.total + closed.total };
 }
 
 /** This session's pull requests merged in the last `days` days — the input of the close-out obligations. */

@@ -5,7 +5,7 @@
 // (`scripts/gh/lib/watch.ts`, opencharly/opencharly#1140), whose behaviour
 // `scripts/check-gh-tools.mjs` tests. So it is proven by (a) the real module importing
 // cleanly as a V2 definition, (b) the pure helper `pickSessionID` behaving, (c) its watch
-// set being DERIVED (HOP.md rule 11: `ownedSet` over `openThreads`, never a list it keeps),
+// set being DERIVED (HOP.md rule 11: `ownedSet` over `inFlightThreads`, never a list it keeps),
 // and (d) the delivery
 // AND native-poll primitives being present as CODE (not commented out) on BOTH
 // generations:

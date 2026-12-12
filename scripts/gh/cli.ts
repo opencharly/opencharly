@@ -147,7 +147,7 @@ import {
   labelThreads,
   mergedThreads,
   obligations,
-  openThreads,
+  inFlightThreads,
   ownedSet,
   postsOf,
   prepareMessage,
@@ -531,9 +531,9 @@ const dueLine = (o: Obligation, now: number): string =>
 async function readDue(flags: Record<string, string>, me: Me, err: (s: string) => void) {
   const org = flags.org ?? DEFAULT_ORG;
   const now = nowEpoch();
-  const open = await openThreads(org, me);
+  const open = await inFlightThreads(org, me, now);
   const merged = await mergedThreads(org, me, uint(flags.days, 14, "days"), now);
-  noteTruncated("the open threads", open, err);
+  noteTruncated("the threads in flight", open, err);
   noteTruncated("the merged pull requests", merged, err);
   return { now, owned: ownedSet(open.threads, me, now), dues: obligations(open.threads, merged.threads, me, now) };
 }
@@ -653,7 +653,7 @@ async function cmdWatch(argv: string[], out: (s: string) => void, err: (s: strin
   if (marks.length) recordArmed([...marks, ...explicit.map((i) => i.key)]);
   if (flags.owned === "1" || me.agent) {
     try {
-      const open = await afterReset(() => openThreads(flags.org ?? DEFAULT_ORG, me, { signal: abort.signal }), abort.signal, err);
+      const open = await afterReset(() => inFlightThreads(flags.org ?? DEFAULT_ORG, me, nowEpoch(), { signal: abort.signal }), abort.signal, err);
       noteTruncated("the owned set", open, err);
       const mine = toItems(ownedSet(open.threads, me, nowEpoch()).map((o) => o.key));
       const have = new Set(explicit.map((i) => i.key));
@@ -673,7 +673,7 @@ async function cmdWatch(argv: string[], out: (s: string) => void, err: (s: strin
   const org = flags.org ?? DEFAULT_ORG;
   const grow =
     flags.owned === "1"
-      ? async () => toItems(ownedSet((await openThreads(org, me, { signal: abort.signal })).threads, me, nowEpoch()).map((o) => o.key))
+      ? async () => toItems(ownedSet((await inFlightThreads(org, me, nowEpoch(), { signal: abort.signal })).threads, me, nowEpoch()).map((o) => o.key))
       : undefined;
   const notable = { landMin, me: me.agent, tMin: REPLY_MINUTES, events };
   try {

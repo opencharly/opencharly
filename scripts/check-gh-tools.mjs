@@ -426,6 +426,8 @@ process.env.GITHUB_TOKEN = "test-token";
 let scenario = () => ({});
 let gqlCalls = 0;
 let search = () => [];
+// The closed threads a search for work in flight reads beside the open ones (empty unless a case sets them).
+let closedThreads = [];
 let thread = null;
 const searches = [];
 const searchQueries = [];
@@ -477,7 +479,7 @@ const server = createServer((req, res) => {
       if (/search\(/.test(gql.query)) {
         searches.push(gql.variables.q);
         searchQueries.push(gql.query);
-        const nodes = search(gql.variables.q, gql.variables.after);
+        const nodes = /\bis:closed\b/.test(gql.variables.q) ? closedThreads : search(gql.variables.q, gql.variables.after);
         if (nodes.http) return json(nodes.body ?? {}, nodes.http, nodes.headers ?? {});
         return json({ data: { search: { issueCount: nodes.total ?? nodes.length, pageInfo: { hasNextPage: !!nodes.more, endCursor: nodes.more ? "next" : null }, nodes: nodes.map((n) => windowed(n, gql.query)) } } });
       }
@@ -921,6 +923,21 @@ try {
   expect(!/^DUE  BRANCH +acme\/widget#35/m.test(r.out), "due owes no deletion of a merged PR's branch name that now heads an open PR (deleting it would close #36)");
   expect(!/^DUE  BRANCH +acme\/widget#37/m.test(r.out), "due owes no deletion of a branch that took commits after its PR merged (deleting it would lose them)");
   expect(searches.some((q) => q === 'org:opencharly is:open "slug-x" in:body,comments sort:updated-desc'), "due reads the open threads that name this session");
+  // A DONE closes an issue, but a question on it still waits for its answer: a closed thread stays in
+  // the watch set, and in what is due, while an ASK to or from the session is unanswered there.
+  const closedAskedMe = node("Issue", 50, { state: "CLOSED", comments: [cm(50, msg("DONE", "slug-x", { session: "ses_x" }), iso(120)), cm(51, msg("ASK", "peer", { to: ["slug-x"], body: "which pin did you land?" }), iso(60))] });
+  const closedAwaiting = node("Issue", 51, { state: "CLOSED", comments: [cm(52, msg("ASK", "slug-x", { session: "ses_x", to: ["peer"], body: "is the producer tagged?" }), iso(120)), cm(53, msg("DONE", "slug-x", { session: "ses_x" }), iso(110))] });
+  const closedAnswered = node("Issue", 52, { state: "CLOSED", comments: [cm(54, msg("ASK", "slug-x", { session: "ses_x", to: ["peer"], body: "tagged?" }), iso(120)), cm(55, msg("ANSWER", "peer", { to: ["slug-x"], body: "yes" }), iso(60))] });
+  const closedDoneOnly = node("Issue", 53, { state: "CLOSED", comments: [cm(56, msg("DONE", "slug-x", { session: "ses_x" }), iso(60))] });
+  // A merged pull request's gate notice (an ASK To: its author) ends with the merge: the close-out covers it.
+  const mergedWithNotice = node("PullRequest", 54, { state: "MERGED", merged: true, body: "## Issue\nx\n\nFrom: slug-x\nHarness: OpenCode", comments: [cm(57, msg("ASK", "pr-validator", { to: ["slug-x"], body: "Auto-merge was NOT armed" }), iso(60))] });
+  closedThreads = [closedAskedMe, closedAwaiting, closedAnswered, closedDoneOnly, mergedWithNotice];
+  r = await cli(["due", ...meArgs]);
+  expect(/^OWNED  acme\/widget#50  owed/m.test(r.out) && /^DUE  ASK +acme\/widget#50  ASK from peer: which pin did you land\?/m.test(r.out), "an ASK to the session on a CLOSED thread is watched and due: a DONE does not answer it");
+  expect(/^OWNED  acme\/widget#51  awaited/m.test(r.out), "a closed thread where the session's own ASK is unanswered is watched: it still awaits the answer");
+  expect(!/acme\/widget#5[234]/.test(r.out), "a closed issue with its ASK answered, with only the session's DONE, or a merged pull request's gate notice, is not watched");
+  expect(searches.some((q) => /^org:opencharly is:issue is:closed "slug-x" in:body,comments updated:>=\d{4}-\d{2}-\d{2} sort:updated-desc$/.test(q)), "due reads the closed threads that name this session, changed in the last CLOSED_DAYS days");
+  closedThreads = [];
   r = await cli(["due", "--check", ...meArgs]);
   expect(r.code === 1 && /^UNWATCHED  acme\/widget#10/m.test(r.out) && /^UNWATCHED  acme\/widget#20/m.test(r.out),
     "due --check with no watcher armed exits 1 and names every owned item UNWATCHED");
