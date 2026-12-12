@@ -11,7 +11,9 @@ request you author. `watch --owned` derives it again at every arm — so the lis
 threads — and reads it again after each quiet poll, so a thread that becomes yours while it waits
 joins it and wakes it with its own event; it adds the issues your pull requests implement, the issues you filed (a description
 is its filer's post) and every thread where a message is addressed `To:` you; `due` prints it,
-each with its reason. To watch any other thread, post on it. To read a thread in full: `gh issue view <n> --repo <owner>/<repo> --comments` (a pull
+each with its reason. The set is read from GitHub's search index, which lags a thread created
+moments before, so the watch reads it again before every poll: an item missing at arm wakes it as
+`JOINED`. To watch any other thread, post on it. To read a thread in full: `gh issue view <n> --repo <owner>/<repo> --comments` (a pull
 request: `gh pr view`).
 
 ## The loop
@@ -49,6 +51,7 @@ background job; a file, log or stream is the harness's monitor.
 | `ASK` | Answer it within T — `ANSWER --to <asker>`, or the verb it calls for |
 | `RELEASE` | An issue is offered to you: `CLAIM` it, or `ANSWER --to <owner>` to decline, within T |
 | `CLAIMABLE` | Your `ASK` to a quiet owner went unanswered for T (2T for another agent's): a `CLAIM` is valid now |
+| `JOINED` | An owned thread was missing from the set read at arm: read it in full — it may already hold a verdict — then re-arm |
 | `LAPSED` | Your `RELEASE` went unanswered for T: the issue is unowned; nothing to post |
 | `COMMENT` | Read the message and its thread in full before any other work; it obliges you only if it is addressed `To:` you |
 | `LANDING` | A `PASS` that does not merge: on a merge-queue repository enqueue it; otherwise one empty re-trigger commit, the description re-keyed to it |

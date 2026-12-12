@@ -618,8 +618,9 @@ async function cmdWatch(argv: string[], out: (s: string) => void, err: (s: strin
   const onTerm = () => abort.abort();
   process.once("SIGTERM", onTerm);
   process.once("SIGINT", onTerm);
-  // An `--owned` watch covers the owned set by definition from its first moment: the marker
-  // stands for every owned item while the set is still being read.
+  // While the owned set is still being read, the marker stands for every owned item; once it is
+  // read, the record names only the items the watch holds, so the stop control sees an owned
+  // item the read missed (the search index lags a new thread).
   const marks = flags.owned === "1" ? ownedMarks(me) : [];
   if (marks.length) recordArmed([...marks, ...explicit.map((i) => i.key)]);
   if (flags.owned === "1" || me.agent) {
@@ -638,7 +639,12 @@ async function cmdWatch(argv: string[], out: (s: string) => void, err: (s: strin
     }
   }
   if (its.length === 0) throw new UsageError("nothing to watch — this session owns nothing and no item was named");
-  const forget = recordArmed([...marks, ...its.map((i) => i.key)]);
+  const forget = recordArmed(its.map((i) => i.key));
+  const org = flags.org ?? DEFAULT_ORG;
+  const grow =
+    flags.owned === "1"
+      ? async () => toItems(ownedSet((await openThreads(org, me, { signal: abort.signal })).threads, me).map((o) => o.key))
+      : undefined;
   const notable = { landMin, me: me.agent, tMin: REPLY_MINUTES, events };
   try {
     const res = await runWatch(its, {
@@ -667,6 +673,7 @@ async function cmdWatch(argv: string[], out: (s: string) => void, err: (s: strin
         }
       },
       armWake: flags["no-arm-wake"] !== "1",
+      grow,
     });
     if (abort.signal.aborted) return 143;
     if (res.rateLimited) {
@@ -679,6 +686,14 @@ async function cmdWatch(argv: string[], out: (s: string) => void, err: (s: strin
     }
     if (res.fire) {
       out(res.fire.line);
+      return EXIT.OK;
+    }
+    if (res.growError) {
+      err(`gh watch: the owned set could not be read again, or an item it added could not be seeded: ${res.growError.message}`);
+      return EXIT.POLL;
+    }
+    if (res.joined?.length) {
+      for (const r of res.joined) out(`JOINED  ${r.item.key}  owned, and missing from the set read at arm — read its thread in full, then re-arm\n${r.line}`);
       return EXIT.OK;
     }
     if (res.armFired) {

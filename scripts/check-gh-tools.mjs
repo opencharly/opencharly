@@ -144,7 +144,9 @@ if (argv.includes("--self-test")) {
     ["the stop control ignores what is due", CLI, (s) => s.replace("if (due.length) problems.push(", "if (false) problems.push(")],
     ["the stop control can loop", CLI, (s) => s.replace("if (hook.stop_hook_active === true) return EXIT.OK;", "")],
     ["the stop control traps a session when GitHub is down", CLI, (s) => s.replace("out(`session: GitHub could not be read (${e?.message ?? e}) — the check did not run`);\n    return EXIT.OK;", "throw e;")],
-    ["a watch records nothing", CLI, (s) => s.replace("const forget = recordArmed([...marks, ...its.map((i) => i.key)]);", "const forget = () => {};")],
+    ["a watch records nothing", CLI, (s) => s.replace("const forget = recordArmed(its.map((i) => i.key));", "const forget = () => {};")],
+    ["a read watch keeps the owned marker", CLI, (s) => s.replace("const forget = recordArmed(its.map((i) => i.key));", "const forget = recordArmed([...marks, ...its.map((i) => i.key)]);")],
+    ["a watch never reads its owned set again", CLI, (s) => s.replace("      grow,\n    });", "    });")],
     ["a truncated search is reported as complete", CLI, (s) => s.replace("if (r.truncated) err(", "if (false) err(")],
     ["the third label axis is optional", CLI, (s) => s.replace('export const AXES = ["category", "type", "basis"] as const;', 'export const AXES = ["category", "type"] as const;')],
     ["a watch never names the owned items it omits", CLI, (s) => s.replace("else for (const m of missing) err(", "else for (const m of [] as typeof missing) err(")],
@@ -973,8 +975,16 @@ try {
   await new Promise((res) => setTimeout(res, 1500));
   for (const f of readdirSync(runtime)) if (/^charly-gh-armed-\d+\.json$/.test(f)) armedDuring.push(readFileSync(join(runtime, f), "utf8").trim());
   r = await watching;
-  expect(armedDuring.includes('["owned:agent:slug-x","owned:session:ses_x","acme/widget#10"]') && !readdirSync(runtime).some((f) => /^charly-gh-armed-/.test(f)),
-    "a running --owned watch records the items it is armed over and its owned-set marker, and removes the record on exit");
+  expect(armedDuring.includes('["acme/widget#10"]') && !readdirSync(runtime).some((f) => /^charly-gh-armed-/.test(f)),
+    "a running --owned watch records the items it is armed over — once the set is read, no owned-set marker — and removes the record on exit");
+
+  // GitHub's search index lags a new thread: the read at arm lacks it, a later read returns it.
+  let reads = 0;
+  const lagged = node("Issue", 11, { comments: [...planned, mineClaim] });
+  search = (q) => (/is:merged/.test(q) ? [] : ++reads === 1 ? quiet : [...quiet, lagged]);
+  r = await cli(["watch", "--owned", "--interval", "1", "--timeout", "5", ...meArgs]);
+  expect(r.code === 0 && /^JOINED  acme\/widget#11 /m.test(r.out),
+    "an owned thread missing from the set read at arm wakes the --owned watch as JOINED at the next read");
 
   // a thread that becomes the session's after the arm joins a waiting --owned watch, and wakes it
   const askedLater = cm(50, msg("ASK", "peer", { to: ["slug-x"], body: "can you take this?" }), iso(30));

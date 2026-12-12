@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { armNotable, emptySnap, formatWake, hopTimer, landingState, mergeChange, passSuperseded, reviewClassOf, seenComment, snapshotsFrom, stateSummary, type CommentSeen } from "./watch.ts";
+import { armNotable, emptySnap, formatWake, hopTimer, landingState, mergeChange, newItems, parseItem, passSuperseded, reviewClassOf, seenComment, snapshotsFrom, stateSummary, type CommentSeen } from "./watch.ts";
 
 // A PASSed, open, mergeable PR whose verdict completed a while ago: the shape landingState
 // judges. The merge-queue entry is the only variable the cases below add.
@@ -255,4 +255,14 @@ test("the HOP timers: a new ASK wakes at once; a quiet owner's claim wakes at T,
   asked.commentLog = [seen("9", 50, "## ASK\n\nFrom: x\nTo: d\n\nwill you take it?")];
   assert.equal(hopTimer(emptySnap(), asked, events, { ...opts, nowEpoch: 60 })?.kind, "ask");
   assert.equal(armNotable(asked, { ...opts, nowEpoch: 60, events }), true, "an unanswered ASK already needs the agent at arm");
+});
+
+test("newItems: a re-read of the owned set adds exactly the items the watch lacks", () => {
+  const item = (key: string) => parseItem(key)!;
+  const armed = [item("opencharly/.github#491"), item("opencharly/.github#467")];
+  // The arm's search lagged the PR opened seconds before it; the next read returns it.
+  const reread = [item("opencharly/charly#1612"), item("opencharly/.github#491"), item("opencharly/.github#467")];
+  assert.deepEqual(newItems(armed, reread).map((i) => i.key), ["opencharly/charly#1612"]);
+  assert.deepEqual(newItems(reread, armed), []);
+  assert.deepEqual(newItems(armed, []), []);
 });
