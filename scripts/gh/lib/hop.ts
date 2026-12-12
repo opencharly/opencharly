@@ -138,13 +138,21 @@ export function messageProblems(m: Message, required: readonly Field[] = REQUIRE
     if (typeof v === "string" && !fieldValueOk(f, v)) out.push(`${f}: '${v}' is not valid`);
   }
   for (const f of required) if (!m[KEY[f]]) out.push(`${f}: is required here`);
+  if (m.verb === "SPIKE" && !/^(Supports|Refutes)\b/.test(firstBodyLine(m))) {
+    out.push("a SPIKE's first line begins with Supports or Refutes and names the RCA it tests (section 3)");
+  }
   if (parseMessage(buildMessage(m)) === null) out.push("the message does not round-trip through the grammar");
   return out;
 }
 
-/** The first line of a message's body, for a wake line. */
+/** The first non-empty line of a text, trimmed. */
+export function firstLine(text: string): string {
+  return String(text ?? "").split("\n").map((s) => s.trim()).find((s) => s !== "") ?? "";
+}
+
+/** The first line of a message's body, for a wake line and a SPIKE's outcome. */
 export function firstBodyLine(m: Message): string {
-  return m.body.split("\n").map((s) => s.trim()).find((s) => s !== "") ?? "";
+  return firstLine(m.body);
 }
 
 // --- identity -------------------------------------------------------------------------------
@@ -380,17 +388,30 @@ const PLACEHOLDER: Record<string, string> = {
   "## Spike": "Any experiment the filer has already tried",
 };
 
-/** Whether a description carries a filled template section (section 12). */
-export function hasSection(description: string, heading: string): boolean {
+/** A description's filled template section (section 12): its text, or "" when absent or the placeholder. */
+export function sectionText(description: string, heading: string): string {
   const text = String(description ?? "").replace(/\r\n?/g, "\n");
   const start = text.split("\n").findIndex((l) => l.trim() === heading);
-  if (start === -1) return false;
+  if (start === -1) return "";
   const lines = text.split("\n").slice(start + 1);
   const end = lines.findIndex((l) => /^## |^---$/.test(l.trim()));
   const content = (end === -1 ? lines : lines.slice(0, end)).join("\n").trim();
-  if (content === "") return false;
   const ph = PLACEHOLDER[heading];
-  return !(ph && content.startsWith(ph));
+  return ph && content.startsWith(ph) ? "" : content;
+}
+
+/** Whether a description carries a filled template section (section 12). */
+export function hasSection(description: string, heading: string): boolean {
+  return sectionText(description, heading) !== "";
+}
+
+/**
+ * Whether a spike supports its RCA (section 3, rule 2): its first line begins with `Supports`.
+ * The same test reads a `SPIKE` message's body and the description's Spike section, which
+ * section 12 treats like a `SPIKE` from the filer.
+ */
+export function spikeSupports(text: string): boolean {
+  return /^Supports\b/.test(firstLine(text));
 }
 
 /** Why a claim, release or plan took effect or did not. */
@@ -447,7 +468,7 @@ export function issueState(description: string, posts: Post[], tMin = REPLY_MINU
     plan: null,
     planAuthor: "",
     hasRca: hasSection(description, "## Root cause analysis"),
-    hasSpike: hasSection(description, "## Spike"),
+    hasSpike: spikeSupports(sectionText(description, "## Spike")),
     done: null,
     rulings: [],
   };
@@ -461,7 +482,7 @@ export function issueState(description: string, posts: Post[], tMin = REPLY_MINU
         st.hasRca = true;
         break;
       case "SPIKE":
-        if (st.hasRca) st.hasSpike = true;
+        if (st.hasRca && spikeSupports(m.body)) st.hasSpike = true;
         break;
       case "PLAN":
         if (!st.hasRca || !st.hasSpike) rule(p, false, "no RCA and supporting SPIKE before it");
