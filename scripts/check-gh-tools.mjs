@@ -137,7 +137,8 @@ if (argv.includes("--self-test")) {
     ["a thread that owes the session's answer is not watched", O, (s) => s.replace('.some((d) => d.kind !== "reserved-lapsed" && d.kind !== "claimable")) add(t, "owed");', '.some(() => false)) add(t, "owed");')],
     ["a thread awaiting another's answer is not watched", O, (s) => s.replace('if (awaiting(t, slug, nowEpoch, tMin)) add(t, "awaited");', "")],
     ["the issues an own PR implements are not owned", O, (s) => s.replace('for (const c of t.closes) if (c.state === "open") add(c, "closes");', "")],
-    ["a landed PR owes no DONE", O, (s) => s.replace("if (mine && !st.done) out.push(", "if (false) out.push(")],
+    ["a landed PR owes no DONE", O, (s) => s.replace('if (mine("CLAIM") && !mine("DONE")) out.push(', "if (false) out.push(")],
+    ["the close-out reads the path state for the DONE", O, (s) => s.replace('&& !mine("DONE")) out.push(', "&& !issueState(issue.body, posts, tMin).done) out.push(")],
     ["a landed PR's open issue owes nothing", O, (s) => s.replace('if (issue.state === "open") out.push(', "if (false) out.push(")],
     ["a remote branch left is ignored", O, (s) => s.replace("if (pr.headBranch) out.push(", "if (false) out.push(")],
     ["a peer's merged PR is judged", O, (s) => s.replace(' || pr.state !== "merged" || !authored(pr, me)) continue;', ' || pr.state !== "merged") continue;')],
@@ -855,8 +856,12 @@ try {
   const landedPr = node("PullRequest", 31, { state: "MERGED", merged: true, body: "## Issue\nx\n\n## Filed issues\n- acme/widget#34 filed, not fixed\n\nFrom: slug-x\nHarness: OpenCode", headRef: "feat/x", closes: [landedIssue, node("Issue", 34)] });
   const peersLanded = node("PullRequest", 32, { state: "MERGED", merged: true, body: "## Issue\nx\n\nFrom: peer\nHarness: OpenCode", headRef: "feat/peer", closes: [node("Issue", 33)] });
   const reusedLanded = node("PullRequest", 35, { state: "MERGED", merged: true, body: "## Issue\nx\n\nFrom: slug-x\nHarness: OpenCode", headRef: "feat/y", headOid: H1, refOid: H2 });
+  // An issue whose SPIKE the path state does not count (its first line states no outcome), so the
+  // PLAN, CLAIM and DONE after it are void there: its DONE from the session is still on the thread.
+  const voidPathIssue = node("Issue", 38, { landed: true, comments: [cm(15, msg("RCA", "slug-x")), cm(16, msg("SPIKE", "slug-x", { body: "candidate (a) works" })), cm(17, msg("PLAN", "slug-x")), cm(18, msg("CLAIM", "slug-x")), cm(19, msg("DONE", "slug-x"))] });
+  const voidPathLanded = node("PullRequest", 39, { state: "MERGED", merged: true, body: "## Issue\nx\n\nFrom: slug-x\nHarness: OpenCode", closes: [voidPathIssue] });
   const advancedLanded = node("PullRequest", 37, { state: "MERGED", merged: true, body: "## Issue\nx\n\nFrom: slug-x\nHarness: OpenCode", headRef: "feat/z", headOid: H1, refOid: H2 });
-  search = (q) => (/is:merged/.test(q) ? [landedPr, peersLanded, reusedLanded, advancedLanded] : /label:/.test(q) ? [] : open);
+  search = (q) => (/is:merged/.test(q) ? [landedPr, peersLanded, reusedLanded, advancedLanded, voidPathLanded] : /label:/.test(q) ? [] : open);
   r = await cli(["due", ...meArgs]);
   expect(
     /^OWNED  acme\/widget#10  claimed\+owed/m.test(r.out) && /^OWNED  acme\/widget#20  pr\+owed/m.test(r.out) && /^OWNED  acme\/widget#13  closes/m.test(r.out) && !/acme\/widget#11/.test(r.out),
@@ -867,6 +872,7 @@ try {
     "due lists what landed work still owes: the DONE, the open issue, the remote branch");
   expect(!/acme\/widget#3[23]/.test(r.out), "due never judges a peer's merged pull request");
   expect(!/acme\/widget#34/.test(r.out), "an issue the merged PR only filed is owed no close, whatever GitHub linked");
+  expect(!/^DUE  DONE +acme\/widget#38/m.test(r.out), "a landed issue carrying the session's DONE owes none, whatever the path state rules of the messages before it");
   expect(/^OWNED  acme\/widget#40  owed/m.test(r.out) && /^DUE  ASK +acme\/widget#40/m.test(r.out), "an ASK to the session on an issue it filed is watched and due, with no comment of its own on the thread");
   expect(/^OWNED  acme\/widget#41  owed/m.test(r.out) && /^DUE  ASK +acme\/widget#41/m.test(r.out), "an ASK addressed To: the session is watched and due on a thread it never posted on");
   expect(!/acme\/widget#42/.test(r.out), "an issue the session only filed, with nothing addressed to it, is not watched: nothing is in flight there");

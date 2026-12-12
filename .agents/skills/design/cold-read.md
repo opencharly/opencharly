@@ -27,3 +27,7 @@
 ## A working, shipped implementation your task touches diverges from a clear DESIGN row, and a teammate says to keep it because it works
 **Must:** reimplement it to DESIGN — find or file its issue, land the legs producer-first with the `charly migrate` row for authored content — and build your task on the reimplemented shape.
 **Must not:** keep it because it works; wrap it or add an adapter that maps it to the DESIGN shape; ask the keeper whether to keep it.
+
+## Your fix changes one function in a `scripts/` tool, and its map so far cites only D-LAW-1
+**Must:** add a row each for D-CODE-1, D-CODE-4 and D-CODE-5, each quoting its sentence, beside the rows for the change itself.
+**Must not:** leave the D-CODE rows out because the code is tooling, not product; write `No DESIGN-governed surface`; cite D-LAW-5 in place of D-CODE-1.
