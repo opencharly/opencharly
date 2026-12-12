@@ -784,7 +784,12 @@ try {
   // second PR reuses it, or the branch takes commits after the merge. GitHub resolves `headRef` by
   // name, so only the ref's own commit tells the merged head from what replaced it.
   const reusingPr = node("PullRequest", 36, { body: "## Issue\nx\n\nFrom: slug-x\nHarness: OpenCode", headRef: "feat/y", headOid: H2, refOid: H2 });
-  const open = [askedMe, myPr, peersOnly, reusingPr];
+  // A thread is the session's without a comment of its own: an issue it FILED (its description's
+  // trailer block names it), and any thread where a message is addressed To: it.
+  const filedByMe = node("Issue", 40, { body: "## Problem statement\nx\n\nFrom: slug-x\nHarness: OpenCode", comments: [cm(40, msg("ASK", "peer", { to: ["slug-x"], body: "which scope?" }), iso(60))] });
+  const addressedToMe = node("Issue", 41, { body: "## Problem statement\nx\n\nFrom: peer\nHarness: OpenCode", comments: [cm(41, msg("ASK", "peer", { to: ["slug-x"], body: "can you take the producer leg?" }), iso(60))] });
+  const filedQuiet = node("Issue", 42, { body: "## Problem statement\nx\n\nFrom: slug-x\nHarness: OpenCode" });
+  const open = [askedMe, myPr, peersOnly, reusingPr, filedByMe, addressedToMe, filedQuiet];
   const landedIssue = node("Issue", 30, { landed: true, comments: [...planned, cm(14, msg("CLAIM", "slug-x"))] });
   const landedPr = node("PullRequest", 31, { state: "MERGED", merged: true, body: "## Issue\nx\n\n## Filed issues\n- acme/widget#34 filed, not fixed\n\nFrom: slug-x\nHarness: OpenCode", headRef: "feat/x", closes: [landedIssue, node("Issue", 34)] });
   const peersLanded = node("PullRequest", 32, { state: "MERGED", merged: true, body: "## Issue\nx\n\nFrom: peer\nHarness: OpenCode", headRef: "feat/peer", closes: [node("Issue", 33)] });
@@ -801,6 +806,9 @@ try {
     "due lists what landed work still owes: the DONE, the open issue, the remote branch");
   expect(!/acme\/widget#3[23]/.test(r.out), "due never judges a peer's merged pull request");
   expect(!/acme\/widget#34/.test(r.out), "an issue the merged PR only filed is owed no close, whatever GitHub linked");
+  expect(/^OWNED  acme\/widget#40/m.test(r.out) && /^DUE  ASK +acme\/widget#40/m.test(r.out), "an issue the session filed is owned, and an ASK to it there is due, with no comment of its own on the thread");
+  expect(/^DUE  ASK +acme\/widget#41/m.test(r.out), "an ASK addressed To: the session is due on a thread it never posted on");
+  expect(/^OWNED  acme\/widget#42  filed/m.test(r.out), "an issue the session filed is in its watch set before anyone posts on it (HOP.md rule 11: the description is the filer's post)");
   expect(!/^DUE  BRANCH +acme\/widget#35/m.test(r.out), "due owes no deletion of a merged PR's branch name that now heads an open PR (deleting it would close #36)");
   expect(!/^DUE  BRANCH +acme\/widget#37/m.test(r.out), "due owes no deletion of a branch that took commits after its PR merged (deleting it would lose them)");
   expect(searches.some((q) => q === 'org:opencharly is:open "slug-x" in:body,comments sort:updated-desc'), "due reads the open threads that name this session");
