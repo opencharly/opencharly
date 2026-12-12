@@ -434,6 +434,31 @@ const created = [];
 const assigned = [];
 const writes = [];
 const anonymous = [];
+// GitHub serves a thread's comments a window at a time: the LAST n with `totalCount` and a
+// cursor, then `before: <cursor>` pages back. The local GitHub does the same, so a reader that
+// keeps only the window fails here as it fails against GitHub. A cursor is the index of the
+// page's first comment.
+const served = new Map();
+const lastOf = (query) => Number(/comments\(last: (\d+)/.exec(query)?.[1] ?? 60);
+function windowed(n, query) {
+  if (!n || typeof n !== "object") return n;
+  const out = { ...n };
+  if (n.repository?.nameWithOwner && n.number) served.set(`${n.repository.nameWithOwner}#${n.number}`, n);
+  if (n.comments) {
+    const all = n.comments.nodes ?? [];
+    const from = Math.max(0, all.length - lastOf(query));
+    out.comments = { totalCount: all.length, pageInfo: { hasPreviousPage: from > 0, startCursor: String(from) }, nodes: all.slice(from) };
+  }
+  if (n.closingIssuesReferences) out.closingIssuesReferences = { nodes: (n.closingIssuesReferences.nodes ?? []).map((c) => windowed(c, query)) };
+  return out;
+}
+function olderPage(gql) {
+  const { o, r, n, b } = gql.variables;
+  const all = served.get(`${o}/${r}#${n}`)?.comments?.nodes ?? [];
+  const end = Number(b);
+  const from = Math.max(0, end - lastOf(gql.query));
+  return { comments: { pageInfo: { hasPreviousPage: from > 0, startCursor: String(from) }, nodes: all.slice(from, end) } };
+}
 const server = createServer((req, res) => {
   let body = "";
   req.on("data", (c) => (body += c));
@@ -447,13 +472,14 @@ const server = createServer((req, res) => {
     if (req.url === "/graphql") {
       const gql = JSON.parse(body);
       if (/viewer \{/.test(gql.query)) return json({ data: { viewer: { login: "tester" } } });
-      if (/issueOrPullRequest/.test(gql.query)) return json({ data: { repository: { issueOrPullRequest: thread } } });
+      if (/issueOrPullRequest/.test(gql.query) && /before: \$b/.test(gql.query)) return json({ data: { repository: { issueOrPullRequest: olderPage(gql) } } });
+      if (/issueOrPullRequest/.test(gql.query)) return json({ data: { repository: { issueOrPullRequest: windowed(thread, gql.query) } } });
       if (/search\(/.test(gql.query)) {
         searches.push(gql.variables.q);
         searchQueries.push(gql.query);
         const nodes = search(gql.variables.q, gql.variables.after);
         if (nodes.http) return json(nodes.body ?? {}, nodes.http, nodes.headers ?? {});
-        return json({ data: { search: { issueCount: nodes.total ?? nodes.length, pageInfo: { hasNextPage: !!nodes.more, endCursor: nodes.more ? "next" : null }, nodes } } });
+        return json({ data: { search: { issueCount: nodes.total ?? nodes.length, pageInfo: { hasNextPage: !!nodes.more, endCursor: nodes.more ? "next" : null }, nodes: nodes.map((n) => windowed(n, gql.query)) } } });
       }
       const s = scenario(++gqlCalls);
       if (s.http) return json(s.body ?? {}, s.http, s.headers ?? {});
@@ -774,6 +800,14 @@ try {
       assigned.at(-1)?.method === "POST" && /watch it: node scripts\/gh\/cli\.ts watch --owned/.test(r.out),
     "comment posts a valid CLAIM in HOP's form, assigns the owner, and prints the watch command",
   );
+  {
+    // A thread longer than GitHub's comment window: its PLAN sits before the last 60 comments.
+    const chatter = Array.from({ length: 70 }, (_, i) => cm(1000 + i, `note ${i}`));
+    thread = node("Issue", 7, { comments: [...planned, ...chatter] });
+    const n = posts.length;
+    r = await cli(["comment", "CLAIM", "acme/widget#7", "--body", "Implementing the PLAN above.", ...idArgs]);
+    expect(r.code === 0 && posts.length === n + 1, "comment reads the whole thread: a PLAN before the last 60 comments still admits the CLAIM");
+  }
   thread = node("Issue", 1, { comments: [...planned, cm(4, msg("CLAIM", "peer"))] });
   before = posts.length;
   r = await cli(["comment", "CLAIM", "acme/widget#1", ...idArgs]);
@@ -848,12 +882,14 @@ try {
   const filedByMe = node("Issue", 40, { body: "## Problem statement\nx\n\nFrom: slug-x\nHarness: OpenCode", comments: [cm(40, msg("ASK", "peer", { to: ["slug-x"], body: "which scope?" }), iso(60))] });
   const addressedToMe = node("Issue", 41, { body: "## Problem statement\nx\n\nFrom: peer\nHarness: OpenCode", comments: [cm(41, msg("ASK", "peer", { to: ["slug-x"], body: "can you take the producer leg?" }), iso(60))] });
   const filedQuiet = node("Issue", 42, { body: "## Problem statement\nx\n\nFrom: slug-x\nHarness: OpenCode" });
+  // An ASK to the session before the last 60 comments of a long thread is still owed.
+  const longAsked = node("Issue", 46, { comments: [cm(47, msg("ASK", "peer", { to: ["slug-x"], body: "which tag?" }), iso(600)), ...Array.from({ length: 70 }, (_, i) => cm(2000 + i, `note ${i}`, iso(300)))] });
   // Posting on a thread is not having work there: watched is only what is in flight — an
   // ASK the session sent and still awaits, never one already answered or a bare RCA.
   const postedOnly = node("Issue", 43, { comments: [cm(43, msg("RCA", "slug-x", { session: "ses_x" }))] });
   const awaitingPeer = node("Issue", 44, { comments: [cm(44, msg("ASK", "slug-x", { session: "ses_x", to: ["peer"], body: "does #487 touch propose_basis?" }), iso(60))] });
   const answeredMine = node("Issue", 45, { comments: [cm(45, msg("ASK", "slug-x", { session: "ses_x", to: ["peer"], body: "which leg first?" }), iso(120)), cm(46, msg("ANSWER", "peer", { to: ["slug-x"], body: "the producer" }), iso(60))] });
-  const open = [askedMe, myPr, peersOnly, reusingPr, filedByMe, addressedToMe, filedQuiet, postedOnly, awaitingPeer, answeredMine];
+  const open = [askedMe, myPr, peersOnly, reusingPr, filedByMe, addressedToMe, filedQuiet, postedOnly, awaitingPeer, answeredMine, longAsked];
   const landedIssue = node("Issue", 30, { landed: true, comments: [...planned, cm(14, msg("CLAIM", "slug-x"))] });
   const landedPr = node("PullRequest", 31, { state: "MERGED", merged: true, body: "## Issue\nx\n\n## Filed issues\n- acme/widget#34 filed, not fixed\n\nFrom: slug-x\nHarness: OpenCode", headRef: "feat/x", closes: [landedIssue, node("Issue", 34)] });
   const peersLanded = node("PullRequest", 32, { state: "MERGED", merged: true, body: "## Issue\nx\n\nFrom: peer\nHarness: OpenCode", headRef: "feat/peer", closes: [node("Issue", 33)] });
@@ -881,6 +917,7 @@ try {
   expect(!/acme\/widget#43/.test(r.out), "a thread the session only posted on is not watched: posting is not work in flight");
   expect(/^OWNED  acme\/widget#44  awaited/m.test(r.out), "a thread where the session's ASK is unanswered is watched: it awaits the answer");
   expect(!/acme\/widget#45/.test(r.out), "a thread whose ASK was answered is not watched");
+  expect(/^DUE  ASK +acme\/widget#46/m.test(r.out), "due reads a searched thread whole: an ASK before its last 60 comments is still due");
   expect(!/^DUE  BRANCH +acme\/widget#35/m.test(r.out), "due owes no deletion of a merged PR's branch name that now heads an open PR (deleting it would close #36)");
   expect(!/^DUE  BRANCH +acme\/widget#37/m.test(r.out), "due owes no deletion of a branch that took commits after its PR merged (deleting it would lose them)");
   expect(searches.some((q) => q === 'org:opencharly is:open "slug-x" in:body,comments sort:updated-desc'), "due reads the open threads that name this session");

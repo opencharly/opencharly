@@ -261,7 +261,12 @@ const epoch = (iso: unknown): number => {
   return Number.isFinite(n) ? Math.floor(n / 1000) : 0;
 };
 
-const COMMENTS = `comments(last: 60) { nodes { databaseId author { login } body createdAt } }`;
+// A thread is read in two steps: its newest comments come with the thread itself, and
+// `wholeThread` pages back to its first comment. HOP's record is the WHOLE thread (HOP.md
+// rule 1): a PLAN, a CLAIM or a WAITING older than any window is still in force.
+const COMMENT_NODES = `nodes { databaseId author { login } body createdAt }`;
+const COMMENTS = `comments(last: 60) { totalCount pageInfo { hasPreviousPage startCursor } ${COMMENT_NODES} }`;
+const OLDER_COMMENTS = `comments(last: 100, before: $b) { pageInfo { hasPreviousPage startCursor } ${COMMENT_NODES} }`;
 
 const THREAD_FIELDS = `
   __typename
@@ -328,7 +333,9 @@ export async function searchThreads(query: string, opts: { signal?: AbortSignal 
     const s = data?.search ?? {};
     total = Number(s.issueCount ?? 0);
     for (const n of s.nodes ?? []) {
-      if (n?.__typename === "Issue" || n?.__typename === "PullRequest") threads.push(toThread(n, n.__typename === "PullRequest"));
+      if (n?.__typename !== "Issue" && n?.__typename !== "PullRequest") continue;
+      await wholeThread(n, opts);
+      threads.push(toThread(n, n.__typename === "PullRequest"));
     }
     if (!s.pageInfo?.hasNextPage) return { threads, truncated: false, total };
     after = s.pageInfo.endCursor;
@@ -382,7 +389,34 @@ export async function readThread(it: Item, opts: { signal?: AbortSignal } = {}):
   );
   const n = data?.repository?.issueOrPullRequest;
   if (n?.__typename !== "Issue" && n?.__typename !== "PullRequest") return null;
+  await wholeThread(n, opts);
   return toThread(n, n.__typename === "PullRequest");
+}
+
+/**
+ * Prepend every comment older than a node's window, and do the same for each issue a pull
+ * request closes. A node whose window holds its whole thread costs no call.
+ */
+async function wholeThread(n: any, opts: { signal?: AbortSignal }): Promise<void> {
+  for (const closed of n?.closingIssuesReferences?.nodes ?? []) await wholeThread(closed, opts);
+  const comments = n?.comments;
+  if (!comments?.pageInfo?.hasPreviousPage) return;
+  const [o, r] = String(n.repository.nameWithOwner).split("/");
+  let page = comments.pageInfo;
+  while (page.hasPreviousPage) {
+    const { data } = await ghGraphql(
+      `query($o: String!, $r: String!, $n: Int!, $b: String!) { repository(owner: $o, name: $r) { issueOrPullRequest(number: $n) {
+         ... on Issue { ${OLDER_COMMENTS} } ... on PullRequest { ${OLDER_COMMENTS} } } } }`,
+      { o, r, n: n.number, b: page.startCursor },
+      opts,
+    );
+    const older = data?.repository?.issueOrPullRequest?.comments;
+    if (!older) throw new Error(`${n.repository.nameWithOwner}#${n.number}: the comments before ${page.startCursor} could not be read`);
+    comments.nodes = [...(older.nodes ?? []), ...comments.nodes];
+    page = older.pageInfo;
+  }
+  if (comments.nodes.length !== comments.totalCount)
+    throw new Error(`${n.repository.nameWithOwner}#${n.number}: read ${comments.nodes.length} of ${comments.totalCount} comments`);
 }
 
 /** The verbs that belong on an issue, and the ones that judge a pull request head (HOP.md sections 4, 5). */
