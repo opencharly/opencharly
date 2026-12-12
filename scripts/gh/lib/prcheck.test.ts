@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { test } from "node:test";
 import { parseMessage, type Post } from "./hop.ts";
-import { cueVet, prProblems, statProblems, type PrFacts } from "./prcheck.ts";
+import { cueVet, implementedIssue, prProblems, statProblems, type PrFacts } from "./prcheck.ts";
 
 // The schema is HOP.cue, vetted by the pinned CUE binary — the same pair pr-check uses.
 const cue = execFileSync("bash", [new URL("../../design-cue.sh", import.meta.url).pathname], { encoding: "utf8" }).trim().split("\n").pop()!;
@@ -57,6 +57,13 @@ const only = (f: PrFacts) => prProblems(f, vet);
 
 test("a description in the shape, on a claimed issue with its winner, has no finding", () => {
   assert.deepEqual(only(facts()), []);
+});
+
+test("the implemented issue is the one ## Issue names, by Closes or by Implements", () => {
+  assert.equal(implementedIssue("## Issue\nCloses acme/widget#1\n\n## Changes\n- x"), "acme/widget#1");
+  assert.equal(implementedIssue("## Issue\nImplements acme/widget#7, by its PLAN.\n\n## Changes\n- x"), "acme/widget#7");
+  assert.equal(implementedIssue("## Issue\nNo issue.\n\n## Changes\nCloses acme/widget#9"), null);
+  assert.equal(implementedIssue("## Changes\n- x"), null);
 });
 
 test("a section without a line the profile requires is a finding, naming the line", () => {
