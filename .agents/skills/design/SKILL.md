@@ -142,7 +142,7 @@ doubt, or the work needs a feature the code lacks or DESIGN lacks.
 | The design check fails on prose against schema | A disagreement inside the design | A design defect: a question for the keeper, then its own cutover |
 | The pre-push gate cannot read a pinned module | The module's commit is not in the local store | `/charly-internals:umbrella`: materialize the paths it names |
 | A reviewer finds code that contradicts a D-id you did not touch | Design debt | File it `basis:debt` — a filed deferral, not a live contradiction (`/charly-internals:issues`) |
-| A DESIGN-cited defect is observed with a wrong output | A live defect, not debt | `basis:behavior`; the D-id goes in `--cited` |
+| A DESIGN-cited defect is observed with a wrong output | A live defect, not debt | `basis:behavior`; the D-id is named in the issue's text |
 | The change itself must amend DESIGN | A design decision | `type:decision` + `basis:request`, its own signed-off cutover |
 
 ## References

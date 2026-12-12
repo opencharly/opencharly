@@ -70,7 +70,7 @@ filed, when the project's keeper names a label combination to work through, and 
    sections, the footer line and your trailer block, and posts the axes and every `--requires`
    value as labels; it refuses a label the repo lacks, because GitHub would create it. A person
    files the same template through the org's issue form and picks the labels; the label audit
-   proposes any it lacks. Then take the issue down its path.
+   applies them and rewrites the body into the template. Then take the issue down its path.
 4. **Reference it from the PR**: `Closes <owner>/<repo>#<n>` as plain text in the description's
    `## Issue`. A reference inside backticks is code to GitHub and closes nothing.
 5. **Close it after the merge** — step 2 of close-out (`/charly-internals:git-workflow`). The tag
