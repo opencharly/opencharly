@@ -1,0 +1,202 @@
+/**
+ * prcheck.ts — the facts of a pull request a script decides without reading for meaning.
+ *
+ * `node scripts/gh/cli.ts pr-check` runs it for the author before a push and for the gate
+ * before the model. Every shape it vets is HOP.cue's (`#PlanConformance`, `#Dependency`,
+ * `#Label`, the profile's description sections); every other fact is decided against an
+ * artifact — DESIGN.md, the diff, the threads. It never matches words in prose (GUIDANCE.md,
+ * *Who judges a page*): a fact a reader must judge stays the reader's.
+ */
+import { spawnSync } from "node:child_process";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { hasSection, issueState, parseTrailerBlock, REQUIRED_FIELDS, trailerProblems, unansweredBlocks, type Post } from "./hop.ts";
+
+/** One changed file of the diff. */
+export interface DiffFile {
+  filename: string;
+  additions: number;
+  deletions: number;
+}
+
+/** Everything pr-check judges: read by the caller, decided here. */
+export interface PrFacts {
+  body: string;
+  files: DiffFile[];
+  /** The DESIGN.md the map's citations are judged against. */
+  design: string;
+  /** The implemented issue's description and thread; null when the description names none. */
+  issue: { key: string; body: string; posts: Post[] } | null;
+  prPosts: Post[];
+  /** The threads a PLAN's `Depends on:` lines name, by key. */
+  dependencies: Record<string, Post[]>;
+  /** The schema's values: HOP's and the profile's required sections, and the map's columns. */
+  sections: string[];
+}
+
+/** Vets one JSON value against one HOP.cue definition; returns the first error line, or "". */
+export type Vet = (definition: string, value: unknown) => string;
+
+/** A vet with the pinned CUE binary over `schema` (HOP.cue). */
+export function cueVet(cue: string, schema: string): Vet {
+  return (definition, value) => {
+    const dir = mkdtempSync(join(process.env.TMPDIR || tmpdir(), "pr-check-"));
+    try {
+      const file = join(dir, "value.json");
+      writeFileSync(file, JSON.stringify(value));
+      const r = spawnSync(cue, ["vet", schema, file, "-d", definition], { encoding: "utf8" });
+      if (r.error) throw r.error;
+      return r.status === 0 ? "" : String(r.stderr || r.stdout).trim().split("\n")[0];
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  };
+}
+
+/** The lines of the section under `heading` (`## X` or `### X`), up to the next of its level or higher. */
+export function sectionLines(body: string, heading: string): string[] | null {
+  const lines = String(body ?? "").replace(/\r\n?/g, "\n").split("\n");
+  const at = lines.findIndex((l) => l.trim() === heading);
+  if (at === -1) return null;
+  const level = heading.match(/^#+/)?.[0].length ?? 2;
+  const out: string[] = [];
+  for (const l of lines.slice(at + 1)) {
+    const m = l.match(/^(#+) /);
+    if ((m && m[1].length <= level) || l.trim() === "---") break;
+    out.push(l);
+  }
+  return out;
+}
+
+/** A table line's cells. */
+function cells(line: string): string[] {
+  return line.trim().replace(/^\|/, "").replace(/\|$/, "").split(/(?<!\\)\|/).map((c) => c.trim());
+}
+
+/** `### Plan conformance` as the JSON `#PlanConformance` vets; null when the section is absent. */
+export function planConformance(body: string): Record<string, unknown> | null {
+  const lines = sectionLines(body, "### Plan conformance");
+  if (!lines) return null;
+  const out: Record<string, unknown> = {};
+  const won = lines.find((l) => l.startsWith("**Winning candidate:**"));
+  if (won) out.winner = won.replace("**Winning candidate:**", "").trim().split(/\s+/)[0];
+  const table = lines.filter((l) => l.trim().startsWith("|"));
+  if (table.length) {
+    out.columns = cells(table[0]);
+    out.rows = table.slice(2).map((l) => {
+      const c = cells(l);
+      return { change: c[0] ?? "", requirement: c.length > 2 ? c.slice(1, -1).join(" | ") : "", disposition: c[c.length - 1] ?? "" };
+    });
+  } else {
+    const line = lines.find((l) => l.trim() !== "" && !l.startsWith("**Winning candidate:**"));
+    if (line) out.oneLine = line.trim();
+  }
+  return out;
+}
+
+const D_ID = /\bD-[A-Z]+-\d+\b/g;
+const norm = (s: string) => s.replace(/[`*_]/g, "").replace(/\s+/g, " ").trim();
+const SHORTEST_FRAGMENT = 12;
+
+/** The C3 citations: every D-id's row exists, and a quote placed right after its id is in that row. */
+export function citationProblems(rows: Array<{ requirement: string }>, design: string): string[] {
+  const out: string[] = [];
+  const designRows = new Map<string, string>();
+  for (const l of design.split("\n")) {
+    const m = l.match(/^\| (D-[A-Z]+-\d+) \|/);
+    if (m) designRows.set(m[1], l);
+  }
+  for (const r of rows) {
+    for (const m of r.requirement.matchAll(D_ID)) {
+      const row = designRows.get(m[0]);
+      if (!row) {
+        out.push(`C3: ${m[0]} has no row in DESIGN.md`);
+        continue;
+      }
+      const q = r.requirement.slice((m.index ?? 0) + m[0].length).match(/^\s*[—–:-]\s*["“]([^"”]+)["”]/);
+      if (!q) continue;
+      for (const frag of q[1].split(/…|\.\.\./).map(norm).filter((f) => f.length >= SHORTEST_FRAGMENT)) {
+        if (!norm(row).includes(frag)) out.push(`C3: ${m[0]}: the quoted "${frag}" is not in its row`);
+      }
+    }
+  }
+  return out;
+}
+
+/** The tiers no description ships at, and the one tier only an all-documentation diff may claim. */
+const NEVER_SHIPPED = ["syntax check only", "theoretical suggestion"];
+const DOCS_ONLY_TIER = "documentation reviewed";
+const isDoc = (f: DiffFile) => /\.md$/i.test(f.filename);
+
+/** A pasted `diff --stat` line for a file of the diff carries the diff's own count. */
+export function statProblems(body: string, files: DiffFile[]): string[] {
+  const out: string[] = [];
+  for (const block of String(body).matchAll(/```[^\n]*\n([\s\S]*?)```/g)) {
+    if (!/\bdiff --stat\b|\bshow --stat\b/.test(block[1])) continue;
+    for (const m of block[1].matchAll(/^\s*(\S+)\s+\|\s+(\d+)\s+[+-]*\s*$/gm)) {
+      // git abbreviates a long path as `.../tail`; any other path is matched exactly.
+      const abbrev = m[1].startsWith(".../");
+      const p = m[1].replace(/^\.\.\.\//, "");
+      const f = files.find((x) => x.filename === p || (abbrev && x.filename.endsWith("/" + p)));
+      if (f && f.additions + f.deletions !== Number(m[2])) out.push(`evidence: the pasted stat gives ${f.filename} ${m[2]} lines; the diff has ${f.additions + f.deletions}`);
+    }
+  }
+  return out;
+}
+
+/** The label a SPIKE's `**Winner:**` line leads with, or null. */
+export function spikeWinner(body: string): string | null {
+  return String(body).match(/^\*\*Winner:\*\*\s*(\S+)/m)?.[1]?.replace(/[.,;:]$/, "") ?? null;
+}
+
+/** The `Depends on:` lines of a PLAN, as item keys. */
+export function dependencies(planBody: string): string[] {
+  return [...String(planBody).matchAll(/^Depends on: ([A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+#\d+)/gm)].map((m) => m[1]);
+}
+
+/** Every decidable problem of one pull request. */
+export function prProblems(f: PrFacts, vet: Vet): string[] {
+  const out: string[] = [];
+  for (const h of f.sections) if (!hasSection(f.body, h)) out.push(`description: no ${h} section`);
+
+  const map = planConformance(f.body);
+  if (!map) out.push("C3: no ### Plan conformance section");
+  else {
+    const why = vet("#PlanConformance", map);
+    if (why) out.push(`C3: ### Plan conformance does not match HOP.cue's #PlanConformance: ${why}`);
+    if (Array.isArray(map.rows)) out.push(...citationProblems(map.rows as Array<{ requirement: string }>, f.design));
+  }
+
+  const t = parseTrailerBlock(f.body);
+  if (!t) out.push("L1: the description does not end with a trailer block");
+  else {
+    out.push(...trailerProblems(t).map((p) => `L1: ${p}`));
+    for (const k of REQUIRED_FIELDS) if (!(k in t)) out.push(`L1: the trailer block has no ${k}:`);
+    const tier = t.Confidence ?? "";
+    if (NEVER_SHIPPED.includes(tier)) out.push(`L3: '${tier}' never ships`);
+    const code = f.files.filter((x) => !isDoc(x));
+    if (tier === DOCS_ONLY_TIER && code.length) out.push(`L3: '${DOCS_ONLY_TIER}' with a non-documentation file in the diff: ${code[0].filename}`);
+  }
+
+  out.push(...statProblems(f.body, f.files));
+
+  for (const b of unansweredBlocks(f.prPosts, t?.From ?? "")) out.push(`C1: BLOCK ${b.id} has no ANSWER from ${t?.From}`);
+
+  if (!f.issue) out.push("HOP: the description names no issue it implements");
+  else {
+    const st = issueState(f.issue.body, f.issue.posts);
+    if (!st.plan) out.push(`HOP: ${f.issue.key} has no valid PLAN`);
+    if (!st.owner || st.owner !== t?.From) out.push(`HOP: ${f.issue.key} is not claimed by ${t?.From ?? "the author"}`);
+    const spikes = f.issue.posts.filter((p) => p.msg?.verb === "SPIKE" && (!st.plan || p.at <= st.plan.at));
+    const label = [...spikes].reverse().map((p) => spikeWinner(p.msg!.body)).find((l) => l !== null) ?? null;
+    if (spikes.length && label === null) out.push(`C2: no SPIKE on ${f.issue.key} names its **Winner:**`);
+    if (label !== null && map && map.winner !== undefined && map.winner !== label) out.push(`C2: the map's winning candidate ${map.winner} is not the SPIKE's winner ${label}`);
+    const author = t?.From ?? "";
+    for (const dep of st.plan ? dependencies(st.plan.msg!.body) : []) {
+      const asked = (posts: Post[]) => posts.some((p) => p.msg?.verb === "ASK" && p.msg.from === author);
+      if (!asked(f.issue.posts) || !asked(f.dependencies[dep] ?? [])) out.push(`HOP: the PLAN depends on ${dep}, and ${author} has no ASK about it on both threads`);
+    }
+  }
+  return out;
+}
