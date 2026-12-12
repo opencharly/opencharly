@@ -61,8 +61,9 @@ nothing has proven — a composition at its latest versions, a new mechanism, "t
    output before that run's result means anything. A run that shows no change without the marker
    is confounded (a stale binary, or a fix in the function the failing path never enters), never
    a refutation.
-5. **Pick the winner.** If several work: fewer moving parts, the canonical mechanism, the
-   producer side — and say why. If none works: stop, redo the RCA.
+5. **Pick the winner.** Each candidate carries a label — `(a)`, `(b)`, … — from the round's
+   first `SPIKE` on. If several work: fewer moving parts, the canonical mechanism, the producer
+   side — and say why. If none works: stop, redo the RCA.
 6. **Discard the spike code and beds.**
 7. **Run the plan conformance pass** on the winner (rule 7).
 8. **Post the round as `SPIKE` messages** on the issue, as each candidate is decided — a refuted
@@ -77,10 +78,14 @@ nothing has proven — a composition at its latest versions, a new mechanism, "t
 
    ```
    Supports | Refutes the RCA <link>.
-   Candidate: <what changed, and only that>
+   Candidate: (<label>) <what changed, and only that>
    Without it: <the instrument, commands, output, exit code — the problem reproduces>
    With it: <the same run — the problem is gone>
+   **Winner:** (<label>) — <why it wins>      (the supporting SPIKE only)
    ```
+
+   The plan conformance map's `**Winning candidate:**` names the same label; `pr-check` compares
+   the two.
 
    An issue filed with a spike already done carries it in its `## Spike` section, which counts
    as the filer's `SPIKE`.

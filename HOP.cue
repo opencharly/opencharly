@@ -2,7 +2,8 @@
 //
 // HOP.md states the protocol; this file is its one machine shape: the message, the header
 // fields, the verbs, the tiers, the trailer block, the templates' sections, and charly's
-// deployment values. scripts/gh/lib/hop.ts is the agent-side implementation and
+// deployment values — among them the description facts `node scripts/gh/cli.ts pr-check`
+// vets (the plan conformance map, a candidate's label, a PLAN's dependency line). scripts/gh/lib/hop.ts is the agent-side implementation and
 // opencharly/plugin-review the gate-side one; both are checked against the fixtures under
 // hop/.
 //
@@ -136,6 +137,8 @@ specURL: "https://github.com/opencharly/opencharly/blob/main/HOP.md"
 	requiredFields: [...or([for f, _ in _field {f}])]
 	// The slugs the deployment reserves for its own roles.
 	reserved: [string]: #Slug
+	// The sections the deployment's pull request descriptions carry after HOP's template.
+	descriptionSections: [...#Section]
 }
 
 // charly's profile: the values AGENTS.md's HOP section states.
@@ -146,6 +149,11 @@ profile: #Profile & {
 		validator: "pr-validator"
 		keeper:    "keeper"
 	}
+	descriptionSections: [
+		{heading: "## Rulebook compliance", required: true},
+		{heading: "## Change classification", required: true},
+		{heading: "## Filed issues", required: false},
+	]
 }
 
 // The work classes `cli.ts worklist` prints for an issue, in the implementation's values.
@@ -182,3 +190,42 @@ _watchEvent: {
 #CapabilityProfile: {
 	capabilities: [...=~"^requires:[a-z0-9-]+$"]
 }
+
+// --- charly's description facts: the shapes `node scripts/gh/cli.ts pr-check` vets ----------
+
+// #Label names one candidate of a spike round: a SPIKE's `**Winner:**` line and a plan
+// conformance map's `**Winning candidate:**` line both lead with it, so the two compare.
+#Label: =~"^\\([a-z0-9]+\\)$"
+
+// #Ref is an issue or pull request by its full name.
+#Ref: =~"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+#[0-9]+$"
+
+// #Disposition is a map row's last column: conformance with its evidence, or a filed debt.
+#Disposition: =~"^conforms — [^ ]" | =~"^debt filed [A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+#[0-9]+ — [^ ]"
+
+// mapColumns are the plan conformance table's header cells, in order.
+mapColumns: ["Planned change", "Governing requirement", "Disposition"]
+
+// #MapRow is one planned change, the requirement that governs it, and its disposition.
+#MapRow: {
+	change:      #Text
+	requirement: #Text & =~"(D-[A-Z]+-[0-9]+|§[0-9]|A\\.[0-9])"
+	disposition: #Text & #Disposition
+}
+
+// #PlanConformance is `### Plan conformance` (AGENTS.md, C3): the winning candidate, then
+// either the table or one of the two one-line forms.
+#PlanConformance: #MapTable | #MapOneLine
+#MapTable: {
+	winner:  #Label
+	columns: mapColumns
+	rows: [#MapRow, ...#MapRow]
+}
+#MapOneLine: {
+	winner:  #Label
+	oneLine: =~"^(No DESIGN-governed surface|Design change) — [^ ]"
+}
+
+// #Dependency is one line of a PLAN naming an item the plan waits for (HOP.md rule 10).
+#Dependency: =~"^Depends on: [A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+#[0-9]+"
+
