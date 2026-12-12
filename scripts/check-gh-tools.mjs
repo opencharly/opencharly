@@ -238,7 +238,7 @@ const H1 = "a1".repeat(20);
 const H2 = "b2".repeat(20);
 const h12 = (h) => h.slice(0, 12);
 const msg = (verb, from, o = {}) =>
-  [`## ${verb}`, "", `From: ${from}`, ...(o.to ?? []).map((t) => `To: ${t}`), ...(o.session ? [`Session: ${o.session}`] : []), ...(o.head ? [`Head: ${o.head}`] : []), "", o.body ?? "x"].join("\n");
+  [`## ${verb}`, "", `From: ${from}`, ...(o.to ?? []).map((t) => `To: ${t}`), ...(o.session ? [`Session: ${o.session}`] : []), ...(o.head ? [`Head: ${o.head}`] : []), "", o.body ?? (verb === "SPIKE" ? "Supports the RCA above." : "x")].join("\n");
 
 // ── A. the contract, as pure functions ─────────────────────────────────────────────
 // HOP's state machine (claims, reservations, the quiet owner, verdicts, the trailer block) and
@@ -781,6 +781,10 @@ try {
   expect(r.code === 5 && /needs at least one To:/.test(r.err), "comment refuses an ASK with no To:");
   r = await cli(["comment", "ASK", "acme/widget#1", "--to", "peer", "--to", "keeper", "--body", "where does it stand?", "--dry-run", ...idArgs]);
   expect(r.code === 0 && r.out.startsWith("## ASK\n\nFrom: slug-x\nTo: peer\nTo: keeper\nHarness: OpenCode"), "comment --dry-run writes one To: line per addressee and posts nothing");
+  r = await cli(["comment", "SPIKE", "acme/widget#1", "--body", "Tried z; rc=0 now.", "--dry-run", ...idArgs]);
+  expect(r.code === 5 && /a SPIKE's first line begins with Supports or Refutes/.test(r.err), "comment refuses a SPIKE whose first line states no outcome");
+  r = await cli(["comment", "SPIKE", "acme/widget#1", "--body", "Refutes the RCA above.\nCandidate: z.", "--dry-run", ...idArgs]);
+  expect(r.code === 0 && r.out.includes("\n\nRefutes the RCA above."), "comment accepts a SPIKE whose first line begins with Refutes");
   r = await cli(["comment", "PASS", "acme/widget#1", "--to", "peer", "--head", H1, ...idArgs]);
   expect(r.code === 5 && /judges a pull request head/.test(r.err), "comment refuses a verdict on an issue");
   thread = node("PullRequest", 2, { body: "## Issue\nx\n\nFrom: slug-x\nHarness: OpenCode" });

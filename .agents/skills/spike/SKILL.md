@@ -87,8 +87,11 @@ nothing has proven — a composition at its latest versions, a new mechanism, "t
    The plan conformance map's `**Winning candidate:**` names the same label; `pr-check` compares
    the two.
 
+   The first line is the outcome: `comment` refuses a `SPIKE` whose first line begins with
+   neither `Supports` nor `Refutes`, and only one that begins with `Supports` admits a `PLAN`.
    An issue filed with a spike already done carries it in its `## Spike` section, which counts
-   as the filer's `SPIKE`.
+   as the filer's `SPIKE` by the same first line: a section that only reproduces the failure
+   admits no `PLAN`.
 
 **The same round on other instruments**
 

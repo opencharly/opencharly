@@ -18,7 +18,8 @@ filed, when the project's keeper names a label combination to work through, and 
 2. **An issue's description is HOP's issue template** (HOP.md section 12): the problem
    statement — what happens and what should, with the observed and expected behaviour — and the
    footer line, both required; a root cause analysis, a spike and remedies only when you already
-   have them, because they count as the filer's `RCA` and `SPIKE`. Everything learned after
+   have them, because they count as the filer's `RCA` and `SPIKE` (a Spike section supports
+   only when its first line begins with `Supports`). Everything learned after
    filing goes on the thread.
 3. **A blocker is yours.** If the finding blocks YOUR progress, take it down its path yourself —
    in this change, or producer-first in its repo. You never wait on your own issue.

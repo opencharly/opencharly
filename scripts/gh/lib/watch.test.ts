@@ -237,7 +237,7 @@ test("the HOP timers: a new ASK wakes at once; a quiet owner's claim wakes at T,
   const events = new Set(["ask", "release", "claimable", "reserved-lapsed", "comment"]);
   const thread = [
     seen("1", 1, "## RCA\n\nFrom: a\n\nx"),
-    seen("2", 2, "## SPIKE\n\nFrom: a\n\nx"),
+    seen("2", 2, "## SPIKE\n\nFrom: a\n\nSupports the RCA above."),
     seen("3", 3, "## PLAN\n\nFrom: a\n\nx"),
     seen("4", 4, "## CLAIM\n\nFrom: c\n\nx"),
     seen("5", 100, "## ASK\n\nFrom: d\nTo: c\n\nwhere does it stand?"),

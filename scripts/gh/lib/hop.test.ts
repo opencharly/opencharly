@@ -32,7 +32,7 @@ function post(at: number, text: string): Post {
   return { id: String(++seq), at, login: "acct", msg };
 }
 const m = (verb: string, from: string, opts: { to?: string[]; head?: string; body?: string } = {}) =>
-  [`## ${verb}`, "", `From: ${from}`, ...(opts.to ?? []).map((t) => `To: ${t}`), ...(opts.head ? [`Head: ${opts.head}`] : []), "", opts.body ?? "x"].join("\n");
+  [`## ${verb}`, "", `From: ${from}`, ...(opts.to ?? []).map((t) => `To: ${t}`), ...(opts.head ? [`Head: ${opts.head}`] : []), "", opts.body ?? (verb === "SPIKE" ? "Supports the RCA above." : "x")].join("\n");
 
 const withPlan = (t0 = 0): Post[] => [post(t0 + 1, m("RCA", "a")), post(t0 + 2, m("SPIKE", "b")), post(t0 + 3, m("PLAN", "b"))];
 
@@ -55,6 +55,11 @@ test("messageProblems enforces section 2 and charly's required fields", () => {
   const claim: Message = { verb: "CLAIM", from: "a", to: [], body: "" };
   assert.match(messageProblems(claim).join(), /Harness: is required/);
   assert.deepEqual(messageProblems({ ...claim, harness: "h", session: "s", model: "m", confidence: "syntax check only" }), []);
+  const spike: Message = { verb: "SPIKE", from: "a", to: [], body: "SPIKE (x#1, x#2). Supports the RCA above." };
+  assert.match(messageProblems(spike, []).join(), /a SPIKE's first line begins with Supports or Refutes/);
+  assert.deepEqual(messageProblems({ ...spike, body: "Supports the RCA above.\nCandidate: z." }, []), []);
+  assert.deepEqual(messageProblems({ ...spike, body: "\nRefutes the RCA above." }, []), []);
+  assert.match(messageProblems({ ...spike, body: "Supportsish" }, []).join(), /first line begins with Supports or Refutes/);
 });
 
 test("a CLAIM needs a PLAN, and the first valid CLAIM wins", () => {
@@ -68,10 +73,26 @@ test("a CLAIM needs a PLAN, and the first valid CLAIM wins", () => {
 
 test("a PLAN needs an RCA and a supporting SPIKE — or the description's sections", () => {
   assert.equal(issueState("", [post(1, m("PLAN", "a"))]).plan, null);
-  const desc = "## Problem statement\nx\n\n## Root cause analysis\nThe cache key omits the tenant.\n\n## Spike\nAdding it fixes 5 of 5.\n";
+  const desc = "## Problem statement\nx\n\n## Root cause analysis\nThe cache key omits the tenant.\n\n## Spike\nSupports the RCA above: adding it fixes 5 of 5.\n";
   assert.ok(issueState(desc, [post(1, m("PLAN", "a"))]).plan, "description sections count as RCA and SPIKE");
   const placeholder = "## Root cause analysis\nWhat the filer already knows or suspects about the cause, and the evidence for it.\n";
   assert.equal(issueState(placeholder, [post(1, m("PLAN", "a"))]).plan, null, "an unfilled template section is not an RCA");
+});
+
+test("only a supporting spike admits a PLAN: its first line begins with Supports (section 3, rule 2)", () => {
+  const rca = "## Problem statement\nx\n\n## Root cause analysis\nThe cache key omits the tenant.\n\n";
+  const reproOnly = `${rca}## Spike\nThe failure, reproduced:\n\n\`\`\`\nrc=1\n\`\`\`\n`;
+  const st = issueState(reproOnly, [post(1, m("PLAN", "a"))]);
+  assert.equal(st.hasSpike, false, "a Spike section that only reproduces the failure is no supporting spike");
+  assert.equal(st.plan, null);
+  assert.equal(workClass(reproOnly, [], false, 0), "needs-spike");
+  const refuted = issueState("", [post(1, m("RCA", "a")), post(2, m("SPIKE", "b", { body: "Refutes the RCA above.\nCandidate: z; rc=1 with and without it." })), post(3, m("PLAN", "b"))]);
+  assert.equal(refuted.hasSpike, false, "a refuting SPIKE does not support");
+  assert.equal(refuted.plan, null);
+  assert.equal(refuted.rulings.at(-1)!.why, "no RCA and supporting SPIKE before it");
+  const thenSupported = issueState("", [post(1, m("RCA", "a")), post(2, m("SPIKE", "b", { body: "Refutes the RCA above." })), post(3, m("SPIKE", "b", { body: "Supports the RCA above." })), post(4, m("PLAN", "b"))]);
+  assert.ok(thenSupported.plan, "a later supporting SPIKE admits the PLAN");
+  assert.ok(issueState(`${rca}## Spike\nSupports the RCA above: adding the tenant fixes 5 of 5.\n`, [post(1, m("PLAN", "a"))]).plan, "a Spike section whose first line is Supports counts as the filer's supporting SPIKE");
 });
 
 test("while owned, only the owner posts PLAN, RELEASE and DONE", () => {
