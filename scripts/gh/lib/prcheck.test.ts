@@ -117,6 +117,18 @@ test("a trailer line wider than the 72 columns a squash wraps at is refused", ()
   assert.deepEqual(only(facts({ body: body({}) })).filter((l) => /columns/.test(l)), []);
 });
 
+test("a change whose every changed line is a comment is documentation (the tier table: 'only docs, comments …')", () => {
+  const trailers = TRAILERS.replace("Confidence: analysed on a live system", "Confidence: documentation reviewed");
+  const goComment = { filename: "candy/x/engine_ops.go", additions: 1, deletions: 1, patch: "@@ -22 +22 @@\n-// the out-of-tree plugin-nerdctl serve\n+// the out-of-tree plugin-containerd serve" };
+  assert.deepEqual(only(facts({ body: body({ trailers }), files: [goComment] })), [], "a comment-only Go change is documentation");
+  const shComment = { filename: "scripts/x.sh", additions: 2, deletions: 0, patch: "@@ -3,0 +4,2 @@\n+# what the step reads\n+" };
+  assert.deepEqual(only(facts({ body: body({ trailers }), files: [shComment] })), [], "a comment-only shell change is documentation");
+  const goCode = { ...goComment, patch: "@@ -22 +22 @@\n-// a comment\n+x := 1 // a comment after code" };
+  assert.match(only(facts({ body: body({ trailers }), files: [goCode] })).join("\n"), /L3: 'documentation reviewed' with a non-documentation file in the diff: candy\/x\/engine_ops\.go/, "a code line makes it code");
+  assert.match(only(facts({ body: body({ trailers }), files: [{ ...goComment, patch: undefined }] })).join("\n"), /non-documentation file/, "no patch to read is code, never a guess");
+  assert.match(only(facts({ body: body({ trailers }), files: [{ filename: "data/x.json", additions: 1, deletions: 1, patch: "@@ -1 +1 @@\n-// x\n+// y" }] })).join("\n"), /non-documentation file/, "a file type with no line comment is code");
+});
+
 test("'documentation reviewed' is refused on a diff with a non-documentation file", () => {
   const trailers = TRAILERS.replace("Confidence: analysed on a live system", "Confidence: documentation reviewed");
   assert.match(only(facts({ body: body({ trailers }) })).join("\n"), /L3: 'documentation reviewed' with a non-documentation file in the diff: scripts\/x\.ts/);

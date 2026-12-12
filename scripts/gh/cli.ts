@@ -759,7 +759,9 @@ function localDiff(worktree: string, base: string): DiffFile[] {
     .filter(Boolean)
     .map((l) => {
       const [a, d, ...name] = l.split("\t");
-      return { filename: name.join("\t"), additions: Number(a) || 0, deletions: Number(d) || 0 };
+      const filename = name.join("\t");
+      const patch = execFileSync("git", ["-C", worktree, "diff", "-U0", `${base}...HEAD`, "--", filename], { encoding: "utf8" });
+      return { filename, additions: Number(a) || 0, deletions: Number(d) || 0, patch };
     });
 }
 
@@ -784,7 +786,7 @@ async function cmdPrCheck(argv: string[], out: (s: string) => void, err: (s: str
   else
     for (let page = 1; ; page++) {
       const part = await ghJson<DiffFile[]>(`/repos/${repo}/pulls/${it.num}/files?per_page=100&page=${page}`);
-      files.push(...part.map((f) => ({ filename: f.filename, additions: f.additions, deletions: f.deletions })));
+      files.push(...part.map((f) => ({ filename: f.filename, additions: f.additions, deletions: f.deletions, patch: f.patch })));
       if (part.length < 100) break;
     }
   // A pull request that changes the design is judged against its own DESIGN.md.

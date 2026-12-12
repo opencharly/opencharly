@@ -18,6 +18,8 @@ export interface DiffFile {
   filename: string;
   additions: number;
   deletions: number;
+  /** The file's unified-diff hunks (GitHub's `patch`, or `git diff -U0`); absent for a binary file. */
+  patch?: string;
 }
 
 /** Everything pr-check judges: read by the caller, decided here. */
@@ -142,7 +144,25 @@ export function citationProblems(rows: Array<{ requirement: string }>, design: s
 /** The tiers no description ships at, and the one tier only an all-documentation diff may claim. */
 const NEVER_SHIPPED = ["syntax check only", "theoretical suggestion"];
 const DOCS_ONLY_TIER = "documentation reviewed";
-const isDoc = (f: DiffFile) => /\.md$/i.test(f.filename);
+/** The line-comment marker of a source file, by its extension; a type with none is never comment-only. */
+const LINE_COMMENT: Record<string, string> = {
+  go: "//", ts: "//", js: "//", mjs: "//", cjs: "//", cue: "//", rs: "//",
+  sh: "#", bash: "#", py: "#", yml: "#", yaml: "#", toml: "#",
+};
+
+/** Whether every line the file's patch adds or removes is blank or a line comment. */
+export function commentOnly(f: DiffFile): boolean {
+  const marker = LINE_COMMENT[f.filename.split(".").pop()?.toLowerCase() ?? ""];
+  if (!marker || f.patch === undefined) return false;
+  const changed = f.patch.split("\n").filter((l) => /^[+-]/.test(l) && !/^(\+\+\+|---) /.test(l));
+  return changed.length > 0 && changed.every((l) => {
+    const t = l.slice(1).trim();
+    return t === "" || t.startsWith(marker);
+  });
+}
+
+/** Documentation, as the tier table defines it: a Markdown file, or a change only to comments. */
+const isDoc = (f: DiffFile) => /\.md$/i.test(f.filename) || commentOnly(f);
 
 /** A pasted `diff --stat` line for a file of the diff carries the diff's own count. */
 export function statProblems(body: string, files: DiffFile[]): string[] {
