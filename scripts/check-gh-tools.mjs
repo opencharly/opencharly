@@ -534,6 +534,11 @@ const server = createServer((req, res) => {
       if (payload.title === "reject") return json({ message: "Validation Failed", errors: [{ resource: "Issue", field: "labels" }] }, 422);
       return json({ html_url: "https://github.com/acme/widget/issues/7", number: 7 }, 201);
     }
+    // The org's label taxonomy: the closed set a work order's labels are judged against.
+    if (req.method === "GET" && /^\/repos\/[^/]+\/\.github\/contents\/labels\/taxonomy\.json$/.test(req.url)) {
+      const tax = { labels: ["basis:debt", "type:fix", "category:runtime"].map((name) => ({ name })), retired: [{ name: "bug", replacement: "type:fix" }] };
+      return json({ content: Buffer.from(JSON.stringify(tax)).toString("base64") });
+    }
     if (req.method === "GET" && /\/labels\/[^/]+$/.test(req.url)) {
       const name = decodeURIComponent(req.url.split("/labels/")[1]);
       return name === "basis:missing" ? json({ message: "Not Found" }, 404) : json({ name });
@@ -991,6 +996,13 @@ try {
     node("Issue", 56, { title: "gpu", labels: ["requires:gpu-nvidia"] }),
     node("Issue", 57, { title: "none", labels: ["requires:none"] }),
   ];
+  // A label the org's taxonomy does not define matches no issue anywhere: the order is refused by
+  // name, never printed empty as if there were no work; a retired label names its replacement.
+  const searchesBefore = searches.length;
+  r = await cli(["worklist", "--label", "hive:nonexistent-xyz"]);
+  expect(r.code === 5 && /no label 'hive:nonexistent-xyz' in opencharly's taxonomy/.test(r.err) && !/0 open/.test(r.out) && searches.length === searchesBefore, "worklist refuses a label outside the taxonomy by name, before it searches (exit 5)");
+  r = await cli(["worklist", "--label", "type:fix", "--label", "bug"]);
+  expect(r.code === 5 && /the label 'bug' is retired — use 'type:fix'/.test(r.err), "worklist refuses a retired label and names its replacement");
   r = await cli(["worklist", "--label", "type:fix", "--capability", "requires:amd64"]);
   expect(r.code === 0 && /#54\b/.test(r.out) && /#55\b/.test(r.out) && /#57\b/.test(r.out) && !/#56\b/.test(r.out), "worklist --capability keeps the subset the member can prove");
   expect(/^SKIPPED  acme\/widget#56  needs requires:gpu-nvidia/m.test(r.err), "worklist names a skipped issue and the value it lacks");
