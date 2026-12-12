@@ -307,6 +307,21 @@ export function renderTrailerBlock(id: Identity): string {
   return trailerFields(id).map(([k, v]) => `${k}: ${v}`).join("\n");
 }
 
+/**
+ * The column at which GitHub word-wraps a description it squashes into a commit message. A
+ * trailer line wider than this is split onto a line git does not read as a trailer, so the
+ * squash commit carries no trailer block.
+ */
+export const SQUASH_WRAP = 72;
+
+/** Each trailer line wider than the squash wrap, named with its width. */
+export function trailerWidthProblems(fields: Array<[string, string]>): string[] {
+  return fields
+    .map(([k, v]) => [k, `${k}: ${v}`.length] as const)
+    .filter(([, w]) => w > SQUASH_WRAP)
+    .map(([k, w]) => `${k}: is ${w} columns, wider than the ${SQUASH_WRAP} at which a squash commit wraps a description, which splits it off the trailer block`);
+}
+
 const TRAILER_LINE = /^([A-Za-z][A-Za-z0-9-]*): (.+)$/;
 
 /**
@@ -340,6 +355,7 @@ export function trailerProblems(t: Record<string, string>): string[] {
     const want = t.Model ? assistedBy(t.Harness ?? "", t.Model) : "";
     if (t["Assisted-by"] !== want) out.push(`Assisted-by: must be its derivation '${want || "(needs Model:)"}'`);
   }
+  out.push(...trailerWidthProblems(Object.entries(t)));
   return out;
 }
 

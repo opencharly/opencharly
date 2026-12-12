@@ -9,7 +9,10 @@ import {
   parseMessage,
   parseTrailerBlock,
   renderTrailerBlock,
+  SQUASH_WRAP,
+  trailerFields,
   trailerProblems,
+  trailerWidthProblems,
   unansweredBlocks,
   verdictOn,
   workClass,
@@ -130,6 +133,25 @@ test("workClass places an issue on its path", () => {
   assert.equal(workClass("", [...withPlan(), post(10, m("CLAIM", "c")), post(20, m("ASK", "d", { to: ["c"] }))], false, 20 + 2 * T), "quiet-owner");
   assert.equal(workClass("", [...withPlan(), post(10, m("CLAIM", "c"))], true, 20), "done-missing");
 });
+
+test("a trailer line wider than the squash wrap is refused: GitHub word-wraps a squashed description at 72 columns", () => {
+  assert.equal(SQUASH_WRAP, 72);
+  const id: Identity = { agent: "sync-client", harness: "Claude Code", session: "s1", model: "Anthropic Claude Opus 5.5", confidence: "analysed on a live system" };
+  assert.deepEqual(trailerWidthProblems(trailerFields(id)), []);
+  for (const line of renderTrailerBlock(id).split("\n")) assert.ok(line.length <= SQUASH_WRAP, line);
+  // "Assisted-by: " (13) + "Claude Code " (12) + a 48-character model = 73 columns: one past the wrap.
+  const wide: Identity = { ...id, model: "Anthropic Claude Opus 5.5 Extended Thinking Prev" };
+  const problems = trailerWidthProblems(trailerFields(wide));
+  assert.equal(problems.length, 1, problems.join("\n"));
+  assert.match(problems[0], /^Assisted-by: is 73 columns, wider than the 72/);
+  const t = parseTrailerBlock(renderTrailerBlockUnchecked(wide))!;
+  assert.match(trailerProblems(t).join("\n"), /Assisted-by: is 73 columns/);
+  // exactly 72 is kept whole
+  const edge: Identity = { ...id, model: "Anthropic Claude Opus 5.5 Extended Thinking Pre" };
+  assert.deepEqual(trailerWidthProblems(trailerFields(edge)), []);
+});
+
+const renderTrailerBlockUnchecked = (id: Identity) => trailerFields(id).map(([k, v]) => `${k}: ${v}`).join("\n");
 
 test("the trailer block: Assisted-by is derived, Agent: is refused, a --- line is no divider", () => {
   const id: Identity = { agent: "sync-client", harness: "Claude Code", session: "s1", model: "Anthropic Claude Opus 5.5", confidence: "analysed on a live system" };

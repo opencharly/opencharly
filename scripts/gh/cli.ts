@@ -136,6 +136,7 @@ import {
   resolveAgent,
   resolveIdentity,
   trailerFields,
+  trailerWidthProblems,
   VALIDATOR,
   type Identity,
 } from "./lib/hop.ts";
@@ -404,7 +405,7 @@ export function issueDescription(flags: Record<string, string>, id: Identity): s
   if (file("spike-file")) parts.push(`## Spike\n${file("spike-file")}`);
   if ((flags.remedies ?? "").trim()) parts.push(`## Remedies\n${flags.remedies.trim()}`);
   parts.push(`---\n\nAll comments on this issue should use [HOP](${SPEC_URL}).`);
-  parts.push(renderTrailerBlock(id));
+  parts.push(checkedTrailerBlock(id));
   return parts.join("\n\n") + "\n";
 }
 
@@ -460,6 +461,13 @@ async function cmdIssue(argv: string[], out: (s: string) => void): Promise<numbe
 
 // --- header: the message header, the trailer block, and the commit-msg hook ------------------
 
+/** The trailer block a description ends with, refused when a squash commit would split a line of it. */
+function checkedTrailerBlock(id: Identity): string {
+  const wide = trailerWidthProblems(trailerFields(id));
+  if (wide.length) throw new UsageError(wide.join("; "));
+  return renderTrailerBlock(id);
+}
+
 /**
  * The commit-msg hook (HOP.md section 9, "Filling trailers with a git hook"): fill the HOP
  * trailers of the message in `file`, derive `Assisted-by:`, and refuse a commit without a
@@ -483,6 +491,8 @@ export function applyTrailers(file: string, env: Record<string, string | undefin
     return [`Confidence: is ${confidence ? `'${confidence}', not a tier` : "missing"} — add it: git commit --trailer "Confidence: <tier>" (one of: ${TIERS.join(" | ")})`];
   }
   const id = identityFrom({ ...flags, confidence });
+  const wide = trailerWidthProblems(trailerFields(id));
+  if (wide.length) return wide;
   // Replace every HOP trailer in place of the old values, in HOP.md section 9's order, after any
   // other trailer the message carries; --no-divider keeps a `---` line part of the message.
   const hopKeys = new Set(["From", ...FIELDS, "Assisted-by"]);
@@ -507,7 +517,7 @@ function cmdHeader(argv: string[], out: (s: string) => void, err: (s: string) =>
     return problems.length ? EXIT.FINDING : EXIT.OK;
   }
   const id = identityFrom(flags);
-  if (flags.trailers === "1") out(renderTrailerBlock(id));
+  if (flags.trailers === "1") out(checkedTrailerBlock(id));
   else out(buildMessage(messageFrom(id, "ASK", "")).split("\n").slice(2).join("\n").trimEnd());
   return EXIT.OK;
 }

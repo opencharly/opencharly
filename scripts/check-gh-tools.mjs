@@ -712,6 +712,12 @@ try {
   expect(r.code === 0 && r.out.startsWith("From: keeper\n"), "a message passed --agent keeper is From: keeper");
   r = await cli(["header", "--trailers", "--model", "M", "--confidence", "documentation reviewed"], rs);
   expect(r.code === 0 && r.out.startsWith("From: own-slug\n"), "a reserved slug is never recorded: the next command is the session's own slug again");
+  // A squash commit wraps a description at 72 columns: a wider trailer line would leave it with no trailer block.
+  const wideModel = "Anthropic Claude Opus 5.5 Extended Thinking Prev"; // Assisted-by: Claude Code <it> = 73 columns
+  r = await cli(["header", "--trailers", "--agent", "wide-slug", "--model", wideModel, "--confidence", "documentation reviewed"], { env: { CLAUDE_CODE_SESSION_ID: "cc-wide", COORD_AGENT: "" } });
+  expect(r.code === 5 && r.out === "" && /Assisted-by: is 73 columns, wider than the 72/.test(r.err), "header --trailers refuses a trailer line wider than the squash wrap (exit 5), and prints no block");
+  r = await cli(["header", "--trailers", "--agent", "wide-slug", "--model", wideModel.slice(0, -1), "--confidence", "documentation reviewed"], { env: { CLAUDE_CODE_SESSION_ID: "cc-wide", COORD_AGENT: "" } });
+  expect(r.code === 0 && r.out.endsWith("Assisted-by: Claude Code Anthropic Claude Opus 5.5 Extended Thinking Pre\n"), "a trailer line of exactly 72 columns is printed");
   {
     const dir = mkdtempSync(join(tmpdir(), "commit-msg-"));
     const file = (name, text) => {
@@ -732,6 +738,9 @@ try {
     expect(r.code === 1 && /Confidence: is missing/.test(r.err), "header --apply refuses a commit without a Confidence: tier (exit 1)");
     r = await cli(["header", "--apply", file("m3", "feat: z\n\nAgent: old\nConfidence: syntax check only\n")], { env: hookEnv });
     expect(r.code === 1 && /'Agent:' trailer/.test(r.err), "header --apply refuses a legacy Agent: trailer by name");
+    const f5 = file("m5", "feat: w\n\nConfidence: syntax check only\n");
+    r = await cli(["header", "--apply", f5], { env: { ...hookEnv, COORD_MODEL: wideModel } });
+    expect(r.code === 1 && /Assisted-by: is 73 columns/.test(r.err) && readFileSync(f5, "utf8") === "feat: w\n\nConfidence: syntax check only\n", "header --apply refuses a trailer line wider than the squash wrap and leaves the message as it was");
     const f4 = file("m4", "fix: a person's commit\n");
     r = await cli(["header", "--apply", f4], { env: { CLAUDE_CODE_SESSION_ID: "" } });
     expect(r.code === 0 && readFileSync(f4, "utf8") === "fix: a person's commit\n", "header --apply leaves a commit made without an agent session alone");
@@ -792,6 +801,15 @@ try {
       !/## Root cause analysis|category:|### /.test(r.out.split("labels:")[0]) && created.length === 0,
     "issue --dry-run writes HOP's template — the filled sections only, the footer line, the trailer block — never the label axes",
   );
+  {
+    // The description an issue gets ends with the trailer block, so a line the squash would split is refused there too.
+    const wideId = idArgs.map((a) => (a === "OpenCode" ? "Claude Code" : a === "M" ? wideModel : a));
+    const before = created.length;
+    r = await cli([...issueBase, "--dry-run", ...wideId]);
+    expect(r.code === 5 && r.out === "" && /Assisted-by: is 73 columns, wider than the 72/.test(r.err), "issue --dry-run refuses a description whose trailer line is wider than the squash wrap (exit 5)");
+    r = await cli([...issueBase, ...wideId]);
+    expect(r.code === 5 && created.length === before && /Assisted-by: is 73 columns/.test(r.err), "issue refuses that description before it POSTs anything");
+  }
   const rca = join(mkdtempSync(join(tmpdir(), "issue-rca-")), "rca.md");
   writeFileSync(rca, "The step writes before its parent exists.\n");
   r = await cli([...issueBase, "--rca-file", rca, "--requires", "requires:kvm", ...idArgs]);
