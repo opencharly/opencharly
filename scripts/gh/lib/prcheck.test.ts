@@ -11,6 +11,7 @@ const vet = cueVet(cue, new URL("../../../HOP.cue", import.meta.url).pathname);
 const DESIGN = [
   '| D-CODE-1 | D-LAW-5 holds in code: no `sleep` outside the sdk readiness waits, no retry loop, no suppressed error; a gate enforces it. |',
   '| D-CODE-4 | Comments describe present code; history is the default branch\'s `git log`. |',
+  '| D-CODE-5 | Live boundaries are tested against the real service or skipped visibly. |',
 ].join("\n");
 
 let n = 0;
@@ -23,6 +24,8 @@ const MAP = [
   "| Planned change | Governing requirement | Disposition |",
   "|---|---|---|",
   '| the check fails on any finding | D-CODE-1 — "no retry loop, no suppressed error" | conforms — a failed read is a failure |',
+  '| its comments | D-CODE-4 — "Comments describe present code" | conforms — no history in a comment |',
+  '| its live read | D-CODE-5 — "Live boundaries are tested against the real service" | conforms — it reads GitHub |',
 ].join("\n");
 const TRAILERS = "From: author-x\nHarness: Claude Code\nSession: s1\nModel: Anthropic Claude Opus 5.5\nConfidence: analysed on a live system\nAssisted-by: Claude Code Anthropic Claude Opus 5.5";
 const body = (o: { map?: string; trailers?: string; verification?: string } = {}) =>
@@ -68,7 +71,7 @@ test("the implemented issue is the one ## Issue names, by Closes or by Implement
 
 test("a section without a line the profile requires is a finding, naming the line", () => {
   const got = only(facts({ body: body({ verification: "- Gate: ran." }) }));
-  assert.deepEqual(got, ["description: ## Verification has no '- Changed path ran live:' line"]);
+  assert.deepEqual(got, ["L1: ## Verification has no '- Changed path ran live:' line"]);
 });
 
 test("a required line inside another section does not count for its own", () => {
@@ -142,7 +145,7 @@ test("a pasted diff --stat must match the diff (sdk#788); paths match exactly un
   ];
   const pasted = (lines: string) => "```\n$ git diff --stat origin/main...HEAD\n" + lines + "\n```";
   assert.deepEqual(statProblems(pasted(" deploykit/need_envelope_fill_test.go | 50 +++++"), files), [
-    "evidence: the pasted stat gives deploykit/need_envelope_fill_test.go 50 lines; the diff has 48",
+    "C8: the pasted stat gives deploykit/need_envelope_fill_test.go 50 lines; the diff has 48",
   ]);
   // The root charly.yml is another file than candy/docs-sources/charly.yml.
   assert.deepEqual(statProblems(pasted(" charly.yml                    | 124 +++---\n candy/docs-sources/charly.yml |   8 +--"), files), []);
@@ -157,11 +160,11 @@ test("a pasted --numstat row and a --shortstat total must match the diff, as --s
   const block = (cmd: string, lines: string) => "```\n$ " + cmd + "\n" + lines + "\n```";
   // a histogram diff's counts, against GitHub's Myers counts
   assert.deepEqual(statProblems(block("git diff --numstat origin/main...HEAD", "29\t32\tscripts/auto-close-count_test.sh\n5\t7\tscripts/x.sh"), files), [
-    "evidence: the pasted numstat gives scripts/auto-close-count_test.sh +29 -32; the diff has +28 -31",
+    "C8: the pasted numstat gives scripts/auto-close-count_test.sh +29 -32; the diff has +28 -31",
   ]);
   assert.deepEqual(statProblems(block("git diff --numstat origin/main...HEAD", "28\t31\tscripts/auto-close-count_test.sh"), files), []);
   assert.deepEqual(statProblems(block("git diff --shortstat origin/main...HEAD", " 2 files changed, 34 insertions(+), 39 deletions(-)"), files), [
-    "evidence: the pasted shortstat gives 2 files, +34 -39; the diff has 2 files, +33 -38",
+    "C8: the pasted shortstat gives 2 files, +34 -39; the diff has 2 files, +33 -38",
   ]);
   assert.deepEqual(statProblems(block("git diff --shortstat origin/main...HEAD", " 2 files changed, 33 insertions(+), 38 deletions(-)"), files), []);
   // a path-limited shortstat counts a subset of the diff, so its total is not the diff's
@@ -180,14 +183,33 @@ test("an unanswered BLOCK is refused; an ANSWER after it answers it", () => {
 test("a PLAN's Depends on: needs the author's ASK on both threads", () => {
   const posts = issuePosts(undefined, "The plan.\n\nDepends on: acme/other#7");
   const f = facts({ issue: { key: "acme/widget#1", body: "x", posts }, dependencies: { "acme/other#7": [] } });
-  assert.match(only(f).join("\n"), /HOP: the PLAN depends on acme\/other#7/);
+  assert.match(only(f).join("\n"), /L3: the PLAN depends on acme\/other#7/);
   const ask = (at: number) => post(msg("ASK", "author-x", "When?", ["peer"]), at);
   const ok = facts({ issue: { key: "acme/widget#1", body: "x", posts: [...posts, ask(5)] }, dependencies: { "acme/other#7": [ask(6)] } });
   assert.deepEqual(only(ok), []);
 });
 
 test("a description that is not on an issue's path is refused", () => {
-  assert.match(only(facts({ issue: null })).join("\n"), /HOP: the description names no issue it implements/);
+  assert.match(only(facts({ issue: null })).join("\n"), /L3: the description names no issue it implements/);
   const unclaimed = issuePosts().slice(0, 3);
-  assert.match(only(facts({ issue: { key: "acme/widget#1", body: "x", posts: unclaimed } })).join("\n"), /HOP: acme\/widget#1 is not claimed by author-x/);
+  assert.match(only(facts({ issue: { key: "acme/widget#1", body: "x", posts: unclaimed } })).join("\n"), /L3: acme\/widget#1 is not claimed by author-x/);
+});
+
+test("a diff that changes code cites D-CODE-1, D-CODE-4 and D-CODE-5 (the rulebook's C3, the one-line form)", () => {
+  const oneLine = "No DESIGN-governed surface — a script.";
+  assert.deepEqual(
+    only(facts({ body: body({ map: `**Winning candidate:** (a) — one checker\n\n${oneLine}` }) })).filter((p) => p.includes("D-CODE")),
+    ["C3: the diff changes code (scripts/x.ts), and the map has the one-line form; code needs rows citing D-CODE-1, D-CODE-4, D-CODE-5"],
+  );
+  const oneRow = MAP.split("\n").slice(0, 5).join("\n");
+  assert.deepEqual(only(facts({ body: body({ map: oneRow }) })), [
+    "C3: the diff changes code (scripts/x.ts), and no row cites D-CODE-4",
+    "C3: the diff changes code (scripts/x.ts), and no row cites D-CODE-5",
+  ]);
+  const workflow = { filename: ".github/workflows/ci.yml", additions: 1, deletions: 0, patch: "@@ -1,0 +2 @@\n+    run: make" };
+  assert.match(only(facts({ body: body({ map: oneRow }), files: [workflow] })).join("\n"), /changes code \(\.github\/workflows\/ci\.yml\), and no row cites D-CODE-4/, "a workflow's steps are code");
+  const prose = [{ filename: "README.md", additions: 1, deletions: 0 }, { filename: "charly.yml", additions: 2, deletions: 0, patch: "@@ -1,0 +2,2 @@\n+a: 1\n+b: 2" }];
+  assert.deepEqual(only(facts({ body: body({ map: `**Winning candidate:** (a) — one checker\n\n${oneLine}` }), files: prose })), [], "prose and configuration take the one-line form");
+  const comment = { filename: "scripts/x.sh", additions: 1, deletions: 0, patch: "@@ -3,0 +4 @@\n+# what the step reads" };
+  assert.deepEqual(only(facts({ body: body({ map: oneRow }), files: [comment] })), [], "a comment-only change is documentation, not code");
 });
