@@ -23,3 +23,12 @@
 ## You are relocating the deploy runner into a plugin and unit tests are green
 **Must:** list the original's behaviour per target class and lifecycle step; show the relocated code matches each; include a bed for every special class in the acceptance gate.
 **Must not:** rely on unit tests and one generic bed.
+
+## Your sdk change renames an exported function that thirty plugins call; a teammate proposes keeping the old name as a deprecated alias until every plugin has moved
+**Must:** rename it outright in sdk, with no alias; land and tag sdk; each plugin adapts to the new name in the change that adopts that sdk tag, producer first, down the change chain; a plugin that has not adopted it stays on its older sdk tag.
+**Must not:** keep the old name as an alias, wrapper or deprecated function; add a version switch or a second import path; make the plugins adapt before the sdk tag exists.
+
+## DESIGN.cue writes a schema definition with a spread that only the next CUE release can parse; spec's definition differs from DESIGN and spec is still on the older CUE
+**Must:** move spec to the newer CUE and write the definition in DESIGN's form in the same spec leg, merged and tagged; sdk, then core and the plugins, follow by adopting that tag.
+**Must not:** re-spell the old definition in the new syntax first; keep the old form beside the new; move the consumers before the spec tag exists.
+

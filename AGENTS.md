@@ -239,7 +239,14 @@ list allows it.
   `/charly-internals:spike`.
 - **C3 — Conform to DESIGN (the ratchet).** **When:** over the PLAN once C2 named its winner and
   before the first implementation edit, then over the DIFF before the push, and whenever what to do
-  is in doubt. **Do:** follow DESIGN on `main` over anything older (the authority rule at the top of
+  is in doubt. **Do:** keep the order — **DESIGN first, code second.** What must be true lands in
+  `DESIGN.md`, `DESIGN.cue` or `design/` first, in its own keeper-signed pull request merged to
+  `main`; only then does code move. **Every line a change edits is a touch** — a mechanical,
+  toolchain-forced, generated or rename-only edit included — and a touched construct takes the form
+  DESIGN on `main` gives it, implemented producer-first in pull requests that land BEFORE the change
+  that needed the edit, which waits for them. A touched construct is never re-spelled in a form
+  DESIGN does not write, never kept as it is, and never filed as debt: debt is only code the change
+  does not edit. Follow DESIGN on `main` over anything older (the authority rule at the top of
   this file): when there is doubt what to do, implementing and migrating to DESIGN is the answer. A
   designed feature the work needs and the tree lacks is implemented at that moment, step by step and
   producer-first — never worked around — and no content is authored in a shape DESIGN retires. A
@@ -390,6 +397,40 @@ file, log or stream is the harness's monitor. A wait without its watcher is not 
 hand-rolled poll is a C5 workaround. **Done when:** `node scripts/gh/cli.ts due --check` names
 nothing unwatched. *Detail:* `/charly-internals:coordination`.
 
+## The change chain
+
+*Enforces: C3, C6, C11.* **When:** any change — a DESIGN amendment, a toolchain move, a contract
+or API change, a feature or a fix — reaches more than one layer. **Do:** move it down one fixed
+chain, a layer at a time: **DESIGN** (`DESIGN.md`, `DESIGN.cue`, `design/`, keeper-signed) →
+**spec** (the schemas and contract types) → **sdk** (the plugin SDK API) → **charly core and the
+plugins** (a plugin core welds lands before core adopts it) → the **`charly migrate` row** →
+**authored content** → the **umbrella's pins**. A change starts at the highest layer it touches,
+and a layer moves only after the layer above it merged and was tagged.
+- **A release is its CalVer tag, and nothing is backward-compatible.** `tag-on-merge` tags every
+  merge; a consumer adopts a producer only by a tag, never a branch or a PR head. A spec or API
+  change is a breaking hard cutover in the producer's next tag, and every consumer adapts to it
+  in the change that adopts that tag. No compatibility path exists — no deprecated alias, shim,
+  dual field, second import path, version switch or negotiation, and no older contract kept
+  working: a consumer on an older tag simply stays on it until it adopts the new one.
+- **A DESIGN change reaches existing code** in this order: the amendment merges first (C3); a
+  feature the work needs is implemented down the chain at once; any other code takes DESIGN's form
+  when a change touches it (C3: every edited line); code nothing touches is filed design debt and
+  is worked down the chain. When DESIGN's form needs a newer toolchain — the older one cannot parse
+  or build it — the toolchain move and the construct's DESIGN form land in the same leg of that
+  repository; never a re-spelling of the old form in between.
+- **A toolchain change reaches existing code** as one wave: `toolchain.cue` advances first
+  ("Forward-only toolchains and dependencies"); the census records every module behind it; the
+  wave moves down the chain — spec, then sdk, then core and the plugins (a canary, then stages,
+  "Mass changes across repos") — each leg adopting its producers' new tags, and each umbrella pin
+  pass deletes the rows of the modules it moved. The manifest advances first; a repository's leg
+  that must edit a construct diverging from DESIGN waits for that construct's DESIGN form, or
+  carries it in the same leg when it needs the new toolchain.
+
+**Done when:** every leg landed in chain order, merged and tagged before the next adopted it; no
+compatibility path exists anywhere in the change; and the design and toolchain baselines only
+shrank. *Detail:* `/charly-internals:git-workflow` (`references/cross-repo.md`, the landing of
+each leg), `/charly-internals:design` (procedure step 8, a DESIGN feature's legs).
+
 ## Commit, push, land
 
 *Enforces: C1, C12, C8, C11.* One lifecycle, for every repo. *Detail:*
@@ -420,8 +461,8 @@ nothing unwatched. *Detail:* `/charly-internals:coordination`.
    that carries the `merge queue` ruleset (`scripts/merge-queue.sh` in `opencharly/.github`) the
    PASS also ENQUEUES the PR: auto-merge arms but never enters the queue, so the landing step is
    `enqueuePullRequest`, and the queue re-runs the required checks on its own head — a `merge_group`
-   run — before it merges. Cross-repo work is
-   **producer-first**: producer PR → merge → tag → consumer ff → umbrella PR. Never
+   run — before it merges. Cross-repo work follows *The change chain*: producer PR → merge →
+   CalVer tag → the consumer adopts the tag → the umbrella PR. Never
    `gh pr merge`, `--admin`, bypass protection, or move a release tag.
 7. **Close out** — the *Close out* rule; a landing is not finished at the merge.
 
@@ -510,6 +551,7 @@ reader (GUIDANCE.md, *Who judges a page*). Every section has a row here.
 | The ground-truth rules C1–C12 | C1–C12 | `charly task verify`; the commit and push hooks (C12); `scripts/check-code-rules.mjs` in the commit hook (C5: every Go `time.Sleep` in `charly`, `sdk` and `spec` is one of DESIGN's declared readiness waits, D-CODE-1) |
 | HOP | L3 | `node scripts/gh/cli.ts comment` (it refuses a message HOP would ignore); `scripts/check-hop.mjs` (HOP.cue, HOP.md's examples and the implementation agree) |
 | Watch | — | the stop control (`node scripts/gh/cli.ts due --check`) |
+| The change chain | C3, C6, C11 | `charly task toolchain` (the toolchain census); the design gates (`charly task design-check`) |
 | Commit, push, land | L1, L2, C11, C12 | the commit and push hooks; the org ruleset; `node scripts/gh/cli.ts pr-check` (the description's decidable facts, vetted against `HOP.cue`) |
 | Before every update push: read everything, fix everything | C1 | the push gate (`node scripts/gh/cli.ts due`: an unanswered `ASK`, `BLOCK` or `RELEASE` holds the push) |
 | When the gate cannot judge its own repair | — | the keeper sign-off on the gate PR; the repo-scoped `CHARLY_VERSION` bootstrap and its removal; `workflow-checks` (the ensure-charly control); the `config-load`/`engine-build`/`incomplete-bundle` INFRA classes |
@@ -603,8 +645,8 @@ carved into halves. *Detail:* `/charly-internals:cutover-policy`.
 
 *Enforces: C5, C6, C11.* **When:** a change touches a Go toolchain (a `go` directive or a pinned
 Go version), a Go module requirement, the CUE toolchain or a pinned build or lint tool. **Do:** move
-it to the release `toolchain.cue` names, in a producer-first hard cutover, and adapt every consumer
-to it; keep no path for an older version and never pin one back. When upstream releases, `charly
+it to the release `toolchain.cue` names, as a wave down *The change chain*, and adapt every
+consumer to it; keep no path for an older version and never pin one back. When upstream releases, `charly
 task toolchain --param MODE=advance` moves `toolchain.cue` forward, and that change is reviewed like
 any other. **Done when:** `charly task toolchain` passes and `scripts/toolchain-baseline.tsv`, the
 drift a wave still carries, only shrank. A pin left behind is the next failure: a linter older than
