@@ -33,6 +33,8 @@ export interface PrFacts {
   dependencies: Record<string, Post[]>;
   /** The schema's values: HOP's and the profile's required sections, and the map's columns. */
   sections: string[];
+  /** The profile's `descriptionLines`: under each heading, the prefixes its lines must carry. */
+  lines: Record<string, string[]>;
 }
 
 /** Vets one JSON value against one HOP.cue definition; returns the first error line, or "". */
@@ -159,6 +161,11 @@ export function dependencies(planBody: string): string[] {
 export function prProblems(f: PrFacts, vet: Vet): string[] {
   const out: string[] = [];
   for (const h of f.sections) if (!hasSection(f.body, h)) out.push(`description: no ${h} section`);
+  for (const [h, prefixes] of Object.entries(f.lines)) {
+    const lines = sectionLines(f.body, h);
+    if (lines === null) continue;
+    for (const p of prefixes) if (!lines.some((l) => l.startsWith(p))) out.push(`description: ${h} has no '${p}' line`);
+  }
 
   const map = planConformance(f.body);
   if (!map) out.push("C3: no ### Plan conformance section");
