@@ -506,7 +506,7 @@ reader (GUIDANCE.md, *Who judges a page*). Every section has a row here.
 | The ground-truth rules C1–C12 | C1–C12 | `charly task verify`; the commit and push hooks (C12); `scripts/check-code-rules.mjs` in the commit hook (C5: every Go `time.Sleep` in `charly`, `sdk` and `spec` is one of DESIGN's declared readiness waits, D-CODE-1) |
 | HOP | L3 | `node scripts/gh/cli.ts comment` (it refuses a message HOP would ignore); `scripts/check-hop.mjs` (HOP.cue, HOP.md's examples and the implementation agree) |
 | Watch | — | the stop control (`node scripts/gh/cli.ts due --check`) |
-| Commit, push, land | L1, L2, C11, C12 | the commit and push hooks; the org ruleset |
+| Commit, push, land | L1, L2, C11, C12 | the commit and push hooks; the org ruleset; `node scripts/gh/cli.ts pr-check` (the description's decidable facts, vetted against `HOP.cue`) |
 | Before every update push: read everything, fix everything | C1 | the push gate (`node scripts/gh/cli.ts due`: an unanswered `ASK`, `BLOCK` or `RELEASE` holds the push) |
 | When the gate cannot judge its own repair | — | the keeper sign-off on the gate PR; the repo-scoped `CHARLY_VERSION` bootstrap and its removal; `workflow-checks` (the ensure-charly control); the `config-load`/`engine-build`/`incomplete-bundle` INFRA classes |
 | AI attribution (Fedora policy compliant) | L1, L3 | the `commit-msg` hook (`node scripts/gh/cli.ts header --apply`); `node scripts/gh/cli.ts header` |

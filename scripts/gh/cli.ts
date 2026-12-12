@@ -16,6 +16,8 @@
  *                                  [--capable | --profile FILE] [--capability requires:<v>…]
  *   node scripts/gh/cli.ts watch   [--owned] [--agent A] [--events E] [--interval S] [--landmin M] [--timeout S] [--session S] [--no-arm-wake] [<item>…]
  *   node scripts/gh/cli.ts status  <item>…
+ *   node scripts/gh/cli.ts pr-check <pr> [--body-file F]
+ *                                  | --body-file F --repo O/R --issue O/R#N --worktree DIR [--base REF]
  *   node scripts/gh/cli.ts profile --from-doctor [--write] [--profile FILE]
  *   node scripts/gh/cli.ts session start | stop | end | scratch   [--agent A]   (the harness's session controls)
  *
@@ -41,6 +43,13 @@
  *           RELEASE to answer, a claim that became valid, a lapsed reservation, a DONE, an issue
  *           or a branch that landed work still owes. --check exits 1 while any is due, and also
  *           names every owned item no live watcher on this host covers (UNWATCHED).
+ * pr-check  the facts of a pull request a script decides without reading for meaning
+ *           (lib/prcheck.ts): the description's sections, its plan conformance map against
+ *           HOP.cue's #PlanConformance and against DESIGN.md, the trailer block and its tier
+ *           against the diff, a pasted diff --stat, the issue's PLAN, CLAIM and SPIKE winner, an
+ *           unanswered BLOCK, a PLAN's Depends on: lines. --body-file judges a description not
+ *           yet pushed; before the first push, the worktree's committed diff stands for the
+ *           pull request's. Exits 1 with one line per finding.
  * worklist  a work order: the open issues carrying ALL the labels, each on its HOP path —
  *           NEEDS-RCA, NEEDS-SPIKE, NEEDS-PLAN, READY, RESERVED, CLAIMED, QUIET-OWNER, DONE-MISSING.
  *
@@ -138,6 +147,7 @@ import {
   obligations,
   openThreads,
   ownedSet,
+  postsOf,
   prepareMessage,
   readThread,
   toItems,
@@ -146,6 +156,7 @@ import {
   type Obligation,
   type SearchResult,
 } from "./lib/owned.ts";
+import { cueVet, prProblems, type DiffFile, type PrFacts } from "./lib/prcheck.ts";
 
 export const EXIT = { OK: 0, FINDING: 1, BLOCK: 2, TIMEOUT: 4, USAGE: 5, LOCK: 6, RATE: 7, POLL: 8 } as const;
 
@@ -713,6 +724,102 @@ async function cmdWatch(argv: string[], out: (s: string) => void, err: (s: strin
   }
 }
 
+/** The pinned CUE binary (scripts/design-cue.sh), which pr-check vets HOP.cue's shapes with. */
+function pinnedCue(): string {
+  const script = new URL("../design-cue.sh", import.meta.url);
+  const bin = execFileSync("bash", [script.pathname], { encoding: "utf8" }).trim().split("\n").pop() ?? "";
+  if (!bin) throw new Error("scripts/design-cue.sh printed no CUE binary");
+  return bin;
+}
+
+/** A file of a repository at a ref, as text. */
+async function fileAt(repo: string, path: string, ref: string): Promise<string> {
+  const f = await ghJson<{ content: string; encoding: string }>(`/repos/${repo}/contents/${path}?ref=${encodeURIComponent(ref)}`);
+  return Buffer.from(f.content, f.encoding as BufferEncoding).toString("utf8");
+}
+
+/** The committed diff of a worktree against its base, as `git diff --numstat` gives it. */
+function localDiff(worktree: string, base: string): DiffFile[] {
+  const text = execFileSync("git", ["-C", worktree, "diff", "--numstat", `${base}...HEAD`], { encoding: "utf8" });
+  return text
+    .split("\n")
+    .filter(Boolean)
+    .map((l) => {
+      const [a, d, ...name] = l.split("\t");
+      return { filename: name.join("\t"), additions: Number(a) || 0, deletions: Number(d) || 0 };
+    });
+}
+
+async function cmdPrCheck(argv: string[], out: (s: string) => void, err: (s: string) => void): Promise<number> {
+  const { flags, pos } = parseArgs(argv);
+  onlyFlags(flags, ["body-file", "repo", "issue", "worktree", "base"]);
+  // Before the first push there is no pull request: the description, the repository, the issue
+  // and the worktree whose committed diff it describes are named instead.
+  const local = pos.length === 0;
+  if (local && !(flags["body-file"] && flags.repo && flags.issue && flags.worktree)) {
+    throw new UsageError("pr-check: name a pull request, or --body-file, --repo, --issue and --worktree for one not yet opened");
+  }
+  const it = local ? null : items(pos)[0];
+  const repo = it ? `${it.owner}/${it.repo}` : flags.repo;
+  const pr = it ? await readThread(it) : null;
+  if (it && (!pr || !pr.isPr)) throw new UsageError(`${it.key} is not a pull request`);
+  const head = it
+    ? (await ghJson<{ head: { sha: string } }>(`/repos/${repo}/pulls/${it.num}`)).head.sha
+    : execFileSync("git", ["-C", flags.worktree, "rev-parse", "HEAD"], { encoding: "utf8" }).trim();
+  const files: DiffFile[] = [];
+  if (!it) files.push(...localDiff(flags.worktree, flags.base ?? "origin/main"));
+  else
+    for (let page = 1; ; page++) {
+      const part = await ghJson<DiffFile[]>(`/repos/${repo}/pulls/${it.num}/files?per_page=100&page=${page}`);
+      files.push(...part.map((f) => ({ filename: f.filename, additions: f.additions, deletions: f.deletions })));
+      if (part.length < 100) break;
+    }
+  // A pull request that changes the design is judged against its own DESIGN.md.
+  const umbrella = "opencharly/opencharly";
+  const design = await fileAt(umbrella, "DESIGN.md", repo === umbrella && files.some((f) => f.filename === "DESIGN.md") ? head : "main");
+  let issue = pr ? pr.closes[0] ?? null : null;
+  if (!it) {
+    const key = parseItem(flags.issue);
+    if (!key) throw new UsageError(`malformed --issue '${flags.issue}'`);
+    issue = await readThread(key);
+    if (!issue) throw new Error(`${flags.issue} could not be read`);
+  }
+  const dependencies: PrFacts["dependencies"] = {};
+  const cue = pinnedCue();
+  const schema = new URL("../../HOP.cue", import.meta.url).pathname;
+  const exported = (expr: string) => JSON.parse(execFileSync(cue, ["export", schema, "-e", expr, "--out", "json"], { encoding: "utf8" }));
+  const sections = [...exported("pullRequestTemplate"), ...exported("profile.descriptionSections")]
+    .filter((s: { required: boolean }) => s.required)
+    .map((s: { heading: string }) => s.heading);
+  const facts: PrFacts = {
+    body: flags["body-file"] ? readFileSync(flags["body-file"], "utf8") : pr!.body,
+    files,
+    design,
+    issue: issue ? { key: issue.key, body: issue.body, posts: postsOf(issue) } : null,
+    prPosts: pr ? postsOf(pr) : [],
+    dependencies,
+    sections,
+  };
+  if (issue) {
+    const plan = postsOf(issue).filter((p) => p.msg?.verb === "PLAN").pop();
+    for (const m of String(plan?.msg?.body ?? "").matchAll(/^Depends on: (\S+#\d+)/gm)) {
+      const dep = parseItem(m[1]);
+      const t = dep ? await readThread(dep) : null;
+      if (!t) throw new Error(`the PLAN's dependency ${m[1]} could not be read`);
+      dependencies[t.key] = postsOf(t);
+    }
+  }
+  const problems = prProblems(facts, cueVet(cue, schema));
+  const what = it ? it.key : `${repo} (not yet opened)`;
+  for (const p of problems) out(`FINDING  ${p}`);
+  if (problems.length) {
+    err(`pr-check: ${problems.length} finding(s) on ${what} at ${head}`);
+    return EXIT.FINDING;
+  }
+  out(`pr-check: OK — ${what} at ${head}`);
+  return EXIT.OK;
+}
+
 async function cmdStatus(argv: string[], out: (s: string) => void): Promise<number> {
   const { flags, pos } = parseArgs(argv);
   onlyFlags(flags, ["workflow", "check"]);
@@ -894,6 +1001,8 @@ export async function main(
         return await cmdWatch(rest, out, err);
       case "status":
         return await cmdStatus(rest, out);
+      case "pr-check":
+        return await cmdPrCheck(rest, out, err);
       case "profile":
         return await cmdProfile(rest, out);
       case "session":
@@ -905,7 +1014,7 @@ export async function main(
         return EXIT.OK;
       default:
         err(usage());
-        err(`gh: unknown command '${cmd ?? ""}' — comment | issue | header | due | worklist | watch | status | profile | session`);
+        err(`gh: unknown command '${cmd ?? ""}' — comment | issue | header | due | worklist | watch | status | pr-check | profile | session`);
         return EXIT.USAGE;
     }
   } catch (e: any) {

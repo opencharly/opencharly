@@ -85,4 +85,15 @@ Each line is a class of BLOCK the validator returns and the author can see first
     share of a `PLAN` that spans several pull requests — the validator reads that issue's
     thread, with its `PLAN` and the `SPIKE` round, from this line (`/charly-internals:spike`).
 
+12. **Run `pr-check`** on the body and the committed tree, and fix every finding it prints: it
+    decides the facts above a script can decide — the sections, the plan conformance map and
+    its citations, the trailer block and its tier, a pasted `diff --stat`, the issue's path
+    and the SPIKE's winner, an unanswered `BLOCK`, a `PLAN`'s `Depends on:` lines — and the
+    gate reads the same command's result:
+
+    ```sh
+    node scripts/gh/cli.ts pr-check --body-file <body.md> --repo <owner>/<repo> --issue <owner>/<repo>#<n> --worktree <worktree>   # before the first push
+    node scripts/gh/cli.ts pr-check <owner>/<repo>#<pr> --body-file <body.md>                                                      # before every later push
+    ```
+
 How to make each of these claims true: `/charly-internals:evidence`.
