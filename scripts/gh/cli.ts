@@ -642,6 +642,12 @@ async function cmdWatch(argv: string[], out: (s: string) => void, err: (s: strin
   const notable = { landMin, me: me.agent, tMin: REPLY_MINUTES, events };
   try {
     const res = await runWatch(its, {
+      // An --owned watch reads its owned set again while it waits, so a thread that becomes the
+      // session's after the arm (newly filed, or newly addressed To: it) joins it.
+      discover:
+        flags.owned === "1"
+          ? async () => toItems(ownedSet((await openThreads(flags.org ?? DEFAULT_ORG, me, { signal: abort.signal })).threads, me).map((o) => o.key))
+          : undefined,
       events,
       intervalSec,
       landMin,

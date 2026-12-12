@@ -8,7 +8,8 @@ of HOP's timers comes due, and its exit is the wake.
 
 HOP.md rule 11: every open issue and pull request you posted a HOP message on, and every pull
 request you author. `watch --owned` derives it again at every arm — so the list follows the
-threads — and adds the issues your pull requests implement, the issues you filed (a description
+threads — and reads it again after each quiet poll, so a thread that becomes yours while it waits
+joins it and wakes it with its own event; it adds the issues your pull requests implement, the issues you filed (a description
 is its filer's post) and every thread where a message is addressed `To:` you; `due` prints it,
 each with its reason. To watch any other thread, post on it. To read a thread in full: `gh issue view <n> --repo <owner>/<repo> --comments` (a pull
 request: `gh pr view`).

@@ -901,6 +901,10 @@ export function sleepAbortable(ms: number, signal?: AbortSignal): Promise<void> 
 }
 
 export interface RunOptions {
+  /** The items the session owns now, read after each poll that fired nothing: an item not yet
+   * watched joins the watch, seeded with no message seen — every message on a thread that just
+   * became the session's is new to this watch — so it wakes with the event its messages raise. */
+  discover?: () => Promise<Item[]>;
   events: Set<string>;
   intervalSec: number;
   /** Landing bound, minutes (`DEFAULT_LAND_MIN`). */
@@ -1013,6 +1017,28 @@ export async function runWatch(items: Item[], opts: RunOptions): Promise<RunResu
       continue; // a transient API failure skips this poll
     }
     if (outcome.fire) return { fire: outcome.fire, reports, armFired: false, timedOut: false };
+    if (opts.discover) {
+      let found: Item[] = [];
+      try {
+        found = (await opts.discover()).filter((i) => !seeds.has(i.key));
+      } catch (err: any) {
+        if (opts.signal?.aborted) return { ...none, reports };
+        opts.onNotice?.(`gh watch: the owned set could not be read again (${err?.message ?? err}); the armed items stay watched`);
+      }
+      if (found.length) {
+        const joined = await seedAll(found, observe);
+        const evNow = { nowEpoch: nowEpoch(), landMin: opts.landMin, selfSession: opts.selfSession, me: opts.me, tMin: opts.tMin, events: opts.events };
+        for (const it of found) {
+          const snap = joined.seeds.get(it.key);
+          if (!snap) continue;
+          items.push(it);
+          seeds.set(it.key, snap);
+          const seed: Snap = { ...snap, commentLog: [] };
+          const ev = watchEvent(seed, snap, opts.events, evNow);
+          if (ev) return { fire: { item: it, event: ev, seed, snap, line: formatWake(it, ev, seed, snap, { ...evNow, check: opts.check }) }, reports, armFired: false, timedOut: false };
+        }
+      }
+    }
     if (outcome.rate.remaining !== null && outcome.rate.remaining < RATE_FLOOR) {
       wait = Math.min(opts.intervalSec * BACKOFF_FACTOR, MAX_BACKOFF_S);
       opts.onNotice?.(`RATE-LIMIT  core remaining=${outcome.rate.remaining} < ${RATE_FLOOR} — backing off ${wait}s`);
