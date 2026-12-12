@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { armNotable, emptySnap, formatWake, hopTimer, landingState, mergeChange, newItems, parseItem, passSuperseded, reviewClassOf, seenComment, snapshotsFrom, stateSummary, type CommentSeen } from "./watch.ts";
+import { armNotable, emptySnap, formatWake, hopTimer, landingState, mergeChange, newItems, parseItem, passSuperseded, reviewClassOf, seenComment, snapshotsFrom, stateSummary, watchEvent, type CommentSeen } from "./watch.ts";
 
 // A PASSed, open, mergeable PR whose verdict completed a while ago: the shape landingState
 // judges. The merge-queue entry is the only variable the cases below add.
@@ -261,4 +261,27 @@ test("newItems: a re-read of the owned set adds exactly the items the watch lack
   assert.deepEqual(newItems(armed, reread).map((i) => i.key), ["opencharly/charly#1612"]);
   assert.deepEqual(newItems(reread, armed), []);
   assert.deepEqual(newItems(armed, []), []);
+});
+
+// The owned set holds a closed issue while an answer is owed or awaited on it.
+// CLOSED is the act of closing, so such a thread stays watched.
+function closedIssue() {
+  const s = emptySnap();
+  s.state = "closed";
+  return s;
+}
+
+test("an issue closed before the seed fires no CLOSED event", () => {
+  assert.equal(watchEvent(closedIssue(), closedIssue(), new Set(["closed"]), { nowEpoch: 3000, landMin: 5 } as never), null);
+});
+
+test("an issue that closes after the seed fires CLOSED", () => {
+  const open = closedIssue();
+  open.state = "open";
+  assert.equal(watchEvent(open, closedIssue(), new Set(["closed"]), { nowEpoch: 3000, landMin: 5 } as never), "closed");
+});
+
+test("a first arm still reports an item that is already closed", () => {
+  assert.equal(armNotable(closedIssue(), { nowEpoch: 3000, landMin: 5 }), true);
+  assert.equal(armNotable(closedIssue(), { nowEpoch: 3000, landMin: 5, events: new Set(["comment"]) }), false);
 });

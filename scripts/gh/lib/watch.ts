@@ -51,7 +51,8 @@
  *   * The ARM report is the first emission per item: its full state. A PR that ALREADY needs
  *     its author at arm — a BLOCK or INCONCLUSIVE verdict, a BEHIND or DIRTY merge state, or a
  *     failing check on the head — wakes at arm with that report, so nothing that happened
- *     before the watch armed is missed. A re-arm after acting passes `armWake: false`.
+ *     before the watch armed is missed; an item already closed without a merge wakes there too.
+ *     A re-arm after acting passes `armWake: false`, and a closed item stays watched.
  *   * One batched GraphQL request per poll for all items; the poll FLOOR is 300 s and a
  *     shorter interval is REFUSED (`ALLOW_FAST_POLL=1` exists for tests only).
  */
@@ -612,7 +613,9 @@ export function watchEvent(
   opts: EventOptions,
 ): WatchEventName | null {
   if (events.has("merged") && cur.merged) return "merged";
-  if (events.has("closed") && cur.state === "closed" && !cur.merged) return "closed";
+  // CLOSED is the act of closing: the owned set keeps a closed issue while an answer is owed or
+  // awaited on it, so a thread already closed at the seed stays watched for that answer.
+  if (events.has("closed") && seed.state !== "closed" && cur.state === "closed" && !cur.merged) return "closed";
   if (events.has("verdict") && verdictIsNew(seed, cur)) return "verdict";
   if (events.has("merge") && mergeChange(seed, cur)) return "merge";
   if (events.has("checks") && newFailingChecks(seed, cur).length > 0) return "checks";
@@ -756,6 +759,7 @@ export function armNotable(
   // event the watch selected: a watch narrowed to `merged` is not ended by a quiet item.
   const wants = (e: WatchEventName) => !opts.events || opts.events.has(e);
   const cls = classify(snap);
+  if (snap.state === "closed" && !snap.merged && wants("closed")) return true;
   // A pull request's own state — its verdict, merge state, checks, landing — is its AUTHOR's
   // work: it needs this agent only when the agent authors it (or is unknown). HOP's dues need it
   // wherever it is addressed.

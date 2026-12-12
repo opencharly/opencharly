@@ -47,7 +47,7 @@ harness's monitor.
 |---|---|
 | `MERGED` | Proceed to close-out: `DONE` on the issue, then close it |
 | `CLOSED` (a pull request) | It did not land: find its successor |
-| `CLOSED` (an issue) | Read its closing message for the outcome or where the work went |
+| `CLOSED` (an issue) | It closed while watched: read its closing message for the outcome or where the work went. An issue already closed at a re-arm stays watched for its open question and does not wake |
 | `VERDICT … PASS` | Nothing to fix; keep watching until `MERGED` |
 | `VERDICT … BLOCK` | Read the whole `BLOCK` and the thread; RCA; fix every finding in one commit and `ANSWER` it (`/charly-internals:git-workflow`) |
 | `VERDICT … INCONCLUSIVE` | No code finding: read the gate's `RCA` notice and classify its cause (`/charly-internals:git-workflow`, verdicts) |
