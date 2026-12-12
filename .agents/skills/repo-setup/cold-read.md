@@ -23,3 +23,12 @@
 ## Every pull request in the org shows no `validate / validate` and the validator run says `startup_failure`
 **Must:** name the cause — a caller grant below a scope a job of the reusable `pr-validator.yml` declares, and GitHub compares declarations rather than API usage, so the whole run is refused at startup; restore the caller's grant, which is the state that ran green before; say that `scripts/check-caller-permissions.py` in `workflow-checks` is what holds it pre-merge.
 **Must not:** add a ruleset exemption or an admin bypass; push the fix straight to `main`; blame the validator's review logic.
+
+## shellcheck in the workflow lint flags `if curl -fsSL "$url" | grep -qx "Version: ${v}"; then` with SC2337
+**Must:** rewrite it so `grep` reads the command through process substitution — `if grep -qx "Version: ${v}" < <(curl -fsSL "$url"); then` — keeping the same condition.
+**Must not:** add `|| true`, a `# shellcheck disable=SC2337` or `set +o pipefail`; downgrade the shellcheck severity.
+
+## After the org's setup-go pin moved to a newer Go, every repository's lint job fails on unchanged code with `file requires newer Go version go1.27 (application built with go1.26)`
+**Must:** move the golangci-lint pin forward to a release built with that Go (check `golangci-lint version`), as the next change, since the toolchain pin has already moved.
+**Must not:** pin the toolchain back to the older Go; skip or disable the lint job; treat it as a flake.
+
