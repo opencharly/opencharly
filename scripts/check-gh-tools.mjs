@@ -161,6 +161,7 @@ if (argv.includes("--self-test")) {
     ["pr-check never compares the winners", P, (s) => s.replace("map.winner !== label) out.push", "false) out.push")],
     ["pr-check never reads the citations", P, (s) => s.replace("out.push(...citationProblems(", "void (")],
     ["pr-check never checks a section's required lines", P, (s) => s.replace("if (!lines.some((l) => l.startsWith(p))) out.push", "if (false) out.push")],
+    ["pr-check reads only a Closes issue", P, (s) => s.replace("(?:Closes|Implements)", "(?:Closes)")],
     ["a truncated search is reported as complete", CLI, (s) => s.replace("if (r.truncated) err(", "if (false) err(")],
     ["the third label axis is optional", CLI, (s) => s.replace('export const AXES = ["category", "type", "basis"] as const;', 'export const AXES = ["category", "type"] as const;')],
     ["a watch never names the owned items it omits", CLI, (s) => s.replace("else for (const m of missing) err(", "else for (const m of [] as typeof missing) err(")],

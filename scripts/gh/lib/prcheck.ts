@@ -56,6 +56,19 @@ export function cueVet(cue: string, schema: string): Vet {
   };
 }
 
+/**
+ * The issue a description implements: the first `Closes <issue>` or `Implements <issue>` under
+ * `## Issue` (HOP.md, the pull request template), or null when the section names none.
+ */
+export function implementedIssue(body: string): string | null {
+  const lines = sectionLines(body, "## Issue") ?? [];
+  for (const l of lines) {
+    const m = l.match(/\b(?:Closes|Implements) ([\w.-]+\/[\w.-]+#\d+)/);
+    if (m) return m[1];
+  }
+  return null;
+}
+
 /** The lines of the section under `heading` (`## X` or `### X`), up to the next of its level or higher. */
 export function sectionLines(body: string, heading: string): string[] | null {
   const lines = String(body ?? "").replace(/\r\n?/g, "\n").split("\n");

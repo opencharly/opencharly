@@ -158,7 +158,7 @@ import {
   type Obligation,
   type SearchResult,
 } from "./lib/owned.ts";
-import { cueVet, prProblems, type DiffFile, type PrFacts } from "./lib/prcheck.ts";
+import { cueVet, implementedIssue, prProblems, type DiffFile, type PrFacts } from "./lib/prcheck.ts";
 
 export const EXIT = { OK: 0, FINDING: 1, BLOCK: 2, TIMEOUT: 4, USAGE: 5, LOCK: 6, RATE: 7, POLL: 8 } as const;
 
@@ -790,7 +790,11 @@ async function cmdPrCheck(argv: string[], out: (s: string) => void, err: (s: str
   // A pull request that changes the design is judged against its own DESIGN.md.
   const umbrella = "opencharly/opencharly";
   const design = await fileAt(umbrella, "DESIGN.md", repo === umbrella && files.some((f) => f.filename === "DESIGN.md") ? head : "main");
-  let issue = pr ? pr.closes[0] ?? null : null;
+  // The issue is the one the description's `## Issue` names, by `Closes` or `Implements`.
+  const bodyText = flags["body-file"] ? readFileSync(flags["body-file"], "utf8") : pr!.body;
+  const named = it ? implementedIssue(bodyText) : null;
+  const namedKey = named ? parseItem(named) : null;
+  let issue = namedKey ? await readThread(namedKey) : null;
   if (!it) {
     const key = parseItem(flags.issue);
     if (!key) throw new UsageError(`malformed --issue '${flags.issue}'`);
@@ -806,7 +810,7 @@ async function cmdPrCheck(argv: string[], out: (s: string) => void, err: (s: str
     .map((s: { heading: string }) => s.heading);
   const lines: PrFacts["lines"] = exported("profile.descriptionLines");
   const facts: PrFacts = {
-    body: flags["body-file"] ? readFileSync(flags["body-file"], "utf8") : pr!.body,
+    body: bodyText,
     files,
     design,
     issue: issue ? { key: issue.key, body: issue.body, posts: postsOf(issue) } : null,
