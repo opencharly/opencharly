@@ -804,6 +804,7 @@ async function cmdPrCheck(argv: string[], out: (s: string) => void, err: (s: str
   const sections = [...exported("pullRequestTemplate"), ...exported("profile.descriptionSections")]
     .filter((s: { required: boolean }) => s.required)
     .map((s: { heading: string }) => s.heading);
+  const lines: PrFacts["lines"] = exported("profile.descriptionLines");
   const facts: PrFacts = {
     body: flags["body-file"] ? readFileSync(flags["body-file"], "utf8") : pr!.body,
     files,
@@ -812,6 +813,7 @@ async function cmdPrCheck(argv: string[], out: (s: string) => void, err: (s: str
     prPosts: pr ? postsOf(pr) : [],
     dependencies,
     sections,
+    lines,
   };
   if (issue) {
     const plan = postsOf(issue).filter((p) => p.msg?.verb === "PLAN").pop();

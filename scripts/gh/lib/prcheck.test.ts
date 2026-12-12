@@ -29,7 +29,7 @@ const body = (o: { map?: string; trailers?: string; verification?: string } = {}
   [
     "## Issue\nCloses acme/widget#1.",
     "## Changes\nOne checker.",
-    `## Verification\n${o.verification ?? "- Gate: ran."}`,
+    `## Verification\n${o.verification ?? "- Gate: ran.\n- Changed path ran live: yes."}`,
     `## Rulebook compliance\n- C3 — the map.\n\n### Plan conformance\n${o.map ?? MAP}`,
     "## Change classification\n- Change class: tooling.",
     "---",
@@ -50,12 +50,23 @@ const facts = (o: Partial<PrFacts> = {}): PrFacts => ({
   prPosts: [],
   dependencies: {},
   sections: ["## Issue", "## Changes", "## Verification", "## Rulebook compliance", "## Change classification"],
+  lines: { "## Verification": ["- Gate:", "- Changed path ran live:"], "## Change classification": ["- Change class:"] },
   ...o,
 });
 const only = (f: PrFacts) => prProblems(f, vet);
 
 test("a description in the shape, on a claimed issue with its winner, has no finding", () => {
   assert.deepEqual(only(facts()), []);
+});
+
+test("a section without a line the profile requires is a finding, naming the line", () => {
+  const got = only(facts({ body: body({ verification: "- Gate: ran." }) }));
+  assert.deepEqual(got, ["description: ## Verification has no '- Changed path ran live:' line"]);
+});
+
+test("a required line inside another section does not count for its own", () => {
+  const b = body({ verification: "- Gate: ran." }).replace("- Change class: tooling.", "- Change class: tooling.\n- Changed path ran live: yes.");
+  assert.match(only(facts({ body: b })).join("\n"), /## Verification has no '- Changed path ran live:' line/);
 });
 
 test("a bare `conforms` is refused by #PlanConformance", () => {

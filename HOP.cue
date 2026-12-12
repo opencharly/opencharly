@@ -139,6 +139,9 @@ specURL: "https://github.com/opencharly/opencharly/blob/main/HOP.md"
 	reserved: [string]: #Slug
 	// The sections the deployment's pull request descriptions carry after HOP's template.
 	descriptionSections: [...#Section]
+	// The lines a section of the description must carry: under each heading, every listed
+	// prefix opens one of the section's lines.
+	descriptionLines: [=~"^## [A-Z][a-z ]+$"]: [...=~"^- [A-Z][a-z ]+:$"]
 }
 
 // charly's profile: the values AGENTS.md's HOP section states.
@@ -154,6 +157,10 @@ profile: #Profile & {
 		{heading: "## Change classification", required: true},
 		{heading: "## Filed issues", required: false},
 	]
+	descriptionLines: {
+		"## Verification": ["- Gate:", "- Changed path ran live:"]
+		"## Change classification": ["- Change class:"]
+	}
 }
 
 // The work classes `cli.ts worklist` prints for an issue, in the implementation's values.

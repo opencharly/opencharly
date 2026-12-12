@@ -88,7 +88,8 @@ Each line is a class of BLOCK the validator returns and the author can see first
     thread, with its `PLAN` and the `SPIKE` round, from this line (`/charly-internals:spike`).
 
 12. **Run `pr-check`** on the body and the committed tree, and fix every finding it prints: it
-    decides the facts above a script can decide — the sections, the plan conformance map and
+    decides the facts above a script can decide — the sections and the lines a section must
+    carry (`- Gate:`, `- Changed path ran live:`, `- Change class:`), the plan conformance map and
     its citations, the trailer block and its tier, a pasted `diff --stat`, the issue's path
     and the SPIKE's winner, an unanswered `BLOCK`, a `PLAN`'s `Depends on:` lines — and the
     gate reads the same command's result:
