@@ -164,10 +164,35 @@ export function commentOnly(f: DiffFile): boolean {
 /** Documentation, as the tier table defines it: a Markdown file, or a change only to comments. */
 const isDoc = (f: DiffFile) => /\.md$/i.test(f.filename) || commentOnly(f);
 
-/** A pasted `diff --stat` line for a file of the diff carries the diff's own count. */
+/**
+ * A pasted diff statistic carries the diff's own counts, in each form git prints: a `--stat` row
+ * (`path | N +-`), a `--numstat` row (`adds<TAB>dels<TAB>path`), and a `--shortstat` total
+ * (`N files changed, A insertions(+), D deletions(-)`), the total only when the command names no
+ * pathspec, because a path-limited total counts a subset of the diff.
+ */
 export function statProblems(body: string, files: DiffFile[]): string[] {
   const out: string[] = [];
   for (const block of String(body).matchAll(/```[^\n]*\n([\s\S]*?)```/g)) {
+    if (/--numstat\b/.test(block[1])) {
+      for (const m of block[1].matchAll(/^\s*(\d+)\t(\d+)\t(\S.*?)\s*$/gm)) {
+        const f = files.find((x) => x.filename === m[3]);
+        if (f && (f.additions !== Number(m[1]) || f.deletions !== Number(m[2]))) {
+          out.push(`evidence: the pasted numstat gives ${f.filename} +${m[1]} -${m[2]}; the diff has +${f.additions} -${f.deletions}`);
+        }
+      }
+    }
+    const short = block[1].match(/^\$?[^\n]*--shortstat\b[^\n]*$/m);
+    if (short && !/\s--\s/.test(short[0])) {
+      const t = block[1].match(/^\s*(\d+) files? changed(?:, (\d+) insertions?\(\+\))?(?:, (\d+) deletions?\(-\))?\s*$/m);
+      if (t) {
+        const [n, a, d] = [Number(t[1]), Number(t[2] ?? 0), Number(t[3] ?? 0)];
+        const fa = files.reduce((x, f) => x + f.additions, 0), fd = files.reduce((x, f) => x + f.deletions, 0);
+        if (n !== files.length || a !== fa || d !== fd) {
+          const fl = (k: number) => `${k} file${k === 1 ? "" : "s"}`;
+          out.push(`evidence: the pasted shortstat gives ${fl(n)}, +${a} -${d}; the diff has ${fl(files.length)}, +${fa} -${fd}`);
+        }
+      }
+    }
     if (!/\bdiff --stat\b|\bshow --stat\b/.test(block[1])) continue;
     for (const m of block[1].matchAll(/^\s*(\S+)\s+\|\s+(\d+)\s+[+-]*\s*$/gm)) {
       // git abbreviates a long path as `.../tail`; any other path is matched exactly.
