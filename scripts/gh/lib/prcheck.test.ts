@@ -149,6 +149,27 @@ test("a pasted diff --stat must match the diff (sdk#788); paths match exactly un
   assert.equal(statProblems(pasted(" .../need_envelope_fill_test.go | 50 +++++"), files).length, 1);
 });
 
+test("a pasted --numstat row and a --shortstat total must match the diff, as --stat does", () => {
+  const files = [
+    { filename: "scripts/auto-close-count_test.sh", additions: 28, deletions: 31 },
+    { filename: "scripts/x.sh", additions: 5, deletions: 7 },
+  ];
+  const block = (cmd: string, lines: string) => "```\n$ " + cmd + "\n" + lines + "\n```";
+  // a histogram diff's counts, against GitHub's Myers counts
+  assert.deepEqual(statProblems(block("git diff --numstat origin/main...HEAD", "29\t32\tscripts/auto-close-count_test.sh\n5\t7\tscripts/x.sh"), files), [
+    "evidence: the pasted numstat gives scripts/auto-close-count_test.sh +29 -32; the diff has +28 -31",
+  ]);
+  assert.deepEqual(statProblems(block("git diff --numstat origin/main...HEAD", "28\t31\tscripts/auto-close-count_test.sh"), files), []);
+  assert.deepEqual(statProblems(block("git diff --shortstat origin/main...HEAD", " 2 files changed, 34 insertions(+), 39 deletions(-)"), files), [
+    "evidence: the pasted shortstat gives 2 files, +34 -39; the diff has 2 files, +33 -38",
+  ]);
+  assert.deepEqual(statProblems(block("git diff --shortstat origin/main...HEAD", " 2 files changed, 33 insertions(+), 38 deletions(-)"), files), []);
+  // a path-limited shortstat counts a subset of the diff, so its total is not the diff's
+  assert.deepEqual(statProblems(block("git diff --shortstat origin/main...HEAD -- scripts/x.sh", " 1 file changed, 5 insertions(+), 7 deletions(-)"), files), []);
+  // a total with no deletions omits that clause
+  assert.deepEqual(statProblems(block("git diff --shortstat origin/main...HEAD", " 1 file changed, 4 insertions(+)"), [{ filename: "a.md", additions: 4, deletions: 0 }]), []);
+});
+
 test("an unanswered BLOCK is refused; an ANSWER after it answers it", () => {
   const block = post(msg("BLOCK", "pr-validator", "1. A finding.", ["author-x"]), 10);
   assert.match(only(facts({ prPosts: [block] })).join("\n"), /C1: BLOCK \d+ has no ANSWER from author-x/);
