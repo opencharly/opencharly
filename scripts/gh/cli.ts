@@ -44,8 +44,9 @@
  * worklist  a work order: the open issues carrying ALL the labels, each on its HOP path —
  *           NEEDS-RCA, NEEDS-SPIKE, NEEDS-PLAN, READY, RESERVED, CLAIMED, QUIET-OWNER, DONE-MISSING.
  *
- * WHAT TO ARM: ONE watch over everything the session owns — `watch --owned` derives the set —
- * with NO `--events`: the default is every event. `watch` prints the ARM baseline to stderr,
+ * WHAT TO ARM: ONE watch over the session's work in flight — `watch --owned` derives the set, and
+ * refuses an empty one: nothing in flight is nothing to wait for — with NO `--events`: the default
+ * is every event. `watch` prints the ARM baseline to stderr,
  * then ONE wake line to stdout and exits. Every line ends with the item's full state:
  *   MERGED   <item>  (unblocked)
  *   CLOSED   <item>  closed without merging — find its successor   (a PR)
@@ -507,7 +508,7 @@ async function readDue(flags: Record<string, string>, me: Me, err: (s: string) =
   const merged = await mergedThreads(org, me, uint(flags.days, 14, "days"), now);
   noteTruncated("the open threads", open, err);
   noteTruncated("the merged pull requests", merged, err);
-  return { now, owned: ownedSet(open.threads, me), dues: obligations(open.threads, merged.threads, me, now) };
+  return { now, owned: ownedSet(open.threads, me, now), dues: obligations(open.threads, merged.threads, me, now) };
 }
 
 async function cmdDue(argv: string[], out: (s: string) => void, err: (s: string) => void): Promise<number> {
@@ -627,7 +628,7 @@ async function cmdWatch(argv: string[], out: (s: string) => void, err: (s: strin
     try {
       const open = await afterReset(() => openThreads(flags.org ?? DEFAULT_ORG, me, { signal: abort.signal }), abort.signal, err);
       noteTruncated("the owned set", open, err);
-      const mine = toItems(ownedSet(open.threads, me).map((o) => o.key));
+      const mine = toItems(ownedSet(open.threads, me, nowEpoch()).map((o) => o.key));
       const have = new Set(explicit.map((i) => i.key));
       const missing = mine.filter((i) => !have.has(i.key));
       if (flags.owned === "1") its = [...explicit, ...missing];
@@ -638,12 +639,14 @@ async function cmdWatch(argv: string[], out: (s: string) => void, err: (s: strin
       err(`gh watch: the owned set could not be read (${e?.message ?? e}); watching the named items only`);
     }
   }
-  if (its.length === 0) throw new UsageError("nothing to watch — this session owns nothing and no item was named");
+  if (its.length === 0) throw new UsageError(
+      "nothing to watch — this session has no work in flight (no issue it owns, no open pull request it authors, no answer it owes or awaits) and no item was named: there is nothing to wait for, so take the next item (`due`, then the work order's `worklist --capable`) or stop as done",
+    );
   const forget = recordArmed(its.map((i) => i.key));
   const org = flags.org ?? DEFAULT_ORG;
   const grow =
     flags.owned === "1"
-      ? async () => toItems(ownedSet((await openThreads(org, me, { signal: abort.signal })).threads, me).map((o) => o.key))
+      ? async () => toItems(ownedSet((await openThreads(org, me, { signal: abort.signal })).threads, me, nowEpoch()).map((o) => o.key))
       : undefined;
   const notable = { landMin, me: me.agent, tMin: REPLY_MINUTES, events };
   try {
@@ -840,7 +843,7 @@ async function cmdSession(argv: string[], out: (s: string) => void, err: (s: str
   }
   const slug = me.agent ? ` --agent ${me.agent}` : "";
   if (action === "start") {
-    if (state.owned.length === 0) out("session: this session owns nothing on GitHub");
+    if (state.owned.length === 0) out("session: nothing in flight on GitHub — there is nothing to wait for: take the next ready issue of the work order (node scripts/gh/cli.ts worklist --capable)");
     for (const o of state.owned) out(`OWNED  ${o.key}  ${o.why.join("+")}  ${o.title}`);
     for (const d of state.dues) out(dueLine(d, state.now));
     if (state.dues.length) out(`read each thread in full before any other work (HOP.md rule 11); answer what is asked of you`);
