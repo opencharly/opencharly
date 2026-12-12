@@ -474,7 +474,7 @@ _reserved: strings.Join(list.Concat([_kindWord, _deploymentKindWord]), "|")
 // is the deployment's.
 #MountPoint: {
 	path!:    #GuestPath
-	lease:    *"shared" | or(_leaseModeWord) // D-VOL-6
+	lease:    *"exclusive" | or(_leaseModeWord) // D-VOL-6: one writer unless the box declares concurrent writers safe
 	writable: *true | bool
 	pull?:    [...#Pull] // D-PULL-1
 }
@@ -1110,10 +1110,10 @@ _pullPolicyWord: [for w, _ in _pullPolicy {w}]
 // what is missing; an `external` volume is mounted, never created, filled or removed.
 #VolumeFields: { // D-VOL-5
 	from?:    #Ref @ref(source, box, volume) // optional — without it the volume starts empty (§17.8)
-	type:     *"volume" | or(_volumeBackingWord)
+	type:     *"bind" | or(_volumeBackingWord) // D-VOL-3: a directory under the data root unless placed otherwise
 	host?:    #HostPath
 	config?:  #Opaque // S10: the backing's own options
-	lease:    *"shared" | or(_leaseModeWord) // §17.8
+	lease?:   or(_leaseModeWord) // D-VOL-6: only tightens the mount points' lease; no default
 	external: *false | bool
 	pull?:    [...#Pull]
 }
@@ -1135,7 +1135,7 @@ _pullPolicyWord: [for w, _ in _pullPolicy {w}]
 #MachineFields: { // D-DEP-1, D-DEP-7: pod and vm share one field set; publishing and mounting belong to them only
 	from!:     #Ref @ref(box, source, pod, vm) // from a pod or vm, it is an instance of that deployment (§17.1)
 	publish?:  {[#Name]: #Publication} @covers(provide=endpoint) // §14.5/D-DEF-6: its entry default covers the provided endpoints (S9)
-	mount?:    {[#Name]: #Mount}       @covers(declare=mount) // D-VOL-2, §14.5/D-DEF-6: covers the candies' declared mount points
+	mount:     *{default: {}} | {[#Name]: #Mount} @covers(declare=mount) // D-VOL-2, §14.5/D-DEF-6: covers the candies' declared mount points; the schema default mounts every one
 	placement?: #Placement             // D-DEP-1: where a cluster it is a guest of places it
 	config?:  #Opaque // D-HW-5: what the BOUND driver's plugin understands, which this document never types // S10
 }
