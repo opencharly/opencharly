@@ -559,6 +559,26 @@ async function cmdDue(argv: string[], out: (s: string) => void, err: (s: string)
 
 // --- worklist and profile -------------------------------------------------------------------
 
+/**
+ * A work order names labels of the org's taxonomy (`labels/taxonomy.json` in the org's `.github`):
+ * a label it does not define, or one it retired, matches no issue anywhere, and an empty order
+ * over it would read as "no work". It is refused by name instead.
+ */
+async function refuseUnknownLabels(org: string, labels: string[]): Promise<void> {
+  const file = await ghJson<{ content: string }>(`/repos/${org}/.github/contents/labels/taxonomy.json`);
+  const tax = JSON.parse(Buffer.from(file.content, "base64").toString("utf8")) as {
+    labels: Array<{ name: string }>;
+    retired?: Array<{ name: string; replacement?: string }>;
+  };
+  const known = new Set(tax.labels.map((l) => l.name));
+  for (const l of labels) {
+    if (known.has(l)) continue;
+    const retired = (tax.retired ?? []).find((r) => r.name === l);
+    if (retired) throw new UsageError(`the label '${l}' is retired${retired.replacement ? ` — use '${retired.replacement}'` : ""}`);
+    throw new UsageError(`no label '${l}' in ${org}'s taxonomy (${org}/.github labels/taxonomy.json), so no issue carries it`);
+  }
+}
+
 async function cmdWorklist(argv: string[], out: (s: string) => void, err: (s: string) => void): Promise<number> {
   const { flags, pos } = parseArgs(argv, ["json", "capable"]);
   onlyFlags(flags, ["label", "repo", "org", "json", "capable", "profile", "capability"]);
@@ -566,6 +586,7 @@ async function cmdWorklist(argv: string[], out: (s: string) => void, err: (s: st
   if (pos.length) throw new UsageError(`worklist takes no positional argument (got '${pos[0]}')`);
   if (labels.length === 0) throw new UsageError("worklist needs at least one --label — a work order is a label combination");
   if (flags.repo && !/^[^/\s]+\/[^/\s]+$/.test(flags.repo)) throw new UsageError("--repo must be owner/repo");
+  await refuseUnknownLabels(flags.repo ? flags.repo.split("/")[0] : flags.org ?? DEFAULT_ORG, labels);
   const res = await labelThreads(flags.repo ? `repo:${flags.repo}` : `org:${flags.org ?? DEFAULT_ORG}`, labels);
   noteTruncated("the work order", res, err);
   // The capability filter: an issue matches iff every requires: label on it is in the declared set.
