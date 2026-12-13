@@ -164,6 +164,29 @@ export function commentOnly(f: DiffFile): boolean {
 /** Documentation, as the tier table defines it: a Markdown file, or a change only to comments. */
 const isDoc = (f: DiffFile) => /\.md$/i.test(f.filename) || commentOnly(f);
 
+/** Source code, by its extension, and a workflow file, whose steps are code: what the D-CODE rows govern. */
+const CODE_EXT = new Set(["go", "ts", "js", "mjs", "cjs", "rs", "sh", "bash", "py"]);
+const isCode = (f: DiffFile) =>
+  !commentOnly(f) && (CODE_EXT.has(f.filename.split(".").pop()?.toLowerCase() ?? "") || /^\.github\/workflows\/[^/]+\.ya?ml$/.test(f.filename));
+/** The rows a map over a diff that changes code cites (the rulebook's C3, *the one-line form*). */
+const CODE_ROWS = ["D-CODE-1", "D-CODE-4", "D-CODE-5"];
+
+/**
+ * Code is governed by the D-CODE rows wherever it lives: a diff that changes code cites each of
+ * them in a row, and the one-line form fits only a diff with no code. A design cutover's
+ * `Design change —` form is the keeper's, and is judged by the reader.
+ */
+export function codeRowProblems(map: Record<string, unknown>, files: DiffFile[]): string[] {
+  const code = files.find(isCode);
+  if (!code) return [];
+  if (typeof map.oneLine === "string") {
+    if (map.oneLine.startsWith("Design change")) return [];
+    return [`C3: the diff changes code (${code.filename}), and the map has the one-line form; code needs rows citing ${CODE_ROWS.join(", ")}`];
+  }
+  const cited = new Set(((map.rows as Array<{ requirement: string }>) ?? []).flatMap((r) => r.requirement.match(D_ID) ?? []));
+  return CODE_ROWS.filter((id) => !cited.has(id)).map((id) => `C3: the diff changes code (${code.filename}), and no row cites ${id}`);
+}
+
 /**
  * A pasted diff statistic carries the diff's own counts, in each form git prints: a `--stat` row
  * (`path | N +-`), a `--numstat` row (`adds<TAB>dels<TAB>path`), and a `--shortstat` total
@@ -177,7 +200,7 @@ export function statProblems(body: string, files: DiffFile[]): string[] {
       for (const m of block[1].matchAll(/^\s*(\d+)\t(\d+)\t(\S.*?)\s*$/gm)) {
         const f = files.find((x) => x.filename === m[3]);
         if (f && (f.additions !== Number(m[1]) || f.deletions !== Number(m[2]))) {
-          out.push(`evidence: the pasted numstat gives ${f.filename} +${m[1]} -${m[2]}; the diff has +${f.additions} -${f.deletions}`);
+          out.push(`C8: the pasted numstat gives ${f.filename} +${m[1]} -${m[2]}; the diff has +${f.additions} -${f.deletions}`);
         }
       }
     }
@@ -189,7 +212,7 @@ export function statProblems(body: string, files: DiffFile[]): string[] {
         const fa = files.reduce((x, f) => x + f.additions, 0), fd = files.reduce((x, f) => x + f.deletions, 0);
         if (n !== files.length || a !== fa || d !== fd) {
           const fl = (k: number) => `${k} file${k === 1 ? "" : "s"}`;
-          out.push(`evidence: the pasted shortstat gives ${fl(n)}, +${a} -${d}; the diff has ${fl(files.length)}, +${fa} -${fd}`);
+          out.push(`C8: the pasted shortstat gives ${fl(n)}, +${a} -${d}; the diff has ${fl(files.length)}, +${fa} -${fd}`);
         }
       }
     }
@@ -199,7 +222,7 @@ export function statProblems(body: string, files: DiffFile[]): string[] {
       const abbrev = m[1].startsWith(".../");
       const p = m[1].replace(/^\.\.\.\//, "");
       const f = files.find((x) => x.filename === p || (abbrev && x.filename.endsWith("/" + p)));
-      if (f && f.additions + f.deletions !== Number(m[2])) out.push(`evidence: the pasted stat gives ${f.filename} ${m[2]} lines; the diff has ${f.additions + f.deletions}`);
+      if (f && f.additions + f.deletions !== Number(m[2])) out.push(`C8: the pasted stat gives ${f.filename} ${m[2]} lines; the diff has ${f.additions + f.deletions}`);
     }
   }
   return out;
@@ -215,14 +238,32 @@ export function dependencies(planBody: string): string[] {
   return [...String(planBody).matchAll(/^Depends on: ([A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+#\d+)/gm)].map((m) => m[1]);
 }
 
+/** One finding as the gate posts it: the id of the rule it enforces, and what is wrong. */
+export interface Finding {
+  id: string;
+  what: string;
+}
+
+/** A finding line (`<id>: <what>`) as its parts. */
+export function asFinding(line: string): Finding {
+  const at = line.indexOf(": ");
+  if (at <= 0) throw new Error(`pr-check finding without a rule id: ${line}`);
+  return { id: line.slice(0, at), what: line.slice(at + 2) };
+}
+
+/** The author a description names: its trailer block's `From:`, or null when it has none. */
+export function descriptionAuthor(body: string): string | null {
+  return parseTrailerBlock(body)?.From ?? null;
+}
+
 /** Every decidable problem of one pull request. */
 export function prProblems(f: PrFacts, vet: Vet): string[] {
   const out: string[] = [];
-  for (const h of f.sections) if (!hasSection(f.body, h)) out.push(`description: no ${h} section`);
+  for (const h of f.sections) if (!hasSection(f.body, h)) out.push(`L1: no ${h} section`);
   for (const [h, prefixes] of Object.entries(f.lines)) {
     const lines = sectionLines(f.body, h);
     if (lines === null) continue;
-    for (const p of prefixes) if (!lines.some((l) => l.startsWith(p))) out.push(`description: ${h} has no '${p}' line`);
+    for (const p of prefixes) if (!lines.some((l) => l.startsWith(p))) out.push(`L1: ${h} has no '${p}' line`);
   }
 
   const map = planConformance(f.body);
@@ -231,6 +272,7 @@ export function prProblems(f: PrFacts, vet: Vet): string[] {
     const why = vet("#PlanConformance", map);
     if (why) out.push(`C3: ### Plan conformance does not match HOP.cue's #PlanConformance: ${why}`);
     if (Array.isArray(map.rows)) out.push(...citationProblems(map.rows as Array<{ requirement: string }>, f.design));
+    out.push(...codeRowProblems(map, f.files));
   }
 
   const t = parseTrailerBlock(f.body);
@@ -248,11 +290,11 @@ export function prProblems(f: PrFacts, vet: Vet): string[] {
 
   for (const b of unansweredBlocks(f.prPosts, t?.From ?? "")) out.push(`C1: BLOCK ${b.id} has no ANSWER from ${t?.From}`);
 
-  if (!f.issue) out.push("HOP: the description names no issue it implements");
+  if (!f.issue) out.push("L3: the description names no issue it implements");
   else {
     const st = issueState(f.issue.body, f.issue.posts);
-    if (!st.plan) out.push(`HOP: ${f.issue.key} has no valid PLAN`);
-    if (!st.owner || st.owner !== t?.From) out.push(`HOP: ${f.issue.key} is not claimed by ${t?.From ?? "the author"}`);
+    if (!st.plan) out.push(`L3: ${f.issue.key} has no valid PLAN`);
+    if (!st.owner || st.owner !== t?.From) out.push(`L3: ${f.issue.key} is not claimed by ${t?.From ?? "the author"}`);
     const spikes = f.issue.posts.filter((p) => p.msg?.verb === "SPIKE" && (!st.plan || p.at <= st.plan.at));
     const label = [...spikes].reverse().map((p) => spikeWinner(p.msg!.body)).find((l) => l !== null) ?? null;
     if (spikes.length && label === null) out.push(`C2: no SPIKE on ${f.issue.key} names its **Winner:**`);
@@ -260,7 +302,7 @@ export function prProblems(f: PrFacts, vet: Vet): string[] {
     const author = t?.From ?? "";
     for (const dep of st.plan ? dependencies(st.plan.msg!.body) : []) {
       const asked = (posts: Post[]) => posts.some((p) => p.msg?.verb === "ASK" && p.msg.from === author);
-      if (!asked(f.issue.posts) || !asked(f.dependencies[dep] ?? [])) out.push(`HOP: the PLAN depends on ${dep}, and ${author} has no ASK about it on both threads`);
+      if (!asked(f.issue.posts) || !asked(f.dependencies[dep] ?? [])) out.push(`L3: the PLAN depends on ${dep}, and ${author} has no ASK about it on both threads`);
     }
   }
   return out;
