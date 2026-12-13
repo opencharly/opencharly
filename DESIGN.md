@@ -30,9 +30,9 @@ This document specifies the software and the documents it reads, as they must be
 done; the shipped tool does not implement every part of it. Its words are the registry of §2, which
 is stricter than the product README, the description of the shipped tool: where the README uses
 another word for one of these terms, that word usually stands under "Not" in §2, beside the term
-that replaces it. The name charly also stands for a way of working, for the factory that builds this software
-and for the agents that work that way ([`GUIDANCE.md`](GUIDANCE.md)); none of that is specified
-here. Where a requirement turns on who answers for something, the word is **keeper**: a role,
+that replaces it. The name charly also stands for more than this software; what else it names is
+[`GUIDANCE.md`](GUIDANCE.md)'s, and none of that is specified here. Where a requirement turns on
+who answers for something, the word is **keeper**: a role,
 held by a person or an agent — whoever is responsible for a project, a host or a deployment: they
 set it up, they decide what may be done to it, and the loss is theirs if it breaks. Each use says
 what is kept: the design, a project, a host, a cluster.
