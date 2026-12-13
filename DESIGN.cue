@@ -535,6 +535,7 @@ _capability: {
 	endpoint:   {key: #Name, need: #EndpointNeed, use: #EndpointNeed, provide: #Endpoint}
 	network:    {key: #Name, need: {}, use: {}, provide: {}}
 	harness:    {key: #Ref, need: {}, use: {}, ref: ["harness"]}
+	terminal:   {key: #Name, provide: #Terminal} // D-CAP-10
 	gpu:        {key: or(_gpuWord), need: #GpuNeed, use: #GpuNeed, lease: true}
 	device:     {key: or(_deviceWord), need: {}, use: {}, lease: true}
 	cpu:        {key: or(_cpuWord), need: #CountNeed, use: #CountNeed, lease: true}
@@ -576,6 +577,22 @@ _leasableWord: [for w, r in _capability if r.lease {w}]
 // An endpoint the content serves: its port and transport, and the protocol, path and host name it
 // is reached by. The five together are its address, and endpoints may share a port (D-CAP-8). A
 // deployment publishes endpoints by name, one publication per shared port (D-VAL-13).
+// D-CAP-10: how an interactive program of the content is driven through a terminal in the guest.
+_persistence: {none: {}, detach: {}, required: {}} @vocab(agent)
+_persistenceWord: [for w, _ in _persistence {w}]
+_transcript: {none: {}, raw: {}, screen: {}, both: {}} @vocab(agent)
+_transcriptWord: [for w, _ in _transcript {w}]
+#Terminal: {
+	argv!:        [...#Text]
+	column:       *120 | #Count
+	row:          *40 | #Count
+	adapter?:     #Name // the protocol its output is read by
+	key?:         #TextSet // the keys a caller may send
+	signal?:      #TextSet // the signals a caller may send
+	persistence?: or(_persistenceWord)
+	transcript?:  or(_transcriptWord)
+}
+
 #Endpoint: {
 	port!:     #Port
 	transport: *"tcp" | or(_transportWord)

@@ -1,0 +1,8 @@
+# rule: D-CAP-10
+# expect: persistence
+x:
+  description: A candy.
+  package: [curl]
+  provide:
+    terminal:
+      agent: {argv: [agent], persistence: forever}
