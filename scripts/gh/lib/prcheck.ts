@@ -37,6 +37,12 @@ export interface PrFacts {
   sections: string[];
   /** The profile's `descriptionLines`: under each heading, the prefixes its lines must carry. */
   lines: Record<string, string[]>;
+  /** The pull request's subject: its title, or the subject an author names before the first push. */
+  title: string;
+  /** HOP.cue's `prFooter`: the HOP notice, the last line before the trailer block. */
+  footer: string;
+  /** HOP.cue's `breakingChange`: the line a `!` subject's description carries, under its heading. */
+  breaking: { heading: string; prefix: string };
 }
 
 /** Vets one JSON value against one HOP.cue definition; returns the first error line, or "". */
@@ -238,6 +244,20 @@ export function dependencies(planBody: string): string[] {
   return [...String(planBody).matchAll(/^Depends on: ([A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+#\d+)/gm)].map((m) => m[1]);
 }
 
+/** The paragraph right before the trailer block, as one line; null when the description has none. */
+export function footerLine(body: string): string | null {
+  const paras = String(body ?? "").replace(/\r\n?/g, "\n").replace(/\s+$/, "").split(/\n\s*\n/);
+  return paras.length >= 2 ? paras[paras.length - 2].trim() : null;
+}
+
+/** A line without its Markdown emphasis and its list bullet: `- **Breaking change:** x` reads `Breaking change: x`. */
+const bareLine = (l: string) => l.replace(/[*_]/g, "").replace(/^\s*-\s*/, "").trim();
+
+/** Whether a Conventional Commits subject declares a breaking change: a `!` right before its `:`. */
+export function breakingSubject(title: string): boolean {
+  return /^[a-z]+(?:\([^)]*\))?!:/.test(String(title).trim());
+}
+
 /** One finding as the gate posts it: the id of the rule it enforces, and what is wrong. */
 export interface Finding {
   id: string;
@@ -266,6 +286,13 @@ export function prProblems(f: PrFacts, vet: Vet): string[] {
     for (const p of prefixes) if (!lines.some((l) => l.startsWith(p))) out.push(`L1: ${h} has no '${p}' line`);
   }
 
+  if (breakingSubject(f.title)) {
+    const lines = sectionLines(f.body, f.breaking.heading) ?? [];
+    if (!lines.some((l) => bareLine(l).startsWith(bareLine(f.breaking.prefix)))) {
+      out.push(`L1: the subject declares a breaking change ('!'), and ${f.breaking.heading} has no '${f.breaking.prefix}' line`);
+    }
+  }
+
   const map = planConformance(f.body);
   if (!map) out.push("C3: no ### Plan conformance section");
   else {
@@ -280,6 +307,7 @@ export function prProblems(f: PrFacts, vet: Vet): string[] {
   const t = parseTrailerBlock(f.body);
   if (!t) out.push("L1: the description does not end with a trailer block");
   else {
+    if (footerLine(f.body) !== f.footer) out.push(`L1: the line before the trailer block is not HOP's notice '${f.footer}'`);
     out.push(...trailerProblems(t).map((p) => `L1: ${p}`));
     for (const k of REQUIRED_FIELDS) if (!(k in t)) out.push(`L1: the trailer block has no ${k}:`);
     const tier = t.Confidence ?? "";

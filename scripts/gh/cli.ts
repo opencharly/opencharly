@@ -19,7 +19,7 @@
  *   node scripts/gh/cli.ts watch   [--owned] [--agent A] [--events E] [--interval S] [--landmin M] [--timeout S] [--session S] [--no-arm-wake] [<item>…]
  *   node scripts/gh/cli.ts status  <item>…
  *   node scripts/gh/cli.ts pr-check <pr> [--body-file F] [--json]
- *                                  | --body-file F --repo O/R --issue O/R#N --worktree DIR [--base REF]
+ *                                  | --body-file F --repo O/R --issue O/R#N --worktree DIR --title SUBJECT [--base REF]
  *   node scripts/gh/cli.ts profile --from-doctor [--write] [--profile FILE]
  *   node scripts/gh/cli.ts session start | stop | end | scratch   [--agent A]   (the harness's session controls)
  *
@@ -442,7 +442,7 @@ export function issueDescription(flags: Record<string, string>, id: Identity): s
   if (file("spike-file")) parts.push(`## Spike\n${file("spike-file")}`);
   if ((flags.remedies ?? "").trim()) parts.push(`## Remedies\n${flags.remedies.trim()}`);
   parts.push(`---\n\nAll comments on this issue should use [HOP](${SPEC_URL}).`);
-  checkedTrailerBlock(id); // refuses a footer line a squash commit would split
+  checkedTrailerBlock(id); // refuses a trailer line a squash commit would split
   const msg = messageFrom(id, "ISSUE", parts.join("\n\n"));
   const problems = messageProblems(msg);
   if (problems.length) throw new UsageError(problems.join("; "));
@@ -578,7 +578,7 @@ function cmdBuild(argv: string[], out: (s: string) => void): number {
   const argument = verbArgument(verb, pos.slice(1), nowEpoch());
   const person = flags.from !== undefined;
   const id: Identity = person ? { agent: flags.from, harness: "", session: "", model: "", confidence: "" } : identityFrom(flags);
-  if (!person) checkedTrailerBlock(id); // refuses a footer line a squash commit would split
+  if (!person) checkedTrailerBlock(id); // refuses a trailer line a squash commit would split
   const msg = messageFrom(id, verb, body, { to, head: flags.head, ...argument });
   const problems = messageProblems(msg, person ? [] : REQUIRED_FIELDS, nowEpoch());
   if (problems.length) throw new UsageError(problems.join("; "));
@@ -870,20 +870,20 @@ function localDiff(worktree: string, base: string): DiffFile[] {
 
 async function cmdPrCheck(argv: string[], out: (s: string) => void, err: (s: string) => void): Promise<number> {
   const { flags, pos } = parseArgs(argv, ["json"]);
-  onlyFlags(flags, ["body-file", "repo", "issue", "worktree", "base", "json"]);
+  onlyFlags(flags, ["body-file", "repo", "issue", "worktree", "base", "json", "title"]);
   // Before the first push there is no pull request: the description, the repository, the issue
   // and the worktree whose committed diff it describes are named instead.
   const local = pos.length === 0;
-  if (local && !(flags["body-file"] && flags.repo && flags.issue && flags.worktree)) {
-    throw new UsageError("pr-check: name a pull request, or --body-file, --repo, --issue and --worktree for one not yet opened");
+  if (local && !(flags["body-file"] && flags.repo && flags.issue && flags.worktree && flags.title)) {
+    throw new UsageError("pr-check: name a pull request, or --body-file, --repo, --issue, --worktree and --title for one not yet opened");
   }
   const it = local ? null : items(pos)[0];
   const repo = it ? `${it.owner}/${it.repo}` : flags.repo;
   const pr = it ? await readThread(it) : null;
   if (it && (!pr || !pr.isPr)) throw new UsageError(`${it.key} is not a pull request`);
-  const head = it
-    ? (await ghJson<{ head: { sha: string } }>(`/repos/${repo}/pulls/${it.num}`)).head.sha
-    : execFileSync("git", ["-C", flags.worktree, "rev-parse", "HEAD"], { encoding: "utf8" }).trim();
+  const opened = it ? await ghJson<{ head: { sha: string }; title: string }>(`/repos/${repo}/pulls/${it.num}`) : null;
+  const head = opened ? opened.head.sha : execFileSync("git", ["-C", flags.worktree, "rev-parse", "HEAD"], { encoding: "utf8" }).trim();
+  const title = opened ? opened.title : flags.title;
   const files: DiffFile[] = [];
   if (!it) files.push(...localDiff(flags.worktree, flags.base ?? "origin/main"));
   else
@@ -914,6 +914,8 @@ async function cmdPrCheck(argv: string[], out: (s: string) => void, err: (s: str
     .filter((s: { required: boolean }) => s.required)
     .map((s: { heading: string }) => s.heading);
   const lines: PrFacts["lines"] = exported("profile.descriptionLines");
+  const footer: string = exported("prFooter");
+  const breaking: PrFacts["breaking"] = exported("breakingChange");
   const facts: PrFacts = {
     body: bodyText,
     files,
@@ -923,6 +925,9 @@ async function cmdPrCheck(argv: string[], out: (s: string) => void, err: (s: str
     dependencies,
     sections,
     lines,
+    title,
+    footer,
+    breaking,
   };
   if (issue) {
     const plan = postsOf(issue).filter((p) => p.msg?.verb === "PLAN").pop();

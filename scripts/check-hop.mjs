@@ -158,6 +158,23 @@ async function fixtureFindings(cue, hop, spec, negatives) {
   return out;
 }
 
+/**
+ * Findings for the pull request template: the code block under HOP.md's `### Pull request template`
+ * ends with HOP.cue's `prFooter` and carries `breakingChange.prefix` under its heading, so the
+ * lines `pr-check` asks of a description are the template's own.
+ */
+function templateFindings(spec, footer, breaking) {
+  const block = spec.match(/^### Pull request template\n[\s\S]*?```markdown\n([\s\S]*?)```/m)?.[1];
+  if (!block) return ["HOP.md has no ### Pull request template code block"];
+  const out = [];
+  const lines = block.replace(/\s+$/, "").split("\n");
+  if (lines[lines.length - 1] !== footer) out.push(`HOP.md's pull request template does not end with HOP.cue's prFooter '${footer}'`);
+  const at = lines.indexOf(breaking?.heading);
+  const section = at === -1 ? [] : lines.slice(at + 1, lines.findIndex((l, i) => i > at && /^## /.test(l)));
+  if (!section.some((l) => l.startsWith(breaking?.prefix))) out.push(`HOP.md's pull request template has no '${breaking?.prefix}' line under ${breaking?.heading}`);
+  return out;
+}
+
 function readText(path) {
   try {
     return readFileSync(path, "utf8");
@@ -203,6 +220,7 @@ async function gate() {
   }
   const spec = readText(SPEC);
   if (spec) for (const f of await fixtureFindings(cue, hop, spec, negatives())) fail(f);
+  if (spec) for (const f of templateFindings(spec, cueExport(cue, "prFooter"), cueExport(cue, "breakingChange"))) fail(f);
 }
 
 async function selfTestArms() {
@@ -220,6 +238,12 @@ async function selfTestArms() {
   if ((await fixtureFindings(cue, hop, broken, negatives())).length === 0) fail("self-test: a broken example did not fail");
   const passing = [["now-valid.md", "## CLAIM\n\nFrom: sync-client\n\nImplementing the PLAN above.\n"]];
   if ((await fixtureFindings(cue, hop, spec, passing)).length === 0) fail("self-test: a negative that passes did not fail");
+  // The template arm must be able to fail on either line.
+  const footer = cueExport(cue, "prFooter");
+  const breaking = cueExport(cue, "breakingChange");
+  if (templateFindings(spec, footer, breaking).length !== 0) fail("self-test: the committed template does not pass");
+  if (templateFindings(spec.replace(footer, "All comments here should use HOP."), footer, breaking).length === 0) fail("self-test: a template without the HOP notice did not fail");
+  if (templateFindings(spec.replace(`${breaking.prefix} what breaks`, "- What breaks"), footer, breaking).length === 0) fail("self-test: a template without the breaking-change line did not fail");
 }
 
 await (selfTest ? selfTestArms() : gate());
