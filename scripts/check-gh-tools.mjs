@@ -94,6 +94,7 @@ if (argv.includes("--self-test")) {
     ["a filed issue owes a close", "scripts/gh/lib/owned.ts", (s) => s.replace("if (filed.has(issue.key)) continue;", "")],
     ["the thread search asks for 100 a page again", "scripts/gh/lib/owned.ts", (s) => s.replace("export const PAGE_SIZE = 25;", "export const PAGE_SIZE = 100;")],
     ["the thread search selects assignees again", "scripts/gh/lib/owned.ts", (s) => s.replace("labels(first: 30) { nodes { name } }", "assignees(first: 10) { nodes { login } } labels(first: 30) { nodes { name } }")],
+    ["a network error drops its cause", "scripts/gh/lib/github.ts", (s) => s.replace('const why = [err?.cause?.code, err?.cause?.message].filter(Boolean).join(" ");', 'const why = "";')],
     ["a missing token sends anonymous requests", "scripts/gh/lib/github.ts", (s) => s.replace("if (!cachedToken) throw", "if (false) throw")],
     // the session records
     ["a hook's GIT_DIR moves the session records", SE, (s) => s.replace(", env: gitEnv }).trim();", " }).trim();")],
@@ -853,6 +854,18 @@ try {
     } catch {}
     expect(whole, `an output far longer than the pipe arrives whole (${r2.stdout.length} bytes)`);
     rmSync(dir, { recursive: true, force: true });
+  }
+  {
+    // A request that gets no response names why: fetch's own message is only "fetch failed".
+    const closed = createServer();
+    await new Promise((done) => closed.listen(0, "127.0.0.1", done));
+    const { port } = closed.address();
+    await new Promise((done) => closed.close(done));
+    const r3 = await cli(["due", "--agent", "slug-x"], { env: { GITHUB_API_URL: `http://127.0.0.1:${port}` } });
+    expect(
+      r3.code !== 0 && r3.err.includes("network error: fetch failed (ECONNREFUSED"),
+      `a request that gets no response names its cause (${r3.err.trim().slice(-120)})`,
+    );
   }
   {
     // pr-check --json, the gate's form: the item, the head, the author and every finding by its rule
