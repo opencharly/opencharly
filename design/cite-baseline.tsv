@@ -139,13 +139,12 @@ verb:mcp	plugin-mcp/candy/plugin-mcp/schema/mcp.cue	29-29	#McpInput	92a1fa5e02ef
 verb:mise	plugin-mise/candy/plugin-mise/schema/mise.cue	1-11	#MiseInput	819fd0a69d6408d5
 verb:mount	plugin-mount/candy/plugin-mount/schema/mount.cue	1-12	-	1ece8d31441476a7
 verb:package	plugin-package/candy/plugin-package/schema/package.cue	1-14	-	064887c282492ae8
-verb:pipeline	plugin-pipeline/candy/plugin-pipeline/plugin.go	55-80	Invoke	25e0139094355254
+verb:pipeline	plugin-pipeline/candy/plugin-pipeline/plugin.go	53-78	Invoke	25e0139094355254
 verb:port	plugin-port/candy/plugin-port/schema/port.cue	1-10	-	c43cf0991e3f1112
 verb:process	plugin-process/candy/plugin-process/schema/process.cue	1-6	-	fe1db44720836407
 verb:record	plugin-record/candy/plugin-record/schema/record.cue	1-40	#RecordInput	77c2f5e8a1717026
 verb:service	plugin-service/candy/plugin-service/schema/service.cue	1-45	#ServiceInput	cd6330abac258762
 verb:transcode	plugin-media/candy/plugin-media/schema/transcode.cue	1-8	-	fe2d47559ccfdf36
-verb:tunnel	plugin-tunnel/candy/plugin-tunnel/schema/tunnel.cue	1-20	-	20355dbbffc8b2f2
 verb:unit	plugin-unit/candy/plugin-unit/schema/unit.cue	1-8	-	eac7738edf374be5
 verb:unix_group	plugin-unix-group/candy/plugin-unix-group/schema/unix_group.cue	1-4	-	0e895fd1d85e4eb7
 verb:user	plugin-user/candy/plugin-user/schema/user.cue	1-60	#UserInput	54e9c667f555aaf1
