@@ -360,9 +360,6 @@ pins:
       SCOPE:
         description: MODE=ff only — a comma-separated submodule path list to move (the adoption pass a repinning PR carries). Empty moves EVERY pin (the local sync). A name that is not declared is refused; a pin_map edge needs its pinned_from source in the same scope
         default: ""
-      CHANGED_SINCE:
-        description: MODE=currency only — a ref (`origin/main`); a not-current pin this change did not move since its merge base with that ref is REPORTED, not failed (opencharly/opencharly#1417). Empty judges every pin
-        default: ""
     plan:
       - run: run git-submodules in the selected mode
         # The runner's per-attempt never-hang floor is 90s, and this verb's cost
@@ -376,7 +373,6 @@ pins:
         git-submodules:
           mode: "${MODE}"
           scope: "${SCOPE}"
-          changed_since: "${CHANGED_SINCE}"
           pinned_from: charly
           # umbrella path -> its twin in the pinned charly checkout
           pin_map:
@@ -622,36 +618,15 @@ verify:
       # counts reach this task's verdict. The loss that was filed at opencharly/plugin-task#33
       # is fixed AT ITS OWNER, and this task still re-composes nothing — one verb, one
       # composition, which is what produced the contradictory counts.
-      # CURRENCY RUNS FIRST, AND FAILS ONLY ON THE PINS THIS CHANGE MOVES (opencharly/opencharly#1417,
-      # the project keeper's decision 2026-12-03). It is the one step whose verdict a merge ANYWHERE in the
-      # org can change, so it runs first, before the ~10-minute consistency audit; and a pin the
-      # change did not move since its merge base with `origin/main` is REPORTED when it is behind,
-      # never failed — the org moving on during a gate is the pin wave's job (a pin wave MOVES its
-      # pins, so it is still judged on every one of them). `charly task pins --param MODE=currency`
-      # judges EVERY pin, at the moment of a wave's push.
-      # The CURRENCY question, which the consistency half below does not answer: `verify`
-      # asserts that each checkout equals the gitlink the INDEX records; currency asks
-      # whether each pin is at the ref its INTENT names. A tree can be perfectly consistent
-      # while every pin is behind what its repo serves (opencharly/opencharly#621), and
-      # nothing in the gate said so.
-      #
-      # The verb answers it in the shape a control wants: it NAMES every pin that is not
-      # current and the producer-first legs that would make it current, and — for a pin THIS
-      # CHANGE MOVED — it FAILS on a `behind` pin or on a `blocked-by` that names a leg. A pin
-      # the change did not move is REPORTED when it is behind, never failed (changed_since
-      # below): the umbrella tracks `main`, so the org's lag is a finding for the pin wave, whose
-      # remedy is `charly task ff`. In EVERY scope, a pin whose ancestry cannot be judged at all
-      # (`differs (no checkout to judge ancestry)`) is also reported rather than guessed at, and
-      # a STRUCTURAL failure (a pin ahead of the tip, or two sides that disagree) fails whether
-      # or not the change moved it.
-      - check: every pin this change MOVED is CURRENT — each moved gitlink is the tip of the branch its intent names, and a behind pin the change did not move is reported (the question the consistency half below does not answer)
-        # CURRENCY asks every remote what they serve: measured 4m00s–5m15s on
-        # 2026-10-23, umbrella trees f2c7db1 and 4f0777a, so the hop's attempt
-        # carries a declared ceiling above the runner's 90s floor.
+      # CURRENCY RUNS FIRST (D-REF-10): every pin this change touches is its producer's newest
+      # release or declared branch tip as of the head commit, so a producer that moves during a
+      # gate changes no verdict. scripts/check-pins.mjs owns the question the consistency half
+      # below does not answer; `charly task pins --param MODE=currency` reports every pin of the
+      # tree at the moment of a pin pass.
+      - check: every pin this change touches is current as of its head commit
         timeout: 15m
         task:
-          task: pins
-          param: [MODE=currency, CHANGED_SINCE=origin/main]
+          task: pins-touched
         context: [runtime]
       - check: the pin contract holds — every distro-* gitlink equals charly's own box/* gitlink (the EDGE), and every submodule is clean and checked out at its recorded gitlink (the CHECKOUT AUDIT), composed ONCE through `pins`
         # The composed run walks every checkout, so the hop's own attempt carries a
@@ -982,6 +957,26 @@ toolchain:
         context: [runtime]
       - check: the census's self-test arms fire (stale go, stale cue, yaml.v3, another YAML version, new drift, stale row, touched scope)
         command: node scripts/check-toolchain.mjs --self-test
+        context: [runtime]
+
+# pins-touched — D-REF-10: every pin the change touches (diff of BASE...HEAD) is current as of
+# the head commit; there is no exemption. scripts/check-pins.mjs owns the judgement and is the
+# same command for an author and the gate.
+pins-touched:
+  task:
+    description: Fail on a pin that a change touches and that is not its producer's newest release or declared branch tip as of the head commit, and self-test the check
+    dir: .
+    params:
+      BASE:
+        description: the ref whose merge base with HEAD bounds the change
+        default: origin/main
+    plan:
+      - check: every touched pin is current as of the head commit
+        timeout: 10m
+        command: node scripts/check-pins.mjs --base "$BASE"
+        context: [runtime]
+      - check: the check's self-test arms fire (each pin kind, untouched, fixture, head time, unreadable producer)
+        command: node scripts/check-pins.mjs --self-test
         context: [runtime]
 
 live-boundaries:
