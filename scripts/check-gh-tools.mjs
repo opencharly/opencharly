@@ -925,6 +925,12 @@ try {
   expect(r.code === 5 && /missing --model/.test(r.err), "an automation's message without --no-model is refused: charly's profile requires Model:");
   r = await cli(["comment", "ASK", "acme/widget#1", "--to", "peer", "--body", "x", "--dry-run", "--no-model", ...auto]);
   expect(r.code === 0 && /\n\nHarness: GitHub Actions\nSession: run-1\nConfidence: analysed on a live system\n+$/.test(r.out) && !/Model:/.test(r.out), "comment --no-model writes an automation's message: Harness:, no Model: (HOP.md section 9)");
+  r = await cli(["build", "ASK", "--to", "peer", "--body-file", prBody, "--no-model", ...auto]);
+  expect(r.code === 0 && /\n\nHarness: GitHub Actions\nSession: run-1\nConfidence: analysed on a live system\n+$/.test(r.out) && !/Model:/.test(r.out), "build --no-model writes an automation's message: Harness:, no Model: (HOP.md section 9)");
+  r = await cli(["build", "ASK", "--to", "peer", "--body-file", prBody, ...auto]);
+  expect(r.code === 5 && /missing --model/.test(r.err), "build without --no-model refuses an automation's message with no Model:");
+  r = await cli(["build", "PR", "--body-file", prBody, "--no-model", ...auto]);
+  expect(r.code === 0 && /\n\nFrom: pr-validator\nHarness: GitHub Actions\nSession: run-1\nConfidence: analysed on a live system\n+$/.test(r.out) && !/Model:|Assisted-by:/.test(r.out), "build PR --no-model ends with a trailer block without Model: or Assisted-by:");
   r = await cli(["slug", "1Password_User"]);
   expect(r.code === 0 && r.out === "u-1password-user\n", "slug writes an account name as a slug (HOP.md section 12)");
   r = await cli(["comment", "PASS", "acme/widget#1", "--to", "peer", "--head", H1, ...idArgs]);
