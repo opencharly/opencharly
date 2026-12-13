@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { test } from "node:test";
-import { parseMessage, type Post } from "./hop.ts";
+import { buildMessage, parseMessage, type Message, type Post } from "./hop.ts";
 import { cueVet, implementedIssue, prProblems, statProblems, type PrFacts } from "./prcheck.ts";
 
 // The schema is HOP.cue, vetted by the pinned CUE binary — the same pair pr-check uses.
@@ -14,8 +14,10 @@ const DESIGN = [
 ].join("\n");
 
 let n = 0;
-const post = (text: string, at: number): Post => ({ id: String(++n), at, login: "bot", msg: parseMessage(text) });
-const msg = (verb: string, from: string, body: string, to: string[] = []) => [`## ${verb}`, "", `From: ${from}`, ...to.map((t) => `To: ${t}`), "", body].join("\n");
+const post = (text: string, at: number): Post => ({ id: String(++n), at, login: "bot", msg: parseMessage(text, { as: "comment" }) });
+/** A message in HOP.md section 2's form, written by the one builder; a SPIKE supports. */
+const msg = (verb: Message["verb"], from: string, body: string, to: string[] = [], head?: string) =>
+  buildMessage({ verb, from, to, head, body, stance: verb === "SPIKE" ? "supports" : undefined });
 
 const MAP = [
   "**Winning candidate:** (a) — one checker",
@@ -27,6 +29,7 @@ const MAP = [
 const TRAILERS = "From: author-x\nHarness: Claude Code\nSession: s1\nModel: Anthropic Claude Opus 5.5\nConfidence: analysed on a live system\nAssisted-by: Claude Code Anthropic Claude Opus 5.5";
 const body = (o: { map?: string; trailers?: string; verification?: string } = {}) =>
   [
+    "## PR\n\nFrom: author-x",
     "## Issue\nCloses acme/widget#1.",
     "## Changes\nOne checker.",
     `## Verification\n${o.verification ?? "- Gate: ran.\n- Changed path ran live: yes."}`,
@@ -36,7 +39,7 @@ const body = (o: { map?: string; trailers?: string; verification?: string } = {}
     o.trailers ?? TRAILERS,
   ].join("\n\n");
 
-const issuePosts = (spikeBody = "Supports.\n\n**Winner:** (a)", plan = "The plan.") => [
+const issuePosts = (spikeBody = "Tests the RCA above.\n\n**Winner:** (a)", plan = "The plan.") => [
   post(msg("RCA", "author-x", "Cause."), 1),
   post(msg("SPIKE", "author-x", spikeBody), 2),
   post(msg("PLAN", "author-x", plan), 3),
@@ -171,7 +174,7 @@ test("a pasted --numstat row and a --shortstat total must match the diff, as --s
 });
 
 test("an unanswered BLOCK is refused; an ANSWER after it answers it", () => {
-  const block = post(msg("BLOCK", "pr-validator", "1. A finding.", ["author-x"]), 10);
+  const block = post(msg("BLOCK", "pr-validator", "1. A finding.", ["author-x"], "9f2c4e1a7b3d5f60812e4c9a0b7d3e5f1a2c4b6d"), 10);
   assert.match(only(facts({ prPosts: [block] })).join("\n"), /C1: BLOCK \d+ has no ANSWER from author-x/);
   const answer = post(msg("ANSWER", "author-x", "Fixed.", ["pr-validator"]), 11);
   assert.deepEqual(only(facts({ prPosts: [block, answer] })), []);

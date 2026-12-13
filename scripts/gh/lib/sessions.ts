@@ -1,6 +1,6 @@
 /**
  * sessions.ts — what a harness session records about itself: its work slug, its model and its
- * parent, the identity HOP's header fields and trailer block carry (HOP.md sections 2 and 9).
+ * parent, the identity HOP's `From:`, footer and trailer block carry (HOP.md sections 2 and 9).
  *
  * The session id is the harness's gift and the slug is the session's own word: the two are
  * unrelated strings, so a slug has to be remembered somewhere, and so does the model, which no

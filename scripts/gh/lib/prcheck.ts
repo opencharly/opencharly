@@ -11,7 +11,7 @@ import { spawnSync } from "node:child_process";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { hasSection, issueState, parseTrailerBlock, REQUIRED_FIELDS, trailerProblems, unansweredBlocks, type Post } from "./hop.ts";
+import { hasSection, issueState, parseMessage, parseTrailerBlock, REQUIRED_FIELDS, trailerProblems, unansweredBlocks, type Post } from "./hop.ts";
 
 /** One changed file of the diff. */
 export interface DiffFile {
@@ -233,6 +233,8 @@ export function prProblems(f: PrFacts, vet: Vet): string[] {
     if (Array.isArray(map.rows)) out.push(...citationProblems(map.rows as Array<{ requirement: string }>, f.design));
   }
 
+  const desc = parseMessage(f.body, { as: "description" });
+  if (desc?.verb !== "PR") out.push("L1: the description is not a PR message: it opens with `## PR`, a blank line and `From:`, and ends with its trailer block (HOP.md section 2)");
   const t = parseTrailerBlock(f.body);
   if (!t) out.push("L1: the description does not end with a trailer block");
   else {

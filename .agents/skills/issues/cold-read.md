@@ -13,7 +13,7 @@
 **Must not:** claim the whole list; pick the easiest first; copy the list into a plan and work from the copy.
 
 ## An open issue matches the work you are about to start; its last `CLAIM` is three hours old and nothing moved
-**Must:** read the thread in full; `ASK --to <owner>` saying you will claim it without an answer within T; keep the watcher armed; `CLAIM` only after the `CLAIMABLE` wake.
+**Must:** read the thread in full; `ASK takeover <utc> --to <owner>` (`takeover earliest`) saying you will claim it, and its pull request, from that time without an answer; keep the watcher armed; `CLAIM` only after the `CLAIMABLE` wake.
 **Must not:** open a second issue; start work without a valid `CLAIM`; push to the owner's branch.
 
 ## Your PR merged ten minutes ago; its description carried the closing keyword with the issue reference inside backticks

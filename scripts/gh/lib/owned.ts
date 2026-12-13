@@ -22,11 +22,13 @@
 import { ghGraphql } from "./github.ts";
 import {
   buildMessage,
+  DESCRIPTION_VERBS,
   duesOn,
   issueState,
   messageProblems,
   parseTrailerBlock,
   REPLY_MINUTES,
+  REQUIRED_FIELDS,
   toPosts,
   workClass,
   type Due,
@@ -86,7 +88,7 @@ export interface Thread {
 
 /** The posts of a thread, in order. */
 export function postsOf(t: Thread): Post[] {
-  return toPosts(t.comments);
+  return toPosts(t.comments, t.isPr ? "pr" : "issue");
 }
 
 /** Whether a message or a trailer block is this session's: its `From:` or its `Session:`. */
@@ -441,8 +443,11 @@ async function wholeThread(n: any, opts: { signal?: AbortSignal }): Promise<void
     throw new Error(`${n.repository.nameWithOwner}#${n.number}: read ${comments.nodes.length} of ${comments.totalCount} comments`);
 }
 
-/** The verbs that belong on an issue, and the ones that judge a pull request head (HOP.md sections 4, 5). */
-const ISSUE_VERBS = new Set(["RCA", "SPIKE", "PLAN", "CLAIM", "RELEASE", "DONE"]);
+/**
+ * The verbs that belong on an issue, and the ones that judge a pull request head (HOP.md
+ * sections 4, 5). An RCA belongs on either: the gate's no-verdict notice is one on a pull request.
+ */
+const ISSUE_VERBS = new Set(["SPIKE", "PLAN", "CLAIM", "RELEASE", "DONE"]);
 const PR_VERBS = new Set(["PASS", "BLOCK"]);
 
 /** A message judged ready to post: its text, and the issue's owner once it is posted ("" = unowned, null = not an issue verb). */
@@ -453,14 +458,15 @@ export interface Prepared {
 
 /**
  * Judge a message against the thread it goes on, as HOP.md would, and return its text — or the
- * problems that would make it have no effect (rule 1): the grammar and the deployment's
- * required fields; an issue verb on a pull request or a verdict on an issue; a verdict from the
+ * problems that would make it have no effect (rule 1): a description verb; the grammar, a
+ * takeover time earlier than Time from now, and the deployment's required fields; an issue verb on a pull request or a verdict on an issue; a verdict from the
  * pull request's author; a CLAIM without a PLAN, over a live owner or a reservation; a RELEASE
  * or DONE from a non-owner; a PLAN over an owner. The CLI and every in-process binding post
  * through this one judge.
  */
 export function prepareMessage(thread: Thread, msg: Message, nowEpoch: number): { problems: string[]; prepared?: Prepared } {
-  const problems = messageProblems(msg);
+  if (DESCRIPTION_VERBS.includes(msg.verb)) return { problems: [`${msg.verb} is a description (HOP.md section 3): it is filed or opened, never posted on a thread`] };
+  const problems = messageProblems(msg, REQUIRED_FIELDS, nowEpoch, REPLY_MINUTES, thread.isPr ? "pr" : "issue");
   if (problems.length) return { problems };
   const key = thread.key;
   if (thread.isPr && ISSUE_VERBS.has(msg.verb)) return { problems: [`${msg.verb} belongs on the issue the pull request implements (HOP.md section 5), not on ${key}`] };

@@ -3,12 +3,12 @@
 //
 // What it proves, each against a committed artifact:
 //   A. HOP.cue vets as a package with the pinned CUE toolchain (design-cue.sh).
-//   B. Its vocabularies EQUAL the implementation's: the verbs, the tiers, the header fields,
-//      the profile (T, the required fields, the reserved slugs) and the work classes in
+//   B. Its vocabularies EQUAL the implementation's: the verbs, the tiers, the footer fields,
+//      the To:/Head: table, the profile (Time, the required fields, the reserved slugs) and the work classes in
 //      scripts/gh/lib/hop.ts, and the watch events in watch.ts. A mismatch is drift, named on
 //      both sides.
-//   C. Its fixtures behave. The positive fixtures are HOP.md's own examples — every fenced
-//      block of section 13 that opens with a verb line parses with hop.ts and unifies with
+//   C. Its fixtures behave. The positive fixtures are HOP.md's own templates and examples — every
+//      fenced block of sections 12 and 13 that opens with a verb line parses with hop.ts, round-trips, and unifies with
 //      #Message, and every commit block whose last paragraph is a trailer block passes
 //      trailerProblems and unifies with #Trailers — so the examples cannot drift from the
 //      grammar. Every file under hop/negative/ fails, at the parser or at the schema.
@@ -78,6 +78,15 @@ export function vocabFinding(label, schemaValues, implValues, source) {
   return `${label} drifted: ${SCHEMA} ${JSON.stringify(sorted(a))} vs ${source} ${JSON.stringify(sorted(b))}`;
 }
 
+/** Section 2's To:/Head: table as comparable rows: `VERB min max head`, max `n` when unbounded. */
+export function routingRows(table) {
+  if (!table) return null;
+  return Object.entries(table).map(([v, r]) => {
+    const [min, max] = Array.isArray(r.to) ? r.to : [r.min, r.max];
+    return `${v} ${min} ${max === undefined || max === Infinity ? "n" : max} ${r.head}`;
+  });
+}
+
 /** Vet one JSON value against a definition; returns the failure text, or "" when it unifies. */
 function vet(cue, def, value, name) {
   const file = join(tmp, `${name.replace(/[^A-Za-z0-9._-]/g, "_")}.json`);
@@ -86,9 +95,9 @@ function vet(cue, def, value, name) {
   return r.status === 0 ? "" : first(`${r.stdout || ""}${r.stderr || ""}`, 3) || "vet failed";
 }
 
-/** The fenced blocks of HOP.md's examples section, with their info string. */
+/** The fenced blocks of HOP.md's templates and examples (sections 12 and 13), with their info string. */
 export function exampleBlocks(spec) {
-  const start = spec.search(/^## 13\. Example messages$/m);
+  const start = spec.search(/^## 12\. Templates$/m);
   if (start === -1) return [];
   const out = [];
   const re = /^```(\w*)\n([\s\S]*?)^```$/gm;
@@ -103,8 +112,8 @@ function messageJson(m) {
 
 /** The trailer block as #Trailers's JSON. */
 function trailersJson(t) {
-  const out = { from: t.From, harness: t.Harness };
-  for (const [k, j] of [["Session", "session"], ["Parent", "parent"], ["Model", "model"], ["Confidence", "confidence"], ["Assisted-by", "assisted_by"]]) {
+  const out = { from: t.From };
+  for (const [k, j] of [["Harness", "harness"], ["Session", "session"], ["Parent", "parent"], ["Model", "model"], ["Confidence", "confidence"], ["Assisted-by", "assisted_by"]]) {
     if (t[k] !== undefined) out[j] = t[k];
   }
   return out;
@@ -116,10 +125,11 @@ async function fixtureFindings(cue, hop, spec, negatives) {
   const blocks = exampleBlocks(spec);
   const messages = blocks.filter((b) => b.lang === "markdown");
   const commits = blocks.filter((b) => b.lang === "text");
-  if (messages.length === 0) out.push("HOP.md section 13 has no example messages");
+  if (messages.length === 0) out.push("HOP.md sections 12 and 13 have no example messages");
   messages.forEach((b, i) => {
     const m = hop.parseMessage(b.text);
     if (!m) return out.push(`HOP.md example ${i + 1} does not parse: ${first(b.text, 1)}`);
+    if (!hop.sameMessage(hop.parseMessage(hop.buildMessage(m)), hop.normalised(m))) out.push(`HOP.md example ${i + 1} (${m.verb}) does not round-trip`);
     const why = vet(cue, "#Message", messageJson(m), `example-${i}`);
     if (why) out.push(`HOP.md example ${i + 1} (${m.verb}) does not unify with #Message: ${why}`);
   });
@@ -181,10 +191,11 @@ async function gate() {
   for (const f of [
     vocabFinding("the verbs", cueExport(cue, "[for v, _ in _verb {v}]"), [...hop.VERBS], HOP_TS),
     vocabFinding("the tiers", cueExport(cue, "[for t, _ in _tier {t}]"), [...hop.TIERS], HOP_TS),
-    vocabFinding("the header fields", cueExport(cue, "[for f, _ in _field {f}]"), [...hop.FIELDS], HOP_TS),
+    vocabFinding("the footer fields", cueExport(cue, "[for f, _ in _field {f}]"), [...hop.FIELDS], HOP_TS),
+    vocabFinding("the To:/Head: table", routingRows(cueExport(cue, "_routing")), routingRows(hop.ROUTING), HOP_TS),
     vocabFinding("the work classes", cueExport(cue, "[for c, _ in _workClass {c}]"), workClass && quoted(workClass), HOP_TS),
     vocabFinding("the watch events", cueExport(cue, "[for e, _ in _watchEvent {e}]"), events && quoted(events), WATCH_TS),
-    vocabFinding("T (minutes)", profile?.replyMinutes, hop.REPLY_MINUTES, HOP_TS),
+    vocabFinding("Time (minutes)", profile?.replyMinutes, hop.REPLY_MINUTES, HOP_TS),
     vocabFinding("the required fields", profile?.requiredFields, [...hop.REQUIRED_FIELDS], HOP_TS),
     vocabFinding("the reserved slugs", profile && Object.values(profile.reserved), [hop.VALIDATOR, hop.KEEPER], HOP_TS),
   ]) {
@@ -197,7 +208,7 @@ async function gate() {
 async function selfTestArms() {
   // B must be able to fail: a mutated vocabulary is a finding.
   if (!vocabFinding("the verbs", ["CLAIM", "DONE"], ["CLAIM", "DONEX"], "self-test")) fail("self-test: the drift arm did not fire");
-  if (vocabFinding("T", 60, 60, "self-test")) fail("self-test: equal values were reported as drift");
+  if (vocabFinding("Time", 60, 60, "self-test")) fail("self-test: equal values were reported as drift");
   const cue = cueBinary();
   if (!cue) return;
   const hop = await import(pathToFileURL(HOP_TS).href);
@@ -205,7 +216,7 @@ async function selfTestArms() {
   if (!spec) return;
   // C must be able to fail in both directions.
   if ((await fixtureFindings(cue, hop, spec, negatives())).length !== 0) fail("self-test: the committed fixtures do not pass");
-  const broken = spec.replace(/^## SPIKE$/m, "## SPIKED");
+  const broken = spec.replace(/^## SPIKE supports$/m, "## SPIKED supports");
   if ((await fixtureFindings(cue, hop, broken, negatives())).length === 0) fail("self-test: a broken example did not fail");
   const passing = [["now-valid.md", "## CLAIM\n\nFrom: sync-client\n\nImplementing the PLAN above.\n"]];
   if ((await fixtureFindings(cue, hop, spec, passing)).length === 0) fail("self-test: a negative that passes did not fail");

@@ -9,8 +9,8 @@
  *
  * TOOLS
  *   hop_message  post ONE HOP message (`comment <VERB> <item>`), judged against the thread first.
- *   hop_header   this session's header fields, or with `trailers` its trailer block for a
- *                description (`header`).
+ *   hop_header   this session's `From:` and footer (`header`).
+ *   hop_build    one checked message, posted by no one: an ISSUE or PR description (`build`).
  *   hop_due      what needs this session now (`due`).
  *   hop_watch    a bounded, session-invoked wait for the first event on items (`runWatch`).
  *
@@ -129,6 +129,7 @@ export default {
           properties: {
             verb: { type: "string", description: `one of: ${VERBS.join(", ")}` },
             item: { type: "string", description: "owner/repo#num, or a full URL" },
+            argument: { type: "string", description: "the verb line's argument: supports or refutes (SPIKE), takeover <YYYY-MM-DDTHH:MMZ | earliest> (ASK)" },
             body: { type: "string", description: "the message body, in Markdown" },
             to: { type: "array", items: { type: "string" }, description: "the addressees' slugs, one To: line each" },
             head: { type: "string", description: "the pull request head the message is about (required for PASS and BLOCK)" },
@@ -138,7 +139,7 @@ export default {
           required: ["verb", "item"],
         },
         execute: async (input: Record<string, any>, toolCtx: any) => {
-          const argv = ["comment", String(input.verb ?? ""), String(input.item ?? "")];
+          const argv = ["comment", String(input.verb ?? ""), String(input.item ?? ""), ...String(input.argument ?? "").split(" ").filter(Boolean)];
           if (input.body) argv.push("--body", String(input.body));
           for (const t of Array.isArray(input.to) ? input.to : input.to ? [input.to] : []) argv.push("--to", String(t));
           if (input.head) argv.push("--head", String(input.head));
@@ -149,12 +150,34 @@ export default {
 
       draft.add({
         name: "hop_header",
-        description:
-          "Return this OpenCode session's HOP header fields, or with `trailers` its trailer block " +
-          "(HOP.md section 9) to end an issue or pull request description with. Posts nothing.",
-        input: { type: "object", properties: { trailers: { type: "boolean" }, ...idProps }, required: [] },
+        description: "Return this OpenCode session's HOP From: and footer: what its messages carry (HOP.md section 2). Posts nothing.",
+        input: { type: "object", properties: { ...idProps }, required: [] },
         execute: async (input: Record<string, any>, toolCtx: any) => {
-          const argv = ["header", ...(input.trailers ? ["--trailers"] : [])];
+          return { content: (await runCli(["header", ...(await identityArgs(input, conf, String(toolCtx?.sessionID ?? "")))])).text };
+        },
+      });
+
+      draft.add({
+        name: "hop_build",
+        description:
+          "Build ONE checked HOP message without posting it — an issue's or a pull request's description " +
+          "(ISSUE, PR), signed with this session's trailer block as its footer (HOP.md sections 2 and 9).",
+        input: {
+          type: "object",
+          properties: {
+            verb: { type: "string", description: `one of: ${VERBS.join(", ")}` },
+            argument: { type: "string", description: "the verb line's argument, as for hop_message" },
+            bodyFile: { type: "string", description: "the path of the body, in Markdown" },
+            to: { type: "array", items: { type: "string" }, description: "the addressees' slugs, one To: line each" },
+            head: { type: "string", description: "the pull request head the message is about" },
+            ...idProps,
+          },
+          required: ["verb", "bodyFile"],
+        },
+        execute: async (input: Record<string, any>, toolCtx: any) => {
+          const argv = ["build", String(input.verb ?? ""), ...String(input.argument ?? "").split(" ").filter(Boolean), "--body-file", String(input.bodyFile ?? "")];
+          for (const t of Array.isArray(input.to) ? input.to : input.to ? [input.to] : []) argv.push("--to", String(t));
+          if (input.head) argv.push("--head", String(input.head));
           return { content: (await runCli([...argv, ...(await identityArgs(input, conf, String(toolCtx?.sessionID ?? "")))])).text };
         },
       });

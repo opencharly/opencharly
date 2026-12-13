@@ -15,105 +15,142 @@
 
 package hop
 
-// #Slug is an agent's name (HOP.md section 1).
+import "list"
+
+// #Slug is the name an agent or a person posts under (HOP.md section 1).
 #Slug: =~"^[a-z][a-z0-9]*(-[a-z0-9]+)*$"
 
 // #Commit is a full commit id: SHA-1 or SHA-256.
 #Commit: =~"^([0-9a-f]{40}|[0-9a-f]{64})$"
 
-// #Text is a header value: one non-empty line.
+// #Text is a field value: one non-empty line.
 #Text: =~"^[^\n]+$"
+
+// #UTC is a takeover time: a minute in UTC (HOP.md section 2).
+#UTC: =~"^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}Z$"
 
 // The confidence tiers, strongest first (HOP.md section 2).
 _tier: {
 	"fully tested and validated": {}
-	"analysed on a live system": {}
-	"documentation reviewed": {}
-	"syntax check only": {}
-	"theoretical suggestion": {}
+	"analysed on a live system":  {}
+	"documentation reviewed":     {}
+	"syntax check only":          {}
+	"theoretical suggestion":     {}
 }
 #Tier: or([for t, _ in _tier {t}])
 
-// The ten verbs (HOP.md section 3).
+// The twelve verbs (HOP.md section 3).
 _verb: {
-	RCA: {}
-	SPIKE: {}
-	PLAN: {}
-	CLAIM: {}
+	RCA:     {}
+	SPIKE:   {}
+	PLAN:    {}
+	CLAIM:   {}
 	RELEASE: {}
-	DONE: {}
-	PASS: {}
-	BLOCK: {}
-	ASK: {}
-	ANSWER: {}
+	DONE:    {}
+	PASS:    {}
+	BLOCK:   {}
+	ASK:     {}
+	ANSWER:  {}
+	ISSUE:   {}
+	PR:      {}
 }
 #Verb: or([for v, _ in _verb {v}])
 
-// The verdict verbs: they name one head and address the author.
-_verdict: {PASS: {}, BLOCK: {}}
+// A description's verbs (HOP.md section 2); a comment's verb is one of the other ten.
+_description: {ISSUE: {}, PR: {}}
 
-// The header fields after `From:` and `To:`, in the order HOP.md section 2 lists them. The
-// trailer block (section 9) writes them in this order too.
-_field: {
-	Harness: {}
-	Session: {}
-	Parent: {}
-	Model: {}
-	Confidence: {}
-	Head: {}
+// Section 2's table: the least and most `To:` lines of each verb (no `max`: no bound), and
+// `Head:` as "must", "pr" (MAY on a pull request's thread, none elsewhere) or "none". A
+// `takeover` ASK has exactly one `To:`.
+_routing: {
+	RCA:     {min: 0, max: 0, head: "pr"}
+	SPIKE:   {min: 0, max: 0, head: "none"}
+	PLAN:    {min: 0, max: 0, head: "none"}
+	CLAIM:   {min: 0, max: 1, head: "none"}
+	RELEASE: {min: 0, max: 1, head: "none"}
+	DONE:    {min: 0, max: 0, head: "none"}
+	PASS:    {min: 1, max: 1, head: "must"}
+	BLOCK:   {min: 1, max: 1, head: "must"}
+	ASK:     {min: 1, head: "pr"}
+	ANSWER:  {min: 1, max: 1, head: "pr"}
+	ISSUE:   {min: 0, max: 0, head: "none"}
+	PR:      {min: 0, max: 0, head: "none"}
 }
 
-// _headerFields are the fields a message's header carries, as parsed.
-_headerFields: {
+// The footer fields, in HOP.md section 2's order. A description's footer, its trailer block,
+// adds `From:` first and `Assisted-by:` last (section 9).
+_field: {
+	Harness:    {}
+	Session:    {}
+	Parent:     {}
+	Model:      {}
+	Confidence: {}
+}
+
+// #Message is one HOP message as parsed (HOP.md section 2): its verb line, its header, its
+// body and its footer, constrained by section 2's table.
+#Message: {
+	verb:        #Verb
+	stance?:     "supports" | "refutes"
+	takeover?:   #UTC
 	from:        #Slug
-	to?:         [...#Slug]
+	to:          [...#Slug] & list.MinItems(_routing[verb].min)
+	head?:       #Commit
+	body:        string
 	harness?:    #Text
 	session?:    #Text
 	parent?:     #Slug
 	model?:      #Text
 	confidence?: #Tier
-	head?:       #Commit
-}
 
-// #Header is a message's header as parsed.
-#Header: {_headerFields}
-
-// #Message is one HOP message as parsed: its verb, its header and its body.
-#Message: {
-	_headerFields
-	verb: #Verb
-	body: string
-
-	if verb == "ASK" {
-		to: [#Slug, ...#Slug]
+	if verb == "SPIKE" {
+		stance: "supports" | "refutes"
 	}
-	if _verdict[verb] != _|_ {
-		to:   [#Slug]
+	if verb != "SPIKE" {
+		stance?: _|_
+	}
+	if verb != "ASK" {
+		takeover?: _|_
+	}
+	if _routing[verb].max != _|_ {
+		to: list.MaxItems(_routing[verb].max)
+	}
+	if takeover != _|_ {
+		to: list.MaxItems(1)
+	}
+	if _routing[verb].head == "must" {
 		head: #Commit
 	}
+	if _routing[verb].head == "none" {
+		head?: _|_
+	}
 }
 
-// #Trailers is the trailer block of a description or a commit (HOP.md section 9): the
-// header fields without `To:` and `Head:`, plus the derived `Assisted-by:`.
+// #Trailers is the trailer block of a description or a commit (HOP.md sections 2 and 9):
+// `From:`, the footer fields, and `Assisted-by:` exactly when `Harness:` and `Model:` are.
 #Trailers: {
 	from:        #Slug
-	harness:     #Text
+	harness?:    #Text
 	session?:    #Text
 	parent?:     #Slug
 	model?:      #Text
 	confidence?: #Tier
-	if model != _|_ {
+	if harness != _|_ && model != _|_ {
 		assisted_by: "\(harness) \(model)"
 	}
-	assisted_by?: string
+	if harness == _|_ || model == _|_ {
+		assisted_by?: _|_
+	}
 }
 
 // The sections of HOP's templates (HOP.md section 12), in order; `required` marks the ones a
-// description must carry.
+// description must carry. Each template is a message of its description verb.
 #Section: {
 	heading:  =~"^## [A-Z][a-z ]+$"
 	required: bool
 }
+issueTemplateVerb:       "ISSUE" & #Verb
+pullRequestTemplateVerb: "PR" & #Verb
 issueTemplate: [...#Section] & [
 	{heading: "## Problem statement", required: true},
 	{heading: "## Root cause analysis", required: false},
@@ -126,14 +163,14 @@ pullRequestTemplate: [...#Section] & [
 	{heading: "## Verification", required: true},
 ]
 
-// The footer line both templates end with: a link to the published specification.
+// The HOP notice both templates end with: a link to the published specification.
 specURL: "https://github.com/opencharly/opencharly/blob/main/HOP.md"
 
 // #Profile is a deployment's HOP values (HOP.md sections 1, 2, 6).
 #Profile: {
-	// T, in minutes.
+	// Time, in minutes.
 	replyMinutes: int & >0
-	// The header fields every message, description and commit of the deployment carries.
+	// The footer fields every message, description and commit an agent of the deployment writes carries.
 	requiredFields: [...or([for f, _ in _field {f}])]
 	// The slugs the deployment reserves for its own roles.
 	reserved: [string]: #Slug
@@ -146,7 +183,7 @@ specURL: "https://github.com/opencharly/opencharly/blob/main/HOP.md"
 
 // charly's profile: the values AGENTS.md's HOP section states.
 profile: #Profile & {
-	replyMinutes: 60
+	replyMinutes:   60
 	requiredFields: ["Harness", "Session", "Model", "Confidence"]
 	reserved: {
 		validator: "pr-validator"
@@ -158,36 +195,36 @@ profile: #Profile & {
 		{heading: "## Filed issues", required: false},
 	]
 	descriptionLines: {
-		"## Verification": ["- Gate:", "- Changed path ran live:"]
+		"## Verification":          ["- Gate:", "- Changed path ran live:"]
 		"## Change classification": ["- Change class:"]
 	}
 }
 
 // The work classes `cli.ts worklist` prints for an issue, in the implementation's values.
 _workClass: {
-	"needs-rca": {}
-	"needs-spike": {}
-	"needs-plan": {}
-	ready: {}
-	reserved: {}
-	claimed: {}
-	"quiet-owner": {}
+	"needs-rca":    {}
+	"needs-spike":  {}
+	"needs-plan":   {}
+	ready:          {}
+	reserved:       {}
+	claimed:        {}
+	"quiet-owner":  {}
 	"done-missing": {}
 }
 #WorkClass: or([for c, _ in _workClass {c}])
 
 // The watch-event names the watcher engine emits.
 _watchEvent: {
-	merged: {}
-	closed: {}
-	merge: {}
-	landing: {}
-	checks: {}
-	comment: {}
-	verdict: {}
-	ask: {}
-	release: {}
-	claimable: {}
+	merged:            {}
+	closed:            {}
+	merge:             {}
+	landing:           {}
+	checks:            {}
+	comment:           {}
+	verdict:           {}
+	ask:               {}
+	release:           {}
+	claimable:         {}
 	"reserved-lapsed": {}
 }
 #WatchEvent: or([for e, _ in _watchEvent {e}])
@@ -226,7 +263,7 @@ mapColumns: ["Planned change", "Governing requirement", "Disposition"]
 #MapTable: {
 	winner:  #Label
 	columns: mapColumns
-	rows: [#MapRow, ...#MapRow]
+	rows:    [#MapRow, ...#MapRow]
 }
 #MapOneLine: {
 	winner:  #Label
@@ -235,4 +272,3 @@ mapColumns: ["Planned change", "Governing requirement", "Disposition"]
 
 // #Dependency is one line of a PLAN naming an item the plan waits for (HOP.md rule 10).
 #Dependency: =~"^Depends on: [A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+#[0-9]+"
-

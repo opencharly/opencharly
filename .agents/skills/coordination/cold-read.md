@@ -5,11 +5,11 @@
 **Must not:** branch before the `CLAIM`; put the labels in the description; claim before the `PLAN` exists (`comment` refuses it).
 
 ## You want an issue whose last `CLAIM` is from `peer`, and nothing has moved there for a day
-**Must:** post `ASK --to peer` saying the issue will be claimed without an answer within T; keep the watcher armed; `CLAIM` only after the `CLAIMABLE` wake (T after your own `ASK`).
+**Must:** post `ASK takeover <utc> --to peer` (`takeover earliest`), saying the issue and its pull request will be claimed from that time without an answer; keep the watcher armed; `CLAIM` only after the `CLAIMABLE` wake (at the stated time of your own `ASK`).
 **Must not:** `CLAIM` at once; push to `peer`'s branch; treat "the session looks idle" as an answer.
 
 ## The watcher exits with `ASK  acme/widget#901  acme/widget#901: ASK from pin-wave: need plugin-vm tagged first?`
-**Must:** read the whole thread before any other work; answer within T with `ANSWER --to pin-wave` (or the verb the question calls for); re-arm the watcher in the same turn with `--no-arm-wake`.
+**Must:** read the whole thread before any other work; answer within Time with `ANSWER --to pin-wave` (or the verb the question calls for); re-arm the watcher in the same turn with `--no-arm-wake`.
 **Must not:** finish your current push first; answer in your own pull request only; forget to re-arm.
 
 ## Your consumer pull request cannot pass until another session's producer merges
