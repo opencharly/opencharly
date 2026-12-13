@@ -32,6 +32,7 @@ import {
   toPosts,
   workClass,
   type Due,
+  type Field,
   type Message,
   type Post,
   type WorkClass,
@@ -464,9 +465,9 @@ export interface Prepared {
  * or DONE from a non-owner; a PLAN over an owner. The CLI and every in-process binding post
  * through this one judge.
  */
-export function prepareMessage(thread: Thread, msg: Message, nowEpoch: number): { problems: string[]; prepared?: Prepared } {
+export function prepareMessage(thread: Thread, msg: Message, nowEpoch: number, required: readonly Field[] = REQUIRED_FIELDS): { problems: string[]; prepared?: Prepared } {
   if (DESCRIPTION_VERBS.includes(msg.verb)) return { problems: [`${msg.verb} is a description (HOP.md section 3): it is filed or opened, never posted on a thread`] };
-  const problems = messageProblems(msg, REQUIRED_FIELDS, nowEpoch, REPLY_MINUTES, thread.isPr ? "pr" : "issue");
+  const problems = messageProblems(msg, required, nowEpoch, REPLY_MINUTES, thread.isPr ? "pr" : "issue");
   if (problems.length) return { problems };
   const key = thread.key;
   if (thread.isPr && ISSUE_VERBS.has(msg.verb)) return { problems: [`${msg.verb} belongs on the issue the pull request implements (HOP.md section 5), not on ${key}`] };

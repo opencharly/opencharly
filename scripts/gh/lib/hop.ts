@@ -75,6 +75,15 @@ export function utcMinute(epoch: number): string {
   return new Date(Math.ceil(epoch / 60) * 60 * 1000).toISOString().slice(0, 16) + "Z";
 }
 
+/**
+ * An account name written as a slug (HOP.md section 12): lower-cased, each run of other
+ * characters a hyphen, prefixed with `u-` when it does not start with a letter.
+ */
+export function accountSlug(account: string): string {
+  const s = String(account ?? "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+  return s === "" ? "" : /^[a-z]/.test(s) ? s : `u-${s}`;
+}
+
 export function isSlug(v: unknown): v is string {
   return typeof v === "string" && SLUG.test(v);
 }
