@@ -300,7 +300,8 @@ list allows it.
   check skipped to get green — a visible C9 skip for an absent credential is not one); a fallback or
   degrade branch; a manual infrastructure command where a `charly` verb belongs; a magic fixture or
   number; a race-hiding serialization; an environment pinned to compensate; a disposable target
-  patched in place; and a stand-in for a feature DESIGN specifies or lacks (C3). **Do:** fix the
+  patched in place; a pin held below its producer's newest release or declared branch tip because
+  something fails there; and a stand-in for a feature DESIGN specifies or lacks (C3). **Do:** fix the
   cause instead, and remove (or file) the workaround you touch rather than building on it. A lint or
   check finding is fixed in the code it flags — an unhandled error gets handled — never suppressed,
   never answered by loosening the lint configuration, and never by a `skip_if_unavailable`-style
@@ -420,7 +421,8 @@ and a layer moves only after the layer above it merged and was tagged.
   change is a breaking hard cutover in the producer's next tag, and every consumer adapts to it
   in the change that adopts that tag. No compatibility path exists — no deprecated alias, shim,
   dual field, second import path, version switch or negotiation, and no older contract kept
-  working: a consumer on an older tag simply stays on it until it adopts the new one.
+  working. A consumer that has not adopted a tag yet is work still to do, never a choice to stay
+  (a pin is never held: *Forward-only toolchains and dependencies*).
 - **A DESIGN change reaches existing code** in this order: the amendment merges first (C3); a
   feature the work needs is implemented down the chain at once; any other code takes DESIGN's form
   when a change touches it (C3: every edited line); code nothing touches is filed design debt and
@@ -661,6 +663,14 @@ any other. **Done when:** `charly task toolchain` passes and `scripts/toolchain-
 drift a wave still carries, only shrank. A pin left behind is the next failure: a linter older than
 its Go, or a library its upstream does not patch. *Detail:* `/charly-internals:umbrella`.
 
+**A pin is never held.** No pin — a gitlink, a repository reference, a module requirement or a
+workflow ref — stays below, or moves below, its producer's newest release or declared branch tip
+because a gate or anything else fails there. The failure is a C1 finding, and there is one action:
+RCA it, spike the fix (C2), fix it completely at its owner and upstream it; the pin advances with
+the fix. A change that meets the failure waits for that fix: it never leaves the pin out, lowers it
+or exempts it to go green. A producer that releases after the change's head commit was made is not
+a held pin.
+
 ### Schema Driven Design (SDD)
 
 *Enforces: C4, C8, C3.* **When:** an authored, transmitted or persisted shape is added or changed.
@@ -866,7 +876,8 @@ fully solved, fully upstreamed, [closed out](#close-out).
   repinning PR carries only the repositories the session changed:** land the index with a plain
   full-index commit — a path-limited commit cannot carry an unmaterialized gitlink — and a sync that
   moves pins you do not own is the symptom of an umbrella `main` that lags upstream, not permission
-  to absorb them. The `distro-*` paths are EDGES that equal `charly`'s own `box/*` gitlink, so
+  to absorb them. A pin is never left out of a pass because a gate fails at its tip (*Forward-only
+  toolchains and dependencies*). The `distro-*` paths are EDGES that equal `charly`'s own `box/*` gitlink, so
   `charly` advances first; a pin pass runs ff → init → verify with no other git command in that
   worktree. **Done when:** every pin the PR MOVES is at the tip its intent names; `charly task verify` FAILS
   on a pin the change MOVED that is behind and REPORTS one it did not move (the org moving on during
