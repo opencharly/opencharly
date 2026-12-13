@@ -89,13 +89,14 @@ Each line is a class of BLOCK the validator returns and the author can see first
 
 12. **Run `pr-check`** on the body and the committed tree, and fix every finding it prints: it
     decides the facts above a script can decide — the sections and the lines a section must
-    carry (`- Gate:`, `- Changed path ran live:`, `- Change class:`), the plan conformance map and
+    carry (`- Gate:`, `- Changed path ran live:`, `- Change class:`, and `- Breaking change:`
+    under a `!` subject), HOP's footer line before the trailer block, the plan conformance map and
     its citations, the trailer block and its tier, a pasted `diff --stat`, the issue's path
     and the SPIKE's winner, an unanswered `BLOCK`, a `PLAN`'s `Depends on:` lines — and the
     gate reads the same command's result:
 
     ```sh
-    node scripts/gh/cli.ts pr-check --body-file <body.md> --repo <owner>/<repo> --issue <owner>/<repo>#<n> --worktree <worktree>   # before the first push
+    node scripts/gh/cli.ts pr-check --body-file <body.md> --repo <owner>/<repo> --issue <owner>/<repo>#<n> --worktree <worktree> --title "<subject>"   # before the first push
     node scripts/gh/cli.ts pr-check <owner>/<repo>#<pr> --body-file <body.md>                                                      # before every later push
     ```
 

@@ -128,6 +128,14 @@ pullRequestTemplate: [...#Section] & [
 
 // The footer line both templates end with: a link to the published specification.
 specURL: "https://github.com/opencharly/opencharly/blob/main/HOP.md"
+// The footer line of a pull request's description, the last line before its trailer block.
+prFooter: "All comments on this pull request should use [HOP](\(specURL))."
+// The line a pull request's `## Changes` carries when its subject declares a breaking change
+// (a `!` after the Conventional Commits type).
+breakingChange: {
+	heading: "## Changes"
+	prefix:  "- Breaking change:"
+}
 
 // #Profile is a deployment's HOP values (HOP.md sections 1, 2, 6).
 #Profile: {
