@@ -222,16 +222,18 @@ scan() {
 	function norm(s) { gsub(/[ \t]+/, " ", s); sub(/^ /, "", s); sub(/ $/, "", s); return s }
 	function emit(rule, text) { printf "%s\t%d\t%s\t%s\n", file, ln, rule, text }
 	# literal_default(pos) — is the single bare `|` at pos one of the two alternatives of a LITERAL
-	# default (§10.1 S3 permits `*false | bool` and nothing else inline)? The `*` alternative must be
-	# a string, a number, true or false: a `*` on a DEFINITION or a struct is a shape choice, not a
-	# default, and stays a union. Positions are shared between CODE and KEEP, so the test reads KEEP
-	# (which keeps the quoted words) at the position CODE gave.
+	# default (§10.1 S3)? The `*` alternative is a string, a number, true or false, or it is the
+	# empty default entry of a map, `*{default: {}}`, with `{[#Name]: …}` as the other side. Any other
+	# `*` on a DEFINITION or a struct is a shape choice, not a default, and stays a union. Positions
+	# are shared between CODE and KEEP, so the test reads KEEP (which keeps the quoted words) at the
+	# position CODE gave.
 	function literal_default(pos,   l, r, lit) {
 		lit = "\\*(\"[^\"]*\"|[0-9][0-9.eE+-]*|true|false)"
 		l = substr(KEEP, 1, pos - 1); sub(/[ \t]+$/, "", l)
 		r = substr(KEEP, pos + 1); sub(/^[ \t]+/, "", r)
 		if (l ~ (lit "$")) return 1
 		if (r ~ ("^" lit "([^A-Za-z0-9_\"]|$)")) return 1
+		if (l ~ /\*\{default: \{\}\}$/ && r ~ /^\{\[#[A-Za-z_][A-Za-z0-9_]*\]:/) return 1
 		return 0
 	}
 
@@ -845,6 +847,16 @@ EOF
 	printf '#D1: *true | bool\n' >>"$work/tree/fixture/schema/ok.cue"
 	cases_up
 	pass_like "a literal default with a type (*true | bool)"
+	head -n -1 "$work/tree/fixture/schema/ok.cue" >"$work/trim" && mv "$work/trim" "$work/tree/fixture/schema/ok.cue"
+
+	printf '#Mounted: {mount: *{default: {}} | {[#Name]: #Field}}\n' >>"$work/tree/fixture/schema/ok.cue"
+	cases_up
+	pass_like "a map's empty default entry beside the map (*{default: {}} | {[#Name]: T})"
+	head -n -1 "$work/tree/fixture/schema/ok.cue" >"$work/trim" && mv "$work/trim" "$work/tree/fixture/schema/ok.cue"
+
+	printf '#Mounted: {mount: *{default: {}} | #Field}\n' >>"$work/tree/fixture/schema/ok.cue"
+	cases_up
+	fail_like "a struct default beside a definition" 'ok.cue:[0-9]+: union:'
 	head -n -1 "$work/tree/fixture/schema/ok.cue" >"$work/trim" && mv "$work/trim" "$work/tree/fixture/schema/ok.cue"
 
 	# `||` is the logical OR, not a disjunction. The shape below is spec 545c73a8's own guard
