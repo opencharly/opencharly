@@ -163,6 +163,8 @@ if (argv.includes("--self-test")) {
     ["pr-check never checks a section's required lines", P, (s) => s.replace("if (!lines.some((l) => l.startsWith(p))) out.push", "if (false) out.push")],
     ["pr-check reads only a Closes issue", P, (s) => s.replace("(?:Closes|Implements)", "(?:Closes)")],
     ["pr-check never asks code for its D-CODE rows", P, (s) => s.replace("out.push(...codeRowProblems(map, f.files));", "")],
+    ["pr-check never reads HOP's footer line", P, (s) => s.replace("if (footerLine(f.body) !== f.footer) out.push(", "if (false) out.push(")],
+    ["pr-check never asks a '!' subject for its breaking-change line", P, (s) => s.replace("if (breakingSubject(f.title)) {", "if (false) {")],
     ["pr-check --json gives the text form", CLI, (s) => s.replace('if (flags.json === "1") {\n    out(JSON.stringify({ item: what', 'if (false) {\n    out(JSON.stringify({ item: what')],
     ["a truncated search is reported as complete", CLI, (s) => s.replace("if (r.truncated) err(", "if (false) err(")],
     ["the third label axis is optional", CLI, (s) => s.replace('export const AXES = ["category", "type", "basis"] as const;', 'export const AXES = ["category", "type"] as const;')],
@@ -850,6 +852,7 @@ try {
       `## Rulebook compliance\n- C3 — the map.\n\n### Plan conformance\n**Winning candidate:** (a) — one script\n\n| Planned change | Governing requirement | Disposition |\n|---|---|---|\n${rows.join("\n")}`,
       "## Change classification\n- Change class: tooling.",
       "---",
+      "All comments on this pull request should use [HOP](https://github.com/opencharly/opencharly/blob/main/HOP.md).",
       "From: author-x\nHarness: Claude Code\nSession: s1\nModel: Anthropic Claude Opus 5.5\nConfidence: analysed on a live system\nAssisted-by: Claude Code Anthropic Claude Opus 5.5",
     ].join("\n\n");
     thread = node("Issue", 9, { comments: [
@@ -860,7 +863,7 @@ try {
     ] });
     const run = async (rows) => {
       writeFileSync(join(wt, "body.md"), description(rows));
-      return cli(["pr-check", "--body-file", join(wt, "body.md"), "--repo", "acme/widget", "--issue", "acme/widget#9", "--worktree", wt, "--base", base, "--json"]);
+      return cli(["pr-check", "--body-file", join(wt, "body.md"), "--repo", "acme/widget", "--issue", "acme/widget#9", "--worktree", wt, "--base", base, "--title", "feat(gh): one script", "--json"]);
     };
     const parsed = (out) => {
       try {
