@@ -837,11 +837,15 @@ try {
   }
   {
     // An output far longer than the pipe arrives whole: the CLI exits only once the pipe took
-    // it. `parse` of a long description is that output; cut off, it is not JSON.
+    // it. `parse` of a long description is that output; cut off, it is not JSON. The preload
+    // hands every stdout write over on a later turn, as a reader that has not taken the bytes
+    // yet, so an exit without draining loses them however fast this process reads.
     const dir = mkdtempSync(join(tmpdir(), "gh-pipe-"));
     const file = join(dir, "pr.md");
     writeFileSync(file, `## PR\n\nFrom: author-x\n\n## Issue\nCloses acme/widget#9.\n\n## Changes\n${"a long line of the description\n".repeat(100000)}\nFrom: author-x\nHarness: h\nSession: s\nModel: m\nConfidence: theoretical suggestion\nAssisted-by: h m\n`);
-    const r2 = spawnSync(process.execPath, [join(root, "scripts/gh/cli.ts"), "parse", "--as", "description", "--file", file], { encoding: "utf8", maxBuffer: 1 << 27 });
+    const deferred = join(dir, "deferred.mjs");
+    writeFileSync(deferred, "const real = process.stdout.write.bind(process.stdout);\nprocess.stdout.write = (chunk, encoding, callback) => { setImmediate(() => real(chunk, encoding, callback)); return true; };\n");
+    const r2 = spawnSync(process.execPath, ["--import", deferred, join(root, "scripts/gh/cli.ts"), "parse", "--as", "description", "--file", file], { encoding: "utf8", maxBuffer: 1 << 27 });
     let whole = false;
     try {
       JSON.parse(r2.stdout);
