@@ -19,7 +19,9 @@ worktree must be made ready.
 2. **Edit in a session worktree, one per repo you change**:
    `<umbrella>/.worktrees/<slug>/<repo>/`, branched off fresh `origin/main`. The tracked
    checkouts stay detached at their gitlinks.
-3. **A pin moves only through `charly task ff`, landed by PR.** Never a hand-pin, never a
+3. **A pin moves only through `charly task ff`, landed by PR, and is never held** (`AGENTS.md`,
+   *Forward-only toolchains and dependencies*): a gate that fails at a pin's tip is fixed and
+   upstreamed, and the pass waits for it. Never a hand-pin, never a
    branch checkout or a reset inside a submodule to "catch up".
 4. **`ff` is a local sync; a repinning PR is a scoped pass.** With no `SCOPE` it fast-forwards
    EVERY pin this repo declares onto its branch tip — read currency first
