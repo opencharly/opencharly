@@ -26,6 +26,8 @@
  * Identity flags: --agent, --harness, --session, --model, --confidence, --parent. A session
  * passes --agent and --model ONCE: they are recorded against its harness session id
  * (lib/sessions.ts), so every later command — and the commit-msg hook — resolves them.
+ * --no-model (comment, build) writes an automation's message, which runs no model and so
+ * carries no Model: (HOP.md section 9); every other required footer field stays required.
  *
  * comment   writes one HOP message (HOP.md section 2) — its header, the body, and this session's
  *           signature fields as its footer — after judging it against the thread as it stands
@@ -153,6 +155,7 @@ import {
   trailerFields,
   trailerWidthProblems,
   VALIDATOR,
+  type Field,
   type Identity,
   type Place,
 } from "./lib/hop.ts";
@@ -238,7 +241,7 @@ const nowEpoch = () => Math.floor(Date.now() / 1000);
 
 // --- identity -------------------------------------------------------------------------------
 
-const IDENTITY_FLAGS = ["agent", "model", "confidence", "parent", "harness", "session"];
+const IDENTITY_FLAGS = ["agent", "model", "confidence", "parent", "harness", "session", "no-model"];
 
 /**
  * The slug this CHECKOUT pins for every session rooted in it — `.claude/settings.local.json` or
@@ -326,7 +329,9 @@ function identityFrom(flags: Record<string, string>, opts: { needConfidence?: bo
   }
   const agent = agentFor(flags);
   const id = resolveIdentity({ ...flags, agent }, process.env, recorded(harness, session));
-  const missing = missingIdentity(id).filter((m) => m !== "confidence" || opts.needConfidence !== false);
+  // An automation that runs no model writes no Model: (HOP.md section 9).
+  if (flags["no-model"] === "1") id.model = "";
+  const missing = missingIdentity(id).filter((m) => (m !== "confidence" || opts.needConfidence !== false) && !(m === "model" && flags["no-model"] === "1"));
   if (missing.length) {
     throw new UsageError(
       `missing ${missing.map((m) => "--" + m).join(", ")} — pass the flags once (--agent and --model are remembered for the session), set COORD_*, or run inside a harness that exports its session`,
@@ -368,7 +373,7 @@ function noteTruncated(what: string, r: SearchResult, err: (s: string) => void):
 // --- comment --------------------------------------------------------------------------------
 
 async function cmdComment(argv: string[], out: (s: string) => void): Promise<number> {
-  const { flags, pos } = parseArgs(argv, ["dry-run"]);
+  const { flags, pos } = parseArgs(argv, ["dry-run", "no-model"]);
   onlyFlags(flags, [...IDENTITY_FLAGS, "body", "body-file", "dry-run", "to", "head"]);
   if (pos.length < 2) throw new UsageError("comment takes <VERB> <item> [argument]");
   const verb = pos[0].toUpperCase();
@@ -381,7 +386,7 @@ async function cmdComment(argv: string[], out: (s: string) => void): Promise<num
   const msg = messageFrom(id, verb, body, { to, head: flags.head, ...verbArgument(verb, pos.slice(2), now) });
   const thread = await readThread(item);
   if (!thread) throw new UsageError(`${item.key} is neither an issue nor a pull request`);
-  const { problems, prepared } = prepareMessage(thread, msg, now);
+  const { problems, prepared } = prepareMessage(thread, msg, now, requiredFor(flags));
   if (!prepared) throw new UsageError(problems.join("; "));
   if (flags["dry-run"]) {
     out(prepared.text);
@@ -559,6 +564,11 @@ function cmdHeader(argv: string[], out: (s: string) => void, err: (s: string) =>
   return EXIT.OK;
 }
 
+/** The footer fields a message must carry: charly's profile, without Model: for an automation that runs none (HOP.md section 9). */
+function requiredFor(flags: Record<string, string>): readonly Field[] {
+  return flags["no-model"] === "1" ? REQUIRED_FIELDS.filter((f) => f !== "Model") : REQUIRED_FIELDS;
+}
+
 // --- build and parse: the one writer and the one reader, for any caller ---------------------
 
 /**
@@ -567,7 +577,7 @@ function cmdHeader(argv: string[], out: (s: string) => void, err: (s: string) =>
  * transcribed message, with no footer; otherwise the session's identity signs it.
  */
 function cmdBuild(argv: string[], out: (s: string) => void): number {
-  const { flags, pos } = parseArgs(argv);
+  const { flags, pos } = parseArgs(argv, ["no-model"]);
   onlyFlags(flags, [...IDENTITY_FLAGS, "from", "to", "head", "body-file"]);
   if (pos.length < 1) throw new UsageError("build takes <VERB> [argument]");
   const verb = pos[0].toUpperCase();
@@ -580,7 +590,7 @@ function cmdBuild(argv: string[], out: (s: string) => void): number {
   const id: Identity = person ? { agent: flags.from, harness: "", session: "", model: "", confidence: "" } : identityFrom(flags);
   if (!person) checkedTrailerBlock(id); // refuses a trailer line a squash commit would split
   const msg = messageFrom(id, verb, body, { to, head: flags.head, ...argument });
-  const problems = messageProblems(msg, person ? [] : REQUIRED_FIELDS, nowEpoch());
+  const problems = messageProblems(msg, person ? [] : requiredFor(flags), nowEpoch());
   if (problems.length) throw new UsageError(problems.join("; "));
   out(buildMessage(msg).trimEnd());
   return EXIT.OK;
