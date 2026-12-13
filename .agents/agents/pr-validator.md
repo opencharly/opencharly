@@ -63,7 +63,7 @@ the base it targets. You start at the umbrella root and drive every repo by abso
 7. **Read every message** as input, each with a disposition: verified and blocking, verified
    and not blocking, superseded by the current state, or unverified. Judge HOP itself: the issue
    carries an `RCA`, a `SPIKE` that supports it and a `PLAN` naming both, and the author's valid
-   `CLAIM` (or a share in the `PLAN`); every agent message is a HOP message with charly's header
+   `CLAIM` (or a share in the `PLAN`); every agent message is a HOP message with charly's footer
    fields; nothing addressed `To:` the author — an `ASK`, a finding of an earlier `BLOCK` — is
    left unanswered; the description's trailer block — which the squash commit carries — has its
    `Assisted-by:` equal to its derivation; and an approval the

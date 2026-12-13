@@ -105,14 +105,15 @@ until a bed exercises a wake.
 
 ### HOP tools (`.opencode/plugins/hop.ts`)
 
-`hop.ts` registers four V2 custom tools, so a session works by HOP (HOP.md) without
-hand-writing a header:
+`hop.ts` registers five V2 custom tools, so a session works by HOP (HOP.md) without
+hand-writing a header or a footer:
 
 - **`hop_message`** — posts ONE HOP message on an issue or a pull request (`comment <VERB>
   <item>`), judged against the thread first and refused when HOP would ignore it; `dryRun`
   returns it unposted.
-- **`hop_header`** — this session's header fields, or with `trailers` its trailer block to end
-  an issue or pull request description with; it posts nothing.
+- **`hop_header`** — this session's `From:` line and footer fields; it posts nothing.
+- **`hop_build`** — an issue or pull request description as a HOP `ISSUE` or `PR` message, its
+  trailer block written; it posts nothing.
 - **`hop_due`** — what needs this session now: an unanswered `ASK` or `BLOCK`, a `RELEASE` to
   answer, a claim that became valid, and what landed work still owes.
 - **`hop_watch`** — a bounded, session-invoked one-shot wait (`events`/`timeout`) that runs the

@@ -42,8 +42,8 @@ JSONL stream, the task and the report stay in `/var/tmp/charly-pi/<slug>/<sessio
 - **`--agent <role>`:** appends `.agents/agents/<role>.md` (frontmatter stripped).
 - **Headless guard:** a print/json run cannot be woken, so `watch.ts` does not auto-arm and
   `watch_arm` refuses. A wait is reported as a blocker.
-- **Attribution:** HOP's header fields — `node scripts/gh/cli.ts comment` and `header` write
-  them, the `commit-msg` hook writes a commit's trailers; the pi branch in `scripts/gh/lib/hop.ts`
+- **Attribution:** HOP's `From:` and footer — `node scripts/gh/cli.ts comment`, `build` and `header`
+  write them, the `commit-msg` hook writes a commit's trailers; the pi branch in `scripts/gh/lib/hop.ts`
   reads `PI_SESSION_ID`/`PI_MODEL`, and the wrapper also sets `COORD_*`.
 
 ## Session worktrees — cheap by construction

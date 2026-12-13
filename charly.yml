@@ -203,7 +203,7 @@ coordination-skill:
         owner: opencharly-guidance
         triggers:
             - "Any HOP message on an issue or a pull request — RCA, SPIKE, PLAN, CLAIM, RELEASE, DONE, PASS, BLOCK, ASK, ANSWER — a hand-over, a quiet owner, an approval"
-            - "Arming or re-arming the one watcher (`node scripts/gh/cli.ts watch --owned`) / what is due (`due`) / the header fields, the trailer block and the commit-msg hook"
+            - "Arming or re-arming the one watcher (`node scripts/gh/cli.ts watch --owned`) / what is due (`due`) / the header and footer fields, the trailer block and the commit-msg hook"
 spike-skill:
     skill:
         name: spike
@@ -908,7 +908,7 @@ design-check:
 # -----------------------------------------------------------------------------
 # hop-check — the gate of HOP.md and HOP.cue.
 #
-# HOP.cue is the machine shape of HOP: the message, the header fields, the verbs, the tiers,
+# HOP.cue is the machine shape of HOP: the message, the header and footer fields, the verbs, the tiers,
 # the trailer block, the templates' sections and charly's profile. The gate proves that it vets
 # with the pinned CUE toolchain, that HOP.md's own examples parse with scripts/gh/lib/hop.ts and
 # unify with it while every hop/negative/ fixture fails, and that its vocabularies still EQUAL
