@@ -61,6 +61,13 @@ export class GhError extends Error {
   }
 }
 
+/** A request that got no response: `fetch` says only "fetch failed" and keeps the reason
+ *  (a connect timeout, a refused connection, a failed lookup) in `cause`. */
+function networkError(err: any): GhError {
+  const why = [err?.cause?.code, err?.cause?.message].filter(Boolean).join(" ");
+  return new GhError(0, `network error: ${err?.message ?? String(err)}${why ? ` (${why})` : ""}`);
+}
+
 /** A rate-limit condition. Never swallowed, never retried as "no event". */
 export class RateLimitedError extends Error {
   /** Unix seconds when the quota resets (0 when unknown). */
@@ -152,7 +159,7 @@ export async function ghFetch(path: string, opts: GhOptions = {}): Promise<Respo
     });
   } catch (err: any) {
     if (opts.signal?.aborted) throw err;
-    throw new GhError(0, `network error: ${err?.message ?? String(err)}`);
+    throw networkError(err);
   }
   if (await refusedForRate(res)) throw rateLimited("rest", res, `REST ${res.status}`, res.status === 403);
   if (!res.ok) {
@@ -185,7 +192,7 @@ export async function ghGraphql(
     });
   } catch (err: any) {
     if (opts.signal?.aborted) throw err;
-    throw new GhError(0, `network error: ${err?.message ?? String(err)}`);
+    throw networkError(err);
   }
   const rate: RateInfo = { remaining: headerRemaining(res), resetAt: headerEpoch(res) };
   if (await refusedForRate(res)) throw rateLimited("graphql", res, `GraphQL HTTP ${res.status}`, res.status === 403);
