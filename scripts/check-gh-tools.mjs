@@ -167,6 +167,7 @@ if (argv.includes("--self-test")) {
     ["pr-check never reads HOP's notice", P, (s) => s.replace("if (footerLine(f.body) !== f.footer) out.push(", "if (false) out.push(")],
     ["pr-check never asks a '!' subject for its breaking-change line", P, (s) => s.replace("if (breakingSubject(f.title)) {", "if (false) {")],
     ["pr-check --json gives the text form", CLI, (s) => s.replace('if (flags.json === "1") {\n    out(JSON.stringify({ item: what', 'if (false) {\n    out(JSON.stringify({ item: what')],
+    ["the CLI exits before its pipe took the output", CLI, (s) => s.replace('process.stdout.write("", () => process.stderr.write("", () => process.exit(code)))', "process.exit(code)")],
     ["a truncated search is reported as complete", CLI, (s) => s.replace("if (r.truncated) err(", "if (false) err(")],
     ["the third label axis is optional", CLI, (s) => s.replace('export const AXES = ["category", "type", "basis"] as const;', 'export const AXES = ["category", "type"] as const;')],
     ["a watch never names the owned items it omits", CLI, (s) => s.replace("else for (const m of missing) err(", "else for (const m of [] as typeof missing) err(")],
@@ -833,6 +834,21 @@ try {
     const n = posts.length;
     r = await cli(["comment", "CLAIM", "acme/widget#7", "--body", "Implementing the PLAN above.", ...idArgs]);
     expect(r.code === 0 && posts.length === n + 1, "comment reads the whole thread: a PLAN before the last 60 comments still admits the CLAIM");
+  }
+  {
+    // An output far longer than the pipe arrives whole: the CLI exits only once the pipe took
+    // it. `parse` of a long description is that output; cut off, it is not JSON.
+    const dir = mkdtempSync(join(tmpdir(), "gh-pipe-"));
+    const file = join(dir, "pr.md");
+    writeFileSync(file, `## PR\n\nFrom: author-x\n\n## Issue\nCloses acme/widget#9.\n\n## Changes\n${"a long line of the description\n".repeat(100000)}\nFrom: author-x\nHarness: h\nSession: s\nModel: m\nConfidence: theoretical suggestion\nAssisted-by: h m\n`);
+    const r2 = spawnSync(process.execPath, [join(root, "scripts/gh/cli.ts"), "parse", "--as", "description", "--file", file], { encoding: "utf8", maxBuffer: 1 << 27 });
+    let whole = false;
+    try {
+      JSON.parse(r2.stdout);
+      whole = r2.stdout.length > 3_000_000;
+    } catch {}
+    expect(whole, `an output far longer than the pipe arrives whole (${r2.stdout.length} bytes)`);
+    rmSync(dir, { recursive: true, force: true });
   }
   {
     // pr-check --json, the gate's form: the item, the head, the author and every finding by its rule
