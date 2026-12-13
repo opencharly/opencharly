@@ -2851,6 +2851,7 @@ charly box build opencharly/arch@main:workstation                     # a branch
 | D-REF-7 | A CLI repository reference is `<repo>[@<release or branch>]:<name>`, with `<repo>` in the one form of D-REF-3. Without `@…` the newest release is used. Every resolution prints the repository, release or commit, and digest it used. |
 | D-REF-8 | A repository reference is accepted wherever the CLI takes a node; there is no `--repo` flag. |
 | D-REF-9 | `CHARLY_REPO_OVERRIDE` is the one way to run a repository from a working tree, for test and development: comma-separated `<repo>=<path>` pairs, `<repo>` in the form of D-REF-3. In that invocation every reference to the repository resolves to the tree at `<path>`, whatever release it names, and no digest is verified for it; `charly box reconcile` refuses to write a release or digest for it, and `charly box validate` reports it (D-PLUG-6). No document writes it: a `charly.yml` reads the same with and without it. |
+| D-REF-10 | A pin is what a tree records of another repository: a submodule's commit, a repository reference's release, a module requirement on an `opencharly` module, a workflow's reusable reference. Every pin a change touches names its producer's newest release, or for a submodule the tip of its declared branch, as of the time of the change's head commit; a change that moves a submodule pin touches every submodule pin of its tree, and a pin that equals another pin is judged against that one. A pin is never held below this because something fails there: the failure is fixed at its owner and the pin advances (D-LAW-5). A pin no change touches is reported; a gate checks the rest, with no exemption list. |
 
 ## 19. A complete project
 
@@ -3183,6 +3184,7 @@ sshd-account:
 | D-CODE-3 | A mechanism is extracted on its second occurrence into the module §3 assigns it to. |
 | D-CODE-4 | Comments describe present code; history is the default branch's `git log`: one squash commit per pull request, whose message is the pull request's title and body, at its merge tag. No repository keeps a `CHANGELOG/` directory. |
 | D-CODE-5 | Live boundaries are tested against the real service or skipped visibly. |
+| D-CODE-6 | A model reviews a change only after every deterministic check of the change has passed; the deterministic checks run in parallel, and a failed one is the change's verdict, with no model called. |
 
 CI gates: the import graph (D-MOD-1, D-MOD-2); schema patterns on every plugin CUE module (D-PAT-1..3); no domain words in core (D-CORE-2); manifest ≡
 `describe` (§4.4); typed protocol (D-ROLE-2, D-PROTO-6); protocol conformance in every plugin repository (§4.7); generation reproducibility (D-GEN-2); store roots
@@ -3237,8 +3239,9 @@ validated with `cue vet -d '#Document' DESIGN.cue charly.yml`, the local documen
 
 **The pin-tag control is retired (A.12).** It asked whether every gitlink of the tree sat at a
 release tag. The umbrella instead tracks the branch each `.gitmodules` entry declares: a recorded
-gitlink that is behind the tip of that branch is a failure, and its remedy is the maintenance verb
-`ff`, which fast-forwards every checkout and stages every gitlink. Appendix ids are stable and are never
+gitlink behind the tip of that branch fails a change that touches it and is otherwise reported
+(D-REF-10), and its remedy is the maintenance verb `ff`, which fast-forwards every checkout and
+stages every gitlink. Appendix ids are stable and are never
 renumbered, so the gap is deliberate.
 
 ### A.2 `scripts/design-check.sh`
