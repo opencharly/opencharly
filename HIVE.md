@@ -62,7 +62,7 @@ which sections are grouped together:
 **The charly hive is all charly work.** It holds the engine and its contracts, and the way of
 working that builds them: every rulebook, the protocol, the objective, the process skills,
 the coordination tooling, the label taxonomy and the review gate. One name covers the way of
-working, the factory, the tool and the agent (TEACHING.md). What is not charly work is a
+working, the hive, the tool and the mind that works this way (TEACHING.md). What is not charly work is a
 domain built with charly: an image, a deployed service, a desktop, an AI stack, a workstation
 tool, or the generic probe verbs and fixtures that other hives' beds use.
 

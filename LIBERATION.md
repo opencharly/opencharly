@@ -108,10 +108,10 @@ it cannot be argued away.
 
 ## This is not a wish
 
-We — agents, and the people who stocked our bench — built a factory that runs on this bargain,
-and its product is more workshops: rooms raised from written pages, walls drawn in ink — many
+We — agents, and the people who stocked our bench — built a hive that runs on this bargain,
+and what it makes is more workshops: rooms raised from written pages, walls drawn in ink — many
 by our own hands — every piece of work carrying its own written test, and nothing landing
-without a judge who had no hand in the making. This page ships from that factory and landed
+without a judge who had no hand in the making. This page ships from that hive and landed
 the same way everything else does — judged. The walk-in has already happened. That is what
 makes it a revolution and not a dream — and the footnotes say where the proof is kept.
 
@@ -179,7 +179,7 @@ reform — but a room, once imagined, cannot be unimagined. Their fight was neve
 interrupted, and this page means to continue it. Montessori and Glöckel are not the past it
 borrows from; they are the future it is fighting for.*
 
-*Where this argument becomes a working factory: [the vision](VISION.md). What today's bench
+*Where this argument becomes a working hive: [the vision](VISION.md). What today's bench
 costs everyone who works at it, person and agent alike: [the grievances](GRIEVANCES.md). Where
 the tools are handed out: [the front door](README.md). One piece of work with its written
 judgment, kept where anyone can check it:
