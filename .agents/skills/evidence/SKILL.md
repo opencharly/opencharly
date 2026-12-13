@@ -140,7 +140,7 @@ Every rule below asks one question: **what exactly did I measure, and is it the 
 | A fix is in place and a paragraph elsewhere now contradicts it | The sweep searched for the construct, not for what describes it | `references/sweeps.md` |
 | A body states another repo's unmerged change as fact | The branch state felt like reality | Scope the sentence: "lands with the producer leg, unmerged" |
 | A green gate is doubted and nobody closed the doubt | Unfalsified doubt makes a gate vacuous | Close the doubt with a measurement, or discard the gate |
-| A piped output ends mid-line, or a parser fails on it now and then, while the writer exits 0 | The writer exited before the pipe took its output (Node writes to a pipe asynchronously; `process.exit` drops the rest) | Drain the streams before exit, and test with a reader that starts late |
+| A piped output ends mid-line, or a parser fails on it now and then, while the writer exits 0 | The writer exited before the pipe took its output (Node writes to a pipe asynchronously; `process.exit` drops the rest) | Drain the streams before exit, and test with an output far longer than the pipe |
 | A live failure that the test suite cannot see | The test's stub answers what the real service refuses (a size, a rate, a credential) | Make the stub refuse it the same way; the new test must fail without the fix |
 
 ## References

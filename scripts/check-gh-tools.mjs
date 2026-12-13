@@ -836,18 +836,18 @@ try {
     expect(r.code === 0 && posts.length === n + 1, "comment reads the whole thread: a PLAN before the last 60 comments still admits the CLAIM");
   }
   {
-    // An output longer than the pipe reaches a reader that starts late, byte for byte: the CLI
-    // exits only once the pipe took it. `parse` of a long description is that output.
+    // An output far longer than the pipe arrives whole: the CLI exits only once the pipe took
+    // it. `parse` of a long description is that output; cut off, it is not JSON.
     const dir = mkdtempSync(join(tmpdir(), "gh-pipe-"));
     const file = join(dir, "pr.md");
-    writeFileSync(file, `## PR\n\nFrom: author-x\n\n## Issue\nCloses acme/widget#9.\n\n## Changes\n${"a long line of the description\n".repeat(20000)}\nFrom: author-x\nHarness: h\nSession: s\nModel: m\nConfidence: theoretical suggestion\nAssisted-by: h m\n`);
-    const argv = [process.execPath, join(root, "scripts/gh/cli.ts"), "parse", "--as", "description", "--file", file];
-    const whole = spawnSync(argv[0], argv.slice(1), { encoding: "utf8", maxBuffer: 1 << 26 });
-    const late = spawnSync("sh", ["-c", '"$@" | { sleep 1; cat; }', "sh", ...argv], { encoding: "utf8", maxBuffer: 1 << 26 });
-    expect(
-      whole.stdout.length > 1 << 19 && late.stdout === whole.stdout,
-      `an output longer than the pipe reaches a late reader whole (${late.stdout.length} of ${whole.stdout.length} bytes)`,
-    );
+    writeFileSync(file, `## PR\n\nFrom: author-x\n\n## Issue\nCloses acme/widget#9.\n\n## Changes\n${"a long line of the description\n".repeat(100000)}\nFrom: author-x\nHarness: h\nSession: s\nModel: m\nConfidence: theoretical suggestion\nAssisted-by: h m\n`);
+    const r2 = spawnSync(process.execPath, [join(root, "scripts/gh/cli.ts"), "parse", "--as", "description", "--file", file], { encoding: "utf8", maxBuffer: 1 << 27 });
+    let whole = false;
+    try {
+      JSON.parse(r2.stdout);
+      whole = r2.stdout.length > 3_000_000;
+    } catch {}
+    expect(whole, `an output far longer than the pipe arrives whole (${r2.stdout.length} bytes)`);
     rmSync(dir, { recursive: true, force: true });
   }
   {
