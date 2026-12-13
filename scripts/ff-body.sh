@@ -14,11 +14,10 @@ set -euo pipefail
 # `ff-evidence.sh` is.
 #
 # The fast-forward is run BY HAND (`charly task ff` + a PR); nothing schedules
-# it. The identity is therefore caller-supplied — FF_TRAILERS carries the trailer block that
-# `node scripts/gh/cli.ts header --trailers --confidence <tier>` prints (HOP.md section 9) — so
-# the run that opens the PR records its own identity, never a canned one. The block is the
-# description's last paragraph, after HOP's footer line, so the squash commit carries it as its
-# trailers. Its `Confidence:` is the tier the description claims (the rulebook's L3).
+# it. This script writes the description's SECTIONS; `node scripts/gh/cli.ts build PR` — the one
+# writer of a HOP message — puts `## PR`, `From:` and the trailer block around them (HOP.md
+# sections 2 and 9), from the identity of the session that runs it. FF_CONFIDENCE is the tier the
+# description claims (the rulebook's L3).
 #
 # Modes:
 #   <root> <moved-file> <producer-log> <pin-check-log> <out-body> <out-evidence>
@@ -110,7 +109,7 @@ producer_log_excerpt() {
 # ff-evidence.sh (bounded for the body, full for the artifact via FF_EVIDENCE_OUT).
 build_body() {
   local root="$1" moved_file="$2" producer_log="$3" pin_check_log="$4" out_body="$5" out_evidence="$6"
-  local MOVED MOVED_TOTAL GITLINK_COUNT FILE_COUNT REMOVED_COUNT MOVED_DESC CLASS CLASS_DESC evidence_body evidence_full type_file
+  local MOVED MOVED_TOTAL GITLINK_COUNT FILE_COUNT REMOVED_COUNT MOVED_DESC CLASS CLASS_DESC evidence_body evidence_full type_file sections
 
   PRODUCER_WARNINGS=$(grep -c '^WARNING' "$producer_log" 2>/dev/null || true)
   PRODUCER_WARNINGS=${PRODUCER_WARNINGS:-0}
@@ -120,27 +119,10 @@ build_body() {
   MOVED="$(cat "$moved_file")"
   MOVED_TOTAL=$(printf '%s\n' "$MOVED" | grep -c . || true); MOVED_TOTAL=${MOVED_TOTAL:-0}
 
-  # The identity is the caller's trailer block, and the attribution tier is READ from its
-  # `Confidence:` line, never re-typed, so the `## Change classification` tier line and the
-  # block cannot drift apart. Fail LOUD on an unset FF_TRAILERS, a block with no `From:` or no
-  # `Confidence:`, or an `Assisted-by:` that is not its derivation, BEFORE anything is written:
-  # the calling run then never gets a complete body to open a PR with.
-  if [ -z "${FF_TRAILERS:-}" ]; then
-    echo "::error::FF_TRAILERS is unset — set it to the trailer block 'node scripts/gh/cli.ts header --trailers --confidence <tier>' prints (HOP.md section 9); refusing to emit a body without it" >&2
-    return 1
-  fi
-  local FF_TIER ff_from ff_harness ff_model ff_ab
-  FF_TIER="$(printf '%s\n' "$FF_TRAILERS" | sed -n 's/^Confidence: //p' | tail -1)"
-  ff_from="$(printf '%s\n' "$FF_TRAILERS" | sed -n 's/^From: //p' | tail -1)"
-  ff_harness="$(printf '%s\n' "$FF_TRAILERS" | sed -n 's/^Harness: //p' | tail -1)"
-  ff_model="$(printf '%s\n' "$FF_TRAILERS" | sed -n 's/^Model: //p' | tail -1)"
-  ff_ab="$(printf '%s\n' "$FF_TRAILERS" | sed -n 's/^Assisted-by: //p' | tail -1)"
-  if [ -z "$FF_TIER" ] || [ -z "$ff_from" ]; then
-    echo "::error::FF_TRAILERS carries no 'From:' or no 'Confidence:' tier — a description claims its tier there; refusing to emit a body" >&2
-    return 1
-  fi
-  if [ "$ff_ab" != "$ff_harness $ff_model" ]; then
-    echo "::error::FF_TRAILERS' Assisted-by: is not its derivation '$ff_harness $ff_model' (HOP.md section 9); refusing to emit a body" >&2
+  # The tier is the caller's claim: `build PR` refuses a word that is not one, and the
+  # `## Change classification` line reads the same variable, so the two cannot drift apart.
+  if [ -z "${FF_CONFIDENCE:-}" ]; then
+    echo "::error::FF_CONFIDENCE must name the attribution tier this description claims (HOP.md section 9); refusing to emit a body" >&2
     return 1
   fi
   # A pull request names the issue it implements (HOP.md section 12); its thread carries the PLAN.
@@ -198,6 +180,7 @@ build_body() {
   # (opencharly/opencharly#1353).
   RACE_COUNT=$(printf '%s\n' "$evidence_body" | grep -cE '(^|[[:space:]])!$' || true)
 
+  sections="$(mktemp)"
   {
     echo "## Issue"
     echo
@@ -363,11 +346,13 @@ build_body() {
     echo "---"
     echo
     echo "All comments on this pull request should use [HOP](https://github.com/opencharly/opencharly/blob/main/HOP.md)."
-    echo
-    # The trailer block, validated at the top of build_body, is the LAST paragraph (HOP.md
-    # section 9), so the squash commit carries it as its trailers.
-    printf '%s\n' "$FF_TRAILERS"
-  } > "$out_body"
+  } > "$sections"
+  if ! node "$SCRIPT_DIR/gh/cli.ts" build PR --confidence "$FF_CONFIDENCE" --body-file "$sections" > "$out_body"; then
+    echo "::error::'cli.ts build PR' refused the description (see above); no body to open a pull request with" >&2
+    rm -f "$sections"
+    return 1
+  fi
+  rm -f "$sections"
 
   # HARD GUARD: GitHub rejects a body over the cap. Fail LOUD here, naming the size, so a
   # future unbounded section never reaches `gh pr create` as an opaque GraphQL error.
@@ -403,16 +388,13 @@ fleet_floor_guard() {
 if [ "${1:-}" = "--self-test" ]; then
   fail() { echo "FAIL: ff-body self-test: $*" >&2; exit 1; }
   tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT
-  # The trailer block is caller-supplied (no workflow owns the wave any more), so the self-test
-  # supplies a fixed, derivation-valid fixture (HOP.md section 9) for the build_body calls
-  # below; its `Confidence:` is what the Change classification section reads back.
+  # `cli.ts build PR` signs with the running session's identity, so the self-test states one of
+  # its own: no real session's record or harness variable decides what these arms read.
   export FF_ISSUE='opencharly/opencharly#1'
-  export FF_TRAILERS='From: self-test-slug
-Harness: Self-test
-Session: 00000000-0000-0000-0000-000000000000
-Model: Harness Fixture
-Confidence: fully tested and validated
-Assisted-by: Self-test Harness Fixture'
+  export FF_CONFIDENCE='fully tested and validated'
+  export COORD_HARNESS='Self-test' COORD_SESSION='00000000-0000-0000-0000-000000000000'
+  export COORD_AGENT='self-test-slug' COORD_MODEL='Harness Fixture'
+  unset COORD_PARENT COORD_CONFIDENCE
   # The cap the fixtures build under is the ONE cap, pinned: an ambient
   # GITHUB_BODY_MAX in the caller's shell must not decide whether the fleet-scale
   # fixture fits, so the self-test states the platform's cap itself. The arm that
@@ -722,7 +704,7 @@ Assisted-by: Self-test Harness Fixture'
   tail -n 1 "$tmp/body" | grep -qxF 'Assisted-by: Self-test Harness Fixture' \
     || fail "the derived Assisted-by trailer must be the FINAL line"
   grep -qF 'should use [HOP](https://github.com/opencharly/opencharly/blob/main/HOP.md)' "$tmp/body" \
-    || fail "the body must carry HOP's footer line before its trailer block"
+    || fail "the body must carry HOP's notice before its trailer block"
 
   # Every ground-truth rule C0–C12 has its own `## Rulebook compliance` row. The validator
   # demands a line per rule, so a renumbering that leaves a number with no row must fail here
@@ -739,30 +721,24 @@ Assisted-by: Self-test Harness Fixture'
   [ "$ab_count" -eq 1 ] \
     || fail "the rendered body must carry exactly one literal 'Assisted-by:' (the trailer); found ${ab_count}"
 
-  # ...and an UNSET FF_TRAILERS must fail LOUD rather than emit an anonymous body. A subshell
-  # with an explicit `unset`, so the arm cannot inherit the export above.
+  # ...and a wave that names no issue fails loud. A subshell with an explicit `unset`, so the
+  # arm cannot inherit the export above.
   ( unset FF_ISSUE; build_body "$tmp" "$moved" "$producer" "$pinlog" "$tmp/body10" "$tmp/ev10" ) 2>"$tmp/err10" \
     && fail "a wave that names no issue must fail loud (HOP.md section 5)"
   grep -q 'FF_ISSUE' "$tmp/err10" || fail "the issue guard must name the missing variable, on stderr"
-  ( unset FF_TRAILERS; build_body "$tmp" "$moved" "$producer" "$pinlog" "$tmp/body8" "$tmp/ev8" ) 2>"$tmp/err8" \
-    && fail "an unset FF_TRAILERS must fail loud, not emit a body with no trailer block"
-  grep -q 'FF_TRAILERS' "$tmp/err8" || fail "the identity guard must name the missing variable, on stderr"
+  # The description is a HOP `PR` message: the one parser reads it, with its implemented issue.
+  head -n 3 "$tmp/body" | tr '\n' '|' | grep -qx '## PR||From: self-test-slug|' \
+    || fail "the body must open with '## PR' and 'From:' (HOP.md section 2)"
+  node "$SCRIPT_DIR/gh/cli.ts" parse --as description --file "$tmp/body" >/dev/null \
+    || fail "cli.ts parse must read the body as a PR message"
 
-  # ...and the block TRACKS its variable — not a literal that happens to match the fixture.
-  ( FF_TRAILERS="$(printf '%s\n' "$FF_TRAILERS" | sed 's/^From: self-test-slug$/From: other-slug/')" \
-      build_body "$tmp" "$moved" "$producer" "$pinlog" "$tmp/body9" "$tmp/ev9" )
-  grep -qxF 'From: other-slug' "$tmp/body9" || fail "the trailer block must track FF_TRAILERS, not a fixed literal"
-
-  # The tier guard fails LOUD, before writing anything: a body whose tier line silently read
-  # empty would be an attribution claim with nothing behind it.
-  ( FF_TRAILERS="$(printf '%s\n' "$FF_TRAILERS" | grep -v '^Confidence:')" build_body "$tmp" "$moved" "$producer" "$pinlog" "$tmp/body5" "$tmp/ev5" ) 2>"$tmp/err5" \
-    && fail "a block with no Confidence: must fail loud, not emit a body with an empty tier"
-  grep -q 'Confidence' "$tmp/err5" || fail "the tier guard must say what is missing, on stderr"
-  # ...and a forged Assisted-by is refused: it must be its derivation (HOP.md section 9).
-  ( FF_TRAILERS="$(printf '%s\n' "$FF_TRAILERS" | sed 's/^Assisted-by: .*/Assisted-by: Forged Model/')" build_body "$tmp" "$moved" "$producer" "$pinlog" "$tmp/body6" "$tmp/ev6" ) 2>"$tmp/err6" \
-    && fail "a forged Assisted-by must fail loud"
-  grep -q 'derivation' "$tmp/err6" || fail "the derivation guard must say what is wrong, on stderr"
-
+  # ...and an UNSET FF_CONFIDENCE, or a word that is not a tier, fails LOUD.
+  ( unset FF_CONFIDENCE; build_body "$tmp" "$moved" "$producer" "$pinlog" "$tmp/body5" "$tmp/ev5" ) 2>"$tmp/err5" \
+    && fail "an unset FF_CONFIDENCE must fail loud, not emit a body with an empty tier"
+  grep -q 'FF_CONFIDENCE' "$tmp/err5" || fail "the tier guard must name the missing variable, on stderr"
+  ( FF_CONFIDENCE='certain' build_body "$tmp" "$moved" "$producer" "$pinlog" "$tmp/body6" "$tmp/ev6" ) 2>"$tmp/err6" \
+    && fail "a word that is not a tier must fail loud"
+  grep -q 'refused the description' "$tmp/err6" || fail "the refusal must be named on stderr"
 
   # The HARD GUARD: a body over the cap must FAIL LOUD (never silently pass).
   # The smaller cap lives in a SUBSHELL: a variable assignment in front of a shell
@@ -801,7 +777,7 @@ Assisted-by: Self-test Harness Fixture'
   grep -q 'below the fleet-scale floor' "$tmp/err-fleet" \
     || fail "the floor guard must name the floor, on stderr"
 
-  echo "ff-body: self-test OK (fleet-scale BODY — the umbrella's live submodule count, read from .gitmodules — carries the COMPLETE compact evidence table — every path named, no elision — and stays under the ${PR_BODY_CAP_BYTES}-byte cap; the caller's evidence file keeps a convenience copy; neither names a CI run artifact; small input names its paths with no elision; the producer excerpt is verbatim for BOTH the historical per-pin form and the CURRENT summary shape (pinned N pin_map entr(y|ies) (…; P moved) after rolling R leaf submodule(s) to their default-branch HEAD (RM moved) and advancing A leaf pin(s) in the index (AM moved); T pin(s) moved); the body carries HOP's pull request sections (Issue, Changes, Verification) and charly's two, the wave's issue and PLAN (a wave that names none fails loud), the Change classification's change class + verification gate + attribution tier, HOP's footer line and the caller's trailer block as its LAST paragraph — git reads it as the squash commit's trailers, the derived Assisted-by the FINAL line, and exactly ONE literal 'Assisted-by:' in the body; an unset FF_TRAILERS fails loud, the block is shown to TRACK its variable rather than a literal, and a block with no Confidence: tier or a forged Assisted-by fails loud; over-cap trips the hard guard; a .gitmodules with no submodule entry counts as 0 and reaches the floor guard's own message instead of aborting on grep's exit status)"
+  echo "ff-body: self-test OK (fleet-scale BODY — the umbrella's live submodule count, read from .gitmodules — carries the COMPLETE compact evidence table — every path named, no elision — and stays under the ${PR_BODY_CAP_BYTES}-byte cap; the caller's evidence file keeps a convenience copy; neither names a CI run artifact; small input names its paths with no elision; the producer excerpt is verbatim for BOTH the historical per-pin form and the CURRENT summary shape (pinned N pin_map entr(y|ies) (…; P moved) after rolling R leaf submodule(s) to their default-branch HEAD (RM moved) and advancing A leaf pin(s) in the index (AM moved); T pin(s) moved); the body carries HOP's pull request sections (Issue, Changes, Verification) and charly's two, the wave's issue and PLAN (a wave that names none fails loud), the Change classification's change class + verification gate + attribution tier, HOP's notice, opens as a `## PR` message the parser reads, and ends with the trailer block build PR writes as its LAST paragraph — git reads it as the squash commit's trailers, the derived Assisted-by the FINAL line, and exactly ONE literal 'Assisted-by:' in the body; an unset FF_CONFIDENCE or a word that is not a tier fails loud; over-cap trips the hard guard; a .gitmodules with no submodule entry counts as 0 and reaches the floor guard's own message instead of aborting on grep's exit status)"
   exit 0
 fi
 
