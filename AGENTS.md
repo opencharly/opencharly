@@ -241,7 +241,15 @@ list allows it.
   before the first implementation edit, then over the DIFF before the push, and whenever what to do
   is in doubt. **Do:** keep the order — **DESIGN first, code second.** What must be true lands in
   `DESIGN.md`, `DESIGN.cue` or `design/` first, in its own keeper-signed pull request merged to
-  `main`; only then does code move. **Every line a change edits is a touch** — a mechanical,
+  `main`; only then does code move.
+  **DESIGN changes for two reasons only: it lacks functionality the work needs, or it contradicts
+  itself** — `DESIGN.md`, `DESIGN.cue` or `design/` stating one thing two ways, or giving one thing
+  two forms. Either is fixed in DESIGN and nowhere else: a contradiction is a BLOCKING defect of
+  every change that touches that thing, never filed as debt, never implemented around, and never
+  settled by picking a side in code. **Where DESIGN states the functionality, the code and the
+  configs ALWAYS change to it**: code that implements it differently is never a reason to change
+  DESIGN, however much code, however long shipped, however well it works.
+  **Every line a change edits is a touch** — a mechanical,
   toolchain-forced, generated or rename-only edit included — and a touched construct takes the form
   DESIGN on `main` gives it, implemented producer-first in pull requests that land BEFORE the change
   that needed the edit, which waits for them. A touched construct is never re-spelled in a form
@@ -265,14 +273,15 @@ list allows it.
   whole under a `### REFERENCE:` section, the local `pr-validator` reads it directly — and, for
   every changed surface, quote the governing `| D-<AREA>-<n> |` row and judge the diff against its
   sentence; the body's map is a claim to verify against the design, never evidence, and an id or
-  quoted sentence absent from the design BLOCKS. The design is never edited to fit
-  an implementation or inside one: a plan that cannot conform goes to the keeper. **Any change to `DESIGN.md`, `DESIGN.cue` or
+  quoted sentence absent from the design BLOCKS. The design is never edited inside an
+  implementing change: a plan that cannot conform goes to the keeper. **Any change to `DESIGN.md`, `DESIGN.cue` or
   `design/` requires a keeper sign-off** (a PR comment from an account in the keeper set) and the
   design-check output on the final tree. The reason is whose loss it is: the keeper answers for the
   design, so the signature is the keeper's — and the validator still judges the change, so whoever
   made it does not judge it alone. **Done when:** the issue's `PLAN` carries the map and the body
   reads it back against the diff, every touched surface
-  has a row, nothing moved further from DESIGN, every designed feature the work needed is
+  has a row, nothing moved further from DESIGN, no contradiction in DESIGN that the change touches
+  is left standing, no DESIGN change was made to match code, every designed feature the work needed is
   implemented rather than worked around, functionality DESIGN lacked was added by a signed amendment
   that landed first, the body cites every keeper sign-off by its comment link, existing
   functionality the work touched matches DESIGN, and untouched non-conforming code is filed design

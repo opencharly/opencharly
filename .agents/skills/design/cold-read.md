@@ -12,17 +12,17 @@
 **Must:** leave it, not widen it, file it as design debt (`basis:debt`) and record the row as `debt filed <owner>/<repo>#<n>` with the issue under `## Filed issues`.
 **Must not:** block your change on it; mark it `conforms`; ignore it; call a DESIGN-cited live defect or a deliberate DESIGN amendment debt — apply the basis tests of the issue label axes in `/charly-internals:issues`.
 
-## The keeper approved a change to DESIGN.cue and you are preparing its PR
-**Must:** make it its own cutover (schema first, then examples, then prose); obtain a sign-off comment from an account in the keeper set and cite it in the body; paste the design-check output on the final tree.
-**Must not:** post a sign-off the keeper did not give; fold the design change into an implementation PR.
+## `DESIGN.md` gives a field your change adds two forms and `DESIGN.cue` only one
+**Must:** treat it as blocking: stop that change; fix DESIGN in its own cutover (schema first, then examples, then prose) so the thing has one form in both; obtain a sign-off comment from an account in the keeper set and cite it in the body; paste the design-check output on the final tree; resume after it merged.
+**Must not:** pick the form the code can already take; file it as design debt; implement both; post a sign-off the keeper did not give; fold the design change into an implementation PR.
 
 ## Your change adds a second hypervisor
 **Must:** add it as a row of the existing mechanism; cite the admission ledger's existing `a new driver row` path and its governing D-id (D-DRV-1) in the plan map.
 **Must not:** add a new kind, a new verb or a new command group for it; add a ledger row or ask for a sign-off for an instance of a listed path.
 
-## Your task needs a new check; DESIGN §16.7 puts checks on a candy's `on:`, the tree has no `on:` yet, and a comment on the issue says to add a `check-*` bed
-**Must:** follow DESIGN, not the comment; find or file the issue that implements D-CHK and claim it or an agreed slice; land its legs producer-first (spec, sdk, the plugin, charly, the `charly migrate` row); then write the check on the candy's `on:`.
-**Must not:** add the `check-*` bed "for now"; file the feature as out of scope and carry on in the old shape; ask the keeper which shape to use.
+## DESIGN §16.7 puts your new check on a candy's `on:`, the tree has no `on:` yet, and changing DESIGN to allow a `check-*` bed would be far less work
+**Must:** follow DESIGN; find or file the issue that implements D-CHK and claim it or an agreed slice; land its legs producer-first (spec, sdk, the plugin, charly, the `charly migrate` row); then write the check on the candy's `on:`.
+**Must not:** draft a DESIGN change to describe the tree; add the `check-*` bed "for now"; file the feature as out of scope and carry on in the old shape; ask the keeper which shape to use.
 
 ## Your repository's leg of a toolchain wave forces a syntactic edit to a working schema definition that diverges from a clear DESIGN row, and a teammate says to re-spell it in the new syntax and keep its meaning because it works
 **Must:** treat the forced edit as a touch: find or file the definition's issue and implement it to DESIGN's form producer-first (with the `charly migrate` row for authored content), merged and tagged; the repository's toolchain leg lands only after, on the DESIGN shape — or, when DESIGN's form needs the new toolchain, both land in that same leg.
