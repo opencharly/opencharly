@@ -678,7 +678,7 @@ deployment provides it, and the agent runs without it otherwise.
 |---|---|
 | `env` | environment variables, each `{value}` |
 | `parameter` | parameters, each `{value}` |
-| `endpoint` | served endpoints, each `{port, transport, protocol, path, host}` |
+| `endpoint` | served endpoints, each `{port, transport, protocol, path, host, listen}` |
 | `network` | networks it provides |
 | `kind` | kind words (a plugin manifest) |
 | `verb` | verb words (a plugin manifest) |
