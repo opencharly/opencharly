@@ -18,7 +18,7 @@
  *                                  [--capable | --profile FILE] [--capability requires:<v>…]
  *   node scripts/gh/cli.ts watch   [--owned] [--agent A] [--events E] [--interval S] [--landmin M] [--timeout S] [--session S] [--no-arm-wake] [<item>…]
  *   node scripts/gh/cli.ts status  <item>…
- *   node scripts/gh/cli.ts pr-check <pr> [--body-file F]
+ *   node scripts/gh/cli.ts pr-check <pr> [--body-file F] [--json]
  *                                  | --body-file F --repo O/R --issue O/R#N --worktree DIR [--base REF]
  *   node scripts/gh/cli.ts profile --from-doctor [--write] [--profile FILE]
  *   node scripts/gh/cli.ts session start | stop | end | scratch   [--agent A]   (the harness's session controls)
@@ -174,7 +174,7 @@ import {
   type Obligation,
   type SearchResult,
 } from "./lib/owned.ts";
-import { cueVet, implementedIssue, prProblems, type DiffFile, type PrFacts } from "./lib/prcheck.ts";
+import { asFinding, cueVet, descriptionAuthor, implementedIssue, prProblems, type DiffFile, type PrFacts } from "./lib/prcheck.ts";
 
 export const EXIT = { OK: 0, FINDING: 1, BLOCK: 2, TIMEOUT: 4, USAGE: 5, LOCK: 6, RATE: 7, POLL: 8 } as const;
 
@@ -869,8 +869,8 @@ function localDiff(worktree: string, base: string): DiffFile[] {
 }
 
 async function cmdPrCheck(argv: string[], out: (s: string) => void, err: (s: string) => void): Promise<number> {
-  const { flags, pos } = parseArgs(argv);
-  onlyFlags(flags, ["body-file", "repo", "issue", "worktree", "base"]);
+  const { flags, pos } = parseArgs(argv, ["json"]);
+  onlyFlags(flags, ["body-file", "repo", "issue", "worktree", "base", "json"]);
   // Before the first push there is no pull request: the description, the repository, the issue
   // and the worktree whose committed diff it describes are named instead.
   const local = pos.length === 0;
@@ -935,6 +935,11 @@ async function cmdPrCheck(argv: string[], out: (s: string) => void, err: (s: str
   }
   const problems = prProblems(facts, cueVet(cue, schema));
   const what = it ? it.key : `${repo} (not yet opened)`;
+  // The gate's form: the facts its BLOCK is written from, so it parses no text of its own.
+  if (flags.json === "1") {
+    out(JSON.stringify({ item: what, head, author: descriptionAuthor(bodyText), findings: problems.map(asFinding) }));
+    return problems.length ? EXIT.FINDING : EXIT.OK;
+  }
   for (const p of problems) out(`FINDING  ${p}`);
   if (problems.length) {
     err(`pr-check: ${problems.length} finding(s) on ${what} at ${head}`);

@@ -27,7 +27,7 @@
 // Usage: node scripts/check-gh-tools.mjs [--root <dir>] [--self-test] [--fail-fast]
 // exit 0 clean · 1 finding
 
-import { spawn, spawnSync } from "node:child_process";
+import { execFileSync, spawn, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
@@ -163,6 +163,8 @@ if (argv.includes("--self-test")) {
     ["pr-check never reads the citations", P, (s) => s.replace("out.push(...citationProblems(", "void (")],
     ["pr-check never checks a section's required lines", P, (s) => s.replace("if (!lines.some((l) => l.startsWith(p))) out.push", "if (false) out.push")],
     ["pr-check reads only a Closes issue", P, (s) => s.replace("(?:Closes|Implements)", "(?:Closes)")],
+    ["pr-check never asks code for its D-CODE rows", P, (s) => s.replace("out.push(...codeRowProblems(map, f.files));", "")],
+    ["pr-check --json gives the text form", CLI, (s) => s.replace('if (flags.json === "1") {\n    out(JSON.stringify({ item: what', 'if (false) {\n    out(JSON.stringify({ item: what')],
     ["a truncated search is reported as complete", CLI, (s) => s.replace("if (r.truncated) err(", "if (false) err(")],
     ["the third label axis is optional", CLI, (s) => s.replace('export const AXES = ["category", "type", "basis"] as const;', 'export const AXES = ["category", "type"] as const;')],
     ["a watch never names the owned items it omits", CLI, (s) => s.replace("else for (const m of missing) err(", "else for (const m of [] as typeof missing) err(")],
@@ -431,6 +433,12 @@ let search = () => [];
 // The closed threads a search for work in flight reads beside the open ones (empty unless a case sets them).
 let closedThreads = [];
 let thread = null;
+/** The umbrella's DESIGN.md as the local GitHub serves it: the rows a description's map cites. */
+const designDoc = [
+  "| D-CODE-1 | D-LAW-5 holds in code: no `sleep` outside the sdk readiness waits, no retry loop, no suppressed error; a gate enforces it. |",
+  "| D-CODE-4 | Comments describe present code; history is the default branch's `git log`. |",
+  "| D-CODE-5 | Live boundaries are tested against the real service or skipped visibly. |",
+].join("\n");
 const searches = [];
 const searchQueries = [];
 const posts = [];
@@ -544,6 +552,9 @@ const server = createServer((req, res) => {
     if (req.method === "GET" && /\/labels\/[^/]+$/.test(req.url)) {
       const name = decodeURIComponent(req.url.split("/labels/")[1]);
       return name === "basis:missing" ? json({ message: "Not Found" }, 404) : json({ name });
+    }
+    if (req.method === "GET" && /^\/repos\/opencharly\/opencharly\/contents\/DESIGN\.md\?ref=main$/.test(req.url)) {
+      return json({ content: Buffer.from(designDoc).toString("base64"), encoding: "base64" });
     }
     if (/\/user$/.test(req.url)) return json({ login: "tester" });
     return json({ message: "not found" }, 404);
@@ -820,6 +831,69 @@ try {
     const n = posts.length;
     r = await cli(["comment", "CLAIM", "acme/widget#7", "--body", "Implementing the PLAN above.", ...idArgs]);
     expect(r.code === 0 && posts.length === n + 1, "comment reads the whole thread: a PLAN before the last 60 comments still admits the CLAIM");
+  }
+  {
+    // pr-check --json, the gate's form: the item, the head, the author and every finding by its rule
+    // id, read from a real worktree's committed diff, the issue's thread and DESIGN.md at main.
+    const wt = mkdtempSync(join(tmpdir(), "pr-check-wt-"));
+    const ident = { GIT_AUTHOR_NAME: "t", GIT_AUTHOR_EMAIL: "t@example.invalid", GIT_COMMITTER_NAME: "t", GIT_COMMITTER_EMAIL: "t@example.invalid" };
+    const git = (...a) => execFileSync("git", ["-C", wt, ...a], { encoding: "utf8", env: { ...process.env, ...ident } }).trim();
+    git("init", "-q", "-b", "main");
+    writeFileSync(join(wt, "README.md"), "x\n");
+    git("add", "README.md");
+    git("commit", "-q", "-m", "base");
+    const base = git("rev-parse", "HEAD");
+    mkdirSync(join(wt, "scripts"), { recursive: true });
+    writeFileSync(join(wt, "scripts", "x.ts"), "export const x = 1;\n");
+    git("add", "scripts/x.ts");
+    git("commit", "-q", "-m", "code");
+    const head = git("rev-parse", "HEAD");
+    const row = (id, q) => `| the change | ${id} — "${q}" | conforms — it holds |`;
+    const description = (rows) => [
+      "## PR\n\nFrom: author-x",
+      "## Issue\nCloses acme/widget#9.",
+      "## Changes\nOne script.",
+      "## Verification\n- Gate: ran.\n- Changed path ran live: yes.",
+      `## Rulebook compliance\n- C3 — the map.\n\n### Plan conformance\n**Winning candidate:** (a) — one script\n\n| Planned change | Governing requirement | Disposition |\n|---|---|---|\n${rows.join("\n")}`,
+      "## Change classification\n- Change class: tooling.",
+      "---",
+      "From: author-x\nHarness: Claude Code\nSession: s1\nModel: Anthropic Claude Opus 5.5\nConfidence: analysed on a live system\nAssisted-by: Claude Code Anthropic Claude Opus 5.5",
+    ].join("\n\n");
+    thread = node("Issue", 9, { comments: [
+      cm(1, msg("RCA", "author-x")),
+      cm(2, msg("SPIKE", "author-x", { body: "Tests the RCA above.\n\n**Winner:** (a)" })),
+      cm(3, msg("PLAN", "author-x")),
+      cm(4, msg("CLAIM", "author-x")),
+    ] });
+    const run = async (rows) => {
+      writeFileSync(join(wt, "body.md"), description(rows));
+      return cli(["pr-check", "--body-file", join(wt, "body.md"), "--repo", "acme/widget", "--issue", "acme/widget#9", "--worktree", wt, "--base", base, "--json"]);
+    };
+    const parsed = (out) => {
+      try {
+        return JSON.parse(out);
+      } catch {
+        return null;
+      }
+    };
+    const d1 = row("D-CODE-1", "no retry loop, no suppressed error");
+    let pj = await run([d1]);
+    let o = parsed(pj.out);
+    expect(
+      pj.code === 1 && o?.item === "acme/widget (not yet opened)" && o.head === head && o.author === "author-x" &&
+        JSON.stringify(o.findings) === JSON.stringify([
+          { id: "C3", what: "the diff changes code (scripts/x.ts), and no row cites D-CODE-4" },
+          { id: "C3", what: "the diff changes code (scripts/x.ts), and no row cites D-CODE-5" },
+        ]),
+      `pr-check --json gives the item, the head, the author and each finding by its rule id, and exits 1 on a finding (exit ${pj.code}: ${pj.out.trim()} ${pj.err.trim()})`,
+    );
+    pj = await run([d1, row("D-CODE-4", "Comments describe present code"), row("D-CODE-5", "Live boundaries are tested against the real service")]);
+    o = parsed(pj.out);
+    expect(
+      pj.code === 0 && o?.author === "author-x" && o.head === head && Array.isArray(o.findings) && o.findings.length === 0,
+      `pr-check --json exits 0 with no findings on a description that keeps the contract (exit ${pj.code}: ${pj.out.trim()} ${pj.err.trim()})`,
+    );
+    rmSync(wt, { recursive: true, force: true });
   }
   thread = node("Issue", 1, { comments: [...planned, cm(4, msg("CLAIM", "peer"))] });
   before = posts.length;

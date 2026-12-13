@@ -170,7 +170,7 @@ forms included). A registered term has one meaning; a second meaning gets its ow
 | **vocabulary table** | a table keyed by word whose rows carry each word's data; its word list is derived from it (S3) | — |
 | **image registry** | an OCI distribution endpoint, with an optional namespace path under it, that images are pulled from and pushed to; the effective `image_registry` of a document's `default:` is where a box is published (D-CANDY-10) | — |
 | **manifest** | a plugin candy's `provide:` of role words | — |
-| **repository reference** | an `import:` or `plugin:` entry: `{repo, release, digest}` or `{path}`; an `import:` writes the manifest string for a GitHub repository, the map for any other host or a `{path}`; a pin writes the string; a `plugin:` entry and a `repo:` field write the map (D-REF-3, D-VAL-24) | — |
+| **repository reference** | an `import:` or `plugin:` entry: `{repo, release, digest}`; an `import:` writes the manifest string for a GitHub repository, the map for any other host, or `{path}` for a directory; a pin writes the string; a `plugin:` entry and a `repo:` field write the map (D-REF-3, D-VAL-24) | — |
 | **namespace** | a named scope: the name an `import:` binds a repository reference to, a deployment's scope. It is the FIRST SEGMENT of every namespaced reference (D-REF-1) | `import alias`, `import namespace` (the bare word also names a command and an ssh configuration entry, and neither of those is a scope) |
 | **parameter** | the capability type of a value a node takes from whoever references it (§8); a candy's parameter is a bounded choice (`one_of`), never a substitution | — |
 | **transition** | moving a deployment to a target state — `running`, `stopped` or `absent` — the one lifecycle method beside `realize` (§4.2) | — |
@@ -334,12 +334,12 @@ another plugin's subcommand. A schema is never a method: it is read from the CUE
 ### 4.4 Handshake
 
 1. Core starts the plugin and calls `describe`.
-2. The reply (`#DescribeOutput`) names the module, the release (absent for a `path:` plugin), the
+2. The reply (`#DescribeOutput`) names the module, the release (absent under a repository override, D-REF-9), the
    source, schema and manifest digests, and the methods implemented per key.
 3. Core verifies: the module equals the `module:` of the plugin candy in the declared repository;
    for a `{repo, release, digest}` declaration the release equals it and the source digest equals
-   the declared digest, for a `{path}` declaration the source digest equals the digest of that
-   directory; the schema digest equals the fetched CUE module; the manifest digest equals the
+   the declared digest, for an overridden repository (D-REF-9) the source digest equals the digest
+   of its working tree; the schema digest equals the fetched CUE module; the manifest digest equals the
    plugin candy's `provide:`; every listed key is in the manifest (D-PROTO-5). Any difference
    fails the load, naming the plugin and the differing field.
 
@@ -574,7 +574,7 @@ plugin:
 
 | ID | Requirement |
 |---|---|
-| D-PLUG-4 | A project declares every plugin it uses in `plugin:` (same shape as an import). The registry is exactly the words of the declared plugins of the project and its imports; an undeclared word is an error at its `file:line`. Placement never changes which plugin runs: a declared plugin runs in-process only on the exact match of D-CORE-4; otherwise it is fetched as a prebuilt binary for the host platform, or built from source for a `path:` declaration. |
+| D-PLUG-4 | A project declares every plugin it uses in `plugin:`. The registry is exactly the words of the declared plugins of the project and its imports; an undeclared word is an error at its `file:line`. Placement never changes which plugin runs: a declared plugin runs in-process only on the exact match of D-CORE-4; otherwise it is fetched as a prebuilt binary for the host platform. A `plugin:` entry has one form, `{repo, release, digest}`; a plugin is built from a working tree only under a repository override (D-REF-9). |
 | D-PLUG-5 | Commands that run without a project (`secret`, `config`, `doctor` without a node, `clean`, `cache`, `preempt`) use the `plugin:` list of the local document, or of the system configuration a native package installs. |
 | D-PLUG-6 | `charly box validate` reports every declared plugin, the words it provides, whether each is used, and how it runs; a declared plugin whose words are never used is an error (D-LAW-2). |
 | D-PLUG-7 | A word of a plugin outside the first-party set — kind, verb, command, type or api — is written under the namespace its project binds the plugin to (`strata.status`, `qdrant.collection`), so it never shadows a first-party word. |
@@ -2830,7 +2830,7 @@ import:
 
 | ID | Requirement |
 |---|---|
-| D-REF-3 | A repository reference is `{repo, release, digest}` or `{path}`. `repo` is `owner/name` for a repository on GitHub and `host/owner/name` for one on any other host, and this one form names a repository everywhere: a document's `repo:`, `import:` and `plugin:`, a harness's `checkout:` and the CLI (D-REF-7). `release` is a tag; `digest` is the sha256 of the release's tree, verified on every fetch. Its AUTHORED surface is field-scoped: an `import:` value is the manifest string `'@github.com/<owner>/<name>:<tag>'` for a GitHub repository, the map for a repository on any other host (whose `host/owner/name` form the string cannot carry), or the map's `path` arm for a `{path}`; a `candy:` or `require:` pin writes the string, and a `plugin:` entry and a `repo:` field write the map — one surface per statement, both parsed into the one reference (D-VAL-24). `repo` written as `github.com/owner/name` is not a second spelling of the map and is rejected. |
+| D-REF-3 | A repository reference is `{repo, release, digest}`; an `import:` may instead name a directory as `{path}`. `repo` is `owner/name` for a repository on GitHub and `host/owner/name` for one on any other host, and this one form names a repository everywhere: a document's `repo:`, `import:` and `plugin:`, a harness's `checkout:` and the CLI (D-REF-7). `release` is a tag; `digest` is the sha256 of the release's tree, verified on every fetch. Its AUTHORED surface is field-scoped: an `import:` value is the manifest string `'@github.com/<owner>/<name>:<tag>'` for a GitHub repository, the map for a repository on any other host (whose `host/owner/name` form the string cannot carry), or the map's `path` arm for a `{path}`; a `candy:` or `require:` pin writes the string, and a `plugin:` entry and a `repo:` field write the map — one surface per statement, each parsed into the one reference (D-VAL-24). A `plugin:` entry has no `{path}`: a document never says where a developer's working tree is (D-REF-9). `repo` written as `github.com/owner/name` is not a second spelling of the map and is rejected. |
 | D-REF-4 | A namespace names its repository, in the singular; its recommended form is the repository's own name. |
 | D-REF-5 | `charly box reconcile` is the only writer of `release`, `digest` and the digests that pin `oci` origins; it prints the diff. |
 | D-REF-6 | An imported project resolves its own names through its own imports, which the importer does not see. A released project's references are all `{repo, release, digest}`. |
@@ -2850,6 +2850,7 @@ charly box build opencharly/arch@main:workstation                     # a branch
 |---|---|
 | D-REF-7 | A CLI repository reference is `<repo>[@<release or branch>]:<name>`, with `<repo>` in the one form of D-REF-3. Without `@…` the newest release is used. Every resolution prints the repository, release or commit, and digest it used. |
 | D-REF-8 | A repository reference is accepted wherever the CLI takes a node; there is no `--repo` flag. |
+| D-REF-9 | `CHARLY_REPO_OVERRIDE` is the one way to run a repository from a working tree, for test and development: comma-separated `<repo>=<path>` pairs, `<repo>` in the form of D-REF-3. In that invocation every reference to the repository resolves to the tree at `<path>`, whatever release it names, and no digest is verified for it; `charly box reconcile` refuses to write a release or digest for it, and `charly box validate` reports it (D-PLUG-6). No document writes it: a `charly.yml` reads the same with and without it. |
 
 ## 19. A complete project
 
