@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
+  accountSlug,
   assistedBy,
   buildMessage,
   duesOn,
@@ -106,6 +107,14 @@ test("a description is an ISSUE or PR message; its footer is the trailer block",
   assert.equal(parseMessage(m("CLAIM", "a"), { as: "description" }), null, "a description's verb is ISSUE or PR");
   assert.equal(parseMessage("## ISSUE\n\nFrom: your-slug\n\n## Problem statement\nx\n", { as: "description" }), null, "the template's placeholder sender");
   assert.ok(parseMessage("## ISSUE\n\nFrom: your-slug\n\n## Problem statement\nx\n"), "the template itself parses");
+});
+
+test("an account name written as a slug (section 12)", () => {
+  assert.equal(accountSlug("Sync_Client"), "sync-client");
+  assert.equal(accountSlug("aitrawog"), "aitrawog");
+  assert.equal(accountSlug("1password"), "u-1password", "a slug starts with a letter");
+  assert.equal(accountSlug("--x--y--"), "x-y", "runs of other characters are one hyphen, none at the ends");
+  assert.equal(accountSlug("__"), "", "no letter or digit is no slug");
 });
 
 test("messageProblems enforces section 2, the takeover time and charly's required fields", () => {

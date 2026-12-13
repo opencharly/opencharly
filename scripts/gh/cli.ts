@@ -13,6 +13,7 @@
  *   node scripts/gh/cli.ts header  [identity flags]  |  --apply <commit-msg-file>
  *   node scripts/gh/cli.ts build   <VERB> [argument] [--to SLUG …] [--head SHA] --body-file F [--from SLUG | identity flags]
  *   node scripts/gh/cli.ts parse   [--file F] [--as comment|description] [--on issue|pr]
+ *   node scripts/gh/cli.ts slug    <account>
  *   node scripts/gh/cli.ts due     [--agent A] [--org O] [--days N] [--check] [--json]
  *   node scripts/gh/cli.ts worklist --label L [--label L…] [--repo O/R | --org O] [--json]
  *                                  [--capable | --profile FILE] [--capability requires:<v>…]
@@ -46,7 +47,9 @@
  * build     prints one checked message without posting it — a description (ISSUE, PR) or a
  *           comment another tool posts; --from writes a person's or a transcribed one, unsigned.
  * parse     prints a text as a HOP message in JSON, or exits 1 when it is not one; --as
- *           comment|description and --on issue|pr say where it is read; a PR adds `implements`. --apply is the commit-msg hook: it fills From:,
+ *           comment|description and --on issue|pr say where it is read; a PR adds `implements`.
+ * slug      prints an account name written as a slug (HOP.md section 12): the `From:` of a
+ *           description transcribed from a form, or of a person's pull request. --apply is the commit-msg hook: it fills From:,
  *           Harness:, Session:, Parent: and Model:, derives Assisted-by:, refuses a commit
  *           without a Confidence: tier or with a legacy Agent: trailer, and leaves a commit made
  *           without an agent session alone.
@@ -137,6 +140,8 @@ import {
   foreignSession,
   harnessSession,
   inheritedDefaultAgent,
+  accountSlug,
+  isSlug,
   isTier,
   isVerb,
   lastParagraph,
@@ -593,6 +598,17 @@ function cmdBuild(argv: string[], out: (s: string) => void): number {
   const problems = messageProblems(msg, person ? [] : requiredFor(flags), nowEpoch());
   if (problems.length) throw new UsageError(problems.join("; "));
   out(buildMessage(msg).trimEnd());
+  return EXIT.OK;
+}
+
+/** `slug` prints an account name written as a slug (HOP.md section 12), or exits 1 when none can be. */
+function cmdSlug(argv: string[], out: (s: string) => void): number {
+  const { flags, pos } = parseArgs(argv);
+  onlyFlags(flags, []);
+  if (pos.length !== 1) throw new UsageError("slug takes <account>");
+  const slug = accountSlug(pos[0]);
+  if (!isSlug(slug)) return EXIT.FINDING;
+  out(slug);
   return EXIT.OK;
 }
 
@@ -1141,6 +1157,8 @@ export async function main(
         return cmdBuild(rest, out);
       case "parse":
         return cmdParse(rest, out);
+      case "slug":
+        return cmdSlug(rest, out);
       case "due":
         return await cmdDue(rest, out, err);
       case "worklist":
@@ -1162,7 +1180,7 @@ export async function main(
         return EXIT.OK;
       default:
         err(usage());
-        err(`gh: unknown command '${cmd ?? ""}' — comment | issue | header | build | parse | due | worklist | watch | status | pr-check | profile | session`);
+        err(`gh: unknown command '${cmd ?? ""}' — comment | issue | header | build | parse | slug | due | worklist | watch | status | pr-check | profile | session`);
         return EXIT.USAGE;
     }
   } catch (e: any) {
