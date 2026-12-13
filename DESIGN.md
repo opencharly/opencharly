@@ -678,7 +678,7 @@ deployment provides it, and the agent runs without it otherwise.
 |---|---|
 | `env` | environment variables, each `{value}` |
 | `parameter` | parameters, each `{value}` |
-| `endpoint` | served endpoints, each `{port, transport, protocol, path, host}` |
+| `endpoint` | served endpoints, each `{port, transport, protocol, path, host, listen}` |
 | `network` | networks it provides |
 | `kind` | kind words (a plugin manifest) |
 | `verb` | verb words (a plugin manifest) |
@@ -722,6 +722,7 @@ The type decides, never the author:
 | D-CAP-6 | The needs and uses of a deployment are the union of those of the deployment, its box and all their candies, and the host needs its inner nodes derive (D-NEST-7). Where one of them needs what another uses, the deployment needs it. |
 | D-CAP-7 | A capability says what a node is given, never where it runs: no capability type names a kind of deployment or a nesting of one. A deployment inside another is expressed by tree position alone (D-NEST-1), and the host capabilities it requires of its parent are derived from it (D-NEST-7). |
 | D-CAP-8 | An endpoint's address is its port, transport, protocol, host and path together. Several endpoints may share a port and transport, told apart by their `path` or `host` — a server that answers `/hello` and `/api` on one port provides two endpoints — and two endpoints of one stack never share a whole address (D-VAL-15). A check reaches a provided endpoint by its name (D-VERB-8), never by restating its address. |
+| D-CAP-9 | A provided `endpoint` whose server listens only on its guest's loopback says `listen: loopback`, and the realized deployment relays it to the guest's interface on the same port and transport. Without it the server listens on the interface itself, and nothing is relayed. A candy never carries the relay as a field of its own. |
 
 ## 9. Host capabilities
 
