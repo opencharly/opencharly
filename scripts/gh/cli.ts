@@ -1198,5 +1198,7 @@ export async function main(
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href) {
-  main(process.argv.slice(2)).then((code) => process.exit(code));
+  // A pipe takes its output asynchronously, and process.exit drops what it has not taken: both
+  // streams drain first, so a reader gets every byte under the command's own exit code.
+  main(process.argv.slice(2)).then((code) => process.stdout.write("", () => process.stderr.write("", () => process.exit(code))));
 }
