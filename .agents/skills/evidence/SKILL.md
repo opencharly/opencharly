@@ -46,7 +46,11 @@ Every rule below asks one question: **what exactly did I measure, and is it the 
    count, what was counted, in which scope, with which pattern; `rg -c` gives the count and
    the scope, and two counts can differ and both be right when they count different things.
 
-5. **An instrument must be able to fail.** Before trusting a zero, prove the instrument finds
+5. **An instrument must be able to fail.** A control proves that only when it fails EVERY time,
+   by construction: a mutation caught only when timing falls right (a reader's speed, load, the
+   order two processes run) is no control, and a single red run does not show which it is.
+   Make the failure certain — hand over the bytes late, order the events in the fixture — never
+   wait or run again. Before trusting a zero, prove the instrument finds
    the thing where it exists: a check that examined nothing has not passed, and a probe that
    could not run proves no absence. Nor may it fire on a state it did not observe: a per-run
    file is emptied before the run, so a file left by an earlier run cannot fail a clean one.
