@@ -81,11 +81,12 @@ and stop, never retry it there.
 ## HOP (AGENTS.md, "HOP")
 
 Every message on an issue or a pull request is a HOP message (HOP.md), posted only with
-`node scripts/gh/cli.ts comment <VERB> <item> [--to <slug>…]`, which writes its header — `From:`,
-one `To:` per addressee, `Harness:`, `Session:`, `Model:`, `Confidence:` — and refuses a message
-HOP would ignore. A description you author ends with the trailer block
-(`node scripts/gh/cli.ts header --trailers --confidence "<tier>"`); a commit carries the same
-trailers, written by the `commit-msg` hook from your `Confidence:`. The pi branch in
+`node scripts/gh/cli.ts comment <VERB> <item> [argument] [--to <slug>…]`, which writes its header
+(`From:`, then `To:` and `Head:` where the verb takes them) and its footer (`Harness:`, `Session:`,
+`Model:`, `Confidence:`), and refuses a message HOP would ignore. A description you author is an
+`ISSUE` or `PR` message built by `node scripts/gh/cli.ts build <PR|ISSUE> --body-file <f>`, which
+ends it with the trailer block; a commit carries the same trailers, written by the `commit-msg`
+hook from your `Confidence:`. The pi branch in
 `scripts/gh/lib/hop.ts` reads `PI_SESSION_ID`/`PI_MODEL`, and the worker wrapper also sets
 `COORD_AGENT`/`COORD_PARENT`/`COORD_HARNESS`/`COORD_SESSION`. Answer every `ASK`, `BLOCK` and
 `RELEASE` addressed to you, and post nothing else unasked — no acknowledgements, no progress.
