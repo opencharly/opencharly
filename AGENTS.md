@@ -562,7 +562,7 @@ reader (GUIDANCE.md, *Who judges a page*). Every section has a row here.
 | The ground-truth rules C1–C12 | C1–C12 | `charly task verify`; the commit and push hooks (C12); `scripts/check-code-rules.mjs` in the commit hook (C5: every Go `time.Sleep` in `charly`, `sdk` and `spec` is one of DESIGN's declared readiness waits, D-CODE-1) |
 | HOP | L3 | `node scripts/gh/cli.ts comment` (it refuses a message HOP would ignore); `scripts/check-hop.mjs` (HOP.cue, HOP.md's examples and the implementation agree) |
 | Watch | — | the stop control (`node scripts/gh/cli.ts due --check`) |
-| The change chain | C3, C6, C11 | `charly task toolchain` (the toolchain census); the design gates (`charly task design-check`) |
+| The change chain | C3, C6, C11 | `charly task toolchain` (the toolchain census); `charly task pins-touched` (D-REF-10); the design gates (`charly task design-check`) |
 | Commit, push, land | L1, L2, C11, C12 | the commit and push hooks; the org ruleset; `node scripts/gh/cli.ts pr-check` (the description's decidable facts, vetted against `HOP.cue`) |
 | Before every update push: read everything, fix everything | C1 | the push gate (`node scripts/gh/cli.ts due`: an unanswered `ASK`, `BLOCK` or `RELEASE` holds the push) |
 | When the gate cannot judge its own repair | — | the keeper sign-off on the gate PR; the repo-scoped `CHARLY_VERSION` bootstrap and its removal; `workflow-checks` (the ensure-charly control); the `config-load`/`engine-build`/`incomplete-bundle` INFRA classes |
@@ -865,7 +865,7 @@ fully solved, fully upstreamed, [closed out](#close-out).
   place. *Detail:* `/charly-internals:umbrella`.
 
 - **U3 — Pins follow their branch.** A pin tracks the branch its `.gitmodules` entry declares; a
-  moved pin behind it is a failure. *(C12, C11)* **When:** you catch up the umbrella, or a pin must
+  touched pin behind it is a failure. *(C12, C11)* **When:** you catch up the umbrella, or a pin must
   move. **Do:** advance pins only with `./charly/bin/charly task ff` plus a PR, never with a
   hand-pin or a branch checkout. `ff` fast-forwards the pins in its SCOPE: an EMPTY scope moves every
   pin this repo declares (the LOCAL SYNC, never a pull request); a comma-separated scope moves only
@@ -879,10 +879,10 @@ fully solved, fully upstreamed, [closed out](#close-out).
   to absorb them. A pin is never left out of a pass because a gate fails at its tip (*Forward-only
   toolchains and dependencies*). The `distro-*` paths are EDGES that equal `charly`'s own `box/*` gitlink, so
   `charly` advances first; a pin pass runs ff → init → verify with no other git command in that
-  worktree. **Done when:** every pin the PR MOVES is at the tip its intent names; `charly task verify` FAILS
-  on a pin the change MOVED that is behind and REPORTS one it did not move (the org moving on during
-  a gate is the next pin fast-forward's job), and no tag decides a pin's currency. *Detail:*
-  `/charly-internals:umbrella`.
+  worktree. **Done when:** every pin the change touches is current as of its head commit (D-REF-10: a
+  moved submodule pin touches every submodule pin), which `charly task verify` checks through
+  `charly task pins-touched`; a pin no change touches is reported by `MODE=currency`; and no tag
+  decides a submodule pin's currency. *Detail:* `/charly-internals:umbrella`.
 
 - **U4 — Read the subrepo's rulebook first.** *(C0)* **When:** before acting in a subrepo. **Do:**
   read its `AGENTS.md` if it has one: it adds that repo's own rules on top of the org-wide rulebook. A subrepo
