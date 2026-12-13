@@ -11,7 +11,7 @@ import { spawnSync } from "node:child_process";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { hasSection, issueState, parseTrailerBlock, REQUIRED_FIELDS, trailerProblems, unansweredBlocks, type Post } from "./hop.ts";
+import { hasSection, issueState, parseMessage, parseTrailerBlock, REQUIRED_FIELDS, trailerProblems, unansweredBlocks, type Post } from "./hop.ts";
 
 /** One changed file of the diff. */
 export interface DiffFile {
@@ -39,7 +39,7 @@ export interface PrFacts {
   lines: Record<string, string[]>;
   /** The pull request's subject: its title, or the subject an author names before the first push. */
   title: string;
-  /** HOP.cue's `prFooter`: the last line before the trailer block. */
+  /** HOP.cue's `prFooter`: the HOP notice, the last line before the trailer block. */
   footer: string;
   /** HOP.cue's `breakingChange`: the line a `!` subject's description carries, under its heading. */
   breaking: { heading: string; prefix: string };
@@ -302,10 +302,12 @@ export function prProblems(f: PrFacts, vet: Vet): string[] {
     out.push(...codeRowProblems(map, f.files));
   }
 
+  const desc = parseMessage(f.body, { as: "description" });
+  if (desc?.verb !== "PR") out.push("L1: the description is not a PR message: it opens with `## PR`, a blank line and `From:`, and ends with its trailer block (HOP.md section 2)");
   const t = parseTrailerBlock(f.body);
   if (!t) out.push("L1: the description does not end with a trailer block");
   else {
-    if (footerLine(f.body) !== f.footer) out.push(`L1: the line before the trailer block is not HOP's footer line '${f.footer}'`);
+    if (footerLine(f.body) !== f.footer) out.push(`L1: the line before the trailer block is not HOP's notice '${f.footer}'`);
     out.push(...trailerProblems(t).map((p) => `L1: ${p}`));
     for (const k of REQUIRED_FIELDS) if (!(k in t)) out.push(`L1: the trailer block has no ${k}:`);
     const tier = t.Confidence ?? "";

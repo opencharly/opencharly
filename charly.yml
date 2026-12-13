@@ -820,7 +820,7 @@ verify:
       - check: the agent-progress monitor+control plugin — static (no .sh), the classifier (RCA regression), and a read-only store
         command: node scripts/check-agent-progress.mjs
         context: [runtime]
-      - check: OpenCode's HOP binding — it runs the shared CLI in process, its four tools, a HOP slug, and the handlers against a local GitHub
+      - check: OpenCode's HOP binding — it runs the shared CLI in process, its five tools, a HOP slug, and the handlers against a local GitHub
         command: node scripts/check-opencode-hop.mjs
         context: [runtime]
       - check: the OpenCode HOP gate discriminates — each mutation of the binding turns it RED

@@ -13,8 +13,31 @@ import type { Item } from "./watch.ts";
 
 // --- vocabulary (HOP.md sections 1-3; equal to HOP.cue) -----------------------------------
 
-export const VERBS = ["RCA", "SPIKE", "PLAN", "CLAIM", "RELEASE", "DONE", "PASS", "BLOCK", "ASK", "ANSWER"] as const;
+export const VERBS = ["RCA", "SPIKE", "PLAN", "CLAIM", "RELEASE", "DONE", "PASS", "BLOCK", "ASK", "ANSWER", "ISSUE", "PR"] as const;
 export type Verb = (typeof VERBS)[number];
+
+/** A description's verbs (section 2): a comment's verb is one of the other ten. */
+export const DESCRIPTION_VERBS: readonly Verb[] = ["ISSUE", "PR"];
+
+/**
+ * Where each verb carries `To:` and `Head:` (section 2's table): the least and most `To:`
+ * lines, and `Head:` as "must", "pr" (MAY on a pull request's thread, none elsewhere) or "none".
+ * A `takeover` ASK has exactly one `To:`.
+ */
+export const ROUTING: Record<Verb, { to: [number, number]; head: "must" | "pr" | "none" }> = {
+  RCA: { to: [0, 0], head: "pr" },
+  SPIKE: { to: [0, 0], head: "none" },
+  PLAN: { to: [0, 0], head: "none" },
+  CLAIM: { to: [0, 1], head: "none" },
+  RELEASE: { to: [0, 1], head: "none" },
+  DONE: { to: [0, 0], head: "none" },
+  PASS: { to: [1, 1], head: "must" },
+  BLOCK: { to: [1, 1], head: "must" },
+  ASK: { to: [1, Infinity], head: "pr" },
+  ANSWER: { to: [1, 1], head: "pr" },
+  ISSUE: { to: [0, 0], head: "none" },
+  PR: { to: [0, 0], head: "none" },
+};
 
 export const TIERS = [
   "fully tested and validated",
@@ -24,8 +47,8 @@ export const TIERS = [
   "theoretical suggestion",
 ] as const;
 
-/** The optional header fields, in HOP.md section 2's order. */
-export const FIELDS = ["Harness", "Session", "Parent", "Model", "Confidence", "Head"] as const;
+/** The footer fields, in HOP.md section 2's order. */
+export const FIELDS = ["Harness", "Session", "Parent", "Model", "Confidence"] as const;
 export type Field = (typeof FIELDS)[number];
 
 /** charly's profile (AGENTS.md, "HOP"; HOP.cue `profile`). */
@@ -34,8 +57,23 @@ export const REQUIRED_FIELDS: readonly Field[] = ["Harness", "Session", "Model",
 export const VALIDATOR = "pr-validator";
 export const KEEPER = "keeper";
 
+/** The templates' placeholder sender (section 12): a description still carrying it is not a HOP message. */
+export const PLACEHOLDER_SLUG = "your-slug";
+
 const SLUG = /^[a-z][a-z0-9]*(-[a-z0-9]+)*$/;
 const COMMIT = /^([0-9a-f]{40}|[0-9a-f]{64})$/;
+/** A takeover time: a minute in UTC (section 2). */
+const UTC = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}Z$/;
+
+/** A takeover time as Unix seconds, or NaN when it is not one. */
+export function utcEpoch(v: string): number {
+  return UTC.test(v) ? Date.parse(v) / 1000 : NaN;
+}
+
+/** Unix seconds as a takeover time: the first whole minute at or after it. */
+export function utcMinute(epoch: number): string {
+  return new Date(Math.ceil(epoch / 60) * 60 * 1000).toISOString().slice(0, 16) + "Z";
+}
 
 export function isSlug(v: unknown): v is string {
   return typeof v === "string" && SLUG.test(v);
@@ -51,15 +89,19 @@ export function isVerb(v: unknown): v is Verb {
 
 export interface Message {
   verb: Verb;
+  /** A SPIKE's argument. */
+  stance?: "supports" | "refutes";
+  /** A takeover ASK's argument: the UTC minute (section 8). */
+  takeover?: string;
   from: string;
   to: string[];
+  head?: string;
+  body: string;
   harness?: string;
   session?: string;
   parent?: string;
   model?: string;
   confidence?: string;
-  head?: string;
-  body: string;
 }
 
 const KEY: Record<Field, keyof Message> = {
@@ -68,81 +110,202 @@ const KEY: Record<Field, keyof Message> = {
   Parent: "parent",
   Model: "model",
   Confidence: "confidence",
-  Head: "head",
 };
 
 function fieldValueOk(f: Field, v: string): boolean {
   if (v === "") return false;
   if (f === "Parent") return isSlug(v);
   if (f === "Confidence") return isTier(v);
-  if (f === "Head") return COMMIT.test(v);
   return true;
 }
 
+/** Where a text is read: as a comment or a description, on an issue's or a pull request's thread. */
+export interface Place {
+  as?: "comment" | "description";
+  on?: "issue" | "pr";
+}
+
+/** Split a text's lines at its last paragraph (section 2: a run of non-blank lines). */
+export function lastParagraph(lines: string[]): { rest: string[]; last: string[] } {
+  let end = lines.length;
+  while (end > 0 && lines[end - 1].trim() === "") end--;
+  let start = end;
+  while (start > 0 && lines[start - 1].trim() !== "") start--;
+  return { rest: lines.slice(0, start), last: lines.slice(start, end) };
+}
+
+const FOOTER_START = /^(Harness|Session|Parent|Model|Confidence): /;
+
+/** The footer lines as `[name, value]`, or null when they break section 2's footer form. */
+function footerFields(last: string[], m: Message): Array<[string, string]> | null {
+  const description = DESCRIPTION_VERBS.includes(m.verb);
+  const out: Array<[string, string]> = [];
+  let i = 0;
+  if (description) {
+    if (last[0] !== `From: ${m.from}`) return null;
+    i = 1;
+  }
+  let rank = -1;
+  for (; i < last.length; i++) {
+    const f = /^([A-Za-z-]+): (.*)$/.exec(last[i]);
+    if (!f) return null;
+    const at = (FIELDS as readonly string[]).indexOf(f[1]);
+    if (at === -1) break;
+    if (at <= rank || !fieldValueOk(f[1] as Field, f[2])) return null;
+    rank = at;
+    out.push([f[1], f[2]]);
+  }
+  if (description) {
+    const fields = Object.fromEntries(out);
+    const derived = fields.Harness && fields.Model ? assistedBy(fields.Harness, fields.Model) : "";
+    const line = i < last.length ? /^Assisted-by: (.+)$/.exec(last[i]) : null;
+    if (derived ? line?.[1] !== derived : line) return null;
+    if (line) i++;
+  }
+  return i === last.length ? out : null;
+}
+
 /**
- * Parse one comment as a HOP message, or null when it does not match the grammar — HOP
- * ignores such a comment (section 2). Only line endings are normalised.
+ * Parse one comment or description as a HOP message, or null when it is not one (section 2):
+ * its grammar, its argument, its `To:` and `Head:` for its verb (and, when `place` says where
+ * it is read, for that thread and kind), and its footer. Only line endings are normalised.
  */
-export function parseMessage(text: string): Message | null {
-  const lines = String(text ?? "").replace(/\r\n?/g, "\n").split("\n");
-  const m = /^## ([A-Z]+)$/.exec(lines[0] ?? "");
-  if (!m || !isVerb(m[1]) || lines[1] !== "") return null;
-  const msg: Message = { verb: m[1], from: "", to: [], body: "" };
+export function parseMessage(text: string, place: Place = {}): Message | null {
+  const lines = String(text ?? "").replace(/\r\n?/g, "\n").replace(/\n?$/, "\n").split("\n");
+  lines.pop();
+  const v = /^## ([A-Z]+)(?: (.+))?$/.exec(lines[0] ?? "");
+  if (!v || !isVerb(v[1]) || lines[1] !== "") return null;
+  const msg: Message = { verb: v[1], from: "", to: [], body: "" };
+  const description = DESCRIPTION_VERBS.includes(msg.verb);
+  if (place.as && (place.as === "description") !== description) return null;
+  const arg = v[2];
+  if (msg.verb === "SPIKE") {
+    if (arg !== "supports" && arg !== "refutes") return null;
+    msg.stance = arg;
+  } else if (msg.verb === "ASK" && arg !== undefined) {
+    const t = /^takeover (.+)$/.exec(arg);
+    if (!t || !UTC.test(t[1])) return null;
+    msg.takeover = t[1];
+  } else if (arg !== undefined) return null;
+
   let i = 2;
   const from = /^From: (.+)$/.exec(lines[i] ?? "");
   if (!from || !isSlug(from[1])) return null;
   msg.from = from[1];
-  i++;
-  for (; i < lines.length; i++) {
+  if (place.as === "description" && msg.from === PLACEHOLDER_SLUG) return null;
+  for (i++; i < lines.length; i++) {
     const to = /^To: (.+)$/.exec(lines[i]);
     if (!to) break;
     if (!isSlug(to[1])) return null;
     msg.to.push(to[1]);
   }
-  const seen = new Set<Field>();
-  for (; i < lines.length && lines[i] !== ""; i++) {
-    const f = /^([A-Z][a-z]+): (.*)$/.exec(lines[i]);
-    if (!f || !(FIELDS as readonly string[]).includes(f[1])) return null;
-    const field = f[1] as Field;
-    if (seen.has(field) || !fieldValueOk(field, f[2])) return null;
-    seen.add(field);
-    (msg as any)[KEY[field]] = f[2];
+  const head = /^Head: (.+)$/.exec(lines[i] ?? "");
+  if (head) {
+    if (!COMMIT.test(head[1])) return null;
+    msg.head = head[1];
+    i++;
   }
-  if (i < lines.length) msg.body = lines.slice(i + 1).join("\n").replace(/\s+$/, "");
+  if (i < lines.length && lines[i] !== "") return null;
+  if (routingProblems(msg, place.on).length) return null;
+
+  const after = lines.slice(i + 1);
+  const { rest, last } = lastParagraph(after);
+  const opens = last.length > 0 && (FOOTER_START.test(last[0]) || (description && /^From: /.test(last[0])));
+  let bodyLines = after;
+  if (opens) {
+    const fields = footerFields(last, msg);
+    if (!fields) return null;
+    for (const [k, val] of fields) (msg as any)[KEY[k as Field]] = val;
+    bodyLines = rest;
+  }
+  msg.body = bodyLines.join("\n").replace(/\s+$/, "");
   return msg;
 }
 
-/** Write a message in the one form section 2 gives. */
-export function buildMessage(m: Message): string {
-  const head = [`## ${m.verb}`, "", `From: ${m.from}`, ...m.to.map((t) => `To: ${t}`)];
-  for (const f of FIELDS) {
-    const v = m[KEY[f]];
-    if (typeof v === "string" && v !== "") head.push(`${f}: ${v}`);
-  }
-  const body = m.body.replace(/\s+$/, "");
-  return body ? `${head.join("\n")}\n\n${body}\n` : `${head.join("\n")}\n`;
+/** A verb with its article, as the problems name it. */
+function aVerb(v: Verb): string {
+  return `${["ASK", "ANSWER", "ISSUE", "RCA"].includes(v) ? "an" : "a"} ${v}`;
 }
 
-/** What a message lacks before it may be posted: section 2's rules plus charly's required fields. */
-export function messageProblems(m: Message, required: readonly Field[] = REQUIRED_FIELDS): string[] {
+/** What breaks section 2's `To:` and `Head:` table for this message, on the thread named. */
+function routingProblems(m: Message, on?: "issue" | "pr"): string[] {
+  const out: string[] = [];
+  const r = ROUTING[m.verb];
+  const [lo, hi] = m.takeover ? [1, 1] : r.to;
+  if (m.to.length < lo || m.to.length > hi) {
+    const want = hi === 0 ? "no To:" : lo === hi ? `exactly ${lo} To:` : hi === Infinity ? `at least ${lo} To:` : `at most ${hi} To:`;
+    out.push(`${aVerb(m.verb)}${m.takeover ? " with takeover" : ""} carries ${want} (section 2), not ${m.to.length}`);
+  }
+  if (r.head === "must" && !m.head) out.push(`${aVerb(m.verb)} needs Head: (section 2)`);
+  if (r.head === "none" && m.head) out.push(`${aVerb(m.verb)} carries no Head: (section 2)`);
+  if (r.head === "pr" && m.head && on === "issue") out.push(`Head: belongs only on a pull request's thread (section 2)`);
+  return out;
+}
+
+/**
+ * Write a message in section 2's one form: the verb line with its argument, the header, the
+ * body, the footer. A description's footer is its trailer block.
+ */
+export function buildMessage(m: Message): string {
+  const argument = m.verb === "SPIKE" ? m.stance : m.takeover ? `takeover ${m.takeover}` : undefined;
+  const header = [`## ${m.verb}${argument ? ` ${argument}` : ""}`, "", `From: ${m.from}`, ...m.to.map((t) => `To: ${t}`)];
+  if (m.head) header.push(`Head: ${m.head}`);
+  const footer: string[] = [];
+  for (const f of FIELDS) {
+    const val = m[KEY[f]];
+    if (typeof val === "string" && val !== "") footer.push(`${f}: ${val}`);
+  }
+  if (DESCRIPTION_VERBS.includes(m.verb) && footer.length) {
+    footer.unshift(`From: ${m.from}`);
+    if (m.harness && m.model) footer.push(`Assisted-by: ${assistedBy(m.harness, m.model)}`);
+  }
+  const parts = [header.join("\n"), m.body.replace(/\s+$/, ""), footer.join("\n")];
+  return parts.filter((p) => p !== "").join("\n\n") + "\n";
+}
+
+/**
+ * What a message lacks before it may be written, on the thread named: section 2's form, the
+ * deployment's required footer fields, and, for a takeover ASK, a time Time after `nowEpoch`
+ * at the earliest (section 8).
+ */
+export function messageProblems(m: Message, required: readonly Field[] = REQUIRED_FIELDS, nowEpoch?: number, tMin = REPLY_MINUTES, on?: "issue" | "pr"): string[] {
   const out: string[] = [];
   if (!isSlug(m.from)) out.push(`From: '${m.from}' is not a slug`);
   for (const t of m.to) if (!isSlug(t)) out.push(`To: '${t}' is not a slug`);
-  if (m.verb === "ASK" && m.to.length === 0) out.push("an ASK needs at least one To:");
-  if (m.verb === "ANSWER" && m.to.length === 0) out.push("an ANSWER needs the To: it replies to");
-  if ((m.verb === "PASS" || m.verb === "BLOCK") && (m.to.length !== 1 || !m.head)) {
-    out.push(`a ${m.verb} needs exactly one To: (the author) and Head:`);
+  if (m.head !== undefined && !COMMIT.test(m.head)) out.push(`Head: '${m.head}' is not a commit id`);
+  if (m.verb === "SPIKE" && m.stance !== "supports" && m.stance !== "refutes") out.push("a SPIKE's verb line says supports or refutes (section 2)");
+  if (m.verb !== "SPIKE" && m.stance) out.push(`only a SPIKE carries supports or refutes, not ${aVerb(m.verb)}`);
+  if (m.takeover !== undefined) {
+    if (m.verb !== "ASK") out.push(`only an ASK carries takeover, not ${aVerb(m.verb)}`);
+    else if (!UTC.test(m.takeover)) out.push(`takeover '${m.takeover}' is not a UTC minute (YYYY-MM-DDTHH:MMZ)`);
+    else if (nowEpoch !== undefined && utcEpoch(m.takeover) < nowEpoch + tMin * 60) {
+      out.push(`takeover ${m.takeover} is earlier than Time from now (${utcMinute(nowEpoch + tMin * 60)}), so it leads to no takeover (section 8)`);
+    }
   }
+  out.push(...routingProblems(m, on));
   for (const f of FIELDS) {
-    const v = m[KEY[f]];
-    if (typeof v === "string" && !fieldValueOk(f, v)) out.push(`${f}: '${v}' is not valid`);
+    const val = m[KEY[f]];
+    if (typeof val === "string" && !fieldValueOk(f, val)) out.push(`${f}: '${val}' is not valid`);
   }
   for (const f of required) if (!m[KEY[f]]) out.push(`${f}: is required here`);
-  if (m.verb === "SPIKE" && !/^(Supports|Refutes)\b/.test(firstBodyLine(m))) {
-    out.push("a SPIKE's first line begins with Supports or Refutes and names the RCA it tests (section 3)");
+  if (out.length === 0 && !sameMessage(parseMessage(buildMessage(m)), normalised(m))) {
+    out.push("the message does not round-trip through the grammar (section 2)");
   }
-  if (parseMessage(buildMessage(m)) === null) out.push("the message does not round-trip through the grammar");
   return out;
+}
+
+/** A message as `parseMessage` returns it: unset fields absent, the body trimmed at its end. */
+export function normalised(m: Message): Message {
+  const out = Object.fromEntries(Object.entries(m).filter(([, v]) => v !== undefined && v !== "")) as unknown as Message;
+  out.to = m.to;
+  out.body = m.body.replace(/\s+$/, "");
+  return out;
+}
+
+/** Whether two messages carry the same fields, whatever their key order. */
+export function sameMessage(a: Message | null, b: Message | null): boolean {
+  const key = (m: Message | null) => (m ? JSON.stringify(Object.entries(m).sort(([x], [y]) => x.localeCompare(y))) : "null");
+  return key(a) === key(b);
 }
 
 /** The first non-empty line of a text, trimmed. */
@@ -276,18 +439,25 @@ export function parseConf(text: string): Record<string, string> {
   return out;
 }
 
-/** A message from this identity: its header fields filled from it. */
-export function messageFrom(id: Identity, verb: Verb, body: string, opts: { to?: string[]; head?: string } = {}): Message {
+/** A message from this identity: its `From:` and footer filled from it. */
+export function messageFrom(
+  id: Identity,
+  verb: Verb,
+  body: string,
+  opts: { to?: string[]; head?: string; stance?: "supports" | "refutes"; takeover?: string } = {},
+): Message {
   return {
     verb,
+    stance: opts.stance,
     from: id.agent,
     to: opts.to ?? [],
+    head: opts.head || undefined,
+    takeover: opts.takeover || undefined,
     harness: id.harness || undefined,
     session: id.session || undefined,
     parent: id.parent || undefined,
     model: id.model || undefined,
     confidence: id.confidence || undefined,
-    head: opts.head || undefined,
     body,
   };
 }
@@ -337,10 +507,9 @@ const TRAILER_LINE = /^([A-Za-z][A-Za-z0-9-]*): (.+)$/;
  * of it is a `Key: value` trailer (a `---` line is part of the message, never a divider).
  */
 export function parseTrailerBlock(text: string): Record<string, string> | null {
-  const paras = String(text ?? "").replace(/\r\n?/g, "\n").replace(/\s+$/, "").split(/\n\s*\n/);
-  const last = paras[paras.length - 1] ?? "";
+  const { last } = lastParagraph(String(text ?? "").replace(/\r\n?/g, "\n").split("\n"));
   const out: Record<string, string> = {};
-  for (const line of last.split("\n")) {
+  for (const line of last) {
     const m = TRAILER_LINE.exec(line);
     if (!m) return null;
     out[m[1]] = m[2];
@@ -378,8 +547,9 @@ export interface Post {
   msg: Message | null;
 }
 
-export function toPosts(comments: Array<{ id: string; createdEpoch: number; login: string; body: string }>): Post[] {
-  return comments.map((c) => ({ id: c.id, at: c.createdEpoch, login: c.login, msg: parseMessage(c.body) }));
+/** A thread's comments as posts, each read as a comment on that thread (section 2). */
+export function toPosts(comments: Array<{ id: string; createdEpoch: number; login: string; body: string }>, on?: "issue" | "pr"): Post[] {
+  return comments.map((c) => ({ id: c.id, at: c.createdEpoch, login: c.login, msg: parseMessage(c.body, { as: "comment", on }) }));
 }
 
 /** The template placeholders a filer leaves when a section has nothing in it yet. */
@@ -406,9 +576,8 @@ export function hasSection(description: string, heading: string): boolean {
 }
 
 /**
- * Whether a spike supports its RCA (section 3, rule 2): its first line begins with `Supports`.
- * The same test reads a `SPIKE` message's body and the description's Spike section, which
- * section 12 treats like a `SPIKE` from the filer.
+ * Whether the description's Spike section supports the RCA (section 12): its first line
+ * begins with `Supports`. A `SPIKE` message says so on its verb line.
  */
 export function spikeSupports(text: string): boolean {
   return /^Supports\b/.test(firstLine(text));
@@ -432,27 +601,21 @@ export interface IssueState {
   hasRca: boolean;
   hasSpike: boolean;
   done: Post | null;
+  /** The takeover ASKs that may still lead to a takeover of the current owner (section 8). */
+  takeovers: Takeover[];
   rulings: Ruling[];
+}
+
+/** A `takeover` ASK that may lead to a takeover: its asker and its stated time, in Unix seconds. */
+export interface Takeover {
+  post: Post;
+  asker: string;
+  at: number;
 }
 
 /** Whether `from` sent a message `To:` `to` strictly after `since`. */
 function answeredSince(posts: Post[], from: string, to: string, since: number, before: number): boolean {
   return posts.some((p) => p.msg && p.at > since && p.at <= before && p.msg.from === from && (p.msg.to.includes(to) || p.msg.verb === "RELEASE"));
-}
-
-/**
- * The quiet-owner test (section 8): an ASK To: the owner, unanswered by it since, at least T
- * old when the claimer posted it and 2T when another agent did. Returns the ASK, or null.
- */
-export function quietOwnerAsk(posts: Post[], owner: string, claimer: string, at: number, tMin = REPLY_MINUTES): Post | null {
-  const t = tMin * 60;
-  for (const p of posts) {
-    if (!p.msg || p.msg.verb !== "ASK" || p.at > at || !p.msg.to.includes(owner)) continue;
-    if (answeredSince(posts, owner, p.msg.from, p.at, at)) continue;
-    const age = at - p.at;
-    if (age >= (p.msg.from === claimer ? t : 2 * t)) return p;
-  }
-  return null;
 }
 
 /**
@@ -470,6 +633,7 @@ export function issueState(description: string, posts: Post[], tMin = REPLY_MINU
     hasRca: hasSection(description, "## Root cause analysis"),
     hasSpike: spikeSupports(sectionText(description, "## Spike")),
     done: null,
+    takeovers: [],
     rulings: [],
   };
   const rule = (post: Post, valid: boolean, why: string) => st.rulings.push({ post, valid, why });
@@ -482,7 +646,7 @@ export function issueState(description: string, posts: Post[], tMin = REPLY_MINU
         st.hasRca = true;
         break;
       case "SPIKE":
-        if (st.hasRca && spikeSupports(m.body)) st.hasSpike = true;
+        if (st.hasRca && m.stance === "supports") st.hasSpike = true;
         break;
       case "PLAN":
         if (!st.hasRca || !st.hasSpike) rule(p, false, "no RCA and supporting SPIKE before it");
@@ -502,20 +666,19 @@ export function issueState(description: string, posts: Post[], tMin = REPLY_MINU
           rule(p, false, "a repeat of the owner's own claim");
           break;
         }
-        if (st.owner) {
-          const ask = quietOwnerAsk(posts, st.owner, m.from, p.at, tMin);
-          if (!ask) {
-            rule(p, false, `owned by ${st.owner}, with no unanswered ASK old enough`);
-            break;
-          }
-        } else if (st.reservation && st.reservation.to !== m.from) {
-          rule(p, false, `reserved for ${st.reservation.to} until the RELEASE is T old`);
+        if (st.owner && !st.takeovers.some((k) => p.at >= k.at + (k.asker === m.from ? 0 : t))) {
+          rule(p, false, `owned by ${st.owner}, with no unanswered takeover ASK whose time has come`);
+          break;
+        }
+        if (!st.owner && st.reservation && st.reservation.to !== m.from) {
+          rule(p, false, `reserved for ${st.reservation.to} until the RELEASE is Time old`);
           break;
         }
         st.owner = m.from;
         st.ownerSince = p.at;
         st.reservation = null;
         st.done = null;
+        st.takeovers = [];
         rule(p, true, "the first valid CLAIM");
         break;
       }
@@ -525,6 +688,7 @@ export function issueState(description: string, posts: Post[], tMin = REPLY_MINU
           break;
         }
         st.owner = "";
+        st.takeovers = [];
         st.reservation = m.to.length ? { to: m.to[0], from: m.from, until: p.at + t } : null;
         rule(p, true, m.to.length ? `offered to ${m.to[0]}` : "released");
         break;
@@ -534,11 +698,19 @@ export function issueState(description: string, posts: Post[], tMin = REPLY_MINU
           break;
         }
         st.owner = "";
+        st.takeovers = [];
         st.done = p;
         rule(p, true, "done");
         break;
+      case "ASK":
+        // Section 8: a takeover ASK To: the current owner, stating a time at least Time after it.
+        if (m.takeover && st.owner && m.to[0] === st.owner && m.from !== st.owner && utcEpoch(m.takeover) >= p.at + t) {
+          st.takeovers.push({ post: p, asker: m.from, at: utcEpoch(m.takeover) });
+        }
+        break;
       case "ANSWER":
         if (st.reservation && m.from === st.reservation.to && m.to.includes(st.reservation.from)) st.reservation = null;
+        if (m.from === st.owner) st.takeovers = st.takeovers.filter((k) => !m.to.includes(k.asker));
         break;
     }
   }
@@ -577,11 +749,11 @@ export interface Due {
 
 /**
  * Everything on one thread that needs `me`:
- *   ask             an ASK To: me I have not answered — due at T;
- *   release         a RELEASE To: me, still reserved — CLAIM or ANSWER within T;
+ *   ask             an ASK To: me I have not answered — due at Time;
+ *   release         a RELEASE To: me, still reserved — CLAIM or ANSWER within Time;
  *   block           a BLOCK To: me I have not answered;
- *   claimable       my unanswered ASK to an owner, whose §8 claim becomes valid at T (or 2T);
- *   reserved-lapsed my RELEASE To: an agent that neither claimed nor answered within T.
+ *   claimable       my takeover ASK to the owner, unanswered: my CLAIM is valid from its stated time (section 8);
+ *   reserved-lapsed my RELEASE To: an agent that neither claimed nor answered within Time.
  */
 export function duesOn(key: string, description: string, posts: Post[], me: string, nowEpoch: number, tMin = REPLY_MINUTES): Due[] {
   const t = tMin * 60;
@@ -596,11 +768,9 @@ export function duesOn(key: string, description: string, posts: Post[], me: stri
     if (m.verb === "BLOCK" && m.to.includes(me) && !answeredSince(posts, me, m.from, p.at, Infinity)) {
       out.push({ kind: "block", key, post: p, at: p.at, what: `BLOCK from ${m.from} at ${m.head ?? "?"}` });
     }
-    if (m.verb === "ASK" && m.from === me && st.owner && m.to.includes(st.owner) && st.owner !== me) {
-      if (!answeredSince(posts, st.owner, me, p.at, Infinity)) {
-        out.push({ kind: "claimable", key, post: p, at: p.at + t, what: `${st.owner} has not answered: a CLAIM is valid from T` });
-      }
-    }
+  }
+  for (const k of st.takeovers) {
+    if (k.asker === me) out.push({ kind: "claimable", key, post: k.post, at: k.at, what: `${st.owner} has not answered: a CLAIM is valid from ${utcMinute(k.at)}` });
   }
   if (st.reservation) {
     const r = st.reservation;
@@ -620,8 +790,7 @@ export function workClass(description: string, posts: Post[], landed: boolean, n
   const st = issueState(description, posts, tMin);
   if (landed && !st.done) return "done-missing";
   if (st.owner) {
-    const asked = posts.find((p) => p.msg?.verb === "ASK" && p.msg.to.includes(st.owner) && quietOwnerAsk(posts, st.owner, p.msg.from, nowEpoch, tMin) === p);
-    return asked ? "quiet-owner" : "claimed";
+    return st.takeovers.some((k) => nowEpoch >= k.at) ? "quiet-owner" : "claimed";
   }
   if (st.reservation && nowEpoch <= st.reservation.until) return "reserved";
   if (!st.hasRca) return "needs-rca";

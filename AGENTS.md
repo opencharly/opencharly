@@ -124,7 +124,7 @@ ID (K1–K8) that every other text cites:
   configuration, a credential, a quota, an org variable, a landing that stalls a second time on a
   new head;
 - **K7 — A live claim.** You would override another session's live claim outside HOP.md
-  section 8, or shorten T;
+  section 8, or shorten Time;
 - **K8 — A gate refusal.** A gate refuses an action the plan needs — a hook, a permission layer, a
   classifier, a safety check. Ask for the permission at once, naming the action, what refused it and
   why the plan needs it.
@@ -183,7 +183,7 @@ fixed at the source. *Detail:* `/charly-internals:marketplace`.
 |---|---|
 | Any task: the loop, the three states, asking the keeper, waiting, command hygiene, memory, a goal budget | `/charly-internals:session` |
 | Finding or filing an issue / issue labels / a label-combination work order or backlog batch | `/charly-internals:issues` |
-| Any HOP message — RCA, SPIKE, PLAN, CLAIM, RELEASE, DONE, ASK, ANSWER — on an issue or a pull request / a hand-over, a quiet owner, an approval / arming or re-arming the watcher / what is due / the header fields and the trailer block | `/charly-internals:coordination` |
+| Any HOP message — RCA, SPIKE, PLAN, CLAIM, RELEASE, DONE, ASK, ANSWER, and the ISSUE and PR descriptions — on an issue or a pull request / a hand-over, a quiet owner, an approval / arming or re-arming the watcher / what is due / the header, the footer and the trailer block | `/charly-internals:coordination` |
 | C1 — any unexpected failure, error, warning, anomaly, or doc-vs-reality divergence, before any remediation | `/charly-internals:root-cause-analyzer` |
 | An RCA has named a cause and a fix is about to be implemented / a spike round / a C2 exemption / a high-risk assumption (RDD) | `/charly-internals:spike` |
 | Adding or reshaping a field / shape / kind / verb / capability / mechanism / editing `DESIGN.md`, `DESIGN.cue` or `design/` / citing a `D-<AREA>-<n>` id / the C3 plan conformance pass / doubt about what the design requires / work that needs a feature DESIGN specifies and the code lacks / functionality DESIGN lacks / `charly task design-check` | `/charly-internals:design` |
@@ -345,7 +345,7 @@ list allows it.
 ## HOP
 
 *Enforces: C1, C12.* Every message on an issue or a pull request is a HOP message, and every agent
-signs what it writes with HOP's header fields: [`HOP.md`](HOP.md) is the protocol — the grammar,
+signs what it writes with HOP's footer: [`HOP.md`](HOP.md) is the protocol — the grammar,
 the verbs, the path of an issue and of a pull request, hand-over, the quiet owner, approvals,
 attribution and the templates — and this rule states only charly's values for it. *Detail:*
 `/charly-internals:coordination` (every message, the watcher, what is due), `/charly-internals:issues`
@@ -353,10 +353,10 @@ attribution and the templates — and this rule states only charly's values for 
 
 - **Charly's profile.** **When:** you post a message, file an issue, open a pull request or
   commit. **Do:** use these values:
-  - **T** is 60 minutes; the tracker is the org's GitHub issues and pull requests.
+  - **Time** is 60 minutes; the tracker is the org's GitHub issues and pull requests.
   - **Every message, description and commit** carries `Harness:`, `Session:`, `Model:` and
-    `Confidence:` (and `Parent:` for a sub-agent), written by `node scripts/gh/cli.ts comment`,
-    `issue` and `header` and by the `commit-msg` hook — never by hand. Pass `--agent` and
+    `Confidence:` (and `Parent:` for a sub-agent) in its footer, written by `node scripts/gh/cli.ts
+    comment`, `issue` and `build` and by the `commit-msg` hook — never by hand. Pass `--agent` and
     `--model` once: the session records them. `--model` is the model's maker and the model's
     name as the maker spells it, the maker's name written once (`Anthropic Claude Opus 5.5`,
     `DeepSeek V4.1 Flash`), never the router or service that served it, so one model has one
@@ -496,8 +496,8 @@ in place before the push.
 ### AI attribution (Fedora policy compliant)
 
 *Enforces: C8.* **When:** you author a commit, a description or a message. **Do:** sign it with
-HOP's header fields (HOP.md section 9): a message carries them as its header; a description and a
-commit end with them as a trailer block, whose `Assisted-by:` is DERIVED from `Harness:` and
+HOP's footer (HOP.md section 9): a message ends with its footer; a description and a
+commit end with the trailer block, whose `Assisted-by:` is DERIVED from `Harness:` and
 `Model:` — so every commit stays compliant with Fedora's AI-assisted contribution policy
 without anyone typing it. The `commit-msg` hook (`./charly/bin/charly task hooks` installs it in
 the umbrella and every module store) fills the block from the session's record and refuses a

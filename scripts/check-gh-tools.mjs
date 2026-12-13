@@ -122,14 +122,15 @@ if (argv.includes("--self-test")) {
     ["the arm wake ignores the event selection (#1434)", W, (s) => s.replace("const wants = (e: WatchEventName) => !opts.events || opts.events.has(e);", "const wants = (_e: WatchEventName) => true;")],
     ["a peer's BLOCK needs this session", W, (s) => s.replace("const authors = !opts.me || authoredBy(snap, opts.me);", "const authors = true;")],
     ["a new ASK never wakes", W, (s) => s.replace('if (d.kind === "ask" || d.kind === "release") return d;', "")],
-    ["a quiet owner's claim wakes before T", W, (s) => s.replace("if (d.at <= opts.nowEpoch) return d;", "return d;")],
+    ["a quiet owner's claim wakes before its stated time", W, (s) => s.replace("if (d.at <= opts.nowEpoch) return d;", "return d;")],
     // HOP's state machine and attribution
-    ["a CLAIM over a live owner counts", H, (s) => s.replace("if (st.owner) {\n          const ask = quietOwnerAsk(", "if (false) {\n          const ask = quietOwnerAsk(")],
-    ["a reservation is not honoured", H, (s) => s.replace("} else if (st.reservation && st.reservation.to !== m.from) {", "} else if (false) {")],
-    ["the 2T window is T for another agent", H, (s) => s.replace("if (age >= (p.msg.from === claimer ? t : 2 * t)) return p;", "if (age >= t) return p;")],
+    ["a CLAIM over a live owner counts", H, (s) => s.replace("if (st.owner && !st.takeovers.some(", "if (false && !st.takeovers.some(")],
+    ["a reservation is not honoured", H, (s) => s.replace("if (!st.owner && st.reservation && st.reservation.to !== m.from) {", "if (false) {")],
+    ["another agent claims at the stated time, not Time later", H, (s) => s.replace("p.at >= k.at + (k.asker === m.from ? 0 : t)", "p.at >= k.at")],
+    ["a takeover ASK states no time", H, (s) => s.replace("utcEpoch(m.takeover) >= p.at + t)", "true)")],
     ["a reserved slug is recorded as the session's", CLI, (s) => s.replace("const own = agent === KEEPER || agent === VALIDATOR ? (rec.agent ?? \"\") : agent;", "const own = agent;")],
     ["Assisted-by is not checked", H, (s) => s.replace("if (t[\"Assisted-by\"] !== want) out.push(", "if (false) out.push(")],
-    ["an ASK needs no To:", H, (s) => s.replace('if (m.verb === "ASK" && m.to.length === 0) out.push(', "if (false) out.push(")],
+    ["the To: table is not checked", H, (s) => s.replace("const [lo, hi] = m.takeover ? [1, 1] : r.to;", "const [lo, hi] = [0, Infinity];")],
     ["a header may name a session the hooks do not know", H, (s) => s.replace("return !args.harness || args.harness === own.harness ? own.session : \"\";", "return \"\";")],
     ["a pi child reports its parent's session (#1549)", H, (s) => s.replace('if ((env.PI_CODING_AGENT === "true" || env.AI_AGENT === "pi") && env.PI_SESSION_ID)', "if (false)")],
     // the derivation
@@ -163,7 +164,7 @@ if (argv.includes("--self-test")) {
     ["pr-check never checks a section's required lines", P, (s) => s.replace("if (!lines.some((l) => l.startsWith(p))) out.push", "if (false) out.push")],
     ["pr-check reads only a Closes issue", P, (s) => s.replace("(?:Closes|Implements)", "(?:Closes)")],
     ["pr-check never asks code for its D-CODE rows", P, (s) => s.replace("out.push(...codeRowProblems(map, f.files));", "")],
-    ["pr-check never reads HOP's footer line", P, (s) => s.replace("if (footerLine(f.body) !== f.footer) out.push(", "if (false) out.push(")],
+    ["pr-check never reads HOP's notice", P, (s) => s.replace("if (footerLine(f.body) !== f.footer) out.push(", "if (false) out.push(")],
     ["pr-check never asks a '!' subject for its breaking-change line", P, (s) => s.replace("if (breakingSubject(f.title)) {", "if (false) {")],
     ["pr-check --json gives the text form", CLI, (s) => s.replace('if (flags.json === "1") {\n    out(JSON.stringify({ item: what', 'if (false) {\n    out(JSON.stringify({ item: what')],
     ["a truncated search is reported as complete", CLI, (s) => s.replace("if (r.truncated) err(", "if (false) err(")],
@@ -173,7 +174,7 @@ if (argv.includes("--self-test")) {
     ["the hook accepts a missing tier", CLI, (s) => s.replace("if (!isTier(confidence)) {", "if (false) {")],
     ["the hook keeps a legacy Agent:", CLI, (s) => s.replace("for (const k of LEGACY_TRAILERS) {", "for (const k of [] as string[]) {")],
     ["a person's commit gets trailers", CLI, (s) => s.replace("if (!own.session) return [];", "")],
-    ["an issue without the HOP footer line", CLI, (s) => s.replace("parts.push(`---\\n\\nAll comments on this issue should use [HOP](${SPEC_URL}).`);", "")],
+    ["an issue without the HOP notice", CLI, (s) => s.replace("parts.push(`---\\n\\nAll comments on this issue should use [HOP](${SPEC_URL}).`);", "")],
     ["session end keeps the scratch", CLI, (s) => s.replace("    rmSync(dir, { recursive: true, force: true });\n    out(`session end: removed", "    out(`session end: removed")],
     ["session scratch never reports", CLI, (s) => s.replace("if (!dir || bytes <= over) return EXIT.OK;", "return EXIT.OK;")],
     ["session controls ignore CLAUDE_CODE_TMPDIR", CLI, (s) => s.replace("env.CLAUDE_CODE_TMPDIR || tmpdir()", "tmpdir()")],
@@ -244,8 +245,9 @@ const CLI = join(root, "scripts/gh/cli.ts");
 const H1 = "a1".repeat(20);
 const H2 = "b2".repeat(20);
 const h12 = (h) => h.slice(0, 12);
+// A message in HOP.md section 2's form, written by the one builder; a SPIKE supports.
 const msg = (verb, from, o = {}) =>
-  [`## ${verb}`, "", `From: ${from}`, ...(o.to ?? []).map((t) => `To: ${t}`), ...(o.session ? [`Session: ${o.session}`] : []), ...(o.head ? [`Head: ${o.head}`] : []), "", o.body ?? (verb === "SPIKE" ? "Supports the RCA above." : "x")].join("\n");
+  H.buildMessage({ verb, from, to: o.to ?? [], head: o.head, stance: verb === "SPIKE" ? (o.stance ?? "supports") : undefined, takeover: o.takeover, session: o.session, body: o.body ?? "x" });
 
 // ── A. the contract, as pure functions ─────────────────────────────────────────────
 // HOP's state machine (claims, reservations, the quiet owner, verdicts, the trailer block) and
@@ -295,7 +297,7 @@ const msg = (verb, from, o = {}) =>
     const m = H.parseMessage(text);
     return { id, where, login, at: Number(id), msg: m, session: m?.session ?? "", first: m ? H.firstBodyLine(m) : text };
   };
-  eq(W.reviewClassOf(seen("1", msg("RCA", "pr-validator", { to: ["a"], head: H1 }), "github-actions")), "INCONCLUSIVE", "reviewClassOf: the gate's RCA notice is INCONCLUSIVE, never BLOCK");
+  eq(W.reviewClassOf(seen("1", msg("RCA", "pr-validator", { head: H1 }), "github-actions")), "INCONCLUSIVE", "reviewClassOf: the gate's RCA notice is INCONCLUSIVE, never BLOCK");
   eq(W.reviewClassOf(seen("1", msg("BLOCK", "pr-validator", { to: ["a"], head: H1 }), "github-actions")), "BLOCK", "reviewClassOf: a validator BLOCK");
   eq(W.reviewClassOf(seen("1", msg("PASS", "pr-validator", { to: ["a"], head: H1 }), "someone")), "", "reviewClassOf: a PASS posted by another account is no verdict (HOP.md section 11)");
   expect(W.verdictIsNew(done("1", "failure"), done("2", "failure")), "verdictIsNew: a RE-RUN (new check run) that BLOCKs again is new (#628)");
@@ -381,7 +383,7 @@ const msg = (verb, from, o = {}) =>
     expect(key(me) !== key(me, { ...watch, owned: false, items: ["acme/widget#1"] }), "watchKey: the owned watch and a named list are different watches");
   }
 
-  // identity: the header fields and the trailer block come from ONE resolver
+  // identity: the footer and the trailer block come from ONE resolver
   const own = H.resolveIdentity({}, { CLAUDE_CODE_SESSION_ID: "cc-1", DSH_SESSION_ID: "d-1" });
   eq(`${own.harness}/${own.session}`, "Claude Code/cc-1", "resolveIdentity reads the harness's own session from its environment");
   const piEnv = { CLAUDE_CODE_SESSION_ID: "cc-1", PI_CODING_AGENT: "true", PI_SESSION_ID: "pi-1", PI_MODEL: "pi-model" };
@@ -397,7 +399,7 @@ const msg = (verb, from, o = {}) =>
   eq(
     H.renderTrailerBlock(H.resolveIdentity({ agent: "pi-live", confidence: "documentation reviewed" }, piEnv)),
     "From: pi-live\nHarness: pi\nSession: pi-1\nModel: pi-model\nConfidence: documentation reviewed\nAssisted-by: pi pi-model",
-    "the trailer block: the header fields in HOP.md section 9's order, Assisted-by derived last",
+    "the trailer block: From: and the footer fields in HOP.md section 2's order, Assisted-by derived last",
   );
   eq(H.resolveAgent({ arg: "a", recorded: "r", env: "e" }), "a", "resolveAgent: the flag is the session's own word and wins");
   eq(H.resolveAgent({ recorded: "r", env: "e" }), "r", "resolveAgent: a recorded slug beats the environment");
@@ -597,7 +599,7 @@ function cliReady(args, pattern, opts = {}) {
 }
 const gate = { author: { login: "github-actions" } };
 const blockComment = (head, to = "slug-x") => ({ ...gate, body: msg("BLOCK", "pr-validator", { to: [to], head, body: "1. fix it" }) });
-const inconclusiveComment = (head) => ({ ...gate, body: msg("RCA", "pr-validator", { to: ["slug-x"], head, body: "no review verdict was produced" }) });
+const inconclusiveComment = (head) => ({ ...gate, body: msg("RCA", "pr-validator", { head, body: "no review verdict was produced" }) });
 const watch = (...items) => ["watch", "--interval", "1", ...items];
 
 // ── B. the CLI, end to end ─────────────────────────────────────────────────────────
@@ -694,12 +696,12 @@ try {
   expect(r.code === 0 && new RegExp(`^CHECKS   acme\\/widget#1  failing on ${h12(H1)}: ci \\/ test:failure`).test(r.out), "a sibling check failing after arm wakes CHECKS");
 
   // messages: another session's HOP message on an issue the PR closes wakes; this session's own does not
-  const peerMsg = { author: { login: "aitrawog" }, body: msg("ANSWER", "peer", { to: ["me", "third"], session: "other-2", body: "moved" }) };
+  const peerMsg = { author: { login: "aitrawog" }, body: msg("ANSWER", "peer", { to: ["me"], session: "other-2", body: "moved" }) };
   const mineMsg = { author: { login: "aitrawog" }, body: msg("ASK", "me", { to: ["peer"], session: "me-1" }) };
   gqlCalls = 0;
   scenario = (n) => ({ run: passed, linked: [{ number: 9, comments: n === 1 ? [] : [{ id: 7, ...peerMsg }] }] });
   r = await cli(watch("--timeout", "10", "--session", "me-1", "acme/widget#1"));
-  expect(r.code === 0 && /^COMMENT  acme\/widget#1  acme\/widget#9 ANSWER from=peer to=me,third: moved/.test(r.out), "another session's HOP message on an issue the PR closes wakes COMMENT with where, its verb, its sender, its addressees and its first body line");
+  expect(r.code === 0 && /^COMMENT  acme\/widget#1  acme\/widget#9 ANSWER from=peer to=me: moved/.test(r.out), "another session's HOP message on an issue the PR closes wakes COMMENT with where, its verb, its sender, its addressees and its first body line");
   gqlCalls = 0;
   scenario = (n) => ({ run: passed, comments: n === 1 ? [] : [{ id: 8, ...mineMsg }] });
   r = await cli(watch("--timeout", "3", "--session", "me-1", "acme/widget#1"));
@@ -746,26 +748,30 @@ try {
   r = await cli(["status", "acme/widget#1"]);
   expect(r.code === 0 && /^STATUS   acme\/widget#1  state=open  verdict=BLOCK  merge=clean  auto-merge=off  check=completed\/failure/.test(r.out), "status reads the verdict AND the merge state on the head");
 
-  // ── B2. header: the trailer block, and the commit-msg hook ─────────────────────────
+  // ── B2. header, build: the footer and the trailer block, and the commit-msg hook ─────
   const idArgs = ["--agent", "slug-x", "--harness", "OpenCode", "--session", "ses_x", "--model", "M", "--confidence", "documentation reviewed"];
-  r = await cli(["header", "--trailers", ...idArgs]);
-  eq(r.out, "From: slug-x\nHarness: OpenCode\nSession: ses_x\nModel: M\nConfidence: documentation reviewed\nAssisted-by: OpenCode M\n", "header --trailers prints the trailer block, Assisted-by derived");
-  r = await cli(["header", "--trailers", "--confidence", "syntax check only"], { env: { CLAUDE_CODE_SESSION_ID: "cc-9", COORD_AGENT: "a", COORD_MODEL: "M" } });
+  const prBody = join(runtime, "pr-body.md");
+  writeFileSync(prBody, "## Issue\nCloses acme/widget#1.\n");
+  r = await cli(["build", "PR", "--body-file", prBody, ...idArgs]);
+  eq(r.out, "## PR\n\nFrom: slug-x\n\n## Issue\nCloses acme/widget#1.\n\nFrom: slug-x\nHarness: OpenCode\nSession: ses_x\nModel: M\nConfidence: documentation reviewed\nAssisted-by: OpenCode M\n", "build PR writes the description with its trailer block as its footer, Assisted-by derived");
+  r = await cli(["build", "ISSUE", "--from", "a-person", "--body-file", prBody]);
+  eq(r.out, "## ISSUE\n\nFrom: a-person\n\n## Issue\nCloses acme/widget#1.\n", "build --from writes a person's description, with no footer");
+  r = await cli(["header", "--confidence", "syntax check only"], { env: { CLAUDE_CODE_SESSION_ID: "cc-9", COORD_AGENT: "a", COORD_MODEL: "M" } });
   expect(r.code === 0 && r.out.includes("Harness: Claude Code\nSession: cc-9\n"), "header reads Claude Code's own session id");
-  r = await cli(["header", "--trailers", "--agent", "a", "--model", "M", "--confidence", "documentation reviewed"]);
+  r = await cli(["header", "--agent", "a", "--model", "M", "--confidence", "documentation reviewed"]);
   expect(r.code === 5 && /missing --harness, --session/.test(r.err), "header refuses a block with no session (exit 5)");
   // A reserved slug names the one message it is passed for; the session's record keeps its own.
   const rs = { env: { CLAUDE_CODE_SESSION_ID: "cc-reserved", COORD_AGENT: "" } };
-  await cli(["header", "--trailers", "--agent", "own-slug", "--model", "M", "--confidence", "documentation reviewed"], rs);
-  r = await cli(["header", "--trailers", "--agent", "keeper", "--model", "M", "--confidence", "documentation reviewed"], rs);
+  await cli(["header", "--agent", "own-slug", "--model", "M", "--confidence", "documentation reviewed"], rs);
+  r = await cli(["header", "--agent", "keeper", "--model", "M", "--confidence", "documentation reviewed"], rs);
   expect(r.code === 0 && r.out.startsWith("From: keeper\n"), "a message passed --agent keeper is From: keeper");
-  r = await cli(["header", "--trailers", "--model", "M", "--confidence", "documentation reviewed"], rs);
+  r = await cli(["header", "--model", "M", "--confidence", "documentation reviewed"], rs);
   expect(r.code === 0 && r.out.startsWith("From: own-slug\n"), "a reserved slug is never recorded: the next command is the session's own slug again");
   // A squash commit wraps a description at 72 columns: a wider trailer line would leave it with no trailer block.
   const wideModel = "Anthropic Claude Opus 5.5 Extended Thinking Prev"; // Assisted-by: Claude Code <it> = 73 columns
-  r = await cli(["header", "--trailers", "--agent", "wide-slug", "--model", wideModel, "--confidence", "documentation reviewed"], { env: { CLAUDE_CODE_SESSION_ID: "cc-wide", COORD_AGENT: "" } });
-  expect(r.code === 5 && r.out === "" && /Assisted-by: is 73 columns, wider than the 72/.test(r.err), "header --trailers refuses a trailer line wider than the squash wrap (exit 5), and prints no block");
-  r = await cli(["header", "--trailers", "--agent", "wide-slug", "--model", wideModel.slice(0, -1), "--confidence", "documentation reviewed"], { env: { CLAUDE_CODE_SESSION_ID: "cc-wide", COORD_AGENT: "" } });
+  r = await cli(["build", "PR", "--body-file", prBody, "--agent", "wide-slug", "--model", wideModel, "--confidence", "documentation reviewed"], { env: { CLAUDE_CODE_SESSION_ID: "cc-wide", COORD_AGENT: "" } });
+  expect(r.code === 5 && r.out === "" && /Assisted-by: is 73 columns, wider than the 72/.test(r.err), "build refuses a trailer line wider than the squash wrap (exit 5), and prints no description");
+  r = await cli(["build", "PR", "--body-file", prBody, "--agent", "wide-slug", "--model", wideModel.slice(0, -1), "--confidence", "documentation reviewed"], { env: { CLAUDE_CODE_SESSION_ID: "cc-wide", COORD_AGENT: "" } });
   expect(r.code === 0 && r.out.endsWith("Assisted-by: Claude Code Anthropic Claude Opus 5.5 Extended Thinking Pre\n"), "a trailer line of exactly 72 columns is printed");
   {
     const dir = mkdtempSync(join(tmpdir(), "commit-msg-"));
@@ -816,7 +822,7 @@ try {
   thread = node("Issue", 1, { comments: planned });
   r = await cli(["comment", "CLAIM", "acme/widget#1", "--body", "Implementing the PLAN above.", ...idArgs]);
   expect(
-    r.code === 0 && posts.at(-1) === "## CLAIM\n\nFrom: slug-x\nHarness: OpenCode\nSession: ses_x\nModel: M\nConfidence: documentation reviewed\n\nImplementing the PLAN above.\n" &&
+    r.code === 0 && posts.at(-1) === "## CLAIM\n\nFrom: slug-x\n\nImplementing the PLAN above.\n\nHarness: OpenCode\nSession: ses_x\nModel: M\nConfidence: documentation reviewed\n" &&
       assigned.at(-1)?.method === "POST" && /watch it: node scripts\/gh\/cli\.ts watch --owned/.test(r.out),
     "comment posts a valid CLAIM in HOP's form, assigns the owner, and prints the watch command",
   );
@@ -846,6 +852,7 @@ try {
     const head = git("rev-parse", "HEAD");
     const row = (id, q) => `| the change | ${id} — "${q}" | conforms — it holds |`;
     const description = (rows) => [
+      "## PR\n\nFrom: author-x",
       "## Issue\nCloses acme/widget#9.",
       "## Changes\nOne script.",
       "## Verification\n- Gate: ran.\n- Changed path ran live: yes.",
@@ -857,7 +864,7 @@ try {
     ].join("\n\n");
     thread = node("Issue", 9, { comments: [
       cm(1, msg("RCA", "author-x")),
-      cm(2, msg("SPIKE", "author-x", { body: "Supports the RCA above.\n\n**Winner:** (a)" })),
+      cm(2, msg("SPIKE", "author-x", { body: "Tests the RCA above.\n\n**Winner:** (a)" })),
       cm(3, msg("PLAN", "author-x")),
       cm(4, msg("CLAIM", "author-x")),
     ] });
@@ -898,22 +905,30 @@ try {
   r = await cli(["comment", "DONE", "acme/widget#1", "--body", "x", ...idArgs]);
   expect(r.code === 5 && /only the owner posts DONE/.test(r.err), "comment refuses a DONE from a non-owner (HOP.md rule 6)");
   r = await cli(["comment", "ASK", "acme/widget#1", ...idArgs]);
-  expect(r.code === 5 && /needs at least one To:/.test(r.err), "comment refuses an ASK with no To:");
+  expect(r.code === 5 && /an ASK carries at least 1 To:/.test(r.err), "comment refuses an ASK with no To:");
   r = await cli(["comment", "ASK", "acme/widget#1", "--to", "peer", "--to", "keeper", "--body", "where does it stand?", "--dry-run", ...idArgs]);
-  expect(r.code === 0 && r.out.startsWith("## ASK\n\nFrom: slug-x\nTo: peer\nTo: keeper\nHarness: OpenCode"), "comment --dry-run writes one To: line per addressee and posts nothing");
+  expect(r.code === 0 && r.out.startsWith("## ASK\n\nFrom: slug-x\nTo: peer\nTo: keeper\n\nwhere does it stand?\n\nHarness: OpenCode"), "comment --dry-run writes one To: line per addressee, the footer last, and posts nothing");
   r = await cli(["comment", "SPIKE", "acme/widget#1", "--body", "Tried z; rc=0 now.", "--dry-run", ...idArgs]);
-  expect(r.code === 5 && /a SPIKE's first line begins with Supports or Refutes/.test(r.err), "comment refuses a SPIKE whose first line states no outcome");
-  r = await cli(["comment", "SPIKE", "acme/widget#1", "--body", "Refutes the RCA above.\nCandidate: z.", "--dry-run", ...idArgs]);
-  expect(r.code === 0 && r.out.includes("\n\nRefutes the RCA above."), "comment accepts a SPIKE whose first line begins with Refutes");
+  expect(r.code === 5 && /a SPIKE takes supports or refutes/.test(r.err), "comment refuses a SPIKE whose verb line states no stance");
+  r = await cli(["comment", "SPIKE", "acme/widget#1", "refutes", "--body", "Tests the RCA above.\nCandidate: z.", "--dry-run", ...idArgs]);
+  expect(r.code === 0 && r.out.startsWith("## SPIKE refutes\n\nFrom: slug-x\n"), "comment writes a SPIKE's stance on its verb line");
+  r = await cli(["comment", "CLAIM", "acme/widget#1", "--to", "peer", "--to", "keeper", "--dry-run", ...idArgs]);
+  expect(r.code === 5 && /a CLAIM carries at most 1 To:/.test(r.err), "comment refuses a CLAIM with two To:");
+  r = await cli(["comment", "ASK", "acme/widget#1", "takeover", "earliest", "--to", "peer", "--body", "x", "--dry-run", ...idArgs]);
+  expect(r.code === 0 && /^## ASK takeover \d{4}-\d{2}-\d{2}T\d{2}:\d{2}Z\n/.test(r.out), "comment ASK takeover earliest writes a UTC minute on the verb line");
+  r = await cli(["comment", "ASK", "acme/widget#1", "takeover", "2020-01-01T00:00Z", "--to", "peer", "--body", "x", "--dry-run", ...idArgs]);
+  expect(r.code === 5 && /earlier than Time from now/.test(r.err), "comment refuses a takeover time earlier than Time from now");
+  r = await cli(["comment", "ISSUE", "acme/widget#1", "--body", "x", "--dry-run", ...idArgs]);
+  expect(r.code === 5 && /is a description/.test(r.err), "comment refuses a description verb on a thread");
   r = await cli(["comment", "PASS", "acme/widget#1", "--to", "peer", "--head", H1, ...idArgs]);
   expect(r.code === 5 && /judges a pull request head/.test(r.err), "comment refuses a verdict on an issue");
-  thread = node("PullRequest", 2, { body: "## Issue\nx\n\nFrom: slug-x\nHarness: OpenCode" });
+  thread = node("PullRequest", 2, { body: "## PR\n\nFrom: slug-x\n\n## Issue\nx\n\nFrom: slug-x\nHarness: OpenCode" });
   r = await cli(["comment", "BLOCK", "acme/widget#2", "--to", "peer", "--head", H1, "--body", "1. x", ...idArgs]);
   expect(r.code === 5 && /never one of the pull request's authors/.test(r.err), "comment refuses a verdict from the pull request's author");
   r = await cli(["comment", "CLAIM", "acme/widget#2", ...idArgs]);
   expect(r.code === 5 && /belongs on the issue/.test(r.err), "comment refuses an issue verb on a pull request");
   r = await cli(["comment", "APPROVE", "acme/widget#1", ...idArgs]);
-  expect(r.code === 5 && /invalid verb/.test(r.err), "comment refuses a verb outside HOP's ten");
+  expect(r.code === 5 && /invalid verb/.test(r.err), "comment refuses a verb outside HOP's twelve");
 
   // ── B4. issue: HOP's issue template, the label axes as labels ──────────────────────
   const issueBase = ["issue", "--repo", "acme/widget", "--title", "a defect", "--category", "category:runtime", "--type", "type:fix", "--basis", "basis:behavior",
@@ -921,9 +936,9 @@ try {
   r = await cli([...issueBase, "--dry-run", ...idArgs]);
   expect(
     r.code === 0 &&
-      r.out.startsWith("## Problem statement\nThe box build fails.\n- Observed behaviour: mkdir exits 1\n- Expected behaviour: the box builds\n\n---\n\nAll comments on this issue should use [HOP](https://github.com/opencharly/opencharly/blob/main/HOP.md).\n\nFrom: slug-x\n") &&
+      r.out.startsWith("## ISSUE\n\nFrom: slug-x\n\n## Problem statement\nThe box build fails.\n- Observed behaviour: mkdir exits 1\n- Expected behaviour: the box builds\n\n---\n\nAll comments on this issue should use [HOP](https://github.com/opencharly/opencharly/blob/main/HOP.md).\n\nFrom: slug-x\n") &&
       !/## Root cause analysis|category:|### /.test(r.out.split("labels:")[0]) && created.length === 0,
-    "issue --dry-run writes HOP's template — the filled sections only, the footer line, the trailer block — never the label axes",
+    "issue --dry-run writes an ISSUE message in HOP's template — the filled sections only, the HOP notice, the trailer block — never the label axes",
   );
   {
     // The description an issue gets ends with the trailer block, so a line the squash would split is refused there too.
@@ -977,9 +992,9 @@ try {
   const landedPr = node("PullRequest", 31, { state: "MERGED", merged: true, body: "## Issue\nx\n\n## Filed issues\n- acme/widget#34 filed, not fixed\n\nFrom: slug-x\nHarness: OpenCode", headRef: "feat/x", closes: [landedIssue, node("Issue", 34)] });
   const peersLanded = node("PullRequest", 32, { state: "MERGED", merged: true, body: "## Issue\nx\n\nFrom: peer\nHarness: OpenCode", headRef: "feat/peer", closes: [node("Issue", 33)] });
   const reusedLanded = node("PullRequest", 35, { state: "MERGED", merged: true, body: "## Issue\nx\n\nFrom: slug-x\nHarness: OpenCode", headRef: "feat/y", headOid: H1, refOid: H2 });
-  // An issue whose SPIKE the path state does not count (its first line states no outcome), so the
+  // An issue whose SPIKE the path state does not count (it refutes), so the
   // PLAN, CLAIM and DONE after it are void there: its DONE from the session is still on the thread.
-  const voidPathIssue = node("Issue", 38, { landed: true, comments: [cm(15, msg("RCA", "slug-x")), cm(16, msg("SPIKE", "slug-x", { body: "candidate (a) works" })), cm(17, msg("PLAN", "slug-x")), cm(18, msg("CLAIM", "slug-x")), cm(19, msg("DONE", "slug-x"))] });
+  const voidPathIssue = node("Issue", 38, { landed: true, comments: [cm(15, msg("RCA", "slug-x")), cm(16, msg("SPIKE", "slug-x", { stance: "refutes", body: "candidate (a) fails" })), cm(17, msg("PLAN", "slug-x")), cm(18, msg("CLAIM", "slug-x")), cm(19, msg("DONE", "slug-x"))] });
   const voidPathLanded = node("PullRequest", 39, { state: "MERGED", merged: true, body: "## Issue\nx\n\nFrom: slug-x\nHarness: OpenCode", closes: [voidPathIssue] });
   const advancedLanded = node("PullRequest", 37, { state: "MERGED", merged: true, body: "## Issue\nx\n\nFrom: slug-x\nHarness: OpenCode", headRef: "feat/z", headOid: H1, refOid: H2 });
   search = (q) => (/is:merged/.test(q) ? [landedPr, peersLanded, reusedLanded, advancedLanded, voidPathLanded] : /label:/.test(q) ? [] : open);
@@ -1043,7 +1058,7 @@ try {
   const wl = [
     node("Issue", 50, { createdAt: "2026-01-05T00:00:00Z", title: "ready", comments: planned }),
     node("Issue", 51, { createdAt: "2026-01-02T00:00:00Z", title: "claimed", comments: [...planned, cm(20, msg("CLAIM", "peer"))] }),
-    node("Issue", 52, { createdAt: "2026-01-01T00:00:00Z", title: "quiet", comments: [...planned, cm(21, msg("CLAIM", "peer"), iso(3 * T)), cm(22, msg("ASK", "x", { to: ["peer"] }), iso(2 * T + 60))] }),
+    node("Issue", 52, { createdAt: "2026-01-01T00:00:00Z", title: "quiet", comments: [...planned, cm(21, msg("CLAIM", "peer"), iso(3 * T)), cm(22, msg("ASK", "x", { to: ["peer"], takeover: H.utcMinute(Date.now() / 1000 - T - 60) }), iso(2 * T + 60))] }),
     node("Issue", 53, { createdAt: "2026-01-04T00:00:00Z", title: "fresh" }),
     node("Issue", 54, { createdAt: "2026-01-03T00:00:00Z", title: "landed", landed: true, comments: planned }),
   ];

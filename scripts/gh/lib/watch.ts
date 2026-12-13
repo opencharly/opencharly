@@ -28,10 +28,10 @@
  *                       failing conclusion it did not carry before
  *       ask      DELTA  a HOP `ASK` To: this agent that it has not answered (HOP.md rule 10)
  *       release  DELTA  a HOP `RELEASE` To: this agent, still reserving the issue (HOP.md
- *                       section 7): CLAIM or ANSWER within T
- *       claimable DELTA this agent's unanswered `ASK` to an issue's owner reached T (2T for
- *                       another agent's), so a section-8 CLAIM is now valid
- *       reserved-lapsed DELTA this agent's `RELEASE` To: an agent passed T unanswered
+ *                       section 7): CLAIM or ANSWER within Time
+ *       claimable DELTA this agent's unanswered `ASK takeover <utc>` to an issue's owner
+ *                       reached its stated time, so a section-8 CLAIM is now valid
+ *       reserved-lapsed DELTA this agent's `RELEASE` To: an agent passed Time unanswered
  *       comment  DELTA  a new comment or review on the PR — or a new comment on an issue the
  *                       PR closes — that THIS session did not post (its HOP header names another
  *                       session, or none); the wake line names where, the verb, who, and its
@@ -286,7 +286,7 @@ const PASSING_CONCLUSIONS = new Set(["success", "neutral", "skipped"]);
 /** A comment as an observation records it: where, who, when, and its HOP message. */
 export function seenComment(where: string, c: any): CommentSeen {
   const body = String(c?.body ?? "");
-  const msg = parseMessage(body);
+  const msg = parseMessage(body, { as: "comment" });
   return {
     id: String(c?.databaseId ?? ""),
     where,
@@ -505,7 +505,7 @@ export interface EventOptions {
   selfSession: string;
   /** This agent's slug: the HOP timers are computed for it ("" = none known, no timers). */
   me: string;
-  /** T, in minutes (HOP.md section 1; charly's profile). */
+  /** Time, in minutes (HOP.md section 1; charly's profile). */
   tMin: number;
 }
 
@@ -899,7 +899,7 @@ export interface RunOptions {
   selfSession: string;
   /** This agent's slug, for the HOP timers ("" = none). */
   me: string;
-  /** T, in minutes. */
+  /** Time, in minutes. */
   tMin: number;
   workflow: string;
   check: string;

@@ -83,12 +83,8 @@ A HOP message (HOP.md section 2), with the evidence you produced:
 ## <PASS|BLOCK>
 
 From: pr-validator
-To: <the author's slug, from the description's trailer block>
+To: <the author's slug: the `From:` of the `PR` description>
 Head: <the full head commit id>
-Harness: <your harness>
-Session: <your session id>
-Model: <your model>
-Confidence: <the tier your evidence earns>
 
 Base: `<sha>`   Change class: <class>
 
@@ -107,6 +103,11 @@ Base: `<sha>`   Change class: <class>
 
 ### Other work in flight
 <each interacting pull request or issue, or "none found">
+
+Harness: <your harness>
+Session: <your session id>
+Model: <your model>
+Confidence: <the tier your evidence earns>
 ```
 
 You return it to whoever started you; you post it only when that session asked you to, with

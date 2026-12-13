@@ -4,13 +4,15 @@
  * the attribution trailers, what a session owes, and the watcher. Run it with node from the
  * umbrella root:
  *
- *   node scripts/gh/cli.ts comment <VERB> <item> [--to SLUG …] [--head SHA] [--body T | --body-file F] [--dry-run] [identity flags]
+ *   node scripts/gh/cli.ts comment <VERB> <item> [supports|refutes | takeover YYYY-MM-DDTHH:MMZ|earliest] [--to SLUG …] [--head SHA] [--body T | --body-file F] [--dry-run] [identity flags]
  *   node scripts/gh/cli.ts issue   --repo O/R --title T --category category:<v> --type type:<v> --basis basis:<v>
  *                                  --problem "<what happens, and what should happen instead>"
  *                                  --observed O --expected E [--steps S] [--inputs I] [--impact X]
  *                                  [--rca-file F] [--spike-file F] [--remedies R] [--requires requires:<v>…]
  *                                  [--dry-run] [identity flags]
- *   node scripts/gh/cli.ts header  [--trailers] [identity flags]  |  --apply <commit-msg-file>
+ *   node scripts/gh/cli.ts header  [identity flags]  |  --apply <commit-msg-file>
+ *   node scripts/gh/cli.ts build   <VERB> [argument] [--to SLUG …] [--head SHA] --body-file F [--from SLUG | identity flags]
+ *   node scripts/gh/cli.ts parse   [--file F] [--as comment|description] [--on issue|pr]
  *   node scripts/gh/cli.ts due     [--agent A] [--org O] [--days N] [--check] [--json]
  *   node scripts/gh/cli.ts worklist --label L [--label L…] [--repo O/R | --org O] [--json]
  *                                  [--capable | --profile FILE] [--capability requires:<v>…]
@@ -25,17 +27,24 @@
  * passes --agent and --model ONCE: they are recorded against its harness session id
  * (lib/sessions.ts), so every later command — and the commit-msg hook — resolves them.
  *
- * comment   writes one HOP message (HOP.md section 2) with this session's header fields, after
- *           judging it against the thread as it stands (lib/hop.ts): a CLAIM without a PLAN, on
- *           an owned or reserved issue, a RELEASE or DONE from a non-owner, a PLAN over an owner,
- *           a verdict from the pull request's author — each is refused with its rule. An issue's
- *           assignee mirrors its owner. CLAIM, PLAN, RELEASE and DONE belong on the issue; PASS and
- *           BLOCK on the pull request.
- * issue     files an issue whose description is HOP's issue template (section 12), ending with the
- *           footer line and this session's trailer block; the three label axes and any
- *           requires: values become labels, never body text.
- * header    prints this session's message header, or with --trailers its trailer block
- *           (section 9) for a description. --apply is the commit-msg hook: it fills From:,
+ * comment   writes one HOP message (HOP.md section 2) — its header, the body, and this session's
+ *           signature fields as its footer — after judging it against the thread as it stands
+ *           (lib/hop.ts): a To: or Head: the verb does not take, a takeover time earlier than Time from
+ *           now, a CLAIM without a PLAN, on an owned or reserved issue, a RELEASE or DONE from a
+ *           non-owner, a PLAN over an owner, a verdict from the pull request's author — each is
+ *           refused with its rule. The words after the item are the verb line's argument:
+ *           supports|refutes for a SPIKE, takeover <utc>|earliest for an ASK (section 8). An
+ *           issue's assignee mirrors its owner. CLAIM, PLAN, RELEASE and DONE belong on the
+ *           issue; PASS and BLOCK on the pull request.
+ * issue     files an issue whose description is an ISSUE message in HOP's issue template
+ *           (section 12): the verb line, From:, the sections, the HOP line and this session's
+ *           trailer block as its footer; the three label axes and any requires: values become
+ *           labels, never body text.
+ * header    prints this session's From: and its footer: what its messages carry.
+ * build     prints one checked message without posting it — a description (ISSUE, PR) or a
+ *           comment another tool posts; --from writes a person's or a transcribed one, unsigned.
+ * parse     prints a text as a HOP message in JSON, or exits 1 when it is not one; --as
+ *           comment|description and --on issue|pr say where it is read; a PR adds `implements`. --apply is the commit-msg hook: it fills From:,
  *           Harness:, Session:, Parent: and Model:, derives Assisted-by:, refuses a commit
  *           without a Confidence: tier or with a legacy Agent: trailer, and leaves a commit made
  *           without an agent session alone.
@@ -65,7 +74,7 @@
  *   CHECKS   <item>  failing on <head>: <check>:<conclusion>, …
  *   ASK      <item>  <thread>: ASK from <slug>: <first line> (due <time>)
  *   RELEASE  <item>  <thread>: <slug> offers this issue: CLAIM or ANSWER (due <time>)
- *   CLAIMABLE <item> <thread>: <owner> has not answered: a CLAIM is valid from T
+ *   CLAIMABLE <item> <thread>: <owner> has not answered: a CLAIM is valid from <the ASK's takeover time>
  *   LAPSED   <item>  <thread>: <slug> did not answer the RELEASE
  *   COMMENT  <item>  <where> <VERB> from=<slug> to=<slug,…|-> [head=<sha>]: <first line> | …
  *   LANDING  <item>  PASS but not merged after <m>m (not armed / armed and silent) — what to do
@@ -119,6 +128,7 @@ import {
   FIELDS,
   LEGACY_TRAILERS,
   REPLY_MINUTES,
+  REQUIRED_FIELDS,
   TIERS,
   VERBS,
   buildMessage,
@@ -127,8 +137,13 @@ import {
   inheritedDefaultAgent,
   isTier,
   isVerb,
+  lastParagraph,
+  parseTrailerBlock,
   messageFrom,
+  messageProblems,
+  utcMinute,
   mirrorAssignee,
+  parseMessage,
   missingIdentity,
   postComment,
   renderTrailerBlock,
@@ -139,6 +154,7 @@ import {
   trailerWidthProblems,
   VALIDATOR,
   type Identity,
+  type Place,
 } from "./lib/hop.ts";
 import { readSession, recordSession, stateDir } from "./lib/sessions.ts";
 import { acquireLock, armedItems, recordArmed, watchKey } from "./lib/lock.ts";
@@ -354,17 +370,18 @@ function noteTruncated(what: string, r: SearchResult, err: (s: string) => void):
 async function cmdComment(argv: string[], out: (s: string) => void): Promise<number> {
   const { flags, pos } = parseArgs(argv, ["dry-run"]);
   onlyFlags(flags, [...IDENTITY_FLAGS, "body", "body-file", "dry-run", "to", "head"]);
-  if (pos.length !== 2) throw new UsageError("comment takes <VERB> <item>");
+  if (pos.length < 2) throw new UsageError("comment takes <VERB> <item> [argument]");
   const verb = pos[0].toUpperCase();
   if (!isVerb(verb)) throw new UsageError(`invalid verb '${pos[0]}' — one of: ${VERBS.join(", ")} (HOP.md section 3)`);
   const [item] = items([pos[1]]);
   const body = flags["body-file"] ? readFileSync(flags["body-file"], "utf8") : (flags.body ?? "");
   const to = (flags.to ?? "").split(",").map((t) => t.trim()).filter(Boolean);
   const id = identityFrom(flags);
-  const msg = messageFrom(id, verb, body, { to, head: flags.head });
+  const now = nowEpoch();
+  const msg = messageFrom(id, verb, body, { to, head: flags.head, ...verbArgument(verb, pos.slice(2), now) });
   const thread = await readThread(item);
   if (!thread) throw new UsageError(`${item.key} is neither an issue nor a pull request`);
-  const { problems, prepared } = prepareMessage(thread, msg, nowEpoch());
+  const { problems, prepared } = prepareMessage(thread, msg, now);
   if (!prepared) throw new UsageError(problems.join("; "));
   if (flags["dry-run"]) {
     out(prepared.text);
@@ -378,6 +395,26 @@ async function cmdComment(argv: string[], out: (s: string) => void): Promise<num
   return EXIT.OK;
 }
 
+/**
+ * The verb line's argument from the words after the item (HOP.md section 2): `supports` or
+ * `refutes` for a SPIKE; `takeover <utc>` for an ASK, where `takeover earliest` is the first
+ * whole minute after now + Time + one minute, so the time stays at least Time after the moment
+ * the comment is posted (section 8).
+ */
+export function verbArgument(verb: string, words: string[], now: number): { stance?: "supports" | "refutes"; takeover?: string } {
+  const said = words.join(" ");
+  if (verb === "SPIKE") {
+    if (said !== "supports" && said !== "refutes") throw new UsageError("a SPIKE takes supports or refutes after the item (HOP.md section 2)");
+    return { stance: said };
+  }
+  if (verb === "ASK" && words.length) {
+    if (words.length !== 2 || words[0] !== "takeover") throw new UsageError("an ASK takes nothing, or takeover <YYYY-MM-DDTHH:MMZ | earliest>, after the item (HOP.md section 8)");
+    return { takeover: words[1] === "earliest" ? utcMinute(now + REPLY_MINUTES * 60 + 60) : words[1] };
+  }
+  if (words.length) throw new UsageError(`a ${verb} takes no argument (HOP.md section 2), got '${said}'`);
+  return {};
+}
+
 // --- issue ----------------------------------------------------------------------------------
 
 /** The label axes every issue carries exactly one value of. */
@@ -386,7 +423,7 @@ export const AXES = ["category", "type", "basis"] as const;
 /** The specification the templates' footer links to (HOP.cue `specURL`). */
 export const SPEC_URL = "https://github.com/opencharly/opencharly/blob/main/HOP.md";
 
-/** HOP's issue description (HOP.md section 12): the filled sections, the footer line, the trailer block. */
+/** HOP's issue description (HOP.md section 12): an ISSUE message — the filled sections, the HOP line, the trailer block as its footer. */
 export function issueDescription(flags: Record<string, string>, id: Identity): string {
   const bullet = (label: string, key: string) => ((flags[key] ?? "").trim() ? [`- ${label}: ${flags[key].trim()}`] : []);
   const parts = [
@@ -405,8 +442,11 @@ export function issueDescription(flags: Record<string, string>, id: Identity): s
   if (file("spike-file")) parts.push(`## Spike\n${file("spike-file")}`);
   if ((flags.remedies ?? "").trim()) parts.push(`## Remedies\n${flags.remedies.trim()}`);
   parts.push(`---\n\nAll comments on this issue should use [HOP](${SPEC_URL}).`);
-  parts.push(checkedTrailerBlock(id));
-  return parts.join("\n\n") + "\n";
+  checkedTrailerBlock(id); // refuses a trailer line a squash commit would split
+  const msg = messageFrom(id, "ISSUE", parts.join("\n\n"));
+  const problems = messageProblems(msg);
+  if (problems.length) throw new UsageError(problems.join("; "));
+  return buildMessage(msg);
 }
 
 async function cmdIssue(argv: string[], out: (s: string) => void): Promise<number> {
@@ -496,11 +536,10 @@ export function applyTrailers(file: string, env: Record<string, string | undefin
   // Replace every HOP trailer in place of the old values, in HOP.md section 9's order, after any
   // other trailer the message carries; --no-divider keeps a `---` line part of the message.
   const hopKeys = new Set(["From", ...FIELDS, "Assisted-by"]);
-  const lines = text.replace(/\s+$/, "").split("\n");
-  let start = lines.length;
-  while (start > 0 && /^[A-Za-z][A-Za-z0-9-]*: /.test(lines[start - 1])) start--;
-  const keep = start < lines.length && (start === 0 || lines[start - 1].trim() === "") ? lines.slice(start).filter((l) => !hopKeys.has(l.split(":")[0])) : null;
-  const head = keep ? lines.slice(0, start) : [...lines, ""];
+  const { rest, last } = lastParagraph(text.replace(/\s+$/, "").split("\n"));
+  const trailing = last.length > 0 && parseTrailerBlock(last.join("\n")) !== null;
+  const keep = trailing ? last.filter((l) => !hopKeys.has(l.split(":")[0])) : null;
+  const head = keep ? rest : [...rest, ...last, ""];
   const block = [...(keep ?? []), ...trailerFields(id).map(([k, v]) => `${k}: ${v}`)];
   writeFileSync(file, `${[...head, ...block].join("\n")}\n`);
   const check = execFileSync("git", ["interpret-trailers", "--parse", "--no-divider"], { input: readFileSync(file, "utf8"), encoding: "utf8" });
@@ -508,17 +547,60 @@ export function applyTrailers(file: string, env: Record<string, string | undefin
 }
 
 function cmdHeader(argv: string[], out: (s: string) => void, err: (s: string) => void): number {
-  const { flags, pos } = parseArgs(argv, ["trailers"]);
-  onlyFlags(flags, [...IDENTITY_FLAGS, "trailers", "apply"]);
+  const { flags, pos } = parseArgs(argv);
+  onlyFlags(flags, [...IDENTITY_FLAGS, "apply"]);
   if (pos.length) throw new UsageError(`header takes no positional argument (got '${pos[0]}')`);
   if (flags.apply) {
     const problems = applyTrailers(flags.apply, process.env, flags);
     for (const p of problems) err(`commit-msg (HOP.md section 9): ${p}`);
     return problems.length ? EXIT.FINDING : EXIT.OK;
   }
-  const id = identityFrom(flags);
-  if (flags.trailers === "1") out(checkedTrailerBlock(id));
-  else out(buildMessage(messageFrom(id, "ASK", "")).split("\n").slice(2).join("\n").trimEnd());
+  out(buildMessage(messageFrom(identityFrom(flags), "CLAIM", "")).split("\n").slice(2).join("\n").trimEnd());
+  return EXIT.OK;
+}
+
+// --- build and parse: the one writer and the one reader, for any caller ---------------------
+
+/**
+ * `build` prints one checked message without judging it against a thread or posting it: a
+ * description (ISSUE, PR) or a comment another tool posts. `--from` writes a person's or a
+ * transcribed message, with no footer; otherwise the session's identity signs it.
+ */
+function cmdBuild(argv: string[], out: (s: string) => void): number {
+  const { flags, pos } = parseArgs(argv);
+  onlyFlags(flags, [...IDENTITY_FLAGS, "from", "to", "head", "body-file"]);
+  if (pos.length < 1) throw new UsageError("build takes <VERB> [argument]");
+  const verb = pos[0].toUpperCase();
+  if (!isVerb(verb)) throw new UsageError(`invalid verb '${pos[0]}' — one of: ${VERBS.join(", ")} (HOP.md section 2)`);
+  if (!flags["body-file"]) throw new UsageError("build needs --body-file");
+  const body = readFileSync(flags["body-file"], "utf8");
+  const to = (flags.to ?? "").split(",").map((t) => t.trim()).filter(Boolean);
+  const argument = verbArgument(verb, pos.slice(1), nowEpoch());
+  const person = flags.from !== undefined;
+  const id: Identity = person ? { agent: flags.from, harness: "", session: "", model: "", confidence: "" } : identityFrom(flags);
+  if (!person) checkedTrailerBlock(id); // refuses a trailer line a squash commit would split
+  const msg = messageFrom(id, verb, body, { to, head: flags.head, ...argument });
+  const problems = messageProblems(msg, person ? [] : REQUIRED_FIELDS, nowEpoch());
+  if (problems.length) throw new UsageError(problems.join("; "));
+  out(buildMessage(msg).trimEnd());
+  return EXIT.OK;
+}
+
+/**
+ * `parse` prints a text as a HOP message in JSON, or exits 1 when it is not one (HOP.md
+ * section 2). `--as` and `--on` say where it is read; a PR adds the issues it implements.
+ */
+function cmdParse(argv: string[], out: (s: string) => void): number {
+  const { flags, pos } = parseArgs(argv);
+  onlyFlags(flags, ["file", "as", "on"]);
+  if (pos.length) throw new UsageError(`parse takes no positional argument (got '${pos[0]}')`);
+  if (flags.as && flags.as !== "comment" && flags.as !== "description") throw new UsageError("--as is comment or description");
+  if (flags.on && flags.on !== "issue" && flags.on !== "pr") throw new UsageError("--on is issue or pr");
+  const text = readFileSync(flags.file ?? 0, "utf8");
+  const msg = parseMessage(text, { as: flags.as as Place["as"], on: flags.on as Place["on"] });
+  if (!msg) return EXIT.FINDING;
+  const issue = msg.verb === "PR" ? implementedIssue(msg.body) : null;
+  out(JSON.stringify(msg.verb === "PR" ? { ...msg, implements: issue ? [issue] : [] } : msg));
   return EXIT.OK;
 }
 
@@ -1045,6 +1127,10 @@ export async function main(
         return await cmdIssue(rest, out);
       case "header":
         return cmdHeader(rest, out, err);
+      case "build":
+        return cmdBuild(rest, out);
+      case "parse":
+        return cmdParse(rest, out);
       case "due":
         return await cmdDue(rest, out, err);
       case "worklist":
@@ -1066,7 +1152,7 @@ export async function main(
         return EXIT.OK;
       default:
         err(usage());
-        err(`gh: unknown command '${cmd ?? ""}' — comment | issue | header | due | worklist | watch | status | pr-check | profile | session`);
+        err(`gh: unknown command '${cmd ?? ""}' — comment | issue | header | build | parse | due | worklist | watch | status | pr-check | profile | session`);
         return EXIT.USAGE;
     }
   } catch (e: any) {

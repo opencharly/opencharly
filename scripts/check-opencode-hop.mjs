@@ -1,19 +1,20 @@
 #!/usr/bin/env node
 // check-opencode-hop.mjs — the gate of OpenCode's HOP binding (`.opencode/plugins/hop.ts`).
 //
-// The binding owns no protocol: three tools run one `scripts/gh/cli.ts` command in process and
-// the fourth runs the shared watch engine. The layers:
+// The binding owns no protocol: four tools run one `scripts/gh/cli.ts` command in process and
+// the fifth runs the shared watch engine. The layers:
 //
 //   0  STATIC — the plugin runs the shared CLI in process, spawns no shell, makes no GitHub
 //      request of its own, and carries no verb table, no grammar and no judge of its own.
 //   A  the real module is a V2 definition with BOTH loader entry points, and `setup()` registers
-//      exactly the four tools, each with a when-to-use description.
+//      exactly the five tools, each with a when-to-use description.
 //   B  the derived slug is a HOP slug (HOP.md section 1) whatever opencode's own slug and
 //      session id carry.
 //   C  the handlers run against a LOCAL server standing in for GitHub's API
-//      (`GITHUB_API_URL`) — the real request and parse path: `hop_header` returns the trailer
-//      block with the live OpenCode session; `hop_message` refuses a CLAIM without a PLAN and
-//      builds a valid ASK; `hop_due` reads the derivation. Nothing is posted.
+//      (`GITHUB_API_URL`) — the real request and parse path: `hop_header` returns `From:` and the
+//      footer with the live OpenCode session; `hop_build` writes a PR description with its trailer
+//      block; `hop_message` refuses a CLAIM without a PLAN and builds a valid ASK; `hop_due` reads
+//      the derivation. Nothing is posted.
 //   D  LIVE (LIVE_OPENCODE=1): the REAL `opencode` binary loads the binding with its shared lib
 //      from a throwaway project that has no marketplace checkout, against REAL GitHub:
 //      `hop_message` builds a real ASK on a long-merged pull request as a DRY RUN (a gate never
@@ -120,7 +121,7 @@ await plugin.setup({
       }),
   },
 });
-ok(JSON.stringify(names) === JSON.stringify(["hop_message", "hop_header", "hop_due", "hop_watch"]), `setup registers exactly hop_message, hop_header, hop_due, hop_watch (got ${names.join(", ")})`);
+ok(JSON.stringify(names) === JSON.stringify(["hop_message", "hop_header", "hop_build", "hop_due", "hop_watch"]), `setup registers exactly hop_message, hop_header, hop_build, hop_due, hop_watch (got ${names.join(", ")})`);
 
 // --- B. the derived slug ----------------------------------------------------------------------
 const SLUG = /^[a-z][a-z0-9]*(-[a-z0-9]+)*$/;
@@ -158,17 +159,22 @@ process.env.GITHUB_TOKEN = "test-token";
 const ctx = { sessionID: "ses_opencode_gate" };
 const id = { agent: "gate-slug", model: "Provider Model", confidence: "documentation reviewed" };
 try {
-  const header = await HANDLERS.hop_header({ trailers: true, ...id }, ctx);
+  const header = await HANDLERS.hop_header({ ...id }, ctx);
   ok(
-    header.content.split("\n")[0] === "From: gate-slug" &&
-      header.content.includes("Harness: OpenCode\nSession: ses_opencode_gate") &&
-      header.content.trimEnd().endsWith("Assisted-by: OpenCode Provider Model"),
-    `hop_header returns the trailer block of the live OpenCode session [${header.content.replace(/\n/g, " | ")}]`,
+    header.content.startsWith("From: gate-slug\n\nHarness: OpenCode\nSession: ses_opencode_gate"),
+    `hop_header returns From: and the footer of the live OpenCode session [${header.content.replace(/\n/g, " | ")}]`,
+  );
+  const bodyFile = join(mkdtempSync(join(tmpdir(), "opencode-hop-")), "pr.md");
+  writeFileSync(bodyFile, "## Issue\nCloses o/r#7.\n");
+  const pr = await HANDLERS.hop_build({ verb: "PR", bodyFile, ...id }, ctx);
+  ok(
+    pr.content.startsWith("## PR\n\nFrom: gate-slug\n\n## Issue\n") && pr.content.trimEnd().endsWith("Assisted-by: OpenCode Provider Model"),
+    `hop_build writes a PR description with its trailer block [${pr.content.replace(/\n/g, " | ")}]`,
   );
   const claim = await HANDLERS.hop_message({ verb: "CLAIM", item: "o/r#7", dryRun: true, ...id }, ctx);
   ok(/no PLAN on the issue/.test(claim.content), `hop_message refuses a CLAIM without a PLAN (HOP.md rule 4) [${claim.content}]`);
   const ask = await HANDLERS.hop_message({ verb: "ASK", item: "o/r#7", to: ["peer"], body: "where does it stand?", dryRun: true, ...id }, ctx);
-  ok(ask.content.startsWith("## ASK\n\nFrom: gate-slug\nTo: peer\nHarness: OpenCode\nSession: ses_opencode_gate"), `hop_message builds a HOP ASK [${ask.content.split("\n").slice(0, 4).join(" | ")}]`);
+  ok(ask.content.startsWith("## ASK\n\nFrom: gate-slug\nTo: peer\n\nwhere does it stand?\n\nHarness: OpenCode\nSession: ses_opencode_gate"), `hop_message builds a HOP ASK [${ask.content.split("\n").slice(0, 7).join(" | ")}]`);
   const due = await HANDLERS.hop_due({ agent: "gate-slug" }, ctx);
   ok(/OK {2}nothing is due/.test(due.content), `hop_due runs the derivation [${due.content}]`);
   ok(writes.length === 0, `nothing was written to GitHub (dry runs and reads only) [${writes.join(", ")}]`);

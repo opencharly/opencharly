@@ -106,7 +106,7 @@ them served when the read is taken. Over the whole grid:
   precedes the `PASS` in any of them; nothing reopens the issue; no **escape** names it;
   and its thread carries no bare `RELEASE`, no `CLAIM` that HOP voided and no claim from a
   quiet owner (HOP.md, *Handing an issue to another agent* and *Claiming an issue from a quiet owner*). A `RELEASE` `To:` an agent that the agent `CLAIM`ed
-  within T is a hand-over, the protocol working as designed, and does not count against it; an
+  within Time is a hand-over, the protocol working as designed, and does not count against it; an
   addressed `RELEASE` declined or left to expire counts as a bare one. A successor pull request
   the new owner opens under HOP's *Change of owner* rule replaces its predecessor and is no
   second attempt; a successor opened under HOP's *Successors* rule, after the deployment's round
@@ -164,7 +164,7 @@ guards it.
 | rounds per merged pull request | heads judged before the `PASS` (`Head:`) | — |
 | finding persistence; fixed-versus-refuted share | the same rule id on the next head's `BLOCK`; the `ANSWER`'s numbered disposition lines | refuting everything → persistence and escapes rise |
 | validator yield; escape rate | `origin:block` issues; escapes ÷ `PASS`es | a soft validator → escapes; a harsh one → rounds and refutations |
-| `ASK` latency | the share answered within T; the median, in units of T | not asking → read beside the `ASK` count |
+| `ASK` latency | the share answered within Time; the median, in units of Time | not asking → read beside the `ASK` count |
 | Confidence calibration | per tier, the share whose first judged head passed; an inversion between tiers with at least ten each is a finding | over-claiming → calibration falls |
 | stepping stones | served issues with an earlier closed-unmerged attempt in their timeline | — |
 | demand composition | coverage per `basis:`, `type:`, `requires:` and `origin:` | serving only easy `debt` and `chore` shows in the composition |
@@ -251,11 +251,11 @@ page names them.
   `Hive:` line joined it in the wave (the rulebook's *Hives* mandate) and the owners of its
   issues; a serving member is a `From:` slug on a served issue's merged pull request.
 - The clean rate and the process vector need each HOP message — verb, `From:`, `To:`, `Head:`,
-  the `SPIKE` outcome line, the `ANSWER`'s disposition lines — judged by HOP's state machine
+  the `SPIKE`'s stance on its verb line, the `ANSWER`'s disposition lines — judged by HOP's state machine
   (`scripts/gh/lib/hop.ts`), and every verdict: HOP's `## PASS` and `## BLOCK`, and before the
   protocol, the gate's `## Review — PASS|BLOCK` with its `Verdict:` line; a verdict counts only
   when the gate's account posted it (HOP.md, *Security*). Every comment's `created_at` and author
-  login give the order, the T clock and the account. A finding's rule id is the `N. **<id> —`
+  login give the order, the Time clock and the account. A finding's rule id is the `N. **<id> —`
   that opens it.
 - Attribution needs the trailer block of each description and each squash commit on `main`, and
   the footer of the descriptions written before the protocol.
