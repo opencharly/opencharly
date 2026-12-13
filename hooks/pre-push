@@ -9,7 +9,7 @@
 # runs on the actual push, from git.
 #
 # It runs ONE assertion: the umbrella's DESIGN gate (`bash scripts/design-check.sh`), the
-# controls of DESIGN.md A.1/A.2, for a push whose commits change one of the surfaces those
+# controls of design/README.md A.1/A.2, for a push whose commits change one of the surfaces those
 # controls read. It runs here and not per commit because it takes minutes.
 #
 # The PR body is not judged here. A body is prose: what it must carry is stated in the
@@ -46,8 +46,8 @@ resolve_published_refs() {
 }
 
 # ── the DESIGN gate, decided by ITS change class ────────────────────────────────────
-# THE DEFECT THIS CLOSES. `bash scripts/design-check.sh` composes the seven controls of DESIGN.md A.1/A.2
-# (DESIGN.md A.1, A.2), and until this leg existed NOTHING in the tree ran it: `git grep -l design-check` found no gate, so the controls ran only when
+# THE DEFECT THIS CLOSES. `bash scripts/design-check.sh` composes the seven controls of design/README.md A.1/A.2
+# (design/README.md A.1, A.2), and until this leg existed NOTHING in the tree ran it: `git grep -l design-check` found no gate, so the controls ran only when
 # somebody remembered — the same "gate with no caller" defect the org has already paid
 # for twice. A control nobody runs enforces nothing, however green it is.
 #

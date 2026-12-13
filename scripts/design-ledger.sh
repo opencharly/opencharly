@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# design-ledger.sh — the capability ledger's control (DESIGN.md A.8).
+# design-ledger.sh — the capability ledger's control (design/README.md A.8).
 #
 # design/parity.tsv proves WHERE every capability lands; design/dulling.tsv records WHETHER it
 # lands whole. This script is the check that keeps the second ledger honest. It runs in the
@@ -82,7 +82,7 @@ check_all() {
 			printf "FAIL %s:%d: action %s is not none|amend <id>|accept retirement|verify live\n", FILENAME, FNR, $8
 		# A.9 promises that every retirement it records cites it: a retirement a reader cannot find
 		# the reason for is a dropped capability with no record (batch 38).
-		if ($8 == "accept retirement" && $7 !~ /DESIGN\.md:§A\.9/)
+		if ($8 == "accept retirement" && $7 !~ /design\/README\.md:§A\.9/)
 			printf "FAIL %s:%d: action is accept retirement but the evidence does not cite §A.9\n", FILENAME, FNR
 	}' "$dulling" >>"$out"
 	awk -F'\t' -v n=8 '!/^#/ && $1 != "path" {
@@ -183,12 +183,17 @@ cite_check() {
 		[[ "${f[0]}" == "capability" || "${f[0]}" == "path" ]] && continue
 		cap="${f[0]}"; ev="${f[$eidx]:-}"
 		[[ -n "$ev" ]] || continue
-		for seg in $(tr ';' '\n' <<<"$ev" | sed 's/^ *//; s/ *$//' | grep -E '^DESIGN\.(md|cue):'); do
+		for seg in $(tr ';' '\n' <<<"$ev" | sed 's/^ *//; s/ *$//' | grep -E '^(DESIGN\.(md|cue)|design/README\.md):'); do
 			case "$seg" in
 			DESIGN.md:D-*)
 				n=$(grep -cE "^\| ${seg#DESIGN.md:} \|" "$md")
 				[[ "$n" == "1" ]] || printf 'FAIL %s:%s: %s is not a requirement of DESIGN.md\n' \
 					"$(basename "$file")" "$cap" "${seg#DESIGN.md:}" >>"$out"
+				;;
+			design/README.md:§*)
+				grep -qE "^#{2,3} ${seg#design/README.md:§}([. ]|$)" "$root/design/README.md" ||
+					printf 'FAIL %s:%s: %s names no section of design/README.md\n' \
+						"$(basename "$file")" "$cap" "${seg#design/README.md:}" >>"$out"
 				;;
 			DESIGN.md:§*)
 				grep -qE "^#{2,3} ${seg#DESIGN.md:§}([. ]|$)" "$md" ||
@@ -229,6 +234,7 @@ if [[ "${1:-}" == "--self-test" ]]; then
 	mkdir -p "$work/design"
 	cp "$parity" "$work/design/parity.tsv"
 	cp "$md" "$work/DESIGN.md"
+	mkdir -p "$work/design" && cp "$root/design/README.md" "$work/design/README.md"
 	cp "$schema" "$work/DESIGN.cue"
 	cp "$dulling" "$work/design/dulling.tsv"
 	cp "$admission" "$work/design/dulling-admission.tsv"
@@ -354,6 +360,7 @@ if [[ "${1:-}" == "--self-test" ]]; then
 		exit 1
 	fi
 	cp "$md" "$work/DESIGN.md"
+	mkdir -p "$work/design" && cp "$root/design/README.md" "$work/design/README.md"
 	printf '  self-test %-38s fails as designed\n' "a truncated self-test DESIGN.md"
 
 	# a definition name that is defined twice -> uniqueness

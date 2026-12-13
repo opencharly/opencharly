@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# design-dpat.sh — the §25 schema-pattern gate over every pinned plugin CUE module.
+# design-dpat.sh — the schema-pattern gate over every pinned plugin CUE module.
 #
-# DESIGN.md §25 names "schema patterns on every plugin CUE module (D-PAT-1..3)" as a gate, and
+# design/README.md names "schema patterns on every plugin CUE module (D-PAT-1..3)" as a gate, and
 # §10.1 states the patterns. This script is the control for all three, over the half of each that
 # the pinned CUE text decides:
 #
@@ -13,7 +13,7 @@
 #            `or(...)` is a violation, except the two-value literal default S3 permits and the
 #            named scalar with one reserved word S2 permits (`#Port | "auto"`).
 #
-# WHAT THE GATE DOES NOT DECIDE, and does not pretend to (DESIGN.md A.11 states the same split):
+# WHAT THE GATE DOES NOT DECIDE, and does not pretend to (design/README.md A.11 states the same split):
 # D-PAT-2's OWNERSHIP half — whether the one home is the plugin that owns the word — needs the
 # word-to-owner registry the loader builds from each plugin's `describe`, which is Go, not the
 # pinned CUE text; its COMPOSITION half — that core derives the document schema from that registry
@@ -243,7 +243,7 @@ scan() {
 	# bare CUE `null` (the D-DEF-5 tri-state: `null` clears an inherited name). `#A & #B |
 	# "x"` is not it (the left side is a conjunction), and neither is `int | "auto"` (an inline
 	# constraint, which S2 forbids at the use site). Whether the definition is a SCALAR is not
-	# decidable from one line; DESIGN A.11 records that half.
+	# decidable from one line; design/README.md A.11 records that half.
 	function reserved_word(pos,   l, r, named, word, start) {
 		named = "#[A-Za-z_][A-Za-z0-9_]*"
 		word = "(\"[^\" ]+\"|null)"
@@ -586,7 +586,7 @@ tracked_by() {
 
 baseline_header() {
 	cat <<'EOF'
-# design/dpat-baseline.tsv — the §25 schema-pattern violations the gate tolerates.
+# design/dpat-baseline.tsv — the schema-pattern violations the gate tolerates.
 #
 # `scripts/design-dpat.sh` checks every pinned plugin CUE module against the §10.1 patterns and
 # fails on each violation. It judges the half of each requirement that the pinned CUE text decides:
@@ -595,7 +595,7 @@ baseline_header() {
 # module), and D-PAT-3's no-union-written-out (a `|` disjunction outside `or(...)`, other than the
 # two-value literal default or a named scalar with one reserved word). The tree carries violations of all three today — the §10.1 rewrite is
 # D-PAT-1..4 — and a gate that is red on landing enforces nothing, so they are recorded here as a
-# census: the gate is green on this tree, and red on every new violation. DESIGN.md A.11 states
+# census: the gate is green on this tree, and red on every new violation. design/README.md A.11 states
 # which half of D-PAT-2 and D-PAT-3 is NOT decidable from this text and why.
 #
 # A row is file, rule, symbol, count — the number of times that construct occurs in that file. A

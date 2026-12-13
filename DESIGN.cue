@@ -1,4 +1,4 @@
-// DESIGN.cue — the schema of DESIGN.md (Appendix A), CUE v0.18.0. The single copy.
+// DESIGN.cue — the schema of DESIGN.md (design/README.md), CUE v0.18.0. The single copy.
 //
 //   Part 1  authoring schema (DESIGN Part III)   validate: cue vet -d '#Document' DESIGN.cue charly.yml
 //   Part 2  the local document (DESIGN §20)      one #Document schema (§20)
@@ -19,13 +19,13 @@
 //   S11 typed row table         #XRow + _x: {[w]: #XRow}; derived shapes are comprehensions over it
 //
 // Every struct with named fields is a named definition; an inline struct declares at most one named
-// field, its S4 tag, and otherwise only embeddings, patterns and comprehensions (DESIGN §13, C1).
+// field, its S4 tag, and otherwise only embeddings, patterns and comprehensions (DESIGN §10.1).
 // Every concept is defined once; an instance is a row or a word of its table (D-LAW-8).
 //   M1 content → IR      #Content, #ActionAlt               M5 lifecycle and state  _method transition, capture, restore
 //   M2 artifact          #ArtifactRef, _method.build        M6 venue                #VenueAlt, _access
 //   M3 kind × driver     _deploymentKind, _driver           M7 observation          #FactVerbAlt, #ProtocolVerbAlt
 //   M4 need → grant      _capability                        M8 store                _store, _hostMethod get, put
-// A derivation has exactly one spelling per form, so the generator (DESIGN §13, D-GEN-8) maps each to
+// A derivation has exactly one spelling per form, (DESIGN D-PAT-5), so each has
 // one Go shape; the design check rejects every other list comprehension:
 //   D1 word list      _xWord: [for w, _ in _x {w}]
 //   D2 row subset     _qWord: [for w, r in _x if <row predicate> {w}]
@@ -66,7 +66,7 @@ _hostPattern: "[a-z0-9]([a-z0-9.-]*[a-z0-9])?"
 #Module:      =~"^[a-z0-9.-]+(/[A-Za-z0-9_.-]+)+$"
 #Release:     =~"^v[0-9]{4}\\.[0-9]{3}\\.[0-9]{4}$"
 #Digest:      =~"^sha256:[0-9a-f]{64}$"
-#Base64:      =~"^[A-Za-z0-9+/]*={0,2}$" // binary data on the JSON wire (D-GEN-6)
+#Base64:      =~"^[A-Za-z0-9+/]*={0,2}$" // binary data on the JSON wire
 #Sha256:      =~"^[0-9a-f]{64}$"
 #ImageRef:    =~"^[a-z0-9.-]+(:[0-9]+)?/[a-z0-9._/-]+(:[A-Za-z0-9._-]+)?(@sha256:[0-9a-f]{64})?$"
 #ImageTag:    =~"^[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}$"
@@ -104,7 +104,7 @@ _hostPattern: "[a-z0-9]([a-z0-9.-]*[a-z0-9])?"
 
 // ── S3 vocabulary tables ─────────────────────────────────────────────────────
 // Every closed set of words is a table keyed by word; its rows carry the word's data, and its word
-// list is derived. `@vocab` names who owns the set (§3.1): `core` and a plugin owner are closed sets
+// list is derived. `@vocab` names who owns the set (§3.1): `core`, or a word whose plugin owns it; those are closed sets
 // compiled into that owner; `registry` is composed from the loaded plugins. An external system's
 // own identifier for a word is its row's `native` (D-NAME-3).
 #NativeRow: {native?: #Text}
@@ -134,10 +134,10 @@ _transport: {tcp: {}, udp: {}} @vocab(core)
 _transportWord: [for w, _ in _transport {w}]
 _protocol: {http: {}, mcp: {}, grpc: {}} @vocab(core)
 _protocolWord: [for w, _ in _protocol {w}]
-_onError: {fail: {}, continue: {}, skip: {}} @vocab(agent)
+_onError: {fail: {}, continue: {}, skip: {}} @vocab(pipeline)
 _onErrorWord: [for w, _ in _onError {w}]
 // An ask's outcome: the words a run settles on when its gate is answered (D-FLOW-3).
-_answer: {granted: {}, refused: {}, cancelled: {}} @vocab(agent)
+_answer: {granted: {}, refused: {}, cancelled: {}} @vocab(pipeline)
 _answerWord: [for w, _ in _answer {w}]
 _updateGate: {full: {}, restart_only: {}, skip: {}} @vocab(core)
 _updateGateWord: [for w, _ in _updateGate {w}]
@@ -162,7 +162,7 @@ _subsystem: {pod: {default: "podman"}, vm: {default: "libvirt"}, kubernetes: {de
 _subsystemWord: [for w, _ in _subsystem {w}]
 
 // Every manager word and the time its work is done (D-IR-7).
-_managerTime: {build: {}, apply: {}} @vocab(build)
+_managerTime: {build: {}, apply: {}} @vocab(builder)
 _managerTimeWord: [for w, _ in _managerTime {w}]
 #ManagerRow: {time!: or(_managerTimeWord)}
 _manager: [#Word]: #ManagerRow
@@ -181,40 +181,40 @@ _buildManagerWord: [for w, r in _manager if r.time == "build" {w}]
 #BuildManager: or(_buildManagerWord)
 _packageManager: {dnf: {}, apt: {}, pacman: {}, zypper: {}} @vocab(registry)
 _packageManagerWord: [for w, _ in _packageManager {w}]
-_serviceFormat: {systemd: {}, supervisord: {}} @vocab(build)
+_serviceFormat: {systemd: {}, supervisord: {}} @vocab(init)
 // a file observation's node type: the artifact phase can see the files an image carries
-_fileType: {file: {}, directory: {}, symlink: {}} @vocab(check)
-_displayButton: {left: {}, right: {}, middle: {}} @vocab(check)
-_clipboardAction: {get: {}, set: {}, clear: {}} @vocab(check)
-_sessionAction: {start: {}, stop: {}, status: {}} @vocab(check)
+_fileType: {file: {}, directory: {}, symlink: {}} @vocab(file)
+_displayButton: {left: {}, right: {}, middle: {}} @vocab(display)
+_clipboardAction: {get: {}, set: {}, clear: {}} @vocab(display)
+_sessionAction: {start: {}, stop: {}, status: {}} @vocab(cdp)
 _fileTypeWord: [for w, _ in _fileType {w}]
 _displayButtonWord: [for w, _ in _displayButton {w}]
 _clipboardActionWord: [for w, _ in _clipboardAction {w}]
 _sessionActionWord: [for w, _ in _sessionAction {w}]
 _serviceFormatWord: [for w, _ in _serviceFormat {w}]
-_initRole: {container: {}, system: {}} @vocab(build)
+_initRole: {container: {}, system: {}} @vocab(os)
 _initRoleWord: [for w, _ in _initRole {w}]
-_restart: {always: {}, on_failure: {}, never: {}} @vocab(build)
+_restart: {always: {}, on_failure: {}, never: {}} @vocab(init)
 _restartWord: [for w, _ in _restart {w}]
 _platform: [#Word]: #NativeRow
-_platform: {amd64: {native: "linux/amd64"}, arm64: {native: "linux/arm64"}} @vocab(build)
+_platform: {amd64: {native: "linux/amd64"}, arm64: {native: "linux/arm64"}} @vocab(box)
 _platformWord: [for w, _ in _platform {w}]
-_firmware: {uefi: {}, bios: {}, uefi_secure: {}} @vocab(machine)
+_firmware: {uefi: {}, bios: {}, uefi_secure: {}} @vocab(vm)
 _firmwareWord: [for w, _ in _firmware {w}]
 _recorder: {display: {}, console: {}, log: {}, audio: {}} @vocab(check)
 _recorderWord: [for w, _ in _recorder {w}]
 _requestMethod: [#Word]: #NativeRow
-_requestMethod: {get: {native: "GET"}, post: {native: "POST"}, put: {native: "PUT"}, delete: {native: "DELETE"}, head: {native: "HEAD"}} @vocab(check)
+_requestMethod: {get: {native: "GET"}, post: {native: "POST"}, put: {native: "PUT"}, delete: {native: "DELETE"}, head: {native: "HEAD"}} @vocab(http)
 _requestMethodWord: [for w, _ in _requestMethod {w}]
-_bus: {session: {}, system: {}} @vocab(desktop)
+_bus: {session: {}, system: {}} @vocab(dbus)
 _busWord: [for w, _ in _bus {w}]
-_packageFormat: {rpm: {}, deb: {}, pac: {}} @vocab(operations)
+_packageFormat: {rpm: {}, deb: {}, pac: {}} @vocab(release-package)
 _packageFormatWord: [for w, _ in _packageFormat {w}]
-_skillCategory: {development: {}, commands: {}, kind: {}, images: {}} @vocab(documentation)
+_skillCategory: {development: {}, commands: {}, kind: {}, images: {}} @vocab(skill)
 _skillCategoryWord: [for w, _ in _skillCategory {w}]
-_profile: {developer: {}, user: {}, container: {}} @vocab(documentation)
+_profile: {developer: {}, user: {}, container: {}} @vocab(marketplace)
 _profileWord: [for w, _ in _profile {w}]
-_hookLanguage: {sh: {}, py: {}} @vocab(documentation)
+_hookLanguage: {sh: {}, py: {}} @vocab(hook)
 _hookLanguageWord: [for w, _ in _hookLanguage {w}]
 _hookEvent: [#Word]: #NativeRow
 _hookEvent: {
@@ -223,9 +223,9 @@ _hookEvent: {
 	pre_tool_use:       {native: "PreToolUse"}
 	post_tool_use:      {native: "PostToolUse"}
 	stop:               {native: "Stop"}
-} @vocab(documentation)
+} @vocab(hook)
 _hookEventWord: [for w, _ in _hookEvent {w}]
-_docProjection: {recipe: {}, cli: {}, registry: {}, candy: {}, box: {}, plugin: {}, landing: {}} @vocab(documentation)
+_docProjection: {recipe: {}, cli: {}, registry: {}, candy: {}, box: {}, plugin: {}, landing: {}} @vocab(doc)
 _docProjectionWord: [for w, _ in _docProjection {w}]
 
 // M4: the host words a need may name (§9).
@@ -431,7 +431,7 @@ _reserved: strings.Join(list.Concat([_kindWord, _deploymentKindWord]), "|")
 	packaging?:   #Packaging
 	default?:     #NodeDefault        // what applies to the deployments made from a box that composes it (§14.5)
 }
-// The native-package metadata of charly's own packages (D-CANDY-6), owned by the operations plugin.
+// The native-package metadata of charly's own packages (D-CANDY-6), owned by `plugin-release-package`.
 #Packaging: {
 	name!:    #Name
 	format!:  [...or(_packageFormatWord)] & list.UniqueItems()
@@ -1253,21 +1253,21 @@ _#TopNode: {for k, r in _deploymentKind if len(r.top) > 0 {(k): {
 
 // ════════════════════════════════════════════════════════════════ Part 2 — the local document (§20)
 // What the host's keeper sets is the local document's host fields (#Document, §20), never a second shape.
-// D-STORE-15: the build plugin's own section of the local document — how this machine builds.
-// A repository's document never carries it; each field is optional, and the build plugin's
+// D-STORE-15: `plugin-box`'s own section of the local document — how this machine builds.
+// A repository's document never carries it; each field is optional, and `plugin-box`'s
 // schema default applies where it is absent (D-DEF-3).
-#BuildSection: {
+#BoxSection: {
 	concurrency?:              #Count                 // how many boxes build at once
 	action_concurrency?:       #Count | "auto"        // how many IR actions of one build run at once; `auto` is the host's CPU count, at most `action_concurrency_limit`
 	action_concurrency_limit?: #Count                 // the ceiling `auto` takes
-	context_ignore?:           #TextSet               // paths kept out of every build context, beside the build plugin's own
+	context_ignore?:           #TextSet               // paths kept out of every build context, beside `plugin-box`'s own
 	cache?:                    or(_buildCacheWord)    // where the build cache is kept between builds
-	daemon?:                   #Opaque                // S10: the build daemon's own settings, typed by the build plugin
+	daemon?:                   #Opaque                // S10: the build daemon's own settings, typed by `plugin-box`
 }
-_buildCache: {image: {}, registry: {}, ci: {}, none: {}} @vocab(build) // `ci`: the CI runner's own cache, which the build plugin maps to its daemon's backend (D-NAME-3)
+_buildCache: {image: {}, registry: {}, ci: {}, none: {}} @vocab(box) // `ci`: the CI runner's own cache, which `plugin-box` maps to its daemon's backend (D-NAME-3)
 _buildCacheWord: [for w, _ in _buildCache {w}]
-// D-STORE-16: the operations plugin's own section of the local document — what `charly clean` keeps.
-#OperationsSection: {
+// D-STORE-16: `plugin-clean`'s own section of the local document — what `charly clean` keeps.
+#CleanSection: {
 	retention?: #Retention
 }
 #Retention: {

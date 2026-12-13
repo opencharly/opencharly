@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# design-cite.sh — the CITATION-AT-THE-PIN control (DESIGN.md A.13).
+# design-cite.sh — the CITATION-AT-THE-PIN control (design/README.md A.13).
 #
 # design/dulling.tsv cites the pinned source it reasons about by `path:line` —
 # `spec/schema/deploy.cue:90-140`. That is a claim about a PINNED

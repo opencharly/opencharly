@@ -904,14 +904,14 @@ hop-check:
         context: [runtime]
 
 # -----------------------------------------------------------------------------
-# code-rules — D-CODE-1 (D-LAW-5 in code): every non-test `time.Sleep` in charly,
+# code-rules — AGENTS.md C5 (D-LAW-5 in code): every non-test `time.Sleep` in charly,
 # sdk and spec must be an allowlisted, BOUNDED readiness wait — the row's own
 # "readiness-wait allowlist" — read at each pinned repo's HEAD, plus the gate's
 # own arms. The commit gate (hooks/pre-commit) runs the same gate on every commit.
 # -----------------------------------------------------------------------------
 code-rules:
   task:
-    description: Judge every non-test time.Sleep in charly/sdk/spec against the committed readiness-wait allowlist (D-CODE-1), and self-test the gate
+    description: Judge every non-test time.Sleep in charly/sdk/spec against the committed readiness-wait allowlist (C5), and self-test the gate
     dir: .
     plan:
       - check: every non-test time.Sleep is an allowlisted bounded readiness wait, read at each pinned repo's HEAD
@@ -923,7 +923,7 @@ code-rules:
 
 retired-names:
   task:
-    description: Judge every (compat|legacy) site in charly/sdk/spec against the committed census (D-CODE-2), and self-test the gate
+    description: Judge every (compat|legacy) site in charly/sdk/spec against the committed census (C6), and self-test the gate
     dir: .
     plan:
       - check: every retired-name site is a census row, the counts are exact, and no row is stale, read at each pinned repo's HEAD
@@ -981,7 +981,7 @@ pins-touched:
 
 live-boundaries:
   task:
-    description: Judge every skip+mock pair in charly/sdk/spec test files against the committed census (D-CODE-5), and self-test the gate
+    description: Judge every skip+mock pair in charly/sdk/spec test files against the committed census (C9), and self-test the gate
     dir: .
     plan:
       - check: no test file both skips and mocks a live boundary beyond its census row, and no row is stale, read at each pinned repo's HEAD

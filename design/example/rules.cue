@@ -138,37 +138,26 @@ _endpoints: [
 ]
 
 // D-VAL-16 (D-PLUG-4): every kind and verb word a document writes is owned by a plugin it
-// declares. One row per word: `target` is the owner §3.1 names, under the repository §7 gives it;
-// `current` is every repository that serves the word today, measured from each repository's
-// `plugin.providers` manifest on 2026-11-23 (a kind and the deploy target that realizes it are two
-// repositories today). A document passes by declaring the target, or every current repository.
-// The `current` column shrinks to the target as opencharly/opencharly#1251 consolidates the
-// repositories. A word with no row (its target repository is not named in §7) is not checked.
-_pluginOwner: {
-	candy: {target: "opencharly/plugin-build", current: ["opencharly/plugin-candy-kind"]}
-	box: {target: "opencharly/plugin-build", current: ["opencharly/plugin-candy-kind", "opencharly/plugin-build"]}
-	os: {target: "opencharly/plugin-build", current: ["opencharly/plugin-distro"]}
-	source: {target: "opencharly/plugin-build", current: ["opencharly/plugin-distro"]}
-	init: {target: "opencharly/plugin-build", current: ["opencharly/plugin-init"]}
-	builder: {target: "opencharly/plugin-build", current: ["opencharly/plugin-builder"]}
-	pod: {target: "opencharly/plugin-container", current: ["opencharly/plugin-substrate", "opencharly/plugin-deploy-pod"]}
-	vm: {target: "opencharly/plugin-machine", current: ["opencharly/plugin-substrate", "opencharly/plugin-deploy-vm"]}
-	local: {target: "opencharly/plugin-machine", current: ["opencharly/plugin-substrate", "opencharly/plugin-deploy-local"]}
-	kubernetes: {target: "opencharly/plugin-kubernetes", current: ["opencharly/plugin-substrate", "opencharly/plugin-kube"]}
-	command: {target: "opencharly/plugin-check", current: ["opencharly/plugin-command"]}
-	file: {target: "opencharly/plugin-check", current: ["opencharly/plugin-file"]}
-	package: {target: "opencharly/plugin-check", current: ["opencharly/plugin-package"]}
-	service: {target: "opencharly/plugin-check", current: ["opencharly/plugin-service"]}
-	process: {target: "opencharly/plugin-check", current: ["opencharly/plugin-process"]}
-	port: {target: "opencharly/plugin-check", current: ["opencharly/plugin-port"]}
-	user: {target: "opencharly/plugin-check", current: ["opencharly/plugin-user"]}
-	group: {target: "opencharly/plugin-check", current: ["opencharly/plugin-unix-group"]}
-	mount: {target: "opencharly/plugin-check", current: ["opencharly/plugin-mount"]}
-	kernel_param: {target: "opencharly/plugin-check", current: ["opencharly/plugin-kernel-param"]}
-	dns: {target: "opencharly/plugin-check", current: ["opencharly/plugin-dns"]}
-	interface: {target: "opencharly/plugin-check", current: ["opencharly/plugin-interface"]}
-	http: {target: "opencharly/plugin-check", current: ["opencharly/plugin-http"]}
-	kube: {target: "opencharly/plugin-kubernetes", current: ["opencharly/plugin-kube"]}
+// declares: the plugin of that word, `plugin-<word>` with each `_` written `-` (D-PLUG-1). A box is a
+// candy with `from:`, so its word is the candy's.
+_pluginOf: {for w, _ in _writtenWord {
+	(w): "opencharly/plugin-" + strings.Replace([if w == "box" {"candy"}, w][0], "_", "-", -1)
+}}
+
+// The repositories that serve a word today, where that is not yet the plugin of the word, measured
+// from each repository's `plugin.providers` manifest on 2026-11-23. A document passes by declaring
+// the word's plugin, or every repository listed here. A row goes when its word has its own
+// repository.
+_servedToday: {
+	candy: ["opencharly/plugin-candy-kind"]
+	box: ["opencharly/plugin-candy-kind", "opencharly/plugin-build"]
+	os: ["opencharly/plugin-distro"]
+	source: ["opencharly/plugin-distro"]
+	pod: ["opencharly/plugin-substrate", "opencharly/plugin-deploy-pod"]
+	vm: ["opencharly/plugin-substrate", "opencharly/plugin-deploy-vm"]
+	local: ["opencharly/plugin-substrate", "opencharly/plugin-deploy-local"]
+	kubernetes: ["opencharly/plugin-substrate", "opencharly/plugin-kube"]
+	group: ["opencharly/plugin-unix-group"]
 }
 
 _declared: {for _, r in *doc.plugin | {} for f, v in r if f == "repo" {(v): true}}
@@ -187,11 +176,10 @@ _written: [
 ]
 _writtenWord: {for w in _written {(w.word): true}}
 _unowned: {
-	for word, _ in _writtenWord if _pluginOwner[word] != _|_ if _servedHere[word] == _|_
-	let o = _pluginOwner[word]
-	if _declared[o.target] == _|_
-	if len([for r in o.current if _declared[r] == _|_ {r}]) > 0 {
-		(word): {at: [for w in _written if w.word == word {w.at}][0], owner: o}
+	for word, _ in _writtenWord if _servedHere[word] == _|_
+	if _declared[_pluginOf[word]] == _|_
+	if len([if _servedToday[word] != _|_ for r in _servedToday[word] if _declared[r] == _|_ {r}, if _servedToday[word] == _|_ {word}]) > 0 {
+		(word): {at: [for w in _written if w.word == word {w.at}][0], owner: _pluginOf[word]}
 	}
 }
 
@@ -263,6 +251,6 @@ violation: [
 	},
 	// D-VAL-16: a written word's owning plugin is declared in `plugin:`
 	for w, u in _unowned {
-		{rule: "D-VAL-16", node: u.at, message: "writes the word \(w), but plugin: declares neither \(u.owner.target) nor \(strings.Join(u.owner.current, " and "))"}
+		{rule: "D-VAL-16", node: u.at, message: "writes the word \(w), but plugin: declares no \(u.owner)"}
 	},
 ]

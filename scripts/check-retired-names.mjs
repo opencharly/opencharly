@@ -1,10 +1,9 @@
 #!/usr/bin/env node
-// check-retired-names.mjs — D-CODE-2: a replaced mechanism is DELETED in the change that
+// check-retired-names.mjs — C6: a replaced mechanism is DELETED in the change that
 // replaces it; no compatibility shim survives as a permanent resident of the tree.
 //
-// THE RULE IS DESIGN.md'S OWN. D-CODE-2 (DESIGN.md:2647): a replaced mechanism is deleted in
-// the change that replaces it — "no compatibility file remains", enforced by a gate and not
-// by prose. TODO 14.2's remedy names the shape: a retired-name scan with a COMMITTED key set.
+// THE RULE. AGENTS.md C6: old names, paths, shims and aliases are deleted in the change that
+// replaces them, and a gate holds it, not prose. TODO 14.2's remedy names the shape: a retired-name scan with a COMMITTED key set.
 //
 // WHY A CENSUS, NOT A 142-ROW ALLOWLIST. The rule is violated today: the committed
 // `design/retired-names.tsv` records 12 real code sites in 5 files (charly 2, sdk 10, spec 0)
@@ -123,7 +122,7 @@ function judge(title, result, baseline) {
   for (const [key, count] of [...result.actual].sort()) {
     const want = baseline.get(key);
     if (want === undefined) {
-      fail(`${key}: ${count} retired-name site(s) (compat/legacy) NOT in the census — a replaced mechanism must be DELETED in the change that replaces it (D-CODE-2)`);
+      fail(`${key}: ${count} retired-name site(s) (compat/legacy) NOT in the census — a replaced mechanism must be DELETED in the change that replaces it (C6)`);
     } else if (count !== want) {
       fail(`${key}: ${count} retired-name site(s), the census records ${want} — lower the census when you remove one, never raise it by adding a shim`);
     } else {
@@ -136,7 +135,7 @@ function judge(title, result, baseline) {
     const repo = key.slice(0, key.indexOf(":"));
     if (!result.revisions.has(repo)) continue; // the repo was SKIPPED: unjudged, not stale
     if (!result.actual.has(key)) {
-      fail(`${key}: the census records ${want} site(s) and the tree carries NONE — lower the census to zero and delete the row (D-CODE-2)`);
+      fail(`${key}: the census records ${want} site(s) and the tree carries NONE — lower the census to zero and delete the row (C6)`);
     }
   }
   emit(`  info  ${result.comments} comment-only line(s) out of scope (14.3's subject); test files out of scope`);
@@ -150,7 +149,7 @@ function emitBaseline(root) {
     return `${repo}\t${key.slice(repo.length + 1)}\t${count}`;
   });
   const pins = [...r.revisions].map(([repo, rev]) => `${repo}@${rev.slice(0, 12)}`).join(" ");
-  console.log(`# retired-name census (D-CODE-2) — non-test Go, comment-only lines excluded.`);
+  console.log(`# retired-name census (C6) — non-test Go, comment-only lines excluded.`);
   console.log(`# Generated at ${pins} on ${new Date().toISOString().slice(0, 10)} by`);
   console.log(`#   node scripts/check-retired-names.mjs --emit-baseline`);
   console.log(`# The census only ratchets DOWN: removing a site lowers its row; adding one fails.`);
@@ -277,7 +276,7 @@ if (argv.includes("--self-test")) {
     console.log("check-retired-names: SKIP — no pinned checkout to judge; run `charly task init` for the working set");
     process.exit(0);
   }
-  judge("check-retired-names: every (compat|legacy) site is a census row, and the census only turns down (D-CODE-2)", r, loadBaseline(ROOT));
+  judge("check-retired-names: every (compat|legacy) site is a census row, and the census only turns down (C6)", r, loadBaseline(ROOT));
   if (failed > 0) {
     console.error(`\ncheck-retired-names: ${failed} finding(s)`);
     process.exit(1);

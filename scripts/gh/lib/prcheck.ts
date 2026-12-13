@@ -171,28 +171,6 @@ export function commentOnly(f: DiffFile): boolean {
 const isDoc = (f: DiffFile) => /\.md$/i.test(f.filename) || commentOnly(f);
 
 /** Source code, by its extension, and a workflow file, whose steps are code: what the D-CODE rows govern. */
-const CODE_EXT = new Set(["go", "ts", "js", "mjs", "cjs", "rs", "sh", "bash", "py"]);
-const isCode = (f: DiffFile) =>
-  !commentOnly(f) && (CODE_EXT.has(f.filename.split(".").pop()?.toLowerCase() ?? "") || /^\.github\/workflows\/[^/]+\.ya?ml$/.test(f.filename));
-/** The rows a map over a diff that changes code cites (the rulebook's C3, *the one-line form*). */
-const CODE_ROWS = ["D-CODE-1", "D-CODE-4", "D-CODE-5"];
-
-/**
- * Code is governed by the D-CODE rows wherever it lives: a diff that changes code cites each of
- * them in a row, and the one-line form fits only a diff with no code. A design cutover's
- * `Design change —` form is the keeper's, and is judged by the reader.
- */
-export function codeRowProblems(map: Record<string, unknown>, files: DiffFile[]): string[] {
-  const code = files.find(isCode);
-  if (!code) return [];
-  if (typeof map.oneLine === "string") {
-    if (map.oneLine.startsWith("Design change")) return [];
-    return [`C3: the diff changes code (${code.filename}), and the map has the one-line form; code needs rows citing ${CODE_ROWS.join(", ")}`];
-  }
-  const cited = new Set(((map.rows as Array<{ requirement: string }>) ?? []).flatMap((r) => r.requirement.match(D_ID) ?? []));
-  return CODE_ROWS.filter((id) => !cited.has(id)).map((id) => `C3: the diff changes code (${code.filename}), and no row cites ${id}`);
-}
-
 /**
  * A pasted diff statistic carries the diff's own counts, in each form git prints: a `--stat` row
  * (`path | N +-`), a `--numstat` row (`adds<TAB>dels<TAB>path`), and a `--shortstat` total
@@ -299,7 +277,6 @@ export function prProblems(f: PrFacts, vet: Vet): string[] {
     const why = vet("#PlanConformance", map);
     if (why) out.push(`C3: ### Plan conformance does not match HOP.cue's #PlanConformance: ${why}`);
     if (Array.isArray(map.rows)) out.push(...citationProblems(map.rows as Array<{ requirement: string }>, f.design));
-    out.push(...codeRowProblems(map, f.files));
   }
 
   const desc = parseMessage(f.body, { as: "description" });

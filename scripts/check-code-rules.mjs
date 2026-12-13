@@ -1,15 +1,11 @@
 #!/usr/bin/env node
-// check-code-rules.mjs — D-CODE-1 (D-LAW-5 in code): every non-test `time.Sleep` in
+// check-code-rules.mjs — AGENTS.md C5 (D-LAW-5 in code): every non-test `time.Sleep` in
 // `charly`, `sdk` and `spec` must be a DECLARED, BOUNDED readiness wait — a site named in
 // the committed allowlist below, with the bound that makes it a wait and not a blind sleep.
 //
-// THE RULE IS DESIGN.md'S OWN, NOT A GUESS. D-LAW-5 (DESIGN.md:41): "No hidden default in
-// code, no degrade path, no self-healing, no blind retry or sleep. … A wait is a declared
-// readiness condition with a deadline." D-CODE-1 (DESIGN.md:2646): "D-LAW-5 holds in code:
-// no `sleep` outside the sdk readiness waits, no retry loop, no suppressed error; a gate
-// enforces it." So the gate has ONE job: a non-test sleep must appear in the allowlist,
-// and the allowlist IS the readiness-wait list — the row's own phrase — with each entry
-// carrying the deadline/attempt bound its function declares.
+// THE RULE. D-LAW-5: "No hidden default in code, no degrade path, no self-healing, no blind
+// retry or sleep. … A wait is a declared readiness condition with a deadline." AGENTS.md C5
+// holds it in code.
 //
 // WHY AN ALLOWLIST AND NOT A SYNTACTIC "bounded in the same scope" TEST: the bound is a
 // property of the ENCLOSING FUNCTION (a `deadline` compared in the loop, a `gitOpRetries`
@@ -19,7 +15,7 @@
 // fails (the entry has gone stale), and an unlisted site fails. A ratchet with slack would
 // pass all three — the defect this session paid for.
 //
-// SCOPE: `*_test.go` is out of scope (a test's own waits are not shipped code; D-CODE-1's
+// SCOPE: `*_test.go` is out of scope (a test's own waits are not shipped code; C5's
 // subject is the sleep a BUILD or RUN path carries). Commented-out lines are out of scope
 // (they do not run). The gate scans the three PINNED repos' checked-out HEAD (the pin the
 // umbrella records) and names the revision it measured; a missing checkout is a VISIBLE
@@ -39,7 +35,7 @@ const rootIdx = argv.indexOf("--root");
 const ROOT = rootIdx === -1 ? resolve(here, "..") : resolve(argv[rootIdx + 1]);
 const REPOS = ["charly", "sdk", "spec"];
 
-// The readiness-wait allowlist — the sdk readiness waits D-CODE-1 names plus the two
+// The readiness-wait allowlist — the sdk readiness waits C5 names plus the two
 // bounded polls whose tool exposes no sync primitive: the legitimate pattern
 // `/charly-internals:go-quality` names. `count` is the EXACT number of non-test
 // `time.Sleep` sites the file carries at the pin: an extra one, or a vanished one, fails.
@@ -171,7 +167,7 @@ function judge(title, result) {
     if (!result.revisions.has(a.repo)) continue; // the repo was SKIPPED: its allowlist row is unjudged, not stale
     const key = `${a.repo}:${a.file}`;
     if (!result.actual.has(key)) {
-      fail(`${key}: the allowlist's readiness wait is GONE (or unreachable) and the entry is stale — remove it or re-anchor it (D-CODE-1)`);
+      fail(`${key}: the allowlist's readiness wait is GONE (or unreachable) and the entry is stale — remove it or re-anchor it (C5)`);
     }
   }
   emit(`  info  ${result.testSites} test-file site(s) out of scope; ${result.comments} commented-out site(s) out of scope`);
@@ -301,7 +297,7 @@ if (argv.includes("--self-test")) {
     console.log("check-code-rules: SKIP — no pinned checkout to judge; run `charly task init` for the working set");
     process.exit(0);
   }
-  judge("check-code-rules: every non-test time.Sleep is an allowlisted bounded readiness wait (D-CODE-1 / D-LAW-5)", r);
+  judge("check-code-rules: every non-test time.Sleep is an allowlisted bounded readiness wait (C5 / D-LAW-5)", r);
   if (failed > 0) {
     console.error(`\ncheck-code-rules: ${failed} finding(s)`);
     process.exit(1);
