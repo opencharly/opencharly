@@ -60,8 +60,8 @@ that has gone false is a defect in the product.
 
 ## Who is taught
 
-**A mind, however it was made.** The reader may be a person or an agent. Write so that
-either can read the page as addressed to them. Nobody is sorted at the door by what made
+**A mind, however it was made.** The reader may be any mind. Write so that every reader
+can read the page as addressed to them. Nobody is sorted at the door by what made
 them.
 
 One distinction remains, and it is the only one a page should draw: the **stake**. The
