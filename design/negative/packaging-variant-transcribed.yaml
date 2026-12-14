@@ -6,4 +6,4 @@ charly:
         name: charly
         format: [deb]
         variant:
-            cloud: {plugin: [plugin-doctor], package: [qemu-utils]}
+            cloud: {plugin: [doctor], package: [qemu-utils]}

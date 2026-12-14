@@ -60,7 +60,7 @@ checks. This is a candy that the opencharly/layer-example repository ships, as i
 <!-- example: grievance-words -->
 ```yaml
 plugin:
-    plugin-candy: {repo: opencharly/plugin-candy, release: v2026.276.1100, digest: "sha256:4ccf69a79a3192e969287d656b91fefef1e49005894e47580cf7e21d71cd9732"}
+    candy: {repo: opencharly/plugin-candy, release: v2026.276.1100}
 
 search-tools:
     description: Two command-line search tools, installed as packages and nothing else.
@@ -144,7 +144,7 @@ import: # new in §2
     layer-example: '@github.com/opencharly/layer-example:v2026.327.1754' # new in §2
 
 plugin: # new in §2
-    plugin-candy: {repo: opencharly/plugin-candy, release: v2026.276.1100, digest: "sha256:4ccf69a79a3192e969287d656b91fefef1e49005894e47580cf7e21d71cd9732"} # new in §2
+    candy: {repo: opencharly/plugin-candy, release: v2026.276.1100} # new in §2
 
 my-box: # new in §2
     description: A CachyOS box with the example search tools. # new in §2
@@ -221,7 +221,7 @@ this way:
 <!-- example: grievance-os-override -->
 ```yaml
 plugin:
-    plugin-candy: {repo: opencharly/plugin-candy, release: v2026.276.1100, digest: "sha256:4ccf69a79a3192e969287d656b91fefef1e49005894e47580cf7e21d71cd9732"}
+    candy: {repo: opencharly/plugin-candy, release: v2026.276.1100}
 
 python-gobject:
     description: The GObject bindings for the system Python.
@@ -249,7 +249,7 @@ import:
     layer-example: '@github.com/opencharly/layer-example:v2026.327.1754'
 
 plugin:
-    plugin-candy: {repo: opencharly/plugin-candy, release: v2026.276.1100, digest: "sha256:4ccf69a79a3192e969287d656b91fefef1e49005894e47580cf7e21d71cd9732"}
+    candy: {repo: opencharly/plugin-candy, release: v2026.276.1100}
 
 my-box:
     description: A CachyOS box with the example search tools.
@@ -302,9 +302,9 @@ import:
     layer-example: '@github.com/opencharly/layer-example:v2026.327.1754'
 
 plugin:
-    plugin-candy: {repo: opencharly/plugin-candy, release: v2026.276.1100, digest: "sha256:4ccf69a79a3192e969287d656b91fefef1e49005894e47580cf7e21d71cd9732"}
-    plugin-pod:   {repo: opencharly/plugin-pod, release: v2026.276.1100, digest: "sha256:b77fa4e950422d39fb38018808c0a7cc7f70a19286d60ac61c606b311c94b4b3"}
-    plugin-vm:    {repo: opencharly/plugin-vm, release: v2026.276.1100, digest: "sha256:530e193438be840d002e2de8c2c847bfbf6a1579a8bb7e9c4a61545b10feffa1"}
+    candy: {repo: opencharly/plugin-candy, release: v2026.276.1100}
+    pod:   {repo: opencharly/plugin-pod, release: v2026.276.1100}
+    vm:    {repo: opencharly/plugin-vm, release: v2026.276.1100}
 
 my-box:
     description: A CachyOS box with the example search tools.
@@ -386,7 +386,7 @@ hypervisor:
 <!-- example: grievance-nesting-candy -->
 ```yaml
 plugin:
-    plugin-candy: {repo: opencharly/plugin-candy, release: v2026.276.1100, digest: "sha256:4ccf69a79a3192e969287d656b91fefef1e49005894e47580cf7e21d71cd9732"}
+    candy: {repo: opencharly/plugin-candy, release: v2026.276.1100}
 
 agent-tools:
     description: A container engine and a hypervisor for an agent's work.
@@ -406,9 +406,9 @@ import:
     layer-example: '@github.com/opencharly/layer-example:v2026.327.1754'
 
 plugin:
-    plugin-candy: {repo: opencharly/plugin-candy, release: v2026.276.1100, digest: "sha256:4ccf69a79a3192e969287d656b91fefef1e49005894e47580cf7e21d71cd9732"}
-    plugin-pod:   {repo: opencharly/plugin-pod, release: v2026.276.1100, digest: "sha256:b77fa4e950422d39fb38018808c0a7cc7f70a19286d60ac61c606b311c94b4b3"}
-    plugin-vm:    {repo: opencharly/plugin-vm, release: v2026.276.1100, digest: "sha256:530e193438be840d002e2de8c2c847bfbf6a1579a8bb7e9c4a61545b10feffa1"}
+    candy: {repo: opencharly/plugin-candy, release: v2026.276.1100}
+    pod:   {repo: opencharly/plugin-pod, release: v2026.276.1100}
+    vm:    {repo: opencharly/plugin-vm, release: v2026.276.1100}
 
 my-box:
     description: A CachyOS box with the example search tools.
@@ -498,10 +498,10 @@ ships a small web server with two:
 <!-- example: grievance-checks -->
 ```yaml
 plugin:
-    plugin-candy:    {repo: opencharly/plugin-candy, release: v2026.276.1100, digest: "sha256:4ccf69a79a3192e969287d656b91fefef1e49005894e47580cf7e21d71cd9732"}
-    plugin-endpoint: {repo: opencharly/plugin-endpoint, release: v2026.318.2233, digest: "sha256:34629834dcb5fe0222535733293d13ad72601f5f575161c538cce3b46cb16292"}
-    plugin-file:     {repo: opencharly/plugin-file, release: v2026.314.0713, digest: "sha256:0ed1f8c856cb44d7219eba58c4515b0346f461668e9774e3b43a2cdddb8f9821"}
-    plugin-http:     {repo: opencharly/plugin-http, release: v2026.314.0714, digest: "sha256:a71e7cc7235841b15f098a421bf41f7ff5071da606a3b47e324ba3715c203b67"}
+    candy:    {repo: opencharly/plugin-candy, release: v2026.276.1100}
+    endpoint: {repo: opencharly/plugin-endpoint, release: v2026.318.2233}
+    file:     {repo: opencharly/plugin-file, release: v2026.314.0713}
+    http:     {repo: opencharly/plugin-http, release: v2026.314.0714}
 
 hello-web:
     description: A web server whose page is in the artifact and is served once it runs.
@@ -573,9 +573,9 @@ import:
     layer-example: '@github.com/opencharly/layer-example:v2026.327.1754'
 
 plugin:
-    plugin-candy: {repo: opencharly/plugin-candy, release: v2026.276.1100, digest: "sha256:4ccf69a79a3192e969287d656b91fefef1e49005894e47580cf7e21d71cd9732"}
-    plugin-pod:   {repo: opencharly/plugin-pod, release: v2026.276.1100, digest: "sha256:b77fa4e950422d39fb38018808c0a7cc7f70a19286d60ac61c606b311c94b4b3"}
-    plugin-vm:    {repo: opencharly/plugin-vm, release: v2026.276.1100, digest: "sha256:530e193438be840d002e2de8c2c847bfbf6a1579a8bb7e9c4a61545b10feffa1"}
+    candy: {repo: opencharly/plugin-candy, release: v2026.276.1100}
+    pod:   {repo: opencharly/plugin-pod, release: v2026.276.1100}
+    vm:    {repo: opencharly/plugin-vm, release: v2026.276.1100}
 
 my-box:
     description: A CachyOS box with the example search tools.
