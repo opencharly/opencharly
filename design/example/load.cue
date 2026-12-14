@@ -7,7 +7,7 @@
 //
 // Dispatch reaches top-level nodes, their steps, the inner nodes of their kind bodies, and the
 // nodes beside a top-level node whose kind admits them; deeper nodes are unified through their
-// parent's definition (CUE cannot recurse over data). The loader in core dispatches at every depth.
+// parent's definition: this dispatch stops at that depth. The loader in core dispatches at every depth.
 // Every placement table is read from the `_deploymentKind` rows (D-NEST-2); none is written here.
 package design
 
@@ -21,7 +21,7 @@ envelope:  #Envelope & doc
 // The directives of a document; every other key is a node name (§11.2 rule 2).
 #Envelope: {
 	repo?:     #Repo
-	plugin?:   {[#Name]: #PluginRef}
+	plugin?:   #PluginSet
 	import?:   {[#Namespace]: #ImportRef} // D-KIND-4: the same guard the schema states
 	discover?: [...#Text]
 	// the local document's fields (§20): one #Document schema

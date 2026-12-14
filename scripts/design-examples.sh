@@ -1,12 +1,14 @@
 #!/usr/bin/env bash
 # design-examples.sh — validate every example of DESIGN.md and GRIEVANCES.md and every negative case against
-# DESIGN.cue with CUE v0.18.0 (DESIGN.md Appendix A, D-PAT-4).
+# DESIGN.cue with CUE v0.18.0 (design/checks.md, D-PAT-4).
 #
 # Examples. Every ```yaml block in DESIGN.md and GRIEVANCES.md is preceded by a marker line:
 #   <!-- example: <id> -->               a complete document
 #   <!-- example: <id> context -->       part of the shared project context (also validated alone)
 #   <!-- example: <id> uses-context -->  a fragment of the shared project
 #   <!-- example: <id> labels -->        an artifact's decoded labels, validated by cue vet -d '#Labels' alone
+# A DESIGN.md marker ends with ` owner=<word>` before its `-->`, the example's owner (D-REPO-4);
+# design-consistency.sh checks it, and this script reads past it.
 # An unmarked block, a ```yml fence or an indented yaml fence fails the check, so no example
 # escapes validation. DESIGN.md's context blocks and every uses-context block of a document form
 # that document's project, validated as one document (so project-wide rules see all of it). Each document must pass
@@ -79,7 +81,8 @@ extract() {
 		/^```/ && !/^```yaml[ \t]*$/ && inblock == 0 { other = !other; next }
 		other { next }
 		/^<!-- example: / {
-			n = split($0, w, " "); id = w[3]; mode = (w[4] == "-->") ? "alone" : w[4]
+			line = $0; sub(/ owner=[a-z][a-z0-9-]*/, "", line)  # the owner is checked by design-consistency.sh (D-REPO-4)
+			n = split(line, w, " "); id = w[3]; mode = (w[4] == "-->") ? "alone" : w[4]
 			marked = NR; prev_nonblank = NR; next
 		}
 		/^```yaml[ \t]*$/ {

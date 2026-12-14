@@ -1,9 +1,9 @@
 # rule: D-VAL-16
-# expect: writes the word pod, but plugin: declares neither opencharly/plugin-container
+# expect: writes the word pod, but plugin: declares no opencharly/plugin-pod
 import:
     distro-cachyos: '@github.com/opencharly/distro-cachyos:v2026.327.0930'
 plugin:
-    plugin-build: {repo: opencharly/plugin-build, release: v2026.276.1100, digest: "sha256:1b7c00d1e2f3a4b5c6d7e8f9a0b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9"}
+    candy: {repo: opencharly/plugin-candy, release: v2026.276.1100}
 
 web-box:
     description: A box with Python on CachyOS.

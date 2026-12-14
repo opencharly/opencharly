@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # design-consistency.sh — check that DESIGN.md and DESIGN.cue say the same thing
-# (DESIGN.md Appendix A). CUE v0.18.0 only; no other toolchain.
+# (design/checks.md). CUE v0.18.0 only; no other toolchain.
 #
 #   1 tables   every table under <!-- schema: <source>… [col=N] --> lists exactly the names of
 #              its sources, in both directions. A source is
@@ -15,9 +15,10 @@
 #              and the verb tables #FactVerb and #ProtocolVerb share no word (D-VERB-6)
 #   3 rules    every `// D-…` tag in DESIGN.cue names a requirement of DESIGN.md and has a
 #              negative case; every negative names a tag or a §12.4 rule; rules.cue emits exactly
-#              the §12.4 rules marked `rules.cue`, each with a negative; every §12.4 owner is an
-#              owner in the §3.1 ownership table
-#   4 ids      requirement IDs are unique and numbered 1..n per area in order of appearance;
+#              the §12.4 rules marked `rules.cue`, each with a negative; every §12.4 owner, every
+#              requirement row's Owner cell and every example marker's owner= is an owner word
+#              (D-REPO-4): org, core, spec, sdk or a word's plugin
+#   4 ids      requirement IDs are unique and rise per area in order of appearance;
 #              every ID (ranges D-X-a..b included) in DESIGN.md, DESIGN.cue, the design/
 #              files and the parity and capability ledgers resolves, and every § reference in
 #              DESIGN.md, DESIGN.cue and each ledger's requirement column; the parity
@@ -33,7 +34,7 @@
 #              #Opaque marks itself `// S10` — no first-party word is left untyped (D-KIND-5)
 #   7 shape    every table row of DESIGN.md has its header's cell count and ends with |
 #   8 grammar  DESIGN.cue vets as a package; every list comprehension is one of the derivation forms
-#              of D-GEN-8; no word beside a word union, and a default word is a row of its table;
+#              of D-PAT-5; no word beside a word union, and a default word is a row of its table;
 #              no inline enum of 3+ words, no @go(, no retired suffix; every table has an @vocab owner;
 #              schema words are snake_case; no inline struct with named fields besides its S4 tag, at
 #              any depth (C1); no row writes an inline struct into a shape slot (S11)
@@ -85,7 +86,7 @@ words() {
 	case "$1" in
 	\#*) fields "${1#\#}" ;;
 	_*) export_words "$1" ;;
-	keys\(\#*\)) local d="${1#keys(}"; export_words "[for k, _ in ${d%)} {k}]" ;;
+	keys\(*\)) local d="${1#keys(}"; export_words "[for k, _ in ${d%)} {k}]" ;;
 	*) echo "!unknown source $1" ;;
 	esac
 }
@@ -191,8 +192,9 @@ g -no '^| D-[A-Z]*-[0-9]* |' "$md" | sed 's/| //; s/ |$//' > "$work/defs" # line
 # the loop reads a file in THIS shell: a `| while … bad` pipeline would set fail in a subshell
 cut -d: -f2 "$work/defs" | sort | uniq -d > "$work/dupids"
 while read -r id; do bad "DESIGN.md: $id is defined twice"; done < "$work/dupids"
+# an id is never reused: within an area the numbers only rise, and a retired requirement leaves a gap
 awk -F: '{ split($2, p, "-"); a = p[2]; n = p[3] + 0
-	if (n != ++next_[a]) printf "DESIGN.md:%s: %s out of order (expected D-%s-%d)\n", $1, $2, a, next_[a] }' "$work/defs" > "$work/order"
+	if (n <= last[a]) printf "DESIGN.md:%s: %s out of order (after D-%s-%d)\n", $1, $2, a, last[a]; last[a] = n }' "$work/defs" > "$work/order"
 while read -r l; do bad "$l"; done < "$work/order"
 cut -d: -f2 "$work/defs" | sort -u > "$work/ids"
 
@@ -281,16 +283,71 @@ cut -d: -f2 "$work/tags" | cat - "$work/valrules" | sort -u > "$work/testable"
 while read -r r; do
 	grep -qx "$r" "$work/testable" || bad "design/negative: '# rule: $r' is neither a DESIGN.cue tag nor a §12.4 rule"
 done < "$work/negrules"
-# owners: the §3.1 ownership table's owner column
-awk '/^### [0-9.]+ Ownership$/{s=1; next} s && /^#{2,3} /{s=0} s && /^\| / && !/^\| Concept/ && !/^\|---/ { n=split($0, c, "|"); print c[n-1] }' "$md" |
-	sed 's/^ *//; s/ *$//' | sort -u > "$work/owners"
-g '^| D-VAL-[0-9]* |' "$md" | while IFS= read -r row; do
-	id="$(cut -d'|' -f2 <<<"$row" | tr -d ' ')"
-	owner="$(awk -F'|' '{ print $(NF-2) }' <<<"$row" | sed 's/^ *//; s/ *$//')"
-	tr ',' '\n' <<<"$owner" | sed 's/^ *//; s/ *$//' | while read -r o; do
-		grep -qxF "$o" "$work/owners" || echo "FAIL DESIGN.md: $id names owner '$o', which is not an owner in §3.1"
+# owners (D-REPO-4): org, core, spec, sdk, or the plugin of a word — a kind, a verb, a capability type
+# or a command of §22
+{
+	words _kindWord
+	words _verbWord
+	words 'keys(_capability)'
+	# the command table's own rows only: a requirement row of §22 (`| D-…`) is prose, and a backticked
+	# word in it (`script` in D-CLI-6) is not a command
+	awk '/^## [0-9]+\. Command line$/{s=1; next} s && /^## /{s=0} s && /^\| / && !/^\| Group/ && !/^\| (ID|D-[A-Z]+-[0-9]+) \|/ { split($0, c, "|"); print c[3] }' "$md" |
+		g -o '`[a-z][a-z-]*' | tr -d '`'
+} | sort -u > "$work/words"
+# a source that could not be read is a failure, never a shorter word list
+if grep '^!' "$work/words"; then echo "FAIL the word list could not be derived"; exit 1; fi
+# the owner words (D-REPO-4): org, core, spec, sdk, and the word of each plugin, `_` written `-`
+{ printf 'org\ncore\nspec\nsdk\n'; sed 'y/_/-/' "$work/words"; } | sort -u > "$work/owners"
+# owner_check <DESIGN.md> <owner words>: one line per requirement or example whose owner is missing
+# or is not an owner word (D-REPO-4)
+owner_check() {
+	local md="$1" owners="$2"
+	g '^| D-VAL-[0-9]* |' "$md" | while IFS= read -r row; do
+		id="$(cut -d'|' -f2 <<<"$row" | tr -d ' ')"
+		owner="$(awk -F'|' '{ print $(NF-2) }' <<<"$row" | sed 's/^ *//; s/ *$//')"
+		grep -qxF "$owner" "$owners" || echo "FAIL DESIGN.md: $id names owner '$owner', which is not an owner word (D-REPO-4)"
 	done
-done > "$work/own"
+	# every row of a `| ID | Law |` or `| ID | Requirement |` table ends with one owner word
+	awk '
+		/^\| ID \| (Law|Requirement) \| Owner \|$/ { t = 1; next }
+		/^\| ID \|/ { t = 0; next }
+		t && /^\|---/ { next }
+		t && /^\| D-[A-Z]+-[0-9]+ \|/ { n = split($0, c, "|"); o = c[n-1]; gsub(/^ +| +$/, "", o); print FNR "\t" c[2] "\t" o; next }
+		!/^\|/ { t = 0 }
+	' "$md" | while IFS=$'\t' read -r ln id o; do
+		id="${id// /}"
+		grep -qxF "$o" "$owners" || echo "FAIL DESIGN.md:$ln: $id names owner '$o', which is not an owner word (D-REPO-4)"
+	done
+	# a requirement row outside a table with an Owner column has no owner
+	awk '
+		/^\| ID \|/ { t = ($0 ~ /\| Owner \|/); next }
+		/^\|---/ { next }
+		/^\| D-[A-Z]+-[0-9]+ \|/ && !t { print "FAIL DESIGN.md:" FNR ": a requirement row outside a table with an Owner column (D-REPO-4)" }
+		!/^\|/ { t = 0 }
+	' "$md"
+	# every example marker names one owner word
+	g -n '^<!-- example: ' "$md" | while IFS= read -r m; do
+		ln="${m%%:*}"
+		o="$(g -o ' owner=[a-z][a-z0-9-]*' <<<"$m" | sed 's/ owner=//')"
+		if [[ -z "$o" ]]; then echo "FAIL DESIGN.md:$ln: an example marker without owner= (D-REPO-4)"
+		elif ! grep -qxF "$o" "$owners"; then echo "FAIL DESIGN.md:$ln: example owner '$o' is not an owner word (D-REPO-4)"; fi
+	done
+}
+owner_check "$md" "$work/owners" > "$work/own"
+# the leg's own arms: each mutation of a copy of DESIGN.md must fail for its reason, so a leg that
+# cannot fail is itself a failure
+owner_arm() { # owner_arm <name> <expected pattern> <sed program>
+	sed "$3" "$md" > "$work/arm.md"
+	if cmp -s "$md" "$work/arm.md"; then echo "FAIL owner self-test: '$1' mutated nothing"; return; fi
+	owner_check "$work/arm.md" "$work/owners" | grep -qF -- "$2" || echo "FAIL owner self-test: '$1' did not fail with \"$2\""
+}
+{
+	owner_arm "a row owner that is no owner word" "which is not an owner word" '0,/^\(| D-LAW-[0-9]* |.*\) org |$/s//\1 nobody |/'
+	owner_arm "an example marker without owner=" "an example marker without owner=" '0,/ owner=[a-z0-9-]* -->$/s// -->/'
+	owner_arm "a §12.4 owner in the plugin- spelling" "names owner 'plugin-core'" '0,/^\(| D-VAL-[0-9]* |.*| \)core\( |[^|]*|\)$/s//\1plugin-core\2/'
+	owner_arm "a table without an Owner column" "outside a table with an Owner column" '0,/^| ID | Law | Owner |$/s//| ID | Law |/'
+	owner_arm "a §12.4 rule with two owners" "names owner 'core, vm'" '0,/^\(| D-VAL-[0-9]* |.*| \)core\( |[^|]*|\)$/s//\1core, vm\2/'
+} >> "$work/own"
 if [[ -s "$work/own" ]]; then cat "$work/own"; fail=1; fi
 
 # ── 5 words ─────────────────────────────────────────────────────────────────────
@@ -434,8 +491,8 @@ shape() {
 shape "$md" > "$work/shape"
 if [[ -s "$work/shape" ]]; then cat "$work/shape"; fail=1; fi
 
-# ── 8 grammar (§10.1, §13) ─────────────────────────────────────────────────────────
-# Every shape is spelled one way, so the generator maps each to one Go shape (D-GEN-8, D-NAME-2).
+# ── 8 grammar (§10.1) ─────────────────────────────────────────────────────────
+# Every shape is spelled one way (D-PAT-5, D-NAME-2).
 # The schema itself evaluates: a package-level vet checks the invariants of its own tables (one
 # default driver per subsystem, D-DRV-1), which a document vet does not reach.
 "$cue" vet "$schema" > "$work/pkgvet" 2>&1 || { sed -n '1,5s/^/FAIL DESIGN.cue: /p' "$work/pkgvet"; fail=1; }
@@ -445,7 +502,7 @@ g -n '' "$schema" | sed 's|//.*$||' > "$work/code"
 	# a word list is derived from its table, never written out (S3)
 	g '^[0-9]*:_[a-zA-Z]*Word: \[' "$work/code" | g -v '\[for ' |
 		while IFS=: read -r ln _; do echo "FAIL DESIGN.cue:$ln: a hand-written word list; derive it from its table: [for w, _ in _x {w}] (S3)"; done
-	# every list comprehension is one of the derivation forms of D-GEN-8: strip each form where
+	# every list comprehension is one of the derivation forms of D-PAT-5: strip each form where
 	# it may stand, and whatever comprehension is left is spelled some other way
 	sed -E \
 		-e 's/^([0-9]+):_[a-zA-Z]+Word: \[for w, _ in [_#][a-zA-Z]+ \{w\}\][[:space:]]*$/\1:D1/' \
@@ -454,7 +511,7 @@ g -n '' "$schema" | sed 's|//.*$||' > "$work/code"
 		-e 's/or\(\[for _, a in #[A-Za-z]+Alt \{a\}\]\)/D4/g' \
 		-e 's/or\(\[for ([a-z]) in r\.[a-z_]+ \{[_#A-Za-z]+(\[[a-z]\])?\[\1\]\}\]\)/D6/g' \
 		"$work/code" | g -E '\[(for|if) ' |
-		while IFS=: read -r ln _; do echo "FAIL DESIGN.cue:$ln: a list comprehension outside the derivation forms of D-GEN-8; name the filter as a D2 or D3 word list (D-GEN-8)"; done
+		while IFS=: read -r ln _; do echo "FAIL DESIGN.cue:$ln: a list comprehension outside the derivation forms of D-PAT-5; name the filter as a D2 or D3 word list (D-PAT-5)"; done
 	# a word union admits only its table's words: no word written beside it, and a default is a row (S3)
 	g -nE '(^|[^*])"[a-z_]+" *\| *or\(_|or\(_[^)]*\) *\| *"' "$work/code" |
 		while IFS=: read -r ln _; do echo "FAIL DESIGN.cue:$ln: a word written beside a word union; make it a row of the table (S3)"; done
@@ -464,25 +521,25 @@ g -n '' "$schema" | sed 's|//.*$||' > "$work/code"
 			words "$list" | grep -qxF "$w" || echo "FAIL DESIGN.cue:$ln: the default \"$w\" is not a row of the table of $list (S3)"
 		done
 	# no inline enum of three or more words: a closed set of words is a table (S3)
-	g -n '"[a-z_]*" *| *"[a-z_]*" *| *"' "$schema" | g -v '^[0-9]*:[[:space:]]*//' |
+	g -n '"[^"]*" *| *"[^"]*" *| *"' "$schema" | g -v '^[0-9]*:[[:space:]]*//' |
 		while IFS=: read -r ln _; do echo "FAIL DESIGN.cue:$ln: an inline enum of three or more words; make it a vocabulary table (S3)"; done
-	# no Go annotation: Go names and types derive from the shapes (§13)
-	g -n '@go(' "$schema" | while IFS=: read -r ln _; do echo "FAIL DESIGN.cue:$ln: an @go attribute; Go names and types derive from the shapes (§13)"; done
+	# no Go annotation: DESIGN states no implementation (D-LAW-9)
+	g -n '@go(' "$schema" | while IFS=: read -r ln _; do echo "FAIL DESIGN.cue:$ln: an @go attribute; DESIGN states no implementation (D-LAW-9)"; done
 	# a definition's name ends in a suffix of the closed set (D-NAME-4)
 	g -no '^#[A-Za-z0-9]\+\(Body\|Only\|Type\|IO\|Entry\|Attr\|Reply\|Info\|Spec\):' "$schema" |
 		while IFS=: read -r ln name; do echo "FAIL DESIGN.cue:$ln: $name ends in a retired suffix; name it by its shape (D-NAME-4)"; done
 } > "$work/grammar"
-# every vocabulary table names its owner with @vocab, and the owner is core, registry, spec or a §3.1 plugin
-sed -n 's/^\([a-z]*\) plugin$/\1/p' "$work/owners" | cat - <(printf 'core\nregistry\nspec\n') | sort -u > "$work/vocabowners"
+# every vocabulary table names its owner with @vocab, and the owner is core, registry or a word (§3.1)
+sed 'y/_/-/' "$work/words" | cat - <(printf 'core\nregistry\n') | sort -u > "$work/vocabowners"
 g -o '^_[a-zA-Z]*Word: \[for w, _ in _[a-zA-Z]* {w}\]' "$schema" | sed 's/.* in \(_[a-zA-Z]*\) .*/\1/' | sort -u |
 	while read -r t; do
 		line="$(g -n "^$t: {.*@vocab(\|^$t: {" "$schema" | tail -1)"
 		# the table's own text: its one line, or its block up to the closing `}` at column 0
-		blk="$(awk -v t="$t" '$0 ~ "^"t": \\{" { on = 1; print; if ($0 !~ /\{[ \t]*$/) exit; next } on { print } on && /^}/ { exit }' "$schema" | g -m1 -o '@vocab([a-z]*)')"
+		blk="$(awk -v t="$t" '$0 ~ "^"t": \\{" { on = 1; print; if ($0 !~ /\{[ \t]*$/) exit; next } on { print } on && /^}/ { exit }' "$schema" | g -m1 -o '@vocab([a-z-]*)')"
 		ln="${line%%:*}"
 		if [[ -z "$blk" ]]; then echo "FAIL DESIGN.cue:$ln: the table $t names no @vocab owner (S3)"; continue; fi
 		owner="${blk#@vocab(}"; owner="${owner%)}"
-		grep -qxF "$owner" "$work/vocabowners" || echo "FAIL DESIGN.cue:$ln: @vocab($owner) of $t is not core, registry, spec or a §3.1 plugin"
+		grep -qxF "$owner" "$work/vocabowners" || echo "FAIL DESIGN.cue:$ln: @vocab($owner) of $t is not core, registry or a word (§3.1)"
 	done >> "$work/grammar"
 # every schema word is snake_case: field names, tag-table keys and the word lists (D-NAME-2)
 {
@@ -501,7 +558,7 @@ awk '
 			c = substr(text, i, 1)
 			if (c == "{") { d++; st[d] = i; nf[d] = 0; seen[d] = "" }
 			else if (c == "}" && d > 0) {
-				if (!(skipfirst && first && d == 1) && nf[d] > 1) printf "FAIL DESIGN.cue:%d: an inline struct with %d named fields; name it as a definition (S1, §13 C1)\n", NR, nf[d]
+				if (!(skipfirst && first && d == 1) && nf[d] > 1) printf "FAIL DESIGN.cue:%d: an inline struct with %d named fields; name it as a definition (S1)\n", NR, nf[d]
 				if (d == 1) first = 0
 				d--
 			}

@@ -3,7 +3,7 @@
 //
 // Why it exists. `bash scripts/design-check.sh` composes six controls — four with
 // `--self-test` mutations of their own rules, the examples proven by their committed
-// negative cases, the toolchain control proving the pinned `cue` (DESIGN.md A.1, A.2) —
+// negative cases, the toolchain control proving the pinned `cue` (design/checks.md A.1, A.2) —
 // and, until this gate landed, NOTHING in the tree ran it: `git grep -l design-check origin/main -- charly.yml hooks/ .github`
 // returned nothing, so the controls ran only when someone remembered. That is the
 // "gate with 0 callers" defect the org has paid for twice already (candy-validate.yml,

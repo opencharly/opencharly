@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# design-cue.sh — print the path of a CUE v0.18.0 binary (DESIGN.md Appendix A).
+# design-cue.sh — print the path of a CUE v0.18.0 binary (design/checks.md).
 #
 # Uses `cue` from PATH only when `cue version` reports exactly v0.18.0. Otherwise fetches the
 # release archive into $XDG_CACHE_HOME/charly/tool/cue/v0.18.0/, verifies its sha256 against the

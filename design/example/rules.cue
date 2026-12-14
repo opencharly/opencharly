@@ -5,7 +5,7 @@
 //
 //   cue export DESIGN.cue design/example/load.cue design/example/rules.cue -l '"doc"' example.yaml -e violation
 //
-// It is the executable specification of those rules until core and the build plugin implement
+// It is the executable specification of those rules until core and `plugin-box` implement
 // them. Reach: top-level nodes and the candies one level inside them; references are walked
 // through up to three dotted segments; a namespaced reference is checked to its namespace.
 package design
@@ -137,61 +137,78 @@ _endpoints: [
 	},
 ]
 
-// D-VAL-16 (D-PLUG-4): every kind and verb word a document writes is owned by a plugin it
-// declares. One row per word: `target` is the owner §3.1 names, under the repository §7 gives it;
-// `current` is every repository that serves the word today, measured from each repository's
-// `plugin.providers` manifest on 2026-11-23 (a kind and the deploy target that realizes it are two
-// repositories today). A document passes by declaring the target, or every current repository.
-// The `current` column shrinks to the target as opencharly/opencharly#1251 consolidates the
-// repositories. A word with no row (its target repository is not named in §7) is not checked.
-_pluginOwner: {
-	candy: {target: "opencharly/plugin-build", current: ["opencharly/plugin-candy-kind"]}
-	box: {target: "opencharly/plugin-build", current: ["opencharly/plugin-candy-kind", "opencharly/plugin-build"]}
-	os: {target: "opencharly/plugin-build", current: ["opencharly/plugin-distro"]}
-	source: {target: "opencharly/plugin-build", current: ["opencharly/plugin-distro"]}
-	init: {target: "opencharly/plugin-build", current: ["opencharly/plugin-init"]}
-	builder: {target: "opencharly/plugin-build", current: ["opencharly/plugin-builder"]}
-	pod: {target: "opencharly/plugin-container", current: ["opencharly/plugin-substrate", "opencharly/plugin-deploy-pod"]}
-	vm: {target: "opencharly/plugin-machine", current: ["opencharly/plugin-substrate", "opencharly/plugin-deploy-vm"]}
-	local: {target: "opencharly/plugin-machine", current: ["opencharly/plugin-substrate", "opencharly/plugin-deploy-local"]}
-	kubernetes: {target: "opencharly/plugin-kubernetes", current: ["opencharly/plugin-substrate", "opencharly/plugin-kube"]}
-	command: {target: "opencharly/plugin-check", current: ["opencharly/plugin-command"]}
-	file: {target: "opencharly/plugin-check", current: ["opencharly/plugin-file"]}
-	package: {target: "opencharly/plugin-check", current: ["opencharly/plugin-package"]}
-	service: {target: "opencharly/plugin-check", current: ["opencharly/plugin-service"]}
-	process: {target: "opencharly/plugin-check", current: ["opencharly/plugin-process"]}
-	port: {target: "opencharly/plugin-check", current: ["opencharly/plugin-port"]}
-	user: {target: "opencharly/plugin-check", current: ["opencharly/plugin-user"]}
-	group: {target: "opencharly/plugin-check", current: ["opencharly/plugin-unix-group"]}
-	mount: {target: "opencharly/plugin-check", current: ["opencharly/plugin-mount"]}
-	kernel_param: {target: "opencharly/plugin-check", current: ["opencharly/plugin-kernel-param"]}
-	dns: {target: "opencharly/plugin-check", current: ["opencharly/plugin-dns"]}
-	interface: {target: "opencharly/plugin-check", current: ["opencharly/plugin-interface"]}
-	http: {target: "opencharly/plugin-check", current: ["opencharly/plugin-http"]}
-	kube: {target: "opencharly/plugin-kubernetes", current: ["opencharly/plugin-kube"]}
-}
+// D-VAL-16 (D-PLUG-4): every kind, verb and capability-type word a document writes is owned by a plugin of
+// its plugin closure: the plugin of that word, `plugin-<word>` with each `_` written `-` (D-PLUG-1). A box is a
+// candy with `from:`, so its word is the candy's.
+_pluginOf: {for w, _ in _writtenWord {
+	(w): "opencharly/plugin-" + strings.Replace([if w == "box" {"candy"}, w][0], "_", "-", -1)
+}}
 
-_declared: {for _, r in *doc.plugin | {} for f, v in r if f == "repo" {(v): true}}
+// The plugin closure (D-PLUG-4, D-PLUG-8). `_pluginDocument` stands in for the documents core
+// fetches: what the repository document of each plugin, at a release, declares in its own
+// `plugin:`, as `<repo>@<release>`. A declared plugin brings its own document's plugins, recursively.
+_pluginDocument: {
+	"opencharly/plugin-vm@v2026.276.1100": ["opencharly/plugin-candy@v2026.276.1100", "opencharly/plugin-local@v2026.276.1100", "opencharly/plugin-display@v2026.276.1100", "opencharly/plugin-user@v2026.276.1100", "opencharly/plugin-group@v2026.276.1100", "opencharly/plugin-service@v2026.276.1100", "opencharly/plugin-mount@v2026.276.1100", "opencharly/plugin-volume@v2026.276.1100", "opencharly/plugin-port@v2026.276.1100", "opencharly/plugin-endpoint@v2026.276.1100", "opencharly/plugin-cpu@v2026.276.1100", "opencharly/plugin-memory@v2026.276.1100", "opencharly/plugin-gpu@v2026.276.1100", "opencharly/plugin-privilege@v2026.276.1100", "opencharly/plugin-kernel-param@v2026.276.1100", "opencharly/plugin-interface@v2026.276.1100", "opencharly/plugin-dns@v2026.276.1100", "opencharly/plugin-env@v2026.276.1100", "opencharly/plugin-secret@v2026.276.1100", "opencharly/plugin-parameter@v2026.276.1100"]
+	"opencharly/plugin-pod@v2026.276.1100": ["opencharly/plugin-candy@v2026.276.1100", "opencharly/plugin-mount@v2026.276.1100", "opencharly/plugin-volume@v2026.276.1100", "opencharly/plugin-port@v2026.276.1100", "opencharly/plugin-endpoint@v2026.276.1100", "opencharly/plugin-gpu@v2026.276.1100", "opencharly/plugin-privilege@v2026.276.1100"]
+	"opencharly/plugin-kubernetes@v2026.276.1100": ["opencharly/plugin-pod@v2026.276.1100", "opencharly/plugin-kube@v2026.276.1100"]
+	"opencharly/plugin-pipeline@v2026.276.1100": ["opencharly/plugin-agent@v2026.276.1100", "opencharly/plugin-harness@v2026.276.1100", "opencharly/plugin-mcp@v2026.276.1100", "opencharly/plugin-check@v2026.276.1100"]
+	"opencharly/plugin-doc@v2026.276.1100": ["opencharly/plugin-skill@v2026.276.1100", "opencharly/plugin-hook@v2026.276.1100", "opencharly/plugin-marketplace@v2026.276.1100"]
+	"opencharly/plugin-candy@v2026.276.1100": ["opencharly/plugin-os@v2026.276.1100", "opencharly/plugin-source@v2026.276.1100", "opencharly/plugin-builder@v2026.276.1100", "opencharly/plugin-file@v2026.276.1100", "opencharly/plugin-check@v2026.276.1100"]
+	"opencharly/plugin-os@v2026.276.1100": ["opencharly/plugin-init@v2026.276.1100"]
+	"opencharly/plugin-check@v2026.276.1100": ["opencharly/plugin-candy@v2026.276.1100", "opencharly/plugin-command@v2026.276.1100", "opencharly/plugin-http@v2026.276.1100"]
+	"opencharly/plugin-display@v2026.276.1100": ["opencharly/plugin-cdp@v2026.276.1100", "opencharly/plugin-dbus@v2026.276.1100"]
+	// an older release of pod whose document still pins an older command (design/negative/plugin-closure-ambiguous-word.yaml)
+	"opencharly/plugin-pod@v2026.200.0900": ["opencharly/plugin-command@v2026.200.0900"]
+}
+// a plugin's closure: itself, and the closure of every plugin its document declares; a plugin no
+// fixture document describes brings nothing
+_closureOf: {for p, ds in _pluginDocument {(p): {
+	(p): true
+	for d in ds {(d): true}
+	for d in ds if _pluginDocument[d] != _|_ {_closureOf[d]}
+}}}
+_rootPlugin: {for _, r in *doc.plugin | {} {("\(r.repo)@\(r.release)"): true}}
+_closure: {
+	for p, _ in _rootPlugin {(p): true}
+	for p, _ in _rootPlugin if _closureOf[p] != _|_ {_closureOf[p]}
+}
+_rootRepo: {for _, r in *doc.plugin | {} {(r.repo): true}}
+// each repository of the closure, with the releases it is reached at
+_releaseOf: {for p, _ in _closure {(strings.Split(p, "@")[0]): (strings.Split(p, "@")[1]): true}}
+_declared: {for r, _ in _releaseOf {(r): true}}
 
 // The words a plugin candy of this document serves itself (its manifest, §4.1): a plugin's own
 // repository uses its words without declaring itself.
-_servedHere: {for n, v in _node if v.module != _|_ for f, p in v if f == "provide" for role, ws in p if role == "kind" || role == "verb" for w, _ in ws {(w): true}}
+_servedHere: {for n, v in _node if v.module != _|_ for f, p in v if f == "provide" for role, ws in p if role == "kind" || role == "verb" || role == "type" for w, _ in ws {(w): true}}
 
 // The words a document writes, each with the first place it is written: top-level nodes (a candy
-// with `from:` is a box), placed inner nodes, inner candies, and the verbs of every step.
+// with `from:` is a box), placed inner nodes, inner candies, the verbs of every step and the capability types of every need,
+// use and provide (the role words are core's).
 _written: [
 	for n, _ in _node {{word: _refKind[n], at: n}},
 	for x in _inner if x.key != _|_ {{word: x.key, at: x.at}},
 	for c in _candies {{word: "candy", at: c.at}},
 	for n, l in _stepList for i, e in l for k, _ in e.value if _verbSet[k] != _|_ {{word: k, at: "\(n).step.\(i)"}},
+	for h in _holders for f, m in h.value if f == "need" || f == "use" || f == "provide" for t, _ in m if !list.Contains(_roleWord, t) {{word: t, at: "\(h.at).\(f).\(t)"}},
+]
+// every body that says what it needs: the candies, and every kind body, top-level or inner
+_holders: [
+	for c in _candies {c},
+	for n, v in _node for k, b in v if #KindAlt[k] != _|_ {{at: n, value: b}},
+	for x in _inner if x.key != _|_ for k, b in x.value if k == x.key {{at: x.at, value: b}},
 ]
 _writtenWord: {for w in _written {(w.word): true}}
 _unowned: {
-	for word, _ in _writtenWord if _pluginOwner[word] != _|_ if _servedHere[word] == _|_
-	let o = _pluginOwner[word]
-	if _declared[o.target] == _|_
-	if len([for r in o.current if _declared[r] == _|_ {r}]) > 0 {
-		(word): {at: [for w in _written if w.word == word {w.at}][0], owner: o}
+	for word, _ in _writtenWord if _servedHere[word] == _|_ if _declared[_pluginOf[word]] == _|_ {
+		(word): {at: [for w in _written if w.word == word {w.at}][0], owner: _pluginOf[word]}
+	}
+}
+// D-VAL-25 (D-PLUG-8): a word the project writes whose plugin the closure reaches at more than one
+// release, and the project's own plugin: does not declare
+_ambiguous: {
+	for word, _ in _writtenWord if _servedHere[word] == _|_ if _rootRepo[_pluginOf[word]] == _|_
+	if _releaseOf[_pluginOf[word]] != _|_ if len([for v, _ in _releaseOf[_pluginOf[word]] {v}]) > 1 {
+		(word): {at: [for w in _written if w.word == word {w.at}][0], owner: _pluginOf[word], release: list.SortStrings([for v, _ in _releaseOf[_pluginOf[word]] {v}])}
 	}
 }
 
@@ -263,6 +280,10 @@ violation: [
 	},
 	// D-VAL-16: a written word's owning plugin is declared in `plugin:`
 	for w, u in _unowned {
-		{rule: "D-VAL-16", node: u.at, message: "writes the word \(w), but plugin: declares neither \(u.owner.target) nor \(strings.Join(u.owner.current, " and "))"}
+		{rule: "D-VAL-16", node: u.at, message: "writes the word \(w), but plugin: declares no \(u.owner)"}
+	},
+	// D-VAL-25: a written word's plugin is reached at one release, or declared by the project
+	for w, u in _ambiguous {
+		{rule: "D-VAL-25", node: u.at, message: "writes the word \(w), whose plugin \(u.owner) the plugin closure reaches at \(strings.Join(u.release, " and ")); declare it in plugin:"}
 	},
 ]

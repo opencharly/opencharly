@@ -1,14 +1,15 @@
-# design/dpat-baseline.tsv — the §25 schema-pattern violations the gate tolerates.
+# design/dpat-baseline.tsv — the schema-pattern violations the gate tolerates.
 #
-# `scripts/design-dpat.sh` checks every pinned plugin CUE module against the §10.1 patterns and
+# `scripts/design-dpat.sh` checks DESIGN.cue and every pinned plugin CUE module against the §10.1 patterns and
 # fails on each violation. It judges the half of each requirement that the pinned CUE text decides:
 # D-PAT-1's never-table (`close(`, `f?: _|_`, an open struct that is not #Opaque, a #Opaque use with
-# no `// S10`), D-PAT-2's one-name-one-home (a top-level definition declared in a second pinned
-# module), and D-PAT-3's no-union-written-out (a `|` disjunction outside `or(...)`, other than the
-# two-value literal default or a named scalar with one reserved word). The tree carries violations of all three today — the §10.1 rewrite is
-# TODO.md 2.16 — and a gate that is red on landing enforces nothing, so they are recorded here as a
-# census: the gate is green on this tree, and red on every new violation. DESIGN.md A.11 states
-# which half of D-PAT-2 and D-PAT-3 is NOT decidable from this text and why.
+# no `// S10`, a `|` disjunction outside `or(...)` other than a default with its one alternative or a
+# named scalar with one reserved word) and D-PAT-2's one-name-one-home (a top-level definition declared in a
+# second pinned module). The tree carries violations of both — rewriting them is
+# opencharly/opencharly#945 — and a gate that is red on landing enforces nothing, so they are
+# recorded here as a census: the gate is green on this tree, and red on every new violation.
+# design/checks.md A.11 states
+# which half of D-PAT-2, and that D-PAT-3, is NOT decidable from this text and why.
 #
 # A row is file, rule, symbol, count — the number of times that construct occurs in that file. A
 # construct's symbol is its line's code with comments and strings removed and whitespace collapsed,
@@ -22,6 +23,13 @@
 #
 # `bash scripts/design-dpat.sh --emit-census` prints this file from the current pins; a regenerate
 # is a reviewed diff, because every row it drops is a violation somebody fixed.
+#
+# THIS FILE IS FROZEN: it may only shrink. New known debt — a shape an upstream pin brings in that
+# cannot be retired yet — enters through `design/dpat-admission.tsv`, one row per (file, rule,
+# symbol) with the same COUNT and two columns this file does not have: WHY it cannot be retired,
+# and the ISSUE that retires it. The check merges the two files into one census, refuses a key that
+# lives in both, and refuses an admission the tree no longer needs. `--emit-census` prints only
+# what THIS file records, so a new finding it reports is either fixed or admitted on the record.
 # tracked-by: opencharly/opencharly#945
 file	rule	symbol	count
 plugin-agent/candy/plugin-agent/schema/agent.cue	open	readiness?: {...}	1

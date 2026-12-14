@@ -1,4 +1,4 @@
-// DESIGN.cue — the schema of DESIGN.md (Appendix A), CUE v0.18.0. The single copy.
+// DESIGN.cue — the schema of DESIGN.md (design/checks.md), CUE v0.18.0. The single copy.
 //
 //   Part 1  authoring schema (DESIGN Part III)   validate: cue vet -d '#Document' DESIGN.cue charly.yml
 //   Part 2  the local document (DESIGN §20)      one #Document schema (§20)
@@ -9,7 +9,8 @@
 //   S2  named scalar            #Name: =~"…"; with one reserved word, #Port | "auto"
 //   S3  vocabulary table        _x: {word: {row}} @vocab(owner); _xWord: [for w, _ in _x {w}]
 //   S4  key-tagged union        #XAlt: {a: {a!: #Payload, #XFields}}   #X: or([for _, a in #XAlt {a}])
-//                               one entry may be the default, selected when no tag is written
+//                               one entry may be the default, selected when no tag is written; a choice the value
+//                               itself decides is the same table, its row names never written
 //   S5  named collection        {[#Name]: #T} for what a node defines; a list for what it refers to
 //   S6  shared fragment         #XFields: {…} embedded in S1/S4 definitions
 //   S7  conditional field       if from != _|_ {#BoxFields}
@@ -19,14 +20,13 @@
 //   S11 typed row table         #XRow + _x: {[w]: #XRow}; derived shapes are comprehensions over it
 //
 // Every struct with named fields is a named definition; an inline struct declares at most one named
-// field, its S4 tag, and otherwise only embeddings, patterns and comprehensions (DESIGN §13, C1).
+// field, its S4 tag, and otherwise only embeddings, patterns and comprehensions (DESIGN §10.1).
 // Every concept is defined once; an instance is a row or a word of its table (D-LAW-8).
 //   M1 content → IR      #Content, #ActionAlt               M5 lifecycle and state  _method transition, capture, restore
 //   M2 artifact          #ArtifactRef, _method.build        M6 venue                #VenueAlt, _access
 //   M3 kind × driver     _deploymentKind, _driver           M7 observation          #FactVerbAlt, #ProtocolVerbAlt
 //   M4 need → grant      _capability                        M8 store                _store, _hostMethod get, put
-// A derivation has exactly one spelling per form, so the generator (DESIGN §13, D-GEN-8) maps each to
-// one Go shape; the design check rejects every other list comprehension:
+// A derivation has exactly one spelling per form (DESIGN D-PAT-5):
 //   D1 word list      _xWord: [for w, _ in _x {w}]
 //   D2 row subset     _qWord: [for w, r in _x if <row predicate> {w}]
 //   D3 row grouping   _yX: {for k, _ in _y {(k): [for w, r in _x if <row predicate on k> {w}]}}
@@ -66,7 +66,7 @@ _hostPattern: "[a-z0-9]([a-z0-9.-]*[a-z0-9])?"
 #Module:      =~"^[a-z0-9.-]+(/[A-Za-z0-9_.-]+)+$"
 #Release:     =~"^v[0-9]{4}\\.[0-9]{3}\\.[0-9]{4}$"
 #Digest:      =~"^sha256:[0-9a-f]{64}$"
-#Base64:      =~"^[A-Za-z0-9+/]*={0,2}$" // binary data on the JSON wire (D-GEN-6)
+#Base64:      =~"^[A-Za-z0-9+/]*={0,2}$" // binary data on the JSON wire
 #Sha256:      =~"^[0-9a-f]{64}$"
 #ImageRef:    =~"^[a-z0-9.-]+(:[0-9]+)?/[a-z0-9._/-]+(:[A-Za-z0-9._-]+)?(@sha256:[0-9a-f]{64})?$"
 #ImageTag:    =~"^[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}$"
@@ -85,16 +85,19 @@ _hostPattern: "[a-z0-9]([a-z0-9.-]*[a-z0-9])?"
 // D-STORE-13: a host path is a literal absolute path, or relative to a root token or to `~/`.
 #HostPath:    =~"^(/|~/|\\$(CHARLY_(CONFIG|DATA|STATE|CACHE)_HOME|CHARLY_RUNTIME_DIR|XDG_(CONFIG|DATA|STATE|CACHE)_HOME|XDG_RUNTIME_DIR)(/|$))[^$]*$"
 #RelPath:     =~"^[^/$~][^$]*$" & !~"(^|/)\\.\\.(/|$)" // a path under a root, never escaping it
-#Scalar:      string | number | bool
+#ScalarAlt: {text: string, num: number, flag: bool}
+#Scalar:    or([for _, a in #ScalarAlt {a}])
 #InitNeutral: string & !~"%[a-zA-Z(]" // D-CANDY-3
 // A package is an OS package name, or `<manager>:<locator>` for a non-OS manager (§3.1); the
 // locator is whatever that manager installs from (a name, or a URL).
 #OsPackage:      =~"^[^: ]+$"
 #ManagerLocator: =~"^(\(strings.Join(_managerWord, "|"))):[^ ]+$"
-#Package:        #OsPackage | #ManagerLocator
+#PackageAlt: {os: #OsPackage, locator: #ManagerLocator}
+#Package:    or([for _, a in #PackageAlt {a}])
 
 // Lists of references and of plain values (S5): unique items.
-#RefSet:  [...(#Ref | #AuthoredRepositoryRef)] & list.UniqueItems() // D-REF-3: a pin may be authored as the manifest string
+#RefItemAlt: {ref: #Ref, repository: #AuthoredRepositoryRef}
+#RefSet:     [...or([for _, a in #RefItemAlt {a}])] & list.UniqueItems() // D-REF-3: a pin may be authored as the manifest string
 #NameSet: [...#Name] & list.UniqueItems()
 #TextSet: [...#Text] & list.UniqueItems()
 #RepoSet: [...#Repo] & list.UniqueItems()
@@ -104,7 +107,7 @@ _hostPattern: "[a-z0-9]([a-z0-9.-]*[a-z0-9])?"
 
 // ── S3 vocabulary tables ─────────────────────────────────────────────────────
 // Every closed set of words is a table keyed by word; its rows carry the word's data, and its word
-// list is derived. `@vocab` names who owns the set (§3.1): `core` and a plugin owner are closed sets
+// list is derived. `@vocab` names who owns the set (§3.1): `core`, or a word whose plugin owns it; those are closed sets
 // compiled into that owner; `registry` is composed from the loaded plugins. An external system's
 // own identifier for a word is its row's `native` (D-NAME-3).
 #NativeRow: {native?: #Text}
@@ -134,10 +137,10 @@ _transport: {tcp: {}, udp: {}} @vocab(core)
 _transportWord: [for w, _ in _transport {w}]
 _protocol: {http: {}, mcp: {}, grpc: {}} @vocab(core)
 _protocolWord: [for w, _ in _protocol {w}]
-_onError: {fail: {}, continue: {}, skip: {}} @vocab(agent)
+_onError: {fail: {}, continue: {}, skip: {}} @vocab(pipeline)
 _onErrorWord: [for w, _ in _onError {w}]
 // An ask's outcome: the words a run settles on when its gate is answered (D-FLOW-3).
-_answer: {granted: {}, refused: {}, cancelled: {}} @vocab(agent)
+_answer: {granted: {}, refused: {}, cancelled: {}} @vocab(pipeline)
 _answerWord: [for w, _ in _answer {w}]
 _updateGate: {full: {}, restart_only: {}, skip: {}} @vocab(core)
 _updateGateWord: [for w, _ in _updateGate {w}]
@@ -162,7 +165,7 @@ _subsystem: {pod: {default: "podman"}, vm: {default: "libvirt"}, kubernetes: {de
 _subsystemWord: [for w, _ in _subsystem {w}]
 
 // Every manager word and the time its work is done (D-IR-7).
-_managerTime: {build: {}, apply: {}} @vocab(build)
+_managerTime: {build: {}, apply: {}} @vocab(builder)
 _managerTimeWord: [for w, _ in _managerTime {w}]
 #ManagerRow: {time!: or(_managerTimeWord)}
 _manager: [#Word]: #ManagerRow
@@ -181,40 +184,40 @@ _buildManagerWord: [for w, r in _manager if r.time == "build" {w}]
 #BuildManager: or(_buildManagerWord)
 _packageManager: {dnf: {}, apt: {}, pacman: {}, zypper: {}} @vocab(registry)
 _packageManagerWord: [for w, _ in _packageManager {w}]
-_serviceFormat: {systemd: {}, supervisord: {}} @vocab(build)
+_serviceFormat: {systemd: {}, supervisord: {}} @vocab(init)
 // a file observation's node type: the artifact phase can see the files an image carries
-_fileType: {file: {}, directory: {}, symlink: {}} @vocab(check)
-_displayButton: {left: {}, right: {}, middle: {}} @vocab(check)
-_clipboardAction: {get: {}, set: {}, clear: {}} @vocab(check)
-_sessionAction: {start: {}, stop: {}, status: {}} @vocab(check)
+_fileType: {file: {}, directory: {}, symlink: {}} @vocab(file)
+_displayButton: {left: {}, right: {}, middle: {}} @vocab(display)
+_clipboardAction: {get: {}, set: {}, clear: {}} @vocab(display)
+_sessionAction: {start: {}, stop: {}, status: {}} @vocab(cdp)
 _fileTypeWord: [for w, _ in _fileType {w}]
 _displayButtonWord: [for w, _ in _displayButton {w}]
 _clipboardActionWord: [for w, _ in _clipboardAction {w}]
 _sessionActionWord: [for w, _ in _sessionAction {w}]
 _serviceFormatWord: [for w, _ in _serviceFormat {w}]
-_initRole: {container: {}, system: {}} @vocab(build)
+_initRole: {container: {}, system: {}} @vocab(os)
 _initRoleWord: [for w, _ in _initRole {w}]
-_restart: {always: {}, on_failure: {}, never: {}} @vocab(build)
+_restart: {always: {}, on_failure: {}, never: {}} @vocab(init)
 _restartWord: [for w, _ in _restart {w}]
 _platform: [#Word]: #NativeRow
-_platform: {amd64: {native: "linux/amd64"}, arm64: {native: "linux/arm64"}} @vocab(build)
+_platform: {amd64: {native: "linux/amd64"}, arm64: {native: "linux/arm64"}} @vocab(box)
 _platformWord: [for w, _ in _platform {w}]
-_firmware: {uefi: {}, bios: {}, uefi_secure: {}} @vocab(machine)
+_firmware: {uefi: {}, bios: {}, uefi_secure: {}} @vocab(vm)
 _firmwareWord: [for w, _ in _firmware {w}]
 _recorder: {display: {}, console: {}, log: {}, audio: {}} @vocab(check)
 _recorderWord: [for w, _ in _recorder {w}]
 _requestMethod: [#Word]: #NativeRow
-_requestMethod: {get: {native: "GET"}, post: {native: "POST"}, put: {native: "PUT"}, delete: {native: "DELETE"}, head: {native: "HEAD"}} @vocab(check)
+_requestMethod: {get: {native: "GET"}, post: {native: "POST"}, put: {native: "PUT"}, delete: {native: "DELETE"}, head: {native: "HEAD"}} @vocab(http)
 _requestMethodWord: [for w, _ in _requestMethod {w}]
-_bus: {session: {}, system: {}} @vocab(desktop)
+_bus: {session: {}, system: {}} @vocab(dbus)
 _busWord: [for w, _ in _bus {w}]
-_packageFormat: {rpm: {}, deb: {}, pac: {}} @vocab(operations)
+_packageFormat: {rpm: {}, deb: {}, pac: {}} @vocab(release-package)
 _packageFormatWord: [for w, _ in _packageFormat {w}]
-_skillCategory: {development: {}, commands: {}, kind: {}, images: {}} @vocab(documentation)
+_skillCategory: {development: {}, commands: {}, kind: {}, images: {}} @vocab(skill)
 _skillCategoryWord: [for w, _ in _skillCategory {w}]
-_profile: {developer: {}, user: {}, container: {}} @vocab(documentation)
+_profile: {developer: {}, user: {}, container: {}} @vocab(marketplace)
 _profileWord: [for w, _ in _profile {w}]
-_hookLanguage: {sh: {}, py: {}} @vocab(documentation)
+_hookLanguage: {sh: {}, py: {}} @vocab(hook)
 _hookLanguageWord: [for w, _ in _hookLanguage {w}]
 _hookEvent: [#Word]: #NativeRow
 _hookEvent: {
@@ -223,13 +226,13 @@ _hookEvent: {
 	pre_tool_use:       {native: "PreToolUse"}
 	post_tool_use:      {native: "PostToolUse"}
 	stop:               {native: "Stop"}
-} @vocab(documentation)
+} @vocab(hook)
 _hookEventWord: [for w, _ in _hookEvent {w}]
-_docProjection: {recipe: {}, cli: {}, registry: {}, candy: {}, box: {}, plugin: {}, landing: {}} @vocab(documentation)
+_docProjection: {recipe: {}, cli: {}, registry: {}, candy: {}, box: {}, plugin: {}, landing: {}} @vocab(doc)
 _docProjectionWord: [for w, _ in _docProjection {w}]
 
 // M4: the host words a need may name (§9).
-_gpu: {nvidia: {}, amd: {}, intel: {}} @vocab(spec) // `gpu: {}` names no vendor: any GPU (D-HW-9)
+_gpu: {nvidia: {}, amd: {}, intel: {}} @vocab(gpu) // `gpu: {}` names no vendor: any GPU (D-HW-9)
 _gpuWord: [for w, _ in _gpu {w}]
 _device: [#Word]: #NativeRow
 _device: {
@@ -241,17 +244,17 @@ _device: {
 	vsock:     {native: "/dev/vsock"}
 	hwrng:     {native: "/dev/hwrng"}
 	kfd:       {native: "/dev/kfd"}
-} @vocab(spec)
+} @vocab(device)
 _deviceWord: [for w, _ in _device {w}]
-_isolation: {microvm: {}, userns: {}} @vocab(spec)
+_isolation: {microvm: {}, userns: {}} @vocab(isolation)
 _isolationWord: [for w, _ in _isolation {w}]
-_privilege: {rootful: {}} @vocab(spec)
+_privilege: {rootful: {}} @vocab(privilege)
 _privilegeWord: [for w, _ in _privilege {w}]
-_memory: {ram: {}, shm: {}} @vocab(spec)
+_memory: {ram: {}, shm: {}} @vocab(memory)
 _memoryWord: [for w, _ in _memory {w}]
-_cpu: {core: {}} @vocab(spec)
+_cpu: {core: {}} @vocab(cpu)
 _cpuWord: [for w, _ in _cpu {w}]
-_storage: {root: {}} @vocab(spec)
+_storage: {root: {}} @vocab(storage)
 _storageWord: [for w, _ in _storage {w}]
 
 // M3: the driver table (D-DRV-1, D-DRV-3). A driver is a row: what it consumes, what its venue
@@ -345,8 +348,7 @@ _subsystemDefault: {for k, r in _subsystem {(k): r.default & or(_subsystemDriver
 #Verb: or([for _, a in #VerbAlt {a}])
 
 // Field names of the bodies that can hold named nodes. Optional fields cannot be enumerated
-// inside CUE, so these lists are written out; design-consistency.sh checks them against the
-// definitions.
+// inside CUE, so these lists are written out; each names exactly the fields of its definitions.
 _candyField: ["description", "from", "step", "on", "require", "need", "use", "provide", "package", "os_override", "file", "package_repo", "path_append", "var", "service", "user", "mount", "export", "module", "packaging", "default", "platform", "build_with", "entrypoint", "tag", "capture"]
 _deployField: ["description", "step", "disposable", "preemptible", "update_gate", "concurrency", "instrument", "ephemeral", "need", "use", "provide", "require", "create", "connect", "from", "publish", "mount", "placement", "node", "config", "env", "install_opt", "default", "admission_policy", "kubeconfig_context", "storage", "ingress", "kubeconfig", "kubevirt", "label", "annotation", "type", "host", "lease", "external", "pull"]
 
@@ -369,7 +371,7 @@ _reserved: strings.Join(list.Concat([_kindWord, _deploymentKindWord]), "|")
 // document (§12.4).
 #Document: {
 	repo?:     #Repo
-	plugin?:   {[#Name]: #PluginRef} // D-PLUG-4
+	plugin?:   #PluginSet // D-PLUG-4
 	import?:   {[#Namespace]: #ImportRef}
 	discover?: #TextSet
 	default?:  #DocumentDefault // the document's step of the defaults chain (§14.5)
@@ -392,7 +394,11 @@ _reserved: strings.Join(list.Concat([_kindWord, _deploymentKindWord]), "|")
 #ForeignRepo: =~"^[a-z0-9-]+\\.[a-z0-9.-]+/[A-Za-z0-9-]+/[A-Za-z0-9_.-]+$" & !~"^github\\.com/"
 #ForeignImportRef: {repo!: #ForeignRepo, #PinFields...}
 #ImportRef: or([#AuthoredRepositoryRef, #ForeignImportRef, {path!: #Text}])
-#PluginRef: {repo!: #Repo, #PinFields...}
+// D-PLUG-4: a `plugin:` entry names its repository and release; its digest is optional (D-REF-3).
+// Its key is the plugin's word, the repository's name after `plugin-` (D-PLUG-1), so one plugin
+// has one key in every document.
+#PluginRef: {repo!: #Repo, release!: #Release, digest?: #Digest}
+#PluginSet: {[#Name]~(K, _): #PluginRef & {repo: =~"(^|/)plugin-\(K)$"}} // D-PLUG-4
 
 
 // ════ M1 — content: what a candy installs; an `os_override` overrides the same shape ════
@@ -400,7 +406,8 @@ _reserved: strings.Join(list.Concat([_kindWord, _deploymentKindWord]), "|")
 // D-IR-5: a manager's attributes are that config, never fields of the package entry itself.
 // A package is named, once: a bare name for an OS package or a manager package, or a mapping for
 // a manager package that carries its manager's config (D-IR-6). The set is a block list of names.
-#PackageSet: [...(#Package | #ManagedPackage)] & list.UniqueItems() // D-CANDY-2: names, never a map
+#PackageEntryAlt: {name: #Package, managed: #ManagedPackage}
+#PackageSet: [...or([for _, a in #PackageEntryAlt {a}])] & list.UniqueItems() // D-CANDY-2: names, never a map
 #ManagedPackage: {name!: #ManagerLocator, #ManagerPackage...}
 #ManagerPackage: {config?: #Opaque} // S10: the owning manager plugin's config
 #Content: {
@@ -431,7 +438,7 @@ _reserved: strings.Join(list.Concat([_kindWord, _deploymentKindWord]), "|")
 	packaging?:   #Packaging
 	default?:     #NodeDefault        // what applies to the deployments made from a box that composes it (§14.5)
 }
-// The native-package metadata of charly's own packages (D-CANDY-6), owned by the operations plugin.
+// The native-package metadata of charly's own packages (D-CANDY-6), owned by `plugin-release-package`.
 #Packaging: {
 	name!:    #Name
 	format!:  [...or(_packageFormatWord)] & list.UniqueItems()
@@ -544,7 +551,7 @@ _capability: {
 	privilege:  {key: or(_privilegeWord), need: {}, use: {}}
 	driver_api: {key: or(_driverWord), need: {}, use: {}}
 	for r, _ in _role {(r): {key: #Word, need: {}, use: {}, provide: {}}}
-} @vocab(spec)
+} @vocab(registry)
 _capabilityWord: [for w, _ in _capability {w}]
 _leasableWord: [for w, r in _capability if r.lease {w}]
 // D-CAP-1: a capability's strength is the key it is written under — `need:` MUST be set, `use:` CAN
@@ -582,7 +589,6 @@ _leasableWord: [for w, r in _capability if r.lease {w}]
 	protocol?: or(_protocolWord)
 	path?:     #AbsPath
 	host?:     #Hostname
-	listen?:   "loopback" // D-CAP-9: the server listens on the guest loopback only, and is relayed
 }
 
 // ── steps (§11.2 rule 5, §23) ─────────────────────────────────────────────────
@@ -599,7 +605,8 @@ _leasableWord: [for w, r in _capability if r.lease {w}]
 	ge:       {ge!: number}
 }
 #Matcher: or([for _, a in #MatcherAlt {a}])
-#AddressChecks: (#Matcher | [...#Matcher]) // one comparison or a list of required addresses
+#AddressAlt:    {one: #Matcher, list: [...#Matcher]}
+#AddressChecks: or([for _, a in #AddressAlt {a}]) // one comparison or a list of required addresses
 #JsonMatch: {path!: #Text, match?: #Matcher} // no `match`: the path exists
 
 #StepFields: {
@@ -670,13 +677,17 @@ _leasableWord: [for w, r in _capability if r.lease {w}]
 // reply the key is read from.
 #AgentCache: {path!: #HostPath, key!: #Text, field?: #Text} // D-STORE-13: a host directory
 #Llm: {base_url?: #Text, model?: #Text, timeout?: #Duration, request?: #Opaque} // S10: the request body is the model server's shape
+// the media types a harness is shown; the external identifier is the row's native (D-NAME-3)
+_imageType: [#Word]: #NativeRow
+_imageType: {png: {native: "image/png"}, jpeg: {native: "image/jpeg"}, webp: {native: "image/webp"}, gif: {native: "image/gif"}} @vocab(core)
+_imageTypeWord: [for w, _ in _imageType {w}]
 #HarnessStepFields: {
 	harness?:  #Ref @ref(harness)
 	evidence?: [...or(_accessWord)] & list.UniqueItems()
 	fail_on?:  [...#Name] // the outcome names that count as a failure; anything else is a pass
 	artifact?: #AbsPath // the image the harness is shown; a judgement about a screen is still a harness step
 	image?:    [...#AbsPath] // further images shown beside `artifact`
-	mime?:     "image/png" | "image/jpeg" | "image/webp" | "image/gif" // what the images are
+	mime?:     or(_imageTypeWord) // what the images are
 	expect?:   #Matcher // what the reply must match, in the one matcher vocabulary
 	llm?:      #Llm // this call's model and request knobs, where they differ from the harness node's
 	skill?:    [...#Ref] // the skills the run is given, by name
@@ -1070,8 +1081,8 @@ _permissionWord: [for w, _ in _permission {w}]
 }
 #PortRange: {from!: #Port, to!: #Port}
 _defaultPortRange: #PortRange & {from: 40000, to: 49999} // port_range where the local document sets none (§17.1)
-// When a cluster pulls a workload's image: each word's `native` is the cluster's own policy name,
-// which its generator writes (D-NAME-3).
+// When a cluster pulls a workload's image: each word's `native` is the cluster's own policy name
+// (D-NAME-3).
 _pullPolicy: [#Word]: #NativeRow
 _pullPolicy: {always: {native: "Always"}, if_missing: {native: "IfNotPresent"}, never: {native: "Never"}} @vocab(core) // D-NAME-3
 _pullPolicyWord: [for w, _ in _pullPolicy {w}]
@@ -1200,10 +1211,10 @@ _placement: {create: {}, connect: {}} @vocab(core)
 _placementWord: [for w, _ in _placement {w}]
 #DeploymentKindRow: {
 	create!:  _
-	connect:  *[] | [...or(_venueWord)]
+	connect:  [...or(_venueWord)]
 	top:      [...or(_placementWord)] & list.UniqueItems()
-	admit:    *[] | [...string]
-	beside:   *[] | [...string]
+	admit:    [...string]
+	beside:   [...string]
 	content:  *false | bool
 	host?:    #Need // D-NEST-7: host capabilities only
 	// A connected deployment that ALSO carries the fields its kind defines for creating it: a local
@@ -1254,21 +1265,21 @@ _#TopNode: {for k, r in _deploymentKind if len(r.top) > 0 {(k): {
 
 // ════════════════════════════════════════════════════════════════ Part 2 — the local document (§20)
 // What the host's keeper sets is the local document's host fields (#Document, §20), never a second shape.
-// D-STORE-15: the build plugin's own section of the local document — how this machine builds.
-// A repository's document never carries it; each field is optional, and the build plugin's
+// D-STORE-15: `plugin-box`'s own section of the local document — how this machine builds.
+// A repository's document never carries it; each field is optional, and `plugin-box`'s
 // schema default applies where it is absent (D-DEF-3).
-#BuildSection: {
+#BoxSection: {
 	concurrency?:              #Count                 // how many boxes build at once
 	action_concurrency?:       #Count | "auto"        // how many IR actions of one build run at once; `auto` is the host's CPU count, at most `action_concurrency_limit`
 	action_concurrency_limit?: #Count                 // the ceiling `auto` takes
-	context_ignore?:           #TextSet               // paths kept out of every build context, beside the build plugin's own
+	context_ignore?:           #TextSet               // paths kept out of every build context, beside `plugin-box`'s own
 	cache?:                    or(_buildCacheWord)    // where the build cache is kept between builds
-	daemon?:                   #Opaque                // S10: the build daemon's own settings, typed by the build plugin
+	daemon?:                   #Opaque                // S10: the build daemon's own settings, typed by `plugin-box`
 }
-_buildCache: {image: {}, registry: {}, ci: {}, none: {}} @vocab(build) // `ci`: the CI runner's own cache, which the build plugin maps to its daemon's backend (D-NAME-3)
+_buildCache: {image: {}, registry: {}, ci: {}, none: {}} @vocab(box) // `ci`: the CI runner's own cache, which `plugin-box` maps to its daemon's backend (D-NAME-3)
 _buildCacheWord: [for w, _ in _buildCache {w}]
-// D-STORE-16: the operations plugin's own section of the local document — what `charly clean` keeps.
-#OperationsSection: {
+// D-STORE-16: `plugin-clean`'s own section of the local document — what `charly clean` keeps.
+#CleanSection: {
 	retention?: #Retention
 }
 #Retention: {
@@ -1468,7 +1479,7 @@ _pluginMethodWord: [for w, _ in _pluginMethod {w}]
 // D-PROTO-5: the methods a plugin reports per key are methods of that key's role.
 #DescribeOutput: {
 	module!:          #Module
-	release?:         #Release // absent for a `path:` plugin
+	release?:         #Release // absent under a repository override (D-REF-9)
 	source_digest!:   #Digest
 	schema_digest!:   #Digest
 	manifest_digest!: #Digest

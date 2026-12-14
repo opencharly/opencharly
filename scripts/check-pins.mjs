@@ -8,8 +8,9 @@
 // WHAT IS A PIN. A gitlink; an `@github.com/<owner>/<repo>[/path]:<release or commit>` reference
 // and the `{repo, release}` map in a YAML document; a `plugin-x@<release>` row of
 // host-command-plugins.txt; a go.mod requirement on an `opencharly` module; an `opencharly`
-// reusable workflow or action `uses:` at a release or commit. A reference that names a branch
-// records no commit and is not a pin. A repository's reference to itself is not a pin of another
+// reusable workflow or action `uses:`. A `uses:` may name its producer's default branch instead of a
+// release, which is always current; any other branch or ref there is stale. Elsewhere a reference
+// that names a branch records no commit and is not a pin. A repository's reference to itself is not a pin of another
 // repository. Documents under testdata/ and design/ are fixtures and examples, not the tree's pins.
 //
 // AS OF THE HEAD COMMIT. A release is the newest CalVer tag whose name is not later than the head
@@ -69,7 +70,7 @@ export function filePins(path, text) {
   const PIN = "(v\\d{4}\\.\\d{3}\\.\\d{4}|[0-9a-f]{40})(?![\\w.-])";
   for (const m of live.matchAll(new RegExp(`@github\\.com/([\\w.-]+/[\\w.-]+?)(?:/[\\w./-]+)?:${PIN}`, "g"))) add(m.index, "reference", m[1], m[2]);
   for (const m of live.matchAll(new RegExp(`\\brepo:[ \\t]*['"]?([\\w.-]+/[\\w.-]+)['"]?[ \\t]*[,\\n][ \\t]*release:[ \\t]*['"]?${PIN}`, "g"))) add(m.index, "reference", m[1], m[2]);
-  for (const m of live.matchAll(new RegExp(`\\buses:[ \\t]*['"]?(opencharly/[\\w.-]+)(?:/[\\w./-]+)?@${PIN}`, "g"))) add(m.index, "workflow", m[1], m[2]);
+  for (const m of live.matchAll(/\buses:[ \t]*['"]?(opencharly\/[\w.-]+)(?:\/[\w./-]+)?@([\w./-]+)/g)) add(m.index, "workflow", m[1], m[2]);
   return out;
 }
 
@@ -109,6 +110,12 @@ export async function judge({ root, base, head, ownRepo }) {
     const { stdout } = await run("git", ["ls-remote", url, ...refs], BIG);
     return stdout.split("\n").filter(Boolean).map((l) => l.split("\t"));
   });
+  const defaultBranch = (url) => once(`default ${url}`, async () => {
+    const { stdout } = await run("git", ["ls-remote", "--symref", url, "HEAD"], BIG);
+    const branch = stdout.match(/^ref: refs\/heads\/(\S+)\tHEAD$/m)?.[1];
+    if (!branch) throw new Error(`${url} names no default branch`);
+    return branch;
+  });
   const newestRelease = async (repo, sub, module) => {
     const prefix = sub ? `refs/tags/${sub}/` : "refs/tags/";
     const rows = await lsRemote(urlOf(repo), "refs/tags/*");
@@ -145,6 +152,7 @@ export async function judge({ root, base, head, ownRepo }) {
         if (p.repo.toLowerCase() === own) continue;
         count++;
         work.push({ where: `${path}:${p.line}`, name: `${p.repo}${p.sub ? `/${p.sub}` : ""}`, pin: p.pin, check: async () => {
+          if (p.kind === "workflow" && p.pin === await defaultBranch(urlOf(p.repo))) return null;
           const newest = await newestRelease(p.repo, p.sub, p.kind === "module");
           return p.pin === newest.tag || p.pin === newest.commit ? null : { want: newest.tag, fix: p.kind === "module" ? `go get github.com/${p.repo}${p.sub ? `/${p.sub}` : ""}@${newest.tag}` : p.kind === "workflow" ? `name ${newest.tag}` : "charly box reconcile" };
         } });
@@ -249,6 +257,9 @@ async function selfTest() {
     commit(app, "03", ".github/workflows/ci.yml", `jobs:\n  a:\n    uses: opencharly/lib/.github/workflows/x.yml@${old}\n  b:\n    uses: actions/checkout@${old}\n`);
     r = await verdict();
     arm("a stale reusable-workflow commit is found, a third party's action is not judged", r.pins === 1 && names(r) === ".github/workflows/ci.yml:3");
+    commit(app, "03", ".github/workflows/ci.yml", "jobs:\n  a:\n    uses: opencharly/lib/.github/workflows/x.yml@main\n  b:\n    uses: opencharly/lib/.github/workflows/x.yml@feat/x\n");
+    r = await verdict();
+    arm("a workflow on the producer's default branch is current, on another branch it is stale", r.pins === 2 && names(r) === ".github/workflows/ci.yml:5");
     commit(app, "03", "note.md", "no pins");
     r = await verdict();
     arm("a pin in an untouched file is not judged", r.pins === 0 && r.findings.length === 0);

@@ -9,9 +9,9 @@ const cue = execFileSync("bash", [new URL("../../design-cue.sh", import.meta.url
 const vet = cueVet(cue, new URL("../../../HOP.cue", import.meta.url).pathname);
 
 const DESIGN = [
-  '| D-CODE-1 | D-LAW-5 holds in code: no `sleep` outside the sdk readiness waits, no retry loop, no suppressed error; a gate enforces it. |',
-  '| D-CODE-4 | Comments describe present code; history is the default branch\'s `git log`. |',
-  '| D-CODE-5 | Live boundaries are tested against the real service or skipped visibly. |',
+  '| D-DEMO-5 | D-DEMO-5 holds in code: no `sleep` outside the sdk readiness waits, no retry loop, no suppressed error; a gate enforces it. |',
+  '| D-DEMO-1 | Comments describe present code; history is the default branch\'s `git log`. |',
+  '| D-DEMO-2 | Live boundaries are tested against the real service or skipped visibly. |',
 ].join("\n");
 
 let n = 0;
@@ -25,9 +25,9 @@ const MAP = [
   "",
   "| Planned change | Governing requirement | Disposition |",
   "|---|---|---|",
-  '| the check fails on any finding | D-CODE-1 — "no retry loop, no suppressed error" | conforms — a failed read is a failure |',
-  '| its comments | D-CODE-4 — "Comments describe present code" | conforms — no history in a comment |',
-  '| its live read | D-CODE-5 — "Live boundaries are tested against the real service" | conforms — it reads GitHub |',
+  '| the check fails on any finding | D-DEMO-5 — "no retry loop, no suppressed error" | conforms — a failed read is a failure |',
+  '| its comments | D-DEMO-1 — "Comments describe present code" | conforms — no history in a comment |',
+  '| its live read | D-DEMO-2 — "Live boundaries are tested against the real service" | conforms — it reads GitHub |',
 ].join("\n");
 const FOOTER = "All comments on this pull request should use [HOP](https://github.com/opencharly/opencharly/blob/main/HOP.md).";
 const TRAILERS = "From: author-x\nHarness: Claude Code\nSession: s1\nModel: Anthropic Claude Opus 5.5\nConfidence: analysed on a live system\nAssisted-by: Claude Code Anthropic Claude Opus 5.5";
@@ -93,7 +93,7 @@ test("a bare `conforms` is refused by #PlanConformance", () => {
 });
 
 test("a two-column map is refused: it has no disposition column", () => {
-  const map = ["**Winning candidate:** (a) — one", "", "| Planned change | Governing requirement |", "|---|---|", '| x | D-CODE-1 — "no retry loop" |'].join("\n");
+  const map = ["**Winning candidate:** (a) — one", "", "| Planned change | Governing requirement |", "|---|---|", '| x | D-DEMO-5 — "no retry loop" |'].join("\n");
   assert.match(only(facts({ body: body({ map }) })).join("\n"), /C3: ### Plan conformance does not match/);
 });
 
@@ -108,11 +108,11 @@ test("the map's winner must be the SPIKE's", () => {
 });
 
 test("a cited D-id with no row, and a quote not in its row, are refused; a quote is read only right after its id", () => {
-  const map = MAP.replace('D-CODE-1 — "no retry loop, no suppressed error"', 'D-CODE-9 — "anything", D-CODE-1 — "no retry loop and no sleep anywhere"');
+  const map = MAP.replace('D-DEMO-5 — "no retry loop, no suppressed error"', 'D-DEMO-90 — "anything", D-DEMO-5 — "no retry loop and no sleep anywhere"');
   const out = only(facts({ body: body({ map }) })).join("\n");
-  assert.match(out, /C3: D-CODE-9 has no row in DESIGN\.md/);
-  assert.match(out, /C3: D-CODE-1: the quoted "no retry loop and no sleep anywhere" is not in its row/);
-  const straddle = MAP.replace('D-CODE-1 — "no retry loop, no suppressed error"', 'D-CODE-4 and D-CODE-1 — "no retry loop, no suppressed error"');
+  assert.match(out, /C3: D-DEMO-90 has no row in DESIGN\.md/);
+  assert.match(out, /C3: D-DEMO-5: the quoted "no retry loop and no sleep anywhere" is not in its row/);
+  const straddle = MAP.replace('D-DEMO-5 — "no retry loop, no suppressed error"', 'D-DEMO-1 and D-DEMO-5 — "no retry loop, no suppressed error"');
   assert.deepEqual(only(facts({ body: body({ map: straddle }) })), []);
 });
 
@@ -201,26 +201,6 @@ test("a description that is not on an issue's path is refused", () => {
   assert.match(only(facts({ issue: null })).join("\n"), /L3: the description names no issue it implements/);
   const unclaimed = issuePosts().slice(0, 3);
   assert.match(only(facts({ issue: { key: "acme/widget#1", body: "x", posts: unclaimed } })).join("\n"), /L3: acme\/widget#1 is not claimed by author-x/);
-});
-
-test("a diff that changes code cites D-CODE-1, D-CODE-4 and D-CODE-5 (the rulebook's C3, the one-line form)", () => {
-  const oneLine = "No DESIGN-governed surface — a script.";
-  assert.deepEqual(
-    only(facts({ body: body({ map: `**Winning candidate:** (a) — one checker\n\n${oneLine}` }) })).filter((p) => p.includes("D-CODE")),
-    ["C3: the diff changes code (scripts/x.ts), and the map has the one-line form; code needs rows citing D-CODE-1, D-CODE-4, D-CODE-5"],
-  );
-  // The map with its D-CODE-1 row only: the D-CODE-4 and D-CODE-5 rows are dropped by their ids.
-  const oneRow = MAP.split("\n").filter((l) => !/D-CODE-[45]\b/.test(l)).join("\n");
-  assert.deepEqual(only(facts({ body: body({ map: oneRow }) })), [
-    "C3: the diff changes code (scripts/x.ts), and no row cites D-CODE-4",
-    "C3: the diff changes code (scripts/x.ts), and no row cites D-CODE-5",
-  ]);
-  const workflow = { filename: ".github/workflows/ci.yml", additions: 1, deletions: 0, patch: "@@ -1,0 +2 @@\n+    run: make" };
-  assert.match(only(facts({ body: body({ map: oneRow }), files: [workflow] })).join("\n"), /changes code \(\.github\/workflows\/ci\.yml\), and no row cites D-CODE-4/, "a workflow's steps are code");
-  const prose = [{ filename: "README.md", additions: 1, deletions: 0 }, { filename: "charly.yml", additions: 2, deletions: 0, patch: "@@ -1,0 +2,2 @@\n+a: 1\n+b: 2" }];
-  assert.deepEqual(only(facts({ body: body({ map: `**Winning candidate:** (a) — one checker\n\n${oneLine}` }), files: prose })), [], "prose and configuration take the one-line form");
-  const comment = { filename: "scripts/x.sh", additions: 1, deletions: 0, patch: "@@ -3,0 +4 @@\n+# what the step reads" };
-  assert.deepEqual(only(facts({ body: body({ map: oneRow }), files: [comment] })), [], "a comment-only change is documentation, not code");
 });
 
 test("every finding opens with the id of the rule it enforces, as the gate's BLOCK lines need", () => {

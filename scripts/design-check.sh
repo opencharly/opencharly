@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# design-check.sh — the full DESIGN.md ↔ DESIGN.cue validation (DESIGN.md Appendix A).
+# design-check.sh — the full DESIGN.md ↔ DESIGN.cue validation (design/checks.md).
 # Runs each control in order and stops at the first failure; it has no logic of its own.
 #
 #   1 design-cue.sh           the CUE v0.18.0 toolchain (pinned, digest-verified)

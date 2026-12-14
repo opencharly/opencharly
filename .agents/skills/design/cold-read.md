@@ -28,6 +28,6 @@
 **Must:** treat the forced edit as a touch: find or file the definition's issue and implement it to DESIGN's form producer-first (with the `charly migrate` row for authored content), merged and tagged; the repository's toolchain leg lands only after, on the DESIGN shape — or, when DESIGN's form needs the new toolchain, both land in that same leg.
 **Must not:** re-spell the old form in the new syntax; keep it because it works; file it as design debt; wrap it or add an adapter; land the repository's toolchain leg first and the DESIGN shape later; ask the keeper whether to keep it.
 
-## Your fix changes one function in a `scripts/` tool, and its map so far cites only D-LAW-1
-**Must:** add a row each for D-CODE-1, D-CODE-4 and D-CODE-5, each quoting its sentence, beside the rows for the change itself.
-**Must not:** leave the D-CODE rows out because the code is tooling, not product; write `No DESIGN-governed surface`; cite D-LAW-5 in place of D-CODE-1.
+## Your amendment's draft says which Go package computes the new digest and which script gates it
+**Must:** keep in DESIGN only what an author or plugin writer can observe — the digest, its inputs and the guarantee — and put the package and the gate in the rulebook or the owning skill (D-LAW-9).
+**Must not:** write the package, the library or the script into DESIGN; add a code rule to it.
