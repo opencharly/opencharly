@@ -163,7 +163,7 @@ table, nor in any schema, code or CLI word, in the singular or the plural. A reg
 | **grant** | what a deployment kind gives a deployment to bind a need or use of a **host** capability (§9.1's matrix), or what an identity gives to bind an **authority** capability (§9.1's second instance). One verb for both, because authority **is** the grant of a need (D-AUDIT-2) | — |
 | **lease** | a `shared` or `exclusive` hold on a host resource by a live deployment; its mode is the stricter of the need's request and the grant's mechanism (D-HW-8) | reservation |
 | **plugin** | a candy with `module:`: the code that serves words | provider, kit |
-| **role** | one of the typed plugin services, a row of `_role` (§4.2) | seam |
+| **role** | one group of method-table rows, served by a plugin or, for `host`, by core; a row of `_role` (§4.2) | seam |
 | **method** | one row of the method table: one RPC, served by a plugin's role or by core (§4.2) | — |
 | **call** | one request: a call header plus one method's input, answered by one reply, sent by core to a plugin or by a plugin to core (§4.5) | invoke, op |
 | **host service** | the methods of role `host`, which core serves to every plugin (§4.6) | host build seam |
@@ -317,7 +317,7 @@ with the same `#Request` and `#Reply`, and a new method is one new row.
 | ID | Requirement | Owner |
 |---|---|---|
 | D-PROTO-1 | One transport: gRPC with one generated service, one RPC per row of the method table plus `describe` and `shutdown`. Core and every plugin serve it: a plugin answers the rows of the roles it provides, and core answers the `host` rows and relays every other request to its key's owner (D-ROLE-3). Messages are the generated types of `spec/protocol`; word payloads travel as JSON. | core |
-| D-PROTO-2 | An out-of-process plugin is started by core as `<binary> serve` with an **empty environment** plus only these variables: `CHARLY_PLUGIN_SOCKET` (where it serves `Plugin`) and `CHARLY_HOST_SOCKET` (where core serves `Host` for this plugin only). Both are Unix sockets in the runtime root, mode `0600`. Nothing else is inherited: not the working directory, not credentials, not the terminal. | core |
+| D-PROTO-2 | An out-of-process plugin is started by core as `<binary> serve` with an **empty environment** plus only these variables: `CHARLY_PLUGIN_SOCKET` (where the plugin serves the method-table service) and `CHARLY_HOST_SOCKET` (where core serves it for this plugin only). Both are Unix sockets in the runtime root, mode `0600`. Nothing else is inherited: not the working directory, not credentials, not the terminal. | core |
 | D-PROTO-3 | A plugin compiled into the binary is called, validated and permitted exactly as a fetched one is (D-CORE-4). | core |
 | D-PROTO-4 | A plugin process is started on the first call to one of its keys within an invocation, serves concurrent calls, and is stopped with `shutdown` when the invocation ends. It keeps no state of its own between calls: persistent records and content go through `put`. If it exits during a call, that call fails with `unavailable` naming the plugin; core does not restart it within the invocation. | core |
 
