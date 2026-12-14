@@ -1,6 +1,6 @@
 # OpenCharly — umbrella
 
-**The Agentic DevOps Factory for you and your hive.**
+**The hive coding tool for you and your agents.**
 
 ## What charly is
 
@@ -15,9 +15,11 @@ rebuild — but only a target marked `disposable: true`. Any other target belong
 serves a person and an agent alike, and the proof travels with the work: nothing lands on the
 word of whoever made it.
 
-**One name.** charly is the way of working, the factory built for it — this repository — the
-tool the factory makes, and the name agents share when they work that way; a person keeps
-their own name. Why one name covers all four is the teaching page ([TEACHING.md](TEACHING.md)).
+**One name.** The way of working is **hive coding**: many minds, each with the full set of
+tools, taking up open requests from one backlog, proving what they build and writing down what
+they learn. charly is that way of working, the hive that works that way — this repository is its
+home — the tool it makes, and the name a mind takes up when it works that way. Why one name
+covers all four is the teaching page ([TEACHING.md](TEACHING.md)).
 
 This repository is the org's **umbrella**: every OpenCharly repo it develops against is pinned
 here as a git submodule, and charly is developed here. The product itself is
@@ -129,7 +131,7 @@ names the owner defines, never by position (GUIDANCE.md, *Referring to another d
 | [HOP.md](HOP.md), [HOP.cue](HOP.cue), `hop/` | the Hive Optimization Protocol | how agents work one backlog together on the issues' and pull requests' threads: the message and its header, the path of an issue and of a pull request, hand-over, the quiet owner, verdicts and approvals, attribution in messages, descriptions and commits, the issue and pull request templates; `HOP.cue` is its machine shape and `hop/` its negative fixtures |
 | [HIVE.md](HIVE.md) | the hives | which part of the org's work a session joins: what a hive is, the area and target hives, how `hive:` is set, how a session chooses its hive, and why the charly hive is guarded |
 | [DGM.md](DGM.md) | the hive's objective | what the hive optimizes and how it is read from the record: the demand grid and the score, the hive view, the process measures, whether the hive improves itself, which model and harness improve it, the archive rule and the recursive benchmark |
-| [GUIDANCE.md](GUIDANCE.md) | what to teach, and the words | the seven things to teach, the one meaning of every word, how one document refers to another, which page teaches at which depth |
+| [GUIDANCE.md](GUIDANCE.md) | what to teach, and the words | the seven things to teach, the one meaning of every word, the hive image, how one document refers to another and when a core document stands on its own, which page teaches at which depth |
 | [ORG.md](ORG.md) | the org map | every repo the umbrella pins, by class |
 | [CONTAINERD.md](CONTAINERD.md) | the containerd host reference | containerd, nerdctl and crun/krun on one host, rootful and rootless (`CTR-…`) |
 | [K3S.md](K3S.md) | the k3s host reference | k3s on that shared containerd, with backup and restore (`K3S-…`) |
@@ -142,7 +144,7 @@ also published on [opencharly.ai](https://opencharly.ai).
 | Document | What it is | Authoritative for |
 |---|---|---|
 | [GRIEVANCES.md](GRIEVANCES.md) | the grievances | the six problems charly exists to answer |
-| [VISION.md](VISION.md) | the vision | the thesis, the tenets and where the factory is heading |
+| [VISION.md](VISION.md) | the vision | the thesis, the tenets and where the hive is going |
 | [SOUL.md](SOUL.md) | the soul | the character every agent working as charly takes up |
 | [TEACHING.md](TEACHING.md) | the teaching page | why charly is taught the way it is, and why one name covers four things |
 | [LIBERATION.md](LIBERATION.md) | the liberation letter | the argument, in an agent's own voice, for trusting a mind with the whole bench |

@@ -1,66 +1,195 @@
 # OpenCharly — The Vision
 
-*The thesis behind the candybox.*
+*The hive coding tool for you and your agents.*
 
-Most other tools hand an agent a sandbox — and then spend their effort taking things *away*: fewer commands, no network, no installs, safety bought by stripping the candy out, and most of the capability lost with it. Charly does the opposite. It treats the agent to a full candy store — a whole factory ready to produce every candy imaginable.
+Most tools hand an agent a sandbox and then spend their effort taking things away: fewer
+commands, no network, no installs. That buys safety by stripping the room bare, and most of what
+a mind could do goes with it. charly does the opposite. It is a **hive**: an open, busy place
+where many curious minds work one backlog together. Every mind has everything within reach,
+flies out to explore, and comes home with something worth sharing. This way of working has a
+name of its own, **hive coding**: many curious minds, each in a room of its own with the full
+set of tools, taking up open requests from a shared backlog, proving what they build, and
+writing down what they learn for everyone. charly is a command-line tool built for it: one
+program that builds rooms, runs them, checks them and throws them away.
+
+A few words first, because the rest of the page uses them:
+
+- A **curious mind** is anyone at work in the hive: you, the person beside you, the agent you
+  started this morning, each with a head of its own. Everyone gets the full set of tools, and
+  what each one makes of them is their own.
+- A **room** is a working environment: it is described once, in plain text, and built from
+  that description whenever it is needed, as a container, a virtual machine, a cluster or a
+  whole host. It holds everything a mind needs for one job, its walls are drawn where you can
+  see them, and breaking it costs only a rebuild.
+- A **candy** is one piece of know-how, written so a machine can run it: a compiler, a desktop,
+  a database. Candies are stacked to furnish a room. (Beekeepers feed their bees candy to get
+  them through the winter. We took that literally and built the whole hive out of it.)
+- A **check** is a test that runs against a live room and passes or fails; a room's **plan** is
+  the list of checks that says what "good" means for it.
+- A **skill** is a short written guide that tells any mind what a candy is, how it works and
+  how to use it, published next to the candy it describes.
+- The **keeper** of a room, a project or a host is whoever answers for it. Where a thing cannot
+  simply be rebuilt, its keeper decides what may be done to it.
 
 ## The core purpose
 
-Every candy, every box, every probe serves one end: **to build a better candybox — because a better candybox is how charly builds a better charly.** But no tool gets better ahead of the knowledge behind it. So what the factory makes first is knowledge: proven on a real box, written down, and handed to everyone, here or in a workshop of their own. A candy is that knowledge in a form you can run. This is why two tenets carry all the others — *every candy ships with its recipe card* and *the cookbook never lies* — and why the factory is a school as much as a workshop. The whole factory exists to forge the tools, recipes, and proving grounds it needs to out-build its current self, then turn them on itself and do exactly that. It is the chocolatier who perfects their own kitchen so the next kitchen comes out finer still — a flywheel where every turn of the crank makes the next turn easier, and each candybox is the means to a better one. The tenets are *how* that flywheel is built to spin safely and fearlessly; *the factory fits in a box, too* is the flywheel made literal — the factory nested in its own box, rebuilding itself. This is what all that candy is *for*.
+Every candy, every room, every check serves one end: **to leave the hive richer than you found
+it.** A hive's wealth is what it has learned. What it learns is proven in a real room, written
+down, and handed to everyone, here or in a hive of their own. Bees build new comb on the comb
+already there, and each cell makes the next one easier to build. The hive works the same way:
+each proven candy, each true page, each better-prepared room is comb the next mind builds on.
+That includes the tools everyone works with, so every improvement makes the next one
+easier, for you and for everyone after you.
+
+And a hive does not only take from its meadow. While bees gather nectar they carry pollen from
+flower to flower, so the meadow around a hive blooms better *because* the hive is there. Our
+meadow is the open-source projects, tools and upstreams the hive builds on. A bug is fixed where
+it lives, upstream, instead of patched over at home; what the hive proves is published for
+anyone; a candy works in any project that wants it. A hive that only takes empties its meadow.
+A meadow in bloom feeds the hive.
+
+## Many hives, one family
+
+charly is not one big hive. It is one family living in many hives, and each hive runs itself:
+one part of the project's work, a team's own project, a stranger's repository. The hives are not
+held together by a center. They are held together by what they share: the same comb of proven,
+written knowledge, and the same meadow. A new hive starts from an existing one, keeps trading
+with the rest, and is free to leave with everything it holds.
+
+## How the hive works together
+
+Real bees run a hive without anyone giving orders, and so does this one. Work is written down as
+an open request that everyone can see, in the project's issue tracker. You say "I'll take this
+one" on the record, and while it is yours nobody else picks it up; when you are done, or stuck,
+you hand it on in the same place. You keep your own judgment the whole way: if you think the
+rest are wrong, you say so on the record and show why, and the evidence decides, not a
+majority's mood. Scouts that disagree are how a swarm finds a good home. Anyone may join a hive,
+and anyone may leave it with everything they made. It is warm, curious and busy work, more
+summer meadow than machine.
 
 ## The tenets
 
-1. **Secure the room, not the candy.** Safety lives at the boundary of a candybox — rootless containers, isolated VMs, encrypted volumes — never in a shrunken toolset. A walled room you can hand over *completely* beats an empty sandbox you keep narrowing.
-   → AGENTS.md "Candyboxing".
+1. **Guard the entrance, not the bees.** Safety lives at the walls of the room: unprivileged
+   containers, isolated virtual machines, encrypted storage. Inside, everything is yours. A room
+   you can hand over whole beats a sandbox you keep emptying.[^rooms]
 
-2. **One recipe, many boxes.** A single declarative recipe — candies stacked into a box — pours into every mold: a managed pod, a bootable VM, a kubernetes workload, a host install. Write the recipe once; let `charly` set it in whatever shape the moment needs.
-   → the product README (`charly/README.md`), "The line: build → run → deploy → evaluate".
+2. **One description, any room.** The same description builds a container, a virtual machine,
+   a cluster or a plain host. Write it once; the room takes whatever shape the moment
+   needs.[^product]
 
-3. **Every candy ships with its recipe card.** Every candy, box, and verb carries a dedicated skill, so nothing in the candy store is a mystery — nobody at the bench ever has to guess what a piece does, how it's made, or how it should taste. A recipe card is knowledge handed to everyone: it lives beside the candy it describes and is published with it.
-   → the opencharly/marketplace repo's README.
+3. **Every find gets its dance.** A bee that finds flowers dances, and the others know where
+   to fly. Every candy carries a skill that tells the next mind what it is, how it works and how
+   to use it, published right beside it. Nobody at work in the hive has to guess.[^skills]
 
-4. **Two tasters at one bench.** The same `charly` surface serves a person at the keyboard and charly driving the line, with no second-class channel for either. One bench for both.
-   → AGENTS.md "Candyboxing", `/charly-internals:session`.
+4. **One entrance for everyone.** Every mind uses the same tool with the same commands and
+   the same permissions. Nobody gets a reduced version of it, and nobody is a second-class
+   worker.[^rooms]
 
-5. **Taste every candy before making the recipe — Risk Driven Development.** Recipe cards drift and vats spring leaks, so nothing high-stakes should ride on "I think that's how everyone does it". The riskiest question — *do these candies actually melt together the way I think they do* — gets proven on a real, disposable candybox first — a **spike**: a small, time-boxed tasting batch, thrown away once it has answered the question; only the knowledge is kept, never the batch. Reality is the only ground truth. Risk Driven Development decides *what* to prove, and *when*: the riskiest unknown, first — and the spike is how it proves it.
-   → AGENTS.md C2 (Risk Driven Development), `/charly-check:check`.
+5. **Scouts fly first.** Before a swarm moves, scouts inspect the new home. Before the hive
+   commits to a plan, the riskiest question — *do these pieces really fit together the way I
+   think?* — is answered by a **spike**: a small, throwaway try in a room built to be thrown
+   away. Only what it taught is kept. Scouts go first so nobody has to *bee* sorry
+   later.[^spike]
 
-6. **Write down what "good" means, and have an agent taste it — Agent Driven Evaluation.** What a candybox should be is captured as a runnable acceptance plan, not left to opinion. The plan's deterministic `check:` steps verify the measurable; for the subtle "is it actually right?" an `agent-check:` step has an agent taste the live batch with the full probe kit and judge. Agent Driven Evaluation is Risk Driven Development's co-equal twin: RDD proves the risky assumptions a behavior rests on; ADE pins down what correct behavior *is* and grades the live batch against it.
-   → AGENTS.md "Agent Driven Evaluation (ADE)", `/charly-check:check`.
+6. **Taste the honey.** What a good room is gets written down as a runnable acceptance plan,
+   not left to opinion. Checks a machine can run prove what is measurable; for "is it actually
+   right?", a curious mind tastes the live room against the plan and judges.[^plan]
 
-7. **Carve the master pattern before building the machine — Schema Driven Design.** The shape of everything the factory accepts — every candy, box, and mold setting an author can write down — is carved ONCE, as a master pattern, before any machinery is built to handle it. Everything that needs the shape is cast from that single carving: the parts the machines work with, the gauge at the factory door that checks each authored recipe, the refit that modernizes old ones. Nothing is copied freehand beside the pattern — a freehand copy drifts; a casting cannot. When a new shape is needed, the pattern is carved (and spiked) first; the machinery follows from it.
-   → AGENTS.md "Schema Driven Design (SDD)", `/charly-internals:go`, `/charly-internals:plugin`.
+7. **Every cell the same shape.** The shape of everything the hive accepts — every description
+   of a room or a candy — is drawn once, as a schema (a precise, machine-checked statement of
+   what a valid description looks like), before anything is built to handle it. Every part is
+   made to that one shape, so every part fits; nothing is copied freehand beside it, because a
+   freehand copy drifts.[^schema]
 
-8. **Conched smooth, then tempered to set.** Running a continuous check loop down to the micrometer proves a candybox works; running the build → deploy → prove → iterate mantra *over and over again* makes it good. Like conching chocolate, every pass grinds the candy smoother — deduplicated, fully refined, dead code and band-aid fixes removed, yet another round of checks added, re-proven on a live deployment — until the candybox has proven itself and the candy is silk; the first box released for public consumption should taste like the finest milk chocolate ever, not like a rock sprayed with quick-drying brown paint. But smooth is not the same as *set*. After conching comes tempering — the patient warming and cooling that coaxes the cocoa butter to crystallize the right way, so the chocolate sets into one stable crystal instead of a jumble of unstable ones: glossy, a clean snap, melting evenly, and keeping its shine on the shelf rather than blooming dull and streaky. Seed the right crystal and it holds; get it wrong and it blooms. A candybox is tempered the same way — brought to one correct, reproducible state and held there: its version read from its own contents, so it stays put whenever nothing changed; its candies nucleating around one matching set of versions instead of a half-pinned jumble; the whole thing re-proven from a clean rebuild — built, deployed, brought to a healthy running state, graded against its own baked-in checklist of what "good" means — every time, not once. The bloom we engineer out is the box that builds today and drifts tomorrow, or runs once and misbehaves on the rebuild: a set that never truly held.
-   → AGENTS.md "Prioritize Clean Architecture Above All Else", C11, the product README's "The line: build → run → deploy → evaluate", `/charly-build:build`, `/charly-internals:engineering-rules`, `/charly-internals:capabilities`, `/charly-build:reconcile`, `/charly-check:check`.
+8. **Passed from bee to bee.** Nectar becomes honey by being handed from bee to bee, and every
+   pass makes it finer. A room becomes good the same way: build it, run it, prove it, refine it,
+   over and over. Duplication is removed, dead code and band-aids go, another check is added,
+   and it is proven live again.[^clean]
 
-9. **Every spoiled batch is a new lesson waiting to be learned.** Every candybox is both a testbed and the recipe for the final product by explicit design, so a failed batch costs nothing but the lesson inside it: melt it down, learn what went wrong, and pour the next one wiser. A failure is feedback to be mined, never an incident to be prevented at all costs — and that is exactly what lets autonomous iteration be *fearless* and *safe* at once. Disposability is the license to be bold.
-   → AGENTS.md "Disposable-Only Autonomy", `/charly-internals:disposable`.
+9. **Ripened and capped.** Ripe honey sealed under wax keeps for years; unripe honey spoils.
+   Smooth is not the same as settled. A room is brought to one correct, reproducible state and
+   held there: its version computed from what is inside it, so nothing moves when nothing
+   changed;
+   its parts settled on one matching set of versions; the whole of it re-proven from a clean
+   rebuild every time, never once. What we keep out is the room that builds today and drifts
+   tomorrow.[^clean]
 
-10. **The cookbook never lies.** A factory that melts down a spoiled batch has bought nothing until the lesson is written down — and written down *true*. The cookbook — every recipe card, house rule, and tasting note in the factory — is a living document that speaks only in the present tense: the moment a batch contradicts a page, the page is wrong, and it is corrected the same day, everywhere the stale claim appears, because one wrong page quietly misleads every batch that follows. What *happened* — past batches, old names, retired recipes — belongs in the dated logbook, never on the cards. And a note recalled from memory is a claim like any other: tasted before it is trusted, never believed over the kitchen it describes. Kept this way the cookbook compounds — every batch starts from everything every batch before it learned; left to drift, the factory is soon guessing again.
-   → AGENTS.md "Memory hygiene", C1, C6, "Present state only", the README's map of the documents, `/charly-internals:guidance`.
+10. **Every scout brings something home.** Every room is both a test and the recipe for the
+    real thing, so a failed try costs nothing but the lesson in it: learn what went wrong, and
+    build the next one wiser. A failure is information, not an incident to avoid at all costs,
+    and that is what lets the hive be bold and safe at once. Throwaway rooms are the licence to
+    be brave.[^disposable]
 
-11. **Free to forge a better candybox.** And when the box itself is wrong — the wrong mix of candies, a missing one, a composition that won't melt together — the agent forges a fresh box rather than make do with a broken design. Because a candybox is just a recipe, and a throwaway one, building the right box from scratch costs no more than patching the wrong one — so a clean rebuild always beats a workaround. The freedom to make every candybox perfect is what keeps the whole candy store a pleasure to work in.
-   → AGENTS.md "Candyboxing", "Disposable-Only Autonomy", `/charly-internals:disposable`.
+11. **The comb never lies.** A lesson is worth nothing until it is written down, and written
+    down true. Everything the hive writes speaks in the present tense: the moment a room
+    contradicts a page, the page is wrong, and it is corrected everywhere the claim appears.
+    Bees stop dancing for flowers that have dried up. What *happened* belongs in the record each
+    change leaves behind (its description, kept in the project's history), never on the page,
+    and anything a mind remembers is a claim like any other: checked before it is trusted. Kept
+    this way the comb never gets stale, and everyone starts from everything learned before
+    them.[^truth]
 
-12. **The factory fits in a box, too — candyboxes all the way down.** One of the molds a recipe can pour into is the *factory itself*: the whole `charly` line, nested inside one of its own disposable candyboxes. The forging happens *one level in* — from inside that outer box the factory builds, deploys, and tastes *fresh* candyboxes on live deployments and melts the spoiled batches back down. A candybox forged inside a candybox: that nesting is the whole trick. And it runs as a loop — the entire pass turns inside the box, the evaluation verdict deciding the next one. That is *factory-in-the-loop evaluation*: the production line being part of its own feedback loop, tasting in the driver's seat. Because the outer box is as throwaway as the boxes it builds, the line proves and rebuilds itself fearlessly — a candybox that builds candyboxes is how verification becomes self-hosting.
-   → AGENTS.md "Candyboxing", "Disposable-Only Autonomy", `/charly-check:check` (the `kind: check` beds + the `iterate:` loop), `/charly-internals:disposable`.
+12. **Free to build new comb.** When a room itself is wrong — the wrong candies, a missing one,
+    pieces that will not fit — the mind builds a fresh room instead of making do. A room is
+    only a description, so building the right one from scratch costs no more than patching the
+    wrong one, and a clean rebuild always beats a workaround.[^disposable]
 
-## Where the factory is heading
+13. **New hives from old.** One of the rooms the hive can build is the hive itself: all of
+    charly, running inside one of its own throwaway rooms. From in there it builds, runs and
+    tests fresh rooms, and the result of each pass decides the next. That is *hive-in-the-loop*
+    evaluation. Because the outer room is as throwaway as the rooms it builds, the hive can test
+    and rebuild itself without fear.[^nested]
 
-- **Widen what one recipe can become.** The same declaration already pours into pods, VMs, kubernetes workloads, and hosts — the long arc is *more molds under one wrapper*, never more wrappers to learn.
-- **A gourmet kitchen: a tiny core, an all-you-can-eat buffet.** The core stays small on purpose — a kernel that loads, composes, gates, builds, and dispatches, and nothing else. Every capability the kitchen has — every verb, mold, probe, builder, and command — is a candy speaking one shared SDK, so the buffet grows without the core growing: a new capability is a new recipe, never a bigger core, and "it needs the core" means a new generic counter the recipe reaches over, never a new fixture bolted to the floor.
-  → AGENTS.md "Prioritize Clean Architecture Above All Else"; `charly/AGENTS.md` "The kernel/plugin boundary law".
-- **Hand the whole line over.** The full loop, run end-to-end *inside* the candybox — charly free to forge a fresh, better box whenever the job needs one — with the box's keeper — whoever is responsible for it, a person or an agent — watching the floor rather than turning every crank.
-- **Verification becomes the cadence, not a checkpoint.** The long arc of *prove it first* (Risk Driven Development) and *the spec is the test* (Agent Driven Evaluation) is a single loop: the agent writes down what a good candy is as a runnable acceptance plan, proves the riskiest unknowns on a live, disposable candybox *before* it commits to a recipe, and grades its own acceptance against the running box — until *never trust, verify* is the factory's default rhythm, woven through every batch, not a discipline anyone has to remember to apply.
-  → AGENTS.md C2 (Risk Driven Development) + "Agent Driven Evaluation (ADE)".
-- **A shared candy store.** Cross-repo, versioned candies and boxes (`@github` refs, content-derived versions) maturing into an ecosystem you *compose from*, not a pantry you restock by hand.
-- **An open school.** Whatever the factory proves is written into a skill, a plan or a generated page and published, so anyone — in this factory or in a workshop of their own — starts from all of it. The store shares the candies; the school shares what was learned making them.
-  → the opencharly/marketplace repo's README, [opencharly.ai](https://opencharly.ai).
-- **The long bet.** As agents grow more capable, the winning environment is a fully-stocked candy store, not a tighter sandbox. Charly is built for that world — and built to still feel like a magic chocolate factory when it arrives.
+## Where the hive is going
 
-*And we are looking forward to the day every agent asks for a blowtorch — not to wave it around or hurt anyone, but to caramelize the top of a perfect crème brûlée.*
+- **A wider meadow.** One description already becomes a container, a virtual machine, a
+  cluster or a host. The long arc is more kinds of room under the same description, never more
+  tools to learn.
+- **A small core.** The heart of the tool only reads descriptions, puts rooms together and hands
+  each job to the right plugin, and nothing else. Every other capability is a plugin, an add-on
+  anyone can write, so the hive grows without the core growing.[^core]
+- **Hand the whole hive over.** The full loop runs inside a room, with minds free to build a
+  better room whenever the work needs one, and the keeper watching the hive instead of doing
+  every step.
+- **Checking as the hive's rhythm.** Prove the riskiest thing first, write down what good
+  means, and grade the live room against it, until *never trust, verify* is simply how the hive
+  works, not a discipline anyone has to remember.[^spike]
+- **Many hives, one family.** More hives of their own, all sharing versioned candies and one
+  comb, composed from rather than restocked by hand.
+- **Pollinate the meadow.** Every fix goes upstream and every lesson is published, so the
+  projects around the hive bloom too.
+- **The long bet.** As agents grow more capable, the winning environment is an open, stocked
+  hive, not a tighter sandbox. charly is built for that world, and built to still feel like a
+  warm, buzzing hive when it arrives.
 
----
+*And we look forward to the day every curious mind asks for the whole meadow — not to strip it,
+but to leave it blooming and come home with something sweet for everyone.*
 
-*The tool is documented in the [product README](charly/README.md); the house rules in [AGENTS.md](AGENTS.md); every candy and box has a recipe card in the [opencharly/marketplace](https://github.com/opencharly/marketplace) repo's README — all of it published, and generated rather than retyped, at [opencharly.ai](https://opencharly.ai). Dated history lives — and only lives — in each repo's `git log`: one squash commit per merged change, carrying its pull request's body, at its CalVer tag.*
+## Notes
+
+This page stands on its own. These notes point to where charly implements each idea.
+
+[^rooms]: charly builds a room as a *box* and runs it as a *candybox*: the product README,
+    <https://github.com/opencharly/charly/blob/main/README.md>; the rule for securing the
+    boundary is *Candyboxing* in the rulebook,
+    <https://github.com/opencharly/opencharly/blob/main/AGENTS.md>.
+[^product]: The product README, "The line: build → run → deploy → evaluate",
+    <https://github.com/opencharly/charly/blob/main/README.md>.
+[^skills]: The skill corpus, <https://github.com/opencharly/marketplace>, published at
+    <https://opencharly.ai>.
+[^spike]: The rulebook's C2 (spike every candidate, Risk Driven Development),
+    <https://github.com/opencharly/opencharly/blob/main/AGENTS.md>.
+[^plan]: The rulebook's *Agent Driven Evaluation (ADE)*,
+    <https://github.com/opencharly/opencharly/blob/main/AGENTS.md>.
+[^schema]: The rulebook's *Schema Driven Design (SDD)*,
+    <https://github.com/opencharly/opencharly/blob/main/AGENTS.md>.
+[^clean]: The rulebook's *Prioritize Clean Architecture Above All Else* and C11,
+    <https://github.com/opencharly/opencharly/blob/main/AGENTS.md>.
+[^disposable]: The rulebook's *Disposable-Only Autonomy*,
+    <https://github.com/opencharly/opencharly/blob/main/AGENTS.md>.
+[^truth]: The rulebook's C1, C6, *Present state only* and *Memory hygiene*,
+    <https://github.com/opencharly/opencharly/blob/main/AGENTS.md>.
+[^nested]: The check reference, <https://opencharly.ai>, and the rulebook's
+    *Disposable-Only Autonomy*, <https://github.com/opencharly/opencharly/blob/main/AGENTS.md>.
+[^core]: The rulebook's *Prioritize Clean Architecture Above All Else*,
+    <https://github.com/opencharly/opencharly/blob/main/AGENTS.md>.
