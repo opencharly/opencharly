@@ -289,7 +289,9 @@ done < "$work/negrules"
 	words _kindWord
 	words _verbWord
 	words 'keys(_capability)'
-	awk '/^## [0-9]+\. Command line$/{s=1; next} s && /^## /{s=0} s && /^\| / && !/^\| Group/ { split($0, c, "|"); print c[3] }' "$md" |
+	# the command table's own rows only: a requirement row of §22 (`| D-…`) is prose, and a backticked
+	# word in it (`script` in D-CLI-6) is not a command
+	awk '/^## [0-9]+\. Command line$/{s=1; next} s && /^## /{s=0} s && /^\| / && !/^\| Group/ && !/^\| (ID|D-[A-Z]+-[0-9]+) \|/ { split($0, c, "|"); print c[3] }' "$md" |
 		g -o '`[a-z][a-z-]*' | tr -d '`'
 } | sort -u > "$work/words"
 # a source that could not be read is a failure, never a shorter word list
@@ -303,9 +305,7 @@ owner_check() {
 	g '^| D-VAL-[0-9]* |' "$md" | while IFS= read -r row; do
 		id="$(cut -d'|' -f2 <<<"$row" | tr -d ' ')"
 		owner="$(awk -F'|' '{ print $(NF-2) }' <<<"$row" | sed 's/^ *//; s/ *$//')"
-		tr ',' '\n' <<<"$owner" | sed 's/^ *//; s/ *$//' | while read -r o; do
-			grep -qxF "$o" "$owners" || echo "FAIL DESIGN.md: $id names owner '$o', which is not an owner word (D-REPO-4)"
-		done
+		grep -qxF "$owner" "$owners" || echo "FAIL DESIGN.md: $id names owner '$owner', which is not an owner word (D-REPO-4)"
 	done
 	# every row of a `| ID | Law |` or `| ID | Requirement |` table ends with one owner word
 	awk '
@@ -346,6 +346,7 @@ owner_arm() { # owner_arm <name> <expected pattern> <sed program>
 	owner_arm "an example marker without owner=" "an example marker without owner=" '0,/ owner=[a-z0-9-]* -->$/s// -->/'
 	owner_arm "a §12.4 owner in the plugin- spelling" "names owner 'plugin-core'" '0,/^\(| D-VAL-[0-9]* |.*| \)core\( |[^|]*|\)$/s//\1plugin-core\2/'
 	owner_arm "a table without an Owner column" "outside a table with an Owner column" '0,/^| ID | Law | Owner |$/s//| ID | Law |/'
+	owner_arm "a §12.4 rule with two owners" "names owner 'core, vm'" '0,/^\(| D-VAL-[0-9]* |.*| \)core\( |[^|]*|\)$/s//\1core, vm\2/'
 } >> "$work/own"
 if [[ -s "$work/own" ]]; then cat "$work/own"; fail=1; fi
 
