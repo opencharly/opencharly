@@ -1,0 +1,4 @@
+# rule: D-PROTO-12
+# expect: header: field is required but not present
+# def: #Request
+get: {secret: openai-key}

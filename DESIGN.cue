@@ -25,7 +25,7 @@
 //   M1 content → IR      #Content, #ActionAlt               M5 lifecycle and state  _method transition, capture, restore
 //   M2 artifact          #ArtifactRef, _method.build        M6 venue                #VenueAlt, _access
 //   M3 kind × driver     _deploymentKind, _driver           M7 observation          #FactVerbAlt, #ProtocolVerbAlt
-//   M4 need → grant      _capability                        M8 store                _store, _hostMethod get, put
+//   M4 need → grant      _capability                        M8 store                _store, _method get, put
 // A derivation has exactly one spelling per form (DESIGN D-PAT-5):
 //   D1 word list      _xWord: [for w, _ in _x {w}]
 //   D2 row subset     _qWord: [for w, r in _x if <row predicate> {w}]
@@ -549,7 +549,7 @@ _capability: {
 	isolation:  {key: or(_isolationWord), need: {}, use: {}} // D-HW-7: a boundary is a need, never a runtime setting
 	privilege:  {key: or(_privilegeWord), need: {}, use: {}}
 	driver_api: {key: or(_driverWord), need: {}, use: {}}
-	for r, _ in _role {(r): {key: #Word, need: {}, use: {}, provide: {}}}
+	for _, r in _pluginRoleWord {(r): {key: #Word, need: {}, use: {}, provide: {}}}
 } @vocab(registry)
 _capabilityWord: [for w, _ in _capability {w}]
 _leasableWord: [for w, r in _capability if r.lease {w}]
@@ -1296,12 +1296,15 @@ _buildCacheWord: [for w, _ in _buildCache {w}]
 // subcommand's arguments, an api's messages, a kind's state and grants) is #Opaque here because the
 // owning plugin's CUE module defines it (S10); it is validated against that definition on receipt.
 
-_role: {kind: {}, verb: {}, subcommand: {}, type: {}, api: {}} @vocab(core)
+// A role is served by a plugin, or by core (`host`, one key: `host:core`).
+#RoleRow: {core: *false | bool}
+_role: [#Word]: #RoleRow
+_role: {kind: {}, verb: {}, subcommand: {}, type: {}, api: {}, host: {core: true}} @vocab(core)
 _roleWord: [for w, _ in _role {w}]
+_pluginRoleWord: [for w, r in _role if !r.core {w}]
 // D-ROLE-6: a registry key is `<role>:<word>[:<parent>]`; a key word is its part after the role.
 #KeyWord: =~"^[a-z][a-z0-9_]*(:[a-z][a-z0-9_]*)?$"
 #Key:     =~"^(\(strings.Join(_roleWord, "|"))):[a-z][a-z0-9_]*(:[a-z][a-z0-9_]*)?$"
-#ApiKey: #Key & =~"^api:"
 #CallId: =~"^[0-9a-f]{32}$"
 
 // ── the audit record (§20.1): one append-only record per mutation and per authority decision ──
@@ -1415,6 +1418,14 @@ _method: {
 	bind:       {role: "type", input: #BindInput, output: #BindOutput}
 	unbind:     {role: "type", input: #UnbindInput, output: #Done}
 	call:       {role: "api", input: #CallInput, output: #CallOutput}
+	// the rows core serves (§4.6): a plugin reaches core with them as it reaches any other plugin
+	exec:   {role: "host", input: #ExecInput, output: #ExecOutput, stream: true}
+	get:          {role: "host", input: #StoreKey, output: #StoreValue}
+	put:          {role: "host", input: #PutInput, output: #PutOutput}
+	project:      {role: "host", input: #ProjectInput, output: #Resolved}
+	report:       {role: "host", input: #Event, output: #Done}
+	commit: {role: "host", input: #CommitInput, output: #Done} // the transaction `put` cannot be
+	audit: {role: "host", input: #AuditInput, output: #Done}
 } @vocab(core)
 _methodWord: [for w, _ in _method {w}]
 _roleMethod: {for k, _ in _role {(k): [for w, r in _method if r.role == k {w}]}}
@@ -1482,7 +1493,7 @@ _pluginMethodWord: [for w, _ in _pluginMethod {w}]
 	schema_digest!:   #Digest
 	manifest_digest!: #Digest
 	// per role, per word of that role: the methods served, each a method of that role
-	method!: {for w, _ in _role {(w)?: {[#KeyWord]: [...or(_roleMethod[w])] & list.UniqueItems()}}}
+	method!: {for _, w in _pluginRoleWord {(w)?: {[#KeyWord]: [...or(_roleMethod[w])] & list.UniqueItems()}}}
 }
 
 // D-PROTO-8: every call carries its deadline, and the grace its cancellation allows.
@@ -1493,7 +1504,7 @@ _pluginMethodWord: [for w, _ in _pluginMethod {w}]
 	deadline!: #Duration
 	grace:     #Duration | *"10s"
 }
-#RequestFields: {header!: #CallHeader}
+#RequestFields: {header!: #CallHeader} // D-PROTO-12
 #CallFields: {call_id!: #CallId}
 // A request: the call header plus one key — the method — holding that method's input (S4).
 #RequestAlt: {for m, r in _method {(m): {(m)!: r.input, #RequestFields...}}}
@@ -1563,32 +1574,15 @@ _storeWord: [for w, _ in _store {w}]
 #PutInputAlt: {for s, r in _store if r.put {(s): {(s)!: r.value, if !r.addressed {key!: r.key}}}} // D-PROTO-13
 #PutInput: or([for _, a in #PutInputAlt {a}])
 #StateKey: {identity!: #Ref, name!: #Name}
-_hostMethod: [#Word]: #CallRow
-_hostMethod: {
-	venue_exec:   {input: #VenueExecInput, output: #VenueExecOutput, stream: true}
-	get:          {input: #StoreKey, output: #StoreValue}
-	put:          {input: #PutInput, output: #PutOutput}
-	project:      {input: #ProjectInput, output: #Resolved}
-	call:         {input: #HostCallInput, output: #CallOutput}
-	report:       {input: #Event, output: #Done}
-	state_commit: {input: #StateCommitInput, output: #Done} // the transaction `put` cannot be
-	audit_append: {input: #AuditAppendInput, output: #Done}
-} @vocab(core)
-_hostMethodWord: [for w, _ in _hostMethod {w}]
-_streamHostMethodWord: [for w, r in _hostMethod if r.stream {w}] // D-PROTO-10
-#HostMethod: or(_hostMethodWord)
-#VenueExecInput:  {identity!: #Ref, command!: [...#Text], run_as?: #Name}
-#VenueExecOutput: {exit_status!: int}
+_hostMethodWord: _roleMethod.host
+#HostMethod: or(_hostMethodWord) // D-PROTO-13: the closed set core serves
+#ExecInput:  {identity!: #Ref, command!: [...#Text], run_as?: #Name}
+#ExecOutput: {exit_status!: int}
 #PutOutput:        {digest!: #Digest}
 #ProjectInput:     {identity!: #Ref}
-#HostCallInput:    {key!: #ApiKey, request!: #Opaque} // S10
-#StateCommitInput: {identity!: #Ref, revision!: #Digest, record!: [...#StateRecord]}
+#CommitInput: {identity!: #Ref, revision!: #Digest, record!: [...#StateRecord]}
 #StateRecord:      {name!: #Name, value!: _store.state.value} // the value a `put` to the state store writes
-#AuditAppendInput: {event!: #AuditEvent}
-
-// D-PROTO-12: every host request names the core call it serves.
-#HostRequestAlt: {for m, r in _hostMethod {(m): {(m)!: r.input, #CallFields...}}}
-#HostRequest: or([for _, a in #HostRequestAlt {a}])
+#AuditInput: {event!: #AuditEvent}
 
 #Event: {
 	call_id!:  #CallId
