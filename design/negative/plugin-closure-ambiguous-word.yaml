@@ -1,0 +1,14 @@
+# rule: D-VAL-25
+# expect: writes the word command, whose plugin opencharly/plugin-command the plugin closure reaches at v2026.200.0900 and v2026.276.1100; declare it in plugin:
+import:
+    distro-cachyos: '@github.com/opencharly/distro-cachyos:v2026.327.0930'
+plugin:
+    candy: {repo: opencharly/plugin-candy, release: v2026.276.1100}
+    pod:   {repo: opencharly/plugin-pod, release: v2026.200.0900}
+
+web-box:
+    description: A box whose command verb two declared plugins pin at different releases.
+    from: distro-cachyos.cachyos
+    step:
+        - check: the shell answers
+          command: sh -c true

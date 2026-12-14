@@ -137,14 +137,45 @@ _endpoints: [
 	},
 ]
 
-// D-VAL-16 (D-PLUG-4): every kind, verb and capability-type word a document writes is owned by a plugin it
-// declares: the plugin of that word, `plugin-<word>` with each `_` written `-` (D-PLUG-1). A box is a
+// D-VAL-16 (D-PLUG-4): every kind, verb and capability-type word a document writes is owned by a plugin of
+// its plugin closure: the plugin of that word, `plugin-<word>` with each `_` written `-` (D-PLUG-1). A box is a
 // candy with `from:`, so its word is the candy's.
 _pluginOf: {for w, _ in _writtenWord {
 	(w): "opencharly/plugin-" + strings.Replace([if w == "box" {"candy"}, w][0], "_", "-", -1)
 }}
 
-_declared: {for _, r in *doc.plugin | {} for f, v in r if f == "repo" {(v): true}}
+// The plugin closure (D-PLUG-4, D-PLUG-8). `_pluginDocument` stands in for the documents core
+// fetches: what the repository document of each plugin, at a release, declares in its own
+// `plugin:`, as `<repo>@<release>`. A declared plugin brings its own document's plugins, recursively.
+_pluginDocument: {
+	"opencharly/plugin-vm@v2026.276.1100": ["opencharly/plugin-candy@v2026.276.1100", "opencharly/plugin-local@v2026.276.1100", "opencharly/plugin-display@v2026.276.1100", "opencharly/plugin-user@v2026.276.1100", "opencharly/plugin-group@v2026.276.1100", "opencharly/plugin-service@v2026.276.1100", "opencharly/plugin-mount@v2026.276.1100", "opencharly/plugin-volume@v2026.276.1100", "opencharly/plugin-port@v2026.276.1100", "opencharly/plugin-endpoint@v2026.276.1100", "opencharly/plugin-cpu@v2026.276.1100", "opencharly/plugin-memory@v2026.276.1100", "opencharly/plugin-gpu@v2026.276.1100", "opencharly/plugin-privilege@v2026.276.1100", "opencharly/plugin-kernel-param@v2026.276.1100", "opencharly/plugin-interface@v2026.276.1100", "opencharly/plugin-dns@v2026.276.1100", "opencharly/plugin-env@v2026.276.1100", "opencharly/plugin-secret@v2026.276.1100", "opencharly/plugin-parameter@v2026.276.1100"]
+	"opencharly/plugin-pod@v2026.276.1100": ["opencharly/plugin-candy@v2026.276.1100", "opencharly/plugin-mount@v2026.276.1100", "opencharly/plugin-volume@v2026.276.1100", "opencharly/plugin-port@v2026.276.1100", "opencharly/plugin-endpoint@v2026.276.1100", "opencharly/plugin-gpu@v2026.276.1100", "opencharly/plugin-privilege@v2026.276.1100"]
+	"opencharly/plugin-kubernetes@v2026.276.1100": ["opencharly/plugin-pod@v2026.276.1100", "opencharly/plugin-kube@v2026.276.1100"]
+	"opencharly/plugin-pipeline@v2026.276.1100": ["opencharly/plugin-agent@v2026.276.1100", "opencharly/plugin-harness@v2026.276.1100", "opencharly/plugin-mcp@v2026.276.1100", "opencharly/plugin-check@v2026.276.1100"]
+	"opencharly/plugin-doc@v2026.276.1100": ["opencharly/plugin-skill@v2026.276.1100", "opencharly/plugin-hook@v2026.276.1100", "opencharly/plugin-marketplace@v2026.276.1100"]
+	"opencharly/plugin-candy@v2026.276.1100": ["opencharly/plugin-os@v2026.276.1100", "opencharly/plugin-source@v2026.276.1100", "opencharly/plugin-builder@v2026.276.1100", "opencharly/plugin-file@v2026.276.1100", "opencharly/plugin-check@v2026.276.1100"]
+	"opencharly/plugin-os@v2026.276.1100": ["opencharly/plugin-init@v2026.276.1100"]
+	"opencharly/plugin-check@v2026.276.1100": ["opencharly/plugin-candy@v2026.276.1100", "opencharly/plugin-command@v2026.276.1100", "opencharly/plugin-http@v2026.276.1100"]
+	"opencharly/plugin-display@v2026.276.1100": ["opencharly/plugin-cdp@v2026.276.1100", "opencharly/plugin-dbus@v2026.276.1100"]
+	// an older release of pod whose document still pins an older command (design/negative/plugin-closure-ambiguous-word.yaml)
+	"opencharly/plugin-pod@v2026.200.0900": ["opencharly/plugin-command@v2026.200.0900"]
+}
+// a plugin's closure: itself, and the closure of every plugin its document declares; a plugin no
+// fixture document describes brings nothing
+_closureOf: {for p, ds in _pluginDocument {(p): {
+	(p): true
+	for d in ds {(d): true}
+	for d in ds if _pluginDocument[d] != _|_ {_closureOf[d]}
+}}}
+_rootPlugin: {for _, r in *doc.plugin | {} {("\(r.repo)@\(r.release)"): true}}
+_closure: {
+	for p, _ in _rootPlugin {(p): true}
+	for p, _ in _rootPlugin if _closureOf[p] != _|_ {_closureOf[p]}
+}
+_rootRepo: {for _, r in *doc.plugin | {} {(r.repo): true}}
+// each repository of the closure, with the releases it is reached at
+_releaseOf: {for p, _ in _closure {(strings.Split(p, "@")[0]): (strings.Split(p, "@")[1]): true}}
+_declared: {for r, _ in _releaseOf {(r): true}}
 
 // The words a plugin candy of this document serves itself (its manifest, §4.1): a plugin's own
 // repository uses its words without declaring itself.
@@ -170,6 +201,14 @@ _writtenWord: {for w in _written {(w.word): true}}
 _unowned: {
 	for word, _ in _writtenWord if _servedHere[word] == _|_ if _declared[_pluginOf[word]] == _|_ {
 		(word): {at: [for w in _written if w.word == word {w.at}][0], owner: _pluginOf[word]}
+	}
+}
+// D-VAL-25 (D-PLUG-8): a word the project writes whose plugin the closure reaches at more than one
+// release, and the project's own plugin: does not declare
+_ambiguous: {
+	for word, _ in _writtenWord if _servedHere[word] == _|_ if _rootRepo[_pluginOf[word]] == _|_
+	if _releaseOf[_pluginOf[word]] != _|_ if len([for v, _ in _releaseOf[_pluginOf[word]] {v}]) > 1 {
+		(word): {at: [for w in _written if w.word == word {w.at}][0], owner: _pluginOf[word], release: list.SortStrings([for v, _ in _releaseOf[_pluginOf[word]] {v}])}
 	}
 }
 
@@ -242,5 +281,9 @@ violation: [
 	// D-VAL-16: a written word's owning plugin is declared in `plugin:`
 	for w, u in _unowned {
 		{rule: "D-VAL-16", node: u.at, message: "writes the word \(w), but plugin: declares no \(u.owner)"}
+	},
+	// D-VAL-25: a written word's plugin is reached at one release, or declared by the project
+	for w, u in _ambiguous {
+		{rule: "D-VAL-25", node: u.at, message: "writes the word \(w), whose plugin \(u.owner) the plugin closure reaches at \(strings.Join(u.release, " and ")); declare it in plugin:"}
 	},
 ]

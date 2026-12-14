@@ -371,7 +371,7 @@ _reserved: strings.Join(list.Concat([_kindWord, _deploymentKindWord]), "|")
 // document (§12.4).
 #Document: {
 	repo?:     #Repo
-	plugin?:   {[#Name]: #PluginRef} // D-PLUG-4
+	plugin?:   #PluginSet // D-PLUG-4
 	import?:   {[#Namespace]: #ImportRef}
 	discover?: #TextSet
 	default?:  #DocumentDefault // the document's step of the defaults chain (§14.5)
@@ -394,7 +394,11 @@ _reserved: strings.Join(list.Concat([_kindWord, _deploymentKindWord]), "|")
 #ForeignRepo: =~"^[a-z0-9-]+\\.[a-z0-9.-]+/[A-Za-z0-9-]+/[A-Za-z0-9_.-]+$" & !~"^github\\.com/"
 #ForeignImportRef: {repo!: #ForeignRepo, #PinFields...}
 #ImportRef: or([#AuthoredRepositoryRef, #ForeignImportRef, {path!: #Text}])
-#PluginRef: {repo!: #Repo, #PinFields...}
+// D-PLUG-4: a `plugin:` entry names its repository and release; its digest is optional (D-REF-3).
+// Its key is the plugin's word, the repository's name after `plugin-` (D-PLUG-1), so one plugin
+// has one key in every document.
+#PluginRef: {repo!: #Repo, release!: #Release, digest?: #Digest}
+#PluginSet: {[#Name]~(K, _): #PluginRef & {repo: =~"(^|/)plugin-\(K)$"}} // D-PLUG-4
 
 
 // ════ M1 — content: what a candy installs; an `os_override` overrides the same shape ════
@@ -1475,7 +1479,7 @@ _pluginMethodWord: [for w, _ in _pluginMethod {w}]
 // D-PROTO-5: the methods a plugin reports per key are methods of that key's role.
 #DescribeOutput: {
 	module!:          #Module
-	release?:         #Release // absent for a `path:` plugin
+	release?:         #Release // absent under a repository override (D-REF-9)
 	source_digest!:   #Digest
 	schema_digest!:   #Digest
 	manifest_digest!: #Digest

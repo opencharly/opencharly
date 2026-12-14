@@ -21,7 +21,7 @@ envelope:  #Envelope & doc
 // The directives of a document; every other key is a node name (§11.2 rule 2).
 #Envelope: {
 	repo?:     #Repo
-	plugin?:   {[#Name]: #PluginRef}
+	plugin?:   #PluginSet
 	import?:   {[#Namespace]: #ImportRef} // D-KIND-4: the same guard the schema states
 	discover?: [...#Text]
 	// the local document's fields (§20): one #Document schema

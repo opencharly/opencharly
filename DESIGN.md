@@ -172,7 +172,8 @@ table, nor in any schema, code or CLI word, in the singular or the plural. A reg
 | **vocabulary table** | a table keyed by word whose rows carry each word's data; its word list is derived from it (S3) | — |
 | **image registry** | an OCI distribution endpoint, with an optional namespace path under it, that images are pulled from and pushed to; the effective `image_registry` of a document's `default:` is where a box is published (D-CANDY-10) | — |
 | **manifest** | a plugin candy's `provide:` of role words | — |
-| **repository reference** | an `import:` or `plugin:` entry: `{repo, release, digest}`; an `import:` writes the manifest string for a GitHub repository, the map for any other host, or `{path}` for a directory; a pin writes the string; a `plugin:` entry and a `repo:` field write the map (D-REF-3, D-VAL-24) | — |
+| **repository reference** | an `import:` or `plugin:` entry: `{repo, release, digest}`, a `plugin:` entry's `digest` optional; an `import:` writes the manifest string for a GitHub repository, the map for any other host, or `{path}` for a directory; a pin writes the string; a `plugin:` entry and a `repo:` field write the map (D-REF-3, D-VAL-24) | — |
+| **plugin closure** | a project's declared plugins and, recursively, the plugins each one's own repository document declares at its release (D-PLUG-4, D-PLUG-8) | — |
 | **namespace** | a named scope: the name an `import:` binds a repository reference to, a deployment's scope. It is the FIRST SEGMENT of every namespaced reference (D-REF-1) | `import alias`, `import namespace` (the bare word also names a command and an ssh configuration entry, and neither of those is a scope) |
 | **parameter** | the capability type of a value a node takes from whoever references it (§8); a candy's parameter is a bounded choice (`one_of`), never a substitution | — |
 | **transition** | moving a deployment to a target state — `running`, `stopped` or `absent` — the one lifecycle method beside `realize` (§4.2) | — |
@@ -218,7 +219,7 @@ plugin; it reaches core through the host service (§4.6) and other plugins throu
 |---|---|---|
 | D-MOD-1 | The import graph is exactly the arrows above: a plugin never imports core and never imports another plugin. | org |
 | D-CORE-2 | Core contains no domain data and no plugin's word. Its own words are the directives, the intents, the phases, the modifiers and step-level matchers, and the role words. | core |
-| D-CORE-4 | A plugin a release binary embeds runs only when a project declares that exact module, release and digest; embedding changes nothing an author can observe. | core |
+| D-CORE-4 | A plugin a release binary embeds runs only when a project declares that exact module and release, and the declared digest when the entry carries one; embedding changes nothing an author can observe. | core |
 | D-PLUG-1 | A plugin serves exactly one word, end to end — schema, migration, validation, behaviour, steps and documentation — and its repository is `plugin-<word>`, with each `_` of the word written `-`. A command's subcommands belong to its plugin, and a word that names more than one role (`mcp` is a verb and a command) is one plugin. A word of a plugin outside the first-party set is bound under that plugin's namespace (D-PLUG-7), and the repository is `plugin-<namespace>`. | org |
 | D-PLUG-2 | A variation that is data is a node or a row of an existing word, never a new word and never a new plugin. | org |
 | D-PLUG-3 | A plugin's release is stamped from its repository tag at build time. | org |
@@ -249,13 +250,14 @@ protocol part); this section names them and never restates their fields.
 
 A plugin is a candy with `module:` (the Go module serving it), at the root of its own repository —
 exactly one per repository. Its `provide:` of role words is its **manifest**, the only declaration
-of what it serves. A project uses a plugin by naming its repository in `plugin:` (§7).
+of what it serves. A project uses a plugin by naming its repository in `plugin:`, or through a
+plugin it names whose own document declares it (the plugin closure, §7).
 
 <!-- example: plugin-candy owner=core -->
 ```yaml
 plugin:
-    plugin-candy:   {repo: opencharly/plugin-candy, release: v2026.276.1100, digest: "sha256:4ccf69a79a3192e969287d656b91fefef1e49005894e47580cf7e21d71cd9732"}
-    plugin-command: {repo: opencharly/plugin-command, release: v2026.276.1100, digest: "sha256:1880035b0e323f1a446f4915cacf6f0e94302d70df148e7a851650fdb827b8be"}
+    candy:   {repo: opencharly/plugin-candy, release: v2026.276.1100}
+    command: {repo: opencharly/plugin-command, release: v2026.276.1100}
 
 plugin-check:
     description: The check command.
@@ -302,7 +304,7 @@ another plugin's subcommand. A schema is never a method: it is read from the CUE
 | D-ROLE-1 | The role table and the method table are the whole plugin contract. An optional method is one the plugin leaves out of `describe` for a key; core never calls it, and an authored use that needs it is a validation error. There are no capability flags. | core |
 | D-ROLE-2 | Every method has one input and one output definition in the method table; word payloads inside them are defined by the owning module. A request carries exactly one method key; there is no string operation selector and no multiplexed method. | core |
 | D-ROLE-3 | A verb is something an author writes in a step; a plugin reaches another plugin only through an `api` method, by `Host.call`. | core |
-| D-ROLE-4 | A registry key has exactly one owner; a duplicate is a load error naming both. | core |
+| D-ROLE-4 | A registry key has exactly one owner within a resolution scope — the project's, or one plugin's own (D-PLUG-8); a duplicate is a load error naming both. | core |
 | D-ROLE-5 | A verb performs exactly one observation per `check` call, including the comparisons inside its own input (applied with the sdk matchers). Core applies the step's modifiers (D-VERB-3) and its step-level `stdout`, `stderr` and `exit_status` matchers, once, for every verb. | core |
 | D-ROLE-6 | A registry key is `<role>:<word>[:<parent>]` whose role is a row of `_role`. | core |
 
@@ -321,8 +323,8 @@ another plugin's subcommand. A schema is never a method: it is read from the CUE
 2. The reply (`#DescribeOutput`) names the module, the release (absent under a repository override, D-REF-9), the
    source, schema and manifest digests, and the methods implemented per key.
 3. Core verifies: the module equals the `module:` of the plugin candy in the declared repository;
-   for a `{repo, release, digest}` declaration the release equals it and the source digest equals
-   the declared digest, for an overridden repository (D-REF-9) the source digest equals the digest
+   for a `{repo, release}` declaration the release equals it and the source digest equals the digest
+   of the tree fetched at that release, and the declared digest when the entry carries one; for an overridden repository (D-REF-9) the source digest equals the digest
    of its working tree; the schema digest equals the fetched CUE module; the manifest digest equals the
    plugin candy's `provide:`; every listed key is in the manifest (D-PROTO-5). Any difference
    fails the load, naming the plugin and the differing field.
@@ -425,9 +427,9 @@ a plugin that calls it needs or uses it:
 <!-- example: plugin-api-owner owner=core -->
 ```yaml
 plugin:
-    plugin-candy:   {repo: opencharly/plugin-candy, release: v2026.276.1100, digest: "sha256:4ccf69a79a3192e969287d656b91fefef1e49005894e47580cf7e21d71cd9732"}
-    plugin-check:   {repo: opencharly/plugin-check, release: v2026.276.1100, digest: "sha256:580b7a1e0d9efbc93ef99f9b72854e5cf37e61d6d07a8834c81ab255cbd8528f"}
-    plugin-command: {repo: opencharly/plugin-command, release: v2026.276.1100, digest: "sha256:1880035b0e323f1a446f4915cacf6f0e94302d70df148e7a851650fdb827b8be"}
+    candy:   {repo: opencharly/plugin-candy, release: v2026.276.1100}
+    check:   {repo: opencharly/plugin-check, release: v2026.276.1100}
+    command: {repo: opencharly/plugin-command, release: v2026.276.1100}
 
 plugin-pod:
     description: The pod kind, its venue, grants and captures, and the image_load api.
@@ -443,9 +445,9 @@ plugin-pod:
 <!-- example: plugin-api-caller owner=core -->
 ```yaml
 plugin:
-    plugin-candy:   {repo: opencharly/plugin-candy, release: v2026.276.1100, digest: "sha256:4ccf69a79a3192e969287d656b91fefef1e49005894e47580cf7e21d71cd9732"}
-    plugin-check:   {repo: opencharly/plugin-check, release: v2026.276.1100, digest: "sha256:580b7a1e0d9efbc93ef99f9b72854e5cf37e61d6d07a8834c81ab255cbd8528f"}
-    plugin-command: {repo: opencharly/plugin-command, release: v2026.276.1100, digest: "sha256:1880035b0e323f1a446f4915cacf6f0e94302d70df148e7a851650fdb827b8be"}
+    candy:   {repo: opencharly/plugin-candy, release: v2026.276.1100}
+    check:   {repo: opencharly/plugin-check, release: v2026.276.1100}
+    command: {repo: opencharly/plugin-command, release: v2026.276.1100}
 
 plugin-kubernetes:
     description: Clusters and workloads, and the helm manager.
@@ -462,7 +464,7 @@ plugin-kubernetes:
 ```
 
 `plugin-kubernetes` cannot load a box's image into a cluster without `image_load`, so it needs
-it: a project that declares `plugin-kubernetes` and no plugin providing `image_load` fails to
+it: a project that declares `kubernetes` and no plugin providing `image_load` fails to
 load, naming the missing api. It signs what it loads when a signing plugin is declared, so it uses
 `image_sign`: without one it loads unsigned images, and `charly box validate` reports the use as
 unbound.
@@ -519,64 +521,37 @@ its `package:` (D-CANDY-6).
 every box it can realize runs in every form it claims (D-DEP-1).
 
 **7. Release it.** A tag stamps the release (D-PLUG-3) and publishes the candy, the CUE module and
-one binary per platform, by digest (§4.1). A project adopts it by adding it to `plugin:` (§7);
-`charly box reconcile` writes the release and digest (D-REF-5).
+one binary per platform, by digest (§4.1). A project adopts it by adding it to `plugin:` (§7), or
+by declaring a plugin whose own document declares it (the plugin closure, D-PLUG-4); `charly box
+reconcile` writes the release, and the digest where the entry pins one (D-REF-5).
 
 ## 7. Declaring plugins in a project
 
 <!-- example: plugins context owner=core -->
 ```yaml
 plugin:
-    plugin-agent:        {repo: opencharly/plugin-agent, release: v2026.276.1100, digest: "sha256:ec974f4aea2238d49210b8aa3c5c6730230298a4c6696e0fb39d0ca9a4eff257"}
-    plugin-builder:      {repo: opencharly/plugin-builder, release: v2026.276.1100, digest: "sha256:79b815bf8ed595dded25a32651c9abeb9d3236dfb9ea76f5cbafe7bc84d6b248"}
-    plugin-candy:        {repo: opencharly/plugin-candy, release: v2026.276.1100, digest: "sha256:4ccf69a79a3192e969287d656b91fefef1e49005894e47580cf7e21d71cd9732"}
-    plugin-cdp:          {repo: opencharly/plugin-cdp, release: v2026.276.1100, digest: "sha256:0bcb3838cab13ed84d7c9113a16f15a20697664a53775569577f41c73d295291"}
-    plugin-check:        {repo: opencharly/plugin-check, release: v2026.276.1100, digest: "sha256:580b7a1e0d9efbc93ef99f9b72854e5cf37e61d6d07a8834c81ab255cbd8528f"}
-    plugin-command:      {repo: opencharly/plugin-command, release: v2026.276.1100, digest: "sha256:1880035b0e323f1a446f4915cacf6f0e94302d70df148e7a851650fdb827b8be"}
-    plugin-cpu:          {repo: opencharly/plugin-cpu, release: v2026.276.1100, digest: "sha256:6dcd16fbeaecf79e0e4bc907740ec05a40b7ad68da8b39a0466d4c5f780f52f6"}
-    plugin-dbus:         {repo: opencharly/plugin-dbus, release: v2026.276.1100, digest: "sha256:d5baf1311f705ad4ec6e6a3709be7e0c07badf80b60cd5ef7f39e1c47e8ddd6f"}
-    plugin-display:      {repo: opencharly/plugin-display, release: v2026.276.1100, digest: "sha256:7830101efd8f4c7d872bce09d85a0da83597029ef255685a9d115b50612fd03e"}
-    plugin-dns:          {repo: opencharly/plugin-dns, release: v2026.276.1100, digest: "sha256:c57a01d3c6eb7e692cabcd7455dbcf548c946a923d71c287085402b5db49beb7"}
-    plugin-doc:          {repo: opencharly/plugin-doc, release: v2026.276.1100, digest: "sha256:b5c821149a30e08d33f15818ca9cf7c83d0db21cd343a9d6aee0fc2f75d13695"}
-    plugin-endpoint:     {repo: opencharly/plugin-endpoint, release: v2026.276.1100, digest: "sha256:34629834dcb5fe0222535733293d13ad72601f5f575161c538cce3b46cb16292"}
-    plugin-env:          {repo: opencharly/plugin-env, release: v2026.276.1100, digest: "sha256:e6b7d19302078a59603239c19518da439ba75ec68898bc8094835fd8c2d1c035"}
-    plugin-file:         {repo: opencharly/plugin-file, release: v2026.276.1100, digest: "sha256:0be6c0cbac6efa94424359119468f51198f160fd69c679c6d579535ce141032b"}
-    plugin-gpu:          {repo: opencharly/plugin-gpu, release: v2026.276.1100, digest: "sha256:c0876b3f4c70f41882c096da67dd820d38880fb510aaa2e6a8b3362b9ebfc798"}
-    plugin-group:        {repo: opencharly/plugin-group, release: v2026.276.1100, digest: "sha256:8c2bbd7cf93473ed2d91fed5aa23f235072acbc872f5673d366d56fdc47e99ab"}
-    plugin-harness:      {repo: opencharly/plugin-harness, release: v2026.276.1100, digest: "sha256:39d04de451353bfa1701851c31b43d22b421666ccae39978fe65c0a3dbccf3eb"}
-    plugin-hook:         {repo: opencharly/plugin-hook, release: v2026.276.1100, digest: "sha256:d93c0595f2209b1291098c556dfecd359f7f249e550ef69f490bacf8b9a98c1d"}
-    plugin-http:         {repo: opencharly/plugin-http, release: v2026.276.1100, digest: "sha256:4a4c3941261523f4db98fcb7c0736a5501dd1e5f13f3823b6c999da4f64a57e9"}
-    plugin-init:         {repo: opencharly/plugin-init, release: v2026.276.1100, digest: "sha256:20d01744085b58a65e391fd6b923a54474951f065356209427b0b15f43b22dfa"}
-    plugin-interface:    {repo: opencharly/plugin-interface, release: v2026.276.1100, digest: "sha256:fb6ca31effeaa1a16b6b3b6f7a8a6fbd7f1aee16ad26f925cbb6c18445af47a2"}
-    plugin-kernel-param: {repo: opencharly/plugin-kernel-param, release: v2026.276.1100, digest: "sha256:6dc6a80b2ff07a9858775a4b11451b54226017a81bd6620258f1e1aa9df37246"}
-    plugin-kube:         {repo: opencharly/plugin-kube, release: v2026.276.1100, digest: "sha256:03b7cfe3a6d650743ac27c1b50f15ab6c8e48fc1d482a30bcf0f29a22af55576"}
-    plugin-kubernetes:   {repo: opencharly/plugin-kubernetes, release: v2026.276.1100, digest: "sha256:99ae31a14d38007c14efba60efb27269c44d9d4eba9fb33ce5b1fbde3b83f968"}
-    plugin-local:        {repo: opencharly/plugin-local, release: v2026.276.1100, digest: "sha256:98adbc9c5036252cbfe03dd8fe6265fd3a0432527fd8ce8be29cc6dd08ceb753"}
-    plugin-marketplace:  {repo: opencharly/plugin-marketplace, release: v2026.276.1100, digest: "sha256:4006badd0242c57cdcba21c58141a97bd58a916c4d1304a7bd1beb5dc9edc079"}
-    plugin-mcp:          {repo: opencharly/plugin-mcp, release: v2026.276.1100, digest: "sha256:9c39ed0b878537bbd02bfa05fbc54d6f892a34d9a71a0cf4bd7664abac77c74e"}
-    plugin-memory:       {repo: opencharly/plugin-memory, release: v2026.276.1100, digest: "sha256:e8d795660650b3fd8a7c086d1060d05947d9b69c9cca1624340795046b945f73"}
-    plugin-mount:        {repo: opencharly/plugin-mount, release: v2026.276.1100, digest: "sha256:77b83c1493671857d2f52846364ce462ef91ef02a391e48cf95a12a05f918e11"}
-    plugin-os:           {repo: opencharly/plugin-os, release: v2026.276.1100, digest: "sha256:f934fe9d5ef43ff6bc7360653c35578dba7218bd2fc219cda4cb454dd314e6a0"}
-    plugin-parameter:    {repo: opencharly/plugin-parameter, release: v2026.276.1100, digest: "sha256:13536de47bd5c1e80b0cd781788ce9b579ba787185c9515d1e228ad3fcd9b2b1"}
-    plugin-pipeline:     {repo: opencharly/plugin-pipeline, release: v2026.276.1100, digest: "sha256:459792564899eb3ce0a67527ff7d4a85f9b9778af56b1e52f8eae6d91cb55b22"}
-    plugin-pod:          {repo: opencharly/plugin-pod, release: v2026.276.1100, digest: "sha256:b77fa4e950422d39fb38018808c0a7cc7f70a19286d60ac61c606b311c94b4b3"}
-    plugin-port:         {repo: opencharly/plugin-port, release: v2026.276.1100, digest: "sha256:3d67982068ae252726fba663dfbe5f11a555dbe0894a2414a36bae8c5b05d565"}
-    plugin-privilege:    {repo: opencharly/plugin-privilege, release: v2026.276.1100, digest: "sha256:9dcae26ce6f0337ba9e24d48f1f48c3240a09e4f40efe9000dae0c0b3d198b73"}
-    plugin-secret:       {repo: opencharly/plugin-secret, release: v2026.276.1100, digest: "sha256:936f26b3de287cc744770ac82f2c8de4618430e4dc1cb30497bd5457aab57996"}
-    plugin-service:      {repo: opencharly/plugin-service, release: v2026.276.1100, digest: "sha256:057a98841a04669faf3a5210e9f9a501df4652ccd9a898e7d6f4623af67b77fb"}
-    plugin-skill:        {repo: opencharly/plugin-skill, release: v2026.276.1100, digest: "sha256:eabadf06389e747c8047b1d429e5d03aceeed283c0465a5d6602e84b33478ed6"}
-    plugin-source:       {repo: opencharly/plugin-source, release: v2026.276.1100, digest: "sha256:e05e35b89ffb95d733fb47adbcc6b83974311d5921e993cf92399017aa29241e"}
-    plugin-user:         {repo: opencharly/plugin-user, release: v2026.276.1100, digest: "sha256:4f660cbbc4bc47102efb0c5d7ee00afc57c89e6b16748340196d7e66b47344d7"}
-    plugin-vm:           {repo: opencharly/plugin-vm, release: v2026.276.1100, digest: "sha256:530e193438be840d002e2de8c2c847bfbf6a1579a8bb7e9c4a61545b10feffa1"}
-    plugin-volume:       {repo: opencharly/plugin-volume, release: v2026.276.1100, digest: "sha256:5c6d6a22a8156ba61e1fa7282a2d0b45dac7e95fb461881eb41735b79ad5e9d0"}
+    vm:         {repo: opencharly/plugin-vm, release: v2026.276.1100}
+    pod:        {repo: opencharly/plugin-pod, release: v2026.276.1100}
+    kubernetes: {repo: opencharly/plugin-kubernetes, release: v2026.276.1100}
+    pipeline:   {repo: opencharly/plugin-pipeline, release: v2026.276.1100}
+    doc:        {repo: opencharly/plugin-doc, release: v2026.276.1100, digest: "sha256:b5c821149a30e08d33f15818ca9cf7c83d0db21cd343a9d6aee0fc2f75d13695"}
 ```
+
+Five entries load every word this document's examples write. `vm` brings what its own repository
+document declares — `candy`, `local`, `volume`, `port`, `gpu` and the rest — and `candy` brings
+`os`, `source`, `builder` and `check` in turn: the **plugin closure** (D-PLUG-4). Each entry is
+keyed by the plugin's word and names its repository and release. `doc` also carries a `digest`, which pins
+its release's tree and is verified on every fetch; the others trust their tag (D-REF-3). A project
+writes an entry for a plugin its closure already reaches only to choose that plugin's release
+(D-PLUG-8).
 
 | ID | Requirement | Owner |
 |---|---|---|
-| D-PLUG-4 | A project declares every plugin it uses in `plugin:`. The registry is exactly the words of the declared plugins of the project and its imports; an undeclared word is an error at its `file:line`. Placement never changes which plugin runs: a declared plugin runs in-process only on the exact match of D-CORE-4; otherwise it is fetched as a prebuilt binary for the host platform. A `plugin:` entry has one form, `{repo, release, digest}`; a plugin is built from a working tree only under a repository override (D-REF-9). | core |
+| D-PLUG-4 | A project declares in `plugin:` the plugins it uses, each entry keyed by the plugin's word — the repository's name after `plugin-` (D-PLUG-1) — and written `{repo, release}` with an optional `digest` (D-REF-3). The registry is exactly the words of the **plugin closure** of the project and its imports: every declared plugin, and, recursively, every plugin the `plugin:` of that plugin's own repository document declares at its release; an undeclared word is an error at its `file:line`. Placement never changes which plugin runs: a plugin runs in-process only on the match of D-CORE-4; otherwise it is fetched as a prebuilt binary for the host platform. A plugin is built from a working tree only under a repository override (D-REF-9). | core |
 | D-PLUG-5 | Commands that run without a project (`secret`, `config`, `doctor` without a node, `clean`, `cache`, `preempt`) use the `plugin:` list of the local document, or of the system configuration a native package installs. | core |
-| D-PLUG-6 | `charly box validate` reports every declared plugin, the words it provides, whether each is used, and how it runs; a declared plugin whose words are never used is an error (D-LAW-2). | core |
+| D-PLUG-6 | `charly box validate` reports the plugin closure as a tree — every plugin, the release it runs at, the path of declarations that brought it in, the words it provides, whether each is used, and how it runs; a plugin the project's own `plugin:` declares whose words are never used is an error (D-LAW-2). A plugin the closure brings in is never unused: its declarer uses it. | core |
 | D-PLUG-7 | A word of a plugin outside the first-party set — kind, verb, command, type or api — is written under the namespace its project binds the plugin to (`strata.status`, `qdrant.collection`), so it never shadows a first-party word. | core |
+| D-PLUG-8 | Each plugin resolves its own `plugin:` as an imported project resolves its own names (D-REF-6): the api calls it makes through `Host.call` reach the releases its own plugin closure pins, which the project does not see. One repository may run at several releases at once, each `(repo, release)` its own plugin process (D-PROTO-4); one `(repo, release)` reached by several paths is one plugin. A word the project's own documents write resolves to the project's own `plugin:` entry for the word's repository, or, when it has none, to the one release the closure reaches; a word whose repository the closure reaches at two releases and the project does not declare is a load error naming both paths, resolved by declaring that plugin. | core |
 
 ## 8. Capabilities: provide, need and use
 
@@ -738,17 +713,17 @@ shared access to any GPU the host has (D-HW-9).
 <!-- example: host-need owner=core -->
 ```yaml
 plugin:
-    plugin-candy:     {repo: opencharly/plugin-candy, release: v2026.276.1100, digest: "sha256:4ccf69a79a3192e969287d656b91fefef1e49005894e47580cf7e21d71cd9732"}
-    plugin-check:     {repo: opencharly/plugin-check, release: v2026.276.1100, digest: "sha256:580b7a1e0d9efbc93ef99f9b72854e5cf37e61d6d07a8834c81ab255cbd8528f"}
-    plugin-command:   {repo: opencharly/plugin-command, release: v2026.276.1100, digest: "sha256:1880035b0e323f1a446f4915cacf6f0e94302d70df148e7a851650fdb827b8be"}
-    plugin-cpu:       {repo: opencharly/plugin-cpu, release: v2026.276.1100, digest: "sha256:6dcd16fbeaecf79e0e4bc907740ec05a40b7ad68da8b39a0466d4c5f780f52f6"}
-    plugin-endpoint:  {repo: opencharly/plugin-endpoint, release: v2026.276.1100, digest: "sha256:34629834dcb5fe0222535733293d13ad72601f5f575161c538cce3b46cb16292"}
-    plugin-env:       {repo: opencharly/plugin-env, release: v2026.276.1100, digest: "sha256:e6b7d19302078a59603239c19518da439ba75ec68898bc8094835fd8c2d1c035"}
-    plugin-gpu:       {repo: opencharly/plugin-gpu, release: v2026.276.1100, digest: "sha256:c0876b3f4c70f41882c096da67dd820d38880fb510aaa2e6a8b3362b9ebfc798"}
-    plugin-memory:    {repo: opencharly/plugin-memory, release: v2026.276.1100, digest: "sha256:e8d795660650b3fd8a7c086d1060d05947d9b69c9cca1624340795046b945f73"}
-    plugin-parameter: {repo: opencharly/plugin-parameter, release: v2026.276.1100, digest: "sha256:13536de47bd5c1e80b0cd781788ce9b579ba787185c9515d1e228ad3fcd9b2b1"}
-    plugin-privilege: {repo: opencharly/plugin-privilege, release: v2026.276.1100, digest: "sha256:9dcae26ce6f0337ba9e24d48f1f48c3240a09e4f40efe9000dae0c0b3d198b73"}
-    plugin-secret:    {repo: opencharly/plugin-secret, release: v2026.276.1100, digest: "sha256:936f26b3de287cc744770ac82f2c8de4618430e4dc1cb30497bd5457aab57996"}
+    candy:     {repo: opencharly/plugin-candy, release: v2026.276.1100}
+    check:     {repo: opencharly/plugin-check, release: v2026.276.1100}
+    command:   {repo: opencharly/plugin-command, release: v2026.276.1100}
+    cpu:       {repo: opencharly/plugin-cpu, release: v2026.276.1100}
+    endpoint:  {repo: opencharly/plugin-endpoint, release: v2026.276.1100}
+    env:       {repo: opencharly/plugin-env, release: v2026.276.1100}
+    gpu:       {repo: opencharly/plugin-gpu, release: v2026.276.1100}
+    memory:    {repo: opencharly/plugin-memory, release: v2026.276.1100}
+    parameter: {repo: opencharly/plugin-parameter, release: v2026.276.1100}
+    privilege: {repo: opencharly/plugin-privilege, release: v2026.276.1100}
+    secret:    {repo: opencharly/plugin-secret, release: v2026.276.1100}
 
 gpu-stream:
     description: Video encoding that runs on the CPU and uses a shared GPU when the host has one.
@@ -776,11 +751,11 @@ The boundary a deployment runs behind is a need too — never a runtime setting 
 <!-- example: boundary-need owner=core -->
 ```yaml
 plugin:
-    plugin-candy:     {repo: opencharly/plugin-candy, release: v2026.276.1100, digest: "sha256:4ccf69a79a3192e969287d656b91fefef1e49005894e47580cf7e21d71cd9732"}
-    plugin-check:     {repo: opencharly/plugin-check, release: v2026.276.1100, digest: "sha256:580b7a1e0d9efbc93ef99f9b72854e5cf37e61d6d07a8834c81ab255cbd8528f"}
-    plugin-command:   {repo: opencharly/plugin-command, release: v2026.276.1100, digest: "sha256:1880035b0e323f1a446f4915cacf6f0e94302d70df148e7a851650fdb827b8be"}
-    plugin-isolation: {repo: opencharly/plugin-isolation, release: v2026.276.1100, digest: "sha256:af451d303f0c77c617384a9d4ebff993a176dc473fdba516270e729f6d8d4ec6"}
-    plugin-privilege: {repo: opencharly/plugin-privilege, release: v2026.276.1100, digest: "sha256:9dcae26ce6f0337ba9e24d48f1f48c3240a09e4f40efe9000dae0c0b3d198b73"}
+    candy:     {repo: opencharly/plugin-candy, release: v2026.276.1100}
+    check:     {repo: opencharly/plugin-check, release: v2026.276.1100}
+    command:   {repo: opencharly/plugin-command, release: v2026.276.1100}
+    isolation: {repo: opencharly/plugin-isolation, release: v2026.276.1100}
+    privilege: {repo: opencharly/plugin-privilege, release: v2026.276.1100}
 
 browser-sandbox:
     description: A browser whose own sandbox runs in user namespaces, never unconfined.
@@ -944,7 +919,7 @@ and kind state — are defined by its plugin.
 | D-SCH-5 | No schema version stamp exists. Compatibility is CUE unification against the current schema; a removed field is reported by the loader as not a field of its kind, naming the nearest declared field (§11.2 rule 4), and `charly migrate` rewrites it through the owning kind's `migrate`. | org |
 | D-SCH-6 | Kind words, directives, and the field names of every body that can hold nodes are disjoint sets. | spec |
 | D-SCH-7 | Every path an author writes is a literal absolute path: it starts with `/` and contains no variable. The one exception is a mount's guest path (`#GuestPath`), which may instead start with `~/`: it is relative to the home of the box's user, which its `os` decides (`base_user`), so a candy composed on several operating systems names it once. | spec |
-| D-SCH-8 | A plugin's CUE module is fetched by the digest core recorded for it, verified against it, and composed offline (§10.3, D-LOAD-4); a version written in the module's own requirement file never selects it. | core |
+| D-SCH-8 | A plugin's CUE module is fetched by the digest core recorded for it when it fetched the plugin's release, verified against it, and composed offline (§10.3, D-LOAD-4); a version written in the module's own requirement file never selects it. | core |
 
 ### 10.3 Composition at runtime
 
@@ -970,7 +945,7 @@ positions; every diagnostic carries its `file:line`.
 | # | Stage | Input → output | Owner |
 |---|---|---|---|
 | 1 | Read | the project root, its `discover:` documents and its `import:` closure (each fetched into the store by digest) → documents, and the **namespace table** (`import:` key → the repository reference it binds, at its pinned release) — established FIRST, because a namespaced reference resolves through it and nothing else (D-LOAD-6) | core |
-| 2 | Register | the `plugin:` declarations of the project and its imports → each plugin's manifest and CUE module, read as data → the registry | core |
+| 2 | Register | the `plugin:` declarations of the project and its imports, and each declared plugin's own, recursively (the plugin closure) → each `(repo, release)`'s manifest and CUE module, fetched into the store and read as data → the registry, one scope for the project and one per plugin (D-PLUG-8) | core |
 | 3 | Parse | documents + registry → node tree, each node dispatched to its definition by its tags (§11.2, D-LOAD-5) | core |
 | 4 | Link | node tree + the `@ref` attributes and type-table `ref` lists of the composed schema (S9) → the reference graph, checked and topologically ordered, and every node's fields resolved along the defaults chain (§12.1, D-DEF-3) | core |
 | 5 | Validate | linked nodes + composed schema → diagnostics (§12.2) | core + kind plugins |
@@ -1058,7 +1033,7 @@ owner's tests.
 | D-VAL-13 | Every `publish` key names a provided `endpoint` of the deployment's stack; the guest side is that endpoint's own port. Publishing an endpoint publishes its port, so endpoints that share a guest port and transport share one publication: several of them published to one host port are that one publication, and published to two different host ports are an error naming both. | core | — |
 | D-VAL-14 | A node names a capability at most once: under `need:` or under `use:`, never both (D-CAP-1). | core | `rules.cue` |
 | D-VAL-15 | Two endpoints of one stack never have the same address — the same port, transport, protocol, host and path (D-CAP-8); the error names both. | core | `rules.cue` |
-| D-VAL-16 | Every kind, verb and capability-type word a document writes is served by a plugin its `plugin:` declares, or by a plugin candy of the same document (D-PLUG-4); the error names the word and the plugin that owns it. | core | `rules.cue` |
+| D-VAL-16 | Every kind, verb and capability-type word a document writes is served by a plugin of its plugin closure, or by a plugin candy of the same document (D-PLUG-4); the error names the word and the plugin that owns it. | core | `rules.cue` |
 | D-VAL-17 | A `mount` entry whose key names no declared mount point states its `path`; a `name` mount carries no `type` or `host`; a `name` and a guest-side `volume` node of one deployment never share a name. The error names the deployment and the mount. | mount | — |
 | D-VAL-18 | Two mounts that take a writer's lease on one volume whose lease is `exclusive` (D-VOL-6) are an error naming both deployments; a volume node whose `lease: shared` meets a mount point that declares `exclusive` is an error naming the node and the box; distinct volumes placed at one host path are an error naming both volumes and the path. | volume | — |
 | D-VAL-19 | A source that a box, `pod` or `vm` starts from names an `os` (D-SRC-2); only a volume may start from a source without one. | source | `rules.cue` |
@@ -1067,6 +1042,7 @@ owner's tests.
 | D-VAL-22 | A source whose `oci` repository — its reference without tag or digest — is the published repository of a box of the load (D-CANDY-10) is an error naming the source and the box: a box's own image is built from its recipe, never pulled back through a source (D-SRC-3). `rules.cue` proves it against the `image_registry` of the document's own `default:`; core checks it again at load against the effective value, when the local document overrides it. | source | `rules.cue` |
 | D-VAL-23 | A node that declares `packaging` declares nothing else but its `description`: it holds the metadata of charly's own packages and installs nothing (D-CANDY-11). | release-package | `rules.cue` |
 | D-VAL-24 | The authored manifest string `'@github.com/<owner>/<name>:<tag>'` in an `import:` value for a GitHub repository or a `candy:` or `require:` pin parses to `{repo: <owner>/<name>, release: <tag>, digest: <the tag's verified tree digest>}`; a malformed string is rejected with an error naming it. | core | — |
+| D-VAL-25 | A word a document writes resolves to one release of its plugin: the project's own `plugin:` entry for the word's repository, or the one release the plugin closure reaches (D-PLUG-8); the error names the word, the plugin and both releases. | core | `rules.cue` |
 
 The other requirements that need the whole load are stated where their concept lives and checked
 by core: a name defined twice (§11.2 rule 2), an undeclared or unused plugin word (D-PLUG-4,
@@ -1078,7 +1054,7 @@ namespace (D-KIND-1). None of them can be shown by a single example document.
 | D-LOAD-1 | §11–§12 are the only way a project is read. | core |
 | D-LOAD-2 | Field-versus-node classification uses only the schema. | core |
 | D-LOAD-3 | Validation is the composed CUE pass plus §12.4; every load validates every step. | core |
-| D-LOAD-4 | A load result is a store entry keyed by the digests of all documents, imports and schemas. | core |
+| D-LOAD-4 | A load result is a store entry keyed by the digests of all documents, imports, the releases of the plugin closure, and schemas. | core |
 | D-LOAD-5 | Every key-tagged union (S4) is resolved by dispatch on the tag keys the author wrote — a node by its kind key, an inner node by its kind key within what its parent's kind row admits, a step by its intent and a check by its verb, a file by its effect — and unified only with the alternative they select. No tag (where the table has no default), or two tags, is reported as "exactly one of: <tags>" at its `file:line`; the loader never reports the failures of alternatives the author did not choose. | core |
 | D-LOAD-6 | A **namespace** is a key of the root document's `import:` map, and the scope a reference resolves in is the document it is written in — so a namespaced reference's first segment names an import of the root, never a node (§11.1's Read establishes the namespace table first). | core |
 
@@ -1562,8 +1538,8 @@ charly-packaging:
             deb: [git, ca-certificates]
             rpm: [git, ca-certificates]
         variant:
-            charly: {plugin: [plugin-doctor, plugin-clean, plugin-secrets, plugin-vm]}
-            cloud: {plugin: [plugin-doctor, plugin-clean, plugin-secrets], depend: [plugin-refs, plugin-oci]}
+            charly: {plugin: [doctor, clean, secrets, vm]}
+            cloud: {plugin: [doctor, clean, secrets], depend: [refs, oci]}
 ```
 
 A candy, and a box built on the Arch source of the `arch` repository (imported as in §18.2):
@@ -1571,9 +1547,9 @@ A candy, and a box built on the Arch source of the `arch` repository (imported a
 <!-- example: manager-install owner=candy -->
 ```yaml
 plugin:
-    plugin-candy:   {repo: opencharly/plugin-candy, release: v2026.276.1100, digest: "sha256:4ccf69a79a3192e969287d656b91fefef1e49005894e47580cf7e21d71cd9732"}
-    plugin-check:   {repo: opencharly/plugin-check, release: v2026.276.1100, digest: "sha256:580b7a1e0d9efbc93ef99f9b72854e5cf37e61d6d07a8834c81ab255cbd8528f"}
-    plugin-command: {repo: opencharly/plugin-command, release: v2026.276.1100, digest: "sha256:1880035b0e323f1a446f4915cacf6f0e94302d70df148e7a851650fdb827b8be"}
+    candy:   {repo: opencharly/plugin-candy, release: v2026.276.1100}
+    check:   {repo: opencharly/plugin-check, release: v2026.276.1100}
+    command: {repo: opencharly/plugin-command, release: v2026.276.1100}
 
 labtools-charts:
     description: The charts the lab cluster installs, declared where content is declared.
@@ -1694,11 +1670,11 @@ A source has exactly one origin and names its `os` node. The nodes of the `arch`
 <!-- example: os-repository owner=os -->
 ```yaml
 plugin:
-    plugin-builder: {repo: opencharly/plugin-builder, release: v2026.276.1100, digest: "sha256:79b815bf8ed595dded25a32651c9abeb9d3236dfb9ea76f5cbafe7bc84d6b248"}
-    plugin-candy:   {repo: opencharly/plugin-candy, release: v2026.276.1100, digest: "sha256:4ccf69a79a3192e969287d656b91fefef1e49005894e47580cf7e21d71cd9732"}
-    plugin-init:    {repo: opencharly/plugin-init, release: v2026.276.1100, digest: "sha256:20d01744085b58a65e391fd6b923a54474951f065356209427b0b15f43b22dfa"}
-    plugin-os:      {repo: opencharly/plugin-os, release: v2026.276.1100, digest: "sha256:f934fe9d5ef43ff6bc7360653c35578dba7218bd2fc219cda4cb454dd314e6a0"}
-    plugin-source:  {repo: opencharly/plugin-source, release: v2026.276.1100, digest: "sha256:e05e35b89ffb95d733fb47adbcc6b83974311d5921e993cf92399017aa29241e"}
+    builder: {repo: opencharly/plugin-builder, release: v2026.276.1100}
+    candy:   {repo: opencharly/plugin-candy, release: v2026.276.1100}
+    init:    {repo: opencharly/plugin-init, release: v2026.276.1100}
+    os:      {repo: opencharly/plugin-os, release: v2026.276.1100}
+    source:  {repo: opencharly/plugin-source, release: v2026.276.1100}
 
 arch-image:
     source:
@@ -2498,7 +2474,7 @@ takes, the lease mode each grant it makes imposes, and its tool.
 <!-- example: local-document owner=core -->
 ```yaml
 plugin:
-    plugin-volume: {repo: opencharly/plugin-volume, release: v2026.276.1100, digest: "sha256:5c6d6a22a8156ba61e1fa7282a2d0b45dac7e95fb461881eb41735b79ad5e9d0"}
+    volume: {repo: opencharly/plugin-volume, release: v2026.276.1100}
 driver:
     pod: containerd
     vm: firecracker
@@ -2592,10 +2568,10 @@ lab-workstation:
 <!-- example: protocol-verbs owner=core -->
 ```yaml
 plugin:
-    plugin-candy: {repo: opencharly/plugin-candy, release: v2026.276.1100, digest: "sha256:4ccf69a79a3192e969287d656b91fefef1e49005894e47580cf7e21d71cd9732"}
-    plugin-cdp:   {repo: opencharly/plugin-cdp, release: v2026.276.1100, digest: "sha256:0bcb3838cab13ed84d7c9113a16f15a20697664a53775569577f41c73d295291"}
-    plugin-dbus:  {repo: opencharly/plugin-dbus, release: v2026.276.1100, digest: "sha256:d5baf1311f705ad4ec6e6a3709be7e0c07badf80b60cd5ef7f39e1c47e8ddd6f"}
-    plugin-mcp:   {repo: opencharly/plugin-mcp, release: v2026.276.1100, digest: "sha256:9c39ed0b878537bbd02bfa05fbc54d6f892a34d9a71a0cf4bd7664abac77c74e"}
+    candy: {repo: opencharly/plugin-candy, release: v2026.276.1100}
+    cdp:   {repo: opencharly/plugin-cdp, release: v2026.276.1100}
+    dbus:  {repo: opencharly/plugin-dbus, release: v2026.276.1100}
+    mcp:   {repo: opencharly/plugin-mcp, release: v2026.276.1100}
 
 browser-venue:
     description: A browser venue, its tool server and its session bus.
@@ -2802,10 +2778,10 @@ import:
 
 | ID | Requirement | Owner |
 |---|---|---|
-| D-REF-3 | A repository reference is `{repo, release, digest}`; an `import:` may instead name a directory as `{path}`. `repo` is `owner/name` for a repository on GitHub and `host/owner/name` for one on any other host, and this one form names a repository everywhere: a document's `repo:`, `import:` and `plugin:`, a harness's `checkout:` and the CLI (D-REF-7). `release` is a tag; `digest` is the sha256 of the release's tree, verified on every fetch. Its AUTHORED surface is field-scoped: an `import:` value is the manifest string `'@github.com/<owner>/<name>:<tag>'` for a GitHub repository, the map for a repository on any other host (whose `host/owner/name` form the string cannot carry), or the map's `path` arm for a `{path}`; a `candy:` or `require:` pin writes the string, and a `plugin:` entry and a `repo:` field write the map — one surface per statement, each parsed into the one reference (D-VAL-24). A `plugin:` entry has no `{path}`: a document never says where a developer's working tree is (D-REF-9). `repo` written as `github.com/owner/name` is not a second spelling of the map and is rejected. | core |
+| D-REF-3 | A repository reference is `{repo, release, digest}`; an `import:` may instead name a directory as `{path}`. `repo` is `owner/name` for a repository on GitHub and `host/owner/name` for one on any other host, and this one form names a repository everywhere: a document's `repo:`, `import:` and `plugin:`, a harness's `checkout:` and the CLI (D-REF-7). `release` is a tag; `digest` is the sha256 of the release's tree, verified on every fetch. A `plugin:` entry's `digest` is optional: without one the tag is trusted, and the tree fetched at it is the plugin's source (§4.4). Its AUTHORED surface is field-scoped: an `import:` value is the manifest string `'@github.com/<owner>/<name>:<tag>'` for a GitHub repository, the map for a repository on any other host (whose `host/owner/name` form the string cannot carry), or the map's `path` arm for a `{path}`; a `candy:` or `require:` pin writes the string, and a `plugin:` entry and a `repo:` field write the map — one surface per statement, each parsed into the one reference (D-VAL-24). A `plugin:` entry has no `{path}`: a document never says where a developer's working tree is (D-REF-9). `repo` written as `github.com/owner/name` is not a second spelling of the map and is rejected. | core |
 | D-REF-4 | A namespace names its repository, in the singular; its recommended form is the repository's own name. | core |
-| D-REF-5 | `charly box reconcile` is the only writer of `release`, `digest` and the digests that pin `oci` origins; it prints the diff. | core |
-| D-REF-6 | An imported project resolves its own names through its own imports, which the importer does not see. A released project's references are all `{repo, release, digest}`. | core |
+| D-REF-5 | `charly box reconcile` is the only writer of `release`, `digest` and the digests that pin `oci` origins; it prints the diff. It writes a `plugin:` entry's `digest` only where the entry already carries one. | core |
+| D-REF-6 | An imported project resolves its own names through its own imports, which the importer does not see. A released project's `import:` and pin references are all `{repo, release, digest}`; its `plugin:` entries are `{repo, release}`, with a `digest` where the author pins one (D-PLUG-4). | core |
 
 ### 18.3 References on the command line
 
@@ -2833,19 +2809,19 @@ Everything it uses is declared in it, so a freshly installed `charly` runs it as
 ```yaml
 repo: example/hello
 plugin:
-    plugin-candy:    {repo: opencharly/plugin-candy, release: v2026.276.1100, digest: "sha256:4ccf69a79a3192e969287d656b91fefef1e49005894e47580cf7e21d71cd9732"}
-    plugin-check:    {repo: opencharly/plugin-check, release: v2026.276.1100, digest: "sha256:580b7a1e0d9efbc93ef99f9b72854e5cf37e61d6d07a8834c81ab255cbd8528f"}
-    plugin-cpu:      {repo: opencharly/plugin-cpu, release: v2026.276.1100, digest: "sha256:6dcd16fbeaecf79e0e4bc907740ec05a40b7ad68da8b39a0466d4c5f780f52f6"}
-    plugin-endpoint: {repo: opencharly/plugin-endpoint, release: v2026.276.1100, digest: "sha256:34629834dcb5fe0222535733293d13ad72601f5f575161c538cce3b46cb16292"}
-    plugin-http:     {repo: opencharly/plugin-http, release: v2026.276.1100, digest: "sha256:4a4c3941261523f4db98fcb7c0736a5501dd1e5f13f3823b6c999da4f64a57e9"}
-    plugin-init:     {repo: opencharly/plugin-init, release: v2026.276.1100, digest: "sha256:20d01744085b58a65e391fd6b923a54474951f065356209427b0b15f43b22dfa"}
-    plugin-local:    {repo: opencharly/plugin-local, release: v2026.276.1100, digest: "sha256:98adbc9c5036252cbfe03dd8fe6265fd3a0432527fd8ce8be29cc6dd08ceb753"}
-    plugin-memory:   {repo: opencharly/plugin-memory, release: v2026.276.1100, digest: "sha256:e8d795660650b3fd8a7c086d1060d05947d9b69c9cca1624340795046b945f73"}
-    plugin-os:       {repo: opencharly/plugin-os, release: v2026.276.1100, digest: "sha256:f934fe9d5ef43ff6bc7360653c35578dba7218bd2fc219cda4cb454dd314e6a0"}
-    plugin-pod:      {repo: opencharly/plugin-pod, release: v2026.276.1100, digest: "sha256:b77fa4e950422d39fb38018808c0a7cc7f70a19286d60ac61c606b311c94b4b3"}
-    plugin-service:  {repo: opencharly/plugin-service, release: v2026.276.1100, digest: "sha256:057a98841a04669faf3a5210e9f9a501df4652ccd9a898e7d6f4623af67b77fb"}
-    plugin-source:   {repo: opencharly/plugin-source, release: v2026.276.1100, digest: "sha256:e05e35b89ffb95d733fb47adbcc6b83974311d5921e993cf92399017aa29241e"}
-    plugin-vm:       {repo: opencharly/plugin-vm, release: v2026.276.1100, digest: "sha256:530e193438be840d002e2de8c2c847bfbf6a1579a8bb7e9c4a61545b10feffa1"}
+    candy:    {repo: opencharly/plugin-candy, release: v2026.276.1100}
+    check:    {repo: opencharly/plugin-check, release: v2026.276.1100}
+    cpu:      {repo: opencharly/plugin-cpu, release: v2026.276.1100}
+    endpoint: {repo: opencharly/plugin-endpoint, release: v2026.276.1100}
+    http:     {repo: opencharly/plugin-http, release: v2026.276.1100}
+    init:     {repo: opencharly/plugin-init, release: v2026.276.1100}
+    local:    {repo: opencharly/plugin-local, release: v2026.276.1100}
+    memory:   {repo: opencharly/plugin-memory, release: v2026.276.1100}
+    os:       {repo: opencharly/plugin-os, release: v2026.276.1100}
+    pod:      {repo: opencharly/plugin-pod, release: v2026.276.1100}
+    service:  {repo: opencharly/plugin-service, release: v2026.276.1100}
+    source:   {repo: opencharly/plugin-source, release: v2026.276.1100}
+    vm:       {repo: opencharly/plugin-vm, release: v2026.276.1100}
 
 fedora-43:
     os:
@@ -3047,7 +3023,7 @@ the one command group the table names.
 | D-CLI-2 | Only `box new`, `box set`, `box add-candy`, `box rm-candy`, `box write`, `box reconcile`, `candy set`, `candy add-<fmt>`, `candy params`, `udev install`, `vm clone`, `vm import`, `vm import-container-disk` and `migrate` write a repository's authored files; only the commands D-DOC-4 names write the local document; and each prints what it changed. | core |
 | D-CLI-3 | Tools inside a deployment are reached with `charly cmd <deployment> <tool>`, and an application's own commands under its plugin's namespace (D-PLUG-7); there are no first-party per-application commands. | cmd |
 | D-CLI-4 | Every command supports `--format json`; help and MCP tools are generated from the same command definitions. | core |
-| D-CLI-5 | Every command works with only the `charly` binary installed, for projects whose plugins are released `{repo, release, digest}` references; the OS packages a plugin declares (D-CANDY-6) are the one further requirement, met by the host's own package manager or by `charly local-install` under D-STORE-9. | core |
+| D-CLI-5 | Every command works with only the `charly` binary installed, for projects whose plugins are released `{repo, release}` references; the OS packages a plugin declares (D-CANDY-6) are the one further requirement, met by the host's own package manager or by `charly local-install` under D-STORE-9. | core |
 | D-CLI-6 | `--emit` renders what a command would perform instead of performing it, and prints it: `box build --emit` prints the box's build input, and `deploy add --emit` prints the POSIX script that realizes the deployments through the `script` venue (D-VENUE-3). A command run with `--emit` changes nothing where it runs. | core |
 
 ## 23. Verbs
@@ -3069,17 +3045,17 @@ installed, running, mounted, resolvable, up, listening), and a matcher for each 
 <!-- example: fact-verbs owner=core -->
 ```yaml
 plugin:
-    plugin-candy:        {repo: opencharly/plugin-candy, release: v2026.276.1100, digest: "sha256:4ccf69a79a3192e969287d656b91fefef1e49005894e47580cf7e21d71cd9732"}
-    plugin-check:        {repo: opencharly/plugin-check, release: v2026.276.1100, digest: "sha256:580b7a1e0d9efbc93ef99f9b72854e5cf37e61d6d07a8834c81ab255cbd8528f"}
-    plugin-command:      {repo: opencharly/plugin-command, release: v2026.276.1100, digest: "sha256:1880035b0e323f1a446f4915cacf6f0e94302d70df148e7a851650fdb827b8be"}
-    plugin-dns:          {repo: opencharly/plugin-dns, release: v2026.276.1100, digest: "sha256:c57a01d3c6eb7e692cabcd7455dbcf548c946a923d71c287085402b5db49beb7"}
-    plugin-file:         {repo: opencharly/plugin-file, release: v2026.276.1100, digest: "sha256:0be6c0cbac6efa94424359119468f51198f160fd69c679c6d579535ce141032b"}
-    plugin-group:        {repo: opencharly/plugin-group, release: v2026.276.1100, digest: "sha256:8c2bbd7cf93473ed2d91fed5aa23f235072acbc872f5673d366d56fdc47e99ab"}
-    plugin-interface:    {repo: opencharly/plugin-interface, release: v2026.276.1100, digest: "sha256:fb6ca31effeaa1a16b6b3b6f7a8a6fbd7f1aee16ad26f925cbb6c18445af47a2"}
-    plugin-kernel-param: {repo: opencharly/plugin-kernel-param, release: v2026.276.1100, digest: "sha256:6dc6a80b2ff07a9858775a4b11451b54226017a81bd6620258f1e1aa9df37246"}
-    plugin-mount:        {repo: opencharly/plugin-mount, release: v2026.276.1100, digest: "sha256:77b83c1493671857d2f52846364ce462ef91ef02a391e48cf95a12a05f918e11"}
-    plugin-service:      {repo: opencharly/plugin-service, release: v2026.276.1100, digest: "sha256:057a98841a04669faf3a5210e9f9a501df4652ccd9a898e7d6f4623af67b77fb"}
-    plugin-user:         {repo: opencharly/plugin-user, release: v2026.276.1100, digest: "sha256:4f660cbbc4bc47102efb0c5d7ee00afc57c89e6b16748340196d7e66b47344d7"}
+    candy:        {repo: opencharly/plugin-candy, release: v2026.276.1100}
+    check:        {repo: opencharly/plugin-check, release: v2026.276.1100}
+    command:      {repo: opencharly/plugin-command, release: v2026.276.1100}
+    dns:          {repo: opencharly/plugin-dns, release: v2026.276.1100}
+    file:         {repo: opencharly/plugin-file, release: v2026.276.1100}
+    group:        {repo: opencharly/plugin-group, release: v2026.276.1100}
+    interface:    {repo: opencharly/plugin-interface, release: v2026.276.1100}
+    kernel-param: {repo: opencharly/plugin-kernel-param, release: v2026.276.1100}
+    mount:        {repo: opencharly/plugin-mount, release: v2026.276.1100}
+    service:      {repo: opencharly/plugin-service, release: v2026.276.1100}
+    user:         {repo: opencharly/plugin-user, release: v2026.276.1100}
 
 sshd-account:
     description: The SSH server's account, its group, and the host facts it relies on.
