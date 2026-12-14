@@ -760,11 +760,12 @@ leg's verdict is a PASS or its findings are fixed in that repo's round. *Detail:
 ### Shared workflows (dotgithub)
 
 *Enforces: C4, C6.* **When:** you author or change a GitHub Actions workflow in an org repo.
-**Do:** a capability's workflow lives ONCE in `opencharly/.github` — a reusable workflow
-(`workflow_call`) or a composite action — and the repository's workflow is a thin caller naming that
-shape and passing its inputs; it carries no `runs-on`, setup, cache decision or toolchain pin of its
-own for a shape the org shares, and it never invokes another repository's local action. A per-repo
-job that re-implements a shared shape is a defect, fixed in the change that touches it.
+**Do:** a repository adds no pull-request CI of its own, and the org's `ci/classes.yml` decides
+its checks; a capability's workflow lives ONCE in `opencharly/.github` — a reusable workflow
+(`workflow_call`) or a composite action — and the repository's workflow is a thin caller naming
+that shape and passing its inputs; it carries no `runs-on`, setup, cache decision or toolchain pin
+of its own for a shape the org shares, and it never invokes another repository's local action. A
+per-repo job that re-implements a shared shape is a defect, fixed in the change that touches it.
 *Detail:* `/charly-internals:repo-setup`.
 
 ### Repo classes and naming
