@@ -36,7 +36,6 @@ command:dsh	command	plugin-dsh	non-first-party	M6	D-PLUG-7 D-CLI-3	`dsh.<command
 command:feature	command	plugin-feature	merged	M7	§22	`check harness`	candy manifest providers
 command:feature:box	command	plugin-box	merged	M7	§22	`check harness`	candy manifest providers
 command:fetch:box	command	plugin-authoring	merged	M8	§22	`cache`	candy manifest providers
-command:firecracker	command	plugin-firecracker	merged	M5	D-CLI-1	the kind-neutral deployment commands	candy manifest providers
 command:generate-packages	command	plugin-generate-packages	renamed	M2	§22	`release-package`	candy manifest providers
 command:generate:box	command	plugin-box	merged	M2	§22	`box build --emit`	candy manifest providers
 command:gh	command	plugin-gh	merged	M8	§3	sdk repository fetching	candy manifest providers
@@ -84,7 +83,6 @@ command:validate:box	command	plugin-box	kept	M2	§22	`box validate`	candy manife
 command:vm	command	plugin-vm	merged	M5	D-CLI-1	the kind-neutral deployment commands (see the `vm` subcommand rows)	candy manifest providers
 command:volume	command	plugin-pod	kept	M5	§22 D-CLI-1	`volume`	candy manifest providers
 command:write:box	command	plugin-authoring	kept	authoring	§22 D-CLI-2	`box write`	candy manifest providers
-deploy:firecracker	deploy	plugin-deploy-firecracker	merged	M3	§4.2 D-ROLE-1	the `vm` kind's methods	candy manifest providers
 deploy:kindcluster	deploy	plugin-kube	merged	M3	§4.2 D-ROLE-1	the `kubernetes` kind's methods	candy manifest providers
 deploy:kubernetes	deploy	plugin-kube	merged	M3	§4.2 D-ROLE-1	the `kubernetes` kind's methods	candy manifest providers
 deploy:kubevirt	deploy	plugin-kubevirt	merged	M3	§4.2 D-ROLE-1	the `kubernetes` kind's methods	candy manifest providers
@@ -99,7 +97,6 @@ kind:candy	kind	plugin-candy-kind	kept	M1	§4.2 §16.1	the default node, registr
 kind:desktopentry	kind	plugin-desktop-kind	retired	M1	D-LAW-2	zero corpus uses; desktop content is candy `file:`	candy manifest providers
 kind:displaymanager	kind	plugin-desktop-kind	retired	M1	D-LAW-2	zero corpus uses; desktop content is candy `service:`	candy manifest providers
 kind:distro	kind	plugin-distro	renamed	M1	§16.4	`os:` node	candy manifest providers
-kind:firecracker	kind	plugin-substrate	merged	M3	D-DRV-1 §14.2	`vm` under the `firecracker` hypervisor driver	candy manifest providers
 kind:group	kind	plugin-group	merged	M3	D-NEST-1	tree position (nesting)	candy manifest providers
 kind:hook	kind	plugin-harness-kind	kept	authoring	§15	`hook:` node	candy manifest providers
 kind:init	kind	plugin-init	kept	M1	§15 D-KIND-2	`init:` node	candy manifest providers
@@ -124,7 +121,6 @@ step:file	step	plugin-installstep	merged	M1	§14.4	IR `file` action	candy manife
 step:helm-release	step	plugin-helm	merged	M1	D-IR-6	`package: [{name: "helm:…", config: …}]`	candy manifest providers
 step:local-pkg-install	step	plugin-installstep	merged	M1	D-IR-7	IR `package` action of a builder's output	candy manifest providers
 step:op	step	plugin-installstep	merged	M1	§14.4	IR `command` action	candy manifest providers
-step:plugin-tree	step	plugin-deploy-firecracker	merged	M8	D-PROTO-2 D-STORE-3	plugin binaries are store entries core delivers	candy manifest providers
 step:reboot	step	plugin-installstep	merged	M2	§14.3	the build environment restarts on a boot-content change; no action	candy manifest providers
 step:repo-change	step	plugin-installstep	merged	M1	§14.4	IR `package_repo` action	candy manifest providers
 step:service-custom	step	plugin-installstep	merged	M1	§14.4	IR `service` action	candy manifest providers
@@ -153,7 +149,6 @@ verb:emit	verb	plugin-pipeline	merged	workflow	§22	a `command` step running `bo
 verb:enc	verb	plugin-enc	merged	M4	§16.1 §17.1	a `volume:` placement with `type: encrypted`, chosen by the deployment	candy manifest providers
 verb:file	verb	plugin-file	kept	M7	§23 D-VERB-6	fact verb `file`	candy manifest providers
 verb:file-parity	verb	plugin-task	retired	M7	D-LAW-2	zero corpus uses	candy manifest providers
-verb:firecracker	verb	plugin-firecracker	merged	M3	D-DRV-3	the `firecracker` driver row; its state through `status`	candy manifest providers
 verb:gate	verb	plugin-pipeline	merged	workflow	D-VERB-5	a `harness_check` step	candy manifest providers
 verb:generate	verb	plugin-pipeline	merged	workflow	§22	a `command` step running `box build --emit` or `doc generate`	candy manifest providers
 verb:gh	verb	plugin-gh	merged	M8	§3	sdk repository fetching	candy manifest providers
@@ -237,7 +232,6 @@ settings get|set|list|path|reset	subcommand	—	merged	M3	D-STORE-2	`config …`
 runtime handler crun/krun (one switch to a microVM)	capability	—	kept	M4	D-HW-7 §9.1	`need: {isolation: {microvm: {}}}`	CONTAINERD.md CTR-PRIN, CTR-RUNTIME; K3S.md K3S-RUNTIME
 krun annotations ram_mib/cpus	capability	—	kept	M3	§8 §9.1	`need: {cpu: {core: …}, memory: {ram: …}}`, leased host capacity	CONTAINERD.md CTR-RUNTIME-2; LIBKRUN.md KRUN-ANNOT
 krun VM backend (OCI image boot)	capability	—	kept	M3	D-DRV-1 D-FORM-3	the `krun` hypervisor driver row	spec#266
-Firecracker rootfs + kernel	capability	—	kept	M2	§14.2 D-FORM-3	the disk form beside the `os` `boot` kernel	spec#227, spec#229
 rootful vs rootless daemon	capability	—	kept	M4	D-HW-7	`need: {privilege: {rootful: {}}}`	CONTAINERD.md CTR-PRIN-1
 containerd namespace per deployment	capability	—	kept	M6	§17.7	the container venue's `namespace`	IMAGE.md IMG-HOST
 narrow seccomp profile for userns sandboxes	capability	—	kept	M4	D-HW-7 §9.1	`need: {isolation: {userns: {}}}`	CONTAINERD.md CTR-ROOTFUL-2
