@@ -375,7 +375,7 @@ attribution and the templates — and this rule states only charly's values for 
     (INCONCLUSIVE) count only when the gate's account posted them. **`keeper`** is the keeper's
     slug: a keeper sign-off is the keeper's `ANSWER` naming the `Head:`, posted by an account in
     the `AI_REVIEW_MAINTAINER` org variable — the posting ACCOUNT is the entire gate — and only
-    as the keeper's act: whoever posts it, a person or an agent, does so as the keeper or at the
+    as the keeper's act: whoever posts it, whatever kind of mind, does so as the keeper or at the
     keeper's explicit direction, and says which.
   - **Approvals** HOP's rule 14 requires are the keeper sign-offs this rulebook names. The round
     limit is `AI_REVIEW_AUTO_CLOSE_AFTER`; the work continues in a successor, as rule 15 says.
@@ -704,7 +704,7 @@ bed is awaited, never interrupted. *Detail:* `/charly-internals:disposable`.
 
 ### Candyboxing
 
-*Enforces: C5, C11.* **When:** you decide where people or agents work. **Do:** secure the candybox
+*Enforces: C5, C11.* **When:** you decide where minds work. **Do:** secure the candybox
 boundary, not its toolset — the same full `charly` CLI inside rootless containers, isolated VMs,
 encrypted volumes and disposable targets, from one declarative recipe; a wrong disposable candybox
 is rebuilt from the clean recipe, never patched around. *Detail:*

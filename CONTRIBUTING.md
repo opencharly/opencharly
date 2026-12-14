@@ -72,7 +72,7 @@ as your own checklist before the first push.
 
 ## Working beside other sessions
 
-Several people and agents may work at once. They meet on the issue and pull-request threads,
+Several minds may work at once. They meet on the issue and pull-request threads,
 never in a private channel: every message is one of the Hive Optimization Protocol
 ([HOP.md](HOP.md)), and the rulebook's *HOP* rule gives charly's values for it.
 
