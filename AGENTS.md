@@ -567,7 +567,7 @@ reader (GUIDANCE.md, *Who judges a page*). Every section has a row here.
 |---|---|---|
 | The factory loop | — | the stop and session-start controls (`node scripts/gh/cli.ts session`) |
 | C0. Skills first | C0 | — |
-| The ground-truth rules C1–C12 | C1–C12 | `charly task verify`; the commit and push hooks (C12); `scripts/check-code-rules.mjs` in the commit hook (C5: every Go `time.Sleep` in `charly`, `sdk` and `spec` is a declared readiness wait, C5) |
+| The ground-truth rules C1–C12 | C1–C12 | `charly task verify`; the commit and push hooks (C12); `scripts/check-code-rules.mjs` in the commit hook (C5: every Go `time.Sleep` in `charly`, `sdk` and `spec` is a declared readiness wait) |
 | HOP | L3 | `node scripts/gh/cli.ts comment` (it refuses a message HOP would ignore); `scripts/check-hop.mjs` (HOP.cue, HOP.md's examples and the implementation agree) |
 | Watch | — | the stop control (`node scripts/gh/cli.ts due --check`) |
 | The change chain | C3, C6, C11 | `charly task toolchain` (the toolchain census); `charly task pins-touched` (D-REF-10); the design gates (`charly task design-check`) |

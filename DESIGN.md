@@ -95,7 +95,7 @@ A capability's strength is not an attribute at all: it is the key the capability
 `need:` or `use:` (D-CAP-1).
 
 Every vocabulary is a table keyed by word, and its word list is derived from it; every table, union
-and derived shape is spelled one way, so each has exactly one spelling.
+and derived shape has one spelling.
 
 | ID | Law |
 |---|---|
@@ -1545,7 +1545,7 @@ configuration, a service and its checks, shared by many boxes, so it is a candy 
 | D-CANDY-4 | An artifact's labels carry its stack's resolved checks, provides, needs and uses, so a pulled artifact can be checked and wired without its project (§16.6). |
 | D-CANDY-5 | A candy has no authored version: its digest addresses its content, and its human-readable coordinate is its repository release. |
 | D-CANDY-6 | On a plugin candy (§4.1), `package:` and `os_override:` declare the OS packages the plugin needs in order to run, resolved against the `os` family of the host that runs it. The `packaging:` metadata that builds charly's own native packages declares only what core needs (`depend`). Each `variant` is one package of the family, and its packages are that `depend` plus the union of the `package:` of the plugins it ships (`plugin`) and of the plugins it needs without shipping them (`depend`, such as a plugin compiled into core), never a transcribed list. Reporting and installing them on a host is D-STORE-9. |
-| D-CANDY-7 | Every capability type that §8's type tables define appears in the OCI label contract,: a capability type the tables define but the labels cannot carry is a contract that cannot be honoured by `charly deploy from-box`, which reads labels and nothing else. |
+| D-CANDY-7 | Every capability type that §8's type tables define appears in the OCI label contract: a capability type the tables define but the labels cannot carry is a contract that cannot be honoured by `charly deploy from-box`, which reads labels and nothing else. |
 
 ### 16.2 Examples
 

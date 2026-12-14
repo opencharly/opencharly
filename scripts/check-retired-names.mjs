@@ -3,7 +3,7 @@
 // replaces it; no compatibility shim survives as a permanent resident of the tree.
 //
 // THE RULE. AGENTS.md C6: old names, paths, shims and aliases are deleted in the change that
-// replaces them, and a gate holds it, not prose. TODO 14.2's remedy names the shape: a retired-name scan with a COMMITTED key set.
+// replaces them, and a gate holds it, not prose. The scan has a COMMITTED key set.
 //
 // WHY A CENSUS, NOT A 142-ROW ALLOWLIST. The rule is violated today: the committed
 // `design/retired-names.tsv` records 12 real code sites in 5 files (charly 2, sdk 10, spec 0)

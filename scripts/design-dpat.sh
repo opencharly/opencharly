@@ -1,9 +1,8 @@
 #!/usr/bin/env bash
 # design-dpat.sh — the schema-pattern gate over every pinned plugin CUE module.
 #
-# design/README.md names "schema patterns on every plugin CUE module (D-PAT-1..3)" as a gate, and
-# §10.1 states the patterns. This script is the control for all three, over the half of each that
-# the pinned CUE text decides:
+# §10.1 states the patterns and design/README.md A.11 describes this gate. This script is the control
+# for D-PAT-1 and D-PAT-2, over the half of each that the pinned CUE text decides:
 #
 #   D-PAT-1  no `close(` call, no field written `f?: _|_`, no open struct except the `#Opaque`
 #            definition, every use of `#Opaque` marks itself `// S10`, and no union is written out
@@ -592,9 +591,10 @@ baseline_header() {
 # D-PAT-1's never-table (`close(`, `f?: _|_`, an open struct that is not #Opaque, a #Opaque use with
 # no `// S10`, a `|` disjunction outside `or(...)` other than the two-value literal default or a named
 # scalar with one reserved word) and D-PAT-2's one-name-one-home (a top-level definition declared in a
-# second pinned module). The tree carries violations of all three today — the §10.1 rewrite is
-# D-PAT-1..4 — and a gate that is red on landing enforces nothing, so they are recorded here as a
-# census: the gate is green on this tree, and red on every new violation. design/README.md A.11 states
+# second pinned module). The tree carries violations of both — rewriting them is
+# opencharly/opencharly#945 — and a gate that is red on landing enforces nothing, so they are
+# recorded here as a census: the gate is green on this tree, and red on every new violation.
+# design/README.md A.11 states
 # which half of D-PAT-2, and that D-PAT-3, is NOT decidable from this text and why.
 #
 # A row is file, rule, symbol, count — the number of times that construct occurs in that file. A

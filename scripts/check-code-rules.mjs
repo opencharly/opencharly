@@ -35,7 +35,7 @@ const rootIdx = argv.indexOf("--root");
 const ROOT = rootIdx === -1 ? resolve(here, "..") : resolve(argv[rootIdx + 1]);
 const REPOS = ["charly", "sdk", "spec"];
 
-// The readiness-wait allowlist — the sdk readiness waits C5 names plus the two
+// The readiness-wait allowlist — the sdk readiness waits plus the two
 // bounded polls whose tool exposes no sync primitive: the legitimate pattern
 // `/charly-internals:go-quality` names. `count` is the EXACT number of non-test
 // `time.Sleep` sites the file carries at the pin: an extra one, or a vanished one, fails.

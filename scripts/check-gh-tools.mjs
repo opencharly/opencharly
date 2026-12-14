@@ -438,9 +438,9 @@ let closedThreads = [];
 let thread = null;
 /** The umbrella's DESIGN.md as the local GitHub serves it: the rows a description's map cites. */
 const designDoc = [
-  "| D-LAW-5 | D-LAW-5 holds in code: no `sleep` outside the sdk readiness waits, no retry loop, no suppressed error; a gate enforces it. |",
-  "| D-LAW-1 | Comments describe present code; history is the default branch's `git log`. |",
-  "| D-LAW-2 | Live boundaries are tested against the real service or skipped visibly. |",
+  "| D-DEMO-5 | D-DEMO-5 holds in code: no `sleep` outside the sdk readiness waits, no retry loop, no suppressed error; a gate enforces it. |",
+  "| D-DEMO-1 | Comments describe present code; history is the default branch's `git log`. |",
+  "| D-DEMO-2 | Live boundaries are tested against the real service or skipped visibly. |",
 ].join("\n");
 const searches = [];
 const searchQueries = [];
@@ -911,15 +911,15 @@ try {
         return null;
       }
     };
-    const d1 = row("D-LAW-5", "no retry loop, no suppressed error");
-    let pj = await run([d1, row("D-LAW-90", "anything")]);
+    const d1 = row("D-DEMO-5", "no retry loop, no suppressed error");
+    let pj = await run([d1, row("D-DEMO-90", "anything")]);
     let o = parsed(pj.out);
     expect(
       pj.code === 1 && o?.item === "acme/widget (not yet opened)" && o.head === head && o.author === "author-x" &&
-        JSON.stringify(o.findings) === JSON.stringify([{ id: "C3", what: "D-LAW-90 has no row in DESIGN.md" }]),
+        JSON.stringify(o.findings) === JSON.stringify([{ id: "C3", what: "D-DEMO-90 has no row in DESIGN.md" }]),
       `pr-check --json gives the item, the head, the author and each finding by its rule id, and exits 1 on a finding (exit ${pj.code}: ${pj.out.trim()} ${pj.err.trim()})`,
     );
-    pj = await run([d1, row("D-LAW-1", "Comments describe present code"), row("D-LAW-2", "Live boundaries are tested against the real service")]);
+    pj = await run([d1, row("D-DEMO-1", "Comments describe present code"), row("D-DEMO-2", "Live boundaries are tested against the real service")]);
     o = parsed(pj.out);
     expect(
       pj.code === 0 && o?.author === "author-x" && o.head === head && Array.isArray(o.findings) && o.findings.length === 0,

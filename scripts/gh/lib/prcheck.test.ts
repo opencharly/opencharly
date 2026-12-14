@@ -9,9 +9,9 @@ const cue = execFileSync("bash", [new URL("../../design-cue.sh", import.meta.url
 const vet = cueVet(cue, new URL("../../../HOP.cue", import.meta.url).pathname);
 
 const DESIGN = [
-  '| D-LAW-5 | D-LAW-5 holds in code: no `sleep` outside the sdk readiness waits, no retry loop, no suppressed error; a gate enforces it. |',
-  '| D-LAW-1 | Comments describe present code; history is the default branch\'s `git log`. |',
-  '| D-LAW-2 | Live boundaries are tested against the real service or skipped visibly. |',
+  '| D-DEMO-5 | D-DEMO-5 holds in code: no `sleep` outside the sdk readiness waits, no retry loop, no suppressed error; a gate enforces it. |',
+  '| D-DEMO-1 | Comments describe present code; history is the default branch\'s `git log`. |',
+  '| D-DEMO-2 | Live boundaries are tested against the real service or skipped visibly. |',
 ].join("\n");
 
 let n = 0;
@@ -25,9 +25,9 @@ const MAP = [
   "",
   "| Planned change | Governing requirement | Disposition |",
   "|---|---|---|",
-  '| the check fails on any finding | D-LAW-5 — "no retry loop, no suppressed error" | conforms — a failed read is a failure |',
-  '| its comments | D-LAW-1 — "Comments describe present code" | conforms — no history in a comment |',
-  '| its live read | D-LAW-2 — "Live boundaries are tested against the real service" | conforms — it reads GitHub |',
+  '| the check fails on any finding | D-DEMO-5 — "no retry loop, no suppressed error" | conforms — a failed read is a failure |',
+  '| its comments | D-DEMO-1 — "Comments describe present code" | conforms — no history in a comment |',
+  '| its live read | D-DEMO-2 — "Live boundaries are tested against the real service" | conforms — it reads GitHub |',
 ].join("\n");
 const FOOTER = "All comments on this pull request should use [HOP](https://github.com/opencharly/opencharly/blob/main/HOP.md).";
 const TRAILERS = "From: author-x\nHarness: Claude Code\nSession: s1\nModel: Anthropic Claude Opus 5.5\nConfidence: analysed on a live system\nAssisted-by: Claude Code Anthropic Claude Opus 5.5";
@@ -93,7 +93,7 @@ test("a bare `conforms` is refused by #PlanConformance", () => {
 });
 
 test("a two-column map is refused: it has no disposition column", () => {
-  const map = ["**Winning candidate:** (a) — one", "", "| Planned change | Governing requirement |", "|---|---|", '| x | D-LAW-5 — "no retry loop" |'].join("\n");
+  const map = ["**Winning candidate:** (a) — one", "", "| Planned change | Governing requirement |", "|---|---|", '| x | D-DEMO-5 — "no retry loop" |'].join("\n");
   assert.match(only(facts({ body: body({ map }) })).join("\n"), /C3: ### Plan conformance does not match/);
 });
 
@@ -108,11 +108,11 @@ test("the map's winner must be the SPIKE's", () => {
 });
 
 test("a cited D-id with no row, and a quote not in its row, are refused; a quote is read only right after its id", () => {
-  const map = MAP.replace('D-LAW-5 — "no retry loop, no suppressed error"', 'D-LAW-90 — "anything", D-LAW-5 — "no retry loop and no sleep anywhere"');
+  const map = MAP.replace('D-DEMO-5 — "no retry loop, no suppressed error"', 'D-DEMO-90 — "anything", D-DEMO-5 — "no retry loop and no sleep anywhere"');
   const out = only(facts({ body: body({ map }) })).join("\n");
-  assert.match(out, /C3: D-LAW-90 has no row in DESIGN\.md/);
-  assert.match(out, /C3: D-LAW-5: the quoted "no retry loop and no sleep anywhere" is not in its row/);
-  const straddle = MAP.replace('D-LAW-5 — "no retry loop, no suppressed error"', 'D-LAW-1 and D-LAW-5 — "no retry loop, no suppressed error"');
+  assert.match(out, /C3: D-DEMO-90 has no row in DESIGN\.md/);
+  assert.match(out, /C3: D-DEMO-5: the quoted "no retry loop and no sleep anywhere" is not in its row/);
+  const straddle = MAP.replace('D-DEMO-5 — "no retry loop, no suppressed error"', 'D-DEMO-1 and D-DEMO-5 — "no retry loop, no suppressed error"');
   assert.deepEqual(only(facts({ body: body({ map: straddle }) })), []);
 });
 

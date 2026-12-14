@@ -444,7 +444,7 @@ shape "$md" > "$work/shape"
 if [[ -s "$work/shape" ]]; then cat "$work/shape"; fail=1; fi
 
 # ── 8 grammar (§10.1) ─────────────────────────────────────────────────────────
-# Every shape is spelled one way, so the generator maps each to one Go shape (D-PAT-5, D-NAME-2).
+# Every shape is spelled one way (D-PAT-5, D-NAME-2).
 # The schema itself evaluates: a package-level vet checks the invariants of its own tables (one
 # default driver per subsystem, D-DRV-1), which a document vet does not reach.
 "$cue" vet "$schema" > "$work/pkgvet" 2>&1 || { sed -n '1,5s/^/FAIL DESIGN.cue: /p' "$work/pkgvet"; fail=1; }
@@ -475,8 +475,8 @@ g -n '' "$schema" | sed 's|//.*$||' > "$work/code"
 	# no inline enum of three or more words: a closed set of words is a table (S3)
 	g -n '"[a-z_]*" *| *"[a-z_]*" *| *"' "$schema" | g -v '^[0-9]*:[[:space:]]*//' |
 		while IFS=: read -r ln _; do echo "FAIL DESIGN.cue:$ln: an inline enum of three or more words; make it a vocabulary table (S3)"; done
-	# no Go annotation: Go names and types derive from the shapes (§10.1)
-	g -n '@go(' "$schema" | while IFS=: read -r ln _; do echo "FAIL DESIGN.cue:$ln: an @go attribute; Go names and types derive from the shapes (§10.1)"; done
+	# no Go annotation: DESIGN states no implementation (D-LAW-9)
+	g -n '@go(' "$schema" | while IFS=: read -r ln _; do echo "FAIL DESIGN.cue:$ln: an @go attribute; DESIGN states no implementation (D-LAW-9)"; done
 	# a definition's name ends in a suffix of the closed set (D-NAME-4)
 	g -no '^#[A-Za-z0-9]\+\(Body\|Only\|Type\|IO\|Entry\|Attr\|Reply\|Info\|Spec\):' "$schema" |
 		while IFS=: read -r ln name; do echo "FAIL DESIGN.cue:$ln: $name ends in a retired suffix; name it by its shape (D-NAME-4)"; done

@@ -2,13 +2,13 @@
 
 What compares `DESIGN.md` with `DESIGN.cue`, and the ledgers it reads. The design itself is
 [`DESIGN.md`](../DESIGN.md), which states what must be true; this page states how that is checked
-and how the design is changed.
+and how the design is changed. A `§` number or a `D-…` id on this page is `DESIGN.md`'s.
 
 ## Appendix A — the checks
 
 ### A.1 What is checked, and why
 
-This document and `DESIGN.cue` state the same design twice: once in prose and tables for readers,
+`DESIGN.md` and `DESIGN.cue` state the same design twice: once in prose and tables for readers,
 once as schema for machines. Two statements of one thing drift unless something compares them.
 The design check is that comparison. It runs locally and on demand — there is no CI gate — and a
 change to `DESIGN.md`, `DESIGN.cue`, `GRIEVANCES.md` or the check itself lands only with its output on
@@ -18,7 +18,7 @@ read the pinned modules through the tree's own index — and on `python3`, which
 definition-shape walk (`scripts/design-shape-check.py`) already needs. No other toolchain is
 needed, and in particular no Go.
 
-`DESIGN.cue`, beside this document, is the single copy of the schema: the authoring schema of
+`DESIGN.cue`, beside `DESIGN.md`, is the single copy of the schema: the authoring schema of
 Part III and the core↔plugin protocol of §4. It is written with the patterns of §10.1.
 When implemented, its definitions move into their owning modules (§10.2, §3.1). Any document can be
 validated with `cue vet -d '#Document' DESIGN.cue charly.yml`, the local document included.
@@ -46,12 +46,8 @@ validated with `cue vet -d '#Document' DESIGN.cue charly.yml`, the local documen
 | `design/dulling.tsv` | the capability ledger: every current capability, and whether the target form lands it whole (A.8) |
 | `design/dulling-admission.tsv` | the new-capability paths of the capability ledger (A.8) |
 
-**The pin-tag control is retired (A.12).** It asked whether every gitlink of the tree sat at a
-release tag. The umbrella instead tracks the branch each `.gitmodules` entry declares: a recorded
-gitlink behind the tip of that branch fails a change that touches it and is otherwise reported
-(D-REF-10), and its remedy is the maintenance verb `ff`, which fast-forwards every checkout and
-stages every gitlink. Appendix ids are stable and are never
-renumbered, so the gap is deliberate.
+**Pins are not this check's.** The umbrella tracks the branch each `.gitmodules` entry declares
+(D-REF-10). Appendix ids are stable and are never renumbered.
 
 ### A.2 `scripts/design-check.sh`
 
@@ -114,7 +110,7 @@ Each check below names, on failure, the file, the line, and both disagreeing sid
    every kind list of an `@ref` attribute or a type-table `ref` list (S9) in `DESIGN.cue` equals a `want:` list of
    `design/example/rules.cue`, in both directions, so the executable reference rule cannot drift
    from the schema.
-3. **Rules.** Every `// D-…` tag in `DESIGN.cue` names a requirement of this document and has a
+3. **Rules.** Every `// D-…` tag in `DESIGN.cue` names a requirement of `DESIGN.md` and has a
    negative case. Every negative case names a tag or a §12.4 rule. The rules `rules.cue` emits are
    exactly the §12.4 rules whose "Design check" column says `rules.cue`; each has a negative case,
    and every owner a §12.4 rule names is `core` or the plugin of a word (§3.1). The check proves traceability — a tag, a case and an expected error that belong
@@ -124,7 +120,7 @@ Each check below names, on failure, the file, the line, and both disagreeing sid
    retired requirement leaves a gap, and its id is not reused. Every ID mentioned in DESIGN.md, DESIGN.cue and the `design/` files —
    ranges `D-X-a..b` included, the parity ledger `design/parity.tsv` (A.7) and the capability
    ledgers `design/dulling.tsv` and `design/dulling-admission.tsv` (A.8) among them — is defined
-   here, and every `§` reference in DESIGN.md, DESIGN.cue and in a ledger's requirement
+   in `DESIGN.md`, and every `§` reference in DESIGN.md, DESIGN.cue and in a ledger's requirement
    column (`home` in A.7, `guideline` in A.8) names a section.
 5. **Words.** No "Not" term of the §2 registry, nor its plural, appears outside §2, in this
    document or in DESIGN.cue (only the text is matched, never a file path). A backticked protocol
@@ -141,14 +137,14 @@ Each check below names, on failure, the file, the line, and both disagreeing sid
    written as `?: _|_`, and exactly one open struct `{...}` — the `#Opaque` definition. Every other
    line that uses `#Opaque` marks itself `// S10`, so no first-party word is left untyped
    (D-KIND-5).
-7. **Table shape.** Every row of every table in this document carries its
+7. **Table shape.** Every row of every table in `DESIGN.md` carries its
    header's cell count and ends with `|`, so a stray cell cannot silently misalign a normative
    table.
 8. **Grammar (§10.1).** `cue vet DESIGN.cue` passes as a package, so the schema's own table
    invariants hold (one default driver per subsystem, D-DRV-1). Every list comprehension is one of
    the derivation forms of D-PAT-5, and no word is written beside a word union
    (`or(_xWord) | "w"`); every default word of a word union is a row of its table; no inline enum has
-   three or more words (S3); no `@go(` attribute appears (§10.1); no definition ends in a retired
+   three or more words (S3); no `@go(` attribute appears (D-LAW-9); no definition ends in a retired
    suffix (D-NAME-4); every vocabulary table names an `@vocab` owner that is `core`, `registry`,
    `spec` or a word (§3.1); every field name, tag-table key and word is snake_case (D-NAME-2); no
    inline struct declares a named field besides its S4 tag, at any depth (S1, C1); and no row of a
@@ -156,7 +152,7 @@ Each check below names, on failure, the file, the line, and both disagreeing sid
 
 ### A.5 `scripts/design-examples.sh` — examples and negative cases
 
-**Examples.** Every fenced YAML block of this document starts with ```` ```yaml ```` at the start
+**Examples.** Every fenced YAML block of `DESIGN.md` starts with ```` ```yaml ```` at the start
 of a line and is preceded by a marker naming it:
 
 ```text
@@ -173,8 +169,8 @@ example is a document of its own. The `context` blocks (the imports of §18.2 an
 §7) and every `uses-context` block together form **one** project, validated as one document —
 so a name defined twice across examples is caught as in a real project. `GRIEVANCES.md` is read by
 the same check under the same markers. Its examples are complete documents, each a `charly.yml` that
-imports what it uses, so each is validated alone and none can drift from this design; a
-`uses-context` block there would join the `context` blocks of this document as a second project.
+imports what it uses, so each is validated alone and none can drift from the design; a
+`uses-context` block there would join the `context` blocks of `DESIGN.md` as a second project.
 Every document is extracted into a temporary directory — no copy is kept — and must
 pass each stage below, in order:
 
@@ -217,7 +213,7 @@ incidental reason — not the rule it claims — fails the check.
 ### A.6 Changing the design
 
 A design change whose decision is **contested** gets its RFC **before** the amendment: the contested
-call is argued and settled first, and this document is amended once it is — never the reverse.
+call is argued and settled first, and `DESIGN.md` is amended once it is — never the reverse.
 
 A change is made in this order, in one change: `DESIGN.cue` first, then the examples and negative
 cases, then the prose, then `bash scripts/design-check.sh` until it passes. A new rule the schema
@@ -243,7 +239,7 @@ dead, D-LAW-2). The `mechanism` column is the id of a §1.1 mechanism, or `workf
 sits on top of them (§1.1); A.4 check 4 enforces it. The ledger is written in **current** vocabulary on purpose: §2's terms bind this
 document, and the ledger's job is to name what exists today.
 
-The ledger is the check, not the structure: a capability with no home amends a mechanism here, first
+The ledger is the check, not the structure: a capability with no home amends a mechanism of §1.1, first
 (D-LAW-8); it never gains a special case.
 
 ### A.8 `design/dulling.tsv` — the capability ledger
@@ -270,19 +266,19 @@ A **verdict** is `sharp` when every operation, guarantee and freedom survives �
 into a row, or a re-homing under a namespace is sharp when the union is preserved — `dulled` when
 the target form is weaker: an operation gone, a guarantee narrower, a freedom withdrawn, or the
 capability reachable only as a row of a closed table where today it needed no amendment. It is
-`forbidden` when the target has no form for it, and `unknown` when this document does not govern
+`forbidden` when the target has no form for it, and `unknown` when `DESIGN.md` does not govern
 it or today's surface could not be evidenced.
 
 `design/dulling-admission.tsv` carries the other half: one row per way a **new** capability enters
 the system — a kind, a verb, an operation, a driver row, a capability type, a stage — and whether
-that path can be taken without amending this document. It uses the same verdict vocabulary.
+that path can be taken without amending `DESIGN.md`. It uses the same verdict vocabulary.
 
 `scripts/design-ledger.sh` is the check, and A.2 runs it. It fails, naming the file and the row,
 when the ledger does not cover `design/parity.tsv` exactly (one row per capability, in parity order,
 no duplicate, no extra), when a verdict or an action is outside its enum, when a row is short or
 has an empty cell, when a row cites `DESIGN.md` or `DESIGN.cue` by line rather than naming the requirement, section or
-definition (a line drifts on every edit of this document; a name cannot), when a cited requirement
-or section is not one this document defines, when a row names a definition that `DESIGN.cue` does
+definition (a line drifts on every edit of `DESIGN.md`; a name cannot), when a cited requirement
+or section is not one `DESIGN.md` defines, when a row names a definition that `DESIGN.cue` does
 not define or defines more than once, or when a row names a definition its `evidence` does not cite.
 A name a row cites as `<pinned path>:<definition name>` is a different claim and belongs to a different
 control: it says "the pinned module declares this construct", so `scripts/design-cite.sh` resolves it
@@ -290,16 +286,16 @@ at the pin (A.13), and it is not required to be a definition of `DESIGN.cue` —
 definition into its owning module, and a control demanding both homes would forbid the target the
 design is aiming at.
 
-Both ledgers are written in **current** vocabulary, exactly as A.7 is: this document's terms (§2)
+Both ledgers are written in **current** vocabulary, exactly as A.7 is: `DESIGN.md`'s terms (§2)
 bind the design, and a ledger's job is to name what exists today. A capability therefore lands
 `dulled` only with a quoted clause and a resolving citation, and its `action` either accepts the
-trade or names the amendment it owes; a capability with no home still amends a mechanism here,
-first (D-LAW-8). A capability this document **retires** is recorded once, with its rule and its
+trade or names the amendment it owes; a capability with no home still amends a mechanism of §1.1,
+first (D-LAW-8). A capability `DESIGN.md` **retires** is recorded once, with its rule and its
 count, in A.9 — and its row cites it.
 
-### A.9 What this document retires, and why
+### A.9 What the design retires, and why
 
-A capability the target drops on purpose is a **decision**, and a decision belongs in this document
+A capability the target drops on purpose is a **decision**, and a decision belongs on this page
 where it can be read and checked — not in a review thread. This section is that record. Every row
 below has `accept retirement` in its ledger `action` and cites `§A.9`. A row that cites no requirement
 cites a decision of the design's keeper, with its date.
@@ -446,7 +442,7 @@ no-trailing-newline blob in the pins is attributed to itself. The property is al
 than assumed: every run, and `--emit-census` too, reconciles the file count the readers report with
 the number of markers the scanner can see, and a marker that does not start a line fails the run.
 
-**The census.** The tree carries violations of all three requirements today — rewriting them is the
+**The census.** The tree carries violations of both requirements today — rewriting them is the
 §10.1 work opencharly/opencharly#945 tracks — and a gate that is red on landing enforces nothing.
 `design/dpat-baseline.tsv` therefore records them as a census: one row per file, rule and construct,
 with the number of times that construct occurs. The control tolerates exactly what the census
@@ -500,7 +496,7 @@ bash scripts/design-cite.sh --emit-baseline # print design/cite-baseline.tsv fro
 The ledgers of A.7 and A.8 cite the pinned source they reason about — `design/dulling.tsv` says *what shows today*
 by pointing at a file of a pinned module. Those are claims about somebody else's commit, and this control
 is what resolves them. The ledger check (A.8) refuses a `DESIGN.md` or `DESIGN.cue` line citation
-because a line drifts on every edit of THIS document; a citation into a pinned submodule drifts on
+because a line drifts on every edit of `DESIGN.md`; a citation into a pinned submodule drifts on
 a schedule this repository does not control, so every one of them is opened at the pin. Without
 that, a pin advance that moves a construct out from under a row leaves
 `bash scripts/design-check.sh` green.
@@ -514,7 +510,7 @@ of:
   not carry is a failure, never a skip.
 - **a name citation**, `<path>:<definition name>` — "this file declares this construct". Judged: the
   pinned file declares that name at the pin. A pin advance cannot falsify this form, because a
-  name is not a position, and it is why A.8 offers it beside the line form, and why this document
+  name is not a position, and it is why A.8 offers it beside the line form, and why `DESIGN.md`
   is never cited by line.
 - **a line citation**, `<path>:<a>` or `<path>:<a>-<b>` — "these lines are the artifact". Judged on
   three decidable facts: the range is inside the file at the pin (`1 <= a <= b <= <lines>`, and

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// check-live-boundaries.mjs — the skip-and-mock detector for AGENTS.md C9 (C3, TODO 14.4).
+// check-live-boundaries.mjs — the skip-and-mock detector for AGENTS.md C9.
 //
 // THE RULE. AGENTS.md C9: a real-service boundary is run against that service, or skipped
 // visibly. A test that SKIPS *and* MOCKS the same boundary does neither: the mock stands in
