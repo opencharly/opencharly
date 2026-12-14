@@ -78,9 +78,10 @@ _hostPattern: "[a-z0-9]([a-z0-9.-]*[a-z0-9])?"
 #EnvName:     =~"^[A-Za-z_][A-Za-z0-9_]*$"
 #HeaderName:  =~"^[A-Za-z0-9-]+$"
 #FileMode:    =~"^0[0-7]{3}$"
-#AbsPath:     =~"^/[^$]*$" // D-SCH-7: a literal absolute path, no variables
-// D-SCH-7: a guest path — where a mount lands in the box — is a literal absolute path, or relative to
-// the home of the box's user (`~/`), which its `os` decides (`base_user`).
+// D-SCH-7: an absolute path, which may name `${NAME}` variables.
+#AbsPath:     =~"^(/|\\$\\{[A-Z_][A-Z0-9_]*\\})([^$]|\\$\\{[A-Z_][A-Z0-9_]*\\})*$"
+// D-SCH-7: a guest path — where a mount lands in the box — names no variable: it is absolute, or
+// relative to the home of the box's user (`~/`), which its `os` decides (`base_user`).
 #GuestPath:   =~"^(/|~/)[^$]*$"
 // D-STORE-13: a host path is a literal absolute path, or relative to a root token or to `~/`.
 #HostPath:    =~"^(/|~/|\\$(CHARLY_(CONFIG|DATA|STATE|CACHE)_HOME|CHARLY_RUNTIME_DIR|XDG_(CONFIG|DATA|STATE|CACHE)_HOME|XDG_RUNTIME_DIR)(/|$))[^$]*$"
@@ -414,8 +415,8 @@ _reserved: strings.Join(list.Concat([_kindWord, _deploymentKindWord]), "|")
 	package_repo?: {[#Name]: #PackageRepo}
 	file?:         {[#AbsPath]: #File}
 	path_append?:  [...#AbsPath]
-	// var: a candy's declared variables. A step's ${NAME} resolves from
-	// var union the auto-exported set (§11), and the same map rides the candy's
+	// var: a candy's declared variables. A `${NAME}` in a step, a path or a download URL
+	// resolves from var union the names charly supplies (D-SCH-9), and the same map rides the candy's
 	// metadata so a check instance's runner can supply it to a `check:` step.
 	var?: {[=~"^[A-Z_][A-Z0-9_]*$"]: string}
 	service?:      {[#Name]: #Service}
@@ -525,18 +526,16 @@ _reserved: strings.Join(list.Concat([_kindWord, _deploymentKindWord]), "|")
 	lease:    *false | bool
 	ref?:     [...string]
 }
-// What a `use:` entry on a secret carries: where the value comes from on the host, where it lands in the
-// venue, and whether its absence is allowed. A `credential:` verb is this entry, authored.
+// D-SEC-2: a secret reaches the venue as a variable its name gives, so an entry names no venue path.
+// What a `use:` entry carries is the host file the value is read from instead of the configured backend. A file the host lacks leaves the use unbound (D-CAP-1).
 #SecretUse: {
-	src?:      #HostPath // the host file the value is read from (D-STORE-13)
-	dst?:      #AbsPath // where the value lands in the venue
-	optional?: bool     // a missing source does not fail the deployment
+	src?: #HostPath // D-STORE-13
 }
 // D-CAP-7: a type says what a node is given, never where it runs; nesting is tree position (D-NEST-7).
 _capability: [#Word]: #CapabilityRow
 _capability: {
 	env:        {key: #EnvName, need: {}, use: #EnvUse, provide: #EnvProvide}
-	parameter:  {key: #Name, need: #ParameterNeed, use: #ParameterUse, provide: #ParameterProvide} // D-SCH-7
+	parameter:  {key: #Name, need: #ParameterNeed, use: #ParameterUse, provide: #ParameterProvide} // D-SCH-9
 	secret:     {key: #Name, need: {}, use: #SecretUse}
 	endpoint:   {key: #Name, need: #EndpointNeed, use: #EndpointNeed, provide: #Endpoint}
 	network:    {key: #Name, need: {}, use: {}, provide: {}}
@@ -565,16 +564,16 @@ _leasableWord: [for w, r in _capability if r.lease {w}]
 #Provide: {for t, c in _capability if c.provide != _|_ {(t)?: {[c.key]: c.provide}}}
 #EnvProvide: {value!: #InitNeutral} // D-CANDY-3
 // A parameter: a value a node takes from whoever references it. A candy's is a bounded choice,
-// never a substitution (D-SCH-7); a pipeline's is any text.
+// never a substitution (D-SCH-9); a pipeline's is any text.
 #ParameterNeed:    {description?: #Text, one_of?: #TextSet}
 #ParameterUse:     {#ParameterNeed..., default?: #Text}
 #ParameterProvide: {value!: #Text}
 #EnvUse:           {default?: #InitNeutral}
-// D-SCH-7: a candy's parameter is a bounded choice, so its entry carries `one_of`.
+// D-SCH-9: a candy's parameter is a bounded choice, so its entry carries `one_of`.
 #CandyParameterNeed: {#ParameterNeed..., one_of!: #TextSet}
 #CandyParameterUse:  {#ParameterUse..., one_of!: #TextSet}
-#CandyNeed: {#Need..., parameter?: {[#Name]: #CandyParameterNeed}} // D-SCH-7
-#CandyUse:  {#Use..., parameter?: {[#Name]: #CandyParameterUse}}   // D-SCH-7
+#CandyNeed: {#Need..., parameter?: {[#Name]: #CandyParameterNeed}} // D-SCH-9
+#CandyUse:  {#Use..., parameter?: {[#Name]: #CandyParameterUse}}   // D-SCH-9
 #EndpointNeed: {protocol!: or(_protocolWord)}
 #CountNeed: {count!: #Count}
 #SizeNeed: {size!: #Size}

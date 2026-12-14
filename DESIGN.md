@@ -636,8 +636,8 @@ deployment provides it, and the agent runs without it otherwise.
 | Type | Names | Provided by |
 |---|---|---|
 | `env` | environment variable names | a node's `provide:` |
-| `parameter` | parameter names, each `{description, one_of}`; a candy's carries `one_of` (D-SCH-7) | the `provide:` of the node that references it; a pipeline's, the invocation that runs it |
-| `secret` | secret names | the configured secret backend (D-SEC-1) |
+| `parameter` | parameter names, each `{description, one_of}`; a candy's carries `one_of` (D-SCH-9) | the `provide:` of the node that references it; a pipeline's, the invocation that runs it |
+| `secret` | secret names | the configured secret backend, or the host file a `use:` entry names with `src` (D-SEC-1) |
 | `endpoint` | endpoint names, each `{protocol}` | a node's `provide:`, wired by the endpoint's protocol (MCP registration for `mcp`) |
 | `network` | network names | a node's `provide:` |
 | `harness` | `harness` nodes | the named `harness` node |
@@ -748,10 +748,10 @@ lab-signing:
     description: Signs artefacts with a key kept on the host.
     use:
         secret:
-            lab-signing-key: {src: ~/.ssh/id_ed25519, dst: /run/lab/id_ed25519, optional: true}
+            lab-signing-key: {src: ~/.ssh/id_ed25519}
     step:
-        - check: the key is readable when the host had one
-          command: test -r /run/lab/id_ed25519 || true
+        - check: the key arrived when the host had one
+          command: printenv LAB_SIGNING_KEY >/dev/null || true
 ```
 
 The boundary a deployment runs behind is a need too — never a runtime setting (D-HW-7):
@@ -926,8 +926,9 @@ and kind state — are defined by its plugin.
 | D-SCH-4 | A definition's doc comments are its documentation; reference docs, CLI help and MCP tool descriptions are generated from them. | org |
 | D-SCH-5 | No schema version stamp exists. Compatibility is CUE unification against the schema of the release a document requests (D-SCH-3, D-SCH-8); a removed field is reported by the loader as not a field of its kind, naming the nearest declared field (§11.2 rule 4), and `charly migrate` rewrites it through the owning kind's `migrate`. | org |
 | D-SCH-6 | Kind words, directives, and the field names of every body that can hold nodes are disjoint sets. | spec |
-| D-SCH-7 | Every path an author writes is a literal absolute path: it starts with `/` and contains no variable. The one exception is a mount's guest path (`#GuestPath`), which may instead start with `~/`: it is relative to the home of the box's user, which its `os` decides (`base_user`), so a candy composed on several operating systems names it once. | spec |
+| D-SCH-7 | Every path an author writes is absolute: it starts with `/`, or with a `${NAME}` whose value does. A path and a download URL may name `${NAME}`, which charly substitutes as it does in a step: a `var` of the candy, or a name charly supplies — `HOME`, `USER`, `UID` and `GID` of the venue's user, `ARCH` (`amd64`, `arm64` or `arm`) and `BUILD_ARCH` (as `uname -m` prints it) of its processor. Nothing is read from the environment charly runs in. A mount's guest path (`#GuestPath`) names no variable: it is absolute, or starts with `~/`, the home of the box's user, which its `os` decides (`base_user`), so a candy composed on several operating systems names it once. | spec |
 | D-SCH-8 | A plugin's CUE module is fetched by the digest core recorded for it when it fetched the plugin's release, verified against it, and composed offline (§10.3, D-LOAD-4); a version written in the module's own requirement file never selects it. | core |
+| D-SCH-9 | A candy's `parameter` is a bounded choice: its entry carries `one_of`, and its value selects content and is never text substituted into it. A pipeline's `parameter` is any text. | spec |
 
 ### 10.3 Composition at runtime
 
@@ -1051,6 +1052,7 @@ owner's tests.
 | D-VAL-23 | A node that declares `packaging` declares nothing else but its `description`: it holds the metadata of charly's own packages and installs nothing (D-CANDY-11). | release-package | `rules.cue` |
 | D-VAL-24 | The authored manifest string `'@github.com/<owner>/<name>:<tag>'` in an `import:` value for a GitHub repository or a `candy:` or `require:` pin parses to `{repo: <owner>/<name>, release: <tag>, digest: <the tag's verified tree digest>}`; a malformed string is rejected with an error naming it. | core | — |
 | D-VAL-25 | A word a document writes resolves to one release of its plugin: the project's own `plugin:` entry for the word's repository, or the one release the plugin closure reaches (D-PLUG-8); the error names the word, the plugin and both releases. | core | `rules.cue` |
+| D-VAL-26 | Every `${NAME}` in a path or a download URL is a `var` of its candy or a name charly supplies (D-SCH-7), and the path it gives is absolute. | candy | — |
 
 The other requirements that need the whole load are stated where their concept lives and checked
 by core: a name defined twice (§11.2 rule 2), an undeclared or unused plugin word (D-PLUG-4,
@@ -1469,7 +1471,7 @@ slow-start:
 | `step` | the candy's steps |
 | `on` | the entries its checks run on — boxes, `pod`, `vm` and created `kubernetes` nodes, or `host` — each realized as a check instance by `charly check run` (D-CHK-1) |
 | `require` | candies this one is built from, by reference: each a whole concern with its own packages, files, services, per-OS names and checks (D-CANDY-2) |
-| `need` | capabilities that MUST be set (§8); a `parameter` it needs is a bounded choice (D-SCH-7) |
+| `need` | capabilities that MUST be set (§8); a `parameter` it needs is a bounded choice (D-SCH-9) |
 | `use` | capabilities that CAN be set (§8); a `parameter` it uses is a bounded choice with a default |
 | `provide` | capabilities it sets (§8), among them `env` for its own content and the parameters of the candy it is `from:` |
 | `package` | the packages this candy installs itself, a list of names (`#PackageSet`): an OS package name, or a `<manager>:<locator>`; a manager package with config is written `{name, config}` (D-IR-6); on a plugin candy, the OS packages the plugin needs in order to run (D-CANDY-6) |
@@ -1477,7 +1479,7 @@ slow-start:
 | `file` | files by literal absolute path, one effect each |
 | `package_repo` | package repositories by name |
 | `path_append` | directories appended to `PATH` |
-| `var` | a candy's declared variables, `NAME` (an uppercase identifier) to value; a step's `${NAME}` is substituted from `var` ∪ the auto-exported set (§11), and the same map rides the candy's metadata so a check instance's runner can supply it |
+| `var` | a candy's declared variables, `NAME` (an uppercase identifier) to value; a `${NAME}` in a step, a path or a download URL is substituted from `var` ∪ the names charly supplies (D-SCH-7), and the same map rides the candy's metadata so a check instance's runner can supply it |
 | `service` | services by name |
 | `user` | users by name |
 | `mount` | mount points by name, each with its guest `path`, the `lease` mode a writer takes, whether this box writes it, and how its volume is filled (`pull`) (D-VOL-1) |
@@ -1665,6 +1667,7 @@ motd-shell:
         description: Shows the shell's purpose at login.
         file:
             /etc/motd: {content: "motd-shell: an Arch shell"}
+            ${HOME}/.hushlogin: {content: ""}
         step:
             - check: the banner is installed
               file: {path: /etc/motd, content: {contains: motd-shell}}
@@ -2997,9 +3000,18 @@ own; a log is neither. Records live in the state root (D-DEP-5), so they inherit
 
 ## 21. Secrets, trust, concurrency
 
+A secret travels one way. A node names it under `need:` or `use:`. Its value is kept in the
+configured backend, which the `secret` command manages, or in a host file that a `use:` entry names
+with `src`. When the deployment is realized, the type's `bind` delivers the value into the venue as
+an environment variable. Software that wants a file writes one from that variable when it starts.
+The secrets a plugin's own calls read are served to the plugin by `get secret`, and reach no venue
+(D-CAP-10).
+
 | ID | Requirement | Owner |
 |---|---|---|
-| D-SEC-1 | Secrets come only from the configured backend; they never enter the store, artifacts, labels, IR, state or output. | secret |
+| D-SEC-1 | A secret's value comes from the configured backend, or from the host file a `use:` entry names with `src`. It never enters the store, artifacts, labels, IR, state or output, nor a unit, manifest or script charly writes. | secret |
+| D-SEC-2 | A deployment's running software and the steps that run in its venue receive a bound secret as the environment variable its name gives: in upper case, each `-` written `_` (`openai-key` is `OPENAI_KEY`). No two capabilities of one deployment name the same variable. | secret |
+| D-SEC-3 | A secret is bound at realize (§8.3): no build step, artifact or box receives one. A secret under `need:` that has no value stops the deployment before anything is realized, naming it; one under `use:` stays unbound (D-CAP-1, D-CAP-3). | secret |
 | D-CONC-1 | Any number of sessions run concurrently; shared data is content-addressed or lock-guarded; races are fixed at their cause. | org |
 
 ## 22. Command line
