@@ -38,9 +38,10 @@
    batch is tagged by its one run, and a merge without a tag after its run finished is a finding.
 4. The org's stalled-merge detector comments on a pull request that is armed and not merging;
    the comment names the remedy, and the author's watcher wakes on it.
-5. In a repository that carries the `merge queue` ruleset, a PASS is followed by
-   `enqueuePullRequest`; the queue re-runs the required workflow on its own head (a `merge_group`
-   run). A queue entry is its own concurrency subject: the required workflow's group is
+5. In a repository that carries the `merge queue` ruleset, the armed request puts the PR in the
+   queue, which runs the required workflow on its own head (a `merge_group` run): the deterministic
+   checks on the merged tree, then `certify`, which calls no model and passes only when the latest
+   verdict is the gate's `PASS` for the head and the description. A queue entry is its own concurrency subject: the required workflow's group is
    `pr-validator-<repo>-<pull_request number || merge_group head_ref>`, because a `merge_group`
    run carries no pull request — without the fallback every entry in a repository shares the
    empty-number group, each entry's run cancels another's, and GitHub removes the cancelled entry
