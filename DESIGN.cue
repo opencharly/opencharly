@@ -1,4 +1,4 @@
-// DESIGN.cue — the schema of DESIGN.md (design/README.md), CUE v0.18.0. The single copy.
+// DESIGN.cue — the schema of DESIGN.md (design/checks.md), CUE v0.18.0. The single copy.
 //
 //   Part 1  authoring schema (DESIGN Part III)   validate: cue vet -d '#Document' DESIGN.cue charly.yml
 //   Part 2  the local document (DESIGN §20)      one #Document schema (§20)

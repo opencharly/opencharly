@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # design-examples.sh — validate every example of DESIGN.md and GRIEVANCES.md and every negative case against
-# DESIGN.cue with CUE v0.18.0 (design/README.md, D-PAT-4).
+# DESIGN.cue with CUE v0.18.0 (design/checks.md, D-PAT-4).
 #
 # Examples. Every ```yaml block in DESIGN.md and GRIEVANCES.md is preceded by a marker line:
 #   <!-- example: <id> -->               a complete document

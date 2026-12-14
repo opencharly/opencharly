@@ -9,7 +9,7 @@
 # runs on the actual push, from git.
 #
 # It runs ONE assertion: the umbrella's DESIGN gate (`bash scripts/design-check.sh`), the
-# controls of design/README.md A.1/A.2, for a push whose commits change one of the surfaces those
+# controls of design/checks.md A.1/A.2, for a push whose commits change one of the surfaces those
 # controls read. It runs here and not per commit because it takes minutes.
 #
 # The PR body is not judged here. A body is prose: what it must carry is stated in the
@@ -46,7 +46,7 @@ resolve_published_refs() {
 }
 
 # ── the DESIGN gate, decided by ITS change class ────────────────────────────────────
-# `bash scripts/design-check.sh` composes the six controls of design/README.md A.1/A.2, and this
+# `bash scripts/design-check.sh` composes the six controls of design/checks.md A.1/A.2, and this
 # leg runs them for a push that changes their inputs.
 #
 # It runs here and not in hooks/pre-commit because it reads the whole tree and takes minutes: a

@@ -1,4 +1,4 @@
-# design/parity.tsv — the parity ledger (design/README.md A.7). Current vocabulary, by design:
+# design/parity.tsv — the parity ledger (design/checks.md A.7). Current vocabulary, by design:
 # every provider word of every product plugin on origin/main, the subcommands whose disposition
 # differs from their group, and the runtime capabilities of the measured host documents, each
 # mapped to the mechanism (§1.1) and DESIGN home that absorbs it. Inventory: 2026-10-22.

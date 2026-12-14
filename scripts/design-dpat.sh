@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # design-dpat.sh — the schema-pattern gate over every pinned plugin CUE module.
 #
-# §10.1 states the patterns and design/README.md A.11 describes this gate. This script is the control
+# §10.1 states the patterns and design/checks.md A.11 describes this gate. This script is the control
 # for D-PAT-1 and D-PAT-2, over the half of each that the pinned CUE text decides:
 #
 #   D-PAT-1  no `close(` call, no field written `f?: _|_`, no open struct except the `#Opaque`
@@ -12,7 +12,7 @@
 #   D-PAT-2  one name, one home: a top-level definition is declared in exactly one pinned module,
 #            so no module restates a definition another module already owns (D-SCH-1, D-SCH-2).
 #
-# WHAT THE GATE DOES NOT DECIDE, and does not pretend to (design/README.md A.11 states the same split):
+# WHAT THE GATE DOES NOT DECIDE, and does not pretend to (design/checks.md A.11 states the same split):
 # D-PAT-2's OWNERSHIP half — whether the one home is the plugin that owns the word — needs the
 # word-to-owner registry the loader builds from each plugin's `describe`, which is Go, not the
 # pinned CUE text; its COMPOSITION half — that core derives the document schema from that registry
@@ -241,7 +241,7 @@ scan() {
 	# bare CUE `null` (the D-DEF-5 tri-state: `null` clears an inherited name). `#A & #B |
 	# "x"` is not it (the left side is a conjunction), and neither is `int | "auto"` (an inline
 	# constraint, which S2 forbids at the use site). Whether the definition is a SCALAR is not
-	# decidable from one line; design/README.md A.11 records that half.
+	# decidable from one line; design/checks.md A.11 records that half.
 	function reserved_word(pos,   l, r, named, word, start) {
 		named = "#[A-Za-z_][A-Za-z0-9_]*"
 		word = "(\"[^\" ]+\"|null)"
@@ -594,7 +594,7 @@ baseline_header() {
 # second pinned module). The tree carries violations of both — rewriting them is
 # opencharly/opencharly#945 — and a gate that is red on landing enforces nothing, so they are
 # recorded here as a census: the gate is green on this tree, and red on every new violation.
-# design/README.md A.11 states
+# design/checks.md A.11 states
 # which half of D-PAT-2, and that D-PAT-3, is NOT decidable from this text and why.
 #
 # A row is file, rule, symbol, count — the number of times that construct occurs in that file. A

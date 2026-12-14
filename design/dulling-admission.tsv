@@ -1,4 +1,4 @@
-# design/dulling-admission.tsv — the new-capability half of the ledger (design/README.md A.8). One row
+# design/dulling-admission.tsv — the new-capability half of the ledger (design/checks.md A.8). One row
 # per way a FUTURE capability can enter the system: what the path admits, what it admits today,
 # the requirement that governs the addition, whether it can be added without amending DESIGN.md,
 # a verdict, why, and the evidence. Same verdict vocabulary as design/dulling.tsv.

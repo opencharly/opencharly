@@ -42,7 +42,7 @@ plugin is, how the two talk, how plugins reach each other, how a plugin is built
 how capabilities wire plugins and nodes together. **Part II** is the schema foundation every
 plugin's words are written in. **Part III** is what authors write with the first-party words, and
 **Part IV** is the runtime, the command line and the repositories. What checks this document
-against its schema is described in [`design/README.md`](design/README.md).
+against its schema is described in [`design/checks.md`](design/checks.md).
 
 | ID | Law |
 |---|---|
@@ -1037,7 +1037,7 @@ Stages 1–5 execute no command and expand no variable; the only plugin code the
 ### 12.4 Rules the schema cannot express
 
 Everything else is enforced by `DESIGN.cue`. The rules below need the whole project, the registry
-or plugin data. The last column says where the design check (`design/README.md`) proves a rule on the
+or plugin data. The last column says where the design check (`design/checks.md`) proves a rule on the
 examples: `rules.cue`, or `—` when it needs what the examples do not carry, and it is proven by its
 owner's tests.
 

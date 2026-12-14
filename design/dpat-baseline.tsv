@@ -8,7 +8,7 @@
 # second pinned module). The tree carries violations of both — rewriting them is
 # opencharly/opencharly#945 — and a gate that is red on landing enforces nothing, so they are
 # recorded here as a census: the gate is green on this tree, and red on every new violation.
-# design/README.md A.11 states
+# design/checks.md A.11 states
 # which half of D-PAT-2, and that D-PAT-3, is NOT decidable from this text and why.
 #
 # A row is file, rule, symbol, count — the number of times that construct occurs in that file. A

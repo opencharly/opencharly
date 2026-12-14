@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # design-consistency.sh — check that DESIGN.md and DESIGN.cue say the same thing
-# (design/README.md). CUE v0.18.0 only; no other toolchain.
+# (design/checks.md). CUE v0.18.0 only; no other toolchain.
 #
 #   1 tables   every table under <!-- schema: <source>… [col=N] --> lists exactly the names of
 #              its sources, in both directions. A source is
@@ -481,8 +481,8 @@ g -n '' "$schema" | sed 's|//.*$||' > "$work/code"
 	g -no '^#[A-Za-z0-9]\+\(Body\|Only\|Type\|IO\|Entry\|Attr\|Reply\|Info\|Spec\):' "$schema" |
 		while IFS=: read -r ln name; do echo "FAIL DESIGN.cue:$ln: $name ends in a retired suffix; name it by its shape (D-NAME-4)"; done
 } > "$work/grammar"
-# every vocabulary table names its owner with @vocab, and the owner is core, registry, spec or a word (§3.1)
-sed 'y/_/-/' "$work/words" | cat - <(printf 'core\nregistry\nspec\nowner\n') | sort -u > "$work/vocabowners"
+# every vocabulary table names its owner with @vocab, and the owner is core, registry or a word (§3.1)
+sed 'y/_/-/' "$work/words" | cat - <(printf 'core\nregistry\n') | sort -u > "$work/vocabowners"
 g -o '^_[a-zA-Z]*Word: \[for w, _ in _[a-zA-Z]* {w}\]' "$schema" | sed 's/.* in \(_[a-zA-Z]*\) .*/\1/' | sort -u |
 	while read -r t; do
 		line="$(g -n "^$t: {.*@vocab(\|^$t: {" "$schema" | tail -1)"
@@ -491,7 +491,7 @@ g -o '^_[a-zA-Z]*Word: \[for w, _ in _[a-zA-Z]* {w}\]' "$schema" | sed 's/.* in 
 		ln="${line%%:*}"
 		if [[ -z "$blk" ]]; then echo "FAIL DESIGN.cue:$ln: the table $t names no @vocab owner (S3)"; continue; fi
 		owner="${blk#@vocab(}"; owner="${owner%)}"
-		grep -qxF "$owner" "$work/vocabowners" || echo "FAIL DESIGN.cue:$ln: @vocab($owner) of $t is not core, registry, spec or a word (§3.1)"
+		grep -qxF "$owner" "$work/vocabowners" || echo "FAIL DESIGN.cue:$ln: @vocab($owner) of $t is not core, registry or a word (§3.1)"
 	done >> "$work/grammar"
 # every schema word is snake_case: field names, tag-table keys and the word lists (D-NAME-2)
 {

@@ -79,7 +79,7 @@ doubt, or the work needs a feature the code lacks or DESIGN lacks.
 4. **A row with no governing requirement stops the pass.** Either the change is a row of a
    mechanism the design already has — find it and cite it — or it is redesigned. If neither
    works, DESIGN lacks the functionality: procedure step 10.
-5. **A capability enters by a path `design/dulling-admission.tsv` lists** (design/README.md A.8: one row
+5. **A capability enters by a path `design/dulling-admission.tsv` lists** (design/checks.md A.8: one row
    per path — a kind, a verb, an operation, a driver row, a capability type, a stage). The map
    cites that path's row and its `guideline` D-id; a new instance of a listed path (a second
    hypervisor, `a new driver row`, D-DRV-1) edits no ledger and needs no sign-off. A path the
@@ -113,7 +113,7 @@ doubt, or the work needs a feature the code lacks or DESIGN lacks.
 10. **Functionality the work needs and DESIGN lacks** becomes an amendment, before any code:
     1. Name the mechanism (§1.1) it extends and the patterns it builds on; shape it for every
        instance it will serve, not the one at hand, and judge it by P1–P4 (step 2).
-    2. Make it its own cutover in design/README.md A.6's order (an RFC first when the call is contested) —
+    2. Make it its own cutover in design/checks.md A.6's order (an RFC first when the call is contested) —
        `DESIGN.cue`, examples and negatives, prose, a `design/dulling-admission.tsv` row for a new
        entry path, the design check — its plan conformance block `Design change — <reason>`.
     3. Ask the keeper for the approval at once (`/charly-internals:coordination`, the keeper's approval)

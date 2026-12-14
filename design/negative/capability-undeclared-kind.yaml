@@ -1,0 +1,11 @@
+# rule: D-VAL-16
+# expect: writes the word env, but plugin: declares no opencharly/plugin-env
+plugin:
+    plugin-harness: {repo: opencharly/plugin-harness, release: v2026.276.1100, digest: "sha256:1b7c00d1e2f3a4b5c6d7e8f9a0b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e6f7a8b9"}
+
+agent-cli:
+    harness:
+        description: A harness that needs a variable without declaring the plugin of env.
+        argv: [agent]
+        need:
+            env: {API_KEY: {}}

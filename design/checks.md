@@ -145,8 +145,8 @@ Each check below names, on failure, the file, the line, and both disagreeing sid
    the derivation forms of D-PAT-5, and no word is written beside a word union
    (`or(_xWord) | "w"`); every default word of a word union is a row of its table; no inline enum has
    three or more words (S3); no `@go(` attribute appears (D-LAW-9); no definition ends in a retired
-   suffix (D-NAME-4); every vocabulary table names an `@vocab` owner that is `core`, `registry`,
-   `spec` or a word (§3.1); every field name, tag-table key and word is snake_case (D-NAME-2); no
+   suffix (D-NAME-4); every vocabulary table names an `@vocab` owner that is `core`, `registry`
+   or a word (§3.1); every field name, tag-table key and word is snake_case (D-NAME-2); no
    inline struct declares a named field besides its S4 tag, at any depth (S1, C1); and no row of a
    typed row table writes an inline struct with fields into a shape slot (S11).
 

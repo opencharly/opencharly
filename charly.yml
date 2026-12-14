@@ -852,7 +852,7 @@ verify:
         context: [runtime]
 
 # -----------------------------------------------------------------------------
-# design-check — the DESIGN gate (design/README.md A.1/A.2) as ONE command.
+# design-check — the DESIGN gate (design/checks.md A.1/A.2) as ONE command.
 #
 # hooks/pre-push is its caller, decided by the change class in scripts/design-gate-inputs.sh and
 # asserted by scripts/check-design-gate.mjs; this task is the same control through the umbrella's own
@@ -860,12 +860,12 @@ verify:
 # evidence.
 #
 # The step delegates and adds no logic (C4): scripts/design-check.sh owns the set and its order, and
-# design/README.md A.2 is where that set is documented. The ceiling is declared because the gate runs
+# design/checks.md A.2 is where that set is documented. The ceiling is declared because the gate runs
 # far above the runner's 90s per-attempt floor.
 # -----------------------------------------------------------------------------
 design-check:
   task:
-    description: Run the DESIGN gate — the controls of design/README.md A.1/A.2 (the CUE toolchain, DESIGN.md↔DESIGN.cue, the examples and their negatives, the capability ledger, every citation into a pinned module resolved at its pin, and the schema patterns of every pinned plugin module) — the same command hooks/pre-push runs by change class
+    description: Run the DESIGN gate — the controls of design/checks.md A.1/A.2 (the CUE toolchain, DESIGN.md↔DESIGN.cue, the examples and their negatives, the capability ledger, every citation into a pinned module resolved at its pin, and the schema patterns of every pinned plugin module) — the same command hooks/pre-push runs by change class
     dir: .
     plan:
       - check: the design controls pass on THIS tree

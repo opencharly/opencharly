@@ -160,11 +160,11 @@ _written: [
 	for n, l in _stepList for i, e in l for k, _ in e.value if _verbSet[k] != _|_ {{word: k, at: "\(n).step.\(i)"}},
 	for h in _holders for f, m in h.value if f == "need" || f == "use" || f == "provide" for t, _ in m if !list.Contains(_roleWord, t) {{word: t, at: "\(h.at).\(f).\(t)"}},
 ]
-// every body that says what it needs: the candies, the top-level kind bodies and the inner ones
+// every body that says what it needs: the candies, and every kind body, top-level or inner
 _holders: [
 	for c in _candies {c},
-	for n, v in _node for k, b in v if _deploymentKind[k] != _|_ {{at: n, value: b}},
-	for x in _inner if x.key != _|_ if _deploymentKind[x.key] != _|_ for k, b in x.value if k == x.key {{at: x.at, value: b}},
+	for n, v in _node for k, b in v if #KindAlt[k] != _|_ {{at: n, value: b}},
+	for x in _inner if x.key != _|_ for k, b in x.value if k == x.key {{at: x.at, value: b}},
 ]
 _writtenWord: {for w in _written {(w.word): true}}
 _unowned: {
