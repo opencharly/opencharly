@@ -4,7 +4,7 @@ Every tool here exists because something in ordinary DevOps practice is worse th
 This document names six of those things, states the status quo without strawmanning it, and shows
 what OpenCharly does instead — with the mechanism, not the marketing.
 
-[The vision](VISION.md) says where the project is going. This says what it is running away from.
+The vision says where the project is going.[^vision] This says what it is running away from.
 
 The first grievance comes first because every later answer is written in its terms: what a **word**
 is, who serves it, and the one **IR** that everything compiles to. From the second grievance on, the
@@ -14,11 +14,11 @@ each section. Every candy that project uses comes from an imported repository,
 a real repository at a real release. A line marked `# new in §N` is the part that section adds and
 explains; everything else was explained before.
 
-The examples are written in the grammar
-[DESIGN.md](https://github.com/opencharly/opencharly/blob/main/DESIGN.md) defines: the target
-architecture, not every part of it implemented yet. The repositories they import write the same
-candies in the schema today's charly reads. Each example is a complete `charly.yml` on its own,
-written in plain block YAML, and the design check validates every one of them against DESIGN.cue.
+The examples are written in the grammar of charly's architecture: the target architecture, not
+every part of it implemented yet.[^design] The repositories they import write the same candies in
+the schema today's charly reads. Each example is a complete `charly.yml` on its own, written in
+plain block YAML, and charly's design check validates every one of them against the
+architecture's schema.
 
 ---
 
@@ -49,9 +49,9 @@ of structural words: the **directives** `import:` and `plugin:`, and the shape o
 §6 introduces (`check:`, `retry:`, and matchers such as `contains:`). Everything else is a
 plugin's.
 
-A project says which plugins it uses in `plugin:`, by repository, release and digest, the same way it
-imports anything else. A word that no declared plugin serves is an error at the line it is written
-on. So what a project can say is exactly the sum of the plugins it declares: a new concept is a new
+A project says which plugins it uses in `plugin:`, by repository and release, with a digest when it
+wants one pinned, the same way it imports anything else. A word that no declared plugin serves is
+an error at the line it is written on. So what a project can say is exactly the sum of the plugins it declares: a new concept is a new
 plugin, not a new release of charly.
 
 The smallest unit of content is a **candy**: one concern, with its packages, files, services and
@@ -703,6 +703,14 @@ worst day costs a rebuild, so it can be handed over in full, to a colleague or t
 because the description carries its own proof, what one person learned about building it is
 something anyone can run, not a habit in one head.
 
-For where that leads, see [the vision](VISION.md). For how it works, see
-[DESIGN.md](https://github.com/opencharly/opencharly/blob/main/DESIGN.md), the
-[skills index](https://github.com/opencharly/marketplace) or [opencharly.ai](https://opencharly.ai).
+Where that leads is the vision's to say;[^vision] how it works is the architecture's,[^design]
+the skills'[^skills] and the site's, [opencharly.ai](https://opencharly.ai).
+
+## Notes
+
+This page stands on its own. These notes point to where charly says more.
+
+[^vision]: The vision, <https://github.com/opencharly/opencharly/blob/main/VISION.md>.
+[^design]: The architecture, its schema and its check,
+    <https://github.com/opencharly/opencharly/blob/main/DESIGN.md>.
+[^skills]: The skill corpus, <https://github.com/opencharly/marketplace>.
