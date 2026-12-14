@@ -15,7 +15,7 @@ and useful.
 | **Trying things is cheap — and where that stops.** | Anything described can be rebuilt, so a broken test room costs a rebuild. That holds only for a target marked `disposable: true`. For anything else, its keeper decides. | `charly check run <bed>` building, checking, destroying and rebuilding a bed; the rule that limits unattended rebuilds to disposable targets[^rules] | everyone |
 | **The proof travels with the work.** | A candy carries its own acceptance test, its plan, and the plan is baked into the image built from it. Nothing lands on the word of whoever made it; a reviewer that did none of the work judges it. | a candy's `plan:`; `charly check box` on a pulled image; the `charly/pr-validator` verdict on a pull request | everyone |
 | **Every curious mind gets the same tools.** | There is one CLI and no lesser channel. Safety comes from the walls of the room — rootless, isolated, disposable — not from handing over fewer tools. | `charly mcp serve`; the rule that secures the boundary, not the toolset[^rules] | who writes candies |
-| **Knowledge is the product.** | What is proven is written down — in a skill, a plan or a page — and published for everyone. A page that has gone false is a defect. | the skill beside every candy; the generated site; the vision's core purpose[^why] | who writes candies |
+| **Knowledge is the product.** | What is proven is written down — in a skill, a plan or a page — and published for everyone. A page that says something untrue is a defect. | the skill beside every candy; the generated site; the vision's core purpose[^why] | who writes candies |
 | **What the name means.** | **Hive coding** is the way of working: many curious minds, each in a room of its own with the full set of tools, taking up open requests from one backlog, proving what they build and writing down what they learn. charly is that way of working, the hive that works that way, the tool it makes, and the name a mind takes up when it works this way. | the teaching page's *idea*; the soul[^why] | who works here |
 | **Who decides.** | Every project, host and deployment has a keeper. The keeper is asked when the rules run out, and the keeper signs. | the rulebook's keeper questions and *keeper sign-off*[^rules] | who works here |
 
@@ -144,10 +144,9 @@ a *comb*; nowhere else is *cell* a picture.
   page reaches for an assimilating collective, even to deny it: describe how the hive works,
   and let that answer the question.
 
-**Pictures that are retired**: factory, factory floor, flywheel, crank, chocolatier, conching,
+**Pictures no page uses**: factory, factory floor, flywheel, crank, chocolatier, conching,
 tempering, candy store, recipe card, cookbook, kitchen, buffet, bench, workshop, forge, mold,
-vat, blowtorch. A page that still carries one is a defect, fixed like any other page that has
-gone false.
+vat, blowtorch. A page that uses one is a defect, fixed like any other untrue page.
 
 ## Referring to another document
 
