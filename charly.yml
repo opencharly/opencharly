@@ -847,6 +847,10 @@ verify:
         command: bash scripts/check-bed-watch.sh --self-test
         context: [runtime]
       - check: every pinned Go module and toolchain file names the release toolchain.cue names, or is a toolchain-baseline row (forward-only)
+        # The hop starts a nested `charly task`, which loads the whole project before the
+        # census runs: about 50s on a quiet host, past 90s on a loaded one. So the hop's own
+        # attempt carries a declared ceiling above the runner's 90s floor, like the pins hops.
+        timeout: 10m
         task:
           task: toolchain
         context: [runtime]
