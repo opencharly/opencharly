@@ -1024,8 +1024,8 @@ try {
   const filedQuiet = node("Issue", 42, { body: "## Problem statement\nx\n\nFrom: slug-x\nHarness: OpenCode" });
   // An ASK to the session before the last 60 comments of a long thread is still owed.
   const longAsked = node("Issue", 46, { comments: [cm(47, msg("ASK", "peer", { to: ["slug-x"], body: "which tag?" }), iso(600)), ...Array.from({ length: 70 }, (_, i) => cm(2000 + i, `note ${i}`, iso(300)))] });
-  // Posting on a thread is not having work there: watched is only what is in flight — an
-  // ASK the session sent and still awaits, never one already answered or a bare RCA.
+  // Every open thread the session sent a message on is watched until it closes — a bare RCA, an
+  // answered ASK and an unanswered one alike.
   const postedOnly = node("Issue", 43, { comments: [cm(43, msg("RCA", "slug-x", { session: "ses_x" }))] });
   const awaitingPeer = node("Issue", 44, { comments: [cm(44, msg("ASK", "slug-x", { session: "ses_x", to: ["peer"], body: "does #487 touch propose_basis?" }), iso(60))] });
   const answeredMine = node("Issue", 45, { comments: [cm(45, msg("ASK", "slug-x", { session: "ses_x", to: ["peer"], body: "which leg first?" }), iso(120)), cm(46, msg("ANSWER", "peer", { to: ["slug-x"], body: "the producer" }), iso(60))] });
@@ -1053,10 +1053,10 @@ try {
   expect(!/^DUE  DONE +acme\/widget#38/m.test(r.out), "a landed issue carrying the session's DONE owes none, whatever the path state rules of the messages before it");
   expect(/^OWNED  acme\/widget#40  owed/m.test(r.out) && /^DUE  ASK +acme\/widget#40/m.test(r.out), "an ASK to the session on an issue it filed is watched and due, with no comment of its own on the thread");
   expect(/^OWNED  acme\/widget#41  owed/m.test(r.out) && /^DUE  ASK +acme\/widget#41/m.test(r.out), "an ASK addressed To: the session is watched and due on a thread it never posted on");
-  expect(!/acme\/widget#42/.test(r.out), "an issue the session only filed, with nothing addressed to it, is not watched: nothing is in flight there");
-  expect(!/acme\/widget#43/.test(r.out), "a thread the session only posted on is not watched: posting is not work in flight");
+  expect(/^OWNED  acme\/widget#42  posted /m.test(r.out), "an open issue the session filed is watched until it closes, with nothing addressed to it");
+  expect(/^OWNED  acme\/widget#43  posted /m.test(r.out), "an open thread the session posted a message on is watched until it closes");
   expect(/^OWNED  acme\/widget#44  awaited/m.test(r.out), "a thread where the session's ASK is unanswered is watched: it awaits the answer");
-  expect(!/acme\/widget#45/.test(r.out), "a thread whose ASK was answered is not watched");
+  expect(/^OWNED  acme\/widget#45  posted /m.test(r.out), "a thread whose ASK was answered stays watched while it is open");
   expect(/^DUE  ASK +acme\/widget#46/m.test(r.out), "due reads a searched thread whole: an ASK before its last 60 comments is still due");
   expect(!/^DUE  BRANCH +acme\/widget#35/m.test(r.out), "due owes no deletion of a merged PR's branch name that now heads an open PR (deleting it would close #36)");
   expect(!/^DUE  BRANCH +acme\/widget#37/m.test(r.out), "due owes no deletion of a branch that took commits after its PR merged (deleting it would lose them)");
