@@ -113,7 +113,12 @@ Each check below names, on failure, the file, the line, and both disagreeing sid
 3. **Rules.** Every `// D-…` tag in `DESIGN.cue` names a requirement of `DESIGN.md` and has a
    negative case. Every negative case names a tag or a §12.4 rule. The rules `rules.cue` emits are
    exactly the §12.4 rules whose "Design check" column says `rules.cue`; each has a negative case,
-   and every owner a §12.4 rule names is `core` or the plugin of a word (§3.1). The check proves traceability — a tag, a case and an expected error that belong
+   and every owner a §12.4 rule names, every requirement row's `Owner` cell and every example marker's
+   `owner=` is one owner word — `org`, `core`, `spec`, `sdk` or the plugin of a word (D-REPO-4); a
+   requirement row in a table without an `Owner` column fails. The leg runs its own arms on every
+   run: four mutated copies of DESIGN.md — an owner that is no owner word, an example marker without
+   `owner=`, a §12.4 owner in the `plugin-` spelling, a table without an `Owner` column — must each
+   fail for its own reason, or the check fails. The check proves traceability — a tag, a case and an expected error that belong
    together — not that the tagged line is the whole enforcement; that is what review of the tag
    and the case's expected text is for.
 4. **Identifiers.** Requirement IDs are unique and rise per area in order of appearance; a
