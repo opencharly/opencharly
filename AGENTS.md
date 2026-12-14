@@ -421,13 +421,13 @@ chain, a layer at a time: **DESIGN** (`DESIGN.md`, `DESIGN.cue`, `design/`, keep
 plugins** (a plugin core welds lands before core adopts it) → the **`charly migrate` row** →
 **authored content** → the **umbrella's pins**. A change starts at the highest layer it touches,
 and a layer moves only after the layer above it merged and was tagged.
-- **A release is its CalVer tag, and nothing is backward-compatible.** `tag-on-merge` tags every
+- **A release is its CalVer tag, and no release carries a compatibility path.** `tag-on-merge` tags every
   merge; a consumer adopts a producer only by a tag, never a branch or a PR head. A spec or API
   change is a breaking hard cutover in the producer's next tag, and every consumer adapts to it
   in the change that adopts that tag. No compatibility path exists — no deprecated alias, shim,
-  dual field, second import path, version switch or negotiation, and no older contract kept
-  working. A consumer that has not adopted a tag yet is work still to do, never a choice to stay
-  (a pin is never held: *Forward-only toolchains and dependencies*).
+  dual field, second import path, version switch or negotiation. A consumer a change touches adopts
+  its producers' newest tags in that change; a consumer no change touches keeps working on its own
+  pins, and no release breaks a released plugin there (D-PLUG-9).
 - **A DESIGN change reaches existing code** in this order: the amendment merges first (C3); a
   feature the work needs is implemented down the chain at once; any other code takes DESIGN's form
   when a change touches it (C3: every edited line); code nothing touches is filed design debt and
@@ -671,13 +671,12 @@ any other. **Done when:** `charly task toolchain` passes and `scripts/toolchain-
 drift a wave still carries, only shrank. A pin left behind is the next failure: a linter older than
 its Go, or a library its upstream does not patch. *Detail:* `/charly-internals:umbrella`.
 
-**A pin is never held.** No pin — a gitlink, a repository reference, a module requirement or a
+**A pin is never held.** No pin a change touches — a gitlink, a repository reference, a module requirement or a
 workflow ref — stays below, or moves below, its producer's newest release or declared branch tip
 because a gate or anything else fails there. The failure is a C1 finding, and there is one action:
 RCA it, spike the fix (C2), fix it completely at its owner and upstream it; the pin advances with
 the fix. A change that meets the failure waits for that fix: it never leaves the pin out, lowers it
-or exempts it to go green. A producer that releases after the change's head commit was made is not
-a held pin.
+or exempts it to go green.
 
 ### Schema Driven Design (SDD)
 
