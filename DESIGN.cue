@@ -1385,7 +1385,8 @@ _detailCodeWord: [for w, _ in _detailCode {w}]
 }
 _venueWord: [for w, _ in #VenueAlt {w}]
 #VenueContainer: {driver!: or(_subsystemDriver.pod), name!: #Text, namespace: *"default" | #Label, isolation?: or(_isolationWord)}
-#VenueSsh:       {host!: #Hostname, port: *22 | #Port, user?: #Name, #SecretFields...}
+#VenueSsh:       {host!: #Hostname, port: *22 | #Port, user?: #Name, option?: {[#SshOption]: #Text}, #SecretFields...} // D-VENUE-4
+#SshOption:      =~"^[A-Z][A-Za-z0-9]*$" // an ssh client option keyword (ssh_config(5)), passed as `-o <option>=<value>`
 #VenueKvm:       {address!: #Address, #SecretFields...}
 #VenueKube:      {context!: #Text, namespace: *"default" | #Label}
 #VenueFields: {via?: #VenueOutput, access!: [...or(_accessWord)] & list.UniqueItems()}

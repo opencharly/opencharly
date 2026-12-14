@@ -2609,7 +2609,8 @@ browser-venue:
 
 Every venue is one alternative of `#VenueAlt`: `container`, `ssh`, `shell`, `kvm` and `kube`.
 `connect:` writes one; a kind's `venue` method returns it resolved, with `via` (the venue it is reached
-through) and `access` — what it serves, read from its driver row. Every interaction with a deployment
+through) and `access` — what it serves, read from its driver row. An `ssh` venue carries its client
+options as `option`, keyword to value (`option: {StrictHostKeyChecking: accept-new}`). Every interaction with a deployment
 is one access: `exec` (a shell, a command, a step), `copy`, `log`, `console`, `display` (a screen over
 VNC or SPICE, its keys and its pointer), `forward` (a port) and `power`. The deployment commands of
 §22 are these accesses, for every kind and every driver alike.
@@ -2619,6 +2620,7 @@ VNC or SPICE, its keys and its pointer), `forward` (a port) and `power`. The dep
 | D-VENUE-1 | An interaction with a deployment is one access of its venue, reached through the one deployment command set (§22) and `exec`; no kind, driver or application has an interaction path of its own. | core |
 | D-VENUE-2 | A venue declares the accesses it serves (`#VenueFields`). An access it lacks — a microVM venue serves no `exec` — is refused naming the venue, never emulated, and a step that needs it is a load error (D-VAL-12). | core |
 | D-VENUE-3 | The `script` venue serves `exec` and `copy` by **recording** them, in order, into one POSIX shell script instead of performing them; nothing it records runs where the command runs. No kind lists it under `connect:`: a command run with `--emit` (D-CLI-6) makes it the root parent venue of the deployments it realizes, so every kind and driver renders through its own `realize`. A read that `realize` needs becomes a guarded shell conditional (D-IR-2), and a read with no guarded form fails the emit, naming the step. The script uses the driver D-DRV-1 selects and needs on its target only that driver row's `tool` and the `os`'s package manager, never charly. A publication entry with `auto` (D-PUB-3) fails the emit, naming the entry: a script runs without charly and records nothing, so it cannot lease a port that stays stable and recorded in state; a literal host port emits as written, and so does a port derived from the deployment's identity: it is computed at emit time, and the script states the `port_range` it was derived from, since that range is the emitting host's (D-PUB-3). | core |
+| D-VENUE-4 | An `ssh` venue's `option` entries are ssh client options, each an ssh_config keyword and its value, passed as `-o <keyword>=<value>`. A venue carries no raw argument list: every other connection detail is a field of its arm. | core |
 
 ### 17.8 Volumes and mounts
 
