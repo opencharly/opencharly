@@ -124,7 +124,7 @@ table, nor in any schema, code or CLI word, in the singular or the plural. A reg
 | **origin** | how a source starts: `oci`, `disk`, `iso` or `bootstrap` | — |
 | **os** | an `os:` node: an operating system's family, version, package manager, inits and boot content | distro |
 | **artifact** | the built form of a box: an **image** (OCI) or a **disk** | — |
-| **form** | which artifact a deployment needs: image for `pod` and Kubernetes workloads; for `vm`, the form its hypervisor boots — a disk, a root drive with the `os` kernel, or an image (§14.2) | — |
+| **form** | which artifact a deployment needs: image for `pod` and Kubernetes workloads; for `vm`, the form its hypervisor boots — a disk or an image (§14.2) | — |
 | **volume** | a `volume` node: a named store of bytes with its own lifecycle, which deployments mount (§17.8) | — |
 | **mount** | a deployment's use of a volume at a guest path; a candy declares a **mount point** (§17.8) | — |
 | **instance** | a deployment `from:` another deployment (D-DEP-9) | — |
@@ -1104,15 +1104,14 @@ source owns every conversion.
 | a capture of a vm deployment | as `disk` | the captured disk |
 
 A hypervisor driver (§17.6) decides how the disk form boots: `libvirt` and `qemu` boot the disk with
-its bootloader, `firecracker` boots a root drive beside the kernel the `os` provides in its `boot`
-content, and `krun` boots the image form itself, so a `vm` on `krun` consumes an image. The form a
+its bootloader, and `krun` boots the image form itself, so a `vm` on `krun` consumes an image. The form a
 deployment needs is therefore a property of its driver row, never of its document.
 
 | ID | Requirement | Owner |
 |---|---|---|
 | D-FORM-1 | A box is realizable in every form the `os` at the end of its `from:` chain can produce; an `os` that lacks the boot content or root-filesystem export for a form produces only the other (D-VAL-6). | box |
 | D-FORM-2 | Every artifact is content-addressed by the digests of its start artifact and its IR (D-LAW-7). | box |
-| D-FORM-3 | The form a deployment consumes is the one its driver row declares (D-DRV-3): a disk, a root drive with the `os` kernel, or an image. A box is never written per driver. | core |
+| D-FORM-3 | The form a deployment consumes is the one its driver row declares (D-DRV-3): a disk or an image. A box is never written per driver. | core |
 
 ### 14.3 Realizing: one function
 
@@ -1758,7 +1757,7 @@ systemd:
 | `version` | the OS version, e.g. `"43"` |
 | `package_manager` | the OS package manager |
 | `init` | the `init` node of each role (`_initRole`): `container` runs services in a `pod`, `system` in a `vm` or on a host |
-| `boot` | the disk form's boot: its `firmware` (default `uefi`), and the kernel, initrd and command line a microVM hypervisor boots beside a root drive (§14.2) |
+| `boot` | the disk form's boot: its `firmware` (default `uefi`) |
 | `inherit` | the `os` words whose vocabulary this one extends |
 | `inherit_package` | the packages every build of this os gets |
 | `bootstrap` | how a root filesystem of this os is made: the `install` command, the `package` it installs, and the `cache_mount` kept between runs |
@@ -2465,7 +2464,6 @@ takes, the lease mode each grant it makes imposes, and its tool.
 | `libvirt` | `vm` | the default |
 | `qemu` | `vm` | |
 | `krun` | `vm` | |
-| `firecracker` | `vm` | |
 | `kind` | `kubernetes` | the default |
 | `k3s` | `kubernetes` | |
 | `pi` | `agent` | the default |
@@ -2480,7 +2478,7 @@ plugin:
     volume: {repo: opencharly/plugin-volume, release: v2026.276.1100}
 driver:
     pod: containerd
-    vm: firecracker
+    vm: qemu
     kubernetes: k3s
     secret: gpg
 resource:

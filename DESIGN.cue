@@ -276,7 +276,6 @@ _driver: {
 	libvirt:        {subsystem: "vm", tool: "virsh", form: ["disk"], access: ["exec", "copy", "log", "console", "display", "forward", "power"], capture: ["filesystem", "process"], grant: {gpu: "exclusive", device: "exclusive"}}
 	qemu:           {subsystem: "vm", form: ["disk"], access: ["exec", "copy", "log", "console", "display", "forward", "power"], capture: ["filesystem"], grant: {gpu: "exclusive", device: "exclusive"}}
 	krun:           {subsystem: "vm", form: ["image"], access: ["copy", "log", "console", "forward"], capture: ["filesystem"], grant: {gpu: "shared"}}
-	firecracker:    {subsystem: "vm", form: ["disk"], access: ["exec", "copy", "log", "console", "forward", "power"], capture: ["filesystem", "process"]}
 	kind:           {subsystem: "kubernetes", tool: "kind"}
 	k3s:            {subsystem: "kubernetes", tool: "k3s"}
 	pi:             {subsystem: "agent", tool: "pi", form: ["image"], access: ["exec", "console"]}
@@ -913,9 +912,8 @@ _imageTypeWord: [for w, _ in _imageType {w}]
 #OsDiskLayout:   {efi?: #AbsPath, root?: #AbsPath, swap?: #AbsPath} // the partitions an installer writes
 #OsInstaller:    {answer?: #AbsPath, volume?: #Name} // the answer file an unattended install reads, and the volume it is served on
 #OsInit: {for r, _ in _initRole {(r)!: #Ref @ref(init)}}
-// The boot content of the disk form: the firmware it boots under, and the kernel a microVM
-// hypervisor boots beside a root drive (§14.2).
-#Boot: {firmware: *"uefi" | or(_firmwareWord), kernel?: #AbsPath, initrd?: #AbsPath, command_line?: #Text}
+// The boot content of the disk form: the firmware it boots under (§14.2).
+#Boot: {firmware: *"uefi" | or(_firmwareWord)}
 // Vocabulary data (D-KIND-2). One renderer per unit format serves every init.
 #Init: {
 	description!: #Text
