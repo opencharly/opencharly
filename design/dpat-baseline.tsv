@@ -3,12 +3,12 @@
 # `scripts/design-dpat.sh` checks every pinned plugin CUE module against the §10.1 patterns and
 # fails on each violation. It judges the half of each requirement that the pinned CUE text decides:
 # D-PAT-1's never-table (`close(`, `f?: _|_`, an open struct that is not #Opaque, a #Opaque use with
-# no `// S10`), D-PAT-2's one-name-one-home (a top-level definition declared in a second pinned
-# module), and D-PAT-3's no-union-written-out (a `|` disjunction outside `or(...)`, other than the
-# two-value literal default or a named scalar with one reserved word). The tree carries violations of all three today — the §10.1 rewrite is
+# no `// S10`, a `|` disjunction outside `or(...)` other than the two-value literal default or a named
+# scalar with one reserved word) and D-PAT-2's one-name-one-home (a top-level definition declared in a
+# second pinned module). The tree carries violations of all three today — the §10.1 rewrite is
 # TODO.md 2.16 — and a gate that is red on landing enforces nothing, so they are recorded here as a
 # census: the gate is green on this tree, and red on every new violation. design/README.md A.11 states
-# which half of D-PAT-2 and D-PAT-3 is NOT decidable from this text and why.
+# which half of D-PAT-2, and that D-PAT-3, is NOT decidable from this text and why.
 #
 # A row is file, rule, symbol, count — the number of times that construct occurs in that file. A
 # construct's symbol is its line's code with comments and strings removed and whitespace collapsed,

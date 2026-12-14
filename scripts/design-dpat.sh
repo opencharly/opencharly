@@ -6,20 +6,19 @@
 # the pinned CUE text decides:
 #
 #   D-PAT-1  no `close(` call, no field written `f?: _|_`, no open struct except the `#Opaque`
-#            definition, and every use of `#Opaque` marks itself `// S10`.
+#            definition, every use of `#Opaque` marks itself `// S10`, and no union is written out
+#            alternative by alternative: a `|` disjunction outside an `or(...)` is a violation, except
+#            the two-value literal default S3 permits and the named scalar with one reserved word S2
+#            permits (`#Port | "auto"`).
 #   D-PAT-2  one name, one home: a top-level definition is declared in exactly one pinned module,
 #            so no module restates a definition another module already owns (D-SCH-1, D-SCH-2).
-#   D-PAT-3  no union is written out alternative by alternative: a `|` disjunction outside an
-#            `or(...)` is a violation, except the two-value literal default S3 permits and the
-#            named scalar with one reserved word S2 permits (`#Port | "auto"`).
 #
 # WHAT THE GATE DOES NOT DECIDE, and does not pretend to (design/README.md A.11 states the same split):
 # D-PAT-2's OWNERSHIP half — whether the one home is the plugin that owns the word — needs the
 # word-to-owner registry the loader builds from each plugin's `describe`, which is Go, not the
 # pinned CUE text; its COMPOSITION half — that core derives the document schema from that registry
-# (§10.3) — is the loader's runtime behaviour. D-PAT-3's DERIVATION half — whether an `or(...)`
-# ranges over the registry's own table rather than a local list — and its S5 half — whether a
-# collection with identities is a map — are the same kind of runtime and design fact. So this
+# (§10.3) — is the loader's runtime behaviour. D-PAT-3 — whether a choice is a key the author writes
+# and whether a collection with identities is a map — is a design fact no line of text decides. So this
 # control judges the FORM, and the design prose names the rest.
 #
 # WHAT IT READS. The tree's own pin set, from the INDEX (`git ls-files --stage`), so the schema
@@ -59,7 +58,7 @@
 #   opaque   a `#Opaque` use whose line does not mark itself `// S10`
 #   dup      a top-level definition name declared in a second pinned module (D-PAT-2)
 #   union    a `|` disjunction outside `or(...)`, other than a two-value literal default or a
-#            named scalar with one reserved word (D-PAT-3)
+#            named scalar with one reserved word (D-PAT-1)
 #
 # Comments and string literals are removed before a line is judged, so a schema that MENTIONS
 # `close()` in prose is not a violation. Usage:
@@ -105,7 +104,7 @@ rule_text() {
 	open) printf '%s' 'an open struct that is not the #Opaque definition — declare the shape as a closed definition; only #Opaque is open (§10.1 S10)' ;;
 	opaque) printf '%s' 'a #Opaque use with no // S10 marker — mark the line, or type the field (D-KIND-5)' ;;
 	dup) printf '%s' 'a definition name with a second home — one name is one S1 definition in its owning module; import the one definition instead of restating it (D-PAT-2, D-SCH-1, D-SCH-2)' ;;
-	union) printf '%s' 'a union written out alternative by alternative — derive it from one tag table (S4) or one vocabulary table (S3); only a two-value literal default (S3) and a named scalar with one reserved word (S2) are written inline (D-PAT-3)' ;;
+	union) printf '%s' 'a union written out alternative by alternative — derive it from one tag table (S4) or one vocabulary table (S3); only a two-value literal default (S3) and a named scalar with one reserved word (S2) are written inline (D-PAT-1)' ;;
 	*) printf 'an unknown rule %s' "$1" ;;
 	esac
 }
@@ -591,12 +590,12 @@ baseline_header() {
 # `scripts/design-dpat.sh` checks every pinned plugin CUE module against the §10.1 patterns and
 # fails on each violation. It judges the half of each requirement that the pinned CUE text decides:
 # D-PAT-1's never-table (`close(`, `f?: _|_`, an open struct that is not #Opaque, a #Opaque use with
-# no `// S10`), D-PAT-2's one-name-one-home (a top-level definition declared in a second pinned
-# module), and D-PAT-3's no-union-written-out (a `|` disjunction outside `or(...)`, other than the
-# two-value literal default or a named scalar with one reserved word). The tree carries violations of all three today — the §10.1 rewrite is
+# no `// S10`, a `|` disjunction outside `or(...)` other than the two-value literal default or a named
+# scalar with one reserved word) and D-PAT-2's one-name-one-home (a top-level definition declared in a
+# second pinned module). The tree carries violations of all three today — the §10.1 rewrite is
 # D-PAT-1..4 — and a gate that is red on landing enforces nothing, so they are recorded here as a
 # census: the gate is green on this tree, and red on every new violation. design/README.md A.11 states
-# which half of D-PAT-2 and D-PAT-3 is NOT decidable from this text and why.
+# which half of D-PAT-2, and that D-PAT-3, is NOT decidable from this text and why.
 #
 # A row is file, rule, symbol, count — the number of times that construct occurs in that file. A
 # construct's symbol is its line's code with comments and strings removed and whitespace collapsed,
@@ -820,7 +819,7 @@ EOF
 	pass_like "a #Opaque use marked // S10"
 	head -n -1 "$work/tree/fixture/schema/ok.cue" >"$work/trim" && mv "$work/trim" "$work/tree/fixture/schema/ok.cue"
 
-	# ── D-PAT-3: a union written out alternative by alternative
+	# ── D-PAT-1: a union written out alternative by alternative
 	printf '#Three: "a" | "b" | "c"\n' >>"$work/tree/fixture/schema/ok.cue"
 	cases_up
 	fail_like "a word union of three alternatives" 'ok.cue:[0-9]+: union:'

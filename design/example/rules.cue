@@ -5,7 +5,7 @@
 //
 //   cue export DESIGN.cue design/example/load.cue design/example/rules.cue -l '"doc"' example.yaml -e violation
 //
-// It is the executable specification of those rules until core and the build plugin implement
+// It is the executable specification of those rules until core and `plugin-box` implement
 // them. Reach: top-level nodes and the candies one level inside them; references are walked
 // through up to three dotted segments; a namespaced reference is checked to its namespace.
 package design
