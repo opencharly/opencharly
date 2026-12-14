@@ -582,7 +582,6 @@ _leasableWord: [for w, r in _capability if r.lease {w}]
 	protocol?: or(_protocolWord)
 	path?:     #AbsPath
 	host?:     #Hostname
-	listen?:   "loopback" // D-CAP-9: the server listens on the guest loopback only, and is relayed
 }
 
 // ── steps (§11.2 rule 5, §23) ─────────────────────────────────────────────────
