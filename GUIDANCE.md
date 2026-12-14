@@ -107,11 +107,11 @@ its closed term registry lists under "Not". Read that registry before writing th
 
 ## The hive image
 
-The pages that explain why, and the site's chrome, draw on one image: **a hive and its
-meadow**. Each idea has exactly one picture, and only these. The test for every picture: a
+The pages that explain why, the READMEs and the site's chrome draw on one image: **a hive and
+its meadow**. Each idea has exactly one picture, and only these. The test for every picture: a
 reader who has never kept bees understands it at once, and it is something real bees do.
 
-| Idea | The one image | Plain word, on the door and in the how-pages |
+| Idea | The one image | Plain word, in the how-pages |
 |---|---|---|
 | the curious minds working one body of work | **a hive** | a hive |
 | all of charly: many independent hives sharing one comb | **many hives, one family** | the org, the projects |
@@ -126,16 +126,17 @@ reader who has never kept bees understands it at once, and it is something real 
 | one stable, reproducible state | **ripened and capped** | a reproducible build |
 | rebuilding instead of patching; charly inside charly | **new comb, new hives** | rebuild, a nested check |
 
-**Where a picture may appear.** In the pages that explain why and in the site's chrome. The
-door pages and the how-pages — the rulebook, the architecture, the protocol, the skills — use
-the plain words and the defined terms only. On the site, a page is a *cell* and a group of pages
-a *comb*; nowhere else is *cell* a picture.
+**Where a picture may appear.** In the pages that explain why, in the READMEs — the door — and
+in the site's chrome. A README pairs each picture with the product word it stands for (a room is
+built from a *box*), so a newcomer learns both at once. The how-pages — the rulebook, the
+architecture, the protocol, the skills — use the plain words and the defined terms only. On the
+site, a page is a *cell* and a group of pages a *comb*; nowhere else is *cell* a picture.
 
 **The tone.** Friendly, curious, busy, warm: a light read, with a smile.
 
-- A joke or a bee pun now and then is welcome in the why-pages and the site's chrome: about one
-  a section, never two in one sentence, and always saying something true about the idea it
-  sits in.
+- A joke or a bee pun now and then is welcome in the why-pages, the READMEs and the site's
+  chrome: about one a section, never two in one sentence, and always saying something true about
+  the idea it sits in.
 - A pun may play on a product word (beekeepers really do feed their bees *candy* through the
   winter); it never renames one.
 - Never a joke at anyone's expense.
@@ -205,7 +206,7 @@ document under its depth.[^owners]
 
 | Depth | Teaches | Does not |
 |---|---|---|
-| **the door** — the product README, the umbrella README, the contributing guide | the door items, every word explained: in full in the product README, in one paragraph in the umbrella's; the contributing guide the path of a first contribution | argue why; use the words mind or room; restate a rule |
+| **the door** — the product README, the umbrella README, the contributing guide | the door items, every word explained: in full in the product README, in one paragraph in the umbrella's; the contributing guide the path of a first contribution | argue why; restate a rule |
 | **the why** — the soul, the vision, the grievances, the liberation letter, the teaching page | the other four items, and the reasons for all seven | restate a rule; walk the reader through commands |
 | **the how** — the rulebook, the architecture, the Hive Optimization Protocol, this page, the host references, the org map, the skills | the rules, the architecture, the measured configuration | argue why |
 

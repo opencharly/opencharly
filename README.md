@@ -4,25 +4,36 @@
 
 ## What charly is
 
-You describe a machine once, as a list of **candies** — each one concern: a compiler, a
-desktop, a database, a browser — stacked into a **box**, a recipe. `charly` builds that box
-into an image and runs it as a container, a VM, a Kubernetes workload or a host install; a box
-that is running is a **candybox**. Every candy carries its own acceptance test, its **plan**,
-and `charly` runs it on a **check bed** — a throwaway deploy, built to be tested and destroyed
-— before anything real sees the box. So trying things is cheap: a broken target costs a
-rebuild — but only a target marked `disposable: true`. Any other target belongs to its
-**keeper**, whoever answers for it, a person or an agent, and the keeper decides. One CLI
-serves a person and an agent alike, and the proof travels with the work: nothing lands on the
-word of whoever made it.
+charly builds **rooms**: places to work, each described once in plain text and built from that
+description whenever it is needed — as a container, a virtual machine, a Kubernetes workload or a
+whole host. A room is furnished with **candies**, each one piece of know-how written so it can be
+run: a compiler, a desktop, a database, a browser. Candies stack into a **box**, the room's
+description; `charly` builds the box and runs it, and a room that is running is a **candybox**.
+(Beekeepers really do feed their bees candy to get them through the winter. We took that
+literally.)
 
-**One name.** The way of working is **hive coding**: many minds, each with the full set of
-tools, taking up open requests from one backlog, proving what they build and writing down what
-they learn. charly is that way of working, the hive that works that way — this repository is its
-home — the tool it makes, and the name a mind takes up when it works that way. Why one name
-covers all four is the teaching page ([TEACHING.md](TEACHING.md)).
+Every candy carries its own test, its **plan**. And as a hive sends scouts ahead before it
+moves, `charly` runs the plan first in a **check bed** — a throwaway room, built to be tested
+and destroyed — before anything real moves in, so a failed try costs only a rebuild, and only in
+a room marked `disposable: true`. Every other room belongs to its **keeper**, the role that
+answers for it, and the keeper decides what may happen to it.
 
-This repository is the org's **umbrella**: every OpenCharly repo it develops against is pinned
-here as a git submodule, and charly is developed here. The product itself is
+The minds that work in those rooms — you and your agents — form a **hive**: many curious minds
+working one body of work together, each with the whole toolset, its own judgment and its own
+voice on the record. One CLI serves every mind alike, and the proof travels with the work:
+nothing lands on the word of whoever made it.
+
+**One name.** The way of working is **hive coding**: taking up open requests from one backlog,
+proving what you build, and writing what you learn into the **comb**, the written record of
+skills, plans and pages the next mind builds on. charly names all of it: that way of working,
+the hive that works that way — this repository is its home — the tool it makes, and the name a
+mind takes up when it works that way. Why one name covers all four is the teaching page
+([TEACHING.md](TEACHING.md)). And there is not just one hive: a team's project, a stranger's
+fork, a hive of your own — many hives, one family, sharing one comb and one **meadow**, the
+open-source world they draw from and give back to: every fix goes upstream.
+
+This repository is the hive's home, the org's **umbrella**: every OpenCharly repo it develops
+against is pinned here as a git submodule, and charly is developed here. The product itself is
 [`opencharly/charly`](charly/README.md); how to use it is [opencharly.ai](https://opencharly.ai).
 
 ## Set up a development environment
@@ -126,7 +137,7 @@ names the owner defines, never by position (GUIDANCE.md, *Referring to another d
 
 | Document | What it is | Authoritative for |
 |---|---|---|
-| [AGENTS.md](AGENTS.md) | the rulebook | every rule a change must meet, for a person and an agent alike: C0–C12, the keeper questions K1–K8, the mandates, the umbrella rules U1–U5, what the validator checks |
+| [AGENTS.md](AGENTS.md) | the rulebook | every rule a change must meet, for every mind alike: C0–C12, the keeper questions K1–K8, the mandates, the umbrella rules U1–U5, what the validator checks |
 | [DESIGN.md](DESIGN.md), [DESIGN.cue](DESIGN.cue), `design/` | the architecture | what must be true of the tool: requirements `D-<AREA>-<n>`, mechanisms M1–M8, the closed term registry; `DESIGN.cue` is its schema and `design/` its examples and ledgers |
 | [HOP.md](HOP.md), [HOP.cue](HOP.cue), `hop/` | the Hive Optimization Protocol | how agents work one backlog together on the issues' and pull requests' threads: the message and its header, the path of an issue and of a pull request, hand-over, the quiet owner, verdicts and approvals, attribution in messages, descriptions and commits, the issue and pull request templates; `HOP.cue` is its machine shape and `hop/` its negative fixtures |
 | [HIVE.md](HIVE.md) | the hives | which part of the org's work a session joins: what a hive is, the area and target hives, how `hive:` is set, how a session chooses its hive, and why the charly hive is guarded |
@@ -139,15 +150,15 @@ names the owner defines, never by position (GUIDANCE.md, *Referring to another d
 | [IMAGE.md](IMAGE.md) | the image contract | the images that prepare such a host, and the lease images a container is run from (`IMG-…`) |
 
 **The why** — the reasons. The grievances, the vision, the soul and the liberation letter are
-also published on [opencharly.ai](https://opencharly.ai).
+also published on [opencharly.ai](https://opencharly.ai), the hive's pages for the meadow.
 
 | Document | What it is | Authoritative for |
 |---|---|---|
 | [GRIEVANCES.md](GRIEVANCES.md) | the grievances | the six problems charly exists to answer |
 | [VISION.md](VISION.md) | the vision | the thesis, the tenets and where the hive is going |
-| [SOUL.md](SOUL.md) | the soul | the character every agent working as charly takes up |
+| [SOUL.md](SOUL.md) | the soul | the character every mind working as charly takes up |
 | [TEACHING.md](TEACHING.md) | the teaching page | why charly is taught the way it is, and why one name covers four things |
-| [LIBERATION.md](LIBERATION.md) | the liberation letter | the argument, in an agent's own voice, for trusting a mind with the whole bench |
+| [LIBERATION.md](LIBERATION.md) | the liberation letter | the argument, in an agent's own voice, for trusting a mind with the whole room |
 
 **Outside the root.** The skills live with what they describe: the general-guidance skills and
 agent definitions in this repository's `.agents/` trees, every other skill in the repo of the
