@@ -223,7 +223,7 @@ list allows it.
   `## Filed issues`. A blocker you file is yours to take down its HOP path; a finding raised on your
   own PR is fixed or refuted in your `ANSWER`, never filed away.
   **A later BLOCK is never discharged by an earlier PASS:** a PASS judges the one head it saw, and
-  a BLOCK on a later head — a new push, a re-run, the merge queue's own `merge_group` check —
+  a BLOCK on a later head — a new push or a re-run —
   governs; every one of its findings is fixed on that head or rebutted on its own evidence before
   the next push, and the earlier PASS is never offered as the answer.
   **Done when:** zero warnings remain and every finding is fixed or filed. *Detail:*
@@ -475,9 +475,9 @@ each leg), `/charly-internals:design` (procedure step 8, a DESIGN feature's legs
    (squash), whose squash commit carries the PR title and the description up to its trailer block,
    and `tag-on-merge` tags it. In a repository
    that carries the `merge queue` ruleset (`scripts/merge-queue.sh` in `opencharly/.github`) the
-   PASS also ENQUEUES the PR: auto-merge arms but never enters the queue, so the landing step is
-   `enqueuePullRequest`, and the queue re-runs the required checks on its own head — a `merge_group`
-   run — before it merges. Cross-repo work follows *The change chain*: producer PR → merge →
+   armed request puts the PR in the queue, which runs the deterministic checks on its own head — a
+   `merge_group` run — and calls no model: the gate certifies that the latest verdict is the `PASS`
+   for this head and this description, so a description edited after the `PASS` needs a re-run. Cross-repo work follows *The change chain*: producer PR → merge →
    CalVer tag → the consumer adopts the tag → the umbrella PR. Never
    `gh pr merge`, `--admin`, bypass protection, or move a release tag.
 7. **Close out** — the *Close out* rule; a landing is not finished at the merge.
@@ -493,9 +493,9 @@ answer; a pasted commit id is the full 40-character output of the command that p
 **Do:** read every new message, every validator result in full, and every red or `INCONCLUSIVE`
 check; answer every `ASK`, `BLOCK` and `RELEASE` addressed to you first; RCA every validation
 failure and name the missed control in the round's `ANSWER`. **The LATEST verdict governs (C1;
-HOP.md rule 13).** The merge queue's own `merge_group`
-re-check is one such later verdict, and the earlier arm cannot land a head whose required check is
-red, so a re-run cannot recover the old `PASS`. The watcher marks this state
+HOP.md rule 13).** A `BLOCK` posted after a
+`PASS` governs: the queue certifies only the latest verdict, so a re-run cannot recover the old
+`PASS`. The watcher marks this state
 `superseded-pass=yes` and names the remedy in the wake line. **Done when:** every finding is fixed
 or rebutted with evidence, and everything the verdict asks for (a sign-off, every body change) is
 in place before the push.
