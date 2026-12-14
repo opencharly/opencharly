@@ -15,8 +15,9 @@
 #              and the verb tables #FactVerb and #ProtocolVerb share no word (D-VERB-6)
 #   3 rules    every `// D-…` tag in DESIGN.cue names a requirement of DESIGN.md and has a
 #              negative case; every negative names a tag or a §12.4 rule; rules.cue emits exactly
-#              the §12.4 rules marked `rules.cue`, each with a negative; every §12.4 owner is an
-#              owner that is core or a word's plugin (§3.1)
+#              the §12.4 rules marked `rules.cue`, each with a negative; every §12.4 owner, every
+#              requirement row's Owner cell and every example marker's owner= is an owner word
+#              (D-REPO-4): org, core, spec, sdk or a word's plugin
 #   4 ids      requirement IDs are unique and rise per area in order of appearance;
 #              every ID (ranges D-X-a..b included) in DESIGN.md, DESIGN.cue, the design/
 #              files and the parity and capability ledgers resolves, and every § reference in
@@ -282,24 +283,71 @@ cut -d: -f2 "$work/tags" | cat - "$work/valrules" | sort -u > "$work/testable"
 while read -r r; do
 	grep -qx "$r" "$work/testable" || bad "design/negative: '# rule: $r' is neither a DESIGN.cue tag nor a §12.4 rule"
 done < "$work/negrules"
-# owners (§3.1): core, or the plugin of a word — a kind, a verb, a capability type or a command of §22
+# owners (D-REPO-4): org, core, spec, sdk, or the plugin of a word — a kind, a verb, a capability type
+# or a command of §22
 {
 	words _kindWord
 	words _verbWord
 	words 'keys(_capability)'
-	awk '/^## [0-9]+\. Command line$/{s=1; next} s && /^## /{s=0} s && /^\| / && !/^\| Group/ { split($0, c, "|"); print c[3] }' "$md" |
+	# the command table's own rows only: a requirement row of §22 (`| D-…`) is prose, and a backticked
+	# word in it (`script` in D-CLI-6) is not a command
+	awk '/^## [0-9]+\. Command line$/{s=1; next} s && /^## /{s=0} s && /^\| / && !/^\| Group/ && !/^\| (ID|D-[A-Z]+-[0-9]+) \|/ { split($0, c, "|"); print c[3] }' "$md" |
 		g -o '`[a-z][a-z-]*' | tr -d '`'
 } | sort -u > "$work/words"
 # a source that could not be read is a failure, never a shorter word list
 if grep '^!' "$work/words"; then echo "FAIL the word list could not be derived"; exit 1; fi
-{ echo core; sed 's/^/plugin-/; y/_/-/' "$work/words"; } | sort -u > "$work/owners"
-g '^| D-VAL-[0-9]* |' "$md" | while IFS= read -r row; do
-	id="$(cut -d'|' -f2 <<<"$row" | tr -d ' ')"
-	owner="$(awk -F'|' '{ print $(NF-2) }' <<<"$row" | sed 's/^ *//; s/ *$//')"
-	tr ',' '\n' <<<"$owner" | sed 's/^ *//; s/ *$//' | while read -r o; do
-		grep -qxF "$o" "$work/owners" || echo "FAIL DESIGN.md: $id names owner '$o', which is neither core nor the plugin of a word (§3.1)"
+# the owner words (D-REPO-4): org, core, spec, sdk, and the word of each plugin, `_` written `-`
+{ printf 'org\ncore\nspec\nsdk\n'; sed 'y/_/-/' "$work/words"; } | sort -u > "$work/owners"
+# owner_check <DESIGN.md> <owner words>: one line per requirement or example whose owner is missing
+# or is not an owner word (D-REPO-4)
+owner_check() {
+	local md="$1" owners="$2"
+	g '^| D-VAL-[0-9]* |' "$md" | while IFS= read -r row; do
+		id="$(cut -d'|' -f2 <<<"$row" | tr -d ' ')"
+		owner="$(awk -F'|' '{ print $(NF-2) }' <<<"$row" | sed 's/^ *//; s/ *$//')"
+		grep -qxF "$owner" "$owners" || echo "FAIL DESIGN.md: $id names owner '$owner', which is not an owner word (D-REPO-4)"
 	done
-done > "$work/own"
+	# every row of a `| ID | Law |` or `| ID | Requirement |` table ends with one owner word
+	awk '
+		/^\| ID \| (Law|Requirement) \| Owner \|$/ { t = 1; next }
+		/^\| ID \|/ { t = 0; next }
+		t && /^\|---/ { next }
+		t && /^\| D-[A-Z]+-[0-9]+ \|/ { n = split($0, c, "|"); o = c[n-1]; gsub(/^ +| +$/, "", o); print FNR "\t" c[2] "\t" o; next }
+		!/^\|/ { t = 0 }
+	' "$md" | while IFS=$'\t' read -r ln id o; do
+		id="${id// /}"
+		grep -qxF "$o" "$owners" || echo "FAIL DESIGN.md:$ln: $id names owner '$o', which is not an owner word (D-REPO-4)"
+	done
+	# a requirement row outside a table with an Owner column has no owner
+	awk '
+		/^\| ID \|/ { t = ($0 ~ /\| Owner \|/); next }
+		/^\|---/ { next }
+		/^\| D-[A-Z]+-[0-9]+ \|/ && !t { print "FAIL DESIGN.md:" FNR ": a requirement row outside a table with an Owner column (D-REPO-4)" }
+		!/^\|/ { t = 0 }
+	' "$md"
+	# every example marker names one owner word
+	g -n '^<!-- example: ' "$md" | while IFS= read -r m; do
+		ln="${m%%:*}"
+		o="$(g -o ' owner=[a-z][a-z0-9-]*' <<<"$m" | sed 's/ owner=//')"
+		if [[ -z "$o" ]]; then echo "FAIL DESIGN.md:$ln: an example marker without owner= (D-REPO-4)"
+		elif ! grep -qxF "$o" "$owners"; then echo "FAIL DESIGN.md:$ln: example owner '$o' is not an owner word (D-REPO-4)"; fi
+	done
+}
+owner_check "$md" "$work/owners" > "$work/own"
+# the leg's own arms: each mutation of a copy of DESIGN.md must fail for its reason, so a leg that
+# cannot fail is itself a failure
+owner_arm() { # owner_arm <name> <expected pattern> <sed program>
+	sed "$3" "$md" > "$work/arm.md"
+	if cmp -s "$md" "$work/arm.md"; then echo "FAIL owner self-test: '$1' mutated nothing"; return; fi
+	owner_check "$work/arm.md" "$work/owners" | grep -qF -- "$2" || echo "FAIL owner self-test: '$1' did not fail with \"$2\""
+}
+{
+	owner_arm "a row owner that is no owner word" "which is not an owner word" '0,/^\(| D-LAW-[0-9]* |.*\) org |$/s//\1 nobody |/'
+	owner_arm "an example marker without owner=" "an example marker without owner=" '0,/ owner=[a-z0-9-]* -->$/s// -->/'
+	owner_arm "a §12.4 owner in the plugin- spelling" "names owner 'plugin-core'" '0,/^\(| D-VAL-[0-9]* |.*| \)core\( |[^|]*|\)$/s//\1plugin-core\2/'
+	owner_arm "a table without an Owner column" "outside a table with an Owner column" '0,/^| ID | Law | Owner |$/s//| ID | Law |/'
+	owner_arm "a §12.4 rule with two owners" "names owner 'core, vm'" '0,/^\(| D-VAL-[0-9]* |.*| \)core\( |[^|]*|\)$/s//\1core, vm\2/'
+} >> "$work/own"
 if [[ -s "$work/own" ]]; then cat "$work/own"; fail=1; fi
 
 # ── 5 words ─────────────────────────────────────────────────────────────────────

@@ -7,6 +7,8 @@
 #   <!-- example: <id> context -->       part of the shared project context (also validated alone)
 #   <!-- example: <id> uses-context -->  a fragment of the shared project
 #   <!-- example: <id> labels -->        an artifact's decoded labels, validated by cue vet -d '#Labels' alone
+# A DESIGN.md marker ends with ` owner=<word>` before its `-->`, the example's owner (D-REPO-4);
+# design-consistency.sh checks it, and this script reads past it.
 # An unmarked block, a ```yml fence or an indented yaml fence fails the check, so no example
 # escapes validation. DESIGN.md's context blocks and every uses-context block of a document form
 # that document's project, validated as one document (so project-wide rules see all of it). Each document must pass
@@ -79,7 +81,8 @@ extract() {
 		/^```/ && !/^```yaml[ \t]*$/ && inblock == 0 { other = !other; next }
 		other { next }
 		/^<!-- example: / {
-			n = split($0, w, " "); id = w[3]; mode = (w[4] == "-->") ? "alone" : w[4]
+			line = $0; sub(/ owner=[a-z][a-z0-9-]*/, "", line)  # the owner is checked by design-consistency.sh (D-REPO-4)
+			n = split(line, w, " "); id = w[3]; mode = (w[4] == "-->") ? "alone" : w[4]
 			marked = NR; prev_nonblank = NR; next
 		}
 		/^```yaml[ \t]*$/ {
