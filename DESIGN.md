@@ -1130,8 +1130,9 @@ restore(deployment, artifact)              → running venue    (the deployment 
 - **build** applies the IR on the start artifact in a disposable build environment of the form
   (a container for an image, a VM for a disk) and produces an artifact. One builder, BuildKit, builds
   every image; its output is a store entry (M8), and a dependent build reads the entry, never a
-  public registry. A change to the `os` boot content restarts the disposable build environment of a
-  disk; no action asks for it;
+  public registry. A change to the `os` boot content restarts the guest it is applied in before
+  anything further is applied, whether that guest is the disposable build environment of a disk or a
+  running one that takes the IR live; no action asks for it;
 - **realize** brings a deployment to life from an artifact (`pod`, `vm`), or applies the IR live
   through the parent's venue (`local`, and inner `local` nodes of a running
   deployment); a nested deployment receives its parent's venue;
