@@ -775,7 +775,7 @@ written `-`, and put no second word in it (D-LAW-10, D-PLUG-1); a variation that
 or a row, never a repository of its own. Let the name carry the
 class (the prefixes are this rule's; the architecture's repository requirements govern what a repository is): bare names for core/contract repos (`charly`, `sdk`, `spec`, `marketplace`,
 `docs`) and appliances only; every other repo takes its class prefix (`distro-`, `charly-`/`pkg-`,
-`layer-`, `plugin-`, `pod-`, `vm-`, `box-`, `cloud-`), and a product family is a `layer-<family>`
+`layer-`, `plugin-`, `pod-`, `vm-`, `box-`, `cloud-`, and `assets-` for a data repository), and a product family is a `layer-<family>`
 repo; the org map (`ORG.md`) lists every repo the umbrella pins, by class. *Detail:* `/charly-internals:repo-setup`.
 
 ### Issue labels
