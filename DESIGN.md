@@ -371,8 +371,9 @@ The streaming methods are the rows `stream: true` marks in `_method`:
 
 ### 4.6 The host service
 
-The host service is the only thing a plugin can reach besides the engine its own deployment kind
-drives. It is closed: adding a method amends this document.
+Besides the engine its own deployment kind drives, a plugin reaches only core: the rows of the host
+service below, which core answers, and other plugins' keys, which core relays (§5). The host service
+is closed: adding a method amends this document.
 
 <!-- schema: _hostMethodWord -->
 | Method | Gives | Permitted when |
@@ -401,7 +402,7 @@ writes it. `#StoreKey`, `#StoreValue` and `#PutInput` are derived from its rows.
 | ID | Requirement | Owner |
 |---|---|---|
 | D-PROTO-12 | Every request a plugin sends carries the `call_id` of the core call it serves; core derives the caller's plugin from the socket the request arrives on and its permissions from that call, never from anything the plugin asserts. A request outside its permission is answered `denied`. | core |
-| D-PROTO-13 | A plugin reaches secrets, state, the store, the project and other plugins only through the host service, and venues of deployments other kinds own only through `exec`. A deployment kind drives its own engine — the container engine, the hypervisor, the cluster API — directly, at the endpoint its `config` store entry names (`get`, §4.6). | core |
+| D-PROTO-13 | A plugin reaches secrets, state, the store and the project only through the host service, other plugins only through core (D-ROLE-3), and venues of deployments other kinds own only through `exec`. A deployment kind drives its own engine — the container engine, the hypervisor, the cluster API — directly, at the endpoint its `config` store entry names (`get`, §4.6). | core |
 | D-PROTO-14 | A `record` entry belongs to the plugin that writes it: its key is a name within that plugin, so no plugin reads or writes another's, and it lives in the state root (§20). | core |
 
 ### 4.7 Conformance

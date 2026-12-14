@@ -343,7 +343,7 @@ section records those too:
 
 | Narrowing | The rule that holds it | What it means for an author |
 |---|---|---|
-| a plugin's internal operation | D-VERB-6 — a plugin's internal operation is an `api` method reached by `Host.call`, never a verb | the operation still exists, for plugins; an author does not call it as a step verb |
+| a plugin's internal operation | D-VERB-6 — a plugin's internal operation is an `api` method reached by a request to its key, never a verb | the operation still exists, for plugins; an author does not call it as a step verb |
 | a state-changing operation | D-VERB-1 — a verb observes and never changes state; a state change is a field (§14.4), and the one step that changes state is a `run:` step | the same action is a field on a node or a `run:` step's command, not a typed verb operation |
 | a per-init rendering vocabulary | D-KIND-2 with the renderer rule — one renderer per unit format serves every init | a new init format is a renderer, not a vocabulary an author writes |
 | a list of matchers on one assertion | D-VERB-3 — a matcher is exactly one comparison, and `not`/`json` compose any matcher | several comparisons are several steps, or one composed matcher |
@@ -389,7 +389,7 @@ lone `dulled`.
 
 The same rule covers a **deliberate narrowing** that is not a retirement: an operation the design
 routes elsewhere rather than drops. `D-VERB-6` is the largest — a plugin's internal operation is an
-`api` method reached by `Host.call`, never a verb, so the vendor-internal operation tables (`containerd`,
+`api` method reached by a request to its key, never a verb, so the vendor-internal operation tables (`containerd`,
 `libvirt`, `kubevirt`, ...) are not verbs the target owes. A row that records one of
 those says so in its `dulling` cell and its `action` names `D-VERB-6`; this section does not list them
 again, because the requirement itself is the home.
