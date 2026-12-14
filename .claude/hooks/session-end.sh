@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# SessionEnd hook — the session-end control (AGENTS.md, "The factory loop").
+# SessionEnd hook — the session-end control (AGENTS.md, "The work loop").
 # Scratch belongs to the session that made it, so it ends with that session: `session end`
 # removes this session's own scratch directory, found from the session id on stdin, and
 # nothing else. It never blocks: every path exits 0.

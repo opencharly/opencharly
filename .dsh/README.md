@@ -28,7 +28,7 @@ guidance rather than configuration — the mechanism already had a sane default.
 
 **The rule (`/charly-internals:session`, the goal budget):** size the cap to the objective's projected owner-turns
 and never below the default without a stated reason. A budget is never a reason to stop: running
-low is a signal to re-plan or simplify, and the factory loop ends only when the work is fully
+low is a signal to re-plan or simplify, and the work loop ends only when the work is fully
 solved and upstreamed or on a truly new question for the keeper.
 Sizing a campaign: one owner turn per PR per verdict round, plus one bed per runtime change.
 

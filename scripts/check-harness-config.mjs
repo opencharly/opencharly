@@ -456,7 +456,7 @@ for (const h of [".claude/hooks/pre-commit-gate.sh", ".claude/hooks/pre-push-gat
 {
   const s = jsonOr(".claude/settings.json");
   ok(Array.isArray(s.hooks?.PreToolUse) && s.hooks.PreToolUse.length > 0, ".claude/settings.json retains the PreToolUse hooks block");
-  // The session controls (AGENTS.md, "The factory loop"): a session start that shows what the
+  // The session controls (AGENTS.md, "The work loop"): a session start that shows what the
   // session owns, and a stop that is refused while something owned is unwatched, unanswered or
   // not closed out, a session end that removes the session's own scratch, and a scratch report at
   // every stop that names a scratch directory over its threshold. A dropped entry is a rule with

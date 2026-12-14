@@ -39,7 +39,7 @@ why an agent may improve the hive and may not rewrite the constitution.
 
 | Part of the loop | In the hive | Owned by |
 |---|---|---|
-| proposal | an issue's RCA and its spike round (C1, C2) | the rulebook, *The factory loop* |
+| proposal | an issue's RCA and its spike round (C1, C2) | the rulebook, *The work loop* |
 | evaluation | the change-class gate on an instance the hive destroys after the run, plus a fresh validator that never authored the change | C11, D-CHK-2, S1–S4 |
 | archive and lineage | the record, never the code (*The archive is the record, not the code*); the trailers name who made each change (*Who improves the hive*) | C2, C6, D-LAW-2, HOP.md, *Attribution* |
 | parent selection | the hive a session joins, then the issue inside it (*Selection*) | HIVE.md; the rulebook's *Hives* mandate |

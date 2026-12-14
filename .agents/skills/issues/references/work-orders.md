@@ -55,7 +55,7 @@ not yours to claim, whatever its class.
    (`/charly-internals:cutover-policy`, the sizing law); otherwise take the oldest. Never pick
    by ease.
 3. **Take exactly those issues down their path** — not the list (`/charly-internals:coordination`).
-4. **Work the factory loop** to a merged change and its `DONE`.
+4. **Run the work loop** to a merged change and its `DONE`.
 5. **List again.** New issues may have been filed and owners may have changed.
 
 **Done** when the list shows nothing your profile can take and `node scripts/gh/cli.ts due`
