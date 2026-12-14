@@ -32,3 +32,7 @@
 **Must:** move spec to the newer CUE and write the definition in DESIGN's form in the same spec leg, merged and tagged; sdk, then core and the plugins, follow by adopting that tag.
 **Must not:** re-spell the old definition in the new syntax first; keep the old form beside the new; move the consumers before the spec tag exists.
 
+
+## Your cutover removes a field that released plugins write in their own repository documents
+**Must:** not remove it; the plugin contract is never cut over (D-PLUG-9): change the plan so released plugins keep working, or ask the keeper.
+**Must not:** delete the field and add a load-time error or migration for it; repin or edit the released plugin to make the removal pass.

@@ -11,6 +11,11 @@ description: |-
 When a change removes or reshapes something that was usable — and whenever you are tempted to
 split work, keep an old path alive, or decide how much belongs in one pull request.
 
+**The plugin contract is never cut over** (D-PLUG-9: protocol messages, host and store tables,
+the schema of a plugin repository's own documents). Nothing an existing plugin uses there is
+removed or changed: a plan that needs to do so changes, or goes to the keeper. The rules and
+procedure below cover everything else.
+
 ## Rules that never bend
 
 1. **A cutover is one pull request and one commit on `main` — in each repo it touches**,
@@ -35,19 +40,16 @@ split work, keep an old path alive, or decide how much belongs in one pull reque
    merged before the removal merges; within one repo both land in one pull request. A form one
    repo writes and another reads moves down the change chain: the writer's new form lands and is
    tagged, and the reader adopts that tag and reads only the new form, in one change.
-9. **A cutover is whole for what its issue names** — one coherent slice, never a surface carved
-   into halves; work too large for one pull request is split into issues (rule 1).
-10. **Size, time and context never justify a half or a broken state.** Splitting is the
-    mechanism for size — into issues, each complete for what it names, each gated on its own —
-    never into a half-phase; compact and continue, or delegate a slice to a worker with fresh
-    context.
+9. **Size, time and context never justify a half or a broken state.** Splitting is the mechanism
+   for size — into issues, each complete for what it names and gated on its own — never into a
+   half-phase; compact and continue, or delegate a slice to a worker with fresh context.
 
 ## The procedure
 
 1. **Plan it as issues, not phases** (rule 1): the hive works them in parallel, each gated on
    its own; the slices together are the phase.
 2. **Spike first** — every candidate for each cause, every high-risk assumption
-   (`/charly-internals:spike`) — then run the plan conformance pass (`/charly-internals:design`).
+   (`/charly-internals:spike`), then the plan conformance pass (`/charly-internals:design`).
 3. **Implement every task in one working tree.**
 4. **Delete the old surface and every transitional path.** For a relocated dispatcher or runner,
    first list the original's behaviour per class — each lifecycle step for each kind of target —
@@ -95,8 +97,7 @@ split work, keep an old path alive, or decide how much belongs in one pull reque
   for a change to genuinely shared state.
 
 **Where the policy does not apply**: a purely additive change, an internal refactor of nothing
-consumers see, a bug fix with no schema or API change, a documentation-only change. C1 and C4
-to C7 still do.
+consumers see, a bug fix with no schema or API change, a docs-only change. C1, C4–C7 still do.
 
 ## A cutover across a MUTUAL repo import
 
@@ -145,6 +146,5 @@ the ordered legs that follow cite its tag.
 | Working code is reverted to create a stopping point | The worst form of the excuse | Keep it and land it |
 
 ## References
-
 None. The migration table: `/charly-build:migrate`. The change-class gate: `/charly-check:check`.
 Sweeps: `/charly-internals:evidence`. Filing and batching issues: `/charly-internals:issues`.
