@@ -9,7 +9,8 @@
 //   S2  named scalar            #Name: =~"…"; with one reserved word, #Port | "auto"
 //   S3  vocabulary table        _x: {word: {row}} @vocab(owner); _xWord: [for w, _ in _x {w}]
 //   S4  key-tagged union        #XAlt: {a: {a!: #Payload, #XFields}}   #X: or([for _, a in #XAlt {a}])
-//                               one entry may be the default, selected when no tag is written
+//                               one entry may be the default, selected when no tag is written; a choice the value
+//                               itself decides is the same table, its row names never written
 //   S5  named collection        {[#Name]: #T} for what a node defines; a list for what it refers to
 //   S6  shared fragment         #XFields: {…} embedded in S1/S4 definitions
 //   S7  conditional field       if from != _|_ {#BoxFields}
@@ -84,16 +85,19 @@ _hostPattern: "[a-z0-9]([a-z0-9.-]*[a-z0-9])?"
 // D-STORE-13: a host path is a literal absolute path, or relative to a root token or to `~/`.
 #HostPath:    =~"^(/|~/|\\$(CHARLY_(CONFIG|DATA|STATE|CACHE)_HOME|CHARLY_RUNTIME_DIR|XDG_(CONFIG|DATA|STATE|CACHE)_HOME|XDG_RUNTIME_DIR)(/|$))[^$]*$"
 #RelPath:     =~"^[^/$~][^$]*$" & !~"(^|/)\\.\\.(/|$)" // a path under a root, never escaping it
-#Scalar:      string | number | bool
+#ScalarAlt: {text: string, num: number, flag: bool}
+#Scalar:    or([for _, a in #ScalarAlt {a}])
 #InitNeutral: string & !~"%[a-zA-Z(]" // D-CANDY-3
 // A package is an OS package name, or `<manager>:<locator>` for a non-OS manager (§3.1); the
 // locator is whatever that manager installs from (a name, or a URL).
 #OsPackage:      =~"^[^: ]+$"
 #ManagerLocator: =~"^(\(strings.Join(_managerWord, "|"))):[^ ]+$"
-#Package:        #OsPackage | #ManagerLocator
+#PackageAlt: {os: #OsPackage, locator: #ManagerLocator}
+#Package:    or([for _, a in #PackageAlt {a}])
 
 // Lists of references and of plain values (S5): unique items.
-#RefSet:  [...(#Ref | #AuthoredRepositoryRef)] & list.UniqueItems() // D-REF-3: a pin may be authored as the manifest string
+#RefItemAlt: {ref: #Ref, repository: #AuthoredRepositoryRef}
+#RefSet:     [...or([for _, a in #RefItemAlt {a}])] & list.UniqueItems() // D-REF-3: a pin may be authored as the manifest string
 #NameSet: [...#Name] & list.UniqueItems()
 #TextSet: [...#Text] & list.UniqueItems()
 #RepoSet: [...#Repo] & list.UniqueItems()
@@ -398,7 +402,8 @@ _reserved: strings.Join(list.Concat([_kindWord, _deploymentKindWord]), "|")
 // D-IR-5: a manager's attributes are that config, never fields of the package entry itself.
 // A package is named, once: a bare name for an OS package or a manager package, or a mapping for
 // a manager package that carries its manager's config (D-IR-6). The set is a block list of names.
-#PackageSet: [...(#Package | #ManagedPackage)] & list.UniqueItems() // D-CANDY-2: names, never a map
+#PackageEntryAlt: {name: #Package, managed: #ManagedPackage}
+#PackageSet: [...or([for _, a in #PackageEntryAlt {a}])] & list.UniqueItems() // D-CANDY-2: names, never a map
 #ManagedPackage: {name!: #ManagerLocator, #ManagerPackage...}
 #ManagerPackage: {config?: #Opaque} // S10: the owning manager plugin's config
 #Content: {
@@ -596,7 +601,8 @@ _leasableWord: [for w, r in _capability if r.lease {w}]
 	ge:       {ge!: number}
 }
 #Matcher: or([for _, a in #MatcherAlt {a}])
-#AddressChecks: (#Matcher | [...#Matcher]) // one comparison or a list of required addresses
+#AddressAlt:    {one: #Matcher, list: [...#Matcher]}
+#AddressChecks: or([for _, a in #AddressAlt {a}]) // one comparison or a list of required addresses
 #JsonMatch: {path!: #Text, match?: #Matcher} // no `match`: the path exists
 
 #StepFields: {
@@ -667,13 +673,17 @@ _leasableWord: [for w, r in _capability if r.lease {w}]
 // reply the key is read from.
 #AgentCache: {path!: #HostPath, key!: #Text, field?: #Text} // D-STORE-13: a host directory
 #Llm: {base_url?: #Text, model?: #Text, timeout?: #Duration, request?: #Opaque} // S10: the request body is the model server's shape
+// the media types a harness is shown; the external identifier is the row's native (D-NAME-3)
+_imageType: [#Word]: #NativeRow
+_imageType: {png: {native: "image/png"}, jpeg: {native: "image/jpeg"}, webp: {native: "image/webp"}, gif: {native: "image/gif"}} @vocab(core)
+_imageTypeWord: [for w, _ in _imageType {w}]
 #HarnessStepFields: {
 	harness?:  #Ref @ref(harness)
 	evidence?: [...or(_accessWord)] & list.UniqueItems()
 	fail_on?:  [...#Name] // the outcome names that count as a failure; anything else is a pass
 	artifact?: #AbsPath // the image the harness is shown; a judgement about a screen is still a harness step
 	image?:    [...#AbsPath] // further images shown beside `artifact`
-	mime?:     "image/png" | "image/jpeg" | "image/webp" | "image/gif" // what the images are
+	mime?:     or(_imageTypeWord) // what the images are
 	expect?:   #Matcher // what the reply must match, in the one matcher vocabulary
 	llm?:      #Llm // this call's model and request knobs, where they differ from the harness node's
 	skill?:    [...#Ref] // the skills the run is given, by name
@@ -1197,10 +1207,10 @@ _placement: {create: {}, connect: {}} @vocab(core)
 _placementWord: [for w, _ in _placement {w}]
 #DeploymentKindRow: {
 	create!:  _
-	connect:  *[] | [...or(_venueWord)]
+	connect:  [...or(_venueWord)]
 	top:      [...or(_placementWord)] & list.UniqueItems()
-	admit:    *[] | [...string]
-	beside:   *[] | [...string]
+	admit:    [...string]
+	beside:   [...string]
 	content:  *false | bool
 	host?:    #Need // D-NEST-7: host capabilities only
 	// A connected deployment that ALSO carries the fields its kind defines for creating it: a local

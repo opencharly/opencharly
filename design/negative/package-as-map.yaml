@@ -1,5 +1,5 @@
 # rule: D-CANDY-2
-# expect: node.x.package: conflicting values {ripgrep:{}} and [...(#Package|#ManagedPackage)]
+# expect: node.x.package: conflicting values {ripgrep:{}} and [...or([for _, a in #PackageEntryAlt {a}])]
 x:
   description: A candy that writes its packages as a map of empty entries.
   package:

@@ -473,7 +473,7 @@ g -n '' "$schema" | sed 's|//.*$||' > "$work/code"
 			words "$list" | grep -qxF "$w" || echo "FAIL DESIGN.cue:$ln: the default \"$w\" is not a row of the table of $list (S3)"
 		done
 	# no inline enum of three or more words: a closed set of words is a table (S3)
-	g -n '"[a-z_]*" *| *"[a-z_]*" *| *"' "$schema" | g -v '^[0-9]*:[[:space:]]*//' |
+	g -n '"[^"]*" *| *"[^"]*" *| *"' "$schema" | g -v '^[0-9]*:[[:space:]]*//' |
 		while IFS=: read -r ln _; do echo "FAIL DESIGN.cue:$ln: an inline enum of three or more words; make it a vocabulary table (S3)"; done
 	# no Go annotation: DESIGN states no implementation (D-LAW-9)
 	g -n '@go(' "$schema" | while IFS=: read -r ln _; do echo "FAIL DESIGN.cue:$ln: an @go attribute; DESIGN states no implementation (D-LAW-9)"; done

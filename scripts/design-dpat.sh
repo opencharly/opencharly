@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# design-dpat.sh — the schema-pattern gate over every pinned plugin CUE module.
+# design-dpat.sh — the schema-pattern gate over DESIGN.cue and every pinned plugin CUE module.
 #
 # §10.1 states the patterns and design/checks.md A.11 describes this gate. This script is the control
 # for D-PAT-1 and D-PAT-2, over the half of each that the pinned CUE text decides:
@@ -7,8 +7,8 @@
 #   D-PAT-1  no `close(` call, no field written `f?: _|_`, no open struct except the `#Opaque`
 #            definition, every use of `#Opaque` marks itself `// S10`, and no union is written out
 #            alternative by alternative: a `|` disjunction outside an `or(...)` is a violation, except
-#            the two-value literal default S3 permits and the named scalar with one reserved word S2
-#            permits (`#Port | "auto"`).
+#            a default with the one alternative beside it (S3) and the named scalar with one reserved
+#            word S2 permits (`#Port | "auto"`).
 #   D-PAT-2  one name, one home: a top-level definition is declared in exactly one pinned module,
 #            so no module restates a definition another module already owns (D-SCH-1, D-SCH-2).
 #
@@ -56,8 +56,8 @@
 #   open     an open struct that is not the `#Opaque` definition
 #   opaque   a `#Opaque` use whose line does not mark itself `// S10`
 #   dup      a top-level definition name declared in a second pinned module (D-PAT-2)
-#   union    a `|` disjunction outside `or(...)`, other than a two-value literal default or a
-#            named scalar with one reserved word (D-PAT-1)
+#   union    a `|` disjunction outside `or(...)`, other than a default with its one
+#            alternative or a named scalar with one reserved word (D-PAT-1)
 #
 # Comments and string literals are removed before a line is judged, so a schema that MENTIONS
 # `close()` in prose is not a violation. Usage:
@@ -103,7 +103,7 @@ rule_text() {
 	open) printf '%s' 'an open struct that is not the #Opaque definition — declare the shape as a closed definition; only #Opaque is open (§10.1 S10)' ;;
 	opaque) printf '%s' 'a #Opaque use with no // S10 marker — mark the line, or type the field (D-KIND-5)' ;;
 	dup) printf '%s' 'a definition name with a second home — one name is one S1 definition in its owning module; import the one definition instead of restating it (D-PAT-2, D-SCH-1, D-SCH-2)' ;;
-	union) printf '%s' 'a union written out alternative by alternative — derive it from one tag table (S4) or one vocabulary table (S3); only a two-value literal default (S3) and a named scalar with one reserved word (S2) are written inline (D-PAT-1)' ;;
+	union) printf '%s' 'a union written out alternative by alternative — derive it from one tag table (S4) or one vocabulary table (S3); only a default with its one alternative (S3) and a named scalar with one reserved word (S2) are written inline (D-PAT-1)' ;;
 	*) printf 'an unknown rule %s' "$1" ;;
 	esac
 }
@@ -172,6 +172,15 @@ stream_pins() {
 	done < <(pins "$root")
 }
 
+# stream_design <root> — the design's own schema, from the INDEX like the pins (§10.1). Appended
+# after stream_pins, in the same shell, so IN_SCOPE counts it.
+stream_design() {
+	git -C "$1" cat-file -e :DESIGN.cue 2>/dev/null || return 0
+	IN_SCOPE=$((IN_SCOPE + 1))
+	printf '@@FILE\tDESIGN.cue\n'
+	git -C "$1" show :DESIGN.cue | awk '1'
+}
+
 # emit_file <display> <gitdir> <commit> <path in the tree> — one stream entry, or nothing when a
 # `vendor/` tree puts the file out of scope.
 emit_file() {
@@ -220,13 +229,13 @@ scan() {
 	function norm(s) { gsub(/[ \t]+/, " ", s); sub(/^ /, "", s); sub(/ $/, "", s); return s }
 	function emit(rule, text) { printf "%s\t%d\t%s\t%s\n", file, ln, rule, text }
 	# literal_default(pos) — is the single bare `|` at pos one of the two alternatives of a LITERAL
-	# default (§10.1 S3)? The `*` alternative is a string, a number, true or false, or it is the
+	# default (§10.1 S3)? The `*` alternative is a string, a number, true, false or a named value, or it is the
 	# empty default entry of a map, `*{default: {}}`, with `{[#Name]: …}` as the other side. Any other
 	# `*` on a DEFINITION or a struct is a shape choice, not a default, and stays a union. Positions
 	# are shared between CODE and KEEP, so the test reads KEEP (which keeps the quoted words) at the
 	# position CODE gave.
 	function literal_default(pos,   l, r, lit) {
-		lit = "\\*(\"[^\"]*\"|[0-9][0-9.eE+-]*|true|false)"
+		lit = "\\*(\"[^\"]*\"|[0-9][0-9.eE+-]*|true|false|_?[a-z][A-Za-z0-9_]*)"
 		l = substr(KEEP, 1, pos - 1); sub(/[ \t]+$/, "", l)
 		r = substr(KEEP, pos + 1); sub(/^[ \t]+/, "", r)
 		if (l ~ (lit "$")) return 1
@@ -253,6 +262,20 @@ scan() {
 		return 0
 	}
 
+	# interpolation(s, i) — the position after the `)` that closes a `\(` opened just before i
+	function interpolation(s, i,   n, c, open, quoted) {
+		n = length(s); open = 1; quoted = 0
+		while (i <= n && open > 0) {
+			c = substr(s, i, 1)
+			if (quoted) { if (c == "\\") i += 1; else if (c == "\"") quoted = 0 }
+			else if (c == "\"") quoted = 1
+			else if (c == "(") open += 1
+			else if (c == ")") open -= 1
+			i += 1
+		}
+		return i
+	}
+
 	# strip(s) — the line as CODE with its comments and string literals blanked (positions
 	# preserved), and in KEEP the same line with its comments dropped and its strings kept. Code
 	# decides what a line SAYS, so a `close()` inside a comment or a string is not a call. KEEP is
@@ -272,6 +295,7 @@ scan() {
 				continue
 			}
 			if (str) {
+				if (substr(s, i, 2) == "\\(") { j = interpolation(s, i + 2); while (i < j) { out = out " "; kept = kept substr(s, i, 1); i += 1 }; continue }
 				if (c == "\\") { out = out "  "; kept = kept c substr(s, i + 1, 1); i += 2; continue }
 				if (substr(s, i, 3) == "\"\"\"") { out = out "   "; kept = kept "\"\"\""; i += 3; str = 0; continue }
 				if (c == "\"") { out = out " "; kept = kept c; i += 1; str = 0; continue }
@@ -374,8 +398,9 @@ scan() {
 			}
 			i += 1
 		}
-		if (nbar == 1 && (literal_default(barpos[1]) || reserved_word(barpos[1]))) nbar = 0
-		if (nbar > 0) emit("union", norm(KEEP))
+		left = 0
+		for (k = 1; k <= nbar; k++) if (!(literal_default(barpos[k]) || (nbar == 1 && reserved_word(barpos[k])))) left += 1
+		if (left > 0) emit("union", norm(KEEP))
 	}
 	'
 }
@@ -389,6 +414,7 @@ finish_dup() {
 	awk -F'\t' '
 	BEGIN { n = 0 }
 	{
+		if ($4 == "DESIGN.cue") next # spec restates its names by design
 		n += 1
 		d_file[n] = $1; d_line[n] = $2; d_name[n] = $3; d_mod[n] = $4
 		if (!(($3 SUBSEP $4) in home)) { home[$3 SUBSEP $4] = 1; homes[$3] += 1 }
@@ -586,11 +612,11 @@ baseline_header() {
 	cat <<'EOF'
 # design/dpat-baseline.tsv — the schema-pattern violations the gate tolerates.
 #
-# `scripts/design-dpat.sh` checks every pinned plugin CUE module against the §10.1 patterns and
+# `scripts/design-dpat.sh` checks DESIGN.cue and every pinned plugin CUE module against the §10.1 patterns and
 # fails on each violation. It judges the half of each requirement that the pinned CUE text decides:
 # D-PAT-1's never-table (`close(`, `f?: _|_`, an open struct that is not #Opaque, a #Opaque use with
-# no `// S10`, a `|` disjunction outside `or(...)` other than the two-value literal default or a named
-# scalar with one reserved word) and D-PAT-2's one-name-one-home (a top-level definition declared in a
+# no `// S10`, a `|` disjunction outside `or(...)` other than a default with its one alternative or a
+# named scalar with one reserved word) and D-PAT-2's one-name-one-home (a top-level definition declared in a
 # second pinned module). The tree carries violations of both — rewriting them is
 # opencharly/opencharly#945 — and a gate that is red on landing enforces nothing, so they are
 # recorded here as a census: the gate is green on this tree, and red on every new violation.
@@ -818,6 +844,25 @@ EOF
 	cases_up
 	pass_like "a #Opaque use marked // S10"
 	head -n -1 "$work/tree/fixture/schema/ok.cue" >"$work/trim" && mv "$work/trim" "$work/tree/fixture/schema/ok.cue"
+
+	# ── DESIGN.cue is judged like a module, and restating its names is no duplicate (D-PAT-2)
+	git init -q "$work/design"
+	printf '#Endpoint: {a: int}\n#Three: "a" | "b" | "c"\n' >"$work/design/DESIGN.cue"
+	git -C "$work/design" add DESIGN.cue
+	(IN_SCOPE=0; stream_design "$work/design") >"$work/design.stream"
+	cases_up
+	if ! grep -q '^@@FILE.DESIGN.cue$' "$work/design.stream"; then
+		printf 'FAIL self-test: DESIGN.cue was not read\n'
+		exit 1
+	fi
+	printf '@@FILE\tfixture/schema/ep.cue\n#Endpoint: {a: int}\n' >>"$work/design.stream"
+	scan "$work/design.defs" <"$work/design.stream" >"$work/design.findings"
+	finish_dup "$work/design.defs" >>"$work/design.findings"
+	cases_up
+	if [[ "$(cut -f1,3 "$work/design.findings" | tr '\t' ' ')" != "DESIGN.cue union" ]]; then
+		printf 'FAIL self-test: DESIGN.cue was not judged as written: %s\n' "$(cat "$work/design.findings")"
+		exit 1
+	fi
 
 	# ── D-PAT-1: a union written out alternative by alternative
 	printf '#Three: "a" | "b" | "c"\n' >>"$work/tree/fixture/schema/ok.cue"
@@ -1173,6 +1218,7 @@ work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 if [[ "$MODE" == emit ]]; then
 	stream_pins "$ROOT" >"$work/stream" || { printf 'design-dpat: the pins could not be read (above)\n' >&2; exit 2; }
+	stream_design "$ROOT" >>"$work/stream"
 	scope || exit 2
 	if ! why=$(reconcile_markers "$work/stream"); then
 		printf 'design-dpat: %s — refusing to print a census over files it cannot attribute\n' "$why" >&2
@@ -1194,6 +1240,7 @@ stream_pins "$ROOT" >"$work/stream" || {
 	printf 'design-dpat: FAILED — the schema of every pinned module could not be read, so this run proves nothing\n'
 	exit 1
 }
+stream_design "$ROOT" >>"$work/stream"
 scope || { printf 'design-dpat: FAILED — this run judged no schema\n'; exit 1; }
 run_check "$work/stream" "$BASELINE" "$ADMISSION" "$work/fail" "$work/known"
 # The FROZEN rule (#1411): the census is judged against ITSELF at the merge base with
