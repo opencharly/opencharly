@@ -107,7 +107,7 @@ Each check below names, on failure, the file, the line, and both disagreeing sid
    of a source of three or more names (any struct definition, word list or tag table of
    DESIGN.cue) and those names are more than half of the column's words, so a table cannot
    mirror the schema, with or without words of its own, without being checked. A table that
-   names words of many sources, such as the ownership table of §3.1, mirrors none of them.
+   names words of many sources mirrors none of them.
 2. **Word lists and references.** The word lists in `DESIGN.cue` that mirror definitions —
    `_candyField`, `_deployField`, `_directiveWord` — equal the fields of those definitions; the
    verb tables `#FactVerbAlt` and `#ProtocolVerbAlt` share no word (D-VERB-6); and
@@ -117,11 +117,11 @@ Each check below names, on failure, the file, the line, and both disagreeing sid
 3. **Rules.** Every `// D-…` tag in `DESIGN.cue` names a requirement of this document and has a
    negative case. Every negative case names a tag or a §12.4 rule. The rules `rules.cue` emits are
    exactly the §12.4 rules whose "Design check" column says `rules.cue`; each has a negative case,
-   and every owner a §12.4 rule names is an owner in the §3.1 table. The check proves traceability — a tag, a case and an expected error that belong
+   and every owner a §12.4 rule names is `core` or the plugin of a word (§3.1). The check proves traceability — a tag, a case and an expected error that belong
    together — not that the tagged line is the whole enforcement; that is what review of the tag
    and the case's expected text is for.
-4. **Identifiers.** Requirement IDs are unique and numbered `1..n` per area in order of
-   appearance. Every ID mentioned in DESIGN.md, DESIGN.cue and the `design/` files —
+4. **Identifiers.** Requirement IDs are unique and rise per area in order of appearance; a
+   retired requirement leaves a gap, and its id is not reused. Every ID mentioned in DESIGN.md, DESIGN.cue and the `design/` files —
    ranges `D-X-a..b` included, the parity ledger `design/parity.tsv` (A.7) and the capability
    ledgers `design/dulling.tsv` and `design/dulling-admission.tsv` (A.8) among them — is defined
    here, and every `§` reference in DESIGN.md, DESIGN.cue and in a ledger's requirement
@@ -150,7 +150,7 @@ Each check below names, on failure, the file, the line, and both disagreeing sid
    (`or(_xWord) | "w"`); every default word of a word union is a row of its table; no inline enum has
    three or more words (S3); no `@go(` attribute appears (§10.1); no definition ends in a retired
    suffix (D-NAME-4); every vocabulary table names an `@vocab` owner that is `core`, `registry`,
-   `spec` or a §3.1 plugin; every field name, tag-table key and word is snake_case (D-NAME-2); no
+   `spec` or a word (§3.1); every field name, tag-table key and word is snake_case (D-NAME-2); no
    inline struct declares a named field besides its S4 tag, at any depth (S1, C1); and no row of a
    typed row table writes an inline struct with fields into a shape slot (S11).
 
@@ -188,8 +188,8 @@ pass each stage below, in order:
    never the whole verb union, so the diagnostic names the wrong field. More than one kind key, a node a body does not admit, and a step with no
    intent, more than one intent or the wrong number of verbs are reported as "exactly one of …".
    Diagnostics therefore name the field that is wrong in the alternative the author chose.
-   Deeper nodes and their steps are unified through their parent's definition: CUE cannot
-   recurse over arbitrary data, so the dispatch stops at that depth, and the negative cases below
+   Deeper nodes and their steps are unified through their parent's definition: the dispatch
+   stops at that depth, and the negative cases below
    it assert the field CUE reports. The loader in core dispatches at every depth.
 2. **The root union.** `cue vet -d '#Document'` must give the same verdict. This proves that the
    one-line command of A.1 and the loader's view agree, and it covers nested nodes completely.
@@ -388,7 +388,7 @@ again, because the requirement itself is the home.
 
 ### A.10 `design/dulling-disposition.md` — the ledger's readable face
 
-The capability ledger (A.8) is 264 rows of tab-separated fact; a reader who wants to know **what
+The capability ledger (A.8) is tab-separated fact, one row per capability; a reader who wants to know **what
 happens to a capability** should not have to parse it. `design/dulling-disposition.md` is that
 answer: one line per capability, naming its verdict, its action and, in plain words, what happens —
 `kept whole`, `owes <the amendment>`, `retired (A.9)`, or `unsettled`.

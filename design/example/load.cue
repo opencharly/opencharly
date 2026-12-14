@@ -7,7 +7,7 @@
 //
 // Dispatch reaches top-level nodes, their steps, the inner nodes of their kind bodies, and the
 // nodes beside a top-level node whose kind admits them; deeper nodes are unified through their
-// parent's definition (CUE cannot recurse over data). The loader in core dispatches at every depth.
+// parent's definition: this dispatch stops at that depth. The loader in core dispatches at every depth.
 // Every placement table is read from the `_deploymentKind` rows (D-NEST-2); none is written here.
 package design
 
