@@ -3512,6 +3512,7 @@ cites a decision of the design's keeper, with its date.
 | `verb:appium` | keeper decision 2026-11-27 (Android removed completely); no replacement — the `appium:` protocol verb and its checks leave with it | 0 of 121 |
 | `kind:jetkvm` | keeper decision 2026-11-27 (JetKVM removed); no replacement | 0 of 121 |
 | `verb:jetkvm` | keeper decision 2026-11-27 (JetKVM removed); no replacement — the generic `display` verb and the `kvm` venue stay | 0 of 121 |
+| `command:generate-podcast` | keeper decision 2026-12-13 (the podcast family is archived); no replacement — its plugin leaves with it | 0 of 259 |
 | `step:apk-install` | keeper decision 2026-11-27 (Android removed completely); no replacement — the step leaves with the platform | 0 of 121 |
 
 The count column is D-LAW-2's test, not a description: a capability retires when nothing authored
