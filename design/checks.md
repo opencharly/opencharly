@@ -31,7 +31,7 @@ validated with `cue vet -d '#Document' DESIGN.cue charly.yml`, the local documen
 | `scripts/design-cue.sh` | provides the pinned CUE v0.18.0 |
 | `scripts/design-consistency.sh` | compares DESIGN.md with DESIGN.cue |
 | `scripts/design-examples.sh` | validates every example and every negative case |
-| `scripts/design-dpat.sh` | checks the schema patterns (D-PAT-1, D-PAT-2) in every pinned plugin CUE module, on the half of each the pinned CUE text decides (A.11) |
+| `scripts/design-dpat.sh` | checks the schema patterns (D-PAT-1, D-PAT-2) in `DESIGN.cue` and every pinned plugin CUE module, on the half of each the pinned CUE text decides (A.11) |
 | `design/dpat-baseline.tsv` | the FROZEN census of the schema-pattern violations that gate tolerates, and the issue that retires it (A.11) |
 | `design/dpat-admission.tsv` | the known schema-pattern debt that enters the census later than the baseline, with WHY it cannot be retired yet and the issue that retires it (A.11) |
 | `design/example/load.cue` | the loader's view of a document (§11.1 stage 3, D-LOAD-5), in CUE |
@@ -407,14 +407,15 @@ The control judges the half of
 each requirement that the pinned CUE text decides: D-PAT-1's never-table (no `close(` call, no field
 written `f?: _|_`, no open struct except the `#Opaque` definition, every use of `#Opaque` marked
 `// S10`, and no union written out alternative by alternative: a `|` disjunction outside an `or(...)`
-derivation is a violation, except the two-value literal default S3 permits and the named scalar
+derivation is a violation, except a default with its one alternative (S3) and the named scalar
 with one reserved word S2 permits); and D-PAT-2's one-home half (a top-level definition name is declared in exactly one pinned
 module, so no module restates a definition another already owns — D-SCH-1, D-SCH-2). The control reads this
 tree's own pin set from its index, so the schema it judges is the schema that ships, and it reads
 each pinned module from that module's repository at the pinned commit — never from a checkout, which
 can be stale, dirty or absent (a session worktree materializes no gitlink). A repository or a pinned
 commit it cannot read is a failure that names the path and the remedy, never a smaller scan that
-still reports success. Every `.cue` file of every pinned `plugin-*` module and of `spec` is in scope
+still reports success. `DESIGN.cue`, which `spec` restates by name and which is therefore no second home of a definition, and
+every `.cue` file of every pinned `plugin-*` module and of `spec` are in scope
 except a `vendor/` tree, which mirrors another system's published schema (the egress vendoring
 pipeline) rather than a shape charly owns; the run reports how many files that boundary left out,
 so the boundary is visible instead of silent.
