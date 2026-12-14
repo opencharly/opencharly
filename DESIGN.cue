@@ -348,7 +348,7 @@ _subsystemDefault: {for k, r in _subsystem {(k): r.default & or(_subsystemDriver
 
 // Field names of the bodies that can hold named nodes. Optional fields cannot be enumerated
 // inside CUE, so these lists are written out; each names exactly the fields of its definitions.
-_candyField: ["description", "from", "step", "on", "require", "need", "use", "provide", "package", "os_override", "file", "package_repo", "path_append", "var", "service", "user", "mount", "export", "module", "packaging", "default", "platform", "build_with", "entrypoint", "tag", "capture"]
+_candyField: ["description", "from", "step", "on", "require", "need", "use", "provide", "package", "os_override", "file", "package_repo", "path_append", "var", "service", "user", "mount", "export", "alias", "module", "packaging", "default", "platform", "build_with", "entrypoint", "tag", "capture"]
 _deployField: ["description", "step", "disposable", "preemptible", "update_gate", "concurrency", "instrument", "ephemeral", "need", "use", "provide", "require", "create", "connect", "from", "publish", "mount", "placement", "node", "config", "env", "install_opt", "default", "admission_policy", "kubeconfig_context", "storage", "ingress", "kubeconfig", "kubevirt", "label", "annotation", "type", "host", "lease", "external", "pull"]
 
 _kindWord: [for w, _ in #KindAlt {w}]
@@ -433,6 +433,7 @@ _reserved: strings.Join(list.Concat([_kindWord, _deploymentKindWord]), "|")
 	provide?:     #Provide
 	#Content...
 	os_override?: {[#Name]: #Content} // per `os` family or node; the most specific key wins
+	alias?:       {[#Name]: #Alias}   // D-CANDY-12: host names for commands of a deployment of the box
 	module?:      #Module             // a plugin candy (§4.1)
 	packaging?:   #Packaging
 	default?:     #NodeDefault        // what applies to the deployments made from a box that composes it (§14.5)
@@ -485,6 +486,8 @@ _reserved: strings.Join(list.Concat([_kindWord, _deploymentKindWord]), "|")
 	pull?:    [...#Pull] // D-PULL-1
 }
 #Export: {path!: #AbsPath, mode?: #FileMode}
+// D-CANDY-12: the command a host alias runs inside the deployment; absent, the alias's own name.
+#Alias: {command?: #Name}
 // A pinned download: a disk source, an iso source, a downloaded or extracted file.
 #Download: {url!: #Url, sha256!: #Sha256}
 
@@ -735,6 +738,7 @@ _imageTypeWord: [for w, _ in _imageType {w}]
 	provide?: #Provide
 	step?:    [...#LabelStep]
 	mount?:   [...#LabelMount]
+	alias?:   {[#Name]: #Alias}
 }
 // D-DEP-8: a deployment's checks observe the deployment.
 #DeploymentStepAlt: {
