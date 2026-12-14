@@ -38,7 +38,6 @@ command:feature:box	command	plugin-box	merged	M7	§22	`check harness`	candy mani
 command:fetch:box	command	plugin-authoring	merged	M8	§22	`cache`	candy manifest providers
 command:firecracker	command	plugin-firecracker	merged	M5	D-CLI-1	the kind-neutral deployment commands	candy manifest providers
 command:generate-packages	command	plugin-generate-packages	renamed	M2	§22	`release-package`	candy manifest providers
-command:generate-podcast	command	plugin-generate-podcast	non-first-party	M6	D-PLUG-7 D-CLI-3	`generate-podcast.<command>` or `charly cmd <deployment> generate-podcast`	candy manifest providers
 command:generate:box	command	plugin-box	merged	M2	§22	`box build --emit`	candy manifest providers
 command:gh	command	plugin-gh	merged	M8	§3	sdk repository fetching	candy manifest providers
 command:herdr	command	plugin-herdr	non-first-party	M6	D-PLUG-7 D-CLI-3	`herdr.<command>` or `charly cmd <deployment> herdr`	candy manifest providers

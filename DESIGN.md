@@ -7,9 +7,6 @@
 >
 > Requirements carry stable IDs (`D-<AREA>-<n>`); every sentence of a requirement is binding. A
 > rule is stated in exactly one place; other places cite its ID.
->
-> `bash scripts/design-check.sh` proves that this document, `DESIGN.cue` and every example agree
-> (`design/README.md`).
 
 ## 1. Purpose and laws
 
@@ -33,9 +30,9 @@ implement every part of it. It never specifies how a module achieves any of it: 
 code, code rules, tools, scripts, gates and CI are the rulebook's and the skills' (D-LAW-9). Its words are the registry of §2, which
 is stricter than the product README, the description of the shipped tool: where the README uses
 another word for one of these terms, that word usually stands under "Not" in §2, beside the term
-that replaces it. The name charly also stands for a way of working, for the factory that builds this software
-and for the agents that work that way ([`GUIDANCE.md`](GUIDANCE.md)); none of that is specified
-here. Where a requirement turns on who answers for something, the word is **keeper**: a role,
+that replaces it. The name charly also stands for more than this software; what else it names is
+[`GUIDANCE.md`](GUIDANCE.md)'s, and none of that is specified here. Where a requirement turns on
+who answers for something, the word is **keeper**: a role,
 held by a person or an agent — whoever is responsible for a project, a host or a deployment: they
 set it up, they decide what may be done to it, and the loss is theirs if it breaks. Each use says
 what is kept: the design, a project, a host, a cluster.
@@ -52,7 +49,7 @@ against its schema is described in [`design/README.md`](design/README.md).
 | D-LAW-1 | **One concept, one name, one form.** No synonyms, aliases, re-exports, fallback branches, dual code paths, or a second authored way to write one statement. A repository reference is one concept whose authored surface is field-scoped: an `import:` writes the manifest string for a GitHub repository and the map for any other host or a `{path}`; a pin writes the string; a `plugin:` entry and a `repo:` field write the map, so each import, pin and field has one authored surface (D-REF-3, D-VAL-24). |
 | D-LAW-2 | **Nothing dead.** A kind, field, verb, command, definition or plugin with no authored use and no caller does not exist. |
 | D-LAW-3 | **Core is a plugin host.** It reads, links, validates, routes, solves and stores. Every concrete kind, verb, capability type and behaviour lives in a plugin (§3.1). |
-| D-LAW-4 | **Schema first.** Every shape has one CUE definition written with the patterns of §10.1; parsing, validation and Go code derive from it. |
+| D-LAW-4 | **Schema first.** Every shape has one CUE definition written with the patterns of §10.1; parsing and validation derive from it. |
 | D-LAW-5 | **Fail loud at the source.** No hidden default in code, no degrade path, no self-healing, no blind retry or sleep. A default exists only where the schema declares it. A wait is a declared readiness condition with a deadline. |
 | D-LAW-6 | **Authored files are input; state is output.** charly writes authored files only through the commands whose purpose is editing them (D-CLI-2). Derived state lives in the state root (§20). |
 | D-LAW-7 | **Content addressing.** Cache keys and artifact names are digests of all inputs, never paths, clocks or mutable names. |
@@ -110,8 +107,7 @@ and derived shape is spelled one way, so each has exactly one spelling.
 
 These are the only terms for these concepts in code, schema, CLI, labels and documentation.
 The "Not" column lists words banned outright: none appears in this document outside this
-table, nor in any schema, code or CLI word (`scripts/design-consistency.sh` enforces it, plural
-forms included). A registered term has one meaning; a second meaning gets its own term.
+table, nor in any schema, code or CLI word, in the singular or the plural. A registered term has one meaning; a second meaning gets its own term.
 
 | Term | Meaning | Not |
 |---|---|---|
@@ -203,7 +199,7 @@ forms included). A registered term has one meaning; a second meaning gets its ow
 OpenCharly is made of the kinds of module below, and each has one job:
 
 - **`spec`** is the contract: the CUE definitions of the document envelope, the protocol, the IR,
-  persisted state and the label contract, and the Go generated from them. It holds no mechanism.
+  persisted state and the label contract. It holds no mechanism.
 - **`sdk`** is what a plugin is built with. It holds no domain.
 - **core** (the `charly` module) is the plugin host: the loader, the registry, the solver, the
   stage driver, the transport and the host service. It holds no domain word.
@@ -316,7 +312,7 @@ another plugin's subcommand. A schema is never a method: it is read from the CUE
 |---|---|
 | D-PROTO-1 | One transport: gRPC with the generated services **`Plugin`** (served by the plugin: one RPC per method of the method table, plus `describe` and `shutdown`) and **`Host`** (served by core, §4.6). Messages are the generated types of `spec/protocol`; word payloads travel as JSON. |
 | D-PROTO-2 | An out-of-process plugin is started by core as `<binary> serve` with an **empty environment** plus only these variables: `CHARLY_PLUGIN_SOCKET` (where it serves `Plugin`) and `CHARLY_HOST_SOCKET` (where core serves `Host` for this plugin only). Both are Unix sockets in the runtime root, mode `0600`. Nothing else is inherited: not the working directory, not credentials, not the terminal. |
-| D-PROTO-3 | A plugin compiled into the binary runs the same generated server over an in-memory listener; the call path, validation and permissions are identical (D-CORE-4). |
+| D-PROTO-3 | A plugin compiled into the binary is called, validated and permitted exactly as a fetched one is (D-CORE-4). |
 | D-PROTO-4 | A plugin process is started on the first call to one of its keys within an invocation, serves concurrent calls, and is stopped with `shutdown` when the invocation ends. It keeps no state of its own between calls: persistent records and content go through `put`. If it exits during a call, that call fails with `unavailable` naming the plugin; core does not restart it within the invocation. |
 
 ### 4.4 Handshake
@@ -475,7 +471,7 @@ An api call travels like this: the caller sends `Host.call` with the api key and
 checks that the caller needs or uses that api and finds the binding; core sends a role call to the
 api's owner with a call header of its own; the owner's reply is relayed unchanged. Both messages are
 validated against the owner's CUE module on the way (D-PROTO-6), so the caller and the owner share
-the api's definition, never a Go type.
+the api's definition.
 
 | ID | Requirement |
 |---|---|
@@ -735,7 +731,7 @@ user it connects as. Nothing is privileged by default, and no runtime setting wi
 
 A deployment gets nothing from its host unless a need or use in its stack asks for it. The need
 or use says **what**; the deployment kind's `grant` decides **how**, as the minimal grant for that
-kind, in tested code. A host capability under `need:` that the host cannot grant stops the
+kind. A host capability under `need:` that the host cannot grant stops the
 deployment before anything is realized; one under `use:` is granted when the host can, and the
 deployment runs without it otherwise. `use: {gpu: {}}` is content that runs without a GPU and takes
 shared access to any GPU the host has (D-HW-9).
@@ -1210,7 +1206,7 @@ publishing opens a port and mounting does not. The
 marking is schema data, read by the one resolver (D-DEF-3), so the resolver names no kind, verb or
 capability word (D-CORE-2). `default` is therefore never a user's name.
 
-A deployment's value for a field is resolved once, by one function in core's linker (D-DEF-3), most specific first: a command-line
+A deployment's value for a field is resolved once, before any plugin sees it (D-DEF-3), most specific first: a command-line
 flag or environment override; the deployment's own field; the `default:` of the nodes it is written in,
 nearest first (a cluster for its workloads); its `from:` origin — a box's `default:`, or for an instance
 the deployment it is `from:` (D-DEP-9); the `default:` of the candies the box composes, nearest first;
@@ -1241,10 +1237,10 @@ def-web:
 |---|---|
 | D-DEF-1 | A default is written `default`, and only so: no `<word>_default`, `default_<word>`, `defaults` block, boolean default flag or positional default exists. It reaches every schema and protocol shape, authored or not: a `defaults` map, a `has_default` flag beside a `default`, and a `default` word in a closed set standing for the absent value are each that same forbidden spelling, and the absent field is the default. A foreign system's own notion that only shares the word — git's default branch — is not a default, and is named for what it is (D-NAME-3). |
 | D-DEF-2 | A node `default:` is a `#NodeDefault`: a partial of the fields a `pod` or `vm` writes; a document's is a `#DocumentDefault`, which adds the one document-level host-bound value, `image_registry` (D-CANDY-10). It never defaults identity or authorization — `from`, `connect`, `disposable`, `preemptible`, `ephemeral` — and a value the governed node cannot write itself is a policy of its owner, never a default. A box's own fields — its platform, user, tag, candies — are never defaulted: a repository shares them through a base box or candy its boxes compose (`from:`, `require:`), never through a document `default:`. |
-| D-DEF-3 | One function, in core's linker, resolves every field in the order above before any plugin sees the node; a plugin receives resolved values and keeps no precedence chain of its own. The function is generic: it merges the node's own fields with each step's `default:` partial by the composed schema's shape — maps per key, lists of named entries per name, any other value replaced, an explicit `null` clearing (D-DEF-5) — and names no kind, verb or capability word (D-CORE-2). It is part of linking, which D-LAW-3 gives to core, not a concrete behaviour of a kind. |
+| D-DEF-3 | Every field is resolved in the order above, once, before any plugin sees the node; a plugin receives resolved values and keeps no precedence chain of its own. Resolution merges the node's own fields with each step's `default:` partial by the composed schema's shape — maps per key, lists of named entries per name, any other value replaced, an explicit `null` clearing (D-DEF-5) — and names no kind, verb or capability word (D-CORE-2). It is core's (D-LAW-3), not a behaviour of a kind. |
 | D-DEF-4 | The key `default` in a map of named entries is that map's entry default; it is reserved, and no user name may be `default`. |
 | D-DEF-5 | An explicit `null` clears the value a less specific step supplied, for any field. |
-| D-DEF-6 | An entry default expands over the declarations its map covers (§14.5): every declared name the map does not itself name becomes an entry carrying the default's fields alone. The covered set is schema data — the field's cover marking (S9), generated into the resolver's table — so the expansion is part of the one function (D-DEF-3), changes no field's precedence, and adds no second merge. One mechanism serves every map and every declaration kind; a map the schema does not mark covers nothing and keeps its own entries alone. |
+| D-DEF-6 | An entry default expands over the declarations its map covers (§14.5): every declared name the map does not itself name becomes an entry carrying the default's fields alone. The covered set is schema data — the field's cover marking (S9) — so the expansion is part of that resolution (D-DEF-3), changes no field's precedence, and adds no second merge. One rule serves every map and every declaration kind; a map the schema does not mark covers nothing and keeps its own entries alone. |
 
 ## 15. Kinds and directives
 
@@ -1550,7 +1546,7 @@ configuration, a service and its checks, shared by many boxes, so it is a candy 
 | D-CANDY-4 | An artifact's labels carry its stack's resolved checks, provides, needs and uses, so a pulled artifact can be checked and wired without its project (§16.6). |
 | D-CANDY-5 | A candy has no authored version: its digest addresses its content, and its human-readable coordinate is its repository release. |
 | D-CANDY-6 | On a plugin candy (§4.1), `package:` and `os_override:` declare the OS packages the plugin needs in order to run, resolved against the `os` family of the host that runs it. The `packaging:` metadata that builds charly's own native packages declares only what core needs (`depend`). Each `variant` is one package of the family, and its packages are that `depend` plus the union of the `package:` of the plugins it ships (`plugin`) and of the plugins it needs without shipping them (`depend`, such as a plugin compiled into core), never a transcribed list. Reporting and installing them on a host is D-STORE-9. |
-| D-CANDY-7 | Every capability type that §8's type tables define appears in the OCI label contract, and the contract's **completeness gate is its proof**: a capability type the tables define but the labels cannot carry is a contract that cannot be honoured by `charly deploy from-box`, which reads labels and nothing else. |
+| D-CANDY-7 | Every capability type that §8's type tables define appears in the OCI label contract,: a capability type the tables define but the labels cannot carry is a contract that cannot be honoured by `charly deploy from-box`, which reads labels and nothing else. |
 
 ### 16.2 Examples
 
@@ -2131,7 +2127,7 @@ without one does not.
 
 | ID | Requirement |
 |---|---|
-| D-NEST-1 | Tree position is the only expression of nesting; one loader function derives it and one walk reads it. |
+| D-NEST-1 | Tree position is the only expression of nesting. |
 | D-NEST-2 | Each kind's row declares what its body admits and what may stand beside it; anything else is an error naming both. Core holds no nesting table. |
 | D-NEST-3 | `from:` and `require:` name what a node is built from; they never place a node. |
 | D-NEST-4 | A node's identity is its dotted path; every foreign name (container, domain, unit, ssh alias, kube context) is the identity with each dot replaced by `--`. A node name never contains `--`, so foreign names never collide. |
@@ -2769,7 +2765,7 @@ readiness (D-LAW-5).
 |---|---|
 | D-VOL-1 | A candy declares mount points: a guest `path`, the `lease` mode a writer takes, whether this box writes, and how a volume mounted there is filled. It never names, places or shares a volume; that is the deployment's (D-VOL-2). |
 | D-VOL-2 | A deployment's `mount:` maps a declared mount point, or any name with its own `path`, to a volume: a top-level `volume` node by `name`, or else an implicit inner node configured by `type` and `host`. A `name` mount carries no `type` or `host`, because a volume's backing is its node's. A declared mount point the map names no entry for is mounted on an implicit inner node (the schema default of `mount:`, §14.5). |
-| D-VOL-3 | A volume's realized name is its node's D-NEST-4 foreign name, and one function maps it to storage for every backing — the engine volume `charly-<name>`, `$CHARLY_DATA_HOME/volume/<name>`, and for an encrypted volume the plaintext at `$CHARLY_RUNTIME_DIR/volume/<name>`. No volume name or path says how the volume is used. |
+| D-VOL-3 | A volume's realized name is its node's D-NEST-4 foreign name, and it maps to storage by one rule for every backing — the engine volume `charly-<name>`, `$CHARLY_DATA_HOME/volume/<name>`, and for an encrypted volume the plaintext at `$CHARLY_RUNTIME_DIR/volume/<name>`. No volume name or path says how the volume is used. |
 | D-VOL-4 | Filling a volume — `from:` and `pull` — is no-clobber and serialized under the volume node's lock; a later configuration never overwrites files already present. |
 | D-VOL-5 | A `volume` node has its own lifecycle (M5). Removing a deployment removes its inner volume nodes and nothing else; `charly volume remove` refuses a node a configured deployment mounts, and never removes an `external` one. |
 | D-VOL-6 | A writable mount takes a lease on its volume in the strictest mode declared for it: `exclusive` when any mount point of a box that mounts it, or the volume node itself, says `exclusive`, otherwise `shared`. `exclusive` admits one writer; a `writable: false` mount takes a reader's lease that conflicts with no one. A volume node that writes `lease: shared` while a mount point of a box that mounts it declares `exclusive` is not resolved but refused (D-VAL-18). A read-only mount is enforced by the backing, never only declared; a conflict is a lease refusal naming both deployments (D-HW-8). |
@@ -2828,7 +2824,7 @@ charly box build opencharly/arch@main:workstation                     # a branch
 | D-REF-7 | A CLI repository reference is `<repo>[@<release or branch>]:<name>`, with `<repo>` in the one form of D-REF-3. Without `@…` the newest release is used. Every resolution prints the repository, release or commit, and digest it used. |
 | D-REF-8 | A repository reference is accepted wherever the CLI takes a node; there is no `--repo` flag. |
 | D-REF-9 | `CHARLY_REPO_OVERRIDE` is the one way to run a repository from a working tree, for test and development: comma-separated `<repo>=<path>` pairs, `<repo>` in the form of D-REF-3. In that invocation every reference to the repository resolves to the tree at `<path>`, whatever release it names, and no digest is verified for it; `charly box reconcile` refuses to write a release or digest for it, and `charly box validate` reports it (D-PLUG-6). No document writes it: a `charly.yml` reads the same with and without it. |
-| D-REF-10 | A pin is what a tree records of another repository: a submodule's commit, a repository reference's release, a module requirement on an `opencharly` module, a workflow's reusable reference. Every pin a change touches names its producer's newest release, or for a submodule the tip of its declared branch, as of the time of the change's head commit; a change that moves a submodule pin touches every submodule pin of its tree, and a pin that equals another pin is judged against that one. A pin is never held below this because something fails there: the failure is fixed at its owner and the pin advances (D-LAW-5). A pin no change touches is reported; a gate checks the rest, with no exemption list. |
+| D-REF-10 | A pin is what a tree records of another repository: a submodule's commit, a repository reference's release, a module requirement on an `opencharly` module, a workflow's reusable reference. Every pin a change touches names its producer's newest release, or for a submodule the tip of its declared branch, as of the time of the change's head commit; a workflow's reusable reference may instead name its producer's default branch, which is always current. A change that moves a submodule pin touches every submodule pin of its tree, and a pin that equals another pin is judged against that one. A pin is never held below this because something fails there: the failure is fixed at its owner and the pin advances (D-LAW-5). A pin no change touches is reported; a gate checks the rest, with no exemption list. |
 
 ## 19. A complete project
 

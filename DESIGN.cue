@@ -25,8 +25,7 @@
 //   M2 artifact          #ArtifactRef, _method.build        M6 venue                #VenueAlt, _access
 //   M3 kind × driver     _deploymentKind, _driver           M7 observation          #FactVerbAlt, #ProtocolVerbAlt
 //   M4 need → grant      _capability                        M8 store                _store, _hostMethod get, put
-// A derivation has exactly one spelling per form, (DESIGN D-PAT-5), so each has
-// one Go shape; the design check rejects every other list comprehension:
+// A derivation has exactly one spelling per form (DESIGN D-PAT-5):
 //   D1 word list      _xWord: [for w, _ in _x {w}]
 //   D2 row subset     _qWord: [for w, r in _x if <row predicate> {w}]
 //   D3 row grouping   _yX: {for k, _ in _y {(k): [for w, r in _x if <row predicate on k> {w}]}}
@@ -345,8 +344,7 @@ _subsystemDefault: {for k, r in _subsystem {(k): r.default & or(_subsystemDriver
 #Verb: or([for _, a in #VerbAlt {a}])
 
 // Field names of the bodies that can hold named nodes. Optional fields cannot be enumerated
-// inside CUE, so these lists are written out; design-consistency.sh checks them against the
-// definitions.
+// inside CUE, so these lists are written out; each names exactly the fields of its definitions.
 _candyField: ["description", "from", "step", "on", "require", "need", "use", "provide", "package", "os_override", "file", "package_repo", "path_append", "var", "service", "user", "mount", "export", "module", "packaging", "default", "platform", "build_with", "entrypoint", "tag", "capture"]
 _deployField: ["description", "step", "disposable", "preemptible", "update_gate", "concurrency", "instrument", "ephemeral", "need", "use", "provide", "require", "create", "connect", "from", "publish", "mount", "placement", "node", "config", "env", "install_opt", "default", "admission_policy", "kubeconfig_context", "storage", "ingress", "kubeconfig", "kubevirt", "label", "annotation", "type", "host", "lease", "external", "pull"]
 
@@ -1070,8 +1068,8 @@ _permissionWord: [for w, _ in _permission {w}]
 }
 #PortRange: {from!: #Port, to!: #Port}
 _defaultPortRange: #PortRange & {from: 40000, to: 49999} // port_range where the local document sets none (§17.1)
-// When a cluster pulls a workload's image: each word's `native` is the cluster's own policy name,
-// which its generator writes (D-NAME-3).
+// When a cluster pulls a workload's image: each word's `native` is the cluster's own policy name
+// (D-NAME-3).
 _pullPolicy: [#Word]: #NativeRow
 _pullPolicy: {always: {native: "Always"}, if_missing: {native: "IfNotPresent"}, never: {native: "Never"}} @vocab(core) // D-NAME-3
 _pullPolicyWord: [for w, _ in _pullPolicy {w}]

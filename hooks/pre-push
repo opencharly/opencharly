@@ -46,19 +46,12 @@ resolve_published_refs() {
 }
 
 # ── the DESIGN gate, decided by ITS change class ────────────────────────────────────
-# THE DEFECT THIS CLOSES. `bash scripts/design-check.sh` composes the seven controls of design/README.md A.1/A.2
-# (design/README.md A.1, A.2), and until this leg existed NOTHING in the tree ran it: `git grep -l design-check` found no gate, so the controls ran only when
-# somebody remembered — the same "gate with no caller" defect the org has already paid
-# for twice. A control nobody runs enforces nothing, however green it is.
+# `bash scripts/design-check.sh` composes the six controls of design/README.md A.1/A.2, and this
+# leg runs them for a push that changes their inputs.
 #
-# WHY HERE AND NOT IN hooks/pre-commit. The gate is a whole-tree consistency reading,
-# and it is EXPENSIVE: 12m34s measured on 2026-11-10 over the seven controls, 109
-# committed negative cases each spawning a `cue export`. hooks/pre-commit fires per COMMIT, and
-# ~42% of this repo's last 60 commits touch the design surface, so a commit-time leg
-# would add ~5 minutes to the average commit — a wall contributors would learn to work
-# around, which is exactly how a gate stops being one. pre-push fires ONCE per push,
-# the last local boundary before a PR, and `charly task hooks` installs it for every
-# contributor. So the placement is the cheapest one that still FIRES on the flow.
+# It runs here and not in hooks/pre-commit because it reads the whole tree and takes minutes: a
+# push happens once, at the last local boundary before a pull request, and `charly task hooks`
+# installs this hook for every contributor.
 #
 # THE CLASS IS DERIVED FROM WHAT THE CONTROLS READ — scripts/design-gate-inputs.sh, the
 # ONE definition — and measured over the commits THIS PUSH publishes (the refs git
@@ -138,7 +131,7 @@ design_gate_leg() {
 
   if ! design_gate_touches_input "$changed" "$gitlinks"; then
     echo "pre-push: [pre-push-skip] the DESIGN gate SKIPPED: this push changes none of its inputs."
-    echo "  The seven controls read DESIGN.md, DESIGN.cue, GRIEVANCES.md, design/, scripts/design-*.sh and the CUE"
+    echo "  The six controls read DESIGN.md, DESIGN.cue, GRIEVANCES.md, design/, scripts/design-*.sh and the CUE"
     echo "  of every pinned module (scripts/design-gate-inputs.sh). A push that changes none of"
     echo "  them cannot violate them. Run it anyway: bash scripts/design-check.sh"
     return 0
