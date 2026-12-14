@@ -1,4 +1,0 @@
-# rule: D-PROTO-12
-# expect: call_id: field is required but not present
-# def: #HostRequest
-get: {secret: openai-key}

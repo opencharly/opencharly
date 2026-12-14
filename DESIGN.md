@@ -81,7 +81,7 @@ system, and it is what keeps the target small while losing no capability.
 | M5 | Lifecycle and state | realize, one `transition` to a target state (running, stopped, absent), capture with a scope, restore; leases on every held resource | `_method`, `#GrantItem` | §14.3, §17.3, §9.2 |
 | M6 | Venue | one table of venues; `connect:` writes one, a kind's `venue` method returns it resolved, and every interaction is one access it serves | `#VenueAlt`, `_access` | §17.7 |
 | M7 | Observation | a step observes one fact or speaks one protocol, and matchers judge the result; a screen is one `display` protocol whatever transports it | `#FactVerbAlt`, `#ProtocolVerbAlt` | §23 |
-| M8 | Store | one content-addressed store; every fetched or built thing is an entry, every consumer reads a view; a plugin reaches it, its own state and its secrets through one `get` and one `put` | `_hostMethod` | §20 |
+| M8 | Store | one content-addressed store; every fetched or built thing is an entry, every consumer reads a view; a plugin reaches it, its own state and its secrets through one `get` and one `put` | `_method` | §20 |
 
 Above the mechanisms, and adding none, sit **workflows** (`pipeline`, §15.1), which sequence
 steps — a gate over deployments and an agent loop over a run among them — and **authoring** (projects,
@@ -164,9 +164,9 @@ table, nor in any schema, code or CLI word, in the singular or the plural. A reg
 | **lease** | a `shared` or `exclusive` hold on a host resource by a live deployment; its mode is the stricter of the need's request and the grant's mechanism (D-HW-8) | reservation |
 | **plugin** | a candy with `module:`: the code that serves words | provider, kit |
 | **role** | one of the typed plugin services, a row of `_role` (§4.2) | seam |
-| **method** | one RPC of a role, of the plugin service or of the host service (§4) | — |
-| **call** | one core→plugin request: a call header plus one method's input, answered by one reply (§4.5) | invoke, op |
-| **host service** | the closed service core gives each plugin (§4.6) | host build seam |
+| **method** | one row of the method table: one RPC, served by a plugin's role or by core (§4.2) | — |
+| **call** | one request: a call header plus one method's input, answered by one reply, sent by core to a plugin or by a plugin to core (§4.5) | invoke, op |
+| **host service** | the methods of role `host`, which core serves to every plugin (§4.6) | host build seam |
 | **registry** | the words of a load and the plugin that owns each | — |
 | **tag table** | the definition that holds the alternatives of a key-tagged union, keyed by tag (S4) | — |
 | **vocabulary table** | a table keyed by word whose rows carry each word's data; its word list is derived from it (S3) | — |
@@ -295,24 +295,28 @@ Every method, the role that serves it, its input and output, and whether it stre
 | `subcommand` | a CLI word | `run` (a bidirectional terminal stream) |
 | `type` | a capability type | `bind`, `unbind` |
 | `api` | an api name | `call` (the api's messages are a tag table in the owning module, tagged by the api's own method keys) |
+| `host` | core, under the one key `host:core` | `exec`, `get`, `put`, `project`, `report`, `commit`, `audit` (§4.6) |
 
 Registry keys are `<role>:<word>[:<parent>]`; `<parent>` appears only for a command nested under
-another plugin's subcommand. A schema is never a method: it is read from the CUE module.
+another plugin's subcommand. A schema is never a method: it is read from the CUE module. The table
+is the one interface: core calls a plugin, a plugin calls core and a plugin calls another plugin
+with the same `#Request` and `#Reply`, and a new method is one new row.
 
 | ID | Requirement | Owner |
 |---|---|---|
 | D-ROLE-1 | The role table and the method table are the whole plugin contract. An optional method is one the plugin leaves out of `describe` for a key; core never calls it, and an authored use that needs it is a validation error. There are no capability flags. | core |
 | D-ROLE-2 | Every method has one input and one output definition in the method table; word payloads inside them are defined by the owning module. A request carries exactly one method key; there is no string operation selector and no multiplexed method. | core |
-| D-ROLE-3 | A verb is something an author writes in a step; a plugin reaches another plugin only through an `api` method, by `Host.call`. | core |
+| D-ROLE-3 | A verb is something an author writes in a step. A plugin reaches core and every other plugin only by sending core a `#Request` for one key and one method of the method table: core answers a `host` row and relays every other request to the key's owner. | core |
 | D-ROLE-4 | A registry key has exactly one owner within a resolution scope — the project's, or one plugin's own (D-PLUG-8); a duplicate is a load error naming both. | core |
 | D-ROLE-5 | A verb performs exactly one observation per `check` call, including the comparisons inside its own input (applied with the sdk matchers). Core applies the step's modifiers (D-VERB-3) and its step-level `stdout`, `stderr` and `exit_status` matchers, once, for every verb. | core |
 | D-ROLE-6 | A registry key is `<role>:<word>[:<parent>]` whose role is a row of `_role`. | core |
+| D-ROLE-7 | Core permits a request a plugin sends by its key's role: a `host` row as §4.6 states; an `api` key when the caller's plugin candy lists the api under `need:` or `use:` (D-CAP-5); a `kind` method of a node in the call's project, which core's stage driver runs — it builds the node input, keeps the stage order and the deployment lock (§14.3, D-DEP-4) and calls the kind's owner. Every other request is answered `denied`. | core |
 
 ### 4.3 Process model and transport
 
 | ID | Requirement | Owner |
 |---|---|---|
-| D-PROTO-1 | One transport: gRPC with the generated services **`Plugin`** (served by the plugin: one RPC per method of the method table, plus `describe` and `shutdown`) and **`Host`** (served by core, §4.6). Messages are the generated types of `spec/protocol`; word payloads travel as JSON. | core |
+| D-PROTO-1 | One transport: gRPC with one generated service, one RPC per row of the method table plus `describe` and `shutdown`. Core and every plugin serve it: a plugin answers the rows of the roles it provides, and core answers the `host` rows and relays every other request to its key's owner (D-ROLE-3). Messages are the generated types of `spec/protocol`; word payloads travel as JSON. | core |
 | D-PROTO-2 | An out-of-process plugin is started by core as `<binary> serve` with an **empty environment** plus only these variables: `CHARLY_PLUGIN_SOCKET` (where it serves `Plugin`) and `CHARLY_HOST_SOCKET` (where core serves `Host` for this plugin only). Both are Unix sockets in the runtime root, mode `0600`. Nothing else is inherited: not the working directory, not credentials, not the terminal. | core |
 | D-PROTO-3 | A plugin compiled into the binary is called, validated and permitted exactly as a fetched one is (D-CORE-4). | core |
 | D-PROTO-4 | A plugin process is started on the first call to one of its keys within an invocation, serves concurrent calls, and is stopped with `shutdown` when the invocation ends. It keeps no state of its own between calls: persistent records and content go through `put`. If it exits during a call, that call fails with `unavailable` naming the plugin; core does not restart it within the invocation. | core |
@@ -350,12 +354,12 @@ answer is a `#Reply`: the method's output under its method key, or an `#Error`.
 | D-PROTO-7 | Errors are `#Error` values with one code of `_errorCode`, a message, and the identity and `file:line` they concern. The gRPC status carries the same code. Core reports errors as received and never repeats a call that failed; `unavailable` and `deadline` fail the operation. Re-running a `check` under its `retry` modifier is observation, not a repeated call (D-VERB-3). | core |
 | D-PROTO-8 | Every call carries a deadline: the step's `timeout` (declared default `60s`), or the deadline the command's argument definition declares. On deadline or cancellation (Ctrl-C, a failed sibling), core cancels the call; the plugin stops its work, releases what it holds, and answers `cancelled` or `deadline`. Cancelling is one sequence: core asks the work to stop, waits the call's `grace` (declared default `10s`, the stop timeout podman gives a container), and then ends whatever is left; the call returns by its deadline plus its grace, and nothing the work leaves behind holds it past that. | core |
 | D-PROTO-9 | Plugin methods are safe to call concurrently for different identities. Locking is core's alone (D-DEP-4). | core |
-| D-PROTO-10 | A long-running method is one whose row carries `stream: true` (the table below). It streams `#Stream` messages on the call: output chunks, terminal resizes, and the exit status. Progress goes through `Host.report` as `#Event`s. A plugin's stdout and stderr are not part of the protocol: core writes them to the invocation log. | core |
+| D-PROTO-10 | A long-running method is one whose row carries `stream: true` (the table below). It streams `#Stream` messages on the call: output chunks, terminal resizes, and the exit status. Progress goes through `report` as `#Event`s. A plugin's stdout and stderr are not part of the protocol: core writes them to the invocation log. | core |
 | D-PROTO-11 | Core calls the methods in the stage order of §11.1 and §14.3; a plugin never calls another plugin directly (D-ROLE-3). | core |
 
-The streaming methods are the rows `stream: true` marks, in `_method` and `_hostMethod`:
+The streaming methods are the rows `stream: true` marks in `_method`:
 
-<!-- schema: _streamMethodWord _streamHostMethodWord -->
+<!-- schema: _streamMethodWord -->
 | Method | Side | Streams |
 |---|---|---|
 | `realize` | plugin | the output of creating or connecting the deployment |
@@ -363,7 +367,7 @@ The streaming methods are the rows `stream: true` marks, in `_method` and `_host
 | `restore` | plugin | the output of restoring a capture |
 | `log` | plugin | the deployment's log output |
 | `run` | plugin | a bidirectional terminal: input, output, resizes and the exit status |
-| `venue_exec` | host | the command's input, output and exit status |
+| `exec` | core | the command's input, output and exit status |
 
 ### 4.6 The host service
 
@@ -373,14 +377,13 @@ drives. It is closed: adding a method amends this document.
 <!-- schema: _hostMethodWord -->
 | Method | Gives | Permitted when |
 |---|---|---|
-| `venue_exec` | runs a command in a deployment's venue, through the sdk executor for its `#VenueOutput` (following `via` for a nested venue); streams I/O and returns the exit status | the call being served operates on that deployment or a node inside it, or the step runs `on: {host: {}}` (the host venue) |
+| `exec` | runs a command in a deployment's venue, through the sdk executor for its `#VenueOutput` (following `via` for a nested venue); streams I/O and returns the exit status | the call being served operates on that deployment or a node inside it, or the step runs `on: {host: {}}` (the host venue) |
 | `get` | one entry by its key (`#StoreKey`), returned keyed by its store (`#StoreValue`): `content` by digest from the content-addressed store (D-STORE-3); `state`, a record of a deployment (D-DEP-5) in the shape the calling kind's module defines; `secret`, a secret's value; `record`, a record of the calling plugin's own (D-PROTO-14); `config`, the caller's section of the local document (D-STORE-2) | `content`: always. `state`: the caller's plugin owns that deployment's kind, under the lock core holds (D-DEP-4). `secret`: the secret is bound to the deployment the call operates on (D-CAP-4), the caller's plugin candy lists it (D-CAP-10), or the caller created it. `record` and `config`: always |
 | `put` | writes a value named by its store (`#PutInput`) and returns its digest: `content`, a content-addressed entry (immutable, no key); `state` at its key, a deployment's record; `secret` at its key, a secret the caller generates for a deployment it owns (an ssh key for its venue), in the configured backend; `record` at its name, a record of the caller's own. `config` is read only | `content`: always. `state` and `secret`: the caller's plugin owns that deployment's kind. `record`: always |
 | `project` | the resolved value of a node (§12.3) | the node is in the call's project |
-| `call` | an `api` method of another plugin | the caller's plugin candy lists that api in `need:` (D-CAP-5) |
 | `report` | events, progress, diagnostics | always |
-| `state_commit` | commits a deployment's state atomically — the transaction a `put` cannot be | the caller's plugin owns that deployment's kind |
-| `audit_append` | appends one audit record (D-AUDIT) | always |
+| `commit` | commits a deployment's state atomically — the transaction a `put` cannot be | the caller's plugin owns that deployment's kind |
+| `audit` | appends one audit record (D-AUDIT) | always |
 
 Every store `get` and `put` reach is one row of the store table (`_store`, S11): the key that names
 an entry, the value it holds, whether its key is the digest of its value, and whether a plugin
@@ -397,8 +400,8 @@ writes it. `#StoreKey`, `#StoreValue` and `#PutInput` are derived from its rows.
 
 | ID | Requirement | Owner |
 |---|---|---|
-| D-PROTO-12 | Every host request carries the `call_id` of the core call it serves; core derives the caller's plugin from the socket the request arrives on and its permissions from that call, never from anything the plugin asserts. A request outside its permission is answered `denied`. | core |
-| D-PROTO-13 | A plugin reaches secrets, state, the store, the project and other plugins only through the host service, and venues of deployments other kinds own only through `venue_exec`. A deployment kind drives its own engine — the container engine, the hypervisor, the cluster API — directly, at the endpoint its `config` store entry names (`get`, §4.6). | core |
+| D-PROTO-12 | Every request a plugin sends carries the `call_id` of the core call it serves; core derives the caller's plugin from the socket the request arrives on and its permissions from that call, never from anything the plugin asserts. A request outside its permission is answered `denied`. | core |
+| D-PROTO-13 | A plugin reaches secrets, state, the store, the project and other plugins only through the host service, and venues of deployments other kinds own only through `exec`. A deployment kind drives its own engine — the container engine, the hypervisor, the cluster API — directly, at the endpoint its `config` store entry names (`get`, §4.6). | core |
 | D-PROTO-14 | A `record` entry belongs to the plugin that writes it: its key is a name within that plugin, so no plugin reads or writes another's, and it lives in the state root (§20). | core |
 
 ### 4.7 Conformance
@@ -409,15 +412,13 @@ calls.
 
 ## 5. How plugins interact
 
-A plugin talks only to **core**, which calls it, and to the **host service**, which it calls.
+A plugin talks only to **core**, with the one request of the method table in both directions.
 Everything else — another plugin, a deployment's venue, a secret, a stored artifact — is reached
-through one of those. Each channel below carries one kind of traffic:
+through core. Each channel below carries one kind of traffic:
 
 | Channel | Direction | Carries | Declared by |
 |---|---|---|---|
-| role call | core → plugin | one method of the method table for one registry key, in stage order (§4.5, D-PROTO-11) | the callee's manifest |
-| host request | plugin → core | the store, state, secrets, project values, venue accesses, events, audit records (§4.6) | nothing: each request is permitted by the call it serves (D-PROTO-12) |
-| api call | plugin → core → plugin | one message of another plugin's api, relayed by core through `Host.call` | the callee's `provide: api`; the caller's `need: api` or `use: api` |
+| request | core → plugin, plugin → core (→ plugin) | one method of the method table for one key (§4.5): core calls in stage order (D-PROTO-11), answers a `host` row itself and relays every other request to the key's owner | the callee's manifest; a plugin's request is permitted by D-ROLE-7 |
 | binding | core → plugin | a need or use paired with its provide, delivered by `bind` to the owner of the capability type (§8) | the type owner's manifest; the nodes' `provide:`, `need:` and `use:` |
 
 A verb is not a channel: a verb is a word an author writes in a step, and only core calls it
@@ -473,7 +474,7 @@ load, naming the missing api. It signs what it loads when a signing plugin is de
 `image_sign`: without one it loads unsigned images, and `charly box validate` reports the use as
 unbound.
 
-An api call travels like this: the caller sends `Host.call` with the api key and its request; core
+An api call travels like this: the caller sends core a `#Request` for the api's key and its `call` method; core
 checks that the caller needs or uses that api and finds the binding; core sends a role call to the
 api's owner with a call header of its own; the owner's reply is relayed unchanged. Both messages are
 validated against the owner's CUE module on the way (D-PROTO-6), so the caller and the owner share
@@ -482,7 +483,7 @@ the api's definition.
 | ID | Requirement | Owner |
 |---|---|---|
 | D-API-1 | An api is owned by exactly one plugin, which lists it in `provide: api`. Its messages are a tag table in the owner's CUE module keyed by the api's method keys (§4.2); a caller imports that definition and never copies it (D-SCH-2). | core |
-| D-API-2 | `Host.call` for an api the caller lists under `use:` and nothing provides is answered `unmet`, naming the api, and never reaches a plugin; the caller then proceeds without it. A caller that lists the api under `need:` never receives `unmet`, because the load fails first (D-CAP-1). | core |
+| D-API-2 | A request for an api the caller lists under `use:` and nothing provides is answered `unmet`, naming the api, and never reaches a plugin; the caller then proceeds without it. A caller that lists the api under `need:` never receives `unmet`, because the load fails first (D-CAP-1). | core |
 
 ## 6. Building a plugin
 
@@ -555,8 +556,8 @@ writes an entry for a plugin its closure already reaches only to choose that plu
 | D-PLUG-5 | Commands that run without a project (`secret`, `config`, `doctor` without a node, `clean`, `cache`, `preempt`) use the `plugin:` list of the local document, or of the system configuration a native package installs. | core |
 | D-PLUG-6 | `charly box validate` reports the plugin closure as a tree — every plugin, the release it runs at, the path of declarations that brought it in, the words it provides, whether each is used, and how it runs; a plugin the project's own `plugin:` declares whose words are never used is an error (D-LAW-2). A plugin the closure brings in is never unused: its declarer uses it. | core |
 | D-PLUG-7 | A word of a plugin outside the first-party set — kind, verb, command, type or api — is written under the namespace its project binds the plugin to (`strata.status`, `qdrant.collection`), so it never shadows a first-party word. | core |
-| D-PLUG-8 | Each plugin resolves its own `plugin:` as an imported project resolves its own names (D-REF-6): the api calls it makes through `Host.call` reach the releases its own plugin closure pins, which the project does not see. One repository may run at several releases at once, each `(repo, release)` its own plugin process (D-PROTO-4); one `(repo, release)` reached by several paths is one plugin. A word the project's own documents write resolves to the project's own `plugin:` entry for the word's repository, or, when it has none, to the one release the closure reaches; a word whose repository the closure reaches at two releases and the project does not declare is a load error naming both paths, resolved by declaring that plugin. | core |
-| D-PLUG-9 | Plugins are two populations. An **existing** plugin, unchanged on the releases it was built for, keeps working as is: core routes every call to the release a document requests, whatever core's own release, and reads no plugin's version. A **new or updated** plugin, which a change touches or repins, follows every rule strictly: it pins the newest release of everything (D-REF-10), has one form and no compatibility path (D-LAW-1), and fails at its first message when it is repinned to a release it does not support (D-PROTO-6). Core and every plugin share one contract with no version: the protocol messages (§4), the host method and store tables (§4.6) and the schema of a plugin repository's own documents; no release changes it so that an existing plugin stops working on its own pins. The contract starts with the first `spec` release that serves §4's `Plugin` and `Host` services: a plugin released before it is not on the contract, and moves onto it as an updated plugin in one hard cutover. DESIGN itself changes freely, and every new and updated plugin follows the latest DESIGN. | core |
+| D-PLUG-8 | Each plugin resolves its own `plugin:` as an imported project resolves its own names (D-REF-6): the api calls it makes reach the releases its own plugin closure pins, which the project does not see. One repository may run at several releases at once, each `(repo, release)` its own plugin process (D-PROTO-4); one `(repo, release)` reached by several paths is one plugin. A word the project's own documents write resolves to the project's own `plugin:` entry for the word's repository, or, when it has none, to the one release the closure reaches; a word whose repository the closure reaches at two releases and the project does not declare is a load error naming both paths, resolved by declaring that plugin. | core |
+| D-PLUG-9 | Plugins are two populations. An **existing** plugin, unchanged on the releases it was built for, keeps working as is: core routes every call to the release a document requests, whatever core's own release, and reads no plugin's version. A **new or updated** plugin, which a change touches or repins, follows every rule strictly: it pins the newest release of everything (D-REF-10), has one form and no compatibility path (D-LAW-1), and fails at its first message when it is repinned to a release it does not support (D-PROTO-6). Core and every plugin share one contract with no version: the protocol messages (§4), the host method and store tables (§4.6) and the schema of a plugin repository's own documents; no release changes it so that an existing plugin stops working on its own pins. The contract starts with the first `spec` release that serves §4's one method-table service: a plugin released before it is not on the contract, and moves onto it as an updated plugin in one hard cutover. DESIGN itself changes freely, and every new and updated plugin follows the latest DESIGN. | core |
 
 ## 8. Capabilities: provide, need and use
 
@@ -697,7 +698,7 @@ The type decides, never the author:
 | D-CAP-2 | Each capability type is one row of the capability table and has exactly one owner (§3.1): the plugin of its word (D-LAW-10), which defines it and binds it through its `type` role; a host capability is provided by the deployment kind's `grant`, and an `endpoint` also by publishing; the role words are core's (D-CORE-2) and provided by its registry. | core |
 | D-CAP-3 | One solver binds every need and use, by the visibility of §8.2 and at the time of §8.3. Two visible provides of one capability are an error naming both. An unbound need is an error naming what was searched; an unbound use is recorded, with its node, in the deployment's state. | core |
 | D-CAP-4 | Bindings are state, delivered by the type's `bind`; they never appear in an authored file. | core |
-| D-CAP-5 | A plugin calls another plugin's api through `Host.call` only when its candy lists that api under `need:` or `use:` (D-API-2). | core |
+| D-CAP-5 | A plugin calls another plugin's api only when its candy lists that api under `need:` or `use:` (D-API-2). | core |
 | D-CAP-6 | The needs and uses of a deployment are the union of those of the deployment, its box and all their candies, and the host needs its inner nodes derive (D-NEST-7). Where one of them needs what another uses, the deployment needs it. | core |
 | D-CAP-7 | A capability says what a node is given, never where it runs: no capability type names a kind of deployment or a nesting of one. A deployment inside another is expressed by tree position alone (D-NEST-1), and the host capabilities it requires of its parent are derived from it (D-NEST-7). | core |
 | D-CAP-8 | An endpoint's address is its port, transport, protocol, host and path together. Several endpoints may share a port and transport, told apart by their `path` or `host` — a server that answers `/hello` and `/api` on one port provides two endpoints — and two endpoints of one stack never share a whole address (D-VAL-15). A check reaches a provided endpoint by its name (D-VERB-8), never by restating its address. | endpoint |
@@ -2614,7 +2615,7 @@ VNC or SPICE, its keys and its pointer), `forward` (a port) and `power`. The dep
 
 | ID | Requirement | Owner |
 |---|---|---|
-| D-VENUE-1 | An interaction with a deployment is one access of its venue, reached through the one deployment command set (§22) and `venue_exec`; no kind, driver or application has an interaction path of its own. | core |
+| D-VENUE-1 | An interaction with a deployment is one access of its venue, reached through the one deployment command set (§22) and `exec`; no kind, driver or application has an interaction path of its own. | core |
 | D-VENUE-2 | A venue declares the accesses it serves (`#VenueFields`). An access it lacks — a microVM venue serves no `exec` — is refused naming the venue, never emulated, and a step that needs it is a load error (D-VAL-12). | core |
 | D-VENUE-3 | The `script` venue serves `exec` and `copy` by **recording** them, in order, into one POSIX shell script instead of performing them; nothing it records runs where the command runs. No kind lists it under `connect:`: a command run with `--emit` (D-CLI-6) makes it the root parent venue of the deployments it realizes, so every kind and driver renders through its own `realize`. A read that `realize` needs becomes a guarded shell conditional (D-IR-2), and a read with no guarded form fails the emit, naming the step. The script uses the driver D-DRV-1 selects and needs on its target only that driver row's `tool` and the `os`'s package manager, never charly. A publication entry with `auto` (D-PUB-3) fails the emit, naming the entry: a script runs without charly and records nothing, so it cannot lease a port that stays stable and recorded in state; a literal host port emits as written, and so does a port derived from the deployment's identity: it is computed at emit time, and the script states the `port_range` it was derived from, since that range is the emitting host's (D-PUB-3). | core |
 
@@ -2990,7 +2991,7 @@ own; a log is neither. Records live in the state root (D-DEP-5), so they inherit
 | D-AUDIT-1 | Every mutation and every authority decision appends **exactly one** record. A decision that leaves no record is unverifiable, which is why this is a requirement and not an option. | audit |
 | D-AUDIT-2 | A record names **who** acted, in `identity:`, and a mutation and an authority decision use the **same** field — authority is the grant of a need (§8), not a separate concept. | audit |
 | D-AUDIT-3 | A record never holds a secret value. A value that must be referenced is `#Redacted`, because an audit that holds a secret is a leak with a timestamp. | audit |
-| D-AUDIT-4 | A record is **append-only**: `audit_append` writes one, and no method of `_hostMethod` mutates or deletes one. | audit |
+| D-AUDIT-4 | A record is **append-only**: `audit` writes one, and no method of the method table mutates or deletes one. | audit |
 | D-AUDIT-5 | A record's `action:` is a charly verb or mutation word, never a foreign system's own verb (D-IR-5). | audit |
 
 ## 21. Secrets, trust, concurrency
