@@ -85,7 +85,7 @@ words() {
 	case "$1" in
 	\#*) fields "${1#\#}" ;;
 	_*) export_words "$1" ;;
-	keys\(\#*\)) local d="${1#keys(}"; export_words "[for k, _ in ${d%)} {k}]" ;;
+	keys\(*\)) local d="${1#keys(}"; export_words "[for k, _ in ${d%)} {k}]" ;;
 	*) echo "!unknown source $1" ;;
 	esac
 }
@@ -290,6 +290,8 @@ done < "$work/negrules"
 	awk '/^## [0-9]+\. Command line$/{s=1; next} s && /^## /{s=0} s && /^\| / && !/^\| Group/ { split($0, c, "|"); print c[3] }' "$md" |
 		g -o '`[a-z][a-z-]*' | tr -d '`'
 } | sort -u > "$work/words"
+# a source that could not be read is a failure, never a shorter word list
+if grep '^!' "$work/words"; then echo "FAIL the word list could not be derived"; exit 1; fi
 { echo core; sed 's/^/plugin-/; y/_/-/' "$work/words"; } | sort -u > "$work/owners"
 g '^| D-VAL-[0-9]* |' "$md" | while IFS= read -r row; do
 	id="$(cut -d'|' -f2 <<<"$row" | tr -d ' ')"

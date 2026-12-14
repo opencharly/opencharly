@@ -137,48 +137,38 @@ _endpoints: [
 	},
 ]
 
-// D-VAL-16 (D-PLUG-4): every kind and verb word a document writes is owned by a plugin it
+// D-VAL-16 (D-PLUG-4): every kind, verb and capability-type word a document writes is owned by a plugin it
 // declares: the plugin of that word, `plugin-<word>` with each `_` written `-` (D-PLUG-1). A box is a
 // candy with `from:`, so its word is the candy's.
 _pluginOf: {for w, _ in _writtenWord {
 	(w): "opencharly/plugin-" + strings.Replace([if w == "box" {"candy"}, w][0], "_", "-", -1)
 }}
 
-// The repositories that serve a word today, where that is not yet the plugin of the word, measured
-// from each repository's `plugin.providers` manifest on 2026-11-23. A document passes by declaring
-// the word's plugin, or every repository listed here. A row goes when its word has its own
-// repository.
-_servedToday: {
-	candy: ["opencharly/plugin-candy-kind"]
-	box: ["opencharly/plugin-candy-kind", "opencharly/plugin-build"]
-	os: ["opencharly/plugin-distro"]
-	source: ["opencharly/plugin-distro"]
-	pod: ["opencharly/plugin-substrate", "opencharly/plugin-deploy-pod"]
-	vm: ["opencharly/plugin-substrate", "opencharly/plugin-deploy-vm"]
-	local: ["opencharly/plugin-substrate", "opencharly/plugin-deploy-local"]
-	kubernetes: ["opencharly/plugin-substrate", "opencharly/plugin-kube"]
-	group: ["opencharly/plugin-unix-group"]
-}
-
 _declared: {for _, r in *doc.plugin | {} for f, v in r if f == "repo" {(v): true}}
 
 // The words a plugin candy of this document serves itself (its manifest, §4.1): a plugin's own
 // repository uses its words without declaring itself.
-_servedHere: {for n, v in _node if v.module != _|_ for f, p in v if f == "provide" for role, ws in p if role == "kind" || role == "verb" for w, _ in ws {(w): true}}
+_servedHere: {for n, v in _node if v.module != _|_ for f, p in v if f == "provide" for role, ws in p if role == "kind" || role == "verb" || role == "type" for w, _ in ws {(w): true}}
 
 // The words a document writes, each with the first place it is written: top-level nodes (a candy
-// with `from:` is a box), placed inner nodes, inner candies, and the verbs of every step.
+// with `from:` is a box), placed inner nodes, inner candies, the verbs of every step and the capability types of every need,
+// use and provide (the role words are core's).
 _written: [
 	for n, _ in _node {{word: _refKind[n], at: n}},
 	for x in _inner if x.key != _|_ {{word: x.key, at: x.at}},
 	for c in _candies {{word: "candy", at: c.at}},
 	for n, l in _stepList for i, e in l for k, _ in e.value if _verbSet[k] != _|_ {{word: k, at: "\(n).step.\(i)"}},
+	for h in _holders for f, m in h.value if f == "need" || f == "use" || f == "provide" for t, _ in m if !list.Contains(_roleWord, t) {{word: t, at: "\(h.at).\(f).\(t)"}},
+]
+// every body that says what it needs: the candies, the top-level kind bodies and the inner ones
+_holders: [
+	for c in _candies {c},
+	for n, v in _node for k, b in v if _deploymentKind[k] != _|_ {{at: n, value: b}},
+	for x in _inner if x.key != _|_ if _deploymentKind[x.key] != _|_ for k, b in x.value if k == x.key {{at: x.at, value: b}},
 ]
 _writtenWord: {for w in _written {(w.word): true}}
 _unowned: {
-	for word, _ in _writtenWord if _servedHere[word] == _|_
-	if _declared[_pluginOf[word]] == _|_
-	if len([if _servedToday[word] != _|_ for r in _servedToday[word] if _declared[r] == _|_ {r}, if _servedToday[word] == _|_ {word}]) > 0 {
+	for word, _ in _writtenWord if _servedHere[word] == _|_ if _declared[_pluginOf[word]] == _|_ {
 		(word): {at: [for w in _written if w.word == word {w.at}][0], owner: _pluginOf[word]}
 	}
 }

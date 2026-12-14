@@ -104,7 +104,7 @@ and derived shape is spelled one way, so each has exactly one spelling.
 |---|---|
 | D-LAW-8 | **Mechanism, not instance.** A capability is a row of one of the mechanisms of §1.1. A new engine, hypervisor, cluster tool, recorder or application adds a row (a driver, a need, a grant, a verb input, a data node), never a kind, verb, command group, role or plugin of its own; a capability that fits no row amends a mechanism, here, first. |
 | D-LAW-9 | **Wireframe and schema, never implementation.** This document and `DESIGN.cue` state what can be observed from outside a module. A statement about how a module is built — its packages, types, libraries, code rules, generators, scripts, gates or tests — is not part of the design. |
-| D-LAW-10 | **One word, one plugin.** Every word — a kind, a verb, a command, a capability type — is served by the plugin of that name, in the repository `plugin-<word>` (§3.1). An api is not a word: it is what a plugin offers other plugins (§5). |
+| D-LAW-10 | **One word, one plugin.** Every word — a kind, a verb, a command, a capability type — is served by the plugin of that name, in the repository `plugin-<word>` (§3.1); core's own words (D-CORE-2) are no plugin's. An api is not a word: it is what a plugin offers other plugins (§5). |
 
 ## 2. Vocabulary — the closed term registry
 
@@ -258,8 +258,8 @@ of what it serves. A project uses a plugin by naming its repository in `plugin:`
 <!-- example: plugin-candy -->
 ```yaml
 plugin:
-    plugin-command:   {repo: opencharly/plugin-command, release: v2026.276.1100, digest: "sha256:1880035b0e323f1a446f4915cacf6f0e94302d70df148e7a851650fdb827b8be"}
-    plugin-candy: {repo: opencharly/plugin-candy, release: v2026.276.1100, digest: "sha256:4ccf69a79a3192e969287d656b91fefef1e49005894e47580cf7e21d71cd9732"}
+    plugin-candy:   {repo: opencharly/plugin-candy, release: v2026.276.1100, digest: "sha256:4ccf69a79a3192e969287d656b91fefef1e49005894e47580cf7e21d71cd9732"}
+    plugin-command: {repo: opencharly/plugin-command, release: v2026.276.1100, digest: "sha256:1880035b0e323f1a446f4915cacf6f0e94302d70df148e7a851650fdb827b8be"}
 
 plugin-check:
     description: The check command.
@@ -531,142 +531,48 @@ one binary per platform, by digest (§4.1). A project adopts it by adding it to 
 <!-- example: plugins context -->
 ```yaml
 plugin:
-    plugin-agent:
-        repo: opencharly/plugin-agent
-        release: v2026.276.1100
-        digest: sha256:ec974f4aea2238d49210b8aa3c5c6730230298a4c6696e0fb39d0ca9a4eff257
-    plugin-builder:
-        repo: opencharly/plugin-builder
-        release: v2026.276.1100
-        digest: sha256:79b815bf8ed595dded25a32651c9abeb9d3236dfb9ea76f5cbafe7bc84d6b248
-    plugin-candy:
-        repo: opencharly/plugin-candy
-        release: v2026.276.1100
-        digest: sha256:4ccf69a79a3192e969287d656b91fefef1e49005894e47580cf7e21d71cd9732
-    plugin-cdp:
-        repo: opencharly/plugin-cdp
-        release: v2026.276.1100
-        digest: sha256:0bcb3838cab13ed84d7c9113a16f15a20697664a53775569577f41c73d295291
-    plugin-check:
-        repo: opencharly/plugin-check
-        release: v2026.276.1100
-        digest: sha256:580b7a1e0d9efbc93ef99f9b72854e5cf37e61d6d07a8834c81ab255cbd8528f
-    plugin-command:
-        repo: opencharly/plugin-command
-        release: v2026.276.1100
-        digest: sha256:1880035b0e323f1a446f4915cacf6f0e94302d70df148e7a851650fdb827b8be
-    plugin-dbus:
-        repo: opencharly/plugin-dbus
-        release: v2026.276.1100
-        digest: sha256:d5baf1311f705ad4ec6e6a3709be7e0c07badf80b60cd5ef7f39e1c47e8ddd6f
-    plugin-display:
-        repo: opencharly/plugin-display
-        release: v2026.276.1100
-        digest: sha256:7830101efd8f4c7d872bce09d85a0da83597029ef255685a9d115b50612fd03e
-    plugin-dns:
-        repo: opencharly/plugin-dns
-        release: v2026.276.1100
-        digest: sha256:c57a01d3c6eb7e692cabcd7455dbcf548c946a923d71c287085402b5db49beb7
-    plugin-doc:
-        repo: opencharly/plugin-doc
-        release: v2026.276.1100
-        digest: sha256:b5c821149a30e08d33f15818ca9cf7c83d0db21cd343a9d6aee0fc2f75d13695
-    plugin-file:
-        repo: opencharly/plugin-file
-        release: v2026.276.1100
-        digest: sha256:0be6c0cbac6efa94424359119468f51198f160fd69c679c6d579535ce141032b
-    plugin-group:
-        repo: opencharly/plugin-group
-        release: v2026.276.1100
-        digest: sha256:8c2bbd7cf93473ed2d91fed5aa23f235072acbc872f5673d366d56fdc47e99ab
-    plugin-harness:
-        repo: opencharly/plugin-harness
-        release: v2026.276.1100
-        digest: sha256:39d04de451353bfa1701851c31b43d22b421666ccae39978fe65c0a3dbccf3eb
-    plugin-hook:
-        repo: opencharly/plugin-hook
-        release: v2026.276.1100
-        digest: sha256:d93c0595f2209b1291098c556dfecd359f7f249e550ef69f490bacf8b9a98c1d
-    plugin-http:
-        repo: opencharly/plugin-http
-        release: v2026.276.1100
-        digest: sha256:4a4c3941261523f4db98fcb7c0736a5501dd1e5f13f3823b6c999da4f64a57e9
-    plugin-init:
-        repo: opencharly/plugin-init
-        release: v2026.276.1100
-        digest: sha256:20d01744085b58a65e391fd6b923a54474951f065356209427b0b15f43b22dfa
-    plugin-interface:
-        repo: opencharly/plugin-interface
-        release: v2026.276.1100
-        digest: sha256:fb6ca31effeaa1a16b6b3b6f7a8a6fbd7f1aee16ad26f925cbb6c18445af47a2
-    plugin-kernel-param:
-        repo: opencharly/plugin-kernel-param
-        release: v2026.276.1100
-        digest: sha256:6dc6a80b2ff07a9858775a4b11451b54226017a81bd6620258f1e1aa9df37246
-    plugin-kube:
-        repo: opencharly/plugin-kube
-        release: v2026.276.1100
-        digest: sha256:03b7cfe3a6d650743ac27c1b50f15ab6c8e48fc1d482a30bcf0f29a22af55576
-    plugin-kubernetes:
-        repo: opencharly/plugin-kubernetes
-        release: v2026.276.1100
-        digest: sha256:99ae31a14d38007c14efba60efb27269c44d9d4eba9fb33ce5b1fbde3b83f968
-    plugin-local:
-        repo: opencharly/plugin-local
-        release: v2026.276.1100
-        digest: sha256:98adbc9c5036252cbfe03dd8fe6265fd3a0432527fd8ce8be29cc6dd08ceb753
-    plugin-marketplace:
-        repo: opencharly/plugin-marketplace
-        release: v2026.276.1100
-        digest: sha256:4006badd0242c57cdcba21c58141a97bd58a916c4d1304a7bd1beb5dc9edc079
-    plugin-mcp:
-        repo: opencharly/plugin-mcp
-        release: v2026.276.1100
-        digest: sha256:9c39ed0b878537bbd02bfa05fbc54d6f892a34d9a71a0cf4bd7664abac77c74e
-    plugin-mount:
-        repo: opencharly/plugin-mount
-        release: v2026.276.1100
-        digest: sha256:77b83c1493671857d2f52846364ce462ef91ef02a391e48cf95a12a05f918e11
-    plugin-os:
-        repo: opencharly/plugin-os
-        release: v2026.276.1100
-        digest: sha256:f934fe9d5ef43ff6bc7360653c35578dba7218bd2fc219cda4cb454dd314e6a0
-    plugin-pipeline:
-        repo: opencharly/plugin-pipeline
-        release: v2026.276.1100
-        digest: sha256:459792564899eb3ce0a67527ff7d4a85f9b9778af56b1e52f8eae6d91cb55b22
-    plugin-pod:
-        repo: opencharly/plugin-pod
-        release: v2026.276.1100
-        digest: sha256:b77fa4e950422d39fb38018808c0a7cc7f70a19286d60ac61c606b311c94b4b3
-    plugin-port:
-        repo: opencharly/plugin-port
-        release: v2026.276.1100
-        digest: sha256:3d67982068ae252726fba663dfbe5f11a555dbe0894a2414a36bae8c5b05d565
-    plugin-service:
-        repo: opencharly/plugin-service
-        release: v2026.276.1100
-        digest: sha256:057a98841a04669faf3a5210e9f9a501df4652ccd9a898e7d6f4623af67b77fb
-    plugin-skill:
-        repo: opencharly/plugin-skill
-        release: v2026.276.1100
-        digest: sha256:eabadf06389e747c8047b1d429e5d03aceeed283c0465a5d6602e84b33478ed6
-    plugin-source:
-        repo: opencharly/plugin-source
-        release: v2026.276.1100
-        digest: sha256:e05e35b89ffb95d733fb47adbcc6b83974311d5921e993cf92399017aa29241e
-    plugin-user:
-        repo: opencharly/plugin-user
-        release: v2026.276.1100
-        digest: sha256:4f660cbbc4bc47102efb0c5d7ee00afc57c89e6b16748340196d7e66b47344d7
-    plugin-vm:
-        repo: opencharly/plugin-vm
-        release: v2026.276.1100
-        digest: sha256:530e193438be840d002e2de8c2c847bfbf6a1579a8bb7e9c4a61545b10feffa1
-    plugin-volume:
-        repo: opencharly/plugin-volume
-        release: v2026.276.1100
-        digest: sha256:5c6d6a22a8156ba61e1fa7282a2d0b45dac7e95fb461881eb41735b79ad5e9d0
+    plugin-agent:        {repo: opencharly/plugin-agent, release: v2026.276.1100, digest: "sha256:ec974f4aea2238d49210b8aa3c5c6730230298a4c6696e0fb39d0ca9a4eff257"}
+    plugin-builder:      {repo: opencharly/plugin-builder, release: v2026.276.1100, digest: "sha256:79b815bf8ed595dded25a32651c9abeb9d3236dfb9ea76f5cbafe7bc84d6b248"}
+    plugin-candy:        {repo: opencharly/plugin-candy, release: v2026.276.1100, digest: "sha256:4ccf69a79a3192e969287d656b91fefef1e49005894e47580cf7e21d71cd9732"}
+    plugin-cdp:          {repo: opencharly/plugin-cdp, release: v2026.276.1100, digest: "sha256:0bcb3838cab13ed84d7c9113a16f15a20697664a53775569577f41c73d295291"}
+    plugin-check:        {repo: opencharly/plugin-check, release: v2026.276.1100, digest: "sha256:580b7a1e0d9efbc93ef99f9b72854e5cf37e61d6d07a8834c81ab255cbd8528f"}
+    plugin-command:      {repo: opencharly/plugin-command, release: v2026.276.1100, digest: "sha256:1880035b0e323f1a446f4915cacf6f0e94302d70df148e7a851650fdb827b8be"}
+    plugin-cpu:          {repo: opencharly/plugin-cpu, release: v2026.276.1100, digest: "sha256:6dcd16fbeaecf79e0e4bc907740ec05a40b7ad68da8b39a0466d4c5f780f52f6"}
+    plugin-dbus:         {repo: opencharly/plugin-dbus, release: v2026.276.1100, digest: "sha256:d5baf1311f705ad4ec6e6a3709be7e0c07badf80b60cd5ef7f39e1c47e8ddd6f"}
+    plugin-display:      {repo: opencharly/plugin-display, release: v2026.276.1100, digest: "sha256:7830101efd8f4c7d872bce09d85a0da83597029ef255685a9d115b50612fd03e"}
+    plugin-dns:          {repo: opencharly/plugin-dns, release: v2026.276.1100, digest: "sha256:c57a01d3c6eb7e692cabcd7455dbcf548c946a923d71c287085402b5db49beb7"}
+    plugin-doc:          {repo: opencharly/plugin-doc, release: v2026.276.1100, digest: "sha256:b5c821149a30e08d33f15818ca9cf7c83d0db21cd343a9d6aee0fc2f75d13695"}
+    plugin-endpoint:     {repo: opencharly/plugin-endpoint, release: v2026.276.1100, digest: "sha256:34629834dcb5fe0222535733293d13ad72601f5f575161c538cce3b46cb16292"}
+    plugin-env:          {repo: opencharly/plugin-env, release: v2026.276.1100, digest: "sha256:e6b7d19302078a59603239c19518da439ba75ec68898bc8094835fd8c2d1c035"}
+    plugin-file:         {repo: opencharly/plugin-file, release: v2026.276.1100, digest: "sha256:0be6c0cbac6efa94424359119468f51198f160fd69c679c6d579535ce141032b"}
+    plugin-gpu:          {repo: opencharly/plugin-gpu, release: v2026.276.1100, digest: "sha256:c0876b3f4c70f41882c096da67dd820d38880fb510aaa2e6a8b3362b9ebfc798"}
+    plugin-group:        {repo: opencharly/plugin-group, release: v2026.276.1100, digest: "sha256:8c2bbd7cf93473ed2d91fed5aa23f235072acbc872f5673d366d56fdc47e99ab"}
+    plugin-harness:      {repo: opencharly/plugin-harness, release: v2026.276.1100, digest: "sha256:39d04de451353bfa1701851c31b43d22b421666ccae39978fe65c0a3dbccf3eb"}
+    plugin-hook:         {repo: opencharly/plugin-hook, release: v2026.276.1100, digest: "sha256:d93c0595f2209b1291098c556dfecd359f7f249e550ef69f490bacf8b9a98c1d"}
+    plugin-http:         {repo: opencharly/plugin-http, release: v2026.276.1100, digest: "sha256:4a4c3941261523f4db98fcb7c0736a5501dd1e5f13f3823b6c999da4f64a57e9"}
+    plugin-init:         {repo: opencharly/plugin-init, release: v2026.276.1100, digest: "sha256:20d01744085b58a65e391fd6b923a54474951f065356209427b0b15f43b22dfa"}
+    plugin-interface:    {repo: opencharly/plugin-interface, release: v2026.276.1100, digest: "sha256:fb6ca31effeaa1a16b6b3b6f7a8a6fbd7f1aee16ad26f925cbb6c18445af47a2"}
+    plugin-kernel-param: {repo: opencharly/plugin-kernel-param, release: v2026.276.1100, digest: "sha256:6dc6a80b2ff07a9858775a4b11451b54226017a81bd6620258f1e1aa9df37246"}
+    plugin-kube:         {repo: opencharly/plugin-kube, release: v2026.276.1100, digest: "sha256:03b7cfe3a6d650743ac27c1b50f15ab6c8e48fc1d482a30bcf0f29a22af55576"}
+    plugin-kubernetes:   {repo: opencharly/plugin-kubernetes, release: v2026.276.1100, digest: "sha256:99ae31a14d38007c14efba60efb27269c44d9d4eba9fb33ce5b1fbde3b83f968"}
+    plugin-local:        {repo: opencharly/plugin-local, release: v2026.276.1100, digest: "sha256:98adbc9c5036252cbfe03dd8fe6265fd3a0432527fd8ce8be29cc6dd08ceb753"}
+    plugin-marketplace:  {repo: opencharly/plugin-marketplace, release: v2026.276.1100, digest: "sha256:4006badd0242c57cdcba21c58141a97bd58a916c4d1304a7bd1beb5dc9edc079"}
+    plugin-mcp:          {repo: opencharly/plugin-mcp, release: v2026.276.1100, digest: "sha256:9c39ed0b878537bbd02bfa05fbc54d6f892a34d9a71a0cf4bd7664abac77c74e"}
+    plugin-memory:       {repo: opencharly/plugin-memory, release: v2026.276.1100, digest: "sha256:e8d795660650b3fd8a7c086d1060d05947d9b69c9cca1624340795046b945f73"}
+    plugin-mount:        {repo: opencharly/plugin-mount, release: v2026.276.1100, digest: "sha256:77b83c1493671857d2f52846364ce462ef91ef02a391e48cf95a12a05f918e11"}
+    plugin-os:           {repo: opencharly/plugin-os, release: v2026.276.1100, digest: "sha256:f934fe9d5ef43ff6bc7360653c35578dba7218bd2fc219cda4cb454dd314e6a0"}
+    plugin-parameter:    {repo: opencharly/plugin-parameter, release: v2026.276.1100, digest: "sha256:13536de47bd5c1e80b0cd781788ce9b579ba787185c9515d1e228ad3fcd9b2b1"}
+    plugin-pipeline:     {repo: opencharly/plugin-pipeline, release: v2026.276.1100, digest: "sha256:459792564899eb3ce0a67527ff7d4a85f9b9778af56b1e52f8eae6d91cb55b22"}
+    plugin-pod:          {repo: opencharly/plugin-pod, release: v2026.276.1100, digest: "sha256:b77fa4e950422d39fb38018808c0a7cc7f70a19286d60ac61c606b311c94b4b3"}
+    plugin-port:         {repo: opencharly/plugin-port, release: v2026.276.1100, digest: "sha256:3d67982068ae252726fba663dfbe5f11a555dbe0894a2414a36bae8c5b05d565"}
+    plugin-privilege:    {repo: opencharly/plugin-privilege, release: v2026.276.1100, digest: "sha256:9dcae26ce6f0337ba9e24d48f1f48c3240a09e4f40efe9000dae0c0b3d198b73"}
+    plugin-secret:       {repo: opencharly/plugin-secret, release: v2026.276.1100, digest: "sha256:936f26b3de287cc744770ac82f2c8de4618430e4dc1cb30497bd5457aab57996"}
+    plugin-service:      {repo: opencharly/plugin-service, release: v2026.276.1100, digest: "sha256:057a98841a04669faf3a5210e9f9a501df4652ccd9a898e7d6f4623af67b77fb"}
+    plugin-skill:        {repo: opencharly/plugin-skill, release: v2026.276.1100, digest: "sha256:eabadf06389e747c8047b1d429e5d03aceeed283c0465a5d6602e84b33478ed6"}
+    plugin-source:       {repo: opencharly/plugin-source, release: v2026.276.1100, digest: "sha256:e05e35b89ffb95d733fb47adbcc6b83974311d5921e993cf92399017aa29241e"}
+    plugin-user:         {repo: opencharly/plugin-user, release: v2026.276.1100, digest: "sha256:4f660cbbc4bc47102efb0c5d7ee00afc57c89e6b16748340196d7e66b47344d7"}
+    plugin-vm:           {repo: opencharly/plugin-vm, release: v2026.276.1100, digest: "sha256:530e193438be840d002e2de8c2c847bfbf6a1579a8bb7e9c4a61545b10feffa1"}
+    plugin-volume:       {repo: opencharly/plugin-volume, release: v2026.276.1100, digest: "sha256:5c6d6a22a8156ba61e1fa7282a2d0b45dac7e95fb461881eb41735b79ad5e9d0"}
 ```
 
 | ID | Requirement |
@@ -812,7 +718,7 @@ The type decides, never the author:
 | ID | Requirement |
 |---|---|
 | D-CAP-1 | A capability's strength is the key it is written under: a `need:` must be bound and fails the load when it is not; a `use:` is bound when a provide exists and takes its `default:`, or goes without, otherwise. No entry carries a strength of its own, and a `need:` entry carries no `default:`. |
-| D-CAP-2 | Each capability type is one row of the capability table and has exactly one owner (§3.1): a plugin's types are bound through its `type` role; the host capability types, `endpoint` and `network` are defined in `spec` and provided by the deployment kind's `grant` and publishing; the role words are provided by core's registry. |
+| D-CAP-2 | Each capability type is one row of the capability table and has exactly one owner (§3.1): the plugin of its word (D-LAW-10), which defines it and binds it through its `type` role; a host capability is provided by the deployment kind's `grant`, and an `endpoint` also by publishing; the role words are core's (D-CORE-2) and provided by its registry. |
 | D-CAP-3 | One solver binds every need and use, by the visibility of §8.2 and at the time of §8.3. Two visible provides of one capability are an error naming both. An unbound need is an error naming what was searched; an unbound use is recorded, with its node, in the deployment's state. |
 | D-CAP-4 | Bindings are state, delivered by the type's `bind`; they never appear in an authored file. |
 | D-CAP-5 | A plugin calls another plugin's api through `Host.call` only when its candy lists that api under `need:` or `use:` (D-API-2). |
@@ -837,9 +743,17 @@ shared access to any GPU the host has (D-HW-9).
 <!-- example: host-need -->
 ```yaml
 plugin:
-    plugin-candy:   {repo: opencharly/plugin-candy, release: v2026.276.1100, digest: "sha256:4ccf69a79a3192e969287d656b91fefef1e49005894e47580cf7e21d71cd9732"}
-    plugin-check:   {repo: opencharly/plugin-check, release: v2026.276.1100, digest: "sha256:580b7a1e0d9efbc93ef99f9b72854e5cf37e61d6d07a8834c81ab255cbd8528f"}
-    plugin-command: {repo: opencharly/plugin-command, release: v2026.276.1100, digest: "sha256:1880035b0e323f1a446f4915cacf6f0e94302d70df148e7a851650fdb827b8be"}
+    plugin-candy:     {repo: opencharly/plugin-candy, release: v2026.276.1100, digest: "sha256:4ccf69a79a3192e969287d656b91fefef1e49005894e47580cf7e21d71cd9732"}
+    plugin-check:     {repo: opencharly/plugin-check, release: v2026.276.1100, digest: "sha256:580b7a1e0d9efbc93ef99f9b72854e5cf37e61d6d07a8834c81ab255cbd8528f"}
+    plugin-command:   {repo: opencharly/plugin-command, release: v2026.276.1100, digest: "sha256:1880035b0e323f1a446f4915cacf6f0e94302d70df148e7a851650fdb827b8be"}
+    plugin-cpu:       {repo: opencharly/plugin-cpu, release: v2026.276.1100, digest: "sha256:6dcd16fbeaecf79e0e4bc907740ec05a40b7ad68da8b39a0466d4c5f780f52f6"}
+    plugin-endpoint:  {repo: opencharly/plugin-endpoint, release: v2026.276.1100, digest: "sha256:34629834dcb5fe0222535733293d13ad72601f5f575161c538cce3b46cb16292"}
+    plugin-env:       {repo: opencharly/plugin-env, release: v2026.276.1100, digest: "sha256:e6b7d19302078a59603239c19518da439ba75ec68898bc8094835fd8c2d1c035"}
+    plugin-gpu:       {repo: opencharly/plugin-gpu, release: v2026.276.1100, digest: "sha256:c0876b3f4c70f41882c096da67dd820d38880fb510aaa2e6a8b3362b9ebfc798"}
+    plugin-memory:    {repo: opencharly/plugin-memory, release: v2026.276.1100, digest: "sha256:e8d795660650b3fd8a7c086d1060d05947d9b69c9cca1624340795046b945f73"}
+    plugin-parameter: {repo: opencharly/plugin-parameter, release: v2026.276.1100, digest: "sha256:13536de47bd5c1e80b0cd781788ce9b579ba787185c9515d1e228ad3fcd9b2b1"}
+    plugin-privilege: {repo: opencharly/plugin-privilege, release: v2026.276.1100, digest: "sha256:9dcae26ce6f0337ba9e24d48f1f48c3240a09e4f40efe9000dae0c0b3d198b73"}
+    plugin-secret:    {repo: opencharly/plugin-secret, release: v2026.276.1100, digest: "sha256:936f26b3de287cc744770ac82f2c8de4618430e4dc1cb30497bd5457aab57996"}
 
 gpu-stream:
     description: Video encoding that runs on the CPU and uses a shared GPU when the host has one.
@@ -867,9 +781,11 @@ The boundary a deployment runs behind is a need too — never a runtime setting 
 <!-- example: boundary-need -->
 ```yaml
 plugin:
-    plugin-candy:   {repo: opencharly/plugin-candy, release: v2026.276.1100, digest: "sha256:4ccf69a79a3192e969287d656b91fefef1e49005894e47580cf7e21d71cd9732"}
-    plugin-check:   {repo: opencharly/plugin-check, release: v2026.276.1100, digest: "sha256:580b7a1e0d9efbc93ef99f9b72854e5cf37e61d6d07a8834c81ab255cbd8528f"}
-    plugin-command: {repo: opencharly/plugin-command, release: v2026.276.1100, digest: "sha256:1880035b0e323f1a446f4915cacf6f0e94302d70df148e7a851650fdb827b8be"}
+    plugin-candy:     {repo: opencharly/plugin-candy, release: v2026.276.1100, digest: "sha256:4ccf69a79a3192e969287d656b91fefef1e49005894e47580cf7e21d71cd9732"}
+    plugin-check:     {repo: opencharly/plugin-check, release: v2026.276.1100, digest: "sha256:580b7a1e0d9efbc93ef99f9b72854e5cf37e61d6d07a8834c81ab255cbd8528f"}
+    plugin-command:   {repo: opencharly/plugin-command, release: v2026.276.1100, digest: "sha256:1880035b0e323f1a446f4915cacf6f0e94302d70df148e7a851650fdb827b8be"}
+    plugin-isolation: {repo: opencharly/plugin-isolation, release: v2026.276.1100, digest: "sha256:af451d303f0c77c617384a9d4ebff993a176dc473fdba516270e729f6d8d4ec6"}
+    plugin-privilege: {repo: opencharly/plugin-privilege, release: v2026.276.1100, digest: "sha256:9dcae26ce6f0337ba9e24d48f1f48c3240a09e4f40efe9000dae0c0b3d198b73"}
 
 browser-sandbox:
     description: A browser whose own sandbox runs in user namespaces, never unconfined.
@@ -1147,7 +1063,7 @@ owner's tests.
 | D-VAL-13 | Every `publish` key names a provided `endpoint` of the deployment's stack; the guest side is that endpoint's own port. Publishing an endpoint publishes its port, so endpoints that share a guest port and transport share one publication: several of them published to one host port are that one publication, and published to two different host ports are an error naming both. | plugin-pod, plugin-vm | — |
 | D-VAL-14 | A node names a capability at most once: under `need:` or under `use:`, never both (D-CAP-1). | core | `rules.cue` |
 | D-VAL-15 | Two endpoints of one stack never have the same address — the same port, transport, protocol, host and path (D-CAP-8); the error names both. | core | `rules.cue` |
-| D-VAL-16 | Every kind and verb word a document writes is served by a plugin its `plugin:` declares, or by a plugin candy of the same document (D-PLUG-4); the error names the word and the plugin that owns it. | core | `rules.cue` |
+| D-VAL-16 | Every kind, verb and capability-type word a document writes is served by a plugin its `plugin:` declares, or by a plugin candy of the same document (D-PLUG-4); the error names the word and the plugin that owns it. | core | `rules.cue` |
 | D-VAL-17 | A `mount` entry whose key names no declared mount point states its `path`; a `name` mount carries no `type` or `host`; a `name` and a guest-side `volume` node of one deployment never share a name. The error names the deployment and the mount. | plugin-pod, plugin-vm | — |
 | D-VAL-18 | Two mounts that take a writer's lease on one volume whose lease is `exclusive` (D-VOL-6) are an error naming both deployments; a volume node whose `lease: shared` meets a mount point that declares `exclusive` is an error naming the node and the box; distinct volumes placed at one host path are an error naming both volumes and the path. | plugin-pod, plugin-vm | — |
 | D-VAL-19 | A source that a box, `pod` or `vm` starts from names an `os` (D-SRC-2); only a volume may start from a source without one. | plugin-source | `rules.cue` |
@@ -2922,16 +2838,19 @@ Everything it uses is declared in it, so a freshly installed `charly` runs it as
 ```yaml
 repo: example/hello
 plugin:
-    plugin-candy:   {repo: opencharly/plugin-candy, release: v2026.276.1100, digest: "sha256:4ccf69a79a3192e969287d656b91fefef1e49005894e47580cf7e21d71cd9732"}
-    plugin-check:   {repo: opencharly/plugin-check, release: v2026.276.1100, digest: "sha256:580b7a1e0d9efbc93ef99f9b72854e5cf37e61d6d07a8834c81ab255cbd8528f"}
-    plugin-http:    {repo: opencharly/plugin-http, release: v2026.276.1100, digest: "sha256:4a4c3941261523f4db98fcb7c0736a5501dd1e5f13f3823b6c999da4f64a57e9"}
-    plugin-init:    {repo: opencharly/plugin-init, release: v2026.276.1100, digest: "sha256:20d01744085b58a65e391fd6b923a54474951f065356209427b0b15f43b22dfa"}
-    plugin-local:   {repo: opencharly/plugin-local, release: v2026.276.1100, digest: "sha256:98adbc9c5036252cbfe03dd8fe6265fd3a0432527fd8ce8be29cc6dd08ceb753"}
-    plugin-os:      {repo: opencharly/plugin-os, release: v2026.276.1100, digest: "sha256:f934fe9d5ef43ff6bc7360653c35578dba7218bd2fc219cda4cb454dd314e6a0"}
-    plugin-pod:     {repo: opencharly/plugin-pod, release: v2026.276.1100, digest: "sha256:b77fa4e950422d39fb38018808c0a7cc7f70a19286d60ac61c606b311c94b4b3"}
-    plugin-service: {repo: opencharly/plugin-service, release: v2026.276.1100, digest: "sha256:057a98841a04669faf3a5210e9f9a501df4652ccd9a898e7d6f4623af67b77fb"}
-    plugin-source:  {repo: opencharly/plugin-source, release: v2026.276.1100, digest: "sha256:e05e35b89ffb95d733fb47adbcc6b83974311d5921e993cf92399017aa29241e"}
-    plugin-vm:      {repo: opencharly/plugin-vm, release: v2026.276.1100, digest: "sha256:530e193438be840d002e2de8c2c847bfbf6a1579a8bb7e9c4a61545b10feffa1"}
+    plugin-candy:    {repo: opencharly/plugin-candy, release: v2026.276.1100, digest: "sha256:4ccf69a79a3192e969287d656b91fefef1e49005894e47580cf7e21d71cd9732"}
+    plugin-check:    {repo: opencharly/plugin-check, release: v2026.276.1100, digest: "sha256:580b7a1e0d9efbc93ef99f9b72854e5cf37e61d6d07a8834c81ab255cbd8528f"}
+    plugin-cpu:      {repo: opencharly/plugin-cpu, release: v2026.276.1100, digest: "sha256:6dcd16fbeaecf79e0e4bc907740ec05a40b7ad68da8b39a0466d4c5f780f52f6"}
+    plugin-endpoint: {repo: opencharly/plugin-endpoint, release: v2026.276.1100, digest: "sha256:34629834dcb5fe0222535733293d13ad72601f5f575161c538cce3b46cb16292"}
+    plugin-http:     {repo: opencharly/plugin-http, release: v2026.276.1100, digest: "sha256:4a4c3941261523f4db98fcb7c0736a5501dd1e5f13f3823b6c999da4f64a57e9"}
+    plugin-init:     {repo: opencharly/plugin-init, release: v2026.276.1100, digest: "sha256:20d01744085b58a65e391fd6b923a54474951f065356209427b0b15f43b22dfa"}
+    plugin-local:    {repo: opencharly/plugin-local, release: v2026.276.1100, digest: "sha256:98adbc9c5036252cbfe03dd8fe6265fd3a0432527fd8ce8be29cc6dd08ceb753"}
+    plugin-memory:   {repo: opencharly/plugin-memory, release: v2026.276.1100, digest: "sha256:e8d795660650b3fd8a7c086d1060d05947d9b69c9cca1624340795046b945f73"}
+    plugin-os:       {repo: opencharly/plugin-os, release: v2026.276.1100, digest: "sha256:f934fe9d5ef43ff6bc7360653c35578dba7218bd2fc219cda4cb454dd314e6a0"}
+    plugin-pod:      {repo: opencharly/plugin-pod, release: v2026.276.1100, digest: "sha256:b77fa4e950422d39fb38018808c0a7cc7f70a19286d60ac61c606b311c94b4b3"}
+    plugin-service:  {repo: opencharly/plugin-service, release: v2026.276.1100, digest: "sha256:057a98841a04669faf3a5210e9f9a501df4652ccd9a898e7d6f4623af67b77fb"}
+    plugin-source:   {repo: opencharly/plugin-source, release: v2026.276.1100, digest: "sha256:e05e35b89ffb95d733fb47adbcc6b83974311d5921e993cf92399017aa29241e"}
+    plugin-vm:       {repo: opencharly/plugin-vm, release: v2026.276.1100, digest: "sha256:530e193438be840d002e2de8c2c847bfbf6a1579a8bb7e9c4a61545b10feffa1"}
 
 fedora-43:
     os:

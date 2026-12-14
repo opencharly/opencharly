@@ -229,7 +229,7 @@ _docProjection: {recipe: {}, cli: {}, registry: {}, candy: {}, box: {}, plugin: 
 _docProjectionWord: [for w, _ in _docProjection {w}]
 
 // M4: the host words a need may name (§9).
-_gpu: {nvidia: {}, amd: {}, intel: {}} @vocab(spec) // `gpu: {}` names no vendor: any GPU (D-HW-9)
+_gpu: {nvidia: {}, amd: {}, intel: {}} @vocab(gpu) // `gpu: {}` names no vendor: any GPU (D-HW-9)
 _gpuWord: [for w, _ in _gpu {w}]
 _device: [#Word]: #NativeRow
 _device: {
@@ -241,17 +241,17 @@ _device: {
 	vsock:     {native: "/dev/vsock"}
 	hwrng:     {native: "/dev/hwrng"}
 	kfd:       {native: "/dev/kfd"}
-} @vocab(spec)
+} @vocab(device)
 _deviceWord: [for w, _ in _device {w}]
-_isolation: {microvm: {}, userns: {}} @vocab(spec)
+_isolation: {microvm: {}, userns: {}} @vocab(isolation)
 _isolationWord: [for w, _ in _isolation {w}]
-_privilege: {rootful: {}} @vocab(spec)
+_privilege: {rootful: {}} @vocab(privilege)
 _privilegeWord: [for w, _ in _privilege {w}]
-_memory: {ram: {}, shm: {}} @vocab(spec)
+_memory: {ram: {}, shm: {}} @vocab(memory)
 _memoryWord: [for w, _ in _memory {w}]
-_cpu: {core: {}} @vocab(spec)
+_cpu: {core: {}} @vocab(cpu)
 _cpuWord: [for w, _ in _cpu {w}]
-_storage: {root: {}} @vocab(spec)
+_storage: {root: {}} @vocab(storage)
 _storageWord: [for w, _ in _storage {w}]
 
 // M3: the driver table (D-DRV-1, D-DRV-3). A driver is a row: what it consumes, what its venue
@@ -544,7 +544,7 @@ _capability: {
 	privilege:  {key: or(_privilegeWord), need: {}, use: {}}
 	driver_api: {key: or(_driverWord), need: {}, use: {}}
 	for r, _ in _role {(r): {key: #Word, need: {}, use: {}, provide: {}}}
-} @vocab(spec)
+} @vocab(registry)
 _capabilityWord: [for w, _ in _capability {w}]
 _leasableWord: [for w, r in _capability if r.lease {w}]
 // D-CAP-1: a capability's strength is the key it is written under — `need:` MUST be set, `use:` CAN
