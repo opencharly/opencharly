@@ -13,8 +13,8 @@
 **Must not:** hand-pin `distro-arch` in the umbrella; treat the failure as a flake.
 
 ## Right after `charly task ff` you created a branch and `verify` now reports twenty "checkout ahead of the index" rows
-**Must:** recognise that creating the branch un-staged the pass; re-run the scoped pass on the branch that will land it (`--param SCOPE=<your pins>`); commit the index with a plain full-index commit; re-run `verify`.
-**Must not:** commit the whole post-sync index (it lands other sessions' pins); use `git commit -- <path>` for an unmaterialized pin (it cannot carry the gitlink); run `git submodule update` over a path you are landing; conclude the pins are broken.
+**Must:** recognise that creating the branch un-staged the pass; re-run the pass on the branch that will land it (`charly task ff`, every pin, since a moved pin touches them all); commit the index with a plain full-index commit; re-run `verify`.
+**Must not:** narrow the pass to your own pins (`verify` fails on every pin left behind); use `git commit -- <path>` for an unmaterialized pin (it cannot carry the gitlink); run `git submodule update` over a path you are landing; conclude the pins are broken.
 
 ## Your first push from a new worktree is blocked: a module store "does not hold that commit"
 **Must:** run `git submodule update --init` for exactly the paths the message names, then push again.

@@ -97,8 +97,8 @@ HOP's messages and the watcher are `/charly-internals:coordination`.
    through steps 4 to 6: a pushed commit is never amended, and the same head is never
    re-dispatched.
 9. **Cross-repo work lands producer first** (`references/cross-repo.md`): producer PR → merge →
-   tag → the consumer's pin → the consumer's PR; in the umbrella the pin moves by a scoped
-   `charly task pins --param MODE=ff --param SCOPE=<repo>`, landed as the session's own PR. The
+   tag → the consumer's pin → the consumer's PR; in the umbrella the pins move by a full pass,
+   `charly task ff` (a moved pin touches every pin), landed as the session's own PR. The
    consumer's `origin/main` may ALREADY carry the producer's tag — another landing advanced it
    first — so the branch can end up with no pin diff: compare the pin with `origin/main` before
    writing the body and state the outcome, the diff or "no dependency change: the base already

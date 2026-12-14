@@ -23,8 +23,8 @@ verb owns it — `git-submodules`, from `plugin-task` — in four modes: `status
   that names a version (an `@github` reference, a Go module requirement) needs the tag.
 - **A `pin_map` edge is fixed in its source.** `blocked-by charly:box/arch (behind)` names the
   source and its twin path: `charly`'s own `box/arch` gitlink is behind; it moves by a PR in `opencharly/charly`, and the umbrella's
-  pin pass then carries `charly` and the edge together (a scoped pass names both, since an edge
-  reads its value from that source's tree).
+  pin pass then carries `charly` and the edge together, since an edge reads its value from that
+  source's tree.
 
 ## The states
 
@@ -39,7 +39,7 @@ moment it runs; the column says whether the state fails a touched pin.
 | State | Fails a touched pin? | What to do |
 |---|---|---|
 | `cur` | no | nothing |
-| `behind` | yes, for a touched pin that was behind at the head commit | run `ff` (scoped to your pins): the recorded commit is an ancestor of the served tip |
+| `behind` | yes, for a touched pin that was behind at the head commit | run `ff` (every pin): the recorded commit is an ancestor of the served tip |
 | `blocked-by <source> (<state>)` | yes | advance the producer it names; this pin follows |
 | `not-on-the-served-line` | yes | run `ff`; history is squash-merged, so a pin from before a merge is unreachable — `ff` refuses if it is not a fast-forward |
 | `differs (no checkout to judge ancestry)` | no | nothing: a light tree has many, and ancestry is reported unread rather than guessed |

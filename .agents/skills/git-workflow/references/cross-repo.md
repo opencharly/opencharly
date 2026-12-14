@@ -10,8 +10,8 @@ that has not adopted its new tag.
 
 1. **Develop producer and consumer on the same `feat/<slug>`**, each in its own worktree.
 2. **Land the producer**: its own gate, its own pull request, merged and tagged.
-3. **Point the consumer at what merged**: a gitlink through a scoped
-   `charly task pins --param MODE=ff --param SCOPE=<repo>` (`/charly-internals:umbrella`), an
+3. **Point the consumer at what merged**: a gitlink through a full pin pass,
+   `charly task ff` (`/charly-internals:umbrella`), an
    `@github` reference through `charly box reconcile`
    (`/charly-build:reconcile`), a Go module requirement through the tagged release.
 4. **Run the consumer's gate against the real tag**, then land the consumer.

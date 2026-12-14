@@ -1,7 +1,7 @@
 ---
 name: umbrella
 description: |-
-  Working in the umbrella checkout (opencharly/opencharly): the working set and session worktrees, never editing in a submodule, pins and gitlinks, a pin pass with `charly task ff` (the local sync) or a scoped `ff --param SCOPE=<repo>` (the adoption a repinning PR carries) → `init` → `verify`, what each maintenance verb answers, and cleaning merged worktrees. Load before any work rooted in the umbrella, before moving a pin, and when `charly task verify` fails.
+  Working in the umbrella checkout (opencharly/opencharly): the working set and session worktrees, never editing in a submodule, pins and gitlinks, a pin pass with `charly task ff` (every pin, the pass a repinning PR carries) → `init` → `verify`, what each maintenance verb answers, and cleaning merged worktrees. Load before any work rooted in the umbrella, before moving a pin, and when `charly task verify` fails.
 ---
 
 # umbrella — one checkout of the whole org
@@ -23,14 +23,15 @@ worktree must be made ready.
    *Forward-only toolchains and dependencies*): a gate that fails at a pin's tip is fixed and
    upstreamed, and the pass waits for it. Never a hand-pin, never a
    branch checkout or a reset inside a submodule to "catch up".
-4. **`ff` is a local sync; a repinning PR is a scoped pass.** With no `SCOPE` it fast-forwards
-   EVERY pin this repo declares onto its branch tip — read currency first
-   (`charly task pins --param MODE=currency`) and run it on a tree current with `origin/main`. A
-   repinning PR names only the repositories this session changed:
-   `--param SCOPE=<repo>[,<repo>…]` fast-forwards only those and stages only their gitlinks,
-   validated against `.gitmodules` (a `pin_map` edge needs its `pinned_from` source in the same
-   scope). Land it with a plain full-index commit (`git commit -F <file>`); never a path-limited
-   commit, which cannot carry an unmaterialized gitlink.
+4. **A repinning PR moves every pin.** A moved submodule pin touches every submodule pin
+   (D-REF-10), so the pass a pull request carries is `ff` with no `SCOPE`: it fast-forwards EVERY
+   pin this repo declares onto its branch tip. Read currency first
+   (`charly task pins --param MODE=currency`) and run it on a tree current with `origin/main`.
+   `--param SCOPE=<repo>[,<repo>…]` narrows a local sync to the named repositories, validated
+   against `.gitmodules` (a `pin_map` edge needs its `pinned_from` source in the same scope); a pass
+   that leaves any pin behind fails `verify`. Land it with a plain full-index commit
+   (`git commit -F <file>`); never a path-limited commit, which cannot carry an unmaterialized
+   gitlink.
 5. **A pin pass is ff → init → verify, with no other git command in that worktree** while it runs:
    it holds the worktree's index.
 6. **Pin only merged commits.** A pin is the tip of the branch its `.gitmodules` entry
@@ -77,15 +78,15 @@ the gates read. `CHARLY_INIT_PATHS=<a,b>` adds named paths; `CHARLY_INIT_MODE=al
    and let that PR carry it; never open a second.
 2. `git fetch origin` and confirm the worktree is at `origin/main` plus your branch:
    `git log --oneline HEAD..origin/main` prints nothing.
-3. `./charly/bin/charly task pins --param MODE=ff --param SCOPE=<repo>[,<repo>…]` — it
-   fast-forwards only the named pins: it fetches, rolls the named checkouts that exist, stages
-   their gitlinks, and advances a named path with no checkout in the index. With `SCOPE` empty it
-   moves EVERY pin (the local sync). It commits nothing, and refuses by name any move that is not
-   a fast-forward or any name that is not a declared submodule.
+3. `./charly/bin/charly task ff` — it fast-forwards EVERY pin: it fetches, rolls the checkouts
+   that exist, stages their gitlinks, and advances a path with no checkout in the index. It commits
+   nothing, and refuses by name any move that is not a fast-forward. A tip that breaks the gate is
+   fixed at its owner first; the pin is never left out.
 4. `./charly/bin/charly task init` — brings the checkouts to the pins the index carries.
 5. `./charly/bin/charly task verify` — paste its output; it is the gate.
 6. Land the index as a normal PR with a **plain full-index commit** (`git commit -F <file>`, no
-   pathspec): the diff is exactly this session's pins plus its docs. Never `git add -A` (it stages
+   pathspec): the diff is every pin the pass moved, plus what the pass derives (the skill
+   bindings, the toolchain baseline rows of the modules it moved). Never `git add -A` (it stages
    an index-only gitlink's deletion) and never a path-limited commit for an unmaterialized pin.
 7. **Read every pin for the body from the INDEX, after the LAST pass.** A pin pass takes several
    `ff → init → verify` passes when an upstream merges while the gate runs, and the served tip
@@ -118,7 +119,7 @@ housekeeping run, not a session's close-out.
 | `verify` cannot load the project: `node "defaults": … field not allowed` | The document carries a field the current schema does not allow | Migrate the document in the same pass (procedure item 8), with the new binary proving the load |
 | `pins-touched`: `STALE <where>` | A pin this change touches is not its producer's newest release or declared branch tip as of the head commit (D-REF-10); a moved submodule pin touches them all | Run the writer the line names (`ff` for submodule pins, `charly box reconcile`, `go get`), commit, gate again |
 | `verify`: `blocked-by <source>` | An edge's producer is behind | Advance the producer it names first (`references/pins.md`) |
-| `verify`: checkout ahead of the index (unstaged advance) | A branch switch, reset or aborted commit un-staged the pass | To keep it, re-run the scoped pass on this branch — `ff` → `init` → `verify` — which also restores the pins of paths that have no checkout. Only to abandon it: `git submodule update -- ':(literal)<path>'` |
+| `verify`: checkout ahead of the index (unstaged advance) | A branch switch, reset or aborted commit un-staged the pass | To keep it, re-run the pass on this branch — `ff` → `init` → `verify` — which also restores the pins of paths that have no checkout. Only to abandon it: `git submodule update -- ':(literal)<path>'` |
 | `verify`: a new path is `unpinned` | `git submodule add` writes no branch | `git config -f .gitmodules submodule.<path>.branch main`, in the same commit |
 | `verify`: `<N> corpus skills, missing: <family>:<name>` | A pin advance brought a new skill family | `node scripts/sync-skill-bindings.mjs`, in the same commit |
 | The pre-push gate: a module store "does not hold that commit" | The gate judges every declared path; the worktree holds the working set | `git submodule update --init -- ':(literal)<path>'` for each path it names |

@@ -95,15 +95,13 @@ reference on [opencharly.ai](https://opencharly.ai) and the `/charly-check:check
 
 ### Stay current
 
-`charly task pins --param MODE=ff` is the one way a pin moves: with `SCOPE` empty it fast-forwards
-EVERY pin onto the tip of the branch its `.gitmodules` entry declares (the local sync); with a
-comma-separated `SCOPE` it moves only the named repositories (the pass a repinning PR carries), and
-it refuses any move that is not a fast-forward (the rulebook's U3). `charly task ff` is the
-local-sync convenience; a repinning PR commits the index with a plain full-index commit.
+`charly task ff` is the one way a pin moves: it fast-forwards EVERY pin onto the tip of the branch
+its `.gitmodules` entry declares, and refuses any move that is not a fast-forward (the rulebook's
+U3). It is both the local sync and the pass a repinning PR carries, since a moved pin touches every
+pin; the PR commits the index with a plain full-index commit.
 
 ```sh
-charly task ff                                 # the local sync: fast-forward every pin; stages the gitlinks, commits nothing
-charly task pins --param MODE=ff --param SCOPE=charly,plugin-task   # a repinning PR: move only the named pins
+charly task ff                                 # fast-forward every pin; stages the gitlinks, commits nothing
 charly task init                               # materialize the paths the pass advanced, at their new gitlinks
 charly task verify                             # judge the tree; fails if a pin the change moved is still behind
 charly task pins --param MODE=currency         # right before the push: the org may have merged since the pass

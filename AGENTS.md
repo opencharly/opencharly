@@ -880,16 +880,15 @@ fully solved, fully upstreamed, [closed out](#close-out).
 - **U3 — Pins follow their branch.** A pin tracks the branch its `.gitmodules` entry declares; a
   touched pin behind it is a failure. *(C12, C11)* **When:** you catch up the umbrella, or a pin must
   move. **Do:** advance pins only with `./charly/bin/charly task ff` plus a PR, never with a
-  hand-pin or a branch checkout. `ff` fast-forwards the pins in its SCOPE: an EMPTY scope moves every
-  pin this repo declares (the LOCAL SYNC, never a pull request); a comma-separated scope moves only
-  the named repositories (the ADOPTION pass a repinning PR carries), validated against
-  `.gitmodules`, and a `pin_map` edge named without its `pinned_from` source is refused by name. It
-  advances each pin onto the tip of the branch its `.gitmodules` entry declares (`main` unless the
-  entry says otherwise), stages the gitlinks, and REFUSES a move that is not a fast-forward. **A
-  repinning PR carries only the repositories the session changed:** land the index with a plain
-  full-index commit — a path-limited commit cannot carry an unmaterialized gitlink — and a sync that
-  moves pins you do not own is the symptom of an umbrella `main` that lags upstream, not permission
-  to absorb them. A pin is never left out of a pass because a gate fails at its tip (*Forward-only
+  hand-pin or a branch checkout. `ff` advances each pin in its SCOPE onto the tip of the branch its
+  `.gitmodules` entry declares (`main` unless the entry says otherwise), stages the gitlinks, and
+  REFUSES a move that is not a fast-forward; an EMPTY scope moves every pin this repo declares, and
+  a comma-separated scope narrows a local sync to the named repositories, validated against
+  `.gitmodules` (a `pin_map` edge named without its `pinned_from` source is refused by name). **A
+  repinning PR moves every pin:** a moved submodule pin touches every submodule pin (D-REF-10), so
+  the pass runs `ff` with an EMPTY scope and lands all of them, with a plain full-index commit — a
+  path-limited commit cannot carry an unmaterialized gitlink. A pin is never left out of a pass
+  because a gate fails at its tip: the failure is fixed at its owner first (*Forward-only
   toolchains and dependencies*). The `distro-*` paths are EDGES that equal `charly`'s own `box/*` gitlink, so
   `charly` advances first; a pin pass runs ff → init → verify with no other git command in that
   worktree. **Done when:** every pin the change touches is current as of its head commit (D-REF-10: a
