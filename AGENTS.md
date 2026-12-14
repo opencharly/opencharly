@@ -240,9 +240,11 @@ list allows it.
   `/charly-internals:spike`.
 - **C3 — Conform to DESIGN (the ratchet).** **When:** over the PLAN once C2 named its winner and
   before the first implementation edit, then over the DIFF before the push, and whenever what to do
-  is in doubt. **Do:** keep the order — **DESIGN first, code second.** What must be true lands in
+  is in doubt. **Do:** keep the order — **DESIGN first, code second.** Every change is checked against
+  `DESIGN.md` on `main`, never against an open pull request or a draft. What must be true lands in
   `DESIGN.md`, `DESIGN.cue` or `design/` first, in its own keeper-signed pull request merged to
-  `main`; only then does code move.
+  `main`; only then does code move, and no code is written, planned or claimed on a DESIGN change
+  that has not merged. Every new line of code follows the latest `DESIGN.md` on `main`.
   **DESIGN states the wireframe and the schema only** (D-LAW-9): documents, protocol, model, names
   and the guarantees the running system gives. How a module achieves any of it — packages, code
   rules, generators, scripts, gates, tests — is written here or in a skill, never in DESIGN; a
