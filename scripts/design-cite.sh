@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# design-cite.sh — the CITATION-AT-THE-PIN control (DESIGN.md A.13).
+# design-cite.sh — the CITATION-AT-THE-PIN control (design/checks.md A.13).
 #
 # design/dulling.tsv cites the pinned source it reasons about by `path:line` —
 # `spec/schema/deploy.cue:90-140`. That is a claim about a PINNED
@@ -452,7 +452,7 @@ judge_construct() {
 	local file="$1" cited="$2" subject="$3" ledger_name="$4" cap="$5" where="$6" out="$7"
 	local rc=0
 	if [[ "$cited" == *.md ]]; then
-		# A DOCUMENT REFERENCE, not a citation: `DESIGN.md:D-CLI-1` and `DESIGN.md:§A.13` are how every
+		# A DOCUMENT REFERENCE, not a citation: `DESIGN.md:D-CLI-1` and `DESIGN.md:§10.1` are how every
 		# ledger row names its requirement. Skipped like any other prose token (an ungated arm turned 241
 		# of them into failures — measured).
 		return 0
@@ -788,12 +788,12 @@ self_test() {
 		{
 			printf '%s\n' '# the fixture ledger — one row per arm of the control'
 			printf 'capability\ttoday\tguideline\ttarget_form\tverdict\tdulling\tevidence\taction\n'
-			printf 'fixture:range\t`fixture:` shows the alpha definition\t—\tone row\tsharp\t—\t%s:%s; DESIGN.md:§A.13\tnone\n' \
+			printf 'fixture:range\t`fixture:` shows the alpha definition\t—\tone row\tsharp\t—\t%s:%s; DESIGN.md:§10.1\tnone\n' \
 				"plugin-fixture/candy/plugin-fixture/schema/fixture.cue" "$1"
-			printf 'fixture:range2\t`fixture:` shows the beta definition\t—\tone row\tsharp\t—\t%s:%s; DESIGN.md:§A.13\tnone\n' \
+			printf 'fixture:range2\t`fixture:` shows the beta definition\t—\tone row\tsharp\t—\t%s:%s; DESIGN.md:§10.1\tnone\n' \
 				"plugin-fixture/candy/plugin-fixture/schema/fixture.cue" "$2"
-			printf 'fixture:path\t`fixture:` is a plugin\t—\tone row\tsharp\t—\t%s; DESIGN.md:§A.13\tnone\n' "$4"
-			printf 'fixture:name\t`fixture:` names the gamma definition\t—\tone row\tsharp\t—\t%s%s; DESIGN.md:§A.13\tnone\n' \
+			printf 'fixture:path\t`fixture:` is a plugin\t—\tone row\tsharp\t—\t%s; DESIGN.md:§10.1\tnone\n' "$4"
+			printf 'fixture:name\t`fixture:` names the gamma definition\t—\tone row\tsharp\t—\t%s%s; DESIGN.md:§10.1\tnone\n' \
 				"plugin-fixture/candy/plugin-fixture/schema/fixture.cue" "$3"
 		} >"$work/design/dulling.tsv"
 	}
@@ -1002,7 +1002,7 @@ INSIDE2_PY
 	write_ledger '1-3' '5-8' ':#FixtureGamma' 'plugin-fixture/candy/plugin-fixture/schema'
 	emit_baseline "$work" >"$work/design/cite-baseline.tsv"
 
-	# 9f. A DOCUMENT REFERENCE is not a citation: `DESIGN.md:D-CLI-1` and `DESIGN.md:§A.13` name a
+	# 9f. A DOCUMENT REFERENCE is not a citation: `DESIGN.md:D-CLI-1` and `DESIGN.md:§10.1` name a
 	#     requirement, and every ledger row carries one. An arm that failed them turned 241 legitimate
 	#     references into findings when it was first written, so the skip is pinned — and it must be a
 	#     real ROW in the citation column: a bare line appended to the file lands in column 0, which
@@ -1015,7 +1015,7 @@ INSIDE2_PY
 	printf '# fixture design\n' >"$work/DESIGN.md"
 	{
 		cat "$work/design/dulling.tsv"
-		printf 'fixture:docref\t`fixture:` names its requirement\t—\tx\tsharp\t—\t%s\tnone\n' 'DESIGN.md:§A.13; DESIGN.md:D-VENUE-1'
+		printf 'fixture:docref\t`fixture:` names its requirement\t—\tx\tsharp\t—\t%s\tnone\n' 'DESIGN.md:§10.1; DESIGN.md:D-VENUE-1'
 	} >"$work/l" && mv "$work/l" "$work/design/dulling.tsv"
 	green "a document reference is prose, not a citation"
 	write_ledger '1-3' '5-8' ':#FixtureGamma' 'plugin-fixture/candy/plugin-fixture/schema'

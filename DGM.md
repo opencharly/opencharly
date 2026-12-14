@@ -140,8 +140,7 @@ Eight rules keep the number honest:
 5. A served issue with no verdict message is not clean — the gate is the witness, not an
    assumption.
 6. No measured value — a coverage, a wave's counts — is written into this page. A baseline
-   belongs to the pull request that takes it, and the record is the squash commits on `main`
-   (D-CODE-4).
+   belongs to the pull request that takes it, and the record is the squash commits on `main`.
 7. An **escape** is a fix the gate passed that proved wrong: its issue reopens or a merged
    revert names it after the `PASS`, or an `origin:regression` issue names its pull request. The
    issue leaves `s`; the escape is counted in the wave in which the reopen, the revert or the
@@ -324,5 +323,5 @@ hive view and every measure beside them are a view computed at read time from re
 already exist, which is `D-LAW-6` and the design principle *Derived, never authored* — a
 metrics file with no reader is dead on arrival. It records no measured result of a wave,
 because such a value goes stale and the record of a wave belongs to the pull request that takes
-it (D-CODE-4). A cell or hive regression is reported, not adjudicated: whether a class of
+it. A cell or hive regression is reported, not adjudicated: whether a class of
 request may be dropped is a keeper's question (K1/K2), and a counter cannot answer it.

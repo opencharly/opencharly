@@ -164,7 +164,6 @@ if (argv.includes("--self-test")) {
     ["pr-check never reads the citations", P, (s) => s.replace("out.push(...citationProblems(", "void (")],
     ["pr-check never checks a section's required lines", P, (s) => s.replace("if (!lines.some((l) => l.startsWith(p))) out.push", "if (false) out.push")],
     ["pr-check reads only a Closes issue", P, (s) => s.replace("(?:Closes|Implements)", "(?:Closes)")],
-    ["pr-check never asks code for its D-CODE rows", P, (s) => s.replace("out.push(...codeRowProblems(map, f.files));", "")],
     ["pr-check never reads HOP's notice", P, (s) => s.replace("if (footerLine(f.body) !== f.footer) out.push(", "if (false) out.push(")],
     ["pr-check never asks a '!' subject for its breaking-change line", P, (s) => s.replace("if (breakingSubject(f.title)) {", "if (false) {")],
     ["pr-check --json gives the text form", CLI, (s) => s.replace('if (flags.json === "1") {\n    out(JSON.stringify({ item: what', 'if (false) {\n    out(JSON.stringify({ item: what')],
@@ -439,9 +438,9 @@ let closedThreads = [];
 let thread = null;
 /** The umbrella's DESIGN.md as the local GitHub serves it: the rows a description's map cites. */
 const designDoc = [
-  "| D-CODE-1 | D-LAW-5 holds in code: no `sleep` outside the sdk readiness waits, no retry loop, no suppressed error; a gate enforces it. |",
-  "| D-CODE-4 | Comments describe present code; history is the default branch's `git log`. |",
-  "| D-CODE-5 | Live boundaries are tested against the real service or skipped visibly. |",
+  "| D-DEMO-5 | D-DEMO-5 holds in code: no `sleep` outside the sdk readiness waits, no retry loop, no suppressed error; a gate enforces it. |",
+  "| D-DEMO-1 | Comments describe present code; history is the default branch's `git log`. |",
+  "| D-DEMO-2 | Live boundaries are tested against the real service or skipped visibly. |",
 ].join("\n");
 const searches = [];
 const searchQueries = [];
@@ -912,18 +911,15 @@ try {
         return null;
       }
     };
-    const d1 = row("D-CODE-1", "no retry loop, no suppressed error");
-    let pj = await run([d1]);
+    const d1 = row("D-DEMO-5", "no retry loop, no suppressed error");
+    let pj = await run([d1, row("D-DEMO-90", "anything")]);
     let o = parsed(pj.out);
     expect(
       pj.code === 1 && o?.item === "acme/widget (not yet opened)" && o.head === head && o.author === "author-x" &&
-        JSON.stringify(o.findings) === JSON.stringify([
-          { id: "C3", what: "the diff changes code (scripts/x.ts), and no row cites D-CODE-4" },
-          { id: "C3", what: "the diff changes code (scripts/x.ts), and no row cites D-CODE-5" },
-        ]),
+        JSON.stringify(o.findings) === JSON.stringify([{ id: "C3", what: "D-DEMO-90 has no row in DESIGN.md" }]),
       `pr-check --json gives the item, the head, the author and each finding by its rule id, and exits 1 on a finding (exit ${pj.code}: ${pj.out.trim()} ${pj.err.trim()})`,
     );
-    pj = await run([d1, row("D-CODE-4", "Comments describe present code"), row("D-CODE-5", "Live boundaries are tested against the real service")]);
+    pj = await run([d1, row("D-DEMO-1", "Comments describe present code"), row("D-DEMO-2", "Live boundaries are tested against the real service")]);
     o = parsed(pj.out);
     expect(
       pj.code === 0 && o?.author === "author-x" && o.head === head && Array.isArray(o.findings) && o.findings.length === 0,

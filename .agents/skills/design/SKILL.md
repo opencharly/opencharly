@@ -41,9 +41,12 @@ doubt, or the work needs a feature the code lacks or DESIGN lacks.
     schema that needs a closed word set the contract owns cites a public definition of the
     contract (`schema.#X`). It never selects an optional field (`schema.#Placement.pull_policy`),
     which leaves the citing field open to any value or closed to the words it should accept, and
-    never uses a public alias of a private table, which D-LAW-1 and D-MOD-2 forbid. A test that
+    never uses a public alias of a private table, which D-LAW-1 forbids. A test that
     accepts the words and refuses a word outside them proves the reuse. Where no public
     definition exists, DESIGN lacks one (procedure step 10), never a reason for a second table.
+11. **DESIGN states the wireframe and the schema only** (D-LAW-9). A sentence that names a package,
+    a library, a code rule, a generator, a script, a gate or a test belongs in the rulebook or a
+    skill; an amendment never adds one. A word it adds is served by `plugin-<word>` (D-LAW-10).
 
 ## The procedure
 
@@ -58,7 +61,7 @@ doubt, or the work needs a feature the code lacks or DESIGN lacks.
    authored, P4 no foreign concept. A proposal that needs an exception is redesigned.
 3. **Run the plan conformance pass**: one row per planned change — each field, shape, kind, verb, capability,
    mechanism, dependency, config key and emitted artifact — with the requirement that governs it and the
-   sentence it satisfies. Code, tooling included, also takes a row for each of D-CODE-1, D-CODE-4 and D-CODE-5.
+   sentence it satisfies.
 
    ```
    ### Plan conformance
@@ -76,7 +79,7 @@ doubt, or the work needs a feature the code lacks or DESIGN lacks.
 4. **A row with no governing requirement stops the pass.** Either the change is a row of a
    mechanism the design already has — find it and cite it — or it is redesigned. If neither
    works, DESIGN lacks the functionality: procedure step 10.
-5. **A capability enters by a path `design/dulling-admission.tsv` lists** (DESIGN A.8: one row
+5. **A capability enters by a path `design/dulling-admission.tsv` lists** (design/checks.md A.8: one row
    per path — a kind, a verb, an operation, a driver row, a capability type, a stage). The map
    cites that path's row and its `guideline` D-id; a new instance of a listed path (a second
    hypervisor, `a new driver row`, D-DRV-1) edits no ledger and needs no sign-off. A path the
@@ -110,7 +113,7 @@ doubt, or the work needs a feature the code lacks or DESIGN lacks.
 10. **Functionality the work needs and DESIGN lacks** becomes an amendment, before any code:
     1. Name the mechanism (§1.1) it extends and the patterns it builds on; shape it for every
        instance it will serve, not the one at hand, and judge it by P1–P4 (step 2).
-    2. Make it its own cutover in DESIGN A.6's order (an RFC first when the call is contested) —
+    2. Make it its own cutover in design/checks.md A.6's order (an RFC first when the call is contested) —
        `DESIGN.cue`, examples and negatives, prose, a `design/dulling-admission.tsv` row for a new
        entry path, the design check — its plan conformance block `Design change — <reason>`.
     3. Ask the keeper for the approval at once (`/charly-internals:coordination`, the keeper's approval)

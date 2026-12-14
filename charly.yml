@@ -852,30 +852,23 @@ verify:
         context: [runtime]
 
 # -----------------------------------------------------------------------------
-# design-check — the DESIGN gate (DESIGN.md A.1/A.2) as ONE command.
+# design-check — the DESIGN gate (design/checks.md A.1/A.2) as ONE command.
 #
-# Seven controls — four carrying `--self-test` mutations of their own rules (the
-# ledger, the citation control, the schema-pattern gate, the pin-tag control), the
-# examples proven by their committed negative cases, the toolchain control proving the
-# pinned `cue`. Until this task existed NOTHING in the tree ran them: `git grep -l design-check` found no gate,
-# so they ran only when somebody remembered — the "gate with no caller" defect the org
-# has paid for twice. The
-# CALLER is hooks/pre-push, decided by the change class in
-# scripts/design-gate-inputs.sh and asserted by scripts/check-design-gate.mjs; this
-# task is the same control through the umbrella's own verb surface, so a contributor
-# can run it on demand and a session can paste its output as gate evidence.
+# hooks/pre-push is its caller, decided by the change class in scripts/design-gate-inputs.sh and
+# asserted by scripts/check-design-gate.mjs; this task is the same control through the umbrella's own
+# verb surface, so a contributor can run it on demand and a session can paste its output as gate
+# evidence.
 #
-# The step delegates and adds no logic (C4): scripts/design-check.sh owns the set and
-# its order, and DESIGN.md A.2 is where that set is documented. The ceiling is
-# declared because the gate is measured at ~12 minutes (109 committed negative cases,
-# each spawning a `cue export`), above the runner's 90s per-attempt floor.
+# The step delegates and adds no logic (C4): scripts/design-check.sh owns the set and its order, and
+# design/checks.md A.2 is where that set is documented. The ceiling is declared because the gate runs
+# far above the runner's 90s per-attempt floor.
 # -----------------------------------------------------------------------------
 design-check:
   task:
-    description: Run the DESIGN gate — the six controls of DESIGN.md A.1/A.2 (the CUE toolchain, DESIGN.md↔DESIGN.cue, the examples and their negatives, the capability ledger, every citation into a pinned module resolved at its pin, and the schema patterns of every pinned plugin module) — the same command hooks/pre-push runs by change class
+    description: Run the DESIGN gate — the controls of design/checks.md A.1/A.2 (the CUE toolchain, DESIGN.md↔DESIGN.cue, the examples and their negatives, the capability ledger, every citation into a pinned module resolved at its pin, and the schema patterns of every pinned plugin module) — the same command hooks/pre-push runs by change class
     dir: .
     plan:
-      - check: the six design controls pass on THIS tree
+      - check: the design controls pass on THIS tree
         command: bash scripts/design-check.sh
         timeout: 30m
         context: [runtime]
@@ -904,14 +897,14 @@ hop-check:
         context: [runtime]
 
 # -----------------------------------------------------------------------------
-# code-rules — D-CODE-1 (D-LAW-5 in code): every non-test `time.Sleep` in charly,
+# code-rules — AGENTS.md C5 (D-LAW-5 in code): every non-test `time.Sleep` in charly,
 # sdk and spec must be an allowlisted, BOUNDED readiness wait — the row's own
 # "readiness-wait allowlist" — read at each pinned repo's HEAD, plus the gate's
 # own arms. The commit gate (hooks/pre-commit) runs the same gate on every commit.
 # -----------------------------------------------------------------------------
 code-rules:
   task:
-    description: Judge every non-test time.Sleep in charly/sdk/spec against the committed readiness-wait allowlist (D-CODE-1), and self-test the gate
+    description: Judge every non-test time.Sleep in charly/sdk/spec against the committed readiness-wait allowlist (C5), and self-test the gate
     dir: .
     plan:
       - check: every non-test time.Sleep is an allowlisted bounded readiness wait, read at each pinned repo's HEAD
@@ -923,7 +916,7 @@ code-rules:
 
 retired-names:
   task:
-    description: Judge every (compat|legacy) site in charly/sdk/spec against the committed census (D-CODE-2), and self-test the gate
+    description: Judge every (compat|legacy) site in charly/sdk/spec against the committed census (C6), and self-test the gate
     dir: .
     plan:
       - check: every retired-name site is a census row, the counts are exact, and no row is stale, read at each pinned repo's HEAD
@@ -981,7 +974,7 @@ pins-touched:
 
 live-boundaries:
   task:
-    description: Judge every skip+mock pair in charly/sdk/spec test files against the committed census (D-CODE-5), and self-test the gate
+    description: Judge every skip+mock pair in charly/sdk/spec test files against the committed census (C9), and self-test the gate
     dir: .
     plan:
       - check: no test file both skips and mocks a live boundary beyond its census row, and no row is stale, read at each pinned repo's HEAD

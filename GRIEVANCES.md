@@ -60,10 +60,7 @@ checks. This is a candy that the opencharly/layer-example repository ships, as i
 <!-- example: grievance-words -->
 ```yaml
 plugin:
-    plugin-candy-kind:
-        repo: opencharly/plugin-candy-kind
-        release: v2026.318.2233
-        digest: sha256:b683a8a90901ad97244a984c4666c667e4c70f6d783691bd9c1d542a394f3e04
+    plugin-candy: {repo: opencharly/plugin-candy, release: v2026.276.1100, digest: "sha256:4ccf69a79a3192e969287d656b91fefef1e49005894e47580cf7e21d71cd9732"}
 
 search-tools:
     description: Two command-line search tools, installed as packages and nothing else.
@@ -73,7 +70,7 @@ search-tools:
 ```
 
 `search-tools` is a node with no kind key, which makes it a candy, and the candy's body — its
-`description:` and its `package:` list — is served by `opencharly/plugin-candy-kind`, so the document
+`description:` and its `package:` list — is served by `opencharly/plugin-candy`, so the document
 declares that plugin. `package:` is a list of names for the operating system's package manager.
 
 **Everything compiles to one IR.** Whatever a candy says, the plugin that owns it compiles it into the
@@ -147,14 +144,7 @@ import: # new in §2
     layer-example: '@github.com/opencharly/layer-example:v2026.327.1754' # new in §2
 
 plugin: # new in §2
-    plugin-candy-kind: # new in §2
-        repo: opencharly/plugin-candy-kind # new in §2
-        release: v2026.318.2233 # new in §2
-        digest: sha256:b683a8a90901ad97244a984c4666c667e4c70f6d783691bd9c1d542a394f3e04 # new in §2
-    plugin-build: # new in §2
-        repo: opencharly/plugin-build # new in §2
-        release: v2026.327.1034 # new in §2
-        digest: sha256:d5082d1a8adac511059769217e96a68f91d9768277f83483fcc4a150fa5b0e24 # new in §2
+    plugin-candy: {repo: opencharly/plugin-candy, release: v2026.276.1100, digest: "sha256:4ccf69a79a3192e969287d656b91fefef1e49005894e47580cf7e21d71cd9732"} # new in §2
 
 my-box: # new in §2
     description: A CachyOS box with the example search tools. # new in §2
@@ -171,9 +161,8 @@ Each import binds a **namespace**, here the repository's own name, and a dotted 
 it: `distro-cachyos.cachyos` is the `cachyos` box of the repository imported as `distro-cachyos`, and
 `layer-example.search-tools` is the candy from §1.
 
-**`plugin:`** has the same shape. `my-box` is a candy body, so it needs `opencharly/plugin-candy-kind`
-again; and because it has a `from:`, it is a box that gets built, which today is the separate
-`opencharly/plugin-build`.
+**`plugin:`** has the same shape. `my-box` is a candy body, so it needs `opencharly/plugin-candy`
+again; a box is a candy with a `from:`, so one plugin serves both.
 
 The IR of `my-box` is the IR of the CachyOS box it starts from, followed by the two actions of
 `search-tools`:
@@ -232,10 +221,7 @@ this way:
 <!-- example: grievance-os-override -->
 ```yaml
 plugin:
-    plugin-candy-kind:
-        repo: opencharly/plugin-candy-kind
-        release: v2026.318.2233
-        digest: sha256:b683a8a90901ad97244a984c4666c667e4c70f6d783691bd9c1d542a394f3e04
+    plugin-candy: {repo: opencharly/plugin-candy, release: v2026.276.1100, digest: "sha256:4ccf69a79a3192e969287d656b91fefef1e49005894e47580cf7e21d71cd9732"}
 
 python-gobject:
     description: The GObject bindings for the system Python.
@@ -263,14 +249,7 @@ import:
     layer-example: '@github.com/opencharly/layer-example:v2026.327.1754'
 
 plugin:
-    plugin-candy-kind:
-        repo: opencharly/plugin-candy-kind
-        release: v2026.318.2233
-        digest: sha256:b683a8a90901ad97244a984c4666c667e4c70f6d783691bd9c1d542a394f3e04
-    plugin-build:
-        repo: opencharly/plugin-build
-        release: v2026.327.1034
-        digest: sha256:d5082d1a8adac511059769217e96a68f91d9768277f83483fcc4a150fa5b0e24
+    plugin-candy: {repo: opencharly/plugin-candy, release: v2026.276.1100, digest: "sha256:4ccf69a79a3192e969287d656b91fefef1e49005894e47580cf7e21d71cd9732"}
 
 my-box:
     description: A CachyOS box with the example search tools.
@@ -323,26 +302,9 @@ import:
     layer-example: '@github.com/opencharly/layer-example:v2026.327.1754'
 
 plugin:
-    plugin-candy-kind:
-        repo: opencharly/plugin-candy-kind
-        release: v2026.318.2233
-        digest: sha256:b683a8a90901ad97244a984c4666c667e4c70f6d783691bd9c1d542a394f3e04
-    plugin-build:
-        repo: opencharly/plugin-build
-        release: v2026.327.1034
-        digest: sha256:d5082d1a8adac511059769217e96a68f91d9768277f83483fcc4a150fa5b0e24
-    plugin-substrate: # new in §4
-        repo: opencharly/plugin-substrate # new in §4
-        release: v2026.319.1527 # new in §4
-        digest: sha256:156cffc050a1904d28393547b8a5c0c06748b3462bb6bfc33ef794d7eb18747e # new in §4
-    plugin-deploy-pod: # new in §4
-        repo: opencharly/plugin-deploy-pod # new in §4
-        release: v2026.326.1924 # new in §4
-        digest: sha256:6023ac212f448413515882a9efdbf83585292d022520f3b6929ae072f1c435e9 # new in §4
-    plugin-deploy-vm: # new in §4
-        repo: opencharly/plugin-deploy-vm # new in §4
-        release: v2026.314.0712 # new in §4
-        digest: sha256:ff59bc3fa6c148a5cbed683605a591351413082ef8fe6a5eb36909cbd88c9761 # new in §4
+    plugin-candy: {repo: opencharly/plugin-candy, release: v2026.276.1100, digest: "sha256:4ccf69a79a3192e969287d656b91fefef1e49005894e47580cf7e21d71cd9732"}
+    plugin-pod:   {repo: opencharly/plugin-pod, release: v2026.276.1100, digest: "sha256:b77fa4e950422d39fb38018808c0a7cc7f70a19286d60ac61c606b311c94b4b3"}
+    plugin-vm:    {repo: opencharly/plugin-vm, release: v2026.276.1100, digest: "sha256:530e193438be840d002e2de8c2c847bfbf6a1579a8bb7e9c4a61545b10feffa1"}
 
 my-box:
     description: A CachyOS box with the example search tools.
@@ -362,9 +324,8 @@ my-vm: # new in §4
         from: my-box # new in §4
 ```
 
-The words are a plugin's like any other. `opencharly/plugin-substrate` serves the `pod` and `vm`
-kinds, and `opencharly/plugin-deploy-pod` and `opencharly/plugin-deploy-vm` bring each one to life,
-so the project declares all three.
+The words are a plugin's like any other. `opencharly/plugin-pod` serves the `pod` kind and
+`opencharly/plugin-vm` the `vm` kind, so the project declares both.
 
 `from:` of a deployment names the box it runs. Each kind decides which **form** of that box it needs:
 a `pod` runs an image, a `vm` boots a disk. Both are built from the same IR, and the same IR is what a
@@ -425,10 +386,7 @@ hypervisor:
 <!-- example: grievance-nesting-candy -->
 ```yaml
 plugin:
-    plugin-candy-kind:
-        repo: opencharly/plugin-candy-kind
-        release: v2026.318.2233
-        digest: sha256:b683a8a90901ad97244a984c4666c667e4c70f6d783691bd9c1d542a394f3e04
+    plugin-candy: {repo: opencharly/plugin-candy, release: v2026.276.1100, digest: "sha256:4ccf69a79a3192e969287d656b91fefef1e49005894e47580cf7e21d71cd9732"}
 
 agent-tools:
     description: A container engine and a hypervisor for an agent's work.
@@ -448,26 +406,9 @@ import:
     layer-example: '@github.com/opencharly/layer-example:v2026.327.1754'
 
 plugin:
-    plugin-candy-kind:
-        repo: opencharly/plugin-candy-kind
-        release: v2026.318.2233
-        digest: sha256:b683a8a90901ad97244a984c4666c667e4c70f6d783691bd9c1d542a394f3e04
-    plugin-build:
-        repo: opencharly/plugin-build
-        release: v2026.327.1034
-        digest: sha256:d5082d1a8adac511059769217e96a68f91d9768277f83483fcc4a150fa5b0e24
-    plugin-substrate:
-        repo: opencharly/plugin-substrate
-        release: v2026.319.1527
-        digest: sha256:156cffc050a1904d28393547b8a5c0c06748b3462bb6bfc33ef794d7eb18747e
-    plugin-deploy-pod:
-        repo: opencharly/plugin-deploy-pod
-        release: v2026.326.1924
-        digest: sha256:6023ac212f448413515882a9efdbf83585292d022520f3b6929ae072f1c435e9
-    plugin-deploy-vm:
-        repo: opencharly/plugin-deploy-vm
-        release: v2026.314.0712
-        digest: sha256:ff59bc3fa6c148a5cbed683605a591351413082ef8fe6a5eb36909cbd88c9761
+    plugin-candy: {repo: opencharly/plugin-candy, release: v2026.276.1100, digest: "sha256:4ccf69a79a3192e969287d656b91fefef1e49005894e47580cf7e21d71cd9732"}
+    plugin-pod:   {repo: opencharly/plugin-pod, release: v2026.276.1100, digest: "sha256:b77fa4e950422d39fb38018808c0a7cc7f70a19286d60ac61c606b311c94b4b3"}
+    plugin-vm:    {repo: opencharly/plugin-vm, release: v2026.276.1100, digest: "sha256:530e193438be840d002e2de8c2c847bfbf6a1579a8bb7e9c4a61545b10feffa1"}
 
 my-box:
     description: A CachyOS box with the example search tools.
@@ -557,18 +498,10 @@ ships a small web server with two:
 <!-- example: grievance-checks -->
 ```yaml
 plugin:
-    plugin-candy-kind:
-        repo: opencharly/plugin-candy-kind
-        release: v2026.318.2233
-        digest: sha256:b683a8a90901ad97244a984c4666c667e4c70f6d783691bd9c1d542a394f3e04
-    plugin-file:
-        repo: opencharly/plugin-file
-        release: v2026.314.0713
-        digest: sha256:0ed1f8c856cb44d7219eba58c4515b0346f461668e9774e3b43a2cdddb8f9821
-    plugin-http:
-        repo: opencharly/plugin-http
-        release: v2026.314.0714
-        digest: sha256:a71e7cc7235841b15f098a421bf41f7ff5071da606a3b47e324ba3715c203b67
+    plugin-candy:    {repo: opencharly/plugin-candy, release: v2026.276.1100, digest: "sha256:4ccf69a79a3192e969287d656b91fefef1e49005894e47580cf7e21d71cd9732"}
+    plugin-endpoint: {repo: opencharly/plugin-endpoint, release: v2026.318.2233, digest: "sha256:34629834dcb5fe0222535733293d13ad72601f5f575161c538cce3b46cb16292"}
+    plugin-file:     {repo: opencharly/plugin-file, release: v2026.314.0713, digest: "sha256:0ed1f8c856cb44d7219eba58c4515b0346f461668e9774e3b43a2cdddb8f9821"}
+    plugin-http:     {repo: opencharly/plugin-http, release: v2026.314.0714, digest: "sha256:a71e7cc7235841b15f098a421bf41f7ff5071da606a3b47e324ba3715c203b67"}
 
 hello-web:
     description: A web server whose page is in the artifact and is served once it runs.
@@ -640,26 +573,9 @@ import:
     layer-example: '@github.com/opencharly/layer-example:v2026.327.1754'
 
 plugin:
-    plugin-candy-kind:
-        repo: opencharly/plugin-candy-kind
-        release: v2026.318.2233
-        digest: sha256:b683a8a90901ad97244a984c4666c667e4c70f6d783691bd9c1d542a394f3e04
-    plugin-build:
-        repo: opencharly/plugin-build
-        release: v2026.327.1034
-        digest: sha256:d5082d1a8adac511059769217e96a68f91d9768277f83483fcc4a150fa5b0e24
-    plugin-substrate:
-        repo: opencharly/plugin-substrate
-        release: v2026.319.1527
-        digest: sha256:156cffc050a1904d28393547b8a5c0c06748b3462bb6bfc33ef794d7eb18747e
-    plugin-deploy-pod:
-        repo: opencharly/plugin-deploy-pod
-        release: v2026.326.1924
-        digest: sha256:6023ac212f448413515882a9efdbf83585292d022520f3b6929ae072f1c435e9
-    plugin-deploy-vm:
-        repo: opencharly/plugin-deploy-vm
-        release: v2026.314.0712
-        digest: sha256:ff59bc3fa6c148a5cbed683605a591351413082ef8fe6a5eb36909cbd88c9761
+    plugin-candy: {repo: opencharly/plugin-candy, release: v2026.276.1100, digest: "sha256:4ccf69a79a3192e969287d656b91fefef1e49005894e47580cf7e21d71cd9732"}
+    plugin-pod:   {repo: opencharly/plugin-pod, release: v2026.276.1100, digest: "sha256:b77fa4e950422d39fb38018808c0a7cc7f70a19286d60ac61c606b311c94b4b3"}
+    plugin-vm:    {repo: opencharly/plugin-vm, release: v2026.276.1100, digest: "sha256:530e193438be840d002e2de8c2c847bfbf6a1579a8bb7e9c4a61545b10feffa1"}
 
 my-box:
     description: A CachyOS box with the example search tools.

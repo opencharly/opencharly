@@ -1,4 +1,4 @@
-# design/parity.tsv — the parity ledger (DESIGN.md Appendix A.7). Current vocabulary, by design:
+# design/parity.tsv — the parity ledger (design/checks.md A.7). Current vocabulary, by design:
 # every provider word of every product plugin on origin/main, the subcommands whose disposition
 # differs from their group, and the runtime capabilities of the measured host documents, each
 # mapped to the mechanism (§1.1) and DESIGN home that absorbs it. Inventory: 2026-10-22.
@@ -39,7 +39,7 @@ command:fetch:box	command	plugin-authoring	merged	M8	§22	`cache`	candy manifest
 command:firecracker	command	plugin-firecracker	merged	M5	D-CLI-1	the kind-neutral deployment commands	candy manifest providers
 command:generate-packages	command	plugin-generate-packages	renamed	M2	§22	`release-package`	candy manifest providers
 command:generate:box	command	plugin-box	merged	M2	§22	`box build --emit`	candy manifest providers
-command:gh	command	plugin-gh	merged	M8	D-SDK-1	sdk repository fetching	candy manifest providers
+command:gh	command	plugin-gh	merged	M8	§3	sdk repository fetching	candy manifest providers
 command:herdr	command	plugin-herdr	non-first-party	M6	D-PLUG-7 D-CLI-3	`herdr.<command>` or `charly cmd <deployment> herdr`	candy manifest providers
 command:inspect:box	command	plugin-box	kept	M2	§22	`box inspect`	candy manifest providers
 command:kubevirt	command	plugin-kubevirt	merged	M5	D-CLI-1	the kind-neutral deployment commands	candy manifest providers
@@ -118,7 +118,7 @@ kind:task	kind	plugin-task	merged	workflow	D-FLOW-1	a `pipeline` of one stage	ca
 kind:theme	kind	plugin-desktop-kind	retired	M1	D-LAW-2	zero corpus uses; desktop content is candy `file:`/`service:`	candy manifest providers
 kind:vm	kind	plugin-substrate	kept	M3	§17.1 D-DRV-1	`vm:` node	candy manifest providers
 loader:loader	loader	plugin-loader	merged	authoring	§11 D-LOAD-1	the core loader	candy manifest providers
-refs:refs	refs	plugin-refs	merged	M8	D-SDK-1 D-STORE-3	repository fetching into the store	candy manifest providers
+refs:refs	refs	plugin-refs	merged	M8	D-STORE-3	repository fetching into the store	candy manifest providers
 step:builder	step	plugin-installstep	merged	M1	D-IR-7	a `builder` node builds the manager's packages	candy manifest providers
 step:file	step	plugin-installstep	merged	M1	§14.4	IR `file` action	candy manifest providers
 step:helm-release	step	plugin-helm	merged	M1	D-IR-6	`package: [{name: "helm:…", config: …}]`	candy manifest providers
@@ -156,7 +156,7 @@ verb:file-parity	verb	plugin-task	retired	M7	D-LAW-2	zero corpus uses	candy mani
 verb:firecracker	verb	plugin-firecracker	merged	M3	D-DRV-3	the `firecracker` driver row; its state through `status`	candy manifest providers
 verb:gate	verb	plugin-pipeline	merged	workflow	D-VERB-5	a `harness_check` step	candy manifest providers
 verb:generate	verb	plugin-pipeline	merged	workflow	§22	a `command` step running `box build --emit` or `doc generate`	candy manifest providers
-verb:gh	verb	plugin-gh	merged	M8	D-SDK-1	sdk repository fetching	candy manifest providers
+verb:gh	verb	plugin-gh	merged	M8	§3	sdk repository fetching	candy manifest providers
 verb:git-submodules	verb	plugin-task	non-first-party	M7	D-PLUG-7	a namespaced verb of the repository-maintenance plugin	candy manifest providers
 verb:gpu	verb	plugin-gpu	merged	M4	D-HW-3 D-HW-4	the `gpu` need's preflight and lease	candy manifest providers
 verb:helm	verb	plugin-helm	merged	M7	§23 D-VERB-6	fact verb `package` on a `helm:` package	candy manifest providers
@@ -223,7 +223,7 @@ secrets get|set|list|delete|import|export|gpg|encrypt|decrypt|edit|env|recipient
 ssh tunnel	subcommand	—	merged	M6	D-VENUE-1	`forward`	Kong command tree
 ssh spice|vnc	subcommand	—	merged	M6	D-VENUE-1	`display`	Kong command tree
 tunnel start|stop|setup|plan	subcommand	—	merged	M6	D-VENUE-1	`forward`	Kong command tree
-marketplace generate|drift|extract	subcommand	—	merged	authoring	§22 D-GEN-2	`marketplace generate` (drift is its reproducibility gate)	Kong command tree
+marketplace generate|drift|extract	subcommand	—	merged	authoring	§22	`marketplace generate` (drift is its reproducibility gate)	Kong command tree
 pipeline run|validate|resume|schedule|agent|probe	subcommand	—	merged	workflow	D-FLOW-1	`pipeline …`; a schedule is the pipeline's `schedule:`	Kong command tree
 lobster doctor|import	subcommand	—	merged	workflow	§22	`doctor`, `migrate`	Kong command tree
 agent runtime|session|run|followup|steer|dispatch|delegate|team|federation|terminal|incident|rca|recover|new|launch|show	subcommand	—	merged	workflow	§22	`agent …`	Kong command tree
@@ -256,5 +256,5 @@ local registry mirror for build inputs	capability	—	kept	M8	D-STORE-10	the sto
 pooled fan-out (lanes)	capability	—	kept	workflow	D-FLOW-1	a stage's `lane:`	spec#264
 skill and agent bodies under .agents/	capability	—	kept	authoring	§15	`skill:` node, body path derived	spec#247, spec#256
 repo-wide box defaults (`defaults:` box fields)	capability	—	retired	authoring	D-DEF-2	each box states its fields, or composes a shared base box or candy (`from:`, `require:`)	spec/schema/node.cue
-build tunables in `defaults:` (jobs, stage_parallelism, cache, context_ignore, buildkit)	capability	—	renamed	M8	D-STORE-15	the build plugin's `section:` of the local document (`#BuildSection`); `cache: ci` replaces `gha`	spec/schema/box.cue
-retention in `defaults:` (keep_images, keep_check_runs)	capability	—	renamed	M8	D-STORE-16	the operations plugin's `section:` of the local document (`#OperationsSection`)	spec/schema/box.cue
+build tunables in `defaults:` (jobs, stage_parallelism, cache, context_ignore, buildkit)	capability	—	renamed	M8	D-STORE-15	the build plugin's `section:` of the local document (`#BoxSection`); `cache: ci` replaces `gha`	spec/schema/box.cue
+retention in `defaults:` (keep_images, keep_check_runs)	capability	—	renamed	M8	D-STORE-16	the operations plugin's `section:` of the local document (`#CleanSection`)	spec/schema/box.cue

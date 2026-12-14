@@ -41,9 +41,9 @@
 #      - commit gate      — the change-class legs above, fired (`check-pre-commit-gate.mjs`)
 #      - design gate caller — hooks/pre-push runs the DESIGN gate for every push whose
 #                           commits change what its controls read, fired on each input class
-#      - code rules       — D-CODE-1: every non-test sleep in charly, sdk and spec is a
+#      - code rules       — C5: every non-test sleep in charly, sdk and spec is a
 #                           declared, bounded readiness wait
-#      - retired names    — D-CODE-2: a replaced mechanism leaves no compatibility file
+#      - retired names    — C6: a replaced mechanism leaves no compatibility file
 #      - bed watcher      — the C11 bed watcher's own self-test
 #
 # Deliberately NOT here (see `charly task verify`): the per-submodule `git ls-remote`
