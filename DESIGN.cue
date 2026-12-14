@@ -574,9 +574,6 @@ _leasableWord: [for w, r in _capability if r.lease {w}]
 #CountNeed: {count!: #Count}
 #SizeNeed: {size!: #Size}
 #GpuNeed: {memory?: #Size} // D-HW-11: the device memory a deployment needs on the card
-// An endpoint the content serves: its port and transport, and the protocol, path and host name it
-// is reached by. The five together are its address, and endpoints may share a port (D-CAP-8). A
-// deployment publishes endpoints by name, one publication per shared port (D-VAL-13).
 // D-CAP-10: how an interactive program of the content is driven through a terminal in the guest.
 _persistence: {none: {}, detach: {}, required: {}} @vocab(agent)
 _persistenceWord: [for w, _ in _persistence {w}]
@@ -593,6 +590,9 @@ _transcriptWord: [for w, _ in _transcript {w}]
 	transcript?:  or(_transcriptWord)
 }
 
+// An endpoint the content serves: its port and transport, and the protocol, path and host name it
+// is reached by. The five together are its address, and endpoints may share a port (D-CAP-8). A
+// deployment publishes endpoints by name, one publication per shared port (D-VAL-13).
 #Endpoint: {
 	port!:     #Port
 	transport: *"tcp" | or(_transportWord)
