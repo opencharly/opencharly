@@ -5,7 +5,7 @@
 > directly; there is no second copy.
 
 This file is the WHAT, the WHEN and the MUST, in the order a session uses it: **First
-principles** say why, **the factory loop** says in what order and when to stop, **C0–C12** say
+principles** say why, **the work loop** says in what order and when to stop, **C0–C12** say
 what must hold, **the lifecycle** takes one change from claim to close-out, and the **mandates**
 apply the rules to one area each — together **the org-wide rulebook**. **The umbrella rules**
 govern the umbrella checkout. Each rule is stated ONCE, as When / Do / Done when, with the
@@ -32,7 +32,7 @@ umbrella's root and under `PROGRAM/` — this file, `DESIGN.md` (with `DESIGN.cu
 authoritative source for resolving confusion: they outrank older code, skills, issue and PR
 comments, memory and habit. Among them, DESIGN decides what must be true (C3) and this file
 decides how to work, so doubt about how to work resolves by following this file; a
-contradiction between two of them is the factory loop's question 4, and work that does not
+contradiction between two of them is the work loop's question 4, and work that does not
 depend on its answer continues. They are kept true of `main`; everything older records only
 what was done before them.
 
@@ -81,7 +81,7 @@ into its owning skill in the same change. Quality never goes backwards: "it work
 pay for itself is a defect to fix in the open, not a constraint to work around. *Detail:*
 `/charly-internals:engineering-rules`.
 
-## The factory loop
+## The work loop
 
 *Enforces: C0, C1, C2, C11.* Every agent solves every task fully automatically, in one loop:
 
@@ -210,7 +210,7 @@ fixed at the source. *Detail:* `/charly-internals:marketplace`.
 ## The ground-truth rules C1–C12
 
 **Any C-rule violation forbids the push**; a lower confidence tier never legalizes one. Fix the
-violation and rerun the gate, or ask the keeper when the [factory loop](#the-factory-loop)'s
+violation and rerun the gate, or ask the keeper when the [work loop](#the-work-loop)'s
 list allows it.
 
 - **C1 — RCA every anomaly, then fix it or file it.** **When:** the first failure, warning, error,
@@ -565,7 +565,7 @@ reader (GUIDANCE.md, *Who judges a page*). Every section has a row here.
 
 | Rule | Validator | Mechanical control |
 |---|---|---|
-| The factory loop | — | the stop and session-start controls (`node scripts/gh/cli.ts session`) |
+| The work loop | — | the stop and session-start controls (`node scripts/gh/cli.ts session`) |
 | C0. Skills first | C0 | — |
 | The ground-truth rules C1–C12 | C1–C12 | `charly task verify`; the commit and push hooks (C12); `scripts/check-code-rules.mjs` in the commit hook (C5: every Go `time.Sleep` in `charly`, `sdk` and `spec` is a declared readiness wait) |
 | HOP | L3 | `node scripts/gh/cli.ts comment` (it refuses a message HOP would ignore); `scripts/check-hop.mjs` (HOP.cue, HOP.md's examples and the implementation agree) |
@@ -855,7 +855,7 @@ contradicts. A proven, generalizable lesson belongs in its owning skill, not onl
 
 Before declaring completion, answer YES: every rule's **Done when** holds for this change; the
 change answered the [First principles](#first-principles--better-never-just-bigger) questions and
-left its area measurably better; and the [factory loop](#the-factory-loop) reached **done** —
+left its area measurably better; and the [work loop](#the-work-loop) reached **done** —
 fully solved, fully upstreamed, [closed out](#close-out).
 
 # The umbrella rules

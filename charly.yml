@@ -186,7 +186,7 @@ session-skill:
         family: internals
         owner: opencharly-guidance
         triggers:
-            - "Starting, resuming or ending a session: the factory loop's states, when a session may wait or stop, how to ask the keeper, command hygiene, memory"
+            - "Starting, resuming or ending a session: the work loop's states, when a session may wait or stop, how to ask the keeper, command hygiene, memory"
             - "A gate refuses an action the plan needs: RCA it and ask the keeper for the permission"
 issues-skill:
     skill:

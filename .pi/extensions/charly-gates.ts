@@ -25,7 +25,7 @@
  *
  * ## System prompt injection (before_agent_start)
  *
- * Injects the rulebook sections in INJECTED_SECTIONS — the factory loop, C0, C1–C12, the
+ * Injects the rulebook sections in INJECTED_SECTIONS — the work loop, C0, C1–C12, the
  * watch, landing with its attribution tiers, and close-out — READ from the project-root
  * AGENTS.md every turn. pi has no stop hook, so the rules that hook holds elsewhere (the
  * loop's states, the watch set, close-out) reach it through this text — AND the full SOUL.md identity
@@ -99,7 +99,7 @@ const REQUIRED_WORKTREE_MODULES = ["charly", "marketplace"];
  * hand-copied block this replaces had drifted to a retired numbering).
  */
 export const INJECTED_SECTIONS = [
-  "The factory loop",
+  "The work loop",
   "C0. Skills first",
   "The ground-truth rules C1–C12",
   "Watch",

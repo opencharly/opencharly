@@ -1131,7 +1131,7 @@ async function cmdSession(argv: string[], out: (s: string) => void, err: (s: str
     }
   }
   if (problems.length === 0) return EXIT.OK;
-  err("The session may not stop yet (AGENTS.md, The factory loop):");
+  err("The session may not stop yet (AGENTS.md, The work loop):");
   for (const p of problems) err(`- ${p}`);
   return EXIT.BLOCK;
 }
