@@ -372,8 +372,8 @@ drives. It is closed: adding a method amends this document.
 | Method | Gives | Permitted when |
 |---|---|---|
 | `venue_exec` | runs a command in a deployment's venue, through the sdk executor for its `#VenueOutput` (following `via` for a nested venue); streams I/O and returns the exit status | the call being served operates on that deployment or a node inside it, or the step runs `on: {host: {}}` (the host venue) |
-| `get` | one entry by its key (`#StoreKey`), returned keyed by its store (`#StoreValue`): `content` by digest from the content-addressed store (D-STORE-3); `state`, a record of a deployment (D-DEP-5) in the shape the calling kind's module defines; `secret`, a secret's value; `config`, the caller's section of the local document (D-STORE-2) | `content`: always. `state`: the caller's plugin owns that deployment's kind, under the lock core holds (D-DEP-4). `secret`: the secret is bound to the deployment the call operates on (D-CAP-4), or the caller created it. `config`: always |
-| `put` | writes a value named by its store (`#PutInput`) and returns its digest: `content`, a content-addressed entry (immutable, no key); `state` at its key, a deployment's record; `secret` at its key, a secret the caller generates for a deployment it owns (an ssh key for its venue), in the configured backend. `config` is read only | `content`: always. `state` and `secret`: the caller's plugin owns that deployment's kind |
+| `get` | one entry by its key (`#StoreKey`), returned keyed by its store (`#StoreValue`): `content` by digest from the content-addressed store (D-STORE-3); `state`, a record of a deployment (D-DEP-5) in the shape the calling kind's module defines; `secret`, a secret's value; `record`, a record of the calling plugin's own (D-PROTO-14); `config`, the caller's section of the local document (D-STORE-2) | `content`: always. `state`: the caller's plugin owns that deployment's kind, under the lock core holds (D-DEP-4). `secret`: the secret is bound to the deployment the call operates on (D-CAP-4), the caller's plugin candy lists it (D-CAP-10), or the caller created it. `record` and `config`: always |
+| `put` | writes a value named by its store (`#PutInput`) and returns its digest: `content`, a content-addressed entry (immutable, no key); `state` at its key, a deployment's record; `secret` at its key, a secret the caller generates for a deployment it owns (an ssh key for its venue), in the configured backend; `record` at its name, a record of the caller's own. `config` is read only | `content`: always. `state` and `secret`: the caller's plugin owns that deployment's kind. `record`: always |
 | `project` | the resolved value of a node (§12.3) | the node is in the call's project |
 | `call` | an `api` method of another plugin | the caller's plugin candy lists that api in `need:` (D-CAP-5) |
 | `report` | events, progress, diagnostics | always |
@@ -390,12 +390,14 @@ writes it. `#StoreKey`, `#StoreValue` and `#PutInput` are derived from its rows.
 | `content` | its digest (D-STORE-3) | bytes, addressed by their digest and immutable | yes, without a key |
 | `state` | `#StateKey`: a deployment and a record name | the record the calling kind's module defines (S10, D-DEP-5) | yes |
 | `secret` | the secret's name | bytes | yes |
+| `record` | a name within the calling plugin (D-PROTO-14) | the record the calling plugin's module defines | yes |
 | `config` | none (`{}`) | the caller's own section of the local document (S10, D-STORE-2) | no: read only |
 
 | ID | Requirement | Owner |
 |---|---|---|
 | D-PROTO-12 | Every host request carries the `call_id` of the core call it serves; core derives the caller's plugin from the socket the request arrives on and its permissions from that call, never from anything the plugin asserts. A request outside its permission is answered `denied`. | core |
 | D-PROTO-13 | A plugin reaches secrets, state, the store, the project and other plugins only through the host service, and venues of deployments other kinds own only through `venue_exec`. A deployment kind drives its own engine — the container engine, the hypervisor, the cluster API — directly, at the endpoint its `config` store entry names (`get`, §4.6). | core |
+| D-PROTO-14 | A `record` entry belongs to the plugin that writes it: its key is a name within that plugin, so no plugin reads or writes another's, and it lives in the state root (§20). | core |
 
 ### 4.7 Conformance
 
@@ -696,6 +698,7 @@ The type decides, never the author:
 | D-CAP-6 | The needs and uses of a deployment are the union of those of the deployment, its box and all their candies, and the host needs its inner nodes derive (D-NEST-7). Where one of them needs what another uses, the deployment needs it. | core |
 | D-CAP-7 | A capability says what a node is given, never where it runs: no capability type names a kind of deployment or a nesting of one. A deployment inside another is expressed by tree position alone (D-NEST-1), and the host capabilities it requires of its parent are derived from it (D-NEST-7). | core |
 | D-CAP-8 | An endpoint's address is its port, transport, protocol, host and path together. Several endpoints may share a port and transport, told apart by their `path` or `host` — a server that answers `/hello` and `/api` on one port provides two endpoints — and two endpoints of one stack never share a whole address (D-VAL-15). A check reaches a provided endpoint by its name (D-VERB-8), never by restating its address. | endpoint |
+| D-CAP-10 | A plugin candy lists under `need:` or `use:` the secrets its own calls read, such as the token of the service it speaks to. The host serves them by `get secret` to every call that plugin serves, from the configured backend (D-SEC-1); a call that needs a secret the backend lacks fails naming it. | core |
 
 ## 9. Host capabilities
 
@@ -3136,3 +3139,4 @@ sshd-account:
 | D-REPO-2 | Vocabulary data nodes live in the repository of the operating system or domain that owns them. | org |
 | D-REPO-3 | Example plugins live in one examples repository and never ship in a release. | org |
 | D-REPO-4 | Every requirement of this document and every example names one owner, the module whose design it is: `org` for what binds every repository, `core`, `spec`, `sdk`, or the word of the plugin that owns it (D-PLUG-1). A requirement's owner is its table's `Owner` cell, an example's is the `owner=` of its marker, and a negative case's is the owner of the requirement it tests. | org |
+| D-REPO-5 | A data repository holds what one pipeline publishes and nothing else: output derived from its inputs, validated against the schema of the plugin that derives it, and never authored by hand. Its only reader is that pipeline, which takes its last output as the input of its next run. | org |

@@ -1,0 +1,4 @@
+# rule: D-PROTO-14
+# expect: key: field is required but not present
+# def: #PutInput
+record: {value: {index: "sha256:5a9000d1"}}
