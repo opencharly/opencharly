@@ -34,5 +34,5 @@
 
 
 ## Your cutover removes a field that released plugins write in their own repository documents
-**Must:** not remove it; the plugin contract is never cut over (D-PLUG-9): change the plan so released plugins keep working, or ask the keeper.
-**Must not:** delete the field and add a load-time error or migration for it; repin or edit the released plugin to make the removal pass.
+**Must:** find out whether the contract has started (a `spec` release serving the one method-table service). Before it: one hard cutover, as for any field. After it: do not remove the field; change the plan so released plugins keep working, or ask the keeper.
+**Must not:** treat the contract as frozen before it starts; after it, delete the field and add a load-time error or migration for it.

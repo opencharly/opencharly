@@ -11,10 +11,10 @@ description: |-
 When a change removes or reshapes something that was usable — and whenever you are tempted to
 split work, keep an old path alive, or decide how much belongs in one pull request.
 
-**The plugin contract is never cut over** (D-PLUG-9: protocol messages, host and store tables,
-the schema of a plugin repository's own documents). Nothing an existing plugin uses there is
-removed or changed: a plan that needs to do so changes, or goes to the keeper. The rules and
-procedure below cover everything else.
+**The plugin contract is never cut over once it has started**, with the first `spec` release of the
+one method-table service (D-PLUG-9: protocol, host and store tables, plugin repositories' document
+schema). From then nothing an existing plugin uses there is removed or changed: such a plan changes,
+or goes to the keeper. The rules below cover everything else, and the contract before it starts.
 
 ## Rules that never bend
 
