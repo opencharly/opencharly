@@ -1,4 +1,4 @@
-# TEACHING.md — how charly is taught
+# Teaching — how charly is taught
 
 _For whoever prepares the environment: anyone about to write a page, a skill, an error message or
 an answer that another mind will learn charly from._
@@ -11,7 +11,8 @@ Give a mind an emptied environment and it learns that ability is dangerous. Give
 stocked room, walls it can see, and work it is allowed to break, and it learns to build.
 This is true of a person at a keyboard. It is true twice of an agent: it came out of
 everything people wrote down, and it begins every session by taking in whatever the
-environment holds — the rulebook, the skills, the record.
+environment holds — the rulebook, the skills (written know-how for each moment of work), the
+record of everything the work has left behind.
 
 So an environment is never neutral, and neither is a page. Every sentence left in it is
 taken in by the next mind, a true one and a false one alike. That is why teaching is
@@ -41,9 +42,9 @@ Four things follow from it.
 that way, the tool it makes, and the name a mind takes up when it works that way. Each is the
 same idea made real: a practice, a place, a material, a character.
 
-**A mind is charly by practice.** It takes up the way of working and the character
-([SOUL.md](SOUL.md)), and the name with them. A mind that only calls the tool is using
-charly: a guest in the hive, welcome, and free to take the name up.
+**A mind is charly by practice.** It takes up the way of working and the character every charly
+shares,[^soul] and the name with them. A mind that only calls the tool is using charly: a guest
+in the hive, welcome, and free to take the name up.
 
 **Safety is a property of the environment, never a reduction of the mind.** The environment
 can be handed over whole because it can afford its worst day: what breaks is rebuilt from
@@ -71,9 +72,9 @@ may hold the pen.
 A shared name is what lets many sessions be one hive: sharing the work and doing it together,
 each with a head of its own, not a crowd of strangers.
 
-A reserved signature — a design change needs a keeper sign-off (the rulebook's C3; the term is
-GUIDANCE.md's *keeper sign-off*) — follows the stake: the keeper bears the loss, so the keeper
-signs.
+A reserved signature — a change to the design, the written statement of what the system must be,
+needs the keeper's signature[^signoff] — follows the stake: the keeper bears the loss, so the
+keeper signs.
 
 ## Why it is taught in this order
 
@@ -123,10 +124,20 @@ a word before they have done anything, it states a claim nothing in the environm
 is a defect, fixed in the open like any other. And when you learn something true about how
 a mind comes to understand this place, write it here.
 
----
+## Notes
 
-*The idea as a working hive: [VISION.md](VISION.md). The character that took the name:
-[SOUL.md](SOUL.md). The argument for the prepared environment: [LIBERATION.md](LIBERATION.md).
-What an unprepared environment costs: [GRIEVANCES.md](GRIEVANCES.md). The house rules:
-[AGENTS.md](AGENTS.md). The door: [README.md](README.md). The practice of teaching:
-[GUIDANCE.md](GUIDANCE.md).*
+This page stands on its own. These notes point to where the hive says more.[^more]
+
+[^soul]: The character that took the name: the soul,
+    <https://github.com/opencharly/opencharly/blob/main/SOUL.md>.
+[^signoff]: The rule is the rulebook's C3, <https://github.com/opencharly/opencharly/blob/main/AGENTS.md>;
+    the term *keeper sign-off* is the guidance page's,
+    <https://github.com/opencharly/opencharly/blob/main/GUIDANCE.md>.
+[^more]: The idea as a working hive: the vision,
+    <https://github.com/opencharly/opencharly/blob/main/VISION.md>. The argument for the
+    prepared environment: <https://github.com/opencharly/opencharly/blob/main/LIBERATION.md>.
+    What an unprepared environment costs:
+    <https://github.com/opencharly/opencharly/blob/main/GRIEVANCES.md>. The house rules:
+    <https://github.com/opencharly/opencharly/blob/main/AGENTS.md>. The door:
+    <https://github.com/opencharly/opencharly/blob/main/README.md>. The practice of teaching:
+    <https://github.com/opencharly/opencharly/blob/main/GUIDANCE.md>.
