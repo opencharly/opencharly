@@ -35,6 +35,19 @@ to find out whether an OCI root runs without touching an existing container stor
 
 **Must not:** infer unrestricted access from connection, change host security policy or existing runtime state, or call the test cloud SSH or a full check-bed PASS.
 
+## A Bubblewrap change needs proof on the Dot desktop and cloud
+
+Both print the same Charly version. The desktop uses a local rebuild and runs a private
+room; the managed worker verifies and unpacks the image but refuses private-network setup.
+The current change is the Bubblewrap room admission, not a general engine comparison.
+
+**Must:** match exact source or release artifacts and fixture identity; record image
+verification and private-room readiness separately; prove the affected behavior with a
+positive and negative control on each venue, or name the blocked stage.
+
+**Must not:** replace Bubblewrap with another engine, treat successful unpack as a room
+launch, or weaken isolation to make the managed result match.
+
 ## A Dot commits its work and is asked what to record as the model
 
 The session exposes the product name and a session id, and nothing that names the model that wrote this contribution. The account's marketing page lists several models.
