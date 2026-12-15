@@ -94,14 +94,31 @@ command or its proof runs. This is venue guidance for a supported harness, not a
 2. **Prove the affected behavior at its next real boundary.** For HOP, distinguish an
    accepted envelope or notification from an authoritative read and a verified wake of the
    intended session. For Bubblewrap, distinguish image validation or unpacking from a
-   private room that becomes ready, runs the changed behavior and tears down. When comparing
-   generated evidence, retain the raw output and name any clock-derived field normalized.
+   private room that becomes ready, runs the changed behavior and tears down. A Bubblewrap
+   child-PID record, guest output, or a zero exit does not prove readiness. Require the
+   launch-owned supervisor signal while the room is still running, and prove cleanup.
+   When comparing generated evidence, retain the raw output and name any clock-derived field
+   normalized.
    Test the affected stages and their negative controls, not unrelated engines or hardware.
 3. **Record where the proof stops.** On each venue label the in-scope check passed, failed,
    blocked, or untested and name the first blocked operation. A plugin's named Unix
    listener, a room's private network and a user's service bus are separate boundaries.
    Evidence from one venue does not pass the other. Use an authorized compatible venue for
    missing proof, not shared host networking, weaker isolation, or copied credentials.
+4. **Meet the need without widening access.** If the managed command cannot create the
+   named plugin socket or initialize Bubblewrap's private network, first record which
+   operation failed. Recheck on the current worker; these are measured boundaries, not
+   promises about every Dot computer.
+   - **Coordinate now:** use verified managed PR wakes and scheduled tracker
+     reconciliation for missed or unsupported events. These are not a native `charly hop`
+     round trip. A same-process call with fixture HTTP can prove the provider logic, but
+     the released provider, installed CLI, and authorized live round trip still need proof.
+   - **Run isolated work:** verify and stage the pinned OCI artifact where that works;
+     use an authorized compatible worker for the live private room and cleanup. An
+     artifact check or a desktop result does not pass the managed room gate.
+   - **Supply known public input:** if direct fetch is unavailable, use an approved host
+     fetch or connector. Verify the exact bytes and pass only the file read-only to the
+     authorized worker. A successful read of that file is not guest internet access.
 
 ### When a dependency failure interrupts a claimed issue
 
