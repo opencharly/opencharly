@@ -2482,6 +2482,7 @@ takes, the lease mode each grant it makes imposes, and its tool.
 | `podman` | `pod` | the default |
 | `docker` | `pod` | |
 | `containerd` | `pod` | |
+| `bubblewrap` | `pod` | |
 | `libvirt` | `vm` | the default |
 | `qemu` | `vm` | |
 | `krun` | `vm` | |
@@ -2492,6 +2493,21 @@ takes, the lease mode each grant it makes imposes, and its tool.
 | `secret_service` | `secret` | the default |
 | `gpg` | `secret` | |
 | `file` | `secret` | |
+
+The `bubblewrap` row realizes an architecture-matched OCI image verified by digest, as an
+unprivileged user in private mount, process and network namespaces. The image root is
+read-only. Host paths are visible only through declared, granted mounts; writable volume
+mounts take the lease required by D-VOL-6. Scratch belongs to the realization. The venue
+serves `exec`, `log` and `console`. The row grants no host networking, host sockets, devices,
+nested user namespaces, rootful privilege, capture or other venue access. It admits no effective
+`publish` entries after defaults (§14.5). An unavailable need or access is refused before a
+workload starts. The row does not build the image or fall back to another driver.
+
+<!-- example: bubblewrap-local-driver owner=core -->
+```yaml
+driver:
+    pod: bubblewrap
+```
 
 <!-- example: local-document owner=core -->
 ```yaml
