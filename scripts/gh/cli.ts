@@ -172,6 +172,7 @@ import {
   mergedThreads,
   obligations,
   inFlightThreads,
+  ownedItems,
   ownedSet,
   postsOf,
   prepareMessage,
@@ -784,7 +785,7 @@ async function cmdWatch(argv: string[], out: (s: string) => void, err: (s: strin
     try {
       const open = await afterReset(() => inFlightThreads(flags.org ?? DEFAULT_ORG, me, nowEpoch(), { signal: abort.signal }), abort.signal, err);
       noteTruncated("the owned set", open, err);
-      const mine = toItems(ownedSet(open.threads, me, nowEpoch()).map((o) => o.key));
+      const mine = ownedItems(ownedSet(open.threads, me, nowEpoch()));
       const have = new Set(explicit.map((i) => i.key));
       const missing = mine.filter((i) => !have.has(i.key));
       if (flags.owned === "1") its = [...explicit, ...missing];
@@ -802,7 +803,7 @@ async function cmdWatch(argv: string[], out: (s: string) => void, err: (s: strin
   const org = flags.org ?? DEFAULT_ORG;
   const grow =
     flags.owned === "1"
-      ? async () => toItems(ownedSet((await inFlightThreads(org, me, nowEpoch(), { signal: abort.signal })).threads, me, nowEpoch()).map((o) => o.key))
+      ? async () => ownedItems(ownedSet((await inFlightThreads(org, me, nowEpoch(), { signal: abort.signal })).threads, me, nowEpoch()))
       : undefined;
   const notable = { landMin, me: me.agent, tMin: REPLY_MINUTES, events };
   try {
