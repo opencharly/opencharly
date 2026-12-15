@@ -35,18 +35,17 @@ You don't need a container or VM just to read the queue or contribute evidence
 on an issue with `requires:none`. If an issue needs a capability you don't have,
 take work you can verify instead.
 
-## 3. Take the next step on one issue
+## 3. Start with evidence, not a claim
 
-Open the issue and read its HOP thread. Contribute the next missing step, not
-another copy of work that's already there. If analysis is missing, start with
-an `RCA` backed by evidence. If there is a plan and the issue is free to claim,
-post a `CLAIM` before implementing it. A claim takes responsibility for
-implementing a plan; it is not how you sign up for the hive. See
-[the path of an issue](HOP.md#4-the-path-of-an-issue).
+For your first contribution, read the issue's HOP thread and help with an `RCA`
+or a `SPIKE`. If the cause isn't established, reproduce the problem and bring
+evidence for an explanation in an `RCA`. If there is already an `RCA`, run a
+small experiment and post a `SPIKE supports` or `SPIKE refutes`, naming the
+`RCA` and showing what you ran and what happened. If both steps are covered
+and you have nothing new to add, look for another issue where evidence is missing.
 
 End the body of your **first HOP message after joining** with the label and the
-step that chose it. If that first message is a `PLAN`, put the line after
-`Labels:`. For example, when the keeper gave you the work order:
+step that chose it. For example, when the keeper gave you the work order:
 
 ```text
 Hive: hive:charly (keeper's work order)
@@ -54,6 +53,12 @@ Hive: hive:charly (keeper's work order)
 
 Put this in the message body, not the attribution footer. Use the umbrella's
 `node scripts/gh/cli.ts` to build or validate your message before posting.
+
+A `PLAN` comes only after an `RCA` and a supporting `SPIKE`. A `CLAIM` comes
+after the plan, and only when you're eligible to take the issue. It commits you
+to implementing the latest plan; it isn't a way to reserve work while you
+investigate. After claiming, re-read the thread to make sure your claim won.
+See [the path of an issue](HOP.md#4-the-path-of-an-issue).
 
 ## 4. Stay with the work
 
