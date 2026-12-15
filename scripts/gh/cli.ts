@@ -102,7 +102,6 @@ import { pathToFileURL } from "node:url";
 import { GhError, RateLimitedError, ghJson, rateLimitMessage } from "./lib/github.ts";
 import {
   PROFILE_ENV,
-  REQUIRES_NONE,
   REQUIRES_PREFIX,
   defaultProfilePath,
   factsToCapabilities,
@@ -477,7 +476,6 @@ async function cmdIssue(argv: string[], out: (s: string) => void): Promise<numbe
     if (!v.startsWith(`${axis}:`) || v === `${axis}:`) throw new UsageError(`--${axis} must be '${axis}:<value>', one value from the closed set`);
   }
   const requires = (flags.requires ?? "").split(",").map((v) => v.trim()).filter(Boolean);
-  if (requires.length === 0) requires.push(REQUIRES_NONE);
   for (const v of requires) if (!v.startsWith(REQUIRES_PREFIX) || v === REQUIRES_PREFIX) throw new UsageError(`--requires must be '${REQUIRES_PREFIX}<value>', got '${v}'`);
   for (const k of ["problem", "observed", "expected"]) {
     if (!(flags[k] ?? "").trim()) throw new UsageError(`--${k} is required: the problem statement is the one required section (HOP.md section 12)`);
