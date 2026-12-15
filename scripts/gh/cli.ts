@@ -23,6 +23,8 @@
  *                                  | --body-file F --repo O/R --issue O/R#N --worktree DIR --title SUBJECT [--base REF]
  *   node scripts/gh/cli.ts profile --from-doctor [--write] [--profile FILE]
  *   node scripts/gh/cli.ts session start | stop | end | scratch   [--agent A]   (the harness's session controls)
+ *   node scripts/gh/cli.ts grid    [--wave YYYY-Www | --since DATE --until DATE] [--parallel N] [--json]
+ *                                  (DGM.md §5: d, s, coverage, width and the clean rate over the pinned repositories)
  *
  * Identity flags: --agent, --harness, --session, --model, --confidence, --parent. A session
  * passes --agent and --model ONCE: they are recorded against its harness session id
@@ -164,6 +166,7 @@ import {
   type Identity,
   type Place,
 } from "./lib/hop.ts";
+import { currentWave, readGrid } from "./lib/grid.ts";
 import { readSession, recordSession, stateDir } from "./lib/sessions.ts";
 import { acquireLock, armedItems, recordArmed, watchKey } from "./lib/lock.ts";
 import {
@@ -1135,6 +1138,64 @@ async function cmdSession(argv: string[], out: (s: string) => void, err: (s: str
   return EXIT.BLOCK;
 }
 
+// --- grid -----------------------------------------------------------------------------------
+
+/** `grid [--wave YYYY-Www | --since D --until D] [--parallel N] [--json]` — DGM.md §5. */
+async function cmdGrid(argv: string[], out: (s: string) => void): Promise<number> {
+  const { flags, pos } = parseArgs(argv, ["json"]);
+  onlyFlags(flags, ["wave", "since", "until", "parallel", "json"]);
+  if (pos.length) throw new UsageError(`grid takes no positional argument (got '${pos[0]}')`);
+  let since: string;
+  let until: string;
+  if (flags.since !== undefined || flags.until !== undefined) {
+    if (flags.since === undefined || flags.until === undefined) throw new UsageError("grid --since and --until go together");
+    since = utcInstant(flags.since);
+    until = utcInstant(flags.until);
+  } else if (flags.wave !== undefined) {
+    ({ since, until } = isoWeek(flags.wave));
+  } else {
+    ({ since, until } = currentWave());
+  }
+  const parallel = flags.parallel === undefined ? 4 : Number(flags.parallel);
+  if (!Number.isInteger(parallel) || parallel < 1) throw new UsageError(`--parallel needs a positive integer (got '${flags.parallel}')`);
+  const { summary } = await readGrid({ since, until, root: process.cwd(), parallel });
+  if (flags.json === "1") {
+    out(JSON.stringify(summary, null, 2));
+    return EXIT.OK;
+  }
+  out(`wave ${summary.since} .. ${summary.until} — ${summary.repos} pinned repositories, ${summary.issues} issues filed`);
+  for (const [cell, c] of Object.entries(summary.cells).sort(([a], [b]) => a.localeCompare(b))) {
+    out(`  ${cell.padEnd(30)} d=${String(c.d).padStart(3)}  s=${String(c.s).padStart(3)}  ${(c.s / c.d).toFixed(2)}`);
+  }
+  out(
+    `populated ${summary.populated}  coverage ${summary.coverage}  width ${summary.width}  clean ${summary.clean}/${summary.served} = ${summary.cleanRate}` +
+      (summary.incomplete ? `  (${summary.incomplete} served thread(s) truncated)` : ""),
+  );
+  return EXIT.OK;
+}
+
+/** A date or an instant, as an ISO instant in UTC. */
+function utcInstant(v: string): string {
+  const full = /^\d{4}-\d{2}-\d{2}$/.test(v) ? `${v}T00:00:00Z` : v;
+  if (Number.isNaN(Date.parse(full))) throw new UsageError(`not a date or instant: '${v}'`);
+  return new Date(full).toISOString().replace(/\.\d{3}Z$/, "Z");
+}
+
+/** One ISO week in UTC (`YYYY-Www`), as its Monday 00:00Z .. the next Monday 00:00Z. */
+function isoWeek(v: string): { since: string; until: string } {
+  const m = /^(\d{4})-W(\d{2})$/.exec(v);
+  if (!m) throw new UsageError(`--wave needs YYYY-Www (got '${v}')`);
+  const year = Number(m[1]);
+  const week = Number(m[2]);
+  if (week < 1 || week > 53) throw new UsageError(`--wave week out of range: '${v}'`);
+  const jan4 = new Date(Date.UTC(year, 0, 4));
+  const dow = (jan4.getUTCDay() + 6) % 7;
+  const mondayW1 = new Date(jan4.getTime() - dow * 86400000);
+  const monday = new Date(mondayW1.getTime() + (week - 1) * 7 * 86400000);
+  const iso = (d: Date) => d.toISOString().replace(/\.\d{3}Z$/, "Z");
+  return { since: iso(monday), until: iso(new Date(monday.getTime() + 7 * 86400000)) };
+}
+
 // --- main -----------------------------------------------------------------------------------
 
 /** Run the CLI; returns the exit code. */
@@ -1172,6 +1233,8 @@ export async function main(
         return await cmdProfile(rest, out);
       case "session":
         return await cmdSession(rest, out, err);
+      case "grid":
+        return await cmdGrid(rest, out);
       case "-h":
       case "--help":
       case "help":
@@ -1179,7 +1242,7 @@ export async function main(
         return EXIT.OK;
       default:
         err(usage());
-        err(`gh: unknown command '${cmd ?? ""}' — comment | issue | header | build | parse | slug | due | worklist | watch | status | pr-check | profile | session`);
+        err(`gh: unknown command '${cmd ?? ""}' — comment | issue | header | build | parse | slug | due | worklist | watch | status | pr-check | profile | session | grid`);
         return EXIT.USAGE;
     }
   } catch (e: any) {

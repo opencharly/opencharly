@@ -73,6 +73,11 @@ if (argv.includes("--self-test")) {
     "scripts/gh/lib/requires.ts",
     "scripts/gh/lib/prcheck.ts",
     "scripts/gh/lib/prcheck.test.ts",
+    "scripts/gh/lib/grid.ts",
+    "scripts/gh/lib/grid.test.ts",
+    // grid.test.ts reads the pinned set and the class table it must cover.
+    ".gitmodules",
+    "ORG.md",
     // pr-check vets HOP.cue's shapes with the pinned CUE binary.
     "HOP.cue",
     "scripts/design-cue.sh",
