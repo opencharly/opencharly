@@ -156,7 +156,8 @@ my-box: # new in §2
 **`import:`** names the repositories the project builds on, each at a **release** (a CalVer tag) whose
 **digest** the loader verifies, so the same file always means the same content. A GitHub repository
 is written as the manifest string `'@github.com/owner/name:<release>'`; one on any other host writes
-the map with its host, as in `gitlab.com/owner/name`.
+the map instead, `{repo, release, digest}`, its `repo` given as `host/owner/name` — a repository on
+`gitlab.com` as `gitlab.com/owner/name`.
 Each import binds a **namespace**, here the repository's own name, and a dotted reference walks into
 it: `distro-cachyos.cachyos` is the `cachyos` box of the repository imported as `distro-cachyos`, and
 `layer-example.search-tools` is the candy from §1.
@@ -377,7 +378,8 @@ rigid to nest.
 every VM under your own hypervisor session, with no `--privileged` and no host socket. Root is never
 implicit. A deployment gets root only through a **need** — a statement of what it requires from the
 host or from other deployments in order to run — for `privilege: rootful`, and only when the host can
-**grant** it.
+**grant** it. A deployment asks for it with a `need:` entry naming `privilege: rootful`; a host that
+cannot grant it refuses the run rather than running it unprivileged.
 
 **Nesting is where you write it.** A deployment written *inside* another one runs inside it, and that
 position is the whole declaration. layer-example ships a candy with a container engine and a
@@ -627,7 +629,9 @@ The build writes the resolved stack into the image's OCI labels — one label pe
 `ai.opencharly.<word>`, each value the JSON form of the same schema the source was written in. A label
 carries the checks only, because the install actions are already in the image. These are the labels
 `hello-box` carries, decoded and listed by their word (`box` is the label `ai.opencharly.box`, `step`
-is `ai.opencharly.step`):
+is `ai.opencharly.step`). `os:` names the distro box the image's operating system comes from, written
+as the import's namespace and the box's name — here `cachyos-os`, the box of the repository imported
+as `distro-cachyos`:
 
 <!-- example: grievance-labels labels -->
 ```yaml
@@ -670,6 +674,7 @@ anyone who pulls the image can verify it and deploy it without the source reposi
 ```bash
 charly check box <box>          # the artifact checks, on the built image
 charly check live <deployment>  # the deployment checks, on the running deployment
+charly deploy from-box <box>    # the deployment those labels describe, placed without the source
 charly check run <deployment>   # realize a disposable deployment from a fresh build and run every phase
 ```
 
