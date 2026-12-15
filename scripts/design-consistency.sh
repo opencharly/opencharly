@@ -14,6 +14,7 @@
 #              design/example/rules.cue,
 #              and the verb tables #FactVerb and #ProtocolVerb share no word (D-VERB-6)
 #   3 rules    every `// D-…` tag in DESIGN.cue names a requirement of DESIGN.md and has a
+#              (also: every definition of DESIGN.cue names one owner, D-REPO-4)
 #              negative case; every negative names a tag or a §12.4 rule; rules.cue emits exactly
 #              the §12.4 rules marked `rules.cue`, each with a negative; every §12.4 owner, every
 #              requirement row's Owner cell and every example marker's owner= is an owner word
@@ -339,7 +340,8 @@ owner_check "$md" "$work/owners" > "$work/own"
 owner_arm() { # owner_arm <name> <expected pattern> <sed program>
 	sed "$3" "$md" > "$work/arm.md"
 	if cmp -s "$md" "$work/arm.md"; then echo "FAIL owner self-test: '$1' mutated nothing"; return; fi
-	owner_check "$work/arm.md" "$work/owners" | grep -qF -- "$2" || echo "FAIL owner self-test: '$1' did not fail with \"$2\""
+	owner_check "$work/arm.md" "$work/owners" > "$work/arm.out" || true
+	grep -qF -- "$2" "$work/arm.out" || echo "FAIL owner self-test: '$1' did not fail with \"$2\""
 }
 {
 	owner_arm "a row owner that is no owner word" "which is not an owner word" '0,/^\(| D-LAW-[0-9]* |.*\) org |$/s//\1 nobody |/'
@@ -349,6 +351,26 @@ owner_arm() { # owner_arm <name> <expected pattern> <sed program>
 	owner_arm "a §12.4 rule with two owners" "names owner 'core, vm'" '0,/^\(| D-VAL-[0-9]* |.*| \)core\( |[^|]*|\)$/s//\1core, vm\2/'
 } >> "$work/own"
 if [[ -s "$work/own" ]]; then cat "$work/own"; fail=1; fi
+
+# D-REPO-4: every top-level definition of DESIGN.cue names one owner — @owner(<word>), or its
+# @vocab(<word>) — and a derived word list or map (D-PAT-5 D1-D3) states none, taking its source
+# table's. The owner words are the same set the §12.4 column, the requirement rows and the
+# examples use: org, core, spec, sdk and a plugin's word.
+d_owner() { python3 "$root/scripts/design-owner-check.py" "$1" "$work/owners"; }
+d_owner "$schema" > "$work/defown" || true
+# the leg's own arms: each mutation of a copy of DESIGN.cue must fail for its reason
+d_arm() { # d_arm <name> <expected pattern> <sed program>
+	sed "$3" "$schema" > "$work/darm.cue"
+	if cmp -s "$schema" "$work/darm.cue"; then echo "FAIL design-owner self-test: '$1' mutated nothing"; return; fi
+	d_owner "$work/darm.cue" > "$work/darm.out" || true
+	grep -qF -- "$2" "$work/darm.out" || echo "FAIL design-owner self-test: '$1' did not fail with \"$2\""
+}
+{
+	d_arm "a definition with no owner" "names no owner" '0,/^#Name: .*@owner([a-z0-9-]*)/s/@owner([a-z0-9-]*)//'
+	d_arm "an owner that is no owner word" "is not an owner word" '0,/^#Name: .*@owner([a-z0-9-]*)/s/@owner([a-z0-9-]*)/@owner(nonsense)/'
+	d_arm "a derived list disagreeing with its source" "is derived from" '0,/^_directiveWord: \[for/s/$/ @owner(spec)/'
+} >> "$work/defown"
+if [[ -s "$work/defown" ]]; then cat "$work/defown"; fail=1; fi
 
 # ── 5 words ─────────────────────────────────────────────────────────────────────
 # the §2 registry: | **term** | meaning | Not |
