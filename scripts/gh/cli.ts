@@ -186,7 +186,10 @@ import {
   type Obligation,
   type SearchResult,
 } from "./lib/owned.ts";
-import { asFinding, cueVet, descriptionAuthor, implementedIssue, localDiff, prProblems, type DiffFile, type PrFacts } from "./lib/prcheck.ts";
+import {
+  asFinding, cueVet, descriptionAuthor, implementedIssue, isDesignPath, localDiff, prProblems,
+  type DiffFile, type PrFacts,
+} from "./lib/prcheck.ts";
 
 export const EXIT = { OK: 0, FINDING: 1, BLOCK: 2, TIMEOUT: 4, USAGE: 5, LOCK: 6, RATE: 7, POLL: 8 } as const;
 
@@ -908,9 +911,18 @@ async function cmdPrCheck(argv: string[], out: (s: string) => void, err: (s: str
       files.push(...part.map((f) => ({ filename: f.filename, additions: f.additions, deletions: f.deletions, patch: f.patch })));
       if (part.length < 100) break;
     }
-  // A pull request that changes the design is judged against its own DESIGN.md.
+  // The design an implementation is judged against is `main`'s. Only a DESIGN-ONLY change is judged
+  // against its own commit — and before the first push that commit is not on GitHub, so it is read
+  // from the worktree. A diff that edits the design beside code reads `main` and is refused by
+  // prProblems (`mixedDesignProblems`), so a local design can never validate code.
   const umbrella = "opencharly/opencharly";
-  const design = await fileAt(umbrella, "DESIGN.md", repo === umbrella && files.some((f) => f.filename === "DESIGN.md") ? head : "main");
+  const designOnly = files.length > 0 && files.every((f) => isDesignPath(f.filename));
+  const ownDesign = repo === umbrella && designOnly && files.some((f) => f.filename === "DESIGN.md");
+  const design = !ownDesign
+    ? await fileAt(umbrella, "DESIGN.md", "main")
+    : it
+      ? await fileAt(umbrella, "DESIGN.md", head)
+      : execFileSync("git", ["-C", flags.worktree, "show", `${head}:DESIGN.md`], { encoding: "utf8" });
   // The issue is the one the description's `## Issue` names, by `Closes` or `Implements`.
   const bodyText = flags["body-file"] ? readFileSync(flags["body-file"], "utf8") : pr!.body;
   const named = it ? implementedIssue(bodyText) : null;
