@@ -271,8 +271,31 @@ export function descriptionAuthor(body: string): string | null {
 }
 
 /** Every decidable problem of one pull request. */
+/** The paths a DESIGN change writes: the design text, its schema and its examples. */
+const DESIGN_PATH = /^DESIGN\.(md|cue)$|^design\//;
+
+/** Whether a path states the design rather than implementing it. */
+export const isDesignPath = (p: string): boolean => DESIGN_PATH.test(p);
+
+/**
+ * A design change and an implementation are two changes, and the design lands first (AGENTS.md
+ * C3). A diff that edits the design beside anything else is refused, never judged: a gate that
+ * accepted it would let code be written against a design that is not `main`'s.
+ */
+export function mixedDesignProblems(files: DiffFile[]): string[] {
+  const design = files.filter((f) => isDesignPath(f.filename));
+  const code = files.filter((f) => !isDesignPath(f.filename));
+  if (design.length === 0 || code.length === 0) return [];
+  return [
+    `C3: this change edits the design (${design.map((f) => f.filename).join(", ")}) beside code (${code
+      .slice(0, 3)
+      .map((f) => f.filename)
+      .join(", ")}${code.length > 3 ? ", …" : ""}) — a pull request carries either a design change or code, never both; the design change lands first, in its own keeper-signed pull request`,
+  ];
+}
+
 export function prProblems(f: PrFacts, vet: Vet): string[] {
-  const out: string[] = [];
+  const out: string[] = mixedDesignProblems(f.files);
   for (const h of f.sections) if (!hasSection(f.body, h)) out.push(`L1: no ${h} section`);
   for (const [h, prefixes] of Object.entries(f.lines)) {
     const lines = sectionLines(f.body, h);

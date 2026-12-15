@@ -165,6 +165,7 @@ if (argv.includes("--self-test")) {
     ["pr-check never checks a section's required lines", P, (s) => s.replace("if (!lines.some((l) => l.startsWith(p))) out.push", "if (false) out.push")],
     ["pr-check reads only a Closes issue", P, (s) => s.replace("(?:Closes|Implements)", "(?:Closes)")],
     ["pr-check never reads HOP's notice", P, (s) => s.replace("if (footerLine(f.body) !== f.footer) out.push(", "if (false) out.push(")],
+    ["pr-check accepts a design change beside code", P, (s) => s.replace("const out: string[] = mixedDesignProblems(f.files);", "const out: string[] = [];")],
     ["pr-check reads an unpushed design change from GitHub", CLI, (s) => s.replace('execFileSync("git", ["-C", flags.worktree, "show", `${head}:DESIGN.md`], { encoding: "utf8" })', 'await fileAt(umbrella, "DESIGN.md", head)')],
     ["pr-check never asks a '!' subject for its breaking-change line", P, (s) => s.replace("if (breakingSubject(f.title)) {", "if (false) {")],
     ["pr-check --json gives the text form", CLI, (s) => s.replace('if (flags.json === "1") {\n    out(JSON.stringify({ item: what', 'if (false) {\n    out(JSON.stringify({ item: what')],
@@ -972,6 +973,25 @@ try {
     expect(
       !contentsReads.some((u) => /opencharly\/opencharly\/contents\/DESIGN\.md\?ref=/.test(u) && !/ref=main$/.test(u)),
       `pr-check reads no DESIGN.md by a ref the remote may not hold (${contentsReads.join(" ")})`,
+    );
+    // The same change with ONE code file beside the design is refused, and the design it is judged
+    // against is main's, never the worktree's: a gate must not let code be written to a local design.
+    mkdirSync(join(wt, "scripts"), { recursive: true });
+    writeFileSync(join(wt, "scripts", "x.ts"), "export const x = 1;\n");
+    git("add", "scripts/x.ts");
+    git("commit", "-q", "-m", "code");
+    contentsReads.length = 0;
+    const mixed = await cli(["pr-check", "--body-file", join(wt, "body.md"), "--repo", "opencharly/opencharly", "--issue", "acme/widget#9", "--worktree", wt, "--base", base, "--title", "docs(design): one row", "--json"]);
+    let mo = null;
+    try { mo = JSON.parse(mixed.out); } catch {}
+    const mixedFindings = JSON.stringify(mo?.findings ?? []);
+    expect(
+      mixed.code === 1 && /a pull request carries either a design change or code, never both/.test(mixedFindings),
+      `pr-check REFUSES a design change beside code (exit ${mixed.code}: ${mixed.out.trim()} ${mixed.err.trim()})`,
+    );
+    expect(
+      contentsReads.some((u) => /opencharly\/opencharly\/contents\/DESIGN\.md\?ref=main$/.test(u)) && !contentsReads.some((u) => /DESIGN\.md\?ref=(?!main$)/.test(u)),
+      `a mixed change is judged against main's design, never the worktree's (${contentsReads.join(" ")})`,
     );
     rmSync(wt, { recursive: true, force: true });
   }
