@@ -416,7 +416,7 @@ _reserved: strings.Join(list.Concat([_kindWord, _deploymentKindWord]), "|") @own
 	file?:         {[#AbsPath]: #File}
 	path_append?:  [...#AbsPath]
 	// var: a candy's declared variables. A `${NAME}` in a step, a path or a download URL
-	// resolves from var union the names charly supplies (D-SCH-9), and the same map rides the candy's
+	// resolves from var union the names charly supplies (D-SCH-7), and the same map rides the candy's
 	// metadata so a check instance's runner can supply it to a `check:` step.
 	var?: {[=~"^[A-Z_][A-Z0-9_]*$"]: string}
 	service?:      {[#Name]: #Service}
