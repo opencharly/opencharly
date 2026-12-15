@@ -65,7 +65,7 @@ command or its proof runs. This is venue guidance for a supported harness, not a
    process that writes stdout is not evidence that a different session will wake. Pass
    `--model` as rule 6 says, once: `AGENTS.md`, "Charly's profile", holds the registered form.
 
-## Test the change on both Dot venues
+### Test the change on both Dot venues
 
 1. **Match inputs, not versions.** For the HOP or Bubblewrap change being tested, use the
    same source or verify the same released executable and provider digests. Record which
