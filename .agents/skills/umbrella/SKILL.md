@@ -1,7 +1,7 @@
 ---
 name: umbrella
 description: |-
-  Working in the umbrella checkout (opencharly/opencharly): the working set and session worktrees, never editing in a submodule, pins and gitlinks, a pin pass with `charly task ff` (the local sync) or a scoped `ff --param SCOPE=<repo>` (the adoption a repinning PR carries) → `init` → `verify`, what each maintenance verb answers, and cleaning merged worktrees. Load before any work rooted in the umbrella, before moving a pin, and when `charly task verify` fails.
+  Working in the umbrella checkout (opencharly/opencharly): the working set and session worktrees, never editing in a submodule, pins and gitlinks, a pin pass with `charly task ff` (the local sync) or a scoped `charly task pins --param MODE=ff --param SCOPE=<repo>` (the adoption a repinning PR carries) → `init` → `verify`, what each maintenance verb answers, and cleaning merged worktrees. Load before any work rooted in the umbrella, before moving a pin, and when `charly task verify` fails.
 ---
 
 # umbrella — one checkout of the whole org
@@ -19,10 +19,11 @@ worktree must be made ready.
 2. **Edit in a session worktree, one per repo you change**:
    `<umbrella>/.worktrees/<slug>/<repo>/`, branched off fresh `origin/main`. The tracked
    checkouts stay detached at their gitlinks.
-3. **A pin moves only through `charly task ff`, landed by PR, and is never held** (`AGENTS.md`,
-   *Forward-only toolchains and dependencies*): a gate that fails at a pin's tip is fixed and
-   upstreamed, and the pass waits for it. Never a hand-pin, never a
-   branch checkout or a reset inside a submodule to "catch up".
+3. **A pin moves only through `charly task pins` in its `ff` mode, landed by PR, and is never
+   held** (`AGENTS.md`, *Forward-only toolchains and dependencies*): rule 4 tells the scoped pass a
+   pull request carries from the local sync of every pin. A gate that fails at a pin's tip is fixed
+   and upstreamed, and the pass waits for it. Never a hand-pin, never a branch checkout or a reset
+   inside a submodule to "catch up".
 4. **`ff` is a local sync; a repinning PR is a scoped pass.** With no `SCOPE` it fast-forwards
    EVERY pin this repo declares onto its branch tip — read currency first
    (`charly task pins --param MODE=currency`) and run it on a tree current with `origin/main`. A
@@ -64,7 +65,7 @@ the gates read. `CHARLY_INIT_PATHS=<a,b>` adds named paths; `CHARLY_INIT_MODE=al
 | Where is each submodule, at which pin? | `charly task map` | nothing about correctness: it is a listing |
 | Does each checkout match its recorded gitlink, and do the edges hold? | `charly task pin-check` | the tree is internally coherent |
 | Is each pin at the tip its branch declares? | `charly task pins --param MODE=currency` | every pin is current, or the order in which it can become so |
-| All of it, plus the remote branch audit | `charly task verify` | the tree may be pushed; this is the umbrella's gate |
+| All of it, plus the remote branch audit | `charly task verify` | the tree may be pushed: every pin the change moves is current, and each pin it leaves is reported |
 | Is every org repo pinned? | `gh repo list opencharly --limit 2000 --json name,isFork,isArchived`, read against `.gitmodules` | the org is covered |
 
 **Move the pins** (after a producer merged, or to catch up)
