@@ -358,18 +358,13 @@ if [[ -s "$work/own" ]]; then cat "$work/own"; fail=1; fi
 # examples use: org, core, spec, sdk and a plugin's word.
 d_owner() { python3 "$root/scripts/design-owner-check.py" "$1" "$work/owners"; }
 d_owner "$schema" > "$work/defown" || true
-# the leg's own arms: each mutation of a copy of DESIGN.cue must fail for its reason
-d_arm() { # d_arm <name> <expected pattern> <sed program>
-	sed "$3" "$schema" > "$work/darm.cue"
-	if cmp -s "$schema" "$work/darm.cue"; then echo "FAIL design-owner self-test: '$1' mutated nothing"; return; fi
-	d_owner "$work/darm.cue" > "$work/darm.out" || true
-	grep -qF -- "$2" "$work/darm.out" || echo "FAIL design-owner self-test: '$1' did not fail with \"$2\""
-}
-{
-	d_arm "a definition with no owner" "names no owner" '0,/^#Name: .*@owner([a-z0-9-]*)/s/@owner([a-z0-9-]*)//'
-	d_arm "an owner that is no owner word" "is not an owner word" '0,/^#Name: .*@owner([a-z0-9-]*)/s/@owner([a-z0-9-]*)/@owner(nonsense)/'
-	d_arm "a derived list disagreeing with its source" "is derived from" '0,/^_directiveWord: \[for/s/$/ @owner(spec)/'
-} >> "$work/defown"
+# the leg's own arms: four fixture mutations, each must fail for its reason
+if ! python3 "$root/scripts/design-owner-check.py" --self-test > "$work/dselftest" 2>&1; then
+	cat "$work/dselftest"
+	echo "FAIL design-owner self-test: the leg's own self-test did not pass"
+	echo "self-test-failed" >> "$work/defown"
+fi
+grep -c 'fails as designed' "$work/dselftest" | grep -qx 4 || { cat "$work/dselftest"; echo "FAIL design-owner self-test: expected 4 arms, ran $(grep -c 'fails as designed' "$work/dselftest")"; echo "self-test-count" >> "$work/defown"; }
 if [[ -s "$work/defown" ]]; then cat "$work/defown"; fail=1; fi
 
 # ── 5 words ─────────────────────────────────────────────────────────────────────

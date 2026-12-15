@@ -70,21 +70,37 @@ def owner_of(unit):
     return None, None
 
 
-def main():
-    cue, owners_file = sys.argv[1], sys.argv[2]
-    owners = {l.strip() for l in open(owners_file) if l.strip()}
-    lines = open(cue).read().split('\n')
-    found = {name: owner_of(u)[0] for name, _, u in units(lines)}
-    bad = []
+def check(text, owners):
+    """The findings for one DESIGN.cue text."""
+    lines = text.split('\n')
+    units_of, first_line = {}, {}
     for name, ln, unit in units(lines):
-        first = unit[0]
+        units_of.setdefault(name, []).append(unit)
+        first_line.setdefault(name, ln)
+    found, bad = {}, []
+    for name, unitlist in units_of.items():
+        ln = first_line[name]
+        has_owner = any('@owner(' in code_of(u) for u in unitlist)
+        has_vocab = any('@vocab(' in code_of(u) for u in unitlist)
+        if has_owner and has_vocab:
+            bad.append(f'DESIGN.cue:{ln}: {name} states its owner twice, with @owner and @vocab (D-REPO-4)')
+            found[name] = None
+            continue
+        words = {w for w in (owner_of(u)[0] for u in unitlist) if w is not None}
+        if len(words) > 1:
+            bad.append(f'DESIGN.cue:{ln}: {name} names two owners, {sorted(words)} (D-REPO-4)')
+            found[name] = None
+            continue
+        found[name] = words.pop() if words else None
+    for name, unitlist in units_of.items():
+        ln = first_line[name]
         source = None
         for rx in (DERIVED_LIST, DERIVED_FILTERED, DERIVED_MAP):
-            m = rx.match(first)
+            m = rx.match(unitlist[0][0])
             if m:
                 source = m.group(1)
                 break
-        owner, how = owner_of(unit)
+        owner = found.get(name)
         if source is not None:
             src = found.get(source)
             if owner is not None and owner != src:
@@ -96,10 +112,55 @@ def main():
             bad.append(f'DESIGN.cue:{ln}: {name} names no owner; add @owner(<org|core|spec|sdk|a plugin word>) (D-REPO-4)')
         elif owner not in owners:
             bad.append(f'DESIGN.cue:{ln}: {name} names owner {owner!r}, which is not an owner word (D-REPO-4)')
+    return bad
+
+
+FIXTURE = (
+    '#Name: =~"x" @owner(spec)\n'
+    '_v: {a: {}} @vocab(core)\n'
+    '_vWord: [for w, _ in _v {w}]\n'
+    '_kWord: [for w, _ in #Alt {w}]\n'
+    '#Alt: {a: {}} @owner(org)\n'
+)
+OWNERS_FIXTURE = {'org', 'core', 'spec', 'sdk', 'vm'}
+
+
+def self_test():
+    arms = 0
+    cases = {
+        'a definition with no owner': (FIXTURE.replace(' @owner(spec)', ''), 'names no owner', ' #Name: =~"x" @owner(spec)'),
+        'an owner that is no owner word': (FIXTURE.replace('@owner(spec)', '@owner(nonsense)'), 'is not an owner word', None),
+        'a derived list disagreeing with its source': (FIXTURE.replace('_vWord: [for w, _ in _v {w}]', '_vWord: [for w, _ in _v {w}] @owner(spec)'), 'is derived from', None),
+        'a definition stating its owner twice': (FIXTURE.replace('_v: {a: {}} @vocab(core)', '_v: {a: {}} @vocab(core) @owner(core)'), 'states its owner twice', None),
+    }
+    ok = True
+    base = check(FIXTURE, OWNERS_FIXTURE)
+    if base:
+        print('FAIL self-test: the unmutated fixture does not pass: ' + '; '.join(base))
+        return False
+    for name, (text, want, _) in cases.items():
+        arms += 1
+        out = check(text, OWNERS_FIXTURE)
+        if text == FIXTURE:
+            print(f'FAIL self-test: {name!r} mutated nothing'); ok = False; continue
+        if not any(want in b for b in out):
+            print(f'FAIL self-test: {name!r} did not fail with "{want}"; got {out}'); ok = False; continue
+        print(f'  self-test {name:<44} fails as designed')
+    return ok
+
+
+def main(argv):
+    if len(argv) == 2 and argv[1] == '--self-test':
+        return 0 if self_test() else 1
+    if len(argv) != 3:
+        print('usage: design-owner-check.py <DESIGN.cue> <owners-file> | --self-test', file=sys.stderr)
+        return 2
+    owners = {l.strip() for l in open(argv[2]) if l.strip()}
+    bad = check(open(argv[1]).read(), owners)
     for b in bad:
         print('FAIL ' + b)
     return 1 if bad else 0
 
 
 if __name__ == '__main__':
-    sys.exit(main())
+    sys.exit(main(sys.argv))

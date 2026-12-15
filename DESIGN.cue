@@ -112,63 +112,63 @@ _hostPattern: "[a-z0-9]([a-z0-9.-]*[a-z0-9])?" @owner(spec)
 // own identifier for a word is its row's `native` (D-NAME-3).
 #NativeRow: {native?: #Text} @owner(org)
 
-_directive: {repo: {}, plugin: {}, import: {}, discover: {}, default: {}, driver: {}, resource: {}, local_install: {}, section: {}, port_range: {}} @vocab(core) @owner(core)
+_directive: {repo: {}, plugin: {}, import: {}, discover: {}, default: {}, driver: {}, resource: {}, local_install: {}, section: {}, port_range: {}} @vocab(core)
 _directiveWord: [for w, _ in _directive {w}]
-_intent: {run: {}, check: {}, harness_check: {}, harness_run: {}} @vocab(core) @owner(core)
+_intent: {run: {}, check: {}, harness_check: {}, harness_run: {}} @vocab(core)
 _intentWord: [for w, _ in _intent {w}]
 // A check's phase: what it observes (§16.5). `artifact`: the built artifact, in an instance that runs
 // nothing; `ready`: a realized deployment, as the readiness condition its realization waits on
 // (D-LAW-5); `deployment`: a realized deployment, once it is ready.
-_phase: {artifact: {}, ready: {}, deployment: {}} @vocab(core) @owner(core)
+_phase: {artifact: {}, ready: {}, deployment: {}} @vocab(core)
 _phaseWord: [for w, _ in _phase {w}]
-_scope: {system: {}, user: {}} @vocab(core) @owner(core)
+_scope: {system: {}, user: {}} @vocab(core)
 _scopeWord: [for w, _ in _scope {w}]
-_form: {image: {}, disk: {}, volume: {}} @vocab(core) @owner(core) // `volume`: a filesystem tree a volume is filled from (D-VOL-7)
+_form: {image: {}, disk: {}, volume: {}} @vocab(core) // `volume`: a filesystem tree a volume is filled from (D-VOL-7)
 _formWord: [for w, _ in _form {w}]
-_capture: {filesystem: {}, process: {}} @vocab(core) @owner(core)
+_capture: {filesystem: {}, process: {}} @vocab(core)
 _captureWord: [for w, _ in _capture {w}]
-_leaseMode: {shared: {}, exclusive: {}} @vocab(core) @owner(core)
+_leaseMode: {shared: {}, exclusive: {}} @vocab(core)
 _leaseModeWord: [for w, _ in _leaseMode {w}]
 // D-VOL-3: the backing a volume node is stored on — the engine's own volume, a host directory, or an
 // encrypted store.
-_volumeBacking: {volume: {}, bind: {}, encrypted: {}} @vocab(core) @owner(core)
+_volumeBacking: {volume: {}, bind: {}, encrypted: {}} @vocab(core)
 _volumeBackingWord: [for w, _ in _volumeBacking {w}]
-_transport: {tcp: {}, udp: {}} @vocab(core) @owner(core)
+_transport: {tcp: {}, udp: {}} @vocab(core)
 _transportWord: [for w, _ in _transport {w}]
-_protocol: {http: {}, mcp: {}, grpc: {}} @vocab(core) @owner(core)
+_protocol: {http: {}, mcp: {}, grpc: {}} @vocab(core)
 _protocolWord: [for w, _ in _protocol {w}]
-_onError: {fail: {}, continue: {}, skip: {}} @vocab(pipeline) @owner(pipeline)
+_onError: {fail: {}, continue: {}, skip: {}} @vocab(pipeline)
 _onErrorWord: [for w, _ in _onError {w}]
 // An ask's outcome: the words a run settles on when its gate is answered (D-FLOW-3).
-_answer: {granted: {}, refused: {}, cancelled: {}} @vocab(pipeline) @owner(pipeline)
+_answer: {granted: {}, refused: {}, cancelled: {}} @vocab(pipeline)
 _answerWord: [for w, _ in _answer {w}]
-_updateGate: {full: {}, restart_only: {}, skip: {}} @vocab(core) @owner(core)
+_updateGate: {full: {}, restart_only: {}, skip: {}} @vocab(core)
 _updateGateWord: [for w, _ in _updateGate {w}]
-_severity: {error: {}, warning: {}} @vocab(core) @owner(core)
+_severity: {error: {}, warning: {}} @vocab(core)
 _severityWord: [for w, _ in _severity {w}]
 // A node's state; a `transition` targets a state whose row is a `target` (§4.2). `paused` is a run
 // waiting for the answer to its ask (D-FLOW-3): it is entered by asking and left by answering, never
 // commanded, so its row is no target.
 #StateRow: {target: *false | bool} @owner(pipeline)
-_state: [#Word]: #StateRow @owner(core)
-_state: {absent: {target: true}, stopped: {target: true}, running: {target: true}, failed: {}, paused: {}} @vocab(core) @owner(core)
+_state: [#Word]: #StateRow
+_state: {absent: {target: true}, stopped: {target: true}, running: {target: true}, failed: {}, paused: {}} @vocab(core)
 _stateWord: [for w, _ in _state {w}]
 _targetStateWord: [for w, r in _state if r.target {w}]
 // What a venue serves (§17.7); a venue lacking one refuses it (D-VENUE-2).
-_access: {exec: {}, copy: {}, log: {}, console: {}, display: {}, forward: {}, power: {}} @vocab(core) @owner(core)
+_access: {exec: {}, copy: {}, log: {}, console: {}, display: {}, forward: {}, power: {}} @vocab(core)
 _accessWord: [for w, _ in _access {w}]
 // Every pluggable subsystem whose driver the local document chooses (D-DRV-1).
 // D-DRV-1: a subsystem's `default` selects one of its own drivers (the selection form of §14.5).
 #SubsystemRow: {default!: or(_driverWord)} @owner(core)
-_subsystem: [#Word]: #SubsystemRow @owner(core)
-_subsystem: {pod: {default: "podman"}, vm: {default: "libvirt"}, kubernetes: {default: "kind"}, agent: {default: "pi"}, secret: {default: "secret_service"}} @vocab(core) @owner(core)
+_subsystem: [#Word]: #SubsystemRow
+_subsystem: {pod: {default: "podman"}, vm: {default: "libvirt"}, kubernetes: {default: "kind"}, agent: {default: "pi"}, secret: {default: "secret_service"}} @vocab(core)
 _subsystemWord: [for w, _ in _subsystem {w}]
 
 // Every manager word and the time its work is done (D-IR-7).
-_managerTime: {build: {}, apply: {}} @vocab(builder) @owner(builder)
+_managerTime: {build: {}, apply: {}} @vocab(builder)
 _managerTimeWord: [for w, _ in _managerTime {w}]
 #ManagerRow: {time!: or(_managerTimeWord)} @owner(core)
-_manager: [#Word]: #ManagerRow @owner(core)
+_manager: [#Word]: #ManagerRow
 _manager: {
 	npm:     {time: "build"}
 	cargo:   {time: "build"}
@@ -178,63 +178,63 @@ _manager: {
 	pixi:    {time: "build"}
 	mise:    {time: "build"}
 	helm:    {time: "apply"}
-} @vocab(registry) @owner(core)
+} @vocab(registry)
 _managerWord: [for w, _ in _manager {w}]
 _buildManagerWord: [for w, r in _manager if r.time == "build" {w}]
 #BuildManager: or(_buildManagerWord) @owner(core)
-_packageManager: {dnf: {}, apt: {}, pacman: {}, zypper: {}} @vocab(registry) @owner(core)
+_packageManager: {dnf: {}, apt: {}, pacman: {}, zypper: {}} @vocab(registry)
 _packageManagerWord: [for w, _ in _packageManager {w}]
-_serviceFormat: {systemd: {}, supervisord: {}} @vocab(init) @owner(init)
+_serviceFormat: {systemd: {}, supervisord: {}} @vocab(init)
 // a file observation's node type: the artifact phase can see the files an image carries
-_fileType: {file: {}, directory: {}, symlink: {}} @vocab(file) @owner(file)
-_displayButton: {left: {}, right: {}, middle: {}} @vocab(display) @owner(display)
-_clipboardAction: {get: {}, set: {}, clear: {}} @vocab(display) @owner(display)
-_sessionAction: {start: {}, stop: {}, status: {}} @vocab(cdp) @owner(cdp)
+_fileType: {file: {}, directory: {}, symlink: {}} @vocab(file)
+_displayButton: {left: {}, right: {}, middle: {}} @vocab(display)
+_clipboardAction: {get: {}, set: {}, clear: {}} @vocab(display)
+_sessionAction: {start: {}, stop: {}, status: {}} @vocab(cdp)
 _fileTypeWord: [for w, _ in _fileType {w}]
 _displayButtonWord: [for w, _ in _displayButton {w}]
 _clipboardActionWord: [for w, _ in _clipboardAction {w}]
 _sessionActionWord: [for w, _ in _sessionAction {w}]
 _serviceFormatWord: [for w, _ in _serviceFormat {w}]
-_initRole: {container: {}, system: {}} @vocab(os) @owner(os)
+_initRole: {container: {}, system: {}} @vocab(os)
 _initRoleWord: [for w, _ in _initRole {w}]
-_restart: {always: {}, on_failure: {}, never: {}} @vocab(init) @owner(init)
+_restart: {always: {}, on_failure: {}, never: {}} @vocab(init)
 _restartWord: [for w, _ in _restart {w}]
-_platform: [#Word]: #NativeRow @owner(box)
-_platform: {amd64: {native: "linux/amd64"}, arm64: {native: "linux/arm64"}} @vocab(box) @owner(box)
+_platform: [#Word]: #NativeRow
+_platform: {amd64: {native: "linux/amd64"}, arm64: {native: "linux/arm64"}} @vocab(box)
 _platformWord: [for w, _ in _platform {w}]
-_firmware: {uefi: {}, bios: {}, uefi_secure: {}} @vocab(vm) @owner(vm)
+_firmware: {uefi: {}, bios: {}, uefi_secure: {}} @vocab(vm)
 _firmwareWord: [for w, _ in _firmware {w}]
-_recorder: {display: {}, console: {}, log: {}, audio: {}} @vocab(check) @owner(check)
+_recorder: {display: {}, console: {}, log: {}, audio: {}} @vocab(check)
 _recorderWord: [for w, _ in _recorder {w}]
-_requestMethod: [#Word]: #NativeRow @owner(http)
-_requestMethod: {get: {native: "GET"}, post: {native: "POST"}, put: {native: "PUT"}, delete: {native: "DELETE"}, head: {native: "HEAD"}} @vocab(http) @owner(http)
+_requestMethod: [#Word]: #NativeRow
+_requestMethod: {get: {native: "GET"}, post: {native: "POST"}, put: {native: "PUT"}, delete: {native: "DELETE"}, head: {native: "HEAD"}} @vocab(http)
 _requestMethodWord: [for w, _ in _requestMethod {w}]
-_bus: {session: {}, system: {}} @vocab(dbus) @owner(dbus)
+_bus: {session: {}, system: {}} @vocab(dbus)
 _busWord: [for w, _ in _bus {w}]
-_packageFormat: {rpm: {}, deb: {}, pac: {}} @vocab(release-package) @owner(release-package)
+_packageFormat: {rpm: {}, deb: {}, pac: {}} @vocab(release-package)
 _packageFormatWord: [for w, _ in _packageFormat {w}]
-_skillCategory: {development: {}, commands: {}, kind: {}, images: {}} @vocab(skill) @owner(skill)
+_skillCategory: {development: {}, commands: {}, kind: {}, images: {}} @vocab(skill)
 _skillCategoryWord: [for w, _ in _skillCategory {w}]
-_profile: {developer: {}, user: {}, container: {}} @vocab(marketplace) @owner(marketplace)
+_profile: {developer: {}, user: {}, container: {}} @vocab(marketplace)
 _profileWord: [for w, _ in _profile {w}]
-_hookLanguage: {sh: {}, py: {}} @vocab(hook) @owner(hook)
+_hookLanguage: {sh: {}, py: {}} @vocab(hook)
 _hookLanguageWord: [for w, _ in _hookLanguage {w}]
-_hookEvent: [#Word]: #NativeRow @owner(doc)
+_hookEvent: [#Word]: #NativeRow
 _hookEvent: {
 	session_start:      {native: "SessionStart"}
 	user_prompt_submit: {native: "UserPromptSubmit"}
 	pre_tool_use:       {native: "PreToolUse"}
 	post_tool_use:      {native: "PostToolUse"}
 	stop:               {native: "Stop"}
-} @vocab(hook) @owner(doc)
+} @vocab(hook)
 _hookEventWord: [for w, _ in _hookEvent {w}]
-_docProjection: {recipe: {}, cli: {}, registry: {}, candy: {}, box: {}, plugin: {}, landing: {}} @vocab(doc) @owner(doc)
+_docProjection: {recipe: {}, cli: {}, registry: {}, candy: {}, box: {}, plugin: {}, landing: {}} @vocab(doc)
 _docProjectionWord: [for w, _ in _docProjection {w}]
 
 // M4: the host words a need may name (§9).
-_gpu: {nvidia: {}, amd: {}, intel: {}} @vocab(gpu) @owner(gpu) // `gpu: {}` names no vendor: any GPU (D-HW-9)
+_gpu: {nvidia: {}, amd: {}, intel: {}} @vocab(gpu) // `gpu: {}` names no vendor: any GPU (D-HW-9)
 _gpuWord: [for w, _ in _gpu {w}]
-_device: [#Word]: #NativeRow @owner(core)
+_device: [#Word]: #NativeRow
 _device: {
 	kvm:       {native: "/dev/kvm"}
 	render:    {native: "/dev/dri"}
@@ -244,17 +244,17 @@ _device: {
 	vsock:     {native: "/dev/vsock"}
 	hwrng:     {native: "/dev/hwrng"}
 	kfd:       {native: "/dev/kfd"}
-} @vocab(device) @owner(core)
+} @vocab(device)
 _deviceWord: [for w, _ in _device {w}]
-_isolation: {microvm: {}, userns: {}} @vocab(isolation) @owner(core)
+_isolation: {microvm: {}, userns: {}} @vocab(isolation)
 _isolationWord: [for w, _ in _isolation {w}]
-_privilege: {rootful: {}} @vocab(privilege) @owner(privilege)
+_privilege: {rootful: {}} @vocab(privilege)
 _privilegeWord: [for w, _ in _privilege {w}]
-_memory: {ram: {}, shm: {}} @vocab(memory) @owner(core)
+_memory: {ram: {}, shm: {}} @vocab(memory)
 _memoryWord: [for w, _ in _memory {w}]
-_cpu: {core: {}} @vocab(cpu) @owner(core)
+_cpu: {core: {}} @vocab(cpu)
 _cpuWord: [for w, _ in _cpu {w}]
-_storage: {root: {}} @vocab(storage) @owner(core)
+_storage: {root: {}} @vocab(storage)
 _storageWord: [for w, _ in _storage {w}]
 
 // M3: the driver table (D-DRV-1, D-DRV-3). A driver is a row: what it consumes, what its venue
@@ -268,7 +268,7 @@ _storageWord: [for w, _ in _storage {w}]
 	grant?:     {[or(_leasableWord)]: or(_leaseModeWord)}
 	tool?:      #Text
 } @owner(core)
-_driver: [#Word]: #DriverRow @owner(core)
+_driver: [#Word]: #DriverRow
 _driver: {
 	podman:         {subsystem: "pod", tool: "podman", form: ["image"], access: ["exec", "copy", "log", "console", "forward"], capture: ["filesystem", "process"], grant: {gpu: "shared", device: "shared"}}
 	docker:         {subsystem: "pod", tool: "docker", form: ["image"], access: ["exec", "copy", "log", "console", "forward"], capture: ["filesystem"], grant: {gpu: "shared", device: "shared"}}
@@ -284,7 +284,7 @@ _driver: {
 	secret_service: {subsystem: "secret"}
 	gpg:            {subsystem: "secret", tool: "gpg"}
 	file:           {subsystem: "secret"}
-} @vocab(registry) @owner(core)
+} @vocab(registry)
 _driverWord: [for w, _ in _driver {w}]
 _subsystemDriver: {for k, _ in _subsystem {(k): [for w, r in _driver if r.subsystem == k {w}]}}
 // D-DRV-1: a subsystem's default is one of its own drivers; a package-level `cue vet DESIGN.cue` checks it.
@@ -537,7 +537,7 @@ _reserved: strings.Join(list.Concat([_kindWord, _deploymentKindWord]), "|") @own
 	optional?: bool     // a missing source does not fail the deployment
 } @owner(spec)
 // D-CAP-7: a type says what a node is given, never where it runs; nesting is tree position (D-NEST-7).
-_capability: [#Word]: #CapabilityRow @owner(spec)
+_capability: [#Word]: #CapabilityRow
 _capability: {
 	env:        {key: #EnvName, need: {}, use: #EnvUse, provide: #EnvProvide}
 	parameter:  {key: #Name, need: #ParameterNeed, use: #ParameterUse, provide: #ParameterProvide} // D-SCH-7
@@ -554,7 +554,7 @@ _capability: {
 	privilege:  {key: or(_privilegeWord), need: {}, use: {}}
 	driver_api: {key: or(_driverWord), need: {}, use: {}}
 	for _, r in _pluginRoleWord {(r): {key: #Word, need: {}, use: {}, provide: {}}}
-} @vocab(registry) @owner(spec)
+} @vocab(registry)
 _capabilityWord: [for w, _ in _capability {w}]
 _leasableWord: [for w, r in _capability if r.lease {w}]
 // D-CAP-1: a capability's strength is the key it is written under — `need:` MUST be set, `use:` CAN
@@ -681,8 +681,8 @@ _leasableWord: [for w, r in _capability if r.lease {w}]
 #AgentCache: {path!: #HostPath, key!: #Text, field?: #Text} @owner(core) // D-STORE-13: a host directory
 #Llm: {base_url?: #Text, model?: #Text, timeout?: #Duration, request?: #Opaque} @owner(core) // S10: the request body is the model server's shape
 // the media types a harness is shown; the external identifier is the row's native (D-NAME-3)
-_imageType: [#Word]: #NativeRow @owner(core)
-_imageType: {png: {native: "image/png"}, jpeg: {native: "image/jpeg"}, webp: {native: "image/webp"}, gif: {native: "image/gif"}} @vocab(core) @owner(core)
+_imageType: [#Word]: #NativeRow
+_imageType: {png: {native: "image/png"}, jpeg: {native: "image/jpeg"}, webp: {native: "image/webp"}, gif: {native: "image/gif"}} @vocab(core)
 _imageTypeWord: [for w, _ in _imageType {w}]
 #HarnessStepFields: {
 	harness?:  #Ref @ref(harness)
@@ -942,7 +942,7 @@ _imageTypeWord: [for w, _ in _imageType {w}]
 // ════ workflow, harness and documentation kinds (§15) ════
 // What a harness may do to the surface it drives (D-VERB-5, D-HW-5): a read-only one observes, a bounded one
 // acts inside what its `tool` list allows, and an unrestricted one needs the acknowledgement below.
-_permission: {standard: {}, bounded: {}, unrestricted: {}} @vocab(core) @owner(core)
+_permission: {standard: {}, bounded: {}, unrestricted: {}} @vocab(core)
 _permissionWord: [for w, _ in _permission {w}]
 #Harness: {
 	description!: #Text
@@ -1086,8 +1086,8 @@ _permissionWord: [for w, _ in _permission {w}]
 _defaultPortRange: #PortRange & {from: 40000, to: 49999} @owner(core) // port_range where the local document sets none (§17.1)
 // When a cluster pulls a workload's image: each word's `native` is the cluster's own policy name
 // (D-NAME-3).
-_pullPolicy: [#Word]: #NativeRow @owner(core)
-_pullPolicy: {always: {native: "Always"}, if_missing: {native: "IfNotPresent"}, never: {native: "Never"}} @vocab(core) @owner(core) // D-NAME-3
+_pullPolicy: [#Word]: #NativeRow
+_pullPolicy: {always: {native: "Always"}, if_missing: {native: "IfNotPresent"}, never: {native: "Never"}} @vocab(core) // D-NAME-3
 _pullPolicyWord: [for w, _ in _pullPolicy {w}]
 // Where a cluster places a workload (D-DEP-1): every field is the workload's own, so a cluster's
 // `default:` can supply it where the workload names none (§14.5).
@@ -1210,7 +1210,7 @@ _pullPolicyWord: [for w, _ in _pullPolicy {w}]
 // beside it, and `content` whether it takes `require:` candies. `host` is what an inner node of the
 // kind needs from the deployment it is written in: written inside one, it is that deployment's need,
 // derived from tree position and never authored (D-NEST-7).
-_placement: {create: {}, connect: {}} @vocab(core) @owner(core)
+_placement: {create: {}, connect: {}} @vocab(core)
 _placementWord: [for w, _ in _placement {w}]
 #DeploymentKindRow: {
 	create!:  _
@@ -1228,7 +1228,7 @@ _placementWord: [for w, _ in _placement {w}]
 // inner `kubernetes` is always created, so it runs its nodes on a container engine there.
 _#EngineHost:     {device: {fuse: _, tun: _}, isolation: {userns: _}}
 _#HypervisorHost: {device: {kvm: _, vhost_net: _}}
-_deploymentKind: [#Word]: #DeploymentKindRow @owner(core)
+_deploymentKind: [#Word]: #DeploymentKindRow
 _deploymentKind: {
 	pod:        {create: #MachineFields, top: ["create"], admit: ["pod", "vm", "local", "kubernetes", "agent", "volume"], beside: ["pod", "vm", "local"], host: _#EngineHost}
 	vm:         {create: #MachineFields, top: ["create"], admit: ["pod", "vm", "local", "kubernetes", "agent", "volume"], beside: ["pod", "vm", "local"], host: _#HypervisorHost}
@@ -1236,7 +1236,7 @@ _deploymentKind: {
 	local:      {create: #LocalFields, connect: ["shell", "ssh", "kvm"], top: ["connect"], admit: ["candy", "kubernetes"], content: true, connect_create: true}
 	agent:      {create: #AgentFields, top: []}
 	volume:     {create: #VolumeFields, top: ["create"]} // §17.8
-} @vocab(registry) @owner(core)
+} @vocab(registry)
 // The deployment kinds (§2, §17.1).
 _deploymentKindWord: [for w, _ in _deploymentKind {w}]
 
@@ -1279,7 +1279,7 @@ _#TopNode: {for k, r in _deploymentKind if len(r.top) > 0 {(k): {
 	cache?:                    or(_buildCacheWord)    // where the build cache is kept between builds
 	daemon?:                   #Opaque                // S10: the build daemon's own settings, typed by `plugin-box`
 } @owner(box)
-_buildCache: {image: {}, registry: {}, ci: {}, none: {}} @vocab(box) @owner(box) // `ci`: the CI runner's own cache, which `plugin-box` maps to its daemon's backend (D-NAME-3)
+_buildCache: {image: {}, registry: {}, ci: {}, none: {}} @vocab(box) // `ci`: the CI runner's own cache, which `plugin-box` maps to its daemon's backend (D-NAME-3)
 _buildCacheWord: [for w, _ in _buildCache {w}]
 // D-STORE-16: `plugin-clean`'s own section of the local document — what `charly clean` keeps.
 #CleanSection: {
@@ -1303,8 +1303,8 @@ _buildCacheWord: [for w, _ in _buildCache {w}]
 
 // A role is served by a plugin, or by core (`host`, one key: `host:core`).
 #RoleRow: {core: *false | bool} @owner(core)
-_role: [#Word]: #RoleRow @owner(core)
-_role: {kind: {}, verb: {}, subcommand: {}, type: {}, api: {}, host: {core: true}} @vocab(core) @owner(core)
+_role: [#Word]: #RoleRow
+_role: {kind: {}, verb: {}, subcommand: {}, type: {}, api: {}, host: {core: true}} @vocab(core)
 _roleWord: [for w, _ in _role {w}]
 _pluginRoleWord: [for w, r in _role if !r.core {w}]
 // D-ROLE-6: a registry key is `<role>:<word>[:<parent>]`; a key word is its part after the role.
@@ -1313,11 +1313,11 @@ _pluginRoleWord: [for w, r in _role if !r.core {w}]
 #CallId: =~"^[0-9a-f]{32}$" @owner(core)
 
 // ── the audit record (§20.1): one append-only record per mutation and per authority decision ──
-_auditEvent: {mutate: {}, authorize: {}, admit: {}, activate: {}, teardown: {}} @vocab(core) @owner(core)
+_auditEvent: {mutate: {}, authorize: {}, admit: {}, activate: {}, teardown: {}} @vocab(core)
 _auditEventWord: [for w, _ in _auditEvent {w}]
-_auditOutcome: {ok: {}, refused: {}, failed: {}} @vocab(core) @owner(core)
+_auditOutcome: {ok: {}, refused: {}, failed: {}} @vocab(core)
 _auditOutcomeWord: [for w, _ in _auditOutcome {w}]
-_detailCode: {reason: {}, path: {}, field: {}, ref: {}, count: {}, duration: {}} @vocab(core) @owner(core)
+_detailCode: {reason: {}, path: {}, field: {}, ref: {}, count: {}, duration: {}} @vocab(core)
 _detailCodeWord: [for w, _ in _detailCode {w}]
 #AuditEvent: {
 	at!:        #Timestamp
@@ -1403,7 +1403,7 @@ _venueWord: [for w, _ in #VenueAlt {w}]
 // D-ROLE-1, D-ROLE-2. A `stream` method also carries a stream (D-PROTO-10).
 #CallRow: {input!: _, output!: _, stream: *false | bool} @owner(core)
 #MethodRow: {#CallRow..., role!: or(_roleWord)} @owner(core)
-_method: [#Word]: #MethodRow @owner(core)
+_method: [#Word]: #MethodRow
 _method: {
 	validate:   {role: "kind", input: #NodeInput, output: #ValidateOutput}
 	resolve:    {role: "kind", input: #NodeInput, output: #ResolveOutput}
@@ -1432,7 +1432,7 @@ _method: {
 	report:       {role: "host", input: #Event, output: #Done}
 	commit: {role: "host", input: #CommitInput, output: #Done} // the transaction `put` cannot be
 	audit: {role: "host", input: #AuditInput, output: #Done}
-} @vocab(core) @owner(core)
+} @vocab(core)
 _methodWord: [for w, _ in _method {w}]
 _roleMethod: {for k, _ in _role {(k): [for w, r in _method if r.role == k {w}]}}
 _streamMethodWord: [for w, r in _method if r.stream {w}] // D-PROTO-10
@@ -1482,11 +1482,11 @@ _streamMethodWord: [for w, r in _method if r.stream {w}] // D-PROTO-10
 #CheckOutput: {exit_status?: int, stdout?: string, stderr?: string, observed?: #Opaque} @owner(core) // S10
 
 // D-PROTO-1: the plugin service's control methods beside the role methods.
-_pluginMethod: [#Word]: #CallRow @owner(core)
+_pluginMethod: [#Word]: #CallRow
 _pluginMethod: {
 	describe: {input: #Done, output: #DescribeOutput}
 	shutdown: {input: #Done, output: #Done}
-} @vocab(core) @owner(core)
+} @vocab(core)
 _pluginMethodWord: [for w, _ in _pluginMethod {w}]
 #PluginRequestAlt: {for m, r in _pluginMethod {(m): {(m)!: r.input}}} @owner(core)
 #PluginRequest: or([for _, a in #PluginRequestAlt {a}]) @owner(core)
@@ -1523,7 +1523,7 @@ _pluginMethodWord: [for w, _ in _pluginMethod {w}]
 } @owner(core)
 #Reply: or([for _, a in #ReplyAlt {a}]) @owner(core)
 
-_errorCode: {invalid: {}, not_found: {}, unmet: {}, conflict: {}, unavailable: {}, denied: {}, cancelled: {}, deadline: {}, internal: {}} @vocab(core) @owner(core)
+_errorCode: {invalid: {}, not_found: {}, unmet: {}, conflict: {}, unavailable: {}, denied: {}, cancelled: {}, deadline: {}, internal: {}} @vocab(core)
 _errorCodeWord: [for w, _ in _errorCode {w}]
 #Error: {
 	code!:       or(_errorCodeWord)
@@ -1545,7 +1545,7 @@ _errorCodeWord: [for w, _ in _errorCode {w}]
 
 // D-PROTO-10: the stream of a `stream` method (terminal I/O for `run`, output for every other
 // `stream` row), tagged by kind.
-_stream: {stdin: {}, stdout: {}, stderr: {}} @vocab(core) @owner(core)
+_stream: {stdin: {}, stdout: {}, stderr: {}} @vocab(core)
 _streamWord: [for w, _ in _stream {w}]
 #StreamAlt: {
 	chunk:  {chunk!: #StreamChunk, #CallFields...}
@@ -1562,14 +1562,14 @@ _streamWord: [for w, _ in _stream {w}]
 // `put` reach every store a plugin may use. A store is a row: the key that names an entry, the value
 // it holds, whether its key is the digest of its value (`addressed`), and whether a plugin writes it.
 #StoreRow: {key!: _, value!: _, addressed: *false | bool, put: *true | bool} @owner(core)
-_store: [#Word]: #StoreRow @owner(core)
+_store: [#Word]: #StoreRow
 _store: {
 	content: {key: #Digest, value: #Base64, addressed: true} // the content-addressed store (§4.6)
 	state:   {key: #StateKey, value: #Opaque}                // S10: the record the calling kind's module defines (D-DEP-5)
 	secret:  {key: #Name, value: #Base64}
 	record:  {key: #Name, value: #Opaque}                    // S10: the calling plugin's own records, keyed within it // D-PROTO-14
 	config:  {key: {}, value: #Opaque, put: false}           // S10: the caller's own section, under its own schema (D-STORE-2)
-} @vocab(core) @owner(core)
+} @vocab(core)
 _storeWord: [for w, _ in _store {w}]
 #StoreKeyAlt: {for s, r in _store {(s): {(s)!: r.key}}} @owner(core)
 #StoreKey: or([for _, a in #StoreKeyAlt {a}]) @owner(core)
