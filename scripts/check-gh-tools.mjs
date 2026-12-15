@@ -794,6 +794,9 @@ try {
       expect(r.code === 0 && r.out.startsWith("From: slug-one\n"), "the first slug of a harness session is recorded and used");
       r = await cli(["header", "--agent", "slug-two", "--model", "M", "--confidence", "documentation reviewed"], ro);
       expect(r.code === 5 && /already acts as 'slug-one'/.test(r.err), "a second slug on a recorded harness session is refused (exit 5)");
+      // The hooks pass --session, so the refusal must hold with it too: an explicit id names the SAME session.
+      r = await cli(["header", "--agent", "slug-two", "--harness", "Claude Code", "--session", "cc-one", "--model", "M", "--confidence", "documentation reviewed"], ro);
+      expect(r.code === 5 && /already acts as 'slug-one'/.test(r.err), "the refusal holds when --session names the same session id");
       r = await cli(["header", "--model", "M", "--confidence", "documentation reviewed"], ro);
       expect(r.code === 0 && r.out.startsWith("From: slug-one\n"), "the refused takeover leaves the session's own slug in place");
       r = await cli(["header", "--agent", "keeper", "--model", "M", "--confidence", "documentation reviewed"], ro);

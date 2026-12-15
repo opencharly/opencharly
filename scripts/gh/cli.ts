@@ -322,7 +322,7 @@ function agentFor(flags: Record<string, string>): string {
   // --agent would silently take the record over and every hook would resolve the wrong identity.
   // A second slug gets its own harness session; a reserved slug (keeper, pr-validator) is the one
   // message it is passed for and never changes the record.
-  if (flags.agent && flags.agent !== KEEPER && flags.agent !== VALIDATOR && rec.agent && flags.agent !== rec.agent && !flags.session) {
+  if (flags.agent && flags.agent !== KEEPER && flags.agent !== VALIDATOR && rec.agent && flags.agent !== rec.agent) {
     throw new UsageError(
       `harness session ${session} already acts as '${rec.agent}': one harness session carries one slug, so '${flags.agent}' cannot take it over. ` +
         `Run as '${rec.agent}', or start your own harness session so '${flags.agent}' has its own id`,
