@@ -1,9 +1,10 @@
 #!/usr/bin/env node
-// check-pins.mjs — D-REF-10: every pin a change touches names its producer's newest release, or
-// for a submodule the tip of its declared branch, as of the time of the change's head commit.
+// check-pins.mjs — D-REF-10: the pins a change leaves behind their producers.
 //
-// TOUCHED. A pin is touched when the diff merge-base(base, head)..head changes its file; a diff
-// that moves any gitlink or changes .gitmodules touches every gitlink of the head tree.
+// WHICH PINS A CHANGE OWES. A repository the change edits (its diff merge-base(base, head)..head
+// is not empty): every pin of its head tree. The umbrella, which only tracks the repositories it
+// pins: only the pins the change moves — a gitlink it changes (or whose .gitmodules entry it
+// changes), a `pin_map` edge whose source moved, and a reference whose value it changes.
 //
 // WHAT IS A PIN. A gitlink; an `@github.com/<owner>/<repo>[/path]:<release or commit>` reference
 // and the `{repo, release}` map in a YAML document; a `plugin-x@<release>` row of
@@ -13,9 +14,8 @@
 // that names a branch records no commit and is not a pin. A repository's reference to itself is not a pin of another
 // repository. Documents under testdata/ and design/ are fixtures and examples, not the tree's pins.
 //
-// AS OF THE HEAD COMMIT. A release is the newest CalVer tag whose name is not later than the head
-// commit's time; a branch tip is its last first-parent commit not later than that time. A producer
-// that moves after the head was committed therefore changes no verdict.
+// NEWEST means now: the producer's newest CalVer tag, or the tip its declared branch serves, when
+// the check runs, so a release that appears while a change is open fails it until it is adopted.
 //
 // An edge (a `pin_map` row of charly.yml) is judged against its source's gitlink.
 //
@@ -36,15 +36,12 @@ const flag = (name, fallback) => (argv.includes(name) ? argv[argv.indexOf(name) 
 const BIG = { encoding: "utf8", maxBuffer: 1 << 27 };
 const CONCURRENCY = 16;
 
+const UMBRELLA = "opencharly/opencharly";
+
 // The sortable minute of a CalVer name: v2026.DDD.HHMM, or a module's v0.2026DDD.HHMM.
 export function calver(tag) {
   const m = tag.match(/^v(\d{4})\.(\d{3})\.(\d{4})$/) ?? tag.match(/^v0\.(\d{4})(\d{3})\.(\d{1,4})$/);
   return m ? Number(m[1]) * 1e7 + Number(m[2]) * 1e4 + Number(m[3]) : null;
-}
-export function minuteOf(epochSeconds) {
-  const d = new Date(epochSeconds * 1000);
-  const day = Math.floor((d.getTime() - Date.UTC(d.getUTCFullYear(), 0, 0)) / 86400000);
-  return d.getUTCFullYear() * 1e7 + day * 1e4 + d.getUTCHours() * 100 + d.getUTCMinutes();
 }
 
 const skipped = (path) => /(^|\/)(testdata|design)\//.test(path);
@@ -83,23 +80,42 @@ async function pool(items, work) {
 
 export async function judge({ root, base, head, ownRepo }) {
   const git = (...a) => execFileSync("git", ["-C", root, ...a], BIG);
-  const tryGit = (...a) => { try { return git(...a); } catch { return null; } };
+  // A path or blob a revision does not hold is an answer, not an error to print.
+  const tryGit = (...a) => { try { return execFileSync("git", ["-C", root, ...a], { ...BIG, stdio: ["ignore", "pipe", "ignore"] }); } catch { return null; } };
   const headSha = git("rev-parse", "--verify", `${head}^{commit}`).trim();
   const mergeBase = git("merge-base", base, headSha).trim();
-  const asOfEpoch = Number(git("show", "-s", "--format=%ct", headSha).trim());
-  const asOf = minuteOf(asOfEpoch);
   const own = (ownRepo ?? tryGit("remote", "get-url", "origin")?.trim().match(/([\w.-]+\/[\w.-]+?)(?:\.git)?$/)?.[1] ?? "").toLowerCase();
+  const umbrella = own === UMBRELLA;
 
   // --raw names each side's mode, so a moved gitlink is told from a file.
   const raw = git("diff", "--raw", "--no-renames", "-z", mergeBase, headSha).split("\0");
-  const files = [];
-  let gitlinksTouched = false;
+  const changed = [];
+  const movedLinks = new Set();
   for (let i = 0; i + 1 < raw.length; i += 2) {
-    const [oldMode, newMode, , , status] = raw[i].slice(1).split(" ");
+    const [, newMode, , , status] = raw[i].slice(1).split(" ");
     const path = raw[i + 1];
-    if (oldMode === "160000" || newMode === "160000" || path === ".gitmodules") gitlinksTouched = true;
-    if (status !== "D" && newMode !== "160000" && !skipped(path)) files.push(path);
+    changed.push(path);
+    if (status !== "D" && newMode === "160000") movedLinks.add(path);
   }
+  const edited = changed.length > 0;
+  const tree = edited ? git("ls-tree", "-r", "-z", headSha).split("\0").filter(Boolean)
+    .map((l) => ({ mode: l.slice(0, 6), sha: l.split(/\s+/)[2], path: l.slice(l.indexOf("\t") + 1) })) : [];
+  const links = tree.filter((e) => e.mode === "160000");
+  const inTree = new Set(tree.filter((e) => e.mode !== "160000").map((e) => e.path));
+  const files = (umbrella ? changed.filter((path) => inTree.has(path)) : [...inTree]).filter((path) => !skipped(path));
+  const submodules = (rev) => {
+    const modules = new Map();
+    for (const row of (tryGit("config", "--blob", `${rev}:.gitmodules`, "--list") ?? "").split("\n")) {
+      const m = row.match(/^submodule\.(.*)\.(path|url|branch)=(.*)$/);
+      if (m) modules.set(m[1], { ...(modules.get(m[1]) ?? {}), [m[2]]: m[3] });
+    }
+    return new Map([...modules.values()].map((v) => [v.path, v]));
+  };
+  // A pin's identity is its value and the line that writes it.
+  const identities = (path, text) => {
+    const lines = text.split("\n");
+    return filePins(path, text).map((p) => ({ ...p, id: `${p.kind} ${p.repo} ${p.pin} ${lines[p.line - 1].trim()}` }));
+  };
 
   const findings = [], undecided = [];
   let count = 0;
@@ -125,31 +141,23 @@ export async function judge({ root, base, head, ownRepo }) {
       if (ref.endsWith("^{}") || !ref.startsWith(prefix)) continue;
       const tag = ref.slice(prefix.length);
       const at = calver(tag);
-      if (at === null || at > asOf || tag.startsWith("v0.") !== module) continue;
+      if (at === null || tag.startsWith("v0.") !== module) continue;
       if (!best || at > best.at) best = { at, tag, commit: shas.get(`${ref}^{}`) ?? sha };
     }
-    if (!best) throw new Error(`${repo}${sub ? `/${sub}` : ""} serves no release at or before the head commit's time`);
+    if (!best) throw new Error(`${repo}${sub ? `/${sub}` : ""} serves no release`);
     return best;
   };
   const scratch = mkdtempSync(join(tmpdir(), "check-pins-"));
-  // The branch's last first-parent commit not later than the head commit. Commits only are fetched.
-  const tipAsOf = (url, branch) => once(`tip ${url} ${branch}`, async () => {
-    const [row] = await lsRemote(url, `refs/heads/${branch}`);
-    if (!row) throw new Error(`${url} serves no branch ${branch}`);
-    const dir = mkdtempSync(join(scratch, "r-"));
-    await run("git", ["init", "-q", "--bare", dir]);
-    await run("git", ["-C", dir, "fetch", "-q", "--no-tags", "--filter=tree:0", url, `refs/heads/${branch}`], BIG);
-    const { stdout } = await run("git", ["-C", dir, "rev-list", "-1", "--first-parent", `--before=@${asOfEpoch}`, "FETCH_HEAD"], BIG);
-    return { tip: stdout.trim(), served: row[0] };
-  });
 
   const work = [];
   try {
     for (const path of files) {
       const text = tryGit("show", `${headSha}:${path}`);
       if (text === null) continue;
-      for (const p of filePins(path, text)) {
-        if (p.repo.toLowerCase() === own) continue;
+      // In the umbrella a pin the base already records under this file is not one the change moves.
+      const before = new Set(umbrella ? identities(path, tryGit("show", `${mergeBase}:${path}`) ?? "").map((p) => p.id) : []);
+      for (const p of identities(path, text)) {
+        if (p.repo.toLowerCase() === own || before.has(p.id)) continue;
         count++;
         work.push({ where: `${path}:${p.line}`, name: `${p.repo}${p.sub ? `/${p.sub}` : ""}`, pin: p.pin, check: async () => {
           if (p.kind === "workflow" && p.pin === await defaultBranch(urlOf(p.repo))) return null;
@@ -159,20 +167,16 @@ export async function judge({ root, base, head, ownRepo }) {
       }
     }
 
-    if (gitlinksTouched) {
-      const links = git("ls-tree", "-r", "-z", headSha).split("\0").filter((l) => l.startsWith("160000 "))
-        .map((l) => ({ sha: l.split(/\s+/)[2], path: l.slice(l.indexOf("\t") + 1) }));
-      const modules = new Map();
-      for (const row of (tryGit("config", "--blob", `${headSha}:.gitmodules`, "--list") ?? "").split("\n")) {
-        const m = row.match(/^submodule\.(.*)\.(path|url|branch)=(.*)$/);
-        if (m) modules.set(m[1], { ...(modules.get(m[1]) ?? {}), [m[2]]: m[3] });
-      }
-      const byPath = new Map([...modules.values()].map((v) => [v.path, v]));
+    if (links.length) {
+      const byPath = submodules(headSha);
+      const atBase = submodules(mergeBase);
       const manifest = tryGit("show", `${headSha}:charly.yml`) ?? "";
       const source = manifest.match(/^[ \t]*pinned_from:[ \t]*(\S+)[ \t]*$/m)?.[1];
       const edges = new Map();
       for (const m of (manifest.match(/^([ \t]*)pin_map:\n((?:\1[ \t]+[^\n]*\n)+)/m)?.[2] ?? "").matchAll(/^[ \t]*([\w./-]+):[ \t]*([\w./-]+)[ \t]*$/gm)) edges.set(m[1], m[2]);
-      for (const link of links) {
+      const moves = (path) => movedLinks.has(path) || JSON.stringify(byPath.get(path)) !== JSON.stringify(atBase.get(path));
+      const owed = umbrella ? links.filter((l) => moves(l.path) || (edges.has(l.path) && moves(source))) : links;
+      for (const link of owed) {
         count++;
         work.push({ where: link.path, name: link.path, pin: link.sha, check: async () => {
           const twin = edges.get(link.path);
@@ -195,9 +199,8 @@ export async function judge({ root, base, head, ownRepo }) {
           if (!declared?.url) throw new Error("no .gitmodules entry names its url");
           const branch = declared.branch ?? "main";
           const [row] = await lsRemote(declared.url, `refs/heads/${branch}`);
-          if (row?.[0] === link.sha) return null;
-          const { tip } = await tipAsOf(declared.url, branch);
-          return link.sha === tip ? null : { want: tip, fix: "charly task ff" };
+          if (!row) throw new Error(`${declared.url} serves no branch ${branch}`);
+          return link.sha === row[0] ? null : { want: row[0], fix: "charly task ff" };
         } });
       }
     }
@@ -214,7 +217,7 @@ export async function judge({ root, base, head, ownRepo }) {
     rmSync(scratch, { recursive: true, force: true });
   }
   const byWhere = (a, b) => a.where.localeCompare(b.where, "en", { numeric: true });
-  return { head: headSha, asOf, pins: count, findings: findings.sort(byWhere), undecided: undecided.sort(byWhere) };
+  return { head: headSha, umbrella, pins: count, findings: findings.sort(byWhere), undecided: undecided.sort(byWhere) };
 }
 
 // The arms, on local repositories that stand in for the producers (git's url.insteadOf).
@@ -235,12 +238,13 @@ async function selfTest() {
     const app = repo("app");
     commit(app, "01", "README", "app");
     const gitmodules = (name) => `[submodule "${name}"]\n\tpath = ${name}\n\turl = https://github.com/opencharly/${name}.git\n`;
-    const link = (name, sha, day, extra = "") => { writeFileSync(join(app, ".gitmodules"), gitmodules(name) + extra); g(app, at(day), "add", ".gitmodules"); g(app, at(day), "update-index", "--add", "--cacheinfo", `160000,${sha},${name}`); g(app, at(day), "commit", "-q", "-m", "link"); };
+    const link = (name, sha, day, extra = "") => { mkdirSync(join(app, name), { recursive: true }); writeFileSync(join(app, ".gitmodules"), gitmodules(name) + extra); g(app, at(day), "add", ".gitmodules"); g(app, at(day), "update-index", "--add", "--cacheinfo", `160000,${sha},${name}`); g(app, at(day), "commit", "-q", "-m", "link"); };
 
     process.env.GIT_CONFIG_COUNT = "1";
     process.env.GIT_CONFIG_KEY_0 = `url.file://${root}/.insteadOf`;
     process.env.GIT_CONFIG_VALUE_0 = "https://github.com/";
-    const verdict = () => judge({ root: app, base: "HEAD~1", head: "HEAD", ownRepo: "opencharly/app" });
+    const verdict = (ownRepo = "opencharly/app") => judge({ root: app, base: "HEAD~1", head: "HEAD", ownRepo });
+    const umbrella = () => verdict("opencharly/opencharly");
     const names = (r) => r.findings.map((f) => f.where).join(" ");
 
     commit(app, "03", "charly.yml", "a: '@github.com/opencharly/lib/candy/x:v2026.336.1200'\n# '@github.com/opencharly/lib:v2026.335.1200'\nb: '@github.com/opencharly/lib:main'\n");
@@ -249,34 +253,45 @@ async function selfTest() {
     commit(app, "03", "charly.yml", "a: '@github.com/opencharly/lib:v2026.335.1200'\nc: {repo: opencharly/lib, release: v2026.335.1200}\n");
     r = await verdict();
     arm("a stale reference and a stale {repo, release} map are found", names(r) === "charly.yml:1 charly.yml:2" && r.findings[0].want === "v2026.336.1200");
+    commit(app, "03", "note.md", "no pins");
+    arm("an edited repository owes every pin of its tree", names(await verdict()) === "charly.yml:1 charly.yml:2");
+    arm("the umbrella owes no pin a change leaves alone", (await umbrella()).pins === 0);
+    commit(app, "03", "charly.yml", "a: '@github.com/opencharly/lib:v2026.335.1200'\nc: {repo: opencharly/lib, release: v2026.335.1200}\nd: '@github.com/opencharly/lib/candy/x:v2026.335.1200'\n");
+    arm("the umbrella owes the reference a change moves, not the ones its file already held", names(await umbrella()) === "charly.yml:3");
+    g(app, at("03"), "commit", "-q", "--allow-empty", "-m", "nothing");
+    arm("a repository a change does not edit owes nothing", (await verdict()).pins === 0);
+    commit(app, "03", "charly.yml", "a: '@github.com/opencharly/lib:v2026.336.1200'\n");
     commit(app, "03", "go.mod", "module x\n\nrequire (\n\tgithub.com/opencharly/lib v0.2026335.1200\n\tgithub.com/opencharly/lib/candy/x v0.2026336.1200 // indirect\n)\n\nreplace github.com/opencharly/lib => ../lib\n");
     r = await verdict();
-    arm("a stale module requirement is found, a current nested one is not, a replace is no pin", r.pins === 2 && names(r) === "go.mod:4");
+    arm("a stale module requirement is found, a current nested one is not, a replace is no pin", names(r) === "go.mod:4");
+    commit(app, "03", "go.mod", "module x\n");
     commit(app, "03", "scripts/host-command-plugins.txt", "# list\nlib@v2026.335.1200\n");
     arm("a stale welded row is found", names(await verdict()) === "scripts/host-command-plugins.txt:2");
+    commit(app, "03", "scripts/host-command-plugins.txt", "# list\n");
     commit(app, "03", ".github/workflows/ci.yml", `jobs:\n  a:\n    uses: opencharly/lib/.github/workflows/x.yml@${old}\n  b:\n    uses: actions/checkout@${old}\n`);
     r = await verdict();
-    arm("a stale reusable-workflow commit is found, a third party's action is not judged", r.pins === 1 && names(r) === ".github/workflows/ci.yml:3");
+    arm("a stale reusable-workflow commit is found, a third party's action is not judged", names(r) === ".github/workflows/ci.yml:3");
     commit(app, "03", ".github/workflows/ci.yml", "jobs:\n  a:\n    uses: opencharly/lib/.github/workflows/x.yml@main\n  b:\n    uses: opencharly/lib/.github/workflows/x.yml@feat/x\n");
     r = await verdict();
-    arm("a workflow on the producer's default branch is current, on another branch it is stale", r.pins === 2 && names(r) === ".github/workflows/ci.yml:5");
-    commit(app, "03", "note.md", "no pins");
-    r = await verdict();
-    arm("a pin in an untouched file is not judged", r.pins === 0 && r.findings.length === 0);
+    arm("a workflow on the producer's default branch is current, on another branch it is stale", names(r) === ".github/workflows/ci.yml:5");
+    commit(app, "03", ".github/workflows/ci.yml", "jobs: {}\n");
     commit(app, "03", "testdata/charly.yml", "a: '@github.com/opencharly/lib:v2026.335.1200'\n");
-    arm("a fixture's reference is not a pin of the tree", (await verdict()).pins === 0);
+    arm("a fixture's reference is not a pin of the tree", (await verdict()).findings.length === 0);
+
     link("lib", old, "03");
-    r = await verdict();
-    arm("a gitlink behind its branch tip fails", names(r) === "lib" && r.findings[0].want === cur);
+    r = await umbrella();
+    arm("a gitlink a change moves behind its branch tip fails", names(r) === "lib" && r.findings[0].want === cur);
+    commit(app, "03", "note.md", "still no pins");
+    arm("the umbrella leaves a gitlink the change does not move", (await umbrella()).pins === 0);
+    arm("an edited repository owes its gitlinks", names(await verdict()) === "lib");
+    link("lib", old, "03", "\tbranch = main\n");
+    arm("a changed .gitmodules entry owes its gitlink", names(await umbrella()) === "lib");
     link("lib", cur, "03");
+    arm("a gitlink at its branch tip passes", (await umbrella()).findings.length === 0);
     commit(lib, "04", "a", "3", "v2026.338.1200");
-    arm("a producer that moved after the head commit changes no verdict", (await verdict()).findings.length === 0);
-    commit(app, "03", "charly.yml", "a: '@github.com/opencharly/lib:v2026.336.1200'\n");
-    arm("a release tagged after the head commit changes no verdict", (await verdict()).findings.length === 0);
-    link("lib", old, "05", "\tbranch = main\n");
-    arm("the same gitlink fails once the head commit is later than the move", names(await verdict()) === "lib");
+    arm("a release that appears while the change is open fails it until adopted", names(await umbrella()) === "lib");
     commit(app, "05", "charly.yml", "a: '@github.com/opencharly/absent:v2026.336.1200'\n");
-    r = await verdict();
+    r = await umbrella();
     arm("a producer that cannot be read is undecided, never a pass", r.undecided.length === 1 && r.findings.length === 0);
   } finally {
     rmSync(root, { recursive: true, force: true });
@@ -292,7 +307,7 @@ async function main() {
   else {
     for (const f of result.findings) console.log(`STALE      ${f.where}: ${f.name} pins ${f.pin}, newest is ${f.want} (${f.fix})`);
     for (const u of result.undecided) console.log(`UNDECIDED  ${u.where}: ${u.name} ${u.pin} — ${u.why}`);
-    console.log(`check-pins: ${result.pins} touched pin(s) judged as of the head commit ${result.head}: ${result.findings.length} stale, ${result.undecided.length} undecided`);
+    console.log(`check-pins: ${result.pins} pin(s) judged at ${result.head} (${result.umbrella ? "the umbrella: the pins the change moves" : "every pin of an edited repository"}): ${result.findings.length} stale, ${result.undecided.length} undecided`);
   }
   process.exitCode = result.findings.length ? 1 : result.undecided.length ? 2 : 0;
 }
