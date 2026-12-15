@@ -15,15 +15,17 @@ import { hasSection, issueState, parseMessage, parseTrailerBlock, REQUIRED_FIELD
 
 /** Whether a PLAN gives the agent a share (HOP.md section 5 step 1). No grammar writes a share, so it
  * is read as plans write it: the slug as a whole word in the `Shares` section, which runs to the next
- * heading or the `Labels:` line, or on a line that says "share". The check is the floor: the model
- * reviewer still judges what the PLAN gives. */
+ * heading or the `Labels:` line, or elsewhere named as the holder, `<slug>'s share` or `share of|to|for
+ * <slug>`. A line that only asks the agent for a part gives none. */
 export function hasShare(plan: string, slug: string): boolean {
-  const named = new RegExp(`(^|[^A-Za-z0-9-])${slug.replace(/[^A-Za-z0-9-]/g, "")}([^A-Za-z0-9-]|$)`);
+  const name = slug.replace(/[^A-Za-z0-9-]/g, "");
+  const listed = new RegExp(`(^|[^A-Za-z0-9-])${name}([^A-Za-z0-9-]|$)`);
+  const holder = new RegExp(`(^|[^A-Za-z0-9-])${name}\`?['\u2019]s\\s+share\\b|\\bshare\\s+(of|to|for)\\s+\`?${name}([^A-Za-z0-9-]|$)`, "i");
   let inShares = false;
   return plan.split(/\r?\n/).some((line) => {
     if (/^\*{0,2}Shares\b/.test(line)) inShares = true;
     else if (/^(#|Labels:)/.test(line)) inShares = false;
-    return named.test(line) && (inShares || /\bshare\b/i.test(line));
+    return inShares ? listed.test(line) : holder.test(line);
   });
 }
 
