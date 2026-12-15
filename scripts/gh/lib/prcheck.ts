@@ -7,7 +7,7 @@
  * artifact — DESIGN.md, the diff, the threads. It never matches words in prose (GUIDANCE.md,
  * *Who judges a page*): a fact a reader must judge stays the reader's.
  */
-import { spawnSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -36,6 +36,27 @@ export interface DiffFile {
   deletions: number;
   /** The file's unified-diff hunks (GitHub's `patch`, or `git diff -U0`); absent for a binary file. */
   patch?: string;
+}
+
+/**
+ * The committed diff of a worktree against its base, as `git diff --numstat` gives it.
+ *
+ * `--diff-algorithm=myers` is PINNED, never left to the clone's `diff.algorithm`: the gate's facts
+ * are GitHub's, which counts with Myers, so a clone configured for histogram would hand the author
+ * one number and the gate another (opencharly/opencharly#1879).
+ */
+export function localDiff(worktree: string, base: string): DiffFile[] {
+  const range = `${base}...HEAD`;
+  const text = execFileSync("git", ["-C", worktree, "diff", "--diff-algorithm=myers", "--numstat", range], { encoding: "utf8" });
+  return text
+    .split("\n")
+    .filter(Boolean)
+    .map((l) => {
+      const [a, d, ...name] = l.split("\t");
+      const filename = name.join("\t");
+      const patch = execFileSync("git", ["-C", worktree, "diff", "--diff-algorithm=myers", "-U0", range, "--", filename], { encoding: "utf8" });
+      return { filename, additions: Number(a) || 0, deletions: Number(d) || 0, patch };
+    });
 }
 
 /** Everything pr-check judges: read by the caller, decided here. */
