@@ -76,7 +76,7 @@ _hostPattern: "[a-z0-9]([a-z0-9.-]*[a-z0-9])?" @owner(spec)
 #Timestamp:   =~"^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?Z$" @owner(audit)
 #Cron:        =~"^(\\S+\\s+){4}\\S+$" @owner(pipeline)
 #EnvName:     =~"^[A-Za-z_][A-Za-z0-9_]*$" @owner(env)
-#HeaderName:  =~"^[A-Za-z0-9-]+$" @owner(http)
+#HeaderName:  =~"^[A-Za-z0-9-]+$" @owner(spec)
 #FileMode:    =~"^0[0-7]{3}$" @owner(candy)
 #AbsPath:     =~"^/[^$]*$" @owner(spec) // D-SCH-7: a literal absolute path, no variables
 // D-SCH-7: a guest path — where a mount lands in the box — is a literal absolute path, or relative to
@@ -84,20 +84,20 @@ _hostPattern: "[a-z0-9]([a-z0-9.-]*[a-z0-9])?" @owner(spec)
 #GuestPath:   =~"^(/|~/)[^$]*$" @owner(spec)
 // D-STORE-13: a host path is a literal absolute path, or relative to a root token or to `~/`.
 #HostPath:    =~"^(/|~/|\\$(CHARLY_(CONFIG|DATA|STATE|CACHE)_HOME|CHARLY_RUNTIME_DIR|XDG_(CONFIG|DATA|STATE|CACHE)_HOME|XDG_RUNTIME_DIR)(/|$))[^$]*$" @owner(core)
-#RelPath:     =~"^[^/$~][^$]*$" & !~"(^|/)\\.\\.(/|$)" @owner(core) // a path under a root, never escaping it
+#RelPath:     =~"^[^/$~][^$]*$" & !~"(^|/)\\.\\.(/|$)" @owner(volume) // a path under a root, never escaping it
 #ScalarAlt: {text: string, num: number, flag: bool} @owner(spec)
-#Scalar:    or([for _, a in #ScalarAlt {a}]) @owner(spec)
+#Scalar:    or([for _, a in #ScalarAlt {a}])
 #InitNeutral: string & !~"%[a-zA-Z(]" @owner(init) // D-CANDY-3
 // A package is an OS package name, or `<manager>:<locator>` for a non-OS manager (§3.1); the
 // locator is whatever that manager installs from (a name, or a URL).
 #OsPackage:      =~"^[^: ]+$" @owner(os)
 #ManagerLocator: =~"^(\(strings.Join(_managerWord, "|"))):[^ ]+$" @owner(candy)
 #PackageAlt: {os: #OsPackage, locator: #ManagerLocator} @owner(candy)
-#Package:    or([for _, a in #PackageAlt {a}]) @owner(candy)
+#Package:    or([for _, a in #PackageAlt {a}])
 
 // Lists of references and of plain values (S5): unique items.
 #RefItemAlt: {ref: #Ref, repository: #AuthoredRepositoryRef} @owner(spec)
-#RefSet:     [...or([for _, a in #RefItemAlt {a}])] & list.UniqueItems() @owner(spec) // D-REF-3: a pin may be authored as the manifest string
+#RefSet:     [...or([for _, a in #RefItemAlt {a}])] & list.UniqueItems() // D-REF-3: a pin may be authored as the manifest string
 #NameSet: [...#Name] & list.UniqueItems() @owner(spec)
 #TextSet: [...#Text] & list.UniqueItems() @owner(spec)
 #RepoSet: [...#Repo] & list.UniqueItems() @owner(doc)
@@ -149,7 +149,7 @@ _severityWord: [for w, _ in _severity {w}]
 // A node's state; a `transition` targets a state whose row is a `target` (§4.2). `paused` is a run
 // waiting for the answer to its ask (D-FLOW-3): it is entered by asking and left by answering, never
 // commanded, so its row is no target.
-#StateRow: {target: *false | bool} @owner(pipeline)
+#StateRow: {target: *false | bool} @owner(core)
 _state: [#Word]: #StateRow
 _state: {absent: {target: true}, stopped: {target: true}, running: {target: true}, failed: {}, paused: {}} @vocab(core)
 _stateWord: [for w, _ in _state {w}]
@@ -312,7 +312,7 @@ _subsystemDefault: {for k, r in _subsystem {(k): r.default & or(_subsystemDriver
 	candy: #Candy
 	#KindAlt...
 } @owner(core)
-#Node: or([for _, a in #NodeAlt {a}]) @owner(core)
+#Node: or([for _, a in #NodeAlt {a}])
 
 // D-VERB-7: each verb arm declares the phases it can observe, and the first is a check's phase
 // unless the check writes another. Every fact verb observes the built artifact as well as a
@@ -345,7 +345,7 @@ _subsystemDefault: {for k, r in _subsystem {(k): r.default & or(_subsystemDriver
 	display: {display!: #DisplayCheck, #DeploymentPhase...}
 } @owner(core)
 #VerbAlt: {#FactVerbAlt..., #ProtocolVerbAlt...} @owner(core) // D-VERB-6: a verb is a fact or a protocol, nothing else
-#Verb: or([for _, a in #VerbAlt {a}]) @owner(core)
+#Verb: or([for _, a in #VerbAlt {a}])
 
 // Field names of the bodies that can hold named nodes. Optional fields cannot be enumerated
 // inside CUE, so these lists are written out; each names exactly the fields of its definitions.
@@ -407,7 +407,7 @@ _reserved: strings.Join(list.Concat([_kindWord, _deploymentKindWord]), "|") @own
 // A package is named, once: a bare name for an OS package or a manager package, or a mapping for
 // a manager package that carries its manager's config (D-IR-6). The set is a block list of names.
 #PackageEntryAlt: {name: #Package, managed: #ManagedPackage} @owner(candy)
-#PackageSet: [...or([for _, a in #PackageEntryAlt {a}])] & list.UniqueItems() @owner(candy) // D-CANDY-2: names, never a map
+#PackageSet: [...or([for _, a in #PackageEntryAlt {a}])] & list.UniqueItems() // D-CANDY-2: names, never a map
 #ManagedPackage: {name!: #ManagerLocator, #ManagerPackage...} @owner(candy)
 #ManagerPackage: {config?: #Opaque} @owner(candy) // S10: the owning manager plugin's config
 #Content: {
@@ -503,7 +503,7 @@ _reserved: strings.Join(list.Concat([_kindWord, _deploymentKindWord]), "|") @own
 	download: {download!: #Download, #FileFields...}
 	extract:  {extract!: #Download, #FileFields...}
 } @owner(candy)
-#File: or([for _, a in #FileAlt {a}]) @owner(candy)
+#File: or([for _, a in #FileAlt {a}])
 
 #Service: {
 	exec?:        #InitNeutral
@@ -582,8 +582,8 @@ _leasableWord: [for w, r in _capability if r.lease {w}]
 #CandyNeed: {#Need..., parameter?: {[#Name]: #CandyParameterNeed}} @owner(candy) // D-SCH-7
 #CandyUse:  {#Use..., parameter?: {[#Name]: #CandyParameterUse}} @owner(candy) // D-SCH-7
 #EndpointNeed: {protocol!: or(_protocolWord)} @owner(endpoint)
-#CountNeed: {count!: #Count} @owner(spec)
-#SizeNeed: {size!: #Size} @owner(spec)
+#CountNeed: {count!: #Count} @owner(core)
+#SizeNeed: {size!: #Size} @owner(core)
 #GpuNeed: {memory?: #Size} @owner(gpu) // D-HW-11: the device memory a deployment needs on the card
 // An endpoint the content serves: its port and transport, and the protocol, path and host name it
 // is reached by. The five together are its address, and endpoints may share a port (D-CAP-8). A
@@ -609,10 +609,10 @@ _leasableWord: [for w, r in _capability if r.lease {w}]
 	gt:       {gt!: number}
 	ge:       {ge!: number}
 } @owner(core)
-#Matcher: or([for _, a in #MatcherAlt {a}]) @owner(core)
+#Matcher: or([for _, a in #MatcherAlt {a}])
 #AddressAlt:    {one: #Matcher, list: [...#Matcher]} @owner(core)
-#AddressChecks: or([for _, a in #AddressAlt {a}]) @owner(spec) // one comparison or a list of required addresses
-#JsonMatch: {path!: #Text, match?: #Matcher} @owner(spec) // no `match`: the path exists
+#AddressChecks: or([for _, a in #AddressAlt {a}]) // one comparison or a list of required addresses
+#JsonMatch: {path!: #Text, match?: #Matcher} @owner(core) // no `match`: the path exists
 
 #StepFields: {
 	id?:     #Name
@@ -634,8 +634,8 @@ _leasableWord: [for w, r in _capability if r.lease {w}]
 #CheckOnAlt: {
 	host: {host!: {}}
 	node: {node!: #Ref @ref(box, pod, vm, local, kubernetes)}
-} @owner(core)
-#CheckOn: or([for _, a in #CheckOnAlt {a}]) @owner(core)
+} @owner(check)
+#CheckOn: or([for _, a in #CheckOnAlt {a}])
 // A check step without its verb: the loader unifies it with the one verb arm the step names.
 #CheckFields: {
 	check!: #Text
@@ -652,8 +652,8 @@ _leasableWord: [for w, r in _capability if r.lease {w}]
 #GuardAlt: {
 	creates: {creates!: #AbsPath}
 	unless:  {unless!: #Text}
-} @owner(core)
-#Guard: or([for _, a in #GuardAlt {a}]) @owner(core)
+} @owner(spec)
+#Guard: or([for _, a in #GuardAlt {a}])
 // A run step does one thing: it runs a command, or it renders a document. Exactly one, never both.
 #RunFields: {guard!: #Guard, background?: bool, #StepFields...} @owner(core)
 // D-VERB-5: a run step either runs a command or renders a document, and the arms below enumerate the
@@ -675,7 +675,7 @@ _leasableWord: [for w, r in _capability if r.lease {w}]
 	schema:   {schema!: #Text, #RenderFields...}      // a document checked against a schema
 	skeleton: {skeleton!: #AbsPath, #RenderFields...} // a file the render fills in
 } @owner(core)
-#Render: or([for _, a in #RenderAlt {a}]) @owner(core)
+#Render: or([for _, a in #RenderAlt {a}])
 // What a harness is shown besides the deployment's state: the venue accesses it may read.
 // A per-call model override: the harness node carries the default, a step may narrow it for one call.
 // What a run may reuse: the directory it keeps, the key that identifies a result, and the field of the
@@ -717,7 +717,7 @@ _imageTypeWord: [for w, _ in _imageType {w}]
 	harness_check: {harness_check!: #Text, #HarnessStepFields..., #DeploymentPhase...}
 	harness_run:   {harness_run!: #Text, #HarnessStepFields...}
 } @owner(core)
-#Step: or([for _, a in #StepAlt {a}]) @owner(candy)
+#Step: or([for _, a in #StepAlt {a}])
 
 // ── the OCI label contract (§16.6) ────────────────────────────────────────────
 // D-CANDY-8: an artifact carries one label per concern: each field below is the label
@@ -728,7 +728,7 @@ _imageTypeWord: [for w, _ in _imageType {w}]
 	check:         #StepAlt.check
 	harness_check: #StepAlt.harness_check
 } @owner(spec)
-#LabelStep: or([for _, a in #LabelStepAlt {a}]) @owner(spec)
+#LabelStep: or([for _, a in #LabelStepAlt {a}])
 // The declared mount points the artifact carries, read from labels alone (D-CANDY-4).
 #LabelMount: {name!: #Name, path!: #GuestPath, lease?: or(_leaseModeWord), writable?: bool} @owner(spec)
 #Labels: {
@@ -749,29 +749,29 @@ _imageTypeWord: [for w, _ in _imageType {w}]
 	check:         {#StepAlt.check..., #DeploymentPhase...}
 	harness_check: #StepAlt.harness_check
 	harness_run:   #StepAlt.harness_run
-} @owner(spec)
-#DeploymentStep: or([for _, a in #DeploymentStepAlt {a}]) @owner(spec)
+} @owner(check)
+#DeploymentStep: or([for _, a in #DeploymentStepAlt {a}])
 
 // The verb inputs (S1), one definition per verb, named #<Verb>Check; an operation table is
 // #<Verb>CheckAlt (D-VERB-4). A fact verb's input is the thing it identifies, whether that thing is
 // `present` (exists and is active: installed, running, mounted, resolvable, up, listening), and a
 // matcher per attribute it observes (D-ROLE-5).
 #PresenceFields: {present: *true | bool} @owner(core)
-#FileCheck:        {path!: #AbsPath, #PresenceFields..., content?: #Matcher, mode?: #FileMode, owner?: #Name, group_of?: #Name, sha256?: #Matcher, size?: #Matcher, link_target?: #Matcher, filetype?: or(_fileTypeWord)} @owner(candy)
-#PackageCheck: {name!: #Package, #PresenceFields..., version?: #Matcher, package_map?: {[#Name]: #Package}, revision?: #Matcher, hash?: #Matcher} @owner(candy) // an OS or a manager package
+#FileCheck:        {path!: #AbsPath, #PresenceFields..., content?: #Matcher, mode?: #FileMode, owner?: #Name, group_of?: #Name, sha256?: #Matcher, size?: #Matcher, link_target?: #Matcher, filetype?: or(_fileTypeWord)} @owner(check)
+#PackageCheck: {name!: #Package, #PresenceFields..., version?: #Matcher, package_map?: {[#Name]: #Package}, revision?: #Matcher, hash?: #Matcher} @owner(check) // an OS or a manager package
 // `revision` and `hash` are a MANAGER package's own identity: a helm release's revision and the digest of
 // the values it was rendered from. An OS package names neither.
 // `package_map` is the per-OS name override the check resolves BEFORE reading the package, so one
 // authored check spans operating systems whose package names differ (`openssh` here, `openssh-server` there).
-#ServiceCheck:     {name!: #Name, #PresenceFields..., enabled?: bool, scope?: *"system" | or(_scopeWord), none_failed?: bool, ignore?: #NameSet} @owner(service)
-#ProcessCheck:     {name!: #Text, #PresenceFields...} @owner(core)
-#PortCheck:        {port!: #Port, host?: #Hostname, #PresenceFields..., reachable?: bool} @owner(port)
-#UserCheck:        {name!: #Name, #PresenceFields..., uid?: #Count, gid?: #Count, group?: #NameSet, not_group?: #NameSet, home?: #AbsPath, shell?: #AbsPath, linger?: bool} @owner(user)
-#GroupCheck:       {name!: #Name, #PresenceFields..., gid?: #Count, user?: #NameSet} @owner(group)
-#MountCheck:       {path!: #AbsPath, #PresenceFields..., fstype?: #Matcher, writable?: bool, opt?: #TextSet, source?: #Text} @owner(volume)
-#KernelParamCheck: {name!: #Text, #PresenceFields..., value?: #Matcher} @owner(core)
-#DnsCheck:         {name!: #Hostname, #PresenceFields..., address?: #AddressChecks, server?: #Text} @owner(core)
-#InterfaceCheck:   {name!: #Name, #PresenceFields..., address?: #AddressChecks, mtu?: #Matcher} @owner(core)
+#ServiceCheck:     {name!: #Name, #PresenceFields..., enabled?: bool, scope?: *"system" | or(_scopeWord), none_failed?: bool, ignore?: #NameSet} @owner(check)
+#ProcessCheck:     {name!: #Text, #PresenceFields...} @owner(check)
+#PortCheck:        {port!: #Port, host?: #Hostname, #PresenceFields..., reachable?: bool} @owner(check)
+#UserCheck:        {name!: #Name, #PresenceFields..., uid?: #Count, gid?: #Count, group?: #NameSet, not_group?: #NameSet, home?: #AbsPath, shell?: #AbsPath, linger?: bool} @owner(check)
+#GroupCheck:       {name!: #Name, #PresenceFields..., gid?: #Count, user?: #NameSet} @owner(check)
+#MountCheck:       {path!: #AbsPath, #PresenceFields..., fstype?: #Matcher, writable?: bool, opt?: #TextSet, source?: #Text} @owner(check)
+#KernelParamCheck: {name!: #Text, #PresenceFields..., value?: #Matcher} @owner(check)
+#DnsCheck:         {name!: #Hostname, #PresenceFields..., address?: #AddressChecks, server?: #Text} @owner(check)
+#InterfaceCheck:   {name!: #Name, #PresenceFields..., address?: #AddressChecks, mtu?: #Matcher} @owner(check)
 // D-VERB-8: an http check reaches a URL, or a provided endpoint by its name: the endpoint form takes
 // its scheme, host, port and path from that endpoint where the check runs, never from the author.
 #HttpRequestFields: {
@@ -788,7 +788,7 @@ _imageTypeWord: [for w, _ in _imageType {w}]
 	url:      {url!: #Url, #HttpRequestFields...}
 	endpoint: {endpoint!: #Name, #HttpRequestFields...}
 } @owner(spec)
-#HttpCheck: or([for _, a in #HttpCheckAlt {a}]) @owner(core)
+#HttpCheck: or([for _, a in #HttpCheckAlt {a}])
 
 // D-VERB-4: one operation key per multi-operation verb; a wait is the `retry` modifier.
 // D-VERB-4: the cluster check's operations are observations. A wait is the `retry` modifier and a
@@ -800,7 +800,7 @@ _imageTypeWord: [for w, _ in _imageType {w}]
 	resource: {resource!: #KubeCheckResource}
 	raw:      {raw!: #KubeCheckRaw}
 } @owner(kubernetes)
-#KubeCheck: or([for _, a in #KubeCheckAlt {a}]) @owner(kubernetes)
+#KubeCheck: or([for _, a in #KubeCheckAlt {a}])
 #KubeCheckNode:     {count?: #Count} @owner(kubernetes)
 #KubeCheckResource: {kind!: #Text, name!: #Text, namespace?: #Label, ready: *true | bool, value?: #Matcher} @owner(kubernetes)
 #KubeCheckRaw:      {path!: #Text, value?: #Matcher} @owner(kubernetes)
@@ -813,7 +813,7 @@ _imageTypeWord: [for w, _ in _imageType {w}]
 	screenshot: {screenshot!: #CdpCheckScreenshot}
 	session:    {session!: #CdpCheckSession}
 } @owner(spec)
-#CdpCheck: or([for _, a in #CdpCheckAlt {a}]) @owner(core)
+#CdpCheck: or([for _, a in #CdpCheckAlt {a}])
 #CdpCheckText:       {url!: #Url} @owner(spec)
 #CdpCheckScreenshot: {url?: #Url} @owner(spec)
 #CdpCheckOpen:       {url!: #Url} @owner(spec)
@@ -822,7 +822,7 @@ _imageTypeWord: [for w, _ in _imageType {w}]
 	name:     {name!: #DbusCheckName}
 	property: {property!: #DbusCheckProperty}
 } @owner(spec)
-#DbusCheck: or([for _, a in #DbusCheckAlt {a}]) @owner(core)
+#DbusCheck: or([for _, a in #DbusCheckAlt {a}])
 // `name` absent lists the bus's names; present asserts that name owns the bus (D-NAME-1).
 #DbusCheckName:     {bus: *"session" | or(_busWord), name?: #Text} @owner(spec)
 #DbusCheckProperty: {bus: *"session" | or(_busWord), service!: #Text, path!: #AbsPath, interface!: #Text, name!: #Text} @owner(spec)
@@ -831,7 +831,7 @@ _imageTypeWord: [for w, _ in _imageType {w}]
 	tool: {tool!: #McpCheckTool}
 	call: {call!: #McpCheckCall}
 } @owner(core)
-#McpCheck: or([for _, a in #McpCheckAlt {a}]) @owner(core)
+#McpCheck: or([for _, a in #McpCheckAlt {a}])
 #McpCheckEndpoint: {endpoint!: #Name} @owner(core)
 // `name` absent lists the server's tools; present asserts that tool exists (D-NAME-1: a list-valued
 // observation keeps its singular key).
@@ -858,7 +858,7 @@ _imageTypeWord: [for w, _ in _imageType {w}]
 	surface:    {surface!: #DisplaySurface}
 	screen:     {screen!: #DisplayScreen}
 } @owner(display)
-#DisplayCheck: or([for _, a in #DisplayCheckAlt {a}]) @owner(display)
+#DisplayCheck: or([for _, a in #DisplayCheckAlt {a}])
 #DisplayWindow:  {app_id?: #Text, title?: #Text} @owner(display)
 #DisplayScreenshot: {
 	artifact?:            #AbsPath
@@ -889,7 +889,7 @@ _imageTypeWord: [for w, _ in _imageType {w}]
 	iso:       {iso!: #SourceIso, #SourceFields...}
 	bootstrap: {bootstrap!: #SourceBootstrap, #SourceFields...}
 } @owner(source)
-#Source: or([for _, a in #SourceAlt {a}]) @owner(source)
+#Source: or([for _, a in #SourceAlt {a}])
 #SourceIso: {#Download..., config?: #Opaque} @owner(source) // S10: the installer's own answer file
 #SourceBootstrap: {builder!: #Ref @ref(builder), package?: #PackageSet} @owner(source)
 
@@ -936,7 +936,7 @@ _imageTypeWord: [for w, _ in _imageType {w}]
 	bootstrap: {bootstrap!: #BuilderBootstrap, #BuilderFields...}
 	manager:   {manager!: #BuilderManager, #BuilderFields...}
 } @owner(builder)
-#Builder: or([for _, a in #BuilderAlt {a}]) @owner(builder)
+#Builder: or([for _, a in #BuilderAlt {a}])
 #BuilderBootstrap: {command!: #Text, box?: #Ref @ref(box)} @owner(builder)
 // The authored shape: one entry per manager word, each naming the box that provides it.
 #BuilderManager:   {[or(_buildManagerWord)]: #Ref @ref(box)} @owner(builder)
@@ -992,7 +992,7 @@ _permissionWord: [for w, _ in _permission {w}]
 	candy:    {candy!: #RefSet @ref(candy, box), #StageFields...} // D-CHK-3: check each candy on its `on:` entries
 	ask:      {ask!: #StageAsk, #StageFields...}
 } @owner(pipeline)
-#Stage: or([for _, a in #StageAlt {a}]) @owner(pipeline)
+#Stage: or([for _, a in #StageAlt {a}])
 // D-FLOW-3: an ask carries its answer channel, so a question with no channel is not an ask.
 #StageAsk: {prompt!: #Text, answer!: #Answer} @owner(pipeline)
 // D-FLOW-3: what an ask is answered with — the response contract (`expect`), and the outcome its
@@ -1042,7 +1042,7 @@ _permissionWord: [for w, _ in _permission {w}]
 	url:  {url!: #Url}
 	argv: {argv!: [...#Text]}
 } @owner(doc)
-#Server: or([for _, a in #ServerAlt {a}]) @owner(doc)
+#Server: or([for _, a in #ServerAlt {a}])
 #Doc: {
 	description!:   #Text
 	release_repo?:  #RepoSet
@@ -1103,7 +1103,7 @@ _pullPolicyWord: [for w, _ in _pullPolicy {w}]
 	storage?:      #Name // the storage provisioner the workload's claims use
 	instancetype?:  #Name // a KubeVirt guest's instancetype
 	preference?:    #Name // a KubeVirt guest's preference
-} @owner(spec)
+} @owner(core)
 // D-DEF-2: the node form of a default — a partial of the fields a pod or vm writes. A box's, a candy's, a
 // cluster's and a document's `default:` all have this one shape.
 #NodeDefault: {
@@ -1139,8 +1139,8 @@ _pullPolicyWord: [for w, _ in _pullPolicy {w}]
 	url:     {url!: #Url, #PullUrlFields...}
 	command: {command!: #Text, #PullCommandFields...} // D-IR-2: a command pull carries its guard
 	source:  {source!: #Ref @ref(source), #PullSourceFields...}
-} @owner(core)
-#Pull: or([for _, a in #PullAlt {a}]) @owner(volume)
+} @owner(volume)
+#Pull: or([for _, a in #PullAlt {a}])
 #PullUrlFields: {to?: #RelPath, sha256?: #Sha256, secret?: #Name, extract: *false | bool} @owner(volume)
 #PullSourceFields: {to?: #RelPath} @owner(volume)
 #PullCommandFields: {guard!: #Guard, after?: #NameSet, background: *false | bool, timeout: *"60s" | #Duration, run_as?: #Name} @owner(volume)
@@ -1296,7 +1296,7 @@ _buildCacheWord: [for w, _ in _buildCache {w}]
 // A leasable host resource: written as the need it satisfies, with that need's attributes giving
 // the resource's capacity (a gpu's vendor, a memory's size).
 #ResourceAlt: {for t, c in _capability if c.lease {(t): {(t)!: c.key, c.need...}}} @owner(core)
-#Resource: or([for _, a in #ResourceAlt {a}]) @owner(core)
+#Resource: or([for _, a in #ResourceAlt {a}])
 
 // ════════════════════════════════════════════════════════════════ Part 3 — protocol (§4)
 // Moves to spec/protocol when implemented. A word payload (a kind's body, a verb's input, a
@@ -1369,7 +1369,7 @@ _detailCodeWord: [for w, _ in _detailCode {w}]
 	command:      {command!: #ActionCommand, #ActionFields...}
 } @owner(spec)
 #ActionFields: {scope: *"system" | or(_scopeWord)} @owner(spec)
-#Action: or([for _, a in #ActionAlt {a}]) @owner(spec)
+#Action: or([for _, a in #ActionAlt {a}])
 #ActionPackage:     {name!: #Package, #ManagerPackage...} @owner(spec)
 #ActionPackageRepo: {name!: #Name, #PackageRepo...} @owner(spec)
 #ActionFile:        {path!: #AbsPath, #File...} @owner(spec)
@@ -1399,7 +1399,7 @@ _venueWord: [for w, _ in #VenueAlt {w}]
 #VenueFields: {via?: #VenueOutput, access!: [...or(_accessWord)] & list.UniqueItems()} @owner(core)
 // The resolved venues: every venue alternative with what it serves.
 #VenueOutputAlt: {for k, a in #VenueAlt {(k): {a..., #VenueFields...}}} @owner(core)
-#VenueOutput: or([for _, a in #VenueOutputAlt {a}]) @owner(core)
+#VenueOutput: or([for _, a in #VenueOutputAlt {a}])
 
 // ── the method table: every method, the role that serves it, its input and output ──
 // D-ROLE-1, D-ROLE-2. A `stream` method also carries a stream (D-PROTO-10).
@@ -1491,7 +1491,7 @@ _pluginMethod: {
 } @vocab(core)
 _pluginMethodWord: [for w, _ in _pluginMethod {w}]
 #PluginRequestAlt: {for m, r in _pluginMethod {(m): {(m)!: r.input}}} @owner(core)
-#PluginRequest: or([for _, a in #PluginRequestAlt {a}]) @owner(core)
+#PluginRequest: or([for _, a in #PluginRequestAlt {a}])
 
 // D-PROTO-5: the methods a plugin reports per key are methods of that key's role.
 #DescribeOutput: {
@@ -1516,14 +1516,14 @@ _pluginMethodWord: [for w, _ in _pluginMethod {w}]
 #CallFields: {call_id!: #CallId} @owner(core)
 // A request: the call header plus one key — the method — holding that method's input (S4).
 #RequestAlt: {for m, r in _method {(m): {(m)!: r.input, #RequestFields...}}} @owner(core)
-#Request: or([for _, a in #RequestAlt {a}]) @owner(core)
+#Request: or([for _, a in #RequestAlt {a}])
 
 // D-PROTO-7: a reply holds exactly one of the method's output or an error.
 #ReplyAlt: {
 	for m, r in _method {(m): {(m)!: r.output, #CallFields...}}
 	error: {error!: #Error, #CallFields...}
 } @owner(core)
-#Reply: or([for _, a in #ReplyAlt {a}]) @owner(core)
+#Reply: or([for _, a in #ReplyAlt {a}])
 
 _errorCode: {invalid: {}, not_found: {}, unmet: {}, conflict: {}, unavailable: {}, denied: {}, cancelled: {}, deadline: {}, internal: {}} @vocab(core)
 _errorCodeWord: [for w, _ in _errorCode {w}]
@@ -1554,7 +1554,7 @@ _streamWord: [for w, _ in _stream {w}]
 	resize: {resize!: #StreamResize, #CallFields...}
 	exit:   {exit!: #StreamExit, #CallFields...}
 } @owner(core)
-#Stream: or([for _, a in #StreamAlt {a}]) @owner(core)
+#Stream: or([for _, a in #StreamAlt {a}])
 #StreamChunk:  {stream!: or(_streamWord), data!: #Base64} @owner(core)
 #StreamResize: {height!: #Count, width!: #Count} @owner(core)
 #StreamExit:   {exit_status!: int} @owner(core)
@@ -1574,13 +1574,13 @@ _store: {
 } @vocab(core)
 _storeWord: [for w, _ in _store {w}]
 #StoreKeyAlt: {for s, r in _store {(s): {(s)!: r.key}}} @owner(core)
-#StoreKey: or([for _, a in #StoreKeyAlt {a}]) @owner(core)
+#StoreKey: or([for _, a in #StoreKeyAlt {a}])
 #StoreValueAlt: {for s, r in _store {(s): {(s)!: r.value}}} @owner(core)
-#StoreValue: or([for _, a in #StoreValueAlt {a}]) @owner(core)
+#StoreValue: or([for _, a in #StoreValueAlt {a}])
 // A put names its store by the value it writes, and its key unless the store is addressed; every
 // put returns the digest of its value.
 #PutInputAlt: {for s, r in _store if r.put {(s): {(s)!: r.value, if !r.addressed {key!: r.key}}}} @owner(core) // D-PROTO-13
-#PutInput: or([for _, a in #PutInputAlt {a}]) @owner(core)
+#PutInput: or([for _, a in #PutInputAlt {a}])
 #StateKey: {identity!: #Ref, name!: #Name} @owner(core)
 _hostMethodWord: _roleMethod.host @owner(core)
 #HostMethod: or(_hostMethodWord) @owner(core) // D-PROTO-13: the closed set core serves

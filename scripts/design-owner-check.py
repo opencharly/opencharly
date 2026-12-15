@@ -17,6 +17,8 @@ import sys
 DERIVED_LIST = re.compile(r'^_[A-Za-z]*Word: \[for w, _ in ([_#][A-Za-z0-9]+) \{w\}')
 DERIVED_FILTERED = re.compile(r'^_[A-Za-z]*Word: \[for w, r in ([_#][A-Za-z0-9]+) if ')
 DERIVED_MAP = re.compile(r'^_[A-Za-z]+: \{for k, _ in ([_#][A-Za-z0-9]+) \{')
+# D-PAT-5 D4: a union over a tag table's arms is derived from that table
+DERIVED_UNION = re.compile(r'or\(\[for _, a in ([_#][A-Za-z0-9]+) \{a\}\]\)')
 
 
 def units(lines):
@@ -104,6 +106,10 @@ def check(text, owners):
             if m:
                 source = m.group(1)
                 break
+        if source is None:
+            m = DERIVED_UNION.search(code_of(unitlist[0]))
+            if m:
+                source = m.group(1)
         owner = found.get(name)
         if source is not None:
             src = found.get(source)
