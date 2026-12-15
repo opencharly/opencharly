@@ -33,6 +33,23 @@ command or its proof runs. This is venue guidance for a supported harness, not a
    if it exposes none, the registered `OpenAI (model not disclosed)`; never a model guessed
    from the product, the account's default or the routing.
 
+## Start here: what to run where
+
+Use the [Dot networking runbook](references/dot-network-runbook.md) for the
+works/blocked table, exact commands, prerequisites, pass markers, and reusable
+fixtures. Pick the row that matches the task:
+
+- **Managed cloud:** run the boundary probe first. Keep scoped PR wakes and
+  scheduled tracker reads for HOP. Fetch approved public inputs on the host or
+  through a connector. If native networking returns NETLINK_ROUTE or Unix
+  socket EPERM, use the verified offline VM peer fixture or an authorized
+  compatible worker; do not call the guest result a native cloud pass.
+- **Authorized Linux desktop:** run the desktop bridge fixture to prove both
+  named Bubblewrap peers, UDP DNS, direct pinned HTTPS, and cleanup. Use the
+  single-room Pasta command to compare uplinks, not to prove peer networking.
+- **Both computers:** opening an executor connection does not join the networks.
+  Verify an independently approved private route before testing live peer traffic.
+
 ## The procedure
 
 1. **Separate access from capability.** Use the [computer and app guidance](https://learn.chatgpt.com/docs/dots/computers-and-apps)
