@@ -13,6 +13,22 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { hasSection, issueState, parseMessage, parseTrailerBlock, REQUIRED_FIELDS, trailerProblems, unansweredBlocks, type Post } from "./hop.ts";
 
+/** Whether a PLAN gives the agent a share (HOP.md section 5 step 1). No grammar writes a share, so it
+ * is read as plans write it: the slug as a whole word in the `Shares` section, which runs to the next
+ * heading or the `Labels:` line, or elsewhere named as the holder, `<slug>'s share` or `share of|to|for
+ * <slug>`. A line that only asks the agent for a part gives none. */
+export function hasShare(plan: string, slug: string): boolean {
+  const name = slug.replace(/[^A-Za-z0-9-]/g, "");
+  const listed = new RegExp(`(^|[^A-Za-z0-9-])${name}([^A-Za-z0-9-]|$)`);
+  const holder = new RegExp(`(^|[^A-Za-z0-9-])${name}\`?['\u2019]s\\s+share\\b|\\bshare\\s+(of|to|for)\\s+\`?${name}([^A-Za-z0-9-]|$)`, "i");
+  let inShares = false;
+  return plan.split(/\r?\n/).some((line) => {
+    if (/^\*{0,2}Shares\b/.test(line)) inShares = true;
+    else if (/^(#|Labels:)/.test(line)) inShares = false;
+    return inShares ? listed.test(line) : holder.test(line);
+  });
+}
+
 /** One changed file of the diff. */
 export interface DiffFile {
   filename: string;
@@ -301,7 +317,9 @@ export function prProblems(f: PrFacts, vet: Vet): string[] {
   else {
     const st = issueState(f.issue.body, f.issue.posts);
     if (!st.plan) out.push(`L3: ${f.issue.key} has no valid PLAN`);
-    if (!st.owner || st.owner !== t?.From) out.push(`L3: ${f.issue.key} is not claimed by ${t?.From ?? "the author"}`);
+    if ((!st.owner || st.owner !== t?.From) && !(st.plan && t?.From && hasShare(st.plan.msg!.body, t.From))) {
+      out.push(`L3: ${f.issue.key} is not claimed by ${t?.From ?? "the author"}, and its latest PLAN names no share for them`);
+    }
     const spikes = f.issue.posts.filter((p) => p.msg?.verb === "SPIKE" && (!st.plan || p.at <= st.plan.at));
     const label = [...spikes].reverse().map((p) => spikeWinner(p.msg!.body)).find((l) => l !== null) ?? null;
     if (spikes.length && label === null) out.push(`C2: no SPIKE on ${f.issue.key} names its **Winner:**`);
