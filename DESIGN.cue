@@ -58,7 +58,7 @@ import (
 _hostPattern: "[a-z0-9]([a-z0-9.-]*[a-z0-9])?" @owner(spec)
 #Hostname:    =~"^\(_hostPattern)$" @owner(spec)
 #Address:     =~"^\(_hostPattern):[0-9]+$" @owner(core)
-#ImageRegistry: =~"^\(_hostPattern)(:[0-9]+)?(/[a-z0-9._-]+)*$" @owner(doc) // D-CANDY-10: a registry host, its port, and an optional namespace path
+#ImageRegistry: =~"^\(_hostPattern)(:[0-9]+)?(/[a-z0-9._-]+)*$" @owner(core) // D-CANDY-10: a registry host, its port, and an optional namespace path
 #Url:         =~"^[a-z][a-z0-9+.-]*://[^ ]+$" @owner(spec)
 // D-REF-3: one repository form everywhere: `owner/name` on GitHub, `host/owner/name` on any other
 // host, so a GitHub repository has exactly one spelling.
@@ -312,7 +312,7 @@ _subsystemDefault: {for k, r in _subsystem {(k): r.default & or(_subsystemDriver
 	candy: #Candy
 	#KindAlt...
 } @owner(core)
-#Node: or([for _, a in #NodeAlt {a}]) @owner(doc)
+#Node: or([for _, a in #NodeAlt {a}]) @owner(core)
 
 // D-VERB-7: each verb arm declares the phases it can observe, and the first is a check's phase
 // unless the check writes another. Every fact verb observes the built artifact as well as a
@@ -357,7 +357,7 @@ _verbWord: [for w, _ in #VerbAlt {w}]
 _reserved: strings.Join(list.Concat([_kindWord, _deploymentKindWord]), "|") @owner(core)
 
 // D-SCH-6: node names never collide with kind words, directives or body field names (S8).
-#TopName:        #Name & !~"^(\(strings.Join(_directiveWord, "|"))|\(_reserved))$" & !~"^check-" @owner(spec) // D-CHK-2: `check-` is the reserved prefix of a check instance (D-NAME-2)
+#TopName:        #Name & !~"^(\(strings.Join(_directiveWord, "|"))|\(_reserved))$" & !~"^check-" @owner(core) // D-CHK-2: `check-` is the reserved prefix of a check instance (D-NAME-2)
 #InnerCandyName: #Name & !~"^(\(strings.Join(_candyField, "|"))|\(_reserved))$" @owner(candy)
 #InnerNodeName:  #Name & !~"^(\(strings.Join(_deployField, "|"))|\(_reserved))$" @owner(core)
 // A namespace is a named scope (§2) and the first segment of a namespaced reference (D-REF-1).
@@ -381,7 +381,7 @@ _reserved: strings.Join(list.Concat([_kindWord, _deploymentKindWord]), "|") @own
 	section?:         {[#Name]: #Opaque}          // S10: each plugin's own section, under its own schema
 	port_range:       *_defaultPortRange | #PortRange // where derived and `auto` ports are leased from; the schema default is the last step of D-DEF-3 (§17.1, D-PUB-3)
 	[#TopName]: #Node
-} @owner(doc)
+} @owner(core)
 
 // D-REF-3: a released repository pinned by release and digest, or a local path. An `import:`
 // value and a pin write the manifest string (`@github.com/<owner>/<name>:<tag>`), parsed by core
@@ -393,12 +393,12 @@ _reserved: strings.Join(list.Concat([_kindWord, _deploymentKindWord]), "|") @own
 // or as a path — one authored surface per import.
 #ForeignRepo: =~"^[a-z0-9-]+\\.[a-z0-9.-]+/[A-Za-z0-9-]+/[A-Za-z0-9_.-]+$" & !~"^github\\.com/" @owner(core)
 #ForeignImportRef: {repo!: #ForeignRepo, #PinFields...} @owner(core)
-#ImportRef: or([#AuthoredRepositoryRef, #ForeignImportRef, {path!: #Text}]) @owner(doc)
+#ImportRef: or([#AuthoredRepositoryRef, #ForeignImportRef, {path!: #Text}]) @owner(core)
 // D-PLUG-4: a `plugin:` entry names its repository and release; its digest is optional (D-REF-3).
 // Its key is the plugin's word, the repository's name after `plugin-` (D-PLUG-1), so one plugin
 // has one key in every document.
 #PluginRef: {repo!: #Repo, release!: #Release, digest?: #Digest} @owner(core)
-#PluginSet: {[#Name]~(K, _): #PluginRef & {repo: =~"(^|/)plugin-\(K)$"}} @owner(doc) // D-PLUG-4
+#PluginSet: {[#Name]~(K, _): #PluginRef & {repo: =~"(^|/)plugin-\(K)$"}} @owner(core) // D-PLUG-4
 
 
 // ════ M1 — content: what a candy installs; an `os_override` overrides the same shape ════
@@ -1085,7 +1085,7 @@ _permissionWord: [for w, _ in _permission {w}]
 	address: *"127.0.0.1" | #Hostname
 } @owner(core)
 #PortRange: {from!: #Port, to!: #Port} @owner(port)
-_defaultPortRange: #PortRange & {from: 40000, to: 49999} @owner(doc) // port_range where the local document sets none (§17.1)
+_defaultPortRange: #PortRange & {from: 40000, to: 49999} @owner(core) // port_range where the local document sets none (§17.1)
 // When a cluster pulls a workload's image: each word's `native` is the cluster's own policy name
 // (D-NAME-3).
 _pullPolicy: [#Word]: #NativeRow
@@ -1122,7 +1122,7 @@ _pullPolicyWord: [for w, _ in _pullPolicy {w}]
 #DocumentDefault: {
 	#NodeDefault...
 	image_registry?: #ImageRegistry // D-CANDY-10
-} @owner(doc)
+} @owner(core)
 // A volume node: the volume itself, with its own lifecycle (§17.8). `from` fills it once, `pull` fills
 // what is missing; an `external` volume is mounted, never created, filled or removed.
 #VolumeFields: { // D-VOL-5
@@ -1292,11 +1292,11 @@ _buildCacheWord: [for w, _ in _buildCache {w}]
 	check_run?: #Count // the newest check-run records of each check instance kept
 } @owner(clean)
 // D-DRV-1: one driver per subsystem, a word of that subsystem's rows of the driver table.
-#Driver: {for s, d in _subsystemDefault {(s): *d | or(_subsystemDriver[s])}} @owner(doc)
+#Driver: {for s, d in _subsystemDefault {(s): *d | or(_subsystemDriver[s])}} @owner(core)
 // A leasable host resource: written as the need it satisfies, with that need's attributes giving
 // the resource's capacity (a gpu's vendor, a memory's size).
 #ResourceAlt: {for t, c in _capability if c.lease {(t): {(t)!: c.key, c.need...}}} @owner(core)
-#Resource: or([for _, a in #ResourceAlt {a}]) @owner(doc)
+#Resource: or([for _, a in #ResourceAlt {a}]) @owner(core)
 
 // ════════════════════════════════════════════════════════════════ Part 3 — protocol (§4)
 // Moves to spec/protocol when implemented. A word payload (a kind's body, a verb's input, a
@@ -1349,7 +1349,7 @@ _detailCodeWord: [for w, _ in _detailCode {w}]
 } @owner(core)
 
 // ── messages shared by several methods ────────────────────────────────────────
-#Resolved: {kind!: #Word, digest!: #Digest, value!: #Opaque} @owner(spec) // S10
+#Resolved: {kind!: #Word, digest!: #Digest, value!: #Opaque} @owner(core) // S10
 #NodeInput: {
 	identity!:  #Ref
 	body!:      #Opaque // S10
