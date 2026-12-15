@@ -291,7 +291,6 @@ export function descriptionAuthor(body: string): string | null {
   return parseTrailerBlock(body)?.From ?? null;
 }
 
-/** Every decidable problem of one pull request. */
 /** The paths a DESIGN change writes: the design text, its schema and its examples. */
 const DESIGN_PATH = /^DESIGN\.(md|cue)$|^design\//;
 
@@ -315,6 +314,7 @@ export function mixedDesignProblems(files: DiffFile[]): string[] {
   ];
 }
 
+/** Every decidable problem of one pull request. */
 export function prProblems(f: PrFacts, vet: Vet): string[] {
   const out: string[] = mixedDesignProblems(f.files);
   for (const h of f.sections) if (!hasSection(f.body, h)) out.push(`L1: no ${h} section`);
