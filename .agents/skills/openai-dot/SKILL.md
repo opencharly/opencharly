@@ -34,7 +34,10 @@ command or its proof runs. This is venue guidance for a supported harness, not a
 1. **Separate access from capability.** Use the [computer and app guidance](https://learn.chatgpt.com/docs/dots/computers-and-apps)
    to choose the managed computer, an authorized desktop, or an available connector. For repository
    work that needs the shell, verify the shell's account separately; don't move a token between
-   venues. Leave device authentication with the account holder.
+   venues. Leave device authentication with the account holder. A command reached through a
+   connected desktop runs on that desktop, not through cloud SSH. Check its active command
+   permissions as well as the machine's features. If a necessary operation requires approval, use
+   the platform's scoped approval route rather than treating a connection as unrestricted access.
 2. **Classify the proof before running it.** Run `charly doctor` for host facts, then consult
    the gate for the change in `/charly-check:check`. If a daemon, VM venue, or device is required,
    confirm that the actual backend can start and perform the requested operation. If the
@@ -45,8 +48,10 @@ command or its proof runs. This is venue guidance for a supported harness, not a
    If a stage did not run, mark it untested; do not infer a validation result from generation.
    Neither command builds or deploys a room. If the authorized host can unpack a verified, architecture-matched OCI artifact and
    run a bounded shell assertion in an isolated root, record its digest, exact command, output
-   and exit status using `/charly-internals:evidence`. A smoke assertion is not a Charly backend
-   or gate; use `/charly-internals:bed-runs` on a capable venue for the complete check.
+   and exit status using `/charly-internals:evidence`. For an approved desktop spike, use a
+   disposable workspace or store, an isolated network and a read-only root. Mount only declared
+   fixture inputs and an explicit scratch output, verify teardown, and leave the keeper's
+   runtime store alone. A Bubblewrap assertion is not a native Charly deployment or gate; use `/charly-internals:bed-runs` on a capable venue for the complete check.
 4. **Keep network boundaries meaningful.** For permitted external inputs, verify the downloaded
    bytes on the fetching side and mount just the input read-only. Report shared networking
    separately from an isolated room; reaching a proxy through the executor does not prove that
@@ -63,6 +68,7 @@ command or its proof runs. This is venue guidance for a supported harness, not a
 | An OCI shell assertion prints the expected marker but a check bed never deploys | The assertion did not cover build or deployment | Report it as artifact smoke and run the actual gate on a capable venue. |
 | A private room cannot fetch a public input | The room has no approved egress | Fetch the approved input on an authorized host and mount only the verified file read-only. |
 | A GitHub connector writes comments but desktop Git authentication fails | Connector permission and shell login are distinct | Verify the shell's signed-in account on the authorized computer. |
+| The connected desktop lists an engine but the command cannot access its socket or write | Machine capabilities differ from the active command permissions | Use only a permitted, scoped fixture and prove what actually starts. |
 | A watch job exits with text and nothing resumes | The intended session has no supported wake route for that job | Use the supported watcher for that session under the coordination skill. |
 
 ## References
