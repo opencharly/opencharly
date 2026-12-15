@@ -37,7 +37,6 @@ export interface GridIssue {
   repo: string;
   number: number;
   category: string;
-  state: string;
   createdAt: string;
   closedAt: string | null;
   reopened: boolean;
@@ -125,7 +124,6 @@ export function isServed(issue: GridIssue): boolean {
 interface ThreadVerdict {
   blocked: boolean;
   bareRelease: boolean;
-  truncated: boolean;
 }
 
 /**
@@ -162,7 +160,7 @@ export function judgeThread(comments: GridComment[]): ThreadVerdict {
       if (!claimed) bareRelease = true;
     }
   }
-  return { blocked, bareRelease, truncated: false };
+  return { blocked, bareRelease };
 }
 
 /** Judge one issue: served, and clean when every clean condition holds. */
@@ -172,8 +170,7 @@ export function judgeIssue(issue: GridIssue): { served: boolean; clean: boolean;
   const merged = prs.filter((p) => p.mergedAt);
   if (issue.reopened) reasons.push("the issue was reopened");
   if (merged.some((p) => p.title.startsWith("Revert"))) reasons.push("a merged revert names it");
-  const served = issue.closedAt !== null && merged.length > 0 && !issue.reopened && !merged.some((p) => p.title.startsWith("Revert"));
-  if (!served) return { served: false, clean: false, reasons, incomplete: false };
+  if (!isServed(issue)) return { served: false, clean: false, reasons, incomplete: false };
 
   const incomplete = issue.commentsTruncated || prs.some((p) => p.commentsTruncated);
   const byRepo = new Map<string, number>();
@@ -244,7 +241,7 @@ const QUERY = `query($owner: String!, $name: String!, $since: DateTime!, $after:
     issues(first: 100, after: $after, states: [OPEN, CLOSED], filterBy: {since: $since}, orderBy: {field: CREATED_AT, direction: DESC}) {
       pageInfo { hasNextPage endCursor }
       nodes {
-        number state closedAt createdAt
+        number closedAt createdAt
         labels(first: 20) { nodes { name } }
         timelineItems(first: 100, itemTypes: [CROSS_REFERENCED_EVENT, REOPENED_EVENT]) {
           pageInfo { hasNextPage }
@@ -253,7 +250,7 @@ const QUERY = `query($owner: String!, $name: String!, $since: DateTime!, $after:
             ... on CrossReferencedEvent {
               source {
                 ... on PullRequest {
-                  number state mergedAt title
+                  number mergedAt title
                   repository { nameWithOwner }
                 }
               }
@@ -317,7 +314,6 @@ export async function readRepo(repo: string, since: string, signal?: AbortSignal
         repo,
         number: Number(node.number),
         category,
-        state: String(node.state ?? ""),
         createdAt: String(node.createdAt ?? ""),
         closedAt: node.closedAt ?? null,
         reopened: timeline.some((e) => e !== null && e.__typename === "ReopenedEvent"),
