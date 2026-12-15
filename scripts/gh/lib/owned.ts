@@ -4,11 +4,11 @@
  * Nothing here is remembered: it is read from the threads, and every judgement is hop.ts's.
  * One derivation answers three questions:
  *
- *   ownedSet    the watch set (HOP.md rule 11): the work the session has in flight — every
- *               open issue it owns, every pull request it authors and every issue those pull
- *               requests implement, and every thread where an answer is outstanding: one owed
- *               to a message addressed `To:` it, or one it awaits to its own ASK or RELEASE.
- *               A thread it only filed or posted on, with nothing outstanding, is not watched;
+ *   ownedSet    the watch set (HOP.md rule 11): every open thread the session posted a HOP
+ *               message on, until it closes — every issue it owns, every pull request it
+ *               authors and every issue those pull requests implement included — and every
+ *               thread where an answer is outstanding: one owed to a message addressed `To:`
+ *               it, or one it awaits to its own ASK or RELEASE;
  *   obligations what needs the session now: an unanswered ASK or BLOCK, a RELEASE to answer,
  *               a claim that became valid, a lapsed reservation, and what landed work still
  *               owes — a DONE, an open issue, a remote branch;
@@ -120,7 +120,7 @@ export function slugOf(threads: Thread[], me: Me): string {
   return "";
 }
 
-export type OwnedWhy = "claimed" | "pr" | "closes" | "owed" | "awaited";
+export type OwnedWhy = "claimed" | "pr" | "closes" | "owed" | "awaited" | "posted";
 
 export interface OwnedItem {
   key: string;
@@ -149,9 +149,10 @@ export function awaiting(t: Thread, slug: string, nowEpoch: number, tMin = REPLY
 }
 
 /**
- * The watch set of `me` among OPEN threads (HOP.md rule 11): the work in flight. An issue the
- * session owns; a pull request it authors and the open issues it implements; a thread where it
- * owes an answer (a HOP due addressed to it) or awaits one (`awaiting`).
+ * The watch set of `me` (HOP.md rule 11): every OPEN thread it posted a HOP message on, until the
+ * thread closes; an issue it owns; a pull request it authors and the open issues it implements; and,
+ * open or closed, a thread where it owes an answer (a HOP due addressed to it) or awaits one
+ * (`awaiting`).
  */
 export function ownedSet(threads: Thread[], me: Me, nowEpoch: number, tMin = REPLY_MINUTES): OwnedItem[] {
   const slug = slugOf(threads, me);
@@ -163,8 +164,8 @@ export function ownedSet(threads: Thread[], me: Me, nowEpoch: number, tMin = REP
   };
   for (const t of threads) {
     if (t.state !== "open") {
-      // A closed issue holds work in flight only while an answer is owed or awaited on it. A pull
-      // request's work ends at its merge or close, which the close-out covers.
+      // A closed issue stays watched only while an answer is owed or awaited on it. A pull
+      // request's watch ends at its merge or close, which the close-out covers.
       if (t.isPr) continue;
       if (slug && duesOn(t.key, t.body, postsOf(t), slug, nowEpoch, tMin).some((d) => d.kind === "ask")) add(t, "owed");
       if (awaiting(t, slug, nowEpoch, tMin)) add(t, "awaited");
@@ -177,6 +178,9 @@ export function ownedSet(threads: Thread[], me: Me, nowEpoch: number, tMin = REP
     }
     if (slug && duesOn(t.key, t.body, postsOf(t), slug, nowEpoch, tMin).some((d) => d.kind !== "reserved-lapsed" && d.kind !== "claimable")) add(t, "owed");
     if (awaiting(t, slug, nowEpoch, tMin)) add(t, "awaited");
+    // Every open thread the session sent a message on — a comment, or the description it filed —
+    // stays watched until it closes.
+    if (postedOn(t, me) || authored(t, me)) add(t, "posted");
   }
   return [...out.values()];
 }
@@ -373,11 +377,11 @@ function termOf(me: Me): string {
  * Many sessions share one account, so the account's threads are not the session's: the search
  * is keyed on the session's own header values, in descriptions and comments.
  */
-/** How long a closed thread stays in reach: an answer owed or awaited on it is still work in flight. */
+/** How long a closed thread stays in reach: an answer owed or awaited on it keeps it watched. */
 export const CLOSED_DAYS = 14;
 
 /**
- * The threads that can hold this session's work in flight (HOP.md rule 11): the open ones that name
+ * The threads this session may watch (HOP.md rule 11): the open ones that name
  * it, and the closed issues that name it and changed in the last CLOSED_DAYS days, where an ASK
  * it sent or received may still wait for its answer after a DONE closed the issue.
  */
