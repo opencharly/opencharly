@@ -74,7 +74,7 @@ _hostPattern: "[a-z0-9]([a-z0-9.-]*[a-z0-9])?" @owner(spec)
 #Size:        =~"^[0-9]+(Ki|Mi|Gi|Ti)$" @owner(spec)
 #Duration:    =~"^[0-9]+(ms|s|m|h)$" @owner(spec)
 #Timestamp:   =~"^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?Z$" @owner(audit)
-#Cron:        =~"^(\\S+\\s+){4}\\S+$" @owner(agent)
+#Cron:        =~"^(\\S+\\s+){4}\\S+$" @owner(pipeline)
 #EnvName:     =~"^[A-Za-z_][A-Za-z0-9_]*$" @owner(env)
 #HeaderName:  =~"^[A-Za-z0-9-]+$" @owner(http)
 #FileMode:    =~"^0[0-7]{3}$" @owner(candy)
@@ -974,7 +974,7 @@ _permissionWord: [for w, _ in _permission {w}]
 	stage!:       {[#Name]: #Stage}
 } @owner(pipeline)
 // §15.1: a due cron starts the one runner, charly pipeline run <name>; it never starts a second engine.
-#Schedule: {cron!: #Cron} @owner(agent)
+#Schedule: {cron!: #Cron} @owner(pipeline)
 #StageFields: {
 	after?:      #NameSet
 	when?:       {[#Name]: #Matcher} // the stage runs when every named parameter matches

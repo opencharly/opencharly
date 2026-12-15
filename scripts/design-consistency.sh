@@ -14,11 +14,11 @@
 #              design/example/rules.cue,
 #              and the verb tables #FactVerb and #ProtocolVerb share no word (D-VERB-6)
 #   3 rules    every `// D-…` tag in DESIGN.cue names a requirement of DESIGN.md and has a
-#              (also: every definition of DESIGN.cue names one owner, D-REPO-4)
 #              negative case; every negative names a tag or a §12.4 rule; rules.cue emits exactly
 #              the §12.4 rules marked `rules.cue`, each with a negative; every §12.4 owner, every
 #              requirement row's Owner cell and every example marker's owner= is an owner word
-#              (D-REPO-4): org, core, spec, sdk or a word's plugin
+#              (D-REPO-4): org, core, spec, sdk or a word's plugin; every definition of
+#              DESIGN.cue names one owner, once, or takes its source table's on a derived list
 #   4 ids      requirement IDs are unique and rise per area in order of appearance;
 #              every ID (ranges D-X-a..b included) in DESIGN.md, DESIGN.cue, the design/
 #              files and the parity and capability ledgers resolves, and every § reference in
@@ -357,7 +357,12 @@ if [[ -s "$work/own" ]]; then cat "$work/own"; fail=1; fi
 # table's. The owner words are the same set the §12.4 column, the requirement rows and the
 # examples use: org, core, spec, sdk and a plugin's word.
 d_owner() { python3 "$root/scripts/design-owner-check.py" "$1" "$work/owners"; }
-d_owner "$schema" > "$work/defown" || true
+d_rc=0
+d_owner "$schema" > "$work/defown" 2>&1 || d_rc=$?
+# a leg that exits non-zero without a finding has crashed: that is a failure, never a pass
+if (( d_rc != 0 )) && [[ ! -s "$work/defown" ]]; then
+	echo "FAIL design-owner: the leg exited $d_rc with no finding; it did not run over DESIGN.cue" >> "$work/defown"
+fi
 # the leg's own arms: six fixture mutations, each must fail for its reason
 if ! python3 "$root/scripts/design-owner-check.py" --self-test > "$work/dselftest" 2>&1; then
 	cat "$work/dselftest"
