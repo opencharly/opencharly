@@ -1226,8 +1226,8 @@ _placementWord: [for w, _ in _placement {w}]
 } @owner(core)
 // D-NEST-7: what a container engine and a hypervisor need from the deployment they run in. An
 // inner `kubernetes` is always created, so it runs its nodes on a container engine there.
-_#EngineHost:     {device: {fuse: _, tun: _}, isolation: {userns: _}}
-_#HypervisorHost: {device: {kvm: _, vhost_net: _}}
+_#EngineHost:     {device: {fuse: _, tun: _}, isolation: {userns: _}} @owner(core)
+_#HypervisorHost: {device: {kvm: _, vhost_net: _}} @owner(core)
 _deploymentKind: [#Word]: #DeploymentKindRow
 _deploymentKind: {
 	pod:        {create: #MachineFields, top: ["create"], admit: ["pod", "vm", "local", "kubernetes", "agent", "volume"], beside: ["pod", "vm", "local"], host: _#EngineHost}
@@ -1246,25 +1246,25 @@ _#Body: {for k, r in _deploymentKind {(k): {
 	#DeploymentFields...
 	if r.content {#ContentFields...}
 	if len(r.admit) > 0 {[#InnerNodeName]: or([for a in r.admit {_#InnerNode[a]}])} // D-NEST-2
-}}}
+}}} @owner(core)
 _#Placed: {for k, r in _deploymentKind {(k): {
 	create: {_#Body[k]..., r.create...}
 	if len(r.connect) > 0 {
 		connect: {_#Body[k]..., connect!: or([for v in r.connect {#VenueAlt[v]}]), if r.connect_create {r.create...}} // D-DEP-6
 	}
-}}}
+}}} @owner(core)
 // A node inside a body is created there (D-NEST-6); a top-level or alongside node is
 // placed as its row's `top` says, and a node that admits nodes beside it holds them.
 _#InnerNode: {
 	candy: #InnerCandy
 	for k, _ in _deploymentKind {(k): {(k)!: _#Placed[k].create}}
-}
-_#TopBody: {for k, r in _deploymentKind if len(r.top) > 0 {(k): or([for p in r.top {_#Placed[k][p]}])}} // D-NEST-6
-_#BesideNode: {for k, _ in _#TopBody {(k): {(k)!: _#TopBody[k]}}}
+} @owner(core)
+_#TopBody: {for k, r in _deploymentKind if len(r.top) > 0 {(k): or([for p in r.top {_#Placed[k][p]}])}} @owner(core) // D-NEST-6
+_#BesideNode: {for k, _ in _#TopBody {(k): {(k)!: _#TopBody[k]}}} @owner(core)
 _#TopNode: {for k, r in _deploymentKind if len(r.top) > 0 {(k): {
 	(k)!: _#TopBody[k]
 	if len(r.beside) > 0 {[#InnerNodeName]: or([for b in r.beside {_#BesideNode[b]}])}
-}}}
+}}} @owner(core)
 
 // ════════════════════════════════════════════════════════════════ Part 2 — the local document (§20)
 // What the host's keeper sets is the local document's host fields (#Document, §20), never a second shape.

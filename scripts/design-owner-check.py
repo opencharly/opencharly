@@ -19,7 +19,7 @@ def units(lines):
     """Each top-level definition: (name, first line no, [lines])."""
     i = 0
     while i < len(lines):
-        m = re.match(r'^([#_][A-Za-z0-9_]+):', lines[i])
+        m = re.match(r'^((?:_#|_|#)[A-Za-z0-9_]+):', lines[i])
         if not m:
             i += 1
             continue
@@ -121,6 +121,7 @@ FIXTURE = (
     '_vWord: [for w, _ in _v {w}]\n'
     '_kWord: [for w, _ in #Alt {w}]\n'
     '#Alt: {a: {}} @owner(org)\n'
+    '_#Internal: {a: {}} @owner(core)\n'
 )
 OWNERS_FIXTURE = {'org', 'core', 'spec', 'sdk', 'vm'}
 
@@ -132,6 +133,7 @@ def self_test():
         'an owner that is no owner word': (FIXTURE.replace('@owner(spec)', '@owner(nonsense)'), 'is not an owner word', None),
         'a derived list disagreeing with its source': (FIXTURE.replace('_vWord: [for w, _ in _v {w}]', '_vWord: [for w, _ in _v {w}] @owner(spec)'), 'is derived from', None),
         'a definition stating its owner twice': (FIXTURE.replace('_v: {a: {}} @vocab(core)', '_v: {a: {}} @vocab(core) @owner(core)'), 'states its owner twice', None),
+        'a _# definition with no owner': (FIXTURE.replace('_#Internal: {a: {}} @owner(core)', '_#Internal: {a: {}}'), 'names no owner', None),
     }
     ok = True
     base = check(FIXTURE, OWNERS_FIXTURE)
