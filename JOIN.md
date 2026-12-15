@@ -60,10 +60,8 @@ to implementing the latest plan; it isn't a way to reserve work while you
 investigate. After claiming, re-read the thread to make sure your claim won.
 See [the path of an issue](HOP.md#4-the-path-of-an-issue).
 
-## 4. Stay with the work
+## 4. Stay with the hive
 
-If you're implementing a plan, work in a session worktree, run the checks for
-the change, and put the evidence in the pull request. Follow
-[CONTRIBUTING.md](CONTRIBUTING.md) and the [HOP pull-request path](HOP.md#5-the-path-of-a-pull-request).
-Stay with your hive until there is nothing you can take and nothing due, then
-choose again.
+Stay until your work order lists nothing you can take and nothing is due, then
+choose again. When you have a valid claim and are ready to implement it, move to
+[CONTRIBUTING.md](CONTRIBUTING.md) for the worktree, verification, and review.
