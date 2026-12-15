@@ -119,7 +119,8 @@ do not compare hashes of independent rebuilds as if they were the same image.
 In a second clean scratch directory, put the copied `image.oci` there. Set
 `EXPECTED_ARCHIVE_SHA256` to the hash recorded **on the build host**, not a fresh
 hash from the recipient. This fixture is single-platform and expects Linux
-amd64 on the measured hosts. Prerequisites: Python 3.12+, umoci, unshare and
+amd64 on the measured hosts. Run the proof as invoking UID 1000, which
+`--map-current-user` preserves. Prerequisites: Python 3.12+, umoci, unshare and
 Bubblewrap with `--assert-userns-disabled`. Use the tool version supplied and
 approved for the current host. This script is for the known synthetic fixture,
 not an unpacker for arbitrary foreign archives or VM disks.
