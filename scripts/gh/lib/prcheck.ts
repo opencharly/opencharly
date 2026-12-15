@@ -43,7 +43,7 @@ export interface DiffFile {
  *
  * `--diff-algorithm=myers` is PINNED, never left to the clone's `diff.algorithm`: the gate's facts
  * are GitHub's, which counts with Myers, so a clone configured for histogram would hand the author
- * one number and the gate another (opencharly/opencharly#1879).
+ * one number and the gate another.
  */
 export function localDiff(worktree: string, base: string): DiffFile[] {
   const range = `${base}...HEAD`;

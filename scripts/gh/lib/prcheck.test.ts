@@ -256,7 +256,7 @@ test("a '!' subject's description carries the breaking-change line under ## Chan
   assert.deepEqual(only(facts({ title: bang, body: body({ changes: "One checker.\n- Breaking: x" }) })).length, 1, "another word is not the line");
 });
 
-test("the local diff counts with Myers, whatever the clone's diff.algorithm says (opencharly/opencharly#1879)", () => {
+test("the local diff counts with Myers, whatever the clone's diff.algorithm says", () => {
   // The gate's facts are GitHub's, which counts with Myers. A clone configured for histogram — this
   // host's setting — hands the author one number and the gate another. 200 lines drawn from
   // five repeated values, 40 rewritten and 10 inserted, is a rewrite the two algorithms align
