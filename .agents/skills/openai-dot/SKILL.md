@@ -116,9 +116,10 @@ command or its proof runs. This is venue guidance for a supported harness, not a
    - **Run isolated work:** verify and stage the pinned OCI artifact where that works;
      use an authorized compatible worker for the live private room and cleanup. An
      artifact check or a desktop result does not pass the managed room gate.
-   - **Supply known public input:** if direct fetch is unavailable, use an approved host
-     fetch or connector. Verify the exact bytes and pass only the file read-only to the
-     authorized worker. A successful read of that file is not guest internet access.
+   - **Supply known public input:** if direct fetch is unavailable, try the host's
+     approved HTTPS proxy where configured, or use an approved connector. Pin and verify
+     the object, then pass only the file read-only to the authorized worker. Do not pass
+     proxy settings into the room. A successful file read is not guest internet access.
 
 ### When a dependency failure interrupts a claimed issue
 
