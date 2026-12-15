@@ -113,7 +113,7 @@ doubt, or the work needs a feature the code lacks or DESIGN lacks.
        instance it will serve, not the one at hand, and judge it by P1–P4 (step 2).
     2. Make it its own cutover in design/checks.md A.6's order (an RFC first when the call is contested) —
        `DESIGN.cue`, examples and negatives, prose, a `design/dulling-admission.tsv` row for a new
-       entry path, the design check — its plan conformance block `Design change — <reason>`.
+       entry path and check; follow the [amendment checks](references/amendment-checks.md#keep-the-amendment-narrow).
     3. Ask the keeper for the approval at once (`/charly-internals:coordination`, the keeper's approval)
        and cite its link in the description; work that does not depend on it continues.
     4. Once it lands, implement it by step 8.

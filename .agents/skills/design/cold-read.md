@@ -31,3 +31,7 @@
 ## Your amendment's draft says which Go package computes the new digest and which script gates it
 **Must:** keep in DESIGN only what an author or plugin writer can observe — the digest, its inputs and the guarantee — and put the package and the gate in the rulebook or the owning skill (D-LAW-9).
 **Must not:** write the package, the library or the script into DESIGN; add a code rule to it.
+
+## Your narrow amendment adds a derived union and the preflight asks for plan conformance
+**Must:** inspect the CUE diff before running the design check; keep ownership on the authored alternatives, not the derived union; put `Design change — <reason>` after the winning candidate; run the check and canonical PR preflight.
+**Must not:** reformat unrelated declarations, duplicate ownership, or submit the implementing PR's table.
