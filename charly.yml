@@ -246,6 +246,13 @@ harness-skill:
         owner: opencharly-guidance
         triggers:
             - "Which mechanism a harness uses for a role / harness configuration / hooks / the five supported harnesses"
+openai-dot-skill:
+    skill:
+        name: openai-dot
+        family: internals
+        owner: opencharly-guidance
+        triggers:
+            - "A Charly task starts on an OpenAI Dot managed cloud computer: choose an execution venue and report what it proved"
 bed-runs-skill:
     skill:
         name: bed-runs
