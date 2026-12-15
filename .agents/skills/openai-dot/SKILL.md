@@ -65,28 +65,24 @@ command or its proof runs. This is venue guidance for a supported harness, not a
    process that writes stdout is not evidence that a different session will wake. Pass
    `--model` as rule 6 says, once: `AGENTS.md`, "Charly's profile", holds the registered form.
 
-## Prove parity across two venues
+## Test the change on both Dot venues
 
-1. **Match inputs, not versions.** Verify the digest of the same released executable and
-   plugin bundle on both venues. Record which provider actually served each command; a
-   source-built fallback is a different case. Reuse the same fixture bytes, architecture
-   and immutable OCI base. Use independent scratch stores. Preserve non-secret runtime
-   inputs required by the supported backend, such as the local user identity and runtime
-   directory; do not copy credentials or reuse an ambient daemon for a clean test.
-2. **Measure the same stages.** Pair valid and invalid authoring, generated recipes,
-   configured metadata, and a deterministic host task. Compare exact outputs where stable;
-   if a generated CalVer or scratch path varies, name the exact field you normalize and
-   retain the raw evidence. Separately prove the built OCI manifest, config and layers,
-   engine start, live exec and logs, the applicable Charly check, and teardown. A configured
-   box inspection is not OCI inspection; a successful deploy registration is not a running
-   workload. One room's smoke result is not concurrent isolation or cleanup evidence.
-3. **Record where parity stops.** Label each paired stage matched, mismatched, blocked, or
-   untested; keep hardware-specific exclusions separate from runtime gaps. A plugin's
-   named Unix listener, an engine's management socket, a user's service bus, and a room's
-   private network are separate boundaries. Test the one the operation needs. A verified
-   patch on one venue or a successful unpack does not make the other venue pass. Use the
-   authorized compatible venue for the missing proof; do not widen permissions or bypass
-   a failed isolation or provider boundary to produce a matching result.
+1. **Match inputs, not versions.** For the HOP or Bubblewrap change being tested, use the
+   same source or verify the same released executable and provider digests. Record which
+   provider actually served the command; a source-built fallback is a different case. Reuse
+   the same fixture bytes and, for an OCI check, the same architecture and immutable input.
+   Use independent scratch stores and the backend's required non-secret runtime inputs.
+2. **Prove the affected behavior at its next real boundary.** For HOP, distinguish an
+   accepted envelope or notification from an authoritative read and a verified wake of the
+   intended session. For Bubblewrap, distinguish image validation or unpacking from a
+   private room that becomes ready, runs the changed behavior and tears down. When comparing
+   generated evidence, retain the raw output and name any clock-derived field normalized.
+   Test the affected stages and their negative controls, not unrelated engines or hardware.
+3. **Record where the proof stops.** On each venue label the in-scope check passed, failed,
+   blocked, or untested and name the first blocked operation. A plugin's named Unix
+   listener, a room's private network and a user's service bus are separate boundaries.
+   Evidence from one venue does not pass the other. Use an authorized compatible venue for
+   missing proof, not shared host networking, weaker isolation, or copied credentials.
 
 ## When it goes wrong
 
