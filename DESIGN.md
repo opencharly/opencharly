@@ -2538,7 +2538,7 @@ models:
 
 | ID | Requirement | Owner |
 |---|---|---|
-| D-DRV-1 | Every subsystem (`_subsystem`) takes its driver from the local document's `driver:` (`#Driver`): one word among that subsystem's rows of the driver table, defaulting to the subsystem row's `default` — one of its own drivers, so a subsystem has exactly one default. A driver is a row, never a plugin, kind, field or command of its own. | core |
+| D-DRV-1 | Every subsystem (`_subsystem`) takes its driver from the local document's `driver:` (`#Driver`): one word among that subsystem's rows of the driver table, defaulting to the subsystem row's `default` — one of its own drivers, so a subsystem has exactly one default. A driver is a row, never a plugin, kind, field or command of its own. Where admission or realization needs a driver, the realizing worker resolves the keeper's selection and carries that one row as internal `#SelectedDriver` input, before any effects. The authored node cannot supply or override it. Follow-up operations use the owned realized venue (D-DEP-5, D-VENUE-2), not a newly inferred driver. | core |
 | D-DRV-2 | No authored document names a driver. A box runs unchanged under every driver of its kind; a need its driver cannot grant is an unmet need (D-HW-3). | core |
 | D-DRV-3 | A driver row declares what it gives: the form it consumes (§14.2), the accesses its venue serves (§17.7), the capture scopes it supports (D-CAPTURE-4), the isolation and privilege it can grant (§9.1), and the lease mode each grant imposes (D-HW-8). The kind's methods read the row; a difference between two drivers is a row value, never a code branch outside the row. | core |
 

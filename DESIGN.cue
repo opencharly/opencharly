@@ -1445,12 +1445,17 @@ _streamMethodWord: [for w, r in _method if r.stream {w}] // D-PROTO-10
 #MigrateOutput:  {body!: #Opaque, change: [...#Text]} @owner(core) // S10
 #BuildInput:     {identity!: #Ref, start!: #ArtifactRef, ir!: [...#Action], form!: or(_formWord)} @owner(core)
 #BuildOutput:    {artifact!: #ArtifactRef} @owner(core)
-#RealizeInput:   {#NodeInput..., artifact?: #ArtifactRef, ir?: [...#Action], parent?: #VenueOutput} @owner(core)
+// D-DRV-1: the one driver row selected by the realizing keeper; not authored.
+#SelectedDriverAlt: {
+	for s, words in _subsystemDriver {(s): {(s)!: or(words)}}
+} @owner(core)
+#SelectedDriver: or([for _, a in #SelectedDriverAlt {a}])
+#RealizeInput:   {#NodeInput..., artifact?: #ArtifactRef, ir?: [...#Action], parent?: #VenueOutput, driver?: #SelectedDriver} @owner(core)
 #RealizeOutput:  {venue!: #VenueOutput} @owner(core)
 // M5: one method moves a deployment to a target state — running, stopped, or absent (destroyed).
 #TransitionInput: {#NodeInput..., to!: or(_targetStateWord)} @owner(core)
 // validate without effect, then make the admitted revision active
-#AdmitInput:    {#NodeInput..., ir?: [...#Action]} @owner(core)
+#AdmitInput:    {#NodeInput..., ir?: [...#Action], driver?: #SelectedDriver} @owner(core)
 #AdmitOutput:   {revision!: #Digest, diagnostic: [...#Diagnostic]} @owner(core)
 #ActivateInput: {identity!: #Ref, revision!: #Digest} @owner(core)
 #LogInput:      {#NodeInput..., follow: *false | bool} @owner(core)
