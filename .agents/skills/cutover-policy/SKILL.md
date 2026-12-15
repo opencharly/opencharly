@@ -75,7 +75,7 @@ or goes to the keeper. The rules below cover everything else, and the contract b
 | A migration entry | one idempotent step in the migration table (`/charly-build:migrate`) that carries old data into the new shape and preserves the user's own keys |
 | A load-time error | an old project gets a hard error naming the field and `charly migrate` |
 | The sweep | no live reference to a deleted name; the one survivor is migration help text that names the old form for a user |
-| Tests | fixtures for the old surface removed, fixtures for the new one added |
+| Tests | fixtures of the old surface removed, except the one the migration is proved against; fixtures for the new one added |
 
 **How work becomes a cutover — ask in this order**
 
@@ -124,9 +124,9 @@ yours.
 5. **Find why the cycle exists at all.** It usually exists for a TEST: repo A imports repo B
    only so one bed can render B's box — and B imports A because that is what its base is. Then
    the cycle is a property of the test, and DESIGN decides it: a reference cycle is invalid
-   (D-VAL-3), and the proof of namespaced references belongs to core's tests (D-VAL-2's proof
-   split names that namespaced half D-VAL-9), not to a consumer repo's bed. Delete the reverse
-   edge and its bed; the cycle is gone and the product keeps the proof it owns.
+   (D-VAL-3), and the proof of namespaced references belongs to the core repository's own
+   tests, which own that half of D-VAL-9, not to a consumer repo's bed. Delete the reverse edge
+   and its bed; the cycle is gone and the product keeps the proof it owns.
 
 **Done when:** one side's `box validate` is green with no branch refs in the shipped tree, and
 the ordered legs that follow cite its tag.
