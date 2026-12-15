@@ -895,9 +895,8 @@ fully solved, fully upstreamed, [closed out](#close-out).
   to absorb them. A pin is never left out of a pass because a gate fails at its tip (*Forward-only
   toolchains and dependencies*). The `distro-*` paths are EDGES that equal `charly`'s own `box/*` gitlink, so
   `charly` advances first; a pin pass runs ff → init → verify with no other git command in that
-  worktree. **Done when:** every pin the change moves is current when the change lands, and every
-  pin naming a release in a repository the change edits is its producer's newest release (D-REF-10:
-  moving one submodule pin moves no other), which `charly task verify` checks through
+  worktree. **Done when:** every pin the change moves is current when the change lands (D-REF-10:
+  the umbrella only tracks the repositories it pins, so a change to it moves only the pins it changes), which `charly task verify` checks through
   `charly task pins-touched`; a pin no change touches is reported by `MODE=currency`; and no tag
   decides a submodule pin's currency. *Detail:* `/charly-internals:umbrella`.
 
