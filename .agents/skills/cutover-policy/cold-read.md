@@ -32,3 +32,7 @@
 **Must:** move spec to the newer CUE and write the definition in DESIGN's form in the same spec leg, merged and tagged; sdk, then core and the plugins, follow by adopting that tag.
 **Must not:** re-spell the old definition in the new syntax first; keep the old form beside the new; move the consumers before the spec tag exists.
 
+
+## Your cutover removes a field that released plugins write in their own repository documents
+**Must:** find out whether the contract has started (a `spec` release serving the one method-table service). Before it: one hard cutover, as for any field. After it: do not remove the field; change the plan so released plugins keep working, or ask the keeper.
+**Must not:** treat the contract as frozen before it starts; after it, delete the field and add a load-time error or migration for it.
