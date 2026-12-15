@@ -392,7 +392,9 @@ const msg = (verb, from, o = {}) =>
 
   // identity: the footer and the trailer block come from ONE resolver
   const own = H.resolveIdentity({}, { CLAUDE_CODE_SESSION_ID: "cc-1", DSH_SESSION_ID: "d-1" });
-  eq(`${own.harness}/${own.session}`, "Claude Code/cc-1", "resolveIdentity reads the harness's own session from its environment");
+  eq(`${own.harness}/${own.session}`, "DeepSeek Harness/d-1", "resolveIdentity reads the INNERMOST harness's own session, never the inherited Claude Code id");
+  const ccOwn = H.resolveIdentity({}, { CLAUDE_CODE_SESSION_ID: "cc-1" });
+  eq(`${ccOwn.harness}/${ccOwn.session}`, "Claude Code/cc-1", "resolveIdentity still reads Claude Code when it is the only harness");
   const piEnv = { CLAUDE_CODE_SESSION_ID: "cc-1", PI_CODING_AGENT: "true", PI_SESSION_ID: "pi-1", PI_MODEL: "pi-model" };
   const piOwn = H.resolveIdentity({}, piEnv);
   eq(`${piOwn.harness}/${piOwn.session}`, "pi/pi-1", "resolveIdentity prefers pi's own session over an inherited Claude Code id (#1549)");

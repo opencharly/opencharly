@@ -449,8 +449,10 @@ _reserved: strings.Join(list.Concat([_kindWord, _deploymentKindWord]), "|")
 // A variant is one package of the family (D-CANDY-6). The variant keyed by the packaging `name`
 // is the package of that name; every other variant `<v>` is the package `<name>-<v>`. `plugin`
 // names the plugins the variant ships; `depend` names plugins it ships none of but whose packages
-// it needs (a plugin compiled into core). The variant's packages are `depend` of its format, plus
-// the union of the `package:` of every plugin either list names: never a transcribed list.
+// it needs (a plugin compiled into core). Both name a plugin by its WORD, never by its
+// `plugin-<word>` file, which the packaging derives from the word (D-PLUG-1). The variant's
+// packages are `depend` of its format, plus the union of the `package:` of every plugin either
+// list names: never a transcribed list.
 #PackagingVariant: {
 	plugin?: #NameSet
 	depend?: #NameSet

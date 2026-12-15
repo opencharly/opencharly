@@ -282,7 +282,10 @@ list allows it.
   every changed surface, quote the governing `| D-<AREA>-<n> |` row and judge the diff against its
   sentence; the body's map is a claim to verify against the design, never evidence, and an id or
   quoted sentence absent from the design BLOCKS. The design is never edited inside an
-  implementing change: a plan that cannot conform goes to the keeper. **Any change to `DESIGN.md`, `DESIGN.cue` or
+  implementing change: a plan that cannot conform goes to the keeper. **A pull request carries either a
+  design change or code, never both** — a diff that edits `DESIGN.md`, `DESIGN.cue` or `design/` beside any
+  other path is refused, because code judged against a local, unmerged design is code that was never
+  checked against DESIGN on `main`. **Any change to `DESIGN.md`, `DESIGN.cue` or
   `design/` requires a keeper sign-off** (a PR comment from an account in the keeper set) and the
   design-check output on the final tree. The reason is whose loss it is: the keeper answers for the
   design, so the signature is the keeper's — and the validator still judges the change, so whoever
