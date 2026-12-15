@@ -358,13 +358,13 @@ if [[ -s "$work/own" ]]; then cat "$work/own"; fail=1; fi
 # examples use: org, core, spec, sdk and a plugin's word.
 d_owner() { python3 "$root/scripts/design-owner-check.py" "$1" "$work/owners"; }
 d_owner "$schema" > "$work/defown" || true
-# the leg's own arms: five fixture mutations, each must fail for its reason
+# the leg's own arms: six fixture mutations, each must fail for its reason
 if ! python3 "$root/scripts/design-owner-check.py" --self-test > "$work/dselftest" 2>&1; then
 	cat "$work/dselftest"
 	echo "FAIL design-owner self-test: the leg's own self-test did not pass"
 	echo "self-test-failed" >> "$work/defown"
 fi
-grep -c 'fails as designed' "$work/dselftest" | grep -qx 5 || { cat "$work/dselftest"; echo "FAIL design-owner self-test: expected 5 arms, ran $(grep -c 'fails as designed' "$work/dselftest")"; echo "self-test-count" >> "$work/defown"; }
+grep -c 'fails as designed' "$work/dselftest" | grep -qx 6 || { cat "$work/dselftest"; echo "FAIL design-owner self-test: expected 6 arms, ran $(grep -c 'fails as designed' "$work/dselftest")"; echo "self-test-count" >> "$work/defown"; }
 if [[ -s "$work/defown" ]]; then cat "$work/defown"; fail=1; fi
 
 # ── 5 words ─────────────────────────────────────────────────────────────────────

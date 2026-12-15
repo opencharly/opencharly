@@ -103,10 +103,11 @@ def check(text, owners):
         owner = found.get(name)
         if source is not None:
             src = found.get(source)
-            if owner is not None and owner != src:
-                bad.append(f'DESIGN.cue:{ln}: {name} is derived from {source} ({src}) but is owned {owner}')
-            elif src is None:
+            if owner is not None:
+                bad.append(f'DESIGN.cue:{ln}: {name} is derived from {source} and must state no owner, but states {owner} (D-REPO-4)')
+            if src is None:
                 bad.append(f'DESIGN.cue:{ln}: {name} is derived from {source}, which states no owner')
+                bad.append(f'DESIGN.cue:{ln}: {name} is derived from {source} ({src}) but is owned {owner}')
             continue
         if owner is None:
             bad.append(f'DESIGN.cue:{ln}: {name} names no owner; add @owner(<org|core|spec|sdk|a plugin word>) (D-REPO-4)')
@@ -134,6 +135,7 @@ def self_test():
         'a derived list disagreeing with its source': (FIXTURE.replace('_vWord: [for w, _ in _v {w}]', '_vWord: [for w, _ in _v {w}] @owner(spec)'), 'is derived from', None),
         'a definition stating its owner twice': (FIXTURE.replace('_v: {a: {}} @vocab(core)', '_v: {a: {}} @vocab(core) @owner(core)'), 'states its owner twice', None),
         'a _# definition with no owner': (FIXTURE.replace('_#Internal: {a: {}} @owner(core)', '_#Internal: {a: {}}'), 'names no owner', None),
+        'a derived list that states an owner': (FIXTURE.replace('_vWord: [for w, _ in _v {w}]', '_vWord: [for w, _ in _v {w}] @owner(core)'), 'must state no owner', None),
     }
     ok = True
     base = check(FIXTURE, OWNERS_FIXTURE)

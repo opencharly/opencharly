@@ -52,13 +52,13 @@ import (
 #Label:       =~"^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$" @owner(spec) // an external system's DNS label
 #Text:        string & !="" @owner(spec)
 #Count:       int & >0 @owner(spec)
-#Line:        int & >=1 @owner(spec)
-#Fraction:    number & >=0 & <=1 @owner(spec)
+#Line:        int & >=1 @owner(core)
+#Fraction:    number & >=0 & <=1 @owner(core)
 #Port:        int & >0 & <65536 @owner(port)
 _hostPattern: "[a-z0-9]([a-z0-9.-]*[a-z0-9])?" @owner(spec)
 #Hostname:    =~"^\(_hostPattern)$" @owner(spec)
-#Address:     =~"^\(_hostPattern):[0-9]+$" @owner(spec)
-#ImageRegistry: =~"^\(_hostPattern)(:[0-9]+)?(/[a-z0-9._-]+)*$" @owner(spec) // D-CANDY-10: a registry host, its port, and an optional namespace path
+#Address:     =~"^\(_hostPattern):[0-9]+$" @owner(core)
+#ImageRegistry: =~"^\(_hostPattern)(:[0-9]+)?(/[a-z0-9._-]+)*$" @owner(doc) // D-CANDY-10: a registry host, its port, and an optional namespace path
 #Url:         =~"^[a-z][a-z0-9+.-]*://[^ ]+$" @owner(spec)
 // D-REF-3: one repository form everywhere: `owner/name` on GitHub, `host/owner/name` on any other
 // host, so a GitHub repository has exactly one spelling.
@@ -66,32 +66,32 @@ _hostPattern: "[a-z0-9]([a-z0-9.-]*[a-z0-9])?" @owner(spec)
 #Module:      =~"^[a-z0-9.-]+(/[A-Za-z0-9_.-]+)+$" @owner(spec)
 #Release:     =~"^v[0-9]{4}\\.[0-9]{3}\\.[0-9]{4}$" @owner(spec)
 #Digest:      =~"^sha256:[0-9a-f]{64}$" @owner(spec)
-#Base64:      =~"^[A-Za-z0-9+/]*={0,2}$" @owner(spec) // binary data on the JSON wire
+#Base64:      =~"^[A-Za-z0-9+/]*={0,2}$" @owner(core) // binary data on the JSON wire
 #Sha256:      =~"^[0-9a-f]{64}$" @owner(spec)
-#ImageRef:    =~"^[a-z0-9.-]+(:[0-9]+)?/[a-z0-9._/-]+(:[A-Za-z0-9._-]+)?(@sha256:[0-9a-f]{64})?$" @owner(spec)
-#ImageTag:    =~"^[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}$" @owner(spec)
-#RuleId:      =~"^D-[A-Z]+-[0-9]+$" @owner(spec)
+#ImageRef:    =~"^[a-z0-9.-]+(:[0-9]+)?/[a-z0-9._/-]+(:[A-Za-z0-9._-]+)?(@sha256:[0-9a-f]{64})?$" @owner(source)
+#ImageTag:    =~"^[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}$" @owner(box)
+#RuleId:      =~"^D-[A-Z]+-[0-9]+$" @owner(core)
 #Size:        =~"^[0-9]+(Ki|Mi|Gi|Ti)$" @owner(spec)
 #Duration:    =~"^[0-9]+(ms|s|m|h)$" @owner(spec)
-#Timestamp:   =~"^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?Z$" @owner(spec)
-#Cron:        =~"^(\\S+\\s+){4}\\S+$" @owner(spec)
-#EnvName:     =~"^[A-Za-z_][A-Za-z0-9_]*$" @owner(spec)
-#HeaderName:  =~"^[A-Za-z0-9-]+$" @owner(spec)
-#FileMode:    =~"^0[0-7]{3}$" @owner(spec)
+#Timestamp:   =~"^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?Z$" @owner(audit)
+#Cron:        =~"^(\\S+\\s+){4}\\S+$" @owner(agent)
+#EnvName:     =~"^[A-Za-z_][A-Za-z0-9_]*$" @owner(env)
+#HeaderName:  =~"^[A-Za-z0-9-]+$" @owner(http)
+#FileMode:    =~"^0[0-7]{3}$" @owner(candy)
 #AbsPath:     =~"^/[^$]*$" @owner(spec) // D-SCH-7: a literal absolute path, no variables
 // D-SCH-7: a guest path — where a mount lands in the box — is a literal absolute path, or relative to
 // the home of the box's user (`~/`), which its `os` decides (`base_user`).
 #GuestPath:   =~"^(/|~/)[^$]*$" @owner(spec)
 // D-STORE-13: a host path is a literal absolute path, or relative to a root token or to `~/`.
 #HostPath:    =~"^(/|~/|\\$(CHARLY_(CONFIG|DATA|STATE|CACHE)_HOME|CHARLY_RUNTIME_DIR|XDG_(CONFIG|DATA|STATE|CACHE)_HOME|XDG_RUNTIME_DIR)(/|$))[^$]*$" @owner(core)
-#RelPath:     =~"^[^/$~][^$]*$" & !~"(^|/)\\.\\.(/|$)" @owner(spec) // a path under a root, never escaping it
+#RelPath:     =~"^[^/$~][^$]*$" & !~"(^|/)\\.\\.(/|$)" @owner(core) // a path under a root, never escaping it
 #ScalarAlt: {text: string, num: number, flag: bool} @owner(spec)
 #Scalar:    or([for _, a in #ScalarAlt {a}]) @owner(spec)
-#InitNeutral: string & !~"%[a-zA-Z(]" @owner(spec) // D-CANDY-3
+#InitNeutral: string & !~"%[a-zA-Z(]" @owner(init) // D-CANDY-3
 // A package is an OS package name, or `<manager>:<locator>` for a non-OS manager (§3.1); the
 // locator is whatever that manager installs from (a name, or a URL).
-#OsPackage:      =~"^[^: ]+$" @owner(spec)
-#ManagerLocator: =~"^(\(strings.Join(_managerWord, "|"))):[^ ]+$" @owner(spec)
+#OsPackage:      =~"^[^: ]+$" @owner(os)
+#ManagerLocator: =~"^(\(strings.Join(_managerWord, "|"))):[^ ]+$" @owner(candy)
 #PackageAlt: {os: #OsPackage, locator: #ManagerLocator} @owner(candy)
 #Package:    or([for _, a in #PackageAlt {a}]) @owner(candy)
 
@@ -100,7 +100,7 @@ _hostPattern: "[a-z0-9]([a-z0-9.-]*[a-z0-9])?" @owner(spec)
 #RefSet:     [...or([for _, a in #RefItemAlt {a}])] & list.UniqueItems() @owner(spec) // D-REF-3: a pin may be authored as the manifest string
 #NameSet: [...#Name] & list.UniqueItems() @owner(spec)
 #TextSet: [...#Text] & list.UniqueItems() @owner(spec)
-#RepoSet: [...#Repo] & list.UniqueItems() @owner(spec)
+#RepoSet: [...#Repo] & list.UniqueItems() @owner(doc)
 
 // The one open value: a field whose schema another system or plugin owns (S10, D-PAT-1).
 #Opaque: {...} @owner(org)
@@ -181,7 +181,7 @@ _manager: {
 } @vocab(registry)
 _managerWord: [for w, _ in _manager {w}]
 _buildManagerWord: [for w, r in _manager if r.time == "build" {w}]
-#BuildManager: or(_buildManagerWord) @owner(core)
+#BuildManager: or(_buildManagerWord) @owner(box)
 _packageManager: {dnf: {}, apt: {}, pacman: {}, zypper: {}} @vocab(registry)
 _packageManagerWord: [for w, _ in _packageManager {w}]
 _serviceFormat: {systemd: {}, supervisord: {}} @vocab(init)
@@ -312,13 +312,13 @@ _subsystemDefault: {for k, r in _subsystem {(k): r.default & or(_subsystemDriver
 	candy: #Candy
 	#KindAlt...
 } @owner(core)
-#Node: or([for _, a in #NodeAlt {a}]) @owner(core)
+#Node: or([for _, a in #NodeAlt {a}]) @owner(doc)
 
 // D-VERB-7: each verb arm declares the phases it can observe, and the first is a check's phase
 // unless the check writes another. Every fact verb observes the built artifact as well as a
 // deployment, because the artifact's instance starts the init and services it declares; only a
 // protocol verb is pinned to a deployment, its endpoint existing nowhere before realize.
-#ArtifactPhase:   {phase: *"artifact" | or(_phaseWord)} @owner(core) // D-VERB-7
+#ArtifactPhase:   {phase: *"artifact" | or(_phaseWord)} @owner(spec) // D-VERB-7
 #DeploymentPhase: {phase: *"deployment" | "ready"} @owner(core) // D-VERB-7
 // M7 — every check verb and its input (§23), in the fact-verb and protocol-verb tables. A fact verb observes the state
 // of the system its venue reaches; a protocol verb speaks one generic protocol to an endpoint.
@@ -358,7 +358,7 @@ _reserved: strings.Join(list.Concat([_kindWord, _deploymentKindWord]), "|") @own
 
 // D-SCH-6: node names never collide with kind words, directives or body field names (S8).
 #TopName:        #Name & !~"^(\(strings.Join(_directiveWord, "|"))|\(_reserved))$" & !~"^check-" @owner(spec) // D-CHK-2: `check-` is the reserved prefix of a check instance (D-NAME-2)
-#InnerCandyName: #Name & !~"^(\(strings.Join(_candyField, "|"))|\(_reserved))$" @owner(core)
+#InnerCandyName: #Name & !~"^(\(strings.Join(_candyField, "|"))|\(_reserved))$" @owner(candy)
 #InnerNodeName:  #Name & !~"^(\(strings.Join(_deployField, "|"))|\(_reserved))$" @owner(core)
 // A namespace is a named scope (§2) and the first segment of a namespaced reference (D-REF-1).
 // D-KIND-4: a namespace is never a kind word or a directive, so a plugin's kind cannot shadow a
@@ -381,7 +381,7 @@ _reserved: strings.Join(list.Concat([_kindWord, _deploymentKindWord]), "|") @own
 	section?:         {[#Name]: #Opaque}          // S10: each plugin's own section, under its own schema
 	port_range:       *_defaultPortRange | #PortRange // where derived and `auto` ports are leased from; the schema default is the last step of D-DEF-3 (§17.1, D-PUB-3)
 	[#TopName]: #Node
-} @owner(core)
+} @owner(doc)
 
 // D-REF-3: a released repository pinned by release and digest, or a local path. An `import:`
 // value and a pin write the manifest string (`@github.com/<owner>/<name>:<tag>`), parsed by core
@@ -393,12 +393,12 @@ _reserved: strings.Join(list.Concat([_kindWord, _deploymentKindWord]), "|") @own
 // or as a path — one authored surface per import.
 #ForeignRepo: =~"^[a-z0-9-]+\\.[a-z0-9.-]+/[A-Za-z0-9-]+/[A-Za-z0-9_.-]+$" & !~"^github\\.com/" @owner(core)
 #ForeignImportRef: {repo!: #ForeignRepo, #PinFields...} @owner(core)
-#ImportRef: or([#AuthoredRepositoryRef, #ForeignImportRef, {path!: #Text}]) @owner(core)
+#ImportRef: or([#AuthoredRepositoryRef, #ForeignImportRef, {path!: #Text}]) @owner(doc)
 // D-PLUG-4: a `plugin:` entry names its repository and release; its digest is optional (D-REF-3).
 // Its key is the plugin's word, the repository's name after `plugin-` (D-PLUG-1), so one plugin
 // has one key in every document.
 #PluginRef: {repo!: #Repo, release!: #Release, digest?: #Digest} @owner(core)
-#PluginSet: {[#Name]~(K, _): #PluginRef & {repo: =~"(^|/)plugin-\(K)$"}} @owner(core) // D-PLUG-4
+#PluginSet: {[#Name]~(K, _): #PluginRef & {repo: =~"(^|/)plugin-\(K)$"}} @owner(doc) // D-PLUG-4
 
 
 // ════ M1 — content: what a candy installs; an `os_override` overrides the same shape ════
@@ -406,7 +406,7 @@ _reserved: strings.Join(list.Concat([_kindWord, _deploymentKindWord]), "|") @own
 // D-IR-5: a manager's attributes are that config, never fields of the package entry itself.
 // A package is named, once: a bare name for an OS package or a manager package, or a mapping for
 // a manager package that carries its manager's config (D-IR-6). The set is a block list of names.
-#PackageEntryAlt: {name: #Package, managed: #ManagedPackage} @owner(spec)
+#PackageEntryAlt: {name: #Package, managed: #ManagedPackage} @owner(candy)
 #PackageSet: [...or([for _, a in #PackageEntryAlt {a}])] & list.UniqueItems() @owner(candy) // D-CANDY-2: names, never a map
 #ManagedPackage: {name!: #ManagerLocator, #ManagerPackage...} @owner(candy)
 #ManagerPackage: {config?: #Opaque} @owner(candy) // S10: the owning manager plugin's config
@@ -445,7 +445,7 @@ _reserved: strings.Join(list.Concat([_kindWord, _deploymentKindWord]), "|") @own
 	format!:  [...or(_packageFormatWord)] & list.UniqueItems()
 	depend?:  {[or(_packageFormatWord)]: #NameSet} // what core itself needs, per package format
 	variant?: {[#Name]: #PackagingVariant}         // D-CANDY-6
-} @owner(candy)
+} @owner(release-package)
 // A variant is one package of the family (D-CANDY-6). The variant keyed by the packaging `name`
 // is the package of that name; every other variant `<v>` is the package `<name>-<v>`. `plugin`
 // names the plugins the variant ships; `depend` names plugins it ships none of but whose packages
@@ -454,7 +454,7 @@ _reserved: strings.Join(list.Concat([_kindWord, _deploymentKindWord]), "|") @own
 #PackagingVariant: {
 	plugin?: #NameSet
 	depend?: #NameSet
-} @owner(candy)
+} @owner(release-package)
 
 // Box build settings: declared only on a box.
 #BoxFields: {
@@ -488,7 +488,7 @@ _reserved: strings.Join(list.Concat([_kindWord, _deploymentKindWord]), "|") @own
 } @owner(volume)
 #Export: {path!: #AbsPath, mode?: #FileMode} @owner(candy)
 // D-CANDY-12: the command a host alias runs inside the deployment; absent, the alias's own name.
-#Alias: {command?: #Name} @owner(alias)
+#Alias: {command?: #Name} @owner(candy)
 // A pinned download: a disk source, an iso source, a downloaded or extracted file.
 #Download: {url!: #Url, sha256!: #Sha256} @owner(candy)
 
@@ -528,14 +528,14 @@ _reserved: strings.Join(list.Concat([_kindWord, _deploymentKindWord]), "|") @own
 	use?:     _ // what a `use:` entry carries: its need entry's fields, and a `default` where the type has a value
 	lease:    *false | bool
 	ref?:     [...string]
-} @owner(core)
+} @owner(spec)
 // What a `use:` entry on a secret carries: where the value comes from on the host, where it lands in the
 // venue, and whether its absence is allowed. A `credential:` verb is this entry, authored.
 #SecretUse: {
 	src?:      #HostPath // the host file the value is read from (D-STORE-13)
 	dst?:      #AbsPath // where the value lands in the venue
 	optional?: bool     // a missing source does not fail the deployment
-} @owner(spec)
+} @owner(secret)
 // D-CAP-7: a type says what a node is given, never where it runs; nesting is tree position (D-NEST-7).
 _capability: [#Word]: #CapabilityRow
 _capability: {
@@ -559,7 +559,7 @@ _capabilityWord: [for w, _ in _capability {w}]
 _leasableWord: [for w, r in _capability if r.lease {w}]
 // D-CAP-1: a capability's strength is the key it is written under — `need:` MUST be set, `use:` CAN
 // be set — never a field of the entry. Only a `use:` entry carries a `default`.
-#LeaseFields: {exclusive: *false | bool} @owner(core) // D-HW-8
+#LeaseFields: {exclusive: *false | bool} @owner(spec) // D-HW-8
 #Need: {for t, c in _capability if c.need != _|_ {
 	(t)?: {[c.key]: {c.need..., if c.lease {#LeaseFields...}}}
 }} @owner(spec)
@@ -567,22 +567,22 @@ _leasableWord: [for w, r in _capability if r.lease {w}]
 	(t)?: {[c.key]: {c.use..., if c.lease {#LeaseFields...}}}
 }} @owner(spec)
 #Provide: {for t, c in _capability if c.provide != _|_ {(t)?: {[c.key]: c.provide}}} @owner(spec)
-#EnvProvide: {value!: #InitNeutral} @owner(spec) // D-CANDY-3
+#EnvProvide: {value!: #InitNeutral} @owner(env) // D-CANDY-3
 // A parameter: a value a node takes from whoever references it. A candy's is a bounded choice,
 // never a substitution (D-SCH-7); a pipeline's is any text.
 #ParameterNeed:    {description?: #Text, one_of?: #TextSet} @owner(spec)
 #ParameterUse:     {#ParameterNeed..., default?: #Text} @owner(spec)
 #ParameterProvide: {value!: #Text} @owner(spec)
-#EnvUse:           {default?: #InitNeutral} @owner(spec)
+#EnvUse:           {default?: #InitNeutral} @owner(env)
 // D-SCH-7: a candy's parameter is a bounded choice, so its entry carries `one_of`.
-#CandyParameterNeed: {#ParameterNeed..., one_of!: #TextSet} @owner(spec)
-#CandyParameterUse:  {#ParameterUse..., one_of!: #TextSet} @owner(spec)
-#CandyNeed: {#Need..., parameter?: {[#Name]: #CandyParameterNeed}} @owner(spec) // D-SCH-7
-#CandyUse:  {#Use..., parameter?: {[#Name]: #CandyParameterUse}} @owner(spec) // D-SCH-7
-#EndpointNeed: {protocol!: or(_protocolWord)} @owner(spec)
+#CandyParameterNeed: {#ParameterNeed..., one_of!: #TextSet} @owner(candy)
+#CandyParameterUse:  {#ParameterUse..., one_of!: #TextSet} @owner(candy)
+#CandyNeed: {#Need..., parameter?: {[#Name]: #CandyParameterNeed}} @owner(candy) // D-SCH-7
+#CandyUse:  {#Use..., parameter?: {[#Name]: #CandyParameterUse}} @owner(candy) // D-SCH-7
+#EndpointNeed: {protocol!: or(_protocolWord)} @owner(endpoint)
 #CountNeed: {count!: #Count} @owner(spec)
 #SizeNeed: {size!: #Size} @owner(spec)
-#GpuNeed: {memory?: #Size} @owner(spec) // D-HW-11: the device memory a deployment needs on the card
+#GpuNeed: {memory?: #Size} @owner(gpu) // D-HW-11: the device memory a deployment needs on the card
 // An endpoint the content serves: its port and transport, and the protocol, path and host name it
 // is reached by. The five together are its address, and endpoints may share a port (D-CAP-8). A
 // deployment publishes endpoints by name, one publication per shared port (D-VAL-13).
@@ -606,11 +606,11 @@ _leasableWord: [for w, r in _capability if r.lease {w}]
 	le:       {le!: number}
 	gt:       {gt!: number}
 	ge:       {ge!: number}
-} @owner(spec)
+} @owner(core)
 #Matcher: or([for _, a in #MatcherAlt {a}]) @owner(core)
 #AddressAlt:    {one: #Matcher, list: [...#Matcher]} @owner(core)
-#AddressChecks: or([for _, a in #AddressAlt {a}]) @owner(core) // one comparison or a list of required addresses
-#JsonMatch: {path!: #Text, match?: #Matcher} @owner(core) // no `match`: the path exists
+#AddressChecks: or([for _, a in #AddressAlt {a}]) @owner(spec) // one comparison or a list of required addresses
+#JsonMatch: {path!: #Text, match?: #Matcher} @owner(spec) // no `match`: the path exists
 
 #StepFields: {
 	id?:     #Name
@@ -632,7 +632,7 @@ _leasableWord: [for w, r in _capability if r.lease {w}]
 #CheckOnAlt: {
 	host: {host!: {}}
 	node: {node!: #Ref @ref(box, pod, vm, local, kubernetes)}
-} @owner(check)
+} @owner(core)
 #CheckOn: or([for _, a in #CheckOnAlt {a}]) @owner(core)
 // A check step without its verb: the loader unifies it with the one verb arm the step names.
 #CheckFields: {
@@ -650,13 +650,13 @@ _leasableWord: [for w, r in _capability if r.lease {w}]
 #GuardAlt: {
 	creates: {creates!: #AbsPath}
 	unless:  {unless!: #Text}
-} @owner(spec)
+} @owner(core)
 #Guard: or([for _, a in #GuardAlt {a}]) @owner(core)
 // A run step does one thing: it runs a command, or it renders a document. Exactly one, never both.
 #RunFields: {guard!: #Guard, background?: bool, #StepFields...} @owner(core)
 // D-VERB-5: a run step either runs a command or renders a document, and the arms below enumerate the
 // choice so it is enforced rather than described.
-#RunCommand: {run!: #Text, command!: #Text, #RunFields...} @owner(spec)
+#RunCommand: {run!: #Text, command!: #Text, #RunFields...} @owner(core)
 #RunRender:  {run!: #Text, render!: #Render, #RunFields...} @owner(core)
 // The document a run step renders: the schema it is checked against, the value the schema shapes, and
 // where it is written. `config` is S10's open struct because the value map is the schema's, not ours.
@@ -678,8 +678,8 @@ _leasableWord: [for w, r in _capability if r.lease {w}]
 // A per-call model override: the harness node carries the default, a step may narrow it for one call.
 // What a run may reuse: the directory it keeps, the key that identifies a result, and the field of the
 // reply the key is read from.
-#AgentCache: {path!: #HostPath, key!: #Text, field?: #Text} @owner(core) // D-STORE-13: a host directory
-#Llm: {base_url?: #Text, model?: #Text, timeout?: #Duration, request?: #Opaque} @owner(core) // S10: the request body is the model server's shape
+#AgentCache: {path!: #HostPath, key!: #Text, field?: #Text} @owner(agent) // D-STORE-13: a host directory
+#Llm: {base_url?: #Text, model?: #Text, timeout?: #Duration, request?: #Opaque} @owner(agent) // S10: the request body is the model server's shape
 // the media types a harness is shown; the external identifier is the row's native (D-NAME-3)
 _imageType: [#Word]: #NativeRow
 _imageType: {png: {native: "image/png"}, jpeg: {native: "image/jpeg"}, webp: {native: "image/webp"}, gif: {native: "image/gif"}} @vocab(core)
@@ -701,10 +701,10 @@ _imageTypeWord: [for w, _ in _imageType {w}]
 	checkout?: [...#Repo] // the repositories placed before the run
 	redo?:     #Redo      // what to do when the step fails: re-run it, and when to escalate
 	#StepFields...
-} @owner(core)
+} @owner(agent)
 // The redo policy a harness step may carry: which outcomes trigger a re-run, how many times, and after
 // how many failures the run escalates instead of repeating itself.
-#Redo: {on_fail?: [...#Name], max?: #Count, escalate_after?: #Count} @owner(core)
+#Redo: {on_fail?: [...#Name], max?: #Count, escalate_after?: #Count} @owner(agent)
 
 // D-VERB-5, D-VERB-1: one step alternative per intent (`_intent`): `run` carries its `command` and
 // `guard`; a check carries exactly one verb; the harness intents carry no verb. The loader selects
@@ -715,7 +715,7 @@ _imageTypeWord: [for w, _ in _imageType {w}]
 	harness_check: {harness_check!: #Text, #HarnessStepFields..., #DeploymentPhase...}
 	harness_run:   {harness_run!: #Text, #HarnessStepFields...}
 } @owner(core)
-#Step: or([for _, a in #StepAlt {a}]) @owner(core)
+#Step: or([for _, a in #StepAlt {a}]) @owner(candy)
 
 // ── the OCI label contract (§16.6) ────────────────────────────────────────────
 // D-CANDY-8: an artifact carries one label per concern: each field below is the label
@@ -728,7 +728,7 @@ _imageTypeWord: [for w, _ in _imageType {w}]
 } @owner(spec)
 #LabelStep: or([for _, a in #LabelStepAlt {a}]) @owner(spec)
 // The declared mount points the artifact carries, read from labels alone (D-CANDY-4).
-#LabelMount: {name!: #Name, path!: #GuestPath, lease?: or(_leaseModeWord), writable?: bool} @owner(candy)
+#LabelMount: {name!: #Name, path!: #GuestPath, lease?: or(_leaseModeWord), writable?: bool} @owner(spec)
 #Labels: {
 	box!:     #Ref            // the box's identity (D-NEST-4)
 	release?: #Release        // the release of the project it was built from, when it has one
@@ -747,7 +747,7 @@ _imageTypeWord: [for w, _ in _imageType {w}]
 	check:         {#StepAlt.check..., #DeploymentPhase...}
 	harness_check: #StepAlt.harness_check
 	harness_run:   #StepAlt.harness_run
-} @owner(check)
+} @owner(spec)
 #DeploymentStep: or([for _, a in #DeploymentStepAlt {a}]) @owner(spec)
 
 // The verb inputs (S1), one definition per verb, named #<Verb>Check; an operation table is
@@ -755,21 +755,21 @@ _imageTypeWord: [for w, _ in _imageType {w}]
 // `present` (exists and is active: installed, running, mounted, resolvable, up, listening), and a
 // matcher per attribute it observes (D-ROLE-5).
 #PresenceFields: {present: *true | bool} @owner(core)
-#FileCheck:        {path!: #AbsPath, #PresenceFields..., content?: #Matcher, mode?: #FileMode, owner?: #Name, group_of?: #Name, sha256?: #Matcher, size?: #Matcher, link_target?: #Matcher, filetype?: or(_fileTypeWord)} @owner(spec)
-#PackageCheck: {name!: #Package, #PresenceFields..., version?: #Matcher, package_map?: {[#Name]: #Package}, revision?: #Matcher, hash?: #Matcher} @owner(spec) // an OS or a manager package
+#FileCheck:        {path!: #AbsPath, #PresenceFields..., content?: #Matcher, mode?: #FileMode, owner?: #Name, group_of?: #Name, sha256?: #Matcher, size?: #Matcher, link_target?: #Matcher, filetype?: or(_fileTypeWord)} @owner(candy)
+#PackageCheck: {name!: #Package, #PresenceFields..., version?: #Matcher, package_map?: {[#Name]: #Package}, revision?: #Matcher, hash?: #Matcher} @owner(candy) // an OS or a manager package
 // `revision` and `hash` are a MANAGER package's own identity: a helm release's revision and the digest of
 // the values it was rendered from. An OS package names neither.
 // `package_map` is the per-OS name override the check resolves BEFORE reading the package, so one
 // authored check spans operating systems whose package names differ (`openssh` here, `openssh-server` there).
-#ServiceCheck:     {name!: #Name, #PresenceFields..., enabled?: bool, scope?: *"system" | or(_scopeWord), none_failed?: bool, ignore?: #NameSet} @owner(spec)
-#ProcessCheck:     {name!: #Text, #PresenceFields...} @owner(spec)
-#PortCheck:        {port!: #Port, host?: #Hostname, #PresenceFields..., reachable?: bool} @owner(spec)
-#UserCheck:        {name!: #Name, #PresenceFields..., uid?: #Count, gid?: #Count, group?: #NameSet, not_group?: #NameSet, home?: #AbsPath, shell?: #AbsPath, linger?: bool} @owner(spec)
-#GroupCheck:       {name!: #Name, #PresenceFields..., gid?: #Count, user?: #NameSet} @owner(spec)
-#MountCheck:       {path!: #AbsPath, #PresenceFields..., fstype?: #Matcher, writable?: bool, opt?: #TextSet, source?: #Text} @owner(spec)
-#KernelParamCheck: {name!: #Text, #PresenceFields..., value?: #Matcher} @owner(spec)
-#DnsCheck:         {name!: #Hostname, #PresenceFields..., address?: #AddressChecks, server?: #Text} @owner(spec)
-#InterfaceCheck:   {name!: #Name, #PresenceFields..., address?: #AddressChecks, mtu?: #Matcher} @owner(spec)
+#ServiceCheck:     {name!: #Name, #PresenceFields..., enabled?: bool, scope?: *"system" | or(_scopeWord), none_failed?: bool, ignore?: #NameSet} @owner(service)
+#ProcessCheck:     {name!: #Text, #PresenceFields...} @owner(core)
+#PortCheck:        {port!: #Port, host?: #Hostname, #PresenceFields..., reachable?: bool} @owner(port)
+#UserCheck:        {name!: #Name, #PresenceFields..., uid?: #Count, gid?: #Count, group?: #NameSet, not_group?: #NameSet, home?: #AbsPath, shell?: #AbsPath, linger?: bool} @owner(user)
+#GroupCheck:       {name!: #Name, #PresenceFields..., gid?: #Count, user?: #NameSet} @owner(group)
+#MountCheck:       {path!: #AbsPath, #PresenceFields..., fstype?: #Matcher, writable?: bool, opt?: #TextSet, source?: #Text} @owner(volume)
+#KernelParamCheck: {name!: #Text, #PresenceFields..., value?: #Matcher} @owner(core)
+#DnsCheck:         {name!: #Hostname, #PresenceFields..., address?: #AddressChecks, server?: #Text} @owner(core)
+#InterfaceCheck:   {name!: #Name, #PresenceFields..., address?: #AddressChecks, mtu?: #Matcher} @owner(core)
 // D-VERB-8: an http check reaches a URL, or a provided endpoint by its name: the endpoint form takes
 // its scheme, host, port and path from that endpoint where the check runs, never from the author.
 #HttpRequestFields: {
@@ -781,12 +781,12 @@ _imageTypeWord: [for w, _ in _imageType {w}]
 	allow_insecure?: bool
 	follow_redirect?: bool
 	ca_file?:       #AbsPath
-} @owner(http)
+} @owner(spec)
 #HttpCheckAlt: {
 	url:      {url!: #Url, #HttpRequestFields...}
 	endpoint: {endpoint!: #Name, #HttpRequestFields...}
 } @owner(spec)
-#HttpCheck: or([for _, a in #HttpCheckAlt {a}]) @owner(spec)
+#HttpCheck: or([for _, a in #HttpCheckAlt {a}]) @owner(core)
 
 // D-VERB-4: one operation key per multi-operation verb; a wait is the `retry` modifier.
 // D-VERB-4: the cluster check's operations are observations. A wait is the `retry` modifier and a
@@ -797,12 +797,12 @@ _imageTypeWord: [for w, _ in _imageType {w}]
 	pod:      {pod!: #KubeCheckPod}
 	resource: {resource!: #KubeCheckResource}
 	raw:      {raw!: #KubeCheckRaw}
-} @owner(core)
-#KubeCheck: or([for _, a in #KubeCheckAlt {a}]) @owner(spec)
-#KubeCheckNode:     {count?: #Count} @owner(spec)
-#KubeCheckResource: {kind!: #Text, name!: #Text, namespace?: #Label, ready: *true | bool, value?: #Matcher} @owner(spec)
-#KubeCheckRaw:      {path!: #Text, value?: #Matcher} @owner(spec)
-#KubeCheckPod:      {namespace?: #Label} @owner(spec)
+} @owner(kubernetes)
+#KubeCheck: or([for _, a in #KubeCheckAlt {a}]) @owner(kubernetes)
+#KubeCheckNode:     {count?: #Count} @owner(kubernetes)
+#KubeCheckResource: {kind!: #Text, name!: #Text, namespace?: #Label, ready: *true | bool, value?: #Matcher} @owner(kubernetes)
+#KubeCheckRaw:      {path!: #Text, value?: #Matcher} @owner(kubernetes)
+#KubeCheckPod:      {namespace?: #Label} @owner(kubernetes)
 #CdpCheckAlt: {
 	status:     {status!: {}}
 	tab:        {tab!: {}}
@@ -811,7 +811,7 @@ _imageTypeWord: [for w, _ in _imageType {w}]
 	screenshot: {screenshot!: #CdpCheckScreenshot}
 	session:    {session!: #CdpCheckSession}
 } @owner(spec)
-#CdpCheck: or([for _, a in #CdpCheckAlt {a}]) @owner(spec)
+#CdpCheck: or([for _, a in #CdpCheckAlt {a}]) @owner(core)
 #CdpCheckText:       {url!: #Url} @owner(spec)
 #CdpCheckScreenshot: {url?: #Url} @owner(spec)
 #CdpCheckOpen:       {url!: #Url} @owner(spec)
@@ -820,21 +820,21 @@ _imageTypeWord: [for w, _ in _imageType {w}]
 	name:     {name!: #DbusCheckName}
 	property: {property!: #DbusCheckProperty}
 } @owner(spec)
-#DbusCheck: or([for _, a in #DbusCheckAlt {a}]) @owner(spec)
+#DbusCheck: or([for _, a in #DbusCheckAlt {a}]) @owner(core)
 // `name` absent lists the bus's names; present asserts that name owns the bus (D-NAME-1).
-#DbusCheckName:     {bus: *"session" | or(_busWord), name?: #Text} @owner(org)
+#DbusCheckName:     {bus: *"session" | or(_busWord), name?: #Text} @owner(spec)
 #DbusCheckProperty: {bus: *"session" | or(_busWord), service!: #Text, path!: #AbsPath, interface!: #Text, name!: #Text} @owner(spec)
 #McpCheckAlt: {
 	ping: {ping!: #McpCheckEndpoint}
 	tool: {tool!: #McpCheckTool}
 	call: {call!: #McpCheckCall}
-} @owner(spec)
-#McpCheck: or([for _, a in #McpCheckAlt {a}]) @owner(spec)
-#McpCheckEndpoint: {endpoint!: #Name} @owner(spec)
+} @owner(core)
+#McpCheck: or([for _, a in #McpCheckAlt {a}]) @owner(core)
+#McpCheckEndpoint: {endpoint!: #Name} @owner(core)
 // `name` absent lists the server's tools; present asserts that tool exists (D-NAME-1: a list-valued
 // observation keeps its singular key).
-#McpCheckTool: {endpoint!: #Name, name?: #Name} @owner(org)
-#McpCheckCall: {endpoint!: #Name, tool!: #Name, config?: #Opaque} @owner(spec) // S10: the tool's own input
+#McpCheckTool: {endpoint!: #Name, name?: #Name} @owner(core)
+#McpCheckCall: {endpoint!: #Name, tool!: #Name, config?: #Opaque} @owner(core) // S10: the tool's own input
 // One observation of a screen, over whatever display transport the venue serves (VNC, SPICE, a
 // compositor, an IP-KVM): its pixels or a window. A recording is `instrument`; a judgement about a
 // screen is a `harness_check` whose `evidence` includes `display`.
@@ -855,27 +855,27 @@ _imageTypeWord: [for w, _ in _imageType {w}]
 	exec:       {exec!: #DisplayCommand}
 	surface:    {surface!: #DisplaySurface}
 	screen:     {screen!: #DisplayScreen}
-} @owner(core)
-#DisplayCheck: or([for _, a in #DisplayCheckAlt {a}]) @owner(spec)
-#DisplayWindow:  {app_id?: #Text, title?: #Text} @owner(spec)
+} @owner(display)
+#DisplayCheck: or([for _, a in #DisplayCheckAlt {a}]) @owner(display)
+#DisplayWindow:  {app_id?: #Text, title?: #Text} @owner(display)
 #DisplayScreenshot: {
 	artifact?:            #AbsPath
 	artifact_min_bytes?:  #Count
 	artifact_min_dimensions?: #Text
 	artifact_not_uniform?:    bool
 	artifact_contains_text?:  #Text
-} @owner(spec)
-#DisplayKey:      {key!: #Text, combo?: #Text} @owner(spec)
-#DisplayText:     {text!: #Text} @owner(spec)
-#DisplayPointer:  {x!: int & >=0, y!: int & >=0, button?: or(_displayButtonWord)} @owner(spec)
-#DisplayTarget:   {target!: #Text} @owner(spec)
-#DisplayClipboard: {action!: *"get" | or(_clipboardActionWord), text?: #Text} @owner(spec)
-#DisplayCommand:  {command!: #Text} @owner(spec)
+} @owner(display)
+#DisplayKey:      {key!: #Text, combo?: #Text} @owner(display)
+#DisplayText:     {text!: #Text} @owner(display)
+#DisplayPointer:  {x!: int & >=0, y!: int & >=0, button?: or(_displayButtonWord)} @owner(display)
+#DisplayTarget:   {target!: #Text} @owner(display)
+#DisplayClipboard: {action!: *"get" | or(_clipboardActionWord), text?: #Text} @owner(display)
+#DisplayCommand:  {command!: #Text} @owner(display)
 // The compositor's own surfaces, named as CONCEPTS rather than as one compositor's operations: a
 // layer-shell surface (a bar, a background, an overlay, a launcher) and an output. The operation
 // that lists them is the compositor's; what the design asserts is the surface itself.
-#DisplaySurface:  {name?: #Text, #PresenceFields..., width?: #Count, height?: #Count} @owner(spec)
-#DisplayScreen:   {name?: #Text, #PresenceFields..., width?: #Count, height?: #Count} @owner(spec)
+#DisplaySurface:  {name?: #Text, #PresenceFields..., width?: #Count, height?: #Count} @owner(display)
+#DisplayScreen:   {name?: #Text, #PresenceFields..., width?: #Count, height?: #Count} @owner(display)
 
 
 // ════ data nodes: sources, operating systems, inits, builders (§15, §16) ════
@@ -911,21 +911,21 @@ _imageTypeWord: [for w, _ in _imageType {w}]
 	disk_layout?:     #OsDiskLayout // the partitions an installer of this os creates
 	installer?:       #OsInstaller // what an unattended install of this os reads
 } @owner(os)
-#OsBootstrap:    {install?: #Text, package?: [...#Package], cache_mount?: [...#AbsPath]} @owner(source) // the command that fills the root, what it installs, what it caches between runs
-#OsFormat:       {validate?: [...#Text], local_package?: [...#Package]} @owner(source) // the rules a rendered unit must pass, and the packages only this os can supply
-#OsBootstrapper: {pacstrap?: #Text, debootstrap?: #Text} @owner(source) // the from-scratch tool, by the family that has one
-#OsDiskLayout:   {efi?: #AbsPath, root?: #AbsPath, swap?: #AbsPath} @owner(source) // the partitions an installer writes
-#OsInstaller:    {answer?: #AbsPath, volume?: #Name} @owner(source) // the answer file an unattended install reads, and the volume it is served on
-#OsInit: {for r, _ in _initRole {(r)!: #Ref @ref(init)}} @owner(source)
+#OsBootstrap:    {install?: #Text, package?: [...#Package], cache_mount?: [...#AbsPath]} @owner(os) // the command that fills the root, what it installs, what it caches between runs
+#OsFormat:       {validate?: [...#Text], local_package?: [...#Package]} @owner(os) // the rules a rendered unit must pass, and the packages only this os can supply
+#OsBootstrapper: {pacstrap?: #Text, debootstrap?: #Text} @owner(os) // the from-scratch tool, by the family that has one
+#OsDiskLayout:   {efi?: #AbsPath, root?: #AbsPath, swap?: #AbsPath} @owner(os) // the partitions an installer writes
+#OsInstaller:    {answer?: #AbsPath, volume?: #Name} @owner(os) // the answer file an unattended install reads, and the volume it is served on
+#OsInit: {for r, _ in _initRole {(r)!: #Ref @ref(init)}} @owner(os)
 // The boot content of the disk form: the firmware it boots under (§14.2).
-#Boot: {firmware: *"uefi" | or(_firmwareWord)} @owner(source)
+#Boot: {firmware: *"uefi" | or(_firmwareWord)} @owner(os)
 // Vocabulary data (D-KIND-2). One renderer per unit format serves every init.
 #Init: {
 	description!: #Text
 	format!:      or(_serviceFormatWord)
 	unit_dir?:    #AbsPath
 	entrypoint?:  [...#Text]
-} @owner(org)
+} @owner(init)
 // One builder implementation serves every row: a root-filesystem bootstrap (its command fills
 // /rootfs), or a build-time manager's packages. A manager row always runs in its box; a bootstrap
 // runs in its box when it names one, and on the build host otherwise. Each payload names its box.
@@ -935,9 +935,9 @@ _imageTypeWord: [for w, _ in _imageType {w}]
 	manager:   {manager!: #BuilderManager, #BuilderFields...}
 } @owner(builder)
 #Builder: or([for _, a in #BuilderAlt {a}]) @owner(builder)
-#BuilderBootstrap: {command!: #Text, box?: #Ref @ref(box)} @owner(source)
+#BuilderBootstrap: {command!: #Text, box?: #Ref @ref(box)} @owner(builder)
 // The authored shape: one entry per manager word, each naming the box that provides it.
-#BuilderManager:   {[or(_buildManagerWord)]: #Ref @ref(box)} @owner(source)
+#BuilderManager:   {[or(_buildManagerWord)]: #Ref @ref(box)} @owner(builder)
 
 // ════ workflow, harness and documentation kinds (§15) ════
 // What a harness may do to the surface it drives (D-VERB-5, D-HW-5): a read-only one observes, a bounded one
@@ -1007,7 +1007,7 @@ _permissionWord: [for w, _ in _permission {w}]
 	agent?:       #SkillAgent
 	owner?:       #Name // the candy whose composed chain carries the skill's label (CollectSkills)
 } @owner(doc)
-#SkillAgent: {model: *"inherit" | #Text, tool?: #TextSet} @owner(pipeline)
+#SkillAgent: {model: *"inherit" | #Text, tool?: #TextSet} @owner(doc)
 #Hook: {
 	description!: #Text
 	event!:       or(_hookEventWord)
@@ -1022,12 +1022,12 @@ _permissionWord: [for w, _ in _permission {w}]
 	family!:      {[#Name]: #MarketplaceFamily}
 	settings?:    #MarketplaceSettings
 } @owner(doc)
-#MarketplaceSettings: {enabled_plugin?: #NameSet} @owner(pipeline)
+#MarketplaceSettings: {enabled_plugin?: #NameSet} @owner(doc)
 // One entry of a family's `.mcp.json`: the server's own launch spec.
-#McpServerRow: {command?: #Text, arg?: #TextSet, env?: {[#EnvName]: #Text}, url?: #Url} @owner(pipeline)
+#McpServerRow: {command?: #Text, arg?: #TextSet, env?: {[#EnvName]: #Text}, url?: #Url} @owner(doc)
 // A grader needs a liveness signal as well as a deadline: the interval it is sampled at, and the window
 // without progress that ends the run.
-#HarnessProgress: {interval?: #Duration, no_improvement?: #Duration} @owner(pipeline)
+#HarnessProgress: {interval?: #Duration, no_improvement?: #Duration} @owner(agent)
 #MarketplaceFamily: {
 	category:     *"development" | or(_skillCategoryWord)
 	mcp_server?:  {[#Name]: #McpServerRow}
@@ -1035,12 +1035,12 @@ _permissionWord: [for w, _ in _permission {w}]
 	keyword?:     #TextSet
 	profile?:     [...or(_profileWord)] & list.UniqueItems()
 	server?:      {[#Name]: #Server} // the MCP servers the family ships to a harness
-} @owner(pipeline)
+} @owner(doc)
 #ServerAlt: {
 	url:  {url!: #Url}
 	argv: {argv!: [...#Text]}
-} @owner(pipeline)
-#Server: or([for _, a in #ServerAlt {a}]) @owner(pipeline)
+} @owner(doc)
+#Server: or([for _, a in #ServerAlt {a}]) @owner(doc)
 #Doc: {
 	description!:   #Text
 	release_repo?:  #RepoSet
@@ -1082,8 +1082,8 @@ _permissionWord: [for w, _ in _permission {w}]
 	port?:   #Port | "auto"
 	address: *"127.0.0.1" | #Hostname
 } @owner(core)
-#PortRange: {from!: #Port, to!: #Port} @owner(core)
-_defaultPortRange: #PortRange & {from: 40000, to: 49999} @owner(core) // port_range where the local document sets none (§17.1)
+#PortRange: {from!: #Port, to!: #Port} @owner(port)
+_defaultPortRange: #PortRange & {from: 40000, to: 49999} @owner(doc) // port_range where the local document sets none (§17.1)
 // When a cluster pulls a workload's image: each word's `native` is the cluster's own policy name
 // (D-NAME-3).
 _pullPolicy: [#Word]: #NativeRow
@@ -1120,7 +1120,7 @@ _pullPolicyWord: [for w, _ in _pullPolicy {w}]
 #DocumentDefault: {
 	#NodeDefault...
 	image_registry?: #ImageRegistry // D-CANDY-10
-} @owner(core)
+} @owner(doc)
 // A volume node: the volume itself, with its own lifecycle (§17.8). `from` fills it once, `pull` fills
 // what is missing; an `external` volume is mounted, never created, filled or removed.
 #VolumeFields: { // D-VOL-5
@@ -1137,13 +1137,13 @@ _pullPolicyWord: [for w, _ in _pullPolicy {w}]
 	url:     {url!: #Url, #PullUrlFields...}
 	command: {command!: #Text, #PullCommandFields...} // D-IR-2: a command pull carries its guard
 	source:  {source!: #Ref @ref(source), #PullSourceFields...}
-} @owner(volume)
-#Pull: or([for _, a in #PullAlt {a}]) @owner(core)
-#PullUrlFields: {to?: #RelPath, sha256?: #Sha256, secret?: #Name, extract: *false | bool} @owner(core)
-#PullSourceFields: {to?: #RelPath} @owner(core)
-#PullCommandFields: {guard!: #Guard, after?: #NameSet, background: *false | bool, timeout: *"60s" | #Duration, run_as?: #Name} @owner(core)
+} @owner(core)
+#Pull: or([for _, a in #PullAlt {a}]) @owner(volume)
+#PullUrlFields: {to?: #RelPath, sha256?: #Sha256, secret?: #Name, extract: *false | bool} @owner(volume)
+#PullSourceFields: {to?: #RelPath} @owner(volume)
+#PullCommandFields: {guard!: #Guard, after?: #NameSet, background: *false | bool, timeout: *"60s" | #Duration, run_as?: #Name} @owner(volume)
 // What a deployment kind takes inside its body: `require:` candies (D-DEP-2).
-#ContentFields: {require?: #RefSet @ref(candy)} @owner(spec) // D-DEP-2
+#ContentFields: {require?: #RefSet @ref(candy)} @owner(candy) // D-DEP-2
 
 // The fields a node of each kind writes to create it where it is written (D-DEP-6). A pod and a vm
 // are created from a box or a source and publish the endpoints it provides (D-VAL-13).
@@ -1153,7 +1153,7 @@ _pullPolicyWord: [for w, _ in _pullPolicy {w}]
 	mount:     *{default: {}} | {[#Name]: #Mount} @covers(declare=mount) // D-VOL-2, §14.5/D-DEF-6: covers the candies' declared mount points; the schema default mounts every one
 	placement?: #Placement             // D-DEP-1: where a cluster it is a guest of places it
 	config?:  #Opaque // D-HW-5: what the BOUND driver's plugin understands, which this document never types // S10
-} @owner(spec)
+} @owner(core)
 #KubernetesFields: {
 	from?: #Ref @ref(kubernetes) // D-DEP-9: an instance of another created cluster
 	node?: {[#Name]: #ClusterNode}
@@ -1168,8 +1168,8 @@ _pullPolicyWord: [for w, _ in _pullPolicy {w}]
 	label?:              {[#Name]: #Text} // a label the cluster adds to every object it applies
 	annotation?:         {[#Name]: #Text} // an annotation the cluster adds to every object it applies
 } @owner(kubernetes)
-#ClusterStorage: {name?: #Name} @owner(core) // the storage provisioner a claim gets when it names none
-#ClusterIngress: {name?: #Name, issuer?: #Name} @owner(core) // the ingress provisioner, and the cert issuer that signs for it
+#ClusterStorage: {name?: #Name} @owner(kubernetes) // the storage provisioner a claim gets when it names none
+#ClusterIngress: {name?: #Name, issuer?: #Name} @owner(kubernetes) // the ingress provisioner, and the cert issuer that signs for it
 #ClusterKubeVirt: { // the platform a KubeVirt guest -- a `vm` written inside a `kubernetes` body -- resolves its cluster side from
 	enabled?:             bool   // whether KubeVirt is available here; the cluster's keeper does the install
 	cdi?:                 bool   // whether CDI is installed -- a data-volume boot needs it
@@ -1177,14 +1177,14 @@ _pullPolicyWord: [for w, _ in _pullPolicy {w}]
 	emulation?:           bool   // run software emulation on a node without /dev/kvm
 	volume_snapshot?:     #Name  // the policy a VirtualMachineSnapshot resolves through
 	virtctl?:             #Text  // the virtctl release the cluster's keeper installs
-} @owner(core)
+} @owner(kubernetes)
 #ClusterNode: {
 	control_plane: *false | bool
 	image?:        #Ref @ref(source, box) // D-SRC-3: this node's image, a source or box of the load, where it differs from the deployment's `from:`
 	port?:         #ClusterPort // an extra port the cluster maps into the node -- the ingress/NodePort reach path
-} @owner(core)
+} @owner(kubernetes)
 // A port the cluster maps into a node: the container port and the host port the reach path publishes.
-#ClusterPort: {container!: #Port, host: *0 | #Port} @owner(core)
+#ClusterPort: {container!: #Port, host: *0 | #Port} @owner(kubernetes)
 #LocalFields: {
 	// The host install's own gates: what this machine lets a deploy do to it.
 	install_opt?: #LocalInstallOpt
@@ -1197,7 +1197,7 @@ _pullPolicyWord: [for w, _ in _pullPolicy {w}]
 	skip_incompatible?: bool // keep going past a package the host cannot satisfy
 	verify?:            bool // verify the install after it lands
 	builder_image?:     #Ref @ref(box, source) // D-SRC-3: the box or source the host build runs in
-} @owner(core)
+} @owner(local)
 #AgentFields: {
 	from!:   #Ref @ref(box, source) // the agent is deployed from a box, like any machine
 	config?: #Opaque                // S10: the agent runtime's own configuration
@@ -1288,13 +1288,13 @@ _buildCacheWord: [for w, _ in _buildCache {w}]
 #Retention: {
 	image?:     #Count // the newest tags of each box kept
 	check_run?: #Count // the newest check-run records of each check instance kept
-} @owner(core)
+} @owner(clean)
 // D-DRV-1: one driver per subsystem, a word of that subsystem's rows of the driver table.
-#Driver: {for s, d in _subsystemDefault {(s): *d | or(_subsystemDriver[s])}} @owner(core)
+#Driver: {for s, d in _subsystemDefault {(s): *d | or(_subsystemDriver[s])}} @owner(doc)
 // A leasable host resource: written as the need it satisfies, with that need's attributes giving
 // the resource's capacity (a gpu's vendor, a memory's size).
 #ResourceAlt: {for t, c in _capability if c.lease {(t): {(t)!: c.key, c.need...}}} @owner(core)
-#Resource: or([for _, a in #ResourceAlt {a}]) @owner(core)
+#Resource: or([for _, a in #ResourceAlt {a}]) @owner(doc)
 
 // ════════════════════════════════════════════════════════════════ Part 3 — protocol (§4)
 // Moves to spec/protocol when implemented. A word payload (a kind's body, a verb's input, a
@@ -1344,7 +1344,7 @@ _detailCodeWord: [for w, _ in _detailCode {w}]
 	revision?: #Digest
 	admitted?: #Digest
 	message?:  #Text
-} @owner(audit)
+} @owner(core)
 
 // ── messages shared by several methods ────────────────────────────────────────
 #Resolved: {kind!: #Word, digest!: #Digest, value!: #Opaque} @owner(spec) // S10
@@ -1352,9 +1352,9 @@ _detailCodeWord: [for w, _ in _detailCode {w}]
 	identity!:  #Ref
 	body!:      #Opaque // S10
 	reference!: {[#Ref]: #Resolved} // the linked references of the node (§11.1 stage 4)
-} @owner(spec)
+} @owner(core)
 #ArtifactRef: {form!: or(_formWord), digest!: #Digest} @owner(spec)
-#Done: {} @owner(spec)
+#Done: {} @owner(core)
 
 // The IR (§14.4): one action, tagged by its kind; each action is the content entry it installs.
 #ActionAlt: {
@@ -1379,7 +1379,7 @@ _detailCodeWord: [for w, _ in _detailCode {w}]
 // ── M6 venues: one table; `connect:` writes an arm, a kind's `venue` returns it resolved ──
 // D-VENUE-2: a resolved venue declares what it serves (from its driver row); a lacking access is
 // refused, never emulated. `via` is the venue it is reached through.
-#SecretFields: {secret?: #Name} @owner(core)
+#SecretFields: {secret?: #Name} @owner(secret)
 #VenueAlt: {
 	container: {container!: #VenueContainer}
 	ssh:       {ssh!: #VenueSsh}
