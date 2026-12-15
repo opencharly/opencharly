@@ -1,8 +1,11 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { test } from "node:test";
 import { buildMessage, parseMessage, type Message, type Post } from "./hop.ts";
-import { asFinding, breakingSubject, cueVet, descriptionAuthor, footerLine, implementedIssue, prProblems, statProblems, type PrFacts } from "./prcheck.ts";
+import { asFinding, breakingSubject, cueVet, descriptionAuthor, footerLine, implementedIssue, localDiff, prProblems, statProblems, type PrFacts } from "./prcheck.ts";
 
 // The schema is HOP.cue, vetted by the pinned CUE binary — the same pair pr-check uses.
 const cue = execFileSync("bash", [new URL("../../design-cue.sh", import.meta.url).pathname], { encoding: "utf8" }).trim().split("\n").pop()!;
@@ -251,4 +254,42 @@ test("a '!' subject's description carries the breaking-change line under ## Chan
     assert.deepEqual(only(facts({ title: bang, body: body({ changes: `One checker.\n${written}` }) })), [], `the line is read without its emphasis or bullet: ${written}`);
   }
   assert.deepEqual(only(facts({ title: bang, body: body({ changes: "One checker.\n- Breaking: x" }) })).length, 1, "another word is not the line");
+});
+
+test("the local diff counts with Myers, whatever the clone's diff.algorithm says", () => {
+  // The gate's facts are GitHub's, which counts with Myers. A clone configured for histogram — this
+  // host's setting — hands the author one number and the gate another. 200 lines drawn from
+  // five repeated values, 40 rewritten and 10 inserted, is a rewrite the two algorithms align
+  // differently; the numbers below are that difference, not a fixture detail.
+  const dir = mkdtempSync(join(tmpdir(), "prcheck-myers-"));
+  try {
+    const run = (...args: string[]) => execFileSync("git", ["-C", dir, ...args], { encoding: "utf8" });
+    run("init", "-q", ".");
+    run("config", "user.email", "test@example.com");
+    run("config", "user.name", "test");
+    run("config", "diff.algorithm", "histogram");
+    const rewrite = (mutate: boolean) => {
+      let seed = 7;
+      const rnd = (n: number) => ((seed = (seed * 1103515245 + 12345) % 2147483648), seed % n);
+      const next = Array.from({ length: 200 }, (_, i) => `x${i % 5}`);
+      if (mutate) {
+        for (let k = 0; k < 40; k++) next[rnd(next.length)] = `y${rnd(3)}`;
+        for (let k = 0; k < 10; k++) next.splice(rnd(next.length), 0, "z");
+      }
+      writeFileSync(join(dir, "f.txt"), next.join("\n") + "\n");
+    };
+    rewrite(false);
+    run("add", ".");
+    run("commit", "-qm", "base");
+    rewrite(true);
+    run("commit", "-qam", "rewrite");
+
+    const [file] = localDiff(dir, "HEAD~1");
+    assert.deepEqual([file.filename, file.additions, file.deletions], ["f.txt", 33, 23], "Myers is pinned");
+    // The fixture discriminates: the clone's own algorithm sees the same rewrite as 124/114.
+    const cloneSays = run("diff", "--numstat", "HEAD~1", "HEAD").split("\t").slice(0, 2).map(Number);
+    assert.deepEqual(cloneSays, [124, 114], "the fixture must diverge, or the assertion above proves nothing");
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });

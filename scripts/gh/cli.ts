@@ -183,7 +183,7 @@ import {
   type Obligation,
   type SearchResult,
 } from "./lib/owned.ts";
-import { asFinding, cueVet, descriptionAuthor, implementedIssue, prProblems, type DiffFile, type PrFacts } from "./lib/prcheck.ts";
+import { asFinding, cueVet, descriptionAuthor, implementedIssue, localDiff, prProblems, type DiffFile, type PrFacts } from "./lib/prcheck.ts";
 
 export const EXIT = { OK: 0, FINDING: 1, BLOCK: 2, TIMEOUT: 4, USAGE: 5, LOCK: 6, RATE: 7, POLL: 8 } as const;
 
@@ -879,20 +879,6 @@ function pinnedCue(): string {
 async function fileAt(repo: string, path: string, ref: string): Promise<string> {
   const f = await ghJson<{ content: string; encoding: string }>(`/repos/${repo}/contents/${path}?ref=${encodeURIComponent(ref)}`);
   return Buffer.from(f.content, f.encoding as BufferEncoding).toString("utf8");
-}
-
-/** The committed diff of a worktree against its base, as `git diff --numstat` gives it. */
-function localDiff(worktree: string, base: string): DiffFile[] {
-  const text = execFileSync("git", ["-C", worktree, "diff", "--numstat", `${base}...HEAD`], { encoding: "utf8" });
-  return text
-    .split("\n")
-    .filter(Boolean)
-    .map((l) => {
-      const [a, d, ...name] = l.split("\t");
-      const filename = name.join("\t");
-      const patch = execFileSync("git", ["-C", worktree, "diff", "-U0", `${base}...HEAD`, "--", filename], { encoding: "utf8" });
-      return { filename, additions: Number(a) || 0, deletions: Number(d) || 0, patch };
-    });
 }
 
 async function cmdPrCheck(argv: string[], out: (s: string) => void, err: (s: string) => void): Promise<number> {
