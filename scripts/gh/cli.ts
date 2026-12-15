@@ -919,9 +919,15 @@ async function cmdPrCheck(argv: string[], out: (s: string) => void, err: (s: str
       files.push(...part.map((f) => ({ filename: f.filename, additions: f.additions, deletions: f.deletions, patch: f.patch })));
       if (part.length < 100) break;
     }
-  // A pull request that changes the design is judged against its own DESIGN.md.
+  // A pull request that changes the design is judged against its own DESIGN.md. Before the first
+  // push that commit is not on GitHub, so the worktree's own commit is read.
   const umbrella = "opencharly/opencharly";
-  const design = await fileAt(umbrella, "DESIGN.md", repo === umbrella && files.some((f) => f.filename === "DESIGN.md") ? head : "main");
+  const designChanged = repo === umbrella && files.some((f) => f.filename === "DESIGN.md");
+  const design = !designChanged
+    ? await fileAt(umbrella, "DESIGN.md", "main")
+    : it
+      ? await fileAt(umbrella, "DESIGN.md", head)
+      : execFileSync("git", ["-C", flags.worktree, "show", `${head}:DESIGN.md`], { encoding: "utf8" });
   // The issue is the one the description's `## Issue` names, by `Closes` or `Implements`.
   const bodyText = flags["body-file"] ? readFileSync(flags["body-file"], "utf8") : pr!.body;
   const named = it ? implementedIssue(bodyText) : null;
