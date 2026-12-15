@@ -65,6 +65,25 @@ command or its proof runs. This is venue guidance for a supported harness, not a
    process that writes stdout is not evidence that a different session will wake. Pass
    `--model` as rule 6 says, once: `AGENTS.md`, "Charly's profile", holds the registered form.
 
+### Prove GitHub wakes for this Dot
+
+- **When choosing a wake route,** keep the desktop HOP watcher on its owning session and
+  check the managed Dot's available event types separately. Verify scoped GitHub PR
+  comment delivery for in-scope author types, including validator bots. Use scheduled
+  authoritative reconciliation for standalone issue comments, unsupported events and
+  missed deliveries. **Done when** the verified routes and gaps are stated;
+  a desktop command completing does not wake the managed Dot by itself.
+- **When a GitHub event arrives,** read every event in the wake, then verify each comment,
+  review or state change and the live PR head against GitHub. Reconcile what is due; do not identify
+  a HOP peer by the shared GitHub login. **Done when** each distinct result is accounted
+  for once, including events grouped in one wake, and a close is not called a merge.
+  A notification prompts that read; it is not itself a verdict or an approval.
+- **When reporting a wake test,** match a real event to the intended session's observed
+  wake and an authoritative read. Report merge and check-only delivery as unproved unless
+  those events pass the same test independently.
+  **Done when** a scope change is distinguished from verified delivery; enabling or
+  manually running a check does not exercise a live event.
+
 ### Test the change on both Dot venues
 
 1. **Match inputs, not versions.** For the HOP or Bubblewrap change being tested, use the
