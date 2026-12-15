@@ -1,10 +1,8 @@
 # scripts/toolchain-baseline.tsv — the toolchain drift the tree carries while a forward wave is in flight, one row per
 # (path, file, axis, found). Written by `node scripts/check-toolchain.mjs --write-baseline`; it only counts down.
 charly	charly/go.mod	cue	v0.16.1
-charly	charly/go.mod	go	1.26.8
 charly	charly/go.mod	yaml	gopkg.in/yaml.v3
 charly	tools/generate-packages/go.mod	cue	v0.16.1
-charly	tools/generate-packages/go.mod	go	1.26.8
 charly	tools/generate-packages/go.mod	yaml	gopkg.in/yaml.v3
 charly	tools/golden-cloudinit/go.mod	cue	v0.16.1
 charly	tools/golden-cloudinit/go.mod	go	1.26.8
@@ -117,7 +115,6 @@ plugin-deploy-local	candy/plugin-deploy-local/go.mod	cue	v0.16.1
 plugin-deploy-local	candy/plugin-deploy-local/go.mod	go	1.26.4
 plugin-deploy-local	candy/plugin-deploy-local/go.mod	yaml	gopkg.in/yaml.v3
 plugin-deploy-pod	candy/plugin-deploy-pod/go.mod	cue	v0.16.1
-plugin-deploy-pod	candy/plugin-deploy-pod/go.mod	go	1.26.8
 plugin-deploy-pod	candy/plugin-deploy-pod/go.mod	yaml	gopkg.in/yaml.v3
 plugin-deploy-vm	candy/plugin-deploy-vm/go.mod	cue	v0.16.1
 plugin-deploy-vm	candy/plugin-deploy-vm/go.mod	go	1.26.8
@@ -197,9 +194,8 @@ plugin-file	candy/plugin-file/go.mod	yaml	gopkg.in/yaml.v3
 plugin-fleet	candy/plugin-fleet/go.mod	cue	v0.16.1
 plugin-fleet	candy/plugin-fleet/go.mod	go	1.26.8
 plugin-fleet	candy/plugin-fleet/go.mod	yaml	gopkg.in/yaml.v3
-plugin-generate-packages	candy/generate-packages/go.mod	cue	v0.16.1
-plugin-generate-packages	candy/generate-packages/go.mod	go	1.26.8
-plugin-generate-packages	candy/generate-packages/go.mod	yaml	gopkg.in/yaml.v3
+plugin-generate-packages	candy/plugin-generate-packages/go.mod	cue	v0.16.1
+plugin-generate-packages	candy/plugin-generate-packages/go.mod	yaml	gopkg.in/yaml.v3
 plugin-gh	go.mod	cue	v0.16.1
 plugin-gh	go.mod	go	1.26.4
 plugin-gh	go.mod	yaml	gopkg.in/yaml.v3
@@ -376,8 +372,4 @@ plugin-wl	candy/plugin-wl/go.mod	yaml	gopkg.in/yaml.v3
 sdk	go.mod	cue	v0.16.1
 sdk	go.mod	go	1.26.8
 sdk	go.mod	yaml	gopkg.in/yaml.v3
-spec	cue.mod/module.cue	cue	v0.16.1
-spec	cuetoolchain/cuetoolchain.go	cue	v0.16.1
-spec	go.mod	cue	v0.16.1
-spec	go.mod	go	1.26.0
 spec	go.mod	yaml	gopkg.in/yaml.v3
