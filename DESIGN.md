@@ -3066,6 +3066,7 @@ the one command group the table names.
 | D-CLI-4 | Every command supports `--format json`; help and MCP tools are generated from the same command definitions. | core |
 | D-CLI-5 | Every command works with only the `charly` binary installed, for projects whose plugins are released `{repo, release}` references; the OS packages a plugin declares (D-CANDY-6) are the one further requirement, met by the host's own package manager or by `charly local-install` under D-STORE-9. | core |
 | D-CLI-6 | `--emit` renders what a command would perform instead of performing it, and prints it: `box build --emit` prints the box's build input, and `deploy add --emit` prints the POSIX script that realizes the deployments through the `script` venue (D-VENUE-3). A command run with `--emit` changes nothing where it runs. | core |
+| D-CLI-7 | The `hop` watch reads the authoritative tracker independently of notifications. A notification only prompts that read; it is not a message, a verdict or an approval. A watched session can recover its distinct unacknowledged results after interruption and does not receive an acknowledged result again. | hop |
 
 ## 23. Verbs
 
