@@ -165,6 +165,23 @@ Expected: that exact OCI manifest passes verification, the marker line prints
 with UID 1000 and a read-only root, and the command exits 0. Stop on a mismatch
 or a denied namespace. Clean up only the disposable proof directories.
 
+## Choose the archive for the proof
+
+For direct unpack and native Bubblewrap, the bare OCI output above
+is enough. StoreKit ingestion requires `io.containerd.image.name` on
+the exported manifest descriptor; a bare export fails before launch.
+
+For a separate StoreKit fixture with a reference known **before** the build,
+use exporter argument `type=oci,dest=image.oci,name=example.invalid/buildkit:exact`.
+Record the named archive's own checksum on the producer. On either receiver,
+verify the transferred bytes and immutable child separately from the index
+key StoreKit uses. Keep Charly's normal after-build reference selection.
+
+From the SDK checkout root, check both StoreKit fixture tests with
+`GOWORK=off go test -mod=readonly -v ./storekit -run 'TestImageStoreAddRefusesAnUnnamedOrMismatchedArchive|TestImageStoreArchiveByDigestKeepsPinnedArtifactAfterRebuild'`.
+Require both named tests to pass. This does not test the transferred
+archive, installed Charly deployment, or managed local BuildKit.
+
 ## Charly integration and stop conditions
 
 The Charly image store's immutable artifact key identifies the stored OCI
