@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """design-owner-check.py — every top-level definition of DESIGN.cue names its owner (D-REPO-4).
 
-An owner is @owner(<word>) or the definition's @vocab(<word>) (registry -> core). A derived word list
-or map (D-PAT-5 forms D1-D3) states none: it takes its source table's, and the two must agree.
+An owner is @owner(<word>) or the definition's @vocab(<word>) (registry -> core), written once.
+A derived word list or map (D-PAT-5 forms D1-D3) states none and takes its source table's.
 Owners are the words of the DESIGN.md Owner column: org, core, spec, sdk and a plugin's word.
 
 Usage: design-owner-check.py <DESIGN.cue> <owners-file>   (owners-file: one owner word per line)
@@ -10,6 +10,10 @@ Usage: design-owner-check.py <DESIGN.cue> <owners-file>   (owners-file: one owne
 import re
 import sys
 
+# A derived list or map is a pure grouping (`for k, _ in`) of its table's words, and takes that
+# table's owner. A `_#` map (e.g. `_#Body: {for k, r in _deploymentKind {…}}`) computes its rows, not
+# a word list, and its name matches `_#...` rather than `_x`, so D-REPO-4 requires it to state its
+# owner like any other definition; the two forms are distinguished exactly by that.
 DERIVED_LIST = re.compile(r'^_[A-Za-z]*Word: \[for w, _ in ([_#][A-Za-z0-9]+) \{w\}')
 DERIVED_FILTERED = re.compile(r'^_[A-Za-z]*Word: \[for w, r in ([_#][A-Za-z0-9]+) if ')
 DERIVED_MAP = re.compile(r'^_[A-Za-z]+: \{for k, _ in ([_#][A-Za-z0-9]+) \{')
@@ -26,7 +30,7 @@ def units(lines):
         start, depth, started = i, 0, False
         j = i
         while j < len(lines):
-            code = lines[j].split('//')[0]
+            code = split_comment(lines[j])[0]
             for ch in code:
                 if ch in '{[':
                     depth += 1
@@ -107,7 +111,6 @@ def check(text, owners):
                 bad.append(f'DESIGN.cue:{ln}: {name} is derived from {source} and must state no owner, but states {owner} (D-REPO-4)')
             elif src is None:
                 bad.append(f'DESIGN.cue:{ln}: {name} is derived from {source}, which states no owner')
-                bad.append(f'DESIGN.cue:{ln}: {name} is derived from {source} ({src}) but is owned {owner}')
             continue
         if owner is None:
             bad.append(f'DESIGN.cue:{ln}: {name} names no owner; add @owner(<org|core|spec|sdk|a plugin word>) (D-REPO-4)')
