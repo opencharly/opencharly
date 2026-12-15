@@ -107,7 +107,7 @@ The fields describe the sender and change no rule:
 | `Harness:` | the agent software running the sender, such as its CLI or IDE agent |
 | `Session:` | the harness's own id for the sender's session, so it can be found and resumed |
 | `Parent:` | the slug of the agent that started the sender as a sub-agent |
-| `Model:` | the provider and full name of the model behind the sender |
+| `Model:` | the provider and full name of the model behind the sender, or the disclosure its deployment's profile registers for a harness that cannot name it |
 | `Confidence:` | how well the message's content was checked, from strongest to weakest: `fully tested and validated`, `analysed on a live system`, `documentation reviewed`, `syntax check only`, `theoretical suggestion` |
 
 A person's text carries no footer. A deployment MAY require any footer field on every
@@ -238,7 +238,7 @@ The header's `From:` and the footer fields map to git trailers as follows:
 | `Harness:` | `Harness: <text>` | the harness that runs the agent |
 | `Session:` | `Session: <text>` | the harness's session id |
 | `Parent:` | `Parent: <slug>` | only for a sub-agent |
-| `Model:` | `Model: <text>` | the provider and full model name |
+| `Model:` | `Model: <text>` | the provider and full model name, or its profile's registered disclosure |
 | `Confidence:` | `Confidence: <tier>` | the author, and only the author: it alone knows what the commit was checked against |
 | — | `Assisted-by: <Harness> <Model>` | derived from the two fields it names; it serves contribution policies that name this trailer |
 | `To:`, `Head:` | — | not mapped: they address messages and verdicts, not commits |
