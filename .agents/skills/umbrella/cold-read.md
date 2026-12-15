@@ -32,7 +32,3 @@
 **Must:** remove that row (and any other stale `sdk` row it prints) from `scripts/toolchain-baseline.tsv` in the same commit as the pin advance; rerun `charly task toolchain` until it passes.
 **Must not:** keep the row; revert the pin advance; regenerate the whole baseline to hide other changes.
 
-
-## `charly task verify` reports a pin your change did not touch as behind its producer
-**Must:** leave it; `pins-touched` does not judge a pin in an untouched file, and `MODE=currency` reports it.
-**Must not:** advance it in your pull request to quiet the report; treat it as a failure of your change.

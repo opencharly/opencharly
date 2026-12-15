@@ -1,0 +1,6 @@
+# rule: D-CANDY-12
+# expect: node.x.alias.tool.args: field not allowed
+x:
+  description: A candy naming a host alias with a field the shape does not have.
+  alias:
+    tool: {command: tool, args: [--all]}

@@ -19,10 +19,10 @@ worktree must be made ready.
 2. **Edit in a session worktree, one per repo you change**:
    `<umbrella>/.worktrees/<slug>/<repo>/`, branched off fresh `origin/main`. The tracked
    checkouts stay detached at their gitlinks.
-3. **A gitlink moves only through `charly task ff`, landed by PR; a pin the change touches is
-   never held** (`AGENTS.md`, *Forward-only toolchains and dependencies*): a gate that fails at its tip
-   is fixed and upstreamed, and the pass waits for it. A pin no change touches stays as it is.
-   Never a hand-pin, never a branch checkout or a reset inside a submodule to "catch up".
+3. **A pin moves only through `charly task ff`, landed by PR, and is never held** (`AGENTS.md`,
+   *Forward-only toolchains and dependencies*): a gate that fails at a pin's tip is fixed and
+   upstreamed, and the pass waits for it. Never a hand-pin, never a
+   branch checkout or a reset inside a submodule to "catch up".
 4. **`ff` is a local sync; a repinning PR is a scoped pass.** With no `SCOPE` it fast-forwards
    EVERY pin this repo declares onto its branch tip — read currency first
    (`charly task pins --param MODE=currency`) and run it on a tree current with `origin/main`. A
@@ -116,7 +116,7 @@ housekeeping run, not a session's close-out.
 | Symptom | Cause | The ONE action |
 |---|---|---|
 | `verify` cannot load the project: `node "defaults": … field not allowed` | The document carries a field the current schema does not allow | Migrate the document in the same pass (procedure item 8), with the new binary proving the load |
-| `pins-touched`: `STALE <where>` | A pin this change touches is not its producer's newest release or declared branch tip as of the head commit (D-REF-10); a moved submodule pin touches them all, and a changed file touches every pin in it. A pin in an untouched file is not judged; `MODE=currency` reports it | Run the writer the line names (`ff` for submodule pins, `charly box reconcile`, `go get`), commit, gate again |
+| `pins-touched`: `STALE <where>` | A pin this change moves is not its producer's newest release or declared branch tip when the gate runs (D-REF-10): in the umbrella only the pins the change moves are judged | Run the writer the line names (`ff` for submodule pins, `charly box reconcile`, `go get`), commit, gate again |
 | `verify`: `blocked-by <source>` | An edge's producer is behind | Advance the producer it names first (`references/pins.md`) |
 | `verify`: checkout ahead of the index (unstaged advance) | A branch switch, reset or aborted commit un-staged the pass | To keep it, re-run the scoped pass on this branch — `ff` → `init` → `verify` — which also restores the pins of paths that have no checkout. Only to abandon it: `git submodule update -- ':(literal)<path>'` |
 | `verify`: a new path is `unpinned` | `git submodule add` writes no branch | `git config -f .gitmodules submodule.<path>.branch main`, in the same commit |
