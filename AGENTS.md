@@ -97,15 +97,16 @@ session's capability profile satisfies, then done.
 
 - **WORKING** — a thread the session owns or posted on holds a step it can take. This is the
   default: a report is never the end of a task, and a budget is never a reason to stop.
-- **WAITING** — allowed only when ALL hold: the session has work in flight (HOP.md rule 11) and
-  every item of it awaits an external event; the ONE watcher is armed over that work; and nothing
+- **WAITING** — allowed only when ALL hold: every issue and pull request the session watches
+  ([Watch](#watch)) awaits an external event; the ONE watcher is armed over them; and nothing
   else is actionable — no `ASK`, `BLOCK` or `RELEASE` addressed to the session left unanswered,
   no ready issue of the work order, no close-out step (`node scripts/gh/cli.ts due` lists none).
-  The wake returns the session to WORKING. A session with nothing in flight never waits for
+  The wake returns the session to WORKING. A session that watches nothing never waits for
   something to happen: it takes the next item, or it is done.
 - **STOPPED** — allowed for exactly two reasons: **done** (the plan and every claimed issue are
-  fully solved and fully upstreamed, and [Close out](#close-out) is complete), or **a question for the keeper**
-  from the keeper questions K1–K8.
+  fully solved and fully upstreamed, [Close out](#close-out) is complete, and every issue and pull
+  request the session watches is closed), or **a question for the keeper** from the keeper
+  questions K1–K8.
 
 **Ask the keeper only when one of these holds** — the list is closed, and each question has an
 ID (K1–K8) that every other text cites:
@@ -368,7 +369,11 @@ attribution and the templates — and this rule states only charly's values for 
     `--model` once: the session records them. `--model` is the model's maker and the model's
     name as the maker spells it, the maker's name written once (`Anthropic Claude Opus 5.5`,
     `DeepSeek V4.1 Flash`), never the router or service that served it, so one model has one
-    spelling across the record.
+    spelling across the record. **One registered exception:** a harness that exposes no author
+    model records its provider and the disclosure registered for it, never a model guessed from
+    a product line, an account default or a router. The register has one entry, `Harness:
+    ChatGPT Dot` with `Model: OpenAI (model not disclosed)`, used only while the actual author
+    model is not exposed; another harness needs its own reviewed entry.
   - **A `BLOCK` finding** opens with its number and the id this rulebook gives the rule it
     enforces: `N. **<id> — <what>**`, so a finding is counted by its rule.
   - **`pr-validator`** is the validator's slug; its `PASS`, `BLOCK` and its `RCA` notice
@@ -400,16 +405,18 @@ attribution and the templates — and this rule states only charly's values for 
 
 ## Watch
 
-*Enforces: C1, C5.* **When:** you are about to wait on work in flight. **Do:** run exactly
-ONE watcher per session — `node scripts/gh/cli.ts watch --owned`, a managed background command
-whose exit is the wake — armed with no event selection, before any wait, and re-armed after every
-wake while work stays in flight. It derives HOP's watch set (HOP.md rule 11) again at every arm:
-the work in flight — the issues the session owns, its pull requests and the issues they
-implement, and every thread where it owes or awaits an answer — never a thread it only filed or
-posted on. It wakes on HOP's timers as well as on the pull requests' states. A watch never
-replaces work: it is armed only when no step can be taken, and never over nothing — with nothing
-in flight the watcher refuses, and the session takes the next item or is done. A message on any of them is read in full, with its
-thread, before any other work. A bed or a long command is its own managed background job; a
+*Enforces: C1, C5.* **When:** the session has sent a HOP message on an issue or a pull request
+that is still open, and no step can be taken. **Do:** every session MUST watch every issue and
+pull request it has ever sent a HOP message on — an issue it filed, owns or posted on, a pull
+request it authors or posted on, and the issues its pull requests implement — until each one is
+closed; a closed one stays watched while an answer is outstanding on it (HOP.md rule 11). It runs
+exactly ONE watcher for them — `node scripts/gh/cli.ts watch --owned`, a managed background
+command whose exit is the wake — armed with no event selection, before any wait, and re-armed
+after every wake until everything it watches is closed. The watcher derives that set again at
+every arm, so a new message joins it and a closed thread leaves it. It wakes on HOP's timers as
+well as on the pull requests' states. A watch never replaces work: it is armed only when no step
+can be taken, and never over nothing — a session that watches nothing takes the next item or is
+done. A message on any of them is read in full, with its thread, before any other work. A bed or a long command is its own managed background job; a
 file, log or stream is the harness's monitor. A wait without its watcher is not a wait, and a
 hand-rolled poll is a C5 workaround. **Done when:** `node scripts/gh/cli.ts due --check` names
 nothing unwatched. *Detail:* `/charly-internals:coordination`.
@@ -892,8 +899,8 @@ fully solved, fully upstreamed, [closed out](#close-out).
   to absorb them. A pin is never left out of a pass because a gate fails at its tip (*Forward-only
   toolchains and dependencies*). The `distro-*` paths are EDGES that equal `charly`'s own `box/*` gitlink, so
   `charly` advances first; a pin pass runs ff → init → verify with no other git command in that
-  worktree. **Done when:** every pin the change touches is current as of its head commit (D-REF-10: a
-  moved submodule pin touches every submodule pin), which `charly task verify` checks through
+  worktree. **Done when:** every pin the change moves is current when the change lands (D-REF-10:
+  the umbrella only tracks the repositories it pins, so a change to it moves only the pins it changes), which `charly task verify` checks through
   `charly task pins-touched`; a pin no change touches is reported by `MODE=currency`; and no tag
   decides a submodule pin's currency. *Detail:* `/charly-internals:umbrella`.
 

@@ -116,7 +116,7 @@ housekeeping run, not a session's close-out.
 | Symptom | Cause | The ONE action |
 |---|---|---|
 | `verify` cannot load the project: `node "defaults": … field not allowed` | The document carries a field the current schema does not allow | Migrate the document in the same pass (procedure item 8), with the new binary proving the load |
-| `pins-touched`: `STALE <where>` | A pin this change touches is not its producer's newest release or declared branch tip as of the head commit (D-REF-10); a moved submodule pin touches them all | Run the writer the line names (`ff` for submodule pins, `charly box reconcile`, `go get`), commit, gate again |
+| `pins-touched`: `STALE <where>` | A pin this change moves is not its producer's newest release or declared branch tip when the gate runs (D-REF-10): in the umbrella only the pins the change moves are judged | Run the writer the line names (`ff` for submodule pins, `charly box reconcile`, `go get`), commit, gate again |
 | `verify`: `blocked-by <source>` | An edge's producer is behind | Advance the producer it names first (`references/pins.md`) |
 | `verify`: checkout ahead of the index (unstaged advance) | A branch switch, reset or aborted commit un-staged the pass | To keep it, re-run the scoped pass on this branch — `ff` → `init` → `verify` — which also restores the pins of paths that have no checkout. Only to abandon it: `git submodule update -- ':(literal)<path>'` |
 | `verify`: a new path is `unpinned` | `git submodule add` writes no branch | `git config -f .gitmodules submodule.<path>.branch main`, in the same commit |

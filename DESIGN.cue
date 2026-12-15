@@ -274,6 +274,7 @@ _driver: {
 	podman:         {subsystem: "pod", tool: "podman", form: ["image"], access: ["exec", "copy", "log", "console", "forward"], capture: ["filesystem", "process"], grant: {gpu: "shared", device: "shared"}}
 	docker:         {subsystem: "pod", tool: "docker", form: ["image"], access: ["exec", "copy", "log", "console", "forward"], capture: ["filesystem"], grant: {gpu: "shared", device: "shared"}}
 	containerd:     {subsystem: "pod", form: ["image"], access: ["exec", "copy", "log", "console", "forward"], capture: ["filesystem"], grant: {gpu: "shared", device: "shared"}}
+	bubblewrap:     {subsystem: "pod", tool: "bwrap", form: ["image"], access: ["exec", "log", "console"]}
 	libvirt:        {subsystem: "vm", tool: "virsh", form: ["disk"], access: ["exec", "copy", "log", "console", "display", "forward", "power"], capture: ["filesystem", "process"], grant: {gpu: "exclusive", device: "exclusive"}}
 	qemu:           {subsystem: "vm", form: ["disk"], access: ["exec", "copy", "log", "console", "display", "forward", "power"], capture: ["filesystem"], grant: {gpu: "exclusive", device: "exclusive"}}
 	krun:           {subsystem: "vm", form: ["image"], access: ["copy", "log", "console", "forward"], capture: ["filesystem"], grant: {gpu: "shared"}}
@@ -349,7 +350,7 @@ _subsystemDefault: {for k, r in _subsystem {(k): r.default & or(_subsystemDriver
 
 // Field names of the bodies that can hold named nodes. Optional fields cannot be enumerated
 // inside CUE, so these lists are written out; each names exactly the fields of its definitions.
-_candyField: ["description", "from", "step", "on", "require", "need", "use", "provide", "package", "os_override", "file", "package_repo", "path_append", "var", "service", "user", "mount", "export", "module", "packaging", "default", "platform", "build_with", "entrypoint", "tag", "capture"]
+_candyField: ["description", "from", "step", "on", "require", "need", "use", "provide", "package", "os_override", "file", "package_repo", "path_append", "var", "service", "user", "mount", "export", "alias", "module", "packaging", "default", "platform", "build_with", "entrypoint", "tag", "capture"]
 _deployField: ["description", "step", "disposable", "preemptible", "update_gate", "concurrency", "instrument", "ephemeral", "need", "use", "provide", "require", "create", "connect", "from", "publish", "mount", "placement", "node", "config", "env", "install_opt", "default", "admission_policy", "kubeconfig_context", "storage", "ingress", "kubeconfig", "kubevirt", "label", "annotation", "type", "host", "lease", "external", "pull"]
 
 _kindWord: [for w, _ in #KindAlt {w}]
@@ -434,6 +435,7 @@ _reserved: strings.Join(list.Concat([_kindWord, _deploymentKindWord]), "|")
 	provide?:     #Provide
 	#Content...
 	os_override?: {[#Name]: #Content} // per `os` family or node; the most specific key wins
+	alias?:       {[#Name]: #Alias}   // D-CANDY-12: host names for commands of a deployment of the box
 	module?:      #Module             // a plugin candy (§4.1)
 	packaging?:   #Packaging
 	default?:     #NodeDefault        // what applies to the deployments made from a box that composes it (§14.5)
@@ -486,6 +488,8 @@ _reserved: strings.Join(list.Concat([_kindWord, _deploymentKindWord]), "|")
 	pull?:    [...#Pull] // D-PULL-1
 }
 #Export: {path!: #AbsPath, mode?: #FileMode}
+// D-CANDY-12: the command a host alias runs inside the deployment; absent, the alias's own name.
+#Alias: {command?: #Name}
 // A pinned download: a disk source, an iso source, a downloaded or extracted file.
 #Download: {url!: #Url, sha256!: #Sha256}
 
@@ -734,6 +738,7 @@ _imageTypeWord: [for w, _ in _imageType {w}]
 	provide?: #Provide
 	step?:    [...#LabelStep]
 	mount?:   [...#LabelMount]
+	alias?:   {[#Name]: #Alias}
 }
 // D-DEP-8: a deployment's checks observe the deployment.
 #DeploymentStepAlt: {
@@ -1384,7 +1389,8 @@ _detailCodeWord: [for w, _ in _detailCode {w}]
 }
 _venueWord: [for w, _ in #VenueAlt {w}]
 #VenueContainer: {driver!: or(_subsystemDriver.pod), name!: #Text, namespace: *"default" | #Label, isolation?: or(_isolationWord)}
-#VenueSsh:       {host!: #Hostname, port: *22 | #Port, user?: #Name, #SecretFields...}
+#VenueSsh:       {host!: #Hostname, port: *22 | #Port, user?: #Name, option?: {[#SshOption]: #Text}, #SecretFields...} // D-VENUE-4
+#SshOption:      =~"^[A-Z][A-Za-z0-9]*$" // an ssh client option keyword (ssh_config(5)), passed as `-o <option>=<value>`
 #VenueKvm:       {address!: #Address, #SecretFields...}
 #VenueKube:      {context!: #Text, namespace: *"default" | #Label}
 #VenueFields: {via?: #VenueOutput, access!: [...or(_accessWord)] & list.UniqueItems()}

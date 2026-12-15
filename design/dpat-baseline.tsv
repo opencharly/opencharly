@@ -209,11 +209,9 @@ spec/schema/deploy.cue	absence	env?: {PATH?: _|_, [string]: #StrVal} @go(Env,typ
 spec/schema/deploy.cue	union	#Tunnel: (("tailscale" | "cloudflare") | {	1
 spec/schema/deploy.cue	union	#PortScope: ("all" | [...int] | {[=~"^[0-9]+$"]: string}) @go(-)	1
 spec/schema/deploy.cue	open	#VmDeployState: {	1
-spec/schema/deploy.cue	open	ephemeral?: {	2
+spec/schema/deploy.cue	open	ephemeral?: {	1
 spec/schema/deploy.cue	open	#KubeVirtDeployState: {	1
 spec/schema/deploy.cue	open	#KubeVirtDeploySnapshot: {	1
-spec/schema/deploy.cue	open	#FirecrackerDeployState: {	1
-spec/schema/deploy.cue	open	#FirecrackerDeploySnapshot: {	1
 spec/schema/deploy.cue	union	#Ephemeral: (true | {	1
 spec/schema/deploy.cue	union	#Preemptible: ([...(string & !="")] | {	1
 spec/schema/deploy.cue	open	repos?: [...{...}] @go(Repos)	1
@@ -221,7 +219,6 @@ spec/schema/deploy.cue	open	raw_install_context?: {...} @go(RawInstallContext,ty
 spec/schema/deploy.cue	open	raw_stage_context?: {...} @go(RawStageContext,type=map[string]any)	1
 spec/schema/hook.cue	close	#Hook: close({	1
 spec/schema/init.cue	union	unit_options?: {[string]: {[string]: string | [...string]}} @go(UnitOptions)	1
-spec/schema/instrument.cue	union	phase?: *["live"] | [...#Phase] @go(Phase,type=[]string)	1
 spec/schema/instrument.cue	open	#EvidenceSegment: {	1
 spec/schema/instrument.cue	open	validators?: {...}	1
 spec/schema/llm.cue	close	#LLMSpec: close({	1
@@ -242,7 +239,6 @@ spec/schema/node.cue	union	#Image: #Box & ({base: string & !=""} | {from: string
 spec/schema/node.cue	union	#CandyValue: (*#Candy | #Image) @go(-)	1
 spec/schema/node.cue	absence	#DeployValue: #Deploy & {nested?: _|_, peer?: _|_, target?: _|_, member_of?: _|_, inside?: _|_, descent?: _|_}	1
 spec/schema/node.cue	open	#Node: {...}	1
-spec/schema/node.cue	close	#NodeDoc: close({	1
 spec/schema/oci.cue	close	#PluginArtifactMetadata: close({	1
 spec/schema/resolvedproject.cue	absence	env?: {PATH?: _|_, [string]: #StrVal} @go(Env,type=map[string]string)	1
 spec/schema/skill.cue	close	#Skill: close({	1
@@ -280,8 +276,5 @@ spec/schema/deploy.cue	dup	#DeployRecord	1
 spec/schema/deploy.cue	dup	#CandyRecord	1
 spec/schemaparams/testdata/import/schema/tunnel.cue	dup	#TunnelInput	1
 spec/schemaparams/testdata/twin/schema/tunnel.cue	dup	#TunnelInput	1
-spec/schema/00_common.cue	union	#MatchOpMap: {equals: _} | {not_equals: _} | {contains: _} | {not_contains: _} | {matches: _} | {not_matches: _} | {lt: _} | {le: _} | {gt: _} | {ge: _}	1
-spec/schema/00_common.cue	union	#Matcher: (string | bool | number | #MatchOpMap) @go(-)	1
-spec/schema/00_common.cue	union	#MatcherList: (#Matcher | [...#Matcher]) @go(-)	1
 spec/schema/00_common.cue	union	#StrVal: string | number | bool	1
 spec/schema/00_common.cue	union	#PackageItem: ((string & !="") | {	1

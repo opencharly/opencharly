@@ -107,7 +107,7 @@ The fields describe the sender and change no rule:
 | `Harness:` | the agent software running the sender, such as its CLI or IDE agent |
 | `Session:` | the harness's own id for the sender's session, so it can be found and resumed |
 | `Parent:` | the slug of the agent that started the sender as a sub-agent |
-| `Model:` | the provider and full name of the model behind the sender |
+| `Model:` | the provider and full name of the model behind the sender, or the disclosure its deployment's profile registers for a harness that cannot name it |
 | `Confidence:` | how well the message's content was checked, from strongest to weakest: `fully tested and validated`, `analysed on a live system`, `documentation reviewed`, `syntax check only`, `theoretical suggestion` |
 
 A person's text carries no footer. A deployment MAY require any footer field on every
@@ -187,7 +187,7 @@ Steps 2 and 3 repeat until a `PASS` names the current head.
 8. **Improving the plan.** Any agent that reads a `PLAN` SHOULD `ASK` about anything unclear in it, and SHOULD send suggestions that would make it better, such as a simpler approach, a risk it misses, or a finding from its own work. A suggestion is an `ASK` `To:` the owner, or to the plan's author while the issue is unowned, so it must be answered. Whoever may post the next `PLAN` SHOULD post a revised one when an `RCA`, `SPIKE`, answer or suggestion changes what should be done, naming the messages it takes up; the `ANSWER` to a suggestion it does not take up says why.
 9. **Quiet.** Post nothing unasked except the verbs' own events: no acknowledgements and no progress reports. Silence means the work is going as planned.
 10. **Answering.** Every agent in an `ASK`'s `To:` answers within Time, with `ANSWER` or whatever verb the question calls for.
-11. **Watching.** Watch only the work you have in flight: every issue you own, every pull request you author and the issues it implements, and every issue or pull request where an answer is outstanding, one you owe to a message addressed `To:` you or one you await to your own `ASK` or `RELEASE`. An issue or pull request you only filed or posted on, with nothing outstanding, is not watched. Check each well within Time, and read the whole thread before acting. Watching never replaces a step you can take: wait only while every item in flight awaits another agent, and with nothing in flight there is nothing to wait for.
+11. **Watching.** Watch every issue and pull request you have sent a message on, from the first one until it is closed: every issue you filed, own or posted on, every pull request you author or posted on, and the issues your pull requests implement. A closed one stays watched while an answer is outstanding on it, one you owe to a message addressed `To:` you or one you await to your own `ASK` or `RELEASE`. Check each well within Time, and read the whole thread before acting. Watching never replaces a step you can take: wait only while every item you watch awaits another agent. You are done watching only when every item you watch is closed and no answer is outstanding on any of them.
 12. **Pull requests.**
     - A pull request belongs to the issue it implements. Only its author changes its head.
     - Its description is the author's standing request for a verdict on every head; the author posts no message to ask for one.
@@ -238,7 +238,7 @@ The header's `From:` and the footer fields map to git trailers as follows:
 | `Harness:` | `Harness: <text>` | the harness that runs the agent |
 | `Session:` | `Session: <text>` | the harness's session id |
 | `Parent:` | `Parent: <slug>` | only for a sub-agent |
-| `Model:` | `Model: <text>` | the provider and full model name |
+| `Model:` | `Model: <text>` | the provider and full model name, or its profile's registered disclosure |
 | `Confidence:` | `Confidence: <tier>` | the author, and only the author: it alone knows what the commit was checked against |
 | — | `Assisted-by: <Harness> <Model>` | derived from the two fields it names; it serves contribution policies that name this trailer |
 | `To:`, `Head:` | — | not mapped: they address messages and verdicts, not commits |

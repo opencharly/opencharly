@@ -99,13 +99,14 @@ secrets get|set|list|delete|import|export|gpg|encrypt|decrypt|edit|env|recipient
 ssh spice|vnc	plugin-ssh/candy/plugin-ssh/tunnel.go	31-41	SshTunnelCmd	a0cd71a5971bcf03
 ssh tunnel	plugin-ssh/candy/plugin-ssh/tunnel.go	31-41	SshTunnelCmd	a0cd71a5971bcf03
 step:builder	plugin-installstep/candy/plugin-installstep/charly.yml	47-47	-	e1f89f1fd3cb5613
-step:builder	spec/spec/install_step_vocab.go	140-181	BuilderStep	430a078ee9186a04
+step:builder	spec/spec/install_step_vocab.go	139-180	BuilderStep	430a078ee9186a04
 step:file	plugin-installstep/candy/plugin-installstep/charly.yml	39-39	-	a8046d02613a4f04
 step:helm-release	layer-helm-chart/charly.yml	41-54	-	c17a834588f9abc4
 step:helm-release	layer-helm-chart/charly.yml	45-54	-	74b11cd0248a0d57
 step:local-pkg-install	plugin-installstep/candy/plugin-installstep/charly.yml	48-48	-	4524317a439492af
 step:op	plugin-installstep/candy/plugin-installstep/charly.yml	49-49	-	abe96085d5de2561
-step:op	spec/spec/install_step_vocab.go	216-248	OpStep	26d35c6440316a9a
+step:op	spec/spec/install_step_vocab.go	212-226	RunStep	2901bdf31981fbe1
+step:op	spec/spec/install_step_vocab.go	216-248	RunStep	7af350faab267dc4
 step:reboot	plugin-installstep/candy/plugin-installstep/charly.yml	45-45	-	89e4370519471a30
 step:repo-change	plugin-installstep/candy/plugin-installstep/charly.yml	44-44	-	b64afe1329bb1e8c
 step:service-custom	plugin-installstep/candy/plugin-installstep/charly.yml	43-43	-	635a8dc075a9108f
@@ -118,8 +119,8 @@ udev generate|install|remove|status	plugin-udev/candy/plugin-udev/command.go	72-
 verb:addr	plugin-addr/candy/plugin-addr/schema/addr.cue	2-4	-	f279eddc3b4c4905
 verb:bpf	plugin-bpf/candy/plugin-bpf/schema/bpf.cue	1-8	-	df150ea835ea0129
 verb:command	plugin-command/candy/plugin-command/schema/command.cue	1-45	#CommandInput	dafb060905e8ed54
-verb:credential	charly/charly.yml	453-453	-	c50a1805e8b53d6a
-verb:credential	charly/charly.yml	453-461	-	76fd32f0d4d61acb
+verb:credential	charly/charly.yml	457-457	-	c50a1805e8b53d6a
+verb:credential	charly/charly.yml	457-465	-	76fd32f0d4d61acb
 verb:dbus	plugin-dbus/candy/plugin-dbus/schema/dbus.cue	28-28	#DbusInput	fe3d6164b9155b40
 verb:dns	plugin-dns/candy/plugin-dns/schema/dns.cue	1-12	-	f00a37be51239e61
 verb:egress	plugin-egress/candy/plugin-egress/main.go	145-145	validateInput	e2dbe8462c894f89

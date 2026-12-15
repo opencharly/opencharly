@@ -67,8 +67,8 @@
  * worklist  a work order: the open issues carrying ALL the labels, each on its HOP path —
  *           NEEDS-RCA, NEEDS-SPIKE, NEEDS-PLAN, READY, RESERVED, CLAIMED, QUIET-OWNER, DONE-MISSING.
  *
- * WHAT TO ARM: ONE watch over the session's work in flight — `watch --owned` derives the set, and
- * refuses an empty one: nothing in flight is nothing to wait for — with NO `--events`: the default
+ * WHAT TO ARM: ONE watch over every open thread the session sent a message on — `watch --owned`
+ * derives the set, and refuses an empty one: watching nothing is nothing to wait for — with NO `--events`: the default
  * is every event. `watch` prints the ARM baseline to stderr,
  * then ONE wake line to stdout and exits. Every line ends with the item's full state:
  *   MERGED   <item>  (unblocked)
@@ -172,6 +172,7 @@ import {
   mergedThreads,
   obligations,
   inFlightThreads,
+  ownedItems,
   ownedSet,
   postsOf,
   prepareMessage,
@@ -784,7 +785,7 @@ async function cmdWatch(argv: string[], out: (s: string) => void, err: (s: strin
     try {
       const open = await afterReset(() => inFlightThreads(flags.org ?? DEFAULT_ORG, me, nowEpoch(), { signal: abort.signal }), abort.signal, err);
       noteTruncated("the owned set", open, err);
-      const mine = toItems(ownedSet(open.threads, me, nowEpoch()).map((o) => o.key));
+      const mine = ownedItems(ownedSet(open.threads, me, nowEpoch()));
       const have = new Set(explicit.map((i) => i.key));
       const missing = mine.filter((i) => !have.has(i.key));
       if (flags.owned === "1") its = [...explicit, ...missing];
@@ -796,13 +797,13 @@ async function cmdWatch(argv: string[], out: (s: string) => void, err: (s: strin
     }
   }
   if (its.length === 0) throw new UsageError(
-      "nothing to watch — this session has no work in flight (no issue it owns, no open pull request it authors, no answer it owes or awaits) and no item was named: there is nothing to wait for, so take the next item (`due`, then the work order's `worklist --capable`) or stop as done",
+      "nothing to watch — this session sent no message on an open issue or pull request, and owes or awaits no answer, and no item was named: there is nothing to wait for, so take the next item (`due`, then the work order's `worklist --capable`) or stop as done",
     );
   const forget = recordArmed(its.map((i) => i.key));
   const org = flags.org ?? DEFAULT_ORG;
   const grow =
     flags.owned === "1"
-      ? async () => toItems(ownedSet((await inFlightThreads(org, me, nowEpoch(), { signal: abort.signal })).threads, me, nowEpoch()).map((o) => o.key))
+      ? async () => ownedItems(ownedSet((await inFlightThreads(org, me, nowEpoch(), { signal: abort.signal })).threads, me, nowEpoch()))
       : undefined;
   const notable = { landMin, me: me.agent, tMin: REPLY_MINUTES, events };
   try {
@@ -1113,7 +1114,7 @@ async function cmdSession(argv: string[], out: (s: string) => void, err: (s: str
   }
   const slug = me.agent ? ` --agent ${me.agent}` : "";
   if (action === "start") {
-    if (state.owned.length === 0) out("session: nothing in flight on GitHub — there is nothing to wait for: take the next ready issue of the work order (node scripts/gh/cli.ts worklist --capable)");
+    if (state.owned.length === 0) out("session: nothing to watch on GitHub — there is nothing to wait for: take the next ready issue of the work order (node scripts/gh/cli.ts worklist --capable)");
     for (const o of state.owned) out(`OWNED  ${o.key}  ${o.why.join("+")}  ${o.title}`);
     for (const d of state.dues) out(dueLine(d, state.now));
     if (state.dues.length) out(`read each thread in full before any other work (HOP.md rule 11); answer what is asked of you`);

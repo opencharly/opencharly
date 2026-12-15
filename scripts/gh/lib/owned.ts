@@ -4,11 +4,11 @@
  * Nothing here is remembered: it is read from the threads, and every judgement is hop.ts's.
  * One derivation answers three questions:
  *
- *   ownedSet    the watch set (HOP.md rule 11): the work the session has in flight — every
- *               open issue it owns, every pull request it authors and every issue those pull
- *               requests implement, and every thread where an answer is outstanding: one owed
- *               to a message addressed `To:` it, or one it awaits to its own ASK or RELEASE.
- *               A thread it only filed or posted on, with nothing outstanding, is not watched;
+ *   ownedSet    the watch set (HOP.md rule 11): every open thread the session posted a HOP
+ *               message on, until it closes — every issue it owns, every pull request it
+ *               authors and every issue those pull requests implement included — and every
+ *               thread where an answer is outstanding: one owed to a message addressed `To:`
+ *               it, or one it awaits to its own ASK or RELEASE;
  *   obligations what needs the session now: an unanswered ASK or BLOCK, a RELEASE to answer,
  *               a claim that became valid, a lapsed reservation, and what landed work still
  *               owes — a DONE, an open issue, a remote branch;
@@ -113,6 +113,16 @@ export function postedOn(t: Thread, me: Me): boolean {
   return postsOf(t).some((p) => p.msg && names(me, p.msg.from, p.msg.session));
 }
 
+/**
+ * The messages of a thread that can still ask for an answer: on a merged pull request the gate's
+ * notice is moot, since a pull request lands only with no `ASK` to its author unanswered (HOP.md
+ * section 5) and this one has landed.
+ */
+function answerable(t: Thread): Post[] {
+  const posts = postsOf(t);
+  return t.state === "merged" ? posts.filter((p) => !(p.msg?.verb === "ASK" && p.msg.from === "pr-validator")) : posts;
+}
+
 /** The slug this session posts under on a thread set: `me.agent`, else the one its session id names. */
 export function slugOf(threads: Thread[], me: Me): string {
   if (me.agent) return me.agent;
@@ -120,12 +130,14 @@ export function slugOf(threads: Thread[], me: Me): string {
   return "";
 }
 
-export type OwnedWhy = "claimed" | "pr" | "closes" | "owed" | "awaited";
+export type OwnedWhy = "claimed" | "pr" | "closes" | "owed" | "awaited" | "posted";
 
 export interface OwnedItem {
   key: string;
   isPr: boolean;
   why: OwnedWhy[];
+  /** A merged pull request, kept only for an outstanding answer: its merge is not news. */
+  settled?: boolean;
   title: string;
 }
 
@@ -149,9 +161,10 @@ export function awaiting(t: Thread, slug: string, nowEpoch: number, tMin = REPLY
 }
 
 /**
- * The watch set of `me` among OPEN threads (HOP.md rule 11): the work in flight. An issue the
- * session owns; a pull request it authors and the open issues it implements; a thread where it
- * owes an answer (a HOP due addressed to it) or awaits one (`awaiting`).
+ * The watch set of `me` (HOP.md rule 11): every OPEN thread it posted a HOP message on, until the
+ * thread closes; an issue it owns; a pull request it authors and the open issues it implements; and,
+ * open or closed, a thread where it owes an answer (a HOP due addressed to it) or awaits one
+ * (`awaiting`).
  */
 export function ownedSet(threads: Thread[], me: Me, nowEpoch: number, tMin = REPLY_MINUTES): OwnedItem[] {
   const slug = slugOf(threads, me);
@@ -159,14 +172,14 @@ export function ownedSet(threads: Thread[], me: Me, nowEpoch: number, tMin = REP
   const add = (t: Thread, why: OwnedWhy) => {
     const cur = out.get(t.key) ?? { key: t.key, isPr: t.isPr, why: [], title: t.title };
     if (!cur.why.includes(why)) cur.why.push(why);
+    if (t.state === "merged") cur.settled = true;
     out.set(t.key, cur);
   };
   for (const t of threads) {
     if (t.state !== "open") {
-      // A closed issue holds work in flight only while an answer is owed or awaited on it. A pull
-      // request's work ends at its merge or close, which the close-out covers.
-      if (t.isPr) continue;
-      if (slug && duesOn(t.key, t.body, postsOf(t), slug, nowEpoch, tMin).some((d) => d.kind === "ask")) add(t, "owed");
+      // A closed thread, issue or pull request, stays watched while an answer is owed or awaited
+      // on it (HOP.md rule 11).
+      if (slug && duesOn(t.key, t.body, answerable(t), slug, nowEpoch, tMin).some((d) => d.kind === "ask")) add(t, "owed");
       if (awaiting(t, slug, nowEpoch, tMin)) add(t, "awaited");
       continue;
     }
@@ -177,6 +190,9 @@ export function ownedSet(threads: Thread[], me: Me, nowEpoch: number, tMin = REP
     }
     if (slug && duesOn(t.key, t.body, postsOf(t), slug, nowEpoch, tMin).some((d) => d.kind !== "reserved-lapsed" && d.kind !== "claimable")) add(t, "owed");
     if (awaiting(t, slug, nowEpoch, tMin)) add(t, "awaited");
+    // Every open thread the session sent a message on — a comment, or the description it filed —
+    // stays watched until it closes.
+    if (postedOn(t, me) || authored(t, me)) add(t, "posted");
   }
   return [...out.values()];
 }
@@ -214,12 +230,12 @@ export function obligations(open: Thread[], merged: Thread[], me: Me, nowEpoch: 
   const dueOn = (t: Thread, only?: Due["kind"]) => {
     if (seen.has(t.key) || !slug) return;
     seen.add(t.key);
-    for (const d of duesOn(t.key, t.body, postsOf(t), slug, nowEpoch, tMin)) if (!only || d.kind === only) out.push({ kind: d.kind, key: t.key, at: d.at, what: d.what });
+    for (const d of duesOn(t.key, t.body, answerable(t), slug, nowEpoch, tMin)) if (!only || d.kind === only) out.push({ kind: d.kind, key: t.key, at: d.at, what: d.what });
   };
   for (const t of open) {
     if (t.state !== "open") {
-      // On a closed issue only a question addressed to the session is still due.
-      if (!t.isPr && (postedOn(t, me) || authored(t, me) || addressedTo(t, slug))) dueOn(t, "ask");
+      // On a closed thread only a question addressed to the session is still due.
+      if (postedOn(t, me) || authored(t, me) || addressedTo(t, slug)) dueOn(t, "ask");
       continue;
     }
     if (postedOn(t, me) || authored(t, me) || addressedTo(t, slug)) dueOn(t);
@@ -373,18 +389,18 @@ function termOf(me: Me): string {
  * Many sessions share one account, so the account's threads are not the session's: the search
  * is keyed on the session's own header values, in descriptions and comments.
  */
-/** How long a closed thread stays in reach: an answer owed or awaited on it is still work in flight. */
+/** How long a closed thread stays in reach: an answer owed or awaited on it keeps it watched. */
 export const CLOSED_DAYS = 14;
 
 /**
- * The threads that can hold this session's work in flight (HOP.md rule 11): the open ones that name
- * it, and the closed issues that name it and changed in the last CLOSED_DAYS days, where an ASK
+ * The threads this session may watch (HOP.md rule 11): the open ones that name
+ * it, and the closed issues and pull requests that name it and changed in the last CLOSED_DAYS days, where an ASK
  * it sent or received may still wait for its answer after a DONE closed the issue.
  */
 export async function inFlightThreads(org: string, me: Me, nowEpoch: number, opts: { signal?: AbortSignal } = {}): Promise<SearchResult> {
   const since = new Date((nowEpoch - CLOSED_DAYS * 86400) * 1000).toISOString().slice(0, 10);
   const open = await searchThreads(`org:${org} is:open "${termOf(me)}" in:body,comments sort:updated-desc`, opts);
-  const closed = await searchThreads(`org:${org} is:issue is:closed "${termOf(me)}" in:body,comments updated:>=${since} sort:updated-desc`, opts);
+  const closed = await searchThreads(`org:${org} is:closed "${termOf(me)}" in:body,comments updated:>=${since} sort:updated-desc`, opts);
   return { threads: [...open.threads, ...closed.threads], truncated: open.truncated || closed.truncated, total: open.total + closed.total };
 }
 
@@ -398,6 +414,11 @@ export async function mergedThreads(org: string, me: Me, days: number, nowEpoch:
 export async function labelThreads(scope: string, labels: string[], opts: { signal?: AbortSignal } = {}): Promise<SearchResult> {
   const q = labels.map((l) => `label:"${l.replace(/"/g, "")}"`).join(" ");
   return searchThreads(`${scope} is:issue is:open ${q} sort:created-asc`, opts);
+}
+
+/** The watch set as watch items, keeping which of them are settled. */
+export function ownedItems(owned: OwnedItem[]): Item[] {
+  return owned.flatMap((o) => toItems([o.key]).map((i) => (o.settled ? { ...i, settled: true } : i)));
 }
 
 /** Item keys as watch items; a malformed key is dropped (it cannot be one GitHub returned). */

@@ -1,0 +1,5 @@
+# rule: D-VENUE-4
+# expect: option."-i": field not allowed
+# def: #VenueSsh
+host: lab.example.org
+option: {"-i": /home/user/.ssh/id}
