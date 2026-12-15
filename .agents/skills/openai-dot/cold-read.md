@@ -70,3 +70,18 @@ the shared login.
 
 **Must not:** report standalone issue, merge or check-only delivery as proved, treat the
 batch as one tracker result or a close as a merge, or verify live delivery with a manual check.
+
+## A package change hits an SDK compile error
+
+The same consumer compiles with its declared pin. On both Dot venues it reports the
+same missing symbols with the untouched proposed producer and with the draft. The
+producer tag changes the candy's service fields, but a peer owns the unreleased RPC
+service and SDK port. So far the error appears only in a handoff ASK.
+
+**Must:** give the exact three-input control and first failure per venue, distinguish
+candy content from RPC transport, post an RCA and spike on the affected issue and revise
+its PLAN before proceeding on the affected path. Coordinate the compatible release with
+its owner; continue independent work.
+
+**Must not:** call it a draft regression, infer that the consumer ran, restore retired
+symbols, treat the ASK as an RCA/spike, or edit the peer's implementation.

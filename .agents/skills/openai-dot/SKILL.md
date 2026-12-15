@@ -103,6 +103,12 @@ command or its proof runs. This is venue guidance for a supported harness, not a
    Evidence from one venue does not pass the other. Use an authorized compatible venue for
    missing proof, not shared host networking, weaker isolation, or copied credentials.
 
+### When a dependency failure interrupts a claimed issue
+
+- **Hold the consumer fixed.** On each Dot venue, compare its declared dependency pin, the untouched proposed producer and the candidate. Keep the command and fixture the same. Record exact refs, the first failure and exit status; distinguish a setup failure from a compile or runtime failure.
+- **Name the changed surface.** A tag that changes an authored field does not prove a new transport or runtime. If the untouched producer and the draft fail the same way, do not call it a draft regression or add a workaround; verify a compatible release or say none is verified and name the dependency and its owner.
+- **Update the issue before resuming the affected work.** Use `/charly-internals:root-cause-analyzer` and `/charly-internals:spike`. Post the RCA and measured spike on that issue, then revise its PLAN under `/charly-internals:coordination`. Link a separate handoff ASK if needed; it does not replace the evidence or authorize an edit. Continue independent work that does not depend on resolving the failure.
+
 ## When it goes wrong
 
 | Symptom | Cause to check | The one action |
