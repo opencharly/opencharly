@@ -83,6 +83,13 @@ test("a bare RELEASE disqualifies; an addressed RELEASE answered by a CLAIM with
   assert.equal(judgeThread([addressed, declined]).bareRelease, true);
 });
 
+test("an aimed pull request that did not merge disqualifies a served issue", () => {
+  const v = judgeIssue(issue({ pullRequests: [pr(), pr({ repo: "opencharly/spec", number: 2, mergedAt: null })] }));
+  assert.equal(v.served, true);
+  assert.equal(v.clean, false);
+  assert.match(v.reasons.join(" "), /did not merge/);
+});
+
 test("a second attempt in one repository disqualifies an issue", () => {
   const v = judgeIssue(issue({ pullRequests: [pr(), pr({ number: 2 })] }));
   assert.equal(v.served, true);
