@@ -11,8 +11,9 @@ HOP.md rule 11: every open issue and pull request you sent a message on, until i
 add to it — an issue you own (`claimed`), a pull request you author (`pr`) and the open issues it
 implements (`closes`), and every thread where an answer is outstanding: one you owe to an `ASK`,
 `BLOCK` or `RELEASE` addressed `To:` you (`owed`), or one you await to your own `ASK` or `RELEASE`
-(`awaited`). A `DONE` answers no question: an issue closed with an `ASK` to or from you still open
-stays in the set, read from the closed issues that changed in the last 14 days. `watch --owned`
+(`awaited`). Closing answers no question: an issue or pull request closed or merged with an `ASK`
+to or from you still open stays in the set, read from the closed threads that changed in the last 14
+days (the gate's notice on a merged pull request excepted). `watch --owned`
 derives it again at every arm, so the list follows the threads; `due` prints it, each item with
 its reasons. An empty set is not a wait: `watch --owned` refuses it, and you take the next item or
 are done. The set is read from GitHub's search index, which lags a thread created
