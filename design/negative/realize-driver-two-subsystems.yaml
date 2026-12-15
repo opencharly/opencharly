@@ -1,0 +1,9 @@
+# rule: D-DRV-1
+# expect: driver
+# def: #RealizeInput
+identity: room
+body: {}
+reference: {}
+driver:
+  pod: bubblewrap
+  vm: qemu
