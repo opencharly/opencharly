@@ -369,7 +369,11 @@ attribution and the templates — and this rule states only charly's values for 
     `--model` once: the session records them. `--model` is the model's maker and the model's
     name as the maker spells it, the maker's name written once (`Anthropic Claude Opus 5.5`,
     `DeepSeek V4.1 Flash`), never the router or service that served it, so one model has one
-    spelling across the record.
+    spelling across the record. **One registered exception:** a harness that exposes no author
+    model records its provider and the disclosure registered for it, never a model guessed from
+    a product line, an account default or a router. The register has one entry, `Harness:
+    ChatGPT Dot` with `Model: OpenAI (model not disclosed)`, used only while the actual author
+    model is not exposed; another harness needs its own reviewed entry.
   - **A `BLOCK` finding** opens with its number and the id this rulebook gives the rule it
     enforces: `N. **<id> — <what>**`, so a finding is counted by its rule.
   - **`pr-validator`** is the validator's slug; its `PASS`, `BLOCK` and its `RCA` notice
