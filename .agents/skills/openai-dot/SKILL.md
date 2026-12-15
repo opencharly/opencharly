@@ -35,20 +35,7 @@ command or its proof runs. This is venue guidance for a supported harness, not a
 
 ## Start here: what to run where
 
-Use the [Dot networking runbook](references/dot-network-runbook.md) for the
-works/blocked table, exact commands, prerequisites, pass markers, and reusable
-fixtures. Pick the row that matches the task:
-
-- **Managed cloud:** run the boundary probe first. Keep scoped PR wakes and
-  scheduled tracker reads for HOP. Fetch approved public inputs on the host or
-  through a connector. If native networking returns NETLINK_ROUTE or Unix
-  socket EPERM, use the verified offline VM peer fixture or an authorized
-  compatible worker; do not call the guest result a native cloud pass.
-- **Authorized Linux desktop:** run the desktop bridge fixture to prove both
-  named Bubblewrap peers, UDP DNS, direct pinned HTTPS, and cleanup. Use the
-  single-room Pasta command to compare uplinks, not to prove peer networking.
-- **Both computers:** opening an executor connection does not join the networks.
-  Verify an independently approved private route before testing live peer traffic.
+See the [Dot networking runbook](references/dot-network-runbook.md) for working paths and limits.
 
 ## The procedure
 
@@ -137,30 +124,6 @@ fixtures. Pick the row that matches the task:
      approved HTTPS proxy where configured, or use an approved connector. Pin and verify
      the object, then pass only the file read-only to the authorized worker. Do not pass
      proxy settings into the room. A successful file read is not guest internet access.
-
-### Prove the shared network and egress separately
-
-- **Prove peer networking.** Use the deployment's granted named network. Test two
-  running rooms with distinct addresses; have each resolve the other by name and
-  exchange a TCP payload. A private bridge and routed per-room links can both
-  support this behavior. A single shared loopback does not prove distinct room
-  addresses or name resolution. Verify cleanup and record the actual network owner.
-- **Prove each outbound path.** From each room, check public DNS and a
-  verified HTTPS response when required. Test UDP separately if the workload
-  needs it. A proxied download or UDP DNS query does not prove general egress. A narrow authorized HTTP gateway can hand off a verified
-  public input without guest internet access. Keep the authorization, TLS and
-  integrity checks on the fetching side when using this route.
-- **Test the actual uplink and venue.** Slirp and Pasta can give a private
-  namespace an uplink; test traffic as well as attachment. Passt is the VM
-  counterpart to Pasta: a paused QEMU attachment does not prove traffic.
-  A managed worker that cannot set up private routes can still prove the
-  workload in a separately authorized software VM. That result belongs to
-  the guest worker, not to the managed host's native network.
-- **Treat cross-host reach as a separate requirement.** Desktop attachment can
-  execute on the desktop, but does not create a shared network. Use an
-  already-authorized private route or overlay when needed. Verify peer names,
-  access controls and the required traffic on both ends. Do not expose a
-  public port or move a credential to make the proof pass.
 
 ### When a dependency failure interrupts a claimed issue
 

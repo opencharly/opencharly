@@ -18,6 +18,8 @@ or private network configuration.
 | Passt VM alternative | A standard verified Passt binary can refuse startup at the netlink socket step. Do not add host network authority to force it. | Explicit no-forwarding Passt can connect to a paused QEMU VM. This is attachment, not guest traffic. Pasta is the separate namespace mode. |
 | Desktop/cloud shared network | No shared route follows from executor attachment. Only test a route after both sides are explicitly enrolled and authorized. | An authorized private overlay can provide routed IP access without merging the two local bridges. Test reachability and ACLs, not just agent sign-in. |
 
+See also the [shared network and egress criteria](dot-network-criteria.md).
+
 ## Extract and check the source fixtures
 
 Set `SKILL_DIR` to the checked-out `openai-dot` skill directory. These companion
@@ -26,11 +28,12 @@ directory and rejects unexpected output filenames.
 
 ```sh
 WORK=$(mktemp -d)
-python3 - "$SKILL_DIR/references/dot-network-fixtures.md" "$WORK" <<'PY'
+python3 - "$WORK" "$SKILL_DIR"/references/dot-network-fixtures-*.md <<'PY'
 from pathlib import Path
 import re, sys
 
-source, dest = Path(sys.argv[1]), Path(sys.argv[2])
+dest = Path(sys.argv[1])
+source = "\n".join(Path(p).read_text() for p in sys.argv[2:])
 allowed = {
     'boundaries.py', 'bridge-room.go', 'bridge-group.py', 'bridge-host.py',
     'pasta-room.go', 'vm-bridge-init.go', 'vm-routed-init.go',
@@ -39,7 +42,7 @@ allowed = {
 found = {}
 for name, body in re.findall(
     r'^<!-- fixture: ([a-z0-9.-]+) -->\n```(?:go|python)\n(.*?)^```$',
-    source.read_text(), re.M | re.S
+    source, re.M | re.S
 ):
     if name not in allowed or name in found:
         raise SystemExit(f'unexpected fixture: {name}')
