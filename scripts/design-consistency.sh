@@ -18,8 +18,8 @@
 #              the §12.4 rules marked `rules.cue`, each with a negative; every §12.4 owner, every
 #              requirement row's Owner cell and every example marker's owner= is an owner word
 #              (D-REPO-4): org, core, spec, sdk or a word's plugin
-#              Every definition of DESIGN.cue names one owner, once, or takes its source table's
-#              on a derived list (D-REPO-4).
+#              Every definition of DESIGN.cue names one owner, once, or takes its source's on a
+#              derived word list, map or union (D-REPO-4).
 #   4 ids      requirement IDs are unique and rise per area in order of appearance;
 #              every ID (ranges D-X-a..b included) in DESIGN.md, DESIGN.cue, the design/
 #              files and the parity and capability ledgers resolves, and every § reference in

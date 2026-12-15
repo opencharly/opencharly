@@ -2,7 +2,7 @@
 """design-owner-check.py — every top-level definition of DESIGN.cue names its owner (D-REPO-4).
 
 An owner is @owner(<word>) or the definition's @vocab(<word>) (registry -> core), written once.
-A derived word list or map (D-PAT-5 forms D1-D3) states none and takes its source table's.
+A derived word list, map or union (D-PAT-5) states none and takes its source's.
 Owners are the words of the DESIGN.md Owner column: org, core, spec, sdk and a plugin's word.
 
 Usage: design-owner-check.py <DESIGN.cue> <owners-file>   (owners-file: one owner word per line)
