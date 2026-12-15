@@ -35,6 +35,8 @@ command or its proof runs. This is venue guidance for a supported harness, not a
 
 ## The procedure
 
+See the [Dot networking runbook](references/dot-network-runbook.md) for working paths and limits.
+
 1. **Separate access from capability.** Use the [computer and app guidance](https://learn.chatgpt.com/docs/dots/computers-and-apps)
    to choose the managed computer, an authorized desktop, or an available connector. For repository
    work that needs the shell, verify the shell's account separately; don't move a token between
