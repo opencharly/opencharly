@@ -203,6 +203,16 @@ test("a description that is not on an issue's path is refused", () => {
   assert.match(only(facts({ issue: { key: "acme/widget#1", body: "x", posts: unclaimed } })).join("\n"), /L3: acme\/widget#1 is not claimed by author-x/);
 });
 
+test("a helper with a share in the latest PLAN opens a pull request without the claim; a mention is not a share", () => {
+  const unclaimed = (plan: string) => facts({ issue: { key: "acme/widget#1", body: "x", posts: issuePosts(undefined, plan).slice(0, 3) } });
+  for (const plan of ["The plan.\n\n**Shares**\n1. The check (`author-x`).", "The plan.\n\nShares: `author-x`, the tests.", "The plan.\n\nThe fixtures are author-x's share."]) {
+    assert.deepEqual(only(unclaimed(plan)), [], plan);
+  }
+  for (const plan of ["The plan, after `author-x` asked.", "Shares: none offered.\n\nLabels: type:fix\n\n`author-x` reviews.", "Shares: `author-x-2`, the tests.", "The plan."]) {
+    assert.match(only(unclaimed(plan)).join("\n"), /L3: acme\/widget#1 is not claimed by author-x, and its latest PLAN names no share for them/, plan);
+  }
+});
+
 test("every finding opens with the id of the rule it enforces, as the gate's BLOCK lines need", () => {
   const variants = [
     facts({ body: body({ map: "**Winning candidate:** (a) — x\n\nNo DESIGN-governed surface — a script." }) }),
