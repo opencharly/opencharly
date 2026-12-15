@@ -1,21 +1,18 @@
 # BuildKit images in native Bubblewrap on Dot
 
-## What is verified
+## Capabilities by venue
 
 | Path | Desktop | Managed cloud |
 | --- | --- | --- |
-| Sandboxed rootless BuildKit with a real COPY and RUN | Builds a standard OCI archive. | No worker started on the measured host. |
-| That exact OCI archive, verified then unpacked rootlessly | Direct Bubblewrap launch passed. | Direct Bubblewrap launch passed. |
-| StoreKit archive staging by immutable artifact key | Real BuildKit marker, read-only root, UID 1000. | Same image, same marker and exit 0. |
-| Installed Charly build/deploy using this native driver | Not yet verified. | Not yet verified. |
+| Sandboxed rootless BuildKit with COPY and RUN | Produces a standard OCI archive on a supported worker. | Use an OCI archive from a supported build host. |
+| Verified OCI archive with rootless unpack | Runs directly in Bubblewrap. | Runs directly in Bubblewrap. |
+| StoreKit staging by immutable artifact key | The proof image runs as UID 1000 on a read-only root. | The same proof image runs as UID 1000 on a read-only root. |
+| Installed Charly build and deploy using this driver | Unverified. | Unverified. |
 
-The managed worker probe failed inside Bubblewrap at nested user namespaces.
-Outside Bubblewrap it failed creating RootlessKit runtime state, including its
-lock with the directory pre-created. A separate named Unix socket probe
-returned EPERM before bind. A launched OCI payload is not proof the worker can
-build. Do not use another room's socket, weaken process isolation or switch to
-QEMU to report success. See the [paired run](https://github.com/opencharly/opencharly/issues/1953#issuecomment-7750037314)
-and the [managed worker RCA](https://github.com/opencharly/plugin-build/issues/102#issuecomment-7749792046).
+If a managed worker refuses nested user namespaces, RootlessKit runtime state
+or its named Unix listener, build on a supported host. Verify archive
+execution separately from worker capability. Do not mount another room's
+socket, weaken process isolation, or substitute QEMU for a native Bubblewrap proof.
 
 ## Build the synthetic proof image on a supported host
 
@@ -119,7 +116,7 @@ do not compare hashes of independent rebuilds as if they were the same image.
 In a second clean scratch directory, put the copied `image.oci` there. Set
 `EXPECTED_ARCHIVE_SHA256` to the hash recorded **on the build host**, not a fresh
 hash from the recipient. This fixture is single-platform and expects Linux
-amd64 on the measured hosts. Run the proof as invoking UID 1000, which
+amd64. Run the proof as invoking UID 1000, which
 `--map-current-user` preserves. Prerequisites: Python 3.12+, umoci, unshare and
 Bubblewrap with `--assert-userns-disabled`. Use the tool version supplied and
 approved for the current host. This script is for the known synthetic fixture,
@@ -175,11 +172,9 @@ index, **not** the child manifest or the archive hash. Read the published key
 from the same producer operation; do not re-resolve a mutable tag after the
 build or use a child manifest as an artifact key. Use a private unpack
 selector only after verifying the graph, not to rewrite the stored artifact.
-[Producer gap](https://github.com/opencharly/sdk/issues/880).
 
-As of this measured result, [BuildKit output wiring](https://github.com/opencharly/plugin-build/issues/102)
-and [keeper-selected Bubblewrap deployment](https://github.com/opencharly/opencharly/issues/1953)
-are open. Do not give a nonexistent Charly flag, a private host setup, or a
-standalone fixture as proof of an installed CLI. Product acceptance is a real
-Charly build, OCI publish by digest, native deploy of that exact artifact,
-marker read, readiness/access and owned teardown; record each on both hosts.
+Installed Charly build and deploy using the keeper-selected Bubblewrap driver
+are unverified. A standalone fixture does not establish support for an
+installed CLI. Use the actual Charly build, OCI publish by digest, native deploy
+of that exact artifact, marker read, readiness, access and owned teardown as the
+acceptance gate on both hosts.
