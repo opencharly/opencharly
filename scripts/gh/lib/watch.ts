@@ -109,6 +109,8 @@ export interface Item {
   num: number;
   /** Canonical `owner/repo#num` — the wake-line item and the seed-map key. */
   key: string;
+  /** Derived, not named: a merged pull request watched only for an answer. */
+  settled?: boolean;
 }
 
 /** Parse an item in any accepted form, or return `null` for anything malformed. */
@@ -507,6 +509,8 @@ export interface EventOptions {
   me: string;
   /** Time, in minutes (HOP.md section 1; charly's profile). */
   tMin: number;
+  /** The item is a merged pull request watched only for an answer: its merge is not an event. */
+  settled?: boolean;
 }
 
 /** Whether `me` authors the pull request a snapshot observes: its description's trailer block names it (HOP.md section 9). */
@@ -612,7 +616,7 @@ export function watchEvent(
   events: Set<string>,
   opts: EventOptions,
 ): WatchEventName | null {
-  if (events.has("merged") && cur.merged) return "merged";
+  if (events.has("merged") && cur.merged && !opts.settled) return "merged";
   // CLOSED is the act of closing: the owned set keeps a closed issue while an answer is owed or
   // awaited on it, so a thread already closed at the seed stays watched for that answer.
   if (events.has("closed") && seed.state !== "closed" && cur.state === "closed" && !cur.merged) return "closed";
@@ -815,7 +819,7 @@ export async function pollOnce(
   for (const it of items) {
     const cur = snaps.get(it.key) ?? emptySnap();
     const seed = seeds.get(it.key);
-    const evOpts = { nowEpoch: now, landMin: opts.landMin, selfSession: opts.selfSession, me: opts.me, tMin: opts.tMin };
+    const evOpts = { nowEpoch: now, landMin: opts.landMin, selfSession: opts.selfSession, me: opts.me, tMin: opts.tMin, settled: it.settled };
     const ev = seed ? watchEvent(seed, cur, opts.events, evOpts) : null;
     seeds.set(it.key, cur);
     if (ev && !fire) {
@@ -975,7 +979,7 @@ export async function runWatch(items: Item[], opts: RunOptions): Promise<RunResu
   for (const it of items) {
     const snap = seeds.get(it.key);
     if (!snap) continue;
-    const evOpts = evBase;
+    const evOpts = { ...evBase, settled: it.settled };
     const ev = watchEvent(snap, snap, opts.events, evOpts);
     if (ev) {
       return {

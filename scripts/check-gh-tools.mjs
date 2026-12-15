@@ -363,6 +363,10 @@ const msg = (verb, from, o = {}) =>
   eq(W.watchEvent(pass({ checkCompletedEpoch: landed, observedEpoch: nowS - 120 }), pass({ checkCompletedEpoch: landed }), W.parseEvents(undefined), evOpts), "landing", "a PASS that crosses the bound while watched wakes LANDING");
   eq(W.watchEvent(pass({ checkCompletedEpoch: landed }), pass({ checkCompletedEpoch: landed }), W.parseEvents(undefined), evOpts), null, "a PASS already past the bound does not re-fire LANDING");
 
+  // A merged pull request watched only for an answer does not wake on its merge; a named one does.
+  eq(W.watchEvent(pass({ merged: true }), pass({ merged: true }), W.parseEvents(undefined), evOpts), "merged", "a named merged pull request reports MERGED");
+  eq(W.watchEvent(pass({ merged: true }), pass({ merged: true }), W.parseEvents(undefined), { ...evOpts, settled: true }), null, "a merged pull request kept for an answer does not wake on its merge");
+
   // arm — anything that already needs the author wakes at arm; a peer's PR state is the peer's
   expect(W.armNotable(done("1", "failure"), evOpts) && !W.armNotable(pass(), evOpts), "armNotable: a BLOCK at arm needs action, a fresh PASS does not");
   expect(W.armNotable(pass({ mergeState: "behind" }), evOpts), "armNotable: a PASS already BEHIND at arm wakes (#1398)");
@@ -1069,12 +1073,18 @@ try {
   const closedDoneOnly = node("Issue", 53, { state: "CLOSED", comments: [cm(56, msg("DONE", "slug-x", { session: "ses_x" }), iso(60))] });
   // A merged pull request's gate notice (an ASK To: its author) ends with the merge: the close-out covers it.
   const mergedWithNotice = node("PullRequest", 54, { state: "MERGED", merged: true, body: "## Issue\nx\n\nFrom: slug-x\nHarness: OpenCode", comments: [cm(57, msg("ASK", "pr-validator", { to: ["slug-x"], body: "Auto-merge was NOT armed" }), iso(60))] });
-  closedThreads = [closedAskedMe, closedAwaiting, closedAnswered, closedDoneOnly, mergedWithNotice];
+  // A closed or merged pull request keeps the same rule; only the gate's notice on a merged one is moot.
+  const closedPrAsked = node("PullRequest", 55, { state: "CLOSED", comments: [cm(58, msg("ASK", "peer", { to: ["slug-x"], body: "where did this go?" }), iso(60))] });
+  const mergedPrAsked = node("PullRequest", 56, { state: "MERGED", merged: true, comments: [cm(59, msg("ASK", "peer", { to: ["slug-x"], body: "which tag?" }), iso(60))] });
+  const closedPrAnswered = node("PullRequest", 57, { state: "CLOSED", comments: [cm(60, msg("ASK", "slug-x", { session: "ses_x", to: ["peer"], body: "superseded?" }), iso(120)), cm(61, msg("ANSWER", "peer", { to: ["slug-x"], body: "yes" }), iso(60))] });
+  closedThreads = [closedAskedMe, closedAwaiting, closedAnswered, closedDoneOnly, mergedWithNotice, closedPrAsked, mergedPrAsked, closedPrAnswered];
   r = await cli(["due", ...meArgs]);
   expect(/^OWNED  acme\/widget#50  owed/m.test(r.out) && /^DUE  ASK +acme\/widget#50  ASK from peer: which pin did you land\?/m.test(r.out), "an ASK to the session on a CLOSED thread is watched and due: a DONE does not answer it");
   expect(/^OWNED  acme\/widget#51  awaited/m.test(r.out), "a closed thread where the session's own ASK is unanswered is watched: it still awaits the answer");
-  expect(!/acme\/widget#5[234]/.test(r.out), "a closed issue with its ASK answered, with only the session's DONE, or a merged pull request's gate notice, is not watched");
-  expect(searches.some((q) => /^org:opencharly is:issue is:closed "slug-x" in:body,comments updated:>=\d{4}-\d{2}-\d{2} sort:updated-desc$/.test(q)), "due reads the closed threads that name this session, changed in the last CLOSED_DAYS days");
+  expect(!/acme\/widget#5[2347]/.test(r.out), "a closed thread with its ASK answered or only the session's DONE, or a merged pull request's gate notice, is not watched");
+  expect(/^OWNED  acme\/widget#55  owed/m.test(r.out) && /^DUE  ASK +acme\/widget#55/m.test(r.out), "a CLOSED pull request with an ASK to the session is watched and due");
+  expect(/^OWNED  acme\/widget#56  owed/m.test(r.out) && /^DUE  ASK +acme\/widget#56/m.test(r.out), "a MERGED pull request with another agent's ASK to the session is watched and due");
+  expect(searches.some((q) => /^org:opencharly is:closed "slug-x" in:body,comments updated:>=\d{4}-\d{2}-\d{2} sort:updated-desc$/.test(q)), "due reads the closed threads that name this session, changed in the last CLOSED_DAYS days");
   closedThreads = [];
   r = await cli(["due", "--check", ...meArgs]);
   expect(r.code === 1 && /^UNWATCHED  acme\/widget#10/m.test(r.out) && /^UNWATCHED  acme\/widget#20/m.test(r.out),
