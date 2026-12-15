@@ -943,8 +943,8 @@ try {
     rmSync(wt, { recursive: true, force: true });
   }
   {
-    // An UNPUSHED design change: the local commit is unknown to GitHub, so the check must read the
-    // worktree's own DESIGN.md. The row it cites exists only there (opencharly/opencharly#1894).
+    // An UNPUSHED design change: the local commit is unknown to GitHub, so the check reads the
+    // worktree's own DESIGN.md, and the row the map cites exists only there.
     const wt = mkdtempSync(join(tmpdir(), "pr-check-design-"));
     const ident = { GIT_AUTHOR_NAME: "t", GIT_AUTHOR_EMAIL: "t@example.invalid", GIT_COMMITTER_NAME: "t", GIT_COMMITTER_EMAIL: "t@example.invalid" };
     const git = (...a) => execFileSync("git", ["-C", wt, ...a], { encoding: "utf8", env: { ...process.env, ...ident } }).trim();
