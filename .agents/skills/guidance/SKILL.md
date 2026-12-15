@@ -74,8 +74,8 @@ and whenever you must decide where a new fact belongs.
    ```
 
    The rulebook's *Present state only* states the words; this pattern is the floor of that
-   list, and a history verb it cannot match — a bare "was", a date, an incident narrative — is
-   the reader's to catch.
+   list, and a history verb it cannot match — a bare past-tense verb, a date, an incident
+   narrative — is the reader's to catch.
 
 5. **Sweep the claim.** Grep the org for every other statement of the same fact, and replace
    each with a pointer in the same change (C4, C6). Search by the claim's shortest distinctive
