@@ -165,7 +165,7 @@ if (argv.includes("--self-test")) {
     ["pr-check never checks a section's required lines", P, (s) => s.replace("if (!lines.some((l) => l.startsWith(p))) out.push", "if (false) out.push")],
     ["pr-check reads only a Closes issue", P, (s) => s.replace("(?:Closes|Implements)", "(?:Closes)")],
     ["pr-check never reads HOP's notice", P, (s) => s.replace("if (footerLine(f.body) !== f.footer) out.push(", "if (false) out.push(")],
-    ["pr-check reads an unpushed design change from GitHub", CLI, (s) => s.replace('execFileSync("git", ["-C", flags.worktree, "show", `${head}:DESIGN.md`], { encoding: "utf8" })', 'fileAt(umbrella, "DESIGN.md", head)')],
+    ["pr-check reads an unpushed design change from GitHub", CLI, (s) => s.replace('execFileSync("git", ["-C", flags.worktree, "show", `${head}:DESIGN.md`], { encoding: "utf8" })', 'await fileAt(umbrella, "DESIGN.md", head)')],
     ["pr-check never asks a '!' subject for its breaking-change line", P, (s) => s.replace("if (breakingSubject(f.title)) {", "if (false) {")],
     ["pr-check --json gives the text form", CLI, (s) => s.replace('if (flags.json === "1") {\n    out(JSON.stringify({ item: what', 'if (false) {\n    out(JSON.stringify({ item: what')],
     ["the CLI exits before its pipe took the output", CLI, (s) => s.replace('process.stdout.write("", () => process.stderr.write("", () => process.exit(code)))', "process.exit(code)")],
