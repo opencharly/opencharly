@@ -341,15 +341,21 @@ export interface Identity {
 
 /**
  * The harness's OWN session, read from its environment. Both halves come from one source or
- * neither does, so a named harness never borrows another harness's session id. A pi process
- * exports its own session to its shell tools and wins over an inherited one.
+ * neither does, so a named harness never borrows another harness's session id.
+ *
+ * The order is fixed because nothing in the environment says which harness is innermost: the
+ * harnesses that mint their own id come before Claude Code, whose id is the one a harness
+ * launched from a Claude Code session inherits. Nesting two of the others picks the first here.
  */
 export function harnessSession(env: Record<string, string | undefined>): { harness: string; session: string } {
   if (env.COORD_HARNESS && env.COORD_SESSION) return { harness: env.COORD_HARNESS, session: env.COORD_SESSION };
+  const codex = env.CODEX_SESSION_ID || env.CODEX_THREAD_ID;
+  if (codex) return { harness: "Codex", session: codex };
+  if (env.OPENCODE && env.OPENCODE_SESSION_ID) return { harness: "OpenCode", session: env.OPENCODE_SESSION_ID };
   if ((env.PI_CODING_AGENT === "true" || env.AI_AGENT === "pi") && env.PI_SESSION_ID)
     return { harness: "pi", session: env.PI_SESSION_ID };
-  if (env.CLAUDE_CODE_SESSION_ID) return { harness: "Claude Code", session: env.CLAUDE_CODE_SESSION_ID };
   if (env.DSH_SESSION_ID) return { harness: "DeepSeek Harness", session: env.DSH_SESSION_ID };
+  if (env.CLAUDE_CODE_SESSION_ID) return { harness: "Claude Code", session: env.CLAUDE_CODE_SESSION_ID };
   return { harness: "", session: "" };
 }
 
