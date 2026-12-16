@@ -8,7 +8,7 @@ import { test } from "node:test";
 // The `issue` command's label line is the one fact a dry run decides without GitHub. `requires:`
 // is an OPTIONAL axis (`.agents/skills/issues/references/labels.md`): it is written when the filer
 // passes one, and `requires:none` says the filer CHECKED and needs nothing — never a default the
-// wrapper invents (opencharly/opencharly#1729).
+// wrapper invents.
 const cli = new URL("../cli.ts", import.meta.url).pathname;
 
 function dryRun(...extra: string[]): string {

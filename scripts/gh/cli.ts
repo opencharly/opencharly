@@ -8,7 +8,8 @@
  *   node scripts/gh/cli.ts issue   --repo O/R --title T --category category:<v> --type type:<v> --basis basis:<v>
  *                                  --problem "<what happens, and what should happen instead>"
  *                                  --observed O --expected E [--steps S] [--inputs I] [--impact X]
- *                                  [--rca-file F] [--spike-file F] [--remedies R] [--requires requires:<v>…]
+ *                                  [--rca-file F] [--spike-file F] [--remedies R]
+ *                                  [--requires requires:<v>…]   (optional: omit it unless the proof was checked)
  *                                  [--dry-run] [identity flags]
  *   node scripts/gh/cli.ts header  [identity flags]  |  --apply <commit-msg-file>
  *   node scripts/gh/cli.ts build   <VERB> [argument] [--to SLUG …] [--head SHA] --body-file F [--from SLUG | identity flags]
