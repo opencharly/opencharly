@@ -74,6 +74,7 @@ if (argv.includes("--self-test")) {
     "scripts/gh/lib/prcheck.ts",
     "scripts/gh/lib/prcheck.test.ts",
     "scripts/gh/lib/grid.ts",
+    "scripts/gh/lib/charlybin.ts",
     "scripts/gh/lib/grid.test.ts",
     // grid.test.ts reads the pinned set and the class table it must cover.
     ".gitmodules",
