@@ -346,7 +346,10 @@ export function prProblems(f: PrFacts, vet: Vet): string[] {
   else {
     if (footerLine(f.body) !== f.footer) out.push(`L1: the line before the trailer block is not HOP's notice '${f.footer}'`);
     out.push(...trailerProblems(t).map((p) => `L1: ${p}`));
-    for (const k of REQUIRED_FIELDS) if (!(k in t)) out.push(`L1: the trailer block has no ${k}:`);
+    // An automation that runs no model writes the L1 form: Harness, Session and Confidence, and no
+    // Model (nor its derived Assisted-by). The validator's L3 remains the judge of who may do so.
+    const automation = !t.AssistedBy && !!t.Harness && !!t.Session && !!t.Confidence;
+    for (const k of REQUIRED_FIELDS) if (!(k in t) && !(k === "Model" && automation)) out.push(`L1: the trailer block has no ${k}:`);
     const tier = t.Confidence ?? "";
     if (NEVER_SHIPPED.includes(tier)) out.push(`L3: '${tier}' never ships`);
     const code = f.files.filter((x) => !isDoc(x));
