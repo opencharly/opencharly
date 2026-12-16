@@ -45,6 +45,8 @@ validated with `cue vet -d '#Document' DESIGN.cue charly.yml`, the local documen
 | `design/cite-baseline.tsv` | the construct and the digest of every line citation into a pinned module, recorded when the row was affirmed (A.13) |
 | `design/dulling.tsv` | the capability ledger: every current capability, and whether the target form lands it whole (A.8) |
 | `design/dulling-admission.tsv` | the new-capability paths of the capability ledger (A.8) |
+| `scripts/design-contract.sh` | compares `DESIGN.cue`'s method table with the pinned contract's `#MethodTable`/`_role`, and checks every shape it names is declared there or a baseline row (A.14) |
+| `design/method-shape-baseline.tsv` | the method-table shapes the pinned spec schema does not declare yet, each with its tracker issue; it only shrinks (A.14) |
 
 **Pins are not this check's.** The umbrella tracks the branch each `.gitmodules` entry declares
 (D-REF-10). Appendix ids are stable and are never renumbered.
@@ -57,15 +59,15 @@ bash scripts/design-check.sh
 
 Runs in the repository root, in order, and stops at the first failure: the toolchain (A.3), the
 consistency check (A.4), the example check (A.5), the ledger check (A.8), the citation control
-(A.13) and the schema-pattern gate (A.11). It has no logic of its own;
+(A.13), the schema-pattern gate (A.11) and the contract control (A.14). It has no logic of its own;
 each control lives in exactly one script, and no check writes to the repository. The committed
 negative cases (A.5) and the `--self-test` mutations of the ledger check (A.8), of the citation
-control (A.13) and of the schema-pattern gate (A.11) are the proof
+control (A.13), of the schema-pattern gate (A.11) and of the contract control (A.14) are the proof
 that each check can fail.
 
 **The gate has a caller.** A control that nothing runs enforces nothing, so the umbrella's
 pre-push hook (`hooks/pre-push`) runs this command for a push whose commits change one of the
-surfaces these six controls read, and refuses the push on a finding. Which pushes those are is
+surfaces these seven controls read, and refuses the push on a finding. Which pushes those are is
 defined once, in `scripts/design-gate-inputs.sh`; `scripts/check-design-gate.mjs` asserts that
 the caller is wired and FIRES it, because an unwired gate runs only when somebody remembers
 it. The command above stays runnable at any time.
@@ -594,3 +596,25 @@ checkout changing nothing either way; and the construct walk itself is asserted,
 literal carrying an unbalanced brace must not swallow the definition after it — a definition walk
 that mis-spans reports the wrong anchor for every later line, and a walker whose quoting is wrong
 therefore reads as a pass.
+
+### A.14 `scripts/design-contract.sh` — the DESIGN.cue ↔ contract control
+
+```bash
+bash scripts/design-contract.sh                # the control design-check.sh runs
+bash scripts/design-contract.sh --self-test    # mutate the table and the baseline, prove each arm fails
+bash scripts/design-contract.sh --emit-baseline # print design/method-shape-baseline.tsv for the current pin
+```
+
+`DESIGN.cue` states the method table as CUE definitions (`_method`, `_role`, §4); the contract
+restates the same table in `spec/protocol/schema/schema.cue` `#MethodTable` / `_role`, with the
+input and output names as **strings**, and implements the shapes in `spec/schema/*.cue`. No
+control read the two together, and nothing compared a string name with the schema package's
+declarations: the method table named shapes the contract did not declare (opencharly/spec#721,
+one of them `#CheckInput`, opencharly/spec#715) with every design control green. This control
+judges the pinned `spec` commit (the index gitlink, from the module store like A.11/A.13):
+the method words, role and stream flag of every row and the role word set must be equal in
+`DESIGN.cue` and the contract's `#MethodTable`/`_role`; and every `#Name` a row names as its
+input or output must be declared by the pinned schema, unless `design/method-shape-baseline.tsv`
+carries it with its tracker issue — a new undeclared name fails, and a baseline row the schema now
+declares fails, so the file only shrinks as the spec issues land. `--self-test` mutates the
+shipped table and baseline and proves each arm fails.
