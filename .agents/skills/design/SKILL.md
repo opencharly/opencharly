@@ -99,6 +99,11 @@ doubt, or the work needs a feature the code lacks or DESIGN lacks.
    amendment that changes an `@ref` attribute or a `_deploymentKind` `create` definition updates
    those prose places in the same change, or the check fails.
 
+   A control that reads a pinned module reads its schema package as the script already gathers it
+   (`schema/*.cue` and `protocol/schema/*.cue` at the pin), never one hand-named file: a table can
+   move between files at the pin (`_role` moved to `schema/capability.cue`, which broke
+   `design-contract.sh`), and the control's self-test carries an arm for the layout.
+
 8. **A designed feature the work needs that the code lacks or does differently** (rule 7):
    1. Read its D-ids and its `DESIGN.cue` shapes, and its row in `design/dulling.tsv` for how
       far the tree has come.
