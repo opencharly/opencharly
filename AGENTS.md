@@ -289,7 +289,7 @@ list allows it.
   `*-admission.tsv` and `*-census.tsv` censuses that record the controls' known debt — are not design
   text: the change that fixes the drift they record lowers them, in the same pull request, and their
   move neither makes a pull request a design change nor needs a sign-off of its own. **Any change to `DESIGN.md`, `DESIGN.cue` or
-  `design/` requires a keeper sign-off** (a PR comment from an account in the keeper set) and the
+  a design declaration under `design/`** (the `dulling.tsv` and `parity.tsv` ledgers, the example and negative fixtures, and every other entry that states the design) **requires a keeper sign-off** (a PR comment from an account in the keeper set) and the
   design-check output on the final tree. The reason is whose loss it is: the keeper answers for the
   design, so the signature is the keeper's — and the validator still judges the change, so whoever
   made it does not judge it alone. **Done when:** the issue's `PLAN` carries the map and the body
