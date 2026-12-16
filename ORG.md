@@ -18,7 +18,7 @@ defined in the product README's [vocabulary](charly/README.md#vocabulary).
 | core and contract | bare names | 6 | the product, the wire/IR contract, the SDK, the generated corpus, the site |
 | distro image families | `distro-` | 5 | a distro's base and builder, its OS-exclusive layers, its VMs and beds |
 | package repositories | `charly-`, `pkg-` | 8 | the published native package repos, the packaging sources they are built from, and the plugin that generates them |
-| candy layers | `layer-` | 109 | ONE candy with its own files beside it — and for a family, its box, VM and beds |
+| candy layers | `layer-` | 108 | ONE candy with its own files beside it — and for a family, its box, VM and beds |
 | plugins | `plugin-` | 114 | the provider candy: the words charly speaks — kinds, deploys, verbs, steps, builders, commands, engines |
 | pods | `pod-` | 45 | a candy with a `service:`, i.e. something that runs |
 | virtual machines | `vm-` | 2 | `kind: vm` definitions for a family that has no image repo |
@@ -204,7 +204,7 @@ merge mints a CalVer tag at its squash commit. Upstream sync runs through
 
 ### Candy layers: AI agents and assistant CLIs
 
-11 repos — the coding agents, gateways and agent-side tooling a box can compose.
+10 repos — the coding agents, gateways and agent-side tooling a box can compose.
 
 | path | repo |
 |---|---|
