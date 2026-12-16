@@ -128,7 +128,7 @@ def judge(design_text, contract_text, declared_text, baseline_path):
                 findings.append("method %r %s: DESIGN.cue #%s, contract #%s" % (name, side, d_methods[name][side], c_methods[name][side]))
 
     d_roles = role_words(design_text, "_role: {")
-    c_roles = role_words(contract_text, "_role: {")
+    c_roles = role_words(declared_text, "_role: {")
     if d_roles != c_roles:
         findings.append("roles: DESIGN.cue %s, contract %s" % (sorted(d_roles), sorted(c_roles)))
 
@@ -212,6 +212,14 @@ def self_test(design_text, contract_text, declared_text, baseline_path):
         return 0
 
     fail += expect_pass("the shipped table and schema pass", design_text, contract_text, declared_text)
+    # 0b. the schema package's own role table is what the check reads: a drifted role word there fails,
+    # even though the protocol schema file carries no `_role: {` line (it lives in another schema file)
+    mut_decl = declared_text.replace("_role: {kind: {}, verb:", "_role: {kind: {}, verbx:", 1)
+    if mut_decl == declared_text:
+        print("FAIL self-test: fixture did not mutate the schema package's _role table")
+        fail += 1
+    else:
+        fail += expect_fail("a drifted role in the schema package's _role table fails", design_text, contract_text, mut_decl, "roles:")
     # 1. a drifted role in the contract: the check is the DESIGN.cue row role, flipped
     mut = design_text.replace('check:      {role: "verb"', 'check:      {role: "kind"', 1)
     if mut == design_text:
