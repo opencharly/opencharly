@@ -101,8 +101,8 @@ doubt, or the work needs a feature the code lacks or DESIGN lacks.
 
    A control that reads a pinned module reads its schema package as the script already gathers it
    (`schema/*.cue` and `protocol/schema/*.cue` at the pin), never one hand-named file: a table can
-   move between files at the pin (`_role` moved to `schema/capability.cue`, which broke
-   `design-contract.sh`), and the control's self-test carries an arm for the layout.
+   live in a different schema file at the pin, such as `_role` in `schema/capability.cue`, and the
+   self-test mutates the schema package's `_role` table so the source it reads is proven.
 
 8. **A designed feature the work needs that the code lacks or does differently** (rule 7):
    1. Read its D-ids and its `DESIGN.cue` shapes, and its row in `design/dulling.tsv` for how
