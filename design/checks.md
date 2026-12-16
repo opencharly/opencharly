@@ -48,7 +48,7 @@ validated with `cue vet -d '#Document' DESIGN.cue charly.yml`, the local documen
 | `scripts/design-contract.sh` | compares `DESIGN.cue`'s method table with the pinned contract's `#MethodTable`/`_role`, and checks every shape it names is declared there or a baseline row (A.14) |
 | `design/method-shape-baseline.tsv` | the method-table shapes the pinned spec schema does not declare yet, each with its tracker issue; it only shrinks (A.14) |
 | `scripts/design-schema-check.py` | compares every `DESIGN.cue` definition marked `@owner(spec)` with the same-named pinned `spec/schema/*.cue` definition's fields and requiredness, and checks the spec-owned definitions the schema does not declare yet are baseline rows (A.15) |
-| `design/schema-baseline.tsv` | the `DESIGN.cue` `@owner(spec)` definitions the pinned spec schema does not declare yet, each with its tracker issue; it only shrinks (A.15) |
+| `design/schema-baseline.tsv` | the `DESIGN.cue` `@owner(spec)` definitions the pinned spec schema does not declare, each with its tracker issue; it only shrinks (A.15) |
 
 **Pins are not this check's.** The umbrella tracks the branch each `.gitmodules` entry declares
 (D-REF-10). Appendix ids are stable and are never renumbered.
@@ -642,11 +642,11 @@ reads `spec/schema/*.cue` at that commit, and parses the top-level field names a
 every definition on both sides. It fails when an `@owner(spec)` definition with a same-named schema
 definition differs in field names or requiredness; when a spec-owned definition has no same-named
 schema definition and no row in `design/schema-baseline.tsv`; and when a baseline row names a
-definition the schema now declares or `DESIGN.cue` no longer marks `@owner(spec)`, so the baseline
-only shrinks as the tracker issues (opencharly/spec#746 for the fourteen current rows) land. A
+definition the schema declares or which `DESIGN.cue` does not mark `@owner(spec)`, so the baseline
+only shrinks as the tracker issues (opencharly/spec#746 for the fourteen rows) land. A
 missing store, pinned commit or schema file is a failure naming the remedy, never a smaller scan.
 `--self-test` mutates copies of `DESIGN.cue`, the schema and the baseline — a dropped field, a
-changed requiredness, a new uncatalogued spec-owned definition, a baseline row the schema now
+changed requiredness, a new uncatalogued spec-owned definition, a baseline row the schema
 declares, a baseline row not `@owner(spec)` — and each arm must fail for its reason. The
 core-owned shapes `spec/schema` flattens into `#Deploy`/`#Candy` (`#MachineFields` and the
 `#Action*` IR) need an explicit pair map and are tracked by opencharly/opencharly#2068.
