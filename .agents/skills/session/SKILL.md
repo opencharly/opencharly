@@ -1,7 +1,7 @@
 ---
 name: session
 description: |-
-  Running a session: the work loop and its three states, when a session may wait or stop, how to ask the keeper, how the threads carry the loop, command hygiene, memory, and a goal's round budget. Load at the start of every task and whenever you are about to wait, stop, ask, or resume after an interruption.
+  Running a session: the work loop and its three states, when a session may wait or stop, how to ask the keeper, how the threads carry the loop, command hygiene, and memory. Load at the start of every task and whenever you are about to wait, stop, ask, or resume after an interruption.
 ---
 
 # session — the loop, the threads, and when to stop
@@ -14,7 +14,7 @@ or picking the work back up after an interruption or a compaction.
 ## Rules that never bend
 
 1. **You are WORKING while a thread you own or posted on holds a step you can take.** A report,
-   a summary, a spent budget, "out of scope" and silence are never the end of a task.
+   a summary, an ended goal, "out of scope" and silence are never the end of a task.
 2. **WAITING needs all three**: every thread you watch (every open one you sent a message on)
    awaits an external event; the ONE watcher is armed over them; nothing else is actionable —
    `due` lists no `ASK`, `BLOCK` or `RELEASE` addressed to you, no ready issue of the work order,
@@ -23,8 +23,9 @@ or picking the work back up after an interruption or a compaction.
 3. **STOPPED has two forms only**: done — fully solved, fully upstreamed, closed out, and every
    thread you watch closed — or a question for the keeper from the rulebook's closed list, once
    nothing else is actionable.
-4. **Scope, difficulty and budget are never questions.** First principles, the skills and the
-   spike round answer them; a choice between candidates that all work is yours to make.
+4. **Scope, difficulty, time and the context window are never questions, and none of them
+   reduces or defers a change.** First principles, the skills and the spike round answer
+   them; a choice between candidates that all work is yours to make.
 5. **Asking never stops the rest.** Everything that does not depend on the answer continues.
 6. **The threads are the record, and an interruption only adds to it** (HOP.md rule 1). A new
    message, a wake, a worker's report, a compaction: none resets it. Work that is on no thread yet
@@ -122,13 +123,6 @@ or picking the work back up after an interruption or a compaction.
 - A proven lesson a stranger cloning the repo would want belongs in its owning skill, in the
   same change — memory is never its only home.
 
-### A goal's round budget
-
-Size it to the work — about one turn per PR per review round, plus one per bed run — and never
-below the harness default without a stated reason. A budget running low means re-plan or
-simplify, and never spend rounds on waiting: the watcher waits for free. Work that will not fit
-continues in a new goal sized to it, the issue's thread carrying where it stands.
-
 ## When it goes wrong
 
 | Symptom | Cause | The ONE action |
@@ -138,7 +132,7 @@ continues in a new goal sized to it, the issue's thread carrying where it stands
 | The stop control says an item is unwatched right after you armed the watcher | The watcher records its items once it has read GitHub and printed its `ARM` lines | Wait for the `ARM` lines, then ask again |
 | After a compaction you do not know what is in flight | The state was kept in your head, not on the threads | Step 2: read what you own and what is due |
 | A wake arrives mid-task | — | Finish the step in hand if it is atomic, then read the thread and act on the wake |
-| You want to ask "should I continue?" | It is not a question | Continue |
+| You want to ask "should I continue?", or catch yourself writing "the context is long, so the smaller version" | Neither is a question, and neither reduces a change | Continue |
 | A gate refuses an action the plan needs | A permission was withheld | RCA it, ask the keeper for the permission at once, keep everything else moving; never park the step or shrink the fix |
 | The question tool has no interface (headless) | The harness cannot prompt | The `ASK --to keeper` on the issue is the question; the watcher wakes you on the answer |
 | A goal reads disarmed while active | Its re-arm is broken | Report it and continue the work in a new goal |
