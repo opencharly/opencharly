@@ -23,10 +23,12 @@ defined in [GUIDANCE.md](GUIDANCE.md).
 
 ## Before you start
 
-1. **Search first.** Look for an open issue or pull request that already covers the work, and
-   claim it rather than starting a second one (the rulebook's *Issue first*).
-2. **Claim the issue,** then post your plan on it. Work that nobody claimed is work two people
-   may do at once.
+1. **Search first.** Look for an open issue or pull request that already covers the work, so you
+   add to it rather than starting a second one (the rulebook's *Issue first*).
+2. **Follow the issue's path.** Read its [HOP](HOP.md) thread: an issue is worked through an
+   `RCA`, a supporting `SPIKE`, a `PLAN` and then a `CLAIM` ([HOP.md](HOP.md), section 4, *The
+   path of an issue*). If no plan is on the thread yet, help establish one; claim the issue only
+   when a `PLAN` exists and you are eligible to take it (the rulebook's *HOP* and *Hives*).
 3. **Read the rules that apply.** The rulebook for every change; a repository's own `AGENTS.md`
    when it has one (U4); and, before you explain charly anywhere, [GUIDANCE.md](GUIDANCE.md).
 
