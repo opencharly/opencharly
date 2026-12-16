@@ -619,7 +619,10 @@ reader (GUIDANCE.md, *Who judges a page*). Every section has a row here.
 
 1. verify the merge and its tag;
 2. post `DONE` with the outcome and the merge reference on every issue the PR implemented, and
-   close it — a closing keyword does not always close it;
+   close it — a closing keyword does not always close it. **A remedy that lands in several
+   repositories closes from the leg that makes the reported command pass**: that leg's pull
+   request carries `Closes`, and its `DONE` names every merge of the chain; a producer leg and
+   the umbrella pin leg carry `Implements`;
 3. remove your own worktrees and the local and the remote branch — only for a proven merge;
 4. fast-forward local `main`;
 5. advance the consumer's pins if a producer landed (U3).
