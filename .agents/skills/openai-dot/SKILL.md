@@ -145,4 +145,5 @@ See the [Dot networking runbook](references/dot-network-runbook.md) for working 
 - Steps 2–3: `/charly-check:check`, `/charly-internals:bed-runs`, and `/charly-internals:evidence` for proof.
 - Step 4: `/charly-internals:egress` for Charly's network policy.
 - Step 5: `/charly-internals:coordination` for HOP obligations and watches.
+- Resuming work: [recover a Dot cloud workspace and check user services](references/cloud-workspace-recovery.md) before trusting state or prior test results.
 - Artifact work: [build with BuildKit and verify native Bubblewrap](references/buildkit-bubblewrap.md) for measured venue limits.
