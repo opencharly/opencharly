@@ -20,7 +20,9 @@ a piece of work is larger than the context you have left.
    is never a reason to stop.
 3. **A brief is complete or it is not sent**: ONE task, the skills to load by path, the exact
    deliverable and how it is accepted, and the pre-push self-audit. A decision left to the
-   worker is a defect in the brief.
+   worker is a defect in the brief. A sub-agent shares its parent's harness session, so the brief
+   gives it its own slug and parent: `COORD_AGENT=<child-slug>` and `COORD_PARENT=<parent-slug>`
+   in its environment (or `--agent` and `--parent` on each command).
 4. **A brief names discovery commands, never volatile facts** — no workflow file name, pin,
    tag, branch or moving issue number. Re-verify the brief's premise against upstream before
    every dispatch.
