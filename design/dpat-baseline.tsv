@@ -192,7 +192,6 @@ plugin-wl/candy/plugin-wl/schema/wl.cue	union	method: "status" | "toplevel" | "w
 spec/schema/agent_control.cue	open	params?: {...} @go(Params,type=map[string]any)	1
 spec/schema/agent_control.cue	open	payload?: {...} @go(Payload,type=map[string]any)	1
 spec/schema/agent_control.cue	open	readiness?: {...} @go(Readiness,type=map[string]any)	1
-spec/schema/box.cue	union	build?: (#BuildFormat | [...#BuildFormat]) @go(Build,type=[]string)	1
 spec/schema/box.cue	absence	env?: {PATH?: _|_, [string]: #StrVal} @go(Env,type=map[string]string)	1
 spec/schema/boxmetadata.cue	open	tunnel?: {...} @go(Tunnel,type=*TunnelYAML)	1
 spec/schema/buildctx.cue	open	repos?: [...{...}] @go(Repos)	1
@@ -231,7 +230,6 @@ spec/schema/marketplace.cue	close	#Marketplace: close({	1
 spec/schema/marketplace.cue	close	#MarketplaceFamily: close({	1
 spec/schema/marketplace.cue	close	#MarketplaceMCPServer: close({	1
 spec/schema/marketplace.cue	close	#MarketplaceSettings: close({	1
-spec/schema/node.cue	union	#Image: #Box & ({base: string & !=""} | {from: string & !=""})	1
 spec/schema/node.cue	union	#CandyValue: (*#Candy | #Image) @go(-)	1
 spec/schema/node.cue	absence	#DeployValue: #Deploy & {nested?: _|_, peer?: _|_, target?: _|_, member_of?: _|_, inside?: _|_, descent?: _|_}	1
 spec/schema/node.cue	open	#Node: {...}	1
