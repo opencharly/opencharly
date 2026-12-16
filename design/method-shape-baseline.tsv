@@ -1,0 +1,35 @@
+# design/method-shape-baseline.tsv — the method-table shapes the pinned spec schema does not declare yet.
+#
+# design-contract.sh (design/checks.md A.14) reads this file: a name here may be undeclared;
+# any OTHER undeclared name fails, and a row whose shape the schema now declares fails (remove it).
+# Rows leave as their tracker issues land; this file only shrinks. One row: name<TAB>tracker.
+#ActivateInput	spec#721
+#AdmitInput	spec#721
+#AdmitOutput	spec#721
+#AuditInput	spec#721
+#BuildInput	spec#713
+#BuildOutput	spec#713
+#CallInput	spec#721
+#CallOutput	spec#721
+#CaptureInput	spec#721
+#CaptureOutput	spec#721
+#CheckInput	spec#715
+#CommitInput	spec#721
+#Done	spec#721
+#Event	spec#721
+#ExecInput	spec#721
+#ExecOutput	spec#721
+#GrantInput	spec#721
+#GrantOutput	spec#721
+#LogInput	spec#721
+#MigrateInput	spec#721
+#MigrateOutput	spec#721
+#ProjectInput	spec#721
+#RealizeInput	spec#721
+#RealizeOutput	spec#721
+#RestoreInput	spec#721
+#RunInput	spec#721
+#StatusOutput	spec#721
+#TransitionInput	spec#721
+#ValidateOutput	spec#721
+#VenueOutput	spec#649
