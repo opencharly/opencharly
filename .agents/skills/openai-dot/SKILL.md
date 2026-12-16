@@ -69,22 +69,21 @@ See the [Dot networking runbook](references/dot-network-runbook.md) for working 
 
 ### Prove GitHub wakes for this Dot
 
-- **When choosing a wake route,** keep the desktop HOP watcher on its owning session and
-  check the managed Dot's available event types separately. Verify scoped GitHub PR
-  comment delivery for in-scope author types, including validator bots. Use scheduled
-  authoritative reconciliation for standalone issue comments, unsupported events and
-  missed deliveries. **Done when** the verified routes and gaps are stated;
-  a desktop command completing does not wake the managed Dot by itself.
-- **When a GitHub event arrives,** read every event in the wake, then verify each comment,
-  review or state change and the live PR head against GitHub. Reconcile what is due; do not identify
-  a HOP peer by the shared GitHub login. **Done when** each distinct result is accounted
-  for once, including events grouped in one wake, and a close is not called a merge.
-  A notification prompts that read; it is not itself a verdict or an approval.
-- **When reporting a wake test,** match a real event to the intended session's observed
-  wake and an authoritative read. Report merge and check-only delivery as unproved unless
-  those events pass the same test independently.
-  **Done when** a scope change is distinguished from verified delivery; enabling or
-  manually running a check does not exercise a live event.
+- **When you own implementation,** follow `/charly-internals:coordination` and keep working
+  through opening the GitHub PR after the required gates. If a dependency blocks publication,
+  take an unblocked slice and record the precise release or test that lets the blocked PR proceed.
+  **Done when** GitHub shows the actual PR and intended head; a local commit is not delivery.
+- **When a PR opens,** immediately arm the exact repository and PR number in the GitHub connector for
+  comments, commit updates and reviews including validator bots. Keep the 30-minute fallback
+  active throughout the work for issue-only comments, unsupported events and missed deliveries.
+  **Done when** the exact scope and fallback schedule are verified; retain both through review,
+  actual merge and release. A desktop watcher or successful command does not wake the managed Dot.
+- **When a GitHub event arrives,** verify every event ID and the live PR head against GitHub.
+  **Done when** each distinct event is reconciled once; use the HOP author, not the shared
+  login, and never call a close a merge. A wake is neither a verdict nor approval.
+- **When reporting wake proof,** match a real event to the intended session's observed wake
+  and authoritative read. **Done when** confirmed event types are distinct from arming or a manual
+  run. Keep merge and check-only delivery unproved unless each passes that test independently.
 
 ### Test the change on both Dot venues
 
@@ -111,10 +110,10 @@ See the [Dot networking runbook](references/dot-network-runbook.md) for working 
    named plugin socket or initialize Bubblewrap's private network, first record which
    operation failed. Recheck on the current worker; these are measured boundaries, not
    promises about every Dot computer.
-   - **Coordinate now:** use verified managed PR wakes and scheduled tracker
-     reconciliation for missed or unsupported events. These are not a native `charly hop`
-     round trip. A same-process call with fixture HTTP can prove the provider logic, but
-     the released provider, installed CLI, and authorized live round trip still need proof.
+   - **Keep delivery separate from HOP Watch:** Dot PR wakes and scheduled reconciliation
+     do not replace the single owning HOP watcher in AGENTS.md. Before declaring WAITING,
+     verify that managed watch with the coordination skill or report the unsupported wake.
+     A same-process fixture does not establish a released provider or installed `charly hop`.
    - **Run isolated work:** verify and stage the pinned OCI artifact where that works;
      use an authorized compatible worker for the live private room and cleanup. An
      artifact check or a desktop result does not pass the managed room gate.
