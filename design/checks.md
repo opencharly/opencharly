@@ -47,6 +47,8 @@ validated with `cue vet -d '#Document' DESIGN.cue charly.yml`, the local documen
 | `design/dulling-admission.tsv` | the new-capability paths of the capability ledger (A.8) |
 | `scripts/design-contract.sh` | compares `DESIGN.cue`'s method table with the pinned contract's `#MethodTable`/`_role`, and checks every shape it names is declared there or a baseline row (A.14) |
 | `design/method-shape-baseline.tsv` | the method-table shapes the pinned spec schema does not declare yet, each with its tracker issue; it only shrinks (A.14) |
+| `scripts/design-schema-check.py` | compares every `DESIGN.cue` definition marked `@owner(spec)` with the same-named pinned `spec/schema/*.cue` definition's fields and requiredness, and checks the spec-owned definitions the schema does not declare yet are baseline rows (A.15) |
+| `design/schema-baseline.tsv` | the `DESIGN.cue` `@owner(spec)` definitions the pinned spec schema does not declare yet, each with its tracker issue; it only shrinks (A.15) |
 
 **Pins are not this check's.** The umbrella tracks the branch each `.gitmodules` entry declares
 (D-REF-10). Appendix ids are stable and are never renumbered.
@@ -624,3 +626,27 @@ row names as its input or output is declared by the pinned schema, or
 `design/method-shape-baseline.tsv` carries it with its tracker issue. A new undeclared name
 fails, and a baseline row the schema declares fails, so the baseline only shrinks as the spec
 issues land. `--self-test` mutates the shipped table and the baseline and proves each arm fails.
+
+### A.15 `scripts/design-schema-check.py` — the DESIGN.cue ↔ pinned spec schema control
+
+```bash
+python3 scripts/design-schema-check.py "$PWD"                 # the leg design-consistency.sh runs (A.4)
+python3 scripts/design-schema-check.py --self-test "$PWD"     # mutate DESIGN.cue, the schema and the baseline; prove each arm fails
+python3 scripts/design-schema-check.py --emit-baseline "$PWD" # print design/schema-baseline.tsv for the current pin
+```
+
+`DESIGN.cue` marks the definitions the contract module implements `@owner(spec)`; `spec/schema/*.cue`
+declares them under the same name. The control resolves the pinned `spec` commit from the index
+(`git ls-files --stage -- spec`) and its object store through `scripts/design-module-store.sh`,
+reads `spec/schema/*.cue` at that commit, and parses the top-level field names and requiredness of
+every definition on both sides. It fails when an `@owner(spec)` definition with a same-named schema
+definition differs in field names or requiredness; when a spec-owned definition has no same-named
+schema definition and no row in `design/schema-baseline.tsv`; and when a baseline row names a
+definition the schema now declares or `DESIGN.cue` no longer marks `@owner(spec)`, so the baseline
+only shrinks as the tracker issues (opencharly/spec#746 for the fourteen current rows) land. A
+missing store, pinned commit or schema file is a failure naming the remedy, never a smaller scan.
+`--self-test` mutates copies of `DESIGN.cue`, the schema and the baseline — a dropped field, a
+changed requiredness, a new uncatalogued spec-owned definition, a baseline row the schema now
+declares, a baseline row not `@owner(spec)` — and each arm must fail for its reason. The
+core-owned shapes `spec/schema` flattens into `#Deploy`/`#Candy` (`#MachineFields` and the
+`#Action*` IR) need an explicit pair map and are tracked by opencharly/opencharly#2068.
