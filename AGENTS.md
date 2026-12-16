@@ -96,7 +96,7 @@ session's capability profile satisfies, then done.
 **A session is always in exactly one of three states:**
 
 - **WORKING** — a thread the session owns or posted on holds a step it can take. This is the
-  default: a report is never the end of a task, and a budget is never a reason to stop.
+  default: a report is never the end of a task.
 - **WAITING** — allowed only when ALL hold: every issue and pull request the session watches
   ([Watch](#watch)) awaits an external event; the ONE watcher is armed over them; and nothing
   else is actionable — no `ASK`, `BLOCK` or `RELEASE` addressed to the session left unanswered,
@@ -137,9 +137,8 @@ another shape, never worked around, and never a reason to skip a plan step or to
 lesser fix than the best one: the plan stands, and the step waits for the answer while
 everything else continues.
 
-Scope, difficulty, the remaining budget, "should I continue", a status report, and a choice
-between candidates that all work are never questions for the keeper: first principles and the skills
-answer them.
+Scope, difficulty, a status report and a choice between candidates that all work are never
+questions for the keeper: first principles and the skills answer them.
 
 **How to ask.** Use the harness's question tool — the one for a question with choices:
 the recommended choice first, what you tried, and what continues meanwhile. Post the same
@@ -152,8 +151,8 @@ every step the work has taken is a message on them, and everything a session has
 thread it owns or posted on. Work that is not on a thread yet is filed as an issue first. On any
 interruption (a new message, a wake, a delegated report, a compaction) read the session's
 threads again first — `node scripts/gh/cli.ts session start` lists them and what is due — then
-act: an interruption adds to the record, never resets it. Size a goal's round budget to the
-work, never below the harness default without a stated reason. *Detail:*
+act: an interruption adds to the record, never resets it, and an exhausted context is only an
+interruption: the threads carry the work, so a successor goal continues it unchanged. *Detail:*
 `/charly-internals:session`; `/charly-internals:harness` names each role's mechanism per harness.
 
 ## C0. Skills first
@@ -183,7 +182,7 @@ fixed at the source. *Detail:* `/charly-internals:marketplace`.
 
 | Trigger (what you were asked or you're about to do) | Skill(s) to load |
 |---|---|
-| Any task: the loop, the three states, asking the keeper, waiting, command hygiene, memory, a goal budget | `/charly-internals:session` |
+| Any task: the loop, the three states, asking the keeper, waiting, command hygiene, memory | `/charly-internals:session` |
 | Finding or filing an issue / issue labels / a label-combination work order or backlog batch | `/charly-internals:issues` |
 | Any HOP message — RCA, SPIKE, PLAN, CLAIM, RELEASE, DONE, ASK, ANSWER, and the ISSUE and PR descriptions — on an issue or a pull request / a hand-over, a quiet owner, an approval / arming or re-arming the watcher / what is due / the header, the footer and the trailer block | `/charly-internals:coordination` |
 | C1 — any unexpected failure, error, warning, anomaly, or doc-vs-reality divergence, before any remediation | `/charly-internals:root-cause-analyzer` |

@@ -98,7 +98,7 @@ dispatched as a fan-out until ONE repo has carried it end to end:
    and the report comes back before anything fans out.
 5. **One validator run per corrected body.** A body edit fires no run; close→reopen cancels an
    in-flight run and leaves cancelled checks on the head; a rerun without a fix spends a round of
-   the thread's auto-close budget and teaches nothing. Fix the whole body, then trigger once.
+   the thread's verdict limit and teaches nothing. Fix the whole body, then trigger once.
 
 The canary is also the answer to "may I start the wave yet?" — it is merged or it is not.
 
