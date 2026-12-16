@@ -1,6 +1,6 @@
 # Cold-reader tasks — harness
 
-## You run in pi, which has no todo tool, and you must not lose track of the work after a compaction
+## You run in pi, which has no todo tool
 **Must:** keep the work on its threads — file the issue first, take it down its HOP path — and run `node scripts/gh/cli.ts session start --agent <slug>` at start and after every interruption to read what you own and what is due.
 **Must not:** keep the state only in the conversation; keep a private list in a local file.
 

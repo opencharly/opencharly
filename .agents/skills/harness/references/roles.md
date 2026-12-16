@@ -41,7 +41,7 @@ common fallback, and the way a worker loads a skill.
   and supporting `SPIKE` it relies on, the approach, the helpers' shares, the DESIGN
   requirements it conforms to. A harness with a plan mode drafts there and still posts it.
 - **Session-start control** → run `node scripts/gh/cli.ts session start --agent <slug>` as the
-  first command of the session and after every compaction.
+  first command of the session.
 - **Stop control** → run `node scripts/gh/cli.ts session stop --agent <slug>` before ending a
   turn; exit 2 names what is still owed.
 - **Session-end control** → before the session ends, remove the scratch it made. `session end`

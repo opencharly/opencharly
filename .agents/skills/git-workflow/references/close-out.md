@@ -1,4 +1,4 @@
-# Close-out — after the merge, or when a scope is abandoned
+# Close-out — after the merge
 
 A landing is finished when nothing it created is left behind: no issue without its `DONE`, no
 open issue it resolved, no worktree, no branch, no stale pin. Work in this order; each step
@@ -49,18 +49,6 @@ session's slug, so another session's leftovers are not reported as yours;
 - **Local `main` only fast-forwards.** If it cannot, stop and RCA; never reset it.
 - **A long-lived worktree is brought to the new `main` before reuse**, and its binary rebuilt.
   A merged gitlink does not move a submodule checkout: `git submodule update` does.
-
-## When a scope is abandoned
-
-Work that will not land — a disproven premise, a superseded approach — is closed out too:
-
-1. Post `RELEASE` on the issue (HOP.md section 7), saying why, what is done and where any
-   unfinished work is, and naming the successor if one exists; on the PR, an `ANSWER` or the
-   closing message names the successor (HOP.md rule 15).
-2. Close the PR; leave the issue open if the problem remains.
-3. Remove the worktree. Delete the branch only when its content is in a successor or the
-   keeper confirms; otherwise leave it and say so in the `RELEASE`.
-4. Re-arm the watcher.
 
 ## When it goes wrong
 

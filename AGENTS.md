@@ -96,7 +96,7 @@ session's capability profile satisfies, then done.
 **A session is always in exactly one of three states:**
 
 - **WORKING** — a thread the session owns or posted on holds a step it can take. This is the
-  default: a report is never the end of a task, and a budget is never a reason to stop.
+  default: a report is never the end of a task.
 - **WAITING** — allowed only when ALL hold: every issue and pull request the session watches
   ([Watch](#watch)) awaits an external event; the ONE watcher is armed over them; and nothing
   else is actionable — no `ASK`, `BLOCK` or `RELEASE` addressed to the session left unanswered,
@@ -137,9 +137,8 @@ another shape, never worked around, and never a reason to skip a plan step or to
 lesser fix than the best one: the plan stands, and the step waits for the answer while
 everything else continues.
 
-Scope, difficulty, the remaining budget, "should I continue", a status report, and a choice
-between candidates that all work are never questions for the keeper: first principles and the skills
-answer them.
+Scope, difficulty, "should I continue", a status report, and a choice between candidates that
+all work are never questions for the keeper: first principles and the skills answer them.
 
 **How to ask.** Use the harness's question tool — the one for a question with choices:
 the recommended choice first, what you tried, and what continues meanwhile. Post the same
@@ -150,10 +149,9 @@ answer continues.
 **The threads carry the loop.** The issue and its pull requests are the record (HOP.md rule 1):
 every step the work has taken is a message on them, and everything a session has in hand is a
 thread it owns or posted on. Work that is not on a thread yet is filed as an issue first. On any
-interruption (a new message, a wake, a delegated report, a compaction) read the session's
-threads again first — `node scripts/gh/cli.ts session start` lists them and what is due — then
-act: an interruption adds to the record, never resets it. Size a goal's round budget to the
-work, never below the harness default without a stated reason. *Detail:*
+interruption (a new message, a wake, a delegated report) read the session's threads again
+first — `node scripts/gh/cli.ts session start` lists them and what is due — then act: an
+interruption adds to the record, never resets it. *Detail:*
 `/charly-internals:session`; `/charly-internals:harness` names each role's mechanism per harness.
 
 ## C0. Skills first
@@ -183,7 +181,7 @@ fixed at the source. *Detail:* `/charly-internals:marketplace`.
 
 | Trigger (what you were asked or you're about to do) | Skill(s) to load |
 |---|---|
-| Any task: the loop, the three states, asking the keeper, waiting, command hygiene, memory, a goal budget | `/charly-internals:session` |
+| Any task: the loop, the three states, asking the keeper, waiting, command hygiene, memory | `/charly-internals:session` |
 | Finding or filing an issue / issue labels / a label-combination work order or backlog batch | `/charly-internals:issues` |
 | Any HOP message — RCA, SPIKE, PLAN, CLAIM, RELEASE, DONE, ASK, ANSWER, and the ISSUE and PR descriptions — on an issue or a pull request / a hand-over, a quiet owner, an approval / arming or re-arming the watcher / what is due / the header, the footer and the trailer block | `/charly-internals:coordination` |
 | C1 — any unexpected failure, error, warning, anomaly, or doc-vs-reality divergence, before any remediation | `/charly-internals:root-cause-analyzer` |
@@ -617,16 +615,15 @@ reader (GUIDANCE.md, *Who judges a page*). Every section has a row here.
 
 ## Close out
 
-*Enforces: C1, C6, C12.* **When:** a PR merged, or a scope is abandoned. **Do**, in this order:
+*Enforces: C1, C6, C12.* **When:** a PR merged. **Do**, in this order:
 
 1. verify the merge and its tag;
 2. post `DONE` with the outcome and the merge reference on every issue the PR implemented, and
-   close it — a closing keyword does not always close it; a scope you give up is a `RELEASE`. **A
-   remedy that lands in several repositories closes from the leg that makes the reported command
-   pass**: that leg's pull request carries `Closes`, and its `DONE` names every merge of the
-   chain; a producer leg and the umbrella pin leg carry `Implements`;
-3. remove your own worktrees and the local and the remote branch — only for a proven merge, or
-   for a scope resolved as superseded or withdrawn;
+   close it — a closing keyword does not always close it. **A remedy that lands in several
+   repositories closes from the leg that makes the reported command pass**: that leg's pull
+   request carries `Closes`, and its `DONE` names every merge of the chain; a producer leg and
+   the umbrella pin leg carry `Implements`;
+3. remove your own worktrees and the local and the remote branch — only for a proven merge;
 4. fast-forward local `main`;
 5. advance the consumer's pins if a producer landed (U3).
 
