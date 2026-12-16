@@ -391,8 +391,8 @@ export function resolveIdentity(
   const pi = env.PI_CODING_AGENT === "true" || env.AI_AGENT === "pi";
   const parent = pick(args.parent, env.COORD_PARENT, rec.parent, conf.parent);
   // A sub-agent shares its parent's harness session, so the recorded slug is the PARENT's. When a
-  // parent is stated, the child's own COORD_AGENT wins over that record; without one, a child would
-  // post as its parent with no Parent: line (opencharly/opencharly#1733).
+  // parent is stated, the child's own COORD_AGENT wins over that record; otherwise a child would
+  // post as its parent with no Parent: line.
   const agent = parent ? pick(args.agent, env.COORD_AGENT, rec.agent, conf.agent) : pick(args.agent, rec.agent, env.COORD_AGENT, conf.agent);
   return {
     agent,
