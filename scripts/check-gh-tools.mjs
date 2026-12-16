@@ -786,6 +786,28 @@ try {
   expect(r.code === 0 && r.out.startsWith("From: keeper\n"), "a message passed --agent keeper is From: keeper");
   r = await cli(["header", "--model", "M", "--confidence", "documentation reviewed"], rs);
   expect(r.code === 0 && r.out.startsWith("From: own-slug\n"), "a reserved slug is never recorded: the next command is the session's own slug again");
+  // ONE harness session, ONE slug. Two processes that share a harness session id share its
+  // environment, so a second --agent would silently take the record over and every hook would
+  // resolve the wrong identity.
+  {
+    const iso = mkdtempSync(join(tmpdir(), "one-slug-"));
+    const ro = { env: { CLAUDE_CODE_SESSION_ID: "cc-one", COORD_AGENT: "", GH_STATE_DIR: iso } };
+    try {
+      r = await cli(["header", "--agent", "slug-one", "--model", "M", "--confidence", "documentation reviewed"], ro);
+      expect(r.code === 0 && r.out.startsWith("From: slug-one\n"), "the first slug of a harness session is recorded and used");
+      r = await cli(["header", "--agent", "slug-two", "--model", "M", "--confidence", "documentation reviewed"], ro);
+      expect(r.code === 5 && /already acts as 'slug-one'/.test(r.err), "a second slug on a recorded harness session is refused (exit 5)");
+      // The hooks pass --session, so the refusal must hold with it too: an explicit id names the SAME session.
+      r = await cli(["header", "--agent", "slug-two", "--harness", "Claude Code", "--session", "cc-one", "--model", "M", "--confidence", "documentation reviewed"], ro);
+      expect(r.code === 5 && /already acts as 'slug-one'/.test(r.err), "the refusal holds when --session names the same session id");
+      r = await cli(["header", "--model", "M", "--confidence", "documentation reviewed"], ro);
+      expect(r.code === 0 && r.out.startsWith("From: slug-one\n"), "the refused takeover leaves the session's own slug in place");
+      r = await cli(["header", "--agent", "keeper", "--model", "M", "--confidence", "documentation reviewed"], ro);
+      expect(r.code === 0 && r.out.startsWith("From: keeper\n"), "a reserved slug is still the one message it is passed for");
+    } finally {
+      rmSync(iso, { recursive: true, force: true });
+    }
+  }
   // A squash commit wraps a description at 72 columns: a wider trailer line would leave it with no trailer block.
   const wideModel = "Anthropic Claude Opus 5.5 Extended Thinking Prev"; // Assisted-by: Claude Code <it> = 73 columns
   r = await cli(["build", "PR", "--body-file", prBody, "--agent", "wide-slug", "--model", wideModel, "--confidence", "documentation reviewed"], { env: { CLAUDE_CODE_SESSION_ID: "cc-wide", COORD_AGENT: "" } });

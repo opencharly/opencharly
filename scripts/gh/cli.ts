@@ -317,6 +317,17 @@ function remember(harness: string, session: string, flags: Record<string, string
 function agentFor(flags: Record<string, string>): string {
   const [harness, session] = sessionPair(flags);
   const rec = recorded(harness, session);
+  // ONE harness session, ONE slug. Two processes that share a harness session id (a background
+  // agent, a shell of the same session) share its environment too, so a second slug passed as
+  // --agent would silently take the record over and every hook would resolve the wrong identity.
+  // A second slug gets its own harness session; a reserved slug (keeper, pr-validator) is the one
+  // message it is passed for and never changes the record.
+  if (flags.agent && flags.agent !== KEEPER && flags.agent !== VALIDATOR && rec.agent && flags.agent !== rec.agent) {
+    throw new UsageError(
+      `harness session ${session} already acts as '${rec.agent}': one harness session carries one slug, so '${flags.agent}' cannot take it over. ` +
+        `Run as '${rec.agent}', or start your own harness session so '${flags.agent}' has its own id`,
+    );
+  }
   const agent = resolveAgent({ arg: flags.agent, recorded: rec.agent, env: process.env.COORD_AGENT, projectDefault: projectDefaultAgent() });
   const own = agent === KEEPER || agent === VALIDATOR ? (rec.agent ?? "") : agent;
   if ((own && own !== rec.agent) || (flags.model && flags.model !== rec.model) || (flags.parent && flags.parent !== rec.parent)) {
