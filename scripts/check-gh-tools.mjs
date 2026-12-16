@@ -785,7 +785,7 @@ try {
   expect(r.code === 0 && r.out.startsWith("From: own-slug\n"), "a reserved slug is never recorded: the next command is the session's own slug again");
   // ONE harness session, ONE slug. Two processes that share a harness session id share its
   // environment, so a second --agent would silently take the record over and every hook would
-  // resolve the wrong identity (the shared-shell incident, 2026-12-15).
+  // resolve the wrong identity.
   {
     const iso = mkdtempSync(join(tmpdir(), "one-slug-"));
     const ro = { env: { CLAUDE_CODE_SESSION_ID: "cc-one", COORD_AGENT: "", GH_STATE_DIR: iso } };
