@@ -43,6 +43,9 @@ worktree must be made ready.
 9. **A clone is blobless, never shallow.** A shallow clone cannot answer the ancestry question
    the pin contract asks, and answers it wrongly.
 10. **Read a verb by what its output compares**, not by its name — the table below.
+11. **A pin tracks an active repository.** A pinned repository that is archived or retired is unpinned — its
+    `.gitmodules` entry, its gitlink and its `ORG.md` row — in the change that removes the boxes composing it;
+    U3's branch-tip check cannot see an archived branch.
 
 ## The procedure
 
