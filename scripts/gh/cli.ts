@@ -112,6 +112,7 @@ import {
   satisfied,
   writeProfile,
 } from "./lib/requires.ts";
+import { resolveCharlyBinary } from "./lib/charlybin.ts";
 import {
   DEFAULT_CHECK,
   DEFAULT_EVENTS,
@@ -755,7 +756,7 @@ async function cmdProfile(argv: string[], out: (s: string) => void): Promise<num
   onlyFlags(flags, ["from-doctor", "write", "profile"]);
   if (pos.length) throw new UsageError(`profile takes no positional argument (got '${pos[0]}')`);
   if (flags["from-doctor"] !== "1") throw new UsageError("profile needs --from-doctor — the host facts come from `charly doctor --json`");
-  const capabilities = factsToCapabilities(await runCharlyDoctor(process.env.CHARLY_BIN || "charly"));
+  const capabilities = factsToCapabilities(await runCharlyDoctor(resolveCharlyBinary()));
   const path = flags.profile || process.env[PROFILE_ENV] || defaultProfilePath();
   if (flags.write === "1") {
     writeProfile(path, capabilities);
