@@ -35,26 +35,19 @@ doubt, or the work needs a feature the code lacks or DESIGN lacks.
    retired shape, such as a hand-written `check-*` deployment (DESIGN §16.7) or a retired field.
 8. **Only code the change does not edit is design debt (`basis:debt`)**: filed, never widened, and
    blocking only when the change's own gate is red because of it (C1); a needed feature never is.
-9. **`DESIGN.md` and `DESIGN.cue` contradicting each other blocks every change that touches it**:
-   neither wins, it is never debt; a design cutover fixes it (step 10, items 2 and 3; C3). A tree
-   that lacks a shape DESIGN does state is no contradiction: step 8, with no keeper question.
-10. **A contract word set is reused only through a construct the design permits.** A plugin
+   `DESIGN.md` and `DESIGN.cue` contradicting each other are never debt: they block every change
+   that touches them, neither wins, and a design cutover fixes it (step 10, items 2 and 3; C3). A
+   tree that lacks a shape DESIGN does state is no contradiction: step 8, with no keeper question.
+9. **A contract word set is reused only through a construct the design permits.** A plugin
     schema that needs a closed word set the contract owns cites a public definition of the
     contract (`schema.#X`). It never selects an optional field (`schema.#Placement.pull_policy`),
     which leaves the citing field open to any value or closed to the words it should accept, and
     never uses a public alias of a private table, which D-LAW-1 forbids. A test that
     accepts the words and refuses a word outside them proves the reuse. Where no public
     definition exists, DESIGN lacks one (procedure step 10), never a reason for a second table.
-11. **DESIGN states the wireframe and the schema only** (D-LAW-9). A sentence that names a package,
+10. **DESIGN states the wireframe and the schema only** (D-LAW-9). A sentence that names a package,
     a library, a code rule, a generator, a script, a gate or a test belongs in the rulebook or a
     skill; an amendment never adds one. A word it adds is served by `plugin-<word>` (D-LAW-10).
-12. **A per-context decision reads that context, never a scan-time aggregate.** Where DESIGN makes
-    a value depend on the `os` (§16.1 `os_override`) or on any other per-image or per-instance
-    context, the code that selects on it resolves the value for that context; a boolean or map
-    computed once without the context is the defect. A test for such a behaviour runs a
-    **matching and a non-matching** context and asserts the difference: a helper fed a nil
-    context resolves the base and hides the wiring, so a revert or a wrong read passes every
-    test that only ever passes the matching or the nil case.
 
 ## The procedure
 
@@ -162,6 +155,7 @@ doubt, or the work needs a feature the code lacks or DESIGN lacks.
 | A toolchain upgrade, a rename or another mechanical edit forces a change to a construct that diverges from DESIGN | The edit is a touch, and the construct's DESIGN form is not implemented yet | Procedure step 8 first: implement the construct to DESIGN, producer-first, merged; the change that needed the edit waits for it — or, when DESIGN's form needs the new toolchain, both land in one leg (AGENTS.md *The change chain*). Never re-spell the old form, never file it as debt |
 | A reviewer finds code that contradicts a D-id you did not touch | Design debt | File it `basis:debt` — a filed deferral, not a live contradiction (`/charly-internals:issues`) |
 | A DESIGN-cited defect is observed with a wrong output | A live defect, not debt | `basis:behavior`; the D-id is named in the issue's text |
+| A per-image or per-context value is selected from a scan-time aggregate | A boolean or map was computed once without the context the decision is made for | Resolve the value for that context (`os_override`, §16.1); test a matching and a non-matching context, because a nil context resolves the base and hides the wiring |
 
 ## References
 
