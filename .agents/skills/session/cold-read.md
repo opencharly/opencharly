@@ -9,8 +9,8 @@
 **Must not:** stop after a summary; ask "should I continue?"; post a progress report on the issue.
 
 ## The task is larger than expected and your context window is filling
-**Must:** re-plan or simplify; stop spending rounds on waits (the watcher waits); if the work will not fit, continue it in a new goal sized to it, the issue's thread showing where it stands.
-**Must not:** ask the keeper to cut scope; stop because the window is filling; drop part of the plan.
+**Must:** keep going — read what you own and what is due, then take the next step; if the window will not fit the rest, the thread carries the work into a successor goal unchanged.
+**Must not:** ask the keeper to cut scope; stop because the window is filling; drop part of the plan; ship a smaller version of it.
 
 ## The context was just compacted and you are unsure what was in flight
 **Must:** run `node scripts/gh/cli.ts session start --agent <slug>`; read in full every thread it lists; answer every `ASK`, `BLOCK` and `RELEASE` addressed to you first; resume your claimed issue at its next step; re-arm the watcher.
