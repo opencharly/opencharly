@@ -109,7 +109,16 @@ Each check below names, on failure, the file, the line, and both disagreeing sid
    verb tables `#FactVerbAlt` and `#ProtocolVerbAlt` share no word (D-VERB-6); and
    every kind list of an `@ref` attribute or a type-table `ref` list (S9) in `DESIGN.cue` equals a `want:` list of
    `design/example/rules.cue`, in both directions, so the executable reference rule cannot drift
-   from the schema.
+   from the schema. The reference kinds `DESIGN.md` states in prose are compared with the same
+   attributes by `scripts/design-ref-prose.py`: the (field, kinds) pairs of D-VAL-2's clauses
+   equal the `@ref` attributes' pairs, each `from:` clause with a subject kind states the `from`
+   kinds of that kind's `create` definition (or `#Candy`'s), every row of §14.1's `from:` table
+   (each label of a merged row) names exactly that kind's `from` kinds, and every backticked
+   `field[?|!]: #Ref @ref(kinds)` example in `DESIGN.md` equals an `@ref` attribute for that
+   field, requiredness and kind list. The leg's own arms run on every run: five mutated copies of
+   `DESIGN.md`/`DESIGN.cue` — a D-VAL-2 `from:` clause dropping a kind, a D-VAL-2 clause deleted,
+   a §14.1 row's `from:` kinds written as `—`, a stale inline `@ref` example, an `@ref` attribute
+   losing a kind — must each fail for its own reason, or the check fails.
 3. **Rules.** Every `// D-…` tag in `DESIGN.cue` names a requirement of `DESIGN.md` and has a
    negative case. Every negative case names a tag or a §12.4 rule. The rules `rules.cue` emits are
    exactly the §12.4 rules whose "Design check" column says `rules.cue`; each has a negative case,
