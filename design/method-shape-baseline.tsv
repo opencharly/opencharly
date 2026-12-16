@@ -7,13 +7,10 @@
 #AdmitInput	spec#721
 #AdmitOutput	spec#721
 #AuditInput	spec#721
-#BuildInput	spec#713
-#BuildOutput	spec#713
 #CallInput	spec#721
 #CallOutput	spec#721
 #CaptureInput	spec#721
 #CaptureOutput	spec#721
-#CheckInput	spec#715
 #CommitInput	spec#721
 #Event	spec#721
 #ExecInput	spec#721
@@ -30,4 +27,3 @@
 #StatusOutput	spec#721
 #TransitionInput	spec#721
 #ValidateOutput	spec#721
-#VenueOutput	spec#649
