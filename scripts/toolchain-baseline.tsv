@@ -20,9 +20,7 @@ crabbox	go.mod	go	1.26.0
 crabbox	go.mod	yaml	go.yaml.in/yaml/v4@v4.0.0-rc.6
 crabbox	go.mod	yaml	gopkg.in/yaml.v3
 crabbox	worker/cloudflare-container-runner/go.mod	go	1.26
-dotgithub	.github/selftest/cache/go.mod	go	1.26.0
 dotgithub	.github/selftest/go/go.mod	go	1.26.0
-dotgithub	.github/selftest/linkfail/go.mod	go	1.26.0
 marketplace	tools/marketplace-cli/go.mod	cue	v0.16.1
 marketplace	tools/marketplace-cli/go.mod	go	1.26.8
 marketplace	tools/marketplace-cli/go.mod	yaml	gopkg.in/yaml.v3
