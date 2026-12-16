@@ -137,8 +137,8 @@ another shape, never worked around, and never a reason to skip a plan step or to
 lesser fix than the best one: the plan stands, and the step waits for the answer while
 everything else continues.
 
-Scope, difficulty, a status report and a choice between candidates that all work are never
-questions for the keeper: first principles and the skills answer them.
+Scope, difficulty, "should I continue", a status report, and a choice between candidates that
+all work are never questions for the keeper: first principles and the skills answer them.
 
 **How to ask.** Use the harness's question tool — the one for a question with choices:
 the recommended choice first, what you tried, and what continues meanwhile. Post the same
