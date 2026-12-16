@@ -37,7 +37,7 @@ builder:cargo	spec/spec/externalized_builders.go	15-21	ExternalizedBuilders	a07e
 builder:mise	spec/spec/externalized_builders.go	19-19	ExternalizedBuilders	affa7c9cd6959264
 builder:npm	spec/spec/externalized_builders.go	15-21	ExternalizedBuilders	a07ebab16417ba9b
 builder:pixi	spec/spec/externalized_builders.go	17-17	ExternalizedBuilders	254ea4decdd28269
-BuildKit as the one image builder	plugin-build/README.md	1-25	-	046cf252c0f99383
+BuildKit image production	plugin-build/README.md	1-25	-	046cf252c0f99383
 cache status|clear|refresh|bypass|push|pull|ingest	plugin-cache/candy/plugin-cache/plugin.go	103-111	CacheCmd	718b018c6f2c9231
 candy set|params	plugin-candy/candy/plugin-candy/params.go	40-47	paramsUsage	bc7bee9cdd4451c5
 check plan	plugin-check/candy/plugin-check/plan_cmd.go	23-31	Run	58f1560629fd339e
