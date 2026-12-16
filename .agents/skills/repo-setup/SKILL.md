@@ -1,14 +1,14 @@
 ---
 name: repo-setup
 description: |-
-  Creating or onboarding a repository in the opencharly org: choosing its class and name, creating main under the org ruleset, the settings and files a repo must carry (its README, an AGENTS.md only when it has rules of its own), adding it to the umbrella, what the org gate configures by itself, and how to repair the gate when it cannot produce a verdict. Load before creating, renaming or onboarding a repo or a fork, when a repo is outside the landing gate, and when the required gate is red for an infrastructure reason.
+  Creating or onboarding a repository in the opencharly org: choosing its class and name, creating main under the org ruleset, the settings and files a repo must carry (its README, an AGENTS.md only when it has rules of its own), adding it to the umbrella, what the org gate configures by itself, and how to repair the gate when it cannot produce a verdict. Load before creating, renaming, onboarding or retiring a repo or a fork, when a repo is outside the landing gate, and when the required gate is red for an infrastructure reason.
 ---
 
 # repo-setup — a new repository in the org
 
 ## When to load
 
-Before you create, name, fill, rename or onboard a repository or a fork, when a repository
+Before you create, name, fill, rename, onboard or retire a repository or a fork, when a repository
 merges without a tag or without the required check, and when the required `validate / validate`
 gate is red for an infrastructure reason and cannot judge its own repair.
 
@@ -109,11 +109,17 @@ A fork follows `references/org-gate.md`, "Onboarding a fork".
 ### When the gate cannot judge its own repair
 
 When the validator's own input is the broken one — the workflow that runs it, the runner-config
-it checks out (`opencharly/action-review` at `vars.REVIEW_CONFIG_REF`, empty meaning `main`), or
-the `charly` release it runs — every run is verdict-less, the repair's own included. The rule and
-its order are `AGENTS.md`'s "When the gate cannot judge its own repair"; the invariants and the
-bootstrap commands are that section of `references/org-gate.md`. A runner-config is repaired in
-`action-review` under the schema the gate's engine reads, never under the author's binary.
+it checks out, or the `charly` release it runs — every run is verdict-less, the repair's own
+included. The rule and its order are `AGENTS.md`'s "When the gate cannot judge its own repair";
+the invariants and bootstrap commands are `references/org-gate.md`. A runner-config is repaired
+in `action-review` under the schema the gate's engine reads, never under the author's binary.
+
+### Retire a repo
+
+**When:** a repository is retired. **Do:** confirm the decision on the retiring issue, unpin it
+from the umbrella, tombstone its `README.md`, add its `github.com/opencharly/<name>` entry to
+`opencharly/marketplace`'s `retired.cue`, and ask the keeper to archive it (K3 — the keeper's
+act); the steps are `references/retire.md`. **Done when:** all four hold and `charly task verify` passes.
 
 ## When it goes wrong
 
@@ -138,6 +144,6 @@ bootstrap commands are that section of `references/org-gate.md`. A runner-config
 
 ## References
 
-- `references/org-gate.md` — what the org configures by itself: the rulesets, the checks
-  before the model, the landing chain, forks, what stays outside the gate, when the gate cannot judge its own repair, action
-  versioning, and the fleet's module egress.
+- `references/org-gate.md` — what the org configures by itself: the rulesets, the checks before
+  the model, the landing chain, forks, what stays outside the gate, the gate's own repair, action versioning, module egress.
+- `references/retire.md` — retiring a repository: unpin, tombstone, the `retired.cue` entry, and the keeper's archive step.
