@@ -43,8 +43,6 @@ plugin-crabbox/candy/plugin-crabbox/schema/crabbox.cue	open	firecracker?: {...} 
 plugin-cstream/candy/plugin-cstream/schema/cstream.cue	union	method: "status" | "login" | "frame" | "type" | "key" | "move" | "click" | "scroll"	1
 plugin-cstream/candy/plugin-cstream/schema/cstream.cue	union	expect?: "accept" | "reject"	1
 plugin-dbus/candy/plugin-dbus/schema/dbus.cue	union	method: "list" | "call" | "introspect" | "notify"	1
-plugin-distro/candy/plugin-distro/schema/distro.cue	union	section_field?: {[string]: "list" | "list_of_maps"}	1
-plugin-distro/candy/plugin-distro/schema/distro.cue	union	sharing?: *"locked" | "shared" | "private"	1
 plugin-dsh/candy/plugin-dsh/schema/dsh.cue	union	method: ("version" | "web-running" | "profile-list" | "plugin-list") @go(Method,type=string)	1
 plugin-egress/candy/plugin-egress/egress-schemas/egress_cloud_init.cue	close	#CloudInitMeta: close({	1
 plugin-egress/candy/plugin-egress/egress-schemas/egress_cloud_init.cue	close	#NetworkConfigV2: close({	1

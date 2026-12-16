@@ -120,8 +120,6 @@ plugin-deploy-vm	candy/plugin-deploy-vm/go.mod	yaml	gopkg.in/yaml.v3
 plugin-desktop-kind	candy/plugin-desktop-kind/go.mod	cue	v0.16.1
 plugin-desktop-kind	candy/plugin-desktop-kind/go.mod	go	1.26.4
 plugin-desktop-kind	candy/plugin-desktop-kind/go.mod	yaml	gopkg.in/yaml.v3
-plugin-distro	candy/plugin-distro/go.mod	cue	v0.16.1
-plugin-distro	candy/plugin-distro/go.mod	go	1.26.8
 plugin-distro	candy/plugin-distro/go.mod	yaml	gopkg.in/yaml.v3
 plugin-dns	candy/plugin-dns/go.mod	cue	v0.16.1
 plugin-dns	candy/plugin-dns/go.mod	go	1.26.8
