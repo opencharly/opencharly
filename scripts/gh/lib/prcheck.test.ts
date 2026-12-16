@@ -304,6 +304,26 @@ test("a gate-state census beside code is not a design change", () => {
   assert.deepEqual(prProblems(f, vet).filter((p) => p.startsWith("C3: this change edits the design")), []);
 });
 
+test("a gate-state census beside a design change is not code", () => {
+  const f = facts({
+    files: [
+      { filename: "design/dulling.tsv", additions: 1, deletions: 1 },
+      { filename: "design/cite-baseline.tsv", additions: 0, deletions: 1 },
+    ],
+  });
+  assert.deepEqual(prProblems(f, vet).filter((p) => p.startsWith("C3: this change edits the design")), []);
+});
+
+test("DESIGN.md beside a census alone is a design change and nothing else", () => {
+  const f = facts({
+    files: [
+      { filename: "DESIGN.md", additions: 1, deletions: 0 },
+      { filename: "design/dpat-baseline.tsv", additions: 0, deletions: 1 },
+    ],
+  });
+  assert.deepEqual(prProblems(f, vet).filter((p) => p.startsWith("C3: this change edits the design")), []);
+});
+
 test("DESIGN.md beside code is still refused", () => {
   const f = facts({
     files: [
