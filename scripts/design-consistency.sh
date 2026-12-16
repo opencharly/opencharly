@@ -274,6 +274,24 @@ fi
 grep -c 'fails as designed' "$work/rselftest" | grep -qx 5 || { cat "$work/rselftest"; echo "FAIL design-ref-prose self-test: expected 5 arms, ran $(grep -c 'fails as designed' "$work/rselftest")" >> "$work/refprose"; }
 if [[ -s "$work/refprose" ]]; then cat "$work/refprose"; fail=1; fi
 
+# DESIGN.cue's @owner(spec) definitions equal the pinned spec/schema/*.cue — field names and
+# requiredness — with the shrinking design/schema-baseline.tsv census for the definitions the
+# contract does not declare yet (A.4 check 2)
+d_schema() { python3 "$root/scripts/design-schema-check.py" "$root"; }
+s_rc=0
+d_schema > "$work/schemacheck" 2>&1 || s_rc=$?
+# a leg that exits non-zero without a finding has crashed: that is a failure, never a pass
+if (( s_rc != 0 )) && [[ ! -s "$work/schemacheck" ]]; then
+	echo "FAIL design-schema-check: the leg exited $s_rc with no finding; it did not run over DESIGN.cue and the pinned spec schema" >> "$work/schemacheck"
+fi
+# the leg's own arms: five mutated copies of DESIGN.cue, the spec schema and the baseline must each fail for their reason
+if ! python3 "$root/scripts/design-schema-check.py" --self-test "$root" > "$work/sselftest" 2>&1; then
+	cat "$work/sselftest"
+	echo "FAIL design-schema-check self-test: the leg's own self-test did not pass" >> "$work/schemacheck"
+fi
+grep -c 'fails as designed' "$work/sselftest" | grep -qx 5 || { cat "$work/sselftest"; echo "FAIL design-schema-check self-test: expected 5 arms, ran $(grep -c 'fails as designed' "$work/sselftest")" >> "$work/schemacheck"; }
+if [[ -s "$work/schemacheck" ]]; then cat "$work/schemacheck"; fail=1; fi
+
 # the two verb tables share no word (D-VERB-6): a verb is a fact verb or a protocol verb, never both
 words "keys(#FactVerbAlt)" | sort -u > "$work/factverb"
 words "keys(#ProtocolVerbAlt)" | sort -u > "$work/protoverb"
