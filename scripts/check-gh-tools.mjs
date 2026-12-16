@@ -441,7 +441,10 @@ const msg = (verb, from, o = {}) =>
 }
 
 // ── the local GitHub ───────────────────────────────────────────────────────────────
-for (const k of Object.keys(process.env)) if (k.startsWith("COORD_")) delete process.env[k];
+// A fixture supplies its own harness identity; an outer Codex session is not fixture input.
+for (const k of Object.keys(process.env)) {
+  if (k.startsWith("COORD_") || k === "CODEX_SESSION_ID" || k === "CODEX_THREAD_ID") delete process.env[k];
+}
 process.env.GITHUB_TOKEN = "test-token";
 let scenario = () => ({});
 let gqlCalls = 0;
