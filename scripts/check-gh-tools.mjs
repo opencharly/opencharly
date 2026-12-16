@@ -789,6 +789,14 @@ try {
   expect(r.code === 5 && r.out === "" && /Assisted-by: is 73 columns, wider than the 72/.test(r.err), "build refuses a trailer line wider than the squash wrap (exit 5), and prints no description");
   r = await cli(["build", "PR", "--body-file", prBody, "--agent", "wide-slug", "--model", wideModel.slice(0, -1), "--confidence", "documentation reviewed"], { env: { CLAUDE_CODE_SESSION_ID: "cc-wide", COORD_AGENT: "" } });
   expect(r.code === 0 && r.out.endsWith("Assisted-by: Claude Code Anthropic Claude Opus 5.5 Extended Thinking Pre\n"), "a trailer line of exactly 72 columns is printed");
+  // An automation that runs no model writes the L1 form: Harness, Session and Confidence, with no
+  // Model and no Assisted-by (HOP.md section 9; the keeper's ruling on opencharly/opencharly#1790).
+  {
+    const autoBody = join(runtime, "auto-body.md");
+    writeFileSync(autoBody, "## Changes\nx\n\nFrom: refresh\nHarness: GitHub Actions charly-refresh\nSession: run-1\nConfidence: analysed on a live system\n");
+    r = await cli(["build", "PR", "--body-file", autoBody, "--no-model", "--agent", "refresh", "--harness", "GitHub Actions charly-refresh", "--session", "run-1", "--confidence", "analysed on a live system"]);
+    expect(r.code === 0 && /Harness: GitHub Actions charly-refresh\nSession: run-1\nConfidence: analysed on a live system/.test(r.out) && !/Model:|Assisted-by:/.test(r.out), "build --no-model writes the automation block with no Model and no Assisted-by");
+  }
   {
     const dir = mkdtempSync(join(tmpdir(), "commit-msg-"));
     const file = (name, text) => {
@@ -935,6 +943,18 @@ try {
       `pr-check --json gives the item, the head, the author and each finding by its rule id, and exits 1 on a finding (exit ${pj.code}: ${pj.out.trim()} ${pj.err.trim()})`,
     );
     pj = await run([d1, row("D-DEMO-1", "Comments describe present code"), row("D-DEMO-2", "Live boundaries are tested against the real service")]);
+    // An automation's block (HOP.md section 9, L1's automation example) carries no Model and no
+    // Assisted-by; pr-check must not report the missing Model (opencharly/opencharly#1790).
+    const autoDesc = description([d1]).replace(/Model: [^\n]*\n/, "").replace(/Assisted-by: [^\n]*\n?/, "");
+    writeFileSync(join(wt, "auto.md"), autoDesc);
+    {
+      const pa = await cli(["pr-check", "--body-file", join(wt, "auto.md"), "--repo", "acme/widget", "--issue", "acme/widget#9", "--worktree", wt, "--base", base, "--title", "feat(gh): one script", "--json"]);
+      let ao = null;
+      try { ao = JSON.parse(pa.out); } catch {}
+      const ws = JSON.stringify(ao?.findings ?? []);
+      expect(!/the trailer block has no Model/.test(ws), `pr-check accepts an automation's trailer block with no Model (${ws})`);
+    }
+
     o = parsed(pj.out);
     expect(
       pj.code === 0 && o?.author === "author-x" && o.head === head && Array.isArray(o.findings) && o.findings.length === 0,
