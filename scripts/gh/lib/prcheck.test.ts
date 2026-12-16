@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { buildMessage, parseMessage, type Message, type Post } from "./hop.ts";
-import { asFinding, breakingSubject, cueVet, descriptionAuthor, footerLine, gitlinkMove, implementedIssue, localDiff, prProblems, producerFilesDoc, statProblems, type PrFacts } from "./prcheck.ts";
+import { asFinding, breakingSubject, cueVet, descriptionAuthor, footerLine, githubProducer, gitlinkMove, implementedIssue, localDiff, localProducerDocs, prProblems, producerFilesDoc, remoteProducerDocs, statProblems, submoduleUrl, type PrFacts } from "./prcheck.ts";
 
 // The schema is HOP.cue, vetted by the pinned CUE binary — the same pair pr-check uses.
 const cue = execFileSync("bash", [new URL("../../design-cue.sh", import.meta.url).pathname], { encoding: "utf8" }).trim().split("\n").pop()!;
@@ -158,6 +158,62 @@ test("a gitlink move is documentation when the producer changed only documentati
   assert.equal(producerFilesDoc([{ filename: "README.md" }, { filename: "a.go", patch: "@@ -1 +1 @@\n-var x\n+var y" }]), false);
   assert.equal(producerFilesDoc([{ filename: "a.go", patch: "@@ -1 +1 @@\n-// old\n+// new" }]), true, "comment-only producer change is documentation");
   assert.equal(producerFilesDoc([]), false, "an empty producer diff proves nothing");
+});
+
+test("a remote gitlink move's producer is resolved from .gitmodules and its compare files", async () => {
+  const GM = `[submodule "spec"]\n\tpath = spec\n\turl = https://github.com/opencharly/spec.git\n[submodule "charly/box/arch"]\n\tpath = charly/box/arch\n\turl = git@github.com:opencharly/box-arch.git\n[submodule "ext"]\n\tpath = ext\n\turl = https://gitlab.com/x/y.git\n`;
+  assert.equal(submoduleUrl(GM, "spec"), "https://github.com/opencharly/spec.git");
+  assert.equal(submoduleUrl(GM, "charly/box/arch"), "git@github.com:opencharly/box-arch.git");
+  assert.equal(submoduleUrl(GM, "absent"), null);
+  assert.equal(githubProducer("https://github.com/opencharly/spec.git"), "opencharly/spec");
+  assert.equal(githubProducer("git@github.com:opencharly/box-arch.git"), "opencharly/box-arch");
+  assert.equal(githubProducer("ssh://git@github.com/opencharly/x"), "opencharly/x");
+  assert.equal(githubProducer("https://gitlab.com/x/y.git"), null);
+  const move = { old: "a".repeat(40), new: "b".repeat(40) };
+  const reader = (gitmodules: string, files: Array<{ filename: string; patch?: string }>) => ({
+    file: async () => gitmodules,
+    compare: async (producer: string, old: string, next: string) => {
+      assert.equal(producer, "opencharly/spec");
+      assert.equal(old, move.old);
+      assert.equal(next, move.new);
+      return files;
+    },
+  });
+  assert.equal(await remoteProducerDocs(reader(GM, [{ filename: "README.md" }]), "o/r", "h", "spec", move), true, "a docs-only producer diff is documentation");
+  assert.equal(await remoteProducerDocs(reader(GM, [{ filename: "a.go", patch: "@@ -1 +1 @@\n-x\n+y" }]), "o/r", "h", "spec", move), false, "a code file is code");
+  assert.equal(await remoteProducerDocs(reader(GM, []), "o/r", "h", "spec", move), false, "an empty compare proves nothing");
+  assert.equal(await remoteProducerDocs(reader(GM, Array.from({ length: 300 }, (_, i) => ({ filename: `d${i}.md` }))), "o/r", "h", "spec", move), false, "a capped compare stays code");
+  assert.equal(await remoteProducerDocs(reader(GM, [{ filename: "README.md" }]), "o/r", "h", "absent", move), false, "a path not in .gitmodules stays code");
+  assert.equal(await remoteProducerDocs(reader(GM, [{ filename: "README.md" }]), "o/r", "h", "ext", move), false, "a non-GitHub submodule URL stays code");
+  let called = false;
+  const bad = { file: async () => { throw new Error("404"); }, compare: async () => { called = true; return []; } };
+  assert.equal(await remoteProducerDocs(bad, "o/r", "h", "spec", move), false, "an unreadable .gitmodules stays code");
+  assert.equal(called, false);
+  const badCompare = { file: async () => GM, compare: async () => { throw new Error("rate"); } };
+  assert.equal(await remoteProducerDocs(badCompare, "o/r", "h", "spec", move), false, "an unreadable compare stays code");
+});
+
+test("a local gitlink move's producer diff is read from the submodule git store", () => {
+  const dir = mkdtempSync(join(tmpdir(), "prcheck-gitlink-"));
+  try {
+    const env = { ...process.env, GIT_AUTHOR_NAME: "t", GIT_AUTHOR_EMAIL: "t@t", GIT_COMMITTER_NAME: "t", GIT_COMMITTER_EMAIL: "t@t" };
+    const git = (cwd: string, ...args: string[]) => execFileSync("git", ["-C", cwd, ...args], { encoding: "utf8", env }).trim();
+    const sub = join(dir, "sub");
+    mkdirSync(sub);
+    git(sub, "init", "-q");
+    writeFileSync(join(sub, "a.go"), "package a\n");
+    git(sub, "add", "a.go"); git(sub, "commit", "-qm", "init");
+    const a = git(sub, "rev-parse", "HEAD");
+    writeFileSync(join(sub, "README.md"), "doc\n");
+    git(sub, "add", "README.md"); git(sub, "commit", "-qm", "docs");
+    const b = git(sub, "rev-parse", "HEAD");
+    writeFileSync(join(sub, "a.go"), "package b\n");
+    git(sub, "commit", "-qam", "code");
+    const c = git(sub, "rev-parse", "HEAD");
+    assert.equal(localProducerDocs(dir, "sub", { old: a, new: b }), true, "a docs-only move is documentation");
+    assert.equal(localProducerDocs(dir, "sub", { old: b, new: c }), false, "a code change is code");
+    assert.equal(localProducerDocs(dir, "missing", { old: a, new: b }), null, "an unreadable store resolves nothing");
+  } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 
 test("'documentation reviewed' is refused on a diff with a non-documentation file", () => {
