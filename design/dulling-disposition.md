@@ -249,7 +249,7 @@ fails when this file and the ledger disagree (A.10).
 | nested containerd and krun in a pod | sharp | none | kept whole |
 | lease readiness hook with a deadline | sharp | none | kept whole |
 | fast reset with --rm and read-only rootfs | dulled | accept retirement | retired (A.9) |
-| BuildKit as the one image builder | sharp | none | kept whole |
+| BuildKit image production | sharp | none | kept whole |
 | local registry mirror for build inputs | sharp | none | kept whole |
 | pooled fan-out (lanes) | dulled | accept retirement | retired (A.9) |
 | skill and agent bodies under .agents/ | dulled | accept retirement | retired (A.9) |

@@ -245,7 +245,7 @@ GPU shared through CDI vs held alone through VFIO	capability	—	kept	M4	D-HW-8	
 nested containerd and krun in a pod	capability	—	kept	M4	§9.1 D-NEST-7	tree position: an inner `pod` or `vm` derives its parent's `host` need	CONTAINERD.md CTR-NEST
 lease readiness hook with a deadline	capability	—	kept	M5	D-LAW-5 §23	a check step in the `ready` phase	IMAGE.md IMG-LEASE-1
 fast reset with --rm and read-only rootfs	capability	—	kept	M5	D-DEP-3	`disposable: true`	CONTAINERD.md CTR-STATE
-BuildKit as the one image builder	capability	—	kept	M2	§14.3	the build plugin's one builder	opencharly#481
+BuildKit image production	capability	—	kept	M2	§14.3	the Build role's existing BuildKit producer	opencharly#481
 local registry mirror for build inputs	capability	—	kept	M8	D-STORE-10	the store's registry view	sdk#428
 pooled fan-out (lanes)	capability	—	kept	workflow	D-FLOW-1	a stage's `lane:`	spec#264
 skill and agent bodies under .agents/	capability	—	kept	authoring	§15	`skill:` node, body path derived	spec#247, spec#256
