@@ -3,10 +3,8 @@
 
 DESIGN.md states which kinds a reference field admits in three prose places — the D-VAL-2 row,
 §14.1's `from:` table and the inline `@ref(...)` examples of §10.1 (S9) — while DESIGN.cue states
-them as `@ref(<kinds>)` attributes on the fields. The consistency check compared the attributes
-with `design/example/rules.cue` only, so prose and schema could disagree indefinitely (the
-pre-amendment DESIGN.md said `from:` of a pod or vm names a box or source while `#MachineFields`
-declared `@ref(box, source, pod, vm)`).
+them as `@ref(<kinds>)` attributes on the fields. This leg keeps the prose equal to the schema;
+`design-consistency.sh` runs it beside the `@ref` ↔ `design/example/rules.cue` check.
 
 Three controls, all read from DESIGN.cue (`@ref` attributes; `_deploymentKind` maps a kind to
 its `create` definition):

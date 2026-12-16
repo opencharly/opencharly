@@ -93,6 +93,12 @@ doubt, or the work needs a feature the code lacks or DESIGN lacks.
    ./charly/bin/charly task design-check      # or: bash scripts/design-check.sh
    ```
 
+   The check also compares the reference kinds `DESIGN.md` states in prose — D-VAL-2's clauses,
+   §14.1's `from:` table and the inline `@ref(...)` examples of S9 — with `DESIGN.cue`'s `@ref`
+   attributes field by field and subject kind by subject kind (`scripts/design-ref-prose.py`): an
+   amendment that changes an `@ref` attribute or a `_deploymentKind` `create` definition updates
+   those prose places in the same change, or the check fails.
+
 8. **A designed feature the work needs that the code lacks or does differently** (rule 7):
    1. Read its D-ids and its `DESIGN.cue` shapes, and its row in `design/dulling.tsv` for how
       far the tree has come.
