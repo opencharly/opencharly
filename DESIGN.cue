@@ -731,6 +731,9 @@ _imageTypeWord: [for w, _ in _imageType {w}]
 #LabelStep: or([for _, a in #LabelStepAlt {a}])
 // The declared mount points the artifact carries, read from labels alone (D-CANDY-4).
 #LabelMount: {name!: #Name, path!: #GuestPath, lease?: or(_leaseModeWord), writable?: bool} @owner(spec)
+// A skill the stack's composed chain carries: `name` is the `skill:` node's key (the directory name of
+// its derived body, `.agents/skills/<name>/SKILL.md`), and the rest is that node's `#Skill` value.
+#LabelSkill: {name!: #Name, #Skill...} @owner(spec)
 #Labels: {
 	box!:     #Ref            // the box's identity (D-NEST-4)
 	release?: #Release        // the release of the project it was built from, when it has one
@@ -742,6 +745,7 @@ _imageTypeWord: [for w, _ in _imageType {w}]
 	step?:    [...#LabelStep]
 	mount?:   [...#LabelMount]
 	alias?:   {[#Name]: #Alias}
+	skill?:   [...#LabelSkill]
 } @owner(spec)
 // D-DEP-8: a deployment's checks observe the deployment.
 #DeploymentStepAlt: {
@@ -1007,7 +1011,7 @@ _permissionWord: [for w, _ in _permission {w}]
 	category:     *"development" | or(_skillCategoryWord)
 	trigger?:     #TextSet
 	agent?:       #SkillAgent
-	owner?:       #Name // the candy whose composed chain carries the skill's label (CollectSkills)
+	owner?:       #Name // the candy whose composed chain carries the skill's body and its `skill` label (§16.6)
 } @owner(doc)
 #SkillAgent: {model: *"inherit" | #Text, tool?: #TextSet} @owner(doc)
 #Hook: {
