@@ -36,6 +36,18 @@ export interface DiffFile {
   deletions: number;
   /** The file's unified-diff hunks (GitHub's `patch`, or `git diff -U0`); absent for a binary file. */
   patch?: string;
+  /** For a gitlink move: the producer's changed files between the two commits are all documentation (resolved by the caller from the producer's diff). */
+  producerDoc?: boolean;
+}
+
+/** The old and new commits of a submodule gitlink move, read from the diff's `Subproject commit` lines. */
+export function gitlinkMove(f: DiffFile): { old: string; new: string } | null {
+  const patch = f.patch ?? "";
+  const minus = patch.match(/^-Subproject commit ([0-9a-f]{40})\s*$/m)?.[1];
+  const plus = patch.match(/^\+Subproject commit ([0-9a-f]{40})\s*$/m)?.[1];
+  if (minus && plus) return { old: minus, new: plus };
+  const plain = [...patch.matchAll(/^Subproject commit ([0-9a-f]{40})\s*$/gm)].map((m) => m[1]);
+  return plain.length >= 2 ? { old: plain[0], new: plain[plain.length - 1] } : null;
 }
 
 /**
@@ -194,7 +206,7 @@ const LINE_COMMENT: Record<string, string> = {
 };
 
 /** Whether every line the file's patch adds or removes is blank or a line comment. */
-export function commentOnly(f: DiffFile): boolean {
+export function commentOnly(f: { filename: string; patch?: string }): boolean {
   const marker = LINE_COMMENT[f.filename.split(".").pop()?.toLowerCase() ?? ""];
   if (!marker || f.patch === undefined) return false;
   const changed = f.patch.split("\n").filter((l) => /^[+-]/.test(l) && !/^(\+\+\+|---) /.test(l));
@@ -204,8 +216,97 @@ export function commentOnly(f: DiffFile): boolean {
   });
 }
 
-/** Documentation, as the tier table defines it: a Markdown file, or a change only to comments. */
-const isDoc = (f: DiffFile) => /\.md$/i.test(f.filename) || commentOnly(f);
+/** Whether every file the producer changed between a gitlink move's commits is documentation by the same rule. */
+export function producerFilesDoc(files: Array<{ filename: string; patch?: string }>): boolean {
+  return files.length > 0 && files.every(baseDoc);
+}
+
+/** The base documentation rule: a Markdown file, or a change only to comments. */
+const baseDoc = (f: { filename: string; patch?: string }) => /\.md$/i.test(f.filename) || commentOnly(f);
+
+/** Documentation, as the tier table defines it: the base rule, or a gitlink move whose producer changed only documentation. */
+const isDoc = (f: DiffFile) => baseDoc(f) || (gitlinkMove(f) !== null && f.producerDoc === true);
+
+/** The producer's changed files between a gitlink move's two commits, from a submodule git store; null when it cannot be read. */
+function gitDiffFiles(git: string[], from: string, to: string): Array<{ filename: string; patch?: string }> | null {
+  const run = (args: string[]) => execFileSync("git", [...git, ...args], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
+  try {
+    const names = run(["diff", "--name-only", from, to]).split("\n").filter(Boolean);
+    if (names.length === 0) return null;
+    return names.map((filename) => {
+      if (/\.md$/i.test(filename)) return { filename };
+      try {
+        return { filename, patch: run(["diff", "-U0", from, to, "--", filename]) };
+      } catch {
+        return { filename };
+      }
+    });
+  } catch {
+    return null;
+  }
+}
+
+/** Whether a gitlink move in the worktree changed only documentation: the producer's changed files between the two commits, read from the submodule's git store; null when that store cannot be read. */
+export function localProducerDocs(worktree: string, path: string, move: { old: string; new: string }): boolean | null {
+  const stores: string[][] = [["-C", join(worktree, path)]];
+  try {
+    const common = execFileSync("git", ["-C", worktree, "rev-parse", "--path-format=absolute", "--git-common-dir"], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim();
+    if (common) stores.push([`--git-dir=${join(common, "modules", path)}`]);
+  } catch {
+    /* no submodule store beside the worktree */
+  }
+  for (const git of stores) {
+    const files = gitDiffFiles(git, move.old, move.new);
+    if (files) return producerFilesDoc(files);
+  }
+  return null;
+}
+
+/** The submodule URL a `.gitmodules` file declares for a path. */
+export function submoduleUrl(gitmodules: string, path: string): string | null {
+  const sections: Array<{ path?: string; url?: string }> = [];
+  let current: { path?: string; url?: string } | null = null;
+  for (const raw of gitmodules.split(/\r?\n/)) {
+    const line = raw.trim();
+    if (/^\[submodule\s+"[^"]+"\]$/.test(line)) {
+      current = {};
+      sections.push(current);
+      continue;
+    }
+    const kv = line.match(/^(path|url)\s*=\s*(.+)$/);
+    if (current && kv) current[kv[1] as "path" | "url"] = kv[2].trim();
+  }
+  return sections.find((s) => s.path === path)?.url ?? null;
+}
+
+/** The GitHub `owner/name` a repository URL names, or null for another host or form. */
+export function githubProducer(url: string): string | null {
+  const m = url.match(/^(?:https:\/\/github\.com\/|git@github\.com:|ssh:\/\/git@github\.com\/)([A-Za-z0-9_.-]+)\/([A-Za-z0-9_.-]+?)(?:\.git)?\/?$/);
+  return m ? `${m[1]}/${m[2]}` : null;
+}
+
+/** The reader a remote gitlink move's producer diff is resolved through. */
+export interface ProducerReader {
+  /** A file of a repository at a ref, as text. */
+  file(repo: string, path: string, ref: string): Promise<string>;
+  /** The files the producer's compare between two commits changed. */
+  compare(producer: string, old: string, next: string): Promise<Array<{ filename: string; patch?: string }>>;
+}
+
+/** Whether a remote PR's gitlink move changed only documentation: the producer's compare files between the two commits; false when the producer or its diff cannot be read. */
+export async function remoteProducerDocs(reader: ProducerReader, repo: string, ref: string, path: string, move: { old: string; new: string }): Promise<boolean> {
+  try {
+    const url = submoduleUrl(await reader.file(repo, ".gitmodules", ref), path);
+    const producer = url ? githubProducer(url) : null;
+    if (!producer) return false;
+    const files = await reader.compare(producer, move.old, move.new);
+    if (files.length >= 300) return false; // the compare API caps its file list; an unread move stays code
+    return producerFilesDoc(files.map((f) => ({ filename: f.filename, patch: f.patch })));
+  } catch {
+    return false;
+  }
+}
+
 
 /** Source code, by its extension, and a workflow file, whose steps are code: what the D-CODE rows govern. */
 /**
