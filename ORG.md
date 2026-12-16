@@ -318,7 +318,6 @@ merge mints a CalVer tag at its squash commit. Upstream sync runs through
 | `layer-check-stack-layer/` | [opencharly/layer-check-stack-layer](https://github.com/opencharly/layer-check-stack-layer) |
 | `layer-check-structkind-layer/` | [opencharly/layer-check-structkind-layer](https://github.com/opencharly/layer-check-structkind-layer) |
 | `layer-check-substrate-layer/` | [opencharly/layer-check-substrate-layer](https://github.com/opencharly/layer-check-substrate-layer) |
-| `layer-check-tier1-layer/` | [opencharly/layer-check-tier1-layer](https://github.com/opencharly/layer-check-tier1-layer) |
 | `layer-examplebuilder-consumer/` | [opencharly/layer-examplebuilder-consumer](https://github.com/opencharly/layer-examplebuilder-consumer) |
 | `layer-examplestep-consumer/` | [opencharly/layer-examplestep-consumer](https://github.com/opencharly/layer-examplestep-consumer) |
 | `layer-examplestep-deploy-consumer/` | [opencharly/layer-examplestep-deploy-consumer](https://github.com/opencharly/layer-examplestep-deploy-consumer) |
