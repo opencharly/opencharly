@@ -3,9 +3,10 @@
 #
 # DESIGN.cue §4 states the method table as CUE definitions (`_method`, `_role`); the contract
 # restates the same table in `spec/protocol/schema/schema.cue` `#MethodTable` / `_role`, with the
-# input and output names as STRINGS, and implements the shapes in `spec/schema/*.cue`. Nothing
-# compared the two, and nothing compared the names with the schema package's declarations — so
-# 38 method-table shapes (opencharly/spec#721) went undeclared with every design control green.
+# input and output names as STRINGS, and implements the shapes in `spec/schema/*.cue`. This
+# control compares the two and checks the names against the schema package's declarations: 30 of
+# the names DESIGN.cue's method table states are undeclared by the pinned spec schema and are
+# recorded in `design/method-shape-baseline.tsv` until their tracker issues land.
 #
 # This control judges two things at the pinned `spec` commit:
 #   1 TABLE   every method word is in both tables with the same role and the same stream flag,
