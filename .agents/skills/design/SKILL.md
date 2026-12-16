@@ -48,6 +48,13 @@ doubt, or the work needs a feature the code lacks or DESIGN lacks.
 11. **DESIGN states the wireframe and the schema only** (D-LAW-9). A sentence that names a package,
     a library, a code rule, a generator, a script, a gate or a test belongs in the rulebook or a
     skill; an amendment never adds one. A word it adds is served by `plugin-<word>` (D-LAW-10).
+12. **A per-context decision reads that context, never a scan-time aggregate.** Where DESIGN makes
+    a value depend on the `os` (§16.1 `os_override`) or on any other per-image or per-instance
+    context, the code that selects on it resolves the value for that context; a boolean or map
+    computed once without the context is the defect. A test for such a behaviour runs a
+    **matching and a non-matching** context and asserts the difference: a helper fed a nil
+    context resolves the base and hides the wiring, so a revert or a wrong read passes every
+    test that only ever passes the matching or the nil case.
 
 ## The procedure
 
