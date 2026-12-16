@@ -5,7 +5,7 @@ artifact (a regenerated Go type or field) or an authored wire shape.
 
 **Do:** diff the generated Go fields and the authored wire shapes against the base, then account
 for every consumer-visible change in the breaking-change line: what breaks and how a consumer
-recovers (repin, migrate, or move to the new form). Never unify a conflicting legacy shape in
+recovers (repin, migrate, or move to the new form). Never unify a conflicting legacy shape
 silently — realign it in this change, or leave the untouched sibling out of the diff and state
 in the body that it is unchanged and where its own cutover is filed (`## Filed issues`).
 
