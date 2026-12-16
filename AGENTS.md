@@ -149,10 +149,9 @@ answer continues.
 **The threads carry the loop.** The issue and its pull requests are the record (HOP.md rule 1):
 every step the work has taken is a message on them, and everything a session has in hand is a
 thread it owns or posted on. Work that is not on a thread yet is filed as an issue first. On any
-interruption (a new message, a wake, a delegated report, a compaction) read the session's
-threads again first — `node scripts/gh/cli.ts session start` lists them and what is due — then
-act: an interruption adds to the record, never resets it, and an exhausted context is only an
-interruption: the threads carry the work, so a successor goal continues it unchanged. *Detail:*
+interruption (a new message, a wake, a delegated report) read the session's threads again
+first — `node scripts/gh/cli.ts session start` lists them and what is due — then act: an
+interruption adds to the record, never resets it. *Detail:*
 `/charly-internals:session`; `/charly-internals:harness` names each role's mechanism per harness.
 
 ## C0. Skills first
@@ -616,13 +615,12 @@ reader (GUIDANCE.md, *Who judges a page*). Every section has a row here.
 
 ## Close out
 
-*Enforces: C1, C6, C12.* **When:** a PR merged, or a scope is abandoned. **Do**, in this order:
+*Enforces: C1, C6, C12.* **When:** a PR merged. **Do**, in this order:
 
 1. verify the merge and its tag;
 2. post `DONE` with the outcome and the merge reference on every issue the PR implemented, and
-   close it — a closing keyword does not always close it; a scope you give up is a `RELEASE`;
-3. remove your own worktrees and the local and the remote branch — only for a proven merge, or
-   for a scope resolved as superseded or withdrawn;
+   close it — a closing keyword does not always close it;
+3. remove your own worktrees and the local and the remote branch — only for a proven merge;
 4. fast-forward local `main`;
 5. advance the consumer's pins if a producer landed (U3).
 
