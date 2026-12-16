@@ -1279,3 +1279,7 @@
 	path = pod-whisper
 	url = https://github.com/opencharly/pod-whisper
 	branch = main
+[submodule "assets-dgm-data"]
+	path = assets-dgm-data
+	url = https://github.com/opencharly/assets-dgm-data.git
+	branch = main

@@ -24,7 +24,7 @@ defined in the product README's [vocabulary](charly/README.md#vocabulary).
 | virtual machines | `vm-` | 2 | `kind: vm` definitions for a family that has no image repo |
 | standalone boxes | `box-` | 0 | ONE box (a candy with `from:`) and its beds, for a box that belongs to no distro or product family |
 | cloud environments | `cloud-` | 0 | a cloud-environment target family: the generic cloud candy, one target candy per cloud, the setup artefacts it emits, and their beds |
-| data | `assets-` | 0 | what one pipeline publishes, and nothing authored by hand |
+| data | `assets-` | 1 | what one pipeline publishes, and nothing authored by hand |
 | product and tooling | bare or product-specific | 12 | appliances, the org's review action, vendored upstream forks |
 
 Two repositories are deliberately **not** listed as their own-name submodules:
