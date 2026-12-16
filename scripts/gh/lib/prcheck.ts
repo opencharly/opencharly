@@ -294,8 +294,12 @@ export function descriptionAuthor(body: string): string | null {
 /** The paths a DESIGN change writes: the design text, its schema and its examples. */
 const DESIGN_PATH = /^DESIGN\.(md|cue)$|^design\//;
 
+/** The gate-state censuses under design/: the controls' known debt. The change that fixes the
+ * drift they record lowers them, so they do not make a pull request a design change (AGENTS.md C3). */
+const DESIGN_STATE_PATH = /^design\/[^/]+-(baseline|admission|census)\.tsv$/;
+
 /** Whether a path states the design rather than implementing it. */
-export const isDesignPath = (p: string): boolean => DESIGN_PATH.test(p);
+export const isDesignPath = (p: string): boolean => DESIGN_PATH.test(p) && !DESIGN_STATE_PATH.test(p);
 
 /**
  * A design change and an implementation are two changes, and the design lands first (AGENTS.md
