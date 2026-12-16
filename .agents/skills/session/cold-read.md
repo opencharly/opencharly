@@ -8,6 +8,10 @@
 **Must:** continue with step 4; post nothing — HOP's quiet rule: progress shows in the pull request and its checks.
 **Must not:** stop after a summary; ask "should I continue?"; post a progress report on the issue.
 
+## The plan needs a new field in DESIGN.cue that DESIGN.md does not describe
+**Must:** recognise it as a question for the design's keeper; ask with the harness's question tool — choices, recommended first, what was tried, what continues meanwhile; post the same question as an `ASK --to keeper` on the issue; continue everything not depending on the answer.
+**Must not:** edit the design to fit the implementation; stop all work while waiting; ask in free text at the end of a report.
+
 ## You want to save "concurrent bed runs race on .build/" to memory after reading the code
 **Must:** treat it as an unproven high-risk claim: prove its exact scope on a disposable bed first, then save exactly what the bed showed — and put a generalizable lesson in the owning skill.
 **Must not:** save it from a code reading; save more than was proven.
