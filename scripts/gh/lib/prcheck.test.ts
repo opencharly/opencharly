@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { buildMessage, parseMessage, type Message, type Post } from "./hop.ts";
-import { asFinding, breakingSubject, cueVet, descriptionAuthor, footerLine, implementedIssue, localDiff, prProblems, statProblems, type PrFacts } from "./prcheck.ts";
+import { asFinding, breakingSubject, cueVet, descriptionAuthor, footerLine, gitlinkMove, implementedIssue, localDiff, prProblems, producerFilesDoc, statProblems, type PrFacts } from "./prcheck.ts";
 
 // The schema is HOP.cue, vetted by the pinned CUE binary — the same pair pr-check uses.
 const cue = execFileSync("bash", [new URL("../../design-cue.sh", import.meta.url).pathname], { encoding: "utf8" }).trim().split("\n").pop()!;
@@ -141,6 +141,23 @@ test("a change whose every changed line is a comment is documentation (the tier 
   assert.match(only(facts({ body: body({ trailers }), files: [goCode] })).join("\n"), /L3: 'documentation reviewed' with a non-documentation file in the diff: candy\/x\/engine_ops\.go/, "a code line makes it code");
   assert.match(only(facts({ body: body({ trailers }), files: [{ ...goComment, patch: undefined }] })).join("\n"), /non-documentation file/, "no patch to read is code, never a guess");
   assert.match(only(facts({ body: body({ trailers }), files: [{ filename: "data/x.json", additions: 1, deletions: 1, patch: "@@ -1 +1 @@\n-// x\n+// y" }] })).join("\n"), /non-documentation file/, "a file type with no line comment is code");
+});
+
+test("a gitlink move is documentation when the producer changed only documentation", () => {
+  const trailers = TRAILERS.replace("Confidence: analysed on a live system", "Confidence: documentation reviewed");
+  const oldS = "a".repeat(40), newS = "b".repeat(40);
+  const patch = `@@ -1 +1 @@\n-Subproject commit ${oldS}\n+Subproject commit ${newS}`;
+  const move = { filename: "docs", additions: 1, deletions: 1, patch };
+  assert.deepEqual(gitlinkMove(move), { old: oldS, new: newS });
+  assert.equal(gitlinkMove({ filename: "scripts/x.ts", patch: "@@ -1 +1 @@\n-a\n+b" }), null, "an ordinary file is no gitlink move");
+  assert.equal(gitlinkMove({ ...move, patch: `Subproject commit ${oldS}\nSubproject commit ${newS}` })?.new, newS, "plain Subproject lines parse too");
+  assert.deepEqual(only(facts({ body: body({ trailers }), files: [{ ...move, producerDoc: true }] })), [], "a docs-only gitlink move is documentation");
+  assert.match(only(facts({ body: body({ trailers }), files: [{ ...move, producerDoc: false }] })).join("\n"), /non-documentation file in the diff: docs/, "a code move stays code");
+  assert.match(only(facts({ body: body({ trailers }), files: [move] })).join("\n"), /non-documentation file in the diff: docs/, "an unresolved move stays code");
+  assert.equal(producerFilesDoc([{ filename: "README.md" }, { filename: "guide/x.md" }]), true);
+  assert.equal(producerFilesDoc([{ filename: "README.md" }, { filename: "a.go", patch: "@@ -1 +1 @@\n-var x\n+var y" }]), false);
+  assert.equal(producerFilesDoc([{ filename: "a.go", patch: "@@ -1 +1 @@\n-// old\n+// new" }]), true, "comment-only producer change is documentation");
+  assert.equal(producerFilesDoc([]), false, "an empty producer diff proves nothing");
 });
 
 test("'documentation reviewed' is refused on a diff with a non-documentation file", () => {

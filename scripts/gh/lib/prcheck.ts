@@ -36,6 +36,18 @@ export interface DiffFile {
   deletions: number;
   /** The file's unified-diff hunks (GitHub's `patch`, or `git diff -U0`); absent for a binary file. */
   patch?: string;
+  /** For a gitlink move: the producer's changed files between the two commits are all documentation (resolved by the caller from the producer's diff). */
+  producerDoc?: boolean;
+}
+
+/** The old and new commits of a submodule gitlink move, read from the diff's `Subproject commit` lines. */
+export function gitlinkMove(f: DiffFile): { old: string; new: string } | null {
+  const patch = f.patch ?? "";
+  const minus = patch.match(/^-Subproject commit ([0-9a-f]{40})\s*$/m)?.[1];
+  const plus = patch.match(/^\+Subproject commit ([0-9a-f]{40})\s*$/m)?.[1];
+  if (minus && plus) return { old: minus, new: plus };
+  const plain = [...patch.matchAll(/^Subproject commit ([0-9a-f]{40})\s*$/gm)].map((m) => m[1]);
+  return plain.length >= 2 ? { old: plain[0], new: plain[plain.length - 1] } : null;
 }
 
 /**
@@ -204,8 +216,14 @@ export function commentOnly(f: DiffFile): boolean {
   });
 }
 
-/** Documentation, as the tier table defines it: a Markdown file, or a change only to comments. */
-const isDoc = (f: DiffFile) => /\.md$/i.test(f.filename) || commentOnly(f);
+/** Whether every file the producer changed between a gitlink move's commits is documentation by the same rule. */
+export function producerFilesDoc(files: Array<{ filename: string; patch?: string }>): boolean {
+  return files.length > 0 && files.every((f) => /\.md$/i.test(f.filename) || commentOnly(f));
+}
+
+/** Documentation, as the tier table defines it: a Markdown file, a change only to comments, or a gitlink move whose producer changed only documentation. */
+const isDoc = (f: DiffFile) =>
+  /\.md$/i.test(f.filename) || commentOnly(f) || (gitlinkMove(f) !== null && f.producerDoc === true);
 
 /** Source code, by its extension, and a workflow file, whose steps are code: what the D-CODE rows govern. */
 /**

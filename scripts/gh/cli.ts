@@ -188,7 +188,7 @@ import {
   type SearchResult,
 } from "./lib/owned.ts";
 import {
-  asFinding, cueVet, descriptionAuthor, implementedIssue, isDesignPath, localDiff, prProblems,
+  asFinding, cueVet, descriptionAuthor, gitlinkMove, implementedIssue, isDesignPath, localDiff, prProblems, producerFilesDoc,
   type DiffFile, type PrFacts,
 } from "./lib/prcheck.ts";
 
@@ -898,6 +898,79 @@ async function fileAt(repo: string, path: string, ref: string): Promise<string> 
   return Buffer.from(f.content, f.encoding as BufferEncoding).toString("utf8");
 }
 
+/** The producer's changed files between a gitlink move's two commits, from a submodule git store; null when it cannot be read. */
+function gitDiffFiles(git: string[], from: string, to: string): Array<{ filename: string; patch?: string }> | null {
+  const run = (args: string[]) => execFileSync("git", [...git, ...args], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
+  try {
+    const names = run(["diff", "--name-only", from, to]).split("\n").filter(Boolean);
+    if (names.length === 0) return null;
+    return names.map((filename) => {
+      if (/\.md$/i.test(filename)) return { filename };
+      try {
+        return { filename, patch: run(["diff", "-U0", from, to, "--", filename]) };
+      } catch {
+        return { filename };
+      }
+    });
+  } catch {
+    return null;
+  }
+}
+
+/** Whether a gitlink move in the worktree changed only documentation: the producer's changed files between the two commits, read from the submodule's git store; null when that store cannot be read. */
+function localProducerDocs(worktree: string, path: string, move: { old: string; new: string }): boolean | null {
+  const stores: string[][] = [["-C", join(worktree, path)]];
+  try {
+    const common = execFileSync("git", ["-C", worktree, "rev-parse", "--path-format=absolute", "--git-common-dir"], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] }).trim();
+    if (common) stores.push([`--git-dir=${join(common, "modules", path)}`]);
+  } catch {
+    /* no submodule store beside the worktree */
+  }
+  for (const git of stores) {
+    const files = gitDiffFiles(git, move.old, move.new);
+    if (files) return producerFilesDoc(files);
+  }
+  return null;
+}
+
+/** The submodule URL a `.gitmodules` file declares for a path. */
+function submoduleUrl(gitmodules: string, path: string): string | null {
+  const sections: Array<{ path?: string; url?: string }> = [];
+  let current: { path?: string; url?: string } | null = null;
+  for (const raw of gitmodules.split(/\r?\n/)) {
+    const line = raw.trim();
+    if (/^\[submodule\s+"[^"]+"\]$/.test(line)) {
+      current = {};
+      sections.push(current);
+      continue;
+    }
+    const kv = line.match(/^(path|url)\s*=\s*(.+)$/);
+    if (current && kv) current[kv[1] as "path" | "url"] = kv[2].trim();
+  }
+  return sections.find((s) => s.path === path)?.url ?? null;
+}
+
+/** The GitHub `owner/name` a repository URL names, or null for another host or form. */
+function githubProducer(url: string): string | null {
+  const m = url.match(/^(?:https:\/\/github\.com\/|git@github\.com:|ssh:\/\/git@github\.com\/)([A-Za-z0-9_.-]+)\/([A-Za-z0-9_.-]+?)(?:\.git)?\/?$/);
+  return m ? `${m[1]}/${m[2]}` : null;
+}
+
+/** Whether a remote PR's gitlink move changed only documentation: the producer's compare API between the two commits; false when the producer or its diff cannot be read. */
+async function remoteProducerDocs(repo: string, ref: string, path: string, move: { old: string; new: string }): Promise<boolean> {
+  try {
+    const url = submoduleUrl(await fileAt(repo, ".gitmodules", ref), path);
+    const producer = url ? githubProducer(url) : null;
+    if (!producer) return false;
+    const cmp = await ghJson<{ files?: Array<{ filename: string; patch?: string }> }>(`/repos/${producer}/compare/${move.old}...${move.new}`);
+    const files = cmp.files ?? [];
+    if (files.length >= 300) return false; // the compare API caps its file list; an unread move stays code
+    return producerFilesDoc(files.map((f) => ({ filename: f.filename, patch: f.patch })));
+  } catch {
+    return false;
+  }
+}
+
 async function cmdPrCheck(argv: string[], out: (s: string) => void, err: (s: string) => void): Promise<number> {
   const { flags, pos } = parseArgs(argv, ["json"]);
   onlyFlags(flags, ["body-file", "repo", "issue", "worktree", "base", "json", "title"]);
@@ -922,6 +995,15 @@ async function cmdPrCheck(argv: string[], out: (s: string) => void, err: (s: str
       files.push(...part.map((f) => ({ filename: f.filename, additions: f.additions, deletions: f.deletions, patch: f.patch })));
       if (part.length < 100) break;
     }
+  // A gitlink move's tier class is the producer's diff between the two commits: documentation when
+  // every file it changed is documentation, code otherwise or when that diff cannot be read.
+  for (const f of files) {
+    const move = gitlinkMove(f);
+    if (!move) continue;
+    f.producerDoc = it
+      ? await remoteProducerDocs(repo, head, f.filename, move)
+      : localProducerDocs(flags.worktree, f.filename, move) === true;
+  }
   // The design an implementation is judged against is `main`'s. Only a DESIGN-ONLY change is judged
   // against its own commit — and before the first push that commit is not on GitHub, so it is read
   // from the worktree. A diff that edits the design beside code reads `main` and is refused by
