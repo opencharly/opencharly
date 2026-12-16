@@ -1053,6 +1053,7 @@ owner's tests.
 | D-VAL-24 | The authored manifest string `'@github.com/<owner>/<name>:<tag>'` in an `import:` value for a GitHub repository or as a repository pin in a `require:` list parses to `{repo: <owner>/<name>, release: <tag>, digest: <the tag's verified tree digest>}`; a malformed string is rejected with an error naming it. A repository pin is admitted only in a `require:` list and names the repository's own candy at that release; every other reference list names nodes only. A pin writes a GitHub repository only: a repository on another host is imported by namespace with the map arm of D-REF-3. | core | — |
 | D-VAL-25 | A word a document writes resolves to one release of its plugin: the project's own `plugin:` entry for the word's repository, or the one release the plugin closure reaches (D-PLUG-8); the error names the word, the plugin and both releases. | core | `rules.cue` |
 | D-VAL-26 | Every `${NAME}` in a path or a download URL is a `var` of its candy or a name charly supplies (D-SCH-7), and the path it gives is absolute. | candy | — |
+| D-VAL-27 | A skill's derived body exists: for every `skill:` node whose `owner:` candy a stack composes, the file `.agents/skills/<name>/SKILL.md` (and each `references/<stem>.md` file the node names) exists at the repository root of that candy; the error names the node and its owner. | skill | — |
 
 The other requirements that need the whole load are stated where their concept lives and checked
 by core: a name defined twice (§11.2 rule 2), an undeclared or unused plugin word (D-PLUG-4,
@@ -1260,7 +1261,7 @@ Directives: `repo`, `plugin`, `import`, `discover`.
 | D-KIND-4 | A namespace is never a kind word or a directive (`#Namespace`), so the namespace table and the kind set stay disjoint (D-VAL-4) and a plugin's kind can never shadow a first-party one. | spec |
 | D-KIND-5 | Every first-party kind and verb has a typed definition in `DESIGN.cue`; `#Opaque` appears only at S10 sites (§10.1). | spec |
 
-The documentation kinds, each typed. A skill's and a hook's body is derived from the node's name — `.agents/skills/<name>/SKILL.md`, `.agents/hooks/<name>.<language>` — and never authored in the node. A skill's derived body is content of the stack that composes the candy its `owner:` names: the body and its `references/` files compile to `file:` actions that copy them from the repository tree to the venue user's home at the derived path, and the skill is carried in the stack's `skill` label (§16.6). A node whose body exists nowhere at its derived path is a validation error naming the node and its owner:
+The documentation kinds, each typed. A skill's and a hook's body is derived from the node's name — `.agents/skills/<name>/SKILL.md`, `.agents/hooks/<name>.<language>` — and never authored in the node. A skill's derived body is content of the stack that composes the candy its `owner:` names: the body and its `references/` files compile to `file:` actions that copy them from the repository tree to the venue user's home at the derived path, and the skill is carried in the stack's `skill` label (§16.6). A node whose body exists nowhere at its derived path is a validation error naming the node and its owner (D-VAL-27):
 
 <!-- example: typed-kinds uses-context owner=spec -->
 ```yaml
