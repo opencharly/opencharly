@@ -607,14 +607,11 @@ bash scripts/design-contract.sh --emit-baseline # print design/method-shape-base
 
 `DESIGN.cue` states the method table as CUE definitions (`_method`, `_role`, §4); the contract
 restates the same table in `spec/protocol/schema/schema.cue` `#MethodTable` / `_role`, with the
-input and output names as **strings**, and implements the shapes in `spec/schema/*.cue`. No
-control read the two together, and nothing compared a string name with the schema package's
-declarations: the method table named shapes the contract did not declare (opencharly/spec#721,
-one of them `#CheckInput`, opencharly/spec#715) with every design control green. This control
-judges the pinned `spec` commit (the index gitlink, from the module store like A.11/A.13):
-the method words, role and stream flag of every row and the role word set must be equal in
-`DESIGN.cue` and the contract's `#MethodTable`/`_role`; and every `#Name` a row names as its
-input or output must be declared by the pinned schema, unless `design/method-shape-baseline.tsv`
-carries it with its tracker issue — a new undeclared name fails, and a baseline row the schema now
-declares fails, so the file only shrinks as the spec issues land. `--self-test` mutates the
-shipped table and baseline and proves each arm fails.
+input and output names as strings, and implements the shapes in `spec/schema/*.cue`. The control
+judges the pinned `spec` commit (the index gitlink, from the module store like A.11/A.13): the
+method words, role and stream flag of every row, each row's input and output name and the role
+word set are equal in `DESIGN.cue` and the contract's `#MethodTable`/`_role`; and every `#Name` a
+row names as its input or output is declared by the pinned schema, or
+`design/method-shape-baseline.tsv` carries it with its tracker issue. A new undeclared name
+fails, and a baseline row the schema declares fails, so the baseline only shrinks as the spec
+issues land. `--self-test` mutates the shipped table and the baseline and proves each arm fails.
