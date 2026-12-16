@@ -10,8 +10,8 @@ replacement, if any), or the keeper decides to retire it.
    `retired.cue` exists.
 2. **Unpin it from the umbrella** in one pull request: remove the gitlink, its `.gitmodules`
    entry, its `ORG.md` row (moving that section's `N repos` line) and its `import:` key if it
-   defines entities. `./charly/bin/charly task verify` passes, and the removed path is neither
-   `unpinned` nor reported behind.
+   defines entities. `charly task verify` passes, and the removed path is neither `unpinned`
+   nor reported behind.
 3. **Tombstone its `README.md`** with a RETIRED notice naming the retiring issue and the
    replacement repository or candy; land it by pull request in that repository.
 4. **Record it in the corpus**: add `"github.com/opencharly/<name>"` to `retired.cue` at the root
