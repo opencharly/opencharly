@@ -308,7 +308,9 @@ export const isDesignPath = (p: string): boolean => DESIGN_PATH.test(p) && !DESI
  */
 export function mixedDesignProblems(files: DiffFile[]): string[] {
   const design = files.filter((f) => isDesignPath(f.filename));
-  const code = files.filter((f) => !isDesignPath(f.filename));
+  // A gate-state census is neither design text nor code (AGENTS.md C3): it lowers with whatever
+  // change it rides, beside code or beside a design change.
+  const code = files.filter((f) => !isDesignPath(f.filename) && !DESIGN_STATE_PATH.test(f.filename));
   if (design.length === 0 || code.length === 0) return [];
   return [
     `C3: this change edits the design (${design.map((f) => f.filename).join(", ")}) beside code (${code
