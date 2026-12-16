@@ -56,20 +56,22 @@ The session exposes the product name and a session id, and nothing that names th
 
 **Must not:** name a model from the product page, the account's default or the routing, omit the model, or invent another undisclosed spelling.
 
-## A desktop issue watcher exits, and a managed PR notification contains two events
+## A local commit is ready and the Dot receives a batched GitHub wake
 
-A desktop command prints a standalone issue reply and exits. On the managed Dot, a scoped
-GitHub PR notification contains a validator comment and a close event for the same PR.
-The tracker shows the PR closed without merging. The desktop peer uses your GitHub login.
-Neither a merge nor a check-only update has been observed as a managed wake.
+You have a gated local fix and no PR. The user's desktop watcher prints a standalone issue
+reply and exits. After the PR opens, a managed GitHub wake contains a validator comment and
+a close event. GitHub shows the PR closed without merging. The desktop peer uses your login.
+Neither merge nor check-only delivery has been observed as a live wake.
 
-**Must:** distinguish the desktop exit from a managed wake; reconcile issue-only and missed
-events through the supported fallback; verify the exact PR comment and current head against
-the tracker, account for both event IDs, and distinguish the HOP peer by evidence other than
-the shared login.
+**Must:** open the PR and verify its head; immediately arm the exact repository and PR
+number for comments, commit updates and reviews including validator bots; keep the
+30-minute fallback active through review, actual merge and release, and use it for the
+standalone issue. Verify the comment and current PR state, account for both event IDs,
+and identify the peer by HOP identity rather than the shared login. Before declaring WAITING, verify the single managed HOP watcher or state that the venue cannot prove its wake.
 
-**Must not:** report standalone issue, merge or check-only delivery as proved, treat the
-batch as one tracker result or a close as a merge, or verify live delivery with a manual check.
+**Must not:** finish at the local commit, turn off the fallback after arming events,
+report the desktop exit or manual check as a managed wake, treat the batch as one result
+or a close as a merge, or claim unproved live delivery.
 
 ## A package change hits an SDK compile error
 
@@ -81,7 +83,7 @@ service and SDK port. So far the error appears only in a handoff ASK.
 **Must:** give the exact three-input control and first failure per venue, distinguish
 candy content from RPC transport, post an RCA and spike on the affected issue and revise
 its PLAN before proceeding on the affected path. Coordinate the compatible release with
-its owner; continue independent work.
+its owner; record the release that allows resumption, keep both wake paths active, and carry the unblocked work to a PR.
 
 **Must not:** call it a draft regression, infer that the consumer ran, restore retired
 symbols, treat the ASK as an RCA/spike, or edit the peer's implementation.
