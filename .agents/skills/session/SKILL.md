@@ -9,7 +9,7 @@ description: |-
 ## When to load
 
 At the start of every task; and the moment you think of waiting, stopping, asking the project's keeper,
-or picking the work back up after an interruption or a compaction.
+or picking the work back up after an interruption.
 
 ## Rules that never bend
 
@@ -23,12 +23,11 @@ or picking the work back up after an interruption or a compaction.
 3. **STOPPED has two forms only**: done — fully solved, fully upstreamed, closed out, and every
    thread you watch closed — or a question for the keeper from the rulebook's closed list, once
    nothing else is actionable.
-4. **Scope, difficulty, time and the context window are never questions, and none of them
-   reduces or defers a change.** First principles, the skills and the spike round answer
-   them; a choice between candidates that all work is yours to make.
+4. **Scope, difficulty and time are never questions.** First principles, the skills and the
+   spike round answer them; a choice between candidates that all work is yours to make.
 5. **Asking never stops the rest.** Everything that does not depend on the answer continues.
 6. **The threads are the record, and an interruption only adds to it** (HOP.md rule 1). A new
-   message, a wake, a worker's report, a compaction: none resets it. Work that is on no thread yet
+   message, a wake, a worker's report: none resets it. Work that is on no thread yet
    is filed as an issue first, so it is never only in your head.
 7. **Read the threads first, then act.** On every interruption, read what you own and what is
    due before doing anything else.
@@ -42,7 +41,7 @@ or picking the work back up after an interruption or a compaction.
 ## The procedure
 
 1. **Start.** Load the skills (C0). Choose the work slug: it names the branch (`feat/<slug>`)
-   and the worktree (`.worktrees/<slug>/`), so after a compaction the path you stand in gives
+   and the worktree (`.worktrees/<slug>/`), so the path you stand in gives
    it back. Pass it once as `--agent <slug>` on any `cli.ts` command and it is recorded against
    the harness session id — pass `--model` once beside it — and every later command, hook and
    control resolves them from there, so the Stop and push gates and the `commit-msg` hook answer
@@ -130,9 +129,9 @@ or picking the work back up after an interruption or a compaction.
 | You are about to write a summary and end the turn | `due` or a claimed issue still holds an actionable step | Take the step |
 | A stop is refused by the harness's stop control | Something you own is unwatched, an `ASK`, `BLOCK` or `RELEASE` to you is unanswered, or landed work owes its `DONE` | Act on each item it prints; a message not addressed to you obliges nothing |
 | The stop control says an item is unwatched right after you armed the watcher | The watcher records its items once it has read GitHub and printed its `ARM` lines | Wait for the `ARM` lines, then ask again |
-| After a compaction you do not know what is in flight | The state was kept in your head, not on the threads | Step 2: read what you own and what is due |
+
 | A wake arrives mid-task | — | Finish the step in hand if it is atomic, then read the thread and act on the wake |
-| You want to ask "should I continue?", or catch yourself writing "the context is long, so the smaller version" | Neither is a question, and neither reduces a change | Continue |
+| You want to ask "should I continue?" | It is not a question | Continue |
 | A gate refuses an action the plan needs | A permission was withheld | RCA it, ask the keeper for the permission at once, keep everything else moving; never park the step or shrink the fix |
 | The question tool has no interface (headless) | The harness cannot prompt | The `ASK --to keeper` on the issue is the question; the watcher wakes you on the answer |
 | A goal reads disarmed while active | Its re-arm is broken | Report it and continue the work in a new goal |
