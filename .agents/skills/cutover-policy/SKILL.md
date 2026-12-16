@@ -59,8 +59,8 @@ or goes to the keeper. The rules below cover everything else, and the contract b
    skill's prose is split across its `SKILL.md` and the `references/` pages beside it, and the
    corpus publishes both, so the sweep's file pattern covers `*/skills/**/*.md` — never
    `SKILL.md` alone — together with `*/agents/*.md`. The sweep is yours and the validator judges
-   it; no script keeps a retired claim retired, because a claim is recognised by what it says,
-   not by its words.
+   it. Judge retired claims by meaning, not spelling. For a provider class, also run the
+   [provider class rename checks](references/provider-class.md).
 6. **Run the acceptance gate once, on the final tree**, with a bed for each special class the
    change touches. If anything fails: fix it in the same tree and run the whole gate again.
 7. **Land it** with a `!` in the subject and the breaking-change answer in the body
