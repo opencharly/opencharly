@@ -257,6 +257,23 @@ extra="$(setdiff "$work/wantkinds" "$work/refkinds" | tr '\n' ' ')"
 [[ -z "$missing" ]] || bad "design/example/rules.cue: no reference rule checks the @ref kinds: $missing"
 [[ -z "$extra" ]] || bad "design/example/rules.cue: want: lists that match no @ref attribute of DESIGN.cue: $extra"
 
+# the reference kinds DESIGN.md states in prose — D-VAL-2's clauses, §14.1's `from:` table and the
+# inline `@ref(...)` examples of S9 — equal DESIGN.cue's @ref attributes (A.4 check 2)
+d_ref() { python3 "$root/scripts/design-ref-prose.py" "$md" "$schema"; }
+r_rc=0
+d_ref > "$work/refprose" 2>&1 || r_rc=$?
+# a leg that exits non-zero without a finding has crashed: that is a failure, never a pass
+if (( r_rc != 0 )) && [[ ! -s "$work/refprose" ]]; then
+	echo "FAIL design-ref-prose: the leg exited $r_rc with no finding; it did not run over DESIGN.md and DESIGN.cue" >> "$work/refprose"
+fi
+# the leg's own arms: five mutated copies of DESIGN.md/DESIGN.cue must each fail for their reason
+if ! python3 "$root/scripts/design-ref-prose.py" --self-test "$md" "$schema" > "$work/rselftest" 2>&1; then
+	cat "$work/rselftest"
+	echo "FAIL design-ref-prose self-test: the leg's own self-test did not pass" >> "$work/refprose"
+fi
+grep -c 'fails as designed' "$work/rselftest" | grep -qx 5 || { cat "$work/rselftest"; echo "FAIL design-ref-prose self-test: expected 5 arms, ran $(grep -c 'fails as designed' "$work/rselftest")" >> "$work/refprose"; }
+if [[ -s "$work/refprose" ]]; then cat "$work/refprose"; fail=1; fi
+
 # the two verb tables share no word (D-VERB-6): a verb is a fact verb or a protocol verb, never both
 words "keys(#FactVerbAlt)" | sort -u > "$work/factverb"
 words "keys(#ProtocolVerbAlt)" | sort -u > "$work/protoverb"
