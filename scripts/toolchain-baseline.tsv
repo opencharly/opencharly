@@ -280,9 +280,6 @@ plugin-pipeline	candy/plugin-pipeline/go.mod	yaml	gopkg.in/yaml.v3
 plugin-pod	candy/plugin-pod/go.mod	cue	v0.16.1
 plugin-pod	candy/plugin-pod/go.mod	go	1.26.8
 plugin-pod	candy/plugin-pod/go.mod	yaml	gopkg.in/yaml.v3
-plugin-port	candy/plugin-port/go.mod	cue	v0.16.1
-plugin-port	candy/plugin-port/go.mod	go	1.26.8
-plugin-port	candy/plugin-port/go.mod	yaml	gopkg.in/yaml.v3
 plugin-preempt	candy/plugin-preempt/go.mod	cue	v0.16.1
 plugin-preempt	candy/plugin-preempt/go.mod	go	1.26.8
 plugin-preempt	candy/plugin-preempt/go.mod	yaml	gopkg.in/yaml.v3
@@ -369,7 +366,4 @@ plugin-vnc	candy/plugin-vnc/go.mod	yaml	gopkg.in/yaml.v3
 plugin-wl	candy/plugin-wl/go.mod	cue	v0.16.1
 plugin-wl	candy/plugin-wl/go.mod	go	1.26.4
 plugin-wl	candy/plugin-wl/go.mod	yaml	gopkg.in/yaml.v3
-sdk	go.mod	cue	v0.16.1
-sdk	go.mod	go	1.26.8
-sdk	go.mod	yaml	gopkg.in/yaml.v3
 spec	go.mod	yaml	gopkg.in/yaml.v3

@@ -198,9 +198,6 @@ spec/schema/boxmetadata.cue	open	tunnel?: {...} @go(Tunnel,type=*TunnelYAML)	1
 spec/schema/buildctx.cue	open	repos?: [...{...}] @go(Repos)	1
 spec/schema/buildwire.cue	open	context?: {...} @go(Context,type=map[string]any)	2
 spec/schema/candy.cue	absence	env?: {PATH?: _|_, [string]: #StrVal} @go(Env,type=map[string]string)	1
-spec/schema/candy.cue	union	stop_timeout?: (string & !="") | int @go(StopTimeout,type=string)	1
-spec/schema/candy.cue	union	unit_options?: {[string]: {[string]: string | [...string]}} @go(UnitOptions)	1
-spec/schema/candy.cue	union	timeout?: (string & !="") | int @go(Timeout,type=string)	1
 spec/schema/candy.cue	close	#Plugin: close({	1
 spec/schema/candy.cue	union	#PluginSource: #GithubRef | #OciRef	1
 spec/schema/candy.cue	close	#PluginRequirement: close({	1
@@ -218,7 +215,6 @@ spec/schema/deploy.cue	open	repos?: [...{...}] @go(Repos)	1
 spec/schema/deploy.cue	open	raw_install_context?: {...} @go(RawInstallContext,type=map[string]any)	1
 spec/schema/deploy.cue	open	raw_stage_context?: {...} @go(RawStageContext,type=map[string]any)	1
 spec/schema/hook.cue	close	#Hook: close({	1
-spec/schema/init.cue	union	unit_options?: {[string]: {[string]: string | [...string]}} @go(UnitOptions)	1
 spec/schema/instrument.cue	open	#EvidenceSegment: {	1
 spec/schema/instrument.cue	open	validators?: {...}	1
 spec/schema/llm.cue	close	#LLMSpec: close({	1
@@ -276,5 +272,3 @@ spec/schema/deploy.cue	dup	#DeployRecord	1
 spec/schema/deploy.cue	dup	#CandyRecord	1
 spec/schemaparams/testdata/import/schema/tunnel.cue	dup	#TunnelInput	1
 spec/schemaparams/testdata/twin/schema/tunnel.cue	dup	#TunnelInput	1
-spec/schema/00_common.cue	union	#StrVal: string | number | bool	1
-spec/schema/00_common.cue	union	#PackageItem: ((string & !="") | {	1

@@ -88,6 +88,9 @@ or picking the work back up after an interruption or a compaction.
 
 ### Command hygiene
 
+- **A coordination command runs the checkout's own binary.** `scripts/gh/cli.ts` resolves `charly`
+  as `CHARLY_BIN`, then this checkout's `charly/bin/charly`, then PATH (`lib/charlybin.ts`), so a
+  session's profile and probes read the build its source produced (C10).
 - **Bound every output.** `grep -m N`, never `grep | head`: broken pipes flood the output.
   Redirect a large output to a file and read it in bounded pieces.
 - **Small scratch lives in the session's scratch directory; anything large lives on disk under
