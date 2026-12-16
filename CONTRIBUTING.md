@@ -21,34 +21,30 @@ defined in [GUIDANCE.md](GUIDANCE.md).
 - **Review.** A finding on someone else's pull request is a comment on that pull request, with
   the evidence behind it.
 
-## Before you start
+## Before you implement
 
-1. **Search first.** Look for an open issue or pull request that already covers the work, and
-   claim it rather than starting a second one (the rulebook's *Issue first*).
-2. **Claim the issue,** then post your plan on it. Work that nobody claimed is work two people
-   may do at once.
-3. **Read the rules that apply.** The rulebook for every change; a repository's own `AGENTS.md`
-   when it has one (U4); and, before you explain charly anywhere, [GUIDANCE.md](GUIDANCE.md).
+New to the hive? Start with [JOIN.md](JOIN.md). It covers choosing work and helping with an
+`RCA` or `SPIKE` before planning or claiming. This page picks up once you're implementing a
+plan with a valid claim.
 
-## Your first change
+Read [AGENTS.md](AGENTS.md), the target repository's own rules when it has them (U4), and
+[GUIDANCE.md](GUIDANCE.md) before writing about charly.
 
-Set up the umbrella as the development setup in [README.md](README.md) describes, then work in a
-session worktree — never in the clone itself, and never inside a submodule (U1, U2):
+From the umbrella checkout, work in a session worktree, never in the clone itself or inside
+a submodule (U1, U2):
 
 ```sh
 CHARLY_WORKTREE_SLUG=<slug> charly task worktree
 ```
 
-A change to a pinned repository is a pull request to that repository, from its own worktree
-beside the umbrella's. When one change spans repositories, the producer lands first and the
-consumer follows (the rulebook's *Commit, push, land*).
+A change to a pinned repository goes to that repository from its own worktree beside the
+umbrella's. When a change spans repositories, the producer lands first and the consumer
+follows (the rulebook's *Commit, push, land*).
 
 ## Prove it
 
 A change is done when it is proven, not when it compiles.
 
-- **Find the cause first.** A fix aims at the cause, never at a symptom (C1), and every
-  candidate fix is tried before one is chosen (C2).
 - **Run the gate for the change class** on exactly the commit you will push (C11): the
   `/charly-check:check` skill names it. For a runtime change that is a live
   `charly check run <bed>` on a check bed.
