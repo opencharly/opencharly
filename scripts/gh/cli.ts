@@ -188,7 +188,7 @@ import {
   type SearchResult,
 } from "./lib/owned.ts";
 import {
-  asFinding, cueVet, descriptionAuthor, implementedIssue, isDesignPath, localDiff, prProblems,
+  asFinding, cueVet, descriptionAuthor, gitlinkMove, implementedIssue, isDesignPath, localDiff, localProducerDocs, prProblems, remoteProducerDocs,
   type DiffFile, type PrFacts,
 } from "./lib/prcheck.ts";
 
@@ -922,6 +922,20 @@ async function cmdPrCheck(argv: string[], out: (s: string) => void, err: (s: str
       files.push(...part.map((f) => ({ filename: f.filename, additions: f.additions, deletions: f.deletions, patch: f.patch })));
       if (part.length < 100) break;
     }
+  // A gitlink move's tier class is the producer's diff between the two commits: documentation when
+  // every file it changed is documentation, code otherwise or when that diff cannot be read.
+  const producerReader = {
+    file: (r: string, p: string, ref: string) => fileAt(r, p, ref),
+    compare: async (producer: string, old: string, next: string) =>
+      (await ghJson<{ files?: Array<{ filename: string; patch?: string }> }>(`/repos/${producer}/compare/${old}...${next}`)).files ?? [],
+  };
+  for (const f of files) {
+    const move = gitlinkMove(f);
+    if (!move) continue;
+    f.producerDoc = it
+      ? await remoteProducerDocs(producerReader, repo, head, f.filename, move)
+      : localProducerDocs(flags.worktree, f.filename, move) === true;
+  }
   // The design an implementation is judged against is `main`'s. Only a DESIGN-ONLY change is judged
   // against its own commit — and before the first push that commit is not on GitHub, so it is read
   // from the worktree. A diff that edits the design beside code reads `main` and is refused by
