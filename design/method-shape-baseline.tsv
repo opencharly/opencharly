@@ -15,7 +15,6 @@
 #CaptureOutput	spec#721
 #CheckInput	spec#715
 #CommitInput	spec#721
-#Done	spec#721
 #Event	spec#721
 #ExecInput	spec#721
 #ExecOutput	spec#721
@@ -28,7 +27,6 @@
 #RealizeInput	spec#721
 #RealizeOutput	spec#721
 #RestoreInput	spec#721
-#RunInput	spec#721
 #StatusOutput	spec#721
 #TransitionInput	spec#721
 #ValidateOutput	spec#721
