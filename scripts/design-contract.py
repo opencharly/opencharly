@@ -128,7 +128,7 @@ def judge(design_text, contract_text, declared_text, baseline_path):
                 findings.append("method %r %s: DESIGN.cue #%s, contract #%s" % (name, side, d_methods[name][side], c_methods[name][side]))
 
     d_roles = role_words(design_text, "_role: {")
-    c_roles = role_words(contract_text, "_role: {")
+    c_roles = role_words(declared_text, "_role: {")
     if d_roles != c_roles:
         findings.append("roles: DESIGN.cue %s, contract %s" % (sorted(d_roles), sorted(c_roles)))
 
