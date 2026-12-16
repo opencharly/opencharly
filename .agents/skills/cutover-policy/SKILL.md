@@ -64,7 +64,7 @@ or goes to the keeper. The rules below cover everything else, and the contract b
 6. **Run the acceptance gate once, on the final tree**, with a bed for each special class the
    change touches. If anything fails: fix it in the same tree and run the whole gate again.
 7. **Land it** with a `!` in the subject and the breaking-change answer in the body
-   (`/charly-internals:git-workflow`).
+   ([breaking-change disclosure checks](references/breaking-change-disclosure.md); `/charly-internals:git-workflow`).
 
 **What the pull request contains**
 
