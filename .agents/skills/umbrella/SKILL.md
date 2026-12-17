@@ -34,8 +34,11 @@ worktree must be made ready.
    commit, which cannot carry an unmaterialized gitlink.
 5. **A pin pass is ff → init → verify, with no other git command in that worktree** while it runs:
    it holds the worktree's index.
-6. **Pin only merged commits.** A pin is the tip of the branch its `.gitmodules` entry
-   declares; a pin on a PR head becomes permanently wrong when the PR squash-merges.
+6. **Pin only merged commits, and only of an active repository.** A pin is the tip of the branch its `.gitmodules` entry
+   declares; a pin on a PR head becomes permanently wrong when the PR squash-merges. A pinned
+   repository that is archived or retired is unpinned — its `.gitmodules` entry, its gitlink and
+   its `ORG.md` row — in the change that removes the boxes composing it; U3's branch-tip check
+   cannot see an archived branch.
 7. **A `distro-*` pin follows `charly`.** It is an edge equal to `charly`'s own `box/*`
    gitlink, so it advances by advancing `charly` first — never from the umbrella.
 8. **Run submodule git as `git -C <absolute-path>`** from the umbrella root, and never root a
