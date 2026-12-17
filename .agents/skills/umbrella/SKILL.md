@@ -130,6 +130,7 @@ housekeeping run, not a session's close-out.
 | A bed builds old source after a merge | A merged gitlink does not move the checkout | `git -C <worktree> submodule update --checkout -- ':(literal)<path>'` |
 | Local `main` cannot fast-forward | It diverged | Stop and RCA; never reset it |
 | `check-toolchain`: `new drift (not in the baseline)` | A module or toolchain file names a release other than `toolchain.cue`'s | Behind the manifest: move it forward by a pull request to its own repository, producer first, and the pin waits for that merge (AGENTS.md, "Forward-only toolchains and dependencies"). Ahead of it: the manifest is behind — `charly task toolchain --param MODE=advance` first. Never add the row |
+| A producer's change landed and the umbrella pin still names an older commit | The scoped pass ran before the producer merged, or never ran | After the producer's merge, re-run the scoped pass (`charly task pins --param MODE=ff --param SCOPE=<repo>`) on the branch; the gate judges the moved pin against the producer's tip when it runs, never an earlier pass |
 | `check-toolchain`: `stale baseline row` | The module moved to the current release | Delete exactly the rows it names, by hand, in the same change (a repinning PR included); `--write-baseline` writes the census once and never absorbs drift. The baseline only counts down |
 
 ## References
