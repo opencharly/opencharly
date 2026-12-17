@@ -70,10 +70,8 @@ GPU shared through CDI vs held alone through VFIO	plugin-gpu/README.md	23-29	-	b
 GPU shared through CDI vs held alone through VFIO	spec/schema/arbiter.cue	40-56	#PreemptLease	815228e090db8a3a
 kind:builder	spec/schema/builder.cue	9-33	#Builder	1e67df59c651e055
 kind:group	charly/charly/no_kind_switch_in_kernel_test.go	42-42	-	19a40f2967852815
-kind:hook	spec/schema/hook.cue	12-20	#Hook	a818367685f46363
 kind:resource	plugin-resource/candy/plugin-resource/schema/resource.cue	21-27	#ResourceInput	923be81c20e14952
 kind:sidecar	plugin-sidecar/candy/plugin-sidecar/schema/sidecar.cue	48-89	#ScSecurity	ba51088a37c53e10
-kind:skill	plugin-harness-kind/candy/plugin-harness-kind/schema/skill.cue	19-32	#SkillInput	faefee417399e060
 kind:theme	plugin-desktop-kind/candy/plugin-desktop-kind/schema/desktop.cue	16-69	#DkThemeTokens	dafbc7fdaa15f299
 krun annotations ram_mib/cpus	plugin-substrate/candy/plugin-substrate/schema/vm.cue	38-57	#Vm	061086d13962e77a
 krun annotations ram_mib/cpus	plugin-substrate/candy/plugin-substrate/schema/vm.cue	49-52	#Vm	4c898239aa75e026
