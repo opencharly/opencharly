@@ -144,7 +144,7 @@ the ordered legs that follow cite its tag.
 | A finding is called non-blocking to ship faster | The forbidden split | When unsure it is blocking: fix it here |
 | "It is secondary", "optional", "an honest scoping finding" | An excuse wearing honesty | It is in the plan's scope: do it. A real conflict in the plan is a question for the keeper |
 | Working code is reverted to create a stopping point | The worst form of the excuse | Keep it and land it |
-| A tolerance or inert no-op was kept "until its last consumer goes" | A deferred half of the cutover with no tracked retirement | The introducing change names the consumer and files the retirement issue; the change that removes that last consumer retires the tolerance in the same change |
+| A tolerance or inert no-op kept "until its last consumer goes" | A deferred half of the cutover with no tracked retirement | The introducing change names the consumer and files the retirement issue; the change that removes that last consumer retires the tolerance in the same change |
 
 ## References
 None. The migration table: `/charly-build:migrate`. The change-class gate: `/charly-check:check`.
