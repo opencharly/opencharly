@@ -59,34 +59,45 @@ const expect = (cond, m) => (cond ? ok(m) : fail(m));
 const eq = (got, want, m) =>
   got === want ? ok(m) : fail(`${m} (want ${JSON.stringify(want)} got ${JSON.stringify(got)})`);
 
-// ── --self-test: stage the toolset, mutate one rule at a time, the gate must go RED ─────
-if (argv.includes("--self-test")) {
-  const files = [
+// stageFiles is the toolset the self-test stages: every module reachable through the relative
+// imports of scripts/gh/cli.ts and of the test suites the gate runs (scripts/gh/lib/*.test.ts),
+// the package manifest, and the repository data files the gate and its tests read by path.
+// The module set is READ from the import graph, never kept beside it: an import added to
+// cli.ts or a suite is staged without an edit here.
+function stageFiles(root) {
+  const seen = new Set();
+  const queue = [
     "scripts/gh/cli.ts",
-    "scripts/gh/package.json",
-    "scripts/gh/lib/github.ts",
-    "scripts/gh/lib/watch.ts",
-    "scripts/gh/lib/hop.ts",
-    "scripts/gh/lib/lock.ts",
-    "scripts/gh/lib/owned.ts",
-    "scripts/gh/lib/sessions.ts",
-    "scripts/gh/lib/requires.ts",
-    "scripts/gh/lib/prcheck.ts",
-    "scripts/gh/lib/prcheck.test.ts",
-    "scripts/gh/lib/grid.ts",
-    "scripts/gh/lib/charlybin.ts",
-    "scripts/gh/lib/grid.test.ts",
+    ...readdirSync(join(root, "scripts/gh/lib"))
+      .filter((f) => f.endsWith(".test.ts"))
+      .map((f) => `scripts/gh/lib/${f}`),
+  ];
+  const importSpec = /\b(?:from|import)\s*["'](\.{1,2}\/[^"']+)["']|\bimport\(\s*["'](\.{1,2}\/[^"']+)["']\s*\)/g;
+  while (queue.length) {
+    const rel = queue.pop();
+    if (seen.has(rel)) continue;
+    seen.add(rel);
+    const text = readFileSync(join(root, rel), "utf8");
+    for (const m of text.matchAll(importSpec)) {
+      const target = join(dirname(rel), m[1] ?? m[2]);
+      if (target.startsWith("scripts/gh/")) queue.push(target);
+    }
+  }
+  seen.add("scripts/gh/package.json");
+  for (const data of [
     // grid.test.ts reads the pinned set and the class table it must cover.
     ".gitmodules",
     "ORG.md",
     // pr-check vets HOP.cue's shapes with the pinned CUE binary.
     "HOP.cue",
     "scripts/design-cue.sh",
-    "scripts/gh/lib/hop.test.ts",
-    "scripts/gh/lib/watch.test.ts",
-    "scripts/gh/lib/lock.test.ts",
-    "scripts/gh/lib/sessions.test.ts",
-  ];
+  ]) seen.add(data);
+  return [...seen].sort();
+}
+
+// ── --self-test: stage the toolset, mutate one rule at a time, the gate must go RED ─────
+if (argv.includes("--self-test")) {
+  const files = stageFiles(root);
   const original = new Map(files.map((p) => [p, readFileSync(join(root, p), "utf8")]));
   const W = "scripts/gh/lib/watch.ts";
   const H = "scripts/gh/lib/hop.ts";
