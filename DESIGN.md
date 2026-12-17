@@ -2165,6 +2165,16 @@ A capture is a box whose `from:` names a deployment (§14.1): the deployment's s
 checks pass. `instrument:` attaches recordings while a deployment's checks run. Every check
 receives `CHARLY_BIN`, the path of the running charly binary, and `CHARLY_VERSION`, its release, so a check states that an installed charly is the build under test (D-CHK-4).
 
+Each `instrument:` entry names by its key one recording whose `record:` says what it captures —
+`display`, `console`, `log` or `audio` (`_recorder`). The check run that runs a deployment's
+checks owns the capture: it reads the deployment venue's resolved `#VenueOutput` from the kind's
+`venue` row (D-ROLE-7) and starts the recording through the `record` api (D-API-1) with that
+typed value (D-VENUE-5) before the first check, and stops and finalizes it when the checks pass,
+fail or are cancelled, leaving the artifact and its evidence under the run's state; the capture is
+given no host path, and no recording outlives its run. A `display` recording reads the venue's
+`#VenueDisplay` endpoint — its `address` or `socket` and the secret's name, never the secret's
+value (D-SEC-1) — and a venue whose `access` lacks `display` is refused by name (D-VENUE-2).
+
 | ID | Requirement | Owner |
 |---|---|---|
 | D-CAPTURE-1 | A capture is taken after its deployment's checks pass; the captured artifact is immutable and outlives the deployment. | core |
@@ -2172,6 +2182,7 @@ receives `CHARLY_BIN`, the path of the running charly binary, and `CHARLY_VERSIO
 | D-CAPTURE-3 | A capture is deleted only when nothing in state references it. | core |
 | D-CAPTURE-4 | A capture takes the filesystem, or with `capture: process` also the running processes, where the kind's driver row declares process capture (D-VAL-11) — a rootful container engine whose runtime restores checkpoints, or a microVM checkpointing inside its own guest. | core |
 | D-CAPTURE-5 | `restore` returns a deployment to a capture it took, in place and under its lock: its filesystem, and its processes when the capture holds them. It is the one way back to a known state; a kind or a driver has no second one. A `kubernetes` deployment captures and restores its cluster state. | restore |
+| D-REC-1 | `instrument:` attaches one recording per entry to a deployment's run, named by its key and recording `display`, `console`, `log` or `audio` (`#Instrument`); the check run reads the deployment venue's resolved `#VenueOutput` from the kind's `venue` row (D-ROLE-7) and starts the capture through the `record` api (D-API-1) with that typed value (D-VENUE-5) — the `#VenueDisplay` endpoint's `address` or `socket` and the secret's name, never its value (D-SEC-1), and a venue whose `access` lacks `display` is refused by name (D-VENUE-2) — before the first check, stops and finalizes it on pass, failed check or cancellation, and leaves the artifact and its evidence under the run's state; the capture is given no host path. No capture outlives its run. | check |
 
 ### 17.4 Examples
 
