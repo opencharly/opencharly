@@ -205,6 +205,8 @@ _platform: {amd64: {native: "linux/amd64"}, arm64: {native: "linux/arm64"}} @voc
 _platformWord: [for w, _ in _platform {w}]
 _firmware: {uefi: {}, bios: {}, uefi_secure: {}} @vocab(vm)
 _firmwareWord: [for w, _ in _firmware {w}]
+// D-REC-1: the recorder words — what an `instrument:` entry records; the check run calls the
+// `record` api with the deployment venue's resolved `#VenueOutput` (D-VENUE-5).
 _recorder: {display: {}, console: {}, log: {}, audio: {}} @vocab(check)
 _recorderWord: [for w, _ in _recorder {w}]
 _requestMethod: [#Word]: #NativeRow
@@ -1073,7 +1075,7 @@ _permissionWord: [for w, _ in _permission {w}]
 	use?:         #Use
 	provide?:     #Provide // what it sets for its box and the nodes inside it (D-CAP-3)
 } @owner(core)
-#Instrument: {record!: or(_recorderWord)} @owner(core)
+#Instrument: {record!: or(_recorderWord)} @owner(core) // D-REC-1: one recording attached to a deployment's run
 #Ephemeral: {ttl!: #Duration} @owner(core)
 // A mount (D-VOL-2): how a pod or vm mounts one volume. Its key is a declared mount point, or any name
 // with its own `path`. `name` mounts a top-level volume node; without it the mount realizes an implicit

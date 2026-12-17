@@ -142,7 +142,6 @@ verb:unit	plugin-unit/candy/plugin-unit/schema/unit.cue	1-8	-	eac7738edf374be5
 verb:unix_group	plugin-unix-group/candy/plugin-unix-group/schema/unix_group.cue	1-4	-	0e895fd1d85e4eb7
 verb:user	plugin-user/candy/plugin-user/schema/user.cue	1-60	#UserInput	54e9c667f555aaf1
 verb:vision	plugin-vision/candy/plugin-vision/schema/vision.cue	1-12	-	88cbc37a822f61d7
-verb:vnc	plugin-vnc/candy/plugin-vnc/schema/vnc.cue	29-29	#VncInput	6c4057f4855c599e
 verb:wl	plugin-wl/candy/plugin-wl/schema/wl.cue	31-80	#WlInput	1da4488e5416a7b2
 vm bake|build|import|import-container-disk|clone|cp-box|retag|seed	plugin-vm/candy/plugin-vm/vm.go	25-25	VmCmd	313102226d00d796
 vm console|ssh|scp	plugin-vm/candy/plugin-vm/vm.go	26-26	VmCmd	45593fb5334684a0
