@@ -139,9 +139,6 @@ plugin-egress	candy/plugin-egress/go.mod	yaml	gopkg.in/yaml.v3
 plugin-enc	candy/plugin-enc/go.mod	cue	v0.16.1
 plugin-enc	candy/plugin-enc/go.mod	go	1.26.8
 plugin-enc	candy/plugin-enc/go.mod	yaml	gopkg.in/yaml.v3
-plugin-example	candy/plugin-example/go.mod	cue	v0.16.1
-plugin-example	candy/plugin-example/go.mod	go	1.26.8
-plugin-example	candy/plugin-example/go.mod	yaml	gopkg.in/yaml.v3
 plugin-example-bootstrap	candy/plugin-example-bootstrap/go.mod	cue	v0.16.1
 plugin-example-bootstrap	candy/plugin-example-bootstrap/go.mod	go	1.26.8
 plugin-example-bootstrap	candy/plugin-example-bootstrap/go.mod	yaml	gopkg.in/yaml.v3
@@ -157,9 +154,6 @@ plugin-example-deploy	candy/plugin-example-deploy/go.mod	yaml	gopkg.in/yaml.v3
 plugin-example-dispatch	candy/plugin-example-dispatch/go.mod	cue	v0.16.1
 plugin-example-dispatch	candy/plugin-example-dispatch/go.mod	go	1.26.8
 plugin-example-dispatch	candy/plugin-example-dispatch/go.mod	yaml	gopkg.in/yaml.v3
-plugin-example-external	candy/plugin-example-external/go.mod	cue	v0.16.1
-plugin-example-external	candy/plugin-example-external/go.mod	go	1.26.8
-plugin-example-external	candy/plugin-example-external/go.mod	yaml	gopkg.in/yaml.v3
 plugin-example-kind	candy/plugin-example-kind/go.mod	cue	v0.16.1
 plugin-example-kind	candy/plugin-example-kind/go.mod	go	1.26.8
 plugin-example-kind	candy/plugin-example-kind/go.mod	yaml	gopkg.in/yaml.v3
@@ -276,9 +270,6 @@ plugin-pod	candy/plugin-pod/go.mod	yaml	gopkg.in/yaml.v3
 plugin-preempt	candy/plugin-preempt/go.mod	cue	v0.16.1
 plugin-preempt	candy/plugin-preempt/go.mod	go	1.26.8
 plugin-preempt	candy/plugin-preempt/go.mod	yaml	gopkg.in/yaml.v3
-plugin-process	candy/plugin-process/go.mod	cue	v0.16.1
-plugin-process	candy/plugin-process/go.mod	go	1.26.8
-plugin-process	candy/plugin-process/go.mod	yaml	gopkg.in/yaml.v3
 plugin-qdrant	candy/plugin-qdrant/go.mod	cue	v0.16.1
 plugin-qdrant	candy/plugin-qdrant/go.mod	go	1.26.4
 plugin-qdrant	candy/plugin-qdrant/go.mod	yaml	gopkg.in/yaml.v3
