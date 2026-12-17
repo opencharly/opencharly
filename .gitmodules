@@ -196,8 +196,6 @@
 	url = https://github.com/opencharly/layer-check-substrate-layer.git
 	branch = main
 
-	branch = main
-
 [submodule "pod-check-tier23-layer"]
 	path = pod-check-tier23-layer
 	url = https://github.com/opencharly/pod-check-tier23-layer.git
