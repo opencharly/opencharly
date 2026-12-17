@@ -198,9 +198,6 @@ plugin-gh	go.mod	yaml	gopkg.in/yaml.v3
 plugin-gpu	candy/plugin-gpu/go.mod	cue	v0.16.1
 plugin-gpu	candy/plugin-gpu/go.mod	go	1.26.8
 plugin-gpu	candy/plugin-gpu/go.mod	yaml	gopkg.in/yaml.v3
-plugin-harness-kind	candy/plugin-harness-kind/go.mod	cue	v0.16.1
-plugin-harness-kind	candy/plugin-harness-kind/go.mod	go	1.26.8
-plugin-harness-kind	candy/plugin-harness-kind/go.mod	yaml	gopkg.in/yaml.v3
 plugin-helm	candy/plugin-helm/go.mod	cue	v0.16.1
 plugin-helm	candy/plugin-helm/go.mod	go	1.26.4
 plugin-helm	candy/plugin-helm/go.mod	yaml	gopkg.in/yaml.v3

@@ -107,16 +107,6 @@ plugin-file/candy/plugin-file/schema/file.cue	union	filetype?: ("file" | "direct
 plugin-file/candy/plugin-file/schema/file.cue	union	#FileContains: (#FileMatcher | [...#FileMatcher])	1
 plugin-file/candy/plugin-file/schema/file.cue	union	#FileMatcher: (string | bool | number | #FileMatchOp)	1
 plugin-file/candy/plugin-file/schema/file.cue	union	#FileMatchOp: {equals: _} | {not_equals: _} | {contains: _} | {not_contains: _} | {matches: _} | {not_matches: _} | {lt: _} | {le: _} | {gt: _} | {ge: _}	1
-plugin-harness-kind/candy/plugin-harness-kind/schema/hook.cue	close	#HookInput: close({	1
-plugin-harness-kind/candy/plugin-harness-kind/schema/marketplace.cue	close	#MarketplaceInput: close({	1
-plugin-harness-kind/candy/plugin-harness-kind/schema/marketplace.cue	close	#MarketplaceFamilyInput: close({	1
-plugin-harness-kind/candy/plugin-harness-kind/schema/marketplace.cue	union	category?: *"images" | "commands" | "kind" | "development"	1
-plugin-harness-kind/candy/plugin-harness-kind/schema/marketplace.cue	union	profiles?: [...("developer" | "user" | "container")]	1
-plugin-harness-kind/candy/plugin-harness-kind/schema/marketplace.cue	close	#MarketplaceMCPServerInput: close({	1
-plugin-harness-kind/candy/plugin-harness-kind/schema/marketplace.cue	close	#MarketplaceSettingsInput: close({	1
-plugin-harness-kind/candy/plugin-harness-kind/schema/skill.cue	close	#SkillInput: close({	1
-plugin-harness-kind/candy/plugin-harness-kind/schema/skill.cue	union	category?: *"development" | "commands" | "kind" | "images"	1
-plugin-harness-kind/candy/plugin-harness-kind/schema/skill.cue	close	#SkillReferenceInput: close({	1
 plugin-helm/candy/plugin-helm/schema/helm.cue	union	method: ("release-exists" | "status" | "revision" | "values-hash")	1
 plugin-http/candy/plugin-http/schema/http.cue	union	#HttpMatcherList: (#HttpMatcher | [...#HttpMatcher])	1
 plugin-http/candy/plugin-http/schema/http.cue	union	#HttpMatcher: (string | bool | number | #HttpMatchOp)	1
