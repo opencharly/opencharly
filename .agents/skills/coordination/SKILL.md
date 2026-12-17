@@ -112,6 +112,7 @@ whenever `node scripts/gh/cli.ts due` lists something.
 | The watcher exits 6 | A second watcher of this session holds the lock | `pgrep -fa '^node .*scripts/gh/cli\.ts watch'`; stop the old one, arm one |
 | The watcher exits 7 | A rate limit with no reset named within the hour | Re-arm once; a second exit 7 in a row is a quota only the keeper controls (K6) |
 | A PR was closed at the round limit | HOP.md rule 15 | A successor naming its predecessor; `ANSWER` on the closed PR links it |
+| `check-gh-tools --self-test` fails "the unmutated staged copy is not green" after an import or a suite is added | The staged copy came from a hand-kept file list beside the toolset | The staged set is derived from the toolset's import graph (`stageFiles`); never keep a file list beside it |
 
 ## References
 

@@ -59,34 +59,47 @@ const expect = (cond, m) => (cond ? ok(m) : fail(m));
 const eq = (got, want, m) =>
   got === want ? ok(m) : fail(`${m} (want ${JSON.stringify(want)} got ${JSON.stringify(got)})`);
 
-// ── --self-test: stage the toolset, mutate one rule at a time, the gate must go RED ─────
-if (argv.includes("--self-test")) {
-  const files = [
+// IMPORT_SPEC is a relative module specifier written in a source file.
+const IMPORT_SPEC = /\b(?:from|import)\s*["'](\.{1,2}\/[^"']+)["']|\bimport\(\s*["'](\.{1,2}\/[^"']+)["']\s*\)/g;
+
+// stageFiles is the toolset the self-test stages: every module reachable through the relative
+// imports of scripts/gh/cli.ts and of the test suites the gate runs (scripts/gh/lib/*.test.ts),
+// the package manifest, and the repository data files the gate and its tests read by path.
+// The module set is READ from the import graph, never kept beside it: an import added to
+// cli.ts or a suite is staged without an edit here.
+function stageFiles(root) {
+  const seen = new Set();
+  const queue = [
     "scripts/gh/cli.ts",
-    "scripts/gh/package.json",
-    "scripts/gh/lib/github.ts",
-    "scripts/gh/lib/watch.ts",
-    "scripts/gh/lib/hop.ts",
-    "scripts/gh/lib/lock.ts",
-    "scripts/gh/lib/owned.ts",
-    "scripts/gh/lib/sessions.ts",
-    "scripts/gh/lib/requires.ts",
-    "scripts/gh/lib/prcheck.ts",
-    "scripts/gh/lib/prcheck.test.ts",
-    "scripts/gh/lib/grid.ts",
-    "scripts/gh/lib/charlybin.ts",
-    "scripts/gh/lib/grid.test.ts",
+    ...readdirSync(join(root, "scripts/gh/lib"))
+      .filter((f) => f.endsWith(".test.ts"))
+      .map((f) => `scripts/gh/lib/${f}`),
+  ];
+  while (queue.length) {
+    const rel = queue.pop();
+    if (seen.has(rel)) continue;
+    seen.add(rel);
+    const text = readFileSync(join(root, rel), "utf8");
+    for (const m of text.matchAll(IMPORT_SPEC)) {
+      const target = join(dirname(rel), m[1] ?? m[2]);
+      if (target.startsWith("scripts/gh/")) queue.push(target);
+    }
+  }
+  seen.add("scripts/gh/package.json");
+  for (const data of [
     // grid.test.ts reads the pinned set and the class table it must cover.
     ".gitmodules",
     "ORG.md",
     // pr-check vets HOP.cue's shapes with the pinned CUE binary.
     "HOP.cue",
     "scripts/design-cue.sh",
-    "scripts/gh/lib/hop.test.ts",
-    "scripts/gh/lib/watch.test.ts",
-    "scripts/gh/lib/lock.test.ts",
-    "scripts/gh/lib/sessions.test.ts",
-  ];
+  ]) seen.add(data);
+  return [...seen].sort();
+}
+
+// ── --self-test: stage the toolset, mutate one rule at a time, the gate must go RED ─────
+if (argv.includes("--self-test")) {
+  const files = stageFiles(root);
   const original = new Map(files.map((p) => [p, readFileSync(join(root, p), "utf8")]));
   const W = "scripts/gh/lib/watch.ts";
   const H = "scripts/gh/lib/hop.ts";
@@ -266,6 +279,23 @@ const msg = (verb, from, o = {}) =>
   const suites = readdirSync(join(root, "scripts/gh/lib")).filter((f) => f.endsWith(".test.ts")).map((f) => join(root, "scripts/gh/lib", f));
   const t = spawnSync(process.execPath, ["--test", ...suites], { encoding: "utf8" });
   expect(t.status === 0 && suites.length >= 3, `the unit suites pass (${suites.length} suites; ${(t.stdout.match(/^ℹ (pass|fail) \d+/gm) ?? []).join(", ")})`);
+}
+{
+  // The self-test stages stageFiles(root): every suite under scripts/gh/lib and every module
+  // named by a relative import of cli.ts or a suite must be in that set. The expectation is
+  // read from the directory and the sources here, not from stageFiles, so a staged set that
+  // drifts from the import graph fails this gate.
+  const staged = new Set(stageFiles(root));
+  const suitePaths = readdirSync(join(root, "scripts/gh/lib")).filter((f) => f.endsWith(".test.ts")).map((f) => `scripts/gh/lib/${f}`);
+  const imported = new Set(suitePaths);
+  for (const rel of ["scripts/gh/cli.ts", ...suitePaths]) {
+    for (const m of readFileSync(join(root, rel), "utf8").matchAll(IMPORT_SPEC)) {
+      const target = join(dirname(rel), m[1] ?? m[2]);
+      if (target.startsWith("scripts/gh/")) imported.add(target);
+    }
+  }
+  const missing = [...imported].filter((p) => !staged.has(p)).sort();
+  expect(missing.length === 0, `the self-test staged set carries every suite and every relative import of cli.ts and the suites${missing.length ? ` (missing: ${missing.join(", ")})` : ""}`);
 }
 {
   eq(W.parseItem("acme/widget#7")?.key, "acme/widget#7", "parseItem accepts owner/repo#num");
