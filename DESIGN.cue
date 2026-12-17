@@ -595,6 +595,9 @@ _leasableWord: [for w, r in _capability if r.lease {w}]
 	path?:     #AbsPath
 	host?:     #Hostname
 } @owner(endpoint)
+// An endpoint resolved where a check runs (D-VERB-8): its address with the `host` and `port`
+// that reach it there.
+#ResolvedEndpoint: {#Endpoint..., host!: #Hostname} @owner(endpoint)
 
 // ── steps (§11.2 rule 5, §23) ─────────────────────────────────────────────────
 // D-VERB-3: a matcher is exactly one comparison (S4); `not` and `json` compose any matcher.
@@ -1400,7 +1403,21 @@ _venueWord: [for w, _ in #VenueAlt {w}]
 #SshOption:      =~"^[A-Z][A-Za-z0-9]*$" @owner(core) // an ssh client option keyword (ssh_config(5)), passed as `-o <option>=<value>`
 #VenueKvm:       {address!: #Address, #SecretFields...} @owner(core)
 #VenueKube:      {context!: #Text, namespace: *"default" | #Label} @owner(core)
-#VenueFields: {via?: #VenueOutput, access!: [...or(_accessWord)] & list.UniqueItems()} @owner(core)
+// D-VENUE-5: a venue serving `display` carries its resolved display endpoint: the listener's
+// `address` or `socket`, and the name of the secret holding its ticket (`secret`), never the
+// value (D-SEC-1).
+#VenueDisplayAlt: {
+	address: {address!: #Address, #SecretFields...}
+	socket:  {socket!: #AbsPath, #SecretFields...}
+} @owner(core)
+#VenueDisplay: or([for _, a in #VenueDisplayAlt {a}])
+#VenueFields: {
+	via?:    #VenueOutput
+	access!: [...or(_accessWord)] & list.UniqueItems()
+	if access != _|_ {
+		if list.Contains(access, "display") {display!: #VenueDisplay} // D-VENUE-5
+	}
+} @owner(core)
 // The resolved venues: every venue alternative with what it serves.
 #VenueOutputAlt: {for k, a in #VenueAlt {(k): {a..., #VenueFields...}}} @owner(core)
 #VenueOutput: or([for _, a in #VenueOutputAlt {a}])
@@ -1471,7 +1488,18 @@ _streamMethodWord: [for w, r in _method if r.stream {w}] // D-PROTO-10
 #RestoreInput:  {#NodeInput..., artifact!: #ArtifactRef, process?: #Digest} @owner(core)
 #GrantInput:    {#NodeInput..., need?: #Need, use?: #Use} @owner(core)
 #GrantOutput:   {item: [...#GrantItem]} @owner(core)
-#CheckInput:    {config!: #Opaque, venue!: #VenueOutput, run_as?: #Name} @owner(core) // S10: the verb's input
+// D-VERB-9: a check's verb receives the phase it observes (D-VERB-7), the observed os words most
+// specific first (the `package_map` key domain), a host-side TCP dial ceiling with its declared
+// default, and the stack's provided endpoints resolved where the check runs (D-VERB-8).
+#CheckInput: {
+	config!:      #Opaque // S10: the verb's input
+	venue!:       #VenueOutput
+	run_as?:      #Name
+	phase!:       or(_phaseWord)
+	os?:          [...#Name]
+	dial_timeout: *"3s" | #Duration
+	endpoint?:    {[#Name]: #ResolvedEndpoint}
+} @owner(core)
 #RunInput:      {config!: #Opaque} @owner(core) // S10: the subcommand's arguments
 #BindInput:     {need!: #BindNeed, provided_by!: #Ref, deployment!: #Ref} @owner(core)
 #BindNeed:      {type!: #Word, name!: #Text, config!: #Opaque} @owner(core) // S10

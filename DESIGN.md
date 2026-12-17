@@ -1849,6 +1849,16 @@ deployment, so `http` writes no phase; the `port` check is the readiness conditi
 endpoints share port 8080 and are told apart by their paths (D-CAP-8), and the first `http` check
 names the `page` endpoint instead of restating its address (D-VERB-8).
 
+The verb is called for one check with `#CheckInput`: its authored `config`, the deployment's
+resolved `venue`, and the context core resolves for the run (D-VERB-9) — the phase it observes
+(`phase`), the observed `os` words (the `os` node's name and the families it `inherit`s, most
+specific first) that `package_map` resolves against, the host-side dial ceiling (`dial_timeout`,
+default `3s`), and the stack's provided endpoints (`endpoint`), each resolved where the check runs
+(D-VERB-8). A verb interacts with the deployment only through its venue's accesses: `exec` and
+`forward` (an in-venue port as a host-reachable address) through the sdk for the venue output, and
+`display` through the display endpoint the venue output carries (D-VENUE-5). An operation a verb
+performs on another plugin is an api the verb's candy lists under `need:` or `use:` (D-VERB-6).
+
 A deployment that has no artifact — a `local` or an inner `local` node — runs the
 artifact checks of its candies in its venue right after the IR is applied, then its ready and
 deployment checks. The instance an artifact check runs in is provided by the plugin that builds the
@@ -2663,12 +2673,18 @@ is one access: `exec` (a shell, a command, a step), `copy`, `log`, `console`, `d
 VNC or SPICE, its keys and its pointer), `forward` (a port) and `power`. The deployment commands of
 §22 are these accesses, for every kind and every driver alike.
 
+The resolved venue output carries what its accesses need (D-VENUE-5): a venue serving `display`
+carries `display` — the listener's `address` or `socket`, and the name of the secret holding its
+ticket, never its value (D-SEC-1); `exec` and `forward` (an in-venue port as a host-reachable
+address) are performed for a venue output by the sdk.
+
 | ID | Requirement | Owner |
 |---|---|---|
 | D-VENUE-1 | An interaction with a deployment is one access of its venue, reached through the one deployment command set (§22) and `exec`; no kind, driver or application has an interaction path of its own. | core |
 | D-VENUE-2 | A venue declares the accesses it serves (`#VenueFields`). An access it lacks — a microVM venue serves no `exec` — is refused naming the venue, never emulated, and a step that needs it is a load error (D-VAL-12). | core |
 | D-VENUE-3 | The `script` venue serves `exec` and `copy` by **recording** them, in order, into one POSIX shell script instead of performing them; nothing it records runs where the command runs. No kind lists it under `connect:`: a command run with `--emit` (D-CLI-6) makes it the root parent venue of the deployments it realizes, so every kind and driver renders through its own `realize`. A read that `realize` needs becomes a guarded shell conditional (D-IR-2), and a read with no guarded form fails the emit, naming the step. The script uses the driver D-DRV-1 selects and needs on its target only that driver row's `tool` and the `os`'s package manager, never charly. A publication entry with `auto` (D-PUB-3) fails the emit, naming the entry: a script runs without charly and records nothing, so it cannot lease a port that stays stable and recorded in state; a literal host port emits as written, and so does a port derived from the deployment's identity: it is computed at emit time, and the script states the `port_range` it was derived from, since that range is the emitting host's (D-PUB-3). | core |
 | D-VENUE-4 | An `ssh` venue's `option` entries are ssh client options, each an ssh_config keyword and its value, passed as `-o <keyword>=<value>`. A venue carries no raw argument list: every other connection detail is a field of its arm. | core |
+| D-VENUE-5 | A resolved venue output carries what its accesses need (`#VenueOutput`): a venue serving `display` carries `display` (`#VenueDisplay`) — the listener's `address` or `socket`, and the name of the secret holding its ticket, never its value (D-SEC-1); `exec` and `forward` (an in-venue port as a host-reachable address) are performed for a venue output by the sdk. An access the `access` list lacks is refused naming the venue (D-VENUE-2). | core |
 
 ### 17.8 Volumes and mounts
 
@@ -3195,6 +3211,7 @@ sshd-account:
 | D-VERB-6 | A verb is a fact verb or a protocol verb (`#FactVerbAlt`, `#ProtocolVerbAlt`), never both. An application's own checks are `http` with JSON-path matchers, `command`, or a namespaced verb of its non-first-party plugin (D-PLUG-7); a plugin's internal operation is an `api` method (D-ROLE-3), never a verb. | core |
 | D-VERB-7 | Only a check has a phase (§16.5). Each verb declares the phases it can observe: every fact verb observes an artifact and a deployment, because the artifact's instance starts the init and services it declares; only a protocol verb observes a deployment alone. A check's phase is `artifact` when its verb can observe one and `deployment` otherwise, unless the check writes `ready` or `deployment`; a `harness_check` observes a deployment. A phase the verb cannot observe is a load error. | core |
 | D-VERB-8 | An `http` check names either a `url` or an `endpoint` its stack provides. The endpoint form takes the scheme from the endpoint's `protocol`, and the host, port and path from its address, resolved where the check runs — the published host port when the check runs outside the deployment, which for a check instance is the port its `auto` publication leased (D-CHK-2) — so the address is written once, where the endpoint is provided (D-CAP-8). | http |
+| D-VERB-9 | A verb's `check` input carries the context core resolves for the run beside the authored `config` and the resolved `venue`: the check's `phase` (D-VERB-7); the observed OS words `os`, most specific first — the `os` node's name and the families it `inherit`s — which `package_map` resolves against; the host-side TCP dial ceiling `dial_timeout` (declared default `3s`); and `endpoint`, the stack's provided endpoints each resolved where the check runs (`#ResolvedEndpoint`, D-VERB-8, D-CAP-8). | core |
 
 ## 24. Repositories
 
