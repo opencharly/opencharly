@@ -344,9 +344,6 @@ plugin-vision	candy/plugin-vision/go.mod	yaml	gopkg.in/yaml.v3
 plugin-vm	candy/plugin-vm/go.mod	cue	v0.16.1
 plugin-vm	candy/plugin-vm/go.mod	go	1.26.8
 plugin-vm	candy/plugin-vm/go.mod	yaml	gopkg.in/yaml.v3
-plugin-vnc	candy/plugin-vnc/go.mod	cue	v0.16.1
-plugin-vnc	candy/plugin-vnc/go.mod	go	1.26.4
-plugin-vnc	candy/plugin-vnc/go.mod	yaml	gopkg.in/yaml.v3
 plugin-wl	candy/plugin-wl/go.mod	cue	v0.16.1
 plugin-wl	candy/plugin-wl/go.mod	go	1.26.4
 plugin-wl	candy/plugin-wl/go.mod	yaml	gopkg.in/yaml.v3
