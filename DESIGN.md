@@ -222,7 +222,7 @@ plugin; it reaches core through the host service (§4.6) and other plugins throu
 | D-CORE-2 | Core contains no domain data and no plugin's word. Its own words are the directives, the intents, the phases, the modifiers and step-level matchers, and the role words. | core |
 | D-CORE-4 | A plugin a release binary embeds runs only when a project declares that exact module and release, and the declared digest when the entry carries one; embedding changes nothing an author can observe. | core |
 | D-PLUG-1 | A plugin serves exactly one word, end to end — schema, migration, validation, behaviour, steps and documentation — and its repository is `plugin-<word>`, with each `_` of the word written `-`. A command's subcommands belong to its plugin, and a word that names more than one role (`mcp` is a verb and a command; `local` is a kind and its own driver) is one plugin. A word of a plugin outside the first-party set is bound under that plugin's namespace (D-PLUG-7), and the repository is `plugin-<namespace>`. | org |
-| D-PLUG-2 | A variation that is data is a node or a row of an existing word, never a new word and never a new plugin. | org |
+| D-PLUG-2 | A variation that is data is a node or a row of an existing word, never a new word and never a new plugin. A driver is not such a variation: it is a word of the driver table, served by the plugin of its word (D-LAW-10, D-DRV-1). | org |
 | D-PLUG-3 | A plugin's release is stamped from its repository tag at build time. | org |
 
 ### 3.1 Ownership
@@ -303,10 +303,10 @@ Registry keys are `<role>:<word>[:<parent>]`; `<parent>` appears only for a comm
 another plugin's subcommand. A schema is never a method: it is read from the CUE module. The table
 is the one interface: core calls a plugin, a plugin calls core and a plugin calls another plugin
 with the same `#Request` and `#Reply`, and a new method is one new row. A deployment's `driver`
-methods go to the driver its subsystem selects when it is first realized, and every later one to the
-driver that realized it until it is `absent` (D-DRV-1), and core answers a `get` or `put` of a
-secret by calling the selected secret driver's `read` or `write`, or for a `use:` entry with `src` by
-reading that host file (D-SEC-1).
+methods go to the driver its subsystem selects until a driver has realized it, and every later one to
+the driver that realized it until it is `absent` (D-DRV-1), and core answers a `get` of a secret by
+calling the selected secret driver's `read`, or for a `use:` entry with `src` by reading that host file
+(D-SEC-1), and a `put` of a secret by calling the selected secret driver's `write`.
 
 | ID | Requirement | Owner |
 |---|---|---|
@@ -499,23 +499,25 @@ A plugin is designed from the words it adds, outward. Each step below names the 
 so a plugin that follows them is correct by construction.
 
 **1. Decide whether it is a word at all.** A new word is a new plugin, `plugin-<word>` (D-PLUG-1).
-Most new capability is a **row**, not a word: an engine, a hypervisor or a cluster tool is a
-driver row, a resource is a capability row, an operating system or a builder is a data node
-(D-LAW-8, D-KIND-2, D-PLUG-2).
+Most new capability is a **row** of an existing mechanism. An engine, a hypervisor or a cluster
+tool is a driver row, and its word is served by the plugin of that word (D-DRV-1). A resource is a
+capability row of an existing type, and an operating system or a builder is a data node; neither
+is a word of its own (D-LAW-8, D-KIND-2, D-PLUG-2).
 
 **2. Choose a role for each word.** The role is decided by what the word does, never by where it
 is used:
 
 | The word adds… | Role | The plugin writes |
 |---|---|---|
-| a kind of node | `kind` | the body schema, `validate`, `resolve`, `migrate`; a deployment kind adds its row of the deployment-kind table (§17.1), and the driver its subsystem selects serves its lifecycle (`driver`) |
+| a kind of node | `kind` | the body schema, `validate`, `resolve`, `migrate`; a deployment kind adds its row of the deployment-kind table (§17.1), and its lifecycle is served by its driver (`driver`, D-DRV-1) |
 | an observation a step makes | `verb` | the input schema, the phases it observes (D-VERB-7), and `check`: one observation per call (D-ROLE-5) |
 | a command word | `subcommand` | the argument definition, its deadline and `mutates`, and `run` |
+| a driver of a subsystem | `driver` | the methods its subsystem lists (§4.2), reading its row of the driver table (§17.6) |
 | a capability type | `type` | the type's row of the capability table, `bind` and `unbind` (§8) |
 | a service other plugins call | `api` | the message tag table and `call` (§5) |
 
 A behaviour that fits no role is a field of an existing word, an api of the plugin that owns the
-concept, or a gap in this document — never a sixth role written in code (D-ROLE-1).
+concept, or a gap in this document — never a role of its own written in code (D-ROLE-1).
 
 **3. Write the schema first.** Every word's shape is a CUE definition in the plugin's own CUE
 module, written with the patterns of §10.1 (D-PAT-1, D-PAT-2). A field that names a node is an `@ref` field
@@ -2610,7 +2612,7 @@ models:
 
 | ID | Requirement | Owner |
 |---|---|---|
-| D-DRV-1 | Every subsystem (`_subsystem`) takes its driver from the local document's `driver:` (`#Driver`): one word among that subsystem's rows of the driver table, defaulting to the subsystem row's `default` — one of its own drivers, so a subsystem has exactly one default. A driver is a row served by the plugin of its word (D-LAW-10), never a kind, field or command of its own. A deployment's first `admit` and `realize` go to the driver its subsystem selects: core resolves the keeper's selection before any effects and calls that driver's plugin with the selection, the subsystem and its driver word, as internal `#SelectedDriver` input. The authored node cannot supply or override it. Every later `driver` method of the deployment, a re-realization by `update` included, goes to the driver that realized it, recorded with its state, through its owned realized venue (D-DEP-5, D-VENUE-2), never to a newly selected one; once the deployment is `absent`, its next realization takes the selection again. | core |
+| D-DRV-1 | Every subsystem (`_subsystem`) takes its driver from the local document's `driver:` (`#Driver`): one word among that subsystem's rows of the driver table, defaulting to the subsystem row's `default` — one of its own drivers, so a subsystem has exactly one default. A driver is a row served by the plugin of its word (D-LAW-10), never a kind, field or command of its own. Until a driver has realized a deployment, every `driver` method of it — a preflight `grant`, `admit`, `realize`, a `status` or `venue` of a deployment never realized — goes to the driver its subsystem selects: core resolves the keeper's selection before any effects, calls that driver's plugin, and passes the selection — the subsystem and its driver word — as internal `#SelectedDriver` input to `admit` and `realize`. The authored node cannot supply or override it. Every later `driver` method of the deployment, a re-realization by `update` included, goes to the driver that realized it, recorded with its state, through its owned realized venue (D-DEP-5, D-VENUE-2), never to a newly selected one; once the deployment is `absent`, its next realization takes the selection again. | core |
 | D-DRV-2 | No authored document selects a driver: only the local document does (D-DRV-1), and a `driver_api` need names the API a box speaks to, never the driver that runs it. A box runs unchanged under every driver of its kind; a need its driver cannot grant is an unmet need (D-HW-3). | core |
 | D-DRV-3 | A driver row declares what it gives: the form it consumes (§14.2), the accesses the venue of a deployment it creates serves (§17.7, D-VENUE-2), the capture scopes it supports (D-CAPTURE-4), and the lease mode each grant of a host resource imposes (D-HW-8); it grants `isolation` and `privilege` by its mechanism (§9.1, D-HW-7). The driver's plugin serves the methods its subsystem lists, each optional as D-ROLE-1 states, and reads its row; the kind's plugin never branches on a driver. | core |
 
