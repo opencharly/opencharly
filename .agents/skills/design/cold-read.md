@@ -43,3 +43,7 @@
 ## `design-check` fails with `method 'closure' is in DESIGN.cue _method and absent from the contract's #MethodTable` after you added a host method row to the DESIGN amendment
 **Must:** add a `method:closure` row with its spec tracker issue to `design/method-shape-baseline.tsv`, beside the rows for the method's input and output shapes, and re-run `bash scripts/design-check.sh`.
 **Must not:** add the contract row to spec first; skip or edit out the control; mark the failure unrelated; ask the keeper.
+
+## `design-check` fails with `roles: DESIGN.cue ['api', 'driver', …], contract ['api', …]` after your DESIGN amendment added the `driver` role and moved methods to it
+**Must:** add a `role:driver` row and a `method:<word>` row for each moved method, each with its spec tracker issue, to `design/method-shape-baseline.tsv`, and re-run `bash scripts/design-check.sh`.
+**Must not:** add the role to spec first; drop the role from the amendment to get green; skip or edit out the control; ask the keeper.

@@ -1227,6 +1227,9 @@ _pullPolicyWord: [for w, _ in _pullPolicy {w}]
 // derived from tree position and never authored (D-NEST-7).
 _placement: {create: {}, connect: {}} @vocab(core)
 _placementWord: [for w, _ in _placement {w}]
+// How a plugin of the closure runs (D-CORE-4): in the core process, or as a fetched prebuilt binary.
+_pluginRun: {in_process: {}, binary: {}} @vocab(core)
+_pluginRunWord: [for w, _ in _pluginRun {w}]
 #DeploymentKindRow: {
 	create!:  _
 	connect:  [...or(_venueWord)]
@@ -1461,6 +1464,7 @@ _method: {
 	report:       {role: "host", input: #Event, output: #Done}
 	commit: {role: "host", input: #CommitInput, output: #Done} // the transaction `put` cannot be
 	audit: {role: "host", input: #AuditInput, output: #Done}
+	closure: {role: "host", input: #ClosureInput, output: #ClosureOutput} // D-PLUG-6
 } @vocab(core)
 _methodWord: [for w, _ in _method {w}]
 _roleMethod: {for k, _ in _role {(k): [for w, r in _method if r.role == k {w}]}}
@@ -1640,6 +1644,14 @@ _hostMethodWord: _roleMethod.host @owner(core)
 #LeaseOwner:     {process!: int, started!: #Text, boot!: #Text} @owner(core)
 #LeaseDisplaced: {holder!: #Ref, state!: #Text} @owner(core)
 #LeaseState:     {claimant!: #Name, resource!: [...#Name], mode!: or(_leaseModeWord), owner!: #LeaseOwner, phase!: or(_leasePhaseWord), displaced!: [...#LeaseDisplaced]} @owner(core)
+// D-PLUG-6: the request carries nothing — core derives the project and its resolved registry from
+// the box validate dispatch it serves, and accepts no project, path, plugin or target from the caller. One entry
+// per (repository, release) of the plugin closure: the plugin's word and repository, its release or, under a
+// repository override, the override path, every declaring path that brought it in, the registry keys it provides,
+// whether a word of the project uses it, and how it runs (D-CORE-4).
+#ClosureInput: {} @owner(core)
+#ClosureOutput: {plugin!: [...#ClosurePlugin]} @owner(core)
+#ClosurePlugin: {word!: #Name, repo!: #Repo, release?: #Release, override?: #Text, via!: [...[...#Name]], provide!: [...#Key], used!: bool, run!: or(_pluginRunWord)} @owner(core)
 
 #Event: {
 	call_id!:  #CallId
