@@ -1,7 +1,8 @@
-# design/method-shape-baseline.tsv — the method-table shapes the pinned spec schema does not declare yet.
+# design/method-shape-baseline.tsv — the method-table shapes and methods the pinned spec contract does not declare yet.
 #
-# design-contract.sh (design/checks.md A.14) reads this file: a name here may be undeclared;
-# any OTHER undeclared name fails, and a row whose shape the schema now declares fails (remove it).
+# design-contract.sh (design/checks.md A.14) reads this file: a name here may be undeclared — a shape
+# written `#Name`, a method row written as its lowercase method word; any OTHER undeclared name or
+# method fails, and a row the schema or the contract now declares fails (remove it).
 # Rows leave as their tracker issues land; this file only shrinks. One row: name<TAB>tracker.
 #ActivateInput	spec#721
 #AdmitInput	spec#721
