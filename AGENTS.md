@@ -842,7 +842,7 @@ repository, or land a change to a guarded surface. **Do:**
   its head: the keeper's `ANSWER` naming the pull request's current head (*HOP*); a new head
   needs a new one (HOP.md rule 14). The guarded surfaces are the rules and the judge: every
   `AGENTS.md`, `HOP.md`/`HOP.cue`, `DGM.md`, `HIVE.md`, the label taxonomy, `action-review`,
-  `plugin-review`, and the org's required review workflow (`org-wide-pr-validator-required.yml`
+  `plugin-review`, `plugin-hop`, and the org's required review workflow (`org-wide-pr-validator-required.yml`
   and `pr-validator.yml` in `opencharly/.github`). Never claim, or take a share in a `PLAN` for,
   an issue whose remedy changes the text, the validator check or the control of rule X while you
   author an open pull request with a `BLOCK` finding citing X — naming X, or a section whose
