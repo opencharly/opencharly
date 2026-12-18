@@ -717,6 +717,10 @@ expect("pr: gh pr new with an inline --body is held as unjudged", pr_command("gh
 _, _, called = pr_command('"g"h pr edit 5 --repo acme/w --body-file /abs/b.md', 0)
 expect("pr: a quoted gh reaches the gate and is judged", "--pr 5" in called, True)
 expect("pr: an escaped gh reaches the gate and is held", pr_command("g\\h pr edit 5 --body BAD", 0)[0], "BLOCK")
+_, _, called = pr_command("gh pr edit 5 --repo acme/w --body-file /abs/b\\\n--title=t", 0)
+expect("pr: a line continuation is deleted as bash deletes it, so the body file is the joined word", "--draft /abs/b--title=t " in called and "--title t" not in called, True)
+_, _, called = pr_command("gh pr edit 5 --repo acme/w --body-file '/abs/b\\\n--x'", 0)
+expect("pr: a backslash-newline inside single quotes is literal", "--draft /abs/b\\\n--x " in called, True)
 expect("pr: a command that only mentions gh pr edit in a quoted word is not held", pr_command("git commit -m 'fix gh pr edit routing' && git log -1", 0)[0], "ALLOW")
 expect("pr: a subshell with no gh pr create/edit is not held", pr_command("(cd /abs/w && git status); x=$(date); echo \\$x", 0)[0], "ALLOW")
 # Every other form of a command that runs gh pr create/edit is held, because the gate cannot know what the

@@ -133,13 +133,35 @@ def literal(command):
     return ""
 
 
+def joined(command):
+    """The command with each line continuation removed as bash removes it: a backslash-newline
+    outside single quotes is deleted; inside single quotes it stays, as literal text."""
+    out, quote, k = [], None, 0
+    while k < len(command):
+        c = command[k]
+        if quote != "'" and c == "\\" and command[k + 1:k + 2] == "\n":
+            k += 2
+            continue
+        if quote == "'":
+            quote = None if c == "'" else quote
+        elif c == "\\":
+            out.append(command[k:k + 2])
+            k += 2
+            continue
+        elif c in "'\"":
+            quote = None if quote == c else (c if quote is None else quote)
+        out.append(c)
+        k += 1
+    return "".join(out)
+
+
 def pr_descriptions(command):
     """The `gh pr create` / `gh pr edit` the command runs, when it gives a description: its body file,
     the target the command names (title, --repo, the edited pull request, the created one's --head) and
     the directory its `cd` steps move to. A command that runs gh pr create/edit in any other form is held."""
-    # The lexer reads the words as bash does after joining a line continuation; literal() reads the
-    # raw command, so nothing the join hides goes unchecked.
-    lexer = shlex.shlex(command.replace("\\\n", " "), posix=True, punctuation_chars=";&|()<>\n")
+    # The lexer reads the words as bash does after it removes each line continuation; literal()
+    # reads the raw command, so nothing the removal hides goes unchecked.
+    lexer = shlex.shlex(joined(command), posix=True, punctuation_chars=";&|()<>\n")
     lexer.whitespace = " \t\r"
     lexer.whitespace_split = True
     lexer.commenters = ""
