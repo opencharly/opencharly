@@ -690,6 +690,11 @@ _, _, called = pr_command("cd /abs/wt && gh pr edit 12 --repo acme/widget --body
 expect("pr: a cd before gh pr edit is the worktree judged", "--worktree /abs/wt" in called and "--draft /abs/wt/b.md" in called, True)
 _, _, called = pr_command("cd /abs/wt; cd sub && gh pr edit 12 --repo acme/widget --body-file /abs/b.md", 0)
 expect("pr: successive cds compose", "--worktree /abs/wt/sub" in called, True)
+expect("pr: -e (--editor) takes no value", pr_command("gh pr create -e -t t -F /abs/b.md", 0)[0], "ALLOW")
+_, _, called = pr_command("echo cd /tmp && gh pr edit 12 --repo acme/w --body-file /abs/b.md", 0)
+expect("pr: a cd that is only another command's argument moves nothing", "--worktree /tmp " in called, False)
+_, _, called = pr_command("gh pr edit https://github.com/acme/w/pull/12/ --body-file /abs/b.md", 0)
+expect("pr: a pull request URL with a trailing slash names it", "--pr 12" in called and "--repo acme/w" in called, True)
 _, _, called = pr_command("gh pr create --draft -R opencharly/sdk -H feat/y -t t -F /abs/b.md", 0)
 expect("pr: a boolean flag consumes nothing", "--repo opencharly/sdk --head feat/y" in called, True)
 

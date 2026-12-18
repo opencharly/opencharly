@@ -82,8 +82,8 @@ AMBIGUOUS = "the command does not name one pull request the gate can judge — {
 # The flags of `gh pr create` / `gh pr edit` that take NO value. Every other flag consumes the next
 # token as its value, whatever order the flags come in, so a value is never read as the target.
 BOOLEAN_FLAGS = {
-    "create": {"-d", "--draft", "-f", "--fill", "--fill-first", "--fill-verbose", "-w", "--web",
-               "--no-maintainer-edit", "--dry-run", "-h", "--help"},
+    "create": {"-d", "--draft", "-e", "--editor", "-f", "--fill", "--fill-first", "--fill-verbose",
+               "-w", "--web", "--no-maintainer-edit", "--dry-run", "-h", "--help"},
     "edit": {"--remove-milestone", "-h", "--help"},
 }
 
@@ -101,7 +101,8 @@ def pr_descriptions(command):
     # in, so the pull request and the worktree a gh pr command means are read from there.
     found, i, moved = [], 0, None
     while i < len(tokens):
-        if tokens[i] == "cd" and i + 2 < len(tokens) and tokens[i + 2] in ("&&", ";"):
+        starts = i == 0 or tokens[i - 1] in ("&&", ";", "||", "|", "&")
+        if starts and tokens[i] == "cd" and i + 2 < len(tokens) and tokens[i + 2] in ("&&", ";"):
             moved = os.path.join(moved, tokens[i + 1]) if moved else tokens[i + 1]
             i += 3
             continue
@@ -141,7 +142,7 @@ def pr_descriptions(command):
                 block(AMBIGUOUS.format(why="more than one pull request is named: " + ", ".join(positional)))
             # `gh pr edit <number | url | branch>`: a number or a pull request URL names the pull request.
             if not create and positional:
-                m = re.match(r"^(?:https://github\.com/([\w.-]+/[\w.-]+)/pull/)?(\d+)$", positional[0])
+                m = re.match(r"^(?:https://github\.com/([\w.-]+/[\w.-]+)/pull/)?(\d+)/?$", positional[0])
                 if m:
                     target["--pr"] = m.group(2)
                     if m.group(1):

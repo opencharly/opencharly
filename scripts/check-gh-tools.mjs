@@ -204,8 +204,11 @@ if (argv.includes("--self-test")) {
     ["session refuses --model", CLI, (s) => s.replace('onlyFlags(flags, ["agent", "model", "parent", "session", "org", "over"]);', 'onlyFlags(flags, ["agent", "session", "org", "over"]);')],
     ["the guarded notice breaks pr-check --json", CLI, (s) => s.replace("err(`pr-check: this change is guarded", "out(`pr-check: this change is guarded")],
     ["--draft ignores the named pull request", CLI, (s) => s.replace("if (named.pr) pr = await ghJson(", "if (false) pr = await ghJson(")],
-    ["--draft takes another repository's same-named branch for the worktree's", CLI, (s) => s.replace("if (pr && (repo !== own || pr.head.ref", "if (pr && (pr.head.ref")],
-    ["--draft judges an update round against the pushed head", CLI, (s) => s.replace("if (pr && (repo !== own || pr.head.ref !== local || pr.head.sha === localHead)) {", "if (pr) {")],
+    ["--draft judges a create against the commits of another repository or branch", CLI, (s) => s.replace("if (repo !== own || (named.head && named.head !== local)) {", "if (false) {")],
+    ["--draft takes any other pushed head for an update round", CLI, (s) => s.replace('spawnSync("git", ["-C", top, "merge-base", "--is-ancestor", sha, localHead]).status === 0', "true")],
+    ["--draft labels an update round as not yet opened", CLI, (s) => s.replace("flags.pr ? `${repo}#${flags.pr} (update round: the commits about to be pushed)` : ", "")],
+    ["--draft takes another repository's same-named branch for the worktree's", CLI, (s) => s.replace("if (pr && !(repo === own && pr.head.ref === local", "if (pr && !(pr.head.ref === local")],
+    ["--draft judges an update round against the pushed head", CLI, (s) => s.replace("if (pr && !(repo === own && pr.head.ref === local && ahead(pr.head.sha))) {", "if (pr) {")],
     ["pr-check --push judges nothing", CLI, (s) => s.replace('if (flags.push === "1") return await prCheckPush(pos[0] ?? "", out, err);', 'if (flags.push === "1") return EXIT.OK;')],
     ["pr-check --json gives the text form", CLI, (s) => s.replace('if (flags.json === "1") {\n    out(JSON.stringify({ item: what', 'if (false) {\n    out(JSON.stringify({ item: what')],
     ["the CLI exits before its pipe took the output", CLI, (s) => s.replace('process.stdout.write("", () => process.stderr.write("", () => process.exit(code)))', "process.exit(code)")],
@@ -1083,17 +1086,31 @@ try {
       pullsByNumber = { 12: { number: 12, title: "feat(gh): one script", head: { ref: "feat/other", sha: "0".repeat(40) } } };
       const named = await cli(["pr-check", "--draft", join(wt, "body.md"), "--worktree", wt, "--repo", "acme/widget", "--pr", "12"], { cwd: wt });
       const said = `${named.out}${named.err}`;
-      expect(/acme\/widget#12/.test(said) && !/name the pull request's --title/.test(said), `--draft --pr judges the named pull request, never the working tree's branch (exit ${named.code}: ${said.trim().slice(0, 200)})`);
+      expect(named.code === 5 && /acme\/widget#12 is not a pull request/.test(said) && !/not yet opened|update round/.test(said), `--draft --pr routes to the named pull request's pushed head, never the working tree's branch: the remote mode reads acme/widget#12, which the local GitHub does not serve (exit ${named.code}: ${said.trim().slice(0, 200)})`);
       // An UPDATE round: the worktree holds the pull request's branch ahead of its pushed head, so the
       // new description is judged against the commits about to be pushed, as the push hook judges them.
       pullsByNumber = { 12: { number: 12, title: "feat(gh): one script", head: { ref: "main", sha: base } } };
       const ahead = await cli(["pr-check", "--draft", join(wt, "body.md"), "--worktree", wt, "--repo", "acme/widget", "--pr", "12"], { cwd: wt });
-      expect(ahead.code === 0 && /pr-check: OK — acme\/widget \(not yet opened\) at /.test(ahead.out), `--draft judges an update round's description against the worktree's commits, not the pushed head (exit ${ahead.code}: ${ahead.out.trim()} ${ahead.err.trim()})`);
+      expect(ahead.code === 0 && /pr-check: OK — acme\/widget#12 \(update round: the commits about to be pushed\) at /.test(ahead.out), `--draft judges an update round's description against the worktree's commits, and names the pull request (exit ${ahead.code}: ${ahead.out.trim()} ${ahead.err.trim()})`);
+      // A worktree whose head does NOT descend from the pushed head (behind or diverged) is not an
+      // update round of it: the description is judged against the pushed head.
+      const side = git("commit-tree", git("rev-parse", "HEAD^{tree}"), "-p", base, "-m", "a diverged pushed head");
+      pullsByNumber = { 12: { number: 12, title: "feat(gh): one script", head: { ref: "main", sha: side } } };
+      const diverged = await cli(["pr-check", "--draft", join(wt, "body.md"), "--worktree", wt, "--repo", "acme/widget", "--pr", "12"], { cwd: wt });
+      expect(diverged.code === 5 && /acme\/widget#12 is not a pull request/.test(`${diverged.out}${diverged.err}`), `--draft routes a pushed head the worktree does not descend from to the remote mode (exit ${diverged.code}: ${`${diverged.out}${diverged.err}`.trim().slice(0, 200)})`);
+      pullsByNumber = { 12: { number: 12, title: "feat(gh): one script", head: { ref: "main", sha: base } } };
       // The same branch name in ANOTHER repository: the worktree is not that pull request's, so its
       // description is judged against that pull request's own pushed head, never this worktree's commits.
       const other = await cli(["pr-check", "--draft", join(wt, "body.md"), "--worktree", wt, "--repo", "acme/other", "--pr", "12"], { cwd: wt });
-      expect(/acme\/other#12/.test(`${other.out}${other.err}`) && !/\(not yet opened\)/.test(other.out), `--draft judges another repository's pull request against its pushed head, whatever the branch name (exit ${other.code}: ${`${other.out}${other.err}`.trim().slice(0, 200)})`);
+      expect(other.code === 5 && /acme\/other#12 is not a pull request/.test(`${other.out}${other.err}`), `--draft routes another repository's pull request to its pushed head, whatever the branch name: the remote mode reads acme/other#12, which the local GitHub does not serve (exit ${other.code}: ${`${other.out}${other.err}`.trim().slice(0, 200)})`);
       pullsByNumber = {};
+      // A create in the local mode judges this worktree's commits, so it is held for any repository or
+      // branch the worktree is not: never an sdk pull request judged with the umbrella's commits.
+      openPulls = [];
+      const elsewhere = await cli(["pr-check", "--draft", join(wt, "body.md"), "--worktree", wt, "--repo", "acme/other", "--title", "t"], { cwd: wt });
+      expect(elsewhere.code === 5 && /the worktree .* is acme\/widget on main, not acme\/other on main/.test(elsewhere.err), `--draft holds a create for a repository the worktree is not (exit ${elsewhere.code}: ${elsewhere.err.trim().slice(0, 200)})`);
+      const otherBranch = await cli(["pr-check", "--draft", join(wt, "body.md"), "--worktree", wt, "--repo", "acme/widget", "--head", "feat/no-such", "--title", "t"], { cwd: wt });
+      expect(otherBranch.code === 5 && /not acme\/widget on feat\/no-such/.test(otherBranch.err), `--draft holds a create for a branch the worktree is not on (exit ${otherBranch.code}: ${otherBranch.err.trim().slice(0, 200)})`);
     }
     // ONE UPDATE ROUND THROUGH BOTH HOOKS TOGETHER. The pull request's
     // pushed head carries the live description; a new commit changes the diff's stat; the harness

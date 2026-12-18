@@ -108,9 +108,13 @@ Each line is a class of BLOCK the validator returns and the author can see first
     and the tools run it for you: the git pre-push hook judges the commits you push against the
     open pull request's description, and `gh pr create` / `gh pr edit` with `--body-file` judge
     the new description before it is given, for the pull request the command names (`gh pr
-    edit <n> --repo R`, `gh pr create --repo R --head B`). In an update round — the worktree holds
-    that pull request's branch ahead of its pushed head — it is judged against the commits about to
-    be pushed, not the pushed head; otherwise against the pull request's pushed head. A finding refuses the push or the command. A
+    edit <n> --repo R`, `gh pr create --repo R --head B`), in the directory a `cd` before the
+    command moves to. In an update round — the worktree is that pull request's own repository and
+    branch, ahead of its pushed head — it is judged against the commits about to be pushed, not the
+    pushed head. Any other open pull request is judged against its pushed head. A create is judged
+    against the worktree's commits, and is refused when the worktree is not the repository and
+    branch it names: run it in that pull request's own worktree. A finding refuses the push or the
+    command. A
     description given inline (`--body`) cannot be judged first, so it is refused: write it to a
     file. The keeper's sign-off is the one fact these local checks never decide — it is given on
     a head after the push, so a guarded change's new head is always pushed, and the gate refuses

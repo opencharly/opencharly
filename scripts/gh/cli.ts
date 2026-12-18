@@ -97,7 +97,7 @@
  * EXIT  0 event / success · 1 a finding (due --check) · 2 the stop control refuses · 4 timeout · 5 usage or API error ·
  *       6 lock (a peer would not yield) · 7 rate limit with no reset named within the hour · 8 the initial poll failed · 143 terminated
  */
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, lstatSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
@@ -982,13 +982,23 @@ async function prCheckDraft(
     if (open) pr = await ghJson(`/repos/${repo}/pulls/${open.number}`);
   }
   // An UPDATE round's description is written for the commits about to be pushed (git-workflow, the
-  // body before the push), so when the working tree is the pull request's own repository and holds its
-  // branch ahead of its pushed head, the description is judged against the worktree's committed diff —
-  // as the push hook judges it. A pull request of another repository, or of another branch, is judged
-  // against its pushed head: a branch name alone never makes a worktree the pull request's.
+  // body before the push), so when the working tree is the pull request's own repository and branch, and
+  // its head descends from the pushed head, the description is judged against the worktree's committed
+  // diff — as the push hook judges it. Any other open pull request is judged against its pushed head: a
+  // branch name alone never makes a worktree the pull request's.
   const own = githubRepo(origin());
-  if (pr && (repo !== own || pr.head.ref !== local || pr.head.sha === localHead)) {
+  const ahead = (sha: string) =>
+    sha !== localHead && spawnSync("git", ["-C", top, "merge-base", "--is-ancestor", sha, localHead]).status === 0;
+  if (pr && !(repo === own && pr.head.ref === local && ahead(pr.head.sha))) {
     return await cmdPrCheck([`${repo}#${pr.number}`, "--body-file", bodyFile], out, err);
+  }
+  // The local mode judges this worktree's commits, so it judges only a pull request of this worktree's
+  // own repository and branch; any other is held, never judged against the wrong commits.
+  if (repo !== own || (named.head && named.head !== local)) {
+    throw new UsageError(
+      `pr-check --draft: the worktree ${top} is ${own ?? "not a GitHub repository"} on ${local}, not ${repo} on ${named.head ?? local}: ` +
+        "run the command in that pull request's own worktree (cd <worktree> && gh pr …)",
+    );
   }
   const title = pr ? pr.title : named.title;
   const issue = implementedIssue(readFileSync(bodyFile, "utf8"));
@@ -997,7 +1007,8 @@ async function prCheckDraft(
     return EXIT.FINDING;
   }
   if (!title) throw new UsageError("pr-check --draft: name the pull request's --title — gh pr create gives it");
-  return await cmdPrCheck(["--body-file", bodyFile, "--repo", repo, "--issue", issue, "--worktree", top, "--title", title], out, err);
+  const update = pr ? ["--pr", String(pr.number)] : [];
+  return await cmdPrCheck(["--body-file", bodyFile, "--repo", repo, "--issue", issue, "--worktree", top, "--title", title, ...update], out, err);
 }
 
 async function prCheckPush(url: string, out: (s: string) => void, err: (s: string) => void): Promise<number> {
@@ -1168,7 +1179,7 @@ async function cmdPrCheck(argv: string[], out: (s: string) => void, err: (s: str
     }
   }
   const problems = prProblems(facts, cueVet(cue, schema));
-  const what = it ? it.key : `${repo} (not yet opened)`;
+  const what = it ? it.key : flags.pr ? `${repo}#${flags.pr} (update round: the commits about to be pushed)` : `${repo} (not yet opened)`;
   // The gate's form: the facts its BLOCK is written from, so it parses no text of its own.
   if (flags.json === "1") {
     out(JSON.stringify({ item: what, head, author: descriptionAuthor(bodyText), findings: problems.map(asFinding) }));
