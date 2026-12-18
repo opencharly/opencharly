@@ -35,3 +35,11 @@
 ## Your narrow amendment adds a derived union and the preflight asks for plan conformance
 **Must:** inspect the CUE diff before running the design check; keep ownership on the authored alternatives, not the derived union; put `Design change — <reason>` after the winning candidate; run the check and canonical PR preflight.
 **Must not:** reformat unrelated declarations, duplicate ownership, or submit the implementing PR's table.
+
+## Your map row quotes D-ROLE-7 for a plugin's api call and the handler is in the diff, but the plugin candy's manifest is not
+**Must:** judge the quoted requirement's own condition (the caller's plugin candy lists the api under `need:` or `use:`) against the whole diff and the files it names; add the declaration to the candy manifest in the same change, or mark the row not conforming and file the dependency.
+**Must not:** mark the row `conforms` because the quoted sentence matches the handler; defer the manifest edit to a later cutover while claiming conformance.
+
+## `design-check` fails with `method 'closure' is in DESIGN.cue _method and absent from the contract's #MethodTable` after you added a host method row to the DESIGN amendment
+**Must:** add a `method:closure` row with its spec tracker issue to `design/method-shape-baseline.tsv`, beside the rows for the method's input and output shapes, and re-run `bash scripts/design-check.sh`.
+**Must not:** add the contract row to spec first; skip or edit out the control; mark the failure unrelated; ask the keeper.
