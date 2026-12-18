@@ -7,8 +7,10 @@ together, in one cutover (`references/org-gate.md`, "Changing what the validator
 ## The checks
 
 A model reviews a change only after every deterministic check of the change has passed: the
-umbrella's `node scripts/gh/cli.ts pr-check`, the same check the push hooks run. A failed
-deterministic check is the change's verdict, with no model called.
+umbrella's `node scripts/gh/cli.ts pr-check` (the check the push hooks run), the withdrawn-name
+sweep, lint, each Go module's checks and the config check (the repository's document validates
+with the latest release). A failed deterministic check is the change's verdict, with no model
+called.
 
 | Check | Verifies | Enforces |
 |---|---|---|
@@ -24,7 +26,8 @@ Every rule section of `AGENTS.md` is held somewhere. It is held by a validator c
 diff, a body and a thread can show), by a mechanical control (a gate, a hook, a tool that
 refuses), or, where neither can observe it, by the keeper watching the session. A mechanical
 control holds code, configuration and the design; prose is held by a reader (GUIDANCE.md,
-*Who judges a page*).
+*Who judges a page*). The Validator column names the gate check that holds the rule, which for a
+mandate can differ from the rule ids its parenthesis in AGENTS.md says it enforces.
 
 | Rule | Validator | Mechanical control |
 |---|---|---|
@@ -33,6 +36,7 @@ control holds code, configuration and the design; prose is held by a reader (GUI
 | The ground-truth rules C1–C12 | C1–C12 | `charly task verify`; the commit and push hooks (C12); `scripts/check-code-rules.mjs` in the commit hook (C5); `pr-check`'s sign-off decision over the guarded surfaces (C12) |
 | HOP | L3 | `node scripts/gh/cli.ts comment` (it refuses a message HOP would ignore); `scripts/check-hop.mjs`; the stop control (`node scripts/gh/cli.ts due --check`) for the watch |
 | Commit, push, land | L1, L2, C1, C11, C12 | the commit and push hooks; the org ruleset; `node scripts/gh/cli.ts pr-check`, run by the push hooks, on `gh pr create` and `gh pr edit`, and by the gate; the push gate (`due`: an unanswered `ASK`, `BLOCK` or `RELEASE` holds the push); `charly task toolchain`, `charly task pins-touched` and the design gates for the change chain; `due --check` for close-out; for a gate repair, the keeper sign-off, the repo-scoped `CHARLY_VERSION` bootstrap and `workflow-checks` |
+| AI attribution (Fedora policy compliant) | L1, L3 | the `commit-msg` hook (`node scripts/gh/cli.ts header --apply`); `node scripts/gh/cli.ts header` |
 | What the validator checks | — | this page and the generated rulebook (`gen-rulebook.mjs --check`) |
 | Charly CLI discipline | C5, C7 | — |
 | Forward-only toolchains and dependencies | C5, C6, C11 | `charly task toolchain` in `charly task verify`; `--touched` in the commit hook |
@@ -42,7 +46,7 @@ control holds code, configuration and the design; prose is held by a reader (GUI
 | Deployments | C3, C8 | — |
 | Delegation | C1, C8 | — |
 | Mass changes across repos | C1, C8, C11, C12 | — |
-| Repo classes and naming | C3, C4, C6 | — |
+| Repo classes and naming | C4, C6 | — |
 | Issue labels and hives | L1 | `node scripts/gh/cli.ts issue`; the label audit of `opencharly/.github`; `node scripts/gh/cli.ts worklist --label hive:<h>` |
 | Memory hygiene | — | the keeper |
 | U1 Never edit inside a submodule | C12 | `charly task verify` (a modified submodule fails) |

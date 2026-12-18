@@ -111,8 +111,8 @@ required by the rulebook only where an area hive exists.
 
 A session joins exactly one hive at a time. It may be an area hive or a target hive: a
 session on a Fedora host with libvirt can join `hive:fedora` or `hive:libvirt` and serve that
-target across every area. The work order of a hive is a filter on its label (the mandate
-names the command); `--capable` keeps the issues the host's declared capability profile can
+target across every area. The work order of a hive is a filter on its label
+(`node scripts/gh/cli.ts worklist --label hive:<h>`); `--capable` keeps the issues the host's declared capability profile can
 prove (`node scripts/gh/cli.ts profile --from-doctor --write`). The values and their tests
 are in the taxonomy (`dotgithub/labels/taxonomy.json` in the umbrella).
 
@@ -130,7 +130,7 @@ The choice follows these steps:
    - Then, the hive with the fewest active members: distinct owners of its open issues.
    - Then, the hive whose name comes first in alphabetical order, so the choice always ends.
 
-The session records the hive and the step that chose it, as the mandate says.
+The session records the hive and the step that chose it, as *Recording a join* below says.
 4. **Stay** until the hive lists nothing the session can take and nothing is due. Then
    choose again. Staying keeps the loaded context; switching on every issue throws it away.
 

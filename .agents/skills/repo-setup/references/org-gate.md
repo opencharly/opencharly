@@ -1,7 +1,6 @@
 # What the org configures by itself
 
-`opencharly/.github` is the one source of the landing gate. Its owner script is
-`scripts/org-ruleset.sh` (`apply` / `verify`).
+`opencharly/.github` is the one source of the landing gate: `scripts/org-ruleset.sh` (`apply`, `verify`).
 
 ## The rulesets
 
@@ -129,17 +128,19 @@ The required check is never repaired by weakening it. Three invariants decide th
    as the repair merges. Never move the org pin, never add a human bypass, never patch the
    fleet's on-PATH charly, and never merge past a red required check with `--admin`.
 
-The repair PR carries a control that runs in an ordinary workflow (`workflow-checks`), so it
-is proven even though the required gate cannot judge it: `scripts/ensure-charly_test.sh`
-extracts the shipped `Ensure charly` text and runs it against fixtures, asserting that the
-release's binary and bundle are fetched and an installed charly is never executed; `scripts/config-load-class_test.sh` covers the INFRA classes with a
-mutation control. The keeper signs the exact head before the run expected to produce a verdict
-(T4), and the run's own log carries the proof: the bundle fetch, `CHARLY_PLUGIN_DIR`, and a
-verdict.
+The repair PR carries a control that runs in an ordinary workflow (`workflow-checks`), so it is
+proven even though the required gate cannot judge it: `scripts/ensure-charly_test.sh` runs the
+shipped `Ensure charly` text against fixtures (the release's binary and bundle are fetched, an
+installed charly never runs), and `scripts/config-load-class_test.sh` covers the INFRA classes
+with a mutation control. The keeper signs the exact head before the run expected to produce a
+verdict (T4); its log carries the proof: the bundle fetch, `CHARLY_PLUGIN_DIR`, and a verdict.
 
 **Done when:** a fresh review on a repository that inherits the org default logs
 `engine_source=latest` and the bundle fetch, and produces a `PASS` or a `BLOCK` with no host
-build; the blocked pull requests were re-run; and the override is gone.
+build; the control fails when the bundle is not supplied and passes on the merged tree; the
+blocked pull requests were re-run; the override is gone; and ONE RCA issue for the event names
+the missed control (a schema cutover's consumer census includes every config the org RUNS, not
+only those the compose loads).
 
 ## Action versioning: a policy, not a reflex
 

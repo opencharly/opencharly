@@ -197,7 +197,7 @@ itself* — the recursion a Darwin Gödel machine is named for.
   trick, not an improvement of the hive.
 - **The guard surface**: every merged change to a guarded surface (the rulebook's C12
   lists them) carries the keeper's sign-off on its head, and no claim broke the
-  mandate's conflict-of-interest rule. Both counts are zero, or the wave reports which.
+  *Issue labels and hives* mandate's claim rule. Both counts are zero, or the wave reports which.
 
 A wave's **self-improvement claim** holds when, against the previous wave, the score did not
 fall and self-defect inflow did not rise; recurrence is below one for every rule its

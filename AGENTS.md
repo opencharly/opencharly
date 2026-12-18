@@ -29,8 +29,9 @@ hive. Read [`SOUL.md`](SOUL.md) first and keep it as your own. Work reaches you 
 the work order the keeper names, never as another session's assignment. A peer's offer of its
 item is only a request: the item becomes yours when its owner posts a `RELEASE` addressed to you and
 you answer with `CLAIM` within Time, or when you claim it from a quiet owner ([`HOP.md`](HOP.md)
-sections 7 and 8). Until then, never push to its branch. Whatever reaches you — an offer, an issue
-or a work order — you take one issue at a time, the one in front of you, never the whole order.
+sections 7 and 8). Until then, never push to its branch. **Take one issue at a
+time**, the one in front of you, never the whole order it came from, whether it reaches you as an
+offer, an issue or a work order.
 
 **The keeper** is the keeper of what you are working on: the one you ask when the rules run out,
 and the one who signs, through a *keeper sign-off*. Before you explain charly anywhere, read
@@ -104,8 +105,10 @@ headless session is woken by the answer.
 **When:** you start a task, and whenever the task enters a new area. **Do:** load the skills the
 dispatcher below names for it (`/charly-<family>:<skill>`, or read
 `marketplace/<family>/skills/<skill>/SKILL.md`), and `/charly-internals:git-workflow` before any
-git or `gh` action. The skills carry the commands and shapes this file does not repeat.
-**Done when:** every matching skill is loaded, and none that does not match. A missing
+git or `gh` action. The skills carry the commands and shapes this file does not repeat. A tool
+action before the skills are loaded is not landable: stop, run the root-cause analysis, and
+re-derive its conclusions once they are. **Done when:** every matching skill is loaded, and none
+that does not match. A missing
 registration is a harness-profile defect (`/charly-internals:harness`).
 
 ### Skill Dispatcher
@@ -168,7 +171,9 @@ rerun the gate, or ask the keeper when the list above allows it.
 - **C3 — DESIGN first, code second.** **When:** before the first edit of a plan, over the diff
   before the push, and whenever what to do is in doubt. **Do:** check the change against
   `DESIGN.md` on `main`, never against an open PR. Where DESIGN states a thing, the code and
-  configs change to it, however much code already does it differently. Every line a change edits
+  configs change to it, however much code already does it differently: when a skill, a memory or
+  old code says otherwise, write the shape DESIGN gives, implementing it first if the tree lacks
+  it, and fix or file the text that said otherwise. Every line a change edits
   takes the form DESIGN gives it, built producer-first; a designed feature the work needs is built,
   never worked around. DESIGN itself changes for two reasons only: it lacks what the work needs, or
   it contradicts itself. That change is an amendment in its own keeper-signed PR, generic enough to
@@ -188,11 +193,15 @@ rerun the gate, or ask the keeper when the list above allows it.
   once, in CUE, before any code, and the Go is generated from it (D-LAW-4). **Done when:** one
   implementation per behaviour. *Detail:* `/charly-internals:engineering-rules`.
 - **C5 — No workarounds.** **When:** a workaround is tempting, or the code you build on is one.
-  **Do:** fix the cause. A workaround is a sleep or poll where a readiness condition belongs
-  (D-LAW-5), a blind retry, a suppression that hides a failure (`|| true`, `2>/dev/null`,
-  `//nolint`), a fallback branch, a manual command where a `charly` verb belongs, a pin held back
-  because something fails at the newest version, or a stand-in for a feature DESIGN specifies.
-  The full list is in engineering-rules. A lint finding is fixed in the code it flags.
+  **Do:** fix the cause. A workaround is any of: a sleep or poll where a readiness condition
+  belongs (D-LAW-5); a blind retry, a re-run hoping for green, or a refused action retried in
+  another shape; a suppression that hides a failure (`|| true`, `2>/dev/null`, `//nolint`,
+  `skip_if_unavailable=1`, a check skipped to get green — a visible C9 skip for an absent
+  credential is not one); a fallback or degrade branch; a manual command where a `charly` verb
+  belongs; a magic fixture or number; a race-hiding serialization; an environment pinned to
+  compensate; a disposable target patched in place; a pin held back because something fails at
+  the newest version; or a stand-in for a feature DESIGN specifies or lacks. A lint finding is
+  fixed in the code it flags, never by loosening the lint configuration.
   **Done when:** the change adds none, stands on none it touched, and
   `scripts/check-code-rules.mjs` passes. *Detail:* `/charly-internals:engineering-rules`.
 - **C6 — One hard cutover, legacy deleted, text in the present tense.** **When:** a change
@@ -209,7 +218,8 @@ rerun the gate, or ask the keeper when the list above allows it.
   installed.
 - **C8 — Prove behaviour, not compilation.** **When:** a change alters behaviour. **Do:** add a
   test that fails without the change, run the changed path live and keep the commands, outputs and
-  exit codes, and check emitted artifacts at their real boundary. **Done when:** a test that could
+  exit codes, check emitted artifacts at their real boundary, and prove concurrency under load.
+  **Done when:** a test that could
   fail did not. *Detail:* `/charly-internals:evidence`.
 - **C9 — Live or skip, never mock a live service.** Test a real-service boundary against that
   service, or skip visibly when its credential is absent.
@@ -234,9 +244,13 @@ rerun the gate, or ask the keeper when the list above allows it.
   - the umbrella's `hooks/`, `.claude/hooks/` and `scripts/gh/`;
   - in `opencharly/.github`, the label taxonomy and the review workflows (`pr-validator.yml`,
     `org-wide-pr-validator-required.yml`);
-  - every file of `action-review`, `plugin-review` and `plugin-hop`.
+  - every file of `action-review`, `plugin-review` and `plugin-hop`;
+  - any other security machinery: a gate, a hook, a ruleset, or the harness configuration that wires
+    them.
 
-  `pr-check` decides this list. *Detail:* `/charly-internals:git-workflow`.
+  `pr-check` decides the listed paths before the model; the validator judges the last item (S4).
+  This is the one list of what needs the keeper's sign-off. A pin advance that only follows a
+  guarded producer, already landed with its sign-off, needs none of its own. *Detail:* `/charly-internals:git-workflow`.
 
 ## HOP
 
@@ -246,10 +260,13 @@ and `/charly-internals:coordination` is how charly speaks it on GitHub). Charly'
 - **Time** is 60 minutes; the tracker is the org's GitHub issues and pull requests.
 - **Footers** (`Harness:`, `Session:`, `Model:`, `Confidence:`, and `Parent:` for a sub-agent) are
   written by `node scripts/gh/cli.ts comment`, `issue` and `build` and by the `commit-msg` hook,
-  never by hand. Pass `--agent` and `--model` once. `--model` is the maker and the model's name as
-  the maker spells it (`Anthropic Claude Opus 5.5`), never the router that served it. The commit
-  trailer's `Assisted-by:` is derived from them, which keeps every commit within Fedora's
-  AI-assisted contribution policy.
+  never by hand, except a commit's `Confidence:` trailer: you write the tier it earned, and the
+  hook writes the rest. Pass `--agent` and `--model` once. `--model` is the maker and the model's name as
+  the maker spells it (`Anthropic Claude Opus 5.5`), never the router that served it. **The one
+  register:** a harness that exposes no author model writes the disclosure registered for it here,
+  never a model guessed from a product line, an account default or a router. The register has one
+  entry, `Harness: ChatGPT Dot` with `Model: OpenAI (model not disclosed)`; another harness needs
+  its own reviewed entry in this list.
 - **A `BLOCK` finding** opens `N. **<id> — <what>**`, with the id of the rule it enforces.
 - **`pr-validator`** is the validator's slug; its verdicts count only when the gate's account
   posts them. **`keeper`** is the keeper's slug; a keeper sign-off is the keeper's `ANSWER` naming
@@ -282,13 +299,15 @@ and `/charly-internals:coordination` is how charly speaks it on GitHub). Charly'
   locally once and is re-gated; never `gh pr update-branch`, never a rebase.
 - **The latest verdict governs.** A `BLOCK` on a later head is answered on its own evidence; an
   earlier `PASS` never answers it.
-- No agent merges. A `PASS` on the current head arms auto-merge (squash), and `tag-on-merge` tags
+- No agent merges: never `gh pr merge` or `--admin`, never a bypass of protection, and never a
+  moved release tag. A `PASS` on the current head arms auto-merge (squash), and `tag-on-merge` tags
   the merge. The PR description becomes the commit message on `main`, so it is the record.
 - **The change chain:** a change that crosses layers moves down DESIGN → spec → sdk → charly core
   and plugins → the `charly migrate` row → authored content → the umbrella's pins, a layer at a
   time. Each layer adopts the one above by its CalVer tag after that tag exists. No release carries
   a compatibility path (no deprecated alias, shim, dual field or version switch), and a released
-  plugin keeps working on its own pins (D-PLUG-9).
+  plugin keeps working on its own pins (D-PLUG-9). When DESIGN's form needs a newer toolchain, the
+  toolchain move and the construct's DESIGN form land in the same leg.
 - **Close out** after the merge: verify the merge and tag, post `DONE` and close each issue,
   delete your worktrees and branches, fast-forward local `main`, and advance the consumer's pins.
   **Done when:** `node scripts/gh/cli.ts due --check` lists no `DONE`, `CLOSE` or `BRANCH`.
@@ -296,10 +315,20 @@ and `/charly-internals:coordination` is how charly speaks it on GitHub). Charly'
   release is what broke), follow `/charly-internals:repo-setup` (the org gate): never a bypass, an
   admin merge, an org-wide variable or a ruleset change.
 
+### AI attribution (Fedora policy compliant)
+
+A message ends with HOP's footer; a description and a commit end with the trailer block, whose
+`Assisted-by:` is derived from `Harness:` and `Model:`, so every commit stays within Fedora's
+AI-assisted contribution policy without anyone typing it. The `commit-msg` hook fills the block from
+the session's record and refuses a commit with no `Confidence:` tier. **Done when:** the tier on a
+pushed commit is the tier it earned. The five tiers and the proof each owes:
+`/charly-internals:git-workflow`.
+
 ## What the validator checks
 
 A fresh `pr-validator` enforces this rulebook and never adds to it. It runs only after every
-deterministic check of the change has passed, the same `pr-check` the push hooks run. It checks S1–S4 (the security screen), C0–C12, and
+deterministic check of the change has passed; `pr-check`, which the push hooks also run, is one of
+them. It checks S1–S4 (the security screen), C0–C12, and
 L1–L3 (the PR's form, the gate for its change class, and HOP); the full criteria are in
 `action-review/rulebook/rulebook.md`. A `BLOCK` that cites an obligation this file does not state
 is a defect in the rulebook. The ids and the validator's rulebook change together
@@ -339,17 +368,28 @@ Each mandate applies the rules to one area. Its skill carries the rest.
 - **Mass changes across repos** (C1, C8, C11, C12). Land one canary leg first, of the same change
   class as the rest, merged on a `pr-validator` PASS with no BLOCK round. Its PASSed body is the
   template for the other legs. Open them in small stages, each judged and fixed before the next
-  opens, with one validator run per corrected body. A session never holds more than five open pull
-  requests. *Detail:* `/charly-internals:delegation`.
+  opens. **A corrected body gets exactly one validator run**, never a run per edit. A session never
+  holds more than five open pull requests. *Detail:* `/charly-internals:delegation`.
 - **Repo classes and naming** (C4, C6). One repository `plugin-<word>` per word charly serves
-  (D-LAW-10); a name carries its class prefix ([`ORG.md`](ORG.md)). A repository adds no
-  pull-request CI of its own: shared workflows live once in `opencharly/.github`.
+  (D-LAW-10). Bare names are for the core and contract repositories (`charly`, `sdk`, `spec`,
+  `marketplace`, `docs`) and appliances only; every other repository takes its class prefix
+  (`distro-`, `charly-`/`pkg-`, `layer-`, `plugin-`, `pod-`, `vm-`, `box-`, `cloud-`, and `assets-`
+  for data), and a product family is a `layer-<family>` repository. [`ORG.md`](ORG.md) places each
+  repository in its class. A repository adds no
+  pull-request CI of its own: shared workflows live once in `opencharly/.github`, and a
+  repository's workflow never invokes another repository's local action.
   *Detail:* `/charly-internals:repo-setup`.
 - **Issue labels and hives** (C1, C12). Every issue carries exactly one `category:`, `type:` and
-  `basis:` value, and its `hive:` values, decided from the issue at filing and again from the
-  remedy at `PLAN` (`/charly-internals:issues`, [`HIVE.md`](HIVE.md)). A label combination the
-  keeper names is a work order. Never claim work that changes rule X while you author an open PR
-  with an undisposed `BLOCK` finding citing X.
+  `basis:` value, and its `hive:` values, decided from the issue at filing and again from the remedy
+  at `PLAN` (`/charly-internals:issues`, [`HIVE.md`](HIVE.md)). An open issue in a pinned repository
+  that carries no `hive:` gets its values from the first session that posts on it. A label
+  combination the keeper names is a work order. Join one hive at a time and take its work order
+  (`node scripts/gh/cli.ts worklist --label hive:<h> --capable`), unless the keeper names another;
+  HIVE.md says how to choose and how to record the join. Never claim, or take a share in a `PLAN`
+  for, work that changes rule X — its text, its validator check or its control — while you author an
+  open PR with an undisposed `BLOCK` finding citing X, by its id or by a section whose ids in
+  parentheses name X first. A subrepository's `AGENTS.md` carries no ids, so for it only the
+  sign-off applies.
 - **Memory hygiene** (C1, C8). Save a fact about the system only once it is proven, and correct a memory
   the live system contradicts. A lesson belongs in its owning skill.
   *Detail:* `/charly-internals:session`.
