@@ -1,4 +1,4 @@
-# rule: D-PROTO-12
+# rule: D-ROLE-7
 # expect: build.ir: field is required but not present
 # def: #Request
 header: {call_id: "0123456789abcdef0123456789abcdef", key: "kind:pod", project: "sha256:0000000000000000000000000000000000000000000000000000000000000000", deadline: "60s"}
