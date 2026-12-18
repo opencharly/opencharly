@@ -1138,8 +1138,10 @@ restore(deployment, artifact)              → running venue    (the deployment 
   (an isolated filesystem for an image, a VM for a disk) and produces a store entry (M8). For
   the image form, the artifact is an OCI filesystem image. Its consumer requires the artifact's
   form and metadata, not a particular producer. A dependent build reads the store
-  entry, never a public registry. A change to the `os` boot content restarts the disposable build
-  environment of a disk; no action asks for it;
+  entry, never a public registry. A change to the `os` boot content restarts the guest it is
+  applied in before anything further is applied, whether that guest is the disposable build
+  environment of a disk or a running `vm` deployment an inner `local` node applies the IR to; no
+  action asks for it;
 - **realize** brings a deployment to life from an artifact (`pod`, `vm`), or applies the IR live
   through the parent's venue (`local`, and inner `local` nodes of a running
   deployment); a nested deployment receives its parent's venue. A `kubernetes` cluster's
