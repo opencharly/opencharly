@@ -11,5 +11,6 @@
 #
 # A row is definition, issue: the `#Name` DESIGN.cue defines and the full `owner/repo#n` of its
 # tracker. The header is the one this script emits with `--emit-baseline`.
+#CommandDeadline	opencharly/spec#781
 #RefItemAlt	opencharly/spec#746
 #RefList	opencharly/spec#746
