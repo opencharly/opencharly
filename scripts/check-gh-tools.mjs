@@ -187,6 +187,19 @@ if (argv.includes("--self-test")) {
     ["pr-check accepts a design change beside code", P, (s) => s.replace("const out: string[] = mixedDesignProblems(f.files);", "const out: string[] = [];")],
     ["pr-check reads an unpushed design change from GitHub", CLI, (s) => s.replace('execFileSync("git", ["-C", flags.worktree, "show", `${head}:DESIGN.md`], { encoding: "utf8" })', 'await fileAt(umbrella, "DESIGN.md", head)')],
     ["pr-check never asks a '!' subject for its breaking-change line", P, (s) => s.replace("if (breakingSubject(f.title)) {", "if (false) {")],
+    // the facts decided before the push and before the model (opencharly/opencharly#2135)
+    ["pr-check never reads a filed issue's labels", P, (s) => s.replace("out.push(...filedProblems(f.filed));", "")],
+    ["pr-check never asks for the keeper's sign-off", P, (s) => s.replace("out.push(...signOffProblems(f));", "")],
+    ["a sign-off on another head counts", P, (s) => s.replace("const onHead = answers.filter((p) => p.msg!.head === f.head);", "const onHead = answers;")],
+    ["a sign-off from any account counts", P, (s) => s.replace("if (onHead.some((p) => f.keepers!.includes(p.login))) return [];", "if (onHead.length) return [];")],
+    ["a root Markdown file is not guarded", P, (s) => s.replace("if (/^[^/]+\\.(md|cue)$/.test(path)) return true;", "")],
+    ["pr-check accepts a winning SPIKE with no exit code", P, (s) => s.replace("if (winning && !f.files.every(isDoc) && !EXIT_CODE.test(winning.msg!.body)) {", "if (false) {")],
+    ["pr-check never asks a Markdown change for its cold read", P, (s) => s.replace("if (md && verification !== null && !verification.some((l) => l.startsWith(\"- Cold read:\"))) {", "if (false) {")],
+    ["a sub-agent signs as its parent", CLI, (s) => s.replace("if (parent && child && child !== parent && child !== KEEPER && child !== VALIDATOR) {", "if (false) {")],
+    ["a sub-agent may name any parent", CLI, (s) => s.replace("if (rec.agent && rec.agent !== parent) {\n      throw new UsageError(", "if (false) {\n      throw new UsageError(")],
+    ["session refuses --model", CLI, (s) => s.replace('onlyFlags(flags, ["agent", "model", "parent", "session", "org", "over"]);', 'onlyFlags(flags, ["agent", "session", "org", "over"]);')],
+    ["the guarded notice breaks pr-check --json", CLI, (s) => s.replace("err(`pr-check: this change is guarded", "out(`pr-check: this change is guarded")],
+    ["pr-check --push judges nothing", CLI, (s) => s.replace('if (flags.push === "1") return await prCheckPush(pos[0] ?? "", out, err);', 'if (flags.push === "1") return EXIT.OK;')],
     ["pr-check --json gives the text form", CLI, (s) => s.replace('if (flags.json === "1") {\n    out(JSON.stringify({ item: what', 'if (false) {\n    out(JSON.stringify({ item: what')],
     ["the CLI exits before its pipe took the output", CLI, (s) => s.replace('process.stdout.write("", () => process.stderr.write("", () => process.exit(code)))', "process.exit(code)")],
     ["a truncated search is reported as complete", CLI, (s) => s.replace("if (r.truncated) err(", "if (false) err(")],
@@ -490,6 +503,8 @@ const designDoc = [
   "| D-DEMO-2 | Live boundaries are tested against the real service or skipped visibly. |",
 ].join("\n");
 const contentsReads = [];
+/** The open pull requests the local GitHub serves for any `pulls?state=open&head=` read. */
+let openPulls = [];
 const searches = [];
 const searchQueries = [];
 const posts = [];
@@ -608,6 +623,7 @@ const server = createServer((req, res) => {
     if (req.method === "GET" && /^\/repos\/opencharly\/opencharly\/contents\/DESIGN\.md\?ref=main$/.test(req.url)) {
       return json({ content: Buffer.from(designDoc).toString("base64"), encoding: "base64" });
     }
+    if (req.method === "GET" && /^\/repos\/[^/]+\/[^/]+\/pulls\?state=open&head=/.test(req.url)) return json(openPulls);
     if (/\/user$/.test(req.url)) return json({ login: "tester" });
     return json({ message: "not found" }, 404);
   });
@@ -617,11 +633,13 @@ process.env.GITHUB_API_URL = `http://127.0.0.1:${server.address().port}`;
 const runtime = mkdtempSync(join(tmpdir(), "check-gh-tools-rt-"));
 
 /** Run the CLI as a real child process (the server lives in this process). No test reads or writes the clone's real session records. */
-function cli(args, { env = {}, timeoutMs = 20000, onErr = null } = {}) {
+function cli(args, { env = {}, timeoutMs = 20000, onErr = null, cwd = undefined, input = undefined } = {}) {
   return new Promise((resolveRun) => {
     const child = spawn(process.execPath, [CLI, ...args], {
+      cwd,
       env: { ...process.env, ALLOW_FAST_POLL: "1", GH_WATCH_RUNTIME_DIR: runtime, GH_STATE_DIR: join(runtime, "state"), CLAUDE_CODE_SESSION_ID: "", DSH_SESSION_ID: "", PI_SESSION_ID: "", ...env },
     });
+    if (input !== undefined) child.stdin.end(input);
     let out = "";
     let err = "";
     child.stdout.on("data", (d) => (out += d));
@@ -835,6 +853,20 @@ try {
       expect(r.code === 0 && r.out.startsWith("From: slug-one\n"), "the refused takeover leaves the session's own slug in place");
       r = await cli(["header", "--agent", "keeper", "--model", "M", "--confidence", "documentation reviewed"], ro);
       expect(r.code === 0 && r.out.startsWith("From: keeper\n"), "a reserved slug is still the one message it is passed for");
+      // A SUB-AGENT shares its parent's harness session: naming its parent, it signs as itself with
+      // Parent:, by the environment or by the flags, and the session's record stays the parent's.
+      r = await cli(["header", "--confidence", "documentation reviewed"], { env: { ...ro.env, COORD_AGENT: "child-y", COORD_PARENT: "slug-one" } });
+      expect(r.code === 0 && r.out.startsWith("From: child-y\n") && /\nParent: slug-one\n/.test(r.out), `a sub-agent named by COORD_AGENT and COORD_PARENT signs as itself with Parent: (exit ${r.code}: ${r.out.trim()} ${r.err.trim()})`);
+      r = await cli(["header", "--agent", "child-y", "--parent", "slug-one", "--confidence", "documentation reviewed"], ro);
+      expect(r.code === 0 && r.out.startsWith("From: child-y\n") && /\nParent: slug-one\n/.test(r.out), `a sub-agent named by --agent and --parent signs as itself with Parent: (exit ${r.code}: ${r.out.trim()} ${r.err.trim()})`);
+      r = await cli(["header", "--model", "M", "--confidence", "documentation reviewed"], ro);
+      expect(r.code === 0 && r.out.startsWith("From: slug-one\n") && !/\nParent:/.test(r.out), "a sub-agent never rewrites the session's record: the parent still signs as itself, with no Parent:");
+      r = await cli(["header", "--agent", "child-y", "--parent", "other-z", "--confidence", "documentation reviewed"], ro);
+      expect(r.code === 5 && /acts as 'slug-one', so a sub-agent it starts names --parent 'slug-one'/.test(r.err), "a sub-agent whose parent is not the session's own slug is refused (exit 5)");
+      r = await cli(["session", "start", "--agent", "slug-one", "--model", "M2"], ro);
+      expect(r.code !== 5 && !/unknown flag/.test(r.err), `session takes --model like every command (exit ${r.code}: ${r.err.trim()})`);
+      r = await cli(["header", "--confidence", "documentation reviewed"], ro);
+      expect(r.code === 0 && /\nModel: M2\n/.test(r.out), "the --model session start was given is recorded for the session");
     } finally {
       rmSync(iso, { recursive: true, force: true });
     }
@@ -975,7 +1007,7 @@ try {
     ].join("\n\n");
     thread = node("Issue", 9, { comments: [
       cm(1, msg("RCA", "author-x")),
-      cm(2, msg("SPIKE", "author-x", { body: "Tests the RCA above.\n\n**Winner:** (a)" })),
+      cm(2, msg("SPIKE", "author-x", { body: "Tests the RCA above.\n\n**Winner:** (a)\n\n`make check` printed ok (exit 0)." })),
       cm(3, msg("PLAN", "author-x")),
       cm(4, msg("CLAIM", "author-x")),
     ] });
@@ -1016,6 +1048,21 @@ try {
       pj.code === 0 && o?.author === "author-x" && o.head === head && Array.isArray(o.findings) && o.findings.length === 0,
       `pr-check --json exits 0 with no findings on a description that keeps the contract (exit ${pj.code}: ${pj.out.trim()} ${pj.err.trim()})`,
     );
+    // The hook mode: the git pre-push hooks hand over the refs; a branch with an open pull request is
+    // judged in the local mode against its live description, so a push the gate would refuse is refused.
+    git("update-ref", "refs/remotes/origin/main", base);
+    const pushed = `refs/heads/feat/x ${head} refs/heads/feat/x ${"0".repeat(40)}\n`;
+    const keeps = description([d1, row("D-DEMO-1", "Comments describe present code"), row("D-DEMO-2", "Live boundaries are tested against the real service")]);
+    const hookRun = () => cli(["pr-check", "--push", "https://github.com/acme/widget.git"], { cwd: wt, input: pushed });
+    openPulls = [{ number: 12, title: "feat(gh): one script", body: keeps }];
+    let pp = await hookRun();
+    expect(pp.code === 0 && /acme\/widget#12 — the pushed commits/.test(pp.out) && /pr-check: OK/.test(pp.out), `the hook mode passes refs whose open pull request keeps the contract (exit ${pp.code}: ${pp.out.trim()} ${pp.err.trim()})`);
+    openPulls = [{ number: 12, title: "feat(gh): one script", body: description([d1, row("D-DEMO-90", "anything")]) }];
+    pp = await hookRun();
+    expect(pp.code === 1 && /FINDING  C3: D-DEMO-90 has no row in DESIGN\.md/.test(pp.out), `the hook mode refuses refs whose open pull request breaks the contract, with the gate's rule id (exit ${pp.code}: ${pp.out.trim()} ${pp.err.trim()})`);
+    openPulls = [];
+    pp = await hookRun();
+    expect(pp.code === 0 && /no open pull request/.test(pp.out), `the hook mode has nothing to judge on a branch with no pull request (exit ${pp.code}: ${pp.out.trim()} ${pp.err.trim()})`);
     rmSync(wt, { recursive: true, force: true });
   }
   {
@@ -1044,7 +1091,7 @@ try {
       "From: slug-x\nHarness: Claude Code\nSession: ses_x\nModel: Anthropic Claude Sonnet 5.5\nConfidence: analysed on a live system\nAssisted-by: Claude Code Anthropic Claude Sonnet 5.5",
     ].join("\n\n");
     writeFileSync(join(wt, "body.md"), body);
-    thread = node("Issue", 9, { comments: [cm(1, msg("RCA", "slug-x", { session: "ses_x" })), cm(2, msg("SPIKE", "slug-x", { session: "ses_x", body: "Tests the RCA above.\n\n**Winner:** (a)" })), cm(3, msg("PLAN", "slug-x", { session: "ses_x" })), cm(4, msg("CLAIM", "slug-x", { session: "ses_x" }))] });
+    thread = node("Issue", 9, { comments: [cm(1, msg("RCA", "slug-x", { session: "ses_x" })), cm(2, msg("SPIKE", "slug-x", { session: "ses_x", body: "Tests the RCA above.\n\n**Winner:** (a)\n\n`make check` printed ok (exit 0)." })), cm(3, msg("PLAN", "slug-x", { session: "ses_x" })), cm(4, msg("CLAIM", "slug-x", { session: "ses_x" }))] });
     contentsReads.length = 0;
     const pj = await cli(["pr-check", "--body-file", join(wt, "body.md"), "--repo", "opencharly/opencharly", "--issue", "acme/widget#9", "--worktree", wt, "--base", base, "--title", "docs(design): one row", "--json"]);
     let o = null;

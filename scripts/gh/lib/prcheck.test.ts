@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { buildMessage, parseMessage, type Message, type Post } from "./hop.ts";
-import { asFinding, breakingSubject, cueVet, descriptionAuthor, footerLine, githubProducer, gitlinkMove, implementedIssue, localDiff, localProducerDocs, prProblems, producerFilesDoc, remoteProducerDocs, statProblems, submoduleUrl, type PrFacts } from "./prcheck.ts";
+import { asFinding, breakingSubject, cueVet, descriptionAuthor, filedKeys, footerLine, githubProducer, gitlinkMove, guardedPath, implementedIssue, localDiff, localProducerDocs, prProblems, producerFilesDoc, remoteProducerDocs, signOffProblems, statProblems, submoduleUrl, type PrFacts } from "./prcheck.ts";
 
 // The schema is HOP.cue, vetted by the pinned CUE binary — the same pair pr-check uses.
 const cue = execFileSync("bash", [new URL("../../design-cue.sh", import.meta.url).pathname], { encoding: "utf8" }).trim().split("\n").pop()!;
@@ -39,7 +39,7 @@ const body = (o: { map?: string; trailers?: string; verification?: string; chang
     "## PR\n\nFrom: author-x",
     "## Issue\nCloses acme/widget#1.",
     `## Changes\n${o.changes ?? "One checker."}`,
-    `## Verification\n${o.verification ?? "- Gate: ran.\n- Changed path ran live: yes."}`,
+    `## Verification\n${o.verification ?? "- Gate: ran.\n- Changed path ran live: yes.\n- Cold read: one reader, every task passed."}`,
     `## Rulebook compliance\n- C3 — the map.\n\n### Plan conformance\n${o.map ?? MAP}`,
     "## Change classification\n- Change class: tooling.",
     "---",
@@ -47,7 +47,7 @@ const body = (o: { map?: string; trailers?: string; verification?: string; chang
     o.trailers ?? TRAILERS,
   ].join("\n\n");
 
-const issuePosts = (spikeBody = "Tests the RCA above.\n\n**Winner:** (a)", plan = "The plan.") => [
+const issuePosts = (spikeBody = "Tests the RCA above.\n\n**Winner:** (a)\n\n```\n$ make check; echo rc=$?\nrc=0\n```", plan = "The plan.") => [
   post(msg("RCA", "author-x", "Cause."), 1),
   post(msg("SPIKE", "author-x", spikeBody), 2),
   post(msg("PLAN", "author-x", plan), 3),
@@ -65,6 +65,10 @@ const facts = (o: Partial<PrFacts> = {}): PrFacts => ({
   title: "feat(gh): one checker",
   footer: FOOTER,
   breaking: { heading: "## Changes", prefix: "- Breaking change:" },
+  repo: "acme/widget",
+  head: "a".repeat(40),
+  filed: [],
+  keepers: null,
   ...o,
 });
 const only = (f: PrFacts) => prProblems(f, vet);
@@ -405,4 +409,82 @@ test("DESIGN.md beside code is still refused", () => {
     ],
   });
   assert.match(prProblems(f, vet).join("\n"), /C3: this change edits the design/);
+});
+
+// --- the facts decided before the push and before the model (opencharly/opencharly#2135) ---------
+
+test("a filed issue carries exactly one category, type and basis, or it is a finding naming the axis", () => {
+  const good = { key: "acme/widget#7", labels: ["category:governance", "type:fix", "basis:rulebook", "requires:none"] };
+  assert.deepEqual(only(facts({ filed: [good] })), []);
+  assert.deepEqual(only(facts({ filed: [{ key: "acme/widget#8", labels: ["category:governance", "basis:rulebook"] }] })), [
+    "L1: the filed issue acme/widget#8 carries 0 type: labels, not one",
+  ]);
+  assert.deepEqual(only(facts({ filed: [{ key: "acme/widget#9", labels: ["category:governance", "type:fix", "basis:rulebook", "basis:debt"] }] })), [
+    "L1: the filed issue acme/widget#9 carries 2 basis: labels, not one",
+  ]);
+  assert.deepEqual(only(facts({ filed: [{ key: "acme/widget#10", labels: null }] })), ["L1: ## Filed issues names acme/widget#10, which cannot be read"]);
+});
+
+test("the filed issues are the bullet-leading full references, never a reference inside an entry's prose", () => {
+  const b = "## Filed issues\n- acme/widget#7 — `category:x` — follows spec#767.\n* `acme/other#3` — the second\nSee acme/widget#99 in passing.\n\n## Next";
+  assert.deepEqual(filedKeys(b), ["acme/widget#7", "acme/other#3"]);
+});
+
+test("the guarded surfaces: any root Markdown or CUE, the design, the umbrella's hooks and HOP tooling, the taxonomy and review workflows, the validator's repositories", () => {
+  for (const [repo, path] of [
+    ["acme/widget", "AGENTS.md"], ["acme/widget", "README.md"], ["acme/widget", "schema.cue"],
+    ["opencharly/opencharly", "design/dulling.tsv"], ["opencharly/opencharly", "hooks/pre-push"],
+    ["opencharly/opencharly", ".claude/hooks/pre-push-gate.sh"], ["opencharly/opencharly", "scripts/gh/lib/prcheck.ts"],
+    ["opencharly/.github", "labels/taxonomy.json"], ["opencharly/.github", ".github/workflows/pr-validator.yml"],
+    ["opencharly/action-review", "rulebook/rulebook.md"], ["opencharly/plugin-review", "main.go"],
+  ]) assert.equal(guardedPath(repo, path), true, `${repo} ${path}`);
+  for (const [repo, path] of [
+    ["acme/widget", "docs/guide.md"], ["acme/widget", ".agents/skills/x/SKILL.md"], ["acme/widget", "schema/x.cue"],
+    ["opencharly/opencharly", "design/dulling-admission.tsv"], ["acme/widget", "hooks/pre-push"], ["opencharly/.github", "scripts/x.sh"],
+  ]) assert.equal(guardedPath(repo, path), false, `${repo} ${path}`);
+});
+
+const signed = (login: string, head: string, at = 9) => ({ ...post(msg("ANSWER", "keeper", "Approved.", ["author-x"], head), at), login });
+const guardedFacts = (o: Partial<PrFacts> = {}) =>
+  ({ repo: "acme/widget", head: "b".repeat(40), files: [{ filename: "AGENTS.md", additions: 1, deletions: 1 }], prPosts: [], keepers: ["k1", "k2"], ...o }) as PrFacts;
+
+test("a guarded change needs the keeper's ANSWER naming its exact head, from an account in the keeper set", () => {
+  const head = "b".repeat(40);
+  assert.deepEqual(signOffProblems(guardedFacts({ prPosts: [signed("k2", head)] })), []);
+  assert.deepEqual(signOffProblems(guardedFacts()), [`C12: a guarded change (AGENTS.md) has no keeper ANSWER naming head ${head}`]);
+  assert.deepEqual(signOffProblems(guardedFacts({ prPosts: [signed("someone", head)] })), [
+    `C12: the keeper ANSWER naming head ${head} for AGENTS.md was posted by someone, not by an account in AI_REVIEW_MAINTAINER`,
+  ]);
+  const old = "c".repeat(40);
+  assert.deepEqual(signOffProblems(guardedFacts({ prPosts: [signed("k1", old)] })), [
+    `C12: the keeper's sign-off names head ${old}, and the head is ${head}: a guarded change (AGENTS.md) needs it on the current head`,
+  ]);
+});
+
+test("before the push no head is signable, and an unguarded change needs no sign-off", () => {
+  assert.deepEqual(signOffProblems(guardedFacts({ keepers: null })), []);
+  assert.deepEqual(signOffProblems(guardedFacts({ files: [{ filename: "src/x.ts", additions: 1, deletions: 0 }] })), []);
+});
+
+test("the winning SPIKE pastes an exit code beside its output, fenced or inline", () => {
+  const winner = (b: string) => facts({ issue: { key: "acme/widget#1", body: "x", posts: issuePosts(b) } });
+  const bare = winner("Tests the RCA above.\n\n**Winner:** (a)\n\nIt worked.");
+  const spikeId = bare.issue!.posts.find((p) => p.msg?.verb === "SPIKE")!.id;
+  assert.deepEqual(only(bare), [`C2: the winning SPIKE ${spikeId} on acme/widget#1 pastes no exit code beside its output`]);
+  assert.deepEqual(only(winner("**Winner:** (a)\n\nThe test printed `ok x 0.1s` (exit 0).")), []);
+  assert.deepEqual(only(winner("**Winner:** (a)\n\n```\nexit code 1 before, rc=0 after\n```")), []);
+});
+
+test("a documentation change is exempt from the SPIKE's exit code (C2), and a Markdown change carries its cold read", () => {
+  const doc = [{ filename: "docs/guide.md", additions: 2, deletions: 1 }];
+  const spike = { key: "acme/widget#1", body: "x", posts: issuePosts("**Winner:** (a)\n\nThe reader passed.") };
+  assert.deepEqual(only(facts({ files: doc, issue: spike })), []);
+  const cold = only(facts({ files: doc, issue: spike, body: body({ verification: "- Gate: ran.\n- Changed path ran live: yes." }) }));
+  assert.deepEqual(cold, ["L1: the diff changes Markdown (docs/guide.md), and ## Verification has no '- Cold read:' line"]);
+  assert.deepEqual(only(facts({ body: body({ verification: "- Gate: ran.\n- Changed path ran live: yes." }) })), []);
+});
+
+test("prProblems asks an opened pull request's guarded change for the keeper's sign-off", () => {
+  const f = facts({ files: [{ filename: "AGENTS.md", additions: 1, deletions: 0 }], keepers: ["k1"] });
+  assert.deepEqual(only(f), [`C12: a guarded change (AGENTS.md) has no keeper ANSWER naming head ${"a".repeat(40)}`]);
 });

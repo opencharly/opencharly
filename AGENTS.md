@@ -350,8 +350,9 @@ list allows it.
 - **C12 — Preserve user work and Git safety.** **When:** before any git action. **Do:** run
   `git status` first; never overwrite another session's work. No destructive reset/checkout,
   force-push, history rewrite, hook bypass (`--no-verify`, `core.hooksPath`), or direct push to
-  `main`. Hooks guard these deterministic mechanics only; policy, attribution and proof belong to
-  agents and the fresh `pr-validator`. The clone-level hook is the umbrella's own: install it
+  `main`. Hooks enforce what a script decides — these mechanics, the code gates, and before a
+  push the org gate's `pr-check`; what a reader must judge belongs to agents and the fresh
+  `pr-validator`. The clone-level hook is the umbrella's own: install it
   once, in a clone of the umbrella, with `./charly/bin/charly task hooks`. *Detail:*
   `/charly-internals:git-workflow`.
 
@@ -584,7 +585,7 @@ reader (GUIDANCE.md, *Who judges a page*). Every section has a row here.
 | HOP | L3 | `node scripts/gh/cli.ts comment` (it refuses a message HOP would ignore); `scripts/check-hop.mjs` (HOP.cue, HOP.md's examples and the implementation agree) |
 | Watch | — | the stop control (`node scripts/gh/cli.ts due --check`) |
 | The change chain | C3, C6, C11 | `charly task toolchain` (the toolchain census); `charly task pins-touched` (D-REF-10); the design gates (`charly task design-check`) |
-| Commit, push, land | L1, L2, C11, C12 | the commit and push hooks; the org ruleset; `node scripts/gh/cli.ts pr-check` (the description's decidable facts, vetted against `HOP.cue`) |
+| Commit, push, land | L1, L2, C11, C12 | the commit and push hooks; the org ruleset; `node scripts/gh/cli.ts pr-check` (the description's decidable facts, vetted against `HOP.cue`, run by the push hooks and on `gh pr create` / `gh pr edit` as by the gate) |
 | Before every update push: read everything, fix everything | C1 | the push gate (`node scripts/gh/cli.ts due`: an unanswered `ASK`, `BLOCK` or `RELEASE` holds the push) |
 | When the gate cannot judge its own repair | — | the keeper sign-off on the gate PR; the repo-scoped `CHARLY_VERSION` bootstrap and its removal; `workflow-checks` (the ensure-charly control); the `config-load`/`engine-build`/`incomplete-bundle` INFRA classes |
 | AI attribution (Fedora policy compliant) | L1, L3 | the `commit-msg` hook (`node scripts/gh/cli.ts header --apply`); `node scripts/gh/cli.ts header` |
