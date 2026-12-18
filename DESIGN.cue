@@ -1637,7 +1637,8 @@ _hostMethodWord: _roleMethod.host @owner(core)
 // the node and the authored steps only: the venue, the phase and every `#CheckInput` are core's to resolve.
 #StepInput:   {node!: #Ref, step!: [...#Step]} @owner(core)
 #StepOutput:  {result!: [...#StepVerdict]} @owner(core)
-#StepVerdict:  {step!: int & >=0, outcome!: or(_stepOutcomeWord), message?: #Text, observed?: #CheckOutput} @owner(core)
+// `step` is the step's position in the request, counted from 1.
+#StepVerdict:  {step!: #Count, outcome!: or(_stepOutcomeWord), message?: #Text, observed?: #CheckOutput} @owner(core)
 
 #Event: {
 	call_id!:  #CallId
