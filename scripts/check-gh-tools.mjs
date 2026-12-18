@@ -199,7 +199,8 @@ if (argv.includes("--self-test")) {
     ["a sub-agent may name any parent", CLI, (s) => s.replace("if (rec.agent && rec.agent !== parent) {\n      throw new UsageError(", "if (false) {\n      throw new UsageError(")],
     ["session refuses --model", CLI, (s) => s.replace('onlyFlags(flags, ["agent", "model", "parent", "session", "org", "over"]);', 'onlyFlags(flags, ["agent", "session", "org", "over"]);')],
     ["the guarded notice breaks pr-check --json", CLI, (s) => s.replace("err(`pr-check: this change is guarded", "out(`pr-check: this change is guarded")],
-    ["--draft ignores the named pull request", CLI, (s) => s.replace("if (named.pr) return await cmdPrCheck(", "if (false) return await cmdPrCheck(")],
+    ["--draft ignores the named pull request", CLI, (s) => s.replace("if (named.pr) pr = await ghJson(", "if (false) pr = await ghJson(")],
+    ["--draft judges an update round against the pushed head", CLI, (s) => s.replace("if (pr && (pr.head.ref !== local || pr.head.sha === localHead)) {", "if (pr) {")],
     ["pr-check --push judges nothing", CLI, (s) => s.replace('if (flags.push === "1") return await prCheckPush(pos[0] ?? "", out, err);', 'if (flags.push === "1") return EXIT.OK;')],
     ["pr-check --json gives the text form", CLI, (s) => s.replace('if (flags.json === "1") {\n    out(JSON.stringify({ item: what', 'if (false) {\n    out(JSON.stringify({ item: what')],
     ["the CLI exits before its pipe took the output", CLI, (s) => s.replace('process.stdout.write("", () => process.stderr.write("", () => process.exit(code)))', "process.exit(code)")],
@@ -506,6 +507,8 @@ const designDoc = [
 const contentsReads = [];
 /** The open pull requests the local GitHub serves for any `pulls?state=open&head=` read. */
 let openPulls = [];
+/** The pull requests the local GitHub serves by number (`pulls/<n>`): their title and head. */
+let pullsByNumber = {};
 const searches = [];
 const searchQueries = [];
 const posts = [];
@@ -625,6 +628,10 @@ const server = createServer((req, res) => {
       return json({ content: Buffer.from(designDoc).toString("base64"), encoding: "base64" });
     }
     if (req.method === "GET" && /^\/repos\/[^/]+\/[^/]+\/pulls\?state=open&head=/.test(req.url)) return json(openPulls);
+    if (req.method === "GET" && /^\/repos\/[^/]+\/[^/]+\/pulls\/\d+$/.test(req.url)) {
+      const pr = pullsByNumber[req.url.split("/").pop()];
+      return pr ? json(pr) : json({ message: "Not Found" }, 404);
+    }
     if (/\/user$/.test(req.url)) return json({ login: "tester" });
     return json({ message: "not found" }, 404);
   });
@@ -1067,9 +1074,16 @@ try {
     // --draft judges the pull request the command NAMES (opencharly/opencharly#2152): with --pr it
     // is that pull request, whatever branch the working tree is on — never the gh pr create path.
     {
+      pullsByNumber = { 12: { number: 12, title: "feat(gh): one script", head: { ref: "feat/other", sha: "0".repeat(40) } } };
       const named = await cli(["pr-check", "--draft", join(wt, "body.md"), "--worktree", wt, "--repo", "acme/widget", "--pr", "12"], { cwd: wt });
       const said = `${named.out}${named.err}`;
       expect(/acme\/widget#12/.test(said) && !/name the pull request's --title/.test(said), `--draft --pr judges the named pull request, never the working tree's branch (exit ${named.code}: ${said.trim().slice(0, 200)})`);
+      // An UPDATE round: the worktree holds the pull request's branch ahead of its pushed head, so the
+      // new description is judged against the commits about to be pushed, as the push hook judges them.
+      pullsByNumber = { 12: { number: 12, title: "feat(gh): one script", head: { ref: "main", sha: base } } };
+      const ahead = await cli(["pr-check", "--draft", join(wt, "body.md"), "--worktree", wt, "--repo", "acme/widget", "--pr", "12"], { cwd: wt });
+      expect(ahead.code === 0 && /pr-check: OK — acme\/widget \(not yet opened\) at /.test(ahead.out), `--draft judges an update round's description against the worktree's commits, not the pushed head (exit ${ahead.code}: ${ahead.out.trim()} ${ahead.err.trim()})`);
+      pullsByNumber = {};
     }
     rmSync(wt, { recursive: true, force: true });
   }

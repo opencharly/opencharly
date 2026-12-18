@@ -969,11 +969,23 @@ async function prCheckDraft(
     out(`pr-check: ${origin()} is not a GitHub repository — nothing to judge`);
     return EXIT.OK;
   }
-  if (named.pr) return await cmdPrCheck([`${repo}#${named.pr}`, "--body-file", bodyFile], out, err);
-  const branch = named.head || execFileSync("git", ["-C", top, "rev-parse", "--abbrev-ref", "HEAD"], { encoding: "utf8" }).trim();
-  const pr = await openPullOf(repo, branch);
-  if (pr) return await cmdPrCheck([`${repo}#${pr.number}`, "--body-file", bodyFile], out, err);
-  const title = named.title;
+  const local = execFileSync("git", ["-C", top, "rev-parse", "--abbrev-ref", "HEAD"], { encoding: "utf8" }).trim();
+  const localHead = execFileSync("git", ["-C", top, "rev-parse", "HEAD"], { encoding: "utf8" }).trim();
+  // The pull request judged: the one named, else the open one of --head, else of the working tree's branch.
+  let pr: { number: number; title: string; head: { ref: string; sha: string } } | null = null;
+  if (named.pr) pr = await ghJson(`/repos/${repo}/pulls/${named.pr}`);
+  else {
+    const open = await openPullOf(repo, named.head || local);
+    if (open) pr = await ghJson(`/repos/${repo}/pulls/${open.number}`);
+  }
+  // An UPDATE round's description is written for the commits about to be pushed (git-workflow, the
+  // body before the push), so when the working tree holds the pull request's branch ahead of its pushed
+  // head, the description is judged against the worktree's committed diff — as the push hook judges it.
+  // A pull request named from elsewhere is judged against its pushed head.
+  if (pr && (pr.head.ref !== local || pr.head.sha === localHead)) {
+    return await cmdPrCheck([`${repo}#${pr.number}`, "--body-file", bodyFile], out, err);
+  }
+  const title = pr ? pr.title : named.title;
   const issue = implementedIssue(readFileSync(bodyFile, "utf8"));
   if (!issue) {
     out("FINDING  L3: the description names no issue it implements");
