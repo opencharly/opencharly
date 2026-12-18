@@ -1426,14 +1426,14 @@ _venueWord: [for w, _ in #VenueAlt {w}]
 
 // ── the method table: every method, the role that serves it, its input and output ──
 // D-ROLE-1, D-ROLE-2. A `stream` method also carries a stream (D-PROTO-10).
-#CallRow: {input!: _, output!: _, stream: *false | bool} @owner(core)
+#CallRow: {input!: _, output!: _, request?: _, stream: *false | bool} @owner(core)
 #MethodRow: {#CallRow..., role!: or(_roleWord)} @owner(core)
 _method: [#Word]: #MethodRow
 _method: {
 	validate:   {role: "kind", input: #NodeInput, output: #ValidateOutput}
 	resolve:    {role: "kind", input: #NodeInput, output: #ResolveOutput}
 	migrate:    {role: "kind", input: #MigrateInput, output: #MigrateOutput}
-	build:      {role: "kind", input: #BuildInput, output: #BuildOutput}
+	build:      {role: "kind", input: #BuildInput, output: #BuildOutput, request: #BuildRequest}
 	realize:    {role: "kind", input: #RealizeInput, output: #RealizeOutput, stream: true}
 	transition: {role: "kind", input: #TransitionInput, output: #Done}
 	status:     {role: "kind", input: #NodeInput, output: #StatusOutput}
@@ -1468,6 +1468,10 @@ _streamMethodWord: [for w, r in _method if r.stream {w}] // D-PROTO-10
 #MigrateInput:   {identity!: #Ref, body!: #Opaque} @owner(core) // S10
 #MigrateOutput:  {body!: #Opaque, change: [...#Text]} @owner(core) // S10
 #BuildInput:     {identity!: #Ref, start!: #ArtifactRef, ir!: [...#Action], form!: or(_formWord)} @owner(core)
+// D-ROLE-7: what a plugin sends to start a stage-driven `build` — the node and the form it asks for. Core derives
+// `start` and `ir`, so a request that carries either is refused `invalid`, and the kind's owner receives the complete
+// `#BuildInput`, validated, only from core's stage driver.
+#BuildRequest:   {identity!: #Ref, form!: or(_formWord)} @owner(core)
 #BuildOutput:    {artifact!: #ArtifactRef} @owner(core)
 // D-DRV-1: the one driver row selected by the realizing keeper; not authored.
 #SelectedDriverAlt: {
