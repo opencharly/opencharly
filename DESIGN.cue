@@ -130,6 +130,9 @@ _capture: {filesystem: {}, process: {}} @vocab(core)
 _captureWord: [for w, _ in _capture {w}]
 _leaseMode: {shared: {}, exclusive: {}} @vocab(core)
 _leaseModeWord: [for w, _ in _leaseMode {w}]
+// D-HW-12: where a lease stands, written to the state root before and after every ownership change.
+_leasePhase: {intent: {}, displaced: {}, held: {}, releasing: {}} @vocab(core)
+_leasePhaseWord: [for w, _ in _leasePhase {w}]
 // D-VOL-3: the backing a volume node is stored on — the engine's own volume, a host directory, or an
 // encrypted store.
 _volumeBacking: {volume: {}, bind: {}, encrypted: {}} @vocab(core)
@@ -1630,6 +1633,11 @@ _hostMethodWord: _roleMethod.host @owner(core)
 #CommitInput: {identity!: #Ref, revision!: #Digest, record!: [...#StateRecord]} @owner(core)
 #StateRecord:      {name!: #Name, value!: _store.state.value} @owner(core) // the value a `put` to the state store writes
 #AuditInput: {event!: #AuditEvent} @owner(audit)
+// D-HW-12: the durable lease record core keeps in the state root (D-DEP-5): who claims which resource at which
+// mode, which process owns the claim, where it stands, and what it displaced and the state each holder was in.
+#LeaseOwner:     {process!: int, started!: #Text, boot!: #Text} @owner(core)
+#LeaseDisplaced: {holder!: #Ref, state!: #Text} @owner(core)
+#LeaseState:     {claimant!: #Name, resource!: [...#Name], mode!: or(_leaseModeWord), owner!: #LeaseOwner, phase!: or(_leasePhaseWord), displaced: [...#LeaseDisplaced]} @owner(core)
 
 #Event: {
 	call_id!:  #CallId
