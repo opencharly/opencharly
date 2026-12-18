@@ -727,6 +727,19 @@ expect("pr: gh issue create with a pr word in it is not held", pr_command("gh is
 expect("pr: gh pr view with an edit word in its arguments is not held", pr_command("gh pr view 5 --json title --jq edit", 0)[0:3:2], ("ALLOW", ""))
 expect("pr: a command that only mentions gh pr edit in a quoted word is not held", pr_command("git commit -m 'fix gh pr edit routing' && git log -1", 0)[0], "ALLOW")
 expect("pr: a subshell with no gh pr create/edit is not held", pr_command("(cd /abs/w && git status); x=$(date); echo \\$x", 0)[0], "ALLOW")
+expect("pr: gh pr view with a flag first and an edit word later is not held", pr_command("gh pr -R acme/w view 5 --json title --jq edit", 0)[0:3:2], ("ALLOW", ""))
+expect("pr: gh pr edit as another command's argument is not held", pr_command("echo gh pr edit 5", 0)[0:3:2], ("ALLOW", ""))
+expect("pr: gh pr edit inside a comment is not held", pr_command("git status # then gh pr edit 5", 0)[0:3:2], ("ALLOW", ""))
+expect("pr: gh pr edit after a NAME=value assignment is held", pr_command("GH_REPO=acme/w gh pr edit 5 --body-file /abs/b.md", 0)[0], "BLOCK")
+expect("pr: gh pr edit run by a wrapper is held", pr_command("env gh pr edit 5 --repo acme/w --body-file /abs/b.md", 0)[0], "BLOCK")
+for form in ("for n in 1; do gh pr edit 5 --repo a/b --body-file /abs/b.md; done", "if true; then gh pr edit 5 --repo a/b --body-file /abs/b.md; fi",
+             "! gh pr edit 5 --repo a/b --body-file /abs/b.md", "{ gh pr edit 5 --repo a/b --body-file /abs/b.md; }",
+             "timeout 9 gh pr edit 5 --repo a/b --body-file /abs/b.md"):
+    expect(f"pr: gh pr edit after a keyword or a command that may run it is held: {form}", pr_command(form, 0)[0], "BLOCK")
+expect("pr: gh pr edit with -R before the subcommand is held", pr_command("gh pr -R acme/w edit 5 --body-file /abs/b.md", 0)[0], "BLOCK")
+# A quoted ~ is a literal word to bash, so the cd target is the relative directory ./~/wt, as the shell runs it.
+_, _, called = pr_command('cd "~/wt" && gh pr edit 12 --repo acme/w --body-file b.md', 0)
+expect("pr: a quoted ~ in a cd target stays literal, as in bash", "/~/wt/b.md" in called and os.path.expanduser("~/wt") + "/b.md" not in called, True)
 # Every other form of a command that runs gh pr create/edit is held, because the gate cannot know what the
 # shell runs: anything the shell reads outside quotes, any other command or word around gh, a flag gh
 # does not define as written.

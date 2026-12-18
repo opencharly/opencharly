@@ -134,11 +134,16 @@ def literal(command):
 
 
 def joined(command):
-    """The command with each line continuation removed as bash removes it: a backslash-newline
-    outside single quotes is deleted; inside single quotes it stays, as literal text."""
+    """The command as bash reads its words: each line continuation removed — a backslash-newline
+    outside single quotes is deleted; inside single quotes it stays, as literal text — and each
+    comment dropped up to its newline, so a backslash inside a comment continues no line."""
     out, quote, k = [], None, 0
     while k < len(command):
         c = command[k]
+        if quote is None and c == "#" and (k == 0 or command[k - 1] in " \t\r\n;&|()<>"):
+            end = command.find("\n", k)
+            k = len(command) if end < 0 else end
+            continue
         if quote != "'" and c == "\\" and command[k + 1:k + 2] == "\n":
             k += 2
             continue
@@ -166,20 +171,37 @@ def pr_descriptions(command):
     lexer.whitespace_split = True
     lexer.commenters = ""
     tokens = list(lexer)
-    # The command runs gh pr create/edit/new when, inside one simple command, `pr` follows `gh` and the
-    # next word is the subcommand, or flags come first and a later word of that command is (`gh pr
-    # --repo R edit`, a form the gate then holds). An unrelated gh or git command is never read as one.
+    # The command runs gh pr create/edit/new when a simple command holds `gh pr` and the first word
+    # after `pr` that is not a flag is the subcommand (before it, `gh pr` takes only -R/--repo with a
+    # value): `gh pr -R a/b view 5 --jq edit` runs view. The read fails closed: wherever `gh` stands
+    # in the command — after a keyword (`then`, `do`, `!`, `{`), an assignment or any command that may
+    # run its arguments (`env`, `timeout`, `xargs`) — it counts, unless the command's first word is
+    # one that never runs its arguments: `echo gh pr edit 5` runs echo.
     sep = lambda t: bool(t) and set(t) <= set(";&|()<>\n")
-    def simple(k):
-        end = k
-        while end < len(tokens) and not sep(tokens[end]):
-            end += 1
-        return tokens[k:end]
+    commands, start = [], 0
+    for k, t in enumerate(tokens + [";"]):
+        if sep(t):
+            commands.append(tokens[start:k])
+            start = k + 1
     subs = {"create", "edit", "new"}
-    gh = [k for k, t in enumerate(tokens) if t == "gh" or t.endswith("/gh") or t == "\\gh"]
-    runs = any(
-        words[1:2] == ["pr"] and (words[2:3] and (words[2] in subs or (words[2].startswith("-") and subs & set(words[3:]))))
-        for words in (simple(g) for g in gh))
+    keywords = {"!", "{", "}", "case", "do", "done", "elif", "else", "esac", "fi", "if", "in", "then", "until", "while"}
+    quiet = {"echo", "git", "grep", "printf", "rg"}
+    is_gh = lambda t: t == "gh" or t.endswith("/gh") or t == "\\gh"
+    def runs_pr(words):
+        k = 0
+        while k < len(words) and (words[k] in keywords or re.match(r"^[A-Za-z_][A-Za-z0-9_]*=", words[k])):
+            k += 1
+        if k < len(words) and words[k] in quiet:
+            return False
+        for g in range(k, len(words)):
+            if is_gh(words[g]) and words[g + 1:g + 2] == ["pr"]:
+                m = g + 2
+                while m < len(words) and words[m].startswith("-"):
+                    m += 2 if words[m] in ("-R", "--repo") else 1
+                if m < len(words) and words[m] in subs:
+                    return True
+        return False
+    runs = any(runs_pr(words) for words in commands)
     if not runs:
         return []
     why = literal(command)
@@ -263,7 +285,7 @@ if descriptions:
     root, cli = toolset()
     if cli:
         for body, target, moved in descriptions:
-            cwd = os.path.join(event.get("cwd") or os.getcwd(), os.path.expanduser(moved or "."))
+            cwd = os.path.join(event.get("cwd") or os.getcwd(), moved or ".")
             cwd = os.path.normpath(cwd)
             path = body if os.path.isabs(body) else os.path.join(cwd, body)
             args = ["node", cli, "pr-check", "--draft", path, "--worktree", cwd]
