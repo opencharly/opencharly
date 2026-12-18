@@ -95,8 +95,14 @@ def pr_descriptions(command):
     lexer = shlex.shlex(command, posix=True, punctuation_chars=";&|")
     lexer.whitespace_split = True
     tokens = list(lexer)
-    found, i = [], 0
+    # A `cd <dir>` joined to what follows by `&&` or `;` moves the directory the later commands run
+    # in, so the pull request and the worktree a gh pr command means are read from there.
+    found, i, moved = [], 0, None
     while i < len(tokens):
+        if tokens[i] == "cd" and i + 2 < len(tokens) and tokens[i + 2] in ("&&", ";"):
+            moved = os.path.join(moved, tokens[i + 1]) if moved else tokens[i + 1]
+            i += 3
+            continue
         if tokens[i] == "gh" and tokens[i + 1:i + 3] in (["pr", "create"], ["pr", "edit"]):
             sub = tokens[i + 2]
             create = sub == "create"
@@ -143,7 +149,7 @@ def pr_descriptions(command):
             if helped:
                 pass
             elif body:
-                found.append((body, target))
+                found.append((body, target, moved))
             elif create:
                 block(UNJUDGED)
             i = j
@@ -164,8 +170,9 @@ except ValueError:
 if descriptions:
     root, cli = toolset()
     if cli:
-        cwd = event.get("cwd") or os.getcwd()
-        for body, target in descriptions:
+        for body, target, moved in descriptions:
+            cwd = os.path.join(event.get("cwd") or os.getcwd(), os.path.expanduser(moved or "."))
+            cwd = os.path.normpath(cwd)
             path = body if os.path.isabs(body) else os.path.join(cwd, body)
             args = ["node", cli, "pr-check", "--draft", path, "--worktree", cwd]
             for flag in ("--title", "--repo", "--pr", "--head"):

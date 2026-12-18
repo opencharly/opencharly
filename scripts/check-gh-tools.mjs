@@ -204,7 +204,8 @@ if (argv.includes("--self-test")) {
     ["session refuses --model", CLI, (s) => s.replace('onlyFlags(flags, ["agent", "model", "parent", "session", "org", "over"]);', 'onlyFlags(flags, ["agent", "session", "org", "over"]);')],
     ["the guarded notice breaks pr-check --json", CLI, (s) => s.replace("err(`pr-check: this change is guarded", "out(`pr-check: this change is guarded")],
     ["--draft ignores the named pull request", CLI, (s) => s.replace("if (named.pr) pr = await ghJson(", "if (false) pr = await ghJson(")],
-    ["--draft judges an update round against the pushed head", CLI, (s) => s.replace("if (pr && (pr.head.ref !== local || pr.head.sha === localHead)) {", "if (pr) {")],
+    ["--draft takes another repository's same-named branch for the worktree's", CLI, (s) => s.replace("if (pr && (repo !== own || pr.head.ref", "if (pr && (pr.head.ref")],
+    ["--draft judges an update round against the pushed head", CLI, (s) => s.replace("if (pr && (repo !== own || pr.head.ref !== local || pr.head.sha === localHead)) {", "if (pr) {")],
     ["pr-check --push judges nothing", CLI, (s) => s.replace('if (flags.push === "1") return await prCheckPush(pos[0] ?? "", out, err);', 'if (flags.push === "1") return EXIT.OK;')],
     ["pr-check --json gives the text form", CLI, (s) => s.replace('if (flags.json === "1") {\n    out(JSON.stringify({ item: what', 'if (false) {\n    out(JSON.stringify({ item: what')],
     ["the CLI exits before its pipe took the output", CLI, (s) => s.replace('process.stdout.write("", () => process.stderr.write("", () => process.exit(code)))', "process.exit(code)")],
@@ -996,6 +997,7 @@ try {
     const ident = { GIT_AUTHOR_NAME: "t", GIT_AUTHOR_EMAIL: "t@example.invalid", GIT_COMMITTER_NAME: "t", GIT_COMMITTER_EMAIL: "t@example.invalid" };
     const git = (...a) => execFileSync("git", ["-C", wt, ...a], { encoding: "utf8", env: { ...process.env, ...ident } }).trim();
     git("init", "-q", "-b", "main");
+    git("remote", "add", "origin", "https://github.com/acme/widget.git");
     writeFileSync(join(wt, "README.md"), "x\n");
     git("add", "README.md");
     git("commit", "-q", "-m", "base");
@@ -1075,7 +1077,7 @@ try {
     openPulls = [];
     pp = await hookRun();
     expect(pp.code === 0 && /no open pull request/.test(pp.out), `the hook mode has nothing to judge on a branch with no pull request (exit ${pp.code}: ${pp.out.trim()} ${pp.err.trim()})`);
-    // --draft judges the pull request the command NAMES (opencharly/opencharly#2152): with --pr it
+    // --draft judges the pull request the command NAMES: with --pr it
     // is that pull request, whatever branch the working tree is on — never the gh pr create path.
     {
       pullsByNumber = { 12: { number: 12, title: "feat(gh): one script", head: { ref: "feat/other", sha: "0".repeat(40) } } };
@@ -1087,9 +1089,13 @@ try {
       pullsByNumber = { 12: { number: 12, title: "feat(gh): one script", head: { ref: "main", sha: base } } };
       const ahead = await cli(["pr-check", "--draft", join(wt, "body.md"), "--worktree", wt, "--repo", "acme/widget", "--pr", "12"], { cwd: wt });
       expect(ahead.code === 0 && /pr-check: OK — acme\/widget \(not yet opened\) at /.test(ahead.out), `--draft judges an update round's description against the worktree's commits, not the pushed head (exit ${ahead.code}: ${ahead.out.trim()} ${ahead.err.trim()})`);
+      // The same branch name in ANOTHER repository: the worktree is not that pull request's, so its
+      // description is judged against that pull request's own pushed head, never this worktree's commits.
+      const other = await cli(["pr-check", "--draft", join(wt, "body.md"), "--worktree", wt, "--repo", "acme/other", "--pr", "12"], { cwd: wt });
+      expect(/acme\/other#12/.test(`${other.out}${other.err}`) && !/\(not yet opened\)/.test(other.out), `--draft judges another repository's pull request against its pushed head, whatever the branch name (exit ${other.code}: ${`${other.out}${other.err}`.trim().slice(0, 200)})`);
       pullsByNumber = {};
     }
-    // ONE UPDATE ROUND THROUGH BOTH HOOKS TOGETHER (opencharly/opencharly#2152). The pull request's
+    // ONE UPDATE ROUND THROUGH BOTH HOOKS TOGETHER. The pull request's
     // pushed head carries the live description; a new commit changes the diff's stat; the harness
     // gate judges the new description before `gh pr edit`, the edit replaces the live description,
     // and the git push hook judges that live description against the commits being pushed. Each

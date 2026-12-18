@@ -664,8 +664,8 @@ expect("pr: an inline --body cannot be judged first, and holds the command", ver
 expect("pr: the hold says to give it with --body-file", "--body-file" in stderr, True)
 expect("pr: gh pr create with no body file holds the command", pr_command("gh pr create --title t --fill", 0)[0], "BLOCK")
 expect("pr: gh pr edit that gives no description is not judged", pr_command("gh pr edit 12 --add-label x", 1)[0], "ALLOW")
-# The pull request judged is the one the command NAMES, never the hook's working directory's branch
-# (opencharly/opencharly#2152): an edited number or URL, a --repo, a created --head.
+# The pull request judged is the one the command NAMES, never the hook's working directory's branch:
+# an edited number or URL, a --repo, a created --head.
 _, _, called = pr_command("cd /elsewhere && gh pr edit 2149 --repo opencharly/opencharly --body-file /abs/b.md", 0)
 expect("pr: gh pr edit <n> --repo R is judged as that pull request", "--repo opencharly/opencharly --pr 2149" in called, True)
 _, _, called = pr_command("gh pr edit https://github.com/opencharly/charly/pull/1713 --body-file /abs/b.md", 0)
@@ -676,7 +676,7 @@ verdict, _, called = pr_command("gh pr create --help", 1)
 expect("pr: gh pr create --help gives no description and is not judged", (verdict, called), ("ALLOW", ""))
 expect("pr: gh pr edit -h is not judged", pr_command("gh pr edit -h", 1)[0], "ALLOW")
 # A valued flag consumes its value whatever the order, so the value is never read as the target, and a
-# form that names no single pull request is held (opencharly/opencharly#2156, aitrawog-dot's case).
+# form that names no single pull request is held.
 _, _, called = pr_command("gh pr edit --add-label foo 2149 --body-file /abs/b.md", 0)
 expect("pr: a valued flag before the number leaves the number the target", "--pr 2149" in called and "--head foo" not in called, True)
 _, _, called = pr_command("gh pr edit 2149 --add-label foo --body-file /abs/b.md", 0)
@@ -684,6 +684,12 @@ expect("pr: the number first, then a valued flag, names the same pull request", 
 expect("pr: two pull requests named is held", pr_command("gh pr edit 2149 2150 --body-file /abs/b.md", 0)[0], "BLOCK")
 expect("pr: a valued flag with no value is held", pr_command("gh pr edit 2149 --body-file", 0)[0], "BLOCK")
 expect("pr: gh pr create given a positional is held", pr_command("gh pr create stray -t t -F /abs/b.md", 0)[0], "BLOCK")
+# A `cd <dir>` before the command, joined by && or ;, is the directory the command runs in: the
+# worktree pr-check judges, and the base of a relative body file.
+_, _, called = pr_command("cd /abs/wt && gh pr edit 12 --repo acme/widget --body-file b.md", 0)
+expect("pr: a cd before gh pr edit is the worktree judged", "--worktree /abs/wt" in called and "--draft /abs/wt/b.md" in called, True)
+_, _, called = pr_command("cd /abs/wt; cd sub && gh pr edit 12 --repo acme/widget --body-file /abs/b.md", 0)
+expect("pr: successive cds compose", "--worktree /abs/wt/sub" in called, True)
 _, _, called = pr_command("gh pr create --draft -R opencharly/sdk -H feat/y -t t -F /abs/b.md", 0)
 expect("pr: a boolean flag consumes nothing", "--repo opencharly/sdk --head feat/y" in called, True)
 

@@ -979,10 +979,12 @@ async function prCheckDraft(
     if (open) pr = await ghJson(`/repos/${repo}/pulls/${open.number}`);
   }
   // An UPDATE round's description is written for the commits about to be pushed (git-workflow, the
-  // body before the push), so when the working tree holds the pull request's branch ahead of its pushed
-  // head, the description is judged against the worktree's committed diff — as the push hook judges it.
-  // A pull request named from elsewhere is judged against its pushed head.
-  if (pr && (pr.head.ref !== local || pr.head.sha === localHead)) {
+  // body before the push), so when the working tree is the pull request's own repository and holds its
+  // branch ahead of its pushed head, the description is judged against the worktree's committed diff —
+  // as the push hook judges it. A pull request of another repository, or of another branch, is judged
+  // against its pushed head: a branch name alone never makes a worktree the pull request's.
+  const own = githubRepo(origin());
+  if (pr && (repo !== own || pr.head.ref !== local || pr.head.sha === localHead)) {
     return await cmdPrCheck([`${repo}#${pr.number}`, "--body-file", bodyFile], out, err);
   }
   const title = pr ? pr.title : named.title;
