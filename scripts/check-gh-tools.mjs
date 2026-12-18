@@ -106,6 +106,7 @@ if (argv.includes("--self-test")) {
   const O = "scripts/gh/lib/owned.ts";
   const CLI = "scripts/gh/cli.ts";
   const P = "scripts/gh/lib/prcheck.ts";
+  const G = "scripts/gh/lib/guidance.ts";
   const SE = "scripts/gh/lib/sessions.ts";
   const mutations = [
     ["a retry-after is not read", "scripts/gh/lib/github.ts", (s) => s.replace('res.headers.has("retry-after")\n    ? now', 'false\n    ? now')],
@@ -194,6 +195,8 @@ if (argv.includes("--self-test")) {
     ["a sign-off from any account counts", P, (s) => s.replace("if (onHead.some((p) => f.keepers!.includes(p.login))) return [];", "if (onHead.length) return [];")],
     ["a root Markdown file is not guarded", P, (s) => s.replace("if (/^[^/]+\\.(md|cue)$/.test(path)) return true;", "")],
     ["pr-check accepts a winning SPIKE with no exit code", P, (s) => s.replace("if (winning && !f.files.every(isDoc) && !EXIT_CODE.test(winning.msg!.body)) {", "if (false) {")],
+    ["pr-check judges no guidance page", CLI, (s) => s.replace("const problems = [...prProblems(facts, cueVet(cue, schema)), ...guidance];", "const problems = prProblems(facts, cueVet(cue, schema));")],
+    ["pr-check judges a page the change deleted", G, (s) => s.replace("    if (!(await exists(rel))) continue; // deleted by the change: nothing left to judge\n", "")],
     ["pr-check never asks a Markdown change for its cold read", P, (s) => s.replace("if (md && verification !== null && !verification.some((l) => l.startsWith(\"- Cold read:\"))) {", "if (false) {")],
     ["a sub-agent signs as its parent", CLI, (s) => s.replace("if (parent && child && child !== parent && child !== KEEPER && child !== VALIDATOR) {", "if (false) {")],
     ["a sub-agent may name any parent", CLI, (s) => s.replace("if (rec.agent && rec.agent !== parent) {\n      throw new UsageError(", "if (false) {\n      throw new UsageError(")],
@@ -1121,6 +1124,23 @@ try {
     openPulls = [];
     pp = await hookRun();
     expect(pp.code === 0 && /no open pull request/.test(pp.out), `the hook mode has nothing to judge on a branch with no pull request (exit ${pp.code}: ${pp.out.trim()} ${pp.err.trim()})`);
+    // The guidance pages the change touches are judged by the facts `charly task verify` decides
+    // (scripts/gh/lib/guidance.ts), each by its rule; a page the change deletes is not judged.
+    mkdirSync(join(wt, ".agents", "skills", "a", "references"), { recursive: true });
+    writeFileSync(join(wt, ".agents", "skills", "a", "references", "real.md"), "the reference\n");
+    writeFileSync(join(wt, ".agents", "skills", "a", "SKILL.md"), "see `references/real.md` and `references/gone.md`; run `node scripts/gh/cli.ts issue --blocking`\n");
+    git("add", ".agents");
+    git("rm", "-q", "README.md");
+    git("commit", "-q", "-m", "guidance, and a page deleted");
+    o = parsed((await run([d1, row("D-DEMO-1", "Comments describe present code"), row("D-DEMO-2", "Live boundaries are tested against the real service")])).out);
+    const guidance = (o?.findings ?? []).filter((f) => f.id === "C1" || f.id === "C7").map((f) => `${f.id}: ${f.what}`);
+    expect(
+      JSON.stringify(guidance) === JSON.stringify([
+        "C7: .agents/skills/a/SKILL.md:1: cli.ts issue takes no --blocking",
+        "C1: .agents/skills/a/SKILL.md:1: references/gone.md names no file of its skill",
+      ]),
+      `pr-check judges the guidance pages the change touches, each finding by its rule, and skips a deleted page (${JSON.stringify(o?.findings)})`,
+    );
     rmSync(wt, { recursive: true, force: true });
   }
   {

@@ -97,7 +97,8 @@
  * EXIT  0 event / success · 1 a finding (due --check) · 2 the stop control refuses · 4 timeout · 5 usage or API error ·
  *       6 lock (a peer would not yield) · 7 rate limit with no reset named within the hour · 8 the initial poll failed · 143 terminated
  */
-import { execFileSync } from "node:child_process";
+import { guidanceProblems } from "./lib/guidance.ts";
+import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, lstatSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
@@ -259,9 +260,9 @@ const nowEpoch = () => Math.floor(Date.now() / 1000);
 const IDENTITY_FLAGS = ["agent", "model", "confidence", "parent", "harness", "session", "no-model"];
 
 /**
- * Each command's accepted flags: the ONE list `onlyFlags` refuses others against, and the one a
- * guidance check reads to decide that a `cli.ts <command> --<flag>` a text names exists
- * (scripts/check-guidance-facts.mjs).
+ * Each command's accepted flags: the ONE list `onlyFlags` refuses others against, and the one the
+ * guidance facts read to decide that a `cli.ts <command> --<flag>` a text names exists
+ * (scripts/gh/lib/guidance.ts, run by pr-check and scripts/check-guidance-facts.mjs).
  */
 export const COMMAND_FLAGS: Record<string, readonly string[]> = {
   "comment": [...IDENTITY_FLAGS, "body", "body-file", "dry-run", "to", "head"],
@@ -1156,7 +1157,19 @@ async function cmdPrCheck(argv: string[], out: (s: string) => void, err: (s: str
       dependencies[t.key] = postsOf(t);
     }
   }
-  const problems = prProblems(facts, cueVet(cue, schema));
+  // The guidance pages the change touches, judged by the same facts `charly task verify` decides.
+  const touched = files.map((f) => f.filename);
+  const guidance = await guidanceProblems(
+    touched,
+    (rel) => (it ? fileAt(repo, rel, head) : Promise.resolve(execFileSync("git", ["-C", flags.worktree, "show", `${head}:${rel}`], { encoding: "utf8" }))),
+    async (rel) => {
+      if (!it) return spawnSync("git", ["-C", flags.worktree, "cat-file", "-e", `${head}:${rel}`]).status === 0;
+      try { await ghJson(`/repos/${repo}/contents/${rel}?ref=${encodeURIComponent(head)}`); return true; }
+      catch (e) { if (e instanceof GhError && e.status === 404) return false; throw e; }
+    },
+    COMMAND_FLAGS,
+  );
+  const problems = [...prProblems(facts, cueVet(cue, schema)), ...guidance];
   const what = it ? it.key : `${repo} (not yet opened)`;
   // The gate's form: the facts its BLOCK is written from, so it parses no text of its own.
   if (flags.json === "1") {
