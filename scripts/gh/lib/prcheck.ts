@@ -11,7 +11,7 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { hasSection, issueState, parseMessage, parseTrailerBlock, REQUIRED_FIELDS, trailerProblems, unansweredBlocks, type Post } from "./hop.ts";
+import { hasSection, issueState, KEEPER, parseMessage, parseTrailerBlock, REQUIRED_FIELDS, trailerProblems, unansweredBlocks, type Post } from "./hop.ts";
 
 /** Whether a PLAN gives the agent a share (HOP.md section 5 step 1). No grammar writes a share, so it
  * is read as plans write it: the slug as a whole word in the `Shares` section, which runs to the next
@@ -92,6 +92,14 @@ export interface PrFacts {
   footer: string;
   /** HOP.cue's `breakingChange`: the line a `!` subject's description carries, under its heading. */
   breaking: { heading: string; prefix: string };
+  /** The repository the pull request is opened on, `owner/repo`. */
+  repo: string;
+  /** The commit the description is judged at: the pull request's head, or the worktree's before the push. */
+  head: string;
+  /** Each bullet-leading `owner/repo#n` under `## Filed issues`, with its labels; null labels when it cannot be read. */
+  filed: Array<{ key: string; labels: string[] | null }>;
+  /** The accounts a keeper sign-off counts from (`AI_REVIEW_MAINTAINER`); null before the push, when no head is signable. */
+  keepers: string[] | null;
 }
 
 /** Vets one JSON value against one HOP.cue definition; returns the first error line, or "". */
@@ -421,6 +429,60 @@ export function mixedDesignProblems(files: DiffFile[]): string[] {
   ];
 }
 
+/**
+ * The surfaces a change lands on only with the keeper's sign-off on its head (AGENTS.md, the one list):
+ * any Markdown or CUE file in a repository's root, the design text, the umbrella's hooks and HOP
+ * tooling, the label taxonomy and the review workflows of opencharly/.github, and every file of the
+ * validator's own repositories.
+ */
+export function guardedPath(repo: string, path: string): boolean {
+  if (repo === "opencharly/action-review" || repo === "opencharly/plugin-review") return true;
+  if (/^[^/]+\.(md|cue)$/.test(path)) return true;
+  if (repo === "opencharly/opencharly" && (isDesignPath(path) || /^(hooks|\.claude\/hooks|scripts\/gh)\//.test(path))) return true;
+  if (repo === "opencharly/.github" && /^(labels\/taxonomy\.json|\.github\/workflows\/(pr-validator|org-wide-pr-validator-required)\.yml)$/.test(path)) return true;
+  return false;
+}
+
+/**
+ * A guarded change carries the keeper's ANSWER naming its exact head, posted by an account in the
+ * keeper set (HOP.md rule 14). Decided on an opened pull request only: before the push there is no
+ * head to sign, so `keepers` is null there and nothing is decided.
+ */
+export function signOffProblems(f: Pick<PrFacts, "repo" | "head" | "files" | "prPosts" | "keepers">): string[] {
+  if (f.keepers === null) return [];
+  const guarded = f.files.map((x) => x.filename).filter((p) => guardedPath(f.repo, p));
+  if (!guarded.length) return [];
+  const what = `${guarded.slice(0, 3).join(", ")}${guarded.length > 3 ? ", …" : ""}`;
+  const answers = f.prPosts.filter((p) => p.msg?.verb === "ANSWER" && p.msg.from === KEEPER);
+  const onHead = answers.filter((p) => p.msg!.head === f.head);
+  if (onHead.some((p) => f.keepers!.includes(p.login))) return [];
+  if (onHead.length) return [`C12: the keeper ANSWER naming head ${f.head} for ${what} was posted by ${onHead.map((p) => p.login).join(", ")}, not by an account in AI_REVIEW_MAINTAINER`];
+  const stale = answers.find((p) => p.msg!.head);
+  if (stale) return [`C12: the keeper's sign-off names head ${stale.msg!.head}, and the head is ${f.head}: a guarded change (${what}) needs it on the current head`];
+  return [`C12: a guarded change (${what}) has no keeper ANSWER naming head ${f.head}`];
+}
+
+/** An exit code pasted beside a command's output, fenced or inline (`rc=0`, `exit 1`, `exit code 2`, `$?`). */
+const EXIT_CODE = /\brc\s*[=:]\s*\d|\bexit(?:ed)?(?:\s+(?:code|status))?\s*[=:]?\s*\d|\$\?/i;
+
+/** Each filed issue exists and carries exactly one value on each required label axis. */
+export function filedProblems(filed: PrFacts["filed"]): string[] {
+  const out: string[] = [];
+  for (const i of filed) {
+    if (i.labels === null) { out.push(`L1: ## Filed issues names ${i.key}, which cannot be read`); continue; }
+    for (const axis of ["category:", "type:", "basis:"]) {
+      const n = i.labels.filter((l) => l.startsWith(axis)).length;
+      if (n !== 1) out.push(`L1: the filed issue ${i.key} carries ${n} ${axis} labels, not one`);
+    }
+  }
+  return out;
+}
+
+/** The bullet-leading `owner/repo#n` items under `## Filed issues`. */
+export function filedKeys(body: string): string[] {
+  return (sectionLines(body, "## Filed issues") ?? []).map((l) => l.match(/^\s*[-*]\s+`?([\w.-]+\/[\w.-]+#\d+)/)?.[1]).filter((k): k is string => !!k);
+}
+
 /** Every decidable problem of one pull request. */
 export function prProblems(f: PrFacts, vet: Vet): string[] {
   const out: string[] = mixedDesignProblems(f.files);
@@ -464,6 +526,16 @@ export function prProblems(f: PrFacts, vet: Vet): string[] {
   }
 
   out.push(...statProblems(f.body, f.files));
+  out.push(...filedProblems(f.filed));
+  out.push(...signOffProblems(f));
+
+  // Prose is judged by a reader, never by a script (GUIDANCE.md, *Who judges a page*): a change to
+  // Markdown is read cold before it is pushed, and the description says what the reader found.
+  const md = f.files.find((x) => /\.md$/i.test(x.filename));
+  const verification = sectionLines(f.body, "## Verification");
+  if (md && verification !== null && !verification.some((l) => l.startsWith("- Cold read:"))) {
+    out.push(`L1: the diff changes Markdown (${md.filename}), and ## Verification has no '- Cold read:' line`);
+  }
 
   for (const b of unansweredBlocks(f.prPosts, t?.From ?? "")) out.push(`C1: BLOCK ${b.id} has no ANSWER from ${t?.From}`);
 
@@ -477,6 +549,12 @@ export function prProblems(f: PrFacts, vet: Vet): string[] {
     const spikes = f.issue.posts.filter((p) => p.msg?.verb === "SPIKE" && (!st.plan || p.at <= st.plan.at));
     const label = [...spikes].reverse().map((p) => spikeWinner(p.msg!.body)).find((l) => l !== null) ?? null;
     if (spikes.length && label === null) out.push(`C2: no SPIKE on ${f.issue.key} names its **Winner:**`);
+    // The winning SPIKE pastes what it ran with the exit code, unless the change is documentation,
+    // which C2 exempts.
+    const winning = [...spikes].reverse().find((p) => p.msg!.stance === "supports" && spikeWinner(p.msg!.body) !== null);
+    if (winning && !f.files.every(isDoc) && !EXIT_CODE.test(winning.msg!.body)) {
+      out.push(`C2: the winning SPIKE ${winning.id} on ${f.issue.key} pastes no exit code beside its output`);
+    }
     if (label !== null && map && map.winner !== undefined && map.winner !== label) out.push(`C2: the map's winning candidate ${map.winner} is not the SPIKE's winner ${label}`);
     const author = t?.From ?? "";
     for (const dep of st.plan ? dependencies(st.plan.msg!.body) : []) {

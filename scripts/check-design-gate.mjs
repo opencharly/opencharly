@@ -238,6 +238,13 @@ printf 'design-check\\n' >> "$FAKE_DESIGN_LOG"
 exit "\${FAKE_DESIGN_EXIT:-0}"
 `;
 
+// hooks/pre-push's second leg, the org gate's contract, is a recorder too: it logs the remote URL and
+// the refs it is handed, and exits as FAKE_PRCHECK_EXIT says.
+const FAKE_PRCHECK = `#!/usr/bin/env bash
+{ printf 'pr-check-push %s\\n' "$2"; cat; } >> "$FAKE_PRCHECK_LOG"
+exit "\${FAKE_PRCHECK_EXIT:-0}"
+`;
+
 const GITLINK_SHA = "2222222222222222222222222222222222222222";
 
 function fire() {
@@ -263,23 +270,28 @@ function fire() {
     cpSync(inputsFile, join(repo, "scripts", "design-gate-inputs.sh"));
     writeFileSync(join(repo, "scripts", "design-check.sh"), FAKE_GATE);
     chmodSync(join(repo, "scripts", "design-check.sh"), 0o755);
+    writeFileSync(join(repo, "hooks", "pr-check-push"), FAKE_PRCHECK);
+    chmodSync(join(repo, "hooks", "pr-check-push"), 0o755);
     writeFileSync(join(scratch, "msg.txt"), "c\n");
     commit(scratch, repo, git);
     return { scratch, repo, git };
   };
 
   /** Run the shipped hook the way git runs it: by path, cwd = the repository. */
-  const runHook = (fixture, { refs = "", exit = 0 } = {}) => {
+  const runHook = (fixture, { refs = "", exit = 0, prcheckExit = 0 } = {}) => {
     const log = join(fixture.scratch, "design.log");
+    const prlog = join(fixture.scratch, "prcheck.log");
     rmSync(log, { force: true });
+    rmSync(prlog, { force: true });
     const r = spawnSync("bash", [join(fixture.repo, "hooks", "pre-push"), "origin", "https://example.invalid/x"], {
       cwd: fixture.repo,
       encoding: "utf8",
       input: refs,
-      env: { ...process.env, FAKE_DESIGN_LOG: log, FAKE_DESIGN_EXIT: String(exit) },
+      env: { ...process.env, FAKE_DESIGN_LOG: log, FAKE_DESIGN_EXIT: String(exit), FAKE_PRCHECK_LOG: prlog, FAKE_PRCHECK_EXIT: String(prcheckExit) },
     });
     const ran = existsSync(log) ? readFileSync(log, "utf8").split("\n").filter((l) => l.trim() !== "").length : 0;
-    return { code: r.status, out: `${r.stdout ?? ""}${r.stderr ?? ""}`, ran };
+    const prcheck = existsSync(prlog) ? readFileSync(prlog, "utf8") : "";
+    return { code: r.status, out: `${r.stdout ?? ""}${r.stderr ?? ""}`, ran, prcheck };
   };
 
   const stage = (fixture, path, content) => {
@@ -398,6 +410,23 @@ function fire() {
       fixture.git("reset", "-q", "--hard", "HEAD~1");
       const r = runHook(fixture, { refs: `refs/heads/feat/x ${published} refs/heads/feat/x ${"0".repeat(40)}\n` });
       expect(/NOT\b[\s\S]*the commit this push publishes/.test(r.out), "the refusal says the tree is not the pushed one");
+      rmSync(fixture.scratch, { recursive: true, force: true });
+    }
+
+    // The second leg: the org gate's contract runs on every push, handed the remote URL and the
+    // refs git published, and its refusal is the push's refusal.
+    {
+      const fixture = mkRepo((scratch, repo, git) => {
+        writeFileSync(join(scratch, "msg.txt"), "c\n");
+        git("commit", "-q", "-F", join(scratch, "msg.txt"));
+      });
+      const sha = stage(fixture, "notes/README.md", "notes\n");
+      const refs = `refs/heads/feat/x ${sha} refs/heads/feat/x ${"0".repeat(40)}\n`;
+      let r = runHook(fixture, { refs });
+      expect(r.code === 0 && r.prcheck.includes("pr-check-push https://example.invalid/x") && r.prcheck.includes(`refs/heads/feat/x ${sha}`),
+        `the contract leg is handed the remote URL and the pushed refs (exit ${r.code}: ${r.prcheck.trim()})`);
+      r = runHook(fixture, { refs, prcheckExit: 1 });
+      expect(r.code === 1 && /breaks the contract the/.test(r.out), `a refusing contract leg BLOCKS the push (exit ${r.code})`);
       rmSync(fixture.scratch, { recursive: true, force: true });
     }
 

@@ -15,6 +15,10 @@
 #     any other verb, never holds a push. It applies where the umbrella's GitHub
 #     toolset is present and the session is known; GitHub being unreachable never
 #     blocks a push.
+#   - would give a pull request a description the org gate refuses: `gh pr create` and
+#     `gh pr edit` with `--body-file F` run `node scripts/gh/cli.ts pr-check --draft F`, the
+#     same check the gate decides before its model, and a finding holds the command. A
+#     check that cannot be decided holds it too, as it fails the gate.
 #   Local `git commit --amend` is NOT gated — amending a branch is a normal
 #   authoring action, legal until the branch's first push. What IS gated is the
 #   FORCE-PUSH a later amend would need to deliver, forbidden on every branch
@@ -26,13 +30,13 @@
 
 INPUT=$(cat)
 case "$INPUT" in
-  *git*push*) ;;
+  *git*push*|*gh*pr*) ;;
   *) exit 0 ;;
 esac
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 python3 -B - "$INPUT" "$HERE" <<'PY'
-import json, os, re, subprocess, sys
+import json, os, re, shlex, subprocess, sys
 sys.path.insert(0, sys.argv[2])
 from gitcmd import (git_invocations, hooks_path_override, is_force_refspec,
                     mentions_subcommand, refspec_dst)
@@ -57,6 +61,81 @@ HOOKSPATH = "`git -c core.hooksPath=...` bypasses the project's git hooks — th
             "spelling of --no-verify; forbidden (project rulebook: never bypass hooks)."
 TOMAIN = "direct push to `main` is forbidden — `main` advances ONLY via an agent-validated " \
          "PR merge (project rulebook / git-workflow). Push a `feat/` branch and open a PR."
+
+def toolset():
+    """The umbrella root and its HOP command line, or ("", "") where the toolset is absent."""
+    root = os.environ.get("CLAUDE_PROJECT_DIR") or ""
+    if not root:
+        top = subprocess.run(["git", "rev-parse", "--show-toplevel"], capture_output=True, text=True)
+        root = top.stdout.strip() if top.returncode == 0 else ""
+    cli = os.path.join(root, "scripts", "gh", "cli.ts")
+    return (root, cli) if root and os.path.isfile(cli) else ("", "")
+
+
+UNJUDGED = "a pull request's description is given with --body-file, so the gate's pr-check judges it " \
+           "before it is given (git-workflow skill, the push step): write it to a file and pass --body-file."
+
+
+def pr_descriptions(command):
+    """Each `gh pr create` / `gh pr edit` of the command that gives a description: (body file, title).
+
+    A description given any other way — an inline --body, or a create with no --body-file — cannot be
+    judged before it is given, and holds the command."""
+    lexer = shlex.shlex(command, posix=True, punctuation_chars=";&|")
+    lexer.whitespace_split = True
+    tokens = list(lexer)
+    found, i = [], 0
+    while i < len(tokens):
+        if tokens[i] == "gh" and tokens[i + 1:i + 3] in (["pr", "create"], ["pr", "edit"]):
+            create = tokens[i + 2] == "create"
+            j, body, title = i + 3, None, None
+            while j < len(tokens) and tokens[j] not in (";", "&&", "||", "|", "&"):
+                t = tokens[j]
+                if t in ("--body", "-b") or t.startswith("--body="):
+                    block(UNJUDGED)
+                if t in ("--body-file", "-F") and j + 1 < len(tokens):
+                    body, j = tokens[j + 1], j + 1
+                elif t.startswith("--body-file="):
+                    body = t.split("=", 1)[1]
+                elif t in ("--title", "-t") and j + 1 < len(tokens):
+                    title, j = tokens[j + 1], j + 1
+                elif t.startswith("--title="):
+                    title = t.split("=", 1)[1]
+                j += 1
+            if body:
+                found.append((body, title))
+            elif create:
+                block(UNJUDGED)
+            i = j
+        else:
+            i += 1
+    return found
+
+
+try:
+    descriptions = pr_descriptions(cmd)
+except ValueError:
+    # The same rule as for a push: an untokenizable command that plausibly gives a pull request a
+    # description is held, never read as "no description".
+    if re.search(r"\bgh\b[^\n]*\bpr\b[^\n]*\b(create|edit)\b", cmd):
+        block("cannot parse this command — an unbalanced or unquoted quote — so the gate cannot judge "
+              "the description it gives. Balance the quotes and run gh pr create/edit as its own command.")
+    descriptions = []
+if descriptions:
+    root, cli = toolset()
+    if cli:
+        cwd = event.get("cwd") or os.getcwd()
+        for body, title in descriptions:
+            path = body if os.path.isabs(body) else os.path.join(cwd, body)
+            args = ["node", cli, "pr-check", "--draft", path, "--worktree", cwd] + (["--title", title] if title else [])
+            res = subprocess.run(args, capture_output=True, text=True, timeout=120)
+            if res.returncode == 1:
+                block("the description breaks the contract the org gate decides before its model — fix "
+                      "each finding, then run the command again (node scripts/gh/cli.ts pr-check --draft "
+                      + body + "):\n" + res.stdout.strip())
+            if res.returncode != 0:
+                block("pr-check could not decide the description (exit %d), as the gate could not: %s"
+                      % (res.returncode, (res.stderr or res.stdout).strip()))
 
 try:
     invocations = git_invocations(cmd, "push")
@@ -94,13 +173,9 @@ for globs, args in invocations:
 
 def unhandled():
     """The ASKs, BLOCKs and RELEASEs addressed to this session it has not answered, or "" when none, unknown or unreadable."""
-    root = os.environ.get("CLAUDE_PROJECT_DIR") or ""
-    if not root:
-        top = subprocess.run(["git", "rev-parse", "--show-toplevel"], capture_output=True, text=True)
-        root = top.stdout.strip() if top.returncode == 0 else ""
-    cli = os.path.join(root, "scripts", "gh", "cli.ts")
+    root, cli = toolset()
     session = event.get("session_id") or ""
-    if not root or not os.path.isfile(cli) or not (session or os.environ.get("COORD_AGENT")):
+    if not cli or not (session or os.environ.get("COORD_AGENT")):
         return ""
     args = ["node", cli, "due", "--json"] + (["--session", session] if session else [])
     try:

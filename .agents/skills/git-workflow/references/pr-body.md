@@ -34,10 +34,15 @@ claim is backed by output pasted in the description.
   links any `close`/`fix`/`resolve` form before a reference, so "the closed #N" makes the PR
   close #N, and close-out then owes it a `DONE`.
 - **A successor's body is re-derived**, never copied from the PR it supersedes.
-- The body is judged by a reader: you, before the push, against this list, and the
-  `pr-validator` after it — the sections, the trailer block's position, a rule with no answer,
-  a pasted head that is not the head, an asserted check with no command, and whether the
-  evidence is sufficient. No script judges it (GUIDANCE.md section 5).
+- `pr-check` decides the body's facts (step 12); whether what it says is true and whether its
+  evidence is sufficient is judged by a reader: you, before the push, against this list, and the
+  `pr-validator` after it — a rule with no answer, a pasted head that is not the head, an
+  asserted check with no command. No script judges prose (GUIDANCE.md, *Who judges a page*).
+- **A change to Markdown is read cold before the push.** Give the changed text to one fresh
+  reader with the situations its cold-read tasks name (`/charly-internals:guidance`, the cold
+  reader), and a separate grader; fix every failed item and give the failed tasks to a new
+  reader. The `- Cold read:` line under `## Verification` says what the readers found: the
+  tasks, pass or fail per item, and what the text changed in answer.
 
 ## The tier the commit earned
 
@@ -93,11 +98,21 @@ Each line is a class of BLOCK the validator returns and the author can see first
 
 12. **Run `pr-check`** on the body and the committed tree, and fix every finding it prints: it
     decides the facts above a script can decide — the sections and the lines a section must
-    carry (`- Gate:`, `- Changed path ran live:`, `- Change class:`, and `- Breaking change:`
-    under a `!` subject), HOP's notice before the trailer block, the plan conformance map and
-    its citations, the trailer block and its tier, a pasted `diff --stat`, the issue's path
-    and the SPIKE's winner, an unanswered `BLOCK`, a `PLAN`'s `Depends on:` lines — and the
-    gate reads the same command's result:
+    carry (`- Gate:`, `- Changed path ran live:`, `- Change class:`, `- Breaking change:` under
+    a `!` subject, and `- Cold read:` when the diff changes Markdown), HOP's notice before the
+    trailer block, the plan conformance map and its citations, the trailer block and its tier,
+    a pasted `diff --stat`, the issue's path, the SPIKE's winner and the exit code its output
+    pastes (a documentation-only diff is exempt), the three labels of each `## Filed issues`
+    entry, an unanswered `BLOCK`, a `PLAN`'s `Depends on:` lines, and on the pushed head the
+    keeper's sign-off for a guarded change. The gate runs the same command before its model,
+    and the tools run it for you: the git pre-push hook judges the commits you push against the
+    open pull request's description, and `gh pr create` / `gh pr edit` with `--body-file` judge
+    the new description before it is given. A finding refuses the push or the command. A
+    description given inline (`--body`) cannot be judged first, so it is refused: write it to a
+    file. The keeper's sign-off is the one fact these local checks never decide — it is given on
+    a head after the push, so a guarded change's new head is always pushed, and the gate refuses
+    it (C12) until the keeper's `ANSWER` names that head; a sign-off on an earlier head does not
+    count. Run it by hand to see the findings early:
 
     ```sh
     node scripts/gh/cli.ts pr-check --body-file <body.md> --repo <owner>/<repo> --issue <owner>/<repo>#<n> --worktree <worktree> --title "<subject>"   # before the first push

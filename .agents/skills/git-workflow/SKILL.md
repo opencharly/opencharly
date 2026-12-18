@@ -67,7 +67,8 @@ HOP's messages and the watcher are `/charly-internals:coordination`.
 3. **Take the base in if it moved**: `git fetch origin`, and if the branch is behind, merge
    `origin/main` now — before the gate and the body.
 4. **Run the change-class gate** on the committed tree (`/charly-check:check` selects it; in
-   the umbrella it is `./charly/bin/charly task verify`). Keep the output. Then give the
+   the umbrella it is `./charly/bin/charly task verify`). Keep the output. A change to Markdown
+   is also read by a cold reader now, before the push (`references/pr-body.md`). Then give the
    commit the tier the gate earned it — the one amend, and it changes the message only, so
    the tree the gate judged is the tree you push:
 

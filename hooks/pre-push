@@ -8,13 +8,16 @@
 # COMMAND TEXT (force-push, a direct push to main, untokenizable commands); this hook
 # runs on the actual push, from git.
 #
-# It runs ONE assertion: the umbrella's DESIGN gate (`bash scripts/design-check.sh`), the
+# It runs TWO assertions. The umbrella's DESIGN gate (`bash scripts/design-check.sh`), the
 # controls of design/checks.md A.1/A.2, for a push whose commits change one of the surfaces those
-# controls read. It runs here and not per commit because it takes minutes.
+# controls read; it runs here and not per commit because it takes minutes. And the org gate's
+# contract (`hooks/pr-check-push`): for a branch with an open pull request, the commits being
+# pushed are judged against its live description by the same `pr-check` the gate runs before its
+# model, so a push the gate would refuse is refused here.
 #
-# The PR body is not judged here. A body is prose: what it must carry is stated in the
-# git-workflow skill, and a reader who understands it judges it — the author before the
-# push, and the `charly/pr-validator` on the pull request (GUIDANCE.md, *Who judges a page*).
+# What a description says is judged by a reader — a cold reader before a guidance push, and the
+# `charly/pr-validator` on the pull request (GUIDANCE.md, *Who judges a page*). What it must carry
+# is decided by `pr-check`, here and in the gate alike.
 #
 # git hands this hook, on stdin, one line per ref the push publishes:
 #
@@ -205,6 +208,12 @@ cd "$ROOT" || exit 0
 resolve_published_refs
 
 if ! design_gate_leg; then
+  exit 1
+fi
+if ! printf '%s\n' "$PUSH_REFS" | "$ROOT/hooks/pr-check-push" "${1:-}" "${2:-}"; then
+  echo "pre-push: BLOCKED — the description of this branch's pull request breaks the contract the" >&2
+  echo "pre-push: org gate decides before its model (the findings above, by rule id). Fix the" >&2
+  echo "pre-push: commits or the description (gh pr edit --body-file), then push again." >&2
   exit 1
 fi
 exit 0

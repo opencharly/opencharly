@@ -21,6 +21,8 @@
  *   node scripts/gh/cli.ts watch   [--owned] [--agent A] [--events E] [--interval S] [--landmin M] [--timeout S] [--session S] [--no-arm-wake] [<item>…]
  *   node scripts/gh/cli.ts status  <item>…
  *   node scripts/gh/cli.ts pr-check <pr> [--body-file F] [--json]
+ *   node scripts/gh/cli.ts pr-check --push <remote-url>      (the git pre-push hooks: refs on stdin)
+ *   node scripts/gh/cli.ts pr-check --draft <body-file> [--worktree D] [--title T]   (gh pr create / edit)
  *                                  | --body-file F --repo O/R --issue O/R#N --worktree DIR --title SUBJECT [--base REF]
  *   node scripts/gh/cli.ts profile --from-doctor [--write] [--profile FILE]
  *   node scripts/gh/cli.ts session start | stop | end | scratch   [--agent A]   (the harness's session controls)
@@ -96,7 +98,7 @@
  *       6 lock (a peer would not yield) · 7 rate limit with no reset named within the hour · 8 the initial poll failed · 143 terminated
  */
 import { execFileSync } from "node:child_process";
-import { existsSync, lstatSync, readFileSync, readdirSync, realpathSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, lstatSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -188,7 +190,7 @@ import {
   type SearchResult,
 } from "./lib/owned.ts";
 import {
-  asFinding, cueVet, descriptionAuthor, gitlinkMove, implementedIssue, isDesignPath, localDiff, localProducerDocs, prProblems, remoteProducerDocs,
+  asFinding, cueVet, descriptionAuthor, filedKeys, gitlinkMove, guardedPath, implementedIssue, isDesignPath, localDiff, localProducerDocs, prProblems, remoteProducerDocs,
   type DiffFile, type PrFacts,
 } from "./lib/prcheck.ts";
 
@@ -898,9 +900,114 @@ async function fileAt(repo: string, path: string, ref: string): Promise<string> 
   return Buffer.from(f.content, f.encoding as BufferEncoding).toString("utf8");
 }
 
+/**
+ * pr-check --push <remote-url>: the same check, run by the git pre-push hooks over the refs git hands
+ * them on stdin. For each branch pushed to GitHub that has an open pull request, the worktree's
+ * committed diff is judged against the pull request's live description in the local mode — exactly
+ * what the gate decides before its model, so a push the gate would refuse is refused here. A branch
+ * with no pull request has nothing to judge yet: `gh pr create --body-file` is judged by the harness
+ * gate.
+ */
+/**
+ * The --push and --draft modes judge BEFORE the gate. A keeper's sign-off is given on a head after it
+ * is pushed (HOP.md rule 14), so these modes never decide it, whatever the environment holds: a new
+ * head can always be published for its approval, and the gate refuses it until it is signed (C12).
+ */
+function beforeTheGate(): void {
+  delete process.env.AI_REVIEW_MAINTAINER;
+}
+
+/** The `owner/repo` a GitHub remote URL names, or null. */
+function githubRepo(url: string): string | null {
+  const m = url.match(/github\.com[:/]([\w.-]+)\/([\w.-]+?)(?:\.git)?\/?$/);
+  return m ? `${m[1]}/${m[2]}` : null;
+}
+
+/** The open pull request whose head is `branch` on `repo`, or null. */
+async function openPullOf(repo: string, branch: string): Promise<{ number: number; title: string; body: string | null } | null> {
+  const owner = repo.split("/")[0];
+  const open = await ghJson<Array<{ number: number; title: string; body: string | null }>>(
+    `/repos/${repo}/pulls?state=open&head=${encodeURIComponent(`${owner}:${branch}`)}`,
+  );
+  return open[0] ?? null;
+}
+
+/**
+ * pr-check --draft <body-file> [--worktree D] [--title T]: a description about to be given to a pull
+ * request — by `gh pr edit` to the open one of the worktree's branch, or by `gh pr create` to the one it
+ * opens — judged before it is given, by the same rules the gate decides before its model.
+ */
+async function prCheckDraft(bodyFile: string, worktree: string, title: string | undefined, out: (s: string) => void, err: (s: string) => void): Promise<number> {
+  beforeTheGate();
+  const top = execFileSync("git", ["-C", worktree, "rev-parse", "--show-toplevel"], { encoding: "utf8" }).trim();
+  const url = execFileSync("git", ["-C", top, "remote", "get-url", "origin"], { encoding: "utf8" }).trim();
+  const repo = githubRepo(url);
+  if (!repo) {
+    out(`pr-check: ${url} is not a GitHub repository — nothing to judge`);
+    return EXIT.OK;
+  }
+  const branch = execFileSync("git", ["-C", top, "rev-parse", "--abbrev-ref", "HEAD"], { encoding: "utf8" }).trim();
+  const pr = await openPullOf(repo, branch);
+  if (pr) return await cmdPrCheck([`${repo}#${pr.number}`, "--body-file", bodyFile], out, err);
+  const issue = implementedIssue(readFileSync(bodyFile, "utf8"));
+  if (!issue) {
+    out("FINDING  L3: the description names no issue it implements");
+    return EXIT.FINDING;
+  }
+  if (!title) throw new UsageError("pr-check --draft: name the pull request's --title — gh pr create gives it");
+  return await cmdPrCheck(["--body-file", bodyFile, "--repo", repo, "--issue", issue, "--worktree", top, "--title", title], out, err);
+}
+
+async function prCheckPush(url: string, out: (s: string) => void, err: (s: string) => void): Promise<number> {
+  beforeTheGate();
+  const repo = githubRepo(url);
+  if (!repo) {
+    out(`pr-check: ${url || "the remote"} is not a GitHub repository — nothing to judge`);
+    return EXIT.OK;
+  }
+  const top = execFileSync("git", ["rev-parse", "--show-toplevel"], { encoding: "utf8" }).trim();
+  const headSha = execFileSync("git", ["-C", top, "rev-parse", "HEAD"], { encoding: "utf8" }).trim();
+  let rc: number = EXIT.OK;
+  for (const line of readFileSync(0, "utf8").split("\n")) {
+    const [, localSha, remoteRef] = line.trim().split(/\s+/);
+    if (!remoteRef?.startsWith("refs/heads/") || /^0+$/.test(localSha ?? "")) continue;
+    const branch = remoteRef.slice("refs/heads/".length);
+    const pr = await openPullOf(repo, branch);
+    if (!pr) {
+      out(`pr-check: ${branch} has no open pull request on ${repo} — nothing to judge before gh pr create`);
+      continue;
+    }
+    if (localSha !== headSha) {
+      err(`pr-check: the push sends ${localSha} for ${branch}, and the worktree's HEAD is ${headSha} — push the branch from the worktree that holds it, so the diff judged is the diff pushed`);
+      rc = EXIT.USAGE;
+      continue;
+    }
+    const body = pr.body ?? "";
+    const issue = implementedIssue(body);
+    if (!issue) {
+      out(`FINDING  L3: the description of ${repo}#${pr.number} names no issue it implements`);
+      rc = Math.max(rc, EXIT.FINDING);
+      continue;
+    }
+    const dir = mkdtempSync(join(process.env.TMPDIR || tmpdir(), "pr-check-push-"));
+    try {
+      const file = join(dir, "body.md");
+      writeFileSync(file, body);
+      out(`pr-check: ${repo}#${pr.number} — the pushed commits against its live description`);
+      const r = await cmdPrCheck(["--body-file", file, "--repo", repo, "--issue", issue, "--worktree", top, "--title", pr.title], out, err);
+      rc = Math.max(rc, r);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  }
+  return rc;
+}
+
 async function cmdPrCheck(argv: string[], out: (s: string) => void, err: (s: string) => void): Promise<number> {
-  const { flags, pos } = parseArgs(argv, ["json"]);
-  onlyFlags(flags, ["body-file", "repo", "issue", "worktree", "base", "json", "title"]);
+  const { flags, pos } = parseArgs(argv, ["json", "push"]);
+  onlyFlags(flags, ["body-file", "repo", "issue", "worktree", "base", "json", "title", "push", "draft"]);
+  if (flags.push === "1") return await prCheckPush(pos[0] ?? "", out, err);
+  if (flags.draft) return await prCheckDraft(flags.draft, flags.worktree ?? process.cwd(), flags.title, out, err);
   // Before the first push there is no pull request: the description, the repository, the issue
   // and the worktree whose committed diff it describes are named instead.
   const local = pos.length === 0;
@@ -969,7 +1076,32 @@ async function cmdPrCheck(argv: string[], out: (s: string) => void, err: (s: str
   const lines: PrFacts["lines"] = exported("profile.descriptionLines");
   const footer: string = exported("prFooter");
   const breaking: PrFacts["breaking"] = exported("breakingChange");
+  // The keeper's sign-off (C12) is decided where the keeper set is configured: the gate passes the org
+  // variable AI_REVIEW_MAINTAINER, and an opened pull request has a head to sign. An author's run before
+  // the keeper has signed is not refused for it; it is told the sign-off is due.
+  const guarded = files.some((f) => guardedPath(repo, f.filename));
+  const keeperVar = process.env.AI_REVIEW_MAINTAINER;
+  const keepers = it && keeperVar !== undefined ? keeperVar.split(/[\s,]+/).filter(Boolean) : null;
+  if (guarded && keepers === null) {
+    err(`pr-check: this change is guarded — it lands only with the keeper's ANSWER naming its head; the gate decides that (C12) once the head is pushed`);
+  }
+  // Each filed issue, with its labels: a missing issue is a finding, any other failed read fails the check.
+  const filed: PrFacts["filed"] = [];
+  for (const key of filedKeys(bodyText)) {
+    const k = parseItem(key)!;
+    try {
+      const got = await ghJson<{ labels: Array<{ name: string }> }>(`/repos/${k.owner}/${k.repo}/issues/${k.num}`);
+      filed.push({ key, labels: got.labels.map((l) => l.name) });
+    } catch (e) {
+      if (e instanceof GhError && e.status === 404) filed.push({ key, labels: null });
+      else throw e;
+    }
+  }
   const facts: PrFacts = {
+    repo,
+    head,
+    filed,
+    keepers,
     body: bodyText,
     files,
     design,
