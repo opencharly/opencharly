@@ -1327,9 +1327,9 @@ _role: [#Word]: #RoleRow
 _role: {kind: {}, verb: {}, subcommand: {}, type: {}, api: {}, host: {core: true}} @vocab(core)
 _roleWord: [for w, _ in _role {w}]
 _pluginRoleWord: [for w, r in _role if !r.core {w}]
-// D-ROLE-6: a registry key is `<role>:<word>[:<parent>]`; a key word is its part after the role.
-#KeyWord: =~"^[a-z][a-z0-9_]*(:[a-z][a-z0-9_]*)?$" @owner(core)
-#Key:     =~"^(\(strings.Join(_roleWord, "|"))):[a-z][a-z0-9_]*(:[a-z][a-z0-9_]*)?$" @owner(core)
+// D-ROLE-6: a registry key is `<role>:<word>`; a key word is its part after the role.
+#KeyWord: =~"^[a-z][a-z0-9_]*$" @owner(core)
+#Key:     =~"^(\(strings.Join(_roleWord, "|"))):[a-z][a-z0-9_]*$" @owner(core)
 #CallId: =~"^[0-9a-f]{32}$" @owner(core)
 
 // ── the audit record (§20.1): one append-only record per mutation and per authority decision ──

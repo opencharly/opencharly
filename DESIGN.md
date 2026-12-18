@@ -298,8 +298,7 @@ Every method, the role that serves it, its input and output, and whether it stre
 | `api` | an api name | `call` (the api's messages are a tag table in the owning module, tagged by the api's own method keys) |
 | `host` | core, under the one key `host:core` | `exec`, `get`, `put`, `project`, `report`, `commit`, `audit`, `closure`, `step` (§4.6) |
 
-Registry keys are `<role>:<word>[:<parent>]`; `<parent>` appears only for a command nested under
-another plugin's subcommand. A schema is never a method: it is read from the CUE module. The table
+Registry keys are `<role>:<word>`. A schema is never a method: it is read from the CUE module. The table
 is the one interface: core calls a plugin, a plugin calls core and a plugin calls another plugin
 with the same `#Request` and `#Reply`, and a new method is one new row.
 
@@ -310,7 +309,7 @@ with the same `#Request` and `#Reply`, and a new method is one new row.
 | D-ROLE-3 | A verb is something an author writes in a step. A plugin reaches core and every other plugin only by sending core a `#Request` for one key and one method of the method table: core answers a `host` row and relays every other request to the key's owner. | core |
 | D-ROLE-4 | A registry key has exactly one owner within a resolution scope — the project's, or one plugin's own (D-PLUG-8); a duplicate is a load error naming both. | core |
 | D-ROLE-5 | A verb performs exactly one observation per `check` call, including the comparisons inside its own input (applied with the sdk matchers). Core applies the step's modifiers (D-VERB-3) and its step-level `stdout`, `stderr` and `exit_status` matchers, once, for every verb. | core |
-| D-ROLE-6 | A registry key is `<role>:<word>[:<parent>]` whose role is a row of `_role`. | core |
+| D-ROLE-6 | A registry key is `<role>:<word>` whose role is a row of `_role`. | core |
 | D-ROLE-7 | Core permits a request a plugin sends by its key's role: a `host` row as §4.6 states; an `api` key when the caller's plugin candy lists the api under `need:` or `use:` (D-CAP-5); a `kind` method of a node in the call's project, which core's stage driver runs — it builds the node input, keeps the stage order and the deployment lock (§14.3, D-DEP-4) and calls the kind's owner. Every other request is answered `denied`. | core |
 
 ### 4.3 Process model and transport
