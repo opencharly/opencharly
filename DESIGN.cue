@@ -1632,7 +1632,7 @@ _hostMethodWord: _roleMethod.host @owner(core)
 #StateRecord:      {name!: #Name, value!: _store.state.value} @owner(core) // the value a `put` to the state store writes
 #AuditInput: {event!: #AuditEvent} @owner(audit)
 // D-HW-4: the lease table core holds, read and released through one host method. `status` returns the table
-// and the claimants whose owner is gone; `reconcile` settles every lease whose owner is gone, restoring only a holder the lease provably stopped and reporting each it cannot settle; `release`
+// and the claimants whose owner is gone; `reconcile` settles every lease whose owner is gone, restoring only a holder the lease provably stopped and whose restore policy does not wait for a known successful outcome, and reporting every other holder and each lease it cannot settle; `release`
 // releases the one claimant it names and is the only key that holds one. The request carries no resource, token or holder: core derives them.
 #LeaseStatus:    {status!: {}} @owner(core)
 #LeaseReconcile: {reconcile!: {}} @owner(core)
