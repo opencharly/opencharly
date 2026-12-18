@@ -436,7 +436,7 @@ export function mixedDesignProblems(files: DiffFile[]): string[] {
  * validator's own repositories.
  */
 export function guardedPath(repo: string, path: string): boolean {
-  if (repo === "opencharly/action-review" || repo === "opencharly/plugin-review") return true;
+  if (repo === "opencharly/action-review" || repo === "opencharly/plugin-review" || repo === "opencharly/plugin-hop") return true;
   if (/^[^/]+\.(md|cue)$/.test(path)) return true;
   if (repo === "opencharly/opencharly" && (isDesignPath(path) || /^(hooks|\.claude\/hooks|scripts\/gh)\//.test(path))) return true;
   if (repo === "opencharly/.github" && /^(labels\/taxonomy\.json|\.github\/workflows\/(pr-validator|org-wide-pr-validator-required)\.yml)$/.test(path)) return true;
