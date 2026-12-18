@@ -238,7 +238,7 @@ violation: [
 	for x in _check if !x.namespaced && x.found && x.kind != "" && !list.Contains(x.want, x.kind) {
 		{rule: "D-VAL-2", node: x.node, message: "\(x.field): \(x.ref) is a \(x.kind), want \(strings.Join(x.want, " or "))"}
 	},
-	// D-VAL-19: a source a box, pod or vm starts from names an `os`
+	// D-VAL-19: a source a box, pod, vm or agent starts from names an `os`
 	for x in _check if !x.namespaced && x.found && x.kind == "source" && (x.field == "from" || x.field == "pod.from" || x.field == "vm.from" || x.field == "agent.from") if !strings.Contains(x.ref, ".")
 	for k, b in _node[x.ref] if k == "source" if b.os == _|_ {
 		{rule: "D-VAL-19", node: x.node, message: "\(x.field): starts from source \(x.ref), which names no `os`"}
