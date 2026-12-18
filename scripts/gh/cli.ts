@@ -232,7 +232,7 @@ export function parseArgs(argv: string[], booleans: string[] = []): { flags: Rec
   return { flags, pos };
 }
 
-function onlyFlags(flags: Record<string, string>, allowed: string[]): void {
+function onlyFlags(flags: Record<string, string>, allowed: readonly string[]): void {
   for (const k of Object.keys(flags)) if (!allowed.includes(k)) throw new UsageError(`unknown flag --${k}`);
 }
 
@@ -257,6 +257,28 @@ const nowEpoch = () => Math.floor(Date.now() / 1000);
 // --- identity -------------------------------------------------------------------------------
 
 const IDENTITY_FLAGS = ["agent", "model", "confidence", "parent", "harness", "session", "no-model"];
+
+/**
+ * Each command's accepted flags: the ONE list `onlyFlags` refuses others against, and the one a
+ * guidance check reads to decide that a `cli.ts <command> --<flag>` a text names exists
+ * (scripts/check-guidance-facts.mjs).
+ */
+export const COMMAND_FLAGS: Record<string, readonly string[]> = {
+  "comment": [...IDENTITY_FLAGS, "body", "body-file", "dry-run", "to", "head"],
+  "issue": [...IDENTITY_FLAGS, "repo", "title", "category", "type", "basis", "requires", "dry-run", "problem", "observed", "expected", "steps", "inputs", "impact", "rca-file", "spike-file", "remedies"],
+  "header": [...IDENTITY_FLAGS, "apply"],
+  "build": [...IDENTITY_FLAGS, "from", "to", "head", "body-file"],
+  "slug": [],
+  "parse": ["file", "as", "on"],
+  "due": ["agent", "session", "org", "days", "check", "json"],
+  "worklist": ["label", "repo", "org", "json", "capable", "profile", "capability"],
+  "profile": ["from-doctor", "write", "profile"],
+  "watch": ["events", "interval", "landmin", "timeout", "session", "workflow", "check", "no-arm-wake", "owned", "agent", "org"],
+  "pr-check": ["body-file", "repo", "issue", "worktree", "base", "json", "title", "push", "draft", "pr", "head"],
+  "status": ["workflow", "check"],
+  "session": ["agent", "model", "parent", "session", "org", "over"],
+  "grid": ["wave", "since", "until", "parallel", "json"],
+};
 
 /**
  * The slug this CHECKOUT pins for every session rooted in it — `.claude/settings.local.json` or
@@ -414,7 +436,7 @@ function noteTruncated(what: string, r: SearchResult, err: (s: string) => void):
 
 async function cmdComment(argv: string[], out: (s: string) => void): Promise<number> {
   const { flags, pos } = parseArgs(argv, ["dry-run", "no-model"]);
-  onlyFlags(flags, [...IDENTITY_FLAGS, "body", "body-file", "dry-run", "to", "head"]);
+  onlyFlags(flags, COMMAND_FLAGS["comment"]);
   if (pos.length < 2) throw new UsageError("comment takes <VERB> <item> [argument]");
   const verb = pos[0].toUpperCase();
   if (!isVerb(verb)) throw new UsageError(`invalid verb '${pos[0]}' — one of: ${VERBS.join(", ")} (HOP.md section 3)`);
@@ -496,10 +518,7 @@ export function issueDescription(flags: Record<string, string>, id: Identity): s
 
 async function cmdIssue(argv: string[], out: (s: string) => void): Promise<number> {
   const { flags, pos } = parseArgs(argv, ["dry-run"]);
-  onlyFlags(flags, [
-    ...IDENTITY_FLAGS, "repo", "title", "category", "type", "basis", "requires", "dry-run",
-    "problem", "observed", "expected", "steps", "inputs", "impact", "rca-file", "spike-file", "remedies",
-  ]);
+  onlyFlags(flags, COMMAND_FLAGS["issue"]);
   if (pos.length) throw new UsageError(`issue takes no positional argument (got '${pos[0]}')`);
   if (!/^[^/\s]+\/[^/\s]+$/.test(flags.repo ?? "")) throw new UsageError("--repo must be owner/repo");
   if (!(flags.title ?? "").trim()) throw new UsageError("--title is required");
@@ -592,7 +611,7 @@ export function applyTrailers(file: string, env: Record<string, string | undefin
 
 function cmdHeader(argv: string[], out: (s: string) => void, err: (s: string) => void): number {
   const { flags, pos } = parseArgs(argv);
-  onlyFlags(flags, [...IDENTITY_FLAGS, "apply"]);
+  onlyFlags(flags, COMMAND_FLAGS["header"]);
   if (pos.length) throw new UsageError(`header takes no positional argument (got '${pos[0]}')`);
   if (flags.apply) {
     const problems = applyTrailers(flags.apply, process.env, flags);
@@ -617,7 +636,7 @@ function requiredFor(flags: Record<string, string>): readonly Field[] {
  */
 function cmdBuild(argv: string[], out: (s: string) => void): number {
   const { flags, pos } = parseArgs(argv, ["no-model"]);
-  onlyFlags(flags, [...IDENTITY_FLAGS, "from", "to", "head", "body-file"]);
+  onlyFlags(flags, COMMAND_FLAGS["build"]);
   if (pos.length < 1) throw new UsageError("build takes <VERB> [argument]");
   const verb = pos[0].toUpperCase();
   if (!isVerb(verb)) throw new UsageError(`invalid verb '${pos[0]}' — one of: ${VERBS.join(", ")} (HOP.md section 2)`);
@@ -638,7 +657,7 @@ function cmdBuild(argv: string[], out: (s: string) => void): number {
 /** `slug` prints an account name written as a slug (HOP.md section 12), or exits 1 when none can be. */
 function cmdSlug(argv: string[], out: (s: string) => void): number {
   const { flags, pos } = parseArgs(argv);
-  onlyFlags(flags, []);
+  onlyFlags(flags, COMMAND_FLAGS["slug"]);
   if (pos.length !== 1) throw new UsageError("slug takes <account>");
   const slug = accountSlug(pos[0]);
   if (!isSlug(slug)) return EXIT.FINDING;
@@ -652,7 +671,7 @@ function cmdSlug(argv: string[], out: (s: string) => void): number {
  */
 function cmdParse(argv: string[], out: (s: string) => void): number {
   const { flags, pos } = parseArgs(argv);
-  onlyFlags(flags, ["file", "as", "on"]);
+  onlyFlags(flags, COMMAND_FLAGS["parse"]);
   if (pos.length) throw new UsageError(`parse takes no positional argument (got '${pos[0]}')`);
   if (flags.as && flags.as !== "comment" && flags.as !== "description") throw new UsageError("--as is comment or description");
   if (flags.on && flags.on !== "issue" && flags.on !== "pr") throw new UsageError("--on is issue or pr");
@@ -682,7 +701,7 @@ async function readDue(flags: Record<string, string>, me: Me, err: (s: string) =
 
 async function cmdDue(argv: string[], out: (s: string) => void, err: (s: string) => void): Promise<number> {
   const { flags, pos } = parseArgs(argv, ["check", "json"]);
-  onlyFlags(flags, ["agent", "session", "org", "days", "check", "json"]);
+  onlyFlags(flags, COMMAND_FLAGS["due"]);
   if (pos.length) throw new UsageError(`due takes no positional argument (got '${pos[0]}')`);
   const me = requireMe(flags);
   const { now, owned, dues } = await readDue(flags, me, err);
@@ -723,7 +742,7 @@ async function refuseUnknownLabels(org: string, labels: string[]): Promise<void>
 
 async function cmdWorklist(argv: string[], out: (s: string) => void, err: (s: string) => void): Promise<number> {
   const { flags, pos } = parseArgs(argv, ["json", "capable"]);
-  onlyFlags(flags, ["label", "repo", "org", "json", "capable", "profile", "capability"]);
+  onlyFlags(flags, COMMAND_FLAGS["worklist"]);
   const labels = (flags.label ?? "").split(",").map((l) => l.trim()).filter(Boolean);
   if (pos.length) throw new UsageError(`worklist takes no positional argument (got '${pos[0]}')`);
   if (labels.length === 0) throw new UsageError("worklist needs at least one --label — a work order is a label combination");
@@ -769,7 +788,7 @@ async function cmdWorklist(argv: string[], out: (s: string) => void, err: (s: st
 
 async function cmdProfile(argv: string[], out: (s: string) => void): Promise<number> {
   const { flags, pos } = parseArgs(argv, ["from-doctor", "write"]);
-  onlyFlags(flags, ["from-doctor", "write", "profile"]);
+  onlyFlags(flags, COMMAND_FLAGS["profile"]);
   if (pos.length) throw new UsageError(`profile takes no positional argument (got '${pos[0]}')`);
   if (flags["from-doctor"] !== "1") throw new UsageError("profile needs --from-doctor — the host facts come from `charly doctor --json`");
   const capabilities = factsToCapabilities(await runCharlyDoctor(resolveCharlyBinary()));
@@ -786,7 +805,7 @@ async function cmdProfile(argv: string[], out: (s: string) => void): Promise<num
 
 async function cmdWatch(argv: string[], out: (s: string) => void, err: (s: string) => void): Promise<number> {
   const { flags, pos } = parseArgs(argv, ["no-arm-wake", "owned"]);
-  onlyFlags(flags, ["events", "interval", "landmin", "timeout", "session", "workflow", "check", "no-arm-wake", "owned", "agent", "org"]);
+  onlyFlags(flags, COMMAND_FLAGS["watch"]);
   const explicit = pos.length || flags.owned !== "1" ? items(pos) : [];
   const me = meFrom(flags);
   let its = explicit;
@@ -1058,7 +1077,7 @@ async function prCheckPush(url: string, out: (s: string) => void, err: (s: strin
 
 async function cmdPrCheck(argv: string[], out: (s: string) => void, err: (s: string) => void): Promise<number> {
   const { flags, pos } = parseArgs(argv, ["json", "push"]);
-  onlyFlags(flags, ["body-file", "repo", "issue", "worktree", "base", "json", "title", "push", "draft", "pr", "head"]);
+  onlyFlags(flags, COMMAND_FLAGS["pr-check"]);
   if (flags.push === "1") return await prCheckPush(pos[0] ?? "", out, err);
   if (flags.draft) {
     return await prCheckDraft(flags.draft, flags.worktree ?? process.cwd(), { title: flags.title, repo: flags.repo, pr: flags.pr, head: flags.head }, out, err);
@@ -1196,7 +1215,7 @@ async function cmdPrCheck(argv: string[], out: (s: string) => void, err: (s: str
 
 async function cmdStatus(argv: string[], out: (s: string) => void): Promise<number> {
   const { flags, pos } = parseArgs(argv);
-  onlyFlags(flags, ["workflow", "check"]);
+  onlyFlags(flags, COMMAND_FLAGS["status"]);
   const its = items(pos);
   const { snaps } = await batchSnapshot(its, { workflow: flags.workflow ?? DEFAULT_WORKFLOW, check: flags.check ?? DEFAULT_CHECK });
   for (const it of its) {
@@ -1286,7 +1305,7 @@ const STOPS = new Set(["ask", "release", "block", "done", "close", "branch", "cl
 async function cmdSession(argv: string[], out: (s: string) => void, err: (s: string) => void): Promise<number> {
   const [action, ...rest] = argv;
   const { flags, pos } = parseArgs(rest);
-  onlyFlags(flags, ["agent", "model", "parent", "session", "org", "over"]);
+  onlyFlags(flags, COMMAND_FLAGS["session"]);
   if (pos.length || !["start", "stop", "end", "scratch"].includes(action)) throw new UsageError("session takes start | stop | end | scratch");
   const hook = readStdinJson();
   if (!flags.session && typeof hook.session_id === "string") flags.session = hook.session_id;
@@ -1355,7 +1374,7 @@ async function cmdSession(argv: string[], out: (s: string) => void, err: (s: str
 /** `grid [--wave YYYY-Www | --since D --until D] [--parallel N] [--json]` — DGM.md §5. */
 async function cmdGrid(argv: string[], out: (s: string) => void): Promise<number> {
   const { flags, pos } = parseArgs(argv, ["json"]);
-  onlyFlags(flags, ["wave", "since", "until", "parallel", "json"]);
+  onlyFlags(flags, COMMAND_FLAGS["grid"]);
   if (pos.length) throw new UsageError(`grid takes no positional argument (got '${pos[0]}')`);
   let since: string;
   let until: string;
