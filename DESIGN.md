@@ -385,7 +385,7 @@ is closed: adding a method amends this document.
 | `report` | events, progress, diagnostics | always |
 | `commit` | commits a deployment's state atomically — the transaction a `put` cannot be | the caller's plugin owns that deployment's kind |
 | `audit` | appends one audit record (D-AUDIT) | always |
-| `lease` | the lease table core holds (`#LeaseOutput`, D-HW-4): `status` returns every lease and the claimants whose owner is gone, `reconcile` restores the holders of every departed claimant, `release` releases one named claimant's lease and is the one action that names a claimant (`#LeaseInput`) | the call is the `charly preempt` dispatch; a request from any other call is answered `denied` (D-ROLE-7) |
+| `lease` | the lease table core holds (`#LeaseOutput`, D-HW-4); the request is one key of `#LeaseInput`: `status` returns every lease and the claimants whose owner is gone, `reconcile` restores the holders of every departed claimant, `release` releases the one claimant it names and is the only key that holds a claimant | the call is the `charly preempt` dispatch; a request from any other call is answered `denied` (D-ROLE-7) |
 
 Every store `get` and `put` reach is one row of the store table (`_store`, S11): the key that names
 an entry, the value it holds, whether its key is the digest of its value, and whether a plugin

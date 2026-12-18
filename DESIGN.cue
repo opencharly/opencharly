@@ -1633,10 +1633,12 @@ _hostMethodWord: _roleMethod.host @owner(core)
 #AuditInput: {event!: #AuditEvent} @owner(audit)
 // D-HW-4: the lease table core holds, read and released through one host method. `status` returns the table
 // and the claimants whose owner is gone; `reconcile` restores the holders of every departed claimant; `release`
-// releases one named claimant's lease and is the one action that names a claimant. The request carries no resource, token or holder: core derives them.
-_leaseAction: {status: {}, reconcile: {}, release: {}} @vocab(core)
-_leaseActionWord: [for w, _ in _leaseAction {w}]
-#LeaseInput:  {action!: or(_leaseActionWord), claimant?: #Name, if action == "release" {claimant!: #Name}} @owner(core)
+// releases the one claimant it names and is the only key that holds one. The request carries no resource, token or holder: core derives them.
+#LeaseStatus:    {status!: {}} @owner(core)
+#LeaseReconcile: {reconcile!: {}} @owner(core)
+#LeaseRelease:   {release!: {claimant!: #Name}} @owner(core)
+#LeaseInputAlt:  {status: #LeaseStatus, reconcile: #LeaseReconcile, release: #LeaseRelease} @owner(core)
+#LeaseInput:  or([for _, a in #LeaseInputAlt {a}])
 #LeaseOutput: {lease: [...#LeaseRecord], stranded: [...#Name]} @owner(core)
 #LeaseRecord: {claimant!: #Name, resource!: [...#Name], exclusive!: bool, transient!: bool, holder: [...#Ref], created!: #Timestamp} @owner(core)
 
