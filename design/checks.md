@@ -624,8 +624,8 @@ method words, role and stream flag of every row, each row's input and output nam
 word set are equal in `DESIGN.cue` and the contract's `#MethodTable`/`_role`; and every `#Name` a
 row names as its input or output is declared by the pinned schema, or
 `design/method-shape-baseline.tsv` carries it with its tracker issue. A method row `DESIGN.cue`
-has and the contract does not yet declare is admitted the same way — the baseline carries the
-method word with its tracker issue — because DESIGN lands first and the contract follows it (C3).
+has and the contract does not yet declare is admitted the same way — the baseline carries a
+`method:<word>` row with its tracker issue — because DESIGN lands first and the contract follows it (C3).
 A new undeclared name or method fails, and a baseline row the schema or the contract declares, or
 one `DESIGN.cue` does not declare, fails, so the baseline only shrinks as the spec issues land. `--self-test` mutates the shipped table and the baseline and proves each arm fails.
 
