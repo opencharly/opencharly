@@ -234,7 +234,7 @@ rerun the gate, or ask the keeper when the list above allows it.
   - the umbrella's `hooks/`, `.claude/hooks/` and `scripts/gh/`;
   - in `opencharly/.github`, the label taxonomy and the review workflows (`pr-validator.yml`,
     `org-wide-pr-validator-required.yml`);
-  - every file of `action-review` and `plugin-review`.
+  - every file of `action-review`, `plugin-review` and `plugin-hop`.
 
   `pr-check` decides this list. *Detail:* `/charly-internals:git-workflow`.
 
