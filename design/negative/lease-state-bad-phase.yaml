@@ -1,0 +1,8 @@
+# rule: D-HW-12
+# expect: phase: 4 errors in empty disjunction
+# def: #LeaseState
+claimant: check-web
+resource: [gpu0]
+mode: exclusive
+owner: {process: 4242, started: "12345", boot: "boot-1"}
+phase: freezing
