@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
-# install-hooks.sh — install this clone's git hooks: the umbrella's own gates, and HOP's
-# commit-msg hook for every module store, so every subrepo session worktree carries it.
+# install-hooks.sh — install this clone's git hooks: the umbrella's own gates, and for every module
+# store HOP's commit-msg hook and the org gate's contract before a push, so every subrepo session
+# worktree carries them.
 #
-#   umbrella      core.hooksPath hooks       pre-commit, pre-push, commit-msg
-#   module store  core.hooksPath <clone>/hooks/hop   commit-msg alone (HOP.md section 9)
+#   umbrella      core.hooksPath hooks              pre-commit, pre-push, commit-msg
+#   module store  core.hooksPath <clone>/hooks/hop  commit-msg (HOP.md section 9) and pre-push (pr-check)
 #
 # Setting `core.hooksPath` in a repository's own config is configuration, not the per-command
 # `git -c core.hooksPath=…` bypass `.claude/hooks/gitcmd.py` refuses (AGENTS.md C12). The store
@@ -26,4 +27,4 @@ if [ -d "$common/modules" ]; then
     n=$((n + 1))
   done < <(find "$common/modules" -name HEAD -type f -not -path '*/refs/*' -not -path '*/logs/*' -print0)
 fi
-echo "core.hooksPath = $clone/hooks/hop on $n module store(s) — commit-msg is live in every subrepo worktree"
+echo "core.hooksPath = $clone/hooks/hop on $n module store(s) — commit-msg and pre-push are live in every subrepo worktree"

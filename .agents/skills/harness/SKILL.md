@@ -28,9 +28,12 @@ tool or a gate is missing; and before you touch any harness configuration or hoo
    is derived (`node scripts/sync-skill-bindings.mjs`), never hand-kept.
 5. **A skill that does not load is a silent capability loss.** Only a fresh session's own
    answer proves the corpus loads; a settings file or a plugin listing does not.
-6. **Hooks guard deterministic mechanics only**: hook bypass, force-push, a direct push to
-   `main`, an untokenizable command, the session controls. Policy, attribution and proof are
-   judged by agents and the validator, never by a hook's pattern.
+6. **Hooks enforce what a script decides**: hook bypass, force-push, a direct push to `main`,
+   an untokenizable command, the session controls, an unanswered message before a push, the
+   commit gate's code rules and lint, and the org gate's `pr-check` before a push and on
+   `gh pr create` / `gh pr edit --body-file`. What a reader must judge — whether prose is true,
+   whether a proof proves — is judged by a cold reader, by agents and by the validator, never by
+   a hook's word pattern.
 7. **A refusal by a hook, a permission layer or a classifier is a blocking finding.** Never
    reshape the command, wrap it in a script or retry it another way (a gate that could not
    READ the command — a parse failure — is different: write the command plainly) — and never let it shrink

@@ -628,6 +628,43 @@ isolate_identity()
 expect("push: a harness-exported COORD_AGENT does not reach the cases (isolate_identity drops it)",
        push_with_due(0, session="", pop_identity=False)[0], "ALLOW")
 
+# A description given by gh pr create / edit --body-file is judged by the gate's pr-check (--draft)
+# before it is given: a finding holds the command, an undecidable check holds it, and a tree without
+# the toolset is not judged.
+def pr_command(command, rc, out="", toolset=True):
+    root = tempfile.mkdtemp(prefix="gate-pr-")
+    if toolset:
+        os.makedirs(os.path.join(root, "scripts", "gh"))
+        open(os.path.join(root, "scripts", "gh", "cli.ts"), "w").close()
+    bindir = os.path.join(root, "bin")
+    os.makedirs(bindir)
+    calls = os.path.join(root, "calls")
+    stub = os.path.join(bindir, "node")
+    with open(stub, "w") as f:
+        f.write("#!/bin/sh\necho \"$@\" >> '%s'\necho '%s'\nexit %d\n" % (calls, out, rc))
+    os.chmod(stub, 0o755)
+    env = dict(os.environ, CLAUDE_PROJECT_DIR=root, PATH=bindir + os.pathsep + os.environ["PATH"])
+    event = {"tool_input": {"command": command}, "cwd": root}
+    res = subprocess.run([PUSH_GATE], input=json.dumps(event), capture_output=True, text=True, env=env)
+    called = open(calls).read() if os.path.exists(calls) else ""
+    shutil.rmtree(root)
+    return ("BLOCK" if res.returncode == 2 else "ALLOW"), res.stderr, called
+
+
+verdict, stderr, called = pr_command('gh pr create --repo acme/widget --title "feat: x" --body-file body.md', 1, "FINDING  L1: no ## Changes section")
+expect("pr: a description with a finding holds gh pr create", verdict, "BLOCK")
+expect("pr: the hold names the finding by its rule id", "L1: no ## Changes section" in stderr, True)
+expect("pr: the draft is judged with its title", "--draft" in called and "--title feat: x" in called and called.rstrip().split()[3].endswith("body.md"), True)
+expect("pr: a description that keeps the contract allows gh pr edit", pr_command("gh pr edit 12 --body-file /tmp/b.md", 0, "pr-check: OK")[0], "ALLOW")
+expect("pr: an undecidable check holds the command", pr_command("gh pr edit --body-file b.md", 5)[0], "BLOCK")
+expect("pr: a tree without the toolset is not judged", pr_command("gh pr create --body-file b.md", 1, toolset=False)[0], "ALLOW")
+expect("pr: gh pr view is not judged", pr_command("gh pr view 12 --json body", 1)[0], "ALLOW")
+verdict, stderr, _ = pr_command('gh pr create --title t --body "x"', 0)
+expect("pr: an inline --body cannot be judged first, and holds the command", verdict, "BLOCK")
+expect("pr: the hold says to give it with --body-file", "--body-file" in stderr, True)
+expect("pr: gh pr create with no body file holds the command", pr_command("gh pr create --title t --fill", 0)[0], "BLOCK")
+expect("pr: gh pr edit that gives no description is not judged", pr_command("gh pr edit 12 --add-label x", 1)[0], "ALLOW")
+
 print("\n%d case(s), %d failure(s)" % (ran, len(failures)))
 for failure in failures:
     print("  FAILED:", failure)
