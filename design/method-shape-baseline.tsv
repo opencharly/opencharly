@@ -28,3 +28,6 @@
 #StatusOutput	spec#721
 #TransitionInput	spec#721
 #ValidateOutput	spec#721
+#ClosureInput	spec#773
+#ClosureOutput	spec#773
+method:closure	spec#773
