@@ -121,7 +121,7 @@ def judge(design_text, contract_text, declared_text, baseline_path):
             findings.append("method %r is in DESIGN.cue _method and absent from the contract's #MethodTable (add the contract row, or add a baseline row `method:%s` with its tracker issue)" % (name, name))
     for key in sorted(k for k in baseline if k.startswith("method:")):
         if key[len("method:"):] not in absent:
-            findings.append("baseline row %s: the contract's #MethodTable carries the method now, or DESIGN.cue no longer has it — remove the row" % key)
+            findings.append("baseline row %s: the contract's #MethodTable carries the method, or DESIGN.cue does not have it — remove the row" % key)
     for name in sorted(set(c_methods) - set(d_methods)):
         findings.append("method %r is in the contract's #MethodTable and absent from DESIGN.cue _method" % name)
     for name in sorted(set(d_methods) & set(c_methods)):
