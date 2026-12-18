@@ -721,6 +721,10 @@ _, _, called = pr_command("gh pr edit 5 --repo acme/w --body-file /abs/b\\\n--ti
 expect("pr: a line continuation is deleted as bash deletes it, so the body file is the joined word", "--draft /abs/b--title=t " in called and "--title t" not in called, True)
 _, _, called = pr_command("gh pr edit 5 --repo acme/w --body-file '/abs/b\\\n--x'", 0)
 expect("pr: a backslash-newline inside single quotes is literal", "--draft /abs/b\\\n--x " in called, True)
+expect("pr: gh pr view then gh issue edit is not held", pr_command("gh pr view 5 && gh issue edit 6 --add-label x", 0)[0:3:2], ("ALLOW", ""))
+expect("pr: gh pr view then gh issue create is not held", pr_command("gh pr view 5; gh issue create --title t --body-file /abs/b.md", 0)[0:3:2], ("ALLOW", ""))
+expect("pr: gh issue create with a pr word in it is not held", pr_command("gh issue create --title pr --body-file /abs/b.md", 0)[0:3:2], ("ALLOW", ""))
+expect("pr: gh pr view with an edit word in its arguments is not held", pr_command("gh pr view 5 --json title --jq edit", 0)[0:3:2], ("ALLOW", ""))
 expect("pr: a command that only mentions gh pr edit in a quoted word is not held", pr_command("git commit -m 'fix gh pr edit routing' && git log -1", 0)[0], "ALLOW")
 expect("pr: a subshell with no gh pr create/edit is not held", pr_command("(cd /abs/w && git status); x=$(date); echo \\$x", 0)[0], "ALLOW")
 # Every other form of a command that runs gh pr create/edit is held, because the gate cannot know what the

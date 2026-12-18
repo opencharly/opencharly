@@ -166,9 +166,20 @@ def pr_descriptions(command):
     lexer.whitespace_split = True
     lexer.commenters = ""
     tokens = list(lexer)
+    # The command runs gh pr create/edit/new when, inside one simple command, `pr` follows `gh` and the
+    # next word is the subcommand, or flags come first and a later word of that command is (`gh pr
+    # --repo R edit`, a form the gate then holds). An unrelated gh or git command is never read as one.
+    sep = lambda t: bool(t) and set(t) <= set(";&|()<>\n")
+    def simple(k):
+        end = k
+        while end < len(tokens) and not sep(tokens[end]):
+            end += 1
+        return tokens[k:end]
+    subs = {"create", "edit", "new"}
     gh = [k for k, t in enumerate(tokens) if t == "gh" or t.endswith("/gh") or t == "\\gh"]
-    runs = any(tokens[g + 1:].count("pr") and set(tokens[tokens.index("pr", g + 1) + 1:]) & {"create", "edit", "new"}
-               for g in gh)
+    runs = any(
+        words[1:2] == ["pr"] and (words[2:3] and (words[2] in subs or (words[2].startswith("-") and subs & set(words[3:]))))
+        for words in (simple(g) for g in gh))
     if not runs:
         return []
     why = literal(command)
