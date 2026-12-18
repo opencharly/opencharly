@@ -1,0 +1,4 @@
+# rule: D-HW-4
+# expect: required field missing: action
+# def: #LeaseInput
+claimant: check-web

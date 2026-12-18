@@ -1,0 +1,4 @@
+# rule: D-HW-4
+# expect: action: 3 errors in empty disjunction
+# def: #LeaseInput
+action: freeze

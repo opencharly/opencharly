@@ -27,3 +27,6 @@
 #StatusOutput	spec#721
 #TransitionInput	spec#721
 #ValidateOutput	spec#721
+method:lease	spec#777
+#LeaseInput	spec#777
+#LeaseOutput	spec#777

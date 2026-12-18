@@ -1457,6 +1457,7 @@ _method: {
 	report:       {role: "host", input: #Event, output: #Done}
 	commit: {role: "host", input: #CommitInput, output: #Done} // the transaction `put` cannot be
 	audit: {role: "host", input: #AuditInput, output: #Done}
+	lease: {role: "host", input: #LeaseInput, output: #LeaseOutput} // D-HW-4
 } @vocab(core)
 _methodWord: [for w, _ in _method {w}]
 _roleMethod: {for k, _ in _role {(k): [for w, r in _method if r.role == k {w}]}}
@@ -1630,6 +1631,14 @@ _hostMethodWord: _roleMethod.host @owner(core)
 #CommitInput: {identity!: #Ref, revision!: #Digest, record!: [...#StateRecord]} @owner(core)
 #StateRecord:      {name!: #Name, value!: _store.state.value} @owner(core) // the value a `put` to the state store writes
 #AuditInput: {event!: #AuditEvent} @owner(audit)
+// D-HW-4: the lease table core holds, read and released through one host method. `status` returns the table
+// and the claimants whose owner is gone; `reconcile` restores the holders of every departed claimant; `release`
+// releases one named claimant's lease and is the one action that names a claimant. The request carries no resource, token or holder: core derives them.
+_leaseAction: {status: {}, reconcile: {}, release: {}} @vocab(core)
+_leaseActionWord: [for w, _ in _leaseAction {w}]
+#LeaseInput:  {action!: or(_leaseActionWord), claimant?: #Name, if action == "release" {claimant!: #Name}} @owner(core)
+#LeaseOutput: {lease: [...#LeaseRecord], stranded: [...#Name]} @owner(core)
+#LeaseRecord: {claimant!: #Name, resource!: [...#Name], exclusive!: bool, transient!: bool, holder: [...#Ref], created!: #Timestamp} @owner(core)
 
 #Event: {
 	call_id!:  #CallId

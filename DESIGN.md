@@ -295,7 +295,7 @@ Every method, the role that serves it, its input and output, and whether it stre
 | `subcommand` | a CLI word | `run` (a bidirectional terminal stream) |
 | `type` | a capability type | `bind`, `unbind` |
 | `api` | an api name | `call` (the api's messages are a tag table in the owning module, tagged by the api's own method keys) |
-| `host` | core, under the one key `host:core` | `exec`, `get`, `put`, `project`, `report`, `commit`, `audit` (§4.6) |
+| `host` | core, under the one key `host:core` | `exec`, `get`, `put`, `project`, `report`, `commit`, `audit`, `lease` (§4.6) |
 
 Registry keys are `<role>:<word>[:<parent>]`; `<parent>` appears only for a command nested under
 another plugin's subcommand. A schema is never a method: it is read from the CUE module. The table
@@ -385,6 +385,7 @@ is closed: adding a method amends this document.
 | `report` | events, progress, diagnostics | always |
 | `commit` | commits a deployment's state atomically — the transaction a `put` cannot be | the caller's plugin owns that deployment's kind |
 | `audit` | appends one audit record (D-AUDIT) | always |
+| `lease` | the lease table core holds (`#LeaseOutput`, D-HW-4): `status` returns every lease and the claimants whose owner is gone, `reconcile` restores the holders of every departed claimant, `release` releases one named claimant's lease and is the one action that names a claimant (`#LeaseInput`) | the call is the `charly preempt` dispatch; a request from any other call is answered `denied` (D-ROLE-7) |
 
 Every store `get` and `put` reach is one row of the store table (`_store`, S11): the key that names
 an entry, the value it holds, whether its key is the digest of its value, and whether a plugin
@@ -818,7 +819,7 @@ second concept.
 | D-HW-1 | Nothing is granted without a need or use; detection only answers whether the host can grant one. | core |
 | D-HW-2 | The grant of a deployment covers the host capabilities it needs and uses (D-CAP-6); `charly box inspect` and `charly status` show each granted item, each unbound use, and the node that named it. | core |
 | D-HW-3 | A host need the host cannot grant fails before anything is realized (D-CAP-3); `charly doctor <node>` reports every host need and use against the host. | core |
-| D-HW-4 | A lease names the concrete host resource the solver chose — one listed in the local document's `resource:`, written as the need it satisfies with that need's attributes as its capacity (`{memory: ram, size: 64Gi}`) — and only it is granted; a `preemptible` holder yields to a non-preemptible request. | core |
+| D-HW-4 | A lease names the concrete host resource the solver chose — one listed in the local document's `resource:`, written as the need it satisfies with that need's attributes as its capacity (`{memory: ram, size: 64Gi}`) — and only it is granted; a `preemptible` holder yields to a non-preemptible request. Core serves the lease table through the host `lease` method (§4.6); the command that prints it only formats what core answered. | core |
 | D-HW-5 | No candy, box or deployment carries raw runtime settings (capability lists, security options, device paths, libvirt XML); a grant that no host capability type expresses is added as a new type by its plugin. **One exception, and it is S10's.** A `pod` or `vm` body may carry `config:` — the one open field, whose fields the OWNING driver's plugin defines and this document never types — holding only what the vehicle's own shape needs and no grant expresses (a domain definition, a machine type, a firmware; a KubeVirt guest's instancetype and preference are its `placement`'s, never `config:`'s). A `config:` never names a driver (D-DRV-2), never restates a grant or a size (D-HW-4), and never carries a capability list, a security option or a device path, which stay needs and capability types. Two consequences are deliberate, not oversights: because D-DRV-2 keeps the driver out of the document, `config:` is validated against the BOUND driver row's schema before anything is realized and fails naming that driver when its row declares none — so this check happens at preflight rather than at authoring time as D-IR-6 otherwise requires; and a document that carries `config:` is portable only across drivers whose rows declare a config schema, which narrows D-DRV-2's "a box runs unchanged under every driver of its kind" to payload-free documents. | core |
 | D-HW-6 | A venue declares the capabilities **and the version** it grants, and every versioned host capability is asserted as a **preflight**: the kind's own version (a kernel for `isolation`, a driver's API for `driver_api`) or the server's (a cluster's API version). The rule is stated on the capability, so every deployment kind follows it. | core |
 | D-HW-7 | `isolation` (`microvm`, `userns`) and `privilege` are host capabilities like any other: a kind grants each through its driver row (a runtime, a RuntimeClass, a seccomp profile) and preflights it (D-HW-6). Under `isolation: microvm` a leased GPU is not grantable — `device: render` is granted as a paravirtual GPU — and the venue's accesses are D-VENUE-2's. | core |
