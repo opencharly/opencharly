@@ -17,8 +17,10 @@
 #     blocks a push.
 #   - would give a pull request a description the org gate refuses: `gh pr create` and
 #     `gh pr edit` with `--body-file F` run `node scripts/gh/cli.ts pr-check --draft F`, the
-#     same check the gate decides before its model, and a finding holds the command. A
-#     check that cannot be decided holds it too, as it fails the gate.
+#     same check the gate decides before its model, for the pull request the command names
+#     and in the directory a `cd` before it moves to; a finding holds the command. A
+#     check that cannot be decided holds it too, as it fails the gate, and so does a command
+#     that names no single pull request.
 #   Local `git commit --amend` is NOT gated — amending a branch is a normal
 #   authoring action, legal until the branch's first push. What IS gated is the
 #   FORCE-PUSH a later amend would need to deliver, forbidden on every branch

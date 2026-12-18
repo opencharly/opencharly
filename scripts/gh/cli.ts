@@ -947,9 +947,12 @@ async function openPullOf(repo: string, branch: string): Promise<{ number: numbe
 }
 
 /**
- * pr-check --draft <body-file> [--worktree D] [--title T]: a description about to be given to a pull
- * request — by `gh pr edit` to the open one of the worktree's branch, or by `gh pr create` to the one it
- * opens — judged before it is given, by the same rules the gate decides before its model.
+ * pr-check --draft <body-file> [--worktree D] [--repo R] [--pr N] [--head B] [--title T]: a description
+ * about to be given to a pull request by `gh pr edit` or `gh pr create`, judged before it is given, by
+ * the same rules the gate decides before its model. The pull request judged is the one the command
+ * names (`--pr`), else the open one of `--head`, else of the worktree's branch; a create with none open
+ * is judged in the local mode. An update round — the worktree is the pull request's own repository and
+ * holds its branch ahead of its pushed head — is judged against the worktree's commits.
  */
 async function prCheckDraft(
   bodyFile: string,
