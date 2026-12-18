@@ -30,11 +30,12 @@
 # Shares git-command parsing with pre-commit-gate via gitcmd.py; obfuscation is
 # out of scope by construction (see gitcmd.py / /charly-internals:harness).
 #
-# Fast path: only a git-push-mentioning command reaches the analyzer.
+# Fast path: only a command that mentions a git push, or `pr` then create/edit/new (however `gh`
+# is quoted before it), reaches the analyzer.
 
 INPUT=$(cat)
 case "$INPUT" in
-  *git*push*|*gh*pr*) ;;
+  *git*push*|*gh*pr*|*pr*create*|*pr*edit*|*pr*new*) ;;
   *) exit 0 ;;
 esac
 
@@ -144,7 +145,7 @@ def pr_descriptions(command):
     lexer.commenters = ""
     tokens = list(lexer)
     gh = [k for k, t in enumerate(tokens) if t == "gh" or t.endswith("/gh") or t == "\\gh"]
-    runs = any(tokens[g + 1:].count("pr") and set(tokens[tokens.index("pr", g + 1) + 1:]) & {"create", "edit"}
+    runs = any(tokens[g + 1:].count("pr") and set(tokens[tokens.index("pr", g + 1) + 1:]) & {"create", "edit", "new"}
                for g in gh)
     if not runs:
         return []
@@ -157,9 +158,10 @@ def pr_descriptions(command):
             block(HELD.format(why="a `cd` that is not `cd <dir> &&`"))
         moved = os.path.join(moved, tokens[i + 1]) if moved else tokens[i + 1]
         i += 3
-    if tokens[i:i + 2] != ["gh", "pr"] or tokens[i + 2:i + 3] not in (["create"], ["edit"]):
+    if tokens[i:i + 2] != ["gh", "pr"] or tokens[i + 2:i + 3] not in (["create"], ["edit"], ["new"]):
         block(HELD.format(why="it runs another command or word before or around gh pr create/edit"))
-    sub, args = tokens[i + 2], tokens[i + 3:]
+    # `gh pr new` is gh's alias of `gh pr create`.
+    sub, args = ("create" if tokens[i + 2] == "new" else tokens[i + 2]), tokens[i + 3:]
     if "&&" in args:
         block(HELD.format(why="another command follows gh pr create/edit"))
     body, target, positional, helped, j = None, {}, [], False, 0
@@ -205,7 +207,7 @@ def pr_descriptions(command):
         if m:
             target["--pr"] = m.group(2)
             if m.group(1):
-                target.setdefault("--repo", m.group(1))
+                target["--repo"] = m.group(1)  # gh edits the URL's pull request, whatever --repo says
         else:
             target["--head"] = positional[0]
     if body:
