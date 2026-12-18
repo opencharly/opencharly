@@ -196,6 +196,7 @@ if (argv.includes("--self-test")) {
     ["pr-check accepts a winning SPIKE with no exit code", P, (s) => s.replace("if (winning && !f.files.every(isDoc) && !EXIT_CODE.test(winning.msg!.body)) {", "if (false) {")],
     ["pr-check never asks a Markdown change for its cold read", P, (s) => s.replace("if (md && verification !== null && !verification.some((l) => l.startsWith(\"- Cold read:\"))) {", "if (false) {")],
     ["the guarded notice breaks pr-check --json", CLI, (s) => s.replace("err(`pr-check: this change is guarded", "out(`pr-check: this change is guarded")],
+    ["--draft ignores the named pull request", CLI, (s) => s.replace("if (named.pr) return await cmdPrCheck(", "if (false) return await cmdPrCheck(")],
     ["pr-check --push judges nothing", CLI, (s) => s.replace('if (flags.push === "1") return await prCheckPush(pos[0] ?? "", out, err);', 'if (flags.push === "1") return EXIT.OK;')],
     ["pr-check --json gives the text form", CLI, (s) => s.replace('if (flags.json === "1") {\n    out(JSON.stringify({ item: what', 'if (false) {\n    out(JSON.stringify({ item: what')],
     ["the CLI exits before its pipe took the output", CLI, (s) => s.replace('process.stdout.write("", () => process.stderr.write("", () => process.exit(code)))', "process.exit(code)")],
@@ -1046,6 +1047,13 @@ try {
     openPulls = [];
     pp = await hookRun();
     expect(pp.code === 0 && /no open pull request/.test(pp.out), `the hook mode has nothing to judge on a branch with no pull request (exit ${pp.code}: ${pp.out.trim()} ${pp.err.trim()})`);
+    // --draft judges the pull request the command NAMES (opencharly/opencharly#2152): with --pr it
+    // is that pull request, whatever branch the working tree is on — never the gh pr create path.
+    {
+      const named = await cli(["pr-check", "--draft", join(wt, "body.md"), "--worktree", wt, "--repo", "acme/widget", "--pr", "12"], { cwd: wt });
+      const said = `${named.out}${named.err}`;
+      expect(/acme\/widget#12/.test(said) && !/name the pull request's --title/.test(said), `--draft --pr judges the named pull request, never the working tree's branch (exit ${named.code}: ${said.trim().slice(0, 200)})`);
+    }
     rmSync(wt, { recursive: true, force: true });
   }
   {

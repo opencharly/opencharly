@@ -107,7 +107,8 @@ Each line is a class of BLOCK the validator returns and the author can see first
     keeper's sign-off for a guarded change. The gate runs the same command before its model,
     and the tools run it for you: the git pre-push hook judges the commits you push against the
     open pull request's description, and `gh pr create` / `gh pr edit` with `--body-file` judge
-    the new description before it is given. A finding refuses the push or the command. A
+    the new description before it is given, against the pull request the command names (`gh pr
+    edit <n> --repo R`, `gh pr create --repo R --head B`). A finding refuses the push or the command. A
     description given inline (`--body`) cannot be judged first, so it is refused: write it to a
     file. The keeper's sign-off is the one fact these local checks never decide — it is given on
     a head after the push, so a guarded change's new head is always pushed, and the gate refuses

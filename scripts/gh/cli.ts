@@ -22,7 +22,7 @@
  *   node scripts/gh/cli.ts status  <item>…
  *   node scripts/gh/cli.ts pr-check <pr> [--body-file F] [--json]
  *   node scripts/gh/cli.ts pr-check --push <remote-url>      (the git pre-push hooks: refs on stdin)
- *   node scripts/gh/cli.ts pr-check --draft <body-file> [--worktree D] [--title T]   (gh pr create / edit)
+ *   node scripts/gh/cli.ts pr-check --draft <body-file> [--worktree D] [--title T] [--repo R] [--pr N | --head B]   (gh pr create / edit)
  *                                  | --body-file F --repo O/R --issue O/R#N --worktree DIR --title SUBJECT [--base REF]
  *   node scripts/gh/cli.ts profile --from-doctor [--write] [--profile FILE]
  *   node scripts/gh/cli.ts session start | stop | end | scratch   [--agent A]   (the harness's session controls)
@@ -937,18 +937,29 @@ async function openPullOf(repo: string, branch: string): Promise<{ number: numbe
  * request — by `gh pr edit` to the open one of the worktree's branch, or by `gh pr create` to the one it
  * opens — judged before it is given, by the same rules the gate decides before its model.
  */
-async function prCheckDraft(bodyFile: string, worktree: string, title: string | undefined, out: (s: string) => void, err: (s: string) => void): Promise<number> {
+async function prCheckDraft(
+  bodyFile: string,
+  worktree: string,
+  named: { title?: string; repo?: string; pr?: string; head?: string },
+  out: (s: string) => void,
+  err: (s: string) => void,
+): Promise<number> {
   beforeTheGate();
+  // The pull request the command NAMES is the one judged: `gh pr edit <n> [--repo R]`, or
+  // `gh pr create [--repo R] [--head B]`. Only what the command leaves unnamed is read from the
+  // working tree: its origin for the repository, its branch for the head.
   const top = execFileSync("git", ["-C", worktree, "rev-parse", "--show-toplevel"], { encoding: "utf8" }).trim();
-  const url = execFileSync("git", ["-C", top, "remote", "get-url", "origin"], { encoding: "utf8" }).trim();
-  const repo = githubRepo(url);
+  const origin = () => execFileSync("git", ["-C", top, "remote", "get-url", "origin"], { encoding: "utf8" }).trim();
+  const repo = named.repo || githubRepo(origin());
   if (!repo) {
-    out(`pr-check: ${url} is not a GitHub repository — nothing to judge`);
+    out(`pr-check: ${origin()} is not a GitHub repository — nothing to judge`);
     return EXIT.OK;
   }
-  const branch = execFileSync("git", ["-C", top, "rev-parse", "--abbrev-ref", "HEAD"], { encoding: "utf8" }).trim();
+  if (named.pr) return await cmdPrCheck([`${repo}#${named.pr}`, "--body-file", bodyFile], out, err);
+  const branch = named.head || execFileSync("git", ["-C", top, "rev-parse", "--abbrev-ref", "HEAD"], { encoding: "utf8" }).trim();
   const pr = await openPullOf(repo, branch);
   if (pr) return await cmdPrCheck([`${repo}#${pr.number}`, "--body-file", bodyFile], out, err);
+  const title = named.title;
   const issue = implementedIssue(readFileSync(bodyFile, "utf8"));
   if (!issue) {
     out("FINDING  L3: the description names no issue it implements");
@@ -1005,9 +1016,11 @@ async function prCheckPush(url: string, out: (s: string) => void, err: (s: strin
 
 async function cmdPrCheck(argv: string[], out: (s: string) => void, err: (s: string) => void): Promise<number> {
   const { flags, pos } = parseArgs(argv, ["json", "push"]);
-  onlyFlags(flags, ["body-file", "repo", "issue", "worktree", "base", "json", "title", "push", "draft"]);
+  onlyFlags(flags, ["body-file", "repo", "issue", "worktree", "base", "json", "title", "push", "draft", "pr", "head"]);
   if (flags.push === "1") return await prCheckPush(pos[0] ?? "", out, err);
-  if (flags.draft) return await prCheckDraft(flags.draft, flags.worktree ?? process.cwd(), flags.title, out, err);
+  if (flags.draft) {
+    return await prCheckDraft(flags.draft, flags.worktree ?? process.cwd(), { title: flags.title, repo: flags.repo, pr: flags.pr, head: flags.head }, out, err);
+  }
   // Before the first push there is no pull request: the description, the repository, the issue
   // and the worktree whose committed diff it describes are named instead.
   const local = pos.length === 0;

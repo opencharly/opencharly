@@ -77,7 +77,8 @@ UNJUDGED = "a pull request's description is given with --body-file, so the gate'
 
 
 def pr_descriptions(command):
-    """Each `gh pr create` / `gh pr edit` of the command that gives a description: (body file, title).
+    """Each `gh pr create` / `gh pr edit` of the command that gives a description: its body file and
+    the target the command names — title, --repo, the edited pull request, the created one's --head.
 
     A description given any other way — an inline --body, or a create with no --body-file — cannot be
     judged before it is given, and holds the command."""
@@ -88,22 +89,39 @@ def pr_descriptions(command):
     while i < len(tokens):
         if tokens[i] == "gh" and tokens[i + 1:i + 3] in (["pr", "create"], ["pr", "edit"]):
             create = tokens[i + 2] == "create"
-            j, body, title = i + 3, None, None
+            j, body, target, positional, helped = i + 3, None, {}, [], False
             while j < len(tokens) and tokens[j] not in (";", "&&", "||", "|", "&"):
                 t = tokens[j]
-                if t in ("--body", "-b") or t.startswith("--body="):
+                value = tokens[j + 1] if j + 1 < len(tokens) else None
+                if t in ("--help", "-h"):
+                    helped = True
+                elif t in ("--body", "-b") or t.startswith("--body="):
                     block(UNJUDGED)
-                if t in ("--body-file", "-F") and j + 1 < len(tokens):
-                    body, j = tokens[j + 1], j + 1
+                elif t in ("--body-file", "-F") and value is not None:
+                    body, j = value, j + 1
                 elif t.startswith("--body-file="):
                     body = t.split("=", 1)[1]
-                elif t in ("--title", "-t") and j + 1 < len(tokens):
-                    title, j = tokens[j + 1], j + 1
-                elif t.startswith("--title="):
-                    title = t.split("=", 1)[1]
+                elif t in ("--title", "-t", "--repo", "-R", "--head", "-H") and value is not None:
+                    target[{"-t": "--title", "-R": "--repo", "-H": "--head"}.get(t, t)], j = value, j + 1
+                elif t.split("=", 1)[0] in ("--title", "--repo", "--head") and "=" in t:
+                    k, v = t.split("=", 1)
+                    target[k] = v
+                elif not t.startswith("-"):
+                    positional.append(t)
                 j += 1
-            if body:
-                found.append((body, title))
+            # `gh pr edit <number | url | branch>`: a number or a pull request URL names the pull request.
+            if not create and positional:
+                m = re.match(r"^(?:https://github\.com/([\w.-]+/[\w.-]+)/pull/)?(\d+)$", positional[0])
+                if m:
+                    target["--pr"] = m.group(2)
+                    if m.group(1):
+                        target.setdefault("--repo", m.group(1))
+                else:
+                    target["--head"] = positional[0]
+            if helped:
+                pass
+            elif body:
+                found.append((body, target))
             elif create:
                 block(UNJUDGED)
             i = j
@@ -125,9 +143,12 @@ if descriptions:
     root, cli = toolset()
     if cli:
         cwd = event.get("cwd") or os.getcwd()
-        for body, title in descriptions:
+        for body, target in descriptions:
             path = body if os.path.isabs(body) else os.path.join(cwd, body)
-            args = ["node", cli, "pr-check", "--draft", path, "--worktree", cwd] + (["--title", title] if title else [])
+            args = ["node", cli, "pr-check", "--draft", path, "--worktree", cwd]
+            for flag in ("--title", "--repo", "--pr", "--head"):
+                if target.get(flag):
+                    args += [flag, target[flag]]
             res = subprocess.run(args, capture_output=True, text=True, timeout=120)
             if res.returncode == 1:
                 block("the description breaks the contract the org gate decides before its model — fix "
