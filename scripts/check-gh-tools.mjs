@@ -93,6 +93,10 @@ function stageFiles(root) {
     // pr-check vets HOP.cue's shapes with the pinned CUE binary.
     "HOP.cue",
     "scripts/design-cue.sh",
+    // The update round runs both hooks as the harness and git run them.
+    ".claude/hooks/pre-push-gate.sh",
+    ".claude/hooks/gitcmd.py",
+    "hooks/pr-check-push",
   ]) seen.add(data);
   return [...seen].sort();
 }
@@ -1083,6 +1087,62 @@ try {
       pullsByNumber = { 12: { number: 12, title: "feat(gh): one script", head: { ref: "main", sha: base } } };
       const ahead = await cli(["pr-check", "--draft", join(wt, "body.md"), "--worktree", wt, "--repo", "acme/widget", "--pr", "12"], { cwd: wt });
       expect(ahead.code === 0 && /pr-check: OK — acme\/widget \(not yet opened\) at /.test(ahead.out), `--draft judges an update round's description against the worktree's commits, not the pushed head (exit ${ahead.code}: ${ahead.out.trim()} ${ahead.err.trim()})`);
+      pullsByNumber = {};
+    }
+    // ONE UPDATE ROUND THROUGH BOTH HOOKS TOGETHER (opencharly/opencharly#2152). The pull request's
+    // pushed head carries the live description; a new commit changes the diff's stat; the harness
+    // gate judges the new description before `gh pr edit`, the edit replaces the live description,
+    // and the git push hook judges that live description against the commits being pushed. Each
+    // hook refuses the stale description and passes the one written for the new head.
+    {
+      const withStat = (n) =>
+        keeps.replace("## Changes\nOne script.", `## Changes\nOne script.\n\n\`\`\`\n$ git diff --stat origin/main...HEAD\n scripts/x.ts | ${n} ${"+".repeat(n)}\n\`\`\``);
+      const harnessGate = (bodyFile) =>
+        new Promise((resolveRun) => {
+          const child = spawn("bash", [join(root, ".claude/hooks/pre-push-gate.sh")], {
+            cwd: wt,
+            env: { ...process.env, CLAUDE_PROJECT_DIR: root, GH_WATCH_RUNTIME_DIR: runtime, GH_STATE_DIR: join(runtime, "state") },
+          });
+          child.stdin.end(JSON.stringify({ tool_name: "Bash", tool_input: { command: `gh pr edit 12 --repo acme/widget --body-file ${bodyFile}` }, cwd: wt }));
+          let said = "";
+          child.stdout.on("data", (d) => (said += d));
+          child.stderr.on("data", (d) => (said += d));
+          child.on("exit", (code) => resolveRun({ code, said }));
+        });
+      const pushHook = (from, to) =>
+        new Promise((resolveRun) => {
+          const child = spawn("bash", [join(root, "hooks/pr-check-push"), "origin", "https://github.com/acme/widget.git"], {
+            cwd: wt,
+            env: { ...process.env, GH_WATCH_RUNTIME_DIR: runtime, GH_STATE_DIR: join(runtime, "state") },
+          });
+          child.stdin.end(`refs/heads/main ${to} refs/heads/main ${from}\n`);
+          let said = "";
+          child.stdout.on("data", (d) => (said += d));
+          child.stderr.on("data", (d) => (said += d));
+          child.on("exit", (code) => resolveRun({ code, said }));
+        });
+      // The pushed state: head carries scripts/x.ts's one line, and the live description pastes it.
+      const bodyA = join(wt, "body-a.md");
+      const bodyB = join(wt, "body-b.md");
+      writeFileSync(bodyA, withStat(1));
+      openPulls = [{ number: 12, title: "feat(gh): one script", body: withStat(1) }];
+      pullsByNumber = { 12: { number: 12, title: "feat(gh): one script", head: { ref: "main", sha: head } } };
+      // The update: a new commit makes scripts/x.ts three lines, and the new description pastes 3.
+      writeFileSync(join(wt, "scripts", "x.ts"), "export const x = 1;\nexport const y = 2;\nexport const z = 3;\n");
+      git("add", "scripts/x.ts");
+      git("commit", "-q", "-m", "update");
+      const head2 = git("rev-parse", "HEAD");
+      writeFileSync(bodyB, withStat(3));
+      let g = await harnessGate(bodyA);
+      expect(g.code === 2 && /pasted stat gives scripts\/x\.ts 1 lines; the diff has 3/.test(g.said), `the harness gate refuses an update round's stale description, judged against the commits about to be pushed (exit ${g.code}: ${g.said.trim().slice(0, 300)})`);
+      g = await harnessGate(bodyB);
+      expect(g.code === 0, `the harness gate passes the description written for the new head (exit ${g.code}: ${g.said.trim().slice(0, 300)})`);
+      let h = await pushHook(head, head2);
+      expect(h.code === 1 && /pasted stat gives scripts\/x\.ts 1 lines; the diff has 3/.test(h.said), `the push hook refuses the push while the live description is the stale one (exit ${h.code}: ${h.said.trim().slice(0, 300)})`);
+      openPulls = [{ number: 12, title: "feat(gh): one script", body: withStat(3) }]; // the gh pr edit the harness gate passed
+      h = await pushHook(head, head2);
+      expect(h.code === 0 && /pr-check: OK/.test(h.said), `the push hook passes the push once the edited description is live: one update round goes through both hooks (exit ${h.code}: ${h.said.trim().slice(0, 300)})`);
+      openPulls = [];
       pullsByNumber = {};
     }
     rmSync(wt, { recursive: true, force: true });
