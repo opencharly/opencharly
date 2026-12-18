@@ -253,6 +253,9 @@ _isolation: {microvm: {}, userns: {}} @vocab(isolation)
 _isolationWord: [for w, _ in _isolation {w}]
 _privilege: {rootful: {}} @vocab(privilege)
 _privilegeWord: [for w, _ in _privilege {w}]
+// D-HW-15: what a deployment reaches beyond loopback and the networks bound to it.
+_outbound: {internet: {}} @vocab(outbound)
+_outboundWord: [for w, _ in _outbound {w}]
 _memory: {ram: {}, shm: {}} @vocab(memory)
 _memoryWord: [for w, _ in _memory {w}]
 _cpu: {core: {}} @vocab(cpu)
@@ -261,7 +264,8 @@ _storage: {root: {}} @vocab(storage)
 _storageWord: [for w, _ in _storage {w}]
 
 // M3: the driver table (D-DRV-1, D-DRV-3). A driver is a row: what it consumes, what its venue
-// serves, what it can capture, the lease mode each grant it makes imposes (D-HW-8) and its tool.
+// serves, what it can capture, the outbound reach it can grant (D-HW-15), the lease mode each grant
+// it makes imposes (D-HW-8) and its tool.
 // A difference between two drivers is a row value, never a code branch outside the row.
 #DriverRow: {
 	subsystem!: or(_subsystemWord)
@@ -269,21 +273,22 @@ _storageWord: [for w, _ in _storage {w}]
 	access?:    [...or(_accessWord)] & list.UniqueItems()
 	capture?:   [...or(_captureWord)] & list.UniqueItems()
 	grant?:     {[or(_leasableWord)]: or(_leaseModeWord)}
+	outbound?:  [...or(_outboundWord)] & list.UniqueItems() // D-HW-15: the reach it can grant
 	tool?:      #Text
 } @owner(core)
 _driver: [#Word]: #DriverRow
 _driver: {
-	podman:         {subsystem: "pod", tool: "podman", form: ["image"], access: ["exec", "copy", "log", "console", "forward"], capture: ["filesystem", "process"], grant: {gpu: "shared", device: "shared"}}
-	docker:         {subsystem: "pod", tool: "docker", form: ["image"], access: ["exec", "copy", "log", "console", "forward"], capture: ["filesystem"], grant: {gpu: "shared", device: "shared"}}
-	containerd:     {subsystem: "pod", form: ["image"], access: ["exec", "copy", "log", "console", "forward"], capture: ["filesystem"], grant: {gpu: "shared", device: "shared"}}
+	podman:         {subsystem: "pod", tool: "podman", form: ["image"], access: ["exec", "copy", "log", "console", "forward"], capture: ["filesystem", "process"], grant: {gpu: "shared", device: "shared"}, outbound: ["internet"]}
+	docker:         {subsystem: "pod", tool: "docker", form: ["image"], access: ["exec", "copy", "log", "console", "forward"], capture: ["filesystem"], grant: {gpu: "shared", device: "shared"}, outbound: ["internet"]}
+	containerd:     {subsystem: "pod", form: ["image"], access: ["exec", "copy", "log", "console", "forward"], capture: ["filesystem"], grant: {gpu: "shared", device: "shared"}, outbound: ["internet"]}
 	bubblewrap:     {subsystem: "pod", tool: "bwrap", form: ["image"], access: ["exec", "log", "console"]}
-	libvirt:        {subsystem: "vm", tool: "virsh", form: ["disk"], access: ["exec", "copy", "log", "console", "display", "forward", "power"], capture: ["filesystem", "process"], grant: {gpu: "exclusive", device: "exclusive"}}
-	qemu:           {subsystem: "vm", form: ["disk"], access: ["exec", "copy", "log", "console", "display", "forward", "power"], capture: ["filesystem"], grant: {gpu: "exclusive", device: "exclusive"}}
-	krun:           {subsystem: "vm", form: ["image"], access: ["copy", "log", "console", "forward"], capture: ["filesystem"], grant: {gpu: "shared"}}
-	kind:           {subsystem: "kubernetes", tool: "kind"}
-	k3s:            {subsystem: "kubernetes", tool: "k3s"}
-	pi:             {subsystem: "agent", tool: "pi", form: ["image"], access: ["exec", "console"]}
-	tmux:           {subsystem: "agent", tool: "tmux", form: ["image"], access: ["exec", "console"]}
+	libvirt:        {subsystem: "vm", tool: "virsh", form: ["disk"], access: ["exec", "copy", "log", "console", "display", "forward", "power"], capture: ["filesystem", "process"], grant: {gpu: "exclusive", device: "exclusive"}, outbound: ["internet"]}
+	qemu:           {subsystem: "vm", form: ["disk"], access: ["exec", "copy", "log", "console", "display", "forward", "power"], capture: ["filesystem"], grant: {gpu: "exclusive", device: "exclusive"}, outbound: ["internet"]}
+	krun:           {subsystem: "vm", form: ["image"], access: ["copy", "log", "console", "forward"], capture: ["filesystem"], grant: {gpu: "shared"}, outbound: ["internet"]}
+	kind:           {subsystem: "kubernetes", tool: "kind", outbound: ["internet"]}
+	k3s:            {subsystem: "kubernetes", tool: "k3s", outbound: ["internet"]}
+	pi:             {subsystem: "agent", tool: "pi", form: ["image"], access: ["exec", "console"], outbound: ["internet"]}
+	tmux:           {subsystem: "agent", tool: "tmux", form: ["image"], access: ["exec", "console"], outbound: ["internet"]}
 	secret_service: {subsystem: "secret"}
 	gpg:            {subsystem: "secret", tool: "gpg"}
 	file:           {subsystem: "secret"}
@@ -556,6 +561,7 @@ _capability: {
 	storage:    {key: or(_storageWord), need: #SizeNeed, use: #SizeNeed, lease: true}
 	isolation:  {key: or(_isolationWord), need: {}, use: {}} // D-HW-7: a boundary is a need, never a runtime setting
 	privilege:  {key: or(_privilegeWord), need: {}, use: {}}
+	outbound:   {key: or(_outboundWord), need: {}, use: {}} // D-HW-15: reach beyond the bound networks is a need or a use
 	driver_api: {key: or(_driverWord), need: {}, use: {}}
 	for _, r in _pluginRoleWord {(r): {key: #Word, need: {}, use: {}, provide: {}}}
 } @vocab(registry)
