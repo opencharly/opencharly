@@ -1562,7 +1562,8 @@ _pluginMethodWord: [for w, _ in _pluginMethod {w}]
 #Request: or([for _, a in #RequestAlt {a}])
 // D-ROLE-7: what a plugin sends to start a stage-driven method — the call header and the one method key
 // holding the method's `request` shape. Only a method whose row names a `request` has an alternative here.
-#CallerRequestAlt: {for m, r in _method if r.request != _|_ {(m): {(m)!: r.request, #RequestFields...}}} @owner(core)
+_callerMethodWord: [for w, r in _method if r.request != _|_ {w}] // D2: the methods whose row names a `request`
+#CallerRequestAlt: {for m in _callerMethodWord {(m): {(m)!: _method[m].request, #RequestFields...}}} @owner(core)
 #CallerRequest: or([for _, a in #CallerRequestAlt {a}])
 
 // D-PROTO-7: a reply holds exactly one of the method's output or an error.
