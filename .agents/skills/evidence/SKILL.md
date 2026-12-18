@@ -29,18 +29,13 @@ Every rule below asks one question: **what exactly did I measure, and is it the 
    submodules sit elsewhere.
 
    ```
-   $ git rev-parse HEAD && git status --short && git submodule status --recursive | head
+   $ git rev-parse HEAD && git status --short && git submodule status --recursive
    <40-character id>; <dirty or moved entries, or nothing>
    ```
 
 3. **Parse, never transcribe.** A value in a body is extracted from the tool's output by key.
    A commit id is the full 40 characters the command printed; a prefix is quoted as a prefix
-   and never completed by hand.
-
-   ```
-   $ git rev-parse <short-prefix>      # the 40-character id, to quote as printed
-   <40-character id>
-   ```
+   and never completed by hand: `git rev-parse <short-prefix>` prints the id to quote.
 
 4. **Name the object.** The exact string, file or command the claim is about — and for a
    count, what was counted, in which scope, with which pattern; `rg -c` gives the count and
@@ -85,16 +80,17 @@ Every rule below asks one question: **what exactly did I measure, and is it the 
    breaks is a gate for something else. Revert each load-bearing line alone and require red.
 
    ```
-   $ git revert --no-commit <fix-commit> && <gate>   # red
-   $ git reset --hard <head> && <gate>               # green
+   $ git worktree add -q ../mut <head>               # a throwaway tree of the head
+   $ <undo that one line in ../mut/<file>> && (cd ../mut && <gate>)   # red
+   $ <gate>                                          # green, on <head> itself
    ```
 
 10. **A negative claim carries its read time**, and the fetch is the last action before the
     assertion. "Still unfixed" is falsified by any edit; "this is broken, here is how" is not.
 
     ```
-    $ gh api repos/<owner>/<repo>/commits/<branch> --jq '.sha,.commit.committer.date'
-    <40-character id>; <read time>
+    $ date -u +%FT%TZ; git ls-remote origin refs/heads/<branch>
+    <read time>; <40-character id>
     ```
 
 ## The procedure

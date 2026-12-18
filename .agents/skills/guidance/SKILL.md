@@ -33,7 +33,9 @@ and whenever you must decide where a new fact belongs.
 7. **No volatile facts.** Counts, versions, pins and issue numbers go stale; name the command
    that prints them.
 8. **Budgets hold.** A `SKILL.md` has at most 150 lines, a reference 200, a subrepo `AGENTS.md`
-   150. Over budget means split by phase or cut — never waive.
+   150, a cold-read set 3–8 tasks. Over budget means split by phase or cut — never waive.
+   `scripts/check-guidance-facts.mjs` holds the skill budgets in the commit hook and in
+   `charly task verify`, with every `cli.ts` command and flag a text names.
 9. **Guidance is tested by a cold reader**, not by its author rereading it.
 10. **Edit the source, never a projection.** Corpus files, generated doc pages and generated
     tables are rebuilt from their sources.

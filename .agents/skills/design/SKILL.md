@@ -38,16 +38,9 @@ doubt, or the work needs a feature the code lacks or DESIGN lacks.
    `DESIGN.md` and `DESIGN.cue` contradicting each other are never debt: they block every change
    that touches them, neither wins, and a design cutover fixes it (step 10, items 2 and 3; C3). A
    tree that lacks a shape DESIGN does state is no contradiction: step 8, with no keeper question.
-9. **A contract word set is reused only through a construct the design permits.** A plugin
-    schema that needs a closed word set the contract owns cites a public definition of the
-    contract (`schema.#X`). It never selects an optional field (`schema.#Placement.pull_policy`),
-    which leaves the citing field open to any value or closed to the words it should accept, and
-    never uses a public alias of a private table, which D-LAW-1 forbids. A test that
-    accepts the words and refuses a word outside them proves the reuse. Where no public
-    definition exists, DESIGN lacks one (procedure step 10), never a reason for a second table.
-10. **DESIGN states the wireframe and the schema only** (D-LAW-9). A sentence that names a package,
-    a library, a code rule, a generator, a script, a gate or a test belongs in the rulebook or a
-    skill; an amendment never adds one. A word it adds is served by `plugin-<word>` (D-LAW-10).
+9. **DESIGN states the wireframe and the schema only** (D-LAW-9). A sentence that names a package,
+   a library, a code rule, a generator, a script, a gate or a test belongs in the rulebook or a
+   skill; an amendment never adds one. A word it adds is served by `plugin-<word>` (D-LAW-10).
 
 ## The procedure
 
@@ -99,16 +92,11 @@ doubt, or the work needs a feature the code lacks or DESIGN lacks.
    amendment that changes an `@ref` attribute or a `_deploymentKind` `create` definition updates
    those prose places in the same change, or the check fails.
 
-   A control that reads a pinned module reads its schema package as the script already gathers it
-   (`schema/*.cue` and `protocol/schema/*.cue` at the pin), never one hand-named file: a table can
-   live in a different schema file at the pin, such as `_role` in `schema/capability.cue`, and the
-   self-test mutates the schema package's `_role` table so the source it reads is proven.
-
 8. **A designed feature the work needs that the code lacks or does differently** (rule 7):
    1. Read its D-ids and its `DESIGN.cue` shapes, and its row in `design/dulling.tsv` for how
       far the tree has come.
    2. Search for its issue; claim it, or the slice its owner agrees to
-      (`/charly-internals:issues`), or file it `--blocking` and claim it.
+      (`/charly-internals:issues`), or file it and claim it as the blocker it is.
    3. List the legs in the order of AGENTS.md *The change chain*: the schema in `spec`
       (`/charly-internals:go`), then `sdk`, then the owning plugin (`/charly-internals:plugin`)
       and `charly`, then the `charly migrate` row, then the content. Skip a leg only when the
@@ -137,7 +125,6 @@ doubt, or the work needs a feature the code lacks or DESIGN lacks.
 | `DESIGN.cue` | the schema of the design: the one copy of every target shape |
 | `spec`'s CUE packages, each plugin's CUE module | where a design shape lives once implemented; code that diverges is the defect |
 | `design/` | the design check's inputs: examples, negative cases, the capability ledger |
-| older code, skills, issue and PR comments, beds, memory | evidence of what was done before; where it disagrees with DESIGN on `main`, DESIGN decides |
 
 ## When it goes wrong
 
@@ -154,10 +141,10 @@ doubt, or the work needs a feature the code lacks or DESIGN lacks.
 | The design check fails on prose against schema | A disagreement inside the design | A design defect: a question for the keeper, then its own cutover |
 | A toolchain upgrade, a rename or another mechanical edit forces a change to a construct that diverges from DESIGN | The edit is a touch, and the construct's DESIGN form is not implemented yet | Procedure step 8 first: implement the construct to DESIGN, producer-first, merged; the change that needed the edit waits for it — or, when DESIGN's form needs the new toolchain, both land in one leg (AGENTS.md *The change chain*). Never re-spell the old form, never file it as debt |
 | A reviewer finds code that contradicts a D-id you did not touch | Design debt | File it `basis:debt` — a filed deferral, not a live contradiction (`/charly-internals:issues`) |
-| A DESIGN-cited defect is observed with a wrong output | A live defect, not debt | `basis:behavior`; the D-id is named in the issue's text |
 | A per-image or per-context value is selected from a scan-time aggregate | A boolean or map was computed once without the context the decision is made for | Resolve the value for that context (`os_override`, §16.1); test a matching and a non-matching context, because a nil context resolves the base and hides the wiring |
 | A map row quotes a requirement whose condition lives outside the changed code (for example a plugin candy's `need:`/`use:` declaration beside the handler that calls the api) | The pass read the quoted sentence, not the requirement's own condition against the whole diff | Judge every quoted requirement's condition against the complete diff and the files it names (the manifest as well as the handler) before the push |
 
 ## References
 
 - `references/crosswalk.md` — how each C-rule meets its D-law.
+- `references/word-sets.md` — a plugin schema that needs a closed word set the contract owns.
