@@ -145,7 +145,7 @@ def judge(design_text, contract_text, declared_text, baseline_path):
 
     for name in sorted(set(d_methods) - set(c_methods)):
         if name not in ahead_methods:
-            findings.append("method %r is in DESIGN.cue _method and absent from the contract's #MethodTable (add it to the contract, or add a baseline row method:%s with its tracker issue)" % (name, name))
+            findings.append("method %r is in DESIGN.cue _method and absent from the contract's #MethodTable (add the contract row, or add a baseline row `method:%s` with its tracker issue)" % (name, name))
     for name in sorted(set(c_methods) - set(d_methods)):
         findings.append("method %r is in the contract's #MethodTable and absent from DESIGN.cue _method" % name)
     for name in sorted(set(d_methods) & set(c_methods)):
@@ -279,6 +279,21 @@ def self_test(design_text, contract_text, declared_text, baseline_path):
         fail += 1
     else:
         fail += expect_fail("a missing method fails", design_text, mut, declared_text, "method 'audit'")
+    def with_rows(*rows):
+        """The shipped baseline plus `rows` (key, tracker), written to the self-test copy."""
+        with open(tmp, "w", encoding="utf-8") as fh:
+            for n, t in base.items():
+                fh.write("%s\t%s\n" % (n if n.startswith(("role:", "method:")) else "#" + n, t))
+            for n, t in rows:
+                fh.write("%s\t%s\n" % (n, t))
+        return tmp
+
+    # 2b. a method DESIGN.cue states and the contract lacks is admitted only by its tracked baseline row,
+    # and a row for a method the contract carries is stale
+    if mut != contract_text:
+        fail += expect_pass("a tracked method row admits a method the contract lacks", design_text, mut, declared_text, with_rows(("method:audit", "test#1")))
+        fail += expect_fail("a method row for a method the contract carries fails", design_text, contract_text, declared_text, "baseline row method:audit", with_rows(("method:audit", "test#1")))
+        with_rows()
     # 3. a new undeclared shape name: rename an output in both tables to an undeclared name
     mut_d = design_text.replace("output: #CheckOutput", "output: #CheckOutputX", 1)
     mut_c = contract_text.replace('output: "#CheckOutput"', 'output: "#CheckOutputX"', 1)
@@ -292,15 +307,6 @@ def self_test(design_text, contract_text, declared_text, baseline_path):
         with open(tmp, "w", encoding="utf-8") as fh:
             fh.write("")
         fail += expect_fail("a known undeclared name without a baseline row fails", design_text, contract_text, declared_text, "#%s" % one)
-
-    def with_rows(*rows):
-        """The shipped baseline plus `rows` (key, tracker), written to the self-test copy."""
-        with open(tmp, "w", encoding="utf-8") as fh:
-            for n, t in base.items():
-                fh.write("%s\t%s\n" % (n if n.startswith(("role:", "method:")) else "#" + n, t))
-            for n, t in rows:
-                fh.write("%s\t%s\n" % (n, t))
-        return tmp
 
     # 6-8. a role DESIGN.cue states ahead of the contract: it fails without its row, passes with it,
     # and its row fails once the contract serves the role
@@ -317,28 +323,19 @@ def self_test(design_text, contract_text, declared_text, baseline_path):
     # 9. a role the contract serves and DESIGN.cue does not: the contract ahead of DESIGN always fails
     extra = declared_text.replace("_role: {kind: {},", "_role: {kind: {}, selftestextra: {},", 1)
     fail += expect_fail("a contract-ahead role fails, whatever the baseline", design_text, contract_text, extra, "roles:", with_rows(("role:selftestextra", "spec#1")))
-    # 10-12. a method row DESIGN.cue states otherwise than the contract (the check row's role flipped)
+    # 10-11. a method row DESIGN.cue states otherwise than the contract (the check row's role flipped)
+    # passes with its row (arm 1 proves it fails without one); a row naming no DESIGN method fails
     drift = design_text.replace('check:      {role: "verb"', 'check:      {role: "kind"', 1)
     fail += expect_pass("a DESIGN-ahead method row with its baseline row passes", drift, contract_text, declared_text, with_rows(("method:check", "spec#1")))
-    fail += expect_fail("a method row the contract now states as DESIGN.cue does fails", design_text, contract_text, declared_text, "baseline row method:check", with_rows(("method:check", "spec#1")))
     fail += expect_fail("a method row DESIGN.cue does not state fails", design_text, contract_text, declared_text, "baseline row method:selftestnone", with_rows(("method:selftestnone", "spec#1")))
-    # 13-14. a method DESIGN.cue states and the contract lacks: fails without its row, passes with it
-    new_row = '\tselftestmethod: {role: "verb", input: #CheckInput, output: #CheckOutput}\n'
-    added = re.sub(r'(?m)^(\tcheck:\s*\{role: "verb".*\n)', lambda m: m.group(1) + new_row, design_text, count=1)
-    if added == design_text:
-        print("FAIL self-test: fixture did not add a method row to DESIGN.cue's _method")
-        fail += 1
-    else:
-        fail += expect_fail("a DESIGN-ahead method without a baseline row fails", added, contract_text, declared_text, "method 'selftestmethod'", with_rows())
-        fail += expect_pass("a DESIGN-ahead method with its baseline row passes", added, contract_text, declared_text, with_rows(("method:selftestmethod", "spec#1")))
-    # 15. a method the contract states and DESIGN.cue lacks: the contract ahead always fails
+    # 12. a method the contract states and DESIGN.cue lacks: the contract ahead always fails
     lacking = re.sub(r"(?m)^\taudit:\s*\{.*\n", "", design_text, count=1)
     if lacking == design_text:
         print("FAIL self-test: fixture did not remove the audit row from DESIGN.cue's _method")
         fail += 1
     else:
         fail += expect_fail("a contract-ahead method fails, whatever the baseline", lacking, contract_text, declared_text, "absent from DESIGN.cue _method", with_rows(("method:audit", "spec#1")))
-    # 16. a row with no tracker issue is refused when the file is read
+    # 13. a row with no tracker issue is refused when the file is read
     with open(tmp, "w", encoding="utf-8") as fh:
         fh.write("role:selftestrole\tTRACKER\n")
     try:
