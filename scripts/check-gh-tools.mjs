@@ -195,6 +195,9 @@ if (argv.includes("--self-test")) {
     ["a root Markdown file is not guarded", P, (s) => s.replace("if (/^[^/]+\\.(md|cue)$/.test(path)) return true;", "")],
     ["pr-check accepts a winning SPIKE with no exit code", P, (s) => s.replace("if (winning && !f.files.every(isDoc) && !EXIT_CODE.test(winning.msg!.body)) {", "if (false) {")],
     ["pr-check never asks a Markdown change for its cold read", P, (s) => s.replace("if (md && verification !== null && !verification.some((l) => l.startsWith(\"- Cold read:\"))) {", "if (false) {")],
+    ["a sub-agent signs as its parent", CLI, (s) => s.replace("if (parent && child && child !== parent && child !== KEEPER && child !== VALIDATOR) {", "if (false) {")],
+    ["a sub-agent may name any parent", CLI, (s) => s.replace("if (rec.agent && rec.agent !== parent) {\n      throw new UsageError(", "if (false) {\n      throw new UsageError(")],
+    ["session refuses --model", CLI, (s) => s.replace('onlyFlags(flags, ["agent", "model", "parent", "session", "org", "over"]);', 'onlyFlags(flags, ["agent", "session", "org", "over"]);')],
     ["the guarded notice breaks pr-check --json", CLI, (s) => s.replace("err(`pr-check: this change is guarded", "out(`pr-check: this change is guarded")],
     ["--draft ignores the named pull request", CLI, (s) => s.replace("if (named.pr) return await cmdPrCheck(", "if (false) return await cmdPrCheck(")],
     ["pr-check --push judges nothing", CLI, (s) => s.replace('if (flags.push === "1") return await prCheckPush(pos[0] ?? "", out, err);', 'if (flags.push === "1") return EXIT.OK;')],
@@ -851,6 +854,20 @@ try {
       expect(r.code === 0 && r.out.startsWith("From: slug-one\n"), "the refused takeover leaves the session's own slug in place");
       r = await cli(["header", "--agent", "keeper", "--model", "M", "--confidence", "documentation reviewed"], ro);
       expect(r.code === 0 && r.out.startsWith("From: keeper\n"), "a reserved slug is still the one message it is passed for");
+      // A SUB-AGENT shares its parent's harness session: naming its parent, it signs as itself with
+      // Parent:, by the environment or by the flags, and the session's record stays the parent's.
+      r = await cli(["header", "--confidence", "documentation reviewed"], { env: { ...ro.env, COORD_AGENT: "child-y", COORD_PARENT: "slug-one" } });
+      expect(r.code === 0 && r.out.startsWith("From: child-y\n") && /\nParent: slug-one\n/.test(r.out), `a sub-agent named by COORD_AGENT and COORD_PARENT signs as itself with Parent: (exit ${r.code}: ${r.out.trim()} ${r.err.trim()})`);
+      r = await cli(["header", "--agent", "child-y", "--parent", "slug-one", "--confidence", "documentation reviewed"], ro);
+      expect(r.code === 0 && r.out.startsWith("From: child-y\n") && /\nParent: slug-one\n/.test(r.out), `a sub-agent named by --agent and --parent signs as itself with Parent: (exit ${r.code}: ${r.out.trim()} ${r.err.trim()})`);
+      r = await cli(["header", "--model", "M", "--confidence", "documentation reviewed"], ro);
+      expect(r.code === 0 && r.out.startsWith("From: slug-one\n") && !/\nParent:/.test(r.out), "a sub-agent never rewrites the session's record: the parent still signs as itself, with no Parent:");
+      r = await cli(["header", "--agent", "child-y", "--parent", "other-z", "--confidence", "documentation reviewed"], ro);
+      expect(r.code === 5 && /acts as 'slug-one', so a sub-agent it starts names --parent 'slug-one'/.test(r.err), "a sub-agent whose parent is not the session's own slug is refused (exit 5)");
+      r = await cli(["session", "start", "--agent", "slug-one", "--model", "M2"], ro);
+      expect(r.code !== 5 && !/unknown flag/.test(r.err), `session takes --model like every command (exit ${r.code}: ${r.err.trim()})`);
+      r = await cli(["header", "--confidence", "documentation reviewed"], ro);
+      expect(r.code === 0 && /\nModel: M2\n/.test(r.out), "the --model session start was given is recorded for the session");
     } finally {
       rmSync(iso, { recursive: true, force: true });
     }
