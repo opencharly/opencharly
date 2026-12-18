@@ -110,7 +110,7 @@ A fork follows `references/org-gate.md`, "Onboarding a fork".
 
 When the validator's own input is the broken one — the workflow that runs it, the runner-config
 it checks out, or the `charly` release it runs — every run is verdict-less, the repair's own
-included. The rule and its order are `AGENTS.md`'s "When the gate cannot judge its own repair";
+included. The rule and its order are `references/org-gate.md`'s "When the gate cannot judge its own repair";
 the invariants and bootstrap commands are `references/org-gate.md`. A runner-config is repaired
 in `action-review` under the schema the gate's engine reads, never under the author's binary.
 
@@ -146,4 +146,5 @@ act); the steps are `references/retire.md`. **Done when:** all four hold and `ch
 
 - `references/org-gate.md` — what the org configures by itself: the rulesets, the checks before
   the model, the landing chain, forks, what stays outside the gate, the gate's own repair, action versioning, module egress.
+- `references/coverage.md` — what the validator checks, and the coverage of every rule section of `AGENTS.md`.
 - `references/retire.md` — retiring a repository: unpin, tombstone, the `retired.cue` entry, and the keeper's archive step.

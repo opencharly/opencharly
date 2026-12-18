@@ -92,10 +92,10 @@ The keeper serves another revision without a merge by setting `REVIEW_CONFIG_REF
 or tag. Which rulebook a review used is read from its run: the load step prints
 `rulebook=runner-config/rulebook/rulebook.md bytes=<n> ref=<commit>`.
 
-The umbrella `AGENTS.md` names every check id of that rulebook in "What the validator checks",
-and every rule section in its coverage table. A change that adds, renames or removes a check id
-changes those two tables in the umbrella PR of the same cutover; a reader of the three files
-checks that they name the same ids.
+`references/coverage.md` names every check id of that rulebook and every rule section of the
+umbrella `AGENTS.md`. A change that adds, renames or removes a check id or a rule section changes
+both tables in the umbrella PR of the same cutover; a reader of the three files checks that they
+name the same ids.
 
 ## When the gate cannot judge its own repair
 
@@ -137,10 +137,9 @@ mutation control. The keeper signs the exact head before the run expected to pro
 (T4), and the run's own log carries the proof: the bundle fetch, `CHARLY_PLUGIN_DIR`, and a
 verdict.
 
-The permanent removal of the bootstrap is to move the gate's orchestration out of the mutable
-required-workflow file into released code (the latest release, or the emergency `CHARLY_VERSION`
-pin), so a future gate behaviour fix is a producer release, which the keeper controls and no PR has
-to self-judge.
+**Done when:** a fresh review on a repository that inherits the org default logs
+`engine_source=latest` and the bundle fetch, and produces a `PASS` or a `BLOCK` with no host
+build; the blocked pull requests were re-run; and the override is gone.
 
 ## Action versioning: a policy, not a reflex
 

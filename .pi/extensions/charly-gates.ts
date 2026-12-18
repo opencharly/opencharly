@@ -102,9 +102,8 @@ export const INJECTED_SECTIONS = [
   "The work loop",
   "C0. Skills first",
   "The ground-truth rules C1–C12",
-  "Watch",
+  "HOP",
   "Commit, push, land",
-  "Close out",
 ];
 
 /** One `## <heading>` section of a markdown file, up to the next `#`/`##` heading. */

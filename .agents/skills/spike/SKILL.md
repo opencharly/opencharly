@@ -43,8 +43,13 @@ nothing has proven — a composition at its latest versions, a new mechanism, "t
    rulebook or the code says. Orientation is a skill lookup, and costs no bed.
 9. **When the bed contradicts a text, the text is outdated**: fix it in the same change, or
    producer-first in the repo that authors it.
-10. **No change is exempt.** Every `PLAN` rests on a supporting `SPIKE` (HOP.md rule 3); a small
-    change has a small one.
+10. **Every `PLAN` rests on a supporting `SPIKE`** (HOP.md rule 3), and the risk sets its size.
+    A change in exactly one of these classes needs no candidate round: a typo, a comment, a
+    prose-only change, a revert to a proven state, or a spike-equivalent. A spike-equivalent is a
+    regression test that fails on the unmodified tree and passes with the fix, or a live bed run
+    at the exact boundary. Its `SPIKE` names the class and pastes the proof that the class
+    applies: the diff that is only prose, the reverted commit, or the test's two runs. Every other
+    change spikes every plausible candidate.
 
 ## The procedure
 
@@ -111,8 +116,7 @@ by the re-pin after that tag, and is never demanded as a pre-tag self-build.
 
 Running a bed — which one, launching it, reading its verdict: `/charly-internals:bed-runs`.
 
-**There are no exemptions**: HOP plans nothing without a supporting `SPIKE`. Its size follows the
-change. A single obvious candidate is a round of one, and its spike may be a regression test that
+HOP plans nothing without a supporting `SPIKE`; rule 10 sets its size. A single obvious candidate is a round of one, and its spike may be a regression test that
 fails on the unmodified tree and passes with the fix, or a live bed run at the exact boundary; the
 `SPIKE` says why no other candidate exists. A change to prose spikes its candidate on its own
 instrument — the cold reader who failed the task before the edit passes it after, or the command

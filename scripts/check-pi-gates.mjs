@@ -407,9 +407,9 @@ export default { Type };
     expect(
       agentsMd.length > 0 &&
         wanted.every((h) => agentsMd.includes(`\n${h}\n`) && prompt.includes(h)) &&
-        prompt.includes("**C1 — RCA every anomaly") &&
+        prompt.includes("**C1 — Find the cause of every anomaly") &&
         !prompt.includes("the rulebook changed shape"),
-      `${rel} FIRED: before_agent_start injects every INJECTED_SECTIONS section (the loop, C0, C1–C12, Watch, landing, close-out) READ from AGENTS.md`,
+      `${rel} FIRED: before_agent_start injects every INJECTED_SECTIONS section (the loop, C0, C1–C12, HOP, landing) READ from AGENTS.md`,
     );
 
     // 3. Fixtures — one real repository per state the tool must tell apart.
