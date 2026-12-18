@@ -273,7 +273,7 @@ bounded_rows() {
   done
   if [ "$truncated" -eq 1 ]; then
     # Read the rest: a producer piped in must never write into a closed pipe, which under
-    # `set -o pipefail` aborts the caller (a race the self-test hit under load).
+    # `set -o pipefail` aborts the caller.
     cat > /dev/null
     echo "  ... $rows of $total rows shown; the remaining $((total - rows)) are in ${where}"
   fi
