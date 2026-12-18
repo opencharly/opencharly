@@ -20,7 +20,8 @@
 #     same check the gate decides before its model, for the pull request the command names
 #     and in the directory a `cd` before it moves to; a finding holds the command. A
 #     check that cannot be decided holds it too, as it fails the gate, and so does a command
-#     that names no single pull request.
+#     that names no single pull request, or is not plain shell: a subshell, a command
+#     substitution, a backslash escape or a heredoc, which the shell resolves before gh runs.
 #   Local `git commit --amend` is NOT gated — amending a branch is a normal
 #   authoring action, legal until the branch's first push. What IS gated is the
 #   FORCE-PUSH a later amend would need to deliver, forbidden on every branch
@@ -78,6 +79,9 @@ UNJUDGED = "a pull request's description is given with --body-file, so the gate'
            "before it is given (git-workflow skill, the push step): write it to a file and pass --body-file."
 AMBIGUOUS = "the command does not name one pull request the gate can judge — {why}. Name it once: " \
             "gh pr edit <number> --repo <owner/repo> --body-file <file>, or gh pr create --repo R --head B --body-file F."
+UNPLAIN = "the command runs gh pr create/edit and has {what}, which the shell resolves before gh runs, so the " \
+          "description it gives cannot be judged: write it to a file first, then run gh pr create/edit as its own " \
+          "plain command (cd <worktree> && gh pr edit <number> --repo <owner/repo> --body-file <file>)."
 
 # The flags of `gh pr create` / `gh pr edit` that take NO value. Every other flag consumes the next
 # token as its value, whatever order the flags come in, so a value is never read as the target.
@@ -88,22 +92,32 @@ BOOLEAN_FLAGS = {
 }
 
 
-def substitutes(text):
-    """Whether the command at the start of `text` has a command substitution — `$(` or a backtick —
-    that the shell expands: outside single quotes, before the command ends (`;`, `&`, `|`, a newline)."""
-    quote = None
-    for k, c in enumerate(text):
-        if quote == "'":
+def unplain(command):
+    """What the shell would resolve before the gate could read the command — a command substitution
+    (`$(` or a backtick), a backslash escape, a subshell's parenthesis or a heredoc — or "" when the
+    command is plain shell. Single quotes make everything literal; double quotes make a parenthesis
+    and `<<` literal, but not a substitution or a backslash; a comment is never read."""
+    quote, comment = None, False
+    for k, c in enumerate(command):
+        if comment:
+            comment = c != "\n"
+        elif quote is None and c == "#" and (k == 0 or command[k - 1] in " \t\n;&|"):
+            comment = True  # a comment runs to the end of its line, as in bash
+        elif quote == "'":
             quote = None if c == "'" else quote
-        elif c == "'" and quote is None:
-            quote = "'"
+        elif c == "\\":
+            return "a backslash escape"
+        elif c == "`" or (c == "$" and command[k + 1:k + 2] == "("):
+            return "a command substitution"
         elif c == '"':
             quote = None if quote == '"' else '"'
-        elif c == "`" or (c == "$" and text[k + 1:k + 2] == "("):
-            return True
-        elif quote is None and c in ";&|\n":
-            return False
-    return False
+        elif quote is None and c == "'":
+            quote = "'"
+        elif quote is None and c in "()":
+            return "a subshell"
+        elif quote is None and command[k:k + 2] == "<<":
+            return "a heredoc"
+    return ""
 
 
 def pr_descriptions(command):
@@ -112,27 +126,28 @@ def pr_descriptions(command):
 
     A description given any other way — an inline --body, or a create with no --body-file — cannot be
     judged before it is given, and holds the command."""
-    # A newline separates commands as `;` does, and a parenthesis opens or closes a subshell: each is
-    # its own token, so a command on the next line, or inside `( … )`, is never read as an argument.
-    command = command.replace("\\\n", " ")  # a backslash-newline continues the line, as in bash
+    # A backslash-newline continues the line, as in bash. A newline separates commands as `;` does,
+    # and a parenthesis is its own token, so `(gh pr edit …` is still seen as a gh pr command.
+    command = command.replace("\\\r\n", " ").replace("\\\n", " ")
     lexer = shlex.shlex(command, posix=True, punctuation_chars=";&|()\n")
     lexer.whitespace = " \t\r"
     lexer.whitespace_split = True
     tokens = list(lexer)
     sep = lambda t: bool(t) and set(t) <= set(";&|()\n")
+    # The gate judges gh pr create/edit only in plain shell: anything the shell resolves first holds
+    # the whole command, so no description is given that the gate did not read.
+    gives = any(tokens[k] == "gh" and tokens[k + 1:k + 3] in (["pr", "create"], ["pr", "edit"]) for k in range(len(tokens)))
+    what = unplain(command) if gives else ""
+    if what:
+        block(UNPLAIN.format(what=what))
     # A `cd <dir>` followed by `;`, `&&`, `||` or a newline moves the directory the later commands run
     # in, so the pull request and the worktree a gh pr command means are read from there.
-    found, i, moved, saved = [], 0, None, []
+    found, i, moved = [], 0, None
     while i < len(tokens):
-        if "(" in tokens[i] and sep(tokens[i]):
-            saved.extend([moved] * tokens[i].count("("))
-        if ")" in tokens[i] and sep(tokens[i]):
-            for _ in range(tokens[i].count(")")):
-                moved = saved.pop() if saved else moved
         starts = i == 0 or sep(tokens[i - 1])
         nxt = tokens[i + 2] if i + 2 < len(tokens) else ""
         if starts and tokens[i] == "cd" and i + 1 < len(tokens) and (
-            i + 2 >= len(tokens) or nxt in ("&&", "||") or (sep(nxt) and (";" in nxt or "\n" in nxt))
+            i + 2 >= len(tokens) or (sep(nxt) and any(s in nxt for s in (";", "&&", "||", "\n")))
         ):
             if "$" in tokens[i + 1] or "`" in tokens[i + 1]:
                 block(AMBIGUOUS.format(why=f"it moves to {tokens[i + 1]}, a directory the gate cannot read before the shell expands it"))
@@ -141,8 +156,6 @@ def pr_descriptions(command):
             i += 3
             continue
         if tokens[i] == "gh" and tokens[i + 1:i + 3] in (["pr", "create"], ["pr", "edit"]):
-            if substitutes(command[command.find("gh pr"):]):
-                block(AMBIGUOUS.format(why="an argument is a command substitution the shell has yet to expand"))
             sub = tokens[i + 2]
             create = sub == "create"
             j, body, target, positional, helped = i + 3, None, {}, [], False
