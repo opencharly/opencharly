@@ -53,9 +53,8 @@ doubt, or the work needs a feature the code lacks or DESIGN lacks.
 2. **Find the mechanism** the change is a row of, and judge the proposal by DESIGN §1's four
    principles: P1 mechanism not instance, P2 one term for many instances, P3 derived not
    authored, P4 no foreign concept. A proposal that needs an exception is redesigned.
-3. **Run the plan conformance pass**: one row per planned change — each field, shape, kind, verb, capability,
-   mechanism, dependency, config key and emitted artifact — with the requirement that governs it and the
-   sentence it satisfies.
+3. **Run the plan conformance pass**: one row per planned change (each field, shape, kind, verb, capability,
+   mechanism, dependency, config key and emitted artifact), with its governing requirement and sentence.
 
    ```
    ### Plan conformance
@@ -143,6 +142,7 @@ doubt, or the work needs a feature the code lacks or DESIGN lacks.
 | A reviewer finds code that contradicts a D-id you did not touch | Design debt | File it `basis:debt` — a filed deferral, not a live contradiction (`/charly-internals:issues`) |
 | A per-image or per-context value is selected from a scan-time aggregate | A boolean or map was computed once without the context the decision is made for | Resolve the value for that context (`os_override`, §16.1); test a matching and a non-matching context, because a nil context resolves the base and hides the wiring |
 | A map row quotes a requirement whose condition lives outside the changed code (for example a plugin candy's `need:`/`use:` declaration beside the handler that calls the api) | The pass read the quoted sentence, not the requirement's own condition against the whole diff | Judge every quoted requirement's condition against the complete diff and the files it names (the manifest as well as the handler) before the push |
+| `design-check` fails check 7/7 with `method '<word>' is in DESIGN.cue _method and absent from the contract's #MethodTable`, `method '<word>' role: DESIGN.cue …, contract …` or `roles: DESIGN.cue […], contract […]` after you added or changed a method row or a role | DESIGN lands first, so the pinned spec does not serve the row or the role yet | Add a `method:<word>` or `role:<word>` row with its spec tracker issue to `design/method-shape-baseline.tsv`, beside the rows for the method's `#<Name>Input`/`#<Name>Output` shapes; the rows leave when the spec leg lands (a stale row fails). A contract ahead of DESIGN is never admitted: fix DESIGN or the contract |
 
 ## References
 
