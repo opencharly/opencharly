@@ -1490,6 +1490,7 @@ _method: {
 	report:       {role: "host", input: #Event, output: #Done}
 	commit: {role: "host", input: #CommitInput, output: #Done} // the transaction `put` cannot be
 	audit: {role: "host", input: #AuditInput, output: #Done}
+	step: {role: "host", input: #StepInput, output: #StepOutput} // D-PROTO-15: core runs a command's steps
 	closure: {role: "host", input: #ClosureInput, output: #ClosureOutput} // D-PLUG-6
 } @vocab(core)
 _methodWord: [for w, _ in _method {w}]
@@ -1497,6 +1498,8 @@ _driverMethodWord: _roleMethod.driver @owner(core)
 #SecretKey:   {name!: #Name} @owner(core)
 #SecretValue: {value!: #Base64} @owner(core) // a secret's value, never stored or written out
 #SecretWrite: {name!: #Name, value!: #Base64} @owner(core)
+_stepOutcome: {passed: {}, failed: {}, skipped: {}} @vocab(core) // D-PROTO-15: how one step of a `step` request ended
+_stepOutcomeWord: [for w, _ in _stepOutcome {w}]
 _roleMethod: {for k, _ in _role {(k): [for w, r in _method if r.role == k {w}]}}
 _streamMethodWord: [for w, r in _method if r.stream {w}] // D-PROTO-10
 #Method: or(_methodWord) @owner(core)
@@ -1668,6 +1671,12 @@ _hostMethodWord: _roleMethod.host @owner(core)
 #CommitInput: {identity!: #Ref, revision!: #Digest, record!: [...#StateRecord]} @owner(core)
 #StateRecord:      {name!: #Name, value!: _store.state.value} @owner(core) // the value a `put` to the state store writes
 #AuditInput: {event!: #AuditEvent} @owner(audit)
+// D-PROTO-15: a command's steps, run by core on a node of the call's project. The request carries
+// the node and the authored steps only: the venue, the phase and every `#CheckInput` are core's to resolve.
+#StepInput:   {node!: #Ref, step!: [...#Step]} @owner(core)
+#StepOutput:  {result!: [...#StepVerdict]} @owner(core)
+// `step` is the step's position in the request, counted from 1.
+#StepVerdict:  {step!: #Count, outcome!: or(_stepOutcomeWord), message?: #Text, observed?: #CheckOutput} @owner(core)
 // D-PLUG-6: the request carries nothing — core derives the project and its resolved registry from
 // the box validate dispatch it serves, and accepts no project, path, plugin or target from the caller. One entry
 // per (repository, release) of the plugin closure: the plugin's word and repository, its release or, under a

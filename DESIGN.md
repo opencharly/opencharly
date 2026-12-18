@@ -297,7 +297,7 @@ Every method, the role that serves it, its input and output, and whether it stre
 | `subcommand` | a CLI word | `run` (a bidirectional terminal stream) |
 | `type` | a capability type | `bind`, `unbind` |
 | `api` | an api name | `call` (the api's messages are a tag table in the owning module, tagged by the api's own method keys) |
-| `host` | core, under the one key `host:core` | `exec`, `get`, `put`, `project`, `report`, `commit`, `audit`, `closure` (§4.6) |
+| `host` | core, under the one key `host:core` | `exec`, `get`, `put`, `project`, `report`, `commit`, `audit`, `closure`, `step` (§4.6) |
 
 Registry keys are `<role>:<word>[:<parent>]`; `<parent>` appears only for a command nested under
 another plugin's subcommand. A schema is never a method: it is read from the CUE module. The table
@@ -391,6 +391,7 @@ is closed: adding a method amends this document.
 | `report` | events, progress, diagnostics | always |
 | `commit` | commits a deployment's state atomically — the transaction a `put` cannot be | the caller's plugin owns that deployment's kind or the driver that realizes or realized it |
 | `audit` | appends one audit record (D-AUDIT) | always |
+| `step` | runs authored steps against a node (`#StepInput`): core resolves the node's venue output and each check's `#CheckInput` (D-VERB-9), calls the verb and kind owners in stage order, applies each step's modifiers and matchers once (D-ROLE-5), and returns one `#StepVerdict` per step | the call being served is the `run` of a subcommand, and the node is in the call's project (D-PROTO-15) |
 | `closure` | the plugin closure of the call's project (D-PLUG-4) as core resolved it, as a list with one entry per plugin (`#ClosureOutput`, D-PLUG-6): the plugin's word and repository, its release — or the override path under a repository override (D-REF-9) — every path of declarations that brought it in, the registry keys it provides, whether a word of the project uses it, and how it runs, in the core process or as a prebuilt binary (D-CORE-4); the request is empty | the call serves the `charly box validate` command of a project; core derives the project from that call, never from what the plugin asserts (D-ROLE-7), and answers any other call `denied` (D-PROTO-12) |
 
 Every store `get` and `put` reach is one row of the store table (`_store`, S11): the key that names
@@ -411,6 +412,7 @@ writes it. `#StoreKey`, `#StoreValue` and `#PutInput` are derived from its rows.
 | D-PROTO-12 | Every request a plugin sends carries the `call_id` of the core call it serves; core derives the caller's plugin from the socket the request arrives on and its permissions from that call, never from anything the plugin asserts. A request outside its permission is answered `denied`. | core |
 | D-PROTO-13 | A plugin reaches secrets, state, the store and the project only through the host service, other plugins only through core (D-ROLE-3), and venues of deployments other plugins drive only through `exec` and the resolved venue output core passes them (D-VENUE-5). A deployment's driver drives its own engine — the container engine, the hypervisor, the cluster API — directly, at the endpoint its `config` store entry names (`get`, §4.6). | core |
 | D-PROTO-14 | A `record` entry belongs to the plugin that writes it: its key is a name within that plugin, so no plugin reads or writes another's, and it lives in the state root (§20). | core |
+| D-PROTO-15 | A subcommand that runs authored steps — `check`, `pipeline` — has core run them through the `step` row: the request names a node in the call's project and the authored steps, and core builds every `#CheckInput`, calls the owners and applies the modifiers and matchers; a plugin never supplies a venue, a phase, an operating system, an endpoint or a `#CheckInput`, and never sends a `check` row to a verb (D-ROLE-3). A `step` request that carries a field `#StepInput` does not define — a venue, a phase, an operating system, an endpoint or a `#CheckInput` — does not validate, so D-PROTO-6 answers it `invalid`, naming the field; a well-formed request from any call that is not the `run` of a subcommand, or for a node outside the call's project, is refused by the permission rule of D-PROTO-12, which answers it `denied`, before any step runs; a cancellation stops the steps still to run and the result names the steps that did not. | core |
 
 ### 4.7 Conformance
 
