@@ -494,6 +494,8 @@ for (const k of Object.keys(process.env)) {
 process.env.GITHUB_TOKEN = "test-token";
 let scenario = () => ({});
 let gqlCalls = 0;
+// Every GraphQL request the local GitHub received; the REST-only readers are proven by it staying put.
+let graphqlRequests = 0;
 let search = () => [];
 // The closed threads a search for work in flight reads beside the open ones (empty unless a case sets them).
 let closedThreads = [];
@@ -551,6 +553,7 @@ const server = createServer((req, res) => {
     if (req.method === "GET" && /\/contents\//.test(req.url)) contentsReads.push(req.url);
     if (req.url !== "/graphql" && req.method !== "GET") writes.push(`${req.method} ${req.url}`);
     if (req.url === "/graphql") {
+      graphqlRequests++;
       const gql = JSON.parse(body);
       if (/viewer \{/.test(gql.query)) return json({ data: { viewer: { login: "tester" } } });
       if (/issueOrPullRequest/.test(gql.query) && /before: \$b/.test(gql.query)) return json({ data: { repository: { issueOrPullRequest: olderPage(gql) } } });
@@ -624,6 +627,42 @@ const server = createServer((req, res) => {
     }
     if (req.method === "GET" && /^\/repos\/opencharly\/opencharly\/contents\/DESIGN\.md\?ref=main$/.test(req.url)) {
       return json({ content: Buffer.from(designDoc).toString("base64"), encoding: "base64" });
+    }
+    // REST thread reads (`comment` and `pr-check` read a thread over REST, never GraphQL): the same
+    // fixture node, in REST's shape. GitHub derives a pull request's closing references from the
+    // closing keywords of its description, so the local GitHub writes them there.
+    {
+      const m = /^\/repos\/acme\/widget\/(issues|pulls|branches)\/([^/?]+)(?:\/(comments|timeline))?(?:\?(.*))?$/.exec(req.url);
+      if (req.method === "GET" && m && thread) {
+        const [, kind, id, sub, qs] = m;
+        const nodes = [thread, ...(thread.closingIssuesReferences?.nodes ?? [])];
+        const n = kind === "branches" ? thread : nodes.find((x) => String(x.number) === id);
+        if (!n) return json({ message: "Not Found" }, 404);
+        const page = Number(new URLSearchParams(qs ?? "").get("page") ?? 1);
+        const per = Number(new URLSearchParams(qs ?? "").get("per_page") ?? 30);
+        if (kind === "issues" && sub === "comments") {
+          const rows = (n.comments?.nodes ?? []).map((c) => ({ id: c.databaseId, user: { login: c.author?.login ?? "" }, body: c.body, created_at: c.createdAt }));
+          return json(rows.slice((page - 1) * per, page * per));
+        }
+        if (kind === "issues" && sub === "timeline") {
+          const merged = (n.closedByPullRequestsReferences?.nodes ?? []).filter((r) => r.merged);
+          return json(merged.map(() => ({ event: "cross-referenced", source: { issue: { body: `Closes #${n.number}`, repository: { full_name: "acme/widget" }, pull_request: { merged_at: "2026-01-01T00:00:00Z" } } } })));
+        }
+        if (kind === "issues") {
+          const closing = (n.closingIssuesReferences?.nodes ?? []).map((c) => `Closes #${c.number}`).join("\n");
+          return json({
+            number: n.number, title: n.title, state: String(n.state).toLowerCase() === "open" ? "open" : "closed",
+            body: [n.body ?? "", closing].filter(Boolean).join("\n"),
+            user: { login: n.author?.login ?? "" }, created_at: n.createdAt, updated_at: n.updatedAt,
+            labels: (n.labels?.nodes ?? []).map((l) => ({ name: l.name })),
+            ...(n.__typename === "PullRequest" ? { pull_request: {} } : {}),
+          });
+        }
+        if (kind === "pulls") {
+          return json({ merged: !!n.merged, head: { ref: n.headRef?.name ?? "", sha: n.headRefOid, repo: n.headRef ? { full_name: "acme/widget" } : null } });
+        }
+        return json({ commit: { sha: thread.headRef?.target?.oid ?? "" } });
+      }
     }
     if (req.method === "GET" && /^\/repos\/[^/]+\/[^/]+\/pulls\?state=open&head=/.test(req.url)) return json(openPulls);
     if (/\/user$/.test(req.url)) return json({ login: "tester" });
@@ -1137,6 +1176,9 @@ try {
   expect(r.code === 5 && /an ASK carries at least 1 To:/.test(r.err), "comment refuses an ASK with no To:");
   r = await cli(["comment", "ASK", "acme/widget#1", "--to", "peer", "--to", "keeper", "--body", "where does it stand?", "--dry-run", ...idArgs]);
   expect(r.code === 0 && r.out.startsWith("## ASK\n\nFrom: slug-x\nTo: peer\nTo: keeper\n\nwhere does it stand?\n\nHarness: OpenCode"), "comment --dry-run writes one To: line per addressee, the footer last, and posts nothing");
+  const gqlBefore = graphqlRequests;
+  r = await cli(["comment", "ASK", "acme/widget#1", "--to", "peer", "--body", "q", "--dry-run", ...idArgs]);
+  expect(r.code === 0 && graphqlRequests === gqlBefore, "comment reads the thread over REST: no GraphQL request, so a spent GraphQL quota never stops a HOP message");
   r = await cli(["comment", "SPIKE", "acme/widget#1", "--body", "Tried z; rc=0 now.", "--dry-run", ...idArgs]);
   expect(r.code === 5 && /a SPIKE takes supports or refutes/.test(r.err), "comment refuses a SPIKE whose verb line states no stance");
   r = await cli(["comment", "SPIKE", "acme/widget#1", "refutes", "--body", "Tests the RCA above.\nCandidate: z.", "--dry-run", ...idArgs]);
