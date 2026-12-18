@@ -94,15 +94,24 @@ def pr_descriptions(command):
 
     A description given any other way — an inline --body, or a create with no --body-file — cannot be
     judged before it is given, and holds the command."""
-    lexer = shlex.shlex(command, posix=True, punctuation_chars=";&|")
+    # A newline separates commands as `;` does, and a parenthesis opens or closes a subshell: each is
+    # its own token, so a command on the next line, or inside `( … )`, is never read as an argument.
+    lexer = shlex.shlex(command, posix=True, punctuation_chars=";&|()\n")
+    lexer.whitespace = " \t\r"
     lexer.whitespace_split = True
     tokens = list(lexer)
-    # A `cd <dir>` joined to what follows by `&&` or `;` moves the directory the later commands run
+    sep = lambda t: bool(t) and set(t) <= set(";&|()\n")
+    # A `cd <dir>` followed by `;`, `&&`, `||` or a newline moves the directory the later commands run
     # in, so the pull request and the worktree a gh pr command means are read from there.
     found, i, moved = [], 0, None
     while i < len(tokens):
-        starts = i == 0 or tokens[i - 1] in ("&&", ";", "||", "|", "&")
-        if starts and tokens[i] == "cd" and i + 2 < len(tokens) and tokens[i + 2] in ("&&", ";"):
+        starts = i == 0 or sep(tokens[i - 1])
+        nxt = tokens[i + 2] if i + 2 < len(tokens) else ""
+        if starts and tokens[i] == "cd" and i + 1 < len(tokens) and (
+            i + 2 >= len(tokens) or nxt in ("&&", "||") or (sep(nxt) and (";" in nxt or "\n" in nxt))
+        ):
+            if "$" in tokens[i + 1] or "`" in tokens[i + 1]:
+                block(AMBIGUOUS.format(why=f"it moves to {tokens[i + 1]}, a directory the gate cannot read before the shell expands it"))
             arg = os.path.expanduser(tokens[i + 1])
             moved = os.path.join(moved, arg) if moved else arg
             i += 3
@@ -111,19 +120,19 @@ def pr_descriptions(command):
             sub = tokens[i + 2]
             create = sub == "create"
             j, body, target, positional, helped = i + 3, None, {}, [], False
-            ends = (";", "&&", "||", "|", "&")
+            ends = None
             named = {"-t": "--title", "-R": "--repo", "-H": "--head"}
-            while j < len(tokens) and tokens[j] not in ends:
+            while j < len(tokens) and not sep(tokens[j]):
                 t = tokens[j]
                 # A redirection and its target are the shell's, never an argument of gh: `2>&1`
                 # (split into `2>`, `&`, `1`), `> file`, `2>/dev/null`, `>> file`, `< file`.
-                redirect = re.match(r"^\d*(>>?|<|>&)(\S*)$", t)
+                redirect = re.match(r"^\d*(>>?|<<?)(\S*)$", t)
                 if redirect:
                     j += 1
                     if not redirect.group(2) and j < len(tokens):
                         if tokens[j] == "&" and j + 1 < len(tokens) and tokens[j + 1].isdigit():
                             j += 2
-                        elif tokens[j] not in ends:
+                        elif not sep(tokens[j]):
                             j += 1
                     continue
                 if not t.startswith("-") or t == "-":
@@ -138,12 +147,14 @@ def pr_descriptions(command):
                 if eq:
                     value = inline
                 else:
-                    if j + 1 >= len(tokens) or tokens[j + 1] in ends:
+                    if j + 1 >= len(tokens) or sep(tokens[j + 1]):
                         block(AMBIGUOUS.format(why=f"{flag} takes a value and has none"))
                     value, j = tokens[j + 1], j + 1
                 if flag in ("--body", "-b"):
                     block(UNJUDGED)
                 elif flag in ("--body-file", "-F"):
+                    if value == "-":
+                        block(UNJUDGED)
                     body = value
                 elif flag in ("--title", "-t", "--repo", "-R", "--head", "-H"):
                     target[named.get(flag, flag)] = value
