@@ -1481,6 +1481,10 @@ _streamMethodWord: [for w, r in _method if r.stream {w}] // D-PROTO-10
 #MigrateInput:   {identity!: #Ref, body!: #Opaque} @owner(core) // S10
 #MigrateOutput:  {body!: #Opaque, change: [...#Text]} @owner(core) // S10
 #BuildInput:     {identity!: #Ref, start!: #ArtifactRef, ir!: [...#Action], form!: or(_formWord)} @owner(core)
+// D-ROLE-7: what a plugin sends to start `build` — the node and the form it asks for. Core derives
+// `start` and `ir`, so a request that carries either is refused `invalid`, and the kind's owner receives the complete
+// `#BuildInput`, validated, only from core's stage driver.
+#BuildRequest:   {identity!: #Ref, form!: or(_formWord)} @owner(core)
 #BuildOutput:    {artifact!: #ArtifactRef} @owner(core)
 // D-DRV-1: the one driver row selected by the realizing keeper; not authored.
 #SelectedDriverAlt: {
@@ -1569,6 +1573,11 @@ _pluginMethodWord: [for w, _ in _pluginMethod {w}]
 // A request: the call header plus one key — the method — holding that method's input (S4).
 #RequestAlt: {for m, r in _method {(m): {(m)!: r.input, #RequestFields...}}} @owner(core)
 #Request: or([for _, a in #RequestAlt {a}])
+// D-ROLE-7: what a plugin sends to start a kind method the table names — the call header and the one method key
+// holding the method's request shape, which the table `_callerRequest` names per method (D-ROLE-2).
+_callerRequest: {build: #BuildRequest} @owner(core)
+#CallerRequestAlt: {for m, r in _callerRequest {(m): {(m)!: r, #RequestFields...}}} @owner(core)
+#CallerRequest: or([for _, a in #CallerRequestAlt {a}])
 
 // D-PROTO-7: a reply holds exactly one of the method's output or an error.
 #ReplyAlt: {
