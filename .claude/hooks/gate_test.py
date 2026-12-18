@@ -675,6 +675,17 @@ expect("pr: gh pr create -R -H names the repository and head it opens", "--title
 verdict, _, called = pr_command("gh pr create --help", 1)
 expect("pr: gh pr create --help gives no description and is not judged", (verdict, called), ("ALLOW", ""))
 expect("pr: gh pr edit -h is not judged", pr_command("gh pr edit -h", 1)[0], "ALLOW")
+# A valued flag consumes its value whatever the order, so the value is never read as the target, and a
+# form that names no single pull request is held (opencharly/opencharly#2156, aitrawog-dot's case).
+_, _, called = pr_command("gh pr edit --add-label foo 2149 --body-file /abs/b.md", 0)
+expect("pr: a valued flag before the number leaves the number the target", "--pr 2149" in called and "--head foo" not in called, True)
+_, _, called = pr_command("gh pr edit 2149 --add-label foo --body-file /abs/b.md", 0)
+expect("pr: the number first, then a valued flag, names the same pull request", "--pr 2149" in called, True)
+expect("pr: two pull requests named is held", pr_command("gh pr edit 2149 2150 --body-file /abs/b.md", 0)[0], "BLOCK")
+expect("pr: a valued flag with no value is held", pr_command("gh pr edit 2149 --body-file", 0)[0], "BLOCK")
+expect("pr: gh pr create given a positional is held", pr_command("gh pr create stray -t t -F /abs/b.md", 0)[0], "BLOCK")
+_, _, called = pr_command("gh pr create --draft -R opencharly/sdk -H feat/y -t t -F /abs/b.md", 0)
+expect("pr: a boolean flag consumes nothing", "--repo opencharly/sdk --head feat/y" in called, True)
 
 print("\n%d case(s), %d failure(s)" % (ran, len(failures)))
 for failure in failures:

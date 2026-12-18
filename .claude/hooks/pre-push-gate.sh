@@ -74,6 +74,16 @@ def toolset():
 
 UNJUDGED = "a pull request's description is given with --body-file, so the gate's pr-check judges it " \
            "before it is given (git-workflow skill, the push step): write it to a file and pass --body-file."
+AMBIGUOUS = "the command does not name one pull request the gate can judge — {why}. Name it once: " \
+            "gh pr edit <number> --repo <owner/repo> --body-file <file>, or gh pr create --repo R --head B --body-file F."
+
+# The flags of `gh pr create` / `gh pr edit` that take NO value. Every other flag consumes the next
+# token as its value, whatever order the flags come in, so a value is never read as the target.
+BOOLEAN_FLAGS = {
+    "create": {"-d", "--draft", "-f", "--fill", "--fill-first", "--fill-verbose", "-w", "--web",
+               "--no-maintainer-edit", "--dry-run", "-h", "--help"},
+    "edit": {"--remove-milestone", "-h", "--help"},
+}
 
 
 def pr_descriptions(command):
@@ -88,27 +98,39 @@ def pr_descriptions(command):
     found, i = [], 0
     while i < len(tokens):
         if tokens[i] == "gh" and tokens[i + 1:i + 3] in (["pr", "create"], ["pr", "edit"]):
-            create = tokens[i + 2] == "create"
+            sub = tokens[i + 2]
+            create = sub == "create"
             j, body, target, positional, helped = i + 3, None, {}, [], False
-            while j < len(tokens) and tokens[j] not in (";", "&&", "||", "|", "&"):
+            ends = (";", "&&", "||", "|", "&")
+            named = {"-t": "--title", "-R": "--repo", "-H": "--head"}
+            while j < len(tokens) and tokens[j] not in ends:
                 t = tokens[j]
-                value = tokens[j + 1] if j + 1 < len(tokens) else None
-                if t in ("--help", "-h"):
-                    helped = True
-                elif t in ("--body", "-b") or t.startswith("--body="):
-                    block(UNJUDGED)
-                elif t in ("--body-file", "-F") and value is not None:
-                    body, j = value, j + 1
-                elif t.startswith("--body-file="):
-                    body = t.split("=", 1)[1]
-                elif t in ("--title", "-t", "--repo", "-R", "--head", "-H") and value is not None:
-                    target[{"-t": "--title", "-R": "--repo", "-H": "--head"}.get(t, t)], j = value, j + 1
-                elif t.split("=", 1)[0] in ("--title", "--repo", "--head") and "=" in t:
-                    k, v = t.split("=", 1)
-                    target[k] = v
-                elif not t.startswith("-"):
+                if not t.startswith("-") or t == "-":
                     positional.append(t)
+                    j += 1
+                    continue
+                flag, eq, inline = t.partition("=")
+                if flag in BOOLEAN_FLAGS[sub]:
+                    helped = helped or flag in ("-h", "--help")
+                    j += 1
+                    continue
+                if eq:
+                    value = inline
+                else:
+                    if j + 1 >= len(tokens) or tokens[j + 1] in ends:
+                        block(AMBIGUOUS.format(why=f"{flag} takes a value and has none"))
+                    value, j = tokens[j + 1], j + 1
+                if flag in ("--body", "-b"):
+                    block(UNJUDGED)
+                elif flag in ("--body-file", "-F"):
+                    body = value
+                elif flag in ("--title", "-t", "--repo", "-R", "--head", "-H"):
+                    target[named.get(flag, flag)] = value
                 j += 1
+            if create and positional:
+                block(AMBIGUOUS.format(why="gh pr create takes no positional argument, yet one is given"))
+            if len(positional) > 1:
+                block(AMBIGUOUS.format(why="more than one pull request is named: " + ", ".join(positional)))
             # `gh pr edit <number | url | branch>`: a number or a pull request URL names the pull request.
             if not create and positional:
                 m = re.match(r"^(?:https://github\.com/([\w.-]+/[\w.-]+)/pull/)?(\d+)$", positional[0])
