@@ -114,8 +114,14 @@ def judge(design_text, contract_text, declared_text, baseline_path):
     if not c_methods:
         return ["the pinned protocol schema #MethodTable parsed no rows"]
 
-    for name in sorted(set(d_methods) - set(c_methods)):
-        findings.append("method %r is in DESIGN.cue _method and absent from the contract's #MethodTable" % name)
+    baseline = read_baseline(baseline_path)
+    absent = set(d_methods) - set(c_methods)
+    for name in sorted(absent):
+        if "method:" + name not in baseline:
+            findings.append("method %r is in DESIGN.cue _method and absent from the contract's #MethodTable (add the contract row, or add a baseline row `method:%s` with its tracker issue)" % (name, name))
+    for key in sorted(k for k in baseline if k.startswith("method:")):
+        if key[len("method:"):] not in absent:
+            findings.append("baseline row %s: the contract's #MethodTable carries the method, or DESIGN.cue does not have it — remove the row" % key)
     for name in sorted(set(c_methods) - set(d_methods)):
         findings.append("method %r is in the contract's #MethodTable and absent from DESIGN.cue _method" % name)
     for name in sorted(set(d_methods) & set(c_methods)):
@@ -133,7 +139,6 @@ def judge(design_text, contract_text, declared_text, baseline_path):
         findings.append("roles: DESIGN.cue %s, contract %s" % (sorted(d_roles), sorted(c_roles)))
 
     declared = declared_names(declared_text)
-    baseline = read_baseline(baseline_path)
     named = {}
     for name, row in d_methods.items():
         named.setdefault(row["input"], name)
@@ -141,7 +146,7 @@ def judge(design_text, contract_text, declared_text, baseline_path):
     missing = {n for n in named if n not in declared}
     for n in sorted(missing - set(baseline)):
         findings.append("method %r names #%s, which the pinned spec schema declares nowhere (add it, or add a baseline row with its tracker issue)" % (named[n], n))
-    for n in sorted(set(baseline) - missing):
+    for n in sorted(k for k in baseline if not k.startswith("method:") and k not in missing):
         findings.append("baseline row #%s: the pinned spec schema declares it now — remove the row" % n)
     return findings
 
@@ -234,6 +239,18 @@ def self_test(design_text, contract_text, declared_text, baseline_path):
         fail += 1
     else:
         fail += expect_fail("a missing method fails", design_text, mut, declared_text, "method 'audit'")
+    # 2b. a method DESIGN.cue states and the contract lacks is admitted only by its tracked baseline row,
+    # and a row for a method the contract carries (or DESIGN.cue dropped) is stale
+    if mut != contract_text:
+        with open(tmp, "w", encoding="utf-8") as fh:
+            for n, t in base.items():
+                fh.write("#%s\t%s\n" % (n, t))
+            fh.write("method:audit\ttest#1\n")
+        fail += expect_pass("a tracked method row admits a method the contract lacks", design_text, mut, declared_text)
+        fail += expect_fail("a method row for a method the contract carries fails", design_text, contract_text, declared_text, "baseline row method:audit")
+        with open(tmp, "w", encoding="utf-8") as fh:
+            for n, t in base.items():
+                fh.write("#%s\t%s\n" % (n, t))
     # 3. a new undeclared shape name: rename an output in both tables to an undeclared name
     mut_d = design_text.replace("output: #CheckOutput", "output: #CheckOutputX", 1)
     mut_c = contract_text.replace('output: "#CheckOutput"', 'output: "#CheckOutputX"', 1)
