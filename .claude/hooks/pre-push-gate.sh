@@ -88,6 +88,24 @@ BOOLEAN_FLAGS = {
 }
 
 
+def substitutes(text):
+    """Whether the command at the start of `text` has a command substitution — `$(` or a backtick —
+    that the shell expands: outside single quotes, before the command ends (`;`, `&`, `|`, a newline)."""
+    quote = None
+    for k, c in enumerate(text):
+        if quote == "'":
+            quote = None if c == "'" else quote
+        elif c == "'" and quote is None:
+            quote = "'"
+        elif c == '"':
+            quote = None if quote == '"' else '"'
+        elif c == "`" or (c == "$" and text[k + 1:k + 2] == "("):
+            return True
+        elif quote is None and c in ";&|\n":
+            return False
+    return False
+
+
 def pr_descriptions(command):
     """Each `gh pr create` / `gh pr edit` of the command that gives a description: its body file and
     the target the command names — title, --repo, the edited pull request, the created one's --head.
@@ -96,6 +114,7 @@ def pr_descriptions(command):
     judged before it is given, and holds the command."""
     # A newline separates commands as `;` does, and a parenthesis opens or closes a subshell: each is
     # its own token, so a command on the next line, or inside `( … )`, is never read as an argument.
+    command = command.replace("\\\n", " ")  # a backslash-newline continues the line, as in bash
     lexer = shlex.shlex(command, posix=True, punctuation_chars=";&|()\n")
     lexer.whitespace = " \t\r"
     lexer.whitespace_split = True
@@ -103,8 +122,13 @@ def pr_descriptions(command):
     sep = lambda t: bool(t) and set(t) <= set(";&|()\n")
     # A `cd <dir>` followed by `;`, `&&`, `||` or a newline moves the directory the later commands run
     # in, so the pull request and the worktree a gh pr command means are read from there.
-    found, i, moved = [], 0, None
+    found, i, moved, saved = [], 0, None, []
     while i < len(tokens):
+        if "(" in tokens[i] and sep(tokens[i]):
+            saved.extend([moved] * tokens[i].count("("))
+        if ")" in tokens[i] and sep(tokens[i]):
+            for _ in range(tokens[i].count(")")):
+                moved = saved.pop() if saved else moved
         starts = i == 0 or sep(tokens[i - 1])
         nxt = tokens[i + 2] if i + 2 < len(tokens) else ""
         if starts and tokens[i] == "cd" and i + 1 < len(tokens) and (
@@ -117,6 +141,8 @@ def pr_descriptions(command):
             i += 3
             continue
         if tokens[i] == "gh" and tokens[i + 1:i + 3] in (["pr", "create"], ["pr", "edit"]):
+            if substitutes(command[command.find("gh pr"):]):
+                block(AMBIGUOUS.format(why="an argument is a command substitution the shell has yet to expand"))
             sub = tokens[i + 2]
             create = sub == "create"
             j, body, target, positional, helped = i + 3, None, {}, [], False

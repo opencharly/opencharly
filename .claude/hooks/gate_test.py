@@ -710,6 +710,17 @@ expect("pr: a subshell's cd moves its gh pr command", "--worktree /abs/wt " in c
 expect("pr: a cd to an unexpanded variable is held", pr_command('cd "$WT" && gh pr edit 12 --repo acme/w --body-file /abs/b.md', 0)[0], "BLOCK")
 verdict, stderr, _ = pr_command("gh pr edit 12 --repo acme/w --body-file - <<EOF\nhello\nEOF", 0)
 expect("pr: a description on stdin is held as unjudged", verdict == "BLOCK" and "write it to a file" in stderr, True)
+# A backslash-newline continues the line; a command substitution the shell has yet to expand is held
+# (outside single quotes); a cd inside a subshell moves only that subshell.
+_, _, called = pr_command("gh pr edit 12 --repo acme/w \\\n  --body-file /abs/b.md", 0)
+expect("pr: a backslash-newline continues gh pr edit, which is judged", "--pr 12" in called and "--draft /abs/b.md" in called, True)
+_, _, called = pr_command("gh pr create -R acme/w -H feat/x \\\n  --title t \\\n  --body-file /abs/b.md", 0)
+expect("pr: a backslash-newline continues gh pr create, which is judged", "--head feat/x" in called and "--title t" in called, True)
+expect("pr: gh pr edit with a $( ) argument is held", pr_command("gh pr edit $(cat n.txt) --body-file /abs/b.md", 0)[0], "BLOCK")
+_, _, called = pr_command("gh pr edit 12 --repo acme/w --title 'fix: `x`' --body-file /abs/b.md", 0)
+expect("pr: a backtick inside single quotes is literal, and the command is judged", "--pr 12" in called, True)
+_, _, called = pr_command("(cd /abs/w && git status) ; gh pr edit 12 --repo acme/w --body-file /abs/b.md", 0)
+expect("pr: a cd inside a subshell does not move the command after it", "--worktree /abs/w " in called, False)
 _, _, called = pr_command("cd /abs/a; cd ~/wt && gh pr edit 12 --repo acme/w --body-file /abs/b.md", 0)
 expect("pr: a later cd to ~ replaces the earlier directory", "--worktree " + os.path.expanduser("~/wt") + " " in called, True)
 _, _, called = pr_command("echo cd /tmp && gh pr edit 12 --repo acme/w --body-file /abs/b.md", 0)
