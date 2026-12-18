@@ -25,5 +25,8 @@
 #RealizeOutput	spec#721
 #RestoreInput	spec#721
 #StatusOutput	spec#721
+#StepInput	spec#779
+#StepOutput	spec#779
 #TransitionInput	spec#721
 #ValidateOutput	spec#721
+method:step	spec#779
