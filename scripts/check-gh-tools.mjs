@@ -700,10 +700,10 @@ try {
     n === 1 ? { run: { id: 21, status: "IN_PROGRESS" }, suite: "IN_PROGRESS" } : { run: { id: 21, status: "COMPLETED", conclusion: "FAILURE" }, comments: [inconclusiveComment(H1)] };
   r = await cli(watch("acme/widget#1"));
   const completionMessage = "a run completing after arm fires; the gate's RCA notice makes it INCONCLUSIVE";
-  const completionDiagnostic = r.guardExpired
-    ? `test harness guard expired after ${r.elapsedMs} ms (${r.signal}); not a watcher TIMEOUT`
-    : `exit ${r.code}${r.signal ? ` (${r.signal})` : ""} after ${r.elapsedMs} ms`;
-  expect(r.code === 0 && /^VERDICT  acme\/widget#1  INCONCLUSIVE  /.test(r.out), `${completionMessage} (${completionDiagnostic})`);
+  const completionDiagnostic = (result) => result.guardExpired
+    ? `test harness guard expired after ${result.elapsedMs} ms (${result.signal}); not a watcher TIMEOUT`
+    : `exit ${result.code}${result.signal ? ` (${result.signal})` : ""} after ${result.elapsedMs} ms`;
+  expect(r.code === 0 && /^VERDICT  acme\/widget#1  INCONCLUSIVE  /.test(r.out), `${completionMessage} (${completionDiagnostic(r)})`);
 
   {
     const heldChild = join(runtime, "guard-fixture.mjs");
@@ -711,6 +711,9 @@ try {
     const held = await cli([], { entrypoint: heldChild, timeoutMs: 200 });
     expect(held.guardExpired && held.signal === "SIGKILL" && held.code === 128 && !held.out.includes("TIMEOUT"),
       "test harness guard records its own SIGKILL, distinct from watcher TIMEOUT");
+    const diagnostic = completionDiagnostic(held);
+    expect(diagnostic === `test harness guard expired after ${held.elapsedMs} ms (SIGKILL); not a watcher TIMEOUT`,
+      `post-arm failure diagnostic renders guard provenance: ${diagnostic}`);
   }
 
   scenario = () => ({ run: failed, comments: [inconclusiveComment(H2)] });
