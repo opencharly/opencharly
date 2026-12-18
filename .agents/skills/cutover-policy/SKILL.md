@@ -14,7 +14,9 @@ split work, keep an old path alive, or decide how much belongs in one pull reque
 **The plugin contract is never cut over once it has started**, with the first `spec` release of the
 one method-table service (D-PLUG-9: protocol, host and store tables, plugin repositories' document
 schema). From then nothing an existing plugin uses there is removed or changed: such a plan changes,
-or goes to the keeper. The rules below cover everything else, and the contract before it starts.
+or goes to the keeper. The sdk's Go API is not on that list: an existing plugin keeps building on its
+own sdk tag, so an sdk rename is an ordinary cutover in sdk's next tag. The rules below cover
+everything else, and the contract before it starts.
 
 ## Rules that never bend
 
@@ -27,7 +29,9 @@ or goes to the keeper. The rules below cover everything else, and the contract b
    mechanism, with code, tests, schemas, generated artifacts and docs moving together.
 3. **Delete; never deprecate.** No reader that accepts both old and new forms, no shim or alias
    re-exporting a removed name, no silent rewrite of old configuration at load, no dual path, no
-   marker for a later clean-up, and no exception across repositories (rule 8).
+   marker for a later clean-up, and no exception across repositories (rule 8). A consumer no
+   change touches keeps building on its older tag; one that adopts the new tag adapts in that
+   change (AGENTS.md *The change chain*).
 4. **Transitional code may exist while you implement, and is deleted BEFORE the acceptance
    run.** A gate that ran with an old path still present proved a state that does not ship.
 5. **The acceptance gate runs at the end, on the final committed code.** Runs along the way are
@@ -55,7 +59,9 @@ or goes to the keeper. The rules below cover everything else, and the contract b
    first list the original's behaviour per class — each lifecycle step for each kind of target —
    and show the relocated code does the same for each: a generic fallback that mishandles one
    special class passes every unit test.
-5. **Sweep the references**, by identifier and by claim, in every repo the name reached. A
+5. **Sweep the references**, by identifier and by claim, in every repo the name reached; a
+   consumer's code that only builds on the older tag is not swept, and adapts in the change that
+   adopts the new tag (rule 3). A
    skill's prose is split across its `SKILL.md` and the `references/` pages beside it, and the
    corpus publishes both, so the sweep's file pattern covers `*/skills/**/*.md` — never
    `SKILL.md` alone — together with `*/agents/*.md`. The sweep is yours and the validator judges
@@ -84,7 +90,7 @@ or goes to the keeper. The rules below cover everything else, and the contract b
 | 1 | Does an open cutover's gate or claim fail without it? | It is part of THAT cutover: fix it in its tree |
 | 2 | Is it urgent on its own — a broken gate, a regression on `main`, a security issue? | Its own cutover, now |
 | 3 | Is it a planned wave, or a substantial coherent scope? | Its own cutover |
-| 4 | Otherwise — a small, separable fix | File it (`/charly-internals:issues`); it lands with the filed issues that share its theme and its gate, as one cutover |
+| 4 | Otherwise — a small, separable fix | File it (`/charly-internals:issues`) and list it under the pull request's `## Filed issues`; it lands with the filed issues that share its theme and its gate, as one cutover |
 
 - **Batching** collects many separate small fixes that one gate run proves together. The theme
   bounds a batch, not its size; a backport batches with others to the same release target.
@@ -112,10 +118,14 @@ consumers see, a bug fix with no schema or API change, a docs-only change. C1, C
 | A finding is called non-blocking to ship faster | The forbidden split | When unsure it is blocking: fix it here |
 | "It is secondary", "optional", "an honest scoping finding" | An excuse wearing honesty | It is in the plan's scope: do it. A real conflict in the plan is a question for the keeper |
 | Working code is reverted to create a stopping point | The worst form of the excuse | Keep it and land it |
-| A tolerance or inert no-op kept "until its last consumer goes" | A deferred half of the cutover with no tracked retirement | The introducing change names the consumer and files the retirement issue; the change that removes that last consumer retires the tolerance in the same change |
+| DESIGN's form for a construct needs a newer toolchain than the repository's | The older toolchain cannot parse or build that form | Move the toolchain and write DESIGN's form in the same leg of that repository, merged and tagged before its consumers adopt it (AGENTS.md *The change chain*); never re-spell the old form in between |
+| A tolerance or inert no-op kept "until its last consumer goes" | A compatibility path (rule 3; D-LAW-1): a consumer on its older tag needs none | Delete it in this cutover: a consumer keeps building on its older tag and adapts when it adopts the new one. One already in the tree is filed debt, retired by the change that touches it |
 
 ## References
 
 - `references/mutual-import.md` — a cutover across a mutual repo import, where two repos each pin the other.
-None. The migration table: `/charly-build:migrate`. The change-class gate: `/charly-check:check`.
+- `references/provider-class.md` — procedure step 5: the rename checks for a provider class.
+- `references/breaking-change-disclosure.md` — procedure step 7: the breaking-change answer when generated Go or an authored wire shape changes.
+
+Elsewhere: the migration table is `/charly-build:migrate`. The change-class gate: `/charly-check:check`.
 Sweeps: `/charly-internals:evidence`. Filing and batching issues: `/charly-internals:issues`.

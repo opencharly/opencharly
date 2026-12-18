@@ -15,6 +15,7 @@
 import { existsSync, mkdtempSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
+import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { COMMAND_FLAGS } from "./gh/cli.ts";
 
@@ -53,7 +54,9 @@ export function budgetProblems(rel, text) {
   const lines = text.split("\n").length - (text.endsWith("\n") ? 1 : 0);
   if (/(^|\/)SKILL\.md$/.test(rel) && lines > SKILL_LINES) return [`${rel}: ${lines} lines, over the SKILL.md budget of ${SKILL_LINES}`];
   if (/\/references\/[^/]+\.md$/.test(rel) && lines > REFERENCE_LINES) return [`${rel}: ${lines} lines, over the reference budget of ${REFERENCE_LINES}`];
-  if (/(^|\/)cold-read\.md$/.test(rel)) {
+  // A cold-read set is the root's `cold-read.md` or one beside a skill's SKILL.md; a reference page
+  // that happens to be named cold-read.md (the guidance skill's standard) is a reference, not a set.
+  if (rel === "cold-read.md" || /(^|\/)skills\/[^/]+\/cold-read\.md$/.test(rel)) {
     const tasks = text.split("\n").filter((l) => /^## /.test(l)).length;
     if (tasks < COLD_READ_TASKS[0] || tasks > COLD_READ_TASKS[1]) return [`${rel}: ${tasks} cold-read tasks, outside ${COLD_READ_TASKS[0]}–${COLD_READ_TASKS[1]}`];
   }
@@ -97,6 +100,11 @@ export function problems(root) {
   return found;
 }
 
+/** The findings on the files a commit stages: a finding names its file first (`<path>:` or `<path>: `). */
+export function onlyStaged(found, staged) {
+  return found.filter((f) => staged.some((p) => f.startsWith(`${p}:`)));
+}
+
 function selfTest() {
   const tmp = mkdtempSync(join(tmpdir(), "guidance-facts-"));
   const expectReported = (label, got, pattern) => {
@@ -120,19 +128,33 @@ function selfTest() {
     writeFileSync(join(skill, "cold-read.md"), "## one\n## two\n");
     expectReported("a cold-read set under its floor", problems(tmp), /2 cold-read tasks/);
     writeFileSync(join(skill, "cold-read.md"), "## one\n## two\n## three\n");
+    writeFileSync(join(skill, "references", "cold-read.md"), "## a\n".repeat(9));
+    if (problems(tmp).length !== 0) throw new Error(`a reference page named cold-read.md was read as a set: ${JSON.stringify(problems(tmp))}`);
+    rmSync(join(skill, "references", "cold-read.md"));
     writeFileSync(join(tmp, "AGENTS.md"), "run `node scripts/gh/cli.ts issue --blocking`, then `cli.ts nosuch`\n");
     expectReported("a flag the command does not take", problems(tmp), /cli\.ts issue takes no --blocking/);
     expectReported("a command cli.ts does not dispatch", problems(tmp), /cli\.ts nosuch is not a command/);
+    // --staged keeps only the findings on files the commit stages, so one session's commit is never
+    // refused for another's text; `charly task verify` still checks the whole tree.
+    const both = ["a/SKILL.md: 151 lines, over the SKILL.md budget of 150", ".agents/skills/b/cold-read.md: 9 cold-read tasks, outside 3–8"];
+    const kept = onlyStaged(both, ["a/SKILL.md"]);
+    if (kept.length !== 1 || !kept[0].startsWith("a/SKILL.md:")) throw new Error(`--staged did not keep only the staged file's finding: ${JSON.stringify(kept)}`);
   } finally {
     rmSync(tmp, { recursive: true, force: true });
   }
   console.log("check-guidance-facts --self-test: OK");
 }
 
-if (process.argv.includes("--self-test")) {
+if (process.argv[1] !== fileURLToPath(import.meta.url)) {
+  // imported, not run: the importer calls problems() itself
+} else if (process.argv.includes("--self-test")) {
   selfTest();
 } else {
-  const found = problems(ROOT);
+  let found = problems(ROOT);
+  if (process.argv.includes("--staged")) {
+    const staged = execFileSync("git", ["-C", ROOT, "diff", "--cached", "--name-only"], { encoding: "utf8" }).split("\n").filter(Boolean);
+    found = onlyStaged(found, staged);
+  }
   for (const f of found) console.error(`FAIL ${f}`);
   if (found.length) process.exit(1);
   console.log("OK  every guidance fact the check decides holds: references, budgets, cli.ts commands and flags");

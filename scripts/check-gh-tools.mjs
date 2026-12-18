@@ -200,6 +200,7 @@ if (argv.includes("--self-test")) {
     ["session refuses --model", CLI, (s) => s.replace('"session": ["agent", "model", "parent", "session", "org", "over"],', '"session": ["agent", "session", "org", "over"],')],
     ["a command refuses a flag its table lists", CLI, (s) => s.replace('onlyFlags(flags, COMMAND_FLAGS["comment"]);', 'onlyFlags(flags, COMMAND_FLAGS["comment"].filter((f) => f !== "to"));')],
     ["the guarded notice breaks pr-check --json", CLI, (s) => s.replace("err(`pr-check: this change is guarded", "out(`pr-check: this change is guarded")],
+    ["the dispatch switch serves a command COMMAND_FLAGS does not name", CLI, (s) => s.replace('case "grid":', 'case "grids":')],
     ["pr-check --push judges nothing", CLI, (s) => s.replace('if (flags.push === "1") return await prCheckPush(pos[0] ?? "", out, err);', 'if (flags.push === "1") return EXIT.OK;')],
     ["pr-check --json gives the text form", CLI, (s) => s.replace('if (flags.json === "1") {\n    out(JSON.stringify({ item: what', 'if (false) {\n    out(JSON.stringify({ item: what')],
     ["the CLI exits before its pipe took the output", CLI, (s) => s.replace('process.stdout.write("", () => process.stderr.write("", () => process.exit(code)))', "process.exit(code)")],
@@ -1507,6 +1508,15 @@ try {
   rmSync(runtime, { recursive: true, force: true });
 }
 
+// One list of commands: the dispatch switch serves exactly the commands COMMAND_FLAGS names, so the
+// guidance check (which reads COMMAND_FLAGS) and the dispatcher never disagree on what is a command.
+{
+  const cliText = readFileSync(CLI, "utf8");
+  const sw = cliText.slice(cliText.indexOf("switch (cmd)"), cliText.indexOf("default:", cliText.indexOf("switch (cmd)")));
+  const dispatched = [...sw.matchAll(/case "(-{0,2}[a-z-]+)":/g)].map((m) => m[1]).filter((c) => !["help", "-h", "--help"].includes(c)).sort();
+  const tabled = Object.keys((await import(pathToFileURL(CLI).href)).COMMAND_FLAGS).sort();
+  expect(JSON.stringify(dispatched) === JSON.stringify(tabled), `the dispatch switch serves exactly COMMAND_FLAGS's commands (dispatched ${dispatched.join(",")}; tabled ${tabled.join(",")})`);
+}
 if (failures) {
   console.error(`check-gh-tools: ${failures} finding(s)`);
   process.exit(1);

@@ -113,7 +113,7 @@ reader-facing page follows `references/review.md`.
 - `references/skill-standard.md` — step 2, for a skill or an agent definition.
 - `references/agents-md-standard.md` — step 2, for a subrepo `AGENTS.md`.
 - `references/readme-standard.md` — step 2, for a README.
-- `references/cold-read.md` — step 6.
+- `references/cold-read.md` — step 7.
 - `references/rewrite-recipe.md` — when rewriting existing guidance.
-- `references/review.md` — step 5, and whenever you review prose someone else, or you, wrote:
+- `references/review.md` — step 6, and whenever you review prose someone else, or you, wrote:
   the cold reader and the reader's checks.

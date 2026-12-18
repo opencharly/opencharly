@@ -89,17 +89,16 @@ doubt, or the work needs a feature the code lacks or DESIGN lacks.
    §14.1's `from:` table and the inline `@ref(...)` examples of S9 — with `DESIGN.cue`'s `@ref`
    attributes field by field and subject kind by subject kind (`scripts/design-ref-prose.py`): an
    amendment that changes an `@ref` attribute or a `_deploymentKind` `create` definition updates
-   those prose places in the same change, or the check fails.
+   those prose places in the same change, or the check fails. A control that reads a pinned module
+   reads its whole schema package ([amendment checks](references/amendment-checks.md#a-control-that-reads-a-pinned-module)).
 
 8. **A designed feature the work needs that the code lacks or does differently** (rule 7):
-   1. Read its D-ids and its `DESIGN.cue` shapes, and its row in `design/dulling.tsv` for how
-      far the tree has come.
+   1. Read its D-ids, its `DESIGN.cue` shapes and its `design/dulling.tsv` row (how far the tree has come).
    2. Search for its issue; claim it, or the slice its owner agrees to
       (`/charly-internals:issues`), or file it and claim it as the blocker it is.
-   3. List the legs in the order of AGENTS.md *The change chain*: the schema in `spec`
-      (`/charly-internals:go`), then `sdk`, then the owning plugin (`/charly-internals:plugin`)
-      and `charly`, then the `charly migrate` row, then the content. Skip a leg only when the
-      feature has nothing in it.
+   3. List the legs in the order of AGENTS.md *The change chain*: the schema in `spec` (`/charly-internals:go`),
+      then `sdk`, then the owning plugin (`/charly-internals:plugin`) and `charly`, then the `charly migrate`
+      row, then the content. Skip a leg only when the feature has nothing in it.
    4. Land each leg as its own change through this procedure and C11, merged and tagged
       before the next one moves (`/charly-internals:git-workflow`, producer-first order).
    5. Resume the work that needed it, on the shape DESIGN gives. Work that does not depend on
@@ -142,9 +141,10 @@ doubt, or the work needs a feature the code lacks or DESIGN lacks.
 | A reviewer finds code that contradicts a D-id you did not touch | Design debt | File it `basis:debt` — a filed deferral, not a live contradiction (`/charly-internals:issues`) |
 | A per-image or per-context value is selected from a scan-time aggregate | A boolean or map was computed once without the context the decision is made for | Resolve the value for that context (`os_override`, §16.1); test a matching and a non-matching context, because a nil context resolves the base and hides the wiring |
 | A map row quotes a requirement whose condition lives outside the changed code (for example a plugin candy's `need:`/`use:` declaration beside the handler that calls the api) | The pass read the quoted sentence, not the requirement's own condition against the whole diff | Judge every quoted requirement's condition against the complete diff and the files it names (the manifest as well as the handler) before the push |
-| `design-check` fails check 7/7 with `method '<word>' is in DESIGN.cue _method and absent from the contract's #MethodTable`, `method '<word>' role: DESIGN.cue …, contract …` or `roles: DESIGN.cue […], contract […]` after you added or changed a method row or a role | DESIGN lands first, so the pinned spec does not serve the row or the role yet | Add a `method:<word>` or `role:<word>` row with its spec tracker issue to `design/method-shape-baseline.tsv`, beside the rows for the method's `#<Name>Input`/`#<Name>Output` shapes; the rows leave when the spec leg lands (a stale row fails). A contract ahead of DESIGN is never admitted: fix DESIGN or the contract |
+| `design-check` fails check 7/7 with `method '<word>' is in DESIGN.cue _method and absent from the contract's #MethodTable`, `method '<word>' role: DESIGN.cue …, contract …` or `roles: DESIGN.cue […], contract […]` after you added or changed a method row or a role | DESIGN lands first, so the pinned spec does not serve the row or the role yet | Add a `role:<word>` row for each role you added and a `method:<word>` row for each method you added or moved to another role, each with its spec tracker issue, to `design/method-shape-baseline.tsv`, beside the rows for the method's `#<Name>Input`/`#<Name>Output` shapes; the rows leave when the spec leg lands (a stale row fails). A contract ahead of DESIGN is never admitted: fix DESIGN or the contract |
 
 ## References
 
 - `references/crosswalk.md` — how each C-rule meets its D-law.
 - `references/word-sets.md` — a plugin schema that needs a closed word set the contract owns.
+- `references/amendment-checks.md` — steps 7 and 10: a control that reads a pinned module, and keeping an amendment narrow.
