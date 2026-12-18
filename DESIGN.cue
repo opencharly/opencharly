@@ -1634,10 +1634,11 @@ _hostMethodWord: _roleMethod.host @owner(core)
 #StateRecord:      {name!: #Name, value!: _store.state.value} @owner(core) // the value a `put` to the state store writes
 #AuditInput: {event!: #AuditEvent} @owner(audit)
 // D-HW-12: the durable lease record core keeps in the state root (D-DEP-5): who claims which resource at which
-// mode, which process owns the claim, where it stands, and what it displaced and the state each holder was in.
+// mode, which process owns the claim, where it stands, and the holders it displaces with the state each was in
+// (listed before any is stopped).
 #LeaseOwner:     {process!: int, started!: #Text, boot!: #Text} @owner(core)
 #LeaseDisplaced: {holder!: #Ref, state!: #Text} @owner(core)
-#LeaseState:     {claimant!: #Name, resource!: [...#Name], mode!: or(_leaseModeWord), owner!: #LeaseOwner, phase!: or(_leasePhaseWord), displaced: [...#LeaseDisplaced]} @owner(core)
+#LeaseState:     {claimant!: #Name, resource!: [...#Name], mode!: or(_leaseModeWord), owner!: #LeaseOwner, phase!: or(_leasePhaseWord), displaced!: [...#LeaseDisplaced]} @owner(core)
 
 #Event: {
 	call_id!:  #CallId
