@@ -890,7 +890,7 @@ _imageTypeWord: [for w, _ in _imageType {w}]
 
 
 // ════ data nodes: sources, operating systems, inits, builders (§15, §16) ════
-#SourceFields: {description!: #Text, os?: #Ref @ref(os)} @owner(source) // §16.3: required where a box, pod or vm starts from it (D-VAL-19)
+#SourceFields: {description!: #Text, os?: #Ref @ref(os)} @owner(source) // §16.3: required where a box, pod, vm or agent starts from it (D-VAL-19)
 // D-SRC-1: exactly one origin, remote origins pinned by sha256.
 #SourceAlt: {
 	oci:       {oci!: #ImageRef, #SourceFields...}
