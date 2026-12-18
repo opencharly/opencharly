@@ -20,8 +20,8 @@
 #     same check the gate decides before its model, for the pull request the command names
 #     and in the directory a `cd` before it moves to; a finding holds the command. A
 #     check that cannot be decided holds it too, as it fails the gate, and so does a command
-#     that names no single pull request, or is not plain shell: a subshell, a command
-#     substitution, a backslash escape or a heredoc, which the shell resolves before gh runs.
+#     that names no single pull request, or is not plain shell: a `$` expansion, a backtick, a
+#     backslash escape, a subshell or a heredoc, which the shell resolves before gh runs.
 #   Local `git commit --amend` is NOT gated — amending a branch is a normal
 #   authoring action, legal until the branch's first push. What IS gated is the
 #   FORCE-PUSH a later amend would need to deliver, forbidden on every branch
@@ -92,32 +92,55 @@ BOOLEAN_FLAGS = {
 }
 
 
-def unplain(command):
-    """What the shell would resolve before the gate could read the command — a command substitution
-    (`$(` or a backtick), a backslash escape, a subshell's parenthesis or a heredoc — or "" when the
-    command is plain shell. Single quotes make everything literal; double quotes make a parenthesis
-    and `<<` literal, but not a substitution or a backslash; a comment is never read."""
-    quote, comment = None, False
-    for k, c in enumerate(command):
+def plain(command):
+    """The command as the gate reads it, and what in it the shell would resolve before gh runs.
+
+    Bash's rules, applied once: a comment (`#` at the start of a word, outside quotes) runs to the end
+    of its line and is dropped; `&>`, `&>>` and `>|` are redirections, written `>`/`>>` for the lexer.
+    What the shell resolves first is any `$` expansion or backtick outside single quotes, a backslash
+    escape, a subshell's parenthesis or a heredoc: the first one found is returned, or "" when the
+    command is plain shell. Single quotes make everything literal; double quotes make a parenthesis,
+    `<<` and `#` literal, but not a `$`, a backtick or a backslash."""
+    out, what, quote, comment, k = [], "", None, False, 0
+    while k < len(command):
+        c = command[k]
         if comment:
             comment = c != "\n"
-        elif quote is None and c == "#" and (k == 0 or command[k - 1] in " \t\n;&|"):
-            comment = True  # a comment runs to the end of its line, as in bash
-        elif quote == "'":
+            if not comment:
+                out.append(c)
+            k += 1
+            continue
+        if quote == "'":
             quote = None if c == "'" else quote
+        elif quote is None and c == "#" and (k == 0 or command[k - 1] in " \t\n;&|()<>"):
+            comment = True
+            k += 1
+            continue
+        elif quote is None and command.startswith(("&>>", "&>"), k):
+            out.append(">>" if command.startswith("&>>", k) else ">")
+            k += 3 if command.startswith("&>>", k) else 2
+            continue
+        elif quote is None and command.startswith(">|", k):
+            out.append(">")
+            k += 2
+            continue
         elif c == "\\":
-            return "a backslash escape"
-        elif c == "`" or (c == "$" and command[k + 1:k + 2] == "("):
-            return "a command substitution"
+            what = what or "a backslash escape"
+        elif c == "$":
+            what = what or "a `$` expansion"
+        elif c == "`":
+            what = what or "a command substitution"
         elif c == '"':
             quote = None if quote == '"' else '"'
         elif quote is None and c == "'":
             quote = "'"
         elif quote is None and c in "()":
-            return "a subshell"
-        elif quote is None and command[k:k + 2] == "<<":
-            return "a heredoc"
-    return ""
+            what = what or "a subshell"
+        elif quote is None and command.startswith("<<", k):
+            what = what or "a heredoc"
+        out.append(c)
+        k += 1
+    return "".join(out), what
 
 
 def pr_descriptions(command):
@@ -128,8 +151,9 @@ def pr_descriptions(command):
     judged before it is given, and holds the command."""
     # A backslash-newline continues the line, as in bash. A newline separates commands as `;` does,
     # and a parenthesis is its own token, so `(gh pr edit …` is still seen as a gh pr command.
-    command = command.replace("\\\r\n", " ").replace("\\\n", " ")
+    command, what = plain(command.replace("\\\r\n", " ").replace("\\\n", " "))
     lexer = shlex.shlex(command, posix=True, punctuation_chars=";&|()\n")
+    lexer.commenters = ""  # plain() has already dropped the comments, by bash's rule
     lexer.whitespace = " \t\r"
     lexer.whitespace_split = True
     tokens = list(lexer)
@@ -137,8 +161,7 @@ def pr_descriptions(command):
     # The gate judges gh pr create/edit only in plain shell: anything the shell resolves first holds
     # the whole command, so no description is given that the gate did not read.
     gives = any(tokens[k] == "gh" and tokens[k + 1:k + 3] in (["pr", "create"], ["pr", "edit"]) for k in range(len(tokens)))
-    what = unplain(command) if gives else ""
-    if what:
+    if gives and what:
         block(UNPLAIN.format(what=what))
     # A `cd <dir>` followed by `;`, `&&`, `||` or a newline moves the directory the later commands run
     # in, so the pull request and the worktree a gh pr command means are read from there.
@@ -149,8 +172,6 @@ def pr_descriptions(command):
         if starts and tokens[i] == "cd" and i + 1 < len(tokens) and (
             i + 2 >= len(tokens) or (sep(nxt) and any(s in nxt for s in (";", "&&", "||", "\n")))
         ):
-            if "$" in tokens[i + 1] or "`" in tokens[i + 1]:
-                block(AMBIGUOUS.format(why=f"it moves to {tokens[i + 1]}, a directory the gate cannot read before the shell expands it"))
             arg = os.path.expanduser(tokens[i + 1])
             moved = os.path.join(moved, arg) if moved else arg
             i += 3
