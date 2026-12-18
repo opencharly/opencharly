@@ -103,7 +103,8 @@ def pr_descriptions(command):
     while i < len(tokens):
         starts = i == 0 or tokens[i - 1] in ("&&", ";", "||", "|", "&")
         if starts and tokens[i] == "cd" and i + 2 < len(tokens) and tokens[i + 2] in ("&&", ";"):
-            moved = os.path.join(moved, tokens[i + 1]) if moved else tokens[i + 1]
+            arg = os.path.expanduser(tokens[i + 1])
+            moved = os.path.join(moved, arg) if moved else arg
             i += 3
             continue
         if tokens[i] == "gh" and tokens[i + 1:i + 3] in (["pr", "create"], ["pr", "edit"]):
@@ -114,6 +115,17 @@ def pr_descriptions(command):
             named = {"-t": "--title", "-R": "--repo", "-H": "--head"}
             while j < len(tokens) and tokens[j] not in ends:
                 t = tokens[j]
+                # A redirection and its target are the shell's, never an argument of gh: `2>&1`
+                # (split into `2>`, `&`, `1`), `> file`, `2>/dev/null`, `>> file`, `< file`.
+                redirect = re.match(r"^\d*(>>?|<|>&)(\S*)$", t)
+                if redirect:
+                    j += 1
+                    if not redirect.group(2) and j < len(tokens):
+                        if tokens[j] == "&" and j + 1 < len(tokens) and tokens[j + 1].isdigit():
+                            j += 2
+                        elif tokens[j] not in ends:
+                            j += 1
+                    continue
                 if not t.startswith("-") or t == "-":
                     positional.append(t)
                     j += 1

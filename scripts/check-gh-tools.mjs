@@ -204,6 +204,7 @@ if (argv.includes("--self-test")) {
     ["session refuses --model", CLI, (s) => s.replace('onlyFlags(flags, ["agent", "model", "parent", "session", "org", "over"]);', 'onlyFlags(flags, ["agent", "session", "org", "over"]);')],
     ["the guarded notice breaks pr-check --json", CLI, (s) => s.replace("err(`pr-check: this change is guarded", "out(`pr-check: this change is guarded")],
     ["--draft ignores the named pull request", CLI, (s) => s.replace("if (named.pr) pr = await ghJson(", "if (false) pr = await ghJson(")],
+    ["--draft judges an update round under the pull request's old title", CLI, (s) => s.replace("const title = named.title || pr?.title;", "const title = pr ? pr.title : named.title;")],
     ["--draft judges a create against the commits of another repository or branch", CLI, (s) => s.replace("if (repo !== own || (named.head && named.head !== local)) {", "if (false) {")],
     ["--draft takes any other pushed head for an update round", CLI, (s) => s.replace('spawnSync("git", ["-C", top, "merge-base", "--is-ancestor", sha, localHead]).status === 0', "true")],
     ["--draft labels an update round as not yet opened", CLI, (s) => s.replace("flags.pr ? `${repo}#${flags.pr} (update round: the commits about to be pushed)` : ", "")],
@@ -1080,8 +1081,8 @@ try {
     openPulls = [];
     pp = await hookRun();
     expect(pp.code === 0 && /no open pull request/.test(pp.out), `the hook mode has nothing to judge on a branch with no pull request (exit ${pp.code}: ${pp.out.trim()} ${pp.err.trim()})`);
-    // --draft judges the pull request the command NAMES: with --pr it
-    // is that pull request, whatever branch the working tree is on — never the gh pr create path.
+    // --draft judges the pull request the command NAMES: with --pr it is that pull request, judged
+    // against its pushed head unless the worktree holds an update round of it.
     {
       pullsByNumber = { 12: { number: 12, title: "feat(gh): one script", head: { ref: "feat/other", sha: "0".repeat(40) } } };
       const named = await cli(["pr-check", "--draft", join(wt, "body.md"), "--worktree", wt, "--repo", "acme/widget", "--pr", "12"], { cwd: wt });
@@ -1092,6 +1093,10 @@ try {
       pullsByNumber = { 12: { number: 12, title: "feat(gh): one script", head: { ref: "main", sha: base } } };
       const ahead = await cli(["pr-check", "--draft", join(wt, "body.md"), "--worktree", wt, "--repo", "acme/widget", "--pr", "12"], { cwd: wt });
       expect(ahead.code === 0 && /pr-check: OK — acme\/widget#12 \(update round: the commits about to be pushed\) at /.test(ahead.out), `--draft judges an update round's description against the worktree's commits, and names the pull request (exit ${ahead.code}: ${ahead.out.trim()} ${ahead.err.trim()})`);
+      // An update round that gives a new title is judged under that title: a `!` subject owes its
+      // breaking-change line, whatever the pull request's old title says.
+      const titled = await cli(["pr-check", "--draft", join(wt, "body.md"), "--worktree", wt, "--repo", "acme/widget", "--pr", "12", "--title", "feat(gh)!: one script"], { cwd: wt });
+      expect(titled.code === 1 && /declares a breaking change/.test(titled.out), `--draft judges an update round under the title the command gives (exit ${titled.code}: ${titled.out.trim().slice(0, 200)})`);
       // A worktree whose head does NOT descend from the pushed head (behind or diverged) is not an
       // update round of it: the description is judged against the pushed head.
       const side = git("commit-tree", git("rev-parse", "HEAD^{tree}"), "-p", base, "-m", "a diverged pushed head");

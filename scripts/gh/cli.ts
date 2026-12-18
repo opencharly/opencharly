@@ -1000,7 +1000,7 @@ async function prCheckDraft(
         "run the command in that pull request's own worktree (cd <worktree> && gh pr …)",
     );
   }
-  const title = pr ? pr.title : named.title;
+  const title = named.title || pr?.title;
   const issue = implementedIssue(readFileSync(bodyFile, "utf8"));
   if (!issue) {
     out("FINDING  L3: the description names no issue it implements");
