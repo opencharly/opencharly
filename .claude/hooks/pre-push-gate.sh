@@ -20,8 +20,9 @@
 #     same check the gate decides before its model, for the pull request the command names
 #     and in the directory a `cd` before it moves to; a finding holds the command. A
 #     check that cannot be decided holds it too, as it fails the gate, and so does a command
-#     that names no single pull request, or is not plain shell: a `$` expansion, a backtick, a
-#     backslash escape, a subshell or a heredoc, which the shell resolves before gh runs.
+#     that names no single pull request, or that is not the one plain form the gate judges:
+#     optional `cd <dir> &&` steps, then gh pr create/edit with literal words and the flags gh
+#     defines for it. Anything else around gh is the shell's, read before gh runs.
 #   Local `git commit --amend` is NOT gated — amending a branch is a normal
 #   authoring action, legal until the branch's first push. What IS gated is the
 #   FORCE-PUSH a later amend would need to deliver, forbidden on every branch
@@ -77,171 +78,141 @@ def toolset():
 
 UNJUDGED = "a pull request's description is given with --body-file, so the gate's pr-check judges it " \
            "before it is given (git-workflow skill, the push step): write it to a file and pass --body-file."
-AMBIGUOUS = "the command does not name one pull request the gate can judge — {why}. Name it once: " \
-            "gh pr edit <number> --repo <owner/repo> --body-file <file>, or gh pr create --repo R --head B --body-file F."
-UNPLAIN = "the command runs gh pr create/edit and has {what}, which the shell resolves before gh runs, so the " \
-          "description it gives cannot be judged: write it to a file first, then run gh pr create/edit as its own " \
-          "plain command (cd <worktree> && gh pr edit <number> --repo <owner/repo> --body-file <file>)."
+PLAIN_FORM = "cd <worktree> && gh pr edit <number> --repo <owner/repo> --body-file <file>"
+HELD = "the command runs gh pr create/edit in a form the gate does not judge — {why}. The gate judges one " \
+       "plain form: optional `cd <dir> &&` steps, then gh pr create/edit with literal words and the flags gh " \
+       "defines for it. Write the description to a file first, then run, as its own command: " + PLAIN_FORM + "."
 
-# The flags of `gh pr create` / `gh pr edit` that take NO value. Every other flag consumes the next
-# token as its value, whatever order the flags come in, so a value is never read as the target.
-BOOLEAN_FLAGS = {
-    "create": {"-d", "--draft", "-e", "--editor", "-f", "--fill", "--fill-first", "--fill-verbose",
-               "-w", "--web", "--no-maintainer-edit", "--dry-run", "-h", "--help"},
-    "edit": {"--remove-milestone", "-h", "--help"},
+# Every flag `gh pr create` / `gh pr edit` defines (gh 2.107 --help, with the inherited --repo and
+# --help): the long flags that take a value, the boolean ones, and each short flag's long name.
+VALUED = {
+    "create": {"--assignee", "--attach", "--base", "--body", "--body-file", "--head", "--label", "--milestone",
+               "--project", "--recover", "--reviewer", "--template", "--title", "--repo"},
+    "edit": {"--add-assignee", "--add-label", "--add-project", "--add-reviewer", "--attach", "--base", "--body",
+             "--body-file", "--milestone", "--remove-assignee", "--remove-label", "--remove-project",
+             "--remove-reviewer", "--title", "--repo"},
+}
+BOOLEAN = {
+    "create": {"--draft", "--dry-run", "--editor", "--fill", "--fill-first", "--fill-verbose",
+               "--no-maintainer-edit", "--web", "--help"},
+    "edit": {"--remove-milestone", "--help"},
+}
+SHORT = {
+    "create": {"-a": "--assignee", "-B": "--base", "-b": "--body", "-F": "--body-file", "-d": "--draft",
+               "-e": "--editor", "-f": "--fill", "-H": "--head", "-l": "--label", "-m": "--milestone",
+               "-p": "--project", "-r": "--reviewer", "-T": "--template", "-t": "--title", "-w": "--web",
+               "-R": "--repo", "-h": "--help"},
+    "edit": {"-B": "--base", "-b": "--body", "-F": "--body-file", "-m": "--milestone", "-t": "--title",
+             "-R": "--repo", "-h": "--help"},
 }
 
 
-def plain(command):
-    """The command as the gate reads it, and what in it the shell would resolve before gh runs.
-
-    Bash's rules, applied once: a comment (`#` at the start of a word, outside quotes) runs to the end
-    of its line and is dropped; `&>`, `&>>` and `>|` are redirections, written `>`/`>>` for the lexer.
-    What the shell resolves first is any `$` expansion or backtick outside single quotes, a backslash
-    escape, a subshell's parenthesis or a heredoc: the first one found is returned, or "" when the
-    command is plain shell. Single quotes make everything literal; double quotes make a parenthesis,
-    `<<` and `#` literal, but not a `$`, a backtick or a backslash."""
-    out, what, quote, comment, k = [], "", None, False, 0
+def literal(command):
+    """Why the command is not literal shell words, or "" when it is. Outside quotes a word holds only
+    plain characters; `&&` separates. Single quotes make everything literal. In double quotes a `$`, a
+    backtick or a backslash is the shell's. A backslash-newline continues the line, as in bash."""
+    quote, k = None, 0
     while k < len(command):
         c = command[k]
-        if comment:
-            comment = c != "\n"
-            if not comment:
-                out.append(c)
-            k += 1
-            continue
         if quote == "'":
             quote = None if c == "'" else quote
-        elif quote is None and c == "#" and (k == 0 or command[k - 1] in " \t\n;&|()<>"):
-            comment = True
+        elif c == "\\" and command[k + 1:k + 2] == "\n":
+            k += 1  # a line continuation, outside single quotes
+        elif quote == '"':
+            if c in "$`\\":
+                return f"`{c}` inside double quotes, which the shell expands"
+            quote = None if c == '"' else quote
+        elif c in "'\"":
+            quote = c
+        elif c == "&" and command[k:k + 2] == "&&":
             k += 1
-            continue
-        elif quote is None and command.startswith(("&>>", "&>"), k):
-            out.append(">>" if command.startswith("&>>", k) else ">")
-            k += 3 if command.startswith("&>>", k) else 2
-            continue
-        elif quote is None and command.startswith(">|", k):
-            out.append(">")
-            k += 2
-            continue
-        elif c == "\\":
-            what = what or "a backslash escape"
-        elif c == "$":
-            what = what or "a `$` expansion"
-        elif c == "`":
-            what = what or "a command substitution"
-        elif c == '"':
-            quote = None if quote == '"' else '"'
-        elif quote is None and c == "'":
-            quote = "'"
-        elif quote is None and c in "()":
-            what = what or "a subshell"
-        elif quote is None and command.startswith("<<", k):
-            what = what or "a heredoc"
-        out.append(c)
+        elif c in "$`\\()<>|;&#*?[]{}~\n\r":
+            return f"`{c!s}` outside quotes, which the shell reads".replace("`\n`", "a newline").replace("`\r`", "a carriage return")
         k += 1
-    return "".join(out), what
+    return ""
 
 
 def pr_descriptions(command):
-    """Each `gh pr create` / `gh pr edit` of the command that gives a description: its body file and
-    the target the command names — title, --repo, the edited pull request, the created one's --head.
-
-    A description given any other way — an inline --body, or a create with no --body-file — cannot be
-    judged before it is given, and holds the command."""
-    # A backslash-newline continues the line, as in bash. A newline separates commands as `;` does,
-    # and a parenthesis is its own token, so `(gh pr edit …` is still seen as a gh pr command.
-    command, what = plain(command.replace("\\\r\n", " ").replace("\\\n", " "))
-    lexer = shlex.shlex(command, posix=True, punctuation_chars=";&|()\n")
-    lexer.commenters = ""  # plain() has already dropped the comments, by bash's rule
+    """The `gh pr create` / `gh pr edit` the command runs, when it gives a description: its body file,
+    the target the command names (title, --repo, the edited pull request, the created one's --head) and
+    the directory its `cd` steps move to. A command that runs gh pr create/edit in any other form is held."""
+    # The lexer reads the words as bash does after joining a line continuation; literal() reads the
+    # raw command, so nothing the join hides goes unchecked.
+    lexer = shlex.shlex(command.replace("\\\n", " "), posix=True, punctuation_chars=";&|()<>\n")
     lexer.whitespace = " \t\r"
     lexer.whitespace_split = True
+    lexer.commenters = ""
     tokens = list(lexer)
-    sep = lambda t: bool(t) and set(t) <= set(";&|()\n")
-    # The gate judges gh pr create/edit only in plain shell: anything the shell resolves first holds
-    # the whole command, so no description is given that the gate did not read.
-    gives = any(tokens[k] == "gh" and tokens[k + 1:k + 3] in (["pr", "create"], ["pr", "edit"]) for k in range(len(tokens)))
-    if gives and what:
-        block(UNPLAIN.format(what=what))
-    # A `cd <dir>` followed by `;`, `&&`, `||` or a newline moves the directory the later commands run
-    # in, so the pull request and the worktree a gh pr command means are read from there.
-    found, i, moved = [], 0, None
-    while i < len(tokens):
-        starts = i == 0 or sep(tokens[i - 1])
-        nxt = tokens[i + 2] if i + 2 < len(tokens) else ""
-        if starts and tokens[i] == "cd" and i + 1 < len(tokens) and (
-            i + 2 >= len(tokens) or (sep(nxt) and any(s in nxt for s in (";", "&&", "||", "\n")))
-        ):
-            arg = os.path.expanduser(tokens[i + 1])
-            moved = os.path.join(moved, arg) if moved else arg
-            i += 3
-            continue
-        if tokens[i] == "gh" and tokens[i + 1:i + 3] in (["pr", "create"], ["pr", "edit"]):
-            sub = tokens[i + 2]
-            create = sub == "create"
-            j, body, target, positional, helped = i + 3, None, {}, [], False
-            ends = None
-            named = {"-t": "--title", "-R": "--repo", "-H": "--head"}
-            while j < len(tokens) and not sep(tokens[j]):
-                t = tokens[j]
-                # A redirection and its target are the shell's, never an argument of gh: `2>&1`
-                # (split into `2>`, `&`, `1`), `> file`, `2>/dev/null`, `>> file`, `< file`.
-                redirect = re.match(r"^\d*(>>?|<<?)(\S*)$", t)
-                if redirect:
-                    j += 1
-                    if not redirect.group(2) and j < len(tokens):
-                        if tokens[j] == "&" and j + 1 < len(tokens) and tokens[j + 1].isdigit():
-                            j += 2
-                        elif not sep(tokens[j]):
-                            j += 1
-                    continue
-                if not t.startswith("-") or t == "-":
-                    positional.append(t)
-                    j += 1
-                    continue
-                flag, eq, inline = t.partition("=")
-                if flag in BOOLEAN_FLAGS[sub]:
-                    helped = helped or flag in ("-h", "--help")
-                    j += 1
-                    continue
-                if eq:
-                    value = inline
-                else:
-                    if j + 1 >= len(tokens) or sep(tokens[j + 1]):
-                        block(AMBIGUOUS.format(why=f"{flag} takes a value and has none"))
-                    value, j = tokens[j + 1], j + 1
-                if flag in ("--body", "-b"):
-                    block(UNJUDGED)
-                elif flag in ("--body-file", "-F"):
-                    if value == "-":
-                        block(UNJUDGED)
-                    body = value
-                elif flag in ("--title", "-t", "--repo", "-R", "--head", "-H"):
-                    target[named.get(flag, flag)] = value
-                j += 1
-            if create and positional:
-                block(AMBIGUOUS.format(why="gh pr create takes no positional argument, yet one is given"))
-            if len(positional) > 1:
-                block(AMBIGUOUS.format(why="more than one pull request is named: " + ", ".join(positional)))
-            # `gh pr edit <number | url | branch>`: a number or a pull request URL names the pull request.
-            if not create and positional:
-                m = re.match(r"^(?:https://github\.com/([\w.-]+/[\w.-]+)/pull/)?(\d+)/?$", positional[0])
-                if m:
-                    target["--pr"] = m.group(2)
-                    if m.group(1):
-                        target.setdefault("--repo", m.group(1))
-                else:
-                    target["--head"] = positional[0]
-            if helped:
-                pass
-            elif body:
-                found.append((body, target, moved))
-            elif create:
-                block(UNJUDGED)
-            i = j
+    gh = [k for k, t in enumerate(tokens) if t == "gh" or t.endswith("/gh") or t == "\\gh"]
+    runs = any(tokens[g + 1:].count("pr") and set(tokens[tokens.index("pr", g + 1) + 1:]) & {"create", "edit"}
+               for g in gh)
+    if not runs:
+        return []
+    why = literal(command)
+    if why:
+        block(HELD.format(why=why))
+    i, moved = 0, None
+    while tokens[i:i + 1] == ["cd"]:
+        if len(tokens) < i + 3 or tokens[i + 2] != "&&" or tokens[i + 1].startswith("-"):
+            block(HELD.format(why="a `cd` that is not `cd <dir> &&`"))
+        moved = os.path.join(moved, tokens[i + 1]) if moved else tokens[i + 1]
+        i += 3
+    if tokens[i:i + 2] != ["gh", "pr"] or tokens[i + 2:i + 3] not in (["create"], ["edit"]):
+        block(HELD.format(why="it runs another command or word before or around gh pr create/edit"))
+    sub, args = tokens[i + 2], tokens[i + 3:]
+    if "&&" in args:
+        block(HELD.format(why="another command follows gh pr create/edit"))
+    body, target, positional, helped, j = None, {}, [], False, 0
+    while j < len(args):
+        t = args[j]
+        if t.startswith("--"):
+            flag, eq, value = t.partition("=")
+        elif t.startswith("-") and t != "-":
+            if t not in SHORT[sub]:
+                block(HELD.format(why=f"`{t}` is not a flag gh pr {sub} defines as written (a short flag takes its value as the next word)"))
+            flag, eq, value = SHORT[sub][t], "", ""
         else:
-            i += 1
-    return found
+            positional.append(t)
+            j += 1
+            continue
+        if flag in BOOLEAN[sub]:
+            if eq and value not in ("true", "false"):
+                block(HELD.format(why=f"`{t}` gives a boolean flag a value other than true or false"))
+            helped = helped or (flag == "--help" and value != "false")
+        elif flag in VALUED[sub]:
+            if not eq:
+                if j + 1 >= len(args):
+                    block(HELD.format(why=f"{flag} takes a value and has none"))
+                j += 1
+                value = args[j]
+            if flag in ("--body", "--recover") or (flag == "--body-file" and value == "-"):
+                block(UNJUDGED)
+            if flag == "--body-file":
+                body = value
+            elif flag in ("--title", "--repo", "--head"):
+                target[flag] = value
+        else:
+            block(HELD.format(why=f"`{t}` is not a flag gh pr {sub} defines"))
+        j += 1
+    if helped:
+        return []
+    if sub == "create" and positional:
+        block(HELD.format(why="gh pr create takes no positional argument, yet one is given"))
+    if len(positional) > 1:
+        block(HELD.format(why="more than one pull request is named: " + ", ".join(positional)))
+    if sub == "edit" and positional:
+        m = re.match(r"^(?:https://github\.com/([\w.-]+/[\w.-]+)/pull/)?(\d+)/?$", positional[0])
+        if m:
+            target["--pr"] = m.group(2)
+            if m.group(1):
+                target.setdefault("--repo", m.group(1))
+        else:
+            target["--head"] = positional[0]
+    if body:
+        return [(body, target, moved)]
+    if sub == "create":
+        block(UNJUDGED)
+    return []
 
 
 try:

@@ -114,9 +114,11 @@ Each line is a class of BLOCK the validator returns and the author can see first
     pushed head. Any other open pull request is judged against its pushed head. A create is judged
     against the worktree's commits, and is refused when the worktree is not the repository and
     branch it names: run it in that pull request's own worktree. A finding refuses the push or the
-    command. The command is judged only as plain shell: a `$` expansion (`$VAR`, `${…}`, `$(…)`), a
-    backtick, a backslash escape, a subshell or a heredoc anywhere in it holds it, because the shell
-    resolves them before `gh` runs. A description given inline (`--body`) cannot be judged first either, so it is
+    command. The command is judged only in one plain form: optional `cd <dir> &&` steps, then
+    `gh pr create` or `gh pr edit` with literal words and the flags `gh` defines for it, each short
+    flag's value as the next word. Anything else in the command holds it, because the shell reads it
+    before `gh` runs: another command, a redirection, a comment, a `$` expansion, a backtick, a
+    backslash escape, a subshell or a heredoc. A description given inline (`--body`) cannot be judged first either, so it is
     refused. Write the description to a file first, then run `gh pr` as its own command. The keeper's sign-off is the one fact these local checks never decide — it is given on
     a head after the push, so a guarded change's new head is always pushed, and the gate refuses
     it (C12) until the keeper's `ANSWER` names that head; a sign-off on an earlier head does not

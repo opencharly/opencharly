@@ -688,71 +688,75 @@ expect("pr: gh pr create given a positional is held", pr_command("gh pr create s
 # worktree pr-check judges, and the base of a relative body file.
 _, _, called = pr_command("cd /abs/wt && gh pr edit 12 --repo acme/widget --body-file b.md", 0)
 expect("pr: a cd before gh pr edit is the worktree judged", "--worktree /abs/wt" in called and "--draft /abs/wt/b.md" in called, True)
-_, _, called = pr_command("cd /abs/wt; cd sub && gh pr edit 12 --repo acme/widget --body-file /abs/b.md", 0)
-expect("pr: successive cds compose", "--worktree /abs/wt/sub" in called, True)
+# The plain form is judged: optional `cd <dir> &&` steps, then gh pr create/edit with literal words and
+# the flags gh defines for it. Quotes make their contents literal; a backslash-newline continues the line.
+_, _, called = pr_command("cd /abs/wt && cd sub && gh pr edit 12 --repo acme/widget --body-file /abs/b.md", 0)
+expect("pr: successive cd && steps compose", "--worktree /abs/wt/sub" in called, True)
 expect("pr: -e (--editor) takes no value", pr_command("gh pr create -e -t t -F /abs/b.md", 0)[0], "ALLOW")
-# A redirection and its target belong to the shell: they never name a pull request.
-_, _, called = pr_command("gh pr edit 12 --repo acme/w --body-file /abs/b.md 2>&1", 0)
-expect("pr: 2>&1 after the command is the shell's", "--pr 12" in called and "--repo acme/w" in called, True)
-expect("pr: > file after the command is the shell's", pr_command("gh pr edit 12 --repo acme/w --body-file /abs/b.md > /tmp/o.txt", 0)[0], "ALLOW")
-expect("pr: 2>/dev/null after a create is the shell's", pr_command("gh pr create -R acme/w -H feat/x -t t -F /abs/b.md 2>/dev/null", 0)[0], "ALLOW")
-expect("pr: 2>&1 | tail after a create is the shell's", pr_command("gh pr create -R acme/w -H feat/x -t t -F /abs/b.md 2>&1 | tail -3", 0)[0], "ALLOW")
-# A newline and a parenthesis separate commands as `;` does; a `cd` before `;`, `&&`, `||` or a newline
-# is followed; a `cd` to a directory the shell has yet to expand, and a description on stdin, are held.
-_, _, called = pr_command("gh pr edit 12 --repo acme/w --body-file /abs/b.md\necho done", 0)
-expect("pr: a command on the next line is not an argument", "--pr 12" in called and "--repo acme/w" in called, True)
-_, _, called = pr_command("cd /abs/wt\ngh pr edit 12 --repo acme/w --body-file b.md", 0)
-expect("pr: a cd on its own line moves the next line", "--worktree /abs/wt " in called and "--draft /abs/wt/b.md" in called, True)
-_, _, called = pr_command("cd /abs/wt || exit 1; gh pr edit 12 --repo acme/w --body-file /abs/b.md", 0)
-expect("pr: cd X || exit moves the commands after it", "--worktree /abs/wt " in called, True)
-expect("pr: a gh pr command inside a subshell is held", pr_command("(cd /abs/wt && gh pr edit 12 --repo acme/w --body-file b.md)", 0)[0], "BLOCK")
-expect("pr: a cd to an unexpanded variable is held", pr_command('cd "$WT" && gh pr edit 12 --repo acme/w --body-file /abs/b.md', 0)[0], "BLOCK")
-verdict, stderr, _ = pr_command("gh pr edit 12 --repo acme/w --body-file - <<EOF\nhello\nEOF", 0)
-expect("pr: a description on stdin is held as unjudged", verdict == "BLOCK" and "write it to a file" in stderr, True)
-# A backslash-newline continues the line. A command that runs gh pr create/edit is judged only in plain
-# shell: a substitution, a backslash escape, a subshell or a heredoc anywhere in it holds it.
 _, _, called = pr_command("gh pr edit 12 --repo acme/w \\\n  --body-file /abs/b.md", 0)
 expect("pr: a backslash-newline continues gh pr edit, which is judged", "--pr 12" in called and "--draft /abs/b.md" in called, True)
 _, _, called = pr_command("gh pr create -R acme/w -H feat/x \\\n  --title t \\\n  --body-file /abs/b.md", 0)
 expect("pr: a backslash-newline continues gh pr create, which is judged", "--head feat/x" in called and "--title t" in called, True)
-expect("pr: gh pr edit with a $( ) argument is held", pr_command("gh pr edit $(cat n.txt) --body-file /abs/b.md", 0)[0], "BLOCK")
-_, _, called = pr_command("gh pr edit 12 --repo acme/w --title 'fix: `x`' --body-file /abs/b.md", 0)
-expect("pr: a backtick inside single quotes is literal, and the command is judged", "--pr 12" in called, True)
-expect("pr: a subshell before gh pr edit holds the command", pr_command("(cd /abs/w && git status) ; gh pr edit 12 --repo acme/w --body-file /abs/b.md", 0)[0], "BLOCK")
-expect("pr: (cd X); gh pr edit is held", pr_command("(cd /abs/w); gh pr edit 12 --repo acme/w --body-file b.md", 0)[0], "BLOCK")
-expect("pr: cd X&&(gh pr edit) is held", pr_command("cd /abs/a&&(gh pr edit 12 --repo acme/w --body-file b.md)", 0)[0], "BLOCK")
-expect("pr: a substitution in a later gh pr edit is held", pr_command("gh pr view 12; gh pr edit $(echo 12) --repo acme/w --body-file /abs/b.md", 0)[0], "BLOCK")
-expect("pr: a quoted 'gh pr' earlier does not hide a later substitution", pr_command("git log --grep 'gh pr' ; gh pr edit $(cat n) --repo acme/w --body-file /abs/b.md", 0)[0], "BLOCK")
-expect("pr: a judged edit does not let a later substituted one through", pr_command("gh pr edit 11 --repo acme/w --body-file /abs/a.md && gh pr edit $(cat n) --repo acme/w --body-file /abs/b.md", 0)[0], "BLOCK")
-expect("pr: an escaped quote does not hide a substitution", pr_command("gh pr edit 12 --title it\\'s --repo $(echo o/x) --body-file /abs/b.md", 0)[0], "BLOCK")
-expect("pr: a heredoc in the same command as gh pr edit is held", pr_command("cat > b.md <<'EOF'\n(x)\nEOF\ngh pr edit 12 --repo acme/w --body-file b.md", 0)[0], "BLOCK")
-_, _, called = pr_command("gh pr edit 12 --repo acme/w --title \"fix (x) <<y\" --body-file /abs/b.md", 0)
-expect("pr: a parenthesis and << inside double quotes are literal, and the command is judged", "--pr 12" in called, True)
-_, _, called = pr_command("gh pr edit 12 --repo acme/w \\\r\n  --body-file /abs/b.md", 0)
-expect("pr: a backslash-CRLF continues the line, and the command is judged", "--pr 12" in called and "--draft /abs/b.md" in called, True)
-_, _, called = pr_command("gh pr edit 12 --repo acme/w --body-file /abs/b.md # a comment (x) $(y)", 0)
-expect("pr: a comment is never read, and the command is judged", "--pr 12" in called, True)
-expect("pr: a ${...} expansion holds the command, even with a # inside it", pr_command("gh pr edit 5 --repo acme/w --body-file /abs/good.md --title ${X:- #}$(cp bad.md good.md)", 0)[0], "BLOCK")
-expect("pr: a $VAR title is held, not judged as the literal $T", pr_command('gh pr edit 5 --repo acme/w --title "$T" --body-file /abs/b.md', 0)[0], "BLOCK")
-_, _, called = pr_command("gh pr edit 5 --repo acme/w --title a#b --body-file /abs/b.md", 0)
-expect("pr: a # inside a word is not a comment, and the command is judged", "--draft /abs/b.md" in called and "--title a#b" in called, True)
-_, _, called = pr_command("echo https://x/y#c1 && gh pr edit 5 --repo acme/w --body-file /abs/b.md", 0)
-expect("pr: a URL fragment before gh pr edit hides nothing", "--draft /abs/b.md" in called, True)
-_, _, called = pr_command("gh pr edit 5 --repo acme/w &>/dev/null --body-file /abs/b.md", 0)
-expect("pr: &> is a redirection, not the end of the command", "--draft /abs/b.md" in called, True)
-_, _, called = pr_command("gh pr edit 5 --repo acme/w >|/tmp/o --body-file /abs/b.md", 0)
-expect("pr: >| is a redirection, not the end of the command", "--draft /abs/b.md" in called, True)
-_, _, called = pr_command("gh pr edit 5 --repo acme/w &>>/tmp/o --body-file /abs/b.md", 0)
-expect("pr: &>> is a redirection, not the end of the command", "--draft /abs/b.md" in called, True)
-expect("pr: a subshell with no gh pr create/edit is not held", pr_command("(cd /abs/w && git status); x=$(date); echo \\$x", 0)[0], "ALLOW")
-_, _, called = pr_command("cd /abs/a; cd ~/wt && gh pr edit 12 --repo acme/w --body-file /abs/b.md", 0)
-expect("pr: a later cd to ~ replaces the earlier directory", "--worktree " + os.path.expanduser("~/wt") + " " in called, True)
-_, _, called = pr_command("echo cd /tmp && gh pr edit 12 --repo acme/w --body-file /abs/b.md", 0)
-expect("pr: a cd that is only another command's argument moves nothing", "--worktree /tmp " in called, False)
+_, _, called = pr_command("gh pr edit 12 --repo acme/w --title 'fix: `x` $y' --body-file /abs/b.md", 0)
+expect("pr: a backtick and a $ inside single quotes are literal, and the command is judged", "--pr 12" in called, True)
+_, _, called = pr_command("gh pr edit 12 --repo acme/w --title \"fix (x) <<y #2; z!\" --body-file /abs/b.md", 0)
+expect("pr: a parenthesis, <<, # and ; inside double quotes are literal, and the command is judged", "--pr 12" in called, True)
+_, _, called = pr_command("gh pr create -R acme/w -H feat/x -t t --draft=true -F /abs/b.md", 0)
+expect("pr: a boolean flag may be =true, and the command is judged", "--head feat/x" in called, True)
+_, _, called = pr_command("gh pr edit 5 --repo acme/w --body-file /abs/b.md --help=false", 0)
+expect("pr: --help=false is not a help call, and the command is judged", "--draft /abs/b.md" in called, True)
 _, _, called = pr_command("gh pr edit https://github.com/acme/w/pull/12/ --body-file /abs/b.md", 0)
 expect("pr: a pull request URL with a trailing slash names it", "--pr 12" in called and "--repo acme/w" in called, True)
 _, _, called = pr_command("gh pr create --draft -R opencharly/sdk -H feat/y -t t -F /abs/b.md", 0)
 expect("pr: a boolean flag consumes nothing", "--repo opencharly/sdk --head feat/y" in called, True)
+expect("pr: a command that only mentions gh pr edit in a quoted word is not held", pr_command("git commit -m 'fix gh pr edit routing' && git log -1", 0)[0], "ALLOW")
+expect("pr: a subshell with no gh pr create/edit is not held", pr_command("(cd /abs/w && git status); x=$(date); echo \\$x", 0)[0], "ALLOW")
+# Every other form of a command that runs gh pr create/edit is held, because the gate cannot know what the
+# shell runs: anything the shell reads outside quotes, any other command or word around gh, a flag gh
+# does not define as written.
+HELD = [
+    ("a ; between cd steps", "cd /abs/wt; cd sub && gh pr edit 12 --repo acme/w --body-file /abs/b.md"),
+    ("2>&1 after the command", "gh pr edit 12 --repo acme/w --body-file /abs/b.md 2>&1"),
+    ("> file after the command", "gh pr edit 12 --repo acme/w --body-file /abs/b.md > /tmp/o.txt"),
+    ("2>/dev/null after a create", "gh pr create -R acme/w -H feat/x -t t -F /abs/b.md 2>/dev/null"),
+    ("a pipe after a create", "gh pr create -R acme/w -H feat/x -t t -F /abs/b.md | tail -3"),
+    ("&>, >| and &>>", "gh pr edit 5 --repo acme/w &>/dev/null --body-file /abs/b.md"),
+    ("a command on the next line", "gh pr edit 12 --repo acme/w --body-file /abs/b.md\necho done"),
+    ("a cd on its own line", "cd /abs/wt\ngh pr edit 12 --repo acme/w --body-file b.md"),
+    ("cd X || exit", "cd /abs/wt || exit 1; gh pr edit 12 --repo acme/w --body-file /abs/b.md"),
+    ("a cd the shell may not run", "false && cd /abs/A; gh pr edit 5 --repo acme/w --body-file b.md"),
+    ("a cd in a pipeline", "echo | cd /abs/A; gh pr edit 5 --repo acme/w --body-file b.md"),
+    ("a cd to ~", "cd ~/wt && gh pr edit 12 --repo acme/w --body-file /abs/b.md"),
+    ("a cd that is another command's argument", "echo cd /tmp && gh pr edit 12 --repo acme/w --body-file /abs/b.md"),
+    ("a description on stdin", "gh pr edit 12 --repo acme/w --body-file - <<EOF\nhello\nEOF"),
+    ("a backslash-CRLF, which bash does not join", "gh pr edit 12 --repo acme/w \\\r\n  --body-file /abs/b.md"),
+    ("a comment", "gh pr edit 12 --repo acme/w --body-file /abs/b.md # a comment"),
+    ("a comment ending in a backslash", "echo hi # note \\\ngh pr edit 5 --repo acme/w --body-file /abs/bad.md"),
+    ("an unquoted # inside a word", "gh pr edit 5 --repo acme/w --title a#b --body-file /abs/b.md"),
+    ("a URL fragment before the command", "echo https://x/y#c1 && gh pr edit 5 --repo acme/w --body-file /abs/b.md"),
+    ("a gh pr command inside a subshell", "(cd /abs/wt && gh pr edit 12 --repo acme/w --body-file b.md)"),
+    ("a subshell before gh pr edit", "(cd /abs/w && git status) ; gh pr edit 12 --repo acme/w --body-file /abs/b.md"),
+    ("cd X&&(gh pr edit)", "cd /abs/a&&(gh pr edit 12 --repo acme/w --body-file b.md)"),
+    ("a cd to an unexpanded variable", 'cd "$WT" && gh pr edit 12 --repo acme/w --body-file /abs/b.md'),
+    ("a $( ) argument", "gh pr edit $(cat n.txt) --body-file /abs/b.md"),
+    ("a substitution in a later gh pr edit", "gh pr view 12; gh pr edit $(echo 12) --repo acme/w --body-file /abs/b.md"),
+    ("a judged edit followed by a substituted one", "gh pr edit 11 --repo acme/w --body-file /abs/a.md && gh pr edit $(cat n) --repo acme/w --body-file /abs/b.md"),
+    ("an escaped quote before a substitution", "gh pr edit 12 --title it\\'s --repo $(echo o/x) --body-file /abs/b.md"),
+    ("a heredoc in the same command", "cat > b.md <<'EOF'\n(x)\nEOF\ngh pr edit 12 --repo acme/w --body-file b.md"),
+    ("a ${...} expansion with a # inside it", "gh pr edit 5 --repo acme/w --body-file /abs/good.md --title ${X:- #}$(cp bad.md good.md)"),
+    ("a $VAR title", 'gh pr edit 5 --repo acme/w --title "$T" --body-file /abs/b.md'),
+    ("a brace expansion", "gh pr edit 5 --repo acme/w --body-file=/abs/{good,bad}.md"),
+    ("a short flag with its value attached", "gh pr edit -tX --body-file /abs/bad.md"),
+    ("an attached -F value", "gh pr edit -Fbad.md 5"),
+    ("a flag gh pr edit does not define", "gh pr edit 5 --repo acme/w --bogus x --body-file /abs/b.md"),
+    ("a boolean flag given another value", "gh pr create -R acme/w -H feat/x -t t --draft=maybe -F /abs/b.md"),
+    ("gh named by its path", "/usr/bin/gh pr edit 5 --repo acme/w --body-file /abs/b.md"),
+    ("an environment prefix", "GH_REPO=o/other gh pr edit 5 --body-file /abs/b.md"),
+    ("--repo before the subcommand", "gh pr --repo acme/w edit 5 --body-file /abs/b.md"),
+]
+for why, command in HELD:
+    verdict, stderr, called = pr_command(command, 0)
+    expect("pr: held: " + why, verdict == "BLOCK" and not called, True)
 
 print("\n%d case(s), %d failure(s)" % (ran, len(failures)))
 for failure in failures:
