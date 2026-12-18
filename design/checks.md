@@ -364,7 +364,7 @@ section records those too:
 | an alternative loader | §3.1 — loading and linking are core's own | there is one loader, named once; a plugin does not swap it |
 | a swappable repository-fetching backend | §18.3 — repository fetching is one mechanism, not a word | one implementation, not a registry word an author can swap |
 | a raw runtime setting on a node | D-HW-5 — no candy, box or deployment carries raw runtime settings (capability lists, security options, device paths) | the setting is a capability type with a plugin behind it, never a free field |
-| a driver's own command surface | D-DRV-1 — a driver is a row, never a plugin, kind, field or command of its own | a driver declares what it serves (`form`, `access`, `capture`); the operations it needs are verbs and capability types, never fields on its row |
+| a driver's own command surface | D-DRV-1 — a driver is a row served by the plugin of its word, never a kind, field or command of its own | a driver declares what it serves (`form`, `access`, `capture`), and its plugin answers the `driver` methods its subsystem lists (§4.2); any other operation it needs is a verb or a capability type, never a field on its row |
 | a step that runs several verbs | D-VERB-1 — a check carries exactly one verb | several checks, one per verb; a shared `input` is a parameter and an `output` is a capture |
 | a shared GitHub client that also writes issues and pull requests | no first-party word writes a pull request | fetching stays shared; an issue or pull-request operation is a plugin's OWN namespaced word (D-PLUG-7), never an arm of the shared mechanism |
 | an image re-tag or a seeded volume in the authored model | D-CLI-2's writer list names what may write, and D-STORE-3 makes one content-addressed store the only cache | a re-tag is the store's own operation and a seed is a volume's own `from:` or `pull` (D-VOL-7), so neither is an authored field; what a document does write is a kind:vm declaration, which D-CLI-2 already lists |
@@ -621,13 +621,14 @@ restates the same table in `spec/protocol/schema/schema.cue` `#MethodTable` / `_
 input and output names as strings, and implements the shapes in `spec/schema/*.cue`. The control
 judges the pinned `spec` commit (the index gitlink, from the module store like A.11/A.13): the
 method words, role and stream flag of every row, each row's input and output name and the role
-word set are equal in `DESIGN.cue` and the contract's `#MethodTable`/`_role`; and every `#Name` a
-row names as its input or output is declared by the pinned schema, or
-`design/method-shape-baseline.tsv` carries it with its tracker issue. A method row `DESIGN.cue`
-has and the contract does not yet declare is admitted the same way — the baseline carries a
-`method:<word>` row with its tracker issue — because DESIGN lands first and the contract follows it (C3).
-A new undeclared name or method fails, and a baseline row the schema or the contract declares, or
-one `DESIGN.cue` does not declare, fails, so the baseline only shrinks as the spec issues land. `--self-test` mutates the shipped table and the baseline and proves each arm fails.
+word set are equal in `DESIGN.cue` and the contract's `#MethodTable`/`_role`, except where DESIGN
+leads (C3): a role `DESIGN.cue` states and the contract does not serve yet passes with a
+`role:<word>` row in `design/method-shape-baseline.tsv`, and a method row the contract lacks or
+states otherwise passes with a `method:<word>` row, each naming its tracker issue. A contract
+ahead of DESIGN always fails. Every `#Name` a row names as its input or output is declared by the
+pinned schema, or the baseline carries it with its tracker issue. A new undeclared name fails, and
+a baseline row the contract now matches, or that names nothing `DESIGN.cue` states, fails, so the
+baseline only shrinks as the spec issues land. `--self-test` mutates the shipped table and the baseline and proves each arm fails.
 
 ### A.15 `scripts/design-schema-check.py` — the DESIGN.cue ↔ pinned spec schema control
 

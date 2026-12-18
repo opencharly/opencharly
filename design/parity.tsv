@@ -6,7 +6,7 @@ current	class	repository	disposition	mechanism	home	target	evidence
 agent-runtime:pi	agent-runtime	plugin-agent-pi	merged	workflow	§15	a `harness:` data node	candy manifest providers
 agent-runtime:tmux	agent-runtime	plugin-tmux	merged	workflow	§15	a `harness:` data node	candy manifest providers
 build:box	build	plugin-build	merged	M2	§14.3	the candy kind's `build` method	candy manifest providers
-build:ensure	build	plugin-build	merged	M2	§14.3 D-CAPTURE-2	the stage driver builds a missing artifact	candy manifest providers
+build:ensure	build	plugin-build	merged	M2	§14.3 D-CAPTURE-2	the stage sequencer builds a missing artifact	candy manifest providers
 build:generate	build	plugin-build	merged	M2	§22	`box build --emit`	candy manifest providers
 builder:aur	builder	plugin-builder-aur	merged	M1	D-PLUG-2 §15	a `builder:` data node	candy manifest providers
 builder:cargo	builder	plugin-builder-cargo	merged	M1	D-PLUG-2 §15	a `builder:` data node	candy manifest providers
