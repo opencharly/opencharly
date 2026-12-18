@@ -320,6 +320,20 @@ function remember(harness: string, session: string, flags: Record<string, string
 function agentFor(flags: Record<string, string>): string {
   const [harness, session] = sessionPair(flags);
   const rec = recorded(harness, session);
+  // A SUB-AGENT shares its parent's harness session, so the session's record is the PARENT's. A
+  // stated parent (--parent or COORD_PARENT) with a slug of its own (--agent or COORD_AGENT) is that
+  // sub-agent: it signs as itself, with Parent: naming the parent (HOP.md section 9), and never
+  // rewrites the record, which stays the parent's. Its parent is the session's own slug.
+  const parent = flags.parent || process.env.COORD_PARENT || "";
+  const child = flags.agent || process.env.COORD_AGENT || "";
+  if (parent && child && child !== parent && child !== KEEPER && child !== VALIDATOR) {
+    if (rec.agent && rec.agent !== parent) {
+      throw new UsageError(
+        `harness session ${session} acts as '${rec.agent}', so a sub-agent it starts names --parent '${rec.agent}', not '${parent}'`,
+      );
+    }
+    return child;
+  }
   // ONE harness session, ONE slug. Two processes that share a harness session id (a background
   // agent, a shell of the same session) share its environment too, so a second slug passed as
   // --agent would silently take the record over and every hook would resolve the wrong identity.
@@ -1231,7 +1245,7 @@ const STOPS = new Set(["ask", "release", "block", "done", "close", "branch", "cl
 async function cmdSession(argv: string[], out: (s: string) => void, err: (s: string) => void): Promise<number> {
   const [action, ...rest] = argv;
   const { flags, pos } = parseArgs(rest);
-  onlyFlags(flags, ["agent", "session", "org", "over"]);
+  onlyFlags(flags, ["agent", "model", "parent", "session", "org", "over"]);
   if (pos.length || !["start", "stop", "end", "scratch"].includes(action)) throw new UsageError("session takes start | stop | end | scratch");
   const hook = readStdinJson();
   if (!flags.session && typeof hook.session_id === "string") flags.session = hook.session_id;
