@@ -633,9 +633,11 @@ process.env.GITHUB_API_URL = `http://127.0.0.1:${server.address().port}`;
 const runtime = mkdtempSync(join(tmpdir(), "check-gh-tools-rt-"));
 
 /** Run the CLI as a real child process (the server lives in this process). No test reads or writes the clone's real session records. */
-function cli(args, { env = {}, timeoutMs = 20000, onErr = null, cwd = undefined, input = undefined } = {}) {
+function cli(args, { env = {}, timeoutMs = 20000, onErr = null, cwd = undefined, input = undefined, entrypoint = CLI } = {}) {
   return new Promise((resolveRun) => {
-    const child = spawn(process.execPath, [CLI, ...args], {
+    const started = performance.now();
+    let guardExpired = false;
+    const child = spawn(process.execPath, [entrypoint, ...args], {
       cwd,
       env: { ...process.env, ALLOW_FAST_POLL: "1", GH_WATCH_RUNTIME_DIR: runtime, GH_STATE_DIR: join(runtime, "state"), CLAUDE_CODE_SESSION_ID: "", DSH_SESSION_ID: "", PI_SESSION_ID: "", ...env },
     });
@@ -647,10 +649,10 @@ function cli(args, { env = {}, timeoutMs = 20000, onErr = null, cwd = undefined,
       err += d;
       onErr?.(err);
     });
-    const t = setTimeout(() => child.kill("SIGKILL"), timeoutMs);
+    const t = setTimeout(() => { guardExpired = child.kill("SIGKILL"); }, timeoutMs);
     child.on("exit", (code, signal) => {
       clearTimeout(t);
-      resolveRun({ code: code ?? (signal ? 128 : -1), out, err });
+      resolveRun({ code: code ?? (signal ? 128 : -1), out, err, signal, guardExpired, elapsedMs: Math.round(performance.now() - started) });
     });
   });
 }
@@ -697,7 +699,19 @@ try {
   scenario = (n) =>
     n === 1 ? { run: { id: 21, status: "IN_PROGRESS" }, suite: "IN_PROGRESS" } : { run: { id: 21, status: "COMPLETED", conclusion: "FAILURE" }, comments: [inconclusiveComment(H1)] };
   r = await cli(watch("acme/widget#1"));
-  expect(r.code === 0 && /^VERDICT  acme\/widget#1  INCONCLUSIVE  /.test(r.out), "a run completing after arm fires; the gate's RCA notice makes it INCONCLUSIVE");
+  const completionMessage = "a run completing after arm fires; the gate's RCA notice makes it INCONCLUSIVE";
+  const completionDiagnostic = r.guardExpired
+    ? `test harness guard expired after ${r.elapsedMs} ms (${r.signal}); not a watcher TIMEOUT`
+    : `exit ${r.code}${r.signal ? ` (${r.signal})` : ""} after ${r.elapsedMs} ms`;
+  expect(r.code === 0 && /^VERDICT  acme\/widget#1  INCONCLUSIVE  /.test(r.out), `${completionMessage} (${completionDiagnostic})`);
+
+  {
+    const heldChild = join(runtime, "guard-fixture.mjs");
+    writeFileSync(heldChild, "setTimeout(() => {}, 6000);\n");
+    const held = await cli([], { entrypoint: heldChild, timeoutMs: 200 });
+    expect(held.guardExpired && held.signal === "SIGKILL" && held.code === 128 && !held.out.includes("TIMEOUT"),
+      "test harness guard records its own SIGKILL, distinct from watcher TIMEOUT");
+  }
 
   scenario = () => ({ run: failed, comments: [inconclusiveComment(H2)] });
   r = await cli(["status", "acme/widget#1"]);
@@ -705,7 +719,7 @@ try {
 
   scenario = () => ({ run: { id: 31, status: "IN_PROGRESS" }, suite: "IN_PROGRESS" });
   r = await cli(watch("--timeout", "2", "acme/widget#1"));
-  expect(r.code === 4 && /^TIMEOUT  no event within 2s/.test(r.out), "a run only in flight never fires; the watch times out (exit 4)");
+  expect(r.code === 4 && !r.guardExpired && r.signal === null && /^TIMEOUT  no event within 2s/.test(r.out), "a run only in flight never fires; the watch times out (exit 4)");
   {
     const t0 = Date.now();
     r = await cli(["watch", "--timeout", "2", "acme/widget#1"], { env: { ALLOW_FAST_POLL: "" } });
