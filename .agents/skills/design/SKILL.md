@@ -12,7 +12,7 @@ Once the spike named its winner, before the first implementation edit, and again
 before the push; whenever a change adds or reshapes what the design governs, what to do is in
 doubt, or the work needs a feature the code lacks or DESIGN lacks.
 
-## Rules that never bend
+## Rules
 
 1. **DESIGN on `main` first, code second** (AGENTS.md C3): every change is checked against `DESIGN.md`
    on `main`; a DESIGN change merges before any code that needs it is written or planned on it; all

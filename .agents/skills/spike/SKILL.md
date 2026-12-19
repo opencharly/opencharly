@@ -11,7 +11,7 @@ description: |-
 An RCA has named a cause and you are about to implement a fix; or the plan depends on a claim
 nothing has proven — a composition at its latest versions, a new mechanism, "the code does X".
 
-## Rules that never bend
+## Rules
 
 1. **You spike SOLUTIONS, never the cause.** The RCA's evidence establishes the cause; a "spike"
    that re-measures the symptom is not one.

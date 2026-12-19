@@ -11,7 +11,7 @@ description: |-
 At the start of every task; and the moment you think of waiting, stopping, asking the project's keeper,
 or picking the work back up after an interruption.
 
-## Rules that never bend
+## Rules
 
 1. **You are WORKING while a thread you own or posted on holds a step you can take.** A report,
    a summary, an ended goal, "out of scope" and silence are never the end of a task.

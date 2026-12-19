@@ -12,7 +12,7 @@ Before you launch `charly check run` or `charly update` on a bed, before you run
 at once, and when a run fails in a way a single bed alone does not. What a bed is and which
 gate a change class needs: `/charly-check:check`.
 
-## Rules that never bend
+## Rules
 
 1. **Only a bed marked `disposable: true`, and only through its own command.** That flag is
    the sole authorization for an unattended destroy and rebuild.

@@ -11,7 +11,7 @@ description: |-
 Load when an OpenAI Dot is the starting venue for a Charly task and you must choose where a
 command or its proof runs. This is venue guidance for a supported harness, not a harness adapter.
 
-## Rules that never bend
+## Rules
 
 1. **When selecting a venue,** identify the actual computer, the project or artifact available
    there, and the requested proof. **Done when** you can name the target and the access it has;

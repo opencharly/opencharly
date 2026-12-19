@@ -12,7 +12,7 @@ Before you create, name, fill, rename, onboard or retire a repository or a fork,
 merges without a tag or without the required check, and when the required `validate / validate`
 gate is red for an infrastructure reason and cannot judge its own repair.
 
-## Rules that never bend
+## Rules
 
 1. **The name carries the class, and the class decides what the repo may hold** (DESIGN §24).
    Bare names are for core and contract repos and appliances only; everything else takes its
