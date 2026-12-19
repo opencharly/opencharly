@@ -762,8 +762,8 @@ _imageTypeWord: [for w, _ in _imageType {w}]
 #LabelStep: or([for _, a in #LabelStepAlt {a}])
 // The declared mount points the artifact carries, read from labels alone (D-CANDY-4).
 #LabelMount: {name!: #Name, path!: #GuestPath, lease?: or(_leaseModeWord), writable?: bool} @owner(spec)
-// A skill the stack's composed chain carries: `name` is the `skill:` node's key (the directory name of
-// its derived body, `.agents/skills/<name>/SKILL.md`), and the rest is that node's `#Skill` value.
+// A skill the stack's composed chain carries: `name` is the `skill:` node's key, its identity in the
+// project, and the rest is that node's `#Skill` value, its authored `publish` and `body` included.
 #LabelSkill: {name!: #Name, #Skill...} @owner(spec)
 #Labels: {
 	box!:     #Ref            // the box's identity (D-NEST-4)
@@ -1034,10 +1034,12 @@ _permissionWord: [for w, _ in _permission {w}]
 // silence takes (`unanswered`, `refused` by default).
 #Answer: {expect?: #Matcher, unanswered: *"refused" | or(_answerWord)} @owner(pipeline)
 
-// A skill's and a hook's body is derived from its name (P3): `.agents/skills/<name>/SKILL.md`,
-// `.agents/agents/<name>.md` for an agent definition, `.agents/hooks/<name>.<language>`.
+// A skill's, an agent's and a hook's identity is authored (D-KIND-6): nothing derives its published
+// name, its body's path or its family's plugin from a node key or a fixed location.
 #Skill: {
 	description!: #Text
+	publish!:     #Name    // D-KIND-6: the name a harness knows the skill by: its address `/<plugin>:<publish>` and its body's frontmatter `name` (§15)
+	body!:        #RelPath // D-KIND-6: the repository-relative path of its body: a `SKILL.md`, or the agent's definition when `agent:` is set (§15)
 	family!:      #Name
 	category:     *"development" | or(_skillCategoryWord)
 	trigger?:     #TextSet
@@ -1047,6 +1049,7 @@ _permissionWord: [for w, _ in _permission {w}]
 #SkillAgent: {model: *"inherit" | #Text, tool?: #TextSet} @owner(doc)
 #Hook: {
 	description!: #Text
+	body!:        #RelPath // D-KIND-6: the repository-relative path of the hook's script (§15)
 	event!:       or(_hookEventWord)
 	matcher?:     #Text
 	when?:        #Matcher // the extra settings.json condition the emitted hook carries
@@ -1056,6 +1059,12 @@ _permissionWord: [for w, _ in _permission {w}]
 } @owner(doc)
 #Marketplace: {
 	description!: #Text
+	display!:     #Text // D-KIND-6: the marketplace's name as a harness shows it
+	package!:     #Name // the name the corpus is published under as a package
+	author!:      #Text
+	repository!:  #Url
+	homepage?:    #Url
+	license!:     #Text
 	family!:      {[#Name]: #MarketplaceFamily}
 	settings?:    #MarketplaceSettings
 } @owner(doc)
@@ -1066,6 +1075,8 @@ _permissionWord: [for w, _ in _permission {w}]
 // without progress that ends the run.
 #HarnessProgress: {interval?: #Duration, no_improvement?: #Duration} @owner(agent)
 #MarketplaceFamily: {
+	plugin!:      #Name // D-KIND-6: the plugin the family is published as: the first segment of its skills' addresses
+	display?:     #Text // the family's name as a harness shows it
 	category:     *"development" | or(_skillCategoryWord)
 	mcp_server?:  {[#Name]: #McpServerRow}
 	description?: #Text

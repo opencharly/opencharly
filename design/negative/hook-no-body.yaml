@@ -1,0 +1,6 @@
+# rule: D-KIND-6
+# expect: body: field is required but not present
+guard-push:
+  hook:
+    description: Refuses a force-push.
+    event: pre_tool_use

@@ -285,6 +285,11 @@ violation: [
 	for w, u in _unowned {
 		{rule: "D-VAL-16", node: u.at, message: "writes the word \(w), but plugin: declares no \(u.owner)"}
 	},
+	// D-VAL-28: two skill nodes of one family never publish one name
+	for a, va in _node for ka, sa in va if ka == "skill" for fa, f in sa if fa == "family" for pa, p in sa if pa == "publish"
+	for b, vb in _node if a < b for kb, sb in vb if kb == "skill" for fb, g in sb if fb == "family" && g == f for pb, q in sb if pb == "publish" && q == p {
+		{rule: "D-VAL-28", node: a, message: "publishes \(p) in family \(f), as \(b) does; the address names one skill"}
+	},
 	// D-VAL-25: a written word's plugin is reached at one release, or declared by the project
 	for w, u in _ambiguous {
 		{rule: "D-VAL-25", node: u.at, message: "writes the word \(w), whose plugin \(u.owner) the plugin closure reaches at \(strings.Join(u.release, " and ")); declare it in plugin:"}

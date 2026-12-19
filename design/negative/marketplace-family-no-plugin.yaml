@@ -1,0 +1,13 @@
+# rule: D-KIND-6
+# expect: plugin: field is required but not present
+corpus:
+  marketplace:
+    description: The skill corpus.
+    display: OpenCharly
+    package: opencharly-marketplace
+    author: opencharly
+    repository: https://github.com/opencharly/marketplace
+    license: MIT
+    family:
+      core:
+        description: Bring boxes to life.
