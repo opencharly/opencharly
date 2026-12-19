@@ -2,7 +2,7 @@
 # expect: holder: field is required but not present
 # def: #LeaseState
 claimant: check-web
-resource: [gpu0]
+resource: gpu0
 mode: exclusive
-owner: {process: 4242, started: "12345", boot: "boot-1"}
-phase: intent
+process: {id: 4242, started: "12345", boot: "boot-1"}
+progress: planned

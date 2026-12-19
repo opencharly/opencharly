@@ -2,7 +2,8 @@
 # expect: mode: 2 errors in empty disjunction
 # def: #LeaseState
 claimant: check-web
-resource: [gpu0]
+resource: gpu0
 mode: both
-owner: {process: 4242, started: "12345", boot: "boot-1"}
-phase: held
+process: {id: 4242, started: "12345", boot: "boot-1"}
+progress: held
+holder: []

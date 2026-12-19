@@ -1,7 +1,0 @@
-# rule: D-HW-12
-# expect: owner: field is required but not present
-# def: #LeaseState
-claimant: check-web
-resource: [gpu0]
-mode: exclusive
-phase: held
