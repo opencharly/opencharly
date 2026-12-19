@@ -1,0 +1,6 @@
+# rule: D-HW-4
+# expect: left.0.reason: field is required but not present
+# def: #LeaseOutput
+lease: []
+resumed: []
+left: [{claimant: check-web, holder: pod.web}]

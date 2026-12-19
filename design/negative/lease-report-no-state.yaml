@@ -2,3 +2,5 @@
 # expect: lease.0.state: field is required but not present
 # def: #LeaseOutput
 lease: [{stranded: "the process table is unreadable"}]
+resumed: []
+left: []

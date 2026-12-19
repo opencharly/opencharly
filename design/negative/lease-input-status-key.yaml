@@ -1,0 +1,4 @@
+# rule: D-HW-4
+# expect: status: field not allowed
+# def: #LeaseInput
+status: {}

@@ -1713,17 +1713,18 @@ _hostMethodWord: _roleMethod.host @owner(core)
 #ClosureInput: {} @owner(core)
 #ClosureOutput: {plugin!: [...#ClosurePlugin]} @owner(core)
 #ClosurePlugin: {word!: #Name, repo!: #Repo, release?: #Release, override?: #Text, via!: [...[...#Name]], provide!: [...#Key], used!: bool, run!: or(_pluginRunWord)} @owner(core)
-// D-HW-4: the lease records core holds (D-HW-12), read and ended through one host method. `status` returns every
-// record, each stranded one with the reason core derived; `reconcile` runs recovery (D-HW-13); `end` is the named
-// end of the one claimant it names (D-HW-14) and is the only key that holds a claimant. The request carries no
-// resource, process or holder: core derives them.
-#LeaseStatus:    {status!: {}} @owner(core)
-#LeaseReconcile: {reconcile!: {}} @owner(core)
+// D-HW-4: the lease records core holds (D-HW-12), recovered and ended through one host method. `recover` runs
+// recovery (D-HW-13) and `end` is the named end of the one claimant it names (D-HW-14), the only key that holds a
+// claimant. The answer is the records that remain, each stranded one with the reason core derived, the holders the
+// call resumed, and the holders it left with the reason. The request carries no resource, process or holder: core
+// derives them.
+#LeaseRecover:   {recover!: {}} @owner(core)
 #LeaseEnd:       {end!: {claimant!: #Name}} @owner(core)
-#LeaseInputAlt:  {status: #LeaseStatus, reconcile: #LeaseReconcile, end: #LeaseEnd} @owner(core)
+#LeaseInputAlt:  {recover: #LeaseRecover, end: #LeaseEnd} @owner(core)
 #LeaseInput:     or([for _, a in #LeaseInputAlt {a}])
-#LeaseOutput:    {lease: [...#LeaseReport]} @owner(core)
+#LeaseOutput:    {lease: [...#LeaseReport], resumed: [...#Ref], left: [...#LeaseLeft]} @owner(core)
 #LeaseReport:    {state!: #LeaseState, stranded?: #Text} @owner(core) // `stranded` is the reason, derived when reported (D-HW-13)
+#LeaseLeft:      {claimant!: #Name, holder!: #Ref, reason!: #Text} @owner(core)
 
 #Event: {
 	call_id!:  #CallId
