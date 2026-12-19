@@ -64,8 +64,9 @@ nothing has proven — a composition at its latest versions, a new mechanism, "t
    make the intended behaviour happen? Independent candidates may each go to their own worker
    (`/charly-internals:delegation`): the brief names the cause, the one candidate and the
    instrument; the worker returns commands, outputs and exit codes verbatim.
-4. **Record each result, and post it as its `SPIKE` the moment it is decided** (the form is step
-   8) — works or fails — with its commands, outputs and exit codes. Before
+4. **Record each result as it is decided** — works or fails — with its commands, outputs and
+   exit codes. A refuted candidate's `SPIKE` is posted at once; a working candidate's after
+   step 5 has picked the winner, so the winner's carries `**Winner:**` (the form is step 8). Before
    trusting a "fails", prove the instrument could observe (`/charly-internals:evidence`), and
    prove the CANDIDATE'S code is the code that RAN: a candidate's instrumentation prints a marker
    from the replaced path — the function and its inputs — and the marker must appear in the
@@ -93,15 +94,15 @@ nothing has proven — a composition at its latest versions, a new mechanism, "t
    Candidate: (<label>) <what changed, and only that>
    Without it: <the instrument, commands, output, exit code — the problem reproduces>
    With it: <the same run — the problem is gone>
-   **Winner:** (<label>) — <why it wins>
+   **Winner:** (<label>) — <why it wins>      ← the winner's SPIKE only
    ```
 
    - **The winner's `SPIKE`** carries the `**Winner:**` line. The plan conformance map's
      `**Winning candidate:**` names the same label, and `pr-check` compares the two.
    - **A candidate that works but loses** is posted `supports` without the `**Winner:**` line,
      saying why the winner beat it.
-   - **A refuted candidate** is posted `refutes`. It refutes that candidate, not the `RCA`: the
-     `RCA` is wrong only when no candidate works (rule 4).
+   - **A refuted candidate** is posted `refutes`: this candidate does not support the `RCA`
+     (HOP.md rule 2). The `RCA` is wrong only when no candidate works (rule 4).
    - **A rule-10 class** uses the same form: `Candidate:` names the class and, for a single
      obvious candidate, why no other candidate exists; `Without it` and `With it` paste the proof;
      and the `**Winner:**` line names its label.
