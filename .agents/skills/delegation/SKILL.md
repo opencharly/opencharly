@@ -8,16 +8,15 @@ description: |-
 
 ## When to load
 
-Before you start a worker of any kind, while one is running, when its report arrives, and when
-a piece of work is larger than the context you have left.
+Before you start a worker of any kind, while one is running, and when its report arrives.
 
 ## Rules
 
 1. **You answer for everything a worker does**: its pushes, comments, claims and mistakes.
    Responsibility never moves with the task.
-2. **Delegation is the answer to context pressure.** A task larger than your remaining
-   context is decomposed and handed to workers with fresh context; "I need a fresh session"
-   is never a reason to stop.
+2. **Delegate bounded, independent work when it pays** (AGENTS.md *Delegation*): a task whose
+   inputs and deliverable can be stated in one brief, and which waits on nothing you are doing.
+   Work that needs your judgment at each step stays with you.
 3. **A brief is complete or it is not sent**: ONE task, the skills to load by path, the exact
    deliverable and how it is accepted, and the pre-push self-audit. A decision left to the
    worker is a defect in the brief. A sub-agent shares its parent's harness session, so the brief

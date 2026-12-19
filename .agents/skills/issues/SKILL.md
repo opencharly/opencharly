@@ -90,7 +90,7 @@ A work order — "fix every issue labelled X and Y" — follows `references/work
 | Symptom | Cause | The ONE action |
 |---|---|---|
 | The wrapper refuses: "--observed is required" | The problem statement is incomplete | Reproduce it; write what you observed and what you expected |
-| The API rejects a label | The value is outside the closed set | Read `references/labels.md`; never invent a label |
+| The wrapper refuses a label | The value is outside the closed set, or the repo lacks it | Read `references/labels.md`; never invent a label |
 | Two categories fit equally | Two co-equal deliverables | Split (`references/labels.md`): file both halves, then close the original naming both, `gh issue close <n> --reason "not planned"` |
 | No axis can be decided | The issue names no file, artifact or requested addition | Add the reproducing step and the artifact, then label |
 | The PR merged and the issue is still open | The closing keyword did not fire | Step 5 |
