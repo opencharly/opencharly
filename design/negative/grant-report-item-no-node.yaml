@@ -1,0 +1,4 @@
+# rule: D-HW-2
+# expect: item.0.node: field is required but not present
+# def: #GrantReport
+item: [{need: "gpu: nvidia", grant: {}}]
