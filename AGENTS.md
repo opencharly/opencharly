@@ -159,15 +159,16 @@ rerun the gate, or ask the keeper when the list above allows it.
   under `## Filed issues`. A finding raised on your own PR is fixed or refuted, never filed away.
   **Done when:** zero warnings remain and every finding is fixed or filed.
   *Detail:* `/charly-internals:root-cause-analyzer`.
-- **C2 — Prove the fix works before you build it.** **When:** a cause is named and more than one
-  fix is plausible, or a plan rests on an unproven assumption (a composition at its latest
+- **C2 — Prove the fix works before you build it.** **When:** a cause is named and a fix is
+  about to be implemented, or a plan rests on an unproven assumption (a composition at its latest
   versions, a new mechanism). **Do:** try each plausible candidate against the real generator, a
   real artifact or a `disposable: true` target, never by reading docs or code. A candidate that
   works proves the RCA; if none works, the RCA is wrong, so redo it. Post each round as a `SPIKE`,
-  the refuted ones too. A fix with one obvious candidate is proven by a regression test that fails
-  before it and passes after (a round of one). The spike skill lists the changes that need no
-  round. A spike never ships and never replaces C11. **Done when:** the `PLAN` names a supporting
-  `SPIKE` (HOP.md rule 2). *Detail:* `/charly-internals:spike`.
+  the refuted ones too. A fix with one obvious candidate is a spike-equivalent: a regression test
+  that fails before the fix and passes after it. The spike skill lists it with the other changes
+  that need no candidate round, and says what their `SPIKE` holds. A spike never ships and never
+  replaces C11. **Done when:** the `PLAN` names a `SPIKE` that supports it (HOP.md rules 2 and 3).
+  *Detail:* `/charly-internals:spike`.
 - **C3 — DESIGN first, code second.** **When:** before the first edit of a plan, over the diff
   before the push, and whenever what to do is in doubt. **Do:** check the change against
   `DESIGN.md` on `main`, never against an open PR. Where DESIGN states a thing, the code and
@@ -370,8 +371,10 @@ Each mandate applies the rules to one area. Its skill carries the rest.
   template for the other legs. Open them in small stages, each judged and fixed before the next
   opens. **A corrected body gets exactly one validator run**, never a run per edit. A session never
   holds more than five open pull requests. *Detail:* `/charly-internals:delegation`.
-- **Repo classes and naming** (C4, C6). One repository `plugin-<word>` per word charly serves
-  (D-LAW-10). Bare names are for the core and contract repositories (`charly`, `sdk`, `spec`,
+- **Repo classes and naming** (C4, C6). One repository `plugin-<word>` per word charly serves —
+  a kind, a verb, a command, a capability type, a driver (D-LAW-10); a driver is a row of the
+  driver table whose own word has its repository, `plugin-containerd` for `containerd` (D-DRV-1).
+  Bare names are for the core and contract repositories (`charly`, `sdk`, `spec`,
   `marketplace`, `docs`) and appliances only; every other repository takes its class prefix
   (`distro-`, `charly-`/`pkg-`, `layer-`, `plugin-`, `pod-`, `vm-`, `box-`, `cloud-`, and `assets-`
   for data), and a product family is a `layer-<family>` repository. [`ORG.md`](ORG.md) places each

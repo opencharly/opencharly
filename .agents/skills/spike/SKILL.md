@@ -47,9 +47,10 @@ nothing has proven — a composition at its latest versions, a new mechanism, "t
     A change in exactly one of these classes needs no candidate round: a typo, a comment, a
     prose-only change, a revert to a proven state, or a spike-equivalent. A spike-equivalent is a
     regression test that fails on the unmodified tree and passes with the fix, or a live bed run
-    at the exact boundary. Its `SPIKE` names the class and pastes the proof that the class
-    applies: the diff that is only prose, the reverted commit, or the test's two runs. Every other
-    change spikes every plausible candidate.
+    at the exact boundary: it is how a fix with a single obvious candidate is proven. Its `SPIKE`
+    names the class and pastes the proof that the class applies: the diff that is only prose, the
+    reverted commit, or the test's two runs or the bed run; a spike-equivalent's also says why no
+    other candidate exists. Every other change spikes every plausible candidate.
 
 ## The procedure
 
@@ -116,9 +117,8 @@ by the re-pin after that tag, and is never demanded as a pre-tag self-build.
 
 Running a bed — which one, launching it, reading its verdict: `/charly-internals:bed-runs`.
 
-HOP plans nothing without a supporting `SPIKE`; rule 10 sets its size. A single obvious candidate is a round of one, and its spike may be a regression test that
-fails on the unmodified tree and passes with the fix, or a live bed run at the exact boundary; the
-`SPIKE` says why no other candidate exists. A prose-only change needs no round (rule 10): the
+HOP plans nothing without a supporting `SPIKE`; rule 10 sets its size. A single obvious candidate
+is rule 10's spike-equivalent, and its `SPIKE` is the one rule 10 describes. A prose-only change needs no round (rule 10): the
 cold read the guidance skill asks for is its proof. Where a change to a text has rival
 candidates — two wordings of one rule, or a command the text names — each spikes on its own
 instrument: the cold reader who failed the task before the edit passes it after, or the command

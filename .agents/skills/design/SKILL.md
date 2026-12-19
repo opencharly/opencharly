@@ -23,8 +23,8 @@ doubt, or the work needs a feature the code lacks or DESIGN lacks.
    implementation; a diff that edits `DESIGN.md`, `DESIGN.cue` or `design/` beside any other path is refused.
 4. **Any change to `DESIGN.md`, `DESIGN.cue` or `design/` needs a keeper sign-off**, which the
    body cites by its comment link, and the design-check output on the final tree.
-5. **Every capability is a row of an existing mechanism** (DESIGN §1.1, M1–M8): a new engine,
-   hypervisor, cluster tool or application is a row, never a new kind, verb, group or mechanism.
+5. **Every capability is a row of an existing mechanism** (DESIGN §1.1, M1–M8), never a new kind,
+   verb, group or mechanism; an engine, hypervisor or cluster tool is a driver row (D-DRV-1).
 6. **The requirement is found, never recalled.** Grep the design for it and quote the sentence
    the change satisfies; a row that cannot name its sentence does not conform.
 7. **"The code does it differently today" is the gap, not a reason, and step 8 closes it.**

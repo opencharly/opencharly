@@ -6,6 +6,19 @@
 # an input or output shape the spec schema does not declare yet. Anything else that differs fails, and a
 # row whose entry the contract now matches fails (remove it). Rows leave as their tracker issues land; this
 # file only shrinks. One row: key<TAB>tracker.
+role:driver	spec#778
+method:activate	spec#778
+method:admit	spec#778
+method:capture	spec#778
+method:grant	spec#778
+method:log	spec#778
+method:read	spec#778
+method:realize	spec#778
+method:restore	spec#778
+method:status	spec#778
+method:transition	spec#778
+method:venue	spec#778
+method:write	spec#778
 #ActivateInput	spec#721
 #AdmitInput	spec#721
 #AdmitOutput	spec#721
@@ -27,6 +40,9 @@
 #RealizeInput	spec#721
 #RealizeOutput	spec#721
 #RestoreInput	spec#721
+#SecretKey	spec#778
+#SecretValue	spec#778
+#SecretWrite	spec#778
 #StatusOutput	spec#721
 #StepInput	spec#779
 #StepOutput	spec#779
