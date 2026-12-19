@@ -641,6 +641,12 @@ const server = createServer((req, res) => {
     if (req.method === "GET" && /^\/repos\/opencharly\/opencharly\/contents\/DESIGN\.md\?ref=main$/.test(req.url)) {
       return json({ content: Buffer.from(designDoc).toString("base64"), encoding: "base64" });
     }
+    // A pull request a case names by number (`pullsByNumber`) is served before the thread fixture
+    // below, which answers every other number of acme/widget; any other repository's is not found.
+    if (req.method === "GET" && /^\/repos\/[^/]+\/[^/]+\/pulls\/\d+$/.test(req.url)) {
+      const pr = pullsByNumber[req.url.split("/").pop()];
+      if (pr) return json(pr);
+    }
     // REST thread reads (`comment` and `pr-check` read a thread over REST, never GraphQL): the same
     // fixture node, in REST's shape. GitHub derives a pull request's closing references from the
     // closing keywords of its description, so the local GitHub writes them there.
@@ -678,10 +684,6 @@ const server = createServer((req, res) => {
       }
     }
     if (req.method === "GET" && /^\/repos\/[^/]+\/[^/]+\/pulls\?state=open&head=/.test(req.url)) return json(openPulls);
-    if (req.method === "GET" && /^\/repos\/[^/]+\/[^/]+\/pulls\/\d+$/.test(req.url)) {
-      const pr = pullsByNumber[req.url.split("/").pop()];
-      return pr ? json(pr) : json({ message: "Not Found" }, 404);
-    }
     if (/\/user$/.test(req.url)) return json({ login: "tester" });
     return json({ message: "not found" }, 404);
   });
