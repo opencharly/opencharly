@@ -217,6 +217,7 @@ if (argv.includes("--self-test")) {
     ["the dispatch switch serves a command COMMAND_FLAGS does not name", CLI, (s) => s.replace('case "grid":', 'case "grids":')],
     ["pr-check --push judges nothing", CLI, (s) => s.replace('if (flags.push === "1") return await prCheckPush(pos[0] ?? "", out, err);', 'if (flags.push === "1") return EXIT.OK;')],
     ["pr-check --push skips the pull request's thread", CLI, (s) => s.replace('"--title", pr.title, "--pr", String(pr.number)]', '"--title", pr.title]')],
+    ["an unreadable update-round thread passes", CLI, (s) => s.replace("if (roundKey && !round) throw new Error(`${roundKey.key} could not be read`);", "")],
     ["pr-check --json gives the text form", CLI, (s) => s.replace('if (flags.json === "1") {\n    out(JSON.stringify({ item: what', 'if (false) {\n    out(JSON.stringify({ item: what')],
     ["the CLI exits before its pipe took the output", CLI, (s) => s.replace('process.stdout.write("", () => process.stderr.write("", () => process.exit(code)))', "process.exit(code)")],
     ["a truncated search is reported as complete", CLI, (s) => s.replace("if (r.truncated) err(", "if (false) err(")],
@@ -1160,6 +1161,12 @@ try {
     openPulls = [{ number: 12, title: "feat(gh): one script", body: keeps }];
     pp = await hookRun();
     expect(pp.code === 1 && /FINDING  C1: BLOCK 51 has no ANSWER from author-x/.test(pp.out), `the hook mode refuses refs whose open pull request holds a BLOCK with no ANSWER from its author (exit ${pp.code}: ${pp.out.trim()} ${pp.err.trim()})`);
+    // A thread that cannot be read is no pass: with pull request 12's thread not served (the local
+    // GitHub answers 404 for it), the hook mode exits non-zero and names the pull request.
+    thread = issue9;
+    openPulls = [{ number: 12, title: "feat(gh): one script", body: keeps }];
+    pp = await hookRun();
+    expect(pp.code !== 0 && /acme\/widget#12 could not be read/.test(`${pp.out}${pp.err}`), `the hook mode refuses refs whose open pull request's thread cannot be read (exit ${pp.code}: ${`${pp.out}${pp.err}`.trim().slice(0, 300)})`);
     // Every update round below names pull request 12, whose thread is read: it holds no BLOCK.
     thread = node("PullRequest", 12, { closes: [issue9] });
     openPulls = [];
