@@ -1,0 +1,4 @@
+# rule: D-HW-4
+# expect: end.claimant: field is required but not present
+# def: #LeaseInput
+end: {}

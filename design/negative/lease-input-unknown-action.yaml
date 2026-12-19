@@ -1,0 +1,4 @@
+# rule: D-HW-4
+# expect: freeze: field not allowed
+# def: #LeaseInput
+freeze: {}
