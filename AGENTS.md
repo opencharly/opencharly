@@ -786,9 +786,10 @@ per-repo job that re-implements a shared shape is a defect, fixed in the change 
 ### Repo classes and naming
 
 *Enforces: C4, C6, C3.* **When:** you create, name or fill a repo. **Do:** give every word charly
-serves — a kind, a verb, a command, a capability type — its own repository `plugin-<word>`, each `_`
-written `-`, and put no second word in it (D-LAW-10, D-PLUG-1); a variation that is data is a node
-or a row, never a repository of its own. Let the name carry the
+serves — a kind, a verb, a command, a capability type, a driver — its own repository `plugin-<word>`,
+each `_` written `-`, and put no second word in it (D-LAW-10, D-PLUG-1); a variation that is data is a
+node or a row of an existing mechanism, never a repository of its own. A driver is a row of the driver
+table whose own word has its repository, `plugin-containerd` for `containerd` (D-DRV-1). Let the name carry the
 class (the prefixes are this rule's; the architecture's repository requirements govern what a repository is): bare names for core/contract repos (`charly`, `sdk`, `spec`, `marketplace`,
 `docs`) and appliances only; every other repo takes its class prefix (`distro-`, `charly-`/`pkg-`,
 `layer-`, `plugin-`, `pod-`, `vm-`, `box-`, `cloud-`, and `assets-` for a data repository), and a product family is a `layer-<family>`
