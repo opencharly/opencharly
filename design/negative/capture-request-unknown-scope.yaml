@@ -1,0 +1,5 @@
+# rule: D-ROLE-7
+# expect: capture: 3 errors in empty disjunction
+# def: #CaptureRequest
+identity: pod.web
+capture: image
