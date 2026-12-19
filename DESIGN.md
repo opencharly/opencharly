@@ -300,23 +300,23 @@ Every method, the role that serves it, its input and output, and whether it stre
 
 Registry keys are `<role>:<word>`. A schema is never a method: it is read from the CUE module. The table
 is the one interface: core calls a plugin, a plugin calls core and a plugin calls another plugin
-with the same `#Request` and `#Reply`, and a new method is one new row.
+with a `#Request` and a `#Reply` (a plugin's request for a kind method the caller-request table names is a `#CallerRequest`, D-ROLE-7), and a new method is one new row.
 
 | ID | Requirement | Owner |
 |---|---|---|
-| D-ROLE-1 | The role table and the method table are the whole plugin contract. An optional method is one the plugin leaves out of `describe` for a key; core never calls it, and an authored use that needs it is a validation error. There are no capability flags. | core |
-| D-ROLE-2 | Every method has one input and one output definition in the method table; word payloads inside them are defined by the owning module. A request carries exactly one method key; there is no string operation selector and no multiplexed method. | core |
-| D-ROLE-3 | A verb is something an author writes in a step. A plugin reaches core and every other plugin only by sending core a `#Request` for one key and one method of the method table: core answers a `host` row and relays every other request to the key's owner. | core |
+| D-ROLE-1 | The role table, the method table and the caller-request table (`_callerRequest` in `DESIGN.cue`) are the whole plugin contract. An optional method is one the plugin leaves out of `describe` for a key; core never calls it, and an authored use that needs it is a validation error. There are no capability flags. | core |
+| D-ROLE-2 | Every method has one input and one output definition in the method table, and a kind method the caller-request table (`_callerRequest` in `DESIGN.cue`) names also has one request definition, the one a plugin sends to start it (D-ROLE-7); word payloads inside them are defined by the owning module. A request carries exactly one method key; there is no string operation selector and no multiplexed method. | core |
+| D-ROLE-3 | A verb is something an author writes in a step. A plugin reaches core and every other plugin only by sending core a request for one key and one method of the method table: a `#Request`, or, for a kind method the caller-request table names, a `#CallerRequest` holding the method's request definition (D-ROLE-7). Core answers a `host` row, runs a plugin's request for a kind method of a node in the call's project through its stage driver (D-ROLE-7) and relays every other request to the key's owner. | core |
 | D-ROLE-4 | A registry key has exactly one owner within a resolution scope — the project's, or one plugin's own (D-PLUG-8); a duplicate is a load error naming both. | core |
 | D-ROLE-5 | A verb performs exactly one observation per `check` call, including the comparisons inside its own input (applied with the sdk matchers). Core applies the step's modifiers (D-VERB-3) and its step-level `stdout`, `stderr` and `exit_status` matchers, once, for every verb. | core |
 | D-ROLE-6 | A registry key is `<role>:<word>` whose role is a row of `_role`. | core |
-| D-ROLE-7 | Core permits a request a plugin sends by its key's role: a `host` row as §4.6 states; an `api` key when the caller's plugin candy lists the api under `need:` or `use:` (D-CAP-5); a `kind` method of a node in the call's project, which core's stage driver runs — it builds the node input, keeps the stage order and the deployment lock (§14.3, D-DEP-4) and calls the kind's owner. Every other request is answered `denied`. | core |
+| D-ROLE-7 | Core permits a request a plugin sends by its key's role: a `host` row as §4.6 states; an `api` key when the caller's plugin candy lists the api under `need:` or `use:` (D-CAP-5); a `kind` method of a node in the call's project, which core's stage driver runs — it builds the node input, keeps the stage order and the deployment lock (§14.3, D-DEP-4) and calls the kind's owner. A plugin sends a kind method's request as a `#Request` holding the method's input, except for a method the caller-request table names (`_callerRequest` in `DESIGN.cue`, which names `build`): the plugin starts that method with a `#CallerRequest`, the `#Request` envelope (§4.5) whose one method key holds the method's request shape (for `build`, `#BuildRequest`: the node and the form), distinct from the `#Request` core sends the owner, which holds the method's input; a `#Request` for such a method is answered `denied`. Core validates a `#CallerRequest` on receipt (D-PROTO-6): a field the shape does not name — a field core derives (`start`, `ir`), any other, or a nested one — is answered `invalid` naming it, before admission; the identity must be a node of the project the call header names, else `denied`. The kind's owner receives only the complete input core derived and validated, from core's stage driver, and answers `invalid` to an incomplete one. Every other request is answered `denied`. | core |
 
 ### 4.3 Process model and transport
 
 | ID | Requirement | Owner |
 |---|---|---|
-| D-PROTO-1 | One transport: gRPC with one generated service, one RPC per row of the method table plus `describe` and `shutdown`. Core and every plugin serve it: a plugin answers the rows of the roles it provides, and core answers the `host` rows and relays every other request to its key's owner (D-ROLE-3). Messages are the generated types of `spec/protocol`; word payloads travel as JSON. | core |
+| D-PROTO-1 | One transport: gRPC with one generated service, one RPC per row of the method table plus `describe` and `shutdown`. Core and every plugin serve it: a plugin answers the rows of the roles it provides, and core answers the `host` rows, runs a plugin's request to start a kind method through its stage driver (D-ROLE-7) and relays every other request to its key's owner (D-ROLE-3). Messages are the generated types of `spec/protocol`; word payloads travel as JSON. | core |
 | D-PROTO-2 | An out-of-process plugin is started by core as `<binary> serve` with an **empty environment** plus only these variables: `CHARLY_PLUGIN_SOCKET` (where the plugin serves the method-table service) and `CHARLY_HOST_SOCKET` (where core serves it for this plugin only). Both are Unix sockets in the runtime root, mode `0600`. Nothing else is inherited: not the working directory, not credentials, not the terminal. | core |
 | D-PROTO-3 | A plugin compiled into the binary is called, validated and permitted exactly as a fetched one is (D-CORE-4). | core |
 | D-PROTO-4 | A plugin process is started on the first call to one of its keys within an invocation, serves concurrent calls, and is stopped with `shutdown` when the invocation ends. It keeps no state of its own between calls: persistent records and content go through `put`. If it exits during a call, that call fails with `unavailable` naming the plugin; core does not restart it within the invocation. | core |
@@ -345,7 +345,8 @@ to a release it does not support fails at its first message (D-PLUG-9).
 ### 4.5 Calls
 
 Every call is a `#Request`: a call header (call id, registry key, project digest, remaining
-deadline, cancellation grace) and exactly one method key holding that method's input. Every
+deadline, cancellation grace) and exactly one method key holding that method's input; a plugin's request for a kind method the
+caller-request table names holds the method's request shape under that key instead and is a `#CallerRequest` (D-ROLE-7). Every
 answer is a `#Reply`: the method's output under its method key, or an `#Error`.
 
 | ID | Requirement | Owner |
@@ -416,13 +417,13 @@ calls.
 
 ## 5. How plugins interact
 
-A plugin talks only to **core**, with the one request of the method table in both directions.
+A plugin talks only to **core**, with the one request of the method table in both directions: a `#Request` holding the method's input, or, for a kind method the caller-request table names, a `#CallerRequest` holding the method's request shape (D-ROLE-7).
 Everything else — another plugin, a deployment's venue, a secret, a stored artifact — is reached
 through core. Each channel below carries one kind of traffic:
 
 | Channel | Direction | Carries | Declared by |
 |---|---|---|---|
-| request | core → plugin, plugin → core (→ plugin) | one method of the method table for one key (§4.5): core calls in stage order (D-PROTO-11), answers a `host` row itself and relays every other request to the key's owner | the callee's manifest; a plugin's request is permitted by D-ROLE-7 |
+| request | core → plugin, plugin → core (→ plugin) | one method of the method table for one key (§4.5): core calls in stage order (D-PROTO-11), answers a `host` row itself, runs a plugin's request to start a kind method through its stage driver (D-ROLE-7) and relays every other request to the key's owner | the callee's manifest; a plugin's request is permitted by D-ROLE-7 |
 | binding | core → plugin | a need or use paired with its provide, delivered by `bind` to the owner of the capability type (§8) | the type owner's manifest; the nodes' `provide:`, `need:` and `use:` |
 
 A verb is not a channel: a verb is a word an author writes in a step, and only core calls it

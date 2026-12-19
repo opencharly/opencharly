@@ -1,0 +1,6 @@
+# rule: D-ROLE-7
+# expect: start: field not allowed
+# def: #BuildRequest
+identity: pod.web
+form: image
+start: "sha256:0000000000000000000000000000000000000000000000000000000000000000"
