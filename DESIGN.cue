@@ -1033,12 +1033,12 @@ _permissionWord: [for w, _ in _permission {w}]
 // silence takes (`unanswered`, `refused` by default).
 #Answer: {expect?: #Matcher, unanswered: *"refused" | or(_answerWord)} @owner(pipeline)
 
-// A documentation node's monikers, source paths and corpus metadata are authored (D-KIND-6): nothing
+// A documentation node's monikers, file paths and corpus metadata are authored (D-KIND-6): nothing
 // derives them from a node key or a fixed path. A skill's or an agent definition's moniker is its file's
 // frontmatter `name`.
 #Skill: {
 	description!: #Text
-	location!:    #RelPath // D-KIND-6: the repository-relative path of its source file: a `SKILL.md`, or an agent definition's file when `agent:` is set (§15)
+	location!:    #RelPath // D-KIND-6: the repository-relative path of its file: a `SKILL.md`, or an agent definition's file when `agent:` is set (§15)
 	family!:      #Name
 	category:     *"development" | or(_skillCategoryWord)
 	trigger?:     #TextSet

@@ -178,7 +178,7 @@ table, nor in any schema, code or CLI word, in the singular or the plural. A reg
 | **plugin closure** | the plugins a project and its imports declare, the plugins of the system configuration a native package installs and, recursively, the plugins each one's own repository document declares at its release (D-PLUG-4, D-PLUG-5, D-PLUG-8) | — |
 | **moniker** | the name a harness knows a skill or an agent definition by: the `name` field of the frontmatter of the file at its `location` | — |
 | **bundle** | a marketplace family as a harness installs it: the first segment of `/<bundle>:<moniker>`, by which a harness reaches a skill | — |
-| **location** | a skill's, an agent definition's or a hook's source file: its repository-relative path | — |
+| **location** | a skill's, an agent definition's or a hook's file: its repository-relative path | — |
 | **caption** | the words a harness shows for a marketplace or one of its families | — |
 | **imprint** | the name a marketplace's corpus is distributed under to the harnesses' installers | — |
 | **namespace** | a named scope: the name an `import:` binds a repository reference to, a deployment's scope. It is the FIRST SEGMENT of every namespaced reference (D-REF-1) | `import alias`, `import namespace` (the bare word also names a command and an ssh configuration entry, and neither of those is a scope) |
@@ -1014,7 +1014,7 @@ Stages 1–5 execute no command and expand no variable; the only plugin code the
 1. **Root.** The project root is the nearest directory, from the working directory or `-C`, whose
    `charly.yml` has `repo:`.
 2. **Document.** A mapping. Directives are legal only in the root document; every other key is a
-   node name. A name defined twice in a project is an error naming both definitions. The root's `import:`
+   node name. A name defined twice in a project is an error naming both nodes. The root's `import:`
    map produces the **namespace table**: its keys are the namespaces, each binding one repository
    reference (D-LOAD-6), and that table is what the **first segment** of a namespaced reference
    resolves through — the scope a reference resolves in is the document it is written in.
@@ -1327,11 +1327,11 @@ Directives: `repo`, `plugin`, `import`, `discover`.
 | D-KIND-3 | Every node has `description:`. A node's key is only its name, its identity; prose never goes into a key. A step is the inverse: its intent value is its description and `id:` its identity. | spec |
 | D-KIND-4 | A namespace is never a kind word or a directive (`#Namespace`), so the namespace table and the kind set stay disjoint (D-VAL-4) and a plugin's kind can never shadow a first-party one. | spec |
 | D-KIND-5 | Every first-party kind and verb has a typed definition in `DESIGN.cue`; `#Opaque` appears only at S10 sites (§10.1). | spec |
-| D-KIND-6 | A documentation node's monikers, source paths and corpus metadata are authored, never derived: a skill's or a hook's `location`, a skill's or an agent definition's moniker in its file's frontmatter, a marketplace family's `bundle`, and the marketplace's `caption`, `imprint`, `keeper`, `codebase`, `homepage` and `license`. None is derived from a node's key or a fixed path, so none is a foreign name (D-NEST-4). | doc |
+| D-KIND-6 | A documentation node's monikers, file paths and corpus metadata are authored, never derived: a skill's or a hook's `location`, a skill's or an agent definition's moniker in its file's frontmatter, a marketplace family's `bundle`, and the marketplace's `caption`, `imprint`, `keeper`, `codebase`, `homepage` and `license`. None is derived from a node's key or a fixed path, so none is a foreign name (D-NEST-4). | doc |
 
-The documentation kinds, each typed. A documentation node's monikers, source paths and corpus metadata are authored, never derived from a node's key or a fixed path (D-KIND-6):
+The documentation kinds, each typed. A documentation node's monikers, file paths and corpus metadata are authored, never derived from a node's key or a fixed path (D-KIND-6):
 - **The node key** is the node's identity in its project, what a reference names (D-KIND-3).
-- **`location`** is the repository-relative path of the node's source file: a skill's `SKILL.md`, with its `references/` files beside it, an agent definition's file when `agent:` is set, or a hook's script. The file's text is never written in the node, and a hook's script is emitted as it stands, with its `mode`: the node never names the script's language, which is the file's own.
+- **`location`** is the repository-relative path of the node's file: a skill's `SKILL.md`, with its `references/` files beside it, an agent definition's file when `agent:` is set, or a hook's script. The file's text is never written in the node, and a hook's script is emitted as it stands, with its `mode`: the node never names the script's language, which is the file's own.
 - **A skill's or an agent definition's moniker** is the `name` field of its file's frontmatter. A harness reaches a skill as `/<bundle>:<moniker>`, and an agent definition by its moniker among its bundle's agent definitions, apart from the skills.
 - **The marketplace node** carries what its corpus says about itself, and each family's `bundle`. Its **corpus** is every `skill:` node of the project that holds the marketplace node, the projects it imports included, each in the `family` it names.
 
