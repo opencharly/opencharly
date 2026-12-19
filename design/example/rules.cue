@@ -179,19 +179,19 @@ _declared: {for r, _ in _releaseOf {(r): true}}
 
 // The words a plugin candy of this document serves itself (its manifest, §4.1): a plugin's own
 // repository uses its words without declaring itself.
-_servedHere: {for n, v in _node if v.module != _|_ for f, p in v if f == "provide" for role, ws in p if role == "kind" || role == "verb" || role == "type" for w, _ in ws {(w): true}}
+_servedHere: {for n, v in _node if v.module != _|_ for f, p in v if f == "provide" for role, ws in p if role == "kind" || role == "verb" || role == "type" || role == "driver" for w, _ in ws {(w): true}}
 
 // The words a document writes, each with the first place it is written: top-level nodes (a candy
 // with `from:` is a box), placed inner nodes, inner candies, the verbs of every step and the capability types of every need,
-// use and provide (the role words are core's).
+// use and provide (the role words are core's), and the first-party driver words a local document selects.
 _written: [
 	for n, _ in _node {{word: _refKind[n], at: n}},
 	for x in _inner if x.key != _|_ {{word: x.key, at: x.at}},
 	for c in _candies {{word: "candy", at: c.at}},
 	for n, l in _stepList for i, e in l for k, _ in e.value if _verbSet[k] != _|_ {{word: k, at: "\(n).step.\(i)"}},
 	for h in _holders for f, m in h.value if f == "need" || f == "use" || f == "provide" for t, _ in m if !list.Contains(_roleWord, t) {{word: t, at: "\(h.at).\(f).\(t)"}},
-	// the driver words a local document selects (D-DRV-1)
-	for s, d in *doc.driver | {} {{word: d, at: "driver.\(s)"}},
+	// the first-party driver words a local document selects (D-DRV-1); a namespaced one is D-VAL-10's
+	for s, d in *doc.driver | {} if !strings.Contains(d, ".") {{word: d, at: "driver.\(s)"}},
 ]
 // every body that says what it needs: the candies, and every kind body, top-level or inner
 _holders: [
