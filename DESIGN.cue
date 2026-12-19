@@ -1586,7 +1586,7 @@ _streamMethodWord: [for w, r in _method if r.stream {w}] // D-PROTO-10
 	lease?: #Lease
 } @owner(core)
 #Lease: {resource!: #Name, mode!: or(_leaseModeWord)} @owner(core)
-// The `grant` store (§4.6): a node's host needs and uses against its driver. For a realized node core returns the
+// The `grant` store (§4.6): a deployment's host needs and uses against its driver. For a realized node core returns the
 // grants and bindings it recorded; for a node never realized it calls the preflight `grant` of the driver D-DRV-1
 // selects, with the deployment's needs and uses (D-CAP-6), and reports what that driver would grant. Every entry names the
 // node that wrote the need or use (D-HW-2). Core derives `unbound` and `unmet` from the driver's answer: a use it holds
