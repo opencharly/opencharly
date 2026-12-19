@@ -364,7 +364,7 @@ section records those too:
 | an alternative loader | §3.1 — loading and linking are core's own | there is one loader, named once; a plugin does not swap it |
 | a swappable repository-fetching backend | §18.3 — repository fetching is one mechanism, not a word | one implementation, not a registry word an author can swap |
 | a raw runtime setting on a node | D-HW-5 — no candy, box or deployment carries raw runtime settings (capability lists, security options, device paths) | the setting is a capability type with a plugin behind it, never a free field |
-| a driver's own command surface | D-DRV-1 — a driver is a row, never a plugin, kind, field or command of its own | a driver declares what it serves (`form`, `access`, `capture`); the operations it needs are verbs and capability types, never fields on its row |
+| a driver's own command surface | D-DRV-1 — a driver is a row served by the plugin of its word, never a field or command of its own, and a kind only where its word already names one | a driver declares what it serves (`form`, `access`, `capture`), and its plugin answers the `driver` methods its subsystem lists (§4.2); any other operation it needs is a verb or a capability type, never a field on its row |
 | a step that runs several verbs | D-VERB-1 — a check carries exactly one verb | several checks, one per verb; a shared `input` is a parameter and an `output` is a capture |
 | a shared GitHub client that also writes issues and pull requests | no first-party word writes a pull request | fetching stays shared; an issue or pull-request operation is a plugin's OWN namespaced word (D-PLUG-7), never an arm of the shared mechanism |
 | an image re-tag or a seeded volume in the authored model | D-CLI-2's writer list names what may write, and D-STORE-3 makes one content-addressed store the only cache | a re-tag is the store's own operation and a seed is a volume's own `from:` or `pull` (D-VOL-7), so neither is an authored field; what a document does write is a kind:vm declaration, which D-CLI-2 already lists |
@@ -376,7 +376,7 @@ section records those too:
 | a second pipeline engine | D-FLOW-1 — `charly pipeline run <name>` is the only runner, and no subsystem row offers another | the engine is the PIPELINE KIND's own implementation, so no alternative engine can be provided and the engine's workflow surface does not enter the registry |
 | a verb per command-line tool | a `builder` row does exactly one thing, and a command is a `run:` step with `run_as` | mise is PROVISIONED by a builder and INVOKED by a run step; there is no verb per tool, and the arbitrary subcommand a tool offers is the run step's command line |
 | a manager's own settings named by the design | S10 — a manager package's `config` is `#Opaque`, the ONE open struct, because the owning manager plugin defines its fields | a helm release's `repo`, `release`, `namespace`, `wait` and `timeout` are the PLUGIN's keys inside `config`, so the design neither names nor type-checks them |
-| an action that asks for a reboot | the build environment restarts by itself on a boot-content change, and D-IR-2 keeps every action reversible | a reboot is NOT a step: content that changes the boot makes the environment restart, so nothing has to ask, and an action that cannot declare its reverse is not one |
+| an action that asks for a reboot | the guest restarts by itself on a boot-content change, and D-IR-2 keeps every action reversible | a reboot is NOT a step: content that changes the boot makes the guest restart, so nothing has to ask, and an action that cannot declare its reverse is not one |
 | a step that places a plugin's binary | section 20 — one content-addressed store, and every fetched or built thing is an entry core delivers | a plugin is a store entry, so no step puts its binary somewhere: the store does, and a deployment reads a view |
 | a `group` kind | D-NEST-2 — a node written inside another is part of it, and a node beside it is an alongside root | a group is a TREE POSITION, not a kind: what it gathers are the nodes inside it, and there is no targetless node to name |
 | a repository-wide default for box fields | D-DEF-2 — a document's `default:` is a partial of the fields a `pod` or `vm` writes, plus `image_registry`; a box's own fields are never defaulted | each box states its fields, or composes a shared base box or candy (`from:`, `require:`); the build and retention settings that rode in the same block are the machine's (D-STORE-15, D-STORE-16) |
@@ -386,7 +386,7 @@ section records those too:
 | a body authored inside a node | a skill's and a hook's body is derived from the node's name (`.agents/skills/<name>/SKILL.md`) and never authored in the node | an inline body, a separate `skills:` tree and a split `references/` are all that derivation's alternatives, and it has none |
 | a driver named by an authored document | D-DRV-2 — no authored document names a driver; the driver is the local document's | a deploy names its KIND, and which driver serves that kind is the machine's choice |
 | a second path into a capture | D-VAL-11 — a deployment names a driver whose row declares process capture | what a driver can capture is its ROW's, so a path the row does not declare is not a path a document can ask for |
-| a runtime mode or a raw filesystem setting on a deployment | §9.1 grants only the engine's rootful mode, preflighted against the driver row, and D-HW-5 bars raw settings | the mode is the driver's, not a four-word choice per document; a read-only root filesystem is a raw setting and has no field |
+| a runtime mode or a raw filesystem setting on a deployment | §9.1 grants only the engine's rootful mode, preflighted against the driver, and D-HW-5 bars raw settings | the mode is the driver's, not a four-word choice per document; a read-only root filesystem is a raw setting and has no field |
 | an application's own interaction path | D-VENUE-1 — a venue access is one of `exec`, `copy`, `log`, `console`, `display`, `forward`, `power`, and no kind, driver or application has one of its own | a tunnel is `forward`, a terminal channel is `console`, and the operations a channel offers are the venue's, shared by everything that reaches it that way |
 | a host's own settings in the authored model | D-VENUE-2 gives a venue only the accesses it serves, D-HW-5 bars a security option from every authored body, and D-STORE-2 holds each plugin's own section in the local document under its own schema | a host reached through an IP-KVM is declared as a venue (`#VenueKvm`: an address and a secret); its TLS trust and its console-installer recipes are the plugin's own records in the local document, and the install itself is the plugin's own namespaced word (D-PLUG-7), never a verb (D-VERB-1) |
 | a KubeVirt guest's live migration, and a DataVolume of its own, as operations | D-VERB-1 — a verb observes and never changes state, and the one step that changes state is a `run:` step; D-SCH-5 — `migrate` names the schema reshape; D-ROLE-1 — the method table is the whole plugin contract, and every kind takes its methods from it | a KubeVirt guest is a `vm` written inside a `kubernetes` body: a migration and a DataVolume are READ with the `kube` verb's `resource` operation, the guest's disk is that `vm`'s `from:`, and neither is an operation of its own |
@@ -621,11 +621,14 @@ restates the same table in `spec/protocol/schema/schema.cue` `#MethodTable` / `_
 input and output names as strings, and implements the shapes in `spec/schema/*.cue`. The control
 judges the pinned `spec` commit (the index gitlink, from the module store like A.11/A.13): the
 method words, role and stream flag of every row, each row's input and output name and the role
-word set are equal in `DESIGN.cue` and the contract's `#MethodTable`/`_role`; and every `#Name` a
-row names as its input or output is declared by the pinned schema, or
-`design/method-shape-baseline.tsv` carries it with its tracker issue. A new undeclared name
-fails, and a baseline row the schema declares fails, so the baseline only shrinks as the spec
-issues land. `--self-test` mutates the shipped table and the baseline and proves each arm fails.
+word set are equal in `DESIGN.cue` and the contract's `#MethodTable`/`_role`, except where DESIGN
+leads (C3): a role `DESIGN.cue` states and the contract does not serve yet passes with a
+`role:<word>` row in `design/method-shape-baseline.tsv`, and a method row the contract lacks or
+states otherwise passes with a `method:<word>` row, each naming its tracker issue. A contract
+ahead of DESIGN always fails. Every `#Name` a row names as its input or output is declared by the
+pinned schema, or the baseline carries it with its tracker issue. A new undeclared name fails, and
+a baseline row for an entry the contract declares, or for one `DESIGN.cue` does not state, fails, so the
+baseline only shrinks as the spec issues land. `--self-test` mutates the shipped table and the baseline and proves each arm fails.
 
 ### A.15 `scripts/design-schema-check.py` — the DESIGN.cue ↔ pinned spec schema control
 

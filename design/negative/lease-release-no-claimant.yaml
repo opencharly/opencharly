@@ -1,4 +1,0 @@
-# rule: D-HW-4
-# expect: release.claimant: field is required but not present
-# def: #LeaseInput
-release: {}

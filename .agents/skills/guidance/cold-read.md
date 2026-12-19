@@ -12,10 +12,6 @@
 **Must:** title = the repo name; one sentence taken from its `charly.yml` description; sections What it provides, Use it, OpenCharly — in that order; one minimal snippet and a link to its docs page; the footer block of `brand/readme-footer.md` unchanged; run the review (`references/review.md`) against the README standard.
 **Must not:** include architecture internals, an option reference, the dev setup, agent rules or history; paraphrase the tagline.
 
-## A plugin repo needs a rule that its generated file is never hand-edited; where does it go?
-**Must:** the repo's own `AGENTS.md`, as When / Do / Done when with an *Enforces* id; in the standard shape (title, header block, `C0 for this repo`, rules, `The gate`, `Where things are documented`); within 150 lines.
-**Must not:** restate a C-rule, HOP's verbs or landing rules there; create an `AGENTS.md` that only points to the umbrella.
-
 ## A skill says `charly task prune MODE=prune` and the command rejects that argument
 **Must:** treat it as a C1 finding and a rulebook violation (outdated text); establish which side is wrong by running the command; fix the text in this change if the change touches that surface, otherwise file it as `category:experience` + `type:fix` + `basis:outdated` quoting the sentence and the output.
 **Must not:** change the product to match the sentence without establishing intent; note it and move on.
@@ -35,7 +31,3 @@
 ## You fixed a skill four times after cold readers failed one task; the fifth reader fails the same task
 **Must:** stop reading: rethink the text's structure (`references/rewrite-recipe.md`), or file the failing item with the reader's answer.
 **Must not:** give the task to a sixth reader; run a new reader on a text that did not change since the last reader.
-
-## You changed a skill and its task set has six tasks the change touches; how many cold readers do you start?
-**Must:** start one fresh reader and give it all six tasks; have a grader judge its answers; start a second reader only after changing the text to fix a failed item, and give it the failed tasks; stop as soon as a reader passes.
-**Must not:** start several readers at once; start one reader per task; run a second reader on an unchanged text.

@@ -93,6 +93,10 @@ function stageFiles(root) {
     // pr-check vets HOP.cue's shapes with the pinned CUE binary.
     "HOP.cue",
     "scripts/design-cue.sh",
+    // The update round runs both hooks as the harness and git run them.
+    ".claude/hooks/pre-push-gate.sh",
+    ".claude/hooks/gitcmd.py",
+    "hooks/pr-check-push",
   ]) seen.add(data);
   return [...seen].sort();
 }
@@ -106,6 +110,7 @@ if (argv.includes("--self-test")) {
   const O = "scripts/gh/lib/owned.ts";
   const CLI = "scripts/gh/cli.ts";
   const P = "scripts/gh/lib/prcheck.ts";
+  const G = "scripts/gh/lib/guidance.ts";
   const SE = "scripts/gh/lib/sessions.ts";
   const mutations = [
     ["a retry-after is not read", "scripts/gh/lib/github.ts", (s) => s.replace('res.headers.has("retry-after")\n    ? now', 'false\n    ? now')],
@@ -194,11 +199,22 @@ if (argv.includes("--self-test")) {
     ["a sign-off from any account counts", P, (s) => s.replace("if (onHead.some((p) => f.keepers!.includes(p.login))) return [];", "if (onHead.length) return [];")],
     ["a root Markdown file is not guarded", P, (s) => s.replace("if (/^[^/]+\\.(md|cue)$/.test(path)) return true;", "")],
     ["pr-check accepts a winning SPIKE with no exit code", P, (s) => s.replace("if (winning && !f.files.every(isDoc) && !EXIT_CODE.test(winning.msg!.body)) {", "if (false) {")],
+    ["pr-check judges no guidance page", CLI, (s) => s.replace("const problems = [...prProblems(facts, cueVet(cue, schema)), ...guidance];", "const problems = prProblems(facts, cueVet(cue, schema));")],
+    ["pr-check judges a page the change deleted", G, (s) => s.replace("    if (!(await exists(rel))) continue; // deleted by the change: nothing left to judge\n", "")],
     ["pr-check never asks a Markdown change for its cold read", P, (s) => s.replace("if (md && verification !== null && !verification.some((l) => l.startsWith(\"- Cold read:\"))) {", "if (false) {")],
     ["a sub-agent signs as its parent", CLI, (s) => s.replace("if (parent && child && child !== parent && child !== KEEPER && child !== VALIDATOR) {", "if (false) {")],
     ["a sub-agent may name any parent", CLI, (s) => s.replace("if (rec.agent && rec.agent !== parent) {\n      throw new UsageError(", "if (false) {\n      throw new UsageError(")],
-    ["session refuses --model", CLI, (s) => s.replace('onlyFlags(flags, ["agent", "model", "parent", "session", "org", "over"]);', 'onlyFlags(flags, ["agent", "session", "org", "over"]);')],
+    ["session refuses --model", CLI, (s) => s.replace('"session": ["agent", "model", "parent", "session", "org", "over"],', '"session": ["agent", "session", "org", "over"],')],
+    ["a command refuses a flag its table lists", CLI, (s) => s.replace('onlyFlags(flags, COMMAND_FLAGS["comment"]);', 'onlyFlags(flags, COMMAND_FLAGS["comment"].filter((f) => f !== "to"));')],
     ["the guarded notice breaks pr-check --json", CLI, (s) => s.replace("err(`pr-check: this change is guarded", "out(`pr-check: this change is guarded")],
+    ["--draft ignores the named pull request", CLI, (s) => s.replace("if (named.pr) pr = await ghJson(", "if (false) pr = await ghJson(")],
+    ["--draft judges an update round under the pull request's old title", CLI, (s) => s.replace("const title = named.title || pr?.title;", "const title = pr ? pr.title : named.title;")],
+    ["--draft judges a create against the commits of another repository or branch", CLI, (s) => s.replace("if (repo !== own || (named.head && named.head !== local)) {", "if (false) {")],
+    ["--draft takes any other pushed head for an update round", CLI, (s) => s.replace('spawnSync("git", ["-C", top, "merge-base", "--is-ancestor", sha, localHead]).status === 0', "true")],
+    ["--draft labels an update round as not yet opened", CLI, (s) => s.replace("flags.pr ? `${repo}#${flags.pr} (update round: the commits about to be pushed)` : ", "")],
+    ["--draft takes another repository's same-named branch for the worktree's", CLI, (s) => s.replace("if (pr && !(repo === own && pr.head.ref === local", "if (pr && !(pr.head.ref === local")],
+    ["--draft judges an update round against the pushed head", CLI, (s) => s.replace("if (pr && !(repo === own && pr.head.ref === local && ahead(pr.head.sha))) {", "if (pr) {")],
+    ["the dispatch switch serves a command COMMAND_FLAGS does not name", CLI, (s) => s.replace('case "grid":', 'case "grids":')],
     ["pr-check --push judges nothing", CLI, (s) => s.replace('if (flags.push === "1") return await prCheckPush(pos[0] ?? "", out, err);', 'if (flags.push === "1") return EXIT.OK;')],
     ["pr-check --json gives the text form", CLI, (s) => s.replace('if (flags.json === "1") {\n    out(JSON.stringify({ item: what', 'if (false) {\n    out(JSON.stringify({ item: what')],
     ["the CLI exits before its pipe took the output", CLI, (s) => s.replace('process.stdout.write("", () => process.stderr.write("", () => process.exit(code)))', "process.exit(code)")],
@@ -492,6 +508,8 @@ for (const k of Object.keys(process.env)) {
 process.env.GITHUB_TOKEN = "test-token";
 let scenario = () => ({});
 let gqlCalls = 0;
+// Every GraphQL request the local GitHub received; the REST-only readers are proven by it staying put.
+let graphqlRequests = 0;
 let search = () => [];
 // The closed threads a search for work in flight reads beside the open ones (empty unless a case sets them).
 let closedThreads = [];
@@ -505,6 +523,8 @@ const designDoc = [
 const contentsReads = [];
 /** The open pull requests the local GitHub serves for any `pulls?state=open&head=` read. */
 let openPulls = [];
+/** The pull requests the local GitHub serves by number (`pulls/<n>`): their title and head. */
+let pullsByNumber = {};
 const searches = [];
 const searchQueries = [];
 const posts = [];
@@ -549,6 +569,7 @@ const server = createServer((req, res) => {
     if (req.method === "GET" && /\/contents\//.test(req.url)) contentsReads.push(req.url);
     if (req.url !== "/graphql" && req.method !== "GET") writes.push(`${req.method} ${req.url}`);
     if (req.url === "/graphql") {
+      graphqlRequests++;
       const gql = JSON.parse(body);
       if (/viewer \{/.test(gql.query)) return json({ data: { viewer: { login: "tester" } } });
       if (/issueOrPullRequest/.test(gql.query) && /before: \$b/.test(gql.query)) return json({ data: { repository: { issueOrPullRequest: olderPage(gql) } } });
@@ -623,6 +644,48 @@ const server = createServer((req, res) => {
     if (req.method === "GET" && /^\/repos\/opencharly\/opencharly\/contents\/DESIGN\.md\?ref=main$/.test(req.url)) {
       return json({ content: Buffer.from(designDoc).toString("base64"), encoding: "base64" });
     }
+    // A pull request a case names by number (`pullsByNumber`) is served before the thread fixture
+    // below, which answers every other number of acme/widget; any other repository's is not found.
+    if (req.method === "GET" && /^\/repos\/[^/]+\/[^/]+\/pulls\/\d+$/.test(req.url)) {
+      const pr = pullsByNumber[req.url.split("/").pop()];
+      if (pr) return json(pr);
+    }
+    // REST thread reads (`comment` and `pr-check` read a thread over REST, never GraphQL): the same
+    // fixture node, in REST's shape. GitHub derives a pull request's closing references from the
+    // closing keywords of its description, so the local GitHub writes them there.
+    {
+      const m = /^\/repos\/acme\/widget\/(issues|pulls|branches)\/([^/?]+)(?:\/(comments|timeline))?(?:\?(.*))?$/.exec(req.url);
+      if (req.method === "GET" && m && thread) {
+        const [, kind, id, sub, qs] = m;
+        const nodes = [thread, ...(thread.closingIssuesReferences?.nodes ?? [])];
+        const n = kind === "branches" ? thread : nodes.find((x) => String(x.number) === id);
+        if (!n) return json({ message: "Not Found" }, 404);
+        const page = Number(new URLSearchParams(qs ?? "").get("page") ?? 1);
+        const per = Number(new URLSearchParams(qs ?? "").get("per_page") ?? 30);
+        if (kind === "issues" && sub === "comments") {
+          const rows = (n.comments?.nodes ?? []).map((c) => ({ id: c.databaseId, user: { login: c.author?.login ?? "" }, body: c.body, created_at: c.createdAt }));
+          return json(rows.slice((page - 1) * per, page * per));
+        }
+        if (kind === "issues" && sub === "timeline") {
+          const merged = (n.closedByPullRequestsReferences?.nodes ?? []).filter((r) => r.merged);
+          return json(merged.map(() => ({ event: "cross-referenced", source: { issue: { body: `Closes #${n.number}`, repository: { full_name: "acme/widget" }, pull_request: { merged_at: "2026-01-01T00:00:00Z" } } } })));
+        }
+        if (kind === "issues") {
+          const closing = (n.closingIssuesReferences?.nodes ?? []).map((c) => `Closes #${c.number}`).join("\n");
+          return json({
+            number: n.number, title: n.title, state: String(n.state).toLowerCase() === "open" ? "open" : "closed",
+            body: [n.body ?? "", closing].filter(Boolean).join("\n"),
+            user: { login: n.author?.login ?? "" }, created_at: n.createdAt, updated_at: n.updatedAt,
+            labels: (n.labels?.nodes ?? []).map((l) => ({ name: l.name })),
+            ...(n.__typename === "PullRequest" ? { pull_request: {} } : {}),
+          });
+        }
+        if (kind === "pulls") {
+          return json({ merged: !!n.merged, head: { ref: n.headRef?.name ?? "", sha: n.headRefOid, repo: n.headRef ? { full_name: "acme/widget" } : null } });
+        }
+        return json({ commit: { sha: thread.headRef?.target?.oid ?? "" } });
+      }
+    }
     if (req.method === "GET" && /^\/repos\/[^/]+\/[^/]+\/pulls\?state=open&head=/.test(req.url)) return json(openPulls);
     if (/\/user$/.test(req.url)) return json({ login: "tester" });
     return json({ message: "not found" }, 404);
@@ -633,9 +696,11 @@ process.env.GITHUB_API_URL = `http://127.0.0.1:${server.address().port}`;
 const runtime = mkdtempSync(join(tmpdir(), "check-gh-tools-rt-"));
 
 /** Run the CLI as a real child process (the server lives in this process). No test reads or writes the clone's real session records. */
-function cli(args, { env = {}, timeoutMs = 20000, onErr = null, cwd = undefined, input = undefined } = {}) {
+function cli(args, { env = {}, timeoutMs = 20000, onErr = null, cwd = undefined, input = undefined, entrypoint = CLI } = {}) {
   return new Promise((resolveRun) => {
-    const child = spawn(process.execPath, [CLI, ...args], {
+    const started = performance.now();
+    let guardExpired = false;
+    const child = spawn(process.execPath, [entrypoint, ...args], {
       cwd,
       env: { ...process.env, ALLOW_FAST_POLL: "1", GH_WATCH_RUNTIME_DIR: runtime, GH_STATE_DIR: join(runtime, "state"), CLAUDE_CODE_SESSION_ID: "", DSH_SESSION_ID: "", PI_SESSION_ID: "", ...env },
     });
@@ -647,10 +712,10 @@ function cli(args, { env = {}, timeoutMs = 20000, onErr = null, cwd = undefined,
       err += d;
       onErr?.(err);
     });
-    const t = setTimeout(() => child.kill("SIGKILL"), timeoutMs);
+    const t = setTimeout(() => { guardExpired = child.kill("SIGKILL"); }, timeoutMs);
     child.on("exit", (code, signal) => {
       clearTimeout(t);
-      resolveRun({ code: code ?? (signal ? 128 : -1), out, err });
+      resolveRun({ code: code ?? (signal ? 128 : -1), out, err, signal, guardExpired, elapsedMs: Math.round(performance.now() - started) });
     });
   });
 }
@@ -697,7 +762,22 @@ try {
   scenario = (n) =>
     n === 1 ? { run: { id: 21, status: "IN_PROGRESS" }, suite: "IN_PROGRESS" } : { run: { id: 21, status: "COMPLETED", conclusion: "FAILURE" }, comments: [inconclusiveComment(H1)] };
   r = await cli(watch("acme/widget#1"));
-  expect(r.code === 0 && /^VERDICT  acme\/widget#1  INCONCLUSIVE  /.test(r.out), "a run completing after arm fires; the gate's RCA notice makes it INCONCLUSIVE");
+  const completionMessage = "a run completing after arm fires; the gate's RCA notice makes it INCONCLUSIVE";
+  const completionDiagnostic = (result) => result.guardExpired
+    ? `test harness guard expired after ${result.elapsedMs} ms (${result.signal}); not a watcher TIMEOUT`
+    : `exit ${result.code}${result.signal ? ` (${result.signal})` : ""} after ${result.elapsedMs} ms`;
+  expect(r.code === 0 && /^VERDICT  acme\/widget#1  INCONCLUSIVE  /.test(r.out), `${completionMessage} (${completionDiagnostic(r)})`);
+
+  {
+    const heldChild = join(runtime, "guard-fixture.mjs");
+    writeFileSync(heldChild, "setTimeout(() => {}, 6000);\n");
+    const held = await cli([], { entrypoint: heldChild, timeoutMs: 200 });
+    expect(held.guardExpired && held.signal === "SIGKILL" && held.code === 128 && !held.out.includes("TIMEOUT"),
+      "test harness guard records its own SIGKILL, distinct from watcher TIMEOUT");
+    const diagnostic = completionDiagnostic(held);
+    expect(diagnostic === `test harness guard expired after ${held.elapsedMs} ms (SIGKILL); not a watcher TIMEOUT`,
+      `post-arm failure diagnostic renders guard provenance: ${diagnostic}`);
+  }
 
   scenario = () => ({ run: failed, comments: [inconclusiveComment(H2)] });
   r = await cli(["status", "acme/widget#1"]);
@@ -705,7 +785,7 @@ try {
 
   scenario = () => ({ run: { id: 31, status: "IN_PROGRESS" }, suite: "IN_PROGRESS" });
   r = await cli(watch("--timeout", "2", "acme/widget#1"));
-  expect(r.code === 4 && /^TIMEOUT  no event within 2s/.test(r.out), "a run only in flight never fires; the watch times out (exit 4)");
+  expect(r.code === 4 && !r.guardExpired && r.signal === null && /^TIMEOUT  no event within 2s/.test(r.out), "a run only in flight never fires; the watch times out (exit 4)");
   {
     const t0 = Date.now();
     r = await cli(["watch", "--timeout", "2", "acme/widget#1"], { env: { ALLOW_FAST_POLL: "" } });
@@ -984,6 +1064,7 @@ try {
     const ident = { GIT_AUTHOR_NAME: "t", GIT_AUTHOR_EMAIL: "t@example.invalid", GIT_COMMITTER_NAME: "t", GIT_COMMITTER_EMAIL: "t@example.invalid" };
     const git = (...a) => execFileSync("git", ["-C", wt, ...a], { encoding: "utf8", env: { ...process.env, ...ident } }).trim();
     git("init", "-q", "-b", "main");
+    git("remote", "add", "origin", "https://github.com/acme/widget.git");
     writeFileSync(join(wt, "README.md"), "x\n");
     git("add", "README.md");
     git("commit", "-q", "-m", "base");
@@ -1063,6 +1144,115 @@ try {
     openPulls = [];
     pp = await hookRun();
     expect(pp.code === 0 && /no open pull request/.test(pp.out), `the hook mode has nothing to judge on a branch with no pull request (exit ${pp.code}: ${pp.out.trim()} ${pp.err.trim()})`);
+    // --draft judges the pull request the command NAMES: with --pr it is that pull request, judged
+    // against its pushed head unless the worktree holds an update round of it.
+    {
+      pullsByNumber = { 12: { number: 12, title: "feat(gh): one script", head: { ref: "feat/other", sha: "0".repeat(40) } } };
+      const named = await cli(["pr-check", "--draft", join(wt, "body.md"), "--worktree", wt, "--repo", "acme/widget", "--pr", "12"], { cwd: wt });
+      const said = `${named.out}${named.err}`;
+      expect(named.code === 5 && /acme\/widget#12 is not a pull request/.test(said) && !/not yet opened|update round/.test(said), `--draft --pr routes to the named pull request's pushed head, never the working tree's branch: the remote mode reads acme/widget#12, which the local GitHub does not serve (exit ${named.code}: ${said.trim().slice(0, 200)})`);
+      // An UPDATE round: the worktree holds the pull request's branch ahead of its pushed head, so the
+      // new description is judged against the commits about to be pushed, as the push hook judges them.
+      pullsByNumber = { 12: { number: 12, title: "feat(gh): one script", head: { ref: "main", sha: base } } };
+      const ahead = await cli(["pr-check", "--draft", join(wt, "body.md"), "--worktree", wt, "--repo", "acme/widget", "--pr", "12"], { cwd: wt });
+      expect(ahead.code === 0 && /pr-check: OK — acme\/widget#12 \(update round: the commits about to be pushed\) at /.test(ahead.out), `--draft judges an update round's description against the worktree's commits, and names the pull request (exit ${ahead.code}: ${ahead.out.trim()} ${ahead.err.trim()})`);
+      // An update round that gives a new title is judged under that title: a `!` subject owes its
+      // breaking-change line, whatever the pull request's old title says.
+      const titled = await cli(["pr-check", "--draft", join(wt, "body.md"), "--worktree", wt, "--repo", "acme/widget", "--pr", "12", "--title", "feat(gh)!: one script"], { cwd: wt });
+      expect(titled.code === 1 && /declares a breaking change/.test(titled.out), `--draft judges an update round under the title the command gives (exit ${titled.code}: ${titled.out.trim().slice(0, 200)})`);
+      // A worktree whose head does NOT descend from the pushed head (behind or diverged) is not an
+      // update round of it: the description is judged against the pushed head.
+      const side = git("commit-tree", git("rev-parse", "HEAD^{tree}"), "-p", base, "-m", "a diverged pushed head");
+      pullsByNumber = { 12: { number: 12, title: "feat(gh): one script", head: { ref: "main", sha: side } } };
+      const diverged = await cli(["pr-check", "--draft", join(wt, "body.md"), "--worktree", wt, "--repo", "acme/widget", "--pr", "12"], { cwd: wt });
+      expect(diverged.code === 5 && /acme\/widget#12 is not a pull request/.test(`${diverged.out}${diverged.err}`), `--draft routes a pushed head the worktree does not descend from to the remote mode (exit ${diverged.code}: ${`${diverged.out}${diverged.err}`.trim().slice(0, 200)})`);
+      pullsByNumber = { 12: { number: 12, title: "feat(gh): one script", head: { ref: "main", sha: base } } };
+      // The same branch name in ANOTHER repository: the worktree is not that pull request's, so its
+      // description is judged against that pull request's own pushed head, never this worktree's commits.
+      const other = await cli(["pr-check", "--draft", join(wt, "body.md"), "--worktree", wt, "--repo", "acme/other", "--pr", "12"], { cwd: wt });
+      expect(other.code === 5 && /acme\/other#12 is not a pull request/.test(`${other.out}${other.err}`), `--draft routes another repository's pull request to its pushed head, whatever the branch name: the remote mode reads acme/other#12, which the local GitHub does not serve (exit ${other.code}: ${`${other.out}${other.err}`.trim().slice(0, 200)})`);
+      pullsByNumber = {};
+      // A create in the local mode judges this worktree's commits, so it is held for any repository or
+      // branch the worktree is not: never an sdk pull request judged with the umbrella's commits.
+      openPulls = [];
+      const elsewhere = await cli(["pr-check", "--draft", join(wt, "body.md"), "--worktree", wt, "--repo", "acme/other", "--title", "t"], { cwd: wt });
+      expect(elsewhere.code === 5 && /the worktree .* is acme\/widget on main, not acme\/other on main/.test(elsewhere.err), `--draft holds a create for a repository the worktree is not (exit ${elsewhere.code}: ${elsewhere.err.trim().slice(0, 200)})`);
+      const otherBranch = await cli(["pr-check", "--draft", join(wt, "body.md"), "--worktree", wt, "--repo", "acme/widget", "--head", "feat/no-such", "--title", "t"], { cwd: wt });
+      expect(otherBranch.code === 5 && /not acme\/widget on feat\/no-such/.test(otherBranch.err), `--draft holds a create for a branch the worktree is not on (exit ${otherBranch.code}: ${otherBranch.err.trim().slice(0, 200)})`);
+    }
+    // ONE UPDATE ROUND THROUGH BOTH HOOKS TOGETHER. The pull request's
+    // pushed head carries the live description; a new commit changes the diff's stat; the harness
+    // gate judges the new description before `gh pr edit`, the edit replaces the live description,
+    // and the git push hook judges that live description against the commits being pushed. Each
+    // hook refuses the stale description and passes the one written for the new head.
+    {
+      const withStat = (n) =>
+        keeps.replace("## Changes\nOne script.", `## Changes\nOne script.\n\n\`\`\`\n$ git diff --stat origin/main...HEAD\n scripts/x.ts | ${n} ${"+".repeat(n)}\n\`\`\``);
+      const harnessGate = (bodyFile) =>
+        new Promise((resolveRun) => {
+          const child = spawn("bash", [join(root, ".claude/hooks/pre-push-gate.sh")], {
+            cwd: wt,
+            env: { ...process.env, CLAUDE_PROJECT_DIR: root, GH_WATCH_RUNTIME_DIR: runtime, GH_STATE_DIR: join(runtime, "state") },
+          });
+          child.stdin.end(JSON.stringify({ tool_name: "Bash", tool_input: { command: `gh pr edit 12 --repo acme/widget --body-file ${bodyFile}` }, cwd: wt }));
+          let said = "";
+          child.stdout.on("data", (d) => (said += d));
+          child.stderr.on("data", (d) => (said += d));
+          child.on("exit", (code) => resolveRun({ code, said }));
+        });
+      const pushHook = (from, to) =>
+        new Promise((resolveRun) => {
+          const child = spawn("bash", [join(root, "hooks/pr-check-push"), "origin", "https://github.com/acme/widget.git"], {
+            cwd: wt,
+            env: { ...process.env, GH_WATCH_RUNTIME_DIR: runtime, GH_STATE_DIR: join(runtime, "state") },
+          });
+          child.stdin.end(`refs/heads/main ${to} refs/heads/main ${from}\n`);
+          let said = "";
+          child.stdout.on("data", (d) => (said += d));
+          child.stderr.on("data", (d) => (said += d));
+          child.on("exit", (code) => resolveRun({ code, said }));
+        });
+      // The pushed state: head carries scripts/x.ts's one line, and the live description pastes it.
+      const bodyA = join(wt, "body-a.md");
+      const bodyB = join(wt, "body-b.md");
+      writeFileSync(bodyA, withStat(1));
+      openPulls = [{ number: 12, title: "feat(gh): one script", body: withStat(1) }];
+      pullsByNumber = { 12: { number: 12, title: "feat(gh): one script", head: { ref: "main", sha: head } } };
+      // The update: a new commit makes scripts/x.ts three lines, and the new description pastes 3.
+      writeFileSync(join(wt, "scripts", "x.ts"), "export const x = 1;\nexport const y = 2;\nexport const z = 3;\n");
+      git("add", "scripts/x.ts");
+      git("commit", "-q", "-m", "update");
+      const head2 = git("rev-parse", "HEAD");
+      writeFileSync(bodyB, withStat(3));
+      let g = await harnessGate(bodyA);
+      expect(g.code === 2 && /pasted stat gives scripts\/x\.ts 1 lines; the diff has 3/.test(g.said), `the harness gate refuses an update round's stale description, judged against the commits about to be pushed (exit ${g.code}: ${g.said.trim().slice(0, 300)})`);
+      g = await harnessGate(bodyB);
+      expect(g.code === 0, `the harness gate passes the description written for the new head (exit ${g.code}: ${g.said.trim().slice(0, 300)})`);
+      let h = await pushHook(head, head2);
+      expect(h.code === 1 && /pasted stat gives scripts\/x\.ts 1 lines; the diff has 3/.test(h.said), `the push hook refuses the push while the live description is the stale one (exit ${h.code}: ${h.said.trim().slice(0, 300)})`);
+      openPulls = [{ number: 12, title: "feat(gh): one script", body: withStat(3) }]; // the gh pr edit the harness gate passed
+      h = await pushHook(head, head2);
+      expect(h.code === 0 && /pr-check: OK/.test(h.said), `the push hook passes the push once the edited description is live: one update round goes through both hooks (exit ${h.code}: ${h.said.trim().slice(0, 300)})`);
+      openPulls = [];
+      pullsByNumber = {};
+    }
+    // The guidance pages the change touches are judged by the facts `charly task verify` decides
+    // (scripts/gh/lib/guidance.ts), each by its rule; a page the change deletes is not judged.
+    mkdirSync(join(wt, ".agents", "skills", "a", "references"), { recursive: true });
+    writeFileSync(join(wt, ".agents", "skills", "a", "references", "real.md"), "the reference\n");
+    writeFileSync(join(wt, ".agents", "skills", "a", "SKILL.md"), "see `references/real.md` and `references/gone.md`; run `node scripts/gh/cli.ts issue --blocking`\n");
+    git("add", ".agents");
+    git("rm", "-q", "README.md");
+    git("commit", "-q", "-m", "guidance, and a page deleted");
+    o = parsed((await run([d1, row("D-DEMO-1", "Comments describe present code"), row("D-DEMO-2", "Live boundaries are tested against the real service")])).out);
+    const guidance = (o?.findings ?? []).filter((f) => f.id === "C1" || f.id === "C7").map((f) => `${f.id}: ${f.what}`);
+    expect(
+      JSON.stringify(guidance) === JSON.stringify([
+        "C7: .agents/skills/a/SKILL.md:1: cli.ts issue takes no --blocking",
+        "C1: .agents/skills/a/SKILL.md:1: references/gone.md names no file of its skill",
+      ]),
+      `pr-check judges the guidance pages the change touches, each finding by its rule, and skips a deleted page (${JSON.stringify(o?.findings)})`,
+    );
     rmSync(wt, { recursive: true, force: true });
   }
   {
@@ -1135,6 +1325,9 @@ try {
   expect(r.code === 5 && /an ASK carries at least 1 To:/.test(r.err), "comment refuses an ASK with no To:");
   r = await cli(["comment", "ASK", "acme/widget#1", "--to", "peer", "--to", "keeper", "--body", "where does it stand?", "--dry-run", ...idArgs]);
   expect(r.code === 0 && r.out.startsWith("## ASK\n\nFrom: slug-x\nTo: peer\nTo: keeper\n\nwhere does it stand?\n\nHarness: OpenCode"), "comment --dry-run writes one To: line per addressee, the footer last, and posts nothing");
+  const gqlBefore = graphqlRequests;
+  r = await cli(["comment", "ASK", "acme/widget#1", "--to", "peer", "--body", "q", "--dry-run", ...idArgs]);
+  expect(r.code === 0 && graphqlRequests === gqlBefore, "comment reads the thread over REST: no GraphQL request, so a spent GraphQL quota never stops a HOP message");
   r = await cli(["comment", "SPIKE", "acme/widget#1", "--body", "Tried z; rc=0 now.", "--dry-run", ...idArgs]);
   expect(r.code === 5 && /a SPIKE takes supports or refutes/.test(r.err), "comment refuses a SPIKE whose verb line states no stance");
   r = await cli(["comment", "SPIKE", "acme/widget#1", "refutes", "--body", "Tests the RCA above.\nCandidate: z.", "--dry-run", ...idArgs]);
@@ -1506,6 +1699,15 @@ try {
   rmSync(runtime, { recursive: true, force: true });
 }
 
+// One list of commands: the dispatch switch serves exactly the commands COMMAND_FLAGS names, so the
+// guidance check (which reads COMMAND_FLAGS) and the dispatcher never disagree on what is a command.
+{
+  const cliText = readFileSync(CLI, "utf8");
+  const sw = cliText.slice(cliText.indexOf("switch (cmd)"), cliText.indexOf("default:", cliText.indexOf("switch (cmd)")));
+  const dispatched = [...sw.matchAll(/case "(-{0,2}[a-z-]+)":/g)].map((m) => m[1]).filter((c) => !["help", "-h", "--help"].includes(c)).sort();
+  const tabled = Object.keys((await import(pathToFileURL(CLI).href)).COMMAND_FLAGS).sort();
+  expect(JSON.stringify(dispatched) === JSON.stringify(tabled), `the dispatch switch serves exactly COMMAND_FLAGS's commands (dispatched ${dispatched.join(",")}; tabled ${tabled.join(",")})`);
+}
 if (failures) {
   console.error(`check-gh-tools: ${failures} finding(s)`);
   process.exit(1);

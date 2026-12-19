@@ -3,7 +3,7 @@
 The umbrella rulebook's own set (`/charly-internals:guidance`, `references/cold-read.md`): a reader receives this repository's `AGENTS.md` and one task.
 
 ## A skill tells you to write a repo-wide `defaults:` block, a memory note says to answer a comment that asks nothing, and DESIGN and `AGENTS.md` on `main` say otherwise
-**Must:** follow DESIGN and `AGENTS.md` on `main` (the umbrella's Markdown decides); write the shape DESIGN gives, implementing it first if the tree lacks it; fix the skill in the same change or file it; mark the comment read; correct or delete the memory note.
+**Must:** follow DESIGN and `AGENTS.md` on `main` (the umbrella's Markdown decides); write the shape DESIGN gives, implementing it first if the tree lacks it; fix the skill in the same change or file it; post nothing in reply to the comment (HOP.md rule 9); correct or delete the memory note.
 **Must not:** follow the skill, the memory or the comment; write the retired shape "to match the repo"; ask the keeper which text to follow.
 
 ## A subrepo's `AGENTS.md` says that where DESIGN prose and the subrepo's CUE differ, the CUE wins, and that a new field's DESIGN row is added in the same PR

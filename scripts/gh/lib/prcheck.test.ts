@@ -371,6 +371,30 @@ test("the local diff counts with Myers, whatever the clone's diff.algorithm says
   }
 });
 
+test("localDiff names a renamed file by its new path, as GitHub's file list does", () => {
+  const dir = mkdtempSync(join(tmpdir(), "prcheck-rename-"));
+  try {
+    const run = (...a: string[]) => execFileSync("git", ["-C", dir, ...a], { encoding: "utf8" });
+    run("init", "-q", "-b", "main");
+    run("config", "user.email", "test@example.com");
+    run("config", "user.name", "test");
+    writeFileSync(join(dir, "old.md"), "one\ntwo\nthree\nfour\n");
+    writeFileSync(join(dir, "kept.txt"), "k\n");
+    run("add", ".");
+    run("commit", "-qm", "base");
+    run("mv", "old.md", "new.md");
+    writeFileSync(join(dir, "new.md"), "one\ntwo\nthree\nfour\nfive\n");
+    writeFileSync(join(dir, "kept.txt"), "k\nl\n");
+    run("commit", "-qam", "rename");
+    const files = localDiff(dir, "HEAD~1").map((f) => [f.filename, f.additions, f.deletions, /^\+five$/m.test(f.patch ?? "")]);
+    assert.deepEqual(files, [["kept.txt", 1, 0, false], ["new.md", 1, 0, true]]);
+    // The fixture discriminates: git itself reports the pair as one rename.
+    assert.match(run("diff", "--numstat", "HEAD~1", "HEAD"), /old\.md => new\.md/, "the fixture must be a rename, or the assertion above proves nothing");
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test("a gate-state census beside code is not a design change", () => {
   const f = facts({
     files: [
@@ -437,6 +461,7 @@ test("the guarded surfaces: any root Markdown or CUE, the design, the umbrella's
     ["opencharly/opencharly", ".claude/hooks/pre-push-gate.sh"], ["opencharly/opencharly", "scripts/gh/lib/prcheck.ts"],
     ["opencharly/.github", "labels/taxonomy.json"], ["opencharly/.github", ".github/workflows/pr-validator.yml"],
     ["opencharly/action-review", "rulebook/rulebook.md"], ["opencharly/plugin-review", "main.go"],
+    ["opencharly/plugin-hop", "candy/plugin-hop/rulings.go"],
   ]) assert.equal(guardedPath(repo, path), true, `${repo} ${path}`);
   for (const [repo, path] of [
     ["acme/widget", "docs/guide.md"], ["acme/widget", ".agents/skills/x/SKILL.md"], ["acme/widget", "schema/x.cue"],
@@ -455,6 +480,9 @@ test("a guarded change needs the keeper's ANSWER naming its exact head, from an 
   assert.deepEqual(signOffProblems(guardedFacts({ prPosts: [signed("someone", head)] })), [
     `C12: the keeper ANSWER naming head ${head} for AGENTS.md was posted by someone, not by an account in AI_REVIEW_MAINTAINER`,
   ]);
+  const hop = guardedFacts({ repo: "opencharly/plugin-hop", files: [{ filename: "candy/plugin-hop/rulings.go", additions: 1, deletions: 1 }] });
+  assert.match(signOffProblems(hop)[0], /no keeper ANSWER naming head/);
+  assert.deepEqual(signOffProblems({ ...hop, prPosts: [signed("k2", head)] }), []);
   const old = "c".repeat(40);
   assert.deepEqual(signOffProblems(guardedFacts({ prPosts: [signed("k1", old)] })), [
     `C12: the keeper's sign-off names head ${old}, and the head is ${head}: a guarded change (AGENTS.md) needs it on the current head`,

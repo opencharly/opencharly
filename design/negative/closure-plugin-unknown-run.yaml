@@ -1,0 +1,10 @@
+# rule: D-PLUG-6
+# expect: run: 2 errors in empty disjunction
+# def: #ClosurePlugin
+word: box
+repo: opencharly/plugin-box
+release: v2026.352.0723
+via: [[]]
+provide: ["subcommand:box"]
+used: true
+run: hosted

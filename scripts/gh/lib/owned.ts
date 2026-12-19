@@ -19,7 +19,7 @@
  * candidate threads — it is not an exact match on `From:` — so ownership is decided here, by
  * parsing.
  */
-import { ghGraphql } from "./github.ts";
+import { GhError, ghGraphql, ghJson } from "./github.ts";
 import {
   buildMessage,
   DESCRIPTION_VERBS,
@@ -426,17 +426,115 @@ export function toItems(keys: string[]): Item[] {
   return keys.map((k) => parseItem(k)).filter((i): i is Item => i !== null);
 }
 
-/** One issue or pull request, read whole: what `comment` judges a new message against. */
+/** The closing keywords GitHub reads in a description, each with the issue it names. */
+const CLOSING = /\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?)\b:?\s+((?:[\w.-]+\/[\w.-]+)?#\d+)/gi;
+
+/** The issues a description closes, as `owner/repo#n` keys: `#n` names the description's own repository. */
+export function closingKeys(body: string, repo: string): string[] {
+  const keys = new Set<string>();
+  for (const m of body.matchAll(CLOSING)) keys.add(m[1].startsWith("#") ? `${repo}${m[1]}` : m[1]);
+  return [...keys];
+}
+
+/** A GraphQL author login: a bot's REST login carries a `[bot]` suffix GraphQL drops. */
+const loginOf = (u: any): string => String(u?.login ?? "").replace(/\[bot\]$/, "");
+
+/** Every page of a REST list, 100 to a page. */
+async function restList(path: string, opts: { signal?: AbortSignal }): Promise<any[]> {
+  const all: any[] = [];
+  for (let page = 1; ; page++) {
+    const rows = await ghJson<any[]>(`${path}${path.includes("?") ? "&" : "?"}per_page=100&page=${page}`, opts);
+    all.push(...rows);
+    if (rows.length < 100) return all;
+  }
+}
+
+/** One issue or pull request as REST gives it, in the shape GraphQL's `toThread` gives. */
+async function restThread(it: Item, issue: any, withCloses: boolean, opts: { signal?: AbortSignal }): Promise<Thread> {
+  const repo = `${it.owner}/${it.repo}`;
+  const base = `/repos/${repo}`;
+  const isPr = issue.pull_request != null;
+  const comments = await restList(`${base}/issues/${it.num}/comments`, opts);
+  const body = String(issue.body ?? "");
+  const thread: Thread = {
+    key: `${repo}#${it.num}`,
+    isPr,
+    state: String(issue.state ?? "").toLowerCase(),
+    title: String(issue.title ?? ""),
+    body,
+    authorLogin: loginOf(issue.user),
+    createdEpoch: epoch(issue.created_at),
+    updatedEpoch: epoch(issue.updated_at),
+    labels: (issue.labels ?? []).map((l: any) => String(l?.name ?? "")),
+    comments: comments.map((c: any) => ({
+      id: String(c?.id ?? ""),
+      login: loginOf(c?.user),
+      body: String(c?.body ?? ""),
+      createdEpoch: epoch(c?.created_at),
+    })),
+    closes: [],
+    headBranch: "",
+    landed: false,
+  };
+  if (isPr) {
+    const pr = await ghJson<any>(`${base}/pulls/${it.num}`, opts);
+    if (pr.merged) thread.state = "merged";
+    thread.headBranch = await headBranchOf(pr, opts);
+    if (withCloses) {
+      for (const key of closingKeys(body, repo)) {
+        const item = parseItem(key);
+        const closed = item ? await readIssue(item, opts) : null;
+        if (closed) thread.closes.push(closed);
+      }
+    }
+  } else {
+    // An issue is landed when a merged pull request whose description closes it references it.
+    const events = await restList(`${base}/issues/${it.num}/timeline`, opts);
+    thread.landed = events.some((e: any) => {
+      const src = e?.event === "cross-referenced" ? e?.source?.issue : null;
+      return !!src?.pull_request?.merged_at && closingKeys(String(src.body ?? ""), String(src.repository?.full_name ?? "")).includes(thread.key);
+    });
+  }
+  return thread;
+}
+
+/** A pull request's head branch while the remote branch still holds this PR's head, else "". */
+async function headBranchOf(pr: any, opts: { signal?: AbortSignal }): Promise<string> {
+  const full = pr?.head?.repo?.full_name;
+  if (!full || !pr?.head?.ref) return "";
+  try {
+    const b = await ghJson<any>(`/repos/${full}/branches/${encodeURIComponent(pr.head.ref)}`, opts);
+    return b?.commit?.sha === pr.head.sha ? String(pr.head.ref) : "";
+  } catch (e) {
+    if (e instanceof GhError && e.status === 404) return "";
+    throw e;
+  }
+}
+
+/** An issue read whole over REST, null when the number is not an issue. */
+async function readIssue(it: Item, opts: { signal?: AbortSignal }): Promise<Thread | null> {
+  try {
+    const issue = await ghJson<any>(`/repos/${it.owner}/${it.repo}/issues/${it.num}`, opts);
+    return issue.pull_request ? null : await restThread(it, issue, false, opts);
+  } catch (e) {
+    if (e instanceof GhError && e.status === 404) return null;
+    throw e;
+  }
+}
+
+/**
+ * One issue or pull request, read whole over REST: what `comment` judges a new message against.
+ * REST has its own quota, so posting a HOP message never waits on the GraphQL one the whole
+ * account's sessions spend.
+ */
 export async function readThread(it: Item, opts: { signal?: AbortSignal } = {}): Promise<Thread | null> {
-  const { data } = await ghGraphql(
-    `query($o: String!, $r: String!, $n: Int!) { repository(owner: $o, name: $r) { issueOrPullRequest(number: $n) { ${THREAD_FIELDS} } } }`,
-    { o: it.owner, r: it.repo, n: it.num },
-    opts,
-  );
-  const n = data?.repository?.issueOrPullRequest;
-  if (n?.__typename !== "Issue" && n?.__typename !== "PullRequest") return null;
-  await wholeThread(n, opts);
-  return toThread(n, n.__typename === "PullRequest");
+  try {
+    const issue = await ghJson<any>(`/repos/${it.owner}/${it.repo}/issues/${it.num}`, opts);
+    return await restThread(it, issue, true, opts);
+  } catch (e) {
+    if (e instanceof GhError && e.status === 404) return null;
+    throw e;
+  }
 }
 
 /**

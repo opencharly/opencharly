@@ -103,13 +103,25 @@ Each line is a class of BLOCK the validator returns and the author can see first
     trailer block, the plan conformance map and its citations, the trailer block and its tier,
     a pasted `diff --stat`, the issue's path, the SPIKE's winner and the exit code its output
     pastes (a documentation-only diff is exempt), the three labels of each `## Filed issues`
-    entry, an unanswered `BLOCK`, a `PLAN`'s `Depends on:` lines, and on the pushed head the
-    keeper's sign-off for a guarded change. The gate runs the same command before its model,
+    entry, an unanswered `BLOCK`, a `PLAN`'s `Depends on:` lines, on each guidance page the diff
+    touches and the head still holds (anything under `.agents/`, and a root `.md`; a page the
+    diff deletes is not judged) the facts `charly task verify` decides there — its `references/`
+    names resolve, its line and cold-read budgets, every `cli.ts` command and flag it names — and on the pushed head the keeper's sign-off for a guarded change. The gate runs the same command before its model,
     and the tools run it for you: the git pre-push hook judges the commits you push against the
     open pull request's description, and `gh pr create` / `gh pr edit` with `--body-file` judge
-    the new description before it is given. A finding refuses the push or the command. A
-    description given inline (`--body`) cannot be judged first, so it is refused: write it to a
-    file. The keeper's sign-off is the one fact these local checks never decide — it is given on
+    the new description before it is given, for the pull request the command names (`gh pr
+    edit <n> --repo R`, `gh pr create --repo R --head B`), in the directory a `cd` before the
+    command moves to. In an update round — the worktree is that pull request's own repository and
+    branch, ahead of its pushed head — it is judged against the commits about to be pushed, not the
+    pushed head. Any other open pull request is judged against its pushed head. A create is judged
+    against the worktree's commits, and is refused when the worktree is not the repository and
+    branch it names: run it in that pull request's own worktree. A finding refuses the push or the
+    command. The command is judged only in one plain form: optional `cd <dir> &&` steps, then
+    `gh pr create` or `gh pr edit` with literal words and the flags `gh` defines for it, each short
+    flag's value as the next word. Anything else in the command holds it, because the shell reads it
+    before `gh` runs: another command, a redirection, a comment, a `$` expansion, a backtick, a
+    backslash escape, a subshell or a heredoc. A description given inline (`--body`) cannot be judged first either, so it is
+    refused. Write the description to a file first, then run `gh pr` as its own command. The keeper's sign-off is the one fact these local checks never decide — it is given on
     a head after the push, so a guarded change's new head is always pushed, and the gate refuses
     it (C12) until the keeper's `ANSWER` names that head; a sign-off on an earlier head does not
     count. Run it by hand to see the findings early:

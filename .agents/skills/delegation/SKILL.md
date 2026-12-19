@@ -11,7 +11,7 @@ description: |-
 Before you start a worker of any kind, while one is running, when its report arrives, and when
 a piece of work is larger than the context you have left.
 
-## Rules that never bend
+## Rules
 
 1. **You answer for everything a worker does**: its pushes, comments, claims and mistakes.
    Responsibility never moves with the task.

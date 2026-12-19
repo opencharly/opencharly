@@ -22,7 +22,7 @@
  *   node scripts/gh/cli.ts status  <item>…
  *   node scripts/gh/cli.ts pr-check <pr> [--body-file F] [--json]
  *   node scripts/gh/cli.ts pr-check --push <remote-url>      (the git pre-push hooks: refs on stdin)
- *   node scripts/gh/cli.ts pr-check --draft <body-file> [--worktree D] [--title T]   (gh pr create / edit)
+ *   node scripts/gh/cli.ts pr-check --draft <body-file> [--worktree D] [--title T] [--repo R] [--pr N | --head B]   (gh pr create / edit)
  *                                  | --body-file F --repo O/R --issue O/R#N --worktree DIR --title SUBJECT [--base REF]
  *   node scripts/gh/cli.ts profile --from-doctor [--write] [--profile FILE]
  *   node scripts/gh/cli.ts session start | stop | end | scratch   [--agent A]   (the harness's session controls)
@@ -97,7 +97,8 @@
  * EXIT  0 event / success · 1 a finding (due --check) · 2 the stop control refuses · 4 timeout · 5 usage or API error ·
  *       6 lock (a peer would not yield) · 7 rate limit with no reset named within the hour · 8 the initial poll failed · 143 terminated
  */
-import { execFileSync } from "node:child_process";
+import { guidanceProblems } from "./lib/guidance.ts";
+import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, lstatSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
@@ -232,7 +233,7 @@ export function parseArgs(argv: string[], booleans: string[] = []): { flags: Rec
   return { flags, pos };
 }
 
-function onlyFlags(flags: Record<string, string>, allowed: string[]): void {
+function onlyFlags(flags: Record<string, string>, allowed: readonly string[]): void {
   for (const k of Object.keys(flags)) if (!allowed.includes(k)) throw new UsageError(`unknown flag --${k}`);
 }
 
@@ -257,6 +258,28 @@ const nowEpoch = () => Math.floor(Date.now() / 1000);
 // --- identity -------------------------------------------------------------------------------
 
 const IDENTITY_FLAGS = ["agent", "model", "confidence", "parent", "harness", "session", "no-model"];
+
+/**
+ * Each command's accepted flags: the ONE list `onlyFlags` refuses others against, and the one the
+ * guidance facts read to decide that a `cli.ts <command> --<flag>` a text names exists
+ * (scripts/gh/lib/guidance.ts, run by pr-check and scripts/check-guidance-facts.mjs).
+ */
+export const COMMAND_FLAGS: Record<string, readonly string[]> = {
+  "comment": [...IDENTITY_FLAGS, "body", "body-file", "dry-run", "to", "head"],
+  "issue": [...IDENTITY_FLAGS, "repo", "title", "category", "type", "basis", "requires", "dry-run", "problem", "observed", "expected", "steps", "inputs", "impact", "rca-file", "spike-file", "remedies"],
+  "header": [...IDENTITY_FLAGS, "apply"],
+  "build": [...IDENTITY_FLAGS, "from", "to", "head", "body-file"],
+  "slug": [],
+  "parse": ["file", "as", "on"],
+  "due": ["agent", "session", "org", "days", "check", "json"],
+  "worklist": ["label", "repo", "org", "json", "capable", "profile", "capability"],
+  "profile": ["from-doctor", "write", "profile"],
+  "watch": ["events", "interval", "landmin", "timeout", "session", "workflow", "check", "no-arm-wake", "owned", "agent", "org"],
+  "pr-check": ["body-file", "repo", "issue", "worktree", "base", "json", "title", "push", "draft", "pr", "head"],
+  "status": ["workflow", "check"],
+  "session": ["agent", "model", "parent", "session", "org", "over"],
+  "grid": ["wave", "since", "until", "parallel", "json"],
+};
 
 /**
  * The slug this CHECKOUT pins for every session rooted in it — `.claude/settings.local.json` or
@@ -414,7 +437,7 @@ function noteTruncated(what: string, r: SearchResult, err: (s: string) => void):
 
 async function cmdComment(argv: string[], out: (s: string) => void): Promise<number> {
   const { flags, pos } = parseArgs(argv, ["dry-run", "no-model"]);
-  onlyFlags(flags, [...IDENTITY_FLAGS, "body", "body-file", "dry-run", "to", "head"]);
+  onlyFlags(flags, COMMAND_FLAGS["comment"]);
   if (pos.length < 2) throw new UsageError("comment takes <VERB> <item> [argument]");
   const verb = pos[0].toUpperCase();
   if (!isVerb(verb)) throw new UsageError(`invalid verb '${pos[0]}' — one of: ${VERBS.join(", ")} (HOP.md section 3)`);
@@ -496,10 +519,7 @@ export function issueDescription(flags: Record<string, string>, id: Identity): s
 
 async function cmdIssue(argv: string[], out: (s: string) => void): Promise<number> {
   const { flags, pos } = parseArgs(argv, ["dry-run"]);
-  onlyFlags(flags, [
-    ...IDENTITY_FLAGS, "repo", "title", "category", "type", "basis", "requires", "dry-run",
-    "problem", "observed", "expected", "steps", "inputs", "impact", "rca-file", "spike-file", "remedies",
-  ]);
+  onlyFlags(flags, COMMAND_FLAGS["issue"]);
   if (pos.length) throw new UsageError(`issue takes no positional argument (got '${pos[0]}')`);
   if (!/^[^/\s]+\/[^/\s]+$/.test(flags.repo ?? "")) throw new UsageError("--repo must be owner/repo");
   if (!(flags.title ?? "").trim()) throw new UsageError("--title is required");
@@ -592,7 +612,7 @@ export function applyTrailers(file: string, env: Record<string, string | undefin
 
 function cmdHeader(argv: string[], out: (s: string) => void, err: (s: string) => void): number {
   const { flags, pos } = parseArgs(argv);
-  onlyFlags(flags, [...IDENTITY_FLAGS, "apply"]);
+  onlyFlags(flags, COMMAND_FLAGS["header"]);
   if (pos.length) throw new UsageError(`header takes no positional argument (got '${pos[0]}')`);
   if (flags.apply) {
     const problems = applyTrailers(flags.apply, process.env, flags);
@@ -617,7 +637,7 @@ function requiredFor(flags: Record<string, string>): readonly Field[] {
  */
 function cmdBuild(argv: string[], out: (s: string) => void): number {
   const { flags, pos } = parseArgs(argv, ["no-model"]);
-  onlyFlags(flags, [...IDENTITY_FLAGS, "from", "to", "head", "body-file"]);
+  onlyFlags(flags, COMMAND_FLAGS["build"]);
   if (pos.length < 1) throw new UsageError("build takes <VERB> [argument]");
   const verb = pos[0].toUpperCase();
   if (!isVerb(verb)) throw new UsageError(`invalid verb '${pos[0]}' — one of: ${VERBS.join(", ")} (HOP.md section 2)`);
@@ -638,7 +658,7 @@ function cmdBuild(argv: string[], out: (s: string) => void): number {
 /** `slug` prints an account name written as a slug (HOP.md section 12), or exits 1 when none can be. */
 function cmdSlug(argv: string[], out: (s: string) => void): number {
   const { flags, pos } = parseArgs(argv);
-  onlyFlags(flags, []);
+  onlyFlags(flags, COMMAND_FLAGS["slug"]);
   if (pos.length !== 1) throw new UsageError("slug takes <account>");
   const slug = accountSlug(pos[0]);
   if (!isSlug(slug)) return EXIT.FINDING;
@@ -652,7 +672,7 @@ function cmdSlug(argv: string[], out: (s: string) => void): number {
  */
 function cmdParse(argv: string[], out: (s: string) => void): number {
   const { flags, pos } = parseArgs(argv);
-  onlyFlags(flags, ["file", "as", "on"]);
+  onlyFlags(flags, COMMAND_FLAGS["parse"]);
   if (pos.length) throw new UsageError(`parse takes no positional argument (got '${pos[0]}')`);
   if (flags.as && flags.as !== "comment" && flags.as !== "description") throw new UsageError("--as is comment or description");
   if (flags.on && flags.on !== "issue" && flags.on !== "pr") throw new UsageError("--on is issue or pr");
@@ -682,7 +702,7 @@ async function readDue(flags: Record<string, string>, me: Me, err: (s: string) =
 
 async function cmdDue(argv: string[], out: (s: string) => void, err: (s: string) => void): Promise<number> {
   const { flags, pos } = parseArgs(argv, ["check", "json"]);
-  onlyFlags(flags, ["agent", "session", "org", "days", "check", "json"]);
+  onlyFlags(flags, COMMAND_FLAGS["due"]);
   if (pos.length) throw new UsageError(`due takes no positional argument (got '${pos[0]}')`);
   const me = requireMe(flags);
   const { now, owned, dues } = await readDue(flags, me, err);
@@ -723,7 +743,7 @@ async function refuseUnknownLabels(org: string, labels: string[]): Promise<void>
 
 async function cmdWorklist(argv: string[], out: (s: string) => void, err: (s: string) => void): Promise<number> {
   const { flags, pos } = parseArgs(argv, ["json", "capable"]);
-  onlyFlags(flags, ["label", "repo", "org", "json", "capable", "profile", "capability"]);
+  onlyFlags(flags, COMMAND_FLAGS["worklist"]);
   const labels = (flags.label ?? "").split(",").map((l) => l.trim()).filter(Boolean);
   if (pos.length) throw new UsageError(`worklist takes no positional argument (got '${pos[0]}')`);
   if (labels.length === 0) throw new UsageError("worklist needs at least one --label — a work order is a label combination");
@@ -769,7 +789,7 @@ async function cmdWorklist(argv: string[], out: (s: string) => void, err: (s: st
 
 async function cmdProfile(argv: string[], out: (s: string) => void): Promise<number> {
   const { flags, pos } = parseArgs(argv, ["from-doctor", "write"]);
-  onlyFlags(flags, ["from-doctor", "write", "profile"]);
+  onlyFlags(flags, COMMAND_FLAGS["profile"]);
   if (pos.length) throw new UsageError(`profile takes no positional argument (got '${pos[0]}')`);
   if (flags["from-doctor"] !== "1") throw new UsageError("profile needs --from-doctor — the host facts come from `charly doctor --json`");
   const capabilities = factsToCapabilities(await runCharlyDoctor(resolveCharlyBinary()));
@@ -786,7 +806,7 @@ async function cmdProfile(argv: string[], out: (s: string) => void): Promise<num
 
 async function cmdWatch(argv: string[], out: (s: string) => void, err: (s: string) => void): Promise<number> {
   const { flags, pos } = parseArgs(argv, ["no-arm-wake", "owned"]);
-  onlyFlags(flags, ["events", "interval", "landmin", "timeout", "session", "workflow", "check", "no-arm-wake", "owned", "agent", "org"]);
+  onlyFlags(flags, COMMAND_FLAGS["watch"]);
   const explicit = pos.length || flags.owned !== "1" ? items(pos) : [];
   const me = meFrom(flags);
   let its = explicit;
@@ -947,29 +967,68 @@ async function openPullOf(repo: string, branch: string): Promise<{ number: numbe
 }
 
 /**
- * pr-check --draft <body-file> [--worktree D] [--title T]: a description about to be given to a pull
- * request — by `gh pr edit` to the open one of the worktree's branch, or by `gh pr create` to the one it
- * opens — judged before it is given, by the same rules the gate decides before its model.
+ * pr-check --draft <body-file> [--worktree D] [--repo R] [--pr N] [--head B] [--title T]: a description
+ * about to be given to a pull request by `gh pr edit` or `gh pr create`, judged before it is given, by
+ * the same rules the gate decides before its model. The pull request judged is the one the command
+ * names (`--pr`), else the open one of `--head`, else of the worktree's branch; a create with none open
+ * is judged in the local mode. An update round — the worktree is the pull request's own repository and
+ * holds its branch ahead of its pushed head — is judged against the worktree's commits.
  */
-async function prCheckDraft(bodyFile: string, worktree: string, title: string | undefined, out: (s: string) => void, err: (s: string) => void): Promise<number> {
+async function prCheckDraft(
+  bodyFile: string,
+  worktree: string,
+  named: { title?: string; repo?: string; pr?: string; head?: string },
+  out: (s: string) => void,
+  err: (s: string) => void,
+): Promise<number> {
   beforeTheGate();
+  // The pull request the command NAMES is the one judged: `gh pr edit <n> [--repo R]`, or
+  // `gh pr create [--repo R] [--head B]`. Only what the command leaves unnamed is read from the
+  // working tree: its origin for the repository, its branch for the head.
   const top = execFileSync("git", ["-C", worktree, "rev-parse", "--show-toplevel"], { encoding: "utf8" }).trim();
-  const url = execFileSync("git", ["-C", top, "remote", "get-url", "origin"], { encoding: "utf8" }).trim();
-  const repo = githubRepo(url);
+  const origin = () => execFileSync("git", ["-C", top, "remote", "get-url", "origin"], { encoding: "utf8" }).trim();
+  const repo = named.repo || githubRepo(origin());
   if (!repo) {
-    out(`pr-check: ${url} is not a GitHub repository — nothing to judge`);
+    out(`pr-check: ${origin()} is not a GitHub repository — nothing to judge`);
     return EXIT.OK;
   }
-  const branch = execFileSync("git", ["-C", top, "rev-parse", "--abbrev-ref", "HEAD"], { encoding: "utf8" }).trim();
-  const pr = await openPullOf(repo, branch);
-  if (pr) return await cmdPrCheck([`${repo}#${pr.number}`, "--body-file", bodyFile], out, err);
+  const local = execFileSync("git", ["-C", top, "rev-parse", "--abbrev-ref", "HEAD"], { encoding: "utf8" }).trim();
+  const localHead = execFileSync("git", ["-C", top, "rev-parse", "HEAD"], { encoding: "utf8" }).trim();
+  // The pull request judged: the one named, else the open one of --head, else of the working tree's branch.
+  let pr: { number: number; title: string; head: { ref: string; sha: string } } | null = null;
+  if (named.pr) pr = await ghJson(`/repos/${repo}/pulls/${named.pr}`);
+  else {
+    const open = await openPullOf(repo, named.head || local);
+    if (open) pr = await ghJson(`/repos/${repo}/pulls/${open.number}`);
+  }
+  // An UPDATE round's description is written for the commits about to be pushed (git-workflow, the
+  // body before the push), so when the working tree is the pull request's own repository and branch, and
+  // its head descends from the pushed head, the description is judged against the worktree's committed
+  // diff — as the push hook judges it. Any other open pull request is judged against its pushed head: a
+  // branch name alone never makes a worktree the pull request's.
+  const own = githubRepo(origin());
+  const ahead = (sha: string) =>
+    sha !== localHead && spawnSync("git", ["-C", top, "merge-base", "--is-ancestor", sha, localHead]).status === 0;
+  if (pr && !(repo === own && pr.head.ref === local && ahead(pr.head.sha))) {
+    return await cmdPrCheck([`${repo}#${pr.number}`, "--body-file", bodyFile], out, err);
+  }
+  // The local mode judges this worktree's commits, so it judges only a pull request of this worktree's
+  // own repository and branch; any other is held, never judged against the wrong commits.
+  if (repo !== own || (named.head && named.head !== local)) {
+    throw new UsageError(
+      `pr-check --draft: the worktree ${top} is ${own ?? "not a GitHub repository"} on ${local}, not ${repo} on ${named.head ?? local}: ` +
+        "run the command in that pull request's own worktree (cd <worktree> && gh pr …)",
+    );
+  }
+  const title = named.title || pr?.title;
   const issue = implementedIssue(readFileSync(bodyFile, "utf8"));
   if (!issue) {
     out("FINDING  L3: the description names no issue it implements");
     return EXIT.FINDING;
   }
   if (!title) throw new UsageError("pr-check --draft: name the pull request's --title — gh pr create gives it");
-  return await cmdPrCheck(["--body-file", bodyFile, "--repo", repo, "--issue", issue, "--worktree", top, "--title", title], out, err);
+  const update = pr ? ["--pr", String(pr.number)] : [];
+  return await cmdPrCheck(["--body-file", bodyFile, "--repo", repo, "--issue", issue, "--worktree", top, "--title", title, ...update], out, err);
 }
 
 async function prCheckPush(url: string, out: (s: string) => void, err: (s: string) => void): Promise<number> {
@@ -1019,9 +1078,11 @@ async function prCheckPush(url: string, out: (s: string) => void, err: (s: strin
 
 async function cmdPrCheck(argv: string[], out: (s: string) => void, err: (s: string) => void): Promise<number> {
   const { flags, pos } = parseArgs(argv, ["json", "push"]);
-  onlyFlags(flags, ["body-file", "repo", "issue", "worktree", "base", "json", "title", "push", "draft"]);
+  onlyFlags(flags, COMMAND_FLAGS["pr-check"]);
   if (flags.push === "1") return await prCheckPush(pos[0] ?? "", out, err);
-  if (flags.draft) return await prCheckDraft(flags.draft, flags.worktree ?? process.cwd(), flags.title, out, err);
+  if (flags.draft) {
+    return await prCheckDraft(flags.draft, flags.worktree ?? process.cwd(), { title: flags.title, repo: flags.repo, pr: flags.pr, head: flags.head }, out, err);
+  }
   // Before the first push there is no pull request: the description, the repository, the issue
   // and the worktree whose committed diff it describes are named instead.
   const local = pos.length === 0;
@@ -1137,8 +1198,20 @@ async function cmdPrCheck(argv: string[], out: (s: string) => void, err: (s: str
       dependencies[t.key] = postsOf(t);
     }
   }
-  const problems = prProblems(facts, cueVet(cue, schema));
-  const what = it ? it.key : `${repo} (not yet opened)`;
+  // The guidance pages the change touches, judged by the same facts `charly task verify` decides.
+  const touched = files.map((f) => f.filename);
+  const guidance = await guidanceProblems(
+    touched,
+    (rel) => (it ? fileAt(repo, rel, head) : Promise.resolve(execFileSync("git", ["-C", flags.worktree, "show", `${head}:${rel}`], { encoding: "utf8" }))),
+    async (rel) => {
+      if (!it) return spawnSync("git", ["-C", flags.worktree, "cat-file", "-e", `${head}:${rel}`]).status === 0;
+      try { await ghJson(`/repos/${repo}/contents/${rel}?ref=${encodeURIComponent(head)}`); return true; }
+      catch (e) { if (e instanceof GhError && e.status === 404) return false; throw e; }
+    },
+    COMMAND_FLAGS,
+  );
+  const problems = [...prProblems(facts, cueVet(cue, schema)), ...guidance];
+  const what = it ? it.key : flags.pr ? `${repo}#${flags.pr} (update round: the commits about to be pushed)` : `${repo} (not yet opened)`;
   // The gate's form: the facts its BLOCK is written from, so it parses no text of its own.
   if (flags.json === "1") {
     out(JSON.stringify({ item: what, head, author: descriptionAuthor(bodyText), findings: problems.map(asFinding) }));
@@ -1155,7 +1228,7 @@ async function cmdPrCheck(argv: string[], out: (s: string) => void, err: (s: str
 
 async function cmdStatus(argv: string[], out: (s: string) => void): Promise<number> {
   const { flags, pos } = parseArgs(argv);
-  onlyFlags(flags, ["workflow", "check"]);
+  onlyFlags(flags, COMMAND_FLAGS["status"]);
   const its = items(pos);
   const { snaps } = await batchSnapshot(its, { workflow: flags.workflow ?? DEFAULT_WORKFLOW, check: flags.check ?? DEFAULT_CHECK });
   for (const it of its) {
@@ -1245,7 +1318,7 @@ const STOPS = new Set(["ask", "release", "block", "done", "close", "branch", "cl
 async function cmdSession(argv: string[], out: (s: string) => void, err: (s: string) => void): Promise<number> {
   const [action, ...rest] = argv;
   const { flags, pos } = parseArgs(rest);
-  onlyFlags(flags, ["agent", "model", "parent", "session", "org", "over"]);
+  onlyFlags(flags, COMMAND_FLAGS["session"]);
   if (pos.length || !["start", "stop", "end", "scratch"].includes(action)) throw new UsageError("session takes start | stop | end | scratch");
   const hook = readStdinJson();
   if (!flags.session && typeof hook.session_id === "string") flags.session = hook.session_id;
@@ -1314,7 +1387,7 @@ async function cmdSession(argv: string[], out: (s: string) => void, err: (s: str
 /** `grid [--wave YYYY-Www | --since D --until D] [--parallel N] [--json]` — DGM.md §5. */
 async function cmdGrid(argv: string[], out: (s: string) => void): Promise<number> {
   const { flags, pos } = parseArgs(argv, ["json"]);
-  onlyFlags(flags, ["wave", "since", "until", "parallel", "json"]);
+  onlyFlags(flags, COMMAND_FLAGS["grid"]);
   if (pos.length) throw new UsageError(`grid takes no positional argument (got '${pos[0]}')`);
   let since: string;
   let until: string;

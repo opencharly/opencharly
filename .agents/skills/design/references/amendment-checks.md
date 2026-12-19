@@ -13,3 +13,11 @@
    candidate line. That is the amendment arm of HOP's conformance shape, not the table for an
    implementing PR. Keep the substantive requirement and evidence in the other body sections.
    Run the canonical PR preflight on that body and the exact head.
+
+## A control that reads a pinned module
+
+A control that reads a pinned module reads its schema package as the script already gathers it
+(`schema/*.cue` and `protocol/schema/*.cue` at the pin), never one hand-named file: a table can
+live in a different schema file than the one that reads it: `_role` is declared in
+`schema/capability.cue`, and the protocol schema reads it through `roleWords`. The control's
+self-test mutates the table in the schema package, so the source it reads is proven.

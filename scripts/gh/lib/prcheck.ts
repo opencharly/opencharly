@@ -59,16 +59,19 @@ export function gitlinkMove(f: DiffFile): { old: string; new: string } | null {
  */
 export function localDiff(worktree: string, base: string): DiffFile[] {
   const range = `${base}...HEAD`;
-  const text = execFileSync("git", ["-C", worktree, "diff", "--diff-algorithm=myers", "--numstat", range], { encoding: "utf8" });
-  return text
-    .split("\n")
-    .filter(Boolean)
-    .map((l) => {
-      const [a, d, ...name] = l.split("\t");
-      const filename = name.join("\t");
-      const patch = execFileSync("git", ["-C", worktree, "diff", "--diff-algorithm=myers", "-U0", range, "--", filename], { encoding: "utf8" });
-      return { filename, additions: Number(a) || 0, deletions: Number(d) || 0, patch };
-    });
+  // `-z` names a rename by both its paths, as GitHub's file list does by `previous_filename` and
+  // `filename`: the file is the destination, and its patch is the rename's own diff.
+  const fields = execFileSync("git", ["-C", worktree, "diff", "--diff-algorithm=myers", "--numstat", "-z", range], { encoding: "utf8" }).split("\0");
+  const files: DiffFile[] = [];
+  for (let i = 0; i < fields.length && fields[i]; ) {
+    const [a, d, path] = fields[i].split("\t");
+    const paths = path === "" ? [fields[i + 1], fields[i + 2]] : [path];
+    i += path === "" ? 3 : 1;
+    const filename = paths[paths.length - 1];
+    const patch = execFileSync("git", ["-C", worktree, "diff", "--diff-algorithm=myers", "-U0", range, "--", ...paths], { encoding: "utf8" });
+    files.push({ filename, additions: Number(a) || 0, deletions: Number(d) || 0, patch });
+  }
+  return files;
 }
 
 /** Everything pr-check judges: read by the caller, decided here. */
@@ -436,7 +439,7 @@ export function mixedDesignProblems(files: DiffFile[]): string[] {
  * validator's own repositories.
  */
 export function guardedPath(repo: string, path: string): boolean {
-  if (repo === "opencharly/action-review" || repo === "opencharly/plugin-review") return true;
+  if (repo === "opencharly/action-review" || repo === "opencharly/plugin-review" || repo === "opencharly/plugin-hop") return true;
   if (/^[^/]+\.(md|cue)$/.test(path)) return true;
   if (repo === "opencharly/opencharly" && (isDesignPath(path) || /^(hooks|\.claude\/hooks|scripts\/gh)\//.test(path))) return true;
   if (repo === "opencharly/.github" && /^(labels\/taxonomy\.json|\.github\/workflows\/(pr-validator|org-wide-pr-validator-required)\.yml)$/.test(path)) return true;

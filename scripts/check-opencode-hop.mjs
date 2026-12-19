@@ -146,8 +146,12 @@ const server = createServer((req, res) => {
   req.on("end", () => {
     res.setHeader("content-type", "application/json");
     if (req.method !== "GET" && req.url !== "/graphql") writes.push(`${req.method} ${req.url}`);
+    // A thread is read over REST: the issue and its comments, as REST gives them.
+    if (req.method === "GET" && /^\/repos\/o\/r\/issues\/7(\?|$)/.test(req.url)) {
+      return res.end(JSON.stringify({ number: 7, title: "t", body: issue.body, state: "open", created_at: iso, updated_at: iso, user: { login: "tester" }, labels: [] }));
+    }
+    if (req.method === "GET" && /^\/repos\/o\/r\/issues\/7\/(comments|timeline)/.test(req.url)) return res.end("[]");
     const q = String(JSON.parse(raw || "{}").query ?? "");
-    if (/issueOrPullRequest/.test(q)) return res.end(JSON.stringify({ data: { repository: { issueOrPullRequest: issue } } }));
     if (/search\(/.test(q)) return res.end(JSON.stringify({ data: { search: { issueCount: 0, pageInfo: { hasNextPage: false, endCursor: null }, nodes: [] } } }));
     res.statusCode = 404;
     res.end(JSON.stringify({ message: `unexpected ${req.method} ${req.url}` }));

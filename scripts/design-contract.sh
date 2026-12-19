@@ -8,19 +8,27 @@
 # the names DESIGN.cue's method table states are undeclared by the pinned spec schema and are
 # recorded in `design/method-shape-baseline.tsv` until their tracker issues land.
 #
-# This control judges two things at the pinned `spec` commit:
-#   1 TABLE   every method word is in both tables with the same role and the same stream flag,
-#             and both role word sets are equal (a drifted role or stream fails);
+# DESIGN leads and the contract follows (C3), so the baseline admits what DESIGN.cue states AHEAD
+# of the pinned contract, each row naming the tracker issue that brings the contract up to it, and
+# nothing else. This control judges two things at the pinned `spec` commit:
+#   1 TABLE   every method word is in both tables with the same role, stream flag, input and
+#             output, and both role word sets are equal. A role DESIGN.cue states and the contract
+#             does not serve passes only with a `role:<word>` row; a method row DESIGN.cue states
+#             that the contract lacks or states otherwise passes only with a `method:<word>` row.
+#             A contract ahead of DESIGN (a role or a method DESIGN.cue does not state) always
+#             fails, and a `role:`/`method:` row the contract now matches, or that names nothing
+#             DESIGN.cue states, fails.
 #   2 SHAPES  every `#Name` the DESIGN table names as an input or output is declared by the pinned
 #             spec schema (`schema/*.cue`, `protocol/schema/*.cue`). A name the schema does not
 #             declare yet is allowed only when `design/method-shape-baseline.tsv` carries it with
 #             its tracker issue: a NEW undeclared name FAILS, and a baseline row whose name the
-#             schema now declares FAILS (the baseline only shrinks).
+#             schema now declares FAILS.
+# Every row is `key<TAB>tracker`, the tracker an issue (`spec#721`); the baseline only shrinks.
 #
 # Usage:
 #   bash scripts/design-contract.sh                # the control design-check.sh runs (root = $PWD)
 #   bash scripts/design-contract.sh --self-test    # mutate the table and the baseline, prove each arm fails
-#   bash scripts/design-contract.sh --emit-baseline # print the baseline for the current pin (known names only)
+#   bash scripts/design-contract.sh --emit-baseline # print the baseline for the current pin and table
 set -uo pipefail
 
 SELF="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"

@@ -1,8 +1,24 @@
-# design/method-shape-baseline.tsv — the method-table shapes the pinned spec schema does not declare yet.
+# design/method-shape-baseline.tsv — what DESIGN.cue's method table states ahead of the pinned spec contract.
 #
-# design-contract.sh (design/checks.md A.14) reads this file: a name here may be undeclared;
-# any OTHER undeclared name fails, and a row whose shape the schema now declares fails (remove it).
-# Rows leave as their tracker issues land; this file only shrinks. One row: name<TAB>tracker.
+# design-contract.sh (design/checks.md A.14) reads this file. DESIGN leads and the contract follows (C3):
+# a `role:<word>` row admits a role DESIGN.cue states and the contract does not serve yet; a `method:<word>`
+# row admits a method row DESIGN.cue states that the contract lacks or states otherwise; a `#Name` row admits
+# an input or output shape the spec schema does not declare yet. Anything else that differs fails, and a
+# row whose entry the contract now matches fails (remove it). Rows leave as their tracker issues land; this
+# file only shrinks. One row: key<TAB>tracker.
+role:driver	spec#778
+method:activate	spec#778
+method:admit	spec#778
+method:capture	spec#778
+method:grant	spec#778
+method:log	spec#778
+method:read	spec#778
+method:realize	spec#778
+method:restore	spec#778
+method:status	spec#778
+method:transition	spec#778
+method:venue	spec#778
+method:write	spec#778
 #ActivateInput	spec#721
 #AdmitInput	spec#721
 #AdmitOutput	spec#721
@@ -24,9 +40,18 @@
 #RealizeInput	spec#721
 #RealizeOutput	spec#721
 #RestoreInput	spec#721
+#SecretKey	spec#778
+#SecretValue	spec#778
+#SecretWrite	spec#778
 #StatusOutput	spec#721
+#StepInput	spec#779
+#StepOutput	spec#779
 #TransitionInput	spec#721
 #ValidateOutput	spec#721
+#ClosureInput	spec#773
+#ClosureOutput	spec#773
+method:closure	spec#773
+method:step	spec#779
 method:lease	spec#777
 #LeaseInput	spec#777
 #LeaseOutput	spec#777

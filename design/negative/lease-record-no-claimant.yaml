@@ -1,7 +1,0 @@
-# rule: D-HW-4
-# expect: claimant: field is required but not present
-# def: #LeaseRecord
-resource: [gpu0]
-exclusive: true
-transient: false
-created: "2026-12-18T10:00:00Z"

@@ -12,7 +12,7 @@ Whenever the session is rooted in the umbrella: before the first edit, before a 
 when `verify` or the pre-push gate fails on a pin or a module, and when a fresh clone or
 worktree must be made ready.
 
-## Rules that never bend
+## Rules
 
 1. **Never edit inside a submodule.** A change to a pinned repo lands by PR to that repo; the
    umbrella records only gitlinks. A dirty submodule fails `verify`.
