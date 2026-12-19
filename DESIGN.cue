@@ -1715,8 +1715,9 @@ _hostMethodWord: _roleMethod.host @owner(core)
 #ClosurePlugin: {word!: #Name, repo!: #Repo, release?: #Release, override?: #Text, via!: [...[...#Name]], provide!: [...#Key], used!: bool, run!: or(_pluginRunWord)} @owner(core)
 // D-HW-4: the lease records core holds (D-HW-12), recovered and ended through one host method. `recover` runs
 // recovery (D-HW-13) and `end` is the named end of the one claimant it names (D-HW-14), the only key that holds a
-// claimant. The answer is the records that remain, each stranded one with the reason core derived, the holders the
-// call resumed, and the holders it left with the reason. The request carries no resource, process or holder: core
+// claimant. The answer is the records that remain (for `recover` every record, for `end` the claimant's), each
+// stranded one with the reason core derived, the holders the call resumed, and every holder it reported without
+// touching, left or held back, with the reason. The request carries no resource, process or holder: core
 // derives them.
 #LeaseRecover:   {recover!: {}} @owner(core)
 #LeaseEnd:       {end!: {claimant!: #Name}} @owner(core)
