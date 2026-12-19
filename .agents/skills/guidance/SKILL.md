@@ -11,7 +11,7 @@ description: |-
 Before you write or touch a skill, an agent definition, a rulebook, a README, a doc or a comment,
 and whenever you must decide where a new fact belongs.
 
-## Rules that never bend
+## Rules
 
 1. **Present state only.** Text describes what IS — the behaviour, the rule, and the reasoning
    behind it — in the present tense, true of the tree it ships in. History has one home: the PR

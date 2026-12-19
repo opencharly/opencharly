@@ -14,7 +14,7 @@ after the branch moved under evidence already written.
 
 Every rule below asks one question: **what exactly did I measure, and is it the thing my claim is about?**
 
-## Rules that never bend
+## Rules
 
 1. **A claim is one you ran.** State it with the command and its real output, including the
    hits that exist. "I checked and found none" without the command is not evidence.

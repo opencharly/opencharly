@@ -11,7 +11,7 @@ description: |-
 Before any non-trivial work (the issue comes before the branch), whenever a finding must be
 filed, when the project's keeper names a label combination to work through, and after a merge.
 
-## Rules that never bend
+## Rules
 
 1. **Search the org before you file or start.** An issue that fits your work is taken down its
    path, never duplicated; a second issue is duplicate work.

@@ -12,7 +12,7 @@ Before any git or `gh` action that changes a branch or a pull request, at every 
 verdict, and after a merge. The issue is claimed first (`/charly-internals:issues`); other
 HOP's messages and the watcher are `/charly-internals:coordination`.
 
-## Rules that never bend
+## Rules
 
 1. **Never push to `main`, never force-push, never merge, never bypass a hook, never move a
    tag.** `main` advances only through the validator's native auto-merge; a pushed branch

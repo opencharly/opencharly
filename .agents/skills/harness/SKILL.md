@@ -12,7 +12,7 @@ When `AGENTS.md` or a skill names a ROLE ("the question tool", "a managed backgr
 command", "the commit-msg hook") and you need the mechanism on the harness you run in; when a skill, a
 tool or a gate is missing; and before you touch any harness configuration or hook.
 
-## Rules that never bend
+## Rules
 
 1. **A missing mechanism never excuses the rule.** Where a harness lacks one, the substitute in
    `references/roles.md` carries it. A gap is a harness defect to fix or file, never
