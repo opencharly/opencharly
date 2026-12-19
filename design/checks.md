@@ -627,7 +627,7 @@ leads (C3): a role `DESIGN.cue` states and the contract does not serve yet passe
 states otherwise passes with a `method:<word>` row, each naming its tracker issue. A contract
 ahead of DESIGN always fails. Every `#Name` a row names as its input or output is declared by the
 pinned schema, or the baseline carries it with its tracker issue. A new undeclared name fails, and
-a baseline row the contract now matches, or that names nothing `DESIGN.cue` states, fails, so the
+a baseline row for an entry the contract declares, or for one `DESIGN.cue` does not state, fails, so the
 baseline only shrinks as the spec issues land. `--self-test` mutates the shipped table and the baseline and proves each arm fails.
 
 ### A.15 `scripts/design-schema-check.py` — the DESIGN.cue ↔ pinned spec schema control
