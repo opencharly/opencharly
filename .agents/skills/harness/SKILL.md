@@ -42,8 +42,8 @@ tool or a gate is missing; and before you touch any harness configuration or hoo
    everything that does not depend on the answer meanwhile.
 8. **A worker's project root is its working directory.** Start it at the umbrella root and
    drive every repo by absolute path, or it loads none of the umbrella's configuration.
-9. **A change to a hook, a gate or a permission rule is a change to security machinery**: it
-   needs a keeper sign-off (`/charly-internals:coordination`, the keeper's approval).
+9. **A change to a hook, a gate or a permission rule is a change to security machinery**, a
+   guarded surface of AGENTS.md C12: it needs a keeper sign-off (`/charly-internals:coordination`).
 10. **A gate's self-test never inherits the harness identity, the session's record or live
     GitHub state.** A harness exports its own session id (`CLAUDE_CODE_SESSION_ID`,
     `COORD_HARNESS` + `COORD_SESSION`, `DSH_SESSION_ID`) and usually `COORD_AGENT`/`COORD_MODEL`,

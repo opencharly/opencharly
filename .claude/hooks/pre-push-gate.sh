@@ -9,9 +9,8 @@
 #     merge). A bare `git push` with no refspec is left to the server-side
 #     branch protection, the authoritative block.
 #   - would update work while an ASK, a BLOCK or a RELEASE addressed `To:` this
-#     session is unanswered (HOP.md rules 10 and 13; project rulebook, "Before
-#     every update push: read everything, fix everything"): they are listed and
-#     the push waits until each is answered. A message addressed to nobody, and
+#     session is unanswered (HOP.md rules 10 and 13; project rulebook, HOP): they
+#     are listed and the push waits until each is answered. A message addressed to nobody, and
 #     any other verb, never holds a push. It applies where the umbrella's GitHub
 #     toolset is present and the session is known; GitHub being unreachable never
 #     blocks a push.
@@ -357,7 +356,7 @@ if invocations:
     if unread:
         block("messages addressed to this session are unanswered — read each thread in full and answer "
               "each with ANSWER, or the verb it calls for (node scripts/gh/cli.ts comment …), before pushing "
-              "(HOP.md rules 10 and 13; project rulebook, \"Before every update push\"):\n" + unread)
+              "(HOP.md rules 10 and 13; project rulebook, HOP):\n" + unread)
 
 sys.exit(0)
 PY

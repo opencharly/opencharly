@@ -25,8 +25,8 @@ whenever `node scripts/gh/cli.ts due` lists something.
    a new one (HOP.md rule 1).
 3. **Your slug is the session's, never the checkout's.** Pass `--agent <slug>` and
    `--model "<provider and full model name>"` once; they are recorded against the harness
-   session id (a harness registered as exposing no author model passes its registered
-   disclosure, `AGENTS.md`, "Charly's profile"), and every command and the `commit-msg`
+   session id (a harness that exposes no author model passes the disclosure `AGENTS.md`'s *HOP*
+   registers for it), and every command and the `commit-msg`
    hook resolve them from there. A
    `COORD_AGENT` pinned in a project settings file is every session's default, so the tools
    refuse it as an identity.

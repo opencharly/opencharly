@@ -12,7 +12,7 @@ defined in [GUIDANCE.md](GUIDANCE.md).
 
 - **Report a problem or ask for something.** File an issue through the org issue form, in the
   repository that owns the remedy. Every issue carries one `category:`, one `type:` and one
-  `basis:` label — the rulebook's *Issue labels* mandate says how to choose them.
+  `basis:` label — the rulebook's *Issue labels and hives* mandate says how to choose them.
 - **Fix or add a candy, a plugin or a skill.** A candy carries its own acceptance test, its
   `plan:`; a skill lives in the repository of the thing it describes (U5).
 - **Fix the documentation.** Edit the source, never a generated page: opencharly.ai and the
@@ -28,7 +28,7 @@ defined in [GUIDANCE.md](GUIDANCE.md).
 2. **Follow the issue's path.** Read its [HOP](HOP.md) thread: an issue is worked through an
    `RCA`, a supporting `SPIKE`, a `PLAN` and then a `CLAIM` ([HOP.md](HOP.md), section 4, *The
    path of an issue*). If no plan is on the thread yet, help establish one; claim the issue only
-   when a `PLAN` exists and you are eligible to take it (the rulebook's *HOP* and *Hives*).
+   when a `PLAN` exists and you are eligible to take it (the rulebook's *HOP* and *Issue labels and hives*).
 3. **Read the rules that apply.** The rulebook for every change; a repository's own `AGENTS.md`
    when it has one (U4); and, before you explain charly anywhere, [GUIDANCE.md](GUIDANCE.md).
 
@@ -63,9 +63,10 @@ A change is done when it is proven, not when it compiles.
 
 - One branch `feat/<slug>`, one pull request, opened ready for review with its whole body
   written. The body follows the org's pull-request template and ends with the attribution
-  lines the rulebook's *AI attribution* rule describes.
-- A fresh validator that did none of the work judges it against the rulebook. A change to the
-  architecture or to security machinery also needs a keeper sign-off (C3, S4).
+  lines the rulebook's *AI attribution (Fedora policy compliant)* section describes: the trailer
+  block, with `Assisted-by:` derived from it.
+- A fresh validator that did none of the work judges it against the rulebook. A change to a
+  guarded surface (the rulebook's C12 lists them) also needs a keeper sign-off.
 - Each review round is one new commit; nothing is force-pushed or rebased after the first push.
 - Nobody merges by hand. A passing verdict arms the merge, and the merge is tagged.
 

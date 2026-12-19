@@ -42,7 +42,7 @@ why an agent may improve the hive and may not rewrite the constitution.
 | proposal | an issue's RCA and its spike round (C1, C2) | the rulebook, *The work loop* |
 | evaluation | the change-class gate on an instance the hive destroys after the run, plus a fresh validator that never authored the change | C11, D-CHK-2, S1–S4 |
 | archive and lineage | the record, never the code (*The archive is the record, not the code*); the trailers name who made each change (*Who improves the hive*) | C2, C6, D-LAW-2, HOP.md, *Attribution* |
-| parent selection | the hive a session joins, then the issue inside it (*Selection*) | HIVE.md; the rulebook's *Hives* mandate |
+| parent selection | the hive a session joins, then the issue inside it (*Selection*) | HIVE.md; the rulebook's *Issue labels and hives* mandate |
 | objective | stated on this page; no other page owns it | this page |
 
 ## 3. The archive is the record, not the code
@@ -195,9 +195,9 @@ itself* — the recursion a Darwin Gödel machine is named for.
   each side counted in the same two windows; undefined when either side has fewer than ten
   pull requests or the author's drop is zero. A lesson that helps only its author is a local
   trick, not an improvement of the hive.
-- **The guard surface**: every merged change to a guarded surface (the rulebook's *Hives*
-  mandate lists them) carries the keeper's sign-off on its head, and no claim broke the
-  mandate's conflict-of-interest rule. Both counts are zero, or the wave reports which.
+- **The guard surface**: every merged change to a guarded surface (the rulebook's C12
+  lists them) carries the keeper's sign-off on its head, and no claim broke the
+  *Issue labels and hives* mandate's claim rule. Both counts are zero, or the wave reports which.
 
 A wave's **self-improvement claim** holds when, against the previous wave, the score did not
 fall and self-defect inflow did not rise; recurrence is below one for every rule its
@@ -247,7 +247,7 @@ page names them.
   it or that its `PLAN` names as a leg; a pin advance that only follows a producer is none. An
   attempt on a cell is a pull request, merged or closed, that cross-references an issue in it.
   A populated hive has an issue filed in the wave. A hive's members are the slugs whose
-  `Hive:` line joined it in the wave (the rulebook's *Hives* mandate) and the owners of its
+  `Hive:` line joined it in the wave (HIVE.md, *Recording a join*) and the owners of its
   issues; a serving member is a `From:` slug on a served issue's merged pull request.
 - The clean rate and the process vector need each HOP message — verb, `From:`, `To:`, `Head:`,
   the `SPIKE`'s stance on its verb line, the `ANSWER`'s disposition lines — judged by HOP's state machine
@@ -311,7 +311,7 @@ plus the open issues in the hive sharing one of its `design:` or `rule:` labels,
 serves all of them; the oldest breaks a tie. The three rules with the worst recurrence form a
 proposed `hive:charly` work order against their owning skills.
 
-The hive choice is in force through the rulebook's *Hives* mandate. The in-hive ordering and the
+The hive choice is in force through the rulebook's *Issue labels and hives* mandate. The in-hive ordering and the
 proposed work order are not: `worklist` returns a hive's ready set oldest first
 (`scripts/gh/lib/owned.ts`, `worklist`), and changing the work order is the keeper's, so they are
 requested rather than assumed.
