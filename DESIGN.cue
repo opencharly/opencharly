@@ -293,20 +293,24 @@ _storageWord: [for w, _ in _storage {w}]
 	grant?:     {[or(_leasableWord)]: or(_leaseModeWord)}
 	outbound?:  [...or(_outboundWord)] & list.UniqueItems() // D-HW-15: the reach it can grant
 	bind?:      [...or(_appliedWord)] & list.UniqueItems()  // D-CAP-9: the bound types it applies
-	network_peer?: [...or(_subsystemWord)] & list.UniqueItems() // D-CAP-9: the subsystems whose networks it shares
+	network_share?: [...or(_subsystemWord)] & list.UniqueItems() // D-CAP-9: the subsystems whose networks it shares
 	tool?:      #Text
+	if network_share != _|_ { // D-CAP-9: a row that shares a network applies it
+		bind!: [...]
+		_peerNeedsNetwork: true & list.Contains(bind, "network")
+	}
 } @owner(core)
 _driver: [#Word]: #DriverRow
 _driver: {
-	podman:         {subsystem: "pod", bind: ["env", "secret", "network"], network_peer: ["pod"], tool: "podman", form: ["image"], access: ["exec", "copy", "log", "console", "forward"], capture: ["filesystem", "process"], grant: {gpu: "shared", device: "shared"}, outbound: ["internet"]}
-	docker:         {subsystem: "pod", bind: ["env", "secret", "network"], network_peer: ["pod"], tool: "docker", form: ["image"], access: ["exec", "copy", "log", "console", "forward"], capture: ["filesystem"], grant: {gpu: "shared", device: "shared"}, outbound: ["internet"]}
-	containerd:     {subsystem: "pod", bind: ["env", "secret", "network"], network_peer: ["pod"], form: ["image"], access: ["exec", "copy", "log", "console", "forward"], capture: ["filesystem"], grant: {gpu: "shared", device: "shared"}, outbound: ["internet"]}
+	podman:         {subsystem: "pod", bind: ["env", "secret", "network"], network_share: ["pod"], tool: "podman", form: ["image"], access: ["exec", "copy", "log", "console", "forward"], capture: ["filesystem", "process"], grant: {gpu: "shared", device: "shared"}, outbound: ["internet"]}
+	docker:         {subsystem: "pod", bind: ["env", "secret", "network"], network_share: ["pod"], tool: "docker", form: ["image"], access: ["exec", "copy", "log", "console", "forward"], capture: ["filesystem"], grant: {gpu: "shared", device: "shared"}, outbound: ["internet"]}
+	containerd:     {subsystem: "pod", bind: ["env", "secret", "network"], network_share: ["pod"], form: ["image"], access: ["exec", "copy", "log", "console", "forward"], capture: ["filesystem"], grant: {gpu: "shared", device: "shared"}, outbound: ["internet"]}
 	bubblewrap:     {subsystem: "pod", bind: ["env", "secret"], tool: "bwrap", form: ["image"], access: ["exec", "log", "console"]}
-	libvirt:        {subsystem: "vm", bind: ["env", "secret", "network"], network_peer: ["vm"], tool: "virsh", form: ["disk"], access: ["exec", "copy", "log", "console", "display", "forward", "power"], capture: ["filesystem", "process"], grant: {gpu: "exclusive", device: "exclusive"}, outbound: ["internet"]}
-	qemu:           {subsystem: "vm", bind: ["env", "secret", "network"], network_peer: ["vm"], form: ["disk"], access: ["exec", "copy", "log", "console", "display", "forward", "power"], capture: ["filesystem"], grant: {gpu: "exclusive", device: "exclusive"}, outbound: ["internet"]}
+	libvirt:        {subsystem: "vm", bind: ["env", "secret", "network"], network_share: ["vm"], tool: "virsh", form: ["disk"], access: ["exec", "copy", "log", "console", "display", "forward", "power"], capture: ["filesystem", "process"], grant: {gpu: "exclusive", device: "exclusive"}, outbound: ["internet"]}
+	qemu:           {subsystem: "vm", bind: ["env", "secret", "network"], network_share: ["vm"], form: ["disk"], access: ["exec", "copy", "log", "console", "display", "forward", "power"], capture: ["filesystem"], grant: {gpu: "exclusive", device: "exclusive"}, outbound: ["internet"]}
 	krun:           {subsystem: "vm", bind: ["env", "secret"], form: ["image"], access: ["copy", "log", "console", "forward"], capture: ["filesystem"], grant: {gpu: "shared"}, outbound: ["internet"]}
-	kind:           {subsystem: "kubernetes", bind: ["env", "secret", "network"], network_peer: ["kubernetes"], tool: "kind", access: ["exec", "copy", "log", "forward"], outbound: ["internet"]}
-	k3s:            {subsystem: "kubernetes", bind: ["env", "secret", "network"], network_peer: ["kubernetes"], tool: "k3s", access: ["exec", "copy", "log", "forward"], outbound: ["internet"]}
+	kind:           {subsystem: "kubernetes", bind: ["env", "secret", "network"], network_share: ["kubernetes"], tool: "kind", access: ["exec", "copy", "log", "forward"], outbound: ["internet"]}
+	k3s:            {subsystem: "kubernetes", bind: ["env", "secret", "network"], network_share: ["kubernetes"], tool: "k3s", access: ["exec", "copy", "log", "forward"], outbound: ["internet"]}
 	pi:             {subsystem: "agent", bind: ["env", "secret"], tool: "pi", form: ["image"], access: ["exec", "console"], outbound: ["internet"]}
 	tmux:           {subsystem: "agent", bind: ["env", "secret"], tool: "tmux", form: ["image"], access: ["exec", "console"], outbound: ["internet"]}
 	secret_service: {subsystem: "secret"}
@@ -593,9 +597,8 @@ _capabilityWord: [for w, _ in _capability {w}]
 // binding holds its name and never its value (D-SEC-1).
 #BoundRow: {applied: *false | bool, bound!: _} @owner(core)
 _bound: [#Word]: #BoundRow
-_bound: {env: {applied: true, bound: #BoundEnv}, secret: {applied: true, bound: {}}, endpoint: {bound: #BoundEndpoint}, network: {applied: true, bound: {}}, harness: {bound: {}}} @vocab(core)
+_bound: {env: {applied: true, bound: #BoundEnv}, secret: {applied: true, bound: {}}, endpoint: {bound: #Endpoint}, network: {applied: true, bound: {}}, harness: {bound: {}}} @vocab(core)
 #BoundEnv:      {value!: #InitNeutral} @owner(core)
-#BoundEndpoint: {address!: #Text} @owner(core)
 _boundCapability: {for t, _ in _bound {(t): t & or(_capabilityWord)}} @owner(core) // every bound type is a row of the capability table
 _boundWord: [for w, _ in _bound {w}]
 _appliedWord: [for w, r in _bound if r.applied {w}]
@@ -1558,13 +1561,13 @@ _streamMethodWord: [for w, r in _method if r.stream {w}] // D-PROTO-10
 } @owner(core)
 #SelectedDriver: or([for _, a in #SelectedDriverAlt {a}])
 // §14.3: what a realization runs, the same input for `admit` and `realize` (S6); its digest is the revision.
-#RealizationFields: {#NodeInput..., artifact?: #ArtifactRef, ir?: [...#Action], parent?: #VenueOutput, driver?: #SelectedDriver, binding: [...#Binding]} @owner(core)
+#RealizationFields: {#NodeInput..., artifact?: #ArtifactRef, ir?: [...#Action], parent?: #VenueOutput, driver?: #SelectedDriver, binding!: [...#Binding]} @owner(core)
 #RealizeInput:   {#RealizationFields...} @owner(core)
 #RealizeOutput:  {venue!: #VenueOutput} @owner(core)
 // M5: one method moves a deployment to a target state — running, stopped, or absent (destroyed).
 #TransitionInput: {#NodeInput..., to!: or(_targetStateWord)} @owner(core)
 // §14.3: a realization is admitted (validated without effect; its revision is returned), then realized, then its
-// revision made active once its ready checks pass. Core's stage sequencer alone calls `admit` and `activate`.
+// revision made active once its ready checks pass. Core's stage sequencer alone calls `grant`, `bind`, `unbind`, `admit` and `activate` (D-ROLE-7).
 #AdmitInput:    {#RealizationFields...} @owner(core)
 #AdmitOutput:   {revision!: #Digest, diagnostic: [...#Diagnostic]} @owner(core)
 #ActivateInput: {identity!: #Ref, revision!: #Digest} @owner(core)

@@ -1,0 +1,6 @@
+# rule: D-CAP-9
+# def: #DriverRow
+# expect: _peerNeedsNetwork
+subsystem: pod
+bind: [env]
+network_share: [pod]

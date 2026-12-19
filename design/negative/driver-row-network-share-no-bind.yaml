@@ -1,0 +1,5 @@
+# rule: D-CAP-9
+# def: #DriverRow
+# expect: bind: field is required but not present
+subsystem: pod
+network_share: [pod]

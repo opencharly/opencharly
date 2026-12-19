@@ -1,5 +1,5 @@
 # rule: D-CAP-9
-# expect: network_peer.0: 7 errors in empty disjunction
+# expect: network_share.0: 7 errors in empty disjunction
 # def: #DriverRow
 subsystem: pod
-network_peer: [nonesuch]
+network_share: [nonesuch]
