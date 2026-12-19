@@ -285,6 +285,11 @@ violation: [
 	for w, u in _unowned {
 		{rule: "D-VAL-16", node: u.at, message: "writes the word \(w), but plugin: declares no \(u.owner)"}
 	},
+	// D-VAL-28: two families of a marketplace never share a plugin
+	for n, v in _node for k, m in v if k == "marketplace" for fk, fam in m if fk == "family"
+	for a, fa in fam for pa, p in fa if pa == "plugin" for b, fb in fam if a < b for pb, q in fb if pb == "plugin" && q == p {
+		{rule: "D-VAL-28", node: n, message: "families \(a) and \(b) both publish as plugin \(p); the address names one skill"}
+	},
 	// D-VAL-28: two skill nodes of one family never publish one name
 	for a, va in _node for ka, sa in va if ka == "skill" for fa, f in sa if fa == "family" for pa, p in sa if pa == "publish"
 	for b, vb in _node if a < b for kb, sb in vb if kb == "skill" for fb, g in sb if fb == "family" && g == f for pb, q in sb if pb == "publish" && q == p {

@@ -1089,8 +1089,8 @@ owner's tests.
 | D-VAL-24 | The authored manifest string `'@github.com/<owner>/<name>:<tag>'` in an `import:` value for a GitHub repository or as a repository pin in a `require:` list parses to `{repo: <owner>/<name>, release: <tag>, digest: <the tag's verified tree digest>}`; a malformed string is rejected with an error naming it. A repository pin is admitted only in a `require:` list and names the repository's own candy at that release; every other reference list names nodes only. A pin writes a GitHub repository only: a repository on another host is imported by namespace with the map arm of D-REF-3. | core | — |
 | D-VAL-25 | A word a document writes resolves to one release of its plugin: the project's own `plugin:` entry for the word's repository, or the one release the plugin closure reaches (D-PLUG-8); the error names the word, the plugin and both releases. | core | `rules.cue` |
 | D-VAL-26 | Every `${NAME}` in a path or a download URL is a `var` of its candy or a name charly supplies (D-SCH-7), and the path it gives is absolute. | candy | — |
-| D-VAL-27 | A documentation node's body exists: the file a node's `body` names exists at a repository root — for a `skill:` node whose `owner:` candy a stack composes, that candy's; for a `hook:` node, its own — and a skill body's frontmatter `name` is the node's `publish`; the error names the node and, for a skill, its owner. | skill | — |
-| D-VAL-28 | Two `skill:` nodes of one project that name one `family` never `publish` one name: the address `/<plugin>:<publish>` names one skill; the error names both nodes. | skill | `rules.cue` |
+| D-VAL-27 | A documentation node's body exists: the file a node's `body` names exists at a repository root — for a `skill:` node whose `owner:` candy a stack composes, that candy's; for a `hook:` node, its own — a skill body's frontmatter `name` is the node's `publish`, and every file under the `references/` directory beside a skill's `SKILL.md` is a `<stem>.md` file; the error names the node and, for a skill, its owner. | skill | — |
+| D-VAL-28 | The address `/<plugin>:<publish>` names one skill: each family of a marketplace publishes as its own `plugin`, and each `skill:` node of a project publishes its own name within its `family`; the error names the families or the nodes that share one. | skill | `rules.cue` |
 
 The other requirements that need the whole load are stated where their concept lives and checked
 by core: a name defined twice (§11.2 rule 2), an undeclared or unused plugin word (D-PLUG-4,
@@ -1299,7 +1299,7 @@ Directives: `repo`, `plugin`, `import`, `discover`.
 | D-KIND-3 | Every node has `description:`. A node's key is only its name, its identity; prose never goes into a key. A step is the inverse: its intent value is its description and `id:` its identity. | spec |
 | D-KIND-4 | A namespace is never a kind word or a directive (`#Namespace`), so the namespace table and the kind set stay disjoint (D-VAL-4) and a plugin's kind can never shadow a first-party one. | spec |
 | D-KIND-5 | Every first-party kind and verb has a typed definition in `DESIGN.cue`; `#Opaque` appears only at S10 sites (§10.1). | spec |
-| D-KIND-6 | A documentation node's identity is authored, never derived: a skill's `publish` and `body`, a hook's `body`, a marketplace family's `plugin`, and the marketplace's `display`, `package`, `author`, `repository` and `license`. No name, path, prefix or metadata of a published corpus is derived from a node's key or a fixed location, or held as a constant by an implementation. | skill |
+| D-KIND-6 | A documentation node's identity is authored, never derived: a skill's `publish` and `body`, a hook's `body`, a marketplace family's `plugin`, and the marketplace's `display`, `package`, `author`, `repository` and `license`. No name, path, prefix or metadata of a published corpus is derived from a node's key or a fixed location. | skill |
 
 The documentation kinds, each typed. Every part of a documentation node's identity is authored on a node, and none is derived from a name or a fixed location:
 - **The node key** is the node's identity in its project, what a reference names (D-KIND-3).
@@ -1307,7 +1307,7 @@ The documentation kinds, each typed. Every part of a documentation node's identi
 - **`body`** is the repository-relative path of the node's body: a skill's `SKILL.md` with its `references/` files beside it, an agent's definition when `agent:` is set, or a hook's script. A body is never authored in the node.
 - **The marketplace node** carries what the published corpus says about itself, and **each family its `plugin`**, the first segment of its skills' addresses.
 
-A skill's body is content of the stack that composes the candy its `owner:` names: the body and its `references/` files compile to `file:` actions that copy them from the repository tree to the venue user's home at the same relative path, and the skill is carried in the stack's `skill` label (§16.6). A node whose body does not exist at its `body` path is a validation error naming the node and its owner (D-VAL-27), and two skill nodes of one family that publish one name are an error naming both (D-VAL-28):
+A skill's body is content of the stack that composes the candy its `owner:` names: the body and its `references/` files compile to `file:` actions that copy them from the repository tree to the venue user's home at the same relative path, and the skill is carried in the stack's `skill` label (§16.6). A node whose body does not exist at its `body` path is a validation error naming the node and its owner (D-VAL-27), and an address `/<plugin>:<publish>` that two skills could answer to is an error naming both (D-VAL-28):
 
 <!-- example: typed-kinds uses-context owner=spec -->
 ```yaml

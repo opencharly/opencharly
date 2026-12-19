@@ -1,0 +1,17 @@
+# rule: D-VAL-28
+# expect: families build and core both publish as plugin charly-core
+corpus:
+  marketplace:
+    description: The skill corpus.
+    display: OpenCharly
+    package: opencharly-marketplace
+    author: opencharly
+    repository: https://github.com/opencharly/marketplace
+    license: MIT
+    family:
+      core:
+        plugin: charly-core
+        description: Bring boxes to life.
+      build:
+        plugin: charly-core
+        description: Build boxes.
