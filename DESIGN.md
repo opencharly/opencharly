@@ -1375,7 +1375,7 @@ opencharly:
         description: The skill corpus published to the agent harnesses.
         caption: OpenCharly
         imprint: opencharly-marketplace
-        keeper: opencharly
+        keeper: aitrawog
         codebase: opencharly/marketplace
         homepage: https://github.com/opencharly/charly
         license: MIT

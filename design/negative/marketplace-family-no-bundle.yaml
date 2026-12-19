@@ -5,7 +5,7 @@ opencharly:
     description: The skill corpus.
     caption: OpenCharly
     imprint: opencharly-marketplace
-    keeper: opencharly
+    keeper: aitrawog
     codebase: opencharly/marketplace
     license: MIT
     family:
