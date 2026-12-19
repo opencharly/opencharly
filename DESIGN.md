@@ -307,21 +307,21 @@ Every method, the role that serves it, its input and output, and whether it stre
 
 Registry keys are `<role>:<word>`. A schema is never a method: it is read from the CUE module. The table
 is the one interface: core calls a plugin, a plugin calls core and a plugin calls another plugin
-with a `#Request` and a `#Reply` (a plugin's request for a kind method the caller-request table names is a `#CallerRequest`, D-ROLE-7), and a new method is one new row. A deployment's `driver`
+with a `#Request` and a `#Reply` (a plugin starts a kind or driver method of a node with a `#CallerRequest`, D-ROLE-7), and a new method is one new row. A deployment's `driver`
 methods go to the driver its subsystem selects until a driver has realized it, and every later one to
 the driver that realized it until it is `absent` (D-DRV-1), and core answers a `get` of a secret by
 calling the selected secret driver's `read`, or for a `use:` entry with `src` by reading that host file
-(D-SEC-1), and a `put` of a secret by calling the selected secret driver's `write`.
+(D-SEC-1), and a `put` of a secret by calling the selected secret driver's `write`, and a `get` of a deployment's `grant` as D-VAL-31 states.
 
 | ID | Requirement | Owner |
 |---|---|---|
 | D-ROLE-1 | The role table, the method table and the caller-request table (`_callerRequest` in `DESIGN.cue`) are the whole plugin contract. An optional method is one the plugin leaves out of `describe` for a key; core never calls it, and an authored use that needs it is a validation error. There are no capability flags. | core |
-| D-ROLE-2 | Every method has one input and one output definition in the method table, and a kind method the caller-request table (`_callerRequest` in `DESIGN.cue`) names also has one request definition, the one a plugin sends to start it (D-ROLE-7); word payloads inside them are defined by the owning module. A request carries exactly one method key; there is no string operation selector and no multiplexed method. | core |
-| D-ROLE-3 | A verb is something an author writes in a step. A plugin reaches core and every other plugin only by sending core a request for one key and one method of the method table: a `#Request`, or, for a kind method the caller-request table names, a `#CallerRequest` holding the method's request definition (D-ROLE-7). Core answers a `host` row, runs a plugin's request for a kind or driver method of a node in the call's project through its stage sequencer (D-ROLE-7) and relays every other request D-ROLE-7 permits to the key's owner. | core |
+| D-ROLE-2 | Every method has one input and one output definition in the method table, and every kind or driver method a plugin may start also has one request definition, its row of the caller-request table (`_callerRequest` in `DESIGN.cue`), the one a plugin sends to start it (D-ROLE-7); word payloads inside them are defined by the owning module. A request carries exactly one method key; there is no string operation selector and no multiplexed method. | core |
+| D-ROLE-3 | A verb is something an author writes in a step. A plugin reaches core and every other plugin only by sending core a request for one key and one method of the method table: a `#CallerRequest` holding the request definition of a kind or driver method of a node (D-ROLE-7), or a `#Request` holding the input of any other method. Core answers a `host` row, runs a plugin's request for a kind or driver method of a node in the call's project through its stage sequencer (D-ROLE-7) and relays every other request D-ROLE-7 permits to the key's owner. | core |
 | D-ROLE-4 | A registry key has exactly one owner within a resolution scope — the project's, or one plugin's own (D-PLUG-8); a duplicate is a load error naming both. | core |
 | D-ROLE-5 | A verb performs exactly one observation per `check` call, including the comparisons inside its own input (applied with the sdk matchers). Core applies the step's modifiers (D-VERB-3) and its step-level `stdout`, `stderr` and `exit_status` matchers, once, for every verb. | core |
 | D-ROLE-6 | A registry key is `<role>:<word>` whose role is a row of `_role`. | core |
-| D-ROLE-7 | Core permits a request a plugin sends by its key's role: a `host` row as §4.6 states; an `api` key when the caller's plugin candy lists the api under `need:` or `use:` (D-CAP-5); a `kind` or `driver` method of a node in the call's project, which core's stage sequencer runs — it builds the node input, keeps the stage order and the deployment lock (§14.3, D-DEP-4) and calls the kind's owner, or for a `driver` method the owner of the driver that realizes or realized the node (D-DRV-1). A plugin sends a `driver` method's request as a `#Request` naming the node and holding the method's input, and core's stage sequencer runs it as it runs a kind method and sends it to the owner of the driver that realizes or realized the node. A plugin sends a kind method's request as a `#Request` holding the method's input, except for a method the caller-request table names (`_callerRequest` in `DESIGN.cue`, which names `build`): the plugin starts that method with a `#CallerRequest`, the `#Request` envelope (§4.5) whose one method key holds the method's request shape (for `build`, `#BuildRequest`: the node and the form), distinct from the `#Request` core sends the owner, which holds the method's input; a `#Request` for such a method is answered `denied`. Core validates a `#CallerRequest` on receipt (D-PROTO-6): a field the shape does not name — a field core derives (`start`, `ir`), any other, or a nested one — is answered `invalid` naming it, before admission; the identity must be a node of the project the call header names, else `denied`. The kind's owner receives only the complete input core derived and validated, from core's stage sequencer, and answers `invalid` to an incomplete one. Every other request is answered `denied`. | core |
+| D-ROLE-7 | Core permits a request a plugin sends by its key's role: a `host` row as §4.6 states; an `api` key when the caller's plugin candy lists the api under `need:` or `use:` (D-CAP-5); and, under the key of a node's kind (`kind:pod`), a kind or driver method of a node in the call's project that the caller-request table (`_callerRequest` in `DESIGN.cue`) names. A plugin starts such a method with a `#CallerRequest`: the `#Request` envelope (§4.5) whose one method key holds the method's request shape from that table — the node and only the caller's own arguments (`form` for `build`, `to` for `transition`, `follow` for `log`, `capture` for `capture`, the capture it returns to for `restore`) — distinct from the `#Request` core sends the owner, which holds the method's input. Core's stage sequencer builds that input — the node's body and references, the start artifact, the IR, the artifact, the parent venue and the selected driver — keeps the stage order and the deployment lock (§14.3, D-DEP-4), and calls the owner: for a kind method the kind's owner, and for a `driver` method the owner of the driver D-DRV-1 routes it to, the word of the node's kind naming its subsystem (`_kindSubsystem` in `DESIGN.cue`), so a request never names a driver. Core validates a `#CallerRequest` on receipt (D-PROTO-6): a field the shape does not name — a field core derives, any other, or a nested one — is answered `invalid` naming it, before core checks the request's permission; the identity must be a node of the project the call header names, and the call header's key that node's kind, else `denied`. The owner receives only the complete input core derived and validated, from core's stage sequencer, and answers `invalid` to an incomplete one. A `#Request` for a method the caller-request table names, whatever its fields, a request whose call header names a `driver:` key, and a `#Request` for the `grant`, `admit`, `activate`, `read` or `write` method (in a `#CallerRequest` such a key names no row of the caller-request table, and the request is answered `invalid` as for any field the shape does not name) — which core alone calls: the first three in the order of §14.3, the last two for a secret's `get` and `put` (§4.2) — are answered `denied`, as is every other request. | core |
 
 ### 4.3 Process model and transport
 
@@ -355,8 +355,8 @@ to a release it does not support fails at its first message (D-PLUG-9).
 ### 4.5 Calls
 
 Every call is a `#Request`: a call header (call id, registry key, project digest, remaining
-deadline, cancellation grace) and exactly one method key holding that method's input; a plugin's request for a kind method the
-caller-request table names holds the method's request shape under that key instead and is a `#CallerRequest` (D-ROLE-7). Every
+deadline, cancellation grace) and exactly one method key holding that method's input; a plugin's request to start a kind or
+driver method of a node holds the method's request shape under that key instead and is a `#CallerRequest` (D-ROLE-7). Every
 answer is a `#Reply`: the method's output under its method key, or an `#Error`.
 
 | ID | Requirement | Owner |
@@ -390,8 +390,8 @@ is closed: adding a method amends this document.
 | Method | Gives | Permitted when |
 |---|---|---|
 | `exec` | runs a command in a deployment's venue, through the sdk executor for its `#VenueOutput` (following `via` for a nested venue); streams I/O and returns the exit status | the call being served operates on that deployment or a node inside it, or the step runs `on: {host: {}}` (the host venue) |
-| `get` | one entry by its key (`#StoreKey`), returned keyed by its store (`#StoreValue`): `content` by digest from the content-addressed store (D-STORE-3); `state`, a record of a deployment (D-DEP-5) in the shape the calling plugin's module defines; `secret`, a secret's value; `record`, a record of the calling plugin's own (D-PROTO-14); `config`, the caller's section of the local document (D-STORE-2) | `content`: always. `state`: the caller's plugin owns that deployment's kind or the driver that realizes or realized it, under the lock core holds (D-DEP-4). `secret`: the secret is bound to the deployment the call operates on (D-CAP-4), the caller's plugin candy lists it (D-CAP-10), or the caller created it. `record` and `config`: always |
-| `put` | writes a value named by its store (`#PutInput`) and returns its digest: `content`, a content-addressed entry (immutable, no key); `state` at its key, a deployment's record; `secret` at its key, a secret the caller generates for a deployment it owns (an ssh key for its venue), through the selected secret driver (D-SEC-1); `record` at its name, a record of the caller's own. `config` is read only | `content`: always. `state` and `secret`: the caller's plugin owns that deployment's kind or the driver that realizes or realized it. `record`: always |
+| `get` | one entry by its key (`#StoreKey`), returned keyed by its store (`#StoreValue`): `content` by digest from the content-addressed store (D-STORE-3); `state`, a record of a deployment (D-DEP-5) in the shape the calling plugin's module defines; `secret`, a secret's value; `record`, a record of the calling plugin's own (D-PROTO-14); `config`, the caller's section of the local document (D-STORE-2); `grant`, a deployment's host needs and uses against its driver (D-HW-2, D-HW-3) | `content`: always. `state`: the caller's plugin owns that deployment's kind or the driver that realizes or realized it, under the lock core holds (D-DEP-4). `secret`: the secret is bound to the deployment the call operates on (D-CAP-4), the caller's plugin candy lists it (D-CAP-10), or the caller created it. `grant`: a deployment in the call's project, and a box, a candy or any other node is answered `denied`. `record` and `config`: always |
+| `put` | writes a value named by its store (`#PutInput`) and returns its digest: `content`, a content-addressed entry (immutable, no key); `state` at its key, a deployment's record; `secret` at its key, a secret the caller generates for a deployment it owns (an ssh key for its venue), through the selected secret driver (D-SEC-1); `record` at its name, a record of the caller's own. `config` and `grant` are read only | `content`: always. `state` and `secret`: the caller's plugin owns that deployment's kind or the driver that realizes or realized it. `record`: always |
 | `project` | the resolved value of a node (§12.3) | the node is in the call's project |
 | `report` | events, progress, diagnostics | always |
 | `commit` | commits a deployment's state atomically — the transaction a `put` cannot be | the caller's plugin owns that deployment's kind or the driver that realizes or realized it |
@@ -412,6 +412,7 @@ writes it. `#StoreKey`, `#StoreValue` and `#PutInput` are derived from its rows.
 | `secret` | the secret's name | bytes | yes |
 | `record` | a name within the calling plugin (D-PROTO-14) | the record the calling plugin's module defines | yes |
 | `config` | none (`{}`) | the caller's own section of the local document (S10, D-STORE-2) | no: read only |
+| `grant` | `#GrantKey`: a deployment | `#GrantReport`: each item granted, each use left unbound and each need unmet, every one with the node that wrote it | no: read only |
 
 | ID | Requirement | Owner |
 |---|---|---|
@@ -428,7 +429,7 @@ calls.
 
 ## 5. How plugins interact
 
-A plugin talks only to **core**, with the one request of the method table in both directions: a `#Request` holding the method's input, or, for a kind method the caller-request table names, a `#CallerRequest` holding the method's request shape (D-ROLE-7).
+A plugin talks only to **core**, with the one request of the method table in both directions: a `#Request` holding the method's input, or, to start a kind or driver method of a node, a `#CallerRequest` holding the method's request shape (D-ROLE-7).
 Everything else — another plugin, a deployment's venue, a secret, a stored artifact — is reached
 through core. Each channel below carries one kind of traffic:
 
@@ -712,12 +713,17 @@ The type decides, never the author:
 | `env`, `secret`, `endpoint`, `network`, `harness` | at realize | delivered by the type owner's `bind` |
 | host capabilities | at grant | the deployment's driver's `grant` (§9.1) |
 
+A binding ends when core moves its deployment to `absent`, and when a later realization binds the need
+or use to another provide or to none. Core calls the type owner's `unbind` with the binding it recorded in
+state (D-CAP-4): for the move to `absent` before it calls the driver's `transition`, and for a new binding
+once that realization's `admit` has passed, before its `realize`.
+
 | ID | Requirement | Owner |
 |---|---|---|
 | D-CAP-1 | A capability's strength is the key it is written under: a `need:` must be bound and fails the load when it is not; a `use:` is bound when a provide exists and takes its `default:`, or goes without, otherwise. No entry carries a strength of its own, and a `need:` entry carries no `default:`. | core |
 | D-CAP-2 | Each capability type is one row of the capability table and has exactly one owner (§3.1): the plugin of its word (D-LAW-10), which defines it and binds it through its `type` role; a host capability is provided by the deployment's driver's `grant`, and an `endpoint` also by publishing; the role words are core's (D-CORE-2) and provided by its registry. | core |
 | D-CAP-3 | One solver binds every need and use, by the visibility of §8.2 and at the time of §8.3. Two visible provides of one capability are an error naming both. An unbound need is an error naming what was searched; an unbound use is recorded, with its node, in the deployment's state. | core |
-| D-CAP-4 | Bindings are state, delivered by the type's `bind`; they never appear in an authored file. | core |
+| D-CAP-4 | Bindings are state, delivered by the type's `bind` and ended by its `unbind` (§8.3); they never appear in an authored file. | core |
 | D-CAP-5 | A plugin calls another plugin's api only when its candy lists that api under `need:` or `use:` (D-API-2). | core |
 | D-CAP-6 | The needs and uses of a deployment are the union of those of the deployment, its box and all their candies, and the host needs its inner nodes derive (D-NEST-7). Where one of them needs what another uses, the deployment needs it. | core |
 | D-CAP-7 | A capability says what a node is given, never where it runs: no capability type names a kind of deployment or a nesting of one. A deployment inside another is expressed by tree position alone (D-NEST-1), and the host capabilities it requires of its parent are derived from it (D-NEST-7). | core |
@@ -851,8 +857,8 @@ second concept.
 | ID | Requirement | Owner |
 |---|---|---|
 | D-HW-1 | Nothing is granted without a need or use; detection only answers whether the host can grant one. | core |
-| D-HW-2 | The grant of a deployment covers the host capabilities it needs and uses (D-CAP-6); `charly box inspect` and `charly status` show each granted item, each unbound use, and the node that named it. | core |
-| D-HW-3 | A host need the host cannot grant fails before anything is realized (D-CAP-3); `charly doctor <node>` reports every host need and use against the host. | core |
+| D-HW-2 | The grant of a deployment covers the host capabilities it needs and uses (D-CAP-6); `charly status` shows a deployment's granted items, unbound uses and the node that named each, as the `grant` store reports them (§4.6), and `charly box inspect` shows a box's needs and uses from its resolved value (§12.3), which a plugin reads through `project`. | core |
+| D-HW-3 | A host need the host cannot grant fails before anything is realized (D-CAP-3). `charly doctor <node>` reports every host need and use of the node: of a deployment against the host, as the `grant` store reports them (§4.6, D-VAL-31), so a plugin command asks the host's grantability through `get` and never calls the `grant` method itself (D-ROLE-7); of a box or a candy, the needs and uses of its resolved value (§12.3), which a plugin reads through `project`, as `charly box inspect` does. | core |
 | D-HW-4 | A lease names the concrete host resource the solver chose — one listed in the local document's `resource:`, written as the need it satisfies with that need's attributes as its capacity (`{memory: ram, size: 64Gi}`) — and only it is granted; a `preemptible` holder yields to a non-preemptible request and is started again as its `resume` says (D-HW-13). Core serves the lease records through the host `lease` method (§4.6); `charly preempt` only formats what core answered. | core |
 | D-HW-5 | No candy, box or deployment carries raw runtime settings (capability lists, security options, device paths, libvirt XML); a grant that no host capability type expresses is added as a new type by its plugin. **One exception, and it is S10's.** A `pod` or `vm` body may carry `config:` — the one open field, whose fields the OWNING driver's plugin defines and this document never types — holding only what the vehicle's own shape needs and no grant expresses (a domain definition, a machine type, a firmware; a KubeVirt guest's instancetype and preference are its `placement`'s, never `config:`'s). A `config:` never names a driver (D-DRV-2), never restates a grant or a size (D-HW-4), and never carries a capability list, a security option or a device path, which stay needs and capability types. Two consequences are deliberate, not oversights: because D-DRV-2 keeps the driver out of the document, `config:` is validated against the schema the BOUND driver's plugin defines before anything is realized and fails naming that driver when its plugin defines none — so this check happens at preflight rather than at authoring time as D-IR-6 otherwise requires; and a document that carries `config:` is portable only across drivers whose plugins define a config schema, which narrows D-DRV-2's "a box runs unchanged under every driver of its kind" to payload-free documents. | core |
 | D-HW-6 | A driver grants a versioned host capability only after a **preflight** of the version it needs: its own (a kernel for `isolation`, a driver's API for `driver_api`) or the server's (a cluster's API version). The rule is stated on the capability, so every driver follows it. | core |
@@ -1096,6 +1102,8 @@ owner's tests.
 | D-VAL-27 | A skill's file exists: for every `skill:` node, an agent definition included, whose `owner:` candy a stack composes, the file at its `location` exists at the repository root of that candy, its frontmatter carries the skill's moniker as `name`, a `#Name`, no two skills a stack composes share a moniker, nor two of its agent definitions, and every file under the `references/` directory beside it is a `<stem>.md` file; the error names the node and its owner, and for a shared moniker both nodes and their owners. | skill | — |
 | D-VAL-28 | Each family of a marketplace installs as its own `bundle`; the error names the families that share one. | marketplace | `rules.cue` |
 | D-VAL-29 | Within one `family` of a marketplace's corpus, each skill has its own moniker among the family's skills, and each agent definition among its agent definitions; the error names both nodes. | marketplace | — |
+| D-VAL-30 | Core refuses a plugin's request that D-ROLE-7 or the permission of a row of §4.6 does not permit, with the answer they give (`invalid` or `denied`), before anything runs. | core | — |
+| D-VAL-31 | A `get` of the `grant` store is answered for a realized deployment from the items its driver granted (D-DEP-5), and for a deployment that is not realized — never realized, or `absent` — with the report of the preflight `grant` of the driver D-DRV-1 selects, which has no effect and takes no lease (D-HW-1). Of the needs and uses of the deployment (D-CAP-6), each that the driver's answer holds no item for is an `unbound` entry when it is a use and an `unmet` entry when it is a need. A deployment whose subsystem lists no `grant` method (a volume, §4.2) is answered with an empty report: nothing is granted to it. | core | — |
 
 The other requirements that need the whole load are stated where their concept lives and checked
 by core: a name defined twice (§11.2 rule 2), an undeclared or unused plugin word (D-PLUG-4,
@@ -1168,7 +1176,10 @@ deployment needs is therefore a property of its driver row, never of its documen
 
 ```
 build(start artifact, IR, form)            → artifact         (kind:candy, `plugin-candy`)
+grant(node, needs and uses)                → granted items    (the deployment's driver)
+admit(node, artifact | IR, parent venue)   → revision         (the deployment's driver)
 realize(node, artifact | IR, parent venue) → running venue    (the deployment's driver)
+activate(node, revision)                   → active revision  (the deployment's driver)
 capture(deployment, scope)                 → artifact         (the deployment's driver)
 restore(deployment, artifact)              → running venue    (the deployment's driver)
 ```
@@ -1181,6 +1192,18 @@ restore(deployment, artifact)              → running venue    (the deployment'
   applied in before anything further is applied, whether that guest is the disposable build
   environment of a disk or a running `vm` deployment an inner `local` node applies the IR to; no
   action asks for it;
+- **grant**, **admit**, **realize** and **activate** are one realization, in that order, for a
+  deployment's first realization and for every later one (`charly update`) alike. `grant` grants the
+  host capabilities its needs and uses ask for (§9.1), and an ungrantable need stops it before any effect
+  (D-HW-3). `admit` validates what the realization would run — the node, its artifact or IR, its parent
+  venue and the selected driver, the one input `admit` and `realize` both receive — without any effect, and
+  returns its **revision**, the digest of that input (D-LAW-7), with diagnostics: an error diagnostic
+  stops the realization before any effect. `realize` then brings that same input to life, and
+  `activate` makes its revision the deployment's active one once its `ready` checks pass (§16.5).
+  `status` reports the active `revision`, and the `admitted` one while it is not yet active; `commit`
+  records the deployment's state at a revision. A driver that leaves `admit` and `activate` out of
+  `describe` (D-ROLE-1) realizes in one step, and core records as its revision the digest of the input
+  it realized. Core's stage sequencer alone calls `grant`, `admit` and `activate` (D-ROLE-7);
 - **realize** brings a deployment to life from an artifact (`pod`, `vm`), or applies the IR live
   through the parent's venue (`local`, and inner `local` nodes of a running
   deployment); a nested deployment receives its parent's venue. A `kubernetes` cluster's
@@ -2123,7 +2146,7 @@ with its kind's `create` fields, or connected through one venue of `#VenueAlt` i
 | D-DEP-2 | A `pod`, `vm` or `kubernetes` deployment takes no `require:`; content comes from the box, or from an inner `local` node applied to the running venue. | spec |
 | D-DEP-3 | `disposable: true` is the only authorization for unattended destroy, rebuild, or apply-and-reverse; inner nodes inherit it and cannot widen it. An `ephemeral` deployment — one that must be removed when its time to live ends — is disposable by that declaration; nothing else implies `disposable`. A check instance is `ephemeral` (D-CHK-2), so it is disposable whatever the deployment it is `from:` declares, and that authorization never reaches the deployment it is `from:`. | core |
 | D-DEP-4 | Core holds a deployment's lock for the whole of every command that mutates it (its argument definition declares `mutates: true`); every method the command calls runs under that one lock, and a second mutator fails immediately naming the holder. | core |
-| D-DEP-5 | Realized state (resolved ports and images, bindings, leases, reverse records, the driver's own records) lives in the state root (§20), written through `put` with a `state` key. | core |
+| D-DEP-5 | Realized state (resolved ports and images, bindings, the items its driver granted, leases, reverse records, the driver's own records) lives in the state root (§20), written through `put` with a `state` key. | core |
 | D-DEP-6 | A deployment is either created where it is written — the default, with its kind's `create` fields — or connected (`connect:`), never both; which a kind admits at top level is its row's `top`, and an inner node is always created. | spec |
 | D-DEP-7 | Publishing and mounting belong to `pod` and `vm`; a `default:` may supply them, never carry a second meaning (§14.5). Sizing and networks are needs of any deployment (§8). | spec |
 | D-DEP-8 | A deployment's checks are deployment checks (§16.5). | check |

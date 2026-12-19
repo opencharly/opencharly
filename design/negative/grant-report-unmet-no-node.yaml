@@ -1,0 +1,4 @@
+# rule: D-HW-3
+# expect: unmet.0.node: field is required but not present
+# def: #GrantReport
+unmet: [{need: "gpu: nvidia"}]
