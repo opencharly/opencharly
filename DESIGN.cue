@@ -133,6 +133,8 @@ _leaseModeWord: [for w, _ in _leaseMode {w}]
 // D-HW-12: how far a lease's claim has progressed, written to the state root before and after every ownership change.
 _leaseProgress: {planned: {}, cleared: {}, held: {}, ending: {}} @vocab(core)
 _leaseProgressWord: [for w, _ in _leaseProgress {w}]
+_leaseOutcome: {success: {}, failure: {}} @vocab(core)
+_leaseOutcomeWord: [for w, _ in _leaseOutcome {w}]
 // D-VOL-3: the backing a volume node is stored on — the engine's own volume, a host directory, or an
 // encrypted store.
 _volumeBacking: {volume: {}, bind: {}, encrypted: {}} @vocab(core)
@@ -1701,7 +1703,7 @@ _hostMethodWord: _roleMethod.host @owner(core)
 // claims the resource at which mode, which process owns the claim, how far it has progressed, and the running
 // holders it means to stop (listed before any is stopped).
 #LeaseProcess: {id!: int, started!: #Text, boot!: #Text} @owner(core)
-#LeaseState:   {claimant!: #Name, resource!: #Name, mode!: or(_leaseModeWord), process!: #LeaseProcess, progress!: or(_leaseProgressWord), holder!: [...#Ref]} @owner(core)
+#LeaseState:   {claimant!: #Name, resource!: #Name, mode!: or(_leaseModeWord), process!: #LeaseProcess, progress!: or(_leaseProgressWord), outcome?: or(_leaseOutcomeWord), holder!: [...#Ref]} @owner(core)
 // D-PLUG-6: the request carries nothing — core derives the project and its resolved registry from
 // the box validate dispatch it serves, and accepts no project, path, plugin or target from the caller. One entry
 // per (repository, release) of the plugin closure: the plugin's word and repository, its release or, under a
