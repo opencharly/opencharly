@@ -125,7 +125,7 @@ HOP's messages and the watcher are `/charly-internals:coordination`.
 | The body's proof is a run that has not happened yet | A future-run promise | Post the real run's URL and output; if it is still running, say so, and post the conclusion before claiming the tier — a promise is not proof |
 | A gate repair's own validator cannot pass | The required caller reads the reusable from `main` | The repo-scoped emergency `CHARLY_VERSION` override (`/charly-internals:repo-setup`, its org gate's "When the gate cannot judge its own repair"); empty means the latest release |
 | You have no write access to the repo | An outside contribution | Fork, push `feat/<slug>` to the fork, open the PR from it; the same rules hold |
-| A hook refuses a command | A deterministic guard | A wrong command: fix it. A withheld permission the plan needs: ask the keeper at once (`AGENTS.md`, question 8). Never reshape it to pass (`/charly-internals:harness`) |
+| A hook refuses a command | A deterministic guard | A wrong command: fix it. A withheld permission the plan needs: ask the keeper at once (`AGENTS.md`, K8). Never reshape it to pass (`/charly-internals:harness`) |
 
 ## References
 
