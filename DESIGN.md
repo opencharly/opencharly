@@ -1331,7 +1331,7 @@ Directives: `repo`, `plugin`, `import`, `discover`.
 
 The documentation kinds, each typed. A documentation node's monikers, source paths and corpus metadata are authored, never derived from a node's key or a fixed path (D-KIND-6):
 - **The node key** is the node's identity in its project, what a reference names (D-KIND-3).
-- **`location`** is the repository-relative path of the node's source file: a skill's `SKILL.md`, with its `references/` files beside it, an agent definition's file when `agent:` is set, or a hook's script. The file's text is never written in the node.
+- **`location`** is the repository-relative path of the node's source file: a skill's `SKILL.md`, with its `references/` files beside it, an agent definition's file when `agent:` is set, or a hook's script. The file's text is never written in the node, and a hook's script is emitted as it stands, with its `mode`: the node never names the script's language, which is the file's own.
 - **A skill's or an agent definition's moniker** is the `name` field of its file's frontmatter. A harness reaches a skill as `/<bundle>:<moniker>`, and an agent definition by its moniker among its bundle's agent definitions, apart from the skills.
 - **The marketplace node** carries what its corpus says about itself, and each family's `bundle`. Its **corpus** is every `skill:` node of the project that holds the marketplace node, the projects it imports included, each in the `family` it names.
 
