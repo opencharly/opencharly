@@ -137,7 +137,7 @@ _endpoints: [
 	},
 ]
 
-// D-VAL-16 (D-PLUG-4): every kind, verb and capability-type word a document writes is owned by a plugin of
+// D-VAL-16 (D-PLUG-4): every kind, verb, capability-type and driver word a document writes is owned by a plugin of
 // its plugin closure: the plugin of that word, `plugin-<word>` with each `_` written `-` (D-PLUG-1). A box is a
 // candy with `from:`, so its word is the candy's.
 _pluginOf: {for w, _ in _writtenWord {
@@ -179,17 +179,20 @@ _declared: {for r, _ in _releaseOf {(r): true}}
 
 // The words a plugin candy of this document serves itself (its manifest, §4.1): a plugin's own
 // repository uses its words without declaring itself.
-_servedHere: {for n, v in _node if v.module != _|_ for f, p in v if f == "provide" for role, ws in p if role == "kind" || role == "verb" || role == "type" for w, _ in ws {(w): true}}
+_servedHere: {for n, v in _node if v.module != _|_ for f, p in v if f == "provide" for role, ws in p if role == "kind" || role == "verb" || role == "type" || role == "driver" for w, _ in ws {(w): true}}
 
 // The words a document writes, each with the first place it is written: top-level nodes (a candy
 // with `from:` is a box), placed inner nodes, inner candies, the verbs of every step and the capability types of every need,
-// use and provide (the role words are core's).
+// use and provide (the role words are core's), and the first-party driver words a local document selects.
 _written: [
 	for n, _ in _node {{word: _refKind[n], at: n}},
 	for x in _inner if x.key != _|_ {{word: x.key, at: x.at}},
 	for c in _candies {{word: "candy", at: c.at}},
 	for n, l in _stepList for i, e in l for k, _ in e.value if _verbSet[k] != _|_ {{word: k, at: "\(n).step.\(i)"}},
 	for h in _holders for f, m in h.value if f == "need" || f == "use" || f == "provide" for t, _ in m if !list.Contains(_roleWord, t) {{word: t, at: "\(h.at).\(f).\(t)"}},
+	// the driver words a local document selects (D-DRV-1); this schema holds the first-party words only, so a
+	// namespaced driver word of a non-first-party plugin (D-PLUG-7) enters only the schema core composes (§10.3)
+	for s, d in *doc.driver | {} {{word: d, at: "driver.\(s)"}},
 ]
 // every body that says what it needs: the candies, and every kind body, top-level or inner
 _holders: [
