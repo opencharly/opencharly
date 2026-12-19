@@ -131,7 +131,7 @@ _captureWord: [for w, _ in _capture {w}]
 _leaseMode: {shared: {}, exclusive: {}} @vocab(core)
 _leaseModeWord: [for w, _ in _leaseMode {w}]
 // D-HW-12: how far a lease's claim has progressed, written to the state root before and after every ownership change.
-_leaseProgress: {planned: {}, cleared: {}, held: {}, releasing: {}} @vocab(core)
+_leaseProgress: {planned: {}, cleared: {}, held: {}, ending: {}} @vocab(core)
 _leaseProgressWord: [for w, _ in _leaseProgress {w}]
 // D-VOL-3: the backing a volume node is stored on — the engine's own volume, a host directory, or an
 // encrypted store.
