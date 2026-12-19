@@ -51,8 +51,10 @@ nothing has proven — a composition at its latest versions, a new mechanism, "t
     unmodified tree and passes with the fix, or a live bed run at the exact boundary. The class's
     `SPIKE`, posted on the issue, names the class and pastes the proof that it applies: the diff
     that is only prose, the reverted commit, or the test's two runs or the bed run; for a single
-    obvious candidate it also says why no other candidate exists. Every other change spikes
-    every plausible candidate.
+    obvious candidate it also says why no other candidate exists. Like every supporting `SPIKE`,
+    it labels its candidate, ends with the `**Winner:**` line naming that label, and pastes each
+    run with its exit code, because the PR map's winning candidate is checked against it. Every
+    other change spikes every plausible candidate.
 
 ## The procedure
 
