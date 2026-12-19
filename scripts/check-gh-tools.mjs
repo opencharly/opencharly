@@ -1529,7 +1529,7 @@ try {
   expect(/^OWNED  acme\/widget#56  owed/m.test(r.out) && /^DUE  ASK +acme\/widget#56/m.test(r.out), "a MERGED pull request with another agent's ASK to the session is watched and due");
   expect(searches.some((q) => /^org:opencharly is:closed "slug-x" in:body,comments updated:>=\d{4}-\d{2}-\d{2} sort:updated-desc$/.test(q)), "due reads the closed threads that name this session, changed in the last CLOSED_DAYS days");
   // The push hook's read: `due --owed` judges the same threads over REST alone — what is owed and
-  // nothing else — so a spent GraphQL quota cannot hide an unanswered message (opencharly/opencharly#2233).
+  // nothing else — so a spent GraphQL quota cannot hide an unanswered message.
   {
     const before = graphqlRequests;
     const ro = await cli(["due", "--owed", ...meArgs]);
