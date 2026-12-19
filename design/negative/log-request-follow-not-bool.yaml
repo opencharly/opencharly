@@ -1,0 +1,5 @@
+# rule: D-ROLE-7
+# expect: follow: conflicting values
+# def: #LogRequest
+identity: pod.web
+follow: yes-please

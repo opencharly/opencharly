@@ -1,0 +1,5 @@
+# rule: D-ROLE-7
+# expect: migrate.body: field not allowed
+# def: #CallerRequest
+header: {call_id: "0123456789abcdef0123456789abcdef", key: "kind:pod", project: "sha256:0000000000000000000000000000000000000000000000000000000000000000", deadline: "60s"}
+migrate: {identity: pod.web, body: {}}
