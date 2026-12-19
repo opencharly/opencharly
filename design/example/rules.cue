@@ -190,8 +190,9 @@ _written: [
 	for c in _candies {{word: "candy", at: c.at}},
 	for n, l in _stepList for i, e in l for k, _ in e.value if _verbSet[k] != _|_ {{word: k, at: "\(n).step.\(i)"}},
 	for h in _holders for f, m in h.value if f == "need" || f == "use" || f == "provide" for t, _ in m if !list.Contains(_roleWord, t) {{word: t, at: "\(h.at).\(f).\(t)"}},
-	// the first-party driver words a local document selects (D-DRV-1); a namespaced one is D-VAL-10's
-	for s, d in *doc.driver | {} if !strings.Contains(d, ".") {{word: d, at: "driver.\(s)"}},
+	// the driver words a local document selects (D-DRV-1); this schema holds the first-party words only, so a
+	// namespaced driver word of a non-first-party plugin (D-PLUG-7) enters only the schema core composes (§10.3)
+	for s, d in *doc.driver | {} {{word: d, at: "driver.\(s)"}},
 ]
 // every body that says what it needs: the candies, and every kind body, top-level or inner
 _holders: [
