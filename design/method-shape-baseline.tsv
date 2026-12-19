@@ -52,3 +52,6 @@ method:write	spec#778
 #ClosureOutput	spec#773
 method:closure	spec#773
 method:step	spec#779
+method:lease	spec#777
+#LeaseInput	spec#777
+#LeaseOutput	spec#777
