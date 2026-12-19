@@ -140,6 +140,7 @@ table, nor in any schema, code or CLI word, in the singular or the plural. A reg
 | **access** | one kind of interaction a venue serves: `exec`, `copy`, `log`, `console`, `display`, `forward`, `power` (§17.7) | — |
 | **driver** | a row of the driver table: the engine, hypervisor, cluster tool, agent runtime or secret backend that drives one pluggable subsystem, or a deployment kind that is its own driver (`local`, `volume`), served by the plugin of its word and chosen by the local document (§17.6) | — |
 | **isolation** | the boundary a deployment runs behind, beyond the kind's own: `microvm`, a guest kernel of its own (§9.1) | — |
+| **outbound** | what a deployment reaches beyond loopback and the networks bound to it: `internet`, every address its host reaches (§9.1, D-HW-15) | — |
 | **restore** | returning a deployment to a capture it took (§17.3) | revert, rollback |
 | **workload** | a `pod`, `vm` or `agent` inside a `kubernetes` node | — |
 | **inner node** | a node written inside another node's body | child |
@@ -299,10 +300,9 @@ Every method, the role that serves it, its input and output, and whether it stre
 | `api` | an api name | `call` (the api's messages are a tag table in the owning module, tagged by the api's own method keys) |
 | `host` | core, under the one key `host:core` | `exec`, `get`, `put`, `project`, `report`, `commit`, `audit`, `closure`, `step` (§4.6) |
 
-Registry keys are `<role>:<word>[:<parent>]`; `<parent>` appears only for a command nested under
-another plugin's subcommand. A schema is never a method: it is read from the CUE module. The table
+Registry keys are `<role>:<word>`. A schema is never a method: it is read from the CUE module. The table
 is the one interface: core calls a plugin, a plugin calls core and a plugin calls another plugin
-with the same `#Request` and `#Reply`, and a new method is one new row. A deployment's `driver`
+with a `#Request` and a `#Reply` (a plugin's request for a kind method the caller-request table names is a `#CallerRequest`, D-ROLE-7), and a new method is one new row. A deployment's `driver`
 methods go to the driver its subsystem selects until a driver has realized it, and every later one to
 the driver that realized it until it is `absent` (D-DRV-1), and core answers a `get` of a secret by
 calling the selected secret driver's `read`, or for a `use:` entry with `src` by reading that host file
@@ -310,19 +310,19 @@ calling the selected secret driver's `read`, or for a `use:` entry with `src` by
 
 | ID | Requirement | Owner |
 |---|---|---|
-| D-ROLE-1 | The role table and the method table are the whole plugin contract. An optional method is one the plugin leaves out of `describe` for a key; core never calls it, and an authored use that needs it is a validation error. There are no capability flags. | core |
-| D-ROLE-2 | Every method has one input and one output definition in the method table; word payloads inside them are defined by the owning module. A request carries exactly one method key; there is no string operation selector and no multiplexed method. | core |
-| D-ROLE-3 | A verb is something an author writes in a step. A plugin reaches core and every other plugin only by sending core a `#Request` for one key and one method of the method table: core answers a `host` row and relays every other request to the key's owner. | core |
+| D-ROLE-1 | The role table, the method table and the caller-request table (`_callerRequest` in `DESIGN.cue`) are the whole plugin contract. An optional method is one the plugin leaves out of `describe` for a key; core never calls it, and an authored use that needs it is a validation error. There are no capability flags. | core |
+| D-ROLE-2 | Every method has one input and one output definition in the method table, and a kind method the caller-request table (`_callerRequest` in `DESIGN.cue`) names also has one request definition, the one a plugin sends to start it (D-ROLE-7); word payloads inside them are defined by the owning module. A request carries exactly one method key; there is no string operation selector and no multiplexed method. | core |
+| D-ROLE-3 | A verb is something an author writes in a step. A plugin reaches core and every other plugin only by sending core a request for one key and one method of the method table: a `#Request`, or, for a kind method the caller-request table names, a `#CallerRequest` holding the method's request definition (D-ROLE-7). Core answers a `host` row, runs a plugin's request for a kind method of a node in the call's project through its stage sequencer (D-ROLE-7) and relays every other request to the key's owner. | core |
 | D-ROLE-4 | A registry key has exactly one owner within a resolution scope — the project's, or one plugin's own (D-PLUG-8); a duplicate is a load error naming both. | core |
 | D-ROLE-5 | A verb performs exactly one observation per `check` call, including the comparisons inside its own input (applied with the sdk matchers). Core applies the step's modifiers (D-VERB-3) and its step-level `stdout`, `stderr` and `exit_status` matchers, once, for every verb. | core |
-| D-ROLE-6 | A registry key is `<role>:<word>[:<parent>]` whose role is a row of `_role`. | core |
-| D-ROLE-7 | Core permits a request a plugin sends by its key's role: a `host` row as §4.6 states; an `api` key when the caller's plugin candy lists the api under `need:` or `use:` (D-CAP-5); a `kind` or `driver` method of a node in the call's project, which core's stage sequencer runs — it builds the node input, keeps the stage order and the deployment lock (§14.3, D-DEP-4) and calls the kind's owner, or for a `driver` method the owner of the driver that realizes or realized the node (D-DRV-1). Every other request is answered `denied`. | core |
+| D-ROLE-6 | A registry key is `<role>:<word>` whose role is a row of `_role`. | core |
+| D-ROLE-7 | Core permits a request a plugin sends by its key's role: a `host` row as §4.6 states; an `api` key when the caller's plugin candy lists the api under `need:` or `use:` (D-CAP-5); a `kind` or `driver` method of a node in the call's project, which core's stage sequencer runs — it builds the node input, keeps the stage order and the deployment lock (§14.3, D-DEP-4) and calls the kind's owner, or for a `driver` method the owner of the driver that realizes or realized the node (D-DRV-1). A plugin sends a kind method's request as a `#Request` holding the method's input, except for a method the caller-request table names (`_callerRequest` in `DESIGN.cue`, which names `build`): the plugin starts that method with a `#CallerRequest`, the `#Request` envelope (§4.5) whose one method key holds the method's request shape (for `build`, `#BuildRequest`: the node and the form), distinct from the `#Request` core sends the owner, which holds the method's input; a `#Request` for such a method is answered `denied`. Core validates a `#CallerRequest` on receipt (D-PROTO-6): a field the shape does not name — a field core derives (`start`, `ir`), any other, or a nested one — is answered `invalid` naming it, before admission; the identity must be a node of the project the call header names, else `denied`. The kind's owner receives only the complete input core derived and validated, from core's stage sequencer, and answers `invalid` to an incomplete one. Every other request is answered `denied`. | core |
 
 ### 4.3 Process model and transport
 
 | ID | Requirement | Owner |
 |---|---|---|
-| D-PROTO-1 | One transport: gRPC with one generated service, one RPC per row of the method table plus `describe` and `shutdown`. Core and every plugin serve it: a plugin answers the rows of the roles it provides, and core answers the `host` rows and relays every other request to its key's owner (D-ROLE-3). Messages are the generated types of `spec/protocol`; word payloads travel as JSON. | core |
+| D-PROTO-1 | One transport: gRPC with one generated service, one RPC per row of the method table plus `describe` and `shutdown`. Core and every plugin serve it: a plugin answers the rows of the roles it provides, and core answers the `host` rows, runs a plugin's request to start a kind method through its stage sequencer (D-ROLE-7) and relays every other request to its key's owner (D-ROLE-3). Messages are the generated types of `spec/protocol`; word payloads travel as JSON. | core |
 | D-PROTO-2 | An out-of-process plugin is started by core as `<binary> serve` with an **empty environment** plus only these variables: `CHARLY_PLUGIN_SOCKET` (where the plugin serves the method-table service) and `CHARLY_HOST_SOCKET` (where core serves it for this plugin only). Both are Unix sockets in the runtime root, mode `0600`. Nothing else is inherited: not the working directory, not credentials, not the terminal. | core |
 | D-PROTO-3 | A plugin compiled into the binary is called, validated and permitted exactly as a fetched one is (D-CORE-4). | core |
 | D-PROTO-4 | A plugin process is started on the first call to one of its keys within an invocation, serves concurrent calls, and is stopped with `shutdown` when the invocation ends. It keeps no state of its own between calls: persistent records and content go through `put`. If it exits during a call, that call fails with `unavailable` naming the plugin; core does not restart it within the invocation. | core |
@@ -351,7 +351,8 @@ to a release it does not support fails at its first message (D-PLUG-9).
 ### 4.5 Calls
 
 Every call is a `#Request`: a call header (call id, registry key, project digest, remaining
-deadline, cancellation grace) and exactly one method key holding that method's input. Every
+deadline, cancellation grace) and exactly one method key holding that method's input; a plugin's request for a kind method the
+caller-request table names holds the method's request shape under that key instead and is a `#CallerRequest` (D-ROLE-7). Every
 answer is a `#Reply`: the method's output under its method key, or an `#Error`.
 
 | ID | Requirement | Owner |
@@ -422,13 +423,13 @@ calls.
 
 ## 5. How plugins interact
 
-A plugin talks only to **core**, with the one request of the method table in both directions.
+A plugin talks only to **core**, with the one request of the method table in both directions: a `#Request` holding the method's input, or, for a kind method the caller-request table names, a `#CallerRequest` holding the method's request shape (D-ROLE-7).
 Everything else — another plugin, a deployment's venue, a secret, a stored artifact — is reached
 through core. Each channel below carries one kind of traffic:
 
 | Channel | Direction | Carries | Declared by |
 |---|---|---|---|
-| request | core → plugin, plugin → core (→ plugin) | one method of the method table for one key (§4.5): core calls in stage order (D-PROTO-11), answers a `host` row itself and relays every other request to the key's owner | the callee's manifest; a plugin's request is permitted by D-ROLE-7 |
+| request | core → plugin, plugin → core (→ plugin) | one method of the method table for one key (§4.5): core calls in stage order (D-PROTO-11), answers a `host` row itself, runs a plugin's request to start a kind method through its stage sequencer (D-ROLE-7) and relays every other request to the key's owner | the callee's manifest; a plugin's request is permitted by D-ROLE-7 |
 | binding | core → plugin | a need or use paired with its provide, delivered by `bind` to the owner of the capability type (§8) | the type owner's manifest; the nodes' `provide:`, `need:` and `use:` |
 
 A verb is not a channel: a verb is a word an author writes in a step, and only core calls it
@@ -659,6 +660,7 @@ deployment provides it, and the agent runs without it otherwise.
 | `storage` | `root`, each `{size}`; leasable | the deployment's driver's grant (§9) |
 | `isolation` | `microvm`, `userns` | the deployment's driver's grant (§9) |
 | `privilege` | `rootful` | the deployment's driver's grant (§9) |
+| `outbound` | `internet` | the deployment's driver's grant (§9) |
 | `driver_api` | driver words (`_driverWord`) | the deployment's driver's grant (§9) |
 | `kind`, `driver`, `verb`, `subcommand`, `type` | role words | a plugin manifest, through the registry |
 | `api` | api names | a plugin manifest, through the registry (§5) |
@@ -723,7 +725,11 @@ A deployment runs **rootless** unless its stack needs `privilege: rootful`: a `p
 rootless mode as the box's user, a `vm` under the user's own hypervisor session, a `local` as the
 user it connects as. Nothing is privileged by default, and no runtime setting widens it (D-HW-10).
 
-A deployment gets nothing from its host unless a need or use in its stack asks for it. The need
+A deployment gets nothing from its host unless a need or use in its stack asks for it. A `pod`, a
+`vm` or a `kubernetes` workload therefore reaches no network but loopback and the networks bound to
+its needs and uses (§8.1, §8.3) unless its stack needs or uses `outbound`. A `local` and an `agent`
+run on a host whose network charly does not confine, so their reach is the host's, and their
+`outbound` grant only verifies that the host reaches the internet (D-HW-15). The need
 or use says **what**; the deployment's driver's `grant` decides **how**, as the minimal grant for that
 deployment. A host capability under `need:` that the host cannot grant stops the
 deployment before anything is realized; one under `use:` is granted when the host can, and the
@@ -741,9 +747,19 @@ plugin:
     env:       {repo: opencharly/plugin-env, release: v2026.276.1100}
     gpu:       {repo: opencharly/plugin-gpu, release: v2026.276.1100}
     memory:    {repo: opencharly/plugin-memory, release: v2026.276.1100}
+    outbound:  {repo: opencharly/plugin-outbound, release: v2026.276.1100}
     parameter: {repo: opencharly/plugin-parameter, release: v2026.276.1100}
     privilege: {repo: opencharly/plugin-privilege, release: v2026.276.1100}
     secret:    {repo: opencharly/plugin-secret, release: v2026.276.1100}
+
+package-fetch:
+    description: A tool that downloads packages, so it reaches the internet; without the need, its pod reaches only loopback and the networks bound to it.
+    package: [curl]
+    need:
+        outbound: {internet: {}}
+    step:
+        - check: curl runs
+          command: curl --version
 
 gpu-stream:
     description: Video encoding that runs on the CPU and uses a shared GPU when the host has one.
@@ -821,6 +837,7 @@ second concept.
 | `driver_api: D` | the API socket of driver D mounted | the socket forwarded through ssh | verified reachable | — |
 | `isolation: userns` | a seccomp profile that admits user-namespace sandboxes and the user-namespace capabilities and unmasked `/proc` they mount, nothing wider (never unconfined) | nothing: the guest has its own kernel | verified unprivileged user namespaces | the same profile in the pod security context |
 | `isolation: microvm` | the microVM runtime of the engine: the container gets a guest kernel of its own, and its venue serves no `exec` | nothing: the guest already has its own kernel | — | the microVM RuntimeClass |
+| `outbound: internet` | the engine's network that reaches every address the host reaches | a NAT NIC on the host's network | verified reachable | an egress NetworkPolicy rule that admits every address |
 | `privilege: rootful` | the engine's rootful mode, preflighted against the driver (D-HW-6) | — | verified root access | a privileged security context |
 | `memory: shm` | `/dev/shm` of that size | a guest tmpfs of that size | verified free | a memory-backed `emptyDir` |
 | `memory: ram`, `cpu: core` | the engine's memory and CPU limits, leased from the host's capacity | the guest's memory and vCPUs, leased from the host's capacity | verified free | resource requests and limits |
@@ -839,6 +856,7 @@ second concept.
 | D-HW-9 | A `gpu` need or use that names no vendor (`gpu: {}`) is satisfied by any GPU the local document lists as leasable, at the lease mode its grant's mechanism imposes (D-HW-8); the solver chooses the GPU and the lease names it (D-HW-4). | gpu |
 | D-HW-10 | A deployment is rootless unless a need in its stack is `privilege: rootful`: its driver's grant runs it in the driver's rootless mode — a rootless engine, the user's own hypervisor session, the user a `local` connects as — with the box's workload as the box's user, and no other field, setting or default makes it privileged (D-HW-5). | privilege |
 | D-HW-11 | A `gpu` need may name the device `memory` it needs. The grant leases that capacity on the card at the need's lease mode, and realization waits for it as a declared readiness condition (D-LAW-5); no deployment measures free device memory by script. | gpu |
+| D-HW-15 | A `pod`, a `vm` or a `kubernetes` workload reaches no network but loopback and the networks bound to its needs and uses (§8.1, §8.3) unless its stack needs or uses `outbound`. Its driver grants `outbound` by its mechanism (§9.1) when its row lists the word (D-DRV-3); a driver whose row does not (`bubblewrap`) cannot, so a need is unmet (D-HW-3, D-DRV-2) and a use goes without (D-CAP-1). A `local` reaches what the host it connects to reaches, and an `agent` what the machine it runs on reaches (§17.1); charly confines neither, so their `outbound` grant only verifies that the host reaches the internet: a `local`'s by §9.1's cell, an `agent`'s by its runtime, whose row lists the word. When `charly migrate` moves a document from a release before this rule, the owning kind's `migrate` (D-SCH-5) adds `use: {outbound: {internet: {}}}` to each of its deployments that states no `outbound`, so each keeps the reach it had wherever its driver can grant it; a document written for a release with this rule is never changed. | outbound |
 
 ### 9.2 Leases
 
@@ -937,7 +955,7 @@ and kind state — are defined by its plugin.
 | D-SCH-2 | Schemas are CUE packages in CUE modules: `spec` is one module, every plugin repository is one. A plugin package imports the `spec` packages it uses and never copies a definition. | org |
 | D-SCH-3 | A word's schema lives in the CUE module of the plugin that owns the word (§3.1); core holds none. | org |
 | D-SCH-4 | A definition's doc comments are its documentation; reference docs, CLI help and MCP tool descriptions are generated from them. | org |
-| D-SCH-5 | No schema version stamp exists. Compatibility is CUE unification against the schema of the release a document requests (D-SCH-3, D-SCH-8); a removed field is reported by the loader as not a field of its kind, naming the nearest declared field (§11.2 rule 4), and `charly migrate` rewrites it through the owning kind's `migrate`. | org |
+| D-SCH-5 | No schema version stamp exists. Compatibility is CUE unification against the schema of the release a document requests (D-SCH-3, D-SCH-8); a removed field is reported by the loader as not a field of its kind, naming the nearest declared field (§11.2 rule 4), and `charly migrate` rewrites it through the owning kind's `migrate`. When a rule changes what a document that omits a field means, `migrate` writes the field that keeps the old meaning into a document that requested a release before the rule (D-HW-15). | org |
 | D-SCH-6 | Kind words, directives, and the field names of every body that can hold nodes are disjoint sets. | spec |
 | D-SCH-7 | Every path an author writes is absolute: it starts with `/`, or with a `${NAME}` whose value does. A path and a download URL may name `${NAME}`, which charly substitutes as it does in a step: a `var` of the candy, or a name charly supplies — `HOME`, `USER`, `UID` and `GID` of the venue's user, `ARCH` (`amd64`, `arm64` or `arm`) and `BUILD_ARCH` (as `uname -m` prints it) of its processor. Nothing is read from the environment charly runs in. A mount's guest path (`#GuestPath`) names no variable: it is absolute, or starts with `~/`, the home of the box's user, which its `os` decides (`base_user`), so a candy composed on several operating systems names it once. | spec |
 | D-SCH-8 | A plugin's CUE module is fetched by the digest core recorded for it when it fetched the plugin's release, verified against it, and composed offline (§10.3, D-LOAD-4); a version written in the module's own requirement file never selects it. | core |
@@ -1148,8 +1166,10 @@ restore(deployment, artifact)              → running venue    (the deployment'
   (an isolated filesystem for an image, a VM for a disk) and produces a store entry (M8). For
   the image form, the artifact is an OCI filesystem image. Its consumer requires the artifact's
   form and metadata, not a particular producer. A dependent build reads the store
-  entry, never a public registry. A change to the `os` boot content restarts the disposable build
-  environment of a disk; no action asks for it;
+  entry, never a public registry. A change to the `os` boot content restarts the guest it is
+  applied in before anything further is applied, whether that guest is the disposable build
+  environment of a disk or a running `vm` deployment an inner `local` node applies the IR to; no
+  action asks for it;
 - **realize** brings a deployment to life from an artifact (`pod`, `vm`), or applies the IR live
   through the parent's venue (`local`, and inner `local` nodes of a running
   deployment); a nested deployment receives its parent's venue. A `kubernetes` cluster's
@@ -2526,7 +2546,7 @@ A driver is what drives one pluggable subsystem: the container engine of `pod`, 
 `vm`, the cluster tool of `kubernetes`, the runtime of `agent`, the backend that holds secrets. It is
 chosen by the local document's `driver:` (§20), so the same box runs unchanged on every
 machine. Every driver is one row of the driver table (`_driver`, S11): its subsystem, the forms it consumes, the accesses its venue serves, the captures it
-takes, the lease mode each grant it makes imposes, and its tool. It is served by the plugin of its
+takes, the `outbound` reach it can grant (D-HW-15), the lease mode each grant it makes imposes, and its tool. It is served by the plugin of its
 word (D-LAW-10), which answers the `driver` methods its subsystem lists (§4.2): a deployment
 subsystem's lifecycle, the `secret` subsystem's `read` and `write`. Every deployment kind has the
 subsystem of its word; `local` and `volume` each have one driver of that word, served by the plugin
@@ -2616,7 +2636,7 @@ models:
 |---|---|---|
 | D-DRV-1 | Every subsystem (`_subsystem`) takes its driver from the local document's `driver:` (`#Driver`): one word among that subsystem's rows of the driver table, defaulting to the subsystem row's `default` — one of its own drivers, so a subsystem has exactly one default. A driver is a row served by the plugin of its word (D-LAW-10), never a kind, field or command of its own. Until a driver has realized a deployment, every `driver` method of it — a preflight `grant`, `admit`, `realize`, a `status` or `venue` of a deployment never realized — goes to the driver its subsystem selects: core resolves the keeper's selection before any effects, calls that driver's plugin, and passes the selection — the subsystem and its driver word — as internal `#SelectedDriver` input to `admit` and `realize`. The authored node cannot supply or override it. Every later `driver` method of the deployment, a re-realization by `update` included, goes to the driver that realized it, recorded with its state, through its owned realized venue (D-DEP-5, D-VENUE-2), never to a newly selected one; once the deployment is `absent`, its next realization takes the selection again. | core |
 | D-DRV-2 | No authored document selects a driver: only the local document does (D-DRV-1), and a `driver_api` need names the API a box speaks to, never the driver that runs it. A box runs unchanged under every driver of its kind; a need its driver cannot grant is an unmet need (D-HW-3). | core |
-| D-DRV-3 | A driver row declares what it gives: the form it consumes (§14.2), the accesses the venue of a deployment it creates serves (§17.7, D-VENUE-2), the capture scopes it supports (D-CAPTURE-4), and the lease mode each grant of a host resource imposes (D-HW-8); it grants `isolation` and `privilege` by its mechanism (§9.1, D-HW-7). The driver's plugin serves the methods its subsystem lists, each optional as D-ROLE-1 states, and reads its row; the kind's plugin never branches on a driver. | core |
+| D-DRV-3 | A driver row declares what it gives: the form it consumes (§14.2), the accesses the venue of a deployment it creates serves (§17.7, D-VENUE-2), the capture scopes it supports (D-CAPTURE-4), the `outbound` reach it can grant (D-HW-15), and the lease mode each grant of a host resource imposes (D-HW-8); it grants `isolation` and `privilege` by its mechanism (§9.1, D-HW-7). The driver's plugin serves the methods its subsystem lists, each optional as D-ROLE-1 states, and reads its row; a difference between two drivers is a row value, never a code branch outside the row, and the kind's plugin never branches on a driver. | core |
 
 ### 17.7 Venues
 

@@ -265,6 +265,9 @@ _isolation: {microvm: {}, userns: {}} @vocab(isolation)
 _isolationWord: [for w, _ in _isolation {w}]
 _privilege: {rootful: {}} @vocab(privilege)
 _privilegeWord: [for w, _ in _privilege {w}]
+// D-HW-15: what a deployment reaches beyond loopback and the networks bound to it.
+_outbound: {internet: {}} @vocab(outbound)
+_outboundWord: [for w, _ in _outbound {w}]
 _memory: {ram: {}, shm: {}} @vocab(memory)
 _memoryWord: [for w, _ in _memory {w}]
 _cpu: {core: {}} @vocab(cpu)
@@ -273,29 +276,32 @@ _storage: {root: {}} @vocab(storage)
 _storageWord: [for w, _ in _storage {w}]
 
 // M3: the driver table (D-DRV-1, D-DRV-3). A driver is a row served by the plugin of its word
-// (D-LAW-10): what it consumes, what its venue serves, what it can capture, the lease mode each
-// grant it makes imposes (D-HW-8) and its tool. Its plugin serves the methods its subsystem lists.
+// (D-LAW-10): what it consumes, what its venue serves, what it can capture, the outbound reach it
+// can grant (D-HW-15), the lease mode each grant it makes imposes (D-HW-8) and its tool. Its plugin
+// serves the methods its subsystem lists.
+// A difference between two drivers is a row value, never a code branch outside the row.
 #DriverRow: {
 	subsystem!: or(_subsystemWord)
 	form?:      [...or(_formWord)] & list.UniqueItems()
 	access?:    [...or(_accessWord)] & list.UniqueItems()
 	capture?:   [...or(_captureWord)] & list.UniqueItems()
 	grant?:     {[or(_leasableWord)]: or(_leaseModeWord)}
+	outbound?:  [...or(_outboundWord)] & list.UniqueItems() // D-HW-15: the reach it can grant
 	tool?:      #Text
 } @owner(core)
 _driver: [#Word]: #DriverRow
 _driver: {
-	podman:         {subsystem: "pod", tool: "podman", form: ["image"], access: ["exec", "copy", "log", "console", "forward"], capture: ["filesystem", "process"], grant: {gpu: "shared", device: "shared"}}
-	docker:         {subsystem: "pod", tool: "docker", form: ["image"], access: ["exec", "copy", "log", "console", "forward"], capture: ["filesystem"], grant: {gpu: "shared", device: "shared"}}
-	containerd:     {subsystem: "pod", form: ["image"], access: ["exec", "copy", "log", "console", "forward"], capture: ["filesystem"], grant: {gpu: "shared", device: "shared"}}
+	podman:         {subsystem: "pod", tool: "podman", form: ["image"], access: ["exec", "copy", "log", "console", "forward"], capture: ["filesystem", "process"], grant: {gpu: "shared", device: "shared"}, outbound: ["internet"]}
+	docker:         {subsystem: "pod", tool: "docker", form: ["image"], access: ["exec", "copy", "log", "console", "forward"], capture: ["filesystem"], grant: {gpu: "shared", device: "shared"}, outbound: ["internet"]}
+	containerd:     {subsystem: "pod", form: ["image"], access: ["exec", "copy", "log", "console", "forward"], capture: ["filesystem"], grant: {gpu: "shared", device: "shared"}, outbound: ["internet"]}
 	bubblewrap:     {subsystem: "pod", tool: "bwrap", form: ["image"], access: ["exec", "log", "console"]}
-	libvirt:        {subsystem: "vm", tool: "virsh", form: ["disk"], access: ["exec", "copy", "log", "console", "display", "forward", "power"], capture: ["filesystem", "process"], grant: {gpu: "exclusive", device: "exclusive"}}
-	qemu:           {subsystem: "vm", form: ["disk"], access: ["exec", "copy", "log", "console", "display", "forward", "power"], capture: ["filesystem"], grant: {gpu: "exclusive", device: "exclusive"}}
-	krun:           {subsystem: "vm", form: ["image"], access: ["copy", "log", "console", "forward"], capture: ["filesystem"], grant: {gpu: "shared"}}
-	kind:           {subsystem: "kubernetes", tool: "kind", access: ["exec", "copy", "log", "forward"]}
-	k3s:            {subsystem: "kubernetes", tool: "k3s", access: ["exec", "copy", "log", "forward"]}
-	pi:             {subsystem: "agent", tool: "pi", form: ["image"], access: ["exec", "console"]}
-	tmux:           {subsystem: "agent", tool: "tmux", form: ["image"], access: ["exec", "console"]}
+	libvirt:        {subsystem: "vm", tool: "virsh", form: ["disk"], access: ["exec", "copy", "log", "console", "display", "forward", "power"], capture: ["filesystem", "process"], grant: {gpu: "exclusive", device: "exclusive"}, outbound: ["internet"]}
+	qemu:           {subsystem: "vm", form: ["disk"], access: ["exec", "copy", "log", "console", "display", "forward", "power"], capture: ["filesystem"], grant: {gpu: "exclusive", device: "exclusive"}, outbound: ["internet"]}
+	krun:           {subsystem: "vm", form: ["image"], access: ["copy", "log", "console", "forward"], capture: ["filesystem"], grant: {gpu: "shared"}, outbound: ["internet"]}
+	kind:           {subsystem: "kubernetes", tool: "kind", access: ["exec", "copy", "log", "forward"], outbound: ["internet"]}
+	k3s:            {subsystem: "kubernetes", tool: "k3s", access: ["exec", "copy", "log", "forward"], outbound: ["internet"]}
+	pi:             {subsystem: "agent", tool: "pi", form: ["image"], access: ["exec", "console"], outbound: ["internet"]}
+	tmux:           {subsystem: "agent", tool: "tmux", form: ["image"], access: ["exec", "console"], outbound: ["internet"]}
 	secret_service: {subsystem: "secret"}
 	gpg:            {subsystem: "secret", tool: "gpg"}
 	file:           {subsystem: "secret"}
@@ -570,6 +576,7 @@ _capability: {
 	storage:    {key: or(_storageWord), need: #SizeNeed, use: #SizeNeed, lease: true}
 	isolation:  {key: or(_isolationWord), need: {}, use: {}} // D-HW-7: a boundary is a need, never a runtime setting
 	privilege:  {key: or(_privilegeWord), need: {}, use: {}}
+	outbound:   {key: or(_outboundWord), need: {}, use: {}} // D-HW-15: reach beyond the bound networks is a need or a use
 	driver_api: {key: or(_driverWord), need: {}, use: {}}
 	for _, r in _pluginRoleWord {(r): {key: #Word, need: {}, use: {}, provide: {}}}
 } @vocab(registry)
@@ -1335,9 +1342,9 @@ _role: [#Word]: #RoleRow
 _role: {kind: {}, driver: {}, verb: {}, subcommand: {}, type: {}, api: {}, host: {core: true}} @vocab(core)
 _roleWord: [for w, _ in _role {w}]
 _pluginRoleWord: [for w, r in _role if !r.core {w}]
-// D-ROLE-6: a registry key is `<role>:<word>[:<parent>]`; a key word is its part after the role.
-#KeyWord: =~"^[a-z][a-z0-9_]*(:[a-z][a-z0-9_]*)?$" @owner(core)
-#Key:     =~"^(\(strings.Join(_roleWord, "|"))):[a-z][a-z0-9_]*(:[a-z][a-z0-9_]*)?$" @owner(core)
+// D-ROLE-6: a registry key is `<role>:<word>`; a key word is its part after the role.
+#KeyWord: =~"^[a-z][a-z0-9_]*$" @owner(core)
+#Key:     =~"^(\(strings.Join(_roleWord, "|"))):[a-z][a-z0-9_]*$" @owner(core)
 #CallId: =~"^[0-9a-f]{32}$" @owner(core)
 
 // ── the audit record (§20.1): one append-only record per mutation and per authority decision ──
@@ -1509,6 +1516,10 @@ _streamMethodWord: [for w, r in _method if r.stream {w}] // D-PROTO-10
 #MigrateInput:   {identity!: #Ref, body!: #Opaque} @owner(core) // S10
 #MigrateOutput:  {body!: #Opaque, change: [...#Text]} @owner(core) // S10
 #BuildInput:     {identity!: #Ref, start!: #ArtifactRef, ir!: [...#Action], form!: or(_formWord)} @owner(core)
+// D-ROLE-7: what a plugin sends to start `build` — the node and the form it asks for. Core derives
+// `start` and `ir`, so a request that carries either is refused `invalid`, and the kind's owner receives the complete
+// `#BuildInput`, validated, only from core's stage sequencer.
+#BuildRequest:   {identity!: #Ref, form!: or(_formWord)} @owner(core)
 #BuildOutput:    {artifact!: #ArtifactRef} @owner(core)
 // D-DRV-1: the one driver row selected by the realizing keeper; not authored.
 #SelectedDriverAlt: {
@@ -1597,6 +1608,11 @@ _pluginMethodWord: [for w, _ in _pluginMethod {w}]
 // A request: the call header plus one key — the method — holding that method's input (S4).
 #RequestAlt: {for m, r in _method {(m): {(m)!: r.input, #RequestFields...}}} @owner(core)
 #Request: or([for _, a in #RequestAlt {a}])
+// D-ROLE-7: what a plugin sends to start a kind method the table names — the call header and the one method key
+// holding the method's request shape, which the table `_callerRequest` names per method (D-ROLE-2).
+_callerRequest: {build: #BuildRequest} @owner(core)
+#CallerRequestAlt: {for m, r in _callerRequest {(m): {(m)!: r, #RequestFields...}}} @owner(core)
+#CallerRequest: or([for _, a in #CallerRequestAlt {a}])
 
 // D-PROTO-7: a reply holds exactly one of the method's output or an error.
 #ReplyAlt: {
