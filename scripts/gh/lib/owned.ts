@@ -404,6 +404,51 @@ export async function inFlightThreads(org: string, me: Me, nowEpoch: number, opt
   return { threads: [...open.threads, ...closed.threads], truncated: open.truncated || closed.truncated, total: open.total + closed.total };
 }
 
+/** Lanes the owed read runs its thread reads in: one REST read at a time costs the push hook its
+ * whole budget across a session's threads, and eight finish the same reads in a fraction of it. */
+export const OWED_LANES = 8;
+
+/**
+ * The threads that can owe this session an answer — an `ASK`, `BLOCK` or `RELEASE` addressed `To:`
+ * it — open, and closed in the last `CLOSED_DAYS` days, read over REST alone: one search for the
+ * threads whose comments address the session, then each thread's comments (every page), in
+ * `OWED_LANES` lanes. It is the push hook's question only, so no timeline, pull request or branch is
+ * read, and it does not depend on the GraphQL quota.
+ */
+export async function owedThreads(org: string, me: Me, nowEpoch: number, opts: { signal?: AbortSignal } = {}): Promise<SearchResult> {
+  const since = new Date((nowEpoch - CLOSED_DAYS * 86400) * 1000).toISOString().slice(0, 10);
+  const addressed = `"To: ${termOf(me)}" in:comments`;
+  const found: any[] = [];
+  let total = 0;
+  let truncated = false;
+  for (const q of [`org:${org} is:open ${addressed}`, `org:${org} is:closed ${addressed} updated:>=${since}`]) {
+    for (let page = 1; ; page++) {
+      if (page > MAX_PAGES) {
+        truncated = true;
+        break;
+      }
+      const r = await ghJson<any>(`/search/issues?q=${encodeURIComponent(q)}&per_page=100&page=${page}`, opts);
+      const items: any[] = r?.items ?? [];
+      if (page === 1) total += Number(r?.total_count ?? 0);
+      found.push(...items);
+      if (items.length < 100) break;
+    }
+  }
+  const threads: Thread[] = new Array(found.length);
+  let next = 0;
+  const lane = async () => {
+    for (let i = next++; i < found.length; i = next++) {
+      const issue = found[i];
+      const repo = String(issue?.repository_url ?? "").replace(/^.*\/repos\//, "");
+      const it = parseItem(`${repo}#${issue?.number}`);
+      if (!it) throw new Error(`owed: a search item names no thread (${repo}#${issue?.number})`);
+      threads[i] = await restComments(it, issue, opts);
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(OWED_LANES, found.length) }, lane));
+  return { threads, truncated, total };
+}
+
 /** This session's pull requests merged in the last `days` days — the input of the close-out obligations. */
 export async function mergedThreads(org: string, me: Me, days: number, nowEpoch: number, opts: { signal?: AbortSignal } = {}): Promise<SearchResult> {
   const since = new Date((nowEpoch - days * 86400) * 1000).toISOString().slice(0, 10);
@@ -449,14 +494,14 @@ async function restList(path: string, opts: { signal?: AbortSignal }): Promise<a
   }
 }
 
-/** One issue or pull request as REST gives it, in the shape GraphQL's `toThread` gives. */
-async function restThread(it: Item, issue: any, withCloses: boolean, opts: { signal?: AbortSignal }): Promise<Thread> {
+/** One issue or pull request as REST gives it, read by its comments alone (every page): the thread
+ * `restThread` completes, and all the push hook's question needs. */
+async function restComments(it: Item, issue: any, opts: { signal?: AbortSignal }): Promise<Thread> {
   const repo = `${it.owner}/${it.repo}`;
-  const base = `/repos/${repo}`;
   const isPr = issue.pull_request != null;
-  const comments = await restList(`${base}/issues/${it.num}/comments`, opts);
+  const comments = await restList(`/repos/${repo}/issues/${it.num}/comments`, opts);
   const body = String(issue.body ?? "");
-  const thread: Thread = {
+  return {
     key: `${repo}#${it.num}`,
     isPr,
     state: String(issue.state ?? "").toLowerCase(),
@@ -476,6 +521,15 @@ async function restThread(it: Item, issue: any, withCloses: boolean, opts: { sig
     headBranch: "",
     landed: false,
   };
+}
+
+/** One issue or pull request as REST gives it, in the shape GraphQL's `toThread` gives. */
+async function restThread(it: Item, issue: any, withCloses: boolean, opts: { signal?: AbortSignal }): Promise<Thread> {
+  const repo = `${it.owner}/${it.repo}`;
+  const base = `/repos/${repo}`;
+  const thread = await restComments(it, issue, opts);
+  const isPr = thread.isPr;
+  const body = thread.body;
   if (isPr) {
     const pr = await ghJson<any>(`${base}/pulls/${it.num}`, opts);
     if (pr.merged) thread.state = "merged";
