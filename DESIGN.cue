@@ -1523,22 +1523,31 @@ _streamMethodWord: [for w, r in _method if r.stream {w}] // D-PROTO-10
 #MigrateInput:   {identity!: #Ref, body!: #Opaque} @owner(core) // S10
 #MigrateOutput:  {body!: #Opaque, change: [...#Text]} @owner(core) // S10
 #BuildInput:     {identity!: #Ref, start!: #ArtifactRef, ir!: [...#Action], form!: or(_formWord)} @owner(core)
-// D-ROLE-7: what a plugin sends to start `build` — the node and the form it asks for. Core derives
-// `start` and `ir`, so a request that carries either is refused `invalid`, and the kind's owner receives the complete
-// `#BuildInput`, validated, only from core's stage sequencer.
-#BuildRequest:   {identity!: #Ref, form!: or(_formWord)} @owner(core)
+// D-ROLE-7: what a plugin sends to start a kind or driver method of a node — the node and only the caller's
+// own arguments. Core derives every other field of the method's input (the node's body and references, `start`,
+// `ir`, `artifact`, `parent`, the selected driver), so a request that carries one is refused `invalid`, and the
+// owner receives the complete input, validated, only from core's stage sequencer.
+#NodeRequest:       {identity!: #Ref} @owner(core)
+#BuildRequest:      {identity!: #Ref, form!: or(_formWord)} @owner(core)
+#TransitionRequest: {identity!: #Ref, to!: or(_targetStateWord)} @owner(core)
+#LogRequest:        {identity!: #Ref, follow: *false | bool} @owner(core)
+#CaptureRequest:    {identity!: #Ref, capture: *"filesystem" | or(_captureWord)} @owner(core)
+#RestoreRequest:    {identity!: #Ref, from!: #Ref} @owner(core) // `from`: a capture of the deployment it returns to (D-CAPTURE-5)
 #BuildOutput:    {artifact!: #ArtifactRef} @owner(core)
 // D-DRV-1: the one driver row selected by the realizing keeper; not authored.
 #SelectedDriverAlt: {
 	for s, words in _subsystemDriver {(s): {(s)!: or(words)}}
 } @owner(core)
 #SelectedDriver: or([for _, a in #SelectedDriverAlt {a}])
-#RealizeInput:   {#NodeInput..., artifact?: #ArtifactRef, ir?: [...#Action], parent?: #VenueOutput, driver?: #SelectedDriver} @owner(core)
+// §14.3: what a realization runs, the same input for `admit` and `realize` (S6); its digest is the revision.
+#RealizationFields: {#NodeInput..., artifact?: #ArtifactRef, ir?: [...#Action], parent?: #VenueOutput, driver?: #SelectedDriver} @owner(core)
+#RealizeInput:   {#RealizationFields...} @owner(core)
 #RealizeOutput:  {venue!: #VenueOutput} @owner(core)
 // M5: one method moves a deployment to a target state — running, stopped, or absent (destroyed).
 #TransitionInput: {#NodeInput..., to!: or(_targetStateWord)} @owner(core)
-// validate without effect, then make the admitted revision active
-#AdmitInput:    {#NodeInput..., ir?: [...#Action], driver?: #SelectedDriver} @owner(core)
+// §14.3: a realization is admitted (validated without effect; its revision is returned), then realized, then its
+// revision made active once its ready checks pass. Core's stage sequencer alone calls `admit` and `activate`.
+#AdmitInput:    {#RealizationFields...} @owner(core)
 #AdmitOutput:   {revision!: #Digest, diagnostic: [...#Diagnostic]} @owner(core)
 #ActivateInput: {identity!: #Ref, revision!: #Digest} @owner(core)
 #LogInput:      {#NodeInput..., follow: *false | bool} @owner(core)
@@ -1615,9 +1624,22 @@ _pluginMethodWord: [for w, _ in _pluginMethod {w}]
 // A request: the call header plus one key — the method — holding that method's input (S4).
 #RequestAlt: {for m, r in _method {(m): {(m)!: r.input, #RequestFields...}}} @owner(core)
 #Request: or([for _, a in #RequestAlt {a}])
-// D-ROLE-7: what a plugin sends to start a kind method the table names — the call header and the one method key
-// holding the method's request shape, which the table `_callerRequest` names per method (D-ROLE-2).
-_callerRequest: {build: #BuildRequest} @owner(core)
+// D-ROLE-7: what a plugin sends to start a kind or driver method of a node — the call header, under the node's kind
+// key, and the one method key holding the method's request shape, which this table names per method (D-ROLE-2).
+// A method it does not name is never started by a plugin.
+_callerRequest: {
+	validate:   #NodeRequest
+	resolve:    #NodeRequest
+	migrate:    #NodeRequest
+	build:      #BuildRequest
+	realize:    #NodeRequest
+	transition: #TransitionRequest
+	status:     #NodeRequest
+	log:        #LogRequest
+	venue:      #NodeRequest
+	capture:    #CaptureRequest
+	restore:    #RestoreRequest
+} @owner(core)
 #CallerRequestAlt: {for m, r in _callerRequest {(m): {(m)!: r, #RequestFields...}}} @owner(core)
 #CallerRequest: or([for _, a in #CallerRequestAlt {a}])
 
