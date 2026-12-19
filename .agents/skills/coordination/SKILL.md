@@ -11,7 +11,7 @@ description: |-
 Before you post anything on an issue or a pull request, before every wait, at every wake, and
 whenever `node scripts/gh/cli.ts due` lists something.
 
-## Rules that never bend
+## Rules
 
 1. **HOP.md is the protocol.** Its grammar, verbs, paths, rules, hand-over, quiet-owner claim,
    approvals and attribution decide; this skill is only how charly does them on GitHub. Where
