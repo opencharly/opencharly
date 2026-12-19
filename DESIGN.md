@@ -1094,6 +1094,7 @@ owner's tests.
 | D-VAL-25 | A word a document writes resolves to one release of its plugin: the project's own `plugin:` entry for the word's repository, or the one release the plugin closure reaches (D-PLUG-8); the error names the word, the plugin and both releases. | core | `rules.cue` |
 | D-VAL-26 | Every `${NAME}` in a path or a download URL is a `var` of its candy or a name charly supplies (D-SCH-7), and the path it gives is absolute. | candy | — |
 | D-VAL-27 | A skill's derived body exists: for every `skill:` node whose `owner:` candy a stack composes, the file `.agents/skills/<name>/SKILL.md` (and each `references/<stem>.md` file the node names) exists at the repository root of that candy; the error names the node and its owner. | skill | — |
+| D-VAL-28 | A plugin's request to start a kind or driver method of a node travels under the key of that node's kind, as a `#CallerRequest` for a method the caller-request table names (`_callerRequest` in `DESIGN.cue`); a `#Request` for such a method, a call header that names a `driver:` key or a kind other than the node's, and a request for `grant`, `admit`, `activate`, `read` or `write` are answered `denied` before anything runs (D-ROLE-7). | core | — |
 
 The other requirements that need the whole load are stated where their concept lives and checked
 by core: a name defined twice (§11.2 rule 2), an undeclared or unused plugin word (D-PLUG-4,
