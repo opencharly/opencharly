@@ -1,0 +1,98 @@
+// The facts a guidance text states that a script can decide — what a name resolves to and what a file
+// measures, never what a sentence means. One implementation: `check-guidance-facts.mjs` runs it over a
+// tree, and `pr-check` over the guidance files a pull request changes.
+
+export const SKILL_LINES = 150;
+export const REFERENCE_LINES = 200;
+export const COLD_READ_TASKS = [3, 8];
+
+/** A page these facts judge: anything under `.agents/`, and the root's Markdown. */
+export function isGuidance(rel: string): boolean {
+  return rel.endsWith(".md") && (rel.startsWith(".agents/") || !rel.includes("/"));
+}
+
+/** Every backticked `references/<file>.md` a skill's page names, with its line. Null when `rel` is no skill page. */
+export function referencesOf(rel: string, text: string): { skill: string; refs: Array<{ line: number; ref: string }> } | null {
+  const m = /^(\.agents\/skills\/[^/]+)\//.exec(rel);
+  if (!m) return null;
+  const refs: Array<{ line: number; ref: string }> = [];
+  text.split("\n").forEach((l, i) => {
+    for (const r of l.matchAll(/`(references\/[A-Za-z0-9._-]+\.md)`/g)) refs.push({ line: i + 1, ref: r[1] });
+  });
+  return { skill: m[1], refs };
+}
+
+/** The line and task budgets of a skill's pages. */
+export function budgetProblems(rel: string, text: string): string[] {
+  const lines = text.split("\n").length - (text.endsWith("\n") ? 1 : 0);
+  if (/(^|\/)SKILL\.md$/.test(rel) && lines > SKILL_LINES) return [`${rel}: ${lines} lines, over the SKILL.md budget of ${SKILL_LINES}`];
+  if (/\/references\/[^/]+\.md$/.test(rel) && lines > REFERENCE_LINES) return [`${rel}: ${lines} lines, over the reference budget of ${REFERENCE_LINES}`];
+  // A cold-read set is the root's `cold-read.md` or one beside a skill's SKILL.md; a reference page
+  // that happens to be named cold-read.md (the guidance skill's standard) is a reference, not a set.
+  if (rel === "cold-read.md" || /(^|\/)skills\/[^/]+\/cold-read\.md$/.test(rel)) {
+    const tasks = text.split("\n").filter((l) => /^## /.test(l)).length;
+    if (tasks < COLD_READ_TASKS[0] || tasks > COLD_READ_TASKS[1]) return [`${rel}: ${tasks} cold-read tasks, outside ${COLD_READ_TASKS[0]}–${COLD_READ_TASKS[1]}`];
+  }
+  return [];
+}
+
+/** Every `cli.ts <command> … --<flag>` names a dispatched command and a flag it accepts. */
+export function cliProblems(rel: string, text: string, commandFlags: Record<string, readonly string[]>): string[] {
+  const found: string[] = [];
+  text.split("\n").forEach((line, i) => {
+    for (const m of line.matchAll(/cli\.ts ([a-z][\w-]*)([^`|]*)/g)) {
+      const [, cmd, rest] = m;
+      if (cmd === "help") continue;
+      const accepted = commandFlags[cmd];
+      if (!accepted) {
+        found.push(`${rel}:${i + 1}: cli.ts ${cmd} is not a command`);
+        continue;
+      }
+      for (const f of rest.matchAll(/(?:^|\s)--([a-z][\w-]*)/g)) {
+        if (!accepted.includes(f[1])) found.push(`${rel}:${i + 1}: cli.ts ${cmd} takes no --${f[1]}`);
+      }
+    }
+  });
+  return found;
+}
+
+/** One finding: the id of the rule it enforces, and what it names. */
+export interface GuidanceFinding { rule: "C1" | "C7"; what: string }
+
+/**
+ * Every finding on one guidance page, each named by the rule it enforces: a name the tree does not
+ * resolve is text the tree contradicts (C1, *Present state only*), a command or flag the tool refuses
+ * is a documented command that does not work (C7), and a budget is the guidance skill's review (C1,
+ * *Present state only*). `exists` says whether a path is in the tree the page is read from.
+ */
+export async function pageProblems(
+  rel: string,
+  text: string,
+  exists: (rel: string) => boolean | Promise<boolean>,
+  commandFlags: Record<string, readonly string[]>,
+): Promise<GuidanceFinding[]> {
+  const out: GuidanceFinding[] = [
+    ...budgetProblems(rel, text).map((what) => ({ rule: "C1" as const, what })),
+    ...cliProblems(rel, text, commandFlags).map((what) => ({ rule: "C7" as const, what })),
+  ];
+  const refs = referencesOf(rel, text);
+  for (const r of refs?.refs ?? []) {
+    if (!(await exists(`${refs!.skill}/${r.ref}`))) out.push({ rule: "C1", what: `${rel}:${r.line}: ${r.ref} names no file of its skill` });
+  }
+  return out;
+}
+
+/** The findings on the guidance pages a change touches, read at its head: what `pr-check` adds. */
+export async function guidanceProblems(
+  changed: string[],
+  read: (rel: string) => Promise<string>,
+  exists: (rel: string) => Promise<boolean>,
+  commandFlags: Record<string, readonly string[]>,
+): Promise<string[]> {
+  const out: string[] = [];
+  for (const rel of changed.filter(isGuidance)) {
+    if (!(await exists(rel))) continue; // deleted by the change: nothing left to judge
+    for (const f of await pageProblems(rel, await read(rel), exists, commandFlags)) out.push(`${f.rule}: ${f.what}`);
+  }
+  return out;
+}

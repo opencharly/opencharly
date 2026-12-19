@@ -371,6 +371,30 @@ test("the local diff counts with Myers, whatever the clone's diff.algorithm says
   }
 });
 
+test("localDiff names a renamed file by its new path, as GitHub's file list does", () => {
+  const dir = mkdtempSync(join(tmpdir(), "prcheck-rename-"));
+  try {
+    const run = (...a: string[]) => execFileSync("git", ["-C", dir, ...a], { encoding: "utf8" });
+    run("init", "-q", "-b", "main");
+    run("config", "user.email", "test@example.com");
+    run("config", "user.name", "test");
+    writeFileSync(join(dir, "old.md"), "one\ntwo\nthree\nfour\n");
+    writeFileSync(join(dir, "kept.txt"), "k\n");
+    run("add", ".");
+    run("commit", "-qm", "base");
+    run("mv", "old.md", "new.md");
+    writeFileSync(join(dir, "new.md"), "one\ntwo\nthree\nfour\nfive\n");
+    writeFileSync(join(dir, "kept.txt"), "k\nl\n");
+    run("commit", "-qam", "rename");
+    const files = localDiff(dir, "HEAD~1").map((f) => [f.filename, f.additions, f.deletions, /^\+five$/m.test(f.patch ?? "")]);
+    assert.deepEqual(files, [["kept.txt", 1, 0, false], ["new.md", 1, 0, true]]);
+    // The fixture discriminates: git itself reports the pair as one rename.
+    assert.match(run("diff", "--numstat", "HEAD~1", "HEAD"), /old\.md => new\.md/, "the fixture must be a rename, or the assertion above proves nothing");
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test("a gate-state census beside code is not a design change", () => {
   const f = facts({
     files: [
