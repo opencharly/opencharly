@@ -176,6 +176,11 @@ table, nor in any schema, code or CLI word, in the singular or the plural. A reg
 | **manifest** | a plugin candy's `provide:` of role words | — |
 | **repository reference** | an `import:` or `plugin:` entry: `{repo, release, digest}`, a `plugin:` entry's `digest` optional; an `import:` writes the manifest string for a GitHub repository, the map for any other host, or `{path}` for a directory; a pin writes the string; a `plugin:` entry and a `repo:` field write the map (D-REF-3, D-VAL-24) | — |
 | **plugin closure** | the plugins a project and its imports declare, the plugins of the system configuration a native package installs and, recursively, the plugins each one's own repository document declares at its release (D-PLUG-4, D-PLUG-5, D-PLUG-8) | — |
+| **moniker** | the name a harness knows a skill or an agent definition by: the `name` field of the frontmatter of the file at its `location` | — |
+| **bundle** | a marketplace family as a harness installs it: the first segment of `/<bundle>:<moniker>`, by which a harness reaches a skill | — |
+| **location** | a skill's, an agent definition's or a hook's file: its repository-relative path | — |
+| **caption** | the words a harness shows for a marketplace or one of its families | — |
+| **imprint** | the name a marketplace's corpus is distributed under to the harnesses' installers | — |
 | **namespace** | a named scope: the name an `import:` binds a repository reference to, a deployment's scope. It is the FIRST SEGMENT of every namespaced reference (D-REF-1) | `import alias`, `import namespace` (the bare word also names a command and an ssh configuration entry, and neither of those is a scope) |
 | **parameter** | the capability type of a value a node takes from whoever references it (§8); a candy's parameter is a bounded choice (`one_of`), never a substitution | — |
 | **transition** | moving a deployment to a target state — `running`, `stopped` or `absent` — the one lifecycle method beside `realize` (§4.2) | — |
@@ -1009,7 +1014,7 @@ Stages 1–5 execute no command and expand no variable; the only plugin code the
 1. **Root.** The project root is the nearest directory, from the working directory or `-C`, whose
    `charly.yml` has `repo:`.
 2. **Document.** A mapping. Directives are legal only in the root document; every other key is a
-   node name. A name defined twice in a project is an error naming both locations. The root's `import:`
+   node name. A name defined twice in a project is an error naming the document each is defined in. The root's `import:`
    map produces the **namespace table**: its keys are the namespaces, each binding one repository
    reference (D-LOAD-6), and that table is what the **first segment** of a namespaced reference
    resolves through — the scope a reference resolves in is the document it is written in.
@@ -1094,7 +1099,9 @@ owner's tests.
 | D-VAL-24 | The authored manifest string `'@github.com/<owner>/<name>:<tag>'` in an `import:` value for a GitHub repository or as a repository pin in a `require:` list parses to `{repo: <owner>/<name>, release: <tag>, digest: <the tag's verified tree digest>}`; a malformed string is rejected with an error naming it. A repository pin is admitted only in a `require:` list and names the repository's own candy at that release; every other reference list names nodes only. A pin writes a GitHub repository only: a repository on another host is imported by namespace with the map arm of D-REF-3. | core | — |
 | D-VAL-25 | A word a document writes resolves to one release of its plugin: the project's own `plugin:` entry for the word's repository, or the one release the plugin closure reaches (D-PLUG-8); the error names the word, the plugin and both releases. | core | `rules.cue` |
 | D-VAL-26 | Every `${NAME}` in a path or a download URL is a `var` of its candy or a name charly supplies (D-SCH-7), and the path it gives is absolute. | candy | — |
-| D-VAL-27 | A skill's derived body exists: for every `skill:` node whose `owner:` candy a stack composes, the file `.agents/skills/<name>/SKILL.md` (and each `references/<stem>.md` file the node names) exists at the repository root of that candy; the error names the node and its owner. | skill | — |
+| D-VAL-27 | A skill's file exists: for every `skill:` node, an agent definition included, whose `owner:` candy a stack composes, the file at its `location` exists at the repository root of that candy, its frontmatter carries the skill's moniker as `name`, a `#Name`, no two skills a stack composes share a moniker, nor two of its agent definitions, and every file under the `references/` directory beside it is a `<stem>.md` file; the error names the node and its owner, and for a shared moniker both nodes and their owners. | skill | — |
+| D-VAL-28 | Each family of a marketplace installs as its own `bundle`; the error names the families that share one. | marketplace | `rules.cue` |
+| D-VAL-29 | Within one `family` of a marketplace's corpus, each skill has its own moniker among the family's skills, and each agent definition among its agent definitions; the error names both nodes. | marketplace | — |
 | D-VAL-30 | Core refuses a plugin's request that D-ROLE-7 or the permission of a row of §4.6 does not permit, with the answer they give (`invalid` or `denied`), before anything runs. | core | — |
 | D-VAL-31 | A `get` of the `grant` store is answered for a realized deployment from the items its driver granted (D-DEP-5), and for a deployment that is not realized — never realized, or `absent` — with the report of the preflight `grant` of the driver D-DRV-1 selects, which has no effect and takes no lease (D-HW-1). Of the needs and uses of the deployment (D-CAP-6), each that the driver's answer holds no item for is an `unbound` entry when it is a use and an `unmet` entry when it is a need. A deployment whose subsystem lists no `grant` method (a volume, §4.2) is answered with an empty report: nothing is granted to it. | core | — |
 
@@ -1320,14 +1327,22 @@ Directives: `repo`, `plugin`, `import`, `discover`.
 | D-KIND-3 | Every node has `description:`. A node's key is only its name, its identity; prose never goes into a key. A step is the inverse: its intent value is its description and `id:` its identity. | spec |
 | D-KIND-4 | A namespace is never a kind word or a directive (`#Namespace`), so the namespace table and the kind set stay disjoint (D-VAL-4) and a plugin's kind can never shadow a first-party one. | spec |
 | D-KIND-5 | Every first-party kind and verb has a typed definition in `DESIGN.cue`; `#Opaque` appears only at S10 sites (§10.1). | spec |
+| D-KIND-6 | A documentation node's monikers, file paths and corpus metadata are authored, never derived: a skill's or a hook's `location`, a skill's or an agent definition's moniker in its file's frontmatter, a marketplace family's `bundle`, and the marketplace's `caption`, `imprint`, `keeper`, `codebase`, `homepage` and `license`. None is derived from a node's key or a fixed path, so none is a foreign name (D-NEST-4). | doc |
 
-The documentation kinds, each typed. A skill's and a hook's body is derived from the node's name — `.agents/skills/<name>/SKILL.md`, `.agents/hooks/<name>.<language>` — and never authored in the node. A skill's derived body is content of the stack that composes the candy its `owner:` names: the body and its `references/` files compile to `file:` actions that copy them from the repository tree to the venue user's home at the derived path, and the skill is carried in the stack's `skill` label (§16.6). A node whose body exists nowhere at its derived path is a validation error naming the node and its owner (D-VAL-27):
+The documentation kinds, each typed. A documentation node's monikers, file paths and corpus metadata are authored, never derived from a node's key or a fixed path (D-KIND-6):
+- **The node key** is the node's identity in its project, what a reference names (D-KIND-3).
+- **`location`** is the repository-relative path of the node's file: a skill's `SKILL.md`, with its `references/` files beside it, an agent definition's file when `agent:` is set, or a hook's script. The file's text is never written in the node, and a hook's script is emitted as it stands, with its `mode`: the node never names the script's language, which is the file's own.
+- **A skill's or an agent definition's moniker** is the `name` field of its file's frontmatter. A harness reaches a skill as `/<bundle>:<moniker>`, and an agent definition by its moniker among its bundle's agent definitions, apart from the skills.
+- **The marketplace node** carries what its corpus says about itself, and each family's `bundle`. Its **corpus** is every `skill:` node of the project that holds the marketplace node, the projects it imports included, each in the `family` it names.
+
+A skill's file is content of the stack that composes the candy its `owner:` names: the file and its `references/` files compile to `file:` actions that copy them into the skill tree of each harness service the stack composes (its `skill_dir`), as `<skill_dir>/<moniker>/SKILL.md` with its `references/` beside it, an agent definition's file into each such service's `agent_dir` as `<agent_dir>/<moniker>.md`, and the skill is carried in the stack's `skill` label (§16.6). A skill whose file does not exist at its `location` is a validation error naming the node and its owner (D-VAL-27), and a `/<bundle>:<moniker>` shared by families or by skills is an error naming each (D-VAL-28, D-VAL-29):
 
 <!-- example: typed-kinds uses-context owner=spec -->
 ```yaml
 deploy-skill:
     skill:
         description: How to bring a box to life with `charly deploy add`.
+        location: .agents/skills/deploy/SKILL.md
         family: core
         trigger: [charly deploy add]
         owner: charly
@@ -1335,6 +1350,7 @@ deploy-skill:
 guard-push:
     hook:
         description: Refuses a force-push before it reaches the remote.
+        location: .agents/hooks/guard-push.sh
         event: pre_tool_use
         matcher: Bash
         when: {contains: "git push"}
@@ -1343,6 +1359,7 @@ guard-push:
 run-helper:
     hook:
         description: A helper script the harness never calls; a command runs it by path.
+        location: .agents/hooks/run-helper.sh
         event: pre_tool_use
         matcher: Bash
         mode: "0755"
@@ -1353,13 +1370,21 @@ site:
         description: The generated half of the documentation site.
         projection: [registry, recipe]
 
-corpus:
+opencharly:
     marketplace:
         description: The skill corpus published to the agent harnesses.
+        caption: OpenCharly
+        imprint: opencharly-marketplace
+        keeper: aitrawog
+        codebase: opencharly/marketplace
+        homepage: https://github.com/opencharly/charly
+        license: MIT
         settings:
-            enabled_plugin: [core, build]
+            enabled_family: [core, build]
         family:
             core:
+                bundle: charly-core
+                caption: OpenCharly Core
                 description: "Bring boxes to life."
                 keyword: [deploy]
                 mcp_server:
@@ -1985,6 +2010,7 @@ mount:
 skill:
     - name: deploy-skill
       description: How to bring a box to life with `charly deploy add`.
+      location: .agents/skills/deploy/SKILL.md
       family: core
       trigger: [charly deploy add]
       owner: charly
@@ -2215,7 +2241,7 @@ without one does not.
 | D-NEST-1 | Tree position is the only expression of nesting. | core |
 | D-NEST-2 | Each kind's row declares what its body admits and what may stand beside it; anything else is an error naming both. Core holds no nesting table. | core |
 | D-NEST-3 | `from:` and `require:` name what a node is built from; they never place a node. | core |
-| D-NEST-4 | A node's identity is its dotted path; every foreign name (container, domain, unit, ssh alias, kube context) is the identity with each dot replaced by `--`. A node name never contains `--`, so foreign names never collide. | core |
+| D-NEST-4 | A node's identity is its dotted path; every foreign name (container, domain, unit, ssh alias, kube context) is the identity with each dot replaced by `--`. A node name never contains `--`, so foreign names never collide. A skill's moniker and a family's bundle are authored, never derived from an identity, so neither is one of these foreign names (D-KIND-6). | core |
 | D-NEST-5 | Inner nodes are realized after their parent and destroyed before it; alongside nodes follow the parent's lifecycle as their own roots, `concurrency:` at a time. A nested deployment is realized through its parent's venue. | core |
 | D-NEST-6 | A node inside another node is created there — an inner `local` applies to its parent, an inner `kubernetes` creates its cluster on it — and never connects; a top-level or beside node is placed as its kind's row's `top` admits (a `local` always connects). | core |
 | D-NEST-7 | A node written inside a `pod` or `vm` adds the `host` of its kind's row to its parent's needs, and only there; it is derived from tree position, never authored, and granted by the parent's driver as any host need (§9.1, D-HW-1). A deployment needs nothing to be nested in, and an author never writes a capability to nest one. | core |

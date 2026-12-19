@@ -237,8 +237,6 @@ _skillCategory: {development: {}, commands: {}, kind: {}, images: {}} @vocab(ski
 _skillCategoryWord: [for w, _ in _skillCategory {w}]
 _profile: {developer: {}, user: {}, container: {}} @vocab(marketplace)
 _profileWord: [for w, _ in _profile {w}]
-_hookLanguage: {sh: {}, py: {}} @vocab(hook)
-_hookLanguageWord: [for w, _ in _hookLanguage {w}]
 _hookEvent: [#Word]: #NativeRow
 _hookEvent: {
 	session_start:      {native: "SessionStart"}
@@ -540,7 +538,8 @@ _reserved: strings.Join(list.Concat([_kindWord, _deploymentKindWord]), "|") @own
 	after?:       #NameSet
 	env?:         {[#EnvName]: #InitNeutral}
 	working_dir?: #AbsPath
-	skill_dir?:   #AbsPath // the skill tree this harness reads when a step names no skill
+	skill_dir?:   #AbsPath // the skill tree this harness reads when a step names no skill; a skill installs there (§15)
+	agent_dir?:   #AbsPath // the agent-definition tree this harness reads; an agent definition installs there (§15)
 	scope:        *"system" | or(_scopeWord)
 	stop_timeout?: #Duration // how long a stop waits before the process is killed
 } @owner(service)
@@ -762,8 +761,8 @@ _imageTypeWord: [for w, _ in _imageType {w}]
 #LabelStep: or([for _, a in #LabelStepAlt {a}])
 // The declared mount points the artifact carries, read from labels alone (D-CANDY-4).
 #LabelMount: {name!: #Name, path!: #GuestPath, lease?: or(_leaseModeWord), writable?: bool} @owner(spec)
-// A skill the stack's composed chain carries: `name` is the `skill:` node's key (the directory name of
-// its derived body, `.agents/skills/<name>/SKILL.md`), and the rest is that node's `#Skill` value.
+// A skill the stack's composed chain carries: `name` is the `skill:` node's key, its identity in the
+// project, and the rest is that node's `#Skill` value.
 #LabelSkill: {name!: #Name, #Skill...} @owner(spec)
 #Labels: {
 	box!:     #Ref            // the box's identity (D-NEST-4)
@@ -1034,38 +1033,48 @@ _permissionWord: [for w, _ in _permission {w}]
 // silence takes (`unanswered`, `refused` by default).
 #Answer: {expect?: #Matcher, unanswered: *"refused" | or(_answerWord)} @owner(pipeline)
 
-// A skill's and a hook's body is derived from its name (P3): `.agents/skills/<name>/SKILL.md`,
-// `.agents/agents/<name>.md` for an agent definition, `.agents/hooks/<name>.<language>`.
+// A documentation node's monikers, file paths and corpus metadata are authored (D-KIND-6): nothing
+// derives them from a node key or a fixed path. A skill's or an agent definition's moniker is its file's
+// frontmatter `name`.
 #Skill: {
 	description!: #Text
+	location!:    #RelPath // D-KIND-6: the repository-relative path of its file: a `SKILL.md`, or an agent definition's file when `agent:` is set (§15)
 	family!:      #Name
 	category:     *"development" | or(_skillCategoryWord)
 	trigger?:     #TextSet
 	agent?:       #SkillAgent
-	owner?:       #Name // the candy whose composed chain carries the skill's body and its `skill` label (§16.6)
+	owner?:       #Name // the candy whose composed chain carries the skill's file and its `skill` label (§16.6)
 } @owner(doc)
 #SkillAgent: {model: *"inherit" | #Text, tool?: #TextSet} @owner(doc)
 #Hook: {
 	description!: #Text
+	location!:    #RelPath // D-KIND-6: the repository-relative path of the hook's script (§15)
 	event!:       or(_hookEventWord)
 	matcher?:     #Text
 	when?:        #Matcher // the extra settings.json condition the emitted hook carries
 	mode?:        #FileMode // the mode of the file the hook is emitted as
-	language:     *"sh" | or(_hookLanguageWord)
 	wire:         *true | bool // false emits the script WITHOUT wiring it into the harness's settings: an auxiliary script
 } @owner(doc)
 #Marketplace: {
 	description!: #Text
+	caption!:     #Text  // D-KIND-6: the words a harness shows for the marketplace
+	imprint!:     #Name  // D-KIND-6: the name its corpus is distributed under to the harnesses' installers
+	keeper!:      #Text  // D-KIND-6: who answers for the corpus, its keeper (§1)
+	codebase!:    #Repo  // D-KIND-6: the repository the corpus is published in, which the harnesses' installers fetch (D-REF-3)
+	homepage?:    #Url   // D-KIND-6: the page a harness links for the marketplace
+	license!:     #Text  // D-KIND-6: the license the corpus is published under
 	family!:      {[#Name]: #MarketplaceFamily}
 	settings?:    #MarketplaceSettings
 } @owner(doc)
-#MarketplaceSettings: {enabled_plugin?: #NameSet} @owner(doc)
+#MarketplaceSettings: {enabled_family?: #NameSet} @owner(doc) // the families a harness enables, by key
 // One entry of a family's `.mcp.json`: the server's own launch spec.
 #McpServerRow: {command?: #Text, arg?: #TextSet, env?: {[#EnvName]: #Text}, url?: #Url} @owner(doc)
 // A grader needs a liveness signal as well as a deadline: the interval it is sampled at, and the window
 // without progress that ends the run.
 #HarnessProgress: {interval?: #Duration, no_improvement?: #Duration} @owner(agent)
 #MarketplaceFamily: {
+	bundle!:      #Name // D-KIND-6: the family as a harness installs it: the first segment of `/<bundle>:<moniker>`
+	caption?:     #Text // the words a harness shows for the family
 	category:     *"development" | or(_skillCategoryWord)
 	mcp_server?:  {[#Name]: #McpServerRow}
 	description?: #Text
