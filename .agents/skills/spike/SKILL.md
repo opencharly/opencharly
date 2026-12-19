@@ -78,8 +78,8 @@ nothing has proven — a composition at its latest versions, a new mechanism, "t
    side — and say why. If none works: stop, redo the RCA.
 6. **Discard the spike code and beds.**
 7. **Run the plan conformance pass** on the winner (rule 7).
-8. **A `SPIKE`'s form.** One message per candidate, a refuted one too. Its stance is the verb
-   line's argument, judged by HOP.md rule 2's three conditions: the problem reproduces without
+8. **A `SPIKE`'s form.** One message per candidate, a refuted one too. Its body names the
+   `RCA` it tests (HOP.md section 3). Its stance is the verb line's argument, judged by HOP.md rule 2's three conditions: the problem reproduces without
    the candidate, it does not with it under the same conditions, and the candidate changes only
    what the `RCA` names. `<stance>` is `supports` or `refutes`; only a `supports` `SPIKE` admits a
    `PLAN`:
@@ -89,6 +89,7 @@ nothing has proven — a composition at its latest versions, a new mechanism, "t
    ```
 
    ```
+   Tests the RCA <link>.
    Candidate: (<label>) <what changed, and only that>
    Without it: <the instrument, commands, output, exit code — the problem reproduces>
    With it: <the same run — the problem is gone>
