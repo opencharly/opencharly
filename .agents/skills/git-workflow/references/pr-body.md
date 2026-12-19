@@ -104,9 +104,9 @@ Each line is a class of BLOCK the validator returns and the author can see first
     a pasted `diff --stat`, the issue's path, the SPIKE's winner and the exit code its output
     pastes (a documentation-only diff is exempt), the three labels of each `## Filed issues`
     entry, an unanswered `BLOCK`, a `PLAN`'s `Depends on:` lines, on each guidance page the diff
-    touches (anything under `.agents/`, and a root `.md`) the facts `charly task verify` decides
-    there — its `references/` names resolve, its line and cold-read budgets, every `cli.ts`
-    command and flag it names — and on the pushed head the keeper's sign-off for a guarded change. The gate runs the same command before its model,
+    touches and the head still holds (anything under `.agents/`, and a root `.md`; a page the
+    diff deletes is not judged) the facts `charly task verify` decides there — its `references/`
+    names resolve, its line and cold-read budgets, every `cli.ts` command and flag it names — and on the pushed head the keeper's sign-off for a guarded change. The gate runs the same command before its model,
     and the tools run it for you: the git pre-push hook judges the commits you push against the
     open pull request's description, and `gh pr create` / `gh pr edit` with `--body-file` judge
     the new description before it is given, for the pull request the command names (`gh pr
