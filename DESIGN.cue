@@ -763,7 +763,7 @@ _imageTypeWord: [for w, _ in _imageType {w}]
 // The declared mount points the artifact carries, read from labels alone (D-CANDY-4).
 #LabelMount: {name!: #Name, path!: #GuestPath, lease?: or(_leaseModeWord), writable?: bool} @owner(spec)
 // A skill the stack's composed chain carries: `name` is the `skill:` node's key, its identity in the
-// project, and the rest is that node's `#Skill` value, its authored `publish` and `body` included.
+// project, and the rest is that node's `#Skill` value, its authored `handle` and `body` included.
 #LabelSkill: {name!: #Name, #Skill...} @owner(spec)
 #Labels: {
 	box!:     #Ref            // the box's identity (D-NEST-4)
@@ -1035,10 +1035,10 @@ _permissionWord: [for w, _ in _permission {w}]
 #Answer: {expect?: #Matcher, unanswered: *"refused" | or(_answerWord)} @owner(pipeline)
 
 // A skill's, an agent's and a hook's identity is authored (D-KIND-6): nothing derives its published
-// name, its body's path or its family's plugin from a node key or a fixed location.
+// name, its body's path or its family's bundle from a node key or a fixed location.
 #Skill: {
 	description!: #Text
-	publish!:     #Name    // D-KIND-6: the name a harness knows the skill by: its address `/<plugin>:<publish>` and its body's frontmatter `name` (§15)
+	handle!:      #Name    // D-KIND-6: the name a harness knows the skill by: its address `/<bundle>:<handle>` and its body's frontmatter `name` (§15)
 	body!:        #RelPath // D-KIND-6: the repository-relative path of its body: a `SKILL.md`, or the agent's definition when `agent:` is set (§15)
 	family!:      #Name
 	category:     *"development" | or(_skillCategoryWord)
@@ -1075,7 +1075,7 @@ _permissionWord: [for w, _ in _permission {w}]
 // without progress that ends the run.
 #HarnessProgress: {interval?: #Duration, no_improvement?: #Duration} @owner(agent)
 #MarketplaceFamily: {
-	plugin!:      #Name // D-KIND-6: the plugin the family is published as: the first segment of its skills' addresses
+	bundle!:      #Name // D-KIND-6: the bundle a harness installs the family as: the first segment of its skills' addresses
 	display?:     #Text // the family's name as a harness shows it
 	category:     *"development" | or(_skillCategoryWord)
 	mcp_server?:  {[#Name]: #McpServerRow}

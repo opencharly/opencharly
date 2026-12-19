@@ -1,14 +1,14 @@
 # rule: D-VAL-28
-# expect: publishes deploy in family core, as deploy-two does
+# expect: has handle deploy in family core, as deploy-two does
 deploy-one:
   skill:
     description: How to bring a box to life.
-    publish: deploy
+    handle: deploy
     body: .agents/skills/deploy/SKILL.md
     family: core
 deploy-two:
   skill:
     description: How to bring a box to life, again.
-    publish: deploy
+    handle: deploy
     body: .agents/skills/deploy-two/SKILL.md
     family: core

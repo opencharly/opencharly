@@ -3,5 +3,5 @@
 deploy-skill:
   skill:
     description: How to bring a box to life.
-    publish: deploy
+    handle: deploy
     family: core

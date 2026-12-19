@@ -1,5 +1,5 @@
 # rule: D-KIND-6
-# expect: plugin: field is required but not present
+# expect: bundle: field is required but not present
 corpus:
   marketplace:
     description: The skill corpus.

@@ -1,5 +1,5 @@
 # rule: D-VAL-28
-# expect: families build and core both publish as plugin charly-core
+# expect: families build and core both install as bundle charly-core
 corpus:
   marketplace:
     description: The skill corpus.
@@ -10,8 +10,8 @@ corpus:
     license: MIT
     family:
       core:
-        plugin: charly-core
+        bundle: charly-core
         description: Bring boxes to life.
       build:
-        plugin: charly-core
+        bundle: charly-core
         description: Build boxes.
