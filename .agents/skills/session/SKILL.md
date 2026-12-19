@@ -23,20 +23,18 @@ or picking the work back up after an interruption.
 3. **STOPPED has two forms only**: done — fully solved, fully upstreamed, closed out, and every
    thread you watch closed — or a question for the keeper from the rulebook's closed list, once
    nothing else is actionable.
-4. **Scope, difficulty and time are never questions.** First principles, the skills and the
-   spike round answer them; a choice between candidates that all work is yours to make.
-5. **Asking never stops the rest.** Everything that does not depend on the answer continues.
-6. **The threads are the record, and an interruption only adds to it** (HOP.md rule 1). A new
-   message, a wake, a worker's report: none resets it. Work that is on no thread yet
-   is filed as an issue first, so it is never only in your head.
-7. **Read the threads first, then act.** On every interruption, read what you own and what is
+4. **What a question for the keeper is, and what an ask leaves running, are AGENTS.md's** (*The
+   work loop*: the closed list K1 to K8, and what is never a question).
+5. **The threads are the record, and an interruption only adds to it** (HOP.md rule 1). A new
+   message, a wake, a worker's report: none resets it. Work that is on no thread yet is filed as
+   an issue first (AGENTS.md, *Issue first*).
+6. **Read the threads first, then act.** On every interruption, read what you own and what is
    due before doing anything else.
-8. **A status is read from the artifact, never from memory.** Re-read the thread, the tree or
-   the run before you report on it: what you remember is a claim about an earlier moment.
-9. **One writer per artifact.** Two sessions writing one file or one thread's body lose an
+7. **A status is read from the artifact, never from memory** (`/charly-internals:evidence`).
+8. **One writer per artifact.** Two sessions writing one file or one thread's body lose an
    update silently; hand the work over through a comment instead.
-10. **A memory is a claim.** Save a fact about the system only once it is proven; when the live
-    system contradicts a memory, the system wins and the memory is corrected in that change.
+9. **A memory is a claim** (AGENTS.md, *Memory hygiene*): when the live system contradicts it,
+   the memory is corrected in that change.
 
 ## The procedure
 

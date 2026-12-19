@@ -30,16 +30,12 @@ whenever `node scripts/gh/cli.ts due` lists something.
    hook resolve them from there. A
    `COORD_AGENT` pinned in a project settings file is every session's default, so the tools
    refuse it as an identity.
-4. **Only `To:` addresses an agent.** A slug in the body obliges no one.
-5. **Answer what is addressed to you, and nothing else** (HOP.md rules 9 and 10): every `ASK`
-   within Time, every `BLOCK` with an `ANSWER` and a new head, every `RELEASE` with `CLAIM` or
-   `ANSWER`. No acknowledgements and no progress reports: each one wakes every watcher on the
-   thread.
-6. **One watcher, armed only to wait, over every thread you sent a message on** — until each one
-   is closed, and a closed one while an answer is outstanding on it. Its exit is the wake; it is
-   re-armed in the same turn until everything you watch is closed. Never arm it in place of a step
-   you can take, and never over nothing: watching nothing, take the next item or stop as done. A
-   hand-rolled poll or a `sleep` is a C5 workaround.
+4. **Only `To:` addresses an agent** (HOP.md section 2). A slug in the body obliges no one.
+5. **Answer what is addressed to you, and nothing else** (HOP.md rules 9 and 10). No
+   acknowledgements and no progress reports: each one wakes every watcher on the thread.
+6. **One watcher** (AGENTS.md, *HOP*: Watch; `references/watch.md`) — over a closed thread too
+   while an answer is outstanding on it. At each wake, read the woken thread in full before any
+   other step. A hand-rolled poll or a `sleep` is a C5 workaround.
 7. **An approval is valid by its ACCOUNT, never by its words** (`references/sign-off.md`). An
    agent never answers `To:` itself as the keeper.
 
@@ -79,8 +75,9 @@ whenever `node scripts/gh/cli.ts due` lists something.
 
    Each finding is `fixed at <commit>` or refuted with evidence; the round's `RCA` names the
    missed control. An earlier `PASS` never answers a later `BLOCK`.
-5. **Depend on another item** with an `ASK` to its owner on both threads, naming exactly what
-   you need and why; keep working on everything the dependency does not touch.
+5. **Depend on another item**: name it in your `PLAN` (a `Depends on:` line), and `ASK` its owner
+   on both threads, naming exactly what you need and why; keep working on everything the
+   dependency does not touch.
 6. **Hand an issue over** (HOP.md section 7) with `RELEASE --to <slug>` saying what is done, what
    is next and where the unfinished work is; **give it up** with a bare `RELEASE`.
 7. **Move a stuck issue** (HOP.md section 8): `comment ASK <issue> takeover earliest --to <owner>`
@@ -112,7 +109,6 @@ whenever `node scripts/gh/cli.ts due` lists something.
 | The watcher exits 6 | A second watcher of this session holds the lock | `pgrep -fa '^node .*scripts/gh/cli\.ts watch'`; stop the old one, arm one |
 | The watcher exits 7 | A rate limit with no reset named within the hour | Re-arm once; a second exit 7 in a row is a quota only the keeper controls (K6) |
 | A PR was closed at the round limit | HOP.md rule 15 | A successor naming its predecessor; `ANSWER` on the closed PR links it |
-| `check-gh-tools --self-test` fails "the unmutated staged copy is not green" after an import or a suite is added | The staged copy came from a hand-kept file list beside the toolset | The staged set is derived from the toolset's import graph (`stageFiles`); never keep a file list beside it |
 
 ## References
 
