@@ -1,0 +1,6 @@
+# rule: D-VAL-16
+# expect: writes the word containerd, but plugin: declares no opencharly/plugin-containerd
+plugin:
+    volume: {repo: opencharly/plugin-volume, release: v2026.276.1100}
+driver:
+    pod: containerd

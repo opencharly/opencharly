@@ -137,7 +137,7 @@ _endpoints: [
 	},
 ]
 
-// D-VAL-16 (D-PLUG-4): every kind, verb and capability-type word a document writes is owned by a plugin of
+// D-VAL-16 (D-PLUG-4): every kind, verb, capability-type and driver word a document writes is owned by a plugin of
 // its plugin closure: the plugin of that word, `plugin-<word>` with each `_` written `-` (D-PLUG-1). A box is a
 // candy with `from:`, so its word is the candy's.
 _pluginOf: {for w, _ in _writtenWord {
@@ -190,6 +190,8 @@ _written: [
 	for c in _candies {{word: "candy", at: c.at}},
 	for n, l in _stepList for i, e in l for k, _ in e.value if _verbSet[k] != _|_ {{word: k, at: "\(n).step.\(i)"}},
 	for h in _holders for f, m in h.value if f == "need" || f == "use" || f == "provide" for t, _ in m if !list.Contains(_roleWord, t) {{word: t, at: "\(h.at).\(f).\(t)"}},
+	// the driver words a local document selects (D-DRV-1)
+	for s, d in *doc.driver | {} {{word: d, at: "driver.\(s)"}},
 ]
 // every body that says what it needs: the candies, and every kind body, top-level or inner
 _holders: [
