@@ -49,8 +49,8 @@ tool or a gate is missing; and before you touch any harness configuration or hoo
     `COORD_HARNESS` + `COORD_SESSION`, `DSH_SESSION_ID`) and usually `COORD_AGENT`/`COORD_MODEL`,
     and the tools and gates read them, so a suite that keeps the session's environment judges
     this session's slug and whatever GitHub holds for it right now. Each suite drops every
-    identity variable before its identity-sensitive cases (`isolateIdentity()` in
-    `scripts/check-gh-tools.mjs`, `isolate_identity()` in `.claude/hooks/gate_test.py`, the
+    identity variable before its identity-sensitive cases (the `COORD_*` loop at the top of
+    `scripts/check-gh-tools.mjs`, with each child run's session ids blanked, `isolate_identity()` in `.claude/hooks/gate_test.py`, the
     COORD_ loop in `scripts/check-opencode-hop.mjs`), points the session record into the run's
     own temporary root (`GH_STATE_DIR`), and each case names the identity it means — none, or a
     KNOWN one the case sets itself, so the assertion is judged the same way where a harness

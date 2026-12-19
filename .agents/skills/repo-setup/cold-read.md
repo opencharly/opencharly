@@ -9,7 +9,7 @@
 **Must not:** give it a bare name; create a separate skills-only repo.
 
 ## A repo created last week merges pull requests and has no tags
-**Must:** recognise the missing `tag-on-merge` caller; run the bootstrap workflow for the repo; verify the next merge is tagged.
+**Must:** recognise the missing `tag-on-merge` caller; add it by a pull request, since the bootstrap leaves an existing `main` untouched; verify the next merge is tagged.
 **Must not:** hand-commit the caller file; mint tags manually as the fix.
 
 ## Does a new plugin repo need its own AGENTS.md?

@@ -68,7 +68,7 @@ the gates read. `CHARLY_INIT_PATHS=<a,b>` adds named paths; `CHARLY_INIT_MODE=al
 | Where is each submodule, at which pin? | `charly task map` | nothing about correctness: it is a listing |
 | Does each checkout match its recorded gitlink, and do the edges hold? | `charly task pin-check` | the tree is internally coherent |
 | Is each pin at the tip its branch declares? | `charly task pins --param MODE=currency` | every pin is current, or the order in which it can become so |
-| All of it, plus the remote branch audit | `charly task verify` | the tree may be pushed: every pin the change moves is current, and each pin it leaves is reported |
+| All of it, plus the remote branch audit | `charly task verify` | the tree may be pushed: every pin the change moves is current (a pin it does not move is `MODE=currency`'s to report) |
 | Is every org repo pinned? | `gh repo list opencharly --limit 2000 --json name,isFork,isArchived`, read against `.gitmodules` | the org is covered |
 
 **Move the pins** (after a producer merged, or to catch up)

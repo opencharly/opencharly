@@ -85,7 +85,7 @@ and whenever you must decide where a new fact belongs.
 6. **Run the review** (`references/review.md`) over every text you changed: its checklist holds
    all four standards, and you run it as a reader, not a script. No script judges prose — a
    check that matches words passes a false sentence that avoids them and blocks a true one that
-   uses them (GUIDANCE.md section 5).
+   uses them (GUIDANCE.md, *Who judges a page*).
 7. **Run the cold-reader tasks** for every text you changed (`references/cold-read.md`).
 8. **Regenerate what projects from it** (`/charly-internals:marketplace` for the skill corpus,
    `/charly-build:docs` for the site), and put the history of the change in the PR body.
