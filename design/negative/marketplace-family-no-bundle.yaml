@@ -5,7 +5,7 @@ corpus:
     description: The skill corpus.
     caption: OpenCharly
     imprint: opencharly-marketplace
-    maintainer: opencharly
+    keeper: opencharly
     codebase: opencharly/marketplace
     license: MIT
     family:

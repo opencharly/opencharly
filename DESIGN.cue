@@ -541,7 +541,7 @@ _reserved: strings.Join(list.Concat([_kindWord, _deploymentKindWord]), "|") @own
 	env?:         {[#EnvName]: #InitNeutral}
 	working_dir?: #AbsPath
 	skill_dir?:   #AbsPath // the skill tree this harness reads when a step names no skill; a skill installs there (§15)
-	agent_dir?:   #AbsPath // D-KIND-6: the agent-definition tree this harness reads; an agent definition installs there (§15)
+	agent_dir?:   #AbsPath // the agent-definition tree this harness reads; an agent definition installs there (§15)
 	scope:        *"system" | or(_scopeWord)
 	stop_timeout?: #Duration // how long a stop waits before the process is killed
 } @owner(service)
@@ -1062,10 +1062,10 @@ _permissionWord: [for w, _ in _permission {w}]
 	description!: #Text
 	caption!:     #Text  // D-KIND-6: the words a harness shows for the marketplace
 	imprint!:     #Name  // D-KIND-6: the name its corpus is distributed under to the harnesses' installers
-	maintainer!:  #Text  // D-KIND-6
+	keeper!:      #Text  // D-KIND-6: who answers for the corpus, its keeper (§1)
 	codebase!:    #Repo  // D-KIND-6: the repository its corpus is built from (D-REF-3)
 	homepage?:    #Url
-	license!:     #Text  // D-KIND-6
+	license!:     #Text  // D-KIND-6: the license the corpus is published under
 	family!:      {[#Name]: #MarketplaceFamily}
 	settings?:    #MarketplaceSettings
 } @owner(doc)

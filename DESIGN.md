@@ -1093,7 +1093,7 @@ owner's tests.
 | D-VAL-24 | The authored manifest string `'@github.com/<owner>/<name>:<tag>'` in an `import:` value for a GitHub repository or as a repository pin in a `require:` list parses to `{repo: <owner>/<name>, release: <tag>, digest: <the tag's verified tree digest>}`; a malformed string is rejected with an error naming it. A repository pin is admitted only in a `require:` list and names the repository's own candy at that release; every other reference list names nodes only. A pin writes a GitHub repository only: a repository on another host is imported by namespace with the map arm of D-REF-3. | core | — |
 | D-VAL-25 | A word a document writes resolves to one release of its plugin: the project's own `plugin:` entry for the word's repository, or the one release the plugin closure reaches (D-PLUG-8); the error names the word, the plugin and both releases. | core | `rules.cue` |
 | D-VAL-26 | Every `${NAME}` in a path or a download URL is a `var` of its candy or a name charly supplies (D-SCH-7), and the path it gives is absolute. | candy | — |
-| D-VAL-27 | A skill's file exists: for every `skill:` node, an agent definition included, whose `owner:` candy a stack composes, the file at its `location` exists at the repository root of that candy, its frontmatter carries the skill's moniker as `name`, a `#Name`, no two skills a stack composes share a moniker, nor two of its agent definitions, and every file under the `references/` directory beside it is a `<stem>.md` file; the error names the node and its owner. | skill | — |
+| D-VAL-27 | A skill's file exists: for every `skill:` node, an agent definition included, whose `owner:` candy a stack composes, the file at its `location` exists at the repository root of that candy, its frontmatter carries the skill's moniker as `name`, a `#Name`, no two skills a stack composes share a moniker, nor two of its agent definitions, and every file under the `references/` directory beside it is a `<stem>.md` file; the error names the node and its owner, and for a shared moniker both nodes and their owners. | skill | — |
 | D-VAL-28 | Each family of a marketplace installs as its own `bundle`; the error names the families that share one. | marketplace | `rules.cue` |
 | D-VAL-29 | Within one `family` of a marketplace's corpus, each skill has its own moniker among the family's skills, and each agent definition among its agent definitions; the error names both nodes. | marketplace | — |
 
@@ -1304,13 +1304,13 @@ Directives: `repo`, `plugin`, `import`, `discover`.
 | D-KIND-3 | Every node has `description:`. A node's key is only its name, its identity; prose never goes into a key. A step is the inverse: its intent value is its description and `id:` its identity. | spec |
 | D-KIND-4 | A namespace is never a kind word or a directive (`#Namespace`), so the namespace table and the kind set stay disjoint (D-VAL-4) and a plugin's kind can never shadow a first-party one. | spec |
 | D-KIND-5 | Every first-party kind and verb has a typed definition in `DESIGN.cue`; `#Opaque` appears only at S10 sites (§10.1). | spec |
-| D-KIND-6 | A documentation node's monikers, source paths and corpus metadata are authored, never derived: a skill's or a hook's `location`, a skill's or an agent definition's moniker in its file's frontmatter, a marketplace family's `bundle`, a harness service's `agent_dir`, and the marketplace's `caption`, `imprint`, `maintainer`, `codebase` and `license`. None is derived from a node's key or a fixed path, and a moniker or a bundle is not a foreign name of D-NEST-4. | doc |
+| D-KIND-6 | A documentation node's monikers, source paths and corpus metadata are authored, never derived: a skill's or a hook's `location`, a skill's or an agent definition's moniker in its file's frontmatter, a marketplace family's `bundle`, and the marketplace's `caption`, `imprint`, `keeper`, `codebase` and `license`. None is derived from a node's key or a fixed path, and a moniker or a bundle is not a foreign name of D-NEST-4. | doc |
 
 The documentation kinds, each typed. A documentation node's monikers, source paths and corpus metadata are authored, never derived from a node's key or a fixed path (D-KIND-6):
 - **The node key** is the node's identity in its project, what a reference names (D-KIND-3).
 - **`location`** is the repository-relative path of the node's source file: a skill's `SKILL.md`, with its `references/` files beside it, an agent definition's file when `agent:` is set, or a hook's script. The file's text is never written in the node.
 - **A skill's or an agent definition's moniker** is the `name` field of its file's frontmatter. A harness reaches a skill as `/<bundle>:<moniker>`, and an agent definition by its moniker among its bundle's agent definitions, apart from the skills.
-- **The marketplace node** carries what its corpus says about itself, and each family's `bundle`.
+- **The marketplace node** carries what its corpus says about itself, and each family's `bundle`. Its **corpus** is every `skill:` node of the project that holds the marketplace node, the projects it imports included, each in the `family` it names.
 
 A skill's file is content of the stack that composes the candy its `owner:` names: the file and its `references/` files compile to `file:` actions that copy them into the skill tree of each harness service the stack composes (its `skill_dir`), as `<skill_dir>/<moniker>/SKILL.md` with its `references/` beside it, an agent definition's file into each such service's `agent_dir` as `<agent_dir>/<moniker>.md`, and the skill is carried in the stack's `skill` label (§16.6). A skill whose file does not exist at its `location` is a validation error naming the node and its owner (D-VAL-27), and a `/<bundle>:<moniker>` shared by families or by skills is an error naming each (D-VAL-28, D-VAL-29):
 
@@ -1352,7 +1352,7 @@ corpus:
         description: The skill corpus published to the agent harnesses.
         caption: OpenCharly
         imprint: opencharly-marketplace
-        maintainer: opencharly
+        keeper: opencharly
         codebase: opencharly/marketplace
         homepage: https://github.com/opencharly/charly
         license: MIT
