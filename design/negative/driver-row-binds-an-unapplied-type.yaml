@@ -1,0 +1,5 @@
+# rule: D-CAP-9
+# expect: bind.0: 3 errors in empty disjunction
+# def: #DriverRow
+subsystem: pod
+bind: [harness]

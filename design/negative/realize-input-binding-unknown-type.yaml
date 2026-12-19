@@ -1,0 +1,7 @@
+# rule: D-CAP-9
+# def: #RealizeInput
+# expect: binding.0.gpu: field not allowed
+identity: pod.web
+body: {}
+reference: {}
+binding: [{gpu: {}, name: nvidia}]
