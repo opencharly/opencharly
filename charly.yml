@@ -246,6 +246,41 @@ harness-skill:
         owner: opencharly-guidance
         triggers:
             - "Which mechanism a harness uses for a role / harness configuration / hooks / the five supported harnesses"
+harness-claude-code-skill:
+    skill:
+        name: harness-claude-code
+        family: internals
+        owner: opencharly-guidance
+        triggers:
+            - "You run in Claude Code: which mechanism fills a role the rulebook names"
+harness-codex-skill:
+    skill:
+        name: harness-codex
+        family: internals
+        owner: opencharly-guidance
+        triggers:
+            - "You run in Codex: which mechanism fills a role the rulebook names"
+harness-dsh-skill:
+    skill:
+        name: harness-dsh
+        family: internals
+        owner: opencharly-guidance
+        triggers:
+            - "You run in the DeepSeek Harness (dsh): which mechanism fills a role the rulebook names"
+harness-opencode-skill:
+    skill:
+        name: harness-opencode
+        family: internals
+        owner: opencharly-guidance
+        triggers:
+            - "You run in OpenCode: which mechanism fills a role the rulebook names"
+harness-pi-skill:
+    skill:
+        name: harness-pi
+        family: internals
+        owner: opencharly-guidance
+        triggers:
+            - "You run in pi: which mechanism fills a role the rulebook names"
 openai-dot-skill:
     skill:
         name: openai-dot
