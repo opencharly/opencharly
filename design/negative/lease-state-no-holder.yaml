@@ -1,0 +1,8 @@
+# rule: D-HW-12
+# expect: holder: field is required but not present
+# def: #LeaseState
+claimant: check-web
+resource: gpu0
+mode: exclusive
+process: {id: 4242, started: "12345", boot: "boot-1"}
+progress: planned

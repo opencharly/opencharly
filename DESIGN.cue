@@ -130,6 +130,11 @@ _capture: {filesystem: {}, process: {}} @vocab(core)
 _captureWord: [for w, _ in _capture {w}]
 _leaseMode: {shared: {}, exclusive: {}} @vocab(core)
 _leaseModeWord: [for w, _ in _leaseMode {w}]
+// D-HW-12: how far a lease's claim has progressed, written to the state root before and after every ownership change.
+_leaseProgress: {planned: {}, cleared: {}, held: {}, ending: {}} @vocab(core)
+_leaseProgressWord: [for w, _ in _leaseProgress {w}]
+_leaseOutcome: {success: {}, failure: {}} @vocab(core)
+_leaseOutcomeWord: [for w, _ in _leaseOutcome {w}]
 // D-VOL-3: the backing a volume node is stored on — the engine's own volume, a host directory, or an
 // encrypted store.
 _volumeBacking: {volume: {}, bind: {}, encrypted: {}} @vocab(core)
@@ -373,7 +378,7 @@ _subsystemDefault: {for k, r in _subsystem {(k): r.default & or(_subsystemDriver
 // Field names of the bodies that can hold named nodes. Optional fields cannot be enumerated
 // inside CUE, so these lists are written out; each names exactly the fields of its definitions.
 _candyField: ["description", "from", "step", "on", "require", "need", "use", "provide", "package", "os_override", "file", "package_repo", "path_append", "var", "service", "user", "mount", "export", "alias", "module", "packaging", "default", "platform", "build_with", "entrypoint", "tag", "capture"] @owner(core)
-_deployField: ["description", "step", "disposable", "preemptible", "update_gate", "concurrency", "instrument", "ephemeral", "need", "use", "provide", "require", "create", "connect", "from", "publish", "mount", "placement", "node", "config", "env", "install_opt", "default", "admission_policy", "kubeconfig_context", "storage", "ingress", "kubeconfig", "kubevirt", "label", "annotation", "type", "host", "lease", "external", "pull"] @owner(core)
+_deployField: ["description", "step", "disposable", "preemptible", "resume", "update_gate", "concurrency", "instrument", "ephemeral", "need", "use", "provide", "require", "create", "connect", "from", "publish", "mount", "placement", "node", "config", "env", "install_opt", "default", "admission_policy", "kubeconfig_context", "storage", "ingress", "kubeconfig", "kubevirt", "label", "annotation", "type", "host", "lease", "external", "pull"] @owner(core)
 
 _kindWord: [for w, _ in #KindAlt {w}]
 _verbWord: [for w, _ in #VerbAlt {w}]
@@ -1088,6 +1093,7 @@ _permissionWord: [for w, _ in _permission {w}]
 	step?:        [...#DeploymentStep]
 	disposable:   *false | bool
 	preemptible:  *false | bool
+	resume:       *"always" | "on_success" // D-HW-4: when a preemptible holder a lease stopped is started again
 	update_gate:  *"full" | or(_updateGateWord)
 	concurrency:  *1 | #Count // how many alongside nodes realize at once (D-NEST-5)
 	instrument?:  {[#Name]: #Instrument} // recordings attached to the run
@@ -1693,6 +1699,11 @@ _hostMethodWord: _roleMethod.host @owner(core)
 #StepOutput:  {result!: [...#StepVerdict]} @owner(core)
 // `step` is the step's position in the request, counted from 1.
 #StepVerdict:  {step!: #Count, outcome!: or(_stepOutcomeWord), message?: #Text, observed?: #CheckOutput} @owner(core)
+// D-HW-12: the durable record core keeps in the state root (D-DEP-5), one per leased resource of a claim: who
+// claims the resource at which mode, which process owns the claim, how far it has progressed, and the running
+// holders it means to stop (listed before any is stopped).
+#LeaseProcess: {id!: int, started!: #Text, boot!: #Text} @owner(core)
+#LeaseState:   {claimant!: #Name, resource!: #Name, mode!: or(_leaseModeWord), process!: #LeaseProcess, progress!: or(_leaseProgressWord), outcome?: or(_leaseOutcomeWord), holder!: [...#Ref]} @owner(core)
 // D-PLUG-6: the request carries nothing — core derives the project and its resolved registry from
 // the box validate dispatch it serves, and accepts no project, path, plugin or target from the caller. One entry
 // per (repository, release) of the plugin closure: the plugin's word and repository, its release or, under a
