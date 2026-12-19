@@ -302,7 +302,7 @@ Every method, the role that serves it, its input and output, and whether it stre
 
 Registry keys are `<role>:<word>`. A schema is never a method: it is read from the CUE module. The table
 is the one interface: core calls a plugin, a plugin calls core and a plugin calls another plugin
-with a `#Request` and a `#Reply` (a plugin's request for a kind method the caller-request table names is a `#CallerRequest`, D-ROLE-7), and a new method is one new row. A deployment's `driver`
+with a `#Request` and a `#Reply` (a plugin starts a kind or driver method of a node with a `#CallerRequest`, D-ROLE-7), and a new method is one new row. A deployment's `driver`
 methods go to the driver its subsystem selects until a driver has realized it, and every later one to
 the driver that realized it until it is `absent` (D-DRV-1), and core answers a `get` of a secret by
 calling the selected secret driver's `read`, or for a `use:` entry with `src` by reading that host file
@@ -311,12 +311,12 @@ calling the selected secret driver's `read`, or for a `use:` entry with `src` by
 | ID | Requirement | Owner |
 |---|---|---|
 | D-ROLE-1 | The role table, the method table and the caller-request table (`_callerRequest` in `DESIGN.cue`) are the whole plugin contract. An optional method is one the plugin leaves out of `describe` for a key; core never calls it, and an authored use that needs it is a validation error. There are no capability flags. | core |
-| D-ROLE-2 | Every method has one input and one output definition in the method table, and a kind method the caller-request table (`_callerRequest` in `DESIGN.cue`) names also has one request definition, the one a plugin sends to start it (D-ROLE-7); word payloads inside them are defined by the owning module. A request carries exactly one method key; there is no string operation selector and no multiplexed method. | core |
-| D-ROLE-3 | A verb is something an author writes in a step. A plugin reaches core and every other plugin only by sending core a request for one key and one method of the method table: a `#Request`, or, for a kind method the caller-request table names, a `#CallerRequest` holding the method's request definition (D-ROLE-7). Core answers a `host` row, runs a plugin's request for a kind or driver method of a node in the call's project through its stage sequencer (D-ROLE-7) and relays every other request D-ROLE-7 permits to the key's owner. | core |
+| D-ROLE-2 | Every method has one input and one output definition in the method table, and every kind or driver method a plugin may start also has one request definition, its row of the caller-request table (`_callerRequest` in `DESIGN.cue`), the one a plugin sends to start it (D-ROLE-7); word payloads inside them are defined by the owning module. A request carries exactly one method key; there is no string operation selector and no multiplexed method. | core |
+| D-ROLE-3 | A verb is something an author writes in a step. A plugin reaches core and every other plugin only by sending core a request for one key and one method of the method table: a `#CallerRequest` holding the request definition of a kind or driver method of a node (D-ROLE-7), or a `#Request` holding the input of any other method. Core answers a `host` row, runs a plugin's request for a kind or driver method of a node in the call's project through its stage sequencer (D-ROLE-7) and relays every other request D-ROLE-7 permits to the key's owner. | core |
 | D-ROLE-4 | A registry key has exactly one owner within a resolution scope — the project's, or one plugin's own (D-PLUG-8); a duplicate is a load error naming both. | core |
 | D-ROLE-5 | A verb performs exactly one observation per `check` call, including the comparisons inside its own input (applied with the sdk matchers). Core applies the step's modifiers (D-VERB-3) and its step-level `stdout`, `stderr` and `exit_status` matchers, once, for every verb. | core |
 | D-ROLE-6 | A registry key is `<role>:<word>` whose role is a row of `_role`. | core |
-| D-ROLE-7 | Core permits a request a plugin sends by its key's role: a `host` row as §4.6 states; an `api` key when the caller's plugin candy lists the api under `need:` or `use:` (D-CAP-5); a `kind` or `driver` method of a node in the call's project, which core's stage sequencer runs — it builds the node input, keeps the stage order and the deployment lock (§14.3, D-DEP-4) and calls the kind's owner, or for a `driver` method the owner of the driver that realizes or realized the node (D-DRV-1). A plugin sends a `driver` method's request as a `#Request` naming the node and holding the method's input, and core's stage sequencer runs it as it runs a kind method and sends it to the owner of the driver that realizes or realized the node. A plugin sends a kind method's request as a `#Request` holding the method's input, except for a method the caller-request table names (`_callerRequest` in `DESIGN.cue`, which names `build`): the plugin starts that method with a `#CallerRequest`, the `#Request` envelope (§4.5) whose one method key holds the method's request shape (for `build`, `#BuildRequest`: the node and the form), distinct from the `#Request` core sends the owner, which holds the method's input; a `#Request` for such a method is answered `denied`. Core validates a `#CallerRequest` on receipt (D-PROTO-6): a field the shape does not name — a field core derives (`start`, `ir`), any other, or a nested one — is answered `invalid` naming it, before admission; the identity must be a node of the project the call header names, else `denied`. The kind's owner receives only the complete input core derived and validated, from core's stage sequencer, and answers `invalid` to an incomplete one. Every other request is answered `denied`. | core |
+| D-ROLE-7 | Core permits a request a plugin sends by its key's role: a `host` row as §4.6 states; an `api` key when the caller's plugin candy lists the api under `need:` or `use:` (D-CAP-5); and, under the key of a node's kind (`kind:pod`), a kind or driver method of a node in the call's project that the caller-request table (`_callerRequest` in `DESIGN.cue`) names. A plugin starts such a method with a `#CallerRequest`: the `#Request` envelope (§4.5) whose one method key holds the method's request shape from that table — the node and only the caller's own arguments (`form` for `build`, `to` for `transition`, `follow` for `log`, `capture` for `capture`, the capture it returns to for `restore`) — distinct from the `#Request` core sends the owner, which holds the method's input. Core's stage sequencer builds that input — the node's body and references, the start artifact, the IR, the artifact, the parent venue and the selected driver — keeps the stage order and the deployment lock (§14.3, D-DEP-4), and calls the owner: for a kind method the kind's owner, and for a `driver` method the owner of the driver D-DRV-1 routes it to, the word of the node's kind naming its subsystem (`_kindSubsystem` in `DESIGN.cue`), so a request never names a driver. Core validates a `#CallerRequest` on receipt (D-PROTO-6): a field the shape does not name — a field core derives, any other, or a nested one — is answered `invalid` naming it, before admission; the identity must be a node of the project the call header names, and the key that node's kind, else `denied`. The owner receives only the complete input core derived and validated, from core's stage sequencer, and answers `invalid` to an incomplete one. A `#Request` for a method the caller-request table names, a request under a `driver:` key, and a request for `admit`, `activate`, `grant`, `read` or `write` — which core alone calls, in the stage order of §14.3 and for a secret's `get` and `put` (§4.2) — are answered `denied`, as is every other request. | core |
 
 ### 4.3 Process model and transport
 
@@ -351,8 +351,8 @@ to a release it does not support fails at its first message (D-PLUG-9).
 ### 4.5 Calls
 
 Every call is a `#Request`: a call header (call id, registry key, project digest, remaining
-deadline, cancellation grace) and exactly one method key holding that method's input; a plugin's request for a kind method the
-caller-request table names holds the method's request shape under that key instead and is a `#CallerRequest` (D-ROLE-7). Every
+deadline, cancellation grace) and exactly one method key holding that method's input; a plugin's request to start a kind or
+driver method of a node holds the method's request shape under that key instead and is a `#CallerRequest` (D-ROLE-7). Every
 answer is a `#Reply`: the method's output under its method key, or an `#Error`.
 
 | ID | Requirement | Owner |
@@ -423,7 +423,7 @@ calls.
 
 ## 5. How plugins interact
 
-A plugin talks only to **core**, with the one request of the method table in both directions: a `#Request` holding the method's input, or, for a kind method the caller-request table names, a `#CallerRequest` holding the method's request shape (D-ROLE-7).
+A plugin talks only to **core**, with the one request of the method table in both directions: a `#Request` holding the method's input, or, to start a kind or driver method of a node, a `#CallerRequest` holding the method's request shape (D-ROLE-7).
 Everything else — another plugin, a deployment's venue, a secret, a stored artifact — is reached
 through core. Each channel below carries one kind of traffic:
 
@@ -707,12 +707,16 @@ The type decides, never the author:
 | `env`, `secret`, `endpoint`, `network`, `harness` | at realize | delivered by the type owner's `bind` |
 | host capabilities | at grant | the deployment's driver's `grant` (§9.1) |
 
+A binding ends when its deployment's `transition` reaches `absent`, and when a later realization binds the
+need or use to another provide or to none: core then calls the type owner's `unbind` with the binding it
+recorded in state (D-CAP-4), before the deployment's driver removes the deployment or realizes the new one.
+
 | ID | Requirement | Owner |
 |---|---|---|
 | D-CAP-1 | A capability's strength is the key it is written under: a `need:` must be bound and fails the load when it is not; a `use:` is bound when a provide exists and takes its `default:`, or goes without, otherwise. No entry carries a strength of its own, and a `need:` entry carries no `default:`. | core |
 | D-CAP-2 | Each capability type is one row of the capability table and has exactly one owner (§3.1): the plugin of its word (D-LAW-10), which defines it and binds it through its `type` role; a host capability is provided by the deployment's driver's `grant`, and an `endpoint` also by publishing; the role words are core's (D-CORE-2) and provided by its registry. | core |
 | D-CAP-3 | One solver binds every need and use, by the visibility of §8.2 and at the time of §8.3. Two visible provides of one capability are an error naming both. An unbound need is an error naming what was searched; an unbound use is recorded, with its node, in the deployment's state. | core |
-| D-CAP-4 | Bindings are state, delivered by the type's `bind`; they never appear in an authored file. | core |
+| D-CAP-4 | Bindings are state, delivered by the type's `bind` and ended by its `unbind` (§8.3); they never appear in an authored file. | core |
 | D-CAP-5 | A plugin calls another plugin's api only when its candy lists that api under `need:` or `use:` (D-API-2). | core |
 | D-CAP-6 | The needs and uses of a deployment are the union of those of the deployment, its box and all their candies, and the host needs its inner nodes derive (D-NEST-7). Where one of them needs what another uses, the deployment needs it. | core |
 | D-CAP-7 | A capability says what a node is given, never where it runs: no capability type names a kind of deployment or a nesting of one. A deployment inside another is expressed by tree position alone (D-NEST-1), and the host capabilities it requires of its parent are derived from it (D-NEST-7). | core |
@@ -1161,7 +1165,9 @@ deployment needs is therefore a property of its driver row, never of its documen
 
 ```
 build(start artifact, IR, form)            → artifact         (kind:candy, `plugin-candy`)
+admit(node, artifact | IR, parent venue)   → revision         (the deployment's driver)
 realize(node, artifact | IR, parent venue) → running venue    (the deployment's driver)
+activate(node, revision)                   → active revision  (the deployment's driver)
 capture(deployment, scope)                 → artifact         (the deployment's driver)
 restore(deployment, artifact)              → running venue    (the deployment's driver)
 ```
@@ -1174,6 +1180,16 @@ restore(deployment, artifact)              → running venue    (the deployment'
   applied in before anything further is applied, whether that guest is the disposable build
   environment of a disk or a running `vm` deployment an inner `local` node applies the IR to; no
   action asks for it;
+- **admit**, **realize** and **activate** are one realization, in that order, for a deployment's first
+  realization and for every later one (`charly update`) alike. `admit` validates what the realization
+  would run — the node, its artifact or IR, its parent venue and the selected driver — without any
+  effect, and returns its **revision**, the digest of that input (D-LAW-7), with diagnostics: an error
+  diagnostic stops the realization before any effect. `realize` then brings the admitted revision to
+  life, and `activate` makes it the deployment's active revision once its `ready` checks pass (§16.5).
+  `status` reports the active `revision`, and the `admitted` one while it is not yet active; `commit`
+  records the deployment's state at a revision. A driver that leaves `admit` and `activate` out of
+  `describe` (D-ROLE-1) realizes in one step, and its revision is the digest `admit` would have
+  returned. Core's stage sequencer alone calls `admit` and `activate` (D-ROLE-7);
 - **realize** brings a deployment to life from an artifact (`pod`, `vm`), or applies the IR live
   through the parent's venue (`local`, and inner `local` nodes of a running
   deployment); a nested deployment receives its parent's venue. A `kubernetes` cluster's
