@@ -1067,7 +1067,7 @@ async function prCheckPush(url: string, out: (s: string) => void, err: (s: strin
       const file = join(dir, "body.md");
       writeFileSync(file, body);
       out(`pr-check: ${repo}#${pr.number} — the pushed commits against its live description`);
-      const r = await cmdPrCheck(["--body-file", file, "--repo", repo, "--issue", issue, "--worktree", top, "--title", pr.title], out, err);
+      const r = await cmdPrCheck(["--body-file", file, "--repo", repo, "--issue", issue, "--worktree", top, "--title", pr.title, "--pr", String(pr.number)], out, err);
       rc = Math.max(rc, r);
     } finally {
       rmSync(dir, { recursive: true, force: true });
@@ -1092,6 +1092,12 @@ async function cmdPrCheck(argv: string[], out: (s: string) => void, err: (s: str
   const it = local ? null : items(pos)[0];
   const repo = it ? `${it.owner}/${it.repo}` : flags.repo;
   const pr = it ? await readThread(it) : null;
+  // An update round names its open pull request: its thread is judged as the gate judges it, so an
+  // ASK or BLOCK addressed to the author with no ANSWER holds the push. A thread that cannot be read
+  // fails the check rather than passing it.
+  const roundKey = !it && flags.pr ? parseItem(`${repo}#${flags.pr}`) : null;
+  const round = roundKey ? await readThread(roundKey) : null;
+  if (roundKey && !round) throw new Error(`${roundKey.key} could not be read`);
   if (it && (!pr || !pr.isPr)) throw new UsageError(`${it.key} is not a pull request`);
   const opened = it ? await ghJson<{ head: { sha: string }; title: string }>(`/repos/${repo}/pulls/${it.num}`) : null;
   const head = opened ? opened.head.sha : execFileSync("git", ["-C", flags.worktree, "rev-parse", "HEAD"], { encoding: "utf8" }).trim();
@@ -1181,7 +1187,7 @@ async function cmdPrCheck(argv: string[], out: (s: string) => void, err: (s: str
     files,
     design,
     issue: issue ? { key: issue.key, body: issue.body, posts: postsOf(issue) } : null,
-    prPosts: pr ? postsOf(pr) : [],
+    prPosts: pr ? postsOf(pr) : round ? postsOf(round) : [],
     dependencies,
     sections,
     lines,

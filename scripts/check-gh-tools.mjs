@@ -216,6 +216,8 @@ if (argv.includes("--self-test")) {
     ["--draft judges an update round against the pushed head", CLI, (s) => s.replace("if (pr && !(repo === own && pr.head.ref === local && ahead(pr.head.sha))) {", "if (pr) {")],
     ["the dispatch switch serves a command COMMAND_FLAGS does not name", CLI, (s) => s.replace('case "grid":', 'case "grids":')],
     ["pr-check --push judges nothing", CLI, (s) => s.replace('if (flags.push === "1") return await prCheckPush(pos[0] ?? "", out, err);', 'if (flags.push === "1") return EXIT.OK;')],
+    ["pr-check --push skips the pull request's thread", CLI, (s) => s.replace('"--title", pr.title, "--pr", String(pr.number)]', '"--title", pr.title]')],
+    ["an unreadable update-round thread passes", CLI, (s) => s.replace("if (roundKey && !round) throw new Error(`${roundKey.key} could not be read`);", "")],
     ["pr-check --json gives the text form", CLI, (s) => s.replace('if (flags.json === "1") {\n    out(JSON.stringify({ item: what', 'if (false) {\n    out(JSON.stringify({ item: what')],
     ["the CLI exits before its pipe took the output", CLI, (s) => s.replace('process.stdout.write("", () => process.stderr.write("", () => process.exit(code)))', "process.exit(code)")],
     ["a truncated search is reported as complete", CLI, (s) => s.replace("if (r.truncated) err(", "if (false) err(")],
@@ -1145,11 +1147,28 @@ try {
     const keeps = description([d1, row("D-DEMO-1", "Comments describe present code"), row("D-DEMO-2", "Live boundaries are tested against the real service")]);
     const hookRun = () => cli(["pr-check", "--push", "https://github.com/acme/widget.git"], { cwd: wt, input: pushed });
     openPulls = [{ number: 12, title: "feat(gh): one script", body: keeps }];
+    // The pushed branch's open pull request is a thread of its own, closing the issue it implements.
+    const issue9 = thread;
+    thread = node("PullRequest", 12, { closes: [issue9] });
     let pp = await hookRun();
     expect(pp.code === 0 && /acme\/widget#12 — the pushed commits/.test(pp.out) && /pr-check: OK/.test(pp.out), `the hook mode passes refs whose open pull request keeps the contract (exit ${pp.code}: ${pp.out.trim()} ${pp.err.trim()})`);
     openPulls = [{ number: 12, title: "feat(gh): one script", body: description([d1, row("D-DEMO-90", "anything")]) }];
     pp = await hookRun();
     expect(pp.code === 1 && /FINDING  C3: D-DEMO-90 has no row in DESIGN\.md/.test(pp.out), `the hook mode refuses refs whose open pull request breaks the contract, with the gate's rule id (exit ${pp.code}: ${pp.out.trim()} ${pp.err.trim()})`);
+    // The pull request's thread is judged as the gate judges it: a BLOCK addressed to the author with no
+    // ANSWER holds the push, so the next run cannot fail its contract check on it.
+    thread = node("PullRequest", 12, { closes: [issue9], comments: [cm(51, blockComment(head, "author-x").body, iso(60), "github-actions")] });
+    openPulls = [{ number: 12, title: "feat(gh): one script", body: keeps }];
+    pp = await hookRun();
+    expect(pp.code === 1 && /FINDING  C1: BLOCK 51 has no ANSWER from author-x/.test(pp.out), `the hook mode refuses refs whose open pull request holds a BLOCK with no ANSWER from its author (exit ${pp.code}: ${pp.out.trim()} ${pp.err.trim()})`);
+    // A thread that cannot be read is no pass: with pull request 12's thread not served (the local
+    // GitHub answers 404 for it), the hook mode exits non-zero and names the pull request.
+    thread = issue9;
+    openPulls = [{ number: 12, title: "feat(gh): one script", body: keeps }];
+    pp = await hookRun();
+    expect(pp.code !== 0 && /acme\/widget#12 could not be read/.test(`${pp.out}${pp.err}`), `the hook mode refuses refs whose open pull request's thread cannot be read (exit ${pp.code}: ${`${pp.out}${pp.err}`.trim().slice(0, 300)})`);
+    // Every update round below names pull request 12, whose thread is read: it holds no BLOCK.
+    thread = node("PullRequest", 12, { closes: [issue9] });
     openPulls = [];
     pp = await hookRun();
     expect(pp.code === 0 && /no open pull request/.test(pp.out), `the hook mode has nothing to judge on a branch with no pull request (exit ${pp.code}: ${pp.out.trim()} ${pp.err.trim()})`);
@@ -1159,7 +1178,7 @@ try {
       pullsByNumber = { 12: { number: 12, title: "feat(gh): one script", head: { ref: "feat/other", sha: "0".repeat(40) } } };
       const named = await cli(["pr-check", "--draft", join(wt, "body.md"), "--worktree", wt, "--repo", "acme/widget", "--pr", "12"], { cwd: wt });
       const said = `${named.out}${named.err}`;
-      expect(named.code === 5 && /acme\/widget#12 is not a pull request/.test(said) && !/not yet opened|update round/.test(said), `--draft --pr routes to the named pull request's pushed head, never the working tree's branch: the remote mode reads acme/widget#12, which the local GitHub does not serve (exit ${named.code}: ${said.trim().slice(0, 200)})`);
+      expect(named.code === 5 && /GET \/repos\/acme\/widget\/pulls\/12\/files/.test(said) && !/not yet opened|update round/.test(said), `--draft --pr routes to the named pull request's pushed head, never the working tree's branch: the remote mode reads acme/widget#12's files, which the local GitHub does not serve (exit ${named.code}: ${said.trim().slice(0, 200)})`);
       // An UPDATE round: the worktree holds the pull request's branch ahead of its pushed head, so the
       // new description is judged against the commits about to be pushed, as the push hook judges them.
       pullsByNumber = { 12: { number: 12, title: "feat(gh): one script", head: { ref: "main", sha: base } } };
@@ -1174,7 +1193,7 @@ try {
       const side = git("commit-tree", git("rev-parse", "HEAD^{tree}"), "-p", base, "-m", "a diverged pushed head");
       pullsByNumber = { 12: { number: 12, title: "feat(gh): one script", head: { ref: "main", sha: side } } };
       const diverged = await cli(["pr-check", "--draft", join(wt, "body.md"), "--worktree", wt, "--repo", "acme/widget", "--pr", "12"], { cwd: wt });
-      expect(diverged.code === 5 && /acme\/widget#12 is not a pull request/.test(`${diverged.out}${diverged.err}`), `--draft routes a pushed head the worktree does not descend from to the remote mode (exit ${diverged.code}: ${`${diverged.out}${diverged.err}`.trim().slice(0, 200)})`);
+      expect(diverged.code === 5 && /GET \/repos\/acme\/widget\/pulls\/12\/files/.test(`${diverged.out}${diverged.err}`), `--draft routes a pushed head the worktree does not descend from to the remote mode, which reads its files (exit ${diverged.code}: ${`${diverged.out}${diverged.err}`.trim().slice(0, 200)})`);
       pullsByNumber = { 12: { number: 12, title: "feat(gh): one script", head: { ref: "main", sha: base } } };
       // The same branch name in ANOTHER repository: the worktree is not that pull request's, so its
       // description is judged against that pull request's own pushed head, never this worktree's commits.
