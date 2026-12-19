@@ -1014,7 +1014,7 @@ Stages 1–5 execute no command and expand no variable; the only plugin code the
 1. **Root.** The project root is the nearest directory, from the working directory or `-C`, whose
    `charly.yml` has `repo:`.
 2. **Document.** A mapping. Directives are legal only in the root document; every other key is a
-   node name. A name defined twice in a project is an error naming both nodes. The root's `import:`
+   node name. A name defined twice in a project is an error naming the document each is defined in. The root's `import:`
    map produces the **namespace table**: its keys are the namespaces, each binding one repository
    reference (D-LOAD-6), and that table is what the **first segment** of a namespaced reference
    resolves through — the scope a reference resolves in is the document it is written in.
