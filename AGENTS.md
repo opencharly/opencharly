@@ -159,16 +159,16 @@ rerun the gate, or ask the keeper when the list above allows it.
   under `## Filed issues`. A finding raised on your own PR is fixed or refuted, never filed away.
   **Done when:** zero warnings remain and every finding is fixed or filed.
   *Detail:* `/charly-internals:root-cause-analyzer`.
-- **C2 — Prove the fix works before you build it.** **When:** a cause is named and a fix is
-  about to be implemented, or a plan rests on an unproven assumption (a composition at its latest
-  versions, a new mechanism). **Do:** try each plausible candidate against the real generator, a
-  real artifact or a `disposable: true` target, never by reading docs or code. A candidate that
-  works proves the RCA; if none works, the RCA is wrong, so redo it. Post each round as a `SPIKE`,
-  the refuted ones too. A fix with one obvious candidate is a spike-equivalent: a regression test
-  that fails before the fix and passes after it. The spike skill lists it with the other changes
-  that need no candidate round, and says what their `SPIKE` holds. A spike never ships and never
-  replaces C11. **Done when:** the `PLAN` names a `SPIKE` that supports it (HOP.md rules 2 and 3).
-  *Detail:* `/charly-internals:spike`.
+- **C2 — Prove the fix works before you build it.** **When:** a cause is named and a fix is about to
+  be implemented, or a plan rests on an unproven assumption (a composition at its latest versions, a
+  new mechanism). **Do:** try each plausible candidate against the real generator, a real artifact
+  or a `disposable: true` target, never by reading docs or code. A candidate that works proves the
+  RCA; if none works, the RCA is wrong, so redo it. Post each candidate's result as a `SPIKE`, the
+  refuted ones too. A fix with one obvious candidate is proven by a spike-equivalent: a regression
+  test that fails before the fix and passes after it, or a live bed run at the exact boundary. The
+  spike skill lists it with the other changes that need no candidate round, and says what their
+  `SPIKE` holds. A spike never ships and never replaces C11. **Done when:** the `PLAN` names a
+  `SPIKE` that supports it (HOP.md rules 2 and 3). *Detail:* `/charly-internals:spike`.
 - **C3 — DESIGN first, code second.** **When:** before the first edit of a plan, over the diff
   before the push, and whenever what to do is in doubt. **Do:** check the change against
   `DESIGN.md` on `main`, never against an open PR. Where DESIGN states a thing, the code and

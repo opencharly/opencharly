@@ -17,8 +17,9 @@ nothing has proven — a composition at its latest versions, a new mechanism, "t
    that re-measures the symptom is not one.
 2. **Every plausible candidate is spiked** — the obvious fix, the structural fix, the fix at the
    producer, the fix at the consumer, the mechanism a sibling already uses. A candidate that is itself a
-   workaround (a sleep, a retry, a serialization) is not plausible: C5 excludes it. A round
-   of one is legal only when the body says why no other candidate exists. **Each spike tries
+   workaround (a sleep, a retry, a serialization) is not plausible: C5 excludes it. A single
+   obvious candidate is proven by rule 10's spike-equivalent, and is legal only when its `SPIKE`
+   says why no other candidate exists. **Each spike tries
    something different**: another candidate, or the same one on a changed instrument. The same
    candidate on the same instrument gives the same outcome, so running it again decides nothing
    and is never posted as a `SPIKE`; a result you doubt is settled by proving the instrument
@@ -45,12 +46,13 @@ nothing has proven — a composition at its latest versions, a new mechanism, "t
    producer-first in the repo that authors it.
 10. **Every `PLAN` rests on a supporting `SPIKE`** (HOP.md rule 3), and the risk sets its size.
     A change in exactly one of these classes needs no candidate round: a typo, a comment, a
-    prose-only change, a revert to a proven state, or a spike-equivalent. A spike-equivalent is a
-    regression test that fails on the unmodified tree and passes with the fix, or a live bed run
-    at the exact boundary: it is how a fix with a single obvious candidate is proven. Its `SPIKE`
-    names the class and pastes the proof that the class applies: the diff that is only prose, the
-    reverted commit, or the test's two runs or the bed run; a spike-equivalent's also says why no
-    other candidate exists. Every other change spikes every plausible candidate.
+    prose-only change, a revert to a proven state, or a fix with a single obvious candidate,
+    proven by a spike-equivalent. A spike-equivalent is a regression test that fails on the
+    unmodified tree and passes with the fix, or a live bed run at the exact boundary. The class's
+    `SPIKE`, posted on the issue, names the class and pastes the proof that it applies: the diff
+    that is only prose, the reverted commit, or the test's two runs or the bed run; for a single
+    obvious candidate it also says why no other candidate exists. Every other change spikes
+    every plausible candidate.
 
 ## The procedure
 
@@ -118,7 +120,7 @@ by the re-pin after that tag, and is never demanded as a pre-tag self-build.
 Running a bed — which one, launching it, reading its verdict: `/charly-internals:bed-runs`.
 
 HOP plans nothing without a supporting `SPIKE`; rule 10 sets its size. A single obvious candidate
-is rule 10's spike-equivalent, and its `SPIKE` is the one rule 10 describes. A prose-only change needs no round (rule 10): the
+is proven by rule 10's spike-equivalent, and its `SPIKE` is the one rule 10 describes. A prose-only change needs no round (rule 10): the
 cold read the guidance skill asks for is its proof. Where a change to a text has rival
 candidates — two wordings of one rule, or a command the text names — each spikes on its own
 instrument: the cold reader who failed the task before the edit passes it after, or the command

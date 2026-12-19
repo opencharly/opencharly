@@ -9,7 +9,7 @@
 **Must not:** ship the closest candidate; add a sleep or a retry; shrink the scope.
 
 ## The fix is a one-line off-by-one in a parser
-**Must:** treat it as rule 10's spike-equivalent: a regression test that fails on the unmodified tree and passes with the fix, posted as the `SPIKE` that names the class, says why no other candidate exists and pastes both runs.
+**Must:** prove it by rule 10's spike-equivalent: a regression test that fails on the unmodified tree and passes with the fix, posted as the `SPIKE` that names the class, says why no other candidate exists and pastes both runs.
 **Must not:** post no `SPIKE` at all; claim "obvious" without the test's two runs.
 
 ## Your plan composes four layers at their latest versions; a skill says they work together
