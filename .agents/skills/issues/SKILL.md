@@ -13,8 +13,8 @@ filed, when the project's keeper names a label combination to work through, and 
 
 ## Rules
 
-1. **Search the org before you file or start.** An issue that fits your work is taken down its
-   path, never duplicated; a second issue is duplicate work.
+1. **Search the org before you file or start** (AGENTS.md, *Issue first*): a second issue is
+   duplicate work.
 2. **An issue's description is an `ISSUE` message in HOP's issue template** (HOP.md section 12):
    `## ISSUE` and `From:`, the problem statement — what happens and what should, with the
    observed and expected behaviour — and the HOP notice, all required; a root cause analysis, a spike and remedies only when you already
@@ -23,23 +23,20 @@ filed, when the project's keeper names a label combination to work through, and 
    filing goes on the thread.
 3. **A blocker is yours.** If the finding blocks YOUR progress, take it down its path yourself —
    in this change, or producer-first in its repo. You never wait on your own issue.
-4. **A separable finding is filed and left unclaimed**, and listed under the PR description's
-   `## Filed issues`. A filed issue is the only legal deferral; claiming what you will not start
-   hides it from the session that would.
-5. **A finding raised ON your PR is never filed away.** Fix it in the next round or refute it in
-   your `ANSWER` with evidence.
-6. **Exactly one value on each of three required axes** — `category:`, `type:`, `basis:` — decided
+4. **What is filed and what is fixed is AGENTS.md's C1.** A filed finding stays unclaimed:
+   claiming what you will not start hides it from the session that would.
+5. **Exactly one value on each of three required axes** — `category:`, `type:`, `basis:` — decided
    by the tests in `references/labels.md`, never by the repository's name; plus any number of
    optional `requires:` values when the fresh proof needs a specific environment, and the
    optional `hive:`, `rule:`, `design:` and `origin:` values (`references/optional-axes.md`). There is no
    fallback value: an issue that cannot be decided is improved or split, never guessed.
-7. **Labels say what the work is, never who has it, and never live in the description.**
+6. **Labels say what the work is, never who has it, and never live in the description.**
    Ownership is HOP's: the valid `CLAIM` on the thread, which the assignee mirrors.
-8. **Close it yourself.** After the implementing PR merges, the owner posts `DONE` and closes the
-   issue. An issue without a merged PR is not resolved. A split says where the work went and
-   closes as not planned; a duplicate closes as a duplicate (`references/optional-axes.md`).
-9. **A work order is worked one cutover at a time** (`references/work-orders.md`): never claim
-   the list.
+7. **Close it yourself** (AGENTS.md, *Close out*). An issue without a merged PR is not resolved.
+   A split says where the work went and closes as not planned; a duplicate closes as a duplicate
+   (`references/optional-axes.md`).
+8. **A work order is worked one issue at a time** (AGENTS.md, *Take one issue at a time*;
+   `references/work-orders.md`).
 
 ## The procedure
 
