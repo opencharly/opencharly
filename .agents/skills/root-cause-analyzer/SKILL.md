@@ -12,7 +12,7 @@ At the FIRST occurrence of anything unexpected — a failed command, a warning, 
 `INCONCLUSIVE` check, a `BLOCK` on your PR, a doc that disagrees with the tree — before any fix,
 retry or classification.
 
-## Rules that never bend
+## Rules
 
 1. **Stop at the first anomaly.** A warning is a failure, and so is text the tree contradicts.
    Nothing is "probably expected", "good enough" or "for later".

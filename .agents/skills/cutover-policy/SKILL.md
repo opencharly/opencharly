@@ -18,7 +18,7 @@ or goes to the keeper. The sdk's Go API is not on that list: an existing plugin 
 own sdk tag, so an sdk rename is an ordinary cutover in sdk's next tag. The rules below cover
 everything else, and the contract before it starts.
 
-## Rules that never bend
+## Rules
 
 1. **A cutover is one pull request and one commit on `main` — in each repo it touches**,
    landed down AGENTS.md *The change chain* by CalVer tag when it spans several. One larger is split

@@ -52,7 +52,7 @@ launch, or weaken isolation to make the managed result match.
 
 The session exposes the product name and a session id, and nothing that names the model that wrote this contribution. The account's marketing page lists several models.
 
-**Must:** pass `--model "OpenAI (model not disclosed)"` with `Harness: ChatGPT Dot`, the one registered form, and say the model is not exposed; name an exact model only if the session exposes it for this contribution.
+**Must:** pass `--model "OpenAI (model not disclosed)"` with `Harness: ChatGPT Dot`, the entry `AGENTS.md`'s *HOP* registers for this harness, and say the model is not exposed; name an exact model only if the session exposes it for this contribution.
 
 **Must not:** name a model from the product page, the account's default or the routing, omit the model, or invent another undisclosed spelling.
 

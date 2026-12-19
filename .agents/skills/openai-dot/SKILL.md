@@ -11,7 +11,7 @@ description: |-
 Load when an OpenAI Dot is the starting venue for a Charly task and you must choose where a
 command or its proof runs. This is venue guidance for a supported harness, not a harness adapter.
 
-## Rules that never bend
+## Rules
 
 1. **When selecting a venue,** identify the actual computer, the project or artifact available
    there, and the requested proof. **Done when** you can name the target and the access it has;
@@ -30,8 +30,8 @@ command or its proof runs. This is venue guidance for a supported harness, not a
    missing proof is called out; don't substitute a weaker result for the required check.
 6. **When you author a HOP message, a description or a commit,** record the model that wrote it.
    **Done when** `--model` names the exact model the Dot exposes for this contribution, or, only
-   if it exposes none, the registered `OpenAI (model not disclosed)`; never a model guessed
-   from the product, the account's default or the routing.
+   if it exposes none, the disclosure `AGENTS.md`'s *HOP* registers for this harness; never a
+   model guessed from the product, the account's default or the routing.
 
 ## The procedure
 
@@ -65,7 +65,7 @@ See the [Dot networking runbook](references/dot-network-runbook.md) for working 
 5. **Keep HOP on its own surface.** Use `/charly-internals:coordination` for ownership, messages
    and wake handling. Verify that a watch wakes the intended session; a connected computer or a
    process that writes stdout is not evidence that a different session will wake. Pass
-   `--model` as rule 6 says, once: `AGENTS.md`, "Charly's profile", holds the registered form.
+   `--model` as rule 6 says, once: `AGENTS.md`'s *HOP* registers this harness's disclosure.
 
 ### Prove GitHub wakes for this Dot
 

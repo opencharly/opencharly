@@ -30,7 +30,7 @@
 import { execFileSync, spawn, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
-import { tmpdir } from "node:os";
+import { availableParallelism, tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { useTempRoot } from "./lib/temp-root.mjs";
@@ -110,6 +110,7 @@ if (argv.includes("--self-test")) {
   const O = "scripts/gh/lib/owned.ts";
   const CLI = "scripts/gh/cli.ts";
   const P = "scripts/gh/lib/prcheck.ts";
+  const G = "scripts/gh/lib/guidance.ts";
   const SE = "scripts/gh/lib/sessions.ts";
   const mutations = [
     ["a retry-after is not read", "scripts/gh/lib/github.ts", (s) => s.replace('res.headers.has("retry-after")\n    ? now', 'false\n    ? now')],
@@ -198,6 +199,8 @@ if (argv.includes("--self-test")) {
     ["a sign-off from any account counts", P, (s) => s.replace("if (onHead.some((p) => f.keepers!.includes(p.login))) return [];", "if (onHead.length) return [];")],
     ["a root Markdown file is not guarded", P, (s) => s.replace("if (/^[^/]+\\.(md|cue)$/.test(path)) return true;", "")],
     ["pr-check accepts a winning SPIKE with no exit code", P, (s) => s.replace("if (winning && !f.files.every(isDoc) && !EXIT_CODE.test(winning.msg!.body)) {", "if (false) {")],
+    ["pr-check judges no guidance page", CLI, (s) => s.replace("const problems = [...prProblems(facts, cueVet(cue, schema)), ...guidance];", "const problems = prProblems(facts, cueVet(cue, schema));")],
+    ["pr-check judges a page the change deleted", G, (s) => s.replace("    if (!(await exists(rel))) continue; // deleted by the change: nothing left to judge\n", "")],
     ["pr-check never asks a Markdown change for its cold read", P, (s) => s.replace("if (md && verification !== null && !verification.some((l) => l.startsWith(\"- Cold read:\"))) {", "if (false) {")],
     ["a sub-agent signs as its parent", CLI, (s) => s.replace("if (parent && child && child !== parent && child !== KEEPER && child !== VALIDATOR) {", "if (false) {")],
     ["a sub-agent may name any parent", CLI, (s) => s.replace("if (rec.agent && rec.agent !== parent) {\n      throw new UsageError(", "if (false) {\n      throw new UsageError(")],
@@ -236,7 +239,7 @@ if (argv.includes("--self-test")) {
   ];
   // Every arm runs the WHOLE gate against its OWN staged copy: each gate run owns its local
   // GitHub (port 0) and its lock directory, so the runs share nothing. The unmutated CONTROL
-  // runs FIRST and ALONE, then the mutation arms run in parallel, each with --fail-fast.
+  // runs FIRST and ALONE, then the mutation arms run in parallel lanes, each with --fail-fast.
   const tmp = mkdtempSync(join(tmpdir(), "check-gh-tools-st-"));
   const stageCopy = (name, file, text) => {
     const dir = join(tmp, String(name).replace(/[^a-z0-9]+/gi, "-"));
@@ -252,13 +255,22 @@ if (argv.includes("--self-test")) {
       child.on("exit", (code) => done(code));
     });
   const controlCode = await runGate(stageCopy("unmutated", null, null));
-  const results = await Promise.all(
-    mutations.map(async ([name, file, mutate]) => {
+  // The arms run in lanes, never all at once: each arm is a whole gate run (its local GitHub, its CLI
+  // children, the unit suites) that peaks near 340 MiB, so starting every arm together holds every
+  // arm's memory at the same moment and the peak grows with the number of arms. The lanes are the
+  // host's CPUs, since more finish no sooner, and at most MAX_LANES: 16 lanes keep `charly task
+  // verify`, which runs this self-test, inside its 8 GiB budget on a host with more CPUs.
+  const results = new Array(mutations.length);
+  let next = 0;
+  const lane = async () => {
+    for (let i = next++; i < mutations.length; i = next++) {
+      const [name, file, mutate] = mutations[i];
       const mutated = mutate(original.get(file));
-      if (mutated === original.get(file)) return { name, applied: false };
-      return { name, code: await runGate(stageCopy(name, file, mutated)) };
-    }),
-  );
+      results[i] = mutated === original.get(file) ? { name, applied: false } : { name, code: await runGate(stageCopy(name, file, mutated)) };
+    }
+  };
+  const MAX_LANES = 16;
+  await Promise.all(Array.from({ length: Math.min(availableParallelism(), MAX_LANES, mutations.length) }, lane));
   rmSync(tmp, { recursive: true, force: true });
   let stFails = 0;
   if (controlCode === 0) console.log("  PASS  the unmutated staged copy is GREEN");
@@ -1245,6 +1257,23 @@ try {
       openPulls = [];
       pullsByNumber = {};
     }
+    // The guidance pages the change touches are judged by the facts `charly task verify` decides
+    // (scripts/gh/lib/guidance.ts), each by its rule; a page the change deletes is not judged.
+    mkdirSync(join(wt, ".agents", "skills", "a", "references"), { recursive: true });
+    writeFileSync(join(wt, ".agents", "skills", "a", "references", "real.md"), "the reference\n");
+    writeFileSync(join(wt, ".agents", "skills", "a", "SKILL.md"), "see `references/real.md` and `references/gone.md`; run `node scripts/gh/cli.ts issue --blocking`\n");
+    git("add", ".agents");
+    git("rm", "-q", "README.md");
+    git("commit", "-q", "-m", "guidance, and a page deleted");
+    o = parsed((await run([d1, row("D-DEMO-1", "Comments describe present code"), row("D-DEMO-2", "Live boundaries are tested against the real service")])).out);
+    const guidance = (o?.findings ?? []).filter((f) => f.id === "C1" || f.id === "C7").map((f) => `${f.id}: ${f.what}`);
+    expect(
+      JSON.stringify(guidance) === JSON.stringify([
+        "C7: .agents/skills/a/SKILL.md:1: cli.ts issue takes no --blocking",
+        "C1: .agents/skills/a/SKILL.md:1: references/gone.md names no file of its skill",
+      ]),
+      `pr-check judges the guidance pages the change touches, each finding by its rule, and skips a deleted page (${JSON.stringify(o?.findings)})`,
+    );
     rmSync(wt, { recursive: true, force: true });
   }
   {

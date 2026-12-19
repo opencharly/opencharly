@@ -7,7 +7,7 @@ producer→consumer chains. A session that has joined a hive takes its issues wi
 a new context, and finds its peers on the same threads.
 
 The page states the model and its reasons. The obligations it relies on are the rulebook's
-*Hives* mandate (AGENTS.md). The values and the test for each are the org's label taxonomy
+*Issue labels and hives* mandate and C12 (AGENTS.md). The values and the test for each are the org's label taxonomy
 (`labels/taxonomy.json` in `opencharly/.github`). The objective that the hive view feeds is
 the hive's objective (DGM.md).
 
@@ -83,7 +83,7 @@ jq -r '.labels[] | select(.axis == "hive") | "\(.name)\t\(.test)"' labels/taxono
 ```
 
 **The area hive.**
-- **Which repository** decides is stated once, in the rulebook's *Hives* mandate. At filing
+- **Which repository** decides changes over the issue's life. At filing
   nobody knows yet where the remedy lands — that is what the `RCA`, the `SPIKE` and the `PLAN`
   find out — so the issue's own repository decides; from the `PLAN` on, the repository the remedy
   lands in decides, and whoever posts the `PLAN` re-derives the labels and states them in it. Only
@@ -111,8 +111,8 @@ required by the rulebook only where an area hive exists.
 
 A session joins exactly one hive at a time. It may be an area hive or a target hive: a
 session on a Fedora host with libvirt can join `hive:fedora` or `hive:libvirt` and serve that
-target across every area. The work order of a hive is a filter on its label (the mandate
-names the command); `--capable` keeps the issues the host's declared capability profile can
+target across every area. The work order of a hive is a filter on its label
+(`node scripts/gh/cli.ts worklist --label hive:<h>`); `--capable` keeps the issues the host's declared capability profile can
 prove (`node scripts/gh/cli.ts profile --from-doctor --write`). The values and their tests
 are in the taxonomy (`dotgithub/labels/taxonomy.json` in the umbrella).
 
@@ -130,7 +130,7 @@ The choice follows these steps:
    - Then, the hive with the fewest active members: distinct owners of its open issues.
    - Then, the hive whose name comes first in alphabetical order, so the choice always ends.
 
-The session records the hive and the step that chose it, as the mandate says.
+The session records the hive and the step that chose it, as *Recording a join* below says.
 4. **Stay** until the hive lists nothing the session can take and nothing is due. Then
    choose again. Staying keeps the loaded context; switching on every issue throws it away.
 
@@ -138,11 +138,15 @@ Work outside the hive goes through the protocol. A blocker in another hive is fi
 with that hive's labels, and its filer takes it down its path unless another session claims
 it first; a question for another hive's owner is an `ASK`.
 
+**Recording a join.** The first HOP message a session posts after joining ends with the body
+line `Hive: hive:<h> (<the step that chose it>)`, after the `Labels:` line when that message is a
+`PLAN`. A join is new when no earlier `Hive:` line of the session records it.
+
 ## 6. The charly hive judges itself, so it is guarded
 
 A candidate never grades itself. The charly hive can change the rules and the judge that every
-hive is measured by, so the rulebook's *Hives* mandate guards that work twice, and states the
-exact obligations and the surfaces they cover:
+hive is measured by, so the rulebook guards that work twice: C12 lists the guarded surfaces, and
+the *Issue labels and hives* mandate holds the claim rule:
 
 - **The keeper signs.** The rules and the judge every hive is measured by are value
   judgements, so a change to a guarded surface lands only with the keeper's sign-off: an agent
@@ -155,7 +159,8 @@ exact obligations and the surfaces they cover:
 
 The guard withholds the claim and the share; anyone may still post the issue's `RCA`, `SPIKE`,
 or a `PLAN` that gives themselves no share.
-Engine code, process skills and coordination tooling are charly work under no extra guard.
+Engine code and process skills are charly work under no extra guard; the coordination tooling
+under `scripts/gh/` is a guarded surface (C12).
 
 ## 7. Limits
 
