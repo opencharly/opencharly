@@ -335,12 +335,13 @@ for globs, args in invocations:
 
 
 def unhandled():
-    """The ASKs, BLOCKs and RELEASEs addressed to this session it has not answered, or "" when none, unknown or unreadable."""
+    """The ASKs, BLOCKs and RELEASEs addressed to this session it has not answered, or "" when none, unknown or unreadable.
+    `due --owed` reads them over REST alone, so a spent GraphQL quota does not make them unknown."""
     root, cli = toolset()
     session = event.get("session_id") or ""
     if not cli or not (session or os.environ.get("COORD_AGENT")):
         return ""
-    args = ["node", cli, "due", "--json"] + (["--session", session] if session else [])
+    args = ["node", cli, "due", "--owed", "--json"] + (["--session", session] if session else [])
     try:
         res = subprocess.run(args, capture_output=True, text=True, timeout=25)
         dues = json.loads(res.stdout).get("dues", []) if res.returncode == 0 else []

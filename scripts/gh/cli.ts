@@ -15,7 +15,7 @@
  *   node scripts/gh/cli.ts build   <VERB> [argument] [--to SLUG …] [--head SHA] --body-file F [--from SLUG | identity flags]
  *   node scripts/gh/cli.ts parse   [--file F] [--as comment|description] [--on issue|pr]
  *   node scripts/gh/cli.ts slug    <account>
- *   node scripts/gh/cli.ts due     [--agent A] [--org O] [--days N] [--check] [--json]
+ *   node scripts/gh/cli.ts due     [--agent A] [--org O] [--days N] [--check | --owed] [--json]
  *   node scripts/gh/cli.ts worklist --label L [--label L…] [--repo O/R | --org O] [--json]
  *                                  [--capable | --profile FILE] [--capability requires:<v>…]
  *   node scripts/gh/cli.ts watch   [--owned] [--agent A] [--events E] [--interval S] [--landmin M] [--timeout S] [--session S] [--no-arm-wake] [<item>…]
@@ -61,7 +61,9 @@
  * due       what needs this session (lib/owned.ts `obligations`): an unanswered ASK or BLOCK, a
  *           RELEASE to answer, a claim that became valid, a lapsed reservation, a DONE, an issue
  *           or a branch that landed work still owes. --check exits 1 while any is due, and also
- *           names every owned item no live watcher on this host covers (UNWATCHED).
+ *           names every owned item no live watcher on this host covers (UNWATCHED). --owed reads
+ *           only the threads that address the session, over REST alone, and lists what is due
+ *           there — the push hook's question — so a spent GraphQL quota does not hide it.
  * pr-check  the facts of a pull request a script decides without reading for meaning
  *           (lib/prcheck.ts): the description's sections, its plan conformance map against
  *           HOP.cue's #PlanConformance and against DESIGN.md, the trailer block and its tier
@@ -179,6 +181,7 @@ import {
   mergedThreads,
   obligations,
   inFlightThreads,
+  owedThreads,
   ownedItems,
   ownedSet,
   postsOf,
@@ -271,7 +274,7 @@ export const COMMAND_FLAGS: Record<string, readonly string[]> = {
   "build": [...IDENTITY_FLAGS, "from", "to", "head", "body-file"],
   "slug": [],
   "parse": ["file", "as", "on"],
-  "due": ["agent", "session", "org", "days", "check", "json"],
+  "due": ["agent", "session", "org", "days", "check", "json", "owed"],
   "worklist": ["label", "repo", "org", "json", "capable", "profile", "capability"],
   "profile": ["from-doctor", "write", "profile"],
   "watch": ["events", "interval", "landmin", "timeout", "session", "workflow", "check", "no-arm-wake", "owned", "agent", "org"],
@@ -700,12 +703,23 @@ async function readDue(flags: Record<string, string>, me: Me, err: (s: string) =
   return { now, owned: ownedSet(open.threads, me, now), dues: obligations(open.threads, merged.threads, me, now) };
 }
 
+// The push hook's question, over REST alone: what is due on the threads that address this session.
+// The same judgment as `due` (obligations), over those threads read by their comments, with no
+// merged pull request, so no close-out step comes out and no owned set is read.
+async function readOwed(flags: Record<string, string>, me: Me, err: (s: string) => void) {
+  const now = nowEpoch();
+  const res = await owedThreads(flags.org ?? DEFAULT_ORG, me, now);
+  noteTruncated("the threads that address this session", res, err);
+  return { now, owned: [] as ReturnType<typeof ownedSet>, dues: obligations(res.threads, [], me, now) };
+}
+
 async function cmdDue(argv: string[], out: (s: string) => void, err: (s: string) => void): Promise<number> {
-  const { flags, pos } = parseArgs(argv, ["check", "json"]);
+  const { flags, pos } = parseArgs(argv, ["check", "json", "owed"]);
   onlyFlags(flags, COMMAND_FLAGS["due"]);
   if (pos.length) throw new UsageError(`due takes no positional argument (got '${pos[0]}')`);
   const me = requireMe(flags);
-  const { now, owned, dues } = await readDue(flags, me, err);
+  if (flags.owed === "1" && flags.check === "1") throw new UsageError("due --owed answers what is owed, not what is watched: it takes no --check");
+  const { now, owned, dues } = flags.owed === "1" ? await readOwed(flags, me, err) : await readDue(flags, me, err);
   const unwatched = flags.check === "1" ? unwatchedOf(owned, me) : [];
   if (flags.json === "1") {
     out(JSON.stringify({ owned, dues, unwatched }));
