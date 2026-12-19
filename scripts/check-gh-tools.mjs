@@ -30,7 +30,7 @@
 import { execFileSync, spawn, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
-import { tmpdir } from "node:os";
+import { availableParallelism, tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { useTempRoot } from "./lib/temp-root.mjs";
@@ -238,7 +238,7 @@ if (argv.includes("--self-test")) {
   ];
   // Every arm runs the WHOLE gate against its OWN staged copy: each gate run owns its local
   // GitHub (port 0) and its lock directory, so the runs share nothing. The unmutated CONTROL
-  // runs FIRST and ALONE, then the mutation arms run in parallel, each with --fail-fast.
+  // runs FIRST and ALONE, then the mutation arms run in parallel lanes, each with --fail-fast.
   const tmp = mkdtempSync(join(tmpdir(), "check-gh-tools-st-"));
   const stageCopy = (name, file, text) => {
     const dir = join(tmp, String(name).replace(/[^a-z0-9]+/gi, "-"));
@@ -254,13 +254,22 @@ if (argv.includes("--self-test")) {
       child.on("exit", (code) => done(code));
     });
   const controlCode = await runGate(stageCopy("unmutated", null, null));
-  const results = await Promise.all(
-    mutations.map(async ([name, file, mutate]) => {
+  // The arms run in lanes, never all at once: each arm is a whole gate run (its local GitHub, its CLI
+  // children, the unit suites) that peaks near 340 MiB, so starting every arm together holds every
+  // arm's memory at the same moment and the peak grows with the number of arms. The lanes are the
+  // host's CPUs, since more finish no sooner, and at most MAX_LANES: 16 lanes keep `charly task
+  // verify`, which runs this self-test, inside its 8 GiB budget on a host with more CPUs.
+  const results = new Array(mutations.length);
+  let next = 0;
+  const lane = async () => {
+    for (let i = next++; i < mutations.length; i = next++) {
+      const [name, file, mutate] = mutations[i];
       const mutated = mutate(original.get(file));
-      if (mutated === original.get(file)) return { name, applied: false };
-      return { name, code: await runGate(stageCopy(name, file, mutated)) };
-    }),
-  );
+      results[i] = mutated === original.get(file) ? { name, applied: false } : { name, code: await runGate(stageCopy(name, file, mutated)) };
+    }
+  };
+  const MAX_LANES = 16;
+  await Promise.all(Array.from({ length: Math.min(availableParallelism(), MAX_LANES, mutations.length) }, lane));
   rmSync(tmp, { recursive: true, force: true });
   let stFails = 0;
   if (controlCode === 0) console.log("  PASS  the unmutated staged copy is GREEN");
