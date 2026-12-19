@@ -24,16 +24,17 @@ background command, the session controls, a worker.
    |---|---|
    | The rulebook | `AGENTS.md` |
    | A skill `/charly-<family>:<skill>` | the catalog entry `<skill>` from the derived farm `.dsh/skills/` |
-   | Question for the keeper, with choices | none — post an `ASK --to keeper` on the issue, with the choices and your recommendation |
-   | Plan | none — HOP's `PLAN` on the issue |
+   | Question for the keeper, with choices | none |
+   | Plan | none |
    | Managed background command | a background shell command; its completion wakes the session |
    | Session id for the footer | `DSH_SESSION_ID` |
    | Header, footer and trailer writer | `node scripts/gh/cli.ts comment` / `build` / `header` |
    | Commit trailers | the `commit-msg` git hook (`./charly/bin/charly task hooks`) |
-   | Session-start control | none — run `node scripts/gh/cli.ts session start --agent <slug>` as the session's first command |
-   | Stop control | none — run `node scripts/gh/cli.ts session stop --agent <slug>` before ending a turn; exit 2 names what is still owed |
-   | Session-end control | none — remove the scratch the session made before it ends |
+   | Session-start control | none |
+   | Stop control | none |
+   | Session-end control | none |
    | Commit and push gates | the org plugin's pre-execute listener → `.claude/hooks/pre-commit-gate.sh`, `pre-push-gate.sh` |
+   | A worker with fresh context | none |
 
 ## When it goes wrong
 

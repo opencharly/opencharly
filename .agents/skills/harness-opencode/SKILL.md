@@ -24,15 +24,15 @@ background command, the session controls, a worker.
    |---|---|
    | The rulebook | `AGENTS.md` plus `.opencode/instructions.md` |
    | A skill `/charly-<family>:<skill>` | `skill({ name: "<skill>" })` — the bare name |
-   | Question for the keeper, with choices | none — post an `ASK --to keeper` on the issue, with the choices and your recommendation |
-   | Plan | none — HOP's `PLAN` on the issue |
+   | Question for the keeper, with choices | none |
+   | Plan | none |
    | Managed background command | the `hop_watch` tool, in process |
    | Session id for the footer | `OPENCODE_SESSION_ID`, present only when `OPENCODE` is set |
    | Header, footer and trailer writer | the `hop_message` / `hop_build` / `hop_header` tools |
    | Commit trailers | the `commit-msg` git hook (`./charly/bin/charly task hooks`) |
-   | Session-start control | none — run `node scripts/gh/cli.ts session start --agent <slug>` as the session's first command |
-   | Stop control | none — run `node scripts/gh/cli.ts session stop --agent <slug>` before ending a turn; exit 2 names what is still owed |
-   | Session-end control | none — remove the scratch the session made before it ends |
+   | Session-start control | none |
+   | Stop control | none |
+   | Session-end control | none |
    | Commit and push gates | `.opencode/plugins/umbrella-gates.ts` → `.claude/hooks/pre-commit-gate.sh`, `pre-push-gate.sh` |
    | A worker with fresh context | a child session (`.opencode/agent/`) |
    | A scripted fan-out | none |

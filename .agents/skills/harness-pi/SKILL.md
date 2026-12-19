@@ -25,14 +25,14 @@ background command, the session controls, a worker.
    | The rulebook | `AGENTS.md` plus `.pi/APPEND_SYSTEM.md` |
    | A skill `/charly-<family>:<skill>` | the `charly_load_skills` tool, or the marketplace pi package |
    | Question for the keeper, with choices | the `question` tool |
-   | Plan | none — HOP's `PLAN` on the issue |
+   | Plan | none |
    | Managed background command | `.pi/extensions/watch.ts` runs it and delivers its line as a user turn |
    | Session id for the footer | `PI_SESSION_ID` (exported to the bash tool; also the session manager) — and `COORD_HARNESS` + `COORD_SESSION` override it |
    | Header, footer and trailer writer | `node scripts/gh/cli.ts comment` / `build` / `header` (the pi branch reads `PI_SESSION_ID`/`PI_MODEL`) |
    | Commit trailers | the `commit-msg` git hook (`./charly/bin/charly task hooks`) |
-   | Session-start control | none — run `node scripts/gh/cli.ts session start --agent <slug>` as the session's first command |
-   | Stop control | none — run `node scripts/gh/cli.ts session stop --agent <slug>` before ending a turn; exit 2 names what is still owed |
-   | Session-end control | none — remove the scratch the session made before it ends |
+   | Session-start control | none |
+   | Stop control | none |
+   | Session-end control | none |
    | Commit and push gates | `.pi/extensions/charly-gates.ts` |
 
 2. **Delegate:**

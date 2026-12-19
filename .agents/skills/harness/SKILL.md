@@ -66,8 +66,11 @@ tool or a gate is missing; and before you touch any harness configuration or hoo
    `harness-codex`, `harness-dsh`, `harness-opencode` or `harness-pi` — and use its mechanism.
    Where your harness has none, use the substitute below.
 2. **Prove the corpus loads**, after any change to a marketplace, a plugin's enablement or a
-   harness file — and before concluding that a dispatcher row is wrong. Ask a FRESH session
-   which skills it has; your harness's skill says how.
+   harness file — and before concluding that a dispatcher row is wrong.
+   `node scripts/sync-skill-bindings.mjs --check` proves every harness's binding is current: the
+   `.dsh/skills/` farm, Claude Code's plugin set, pi's package pin, OpenCode's `skills.paths`
+   (Codex reads the corpus by path and has none). Claude Code's binding has a half no file shows,
+   the project-scope install, so `harness-claude-code` adds a fresh session's own answer.
 3. **Change configuration at the root**, then run the gates:
 
    ```sh
@@ -93,6 +96,8 @@ tool or a gate is missing; and before you touch any harness configuration or hoo
    - **Stop control** → run `node scripts/gh/cli.ts session stop --agent <slug>` before ending a
      turn; exit 2 names what is still owed.
    - **Session-end control** → before the session ends, remove the scratch it made.
+   - **A worker with fresh context** → the session does the work itself; the independent
+     validator is the org gate's `pr-validator`, never a worker.
 
 
    Every harness has the clone-level git hooks as well (`./charly/bin/charly task hooks`): they
