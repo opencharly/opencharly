@@ -47,7 +47,7 @@ a piece of work is larger than the context you have left.
 1. **Decide the shape.** A bounded side task with a verdict → a worker. A repeatable fan-out →
    a script that starts workers. Parallel cutovers → one worker per cutover, each in its own
    worktree. A job that outlives a turn — a long bed — stays with the persistent session
-   (`/charly-internals:bed-runs`). `/charly-internals:harness` names the mechanism per harness.
+   (`/charly-internals:bed-runs`). Your harness's skill names its mechanism (`/charly-internals:harness` lists them).
 2. **Write the brief** (`references/brief.md`), then verify its premise against upstream.
 3. **Start the worker at the umbrella root**, with its own worktree, and give it its share in
    the issue's `PLAN` (HOP.md rule 5) with the artifact you expect.

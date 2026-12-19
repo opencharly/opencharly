@@ -1,7 +1,7 @@
 ---
 name: harness
 description: |-
-  Which mechanism each agent harness (Claude Code, Codex, DeepSeek Harness, OpenCode, pi) uses for a role the rulebook names — loading skills, asking the keeper, the plan, a managed background command, the watcher, the header and footer fields and the commit-msg hook, the stop and session-start controls, the commit and push gates — and how harness configuration is kept. Load when a rule names a role and you need its mechanism, when a skill or a gate does not load, and before changing harness configuration or a hook.
+  The rules every agent harness shares, and the harness-neutral substitute where a harness has no mechanism for a role the rulebook names. Each supported harness's own mechanisms are its harness skill. Load before you touch harness configuration or a hook, and when a role has no mechanism in your harness.
 ---
 
 # harness — one rulebook, several harnesses
@@ -15,7 +15,7 @@ tool or a gate is missing; and before you touch any harness configuration or hoo
 ## Rules
 
 1. **A missing mechanism never excuses the rule.** Where a harness lacks one, the substitute in
-   `references/roles.md` carries it. A gap is a harness defect to fix or file, never
+   substitutes below carry it. A gap is a harness defect to fix or file, never
    permission to skip.
 2. **The supported harnesses are Claude Code, Codex, OpenCode, pi and the DeepSeek Harness (`dsh`)**, and their
    configuration lives only at the umbrella root — `.claude/`, `.codex/`, `.dsh/`,
@@ -24,8 +24,9 @@ tool or a gate is missing; and before you touch any harness configuration or hoo
 3. **A harness file binds the rulebook to mechanics; it never restates a rule.** A rule lives
    in `AGENTS.md`, its HOW in a skill, and the harness file says which tool does it here.
 4. **Skills come from the pinned corpus**, by `/charly-<family>:<skill>` or by reading
-   `marketplace/<family>/skills/<skill>/SKILL.md`. Every binding from a harness to the corpus
-   is derived (`node scripts/sync-skill-bindings.mjs`), never hand-kept.
+   `marketplace/<family>/skills/<skill>/SKILL.md`, the family without its `charly-` prefix:
+   `/charly-internals:spike` is `marketplace/internals/skills/spike/SKILL.md`. Every binding
+   from a harness to the corpus is derived (`node scripts/sync-skill-bindings.mjs`), never hand-kept.
 5. **A skill that does not load is a silent capability loss.** Only a fresh session's own
    answer proves the corpus loads; a settings file or a plugin listing does not.
 6. **Hooks enforce what a script decides**: hook bypass, force-push, a direct push to `main`,
@@ -61,19 +62,15 @@ tool or a gate is missing; and before you touch any harness configuration or hoo
 
 ## The procedure
 
-1. **Find the role** in `references/roles.md` and use the mechanism in your harness's column.
+1. **Find the role in your harness's skill** — `/charly-internals:harness-claude-code`,
+   `harness-codex`, `harness-dsh`, `harness-opencode` or `harness-pi` — and use its mechanism.
+   Where your harness has none, use the substitute below.
 2. **Prove the corpus loads**, after any change to a marketplace, a plugin's enablement or a
-   harness file — and before concluding that a dispatcher row is wrong. Ask a FRESH session
-   which skills it has; in Claude Code:
-
-   ```sh
-   claude -p "List the skills available to you whose name contains ':'"
-   ```
-
-   Claude Code loads a plugin only with BOTH halves: enablement in `.claude/settings.json` and
-   a project-scope install record (`claude plugin install <plugin>@<marketplace> --scope
-   project`). A merged corpus change reaches a session only after
-   `claude plugin update <plugin>@<marketplace> --scope project`.
+   harness file — and before concluding that a dispatcher row is wrong.
+   `node scripts/sync-skill-bindings.mjs --check` proves every harness's binding is current: the
+   `.dsh/skills/` farm, Claude Code's plugin set, pi's package pin, OpenCode's `skills.paths`
+   (Codex reads the corpus by path and has none). Claude Code's binding has a half no file shows,
+   the project-scope install, so `harness-claude-code` adds a fresh session's own answer.
 3. **Change configuration at the root**, then run the gates:
 
    ```sh
@@ -85,6 +82,36 @@ tool or a gate is missing; and before you touch any harness configuration or hoo
 4. **Add a mechanism once, bind it everywhere.** A tool every harness needs is written
    harness-neutral under `scripts/` (the GitHub toolset is `scripts/gh/`), and each harness
    gets a thin binding to it — never a second implementation.
+
+5. **Where your harness has no mechanism for a role,** use its substitute:
+
+   - **Question for the keeper** → post the question as an `ASK --to keeper` on the issue, with the
+     choices and the recommendation; the watcher wakes the session on the answer. This is also the
+     durable copy on every harness.
+   - **Plan** → the plan is never a harness feature. It is HOP's `PLAN` on the issue — the `RCA`
+     and supporting `SPIKE` it relies on, the approach, the helpers' shares, the DESIGN
+     requirements it conforms to. A harness with a plan mode drafts there and still posts it.
+   - **Session-start control** → run `node scripts/gh/cli.ts session start --agent <slug>` as the
+     first command of the session.
+   - **Stop control** → run `node scripts/gh/cli.ts session stop --agent <slug>` before ending a
+     turn; exit 2 names what is still owed.
+   - **Session-end control** → before the session ends, remove the scratch it made.
+   - **A worker with fresh context** → the session does the work itself; the independent
+     validator is the org gate's `pr-validator`, never a worker.
+
+
+   Every harness has the clone-level git hooks as well (`./charly/bin/charly task hooks`): they
+   run for every commit and push, whoever issues it.
+
+   A session arms ONE watcher over every issue and pull request it posted on, with your harness's mechanism for it. A watcher is a MANAGED background command, never a detached one: started with the harness's own
+   background mechanism, so its exit is delivered as a wake. A watcher detached from that mechanism
+   keeps running and never tells anyone — it records the verdict it saw and the session goes on
+   believing it is unwatched.
+
+   **A work slug belongs to ONE session.** Two sessions sharing a slug is a defect in how the slug
+   resolves, never a state to work in: it merges two sessions' owned sets, what is due to each and
+   their claims into one. A watcher's lock is therefore keyed on the session as well as on the watch, so
+   two sessions never take over each other's watcher by SIGTERM.
 
 ## When it goes wrong
 
@@ -103,4 +130,4 @@ tool or a gate is missing; and before you touch any harness configuration or hoo
 
 ## References
 
-- `references/roles.md` — step 1: every role and its mechanism per harness.
+This skill has no reference files.
