@@ -140,13 +140,23 @@ export function implementedIssue(body: string): string | null {
 /** The lines of the section under `heading` (`## X` or `### X`), up to the next of its level or higher. */
 export function sectionLines(body: string, heading: string): string[] | null {
   const lines = String(body ?? "").replace(/\r\n?/g, "\n").split("\n");
-  const at = lines.findIndex((l) => l.trim() === heading);
+  // A line inside a fenced block is pasted text, never a heading or a rule, so it neither opens
+  // nor ends a section.
+  let fenced = false;
+  const prose = lines.map((l) => {
+    const fence = /^\s*(```|~~~)/.test(l);
+    const inside = fenced || fence;
+    if (fence) fenced = !fenced;
+    return !inside;
+  });
+  const at = lines.findIndex((l, i) => prose[i] && l.trim() === heading);
   if (at === -1) return null;
   const level = heading.match(/^#+/)?.[0].length ?? 2;
   const out: string[] = [];
-  for (const l of lines.slice(at + 1)) {
-    const m = l.match(/^(#+) /);
-    if ((m && m[1].length <= level) || l.trim() === "---") break;
+  for (let i = at + 1; i < lines.length; i++) {
+    const l = lines[i];
+    const m = prose[i] ? l.match(/^(#+) /) : null;
+    if ((m && m[1].length <= level) || (prose[i] && l.trim() === "---")) break;
     out.push(l);
   }
   return out;

@@ -512,6 +512,13 @@ test("a documentation change is exempt from the SPIKE's exit code (C2), and a Ma
   assert.deepEqual(only(facts({ body: body({ verification: "- Gate: ran.\n- Changed path ran live: yes." }) })), []);
 });
 
+test("a section runs past a fenced paste whose lines begin with '#' or '---'", () => {
+  const doc = [{ filename: "docs/guide.md", additions: 2, deletions: 1 }];
+  const spike = { key: "acme/widget#1", body: "x", posts: issuePosts("**Winner:** (a)\n\nThe reader passed.") };
+  const fenced = "- Gate: ran.\n- Changed path ran live: yes.\n\n```\n# rule: D-DEMO-5\n---\n## not a heading\n```\n\n- Cold read: one reader, every task passed.";
+  assert.deepEqual(only(facts({ files: doc, issue: spike, body: body({ verification: fenced }) })), []);
+});
+
 test("prProblems asks an opened pull request's guarded change for the keeper's sign-off", () => {
   const f = facts({ files: [{ filename: "AGENTS.md", additions: 1, deletions: 0 }], keepers: ["k1"] });
   assert.deepEqual(only(f), [`C12: a guarded change (AGENTS.md) has no keeper ANSWER naming head ${"a".repeat(40)}`]);
