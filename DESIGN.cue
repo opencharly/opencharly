@@ -1592,7 +1592,7 @@ _streamMethodWord: [for w, r in _method if r.stream {w}] // D-PROTO-10
 // node that wrote the need or use (D-HW-2); `unmet` holds a need the host cannot grant (D-HW-3).
 #GrantKey:      {identity!: #Ref} @owner(core)
 #GrantReported: {#GrantItem..., node!: #Ref} @owner(core)
-#GrantNamed:    {need!: #Text, node!: #Ref} @owner(core)
+#GrantNamed:    {need!: #Text, node!: #Ref} @owner(core) // `need` names a need or a use, as in a `#GrantItem`
 #GrantReport:   {item: [...#GrantReported], unbound: [...#GrantNamed], unmet: [...#GrantNamed]} @owner(core)
 
 // D-ROLE-5: one observation; core applies the step's modifiers and step-level matchers.
