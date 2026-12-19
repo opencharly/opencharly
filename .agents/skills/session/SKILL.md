@@ -131,7 +131,7 @@ or picking the work back up after an interruption.
 |---|---|---|
 | You are about to write a summary and end the turn | `due` or a claimed issue still holds an actionable step | Take the step |
 | A stop is refused by the harness's stop control | Something you own is unwatched, an `ASK`, `BLOCK` or `RELEASE` to you is unanswered, or landed work owes its `DONE` | Act on each item it prints; a message not addressed to you obliges nothing |
-| The stop control says an item is unwatched right after you armed the watcher | The watcher records its items once it has read GitHub and printed its `ARM` lines | Wait for the `ARM` lines, then ask again |
+| The stop control names an item unwatched while the watcher runs | The watcher records the owned marker at once, and then, once it has read GitHub, only the items it holds; an item the search has not indexed yet is missing from that read | Re-arm after the thread appears (the watcher's `JOINED` line says when) |
 | A wake arrives mid-task | — | Finish the step in hand if it is atomic, then read the thread and act on the wake |
 | You want to ask "should I continue?" | It is not a question | Continue |
 | A gate refuses an action the plan needs | A permission was withheld | RCA it, ask the keeper for the permission at once, keep everything else moving; never park the step or shrink the fix |

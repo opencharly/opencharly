@@ -109,7 +109,7 @@ consumers see, a bug fix with no schema or API change, a docs-only change. C1, C
 
 | Symptom | Cause | The ONE action |
 |---|---|---|
-| "Too large for one turn", "needs a fresh session", "split into two plans" | Size used as a reason | Continue: compact, or delegate units to workers (`/charly-internals:delegation`) |
+| "Too large for one turn", "needs a fresh session", "split into two plans" | Size used as a reason | Size is never a reason for a half: finish the cutover, or split it into issues, one per coherent slice, each a complete cutover (AGENTS.md *Hard Cutover by Default*) |
 | "Phase 1 landed, phase 2 pending" | A half-migrated tree | Finish the cutover in the same pull request |
 | An old path is kept "to be safe" | A dual path | Delete it before the acceptance run |
 | A small fix is about to get its own pull request | Ceremony per fix | Question 4: file it into its batch — unless question 1 or 2 applies |
