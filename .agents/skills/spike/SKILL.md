@@ -118,9 +118,11 @@ Running a bed — which one, launching it, reading its verdict: `/charly-interna
 
 HOP plans nothing without a supporting `SPIKE`; rule 10 sets its size. A single obvious candidate is a round of one, and its spike may be a regression test that
 fails on the unmodified tree and passes with the fix, or a live bed run at the exact boundary; the
-`SPIKE` says why no other candidate exists. A change to prose spikes its candidate on its own
-instrument — the cold reader who failed the task before the edit passes it after, or the command
-the text names failing as written and running as corrected.
+`SPIKE` says why no other candidate exists. A prose-only change needs no round (rule 10): the
+cold read the guidance skill asks for is its proof. Where a change to a text has rival
+candidates — two wordings of one rule, or a command the text names — each spikes on its own
+instrument: the cold reader who failed the task before the edit passes it after, or the command
+failing as written and running as corrected.
 
 ## When it goes wrong
 
