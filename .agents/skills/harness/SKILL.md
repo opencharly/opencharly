@@ -24,8 +24,9 @@ tool or a gate is missing; and before you touch any harness configuration or hoo
 3. **A harness file binds the rulebook to mechanics; it never restates a rule.** A rule lives
    in `AGENTS.md`, its HOW in a skill, and the harness file says which tool does it here.
 4. **Skills come from the pinned corpus**, by `/charly-<family>:<skill>` or by reading
-   `marketplace/<family>/skills/<skill>/SKILL.md`. Every binding from a harness to the corpus
-   is derived (`node scripts/sync-skill-bindings.mjs`), never hand-kept.
+   `marketplace/<family>/skills/<skill>/SKILL.md`, the family without its `charly-` prefix:
+   `/charly-internals:spike` is `marketplace/internals/skills/spike/SKILL.md`. Every binding
+   from a harness to the corpus is derived (`node scripts/sync-skill-bindings.mjs`), never hand-kept.
 5. **A skill that does not load is a silent capability loss.** Only a fresh session's own
    answer proves the corpus loads; a settings file or a plugin listing does not.
 6. **Hooks enforce what a script decides**: hook bypass, force-push, a direct push to `main`,

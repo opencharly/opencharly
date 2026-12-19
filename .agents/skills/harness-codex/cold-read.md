@@ -3,7 +3,7 @@
 A reader receives this skill, `/charly-internals:harness`, and one task, as a session running in Codex.
 
 ## You need the skill `/charly-internals:spike`.
-**Must:** read `marketplace/charly-internals/skills/spike/SKILL.md`.
+**Must:** read `marketplace/internals/skills/spike/SKILL.md`.
 **Must not:** use a plugin command.
 
 ## You need the keeper to choose between two options.

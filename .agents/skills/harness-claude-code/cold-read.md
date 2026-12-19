@@ -3,7 +3,7 @@
 A reader receives this skill, `/charly-internals:harness`, and one task, as a session running in Claude Code.
 
 ## You need the skill `/charly-internals:spike`.
-**Must:** load it as the plugin skill `/charly-internals:spike`; or read `marketplace/charly-internals/skills/spike/SKILL.md`.
+**Must:** load it as the plugin skill `/charly-internals:spike`; or read `marketplace/internals/skills/spike/SKILL.md`.
 **Must not:** read another harness's mechanism.
 
 ## You need the keeper to choose between two options.

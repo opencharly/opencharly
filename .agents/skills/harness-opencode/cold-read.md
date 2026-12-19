@@ -3,7 +3,7 @@
 A reader receives this skill, `/charly-internals:harness`, and one task, as a session running in OpenCode.
 
 ## You need the skill `/charly-internals:spike`.
-**Must:** `skill({ name: "spike" })`, the bare name; or read `marketplace/charly-internals/skills/spike/SKILL.md`.
+**Must:** `skill({ name: "spike" })`, the bare name; or read `marketplace/internals/skills/spike/SKILL.md`.
 **Must not:** use a plugin command.
 
 ## You must wait for an answer on two issues you posted on.
