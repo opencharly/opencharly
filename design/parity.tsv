@@ -110,7 +110,7 @@ kind:pod	kind	plugin-substrate	kept	M3	§17.1 D-DRV-1	`pod:` node	candy manifest
 kind:resource	kind	plugin-resource	merged	M4	D-HW-4	a `resource:` row of the local document and a need of its type	candy manifest providers
 kind:session	kind	plugin-desktop-kind	retired	M1	D-LAW-2	zero corpus uses; desktop content is candy `file:`/`service:`	candy manifest providers
 kind:sidecar	kind	plugin-sidecar	merged	M3	§17.2 D-NEST-5	an alongside node	candy manifest providers
-kind:skill	kind	plugin-harness-kind	kept	authoring	§15 D-KIND-5	`skill:` node; its file at its authored `location`	candy manifest providers
+kind:skill	kind	plugin-harness-kind	kept	authoring	§15 D-KIND-5 D-KIND-6	`skill:` node; its file at its authored `location`	candy manifest providers
 kind:task	kind	plugin-task	merged	workflow	D-FLOW-1	a `pipeline` of one stage	candy manifest providers
 kind:theme	kind	plugin-desktop-kind	retired	M1	D-LAW-2	zero corpus uses; desktop content is candy `file:`/`service:`	candy manifest providers
 kind:vm	kind	plugin-substrate	kept	M3	§17.1 D-DRV-1	`vm:` node	candy manifest providers
@@ -248,7 +248,7 @@ fast reset with --rm and read-only rootfs	capability	—	kept	M5	D-DEP-3	`dispos
 BuildKit image production	capability	—	kept	M2	§14.3	the Build role's existing BuildKit producer	opencharly#481
 local registry mirror for build inputs	capability	—	kept	M8	D-STORE-10	the store's registry view	sdk#428
 pooled fan-out (lanes)	capability	—	kept	workflow	D-FLOW-1	a stage's `lane:`	spec#264
-skill and agent bodies under .agents/	capability	—	kept	authoring	§15	`skill:` node, file path authored	spec#247, spec#256
+skill and agent bodies under .agents/	capability	—	kept	authoring	§15 D-KIND-6	`skill:` node, file path authored	spec#247, spec#256
 repo-wide box defaults (`defaults:` box fields)	capability	—	retired	authoring	D-DEF-2	each box states its fields, or composes a shared base box or candy (`from:`, `require:`)	spec/schema/node.cue
 build tunables in `defaults:` (jobs, stage_parallelism, cache, context_ignore, buildkit)	capability	—	renamed	M8	D-STORE-15	the build plugin's `section:` of the local document (`#BoxSection`); `cache: ci` replaces `gha`	spec/schema/box.cue
 retention in `defaults:` (keep_images, keep_check_runs)	capability	—	renamed	M8	D-STORE-16	the operations plugin's `section:` of the local document (`#CleanSection`)	spec/schema/box.cue

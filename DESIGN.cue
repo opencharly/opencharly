@@ -237,8 +237,6 @@ _skillCategory: {development: {}, commands: {}, kind: {}, images: {}} @vocab(ski
 _skillCategoryWord: [for w, _ in _skillCategory {w}]
 _profile: {developer: {}, user: {}, container: {}} @vocab(marketplace)
 _profileWord: [for w, _ in _profile {w}]
-_hookLanguage: {sh: {}, py: {}} @vocab(hook)
-_hookLanguageWord: [for w, _ in _hookLanguage {w}]
 _hookEvent: [#Word]: #NativeRow
 _hookEvent: {
 	session_start:      {native: "SessionStart"}
@@ -1055,7 +1053,6 @@ _permissionWord: [for w, _ in _permission {w}]
 	matcher?:     #Text
 	when?:        #Matcher // the extra settings.json condition the emitted hook carries
 	mode?:        #FileMode // the mode of the file the hook is emitted as
-	language:     *"sh" | or(_hookLanguageWord)
 	wire:         *true | bool // false emits the script WITHOUT wiring it into the harness's settings: an auxiliary script
 } @owner(doc)
 #Marketplace: {
