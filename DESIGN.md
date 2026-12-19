@@ -1370,7 +1370,7 @@ site:
         description: The generated half of the documentation site.
         projection: [registry, recipe]
 
-corpus:
+opencharly:
     marketplace:
         description: The skill corpus published to the agent harnesses.
         caption: OpenCharly

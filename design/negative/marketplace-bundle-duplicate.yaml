@@ -1,6 +1,6 @@
 # rule: D-VAL-28
 # expect: families build and core both install as bundle charly-core
-corpus:
+opencharly:
   marketplace:
     description: The skill corpus.
     caption: OpenCharly
