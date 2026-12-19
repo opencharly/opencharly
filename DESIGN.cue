@@ -305,7 +305,7 @@ _driver: {
 	secret_service: {subsystem: "secret"}
 	gpg:            {subsystem: "secret", tool: "gpg"}
 	file:           {subsystem: "secret"}
-	local:          {subsystem: "local"}
+	local:          {subsystem: "local", outbound: ["internet"]}
 	volume:         {subsystem: "volume"}
 } @vocab(registry)
 _driverWord: [for w, _ in _driver {w}]
