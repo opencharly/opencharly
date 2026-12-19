@@ -216,6 +216,8 @@ if (argv.includes("--self-test")) {
     ["--draft judges an update round against the pushed head", CLI, (s) => s.replace("if (pr && !(repo === own && pr.head.ref === local && ahead(pr.head.sha))) {", "if (pr) {")],
     ["the dispatch switch serves a command COMMAND_FLAGS does not name", CLI, (s) => s.replace('case "grid":', 'case "grids":')],
     ["pr-check --push judges nothing", CLI, (s) => s.replace('if (flags.push === "1") return await prCheckPush(pos[0] ?? "", out, err);', 'if (flags.push === "1") return EXIT.OK;')],
+    ["the push hook reads what is owed over GraphQL", ".claude/hooks/pre-push-gate.sh", (s) => s.replace('"due", "--owed", "--json"', '"due", "--json"')],
+    ["the owed read skips the closed threads", O, (s) => s.replace("`org:${org} is:closed ${addressed} updated:>=${since}`]", "]")],
     ["pr-check --push skips the pull request's thread", CLI, (s) => s.replace('"--title", pr.title, "--pr", String(pr.number)]', '"--title", pr.title]')],
     ["an unreadable update-round thread passes", CLI, (s) => s.replace("if (roundKey && !round) throw new Error(`${roundKey.key} could not be read`);", "")],
     ["pr-check --json gives the text form", CLI, (s) => s.replace('if (flags.json === "1") {\n    out(JSON.stringify({ item: what', 'if (false) {\n    out(JSON.stringify({ item: what')],
@@ -521,6 +523,8 @@ let scenario = () => ({});
 let gqlCalls = 0;
 // Every GraphQL request the local GitHub received; the REST-only readers are proven by it staying put.
 let graphqlRequests = 0;
+/** When set, the local GitHub refuses every GraphQL request as a spent quota does. */
+let graphqlDown = false;
 let search = () => [];
 // The closed threads a search for work in flight reads beside the open ones (empty unless a case sets them).
 let closedThreads = [];
@@ -579,8 +583,32 @@ const server = createServer((req, res) => {
     if (!req.headers.authorization) anonymous.push(req.url);
     if (req.method === "GET" && /\/contents\//.test(req.url)) contentsReads.push(req.url);
     if (req.url !== "/graphql" && req.method !== "GET") writes.push(`${req.method} ${req.url}`);
+    // REST search (`due --owed` reads what can be owed without GraphQL): the same fixture threads the
+    // GraphQL search serves, in REST's item shape; each served thread's comments are then read by
+    // the REST thread route below.
+    if (req.method === "GET" && req.url.startsWith("/search/issues?")) {
+      const qs = new URLSearchParams(req.url.slice("/search/issues?".length));
+      const q = qs.get("q") ?? "";
+      searches.push(q);
+      const nodes = /\bis:closed\b/.test(q) ? closedThreads : search(q);
+      if (nodes.http) return json(nodes.body ?? {}, nodes.http, nodes.headers ?? {});
+      const page = Number(qs.get("page") ?? 1);
+      const per = Number(qs.get("per_page") ?? 30);
+      const items = nodes.slice((page - 1) * per, page * per).map((n) => {
+        served.set(`${n.repository?.nameWithOwner ?? "acme/widget"}#${n.number}`, n);
+        return {
+          number: n.number, title: n.title, body: n.body ?? "", state: String(n.state).toLowerCase() === "open" ? "open" : "closed",
+          user: { login: n.author?.login ?? "" }, created_at: n.createdAt, updated_at: n.updatedAt,
+          labels: (n.labels?.nodes ?? []).map((l) => ({ name: l.name })),
+          repository_url: `http://localhost/repos/${n.repository?.nameWithOwner ?? "acme/widget"}`,
+          ...(n.__typename === "PullRequest" ? { pull_request: {} } : {}),
+        };
+      });
+      return json({ total_count: nodes.length, incomplete_results: false, items });
+    }
     if (req.url === "/graphql") {
       graphqlRequests++;
+      if (graphqlDown) return json({ errors: [{ type: "RATE_LIMITED", message: "API rate limit exceeded" }] }, 200, { "x-ratelimit-remaining": "0" });
       const gql = JSON.parse(body);
       if (/viewer \{/.test(gql.query)) return json({ data: { viewer: { login: "tester" } } });
       if (/issueOrPullRequest/.test(gql.query) && /before: \$b/.test(gql.query)) return json({ data: { repository: { issueOrPullRequest: olderPage(gql) } } });
@@ -666,10 +694,10 @@ const server = createServer((req, res) => {
     // closing keywords of its description, so the local GitHub writes them there.
     {
       const m = /^\/repos\/acme\/widget\/(issues|pulls|branches)\/([^/?]+)(?:\/(comments|timeline))?(?:\?(.*))?$/.exec(req.url);
-      if (req.method === "GET" && m && thread) {
+      if (req.method === "GET" && m && (thread || served.has(`acme/widget#${m[2]}`))) {
         const [, kind, id, sub, qs] = m;
-        const nodes = [thread, ...(thread.closingIssuesReferences?.nodes ?? [])];
-        const n = kind === "branches" ? thread : nodes.find((x) => String(x.number) === id);
+        const nodes = thread ? [thread, ...(thread.closingIssuesReferences?.nodes ?? [])] : [];
+        const n = kind === "branches" ? thread : nodes.find((x) => String(x.number) === id) ?? served.get(`acme/widget#${id}`);
         if (!n) return json({ message: "Not Found" }, 404);
         const page = Number(new URLSearchParams(qs ?? "").get("page") ?? 1);
         const per = Number(new URLSearchParams(qs ?? "").get("per_page") ?? 30);
@@ -1500,6 +1528,35 @@ try {
   expect(/^OWNED  acme\/widget#55  owed/m.test(r.out) && /^DUE  ASK +acme\/widget#55/m.test(r.out), "a CLOSED pull request with an ASK to the session is watched and due");
   expect(/^OWNED  acme\/widget#56  owed/m.test(r.out) && /^DUE  ASK +acme\/widget#56/m.test(r.out), "a MERGED pull request with another agent's ASK to the session is watched and due");
   expect(searches.some((q) => /^org:opencharly is:closed "slug-x" in:body,comments updated:>=\d{4}-\d{2}-\d{2} sort:updated-desc$/.test(q)), "due reads the closed threads that name this session, changed in the last CLOSED_DAYS days");
+  // The push hook's read: `due --owed` judges the same threads over REST alone — what is owed and
+  // nothing else — so a spent GraphQL quota cannot hide an unanswered message (opencharly/opencharly#2233).
+  {
+    const before = graphqlRequests;
+    const ro = await cli(["due", "--owed", ...meArgs]);
+    expect(ro.code === 0 && /^DUE  ASK +acme\/widget#10/m.test(ro.out) && /^DUE  BLOCK +acme\/widget#20/m.test(ro.out) && /^DUE  ASK +acme\/widget#46/m.test(ro.out) && /^DUE  ASK +acme\/widget#50/m.test(ro.out) && /^DUE  ASK +acme\/widget#56/m.test(ro.out),
+      `due --owed lists every unanswered ASK and BLOCK addressed to the session, open and closed threads alike (exit ${ro.code}: ${ro.out.trim().slice(0, 300)} ${ro.err.trim().slice(0, 200)})`);
+    expect(!/^DUE  (DONE|CLOSE|BRANCH)/m.test(ro.out) && !/^OWNED/m.test(ro.out), "due --owed lists only what is owed: no close-out step and no owned set");
+    expect(graphqlRequests === before, `due --owed makes no GraphQL request (${graphqlRequests - before} made)`);
+    expect(searches.some((q) => q === 'org:opencharly is:open "To: slug-x" in:comments') && searches.some((q) => /^org:opencharly is:closed "To: slug-x" in:comments updated:>=\d{4}-\d{2}-\d{2}$/.test(q)),
+      "due --owed searches the open and the recently closed threads whose comments address the session");
+    // The hook itself, on a push, with GraphQL refused as a spent quota refuses it: it still holds the
+    // push and names the unanswered message, because it asks over REST.
+    graphqlDown = true;
+    const hook = await new Promise((resolveRun) => {
+      const child = spawn("bash", [join(root, ".claude/hooks/pre-push-gate.sh")], {
+        cwd: root,
+        env: { ...process.env, CLAUDE_PROJECT_DIR: root, GH_WATCH_RUNTIME_DIR: runtime, GH_STATE_DIR: join(runtime, "state"), COORD_AGENT: "slug-x", CLAUDE_CODE_SESSION_ID: "" },
+      });
+      child.stdin.end(JSON.stringify({ tool_name: "Bash", tool_input: { command: "git push origin feat/x" }, session_id: "ses_x", cwd: root }));
+      let said = "";
+      child.stdout.on("data", (d) => (said += d));
+      child.stderr.on("data", (d) => (said += d));
+      child.on("exit", (code) => resolveRun({ code, said }));
+    });
+    graphqlDown = false;
+    expect(hook.code === 2 && /unanswered/.test(hook.said) && /ASK +acme\/widget#10/.test(hook.said),
+      `the push hook holds a push on an unanswered ASK with GraphQL refused (exit ${hook.code}: ${hook.said.trim().slice(0, 300)})`);
+  }
   closedThreads = [];
   r = await cli(["due", "--check", ...meArgs]);
   expect(r.code === 1 && /^UNWATCHED  acme\/widget#10/m.test(r.out) && /^UNWATCHED  acme\/widget#20/m.test(r.out),
