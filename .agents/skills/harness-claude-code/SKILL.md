@@ -68,6 +68,15 @@ background command, the session controls, a worker.
    - Agent teams are opt-in per session through the harness's own experimental switch; the
      committed configuration does not enable them.
 
+4. **End a session clean.** `session end` (the `SessionEnd` hook) removes only the per-session
+   scratch directory Claude Code creates (`<tmp>/claude-<uid>/<project>/<session id>/`). `<tmp>`
+   is `CLAUDE_CODE_TMPDIR` when it is set and the system temp directory otherwise; on the shared
+   host the host's keeper sets it in the session launcher to a directory on disk, a host setting
+   no repository file carries. At every stop, `session scratch` (the Stop hook
+   `scratch-report.sh`) names this session's scratch directory when it holds more than 1 GiB, as a
+   hook `systemMessage`. It only reports; the session itself moves its large files to disk or
+   deletes them.
+
 ## When it goes wrong
 
 | Symptom | Cause | The ONE action |

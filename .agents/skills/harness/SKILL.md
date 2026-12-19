@@ -92,14 +92,7 @@ tool or a gate is missing; and before you touch any harness configuration or hoo
      first command of the session.
    - **Stop control** → run `node scripts/gh/cli.ts session stop --agent <slug>` before ending a
      turn; exit 2 names what is still owed.
-   - **Session-end control** → before the session ends, remove the scratch it made. `session end`
-     removes only the per-session scratch directory Claude Code creates
-     (`<tmp>/claude-<uid>/<project>/<session id>/`). `<tmp>` is `CLAUDE_CODE_TMPDIR` when it is
-     set and the system temp directory otherwise; on the shared host the host's keeper sets it in
-     the session launcher to a directory on disk, a host setting no repository file carries.
-   - **Scratch report** → at every stop, `session scratch` (the Stop hook `scratch-report.sh`)
-     names this session's scratch directory when it holds more than 1 GiB, as a hook
-     `systemMessage`. It only reports; the session itself moves its large files to disk or deletes them.
+   - **Session-end control** → before the session ends, remove the scratch it made.
 
 
    Every harness has the clone-level git hooks as well (`./charly/bin/charly task hooks`): they
