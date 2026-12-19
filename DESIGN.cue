@@ -1538,13 +1538,15 @@ _streamMethodWord: [for w, r in _method if r.stream {w}] // D-PROTO-10
 	for s, words in _subsystemDriver {(s): {(s)!: or(words)}}
 } @owner(core)
 #SelectedDriver: or([for _, a in #SelectedDriverAlt {a}])
-#RealizeInput:   {#NodeInput..., artifact?: #ArtifactRef, ir?: [...#Action], parent?: #VenueOutput, driver?: #SelectedDriver} @owner(core)
+// §14.3: what a realization runs, the same input for `admit` and `realize` (S6); its digest is the revision.
+#RealizationFields: {#NodeInput..., artifact?: #ArtifactRef, ir?: [...#Action], parent?: #VenueOutput, driver?: #SelectedDriver} @owner(core)
+#RealizeInput:   {#RealizationFields...} @owner(core)
 #RealizeOutput:  {venue!: #VenueOutput} @owner(core)
 // M5: one method moves a deployment to a target state — running, stopped, or absent (destroyed).
 #TransitionInput: {#NodeInput..., to!: or(_targetStateWord)} @owner(core)
 // §14.3: a realization is admitted (validated without effect; its revision is returned), then realized, then its
 // revision made active once its ready checks pass. Core's stage sequencer alone calls `admit` and `activate`.
-#AdmitInput:    {#NodeInput..., ir?: [...#Action], driver?: #SelectedDriver} @owner(core)
+#AdmitInput:    {#RealizationFields...} @owner(core)
 #AdmitOutput:   {revision!: #Digest, diagnostic: [...#Diagnostic]} @owner(core)
 #ActivateInput: {identity!: #Ref, revision!: #Digest} @owner(core)
 #LogInput:      {#NodeInput..., follow: *false | bool} @owner(core)

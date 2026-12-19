@@ -316,7 +316,7 @@ calling the selected secret driver's `read`, or for a `use:` entry with `src` by
 | D-ROLE-4 | A registry key has exactly one owner within a resolution scope — the project's, or one plugin's own (D-PLUG-8); a duplicate is a load error naming both. | core |
 | D-ROLE-5 | A verb performs exactly one observation per `check` call, including the comparisons inside its own input (applied with the sdk matchers). Core applies the step's modifiers (D-VERB-3) and its step-level `stdout`, `stderr` and `exit_status` matchers, once, for every verb. | core |
 | D-ROLE-6 | A registry key is `<role>:<word>` whose role is a row of `_role`. | core |
-| D-ROLE-7 | Core permits a request a plugin sends by its key's role: a `host` row as §4.6 states; an `api` key when the caller's plugin candy lists the api under `need:` or `use:` (D-CAP-5); and, under the key of a node's kind (`kind:pod`), a kind or driver method of a node in the call's project that the caller-request table (`_callerRequest` in `DESIGN.cue`) names. A plugin starts such a method with a `#CallerRequest`: the `#Request` envelope (§4.5) whose one method key holds the method's request shape from that table — the node and only the caller's own arguments (`form` for `build`, `to` for `transition`, `follow` for `log`, `capture` for `capture`, the capture it returns to for `restore`) — distinct from the `#Request` core sends the owner, which holds the method's input. Core's stage sequencer builds that input — the node's body and references, the start artifact, the IR, the artifact, the parent venue and the selected driver — keeps the stage order and the deployment lock (§14.3, D-DEP-4), and calls the owner: for a kind method the kind's owner, and for a `driver` method the owner of the driver D-DRV-1 routes it to, the word of the node's kind naming its subsystem (`_kindSubsystem` in `DESIGN.cue`), so a request never names a driver. Core validates a `#CallerRequest` on receipt (D-PROTO-6): a field the shape does not name — a field core derives, any other, or a nested one — is answered `invalid` naming it, before admission; the identity must be a node of the project the call header names, and the key that node's kind, else `denied`. The owner receives only the complete input core derived and validated, from core's stage sequencer, and answers `invalid` to an incomplete one. A `#Request` for a method the caller-request table names, a request under a `driver:` key, and a request for `admit`, `activate`, `grant`, `read` or `write` — which core alone calls, in the stage order of §14.3 and for a secret's `get` and `put` (§4.2) — are answered `denied`, as is every other request. | core |
+| D-ROLE-7 | Core permits a request a plugin sends by its key's role: a `host` row as §4.6 states; an `api` key when the caller's plugin candy lists the api under `need:` or `use:` (D-CAP-5); and, under the key of a node's kind (`kind:pod`), a kind or driver method of a node in the call's project that the caller-request table (`_callerRequest` in `DESIGN.cue`) names. A plugin starts such a method with a `#CallerRequest`: the `#Request` envelope (§4.5) whose one method key holds the method's request shape from that table — the node and only the caller's own arguments (`form` for `build`, `to` for `transition`, `follow` for `log`, `capture` for `capture`, the capture it returns to for `restore`) — distinct from the `#Request` core sends the owner, which holds the method's input. Core's stage sequencer builds that input — the node's body and references, the start artifact, the IR, the artifact, the parent venue and the selected driver — keeps the stage order and the deployment lock (§14.3, D-DEP-4), and calls the owner: for a kind method the kind's owner, and for a `driver` method the owner of the driver D-DRV-1 routes it to, the word of the node's kind naming its subsystem (`_kindSubsystem` in `DESIGN.cue`), so a request never names a driver. Core validates a `#CallerRequest` on receipt (D-PROTO-6): a field the shape does not name — a field core derives, any other, or a nested one — is answered `invalid` naming it, before core checks the request's permission; the identity must be a node of the project the call header names, and the call header's key that node's kind, else `denied`. The owner receives only the complete input core derived and validated, from core's stage sequencer, and answers `invalid` to an incomplete one. A `#Request` for a method the caller-request table names, whatever its fields, a request whose call header names a `driver:` key, and a request for `grant`, `admit`, `activate`, `read` or `write` — which core alone calls: the first three in the order of §14.3, the last two for a secret's `get` and `put` (§4.2) — are answered `denied`, as is every other request. | core |
 
 ### 4.3 Process model and transport
 
@@ -707,9 +707,10 @@ The type decides, never the author:
 | `env`, `secret`, `endpoint`, `network`, `harness` | at realize | delivered by the type owner's `bind` |
 | host capabilities | at grant | the deployment's driver's `grant` (§9.1) |
 
-A binding ends when its deployment's `transition` reaches `absent`, and when a later realization binds the
-need or use to another provide or to none: core then calls the type owner's `unbind` with the binding it
-recorded in state (D-CAP-4), before the deployment's driver removes the deployment or realizes the new one.
+A binding ends when core moves its deployment to `absent`, and when a later realization binds the need
+or use to another provide or to none. Core calls the type owner's `unbind` with the binding it recorded in
+state (D-CAP-4): for the move to `absent` before it calls the driver's `transition`, and for a new binding
+once that realization's `admit` has passed, before its `realize`.
 
 | ID | Requirement | Owner |
 |---|---|---|
@@ -1165,6 +1166,7 @@ deployment needs is therefore a property of its driver row, never of its documen
 
 ```
 build(start artifact, IR, form)            → artifact         (kind:candy, `plugin-candy`)
+grant(node, needs and uses)                → granted items    (the deployment's driver)
 admit(node, artifact | IR, parent venue)   → revision         (the deployment's driver)
 realize(node, artifact | IR, parent venue) → running venue    (the deployment's driver)
 activate(node, revision)                   → active revision  (the deployment's driver)
@@ -1180,16 +1182,18 @@ restore(deployment, artifact)              → running venue    (the deployment'
   applied in before anything further is applied, whether that guest is the disposable build
   environment of a disk or a running `vm` deployment an inner `local` node applies the IR to; no
   action asks for it;
-- **admit**, **realize** and **activate** are one realization, in that order, for a deployment's first
-  realization and for every later one (`charly update`) alike. `admit` validates what the realization
-  would run — the node, its artifact or IR, its parent venue and the selected driver — without any
-  effect, and returns its **revision**, the digest of that input (D-LAW-7), with diagnostics: an error
-  diagnostic stops the realization before any effect. `realize` then brings the admitted revision to
-  life, and `activate` makes it the deployment's active revision once its `ready` checks pass (§16.5).
+- **grant**, **admit**, **realize** and **activate** are one realization, in that order, for a
+  deployment's first realization and for every later one (`charly update`) alike. `grant` grants the
+  host capabilities its needs and uses ask for (§9.1), and an ungrantable need stops it before any effect
+  (D-HW-3). `admit` validates what the realization would run — the node, its artifact or IR, its parent
+  venue and the selected driver, the one input `admit` and `realize` both receive — without any effect, and
+  returns its **revision**, the digest of that input (D-LAW-7), with diagnostics: an error diagnostic
+  stops the realization before any effect. `realize` then brings that same input to life, and
+  `activate` makes its revision the deployment's active one once its `ready` checks pass (§16.5).
   `status` reports the active `revision`, and the `admitted` one while it is not yet active; `commit`
   records the deployment's state at a revision. A driver that leaves `admit` and `activate` out of
-  `describe` (D-ROLE-1) realizes in one step, and its revision is the digest `admit` would have
-  returned. Core's stage sequencer alone calls `admit` and `activate` (D-ROLE-7);
+  `describe` (D-ROLE-1) realizes in one step, and core records as its revision the digest of the input
+  it realized. Core's stage sequencer alone calls `grant`, `admit` and `activate` (D-ROLE-7);
 - **realize** brings a deployment to life from an artifact (`pod`, `vm`), or applies the IR live
   through the parent's venue (`local`, and inner `local` nodes of a running
   deployment); a nested deployment receives its parent's venue. A `kubernetes` cluster's
