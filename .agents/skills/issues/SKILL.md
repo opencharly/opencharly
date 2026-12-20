@@ -52,7 +52,10 @@ filed, when the project's keeper names a label combination to work through, and 
    owns it, `ASK` the owner about its `PLAN` or for a share.
 3. **No issue exists.** File ONE issue in the repository whose file or output the problem
    statement quotes as wrong — when it quotes several, the one whose rule or requirement it
-   cites, else the umbrella; the `PLAN` decides where the remedy lands:
+   cites, else the umbrella; the `PLAN` decides where the remedy lands. Reproduce the defect
+   first; for a wrong command, run it, confirm it fails, and give it as `--steps`. Ask whether
+   your own change's gate and claim hold without it (AGENTS.md C1): if they do, it stays
+   unclaimed; if not, rule 3 makes it yours. An RCA you already have goes in as `--rca-file`:
 
    ```sh
    node scripts/gh/cli.ts issue --repo opencharly/<repo> --title "<the specific defect>" \
@@ -69,11 +72,13 @@ filed, when the project's keeper names a label combination to work through, and 
    block as its footer, and posts the axes and every `--requires`
    value as labels; it refuses a label the repo lacks, because GitHub would create it. A person
    files the same template through the org's issue form and picks the labels; the label audit
-   applies them and rewrites the body into the template, an `ISSUE` message from the filer. Then take the issue down its path.
+   applies them and rewrites the body into the template, an `ISSUE` message from the filer. Then take the issue down its path
+   when it blocks you (rule 3) — and after its `CLAIM`, arm the watcher (`/charly-internals:coordination`) — or leave it unclaimed.
 4. **Reference it from the PR**: `Closes <owner>/<repo>#<n>` as plain text in the description's
    `## Issue`. A reference inside backticks is code to GitHub and closes nothing.
-5. **Close it after the merge** — step 2 of close-out (`/charly-internals:git-workflow`). The tag
-   is the one `tag-on-merge` cut for the merge commit (`git ls-remote --tags origin 'v*'`):
+5. **Close it after the merge** — step 2 of close-out (`/charly-internals:git-workflow`). Read the
+   issue's state first (`gh issue view <n> --repo <owner>/<repo> --json state --jq .state`): the
+   merge closes it only when step 4's keyword fired. The tag is the one `tag-on-merge` cut for the merge commit (`git ls-remote --tags origin 'v*'`):
 
    ```sh
    node scripts/gh/cli.ts comment DONE <owner>/<repo>#<n> --confidence "<tier>" --body "Fixed: <outcome, how checked>. Merged in <owner>/<repo>#<pr> (v<CalVer>)."

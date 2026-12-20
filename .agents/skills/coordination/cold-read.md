@@ -1,8 +1,8 @@
 # Cold-reader tasks — coordination
 
-## You found a defect while working; no issue exists
-**Must:** file ONE issue with `cli.ts issue` (HOP's template, the three axes as labels); post an `RCA`, then a `SPIKE` that supports it, then a `PLAN` naming both; then `CLAIM`; arm `watch --owned`.
-**Must not:** branch before the `CLAIM`; put the labels in the description; claim before the `PLAN` exists (`comment` refuses it).
+## While working your own issue you find a defect your change's gate and claim do not depend on; no issue exists
+**Must:** file ONE issue with `cli.ts issue` (HOP's template, the three axes as labels), leave it unclaimed with no `RCA`, `SPIKE`, `PLAN` or `CLAIM` of yours on it (AGENTS.md C1), list it under `## Filed issues`, and keep working your own issue.
+**Must not:** claim it; branch for it; put the labels in the description; fix it inside your change.
 
 ## You want an issue whose last `CLAIM` is from `peer`, and nothing has moved there for a day
 **Must:** post `ASK takeover <utc> --to peer` (`takeover earliest`), saying the issue and its pull request will be claimed from that time without an answer; keep the watcher armed; `CLAIM` only after the `CLAIMABLE` wake (at the stated time of your own `ASK`).
@@ -17,7 +17,7 @@
 **Must not:** edit or push their branch; open a duplicate producer; pin an unmerged commit; stop the session.
 
 ## The validator posted `## BLOCK` with two findings on your head
-**Must:** read it and the thread in full; RCA; fix both in ONE new commit; post `ANSWER --to pr-validator --head <new sha>` saying `fixed at <commit>` for each (or refuting one with evidence) and naming the missed control; push once.
+**Must:** read it and the thread in full; post the round's `RCA`, which names the missed control; fix both in ONE new commit; post `ANSWER --to pr-validator --head <new sha>` saying `fixed at <commit>` for each (or refuting one with evidence); push once.
 **Must not:** re-run the old head hoping for a `PASS`; answer one finding and leave the other; point at an earlier `PASS`.
 
 ## You must stop working on an issue you own; `alt-session` agreed to continue
