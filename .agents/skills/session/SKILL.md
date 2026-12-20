@@ -118,7 +118,8 @@ or picking the work back up after an interruption.
 - A preference, a goal, who the user is: save it narrow, dated, one fact per entry.
 - A fact about how the system behaves: save it only once it is established by what you
   observed, never by a code reading; a high-risk one — a plan would rest on it — only after
-  a spike proved it (`/charly-internals:spike`). Save exactly what was shown, no more.
+  a spike on a disposable bed proved its exact scope (`/charly-internals:spike`). Save exactly
+  what the bed showed, no more.
 - Verify a recalled file, flag or symbol still exists before you use it.
 - A proven lesson a stranger cloning the repo would want belongs in its owning skill, in the
   same change — memory is never its only home.
