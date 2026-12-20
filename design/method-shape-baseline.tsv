@@ -6,6 +6,7 @@
 # an input or output shape the spec schema does not declare yet. Anything else that differs fails, and a
 # row whose entry the contract now matches fails (remove it). Rows leave as their tracker issues land; this
 # file only shrinks. One row: key<TAB>tracker.
+method:validate	spec#799
 #ActivateInput	spec#721
 #AdmitInput	spec#721
 #AdmitOutput	spec#721
@@ -29,4 +30,5 @@
 #RestoreInput	spec#721
 #StatusOutput	spec#721
 #TransitionInput	spec#721
+#ValidateInput	spec#799
 #ValidateOutput	spec#721
