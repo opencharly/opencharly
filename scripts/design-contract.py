@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """design-contract.py — the judge behind design-contract.sh (design/checks.md A.14).
 
-Reads DESIGN.cue, the pinned spec protocol schema (`#MethodTable`, `_role`), the declared
-`#Name:` definitions of the pinned spec schema, and design/method-shape-baseline.tsv.
+Reads DESIGN.cue, the pinned spec protocol schema (`#MethodTable`), the pinned spec schema's
+`_role` declaration (`schema/capability.cue`, read by the protocol schema as `roleWords`) and its
+declared `#Name:` definitions, and design/method-shape-baseline.tsv.
 """
 
 import re
