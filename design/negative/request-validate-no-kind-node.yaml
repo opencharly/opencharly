@@ -1,0 +1,5 @@
+# rule: D-ROLE-8
+# expect: validate.kind_node: field is required but not present
+# def: #Request
+header: {call_id: "0123456789abcdef0123456789abcdef", key: "kind:skill", project: "sha256:0000000000000000000000000000000000000000000000000000000000000000", deadline: "60s"}
+validate: {identity: demo-skill, body: {}, reference: {}, repo_root: /srv/demo, stack: {}}

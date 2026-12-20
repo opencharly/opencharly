@@ -1403,6 +1403,15 @@ _detailCodeWord: [for w, _ in _detailCode {w}]
 	body!:      #Opaque // S10
 	reference!: {[#Ref]: #Resolved} // the linked references of the node (§11.1 stage 4)
 } @owner(core)
+// D-ROLE-8: what a kind's `validate` receives: the node as `#NodeInput` has it, and what the kind's rules over the whole load
+// (§12.4) need. Core derives all of it from the load.
+#ValidateInput: {
+	#NodeInput...
+	repo_root!: #AbsPath // the repository root of the document that defines the node
+	kind_node!: {[#Ref]: #KindNode} // every other node of the node's kind in the load
+	stack!:     {[#Ref]: [...#Ref]} // every stack of the load, and the candies it composes
+} @owner(core)
+#KindNode: {body!: #Opaque, repo_root!: #AbsPath} @owner(core) // S10: a node of the node's kind, its body as validation sees it (§12.1 step 4) and the repository root of its document
 #ArtifactRef: {form!: or(_formWord), digest!: #Digest} @owner(spec)
 #Done: {} @owner(core)
 
@@ -1483,7 +1492,7 @@ _connectVenue: {for _, r in _deploymentKind for v in r.connect {(v): v & or(_con
 #MethodRow: {#CallRow..., role!: or(_roleWord)} @owner(core)
 _method: [#Word]: #MethodRow
 _method: {
-	validate:   {role: "kind", input: #NodeInput, output: #ValidateOutput}
+	validate:   {role: "kind", input: #ValidateInput, output: #ValidateOutput}
 	resolve:    {role: "kind", input: #NodeInput, output: #ResolveOutput}
 	migrate:    {role: "kind", input: #MigrateInput, output: #MigrateOutput}
 	build:      {role: "kind", input: #BuildInput, output: #BuildOutput}
