@@ -285,6 +285,11 @@ violation: [
 	for w, u in _unowned {
 		{rule: "D-VAL-16", node: u.at, message: "writes the word \(w), but plugin: declares no \(u.owner)"}
 	},
+	// D-VAL-28: each family of a marketplace installs as its own bundle
+	for n, v in _node for k, m in v if k == "marketplace" for fk, fam in m if fk == "family"
+	for a, fa in fam for pa, p in fa if pa == "bundle" for b, fb in fam if a < b for pb, q in fb if pb == "bundle" && q == p {
+		{rule: "D-VAL-28", node: n, message: "families \(a) and \(b) both install as bundle \(p)"}
+	},
 	// D-VAL-25: a written word's plugin is reached at one release, or declared by the project
 	for w, u in _ambiguous {
 		{rule: "D-VAL-25", node: u.at, message: "writes the word \(w), whose plugin \(u.owner) the plugin closure reaches at \(strings.Join(u.release, " and ")); declare it in plugin:"}

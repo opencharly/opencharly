@@ -1,0 +1,6 @@
+# rule: D-KIND-6
+# expect: location: field is required but not present
+deploy-skill:
+  skill:
+    description: How to bring a box to life.
+    family: core
