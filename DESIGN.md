@@ -713,19 +713,28 @@ The type decides, never the author:
 | the types of the table below | paired at load, bound at realize | the type owner's `bind` returns a binding for each pairing before `admit` (§14.3) |
 | host capabilities | at grant | the deployment's driver's `grant` (§9.1) |
 
-The types that bind at realize, and whether a driver applies the binding:
+The types that bind at realize, and what a binding of each carries:
 
 <!-- schema: keys(#BindingAlt) -->
-| Type | A binding carries | Applied by the driver |
-|---|---|---|
-| `env` | its value | yes |
-| `secret` | its name, never its value (D-SEC-1) | yes |
-| `endpoint` | its address, the shape of D-CAP-8 | no |
-| `network` | nothing beyond its name | yes |
-| `harness` | nothing beyond its name | no |
+| Type | A binding carries |
+|---|---|
+| `env` | its value |
+| `secret` | its name, never its value (D-SEC-1) |
+| `endpoint` | its address, the shape of D-CAP-8 |
+| `network` | nothing beyond its name |
+| `harness` | nothing beyond its name |
+
+The types a driver applies (D-CAP-9); core records a binding of any other type and no driver applies it:
+
+<!-- schema: _appliedWord -->
+| Type |
+|---|
+| `env` |
+| `secret` |
+| `network` |
 
 A binding is the solver's pairing of one need or use with its provide, plus what the type owner's `bind`
-returned for it (`#Binding`); the table above says what a binding of each type carries and whether a driver applies it (D-CAP-9). Core derives the bindings of a
+returned for it (`#Binding`); the first table above says what a binding of each type carries. Core derives the bindings of a
 realization and passes them in its one input (§14.3), and records every
 binding in the deployment's state (D-DEP-5). A binding ends when core moves its
 deployment to `absent`, and when a later realization binds the need or use to another provide or to none:
@@ -742,7 +751,7 @@ it calls the driver's `transition`, and for a replaced binding once that realiza
 | D-CAP-6 | The needs and uses of a deployment are the union of those of the deployment, its box and all their candies, and the host needs its inner nodes derive (D-NEST-7). Where one of them needs what another uses, the deployment needs it. | core |
 | D-CAP-7 | A capability says what a node is given, never where it runs: no capability type names a kind of deployment or a nesting of one. A deployment inside another is expressed by tree position alone (D-NEST-1), and the host capabilities it requires of its parent are derived from it (D-NEST-7). | core |
 | D-CAP-8 | An endpoint's address is its port, transport, protocol, host and path together. Several endpoints may share a port and transport, told apart by their `path` or `host` — a server that answers `/hello` and `/api` on one port provides two endpoints — and two endpoints of one stack never share a whole address (D-VAL-15). A check reaches a provided endpoint by its name (D-VERB-8), never by restating its address. | endpoint |
-| D-CAP-9 | A driver applies every binding of its realization input whose type its row lists under `bind`, and no driver applies the other types, which core records (D-CAP-4); an applied type its row omits is an unmet need, and a node whose row omits `network` cannot provide one (D-VAL-32); a use of an omitted type goes without (D-CAP-1). A `network` binding is shared between two deployments only when the rows of both drivers list the other's subsystem under `network_share` and apply `network`, a row with no `network_share` shares with none, and a pair the rows do not allow leaves the need unmet; the node that provides it is realized before the nodes that use it and removed after them, and the driver of the node that provides the network creates it when that node is realized and removes it when that node is `absent`, and the driver of a node that needs or uses it attaches it. | core |
+| D-CAP-9 | A driver applies every binding of its realization input whose type its row lists under `bind`, and no driver applies the other types, which core records (D-CAP-4); a use of a type its row omits goes without (D-CAP-1), and D-VAL-32 states what core refuses. A `network` binding is shared between two deployments only when the rows of both drivers list the other's subsystem under `network_share` and apply `network`, and a row with no `network_share` shares with none; the node that provides it is realized before the nodes that use it and removed after them, and the driver of the node that provides the network creates it when that node is realized and removes it when that node is `absent`, and the driver of a node that needs or uses it attaches it. | core |
 | D-CAP-10 | A plugin candy lists under `need:` or `use:` the secrets its own calls read, such as the token of the service it speaks to. The host serves them by `get secret` to every call that plugin serves, from the selected secret driver, or from the host file a `use:` entry names with `src` (D-SEC-1); a call that needs a secret neither holds fails naming it. | core |
 
 ## 9. Host capabilities
@@ -1119,7 +1128,7 @@ owner's tests.
 | D-VAL-29 | Within one `family` of a marketplace's corpus, each skill has its own moniker among the family's skills, and each agent definition among its agent definitions; the error names both nodes. | marketplace | — |
 | D-VAL-30 | Core refuses a plugin's request that D-ROLE-7 or the permission of a row of §4.6 does not permit, with the answer they give (`invalid` or `denied`), before anything runs. | core | — |
 | D-VAL-31 | A `get` of the `grant` store is answered for a realized deployment from the items its driver granted (D-DEP-5), and for a deployment that is not realized — never realized, or `absent` — with the report of the preflight `grant` of the driver D-DRV-1 selects, which has no effect and takes no lease (D-HW-1). Of the needs and uses of the deployment (D-CAP-6), each that the driver's answer holds no item for is an `unbound` entry when it is a use and an `unmet` entry when it is a need. A deployment whose subsystem lists no `grant` method (a volume, §4.2) is answered with an empty report: nothing is granted to it. | core | — |
-| D-VAL-32 | A deployment's need of an applied type (D-CAP-9) that its driver's row omits under `bind` is an unmet need, and a node that provides `network` on a row that omits `network` is a refused provide; core refuses either after `bind` and before `admit`, the first with the error D-CAP-3 names for an unbound need and the second with an error naming the node, the type and the row. | core | — |
+| D-VAL-32 | A deployment's need of an applied type (D-CAP-9) that its driver's row omits under `bind`, and a need of a `network` that the rows of the two drivers do not allow to be shared, are unmet needs, and a node that provides `network` on a row that omits `network` is a refused provide; core refuses each after `bind` and before `admit`, an unmet need with the error D-CAP-3 names for an unbound need and a refused provide with an error naming the node, the type and the row. | core | — |
 
 The other requirements that need the whole load are stated where their concept lives and checked
 by core: a name defined twice (§11.2 rule 2), an undeclared or unused plugin word (D-PLUG-4,

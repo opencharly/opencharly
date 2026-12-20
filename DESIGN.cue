@@ -1566,7 +1566,7 @@ _streamMethodWord: [for w, r in _method if r.stream {w}] // D-PROTO-10
 } @owner(core)
 #SelectedDriver: or([for _, a in #SelectedDriverAlt {a}])
 // §14.3: what a realization runs, the same input for `admit` and `realize` (S6); its digest is the revision.
-#RealizationFields: {#NodeInput..., artifact?: #ArtifactRef, ir?: [...#Action], parent?: #VenueOutput, driver?: #SelectedDriver, binding!: [...#Binding]} @owner(core)
+#RealizationFields: {#NodeInput..., artifact?: #ArtifactRef, ir?: [...#Action], parent?: #VenueOutput, driver?: #SelectedDriver, binding!: [...#Binding]} @owner(core) // D-CAP-9: the bindings core derived, in the one input admit and realize receive
 #RealizeInput:   {#RealizationFields...} @owner(core)
 #RealizeOutput:  {venue!: #VenueOutput} @owner(core)
 // M5: one method moves a deployment to a target state — running, stopped, or absent (destroyed).
