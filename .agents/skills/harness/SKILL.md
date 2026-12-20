@@ -91,7 +91,7 @@ tool or a gate is missing; and before you touch any harness configuration or hoo
 
 | Symptom | Cause | The ONE action |
 |---|---|---|
-| `Unknown skill` for a `/charly-…` name | The corpus is not registered in this session (usual for a worker) | Read `marketplace/<family>/skills/<skill>/SKILL.md` by path |
+| `Unknown skill` for a `/charly-…` name | The corpus is not registered in this session (usual for a worker) | Read `marketplace/<family>/skills/<skill>/SKILL.md` by path, and name that path in a worker's brief |
 | A dispatcher row names a skill no session lists | The harness holds an older corpus than the tree pins | Step 2; move the plugin or package pin, then re-derive |
 | A tool call is refused | A permission layer, a classifier or a safety check withheld the action | Rule 7: no retry in another shape; ask the keeper for the permission now, with the question tool, and post the same on the claimed issue |
 | You are about to drop a step, or choose a smaller fix, because a gate refused | A refusal is not a way out | Restore the step; ask for the permission; the plan and the best fix stand |
