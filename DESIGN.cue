@@ -294,10 +294,6 @@ _storageWord: [for w, _ in _storage {w}]
 	bind?:      [...or(_appliedWord)] & list.UniqueItems()  // D-CAP-9: the bound types it applies
 	network_share?: [...or(_subsystemWord)] & list.UniqueItems() // D-CAP-9: the subsystems whose networks it shares
 	tool?:      #Text
-	if network_share != _|_ { // D-CAP-9: a row that shares a network applies it
-		bind!: [...]
-		_shareNeedsNetwork: true & list.Contains(bind, "network")
-	}
 } @owner(core)
 _driver: [#Word]: #DriverRow
 _driver: {
@@ -596,10 +592,10 @@ _capabilityWord: [for w, _ in _capability {w}]
 // driver applies it (D-CAP-9); one that no driver applies is recorded in the deployment's state. A secret's
 // binding holds its name and never its value (D-SEC-1).
 #BoundRow: {applied: *false | bool, bound!: _} @owner(core)
-_bound: [#Word]: #BoundRow
-_bound: {env: {applied: true, bound: #BoundEnv}, secret: {applied: true, bound: {}}, endpoint: {bound: #Endpoint}, network: {applied: true, bound: {}}, harness: {bound: {}}} @vocab(core)
+#BoundTable: {[or(_capabilityWord)]: #BoundRow} @owner(core) // a row of a type that is no capability word is an error
+_bound: #BoundTable
+_bound: {env: {applied: true, bound: #BoundEnv}, secret: {applied: true, bound: {}}, endpoint: {bound: #Endpoint}, network: {applied: true, bound: {}}, harness: {bound: {}}} @vocab(registry)
 #BoundEnv:      {value!: #InitNeutral} @owner(core)
-_boundCapability: {for t, _ in _bound {(t): t & or(_capabilityWord)}} @owner(core) // every bound type is a row of the capability table
 _appliedWord: [for w, r in _bound if r.applied {w}]
 // §8.3: one binding of a type — the solver's pairing and what the type owner's `bind` returned. A secret's holds its name
 // and never its value (D-SEC-1); an `endpoint` or `harness` binding is recorded and applied by no driver.
