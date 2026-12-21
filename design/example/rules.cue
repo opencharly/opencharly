@@ -205,7 +205,8 @@ _holders: [
 ]
 _writtenWord: {for w in _written {(w.word): true}}
 // The words the built-in plugins serve (D-PLUG-11): the candy and every kind, every verb, every capability type, and
-// the default driver of every subsystem. A word outside it is an on-demand plugin's, which a document declares.
+// the default driver of every subsystem. A word outside it is an on-demand plugin's, which a document declares; no
+// fixture has a plugin that is built in because another cannot work without it.
 _builtInWord: {
 	candy: true
 	box:   true

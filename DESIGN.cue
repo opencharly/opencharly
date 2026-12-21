@@ -471,7 +471,7 @@ _reserved: strings.Join(list.Concat([_kindWord, _deploymentKindWord]), "|") @own
 // A variant is one package of the family (D-CANDY-6). The variant keyed by the packaging `name`
 // is the package of that name; every other variant `<v>` is the package `<name>-<v>`. `plugin`
 // names the plugins the variant ships beside the binary; `depend` names the others whose packages
-// it brings (a built-in plugin, which the binary carries). Both name a plugin by its WORD, never by its
+// it brings (a built-in plugin, which the binary carries, D-PLUG-11). Both name a plugin by its WORD, never by its
 // `plugin-<word>` file, which the packaging derives from the word (D-PLUG-1). The variant's
 // packages are `depend` of its format, plus the union of the `package:` of every plugin either
 // list names: never a transcribed list.
@@ -1763,9 +1763,10 @@ _hostMethodWord: _roleMethod.host @owner(core)
 #LeaseState:   {claimant!: #Name, resource!: #Name, mode!: or(_leaseModeWord), process!: #LeaseProcess, progress!: or(_leaseProgressWord), outcome?: or(_leaseOutcomeWord), holder!: [...#Ref]} @owner(core)
 // D-PLUG-6: the request carries nothing — core derives the project and its resolved registry from
 // the box validate dispatch it serves, and accepts no project, path, plugin or target from the caller. One entry
-// per (repository, rev) of the plugin closure: the plugin's word and repository, its rev and the tags its declarations write or,
+// per (repository, rev) of the plugin closure, and one, with an empty `via`, per built-in plugin the project uses outside it:
+// the plugin's word and repository, its rev and the tags its declarations write or,
 // under a repository override, the path, every declaring path that brought it in, the registry keys it provides,
-// whether a word of the project uses it, and how it runs (D-CORE-4).
+// whether the project uses it (D-PLUG-6), and how it runs (D-CORE-4).
 #ClosureInput: {} @owner(core)
 #ClosureOutput: {plugin!: [...#ClosurePlugin]} @owner(core)
 #ClosurePlugin: {word!: #Name, repo!: #Repo, rev?: #Rev, tag?: [...#RepositoryTag] & list.UniqueItems(), override?: #Text, via!: [...[...#Name]], provide!: [...#Key], used!: bool, run!: or(_pluginRunWord)} @owner(core)
