@@ -1761,8 +1761,7 @@ _hostMethodWord: _roleMethod.host @owner(core)
 // D-DEP-10: one step of the stack a deployment realizes, as its resolved value carries it: the authored step
 // (a check carries its phase written out, D-VERB-7) and the identity of the node that authored it.
 #StackStep: {author?: #Ref, step!: #Step} @owner(core)
-// D-PROTO-15: the subject of a `step` request is a deployment of the call's project or an artifact core has
-// verified, never both and never neither.
+// D-PROTO-15: the subject of a `step` request, one key each; D-VAL-33 states what core refuses of it.
 #StepSubjectAlt: {
 	deployment: {deployment!: #Ref}
 	artifact:   {artifact!: #ArtifactRef}
