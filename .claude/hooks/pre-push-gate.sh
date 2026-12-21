@@ -361,3 +361,11 @@ if invocations:
 
 sys.exit(0)
 PY
+status=$?
+# A PreToolUse hook blocks only on exit 2: an analyzer that fails (an exception, a syntax error, no
+# python3) must hold the command, never let it run unjudged.
+case "$status" in
+  0|2) exit "$status" ;;
+esac
+echo "pre-push-gate BLOCKED: the gate's own analyzer failed (exit $status), so it cannot judge this command; fix the gate (.claude/hooks/pre-push-gate.sh)." >&2
+exit 2
