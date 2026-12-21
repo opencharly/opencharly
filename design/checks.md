@@ -232,6 +232,8 @@ incidental reason — not the rule it claims — fails the check.
 
 ### A.6 Changing the design
 
+D-LAW-13 says when the design changes at all; this section says how.
+
 A design change whose decision is **contested** gets its RFC **before** the amendment: the contested
 call is argued and settled first, and `DESIGN.md` is amended once it is — never the reverse.
 
@@ -254,10 +256,11 @@ manifest declares, per subcommand whose disposition differs from its group, and 
 of the measured host documents, each naming the mechanism of §1.1 that absorbs it, the DESIGN home
 (a requirement or a section, resolved by A.4 check 4), the target form, and the evidence. A
 disposition is `kept`, `renamed`, `merged` (into a row of a mechanism), `non-first-party` (a
-namespaced word, D-PLUG-7) or `retired` (with its replacement, or the zero-use count that makes it
-dead, D-LAW-2). The `mechanism` column is the id of a §1.1 mechanism, or `workflow` or `authoring` for what
-sits on top of them (§1.1); A.4 check 4 enforces it. The ledger is written in **current** vocabulary on purpose: §2's terms bind this
-document, and the ledger's job is to name what exists today.
+namespaced word, D-PLUG-7) or `retired` (with its replacement, if it has one, and the requirement or
+keeper decision that leaves it out of the design). The `mechanism` column is the id of a mechanism
+(D-LAW-8), or `workflow` or `authoring` for what sits on top of them;
+`scripts/design-consistency.sh` enforces it. The ledger is written in **current** vocabulary on
+purpose: the design's vocabulary binds the design, and the ledger's job is to name what exists today.
 
 The ledger is the check, not the structure: a capability with no home amends a mechanism of §1.1, first
 (D-LAW-8); it never gains a special case.
@@ -320,16 +323,16 @@ where it can be read and checked — not in a review thread. This section is tha
 below has `accept retirement` in its ledger `action` and cites `§A.9`. A row that cites no requirement
 cites a decision of the design's keeper, with its date.
 
-| Capability | Retired by | The count that makes it dead |
+| Capability | Retired by | Authored uses at retirement |
 |---|---|---|
 | `kind:agent-team` | D-KIND-1: the first-party kind set is closed, and a team is a workload the cluster kind already carries | 0 of 148 authored manifests |
-| `kind:desktopentry` | D-IR-4: a `file:` entry has exactly one effect, so an entry that both writes and registers is two entries | 0 of 148 |
-| `kind:displaymanager` | D-IR-4 with `service:`: a candy's service names one unit's exec and user; a manager-specific render is the manager's own file | 0 of 148 |
-| `kind:session` | D-IR-4: the same one-effect rule; a session is files and a service, not a node | 0 of 148 |
-| `kind:theme` | D-IR-4: a `file:` writes literal bytes, so a closed token vocabulary has no home | 0 of 148 |
-| `verb:file-parity` | D-LAW-2: retired with zero authored uses, and no arm of `#FactVerbAlt`/`#ProtocolVerbAlt` remains | 0 of 148 |
-| `verb:module-pins` | D-LAW-2: retired with zero authored uses, no verb arm remains | 0 of 148 |
-| `verb:splice-region` | D-LAW-2: retired with zero authored uses, no verb arm remains | 0 of 148 |
+| `kind:desktopentry` | D-KIND-1: it is not in the first-party kind set. Its content is a candy's `file:` (D-IR-4): a `file:` entry has exactly one effect, so an entry that both writes and registers is two entries | 0 of 148 |
+| `kind:displaymanager` | D-KIND-1: it is not in the first-party kind set. Its content is a candy's `service:`: a candy's service names one unit's exec and user; a manager-specific render is the manager's own file | 0 of 148 |
+| `kind:session` | D-KIND-1: it is not in the first-party kind set. Its content is a candy's `file:` and `service:` | 0 of 148 |
+| `kind:theme` | D-KIND-1: it is not in the first-party kind set. Its content is a candy's `file:`, with its bytes written out | 0 of 148 |
+| `verb:file-parity` | D-VERB-6: no arm of `#FactVerbAlt` or `#ProtocolVerbAlt` names it, so it is no first-party verb | 0 of 148 |
+| `verb:module-pins` | D-VERB-6: no arm of `#FactVerbAlt` or `#ProtocolVerbAlt` names it, so it is no first-party verb | 0 of 148 |
+| `verb:splice-region` | D-VERB-6: no arm of `#FactVerbAlt` or `#ProtocolVerbAlt` names it, so it is no first-party verb | 0 of 148 |
 | `kind:android` | keeper decision 2026-11-27 (Android removed completely, including its device support); no replacement | 0 of 121 authored manifests |
 | `deploy:android` | keeper decision 2026-11-27 (Android removed completely, including its device support); no replacement | 0 of 121 |
 | `verb:adb` | keeper decision 2026-11-27 (Android removed completely); no replacement — the `adb:` venue arm and every typed device operation leave with it | 0 of 121 |
@@ -344,11 +347,11 @@ cites a decision of the design's keeper, with its date.
 | `verb:firecracker` | keeper decision 2026-12-13 (the firecracker family is retired); no replacement — the driver it reported leaves | 0 of 180 |
 | `step:apk-install` | keeper decision 2026-11-27 (Android removed completely); no replacement — the step leaves with the platform | 0 of 121 |
 
-The count column is D-LAW-2's test, not a description: a capability retires when nothing authored
-uses it. It is measured by grepping every authored `.yml`/`.yaml` outside `docs/` and
-generated `.build/` trees for the capability's own key; a capability that gains a use is one this
-document does not retire, and its ledger row must say so. Every row records `accept retirement` in its ledger `action`
-and cites `§A.9` where a ledger row remains; a capability retired together with the module that
+The count column is information for whoever migrates documents, never a test: a capability retires
+because a requirement or a decision of the design's keeper leaves it out of the design, and one the
+design specifies stays, used or not (D-LAW-2). The count is measured by grepping every authored
+`.yml`/`.yaml` outside `docs/` and generated `.build/` trees for the capability's own key. Every row
+records `accept retirement` in its ledger `action` and cites `§A.9` where a ledger row remains; a capability retired together with the module that
 provided it has no ledger row left, and this section is its record.
 
 A capability the target keeps but **narrows on purpose** is the same kind of decision, and this
