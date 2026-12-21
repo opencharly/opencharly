@@ -102,7 +102,6 @@ plugin-egress/candy/plugin-egress/egress-schemas/egress_traefik.cue	open	loadBal
 plugin-egress/candy/plugin-egress/egress-schemas/egress_traefik.cue	open	services?: null | {[string]: {	1
 plugin-egress/candy/plugin-egress/egress-schemas/egress_traefik.cue	open	http: {	1
 plugin-egress/candy/plugin-egress/egress-schemas/egress_traefik.cue	open	#TraefikRoutes: {	1
-plugin-example-dispatch/candy/plugin-example-dispatch/schema/exampledispatch.cue	union	kind: "shell" | "ssh"	1
 plugin-file/candy/plugin-file/schema/file.cue	union	filetype?: ("file" | "directory" | "symlink") @go(Filetype)	1
 plugin-file/candy/plugin-file/schema/file.cue	union	#FileContains: (#FileMatcher | [...#FileMatcher])	1
 plugin-file/candy/plugin-file/schema/file.cue	union	#FileMatcher: (string | bool | number | #FileMatchOp)	1
@@ -116,14 +115,6 @@ plugin-kernel-param/candy/plugin-kernel-param/schema/kernel_param.cue	union	#Ker
 plugin-kernel-param/candy/plugin-kernel-param/schema/kernel_param.cue	union	#KernelParamMatcher: (string | bool | number | #KernelParamMatchOp)	1
 plugin-kernel-param/candy/plugin-kernel-param/schema/kernel_param.cue	union	#KernelParamMatchOp: {equals: _} | {not_equals: _} | {contains: _} | {not_contains: _} | {matches: _} | {not_matches: _} | {lt: _} | {le: _} | {gt: _} | {ge: _}	1
 plugin-kubevirt/candy/plugin-kubevirt/schema/kubevirt.cue	union	method: ("vm" | "vmi" | "wait-ready" | "printable-status" | "guest-info" | "migration" | "datavolume" | "snapshot" | "start" | "stop" | "restart" | "console" | "port-forward") @go(Method,type=string)	1
-plugin-lobster/candy/plugin-lobster/schema/lobster.cue	union	on_error?: "stop" | "continue" | "skip_rest"	1
-plugin-lobster/candy/plugin-lobster/schema/lobster.cue	union	on_fail?: [...string] | string	1
-plugin-lobster/candy/plugin-lobster/schema/lobster.cue	union	backoff?: "fixed" | "exponential"	1
-plugin-lobster/candy/plugin-lobster/schema/lobster.cue	union	wait?: "all" | "any"	1
-plugin-lobster/candy/plugin-lobster/schema/lobster.cue	union	#LobsterApproval: bool | string | #LobsterApprovalObject	1
-plugin-lobster/candy/plugin-lobster/schema/lobster.cue	union	status: "ok" | "needs_approval" | "needs_input" | "cancelled"	1
-plugin-lobster/candy/plugin-lobster/schema/lobster.cue	union	action?: "warn" | "stop"	1
-plugin-lobster/candy/plugin-lobster/schema/lobster.cue	union	model: string | null	1
 plugin-matching/candy/plugin-matching/schema/matching.cue	union	#MatchingContains: (#MatchingMatcher | [...#MatchingMatcher])	1
 plugin-matching/candy/plugin-matching/schema/matching.cue	union	#MatchingMatcher: (string | bool | number | #MatchingMatchOp)	1
 plugin-matching/candy/plugin-matching/schema/matching.cue	union	#MatchingMatchOp: {equals: _} | {not_equals: _} | {contains: _} | {not_contains: _} | {matches: _} | {not_matches: _} | {lt: _} | {le: _} | {gt: _} | {ge: _}	1

@@ -316,7 +316,7 @@ function fire() {
       ["a DESIGN.cue change", (f) => stage(f, "DESIGN.cue", "x\n")],
       ["a design/ change", (f) => stage(f, "design/parity.tsv", "row\n")],
       ["a scripts/design-*.sh change", (f) => stage(f, "scripts/design-dpat.sh", "#!/bin/sh\n")],
-      ["a pinned-module gitlink", (f) => stageGitlink(f, "plugin-example")],
+      ["a pinned-module gitlink", (f) => stageGitlink(f, "plugin-box")],
     ];
     for (const [label, mutate] of inputs) {
       const fixture = mkRepo((scratch, repo, git) => {

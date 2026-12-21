@@ -777,58 +777,6 @@
 	path = plugin-enc
 	url = https://github.com/opencharly/plugin-enc.git
 	branch = main
-[submodule "plugin-example"]
-	path = plugin-example
-	url = https://github.com/opencharly/plugin-example.git
-	branch = main
-[submodule "plugin-example-bootstrap"]
-	path = plugin-example-bootstrap
-	url = https://github.com/opencharly/plugin-example-bootstrap.git
-	branch = main
-[submodule "plugin-example-builder"]
-	path = plugin-example-builder
-	url = https://github.com/opencharly/plugin-example-builder.git
-	branch = main
-[submodule "plugin-example-command"]
-	path = plugin-example-command
-	url = https://github.com/opencharly/plugin-example-command.git
-	branch = main
-[submodule "plugin-example-deploy"]
-	path = plugin-example-deploy
-	url = https://github.com/opencharly/plugin-example-deploy.git
-	branch = main
-[submodule "plugin-example-dispatch"]
-	path = plugin-example-dispatch
-	url = https://github.com/opencharly/plugin-example-dispatch.git
-	branch = main
-[submodule "plugin-example-external"]
-	path = plugin-example-external
-	url = https://github.com/opencharly/plugin-example-external.git
-	branch = main
-[submodule "plugin-example-kind"]
-	path = plugin-example-kind
-	url = https://github.com/opencharly/plugin-example-kind.git
-	branch = main
-[submodule "plugin-example-lifecycle"]
-	path = plugin-example-lifecycle
-	url = https://github.com/opencharly/plugin-example-lifecycle.git
-	branch = main
-[submodule "plugin-examplerunverb"]
-	path = plugin-examplerunverb
-	url = https://github.com/opencharly/plugin-examplerunverb.git
-	branch = main
-[submodule "plugin-example-step"]
-	path = plugin-example-step
-	url = https://github.com/opencharly/plugin-example-step.git
-	branch = main
-[submodule "plugin-example-stepkind"]
-	path = plugin-example-stepkind
-	url = https://github.com/opencharly/plugin-example-stepkind.git
-	branch = main
-[submodule "plugin-example-structkind"]
-	path = plugin-example-structkind
-	url = https://github.com/opencharly/plugin-example-structkind.git
-	branch = main
 [submodule "plugin-feature"]
 	path = plugin-feature
 	url = https://github.com/opencharly/plugin-feature.git
@@ -1137,10 +1085,6 @@
 	path = plugin-containerd
 	url = https://github.com/opencharly/plugin-containerd.git
 	branch = main
-[submodule "plugin-example-require"]
-	path = plugin-example-require
-	url = https://github.com/opencharly/plugin-example-require.git
-	branch = main
 [submodule "plugin-task"]
 	path = plugin-task
 	url = https://github.com/opencharly/plugin-task.git
@@ -1173,10 +1117,6 @@
 	path = action-review
 	url = https://github.com/opencharly/action-review.git
 	branch = main
-[submodule "plugin-lobster"]
-	path = plugin-lobster
-	url = https://github.com/opencharly/plugin-lobster.git
-	branch = main
 [submodule "layer-openclaw"]
 	path = layer-openclaw
 	url = https://github.com/opencharly/layer-openclaw.git
@@ -1200,10 +1140,6 @@
 [submodule "crabhelm"]
 	path = crabhelm
 	url = https://github.com/opencharly/crabhelm.git
-	branch = main
-[submodule "lobster"]
-	path = lobster
-	url = https://github.com/opencharly/lobster.git
 	branch = main
 [submodule "charly-registry"]
 	path = charly-registry
