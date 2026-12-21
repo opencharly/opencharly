@@ -3,7 +3,7 @@
 import:
     distro-cachyos: '@github.com/opencharly/distro-cachyos:v2026.327.0930'
 plugin:
-    candy: {repo: opencharly/plugin-candy, release: v2026.276.1100}
+    candy: '@github.com/opencharly/plugin-candy:v2026.276.1100'
 
 web-box:
     description: A box with Python on CachyOS.

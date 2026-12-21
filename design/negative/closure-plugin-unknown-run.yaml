@@ -3,7 +3,8 @@
 # def: #ClosurePlugin
 word: box
 repo: opencharly/plugin-box
-release: v2026.352.0723
+rev: 3f1c0a9d2b4e6f8091a2b3c4d5e6f708192a3b4c
+tag: [v2026.352.0723, main]
 via: [[]]
 provide: ["subcommand:box"]
 used: true

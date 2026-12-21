@@ -60,11 +60,13 @@ _hostPattern: "[a-z0-9]([a-z0-9.-]*[a-z0-9])?" @owner(spec)
 #Address:     =~"^\(_hostPattern):[0-9]+$" @owner(core)
 #ImageRegistry: =~"^\(_hostPattern)(:[0-9]+)?(/[a-z0-9._-]+)*$" @owner(core) // D-CANDY-10: a registry host, its port, and an optional namespace path
 #Url:         =~"^[a-z][a-z0-9+.-]*://[^ ]+$" @owner(spec)
-// D-REF-3: one repository form everywhere: `owner/name` on GitHub, `host/owner/name` on any other
-// host, so a GitHub repository has exactly one spelling.
+// D-REF-3: a repository's name where no tag or rev is written: `owner/name` on GitHub,
+// `host/owner/name` on any other host.
 #Repo: =~"^([a-z0-9-]+\\.[a-z0-9.-]+/)?[A-Za-z0-9-]+/[A-Za-z0-9_.-]+$" & !~"^github\\.com/" @owner(core)
 #Module:      =~"^[a-z0-9.-]+(/[A-Za-z0-9_.-]+)+$" @owner(spec)
-#Release:     =~"^v[0-9]{4}\\.[0-9]{3}\\.[0-9]{4}$" @owner(spec)
+#Release:     =~"^v[0-9]{4}\\.[0-9]{3}\\.[0-9]{4}$" @owner(spec) // the CalVer form of a release's tag (D-REF-11)
+#Rev:         =~"^[0-9a-f]{40}$" @owner(core) // D-REF-11: a commit of a repository
+#RepositoryTag: =~"^[A-Za-z0-9_][A-Za-z0-9._/+-]*$" & !~"^[0-9a-f]{40}$" & !~"\\.\\.|//|[/.]$" @owner(core) // D-REF-11
 #Digest:      =~"^sha256:[0-9a-f]{64}$" @owner(spec)
 #Base64:      =~"^[A-Za-z0-9+/]*={0,2}$" @owner(core) // binary data on the JSON wire
 #Sha256:      =~"^[0-9a-f]{64}$" @owner(spec)
@@ -96,8 +98,8 @@ _hostPattern: "[a-z0-9]([a-z0-9.-]*[a-z0-9])?" @owner(spec)
 #Package:    or([for _, a in #PackageAlt {a}])
 
 // Lists of references and of plain values (S5): unique items.
-#RefItemAlt: {ref: #Ref, repository: #AuthoredRepositoryRef} @owner(spec) // a `require:` list item: a node reference, or the authored repository pin (D-VAL-24)
-#RefSet:     [...or([for _, a in #RefItemAlt {a}])] & list.UniqueItems() // D-REF-3: a `require:` list (candy refs); a repository pin is admitted only here (D-VAL-24)
+#RefItemAlt: {ref: #Ref, repository: #RepositoryRef} @owner(spec) // a `require:` list item: a node reference, or a repository reference (D-VAL-24)
+#RefSet:     [...or([for _, a in #RefItemAlt {a}])] & list.UniqueItems() // D-REF-3: a `require:` list (candy refs); a repository reference is admitted only here (D-VAL-24)
 #RefList:    [...#Ref] & list.UniqueItems() @owner(spec) // a list of node references only, no repository pin: the stage lists (D-VAL-2)
 #NameSet: [...#Name] & list.UniqueItems() @owner(spec)
 #TextSet: [...#Text] & list.UniqueItems() @owner(spec)
@@ -412,22 +414,13 @@ _reserved: strings.Join(list.Concat([_kindWord, _deploymentKindWord]), "|") @own
 	[#TopName]: #Node
 } @owner(core)
 
-// D-REF-3: a released repository pinned by release and digest, or a local path. An `import:`
-// value and a pin write the manifest string (`@github.com/<owner>/<name>:<tag>`), parsed by core
-// into {repo, release, digest} with the tag resolved to its verified tree digest (D-VAL-24).
-#AuthoredRepositoryRef: =~"^@github\\.com/[A-Za-z0-9-]+/[A-Za-z0-9_.-]+:[A-Za-z0-9._/-]+$" @owner(core)
-#PinFields: {release!: #Release, digest!: #Digest} @owner(core)
-// D-REF-3: an `import:` value is authored as the manifest string for a GitHub repository, as the
-// map for a repository on any other host (whose `host/owner/name` form the string cannot carry),
-// or as a path — one authored surface per import.
-#ForeignRepo: =~"^[a-z0-9-]+\\.[a-z0-9.-]+/[A-Za-z0-9-]+/[A-Za-z0-9_.-]+$" & !~"^github\\.com/" @owner(core)
-#ForeignImportRef: {repo!: #ForeignRepo, #PinFields...} @owner(core)
-#ImportRef: or([#AuthoredRepositoryRef, #ForeignImportRef, {path!: #Text}]) @owner(core)
-// D-PLUG-4: a `plugin:` entry names its repository and release; its digest is optional (D-REF-3).
-// Its key is the plugin's word, the repository's name after `plugin-` (D-PLUG-1), so one plugin
-// has one key in every document.
-#PluginRef: {repo!: #Repo, release!: #Release, digest?: #Digest} @owner(core)
-#PluginSet: {[#Name]~(K, _): #PluginRef & {repo: =~"(^|/)plugin-\(K)$"}} @owner(core) // D-PLUG-4
+// D-REF-3: the one written form of a repository at a tag or a rev: `@<host>/<owner>/<name>:<tag or rev>`.
+// Forty hexadecimal digits are a rev, anything else is a tag (D-REF-11).
+#RepositoryRef: =~"^@[a-z0-9-]+\\.[a-z0-9.-]+/[A-Za-z0-9-]+/[A-Za-z0-9_.-]+:[A-Za-z0-9_][A-Za-z0-9._/+-]*$" & !~"\\.\\.|//|[/.]$" @owner(core)
+#ImportRef: or([#RepositoryRef, {path!: #Text}]) @owner(core)
+// D-PLUG-4: a `plugin:` entry is a repository reference. Its key is the plugin's word, the
+// repository's name after `plugin-` (D-PLUG-1), so one plugin has one key in every document.
+#PluginSet: {[#Name]~(K, _): #RepositoryRef & =~"/plugin-\(K):"} @owner(core) // D-PLUG-4
 
 
 // ════ M1 — content: what a candy installs; an `os_override` overrides the same shape ════
@@ -520,8 +513,8 @@ _reserved: strings.Join(list.Concat([_kindWord, _deploymentKindWord]), "|") @own
 #Export: {path!: #AbsPath, mode?: #FileMode} @owner(candy)
 // D-CANDY-12: the command a host alias runs inside the deployment; absent, the alias's own name.
 #Alias: {command?: #Name} @owner(candy)
-// A pinned download: a disk source, an iso source, a downloaded or extracted file.
-#Download: {url!: #Url, sha256!: #Sha256} @owner(candy)
+// A download, pinned where it carries a `sha256`: a disk source, an iso source, a downloaded or extracted file.
+#Download: {url!: #Url, sha256?: #Sha256} @owner(candy)
 
 #FileFields: {mode?: #FileMode, owner?: #Name, linux_capability?: #NameSet} @owner(candy)
 #FileAlt: { // D-IR-4
@@ -783,7 +776,8 @@ _imageTypeWord: [for w, _ in _imageType {w}]
 #LabelSkill: {name!: #Name, #Skill...} @owner(spec)
 #Labels: {
 	box!:     #Ref            // the box's identity (D-NEST-4)
-	release?: #Release        // the release of the project it was built from, when it has one
+	rev?:     #Rev            // the rev of the project it was built from: its reference's, or the commit of the command's checkout when that has no changes; none otherwise, nor under an override (D-REF-9)
+	tag?:     #RepositoryTag  // the tag that rev was reached by, when it was reached by one
 	os!:      #Ref            // the `os` node its content was resolved against (§16.4)
 	service?: {[#Name]: #Service}
 	need?:    #Need
@@ -935,7 +929,7 @@ _imageTypeWord: [for w, _ in _imageType {w}]
 
 // ════ data nodes: sources, operating systems, inits, builders (§15, §16) ════
 #SourceFields: {description!: #Text, os?: #Ref @ref(os)} @owner(source) // §16.3: required where a box, pod, vm or agent starts from it (D-VAL-19)
-// D-SRC-1: exactly one origin, remote origins pinned by sha256.
+// D-SRC-1: exactly one origin.
 #SourceAlt: {
 	oci:       {oci!: #ImageRef, #SourceFields...}
 	disk:      {disk!: #Download, #SourceFields...}
@@ -1427,7 +1421,7 @@ _detailCodeWord: [for w, _ in _detailCode {w}]
 #ValidateInput: {
 	#NodeInput...
 	repo_root!: #AbsPath // the repository root of the document that defines the node
-	kind_node!: {[#Ref]: #KindNode} // every other node of the node's kind in the load
+	kind_node!: {[#Ref]: #KindNode} // every other node of the node's kind that the same plugin at the same rev serves
 	stack!:     {[#Ref]: [...#Ref]} // every stack of the load, and the candies it composes
 } @owner(core)
 #KindNode: {body!: #Opaque, repo_root!: #AbsPath} @owner(core) // S10: a node of the node's kind, its body as validation sees it (§12.1 step 4) and the repository root of its document
@@ -1645,11 +1639,7 @@ _pluginMethodWord: [for w, _ in _pluginMethod {w}]
 
 // D-PROTO-5: the methods a plugin reports per key are methods of that key's role.
 #DescribeOutput: {
-	module!:          #Module
-	release?:         #Release // absent under a repository override (D-REF-9)
-	source_digest!:   #Digest
-	schema_digest!:   #Digest
-	manifest_digest!: #Digest
+	module!: #Module
 	// per role, per word of that role: the methods served, each a method of that role
 	method!: {for _, w in _pluginRoleWord {(w)?: {[#KeyWord]: [...or(_roleMethod[w])] & list.UniqueItems()}}}
 } @owner(core)
@@ -1773,12 +1763,12 @@ _hostMethodWord: _roleMethod.host @owner(core)
 #LeaseState:   {claimant!: #Name, resource!: #Name, mode!: or(_leaseModeWord), process!: #LeaseProcess, progress!: or(_leaseProgressWord), outcome?: or(_leaseOutcomeWord), holder!: [...#Ref]} @owner(core)
 // D-PLUG-6: the request carries nothing — core derives the project and its resolved registry from
 // the box validate dispatch it serves, and accepts no project, path, plugin or target from the caller. One entry
-// per (repository, release) of the plugin closure: the plugin's word and repository, its release or, under a
-// repository override, the override path, every declaring path that brought it in, the registry keys it provides,
+// per (repository, rev) of the plugin closure: the plugin's word and repository, its rev and the tags its declarations write or,
+// under a repository override, the path, every declaring path that brought it in, the registry keys it provides,
 // whether a word of the project uses it, and how it runs (D-CORE-4).
 #ClosureInput: {} @owner(core)
 #ClosureOutput: {plugin!: [...#ClosurePlugin]} @owner(core)
-#ClosurePlugin: {word!: #Name, repo!: #Repo, release?: #Release, override?: #Text, via!: [...[...#Name]], provide!: [...#Key], used!: bool, run!: or(_pluginRunWord)} @owner(core)
+#ClosurePlugin: {word!: #Name, repo!: #Repo, rev?: #Rev, tag?: [...#RepositoryTag] & list.UniqueItems(), override?: #Text, via!: [...[...#Name]], provide!: [...#Key], used!: bool, run!: or(_pluginRunWord)} @owner(core)
 // D-HW-4: the lease records core holds (D-HW-12), recovered and ended through one host method. `recover` runs
 // recovery (D-HW-13) and `end` is the named end of the one claimant it names (D-HW-14), the only key that holds a
 // claimant. The answer is the records that remain (for `recover` every record, for `end` the claimant's), each

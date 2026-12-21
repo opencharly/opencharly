@@ -1,15 +1,16 @@
-# design/schema-baseline.tsv — the DESIGN.cue @owner(spec) definitions the pinned contract schema does not declare yet.
+# design/schema-baseline.tsv — the DESIGN.cue @owner(spec) definitions that lead the pinned contract schema.
 #
 # `scripts/design-schema-check.py` compares every DESIGN.cue definition marked `@owner(spec)` with the
 # same-named definition of spec/schema/*.cue at the pinned spec commit (field names and
-# requiredness), and fails on a difference. A definition the contract does not declare yet is
-# recorded here as a census row naming the issue that tracks it; the gate is green while a row
-# covers the definition and red otherwise. The file can only shrink:
-#   * a definition absent from spec/schema and from this file is a finding;
-#   * a row whose definition spec/schema now declares, or which DESIGN.cue no longer marks
-#     @owner(spec), is a finding — lower it in the change that declares the definition.
+# requiredness). DESIGN leads the contract: a definition the contract does not declare, or declares
+# with other fields, is recorded here as a census row naming the issue that brings the contract to
+# it; the gate is green while a row covers the definition and red otherwise. The file can only shrink:
+#   * a definition that leads spec/schema and has no row is a finding;
+#   * a row whose definition spec/schema declares as DESIGN.cue does, or which DESIGN.cue does not
+#     mark @owner(spec), is a finding — lower it in the change that brings the contract to it.
 #
 # A row is definition, issue: the `#Name` DESIGN.cue defines and the full `owner/repo#n` of its
 # tracker. The header is the one this script emits with `--emit-baseline`.
+#Labels	opencharly/spec#823
 #RefItemAlt	opencharly/spec#746
 #RefList	opencharly/spec#746

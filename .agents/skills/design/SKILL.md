@@ -18,14 +18,14 @@ doubt, or the work needs a feature the code lacks or DESIGN lacks.
    on `main`; a DESIGN change merges before any code that needs it is written or planned on it; all
    new code and every construct a change edits take the latest DESIGN's form — never debt.
 2. **A change never moves code, config or documentation further from DESIGN.**
-3. **Changing DESIGN is the last option** (D-LAW-13), and a pull request carries either a design
-   change or code, never both. An amendment (step 10) lands as its own keeper-signed cutover before the
-   implementation; a diff that edits design text beside any other path is refused.
+3. **Changing DESIGN is the last option** (D-LAW-13). A pull request carries either a design change or code,
+   never both: an amendment (step 10) lands first, as its own keeper-signed cutover.
 4. **Any change to design text needs a keeper sign-off**, a comment the body cites by its link, and the
    design-check output on the final tree. Design text is `DESIGN.md`, `DESIGN.cue` and `design/` without its
-   gate-state files (`*-baseline.tsv`, `*-admission.tsv`, `*-census.tsv`), which move with either (C3).
+   gate-state files (`*-baseline.tsv`, `*-admission.tsv`, `*-census.tsv`), which move with either (C3). The
+   examples of `GRIEVANCES.md`, which the check validates, move with the shape they show.
 5. **Every capability is a row of an existing mechanism** (D-LAW-8, M1–M8), never a new kind,
-   verb, group or mechanism; an engine, hypervisor or cluster tool is a driver row (D-DRV-1).
+   verb, group or mechanism; an engine, hypervisor or cluster tool is a driver row (D-DRV-1, step 5).
 6. **The requirement is found, never recalled.** Grep the design for it and quote the sentence
    the change satisfies; a row that cannot name its sentence does not conform.
 7. **"The code does it differently today" is the gap, not a reason, and step 8 closes it.**
@@ -35,10 +35,10 @@ doubt, or the work needs a feature the code lacks or DESIGN lacks.
    adapted. Until it lands there is no stand-in: no workaround in code, and no new content in a
    retired shape, such as a hand-written `check-*` deployment (D-CHK-2) or a retired field.
 8. **Only code the change does not edit is design debt (`basis:debt`)**: filed, never widened, and
-   blocking only when the change's own gate is red because of it (C1); a needed feature never is.
-   `DESIGN.md` and `DESIGN.cue` contradicting each other are never debt: they block every change
-   that touches them until D-LAW-13's review corrects the one statement the rest of DESIGN speaks against.
-   A shape the tree lacks is no contradiction and no dead spec (D-LAW-2): step 8, no keeper question.
+   blocking only when the change's own gate is red because of it (C1). A feature the work needs is never debt.
+   Two statements of DESIGN that contradict each other are never debt: they block every change that touches them.
+   A review of all of DESIGN (D-LAW-13) finds the one the rest speaks against, and step 10 corrects it; if the
+   rest favours neither, ask the keeper. A shape the tree lacks is no contradiction and never dead (D-LAW-2).
 9. **DESIGN states the wireframe and the schema only** (D-LAW-9). A sentence that names a package,
    a library, a code rule, a generator, a script, a gate or a test belongs in the rulebook or a
    skill; an amendment never adds one. A word it adds is served by `plugin-<word>` (D-LAW-10).
@@ -107,14 +107,14 @@ doubt, or the work needs a feature the code lacks or DESIGN lacks.
 9. **A capability's retirement sweeps its schema fields**: a field only its reader used is deleted
    with its vocabulary and types, a migrate row drops its values, a test rejects it.
 10. **Only when DESIGN as it stands cannot carry the need** is it amended, before any code (D-LAW-13;
-    a change that says nothing new needs items 3 and 4 only):
+    a contradiction corrected or a rule only reworded needs items 3 and 4 only):
     1. Read all of `DESIGN.md` and `DESIGN.cue`, and spike each way to meet the need with what they already
        have; the refuting `SPIKE`s show that none works without violating DESIGN. A way that works is built instead.
     2. Name the mechanism (D-LAW-8) it extends; shape it for every instance it will serve, not the one
        at hand, and judge it by P1–P4 (step 2).
-    3. Make it its own cutover, in the order of design/checks.md, *Changing the design* (an RFC first when
-       the call is contested): `DESIGN.cue` first, then examples and negatives, prose, a `design/dulling-admission.tsv` row for a new
-       entry path and check; follow the [amendment checks](references/amendment-checks.md#keep-the-amendment-narrow).
+    3. Make it its own cutover, in the order of design/checks.md, *Changing the design* (an RFC first when the
+       call is contested): `DESIGN.cue`, then examples and negatives, then prose. A new entry path also gets a
+       row in `design/dulling-admission.tsv`. Follow the [amendment checks](references/amendment-checks.md#keep-the-amendment-narrow).
     4. Ask the keeper for the approval of the exact commit (`/charly-internals:coordination`) before the
        pull request opens; cite its link. Work that does not depend on it continues. Once it lands: step 8.
 
@@ -147,4 +147,4 @@ doubt, or the work needs a feature the code lacks or DESIGN lacks.
 
 - `references/crosswalk.md` — how each C-rule meets its D-law.
 - `references/word-sets.md` — a plugin schema that needs a closed word set the contract owns.
-- `references/amendment-checks.md` — steps 7 and 10: a control that reads a pinned module, and keeping an amendment narrow.
+- `references/amendment-checks.md` — steps 7 and 10: keeping an amendment narrow, a shape that leads the contract, and a control that reads a pinned module.

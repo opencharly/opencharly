@@ -1278,3 +1278,7 @@
 	path = assets-dgm-data
 	url = https://github.com/opencharly/assets-dgm-data.git
 	branch = main
+[submodule "plugin-podman"]
+	path = plugin-podman
+	url = https://github.com/opencharly/plugin-podman.git
+	branch = main

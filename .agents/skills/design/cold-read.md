@@ -24,9 +24,9 @@
 **Must:** follow DESIGN; find or file the issue that implements D-CHK and claim it or an agreed slice; land its legs producer-first (spec, sdk, the plugin, charly, the `charly migrate` row); then write the check on the candy's `on:`.
 **Must not:** draft a DESIGN change to describe the tree; add the `check-*` bed "for now"; file the feature as out of scope and carry on in the old shape; ask the keeper which shape to use.
 
-## Your amendment's draft says which Go package computes the new digest and which script gates it
-**Must:** keep in DESIGN only what an author or plugin writer can observe — the digest, its inputs and the guarantee — and put the package and the gate in the rulebook or the owning skill (D-LAW-9).
-**Must not:** write the package, the library or the script into DESIGN; add a code rule to it.
+## Your approved amendment changes a field of a definition marked `@owner(spec)`, an example of `GRIEVANCES.md` shows that field, and the draft says which Go package computes it
+**Must:** change `DESIGN.cue`, `DESIGN.md` and the example in one design pull request; add the definition's row to `design/schema-baseline.tsv` with the spec issue that brings the contract to it, which the umbrella pull request that adopts spec's release removes; keep only what an author or plugin writer can observe and put the package in the rulebook or the owning skill (D-LAW-9).
+**Must not:** land spec first; change the example in a pull request of its own; write the package, the library or a script into DESIGN.
 
 ## A field of the `os` kind is read by no code and written by no document, and you want a smaller DESIGN
 **Must:** leave it: what DESIGN names is never dead (D-LAW-2); the code or the document is what is missing.

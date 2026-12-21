@@ -1,17 +1,19 @@
 #!/usr/bin/env python3
-"""design-schema-check.py — DESIGN.cue's @owner(spec) definitions equal the pinned contract schema.
+"""design-schema-check.py — DESIGN.cue's @owner(spec) definitions equal the pinned contract schema,
+or lead it with a tracked row.
 
 DESIGN.cue marks the definitions the contract module implements with `@owner(spec)`; spec/schema/*.cue
 declares them under the same name at the pinned spec commit. This leg reads that commit from the
 index and its object store (the location scripts/design-module-store.sh states), parses the
 top-level field names and requiredness of every definition on both sides, and fails when:
 
-  * an @owner(spec) definition with a same-named spec/schema definition differs in its top-level
-    field names or requiredness;
-  * an @owner(spec) definition has no same-named spec/schema definition and no row in
-    design/schema-baseline.tsv;
-  * a baseline row names a definition spec/schema now declares, or one DESIGN.cue does not mark
-    @owner(spec) — the baseline only shrinks.
+  * an @owner(spec) definition differs from the same-named spec/schema definition in its top-level
+    field names or requiredness, or has none, and design/schema-baseline.tsv has no row for it;
+  * a baseline row names a definition spec/schema declares as DESIGN.cue does, or one DESIGN.cue does
+    not mark @owner(spec) — the baseline only shrinks.
+
+DESIGN leads the contract, so a definition changes there first; its row names the issue that brings
+the contract to it.
 
 Usage:
   design-schema-check.py <root>                 -- print FAIL lines; exit 1 on a finding
@@ -25,16 +27,16 @@ import sys
 
 BASELINE = "design/schema-baseline.tsv"
 
-BASELINE_HEADER = """# design/schema-baseline.tsv — the DESIGN.cue @owner(spec) definitions the pinned contract schema does not declare yet.
+BASELINE_HEADER = """# design/schema-baseline.tsv — the DESIGN.cue @owner(spec) definitions that lead the pinned contract schema.
 #
 # `scripts/design-schema-check.py` compares every DESIGN.cue definition marked `@owner(spec)` with the
 # same-named definition of spec/schema/*.cue at the pinned spec commit (field names and
-# requiredness), and fails on a difference. A definition the contract does not declare yet is
-# recorded here as a census row naming the issue that tracks it; the gate is green while a row
-# covers the definition and red otherwise. The file can only shrink:
-#   * a definition absent from spec/schema and from this file is a finding;
-#   * a row whose definition spec/schema now declares, or which DESIGN.cue no longer marks
-#     @owner(spec), is a finding — lower it in the change that declares the definition.
+# requiredness). DESIGN leads the contract: a definition the contract does not declare, or declares
+# with other fields, is recorded here as a census row naming the issue that brings the contract to
+# it; the gate is green while a row covers the definition and red otherwise. The file can only shrink:
+#   * a definition that leads spec/schema and has no row is a finding;
+#   * a row whose definition spec/schema declares as DESIGN.cue does, or which DESIGN.cue does not
+#     mark @owner(spec), is a finding — lower it in the change that brings the contract to it.
 #
 # A row is definition, issue: the `#Name` DESIGN.cue defines and the full `owner/repo#n` of its
 # tracker. The header is the one this script emits with `--emit-baseline`.
@@ -176,9 +178,9 @@ def check(design, schema_defs, baseline_text, pin):
                 % (name, pin[:12], BASELINE)
             )
     for name in sorted(owned & set(baseline)):
-        if name[1:] in schema_defs:
+        if name[1:] in schema_defs and fields_of(units[name[1:]]) == schema_defs[name[1:]][1]:
             findings.append(
-                "FAIL %s: row %s — spec/schema/%s now declares %s; lower the row"
+                "FAIL %s: row %s — spec/schema/%s declares %s as DESIGN.cue does; lower the row"
                 % (BASELINE, name, schema_defs[name[1:]][0], name)
             )
     for name in sorted(set(baseline) - owned):
@@ -187,7 +189,7 @@ def check(design, schema_defs, baseline_text, pin):
         )
     for name in sorted(owned):
         key = name[1:]
-        if key not in schema_defs:
+        if key not in schema_defs or name in baseline:
             continue
         want = fields_of(units[key])
         filename, got = schema_defs[key]
@@ -203,7 +205,7 @@ def check(design, schema_defs, baseline_text, pin):
             parts.append("fields only in spec/schema: %s" % ", ".join(only_spec))
         if req:
             parts.append("requiredness differs: %s" % "; ".join("%s (%s)" % (k, v) for k, v in sorted(req.items())))
-        findings.append("FAIL DESIGN.cue:%s vs spec/schema/%s:%s — %s" % (name, filename, name, "; ".join(parts)))
+        findings.append("FAIL DESIGN.cue:%s vs spec/schema/%s:%s — %s; record the lead in %s with its tracker issue, or fix the side that is wrong" % (name, filename, name, "; ".join(parts), BASELINE))
     return findings
 
 
@@ -267,7 +269,7 @@ def emit_baseline(root):
         existing = {n: i for n, i in rows}
     sys.stdout.write(BASELINE_HEADER)
     for name in sorted(units):
-        if name in defs:
+        if name in defs and fields_of(units[name]) == defs[name][1]:
             continue
         row = "#" + name
         sys.stdout.write("%s\t%s\n" % (row, existing.get(row, "UNTRACKED")))
@@ -312,8 +314,17 @@ def self_test(root):
     cases.append(("a new @owner(spec) definition the contract does not declare", design_new, defs, baseline_text, "neither declared in spec/schema"))
 
     defs_has = copy.deepcopy(defs)
-    defs_has[missing[0]] = ("baseline.cue", {"a": True})
-    cases.append(("a baseline row the contract now declares", design, defs_has, baseline_text, "now declares"))
+    defs_has[missing[0]] = ("baseline.cue", fields_of(units[missing[0]]))
+    cases.append(("a baseline row the contract declares as DESIGN.cue does", design, defs_has, baseline_text, "as DESIGN.cue does"))
+
+    # a definition DESIGN.cue changes first passes with its row, and only that definition does
+    lead = baseline_text.rstrip("\n") + "\n#%s\topencharly/opencharly#1\n" % target
+    if check(design, defs_drop, lead, pin):
+        print("FAIL self-test: a definition that leads the contract, with its row, does not pass: %s" % check(design, defs_drop, lead, pin))
+        ok = False
+    else:
+        print("  self-test %-58s passes as designed" % "a definition that leads the contract, with its row,")
+    cases.append(("a row for a definition the contract already equals", design, defs, lead, "as DESIGN.cue does"))
 
     base_extra = baseline_text.rstrip("\n") + "\n#ZzzNotOwned\topencharly/opencharly#1\n"
     cases.append(("a baseline row DESIGN.cue does not mark @owner(spec)", design, defs, base_extra, "not an @owner(spec) definition"))

@@ -1,0 +1,6 @@
+# rule: D-REF-11
+# expect: rev: invalid value "main"
+# def: #Labels
+box: web-shell
+os: arch.arch
+rev: main
