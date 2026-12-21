@@ -150,4 +150,3 @@ vm gpu status|list|mode	plugin-vm/candy/plugin-vm/vm_gpu_cmd.go	11-17	VmGpuCmd	2
 vm screenshot|sendkey|type	plugin-vm/candy/plugin-vm/vm.go	35-35	VmCmd	0a7f1a891ced3322
 vm snapshot create|create-consistent|capture-declared	plugin-vm/candy/plugin-vm/libvirt_cmd.go	896-900	LibvirtSnapshotGroup	b34dc621b047271e
 vm snapshot revert|revert-and-start|promote|list|delete	plugin-vm/candy/plugin-vm/libvirt_cmd.go	896-900	LibvirtSnapshotGroup	b34dc621b047271e
-workflow:lobster	plugin-lobster/candy/plugin-lobster/charly.yml	33-33	-	05ae798f95027b7b
