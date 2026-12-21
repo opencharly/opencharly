@@ -48,7 +48,7 @@ validated with `cue vet -d '#Document' DESIGN.cue charly.yml`, the local documen
 | `scripts/design-contract.sh` | compares `DESIGN.cue`'s method table with the pinned contract's `#MethodTable`/`_role`, and checks every shape it names is declared there or a baseline row (A.14) |
 | `design/method-shape-baseline.tsv` | the method-table shapes the pinned spec schema does not declare yet, each with its tracker issue; it only shrinks (A.14) |
 | `scripts/design-schema-check.py` | compares every `DESIGN.cue` definition marked `@owner(spec)` with the same-named pinned `spec/schema/*.cue` definition's fields and requiredness, and checks the spec-owned definitions the schema does not declare yet are baseline rows (A.15) |
-| `design/schema-baseline.tsv` | the `DESIGN.cue` `@owner(spec)` definitions the pinned spec schema does not declare, each with its tracker issue; it only shrinks (A.15) |
+| `design/schema-baseline.tsv` | the `DESIGN.cue` `@owner(spec)` definitions that lead the pinned spec schema, each with its tracker issue; it only shrinks |
 
 **Pins are not this check's.** The umbrella tracks the branch each `.gitmodules` entry declares
 (D-REF-10). Appendix ids are stable and are never renumbered.
@@ -396,7 +396,7 @@ section records those too:
 | a named routine's execution model — a `dir`, a `vars` map's `${VAR}` substitution, a `depends_on` closure, its staleness model, its `silent`/`interactive` flags and its platform filters | D-FLOW-1 — a routine is a pipeline of one stage: a stage's steps run in the host venue, ordered by `after:`, and a pipeline's parameters are its needs and uses (§8) | a routine is a pipeline: order with `after:`, pass values as `need:`/`use:`, and write each command as a `run:` step; nothing skips on staleness and no document filters itself by platform |
 | a check verb that resolves what a check would assert and prints it without running | §22 — the checks group names the check verbs, and a check runs; a box's resolved configuration is read with `box inspect` (D-HW-2) | the checks a box declares are read from its resolved configuration; a check runs |
 | a lane driven by an earlier step's list, batched with a pause, under configurable item and index variable names | D-FLOW-1 — a stage may run once per item of the list a parameter holds (`lane:`), with at most `concurrency:` lanes or deployments at once | a lane iterates a parameter's list, `concurrency:` is the pool, and the step reads its item as `LANE_ITEM`; there is no pause between batches, no index variable and no configurable name |
-| a guest's boot medium when it is a claim the cluster already holds, and a `clone` of one | D-SRC-1 — a source has exactly one origin, and a `disk` or `iso` origin is pinned by `sha256`; §14's concept table — a source is an external starting point, one origin plus its `os`; D-DRV-2 with §14.2 — a box runs unchanged under every driver of its kind | a guest's disk is that `vm`'s `from:` — a source charly fetches and pins, or a capture; a claim is the cluster's own storage rather than an origin, so it is read with the `kube` verb's `resource` operation (§17.7) instead |
+| a guest's boot medium when it is a claim the cluster already holds, and a `clone` of one | D-SRC-1 — a source has exactly one origin; the heading *The model* — a source is an external starting point, one origin plus its `os`; D-DRV-2 — a box runs unchanged under every driver of its kind | a guest's disk is that `vm`'s `from:` — a source charly fetches, or a capture; a claim is the cluster's own storage rather than an origin, so it is read with the `kube` verb's `resource` operation (D-VERB-4) instead |
 | a workload's raw `affinity` object | D-HW-5 — a `pod` or `vm` body has one open field, `config:`, and it holds only what the vehicle's own shape needs, so a scheduling payload is not its to carry; the workload's `#Placement` holds the raw payloads as S10's open struct | a workload names its own `placement` (D-DEP-1), and a finer scheduling payload is written with the cluster it constrains, in that cluster's `default: {placement: …}` (§14.5, §17.1) |
 
 Each narrowing is a trade the document makes once and states once; a ledger row that records one says
@@ -645,14 +645,12 @@ python3 scripts/design-schema-check.py --emit-baseline "$PWD" # print design/sch
 declares them under the same name. The control resolves the pinned `spec` commit from the index
 (`git ls-files --stage -- spec`) and its object store through `scripts/design-module-store.sh`,
 reads `spec/schema/*.cue` at that commit, and parses the top-level field names and requiredness of
-every definition on both sides. It fails when an `@owner(spec)` definition with a same-named schema
-definition differs in field names or requiredness; when a spec-owned definition has no same-named
-schema definition and no row in `design/schema-baseline.tsv`; and when a baseline row names a
-definition the schema declares or which `DESIGN.cue` does not mark `@owner(spec)`, so the baseline
-only shrinks as the tracker issues (opencharly/spec#746 for the fourteen rows) land. A
-missing store, pinned commit or schema file is a failure naming the remedy, never a smaller scan.
-`--self-test` mutates copies of `DESIGN.cue`, the schema and the baseline — a dropped field, a
-changed requiredness, a new uncatalogued spec-owned definition, a baseline row the schema
-declares, a baseline row not `@owner(spec)` — and each arm must fail for its reason. The
-core-owned shapes `spec/schema` flattens into `#Deploy`/`#Candy` (`#MachineFields` and the
-`#Action*` IR) need an explicit pair map and are tracked by opencharly/opencharly#2068.
+every definition on both sides. DESIGN leads the contract, so a definition changes there first: one
+that spec does not declare, or declares with other field names or requiredness, passes only with a
+row in `design/schema-baseline.tsv` that names the issue bringing spec to it. A row whose definition
+spec declares as `DESIGN.cue` does, or which `DESIGN.cue` does not mark `@owner(spec)`, fails, so the
+baseline only shrinks as those issues land. A missing store, pinned commit or schema file is a
+failure naming the remedy, never a smaller scan. `--self-test` mutates copies of `DESIGN.cue`, the
+schema and the baseline: each finding must fail for its reason, and a leading definition with its row
+must pass. The core-owned shapes `spec/schema` flattens into `#Deploy`/`#Candy` (`#MachineFields` and
+the `#Action*` IR) need an explicit pair map and are tracked by opencharly/opencharly#2068.

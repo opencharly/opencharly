@@ -1,7 +1,7 @@
 # rule: D-VAL-16
 # expect: writes the word gpu, but plugin: declares no opencharly/plugin-gpu
 plugin:
-    candy: {repo: opencharly/plugin-candy, release: v2026.276.1100}
+    candy: '@github.com/opencharly/plugin-candy:v2026.276.1100'
 
 render:
     description: A candy that needs a GPU without declaring the plugin of that word.
