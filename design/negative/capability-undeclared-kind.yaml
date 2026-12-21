@@ -1,7 +1,7 @@
 # rule: D-VAL-16
 # expect: writes the word env, but plugin: declares no opencharly/plugin-env
 plugin:
-    harness: {repo: opencharly/plugin-harness, release: v2026.276.1100}
+    harness: '@github.com/opencharly/plugin-harness:v2026.276.1100'
 
 agent-cli:
     harness:

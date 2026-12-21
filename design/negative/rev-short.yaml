@@ -1,0 +1,10 @@
+# rule: D-REF-11
+# expect: rev: invalid value
+# def: #ClosurePlugin
+word: box
+repo: opencharly/plugin-box
+rev: 3f1c0a9d
+via: [[]]
+provide: ["subcommand:box"]
+used: true
+run: binary

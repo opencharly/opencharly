@@ -49,8 +49,8 @@ of structural words: the **directives** `import:` and `plugin:`, and the shape o
 §6 introduces (`check:`, `retry:`, and matchers such as `contains:`). Everything else is a
 plugin's.
 
-A project says which plugins it uses in `plugin:`, by repository and release, with a digest when it
-wants one pinned, the same way it imports anything else. A word that no declared plugin serves is
+A project says which plugins it uses in `plugin:`, each a repository at a tag or a commit, the same
+way it imports anything else. A word that no declared plugin serves is
 an error at the line it is written on. So what a project can say is exactly the sum of the plugins it declares: a new concept is a new
 plugin, not a new release of charly.
 
@@ -60,7 +60,7 @@ checks. This is a candy that the opencharly/layer-example repository ships, as i
 <!-- example: grievance-words -->
 ```yaml
 plugin:
-    candy: {repo: opencharly/plugin-candy, release: v2026.276.1100}
+    candy: '@github.com/opencharly/plugin-candy:v2026.276.1100'
 
 search-tools:
     description: Two command-line search tools, installed as packages and nothing else.
@@ -144,7 +144,7 @@ import: # new in §2
     layer-example: '@github.com/opencharly/layer-example:v2026.327.1754' # new in §2
 
 plugin: # new in §2
-    candy: {repo: opencharly/plugin-candy, release: v2026.276.1100} # new in §2
+    candy: '@github.com/opencharly/plugin-candy:v2026.276.1100' # new in §2
 
 my-box: # new in §2
     description: A CachyOS box with the example search tools. # new in §2
@@ -153,11 +153,10 @@ my-box: # new in §2
         - layer-example.search-tools # new in §2
 ```
 
-**`import:`** names the repositories the project builds on, each at a **release** (a CalVer tag) whose
-**digest** the loader verifies, so the same file always means the same content. A GitHub repository
-is written as the manifest string `'@github.com/owner/name:<release>'`; one on any other host writes
-the map instead, `{repo, release, digest}`, its `repo` given as `host/owner/name` — a repository on
-`gitlab.com` as `gitlab.com/owner/name`.
+**`import:`** names the repositories the project builds on, each at a **tag** or a
+**rev**, in one form for every host: `'@github.com/owner/name:<tag or rev>'`. A tag is a CalVer
+release, `latest`, a branch such as `main`, or any other; a rev is a commit, and a file that names
+revs always means the same content.
 Each import binds a **namespace**, here the repository's own name, and a dotted reference walks into
 it: `distro-cachyos.cachyos` is the `cachyos` box of the repository imported as `distro-cachyos`, and
 `layer-example.search-tools` is the candy from §1.
@@ -222,7 +221,7 @@ this way:
 <!-- example: grievance-os-override -->
 ```yaml
 plugin:
-    candy: {repo: opencharly/plugin-candy, release: v2026.276.1100}
+    candy: '@github.com/opencharly/plugin-candy:v2026.276.1100'
 
 python-gobject:
     description: The GObject bindings for the system Python.
@@ -250,7 +249,7 @@ import:
     layer-example: '@github.com/opencharly/layer-example:v2026.327.1754'
 
 plugin:
-    candy: {repo: opencharly/plugin-candy, release: v2026.276.1100}
+    candy: '@github.com/opencharly/plugin-candy:v2026.276.1100'
 
 my-box:
     description: A CachyOS box with the example search tools.
@@ -303,9 +302,9 @@ import:
     layer-example: '@github.com/opencharly/layer-example:v2026.327.1754'
 
 plugin:
-    candy: {repo: opencharly/plugin-candy, release: v2026.276.1100}
-    pod:   {repo: opencharly/plugin-pod, release: v2026.276.1100}
-    vm:    {repo: opencharly/plugin-vm, release: v2026.276.1100}
+    candy: '@github.com/opencharly/plugin-candy:v2026.276.1100'
+    pod:   '@github.com/opencharly/plugin-pod:v2026.276.1100'
+    vm:    '@github.com/opencharly/plugin-vm:v2026.276.1100'
 
 my-box:
     description: A CachyOS box with the example search tools.
@@ -388,7 +387,7 @@ hypervisor:
 <!-- example: grievance-nesting-candy -->
 ```yaml
 plugin:
-    candy: {repo: opencharly/plugin-candy, release: v2026.276.1100}
+    candy: '@github.com/opencharly/plugin-candy:v2026.276.1100'
 
 agent-tools:
     description: A container engine and a hypervisor for an agent's work.
@@ -408,9 +407,9 @@ import:
     layer-example: '@github.com/opencharly/layer-example:v2026.327.1754'
 
 plugin:
-    candy: {repo: opencharly/plugin-candy, release: v2026.276.1100}
-    pod:   {repo: opencharly/plugin-pod, release: v2026.276.1100}
-    vm:    {repo: opencharly/plugin-vm, release: v2026.276.1100}
+    candy: '@github.com/opencharly/plugin-candy:v2026.276.1100'
+    pod:   '@github.com/opencharly/plugin-pod:v2026.276.1100'
+    vm:    '@github.com/opencharly/plugin-vm:v2026.276.1100'
 
 my-box:
     description: A CachyOS box with the example search tools.
@@ -500,10 +499,10 @@ ships a small web server with two:
 <!-- example: grievance-checks -->
 ```yaml
 plugin:
-    candy:    {repo: opencharly/plugin-candy, release: v2026.276.1100}
-    endpoint: {repo: opencharly/plugin-endpoint, release: v2026.318.2233}
-    file:     {repo: opencharly/plugin-file, release: v2026.314.0713}
-    http:     {repo: opencharly/plugin-http, release: v2026.314.0714}
+    candy:    '@github.com/opencharly/plugin-candy:v2026.276.1100'
+    endpoint: '@github.com/opencharly/plugin-endpoint:v2026.318.2233'
+    file:     '@github.com/opencharly/plugin-file:v2026.314.0713'
+    http:     '@github.com/opencharly/plugin-http:v2026.314.0714'
 
 hello-web:
     description: A web server whose page is in the artifact and is served once it runs.
@@ -575,9 +574,9 @@ import:
     layer-example: '@github.com/opencharly/layer-example:v2026.327.1754'
 
 plugin:
-    candy: {repo: opencharly/plugin-candy, release: v2026.276.1100}
-    pod:   {repo: opencharly/plugin-pod, release: v2026.276.1100}
-    vm:    {repo: opencharly/plugin-vm, release: v2026.276.1100}
+    candy: '@github.com/opencharly/plugin-candy:v2026.276.1100'
+    pod:   '@github.com/opencharly/plugin-pod:v2026.276.1100'
+    vm:    '@github.com/opencharly/plugin-vm:v2026.276.1100'
 
 my-box:
     description: A CachyOS box with the example search tools.

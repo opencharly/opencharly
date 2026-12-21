@@ -152,7 +152,7 @@ _pluginDocument: {
 	"opencharly/plugin-pod@v2026.276.1100": ["opencharly/plugin-candy@v2026.276.1100", "opencharly/plugin-mount@v2026.276.1100", "opencharly/plugin-volume@v2026.276.1100", "opencharly/plugin-port@v2026.276.1100", "opencharly/plugin-endpoint@v2026.276.1100", "opencharly/plugin-gpu@v2026.276.1100", "opencharly/plugin-privilege@v2026.276.1100"]
 	"opencharly/plugin-kubernetes@v2026.276.1100": ["opencharly/plugin-pod@v2026.276.1100", "opencharly/plugin-kube@v2026.276.1100"]
 	"opencharly/plugin-pipeline@v2026.276.1100": ["opencharly/plugin-agent@v2026.276.1100", "opencharly/plugin-harness@v2026.276.1100", "opencharly/plugin-mcp@v2026.276.1100", "opencharly/plugin-check@v2026.276.1100"]
-	"opencharly/plugin-doc@v2026.276.1100": ["opencharly/plugin-skill@v2026.276.1100", "opencharly/plugin-hook@v2026.276.1100", "opencharly/plugin-marketplace@v2026.276.1100"]
+	"opencharly/plugin-doc@3f1c0a9d2b4e6f8091a2b3c4d5e6f708192a3b4c": ["opencharly/plugin-skill@v2026.276.1100", "opencharly/plugin-hook@v2026.276.1100", "opencharly/plugin-marketplace@v2026.276.1100"]
 	"opencharly/plugin-candy@v2026.276.1100": ["opencharly/plugin-os@v2026.276.1100", "opencharly/plugin-source@v2026.276.1100", "opencharly/plugin-builder@v2026.276.1100", "opencharly/plugin-file@v2026.276.1100", "opencharly/plugin-check@v2026.276.1100"]
 	"opencharly/plugin-os@v2026.276.1100": ["opencharly/plugin-init@v2026.276.1100"]
 	"opencharly/plugin-check@v2026.276.1100": ["opencharly/plugin-candy@v2026.276.1100", "opencharly/plugin-command@v2026.276.1100", "opencharly/plugin-http@v2026.276.1100"]
@@ -167,13 +167,16 @@ _closureOf: {for p, ds in _pluginDocument {(p): {
 	for d in ds {(d): true}
 	for d in ds if _pluginDocument[d] != _|_ {_closureOf[d]}
 }}}
-_rootPlugin: {for _, r in *doc.plugin | {} {("\(r.repo)@\(r.release)"): true}}
+// a repository reference as `<repo>@<tag or rev>`, the repository by its name (D-REF-3). The examples
+// carry no git repository, so a tag stands for its rev here; core compares revs (D-PLUG-8)
+_pinOf: {for _, r in *doc.plugin | {} {(r): strings.Replace(strings.TrimPrefix(strings.TrimPrefix(r, "@github.com/"), "@"), ":", "@", 1)}}
+_rootPlugin: {for _, p in _pinOf {(p): true}}
 _closure: {
 	for p, _ in _rootPlugin {(p): true}
 	for p, _ in _rootPlugin if _closureOf[p] != _|_ {_closureOf[p]}
 }
-_rootRepo: {for _, r in *doc.plugin | {} {(r.repo): true}}
-// each repository of the closure, with the releases it is reached at
+_rootRepo: {for _, p in _pinOf {(strings.Split(p, "@")[0]): true}}
+// each repository of the closure, with what it is reached at
 _releaseOf: {for p, _ in _closure {(strings.Split(p, "@")[0]): (strings.Split(p, "@")[1]): true}}
 _declared: {for r, _ in _releaseOf {(r): true}}
 
@@ -207,7 +210,7 @@ _unowned: {
 	}
 }
 // D-VAL-25 (D-PLUG-8): a word the project writes whose plugin the closure reaches at more than one
-// release, and the project's own plugin: does not declare
+// rev, and the project's own plugin: does not declare
 _ambiguous: {
 	for word, _ in _writtenWord if _servedHere[word] == _|_ if _rootRepo[_pluginOf[word]] == _|_
 	if _releaseOf[_pluginOf[word]] != _|_ if len([for v, _ in _releaseOf[_pluginOf[word]] {v}]) > 1 {

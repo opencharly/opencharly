@@ -1,4 +1,4 @@
 # rule: D-PLUG-4
-# expect: envelope.plugin.check: conflicting values "opencharly/plugin-check"
+# expect: envelope.plugin.check: invalid value "opencharly/plugin-check"
 plugin:
   check: opencharly/plugin-check
