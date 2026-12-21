@@ -23,13 +23,13 @@ document, and this file copies neither.
 **When:** a change adds, moves or changes a hook, or changes how a hook's reference resolves.
 
 **Do:** keep the same ordinary declared node reference, resolved and checked by the existing
-reference graph before the hook can run. Check the owning module, selected revision and verified
-source identity as specified by D-REF-1/3 and D-PROTO-5. A developer's working-tree override
+reference graph before the hook can run. Check that the rev that ran is the one the reference resolved
+to (D-REF-11) and that the owning module is the one its candy names (D-PROTO-5). A developer's working-tree override
 changes source selection only (D-REF-9), not the document or the authority. Resolve a remote
-publication through its ordinary pinned reference. Apply one contract for validation, grants,
+publication through its ordinary reference (D-REF-3). Apply one contract for validation, grants,
 execution and results in either plugin placement (D-PLUG-4, D-PROTO-3/6). Do not use a direct
 Go callback available only in the binary, a special reference form, or a pre-parse hook
-(D-ROLE-1/3, D-LOAD-1).
+(D-ROLE-1/3, and DESIGN's heading *What the loader never does*).
 
 **Done when:** one installed Charly check covers local source + built-in plugin, local source +
 fetched plugin, remote source + built-in plugin, and remote source + fetched plugin. Use the same

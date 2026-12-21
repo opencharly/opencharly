@@ -22,7 +22,7 @@ doubt, or the work needs a feature the code lacks or DESIGN lacks.
    never both: an amendment (step 10) lands first, as its own keeper-signed cutover.
 4. **Any change to design text needs a keeper sign-off**, a comment the body cites by its link, and the
    design-check output on the final tree. Design text is `DESIGN.md`, `DESIGN.cue` and `design/` without its
-   gate-state files (`*-baseline.tsv`, `*-admission.tsv`, `*-census.tsv`), which move with either (C3). The
+   gate-state files (`*-baseline.tsv`, `*-admission.tsv`, `*-census.tsv`), which move with either (C3, C12). The
    examples of `GRIEVANCES.md`, which the check validates, move with the shape they show.
 5. **Every capability is a row of an existing mechanism** (D-LAW-8, M1–M8), never a new kind,
    verb, group or mechanism; an engine, hypervisor or cluster tool is a driver row (D-DRV-1, step 5).
@@ -36,9 +36,8 @@ doubt, or the work needs a feature the code lacks or DESIGN lacks.
    retired shape, such as a hand-written `check-*` deployment (D-CHK-2) or a retired field.
 8. **Only code the change does not edit is design debt (`basis:debt`)**: filed, never widened, and
    blocking only when the change's own gate is red because of it (C1). A feature the work needs is never debt.
-   Two statements of DESIGN that contradict each other are never debt: they block every change that touches them.
-   A review of all of DESIGN (D-LAW-13) finds the one the rest speaks against, and step 10 corrects it; if the
-   rest favours neither, ask the keeper. A shape the tree lacks is no contradiction and never dead (D-LAW-2).
+   Two statements of DESIGN that contradict each other are never debt: they block every change that touches them,
+   and step 10 settles them. A shape the tree lacks is no contradiction and never dead (D-LAW-2).
 9. **DESIGN states the wireframe and the schema only** (D-LAW-9). A sentence that names a package,
    a library, a code rule, a generator, a script, a gate or a test belongs in the rulebook or a
    skill; an amendment never adds one. A word it adds is served by `plugin-<word>` (D-LAW-10).
@@ -106,9 +105,11 @@ doubt, or the work needs a feature the code lacks or DESIGN lacks.
       the feature continues meanwhile; nothing is authored in the old shape in between.
 9. **A capability's retirement sweeps its schema fields**: a field only its reader used is deleted
    with its vocabulary and types, a migrate row drops its values, a test rejects it.
-10. **Only when DESIGN as it stands cannot carry the need** is it amended, before any code (D-LAW-13;
-    a contradiction corrected or a rule only reworded needs items 3 and 4 only):
-    1. Read all of `DESIGN.md` and `DESIGN.cue`, and spike each way to meet the need with what they already
+10. **Only when DESIGN as it stands cannot carry the need** is it amended, before any code (D-LAW-13). A need, a
+    new row of a table included, takes all four items. Two statements that disagree take item 1's review, then 3 and 4:
+    the one the rest of DESIGN speaks against is corrected; if the rest favours neither, ask the keeper. A rule that only
+    gets its requirement or its one home, and a citation that gets its ID, take items 3 and 4.
+    1. Review all of `DESIGN.md` and `DESIGN.cue`, and spike each way to meet the need with what they already
        have; the refuting `SPIKE`s show that none works without violating DESIGN. A way that works is built instead.
     2. Name the mechanism (D-LAW-8) it extends; shape it for every instance it will serve, not the one
        at hand, and judge it by P1–P4 (step 2).
@@ -136,7 +137,6 @@ doubt, or the work needs a feature the code lacks or DESIGN lacks.
 | The plan only works if DESIGN changes | Not every way with today's DESIGN was tried, or DESIGN lacks the functionality | Try them first; if each is refuted, step 10: the generic amendment (`type:decision`, `basis:request`), its own signed cutover, landed first; never a one-off, never inside the implementation PR |
 | Code is planned, claimed or written on a DESIGN change still in review | The open amendment was read as if it were `main` | Stop: plan on `DESIGN.md` on `main`, and start the code only after the amendment merges |
 | The body linter refuses the map | A disposition outside the two, a debt row with no issue, or a missing winning candidate | Fix the map; file the debt and list it under `## Filed issues` |
-| The design check fails on prose against schema | A disagreement inside the design | A design defect: D-LAW-13's review finds the reading that stands, then its own cutover |
 | A toolchain upgrade, a rename or another mechanical edit forces a change to a construct that diverges from DESIGN | The edit is a touch, and the construct's DESIGN form is not implemented yet | Procedure step 8 first: implement the construct to DESIGN, producer-first, merged; the change that needed the edit waits for it — or, when DESIGN's form needs the new toolchain, both land in one leg (AGENTS.md *The change chain*). Never re-spell the old form, never file it as debt |
 | A reviewer finds code that contradicts a D-id you did not touch | Design debt | File it `basis:debt` — a filed deferral, not a live contradiction (`/charly-internals:issues`) |
 | A per-image or per-context value is selected from a scan-time aggregate | A boolean or map was computed once without the context the decision is made for | Resolve the value for that context (`os_override`); test a matching and a non-matching context, because a nil context resolves the base and hides the wiring |
