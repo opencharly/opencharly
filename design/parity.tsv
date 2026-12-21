@@ -112,7 +112,7 @@ kind:session	kind	plugin-desktop-kind	retired	M1	D-KIND-1	desktop content is can
 kind:sidecar	kind	plugin-sidecar	merged	M3	§17.2 D-NEST-5	an alongside node	candy manifest providers
 kind:skill	kind	plugin-harness-kind	kept	authoring	§15 D-KIND-5 D-KIND-6	`skill:` node; its file at its authored `location`	candy manifest providers
 kind:task	kind	plugin-task	merged	workflow	D-FLOW-1	a `pipeline` of one stage	candy manifest providers
-kind:theme	kind	plugin-desktop-kind	retired	M1	D-KIND-1	desktop content is candy `file:`/`service:`	candy manifest providers
+kind:theme	kind	plugin-desktop-kind	retired	M1	D-KIND-1	desktop content is candy `file:`	candy manifest providers
 kind:vm	kind	plugin-substrate	kept	M3	§17.1 D-DRV-1	`vm:` node	candy manifest providers
 loader:loader	loader	plugin-loader	merged	authoring	§11 D-LOAD-1	the core loader	candy manifest providers
 refs:refs	refs	plugin-refs	merged	M8	D-STORE-3	repository fetching into the store	candy manifest providers
