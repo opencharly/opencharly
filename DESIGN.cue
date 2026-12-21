@@ -794,6 +794,8 @@ _imageTypeWord: [for w, _ in _imageType {w}]
 	alias?:   {[#Name]: #Alias}
 	skill?:   [...#LabelSkill]
 } @owner(spec)
+// One entry of `step` in a box's and a deployment's resolved value: a check of the stack and the node that wrote it.
+#ResolvedCheck: {node!: #Ref, step!: #LabelStep} @owner(core) // D-DEP-10
 // D-DEP-8: a deployment's checks observe the deployment.
 #DeploymentStepAlt: {
 	run:           #StepAlt.run
