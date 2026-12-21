@@ -111,7 +111,7 @@ _hostPattern: "[a-z0-9]([a-z0-9.-]*[a-z0-9])?" @owner(spec)
 // ── S3 vocabulary tables ─────────────────────────────────────────────────────
 // Every closed set of words is a table keyed by word; its rows carry the word's data, and its word
 // list is derived. `@vocab` names who owns the set (§3.1): `core`, or a word whose plugin owns it; those are closed sets
-// compiled into that owner; `registry` is composed from the loaded plugins. An external system's
+// that owner fixes; `registry` is composed from the loaded plugins. An external system's
 // own identifier for a word is its row's `native` (D-NAME-3).
 #NativeRow: {native?: #Text} @owner(org)
 
@@ -470,8 +470,8 @@ _reserved: strings.Join(list.Concat([_kindWord, _deploymentKindWord]), "|") @own
 } @owner(release-package)
 // A variant is one package of the family (D-CANDY-6). The variant keyed by the packaging `name`
 // is the package of that name; every other variant `<v>` is the package `<name>-<v>`. `plugin`
-// names the plugins the variant ships; `depend` names plugins it ships none of but whose packages
-// it needs (a plugin compiled into core). Both name a plugin by its WORD, never by its
+// names the plugins the variant ships beside the binary; `depend` names the others whose packages
+// it brings (a built-in plugin, which the binary carries). Both name a plugin by its WORD, never by its
 // `plugin-<word>` file, which the packaging derives from the word (D-PLUG-1). The variant's
 // packages are `depend` of its format, plus the union of the `package:` of every plugin either
 // list names: never a transcribed list.
@@ -1272,7 +1272,7 @@ _pullPolicyWord: [for w, _ in _pullPolicy {w}]
 // derived from tree position and never authored (D-NEST-7).
 _placement: {create: {}, connect: {}} @vocab(core)
 _placementWord: [for w, _ in _placement {w}]
-// How a plugin of the closure runs (D-CORE-4): in the core process, or as a fetched prebuilt binary.
+// How a plugin runs (D-CORE-4): the copy the release binary carries, in the core process, or as a binary of its own.
 _pluginRun: {in_process: {}, binary: {}} @vocab(core)
 _pluginRunWord: [for w, _ in _pluginRun {w}]
 #DeploymentKindRow: {
