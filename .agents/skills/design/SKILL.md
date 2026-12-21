@@ -107,8 +107,8 @@ doubt, or the work needs a feature the code lacks or DESIGN lacks.
    with its vocabulary and types, a migrate row drops its values, a test rejects it.
 10. **Only when DESIGN as it stands cannot carry the need** is it amended, before any code (D-LAW-13). A need, a
     new row of a table included, takes all four items. Two statements that disagree take item 1's review, then 3 and 4:
-    the one the rest of DESIGN speaks against is corrected; if the rest favours neither, ask the keeper. A rule that only
-    gets its requirement or its one home, and a citation that gets its ID, take items 3 and 4.
+    the one the rest of DESIGN speaks against is corrected; if the rest favours neither, ask the keeper. A change that
+    says nothing new (a rule or an explanation given its requirement, a rule its one home, a citation its ID) takes 3 and 4.
     1. Review all of `DESIGN.md` and `DESIGN.cue`, and spike each way to meet the need with what they already
        have; the refuting `SPIKE`s show that none works without violating DESIGN. A way that works is built instead.
     2. Name the mechanism (D-LAW-8) it extends; shape it for every instance it will serve, not the one
