@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { buildMessage, parseMessage, type Message, type Post } from "./hop.ts";
-import { asFinding, breakingSubject, cueVet, descriptionAuthor, filedKeys, footerLine, githubProducer, gitlinkMove, guardedPath, implementedIssue, localDiff, localProducerDocs, prProblems, producerFilesDoc, remoteProducerDocs, signOffProblems, statProblems, submoduleUrl, type PrFacts } from "./prcheck.ts";
+import { asFinding, breakingSubject, cueVet, descriptionAuthor, filedKeys, footerLine, githubProducer, gitlinkMove, guardedPath, implementedIssue, isDesignChange, isDesignExamplePage, localDiff, localProducerDocs, prProblems, producerFilesDoc, remoteProducerDocs, signOffProblems, statProblems, submoduleUrl, type PrFacts } from "./prcheck.ts";
 
 // The schema is HOP.cue, vetted by the pinned CUE binary — the same pair pr-check uses.
 const cue = execFileSync("bash", [new URL("../../design-cue.sh", import.meta.url).pathname], { encoding: "utf8" }).trim().split("\n").pop()!;
@@ -413,6 +413,36 @@ test("a gate-state census beside a design change is not code", () => {
     ],
   });
   assert.deepEqual(prProblems(f, vet).filter((p) => p.startsWith("C3: this change edits the design")), []);
+});
+
+const file = (filename: string) => ({ filename, additions: 1, deletions: 1 });
+const mixed = (...names: string[]) =>
+  prProblems(facts({ files: names.map(file) }), vet).filter((p) => p.startsWith("C3: this change edits the design"));
+
+test("a page whose examples the design check validates moves with the design, and code beside them is still refused", () => {
+  assert.deepEqual(mixed("DESIGN.cue", "GRIEVANCES.md"), []);
+  assert.equal(mixed("DESIGN.cue", "GRIEVANCES.md", "scripts/x.ts").length, 1);
+  assert.doesNotMatch(mixed("DESIGN.cue", "GRIEVANCES.md", "scripts/x.ts")[0], /beside code \([^)]*GRIEVANCES/);
+  assert.equal(mixed("DESIGN.cue", "README.md").length, 1);
+  assert.equal(mixed("DESIGN.cue", "docs/GRIEVANCES.md").length, 1);
+});
+
+test("a design change is design text with its examples and censuses, and nothing else", () => {
+  const is = (...names: string[]) => isDesignChange(names.map(file));
+  assert.equal(is("DESIGN.md", "DESIGN.cue", "GRIEVANCES.md", "design/schema-baseline.tsv"), true);
+  assert.equal(is("DESIGN.md"), true);
+  assert.equal(is("DESIGN.md", "scripts/x.ts"), false);
+  assert.equal(is("GRIEVANCES.md"), false);
+  assert.equal(is("design/schema-baseline.tsv"), false);
+  assert.equal(is(), false);
+});
+
+test("the example pages are the documents design-examples.sh reads beside DESIGN.md", () => {
+  const script = readFileSync(new URL("../../design-examples.sh", import.meta.url), "utf8");
+  const docs = script.match(/^docs=\(([^)]*)\)$/m)![1].split(/\s+/).filter((d) => d !== "DESIGN.md");
+  assert.ok(docs.length > 0);
+  for (const d of docs) assert.equal(isDesignExamplePage(d), true, d);
+  assert.equal(isDesignExamplePage("DESIGN.md"), false);
 });
 
 test("DESIGN.md beside a census alone is a design change and nothing else", () => {

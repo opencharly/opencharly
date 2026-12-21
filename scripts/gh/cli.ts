@@ -194,7 +194,7 @@ import {
   type SearchResult,
 } from "./lib/owned.ts";
 import {
-  asFinding, cueVet, descriptionAuthor, filedKeys, gitlinkMove, guardedPath, implementedIssue, isDesignPath, localDiff, localProducerDocs, prProblems, remoteProducerDocs,
+  asFinding, cueVet, descriptionAuthor, filedKeys, gitlinkMove, guardedPath, implementedIssue, isDesignChange, localDiff, localProducerDocs, prProblems, remoteProducerDocs,
   type DiffFile, type PrFacts,
 } from "./lib/prcheck.ts";
 
@@ -1138,13 +1138,12 @@ async function cmdPrCheck(argv: string[], out: (s: string) => void, err: (s: str
       ? await remoteProducerDocs(producerReader, repo, head, f.filename, move)
       : localProducerDocs(flags.worktree, f.filename, move) === true;
   }
-  // The design an implementation is judged against is `main`'s. Only a DESIGN-ONLY change is judged
+  // The design an implementation is judged against is `main`'s. Only a design change is judged
   // against its own commit — and before the first push that commit is not on GitHub, so it is read
   // from the worktree. A diff that edits the design beside code reads `main` and is refused by
   // prProblems (`mixedDesignProblems`), so a local design can never validate code.
   const umbrella = "opencharly/opencharly";
-  const designOnly = files.length > 0 && files.every((f) => isDesignPath(f.filename));
-  const ownDesign = repo === umbrella && designOnly && files.some((f) => f.filename === "DESIGN.md");
+  const ownDesign = repo === umbrella && isDesignChange(files) && files.some((f) => f.filename === "DESIGN.md");
   const design = !ownDesign
     ? await fileAt(umbrella, "DESIGN.md", "main")
     : it
