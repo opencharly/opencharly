@@ -49,12 +49,65 @@ useTempRoot("check-gh-tools");
 // the gate goes RED, so they stop there instead of running the whole gate.
 const failFast = argv.includes("--fail-fast");
 let failures = 0;
+// The last child the suite ran and how many cases ended since: a red case prints both, because one
+// red run is often all the evidence there is. Several cases can judge one run, and a case can judge
+// none, so the count helps a reader place the run and does not prove it is the case's own.
+let lastRun = null;
+let casesSince = 0;
+const TAIL = 2000;
+const tail = (text) => (text.length > TAIL ? `… ${text.slice(-TAIL)}` : text);
+const describeRun = (run, since) =>
+  [
+    `    last child run, ${since} case(s) earlier: ${run.name}`,
+    `    exit ${run.code}${run.signal ? ` (${run.signal})` : ""} after ${run.elapsedMs} ms${run.guardExpired ? ", killed by the test harness guard, not a watcher TIMEOUT" : ""}`,
+    `    stdout: ${JSON.stringify(tail(run.out))}`,
+    `    stderr: ${JSON.stringify(tail(run.err))}`,
+  ].join("\n");
 const fail = (m) => {
   failures += 1;
   console.error(`  FAIL  ${m}`);
+  if (lastRun) console.error(describeRun(lastRun, casesSince));
+  casesSince += 1;
   if (failFast) process.exit(1);
 };
-const ok = (m) => console.log(`  PASS  ${m}`);
+const ok = (m) => {
+  console.log(`  PASS  ${m}`);
+  casesSince += 1;
+};
+/**
+ * The end of a child: its exit, its output and how long it took, recorded for a red case. It waits
+ * for `close`, not `exit`: at `exit` the last output can still be in the pipe, so a run that said the
+ * right thing reads as one that did not. The guard bounds that wait too: it closes the pipes, which a
+ * descendant of the killed child may still hold.
+ */
+function settle(child, name, { timeoutMs = 0, onErr = null } = {}) {
+  return new Promise((resolveRun) => {
+    const started = performance.now();
+    const run = { name, out: "", err: "", said: "", guardExpired: false };
+    child.stdout?.on("data", (d) => {
+      run.out += d;
+      run.said += d;
+    });
+    child.stderr?.on("data", (d) => {
+      run.err += d;
+      run.said += d;
+      onErr?.(run.err);
+    });
+    const expire = () => {
+      run.guardExpired = child.kill("SIGKILL");
+      child.stdout?.destroy();
+      child.stderr?.destroy();
+    };
+    const t = timeoutMs ? setTimeout(expire, timeoutMs) : null;
+    child.on("close", (code, signal) => {
+      clearTimeout(t);
+      Object.assign(run, { code: code ?? (signal ? 128 : -1), signal, elapsedMs: Math.round(performance.now() - started) });
+      lastRun = run;
+      casesSince = 0;
+      resolveRun(run);
+    });
+  });
+}
 const expect = (cond, m) => (cond ? ok(m) : fail(m));
 const eq = (got, want, m) =>
   got === want ? ok(m) : fail(`${m} (want ${JSON.stringify(want)} got ${JSON.stringify(got)})`);
@@ -257,11 +310,8 @@ if (argv.includes("--self-test")) {
     return dir;
   };
   const runGate = (dir) =>
-    new Promise((done) => {
-      const child = spawn(process.execPath, [fileURLToPath(import.meta.url), "--root", dir, "--fail-fast"], { stdio: "ignore" });
-      child.on("exit", (code) => done(code));
-    });
-  const controlCode = await runGate(stageCopy("unmutated", null, null));
+    settle(spawn(process.execPath, [fileURLToPath(import.meta.url), "--root", dir, "--fail-fast"], { stdio: ["ignore", "ignore", "pipe"] }), dir);
+  const control = await runGate(stageCopy("unmutated", null, null));
   // The arms run in lanes, never all at once: each arm is a whole gate run (its local GitHub, its CLI
   // children, the unit suites) that peaks near 340 MiB, so starting every arm together holds every
   // arm's memory at the same moment and the peak grows with the number of arms. The lanes are the
@@ -273,17 +323,25 @@ if (argv.includes("--self-test")) {
     for (let i = next++; i < mutations.length; i = next++) {
       const [name, file, mutate] = mutations[i];
       const mutated = mutate(original.get(file));
-      results[i] = mutated === original.get(file) ? { name, applied: false } : { name, code: await runGate(stageCopy(name, file, mutated)) };
+      results[i] = mutated === original.get(file) ? { name, applied: false } : { ...(await runGate(stageCopy(name, file, mutated))), name };
     }
   };
   const MAX_LANES = 16;
   await Promise.all(Array.from({ length: Math.min(availableParallelism(), MAX_LANES, mutations.length) }, lane));
   rmSync(tmp, { recursive: true, force: true });
   let stFails = 0;
-  if (controlCode === 0) console.log("  PASS  the unmutated staged copy is GREEN");
+  if (control.code === 0) console.log("  PASS  the unmutated staged copy is GREEN");
   else {
     stFails += 1;
-    console.error("  FAIL  the unmutated staged copy is not green");
+    console.error(`  FAIL  the unmutated staged copy is not green\n${tail(control.err)}`);
+  }
+  // A red case of a real gate run says what its child did: this arm makes a rate-limited watch exit 0.
+  const evident = results.find((r) => r.name === "a rate limit is not exit 7");
+  if (/  FAIL  a rate limit whose reset .*\n    last child run, 0 case\(s\) earlier: watch .*\n    exit 0 after \d+ ms\n    stdout: .*\n    stderr: .*RATE-LIMITED/.test(evident?.err ?? ""))
+    console.log("  PASS  a red case prints the child run it judged");
+  else {
+    stFails += 1;
+    console.error(`  FAIL  a red case does not print the child run it judged\n${tail(evident?.err ?? "")}`);
   }
   for (const r of results) {
     if (r.applied === false) {
@@ -740,27 +798,18 @@ const runtime = mkdtempSync(join(tmpdir(), "check-gh-tools-rt-"));
 
 /** Run the CLI as a real child process (the server lives in this process). No test reads or writes the clone's real session records. */
 function cli(args, { env = {}, timeoutMs = 20000, onErr = null, cwd = undefined, input = undefined, entrypoint = CLI } = {}) {
-  return new Promise((resolveRun) => {
-    const started = performance.now();
-    let guardExpired = false;
-    const child = spawn(process.execPath, [entrypoint, ...args], {
-      cwd,
-      env: { ...process.env, ALLOW_FAST_POLL: "1", GH_WATCH_RUNTIME_DIR: runtime, GH_STATE_DIR: join(runtime, "state"), CLAUDE_CODE_SESSION_ID: "", DSH_SESSION_ID: "", PI_SESSION_ID: "", ...env },
-    });
-    if (input !== undefined) child.stdin.end(input);
-    let out = "";
-    let err = "";
-    child.stdout.on("data", (d) => (out += d));
-    child.stderr.on("data", (d) => {
-      err += d;
-      onErr?.(err);
-    });
-    const t = setTimeout(() => { guardExpired = child.kill("SIGKILL"); }, timeoutMs);
-    child.on("exit", (code, signal) => {
-      clearTimeout(t);
-      resolveRun({ code: code ?? (signal ? 128 : -1), out, err, signal, guardExpired, elapsedMs: Math.round(performance.now() - started) });
-    });
+  const child = spawn(process.execPath, [entrypoint, ...args], {
+    cwd,
+    env: { ...process.env, ALLOW_FAST_POLL: "1", GH_WATCH_RUNTIME_DIR: runtime, GH_STATE_DIR: join(runtime, "state"), CLAUDE_CODE_SESSION_ID: "", DSH_SESSION_ID: "", PI_SESSION_ID: "", ...env },
   });
+  if (input !== undefined) child.stdin.end(input);
+  return settle(child, args.join(" "), { timeoutMs, onErr });
+}
+/** A hook script's run on `input`. */
+function runHook(script, args, input, opts) {
+  const child = spawn("bash", [join(root, script), ...args], opts);
+  child.stdin.end(input);
+  return settle(child, [script, ...args].join(" "));
 }
 /**
  * A CLI run, and its readiness: `ready` resolves true the moment its stderr first matches
@@ -805,11 +854,7 @@ try {
   scenario = (n) =>
     n === 1 ? { run: { id: 21, status: "IN_PROGRESS" }, suite: "IN_PROGRESS" } : { run: { id: 21, status: "COMPLETED", conclusion: "FAILURE" }, comments: [inconclusiveComment(H1)] };
   r = await cli(watch("acme/widget#1"));
-  const completionMessage = "a run completing after arm fires; the gate's RCA notice makes it INCONCLUSIVE";
-  const completionDiagnostic = (result) => result.guardExpired
-    ? `test harness guard expired after ${result.elapsedMs} ms (${result.signal}); not a watcher TIMEOUT`
-    : `exit ${result.code}${result.signal ? ` (${result.signal})` : ""} after ${result.elapsedMs} ms`;
-  expect(r.code === 0 && /^VERDICT  acme\/widget#1  INCONCLUSIVE  /.test(r.out), `${completionMessage} (${completionDiagnostic(r)})`);
+  expect(r.code === 0 && /^VERDICT  acme\/widget#1  INCONCLUSIVE  /.test(r.out), "a run completing after arm fires; the gate's RCA notice makes it INCONCLUSIVE");
 
   {
     const heldChild = join(runtime, "guard-fixture.mjs");
@@ -817,9 +862,22 @@ try {
     const held = await cli([], { entrypoint: heldChild, timeoutMs: 200 });
     expect(held.guardExpired && held.signal === "SIGKILL" && held.code === 128 && !held.out.includes("TIMEOUT"),
       "test harness guard records its own SIGKILL, distinct from watcher TIMEOUT");
-    const diagnostic = completionDiagnostic(held);
-    expect(diagnostic === `test harness guard expired after ${held.elapsedMs} ms (SIGKILL); not a watcher TIMEOUT`,
-      `post-arm failure diagnostic renders guard provenance: ${diagnostic}`);
+    expect(describeRun(held, 0).includes(`exit 128 (SIGKILL) after ${held.elapsedMs} ms, killed by the test harness guard, not a watcher TIMEOUT`),
+      "a red case's evidence names the guard's own kill");
+    const long = join(runtime, "long-fixture.mjs");
+    writeFileSync(long, 'process.stdout.write(`START${"x".repeat(5000)}END`);\n');
+    const said = describeRun(await cli([], { entrypoint: long }), 3);
+    expect(said.startsWith("    last child run, 3 case(s) earlier: ") && said.includes('xEND"') && !said.includes("START") && said.length < 2500,
+      "a red case's evidence says how many cases ended since the run, and keeps only the end of a long output");
+    // Its own child writes 300 ms after it exited, down the same pipe: a reader that stops at `exit` misses it.
+    const late = join(runtime, "late-fixture.mjs");
+    writeFileSync(late, 'import { spawn } from "node:child_process";\nspawn(process.execPath, ["-e", "setTimeout(() => console.log(\\"late\\"), 300)"], { stdio: ["ignore", "inherit", "ignore"], detached: true }).unref();\n');
+    expect((await cli([], { entrypoint: late })).out === "late\n", "a run ends when its output does, not when its process exits");
+    // The killed child's own child holds the pipe for 20 s more.
+    const holder = join(runtime, "holder-fixture.mjs");
+    writeFileSync(holder, 'import { spawn } from "node:child_process";\nspawn(process.execPath, ["-e", "setTimeout(() => {}, 20000)"], { stdio: ["ignore", "inherit", "ignore"] });\nsetTimeout(() => {}, 20000);\n');
+    const bounded = await cli([], { entrypoint: holder, timeoutMs: 2000 });
+    expect(bounded.guardExpired && bounded.elapsedMs < 15000, `the harness guard ends a run whose descendant holds its output (${bounded.elapsedMs} ms)`);
   }
 
   scenario = () => ({ run: failed, comments: [inconclusiveComment(H2)] });
@@ -839,7 +897,7 @@ try {
     const child = spawn(process.execPath, [CLI, ...watch("--timeout", "8", "acme/widget#1")], { env: { ...process.env, ALLOW_FAST_POLL: "1", GH_WATCH_RUNTIME_DIR: runtime } });
     // Ready when the ARM line arrives; the watch's own --timeout is the deadline (its exit).
     let errSoFar = "";
-    const exited = new Promise((res) => child.on("exit", res));
+    const exited = settle(child, watch("--timeout", "8", "acme/widget#1").join(" "));
     const armedWhileRunning = await new Promise((res) => {
       child.stderr.on("data", (d) => {
         errSoFar += d;
@@ -1249,29 +1307,9 @@ try {
       const withStat = (n) =>
         keeps.replace("## Changes\nOne script.", `## Changes\nOne script.\n\n\`\`\`\n$ git diff --stat origin/main...HEAD\n scripts/x.ts | ${n} ${"+".repeat(n)}\n\`\`\``);
       const harnessGate = (bodyFile) =>
-        new Promise((resolveRun) => {
-          const child = spawn("bash", [join(root, ".claude/hooks/pre-push-gate.sh")], {
-            cwd: wt,
-            env: { ...process.env, CLAUDE_PROJECT_DIR: root, GH_WATCH_RUNTIME_DIR: runtime, GH_STATE_DIR: join(runtime, "state") },
-          });
-          child.stdin.end(JSON.stringify({ tool_name: "Bash", tool_input: { command: `gh pr edit 12 --repo acme/widget --body-file ${bodyFile}` }, cwd: wt }));
-          let said = "";
-          child.stdout.on("data", (d) => (said += d));
-          child.stderr.on("data", (d) => (said += d));
-          child.on("exit", (code) => resolveRun({ code, said }));
-        });
+        runHook(".claude/hooks/pre-push-gate.sh", [], JSON.stringify({ tool_name: "Bash", tool_input: { command: `gh pr edit 12 --repo acme/widget --body-file ${bodyFile}` }, cwd: wt }), { cwd: wt, env: { ...process.env, CLAUDE_PROJECT_DIR: root, GH_WATCH_RUNTIME_DIR: runtime, GH_STATE_DIR: join(runtime, "state") } });
       const pushHook = (from, to) =>
-        new Promise((resolveRun) => {
-          const child = spawn("bash", [join(root, "hooks/pr-check-push"), "origin", "https://github.com/acme/widget.git"], {
-            cwd: wt,
-            env: { ...process.env, GH_WATCH_RUNTIME_DIR: runtime, GH_STATE_DIR: join(runtime, "state") },
-          });
-          child.stdin.end(`refs/heads/main ${to} refs/heads/main ${from}\n`);
-          let said = "";
-          child.stdout.on("data", (d) => (said += d));
-          child.stderr.on("data", (d) => (said += d));
-          child.on("exit", (code) => resolveRun({ code, said }));
-        });
+        runHook("hooks/pr-check-push", ["origin", "https://github.com/acme/widget.git"], `refs/heads/main ${to} refs/heads/main ${from}\n`, { cwd: wt, env: { ...process.env, GH_WATCH_RUNTIME_DIR: runtime, GH_STATE_DIR: join(runtime, "state") } });
       // The pushed state: head carries scripts/x.ts's one line, and the live description pastes it.
       const bodyA = join(wt, "body-a.md");
       const bodyB = join(wt, "body-b.md");
@@ -1550,17 +1588,7 @@ try {
     // The hook itself, on a push, with GraphQL refused as a spent quota refuses it: it still holds the
     // push and names the unanswered message, because it asks over REST.
     graphqlDown = true;
-    const hook = await new Promise((resolveRun) => {
-      const child = spawn("bash", [join(root, ".claude/hooks/pre-push-gate.sh")], {
-        cwd: root,
-        env: { ...process.env, CLAUDE_PROJECT_DIR: root, GH_WATCH_RUNTIME_DIR: runtime, GH_STATE_DIR: join(runtime, "state"), COORD_AGENT: "slug-x", CLAUDE_CODE_SESSION_ID: "" },
-      });
-      child.stdin.end(JSON.stringify({ tool_name: "Bash", tool_input: { command: "git push origin feat/x" }, session_id: "ses_x", cwd: root }));
-      let said = "";
-      child.stdout.on("data", (d) => (said += d));
-      child.stderr.on("data", (d) => (said += d));
-      child.on("exit", (code) => resolveRun({ code, said }));
-    });
+    const hook = await runHook(".claude/hooks/pre-push-gate.sh", [], JSON.stringify({ tool_name: "Bash", tool_input: { command: "git push origin feat/x" }, session_id: "ses_x", cwd: root }), { cwd: root, env: { ...process.env, CLAUDE_PROJECT_DIR: root, GH_WATCH_RUNTIME_DIR: runtime, GH_STATE_DIR: join(runtime, "state"), COORD_AGENT: "slug-x", CLAUDE_CODE_SESSION_ID: "" } });
     graphqlDown = false;
     expect(hook.code === 2 && /unanswered/.test(hook.said) && /ASK +acme\/widget#10/.test(hook.said),
       `the push hook holds a push on an unanswered ASK with GraphQL refused (exit ${hook.code}: ${hook.said.trim().slice(0, 300)})`);
@@ -1650,16 +1678,7 @@ try {
   expect(r.code === 5 && /doctor --json.*failed/.test(r.err), "profile --from-doctor fails visibly when charly is absent");
 
   // ── B6. the session controls ────────────────────────────────────────────────────────
-  const hookIn = (args, input, env = {}) =>
-    new Promise((done) => {
-      const child = spawn(process.execPath, [CLI, "session", ...args], { env: { ...process.env, GH_WATCH_RUNTIME_DIR: runtime, GH_STATE_DIR: join(runtime, "state"), CLAUDE_CODE_SESSION_ID: "", CLAUDE_CODE_TMPDIR: "", DSH_SESSION_ID: "", PI_SESSION_ID: "", ...env } });
-      let out = "";
-      let err = "";
-      child.stdout.on("data", (d) => (out += d));
-      child.stderr.on("data", (d) => (err += d));
-      child.on("exit", (code) => done({ code, out, err }));
-      child.stdin.end(input);
-    });
+  const hookIn = (args, input, env = {}) => cli(["session", ...args], { input, env: { CLAUDE_CODE_TMPDIR: "", ...env }, timeoutMs: 0 });
   const armedFile = join(runtime, `charly-gh-armed-${process.pid}.json`);
   const sid = (extra = {}) => JSON.stringify({ session_id: "ses_x", ...extra });
   search = (q) => (/is:merged/.test(q) ? [] : open);
