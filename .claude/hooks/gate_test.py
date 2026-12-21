@@ -787,6 +787,18 @@ for why, command in HELD:
     verdict, stderr, called = pr_command(command, 0)
     expect("pr: held: " + why, verdict == "BLOCK" and not called, True)
 
+# A broken gate holds the command: each hook runs beside a gitcmd.py that raises, which stands in for
+# any defect of its analyzer, and a PreToolUse hook blocks only on exit 2.
+for script, command in ((PUSH_GATE, "git push origin feat/x"), (COMMIT_GATE, "git commit -m x")):
+    broken = tempfile.mkdtemp(prefix="broken-gate-")
+    shutil.copy(script, broken)
+    shutil.copy(os.path.join(HERE, "gitcmd.py"), broken)
+    with open(os.path.join(broken, "gitcmd.py"), "w") as f:
+        f.write('raise RuntimeError("analyzer defect")\n')
+    result = gate_result(os.path.join(broken, os.path.basename(script)), command)
+    expect("fail closed: " + os.path.basename(script) + " blocks when its analyzer fails",
+           result.returncode == 2 and "the gate's own analyzer failed" in result.stderr, True)
+
 print("\n%d case(s), %d failure(s)" % (ran, len(failures)))
 for failure in failures:
     print("  FAILED:", failure)
