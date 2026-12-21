@@ -1,0 +1,4 @@
+# rule: D-PROTO-8
+# expect: deadline: field is required but not present
+# def: #CommandDeadline
+{}

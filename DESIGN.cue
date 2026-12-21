@@ -1654,6 +1654,10 @@ _pluginMethodWord: [for w, _ in _pluginMethod {w}]
 	method!: {for _, w in _pluginRoleWord {(w)?: {[#KeyWord]: [...or(_roleMethod[w])] & list.UniqueItems()}}}
 } @owner(core)
 
+// D-PROTO-8: the deadline field of the executable command's argument definition.
+// The positive duration is supplied once at declaration, not as an invocation argument.
+#CommandDeadline: {deadline!: #Duration & !~"^0+(ms|s|m|h)$"} @owner(spec)
+
 // D-PROTO-8: every call carries its deadline, and the grace its cancellation allows.
 #CallHeader: {
 	call_id!:  #CallId

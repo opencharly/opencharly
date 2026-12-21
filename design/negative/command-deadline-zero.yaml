@@ -1,0 +1,4 @@
+# rule: D-PROTO-8
+# expect: out of bound
+# def: #CommandDeadline
+deadline: 0s
