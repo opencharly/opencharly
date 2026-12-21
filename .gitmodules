@@ -1282,3 +1282,7 @@
 	path = plugin-podman
 	url = https://github.com/opencharly/plugin-podman.git
 	branch = main
+[submodule "plugin-secret-service"]
+	path = plugin-secret-service
+	url = https://github.com/opencharly/plugin-secret-service.git
+	branch = main
