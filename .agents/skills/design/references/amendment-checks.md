@@ -14,6 +14,15 @@
    implementing PR. Keep the substantive requirement and evidence in the other body sections.
    Run the canonical PR preflight on that body and the exact head.
 
+## A shape that leads the contract
+
+DESIGN lands before `spec`, so a changed `@owner(spec)` definition differs from the pinned contract until
+spec's leg lands. Record that in `design/schema-baseline.tsv` in the same change: one row with the `#Name`
+and the spec issue that brings the contract to it. Without the row the design check fails. With a row the
+contract no longer needs, it fails too: the umbrella pull request that adopts spec's release removes it.
+`python3 scripts/design-schema-check.py --emit-baseline .` prints the file as it should stand; you write the
+issue of a new row. A method or a role that leads has its rows in `design/method-shape-baseline.tsv` (the skill's table).
+
 ## A control that reads a pinned module
 
 A control that reads a pinned module reads its schema package as the script already gathers it

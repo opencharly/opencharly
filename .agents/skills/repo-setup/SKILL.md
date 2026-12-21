@@ -14,7 +14,7 @@ gate is red for an infrastructure reason and cannot judge its own repair.
 
 ## Rules
 
-1. **The name carries the class, and the class decides what the repo may hold** (DESIGN §24).
+1. **The name carries the class, and the class decides what the repo may hold** (D-REPO-1 to D-REPO-5).
    Bare names are for core and contract repos and appliances only; everything else takes its
    prefix — `distro-`, `charly-`/`pkg-`, `layer-`, `plugin-`, `pod-`, `vm-`, `box-`, `cloud-`, `assets-` —
    and a product family is a `layer-<family>` repo.
