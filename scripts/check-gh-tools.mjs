@@ -93,6 +93,8 @@ function stageFiles(root) {
     // pr-check vets HOP.cue's shapes with the pinned CUE binary.
     "HOP.cue",
     "scripts/design-cue.sh",
+    // prcheck.test.ts reads the documents whose examples the design check validates.
+    "scripts/design-examples.sh",
     // The update round runs both hooks as the harness and git run them.
     ".claude/hooks/pre-push-gate.sh",
     ".claude/hooks/gitcmd.py",
@@ -201,6 +203,8 @@ if (argv.includes("--self-test")) {
     ["pr-check accepts a winning SPIKE with no exit code", P, (s) => s.replace("if (winning && !f.files.every(isDoc) && !EXIT_CODE.test(winning.msg!.body)) {", "if (false) {")],
     ["pr-check judges no guidance page", CLI, (s) => s.replace("const problems = [...prProblems(facts, cueVet(cue, schema)), ...guidance];", "const problems = prProblems(facts, cueVet(cue, schema));")],
     ["pr-check judges a page the change deleted", G, (s) => s.replace("    if (!(await exists(rel))) continue; // deleted by the change: nothing left to judge\n", "")],
+    ["a page of examples the design check validates counts as code", P, (s) => s.replace(" && !isDesignExamplePage(p);", ";")],
+    ["a design change with a page or a census is judged against main's design", CLI, (s) => s.replace("isDesignChange(files) && files.some(", "files.length === 1 && files.some(")],
     ["pr-check never asks a Markdown change for its cold read", P, (s) => s.replace("if (md && verification !== null && !verification.some((l) => l.startsWith(\"- Cold read:\"))) {", "if (false) {")],
     ["a sub-agent signs as its parent", CLI, (s) => s.replace("if (parent && child && child !== parent && child !== KEEPER && child !== VALIDATOR) {", "if (false) {")],
     ["a sub-agent may name any parent", CLI, (s) => s.replace("if (rec.agent && rec.agent !== parent) {\n      throw new UsageError(", "if (false) {\n      throw new UsageError(")],
@@ -1312,8 +1316,9 @@ try {
     rmSync(wt, { recursive: true, force: true });
   }
   {
-    // An UNPUSHED design change: the local commit is unknown to GitHub, so the check reads the
-    // worktree's own DESIGN.md, and the row the map cites exists only there.
+    // An UNPUSHED design change with what moves with it, a page of examples and a gate-state census:
+    // the local commit is unknown to GitHub, so the check reads the worktree's own DESIGN.md, and the
+    // row the map cites exists only there.
     const wt = mkdtempSync(join(tmpdir(), "pr-check-design-"));
     const ident = { GIT_AUTHOR_NAME: "t", GIT_AUTHOR_EMAIL: "t@example.invalid", GIT_COMMITTER_NAME: "t", GIT_COMMITTER_EMAIL: "t@example.invalid" };
     const git = (...a) => execFileSync("git", ["-C", wt, ...a], { encoding: "utf8", env: { ...process.env, ...ident } }).trim();
@@ -1323,7 +1328,10 @@ try {
     git("commit", "-q", "-m", "base");
     const base = git("rev-parse", "HEAD");
     writeFileSync(join(wt, "DESIGN.md"), "| D-WORKTREE-7 | Only the worktree's own commit holds this row. |\n");
-    git("add", "DESIGN.md");
+    writeFileSync(join(wt, "GRIEVANCES.md"), "x\n");
+    mkdirSync(join(wt, "design"));
+    writeFileSync(join(wt, "design", "schema-baseline.tsv"), "x\n");
+    git("add", "DESIGN.md", "GRIEVANCES.md", "design");
     git("commit", "-q", "-m", "design");
     const head = git("rev-parse", "HEAD");
     const body = [

@@ -421,18 +421,31 @@ const DESIGN_PATH = /^DESIGN\.(md|cue)$|^design\//;
 const DESIGN_STATE_PATH = /^design\/[^/]+-(baseline|admission|census)\.tsv$/;
 
 /** Whether a path states the design rather than implementing it. */
-export const isDesignPath = (p: string): boolean => DESIGN_PATH.test(p) && !DESIGN_STATE_PATH.test(p);
+const isDesignPath = (p: string): boolean => DESIGN_PATH.test(p) && !DESIGN_STATE_PATH.test(p);
+
+/** The documents the design check reads beside DESIGN.md: it validates every example in them against
+ * DESIGN.cue (scripts/design-examples.sh, `docs`), so an example changes with the shape it shows. */
+const DESIGN_EXAMPLE_PAGES = ["GRIEVANCES.md"];
+
+/** Whether a path is a page of examples the design check validates: neither design text nor code. */
+export const isDesignExamplePage = (p: string): boolean => DESIGN_EXAMPLE_PAGES.includes(p);
+
+/** Whether a path is code to the rule that keeps a design change and an implementation apart. */
+const isCodePath = (p: string): boolean => !isDesignPath(p) && !DESIGN_STATE_PATH.test(p) && !isDesignExamplePage(p);
+
+/** Whether a diff is a design change: it edits the design and holds no code. */
+export const isDesignChange = (files: DiffFile[]): boolean =>
+  files.some((f) => isDesignPath(f.filename)) && !files.some((f) => isCodePath(f.filename));
 
 /**
  * A design change and an implementation are two changes, and the design lands first (AGENTS.md
- * C3). A diff that edits the design beside anything else is refused, never judged: a gate that
- * accepted it would let code be written against a design that is not `main`'s.
+ * C3). A diff that edits the design beside code is refused, never judged: a gate that accepted it
+ * would let code be written against a design that is not `main`'s. A gate-state census and a page of
+ * examples are neither: each moves with the change it follows.
  */
 export function mixedDesignProblems(files: DiffFile[]): string[] {
   const design = files.filter((f) => isDesignPath(f.filename));
-  // A gate-state census is neither design text nor code (AGENTS.md C3): it lowers with whatever
-  // change it rides, beside code or beside a design change.
-  const code = files.filter((f) => !isDesignPath(f.filename) && !DESIGN_STATE_PATH.test(f.filename));
+  const code = files.filter((f) => isCodePath(f.filename));
   if (design.length === 0 || code.length === 0) return [];
   return [
     `C3: this change edits the design (${design.map((f) => f.filename).join(", ")}) beside code (${code
