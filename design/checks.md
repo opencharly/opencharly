@@ -258,9 +258,9 @@ of the measured host documents, each naming the mechanism of §1.1 that absorbs 
 disposition is `kept`, `renamed`, `merged` (into a row of a mechanism), `non-first-party` (a
 namespaced word, D-PLUG-7) or `retired` (with its replacement, if it has one, and the requirement or
 keeper decision that leaves it out of the design). The `mechanism` column is the id of a mechanism
-(D-LAW-8), or `workflow` or `authoring` for what sits on top of them; A.4 check 4 enforces it. The
-ledger is written in **current** vocabulary on purpose: the design's vocabulary binds the design, and
-the ledger's job is to name what exists today.
+(D-LAW-8), or `workflow` or `authoring` for what sits on top of them;
+`scripts/design-consistency.sh` enforces it. The ledger is written in **current** vocabulary on
+purpose: the design's vocabulary binds the design, and the ledger's job is to name what exists today.
 
 The ledger is the check, not the structure: a capability with no home amends a mechanism of §1.1, first
 (D-LAW-8); it never gains a special case.
