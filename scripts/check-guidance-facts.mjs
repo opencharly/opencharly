@@ -13,7 +13,9 @@
 //
 // The facts are `scripts/gh/lib/guidance.ts`, which `pr-check` also runs over the guidance pages a pull
 // request touches, so the author's push and the org gate decide them alike. This script reads a whole
-// tree: `.agents/` and the root's `*.md`. --self-test plants each defect and proves it is reported.
+// tree: `.agents/` and the root's `*.md`; with --staged it reads the index (what the commit records),
+// keeping the findings on staged files and those a staged deletion leaves dangling. --self-test plants
+// each defect and proves it is reported.
 import { existsSync, mkdtempSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
@@ -47,9 +49,41 @@ export async function problems(root) {
   return found;
 }
 
-/** The findings on the files a commit stages: a finding names its file first (`<path>:` or `<path>: `). */
-export function onlyStaged(found, staged) {
-  return found.filter((f) => staged.some((p) => f.startsWith(`${p}:`)));
+/**
+ * The findings on the files a commit stages: a finding names its file first (`<path>:` or `<path>: `).
+ * A staged deletion of a skill's reference page leaves its referrer, which is not staged, with a
+ * dangling reference: that finding is the deletion's, so it stays too.
+ */
+export function onlyStaged(found, staged, deleted = []) {
+  const removed = deleted.flatMap((d) => {
+    const m = /^(\.agents\/skills\/[^/]+)\/(references\/.+)$/.exec(d);
+    return m ? [{ skill: m[1], ref: m[2] }] : [];
+  });
+  return found.filter(
+    (f) =>
+      staged.some((p) => f.startsWith(`${p}:`)) ||
+      removed.some(({ skill, ref }) => f.startsWith(`${skill}/`) && f.includes(`: ${ref} names no file`)),
+  );
+}
+
+/** The findings of the commit being made: the index, never the working tree, judged by `problems()`. */
+export async function stagedProblems(root) {
+  const git = (...args) => execFileSync("git", ["-C", root, ...args], { encoding: "utf8" });
+  const names = (...args) => git(...args).split("\n").filter(Boolean);
+  const tracked = git("ls-files", "-z", "--cached", "--", ".agents", ":(glob)*.md").split("\0").filter(Boolean);
+  const tree = mkdtempSync(join(tmpdir(), "guidance-index-"));
+  try {
+    if (tracked.length) {
+      execFileSync("git", ["-C", root, "checkout-index", "-z", "--stdin", "-f", `--prefix=${tree}/`], { input: `${tracked.join("\0")}\0` });
+    }
+    return onlyStaged(
+      await problems(tree),
+      names("diff", "--cached", "--no-renames", "--name-only"),
+      names("diff", "--cached", "--no-renames", "--name-only", "--diff-filter=D"),
+    );
+  } finally {
+    rmSync(tree, { recursive: true, force: true });
+  }
 }
 
 async function selfTest() {
@@ -86,6 +120,32 @@ async function selfTest() {
     const both = ["a/SKILL.md: 151 lines, over the SKILL.md budget of 150", ".agents/skills/b/cold-read.md: 9 cold-read tasks, outside 3–8"];
     const kept = onlyStaged(both, ["a/SKILL.md"]);
     if (kept.length !== 1 || !kept[0].startsWith("a/SKILL.md:")) throw new Error(`--staged did not keep only the staged file's finding: ${JSON.stringify(kept)}`);
+    // --staged judges the index, not the working tree: a clean edit staged over a defective working
+    // file is clean, and a staged deletion is reported through the unstaged page that still names it.
+    const repoWith = (name, files) => {
+      const repo = join(tmp, name);
+      const git = (...a) => execFileSync("git", ["-C", repo, "-c", "user.email=t@t", "-c", "user.name=t", ...a], { stdio: "pipe" });
+      mkdirSync(join(repo, ".agents", "skills", "r", "references"), { recursive: true });
+      git("init", "-q", ".");
+      for (const [f, text] of Object.entries(files)) writeFileSync(join(repo, ".agents", "skills", "r", f), text);
+      git("add", "-A");
+      git("commit", "-q", "-m", "base");
+      return { repo, git, file: (f) => join(repo, ".agents", "skills", "r", f) };
+    };
+    const base = { "references/real.md": "x\n", "SKILL.md": "see `references/real.md`\n", "cold-read.md": "## one\n## two\n## three\n" };
+    const edited = repoWith("edited", base);
+    writeFileSync(edited.file("SKILL.md"), "see `references/real.md`, edited\n");
+    edited.git("add", ".agents/skills/r/SKILL.md");
+    writeFileSync(edited.file("SKILL.md"), "see `references/gone.md`\n");
+    const judged = await stagedProblems(edited.repo);
+    if (judged.length !== 0) throw new Error(`--staged judged the working tree, not the index: ${JSON.stringify(judged)}`);
+    const removed = repoWith("removed", base);
+    removed.git("rm", "-q", ".agents/skills/r/references/real.md");
+    expectReported("a staged deletion's dangling reference", await stagedProblems(removed.repo), /\.agents\/skills\/r\/SKILL\.md:1: references\/real\.md names no file/);
+    // a rename lists only its new name unless renames are not detected, and its old name dangles alike
+    const renamed = repoWith("renamed", base);
+    renamed.git("mv", ".agents/skills/r/references/real.md", ".agents/skills/r/references/new.md");
+    expectReported("a staged rename's dangling reference", await stagedProblems(renamed.repo), /\.agents\/skills\/r\/SKILL\.md:1: references\/real\.md names no file/);
   } finally {
     rmSync(tmp, { recursive: true, force: true });
   }
@@ -97,11 +157,7 @@ if (process.argv[1] !== fileURLToPath(import.meta.url)) {
 } else if (process.argv.includes("--self-test")) {
   await selfTest();
 } else {
-  let found = await problems(ROOT);
-  if (process.argv.includes("--staged")) {
-    const staged = execFileSync("git", ["-C", ROOT, "diff", "--cached", "--name-only"], { encoding: "utf8" }).split("\n").filter(Boolean);
-    found = onlyStaged(found, staged);
-  }
+  const found = process.argv.includes("--staged") ? await stagedProblems(ROOT) : await problems(ROOT);
   for (const f of found) console.error(`FAIL ${f}`);
   if (found.length) process.exit(1);
   console.log("OK  every guidance fact the check decides holds: references, budgets, cli.ts commands and flags");
