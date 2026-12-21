@@ -49,10 +49,11 @@ of structural words: the **directives** `import:` and `plugin:`, and the shape o
 §6 introduces (`check:`, `retry:`, and matchers such as `contains:`). Everything else is a
 plugin's.
 
-A project says which plugins it uses in `plugin:`, each a repository at a tag or a commit, the same
-way it imports anything else. A word that no declared plugin serves is
-an error at the line it is written on. So what a project can say is exactly the sum of the plugins it declares: a new concept is a new
-plugin, not a new release of charly.
+The plugins of charly's own words come with it. A project says in `plugin:` which version of one it
+wants, and names there every other plugin it uses, each a repository at a tag or a commit, the same
+way it imports anything else. A word that no plugin serves is an error at the line it is written on.
+So what a project can say is exactly the sum of its plugins: a new concept is a new plugin, not a
+change to the core.
 
 The smallest unit of content is a **candy**: one concern, with its packages, files, services and
 checks. This is a candy that the opencharly/layer-example repository ships, as it appears there:
@@ -70,8 +71,8 @@ search-tools:
 ```
 
 `search-tools` is a node with no kind key, which makes it a candy, and the candy's body — its
-`description:` and its `package:` list — is served by `opencharly/plugin-candy`, so the document
-declares that plugin. `package:` is a list of names for the operating system's package manager.
+`description:` and its `package:` list — is served by `opencharly/plugin-candy`, and the document
+chooses the version of that plugin. `package:` is a list of names for the operating system's package manager.
 
 **Everything compiles to one IR.** Whatever a candy says, the plugin that owns it compiles it into the
 **IR**: an ordered list of install **actions**, each one small, repeatable and reversible. There are
@@ -102,7 +103,7 @@ reader, and a new concern is one more candy.
 
 ### The honest limits
 
-Declared plugins are dependencies you choose, pin and update, like any other import. A word is only
+A plugin is a dependency whose version you can choose, pin and update, like any other import. A word is only
 as good as the plugin that serves it. And an action has to be repeatable and reversible, which rules
 out some imperative tricks on purpose: what cannot be written as an action has to become a guarded
 `command`, and you have to say how it is guarded.
@@ -134,8 +135,8 @@ starting point. `require:` adds another candy to it, with everything that candy 
 packages, files, services and checks. The box's IR is the IR of its starting point, then of every
 candy it requires, then of its own content, in that order.
 
-This is where your own project starts. It imports two repositories and declares the two plugins its
-words need:
+This is where your own project starts. It imports two repositories and chooses the version of the
+plugin its words need:
 
 <!-- example: grievance-require -->
 ```yaml
@@ -161,7 +162,7 @@ Each import binds a **namespace**, here the repository's own name, and a dotted 
 it: `distro-cachyos.cachyos` is the `cachyos` box of the repository imported as `distro-cachyos`, and
 `layer-example.search-tools` is the candy from §1.
 
-**`plugin:`** has the same shape. `my-box` is a candy body, so it needs `opencharly/plugin-candy`
+**`plugin:`** has the same shape. `my-box` is a candy body, so it is served by `opencharly/plugin-candy`
 again; a box is a candy with a `from:`, so one plugin serves both.
 
 The IR of `my-box` is the IR of the CachyOS box it starts from, followed by the two actions of
@@ -325,7 +326,7 @@ my-vm: # new in §4
 ```
 
 The words are a plugin's like any other. `opencharly/plugin-pod` serves the `pod` kind and
-`opencharly/plugin-vm` the `vm` kind, so the project declares both.
+`opencharly/plugin-vm` the `vm` kind, and the project chooses the version of both.
 
 `from:` of a deployment names the box it runs. Each kind decides which **form** of that box it needs:
 a `pod` runs an image, a `vm` boots a disk. Both are built from the same IR, and the same IR is what a
@@ -621,8 +622,8 @@ hello-box: # new in §6
         - layer-example.hello-web # new in §6
 ```
 
-The project writes no check verb itself, so it declares no check plugin: the checks arrive inside
-the candy, and the plugins that run them are declared by layer-example.
+The project writes no check verb itself, so it chooses no version of a check plugin: the checks arrive
+inside the candy, and the versions that run them are the ones layer-example declares.
 
 The build writes the resolved stack into the image's OCI labels — one label per concern, named
 `ai.opencharly.<word>`, each value the JSON form of the same schema the source was written in. A label
@@ -698,7 +699,7 @@ can rebuild, and that nobody dares hand to an automated agent.
 
 The six answers compose into one property — **a described environment that is disposable**. You can
 destroy it because you can rebuild it; you can rebuild it because the description is complete and
-written in words you declared, compiled to one IR; you can hand it over because it is rootless and
+written in words that plugins serve, compiled to one IR; you can hand it over because it is rootless and
 nests; and the description is complete because it is composed of candies that each carry their own
 proof.
 

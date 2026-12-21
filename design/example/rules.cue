@@ -137,8 +137,8 @@ _endpoints: [
 	},
 ]
 
-// D-VAL-16 (D-PLUG-4): every kind, verb, capability-type and driver word a document writes is owned by a plugin of
-// its plugin closure: the plugin of that word, `plugin-<word>` with each `_` written `-` (D-PLUG-1). A box is a
+// D-VAL-16 (D-PLUG-4): every kind, verb, capability-type and driver word a document writes is served by a built-in
+// plugin (D-PLUG-11) or by a plugin of its plugin closure: the plugin of that word, `plugin-<word>` with each `_` written `-` (D-PLUG-1). A box is a
 // candy with `from:`, so its word is the candy's.
 _pluginOf: {for w, _ in _writtenWord {
 	(w): "opencharly/plugin-" + strings.Replace([if w == "box" {"candy"}, w][0], "_", "-", -1)
@@ -204,8 +204,20 @@ _holders: [
 	for x in _inner if x.key != _|_ for k, b in x.value if k == x.key {{at: x.at, value: b}},
 ]
 _writtenWord: {for w in _written {(w.word): true}}
+// The words the built-in plugins serve (D-PLUG-11): the candy and every kind, every verb, every capability type, and
+// the default driver of every subsystem. A word outside it is an on-demand plugin's, which a document declares; no
+// fixture has a plugin that is built in because another cannot work without it.
+_builtInWord: {
+	candy: true
+	box:   true
+	for w, _ in #KindAlt {(w): true}
+	for w, _ in _deploymentKind {(w): true}
+	for w, _ in #VerbAlt {(w): true}
+	for w, _ in _capability {(w): true}
+	for _, w in _subsystemDefault {(w): true}
+}
 _unowned: {
-	for word, _ in _writtenWord if _servedHere[word] == _|_ if _declared[_pluginOf[word]] == _|_ {
+	for word, _ in _writtenWord if _builtInWord[word] == _|_ if _servedHere[word] == _|_ if _declared[_pluginOf[word]] == _|_ {
 		(word): {at: [for w in _written if w.word == word {w.at}][0], owner: _pluginOf[word]}
 	}
 }
@@ -284,7 +296,7 @@ violation: [
 	for i, a in _endpoints for j, b in _endpoints if i < j && a.at == b.at && a.key == b.key {
 		{rule: "D-VAL-15", node: a.at, message: "endpoints \(a.name) and \(b.name) have the same address (\(a.key))"}
 	},
-	// D-VAL-16: a written word's owning plugin is declared in `plugin:`
+	// D-VAL-16: a written word no built-in plugin serves has its owning plugin declared in `plugin:`
 	for w, u in _unowned {
 		{rule: "D-VAL-16", node: u.at, message: "writes the word \(w), but plugin: declares no \(u.owner)"}
 	},
