@@ -19,3 +19,6 @@
 #ProjectInput	spec#721
 #RealizeInput	spec#721
 #ValidateOutput	spec#721
+method:forward	spec#831
+#ForwardInput	spec#831
+#ForwardOutput	spec#831

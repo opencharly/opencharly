@@ -306,7 +306,7 @@ Every method, the role that serves it, its input and output, and whether it stre
 | `subcommand` | a CLI word | `run` (a bidirectional terminal stream) |
 | `type` | a capability type | `bind`, `unbind` |
 | `api` | an api name | `call` (the api's messages are a tag table in the owning module, tagged by the api's own method keys) |
-| `host` | core, under the one key `host:core` | `exec`, `get`, `put`, `project`, `report`, `commit`, `audit`, `closure`, `step`, `lease` (§4.6) |
+| `host` | core, under the one key `host:core` | `exec`, `forward`, `get`, `put`, `project`, `report`, `commit`, `audit`, `closure`, `step`, `lease` (§4.6) |
 
 Registry keys are `<role>:<word>`. A schema is never a method: it is read from the CUE module. The table
 is the one interface: core calls a plugin, a plugin calls core and a plugin calls another plugin
@@ -389,7 +389,8 @@ is closed: adding a method amends this document.
 <!-- schema: _hostMethodWord -->
 | Method | Gives | Permitted when |
 |---|---|---|
-| `exec` | runs a command in a deployment's venue, through the sdk executor for its `#VenueOutput` (following `via` for a nested venue); streams I/O and returns the exit status | the call being served operates on that deployment or a node inside it, or the step runs `on: {host: {}}` (the host venue) |
+| `exec` | runs a command, following `via` into a nested venue: in the venue of the `check` it serves (D-VENUE-5) or, with an `identity`, in that deployment's; streams I/O and returns the exit status | without an `identity`: the call being served is a `check`. With one: the call being served is no `check`, and operates on that deployment or a node inside it |
+| `forward` | gives the address of a port of that venue (D-VENUE-5); the venue is chosen as for `exec` | as for `exec` |
 | `get` | one entry by its key (`#StoreKey`), returned keyed by its store (`#StoreValue`): `content` by digest from the content-addressed store (D-STORE-3); `state`, a record of a deployment (D-DEP-5) in the shape the calling plugin's module defines; `secret`, a secret's value; `record`, a record of the calling plugin's own (D-PROTO-14); `config`, the caller's section of the local document (D-STORE-2); `grant`, a deployment's host needs and uses against its driver (D-HW-2, D-HW-3) | `content`: always. `state`: the caller's plugin owns that deployment's kind or the driver that realizes or realized it, under the lock core holds (D-DEP-4). `secret`: the secret is bound to the deployment the call operates on (D-CAP-4), the caller's plugin candy lists it (D-CAP-10), or the caller created it. `grant`: a deployment in the call's project, and a box, a candy or any other node is answered `denied`. `record` and `config`: always |
 | `put` | writes a value named by its store (`#PutInput`) and returns its digest: `content`, a content-addressed entry (immutable, no key); `state` at its key, a deployment's record; `secret` at its key, a secret the caller generates for a deployment it owns (an ssh key for its venue), through the selected secret driver (D-SEC-1); `record` at its name, a record of the caller's own. `config` and `grant` are read only | `content`: always. `state` and `secret`: the caller's plugin owns that deployment's kind or the driver that realizes or realized it. `record`: always |
 | `project` | the resolved value of a node (§12.3) | the node is in the call's project |
@@ -417,7 +418,7 @@ writes it. `#StoreKey`, `#StoreValue` and `#PutInput` are derived from its rows.
 | ID | Requirement | Owner |
 |---|---|---|
 | D-PROTO-12 | Every request a plugin sends carries the `call_id` of the core call it serves; core derives the caller's plugin from the socket the request arrives on and its permissions from that call, never from anything the plugin asserts. A request outside its permission is answered `denied`. | core |
-| D-PROTO-13 | A plugin reaches secrets, state, the store and the project only through the host service, other plugins only through core (D-ROLE-3), and venues of deployments other plugins drive only through `exec` and the resolved venue output core passes them (D-VENUE-5). A deployment's driver drives its own engine — the container engine, the hypervisor, the cluster API — directly, at the endpoint its `config` store entry names (`get`, §4.6). | core |
+| D-PROTO-13 | A plugin reaches secrets, state, the store and the project only through the host service, other plugins only through core (D-ROLE-3), and venues of deployments other plugins drive only through `exec`, `forward` and the resolved venue output core passes them (D-VENUE-5). A deployment's driver drives its own engine — the container engine, the hypervisor, the cluster API — directly, at the endpoint its `config` store entry names (`get`, §4.6). | core |
 | D-PROTO-14 | A `record` entry belongs to the plugin that writes it: its key is a name within that plugin, so no plugin reads or writes another's, and it lives in the state root (§20). | core |
 | D-PROTO-15 | A subcommand that runs authored steps — `check`, `pipeline` — has core run them through the `step` row: the request names a node in the call's project and the authored steps, and core builds every `#CheckInput`, calls the owners and applies the modifiers and matchers; a plugin never supplies a venue, a phase, an operating system, an endpoint or a `#CheckInput`, and never sends a `check` row to a verb (D-ROLE-3). A `step` request that carries a field `#StepInput` does not define — a venue, a phase, an operating system, an endpoint or a `#CheckInput` — does not validate, so D-PROTO-6 answers it `invalid`, naming the field; a well-formed request from any call that is not the `run` of a subcommand, or for a node outside the call's project, is refused by the permission rule of D-PROTO-12, which answers it `denied`, before any step runs; a cancellation stops the steps still to run and the result names the steps that did not. | core |
 
@@ -1117,7 +1118,7 @@ owner's tests.
 | D-VAL-9 | A namespaced reference resolves through the namespace its `import:` binds — the import's own repository reference at its rev, or its `{path}` — and its resolution is **core-proven**, because the examples do not carry a second repository. | core | — |
 | D-VAL-10 | An unnamespaced word that no first-party plugin owns is an error naming the plugin that does (D-PLUG-7). | core | — |
 | D-VAL-11 | A `capture: process` capture names a deployment whose driver row declares process capture (D-CAPTURE-4). | core | — |
-| D-VAL-12 | A step's verb needs only accesses the venue of its deployment serves (D-VENUE-2): a `check` that runs in the guest needs `exec`. | core | — |
+| D-VAL-12 | A step's verb needs only accesses the venue it runs in serves (D-VENUE-2). | core | — |
 | D-VAL-13 | Every `publish` key names a provided `endpoint` of the deployment's stack; the guest side is that endpoint's own port. Publishing an endpoint publishes its port, so endpoints that share a guest port and transport share one publication: several of them published to one host port are that one publication, and published to two different host ports are an error naming both. | core | — |
 | D-VAL-14 | A node names a capability at most once: under `need:` or under `use:`, never both (D-CAP-1). | core | `rules.cue` |
 | D-VAL-15 | Two endpoints of one stack never have the same address — the same port, transport, protocol, host and path (D-CAP-8); the error names both. | core | `rules.cue` |
@@ -1975,9 +1976,8 @@ resolved `venue`, and the context core resolves for the run (D-VERB-9) — the p
 (`phase`), the observed `os` words (the `os` node's name and the families it `inherit`s, most
 specific first) that `package_map` resolves against, the host-side dial ceiling (`dial_timeout`,
 default `3s`), and the stack's provided endpoints (`endpoint`), each resolved where the check runs
-(D-VERB-8). A verb interacts with the deployment only through its venue's accesses: `exec` and
-`forward` (an in-venue port as a host-reachable address) through the sdk for the venue output, and
-`display` through the display endpoint the venue output carries (D-VENUE-5). An operation a verb
+(D-VERB-8). A verb interacts with the deployment only through its venue's accesses (D-VENUE-1),
+each as D-VENUE-5 states. An operation a verb
 performs on another plugin is an api the verb's candy lists under `need:` or `use:` (D-VERB-6).
 
 A deployment that has no artifact — a `local` or an inner `local` node — runs the
@@ -2836,7 +2836,7 @@ Every venue is one alternative of `#VenueAlt`: `container`, `ssh`, `shell`, `kvm
 through) and `access` — what it serves: a created deployment's is its driver row's (D-DRV-3), a `pod`'s without `exec` under
 `isolation: microvm` (§9.1), an inner `local`, which applies
 to its parent (D-NEST-6), serves its parent's venue, and a connected deployment's is the row of the venue alternative its `connect:` names (`_connectAccess`):
-`shell` serves `exec`, `copy` and `log`; `ssh` `exec`, `copy`, `log` and `forward`; `kvm` `console`,
+`shell` serves `exec`, `copy`, `log` and `forward`; `ssh` `exec`, `copy`, `log` and `forward`; `kvm` `console`,
 `display` and `power`; `kube` `exec`, `copy`, `log` and `forward`. An `ssh` venue carries its client
 options as `option`, keyword to value (`option: {StrictHostKeyChecking: accept-new}`). Every interaction with a deployment
 is one access: `exec` (a shell, a command, a step), `copy`, `log`, `console`, `display` (a screen over
@@ -2845,16 +2845,15 @@ VNC or SPICE, its keys and its pointer), `forward` (a port) and `power`. The dep
 
 The resolved venue output carries what its accesses need (D-VENUE-5): a venue serving `display`
 carries `display` — the listener's `address` or `socket`, and the name of the secret holding its
-ticket, never its value (D-SEC-1); `exec` and `forward` (an in-venue port as a host-reachable
-address) are performed for a venue output by the sdk.
+ticket, never its value (D-SEC-1).
 
 | ID | Requirement | Owner |
 |---|---|---|
-| D-VENUE-1 | An interaction with a deployment is one access of its venue, reached through the one deployment command set (§22) and `exec`; no kind, driver or application has an interaction path of its own. | core |
+| D-VENUE-1 | An interaction with a deployment is one access of its venue, reached through the one deployment command set (§22) or as D-VENUE-5 states; no kind, driver or application has an interaction path of its own. | core |
 | D-VENUE-2 | A venue declares the accesses it serves (`#VenueFields`): a created deployment's driver row (D-DRV-3), a `pod`'s without `exec` under `isolation: microvm` (§9.1), an inner `local` its parent's venue (D-NEST-6), the `script` venue `exec` and `copy` (D-VENUE-3), or for a connected deployment the row of its venue alternative (`_connectAccess`); nothing is discovered at run time, and no driver widens or narrows a connected venue's row. An access it lacks — a microVM venue serves no `exec` — is refused naming the venue, never emulated, and a step that needs it is a load error (D-VAL-12). | core |
 | D-VENUE-3 | The `script` venue serves `exec` and `copy` by **recording** them, in order, into one POSIX shell script instead of performing them; nothing it records runs where the command runs. No kind lists it under `connect:`: a command run with `--emit` (D-CLI-6) makes it the root parent venue of the deployments it realizes, so every driver renders through its own `realize`. A read that `realize` needs becomes a guarded shell conditional (D-IR-2), and a read with no guarded form fails the emit, naming the step. The script uses the driver D-DRV-1 selects and needs on its target only that driver row's `tool` and the `os`'s package manager, never charly. A publication entry with `auto` (D-PUB-3) fails the emit, naming the entry: a script runs without charly and records nothing, so it cannot lease a port that stays stable and recorded in state; a literal host port emits as written, and so does a port derived from the deployment's identity: it is computed at emit time, and the script states the `port_range` it is derived from, since that range is the emitting host's (D-PUB-3). | core |
 | D-VENUE-4 | An `ssh` venue's `option` entries are ssh client options, each an ssh_config keyword and its value, passed as `-o <keyword>=<value>`. A venue carries no raw argument list: every other connection detail is a field of its arm. | core |
-| D-VENUE-5 | A resolved venue output carries what its accesses need (`#VenueOutput`): a venue serving `display` carries `display` (`#VenueDisplay`) — the listener's `address` or `socket`, and the name of the secret holding its ticket, never its value (D-SEC-1); `exec` and `forward` (an in-venue port as a host-reachable address) are performed for a venue output by the sdk. An access the `access` list lacks is refused naming the venue (D-VENUE-2). | core |
+| D-VENUE-5 | A resolved venue output carries what its accesses need (`#VenueOutput`): a venue serving `display` carries `display` (`#VenueDisplay`) — the listener's `address` or `socket`, and the name of the secret holding its ticket, never its value (D-SEC-1); `exec` and `forward` (a port of the venue, on its loopback or on the `host` the request names, as a host-reachable address until the call being served ends; in a `shell` venue it is that address itself) are performed by core: a plugin asks for each with the host method of that name, which without an `identity` acts in the venue core resolved for the `check` it serves (D-VERB-9). An access the `access` list lacks is refused naming the venue (D-VENUE-2). | core |
 
 ### 17.8 Volumes and mounts
 
@@ -3382,8 +3381,8 @@ sshd-account:
 | D-VERB-5 | A step has exactly one intent, and the step table (`#StepAlt`) has one alternative per intent. A `run` step carries its `guard` and exactly one of its `command` or its `render` block, and no verb (D-VERB-1, D-IR-2); a `check` step carries exactly one verb (`#Verb`); `harness_run` and `harness_check` carry none, and a `harness_check` names the venue accesses it may read as `evidence`. | spec |
 | D-VERB-6 | A verb is a fact verb or a protocol verb (`#FactVerbAlt`, `#ProtocolVerbAlt`), never both. An application's own checks are `http` with JSON-path matchers, `command`, or a namespaced verb of its non-first-party plugin (D-PLUG-7); a plugin's internal operation is an `api` method (D-ROLE-3), never a verb. | core |
 | D-VERB-7 | Only a check has a phase (§16.5). Each verb declares the phases it can observe: every fact verb observes an artifact and a deployment, because the artifact's instance starts the init and services it declares; only a protocol verb observes a deployment alone. A check's phase is `artifact` when its verb can observe one and `deployment` otherwise, unless the check writes `ready` or `deployment`; a `harness_check` observes a deployment. A phase the verb cannot observe is a load error. | core |
-| D-VERB-8 | An `http` check names either a `url` or an `endpoint` its stack provides. The endpoint form takes the scheme from the endpoint's `protocol`, and the host, port and path from its address, resolved where the check runs — the published host port when the check runs outside the deployment, which for a check instance is the port its `auto` publication leased (D-CHK-2) — so the address is written once, where the endpoint is provided (D-CAP-8). | http |
-| D-VERB-9 | A verb's `check` input carries the context core resolves for the run beside the authored `config` and the resolved `venue`: the check's `phase` (D-VERB-7); the observed OS words `os`, most specific first — the `os` node's name and the families it `inherit`s — which `package_map` resolves against; the host-side TCP dial ceiling `dial_timeout` (declared default `3s`); and `endpoint`, the stack's provided endpoints each resolved where the check runs (`#ResolvedEndpoint`, D-VERB-8, D-CAP-8). | core |
+| D-VERB-8 | An `http` check names either a `url` or an `endpoint` its stack provides. The endpoint form takes the scheme from the endpoint's `protocol`, and the host, port and path from its address, resolved where the check runs and reached as D-VERB-9 says — the published host port when the check runs on the host, which for a check instance is the port its `auto` publication leased (D-CHK-2) — so the address is written once, where the endpoint is provided (D-CAP-8). | http |
+| D-VERB-9 | A verb's `check` input carries the context core resolves for the run beside the authored `config` and the resolved `venue`: the check's `phase` (D-VERB-7); the observed OS words `os`, most specific first — the `os` node's name and the families it `inherit`s — which `package_map` resolves against; the host-side TCP dial ceiling `dial_timeout` (declared default `3s`); and `endpoint`, the stack's provided endpoints each resolved where the check runs (`#ResolvedEndpoint`, D-VERB-8, D-CAP-8); its port is one of the venue the check runs in, and a verb reaches every port of that venue by `forward` (D-VENUE-5). | core |
 
 ## 24. Repositories
 
