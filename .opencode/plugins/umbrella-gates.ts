@@ -26,7 +26,8 @@ const GATES = [
   { script: "pre-push-gate.sh", match: /git.*push/ },
 ];
 
-const GATE_TIMEOUT_MS = 30000;
+// Longer than each gate's own deadline, so a slow check is held by the gate.
+const GATE_TIMEOUT_MS = 600000;
 
 function runGate(hooksDir, script, command) {
   const payload = JSON.stringify({ tool_input: { command } });
