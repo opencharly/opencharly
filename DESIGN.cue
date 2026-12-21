@@ -1467,7 +1467,7 @@ _venueWord: [for w, _ in #VenueAlt {w}]
 // (a `pod`'s without `exec` under `isolation: microvm`); an inner `local` serves its parent's venue.
 _connectAccess: [or(_venueWord)]: [...or(_accessWord)] & list.UniqueItems()
 _connectAccess: {
-	shell: ["exec", "copy", "log"]
+	shell: ["exec", "copy", "log", "forward"]
 	ssh:   ["exec", "copy", "log", "forward"]
 	kvm:   ["console", "display", "power"]
 	kube:  ["exec", "copy", "log", "forward"]
@@ -1528,6 +1528,7 @@ _method: {
 	call:       {role: "api", input: #CallInput, output: #CallOutput}
 	// the rows core serves (§4.6): a plugin reaches core with them as it reaches any other plugin
 	exec:   {role: "host", input: #ExecInput, output: #ExecOutput, stream: true}
+	forward: {role: "host", input: #ForwardInput, output: #ForwardOutput}
 	get:          {role: "host", input: #StoreKey, output: #StoreValue}
 	put:          {role: "host", input: #PutInput, output: #PutOutput}
 	project:      {role: "host", input: #ProjectInput, output: #Resolved}
@@ -1743,8 +1744,11 @@ _storeWord: [for w, _ in _store {w}]
 #StateKey: {identity!: #Ref, name!: #Name} @owner(core)
 _hostMethodWord: _roleMethod.host @owner(core)
 #HostMethod: or(_hostMethodWord) @owner(core) // D-PROTO-13: the closed set core serves
-#ExecInput:  {identity!: #Ref, command!: [...#Text], run_as?: #Name} @owner(core)
-#ExecOutput: {exit_status!: int} @owner(core)
+// D-VENUE-5: without an `identity`, `exec` and `forward` act in the venue core resolved for the `check` the request serves.
+#ExecInput:     {identity?: #Ref, command!: [...#Text], run_as?: #Name} @owner(core)
+#ExecOutput:    {exit_status!: int} @owner(core)
+#ForwardInput:  {identity?: #Ref, host: *"127.0.0.1" | #Hostname, port!: #Port} @owner(core)
+#ForwardOutput: {address!: #Address} @owner(core)
 #PutOutput:        {digest!: #Digest} @owner(core)
 #ProjectInput:     {identity!: #Ref} @owner(core)
 #CommitInput: {identity!: #Ref, revision!: #Digest, record!: [...#StateRecord]} @owner(core)
