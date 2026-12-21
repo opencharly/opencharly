@@ -19,7 +19,7 @@ defined in the product README's [vocabulary](charly/README.md#vocabulary).
 | distro image families | `distro-` | 5 | a distro's base and builder, its OS-exclusive layers, its VMs and beds |
 | package repositories | `charly-`, `pkg-` | 8 | the published native package repos, the packaging sources they are built from, and the plugin that generates them |
 | candy layers | `layer-` | 108 | ONE candy with its own files beside it — and for a family, its box, VM and beds |
-| plugins | `plugin-` | 114 | the provider candy: the words charly speaks — kinds, deploys, verbs, steps, builders, commands, engines |
+| plugins | `plugin-` | 115 | the provider candy: the words charly speaks — kinds, deploys, verbs, steps, builders, commands, engines |
 | pods | `pod-` | 45 | a candy with a `service:`, i.e. something that runs |
 | virtual machines | `vm-` | 2 | `kind: vm` definitions for a family that has no image repo |
 | standalone boxes | `box-` | 0 | ONE box (a candy with `from:`) and its beds, for a box that belongs to no distro or product family |
@@ -357,7 +357,7 @@ merge mints a CalVer tag at its squash commit. Upstream sync runs through
 
 ### Plugins: Deploy targets, kinds and substrates
 
-15 repos — every mold a recipe pours into: pod, VM, kubernetes, local host, and the substrate seam under them.
+16 repos — every mold a recipe pours into: pod, VM, kubernetes, local host, and the substrate seam under them.
 
 | path | repo |
 |---|---|
@@ -373,6 +373,7 @@ merge mints a CalVer tag at its squash commit. Upstream sync runs through
 | `plugin-k8sgen/` | [opencharly/plugin-k8sgen](https://github.com/opencharly/plugin-k8sgen) |
 | `plugin-kubevirt/` | [opencharly/plugin-kubevirt](https://github.com/opencharly/plugin-kubevirt) |
 | `plugin-pod/` | [opencharly/plugin-pod](https://github.com/opencharly/plugin-pod) |
+| `plugin-podman/` | [opencharly/plugin-podman](https://github.com/opencharly/plugin-podman) |
 | `plugin-preempt/` | [opencharly/plugin-preempt](https://github.com/opencharly/plugin-preempt) |
 | `plugin-substrate/` | [opencharly/plugin-substrate](https://github.com/opencharly/plugin-substrate) |
 | `plugin-vm/` | [opencharly/plugin-vm](https://github.com/opencharly/plugin-vm) |
