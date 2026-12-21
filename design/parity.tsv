@@ -148,7 +148,7 @@ verb:egress	verb	plugin-egress	merged	M4	D-ROLE-3	an `api` the deployment plugin
 verb:emit	verb	plugin-pipeline	merged	workflow	§22	a `command` step running `box build --emit`	candy manifest providers
 verb:enc	verb	plugin-enc	merged	M4	§16.1 §17.1	a `volume:` placement with `type: encrypted`, chosen by the deployment	candy manifest providers
 verb:file	verb	plugin-file	kept	M7	§23 D-VERB-6	fact verb `file`	candy manifest providers
-verb:file-parity	verb	plugin-task	retired	M7	D-VERB-6	none: neither a fact verb nor a protocol verb	candy manifest providers
+verb:file-parity	verb	plugin-task	retired	M7	D-VERB-6	none: no arm of `#FactVerbAlt` or `#ProtocolVerbAlt` names it	candy manifest providers
 verb:gate	verb	plugin-pipeline	merged	workflow	D-VERB-5	a `harness_check` step	candy manifest providers
 verb:generate	verb	plugin-pipeline	merged	workflow	§22	a `command` step running `box build --emit` or `doc generate`	candy manifest providers
 verb:gh	verb	plugin-gh	merged	M8	§3	sdk repository fetching	candy manifest providers
@@ -167,7 +167,7 @@ verb:matching	verb	plugin-matching	merged	M7	D-VERB-3	step matchers	candy manife
 verb:mcp	verb	plugin-mcp	kept	M7	§23 D-VERB-6	protocol verb `mcp`	candy manifest providers
 verb:media	verb	plugin-pipeline	merged	M7	§23	an `instrument` recording	candy manifest providers
 verb:mise	verb	plugin-mise	merged	M1	D-PLUG-2	a `builder:` data node	candy manifest providers
-verb:module-pins	verb	plugin-task	retired	M7	D-VERB-6	none: neither a fact verb nor a protocol verb	candy manifest providers
+verb:module-pins	verb	plugin-task	retired	M7	D-VERB-6	none: no arm of `#FactVerbAlt` or `#ProtocolVerbAlt` names it	candy manifest providers
 verb:mount	verb	plugin-mount	kept	M7	§23 D-VERB-6	fact verb `mount`	candy manifest providers
 verb:oci	verb	plugin-oci	merged	M2	D-ROLE-3	an `api` of the build plugin	candy manifest providers
 verb:openclaw	verb	plugin-openclaw	non-first-party	M7	D-PLUG-7 D-VERB-6	`openclaw.<verb>` or `http`/`command`	candy manifest providers
@@ -183,7 +183,7 @@ verb:record	verb	plugin-record	merged	M7	§23 D-VERB-6	an `instrument` recording
 verb:retention	verb	plugin-clean	merged	M8	D-STORE-7	`clean`	candy manifest providers
 verb:service	verb	plugin-service	kept	M7	§23 D-VERB-6	fact verb `service`	candy manifest providers
 verb:spice	verb	plugin-spice	merged	M7	§23 D-VERB-6	protocol verb `display`	candy manifest providers
-verb:splice-region	verb	plugin-task	retired	M7	D-VERB-6	none: neither a fact verb nor a protocol verb	candy manifest providers
+verb:splice-region	verb	plugin-task	retired	M7	D-VERB-6	none: no arm of `#FactVerbAlt` or `#ProtocolVerbAlt` names it	candy manifest providers
 verb:task	verb	plugin-task	merged	workflow	D-FLOW-1	a `pipeline:` stage arm	candy manifest providers
 verb:transcode	verb	plugin-media	merged	M7	§23	an `instrument` recording; its encoding is the recorder's	candy manifest providers
 verb:tunnel	verb	plugin-tunnel	merged	M6	D-VENUE-1	the `forward` venue access	candy manifest providers

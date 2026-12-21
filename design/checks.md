@@ -320,16 +320,16 @@ where it can be read and checked — not in a review thread. This section is tha
 below has `accept retirement` in its ledger `action` and cites `§A.9`. A row that cites no requirement
 cites a decision of the design's keeper, with its date.
 
-| Capability | Retired by | Authored uses when it was retired |
+| Capability | Retired by | Authored uses at retirement |
 |---|---|---|
 | `kind:agent-team` | D-KIND-1: the first-party kind set is closed, and a team is a workload the cluster kind already carries | 0 of 148 authored manifests |
 | `kind:desktopentry` | D-IR-4: a `file:` entry has exactly one effect, so an entry that both writes and registers is two entries | 0 of 148 |
 | `kind:displaymanager` | D-IR-4 with `service:`: a candy's service names one unit's exec and user; a manager-specific render is the manager's own file | 0 of 148 |
 | `kind:session` | D-IR-4: the same one-effect rule; a session is files and a service, not a node | 0 of 148 |
 | `kind:theme` | D-IR-4: a `file:` writes literal bytes, so a closed token vocabulary has no home | 0 of 148 |
-| `verb:file-parity` | D-VERB-6: it observes no fact of a system and speaks no protocol, so it is no first-party verb | 0 of 148 |
-| `verb:module-pins` | D-VERB-6: it observes no fact of a system and speaks no protocol, so it is no first-party verb | 0 of 148 |
-| `verb:splice-region` | D-VERB-6: it observes no fact of a system and speaks no protocol, so it is no first-party verb | 0 of 148 |
+| `verb:file-parity` | D-VERB-6: no arm of `#FactVerbAlt` or `#ProtocolVerbAlt` names it, so it is no first-party verb | 0 of 148 |
+| `verb:module-pins` | D-VERB-6: no arm of `#FactVerbAlt` or `#ProtocolVerbAlt` names it, so it is no first-party verb | 0 of 148 |
+| `verb:splice-region` | D-VERB-6: no arm of `#FactVerbAlt` or `#ProtocolVerbAlt` names it, so it is no first-party verb | 0 of 148 |
 | `kind:android` | keeper decision 2026-11-27 (Android removed completely, including its device support); no replacement | 0 of 121 authored manifests |
 | `deploy:android` | keeper decision 2026-11-27 (Android removed completely, including its device support); no replacement | 0 of 121 |
 | `verb:adb` | keeper decision 2026-11-27 (Android removed completely); no replacement — the `adb:` venue arm and every typed device operation leave with it | 0 of 121 |
