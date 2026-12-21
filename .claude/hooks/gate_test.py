@@ -11,6 +11,7 @@ import stat
 import subprocess
 import sys
 import tempfile
+import tomllib
 
 sys.dont_write_bytecode = True
 
@@ -810,6 +811,57 @@ for script, command in ((PUSH_GATE, "git push"), (COMMIT_GATE, "git commit")):
         result = subprocess.run([script], input=event, capture_output=True, text=True)
         expect("fail closed: %s blocks a bad event: %s" % (os.path.basename(script), label),
                result.returncode == 2 and "the gate's own analyzer failed" in result.stderr, True)
+
+# A stalled analyzer holds the command at the gate's own deadline; the copy's deadline is cut to 1 s.
+for script, command in ((PUSH_GATE, "git push origin feat/x"), (COMMIT_GATE, "git commit -m x")):
+    stalled = tempfile.mkdtemp(prefix="stalled-gate-")
+    name = os.path.basename(script)
+    with open(script) as f:
+        source = f.read()
+    with open(os.path.join(stalled, name), "w") as f:
+        f.write(source.replace("\ntimeout 570 python3 ", "\ntimeout 1 python3 "))
+    os.chmod(os.path.join(stalled, name), 0o755)
+    with open(os.path.join(stalled, "gitcmd.py"), "w") as f:
+        f.write("import time\ntime.sleep(20)\n")
+    result = gate_result(os.path.join(stalled, name), command)
+    expect("deadline: " + name + " blocks when its analyzer stalls",
+           result.returncode == 2 and "570 s deadline" in result.stderr, True)
+
+# The commit gate removes its temporary directories when its deadline ends it.
+ended = tempfile.mkdtemp(prefix="ended-gate-")
+with open(COMMIT_GATE) as f:
+    source = f.read()
+with open(os.path.join(ended, "pre-commit-gate.sh"), "w") as f:
+    f.write(source.replace("\ntimeout 570 python3 ", "\ntimeout 1 python3 "))
+os.chmod(os.path.join(ended, "pre-commit-gate.sh"), 0o755)
+mark = os.path.join(ended, "made")
+with open(os.path.join(ended, "gitcmd.py"), "w") as f:
+    f.write("import tempfile, time\nwith tempfile.TemporaryDirectory() as d:\n"
+            "    open(%r, 'w').write(d)\n    time.sleep(20)\n" % mark)
+gate_result(os.path.join(ended, "pre-commit-gate.sh"), "git commit -m x")
+with open(mark) as f:
+    made = f.read()
+expect("deadline: pre-commit-gate.sh removes its temporary directory when ended", os.path.exists(made), False)
+
+# The Claude Code, Codex and OpenCode bindings each give a gate more time than its own deadline.
+ROOT = os.path.dirname(os.path.dirname(HERE))
+with open(os.path.join(ROOT, ".claude", "settings.json")) as f:
+    settings = json.load(f)
+with open(os.path.join(ROOT, ".codex", "config.toml"), "rb") as f:
+    codex = tomllib.load(f)
+with open(os.path.join(ROOT, ".opencode", "plugins", "umbrella-gates.ts")) as f:
+    opencode = int(re.search(r"^const GATE_TIMEOUT_MS = (\d+);", f.read(), re.M).group(1)) // 1000
+per_hook = {harness: {os.path.basename(hook["command"].rstrip('"')): hook.get("timeout")
+                      for group in config["hooks"]["PreToolUse"] for hook in group["hooks"]}
+            for harness, config in (("claude", settings), ("codex", codex))}
+per_hook["opencode"] = {os.path.basename(script): opencode for script in (PUSH_GATE, COMMIT_GATE)}
+for harness, limits in per_hook.items():
+    for script in (PUSH_GATE, COMMIT_GATE):
+        name = os.path.basename(script)
+        with open(script) as f:
+            deadline = re.search(r"^timeout (\d+) python3 ", f.read(), re.M)
+        expect("deadline: %s gives %s more time than its deadline" % (harness, name),
+               deadline is not None and (limits.get(name) or 0) > int(deadline.group(1)), True)
 
 print("\n%d case(s), %d failure(s)" % (ran, len(failures)))
 for failure in failures:

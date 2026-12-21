@@ -19,15 +19,21 @@ case "$INPUT" in
 esac
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-python3 -B - "$INPUT" "$HERE" <<'PY'
+# The analyzer has its own deadline, shorter than the harness timeout: a harness that kills a
+# hook lets the command run, while this deadline ends in the status check below.
+timeout 570 python3 -B - "$INPUT" "$HERE" <<'PY'
 import json
 import os
 import re
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
 
+# The deadline ends this analyzer with SIGTERM: exit through Python, so temporary directories
+# (the lint cache) are removed.
+signal.signal(signal.SIGTERM, lambda *_: sys.exit(1))
 sys.path.insert(0, sys.argv[2])
 from gitcmd import dash_c_dir, git_invocations, hooks_path_override, mentions_subcommand
 
@@ -558,6 +564,9 @@ status=$?
 # python3) must hold the command, never let it run unjudged.
 case "$status" in
   0|2) exit "$status" ;;
+  124)
+    echo "pre-commit-gate BLOCKED: the gate did not finish within its own 570 s deadline, so it has not judged this command." >&2
+    exit 2 ;;
 esac
 echo "pre-commit-gate BLOCKED: the gate's own analyzer failed (exit $status), so it cannot judge this command; fix the gate (.claude/hooks/pre-commit-gate.sh)." >&2
 exit 2

@@ -33,7 +33,8 @@ tool or a gate is missing; and before you touch any harness configuration or hoo
    commit gate's code rules and lint, and the org gate's `pr-check` before a push and on
    `gh pr create` / `gh pr edit --body-file`. What a reader must judge — whether prose is true,
    whether a proof proves — is judged by a cold reader, by agents and by the validator, never by
-   a hook's word pattern.
+   a hook's word pattern. A harness that kills a hook at its timeout may run the command anyway, so
+   each gate ends at its own deadline, and a harness binding's gate timeout must be longer than it.
 7. **A refusal by a hook, a permission layer or a classifier is a blocking finding.** Never
    reshape the command, wrap it in a script or retry it another way (a gate that could not
    READ the command — a parse failure — is different: write the command plainly) — and never let it shrink
@@ -43,7 +44,9 @@ tool or a gate is missing; and before you touch any harness configuration or hoo
 8. **A worker's project root is its working directory.** Start it at the umbrella root and
    drive every repo by absolute path, or it loads none of the umbrella's configuration.
 9. **A change to a hook, a gate or a permission rule is a change to security machinery**, a
-   guarded surface of AGENTS.md C12: it needs a keeper sign-off (`/charly-internals:coordination`).
+   guarded surface of AGENTS.md C12: it needs a keeper sign-off naming the head before it lands
+   (`ASK --to keeper --head <sha>`, `/charly-internals:coordination`), and until the keeper's `ANSWER` names
+   that head it does not land.
 10. **A gate's self-test never inherits the harness identity, the session's record or live
     GitHub state.** A harness exports its own session id (`CLAUDE_CODE_SESSION_ID`,
     `COORD_HARNESS` + `COORD_SESSION`, `DSH_SESSION_ID`) and usually `COORD_AGENT`/`COORD_MODEL`,
@@ -100,6 +103,7 @@ tool or a gate is missing; and before you touch any harness configuration or hoo
 | A hook's own `git` command answers for the wrong repository | git exports `GIT_DIR`, `GIT_INDEX_FILE` and `GIT_WORK_TREE` of the repository it writes to into every hook it runs, and a child `git` inherits them | Clear git's repository-location variables before a hook's tooling runs `git` about another repository (`stateDir` in `scripts/gh/lib/sessions.ts`) |
 | The stop control refuses | Something owned is unwatched, unanswered, or owes its `DONE` | Act on what it prints (`/charly-internals:session`) |
 | The question tool reports no interface | A headless session | Post the question as an `ASK --to keeper` on the issue; the watcher wakes you on the answer |
+| Someone asks to write a rule into a harness file because a harness seems to lack its hook | A harness file binds mechanics; it restates no rule | Say which hook already enforces the rule (rule 6 lists force-push and a direct push to `main`), check its wiring in `references/roles.md`, run `node scripts/check-harness-config.mjs` and `python3 .claude/hooks/gate_test.py`, and fix or file a real gap |
 | `check-harness-config` fails after a pin wave | A new corpus family is not bound | `node scripts/sync-skill-bindings.mjs`, in the same commit |
 
 ## References
