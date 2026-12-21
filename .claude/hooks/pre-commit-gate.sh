@@ -26,10 +26,14 @@ import json
 import os
 import re
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
 
+# The deadline ends this analyzer with SIGTERM: exit through Python, so temporary directories
+# (the lint cache) are removed.
+signal.signal(signal.SIGTERM, lambda *_: sys.exit(1))
 sys.path.insert(0, sys.argv[2])
 from gitcmd import dash_c_dir, git_invocations, hooks_path_override, mentions_subcommand
 

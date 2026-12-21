@@ -34,7 +34,7 @@ tool or a gate is missing; and before you touch any harness configuration or hoo
    `gh pr create` / `gh pr edit --body-file`. What a reader must judge — whether prose is true,
    whether a proof proves — is judged by a cold reader, by agents and by the validator, never by
    a hook's word pattern. A harness that kills a hook at its timeout may run the command anyway, so
-   each gate ends at its own deadline and every harness's gate timeout is longer than that deadline.
+   each gate ends at its own deadline, and a harness binding's gate timeout must be longer than it.
 7. **A refusal by a hook, a permission layer or a classifier is a blocking finding.** Never
    reshape the command, wrap it in a script or retry it another way (a gate that could not
    READ the command — a parse failure — is different: write the command plainly) — and never let it shrink
@@ -45,7 +45,8 @@ tool or a gate is missing; and before you touch any harness configuration or hoo
    drive every repo by absolute path, or it loads none of the umbrella's configuration.
 9. **A change to a hook, a gate or a permission rule is a change to security machinery**, a
    guarded surface of AGENTS.md C12: it needs a keeper sign-off naming the head before it lands
-   (`ASK --to keeper --head <sha>`, `/charly-internals:coordination`).
+   (`ASK --to keeper --head <sha>`, `/charly-internals:coordination`), and until the keeper's `ANSWER` names
+   that head it does not land.
 10. **A gate's self-test never inherits the harness identity, the session's record or live
     GitHub state.** A harness exports its own session id (`CLAUDE_CODE_SESSION_ID`,
     `COORD_HARNESS` + `COORD_SESSION`, `DSH_SESSION_ID`) and usually `COORD_AGENT`/`COORD_MODEL`,

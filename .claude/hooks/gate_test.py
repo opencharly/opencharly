@@ -827,7 +827,23 @@ for script, command in ((PUSH_GATE, "git push origin feat/x"), (COMMIT_GATE, "gi
     expect("deadline: " + name + " blocks when its analyzer stalls",
            result.returncode == 2 and "570 s deadline" in result.stderr, True)
 
-# Every harness that sets a timeout on a gate sets it above the gate's own deadline.
+# The commit gate removes its temporary directories when its deadline ends it.
+ended = tempfile.mkdtemp(prefix="ended-gate-")
+with open(COMMIT_GATE) as f:
+    source = f.read()
+with open(os.path.join(ended, "pre-commit-gate.sh"), "w") as f:
+    f.write(source.replace("\ntimeout 570 python3 ", "\ntimeout 1 python3 "))
+os.chmod(os.path.join(ended, "pre-commit-gate.sh"), 0o755)
+mark = os.path.join(ended, "made")
+with open(os.path.join(ended, "gitcmd.py"), "w") as f:
+    f.write("import tempfile, time\nwith tempfile.TemporaryDirectory() as d:\n"
+            "    open(%r, 'w').write(d)\n    time.sleep(20)\n" % mark)
+gate_result(os.path.join(ended, "pre-commit-gate.sh"), "git commit -m x")
+with open(mark) as f:
+    made = f.read()
+expect("deadline: pre-commit-gate.sh removes its temporary directory when ended", os.path.exists(made), False)
+
+# The Claude Code, Codex and OpenCode bindings each give a gate more time than its own deadline.
 ROOT = os.path.dirname(os.path.dirname(HERE))
 with open(os.path.join(ROOT, ".claude", "settings.json")) as f:
     settings = json.load(f)
