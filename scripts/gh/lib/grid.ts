@@ -72,7 +72,7 @@ export interface GridSummary {
 export const CORE_REPOS = new Set(["charly", "charly-lib", "docs", "marketplace", "sdk", "spec"]);
 export const PRODUCT_REPOS = new Set([
   "Qwen3-TTS", "action-review", "charly-streamer", "clawsweeper", "crabbox", "crabhelm",
-  ".github", "gst-wayland-display", "lobster", "openclaw", "openclaw-enterprise", "pixelflux",
+  ".github", "gst-wayland-display", "openclaw", "openclaw-enterprise", "pixelflux",
 ]);
 const PREFIX_CLASS: ReadonlyArray<readonly [string, string]> = [
   ["distro-", "distro"],

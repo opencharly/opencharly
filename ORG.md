@@ -18,14 +18,14 @@ defined in the product README's [vocabulary](charly/README.md#vocabulary).
 | core and contract | bare names | 6 | the product, the wire/IR contract, the SDK, the generated corpus, the site |
 | distro image families | `distro-` | 5 | a distro's base and builder, its OS-exclusive layers, its VMs and beds |
 | package repositories | `charly-`, `pkg-` | 8 | the published native package repos, the packaging sources they are built from, and the plugin that generates them |
-| candy layers | `layer-` | 108 | ONE candy with its own files beside it — and for a family, its box, VM and beds |
-| plugins | `plugin-` | 116 | the provider candy: the words charly speaks — kinds, deploys, verbs, steps, builders, commands, engines |
+| candy layers | `layer-` | 107 | ONE candy with its own files beside it — and for a family, its box, VM and beds |
+| plugins | `plugin-` | 101 | the provider candy: the words charly speaks — kinds, deploys, verbs, steps, builders, commands, engines |
 | pods | `pod-` | 45 | a candy with a `service:`, i.e. something that runs |
 | virtual machines | `vm-` | 2 | `kind: vm` definitions for a family that has no image repo |
 | standalone boxes | `box-` | 0 | ONE box (a candy with `from:`) and its beds, for a box that belongs to no distro or product family |
 | cloud environments | `cloud-` | 0 | a cloud-environment target family: the generic cloud candy, one target candy per cloud, the setup artefacts it emits, and their beds |
 | data | `assets-` | 1 | what one pipeline publishes, and nothing authored by hand |
-| product and tooling | bare or product-specific | 12 | appliances, the org's review action, vendored upstream forks |
+| product and tooling | bare or product-specific | 11 | appliances, the org's review action, vendored upstream forks |
 
 Two repositories are deliberately **not** listed as their own-name submodules:
 
@@ -49,7 +49,7 @@ a scannable index. Their themes:
   documentation site's toolchain with the remote-execution client;
 - **plugins** — boxes and authoring, deploy targets and substrates, check and control verbs,
   host and service primitives, core plumbing, agents and terminals, deployed-service
-  management, and the examples;
+  management;
 - **pods** — desktops and compositors, desktop fixings, AI and ML services, data and
   infrastructure services, charly's own tooling, and the check-bed fixtures.
 
@@ -95,7 +95,7 @@ a scannable index. Their themes:
 
 ### Product and tooling
 
-12 repos — appliances, the org's review action, and the vendored upstream forks.
+11 repos — appliances, the org's review action, and the vendored upstream forks.
 
 | path | repo | role |
 |---|---|---|
@@ -107,7 +107,6 @@ a scannable index. Their themes:
 | `crabhelm/` | [crabhelm](https://github.com/opencharly/crabhelm) | Vendored fork of openclaw/crabhelm: the OpenClaw meta orchestrator. |
 | `dotgithub/` | [.github](https://github.com/opencharly/.github) | opencharly/.github — the org-wide community-health defaults and the reusable validation/merge workflows. |
 | `gst-wayland-display/` | [gst-wayland-display](https://github.com/opencharly/gst-wayland-display) | A micro Wayland compositor usable as a GStreamer plugin (the streaming capture path). |
-| `lobster/` | [lobster](https://github.com/opencharly/lobster) | Vendored fork of openclaw/lobster: the workflow shell behind `workflow:lobster`. |
 | `openclaw/` | [openclaw](https://github.com/opencharly/openclaw) | Vendored fork of openclaw/openclaw: the agent gateway the `layer-openclaw` family packages. |
 | `openclaw-enterprise/` | [openclaw-enterprise](https://github.com/opencharly/openclaw-enterprise) | Vendored fork of openclaw/openclaw-enterprise: the enterprise control plane for that gateway family. |
 | `pixelflux/` | [pixelflux](https://github.com/opencharly/pixelflux) | Patched pixelflux wl-screenshot/record library; its `pixelflux-screenshot` binary is one of the capture tools the `wl:` check verb uses. |
@@ -304,7 +303,7 @@ merge mints a CalVer tag at its squash commit. Upstream sync runs through
 
 ### Candy layers: Check and fixture layers
 
-15 repos — the disposable beds' own fixture candies and the plugin-execution consumers.
+14 repos — the disposable beds' own fixture candies and the plugin-execution consumers.
 
 | path | repo |
 |---|---|
@@ -380,13 +379,14 @@ merge mints a CalVer tag at its squash commit. Upstream sync runs through
 
 ### Plugins: Check and control verbs
 
-14 repos — the live probes and control surfaces a `check:`/`plan:` step or a host task speaks.
+15 repos — the live probes and control surfaces a `check:`/`plan:` step or a host task speaks.
 
 | path | repo |
 |---|---|
 | `plugin-bpf/` | [opencharly/plugin-bpf](https://github.com/opencharly/plugin-bpf) |
 | `plugin-cardwire/` | [opencharly/plugin-cardwire](https://github.com/opencharly/plugin-cardwire) |
 | `plugin-cdp/` | [opencharly/plugin-cdp](https://github.com/opencharly/plugin-cdp) |
+| `plugin-check/` | [opencharly/plugin-check](https://github.com/opencharly/plugin-check) |
 | `plugin-cstream/` | [opencharly/plugin-cstream](https://github.com/opencharly/plugin-cstream) |
 | `plugin-dbus/` | [opencharly/plugin-dbus](https://github.com/opencharly/plugin-dbus) |
 | `plugin-helm/` | [opencharly/plugin-helm](https://github.com/opencharly/plugin-helm) |
@@ -451,7 +451,7 @@ merge mints a CalVer tag at its squash commit. Upstream sync runs through
 
 ### Plugins: Agents, terminals and automation
 
-14 repos — agent runtimes, terminal channels, workflow engines and the review/pipeline front-ends.
+13 repos — agent runtimes, terminal channels, workflow engines and the review/pipeline front-ends.
 
 | path | repo |
 |---|---|
@@ -462,7 +462,6 @@ merge mints a CalVer tag at its squash commit. Upstream sync runs through
 | `plugin-dsh/` | [opencharly/plugin-dsh](https://github.com/opencharly/plugin-dsh) |
 | `plugin-feature/` | [opencharly/plugin-feature](https://github.com/opencharly/plugin-feature) |
 | `plugin-herdr/` | [opencharly/plugin-herdr](https://github.com/opencharly/plugin-herdr) |
-| `plugin-lobster/` | [opencharly/plugin-lobster](https://github.com/opencharly/plugin-lobster) |
 | `plugin-openclaw/` | [opencharly/plugin-openclaw](https://github.com/opencharly/plugin-openclaw) |
 | `plugin-pipeline/` | [opencharly/plugin-pipeline](https://github.com/opencharly/plugin-pipeline) |
 | `plugin-review/` | [opencharly/plugin-review](https://github.com/opencharly/plugin-review) |
@@ -481,28 +480,6 @@ merge mints a CalVer tag at its squash commit. Upstream sync runs through
 | `plugin-ollama/` | [opencharly/plugin-ollama](https://github.com/opencharly/plugin-ollama) |
 | `plugin-qdrant/` | [opencharly/plugin-qdrant](https://github.com/opencharly/plugin-qdrant) |
 | `plugin-strata/` | [opencharly/plugin-strata](https://github.com/opencharly/plugin-strata) |
-
-### Plugins: Examples and fixtures
-
-15 repos — the reference plugins the SDK and the check beds are proven against.
-
-| path | repo |
-|---|---|
-| `plugin-check/` | [opencharly/plugin-check](https://github.com/opencharly/plugin-check) |
-| `plugin-example/` | [opencharly/plugin-example](https://github.com/opencharly/plugin-example) |
-| `plugin-example-bootstrap/` | [opencharly/plugin-example-bootstrap](https://github.com/opencharly/plugin-example-bootstrap) |
-| `plugin-example-builder/` | [opencharly/plugin-example-builder](https://github.com/opencharly/plugin-example-builder) |
-| `plugin-example-command/` | [opencharly/plugin-example-command](https://github.com/opencharly/plugin-example-command) |
-| `plugin-example-deploy/` | [opencharly/plugin-example-deploy](https://github.com/opencharly/plugin-example-deploy) |
-| `plugin-example-dispatch/` | [opencharly/plugin-example-dispatch](https://github.com/opencharly/plugin-example-dispatch) |
-| `plugin-example-external/` | [opencharly/plugin-example-external](https://github.com/opencharly/plugin-example-external) |
-| `plugin-example-kind/` | [opencharly/plugin-example-kind](https://github.com/opencharly/plugin-example-kind) |
-| `plugin-example-lifecycle/` | [opencharly/plugin-example-lifecycle](https://github.com/opencharly/plugin-example-lifecycle) |
-| `plugin-example-require/` | [opencharly/plugin-example-require](https://github.com/opencharly/plugin-example-require) |
-| `plugin-example-step/` | [opencharly/plugin-example-step](https://github.com/opencharly/plugin-example-step) |
-| `plugin-example-stepkind/` | [opencharly/plugin-example-stepkind](https://github.com/opencharly/plugin-example-stepkind) |
-| `plugin-example-structkind/` | [opencharly/plugin-example-structkind](https://github.com/opencharly/plugin-example-structkind) |
-| `plugin-examplerunverb/` | [opencharly/plugin-examplerunverb](https://github.com/opencharly/plugin-examplerunverb) |
 
 ### Pods: Browsers and UI automation
 
