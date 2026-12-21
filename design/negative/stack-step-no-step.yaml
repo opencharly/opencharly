@@ -1,0 +1,4 @@
+# rule: D-DEP-10
+# def: #StackStep
+# expect: step
+author: web-server

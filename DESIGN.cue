@@ -1758,12 +1758,22 @@ _hostMethodWord: _roleMethod.host @owner(core)
 #CommitInput: {identity!: #Ref, revision!: #Digest, record!: [...#StateRecord]} @owner(core)
 #StateRecord:      {name!: #Name, value!: _store.state.value} @owner(core) // the value a `put` to the state store writes
 #AuditInput: {event!: #AuditEvent} @owner(audit)
-// D-PROTO-15: a command's steps, run by core on a node of the call's project. The request carries
-// the node and the authored steps only: the venue, the phase and every `#CheckInput` are core's to resolve.
-#StepInput:   {node!: #Ref, step!: [...#Step]} @owner(core)
+// D-DEP-10: one step of the stack a deployment realizes, as its resolved value carries it: the authored step
+// (a check carries its phase written out, D-VERB-7) and the identity of the node that authored it.
+#StackStep: {author?: #Ref, step!: #Step} @owner(core)
+// D-PROTO-15: the subject of a `step` request is a deployment of the call's project or an artifact core has
+// verified, never both and never neither.
+#StepSubjectAlt: {
+	deployment: {deployment!: #Ref}
+	artifact:   {artifact!: #ArtifactRef}
+} @owner(core)
+#StepSubject: or([for _, a in #StepSubjectAlt {a}]) // D-PROTO-15: exactly one subject
+// D-PROTO-15: a command's steps, run by core against one subject. The request carries the subject and the
+// steps only: the venue, the phase and every `#CheckInput` are core's to resolve.
+#StepInput:   {subject!: #StepSubject, step!: [...#StackStep]} @owner(core)
 #StepOutput:  {result!: [...#StepVerdict]} @owner(core)
-// `step` is the step's position in the request, counted from 1.
-#StepVerdict:  {step!: #Count, outcome!: or(_stepOutcomeWord), message?: #Text, observed?: #CheckOutput} @owner(core)
+// `step` is the step's position in the request, counted from 1; `author` is the step's `#StackStep.author`.
+#StepVerdict:  {step!: #Count, author?: #Ref, outcome!: or(_stepOutcomeWord), message?: #Text, observed?: #CheckOutput} @owner(core)
 // D-HW-12: the durable record core keeps in the state root (D-DEP-5), one per leased resource of a claim: who
 // claims the resource at which mode, which process owns the claim, how far it has progressed, and the running
 // holders it means to stop (listed before any is stopped).

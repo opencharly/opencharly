@@ -1,0 +1,6 @@
+# rule: D-PROTO-15
+# def: #StepVerdict
+# expect: out of bound
+step: 1
+author: Not A Ref
+outcome: passed

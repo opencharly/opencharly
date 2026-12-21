@@ -1,0 +1,4 @@
+# rule: D-PROTO-15
+# def: #StepInput
+# expect: subject
+step: []

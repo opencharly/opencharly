@@ -1,0 +1,5 @@
+# rule: D-DEP-10
+# def: #StackStep
+# expect: out of bound
+author: Not A Ref
+step: {check: the box answers, command: "true"}

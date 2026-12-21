@@ -1,0 +1,7 @@
+# rule: D-PROTO-15
+# def: #StepInput
+# expect: subject
+subject:
+  deployment: web-shell
+  artifact: {form: image, digest: sha256:0000000000000000000000000000000000000000000000000000000000000000}
+step: []

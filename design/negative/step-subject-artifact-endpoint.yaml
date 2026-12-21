@@ -1,0 +1,6 @@
+# rule: D-PROTO-15
+# def: #StepInput
+# expect: endpoint
+subject:
+  artifact: {form: image, digest: sha256:0000000000000000000000000000000000000000000000000000000000000000, endpoint: "unix:///x.sock"}
+step: []
