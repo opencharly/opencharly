@@ -19,7 +19,7 @@ defined in the product README's [vocabulary](charly/README.md#vocabulary).
 | distro image families | `distro-` | 5 | a distro's base and builder, its OS-exclusive layers, its VMs and beds |
 | package repositories | `charly-`, `pkg-` | 8 | the published native package repos, the packaging sources they are built from, and the plugin that generates them |
 | candy layers | `layer-` | 108 | ONE candy with its own files beside it — and for a family, its box, VM and beds |
-| plugins | `plugin-` | 115 | the provider candy: the words charly speaks — kinds, deploys, verbs, steps, builders, commands, engines |
+| plugins | `plugin-` | 116 | the provider candy: the words charly speaks — kinds, deploys, verbs, steps, builders, commands, engines |
 | pods | `pod-` | 45 | a candy with a `service:`, i.e. something that runs |
 | virtual machines | `vm-` | 2 | `kind: vm` definitions for a family that has no image repo |
 | standalone boxes | `box-` | 0 | ONE box (a candy with `from:`) and its beds, for a box that belongs to no distro or product family |
@@ -401,7 +401,7 @@ merge mints a CalVer tag at its squash commit. Upstream sync runs through
 
 ### Plugins: Host and service primitives
 
-20 repos — the small declarative units a deploy installs on a target: services, users, udev, crypto, ssh.
+21 repos — the small declarative units a deploy installs on a target: services, users, udev, crypto, ssh.
 
 | path | repo |
 |---|---|
@@ -416,6 +416,7 @@ merge mints a CalVer tag at its squash commit. Upstream sync runs through
 | `plugin-port/` | [opencharly/plugin-port](https://github.com/opencharly/plugin-port) |
 | `plugin-process/` | [opencharly/plugin-process](https://github.com/opencharly/plugin-process) |
 | `plugin-resource/` | [opencharly/plugin-resource](https://github.com/opencharly/plugin-resource) |
+| `plugin-secret-service/` | [opencharly/plugin-secret-service](https://github.com/opencharly/plugin-secret-service) |
 | `plugin-secrets/` | [opencharly/plugin-secrets](https://github.com/opencharly/plugin-secrets) |
 | `plugin-service/` | [opencharly/plugin-service](https://github.com/opencharly/plugin-service) |
 | `plugin-sidecar/` | [opencharly/plugin-sidecar](https://github.com/opencharly/plugin-sidecar) |
