@@ -45,11 +45,10 @@ sys.path.insert(0, sys.argv[2])
 from gitcmd import (git_invocations, hooks_path_override, is_force_refspec,
                     mentions_subcommand, refspec_dst)
 
-try:
-    event = json.loads(sys.argv[1])
-    cmd = event.get("tool_input", {}).get("command", "")
-except Exception:
-    sys.exit(0)
+event = json.loads(sys.argv[1])
+cmd = event["tool_input"]["command"]
+if not isinstance(cmd, str):
+    raise TypeError("the hook event's tool_input.command is not a string")
 
 
 def block(msg):

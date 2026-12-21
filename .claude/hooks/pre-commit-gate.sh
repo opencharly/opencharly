@@ -37,10 +37,9 @@ def block(message):
     sys.exit(2)
 
 
-try:
-    command = json.loads(sys.argv[1]).get("tool_input", {}).get("command", "")
-except Exception:
-    sys.exit(0)
+command = json.loads(sys.argv[1])["tool_input"]["command"]
+if not isinstance(command, str):
+    raise TypeError("the hook event's tool_input.command is not a string")
 
 try:
     invocations = git_invocations(command, "commit")

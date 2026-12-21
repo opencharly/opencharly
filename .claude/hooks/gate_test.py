@@ -799,6 +799,18 @@ for script, command in ((PUSH_GATE, "git push origin feat/x"), (COMMIT_GATE, "gi
     expect("fail closed: " + os.path.basename(script) + " blocks when its analyzer fails",
            result.returncode == 2 and "the gate's own analyzer failed" in result.stderr, True)
 
+# An event a gate cannot read holds the command: it mentions the subcommand, so it passes the fast
+# path, and is not the hook event shape.
+for script, command in ((PUSH_GATE, "git push"), (COMMIT_GATE, "git commit")):
+    for label, event in (("invalid JSON", command + " {bad json"), ("a list", json.dumps([command])),
+                         ("a string tool_input", json.dumps({"tool_input": command})),
+                         ("without tool_input", json.dumps({"command": command})),
+                         ("without a command", json.dumps({"tool_input": {"cmd": command}})),
+                         ("a null command", json.dumps({"tool_input": {"command": None, "d": command}}))):
+        result = subprocess.run([script], input=event, capture_output=True, text=True)
+        expect("fail closed: %s blocks a bad event: %s" % (os.path.basename(script), label),
+               result.returncode == 2 and "the gate's own analyzer failed" in result.stderr, True)
+
 print("\n%d case(s), %d failure(s)" % (ran, len(failures)))
 for failure in failures:
     print("  FAILED:", failure)
