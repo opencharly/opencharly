@@ -44,6 +44,9 @@ const root = rootIdx === -1 ? resolve(here, "..") : resolve(argv[rootIdx + 1]);
 // Every temp this gate creates, and every process it spawns, lives under one root removed on
 // every exit (scripts/lib/temp-root.mjs).
 useTempRoot("check-gh-tools");
+// Every case starts the CLI, and a start spends most of its CPU on compiling TypeScript. The children
+// share one compile cache, which is keyed by path and content, so a mutated file is compiled anew.
+process.env.NODE_COMPILE_CACHE ??= mkdtempSync(join(tmpdir(), "compile-cache-"));
 
 // --fail-fast: exit RED at the first failure. The self-test's mutation arms only have to prove
 // the gate goes RED, so they stop there instead of running the whole gate.
@@ -864,6 +867,10 @@ try {
       "test harness guard records its own SIGKILL, distinct from watcher TIMEOUT");
     expect(describeRun(held, 0).includes(`exit 128 (SIGKILL) after ${held.elapsedMs} ms, killed by the test harness guard, not a watcher TIMEOUT`),
       "a red case's evidence names the guard's own kill");
+    const cached = join(runtime, "cache-fixture.mjs");
+    writeFileSync(cached, 'import { getCompileCacheDir } from "node:module";\nprocess.stdout.write(getCompileCacheDir() ?? "none");\n');
+    const cacheDir = (await cli([], { entrypoint: cached })).out;
+    expect(cacheDir.startsWith(process.env.NODE_COMPILE_CACHE ?? "unset"), `a child of the suite uses the run's compile cache (${cacheDir})`);
     const long = join(runtime, "long-fixture.mjs");
     writeFileSync(long, 'process.stdout.write(`START${"x".repeat(5000)}END`);\n');
     const said = describeRun(await cli([], { entrypoint: long }), 3);
