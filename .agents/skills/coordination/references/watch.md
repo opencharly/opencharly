@@ -54,7 +54,8 @@ harness's monitor.
 | `VERDICT … BLOCK` | Read the whole `BLOCK` and the thread; RCA; dispose of every finding in one fix round and `ANSWER` it (`/charly-internals:git-workflow`, verdicts, "A fix round") |
 | `VERDICT … INCONCLUSIVE` | No code finding: read the gate's `RCA` notice and classify its cause (`/charly-internals:git-workflow`, verdicts) |
 | `VERDICT … UNJUDGED` | No verdict: the keeper's approval of the head is awaited, or a job failed before the model. Read the run (`/charly-internals:git-workflow`, verdicts) |
-| `MERGE … BEHIND` / `DIRTY` | Take the base in as ONE local act: merge, re-gate, re-key the description, push once |
+| `MERGE … BEHIND` | With a merge queue, nothing: the queue merges it. Without one, take the base in as ONE local act: merge, re-gate, re-key the description, push once |
+| `MERGE … DIRTY` | It conflicts: take the base in by the same local act, and resolve the conflict in it |
 | `MERGE … auto-merge DISARMED` | Read the pull request and its checks: something removed the arm |
 | `CHECKS` | Read the failing run in full; fix it, or RCA it if it is not your change's |
 | `ASK` | Answer it within Time — `ANSWER --to <asker>`, or the verb it calls for |

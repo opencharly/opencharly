@@ -295,9 +295,10 @@ and `/charly-internals:coordination` is how charly speaks it on GitHub). Charly'
 - Gate the exact commit you will push (C11). The first push opens a ready PR whose description is
   complete: HOP's template, charly's sections, and your trailer block at the tier the proof earned.
   Never push at `syntax check only` or `theoretical suggestion`.
-- After the first push, never amend or force-push. Each review round is one new commit plus one
-  `ANSWER To: pr-validator` that disposes of every finding. A `BEHIND` branch merges the base
-  locally once and is re-gated; never `gh pr update-branch`, never a rebase.
+- Never amend a pushed commit, and never force-push. Each review round is one new commit (none
+  when no finding needs one) plus one `ANSWER To: pr-validator` that disposes of every finding.
+  A merge queue merges a `BEHIND` branch by itself; without one, merge the base locally once and
+  re-gate it. Never `gh pr update-branch`, never a rebase.
 - **The latest verdict governs.** A `BLOCK` on a later head is answered on its own evidence; an
   earlier `PASS` never answers it.
 - No agent merges: never `gh pr merge` or `--admin`, never a bypass of protection, and never a

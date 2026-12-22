@@ -67,7 +67,8 @@ A change is done when it is proven, not when it compiles.
   block, with `Assisted-by:` derived from it.
 - A fresh validator that did none of the work judges it against the rulebook. A change to a
   guarded surface (the rulebook's C12 lists them) also needs a keeper sign-off.
-- Each review round is one new commit; nothing is force-pushed or rebased after the first push.
+- Each review round is one new commit, or none when no finding needs one; nothing is force-pushed or
+  rebased after the first push.
 - Nobody merges by hand. A passing verdict arms the merge, and the merge is tagged.
 
 The rulebook's *What the validator checks* lists every check a pull request must pass — read it
