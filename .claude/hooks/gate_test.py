@@ -221,8 +221,33 @@ if shutil.which("golangci-lint") is not None:
     )
     expect("commit: lint-clean Go with redirected HOME allowed",
            "BLOCK" if result.returncode == 2 else "ALLOW", "ALLOW")
-    expect("commit: lint cache dir created under the redirected HOME",
-           os.path.isdir(os.path.join(cache_home, ".cache", "charly-gate-lint")), True)
+    kept = os.path.join(cache_home, ".cache", "charly-gate-lint")
+    expect("commit: the lint keeps its compile cache under the redirected HOME, and nothing else",
+           sorted(os.listdir(kept)) if os.path.isdir(kept) else [], ["go-build", "golangci-lint"])
+
+    # A lint that does not finish, or cannot start, holds the commit. The copy's own limits on the
+    # lint are cut to 1 s and the linter takes 3 s, so a limit that lets the commit through shows.
+    slow = tempfile.mkdtemp(prefix="slow-lint-")
+    with open(COMMIT_GATE) as stream:
+        source = stream.read()
+    with open(os.path.join(slow, "pre-commit-gate.sh"), "w") as stream:
+        stream.write(source.replace("timeout=180", "timeout=1"))
+    os.chmod(os.path.join(slow, "pre-commit-gate.sh"), 0o755)
+    shutil.copy(os.path.join(HERE, "gitcmd.py"), slow)
+    linter = os.path.join(slow, "golangci-lint")
+    # The stub is the only linter on PATH: a program that cannot start makes the lookup go on.
+    os.symlink(shutil.which("go"), os.path.join(slow, "go"))
+    env["PATH"] = os.pathsep.join([slow] + [d for d in env["PATH"].split(os.pathsep)
+                                            if not os.path.exists(os.path.join(d, "golangci-lint"))])
+    for label, text in (("takes long", "#!/bin/sh\nsleep 3\necho 'a finding'\nexit 1\n"),
+                        ("cannot start", "#!/no/such/interpreter\n")):
+        with open(linter, "w") as stream:
+            stream.write(text)
+        os.chmod(linter, 0o755)
+        expect("commit: a lint that %s holds the commit" % label,
+               gate(os.path.join(slow, "pre-commit-gate.sh"), f"git -C {cached} commit -m x", env=env),
+               "BLOCK")
+    shutil.rmtree(slow, ignore_errors=True)
     shutil.rmtree(cached, ignore_errors=True)
     shutil.rmtree(cache_home, ignore_errors=True)
 
