@@ -16,7 +16,7 @@ doubt, or the work needs a feature the code lacks or DESIGN lacks.
 
 1. **DESIGN on `main` first, code second** (AGENTS.md C3): every change is checked against `DESIGN.md`
    on `main`; a DESIGN change merges before any code that needs it is written or planned on it; all
-   new code and every construct a change edits take the latest DESIGN's form — never debt.
+   new code and every line a change edits take the latest DESIGN's form — never debt.
 2. **A change never moves code, config or documentation further from DESIGN.**
 3. **Changing DESIGN is the last option** (D-LAW-13). A pull request carries either a design change or code,
    never both: an amendment (step 10) lands first, as its own keeper-signed cutover.
@@ -62,13 +62,13 @@ doubt, or the work needs a feature the code lacks or DESIGN lacks.
    | Planned change | Governing requirement | Disposition |
    |---|---|---|
    | <what will exist, in the design's vocabulary> | <D-id> | conforms — "<the quoted sentence it satisfies>" |
-   | <an untouched sibling that still diverges> | <D-id> | debt filed <owner>/<repo>#<n> — <why the gap is separable> |
+   | <lines the diff leaves alone that still diverge> | <D-id> | debt filed <owner>/<repo>#<n> — <why the gap is separable> |
    ```
 
    Dispositions: `conforms — <sentence>` or `debt filed <owner>/<repo>#<n> — <why>` (C3), and a
-   row for a surface the diff edits is `conforms` only — `debt filed` is for an untouched sibling; no
-   governed surface: `No DESIGN-governed surface — <reason>`; a design cutover (step 10): `Design
-   change — <reason>`. The shape is `HOP.cue`'s `#PlanConformance`, which `pr-check` vets.
+   row for a line the diff adds or rewrites is `conforms` only — `debt filed` is for lines it leaves
+   alone, in the same file too; no governed surface: `No DESIGN-governed surface — <reason>`; a design
+   cutover (step 10): `Design change — <reason>`. The shape is `HOP.cue`'s `#PlanConformance`, which `pr-check` vets.
 4. **A row with no governing requirement stops the pass.** Either the change is a row of a
    mechanism the design already has — find it and cite it — or it is redesigned. If neither
    works, DESIGN lacks the functionality: procedure step 10.
@@ -137,7 +137,7 @@ doubt, or the work needs a feature the code lacks or DESIGN lacks.
 | The plan only works if DESIGN changes | Not every way with today's DESIGN was tried, or DESIGN lacks the functionality | Try them first; if each is refuted, step 10: the generic amendment (`type:decision`, `basis:request`), its own signed cutover, landed first; never a one-off, never inside the implementation PR |
 | Code is planned, claimed or written on a DESIGN change still in review | The open amendment was read as if it were `main` | Stop: plan on `DESIGN.md` on `main`, and start the code only after the amendment merges |
 | The body linter refuses the map | A disposition outside the two, a debt row with no issue, or a missing winning candidate | Fix the map; file the debt and list it under `## Filed issues` |
-| A toolchain upgrade, a rename or another mechanical edit forces a change to a construct that diverges from DESIGN | The edit is a touch, and the construct's DESIGN form is not implemented yet | Procedure step 8 first: implement the construct to DESIGN, producer-first, merged; the change that needed the edit waits for it — or, when DESIGN's form needs the new toolchain, both land in one leg (AGENTS.md *The change chain*). Never re-spell the old form, never file it as debt |
+| A toolchain upgrade, a rename or another mechanical edit rewrites a line of a construct that diverges from DESIGN | The rewritten line takes DESIGN's form, and that form is not implemented yet | Procedure step 8 first: implement the construct to DESIGN, producer-first, merged; the change that needed the edit waits for it — or, when DESIGN's form needs the new toolchain, both land in one leg (AGENTS.md *The change chain*). Never re-spell the old form, never file it as debt |
 | A reviewer finds code that contradicts a D-id you did not touch | Design debt | File it `basis:debt` — a filed deferral, not a live contradiction (`/charly-internals:issues`) |
 | A per-image or per-context value is selected from a scan-time aggregate | A boolean or map was computed once without the context the decision is made for | Resolve the value for that context (`os_override`); test a matching and a non-matching context, because a nil context resolves the base and hides the wiring |
 | A map row quotes a requirement whose condition lives outside the changed code (for example a plugin candy's `need:`/`use:` declaration beside the handler that calls the api) | The pass read the quoted sentence, not the requirement's own condition against the whole diff | Judge every quoted requirement's condition against the complete diff and the files it names (the manifest as well as the handler) before the push |

@@ -132,7 +132,7 @@ a defect in its `triggers:`.
 | Go source work (adding/modifying `charly` commands) | `/charly-internals:go` |
 | Go code quality / `golangci-lint` / `dupl` / duplication or dead-code check | `/charly-internals:go-quality`, `/charly-internals:engineering-rules` |
 | Hard cutover / rename sweeps | `/charly-internals:cutover-policy` |
-| `charly check *` / a check bed / `disposable: true` beds / ADE (`description:` + `plan:`) / the C11 gate by change class | `/charly-check:check` |
+| `charly check *` / a check bed / `disposable: true` beds / ADE (a candy's `description:` and its checks) / the C11 gate by change class | `/charly-check:check` |
 | Running a check bed — launching it, owning a long run, several beds at once, a failure only under load | `/charly-internals:bed-runs` |
 | `disposable: true` / preemptible / `requires_exclusive:` / autonomous destroy+rebuild | `/charly-internals:disposable`, `/charly-core:deploy` |
 | Making, pasting or citing a claim: a count, an absence, a gate output, a commit id, a comparison | `/charly-internals:evidence` |
@@ -349,8 +349,8 @@ Each mandate applies the rules to one area. Its skill carries the rest.
   there: find the cause and fix it at its owner, and the pin advances with the fix. **Done when:**
   `charly task toolchain` passes and `scripts/toolchain-baseline.tsv` only shrank.
   *Detail:* `/charly-internals:umbrella`.
-- **Agent Driven Evaluation (ADE)** (C8). A candy carries its `description:` and its `plan:`
-  (D-VAL-1). *Detail:* `/charly-check:check`.
+- **Agent Driven Evaluation (ADE)** (C8). A candy carries its `description:`. Its
+  checks are optional (D-VAL-1), and each one it has can fail. *Detail:* `/charly-check:check`.
 - **Candyboxing** (C5, C11). Secure the candybox boundary, not its toolset: minds work with the
   same full `charly` CLI inside rootless containers, isolated VMs, encrypted volumes and disposable
   targets, built from one declarative recipe. A wrong disposable candybox is rebuilt from the
@@ -376,7 +376,7 @@ Each mandate applies the rules to one area. Its skill carries the rest.
   driver table whose own word has its repository, `plugin-containerd` for `containerd` (D-DRV-1).
   Bare names are for the core and contract repositories (`charly`, `sdk`, `spec`,
   `marketplace`, `docs`) and appliances only; every other repository takes its class prefix
-  (`distro-`, `charly-`/`pkg-`, `layer-`, `plugin-`, `pod-`, `vm-`, `box-`, `cloud-`, and `assets-`
+  (`distro-`, `charly-`/`pkg-`, `layer-`, `plugin-`, `pod-`, `vm-`, `box-`, `cloud-`, and `asset-`
   for data), and a product family is a `layer-<family>` repository. [`ORG.md`](ORG.md) places each
   repository in its class. A repository adds no
   pull-request CI of its own: shared workflows live once in `opencharly/.github`, and a

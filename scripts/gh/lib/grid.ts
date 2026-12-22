@@ -85,7 +85,7 @@ const PREFIX_CLASS: ReadonlyArray<readonly [string, string]> = [
   ["vm-", "vm"],
   ["box-", "box"],
   ["cloud-", "cloud"],
-  ["assets-", "data"],
+  ["asset-", "data"],
 ];
 
 /**
