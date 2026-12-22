@@ -768,7 +768,7 @@ it calls the driver's `transition`, and for a replaced binding once that realiza
 | D-CAP-5 | A plugin calls another plugin's api only when its candy lists that api under `need:` or `use:` (D-API-2). | core |
 | D-CAP-6 | The needs and uses of a deployment are the union of those of the deployment, its box and all their candies, and the host needs its inner nodes derive (D-NEST-7). Where one of them needs what another uses, the deployment needs it. | core |
 | D-CAP-7 | A capability says what a node is given, never where it runs: no capability type names a kind of deployment or a nesting of one. A deployment inside another is expressed by tree position alone (D-NEST-1), and the host capabilities it requires of its parent are derived from it (D-NEST-7). | core |
-| D-CAP-8 | An endpoint's address is its port, transport, protocol, host and path together. Several endpoints may share a port and transport, told apart by their `path` or `host` — a server that answers `/hello` and `/api` on one port provides two endpoints — and two endpoints of one stack never share a whole address (D-VAL-15). A check reaches a provided endpoint by its name (D-VERB-8), never by restating its address. | endpoint |
+| D-CAP-8 | An endpoint's address is its port, transport, protocol, host and path together. Several endpoints may share a port and transport, told apart by their `path` or `host` — a server that answers `/hello` and `/api` on one port provides two endpoints — and two endpoints of one stack never share a whole address (D-VAL-15). A check reaches a provided endpoint by its name (D-VERB-8, D-VERB-10), never by restating its address. | endpoint |
 | D-CAP-9 | A driver applies every binding of its realization input whose type its row lists under `bind`, and no driver applies the other types, which core records (D-CAP-4); a use of a type its row omits goes without (D-CAP-1), and D-VAL-32 states what core refuses. A `network` binding is shared between two deployments only when the rows of both drivers list the other's subsystem under `network_share` and apply `network`, and a row with no `network_share` shares with none; the node that provides it is realized before the nodes that use it and removed after them, and the driver of the node that provides the network creates it when that node is realized and removes it when that node is `absent`, and the driver of a node that needs or uses it attaches it. | core |
 | D-CAP-10 | A plugin candy lists under `need:` or `use:` the secrets its own calls read, such as the token of the service it speaks to. The host serves them by `get secret` to every call that plugin serves, from the selected secret driver, or from the host file a `use:` entry names with `src` (D-SEC-1); a call that needs a secret neither holds fails naming it. | core |
 
@@ -1974,6 +1974,9 @@ web-server:
           retry: {until: 30s}
         - check: the server answers at the page endpoint
           http: {endpoint: page, body: {contains: hello}}
+        - check: the host reaches the published page
+          on: {host: {}}
+          port: {endpoint: page}
         - check: the server accepts a POST with a body and does not follow redirects
           http: {url: "http://127.0.0.1:8080/", request_method: post, request_body: "ping", follow_redirect: false, body: {contains: pong}}
         - check: the TLS endpoint answers with the local CA and a self-signed certificate
@@ -1983,11 +1986,13 @@ web-server:
           command: curl -fsS http://127.0.0.1:8080/
 ```
 
-The `file` and `command` checks observe the artifact; `port` and `http` can only observe a
-deployment, so `http` writes no phase; the `port` check is the readiness condition, so it says
-`ready`; the last `command` check needs the running server, so it says `deployment`. The two
-endpoints share port 8080 and are told apart by their paths (D-CAP-8), and the first `http` check
-names the `page` endpoint instead of restating its address (D-VERB-8).
+The `file` check and the first `command` check write no phase and observe the artifact. The first `port`
+check is the readiness condition, so it says `ready`. An `http` check and a `port` check of an endpoint
+never observe an artifact, so without a phase they observe the deployment. The second `port` check runs
+on the host, so it connects to the port the endpoint is published at (D-VERB-10), which a check instance
+leases by itself (D-CHK-2). The last `command` check asks the deployed server, so it says `deployment`. The two endpoints share port 8080 and are told
+apart by their paths (D-CAP-8), and the first `http` check names the `page` endpoint instead of
+restating its address (D-VERB-8).
 
 The verb is called for one check with `#CheckInput`: its `config`, the one key that says which verb
 and with which input (`{"command": "echo hi"}`), the deployment's resolved `venue`, and the context
@@ -2249,7 +2254,7 @@ pub-web-scratch:
 | D-PUB-1 | A `publish` entry names a provided endpoint and carries a `#Publication`: an optional `port` (a number or `auto`) and an `address`, `127.0.0.1` by default. D-VAL-13 applies to the entries after the defaults chain is applied. | core |
 | D-PUB-2 | A published host port is leased (D-HW-8) at the address it binds: a second holder of one address and port is refused, naming both deployments. | core |
 | D-PUB-3 | An entry without a port takes one derived from the deployment's identity (D-NEST-4) within `port_range`, stable across realizations and recorded in state; `auto` leases any free port of `port_range` at each realization and never one another deployment's pinned or derived port names. `port_range` is `40000`–`49999` unless the local document sets one (the schema's default, D-DEF-3). | core |
-| D-PUB-4 | A check, a document or a test reaches an endpoint by its name (D-VERB-8), never by a host port; `charly status` shows each deployment's resolved `endpoint → address:port` from state. | endpoint |
+| D-PUB-4 | A check, a document or a test reaches an endpoint by its name (D-VERB-8, D-VERB-10), never by a host port; `charly status` shows each deployment's resolved `endpoint → address:port` from state. | endpoint |
 
 ### 17.2 Nesting: where a node is written is what it means
 
@@ -3398,9 +3403,10 @@ sshd-account:
 | D-VERB-4 | A verb with several operations takes one operation key (`kube: {resource: …}`), never a `method:` string; operation inputs use plain field names, and a wait is the `retry` modifier, never an operation. | core |
 | D-VERB-5 | A step has exactly one intent, and the step table (`#StepAlt`) has one alternative per intent. A `run` step carries its `guard` and exactly one of its `command` or its `render` block, and no verb (D-VERB-1, D-IR-2); a `check` step carries exactly one verb (`#Verb`); `harness_run` and `harness_check` carry none, and a `harness_check` names the venue accesses it may read as `evidence`. | spec |
 | D-VERB-6 | A verb is a fact verb or a protocol verb (`#FactVerbAlt`, `#ProtocolVerbAlt`), never both. An application's own checks are `http` with JSON-path matchers, `command`, or a namespaced verb of its non-first-party plugin (D-PLUG-7); a plugin's internal operation is an `api` method (D-ROLE-3), never a verb. | core |
-| D-VERB-7 | Only a check has a phase (§16.5). Each verb declares the phases it can observe: every fact verb observes an artifact and a deployment, because the artifact's instance starts the init and services it declares; only a protocol verb observes a deployment alone. A check's phase is `artifact` when its verb can observe one and `deployment` otherwise, unless the check writes `ready` or `deployment`; a `harness_check` observes a deployment. A phase the verb cannot observe is a load error. | core |
+| D-VERB-7 | Only a check has a phase (§16.5). Each verb declares the phases it can observe, and the form of its input may narrow them. A fact verb observes `artifact`, `ready` and `deployment`, because the artifact's instance starts the init and services it declares. A protocol verb observes `ready` and `deployment` only, and so does a `port` check of an endpoint (D-VERB-10). A check that writes no phase has `artifact` when it can observe one and `deployment` otherwise; a check of a deployment's own `step:` never has `artifact` (D-DEP-8), and a `harness_check` observes a deployment. A phase the check cannot observe is a load error. | core |
 | D-VERB-8 | An `http` check names either a `url` or an `endpoint` its stack provides. The endpoint form takes the scheme from the endpoint's `protocol`, and the host, port and path from its address, resolved where the check runs and reached as D-VERB-9 says — the published host port when the check runs on the host, which for a check instance is the port its `auto` publication leased (D-CHK-2) — so the address is written once, where the endpoint is provided (D-CAP-8). | http |
 | D-VERB-9 | A verb's `check` receives `#CheckInput`. Its `config` holds exactly one key: the verb's word without its namespace (D-PLUG-7). The key's value is what the check writes for the verb, with the defaults of its schema filled in, and the verb's definition describes this value alone (D-SCH-10). So `command: echo hi` is sent as `{"command": "echo hi"}`, `port: {port: 8080}` as `{"port": {"port": 8080, "present": true}}`, and `strata.status: {}` as `{"status": {}}`. No step modifier is in `config`: `phase` and `run_as` stand beside it, and core applies the others itself (D-ROLE-5). A plugin answers `invalid` to a key that is not the word of the verb called (D-PROTO-6). Beside `config` and the resolved `venue`, `#CheckInput` carries the context core resolves for the run: the check's `phase` (D-VERB-7); the observed OS words `os`, most specific first — the `os` node's name and the families it `inherit`s — which `package_map` resolves against; the host-side TCP dial ceiling `dial_timeout` (declared default `3s`); and `endpoint`, the stack's provided endpoints each resolved where the check runs (`#ResolvedEndpoint`, D-VERB-8, D-CAP-8); its port is one of the venue the check runs in, and a verb reaches every port of that venue by `forward` (D-VENUE-5). | core |
+| D-VERB-10 | A `port` check names exactly one of a `port` and an `endpoint` its stack provides, and `present`, true by default, says whether the check expects a program there. With `port` it observes whether a program listens on that TCP port where the check runs, on any address, loopback alone included. With `endpoint` it opens one TCP connection to the endpoint and watches it for at most `dial_timeout`: a program is there when the connection carries a byte from it or is still open when the time ends, and none is there when the connection is refused, does not come about in that time, or closes without a byte. The last is how a forwarder answers when no program is behind it, so a program that closes every connection at once is not found this way. The endpoint is resolved and reached as D-VERB-8 says; a check on the host therefore uses its published port. The check is an error, whatever `present` says, when the stack does not provide the endpoint, when the endpoint's `transport` is not `tcp`, or when only a published port would reach it and it is not published. The `endpoint` form observes `ready` and `deployment` only, as an `http` check does (D-VERB-7). | port |
 
 ## 24. Repositories
 
