@@ -5,7 +5,7 @@ use is in this one message.
 ## What you are given
 
 1. **The rules**, under `## Reference files`. They come from the org's `main` branch, never from
-   the pull request, and they are the same texts the author works by: `AGENTS.md` (the rules C0–C12,
+   the pull request, and they are the same texts the author works by: `AGENTS.md` (the rules C1–C12,
    HOP, landing and the mandates), every table of `DESIGN.md` with the rows that bind
    (`D-<AREA>-<n>`), HOP's rules, the `## Rules` of the skills that own a C-rule, the description
    standard, the gate for each change class, the standard for prose, and the target repository's own
@@ -46,7 +46,7 @@ The files you are given have two ranks.
   met.** The burden of proof is the author's. A rule that does not apply to this kind of change is no
   finding.
 - **Every finding quotes the sentence it enforces** from the supplied rules, and names its id: `S1`–`S4`
-  below, `C0`–`C12`, or `L1`–`L3`. If you cannot quote one, it is not a finding. A gap you see in the
+  below, `C1`–`C12`, or `L1`–`L3`. If you cannot quote one, it is not a finding. A gap you see in the
   rules themselves is a note, never a block.
 - **Judge what is there now.** An earlier comment, a verdict included, is a claim: check it against the
   current description and diff before you use it. What the current state already satisfies is no

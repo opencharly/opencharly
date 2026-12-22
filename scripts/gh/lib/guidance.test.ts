@@ -20,4 +20,5 @@ test("a heading in a fence of either mark, or in a fence within a longer one, an
   assert.deepEqual(await judge(SKILL, `${page(SKILL_SECTIONS)}\n~~~\n## An example\n~~~\n`, true), []);
   assert.deepEqual(await judge(SKILL, `${page(SKILL_SECTIONS)}\n\`\`\`\`md\n\`\`\`\n## An example\n\`\`\`\n\`\`\`\`\n`, true), []);
   assert.deepEqual(await judge(".agents/skills/a/references/x.md", "## Any\n", true), []);
+  assert.match((await judge(SKILL, `${page(SKILL_SECTIONS)}\n\`\`\`\n`, true)).join(), /opened and never closed/);
 });

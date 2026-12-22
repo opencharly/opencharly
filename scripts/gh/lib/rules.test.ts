@@ -99,6 +99,11 @@ test("every table is kept under its heading, and a section with a cited row is k
   assert.throws(() => tablesOf("# T\nprose\n", new Set()), /no table/);
 });
 
+test("a fence that never closes is refused: it would hide every row and rule after it", () => {
+  assert.throws(() => tablesOf("## A\n| D-A-1 | x |\n```\n## B\n| D-B-1 | y |\n", new Set()), /opened and never closed/);
+  assert.throws(() => sectionsOf("## Rules\nx\n~~~\n", ["Rules"], []), /opened and never closed/);
+});
+
 test("a design change is given the whole design; an empty file is refused by its path", () => {
   const row: ContextRow = { file: "DESIGN.md", path: "DESIGN.md", take: ["tables"], leaveOut: [] };
   assert.equal(takeRow(row, DESIGN, new Set(), true), DESIGN);
@@ -108,8 +113,10 @@ test("a design change is given the whole design; an empty file is refused by its
   assert.throws(() => takeRow({ ...row, take: ["Renamed"] }, DESIGN, new Set(), false), /^Error: DESIGN\.md: no heading/);
 });
 
+const noTable = async (): Promise<string> => assert.fail("main's table is read only when the tree has none");
+
 test("the tree gives the validator everything the table names, every DESIGN row among it, within the budget", async () => {
-  assert.deepEqual(await rulesProblems([RULES_TABLE], async (p) => read(p), async () => true), []);
+  assert.deepEqual(await rulesProblems([RULES_TABLE], async (p) => read(p), async () => true, noTable), []);
   const design = table().find((r) => r.file === "DESIGN.md")!;
   const ids = (t: string) => t.split("\n").map(designRowId).filter((id) => id !== null);
   assert.ok(ids(read(design.path)).length > 200);
@@ -124,7 +131,7 @@ test("a change that would leave the validator without a rule is a finding, and n
   };
   const judge = (changed: string[], over: Record<string, string | null> = {}) => {
     const now: Record<string, string | null> = { ...tree, ...over };
-    return rulesProblems(changed, async (p) => now[p]!, async (p) => (now[p] ?? null) !== null);
+    return rulesProblems(changed, async (p) => now[p]!, async (p) => (now[p] ?? null) !== null, now[RULES_TABLE] === null ? async () => tree[RULES_TABLE] : noTable);
   };
   assert.deepEqual(await judge(["A.md", RULES_TABLE, RULES_PROMPT]), []);
   assert.deepEqual(await judge(["A.md"], { "A.md": "## Renamed\nhold\n" }), ["the validator is given its rules from this tree: A.md: no heading or bullet begins with: Rules"]);
@@ -134,7 +141,12 @@ test("a change that would leave the validator without a rule is a finding, and n
   assert.deepEqual(await judge([RULES_PROMPT], { [RULES_PROMPT]: "\n" }), [`the validator is given its rules from this tree: ${RULES_PROMPT} is empty`]);
   assert.match((await judge([RULES_TABLE], { [RULES_TABLE]: "x\n" })).join(), /^context\.tsv: the header/);
   assert.match((await judge([RULES_TABLE], { [RULES_TABLE]: null })).join(), /context\.tsv is deleted or moved/);
-  assert.deepEqual(await judge(["A.md"], { [RULES_TABLE]: null }), [], "a branch from before the table");
+  // A branch cut before the table existed has neither file; what it changes is held to main's table.
+  const older = { [RULES_TABLE]: null, [RULES_PROMPT]: null };
+  assert.deepEqual(await judge(["A.md"], older), []);
+  assert.match((await judge(["A.md"], { ...older, "A.md": "## Renamed\nhold\n" })).join(), /no heading or bullet begins with: Rules/);
+  assert.match((await judge(["A.md"], { ...older, "A.md": null })).join(), /^A\.md is missing/);
+  assert.deepEqual(await judge(["B.md"], { ...older, "A.md": "## Renamed\nhold\n" }), []);
   assert.match((await judge(["A.md"], { "A.md": "## Rules\n" + "x".repeat(RULES_BUDGET) })).join(), /^the rules the validator is given take \d+ bytes, over the 276480/);
 });
 

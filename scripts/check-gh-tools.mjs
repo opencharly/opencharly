@@ -24,7 +24,7 @@
 //          session; `worklist` places a work order on its HOP path and narrows it by
 //          capability; `profile --from-doctor` maps the doctor's facts; the session controls.
 //
-// Usage: node scripts/check-gh-tools.mjs [--root <dir>] [--self-test] [--fail-fast]
+// Usage: node scripts/check-gh-tools.mjs [--root <dir>] [--self-test] [--fail-fast] [--watcher-last]
 // exit 0 clean · 1 finding
 
 import { contextRows } from "./gh/lib/rules.ts";
@@ -281,6 +281,8 @@ if (argv.includes("--self-test")) {
     ["rules writes into a directory that holds files", CLI, (s) => s.replace("if (existsSync(flags.out) && readdirSync(flags.out).length) throw", "if (false) throw")],
     ["the repository is named as the caller typed it", CLI, (s) => s.replace("const repo = pull.base.repo.full_name;", "const repo = `${it.owner}/${it.repo}`;")],
     ["anyone's ANSWER is an approval", P, (s) => s.replace("p.msg.from === KEEPER && p.msg.head === head);", "p.msg.head === head);")],
+    ["an unclosed fence hides the rules after it", "scripts/gh/lib/markdown.ts", (s) => s.replace("if (fence) throw", "if (false) throw")],
+    ["a branch from before the table is not judged", R, (s) => s.replace("own ? await read(RULES_TABLE) : await mainTable()", 'own ? await read(RULES_TABLE) : "file\\tpath\\ttake\\tleave out\\nx\\tx\\twhole\\t-\\n"')],
     ["the rules may grow without limit", R, (s) => s.replace("RULES_BUDGET = 270 * 1024", "RULES_BUDGET = 1024")],
     ["pr-check never asks a '!' subject for its breaking-change line", P, (s) => s.replace("if (breakingSubject(f.title)) {", "if (false) {")],
     // the facts decided before the push and before the model (opencharly/opencharly#2135)
@@ -339,8 +341,9 @@ if (argv.includes("--self-test")) {
     ["capability matching ignores a requirement", "scripts/gh/lib/requires.ts", (s) => s.replace("const missing = required.filter((r) => r !== REQUIRES_NONE && !have.has(r));", "const missing = [];")],
   ];
   // Every arm runs the WHOLE gate against its OWN staged copy: each gate run owns its local
-  // GitHub (port 0) and its lock directory, so the runs share nothing. The unmutated CONTROL
-  // runs FIRST and ALONE, then the mutation arms run in parallel lanes, each with --fail-fast.
+  // GitHub (port 0) and its lock directory, so the runs share nothing. The unmutated copy
+  // runs first, once in each order of the sections, then the mutation arms run in parallel lanes, each
+  // with --fail-fast.
   const tmp = mkdtempSync(join(tmpdir(), "check-gh-tools-st-"));
   const stageCopy = (name, file, text) => {
     const dir = join(tmp, String(name).replace(/[^a-z0-9]+/gi, "-"));
@@ -350,9 +353,10 @@ if (argv.includes("--self-test")) {
     }
     return dir;
   };
-  const runGate = (dir) =>
-    settle(spawn(process.execPath, [fileURLToPath(import.meta.url), "--root", dir, "--fail-fast"], { stdio: ["ignore", "ignore", "pipe"] }), dir);
-  const control = await runGate(stageCopy("unmutated", null, null));
+  const runGate = (dir, ...order) =>
+    settle(spawn(process.execPath, [fileURLToPath(import.meta.url), "--root", dir, "--fail-fast", ...order], { stdio: ["ignore", "ignore", "pipe"] }), dir);
+  const unmutated = stageCopy("unmutated", null, null);
+  const controls = await Promise.all([runGate(unmutated), runGate(unmutated, "--watcher-last")]);
   // The arms run in lanes, never all at once: each arm is a whole gate run (its local GitHub, its CLI
   // children, the unit suites) that peaks near 340 MiB, so starting every arm together holds every
   // arm's memory at the same moment and the peak grows with the number of arms. The lanes are the
@@ -364,17 +368,20 @@ if (argv.includes("--self-test")) {
     for (let i = next++; i < mutations.length; i = next++) {
       const [name, file, mutate] = mutations[i];
       const mutated = mutate(original.get(file));
-      results[i] = mutated === original.get(file) ? { name, applied: false } : { ...(await runGate(stageCopy(name, file, mutated))), name };
+      results[i] = mutated === original.get(file) ? { name, applied: false } : { ...(await runGate(stageCopy(name, file, mutated), ...(file === W ? [] : ["--watcher-last"]))), name };
     }
   };
   const MAX_LANES = 16;
   await Promise.all(Array.from({ length: Math.min(availableParallelism(), MAX_LANES, mutations.length) }, lane));
   rmSync(tmp, { recursive: true, force: true });
   let stFails = 0;
-  if (control.code === 0) console.log("  PASS  the unmutated staged copy is GREEN");
-  else {
-    stFails += 1;
-    console.error(`  FAIL  the unmutated staged copy is not green\n${tail(control.err)}`);
+  for (const [i, control] of controls.entries()) {
+    const order = i ? "the watcher's section last" : "the watcher's section first";
+    if (control.code === 0) console.log(`  PASS  the unmutated staged copy is GREEN, ${order}`);
+    else {
+      stFails += 1;
+      console.error(`  FAIL  the unmutated staged copy is not green, ${order}\n${tail(control.err)}`);
+    }
   }
   // A red case of a real gate run says what its child did: this arm makes a rate-limited watch exit 0.
   const evident = results.find((r) => r.name === "a rate limit is not exit 7");
@@ -639,6 +646,8 @@ const designDoc = [
   "| D-DEMO-1 | Comments describe present code; history is the default branch's `git log`. |",
   "| D-DEMO-2 | Live boundaries are tested against the real service or skipped visibly. |",
 ].join("\n");
+/** `main`'s table of the validator's rules, as the local GitHub serves it to a branch that has none. */
+const rulesTable = "file\tpath\ttake\tleave out\nDESIGN.md\tDESIGN.md\ttables\t-\n";
 const contentsReads = [];
 /** The open pull requests the local GitHub serves for any `pulls?state=open&head=` read. */
 let openPulls = [];
@@ -791,6 +800,9 @@ const server = createServer((req, res) => {
     if (req.method === "GET" && /^\/repos\/opencharly\/opencharly\/contents\/DESIGN\.md\?ref=main$/.test(req.url)) {
       return json({ content: Buffer.from(designDoc).toString("base64"), encoding: "base64" });
     }
+    if (req.method === "GET" && req.url === "/repos/opencharly/opencharly/contents/scripts/gh/validator/context.tsv?ref=main") {
+      return json({ content: Buffer.from(rulesTable).toString("base64"), encoding: "base64" });
+    }
     const asked = req.method === "GET" && req.url.match(/^\/repos\/([^/]+\/[^/]+)\/contents\/(.+)$/);
     if (asked && servedFiles[`${asked[1]}/${asked[2]}`] !== undefined) {
       return json({ encoding: "base64", content: Buffer.from(servedFiles[`${asked[1]}/${asked[2]}`]).toString("base64") });
@@ -880,7 +892,10 @@ const inconclusiveComment = (head) => ({ ...gate, body: msg("RCA", "pr-validator
 const watch = (...items) => ["watch", "--interval", "1", ...items];
 
 // ── B. the CLI, end to end ─────────────────────────────────────────────────────────
-try {
+// Two sections that share the local GitHub and nothing else, so either runs first. Most of `watcher` is
+// time a watcher really waits: a self-test arm whose break is elsewhere starts with `others`
+// (--watcher-last), and is red before it would reach a wait.
+async function watcher() {
   const failed = { id: 11, status: "COMPLETED", conclusion: "FAILURE" };
 
   scenario = () => ({ run: failed, comments: [blockComment(H1)] });
@@ -1053,6 +1068,10 @@ try {
   r = await cli(["status", "acme/widget#1"]);
   expect(r.code === 0 && /^STATUS   acme\/widget#1  state=open  verdict=BLOCK  merge=clean  auto-merge=off  check=completed\/failure/.test(r.out), "status reads the verdict AND the merge state on the head");
 
+}
+
+async function others() {
+  let r;
   // ── B2. header, build: the footer and the trailer block, and the commit-msg hook ─────
   const idArgs = ["--agent", "slug-x", "--harness", "OpenCode", "--session", "ses_x", "--model", "M", "--confidence", "documentation reviewed"];
   const prBody = join(runtime, "pr-body.md");
@@ -1503,7 +1522,10 @@ try {
       pj.code === 1 && JSON.stringify(o?.findings) === JSON.stringify([{ id: "C3", what: "D-WORKTREE-7 has no row in DESIGN.md" }]),
       `pr-check judges a design change against main's DESIGN.md, never its own (exit ${pj.code}: ${pj.out.trim()} ${pj.err.trim()})`,
     );
-    servedFiles = { [`opencharly/opencharly/DESIGN.md?ref=${"7".repeat(40)}`]: "| D-WORKTREE-7 | Only the worktree's own commit holds this row. |\n" };
+    servedFiles = {
+      [`opencharly/opencharly/DESIGN.md?ref=${"7".repeat(40)}`]: "| D-WORKTREE-7 | Only the worktree's own commit holds this row. |\n",
+      [`opencharly/opencharly/scripts/gh/validator/context.tsv?ref=${"7".repeat(40)}`]: rulesTable,
+    };
     const named = await cli(["pr-check", "--body-file", join(wt, "body.md"), "--repo", "opencharly/opencharly", "--issue", "acme/widget#9", "--worktree", wt, "--base", base, "--title", "docs(design): one row", "--ref", "7".repeat(40), "--json"]);
     servedFiles = {};
     expect(named.code === 0, `pr-check --ref reads DESIGN.md at the commit it names (exit ${named.code}: ${named.out.trim()} ${named.err.trim()})`);
@@ -1513,7 +1535,7 @@ try {
     // The same change on a tree that gives the validator its rules, once with DESIGN.md whole and once
     // without the table of rows the validator is given: that one would stop every review of the org.
     mkdirSync(join(wt, "scripts", "gh", "validator"), { recursive: true });
-    writeFileSync(join(wt, "scripts", "gh", "validator", "context.tsv"), "file\tpath\ttake\tleave out\nDESIGN.md\tDESIGN.md\ttables\t-\n");
+    writeFileSync(join(wt, "scripts", "gh", "validator", "context.tsv"), rulesTable);
     writeFileSync(join(wt, "scripts", "gh", "validator", "prompt.md"), "You judge.\n");
     const rulesFindings = async () => {
       git("add", "DESIGN.md", "scripts");
@@ -1529,7 +1551,7 @@ try {
     git("reset", "-q", "--hard", head);
     // The same table, moved: the diff names the old path only as where the file came from.
     mkdirSync(join(wt, "scripts", "gh", "validator"), { recursive: true });
-    writeFileSync(join(wt, "scripts", "gh", "validator", "context.tsv"), "file\tpath\ttake\tleave out\nDESIGN.md\tDESIGN.md\ttables\t-\n");
+    writeFileSync(join(wt, "scripts", "gh", "validator", "context.tsv"), rulesTable);
     git("add", "scripts");
     git("commit", "-q", "-m", "table");
     const withTable = git("rev-parse", "HEAD");
@@ -2011,6 +2033,10 @@ try {
   const rearm = await cli(["watch", "--owned", "--interval", "1", "--timeout", "2", ...meArgs]);
   const replaced = await waiting.done;
   expect(waitingForReset && replaced.code === 143 && rearm.code === 4, `a re-arm replaces a watcher waiting for a reset (waiting exit ${replaced.code}, re-arm exit ${rearm.code})`);
+}
+
+try {
+  for (const section of argv.includes("--watcher-last") ? [others, watcher] : [watcher, others]) await section();
 } finally {
   server.close();
   rmSync(runtime, { recursive: true, force: true });

@@ -44,7 +44,12 @@ export const SKILL_SECTIONS = ["When to load", "Rules", "The procedure", "When i
 /** A SKILL.md has exactly the five sections, in order; a `## ` line inside a fence is an example. */
 export function sectionProblems(rel: string, text: string): string[] {
   if (!/^\.agents\/skills\/[^/]+\/SKILL\.md$/.test(rel)) return [];
-  const found = [...leveled(text)].filter((l) => l.level === 2).map((l) => l.title.trim());
+  let found: string[];
+  try {
+    found = [...leveled(text)].filter((l) => l.level === 2).map((l) => l.title.trim());
+  } catch (e) {
+    return [`${rel}: ${(e as Error).message}`];
+  }
   return found.join("|") === SKILL_SECTIONS.join("|") ? [] : [`${rel}: its sections are ${found.join(", ") || "none"}, not ${SKILL_SECTIONS.join(", ")}`];
 }
 

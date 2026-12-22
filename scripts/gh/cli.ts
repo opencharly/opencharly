@@ -1280,7 +1280,7 @@ async function cmdPrCheck(argv: string[], out: (s: string) => void, err: (s: str
   };
   const guidance = await guidanceProblems(touched, readAtHead, atHead, COMMAND_FLAGS, repo === UMBRELLA);
   // The rules every review of the org is judged by are the umbrella's: a change must leave them whole.
-  if (repo === UMBRELLA) guidance.push(...(await rulesProblems(pathsOf(files), readAtHead, atHead)).map((what) => `C1: ${what}`));
+  if (repo === UMBRELLA) guidance.push(...(await rulesProblems(pathsOf(files), readAtHead, atHead, () => fileAt(UMBRELLA, RULES_TABLE, flags.ref ?? "main"))).map((what) => `C1: ${what}`));
   const problems = [...prProblems(facts, cueVet(cue, schema)), ...guidance];
   const what = it ? it.key : flags.pr ? `${repo}#${flags.pr} (update round: the commits about to be pushed)` : `${repo} (not yet opened)`;
   // An approval still awaited is a state of the check and never a finding: the change has no defect.

@@ -127,13 +127,14 @@ export function takeRow(row: ContextRow, text: string, cited: ReadonlySet<string
  * the table names that is gone or has nothing under it, a set over its budget. `changed` holds both
  * paths of a file the change moves. Each would stop the review of every
  * pull request of the org once it is on `main`, the repair's own included, so it is a finding on the
- * change. A branch from before the table has none and is not judged: it cannot change what it lacks.
+ * change. A branch cut before the table existed is held to `main`'s, for the files it changes.
  */
-export async function rulesProblems(changed: string[], read: (path: string) => Promise<string>, exists: (path: string) => Promise<boolean>): Promise<string[]> {
-  if (!(await exists(RULES_TABLE))) return changed.includes(RULES_TABLE) ? [`${RULES_TABLE} is deleted or moved, and the validator is given its rules by it`] : [];
+export async function rulesProblems(changed: string[], read: (path: string) => Promise<string>, exists: (path: string) => Promise<boolean>, mainTable: () => Promise<string>): Promise<string[]> {
+  const own = await exists(RULES_TABLE);
+  if (!own && changed.includes(RULES_TABLE)) return [`${RULES_TABLE} is deleted or moved, and the validator is given its rules by it`];
   let rows: ContextRow[];
   try {
-    rows = contextRows(await read(RULES_TABLE)).filter((r) => !r.path.startsWith("<repository>/"));
+    rows = contextRows(own ? await read(RULES_TABLE) : await mainTable()).filter((r) => !r.path.startsWith("<repository>/") && (own || changed.includes(r.path)));
   } catch (e) {
     return [(e as Error).message];
   }
@@ -149,7 +150,7 @@ export async function rulesProblems(changed: string[], read: (path: string) => P
       out.push(`the validator is given its rules from this tree: ${(e as Error).message}`);
     }
   };
-  await count(RULES_PROMPT, (t) => {
+  if (own) await count(RULES_PROMPT, (t) => {
     if (t.trim() === "") throw new Error(`${RULES_PROMPT} is empty`);
     return t;
   });
