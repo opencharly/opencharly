@@ -33,4 +33,14 @@ whatever kind of mind they are.
    and URL, then re-run that run exactly once
    (`/charly-internals:git-workflow`, verdicts, "A body-only fix").
 
+**Keep an approved head.** The push hook refuses a push that replaces a head the keeper has approved. It
+passes in two cases:
+
+- **A `BLOCK` of that head came after the approval.** Push the fix, then ask as in step 1.
+- **You asked first.** The change cannot land as it is (the base conflicts) or would do harm once landed.
+  Commit, post step 1's `ASK` before the push, with `--head <new sha>` and the reason, then push without
+  waiting for the answer. No second `ASK` follows. An `ASK` that names the old head opens nothing.
+
+Anything else, a typo or an improvement, goes into a change of its own.
+
 Everything that does not depend on the approval continues meanwhile.

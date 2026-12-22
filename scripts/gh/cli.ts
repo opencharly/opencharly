@@ -1115,6 +1115,7 @@ async function cmdPrCheck(argv: string[], out: (s: string) => void, err: (s: str
   if (roundKey && !round) throw new Error(`${roundKey.key} could not be read`);
   if (it && (!pr || !pr.isPr)) throw new UsageError(`${it.key} is not a pull request`);
   const opened = it ? await ghJson<{ head: { sha: string }; title: string }>(`/repos/${repo}/pulls/${it.num}`) : null;
+  const pushed = roundKey ? (await ghJson<{ head: { sha: string } }>(`/repos/${repo}/pulls/${roundKey.num}`)).head.sha : null;
   const head = opened ? opened.head.sha : execFileSync("git", ["-C", flags.worktree, "rev-parse", "HEAD"], { encoding: "utf8" }).trim();
   const title = opened ? opened.title : flags.title;
   const files: DiffFile[] = [];
@@ -1197,6 +1198,7 @@ async function cmdPrCheck(argv: string[], out: (s: string) => void, err: (s: str
     head,
     filed,
     keepers,
+    pushed,
     body: bodyText,
     files,
     design,
