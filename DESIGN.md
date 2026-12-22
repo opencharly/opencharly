@@ -1021,8 +1021,12 @@ plugin.
 
 1. A plugin's CUE module comes from the image or the tree of its rev (D-SCH-8), that of the
    copy the binary carries from the binary (D-CORE-4).
-2. For each resolution scope (D-ROLE-4), core builds one CUE instance from the `spec` packages and the
-   package of every plugin of that scope, linked by CUE imports.
+2. For each resolution scope (D-ROLE-4), core builds one CUE instance from the `spec` packages, the
+   package of every plugin of that scope and the shapes core composes. A package's names stay its own in
+   that instance, and a name written through an import means the imported package's definition, except that
+   a placeholder means the shape composed for it (D-SCH-12). The packages are not linked by their
+   imports alone, because a composed shape uses the plugins' definitions and is used by them, and CUE
+   refuses imports in a circle.
 3. From that scope's registry, core derives with the schema patterns (S1 to S11) the tag tables `#NodeAlt` (the
    candy plus every kind's node definition) and `#StepAlt` (every intent and verb), the unions
    derived from them, and the S8 name scalars.
