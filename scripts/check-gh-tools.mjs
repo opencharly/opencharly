@@ -272,6 +272,15 @@ if (argv.includes("--self-test")) {
     ["an empty rule file is accepted", R, (s) => s.replace('if (text.trim() === "") throw', "if (false) throw")],
     ["a renamed heading drops its rules in silence", R, (s) => s.replace("if (unused.size) throw", "if (false) throw")],
     ["a change may leave the validator without a rule", CLI, (s) => s.replace("if (repo === UMBRELLA) guidance.push(", "if (false) guidance.push(")],
+    ["an emptied section drops its rules in silence", R, (s) => s.replace("if (empty.size) throw", "if (false) throw")],
+    ["a table row may take nothing", R, (s) => s.replace("if (!row.take.length) throw", "if (false) throw")],
+    ["a second file may overwrite the first", R, (s) => s.replace("if (names.has(row.file)) throw", "if (false) throw")],
+    ["a moved file leaves no trace in GitHub's list", CLI, (s) => s.replace('...(f.status === "renamed" ? { from: f.previous_filename } : {}), ', "")],
+    ["a moved file leaves no trace in a local diff", P, (s) => s.replace("...(paths.length > 1 ? { from: paths[0] } : {}), ", "")],
+    ["a file moved out of a guarded place needs no sign-off", P, (s) => s.replace("pathsOf(f.files).filter((p) => guardedPath(f.repo, p))", "f.files.map((x) => x.filename).filter((p) => guardedPath(f.repo, p))")],
+    ["rules writes into a directory that holds files", CLI, (s) => s.replace("if (existsSync(flags.out) && readdirSync(flags.out).length) throw", "if (false) throw")],
+    ["the repository is named as the caller typed it", CLI, (s) => s.replace("const repo = pull.base.repo.full_name;", "const repo = `${it.owner}/${it.repo}`;")],
+    ["anyone's ANSWER is an approval", P, (s) => s.replace("p.msg.from === KEEPER && p.msg.head === head);", "p.msg.head === head);")],
     ["the rules may grow without limit", R, (s) => s.replace("RULES_BUDGET = 270 * 1024", "RULES_BUDGET = 1024")],
     ["pr-check never asks a '!' subject for its breaking-change line", P, (s) => s.replace("if (breakingSubject(f.title)) {", "if (false) {")],
     // the facts decided before the push and before the model (opencharly/opencharly#2135)
@@ -1340,16 +1349,19 @@ try {
     // keeper has approved yet exits 3 with no finding, and the approval of that head makes it 0.
     {
       const signedBy = (id, login, at) => cm(id, msg("ANSWER", "keeper", { to: ["author-x"], head: at, body: "Approved." }), iso(60), login);
-      const gateRun = async (comments, rows = [d1, row("D-DEMO-1", "Comments describe present code"), row("D-DEMO-2", "Live boundaries are tested against the real service")]) => {
+      const gateRun = async (comments, rows = null, file = { filename: "README.cue" }) => {
+        rows ??= [d1, row("D-DEMO-1", "Comments describe present code"), row("D-DEMO-2", "Live boundaries are tested against the real service")];
         thread = node("PullRequest", 12, { closes: [issue9], comments });
         writeFileSync(join(wt, "gate.md"), description(rows));
         pullsByNumber = { 12: { number: 12, title: "feat(gh): one script", head: { ref: "feat/x", sha: head } } };
-        pullFiles = [{ filename: "README.cue", additions: 1, deletions: 0 }];
+        pullFiles = [{ status: "modified", additions: 1, deletions: 0, ...file }];
         const r = await cli(["pr-check", "acme/widget#12", "--body-file", join(wt, "gate.md"), "--json"], { env: { AI_REVIEW_MAINTAINER: "k1,k2" } });
         return { code: r.code, o: parsed(r.out), said: `${r.out.trim()} ${r.err.trim()}`.slice(0, 400) };
       };
       let g = await gateRun([]);
       expect(g.code === 3 && g.o?.findings.length === 0 && g.o.awaited === `C12: a guarded change (README.cue) awaits the keeper's ANSWER naming head ${head}`, `pr-check exits 3 with no finding while the keeper's approval of the head is awaited (exit ${g.code}: ${g.said})`);
+      g = await gateRun([], null, { filename: "docs/readme.txt", status: "renamed", previous_filename: "README.cue" });
+      expect(g.code === 3 && /a guarded change \(README\.cue\)/.test(g.o?.awaited ?? ""), `a guarded file moved elsewhere awaits the approval too (exit ${g.code}: ${g.said})`);
       g = await gateRun([signedBy(61, "k1", "0".repeat(40))]);
       expect(g.code === 3 && g.o?.findings.length === 0, `an approval of an earlier head leaves the head's own awaited (exit ${g.code}: ${g.said})`);
       g = await gateRun([], [d1, row("D-DEMO-90", "anything")]);
@@ -1515,6 +1527,17 @@ try {
     gives = await rulesFindings();
     expect(gives.join() === "the validator is given its rules from this tree: DESIGN.md: no table", `a change that leaves the validator without a rule is a finding (${gives.join("; ")})`);
     git("reset", "-q", "--hard", head);
+    // The same table, moved: the diff names the old path only as where the file came from.
+    mkdirSync(join(wt, "scripts", "gh", "validator"), { recursive: true });
+    writeFileSync(join(wt, "scripts", "gh", "validator", "context.tsv"), "file\tpath\ttake\tleave out\nDESIGN.md\tDESIGN.md\ttables\t-\n");
+    git("add", "scripts");
+    git("commit", "-q", "-m", "table");
+    const withTable = git("rev-parse", "HEAD");
+    git("mv", "scripts/gh/validator/context.tsv", "scripts/gh/validator/rules.tsv");
+    git("commit", "-q", "-m", "moved");
+    const moved = await cli(["pr-check", "--body-file", join(wt, "body.md"), "--repo", "opencharly/opencharly", "--issue", "acme/widget#9", "--worktree", wt, "--base", withTable, "--title", "docs(design): one row", "--json"]);
+    expect(/context\.tsv is deleted or moved/.test(moved.out), `moving the table away is a finding (exit ${moved.code}: ${moved.out.trim().slice(0, 300)})`);
+    git("reset", "-q", "--hard", head);
     writeFileSync(join(wt, "body.md"), body);
     // The same change with ONE code file beside the design is refused, and the design it is judged
     // against is main's: a gate must not let code be written to a local design.
@@ -1550,11 +1573,11 @@ try {
       [rule("DESIGN.md")]: DESIGN,
       "acme/widget/AGENTS.md?ref=trunk": "the widget's rules\n",
     };
-    const pull = { number: 12, body: "D-DEMO-2 governs it.", base: { repo: { default_branch: "trunk" } }, head: { ref: "feat/x", sha: "b".repeat(40) } };
-    const give = async (item, files = all) => {
+    const pull = { number: 12, body: "D-DEMO-2 governs it.", base: { repo: { full_name: "acme/widget", default_branch: "trunk" } }, head: { ref: "feat/x", sha: "b".repeat(40) } };
+    const give = async (item, files = all, repo = "acme/widget") => {
       rmSync(dir, { recursive: true, force: true });
       servedFiles = files;
-      pullsByNumber = { 12: pull };
+      pullsByNumber = { 12: { ...pull, base: { repo: { ...pull.base.repo, full_name: repo } } } };
       const r = await cli(["rules", item, "--out", dir]);
       let o = null;
       try { o = JSON.parse(r.out); } catch {}
@@ -1579,6 +1602,8 @@ try {
     expect(g.code === 0 && names(g) === "AGENTS.md,DESIGN.md", `a repository with no AGENTS.md has no rules of its own to give (exit ${g.code}: ${g.said})`);
     g = await give("acme/widget#12", without(rule("AGENTS.md")));
     expect(g.code === 5 && g.o === null, `a rule file that is missing at the commit fails (exit ${g.code}: ${g.said})`);
+    g = await give("acme/widget#12", without(rule("DESIGN.md")));
+    expect(g.code === 5 && !existsSync(dir), `a failure after the first file leaves no file behind (exit ${g.code}: ${g.said})`);
     g = await give("acme/widget#12", without(rule("AGENTS.md"), "# A\n## Renamed\nhold\n"));
     expect(g.code === 5 && /AGENTS\.md: no heading or bullet begins with: Rules; How/.test(g.said), `a renamed heading fails (exit ${g.code}: ${g.said})`);
     g = await give("acme/widget#12", without(rule("scripts/gh/validator/prompt.md"), "\n"));
@@ -1586,8 +1611,10 @@ try {
     pullFiles = [{ filename: "DESIGN.md", additions: 1, deletions: 0 }];
     // The local GitHub also holds the umbrella's AGENTS.md at the pull request's default branch: a second
     // copy of the first file, which is not given.
-    g = await give("opencharly/opencharly#12", { ...all, "opencharly/opencharly/AGENTS.md?ref=trunk": "again\n" });
+    g = await give("OpenCharly/opencharly#12", { ...all, "opencharly/opencharly/AGENTS.md?ref=trunk": "again\n" }, "opencharly/opencharly");
     expect(g.code === 0 && names(g) === "AGENTS.md,DESIGN.md" && g.text("DESIGN.md") === DESIGN, `a design change is given the whole design, and the umbrella's rules once (exit ${g.code}: ${g.said})`);
+    const again = await cli(["rules", "acme/widget#12", "--out", dir]);
+    expect(again.code === 5 && /is not empty/.test(again.err), `rules refuses a directory that holds files (exit ${again.code}: ${again.err.trim().slice(0, 200)})`);
     const bare = await cli(["rules", "acme/widget#12"]);
     expect(bare.code === 5 && /--out <dir>/.test(bare.err), `rules without --out is a usage error (exit ${bare.code}: ${bare.err.trim().slice(0, 200)})`);
     rmSync(dir, { recursive: true, force: true });

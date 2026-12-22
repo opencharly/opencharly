@@ -15,7 +15,9 @@ test("a skill has the standard's five sections in order, where the standard is a
   assert.deepEqual(await judge(SKILL, renamed, false), []);
 });
 
-test("a heading in a fence and a page that is no SKILL.md have no section to hold", async () => {
+test("a heading in a fence of either mark, or in a fence within a longer one, and a page that is no SKILL.md have no section to hold", async () => {
   assert.deepEqual(await judge(SKILL, `${page(SKILL_SECTIONS)}\n\`\`\`md\n## An example\n\`\`\`\n`, true), []);
+  assert.deepEqual(await judge(SKILL, `${page(SKILL_SECTIONS)}\n~~~\n## An example\n~~~\n`, true), []);
+  assert.deepEqual(await judge(SKILL, `${page(SKILL_SECTIONS)}\n\`\`\`\`md\n\`\`\`\n## An example\n\`\`\`\n\`\`\`\`\n`, true), []);
   assert.deepEqual(await judge(".agents/skills/a/references/x.md", "## Any\n", true), []);
 });

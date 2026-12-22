@@ -205,7 +205,7 @@ import {
   type SearchResult,
 } from "./lib/owned.ts";
 import {
-  asFinding, citedIds, cueVet, descriptionAuthor, filedKeys, gitlinkMove, guardedPath, implementedIssue, isDesignChange, localDiff, localProducerDocs, prProblems, remoteProducerDocs, signOff,
+  asFinding, citedIds, cueVet, descriptionAuthor, filedKeys, gitlinkMove, guardedPath, implementedIssue, isDesignChange, localDiff, localProducerDocs, pathsOf, prProblems, remoteProducerDocs, signOff,
   type DiffFile, type PrFacts,
 } from "./lib/prcheck.ts";
 
@@ -1109,8 +1109,8 @@ const UMBRELLA = "opencharly/opencharly";
 async function pullFiles(repo: string, num: number): Promise<DiffFile[]> {
   const files: DiffFile[] = [];
   for (let page = 1; ; page++) {
-    const part = await ghJson<DiffFile[]>(`/repos/${repo}/pulls/${num}/files?per_page=100&page=${page}`);
-    files.push(...part.map((f) => ({ filename: f.filename, additions: f.additions, deletions: f.deletions, patch: f.patch })));
+    const part = await ghJson<Array<DiffFile & { status: string; previous_filename?: string }>>(`/repos/${repo}/pulls/${num}/files?per_page=100&page=${page}`);
+    files.push(...part.map((f) => ({ filename: f.filename, ...(f.status === "renamed" ? { from: f.previous_filename } : {}), additions: f.additions, deletions: f.deletions, patch: f.patch })));
     if (part.length < 100) return files;
   }
 }
@@ -1120,14 +1120,14 @@ async function cmdRules(argv: string[], out: (s: string) => void): Promise<numbe
   onlyFlags(flags, COMMAND_FLAGS["rules"]);
   if (pos.length !== 1 || !flags.out) throw new UsageError("rules: name one pull request and --out <dir>");
   const it = items(pos)[0];
-  const repo = `${it.owner}/${it.repo}`;
-  const pull = await ghJson<{ body: string | null; base: { repo: { default_branch: string } } }>(`/repos/${repo}/pulls/${it.num}`);
+  if (existsSync(flags.out) && readdirSync(flags.out).length) throw new UsageError(`rules: ${flags.out} is not empty, and a file left there reads as a rule`);
+  const pull = await ghJson<{ body: string | null; base: { repo: { full_name: string; default_branch: string } } }>(`/repos/${it.owner}/${it.repo}/pulls/${it.num}`);
+  const repo = pull.base.repo.full_name; // as GitHub spells it, whatever the caller typed
   const body = flags["body-file"] ? readFileSync(flags["body-file"], "utf8") : (pull.body ?? "");
   const cited = citedIds(body);
   const wholeDesign = repo === UMBRELLA && isDesignChange(await pullFiles(repo, it.num));
   const { sha } = await ghJson<{ sha: string }>(`/repos/${UMBRELLA}/commits/${encodeURIComponent(flags.ref ?? "main")}`);
   const at = (path: string) => fileAt(UMBRELLA, path, sha);
-  mkdirSync(flags.out, { recursive: true });
   const write = (name: string, text: string) => {
     const path = resolve(flags.out, name);
     writeFileSync(path, text);
@@ -1135,7 +1135,7 @@ async function cmdRules(argv: string[], out: (s: string) => void): Promise<numbe
   };
   const prompt = await at(RULES_PROMPT);
   if (prompt.trim() === "") throw new Error(`${RULES_PROMPT} is empty`);
-  const files: Array<ReturnType<typeof write>> = [];
+  const parts: Array<[string, string]> = [];
   for (const row of contextRows(await at(RULES_TABLE))) {
     const own = row.path.startsWith("<repository>/") ? row.path.slice("<repository>/".length) : null;
     if (own !== null && repo === UMBRELLA) continue; // its own AGENTS.md is the first file already
@@ -1146,8 +1146,11 @@ async function cmdRules(argv: string[], out: (s: string) => void): Promise<numbe
       if (own !== null && e instanceof GhError && e.status === 404) continue; // a repository may have no rules of its own
       throw e;
     }
-    files.push(write(row.file, takeRow(row, text, cited, wholeDesign)));
+    parts.push([row.file, takeRow(row, text, cited, wholeDesign)]);
   }
+  // Written once every part is there, so a failure leaves nothing a caller could take for the rules.
+  mkdirSync(flags.out, { recursive: true });
+  const files = parts.map(([name, text]) => write(name, text));
   out(JSON.stringify({ rules: `${UMBRELLA}@${sha}`, prompt: write("prompt.md", prompt), files, reference_bytes: files.reduce((n, f) => n + f.bytes, 0) }));
   return EXIT.OK;
 }
@@ -1221,7 +1224,7 @@ async function cmdPrCheck(argv: string[], out: (s: string) => void, err: (s: str
   // The keeper's sign-off (C12) is decided where the keeper set is configured: the gate passes the org
   // variable AI_REVIEW_MAINTAINER, and an opened pull request has a head to sign. An author's run before
   // the keeper has signed is not refused for it; it is told the sign-off is due.
-  const guarded = files.some((f) => guardedPath(repo, f.filename));
+  const guarded = pathsOf(files).some((p) => guardedPath(repo, p));
   const keeperVar = process.env.AI_REVIEW_MAINTAINER;
   const keepers = it && keeperVar !== undefined ? keeperVar.split(/[\s,]+/).filter(Boolean) : null;
   if (guarded && keepers === null) {
@@ -1277,7 +1280,7 @@ async function cmdPrCheck(argv: string[], out: (s: string) => void, err: (s: str
   };
   const guidance = await guidanceProblems(touched, readAtHead, atHead, COMMAND_FLAGS, repo === UMBRELLA);
   // The rules every review of the org is judged by are the umbrella's: a change must leave them whole.
-  if (repo === UMBRELLA) guidance.push(...(await rulesProblems(files.map((f) => f.filename), readAtHead, atHead)).map((what) => `C1: ${what}`));
+  if (repo === UMBRELLA) guidance.push(...(await rulesProblems(pathsOf(files), readAtHead, atHead)).map((what) => `C1: ${what}`));
   const problems = [...prProblems(facts, cueVet(cue, schema)), ...guidance];
   const what = it ? it.key : flags.pr ? `${repo}#${flags.pr} (update round: the commits about to be pushed)` : `${repo} (not yet opened)`;
   // An approval still awaited is a state of the check and never a finding: the change has no defect.

@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { buildMessage, parseMessage, type Message, type Post } from "./hop.ts";
-import { asFinding, breakingSubject, cueVet, descriptionAuthor, filedKeys, footerLine, githubProducer, gitlinkMove, guardedPath, implementedIssue, isDesignChange, isDesignExamplePage, localDiff, localProducerDocs, prProblems, producerFilesDoc, remoteProducerDocs, signOff, statProblems, submoduleUrl, voidedApproval, type PrFacts } from "./prcheck.ts";
+import { asFinding, breakingSubject, cueVet, descriptionAuthor, filedKeys, footerLine, githubProducer, gitlinkMove, guardedPath, implementedIssue, isDesignChange, isDesignExamplePage, localDiff, localProducerDocs, mixedDesignProblems, prProblems, producerFilesDoc, remoteProducerDocs, signOff, statProblems, submoduleUrl, voidedApproval, type PrFacts } from "./prcheck.ts";
 
 // The schema is HOP.cue, vetted by the pinned CUE binary — the same pair pr-check uses.
 const cue = execFileSync("bash", [new URL("../../design-cue.sh", import.meta.url).pathname], { encoding: "utf8" }).trim().split("\n").pop()!;
@@ -372,7 +372,7 @@ test("the local diff counts with Myers, whatever the clone's diff.algorithm says
   }
 });
 
-test("localDiff names a renamed file by its new path, as GitHub's file list does", () => {
+test("localDiff names a renamed file by its new path and the one it had, as GitHub's file list does", () => {
   const dir = mkdtempSync(join(tmpdir(), "prcheck-rename-"));
   try {
     const run = (...a: string[]) => execFileSync("git", ["-C", dir, ...a], { encoding: "utf8" });
@@ -387,8 +387,8 @@ test("localDiff names a renamed file by its new path, as GitHub's file list does
     writeFileSync(join(dir, "new.md"), "one\ntwo\nthree\nfour\nfive\n");
     writeFileSync(join(dir, "kept.txt"), "k\nl\n");
     run("commit", "-qam", "rename");
-    const files = localDiff(dir, "HEAD~1").map((f) => [f.filename, f.additions, f.deletions, /^\+five$/m.test(f.patch ?? "")]);
-    assert.deepEqual(files, [["kept.txt", 1, 0, false], ["new.md", 1, 0, true]]);
+    const files = localDiff(dir, "HEAD~1").map((f) => [f.filename, f.from, f.additions, f.deletions, /^\+five$/m.test(f.patch ?? "")]);
+    assert.deepEqual(files, [["kept.txt", undefined, 1, 0, false], ["new.md", "old.md", 1, 0, true]]);
     // The fixture discriminates: git itself reports the pair as one rename.
     assert.match(run("diff", "--numstat", "HEAD~1", "HEAD"), /old\.md => new\.md/, "the fixture must be a rename, or the assertion above proves nothing");
   } finally {
@@ -517,6 +517,22 @@ test("a guarded change awaits the keeper's ANSWER naming its exact head, from an
   assert.deepEqual(signOff({ ...hop, prPosts: [signed("k2", head)] }), {});
   // An approval of an earlier head is the state after every fix round: the new head's is awaited.
   assert.deepEqual(signOff(guardedFacts({ prPosts: [signed("k1", "c".repeat(40))] })), awaited);
+});
+
+test("a file moved out of a guarded place is guarded, and a design file moved beside code is mixed", () => {
+  const moved = { files: [{ filename: "tools/x.ts", from: "scripts/gh/x.ts", additions: 0, deletions: 0 }], repo: "opencharly/opencharly" };
+  assert.match(signOff(guardedFacts(moved)).awaited ?? "", /a guarded change \(scripts\/gh\/x\.ts\)/);
+  const old = "c".repeat(40);
+  assert.match(voidedApproval(guardedFacts({ ...moved, pushed: old, prPosts: [signed("k1", old)] })) ?? "", /^C12: the keeper approved head/);
+  const away = [{ filename: "docs/old.txt", from: "DESIGN.md", additions: 0, deletions: 0 }];
+  assert.equal(isDesignChange(away), false);
+  assert.equal(mixedDesignProblems(away).length, 1);
+});
+
+test("only the keeper's own ANSWER is an approval", () => {
+  const head = "b".repeat(40);
+  const peer = { ...post(msg("ANSWER", "peer", "Approved.", ["author-x"], head), 9), login: "k1" };
+  assert.match(signOff(guardedFacts({ prPosts: [peer] })).awaited ?? "", /awaits the keeper's ANSWER/);
 });
 
 test("before the push no head is signable, and an unguarded change needs no sign-off", () => {

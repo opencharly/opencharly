@@ -32,6 +32,8 @@ export function hasShare(plan: string, slug: string): boolean {
 /** One changed file of the diff. */
 export interface DiffFile {
   filename: string;
+  /** The path a moved file had before. */
+  from?: string;
   additions: number;
   deletions: number;
   /** The file's unified-diff hunks (GitHub's `patch`, or `git diff -U0`); absent for a binary file. */
@@ -69,7 +71,7 @@ export function localDiff(worktree: string, base: string): DiffFile[] {
     i += path === "" ? 3 : 1;
     const filename = paths[paths.length - 1];
     const patch = execFileSync("git", ["-C", worktree, "diff", "--diff-algorithm=myers", "-U0", range, "--", ...paths], { encoding: "utf8" });
-    files.push({ filename, additions: Number(a) || 0, deletions: Number(d) || 0, patch });
+    files.push({ filename, ...(paths.length > 1 ? { from: paths[0] } : {}), additions: Number(a) || 0, deletions: Number(d) || 0, patch });
   }
   return files;
 }
@@ -439,9 +441,12 @@ export const isDesignExamplePage = (p: string): boolean => DESIGN_EXAMPLE_PAGES.
 /** Whether a path is code to the rule that keeps a design change and an implementation apart. */
 const isCodePath = (p: string): boolean => !isDesignPath(p) && !DESIGN_STATE_PATH.test(p) && !isDesignExamplePage(p);
 
+/** Every path a diff touches: a moved file touches the path it leaves too. */
+export const pathsOf = (files: DiffFile[]): string[] => files.flatMap((f) => (f.from ? [f.from, f.filename] : [f.filename]));
+
 /** Whether a diff is a design change: it edits the design and holds no code. */
 export const isDesignChange = (files: DiffFile[]): boolean =>
-  files.some((f) => isDesignPath(f.filename)) && !files.some((f) => isCodePath(f.filename));
+  pathsOf(files).some(isDesignPath) && !pathsOf(files).some(isCodePath);
 
 /**
  * A design change and an implementation are two changes, and the design lands first (AGENTS.md
@@ -450,13 +455,12 @@ export const isDesignChange = (files: DiffFile[]): boolean =>
  * examples are neither: each moves with the change it follows.
  */
 export function mixedDesignProblems(files: DiffFile[]): string[] {
-  const design = files.filter((f) => isDesignPath(f.filename));
-  const code = files.filter((f) => isCodePath(f.filename));
+  const design = pathsOf(files).filter(isDesignPath);
+  const code = pathsOf(files).filter(isCodePath);
   if (design.length === 0 || code.length === 0) return [];
   return [
-    `C3: this change edits the design (${design.map((f) => f.filename).join(", ")}) beside code (${code
+    `C3: this change edits the design (${design.join(", ")}) beside code (${code
       .slice(0, 3)
-      .map((f) => f.filename)
       .join(", ")}${code.length > 3 ? ", …" : ""}) — a pull request carries either a design change or code, never both; the design change lands first, in its own keeper-signed pull request`,
   ];
 }
@@ -490,7 +494,7 @@ const approvalsOf = (posts: Post[], head: string): Post[] =>
  */
 export function signOff(f: Pick<PrFacts, "repo" | "head" | "files" | "prPosts" | "keepers">): { problem?: string; awaited?: string } {
   if (f.keepers === null) return {};
-  const guarded = f.files.map((x) => x.filename).filter((p) => guardedPath(f.repo, p));
+  const guarded = pathsOf(f.files).filter((p) => guardedPath(f.repo, p));
   if (!guarded.length) return {};
   const what = `${guarded.slice(0, 3).join(", ")}${guarded.length > 3 ? ", …" : ""}`;
   const onHead = approvalsOf(f.prPosts, f.head);
@@ -506,7 +510,7 @@ export function signOff(f: Pick<PrFacts, "repo" | "head" | "files" | "prPosts" |
  * needs no word: its fix is a new head. Null when nothing is lost.
  */
 export function voidedApproval(f: Pick<PrFacts, "repo" | "head" | "files" | "prPosts" | "keepers" | "pushed">): string | null {
-  if (!f.pushed || f.pushed === f.head || !f.files.some((x) => guardedPath(f.repo, x.filename))) return null;
+  if (!f.pushed || f.pushed === f.head || !pathsOf(f.files).some((p) => guardedPath(f.repo, p))) return null;
   const approval = approvalsOf(f.prPosts, f.pushed).findLast((p) => f.keepers?.includes(p.login) ?? true);
   if (!approval) return null;
   const since = f.prPosts.slice(f.prPosts.indexOf(approval) + 1);

@@ -2,6 +2,8 @@
 // measures, never what a sentence means. One implementation: `check-guidance-facts.mjs` runs it over a
 // tree, and `pr-check` over the guidance files a pull request changes.
 
+import { leveled } from "./markdown.ts";
+
 export const SKILL_LINES = 150;
 export const REFERENCE_LINES = 200;
 export const COLD_READ_TASKS = [3, 8];
@@ -42,12 +44,7 @@ export const SKILL_SECTIONS = ["When to load", "Rules", "The procedure", "When i
 /** A SKILL.md has exactly the five sections, in order; a `## ` line inside a fence is an example. */
 export function sectionProblems(rel: string, text: string): string[] {
   if (!/^\.agents\/skills\/[^/]+\/SKILL\.md$/.test(rel)) return [];
-  let fenced = false;
-  const found: string[] = [];
-  for (const l of text.split("\n")) {
-    if (/^\s*```/.test(l)) fenced = !fenced;
-    else if (!fenced && l.startsWith("## ")) found.push(l.slice(3).trim());
-  }
+  const found = [...leveled(text)].filter((l) => l.level === 2).map((l) => l.title.trim());
   return found.join("|") === SKILL_SECTIONS.join("|") ? [] : [`${rel}: its sections are ${found.join(", ") || "none"}, not ${SKILL_SECTIONS.join(", ")}`];
 }
 
