@@ -54,13 +54,14 @@ DSH has no repository-level extension point for these, so they come from a plugi
 the host's DSH profile (`~/.dsh/profiles/<profile>/package.json`), and its README says how each
 works. A profile without it runs without them.
 
-| Provided | Seen in a live session |
-|---|---|
-| **The git gates** | The plugin refused `git commit --no-verify` with this repo's own gate text, and the command never ran (2026-10-07). A gate that crashes holds the command too (2026-12-22). |
-| **The SOUL** | `SOUL.md` reached the system prompt byte for byte (2026-10-07). |
-| **The goal re-arm** | Not yet. It re-arms an active goal when the human speaks, because DSH disarms a goal in every new agent. |
+| Provided | What it does | Proven in a live session |
+|---|---|---|
+| **The git gates** | Runs this repo's commit and push gates before a git command, and refuses it with the gate's own text. A gate that crashes holds the command. | yes |
+| **The SOUL** | Puts `SOUL.md` into the system prompt, byte for byte. | yes |
+| **The goal re-arm** | Re-arms an active goal when the human speaks, because DSH disarms a goal in every new agent. | no |
 
-The plugin replaces the `dsh-hooks-claude-code` bridge, which is not used here.
+The plugin is the only binding of these gates to DSH: do not enable the `dsh-hooks-claude-code`
+bridge beside it.
 
 ## Waiting
 
