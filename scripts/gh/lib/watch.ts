@@ -45,11 +45,13 @@
  *                       is merely queued or in progress never fires.
  *   * A verdict carries its CLASS: PASS (the check run succeeded), INCONCLUSIVE (it failed
  *     and the validator's message for this head is an `RCA`, the gate's notice that no
- *     verdict was produced), or BLOCK (any other failing conclusion). The validator's messages
+ *     verdict was produced), BLOCK (it failed and that message is a `BLOCK`), or UNJUDGED (it
+ *     failed and posted no verdict for this head: the keeper's approval is awaited, or a job
+ *     before the model failed). The validator's messages
  *     are HOP messages `From: pr-validator`, trusted only from the gate's account (HOP.md
  *     section 11).
  *   * The ARM report is the first emission per item: its full state. A PR that ALREADY needs
- *     its author at arm — a BLOCK or INCONCLUSIVE verdict, a BEHIND or DIRTY merge state, or a
+ *     its author at arm — a BLOCK, INCONCLUSIVE or UNJUDGED verdict, a BEHIND or DIRTY merge state, or a
  *     failing check on the head — wakes at arm with that report, so nothing that happened
  *     before the watch armed is missed; an item already closed without a merge wakes there too.
  *     A re-arm after acting passes `armWake: false`, and a closed item stays watched.
@@ -161,7 +163,7 @@ export function checkInterval(sec: unknown, env: Record<string, string | undefin
 // --- one observation ----------------------------------------------------------------
 
 /** The validator verdict class on a PR head. */
-export type VerdictClass = "PASS" | "BLOCK" | "INCONCLUSIVE" | "PENDING" | "NONE";
+export type VerdictClass = "PASS" | "BLOCK" | "INCONCLUSIVE" | "UNJUDGED" | "PENDING" | "NONE";
 
 /** One comment or review an observation saw. */
 export interface CommentSeen {
@@ -314,8 +316,8 @@ export function classify(s: Snap): VerdictClass {
   if (s.suiteStatus && s.suiteStatus !== "completed") return "PENDING";
   if (s.checkStatus !== "completed") return "PENDING";
   if (s.checkConclusion === "success") return "PASS";
-  if (s.reviewClass === "INCONCLUSIVE") return "INCONCLUSIVE";
-  return "BLOCK";
+  if (s.reviewClass === "INCONCLUSIVE" || s.reviewClass === "BLOCK") return s.reviewClass;
+  return "UNJUDGED";
 }
 
 export function emptySnap(): Snap {
@@ -750,7 +752,7 @@ export function armWakeReport(it: Item, cur: Snap): string {
 }
 
 /**
- * An arm baseline that already needs its author: a BLOCK or INCONCLUSIVE verdict, a BEHIND or
+ * An arm baseline that already needs its author: a BLOCK, INCONCLUSIVE or UNJUDGED verdict, a BEHIND or
  * DIRTY merge state, a failing check on the head, a PASS that is not landing, or a HOP due
  * already in force (an unanswered ASK or BLOCK, a RELEASE to answer, a claim now valid). It
  * wakes the FIRST arm once; a re-arm passes `armWake: false`.
@@ -768,7 +770,7 @@ export function armNotable(
   // work: it needs this agent only when the agent authors it (or is unknown). HOP's dues need it
   // wherever it is addressed.
   const authors = !opts.me || authoredBy(snap, opts.me);
-  if (authors && wants("verdict") && (cls === "BLOCK" || cls === "INCONCLUSIVE")) return true;
+  if (authors && wants("verdict") && (cls === "BLOCK" || cls === "INCONCLUSIVE" || cls === "UNJUDGED")) return true;
   const dues = duesOf(snap, opts.me ?? "", opts.nowEpoch, opts.tMin ?? REPLY_MINUTES);
   if (dues.some((d) => (d.kind === "block" ? wants("verdict") : wants(d.kind as WatchEventName)) && (d.kind !== "claimable" && d.kind !== "reserved-lapsed" ? true : d.at <= opts.nowEpoch))) return true;
   if (!authors || !snap.isPr || snap.merged || snap.state !== "open") return false;

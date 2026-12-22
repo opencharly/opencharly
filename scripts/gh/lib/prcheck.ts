@@ -473,19 +473,20 @@ export function guardedPath(repo: string, path: string): boolean {
  * A guarded change carries the keeper's ANSWER naming its exact head, posted by an account in the
  * keeper set (HOP.md rule 14). Decided on an opened pull request only: before the push there is no
  * head to sign, so `keepers` is null there and nothing is decided.
+ *
+ * `problem` is a defect of the thread: an approval of this head from an account outside the keeper
+ * set. `awaited` is no defect: the approval of this head does not exist yet, as after every push that
+ * moves the head. Each holds the landing.
  */
-export function signOffProblems(f: Pick<PrFacts, "repo" | "head" | "files" | "prPosts" | "keepers">): string[] {
-  if (f.keepers === null) return [];
+export function signOff(f: Pick<PrFacts, "repo" | "head" | "files" | "prPosts" | "keepers">): { problem?: string; awaited?: string } {
+  if (f.keepers === null) return {};
   const guarded = f.files.map((x) => x.filename).filter((p) => guardedPath(f.repo, p));
-  if (!guarded.length) return [];
+  if (!guarded.length) return {};
   const what = `${guarded.slice(0, 3).join(", ")}${guarded.length > 3 ? ", …" : ""}`;
-  const answers = f.prPosts.filter((p) => p.msg?.verb === "ANSWER" && p.msg.from === KEEPER);
-  const onHead = answers.filter((p) => p.msg!.head === f.head);
-  if (onHead.some((p) => f.keepers!.includes(p.login))) return [];
-  if (onHead.length) return [`C12: the keeper ANSWER naming head ${f.head} for ${what} was posted by ${onHead.map((p) => p.login).join(", ")}, not by an account in AI_REVIEW_MAINTAINER`];
-  const stale = answers.find((p) => p.msg!.head);
-  if (stale) return [`C12: the keeper's sign-off names head ${stale.msg!.head}, and the head is ${f.head}: a guarded change (${what}) needs it on the current head`];
-  return [`C12: a guarded change (${what}) has no keeper ANSWER naming head ${f.head}`];
+  const onHead = f.prPosts.filter((p) => p.msg?.verb === "ANSWER" && p.msg.from === KEEPER && p.msg.head === f.head);
+  if (onHead.some((p) => f.keepers!.includes(p.login))) return {};
+  if (onHead.length) return { problem: `C12: the keeper ANSWER naming head ${f.head} for ${what} was posted by ${onHead.map((p) => p.login).join(", ")}, not by an account in AI_REVIEW_MAINTAINER` };
+  return { awaited: `C12: a guarded change (${what}) awaits the keeper's ANSWER naming head ${f.head}` };
 }
 
 /** An exit code pasted beside a command's output, fenced or inline (`rc=0`, `exit 1`, `exit code 2`, `$?`). */
@@ -553,7 +554,8 @@ export function prProblems(f: PrFacts, vet: Vet): string[] {
 
   out.push(...statProblems(f.body, f.files));
   out.push(...filedProblems(f.filed));
-  out.push(...signOffProblems(f));
+  const { problem } = signOff(f);
+  if (problem) out.push(problem);
 
   // Prose is judged by a reader, never by a script (GUIDANCE.md, *Who judges a page*): a change to
   // Markdown is read cold before it is pushed, and the description says what the reader found.

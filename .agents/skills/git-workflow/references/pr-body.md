@@ -88,7 +88,7 @@ Each line is a class of BLOCK the validator returns and the author can see first
 8. **Re-read the whole unit you edited**, and its siblings, for a sentence your change made
    false.
 9. **A change to a gate, a hook, the validator or the rulebook's landing rules needs a
-   sign-off** — decided from the diff, even when it only adds a gate. Ask before the push
+   sign-off** — decided from the diff, even when it only adds a gate. Ask straight after the push
    (`/charly-internals:coordination`, the keeper's approval).
 10. **The required headings exist as headings** in the LIVE body:
     `grep -c '^## Filed issues$'`, not a substring test.
@@ -122,9 +122,9 @@ Each line is a class of BLOCK the validator returns and the author can see first
     before `gh` runs: another command, a redirection, a comment, a `$` expansion, a backtick, a
     backslash escape, a subshell or a heredoc. A description given inline (`--body`) cannot be judged first either, so it is
     refused. Write the description to a file first, then run `gh pr` as its own command. The keeper's sign-off is the one fact these local checks never decide — it is given on
-    a head after the push, so a guarded change's new head is always pushed, and the gate refuses
-    it (C12) until the keeper's `ANSWER` names that head; a sign-off on an earlier head does not
-    count. Run it by hand to see the findings early:
+    a head after the push, so a guarded change's new head is always pushed, and the gate's check
+    is red (C12) until the keeper's `ANSWER` names that head and the run is re-run; a sign-off on an
+    earlier head does not count. Run it by hand to see the findings early:
 
     ```sh
     node scripts/gh/cli.ts pr-check --body-file <body.md> --repo <owner>/<repo> --issue <owner>/<repo>#<n> --worktree <worktree> --title "<subject>"   # before the first push
