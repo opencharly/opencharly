@@ -863,6 +863,21 @@ for harness, limits in per_hook.items():
         expect("deadline: %s gives %s more time than its deadline" % (harness, name),
                deadline is not None and (limits.get(name) or 0) > int(deadline.group(1)), True)
 
+# The installer gives every module store the hooks, a retired submodule's included: its store keeps a
+# core.worktree that is gone.
+clone = tempfile.mkdtemp(prefix="install-hooks-")
+subprocess.run(["git", "init", "-q", clone], check=True)
+stores = [os.path.join(clone, ".git", "modules", name) for name in ("live", "retired")]
+for store in stores:
+    subprocess.run(["git", "init", "-q", "--bare", store], check=True)
+for key, value in (("core.bare", "false"), ("core.worktree", "../../../retired")):
+    subprocess.run(["git", "config", "--file", os.path.join(stores[1], "config"), key, value], check=True)
+result = subprocess.run(["bash", os.path.join(ROOT, "scripts", "install-hooks.sh"), clone], capture_output=True, text=True)
+expect("install-hooks: a store whose worktree is gone does not stop it (%s)" % result.stderr.strip(), result.returncode, 0)
+expect("install-hooks: every store runs the clone's hooks",
+       [subprocess.run(["git", "config", "--file", os.path.join(store, "config"), "core.hooksPath"], capture_output=True, text=True).stdout.strip() for store in stores],
+       [os.path.join(os.path.realpath(clone), "hooks", "hop")] * 2)
+
 print("\n%d case(s), %d failure(s)" % (ran, len(failures)))
 for failure in failures:
     print("  FAILED:", failure)
