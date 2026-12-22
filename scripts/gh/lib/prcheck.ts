@@ -103,6 +103,8 @@ export interface PrFacts {
   filed: Array<{ key: string; labels: string[] | null }>;
   /** The accounts a keeper sign-off counts from (`AI_REVIEW_MAINTAINER`); null before the push, when no head is signable. */
   keepers: string[] | null;
+  /** The head an update round is about to replace, the pull request's own on GitHub; null in every other run. */
+  pushed: string | null;
 }
 
 /** Vets one JSON value against one HOP.cue definition; returns the first error line, or "". */
@@ -489,6 +491,24 @@ export function signOff(f: Pick<PrFacts, "repo" | "head" | "files" | "prPosts" |
   return { awaited: `C12: a guarded change (${what}) awaits the keeper's ANSWER naming head ${f.head}` };
 }
 
+/**
+ * A push that would void the keeper's approval of the head it replaces, by accident. The approval
+ * names one head, so the author says first that the head moves: with an `ASK To: keeper` naming the
+ * new head, which that head owes anyway. A `BLOCK` of the approved head posted after the approval
+ * needs no word: its fix is a new head. Null when nothing is lost.
+ */
+export function voidedApproval(f: Pick<PrFacts, "repo" | "head" | "files" | "prPosts" | "keepers" | "pushed">): string | null {
+  if (!f.pushed || f.pushed === f.head || !f.files.some((x) => guardedPath(f.repo, x.filename))) return null;
+  const approval = f.prPosts.findLast(
+    (p) => p.msg?.verb === "ANSWER" && p.msg.from === KEEPER && p.msg.head === f.pushed && (f.keepers?.includes(p.login) ?? true),
+  );
+  if (!approval) return null;
+  const since = f.prPosts.slice(f.prPosts.indexOf(approval) + 1);
+  if (since.some((p) => p.msg?.verb === "BLOCK" && p.msg.head === f.pushed)) return null;
+  if (since.some((p) => p.msg?.verb === "ASK" && p.msg.to.includes(KEEPER) && p.msg.head === f.head)) return null;
+  return `C12: the keeper approved head ${f.pushed} (ANSWER ${approval.id}), and this push replaces it with ${f.head}: the approval is void then. Keep the approved head, or first post an ASK To: keeper naming the new head and why it is needed`;
+}
+
 /** An exit code pasted beside a command's output, fenced or inline (`rc=0`, `exit 1`, `exit code 2`, `$?`). */
 const EXIT_CODE = /\brc\s*[=:]\s*\d|\bexit(?:ed)?(?:\s+(?:code|status))?\s*[=:]?\s*\d|\$\?/i;
 
@@ -556,6 +576,8 @@ export function prProblems(f: PrFacts, vet: Vet): string[] {
   out.push(...filedProblems(f.filed));
   const { problem } = signOff(f);
   if (problem) out.push(problem);
+  const voided = voidedApproval(f);
+  if (voided) out.push(voided);
 
   // Prose is judged by a reader, never by a script (GUIDANCE.md, *Who judges a page*): a change to
   // Markdown is read cold before it is pushed, and the description says what the reader found.

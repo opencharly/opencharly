@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { buildMessage, parseMessage, type Message, type Post } from "./hop.ts";
-import { asFinding, breakingSubject, cueVet, descriptionAuthor, filedKeys, footerLine, githubProducer, gitlinkMove, guardedPath, implementedIssue, isDesignChange, isDesignExamplePage, localDiff, localProducerDocs, prProblems, producerFilesDoc, remoteProducerDocs, signOff, statProblems, submoduleUrl, type PrFacts } from "./prcheck.ts";
+import { asFinding, breakingSubject, cueVet, descriptionAuthor, filedKeys, footerLine, githubProducer, gitlinkMove, guardedPath, implementedIssue, isDesignChange, isDesignExamplePage, localDiff, localProducerDocs, prProblems, producerFilesDoc, remoteProducerDocs, signOff, statProblems, submoduleUrl, voidedApproval, type PrFacts } from "./prcheck.ts";
 
 // The schema is HOP.cue, vetted by the pinned CUE binary — the same pair pr-check uses.
 const cue = execFileSync("bash", [new URL("../../design-cue.sh", import.meta.url).pathname], { encoding: "utf8" }).trim().split("\n").pop()!;
@@ -69,6 +69,7 @@ const facts = (o: Partial<PrFacts> = {}): PrFacts => ({
   head: "a".repeat(40),
   filed: [],
   keepers: null,
+  pushed: null,
   ...o,
 });
 const only = (f: PrFacts) => prProblems(f, vet);
@@ -521,6 +522,29 @@ test("a guarded change awaits the keeper's ANSWER naming its exact head, from an
 test("before the push no head is signable, and an unguarded change needs no sign-off", () => {
   assert.deepEqual(signOff(guardedFacts({ keepers: null })), {});
   assert.deepEqual(signOff(guardedFacts({ files: [{ filename: "src/x.ts", additions: 1, deletions: 0 }] })), {});
+});
+
+test("a push that replaces an approved head is refused, unless the head was blocked since or the keeper was asked about the new one", () => {
+  const [old, next] = ["c".repeat(40), "b".repeat(40)];
+  const ask = (to: string, head: string, at: number) => post(msg("ASK", "author-x", "The base moved.", [to], head), at);
+  const block = (head: string, at: number) => post(msg("BLOCK", "pr-validator", "1. **C1 — x**", ["author-x"], head), at);
+  const round = (prPosts: PrFacts["prPosts"], o: Partial<PrFacts> = {}) => voidedApproval(guardedFacts({ pushed: old, prPosts, keepers: null, ...o }));
+  const refused = new RegExp(`^C12: the keeper approved head ${old} .* replaces it with ${next}`);
+  assert.match(round([signed("k1", old)]) ?? "", refused);
+  // A BLOCK older than the approval was known when the keeper approved; one after it needs a new head.
+  assert.match(round([block(old, 5), signed("k1", old)]) ?? "", refused);
+  assert.equal(round([signed("k1", old), block(old, 10)]), null);
+  assert.match(round([signed("k1", old), block("d".repeat(40), 10)]) ?? "", refused);
+  // The keeper is told of the new head, by its name.
+  assert.equal(round([signed("k1", old), ask("keeper", next, 10)]), null);
+  assert.match(round([signed("k1", old), ask("keeper", old, 10)]) ?? "", refused);
+  assert.match(round([signed("k1", old), ask("someone", next, 10)]) ?? "", refused);
+  // Nothing is lost: no approval of the pushed head, no new head, no guarded file, no keeper's account, no update round.
+  assert.equal(round([signed("k1", "d".repeat(40))]), null);
+  assert.equal(round([signed("k1", old)], { pushed: next }), null);
+  assert.equal(round([signed("k1", old)], { files: [{ filename: "src/x.ts", additions: 1, deletions: 0 }] }), null);
+  assert.equal(round([signed("someone", old)], { keepers: ["k1"] }), null);
+  assert.equal(round([signed("k1", old)], { pushed: null }), null);
 });
 
 test("the winning SPIKE pastes an exit code beside its output, fenced or inline", () => {

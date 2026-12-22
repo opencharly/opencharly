@@ -257,6 +257,10 @@ if (argv.includes("--self-test")) {
     ["pr-check never asks for the keeper's sign-off", P, (s) => s.replace("if (problem) out.push(problem);", "")],
     ["an awaited sign-off passes the gate", CLI, (s) => s.replace("return problems.length ? EXIT.FINDING : awaited ? EXIT.AWAITED : EXIT.OK;", "return problems.length ? EXIT.FINDING : EXIT.OK;")],
     ["an awaited sign-off is a finding", CLI, (s) => s.replace("findings: problems.map(asFinding), awaited }", "findings: [...problems, ...(awaited ? [awaited] : [])].map(asFinding), awaited }")],
+    ["a push may void the keeper's approval", P, (s) => s.replace("if (voided) out.push(voided);", "")],
+    ["a push never learns the head it replaces", CLI, (s) => s.replace("(await ghJson<{ head: { sha: string } }>(`/repos/${repo}/pulls/${roundKey.num}`)).head.sha", "null")],
+    ["the fix of a blocked head needs the keeper's word", P, (s) => s.replace('if (since.some((p) => p.msg?.verb === "BLOCK" && p.msg.head === f.pushed)) return null;', "")],
+    ["an ASK naming the new head changes nothing", P, (s) => s.replace('if (since.some((p) => p.msg?.verb === "ASK" && p.msg.to.includes(KEEPER) && p.msg.head === f.head)) return null;', "")],
     ["a sign-off on another head counts", P, (s) => s.replace("p.msg.from === KEEPER && p.msg.head === f.head);", "p.msg.from === KEEPER);")],
     ["a sign-off from any account counts", P, (s) => s.replace("if (onHead.some((p) => f.keepers!.includes(p.login))) return {};", "if (onHead.length) return {};")],
     ["a root Markdown file is not guarded", P, (s) => s.replace("if (/^[^/]+\\.(md|cue)$/.test(path)) return true;", "")],
@@ -1277,6 +1281,33 @@ try {
     openPulls = [];
     pp = await hookRun();
     expect(pp.code === 0 && /no open pull request/.test(pp.out), `the hook mode has nothing to judge on a branch with no pull request (exit ${pp.code}: ${pp.out.trim()} ${pp.err.trim()})`);
+    // The keeper approved the pull request's head, and the push replaces it: the hook refuses that until
+    // the thread holds a BLOCK of the approved head, or an ASK to the keeper naming the new one.
+    {
+      writeFileSync(join(wt, "NOTES.cue"), "x: 1\n");
+      git("add", "NOTES.cue");
+      git("commit", "-q", "-m", "a guarded file");
+      const next = git("rev-parse", "HEAD");
+      openPulls = [{ number: 12, title: "feat(gh): one script", body: keeps }];
+      pullsByNumber = { 12: { number: 12, title: "feat(gh): one script", head: { ref: "feat/x", sha: head } } };
+      const approval = cm(71, msg("ANSWER", "keeper", { to: ["author-x"], head, body: "Approved." }), iso(90), "k1");
+      const pushOver = async (...since) => {
+        thread = node("PullRequest", 12, { closes: [issue9], comments: [approval, ...since] });
+        const r = await cli(["pr-check", "--push", "https://github.com/acme/widget.git"], { cwd: wt, input: `refs/heads/feat/x ${next} refs/heads/feat/x ${head}\n` });
+        return { code: r.code, said: `${r.out.trim()} ${r.err.trim()}` };
+      };
+      const lost = `FINDING  C12: the keeper approved head ${head} (ANSWER 71), and this push replaces it with ${next}`;
+      let v = await pushOver();
+      expect(v.code === 1 && v.said.includes(lost), `the hook mode refuses a push that voids the keeper's approval of the head it replaces (exit ${v.code}: ${v.said.slice(0, 400)})`);
+      v = await pushOver(cm(72, msg("ASK", "author-x", { to: ["keeper"], head: next, body: "Please approve this head: the base moved." }), iso(60), "author-x"));
+      expect(v.code === 0, `the hook mode passes it once an ASK to the keeper names the new head (exit ${v.code}: ${v.said.slice(0, 400)})`);
+      v = await pushOver(cm(73, blockComment(head, "author-x").body, iso(60), "github-actions"), cm(74, msg("ANSWER", "author-x", { to: ["pr-validator"], head: next, body: "1. fixed." }), iso(30), "author-x"));
+      expect(v.code === 0, `the hook mode passes the fix of an approved head that was blocked since (exit ${v.code}: ${v.said.slice(0, 400)})`);
+      git("reset", "-q", "--hard", head);
+      openPulls = [];
+      pullsByNumber = {};
+      thread = node("PullRequest", 12, { closes: [issue9] });
+    }
     // The gate's own run, on an opened pull request with the keeper set: a guarded change whose head no
     // keeper has approved yet exits 3 with no finding, and the approval of that head makes it 0.
     {
