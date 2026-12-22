@@ -100,9 +100,7 @@ _hostPattern: "[a-z0-9]([a-z0-9.-]*[a-z0-9])?" @owner(spec)
 #Package:    or([for _, a in #PackageAlt {a}])
 
 // Lists of references and of plain values (S5): unique items.
-#RefItemAlt: {ref: #Ref, repository: #RepositoryRef} @owner(spec) // a `require:` list item: a node reference, or a repository reference (D-VAL-24)
-#RefSet:     [...or([for _, a in #RefItemAlt {a}])] & list.UniqueItems() // D-REF-3: a `require:` list (candy refs); a repository reference is admitted only here (D-VAL-24)
-#RefList:    [...#Ref] & list.UniqueItems() @owner(spec) // a list of node references only, no repository pin: the stage lists (D-VAL-2)
+#RefSet:  [...#Ref] & list.UniqueItems() @owner(spec) // D-REF-1: a list of node references, never a repository reference
 #NameSet: [...#Name] & list.UniqueItems() @owner(spec)
 #TextSet: [...#Text] & list.UniqueItems() @owner(spec)
 #RepoSet: [...#Repo] & list.UniqueItems() @owner(doc)
@@ -417,7 +415,7 @@ _reserved: strings.Join(list.Concat([_kindWord, _deploymentKindWord]), "|") @own
 	repo?:     #Repo
 	plugin?:   #PluginSet // D-PLUG-4
 	import?:   {[#Namespace]: #ImportRef}
-	discover?: #TextSet
+	discover?: [...#RelPath] & list.UniqueItems() // D-LOAD-7
 	default?:  #DocumentDefault // the document's step of the defaults chain (§14.5)
 	driver?:          #Driver
 	resource?:        {[#Name]: #Resource} // the host resources a lease may take (D-HW-4)
@@ -1052,8 +1050,8 @@ _permissionWord: [for w, _ in _permission {w}]
 #StageAlt: { // D-FLOW-1: a stage does exactly one thing
 	step:     {step!: [...#DeploymentStep], #StageFields...} // D-FLOW-1: a stage observes the host venue
 	pipeline: {pipeline!: #Ref @ref(pipeline), #StageFields...}
-	deployment: {deployment!: #RefList @ref(pod, vm, local, kubernetes), #StageFields...} // realize each, run its checks
-	candy:    {candy!: #RefList @ref(candy, box), #StageFields...} // D-CHK-3: check each candy on its `on:` entries
+	deployment: {deployment!: #RefSet @ref(pod, vm, local, kubernetes), #StageFields...} // realize each, run its checks
+	candy:    {candy!: #RefSet @ref(candy, box), #StageFields...} // D-CHK-3: check each candy on its `on:` entries
 	ask:      {ask!: #StageAsk, #StageFields...}
 } @owner(pipeline)
 #Stage: or([for _, a in #StageAlt {a}])
