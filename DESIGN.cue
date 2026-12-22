@@ -1443,10 +1443,18 @@ _detailCodeWord: [for w, _ in _detailCode {w}]
 #ValidateInput: {
 	#NodeInput...
 	repo_root!: #Directory // the repository root of the document that defines the node
-	kind_node!: {[#Ref]: #KindNode} // every other node of the node's kind that the same plugin at the same rev serves
-	stack!:     {[#Ref]: [...#Ref]} // every stack of the load, and the candies it composes
+	node!:      {[#Ref]: #KindNode} // every other node of the load, whichever plugin serves its kind, by its name in the load
+	stack!:     {[#Ref]: [...#Ref]} // every stack of the load, and the candies it composes, by the same names
 } @owner(core)
-#KindNode: {body!: #Opaque, repo_root!: #Directory} @owner(core) // S10: a node of the node's kind, its body as validation sees it (§12.1 step 4) and the repository root of its document
+// A node as another node's rule sees it (D-ROLE-8).
+#KindNode: {
+	identity!:       #Ref // in its own project: its foreign names derive from it (D-NEST-4)
+	kind!:           #Word // the word of its registry key: `candy` for a candy or box (§4.2)
+	body!:           #Opaque // S10: as validation sees it (§12.1 step 4)
+	reference!:      {[#Ref]: #Ref} // each node reference as the body writes it, and the name in the load of the node it links to
+	repo_root!:      #Directory // of the document that defines it
+	image_registry?: #ImageRegistry // the effective one of that document, absent where there is none (D-CANDY-10)
+} @owner(core)
 #ArtifactRef: {form!: or(_formWord), digest!: #Digest} @owner(spec)
 #Done: {} @owner(core)
 
