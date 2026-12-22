@@ -62,9 +62,10 @@ HOP's messages and the watcher are `/charly-internals:coordination`.
    git -C <worktree> commit --amend -F <message-file>
    ```
 
-5. **Write the body** with `node scripts/gh/cli.ts build PR`, which adds the HOP notice and the
-   trailer block to HOP's template and charly's sections (`references/pr-body.md`), for the head
-   as it now stands — `git -C <worktree> rev-parse HEAD` — then read it once against that reference's list, as the
+5. **Write the body** (`references/pr-body.md`) for the head as it now stands — the head is
+   `git -C <worktree> rev-parse HEAD`: the sections, then `---` and the HOP notice, in a file.
+   `node scripts/gh/cli.ts build PR --body-file <file>` puts the header before them and the
+   trailer block after them. Then read it once against that reference's list, as the
    validator will: every section present, every pasted id the full output of its command, every
    claim backed by the output beside it.
 
