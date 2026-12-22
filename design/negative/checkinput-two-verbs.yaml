@@ -1,0 +1,6 @@
+# rule: D-VERB-9
+# expect: does not satisfy struct.MaxFields(1)
+# def: #CheckInput
+config: {command: "true", port: {port: 8080}}
+venue: {shell: {}, access: [exec]}
+phase: ready

@@ -1987,14 +1987,14 @@ deployment, so `http` writes no phase; the `port` check is the readiness conditi
 endpoints share port 8080 and are told apart by their paths (D-CAP-8), and the first `http` check
 names the `page` endpoint instead of restating its address (D-VERB-8).
 
-The verb is called for one check with `#CheckInput`: its authored `config`, the deployment's
-resolved `venue`, and the context core resolves for the run (D-VERB-9) — the phase it observes
-(`phase`), the observed `os` words (the `os` node's name and the families it `inherit`s, most
-specific first) that `package_map` resolves against, the host-side dial ceiling (`dial_timeout`,
-default `3s`), and the stack's provided endpoints (`endpoint`), each resolved where the check runs
-(D-VERB-8). A verb interacts with the deployment only through its venue's accesses (D-VENUE-1),
-each as D-VENUE-5 states. An operation a verb
-performs on another plugin is an api the verb's candy lists under `need:` or `use:` (D-VERB-6).
+The verb is called for one check with `#CheckInput`: its `config`, the one key that says which verb
+and with which input (`{"command": "echo hi"}`), the deployment's resolved `venue`, and the context
+core resolves for the run (D-VERB-9) — the phase it observes (`phase`), the observed `os` words (the
+`os` node's name and the families it `inherit`s, most specific first) that `package_map` resolves
+against, the host-side dial ceiling (`dial_timeout`, default `3s`), and the stack's provided
+endpoints (`endpoint`), each resolved where the check runs (D-VERB-8). A verb interacts with the
+deployment only through its venue's accesses (D-VENUE-1), each as D-VENUE-5 states. An operation a
+verb performs on another plugin is an api the verb's candy lists under `need:` or `use:` (D-VERB-6).
 
 A deployment that has no artifact — a `local` or an inner `local` node — runs the
 artifact checks of its candies in its venue right after the IR is applied, then its ready and
@@ -3398,7 +3398,7 @@ sshd-account:
 | D-VERB-6 | A verb is a fact verb or a protocol verb (`#FactVerbAlt`, `#ProtocolVerbAlt`), never both. An application's own checks are `http` with JSON-path matchers, `command`, or a namespaced verb of its non-first-party plugin (D-PLUG-7); a plugin's internal operation is an `api` method (D-ROLE-3), never a verb. | core |
 | D-VERB-7 | Only a check has a phase (§16.5). Each verb declares the phases it can observe: every fact verb observes an artifact and a deployment, because the artifact's instance starts the init and services it declares; only a protocol verb observes a deployment alone. A check's phase is `artifact` when its verb can observe one and `deployment` otherwise, unless the check writes `ready` or `deployment`; a `harness_check` observes a deployment. A phase the verb cannot observe is a load error. | core |
 | D-VERB-8 | An `http` check names either a `url` or an `endpoint` its stack provides. The endpoint form takes the scheme from the endpoint's `protocol`, and the host, port and path from its address, resolved where the check runs and reached as D-VERB-9 says — the published host port when the check runs on the host, which for a check instance is the port its `auto` publication leased (D-CHK-2) — so the address is written once, where the endpoint is provided (D-CAP-8). | http |
-| D-VERB-9 | A verb's `check` input carries the context core resolves for the run beside the authored `config` and the resolved `venue`: the check's `phase` (D-VERB-7); the observed OS words `os`, most specific first — the `os` node's name and the families it `inherit`s — which `package_map` resolves against; the host-side TCP dial ceiling `dial_timeout` (declared default `3s`); and `endpoint`, the stack's provided endpoints each resolved where the check runs (`#ResolvedEndpoint`, D-VERB-8, D-CAP-8); its port is one of the venue the check runs in, and a verb reaches every port of that venue by `forward` (D-VENUE-5). | core |
+| D-VERB-9 | A verb's `check` receives `#CheckInput`. Its `config` holds exactly one key: the verb's word without its namespace (D-PLUG-7). The key's value is what the check writes for the verb, with the defaults of its schema filled in, and the verb's definition describes this value alone (D-SCH-10). So `command: echo hi` is sent as `{"command": "echo hi"}`, `port: {port: 8080}` as `{"port": {"port": 8080, "present": true}}`, and `strata.status: {}` as `{"status": {}}`. No step modifier is in `config`: `phase` and `run_as` stand beside it, and core applies the others itself (D-ROLE-5). A plugin answers `invalid` to a key that is not the word of the verb called (D-PROTO-6). Beside `config` and the resolved `venue`, `#CheckInput` carries the context core resolves for the run: the check's `phase` (D-VERB-7); the observed OS words `os`, most specific first — the `os` node's name and the families it `inherit`s — which `package_map` resolves against; the host-side TCP dial ceiling `dial_timeout` (declared default `3s`); and `endpoint`, the stack's provided endpoints each resolved where the check runs (`#ResolvedEndpoint`, D-VERB-8, D-CAP-8); its port is one of the venue the check runs in, and a verb reaches every port of that venue by `forward` (D-VENUE-5). | core |
 
 ## 24. Repositories
 
