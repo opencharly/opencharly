@@ -473,7 +473,7 @@ _reserved: strings.Join(list.Concat([_kindWord, _deploymentKindWord]), "|") @own
 	packaging?:   #Packaging
 	default?:     #NodeDefault        // what applies to the deployments made from a box that composes it (§14.5)
 } @owner(candy)
-// The native-package metadata of charly's own packages (D-CANDY-6), owned by `plugin-release-package`.
+// The native-package metadata of charly's own packages (D-CANDY-6), which `plugin-release-package` reads.
 #Packaging: {
 	name!:    #Name
 	format!:  [...or(_packageFormatWord)] & list.UniqueItems()
@@ -632,7 +632,7 @@ _leasableWord: [for w, r in _capability if r.lease {w}]
 #CandyUse:  {#Use..., parameter?: {[#Name]: #CandyParameterUse}} @owner(candy) // D-SCH-9
 #EndpointNeed: {protocol!: #ProtocolWord} @owner(endpoint)
 #CountNeed: {count!: #Count} @owner(cpu)
-#SizeNeed: {size!: #Size} @owner(core)
+#SizeNeed: {size!: #Size} @owner(spec)
 #GpuNeed: {memory?: #Size} @owner(gpu) // D-HW-11: the device memory a deployment needs on the card
 // An endpoint the content serves: its port and transport, and the protocol, path and host name it
 // is reached by. The five together are its address, and endpoints may share a port (D-CAP-8). A
@@ -815,7 +815,7 @@ _imageTypeWord: [for w, _ in _imageType {w}]
 // #<Verb>CheckAlt (D-VERB-4). A fact verb's input is the thing it identifies, whether that thing is
 // `present` (exists and is active: installed, running, mounted, resolvable, up, listening), and a
 // matcher per attribute it observes (D-ROLE-5).
-#PresenceFields: {present: *true | bool} @owner(core)
+#PresenceFields: {present: *true | bool} @owner(spec)
 #CommandCheck:     #Text @owner(command)
 #FileCheck:        {path!: #AbsPath, #PresenceFields..., content?: #Matcher, mode?: #FileMode, owner?: #Name, group_of?: #Name, sha256?: #Matcher, size?: #Matcher, link_target?: #Matcher, filetype?: or(_fileTypeWord)} @owner(file)
 #PackageCheck: {name!: #Package, #PresenceFields..., version?: #Matcher, package_map?: {[#Name]: #Package}, revision?: #Matcher, hash?: #Matcher} @owner(package) // an OS or a manager package
