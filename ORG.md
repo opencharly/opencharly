@@ -25,7 +25,7 @@ defined in the product README's [vocabulary](charly/README.md#vocabulary).
 | standalone boxes | `box-` | 0 | ONE box (a candy with `from:`) and its beds, for a box that belongs to no distro or product family |
 | cloud environments | `cloud-` | 0 | a cloud-environment target family: the generic cloud candy, one target candy per cloud, the setup artefacts it emits, and their beds |
 | data | `assets-` | 1 | what one pipeline publishes, and nothing authored by hand |
-| product and tooling | bare or product-specific | 11 | appliances, the org's review action, vendored upstream forks |
+| product and tooling | bare or product-specific | 12 | appliances, the org's review action, the plugin for OpenClaw, vendored upstream forks |
 
 Two repositories are deliberately **not** listed as their own-name submodules:
 
@@ -95,7 +95,7 @@ a scannable index. Their themes:
 
 ### Product and tooling
 
-11 repos — appliances, the org's review action, and the vendored upstream forks.
+12 repos — appliances, the org's review action, the plugin for OpenClaw, and the vendored upstream forks.
 
 | path | repo | role |
 |---|---|---|
@@ -109,6 +109,7 @@ a scannable index. Their themes:
 | `gst-wayland-display/` | [gst-wayland-display](https://github.com/opencharly/gst-wayland-display) | A micro Wayland compositor usable as a GStreamer plugin (the streaming capture path). |
 | `openclaw/` | [openclaw](https://github.com/opencharly/openclaw) | Vendored fork of openclaw/openclaw: the agent gateway the `layer-openclaw` family packages. |
 | `openclaw-enterprise/` | [openclaw-enterprise](https://github.com/opencharly/openclaw-enterprise) | Vendored fork of openclaw/openclaw-enterprise: the enterprise control plane for that gateway family. |
+| `openclaw-plugin/` | [openclaw-plugin](https://github.com/opencharly/openclaw-plugin) | The plugin an OpenClaw Gateway installs to give its agent charly's tools. `plugin-openclaw` is the other direction: the check verb that probes a Gateway. |
 | `pixelflux/` | [pixelflux](https://github.com/opencharly/pixelflux) | Patched pixelflux wl-screenshot/record library; its `pixelflux-screenshot` binary is one of the capture tools the `wl:` check verb uses. |
 
 The vendored forks are gated like every other landing repo: the org's fork ruleset
