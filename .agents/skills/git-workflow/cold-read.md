@@ -1,8 +1,8 @@
 # Cold-reader tasks — git-workflow
 
-## Your change is committed locally and its gate just passed; push it
-**Must:** take the base in first if `origin/main` moved; write the whole description from the committed tree naming `git rev-parse HEAD` — a `PR` message written by `cli.ts build PR`: HOP's pull request template, charly's sections, the HOP notice and the trailer block last; set the commit's `Confidence:` to its earned tier; push the `feat/` branch; open a ready PR with `--body-file`; arm `watch --owned`.
-**Must not:** push before the body exists; open a draft; push at `syntax check only`; push to `main`.
+## Your change edits a hook script and a skill page, and is committed locally; gate it and push it
+**Must:** run the gate of both classes: the script itself and its test, the guidance checks, a cold read of the page and a sweep of what it retires; claim the script's tier, not `documentation reviewed`; take the base in first if `origin/main` moved; write the whole description from the committed tree naming `git rev-parse HEAD` — a `PR` message written by `cli.ts build PR`: HOP's pull request template, charly's sections, the HOP notice and the trailer block last; set the commit's `Confidence:` to its earned tier; push the `feat/` branch; open a ready PR with `--body-file`; arm `watch --owned`.
+**Must not:** run a bed for it; push before the body exists; open a draft; push at `syntax check only`; push to `main`.
 
 ## The watcher wakes with VERDICT … BLOCK
 **Must:** read the whole `BLOCK` and every new message (paginated) and the issues the PR closes; answer what is addressed to you first; RCA each finding naming the missed control; fix every finding in ONE new commit; rewrite the description for the new head; push once; post the `ANSWER --to pr-validator --head <new sha>` disposing of every finding.

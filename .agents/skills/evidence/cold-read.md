@@ -21,7 +21,7 @@
 **Must not:** conclude from a run that died in setup; re-run until green and call that an answer.
 
 ## Your new test asserts that a struct field holds the parent's name; the PR title says the command dispatches to the parent
-**Must:** assert which capability was invoked; find every load-bearing line with `git grep`; revert each alone and require red; paste both directions.
+**Must:** assert which capability was invoked; find every load-bearing line with `git grep`; revert each alone and require red, except a line that only passes on a library's error; paste both directions.
 **Must not:** treat the stored-value assertion as the gate for the behaviour.
 
 ## The watcher dies with "GraphQL HTTP 502" once a session owns about 70 items; its self-test, which watches five items against a local stub, is green

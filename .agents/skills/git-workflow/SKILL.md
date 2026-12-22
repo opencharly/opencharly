@@ -52,7 +52,7 @@ HOP's messages and the watcher are `/charly-internals:coordination`.
    section 9).
 3. **Before the first push, take the base in if it moved**: `git fetch origin`, and if the branch
    is behind, merge `origin/main` now — before the gate and the body. Afterwards rule 6 decides.
-4. **Run the change-class gate** on the committed tree (`/charly-check:check` selects it; in
+4. **Run the change-class gate** on the committed tree (`references/gate-matrix.md` selects it; in
    the umbrella it is `./charly/bin/charly task verify`). Keep the output. A change to Markdown
    is also read by a cold reader now, before the push (`references/pr-body.md`). Then give the
    commit the tier the gate earned it — the one amend, and it changes the message only, so
@@ -63,7 +63,9 @@ HOP's messages and the watcher are `/charly-internals:coordination`.
    ```
 
 5. **Write the body** (`references/pr-body.md`) for the head as it now stands — the head is
-   `git -C <worktree> rev-parse HEAD` — then read it once against that reference's list, as the
+   `git -C <worktree> rev-parse HEAD`: the sections, then `---` and the HOP notice, in a file.
+   `node scripts/gh/cli.ts build PR --body-file <file>` puts the header before them and the
+   trailer block after them. Then read it once against that reference's list, as the
    validator will: every section present, every pasted id the full output of its command, every
    claim backed by the output beside it.
 
@@ -115,6 +117,7 @@ HOP's messages and the watcher are `/charly-internals:coordination`.
 ## References
 
 - `references/pr-body.md` — step 5: the sections, the tiers, the pre-push self-audit.
+- `references/gate-matrix.md` — step 4: the gate for each change class, and the tier it earns.
 - `references/verdicts.md` — step 8: each verdict and state, how to recognise it, the one action.
 - `references/behind.md` — rule 6: the base merge, the merged-tree gate, the gitlink check.
 - `references/cross-repo.md` — step 9: producer-first order, pins, tags.

@@ -140,5 +140,5 @@ failing as written and running as corrected.
 
 ## References
 
-`references/instruments.md` — step 3: the instrument for each kind of candidate. Running a bed is `/charly-internals:bed-runs`. The gate that proves the final code is `/charly-check:check`; the conformance pass is
+`references/instruments.md` — step 3: the instrument for each kind of candidate. Running a bed is `/charly-internals:bed-runs`. The gate that proves the final code is in `/charly-internals:git-workflow`; the conformance pass is
 `/charly-internals:design`; trusting a measurement is `/charly-internals:evidence`.

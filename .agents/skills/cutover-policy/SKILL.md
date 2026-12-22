@@ -127,5 +127,5 @@ consumers see, a bug fix with no schema or API change, a docs-only change. C1, C
 - `references/provider-class.md` — procedure step 5: the rename checks for a provider class.
 - `references/breaking-change-disclosure.md` — procedure step 7: the breaking-change answer when generated Go or an authored wire shape changes.
 
-Elsewhere: the migration table is `/charly-build:migrate`. The change-class gate: `/charly-check:check`.
+Elsewhere: the migration table is `/charly-build:migrate`. The gate for a change class: `/charly-internals:git-workflow`.
 Sweeps: `/charly-internals:evidence`. Filing and batching issues: `/charly-internals:issues`.
