@@ -13,32 +13,26 @@ and whenever you must decide where a new fact belongs.
 
 ## Rules
 
-1. **Present state only.** Text describes what IS — the behaviour, the rule, and the reasoning
-   behind it — in the present tense, true of the tree it ships in. History has one home: the PR
-   body, which the squash commit on `main` carries. A reader who never saw an earlier version must
-   lose nothing.
-2. **Outdated text is a rulebook violation.** A statement the current code, config or schema
-   contradicts is a C1 finding. Decide which side is wrong first: a product defect is fixed in
-   the product (C7), a wrong sentence in the text.
-3. **One owner per fact.** Every fact lives on exactly one surface; every other surface points
+1. **`AGENTS.md` C6 (*Present state only*) and C7 hold here.** Two tests they do not state: a
+   reader who never saw an earlier version loses nothing, and you establish which side is wrong,
+   the product or the text, before you fix either. C7 decides the order when it is the product.
+2. **One owner per fact.** Every fact lives on exactly one surface; every other surface points
    to it. A second copy is a defect even while both copies agree, because only one of them is
    kept current.
-4. **A rule is stated as When / Do / Done when**, followed by one sentence of reasoning. A rule
+3. **A rule is stated as When / Do / Done when**, followed by one sentence of reasoning. A rule
    with no "Done when" cannot be checked, and a rule with no reason is not kept.
-5. **Order of use, then priority.** Sections follow the order the reader does the work; inside a
+4. **Order of use, then priority.** Sections follow the order the reader does the work; inside a
    section the irreversible or push-blocking item comes first, the normal path next, the rare
    case last.
-6. **Nothing the reader can get elsewhere for free.** No tool reference the tool prints in
+5. **Nothing the reader can get elsewhere for free.** No tool reference the tool prints in
    `--help`, no restated rulebook rule, no fact derivable from one command.
-7. **No volatile facts.** Counts, versions, pins and issue numbers go stale; name the command
+6. **No volatile facts.** Counts, versions, pins and issue numbers go stale; name the command
    that prints them.
-8. **Budgets hold.** A `SKILL.md` has at most 150 lines, a reference 200, a subrepo `AGENTS.md`
+7. **Budgets hold.** A `SKILL.md` has at most 150 lines, a reference 200, a subrepo `AGENTS.md`
    150, a cold-read set 3–8 tasks. Over budget means split by phase or cut — never waive.
    `scripts/check-guidance-facts.mjs` holds the skill budgets in the commit hook and in
    `charly task verify`, with every `cli.ts` command and flag a text names.
-9. **Guidance is tested by a cold reader**, not by its author rereading it.
-10. **Edit the source, never a projection.** Corpus files, generated doc pages and generated
-    tables are rebuilt from their sources.
+8. **Guidance is tested by a cold reader**, not by its author rereading it.
 
 ## The procedure
 
@@ -87,7 +81,8 @@ and whenever you must decide where a new fact belongs.
    check that matches words passes a false sentence that avoids them and blocks a true one that
    uses them (GUIDANCE.md, *Before you publish a page*, its paragraph *Who judges a page*).
 7. **Run the cold-reader tasks** for every text you changed (`references/cold-read.md`).
-8. **Regenerate what projects from it** (`/charly-internals:marketplace` for the skill corpus,
+8. **Regenerate what projects from it**, and never edit a projection: a corpus file, a generated
+   doc page or table (`/charly-internals:marketplace` for the skill corpus,
    `/charly-build:docs` for the site), and put the history of the change in the PR body.
 
 Rewriting an existing body of guidance follows `references/rewrite-recipe.md`; reviewing a
