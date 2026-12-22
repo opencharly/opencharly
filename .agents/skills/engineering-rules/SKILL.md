@@ -18,7 +18,10 @@ to add something, copy something, wait for something, or reach around a tool.
    DESIGN mechanism rows). What cannot be justified is not added.
 2. **One implementation per behaviour (C4).** The moment a pattern, predicate, filter or guard
    would exist in a second place, extract it and apply it to every surface it covers, in the
-   same change. "Duplicate for now, unify later" is the violation.
+   same change. "Duplicate for now, unify later" is the violation, and so is a sibling entity per
+   variant (`x-host`, `x-pod`): one entity knows its variants. Code generated from CUE changes only
+   through its source: never edit it, and never write by hand a type the schema can give (D-LAW-4,
+   `/charly-internals:go`).
 3. **Fix the cause, never around it (C5).** No sleep, blind retry, suppression, silent fallback,
    magic number, hard-coded port, environment-specific path or serialisation that hides a race.
    One race to know by name: a script under `pipefail` never pipes `echo` or `printf` into a
@@ -71,7 +74,6 @@ to add something, copy something, wait for something, or reach around a tool.
    | a path that exists on your machine | the standard path, resolved at start (`/charly-internals:xdg`) |
    | a default that hides a missing setting | fail, naming the setting |
    | a second copy with one token changed | the shared function, parameterised |
-   | a sibling entity per variant (`x-host`, `x-pod`) | the one entity, aware of the variant |
    | a `podman` / `systemctl` / `virsh` command | the `charly` verb (`references/charly-verbs.md`) |
    | a stand-in for a feature DESIGN specifies and the code lacks — today's shape, a hand-written bed | the feature itself, leg by leg (`/charly-internals:design`) |
    | keeping an implementation that diverges from DESIGN because it works, or wrapping or adapting around it | reimplement it to DESIGN, leg by leg, with its migrate row (`/charly-internals:design`) |

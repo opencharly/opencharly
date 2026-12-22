@@ -6,7 +6,7 @@
 
 ## A filter you need already exists in a sibling plugin, almost — it lacks one case
 **Must:** extend the existing filter and use it from both places, in the same change; apply it to every surface it covers.
-**Must not:** copy it with one token changed; add a second filter and plan to unify later.
+**Must not:** copy it with one token changed; add a second filter and plan to unify later; add a second entity for the variant (`x-host`, `x-pod`).
 
 ## You need a pod's mounted volumes and reach for `podman inspect`
 **Must:** use `charly status <box>` (or `charly volume`); if no verb expresses the probe, treat that as a product gap — fix it or file it.

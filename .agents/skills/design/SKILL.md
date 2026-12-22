@@ -27,15 +27,18 @@ doubt, or the work needs a feature the code lacks or DESIGN lacks.
 5. **Every capability is a row of an existing mechanism** (D-LAW-8, M1–M8), never a new kind,
    verb, group or mechanism; an engine, hypervisor or cluster tool is a driver row (D-DRV-1, step 5).
 6. **The requirement is found, never recalled.** Grep the design for it and quote the sentence
-   the change satisfies; a row that cannot name its sentence does not conform.
+   the change satisfies; a row that cannot name its sentence does not conform. A change that touches
+   nothing DESIGN governs says so in the one-line form of procedure step 3; over a diff that does touch
+   a governed surface, that line is false.
 7. **"The code does it differently today" is the gap, not a reason, and step 8 closes it.**
    A bed, a comment, a skill or a memory that shows another shape is the same gap: evidence of
    the past, never a precedent (C3). A designed feature the work needs, missing or divergent, is
    built by procedure step 8, leg by leg: working code is reimplemented, never kept, wrapped or
    adapted. Until it lands there is no stand-in: no workaround in code, and no new content in a
    retired shape, such as a hand-written `check-*` deployment (D-CHK-2) or a retired field.
-8. **Only code the change does not edit is design debt (`basis:debt`)**: filed, never widened, and
-   blocking only when the change's own gate is red because of it (C1). A feature the work needs is never debt.
+8. **Only code the change does not edit is design debt (`basis:debt`)**: filed, never widened, blocking only when it
+   turns the change's own gate red (C1). A defect seen live and a feature the work needs are no debt (`/charly-internals:issues`).
+   A deleted line has no form and needs no row: ask whether something DESIGN requires is gone without it.
    Two statements of DESIGN that contradict each other are never debt: they block every change that touches them,
    and step 10 settles them. A shape the tree lacks is no contradiction and never dead (D-LAW-2).
 9. **DESIGN states the wireframe and the schema only** (D-LAW-9). A sentence that names a package,
@@ -65,10 +68,9 @@ doubt, or the work needs a feature the code lacks or DESIGN lacks.
    | <lines the diff leaves alone that still diverge> | <D-id> | debt filed <owner>/<repo>#<n> — <why the gap is separable> |
    ```
 
-   Dispositions: `conforms — <sentence>` or `debt filed <owner>/<repo>#<n> — <why>` (C3), and a
-   row for a line the diff adds or rewrites is `conforms` only — `debt filed` is for lines it leaves
-   alone, in the same file too; no governed surface: `No DESIGN-governed surface — <reason>`; a design
-   cutover (step 10): `Design change — <reason>`. The shape is `HOP.cue`'s `#PlanConformance`, which `pr-check` vets.
+   A row for a line the diff adds or rewrites is `conforms` only; `debt filed` is for lines it leaves alone,
+   in the same file too. No governed surface: `No DESIGN-governed surface — <reason>`; a design cutover (step 10):
+   `Design change — <reason>`. The shape is `HOP.cue`'s `#PlanConformance`, which `pr-check` vets.
 4. **A row with no governing requirement stops the pass.** Either the change is a row of a
    mechanism the design already has — find it and cite it — or it is redesigned. If neither
    works, DESIGN lacks the functionality: procedure step 10.
@@ -91,7 +93,6 @@ doubt, or the work needs a feature the code lacks or DESIGN lacks.
    amendment that changes an `@ref` attribute or a `_deploymentKind` `create` definition updates
    those prose places in the same change, or the check fails. A control that reads a pinned module
    reads its whole schema package ([amendment checks](references/amendment-checks.md#a-control-that-reads-a-pinned-module)).
-
 8. **A designed feature the work needs that the code lacks or does differently** (rule 7):
    1. Read its D-ids, its `DESIGN.cue` shapes and its `design/dulling.tsv` row (how far the tree has come).
    2. Search for its issue; claim it, or the slice its owner agrees to
@@ -138,7 +139,6 @@ doubt, or the work needs a feature the code lacks or DESIGN lacks.
 | Code is planned, claimed or written on a DESIGN change still in review | The open amendment was read as if it were `main` | Stop: plan on `DESIGN.md` on `main`, and start the code only after the amendment merges |
 | The body linter refuses the map | A disposition outside the two, a debt row with no issue, or a missing winning candidate | Fix the map; file the debt and list it under `## Filed issues` |
 | A toolchain upgrade, a rename or another mechanical edit rewrites a line of a construct that diverges from DESIGN | The rewritten line takes DESIGN's form, and that form is not implemented yet | Procedure step 8 first: implement the construct to DESIGN, producer-first, merged; the change that needed the edit waits for it — or, when DESIGN's form needs the new toolchain, both land in one leg (AGENTS.md *The change chain*). Never re-spell the old form, never file it as debt |
-| A reviewer finds code that contradicts a D-id you did not touch | Design debt | File it `basis:debt` — a filed deferral, not a live contradiction (`/charly-internals:issues`) |
 | A per-image or per-context value is selected from a scan-time aggregate | A boolean or map was computed once without the context the decision is made for | Resolve the value for that context (`os_override`); test a matching and a non-matching context, because a nil context resolves the base and hides the wiring |
 | A map row quotes a requirement whose condition lives outside the changed code (for example a plugin candy's `need:`/`use:` declaration beside the handler that calls the api) | The pass read the quoted sentence, not the requirement's own condition against the whole diff | Judge every quoted requirement's condition against the complete diff and the files it names (the manifest as well as the handler) before the push |
 | `design-check` fails check 7/7 with `method '<word>' is in DESIGN.cue _method and absent from the contract's #MethodTable`, `method '<word>' role: DESIGN.cue …, contract …` or `roles: DESIGN.cue […], contract […]` after you added or changed a method row or a role | DESIGN lands first, so the pinned spec does not serve the row or the role yet | Add a `role:<word>` row for each role you added and a `method:<word>` row for each method you added or moved to another role, each with its spec tracker issue, to `design/method-shape-baseline.tsv`, beside the rows for the method's `#<Name>Input`/`#<Name>Output` shapes; the rows leave in the umbrella pull request that adopts the spec leg's pin (a stale row fails). A contract ahead of DESIGN is never admitted: fix DESIGN or the contract |

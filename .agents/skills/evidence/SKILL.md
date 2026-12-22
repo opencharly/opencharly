@@ -57,9 +57,8 @@ Every rule below asks one question: **what exactly did I measure, and is it the 
    <nothing>
    ```
 
-   An instrument with no producible positive instance — a live service that is not running, a
-   credential that is absent — reports what it examined and what it could not reach; it is not
-   a measurement of absence, and it names what would make one possible.
+   An instrument with no producible positive instance (a stopped service, an absent credential) reports
+   what it could not reach and what would make a measurement possible; it never reports an absence.
 
 6. **Moving the tree invalidates the evidence taken on it.** After a base merge or a content
    commit, every tree-pinned figure and paste is re-taken on the new tree — never re-labelled,
@@ -77,8 +76,9 @@ Every rule below asks one question: **what exactly did I measure, and is it the 
    with line breaks removed. A sweep yields candidates to read, never edits to apply.
 
 9. **Gate the behaviour the title claims.** An assertion that stays green when the behaviour
-   breaks is a gate for something else. Find every load-bearing line (`git grep` the names the
-   behaviour runs through), revert each alone, and require red; paste both directions.
+   breaks gates something else. Find every load-bearing line (`git grep` the names the
+   behaviour runs through, except one that only passes on a library's error), revert each alone,
+   and require red; paste both directions.
 
    ```
    $ git worktree add -q ../mut <head>               # a throwaway tree of the head

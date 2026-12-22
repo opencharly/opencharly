@@ -9,8 +9,8 @@ description: |-
 ## When to load
 
 Before you launch `charly check run` or `charly update` on a bed, before you run several beds
-at once, and when a run fails in a way a single bed alone does not. What a bed is and which
-gate a change class needs: `/charly-check:check`.
+at once, and when a run fails in a way a single bed alone does not. What a bed is:
+`/charly-check:check`. Which gate a change class needs: `/charly-internals:git-workflow` (the gate matrix).
 
 ## Rules
 
@@ -96,5 +96,5 @@ the local document (D-STORE-15), the machine's setting, never the project's.
 
 ## References
 
-None. Bed definitions, the change-class gate and the flag catalogue: `/charly-check:check`.
+None. Bed definitions and the flag catalogue: `/charly-check:check`.
 Why `disposable: true` is the only authorization: `/charly-internals:disposable`.
