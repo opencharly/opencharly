@@ -1,0 +1,5 @@
+# rule: D-ROLE-8
+# expect: validate.node."mid.web".reference: field is required but not present
+# def: #Request
+header: {call_id: "0123456789abcdef0123456789abcdef", key: "kind:source", project: "sha256:0000000000000000000000000000000000000000000000000000000000000000", deadline: "60s"}
+validate: {identity: base, body: {}, reference: {}, repo_root: /srv/demo, stack: {}, node: {mid.web: {identity: web, kind: candy, body: {from: arch.base}, repo_root: /srv/mid}}}
