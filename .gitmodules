@@ -1222,3 +1222,7 @@
 	path = plugin-secret-service
 	url = https://github.com/opencharly/plugin-secret-service.git
 	branch = main
+[submodule "openclaw-plugin"]
+	path = openclaw-plugin
+	url = https://github.com/opencharly/openclaw-plugin.git
+	branch = main
