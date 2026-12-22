@@ -1,0 +1,5 @@
+# rule: D-ROLE-8
+# expect: validate.reference."fedora-43": conflicting values
+# def: #Request
+header: {call_id: "0123456789abcdef0123456789abcdef", key: "kind:source", project: "sha256:0000000000000000000000000000000000000000000000000000000000000000", deadline: "60s"}
+validate: {identity: base, body: {os: fedora-43}, reference: {fedora-43: {kind: os, digest: "sha256:0000000000000000000000000000000000000000000000000000000000000000", value: {}}}, repo_root: /srv/demo, stack: {}, node: {fedora-43: {identity: fedora-43, kind: os, body: {}, reference: {}}}}

@@ -1066,7 +1066,7 @@ _permissionWord: [for w, _ in _permission {w}]
 // frontmatter `name`.
 #SkillFields: { // a `skill` node's fields, which the label carries too
 	description!: #Text
-	location!:    #RelPath // D-KIND-6: the repository-relative path of its file: a `SKILL.md`, or an agent definition's file when `agent:` is set (§15)
+	location!:    #RelPath // D-KIND-6: the repository-relative path of its file: `<moniker>/SKILL.md`, or `<moniker>.md` when `agent:` is set, below any directory (D-VAL-27, §15)
 	family!:      #Name
 	category:     *"development" | or(_skillCategoryWord)
 	trigger?:     #TextSet
@@ -1434,23 +1434,24 @@ _detailCodeWord: [for w, _ in _detailCode {w}]
 #NodeInput: {
 	identity!:  #Ref
 	body!:      #Opaque // S10
-	reference!: {[#Ref]: #Resolved} // the linked references of the node (§11.1 stage 4)
+	reference!: {[#Ref]: #Resolved} // each node reference as the body writes it, and the resolved value of the node it links to (§12.3)
 } @owner(core)
-// D-ROLE-8: what a kind's `validate` receives: the node as `#NodeInput` has it, and what the kind's rules over the whole load
-// (§12.4) need. Core derives all of it from the load.
+// D-ROLE-8: what a kind's `validate` receives: the linked node, and what the kind's rules over the whole load (§12.4) need.
+// Core derives all of it from the load. No node in it comes with its resolved value: validation comes first (§11.1).
 #ValidateInput: {
-	#NodeInput...
+	identity!:  #Ref // its name in the load
+	body!:      #Opaque // S10
+	reference!: {[#Ref]: #Ref} // each node reference as the body writes it, and the name in the load of the node it links to
 	repo_root!: #Directory // the repository root of the document that defines the node
 	node!:      {[#Ref]: #KindNode} // every other node of the load, whichever plugin serves its kind, by its name in the load
 	stack!:     {[#Ref]: [...#Ref]} // every stack of the load, and the candies it composes, by the same names
 } @owner(core)
-// A node as another node's rule sees it (D-ROLE-8).
+// A node as another node's rule sees it (D-ROLE-8): never its directory, because a rule opens only files of its own node (D-PROTO-13).
 #KindNode: {
 	identity!:       #Ref // in its own project: its foreign names derive from it (D-NEST-4)
 	kind!:           #Word // the word of its registry key: `candy` for a candy or box (§4.2)
 	body!:           #Opaque // S10: as validation sees it (§12.1 step 4)
 	reference!:      {[#Ref]: #Ref} // each node reference as the body writes it, and the name in the load of the node it links to
-	repo_root!:      #Directory // of the document that defines it
 	image_registry?: #ImageRegistry // the effective one of that document, absent where there is none (D-CANDY-10)
 } @owner(core)
 #ArtifactRef: {form!: or(_formWord), digest!: #Digest} @owner(spec)
