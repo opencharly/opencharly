@@ -613,11 +613,11 @@ _leasableWord: [for w, r in _capability if r.lease {w}]
 #LeaseFields: {exclusive: *false | bool} @owner(spec) // D-HW-8
 #Need: {for t, c in _capability if c.need != _|_ {
 	(t)?: {[c.key]: {c.need..., if c.lease {#LeaseFields...}}}
-}} @owner(spec)
+}} @owner(core)
 #Use: {for t, c in _capability if c.use != _|_ {
 	(t)?: {[c.key]: {c.use..., if c.lease {#LeaseFields...}}}
-}} @owner(spec)
-#Provide: {for t, c in _capability if c.provide != _|_ {(t)?: {[c.key]: c.provide}}} @owner(spec)
+}} @owner(core)
+#Provide: {for t, c in _capability if c.provide != _|_ {(t)?: {[c.key]: c.provide}}} @owner(core)
 #EnvProvide: {value!: #InitNeutral} @owner(env) // D-CANDY-3
 // A parameter: a value a node takes from whoever references it. A candy's is a bounded choice,
 // never a substitution (D-SCH-9); a pipeline's is any text.
