@@ -25,7 +25,7 @@ HOP's messages and the watcher are `/charly-internals:coordination`.
 4. **Never push a pull request that is one verdict short of its round limit while a finding is
    open**, and never close one to recreate it. The blocking verdicts on the thread are the count.
 5. **The description is final before the push that publishes its head.** The validator reads it as
-   it is when its run fires. Only the link of a keeper's sign-off on that head comes later.
+   it is when its run fires. An edit after the push: `references/verdicts.md`.
 6. **A repository with the `merge queue` ruleset needs no base merge for a `BEHIND` branch.** The
    armed request puts the pull request in the queue, which merges it against the current base; the
    deterministic checks run on the queue head (a `merge_group` run), and the gate certifies the
@@ -50,8 +50,8 @@ HOP's messages and the watcher are `/charly-internals:coordination`.
    with your `Confidence:` trailer (`git commit --trailer "Confidence: <tier>"`); the
    `commit-msg` hook writes the rest of the trailer block and derives `Assisted-by:` (HOP.md
    section 9).
-3. **Take the base in if it moved**: `git fetch origin`, and if the branch is behind, merge
-   `origin/main` now — before the gate and the body.
+3. **Before the first push, take the base in if it moved**: `git fetch origin`, and if the branch
+   is behind, merge `origin/main` now — before the gate and the body. Afterwards rule 6 decides.
 4. **Run the change-class gate** on the committed tree (`references/gate-matrix.md` selects it; in
    the umbrella it is `./charly/bin/charly task verify`). Keep the output. A change to Markdown
    is also read by a cold reader now, before the push (`references/pr-body.md`). Then give the
@@ -82,7 +82,7 @@ HOP's messages and the watcher are `/charly-internals:coordination`.
 7. **Watch it** — `node scripts/gh/cli.ts watch --owned`. The pull request names the issue it
    closes, so the push needs no comment.
 8. **At each wake**, act by `references/verdicts.md`. A fix round is ONE new commit taken
-   through steps 4 to 6, or none when every finding is about the description.
+   through steps 4 to 6, or none when no finding needs one.
 9. **Cross-repo work lands producer first** (`references/cross-repo.md`): producer PR → merge →
    tag → the consumer's pin → the consumer's PR; in the umbrella the pin moves by a scoped
    `charly task pins --param MODE=ff --param SCOPE=<repo>`, landed as the session's own PR. The
