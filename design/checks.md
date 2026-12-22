@@ -619,9 +619,10 @@ bash scripts/design-contract.sh --self-test    # mutate the table and the baseli
 bash scripts/design-contract.sh --emit-baseline # print design/method-shape-baseline.tsv for the current pin
 ```
 
-`DESIGN.cue` states the method table as CUE definitions (`_method`, `_role`, §4); the contract
-restates the same table in `spec/protocol/schema/schema.cue` `#MethodTable` / `_role`, with the
-input and output names as strings, and implements the shapes in `spec/schema/*.cue`. The control
+`DESIGN.cue` states the method table as CUE definitions (`_method`, `_role`, §4). The contract
+restates the methods in `spec/protocol/schema/schema.cue` `#MethodTable`, with the input and output
+names as strings, and the roles in `spec/schema/capability.cue` `_role`, which the protocol schema
+reads as `roleWords`. It implements the shapes in `spec/schema/*.cue`. The control
 judges the pinned `spec` commit (the index gitlink, from the module store like A.11/A.13): the
 method words, role and stream flag of every row, each row's input and output name and the role
 word set are equal in `DESIGN.cue` and the contract's `#MethodTable`/`_role`, except where DESIGN
