@@ -177,8 +177,9 @@ rerun the gate, or ask the keeper when the list above allows it.
   old code says otherwise, write the shape DESIGN gives, implementing it first if the tree lacks
   it, and fix or file the text that said otherwise. Every line a change edits
   takes the form DESIGN gives it, built producer-first; a designed feature the work needs is built,
-  never worked around. D-LAW-13 says when and how DESIGN itself changes: as the last option, in its own
-  keeper-signed PR, merged before any code that depends on it. A PR carries a DESIGN change or code,
+  never worked around. D-LAW-13 says when and how DESIGN itself changes: a change of what it demands is
+  the last option, and every change lands in its own keeper-signed PR, merged before any code that
+  depends on it. A PR carries a DESIGN change or code,
   never both. (The `*-baseline.tsv`, `*-admission.tsv` and
   `*-census.tsv` gate-state files under `design/` move with the code that fixes their drift.) Map
   each changed surface to the `D-<AREA>-<n>` row that governs it, and quote its sentence in the
