@@ -41,6 +41,7 @@ package design
 import (
 	"list"
 	"strings"
+	"struct"
 )
 
 // ════════════════════════════════════════════════════════════════ Part 1 — authoring
@@ -1615,7 +1616,7 @@ _streamMethodWord: [for w, r in _method if r.stream {w}] // D-PROTO-10
 // specific first (the `package_map` key domain), a host-side TCP dial ceiling with its declared
 // default, and the stack's provided endpoints resolved where the check runs (D-VERB-8).
 #CheckInput: {
-	config!:      #Opaque // S10: the verb's input
+	config!:      #Opaque & struct.MinFields(1) & struct.MaxFields(1) // S10: the verb's word without its namespace, and what the check writes for it
 	venue!:       #VenueOutput
 	run_as?:      #Name
 	phase!:       or(_phaseWord)
