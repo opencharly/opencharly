@@ -441,7 +441,7 @@ self-test:
 # -----------------------------------------------------------------------------
 hooks:
   task:
-    description: Install the clone-level git hooks — pre-commit (the default-branch guard, the pin check, the self-tests, the gh-tools, opencode, pi and pr-watch gates), pre-push (the DESIGN gate and the PR-body gates) and HOP's attribution hook (HOP.md section 9) — and that attribution hook alone on every module store, so every subrepo worktree carries it
+    description: Install the clone-level git hooks — pre-commit (the default-branch guard, the pin check, the self-tests, the gh-tools, opencode, pi and pr-watch gates), pre-push (the DESIGN gate and the PR-body gates) and commit-msg (HOP.md section 9) — and HOP's own hooks, hooks/hop, on every module store, so every subrepo worktree carries them
     dir: .
     plan:
       - run: set core.hooksPath on the umbrella and on every module store, and report it

@@ -54,7 +54,7 @@ git -C "$umbrella" worktree add -q -b "$branch" "$dest" origin/main
 say "3/5 bring every module store up to the new pins (the DESIGN gate reads them)"
 bash "$here/init-submodules.sh" --root "$dest" --stores
 
-say "4/5 materialize the working set, and give every module store HOP's attribution hook"
+say "4/5 materialize the working set, and give every module store HOP's hooks (hooks/hop)"
 bash "$here/init-submodules.sh" --root "$dest"
 bash "$here/install-hooks.sh" "$umbrella"
 
