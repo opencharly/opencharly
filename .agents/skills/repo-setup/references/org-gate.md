@@ -29,7 +29,7 @@ repository in exactly one class:
 | Class | Repositories | Checks |
 |---|---|---|
 | plugin, package | `plugin-`, `charly-`, `pkg-` | `go`, `config` |
-| config-only | `layer-`, `pod-`, `distro-`, `vm-`, `box-`, `cloud-` | `config` |
+| config-only | `layer-`, `pod-`, `distro-`, `vm-`, `box-`, `cloud-`, `asset-` | `config` |
 | core, product | the names the file lists, as in `ORG.md` | `go`, `config` |
 | fork | GitHub's fork flag | none: a fork runs its upstream's workflows |
 

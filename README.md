@@ -118,7 +118,7 @@ Each repo this one pins is a submodule at its root (whether every org repo is pi
 [Census](ORG.md#census)'s question), and a repo's name carries its class: bare names
 for the core and contract repos (`charly`, `sdk`, `spec`, `marketplace`, `docs`), and a class
 prefix for everything else — `distro-`, `layer-`, `plugin-`, `pod-`, `vm-`, `box-`, `cloud-`,
-`charly-`/`pkg-`. The org map ([ORG.md](ORG.md)) lists every pinned repo by class.
+`charly-`/`pkg-`, `asset-`. The org map ([ORG.md](ORG.md)) lists every pinned repo by class.
 
 ## The documents in this repository
 

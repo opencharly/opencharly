@@ -24,7 +24,7 @@ defined in the product README's [vocabulary](charly/README.md#vocabulary).
 | virtual machines | `vm-` | 2 | `kind: vm` definitions for a family that has no image repo |
 | standalone boxes | `box-` | 0 | ONE box (a candy with `from:`) and its beds, for a box that belongs to no distro or product family |
 | cloud environments | `cloud-` | 0 | a cloud-environment target family: the generic cloud candy, one target candy per cloud, the setup artefacts it emits, and their beds |
-| data | `assets-` | 1 | what one pipeline publishes, and nothing authored by hand |
+| data | `asset-` | 1 | what one pipeline publishes, and nothing authored by hand |
 | product and tooling | bare or product-specific | 12 | appliances, the org's review action, the plugin for OpenClaw, vendored upstream forks |
 
 Two repositories are deliberately **not** listed as their own-name submodules:
@@ -126,6 +126,14 @@ merge mints a CalVer tag at its squash commit. Upstream sync runs through
 |---|---|---|
 | `vm-k3s-agent/` | [vm-k3s-agent](https://github.com/opencharly/vm-k3s-agent) | `kind: vm` definition for the k3s worker node. |
 | `vm-k3s-server/` | [vm-k3s-server](https://github.com/opencharly/vm-k3s-server) | `kind: vm` definition for the k3s control-plane node. |
+
+### Data
+
+1 repo — what one pipeline publishes, and nothing authored by hand.
+
+| path | repo | role |
+|---|---|---|
+| `asset-dgm-data/` | [asset-dgm-data](https://github.com/opencharly/asset-dgm-data) | The DGM record and each wave's read, as the `dgm` pipeline publishes them. |
 
 ### Candy layers: OS bases, bootstrapping and packaging
 
