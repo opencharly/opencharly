@@ -1,0 +1,4 @@
+# rule: D-PROTO-18
+# expect: release: invalid value
+# def: #StoreValue
+release: 3f1c0a9d2b4e6f8091a2b3c4d5e6f708192a3b4c

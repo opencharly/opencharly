@@ -1,0 +1,4 @@
+# rule: D-PROTO-17
+# expect: tag!:
+# def: #ReferencePlace
+{repo: opencharly/plugin-pod, override: /work/plugin-pod, line: 3, column: 10}
