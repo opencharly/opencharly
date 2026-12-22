@@ -67,6 +67,7 @@ _hostPattern: "[a-z0-9]([a-z0-9.-]*[a-z0-9])?" @owner(spec)
 #Module:      =~"^[a-z0-9.-]+(/[A-Za-z0-9_.-]+)+$" @owner(spec)
 #Release:     =~"^v[0-9]{4}\\.[0-9]{3}\\.[0-9]{4}$" @owner(spec) // the CalVer form of a release's tag (D-REF-11)
 #Rev:         =~"^[0-9a-f]{40}$" @owner(core) // D-REF-11: a commit of a repository
+#PluginResolution: {repo!: #Repo, rev!: #Rev, tag!: #Release} @owner(core) // D-CORE-4, D-STORE-5: the recorded resolution of a package-carried plugin
 #RepositoryTag: =~"^[A-Za-z0-9_][A-Za-z0-9._/+-]*$" & !~"^[0-9a-f]{40}$" & !~"\\.\\.|//|[/.]$" @owner(core) // D-REF-11
 #Digest:      =~"^sha256:[0-9a-f]{64}$" @owner(spec)
 #Base64:      =~"^[A-Za-z0-9+/]*={0,2}$" @owner(core) // binary data on the JSON wire

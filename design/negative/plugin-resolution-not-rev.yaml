@@ -1,0 +1,6 @@
+# rule: D-STORE-5
+# def: #PluginResolution
+# expect: rev: invalid value
+repo: opencharly/plugin-example
+rev: abc123
+tag: v2026.356.0837
