@@ -1,0 +1,5 @@
+# rule: D-CORE-4
+# def: #PluginResolution
+# expect: tag: field is required but not present
+repo: opencharly/plugin-example
+rev: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
