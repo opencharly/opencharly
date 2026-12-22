@@ -48,40 +48,26 @@ same-named skills, so the generator hard-fails on one rather than shadowing eith
 asserts that no harness keeps a static watch item list: the watch set is HOP's, derived from
 GitHub at every arm (`node scripts/gh/cli.ts watch --owned`).
 
-## What IS provided, by the pinned `opencharly/dsh-opencharly` plugin
+## What the `opencharly/dsh-opencharly` plugin provides
 
-The three gaps this section used to list are **closed**, by the native DSH plugin
-(`opencharly/dsh-opencharly`, merged as #2) pinned in `~/.dsh/profiles/web/package.json` as
-`github:opencharly/dsh-opencharly#f2fb0b96`. Each was **live-proven, not assumed** (2026-10-07):
+DSH has no repository-level extension point for these, so they come from a plugin installed in
+the host's DSH profile (`~/.dsh/profiles/<profile>/package.json`), and its README says how each
+works. A profile without it runs without them.
 
-| provided | the proof |
-|---|---|
-| **the git gates** | the plugin's `tools/pre-execute` listener **DENIED** `git commit --no-verify -m …` with this repo's own gate text (`pre-commit-gate BLOCKED: \`git commit --no-verify\` (or \`-n\`) bypasses project hooks.`). The command never executed; HEAD and the index were unchanged afterwards. |
-| **SOUL injection** | `SOUL.md` is injected byte-for-byte — lines 1–14, line 103 (`crème brûlée`), and the closing "This is yours" section all match the live system prompt. |
-| **session-start watch auto-arm** | the plugin arms the ONE watcher as a background job at `session/created`, so its exit is the session's wake; it arms over the session's owned set (`node scripts/gh/cli.ts watch --owned`) |
+| Provided | What it does | Proven in a live session |
+|---|---|---|
+| **The git gates** | Runs this repo's commit and push gates before a git command, and refuses it with the gate's own text. A gate that crashes holds the command. | yes |
+| **The SOUL** | Puts `SOUL.md` into the system prompt, byte for byte. | yes |
+| **The goal re-arm** | Re-arms an active goal when the human speaks, because DSH disarms a goal in every new agent. | no |
 
-**Correction worth keeping** (measured 2026-10-07): the watch itself is NOT host config — DSH notifies the
-session when a background job finishes, so a canonical watcher armed as a background job already turns its
-own exit into the wake. The auto-arm is the piece that was missing, and the plugin provides it.
+The plugin is the only binding of these gates to DSH: do not enable the `dsh-hooks-claude-code`
+bridge beside it.
 
-The `dsh-hooks-claude-code` bridge is therefore **superseded for DSH**: the native plugin is the route, and
-the bridge's non-application is no longer the blocker this text used to describe. Its non-application
-remains true for the bridge itself, which is why the bridge is not the route.
+## Waiting
 
-## Watch discipline
+The session arms its own watcher, as a DSH background job: DSH opens a new turn in an idle
+session when a job it started ends. When to arm it, with which command, and what to do at each
+wake is `/charly-internals:coordination`. To wait for one check bed, run
+`scripts/check-bed-watch.sh <bed>` as a background job the same way.
 
-Arm ONE watcher per session — `node scripts/gh/cli.ts watch`, the implementation every harness
-uses — as a background job; never hand-roll a poll loop; poll floor 300s; prefer terminal
-events plus the `stall` alarm over per-comment events.
-
-Each wake is one finite run: act on it, then re-arm (adding `--no-arm-wake`, so a verdict
-already reported is not reported again). A STATE event (merged/closed/**stall**) is done — a
-re-arm would re-fire it at once, because a merged PR stays merged and a stalled item stays
-stalled. A STALL is a takeover candidate, not a re-arm.
-
-- `node scripts/gh/cli.ts watch <owner>/<repo>#<n> …` — ONE watch over every item you depend on,
-  with no `--events`: it wakes on any new information (verdict, BEHIND/DIRTY, failing checks,
-  other sessions' comments, a PASS that is not landing, merge, close, stall).
-- `node scripts/gh/cli.ts status <owner>/<repo>#<n>` — the state and verdict, read once.
-- `scripts/check-bed-watch.sh <bed>` — one C11 bed; the exit code is the honest signal
-  (3 = prereq SKIP).
+In `dsh headless` nothing wakes: the process exits after one answer, and its jobs end with it.
