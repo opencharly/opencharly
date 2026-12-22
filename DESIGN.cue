@@ -106,7 +106,8 @@ _hostPattern: "[a-z0-9]([a-z0-9.-]*[a-z0-9])?" @owner(spec)
 #TextSet: [...#Text] & list.UniqueItems() @owner(spec)
 #RepoSet: [...#Repo] & list.UniqueItems() @owner(doc)
 
-// The one open value: a field whose schema another system or plugin owns (S10, D-PAT-1).
+// The one open value: a field whose schema another system or plugin owns (S10, D-PAT-1), and in
+// `spec` the placeholder of a struct core composes (D-SCH-12).
 #Opaque: {...} @owner(org)
 
 // ── S3 vocabulary tables ─────────────────────────────────────────────────────
@@ -174,7 +175,7 @@ _accessWord: [for w, _ in _access {w}]
 // Every pluggable subsystem whose driver the local document chooses (D-DRV-1), and the `driver`
 // methods its drivers serve (§4.2). A deployment kind's subsystem is the subsystem of its word.
 // D-DRV-1: a subsystem's `default` selects one of its own drivers (the selection form of §14.5).
-#SubsystemRow: {default!: or(_driverWord), method!: [...or(_driverMethodWord)] & list.UniqueItems()} @owner(core)
+#SubsystemRow: {default!: #DriverWord, method!: [...or(_driverMethodWord)] & list.UniqueItems()} @owner(core)
 _lifecycleMethod: ["realize", "transition", "status", "admit", "activate", "log", "venue", "capture", "restore", "grant"] @owner(core)
 _subsystem: [#Word]: #SubsystemRow
 _subsystem: {
@@ -276,11 +277,13 @@ _device: {
 _deviceWord: [for w, _ in _device {w}]
 _isolation: {microvm: {}, userns: {}} @vocab(core)
 _isolationWord: [for w, _ in _isolation {w}]
+#IsolationWord: or(_isolationWord) @owner(core)
 _privilege: {rootful: {}} @vocab(privilege)
 _privilegeWord: [for w, _ in _privilege {w}]
 // D-HW-15: what a deployment reaches beyond loopback and the networks bound to it.
 _outbound: {internet: {}} @vocab(core)
 _outboundWord: [for w, _ in _outbound {w}]
+#OutboundWord: or(_outboundWord) @owner(core)
 _memory: {ram: {}, shm: {}} @vocab(memory)
 _memoryWord: [for w, _ in _memory {w}]
 _cpu: {core: {}} @vocab(cpu)
@@ -300,7 +303,7 @@ _storageWord: [for w, _ in _storage {w}]
 	access?:    [...or(_accessWord)] & list.UniqueItems()
 	capture?:   [...or(_captureWord)] & list.UniqueItems()
 	grant?:     {[or(_leasableWord)]: or(_leaseModeWord)}
-	outbound?:  [...or(_outboundWord)] & list.UniqueItems() // D-HW-15: the reach it can grant
+	outbound?:  [...#OutboundWord] & list.UniqueItems() // D-HW-15: the reach it can grant
 	bind?:      [...or(_appliedWord)] & list.UniqueItems()  // D-CAP-9: the bound types it applies
 	network_share?: [...or(_subsystemWord)] & list.UniqueItems() // D-CAP-9: the subsystems whose networks it shares
 	tool?:      #Text
@@ -325,6 +328,7 @@ _driver: {
 	volume:         {subsystem: "volume"}
 } @vocab(registry)
 _driverWord: [for w, _ in _driver {w}]
+#DriverWord: or(_driverWord) @owner(core)
 _subsystemDriver: {for k, _ in _subsystem {(k): [for w, r in _driver if r.subsystem == k {w}]}}
 // D-DRV-1: a subsystem's default is one of its own drivers; a package-level `cue vet DESIGN.cue` checks it.
 _subsystemDefault: {for k, r in _subsystem {(k): r.default & or(_subsystemDriver[k])}} @owner(core)
@@ -582,10 +586,10 @@ _capability: {
 	cpu:        {key: or(_cpuWord), need: #CountNeed, use: #CountNeed, lease: true}
 	memory:     {key: or(_memoryWord), need: #SizeNeed, use: #SizeNeed, lease: true}
 	storage:    {key: or(_storageWord), need: #SizeNeed, use: #SizeNeed, lease: true}
-	isolation:  {key: or(_isolationWord), need: {}, use: {}} // D-HW-7: a boundary is a need, never a runtime setting
+	isolation:  {key: #IsolationWord, need: {}, use: {}} // D-HW-7: a boundary is a need, never a runtime setting
 	privilege:  {key: or(_privilegeWord), need: {}, use: {}}
-	outbound:   {key: or(_outboundWord), need: {}, use: {}} // D-HW-15: reach beyond the bound networks is a need or a use
-	driver_api: {key: or(_driverWord), need: {}, use: {}}
+	outbound:   {key: #OutboundWord, need: {}, use: {}} // D-HW-15: reach beyond the bound networks is a need or a use
+	driver_api: {key: #DriverWord, need: {}, use: {}}
 	for _, r in _pluginRoleWord {(r): {key: #Word, need: {}, use: {}, provide: {}}}
 } @vocab(registry)
 _capabilityWord: [for w, _ in _capability {w}]
@@ -618,7 +622,7 @@ _leasableWord: [for w, r in _capability if r.lease {w}]
 // A parameter: a value a node takes from whoever references it. A candy's is a bounded choice,
 // never a substitution (D-SCH-9); a pipeline's is any text.
 #ParameterNeed:    {description?: #Text, one_of?: #TextSet} @owner(spec)
-#ParameterUse:     {#ParameterNeed..., default?: #Text} @owner(candy)
+#ParameterUse:     {#ParameterNeed..., default?: #Text} @owner(spec)
 #ParameterProvide: {value!: #Text} @owner(parameter)
 #EnvUse:           {default?: #InitNeutral} @owner(env)
 // D-SCH-9: a candy's parameter is a bounded choice, so its entry carries `one_of`.
@@ -627,7 +631,7 @@ _leasableWord: [for w, r in _capability if r.lease {w}]
 #CandyNeed: {#Need..., parameter?: {[#Name]: #CandyParameterNeed}} @owner(candy) // D-SCH-9
 #CandyUse:  {#Use..., parameter?: {[#Name]: #CandyParameterUse}} @owner(candy) // D-SCH-9
 #EndpointNeed: {protocol!: #ProtocolWord} @owner(endpoint)
-#CountNeed: {count!: #Count} @owner(core)
+#CountNeed: {count!: #Count} @owner(cpu)
 #SizeNeed: {size!: #Size} @owner(core)
 #GpuNeed: {memory?: #Size} @owner(gpu) // D-HW-11: the device memory a deployment needs on the card
 // An endpoint the content serves: its port and transport, and the protocol, path and host name it
@@ -1300,13 +1304,14 @@ _pluginRunWord: [for w, _ in _pluginRun {w}]
 } @owner(core)
 // D-NEST-7: what a container engine and a hypervisor need from the deployment they run in. An
 // inner `kubernetes` is always created, so it runs its nodes on a container engine there.
-_#EngineHost:     {device: {fuse: _, tun: _}, isolation: {userns: _}} @owner(core)
-_#HypervisorHost: {device: {kvm: _, vhost_net: _}} @owner(core)
+#EngineHost:      {device: #EngineDevice, isolation: {userns: _}} @owner(spec)
+#EngineDevice:    {fuse: _, tun: _} @owner(spec)
+_#HypervisorHost: {device: {kvm: _, vhost_net: _}} @owner(vm)
 _deploymentKind: [#Word]: #DeploymentKindRow
 _deploymentKind: {
-	pod:        {create: #MachineFields, top: ["create"], admit: ["pod", "vm", "local", "kubernetes", "agent", "volume"], beside: ["pod", "vm", "local"], host: _#EngineHost}
+	pod:        {create: #MachineFields, top: ["create"], admit: ["pod", "vm", "local", "kubernetes", "agent", "volume"], beside: ["pod", "vm", "local"], host: #EngineHost}
 	vm:         {create: #MachineFields, top: ["create"], admit: ["pod", "vm", "local", "kubernetes", "agent", "volume"], beside: ["pod", "vm", "local"], host: _#HypervisorHost}
-	kubernetes: {create: #KubernetesFields, connect: ["kube"], top: ["create", "connect"], admit: ["pod", "vm", "agent"], host: _#EngineHost}
+	kubernetes: {create: #KubernetesFields, connect: ["kube"], top: ["create", "connect"], admit: ["pod", "vm", "agent"], host: #EngineHost}
 	local:      {create: #LocalFields, connect: ["shell", "ssh", "kvm"], top: ["connect"], admit: ["candy", "kubernetes"], content: true, connect_create: true}
 	agent:      {create: #AgentFields, top: []}
 	volume:     {create: #VolumeFields, top: ["create"]} // §17.8
@@ -1315,7 +1320,8 @@ _deploymentKind: {
 _deploymentKindWord: [for w, _ in _deploymentKind {w}]
 
 // The body every placement of a kind shares, and its placements: created where written (the
-// default entry, with the kind's fields) or connected (`connect:`, without them).
+// default entry, with the kind's fields) or connected (`connect:`, with them only where the row
+// sets `connect_create`).
 _#Body: {for k, r in _deploymentKind {(k): {
 	#DeploymentFields...
 	if r.content {#ContentFields...}
@@ -1488,7 +1494,7 @@ _connectAccess: {
 // Every venue a deployment kind may connect through has its access row; one without fails `cue vet`.
 _connectAccessWord: [for w, _ in _connectAccess {w}]
 _connectVenue: {for _, r in _deploymentKind for v in r.connect {(v): v & or(_connectAccessWord)}} @owner(core)
-#VenueContainer: {driver!: or(_subsystemDriver.pod), name!: #Text, namespace: *"default" | #Label, isolation?: or(_isolationWord)} @owner(core)
+#VenueContainer: {driver!: or(_subsystemDriver.pod), name!: #Text, namespace: *"default" | #Label, isolation?: #IsolationWord} @owner(core)
 #VenueSsh:       {host!: #Hostname, port: *22 | #Port, user?: #Name, option?: {[#SshOption]: #Text}, #SecretFields...} @owner(core) // D-VENUE-4
 #SshOption:      =~"^[A-Z][A-Za-z0-9]*$" @owner(core) // an ssh client option keyword (ssh_config(5)), passed as `-o <option>=<value>`
 #VenueKvm:       {address!: #Address, #SecretFields...} @owner(core)
