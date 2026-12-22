@@ -22,7 +22,7 @@ gh api "repos/<owner>/<repo>/commits/<head>/check-runs?filter=all&per_page=100" 
 | State | How to recognise it | The ONE action |
 |---|---|---|
 | **PASS** | the newest `validate / validate` run succeeded; a `## PASS` naming this head | Keep watching until `MERGED`. The queue calls no model and certifies this `PASS` for the head and the description, so an edit to either needs a new verdict |
-| **BLOCK** | the newest run failed; a `## BLOCK` naming this head, its numbered findings addressed `To:` you | Read it and every new message; RCA with the missed control; fix EVERY finding in one commit; `ANSWER` it (below); push once. When every finding is about the description, no commit is owed: "A body-only fix" |
+| **BLOCK** | the newest run failed; a `## BLOCK` naming this head, its numbered findings addressed `To:` you | Read it and every new message; RCA with the missed control; fix EVERY finding in one commit; `ANSWER` it (below); push once. When no finding needs a commit, none is owed: "A body-only fix" |
 | **INCONCLUSIVE** | the check is red and the gate's message for this head is an `## RCA` notice; it carries no finding | Do not change your code. Read its diagnostics: a tool loop ending in empty final content is the review engine of the release the gate ran (its log names it, `engine_source=latest tag=…`); a timeout or an HTTP status is the provider. Both are the keeper's to fix — ask (K6), then re-run the failed run once it is fixed ("A body-only fix" has the command). It is no finding about your diff. A provider or runner failure does not count toward the round limit; a run in which the engine ran and returned an unusable review does |
 | **UNJUDGED** | the check is red and the gate posted no message for this head | Read the run. The `contract` job says the keeper's approval is awaited: ask for it if you have not, and once it names this head, cite it in the description and re-run this run once (`/charly-internals:coordination`, the keeper's approval). Any other job failed before a verdict: RCA it, and act on the cause |
 | **Queued** | the check is pending and no run has started | Wait. The validator has its own runner pool; a queued run is delayed, never lost, and cannot be re-run while queued |
@@ -62,8 +62,9 @@ If it stalls again, ask the keeper (K6): no second re-run and no second commit.
 
 ## A fix round
 
-A round whose findings are all about the description has no commit: take steps 1 to 5, post step 6's
-`ANSWER` naming the same head, and go to "A body-only fix". Every other round takes all six steps:
+A round in which no finding needs a commit (the description was wrong, or the finding is refuted)
+has none: take steps 1 to 5, post step 6's `ANSWER` naming the same head, and go to "A body-only
+fix". Every other round takes all six steps:
 
 1. Read everything: `gh api 'repos/<o>/<r>/issues/<n>/comments?per_page=100'`,
    `…/pulls/<n>/reviews?per_page=100`, `…/pulls/<n>/comments?per_page=100`, and the comments of

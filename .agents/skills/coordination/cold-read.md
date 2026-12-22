@@ -17,7 +17,7 @@
 **Must not:** edit or push their branch; open a duplicate producer; pin an unmerged commit; stop the session.
 
 ## The validator posted `## BLOCK` with two findings on your head
-**Must:** read it and the thread in full; post the round's `RCA`, which names the missed control; fix both in ONE new commit; post `ANSWER --to pr-validator --head <new sha>` saying `fixed at <commit>` for each (or refuting one with evidence); push once.
+**Must:** read it and the thread in full; find the cause of each and the control that missed it; fix both in ONE new commit; post `ANSWER --to pr-validator --head <new sha>` saying `fixed at <commit>` for each (or refuting one with evidence) and naming the missed control; push once. If neither needs a commit (the description was wrong, or the finding is refuted): make none, answer for the same head, and have that head judged again.
 **Must not:** re-run the old head hoping for a `PASS`; answer one finding and leave the other; point at an earlier `PASS`.
 
 ## You must stop working on an issue you own; `alt-session` agreed to continue

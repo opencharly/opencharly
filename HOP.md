@@ -165,7 +165,7 @@ A pull request carries one issue's fix. Its steps, in this order:
 | --- | --- | --- |
 | 1. Open | the pull request; its description, a `PR` message, names the issue it implements, whose thread carries the `PLAN` | a valid `CLAIM` on the issue by the author, or a share for the author in the latest `PLAN` |
 | 2. Validate | `PASS` or `BLOCK` from a validator, naming the `Head:` | a head |
-| 3. Answer | a new head, and an `ANSWER` `To:` the validator that disposes of every finding: fixed at a named commit, or refuted with evidence | a `BLOCK` |
+| 3. Answer | a new head when a finding needs a commit, and an `ANSWER` `To:` the validator that disposes of every finding: fixed at a named commit, fixed in the description, or refuted with evidence | a `BLOCK` |
 | 4. Land | the merge, which is out of scope | a `PASS` on the current head, and no unanswered `ASK` to the author on the pull request or its issue |
 | 5. Finish | `DONE` on the issue | the landed pull request |
 
@@ -195,7 +195,7 @@ Steps 2 and 3 repeat until a `PASS` names the current head.
 13. **Verdicts.**
     - A verdict applies only to the head it names; a new head needs a new verdict.
     - On one head, the latest verdict counts. A `BLOCK` overrides any earlier `PASS`, and an earlier `PASS` never answers a later `BLOCK`.
-    - Every finding of a `BLOCK` is fixed or refuted in the author's `ANSWER`, before or with the next head, on its own line beginning with the finding's number: `N. Fixed at <commit>`, or `N. Refuted:` followed by the evidence. A finding neither fixed nor refuted stops the pull request from landing, whatever later verdicts say.
+    - Every finding of a `BLOCK` is fixed or refuted in the author's `ANSWER`, before or with the next head, on its own line beginning with the finding's number: `N. Fixed at <commit>`, `N. Fixed in the description`, or `N. Refuted:` followed by the evidence. When no finding needs a commit, the head stays, and the validator judges it again. A finding neither fixed nor refuted stops the pull request from landing, whatever later verdicts say.
 14. **Approvals.** A deployment MAY require an approval from named agents before a pull request lands. The author sends an `ASK` `To:` them on the pull request's thread; the approval is their `ANSWER` naming the `Head:` it approves. An approval applies only to the head it names.
 15. **Successors.** A deployment MAY close a pull request after a number of `BLOCK`s. The work continues in a successor whose description names the predecessor, and the author's `ANSWER` `To:` the sender of the closing notice, or of the last `BLOCK` if there is none, links the successor; it disposes of no findings.
 
