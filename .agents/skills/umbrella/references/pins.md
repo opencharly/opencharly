@@ -49,7 +49,7 @@ state fails a pin the change owes.
 | `behind` | yes | run `ff` (scoped to your pins): the recorded commit is an ancestor of the served tip |
 | `blocked-by <source> (<state>)` | yes | advance the producer it names; this pin follows |
 | `not-on-the-served-line` | yes | run `ff`; history is squash-merged, so a pin from before a merge is unreachable — `ff` refuses if it is not a fast-forward |
-| `differs (no checkout to judge ancestry)` | no | nothing: a light tree has many, and ancestry is reported unread rather than guessed |
+| `differs (no checkout to judge ancestry)` | yes | a pin you moved: run `ff` (scoped). Any other: nothing — a light tree has many, and the report does not fail on them |
 | `unpinned` | yes | declare the branch |
 | `no-source-pin` | yes | the edge's source names no path or records no gitlink: fix the declaration |
 | `pin-mismatch` | yes | an edge disagrees with its source: run `ff`, or land the producer's PR |

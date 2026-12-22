@@ -84,8 +84,8 @@ on the next review. The umbrella pins it. A change lands in this order:
 
 1. The `action-review` PR, with a keeper sign-off (security machinery), merges and is tagged; the
    next review runs with it.
-2. The umbrella's next pin PR (`charly task pins --param MODE=ff --param SCOPE=action-review` →
-   `init` → `verify`, landed by PR) moves the `action-review` pin onto it.
+2. The umbrella's next pin PR (the pin pass of
+   `/charly-internals:umbrella`, with `SCOPE=action-review`) moves the `action-review` pin onto it.
 
 The keeper serves another revision without a merge by setting `REVIEW_CONFIG_REF` to that branch
 or tag. Which rulebook a review used is read from its run: the load step prints

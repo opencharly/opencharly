@@ -231,7 +231,7 @@ umbrella-skill:
         family: internals
         owner: opencharly-guidance
         triggers:
-            - "Working in the umbrella checkout: worktrees, the working set, pins, a pin wave (`charly task ff` → `init` → `verify`)"
+            - "Working in the umbrella checkout: worktrees, the working set, pins, a pin pass (`charly task ff`)"
 delegation-skill:
     skill:
         name: delegation
