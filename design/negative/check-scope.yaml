@@ -1,0 +1,9 @@
+# rule: D-IR-8
+# expect: scope: field not allowed
+x:
+  description: A candy.
+  package: [jq]
+  step:
+    - check: it runs
+      command: jq --version
+      scope: user

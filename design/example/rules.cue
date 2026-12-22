@@ -242,6 +242,13 @@ _ociRepo: {for n, v in _node for k, b in v if k == "source" for f, r in b if f =
 	(n): strings.Join(list.Concat([list.Slice(seg, 0, len(seg)-1), [strings.Split(seg[len(seg)-1], ":")[0]]]), "/")
 }}
 
+// Every `run:` step, by the node and the place it is written at (D-VAL-33).
+_stepAt: [
+	for c in _candies for f, l in c.value if f == "step" for i, s in l {{at: c.at, field: "step.\(i)", value: s}},
+	for n, l in _stepList for i, e in l if e.deployment {{at: n, field: "step.\(i)", value: e.value}},
+	for n, v in _node for k, b in v if k == "pipeline" for f, st in b if f == "stage" for sn, x in st for g, l in x if g == "step" for i, s in l {{at: n, field: "stage.\(sn).step.\(i)", value: s}},
+]
+
 violation: [
 	// D-VAL-8: a candy has substance
 	for c in _candies
@@ -299,6 +306,13 @@ violation: [
 	// D-VAL-16: a written word no built-in plugin serves has its owning plugin declared in `plugin:`
 	for w, u in _unowned {
 		{rule: "D-VAL-16", node: u.at, message: "writes the word \(w), but plugin: declares no \(u.owner)"}
+	},
+	// D-VAL-33: a run step and a file entry say their account at most once (D-IR-8)
+	for x in _stepAt if x.value.run != _|_ for a, _ in x.value if a == "scope" for b, _ in x.value if b == "run_as" {
+		{rule: "D-VAL-33", node: x.at, message: "\(x.field): writes both scope and run_as; a step says its account once"}
+	},
+	for c in _candies for f, m in c.value if f == "file" for path, e in m for a, _ in e if a == "scope" for b, _ in e if b == "owner" {
+		{rule: "D-VAL-33", node: c.at, message: "file.\(path): writes both scope and owner; a file says its account once"}
 	},
 	// D-VAL-28: each family of a marketplace installs as its own bundle
 	for n, v in _node for k, m in v if k == "marketplace" for fk, fam in m if fk == "family"

@@ -1,0 +1,6 @@
+# rule: D-VAL-33
+# expect: file./srv/x.conf: writes both scope and owner
+x:
+  description: A candy.
+  file:
+    /srv/x.conf: {content: a, scope: user, owner: redis}

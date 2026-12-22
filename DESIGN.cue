@@ -528,7 +528,8 @@ _reserved: strings.Join(list.Concat([_kindWord, _deploymentKindWord]), "|") @own
 // A download, pinned where it carries a `sha256`: a disk source, an iso source, a downloaded or extracted file.
 #Download: {url!: #Url, sha256?: #Sha256} @owner(spec)
 
-#FileFields: {mode?: #FileMode, owner?: #Name, linux_capability?: #NameSet} @owner(spec)
+// D-IR-8: whose the file is: `scope`, or an `owner` by name, never both (D-VAL-33).
+#FileFields: {mode?: #FileMode, scope?: #ScopeWord, owner?: #Name, linux_capability?: #NameSet} @owner(spec)
 #FileAlt: { // D-IR-4
 	content:  {content!: string, #FileFields...}
 	copy:     {copy!: #Text, #FileFields...}
@@ -707,7 +708,8 @@ _leasableWord: [for w, r in _capability if r.lease {w}]
 } @owner(spec)
 #Guard: or([for _, a in #GuardAlt {a}])
 // A run step does one thing: it runs a command, or it renders a document. Exactly one, never both.
-#RunFields: {guard!: #Guard, background?: bool, #StepFields...} @owner(core)
+// D-IR-8: who runs it: `scope`, or a `run_as` by name, never both (D-VAL-33). A check takes no `scope`.
+#RunFields: {guard!: #Guard, background?: bool, scope?: #ScopeWord, #StepFields...} @owner(core)
 // D-VERB-5: a run step either runs a command or renders a document, and the arms below enumerate the
 // choice so it is enforced rather than described.
 #RunCommand: {run!: #Text, command!: #Text, #RunFields...} @owner(core)

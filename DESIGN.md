@@ -1149,6 +1149,7 @@ owner's tests.
 | D-VAL-30 | Core refuses a plugin's request that D-ROLE-7 or the permission of a row of §4.6 does not permit, with the answer they give (`invalid` or `denied`), before anything runs. | core | — |
 | D-VAL-31 | A `get` of the `grant` store is answered for a realized deployment from the items its driver granted (D-DEP-5), and for a deployment that is not realized — never realized, or `absent` — with the report of the preflight `grant` of the driver D-DRV-1 selects, which has no effect and takes no lease (D-HW-1). Of the needs and uses of the deployment (D-CAP-6), each that the driver's answer holds no item for is an `unbound` entry when it is a use and an `unmet` entry when it is a need. A deployment whose subsystem lists no `grant` method (a volume, §4.2) is answered with an empty report: nothing is granted to it. | core | — |
 | D-VAL-32 | A deployment's need of an applied type (D-CAP-9) that its driver's row omits under `bind`, and a need of a `network` that the rows of the two drivers do not allow to be shared, are unmet needs, and a node that provides `network` on a row that omits `network` is a refused provide; core refuses each after `bind` and before `admit`, an unmet need with the error D-CAP-3 names for an unbound need and a refused provide with an error naming the node, the type and the row. | core | — |
+| D-VAL-33 | A `run:` step or a `file:` entry writes a `scope` or names an account, never both: one that writes `scope` writes no `run_as` and no `owner` (D-IR-8); the error names the node and the step or the file. | core | `rules.cue` |
 
 The other requirements that need the whole load are stated where their concept lives and checked
 by core: a name defined twice (§11.2 rule 2), a word the registry lacks (D-PLUG-4), a
@@ -1271,11 +1272,11 @@ deployment lock (D-DEP-4); no command has a private path.
 |---|---|---|
 | `package` | `package:` (OS manager, or a `<manager>:` prefix, §3.1), with a manager package's own `config` (`#Opaque`, D-IR-6) | system |
 | `package_repo` | `package_repo:` | system |
-| `file` | `file:` (a map keyed by literal absolute path, one effect per entry) | system |
+| `file` | `file:` (a map keyed by absolute path, D-SCH-7, one effect per entry) | system, user, or the account `owner` names (D-IR-8) |
 | `service` | `service:` (a map keyed by service name) | system or user |
 | `user` | `user:` (a map keyed by user name) | system |
 | `env` | `provide: env`, `path_append:` | user |
-| `command` | a `run:` step | as its `run_as` |
+| `command` | a `run:` step | system, user, or the account `run_as` names (D-IR-8) |
 
 | ID | Requirement | Owner |
 |---|---|---|
@@ -1286,6 +1287,7 @@ deployment lock (D-DEP-4); no command has a private path.
 | D-IR-5 | A foreign system enters the IR only as a **manager word** (`_managerWord`), a **venue** (`#VenueAlt`) or a **deployment kind**, and its own command line never becomes charly vocabulary: no foreign subcommand, flag or chart-CLI string is an authored field, a verb word or an intent (§2). | spec |
 | D-IR-6 | An action for a manager that declares a config carries it as its `config` (`#Opaque`, S10), validated against the owning plugin's schema at **authoring** time, never at execution. | spec |
 | D-IR-7 | A manager word's **work is done at its time**: a build-time manager's package is built by a `builder` node, so a `build_with` key must be a build-time manager (`#BuildManager`); an apply-time manager's package is applied by the deployment's driver, in its `realize`. A body may **declare** a package of either time — `#PackageSet` is unscoped — because the time decides who does the work, never what may be written. | spec |
+| D-IR-8 | **Which account a step runs as, and whose a file is.** A `run:` step and a `file:` entry take `scope:`. With `user`, the step runs as the venue's user, the one `${USER}` names (D-SCH-7): the box's user in a box, and on a host the user charly runs or connects as (D-HW-10). The file is that user's, and so is every directory created for it. With `system`, the step runs as root and the file is root's. Instead of `scope:`, a step names an account with `run_as` and a file with `owner` (D-VAL-33). A candy's `run:` step or file that writes no `scope` and names no account is `system`. Every other command that runs in a venue and names no account, such as a check, a `run:` step of a deployment or a pipeline, or a `command` pull, runs as the venue's user. The missing directories above a file that is `system` or has an `owner` are created as root's. An image build and a live install follow this one rule. In the IR, an account named by `run_as` or `owner` takes precedence over the action's `scope`. Root is the venue's root and makes no deployment privileged (D-HW-10); on a host, `allow_root_task` of the `local` says whether a step may run as root. | spec |
 
 ### 14.5 Defaults
 
@@ -1614,7 +1616,7 @@ slow-start:
 | `provide` | capabilities it sets (§8), among them `env` for its own content and the parameters of the candy it is `from:` |
 | `package` | the packages this candy installs itself, a list of names (`#PackageSet`): an OS package name, or a `<manager>:<locator>`; a manager package with config is written `{name, config}` (D-IR-6); on a plugin candy, the OS packages the plugin needs in order to run (D-CANDY-6) |
 | `os_override` | the same content fields (`#Content`) per `os` family or `os` node name; the most specific key wins |
-| `file` | files by literal absolute path, one effect each |
+| `file` | files by absolute path (D-SCH-7), one effect each |
 | `package_repo` | package repositories by name |
 | `path_append` | directories appended to `PATH` |
 | `var` | a candy's declared variables, `NAME` (an uppercase identifier) to value; a `${NAME}` in a step, a path or a download URL is substituted from `var` ∪ the names charly supplies (D-SCH-7), and the same map rides the candy's metadata so a check instance's runner can supply it |
@@ -1819,7 +1821,7 @@ motd-shell:
         description: Shows the shell's purpose at login.
         file:
             /etc/motd: {content: "motd-shell: an Arch shell"}
-            ${HOME}/.hushlogin: {content: ""}
+            ${HOME}/.hushlogin: {content: "", scope: user}
         step:
             - check: the banner is installed
               file: {path: /etc/motd, content: {contains: motd-shell}}
@@ -3386,7 +3388,7 @@ sshd-account:
 |---|---|---|
 | D-VERB-1 | A verb observes and never changes state: a state change is a field (§14.4), and the one step that changes state is a `run:` step (D-VERB-5). Which verbs exist is D-VERB-6. | core |
 | D-VERB-2 | A verb shares its name with the field whose state it checks (`package`, `service`, `file`). | core |
-| D-VERB-3 | Step modifiers are defined once in `spec`: every step takes `id`, `run_as` and `timeout` (default `60s`); checks add `phase` (D-VERB-7), `retry` (`#Retry`: re-run the check while its result does not match, until a deadline, for a bounded number of attempts or until the tries stall, `interval` apart, default `2s` — the same repetition a stage takes, D-FLOW-2), `on` (where the check runs: by default its deployment's venue, `{host: {}}` the host's, or `{node: …}` another node's — a box's is its check instance, D-CHK-3), `exit_status` (default `0`), `stdout` and `stderr`. A matcher is exactly one comparison; `not` negates one and `json` applies one at a JSON path. The step vocabulary is one for every deployment kind and form: no step is specific to one kind, and a deployment check's `phase` is the deployment lifecycle (D-VERB-7), not a variant of the kind. | spec |
+| D-VERB-3 | Step modifiers are defined once in `spec`: every step takes `id`, `run_as` and `timeout` (default `60s`); a `run:` step adds `scope` (D-IR-8); checks add `phase` (D-VERB-7), `retry` (`#Retry`: re-run the check while its result does not match, until a deadline, for a bounded number of attempts or until the tries stall, `interval` apart, default `2s` — the same repetition a stage takes, D-FLOW-2), `on` (where the check runs: by default its deployment's venue, `{host: {}}` the host's, or `{node: …}` another node's — a box's is its check instance, D-CHK-3), `exit_status` (default `0`), `stdout` and `stderr`. A matcher is exactly one comparison; `not` negates one and `json` applies one at a JSON path. The step vocabulary is one for every deployment kind and form: no step is specific to one kind, and a deployment check's `phase` is the deployment lifecycle (D-VERB-7), not a variant of the kind. | spec |
 | D-VERB-4 | A verb with several operations takes one operation key (`kube: {resource: …}`), never a `method:` string; operation inputs use plain field names, and a wait is the `retry` modifier, never an operation. | core |
 | D-VERB-5 | A step has exactly one intent, and the step table (`#StepAlt`) has one alternative per intent. A `run` step carries its `guard` and exactly one of its `command` or its `render` block, and no verb (D-VERB-1, D-IR-2); a `check` step carries exactly one verb (`#Verb`); `harness_run` and `harness_check` carry none, and a `harness_check` names the venue accesses it may read as `evidence`. | spec |
 | D-VERB-6 | A verb is a fact verb or a protocol verb (`#FactVerbAlt`, `#ProtocolVerbAlt`), never both. An application's own checks are `http` with JSON-path matchers, `command`, or a namespaced verb of its non-first-party plugin (D-PLUG-7); a plugin's internal operation is an `api` method (D-ROLE-3), never a verb. | core |
