@@ -148,7 +148,7 @@ test("the snapshot carries the repository's queue configuration", () => {
   assert.equal(s.queueMethod, "SQUASH");
   // and the two fields reach the wake through the query → snapshot → formatWake chain
   const line = formatWake(items[0], "landing", emptySnap(), s, { check: "validate / validate", nowEpoch: 9999, landMin: 5 } as never);
-  assert.match(line, /enqueue the PR/);
+  assert.match(line, /re-run the passed run once/);
 });
 
 test("the shipped observe query selects the queue entry", () => {
@@ -198,17 +198,18 @@ test("a disarmed request on a queue-enabled repository still wakes, even BEHIND"
   assert.equal(mergeChange(seed, cur), "auto-merge-disarmed");
 });
 
-test("the LANDING remedy is the enqueue where the repository has a queue", () => {
+test("the LANDING remedy is a re-run of the passed run where the repository has a queue", () => {
   const item = { owner: "opencharly", repo: "opencharly", num: 1, key: "opencharly/opencharly#1" };
   const opts = { check: "validate / validate", nowEpoch: 3000, landMin: 5 } as never;
   const queued = passSnap();
   queued.queueEnabled = true;
   queued.queueMethod = "SQUASH";
   const withQueue = formatWake(item, "landing", passSnap(), queued, opts);
-  assert.match(withQueue, /enqueue the PR/);
+  assert.match(withQueue, /re-run the passed run once/);
   assert.doesNotMatch(withQueue, /empty re-trigger commit/);
   const withoutQueue = formatWake(item, "landing", passSnap(), passSnap(), opts);
   assert.match(withoutQueue, /empty re-trigger commit/);
+  assert.doesNotMatch(withoutQueue, /re-run the passed run/);
 });
 
 test("the state summary names the repository's merge queue", () => {
