@@ -1,0 +1,7 @@
+# rule: D-CORE-4
+# def: #PluginResolution
+# expect: module: field not allowed
+repo: opencharly/plugin-example
+rev: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+tag: v2026.356.0837
+module: github.com/opencharly/plugin-example
