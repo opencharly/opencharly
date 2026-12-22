@@ -1,0 +1,5 @@
+# rule: D-IR-9
+# def: #ActionFile
+# expect: copy: invalid value "file/motd"
+path: /etc/motd
+copy: file/motd
