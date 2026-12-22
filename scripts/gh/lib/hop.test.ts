@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
+  hasSection,
   accountSlug,
   assistedBy,
   buildMessage,
@@ -148,6 +149,15 @@ test("a PLAN needs an RCA and a supporting SPIKE — or the description's sectio
   assert.ok(issueState(desc, [post(1, m("PLAN", "a"))]).plan, "description sections count as RCA and SPIKE");
   const placeholder = "## Root cause analysis\nWhat the filer already knows or suspects about the cause, and the evidence for it.\n";
   assert.equal(issueState(placeholder, [post(1, m("PLAN", "a"))]).plan, null, "an unfilled template section is not an RCA");
+});
+
+test("a section is filled only by its author: a template's comment, prompts or placeholder leave it empty", () => {
+  const at = (text: string, h = "## Problem statement") => hasSection(`${h}\n${text}\n\n## Changes\nx`, h);
+  assert.equal(at("<!-- What happened\nbefore. -->"), false, "a comment, over two lines");
+  assert.equal(at("<!-- What. -->\n- Observed behaviour:\n- Impact: <!-- who -->"), false, "bare prompts");
+  assert.equal(at("Why it happened, in brief, as the issue's root cause analysis found it.", "## Root cause analysis"), false, "the pull request template's placeholder");
+  assert.equal(at("<!-- What. -->\n- Observed behaviour: exit 1"), true, "one answered prompt");
+  assert.equal(at("The sync ends."), true);
 });
 
 test("only a supporting spike admits a PLAN: the SPIKE's verb line says supports, the Spike section's first line Supports", () => {

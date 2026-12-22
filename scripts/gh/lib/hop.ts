@@ -572,13 +572,21 @@ export function toPosts(comments: Array<{ id: string; createdEpoch: number; logi
   return comments.map((c) => ({ id: c.id, at: c.createdEpoch, login: c.login, msg: parseMessage(c.body, { as: "comment", on }) }));
 }
 
-/** The template placeholders a filer leaves when a section has nothing in it yet. */
-const PLACEHOLDER: Record<string, string> = {
-  "## Root cause analysis": "What the filer already knows or suspects about the cause, and the evidence for it.",
-  "## Spike": "Any experiment the filer has already tried",
+/** The placeholders of HOP.md's issue and pull request templates, left when a section has nothing in it yet. */
+const PLACEHOLDER: Record<string, string[]> = {
+  "## Root cause analysis": [
+    "What the filer already knows or suspects about the cause, and the evidence for it.",
+    "Why it happened, in brief, as the issue's root cause analysis found it.",
+  ],
+  "## Spike": ["Any experiment the filer has already tried", "The experiment the plan relies on, and its result, in brief."],
 };
 
-/** A description's filled template section (section 12): its text, or "" when absent or the placeholder. */
+/** Whether a section holds only what a template puts there: HTML comments and bare `- Label:` prompts. */
+function unfilled(content: string): boolean {
+  return content.replace(/<!--[\s\S]*?-->/g, "").split("\n").every((l) => /^\s*(- [A-Z][^:]*:\s*)?$/.test(l));
+}
+
+/** A description's filled template section (section 12): its text, or "" when absent or still the template's own. */
 export function sectionText(description: string, heading: string): string {
   const text = String(description ?? "").replace(/\r\n?/g, "\n");
   const start = text.split("\n").findIndex((l) => l.trim() === heading);
@@ -586,8 +594,7 @@ export function sectionText(description: string, heading: string): string {
   const lines = text.split("\n").slice(start + 1);
   const end = lines.findIndex((l) => /^## |^---$/.test(l.trim()));
   const content = (end === -1 ? lines : lines.slice(0, end)).join("\n").trim();
-  const ph = PLACEHOLDER[heading];
-  return ph && content.startsWith(ph) ? "" : content;
+  return unfilled(content) || PLACEHOLDER[heading]?.some((ph) => content.startsWith(ph)) ? "" : content;
 }
 
 /** Whether a description carries a filled template section (section 12). */

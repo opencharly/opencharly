@@ -1198,6 +1198,9 @@ try {
     const description = (rows) => [
       "## PR\n\nFrom: author-x",
       "## Issue\nCloses acme/widget#9.",
+      "## Problem statement\nThe check passed on a finding.\n- Observed behaviour: exit 0\n- Expected behaviour: exit 1",
+      "## Root cause analysis\nThe exit status was dropped.",
+      "## Spike\nSupports the root cause analysis: with the status kept, the check exits 1.",
       "## Changes\nOne script.",
       "## Verification\n- Gate: ran.\n- Changed path ran live: yes.",
       `## Rulebook compliance\n- C3 — the map.\n\n### Plan conformance\n**Winning candidate:** (a) — one script\n\n| Planned change | Governing requirement | Disposition |\n|---|---|---|\n${rows.join("\n")}`,
@@ -1447,6 +1450,9 @@ try {
     const body = [
       "## PR\n\nFrom: slug-x",
       "## Issue\nCloses acme/widget#9.",
+      "## Problem statement\nThe check passed on a finding.\n- Observed behaviour: exit 0\n- Expected behaviour: exit 1",
+      "## Root cause analysis\nThe exit status was dropped.",
+      "## Spike\nSupports the root cause analysis: with the status kept, the check exits 1.",
       "## Changes\nOne design row.",
       "## Verification\n- Gate: ran.\n- Changed path ran live: no — prose only.",
       "## Rulebook compliance\n- C3 — the map.\n\n### Plan conformance\n**Winning candidate:** (a)\n\n| Planned change | Governing requirement | Disposition |\n|---|---|---|\n| one row | D-WORKTREE-7 — \"Only the worktree's own commit holds this row\" | conforms — it holds |",

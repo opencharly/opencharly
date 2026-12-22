@@ -159,6 +159,9 @@ issueTemplate: [...#Section] & [
 ]
 pullRequestTemplate: [...#Section] & [
 	{heading: "## Issue", required: true},
+	{heading: "## Problem statement", required: true},
+	{heading: "## Root cause analysis", required: true},
+	{heading: "## Spike", required: true},
 	{heading: "## Changes", required: true},
 	{heading: "## Verification", required: true},
 ]
@@ -278,5 +281,6 @@ mapColumns: ["Planned change", "Governing requirement", "Disposition"]
 	oneLine: =~"^(No DESIGN-governed surface|Design change) — [^ ]"
 }
 
-// #Dependency is one line of a PLAN naming an item the plan waits for (HOP.md rule 10).
+// #Dependency is one line of a PLAN naming an item the plan waits for: charly's own form
+// (/charly-internals:coordination), which HOP.md does not define.
 #Dependency: =~"^Depends on: [A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+#[0-9]+"
