@@ -24,7 +24,7 @@ defined in the product README's [vocabulary](charly/README.md#vocabulary).
 | virtual machines | `vm-` | 2 | `kind: vm` definitions for a family that has no image repo |
 | standalone boxes | `box-` | 0 | ONE box (a candy with `from:`) and its beds, for a box that belongs to no distro or product family |
 | cloud environments | `cloud-` | 0 | a cloud-environment target family: the generic cloud candy, one target candy per cloud, the setup artefacts it emits, and their beds |
-| data | `asset-` | 1 | what one pipeline publishes, and nothing authored by hand |
+| data | `asset-` | 2 | what one pipeline publishes, and nothing authored by hand; `asset-workshop-ai-santa` is the one exception |
 | product and tooling | bare or product-specific | 12 | appliances, the org's review action, the plugin for OpenClaw, vendored upstream forks |
 
 Two repositories are deliberately **not** listed as their own-name submodules:
@@ -129,11 +129,14 @@ merge mints a CalVer tag at its squash commit. Upstream sync runs through
 
 ### Data
 
-1 repo — what one pipeline publishes, and nothing authored by hand.
+2 repos — what one pipeline publishes, and nothing authored by hand. The one exception is
+`asset-workshop-ai-santa`: it is written by hand, and the keeper keeps its name
+(opencharly/opencharly#2345).
 
 | path | repo | role |
 |---|---|---|
 | `asset-dgm-data/` | [asset-dgm-data](https://github.com/opencharly/asset-dgm-data) | The DGM record and each wave's read, as the `dgm` pipeline publishes them. |
+| `asset-workshop-ai-santa/` | [asset-workshop-ai-santa](https://github.com/opencharly/asset-workshop-ai-santa) | Santa's AI Workshop: fine-tune a language model on WebGPU in a browser tab, then let it read a letter, call a tool and chat. |
 
 ### Candy layers: OS bases, bootstrapping and packaging
 

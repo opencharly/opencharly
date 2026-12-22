@@ -1226,3 +1226,7 @@
 	path = openclaw-plugin
 	url = https://github.com/opencharly/openclaw-plugin.git
 	branch = main
+[submodule "asset-workshop-ai-santa"]
+	path = asset-workshop-ai-santa
+	url = https://github.com/opencharly/asset-workshop-ai-santa.git
+	branch = main
