@@ -16,41 +16,35 @@ one method-table service (D-PLUG-9: protocol, host and store tables, plugin repo
 schema). From then nothing an existing plugin uses there is removed or changed: such a plan changes,
 or goes to the keeper. The sdk's Go API is not on that list: an existing plugin keeps building on its
 own sdk tag, so an sdk rename is an ordinary cutover in sdk's next tag. The rules below cover
-everything else, and the contract before it starts.
+everything else, and the contract before it starts: a plugin released by then is not on it, keeps
+working on its own pins, and moves onto it in one hard cutover when its repository is changed.
 
 ## Rules
 
-1. **A cutover is one pull request and one commit on `main` — in each repo it touches**,
-   landed down AGENTS.md *The change chain* by CalVer tag when it spans several. One larger is split
-   into issues, one per coherent slice, each a complete cutover of what it names and each landed
-   as one pull request per repo. A surface is never carved into halves, and an approved plan is
-   implemented as written.
-2. **The whole scope lands**: every occurrence in scope and every sibling with the same
-   mechanism, with code, tests, schemas, generated artifacts and docs moving together.
-3. **Delete; never deprecate.** No reader that accepts both old and new forms, no shim or alias
-   re-exporting a removed name, no silent rewrite of old configuration at load, no dual path, no
-   marker for a later clean-up, and no exception across repositories (rule 8). A consumer no
-   change touches keeps building on its older tag; one that adopts the new tag adapts in that
-   change (AGENTS.md *The change chain*).
+1. **`AGENTS.md` C6, C11 and *The change chain* hold here.** The rules below say only what they do
+   not.
+2. **A cutover is one pull request and one commit on `main` in each repo it touches.** A surface is
+   never carved into halves, and an approved plan is implemented as written. Size, time and context
+   never justify a half: split the work into issues, each complete for what it names and gated on
+   its own, or delegate a slice to a worker with fresh context.
+3. **Nothing carries the old form on.** No reader that accepts both forms, no silent rewrite of old
+   configuration at load, no marker for a later clean-up, and no exception across repositories. A
+   consumer no change touches keeps building on its older tag; one that adopts the new tag adapts
+   in that change.
 4. **Transitional code may exist while you implement, and is deleted BEFORE the acceptance
-   run.** A gate that ran with an old path still present proved a state that does not ship.
-5. **The acceptance gate runs at the end, on the final committed code.** Runs along the way are
-   smoke; they authorize nothing.
-6. **A legacy form fails loudly**: a hard load-time error naming the field and the command that
+   run.** A gate that ran with an old path still present proved a state that does not ship. Runs
+   along the way are smoke; they authorize nothing.
+5. **A legacy form fails loudly**: a hard load-time error naming the field and the command that
    migrates it. The migration is one idempotent entry.
-7. **Every reference goes in the same change** — identifier and claim: comments, error
-   messages, help text, fixtures, skills, docs (`/charly-internals:evidence`, sweeps).
-8. **Content that moves between repos exists somewhere at every commit**: the new home is
-   merged before the removal merges; within one repo both land in one pull request. A form one
-   repo writes and another reads moves down the change chain: the writer's new form lands and is
-   tagged, and the reader adopts that tag and reads only the new form, in one change.
-9. **Size, time and context never justify a half or a broken state.** Splitting is the mechanism
-   for size — into issues, each complete for what it names and gated on its own — never into a
-   half-phase; compact and continue, or delegate a slice to a worker with fresh context.
+6. **Content that moves between repos exists somewhere at every commit**: the new home is
+   merged before the removal merges; within one repo both land in one pull request. A form that
+   one repo's program writes and another's reads moves down the change chain: the writer's new form
+   lands and is tagged, and the reader adopts that tag and reads only the new form, in one change.
+   Authored content is no such form: core, which reads it, lands first (*The change chain*).
 
 ## The procedure
 
-1. **Plan it as issues, not phases** (rule 1): the hive works them in parallel, each gated on
+1. **Plan it as issues, not phases** (rule 2): the hive works them in parallel, each gated on
    its own; the slices together are the phase.
 2. **Spike first** — every candidate for each cause, every high-risk assumption
    (`/charly-internals:spike`), then the plan conformance pass (`/charly-internals:design`).
@@ -59,7 +53,8 @@ everything else, and the contract before it starts.
    first list the original's behaviour per class — each lifecycle step for each kind of target —
    and show the relocated code does the same for each: a generic fallback that mishandles one
    special class passes every unit test.
-5. **Sweep the references**, by identifier and by claim, in every repo the name reached; a
+5. **Sweep the references**, by identifier and by claim, in every repo the name reached: comments,
+   error messages, help text, fixtures, skills, docs (`/charly-internals:evidence`). A
    consumer's code that only builds on the older tag is not swept, and adapts in the change that
    adopts the new tag (rule 3). A
    skill's prose is split across its `SKILL.md` and the `references/` pages beside it, and the
