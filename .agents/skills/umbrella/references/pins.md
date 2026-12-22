@@ -48,18 +48,35 @@ state fails a pin the change owes.
 | `cur` | no | nothing |
 | `behind` | yes | run `ff` (scoped to your pins): the recorded commit is an ancestor of the served tip |
 | `blocked-by <source> (<state>)` | yes | advance the producer it names; this pin follows |
-| `not-on-the-served-line` | yes | run `ff`; history is squash-merged, so a pin from before a merge is unreachable — `ff` refuses if it is not a fast-forward |
+| `not-on-the-served-line` | yes | the pin names a commit of a branch that was squash-merged, or a stray one: *A pin off the served line*, below |
 | `differs (no checkout to judge ancestry)` | yes | a pin you moved: run `ff` (scoped). Any other: nothing — a light tree has many, and the report does not fail on them |
 | `unpinned` | yes | declare the branch |
 | `no-source-pin` | yes | the edge's source names no path or records no gitlink: fix the declaration |
 | `pin-mismatch` | yes | an edge disagrees with its source: run `ff`, or land the producer's PR |
-| `unmerged` | yes | the pin is ahead of what the repo serves: re-point it at a merged commit |
+| `unmerged` | yes | the pin is ahead of what the repo serves. When the umbrella needs that commit, land its pull request first; then *A pin off the served line*, below |
 | `ref-not-served` | yes | no branch or tag of that name exists at the URL: the intent is wrong |
 | `no-gitlink`, `no-url` | yes | the index or `.gitmodules` lacks the entry |
 | `blocked-by <source> (not a declared pin)` | yes | the edge names a producer that is not a pin: declare it, or give this pin its own `upstream:` intent |
 
 The counts in that output are a live reading of the org's remotes. Paste the output; never
 copy a count into prose.
+
+## A pin off the served line
+
+`ff` refuses to move a checkout off a commit the served tip does not descend from, because the
+checkout may hold the only copy of work. Without a checkout it moves the pin in the index. So make
+sure the checkout holds nothing you need, drop it, and run `ff`:
+
+```sh
+git -C <worktree>/<path> status --short                 # prints nothing: no uncommitted work
+git -C <worktree>/<path> branch -r --contains HEAD      # names a remote branch, or push the commit first
+git submodule deinit -f -- ':(literal)<path>'
+./charly/bin/charly task pins --param MODE=ff --param SCOPE=<path>
+git submodule update --init -- ':(literal)<path>'       # only when you need the checkout
+```
+
+A squash-merged branch may be gone from the remote. Its merged pull request then holds the work, and
+nothing needs a push.
 
 ## What `ff` does and refuses
 
@@ -68,7 +85,7 @@ copy a count into prose.
   without its `pinned_from` source is refused too.
 - A path WITH a checkout: fetched, fast-forwarded detached, and its gitlink staged.
 - A path with NO checkout: advanced in the index; `init` materializes it afterwards.
-- It refuses, naming the path: a checkout carrying a local commit, an edge whose twin is behind
+- It refuses, naming the path: a checkout at a commit the target does not descend from, an edge whose twin is behind
   the checkout (a rewind — the producer advances first), a dirty tree, a path with no branch, a
   remote that does not serve the branch.
 - Its answer is relative to the base it ran on. On a tree behind `origin/main` it stages pins
