@@ -1,0 +1,5 @@
+# rule: D-PROTO-17
+# expect: reference!:
+# def: #DocumentReport
+file: charly.yml
+node: [{name: web, kind: pod, line: 4, column: 1}]

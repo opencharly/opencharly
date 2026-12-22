@@ -1756,6 +1756,8 @@ _store: {
 	record:  {key: #Name, value: #Opaque}                    // S10: the calling plugin's own records, keyed within it // D-PROTO-14
 	config:  {key: {}, value: #Opaque, put: false}           // S10: the caller's own section, under its own schema (D-STORE-2)
 	grant:   {key: #GrantKey, value: #GrantReport, put: false} // D-HW-2, D-HW-3: what a node's driver grants and what it cannot
+	document: {key: {}, value: [...#DocumentReport], put: false} // D-PROTO-17: the places of nodes and repository references
+	release:  {key: #Repo, value: #Release, put: false}          // D-PROTO-18: a repository's newest CalVer release
 } @vocab(core)
 _storeWord: [for w, _ in _store {w}]
 #StoreKeyAlt: {for s, r in _store {(s): {(s)!: r.key}}} @owner(core)
@@ -1767,6 +1769,22 @@ _storeWord: [for w, _ in _store {w}]
 #PutInputAlt: {for s, r in _store if r.put {(s): {(s)!: r.value, if !r.addressed {key!: r.key}}}} @owner(core) // D-PROTO-13
 #PutInput: or([for _, a in #PutInputAlt {a}])
 #StateKey: {identity!: #Ref, name!: #Name} @owner(core)
+// D-PROTO-17: one document of the call's project. A refused document has `error` and the nodes read from it, and no
+// `reference`, because only the schema says what a reference is.
+#DocumentReportFields: {file!: #RelPath, node!: [...#NodePlace]} @owner(core)
+#DocumentReportAlt: {
+	reference: {reference!: [...#ReferencePlace], #DocumentReportFields...}
+	error:     {error!: #Error, #DocumentReportFields...}
+} @owner(core)
+#DocumentReport: or([for _, a in #DocumentReportAlt {a}])
+#PlaceFields: {line!: #Line, column!: #Line} @owner(core) // both count from 1
+#NodePlace:   {name!: #Ref, kind?: #Word, #PlaceFields...} @owner(core) // `name` is the node's identity and `kind` the kind word written; a candy has none (D-KIND-1)
+#ReferencePlaceFields: {repo!: #Repo, override?: #Directory, #PlaceFields...} @owner(core) // `override` stands beside the tag or rev as written (D-REF-9)
+#ReferencePlaceAlt: {
+	tag: {tag!: #RepositoryTag, #ReferencePlaceFields...}
+	rev: {rev!: #Rev, #ReferencePlaceFields...}
+} @owner(core)
+#ReferencePlace: or([for _, a in #ReferencePlaceAlt {a}])
 _hostMethodWord: _roleMethod.host @owner(core)
 #HostMethod: or(_hostMethodWord) @owner(core) // D-PROTO-13: the closed set core serves
 // D-VENUE-5: without an `identity`, `exec` and `forward` act in the venue core resolved for the `check` the request serves.
