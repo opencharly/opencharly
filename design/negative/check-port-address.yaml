@@ -1,0 +1,8 @@
+# rule: D-VERB-10
+# expect: field not allowed
+x:
+  description: A candy.
+  package: [curl]
+  step:
+    - check: the server answers
+      port: {host: 127.0.0.1, port: 18080}

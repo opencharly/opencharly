@@ -129,7 +129,7 @@ step:shell-hook	step	plugin-installstep	merged	M1	§14.4 D-IR-2	IR `command` act
 step:shell-snippet	step	plugin-installstep	merged	M1	§14.4	IR `env` or `command` action	candy manifest providers
 step:system-packages	step	plugin-installstep	merged	M1	§14.4	IR `package` action	candy manifest providers
 terminal:tmux	terminal	plugin-tmux	merged	M6	D-VENUE-1	the `console` venue access (`agent terminal`)	candy manifest providers
-verb:addr	verb	plugin-addr	merged	M7	§23 D-VERB-6	`port: {host, port, reachable: true}`	candy manifest providers
+verb:addr	verb	plugin-addr	merged	M7	§23 D-VERB-6	`port: {endpoint: <name>}` with `on: {host: {}}`	candy manifest providers
 verb:ade	verb	plugin-pipeline	merged	workflow	D-VERB-5	a `harness_check` step	candy manifest providers
 verb:agent	verb	plugin-pipeline	merged	workflow	D-VERB-5	a `harness_run` step	candy manifest providers
 verb:agentteams	verb	plugin-agentteams	non-first-party	M7	D-PLUG-7 D-VERB-6	`agentteams.<verb>` or `http`/`command`	candy manifest providers
