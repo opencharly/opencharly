@@ -11,7 +11,8 @@ The org's pull request template (`.github/PULL_REQUEST_TEMPLATE.md` in `openchar
 which GitHub fills into every new pull request) is HOP's template (HOP.md section 12) —
 `## Issue`, `## Problem statement`, `## Root cause analysis`, `## Spike`, `## Changes`,
 `## Verification` — then `## Rulebook compliance`,
-`## Change classification` and `## Filed issues`, the HOP notice and the trailer block. The
+`## Change classification`, `## Filed issues` when C1 filed or updated an issue, the HOP notice
+and the trailer block. The
 validator receives the description, the diff, the commit subjects, the threads and the issue
 named in `## Issue` — never a link's target, a run log or a file outside the diff — so every
 claim is backed by output pasted in the description.
@@ -97,7 +98,7 @@ Each line is a class of BLOCK the validator returns and the author can see first
    sign-off** — decided from the diff, even when it only adds a gate. Ask straight after the push
    (`/charly-internals:coordination`, the keeper's approval).
 10. **The required headings exist as headings** in the LIVE body:
-    `grep -c '^## Filed issues$'`, not a substring test.
+    `grep -c '^## Verification$'` for each, not a substring test.
 11. **`## Issue` names the issue** with `Closes <owner>/<repo>#<n>`, or `Implements` for one
     share of a `PLAN` that spans several pull requests — the validator reads that issue's
     thread, with its `PLAN` and the `SPIKE` round, from this line (`/charly-internals:spike`).
