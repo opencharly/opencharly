@@ -1,0 +1,6 @@
+# rule: D-SCH-7
+# expect: invalid value "/etc/motd"
+absolute-copy:
+    description: A copied file named by an absolute path, which is no file of the repository.
+    file:
+        /etc/motd: {copy: /etc/motd}

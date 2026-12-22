@@ -88,7 +88,7 @@ _hostPattern: "[a-z0-9]([a-z0-9.-]*[a-z0-9])?" @owner(spec)
 // D-STORE-13: a host path is a literal absolute path, or relative to a root token or to `~/`.
 #HostPath:    =~"^(/|~/|\\$(CHARLY_(CONFIG|DATA|STATE|CACHE)_HOME|CHARLY_RUNTIME_DIR|XDG_(CONFIG|DATA|STATE|CACHE)_HOME|XDG_RUNTIME_DIR)(/|$))[^$]*$" @owner(core)
 #Directory:   =~"^/" @owner(core) // a directory of the host as core found it: a literal absolute path, any `$` in it a character of its name
-#RelPath:     =~"^[^/$~][^$]*$" & !~"(^|/)\\.\\.(/|$)" @owner(spec) // a path under a root, never escaping it
+#RelPath:     =~"^[^/$~][^$]*$" & !~"(^|/)\\.\\.(/|$)" @owner(spec) // D-SCH-7
 #ScalarAlt: {text: string, num: number, flag: bool} @owner(spec)
 #Scalar:    or([for _, a in #ScalarAlt {a}])
 #InitNeutral: string & !~"%[a-zA-Z(]" @owner(spec) // D-CANDY-3
@@ -533,7 +533,7 @@ _reserved: strings.Join(list.Concat([_kindWord, _deploymentKindWord]), "|") @own
 #FileFields: {mode?: #FileMode, scope?: #ScopeWord, owner?: #Name, linux_capability?: #NameSet} @owner(spec)
 #FileAlt: { // D-IR-4
 	content:  {content!: string, #FileFields...}
-	copy:     {copy!: #Text, #FileFields...}
+	copy:     {copy!: #RelPath, #FileFields...} // D-SCH-7
 	dir:      {dir!: true, #FileFields...}
 	link:     {link!: #AbsPath, #FileFields...}
 	download: {download!: #Download, #FileFields...}
@@ -1471,9 +1471,18 @@ _detailCodeWord: [for w, _ in _detailCode {w}]
 } @owner(spec)
 #ActionFields: {scope: *"system" | or(_scopeWord)} @owner(spec)
 #Action: or([for _, a in #ActionAlt {a}])
+#FileEffectAlt: { // D-IR-9
+	content:  #FileAlt.content
+	copy:     {copy!: #Digest, #FileFields...}
+	dir:      #FileAlt.dir
+	link:     #FileAlt.link
+	download: #FileAlt.download
+	extract:  #FileAlt.extract
+} @owner(spec)
+#FileEffect: or([for _, a in #FileEffectAlt {a}])
 #ActionPackage:     {name!: #Package, #ManagerPackage...} @owner(spec)
 #ActionPackageRepo: {name!: #Name, #PackageRepo...} @owner(spec)
-#ActionFile:        {path!: #AbsPath, #File...} @owner(spec)
+#ActionFile:        {path!: #AbsPath, #FileEffect...} @owner(spec)
 #ActionService:     {name!: #Name, #Service...} @owner(spec)
 #ActionUser:        {name!: #Name, #User...} @owner(spec)
 #ActionEnv:         {name!: #EnvName, value!: #InitNeutral} @owner(spec)
