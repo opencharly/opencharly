@@ -720,11 +720,12 @@ export function formatWake(
         why === "not-armed"
           ? `PASS but auto-merge never armed after ${opts.landMin}m`
           : `PASS, auto-merge armed and ${why.slice("armed-".length)}, yet not merged after ${opts.landMin}m`;
-      // TWO LANDING PATHS, TWO REMEDIES: a queue-enabled repository lands by ENQUEUE, and an
-      // empty re-trigger commit there would move the head and remove any queue entry; only a
-      // repository without the queue takes the empty commit.
+      // TWO LANDING PATHS, TWO REMEDIES: the queue takes in what the gate's App arms, and the App
+      // arms again when the passed run is run again. An empty re-trigger commit there would move the
+      // head, and with it the queue entry, the verdict and the keeper's approval; only a repository
+      // without the queue takes it.
       const act = cur.queueEnabled
-        ? `enqueue the PR (\`enqueuePullRequest\`); the queue re-runs its checks on its own head`
+        ? "re-run the passed run once (`gh api -X POST repos/<owner>/<repo>/actions/runs/<run-id>/rerun`): its arm job puts the head in the merge queue again"
         : "push one empty re-trigger commit with the body re-keyed (opencharly/.github#309)";
       return `LANDING  ${it.key}  ${detail} — ${act}${tail}`;
     }

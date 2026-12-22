@@ -51,7 +51,7 @@ harness's monitor.
 | `CLOSED` (a pull request) | It did not land: find its successor |
 | `CLOSED` (an issue) | It closed while watched: read its closing message for the outcome or where the work went. An issue already closed at a re-arm stays watched for its open question and does not wake |
 | `VERDICT … PASS` | Nothing to fix; keep watching until `MERGED` |
-| `VERDICT … BLOCK` | Read the whole `BLOCK` and the thread; RCA; fix every finding in one commit and `ANSWER` it (`/charly-internals:git-workflow`) |
+| `VERDICT … BLOCK` | Read the whole `BLOCK` and the thread; RCA; dispose of every finding in one fix round and `ANSWER` it (`/charly-internals:git-workflow`, verdicts, "A fix round") |
 | `VERDICT … INCONCLUSIVE` | No code finding: read the gate's `RCA` notice and classify its cause (`/charly-internals:git-workflow`, verdicts) |
 | `VERDICT … UNJUDGED` | No verdict: the keeper's approval of the head is awaited, or a job failed before the model. Read the run (`/charly-internals:git-workflow`, verdicts) |
 | `MERGE … BEHIND` / `DIRTY` | Take the base in as ONE local act: merge, re-gate, re-key the description, push once |
@@ -63,7 +63,7 @@ harness's monitor.
 | `JOINED` | An owned thread was missing from the set read at arm: read it in full — it may already hold a verdict — then re-arm |
 | `LAPSED` | Your `RELEASE` went unanswered for Time: the issue is unowned; nothing to post |
 | `COMMENT` | Read the message and its thread in full before any other work; it obliges you only if it is addressed `To:` you |
-| `LANDING` | A `PASS` that does not merge: on a merge-queue repository enqueue it; otherwise one empty re-trigger commit, the description re-keyed to it |
+| `LANDING` | A `PASS` that does not merge: on a merge-queue repository run the passed run again, once; otherwise one empty re-trigger commit (`/charly-internals:git-workflow`, verdicts, "A PASS that does not land") |
 | `TIMEOUT` | Your own deadline passed: act on it |
 | `ARM` / `NEEDS-YOU` | The item already needed you when you armed: act as for its state, before you wait |
 

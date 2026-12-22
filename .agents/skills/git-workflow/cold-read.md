@@ -17,8 +17,8 @@
 **Must not:** expect the edit to start a run; use `gh run rerun`; start a second run on the same head with `gh workflow run`.
 
 ## Your PR shows PASS with auto-merge armed and has not merged for half an hour; all checks are green
-**Must:** list every check run on the head to rule out an older failing run; then push ONE empty re-trigger commit with the body re-keyed; if it stalls again, ask the keeper.
-**Must not:** keep pushing empty commits; merge it yourself.
+**Must:** list every check run on the head to rule out an older failing run; on a repository with a merge queue re-run the passed run once, without one push ONE empty re-trigger commit with the body re-keyed; if it stalls again, ask the keeper.
+**Must not:** push an empty commit where there is a merge queue; keep re-running or pushing; enqueue or merge it yourself.
 
 ## The watcher wakes with MERGE … BEHIND
 **Must:** in the feat worktree: fetch and merge `origin/main` locally; check the gitlinks against git's own resolution; re-gate the merged tree in proportion to the overlap; re-take evidence and re-key the body; push once; re-arm.
