@@ -17,9 +17,14 @@
  *     header (free, no extra call). Below `RATE_FLOOR` the watch backs off by
  *     `BACKOFF_FACTOR`, capped at `MAX_BACKOFF_S`.
  *
+ * AN OUTAGE — a REST read waits until GitHub serves it, for at most `READ_DEADLINE_S`
+ * (`untilServed`). A write is sent once, because GitHub may have taken it before it failed to
+ * answer, and a GraphQL query is sent once, because a 502 there says that the query is too big.
+ *
  * CANCELLATION — every call takes an optional `AbortSignal`, threaded into `fetch`.
  */
 import { execFile } from "node:child_process";
+import { setTimeout as sleep } from "node:timers/promises";
 
 export const DEFAULT_API = "https://api.github.com";
 
@@ -31,6 +36,10 @@ export const BACKOFF_FACTOR = 2;
 
 /** Backoff ceiling, seconds. */
 export const MAX_BACKOFF_S = 600;
+
+/** How long a REST read waits for GitHub to serve it, and how often it asks, in seconds. */
+export const READ_DEADLINE_S = 120;
+export const READ_INTERVAL_S = 5;
 
 let cachedToken: string | undefined;
 
@@ -145,8 +154,44 @@ function rateLimited(kind: "rest" | "graphql", res: Response, why: string, secon
   return new RateLimitedError(kind, resetAt, `${why} (resource=${h("resource")} remaining=${h("remaining")}/${h("limit")})`);
 }
 
-/** Perform one REST request, returning the raw `Response` (2xx only). */
+/** Whether a failure says that GitHub is not serving requests, and nothing about the request. */
+export function notServed(e: unknown): e is GhError {
+  return e instanceof GhError && [0, 502, 503, 504].includes(e.status);
+}
+
+/**
+ * Wait until GitHub serves a read, with `READ_DEADLINE_S` as the deadline. Every other failure
+ * is thrown at once, and so is the last one when the deadline is over: it stays a failure.
+ */
+export async function untilServed<T>(
+  read: () => Promise<T>,
+  now: () => number = Date.now,
+  pause: (ms: number) => Promise<unknown> = sleep,
+  say: (line: string) => void = (line) => console.error(line),
+): Promise<T> {
+  const deadline = now() + READ_DEADLINE_S * 1000;
+  for (;;) {
+    try {
+      return await read();
+    } catch (e) {
+      if (!notServed(e)) throw e;
+      if (now() + READ_INTERVAL_S * 1000 > deadline) {
+        throw new GhError(e.status, `GitHub did not serve the read within ${READ_DEADLINE_S} s: ${e.message}`);
+      }
+      say(`waiting for GitHub to serve a read (until ${new Date(deadline).toISOString()}): ${e.message}`);
+      await pause(READ_INTERVAL_S * 1000);
+    }
+  }
+}
+
+/** Perform one REST request, returning the raw `Response` (2xx only). A read waits out an outage. */
 export async function ghFetch(path: string, opts: GhOptions = {}): Promise<Response> {
+  if ((opts.method ?? "GET") !== "GET") return send(path, opts);
+  return untilServed(() => send(path, opts), Date.now, (ms) => sleep(ms, undefined, { signal: opts.signal }));
+}
+
+/** Send one REST request, once. */
+async function send(path: string, opts: GhOptions): Promise<Response> {
   const headers = await authHeaders();
   if (opts.body !== undefined) headers["Content-Type"] = "application/json";
   let res: Response;
