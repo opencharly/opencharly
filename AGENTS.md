@@ -376,7 +376,7 @@ Each mandate applies the rules to one area. Its skill carries the rest.
   driver table whose own word has its repository, `plugin-containerd` for `containerd` (D-DRV-1).
   Bare names are for the core and contract repositories (`charly`, `sdk`, `spec`,
   `marketplace`, `docs`) and appliances only; every other repository takes its class prefix
-  (`distro-`, `charly-`/`pkg-`, `layer-`, `plugin-`, `pod-`, `vm-`, `box-`, `cloud-`, and `assets-`
+  (`distro-`, `charly-`/`pkg-`, `layer-`, `plugin-`, `pod-`, `vm-`, `box-`, `cloud-`, and `asset-`
   for data), and a product family is a `layer-<family>` repository. [`ORG.md`](ORG.md) places each
   repository in its class. A repository adds no
   pull-request CI of its own: shared workflows live once in `opencharly/.github`, and a

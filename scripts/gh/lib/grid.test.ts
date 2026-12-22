@@ -38,15 +38,17 @@ test("every pinned repository takes exactly one class, and the core and product 
     const shown = name === ".github" ? "[.github]" : `[${name}]`;
     assert.ok(org.includes(shown), `${name} is not in ORG.md`);
   }
+  const unlisted = repos.filter((r) => !org.includes(`(https://github.com/${r})`));
+  assert.deepEqual(unlisted, [], `pinned repositories with no row in ORG.md: ${unlisted}`);
   assert.equal(repoClass("opencharly/opencharly"), "umbrella");
   assert.equal(repoClass("opencharly/plugin-vnc"), "plugin");
   assert.equal(repoClass("opencharly/layer-cue"), "layer");
   assert.equal(repoClass("opencharly/charly-fedora"), "package");
-  assert.equal(repoClass("opencharly/assets-foo"), "data");
+  assert.equal(repoClass("opencharly/asset-foo"), "data");
   // A pinned bare name that is neither core nor the umbrella must be one of the product
   // table's: an untabled name would silently join the product class above, so the test
   // names every one it finds.
-  const PREFIXES = ["distro-", "charly-", "pkg-", "layer-", "plugin-", "pod-", "vm-", "box-", "cloud-", "assets-"];
+  const PREFIXES = ["distro-", "charly-", "pkg-", "layer-", "plugin-", "pod-", "vm-", "box-", "cloud-", "asset-"];
   const bare = repos.map((r) => r.split("/")[1]).filter((n) => n !== "opencharly" && !PREFIXES.some((p) => n.startsWith(p)));
   const untabled = bare.filter((n) => !CORE_REPOS.has(n) && !PRODUCT_REPOS.has(n));
   assert.deepEqual(untabled, [], `pinned bare names outside the core and product tables: ${untabled}`);
