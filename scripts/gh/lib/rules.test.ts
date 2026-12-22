@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { RULES_BUDGET, RULES_PROMPT, RULES_TABLE, contextRows, rulesProblems, sectionsOf, tablesOf, takeRow, type ContextRow } from "./rules.ts";
-import { designRowId } from "./prcheck.ts";
+import { designRowId, guardedPath } from "./prcheck.ts";
 
 const HEAD = "file\tpath\ttake\tleave out";
 const read = (rel: string) => readFileSync(new URL(`../../../${rel}`, import.meta.url), "utf8");
@@ -153,4 +153,16 @@ test("the validator is given the judged lines of the description's self-audit, n
   assert.match(text, /`Implements` for one/);
   assert.match(text, /the title matches the diff/);
   assert.doesNotMatch(text, /\*\*Run `pr-check`\*\*/);
+});
+
+test("the prompt ranks each file by who may change it: the guarded ones are core, every other is guidance", () => {
+  const ranks = read(RULES_PROMPT).split("## Which rule wins")[1].split("\n## ")[0];
+  const [, core, guidance] = ranks.split("\n- **");
+  const named = (part: string) => new Set([...part.matchAll(/`([A-Za-z-]+\.md)`/g)].map((m) => m[1]));
+  const guarded = (r: ContextRow) => (r.path.startsWith("<repository>/") ? guardedPath("acme/widget", r.path.slice("<repository>/".length)) : guardedPath("opencharly/opencharly", r.path));
+  for (const r of table()) {
+    assert.equal(named(core).has(r.file), guarded(r), `${r.file} is named as core exactly when it is guarded`);
+    assert.equal(named(guidance).has(r.file), !guarded(r), `${r.file} is named as guidance exactly when it is not guarded`);
+  }
+  assert.ok(guardedPath("opencharly/opencharly", RULES_PROMPT) && guardedPath("opencharly/opencharly", RULES_TABLE));
 });
