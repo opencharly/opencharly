@@ -361,7 +361,7 @@ _subsystemDefault: {for k, r in _subsystem {(k): r.default & or(_subsystemDriver
 // D-VERB-7: each verb arm declares the phases it can observe, and the first is a check's phase
 // unless the check writes another. Every fact verb observes the built artifact as well as a
 // deployment, because the artifact's instance starts the init and services it declares; only a
-// protocol verb is pinned to a deployment, its endpoint existing nowhere before realize.
+// protocol verb and a `port` check of an endpoint (D-VERB-10) are pinned to a deployment.
 #ArtifactPhase:   {phase: *"artifact" | or(_phaseWord)} @owner(spec) // D-VERB-7
 #DeploymentPhase: {phase: *"deployment" | "ready"} @owner(core) // D-VERB-7
 // M7 — every check verb and its input (§23), in the fact-verb and protocol-verb tables. A fact verb observes the state
@@ -372,7 +372,11 @@ _subsystemDefault: {for k, r in _subsystem {(k): r.default & or(_subsystemDriver
 	package:      {package!: #PackageCheck, #ArtifactPhase...}
 	service:      {service!: #ServiceCheck, #ArtifactPhase...}
 	process:      {process!: #ProcessCheck, #ArtifactPhase...}
-	port:         {port!: #PortCheck, #ArtifactPhase...}
+	port: {
+		port!: #PortCheck
+		if port.endpoint == _|_ {#ArtifactPhase...}
+		if port.endpoint != _|_ {#DeploymentPhase...} // D-VERB-10
+	}
 	user:         {user!: #UserCheck, #ArtifactPhase...}
 	group:        {group!: #GroupCheck, #ArtifactPhase...}
 	mount:        {mount!: #MountCheck, #ArtifactPhase...}
@@ -828,7 +832,12 @@ _imageTypeWord: [for w, _ in _imageType {w}]
 // authored check spans operating systems whose package names differ (`openssh` here, `openssh-server` there).
 #ServiceCheck:     {name!: #Name, #PresenceFields..., enabled?: bool, scope?: *"system" | #ScopeWord, none_failed?: bool, ignore?: #NameSet} @owner(service)
 #ProcessCheck:     {name!: #Text, #PresenceFields...} @owner(process)
-#PortCheck:        {port!: #Port, host?: #Hostname, #PresenceFields..., reachable?: bool} @owner(port)
+// D-VERB-10: a port that a program listens on where the check runs, or an endpoint the stack provides.
+#PortCheckAlt: {
+	port:     {port!: #Port, #PresenceFields...}
+	endpoint: {endpoint!: #Name, #PresenceFields...}
+} @owner(port)
+#PortCheck: or([for _, a in #PortCheckAlt {a}])
 #UserCheck:        {name!: #Name, #PresenceFields..., uid?: #Count, gid?: #Count, group?: #NameSet, not_group?: #NameSet, home?: #AbsPath, shell?: #AbsPath, linger?: bool} @owner(user)
 #GroupCheck:       {name!: #Name, #PresenceFields..., gid?: #Count, user?: #NameSet} @owner(group)
 #MountCheck:       {path!: #AbsPath, #PresenceFields..., fstype?: #Matcher, writable?: bool, opt?: #TextSet, source?: #Text} @owner(mount)
