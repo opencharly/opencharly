@@ -1,0 +1,5 @@
+# rule: D-PROTO-16
+# expect: directory: invalid value "shop"
+# def: #RunInput
+config: {args: [reconcile]}
+directory: shop

@@ -86,6 +86,7 @@ _hostPattern: "[a-z0-9]([a-z0-9.-]*[a-z0-9])?" @owner(spec)
 #GuestPath:   =~"^(/|~/)[^$]*$" @owner(spec)
 // D-STORE-13: a host path is a literal absolute path, or relative to a root token or to `~/`.
 #HostPath:    =~"^(/|~/|\\$(CHARLY_(CONFIG|DATA|STATE|CACHE)_HOME|CHARLY_RUNTIME_DIR|XDG_(CONFIG|DATA|STATE|CACHE)_HOME|XDG_RUNTIME_DIR)(/|$))[^$]*$" @owner(core)
+#Directory:   =~"^/" @owner(core) // a directory of the host as core found it: a literal absolute path, any `$` in it a character of its name
 #RelPath:     =~"^[^/$~][^$]*$" & !~"(^|/)\\.\\.(/|$)" @owner(volume) // a path under a root, never escaping it
 #ScalarAlt: {text: string, num: number, flag: bool} @owner(spec)
 #Scalar:    or([for _, a in #ScalarAlt {a}])
@@ -1420,11 +1421,11 @@ _detailCodeWord: [for w, _ in _detailCode {w}]
 // (§12.4) need. Core derives all of it from the load.
 #ValidateInput: {
 	#NodeInput...
-	repo_root!: #AbsPath // the repository root of the document that defines the node
+	repo_root!: #Directory // the repository root of the document that defines the node
 	kind_node!: {[#Ref]: #KindNode} // every other node of the node's kind that the same plugin at the same rev serves
 	stack!:     {[#Ref]: [...#Ref]} // every stack of the load, and the candies it composes
 } @owner(core)
-#KindNode: {body!: #Opaque, repo_root!: #AbsPath} @owner(core) // S10: a node of the node's kind, its body as validation sees it (§12.1 step 4) and the repository root of its document
+#KindNode: {body!: #Opaque, repo_root!: #Directory} @owner(core) // S10: a node of the node's kind, its body as validation sees it (§12.1 step 4) and the repository root of its document
 #ArtifactRef: {form!: or(_formWord), digest!: #Digest} @owner(spec)
 #Done: {} @owner(core)
 
@@ -1602,7 +1603,11 @@ _streamMethodWord: [for w, r in _method if r.stream {w}] // D-PROTO-10
 	dial_timeout: *"3s" | #Duration
 	endpoint?:    {[#Name]: #ResolvedEndpoint}
 } @owner(core)
-#RunInput:      {config!: #Opaque} @owner(core) // S10: the subcommand's arguments
+#RunInput: {
+	config!:    #Opaque    // S10: the subcommand's arguments
+	directory!: #Directory // the working directory, or the one `-C` names
+	repo_root?: #Directory // the root of the call's project; absent when the command runs outside one
+} @owner(core) // D-PROTO-16
 #BindInput:     {need!: #BindNeed, provided_by!: #Ref, deployment!: #Ref} @owner(core)
 #BindNeed:      {type!: #Word, name!: #Text, config!: #Opaque} @owner(core) // S10
 #BindOutput:    {binding!: #Binding} @owner(core) // D-CAP-4: what the type owner returns, recorded as state
