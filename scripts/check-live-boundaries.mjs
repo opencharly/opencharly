@@ -32,6 +32,9 @@
 import { execFileSync, spawnSync } from 'node:child_process';
 import { readFileSync, writeFileSync, existsSync, mkdirSync, realpathSync } from 'node:fs';
 import { join } from 'node:path';
+import { useTempRoot } from './lib/temp-root.mjs';
+
+useTempRoot('check-live-boundaries');
 
 const CENSUS = 'design/live-boundary-census.tsv';
 const REPOS = ['charly', 'sdk', 'spec'];

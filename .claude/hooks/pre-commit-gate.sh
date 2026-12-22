@@ -32,8 +32,14 @@ import sys
 import tempfile
 
 # The deadline ends this analyzer with SIGTERM: exit through Python, so temporary directories
-# (the lint's own) are removed.
-signal.signal(signal.SIGTERM, lambda *_: sys.exit(1))
+# (the lint's own) are removed. `timeout` signals the analyzer and then its process group, so a
+# second SIGTERM can arrive during that removal; it is ignored.
+def end(*_):
+    signal.signal(signal.SIGTERM, signal.SIG_IGN)
+    sys.exit(1)
+
+
+signal.signal(signal.SIGTERM, end)
 sys.path.insert(0, sys.argv[2])
 from gitcmd import dash_c_dir, git_invocations, hooks_path_override, mentions_subcommand
 

@@ -23,6 +23,9 @@ import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { COMMAND_FLAGS } from "./gh/cli.ts";
 import { REFERENCE_LINES, SKILL_LINES, pageProblems } from "./gh/lib/guidance.ts";
+import { useTempRoot } from "./lib/temp-root.mjs";
+
+useTempRoot("check-guidance-facts");
 
 const ROOT = join(fileURLToPath(new URL(".", import.meta.url)), "..");
 

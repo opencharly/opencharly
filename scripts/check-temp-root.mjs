@@ -7,19 +7,24 @@
 //
 //   A. the mechanism — a process that calls `useTempRoot` (scripts/lib/temp-root.mjs) and
 //      creates temps leaves nothing on a normal end, on `process.exit(1)` and on SIGTERM;
-//   B. the gates — every gate listed in GATES, run as `charly task verify` runs it, leaves
-//      nothing.
+//   B. the scripts — every `scripts/*.mjs` that creates a temp calls `useTempRoot` first, so A
+//      holds for each of them;
+//   C. the gates — every gate listed in GATES, run as `charly task verify` runs it, leaves
+//      nothing. It covers what B does not read: a gate that is no `.mjs`, and what a gate spawns.
 //
 // Usage: node scripts/check-temp-root.mjs [--self-test]
-//   --self-test proves both assertions can go RED: a temp-root module with no exit handler,
-//   and a gate that leaks, must each be reported.
+//   --self-test proves each assertion can go RED: a temp-root module with no exit handler, a
+//   script that creates a temp without `useTempRoot`, and a gate that leaks must each be reported.
 // exit 0 clean · 1 finding
 
 import { spawn } from "node:child_process";
-import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { useTempRoot } from "./lib/temp-root.mjs";
+
+useTempRoot("check-temp-root");
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, "..");
@@ -86,7 +91,20 @@ async function mechanismFindings(lib) {
   }
 }
 
-/** B. Each gate in `gates`, run from the umbrella root. */
+/** B. Every `.mjs` directly in `dir` that calls mkdtempSync or runs mktemp calls useTempRoot, as a statement above it. */
+function scriptFindings(dir) {
+  return readdirSync(dir)
+    .filter((name) => name.endsWith(".mjs"))
+    .filter((name) => {
+      const src = readFileSync(join(dir, name), "utf8");
+      const makes = src.search(/\bmkdtempSync\(|\(["']mktemp["']/);
+      const root = src.search(/^useTempRoot\(/m);
+      return makes !== -1 && (root === -1 || root > makes);
+    })
+    .map((name) => `scripts/${name} creates a temp without useTempRoot (scripts/lib/temp-root.mjs) above it`);
+}
+
+/** C. Each gate in `gates`, run from the umbrella root. */
 async function gateFindings(gates) {
   const findings = [];
   for (const argv of gates) {
@@ -115,10 +133,14 @@ if (process.argv.includes("--self-test")) {
     expect(a.length === 3, `a temp-root module with no exit handler is RED for all three endings (${a.length} finding(s))`);
     expect((await mechanismFindings(LIB)).length === 0, "the shipped temp-root module is GREEN for all three endings");
     // A gate that leaks must be reported; one that cleans up must not.
-    const leaky = join(scratch, "leaky.mjs");
+    const gates = join(scratch, "gates");
+    mkdirSync(gates);
+    const leaky = join(gates, "leaky.mjs");
     writeFileSync(leaky, `import { mkdtempSync } from "node:fs"; import { tmpdir } from "node:os"; import { join } from "node:path"; mkdtempSync(join(tmpdir(), "leak-"));\n`);
-    const clean = join(scratch, "clean.mjs");
+    const clean = join(gates, "clean.mjs");
     writeFileSync(clean, `import { useTempRoot } from ${JSON.stringify(pathToFileURL(LIB).href)};\nuseTempRoot("clean");\n` + readFileSync(leaky, "utf8"));
+    const s = scriptFindings(gates);
+    expect(s.length === 1 && s[0].includes("leaky.mjs"), `a script that creates a temp without useTempRoot is RED, and one with it is not (${s.join("; ") || "no finding"})`);
     const b = await gateFindings([["node", leaky]]);
     expect(b.length === 1 && /leaves leak-/.test(b[0]), `a gate that leaks a temp is RED (${b.join("; ") || "no finding"})`);
     expect((await gateFindings([["node", clean]])).length === 0, "the same gate on useTempRoot is GREEN");
@@ -129,14 +151,14 @@ if (process.argv.includes("--self-test")) {
     console.error(`check-temp-root --self-test: FAIL (${fails})`);
     process.exit(1);
   }
-  console.log("check-temp-root --self-test: OK (both assertions can go RED)");
+  console.log("check-temp-root --self-test: OK (each assertion can go RED)");
   process.exit(0);
 }
 
-const findings = [...(await mechanismFindings(LIB)), ...(await gateFindings(GATES))];
+const findings = [...(await mechanismFindings(LIB)), ...scriptFindings(here), ...(await gateFindings(GATES))];
 for (const f of findings) console.error(`  FAIL  ${f}`);
 if (findings.length) {
   console.error(`check-temp-root: ${findings.length} finding(s)`);
   process.exit(1);
 }
-console.log(`check-temp-root: OK — useTempRoot leaves nothing on a normal end, process.exit and SIGTERM, and ${GATES.length} gate run(s) leave TMPDIR empty`);
+console.log(`check-temp-root: OK — useTempRoot leaves nothing on a normal end, process.exit and SIGTERM, every script that creates a temp uses it, and ${GATES.length} gate run(s) leave TMPDIR empty`);

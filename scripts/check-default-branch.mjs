@@ -25,6 +25,9 @@ import { execFileSync } from "node:child_process";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { useTempRoot } from "./lib/temp-root.mjs";
+
+useTempRoot("check-default-branch");
 
 const REMEDY = "create a branch first: git switch -c feat/<name>";
 

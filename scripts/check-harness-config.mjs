@@ -60,6 +60,9 @@ import { corpusTag } from "./lib/corpus-tag.mjs";
 import { fileURLToPath } from "node:url";
 import { dirname, join, resolve } from "node:path";
 import { CLAUDE_CATALOG, CORPUS_NEEDS, corpusSkipReason } from "./lib/corpus.mjs";
+import { useTempRoot } from "./lib/temp-root.mjs";
+
+useTempRoot("check-harness-config");
 
 const here = dirname(fileURLToPath(import.meta.url));
 const argv = process.argv.slice(2);
