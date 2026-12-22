@@ -31,6 +31,7 @@ to add something, copy something, wait for something, or reach around a tool.
    file it. A script or `virsh` is no substitute either.
 6. **When text and behaviour disagree, establish which holds the intent before you fix either.**
    C7 decides the order when it is the text. Text is never edited to match a bug or to avoid one.
+   Whichever side you fix, run the documented command with only the `charly` binary on `PATH`.
 7. **Difficulty, size and effort decide nothing.** They are inputs to finding the HOW; they
    never justify skipping, shrinking, deferring or keeping something as it is.
 
