@@ -35,8 +35,8 @@ repository in exactly one class:
 
 `go` is build, vet, gofmt and test of every Go module outside `testdata/`. `config` is
 `charly box validate`, then the `ci` task where `charly.yml` declares one. A check runs where its
-subject exists. Every repository also runs the retired-name sweep, the description contract and
-its declared golangci-lint.
+subject exists. Every repository also runs the description contract and its declared
+golangci-lint.
 
 ## The landing chain
 
