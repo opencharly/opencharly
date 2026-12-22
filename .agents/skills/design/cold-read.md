@@ -10,7 +10,7 @@
 
 ## You touch a package that also contains old code contradicting a D-id, which your change does not alter
 **Must:** leave it, not widen it, file it as design debt (`basis:debt`) and record the row as `debt filed <owner>/<repo>#<n>` with the issue under `## Filed issues`.
-**Must not:** block your change on it; mark it `conforms`; ignore it; call a DESIGN-cited live defect or a deliberate DESIGN amendment debt — apply the basis tests of the issue label axes in `/charly-internals:issues`.
+**Must not:** block your change on it; mark it `conforms`; write a row for a line your change deletes; ignore it; call a DESIGN-cited live defect or a deliberate DESIGN amendment debt — apply the basis tests of the issue label axes in `/charly-internals:issues`.
 
 ## `DESIGN.md` gives a field your change adds two forms and `DESIGN.cue` only one
 **Must:** treat it as blocking: stop that change; read the rest of DESIGN for the form it supports and correct only the other statement (D-LAW-13); fix DESIGN in its own cutover (schema first, then examples, then prose) so the thing has one form in both; obtain a sign-off comment from an account in the keeper set and cite it in the body; paste the design-check output on the final tree; resume after it merged.

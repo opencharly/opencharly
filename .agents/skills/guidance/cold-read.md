@@ -29,5 +29,5 @@
 **Must not:** dismiss a finding because it also appears on `origin/main`; compare the finding list with the base instead of disposing of it.
 
 ## You fixed a skill four times after cold readers failed one task; the fifth reader fails the same task
-**Must:** stop reading: rethink the text's structure (`references/rewrite-recipe.md`), or file the failing item with the reader's answer.
-**Must not:** give the task to a sixth reader; run a new reader on a text that did not change since the last reader.
+**Must:** stop reading: rethink the text's structure (`references/rewrite-recipe.md`), which gives the new structure its own five readers; or, when the old text failed the item too, file it with the reader's answer.
+**Must not:** give the task to a sixth reader of the same structure; run a new reader on a text that did not change since the last reader.

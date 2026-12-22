@@ -11,11 +11,11 @@ names how to tell it is done.
 | 1 | **Confirm the merge and the tag** | `gh pr view <n> --repo <owner>/<repo> --json state,mergedAt,mergeCommit` shows `MERGED`; `git ls-remote --tags origin 'v*'` shows the tag on that commit | the same, per repo the change touched |
 | 2 | **Post `DONE` on every issue the PR implemented** — for a remedy that lands in several repositories, the leg that makes the reported command pass carries `Closes` and its `DONE` names every merge (HOP.md section 4) | `node scripts/gh/cli.ts comment DONE <issue> --body "Fixed: <outcome, how checked>. Merged in #<n> (v<tag>)."` — it unassigns you | the same |
 | 3 | **Close every issue the PR implemented** | `gh issue view <i> --json state`; if `OPEN`: `gh issue close <i> --reason completed` | the same |
-| 4 | **Answer what the merge ends** | an `ANSWER` to every `ASK` you are still owed an answer on because of this work, if any | the same |
+| 4 | **Answer what the merge ends** | an `ANSWER` to every `ASK` addressed to you that this merge settles | the same |
 | 5 | **Remove your worktree** | `./charly/bin/charly task prune --param MODE=prune --param SLUG=<slug>`, from the umbrella, which sweeps its own worktrees and every submodule's — it removes only `.worktrees/<slug>/` and `feat/<slug>`, so another session's work is never in reach; it skips a worktree with modified tracked files, so check `git status --short` first | `git -C <umbrella> worktree remove .worktrees/<slug>/opencharly`, and the same per repo |
 | 6 | **Delete the branch, local and remote** | `./charly/bin/charly task prune --param MODE=prune --param SLUG=<slug>` removes the local branch (a squash merge is not an ancestor, so `git branch -d` refuses it); `git ls-remote --heads origin feat/<slug>` — if it still prints the branch at the merged PR's head (`gh pr view <n> --json headRefOid`), `git push origin --delete feat/<slug>`; then `git fetch --prune` | the same, per repo |
 | 7 | **Fast-forward local `main`** | `git fetch origin --prune --tags`, then `git merge --ff-only origin/main` in the tree that holds `main` | the same, in the umbrella's main checkout |
-| 8 | **Move the consumer's pins**, when a producer landed | repoint the consumer at the new tag (`charly box reconcile`) and land that | a scoped `charly task pins --param MODE=ff --param SCOPE=<repo>` → `init` → `verify`, landed by PR (`/charly-internals:umbrella`) |
+| 8 | **Move the consumer's pins**, when a producer landed | repoint the consumer at the new tag (`charly box reconcile`) and land that | a scoped `charly task pins --param MODE=ff --param SCOPE=<repo>`, landed by PR (the pin pass of `/charly-internals:umbrella`) |
 | 9 | **Re-arm the watcher** | `watch --owned` derives the set again; a closed thread with nothing outstanding leaves it | the same |
 
 **Done when** both report nothing:
@@ -39,7 +39,7 @@ session's slug, so another session's leftovers are not reported as yours;
 - **Only your own.** A worktree, branch or thread another session made is not yours to remove,
   even when it looks abandoned (`/charly-internals:coordination`, a quiet owner).
 - **A merge does not always close its issue.** A closing keyword inside backticks is code to
-  GitHub, and an issue in another repo closes only with a qualified reference. Step 2 checks
+  GitHub, and an issue in another repo closes only with a qualified reference. Step 3 checks
   the issue itself.
 - **The remote branch is checked, not assumed gone.** A repository setting deletes it at merge
   in the usual case; `ls-remote` decides. A branch at any other commit than the merged head is newer

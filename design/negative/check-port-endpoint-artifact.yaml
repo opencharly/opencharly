@@ -1,0 +1,9 @@
+# rule: D-VERB-10
+# expect: field not allowed
+x:
+  description: A candy.
+  package: [curl]
+  step:
+    - check: the server answers
+      phase: artifact
+      port: {endpoint: page}

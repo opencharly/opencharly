@@ -15,8 +15,8 @@ them is a defect, fixed in the open.
 **When in doubt, the umbrella's Markdown on `main` decides.** The root documents (this file,
 DESIGN, `HOP.md`, `SOUL.md`, `GUIDANCE.md` and the rest of the map in [`README.md`](README.md))
 outrank older code, skills, comments, memory and habit. DESIGN decides what must be true; this
-file decides how to work. A contradiction between two of them is keeper question K4; work that
-does not depend on the answer continues.
+file decides how to work. K4, below, says when a contradiction between two of them is a question for
+the keeper; work that does not depend on the answer continues.
 
 A subrepo's own `AGENTS.md` only adds the rules that repo alone has. A clause that would
 override this file is not followed: fix it if your change touches that file, otherwise file it
@@ -79,7 +79,8 @@ states, the stop control and how to resume after an interruption.
 - **K3 — An irreversible act.** An irreversible or outward-facing action outside `disposable:
   true` authority, or deleting work whose merge is not proven.
 - **K4 — A contradiction.** Two of the umbrella's authoritative files contradict each other, and
-  neither can be fixed inside the change.
+  neither can be fixed inside the change. `DESIGN.md` and `DESIGN.cue` are one design: when two of its
+  statements disagree, D-LAW-13's review comes first, and only what it cannot settle is a question.
 - **K5 — An ambiguity.** A requirement allows materially different outcomes, and neither DESIGN
   nor RCA and spike settles it.
 - **K6 — The keeper's controls.** Only the keeper controls what is broken: a runner or provider
@@ -176,10 +177,9 @@ rerun the gate, or ask the keeper when the list above allows it.
   old code says otherwise, write the shape DESIGN gives, implementing it first if the tree lacks
   it, and fix or file the text that said otherwise. Every line a change edits
   takes the form DESIGN gives it, built producer-first; a designed feature the work needs is built,
-  never worked around. DESIGN itself changes for two reasons only: it lacks what the work needs, or
-  it contradicts itself. That change is an amendment in its own keeper-signed PR, generic enough to
-  be a row of an existing mechanism (M1–M8), and merged before any code that depends on it. A PR
-  carries a DESIGN change or code, never both. (The `*-baseline.tsv`, `*-admission.tsv` and
+  never worked around. D-LAW-13 says when and how DESIGN itself changes: as the last option, in its own
+  keeper-signed PR, merged before any code that depends on it. A PR carries a DESIGN change or code,
+  never both. (The `*-baseline.tsv`, `*-admission.tsv` and
   `*-census.tsv` gate-state files under `design/` move with the code that fixes their drift.) Map
   each changed surface to the `D-<AREA>-<n>` row that governs it, and quote its sentence in the
   `PLAN` and the body. Both validators read DESIGN on `main` and judge the diff against it
@@ -295,9 +295,10 @@ and `/charly-internals:coordination` is how charly speaks it on GitHub). Charly'
 - Gate the exact commit you will push (C11). The first push opens a ready PR whose description is
   complete: HOP's template, charly's sections, and your trailer block at the tier the proof earned.
   Never push at `syntax check only` or `theoretical suggestion`.
-- After the first push, never amend or force-push. Each review round is one new commit plus one
-  `ANSWER To: pr-validator` that disposes of every finding. A `BEHIND` branch merges the base
-  locally once and is re-gated; never `gh pr update-branch`, never a rebase.
+- Never amend a pushed commit, and never force-push. Each review round is one new commit (none
+  when no finding needs one) plus one `ANSWER To: pr-validator` that disposes of every finding.
+  A merge queue merges a `BEHIND` branch by itself; without one, merge the base locally once and
+  re-gate it. Never `gh pr update-branch`, never a rebase.
 - **The latest verdict governs.** A `BLOCK` on a later head is answered on its own evidence; an
   earlier `PASS` never answers it.
 - No agent merges: never `gh pr merge` or `--admin`, never a bypass of protection, and never a
@@ -305,12 +306,15 @@ and `/charly-internals:coordination` is how charly speaks it on GitHub). Charly'
   the merge. The PR description becomes the commit message on `main`, so it is the record.
 - **The change chain:** a change that crosses layers moves down DESIGN → spec → sdk → charly core
   and plugins → the `charly migrate` row → authored content → the umbrella's pins, a layer at a
-  time. Each layer adopts the one above by its CalVer tag after that tag exists. No release carries
+  time. Each layer adopts the one above by its CalVer tag after that tag exists, except the umbrella: its
+  pins move to the merged tip of each declared branch (U3, D-REF-10). No release carries
   a compatibility path (no deprecated alias, shim, dual field or version switch), and a released
   plugin keeps working on its own pins (D-PLUG-9). When DESIGN's form needs a newer toolchain, the
   toolchain move and the construct's DESIGN form land in the same leg.
 - **Close out** after the merge: verify the merge and tag, post `DONE` and close each issue,
-  delete your worktrees and branches, fast-forward local `main`, and advance the consumer's pins.
+  delete your worktrees and branches, fast-forward local `main`, and advance the pins of the
+  consumers your change reaches: the next layer of its chain and the umbrella. A repository no change
+  edits keeps its pins (D-REF-10).
   **Done when:** `node scripts/gh/cli.ts due --check` lists no `DONE`, `CLOSE` or `BRANCH`.
 - **When the gate cannot judge its own repair** (its engine, runner config, workflow or
   release is what broke), follow `/charly-internals:repo-setup` (the org gate): never a bypass, an
@@ -344,9 +348,10 @@ Each mandate applies the rules to one area. Its skill carries the rest.
   never raw `podman`, `docker` or `systemctl`. A missing verb is a product defect.
   *Detail:* `/charly-internals:engineering-rules` (the verb table).
 - **Forward-only toolchains and dependencies** (C5, C6, C11). A toolchain or dependency a change
-  touches moves to the release `toolchain.cue` names, as a wave down the change chain. No pin a
-  change touches stays below its producer's newest release or branch tip because something fails
-  there: find the cause and fix it at its owner, and the pin advances with the fix. **Done when:**
+  touches moves to the release `toolchain.cue` names, as a wave down the change chain. D-REF-10
+  says which pins move with a change: every pin of a repository it edits, and in the umbrella only the
+  submodule pins it moves. None stays below its producer's newest release or branch tip because
+  something fails there: find the cause and fix it at its owner, and the pin advances with the fix. **Done when:**
   `charly task toolchain` passes and `scripts/toolchain-baseline.tsv` only shrank.
   *Detail:* `/charly-internals:umbrella`.
 - **Agent Driven Evaluation (ADE)** (C8). A candy carries its `description:`. Its

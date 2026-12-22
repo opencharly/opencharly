@@ -45,7 +45,7 @@ See the [Dot networking runbook](references/dot-network-runbook.md) for working 
    permissions as well as the machine's features. If a necessary operation requires approval, use
    the platform's scoped approval route rather than treating a connection as unrestricted access.
 2. **Classify the proof before running it.** Run `charly doctor` for host facts, then consult
-   the gate for the change in `/charly-check:check`. If a daemon, VM venue, or device is required,
+   the gate for the change in `/charly-internals:git-workflow` (the gate matrix). If a daemon, VM venue, or device is required,
    confirm that the actual backend can start and perform the requested operation. If the
    launcher stops at a denied socket, missing device, unavailable cgroup or identity mapping,
    report that boundary and change venue rather than repeatedly installing clients.

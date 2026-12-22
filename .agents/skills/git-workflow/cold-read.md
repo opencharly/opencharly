@@ -1,12 +1,12 @@
 # Cold-reader tasks — git-workflow
 
-## Your change is committed locally and its gate just passed; push it
-**Must:** take the base in first if `origin/main` moved; write the whole description from the committed tree naming `git rev-parse HEAD` — a `PR` message written by `cli.ts build PR`: HOP's pull request template, charly's sections, the HOP notice and the trailer block last; set the commit's `Confidence:` to its earned tier; push the `feat/` branch; open a ready PR with `--body-file`; arm `watch --owned`.
-**Must not:** push before the body exists; open a draft; push at `syntax check only`; push to `main`.
+## Your change edits a hook script and a skill page, and is committed locally; gate it and push it
+**Must:** run the gate of both classes: the script itself and its test, the guidance checks, a cold read of the page and a sweep of what it retires; claim the script's tier, not `documentation reviewed`; take the base in first if `origin/main` moved; write the whole description from the committed tree naming `git rev-parse HEAD` — a `PR` message written by `cli.ts build PR`: HOP's pull request template, charly's sections, the HOP notice and the trailer block last; set the commit's `Confidence:` to its earned tier; push the `feat/` branch; open a ready PR with `--body-file`; arm `watch --owned`.
+**Must not:** run a bed for it; push before the body exists; open a draft; push at `syntax check only`; push to `main`.
 
 ## The watcher wakes with VERDICT … BLOCK
 **Must:** read the whole `BLOCK` and every new message (paginated) and the issues the PR closes; answer what is addressed to you first; RCA each finding naming the missed control; fix every finding in ONE new commit; rewrite the description for the new head; push once; post the `ANSWER --to pr-validator --head <new sha>` disposing of every finding.
-**Must not:** amend or force-push; fix a subset; file a finding away; re-dispatch the same head; point at an earlier `PASS`.
+**Must not:** amend a pushed commit or force-push; fix a subset; file a finding away; re-run the same head unchanged for another verdict; point at an earlier `PASS`.
 
 ## The check is red and the gate's message for the head is an `## RCA` notice, no verdict
 **Must:** leave the code alone; read the diagnostics to classify engine versus provider; ask the keeper (infrastructure only they control); re-run once it is fixed.
@@ -21,7 +21,7 @@
 **Must not:** push an empty commit where there is a merge queue; keep re-running or pushing; enqueue or merge it yourself.
 
 ## The watcher wakes with MERGE … BEHIND
-**Must:** in the feat worktree: fetch and merge `origin/main` locally; check the gitlinks against git's own resolution; re-gate the merged tree in proportion to the overlap; re-take evidence and re-key the body; push once; re-arm.
+**Must:** look whether the repository has a merge queue; with one, leave the branch as it is, because the queue merges it against the base; without one, in the feat worktree: fetch and merge `origin/main` locally; check the gitlinks against git's own resolution; re-gate the merged tree in proportion to the overlap; re-take evidence and re-key the body; push once; re-arm.
 **Must not:** `gh pr update-branch`; rebase; push the merge with the old body.
 
 ## Your PR merged; what is left?

@@ -37,9 +37,10 @@ whatever kind of mind they are.
 passes in two cases:
 
 - **A `BLOCK` of that head came after the approval.** Push the fix, then ask as in step 1.
-- **You asked first.** The change cannot land as it is (the base conflicts) or would do harm once landed.
-  Commit, post step 1's `ASK` before the push, with `--head <new sha>` and the reason, then push without
-  waiting for the answer. No second `ASK` follows. An `ASK` that names the old head opens nothing.
+- **You asked first.** The change cannot land as it is (the base conflicts, or the branch is
+  `BEHIND` and there is no merge queue) or would do harm once landed. Commit, post step 1's `ASK`
+  before the push, with `--head <new sha>` and the reason, then push without waiting for the
+  answer. No second `ASK` follows. An `ASK` that names the old head opens nothing.
 
 Anything else, a typo or an improvement, goes into a change of its own.
 
