@@ -7,10 +7,9 @@ together, in one cutover (`references/org-gate.md`, "Changing what the validator
 ## The checks
 
 A model reviews a change only after every deterministic check of the change has passed: the
-umbrella's `node scripts/gh/cli.ts pr-check` (the check the push hooks run), the withdrawn-name
-sweep, lint, each Go module's checks and the config check (the repository's document validates
-with the latest release). A failed deterministic check is the change's verdict, with no model
-called.
+umbrella's `node scripts/gh/cli.ts pr-check` (the check the push hooks run), lint, each Go
+module's checks and the config check (the repository's document validates with the latest
+release). A failed deterministic check is the change's verdict, with no model called.
 
 | Check | Verifies | Enforces |
 |---|---|---|
