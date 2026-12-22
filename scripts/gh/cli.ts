@@ -70,7 +70,8 @@
  *           against the diff, a pasted diff --stat, the issue's PLAN, CLAIM and SPIKE winner, an
  *           unanswered BLOCK, a PLAN's Depends on: lines. --body-file judges a description not
  *           yet pushed; before the first push, the worktree's committed diff stands for the
- *           pull request's. Exits 1 with one line per finding.
+ *           pull request's. Exits 1 with one line per finding, and 3 when there is none and a
+ *           guarded change's head still awaits the keeper's approval (C12).
  * worklist  a work order: the open issues carrying ALL the labels, each on its HOP path —
  *           NEEDS-RCA, NEEDS-SPIKE, NEEDS-PLAN, READY, RESERVED, CLAIMED, QUIET-OWNER, DONE-MISSING.
  *
@@ -81,7 +82,7 @@
  *   MERGED   <item>  (unblocked)
  *   CLOSED   <item>  closed without merging — find its successor   (a PR)
  *   CLOSED   <item>  issue closed as <reason> — read its closing comment …   (an issue)
- *   VERDICT  <item>  PASS|BLOCK|INCONCLUSIVE  <check> <conclusion> at <head>
+ *   VERDICT  <item>  PASS|BLOCK|INCONCLUSIVE|UNJUDGED  <check> <conclusion> at <head>
  *   MERGE    <item>  BEHIND|DIRTY|auto-merge DISARMED — and what to do about it
  *   CHECKS   <item>  failing on <head>: <check>:<conclusion>, …
  *   ASK      <item>  <thread>: ASK from <slug>: <first line> (due <time>)
@@ -96,7 +97,7 @@
  * Run it as the harness's MANAGED background command (never `&`/`disown`): its exit is the
  * wake. Re-arm after acting on a wake; arming the same watch again takes over the old one.
  *
- * EXIT  0 event / success · 1 a finding (due --check) · 2 the stop control refuses · 4 timeout · 5 usage or API error ·
+ * EXIT  0 event / success · 1 a finding (due --check) · 2 the stop control refuses · 3 the keeper's approval is awaited (pr-check) · 4 timeout · 5 usage or API error ·
  *       6 lock (a peer would not yield) · 7 rate limit with no reset named within the hour · 8 the initial poll failed · 143 terminated
  */
 import { guidanceProblems } from "./lib/guidance.ts";
@@ -194,11 +195,11 @@ import {
   type SearchResult,
 } from "./lib/owned.ts";
 import {
-  asFinding, cueVet, descriptionAuthor, filedKeys, gitlinkMove, guardedPath, implementedIssue, isDesignChange, localDiff, localProducerDocs, prProblems, remoteProducerDocs,
+  asFinding, cueVet, descriptionAuthor, filedKeys, gitlinkMove, guardedPath, implementedIssue, isDesignChange, localDiff, localProducerDocs, prProblems, remoteProducerDocs, signOff,
   type DiffFile, type PrFacts,
 } from "./lib/prcheck.ts";
 
-export const EXIT = { OK: 0, FINDING: 1, BLOCK: 2, TIMEOUT: 4, USAGE: 5, LOCK: 6, RATE: 7, POLL: 8 } as const;
+export const EXIT = { OK: 0, FINDING: 1, BLOCK: 2, AWAITED: 3, TIMEOUT: 4, USAGE: 5, LOCK: 6, RATE: 7, POLL: 8 } as const;
 
 function usage(): string {
   const src = readFileSync(new URL(import.meta.url), "utf8");
@@ -1231,16 +1232,20 @@ async function cmdPrCheck(argv: string[], out: (s: string) => void, err: (s: str
   );
   const problems = [...prProblems(facts, cueVet(cue, schema)), ...guidance];
   const what = it ? it.key : flags.pr ? `${repo}#${flags.pr} (update round: the commits about to be pushed)` : `${repo} (not yet opened)`;
+  // An approval still awaited is a state of the check and never a finding: the change has no defect.
+  const { awaited } = signOff(facts);
   // The gate's form: the facts its BLOCK is written from, so it parses no text of its own.
   if (flags.json === "1") {
-    out(JSON.stringify({ item: what, head, author: descriptionAuthor(bodyText), findings: problems.map(asFinding) }));
-    return problems.length ? EXIT.FINDING : EXIT.OK;
+    out(JSON.stringify({ item: what, head, author: descriptionAuthor(bodyText), findings: problems.map(asFinding), awaited }));
+    return problems.length ? EXIT.FINDING : awaited ? EXIT.AWAITED : EXIT.OK;
   }
   for (const p of problems) out(`FINDING  ${p}`);
+  if (awaited) out(`AWAITED  ${awaited}`);
   if (problems.length) {
     err(`pr-check: ${problems.length} finding(s) on ${what} at ${head}`);
     return EXIT.FINDING;
   }
+  if (awaited) return EXIT.AWAITED;
   out(`pr-check: OK — ${what} at ${head}`);
   return EXIT.OK;
 }

@@ -2,8 +2,9 @@
 
 The org-wide `charly/pr-validator` workflow runs on every pull request. Its required check is
 `validate / validate`; its validator posts HOP's verdicts — `## PASS` or `## BLOCK`
-`From: pr-validator`, `To:` the author, naming the `Head:` (HOP.md section 5) — and, when no
-verdict was produced, an `## RCA` notice. On a `PASS` the same workflow arms GitHub's native
+`From: pr-validator`, `To:` the author, naming the `Head:` (HOP.md section 5) — and, when the
+model produced no verdict, an `## RCA` notice. A run that fails before the model with no finding
+posts nothing (UNJUDGED, below). On a `PASS` the same workflow arms GitHub's native
 auto-merge (squash), whose squash commit carries the PR title and the description up to its
 trailer block; `tag-on-merge` then tags it. No agent posts a commit status, and no agent merges.
 A verdict counts only when the gate's account posted it (HOP.md section 11).
@@ -23,6 +24,7 @@ gh api "repos/<owner>/<repo>/commits/<head>/check-runs?filter=all&per_page=100" 
 | **PASS** | the newest `validate / validate` run succeeded; a `## PASS` naming this head | Keep watching until `MERGED`. The queue calls no model and certifies this `PASS` for the head and the description, so an edit to either needs a new verdict |
 | **BLOCK** | the newest run failed; a `## BLOCK` naming this head, its numbered findings addressed `To:` you | Read it and every new message; RCA with the missed control; fix EVERY finding in one commit; `ANSWER` it (below); push once |
 | **INCONCLUSIVE** | the check is red and the gate's message for this head is an `## RCA` notice; it carries no finding | Do not change your code. Read its diagnostics: a tool loop ending in empty final content is the review engine of the release the gate ran (its log names it, `engine_source=latest tag=…`); a timeout or an HTTP status is the provider. Both are the keeper's to fix — ask (K6), then re-run the failed run once it is fixed ("A body-only fix" has the command). It is no finding about your diff. A provider or runner failure does not count toward the round limit; a run in which the engine ran and returned an unusable review does |
+| **UNJUDGED** | the check is red and the gate posted no message for this head | Read the run. The `contract` job says the keeper's approval is awaited: ask for it if you have not, and once it names this head, cite it in the description and re-run this run once (`/charly-internals:coordination`, the keeper's approval). Any other job failed before a verdict: RCA it, and act on the cause |
 | **Queued** | the check is pending and no run has started | Wait. The validator has its own runner pool; a queued run is delayed, never lost, and cannot be re-run while queued |
 | **Poisoned** | the newest run succeeded and an OLDER run of the same name on this head did not (failed, cancelled, timed out) | Re-run that older run (below). Never re-dispatch a new run on the same head |
 | **Superseded PASS** | the newest verdict is `BLOCK` (its check run failed) and an EARLIER `PASS` is on the thread; the watcher marks it `superseded-pass=yes` | The later `BLOCK` governs (HOP.md rule 13): fix or refute in ONE new commit and its `ANSWER`, the description re-keyed. Never re-run to recover the old `PASS` — its armed request cannot land a head whose required check is red |
@@ -55,9 +57,11 @@ newest verdict.
    own gate and self-audit did not catch it, and the fix goes into that control too.
 4. Fix every finding, or refute it with evidence. None is filed away, none is left for the next
    round.
-5. Put everything the verdict asks for in place — an approval, each description change — before
-   the push.
-6. One new commit, the description rewritten for its head, one push, and the round's `ANSWER`:
+5. Put everything the verdict asks for in place — each description change, the answer to each
+   message — before the push. The keeper's approval of the new head is the exception: ask for it
+   straight after the push, because it names a pushed head.
+6. One new commit, the description rewritten for its head, the round's `ANSWER`, then one push
+   (`pr-check` refuses the push while the `BLOCK` has no `ANSWER`):
 
    ```sh
    node scripts/gh/cli.ts comment ANSWER <owner>/<repo>#<n> --to pr-validator --head <new sha> --body-file answer.md

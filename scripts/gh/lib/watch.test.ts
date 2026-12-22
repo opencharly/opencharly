@@ -45,6 +45,7 @@ test("a later BLOCK supersedes an earlier PASS", () => {
   s.checkConclusion = "failure";
   s.checkStatus = "completed";
   s.commentLog = [verdict("1", "PASS"), verdict("2", "BLOCK")];
+  s.reviewClass = "BLOCK";
   assert.equal(passSuperseded(s), true);
   assert.match(stateSummary(s), /verdict=BLOCK/);
   assert.match(stateSummary(s), /superseded-pass=yes/);

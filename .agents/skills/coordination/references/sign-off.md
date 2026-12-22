@@ -22,13 +22,15 @@ whatever kind of mind they are.
 
 ## When and how
 
-1. **Ask at once** — the moment the diff first touches the protected surface — with the harness's
-   question tool and as an `ASK --to keeper` on the pull request, naming the head and what it
-   changes. Do not wait for the `BLOCK`.
-2. **The approval names a head**, so it can only exist once the head does: the first push opens
-   the pull request with the `ASK` already posted, and the first verdict may be a `BLOCK` that
-   asks for the approval. That one `BLOCK` is expected.
-3. **Before the next push or re-run**: the approval exists for the head you will push, and the
-   description cites it by its author and URL. Then push or re-run exactly once.
+1. **Ask at once** — straight after each push that gives a guarded change a new head — with the
+   harness's question tool and as an `ASK --to keeper --head <sha>` on the pull request, naming what
+   it changes. Do not wait for the check.
+2. **The approval names a head**, so it can only exist once the head does. The run that a push
+   starts finds none: its check is red, its `contract` job says that the approval is awaited, and
+   no `BLOCK` is posted, so nothing is owed on the thread and no round is spent. When the run also
+   has a finding, that finding is a `BLOCK` as always.
+3. **Once the keeper has approved the head**: cite the approval in the description by its author
+   and URL, then re-run that run exactly once
+   (`/charly-internals:git-workflow`, verdicts, "A body-only fix").
 
 Everything that does not depend on the approval continues meanwhile.

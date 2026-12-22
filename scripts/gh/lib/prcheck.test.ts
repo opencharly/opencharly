@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { buildMessage, parseMessage, type Message, type Post } from "./hop.ts";
-import { asFinding, breakingSubject, cueVet, descriptionAuthor, filedKeys, footerLine, githubProducer, gitlinkMove, guardedPath, implementedIssue, isDesignChange, isDesignExamplePage, localDiff, localProducerDocs, prProblems, producerFilesDoc, remoteProducerDocs, signOffProblems, statProblems, submoduleUrl, type PrFacts } from "./prcheck.ts";
+import { asFinding, breakingSubject, cueVet, descriptionAuthor, filedKeys, footerLine, githubProducer, gitlinkMove, guardedPath, implementedIssue, isDesignChange, isDesignExamplePage, localDiff, localProducerDocs, prProblems, producerFilesDoc, remoteProducerDocs, signOff, statProblems, submoduleUrl, type PrFacts } from "./prcheck.ts";
 
 // The schema is HOP.cue, vetted by the pinned CUE binary — the same pair pr-check uses.
 const cue = execFileSync("bash", [new URL("../../design-cue.sh", import.meta.url).pathname], { encoding: "utf8" }).trim().split("\n").pop()!;
@@ -503,25 +503,24 @@ const signed = (login: string, head: string, at = 9) => ({ ...post(msg("ANSWER",
 const guardedFacts = (o: Partial<PrFacts> = {}) =>
   ({ repo: "acme/widget", head: "b".repeat(40), files: [{ filename: "AGENTS.md", additions: 1, deletions: 1 }], prPosts: [], keepers: ["k1", "k2"], ...o }) as PrFacts;
 
-test("a guarded change needs the keeper's ANSWER naming its exact head, from an account in the keeper set", () => {
+test("a guarded change awaits the keeper's ANSWER naming its exact head, from an account in the keeper set", () => {
   const head = "b".repeat(40);
-  assert.deepEqual(signOffProblems(guardedFacts({ prPosts: [signed("k2", head)] })), []);
-  assert.deepEqual(signOffProblems(guardedFacts()), [`C12: a guarded change (AGENTS.md) has no keeper ANSWER naming head ${head}`]);
-  assert.deepEqual(signOffProblems(guardedFacts({ prPosts: [signed("someone", head)] })), [
-    `C12: the keeper ANSWER naming head ${head} for AGENTS.md was posted by someone, not by an account in AI_REVIEW_MAINTAINER`,
-  ]);
+  const awaited = { awaited: `C12: a guarded change (AGENTS.md) awaits the keeper's ANSWER naming head ${head}` };
+  assert.deepEqual(signOff(guardedFacts({ prPosts: [signed("k2", head)] })), {});
+  assert.deepEqual(signOff(guardedFacts()), awaited);
+  assert.deepEqual(signOff(guardedFacts({ prPosts: [signed("someone", head)] })), {
+    problem: `C12: the keeper ANSWER naming head ${head} for AGENTS.md was posted by someone, not by an account in AI_REVIEW_MAINTAINER`,
+  });
   const hop = guardedFacts({ repo: "opencharly/plugin-hop", files: [{ filename: "candy/plugin-hop/rulings.go", additions: 1, deletions: 1 }] });
-  assert.match(signOffProblems(hop)[0], /no keeper ANSWER naming head/);
-  assert.deepEqual(signOffProblems({ ...hop, prPosts: [signed("k2", head)] }), []);
-  const old = "c".repeat(40);
-  assert.deepEqual(signOffProblems(guardedFacts({ prPosts: [signed("k1", old)] })), [
-    `C12: the keeper's sign-off names head ${old}, and the head is ${head}: a guarded change (AGENTS.md) needs it on the current head`,
-  ]);
+  assert.match(signOff(hop).awaited ?? "", /awaits the keeper's ANSWER naming head/);
+  assert.deepEqual(signOff({ ...hop, prPosts: [signed("k2", head)] }), {});
+  // An approval of an earlier head is the state after every fix round: the new head's is awaited.
+  assert.deepEqual(signOff(guardedFacts({ prPosts: [signed("k1", "c".repeat(40))] })), awaited);
 });
 
 test("before the push no head is signable, and an unguarded change needs no sign-off", () => {
-  assert.deepEqual(signOffProblems(guardedFacts({ keepers: null })), []);
-  assert.deepEqual(signOffProblems(guardedFacts({ files: [{ filename: "src/x.ts", additions: 1, deletions: 0 }] })), []);
+  assert.deepEqual(signOff(guardedFacts({ keepers: null })), {});
+  assert.deepEqual(signOff(guardedFacts({ files: [{ filename: "src/x.ts", additions: 1, deletions: 0 }] })), {});
 });
 
 test("the winning SPIKE pastes an exit code beside its output, fenced or inline", () => {
@@ -549,7 +548,10 @@ test("a section runs past a fenced paste whose lines begin with '#' or '---'", (
   assert.deepEqual(only(facts({ files: doc, issue: spike, body: body({ verification: fenced }) })), []);
 });
 
-test("prProblems asks an opened pull request's guarded change for the keeper's sign-off", () => {
+test("prProblems refuses a sign-off from another account, and an awaited one is no finding", () => {
   const f = facts({ files: [{ filename: "AGENTS.md", additions: 1, deletions: 0 }], keepers: ["k1"] });
-  assert.deepEqual(only(f), [`C12: a guarded change (AGENTS.md) has no keeper ANSWER naming head ${"a".repeat(40)}`]);
+  assert.deepEqual(only(f), []);
+  assert.deepEqual(only({ ...f, prPosts: [signed("someone", "a".repeat(40))] }), [
+    `C12: the keeper ANSWER naming head ${"a".repeat(40)} for AGENTS.md was posted by someone, not by an account in AI_REVIEW_MAINTAINER`,
+  ]);
 });

@@ -183,6 +183,8 @@ if (argv.includes("--self-test")) {
     // the watcher
     ["a re-run is invisible (#628)", W, (s) => s.replace("if (cur.checkRunId !== seed.checkRunId) return true;", "")],
     ["the floor is clamped, not refused", W, (s) => s.replace("throw new UsageError(`interval ${n}s is below", "return POLL_FLOOR; throw new UsageError(`interval ${n}s is below")],
+    ["a red check with no verdict reads as BLOCK", W, (s) => s.replace('return "UNJUDGED";', 'return "BLOCK";')],
+    ["a red check with no verdict does not need its author at arm", W, (s) => s.replace(' || cls === "UNJUDGED")) return true;', ")) return true;")],
     ["INCONCLUSIVE reads as BLOCK", W, (s) => s.replace('return c.msg.verb === "RCA" ? "INCONCLUSIVE" : "";', 'return "";')],
     ["a verdict from another account counts", W, (s) => s.replace("if (!c.login.startsWith(VALIDATOR_AUTHOR)) return \"\";", "")],
     ["the verdict ignores its head", W, (s) => s.replace("if (!cls || (s.headOid && c.head !== s.headOid)) continue;", "if (!cls) continue;")],
@@ -252,9 +254,11 @@ if (argv.includes("--self-test")) {
     ["pr-check never asks a '!' subject for its breaking-change line", P, (s) => s.replace("if (breakingSubject(f.title)) {", "if (false) {")],
     // the facts decided before the push and before the model (opencharly/opencharly#2135)
     ["pr-check never reads a filed issue's labels", P, (s) => s.replace("out.push(...filedProblems(f.filed));", "")],
-    ["pr-check never asks for the keeper's sign-off", P, (s) => s.replace("out.push(...signOffProblems(f));", "")],
-    ["a sign-off on another head counts", P, (s) => s.replace("const onHead = answers.filter((p) => p.msg!.head === f.head);", "const onHead = answers;")],
-    ["a sign-off from any account counts", P, (s) => s.replace("if (onHead.some((p) => f.keepers!.includes(p.login))) return [];", "if (onHead.length) return [];")],
+    ["pr-check never asks for the keeper's sign-off", P, (s) => s.replace("if (problem) out.push(problem);", "")],
+    ["an awaited sign-off passes the gate", CLI, (s) => s.replace("return problems.length ? EXIT.FINDING : awaited ? EXIT.AWAITED : EXIT.OK;", "return problems.length ? EXIT.FINDING : EXIT.OK;")],
+    ["an awaited sign-off is a finding", CLI, (s) => s.replace("findings: problems.map(asFinding), awaited }", "findings: [...problems, ...(awaited ? [awaited] : [])].map(asFinding), awaited }")],
+    ["a sign-off on another head counts", P, (s) => s.replace("p.msg.from === KEEPER && p.msg.head === f.head);", "p.msg.from === KEEPER);")],
+    ["a sign-off from any account counts", P, (s) => s.replace("if (onHead.some((p) => f.keepers!.includes(p.login))) return {};", "if (onHead.length) return {};")],
     ["a root Markdown file is not guarded", P, (s) => s.replace("if (/^[^/]+\\.(md|cue)$/.test(path)) return true;", "")],
     ["pr-check accepts a winning SPIKE with no exit code", P, (s) => s.replace("if (winning && !f.files.every(isDoc) && !EXIT_CODE.test(winning.msg!.body)) {", "if (false) {")],
     ["pr-check judges no guidance page", CLI, (s) => s.replace("const problems = [...prProblems(facts, cueVet(cue, schema)), ...guidance];", "const problems = prProblems(facts, cueVet(cue, schema));")],
@@ -435,7 +439,8 @@ const msg = (verb, from, o = {}) =>
   const evOpts = { nowEpoch: nowS, landMin: 10, selfSession: "me-1", me: "", tMin: 60 };
   const done = (id, concl, extra = {}) => snap({ checkRunId: id, checkStatus: "completed", checkConclusion: concl, suiteStatus: "completed", ...extra });
   eq(W.classify(done("1", "success")), "PASS", "classify: a successful check run is PASS");
-  eq(W.classify(done("1", "failure")), "BLOCK", "classify: a failed check run is BLOCK");
+  eq(W.classify(done("1", "failure", { reviewClass: "BLOCK" })), "BLOCK", "classify: a failed check run whose validator message for the head is a BLOCK is BLOCK");
+  eq(W.classify(done("1", "failure")), "UNJUDGED", "classify: a failed check run with no verdict for the head is UNJUDGED, never BLOCK");
   eq(W.classify(done("1", "failure", { reviewClass: "INCONCLUSIVE" })), "INCONCLUSIVE", "classify: a failed run whose validator message for the head is an RCA is INCONCLUSIVE");
   eq(W.classify(snap({ checkRunId: "1", checkStatus: "in_progress", suiteStatus: "in_progress" })), "PENDING", "classify: an in-flight run is PENDING");
   eq(W.classify(done("1", "failure", { suiteStatus: "queued" })), "PENDING", "classify: a queued re-run of the suite is PENDING");
@@ -452,10 +457,10 @@ const msg = (verb, from, o = {}) =>
   expect(!W.verdictIsNew(done("1", "failure"), snap({ checkRunId: "2", checkStatus: "in_progress", suiteStatus: "in_progress" })), "verdictIsNew: a run only in flight is not a verdict");
   const it = W.parseItem("acme/widget#1");
   expect(new RegExp(`^VERDICT  acme\\/widget#1  BLOCK  validate \\/ validate failure at ${h12(H1)}  https://github\\.com/acme/widget/pull/1$`).test(
-    W.formatWake(it, "verdict", done("1", "failure"), done("2", "failure"), { ...evOpts, check: W.DEFAULT_CHECK }).replace(/  state=.*(?=  https)/, "")),
+    W.formatWake(it, "verdict", done("1", "failure"), done("2", "failure", { reviewClass: "BLOCK" }), { ...evOpts, check: W.DEFAULT_CHECK }).replace(/  state=.*(?=  https)/, "")),
   "formatWake: the VERDICT line carries the class, the check and the head");
   expect(/  state=open  verdict=BLOCK  merge=clean  auto-merge=off  https/.test(
-    W.formatWake(it, "verdict", done("1", "failure"), done("2", "failure"), { ...evOpts, check: W.DEFAULT_CHECK })),
+    W.formatWake(it, "verdict", done("1", "failure"), done("2", "failure", { reviewClass: "BLOCK" }), { ...evOpts, check: W.DEFAULT_CHECK })),
   "formatWake: every wake line carries the item's full state");
 
   const pass = (extra = {}) => done("1", "success", { checkCompletedEpoch: nowS - 60, ...extra });
@@ -605,6 +610,8 @@ const contentsReads = [];
 let openPulls = [];
 /** The pull requests the local GitHub serves by number (`pulls/<n>`): their title and head. */
 let pullsByNumber = {};
+/** The files of the pull requests served by number (`pulls/<n>/files`), or null when a case names none. */
+let pullFiles = null;
 const searches = [];
 const searchQueries = [];
 const posts = [];
@@ -754,6 +761,7 @@ const server = createServer((req, res) => {
       const pr = pullsByNumber[req.url.split("/").pop()];
       if (pr) return json(pr);
     }
+    if (pullFiles && req.method === "GET" && /^\/repos\/[^/]+\/[^/]+\/pulls\/\d+\/files\?/.test(req.url)) return json(pullFiles);
     // REST thread reads (`comment` and `pr-check` read a thread over REST, never GraphQL): the same
     // fixture node, in REST's shape. GitHub derives a pull request's closing references from the
     // closing keywords of its description, so the local GitHub writes them there.
@@ -889,7 +897,7 @@ try {
 
   scenario = () => ({ run: failed, comments: [inconclusiveComment(H2)] });
   r = await cli(["status", "acme/widget#1"]);
-  expect(r.code === 0 && /verdict=BLOCK/.test(r.out), "a validator notice for an OLD head says nothing about the current one (HOP.md rule 13): the failed run reads BLOCK");
+  expect(r.code === 0 && /verdict=UNJUDGED/.test(r.out), "a validator notice for an OLD head says nothing about the current one (HOP.md rule 13): the failed run reads UNJUDGED");
 
   scenario = () => ({ run: { id: 31, status: "IN_PROGRESS" }, suite: "IN_PROGRESS" });
   r = await cli(watch("--timeout", "2", "acme/widget#1"));
@@ -1269,6 +1277,32 @@ try {
     openPulls = [];
     pp = await hookRun();
     expect(pp.code === 0 && /no open pull request/.test(pp.out), `the hook mode has nothing to judge on a branch with no pull request (exit ${pp.code}: ${pp.out.trim()} ${pp.err.trim()})`);
+    // The gate's own run, on an opened pull request with the keeper set: a guarded change whose head no
+    // keeper has approved yet exits 3 with no finding, and the approval of that head makes it 0.
+    {
+      const signedBy = (id, login, at) => cm(id, msg("ANSWER", "keeper", { to: ["author-x"], head: at, body: "Approved." }), iso(60), login);
+      const gateRun = async (comments, rows = [d1, row("D-DEMO-1", "Comments describe present code"), row("D-DEMO-2", "Live boundaries are tested against the real service")]) => {
+        thread = node("PullRequest", 12, { closes: [issue9], comments });
+        writeFileSync(join(wt, "gate.md"), description(rows));
+        pullsByNumber = { 12: { number: 12, title: "feat(gh): one script", head: { ref: "feat/x", sha: head } } };
+        pullFiles = [{ filename: "README.cue", additions: 1, deletions: 0 }];
+        const r = await cli(["pr-check", "acme/widget#12", "--body-file", join(wt, "gate.md"), "--json"], { env: { AI_REVIEW_MAINTAINER: "k1,k2" } });
+        return { code: r.code, o: parsed(r.out), said: `${r.out.trim()} ${r.err.trim()}`.slice(0, 400) };
+      };
+      let g = await gateRun([]);
+      expect(g.code === 3 && g.o?.findings.length === 0 && g.o.awaited === `C12: a guarded change (README.cue) awaits the keeper's ANSWER naming head ${head}`, `pr-check exits 3 with no finding while the keeper's approval of the head is awaited (exit ${g.code}: ${g.said})`);
+      g = await gateRun([signedBy(61, "k1", "0".repeat(40))]);
+      expect(g.code === 3 && g.o?.findings.length === 0, `an approval of an earlier head leaves the head's own awaited (exit ${g.code}: ${g.said})`);
+      g = await gateRun([], [d1, row("D-DEMO-90", "anything")]);
+      expect(g.code === 1 && g.o?.findings.length === 1 && g.o.findings[0].id === "C3" && !!g.o.awaited, `a finding beside an awaited approval exits 1, and names only the finding (exit ${g.code}: ${g.said})`);
+      g = await gateRun([signedBy(62, "someone", head)]);
+      expect(g.code === 1 && g.o?.findings[0]?.id === "C12", `an approval from an account outside the keeper set is a finding (exit ${g.code}: ${g.said})`);
+      g = await gateRun([signedBy(63, "k2", head)]);
+      expect(g.code === 0 && g.o?.findings.length === 0 && g.o.awaited === undefined, `the keeper's approval of the head passes (exit ${g.code}: ${g.said})`);
+      pullFiles = null;
+      pullsByNumber = {};
+      thread = node("PullRequest", 12, { closes: [issue9] });
+    }
     // --draft judges the pull request the command NAMES: with --pr it is that pull request, judged
     // against its pushed head unless the worktree holds an update round of it.
     {
