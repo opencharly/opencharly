@@ -67,14 +67,15 @@ whenever `node scripts/gh/cli.ts due` lists something.
    template, written by `cli.ts build PR --body-file <sections.md>`, which opens it with `## PR`
    and `From:` and ends it with your trailer block (`/charly-internals:git-workflow`, pr-body). The
    description is your standing request for a verdict: post nothing to ask for one.
-4. **Answer each `BLOCK`** with a new head and one `ANSWER` disposing of every finding:
+4. **Answer each `BLOCK`** with one `ANSWER` disposing of every finding, and a new head when a finding
+   needs a commit:
 
    ```sh
    node scripts/gh/cli.ts comment ANSWER <owner>/<repo>#<pr> --to pr-validator --head <sha> --body-file answer.md
    ```
 
-   Each finding is `fixed at <commit>` or refuted with evidence; the round's `RCA` names the
-   missed control. An earlier `PASS` never answers a later `BLOCK`.
+   Each finding is `fixed at <commit>`, `fixed in the description` or refuted with evidence; the
+   round's `RCA` names the missed control. An earlier `PASS` never answers a later `BLOCK`.
 5. **Depend on another item**: name it in your `PLAN` (a `Depends on:` line), and `ASK` its owner
    on both threads, naming exactly what you need and why; keep working on everything the
    dependency does not touch.
