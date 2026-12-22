@@ -68,7 +68,7 @@ the gates read. `CHARLY_INIT_PATHS=<a,b>` adds named paths; `CHARLY_INIT_MODE=al
 3. `./charly/bin/charly task pins --param MODE=ff --param SCOPE=<repo>[,<repo>…]` — it
    fast-forwards only the named pins: it fetches, rolls the named checkouts that exist, stages
    their gitlinks, and advances a named path with no checkout in the index. Name an edge together
-   with its source. It commits nothing, and refuses by name any move that is not a fast-forward or
+   with its source. It commits nothing, and refuses by name a checkout it cannot fast-forward or
    any name that is not a declared submodule.
 4. `./charly/bin/charly task init` — brings the checkouts to the pins the index carries.
 5. Commit the **full index** (`git commit -F <file>`, no pathspec): the diff is exactly this
