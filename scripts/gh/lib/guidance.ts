@@ -36,6 +36,21 @@ export function budgetProblems(rel: string, text: string): string[] {
   return [];
 }
 
+/** The sections of a SKILL.md, in order (the guidance skill's standard). The validator is given the second. */
+export const SKILL_SECTIONS = ["When to load", "Rules", "The procedure", "When it goes wrong", "References"];
+
+/** A SKILL.md has exactly the five sections, in order; a `## ` line inside a fence is an example. */
+export function sectionProblems(rel: string, text: string): string[] {
+  if (!/^\.agents\/skills\/[^/]+\/SKILL\.md$/.test(rel)) return [];
+  let fenced = false;
+  const found: string[] = [];
+  for (const l of text.split("\n")) {
+    if (/^\s*```/.test(l)) fenced = !fenced;
+    else if (!fenced && l.startsWith("## ")) found.push(l.slice(3).trim());
+  }
+  return found.join("|") === SKILL_SECTIONS.join("|") ? [] : [`${rel}: its sections are ${found.join(", ") || "none"}, not ${SKILL_SECTIONS.join(", ")}`];
+}
+
 /** Every `cli.ts <command> … --<flag>` names a dispatched command and a flag it accepts. */
 export function cliProblems(rel: string, text: string, commandFlags: Record<string, readonly string[]>): string[] {
   const found: string[] = [];
@@ -63,16 +78,18 @@ export interface GuidanceFinding { rule: "C1" | "C7"; what: string }
  * Every finding on one guidance page, each named by the rule it enforces: a name the tree does not
  * resolve is text the tree contradicts (C1, *Present state only*), a command or flag the tool refuses
  * is a documented command that does not work (C7), and a budget is the guidance skill's review (C1,
- * *Present state only*). `exists` says whether a path is in the tree the page is read from.
+ * *Present state only*). `exists` says whether a path is in the tree the page is read from. `sections`
+ * asks for the five sections too: the umbrella's skills, whose `## Rules` the validator reads.
  */
 export async function pageProblems(
   rel: string,
   text: string,
   exists: (rel: string) => boolean | Promise<boolean>,
   commandFlags: Record<string, readonly string[]>,
+  sections: boolean,
 ): Promise<GuidanceFinding[]> {
   const out: GuidanceFinding[] = [
-    ...budgetProblems(rel, text).map((what) => ({ rule: "C1" as const, what })),
+    ...[...budgetProblems(rel, text), ...(sections ? sectionProblems(rel, text) : [])].map((what) => ({ rule: "C1" as const, what })),
     ...cliProblems(rel, text, commandFlags).map((what) => ({ rule: "C7" as const, what })),
   ];
   const refs = referencesOf(rel, text);
@@ -88,11 +105,12 @@ export async function guidanceProblems(
   read: (rel: string) => Promise<string>,
   exists: (rel: string) => Promise<boolean>,
   commandFlags: Record<string, readonly string[]>,
+  sections: boolean,
 ): Promise<string[]> {
   const out: string[] = [];
   for (const rel of changed.filter(isGuidance)) {
     if (!(await exists(rel))) continue; // deleted by the change: nothing left to judge
-    for (const f of await pageProblems(rel, await read(rel), exists, commandFlags)) out.push(`${f.rule}: ${f.what}`);
+    for (const f of await pageProblems(rel, await read(rel), exists, commandFlags, sections)) out.push(`${f.rule}: ${f.what}`);
   }
   return out;
 }

@@ -1,0 +1,133 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { RULES_BUDGET, RULES_PROMPT, RULES_TABLE, contextRows, rulesProblems, sectionsOf, tablesOf, takeRow, type ContextRow } from "./rules.ts";
+import { designRowId } from "./prcheck.ts";
+
+const HEAD = "file\tpath\ttake\tleave out";
+const read = (rel: string) => readFileSync(new URL(`../../../${rel}`, import.meta.url), "utf8");
+const table = () => contextRows(read("scripts/gh/validator/context.tsv"));
+
+test("the table names each file, where it stands, what is taken and what is left out", () => {
+  assert.deepEqual(contextRows(`# a comment\n${HEAD}\na.md\tdocs/a.md\tOne; Two, three\t-\n`), [
+    { file: "a.md", path: "docs/a.md", take: ["One", "Two, three"], leaveOut: [] },
+  ]);
+  assert.throws(() => contextRows(`file\tpath\n`), /the header is not/);
+  assert.throws(() => contextRows(`${HEAD}\n`), /no row/);
+  assert.throws(() => contextRows(`${HEAD}\na.md\tdocs/a.md\t \t-\n`), /row 1 has not four filled cells/);
+  assert.throws(() => contextRows(`${HEAD}\na.md\tdocs/a.md\twhole\n`), /row 1 has not four filled cells/);
+});
+
+const TEXT = `# Title
+intro
+## One
+first
+### Inside
+- **Kept.** yes
+- **Dropped here.** no
+  its second line
+- **Kept too.** yes
+\`\`\`sh
+# One more, a comment in a fence
+- **Dropped here.** in a fence
+\`\`\`
+### Aside
+gone
+#### Deeper
+gone too
+## Two
+second
+## Three
+third
+`;
+
+test("a section is taken with what is under it, without the parts to leave out", () => {
+  assert.equal(
+    sectionsOf(TEXT, ["One", "Three"], ["Dropped here", "Aside"]),
+    "## One\nfirst\n### Inside\n- **Kept.** yes\n- **Kept too.** yes\n```sh\n# One more, a comment in a fence\n- **Dropped here.** in a fence\n```\n## Three\nthird\n",
+  );
+});
+
+test("what follows an item left out is kept: text at the margin, and a section after an omitted one", () => {
+  assert.equal(sectionsOf("## A\n- **No.** x\n\n  more\n\nafter\n### B\nb\n### C\nc\n", ["A"], ["No", "B"]), "## A\nafter\n### C\nc\n");
+});
+
+test("a name that matches no heading and no item is refused, never skipped", () => {
+  assert.throws(() => sectionsOf(TEXT, ["One", "Renamed"], []), /no heading or bullet begins with: Renamed/);
+  assert.throws(() => sectionsOf(TEXT, ["One"], ["Gone"]), /no heading or bullet begins with: Gone/);
+  // An item outside what is taken is not one that was left out.
+  assert.throws(() => sectionsOf(TEXT, ["Two"], ["Dropped here"]), /no heading or bullet begins with: Dropped here/);
+});
+
+const DESIGN = `# D
+why
+## 1. A
+prose
+| D-A-1 | the row |
+
+an example
+| k | v |
+\`\`\`
+| D-A-9 | a row in an example |
+\`\`\`
+## 2. B
+more prose
+## 3. C
+context
+| D-C-1 | cited |
+`;
+
+test("every table is kept under its heading, and a section with a cited row is kept whole", () => {
+  assert.equal(tablesOf(DESIGN, new Set()), "## 1. A\n\n| D-A-1 | the row |\n\n| k | v |\n\n\n## 3. C\n\n| D-C-1 | cited |\n");
+  const cited = tablesOf(DESIGN, new Set(["D-C-1"]));
+  assert.match(cited, /## 3\. C\ncontext\n\| D-C-1/);
+  assert.doesNotMatch(cited, /an example|more prose/);
+  assert.throws(() => tablesOf("# T\nprose\n", new Set()), /no table/);
+});
+
+test("a design change is given the whole design; an empty file is refused by its path", () => {
+  const row: ContextRow = { file: "DESIGN.md", path: "DESIGN.md", take: ["tables"], leaveOut: [] };
+  assert.equal(takeRow(row, DESIGN, new Set(), true), DESIGN);
+  assert.notEqual(takeRow(row, DESIGN, new Set(), false), DESIGN);
+  assert.equal(takeRow({ ...row, take: ["whole"] }, "x\n", new Set(), false), "x\n");
+  assert.throws(() => takeRow({ ...row, take: ["whole"] }, " \n", new Set(), false), /^Error: DESIGN\.md is empty/);
+  assert.throws(() => takeRow({ ...row, take: ["Renamed"] }, DESIGN, new Set(), false), /^Error: DESIGN\.md: no heading/);
+});
+
+test("the tree gives the validator everything the table names, every DESIGN row among it, within the budget", async () => {
+  assert.deepEqual(await rulesProblems([RULES_TABLE], async (p) => read(p), async () => true), []);
+  const design = table().find((r) => r.file === "DESIGN.md")!;
+  const ids = (t: string) => t.split("\n").map(designRowId).filter((id) => id !== null);
+  assert.ok(ids(read(design.path)).length > 200);
+  assert.deepEqual(ids(takeRow(design, read(design.path), new Set(), false)), ids(read(design.path)));
+});
+
+test("a change that would leave the validator without a rule is a finding, and no other change is", async () => {
+  const tree: Record<string, string> = {
+    [RULES_TABLE]: "file\tpath\ttake\tleave out\nA.md\tA.md\tRules\t-\nr.md\t<repository>/AGENTS.md\twhole\t-\n",
+    [RULES_PROMPT]: "You judge.\n",
+    "A.md": "## Rules\nhold\n",
+  };
+  const judge = (changed: string[], over: Record<string, string | null> = {}) => {
+    const now: Record<string, string | null> = { ...tree, ...over };
+    return rulesProblems(changed, async (p) => now[p]!, async (p) => (now[p] ?? null) !== null);
+  };
+  assert.deepEqual(await judge(["A.md", RULES_TABLE, RULES_PROMPT]), []);
+  assert.deepEqual(await judge(["A.md"], { "A.md": "## Renamed\nhold\n" }), ["the validator is given its rules from this tree: A.md: no heading or bullet begins with: Rules"]);
+  assert.deepEqual(await judge(["B.md"], { "A.md": "## Renamed\nhold\n" }), [], "the change does not touch what is given");
+  assert.deepEqual(await judge(["A.md"], { "A.md": null }), ["A.md is missing, and the validator is given it"]);
+  assert.deepEqual(await judge([RULES_PROMPT], { [RULES_PROMPT]: "\n" }), [`the validator is given its rules from this tree: ${RULES_PROMPT} is empty`]);
+  assert.match((await judge([RULES_TABLE], { [RULES_TABLE]: "x\n" })).join(), /^context\.tsv: the header/);
+  assert.match((await judge([RULES_TABLE], { [RULES_TABLE]: null })).join(), /context\.tsv is deleted/);
+  assert.deepEqual(await judge(["A.md"], { [RULES_TABLE]: null }), [], "a branch from before the table");
+  assert.match((await judge(["A.md"], { "A.md": "## Rules\n" + "x".repeat(RULES_BUDGET) })).join(), /^the rules the validator is given take \d+ bytes, over the 276480/);
+});
+
+test("the validator is given every C-rule but C0, and each skill's rules", () => {
+  const rows = table();
+  const agents = rows.find((r) => r.file === "AGENTS.md")!;
+  const text = takeRow(agents, read(agents.path), new Set(), false);
+  for (let n = 1; n <= 12; n++) assert.match(text, new RegExp(`^- \\*\\*C${n} — `, "m"));
+  assert.doesNotMatch(text, /^## C0\./m);
+  for (const r of rows.filter((x) => x.path.endsWith("/SKILL.md"))) assert.deepEqual(r.take, ["Rules"], r.path);
+});

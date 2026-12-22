@@ -191,6 +191,10 @@ export function planConformance(body: string): Record<string, unknown> | null {
 }
 
 const D_ID = /\bD-[A-Z]+-\d+\b/g;
+/** The D-ids a text cites. */
+export const citedIds = (text: string): Set<string> => new Set(text.match(D_ID) ?? []);
+/** The D-id whose row a line of DESIGN.md is, or null. */
+export const designRowId = (line: string): string | null => line.match(/^\| (D-[A-Z]+-\d+) \|/)?.[1] ?? null;
 const norm = (s: string) => s.replace(/[`*_]/g, "").replace(/\s+/g, " ").trim();
 const SHORTEST_FRAGMENT = 12;
 
@@ -199,8 +203,8 @@ export function citationProblems(rows: Array<{ requirement: string }>, design: s
   const out: string[] = [];
   const designRows = new Map<string, string>();
   for (const l of design.split("\n")) {
-    const m = l.match(/^\| (D-[A-Z]+-\d+) \|/);
-    if (m) designRows.set(m[1], l);
+    const id = designRowId(l);
+    if (id) designRows.set(id, l);
   }
   for (const r of rows) {
     for (const m of r.requirement.matchAll(D_ID)) {
@@ -471,6 +475,10 @@ export function guardedPath(repo: string, path: string): boolean {
   return false;
 }
 
+/** The keeper's ANSWERs naming `head`, whichever account posted them. */
+const approvalsOf = (posts: Post[], head: string): Post[] =>
+  posts.filter((p) => p.msg?.verb === "ANSWER" && p.msg.from === KEEPER && p.msg.head === head);
+
 /**
  * A guarded change carries the keeper's ANSWER naming its exact head, posted by an account in the
  * keeper set (HOP.md rule 14). Decided on an opened pull request only: before the push there is no
@@ -485,7 +493,7 @@ export function signOff(f: Pick<PrFacts, "repo" | "head" | "files" | "prPosts" |
   const guarded = f.files.map((x) => x.filename).filter((p) => guardedPath(f.repo, p));
   if (!guarded.length) return {};
   const what = `${guarded.slice(0, 3).join(", ")}${guarded.length > 3 ? ", …" : ""}`;
-  const onHead = f.prPosts.filter((p) => p.msg?.verb === "ANSWER" && p.msg.from === KEEPER && p.msg.head === f.head);
+  const onHead = approvalsOf(f.prPosts, f.head);
   if (onHead.some((p) => f.keepers!.includes(p.login))) return {};
   if (onHead.length) return { problem: `C12: the keeper ANSWER naming head ${f.head} for ${what} was posted by ${onHead.map((p) => p.login).join(", ")}, not by an account in AI_REVIEW_MAINTAINER` };
   return { awaited: `C12: a guarded change (${what}) awaits the keeper's ANSWER naming head ${f.head}` };
@@ -499,9 +507,7 @@ export function signOff(f: Pick<PrFacts, "repo" | "head" | "files" | "prPosts" |
  */
 export function voidedApproval(f: Pick<PrFacts, "repo" | "head" | "files" | "prPosts" | "keepers" | "pushed">): string | null {
   if (!f.pushed || f.pushed === f.head || !f.files.some((x) => guardedPath(f.repo, x.filename))) return null;
-  const approval = f.prPosts.findLast(
-    (p) => p.msg?.verb === "ANSWER" && p.msg.from === KEEPER && p.msg.head === f.pushed && (f.keepers?.includes(p.login) ?? true),
-  );
+  const approval = approvalsOf(f.prPosts, f.pushed).findLast((p) => f.keepers?.includes(p.login) ?? true);
   if (!approval) return null;
   const since = f.prPosts.slice(f.prPosts.indexOf(approval) + 1);
   if (since.some((p) => p.msg?.verb === "BLOCK" && p.msg.head === f.pushed)) return null;

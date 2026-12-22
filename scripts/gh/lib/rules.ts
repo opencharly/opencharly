@@ -1,0 +1,155 @@
+// The rules the PR validator is given: which file, which of its parts, at one revision. The table is
+// `scripts/gh/validator/context.tsv` and the system prompt `scripts/gh/validator/prompt.md`, both read at
+// that revision too, so a pull request never supplies a rule it is judged by.
+
+import { designRowId } from "./prcheck.ts";
+
+/** The table of what is given, and the system prompt. */
+export const RULES_TABLE = "scripts/gh/validator/context.tsv";
+export const RULES_PROMPT = "scripts/gh/validator/prompt.md";
+
+/** The most the fixed set may hold: every file but the target repository's own and a design change's. */
+export const RULES_BUDGET = 270 * 1024;
+
+export interface ContextRow { file: string; path: string; take: string[]; leaveOut: string[] }
+
+const list = (cell: string): string[] => (cell === "-" ? [] : cell.split("; ").map((s) => s.trim()).filter(Boolean));
+
+/** The rows of context.tsv: comments and the header line are none. */
+export function contextRows(tsv: string): ContextRow[] {
+  const lines = tsv.split("\n").filter((l) => l !== "" && !l.startsWith("#"));
+  const [header, ...rows] = lines.map((l) => l.split("\t"));
+  if (header?.join("|") !== "file|path|take|leave out") throw new Error("context.tsv: the header is not file, path, take, leave out");
+  if (!rows.length) throw new Error("context.tsv: no row");
+  return rows.map((c, i) => {
+    if (c.length !== 4 || c.some((x) => x.trim() === "")) throw new Error(`context.tsv: row ${i + 1} has not four filled cells`);
+    return { file: c[0], path: c[1], take: list(c[2]), leaveOut: list(c[3]) };
+  });
+}
+
+/** Each line of a Markdown text, with its heading level (0 for none); a fenced line has none. */
+function* leveled(text: string): Generator<{ line: string; level: number; title: string; fenced: boolean }> {
+  let fence = "";
+  for (const line of text.split("\n")) {
+    const mark = line.match(/^\s*(`{3,}|~{3,})/)?.[1] ?? "";
+    const inside = fence !== "";
+    if (!inside && mark) fence = mark;
+    else if (inside && mark.startsWith(fence)) fence = "";
+    const fenced = inside || mark !== "";
+    const m = fenced ? null : line.match(/^(#{1,6}) (.*)$/);
+    yield { line, level: m ? m[1].length : 0, title: m ? m[2] : "", fenced };
+  }
+}
+
+const trimmed = (lines: string[]): string => lines.join("\n").trim() + "\n";
+
+/**
+ * The sections of a text under the named headings, a heading named by its first words, without the
+ * parts to leave out: a heading, or a list item by its bold first words. A name that matches nothing
+ * throws, so a renamed heading never drops a rule in silence.
+ */
+export function sectionsOf(text: string, take: string[], leaveOut: string[]): string {
+  const unused = new Set([...take, ...leaveOut]);
+  const match = (names: string[], title: string) => {
+    const n = names.find((x) => title.startsWith(x));
+    if (n !== undefined) unused.delete(n);
+    return n !== undefined;
+  };
+  const out: string[] = [];
+  let taken = 0; // the level of the heading being taken, 0 for none
+  let left = 0; // the level of the heading being left out
+  let item = false; // inside a list item left out
+  for (const { line, level, title, fenced } of leveled(text)) {
+    if (level) {
+      item = false;
+      if (taken && level <= taken) taken = 0;
+      if (left && level <= left) left = 0;
+      if (match(take, title)) taken = taken || level;
+      if (taken && match(leaveOut, title)) left = left || level;
+    }
+    if (!taken || left) continue;
+    if (!fenced) {
+      const lead = line.match(/^- \*\*(.*)$/)?.[1];
+      if (lead !== undefined) item = match(leaveOut, lead);
+      else if (line !== "" && !/^\s/.test(line)) item = false;
+    }
+    if (!item) out.push(line);
+  }
+  if (unused.size) throw new Error(`no heading or bullet begins with: ${[...unused].join("; ")}`);
+  return trimmed(out);
+}
+
+/**
+ * Every table of a text under its headings, and the whole of each section that holds a cited row. The
+ * rows bind (D-LAW-11) and a row may point at a table without ids, so every table is kept; prose and
+ * examples explain.
+ */
+export function tablesOf(text: string, cited: ReadonlySet<string>): string {
+  const sections: Array<{ heading: string; lines: string[]; tables: string[]; cited: boolean }> = [{ heading: "", lines: [], tables: [], cited: false }];
+  for (const { line, level, fenced } of leveled(text)) {
+    if (level) {
+      sections.push({ heading: line, lines: [], tables: [], cited: false });
+      continue;
+    }
+    const s = sections[sections.length - 1];
+    s.lines.push(line);
+    if (!fenced && line.startsWith("|")) {
+      s.tables.push(line);
+      const id = designRowId(line);
+      if (id && cited.has(id)) s.cited = true;
+    } else if (s.tables.length && s.tables[s.tables.length - 1] !== "") s.tables.push("");
+  }
+  const out: string[] = [];
+  for (const s of sections) {
+    if (s.cited) out.push(s.heading, ...s.lines);
+    else if (s.tables.length) out.push(s.heading, "", ...s.tables, "");
+  }
+  if (!out.length) throw new Error("no table");
+  return trimmed(out);
+}
+
+/** One row's file: the parts of `text` it takes. A design change is judged against the whole design. */
+export function takeRow(row: ContextRow, text: string, cited: ReadonlySet<string>, wholeDesign: boolean): string {
+  if (text.trim() === "") throw new Error(`${row.path} is empty`);
+  try {
+    if (row.take[0] === "whole" || (row.take[0] === "tables" && wholeDesign)) return text;
+    return row.take[0] === "tables" ? tablesOf(text, cited) : sectionsOf(text, row.take, row.leaveOut);
+  } catch (e) {
+    throw new Error(`${row.path}: ${(e as Error).message}`);
+  }
+}
+
+/**
+ * What a change to a file the validator is given would break: an empty or missing file, a heading the
+ * table names and the text no longer has, a set over its budget. Each would stop the review of every
+ * pull request of the org once it is on `main`, the repair's own included, so it is a finding on the
+ * change. A tree without the table predates it, and is judged by the one it merges into.
+ */
+export async function rulesProblems(changed: string[], read: (path: string) => Promise<string>, exists: (path: string) => Promise<boolean>): Promise<string[]> {
+  if (!(await exists(RULES_TABLE))) return changed.includes(RULES_TABLE) ? [`${RULES_TABLE} is deleted, and the validator is given its rules by it`] : [];
+  let rows: ContextRow[];
+  try {
+    rows = contextRows(await read(RULES_TABLE)).filter((r) => !r.path.startsWith("<repository>/"));
+  } catch (e) {
+    return [(e as Error).message];
+  }
+  const given = [RULES_TABLE, RULES_PROMPT, ...rows.map((r) => r.path)];
+  if (!changed.some((p) => given.includes(p))) return [];
+  const out: string[] = [];
+  let bytes = 0;
+  const count = async (path: string, part: (text: string) => string) => {
+    if (!(await exists(path))) return void out.push(`${path} is missing, and the validator is given it`);
+    try {
+      bytes += Buffer.byteLength(part(await read(path)));
+    } catch (e) {
+      out.push(`the validator is given its rules from this tree: ${(e as Error).message}`);
+    }
+  };
+  await count(RULES_PROMPT, (t) => {
+    if (t.trim() === "") throw new Error(`${RULES_PROMPT} is empty`);
+    return t;
+  });
+  for (const row of rows) await count(row.path, (t) => takeRow(row, t, new Set(), false));
+  if (bytes > RULES_BUDGET) out.push(`the rules the validator is given take ${bytes} bytes, over the ${RULES_BUDGET} a call may spend on them: cut a text, or a part ${RULES_TABLE} takes`);
+  return out;
+}

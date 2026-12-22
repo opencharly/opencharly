@@ -27,6 +27,7 @@
 // Usage: node scripts/check-gh-tools.mjs [--root <dir>] [--self-test] [--fail-fast]
 // exit 0 clean · 1 finding
 
+import { contextRows } from "./gh/lib/rules.ts";
 import { execFileSync, spawn, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
@@ -155,6 +156,10 @@ function stageFiles(root) {
     ".claude/hooks/pre-push-gate.sh",
     ".claude/hooks/gitcmd.py",
     "hooks/pr-check-push",
+    // rules.test.ts reads what the validator is given: the table, the prompt and every file it names.
+    "scripts/gh/validator/prompt.md",
+    "scripts/gh/validator/context.tsv",
+    ...contextRows(readFileSync(join(root, "scripts/gh/validator/context.tsv"), "utf8")).map((r) => r.path).filter((p) => !p.startsWith("<")),
   ]) seen.add(data);
   return [...seen].sort();
 }
@@ -169,6 +174,7 @@ if (argv.includes("--self-test")) {
   const CLI = "scripts/gh/cli.ts";
   const P = "scripts/gh/lib/prcheck.ts";
   const G = "scripts/gh/lib/guidance.ts";
+  const R = "scripts/gh/lib/rules.ts";
   const SE = "scripts/gh/lib/sessions.ts";
   const mutations = [
     ["a retry-after is not read", "scripts/gh/lib/github.ts", (s) => s.replace('res.headers.has("retry-after")\n    ? now', 'false\n    ? now')],
@@ -250,7 +256,23 @@ if (argv.includes("--self-test")) {
     ["pr-check reads only a Closes issue", P, (s) => s.replace("(?:Closes|Implements)", "(?:Closes)")],
     ["pr-check never reads HOP's notice", P, (s) => s.replace("if (footerLine(f.body) !== f.footer) out.push(", "if (false) out.push(")],
     ["pr-check accepts a design change beside code", P, (s) => s.replace("const out: string[] = mixedDesignProblems(f.files);", "const out: string[] = [];")],
-    ["pr-check reads an unpushed design change from GitHub", CLI, (s) => s.replace('execFileSync("git", ["-C", flags.worktree, "show", `${head}:DESIGN.md`], { encoding: "utf8" })', 'await fileAt(umbrella, "DESIGN.md", head)')],
+    ["pr-check judges a design change against its own design", CLI, (s) => s.replace('const design = await fileAt(UMBRELLA, "DESIGN.md", flags.ref ?? "main");', 'const design = it ? await fileAt(UMBRELLA, "DESIGN.md", "main") : execFileSync("git", ["-C", flags.worktree, "show", `${head}:DESIGN.md`], { encoding: "utf8" });')],
+    ["pr-check --ref reads main all the same", CLI, (s) => s.replace('"DESIGN.md", flags.ref ?? "main"', '"DESIGN.md", "main"')],
+    ["a push of the approved head itself is refused", P, (s) => s.replace("if (!f.pushed || f.pushed === f.head || ", "if (!f.pushed || ")],
+    ["a skill's sections are not judged", G, (s) => s.replace("...(sections ? sectionProblems(rel, text) : [])", "")],
+    // the validator's rules
+    ["the rules are read from the branch, not the commit it names", CLI, (s) => s.replace("fileAt(UMBRELLA, path, sha)", 'fileAt(UMBRELLA, path, flags.ref ?? "main")')],
+    ["the pull request's own rules are read at its head", CLI, (s) => s.replace("fileAt(repo, own, pull.base.repo.default_branch)", 'fileAt(repo, own, "feat/x")')],
+    ["a missing rule file is skipped", CLI, (s) => s.replace("if (own !== null && e instanceof GhError && e.status === 404) continue;", "if (e instanceof GhError && e.status === 404) continue;")],
+    ["a repository with no rules of its own fails", CLI, (s) => s.replace("if (own !== null && e instanceof GhError && e.status === 404) continue;", "")],
+    ["the umbrella's AGENTS.md is given twice", CLI, (s) => s.replace("if (own !== null && repo === UMBRELLA) continue;", "")],
+    ["an empty prompt is accepted", CLI, (s) => s.replace('if (prompt.trim() === "") throw', "if (false) throw")],
+    ["a design change is given the tables only", CLI, (s) => s.replace("takeRow(row, text, cited, wholeDesign)", "takeRow(row, text, cited, false)")],
+    ["the cited sections are not given", CLI, (s) => s.replace("takeRow(row, text, cited, wholeDesign)", "takeRow(row, text, new Set(), wholeDesign)")],
+    ["an empty rule file is accepted", R, (s) => s.replace('if (text.trim() === "") throw', "if (false) throw")],
+    ["a renamed heading drops its rules in silence", R, (s) => s.replace("if (unused.size) throw", "if (false) throw")],
+    ["a change may leave the validator without a rule", CLI, (s) => s.replace("if (repo === UMBRELLA) guidance.push(", "if (false) guidance.push(")],
+    ["the rules may grow without limit", R, (s) => s.replace("RULES_BUDGET = 270 * 1024", "RULES_BUDGET = 1024")],
     ["pr-check never asks a '!' subject for its breaking-change line", P, (s) => s.replace("if (breakingSubject(f.title)) {", "if (false) {")],
     // the facts decided before the push and before the model (opencharly/opencharly#2135)
     ["pr-check never reads a filed issue's labels", P, (s) => s.replace("out.push(...filedProblems(f.filed));", "")],
@@ -261,14 +283,13 @@ if (argv.includes("--self-test")) {
     ["a push never learns the head it replaces", CLI, (s) => s.replace("(await ghJson<{ head: { sha: string } }>(`/repos/${repo}/pulls/${roundKey.num}`)).head.sha", "null")],
     ["the fix of a blocked head needs the keeper's word", P, (s) => s.replace('if (since.some((p) => p.msg?.verb === "BLOCK" && p.msg.head === f.pushed)) return null;', "")],
     ["an ASK naming the new head changes nothing", P, (s) => s.replace('if (since.some((p) => p.msg?.verb === "ASK" && p.msg.to.includes(KEEPER) && p.msg.head === f.head)) return null;', "")],
-    ["a sign-off on another head counts", P, (s) => s.replace("p.msg.from === KEEPER && p.msg.head === f.head);", "p.msg.from === KEEPER);")],
+    ["a sign-off on another head counts", P, (s) => s.replace("p.msg.from === KEEPER && p.msg.head === head);", "p.msg.from === KEEPER);")],
     ["a sign-off from any account counts", P, (s) => s.replace("if (onHead.some((p) => f.keepers!.includes(p.login))) return {};", "if (onHead.length) return {};")],
     ["a root Markdown file is not guarded", P, (s) => s.replace("if (/^[^/]+\\.(md|cue)$/.test(path)) return true;", "")],
     ["pr-check accepts a winning SPIKE with no exit code", P, (s) => s.replace("if (winning && !f.files.every(isDoc) && !EXIT_CODE.test(winning.msg!.body)) {", "if (false) {")],
     ["pr-check judges no guidance page", CLI, (s) => s.replace("const problems = [...prProblems(facts, cueVet(cue, schema)), ...guidance];", "const problems = prProblems(facts, cueVet(cue, schema));")],
     ["pr-check judges a page the change deleted", G, (s) => s.replace("    if (!(await exists(rel))) continue; // deleted by the change: nothing left to judge\n", "")],
     ["a page of examples the design check validates counts as code", P, (s) => s.replace(" && !isDesignExamplePage(p);", ";")],
-    ["a design change with a page or a census is judged against main's design", CLI, (s) => s.replace("isDesignChange(files) && files.some(", "files.length === 1 && files.some(")],
     ["pr-check never asks a Markdown change for its cold read", P, (s) => s.replace("if (md && verification !== null && !verification.some((l) => l.startsWith(\"- Cold read:\"))) {", "if (false) {")],
     ["a sub-agent signs as its parent", CLI, (s) => s.replace("if (parent && child && child !== parent && child !== KEEPER && child !== VALIDATOR) {", "if (false) {")],
     ["a sub-agent may name any parent", CLI, (s) => s.replace("if (rec.agent && rec.agent !== parent) {\n      throw new UsageError(", "if (false) {\n      throw new UsageError(")],
@@ -612,6 +633,8 @@ const designDoc = [
 const contentsReads = [];
 /** The open pull requests the local GitHub serves for any `pulls?state=open&head=` read. */
 let openPulls = [];
+/** The files the local GitHub serves, by `<owner>/<repo>/<path>?ref=<ref>`, when a case names them. */
+let servedFiles = {};
 /** The pull requests the local GitHub serves by number (`pulls/<n>`): their title and head. */
 let pullsByNumber = {};
 /** The files of the pull requests served by number (`pulls/<n>/files`), or null when a case names none. */
@@ -759,6 +782,11 @@ const server = createServer((req, res) => {
     if (req.method === "GET" && /^\/repos\/opencharly\/opencharly\/contents\/DESIGN\.md\?ref=main$/.test(req.url)) {
       return json({ content: Buffer.from(designDoc).toString("base64"), encoding: "base64" });
     }
+    const asked = req.method === "GET" && req.url.match(/^\/repos\/([^/]+\/[^/]+)\/contents\/(.+)$/);
+    if (asked && servedFiles[`${asked[1]}/${asked[2]}`] !== undefined) {
+      return json({ encoding: "base64", content: Buffer.from(servedFiles[`${asked[1]}/${asked[2]}`]).toString("base64") });
+    }
+    if (req.method === "GET" && req.url === "/repos/opencharly/opencharly/commits/main") return json({ sha: "5".repeat(40) });
     // A pull request a case names by number (`pullsByNumber`) is served before the thread fixture
     // below, which answers every other number of acme/widget; any other repository's is not found.
     if (req.method === "GET" && /^\/repos\/[^/]+\/[^/]+\/pulls\/\d+$/.test(req.url)) {
@@ -1426,9 +1454,8 @@ try {
     rmSync(wt, { recursive: true, force: true });
   }
   {
-    // An UNPUSHED design change with what moves with it, a page of examples and a gate-state census:
-    // the local commit is unknown to GitHub, so the check reads the worktree's own DESIGN.md, and the
-    // row the map cites exists only there.
+    // An UNPUSHED design change with what moves with it, a page of examples and a gate-state census. It is
+    // judged against main's DESIGN.md like every change: a row only its own commit holds is no row yet.
     const wt = mkdtempSync(join(tmpdir(), "pr-check-design-"));
     const ident = { GIT_AUTHOR_NAME: "t", GIT_AUTHOR_EMAIL: "t@example.invalid", GIT_COMMITTER_NAME: "t", GIT_COMMITTER_EMAIL: "t@example.invalid" };
     const git = (...a) => execFileSync("git", ["-C", wt, ...a], { encoding: "utf8", env: { ...process.env, ...ident } }).trim();
@@ -1448,10 +1475,10 @@ try {
       "## PR\n\nFrom: slug-x",
       "## Issue\nCloses acme/widget#9.",
       "## Changes\nOne design row.",
-      "## Verification\n- Gate: ran.\n- Changed path ran live: no — prose only.",
+      "## Verification\n- Gate: ran.\n- Changed path ran live: no — prose only.\n- Cold read: passed.",
       "## Rulebook compliance\n- C3 — the map.\n\n### Plan conformance\n**Winning candidate:** (a)\n\n| Planned change | Governing requirement | Disposition |\n|---|---|---|\n| one row | D-WORKTREE-7 — \"Only the worktree's own commit holds this row\" | conforms — it holds |",
       "## Change classification\n- Change class: docs",
-      "---\nAll comments on this pull request should use [HOP](https://github.com/opencharly/opencharly/blob/main/HOP.md).",
+      "---\n\nAll comments on this pull request should use [HOP](https://github.com/opencharly/opencharly/blob/main/HOP.md).",
       "From: slug-x\nHarness: Claude Code\nSession: ses_x\nModel: Anthropic Claude Sonnet 5.5\nConfidence: analysed on a live system\nAssisted-by: Claude Code Anthropic Claude Sonnet 5.5",
     ].join("\n\n");
     writeFileSync(join(wt, "body.md"), body);
@@ -1461,15 +1488,36 @@ try {
     let o = null;
     try { o = JSON.parse(pj.out); } catch {}
     expect(
-      pj.code !== 5 && pj.code !== 4 && JSON.stringify(o?.findings ?? []).indexOf("C3") === -1,
-      `pr-check judges an UNPUSHED design change against the worktree's own DESIGN.md (exit ${pj.code}: ${pj.out.trim()} ${pj.err.trim()})`,
+      pj.code === 1 && JSON.stringify(o?.findings) === JSON.stringify([{ id: "C3", what: "D-WORKTREE-7 has no row in DESIGN.md" }]),
+      `pr-check judges a design change against main's DESIGN.md, never its own (exit ${pj.code}: ${pj.out.trim()} ${pj.err.trim()})`,
     );
-    expect(
-      !contentsReads.some((u) => /opencharly\/opencharly\/contents\/DESIGN\.md\?ref=/.test(u) && !/ref=main$/.test(u)),
-      `pr-check reads no DESIGN.md by a ref the remote may not hold (${contentsReads.join(" ")})`,
-    );
+    servedFiles = { [`opencharly/opencharly/DESIGN.md?ref=${"7".repeat(40)}`]: "| D-WORKTREE-7 | Only the worktree's own commit holds this row. |\n" };
+    const named = await cli(["pr-check", "--body-file", join(wt, "body.md"), "--repo", "opencharly/opencharly", "--issue", "acme/widget#9", "--worktree", wt, "--base", base, "--title", "docs(design): one row", "--ref", "7".repeat(40), "--json"]);
+    servedFiles = {};
+    expect(named.code === 0, `pr-check --ref reads DESIGN.md at the commit it names (exit ${named.code}: ${named.out.trim()} ${named.err.trim()})`);
+    writeFileSync(join(wt, "body.md"), body.replace(/\| Planned change[\s\S]*?it holds \|/, "Design change — one row the design lacked."));
+    const oneLine = await cli(["pr-check", "--body-file", join(wt, "body.md"), "--repo", "opencharly/opencharly", "--issue", "acme/widget#9", "--worktree", wt, "--base", base, "--title", "docs(design): one row", "--json"]);
+    expect(oneLine.code === 0, `the one-line form carries a design change's own rows (exit ${oneLine.code}: ${oneLine.out.trim()} ${oneLine.err.trim()})`);
+    // The same change on a tree that gives the validator its rules, once with DESIGN.md whole and once
+    // without the table of rows the validator is given: that one would stop every review of the org.
+    mkdirSync(join(wt, "scripts", "gh", "validator"), { recursive: true });
+    writeFileSync(join(wt, "scripts", "gh", "validator", "context.tsv"), "file\tpath\ttake\tleave out\nDESIGN.md\tDESIGN.md\ttables\t-\n");
+    writeFileSync(join(wt, "scripts", "gh", "validator", "prompt.md"), "You judge.\n");
+    const rulesFindings = async () => {
+      git("add", "DESIGN.md", "scripts");
+      git("commit", "-q", "-m", "rules");
+      const got = await cli(["pr-check", "--body-file", join(wt, "body.md"), "--repo", "opencharly/opencharly", "--issue", "acme/widget#9", "--worktree", wt, "--base", base, "--title", "docs(design): one row", "--json"]);
+      try { return JSON.parse(got.out).findings.filter((f) => f.id === "C1").map((f) => f.what); } catch { return [got.out + got.err]; }
+    };
+    let gives = await rulesFindings();
+    expect(gives.length === 0, `a tree that gives the validator every rule has no finding (${gives.join("; ")})`);
+    writeFileSync(join(wt, "DESIGN.md"), "no row\n");
+    gives = await rulesFindings();
+    expect(gives.join() === "the validator is given its rules from this tree: DESIGN.md: no table", `a change that leaves the validator without a rule is a finding (${gives.join("; ")})`);
+    git("reset", "-q", "--hard", head);
+    writeFileSync(join(wt, "body.md"), body);
     // The same change with ONE code file beside the design is refused, and the design it is judged
-    // against is main's, never the worktree's: a gate must not let code be written to a local design.
+    // against is main's: a gate must not let code be written to a local design.
     mkdirSync(join(wt, "scripts"), { recursive: true });
     writeFileSync(join(wt, "scripts", "x.ts"), "export const x = 1;\n");
     git("add", "scripts/x.ts");
@@ -1488,6 +1536,64 @@ try {
       `a mixed change is judged against main's design, never the worktree's (${contentsReads.join(" ")})`,
     );
     rmSync(wt, { recursive: true, force: true });
+  }
+  {
+    // rules: what the validator is given for a pull request, all of it at the one commit it names.
+    const dir = mkdtempSync(join(tmpdir(), "rules-"));
+    const sha = "5".repeat(40);
+    const rule = (path) => `opencharly/opencharly/${path}?ref=${sha}`;
+    const DESIGN = "# D\n## 1. A\nwhy a\n| D-DEMO-1 | one |\n## 2. B\nwhy b\n| D-DEMO-2 | two |\n";
+    const all = {
+      [rule("scripts/gh/validator/prompt.md")]: "You judge.\n",
+      [rule("scripts/gh/validator/context.tsv")]: "file\tpath\ttake\tleave out\nAGENTS.md\tAGENTS.md\tRules\tHow\nDESIGN.md\tDESIGN.md\ttables\t-\nrepository.md\t<repository>/AGENTS.md\twhole\t-\n",
+      [rule("AGENTS.md")]: "# A\n## Rules\nhold\n### How\nwork\n## Else\nno\n",
+      [rule("DESIGN.md")]: DESIGN,
+      "acme/widget/AGENTS.md?ref=trunk": "the widget's rules\n",
+    };
+    const pull = { number: 12, body: "D-DEMO-2 governs it.", base: { repo: { default_branch: "trunk" } }, head: { ref: "feat/x", sha: "b".repeat(40) } };
+    const give = async (item, files = all) => {
+      rmSync(dir, { recursive: true, force: true });
+      servedFiles = files;
+      pullsByNumber = { 12: pull };
+      const r = await cli(["rules", item, "--out", dir]);
+      let o = null;
+      try { o = JSON.parse(r.out); } catch {}
+      const text = (name) => { try { return readFileSync(join(dir, name), "utf8"); } catch { return null; } };
+      return { code: r.code, o, text, said: `${r.out.trim()} ${r.err.trim()}`.slice(0, 500) };
+    };
+    const without = (key, value) => { const f = { ...all }; if (value === undefined) delete f[key]; else f[key] = value; return f; };
+    const names = (g) => (g.o?.files ?? []).map((f) => f.path.split("/").pop()).join(",");
+    pullFiles = [{ filename: "x.go", additions: 1, deletions: 0 }];
+    let g = await give("acme/widget#12");
+    expect(
+      g.code === 0 && g.o.rules === `opencharly/opencharly@${sha}` && names(g) === "AGENTS.md,DESIGN.md,repository.md" &&
+        g.text("prompt.md") === "You judge.\n" && g.text("AGENTS.md") === "## Rules\nhold\n" && g.text("repository.md") === "the widget's rules\n",
+      `rules gives the prompt, the parts the table names and the repository's own rules, and names their commit (exit ${g.code}: ${g.said})`,
+    );
+    expect(g.text("DESIGN.md") === "## 1. A\n\n| D-DEMO-1 | one |\n\n## 2. B\nwhy b\n| D-DEMO-2 | two |\n", `rules gives every table of the design, and the section of a cited row whole (${JSON.stringify(g.text("DESIGN.md"))})`);
+    expect(
+      g.o?.reference_bytes === ["AGENTS.md", "DESIGN.md", "repository.md"].reduce((n, f) => n + Buffer.byteLength(g.text(f)), 0) && g.o.files.every((f) => /^[0-9a-f]{64}$/.test(f.sha256)),
+      `rules counts the bytes it wrote, the prompt apart (${g.said})`,
+    );
+    g = await give("acme/widget#12", without("acme/widget/AGENTS.md?ref=trunk"));
+    expect(g.code === 0 && names(g) === "AGENTS.md,DESIGN.md", `a repository with no AGENTS.md has no rules of its own to give (exit ${g.code}: ${g.said})`);
+    g = await give("acme/widget#12", without(rule("AGENTS.md")));
+    expect(g.code === 5 && g.o === null, `a rule file that is missing at the commit fails (exit ${g.code}: ${g.said})`);
+    g = await give("acme/widget#12", without(rule("AGENTS.md"), "# A\n## Renamed\nhold\n"));
+    expect(g.code === 5 && /AGENTS\.md: no heading or bullet begins with: Rules; How/.test(g.said), `a renamed heading fails (exit ${g.code}: ${g.said})`);
+    g = await give("acme/widget#12", without(rule("scripts/gh/validator/prompt.md"), "\n"));
+    expect(g.code === 5 && /prompt\.md is empty/.test(g.said), `an empty prompt fails (exit ${g.code}: ${g.said})`);
+    pullFiles = [{ filename: "DESIGN.md", additions: 1, deletions: 0 }];
+    // The local GitHub also holds the umbrella's AGENTS.md at the pull request's default branch: a second
+    // copy of the first file, which is not given.
+    g = await give("opencharly/opencharly#12", { ...all, "opencharly/opencharly/AGENTS.md?ref=trunk": "again\n" });
+    expect(g.code === 0 && names(g) === "AGENTS.md,DESIGN.md" && g.text("DESIGN.md") === DESIGN, `a design change is given the whole design, and the umbrella's rules once (exit ${g.code}: ${g.said})`);
+    const bare = await cli(["rules", "acme/widget#12"]);
+    expect(bare.code === 5 && /--out <dir>/.test(bare.err), `rules without --out is a usage error (exit ${bare.code}: ${bare.err.trim().slice(0, 200)})`);
+    rmSync(dir, { recursive: true, force: true });
+    servedFiles = {};
+    pullsByNumber = {};
+    pullFiles = null;
   }
   thread = node("Issue", 1, { comments: [...planned, cm(4, msg("CLAIM", "peer"))] });
   before = posts.length;

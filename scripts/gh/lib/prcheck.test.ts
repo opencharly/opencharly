@@ -579,3 +579,14 @@ test("prProblems refuses a sign-off from another account, and an awaited one is 
     `C12: the keeper ANSWER naming head ${"a".repeat(40)} for AGENTS.md was posted by someone, not by an account in AI_REVIEW_MAINTAINER`,
   ]);
 });
+
+test("a trailer block out of HOP's order is no PR message", () => {
+  const [from, harness, session, ...rest] = TRAILERS.split("\n");
+  const swapped = facts({ body: body({ trailers: [from, session, harness, ...rest].join("\n") }) });
+  assert.match(only(swapped).join("\n"), /L1: the description is not a PR message/);
+});
+
+test("the approved head itself is no push that voids its approval", () => {
+  const head = "b".repeat(40);
+  assert.equal(voidedApproval({ ...guardedFacts({ prPosts: [signed("k1", head)] }), pushed: head }), null);
+});

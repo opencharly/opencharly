@@ -1,0 +1,21 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { SKILL_SECTIONS, pageProblems } from "./guidance.ts";
+
+const page = (sections: string[]) => sections.map((h) => `## ${h}\ntext\n`).join("\n");
+const judge = async (rel: string, text: string, sections: boolean) => (await pageProblems(rel, text, () => true, {}, sections)).map((f) => f.what);
+const SKILL = ".agents/skills/a/SKILL.md";
+
+test("a skill has the standard's five sections in order, where the standard is asked for", async () => {
+  assert.deepEqual(await judge(SKILL, page(SKILL_SECTIONS), true), []);
+  const renamed = page(SKILL_SECTIONS.map((h) => (h === "Rules" ? "Rules that never bend" : h)));
+  assert.match((await judge(SKILL, renamed, true))[0], /its sections are When to load, Rules that never bend/);
+  assert.equal((await judge(SKILL, page([...SKILL_SECTIONS, "More"]), true)).length, 1);
+  assert.equal((await judge(SKILL, page([...SKILL_SECTIONS].reverse()), true)).length, 1);
+  assert.deepEqual(await judge(SKILL, renamed, false), []);
+});
+
+test("a heading in a fence and a page that is no SKILL.md have no section to hold", async () => {
+  assert.deepEqual(await judge(SKILL, `${page(SKILL_SECTIONS)}\n\`\`\`md\n## An example\n\`\`\`\n`, true), []);
+  assert.deepEqual(await judge(".agents/skills/a/references/x.md", "## Any\n", true), []);
+});
