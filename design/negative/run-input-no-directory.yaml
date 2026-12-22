@@ -1,0 +1,5 @@
+# rule: D-PROTO-16
+# expect: directory: field is required but not present
+# def: #RunInput
+config: {args: [reconcile]}
+repo_root: /srv/shop

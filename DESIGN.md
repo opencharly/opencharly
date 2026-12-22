@@ -382,9 +382,10 @@ The streaming methods are the rows `stream: true` marks in `_method`:
 
 ### 4.6 The host service
 
-Besides the engine its own driver drives, a plugin reaches only core: the rows of the host
-service below, which core answers, and other plugins' keys, which core relays (§5). The host service
-is closed: adding a method amends this document.
+Besides the engine its own driver drives and the project's files below a directory its request
+gives it (D-PROTO-13), a plugin reaches only core: the rows of the host service below, which core
+answers, and other plugins' keys, which core relays (§5). The host service is closed: adding a
+method amends this document.
 
 <!-- schema: _hostMethodWord -->
 | Method | Gives | Permitted when |
@@ -418,9 +419,10 @@ writes it. `#StoreKey`, `#StoreValue` and `#PutInput` are derived from its rows.
 | ID | Requirement | Owner |
 |---|---|---|
 | D-PROTO-12 | Every request a plugin sends carries the `call_id` of the core call it serves; core derives the caller's plugin from the socket the request arrives on and its permissions from that call, never from anything the plugin asserts. A request outside its permission is answered `denied`. | core |
-| D-PROTO-13 | A plugin reaches secrets, state, the store and the project only through the host service, other plugins only through core (D-ROLE-3), and venues of deployments other plugins drive only through `exec`, `forward` and the resolved venue output core passes them (D-VENUE-5). A deployment's driver drives its own engine — the container engine, the hypervisor, the cluster API — directly, at the endpoint its `config` store entry names (`get`, §4.6). | core |
+| D-PROTO-13 | A plugin reaches secrets, state, the store and what core resolved of the project only through the host service, other plugins only through core (D-ROLE-3), and venues of deployments other plugins drive only through `exec`, `forward` and the resolved venue output core passes them (D-VENUE-5). A deployment's driver drives its own engine — the container engine, the hypervisor, the cluster API — directly, at the endpoint its `config` store entry names (`get`, §4.6). A plugin opens the project's files itself only below a directory its request gives it: the repository root of a node it validates (D-ROLE-8), which it only reads, and the directories of a command (D-PROTO-16). | core |
 | D-PROTO-14 | A `record` entry belongs to the plugin that writes it: its key is a name within that plugin, so no plugin reads or writes another's, and it lives in the state root (§20). | core |
 | D-PROTO-15 | A subcommand that runs authored steps — `check`, `pipeline` — has core run them through the `step` row: the request names a node in the call's project and the authored steps, and core builds every `#CheckInput`, calls the owners and applies the modifiers and matchers; a plugin never supplies a venue, a phase, an operating system, an endpoint or a `#CheckInput`, and never sends a `check` row to a verb (D-ROLE-3). A `step` request that carries a field `#StepInput` does not define — a venue, a phase, an operating system, an endpoint or a `#CheckInput` — does not validate, so D-PROTO-6 answers it `invalid`, naming the field; a well-formed request from any call that is not the `run` of a subcommand, or for a node outside the call's project, is refused by the permission rule of D-PROTO-12, which answers it `denied`, before any step runs; a cancellation stops the steps still to run and the result names the steps that did not. | core |
+| D-PROTO-16 | A command learns where it runs from its `run` request (`#RunInput`), whether it is built in or fetched: `directory` is the working directory, or the one `-C` names, and `repo_root` is the root of the call's project (the heading *Parse rules*), absent when the command runs outside a project. `-C <directory>` is an option of `charly` itself, for every command: the command runs as if it were typed in that directory, which is relative to the working directory. A relative path in the command's arguments is relative to `directory`. A command that edits authored files (D-CLI-2) edits those below `repo_root`; `box new project <directory>` creates a project's root document in the directory it names, and needs no project. A command that needs a project and is given none is an error naming `directory`. A plugin never uses the working directory of the process it runs in (D-PROTO-2, D-PROTO-3). | core |
 
 ### 4.7 Conformance
 

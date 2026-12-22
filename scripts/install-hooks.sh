@@ -23,7 +23,9 @@ if [ -d "$common/modules" ]; then
   while IFS= read -r -d '' head; do
     store="$(dirname "$head")"
     [ -f "$store/config" ] || continue
-    git --git-dir="$store" config core.hooksPath "$clone/hooks/hop"
+    # The file, not the repository: git refuses to open a store whose submodule was retired, because
+    # its core.worktree names a directory that is gone.
+    git config --file "$store/config" core.hooksPath "$clone/hooks/hop"
     n=$((n + 1))
   done < <(find "$common/modules" -name HEAD -type f -not -path '*/refs/*' -not -path '*/logs/*' -print0)
 fi
