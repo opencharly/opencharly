@@ -7,6 +7,7 @@
  * artifact — DESIGN.md, the diff, the threads. It never matches words in prose (GUIDANCE.md,
  * *Who judges a page*): a fact a reader must judge stays the reader's.
  */
+import { fences } from "./markdown.ts";
 import { execFileSync, spawnSync } from "node:child_process";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -32,6 +33,8 @@ export function hasShare(plan: string, slug: string): boolean {
 /** One changed file of the diff. */
 export interface DiffFile {
   filename: string;
+  /** The path a moved file had before. */
+  from?: string;
   additions: number;
   deletions: number;
   /** The file's unified-diff hunks (GitHub's `patch`, or `git diff -U0`); absent for a binary file. */
@@ -69,7 +72,7 @@ export function localDiff(worktree: string, base: string): DiffFile[] {
     i += path === "" ? 3 : 1;
     const filename = paths[paths.length - 1];
     const patch = execFileSync("git", ["-C", worktree, "diff", "--diff-algorithm=myers", "-U0", range, "--", ...paths], { encoding: "utf8" });
-    files.push({ filename, additions: Number(a) || 0, deletions: Number(d) || 0, patch });
+    files.push({ filename, ...(paths.length > 1 ? { from: paths[0] } : {}), additions: Number(a) || 0, deletions: Number(d) || 0, patch });
   }
   return files;
 }
@@ -144,13 +147,7 @@ export function sectionLines(body: string, heading: string): string[] | null {
   const lines = String(body ?? "").replace(/\r\n?/g, "\n").split("\n");
   // A line inside a fenced block is pasted text, never a heading or a rule, so it neither opens
   // nor ends a section.
-  let fenced = false;
-  const prose = lines.map((l) => {
-    const fence = /^\s*(```|~~~)/.test(l);
-    const inside = fenced || fence;
-    if (fence) fenced = !fenced;
-    return !inside;
-  });
+  const prose = fences(lines).fenced.map((f) => !f);
   const at = lines.findIndex((l, i) => prose[i] && l.trim() === heading);
   if (at === -1) return null;
   const level = heading.match(/^#+/)?.[0].length ?? 2;
@@ -191,6 +188,10 @@ export function planConformance(body: string): Record<string, unknown> | null {
 }
 
 const D_ID = /\bD-[A-Z]+-\d+\b/g;
+/** The D-ids a text cites. */
+export const citedIds = (text: string): Set<string> => new Set(text.match(D_ID) ?? []);
+/** The D-id whose row a line of DESIGN.md is, or null. */
+export const designRowId = (line: string): string | null => line.match(/^\| (D-[A-Z]+-\d+) \|/)?.[1] ?? null;
 const norm = (s: string) => s.replace(/[`*_]/g, "").replace(/\s+/g, " ").trim();
 const SHORTEST_FRAGMENT = 12;
 
@@ -199,8 +200,8 @@ export function citationProblems(rows: Array<{ requirement: string }>, design: s
   const out: string[] = [];
   const designRows = new Map<string, string>();
   for (const l of design.split("\n")) {
-    const m = l.match(/^\| (D-[A-Z]+-\d+) \|/);
-    if (m) designRows.set(m[1], l);
+    const id = designRowId(l);
+    if (id) designRows.set(id, l);
   }
   for (const r of rows) {
     for (const m of r.requirement.matchAll(D_ID)) {
@@ -331,7 +332,6 @@ export async function remoteProducerDocs(reader: ProducerReader, repo: string, r
 }
 
 
-/** Source code, by its extension, and a workflow file, whose steps are code: what the D-CODE rows govern. */
 /**
  * A pasted diff statistic carries the diff's own counts, in each form git prints: a `--stat` row
  * (`path | N +-`), a `--numstat` row (`adds<TAB>dels<TAB>path`), and a `--shortstat` total
@@ -340,18 +340,18 @@ export async function remoteProducerDocs(reader: ProducerReader, repo: string, r
  */
 export function statProblems(body: string, files: DiffFile[]): string[] {
   const out: string[] = [];
-  for (const block of String(body).matchAll(/```[^\n]*\n([\s\S]*?)```/g)) {
-    if (/--numstat\b/.test(block[1])) {
-      for (const m of block[1].matchAll(/^\s*(\d+)\t(\d+)\t(\S.*?)\s*$/gm)) {
+  for (const block of fences(String(body).split(/\r?\n/)).blocks) {
+    if (/--numstat\b/.test(block)) {
+      for (const m of block.matchAll(/^\s*(\d+)\t(\d+)\t(\S.*?)\s*$/gm)) {
         const f = files.find((x) => x.filename === m[3]);
         if (f && (f.additions !== Number(m[1]) || f.deletions !== Number(m[2]))) {
           out.push(`C8: the pasted numstat gives ${f.filename} +${m[1]} -${m[2]}; the diff has +${f.additions} -${f.deletions}`);
         }
       }
     }
-    const short = block[1].match(/^\$?[^\n]*--shortstat\b[^\n]*$/m);
+    const short = block.match(/^\$?[^\n]*--shortstat\b[^\n]*$/m);
     if (short && !/\s--\s/.test(short[0])) {
-      const t = block[1].match(/^\s*(\d+) files? changed(?:, (\d+) insertions?\(\+\))?(?:, (\d+) deletions?\(-\))?\s*$/m);
+      const t = block.match(/^\s*(\d+) files? changed(?:, (\d+) insertions?\(\+\))?(?:, (\d+) deletions?\(-\))?\s*$/m);
       if (t) {
         const [n, a, d] = [Number(t[1]), Number(t[2] ?? 0), Number(t[3] ?? 0)];
         const fa = files.reduce((x, f) => x + f.additions, 0), fd = files.reduce((x, f) => x + f.deletions, 0);
@@ -361,8 +361,8 @@ export function statProblems(body: string, files: DiffFile[]): string[] {
         }
       }
     }
-    if (!/\bdiff --stat\b|\bshow --stat\b/.test(block[1])) continue;
-    for (const m of block[1].matchAll(/^\s*(\S+)\s+\|\s+(\d+)\s+[+-]*\s*$/gm)) {
+    if (!/\bdiff --stat\b|\bshow --stat\b/.test(block)) continue;
+    for (const m of block.matchAll(/^\s*(\S+)\s+\|\s+(\d+)\s+[+-]*\s*$/gm)) {
       // git abbreviates a long path as `.../tail`; any other path is matched exactly.
       const abbrev = m[1].startsWith(".../");
       const p = m[1].replace(/^\.\.\.\//, "");
@@ -435,9 +435,12 @@ export const isDesignExamplePage = (p: string): boolean => DESIGN_EXAMPLE_PAGES.
 /** Whether a path is code to the rule that keeps a design change and an implementation apart. */
 const isCodePath = (p: string): boolean => !isDesignPath(p) && !DESIGN_STATE_PATH.test(p) && !isDesignExamplePage(p);
 
+/** Every path a diff touches: a moved file touches the path it leaves too. */
+export const pathsOf = (files: DiffFile[]): string[] => files.flatMap((f) => (f.from ? [f.from, f.filename] : [f.filename]));
+
 /** Whether a diff is a design change: it edits the design and holds no code. */
 export const isDesignChange = (files: DiffFile[]): boolean =>
-  files.some((f) => isDesignPath(f.filename)) && !files.some((f) => isCodePath(f.filename));
+  pathsOf(files).some(isDesignPath) && !pathsOf(files).some(isCodePath);
 
 /**
  * A design change and an implementation are two changes, and the design lands first (AGENTS.md
@@ -446,13 +449,12 @@ export const isDesignChange = (files: DiffFile[]): boolean =>
  * examples are neither: each moves with the change it follows.
  */
 export function mixedDesignProblems(files: DiffFile[]): string[] {
-  const design = files.filter((f) => isDesignPath(f.filename));
-  const code = files.filter((f) => isCodePath(f.filename));
+  const design = pathsOf(files).filter(isDesignPath);
+  const code = pathsOf(files).filter(isCodePath);
   if (design.length === 0 || code.length === 0) return [];
   return [
-    `C3: this change edits the design (${design.map((f) => f.filename).join(", ")}) beside code (${code
+    `C3: this change edits the design (${design.join(", ")}) beside code (${code
       .slice(0, 3)
-      .map((f) => f.filename)
       .join(", ")}${code.length > 3 ? ", …" : ""}) — a pull request carries either a design change or code, never both; the design change lands first, in its own keeper-signed pull request`,
   ];
 }
@@ -470,6 +472,17 @@ export function guardedPath(repo: string, path: string): boolean {
   if (repo === "opencharly/.github" && /^(labels\/taxonomy\.json|\.github\/workflows\/(pr-validator|org-wide-pr-validator-required)\.yml)$/.test(path)) return true;
   return false;
 }
+
+/** The keeper's sign-off on `head`: an ANSWER naming it, posted by an account in the keeper set (HOP.md rule 14). */
+export const keeperApproval = (posts: Post[], head: string, keepers: string[]): Post | undefined =>
+  approvalsOf(posts, head).find((p) => keepers.includes(p.login));
+
+/** The accounts of the keeper set, as the org variable AI_REVIEW_MAINTAINER lists them. */
+export const keeperSet = (variable: string): string[] => variable.split(/[\s,]+/).filter(Boolean);
+
+/** The keeper's ANSWERs naming `head`, whichever account posted them. */
+const approvalsOf = (posts: Post[], head: string): Post[] =>
+  posts.filter((p) => p.msg?.verb === "ANSWER" && p.msg.from === KEEPER && p.msg.head === head);
 
 /** The one input of the marketplace's corpus a refresh writes; every other `charly.yml` there can name a generator. */
 const CORPUS_REFS = "candy/charly-marketplace/charly.yml";
@@ -496,11 +509,11 @@ export function guardedFiles(repo: string, paths: string[]): string[] {
  */
 export function signOff(f: Pick<PrFacts, "repo" | "head" | "files" | "prPosts" | "keepers">): { problem?: string; awaited?: string } {
   if (f.keepers === null) return {};
-  const guarded = guardedFiles(f.repo, f.files.map((x) => x.filename));
+  const guarded = guardedFiles(f.repo, pathsOf(f.files));
   if (!guarded.length) return {};
   const what = `${guarded.slice(0, 3).join(", ")}${guarded.length > 3 ? ", …" : ""}`;
-  const onHead = f.prPosts.filter((p) => p.msg?.verb === "ANSWER" && p.msg.from === KEEPER && p.msg.head === f.head);
-  if (onHead.some((p) => f.keepers!.includes(p.login))) return {};
+  const onHead = approvalsOf(f.prPosts, f.head);
+  if (keeperApproval(f.prPosts, f.head, f.keepers)) return {};
   if (onHead.length) return { problem: `C12: the keeper ANSWER naming head ${f.head} for ${what} was posted by ${onHead.map((p) => p.login).join(", ")}, not by an account in AI_REVIEW_MAINTAINER` };
   return { awaited: `C12: a guarded change (${what}) awaits the keeper's ANSWER naming head ${f.head}` };
 }
@@ -512,10 +525,8 @@ export function signOff(f: Pick<PrFacts, "repo" | "head" | "files" | "prPosts" |
  * needs no word: its fix is a new head. Null when nothing is lost.
  */
 export function voidedApproval(f: Pick<PrFacts, "repo" | "head" | "files" | "prPosts" | "keepers" | "pushed">): string | null {
-  if (!f.pushed || f.pushed === f.head || !guardedFiles(f.repo, f.files.map((x) => x.filename)).length) return null;
-  const approval = f.prPosts.findLast(
-    (p) => p.msg?.verb === "ANSWER" && p.msg.from === KEEPER && p.msg.head === f.pushed && (f.keepers?.includes(p.login) ?? true),
-  );
+  if (!f.pushed || f.pushed === f.head || !guardedFiles(f.repo, pathsOf(f.files)).length) return null;
+  const approval = approvalsOf(f.prPosts, f.pushed).findLast((p) => f.keepers?.includes(p.login) ?? true);
   if (!approval) return null;
   const since = f.prPosts.slice(f.prPosts.indexOf(approval) + 1);
   if (since.some((p) => p.msg?.verb === "BLOCK" && p.msg.head === f.pushed)) return null;

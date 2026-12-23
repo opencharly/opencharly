@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { buildMessage, parseMessage, type Message, type Post } from "./hop.ts";
-import { asFinding, breakingSubject, cueVet, descriptionAuthor, filedKeys, footerLine, githubProducer, gitlinkMove, guardedFiles, guardedPath, implementedIssue, isDesignChange, isDesignExamplePage, localDiff, localProducerDocs, prProblems, producerFilesDoc, remoteProducerDocs, signOff, statProblems, submoduleUrl, voidedApproval, type PrFacts } from "./prcheck.ts";
+import { asFinding, breakingSubject, cueVet, descriptionAuthor, filedKeys, footerLine, githubProducer, gitlinkMove, guardedFiles, guardedPath, implementedIssue, isDesignChange, isDesignExamplePage, localDiff, localProducerDocs, mixedDesignProblems, prProblems, producerFilesDoc, remoteProducerDocs, signOff, statProblems, submoduleUrl, voidedApproval, type PrFacts } from "./prcheck.ts";
 
 // The schema is HOP.cue, vetted by the pinned CUE binary — the same pair pr-check uses.
 const cue = execFileSync("bash", [new URL("../../design-cue.sh", import.meta.url).pathname], { encoding: "utf8" }).trim().split("\n").pop()!;
@@ -227,6 +227,11 @@ test("'documentation reviewed' is refused on a diff with a non-documentation fil
   assert.deepEqual(only(facts({ body: body({ trailers }), files: [{ filename: "README.md", additions: 1, deletions: 0 }] })), []);
 });
 
+test("a mark of the other kind inside a fence ends no fence, so the sections after it are read", () => {
+  const shown = body().replace("## Changes", "~~~\n```\n~~~\n\n## Changes");
+  assert.deepEqual(only(facts({ body: shown })), only(facts({ body: body() })));
+});
+
 test("a pasted diff --stat must match the diff (sdk#788); paths match exactly unless git abbreviated them", () => {
   const files = [
     { filename: "deploykit/need_envelope_fill_test.go", additions: 48, deletions: 0 },
@@ -239,6 +244,10 @@ test("a pasted diff --stat must match the diff (sdk#788); paths match exactly un
   // The root charly.yml is another file than candy/docs-sources/charly.yml.
   assert.deepEqual(statProblems(pasted(" charly.yml                    | 124 +++---\n candy/docs-sources/charly.yml |   8 +--"), files), []);
   assert.equal(statProblems(pasted(" .../need_envelope_fill_test.go | 50 +++++"), files).length, 1);
+  assert.equal(statProblems(pasted(" .../need_envelope_fill_test.go | 50 +++++").replaceAll("```", "~~~"), files).length, 1, "either kind of fence");
+  assert.deepEqual(statProblems("```\n candy/docs-sources/charly.yml | 99 +\n1\t2\tcandy/docs-sources/charly.yml\n```", files), [], "a block that shows no stat command holds no statistic");
+  assert.equal(statProblems(`- ${pasted(" .../need_envelope_fill_test.go | 50 +++++")}`, files).length, 1, "a list item's fence");
+  assert.equal(statProblems(pasted(" .../need_envelope_fill_test.go | 50 +++++").replaceAll("\n", "\r\n"), files).length, 1, "a description written in the browser");
 });
 
 test("a pasted --numstat row and a --shortstat total must match the diff, as --stat does", () => {
@@ -372,7 +381,7 @@ test("the local diff counts with Myers, whatever the clone's diff.algorithm says
   }
 });
 
-test("localDiff names a renamed file by its new path, as GitHub's file list does", () => {
+test("localDiff names a renamed file by its new path and the one it had, as GitHub's file list does", () => {
   const dir = mkdtempSync(join(tmpdir(), "prcheck-rename-"));
   try {
     const run = (...a: string[]) => execFileSync("git", ["-C", dir, ...a], { encoding: "utf8" });
@@ -387,8 +396,8 @@ test("localDiff names a renamed file by its new path, as GitHub's file list does
     writeFileSync(join(dir, "new.md"), "one\ntwo\nthree\nfour\nfive\n");
     writeFileSync(join(dir, "kept.txt"), "k\nl\n");
     run("commit", "-qam", "rename");
-    const files = localDiff(dir, "HEAD~1").map((f) => [f.filename, f.additions, f.deletions, /^\+five$/m.test(f.patch ?? "")]);
-    assert.deepEqual(files, [["kept.txt", 1, 0, false], ["new.md", 1, 0, true]]);
+    const files = localDiff(dir, "HEAD~1").map((f) => [f.filename, f.from, f.additions, f.deletions, /^\+five$/m.test(f.patch ?? "")]);
+    assert.deepEqual(files, [["kept.txt", undefined, 1, 0, false], ["new.md", "old.md", 1, 0, true]]);
     // The fixture discriminates: git itself reports the pair as one rename.
     assert.match(run("diff", "--numstat", "HEAD~1", "HEAD"), /old\.md => new\.md/, "the fixture must be a rename, or the assertion above proves nothing");
   } finally {
@@ -436,6 +445,8 @@ test("a design change is design text with its examples and censuses, and nothing
   assert.equal(is("GRIEVANCES.md"), false);
   assert.equal(is("design/schema-baseline.tsv"), false);
   assert.equal(is(), false);
+  assert.equal(isDesignChange([{ filename: "DESIGN.md", from: "scripts/x.ts", additions: 0, deletions: 0 }]), false, "code moved over the design is code");
+  assert.equal(isDesignChange([{ filename: "GRIEVANCES.md", from: "DESIGN.md", additions: 0, deletions: 0 }]), true, "design text moved into another page is a design change");
 });
 
 test("the example pages are the documents design-examples.sh reads beside DESIGN.md", () => {
@@ -507,6 +518,8 @@ test("the marketplace's generated DISPATCHER.md is not guarded, unless the chang
   for (const generator of ["tools/marketplace-cli/go.mod", "tools/marketplace-cli/cmd/serve/main.go", "charly.yml", "tools/other/charly.yml", "go.work"]) {
     assert.deepEqual(guardedFiles(mk, [...refresh, generator]), ["DISPATCHER.md"], generator);
   }
+  const moved = [...refresh.map((filename) => ({ filename, additions: 1, deletions: 0 })), { filename: "x/go.mod", from: "tools/marketplace-cli/go.mod", additions: 0, deletions: 0 }];
+  assert.match(signOff(guardedFacts({ repo: mk, files: moved })).awaited ?? "", /DISPATCHER/, "a renamed generator file is an edit of the generator");
   assert.deepEqual(guardedFiles(mk, [...refresh, "AGENTS.md", "README.md"]), ["AGENTS.md", "README.md"]);
   assert.deepEqual(guardedFiles("acme/widget", ["DISPATCHER.md"]), ["DISPATCHER.md"]);
   const files = (names: string[]) => names.map((filename) => ({ filename, additions: 1, deletions: 0 }));
@@ -531,6 +544,25 @@ test("a guarded change awaits the keeper's ANSWER naming its exact head, from an
   assert.deepEqual(signOff({ ...hop, prPosts: [signed("k2", head)] }), {});
   // An approval of an earlier head is the state after every fix round: the new head's is awaited.
   assert.deepEqual(signOff(guardedFacts({ prPosts: [signed("k1", "c".repeat(40))] })), awaited);
+});
+
+test("a file moved out of a guarded place is guarded, and a design file moved beside code is mixed", () => {
+  const moved = { files: [{ filename: "tools/x.ts", from: "scripts/gh/x.ts", additions: 0, deletions: 0 }], repo: "opencharly/opencharly" };
+  assert.match(signOff(guardedFacts(moved)).awaited ?? "", /a guarded change \(scripts\/gh\/x\.ts\)/);
+  const old = "c".repeat(40);
+  assert.match(voidedApproval(guardedFacts({ ...moved, pushed: old, prPosts: [signed("k1", old)] })) ?? "", /^C12: the keeper approved head/);
+  const away = [{ filename: "docs/old.txt", from: "DESIGN.md", additions: 0, deletions: 0 }];
+  assert.equal(isDesignChange(away), false);
+  assert.equal(mixedDesignProblems(away).length, 1);
+  assert.equal(mixedDesignProblems([{ filename: "DESIGN.md", from: "scripts/x.ts", additions: 0, deletions: 0 }]).length, 1, "code moved over the design");
+});
+
+test("only the keeper's own ANSWER is an approval", () => {
+  const head = "b".repeat(40);
+  const peer = { ...post(msg("ANSWER", "peer", "Approved.", ["author-x"], head), 9), login: "k1" };
+  assert.match(signOff(guardedFacts({ prPosts: [peer] })).awaited ?? "", /awaits the keeper's ANSWER/);
+  const asks = { ...post(msg("ASK", "keeper", "Why this head?", ["author-x"], head), 9), login: "k1" };
+  assert.match(signOff(guardedFacts({ prPosts: [asks] })).awaited ?? "", /awaits the keeper's ANSWER/);
 });
 
 test("before the push no head is signable, and an unguarded change needs no sign-off", () => {
@@ -592,4 +624,15 @@ test("prProblems refuses a sign-off from another account, and an awaited one is 
   assert.deepEqual(only({ ...f, prPosts: [signed("someone", "a".repeat(40))] }), [
     `C12: the keeper ANSWER naming head ${"a".repeat(40)} for AGENTS.md was posted by someone, not by an account in AI_REVIEW_MAINTAINER`,
   ]);
+});
+
+test("a trailer block out of HOP's order is no PR message", () => {
+  const [from, harness, session, ...rest] = TRAILERS.split("\n");
+  const swapped = facts({ body: body({ trailers: [from, session, harness, ...rest].join("\n") }) });
+  assert.match(only(swapped).join("\n"), /L1: the description is not a PR message/);
+});
+
+test("the approved head itself is no push that voids its approval", () => {
+  const head = "b".repeat(40);
+  assert.equal(voidedApproval({ ...guardedFacts({ prPosts: [signed("k1", head)] }), pushed: head }), null);
 });

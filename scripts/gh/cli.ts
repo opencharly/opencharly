@@ -20,10 +20,11 @@
  *                                  [--capable | --profile FILE] [--capability requires:<v>…]
  *   node scripts/gh/cli.ts watch   [--owned] [--agent A] [--events E] [--interval S] [--landmin M] [--timeout S] [--session S] [--no-arm-wake] [<item>…]
  *   node scripts/gh/cli.ts status  <item>…
- *   node scripts/gh/cli.ts pr-check <pr> [--body-file F] [--json]
+ *   node scripts/gh/cli.ts pr-check <pr> [--body-file F] [--json] [--ref REV]
  *   node scripts/gh/cli.ts pr-check --push <remote-url>      (the git pre-push hooks: refs on stdin)
  *   node scripts/gh/cli.ts pr-check --draft <body-file> [--worktree D] [--title T] [--repo R] [--pr N | --head B]   (gh pr create / edit)
  *                                  | --body-file F --repo O/R --issue O/R#N --worktree DIR --title SUBJECT [--base REF]
+ *   node scripts/gh/cli.ts rules   <pr> --out DIR [--ref REV] [--body-file F]
  *   node scripts/gh/cli.ts profile --from-doctor [--write] [--profile FILE]
  *   node scripts/gh/cli.ts session start | stop | end | scratch   [--agent A]   (the harness's session controls)
  *   node scripts/gh/cli.ts grid    [--wave YYYY-Www | --since DATE --until DATE] [--parallel N] [--json]
@@ -70,8 +71,16 @@
  *           against the diff, a pasted diff --stat, the issue's PLAN, CLAIM and SPIKE winner, an
  *           unanswered BLOCK, a PLAN's Depends on: lines. --body-file judges a description not
  *           yet pushed; before the first push, the worktree's committed diff stands for the
- *           pull request's. Exits 1 with one line per finding, and 3 when there is none and a
- *           guarded change's head still awaits the keeper's approval (C12).
+ *           pull request's. --ref names the commit of `main` DESIGN.md is read at. Exits 1 with one
+ *           line per finding, and 3 when there is none and a guarded change's head still awaits the
+ *           keeper's approval (C12).
+ * rules     what the PR validator is given for a pull request: its system prompt (`prompt.md`) and the
+ *           rules, cut to the parts scripts/gh/validator/context.tsv names, written to DIR. All of it is
+ *           read from this repository at REV (`main` by default; the gate names a commit of it), never
+ *           from the working tree or the pull request; the target repository's AGENTS.md, when it has
+ *           one, comes from its default branch. The prompt ends with the head and whether the keeper
+ *           signed it off, by an account AI_REVIEW_MAINTAINER lists; it must list one. Prints the commit, and each file
+ *           with its bytes and digest, as JSON. Fails on a missing or empty file or heading.
  * worklist  a work order: the open issues carrying ALL the labels, each on its HOP path —
  *           NEEDS-RCA, NEEDS-SPIKE, NEEDS-PLAN, READY, RESERVED, CLAIMED, QUIET-OWNER, DONE-MISSING.
  *
@@ -101,8 +110,10 @@
  *       6 lock (a peer would not yield) · 7 rate limit with no reset named within the hour · 8 the initial poll failed · 143 terminated
  */
 import { guidanceProblems } from "./lib/guidance.ts";
+import { RULES_PROMPT, RULES_TABLE, contextRows, rulesProblems, signOffNote, takeRow } from "./lib/rules.ts";
 import { execFileSync, spawnSync } from "node:child_process";
-import { existsSync, lstatSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -195,7 +206,7 @@ import {
   type SearchResult,
 } from "./lib/owned.ts";
 import {
-  asFinding, cueVet, descriptionAuthor, filedKeys, gitlinkMove, guardedFiles, implementedIssue, isDesignChange, localDiff, localProducerDocs, prProblems, remoteProducerDocs, signOff,
+  asFinding, citedIds, cueVet, descriptionAuthor, filedKeys, gitlinkMove, guardedFiles, implementedIssue, isDesignChange, keeperApproval, keeperSet, localDiff, localProducerDocs, pathsOf, prProblems, remoteProducerDocs, signOff,
   type DiffFile, type PrFacts,
 } from "./lib/prcheck.ts";
 
@@ -279,7 +290,8 @@ export const COMMAND_FLAGS: Record<string, readonly string[]> = {
   "worklist": ["label", "repo", "org", "json", "capable", "profile", "capability"],
   "profile": ["from-doctor", "write", "profile"],
   "watch": ["events", "interval", "landmin", "timeout", "session", "workflow", "check", "no-arm-wake", "owned", "agent", "org"],
-  "pr-check": ["body-file", "repo", "issue", "worktree", "base", "json", "title", "push", "draft", "pr", "head"],
+  "pr-check": ["body-file", "repo", "issue", "worktree", "base", "json", "title", "push", "draft", "pr", "head", "ref"],
+  "rules": ["out", "ref", "body-file"],
   "status": ["workflow", "check"],
   "session": ["agent", "model", "parent", "session", "org", "over"],
   "grid": ["wave", "since", "until", "parallel", "json"],
@@ -1091,6 +1103,65 @@ async function prCheckPush(url: string, out: (s: string) => void, err: (s: strin
   return rc;
 }
 
+/** The repository that holds the rules. */
+const UMBRELLA = "opencharly/opencharly";
+
+/** The files a pull request changes, as GitHub lists them. */
+async function pullFiles(repo: string, num: number): Promise<DiffFile[]> {
+  const files: DiffFile[] = [];
+  for (let page = 1; ; page++) {
+    const part = await ghJson<Array<DiffFile & { status: string; previous_filename?: string }>>(`/repos/${repo}/pulls/${num}/files?per_page=100&page=${page}`);
+    files.push(...part.map((f) => ({ filename: f.filename, ...(f.status === "renamed" ? { from: f.previous_filename } : {}), additions: f.additions, deletions: f.deletions, patch: f.patch })));
+    if (part.length < 100) return files;
+  }
+}
+
+async function cmdRules(argv: string[], out: (s: string) => void): Promise<number> {
+  const { flags, pos } = parseArgs(argv);
+  onlyFlags(flags, COMMAND_FLAGS["rules"]);
+  if (pos.length !== 1 || !flags.out) throw new UsageError("rules: name one pull request and --out <dir>");
+  const it = items(pos)[0];
+  // With no account to look for, "not signed off" would be a guess stated as a fact.
+  const keepers = keeperSet(process.env.AI_REVIEW_MAINTAINER ?? "");
+  if (!keepers.length) throw new UsageError("rules: AI_REVIEW_MAINTAINER lists no account, so whether the keeper signed the head off cannot be read");
+  if (existsSync(flags.out) && readdirSync(flags.out).length) throw new UsageError(`rules: ${flags.out} is not empty, and a file left there reads as a rule`);
+  const pull = await ghJson<{ body: string | null; base: { repo: { full_name: string; default_branch: string } }; head: { sha: string } }>(`/repos/${it.owner}/${it.repo}/pulls/${it.num}`);
+  const repo = pull.base.repo.full_name; // as GitHub spells it, whatever the caller typed
+  const body = flags["body-file"] ? readFileSync(flags["body-file"], "utf8") : (pull.body ?? "");
+  const cited = citedIds(body);
+  const wholeDesign = repo === UMBRELLA && isDesignChange(await pullFiles(repo, it.num));
+  const { sha } = await ghJson<{ sha: string }>(`/repos/${UMBRELLA}/commits/${encodeURIComponent(flags.ref ?? "main")}`);
+  const at = (path: string) => fileAt(UMBRELLA, path, sha);
+  const write = (name: string, text: string) => {
+    const path = resolve(flags.out, name);
+    writeFileSync(path, text);
+    return { path, bytes: Buffer.byteLength(text), sha256: createHash("sha256").update(text).digest("hex") };
+  };
+  const prompt = await at(RULES_PROMPT);
+  if (prompt.trim() === "") throw new Error(`${RULES_PROMPT} is empty`);
+  const thread = await readThread(it);
+  if (!thread) throw new Error(`${it.key} could not be read`);
+  const approval = keeperApproval(postsOf(thread), pull.head.sha, keepers);
+  const parts: Array<[string, string]> = [];
+  for (const row of contextRows(await at(RULES_TABLE))) {
+    const own = row.path.startsWith("<repository>/") ? row.path.slice("<repository>/".length) : null;
+    if (own !== null && repo === UMBRELLA) continue; // its own AGENTS.md is the first file already
+    let text: string;
+    try {
+      text = own === null ? await at(row.path) : await fileAt(repo, own, pull.base.repo.default_branch);
+    } catch (e) {
+      if (own !== null && e instanceof GhError && e.status === 404) continue; // a repository may have no rules of its own
+      throw e;
+    }
+    parts.push([row.file, takeRow(row, text, cited, wholeDesign)]);
+  }
+  // Written once every part is there, so a failure leaves nothing a caller could take for the rules.
+  mkdirSync(flags.out, { recursive: true });
+  const files = parts.map(([name, text]) => write(name, text));
+  out(JSON.stringify({ rules: `${UMBRELLA}@${sha}`, prompt: write("prompt.md", prompt.trimEnd() + "\n" + signOffNote(pull.head.sha, approval)), files, reference_bytes: files.reduce((n, f) => n + f.bytes, 0) }));
+  return EXIT.OK;
+}
+
 async function cmdPrCheck(argv: string[], out: (s: string) => void, err: (s: string) => void): Promise<number> {
   const { flags, pos } = parseArgs(argv, ["json", "push"]);
   onlyFlags(flags, COMMAND_FLAGS["pr-check"]);
@@ -1105,7 +1176,7 @@ async function cmdPrCheck(argv: string[], out: (s: string) => void, err: (s: str
     throw new UsageError("pr-check: name a pull request, or --body-file, --repo, --issue, --worktree and --title for one not yet opened");
   }
   const it = local ? null : items(pos)[0];
-  const repo = it ? `${it.owner}/${it.repo}` : flags.repo;
+  let repo = it ? `${it.owner}/${it.repo}` : flags.repo;
   const pr = it ? await readThread(it) : null;
   // An update round names its open pull request: its thread is judged as the gate judges it, so an
   // ASK or BLOCK addressed to the author with no ANSWER holds the push. A thread that cannot be read
@@ -1114,18 +1185,12 @@ async function cmdPrCheck(argv: string[], out: (s: string) => void, err: (s: str
   const round = roundKey ? await readThread(roundKey) : null;
   if (roundKey && !round) throw new Error(`${roundKey.key} could not be read`);
   if (it && (!pr || !pr.isPr)) throw new UsageError(`${it.key} is not a pull request`);
-  const opened = it ? await ghJson<{ head: { sha: string }; title: string }>(`/repos/${repo}/pulls/${it.num}`) : null;
+  const opened = it ? await ghJson<{ head: { sha: string }; title: string; base: { repo: { full_name: string } } }>(`/repos/${repo}/pulls/${it.num}`) : null;
+  if (opened) repo = opened.base.repo.full_name; // as GitHub spells it: the guarded paths are named by it
   const pushed = roundKey ? (await ghJson<{ head: { sha: string } }>(`/repos/${repo}/pulls/${roundKey.num}`)).head.sha : null;
   const head = opened ? opened.head.sha : execFileSync("git", ["-C", flags.worktree, "rev-parse", "HEAD"], { encoding: "utf8" }).trim();
   const title = opened ? opened.title : flags.title;
-  const files: DiffFile[] = [];
-  if (!it) files.push(...localDiff(flags.worktree, flags.base ?? "origin/main"));
-  else
-    for (let page = 1; ; page++) {
-      const part = await ghJson<DiffFile[]>(`/repos/${repo}/pulls/${it.num}/files?per_page=100&page=${page}`);
-      files.push(...part.map((f) => ({ filename: f.filename, additions: f.additions, deletions: f.deletions, patch: f.patch })));
-      if (part.length < 100) break;
-    }
+  const files = it ? await pullFiles(repo, it.num) : localDiff(flags.worktree, flags.base ?? "origin/main");
   // A gitlink move's tier class is the producer's diff between the two commits: documentation when
   // every file it changed is documentation, code otherwise or when that diff cannot be read.
   const producerReader = {
@@ -1140,17 +1205,9 @@ async function cmdPrCheck(argv: string[], out: (s: string) => void, err: (s: str
       ? await remoteProducerDocs(producerReader, repo, head, f.filename, move)
       : localProducerDocs(flags.worktree, f.filename, move) === true;
   }
-  // The design an implementation is judged against is `main`'s. Only a design change is judged
-  // against its own commit — and before the first push that commit is not on GitHub, so it is read
-  // from the worktree. A diff that edits the design beside code reads `main` and is refused by
-  // prProblems (`mixedDesignProblems`), so a local design can never validate code.
-  const umbrella = "opencharly/opencharly";
-  const ownDesign = repo === umbrella && isDesignChange(files) && files.some((f) => f.filename === "DESIGN.md");
-  const design = !ownDesign
-    ? await fileAt(umbrella, "DESIGN.md", "main")
-    : it
-      ? await fileAt(umbrella, "DESIGN.md", head)
-      : execFileSync("git", ["-C", flags.worktree, "show", `${head}:DESIGN.md`], { encoding: "utf8" });
+  // The design every change is judged against is `main`'s, or the commit of it the gate names (--ref).
+  // A design change cites the rows `main` has and takes the one-line form for the ones it adds.
+  const design = await fileAt(UMBRELLA, "DESIGN.md", flags.ref ?? "main");
   // The issue is the one the description's `## Issue` names, by `Closes` or `Implements`.
   const bodyText = flags["body-file"] ? readFileSync(flags["body-file"], "utf8") : pr!.body;
   const named = it ? implementedIssue(bodyText) : null;
@@ -1175,9 +1232,9 @@ async function cmdPrCheck(argv: string[], out: (s: string) => void, err: (s: str
   // The keeper's sign-off (C12) is decided where the keeper set is configured: the gate passes the org
   // variable AI_REVIEW_MAINTAINER, and an opened pull request has a head to sign. An author's run before
   // the keeper has signed is not refused for it; it is told the sign-off is due.
-  const guarded = guardedFiles(repo, files.map((f) => f.filename)).length > 0;
+  const guarded = guardedFiles(repo, pathsOf(files)).length > 0;
   const keeperVar = process.env.AI_REVIEW_MAINTAINER;
-  const keepers = it && keeperVar !== undefined ? keeperVar.split(/[\s,]+/).filter(Boolean) : null;
+  const keepers = it && keeperVar !== undefined ? keeperSet(keeperVar) : null;
   if (guarded && keepers === null) {
     err(`pr-check: this change is guarded — it lands only with the keeper's ANSWER naming its head; the gate decides that (C12) once the head is pushed`);
   }
@@ -1222,16 +1279,23 @@ async function cmdPrCheck(argv: string[], out: (s: string) => void, err: (s: str
   }
   // The guidance pages the change touches, judged by the same facts `charly task verify` decides.
   const touched = files.map((f) => f.filename);
-  const guidance = await guidanceProblems(
-    touched,
-    (rel) => (it ? fileAt(repo, rel, head) : Promise.resolve(execFileSync("git", ["-C", flags.worktree, "show", `${head}:${rel}`], { encoding: "utf8" }))),
-    async (rel) => {
-      if (!it) return spawnSync("git", ["-C", flags.worktree, "cat-file", "-e", `${head}:${rel}`]).status === 0;
-      try { await ghJson(`/repos/${repo}/contents/${rel}?ref=${encodeURIComponent(head)}`); return true; }
-      catch (e) { if (e instanceof GhError && e.status === 404) return false; throw e; }
-    },
-    COMMAND_FLAGS,
-  );
+  const readAtHead = async (rel: string) =>
+    it ? fileAt(repo, rel, head) : execFileSync("git", ["-C", flags.worktree, "show", `${head}:${rel}`], { encoding: "utf8", maxBuffer: 1 << 26 });
+  const atHead = async (rel: string) => {
+    if (!it) return spawnSync("git", ["-C", flags.worktree, "cat-file", "-e", `${head}:${rel}`]).status === 0;
+    try { await ghJson(`/repos/${repo}/contents/${rel}?ref=${encodeURIComponent(head)}`); return true; }
+    catch (e) { if (e instanceof GhError && e.status === 404) return false; throw e; }
+  };
+  const guidance = await guidanceProblems(touched, readAtHead, atHead, COMMAND_FLAGS, repo === UMBRELLA);
+  // The rules every review of the org is judged by are the umbrella's: a change must leave them whole.
+  if (repo === UMBRELLA) {
+    const onHead = async (path: string) => ((await atHead(path)) ? readAtHead(path) : null);
+    const onMain = async (path: string) => {
+      try { return await fileAt(UMBRELLA, path, flags.ref ?? "main"); }
+      catch (e) { if (e instanceof GhError && e.status === 404) return null; throw e; }
+    };
+    guidance.push(...(await rulesProblems(pathsOf(files), onHead, onMain)).map((what) => `C1: ${what}`));
+  }
   const problems = [...prProblems(facts, cueVet(cue, schema)), ...guidance];
   const what = it ? it.key : flags.pr ? `${repo}#${flags.pr} (update round: the commits about to be pushed)` : `${repo} (not yet opened)`;
   // An approval still awaited is a state of the check and never a finding: the change has no defect.
@@ -1499,6 +1563,8 @@ export async function main(
         return await cmdStatus(rest, out);
       case "pr-check":
         return await cmdPrCheck(rest, out, err);
+      case "rules":
+        return await cmdRules(rest, out);
       case "profile":
         return await cmdProfile(rest, out);
       case "session":
@@ -1512,7 +1578,7 @@ export async function main(
         return EXIT.OK;
       default:
         err(usage());
-        err(`gh: unknown command '${cmd ?? ""}' — comment | issue | header | build | parse | slug | due | worklist | watch | status | pr-check | profile | session | grid`);
+        err(`gh: unknown command '${cmd ?? ""}' — comment | issue | header | build | parse | slug | due | worklist | watch | status | pr-check | rules | profile | session | grid`);
         return EXIT.USAGE;
     }
   } catch (e: any) {
