@@ -5,18 +5,18 @@ import { fences } from "./markdown.ts";
 import { RULES_BUDGET, RULES_PROMPT, RULES_TABLE, contextRows, rulesProblems, sectionsOf, signOffNote, tablesOf, takeRow, type ContextRow } from "./rules.ts";
 import { designRowId, guardedPath } from "./prcheck.ts";
 
-const HEAD = "file\tpath\ttake\tleave out";
+const HEAD = "file\tpath\ttake";
 const read = (rel: string) => readFileSync(new URL(`../../../${rel}`, import.meta.url), "utf8");
 const table = () => contextRows(read("scripts/gh/validator/context.tsv"));
 
-test("the table names each file, where it stands, what is taken and what is left out", () => {
-  assert.deepEqual(contextRows(`# a comment\n${HEAD}\na.md\tdocs/a.md\tOne; Two, three\t-\n`), [
-    { file: "a.md", path: "docs/a.md", take: ["One", "Two, three"], leaveOut: [] },
+test("the table names each file, where it stands, and what is taken", () => {
+  assert.deepEqual(contextRows(`# a comment\n${HEAD}\na.md\tdocs/a.md\tOne; Two, three\n`), [
+    { file: "a.md", path: "docs/a.md", take: ["One", "Two, three"] },
   ]);
   assert.throws(() => contextRows(`file\tpath\n`), /the header is not/);
   assert.throws(() => contextRows(`${HEAD}\n`), /no row/);
-  assert.throws(() => contextRows(`${HEAD}\na.md\tdocs/a.md\t \t-\n`), /row 1 has not four filled cells/);
-  assert.throws(() => contextRows(`${HEAD}\na.md\tdocs/a.md\twhole\n`), /row 1 has not four filled cells/);
+  assert.throws(() => contextRows(`${HEAD}\na.md\tdocs/a.md\t \n`), /row 1 has not three filled cells/);
+  assert.throws(() => contextRows(`${HEAD}\na.md\tdocs/a.md\n`), /row 1 has not three filled cells/);
 });
 
 const TEXT = `# Title
@@ -42,22 +42,14 @@ second
 third
 `;
 
-test("a section is taken with what is under it, without the parts to leave out", () => {
-  assert.equal(
-    sectionsOf(TEXT, ["One", "Three"], ["Dropped here", "Aside"]),
-    "## One\nfirst\n### Inside\n- **Kept.** yes\n- **Kept too.** yes\n```sh\n# One more, a comment in a fence\n- **Dropped here.** in a fence\n```\n## Three\nthird\n",
-  );
+test("a section is taken with what is under it", () => {
+  assert.equal(sectionsOf(TEXT, ["One", "Three"]), TEXT.slice(TEXT.indexOf("## One"), TEXT.indexOf("## Two")) + "## Three\nthird\n");
+  assert.equal(sectionsOf(TEXT, ["Title"]), TEXT);
 });
 
-test("what follows an item left out is kept: text at the margin, and a section after an omitted one", () => {
-  assert.equal(sectionsOf("## A\n- **No.** x\n\n  more\n\nafter\n### B\nb\n### C\nc\n", ["A"], ["No", "B"]), "## A\nafter\n### C\nc\n");
-});
-
-test("a name that matches no heading and no item is refused, never skipped", () => {
-  assert.throws(() => sectionsOf(TEXT, ["One", "Renamed"], []), /no heading or bullet begins with: Renamed/);
-  assert.throws(() => sectionsOf(TEXT, ["One"], ["Gone"]), /no heading or bullet begins with: Gone/);
-  // An item outside what is taken is not one that was left out.
-  assert.throws(() => sectionsOf(TEXT, ["Two"], ["Dropped here"]), /no heading or bullet begins with: Dropped here/);
+test("a name that matches no heading is refused, never skipped", () => {
+  assert.throws(() => sectionsOf(TEXT, ["One", "Renamed"]), /no heading begins with: Renamed/);
+  assert.throws(() => sectionsOf(TEXT, ["One more"]), /no heading begins with: One more/, "a comment in a fence is no heading");
 });
 
 const DESIGN = `# D
@@ -78,18 +70,16 @@ context
 | D-C-1 | cited |
 `;
 
-test("a named section with nothing under it is refused, and an item is left out by a dash or a number", () => {
-  assert.throws(() => sectionsOf("## Rules\n\n## Next\nx\n", ["Rules"], []), /nothing stands under: Rules/);
-  assert.throws(() => sectionsOf("## Rules\n- **Gone.** x\n", ["Rules"], ["Gone"]), /nothing stands under: Rules/);
-  assert.equal(sectionsOf("## Rules\n### Sub\nx\n", ["Rules"], []), "## Rules\n### Sub\nx\n");
-  assert.equal(sectionsOf("## A\n1. **Keep.** x\n2. **Run it.** y\n   z\n\nafter\n", ["A"], ["Run it"]), "## A\n1. **Keep.** x\nafter\n");
+test("a named section with nothing under it is refused", () => {
+  assert.throws(() => sectionsOf("## Rules\n\n## Next\nx\n", ["Rules"]), /nothing stands under: Rules/);
+  assert.equal(sectionsOf("## Rules\n### Sub\nx\n", ["Rules"]), "## Rules\n### Sub\nx\n");
 });
 
 test("a row that takes nothing, and a second file of one name, are refused", () => {
-  const table = (...rows: string[]) => ["file\tpath\ttake\tleave out", ...rows, ""].join("\n");
-  assert.throws(() => contextRows(table("A.md\tA.md\t-\t-")), /row 1 takes nothing/);
-  assert.throws(() => contextRows(table("A.md\tA.md\twhole\t-", "A.md\tB.md\twhole\t-")), /row 2 gives a second file the name A\.md/);
-  assert.throws(() => contextRows(table("prompt.md\tA.md\twhole\t-")), /row 1 gives a second file the name prompt\.md/);
+  const table = (...rows: string[]) => ["file\tpath\ttake", ...rows, ""].join("\n");
+  assert.throws(() => contextRows(table("A.md\tA.md\t;")), /row 1 takes nothing/);
+  assert.throws(() => contextRows(table("A.md\tA.md\twhole", "A.md\tB.md\twhole")), /row 2 gives a second file the name A\.md/);
+  assert.throws(() => contextRows(table("prompt.md\tA.md\twhole")), /row 1 gives a second file the name prompt\.md/);
 });
 
 test("every table is kept under its heading, and a section with a cited row is kept whole", () => {
@@ -105,6 +95,8 @@ test("a fence ends at a bare mark of its own kind, so no example hides a rule", 
   assert.equal(marks("a\n```md\n```yaml\nb\n```\nc"), ".xxxx.", "a mark with text is content inside a fence");
   assert.equal(marks("~~~\n```\n~~~\nc"), "xxx.");
   assert.equal(marks("````\n```\n````\nc"), "xxx.");
+  assert.equal(marks("- ```sh\n  y\n  ```\nc"), "xxx.", "a list item's own fence");
+  assert.equal(marks("1. ~~~\n- ```\n   ~~~\nc"), "xxx.", "a list marker inside a fence is content");
   assert.equal(marks("```a``` b\nc"), "..", "an inline code span opens nothing");
   assert.equal(marks("- x\n    ```sh\n    y\n    ```  \nc"), ".xxx.");
   const shown = "## A\n```md\n```yaml\nx: 1\n```\n| D-A-1 | x |\n";
@@ -114,7 +106,7 @@ test("a fence ends at a bare mark of its own kind, so no example hides a rule", 
 });
 
 test("a section that holds only a comment or a rule line has nothing under it", () => {
-  assert.throws(() => sectionsOf("## Rules\n<!-- moved -->\n---\n## B\nx\n", ["Rules"], []), /nothing stands under: Rules/);
+  assert.throws(() => sectionsOf("## Rules\n<!-- moved -->\n---\n## B\nx\n", ["Rules"]), /nothing stands under: Rules/);
 });
 
 test("the prompt ends with what a script read about the keeper's sign-off", () => {
@@ -126,11 +118,11 @@ test("the prompt ends with what a script read about the keeper's sign-off", () =
 
 test("a fence that never closes is refused: it would hide every row and rule after it", () => {
   assert.throws(() => tablesOf("## A\n| D-A-1 | x |\n```\n## B\n| k | v |\n", new Set()), /opened and never closed/);
-  assert.throws(() => sectionsOf("## Rules\nx\n~~~\n", ["Rules"], []), /opened and never closed/);
+  assert.throws(() => sectionsOf("## Rules\nx\n~~~\n", ["Rules"]), /opened and never closed/);
 });
 
 test("a design change is given the whole design; an empty file is refused by its path", () => {
-  const row: ContextRow = { file: "DESIGN.md", path: "DESIGN.md", take: ["tables"], leaveOut: [] };
+  const row: ContextRow = { file: "DESIGN.md", path: "DESIGN.md", take: ["tables"] };
   assert.equal(takeRow(row, DESIGN, new Set(), true), DESIGN);
   assert.notEqual(takeRow(row, DESIGN, new Set(), false), DESIGN);
   assert.equal(takeRow({ ...row, take: ["whole"] }, "x\n", new Set(), false), "x\n");
@@ -150,14 +142,14 @@ test("the tree gives the validator everything the table names, every DESIGN row 
 
 test("a change that would leave the validator without a rule is a finding, and no other change is", async () => {
   const tree: Record<string, string> = {
-    [RULES_TABLE]: "file\tpath\ttake\tleave out\nA.md\tA.md\tRules\t-\nr.md\t<repository>/AGENTS.md\twhole\t-\n",
+    [RULES_TABLE]: "file\tpath\ttake\nA.md\tA.md\tRules\nr.md\t<repository>/AGENTS.md\twhole\n",
     [RULES_PROMPT]: "You judge.\n",
     "A.md": "## Rules\nhold\n",
   };
   const judge = (changed: string[], head: Record<string, string | null> = {}, main: Record<string, string | null> = {}) =>
     rulesProblems(changed, async (p) => ({ ...tree, ...head })[p] ?? null, async (p) => ({ ...tree, ...main })[p] ?? null);
   assert.deepEqual(await judge(["A.md", RULES_TABLE, RULES_PROMPT]), []);
-  assert.deepEqual(await judge(["A.md"], { "A.md": "## Renamed\nhold\n" }), ["the validator would be given its rules from this change: A.md: no heading or bullet begins with: Rules"]);
+  assert.deepEqual(await judge(["A.md"], { "A.md": "## Renamed\nhold\n" }), ["the validator would be given its rules from this change: A.md: no heading begins with: Rules"]);
   assert.deepEqual(await judge(["B.md"], { "A.md": "## Renamed\nhold\n" }), [], "the change does not touch what is given");
   assert.deepEqual(await judge(["A.md"], { "A.md": null }), ["A.md is missing, and the validator is given it"]);
   assert.deepEqual(await judge(["A.md"], { "A.md": "## Rules\n\n## More\nx\n" }), ["the validator would be given its rules from this change: A.md: nothing stands under: Rules"]);
@@ -167,10 +159,10 @@ test("a change that would leave the validator without a rule is a finding, and n
   // An older branch is held to main's table: one it does not have, or one with a newer row.
   const older = { [RULES_TABLE]: null, [RULES_PROMPT]: null };
   assert.deepEqual(await judge(["A.md"], older), []);
-  assert.match((await judge(["A.md"], { ...older, "A.md": "## Renamed\nhold\n" })).join(), /no heading or bullet begins with: Rules/);
+  assert.match((await judge(["A.md"], { ...older, "A.md": "## Renamed\nhold\n" })).join(), /no heading begins with: Rules/);
   assert.match((await judge(["A.md"], { ...older, "A.md": null })).join(), /^A\.md is missing/);
-  const newer = { [RULES_TABLE]: `${tree[RULES_TABLE]}C.md\tC.md\tProcedure\t-\n`, "C.md": "## Procedure\ndo\n" };
-  assert.deepEqual(await judge(["C.md"], { "C.md": "## Steps\ndo\n" }, newer), ["the validator would be given its rules from this change: C.md: no heading or bullet begins with: Procedure"]);
+  const newer = { [RULES_TABLE]: `${tree[RULES_TABLE]}C.md\tC.md\tProcedure\n`, "C.md": "## Procedure\ndo\n" };
+  assert.deepEqual(await judge(["C.md"], { "C.md": "## Steps\ndo\n" }, newer), ["the validator would be given its rules from this change: C.md: no heading begins with: Procedure"]);
   assert.deepEqual(await judge(["A.md"], {}, newer), [], "a file the branch does not have yet is read on main");
   assert.deepEqual(await judge(["B.md"], {}, { [RULES_TABLE]: null }), [], "nothing is given where no table is");
   assert.match((await judge(["A.md"], { "A.md": "## Rules\n" + "x".repeat(RULES_BUDGET) })).join(), /^the rules the validator is given take \d+ bytes, over the 276480/);
@@ -198,12 +190,8 @@ test("the validator is given every C-rule but C0, and each skill's rules", () =>
   for (const r of rows.filter((x) => x.path.endsWith("/SKILL.md"))) assert.deepEqual(r.take, ["Rules"], r.path);
 });
 
-test("the validator is given the judged lines of the description's self-audit, not what pr-check decides", () => {
-  const row = table().find((r) => r.file === "pr-body.md")!;
-  const text = takeRow(row, read(row.path), new Set(), false);
-  assert.match(text, /`Implements` for one/);
-  assert.match(text, /the title matches the diff/);
-  assert.doesNotMatch(text, /\*\*Run `pr-check`\*\*/);
+test("a page is taken in parts only where its headings are held: by the keeper, or as a skill's sections", () => {
+  for (const r of table().filter((x) => !guardedPath("opencharly/opencharly", x.path) && !x.path.endsWith("/SKILL.md"))) assert.deepEqual(r.take, ["whole"], r.path);
 });
 
 test("the prompt ranks each file by who may change it: the guarded ones are core, every other is guidance", () => {

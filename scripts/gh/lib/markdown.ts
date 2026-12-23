@@ -2,14 +2,15 @@
 
 /**
  * Which lines of a Markdown text stand in a code fence, its two marks included; the text of each
- * fence, without its marks; and whether the last fence is still open. A fence ends at a bare mark of its own kind and at least its length: a mark
- * followed by text is content there. A backtick mark whose text holds a backtick opens nothing.
+ * fence, without its marks; and whether the last fence is still open. A fence may open behind a list
+ * marker, and ends at a bare mark of its own kind and at least its length: a mark followed by text is
+ * content there. A backtick mark whose text holds a backtick opens nothing.
  */
 export function fences(lines: string[]): { fenced: boolean[]; blocks: string[]; open: boolean } {
   const blocks: string[][] = [];
   let fence = "";
   const fenced = lines.map((line) => {
-    const m = line.match(/^\s*(`{3,}|~{3,})(.*)$/);
+    const m = (fence ? line : line.replace(/^\s*(?:(?:[-*+]|\d+[.)])\s+)+/, "")).match(/^\s*(`{3,}|~{3,})(.*)$/);
     if (fence) {
       if (m && m[2].trim() === "" && m[1].startsWith(fence)) fence = "";
       else blocks[blocks.length - 1].push(line);
@@ -23,7 +24,10 @@ export function fences(lines: string[]): { fenced: boolean[]; blocks: string[]; 
   return { fenced, blocks: blocks.map((b) => b.join("\n")), open: fence !== "" };
 }
 
-/** Each line of a Markdown text, with its heading level (0 for none); a fenced line has none. A fence that never closes throws. */
+/**
+ * Each line of a Markdown text, with its heading level (0 for none); a fenced line has none. A fence that
+ * never closes throws.
+ */
 export function* leveled(text: string): Generator<{ line: string; level: number; title: string; fenced: boolean }> {
   const lines = text.split("\n");
   const { fenced, open } = fences(lines);

@@ -300,6 +300,8 @@ if (argv.includes("--self-test")) {
     ["a guarded file moved away is not announced", "prCheck", CLI, (s) => s.replace("const guarded = pathsOf(files).some((p) =>", "const guarded = files.map((f) => f.filename).some((p) =>")],
     ["a description's other fence ends one", "contract", P, (s) => s.replace("fences(lines).fenced.map((f) => !f)", "((o) => lines.map((l) => { const m = /^\\s*(```|~~~)/.test(l); const i = o || m; if (m) o = !o; return !i; }))(false)")],
     ["code moved over the design is a design change", "contract", P, (s) => s.replace("!pathsOf(files).some(isCodePath)", "!files.some((f) => isCodePath(f.filename))")],
+    ["a list item's fence is no fence", "contract", "scripts/gh/lib/markdown.ts", (s) => s.replace("(fence ? line : line.replace(", "(true ? line : line.replace(")],
+    ["design text moved to another page is no design change", "contract", P, (s) => s.replace("pathsOf(files).some(isDesignPath) &&", "files.some((f) => isDesignPath(f.filename)) &&")],
     ["a tilde fence is no fence", "contract", "scripts/gh/lib/markdown.ts", (s) => s.replace("(`{3,}|~{3,})", "(`{3,})")],
     ["pr-check names the repository as it was typed", "prCheck", CLI, (s) => s.replace("if (opened) repo = ", "if (false) repo = ")],
     ["the rules may grow without limit", "contract", R, (s) => s.replace("RULES_BUDGET = 270 * 1024", "RULES_BUDGET = 1024")],
@@ -474,7 +476,7 @@ const designDoc = [
   "| D-DEMO-2 | Live boundaries are tested against the real service or skipped visibly. |",
 ].join("\n");
 /** `main`'s table of the validator's rules, as the local GitHub serves it beside a prompt. */
-const rulesTable = "file\tpath\ttake\tleave out\nDESIGN.md\tDESIGN.md\ttables\t-\n";
+const rulesTable = "file\tpath\ttake\nDESIGN.md\tDESIGN.md\ttables\n";
 const contentsReads = [];
 /** The open pull requests the local GitHub serves for any `pulls?state=open&head=` read. */
 let openPulls = [];
@@ -1663,7 +1665,7 @@ async function prCheck() {
     };
     const named = await cli(["pr-check", "--body-file", join(wt, "body.md"), "--repo", "opencharly/opencharly", "--issue", "acme/widget#9", "--worktree", wt, "--base", base, "--title", "docs(design): one row", "--ref", "7".repeat(40), "--json"]);
     // The table at that commit names one file more, and the file is nowhere.
-    servedFiles[`opencharly/opencharly/scripts/gh/validator/context.tsv?ref=${"7".repeat(40)}`] = `${rulesTable}NONE.md\tNONE.md\twhole\t-\n`;
+    servedFiles[`opencharly/opencharly/scripts/gh/validator/context.tsv?ref=${"7".repeat(40)}`] = `${rulesTable}NONE.md\tNONE.md\twhole\n`;
     const more = await cli(["pr-check", "--body-file", join(wt, "body.md"), "--repo", "opencharly/opencharly", "--issue", "acme/widget#9", "--worktree", wt, "--base", base, "--title", "docs(design): one row", "--ref", "7".repeat(40)]);
     servedFiles = {};
     expect(more.code === 1 && /NONE\.md is missing, and the validator is given it/.test(more.out), `pr-check --ref reads the validator's table there too, and a file that is nowhere is a finding (exit ${more.code}: ${more.out.trim()} ${more.err.trim().slice(0, 300)})`);
@@ -1736,7 +1738,7 @@ async function rules() {
   const DESIGN = "# D\n## 1. A\nwhy a\n| D-DEMO-1 | one |\n## 2. B\nwhy b\n| D-DEMO-2 | two |\n";
   const all = {
     [rule("scripts/gh/validator/prompt.md")]: "You judge.\n",
-    [rule("scripts/gh/validator/context.tsv")]: "file\tpath\ttake\tleave out\nAGENTS.md\tAGENTS.md\tRules\tHow\nDESIGN.md\tDESIGN.md\ttables\t-\nrepository.md\t<repository>/AGENTS.md\twhole\t-\n",
+    [rule("scripts/gh/validator/context.tsv")]: "file\tpath\ttake\nAGENTS.md\tAGENTS.md\tRules\nDESIGN.md\tDESIGN.md\ttables\nrepository.md\t<repository>/AGENTS.md\twhole\n",
     [rule("AGENTS.md")]: "# A\n## Rules\nhold\n### How\nwork\n## Else\nno\n",
     [rule("DESIGN.md")]: DESIGN,
     "acme/widget/AGENTS.md?ref=trunk": "the widget's rules\n",
@@ -1760,7 +1762,7 @@ async function rules() {
   let g = await give("acme/widget#12");
   expect(
     g.code === 0 && g.o.rules === `opencharly/opencharly@${sha}` && names(g) === "AGENTS.md,DESIGN.md,repository.md" &&
-      g.text("prompt.md") === NOTE("The keeper has not signed it off.") && g.text("AGENTS.md") === "## Rules\nhold\n" && g.text("repository.md") === "the widget's rules\n",
+      g.text("prompt.md") === NOTE("The keeper has not signed it off.") && g.text("AGENTS.md") === "## Rules\nhold\n### How\nwork\n" && g.text("repository.md") === "the widget's rules\n",
     `rules gives the prompt, the parts the table names and the repository's own rules, and names their commit (exit ${g.code}: ${g.said})`,
   );
   expect(g.text("DESIGN.md") === "## 1. A\n\n| D-DEMO-1 | one |\n\n## 2. B\nwhy b\n| D-DEMO-2 | two |\n", `rules gives every table of the design, and the section of a cited row whole (${JSON.stringify(g.text("DESIGN.md"))})`);
@@ -1783,7 +1785,7 @@ async function rules() {
   g = await give("acme/widget#12", without(rule("DESIGN.md")));
   expect(g.code === 5 && !existsSync(dir), `a failure after the first file leaves no file behind (exit ${g.code}: ${g.said})`);
   g = await give("acme/widget#12", without(rule("AGENTS.md"), "# A\n## Renamed\nhold\n"));
-  expect(g.code === 5 && /AGENTS\.md: no heading or bullet begins with: Rules; How/.test(g.said), `a renamed heading fails (exit ${g.code}: ${g.said})`);
+  expect(g.code === 5 && /AGENTS\.md: no heading begins with: Rules/.test(g.said), `a renamed heading fails (exit ${g.code}: ${g.said})`);
   g = await give("acme/widget#12", without(rule("scripts/gh/validator/prompt.md"), "\n"));
   expect(g.code === 5 && /prompt\.md is empty/.test(g.said), `an empty prompt fails (exit ${g.code}: ${g.said})`);
   pullFiles = [{ filename: "DESIGN.md", additions: 1, deletions: 0 }];

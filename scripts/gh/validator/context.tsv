@@ -1,18 +1,18 @@
 # The rules the PR validator is given. `cli.ts rules` reads each file at one revision of this repository.
 # file: the name it is given under. path: where it stands; <repository> is the one the pull request is for,
 # at its default branch. take: whole, tables, or headings by their first words, separated by "; ".
-# leave out: headings, or list items by their bold first words, that a pull request cannot show.
-file	path	take	leave out
-AGENTS.md	AGENTS.md	First principles; The ground-truth rules; HOP; Commit, push, land; Mandates; The umbrella rules	-
-DESIGN.md	DESIGN.md	tables	-
-HOP.md	HOP.md	6. Rules	-
-root-cause-analyzer.md	.agents/skills/root-cause-analyzer/SKILL.md	Rules	-
-spike.md	.agents/skills/spike/SKILL.md	Rules	-
-design.md	.agents/skills/design/SKILL.md	Rules	-
-engineering-rules.md	.agents/skills/engineering-rules/SKILL.md	Rules	-
-cutover-policy.md	.agents/skills/cutover-policy/SKILL.md	Rules	-
-evidence.md	.agents/skills/evidence/SKILL.md	Rules	-
-pr-body.md	.agents/skills/git-workflow/references/pr-body.md	The sections, in order; The tier the commit earned; The change class comes from the diff; The self-audit	Run `pr-check`
-gate-matrix.md	.agents/skills/git-workflow/references/gate-matrix.md	whole	-
-present-state.md	.agents/skills/guidance/references/present-state.md	whole	-
-repository.md	<repository>/AGENTS.md	whole	-
+# Parts are taken only where a script or the keeper holds the headings: a page with neither is given whole.
+file	path	take
+AGENTS.md	AGENTS.md	First principles; The ground-truth rules; HOP; Commit, push, land; Mandates; The umbrella rules
+DESIGN.md	DESIGN.md	tables
+HOP.md	HOP.md	6. Rules
+root-cause-analyzer.md	.agents/skills/root-cause-analyzer/SKILL.md	Rules
+spike.md	.agents/skills/spike/SKILL.md	Rules
+design.md	.agents/skills/design/SKILL.md	Rules
+engineering-rules.md	.agents/skills/engineering-rules/SKILL.md	Rules
+cutover-policy.md	.agents/skills/cutover-policy/SKILL.md	Rules
+evidence.md	.agents/skills/evidence/SKILL.md	Rules
+pr-body.md	.agents/skills/git-workflow/references/pr-body.md	whole
+gate-matrix.md	.agents/skills/git-workflow/references/gate-matrix.md	whole
+present-state.md	.agents/skills/guidance/references/present-state.md	whole
+repository.md	<repository>/AGENTS.md	whole

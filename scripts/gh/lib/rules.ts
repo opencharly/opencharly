@@ -12,20 +12,18 @@ export const RULES_PROMPT = "scripts/gh/validator/prompt.md";
 /** The most the fixed set may hold: every file but the target repository's own and a design change's. */
 export const RULES_BUDGET = 270 * 1024;
 
-export interface ContextRow { file: string; path: string; take: string[]; leaveOut: string[] }
-
-const list = (cell: string): string[] => (cell === "-" ? [] : cell.split("; ").map((s) => s.trim()).filter(Boolean));
+export interface ContextRow { file: string; path: string; take: string[] }
 
 /** The rows of context.tsv: comments and the header line are none. */
 export function contextRows(tsv: string): ContextRow[] {
   const lines = tsv.split("\n").filter((l) => l !== "" && !l.startsWith("#"));
   const [header, ...rows] = lines.map((l) => l.split("\t"));
-  if (header?.join("|") !== "file|path|take|leave out") throw new Error("context.tsv: the header is not file, path, take, leave out");
+  if (header?.join("|") !== "file|path|take") throw new Error("context.tsv: the header is not file, path, take");
   if (!rows.length) throw new Error("context.tsv: no row");
   const names = new Set(["prompt.md"]);
   return rows.map((c, i) => {
-    if (c.length !== 4 || c.some((x) => x.trim() === "")) throw new Error(`context.tsv: row ${i + 1} has not four filled cells`);
-    const row = { file: c[0], path: c[1], take: list(c[2]), leaveOut: list(c[3]) };
+    if (c.length !== 3 || c.some((x) => x.trim() === "")) throw new Error(`context.tsv: row ${i + 1} has not three filled cells`);
+    const row = { file: c[0], path: c[1], take: c[2].split(";").map((s) => s.trim()).filter(Boolean) };
     if (!row.take.length) throw new Error(`context.tsv: row ${i + 1} takes nothing`);
     if (names.has(row.file)) throw new Error(`context.tsv: row ${i + 1} gives a second file the name ${row.file}`);
     names.add(row.file);
@@ -36,47 +34,32 @@ export function contextRows(tsv: string): ContextRow[] {
 const trimmed = (lines: string[]): string => lines.join("\n").trim() + "\n";
 
 /**
- * The sections of a text under the named headings, a heading named by its first words, without the
- * parts to leave out: a heading, or a list item by its bold first words. A name that matches nothing
- * throws, and so does a named section with nothing under it: a renamed heading or an emptied section
- * never drops a rule in silence.
+ * The sections of a text under the named headings, a heading named by its first words. A name that
+ * matches nothing throws, and so does a named section with nothing under it: a renamed heading or an
+ * emptied section never drops a rule in silence.
  */
-export function sectionsOf(text: string, take: string[], leaveOut: string[]): string {
-  const unused = new Set([...take, ...leaveOut]);
+export function sectionsOf(text: string, take: string[]): string {
+  const unused = new Set(take);
   const empty = new Set<string>(); // the headings taken with no text under them so far
   let current = "";
-  const match = (names: string[], title: string) => {
-    const n = names.find((x) => title.startsWith(x));
-    if (n !== undefined) unused.delete(n);
-    return n !== undefined;
-  };
   const out: string[] = [];
   let taken = 0; // the level of the heading being taken, 0 for none
-  let left = 0; // the level of the heading being left out
-  let item = false; // inside a list item left out
-  for (const { line, level, title, fenced } of leveled(text)) {
+  for (const { line, level, title } of leveled(text)) {
     if (level) {
-      item = false;
-      if (taken && level <= taken) taken = 0;
-      if (left && level <= left) left = 0;
-      if (match(take, title) && !taken) {
+      if (level <= taken) taken = 0;
+      const name = take.find((x) => title.startsWith(x));
+      if (name !== undefined) unused.delete(name);
+      if (name !== undefined && !taken) {
         taken = level;
         current = title;
         empty.add(title);
       }
-      if (taken && match(leaveOut, title)) left = left || level;
     }
-    if (!taken || left) continue;
-    if (!fenced) {
-      const lead = line.match(/^(?:-|\d+\.) \*\*(.*)$/)?.[1];
-      if (lead !== undefined) item = match(leaveOut, lead);
-      else if (line !== "" && !/^\s/.test(line)) item = false;
-    }
-    if (item) continue;
+    if (!taken) continue;
     out.push(line);
     if (!level && !/^\s*(<!--.*-->|-{3,})?\s*$/.test(line)) empty.delete(current);
   }
-  if (unused.size) throw new Error(`no heading or bullet begins with: ${[...unused].join("; ")}`);
+  if (unused.size) throw new Error(`no heading begins with: ${[...unused].join("; ")}`);
   if (empty.size) throw new Error(`nothing stands under: ${[...empty].join("; ")}`);
   return trimmed(out);
 }
@@ -117,7 +100,7 @@ export function takeRow(row: ContextRow, text: string, cited: ReadonlySet<string
   if (text.trim() === "") throw new Error(`${row.path} is empty`);
   try {
     if (row.take[0] === "whole" || (row.take[0] === "tables" && wholeDesign)) return text;
-    return row.take[0] === "tables" ? tablesOf(text, cited) : sectionsOf(text, row.take, row.leaveOut);
+    return row.take[0] === "tables" ? tablesOf(text, cited) : sectionsOf(text, row.take);
   } catch (e) {
     throw new Error(`${row.path}: ${(e as Error).message}`);
   }
