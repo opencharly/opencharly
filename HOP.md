@@ -75,8 +75,8 @@ has no effect (rule 1):
 | `SPIKE`, `PLAN`, `DONE` | the issue's | none | none |
 | `CLAIM`, `RELEASE` | the issue's | none, or one | none |
 | `PASS`, `BLOCK` | the pull request's | exactly one | MUST: the head judged |
-| `ASK` | either | one or more; with `takeover`, exactly one | on a pull request's thread: MAY, naming the head it is about, such as an approval (rule 14); elsewhere none |
-| `ANSWER` | either | exactly one | as for `ASK`; with `approves` or `refuses`, MUST: the head decided on |
+| `ASK` | either; with `takeover`, the issue's | one or more; with `takeover`, exactly one | on a pull request's thread: MAY, naming the head it is about, such as an approval (rule 14); elsewhere none |
+| `ANSWER` | either; with `approves` or `refuses`, the pull request's | exactly one | as for `ASK`; with `approves` or `refuses`, MUST: the head decided on |
 | `ISSUE`, `PR` | none: a description | none | none |
 
 Whom `To:` names:
