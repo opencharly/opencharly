@@ -160,7 +160,7 @@ table, nor in any schema, code or CLI word, in the singular or the plural. A reg
 | **provide** | a `provide:` entry: the node SETS the capability | — |
 | **need** | a `need:` entry: the capability MUST be set (D-CAP-1); a need of a leasable type is also `exclusive` or not | `optional need`, `required need` |
 | **use** | a `use:` entry: the capability CAN be set; when nothing sets it, the node has its `default:` or goes without | — |
-| **binding** | one need or use paired with the one provide the solver chose, plus what the type owner's `bind` returned for it; it is state, never authored (D-CAP-4) | — |
+| **binding** | one need or use, with the one provide the solver chose where a node provides it, plus what the type owner's `bind` returned for it; it is state, never authored (D-CAP-4) | — |
 | **endpoint** | a provided port with its transport, and the protocol, path and host name it is reached by | — |
 | **grant** | what a deployment's driver gives it to bind a need or use of a **host** capability (§9.1's matrix), or what an identity gives to bind an **authority** capability (§9.1's second instance). One verb for both, because authority **is** the grant of a need (D-AUDIT-2) | — |
 | **lease** | a `shared` or `exclusive` hold on a host resource by a live deployment, kept as a durable record in the state root until it ends (D-HW-12); its mode is the stricter of the need's request and the grant's mechanism (D-HW-8) | reservation |
@@ -451,7 +451,7 @@ through core. Each channel below carries one kind of traffic:
 | Channel | Direction | Carries | Declared by |
 |---|---|---|---|
 | request | core → plugin, plugin → core (→ plugin) | one method of the method table for one key (§4.5): core calls in stage order (D-PROTO-11), answers a `host` row itself, runs a plugin's request to start a kind or driver method through its stage sequencer (D-ROLE-7) and relays every other request D-ROLE-7 permits to the key's owner | the callee's manifest; a plugin's request is permitted by D-ROLE-7 |
-| binding | core → plugin | a need or use paired with its provide, passed to `bind` of the owner of the capability type, which returns the binding (§8) | the type owner's manifest; the nodes' `provide:`, `need:` and `use:` |
+| binding | core → plugin | a need or use and its provide, if any, passed to `bind` of the owner of the capability type (D-CAP-4), which returns the binding | the type owner's manifest; the nodes' `provide:`, `need:` and `use:` |
 
 A verb is not a channel: a verb is a word an author writes in a step, and only core calls it
 (D-ROLE-3). A nested deployment is not a channel either: core hands the parent's venue to the inner
@@ -716,7 +716,8 @@ deployment provides it, and the agent runs without it otherwise.
 
 ### 8.2 Which provide binds
 
-A need or use is bound by the one provide of the same type and name it can see. It sees:
+Where a node, the registry or a grant provides a capability, a need or use of it is bound by the one provide of the
+same type and name it can see. It sees:
 
 1. the provides of its own stack — the `from:` chain, the `require:`d candies and the inner
    candies (D-CANDY-2);
@@ -737,7 +738,7 @@ The type decides, never the author:
 |---|---|---|
 | `parameter` | at build, for a candy's; when the pipeline starts, for a pipeline's | a candy's selects content and is part of the artifact's digest (D-FORM-2) |
 | role words, `api` | at load | the registry routes the word (§11.1) |
-| the types of the table below | paired at load, bound at realize | the type owner's `bind` returns a binding for each pairing before `admit` (§14.3) |
+| the types of the table below | solved at load, bound at realize | the type owner's `bind` returns the binding before `admit` (D-CAP-4) |
 | host capabilities | at grant | the deployment's driver's `grant` (§9.1) |
 
 The types that bind at realize, and what a binding of each carries:
@@ -760,20 +761,19 @@ The types a driver applies (D-CAP-9); core records a binding of any other type a
 | `secret` |
 | `network` |
 
-A binding is the solver's pairing of one need or use with its provide, plus what the type owner's `bind`
-returned for it (`#Binding`); the first table above says what a binding of each type carries. Core derives the bindings of a
+The first table above says what a **binding** (`#Binding`) of each type carries. Core derives the bindings of a
 realization and passes them in its one input (§14.3), and records every
 binding in the deployment's state (D-DEP-5). A binding ends when core moves its
-deployment to `absent`, and when a later realization binds the need or use to another provide or to none:
-core calls the type owner's `unbind` with the binding it recorded (D-CAP-4), for the move to `absent` before
+deployment to `absent`, and when in a later realization the need or use has another provide, gains or loses
+its provide, or goes without: core calls the type owner's `unbind` with the binding it recorded (D-CAP-4), for the move to `absent` before
 it calls the driver's `transition`, and for a replaced binding once that realization's `admit` has passed, before its `realize`.
 
 | ID | Requirement | Owner |
 |---|---|---|
-| D-CAP-1 | A capability's strength is the key it is written under: a `need:` must be bound, and when it is not the deployment stops at the time §8.3 gives its type; a `use:` is bound when a provide exists and takes its `default:`, or goes without, otherwise. No entry carries a strength of its own, and a `need:` entry carries no `default:`. | core |
+| D-CAP-1 | A capability's strength is the key it is written under: a `need:` must be bound, and when it is not the deployment stops at the time its type binds (the heading *When a binding is made*); a `use:` that nothing sets is bound to its `default:` where it has one, and otherwise goes without. No entry carries a strength of its own, and a `need:` entry carries no `default:`. | core |
 | D-CAP-2 | Each capability type is one row of the capability table and has exactly one owner (§3.1): the plugin of its word (D-LAW-10), which defines it and binds it through its `type` role; a host capability is provided by the deployment's driver's `grant`, and an `endpoint` also by publishing; the role words are core's (D-CORE-2) and provided by its registry. | core |
 | D-CAP-3 | One solver binds every need and use, by the visibility of §8.2 and at the time of §8.3. Two visible provides of one capability are an error naming both. An unbound need is an error naming what was searched; an unbound use is recorded, with its node, in the deployment's state. | core |
-| D-CAP-4 | Bindings are state, returned by the type's `bind`, applied by the deployment's driver and ended by the type's `unbind` (§8.3); they never appear in an authored file. | core |
+| D-CAP-4 | Bindings are state, returned by the type's `bind`, applied by the deployment's driver and ended by the type's `unbind` (the heading *When a binding is made*); they never appear in an authored file. `bind` is given (`#BindInput`) the entry under `need:` or `use:` and, as `provide`, the node that provides the capability with its entry under `provide:`, both resolved (D-DEF-3); the entry is `{}` for a type whose providing node writes none. Without a providing node there is no `provide`: the binding is then that of a `use:` with its `default:`, which stands in its entry, or of a secret (D-SEC-1). A use that goes without (D-CAP-1) has no binding, and `bind` is not called for it. | core |
 | D-CAP-5 | A plugin calls another plugin's api only when its candy lists that api under `need:` or `use:` (D-API-2). | core |
 | D-CAP-6 | The needs and uses of a deployment are the union of those of the deployment, its box and all their candies, and the host needs its inner nodes derive (D-NEST-7). Where one of them needs what another uses, the deployment needs it. | core |
 | D-CAP-7 | A capability says what a node is given, never where it runs: no capability type names a kind of deployment or a nesting of one. A deployment inside another is expressed by tree position alone (D-NEST-1), and the host capabilities it requires of its parent are derived from it (D-NEST-7). | core |
@@ -1119,7 +1119,7 @@ Stages 1–5 execute no command and expand no variable; the only plugin code the
 ### 12.3 Resolution
 
 1. In reference order, each kind's `resolve`, given the node with its defaults already applied (§12.1), returns the node's resolved value and digest.
-2. The solver binds every `need:` (§8).
+2. The solver finds what each need and use is bound to (D-CAP-3).
 3. The resolved project is a table: identity → (kind, resolved value, digest).
 
 ### 12.4 Rules the schema cannot express
@@ -1231,7 +1231,7 @@ deployment needs is therefore a property of its driver row, never of its documen
 ```
 build(start artifact, IR, form)            → artifact         (kind:candy, `plugin-candy`)
 grant(node, needs and uses)                → granted items    (the deployment's driver)
-bind(need or use, its provide)             → binding          (the capability type's owner)
+bind(need or use, its provide if any)      → binding          (the capability type's owner)
 admit(node, artifact | IR, parent, bindings) → revision       (the deployment's driver)
 realize(node, artifact | IR, parent, bindings) → running venue (the deployment's driver)
 activate(node, revision)                   → active revision  (the deployment's driver)
@@ -1250,7 +1250,7 @@ restore(deployment, artifact)              → running venue    (the deployment'
 - **grant**, **bind**, **admit**, **realize** and **activate** are one realization, in that order, for a
   deployment's first realization and for every later one (`charly update`) alike. `grant` grants the
   host capabilities its needs and uses ask for (§9.1), and an ungrantable need stops it before any effect
-  (D-HW-3). `bind` returns the binding of each pairing the solver made (§8.3) and
+  (D-HW-3). `bind` returns the binding of each need and use that has one (D-CAP-4) and
   has no effect on the deployment; core records each binding in the deployment's state (D-CAP-4). `admit` validates what the realization would run — the node, its artifact or IR, its parent
   venue, its bindings and the selected driver, the one input `admit` and `realize` both receive — without any effect, and
   returns its **revision**, the digest of that input (D-LAW-7), with diagnostics: an error diagnostic
