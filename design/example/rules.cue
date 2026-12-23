@@ -17,6 +17,21 @@ import (
 
 _ns: {for k, _ in *doc.import | {} {(k): true}}
 
+// The entries of `plugin:` under a first-party word, and the repository each names (D-VAL-38).
+_firstPartyEntry: {for w, _ in {_builtInWord, _driver} for k, ref in *doc.plugin | {} if k == strings.Replace(w, "_", "-", -1) {(k): strings.Split(_pinOf[ref], "@")[0]}}
+
+// What only the local document writes (D-DOC-2), where a repository's document writes it: the host fields, and of every
+// kind body, top-level, inner or beside, a pinned `port`, a mount's `host` and a volume's. A `default:` is no such body.
+_hostBound: [
+	if doc.repo != _|_ for w, d in _directive if d.host if doc[w] != _|_ {w},
+	if doc.repo != _|_ for b in _hostBody for f, m in b.value if f == "publish" || f == "mount" for n, e in m if (e & {...}) != _|_ for g, v in e if (f == "publish" && g == "port" && (v & int) != _|_) || (f == "mount" && g == "host") {"\(b.at).\(f).\(n).\(g)"},
+	if doc.repo != _|_ for b in _hostBody if b.kind == "volume" for f, _ in b.value if f == "host" {"\(b.at).host"},
+]
+_hostBody: [
+	for n, v in _node for k, b in v if _deploymentKind[k] != _|_ {{at: "\(n).\(k)", kind: k, value: b}},
+	for x in _inner if x.key != _|_ for k, b in x.value if k == x.key {{at: x.at, kind: k, value: b}},
+]
+
 // The kind a reference sees: "box" for a candy with `from:`.
 _refKind: {for n, v in _node {(n): [if _kindOf[n] == "candy" for f, _ in v if f == "from" {"box"}, _kindOf[n]][0]}}
 
@@ -76,8 +91,17 @@ _refs: [
 	for n, v in _node for k, b in v if k == "os" for f, m in b if f == "init" for role, r in m {
 		{node: n, field: "os.init.\(role)", ref: r, want: ["init"]}
 	},
-	for c in _candies for f, nd in c.value if f == "need" || f == "use" for t, m in nd if t == "harness" for a, _ in m {
+	for c in _holders for f, nd in c.value if f == "need" || f == "use" for t, m in nd if t == "harness" for a, _ in m {
 		{node: c.at, field: "\(f).harness", ref: a, want: ["harness"]}
+	},
+	for x in _stepAt for f, r in x.value if f == "harness" {
+		{node: x.at, field: "\(x.field).harness", ref: r, want: ["harness"]}
+	},
+	for x in _stepAt for f, l in x.value if f == "skill" for r in l {
+		{node: x.at, field: "\(x.field).skill", ref: r, want: ["skill"]}
+	},
+	for n, v in _node for k, b in v if k == "skill" for f, r in b if f == "owner" {
+		{node: n, field: "skill.owner", ref: r, want: ["candy"]}
 	},
 	for n, v in _node for k, b in v if k == "builder" for arm, p in b if arm == "bootstrap" for _f, r in p if _f == "box" {
 		{node: n, field: "builder.bootstrap.box", ref: r, want: ["box"]}
@@ -148,7 +172,7 @@ _pluginOf: {for w, _ in _writtenWord {
 // fetches: what the repository document of each plugin, at a release, declares in its own
 // `plugin:`, as `<repo>@<release>`. A declared plugin brings its own document's plugins, recursively.
 _pluginDocument: {
-	"opencharly/plugin-vm@v2026.276.1100": ["opencharly/plugin-candy@v2026.276.1100", "opencharly/plugin-local@v2026.276.1100", "opencharly/plugin-display@v2026.276.1100", "opencharly/plugin-user@v2026.276.1100", "opencharly/plugin-group@v2026.276.1100", "opencharly/plugin-service@v2026.276.1100", "opencharly/plugin-mount@v2026.276.1100", "opencharly/plugin-volume@v2026.276.1100", "opencharly/plugin-port@v2026.276.1100", "opencharly/plugin-endpoint@v2026.276.1100", "opencharly/plugin-cpu@v2026.276.1100", "opencharly/plugin-memory@v2026.276.1100", "opencharly/plugin-gpu@v2026.276.1100", "opencharly/plugin-privilege@v2026.276.1100", "opencharly/plugin-kernel-param@v2026.276.1100", "opencharly/plugin-interface@v2026.276.1100", "opencharly/plugin-dns@v2026.276.1100", "opencharly/plugin-env@v2026.276.1100", "opencharly/plugin-secret@v2026.276.1100", "opencharly/plugin-parameter@v2026.276.1100"]
+	"opencharly/plugin-vm@v2026.276.1100": ["opencharly/plugin-candy@v2026.276.1100", "opencharly/plugin-local@v2026.276.1100", "opencharly/plugin-display@v2026.276.1100", "opencharly/plugin-user@v2026.276.1100", "opencharly/plugin-group@v2026.276.1100", "opencharly/plugin-service@v2026.276.1100", "opencharly/plugin-mount@v2026.276.1100", "opencharly/plugin-volume@v2026.276.1100", "opencharly/plugin-port@v2026.276.1100", "opencharly/plugin-endpoint@v2026.276.1100", "opencharly/plugin-cpu@v2026.276.1100", "opencharly/plugin-memory@v2026.276.1100", "opencharly/plugin-gpu@v2026.276.1100", "opencharly/plugin-privilege@v2026.276.1100", "opencharly/plugin-kernel-param@v2026.276.1100", "opencharly/plugin-interface@v2026.276.1100", "opencharly/plugin-dns@v2026.276.1100", "opencharly/plugin-env@v2026.276.1100", "opencharly/plugin-secret@v2026.276.1100"]
 	"opencharly/plugin-pod@v2026.276.1100": ["opencharly/plugin-candy@v2026.276.1100", "opencharly/plugin-mount@v2026.276.1100", "opencharly/plugin-volume@v2026.276.1100", "opencharly/plugin-port@v2026.276.1100", "opencharly/plugin-endpoint@v2026.276.1100", "opencharly/plugin-gpu@v2026.276.1100", "opencharly/plugin-privilege@v2026.276.1100"]
 	"opencharly/plugin-kubernetes@v2026.276.1100": ["opencharly/plugin-pod@v2026.276.1100", "opencharly/plugin-kube@v2026.276.1100"]
 	"opencharly/plugin-pipeline@v2026.276.1100": ["opencharly/plugin-agent@v2026.276.1100", "opencharly/plugin-harness@v2026.276.1100", "opencharly/plugin-mcp@v2026.276.1100", "opencharly/plugin-check@v2026.276.1100"]
@@ -192,7 +216,7 @@ _written: [
 	for x in _inner if x.key != _|_ {{word: x.key, at: x.at}},
 	for c in _candies {{word: "candy", at: c.at}},
 	for n, l in _stepList for i, e in l for k, _ in e.value if _verbSet[k] != _|_ {{word: k, at: "\(n).step.\(i)"}},
-	for h in _holders for f, m in h.value if f == "need" || f == "use" || f == "provide" for t, _ in m if !list.Contains(_roleWord, t) {{word: t, at: "\(h.at).\(f).\(t)"}},
+	for h in _holders for f, m in h.value if f == "need" || f == "use" || f == "provide" for t, _ in m if !list.Contains(_roleWord, t) && t != "parameter" {{word: t, at: "\(h.at).\(f).\(t)"}},
 	// the driver words a local document selects (D-DRV-1); this schema holds the first-party words only, so a
 	// namespaced driver word of a non-first-party plugin (D-PLUG-7) enters only the schema core composes (§10.3)
 	for s, d in *doc.driver | {} {{word: d, at: "driver.\(s)"}},
@@ -242,12 +266,58 @@ _ociRepo: {for n, v in _node for k, b in v if k == "source" for f, r in b if f =
 	(n): strings.Join(list.Concat([list.Slice(seg, 0, len(seg)-1), [strings.Split(seg[len(seg)-1], ":")[0]]]), "/")
 }}
 
-// Every `run:` step, by the node and the place it is written at (D-VAL-33).
+// Every step, by the node and the place it is written at (D-VAL-2, D-VAL-33, D-VAL-37).
 _stepAt: [
 	for c in _candies for f, l in c.value if f == "step" for i, s in l {{at: c.at, field: "step.\(i)", value: s}},
 	for n, l in _stepList for i, e in l if e.deployment {{at: n, field: "step.\(i)", value: e.value}},
 	for n, v in _node for k, b in v if k == "pipeline" for f, st in b if f == "stage" for sn, x in st for g, l in x if g == "step" for i, s in l {{at: n, field: "stage.\(sn).step.\(i)", value: s}},
 ]
+
+// Every step of the document that may carry a `retry`, and every stage in the same shape (D-VAL-37).
+_stageAt: [for n, v in _node for k, b in v if k == "pipeline" for f, st in b if f == "stage" for sn, x in st {{
+	at: n, field: "stage.\(sn)", value: x, name: sn
+	sibling: [for s, _ in st if s != sn {s}]
+	parameter: [for g, nd in b if g == "need" || g == "use" for t, p in nd if t == "parameter" for w, _ in p {w}]
+}}]
+// each name a stage writes, with what it may name
+_stageName: [
+	for s in _stageAt for f, l in s.value if f == "after" for w in l {{at: s.at, field: "\(s.field).after", name: w, what: "other stage", has: s.sibling}},
+	for s in _stageAt for f, w in s.value if f == "lane" {{at: s.at, field: "\(s.field).lane", name: w.over, what: "parameter", has: s.parameter}},
+	for s in _stageAt for f, m in s.value if f == "when" for w, _ in m {{at: s.at, field: "\(s.field).when", name: w, what: "parameter", has: s.parameter}},
+]
+
+// The stages of a pipeline that stand on a cycle, or behind one: what is left when, once per stage, every
+// stage that waits only for settled ones is settled.
+_stageWait: {for n, v in _node for k, b in v if k == "pipeline" {(n): {for sn, x in b.stage {(sn): [for f, l in x if f == "after" for w in l if b.stage[w] != _|_ {w}]}}}}
+_stageSettled: {for n, after in _stageWait {(n): {
+	"0": {}
+	for i in list.Range(0, len(after), 1) {"\(i+1)": {for sn, l in after if len([for w in l if _stageSettled[n]["\(i)"][w] == _|_ {w}]) == 0 {(sn): true}}}
+}}}
+_stageCycle: {for n, after in _stageWait {(n): [for sn, _ in after if _stageSettled[n]["\(len(after))"][sn] == _|_ {sn}]}}
+
+// The words each plugin candy provides, a word of two roles once (D-VAL-34).
+_plugin: [for c in _candies if c.value.module != _|_ {{at: c.at, word: {for f, p in c.value if f == "provide" for role, ws in p if list.Contains(_roleWord, role) && role != "api" for w, _ in ws {(w): true}}}}]
+
+// The source at the end of each node's `from:` chain, through boxes and instances (D-FORM-1).
+_origin: {for n, v in _node {(n): [
+	if _kindOf[n] == "source" {n},
+	for f, r in v if f == "from" if _node[r] != _|_ {_origin[r]},
+	for k, b in v if k == "pod" || k == "vm" for f, r in b if f == "from" if _node[r] != _|_ {_origin[r]},
+	"",
+][0]}}
+_vmDriver: _driver[[for s, d in *doc.driver | {} if s == "vm" {d}, _subsystemDefault.vm][0]]
+
+// What the venue of each top-level deployment serves: its driver row's accesses, or those of the venue it connects through.
+_venueAccess: {for n, v in _node for k, b in v if _deploymentKind[k] != _|_ {(n): [
+	for f, x in b if f == "connect" for w, _ in x {_connectAccess[w]},
+	for s, d in *doc.driver | {} if s == k {*_driver[d].access | []},
+	if _subsystemDefault[k] != _|_ {*_driver[_subsystemDefault[k]].access | []},
+	[],
+][0]}}
+// The accesses each check of those deployments needs (D-VAL-12).
+_needAccess: [for n, _ in _venueAccess for i, e in _stepList[n] if e.value.check != _|_ if e.value.on == _|_ for w, x in e.value if _verbSet[w] != _|_
+	let named = [for a, fs in *_verbAccess[w] | {} if len(fs) == 0 || len([if (x & {...}) != _|_ for f, _ in x if list.Contains(fs, f) {f}]) > 0 {a}]
+	for a in [if len(named) > 0 {named}, ["exec"]][0] {{at: n, step: i, verb: w, access: a}}]
 
 violation: [
 	// D-VAL-8: a candy has substance
@@ -319,8 +389,51 @@ violation: [
 	for a, fa in fam for pa, p in fa if pa == "bundle" for b, fb in fam if a < b for pb, q in fb if pb == "bundle" && q == p {
 		{rule: "D-VAL-28", node: n, message: "families \(a) and \(b) both install as bundle \(p)"}
 	},
+	for n, v in _node for k, m in v if k == "marketplace" for f, set in m if f == "settings" for g, l in set if g == "enabled_family" for x in l if m.family[x] == _|_ {
+		{rule: "D-VAL-28", node: n, message: "settings.enabled_family names \(x), which is no family of the marketplace"}
+	},
 	// D-VAL-25: a written word's plugin is reached at one release, or declared by the project
 	for w, u in _ambiguous {
 		{rule: "D-VAL-25", node: u.at, message: "writes the word \(w), whose plugin \(u.owner) the plugin closure reaches at \(strings.Join(u.release, " and ")); declare it in plugin:"}
+	},
+	// D-VAL-6: a vm whose driver runs a disk starts from a source that has one, or whose os declares its boot content
+	for n, v in _node if list.Contains(_vmDriver.form, "disk") for k, b in v if k == "vm" let s = _origin[n] if s != "" for _, x in _node[s] if x.disk == _|_ && x.iso == _|_ for f, o in x if f == "os" if _node[o] != _|_ if _node[o].os.boot == _|_ {
+		{rule: "D-VAL-6", node: n, message: "runs a disk, and os \(o) of source \(s) declares no boot"}
+	},
+	// D-VAL-12: a check runs in a venue that serves what its verb needs
+	for x in _needAccess if !list.Contains(_venueAccess[x.at], x.access) {
+		{rule: "D-VAL-12", node: x.at, message: "step.\(x.step): \(x.verb) needs \(x.access), which the venue does not serve"}
+	},
+	// D-VAL-34: a plugin serves one word
+	for p in _plugin let ws = [for w, _ in p.word {w}] if len(ws) != 1 {
+		{rule: "D-VAL-34", node: p.at, message: "provides \(len(ws)) words (\(strings.Join(ws, ", "))); a plugin serves exactly one"}
+	},
+	// D-VAL-35: a package list names a package once
+	for c in _candies for f, l in c.value if f == "package"
+	let ps = [for e in l {[if (e & string) != _|_ {e}, e.name][0]}]
+	for i, a in ps for j, b in ps if i < j && a == b {
+		{rule: "D-VAL-35", node: c.at, message: "package: names \(a) twice"}
+	},
+	// D-VAL-36: a node inside a node and one beside it share no name
+	for i, a in _placed for j, b in _placed if i < j && a.at == b.at {
+		{rule: "D-VAL-36", node: a.at, message: "two nodes have this identity, one inside its node and one beside it"}
+	},
+	// D-VAL-37: the names a stage writes exist, its order has no cycle, and a retry has a bound
+	for x in _stageName if !list.Contains(x.has, x.name) {
+		{rule: "D-VAL-37", node: x.at, message: "\(x.field): \(x.name) is no \(x.what) of this pipeline"}
+	},
+	for n, l in _stageCycle if len(l) > 0 {
+		{rule: "D-VAL-37", node: n, message: "after: the stages \(strings.Join(l, ", ")) wait for each other"}
+	},
+	for x in list.Concat([_stageAt, _stepAt]) for f, y in x.value if f == "retry" if len([for k, _ in y if k != "interval" {k}]) == 0 {
+		{rule: "D-VAL-37", node: x.at, message: "\(x.field).retry: declares no until, attempt or stall"}
+	},
+	// D-VAL-38: a first-party word is served by its first-party repository
+	for k, repo in _firstPartyEntry if repo != "opencharly/plugin-\(k)" {
+		{rule: "D-VAL-38", node: "plugin.\(k)", message: "plugin.\(k): \(k) is a first-party word, served by opencharly/plugin-\(k), not by \(repo)"}
+	},
+	// D-VAL-39: what only the local document writes
+	for f in _hostBound {
+		{rule: "D-VAL-39", node: f, message: "\(f): only the local document writes it, or a default:"}
 	},
 ]

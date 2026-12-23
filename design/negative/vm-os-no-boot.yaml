@@ -1,0 +1,10 @@
+# rule: D-VAL-6
+# expect: boot
+base:
+    source: {description: An image., oci: docker.io/library/alpine:3, os: alpine}
+alpine:
+    os: {description: An os without boot content., family: alpine, package_manager: pacman, init: {container: tini, system: tini}}
+tini:
+    init: {description: An init., format: supervisord}
+demo:
+    vm: {description: A VM on the default driver., from: base}

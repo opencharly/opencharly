@@ -1,0 +1,5 @@
+# rule: D-SCH-7
+# expect: landing
+# def: #Doc
+description: A page of the site.
+landing: /etc/hosts

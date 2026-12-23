@@ -1,0 +1,6 @@
+# rule: D-SCH-7
+# expect: ARCH
+demo:
+    description: A candy that declares a variable charly supplies.
+    package: [jq]
+    var: {ARCH: x86_64}

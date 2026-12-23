@@ -1,0 +1,6 @@
+# rule: D-SCH-10
+# expect: mutate: field not allowed
+# def: #CommandRow
+argument: {}
+mutate: true
+deadline: 30m

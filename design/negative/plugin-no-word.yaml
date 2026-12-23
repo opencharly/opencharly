@@ -1,0 +1,7 @@
+# rule: D-VAL-34
+# expect: exactly one
+demo:
+    description: A plugin that serves an api and no word.
+    module: github.com/opencharly/plugin-demo
+    provide:
+        api: {image_sign: {}}

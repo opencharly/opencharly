@@ -1,0 +1,13 @@
+# rule: D-VAL-2
+# expect: review does not resolve
+demo:
+    pod:
+        description: A pod whose harness is misspelled.
+        from: base
+        need: {harness: {review: {}}}
+base:
+    source: {description: An image., oci: docker.io/library/alpine:3, os: alpine}
+alpine:
+    os: {description: Alpine., family: alpine, package_manager: pacman, init: {container: tini, system: tini}}
+tini:
+    init: {description: An init., format: supervisord}

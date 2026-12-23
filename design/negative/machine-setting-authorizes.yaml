@@ -1,0 +1,5 @@
+# rule: D-DOC-5
+# expect: deployment."example/lab".web.disposable
+deployment:
+  example/lab:
+    web: {disposable: true}

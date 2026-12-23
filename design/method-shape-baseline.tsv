@@ -22,3 +22,6 @@
 method:forward	spec#831
 #ForwardInput	spec#831
 #ForwardOutput	spec#831
+method:evict	spec#916
+#EvictInput	spec#916
+#EvictOutput	spec#916

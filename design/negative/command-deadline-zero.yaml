@@ -1,0 +1,5 @@
+# rule: D-SCH-10
+# expect: deadline: invalid value "0m"
+# def: #CommandRow
+argument: {}
+deadline: 0m

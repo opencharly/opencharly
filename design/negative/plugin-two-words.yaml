@@ -1,0 +1,7 @@
+# rule: D-VAL-34
+# expect: exactly one
+demo:
+    description: A plugin that serves two kinds.
+    module: github.com/opencharly/plugin-demo
+    provide:
+        kind: {skill: {}, hook: {}}

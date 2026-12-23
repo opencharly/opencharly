@@ -1,0 +1,10 @@
+# rule: D-HW-8
+# expect: amount
+# def: #LeaseState
+claimant: web
+resource: {resource: host-ram}
+amount: 40GB
+mode: shared
+process: {id: 4242, started: "12345", boot: "boot-1"}
+progress: held
+holder: []

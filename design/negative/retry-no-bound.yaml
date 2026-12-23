@@ -1,0 +1,7 @@
+# rule: D-VAL-37
+# expect: no until
+demo:
+    pipeline:
+        description: A pipeline.
+        stage:
+            build: {step: [{check: it answers, command: "true", retry: {interval: 1s}}]}

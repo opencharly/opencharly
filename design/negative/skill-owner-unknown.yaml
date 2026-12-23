@@ -1,0 +1,8 @@
+# rule: D-VAL-2
+# expect: skill.owner
+deploy-skill:
+    skill:
+        description: A skill whose owner is misspelled.
+        location: deploy/SKILL.md
+        family: core
+        owner: charli

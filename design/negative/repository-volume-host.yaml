@@ -1,0 +1,7 @@
+# rule: D-VAL-39
+# expect: models.volume.host
+repo: example/lab
+models:
+    volume:
+        description: A repository that names a directory of the machine.
+        host: /srv/models

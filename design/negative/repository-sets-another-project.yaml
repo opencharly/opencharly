@@ -1,0 +1,6 @@
+# rule: D-VAL-39
+# expect: deployment
+repo: example/lab
+deployment:
+  example/tool:
+    models: {host: /srv/models}

@@ -1,0 +1,10 @@
+# rule: D-VERB-7
+# expect: conflicting values "deployment" and "ready"
+web:
+  description: A server whose port the host checks.
+  package: [python3]
+  step:
+    - check: the host reaches the published page
+      phase: ready
+      on: {host: {}}
+      command: curl -fsS http://127.0.0.1:8080/

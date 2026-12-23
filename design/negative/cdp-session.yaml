@@ -1,0 +1,8 @@
+# rule: D-VERB-4
+# expect: session
+demo:
+    description: A check that starts a recording, which is an entry of instrument.
+    package: [chromium]
+    step:
+        - check: a session starts
+          cdp: {session: {action: start}}

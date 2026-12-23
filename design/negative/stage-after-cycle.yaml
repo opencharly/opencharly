@@ -1,0 +1,8 @@
+# rule: D-VAL-37
+# expect: wait for each other
+demo:
+    pipeline:
+        description: A pipeline.
+        stage:
+            build: {after: [push], step: [{check: it holds, command: "true"}]}
+            push: {after: [build], step: [{check: it holds, command: "true"}]}

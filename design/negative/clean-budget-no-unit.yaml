@@ -1,0 +1,4 @@
+# rule: D-STORE-7
+# expect: budget
+# def: #CleanSection
+budget: 200

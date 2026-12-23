@@ -1,0 +1,6 @@
+# rule: D-SCH-7
+# expect: LANE_ITEM
+demo:
+    description: A candy that declares the variable that holds the item of a lane.
+    package: [jq]
+    var: {LANE_ITEM: web}

@@ -114,7 +114,7 @@ table, nor in any schema, code or CLI word, in the singular or the plural. A reg
 |---|---|---|
 | **document** | one `charly.yml` file | — |
 | **project** | a root `charly.yml` with `repo:` and the documents its `discover:` reaches (D-LOAD-7) | workspace |
-| **directive** | a reserved top-level key of the root document: `repo`, `plugin`, `import`, `discover` | — |
+| **directive** | a reserved top-level key of the root document, a word of the table `_directive`, whose row says whether only the local document has it (`host`, D-DOC-2) | — |
 | **node** | a named entry in a document, or a named mapping inside a body | entity |
 | **identity** | a node's dotted path: `<name>[.<inner>…]` in its project; prefixed with `<namespace>.` for each import it is reached through | — |
 | **kind** | a registered word that, as a key of a node, selects the node's schema and owning plugin | class |
@@ -149,7 +149,7 @@ table, nor in any schema, code or CLI word, in the singular or the plural. A reg
 | **intent** | a step's kind of work: `run`, `check`, `harness_run`, `harness_check` | — |
 | **pipeline** | a `pipeline` node: the one workflow kind, a named set of stages run in the host venue (§15.1) | task |
 | **stage** | one entry of a pipeline: steps, another pipeline, deployments to check, candies to check, or a question to the project's keeper | — |
-| **phase** | what a check observes: `artifact` (the built artifact, in an instance that runs nothing), `ready` (a realized deployment, as the readiness condition its realization waits on, D-LAW-5) or `deployment` (a realized deployment once it is ready) (§16.5) | — |
+| **phase** | what a check observes: `artifact` (the built artifact), `ready` (a realized deployment, as the readiness condition its realization waits on, D-LAW-5) or `deployment` (a realized deployment once it is ready) (§16.5) | — |
 | **verb** | the operation a step performs or observes: a **fact verb** (`command`, `file`, …) or a **protocol verb** (`http`, `display`, …) (§23) | probe |
 | **operation** | one of a multi-operation verb's choices (`kube: {node: …}`) | — |
 | **modifier** | a step field shared by every verb (`id`, `timeout`, `retry`, …) | — |
@@ -178,15 +178,15 @@ table, nor in any schema, code or CLI word, in the singular or the plural. A reg
 | **on-demand plugin** | a plugin the release binary does not carry, which a document declares (D-PLUG-11) | — |
 | **repository reference** | a repository at a tag or a rev, in one written form (D-REF-3): an `import:` or `plugin:` entry | — |
 | **rev** | a commit of a repository, by its forty hexadecimal digits: what a tag resolves to and what runs (D-REF-11) | — |
-| **plugin closure** | the plugins a project and its imports declare and, recursively, the plugins each one's own repository document declares at its rev (D-PLUG-4) | — |
+| **plugin closure** | the plugins a project, its imports and theirs declare and, recursively, the plugins each one's own repository document declares at its rev (D-PLUG-4) | — |
 | **moniker** | the name a harness knows a skill or an agent definition by: the `name` field of the frontmatter of the file at its `location` | — |
 | **bundle** | a marketplace family as a harness installs it: the first segment of `/<bundle>:<moniker>`, by which a harness reaches a skill | — |
 | **location** | a skill's, an agent definition's or a hook's file: its repository-relative path | — |
 | **caption** | the words a harness shows for a marketplace or one of its families | — |
 | **imprint** | the name a marketplace's corpus is distributed under to the harnesses' installers | — |
-| **namespace** | a named scope: the name an `import:` binds a repository reference to, a deployment's scope. It is the FIRST SEGMENT of every namespaced reference (D-REF-1) | `import alias`, `import namespace` (the bare word also names a command and an ssh configuration entry, and neither of those is a scope) |
-| **parameter** | the capability type of a value a node takes from whoever references it (§8); a candy's parameter is a bounded choice (`one_of`), never a substitution | — |
-| **transition** | moving a deployment to a target state — `running`, `stopped` or `absent` — the one lifecycle method beside `realize` (§4.2) | — |
+| **namespace** | a named scope: the name an `import:` binds a repository reference or a `{path}` to, a deployment's scope. It is the FIRST SEGMENT of every namespaced reference (D-REF-1) | `import alias`, `import namespace` (the bare word also names a command and an ssh configuration entry, and neither of those is a scope) |
+| **parameter** | a value a pipeline takes from the invocation that runs it | — |
+| **transition** | moving a deployment to a target state — `running`, `stopped` or `absent` — a lifecycle method (§4.2) | — |
 | **audit record** | an append-only record of a mutation or an authority decision and its outcome (D-AUDIT) | — (a log is a legitimate method word, so it is not banned; the record's own synonyms are not yet in use) |
 | **release** | a repository's CalVer tag `vYYYY.DDD.HHMM` | — |
 | **requirement** | a normative rule of this document, identified `D-<AREA>-<n>` | — |
@@ -196,8 +196,8 @@ table, nor in any schema, code or CLI word, in the singular or the plural. A reg
 
 | ID | Requirement | Owner |
 |---|---|---|
-| D-NAME-1 | Every authored key is singular: kind words, verb words, operation names, directives, field names, capability types, namespaces, protocol words. A list-valued field is still singular (`package:`, `step:`). Keys ending in `s` that are singular nouns, names or predicates: `os`, `alias`, `kubernetes`, `dbus`, `dns`, `bus`, `status`, `exit_status`, `process`, `progress`, `run_as`, `address`, `access`, `contains`, `matches`, `equals`, `creates`, `unless`, `harness`, `focus`, `ingress`, `artifact_min_bytes`, `artifact_min_dimensions`, `caps`, `fps`, `settings`, `userns`. | org |
-| D-NAME-2 | **Who chose a name decides its case.** A word charly or a plugin defines — a field, a kind, verb, intent, operation, capability-type, enum or driver word — is snake_case (`#Word`: `kernel_param`, `harness_check`, `on_failure`). A name the user chooses — a node, a namespace, an endpoint, a secret, a volume, a parameter — is kebab-case (`#Name`), and a top-level node's name never starts with `check-`, the prefix reserved for a check instance (D-CHK-2). Neither admits the other's separator, so a schema word never collides with a node name. Environment variable names keep their own case. | org |
+| D-NAME-1 | Every authored key is singular: kind words, verb words, operation names, directives, field names, capability types, namespaces, protocol words. A list-valued field is still singular (`package:`, `step:`). Keys ending in `s` that are singular nouns, names or predicates: `os`, `alias`, `kubernetes`, `dbus`, `dns`, `bus`, `status`, `exit_status`, `process`, `progress`, `run_as`, `address`, `access`, `contains`, `matches`, `equals`, `creates`, `unless`, `harness`, `focus`, `ingress`, `artifact_min_bytes`, `artifact_min_dimensions`, `caps`, `fps`, `mutates`, `settings`, `userns`. | org |
+| D-NAME-2 | **Who chose a name decides its case.** A word charly or a plugin defines — a field, a kind, verb, intent, operation, capability-type, enum or driver word — is snake_case (`#Word`: `kernel_param`, `harness_check`, `on_failure`). A name the user chooses — a node, the namespace of an `import:`, an endpoint, a secret, a volume, a parameter — is kebab-case (`#Name`), and a top-level node's name never starts with `check-`, the prefix reserved for a check instance (D-CHK-2). Neither admits the other's separator, so a schema word never collides with a node name. Environment variable names keep their own case. | org |
 | D-NAME-3 | A name says what the thing is in the user's terms. A tool name or an external system's own identifier appears only as a row value — a driver's `tool`, a word's `native` (`vhost_net: {native: "/dev/vhost-net"}`) — never as a word, except a driver word, which names the engine, hypervisor, cluster tool, agent runtime or secret backend it drives (`podman`, `kind`, `gpg`, D-DRV-1), or the kind that is its own driver (`local`, `volume`). | org |
 | D-NAME-4 | One term per concept everywhere: CLI, schema, labels, documentation (§2). A definition's name says its shape, by a closed set of suffixes: a value (`#Os`), a tag table (`#SourceAlt`), a fragment (`#StepFields`), a row schema (`#DriverRow`), a unique list (`#RefSet`), a verb input (`#FileCheck`), a protocol message (`#BuildInput`, `#BuildOutput`), and what core finds by a word and its role (D-SCH-10); a vocabulary table (`_phase`) and its derived words (`_phaseWord`); a derived definition internal to the schema (`_#Body`). | org |
 
@@ -230,7 +230,7 @@ A plugin reaches core through the host service (§4.6) and other plugins through
 | D-CORE-2 | Core contains no domain data and no plugin's word. Its own words are the directives, the intents, the phases, the modifiers and step-level matchers, and the role words. | core |
 | D-CORE-4 | A built-in plugin is a plugin like any other, in its own repository and with its own release. The copy the binary carries is that plugin at the one rev it was built from. It runs in the core process, for a reference to that rev and for a word or an api that nothing declares (D-PLUG-8), and never in place of another rev, which runs as D-PLUG-4 says. The binary carries, for each built-in plugin, its candy, CUE module and repository document, and the rev and the CalVer tag it was built from as a resolution already recorded (D-STORE-5), so an entry at that rev or that tag runs without asking any host. The package ships the same candy, CUE module and repository document with a plugin beside the binary (D-CANDY-6); its resolution is recorded the same way, and it runs only for such an entry. The recorded plugin resolution (`#PluginResolution`) contains its repository, full rev and CalVer tag. A plugin's `module:` and the words it provides are read from its candy, in the binary or in the package, never repeated in the resolution. | core |
 | D-CORE-5 | **What belongs to core.** A function is core's when no word names it and plugins of different words need it done once for all of them; everything else is a plugin's. So beyond its own words (D-CORE-2) core offers no kind, verb, command, capability type or driver. | core |
-| D-PLUG-1 | A plugin serves exactly one word, end to end — schema, migration, validation, behaviour, steps and documentation — and its repository is `plugin-<word>`, with each `_` of the word written `-`. A command's subcommands belong to its plugin, and a word that names more than one role (`mcp` is a verb and a command; `local` is a kind and its own driver) is one plugin. A word of a plugin outside the first-party set is bound under that plugin's namespace (D-PLUG-7), and the repository is `plugin-<namespace>`. | org |
+| D-PLUG-1 | A plugin serves exactly one word, end to end — schema, migration, validation, behaviour, steps and documentation — and its repository is `plugin-<word>`, with each `_` of the word written `-`. A command's subcommands belong to its plugin, and a word that names more than one role (`mcp` is a verb and a command; `local` is a kind and its own driver) is one plugin. A word of a plugin outside the first-party set is bound under that plugin's namespace (D-PLUG-7), and the repository is `plugin-<namespace>`. The first-party set is the plugins of the repositories `opencharly/plugin-<word>` on GitHub. | org |
 | D-PLUG-2 | A variation that is data is a node or a row of an existing word, never a new word and never a new plugin. A driver is not such a variation: it is a word of the driver table, served by the plugin of its word (D-LAW-10, D-DRV-1). | org |
 
 ### 3.1 Ownership
@@ -241,7 +241,7 @@ the plugin of that word (D-PLUG-1). No table lists the words and their plugins; 
 
 What D-CORE-5 gives core is: loading (§11), the directives, intents, phases, modifiers and step-level matchers,
 the role words, the node tree, linking and the defaults chain (D-DEF-3), the namespace table and
-name resolution (D-LOAD-6), the registry, the capability solver, leases, the store and its
+name resolution (D-REF-1), the registry, the capability solver, leases, the store and its
 read-only image-registry view (D-STORE-10), the venue accesses (§17.7), the protocol
 (§4.3–§4.6), the host service and deployment locks. Every command, `box`, `deploy`, `migrate`,
 `registry`, `version`, `help` and `mcp` included, is a word, served by its plugin over the host
@@ -306,7 +306,7 @@ Every method, the role that serves it, its input and output, and whether it stre
 | `subcommand` | a CLI word | `run` (a bidirectional terminal stream) |
 | `type` | a capability type | `bind`, `unbind` |
 | `api` | an api name | `call` (the api's messages are a tag table in the owning module, tagged by the api's own method keys) |
-| `host` | core, under the one key `host:core` | `exec`, `forward`, `get`, `put`, `project`, `report`, `commit`, `audit`, `closure`, `step`, `lease` (§4.6) |
+| `host` | core, under the one key `host:core` | `exec`, `forward`, `get`, `put`, `project`, `report`, `commit`, `audit`, `closure`, `step`, `lease`, `evict` (§4.6) |
 
 Registry keys are `<role>:<word>`. A schema is never a method: it is read from the CUE module. The table
 is the one interface: core calls a plugin, a plugin calls core and a plugin calls another plugin
@@ -320,11 +320,11 @@ calling the selected secret driver's `read`, or for a `use:` entry with `src` by
 |---|---|---|
 | D-ROLE-1 | The role table, the method table and the caller-request table (`_callerRequest` in `DESIGN.cue`) are the whole plugin contract. An optional method is one the plugin leaves out of `describe` for a key; core never calls it, and an authored use that needs it is a validation error. There are no capability flags. | core |
 | D-ROLE-2 | Every method has one input and one output definition in the method table, and every kind or driver method a plugin may start also has one request definition, its row of the caller-request table (`_callerRequest` in `DESIGN.cue`), the one a plugin sends to start it (D-ROLE-7); word payloads inside them are defined by the owning module. A request carries exactly one method key; there is no string operation selector and no multiplexed method. | core |
-| D-ROLE-3 | A verb is something an author writes in a step. A plugin reaches core and every other plugin only by sending core a request for one key and one method of the method table: a `#CallerRequest` holding the request definition of a kind or driver method of a node (D-ROLE-7), or a `#Request` holding the input of any other method. Core answers a `host` row, runs a plugin's request for a kind or driver method of a node in the call's project through its stage sequencer (D-ROLE-7) and relays every other request D-ROLE-7 permits to the key's owner. | core |
-| D-ROLE-4 | A registry key has exactly one owner within a resolution scope — the project's, an imported project's own (D-REF-6), one plugin's own (D-PLUG-8), or the local document's (D-PLUG-5); a duplicate is a load error naming both. | core |
+| D-ROLE-3 | A verb is something an author writes in a step. A plugin reaches core and every other plugin only by sending core a request for one key and one method of the method table: a `#CallerRequest` holding the request definition of a kind or driver method of a node (D-ROLE-7), or a `#Request` holding the input of any other method. Core answers a `host` row, runs a plugin's request for a kind or driver method of a node through its stage sequencer (D-ROLE-7) and relays every other request D-ROLE-7 permits to the key's owner. | core |
+| D-ROLE-4 | A registry key has exactly one owner within a resolution scope — the project's, an imported project's own (D-REF-6), one plugin's own (D-PLUG-8), or the local document's (D-PLUG-5); a duplicate is a load error naming both. What an artifact's labels carry (D-CANDY-4) is served in the scope its command is typed in, and a binding (D-CAP-4) in that of the deployment it is made for. | core |
 | D-ROLE-5 | A verb performs exactly one observation per `check` call, including the comparisons inside its own input (applied with the sdk matchers). Core applies the step's modifiers (D-VERB-3) and its step-level `stdout`, `stderr` and `exit_status` matchers, once, for every verb. | core |
-| D-ROLE-6 | A registry key is `<role>:<word>` whose role is a row of `_role`. | core |
-| D-ROLE-7 | Core permits a request a plugin sends by its key's role: a `host` row as §4.6 states; an `api` key when the caller's plugin candy lists the api under `need:` or `use:` (D-CAP-5); and, under the key of a node's kind (`kind:pod`), a kind or driver method of a node in the call's project that the caller-request table (`_callerRequest` in `DESIGN.cue`) names. A plugin starts such a method with a `#CallerRequest`: the `#Request` envelope (§4.5) whose one method key holds the method's request shape from that table — the node and only the caller's own arguments (`form` for `build`, `to` for `transition`, `follow` for `log`, `capture` for `capture`, the capture it returns to for `restore`) — distinct from the `#Request` core sends the owner, which holds the method's input. Core's stage sequencer builds that input — the node's body and references, the start artifact, the IR, the artifact, the parent venue, the selected driver and the bindings — keeps the stage order and the deployment lock (§14.3, D-DEP-4), and calls the owner: for a kind method the kind's owner, and for a `driver` method the owner of the driver D-DRV-1 routes it to, the word of the node's kind naming its subsystem (`_kindSubsystem` in `DESIGN.cue`), so a request never names a driver. Core validates a `#CallerRequest` on receipt (D-PROTO-6): a field the shape does not name — a field core derives, any other, or a nested one — is answered `invalid` naming it, before core checks the request's permission; the identity must be a node of the project the call header names, and the call header's key that node's kind, else `denied`. The owner receives only the complete input core derived and validated, from core's stage sequencer, and answers `invalid` to an incomplete one. A `#Request` for a method the caller-request table names, whatever its fields, a request whose call header names a `driver:` key, and a `#Request` for the `grant`, `bind`, `admit`, `activate`, `unbind`, `read` or `write` method (in a `#CallerRequest` such a key names no row of the caller-request table, and the request is answered `invalid` as for any field the shape does not name) — which core alone calls: `grant`, `bind`, `admit` and `activate` in the order of §14.3, `unbind` where §8.3 puts it, and `read` and `write` for a secret's `get` and `put` (§4.2) — are answered `denied`, as is every other request. | core |
+| D-ROLE-6 | A registry key is `<role>:<word>` whose role is a row of `_role` and whose word has its plugin's namespace where a document writes one (`verb:strata.status`, D-PLUG-7). The plugin itself names the word without it: in its `provide:`, in its `describe` reply and in the calls core sends it. | core |
+| D-ROLE-7 | Core permits a request a plugin sends by its key's role: a `host` row as §4.6 states; an `api` key when the caller's plugin candy lists the api under `need:` or `use:` (D-CAP-5); and, under the key of a node's kind (`kind:pod`), a kind or driver method of a node D-PROTO-20 admits that the caller-request table (`_callerRequest` in `DESIGN.cue`) names. A plugin starts such a method with a `#CallerRequest`: the `#Request` envelope (§4.5) whose one method key holds the method's request shape from that table — the node and only the caller's own arguments (`form` for `build`, `to` for `transition`, `follow` for `log`, `capture` for `capture`, the capture it returns to for `restore`) — distinct from the `#Request` core sends the owner, which holds the method's input. Core's stage sequencer builds that input — the node's body and references, the start artifact, the IR, the artifact, the parent venue, the selected driver and the bindings — keeps the stage order and the deployment lock (§14.3, D-DEP-4), and calls the owner: for a kind method the kind's owner, and for a `driver` method the owner of the driver D-DRV-1 routes it to, the word of the node's kind naming its subsystem, so a request never names a driver. Core validates a `#CallerRequest` on receipt (D-PROTO-6): a field the shape does not name — a field core derives, any other, or a nested one — is answered `invalid` naming it, before core checks the request's permission; D-PROTO-20 says which node the identity names, and the call header's key must be that node's kind, else `denied`. The owner receives only the complete input core derived and validated, from core's stage sequencer, and answers `invalid` to an incomplete one. Every other request is answered `denied`: a `#Request` for a method the caller-request table names, whatever its fields; one whose call header names a `driver:` key; and one for a method core alone calls: `grant`, `bind`, `admit` and `activate` in the order of §14.3, `unbind` where §8.3 puts it, and `read` and `write` for a secret's `get` and `put` (§4.2). | core |
 | D-ROLE-8 | A kind's `validate` receives a `#ValidateInput`: the node, with its body and the name of the node each of its references links to, and what the kind's rules over the whole load (the heading *Rules the schema cannot express*) need — the repository root of the document that defines the node, every other node of the load, an inner one too and whichever plugin serves its kind, and every stack of the load with the candies it composes. The input names a node by one name, its **name in the load**: its identity in its own project, prefixed with the namespace of each import on the way there from the root document, by the shortest way and the first by name of equally short ones. The node's own `identity`, the names its references link to, the keys of `node` and `stack`, and the candies of a stack are such names, so the node a reference links to is found in `node`. Another node comes with its identity in its own project, its kind, its body as `#NodeInput`'s `body` is (linked, with the defaults applied, D-DEF-3), the name in the load of the node each of its references links to, and the effective `image_registry` of its document where there is one (D-CANDY-10); it never comes with a directory, because a rule opens no file of another node (D-PROTO-13). So a rule compares names and never resolves a reference itself. It reads of another node's body only the fields it needs and ignores every other. It holds the value of each to the value's own definition in `spec`, a `from` to `#Ref`, and never to a definition of the other plugin (D-MOD-1, D-SCH-11); a value that does not fit is an error naming both nodes, never skipped. Validation runs before resolution (the heading *Stages*), so no node of the input comes with its resolved value (the heading *Resolution*), and the host row `project`, which returns one, is not a path to it there. Core derives the input from the load and passes it with every call. | core |
 
 ### 4.3 Process model and transport
@@ -362,8 +362,8 @@ answer is a `#Reply`: the method's output under its method key, or an `#Error`.
 | ID | Requirement | Owner |
 |---|---|---|
 | D-PROTO-6 | Both sides validate every message on receipt against its definition: the protocol part for the envelope, the owning module for word payloads. A message that does not validate is answered with `invalid`, naming the definition and field; it is never coerced. | core |
-| D-PROTO-7 | Errors are `#Error` values with one code of `_errorCode`, a message, and the identity and `file:line` they concern. The gRPC status carries the same code. Core reports errors as received and never repeats a call that failed; `unavailable` and `deadline` fail the operation. Re-running a `check` under its `retry` modifier is observation, not a repeated call (D-VERB-3). | core |
-| D-PROTO-8 | Every call carries a deadline: the step's `timeout` (declared default `60s`), or the deadline the command's argument definition declares. On deadline or cancellation (Ctrl-C, a failed sibling), core cancels the call; the plugin stops its work, releases what it holds, and answers `cancelled` or `deadline`. Cancelling is one sequence: core asks the work to stop, waits the call's `grace` (declared default `10s`, the stop timeout podman gives a container), and then ends whatever is left; the call returns by its deadline plus its grace, and nothing the work leaves behind holds it past that. | core |
+| D-PROTO-7 | Errors are `#Error` values with one code of `_errorCode`, a message, and the identity and `file:line` they concern. The gRPC status carries the same code. Core reports errors as received and never repeats a call that failed; `unavailable` and `deadline` fail the operation. Core runs a `check` again only when its author wrote `retry`, whatever its operation does (D-VERB-3). | core |
+| D-PROTO-8 | Every call carries a deadline: the step's `timeout` (declared default `60s`), or the deadline of the command's row (D-SCH-10), which no argument sets and which a deadline on the enclosing call may shorten and never extend. On deadline or cancellation (Ctrl-C, a failed sibling), core cancels the call; the plugin stops its work, releases what it holds, and answers `cancelled` or `deadline`. Cancelling is one sequence: core asks the work to stop, waits the call's `grace` (declared default `10s`, the stop timeout podman gives a container), and then ends whatever is left; the call returns by its deadline plus its grace, and nothing the work leaves behind holds it past that. | core |
 | D-PROTO-9 | Plugin methods are safe to call concurrently for different identities. Locking is core's alone (D-DEP-4). | core |
 | D-PROTO-10 | A long-running method is one whose row carries `stream: true` (the table below). It streams `#Stream` messages on the call: output chunks, terminal resizes, and the exit status. Progress goes through `report` as `#Event`s. A plugin's stdout and stderr are not part of the protocol: core writes them to the invocation log. | core |
 | D-PROTO-11 | Core calls the methods in the stage order of §11.1 and §14.3; a plugin never calls another plugin directly (D-ROLE-3). | core |
@@ -390,17 +390,18 @@ method amends this document.
 <!-- schema: _hostMethodWord -->
 | Method | Gives | Permitted when |
 |---|---|---|
-| `exec` | runs a command, following `via` into a nested venue: in the venue of the `check` it serves (D-VENUE-5) or, with an `identity`, in that deployment's; streams I/O and returns the exit status | without an `identity`: the call being served is a `check`. With one: the call being served is no `check`, and operates on that deployment or a node inside it |
+| `exec` | runs a command, following `via` into a nested venue: in the venue of the `check` it serves (D-VENUE-5) or, with an `identity`, in that deployment's; streams I/O and returns the exit status | without an `identity`: the call being served is a `check`, or an api call that one sent. With one: the call being served is neither, and operates on that deployment (D-PROTO-20) |
 | `forward` | gives the address of a port of that venue (D-VENUE-5); the venue is chosen as for `exec` | as for `exec` |
-| `get` | one entry by its key (`#StoreKey`), returned keyed by its store (`#StoreValue`): `content` by digest from the content-addressed store (D-STORE-3); `state`, a record of a deployment (D-DEP-5) in the shape the calling plugin's module defines; `secret`, a secret's value; `record`, a record of the calling plugin's own (D-PROTO-14); `config`, the caller's section of the local document (D-STORE-2); `grant`, a deployment's host needs and uses against its driver (D-HW-2, D-HW-3); `document`, where the documents of the call's project write their nodes and repository references (D-PROTO-17); `release`, a repository's newest release (D-PROTO-18); `local_document`, the local document (D-PROTO-19) | `content`: always. `local_document`: the call being served is the `run` of a command D-DOC-4 names. `document`: the call being served is the `run` of a subcommand in a project. `release`: the same, and a document of the project that is not refused names the repository, in a reference or in a field (D-REF-3). `state`: the caller's plugin owns that deployment's kind or the driver that realizes or realized it, under the lock core holds (D-DEP-4). `secret`: the secret is bound to the deployment the call operates on (D-CAP-4), the caller's plugin candy lists it (D-CAP-10), or the caller created it. `grant`: a deployment in the call's project, and a box, a candy or any other node is answered `denied`. `record` and `config`: always |
-| `put` | writes a value named by its store (`#PutInput`) and returns its digest, for `local_document` that of the content (D-PROTO-19): `content`, a content-addressed entry (immutable, no key); `state` at its key, a deployment's record; `secret` at its key, a secret the caller generates for a deployment it owns (an ssh key for its venue), through the selected secret driver (D-SEC-1); `record` at its name, a record of the caller's own; `local_document` at the key `{}`, the local document. `config`, `grant`, `document` and `release` are read only | `content`: always. `state` and `secret`: the caller's plugin owns that deployment's kind or the driver that realizes or realized it. `record`: always. `local_document`: as for `get` |
-| `project` | the resolved value of a node (§12.3) | the node is in the call's project |
+| `get` | one entry by its key (`#StoreKey`), returned keyed by its store (`#StoreValue`): `content` by digest from the content-addressed store (D-STORE-3); `state`, a record of a deployment (D-DEP-5) in the shape the calling plugin's module defines; `secret`, a secret's value; `record`, a record of the calling plugin's own (D-PROTO-14); `config`, the caller's section of the local document (D-STORE-2); `grant`, a deployment's host needs and uses against its driver (D-HW-2, D-HW-3); `document`, where the documents of the call's project write their nodes and repository references (D-PROTO-17); `release`, a repository's newest release (D-PROTO-18); `local_document`, the local document (D-PROTO-19); `audit`, the audit records in the order they were written (D-AUDIT-1) | `content`: always. `local_document`: the call is one of the store's commands (D-PROTO-12). `document`: the call being served is the `run` of a subcommand in a project. `release`: the same, and a document of the project that is not refused names the repository, in a reference or in a field (D-REF-3). `state`: the caller's plugin owns that deployment's kind or the driver that realizes or realized it, under the lock core holds (D-DEP-4). `secret`: the secret is bound to the deployment the call operates on (D-CAP-4), the caller's plugin candy lists it (D-CAP-10), the caller created it, the resolved venue the call works in names it (D-VENUE-5), or the call is one of the store's commands (D-PROTO-12). `audit`: as for `local_document`. `grant`: a deployment D-PROTO-20 admits, and a box, a candy or any other node is answered `denied`. `record` and `config`: always |
+| `put` | writes a value named by its store (`#PutInput`) and returns its digest, for `local_document` that of the content (D-PROTO-19): `content`, a content-addressed entry (immutable, no key); `state` at its key, a deployment's record; `secret` at its key, a secret the caller generates for a deployment it owns (an ssh key for its venue), through the selected secret driver (D-SEC-1); `record` at its name, a record of the caller's own; `local_document` at the key `{}`, the local document. `config`, `grant`, `document`, `release` and `audit` are read only | `content`: always. `state` and `secret`: the caller's plugin owns that deployment's kind or the driver that realizes or realized it; `secret` also from its commands (D-PROTO-12). `record`: always. `local_document`: as for `get` |
+| `project` | the resolved value of a node (§12.3) | D-PROTO-20 admits the node |
 | `report` | events, progress, diagnostics | always |
 | `commit` | commits a deployment's state atomically — the transaction a `put` cannot be | the caller's plugin owns that deployment's kind or the driver that realizes or realized it |
 | `audit` | appends one audit record (D-AUDIT) | always |
-| `step` | runs authored steps against a node (`#StepInput`): core resolves the node's venue output and each check's `#CheckInput` (D-VERB-9), calls the verb and kind owners in stage order, applies each step's modifiers and matchers once (D-ROLE-5), and returns one `#StepVerdict` per step | the call being served is the `run` of a subcommand, and the node is in the call's project (D-PROTO-15) |
+| `step` | runs authored steps against a node (`#StepInput`): core resolves the node's venue output and each check's `#CheckInput` (D-VERB-9), calls the verb and kind owners in stage order, applies each step's modifiers and matchers once (D-ROLE-5), and returns one `#StepVerdict` per step | the call being served is the `run` of a subcommand and operates on the node (D-PROTO-15, D-PROTO-20) |
 | `closure` | the plugin closure of the call's project (D-PLUG-4) as core resolved it, and every built-in plugin the project uses outside it, as a list with one entry per plugin (`#ClosureOutput`, D-PLUG-6): the plugin's word and repository, its rev and the tags its declarations write — or, under a repository override, the path (D-REF-9) — every path of declarations that brought it in, the registry keys it provides, whether the project uses it (D-PLUG-6), and how it runs, in the core process (D-CORE-4), as the binary shipped beside charly (D-CANDY-6), as that of a pulled image or as one built on the host (D-PLUG-4); the request is empty | the call serves the `charly box validate` command of a project; core derives the project from that call, never from what the plugin asserts (D-ROLE-7), and answers any other call `denied` (D-PROTO-12) |
 | `lease` | the lease records core holds (`#LeaseOutput`, D-HW-12); the request is one key of `#LeaseInput`: `recover` runs recovery (D-HW-13) and answers for every record on the host, and `end` is the named end of the one claimant it names (D-HW-14), the only key that holds a claimant, and answers for that claimant's records; the answer is the records that remain (each stranded one with its reason), the holders the call resumed, and every holder it reported without touching, left or held back, each with its reason, which stands even when the record that listed it was dropped | the call is the `charly preempt` dispatch (`charly preempt status` sends `recover`, `charly preempt resume <claimant>` sends `end`); a request from any other call is answered `denied` (D-ROLE-7) |
+| `evict` | removes entries of the content store that no state references, the least recently used first, until the store fits the `budget` it is given (D-STORE-7), and answers how many it removed and the size that is left | the call is one of its commands (D-PROTO-12) |
 
 Every store `get` and `put` reach is one row of the store table (`_store`, S11): the key that names
 an entry, the value it holds, whether its key is the digest of its value, and whether a plugin
@@ -418,17 +419,19 @@ writes it. `#StoreKey`, `#StoreValue` and `#PutInput` are derived from its rows.
 | `document` | none (`{}`) | one `#DocumentReport` per document of the call's project (D-PROTO-17) | no: read only |
 | `release` | a repository's name (D-REF-3) | its newest CalVer release (D-PROTO-18) | no: read only |
 | `local_document` | none (`{}`) | `#LocalDocument`: the local document (D-PROTO-19) | yes |
+| `audit` | none (`{}`) | every audit record (`#AuditEvent`) | no: read only, and appended by the `audit` method |
 
 | ID | Requirement | Owner |
 |---|---|---|
-| D-PROTO-12 | Every request a plugin sends carries the `call_id` of the core call it serves; core derives the caller's plugin from the socket the request arrives on and its permissions from that call, never from anything the plugin asserts. A request outside its permission is answered `denied`. | core |
+| D-PROTO-12 | Every request a plugin sends carries the `call_id` of the core call it serves; core derives the caller's plugin from the connection core gave that plugin and its permissions from that call, never from anything the plugin asserts. A method or a store that only some commands may ask for names them in its row (`command` of `#MethodRow` and `#StoreRow`); they are commands of first-party plugins, and core reads them there (D-CORE-2). A request outside its permission is answered `denied`. | core |
 | D-PROTO-13 | A plugin reaches secrets, state, the store, the local document (D-PROTO-19) and what core resolved of the project only through the host service, other plugins only through core (D-ROLE-3), and venues of deployments other plugins drive only through `exec`, `forward` and the resolved venue output core passes them (D-VENUE-5). A deployment's driver drives its own engine — the container engine, the hypervisor, the cluster API — directly, at the endpoint its `config` store entry names (`get`, §4.6). A plugin opens the project's files itself only below a directory its request gives it: the repository root of the node it validates (D-ROLE-8), where it only reads the files that node's rules check, and the directories of a command (D-PROTO-16). | core |
 | D-PROTO-14 | A `record` entry belongs to the plugin that writes it: its key is a name within that plugin, so no plugin reads or writes another's, and it lives in the state root (§20). | core |
-| D-PROTO-15 | A subcommand that runs authored steps — `check`, `pipeline` — has core run them through the `step` row: the request names a node in the call's project and the authored steps, and core builds every `#CheckInput`, calls the owners and applies the modifiers and matchers; a plugin never supplies a venue, a phase, an operating system, an endpoint or a `#CheckInput`, and never sends a `check` row to a verb (D-ROLE-3). A `step` request that carries a field `#StepInput` does not define — a venue, a phase, an operating system, an endpoint or a `#CheckInput` — does not validate, so D-PROTO-6 answers it `invalid`, naming the field; a well-formed request from any call that is not the `run` of a subcommand, or for a node outside the call's project, is refused by the permission rule of D-PROTO-12, which answers it `denied`, before any step runs; a cancellation stops the steps still to run and the result names the steps that did not. | core |
+| D-PROTO-15 | A subcommand that runs authored steps — `check`, `pipeline` — has core run them through the `step` row: the request names a node the call operates on (D-PROTO-20), the authored steps and the variables a stage gives them (D-FLOW-2), and core builds every `#CheckInput`, calls the owners and applies the modifiers and matchers; a plugin never supplies a venue, a phase, an operating system, an endpoint or a `#CheckInput`, and never sends a `check` row to a verb (D-ROLE-3). A field `#StepInput` does not define is answered `invalid`, naming it (D-PROTO-6), and a request from a call that is not the `run` of a subcommand, or for any other node, `denied` (D-PROTO-12), before any step runs; a cancellation stops the steps still to run and the result names the steps that did not. | core |
 | D-PROTO-16 | A command learns where it runs from its `run` request (`#RunInput`), whether it is built in or fetched: `directory` is the working directory, or the one `-C` names, and `repo_root` is the root of the call's project (the heading *Parse rules*), absent when the command runs outside a project. `-C <directory>` is an option of `charly` itself, for every command: the command runs as if it were typed in that directory, which is relative to the working directory. A relative path in the command's arguments is relative to `directory`. A command that edits authored files (D-CLI-2) edits those below `repo_root`; `box new project <directory>` creates a project's root document in the directory it names, and needs no project. A command that needs a project and is given none is an error naming `directory`. A plugin never uses the working directory of the process it runs in (D-PROTO-2, D-PROTO-3). | core |
 | D-PROTO-17 | A command that has to know where the project's documents write a node or a repository reference reads the `document` store and never searches for documents itself. The answer has one entry per document of the call's own project, none of an imported one: its path below `repo_root`; each node, an inner one too, by its identity (`web.db`) and its kind word, if it has one; and each repository reference to a tag or a rev, as its repository and that tag or rev, with the absolute path of a repository override beside it (D-REF-9). A document that is not refused has all its references in the answer, also one whose repository does not have that tag or rev. An `import:` of a `{path}` is not in it, and neither is a value that is not of D-REF-3's form. A node's place is where its key starts and a reference's is where its value starts, an opening quote included; lines and columns count from 1, columns in characters. The store answers whether or not the project loads. A document is refused when it is not YAML, when Parse refuses it, or when it writes a word whose schema core cannot have: the plugin that serves the word cannot be fetched or started, or an import that cannot be read leaves open which one serves it (D-PLUG-8). Its entry has the error, no `reference`, and every node Parse could name, which is none when it is not YAML. No other error of the load refuses a document: every other one is answered in full. | core |
 | D-PROTO-18 | A command that has to know a repository's newest release (D-REF-11) reads the `release` store and never asks a host itself. Core asks the repository's host when the request arrives, with the credentials it resolves references with, and never answers from an earlier answer or an override. When the host does not say which releases the repository has, because it cannot be reached, refuses access or knows no such repository, the error is `unavailable`; a repository without a CalVer release is `not_found`. | core |
 | D-PROTO-19 | A command that D-DOC-4 names reads the whole local document, and writes it, only through the `local_document` store. A `get` answers its bytes as they stand, whether they load or not, and their digest as `read`; a missing document is the same as an empty one: zero bytes, without an error. A `put` holds the whole new document and the `read` of the `get` it was made from, and returns the digest of the new content, which is the `read` of a next `put`. Core compares and writes in one step that no other `put` comes between. When the document no longer has the digest in `read`, core answers `conflict` and writes nothing; the command then reads the document again and makes its change in what it finds. When the stages up to Validate (the heading *Stages*) find an error in the new document, core answers `invalid` with the diagnostics and writes nothing, whether or not the document it replaces has one. Any of these commands may replace a document that does not load by one that does; `charly migrate` rewrites the fields a schema no longer has (D-SCH-5). A reader finds the document as it was before a `put` or as it is after it, never a part of it. | core |
+| D-PROTO-20 | **Which nodes a request may name, and which a call operates on.** A request may name a node as the call's project names it (D-REF-1), a check instance of that project (D-CHK-2), a node the local document writes, and any repository's node by its full name (D-REF-7), each with the inner and beside nodes its `from:` gives it (D-DEP-9). The `status` of a deployment that stands on this host, and its `transition` to `stopped` or `absent`, are served from its recorded state (D-DEP-5): they may name it when its document no longer writes it, and by its full name from anywhere. The local document is the one that stands when the request arrives; a request that is already running keeps the one it began with. Any other name is answered `denied`, with the full name of each deployment on this host that has it. A `restart` needs its document, and is answered `denied` before it stops anything. A name that both the project and the local document have, written or still standing, means the node whose kind the request's key, or the `@ref` of the command's argument (S9), admits; where both are admitted, it means the project's, and the local document's is named from outside the project. A call operates on the nodes its input names, for a `run` those its arguments name (S9), each with its inner and beside nodes; with a pipeline also on the nodes its stages name, and with a candy on its check instances, never on the nodes its `on:` names. An `api` call operates on what the call that sent it does. | core |
 
 ### 4.7 Conformance
 
@@ -496,8 +499,8 @@ plugin-k3s:
 
 `plugin-k3s` cannot load a box's image into a cluster it drives without `image_load`, so it needs
 it: when neither its plugin closure nor a built-in plugin provides `image_load` (D-PLUG-8), the load
-fails, naming the missing api. It signs what it loads when a signing plugin is declared, so it uses
-`image_sign`: without one it loads unsigned images, and `charly box validate` reports the use as
+fails, naming the missing api. It signs what it loads when a declared plugin offers `image_sign`
+beside its word (D-PLUG-1, D-API-1), so it uses that api: without one it loads unsigned images, and `charly box validate` reports the use as
 unbound.
 
 An api call travels like this: the caller sends core a `#Request` for the api's key and its `call` method; core
@@ -529,7 +532,7 @@ is used:
 |---|---|---|
 | a kind of node | `kind` | the body schema, `validate`, `resolve`, `migrate`; a deployment kind adds its row of the deployment-kind table (§17.1), and its lifecycle is served by its driver (`driver`, D-DRV-1) |
 | an observation a step makes | `verb` | the input schema, the phases it observes (D-VERB-7), and `check`: one observation per call (D-ROLE-5) |
-| a command word | `subcommand` | the argument definition, its deadline and `mutates`, and `run` |
+| a command word | `subcommand` | the row of each command, such as `"deploy add": {argument: #DeployAddArgs, mutates: true, deadline: "30m"}`, and `run` |
 | a driver of a subsystem | `driver` | the methods its subsystem lists (§4.2), reading its row of the driver table (§17.6) |
 | a capability type | `type` | the type's row of the capability table, `bind` and `unbind` (§8) |
 | a service other plugins call | `api` | the message tag table and `call` (§5) |
@@ -589,11 +592,11 @@ greeter:
 
 | ID | Requirement | Owner |
 |---|---|---|
-| D-PLUG-4 | A project declares in `plugin:` every plugin whose version it chooses and every on-demand plugin it uses that no other declaration brings in (D-PLUG-11), each entry keyed by the repository's name after `plugin-` (D-PLUG-1) and written as a repository reference (D-REF-3). Its **plugin closure** is every plugin that it and its imports declare and, recursively, every plugin the `plugin:` of such a plugin's own repository document declares at its rev. The registry is exactly the words of the plugin closure, of the built-in plugins and of the project's own plugin candy (D-VAL-16); each served by the one plugin D-PLUG-8 gives; a word the registry lacks is an error at its `file:line`. The rev that runs is the one D-PLUG-8 gives, and no other is ever put in its place: one that cannot be had or does not start is an error naming the plugin and its tag or rev. The copy that came with charly serves it only as D-CORE-4 says; otherwise core pulls the plugin's image under its rev (D-PLUG-10) and starts the binary of the host platform; an image without that platform is a load error naming the plugin, the rev and the platform. A rev whose image the registry does not serve, because it has none or denies it, such as one of an unmerged branch, is built on the host from the tree at that rev, as a plugin under a repository override is (D-REF-9); so is the project's own plugin candy, from the project's tree. A binary is fetched in no other form. | core |
-| D-PLUG-5 | charly needs no project. Outside one, a command and a word resolve as D-PLUG-8 says, with the local document, its imports left out, in the place of a project: a host's keeper chooses a version there, and the built-in plugin serves whatever that leaves open. | core |
+| D-PLUG-4 | A project declares in `plugin:` every plugin whose version it chooses and every on-demand plugin it uses that no other declaration brings in (D-PLUG-11), each entry keyed by the repository's name after `plugin-` (D-PLUG-1) and written as a repository reference (D-REF-3). Its **plugin closure** is every plugin that it, its imports and theirs declare and, recursively, every plugin the `plugin:` of such a plugin's own repository document declares at its rev. The registry is exactly the words of the plugin closure, of the built-in plugins and of the project's own plugin candy (D-VAL-16); each served by the one plugin D-PLUG-8 gives; a word the registry lacks is an error at its `file:line`. The rev that runs is the one D-PLUG-8 gives, and no other is ever put in its place: one that cannot be had or does not start is an error naming the plugin and its tag or rev. The copy that came with charly serves it only as D-CORE-4 says; otherwise core pulls the plugin's image under its rev (D-PLUG-10) and starts the binary of the host platform; an image without that platform is a load error naming the plugin, the rev and the platform. A rev whose image the registry does not serve, because it has none or denies it, such as one of an unmerged branch, is built on the host from the tree at that rev, as a plugin under a repository override is (D-REF-9); so is the project's own plugin candy, from the project's tree. A binary is fetched in no other form. | core |
+| D-PLUG-5 | charly needs no project. Outside one, a command and a word resolve as D-PLUG-8 says, with the local document, its imports left out, in the place of a project: a host's keeper chooses a version there, and the built-in plugin serves whatever that leaves open. A word the local document writes resolves so inside a project too. | core |
 | D-PLUG-6 | `charly box validate` reports the plugins of a project: its plugin closure as a tree — every plugin, the rev it runs at and the tags its declarations write, the path of declarations that brought it in, the words it provides, whether each is used, and how it runs — and, with no such path, every built-in plugin the project uses outside its closure. A plugin the project's own `plugin:` declares whose words and apis are never used is an error, unless it serves a command, which is used by typing it. A plugin the closure brings in is never unused: its declarer uses it. Core computes the closure and serves it through the host `closure` method; the command only formats it. | core |
-| D-PLUG-7 | A word of a plugin outside the first-party set — a kind, verb, command, type or driver — and an api it offers are written under the namespace its project binds the plugin to (`strata.status`, `qdrant.collection`), so it never shadows a first-party word. | core |
-| D-PLUG-8 | Each plugin resolves its own `plugin:` as an imported project resolves its own names (D-REF-6): the revs it reaches that way serve its own calls, whatever the project declares. One plugin may run at several revs at once, each `(repo, rev)` a plugin of its own (D-PROTO-4); entries that reach one `(repo, rev)` by different tags or paths are one plugin. A word a project's own documents write, and a command typed in it, resolve to the project's own plugin candy that serves it; when there is none, to the project's own `plugin:` entry for the word's repository; when there is none, to the one rev its plugin closure reaches; and when that reaches none, to the built-in plugin. Every imported project and every plugin applies this to itself. An api a plugin calls resolves as a word does, by the repository of the plugin that owns it (D-API-1). A word whose repository the closure reaches at two revs and the project does not declare is a load error naming both paths, resolved by declaring that plugin. | core |
+| D-PLUG-7 | A word of a plugin outside the first-party set — a kind, verb, command, type or driver — and an api it offers are written under the plugin's namespace, which its repository's name fixes (D-PLUG-1; `strata.status`, `qdrant.collection`), so it never shadows a first-party word. | core |
+| D-PLUG-8 | Each plugin resolves its own `plugin:` as an imported project resolves its own names (D-REF-6): the revs it reaches that way serve its own calls, whatever the project declares. One plugin may run at several revs at once, each `(repo, rev)` a plugin of its own (D-PROTO-4); entries that reach one `(repo, rev)` by different tags or paths are one plugin. A word a project's own documents write, and a command typed in it, resolve to the project's own plugin candy that serves it; when there is none, to the project's own `plugin:` entry for the word's repository; when there is none, to the one rev its plugin closure reaches; and when that reaches none, to the built-in plugin. Every imported project and every plugin applies this to itself. An api a plugin calls resolves as a word does, by the repository of the plugin that owns it (D-API-1). A word whose repository the closure reaches at two revs and the project does not declare is a load error (D-VAL-25), resolved by declaring that plugin. | core |
 | D-PLUG-9 | Plugins are two populations. An **existing** plugin, unchanged on the releases it was built for, keeps working as is at the release it is tagged with, except for how core starts it (D-PROTO-2). Core routes every call to the rev D-PLUG-8 gives and reads no plugin's version; the rev a document's entry resolves to is the same whatever core's own release. A **new or updated** plugin, whose repository a change edits, follows every rule strictly: it pins the newest release of everything (D-REF-10), has one form and no compatibility path (D-LAW-1), and fails at its first message when it is repinned to a release it does not support (D-PROTO-6). Core and every plugin share one contract with no version: the protocol messages (D-PROTO-1), the host method and store tables (`_method`, `_store`) and the schema of a plugin repository's own documents; no release changes it so that an existing plugin stops working on its own pins. How core starts a plugin (D-PROTO-2) is not part of it: every plugin starts as D-PROTO-2 says, with no second start (D-LAW-1). A plugin whose start is not D-PROTO-2's does not complete the handshake (the heading *Handshake*) on the inherited endpoints, so the call that starts it fails as D-PROTO-4 says when the plugin exits (`unavailable`), and ends by its deadline plus its grace (D-PROTO-8) when the plugin does not answer. A change to its repository makes it an updated plugin, which starts as D-PROTO-2 says. The contract starts with the first `spec` release that serves the one method-table service (D-PROTO-1): a plugin released before it is not on the contract, and moves onto it as an updated plugin in one hard cutover. DESIGN is not part of that contract: it changes as D-LAW-13 says, and every new and updated plugin follows the latest DESIGN. | core |
 | D-PLUG-10 | A plugin's release is published as one multi-platform OCI image at the image reference of its repository — `<host>/<owner>/<name>`, with `ghcr.io` as the host of a repository on GitHub, derived from the repository and never from a document's `image_registry` — under four tags: its rev, its CalVer tag, `main` and `latest`. A rev is published once, and a further CalVer tag of it names the same image, so the rev and the CalVer tag never move; `main` and `latest` name the newest release. | org |
 | D-PLUG-11 | **Built in or on demand.** A first-party plugin is **built in** when it serves a kind, the candy, a verb, a command, a capability type or the driver a subsystem has by default (D-DRV-1), or when a built-in plugin cannot work without it; every other plugin is **on demand**. A release binary carries every built-in plugin and no other. Where one built-in plugin declares another, it does so at the rev or the CalVer tag of the copy the binary carries; where it declares none, it gets that copy (D-PLUG-8). So every first-party command and every such word is served without a project, a declaration or a fetch. Being built in never overrides the version a document declares (D-PLUG-8). | org |
@@ -647,6 +650,7 @@ search-agent:
         endpoint: {docs: {protocol: mcp}}
     step:
         - check: the search endpoint listens
+          phase: deployment
           port: {port: 8811}
 
 search-box:
@@ -674,7 +678,6 @@ deployment provides it, and the agent runs without it otherwise.
 | Type | Names | Provided by |
 |---|---|---|
 | `env` | environment variable names | a node's `provide:` |
-| `parameter` | parameter names, each `{description, one_of}`; a candy's carries `one_of` (D-SCH-9) | the `provide:` of the node that references it; a pipeline's, the invocation that runs it |
 | `secret` | secret names | the selected secret driver, or the host file a `use:` entry names with `src` (D-SEC-1) |
 | `endpoint` | endpoint names, each `{protocol}` | a node's `provide:`, wired by the endpoint's protocol (MCP registration for `mcp`) |
 | `network` | network names | a node's `provide:` |
@@ -691,13 +694,12 @@ deployment provides it, and the agent runs without it otherwise.
 | `kind`, `driver`, `verb`, `subcommand`, `type` | role words | a plugin manifest, through the registry |
 | `api` | api names | a plugin manifest, through the registry (§5) |
 
-`use:` takes the same types; an `env` or `parameter` entry under `use:` may carry a `default:`.
+`use:` takes the same types; an `env` entry under `use:` may carry a `default:`.
 
 <!-- schema: #Provide -->
 | Provide type | Names |
 |---|---|
 | `env` | environment variables, each `{value}` |
-| `parameter` | parameters, each `{value}` |
 | `endpoint` | served endpoints, each `{port, transport, protocol, path, host}` |
 | `network` | networks it provides |
 | `kind` | kind words (a plugin manifest) |
@@ -728,7 +730,6 @@ The type decides, never the author:
 
 | Type | Bound | Effect |
 |---|---|---|
-| `parameter` | at build, for a candy's; when the pipeline starts, for a pipeline's | a candy's selects content and is part of the artifact's digest (D-FORM-2) |
 | role words, `api` | at load | the registry routes the word (§11.1) |
 | the types of the table below | paired at load, bound at realize | the type owner's `bind` returns a binding for each pairing before `admit` (§14.3) |
 | host capabilities | at grant | the deployment's driver's `grant` (§9.1) |
@@ -763,9 +764,9 @@ it calls the driver's `transition`, and for a replaced binding once that realiza
 
 | ID | Requirement | Owner |
 |---|---|---|
-| D-CAP-1 | A capability's strength is the key it is written under: a `need:` must be bound and fails the load when it is not; a `use:` is bound when a provide exists and takes its `default:`, or goes without, otherwise. No entry carries a strength of its own, and a `need:` entry carries no `default:`. | core |
+| D-CAP-1 | A capability's strength is the key it is written under: a `need:` must be bound, and one that is not is an error at the time its type binds (D-CAP-3); a `use:` is bound when a provide exists, and otherwise is bound to its `default:` or goes without. No entry carries a strength of its own, and a `need:` entry carries no `default:`. | core |
 | D-CAP-2 | Each capability type is one row of the capability table and has exactly one owner (§3.1): the plugin of its word (D-LAW-10), which defines it and binds it through its `type` role; a host capability is provided by the deployment's driver's `grant`, and an `endpoint` also by publishing; the role words are core's (D-CORE-2) and provided by its registry. | core |
-| D-CAP-3 | One solver binds every need and use, by the visibility of §8.2 and at the time of §8.3. Two visible provides of one capability are an error naming both. An unbound need is an error naming what was searched; an unbound use is recorded, with its node, in the deployment's state. | core |
+| D-CAP-3 | One solver binds every need and use of a deployment (D-CAP-6), by the visibility of §8.2 and at the time of §8.3. Two visible provides of one capability are an error naming both. An unbound need is an error naming what was searched; an unbound use is recorded, with its node, in the deployment's state. | core |
 | D-CAP-4 | Bindings are state, returned by the type's `bind`, applied by the deployment's driver and ended by the type's `unbind` (§8.3); they never appear in an authored file. | core |
 | D-CAP-5 | A plugin calls another plugin's api only when its candy lists that api under `need:` or `use:` (D-API-2). | core |
 | D-CAP-6 | The needs and uses of a deployment are the union of those of the deployment, its box and all their candies, and the host needs its inner nodes derive (D-NEST-7). Where one of them needs what another uses, the deployment needs it. | core |
@@ -789,7 +790,7 @@ or use says **what**; the deployment's driver's `grant` decides **how**, as the 
 deployment. A host capability under `need:` that the host cannot grant stops the
 deployment before anything is realized; one under `use:` is granted when the host can, and the
 deployment runs without it otherwise. `use: {gpu: {}}` is content that runs without a GPU and takes
-shared access to any GPU the host has (D-HW-9).
+any GPU the host has, at the lease mode its driver's mechanism imposes (D-HW-9).
 
 <!-- example: host-need owner=core -->
 ```yaml
@@ -803,7 +804,6 @@ plugin:
     gpu:       '@github.com/opencharly/plugin-gpu:v2026.276.1100'
     memory:    '@github.com/opencharly/plugin-memory:v2026.276.1100'
     outbound:  '@github.com/opencharly/plugin-outbound:v2026.276.1100'
-    parameter: '@github.com/opencharly/plugin-parameter:v2026.276.1100'
     privilege: '@github.com/opencharly/plugin-privilege:v2026.276.1100'
     secret:    '@github.com/opencharly/plugin-secret:v2026.276.1100'
 
@@ -834,7 +834,9 @@ lab-signing:
             lab-signing-key: {src: ~/.ssh/id_ed25519}
     step:
         - check: the key arrived when the host had one
-          command: printenv LAB_SIGNING_KEY >/dev/null || true
+          phase: deployment
+          command: case "$LAB_SIGNING_KEY" in "") exit 3 ;; "-----BEGIN "*) ;; *) exit 1 ;; esac
+          skip_exit: 3
 ```
 
 The boundary a deployment runs behind is a need too — never a runtime setting (D-HW-7):
@@ -903,18 +905,18 @@ second concept.
 | D-HW-1 | Nothing is granted without a need or use; detection only answers whether the host can grant one. | core |
 | D-HW-2 | The grant of a deployment covers the host capabilities it needs and uses (D-CAP-6); `charly status` shows a deployment's granted items, unbound uses and the node that named each, as the `grant` store reports them (§4.6), and `charly box inspect` shows a box's needs and uses from its resolved value (§12.3), which a plugin reads through `project`. | core |
 | D-HW-3 | A host need the host cannot grant fails before anything is realized (D-CAP-3). `charly doctor <node>` reports every host need and use of the node: of a deployment against the host, as the `grant` store reports them (§4.6, D-VAL-31), so a plugin command asks the host's grantability through `get` and never calls the `grant` method itself (D-ROLE-7); of a box or a candy, the needs and uses of its resolved value (§12.3), which a plugin reads through `project`, as `charly box inspect` does. | core |
-| D-HW-4 | A lease names the concrete host resource the solver chose — one listed in the local document's `resource:`, written as the need it satisfies with that need's attributes as its capacity (`{memory: ram, size: 64Gi}`) — and only it is granted; a `preemptible` holder yields to a non-preemptible request and is started again as its `resume` says (D-HW-13). Core serves the lease records through the host `lease` method (§4.6); `charly preempt` only formats what core answered. | core |
+| D-HW-4 | The lease of a leasable need names the concrete host resource the solver chose — one listed in the local document's `resource:`, written as the need it satisfies with that need's attributes as its capacity (`{memory: ram, size: 64Gi}`) — and only it is granted: core gives it to the driver's `grant`, and the granted items to `admit` and `realize`; a `preemptible` holder yields to a non-preemptible request and is started again as its `resume` says (D-HW-13). For `cpu`, `memory` and `storage` the host's own capacity counts as listed until the keeper lists a resource of that type. Core serves the lease records through the host `lease` method (§4.6); `charly preempt` only formats what core answered. | core |
 | D-HW-5 | No candy, box or deployment carries raw runtime settings (capability lists, security options, device paths, libvirt XML); a grant that no host capability type expresses is added as a new type by its plugin. **One exception, and it is S10's.** A `pod` or `vm` body may carry `config:` — the one open field, whose fields the OWNING driver's plugin defines and this document never types — holding only what the vehicle's own shape needs and no grant expresses (a domain definition, a machine type, a firmware; a KubeVirt guest's instancetype and preference are its `placement`'s, never `config:`'s). A `config:` never names a driver (D-DRV-2), never restates a grant or a size (D-HW-4), and never carries a capability list, a security option or a device path, which stay needs and capability types. Two consequences are deliberate, not oversights: because D-DRV-2 keeps the driver out of the document, `config:` is validated against the schema the BOUND driver's plugin defines before anything is realized and fails naming that driver when its plugin defines none — so this check happens at preflight rather than at authoring time as D-IR-6 otherwise requires; and a document that carries `config:` is portable only across drivers whose plugins define a config schema, which narrows D-DRV-2's "a box runs unchanged under every driver of its kind" to payload-free documents. | core |
 | D-HW-6 | A driver grants a versioned host capability only after a **preflight** of the version it needs: its own (a kernel for `isolation`, a driver's API for `driver_api`) or the server's (a cluster's API version). The rule is stated on the capability, so every driver follows it. | core |
 | D-HW-7 | `isolation` (`microvm`, `userns`) and `privilege` are host capabilities like any other: a driver grants each by its mechanism (a runtime, a RuntimeClass, a seccomp profile) and preflights it (D-HW-6). Under `isolation: microvm` a leased GPU is not grantable — `device: render` is granted as a paravirtual GPU — and the venue's accesses are D-VENUE-2's. | core |
-| D-HW-8 | Every need or use entry of a leasable type (a `_capability` row with `lease: true`: `gpu`, `device`, `cpu`, `memory`, `storage`) is `exclusive: true` or shares by default; no other type has the field. A grant that holds a host resource returns the lease mode its mechanism imposes, declared by the driver row (D-DRV-3) — `exclusive` where it takes the resource from the host (VFIO passthrough, a passed-through device, a published host port), `shared` where the resource stays the host's (CDI, a paravirtual GPU, a device node) — and core leases the resource at the stricter of the two. On one resource, `shared` leases coexist and an `exclusive` lease coexists with none; a conflicting request fails before realization naming the holder, unless the holder is `preemptible` (D-HW-4). | core |
+| D-HW-8 | Every need or use entry of a leasable type (a `_capability` row with `lease: true`: `gpu`, `device`, `cpu`, `memory`, `storage`) is `exclusive: true` or shares by default; no other type has the field. A grant that holds a host resource returns the lease mode its mechanism imposes, declared by the driver row (D-DRV-3) — `exclusive` where it takes the resource from the host (VFIO passthrough, a passed-through device, a published host port), `shared` where the resource stays the host's (CDI, a paravirtual GPU, a device node) — and core leases the resource at the stricter of the two. On one resource, `shared` leases coexist as long as the amounts they take fit its capacity, and an `exclusive` lease coexists with none; a conflicting request fails before realization naming the holder, unless the holder is `preemptible` (D-HW-4). | core |
 | D-HW-9 | A `gpu` need or use that names no vendor (`gpu: {}`) is satisfied by any GPU the local document lists as leasable, at the lease mode its grant's mechanism imposes (D-HW-8); the solver chooses the GPU and the lease names it (D-HW-4). | gpu |
 | D-HW-10 | A deployment is rootless unless a need in its stack is `privilege: rootful`: its driver's grant runs it in the driver's rootless mode — a rootless engine, the user's own hypervisor session, the user a `local` connects as — with the box's workload as the box's user, and no other field, setting or default makes it privileged (D-HW-5). | privilege |
 | D-HW-11 | A `gpu` need may name the device `memory` it needs. The grant leases that capacity on the card at the need's lease mode, and realization waits for it as a declared readiness condition (D-LAW-5); no deployment measures free device memory by script. | gpu |
 | D-HW-12 | A lease is held as a durable record in the state root (D-DEP-5), one record per leased resource of a claim. Core writes it before any ownership change and advances it after each, under the lease lock of the resource: one lock per leased resource, kept in the state root beside the record. A claimant takes the lease locks of its resources in the order of the resource names; a lock already taken fails the claim at once naming the process that holds it, as D-DEP-4 does for a deployment. The lease locks and the deployment lock of a holder that is stopped or resumed are taken by core inside the claimant's command, beyond the one deployment lock D-DEP-4 gives the command, in this order: the command's deployment lock, the lease locks, the holder's deployment lock; `charly preempt status` and `charly preempt resume` take the lease locks of the records they examine and the deployment lock of each holder they resume. A record names the claimant (the deployment that holds the lease), the resource, the lease mode, the process that last advanced it (its id, its start time and the boot it started in) and its progress: `planned` (no holder has been stopped yet), `cleared` (the listed holders are stopped, the claim is not yet granted), `held`, or `ending`; an ending lease also records its `outcome`, `success` or `failure`, when the process that ends the lease knows it. It lists each running holder the claim means to stop, recorded before any holder is stopped (a holder already stopped is never listed, and a holder that holds several of the claim's resources is listed in the record of the first of them in name order). A claim that stops no holder writes its record at `held`. A record never states a progress ahead of the change that has happened, and it counts as a lease on its resource, for the conflict check of D-HW-8, until it is dropped. A lease lasts while its claimant is running: it ends when the claimant stops, or when the claim is refused after its record was written. The process that stops the claimant or refuses the claim ends it: it writes `ending` on every record of the claim, with the outcome, before it resumes the first holder, and the records of one claim end together. Recovery ends a lease whose process is dead and whose progress is not `held`, or whose progress is `held`, whose process is dead and whose claimant is not running (D-HW-13). | core |
-| D-HW-13 | When a lease ends normally, the process that ends it resumes each holder the claim stopped as the holder's `resume` says: `always` after any end, `on_success` only when the record's `outcome` is `success`; a holder that is held back (D-HW-14) keeps the record, and a holder in an unexpected state is left (D-HW-14) as it is in recovery. Recovery runs under the same locks (D-HW-12), before core grants a lease and when `charly preempt status` is asked. It leaves a record as it is when its process is alive (D-HW-14), when a lease lock of its resource is held by a live process, or when its progress is `held` and its claimant is running. Recovery ends a record it acts on by writing `ending`, keeping the `outcome` the record already has or none, then resumes. A crash or an uncertain outcome is not a success, so a record with no `outcome` of `success` leaves a holder whose `resume` is `on_success` stopped and reported; an operator starts a left holder with its own command. By progress: a `planned` record is dropped only when every holder it lists is still running, so none was stopped; if a listed holder is not running, it may have been stopped by the lease before the crash or by its operator and core cannot tell which, so the record is kept and that holder is reported, never resumed and never read as success; in a `cleared` record the lease stopped the listed holders, so recovery resumes each listed holder that is stopped as its `resume` says and reports and leaves a listed holder in any other state; a `held` or `ending` record ends the same way, idempotently. Each listed holder ends resumed, left (reported and not touched) or held back (D-HW-14); the record is dropped once every listed holder is resumed or left (a `planned` record is dropped only as stated above), and is otherwise kept. A record kept for doubt about its process, for a `planned` record with a holder that is not running, or for a held-back holder is `stranded`, which is not a progress but the name of such a record; a record recovery leaves for a live process, a held lease lock or a running `held` claimant is not `stranded`. `charly preempt status` reports each with its reason, which core derives when it reports and does not store. | core |
+| D-HW-13 | When a lease ends normally, the process that ends it resumes each holder the claim stopped as the holder's `resume` says: `always` after any end, `on_success` only when the record's `outcome` is `success`; a holder that is held back (D-HW-14) keeps the record, and a holder in an unexpected state is left (D-HW-14) as it is in recovery. Recovery runs under the same locks (D-HW-12), before core grants a lease and when `charly preempt status` is asked. It leaves a record as it is when its process is alive (D-HW-14), when a lease lock of its resource is held by a live process, or when its progress is `held` and its claimant is running. Recovery ends a `cleared`, `held` or `ending` record it acts on by writing `ending`, keeping the `outcome` the record already has or none, then resumes; it never changes the progress of a `planned` one. A crash or an uncertain outcome is not a success, so a record with no `outcome` of `success` leaves a holder whose `resume` is `on_success` stopped and reported; an operator starts a left holder with its own command. By progress: a `planned` record is dropped only when every holder it lists is still running, so none was stopped; if a listed holder is not running, it may have been stopped by the lease before the crash or by its operator and core cannot tell which, so the record is kept and that holder is reported, never resumed and never read as success; in a `cleared` record the lease stopped the listed holders, so recovery resumes each listed holder that is stopped as its `resume` says and reports and leaves a listed holder in any other state; a `held` or `ending` record ends the same way, idempotently. Each listed holder ends resumed, left (reported and not touched) or held back (D-HW-14); the record is dropped once every listed holder is resumed or left (a `planned` record is dropped only as stated above), and is otherwise kept. A record kept for doubt about its process, for a `planned` record with a holder that is not running, or for a held-back holder is `stranded`, which is not a progress but the name of such a record; a record recovery leaves for a live process, a held lease lock or a running `held` claimant is not `stranded`. `charly preempt status` reports each with its reason, which core derives when it reports and does not store. | core |
 | D-HW-14 | Core refuses to resume rather than resume on a guess. A process is dead only when its id and start time match no live process of the boot it started in, or the boot differs, and alive only when they match a live process of that boot; any other doubt, including an unreadable process table, is neither and keeps the record `stranded`. A listed holder is resumed only when it is in the state its record's progress expects: in `planned` the record does not say which holders the lease had stopped, so no holder is resumed; in `cleared`, `held` and `ending` the expected state is `stopped`, the state the lease left it in. A holder in any other state, a running holder included, may have been changed by its operator, so it is left and reported. A stopped holder is held back, not left, while a lease of another claim holds a resource its own needs name, in a mode that conflicts with them by D-HW-8: it stays stopped, is reported with the reason, and its record is kept `stranded` so that a later recovery or a named end tries again; the records of the claim being ended never hold a holder back. A `stranded` record is ended by name (`charly preempt resume <claimant>`), which applies to every `stranded` record of that claimant, and the operator's naming replaces the test that its process is dead (a claimant with no `stranded` record is answered with its records as they are and nothing resumed or left): it applies D-HW-13's rule for the record's progress and every refusal of this requirement, resumes a listed holder that is stopped and whose `resume` is `always`, or `on_success` when the record's `outcome` is `success`, leaves and reports any other, and drops the record when every listed holder is resumed or left; of a `planned` record it resumes nothing, reports each listed holder that is not running and drops the record. A record whose process is alive is left to that process: neither recovery nor a named end ends it. No record that is not `stranded` (one left for a live process, a held lease lock or a running `held` claimant) is ended by name. Core names no driver mode: the card's own reconciliation, and whether its resource can be bound again after a resume, is the `gpu` type's grant (D-HW-9) at the next claim. | core |
-| D-HW-15 | A `pod`, a `vm` or a `kubernetes` workload reaches no network but loopback and the networks bound to its needs and uses (D-CAP-9) unless its stack needs or uses `outbound`. Its driver grants `outbound` by its mechanism (the heading *Grants*) when its row lists the word (D-DRV-3); a driver whose row does not (`bubblewrap`) cannot, so a need is unmet (D-HW-3, D-DRV-2) and a use goes without (D-CAP-1). A `local` reaches what the host it connects to reaches, and an `agent` what the machine it runs on reaches; charly confines neither, so their `outbound` grant only verifies that the host reaches the internet, by the `local` driver or the agent's runtime, whose row lists the word. When `charly migrate` moves a document whose entry resolved to a rev before this rule, the owning kind's `migrate` (D-SCH-5) adds `use: {outbound: {internet: {}}}` to each of its deployments that states no `outbound`, so each keeps the reach it had wherever its driver can grant it; a document whose entry resolved to a rev with this rule, or that reaches none (D-SCH-5), is never changed. | outbound |
+| D-HW-15 | A `pod`, a `vm` or a `kubernetes` workload reaches no network but loopback and the networks bound to its needs and uses (D-CAP-9) unless its stack needs or uses `outbound`. Its driver grants `outbound` by its mechanism (the heading *Grants*) when its row lists the word (D-DRV-3); a driver whose row does not (`bubblewrap`) cannot, so a need is unmet (D-HW-3, D-DRV-2) and a use goes without (D-CAP-1). A `local` reaches what the host it connects to reaches, and an `agent` what the machine it runs on reaches; charly confines neither, so their `outbound` grant only verifies that the host reaches the internet, by the `local` driver or the agent's runtime, whose row lists the word. | outbound |
 
 ### 9.2 Leases
 
@@ -975,9 +977,9 @@ is never bent.
 | S6 | **Shared shape, spread into each definition** | `#StepFields: {id?: #Name, …}` — the fields several definitions have in common, stated once and spread into each definition that has them (`{#StepFields..., timeout?: #Duration}`); the enclosing definition closes the result | fields shared by several definitions. The spread is the one way in, and it is not an extension: measured on the pinned CUE, an embedding beside further fields, a unification with a literal and a unification with another definition each report `field not allowed`, while a spread composes the closed definition's fields and the result still refuses an undeclared one — and only an open definition admits a field nobody declared. Closure therefore wins: every definition is closed and complete as the spread leaves it, and a plugin spreads the shared definition it imports rather than restating its fields (D-SCH-2). The fields the arms of an S4 table have in common are spread into each arm (S6), and the union stays derived from its tag table (S4). Never a validator. |
 | S7 | **Conditional field** | `if from != _\|_ {#BoxFields}` | fields declared only when another field is present; closedness rejects them otherwise. It adds fields to one concept (a box is a candy, §2); it never defines a second one. |
 | S8 | **Reserved-name pattern** | `[#InnerNodeName]: …` where `#InnerNodeName` excludes field names and kind words | bodies that hold named inner or beside nodes; what a body admits is its kind's row in `_deploymentKind` (`admit`, `beside`), never a hand-written table |
-| S9 | **Reference field** | `from?: #Ref @ref(source, box, pod, vm)`, `publish?: {[#Name]: #Publication} @covers(provide=endpoint)` | every field that names a node; the attribute lists the kinds it may name (`box` = a candy with `from:`). A field derived from a typed row table (`_capability`) takes its kinds from its row's `ref` list instead, because a derived field carries no attribute. Core reads both to link the project (§11.1 stage 4). The one cover marking (`@covers(<kind>=<name>)`) says what declaration a named-entry map's entry default expands over (§14.5, D-DEF-6) — `@covers(provide=endpoint)` the effective provides of a capability type, `@covers(declare=mount)` the entries the composed candies declare under that map name — and is read from the schema's generated table, never as a word in core (D-CORE-2). |
+| S9 | **Reference field** | `from?: #Ref @ref(source, box, pod, vm)`, `publish?: {[#Name]: #Publication} @covers(provide=endpoint)` | every field that names a node; the attribute lists the kinds it may name (`box` = a candy with `from:`). In a document it is a `#Ref`, in the arguments of a command a `#NodeName` (D-REF-7). A field derived from a typed row table (`_capability`) takes its kinds from its row's `ref` list instead, because a derived field carries no attribute. Core reads both to link the project (§11.1 stage 4). The one cover marking (`@covers(<kind>=<name>)`) says what declaration a named-entry map's entry default expands over (§14.5, D-DEF-6) — `@covers(provide=endpoint)` the effective provides of a capability type, `@covers(declare=mount)` the entries the composed candies declare under that map name — and is read from the schema's generated table, never as a word in core (D-CORE-2). |
 | S10 | **Foreign-owned payload** | `config?: #Opaque` (a manager package's config) — `#Opaque` is the ONE open struct (§4) | a shape whose **fields** the owning system defines: a manager's config, an installer's answer file, a plugin's own records; an authored one is always named `config`. A foreign system's word lives *inside* one and never becomes an authored key of charly's own (D-IR-5) — the boundary between charly's words and another system's. |
-| S11 | **Typed row table** | `#DriverRow: {…}`, `_driver: [#Word]: #DriverRow`, `_driver: {podman: {…}, …}` | a table whose rows carry several attributes: drivers, capability types, deployment kinds, methods. Every shape it determines — `#Driver`, `#Need`, `#Provide`, a kind's bodies, `#Request` — is a comprehension over it, so a new row is the whole change. A row is data its row schema (`#DriverRow`, …) types: a shape slot (a field the row schema types `_` — `key`, `need`, `provide`, `create`, `input`, `output`, `value`) holds a named definition, a named scalar, a word union or `{}`, never an inline struct with fields; its other fields hold words, lists of words and maps of words (`grant: {gpu: "shared"}`). |
+| S11 | **Typed row table** | `#DriverRow: {…}`, `_driver: [#Word]: #DriverRow`, `_driver: {podman: {…}, …}` | a table whose rows carry several attributes: drivers, capability types, deployment kinds, methods. Every shape it determines — `#Driver`, `#Need`, `#Provide`, a kind's bodies, `#Request` — is a comprehension over it, so a new row is the whole change. A row is data its row schema (`#DriverRow`, …) types: a shape slot (a field the row schema types `_`) holds a named definition, a named scalar, a word union or `{}`, never an inline struct with fields; its other fields hold words, lists of words and maps of words (`grant: {gpu: "shared"}`). |
 
 | Never | Why |
 |---|---|
@@ -1014,14 +1016,14 @@ plugin.
 | D-SCH-2 | Schemas are CUE packages in CUE modules: `spec` is one module, every plugin repository is one. A plugin package imports the `spec` packages it uses and never copies a definition. | org |
 | D-SCH-3 | A word's schema lives in the CUE module of the plugin that owns the word (§3.1); core holds none. A definition several modules use is no plugin's (D-SCH-11). | org |
 | D-SCH-4 | A definition's doc comments are its documentation; reference docs, CLI help and MCP tool descriptions are generated from them. | org |
-| D-SCH-5 | No schema version stamp exists. Compatibility is CUE unification against the schema of the rev that serves a document's word (D-PLUG-8, D-SCH-3, D-SCH-8), and no version, digest or stamp decides whether one part fits another; a removed field is reported by the loader as not a field of its kind, naming the nearest declared field (the heading *Parse rules*), and `charly migrate` rewrites it through the owning kind's `migrate`. When a rule changes what a document that omits a field means, `migrate` writes the field that keeps the old meaning into a document whose entry resolved to a rev before the rule (D-HW-15). A word for whose plugin a document reaches no entry has the meaning of the built-in plugin that serves it: `migrate` adds nothing for it, and a document that has to keep one meaning declares the plugin. | org |
-| D-SCH-6 | Kind words, directives, and the field names of every body that can hold nodes are disjoint sets. | spec |
-| D-SCH-7 | Every path an author writes is absolute, or below a root that its field fixes. An absolute path starts with `/`, or with a `${NAME}` whose value does. An absolute path and a download URL may name `${NAME}`, which charly substitutes as it does in a step: a `var` of the candy, or a name charly supplies — `HOME`, `USER`, `UID` and `GID` of the venue's user, `ARCH` (`amd64`, `arm64` or `arm`) and `BUILD_ARCH` (as `uname -m` prints it) of its processor. Nothing is read from the environment charly runs in. A mount's guest path (`#GuestPath`) names no variable: it is absolute, or starts with `~/`, the home of the box's user, which its `os` decides (`base_user`), so a candy composed on several operating systems names it once. A path below a root (`#RelPath`) names no variable and never leaves the root. Where the field names a file of the repository, such as the `copy` of a `file:` entry or the `location` of a skill, the root is the repository root of the document that defines the node, whichever folder the document is in and whichever project composes the node. | spec |
+| D-SCH-5 | No schema version stamp exists. Compatibility is CUE unification against the schema of the rev that serves a document's word (D-PLUG-8, D-SCH-3, D-SCH-8), and no version, digest or stamp decides whether one part fits another; a removed field is reported by the loader as not a field of its kind, naming the nearest declared field (the heading *Parse rules*), and `charly migrate` rewrites it through the owning kind's `migrate`. | org |
+| D-SCH-6 | No kind word is a directive or a field name of a body that can hold nodes. | spec |
+| D-SCH-7 | Every path an author writes is a host path (D-STORE-13), or absolute, or below a root that its field fixes. An absolute path starts with `/`, or with a `${NAME}` whose value does. An absolute path, a download URL and an environment value of a candy may name `${NAME}`, which charly substitutes: a `var` of the candy, or a name charly supplies to content — `HOME`, `USER`, `UID` and `GID` of the venue's user, `ARCH` (`amd64`, `arm64` or `arm`) and `BUILD_ARCH` (as `uname -m` prints it) of its processor. A command text has the same names, and `CHARLY_BIN`, the path of the running charly binary, and `CHARLY_VERSION`, its release, as variables (D-VERB-11). A candy never declares a `var` of a name charly supplies (`_suppliedName`). Nothing is read from the environment charly runs in. A mount's guest path (`#GuestPath`) names no variable: it is absolute, or starts with `~/`, the home of the box's user, which its `os` decides (`base_user`), so a candy composed on several operating systems names it once. A path below a root (`#RelPath`) names no variable and never leaves the root. Where the field names a file of the repository, such as the `copy` of a `file:` entry or the `location` of a skill, the root is the repository root of the document that defines the node, whichever folder the document is in and whichever project composes the node. | spec |
 | D-SCH-8 | A plugin's CUE module is the one in the image or the tree of the rev it runs at, or beside the copy the binary carries (D-CORE-4), composed offline (D-LOAD-4); a version written in the module's own requirement file never selects it. | core |
-| D-SCH-9 | A candy's `parameter` is a bounded choice: its entry carries `one_of`, and its value selects content and is never text substituted into it. A pipeline's `parameter` is any text. | spec |
-| D-SCH-10 | Core finds what a plugin defines for a word, or for an api, by a name: `#`, the word with each part between underscores or hyphens capitalized and joined, and a suffix. The namespace of a word (D-PLUG-7) is no part of it. The suffix says the role. A verb's input ends as `#KernelParamCheck` does, the row of a capability type in `Type`, the arguments of a subcommand in `Subcommand`, the message tag table of an api in `Api`, the row of a deployment kind in `Kind`, and the row of a driver outside the first-party set in `Driver`. A kind that is no deployment kind has its node body, with no suffix (`#Pipeline`, and `#Source` with every origin a source can have); a deployment kind has only its row, from which core derives the body. The rows of the tables `_capability` and `_deploymentKind` are these definitions: each is its plugin's, and core composes the table by spreading each row into it (S6). Only the rows of `_capability` for the role words, such as `verb`, are core's. A plugin whose module lacks one of these for a word or an api of its manifest is a load error naming the word and the missing definition. Two more are optional: a driver's `config`, whose name ends in `Config`, and a plugin's section of the local document, whose name ends as `#CleanSection` does; without one the plugin takes none. A definition that a row names, such as a type's `need`, has whatever name its plugin gives it. | org |
+| D-SCH-9 | Only a pipeline has a `parameter`, under its `need:` or its `use:`: any text, or one of the list `one_of` gives. A box chooses its content by the candies it requires (D-CANDY-2). | spec |
+| D-SCH-10 | Core finds what a plugin defines for a word, or for an api, by a name: `#`, the word with each part between underscores or hyphens capitalized and joined, and a suffix. The namespace of a word (D-PLUG-7) is no part of it. The suffix says the role. A verb's input ends as `#KernelParamCheck` does, the row of a capability type in `Type`, the table of a command in `Subcommand`, one row (`#CommandRow`) under the words of each command after `charly`, without the namespace (`deploy add`), the message tag table of an api in `Api`, the row of a deployment kind in `Kind`, and the row of a driver outside the first-party set in `Driver`. A kind that is no deployment kind has its node body, with no suffix (`#Pipeline`, and `#Source` with every origin a source can have); a deployment kind has only its row, from which core derives the body. The rows of the tables `_capability` and `_deploymentKind` are these definitions: each is its plugin's, and core composes the table by spreading each row into it (S6). Only the rows of `_capability` for the role words, such as `verb`, are core's. A plugin whose module lacks one of these for a word or an api of its manifest, or a field its row must have, is a load error naming the word and what is missing. Optional are a driver's `config`, whose name ends in `Config`, and a plugin's section of the local document, whose name ends as `#CleanSection` does, where the plugin takes none without it, and a verb's accesses, whose name ends in `Access` (D-VAL-12). A definition that a row names, such as a type's `need`, has whatever name its plugin gives it. | org |
 | D-SCH-11 | A definition that only one plugin's module refers to is that plugin's, unless it is a value of no word, such as a list of node references (`#RefSet`), which is `spec`'s. One that several modules refer to is no plugin's. Its owner is core where it is a shape of what D-CORE-5 gives core, such as a deployment's lifecycle, and `spec` otherwise; under either owner it stands in `spec`, which every plugin imports (D-SCH-2). Two references do not count: core's composition of the document schema (the heading *Composition at runtime*), and a caller's import of an api's messages, which stay their owner's (D-API-1). Where a kind's body and another definition have fields in common, those fields are a shared shape in `spec` (S6) and the body stays its plugin's. A word list another module uses has a named scalar with the owner of its table, `#ScopeWord: or(_scopeWord)`, because no CUE package reads another's hidden name. | org |
-| D-SCH-12 | A shape that core composes from the registry does not exist yet when a plugin's module is written. So `spec` declares a placeholder, a definition with the shape's own name, and a plugin's definition refers to it by that name. Its value says only where the shape stands: `#Opaque` for a struct (`#Need`, `#Use`, `#Provide`, `#Step`, `#DeploymentStep`) and `#Word` for a word (`#BuildManager`, `#PackageManager`, `#DriverWord`). `#InnerCandyName`, the name of a candy inside a candy, is the pattern of a field name and stands beside the candy's own fields. Its value is a `#Name` that matches no name: one that matched every name would match `description` too and demand a candy there, and the plugin's module could not be evaluated without core. Evaluated without core, that module therefore admits no inner candy. Beyond its value a placeholder states no rule of the shape: the rules have one home, the composition (D-PAT-2), so core owns the shape. `spec` says which of its definitions are placeholders, so core never infers one from its value. When core composes the document schema it puts the composed shape in the place of every reference to a placeholder, at every depth, and a placeholder that is left is an error naming it; the validation of a document then holds each value to the composed shape. | org |
+| D-SCH-12 | A shape that core composes from the registry does not exist yet when a plugin's module is written. So `spec` declares a placeholder, a definition with the shape's own name, and a plugin's definition refers to it by that name. Its value says only where the shape stands: `#Opaque` for a struct (`#Need`, `#Use`, `#Provide`, `#Step`, `#DeploymentStep`, `#LabelStep`) and `#Word` for a word (`#DriverWord`). `#InnerCandyName`, the name of a candy inside a candy, is the pattern of a field name and stands beside the candy's own fields. Its value is a `#Name` that matches no name: one that matched every name would match `description` too and demand a candy there, and the plugin's module could not be evaluated without core. Evaluated without core, that module therefore admits no inner candy. Beyond its value a placeholder states no rule of the shape: the rules have one home, the composition (D-PAT-2), so core owns the shape. `spec` says which of its definitions are placeholders, so core never infers one from its value. When core composes the document schema it puts the composed shape in the place of every reference to a placeholder, at every depth, and a placeholder that is left is an error naming it; the validation of a document then holds each value to the composed shape. | org |
 
 ### 10.3 Composition at runtime
 
@@ -1050,8 +1052,8 @@ positions; every diagnostic carries its `file:line`.
 
 | # | Stage | Input → output | Owner |
 |---|---|---|---|
-| 1 | Read | the project root, its `discover:` documents (D-LOAD-7) and its `import:` closure (each fetched into the store at its rev, a `{path}` read where it is) → documents, and the **namespace table** (`import:` key → the repository reference or the `{path}` it binds) — established FIRST, because a namespaced reference resolves through it and nothing else (D-LOAD-6) | core |
-| 2 | Register | the `plugin:` declarations of the project and its imports, and each declared plugin's own, recursively (the plugin closure) → each `(repo, rev)`'s manifest and CUE module, fetched into the store and read as data, and those of the built-in plugins → the registry, one scope per project, an imported one included (D-REF-6), and one per plugin (D-PLUG-8) | core |
+| 1 | Read | the project root, its `discover:` documents (D-LOAD-7) and its `import:` closure (each fetched into the store at its rev, a `{path}` read where it is) → documents, and the **namespace table** (`import:` key → the repository reference or the `{path}` it binds) — established FIRST, because a namespaced reference resolves through it and nothing else (D-REF-1) | core |
+| 2 | Register | the `plugin:` declarations of the project, its imports and theirs, and each declared plugin's own, recursively (the plugin closure) → each `(repo, rev)`'s manifest and CUE module, fetched into the store and read as data, and those of the built-in plugins → the registry, one scope per project, an imported one included (D-REF-6), and one per plugin (D-PLUG-8) | core |
 | 3 | Parse | documents + registry → node tree, each node dispatched to its definition by its tags (§11.2, D-LOAD-5) | core |
 | 4 | Link | node tree + the `@ref` attributes and type-table `ref` lists of the composed schema (S9) → the reference graph, checked and topologically ordered, and every node's fields resolved along the defaults chain (§12.1, D-DEF-3) | core |
 | 5 | Validate | linked nodes + composed schema → diagnostics (§12.2) | core + kind plugins |
@@ -1064,11 +1066,8 @@ Stages 1–5 execute no command and expand no variable; the only plugin code the
 
 1. **Root.** The project root is the nearest directory, from the working directory or `-C`, whose
    `charly.yml` has `repo:`.
-2. **Document.** A mapping. Directives are legal only in the root document; every other key is a
-   node name. A name defined twice in a project is an error naming the document each is defined in. The root's `import:`
-   map produces the **namespace table**: its keys are the namespaces, each binding one repository
-   reference or one `{path}` (D-LOAD-6), and that table is what the **first segment** of a namespaced reference
-   resolves through — the scope a reference resolves in is the document it is written in.
+2. **Document.** A mapping. Every key is a directive, in the root document alone (D-LOAD-7), or a
+   node name. A name defined twice in a project is an error naming the document each is defined in.
 3. **Node.** A mapping that contains one kind word is a node of that kind: the word is its kind
    key, and every other key beside it is an alongside node (legal only beside `pod` or `vm`).
    A mapping with no kind word is a candy (the default entry of `#NodeAlt`).
@@ -1125,21 +1124,21 @@ owner's tests.
 | ID | Rule | Owner | Design check |
 |---|---|---|---|
 | D-VAL-1 | A `check:` step is optional: a candy with content and no check is valid, and no loader, validator or build rejects it for having none. A candy's checks, when it has them, are its acceptance; a candy without them is proven only by the checks of the stacks that compose it. | candy | — |
-| D-VAL-2 | Every reference names a node of a kind its `@ref` attribute admits, and the attribute is the one list of those kinds: `from:` of a candy names a source, box, `pod` or `vm` (a capture); `from:` of a `pod` or `vm` a box, a source, or a `pod` or `vm` (an instance, D-DEP-9); `from:` of a `kubernetes` a `kubernetes` node; `from:` of an `agent` a box or source; `from:` of a `volume` a source, box or `volume`; a pull entry's `source:` a source; a cluster node's `image` and a host build's `builder_image` a box or source; `require:` candies; a source's `os:` an `os` node; an `os` node's inits `init` nodes; a bootstrap `builder` a `builder` node; a builder's `box` boxes; `build_with` `builder` nodes; `harness` references `harness` nodes; a stage's `deployment` names `pod`, `vm`, `local` or `kubernetes` nodes; a check's `on: {node}` and each `node` of a candy's `on:` name a box or a `pod`, `vm`, `local` or `kubernetes` node; a stage's `candy` names candies or boxes, and a stage's `pipeline` a `pipeline` node. A namespaced reference resolves through its import. | core | `rules.cue` **Its proof is split:** this row is the **local** half, proven by `rules.cue` and fired only for a reference that is not namespaced; the **namespaced** half is D-VAL-9, proven by core's tests because the examples carry no second repository. |
+| D-VAL-2 | Every reference names a node of a kind its `@ref` attribute admits, and the attribute is the one list of those kinds: `from:` of a candy names a source, box, `pod` or `vm` (a capture); `from:` of a `pod` or `vm` a box, a source, or a `pod` or `vm` (an instance, D-DEP-9); `from:` of a `kubernetes` a `kubernetes` node; `from:` of an `agent` a box or source; `from:` of a `volume` a source, box or `volume`; a pull entry's `source:` a source; a cluster node's `image` and a host build's `builder_image` a box or source; `require:` candies; a source's `os:` an `os` node; an `os` node's inits `init` nodes; a bootstrap `builder` a `builder` node; a builder's `box` boxes; `build_with` `builder` nodes; `harness` references `harness` nodes; a harness step's `skill` names `skill` nodes; a skill's `owner:` a candy; a stage's `deployment` names `pod`, `vm`, `local` or `kubernetes` nodes; a check's `on: {node}` and each `node` of a candy's `on:` name a box or a `pod`, `vm`, `local` or `kubernetes` node; a stage's `candy` names candies or boxes, and a stage's `pipeline` a `pipeline` node. A namespaced reference resolves through its import. | core | `rules.cue` **Its proof is split:** this row is the **local** half, proven by `rules.cue` and fired only for a reference that is not namespaced; the **namespaced** half is D-VAL-9, proven by core's tests because the examples carry no second repository. |
 | D-VAL-3 | References form no cycle. | core | — |
 | D-VAL-4 | Namespaces and top-level node names are disjoint. | core | `rules.cue` |
-| D-VAL-6 | A deployment's form is one the `os` at the end of its box's `from:` chain can produce (§14.2). | candy | — |
+| D-VAL-6 | A deployment's form (D-FORM-3) is one its box can be realized in (D-FORM-1); the error names the deployment, its driver and the source. | core | `rules.cue` |
 | D-VAL-7 | A deployment's host needs are kinds of need its driver grants (§9.1). | core | — |
 | D-VAL-8 | A candy has substance: content of its own, `from:`, `require:` or an inner node. A mapping that holds only a `description` is never a node, so a misspelled field cannot pass as an inner candy. | candy | `rules.cue` |
 | D-VAL-9 | A namespaced reference resolves through the namespace its `import:` binds — the import's own repository reference at its rev, or its `{path}` — and its resolution is **core-proven**, because the examples do not carry a second repository. | core | — |
 | D-VAL-10 | An unnamespaced word that no first-party plugin owns is an error naming the plugin that does (D-PLUG-7). | core | — |
 | D-VAL-11 | A `capture: process` capture names a deployment whose driver row declares process capture (D-CAPTURE-4). | core | — |
-| D-VAL-12 | A step's verb needs only accesses the venue it runs in serves (D-VENUE-2). | core | — |
+| D-VAL-12 | A step's verb needs only accesses the venue it runs in serves (D-VENUE-2): each its `#VerbAccess` names, always or with a field the check writes, and `exec` for a check it names none for; the error names the step, the verb and the access. | core | `rules.cue` |
 | D-VAL-13 | Every `publish` key names a provided `endpoint` of the deployment's stack; the guest side is that endpoint's own port. Publishing an endpoint publishes its port, so endpoints that share a guest port and transport share one publication: several of them published to one host port are that one publication, and published to two different host ports are an error naming both. | core | — |
 | D-VAL-14 | A node names a capability at most once: under `need:` or under `use:`, never both (D-CAP-1). | core | `rules.cue` |
 | D-VAL-15 | Two endpoints of one stack never have the same address — the same port, transport, protocol, host and path (D-CAP-8); the error names both. | core | `rules.cue` |
 | D-VAL-16 | Every kind, verb, capability-type and driver word a document writes is served by a plugin of its plugin closure, by a built-in plugin, or by the project's own plugin candy (D-PLUG-4); the error names the word and the plugin that owns it. | core | `rules.cue` |
-| D-VAL-17 | A `mount` entry whose key names no declared mount point states its `path`; a `name` mount carries no `type` or `host`; a `name` and a guest-side `volume` node of one deployment never share a name. The error names the deployment and the mount. | mount | — |
+| D-VAL-17 | A `mount` entry whose key names no declared mount point states its `path`; a `name` mount carries no `type` or `host`; a `name` and a guest-side `volume` node of one deployment never share a name. The error names the deployment and the mount. | volume | — |
 | D-VAL-18 | Two mounts that take a writer's lease on one volume whose lease is `exclusive` (D-VOL-6) are an error naming both deployments; a volume node whose `lease: shared` meets a mount point that declares `exclusive` is an error naming the node and the box; distinct volumes placed at one host path are an error naming both volumes and the path. | volume | — |
 | D-VAL-19 | A source that a box, `pod`, `vm` or `agent` starts from names an `os` (D-SRC-2); only a volume may start from a source without one. | source | `rules.cue` |
 | D-VAL-20 | Each `node` of a candy's `on:` names a top-level node charly creates: a box, or a `pod`, `vm` or `kubernetes` node written without `connect:`. A connected node — a top-level `local` among them — or an inner node is an error naming the candy and the entry (D-CHK-1). | check | `rules.cue` |
@@ -1147,15 +1146,21 @@ owner's tests.
 | D-VAL-22 | A source whose `oci` repository — its reference without tag or digest — is the published repository of a box of the load (D-CANDY-10) is an error naming the source and the box: a box's own image is built from its recipe, never pulled back through a source (D-SRC-3). `rules.cue` proves it against the `image_registry` of the document's own `default:`; the `source` kind checks it at load against the effective value each box comes with (D-ROLE-8), which the local document may override. | source | `rules.cue` |
 | D-VAL-23 | A node that declares `packaging` declares nothing else but its `description`: it holds the metadata of charly's own packages and installs nothing (D-CANDY-11). | release-package | `rules.cue` |
 | D-VAL-24 | A repository reference that is not of D-REF-3's form is rejected with an error naming it, and one whose tag or rev the repository does not have with an error naming the repository and the tag or rev. | core | — |
-| D-VAL-25 | A word a document writes resolves to one rev of its plugin: the one D-PLUG-8 gives; the error names the word, the plugin and both revs. | core | `rules.cue` |
-| D-VAL-26 | Every `${NAME}` in a path or a download URL is a `var` of its candy or a name charly supplies (D-SCH-7), and the path it gives is absolute. | candy | — |
+| D-VAL-25 | A word whose plugin the closure reaches at two revs and the project does not declare (D-PLUG-8) is an error naming the word, the plugin, and each rev with the path of declarations that reaches it. | core | `rules.cue` |
+| D-VAL-26 | Every `${NAME}` in a path, a download URL or an environment value of a candy is a `var` of the candy or a name charly supplies to content (D-SCH-7), and the path it gives is absolute. | candy | — |
 | D-VAL-27 | A skill's file exists: for every `skill:` node, an agent definition included, whose `owner:` candy a stack composes, the file at its `location` exists under the repository root of the document that defines the node, no two skills a stack composes share a moniker, nor two of its agent definitions, and every file under the `references/` directory beside it is a `<stem>.md` file. The file of any `skill:` node, whether or not a stack composes its owner, carries the moniker as `name`, a `#Name`, in its frontmatter where the file exists, and the `location` of every one ends in its moniker: `<moniker>/SKILL.md`, or `<moniker>.md` for an agent definition. So a rule knows another node's moniker from its `location` and opens no file of it. The error names the node and its owner, and for a shared moniker both nodes and their owners. The `skill` kind checks it from the nodes of its kind and the stacks core gives its `validate` (D-ROLE-8). | skill | — |
-| D-VAL-28 | Each family of a marketplace installs as its own `bundle`; the error names the families that share one. | marketplace | `rules.cue` |
-| D-VAL-29 | Within one `family` of the load, each skill has its own moniker among the family's skills, and each agent definition among its agent definitions; the error names both nodes. The `skill` kind checks it from the nodes of its kind that core gives its `validate` (D-ROLE-8). | skill | — |
-| D-VAL-30 | Core refuses a plugin's request that D-ROLE-7 or the permission of a row of §4.6 does not permit, with the answer they give (`invalid` or `denied`), before anything runs. | core | — |
+| D-VAL-28 | Each family of a marketplace installs as its own `bundle`, and `settings.enabled_family` names families the marketplace declares; the error names the families that share one, or the one that is missing. | marketplace | `rules.cue` |
+| D-VAL-29 | Within one `family` of a marketplace's corpus, each skill has its own moniker among the family's skills, and each agent definition among its agent definitions; the error names both nodes. The `skill` kind checks it for a marketplace of the root document's project, from the nodes core gives its `validate` (D-ROLE-8). | skill | — |
+| D-VAL-30 | Core refuses a plugin's request that D-ROLE-7, D-PROTO-20 or the permission of a row of §4.6 does not permit, with the answer they give, before anything runs. | core | — |
 | D-VAL-31 | A `get` of the `grant` store is answered for a realized deployment from the items its driver granted (D-DEP-5), and for a deployment that is not realized — never realized, or `absent` — with the report of the preflight `grant` of the driver D-DRV-1 selects, which has no effect and takes no lease (D-HW-1). Of the needs and uses of the deployment (D-CAP-6), each that the driver's answer holds no item for is an `unbound` entry when it is a use and an `unmet` entry when it is a need. A deployment whose subsystem lists no `grant` method (a volume, §4.2) is answered with an empty report: nothing is granted to it. | core | — |
 | D-VAL-32 | A deployment's need of an applied type (D-CAP-9) that its driver's row omits under `bind`, and a need of a `network` that the rows of the two drivers do not allow to be shared, are unmet needs, and a node that provides `network` on a row that omits `network` is a refused provide; core refuses each after `bind` and before `admit`, an unmet need with the error D-CAP-3 names for an unbound need and a refused provide with an error naming the node, the type and the row. | core | — |
 | D-VAL-33 | A `run:` step or a `file:` entry writes a `scope` or names an account, never both: one that writes `scope` writes no `run_as` and no `owner` (D-IR-8); the error names the node and the step or the file. | core | `rules.cue` |
+| D-VAL-34 | A plugin serves exactly one word (D-PLUG-1): the `provide:` of a plugin candy names one word across its roles, beside the `api` names it serves; the error names the candy and its words. | core | `rules.cue` |
+| D-VAL-35 | A `package:` list names a package once, whether the entry is the name or a mapping that carries it; the error names the package. | candy | `rules.cue` |
+| D-VAL-36 | No two nodes of a project have one identity (D-NEST-4): a node written inside a node and one written beside it never share a name; the error names the identity. | core | `rules.cue` |
+| D-VAL-37 | A stage's `after:` names other stages of its pipeline and forms no cycle, its `lane:` and `when:` name parameters the pipeline needs or uses, and every `retry:` declares its bound: `until`, `attempt` or `stall` (D-FLOW-1, D-FLOW-2). The error names the stage or the step, and the name. | pipeline | `rules.cue` |
+| D-VAL-38 | An entry of `plugin:` whose key (D-PLUG-4) stands for the word of a built-in plugin or of a row of the driver table names that word's first-party repository (D-PLUG-1); the error names that repository and the one written. | core | `rules.cue` |
+| D-VAL-39 | A repository's document writes nothing that D-DOC-2 keeps to the local document; the error names the field and the two places it may go. | core | `rules.cue` |
 
 The other requirements that need the whole load are stated where their concept lives and checked
 by core: a name defined twice (§11.2 rule 2), a word the registry lacks (D-PLUG-4), a
@@ -1167,10 +1172,9 @@ namespace (D-KIND-1). None of them can be shown by a single example document.
 | D-LOAD-1 | §11–§12 are the only way a project is read. | core |
 | D-LOAD-2 | Field-versus-node classification uses only the schema. | core |
 | D-LOAD-3 | Validation is the composed CUE pass plus §12.4; every load validates every step. | core |
-| D-LOAD-4 | A load result is a store entry keyed by the digests of all documents, imports and schemas and the revs of the plugins of its plugin closure and of the built-in plugins it uses. | core |
+| D-LOAD-4 | A load result is a store entry keyed by the digests of all its inputs (D-LAW-7): the documents, with what the local document's `default:` and `deployment:` set, the imports and schemas, every repository file a node names (D-SCH-7) with the `references/` directory beside it, where there is one, a missing file counted as missing, and the revs of the plugins of its plugin closure and of the built-in plugins it uses. | core |
 | D-LOAD-5 | Every key-tagged union (S4) is resolved by dispatch on the tag keys the author wrote — a node by its kind key, an inner node by its kind key within what its parent's kind row admits, a step by its intent and a check by its verb, a file by its effect — and unified only with the alternative they select. No tag (where the table has no default), or two tags, is reported as "exactly one of: <tags>" at its `file:line`; the loader never reports the failures of alternatives the author did not choose. | core |
-| D-LOAD-6 | A **namespace** is a key of the `import:` map of its project's root document, and the scope a reference resolves in is the document it is written in — so a namespaced reference's first segment names an import of that root, never a node (the Read stage establishes the namespace table first). | core |
-| D-LOAD-7 | An entry of `discover:` names a directory of the project, by its path from the project root. Every `charly.yml` in it or below it, at any depth, is one document of the project, however many entries reach it; a symbolic link is not followed. A directory other than the project root whose own `charly.yml` has `repo:` is the root of another project, and nothing in or below it is read. An entry that reaches no document is an error naming it. | core |
+| D-LOAD-7 | An entry of `discover:` names a directory of the project, by its path from the project root. Every `charly.yml` in it or below it, at any depth, is one document of the project, however many entries reach it, and each but the root document holds nodes only: a directive in it is an error naming both. A symbolic link is not followed. A directory other than the project root whose own `charly.yml` has `repo:` is the root of another project, and nothing in or below it is read. An entry that reaches no document is an error naming it. | core |
 
 ---
 
@@ -1184,7 +1188,7 @@ namespace (D-KIND-1). None of them can be shown by a single example document.
 | source | `source:` node | an external starting point: one origin plus the `os` it provides |
 | box | a candy with `from:` | a stack: the `from:` chain, then `require:`d candies, inner candies and own fields |
 | artifact | produced, never written | a box's built form: image or disk (§14.2) |
-| deployment | `pod:`, `vm:`, `kubernetes:` or `local:` node | a box or source brought to life (`pod`, `vm`), a cluster (`kubernetes`), or candies applied to a host (`local`) |
+| deployment | a node of a deployment kind (§17.1) | a box or source brought to life (`pod`, `vm`), a cluster (`kubernetes`), or candies applied to a host (`local`) |
 | capture | a box whose `from:` names a deployment | the deployment's state after its runtime checks pass |
 | IR | compiled, never written | the ordered actions a stack compiles to (§14.4) |
 
@@ -1221,7 +1225,7 @@ deployment needs is therefore a property of its driver row, never of its documen
 
 | ID | Requirement | Owner |
 |---|---|---|
-| D-FORM-1 | A box is realizable in every form the `os` at the end of its `from:` chain can produce; an `os` that lacks the boot content or root-filesystem export for a form produces only the other (D-VAL-6). | box |
+| D-FORM-1 | A box is realizable in the image form from every source, and in the disk form from a `disk` or `iso` source, or from another whose `os` declares its boot content (`boot`) (D-VAL-6). | box |
 | D-FORM-2 | Every artifact is content-addressed by the digests of its start artifact and its IR (D-LAW-7). | box |
 | D-FORM-3 | The form a deployment consumes is the one its driver row declares (D-DRV-3): a disk or an image. A box is never written per driver. | core |
 
@@ -1235,7 +1239,7 @@ admit(node, artifact | IR, parent, bindings) → revision       (the deployment'
 realize(node, artifact | IR, parent, bindings) → running venue (the deployment's driver)
 activate(node, revision)                   → active revision  (the deployment's driver)
 capture(deployment, scope)                 → artifact         (the deployment's driver)
-restore(deployment, artifact)              → running venue    (the deployment's driver)
+restore(deployment, artifact)              → done             (the deployment's driver)
 ```
 
 - **build** applies the IR on the start artifact in a disposable build environment of the form
@@ -1289,12 +1293,11 @@ deployment lock (D-DEP-4); no command has a private path.
 |---|---|---|
 | D-IR-1 | The IR is the only representation of what gets installed: it is compiled once from a stack and consumed unchanged by every deployment kind and form — the image form a `pod` runs, the disk or image form a `vm`'s driver row declares (D-FORM-3), the live host of a `local` node, and the inner `pod` and `vm` of a `kubernetes` cluster; no deployment kind or form has its own action or step vocabulary, and build mode and apply mode consume the same IR. | spec |
 | D-IR-2 | Every action is idempotent and declares its reverse (or that it has none); a `run:` step declares its idempotence with a `guard` (`creates` or `unless`). Teardown in apply mode replays recorded reverses. | spec |
-| D-IR-3 | Every action has golden tests: IR in; rendered build fragment and applied effect out. | spec |
 | D-IR-4 | A `file:` entry has exactly one effect — `content`, `copy`, `dir`, `link`, `download` or `extract` — and a `download` or `extract` that carries a `sha256` is verified against it, and one that carries none resolves as D-STORE-5 says. | spec |
 | D-IR-5 | A foreign system enters the IR only as a **manager word** (`_managerWord`), a **venue** (`#VenueAlt`) or a **deployment kind**, and its own command line never becomes charly vocabulary: no foreign subcommand, flag or chart-CLI string is an authored field, a verb word or an intent (§2). | spec |
 | D-IR-6 | An action for a manager that declares a config carries it as its `config` (`#Opaque`, S10), validated against the owning plugin's schema at **authoring** time, never at execution. | spec |
-| D-IR-7 | A manager word's **work is done at its time**: a build-time manager's package is built by a `builder` node, so a `build_with` key must be a build-time manager (`#BuildManager`); an apply-time manager's package is applied by the deployment's driver, in its `realize`. A body may **declare** a package of either time — `#PackageSet` is unscoped — because the time decides who does the work, never what may be written. | spec |
-| D-IR-8 | **Which account a step runs as, and whose a file is.** A `run:` step and a `file:` entry take `scope:`. With `user`, the step runs as the venue's user, the one `${USER}` names (D-SCH-7): the box's user in a box, and on a host the user charly runs or connects as (D-HW-10). The file is that user's, and so is every directory created for it. With `system`, the step runs as root and the file is root's. Instead of `scope:`, a step names an account with `run_as` and a file with `owner` (D-VAL-33). A candy's `run:` step or file that writes no `scope` and names no account is `system`. Every other command that runs in a venue and names no account, such as a check, a `run:` step of a deployment or a pipeline, or a `command` pull, runs as the venue's user. The missing directories above a file that is `system` or has an `owner` are created as root's. An image build and a live install follow this one rule. In the IR, an account named by `run_as` or `owner` takes precedence over the action's `scope`. Root is the venue's root and makes no deployment privileged (D-HW-10); on a host, `allow_root_task` of the `local` says whether a step may run as root. | spec |
+| D-IR-7 | A manager word's **work is done at its time**: a build-time manager's package is built by a `builder` node: the one the box's `build_with` names, else the only one in the load for that manager, and with neither it is an error naming the box and the manager. So a `build_with` key must be a build-time manager (`#BuildManager`); an apply-time manager's package is applied by the deployment's driver, in its `realize`. A body may **declare** a package of either time — `#PackageSet` is unscoped — because the time decides who does the work, never what may be written. | spec |
+| D-IR-8 | **Which account a step runs as, and whose a file is.** A `run:` step and a `file:` entry take `scope:`. With `user`, the step runs as the venue's user, the one `${USER}` names (D-SCH-7): the box's user in a box, and on a host the user charly runs or connects as (D-HW-10). The file is that user's, and so is every directory created for it. With `system`, the step runs as root and the file is root's. Instead of `scope:`, a step names an account with `run_as` and a file with `owner` (D-VAL-33). A candy's `run:` step or file that writes no `scope` and names no account is `system`. Every other command that runs in a venue and names no account, such as a check, a `run:` step of a deployment or a pipeline, or a `command` pull, runs as the venue's user. The missing directories above a file that is `system` or has an `owner` are created as root's. An image build and a live install follow this one rule. In the IR, an account named by `run_as` or `owner` takes precedence over the action's `scope`. Root is the venue's root and makes no deployment privileged (D-HW-10). On a host, content may start a service (`with_service`), change a package repository (`allow_repo_change`) and run a step as root (`allow_root_task`) unless the `install_opt` of the `local` says `false`; content that needs what is refused is an error naming the content and the switch, before anything is realized. | spec |
 | D-IR-9 | **A copied file is its content.** When core compiles a stack, it reads every file the stack copies from a repository — the one a `copy` names (D-SCH-7), and each file of a `skill:` node the stack composes, its `references/` included (the heading *Kinds and directives*) — and puts its content in the store (D-STORE-3). The `file` action holds the digest of that content as its `copy`, never a path, and a plugin that applies the IR gets the content by that digest (the heading *The host service*). So the IR is complete without the repository, and a changed file changes the digest of the IR (D-FORM-2). It is an error, naming the node and the path, when no file is there, when a directory is, and when a symbolic link leads out of the repository. | core |
 
 ### 14.5 Defaults
@@ -1321,7 +1324,7 @@ marking is schema data, read by the one resolver (D-DEF-3), so the resolver name
 capability word (D-CORE-2). `default` is therefore never a user's name.
 
 A deployment's value for a field is resolved once, before any plugin sees it (D-DEF-3), most specific first: a command-line
-flag or environment override; the deployment's own field; the `default:` of the nodes it is written in,
+flag or environment override; what the local document's `deployment:` sets on it (D-DOC-5); the deployment's own field; the `default:` of the nodes it is written in,
 nearest first (a cluster for its workloads); its `from:` origin — a box's `default:`, or for an instance
 the deployment it is `from:` (D-DEP-9); the `default:` of the candies the box composes, nearest first;
 the local document's `default:`; the project document's `default:`; and last the schema's own default.
@@ -1375,8 +1378,6 @@ def-web:
 | `pipeline` | the one workflow kind: a named set of stages run in the host venue (§15.1) |
 | `skill`, `hook`, `marketplace`, `doc` | harness and documentation inputs |
 
-Directives: `repo`, `plugin`, `import`, `discover`.
-
 | ID | Requirement | Owner |
 |---|---|---|
 | D-KIND-1 | The table above is the complete first-party kind set; `candy` is never a kind word. Any other kind is a word of a non-first-party plugin (D-PLUG-7), which D-KIND-4 keeps from shadowing a first-party one. | core |
@@ -1390,7 +1391,7 @@ The documentation kinds, each typed. A documentation node's monikers, file paths
 - **The node key** is the node's identity in its project, what a reference names (D-KIND-3).
 - **`location`** is the repository-relative path of the node's file: a skill's `SKILL.md`, with its `references/` files beside it, an agent definition's file when `agent:` is set, or a hook's script. The file's text is never written in the node, and a hook's script is emitted as it stands, with its `mode`: the node never names the script's language, which is the file's own.
 - **A skill's or an agent definition's moniker** is the `name` field of its file's frontmatter, and the author gives the skill's directory, or the agent definition's file, the same name (D-VAL-27). A harness reaches a skill as `/<bundle>:<moniker>`, and an agent definition by its moniker among its bundle's agent definitions, apart from the skills.
-- **The marketplace node** carries what its corpus says about itself, and each family's `bundle`. Its **corpus** is every `skill:` node of the project that holds the marketplace node, the projects it imports included, each in the `family` it names.
+- **The marketplace node** carries what its corpus says about itself, and each family's `bundle`. Its **corpus** is every `skill:` node, of the project that holds the marketplace node and of the projects it imports itself, that names a `family` of the marketplace; the marketplace lists each in that family.
 
 A skill's file is content of the stack that composes the candy its `owner:` names: the file and its `references/` files compile to `file:` actions that copy them into the skill tree of each harness service the stack composes (its `skill_dir`), as `<skill_dir>/<moniker>/SKILL.md` with its `references/` beside it, an agent definition's file into each such service's `agent_dir` as `<agent_dir>/<moniker>.md`, and the skill is carried in the stack's `skill` label (§16.6). Where a stack composes the owner and the file does not exist at its `location`, that is a validation error naming the node and its owner (D-VAL-27), and a `/<bundle>:<moniker>` shared by families or by skills is an error naming each (D-VAL-28, D-VAL-29):
 
@@ -1402,7 +1403,7 @@ deploy-skill:
         location: .agents/skills/deploy/SKILL.md
         family: core
         trigger: [charly deploy add]
-        owner: charly
+        owner: charly.charly
 
 guard-push:
     hook:
@@ -1437,7 +1438,7 @@ opencharly:
         homepage: https://github.com/opencharly/charly
         license: MIT
         settings:
-            enabled_family: [core, build]
+            enabled_family: [core]
         family:
             core:
                 bundle: charly-core
@@ -1526,7 +1527,7 @@ release:
                 step:
                     - harness_run: the reviewer drafts the release note
                       harness: reviewer
-                      skill: [release-notes]
+                      skill: [deploy-skill]
                       tool: [git, gh]
                       turn: 12
                       cache: {path: $CHARLY_CACHE_HOME/review-cache, key: sha, field: commit}
@@ -1605,7 +1606,7 @@ slow-start:
 |---|---|---|
 | D-FLOW-1 | A pipeline is a named set of stages run in the host venue, ordered by `after:`. A stage does exactly one thing (`#StageAlt`) — runs steps, runs another pipeline, realizes deployments and runs their checks, checks candies on their check instances (D-CHK-3), or asks the project's keeper — and may run once per item of the list a parameter holds (`lane:`), with at most `concurrency:` lanes or deployments at once. A stage's steps observe the host venue, so their checks are deployment checks (§16.5). A pipeline's parameters are its needs and uses (§8). A stage's condition is a matcher per parameter (`when:`), never an expression; a gate over deployments, an agent loop over a run and an approval are stages, never fields of their own. That one runner is what a declared `schedule:` fires: a due `cron:` starts `charly pipeline run <name>`, never a second runner or engine, and maintaining the schedule is CLI maintenance. An ask is a stage whose answer is part of the flow (D-FLOW-3). | pipeline |
 | D-FLOW-2 | A stage's `retry:` (`#Retry`) is the only repetition of a stage: it re-runs the stage while the stage fails, until a deadline (`until:`), for a declared, bounded count (`attempt:`), or until the tries **stall** (`stall:`) — that many tries in a row whose **score**, the number of checks the try passed, beats no earlier try's. A score never exceeds the number of checks the stage runs, so a stall bounds every repetition that declares it. Each try after the first is given the previous try's verdicts — every check it ran, by `id`, and whether it passed — in the file `RETRY_RESULT` names, as a lane's step reads its item as `LANE_ITEM`. A try realizes from the tree as it stands when the try starts and is judged by the checks the run loaded when it started, so no try changes the checks that judge it. The stage's result is its last try's. A repetition never repeats a failed plugin call (D-PROTO-7) and is never blind (D-LAW-5). | pipeline |
-| D-FLOW-3 | An ask is answered. `#StageAsk` carries an answer channel (`#Answer`): the response contract (`expect:`, a matcher, D-VERB-3) a response must satisfy to be `granted`, and the outcome that applies when nobody answers (`unanswered:`, `refused` by default). A run that reaches an ask waits in `paused`; `charly pipeline resume <name>` supplies the answer, which settles the gate on one of `_answer`'s outcome words — `granted` carries the run on, `refused` and `cancelled` fail the stage under its `on_error:`. `paused` is a state, never a `transition` target, because a run is paused by asking and resumes by answering; `resume` answers a gate and is never a step verb (D-VERB-1). | pipeline |
+| D-FLOW-3 | An ask is answered. `#StageAsk` carries an answer channel (`#Answer`): the response contract (`expect:`, a matcher, D-VERB-3) a response must satisfy to be `granted`, and the outcome that applies when nobody answers before the stage's `timeout:` ends (`unanswered:`, `refused` by default); without a `timeout:` the ask waits. An answer that does not satisfy `expect:` is `refused`. A run that reaches an ask waits in `paused`; `charly pipeline resume <name>` supplies the answer, which settles the gate on one of `_answer`'s outcome words — `granted` carries the run on, `refused` and `cancelled` fail the stage under its `on_error:`. `paused` is a state, never a `transition` target, because a run is paused by asking and resumes by answering; `resume` answers a gate and is never a step verb (D-VERB-1). | pipeline |
 
 ## 16. Candies, boxes, sources and operating systems
 
@@ -1619,15 +1620,15 @@ slow-start:
 | `step` | the candy's steps |
 | `on` | the entries its checks run on — boxes, `pod`, `vm` and created `kubernetes` nodes, or `host` — each realized as a check instance by `charly check run` (D-CHK-1) |
 | `require` | candies this one is built from, by reference: each a whole concern with its own packages, files, services, per-OS names and checks (D-CANDY-2) |
-| `need` | capabilities that MUST be set (§8); a `parameter` it needs is a bounded choice (D-SCH-9) |
-| `use` | capabilities that CAN be set (§8); a `parameter` it uses is a bounded choice with a default |
-| `provide` | capabilities it sets (§8), among them `env` for its own content and the parameters of the candy it is `from:` |
+| `need` | capabilities that MUST be set (§8) |
+| `use` | capabilities that CAN be set (§8) |
+| `provide` | capabilities it sets (§8), among them `env` for its own content |
 | `package` | the packages this candy installs itself, a list of names (`#PackageSet`): an OS package name, or a `<manager>:<locator>`; a manager package with config is written `{name, config}` (D-IR-6); on a plugin candy, the OS packages the plugin needs in order to run (D-CANDY-6) |
 | `os_override` | the same content fields (`#Content`) per `os` family or `os` node name; the most specific key wins |
 | `file` | files by absolute path (D-SCH-7), one effect each |
 | `package_repo` | package repositories by name |
-| `path_append` | directories appended to `PATH` |
-| `var` | a candy's declared variables, `NAME` (an uppercase identifier) to value; a `${NAME}` in a step, a path or a download URL is substituted from `var` ∪ the names charly supplies (D-SCH-7), and the same map rides the candy's metadata so a check instance's runner can supply it |
+| `path_append` | directories added to the end of `PATH`, in the order of the stack (D-CANDY-2); the only way a candy changes `PATH` |
+| `var` | a candy's declared variables, `NAME` (an uppercase identifier) to value; a `${NAME}` of content takes its value from it (D-SCH-7), a command has it as a variable (D-VERB-11), and the same map rides the candy's metadata so a check instance's runner can supply it |
 | `service` | services by name |
 | `user` | users by name |
 | `mount` | mount points by name, each with its guest `path`, the `lease` mode a writer takes, whether this box writes it, and how its volume is filled (`pull`) (D-VOL-1) |
@@ -1637,7 +1638,7 @@ slow-start:
 | `packaging` | native-package metadata for charly's own packages, owned by `plugin-release-package`. It declares only the packages core needs, and one `variant` per package of the family, whose `plugin` and `depend` are those of D-CANDY-6 |
 | `default` | what applies to the deployments made from a box that composes this candy, where they name nothing (§14.5) |
 | `platform` | boxes only: target platforms |
-| `build_with` | boxes only: the `builder` node that builds each build-time manager's packages, when the project has more than one for that manager |
+| `build_with` | boxes only: the `builder` node that builds each build-time manager's packages (D-IR-7) |
 | `entrypoint` | boxes only: the image entrypoint |
 | `tag` | boxes only: the image tag |
 | `capture` | boxes only, on a capture: `filesystem` or `process` (D-CAPTURE-4) |
@@ -1735,48 +1736,23 @@ labtools-charts:
                   replicaCount: 2
     step:
         - check: the release is installed in its namespace
+          phase: deployment
           command: helm list --namespace web --filter web-pushgateway
 ```
-
-<!-- example: sized-runtime uses-context owner=core -->
-```yaml
-runtime-sizes:
-    description: A runtime whose size is one of its declared choices.
-    from: arch.arch-image
-    need:
-        parameter: {size: {one_of: [small, medium, large]}}
-    package: [ripgrep]
-    step:
-        - check: the tools are present
-          command: command -v ripgrep
-```
-
-<!-- example: sized-runtime-use uses-context owner=core -->
-```yaml
-web-tools:
-    pod:
-        description: The web tier's tool image, at the medium size.
-        from: runtime-sizes
-        provide:
-            parameter: {size: {value: medium}}
-```
-
 
 <!-- example: agent-workload uses-context owner=agent -->
 ```yaml
 review-agent:
     pod:
         description: A box that hosts one review agent.
-        from: runtime-sizes
-        provide:
-            parameter: {size: {value: large}}
+        from: arch.arch-image
         need:
-            harness: {review: {}}
+            harness: {reviewer: {}}
             env: {ANTHROPIC_API_KEY: {}}
         reviewer:
             agent:
                 description: The review agent itself.
-                from: runtime-sizes
+                from: arch.arch-image
                 config:
                     mode: {structured: {}}
                     model: {name: claude-sonnet-4-6, fallback: none}
@@ -1796,7 +1772,7 @@ lab-app:
                 from: arch.arch-image
         step:
             - check: the workload runs in the cluster's own scope
-              kube: {pod: {namespace: lab-app}}
+              kube: {pod: {namespace: default}}
 ```
 
 <!-- example: candy-and-box uses-context owner=candy -->
@@ -1883,6 +1859,7 @@ pacstrap:
         description: Bootstraps an Arch root filesystem with pacstrap.
         bootstrap:
             command: pacstrap -c -G -M /rootfs base
+            cache_mount: [/var/cache/pacman/pkg]
 
 arch-build-box:
     from: arch-image
@@ -1928,14 +1905,12 @@ systemd:
 | `version` | the OS version, e.g. `"43"` |
 | `package_manager` | the OS package manager |
 | `init` | the `init` node of each role (`_initRole`): `container` runs services in a `pod`, `system` in a `vm` or on a host |
-| `boot` | the disk form's boot: its `firmware` (default `uefi`) |
+| `boot` | the boot content of the disk form: its `firmware` (default `uefi`); an `os` without it gives a filesystem no disk form (D-FORM-1) |
 | `inherit` | the `os` words whose vocabulary this one extends |
 | `inherit_package` | the packages every build of this os gets |
-| `bootstrap` | how a root filesystem of this os is made: the `install` command, the `package` it installs, and the `cache_mount` kept between runs |
 | `workaround` | a known defect of this os, and what the build does about it |
 | `format` | the per-package-manager unit render: the `validate` rules a rendered unit must pass, and the `local_package` only this os can supply |
 | `base_user` | the account an image of this os adopts rather than creates |
-| `bootstrapper` | the from-scratch tool this os has, by the family that has one: `pacstrap` or `debootstrap` |
 | `bootloader` | the bootloader an installer of this os writes |
 | `disk_layout` | the partitions an installer of this os creates: `efi`, `root` and `swap` |
 | `installer` | what an unattended install reads: the `answer` file and the `volume` it is served on |
@@ -1948,7 +1923,7 @@ A check observes either the artifact a box builds or a deployment brought to lif
 | | `artifact` | `ready` | `deployment` |
 |---|---|---|---|
 | Observes | the built artifact | a realized deployment | a realized deployment |
-| Runs in | an instance of the artifact in a disposable container: it starts the init and services the content declares, binds no capability, publishes no port and reaches no other node; destroyed afterwards | the deployment's venue | the deployment's venue, the host's, or another node's (`on:`) |
+| Runs in | a disposable instance of the artifact: it starts the init and services the content declares, binds no capability, publishes no port and reaches no other node; destroyed afterwards | the deployment's venue | the deployment's venue, the host's, or another node's (`on:`) |
 | Sees | files, packages, users, groups, the artifact's own binaries, and the running state of the init and services the content declares | everything a deployment has | everything the artifact has, plus running services, bound capabilities, published ports, the network and granted host capabilities |
 | Runs | at the end of `charly box build`, before the artifact is stored; `charly check box` runs them on an existing artifact | during `realize`, until it passes or its `retry` deadline ends: realization waits on it (D-LAW-5) | after the deployment is ready, in every command that realizes it |
 | Failing means | the artifact is not stored | the realization fails | the command fails |
@@ -1980,10 +1955,8 @@ web-server:
         - check: the host reaches the published page
           on: {host: {}}
           port: {endpoint: page}
-        - check: the server accepts a POST with a body and does not follow redirects
-          http: {url: "http://127.0.0.1:8080/", request_method: post, request_body: "ping", follow_redirect: false, body: {contains: pong}}
-        - check: the TLS endpoint answers with the local CA and a self-signed certificate
-          http: {url: "https://127.0.0.1:8443/", allow_insecure: true, ca_file: /etc/ssl/local-ca.pem}
+        - check: the server refuses a POST with a body
+          http: {url: "http://127.0.0.1:8080/", request_method: post, request_body: "ping", follow_redirect: false, status: 501}
         - check: the page is served to a client in the guest
           phase: deployment
           command: curl -fsS http://127.0.0.1:8080/
@@ -2009,13 +1982,13 @@ verb performs on another plugin is an api the verb's candy lists under `need:` o
 A deployment that has no artifact — a `local` or an inner `local` node — runs the
 artifact checks of its candies in its venue right after the IR is applied, then its ready and
 deployment checks. The instance an artifact check runs in is provided by the plugin that builds the
-form: a container from the image, or the disk's root filesystem with nothing booted.
+form: a container from the image, or a machine started from the disk.
 
 ### 16.6 The OCI label contract
 
 What a box resolved is written into its artifact's labels when it is built, so the artifact can be
 checked, wired and deployed with nothing but itself: `charly check box` and `charly deploy
-from-box` read these labels and nothing else (D-CANDY-4). There is one label per concern: the word
+from-box` read these labels and nothing else (D-CANDY-4). The `default:` and the `pull:` of its stack stay with the project: a deployment made from the artifact alone writes its own. There is one label per concern: the word
 `<word>` of the table is the OCI label `ai.opencharly.<word>`, and its value is the JSON encoding of
 the definition the concern is authored in — the label contract adds no shape of its own (D-SCH-1).
 
@@ -2025,12 +1998,12 @@ the definition the concern is authored in — the label contract adds no shape o
 | `box` | the box's identity (D-NEST-4) |
 | `rev` | the rev of the project it was built from (D-REF-11): the one its reference resolved to, or the commit of the checkout the command runs in when that has no changes; none otherwise, and none under a repository override (D-REF-9) |
 | `tag` | the tag that rev was reached by, when it was reached by one |
-| `os` | the `os` node its content was resolved against (§16.4) |
+| `os` | the words its checks match an operating system by, most specific first (D-VERB-9) |
 | `service` | its services, as `service:` writes them (`#Service`) |
 | `need` | the union of its stack's needs (`#Need`, D-CAP-6) |
 | `use` | the union of its stack's uses (`#Use`) |
 | `provide` | its stack's provides (`#Provide`) |
-| `step` | its stack's checks, each with its phase written out (`#LabelStep`) |
+| `step` | its stack's checks, each with its phase and the `var` of its candy written out (`#LabelStep`) |
 | `mount` | its declared mount points: name, guest path, `lease` and `writable` (`#LabelMount`) |
 | `alias` | the host names its stack declares, as `alias:` writes them (`#Alias`) |
 | `skill` | its stack's skills, each its `skill:` node's name and `#Skill` value (`#LabelSkill`) |
@@ -2042,7 +2015,7 @@ The labels of a box built from a web-server candy, decoded, each under its word:
 box: web-shell
 rev: 3f1c0a9d2b4e6f8091a2b3c4d5e6f708192a3b4c
 tag: v2026.276.1200
-os: arch.arch
+os: [arch]
 service:
     web-server:
         exec: python3 -m http.server 8080 --directory /srv/web
@@ -2077,14 +2050,14 @@ skill:
       location: .agents/skills/deploy/SKILL.md
       family: core
       trigger: [charly deploy add]
-      owner: charly
+      owner: charly.charly
 ```
 
 | ID | Requirement | Owner |
 |---|---|---|
 | D-CANDY-8 | An artifact carries exactly the labels of the `#Labels` table, each the OCI label `ai.opencharly.<word>` of its word and each value the JSON encoding of that concern's authoring definition; a concern the stack does not have has no label, and no other `ai.opencharly.` label exists. The `mount` label carries the declared mount points (`#LabelMount`), each entry carrying the name, guest path, `lease` and `writable`. The `skill` label carries the stack's skills (`#LabelSkill`), each its node's name and `#Skill` value, for the skills whose `owner:` candy the stack composes. | spec |
 | D-CANDY-9 | A label carries checks only (`#LabelStep`): the install steps are already in the artifact. The build writes every check's phase out, the default of D-VERB-7 included, so reading a label needs neither the project nor the defaults. | spec |
-| D-CANDY-10 | A box's image is published as `<image_registry>/<foreign name>:<tag>`: the effective `image_registry` (a registry host, its port, and an optional namespace path), the box's D-NEST-4 foreign name, and its `tag`. The effective `image_registry` is resolved by the one function of D-DEF-3 along §14.5's chain: the local document's `default:` overrides the project document's, so a repository declares where it publishes and a machine may redirect it. Its **published repository** is that reference without the tag. Nothing else names where a box is published, and with no effective `image_registry` no box is published. | box |
+| D-CANDY-10 | A box's image is published as `<image_registry>/<name>:<tag>`: the effective `image_registry` (a registry host, its port, and an optional namespace path), the box's identity with each dot written `--`, and its `tag`. The effective `image_registry` is resolved by the one function of D-DEF-3 along §14.5's chain: the local document's `default:` overrides the project document's, so a repository declares where it publishes and a machine may redirect it. Its **published repository** is that reference without the tag. Nothing else names where a box is published, and with no effective `image_registry` no box is published. | box |
 | D-CANDY-11 | charly's own packaging is one node, `charly-packaging`, in the `opencharly/charly` repository and released with the charly it packages: its `description` and its `packaging` (D-VAL-23), so a candy that installs charly installs it by package name from a package repository and never restates the metadata. No other node declares `packaging`. | release-package |
 | D-CANDY-12 | A candy's `alias:` maps a name to a command of a deployment of a box that composes it, the name itself where no `command` is written; the names of a stack merge per key. Installing one is an explicit act on a host: `charly alias` writes a wrapper that runs that command through `charly cmd <deployment>`. No build and no deployment installs one. | alias |
 
@@ -2145,9 +2118,9 @@ checks pass or fail.
 | ID | Requirement | Owner |
 |---|---|---|
 | D-CHK-1 | A candy's `on:` names the deployments its checks run on, each a `#CheckOn`: a box, realized in the form its `os` produces; a `pod`, a `vm` or a created `kubernetes` node, with its inner and beside nodes; or `host`, which realizes nothing. A connected node (`connect:`) is refused, because charly does not realize it (D-VAL-20). `on:` is optional (D-VAL-1): a candy without it is checked by the stacks that compose it. | check |
-| D-CHK-2 | `charly check run` takes a candy and nothing else; a check of a deployment that exists is `charly check live`. `charly check run <candy>` generates, for each entry of its `on:`, the check instance `check-<entry>` of the table above, realizes it, runs the candy's checks in it, and removes it whether they pass or fail. The instance is written to no document and recorded only in state (D-DOC-4); it is `ephemeral`, so disposable (D-DEP-3), and the identity-bound values of the deployment it is `from:` — a pinned published `port`, the implicit volume nodes — are its own, never inherited (D-DEP-9). A named volume it mounts is the entry's, under that volume's own lease (D-VOL-6). | check |
+| D-CHK-2 | `charly check run` takes a candy and nothing else; a check of a deployment that exists is `charly check live`. `charly check run <candy>` generates, for each entry of its `on:`, the check instance `check-<entry>` of the table above, whose name writes each dot of the entry as `-` and ends in eight digits of the digest of the project's root directory, the candy and the entry, so no two candies and no two checkouts share one (the examples leave the digits out); it realizes it, runs the candy's checks in it, and removes it whether they pass or fail. The instance is written to no document and recorded only in state (D-DOC-4); it is `ephemeral`, so disposable (D-DEP-3), and the identity-bound values of the deployment it is `from:` — a pinned published `port`, the implicit volume nodes — are its own, never inherited (D-DEP-9). A named volume it mounts is the entry's only when its lease is `shared` (D-DEP-9). | check |
 | D-CHK-3 | A check step without `on:` runs in the root of each entry's check instance; a step whose `on:` names a node runs only in the check instance of the entry that is that node or holds it as an inner or beside node, in that node's venue there. Checking several candies is a pipeline stage that names them (`candy:`, D-FLOW-1), at most `concurrency:` candies at once; there is no other set of checks. | check |
-| D-CHK-4 | A check instance installs the build under test. A package that one of its candies installs and that the `charly-packaging` node of the running charly's release names — its `name`, or `<name>-<variant>` (D-CANDY-6) — is built from the running binary by `release-package`, run in that node's own project, and installed in place of the repository's copy; the repository stays configured, so the package's dependencies come from it. Every other package, and every package outside a check instance, comes from its repository. | check |
+| D-CHK-4 | A check instance installs the build under test. A package that one of its candies installs and that the `charly-packaging` node of the running charly's release names — its `name`, or `<name>-<variant>` (D-CANDY-6) — is built from the running binary by `release-package`, run in that node's own project, and installed in place of the repository's copy; the repository stays configured, so the package's dependencies come from it. Every other package, and every package outside a check instance, comes from its repository. A check states that an installed charly is the build under test by comparing it with `CHARLY_VERSION` (D-SCH-7). | check |
 
 ## 17. Deployments
 
@@ -2158,7 +2131,7 @@ checks pass or fail.
 |---|---|---|---|
 | `pod` | `from:` a box, a source or a deployment, `publish:`, `mount:` | the image form, run by the configured container engine | `container` |
 | `vm` | `from:` a box, a source or a deployment, `publish:`, `mount:` | the form its hypervisor boots, copy-on-write | `ssh` |
-| `kubernetes` | `node:` to create a cluster where it is written, by the configured cluster driver, `from:` another created cluster to create an instance of it (D-DEP-9), or `connect: {kube}` to an existing one; `default:`, `admission_policy:`, `kubeconfig_context:`, `storage:` and `ingress:` set its policy | a cluster; workloads are inner nodes | `kube` |
+| `kubernetes` | `node:` to create a cluster where it is written, by the configured cluster driver, `from:` another created cluster to create an instance of it (D-DEP-9), or `connect: {kube}` to an existing one; `default:`, `admission_policy:`, `storage:` and `ingress:` set its policy | a cluster; workloads are inner nodes | `kube` |
 | `local` | `require:` candies; at top level, `connect:` to its host through `shell`, `ssh` or `kvm` | the IR applied to that host | `shell`, `ssh` or `kvm` |
 | `agent` | `from:` a box or a source, the runtime's own `config` | a workload, deployed and observed like any other | the machine it runs on |
 | `volume` | `type`, `host`, `config`, `lease`, `external`, an optional `from:` and `pull:` | a store of bytes on its backing, filled once (§17.8) | none: it is mounted, never entered |
@@ -2206,21 +2179,22 @@ with its kind's `create` fields, or connected through one venue of `#VenueAlt` i
 
 | ID | Requirement | Owner |
 |---|---|---|
-| D-DEP-1 | `pod` and `vm` are written identically: the same `from:`, fields, inner nodes and captures. A pattern that works on one and not the other is a defect in the plugins, never a documented limitation; what differs between them is driver data (D-DRV-3) and the `os` boot content (§16.4). A workload that is a guest of a cluster says where it lands: its own `placement`, with the cluster's `default:` applying where it names none (§14.5) — so the placement of a `vm` written inside a `kubernetes` body is the `vm`'s to state, not only the cluster's. | spec |
+| D-DEP-1 | `pod` and `vm` are written identically: the same `from:`, fields, inner nodes and captures. A pattern that works on one and not the other is a defect in the plugins, never a documented limitation; what differs between them is driver data (D-DRV-3) and the `os` boot content (§16.4). A workload that is a guest of a cluster says where it lands: its own `placement`, with the cluster's `default:` applying where it names none (§14.5), and the namespace of the cluster's venue (`#VenueKube`) where no `namespace` is left — so the placement of a `vm` written inside a `kubernetes` body is the `vm`'s to state, not only the cluster's. | spec |
 | D-DEP-2 | A `pod`, `vm` or `kubernetes` deployment takes no `require:`; content comes from the box, or from an inner `local` node applied to the running venue. | spec |
 | D-DEP-3 | `disposable: true` is the only authorization for unattended destroy, rebuild, or apply-and-reverse; inner nodes inherit it and cannot widen it. An `ephemeral` deployment — one that must be removed when its time to live ends — is disposable by that declaration; nothing else implies `disposable`. A check instance is `ephemeral` (D-CHK-2), so it is disposable whatever the deployment it is `from:` declares, and that authorization never reaches the deployment it is `from:`. | core |
-| D-DEP-4 | Core holds a deployment's lock for the whole of every command that mutates it (its argument definition declares `mutates: true`); every method the command calls runs under that one lock, and a second mutator fails immediately naming the holder. | core |
+| D-DEP-4 | Core holds a deployment's lock for the whole of every command that mutates it (its row says `mutates: true`, D-SCH-10); every method the command calls runs under that one lock, and a second mutator fails immediately naming the holder. | core |
 | D-DEP-5 | Realized state (resolved ports and images, bindings, the items its driver granted, leases, reverse records, the driver's own records) lives in the state root (§20), written through `put` with a `state` key. | core |
 | D-DEP-6 | A deployment is either created where it is written — the default, with its kind's `create` fields — or connected (`connect:`), never both. A connected node takes none of its kind's `create` fields, unless the kind's row sets `connect_create`: a `local` installs on the host it reached, so it takes them. Which of the two a kind admits at top level is its row's `top`, and an inner node is always created. | spec |
 | D-DEP-7 | Publishing and mounting belong to `pod` and `vm`; a `default:` may supply them, never carry a second meaning (§14.5). Sizing and networks are needs of any deployment (§8). | spec |
 | D-DEP-8 | A deployment's checks are deployment checks (§16.5). | check |
-| D-DEP-9 | A `pod` or `vm` whose `from:` names another `pod` or `vm`, and a created `kubernetes` whose `from:` names another created `kubernetes`, is an **instance** of it: the source's body is its origin step of the defaults chain (§14.5), inner and beside nodes included, but its identity-bound values — a pinned published `port`, the implicit volume nodes, and the names a cluster derives from its identity (its kube context, its nodes' foreign names) — are its own. A connected cluster has no instance (D-VAL-21). A box deployed more than once is several deployments; there is no other instance form. | core |
+| D-DEP-9 | A `pod` or `vm` whose `from:` names another `pod` or `vm`, and a created `kubernetes` whose `from:` names another created `kubernetes`, is an **instance** of it: the source's body is its origin step of the defaults chain (§14.5), inner and beside nodes included, but its identity-bound values — a pinned published `port`, the implicit volume nodes, the `name` of a mount whose lease is `exclusive` (D-VOL-6), which mounts an implicit volume instead, and the names a cluster derives from its identity (its kube context, its nodes' foreign names) — are its own, and it inherits no authorization (D-DEF-2). A connected cluster has no instance (D-VAL-21). A box deployed more than once is several deployments; there is no other instance form. | core |
 | D-DEP-10 | The resolved value (§12.3) of a box and of a deployment carries under `step` the checks of its stack, in the stack's order (D-CANDY-2), each a `#ResolvedCheck`: the check as a label carries it, its phase written out (D-CANDY-9), and the node that wrote it, as a grant's entries name theirs (D-HW-2); a deployment's adds its own checks after them, those of its `step` as the defaults chain resolves it, an instance's chain holding the deployment it is `from:` (D-DEF-3, D-DEP-9). A command reads a node's checks there, through `project` (§4.6), and composes nothing; `charly check box` reads an artifact's from its labels (D-CANDY-4). | core |
+| D-DEP-11 | A host has one deployment for a `repo:` and an identity: two checkouts of a repository, and a project that reaches it through its `import:`, realize the same `web`, each replacing what the other realized. The `web` of another repository and that of the local document are other deployments (D-NEST-4), and all may run. `charly deploy add <name> <deployment>` gives the machine an instance (D-DEP-9) of its own. A volume realized again with another `type` is an error naming both. | core |
 
 **Publishing.** A deployment publishes any number of the endpoints its stack provides, each to its own
 host port, so any number of deployments may serve the same guest port. Each `publish` entry is a
 `#Publication`: a number pins the port, `auto` leases a free one at every realization, and an entry
-with no port derives one that is stable for the deployment — its identity hashed into the local
+with no port derives one that is stable for the deployment — its foreign name hashed into the local
 document's `port_range`, probed in order on a collision and recorded in state (D-DEP-5) — so twenty
 pods that all serve `8080` each get their own localhost port with nothing written. A published host
 port is a lease (D-HW-8): two deployments holding one address and port are refused, naming both.
@@ -2238,12 +2212,11 @@ pub-web-box:
         publish: {page: {}, admin: {}}
 pub-web-a:
     pod:
-        description: One deployment, with its page pinned on a known port.
+        description: One deployment; both its ports are derived.
         from: pub-web-box
-        publish: {page: {port: 41235}}
 pub-web-b:
     pod:
-        description: An instance of the first; both ports derived, so they never clash.
+        description: An instance of the first, with ports of its own, so they never clash.
         from: pub-web-a
 pub-web-scratch:
     pod:
@@ -2254,9 +2227,9 @@ pub-web-scratch:
 
 | ID | Requirement | Owner |
 |---|---|---|
-| D-PUB-1 | A `publish` entry names a provided endpoint and carries a `#Publication`: an optional `port` (a number or `auto`) and an `address`, `127.0.0.1` by default. D-VAL-13 applies to the entries after the defaults chain is applied. | core |
+| D-PUB-1 | A `publish` entry names a provided endpoint and carries a `#Publication`: an optional `port` (a number or `auto`) and an `address`, `127.0.0.1` by default. D-VAL-13 applies to the entries after the defaults chain is applied. On a driver whose row lacks `forward` an entry is an error naming the driver (D-VENUE-2), and a check instance has none. | core |
 | D-PUB-2 | A published host port is leased (D-HW-8) at the address it binds: a second holder of one address and port is refused, naming both deployments. | core |
-| D-PUB-3 | An entry without a port takes one derived from the deployment's identity (D-NEST-4) within `port_range`, stable across realizations and recorded in state; `auto` leases any free port of `port_range` at each realization and never one another deployment's pinned or derived port names. `port_range` is `40000`–`49999` unless the local document sets one (the schema's default, D-DEF-3). | core |
+| D-PUB-3 | An entry without a port takes one derived from the deployment's foreign name (D-NEST-4) within `port_range`, stable across realizations and recorded in state, and core writes the port into the `publish` of the body the driver receives; `auto` leases any free port of `port_range` at each realization and never one another deployment's pinned or derived port names. `port_range` is `40000`–`49999` unless the local document sets one (the schema's default, D-DEF-3). | core |
 | D-PUB-4 | A check, a document or a test reaches an endpoint by its name (D-VERB-8, D-VERB-10), never by a host port; `charly status` shows each deployment's resolved `endpoint → address:port` from state. | endpoint |
 
 ### 17.2 Nesting: where a node is written is what it means
@@ -2278,8 +2251,8 @@ inner node as a candy; every other body, and the place beside a node, admits no 
 | `pod` or `vm` | `local` (without `connect`) | candies applied live inside the running guest |
 | `pod` or `vm` | `kubernetes`, created | a cluster on the guest |
 | `pod` or `vm` | `volume` | a volume whose lifetime is the deployment's: realized with it and removed with it (§17.8) |
-| `volume` | nothing | a volume holds bytes, never a node |
-| a machine (`pod`, `vm`, `agent`), or a `kubernetes` body | `agent` | an agent workload, deployed onto that machine |
+| `volume`, `agent` | nothing | a volume holds bytes and an agent a workload, never a node |
+| a `pod`, a `vm` or a `kubernetes` body | `agent` | an agent workload, deployed onto that machine |
 | `local` | candies, `kubernetes`, created | content applied to the host; a cluster on it |
 | `kubernetes` | `pod`, `vm`, `agent` | a workload, a KubeVirt VM, or an agent, in the cluster |
 | beside a `pod` or `vm` | `pod`, `vm`, `local` (with `connect`) | an alongside root |
@@ -2306,7 +2279,7 @@ without one does not.
 | D-NEST-1 | Tree position is the only expression of nesting. | core |
 | D-NEST-2 | Each kind's row declares what its body admits and what may stand beside it; anything else is an error naming both. Core holds no nesting table. | core |
 | D-NEST-3 | `from:` and `require:` name what a node is built from; they never place a node. | core |
-| D-NEST-4 | A node's identity is its dotted path; every foreign name (container, domain, unit, ssh alias, kube context) is the identity with each dot replaced by `--`. A node name never contains `--`, so foreign names never collide. A skill's moniker and a family's bundle are authored, never derived from an identity, so neither is one of these foreign names (D-KIND-6). | core |
+| D-NEST-4 | A node's identity is its dotted path, through every node it is written inside or beside (`web.proxy`), and no two nodes of a project have one. Its **foreign name**, by which everything outside charly knows it (container, domain, unit, volume, network, ssh alias, kube context), is the `repo:` of its project with each `/` written `--`, and its identity with each dot written `--`, joined by `---`: `web.db` of `opencharly/openclaw` is `opencharly--openclaw---web--db`. The local document has no `repo:`, so a node it writes has the identity alone, written the same way. Where a part of the `repo:` between two `/` is no node name (`#Name`), or the whole is longer than 63 characters, it is written in lower case with a `-` for any character that is no letter or digit, cut to 54 characters, and followed by `-` and eight digits of the digest of the full name (D-REF-7). A node name never contains `--`, so no two nodes on a host share a foreign name. A network is named as if it were an inner node of the node that provides it. A skill's moniker and a family's bundle are authored, never derived from an identity, so neither is one of these foreign names (D-KIND-6). | core |
 | D-NEST-5 | Inner nodes are realized after their parent and destroyed before it; alongside nodes follow the parent's lifecycle as their own roots, `concurrency:` at a time, except where D-CAP-9 orders them. A nested deployment is realized through its parent's venue. | core |
 | D-NEST-6 | A node inside another node is created there — an inner `local` applies to its parent, an inner `kubernetes` creates its cluster on it — and never connects; a top-level or beside node is placed as its kind's row's `top` admits (a `local` always connects). | core |
 | D-NEST-7 | A node written inside a `pod` or `vm` adds the `host` of its kind's row to its parent's needs, and only there; it is derived from tree position, never authored, and granted by the parent's driver as any host need (§9.1, D-HW-1). A deployment needs nothing to be nested in, and an author never writes a capability to nest one. | core |
@@ -2314,29 +2287,18 @@ without one does not.
 ### 17.3 Captures
 
 A capture is a box whose `from:` names a deployment (§14.1): the deployment's state after its
-checks pass. `instrument:` attaches recordings while a deployment's checks run. Every check
-receives `CHARLY_BIN`, the path of the running charly binary, and `CHARLY_VERSION`, its release, so a check states that an installed charly is the build under test (D-CHK-4).
+checks pass. `instrument:` attaches recordings while a deployment's checks run.
 
-Each `instrument:` entry names by its key one recording whose `record:` says what it records —
-`display`, `console`, `log` or `audio` (`_recorder`). The check run that runs a deployment's
-checks owns each recording: it reads the deployment venue's resolved `#VenueOutput` from its
-driver's `venue` row (D-ROLE-7) and starts the recording through the `record` api (D-API-1) with
-that typed value (D-VENUE-5) before the first check, and stops and finalizes it when the checks
-pass, fail or are cancelled, leaving the artifact and its evidence under the run's state; the
-recording is given no host path, and no recording outlives its run. A `record: display` recording
-reads the venue's `#VenueDisplay` endpoint — its `address` or `socket` and the secret's name,
-never the secret's value (D-SEC-1) — and, for it, a venue whose `access` lacks `display` is
-refused by name (D-VENUE-2). The `console`, `log` and `audio` recordings carry no display
-requirement.
+Each `instrument:` entry is one recording of the run, named by its key (D-REC-1).
 
 | ID | Requirement | Owner |
 |---|---|---|
 | D-CAPTURE-1 | A capture is taken after its deployment's checks pass; the captured artifact is immutable and outlives the deployment. | core |
 | D-CAPTURE-2 | Realizing a node that starts from a capture realizes the captured deployment first if the artifact does not exist. | core |
 | D-CAPTURE-3 | A capture is deleted only when nothing in state references it. | core |
-| D-CAPTURE-4 | A capture takes the filesystem, or with `capture: process` also the running processes, where the deployment's driver row declares process capture (D-VAL-11) — a rootful container engine whose runtime restores checkpoints, or a microVM checkpointing inside its own guest. | core |
-| D-CAPTURE-5 | `restore` returns a deployment to a capture it took, in place and under its lock: its filesystem, and its processes when the capture holds them. It is the one way back to a known state; a kind or a driver has no second one. A `kubernetes` deployment captures and restores its cluster state. | restore |
-| D-REC-1 | `instrument:` attaches one recording per entry to a deployment's run, named by its key and recording `display`, `console`, `log` or `audio` (`#Instrument`); the check run reads the deployment venue's resolved `#VenueOutput` from its driver's `venue` row (D-ROLE-7) and starts the recording through the `record` api (D-API-1) with that typed value (D-VENUE-5) before the first check, stops and finalizes it on pass, failed check or cancellation, and leaves the artifact and its evidence under the run's state; the recording is given no host path, and no recording outlives its run. A `record: display` recording requires the venue's `#VenueDisplay` endpoint — its `address` or `socket` and the secret's name, never its value (D-SEC-1) — and a venue whose `access` lacks `display` is refused by name (D-VENUE-2) for it; the `console`, `log` and `audio` recordings carry no display requirement. | check |
+| D-CAPTURE-4 | A capture takes the filesystem, or with `capture: process` also the running processes, where the deployment's driver row declares process capture (D-VAL-11) — a rootful container engine whose runtime restores checkpoints, or a microVM checkpointing inside its own guest. A capture holds nothing of a volume. | core |
+| D-CAPTURE-5 | `restore` returns a deployment to a capture it took, in place and under its lock: its filesystem, and its processes when the capture holds them. It is the one way back to a known state; a kind or a driver has no second one. | restore |
+| D-REC-1 | `instrument:` attaches one recording per entry to a deployment's run, named by its key and recording `display`, `console`, `log` or `audio` (`#Instrument`); the check run reads the deployment venue's resolved `#VenueOutput` from its driver's `venue` row (D-ROLE-7) and starts the recording through the `record` api (D-API-1) with that typed value (D-VENUE-5) before the first check, stops and finalizes it on pass, failed check or cancellation, and leaves the artifact and its evidence under the run's state; the recording is given no host path, and no recording outlives its run. A `record: display` recording requires the venue's `#VenueDisplay` endpoint — its `address` or `socket` and the secret's name, never its value (D-SEC-1). A venue whose `access` lacks the one the recorder's row names (`_recorder`) is refused by name (D-VENUE-2). | check |
 
 ### 17.4 Examples
 
@@ -2603,7 +2565,7 @@ host-tools:
         require: [devtool.ripgrep]
         disposable: true
         env: {HOST_GATE: "1"}
-        install_opt: {allow_root_task: false, with_service: false, verify: true, builder_image: arch.arch-image}
+        install_opt: {with_service: false, allow_repo_change: false, verify: true, builder_image: arch.arch-image}
         step:
             - check: ripgrep runs on the host
               command: rg --version
@@ -2625,10 +2587,8 @@ kind-workload:
             control: {control_plane: true}
             worker: {image: kind-node-image, port: {container: 30080, host: 30080}}
         admission_policy: [restricted]
-        kubeconfig_context: kind-demo
         storage: {name: local-path}
         ingress: {name: traefik, issuer: letsencrypt}
-        kubeconfig: $CHARLY_DATA_HOME/kube/demo.kubeconfig
         kubevirt: {enabled: true, cdi: true, emulation: false}
         default:
             placement: {namespace: demo, pull_policy: if_missing, pull_secret: [lab-registry], priority: batch, node_selector: {os: linux}, toleration: [{key: dedicated, operator: Equal, value: lab, effect: NoSchedule}]}
@@ -2655,7 +2615,7 @@ kind-workload:
               kube: {node: {count: 1}}
               retry: {until: 180s}
             - check: the workload is scheduled
-              kube: {pod: {namespace: default}}
+              kube: {pod: {namespace: demo}}
               stdout: {contains: kind-workload-app}
 ```
 
@@ -2696,9 +2656,9 @@ unprivileged user in private mount, process and network namespaces. The image ro
 read-only. Host paths are visible only through declared, granted mounts; writable volume
 mounts take the lease required by D-VOL-6. Scratch belongs to the realization. The venue
 serves `exec`, `log` and `console`. The row grants no host networking, host sockets, devices,
-nested user namespaces, rootful privilege, capture or other venue access. It admits no effective
-`publish` entries after defaults (§14.5). An unavailable need or access is refused before a
-workload starts. The row does not build the image or fall back to another driver.
+nested user namespaces, rootful privilege, capture or other venue access. An unavailable
+need or access is refused before a workload starts. The row does not build the image or fall back to
+another driver.
 
 <!-- example: bubblewrap-local-driver owner=core -->
 ```yaml
@@ -2731,6 +2691,8 @@ plugin:
     qemu:       '@github.com/opencharly/plugin-qemu:v2026.276.1100'
     kind:       '@github.com/opencharly/plugin-kind:v2026.276.1100'
     gpg:        '@github.com/opencharly/plugin-gpg:v2026.276.1100'
+import:
+    lab: '@github.com/example/lab:v2026.276.1100'
 driver:
     pod: containerd
     vm: qemu
@@ -2741,19 +2703,27 @@ resource:
     host-ram: {memory: ram, size: 64Gi}
 local_install: false
 port_range: {from: 40000, to: 49999}
+section:
+    clean: {budget: 200Gi, retention: {image: 3}}
 default:
     mount:
         default: {type: bind}
-models:
-    volume:
-        description: The model store on this machine's large disk.
-        type: bind
-        host: /srv/models
+web:
+    pod:
+        description: The lab's web server, on a port this machine pins.
+        from: lab.web
+        publish: {http: {port: 8080}}
+deployment:
+    example/lab:
+        models: {host: /srv/models}
+        web:
+            publish: {http: {port: 8081}}
+            mount: {db: {host: /srv/lab-db}}
 ```
 
 | ID | Requirement | Owner |
 |---|---|---|
-| D-DRV-1 | Every subsystem (`_subsystem`) takes its driver from the local document's `driver:` (`#Driver`): one word among that subsystem's rows of the driver table, defaulting to the subsystem row's `default` — one of its own drivers, so a subsystem has exactly one default. A driver is a row served by the plugin of its word (D-LAW-10), never a field or command of its own, and a kind only where its word already names one (`local`, `volume`, D-PLUG-1). Its plugin resolves as D-PLUG-5 says inside a project too, because the host selects it and no project does. A driver of a plugin outside the first-party set is written in the local document's `driver:` under the namespace the local document binds its plugin to (`openshell.openshell`, D-PLUG-7), and its row is the one its plugin's CUE module declares, added to the driver table from the registry beside the first-party rows `_driver` holds (§10.3). Until a driver has realized a deployment, every `driver` method of it — a preflight `grant`, `admit`, `realize`, a `status` or `venue` of a deployment never realized — goes to the driver its subsystem selects: core resolves the keeper's selection before any effects, calls that driver's plugin, and passes the selection — the subsystem and its driver word — as internal `#SelectedDriver` input to `admit` and `realize`. The authored node cannot supply or override it. Every later `driver` method of the deployment, a re-realization by `update` included, goes to the driver that realized it, recorded with its state, through its owned realized venue (D-DEP-5, D-VENUE-2), never to a newly selected one; once the deployment is `absent`, its next realization takes the selection again. | core |
+| D-DRV-1 | Every subsystem (`_subsystem`) takes its driver from the local document's `driver:` (`#Driver`): one word among that subsystem's rows of the driver table, defaulting to the subsystem row's `default` — one of its own drivers, so a subsystem has exactly one default. A driver is a row served by the plugin of its word (D-LAW-10), never a field or command of its own, and a kind only where its word already names one (`local`, `volume`, D-PLUG-1). A driver of a plugin outside the first-party set is written in the local document's `driver:` under its plugin's namespace (`openshell.openshell`, D-PLUG-7), and its row is the one its plugin's CUE module declares, added to the driver table from the registry beside the first-party rows `_driver` holds (§10.3). Until a driver has realized a deployment, every `driver` method of it — a preflight `grant`, `admit`, `realize`, a `status` or `venue` of a deployment never realized — goes to the driver its subsystem selects: core resolves the keeper's selection before any effects, calls that driver's plugin, and passes the selection — the subsystem and its driver word — as internal `#SelectedDriver` input to `admit` and `realize`. The authored node cannot supply or override it. Every later `driver` method of the deployment, a re-realization by `update` included, goes to the driver that realized it, its word recorded with its state, through its owned realized venue (D-DEP-5, D-VENUE-2), never to a newly selected one; once the deployment is `absent`, its next realization takes the selection again. A workload's driver is the driver of its cluster. | core |
 | D-DRV-2 | No authored document selects a driver: only the local document does (D-DRV-1), and a `driver_api` need names the API a box speaks to, never the driver that runs it. A box runs unchanged under every driver of its kind; a need its driver cannot grant is an unmet need (D-HW-3). | core |
 | D-DRV-3 | A driver row declares what it gives: the form it consumes (§14.2), the accesses the venue of a deployment it creates serves (§17.7, D-VENUE-2), the capture scopes it supports (D-CAPTURE-4), the `outbound` reach it can grant (D-HW-15), the lease mode each grant of a host resource imposes (D-HW-8), the bound types it applies and the subsystems whose networks it shares (D-CAP-9); it grants `isolation` and `privilege` by its mechanism (§9.1, D-HW-7). The driver's plugin serves the methods its subsystem lists, each optional as D-ROLE-1 states, and reads its row; a difference between two drivers is a row value, never a code branch outside the row. | core |
 
@@ -2818,7 +2788,7 @@ lab-workstation:
               expect: {contains: "Sign in"}
               llm: {model: lab-vision, request: {temperature: 0}}
               fail_on: [timeout, unparseable]
-              redo: {on_fail: [timeout], max: 3, escalate_after: 2}
+              retry: {attempt: 3}
 ```
 
 <!-- example: protocol-verbs owner=core -->
@@ -2841,8 +2811,6 @@ browser-venue:
           cdp: {open: {url: "http://127.0.0.1:8080/"}}
         - check: the page renders the greeting
           cdp: {text: {url: "http://127.0.0.1:8080/"}}
-        - check: a screencast session starts
-          cdp: {session: {action: start, fps: 5}}
         - check: the tool server answers
           mcp: {ping: {endpoint: toolkit}}
         - check: the tool server lists its tools
@@ -2877,7 +2845,7 @@ ticket, never its value (D-SEC-1).
 |---|---|---|
 | D-VENUE-1 | An interaction with a deployment is one access of its venue, reached through the one deployment command set (§22) or as D-VENUE-5 states; no kind, driver or application has an interaction path of its own. | core |
 | D-VENUE-2 | A venue declares the accesses it serves (`#VenueFields`): a created deployment's driver row (D-DRV-3), a `pod`'s without `exec` under `isolation: microvm` (§9.1), an inner `local` its parent's venue (D-NEST-6), the `script` venue `exec` and `copy` (D-VENUE-3), or for a connected deployment the row of its venue alternative (`_connectAccess`); nothing is discovered at run time, and no driver widens or narrows a connected venue's row. An access it lacks — a microVM venue serves no `exec` — is refused naming the venue, never emulated, and a step that needs it is a load error (D-VAL-12). | core |
-| D-VENUE-3 | The `script` venue serves `exec` and `copy` by **recording** them, in order, into one POSIX shell script instead of performing them; nothing it records runs where the command runs. No kind lists it under `connect:`: a command run with `--emit` (D-CLI-6) makes it the root parent venue of the deployments it realizes, so every driver renders through its own `realize`. A read that `realize` needs becomes a guarded shell conditional (D-IR-2), and a read with no guarded form fails the emit, naming the step. The script uses the driver D-DRV-1 selects and needs on its target only that driver row's `tool` and the `os`'s package manager, never charly. A publication entry with `auto` (D-PUB-3) fails the emit, naming the entry: a script runs without charly and records nothing, so it cannot lease a port that stays stable and recorded in state; a literal host port emits as written, and so does a port derived from the deployment's identity: it is computed at emit time, and the script states the `port_range` it is derived from, since that range is the emitting host's (D-PUB-3). | core |
+| D-VENUE-3 | The `script` venue serves `exec` and `copy` by **recording** them, in order, into one POSIX shell script instead of performing them; nothing it records runs where the command runs. No kind lists it under `connect:`: a command run with `--emit` (D-CLI-6) makes it the root parent venue of the deployments it realizes, so every driver renders through its own `realize`. A read that `realize` needs becomes a guarded shell conditional (D-IR-2), and a read with no guarded form fails the emit, naming the step. The script uses the driver D-DRV-1 selects and needs on its target only that driver row's `tool` and the `os`'s package manager, never charly; a driver whose row names no `tool` fails the emit, naming the driver. A publication entry with `auto` (D-PUB-3) fails the emit, naming the entry: a script runs without charly and records nothing, so it cannot lease a port that stays stable and recorded in state; a literal host port emits as written, and so does a port derived from the deployment's identity: it is computed at emit time, and the script states the `port_range` it is derived from, since that range is the emitting host's (D-PUB-3). | core |
 | D-VENUE-4 | An `ssh` venue's `option` entries are ssh client options, each an ssh_config keyword and its value, passed as `-o <keyword>=<value>`. A venue carries no raw argument list: every other connection detail is a field of its arm. | core |
 | D-VENUE-5 | A resolved venue output carries what its accesses need (`#VenueOutput`): a venue serving `display` carries `display` (`#VenueDisplay`) — the listener's `address` or `socket`, and the name of the secret holding its ticket, never its value (D-SEC-1); `exec` and `forward` (a port of the venue, on its loopback or on the `host` the request names, as a host-reachable address until the call being served ends; in a `shell` venue it is that address itself) are performed by core: a plugin asks for each with the host method of that name, which without an `identity` acts in the venue core resolved for the `check` it serves (D-VERB-9). An access the `access` list lacks is refused naming the venue (D-VENUE-2). | core |
 
@@ -2925,17 +2893,18 @@ then finds it already filled: its mount point declares `lease: shared`, and its 
 names the volume (`mount: {<key>: {name: <volume>}}`), so every deployment of every box that names it
 mounts one store. **Instance state** — a database, configuration, user files — is never shared: its
 mount point declares nothing, so its lease is `exclusive`, and with no name each deployment mounts an
-implicit inner volume of its own. A volume is shared by its name, never by its mount path, so two
-boxes share one store whatever path each mounts it at. Where a volume lives is the host's (§20).
+implicit inner volume of its own. A `name` is read where it is written (D-VOL-2), so every project
+that composes the candy mounts the one store of the candy's own project, whatever path each box
+mounts it at. Where a volume lives is the host's (§20).
 
 **Name and lifetime.** A volume's realized name `R` is its node's foreign name (D-NEST-4), so the name
 format never depends on how the volume is used:
 
-| The volume node | `R` | Lifetime | Mounted by |
+| The volume node | Identity | Lifetime | Mounted by |
 |---|---|---|---|
-| implicit, inner to a deployment: what a mount without `name` realizes | `<deployment>--<mount>` | realized with the deployment and removed with it (D-NEST-5) | that deployment |
-| written inside a `pod` or `vm` body | `<deployment>--<name>` | the same | that deployment and its inner nodes |
-| top-level, written or generated for a `name` | `<name>` | its own: removed only by `charly volume remove`, or by `charly clean` retention once nothing mounts it | every deployment whose mount names it |
+| implicit, inner to a deployment: what a mount without `name` realizes | `<deployment>.<mount>` | realized with the deployment and removed with it (D-NEST-5) | that deployment |
+| written inside a `pod` or `vm` body | `<deployment>.<name>` | the same | that deployment, at the mount of its name, and its inner nodes |
+| top-level, written or generated for a `name` | `<name>` | its own: removed only by `charly volume remove` | every deployment whose mount names it |
 
 A mount is realized by the deployment's driver: a bind or engine-volume mount in a `pod`, a virtiofs share in a `vm`, a claim in a cluster. Two deployments that name one volume share it, and neither owns it: the node alone holds the bytes,
 the backing and the lifetime, and removing either deployment, or both, never deletes it. Every backing
@@ -2976,9 +2945,8 @@ vol-share-box:
 ```yaml
 vol-shared-models:
     volume:
-        description: The model store, bound on this host's large disk.
+        description: The model store, a directory of the host.
         type: bind
-        host: $CHARLY_DATA_HOME/models
 vol-share-one:
     pod:
         description: One deployment; its database is an implicit volume, its models the named one.
@@ -3006,7 +2974,7 @@ readiness (D-LAW-5).
 | ID | Requirement | Owner |
 |---|---|---|
 | D-VOL-1 | A candy declares mount points: a guest `path`, the `lease` mode a writer takes, whether this box writes, and how a volume mounted there is filled. It never names, places or shares a volume; that is the deployment's (D-VOL-2). | volume |
-| D-VOL-2 | A deployment's `mount:` maps a declared mount point, or any name with its own `path`, to a volume: a top-level `volume` node by `name`, or else an implicit inner node configured by `type` and `host`. A `name` mount carries no `type` or `host`, because a volume's backing is its node's. A declared mount point the map names no entry for is mounted on an implicit inner node (the schema default of `mount:`, §14.5). | volume |
+| D-VOL-2 | A deployment's `mount:` maps a declared mount point, or any name with its own `path`, to a volume: by `name`, a top-level `volume` node, read where the `name` is written (D-REF-1), or else the inner node of the entry's own name: the `volume` written there inside the deployment, or an implicit one configured by `type` and `host`. A mount of a written node carries no `type` or `host`, because a volume's backing is its node's, and takes neither from an entry default (D-DEF-6). A declared mount point the map names no entry for is mounted on its inner node in the same way (the schema default of `mount:`, §14.5). | volume |
 | D-VOL-3 | A volume's realized name is its node's D-NEST-4 foreign name, and it maps to storage by one rule for every backing — the engine volume `charly-<name>`, `$CHARLY_DATA_HOME/volume/<name>`, and for an encrypted volume the plaintext at `$CHARLY_RUNTIME_DIR/volume/<name>`. No volume name or path says how the volume is used. | volume |
 | D-VOL-4 | Filling a volume — `from:` and `pull` — is no-clobber and serialized under the volume node's lock; a later configuration never overwrites files already present. | volume |
 | D-VOL-5 | A `volume` node has its own lifecycle (M5). Removing a deployment removes its inner volume nodes and nothing else; `charly volume remove` refuses a node a configured deployment mounts, and never removes an `external` one. | volume |
@@ -3023,12 +2991,12 @@ readiness (D-LAW-5).
 | short name | `redis`, `k3s-vm.cluster` | a node of this project; dots walk into inner nodes | documents and CLI |
 | namespaced name | `devtool.ripgrep` | the node of the repository the `import:` binds to that namespace | documents and CLI |
 | repository reference | `@github.com/opencharly/devtool:main` | the repository at that tag or rev (D-REF-3) | an `import:` or `plugin:` entry |
-| repository reference (CLI) | `opencharly/arch@v2026.276.1200:workstation` | the node in that repository at that tag or rev (D-REF-7) | CLI only |
+| node of a repository | `opencharly/arch@v2026.276.1200:workstation` | the node in that repository at that tag or rev (D-REF-7) | CLI only |
 
 | ID | Requirement | Owner |
 |---|---|---|
-| D-REF-1 | A document names a node by its short or its namespaced name, on every reference field alike; the command line also takes the form of D-REF-7. A dotted name's first segment is a namespace if one with that name exists, otherwise a node of this project (D-VAL-4). An `import:` or `plugin:` entry writes a repository reference, not a node reference (D-REF-3), and no reference field takes one: a node of another repository is reached by the namespace of the `import:` that names the repository. | core |
-| D-REF-2 | A short name never resolves outside its project: no search path, no catalog, no fallback. Outside a project, a short name on the CLI is an error. | core |
+| D-REF-1 | A document names a node by its short or its namespaced name, on every reference field alike; the command line also takes the form of D-REF-7. A reference is read in the project whose document writes it: a dotted name's first segment is a namespace, a key of the `import:` of that project's root document, if one has that name, otherwise a node of that project (D-VAL-4). After a namespace stands a node of the project it binds, never one of that project's own namespaces (D-REF-6). An `import:` or `plugin:` entry writes a repository reference, not a node reference (D-REF-3), and no reference field takes one: a node of another repository is reached by the namespace of the `import:` that names the repository. | core |
+| D-REF-2 | A short name in a document never resolves outside its project: no search path, no catalog, no fallback. On the command line it may also name a node the local document writes (D-PROTO-20). | core |
 
 ### 18.2 Imports
 
@@ -3047,7 +3015,7 @@ import:
 
 | ID | Requirement | Owner |
 |---|---|---|
-| D-REF-3 | A repository reference is written in one form, `'@<host>/<owner>/<name>:<tag or rev>'`, for every host and in every document: the value of an `import:` or `plugin:` entry. An `import:` may instead name a directory as `{path}`; a `plugin:` entry may not, because a document never says where a developer's working tree is (D-REF-9). Where a repository is named without a tag or a rev — a document's `repo:`, a harness's `checkout:`, a marketplace's `codebase:` and the CLI (D-REF-7) — its name is `<owner>/<name>` on GitHub and `<host>/<owner>/<name>` on any other host. | core |
+| D-REF-3 | A repository reference is written in one form, `'@<host>/<owner>/<name>:<tag or rev>'`, for every host and in every document: the value of an `import:` or `plugin:` entry. An `import:` may instead name a directory as `{path}`; a `plugin:` entry may not, because a document never says where a developer's working tree is (D-REF-9). Where a repository is named without a tag or a rev — a document's `repo:`, a step's `checkout:`, a marketplace's `codebase:`, a doc node's `release_repo:` and `extra_repo:`, and the CLI (D-REF-7) — its name is `<owner>/<name>` on GitHub and `<host>/<owner>/<name>` on any other host. | core |
 | D-REF-4 | A namespace names its repository, in the singular; its recommended form is the repository's own name. | core |
 | D-REF-5 | `charly box reconcile` moves a repository reference at a CalVer tag older than the newest release its host lists when the command runs (D-PROTO-18) to that release, is the only command that does, and prints the diff. Repository names as arguments limit it to those repositories. It asks only for repositories written at a CalVer tag. These are errors before it asks for any release: a refused document (D-PROTO-17), with or without arguments; an override (D-REF-9) of a repository it would ask for; and an argument that no reference at a CalVer tag names. A release it cannot learn is an error too. After an error it writes nothing. It moves nothing else: a rev, a branch, `latest`, any other tag and an image reference stand as their author wrote them. | core |
 | D-REF-6 | An imported project resolves its own names through its own imports, which the importer does not see, and its words through its own `plugin:`, as D-PLUG-8 says for every project: a word is served by the plugin of the project that writes it, wherever its node is built or realized. A node is parsed, validated and resolved in the scope of the project that defines it, and what is built or realized from it, its words excepted, in the scope of the node that is built or realized. A project reached at a tag or a rev has no `{path}` import: one that has is a load error naming it. One load may hold a repository at several revs, each its own project; entries that reach one rev by different tags are one project. | core |
@@ -3065,11 +3033,10 @@ charly box build opencharly/arch@main:workstation                     # a branch
 
 | ID | Requirement | Owner |
 |---|---|---|
-| D-REF-7 | A CLI repository reference is `<repo>[@<tag or rev>]:<name>`, with `<repo>` a repository's name (D-REF-3). Without `@…` the tag is `latest`. Every resolution prints the repository, the tag and the rev it used. | core |
-| D-REF-8 | A repository reference is accepted wherever the CLI takes a node; there is no `--repo` flag. | core |
+| D-REF-7 | Wherever the CLI takes a node it also takes one of any repository, as `<repo>[@<tag or rev>]:<name>`, with `<repo>` a repository's name (D-REF-3); there is no `--repo` flag. Without `@…` the tag is `latest`; a call answered from recorded state (D-PROTO-20) means the deployment that stands, and resolves nothing. Every resolution prints the repository, the tag and the rev it used. `<repo>:<identity>` is the **full name** of a node, and a node of the local document has its identity alone; what charly records for the host (a lease, an audit record) and what it says of another project's node uses the full name. | core |
 | D-REF-9 | `CHARLY_REPO_OVERRIDE` is the one way to run, from a working tree, a repository that documents name at a tag or a rev, for test and development; a branch or a commit is what a document names itself (D-REF-11): comma-separated `<repo>=<path>` pairs, `<repo>` a repository's name (D-REF-3) and `<path>` that of a working tree. In that invocation every reference to the repository resolves to that tree, whatever tag or rev it names, and so does every word its built-in plugin would serve (D-PLUG-8); it declares nothing, so a word nothing serves without it stays an error (D-PLUG-4). A plugin of the repository is built on the host, never the copy the binary carries (D-CORE-4), takes its plugin candy, CUE module and repository document from that tree, and runs as one plugin wherever it is named. What is recorded and reported for it is the path: a working tree has no rev, and none is made up for it. `charly box reconcile` refuses to write a reference to the repository, and `charly box validate` reports it (D-PLUG-6). No document writes it: a `charly.yml` reads the same with and without it. | core |
 | D-REF-10 | A pin is what a tree records of another repository: a submodule's commit, a repository reference's tag or rev, a module requirement on an `opencharly` module, a workflow's reusable reference. When a change edits a repository, every pin of that repository moves to its producer's newest release, or names a tag that follows it (`latest` or the producer's default branch), and a release that appears while the change is open is adopted before it lands. The one exception is an umbrella repository, which only tracks the repositories it pins: a change to it moves only the submodule pins it changes, each to the tip of its declared branch, and a pin that equals another pin follows that one. A repository no change edits keeps its pins, and D-PLUG-9 says which plugins keep working at the release they are tagged with. A pin is never held below its producer's newest release because something fails there: the failure is fixed at its owner (D-LAW-5). A gate checks this, with no exemption list. | org |
-| D-REF-11 | Every repository is addressed by a **tag** or a **rev**, and nothing else. A rev is a commit, forty hexadecimal digits; anything else is a tag: a git tag, CalVer or any other, or a branch, and where a git tag and a branch share the name the git tag is meant; a name in the CalVer form is only ever a git tag. `latest` is the repository's newest CalVer release, and an error when it has none. A tag resolves to a rev; the rev is what is fetched, runs, is recorded in state and is printed. A tag that need not resolve again (D-STORE-5) asks no host; a host that is asked and does not answer is an error. | core |
+| D-REF-11 | Every repository is addressed by a **tag** or a **rev**, and nothing else. A rev is a commit, forty hexadecimal digits; anything else is a tag: a git tag, CalVer or any other, or a branch, and where a git tag and a branch share the name the git tag is meant; a name in the CalVer form is only ever a git tag. `latest` is the repository's newest CalVer release, and an error when it has none. A tag resolves to a rev; the rev is what is fetched, runs, is recorded in state and is printed. A tag that need not resolve again (D-STORE-5) asks no host; a host that is asked and does not answer is an error. A host is asked with the access that the user who runs charly has there through git or the container tools; it is no secret of a document (D-SEC-1). | core |
 
 ## 19. A complete project
 
@@ -3101,13 +3068,12 @@ fedora-43:
         version: "43"
         package_manager: dnf
         init: {container: supervisord, system: systemd}
+        boot: {}
         inherit: [fedora]
         inherit_package: [glibc-langpack-en]
-        bootstrap: {install: "dnf --installroot=/rootfs -y", package: [systemd], cache_mount: [/var/cache/dnf]}
         workaround: "dnf5 leaves a partial metadata cache when a mirror flakes; the build re-runs it once"
         format: {dnf: {validate: ["systemd-analyze verify"], local_package: [charly-repo]}}
         base_user: user
-        bootstrapper: {pacstrap: /usr/bin/pacstrap}
         bootloader: grub2
         disk_layout: {efi: /dev/sda1, root: /dev/sda2, swap: /dev/sda3}
         installer: {answer: /etc/charly/answers.toml, volume: oemdrv}
@@ -3193,6 +3159,7 @@ hello-vm-next:
         description: A VM from the capture, with jq added to the running guest.
         from: hello-vm-checked
         disposable: true
+        use: {outbound: {internet: {}}}
         extra:
             local:
                 description: Adds jq to the running guest.
@@ -3219,33 +3186,35 @@ charly deploy add hello-vm-next     # realizes and captures hello-vm first if ne
 | ID | Requirement | Owner |
 |---|---|---|
 | D-STORE-1 | Every charly-owned path is resolved from these roots, and the plugin host and every plugin it serves resolve the same ones: configuration `$XDG_CONFIG_HOME/charly` with search path `$XDG_CONFIG_DIRS/charly`, data `$XDG_DATA_HOME/charly` with search path `$XDG_DATA_DIRS/charly`, state `$XDG_STATE_HOME/charly`, cache `$XDG_CACHE_HOME/charly` (the compatibility override `CHARLY_CACHE_DIR`, used verbatim), runtime `$XDG_RUNTIME_DIR/charly`. The roots follow the XDG Base Directory semantics; an empty or relative XDG variable takes the specification's default, and an unset `XDG_RUNTIME_DIR` falls back to the state root. Each XDG input has a charly-only override — `CHARLY_CONFIG_HOME`, `CHARLY_CONFIG_DIRS`, `CHARLY_DATA_HOME`, `CHARLY_DATA_DIRS`, `CHARLY_STATE_HOME`, `CHARLY_CACHE_HOME` and `CHARLY_RUNTIME_DIR` — which takes precedence for charly over its XDG input. The `CHARLY_*_HOME` and `CHARLY_*_DIR` overrides name a COMPLETE charly root (an absolute path, not an XDG base); the `CHARLY_*_DIRS` overrides name a colon-separated list of COMPLETE charly directories (not XDG bases). A relative or empty value is invalid and is ignored, so the XDG input's default applies; when both cache overrides are set, `CHARLY_CACHE_HOME` wins. It additionally honours `CHARLY_REPO_CACHE` (decided by the design's keeper, 2026-11-20 — no CHARLY_ variable is dropped): when set, it names the remote-repo `repos` directory verbatim; it is a path-naming compatibility override, never a root override, and it never moves any other root. | core |
-| D-STORE-2 | The local document's host fields hold only what the host's keeper sets — one driver per subsystem (D-DRV-1), the leasable host resources (D-HW-4), whether the OS packages a plugin needs may be installed on the host (D-STORE-9), the ports charly may lease (`port_range`), and each plugin's own section — under its own schema: `plugin-box`'s `#BoxSection` (D-STORE-15) and `plugin-clean`'s `#CleanSection` (D-STORE-16) among them. | core |
+| D-STORE-2 | The local document's host fields hold only what the host's keeper sets — one driver per subsystem (D-DRV-1), the leasable host resources (D-HW-4), whether the OS packages a plugin needs may be installed on the host (D-STORE-9), the ports charly may lease (`port_range`), what the host sets on a project's deployments (D-DOC-5), and each plugin's own section — under its own schema (D-SCH-10). | core |
 | D-STORE-3 | One content-addressed store holds every cached item: fetched repositories, CUE modules, plugin binaries, load results, the content of copied files (D-IR-9) and artifacts. Its on-disk form IS an OCI Image Layout, and no other on-disk cache format exists: a store tree is that layout and nothing else — no `.lock`, no `locks/`, and no sidecar file of any kind. A view is a derived, hardlinked reconstruction of an entry for a consumer that needs real files; it is not a second store and holds no content of its own. The payload/validity split that keeps a resolution record out of the payload's digest is D-STORE-6. Entries are immutable, keyed by input digest, published by atomic rename; reads take no lock. | core |
 | D-STORE-4 | The key of a plugin binary built on the host (D-PLUG-4, D-REF-9) covers its module source, `go.sum`, the toolchain and the platform; the key of a pulled binary is its plugin's repository and rev and the platform. | core |
 | D-STORE-5 | A tag resolves to a rev, and an image tag or a download that carries no `sha256` to a digest, before anything reaches the store, and state records what it resolved to. A CalVer tag never resolves again; everything else resolves again only on `--refresh`. | core |
 | D-STORE-6 | Stored payloads contain no timestamps or absolute paths unless they are inputs. Validity metadata — which necessarily carries a resolution time — lives in the entry's config blob, deliberately outside the payload digest, and that split is a requirement rather than a compromise: never "fix" it by stripping the validity record or by polluting a payload with it. | core |
-| D-STORE-7 | `charly clean` keeps what state references and evicts the rest within a size budget; locks die with their holder. It never touches the data root (D-STORE-12). | core |
+| D-STORE-7 | `charly clean` keeps what state references and evicts the rest until the store fits its size budget (`budget`, D-STORE-16); locks die with their holder. It never touches the data root (D-STORE-12). | core |
 | D-STORE-9 | `local_install` is `false` by default, so charly installs nothing on the host that runs it unless the host's keeper enables it. `charly local-install` (§22) is the one command that installs OS packages on that host: those (D-CANDY-6) of every plugin of the plugin closure of the call's project or of the local document (D-PLUG-4, D-PLUG-5), and of every built-in plugin that serves any command, a word they write, an api one of these plugins calls or a driver the host selects (D-PLUG-8, D-DRV-1); it refuses while `local_install` is `false`, unless `--local-install` enables the install for that invocation. While the switch is `false` every other path reports the missing packages of the same plugins (`charly doctor`) or fails naming them — never installs. | local-install |
 | D-STORE-10 | The store is served, read-only, as an image registry to the deployments that pull images — a container engine, a cluster's nodes — and a built image reaches a cluster through that view or by delivery into the engine store the cluster reads. The registry is a view of store entries (D-STORE-3), never a second copy, and nothing it serves is fetched again from a public registry. | core |
-| D-STORE-12 | `$XDG_DATA_HOME/charly` holds durable user data that cannot be re-derived — SSH keys, VM disks and per-VM state, bind and encrypted volumes (`volume/`, D-VOL-3); an encrypted volume's plaintext is a mount in the runtime root, never stored. It never holds a cached item: a built image or artifact remains the cache store's (D-STORE-3, D-STORE-10), and `charly clean` never evicts the data root (D-STORE-7). | core |
+| D-STORE-12 | `$XDG_DATA_HOME/charly` holds durable user data that cannot be re-derived — VM disks, bind and encrypted volumes (`volume/`, D-VOL-3); an encrypted volume's plaintext is a mount in the runtime root, never stored. It never holds a cached item: a built image or artifact remains the cache store's (D-STORE-3, D-STORE-10), and `charly clean` never evicts the data root (D-STORE-7). | core |
 | D-STORE-13 | A host path a document writes is a literal absolute path, or a path relative to `~/` or to a root token — `$CHARLY_CONFIG_HOME`, `$CHARLY_DATA_HOME`, `$CHARLY_STATE_HOME`, `$CHARLY_CACHE_HOME`, `$CHARLY_RUNTIME_DIR` for charly's own roots, `$XDG_CONFIG_HOME`, `$XDG_DATA_HOME`, `$XDG_STATE_HOME`, `$XDG_CACHE_HOME`, `$XDG_RUNTIME_DIR` for another application's — and one function expands it through the resolver (D-STORE-1), so a relocated root moves every path written against it. | core |
 | D-STORE-14 | A repository's document writes a host path — a field the schema types `#HostPath` — only in the token or `~/` form; a literal absolute host path is the local document's alone. A guest path, and a step's path in the venue it runs in, is not a host path. | core |
-| D-STORE-15 | `plugin-box`'s section of the local document (`#BoxSection`) holds how this machine builds: `concurrency` — how many boxes build at once; `action_concurrency` — how many IR actions of one build run at once, `auto` taking the host's CPU count up to `action_concurrency_limit`; `context_ignore` — paths kept out of every build context; `cache` — where the build cache is kept between builds: in the `image`, in an image `registry`, in the CI runner's own cache (`ci`, which `plugin-box` maps to its daemon's backend, D-NAME-3), or `none`; and `daemon` — the build daemon's own settings, which `plugin-box` types (S10). A repository's document carries none of them (D-DOC-2): a build tunable is the machine's, never the project's. | box |
-| D-STORE-16 | `plugin-clean`'s section of the local document (`#CleanSection`) holds what `charly clean` keeps: `retention.image` — the newest tags of each box — and `retention.check_run` — the newest check-run records of each check instance. Every command that prunes reads that one section, and a repository's document carries none of it (D-DOC-2). | clean |
+| D-STORE-15 | `plugin-candy`'s section of the local document (`#CandySection`) holds how this machine builds one box: `action_concurrency` — how many IR actions of one build run at once, `auto` taking the host's CPU count up to `action_concurrency_limit`; `context_ignore` — paths kept out of every build context; `cache` — where the build cache is kept between builds: in the `image`, in an image `registry`, in the CI runner's own cache (`ci`, which `plugin-candy` maps to its daemon's backend, D-NAME-3), or `none`; and `daemon` — the build daemon's own settings, which `plugin-candy` types (S10). A repository's document carries none of them (D-DOC-2): a build tunable is the machine's, never the project's. | candy |
+| D-STORE-16 | `plugin-clean`'s section of the local document (`#CleanSection`) holds what `charly clean` keeps: `budget` — the size the content store may have, `32Gi` by default —, `retention.image` — the newest tags of each box — and `retention.check_run` — the newest check-run records of each check instance. A repository's document carries none of it (D-DOC-2). | clean |
+| D-STORE-17 | `plugin-box`'s section of the local document (`#BoxSection`) holds `concurrency`, how many boxes build at once; a repository's document carries none of it (D-DOC-2). | box |
 
 **The local document.** The machine's own `$CHARLY_CONFIG_HOME/charly.yml` is a `#Document` like any
 repository's: it `import:`s the repositories it deploys from and declares this machine's deployments and
 volumes as its own nodes, and it never merges into a project document (§11.3). Its top-level host fields —
-`driver`, `resource`, `local_install`, `section`, `port_range` — and every **host-bound**
-field — a published port, a mount's or volume's `host`, a `connect:`, the `image_registry` boxes are
+`driver`, `resource`, `local_install`, `section`, `port_range`, `deployment` — and every **host-bound**
+field — a pinned published port, a mount's or volume's `host`, the `image_registry` boxes are
 published to — are written there, or under a `default:`, and nowhere else.
 
 | ID | Requirement | Owner |
 |---|---|---|
 | D-DOC-1 | A repository's `charly.yml` and the local document are one schema, `#Document`; there is no separate configuration shape. | core |
-| D-DOC-2 | A host field, and a host-bound field outside a `default:`, appear only in the local document; in a repository's document they are an error naming the field and the two places it may go. | core |
+| D-DOC-2 | A host field, and outside a `default:` a pinned published `port` and the `host` of a mount or a volume, appear only in the local document. | core |
 | D-DOC-3 | The local document references repositories through `import:` and never merges into a project document. | core |
-| D-DOC-4 | The local document's writers are exactly `charly deploy add`, `charly deploy del`, `charly deploy adopt`, `charly config` (with `config setup`) and `charly migrate`, and no person writes it; D-CLI-2 refers here for them, and D-PROTO-19 says how they reach it. `deploy add` writes the deployment — its `description`, taken from the box, and its `from:` — and the placement of every volume it mounts that is not yet placed: for an implicit inner volume, the mount's `host` at `$CHARLY_DATA_HOME/volume/<deployment>--<mount>`; for a named one, its top-level `volume` node with `description` and `host` at `$CHARLY_DATA_HOME/volume/<name>`, which every later deployment naming it reuses. Each `host` is written in root-token form (D-STORE-13). `config` changes a placement or tightens a lease; `migrate` writes the same shape from an earlier document, keeping each volume's current directory. Realized values — derived and `auto` ports, resolved images, leases — live in state (D-DEP-5) and are never written into a document. | core |
+| D-DOC-4 | The local document's writers are exactly `charly deploy add`, `charly deploy del`, `charly deploy adopt`, `charly config` (with `config setup`) and `charly migrate`, and no person writes it; D-CLI-2 refers here for them, and D-PROTO-19 says how they reach it. `deploy add` writes a deployment that the call's project does not write itself (a `<from>` given for a name the project writes is an error) — its `description`, taken from what it is `from:`, its `from:`, and the `import:` that needs — and the `host` of every volume it mounts that is not yet placed, at the volume's own directory (D-VOL-3) in root-token form (D-STORE-13). `config` sets a host field (D-STORE-2), changes a placement, pins a port, tightens a lease and, on a node the local document writes, gives an authorization (D-DEP-3). What `deploy add` and `config` set on a node of a project stands under `deployment:` (D-DOC-5). `deploy del` removes the node, or what `deployment:` sets on it, with all it holds and an `import:` nothing else needs, never a top-level volume (D-VOL-5). `migrate` writes the same shape from an earlier document, and brings each deployment of the call's project and of the local document that stands under an earlier name to its foreign name (D-NEST-4), losing nothing: a volume's directory and `type` and the port a client knows stay and are written down, and an engine volume, a disk and the recorded state move. It stops a running deployment only when the command names it (`charly migrate web`), and then realizes it again. Before anything changes, each of these is an error naming it: a deployment that runs, or that state does not show to be the project's, and that the command does not name; an engine volume that another project's deployment holds too; and what its driver cannot rename. Apart from that port, realized values — derived and `auto` ports, resolved images, leases — live in state (D-DEP-5) and are never written into a document. | core |
+| D-DOC-5 | The local document's `deployment:` holds, by `repo:` and identity, what this machine sets on a node that a project writes: a published port, the place of a volume and an exclusive lease (`#HostBound`). A volume that a document writes as a node has its place under its own identity, an implicit one under a `mount:`. It takes precedence over what every project's document writes (§14.5), and it authorizes nothing (D-DEP-3). A field the node's kind lacks, or a place under the wrong one of the two, is an error; a node the project does not write is passed over by a load and named by `charly box validate`. An instance does not take it from its source (D-DEP-9). | core |
 
 ### 20.1 The audit record
 
@@ -3255,7 +3224,7 @@ own; a log is neither. Records live in the state root (D-DEP-5), so they inherit
 | ID | Requirement | Owner |
 |---|---|---|
 | D-AUDIT-1 | Every mutation and every authority decision appends **exactly one** record. A decision that leaves no record is unverifiable, which is why this is a requirement and not an option. | audit |
-| D-AUDIT-2 | A record names **who** acted, in `identity:`, and a mutation and an authority decision use the **same** field — authority is the grant of a need (§8), not a separate concept. | audit |
+| D-AUDIT-2 | A record names **who** acted, in `actor:`, and a mutation and an authority decision use the **same** field — authority is the grant of a need (§8), not a separate concept. | audit |
 | D-AUDIT-3 | A record never holds a secret value. A value that must be referenced is `#Redacted`, because an audit that holds a secret is a leak with a timestamp. | audit |
 | D-AUDIT-4 | A record is **append-only**: `audit` writes one, and no method of the method table mutates or deletes one. | audit |
 | D-AUDIT-5 | A record's `action:` is a charly verb or mutation word, never a foreign system's own verb (D-IR-5). | audit |
@@ -3270,7 +3239,7 @@ The secrets a plugin's own calls read are served to the plugin by `get secret`, 
 
 | ID | Requirement | Owner |
 |---|---|---|
-| D-SEC-1 | A secret's value comes from the secret driver the local document selects (D-DRV-1), or from the host file a `use:` entry names with `src`. It never enters the store, artifacts, labels, IR, state or output, nor a unit, manifest or script charly writes. | secret |
+| D-SEC-1 | A secret's value comes from the secret driver the local document selects (D-DRV-1), or from the host file a `use:` entry names with `src`. It never enters the content store (D-STORE-3), artifacts, labels, IR, state or output, nor a unit, manifest or script charly writes, nor the arguments of a process charly starts. | secret |
 | D-SEC-2 | A deployment's running software and the steps that run in its venue receive a bound secret as the environment variable its name gives: in upper case, each `-` written `_` (`openai-key` is `OPENAI_KEY`). No two capabilities of one deployment name the same variable. | secret |
 | D-SEC-3 | A secret is bound at realize (§8.3): no build step, artifact or box receives one. A secret under `need:` that has no value stops the deployment before anything is realized, naming it; one under `use:` stays unbound (D-CAP-1, D-CAP-3). | secret |
 | D-CONC-1 | Any number of sessions run concurrently; shared data is content-addressed or lock-guarded; races are fixed at their cause. | org |
@@ -3283,11 +3252,11 @@ The secrets a plugin's own calls read are served to the plugin by `get secret`, 
 | candy | `candy set`, `candy add-<fmt>`, `candy params` |
 | deployments (every kind) | `deploy add [--emit]`, `deploy del`, `deploy adopt`, `deploy from-box`, `deploy export`, `deploy import`, `update`, `start`, `stop`, `restart`, `restore`, `status`, `log`, `shell`, `cmd`, `cp`, `console`, `display`, `forward`, `power`, `service`, `volume` |
 | vm | `vm clone`, `vm import`, `vm import-container-disk` (the authored-file writers; the VM surface itself is §17.6) |
-| checks | `check box`, `check step`, `check live`, `check harness`, `check run`, `check list`, `check report`, `check note`, `check stop`, `check scope`, `check last-tag`, `check self-evaluate`, `check list-harness`, `check sync-credential` |
+| checks | `check box`, `check step`, `check live`, `check harness`, `check run`, `check list`, `check report`, `check note`, `check stop`, `check scope`, `check last-tag`, `check self-evaluate`, `check list-harness` |
 | agents | `agent …` (runtime, session, run, followup, steer, dispatch, delegate, team, federation, terminal, incident, rca, recover), `tui` |
 | project | `pipeline`, `migrate`, `doc generate`, `marketplace generate`, `review`, `release-package` |
 | hive coordination | `hop …` |
-| host | `secret`, `config` (`config setup` writes), `cache`, `clean`, `doctor`, `local-install [--local-install]`, `preempt`, `alias`, `audit`, `registry`, `mcp serve`, `version`, `help`, `udev install` |
+| host | `secret`, `config` (`config setup` writes), `cache`, `clean`, `doctor`, `local-install [--local-install]`, `preempt`, `alias`, `audit`, `registry`, `mcp serve`, `version`, `help` |
 
 A capture needs no command: building a capture box realizes and checks the captured deployment if
 needed, then captures it. The interaction commands — `shell`, `cmd`, `cp`, `log`, `console`,
@@ -3299,10 +3268,10 @@ the one command group the table names.
 
 | ID | Requirement | Owner |
 |---|---|---|
-| D-CLI-1 | One command per operation, valid for every deployment kind and every driver; no kind- or driver-specific command groups (an application's commands: D-CLI-3). | core |
-| D-CLI-2 | Only `box new`, `box set`, `box add-candy`, `box rm-candy`, `box write`, `box reconcile`, `candy set`, `candy add-<fmt>`, `candy params`, `udev install`, `vm clone`, `vm import`, `vm import-container-disk` and `migrate` write a repository's authored files; only the commands D-DOC-4 names write the local document; and each prints what it changed. | core |
+| D-CLI-1 | One command per operation, valid for every deployment kind and every driver; no kind- or driver-specific command groups except `vm`, which only writes authored files (D-CLI-2; an application's commands: D-CLI-3). | core |
+| D-CLI-2 | Only `box new`, `box set`, `box add-candy`, `box rm-candy`, `box write`, `box reconcile`, `candy set`, `candy add-<fmt>`, `candy params`, `vm clone`, `vm import`, `vm import-container-disk` and `migrate` write a repository's authored files; only the commands D-DOC-4 names write the local document; and each prints what it changed. | core |
 | D-CLI-3 | Tools inside a deployment are reached with `charly cmd <deployment> <tool>`, and an application's own commands under its plugin's namespace (D-PLUG-7); there are no first-party per-application commands. | cmd |
-| D-CLI-4 | Every command supports `--format json`; help and MCP tools are generated from the same command definitions. | core |
+| D-CLI-4 | Every command supports `--format json`. Core generates help and the MCP tools from the rows of the commands (D-SCH-10); `help` and `mcp serve` show them, and no plugin has a help of its own. | core |
 | D-CLI-5 | Every command works with only the `charly` binary installed, for projects whose plugins run at released revs (D-PLUG-4); the OS packages a plugin declares (D-CANDY-6) are the one further requirement, met by the host's own package manager or by `charly local-install` under D-STORE-9. | core |
 | D-CLI-6 | `--emit` renders what a command would perform instead of performing it, and prints it: `box build --emit` prints the box's build input, and `deploy add --emit` prints the POSIX script that realizes the deployments through the `script` venue (D-VENUE-3). A command run with `--emit` changes nothing where it runs. | core |
 | D-CLI-7 | The `hop` watch reads the authoritative tracker independently of notifications. A notification only prompts that read; it is not a message, a verdict or an approval. A watched session can recover its distinct unacknowledged results after interruption and does not receive an acknowledged result again. | hop |
@@ -3372,10 +3341,7 @@ sshd-account:
           file: {path: /tmp/session.mp4, size: {ge: 1048576}}
         - check: the sshd config rejects an unknown option
           command: sshd -t -f /etc/ssh/sshd_config.nonexistent
-          expect_non_zero: true
-        - check: the sshd configuration test needs no work
-          command: sshd -t -f /etc/ssh/sshd_config
-          skip_exit: 0
+          exit_status: {not: {equals: 0}}
         - run: the host key directory is created if it is not there
           command: install -d -m 0755 /etc/ssh/keys
           guard: {creates: /etc/ssh/keys}
@@ -3400,16 +3366,17 @@ sshd-account:
 
 | ID | Requirement | Owner |
 |---|---|---|
-| D-VERB-1 | A verb observes and never changes state: a state change is a field (§14.4), and the one step that changes state is a `run:` step (D-VERB-5). Which verbs exist is D-VERB-6. | core |
+| D-VERB-1 | A verb observes and never changes state: a state change is a field (§14.4), and the one step that changes state is a `run:` step (D-VERB-5). State is what a field sets. What a protocol verb sends to a running program in that program's own protocol, a request, a key press or a tool call, is how it observes it. Which verbs exist is D-VERB-6. | core |
 | D-VERB-2 | A verb shares its name with the field whose state it checks (`package`, `service`, `file`). | core |
-| D-VERB-3 | Step modifiers are defined once in `spec`: every step takes `id`, `run_as` and `timeout` (default `60s`); a `run:` step adds `scope` (D-IR-8); checks add `phase` (D-VERB-7), `retry` (`#Retry`: re-run the check while its result does not match, until a deadline, for a bounded number of attempts or until the tries stall, `interval` apart, default `2s` — the same repetition a stage takes, D-FLOW-2), `on` (where the check runs: by default its deployment's venue, `{host: {}}` the host's, or `{node: …}` another node's — a box's is its check instance, D-CHK-3), `exit_status` (default `0`), `stdout` and `stderr`. A matcher is exactly one comparison; `not` negates one and `json` applies one at a JSON path. The step vocabulary is one for every deployment kind and form: no step is specific to one kind, and a deployment check's `phase` is the deployment lifecycle (D-VERB-7), not a variant of the kind. | spec |
+| D-VERB-3 | Step modifiers are defined once in `spec`: every step takes `id`, `run_as` and `timeout` (default `60s`); a `run:` step adds `scope` (D-IR-8); a harness step adds `retry`; checks add `phase` (D-VERB-7), `retry` (`#Retry`: re-run the check while its result does not match, until a deadline, for a bounded number of attempts or until the tries stall, `interval` apart, default `2s` — the same repetition a stage takes, D-FLOW-2), `on` (where the check runs: by default its deployment's venue, `{host: {}}` the host's, or `{node: …}` another node's — a box's is its check instance, D-CHK-3), `exit_status` (a code or a matcher, default `0`), `skip_exit` (the code, never `0`, with which a command says that it had nothing to check, so the step is skipped and has not failed), `stdout` and `stderr`. A matcher is exactly one comparison; `not` negates one and `json` applies one at a JSON path. The step vocabulary is one for every deployment kind and form: no step is specific to one kind, and a deployment check's `phase` is the deployment lifecycle (D-VERB-7), not a variant of the kind. | spec |
 | D-VERB-4 | A verb with several operations takes one operation key (`kube: {resource: …}`), never a `method:` string; operation inputs use plain field names, and a wait is the `retry` modifier, never an operation. | core |
 | D-VERB-5 | A step has exactly one intent, and the step table (`#StepAlt`) has one alternative per intent. A `run` step carries its `guard` and exactly one of its `command` or its `render` block, and no verb (D-VERB-1, D-IR-2); a `check` step carries exactly one verb (`#Verb`); `harness_run` and `harness_check` carry none, and a `harness_check` names the venue accesses it may read as `evidence`. | spec |
 | D-VERB-6 | A verb is a fact verb or a protocol verb (`#FactVerbAlt`, `#ProtocolVerbAlt`), never both. An application's own checks are `http` with JSON-path matchers, `command`, or a namespaced verb of its non-first-party plugin (D-PLUG-7); a plugin's internal operation is an `api` method (D-ROLE-3), never a verb. | core |
-| D-VERB-7 | Only a check has a phase (§16.5). Each verb declares the phases it can observe, and the form of its input may narrow them. A fact verb observes `artifact`, `ready` and `deployment`, because the artifact's instance starts the init and services it declares. A protocol verb observes `ready` and `deployment` only, and so does a `port` check of an endpoint (D-VERB-10). A check that writes no phase has `artifact` when it can observe one and `deployment` otherwise; a check of a deployment's own `step:` never has `artifact` (D-DEP-8), and a `harness_check` observes a deployment. A phase the check cannot observe is a load error. | core |
-| D-VERB-8 | An `http` check names either a `url` or an `endpoint` its stack provides. The endpoint form takes the scheme from the endpoint's `protocol`, and the host, port and path from its address, resolved where the check runs and reached as D-VERB-9 says — the published host port when the check runs on the host, which for a check instance is the port its `auto` publication leased (D-CHK-2) — so the address is written once, where the endpoint is provided (D-CAP-8). | http |
+| D-VERB-7 | Only a check has a phase (§16.5). Each verb declares the phases it can observe, and the form of its input may narrow them. A fact verb observes `artifact`, `ready` and `deployment`, because the artifact's instance starts the init and services it declares. A protocol verb observes `ready` and `deployment` only, and so does a `port` check of an endpoint (D-VERB-10). A check that writes no phase has `deployment` when its verb observes running state (`#RunningPhase`) or no artifact, and `artifact` otherwise; a check that writes `on:` observes `deployment` only, a check of a deployment's own `step:` never has `artifact` (D-DEP-8), and a `harness_check` observes a deployment. A phase the check cannot observe is a load error. | core |
+| D-VERB-8 | An `http` check names either a `url` or an `endpoint` its stack provides. The endpoint form takes the scheme from the endpoint's `protocol`, and the host, port and path from its address, resolved where the check runs and reached as D-VERB-9 says — the published host port when the check runs on the host, which for a check instance is the port its `auto` publication leased (D-CHK-2) — so the address is written once, where the endpoint is provided (D-CAP-8). The host of a `url` and the file `ca_file` names are those of the place the check runs in (`on:`), like every path a step names (D-STORE-14). | http |
 | D-VERB-9 | A verb's `check` receives `#CheckInput`. Its `config` holds exactly one key: the verb's word without its namespace (D-PLUG-7). The key's value is what the check writes for the verb, with the defaults of its schema filled in, and the verb's definition describes this value alone (D-SCH-10). So `command: echo hi` is sent as `{"command": "echo hi"}`, `port: {port: 8080}` as `{"port": {"port": 8080, "present": true}}`, and `strata.status: {}` as `{"status": {}}`. No step modifier is in `config`: `phase` and `run_as` stand beside it, and core applies the others itself (D-ROLE-5). A plugin answers `invalid` to a key that is not the word of the verb called (D-PROTO-6). Beside `config` and the resolved `venue`, `#CheckInput` carries the context core resolves for the run: the check's `phase` (D-VERB-7); the observed OS words `os`, most specific first — the `os` node's name and the families it `inherit`s — which `package_map` resolves against; the host-side TCP dial ceiling `dial_timeout` (declared default `3s`); and `endpoint`, the stack's provided endpoints each resolved where the check runs (`#ResolvedEndpoint`, D-VERB-8, D-CAP-8); its port is one of the venue the check runs in, and a verb reaches every port of that venue by `forward` (D-VENUE-5). | core |
 | D-VERB-10 | A `port` check names exactly one of a `port` and an `endpoint` its stack provides, and `present`, true by default, says whether the check expects a program there. With `port` it observes whether a program listens on that TCP port where the check runs, on any address, loopback alone included. With `endpoint` it opens one TCP connection to the endpoint and watches it for at most `dial_timeout`: a program is there when the connection carries a byte from it or is still open when the time ends, and none is there when the connection is refused, does not come about in that time, or closes without a byte. The last is how a forwarder answers when no program is behind it, so a program that closes every connection at once is not found this way. The endpoint is resolved and reached as D-VERB-8 says; a check on the host therefore uses its published port. The check is an error, whatever `present` says, when the stack does not provide the endpoint, when the endpoint's `transport` is not `tcp`, or when only a published port would reach it and it is not published. The `endpoint` form observes `ready` and `deployment` only, as an `http` check does (D-VERB-7). | port |
+| D-VERB-11 | A command text is the one argument of `sh -c` in the venue its step runs in. charly never writes a value into it: the names of D-SCH-7, a bound secret and a pipeline's parameter, each under the name D-SEC-2 gives, and the names of D-FLOW-2 are variables of its environment. | core |
 
 ## 24. Repositories
 

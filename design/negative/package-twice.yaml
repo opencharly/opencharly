@@ -1,0 +1,7 @@
+# rule: D-VAL-35
+# expect: twice
+demo:
+    description: A candy that names one package twice.
+    package:
+        - pip:demo
+        - {name: pip:demo, config: {editable: true}}

@@ -1,0 +1,7 @@
+# rule: D-SCH-9
+# expect: parameter
+x:
+  description: A candy that asks for a parameter.
+  need:
+    parameter: {size: {one_of: [small, large]}}
+  package: [jq]

@@ -1,0 +1,9 @@
+# rule: D-VERB-3
+# expect: skip_exit
+sshd:
+  description: A check whose success would count as having nothing to check.
+  package: [openssh-server]
+  step:
+    - check: the configuration is valid
+      command: sshd -t
+      skip_exit: 0

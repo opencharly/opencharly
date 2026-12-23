@@ -1,0 +1,14 @@
+# rule: D-VAL-39
+# expect: web.pod.publish.http.port
+repo: example/lab
+web:
+    pod:
+        description: A repository that takes one port of every machine it is deployed on.
+        from: base
+        publish: {http: {port: 8080}}
+base:
+    source: {description: An image., oci: docker.io/library/alpine:3, os: alpine}
+alpine:
+    os: {description: Alpine., family: alpine, package_manager: pacman, init: {container: tini, system: tini}}
+tini:
+    init: {description: An init., format: supervisord}

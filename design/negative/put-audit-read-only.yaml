@@ -1,0 +1,5 @@
+# rule: D-PROTO-13
+# expect: audit
+# def: #PutInput
+audit: []
+key: {}

@@ -1,0 +1,4 @@
+# rule: D-STORE-17
+# expect: cache: field not allowed
+# def: #BoxSection
+cache: registry
