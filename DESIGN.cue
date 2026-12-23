@@ -152,6 +152,7 @@ _transportWord: [for w, _ in _transport {w}]
 _protocol: {http: {}, mcp: {}, grpc: {}} @vocab(core)
 _protocolWord: [for w, _ in _protocol {w}]
 #ProtocolWord: or(_protocolWord) @owner(core)
+// D-FLOW-1: what follows a stage that failed.
 _onError: {fail: {}, continue: {}, skip: {}} @vocab(pipeline)
 _onErrorWord: [for w, _ in _onError {w}]
 // An ask's outcome: the words a run settles on when its gate is answered (D-FLOW-3).
@@ -1050,7 +1051,7 @@ _permissionWord: [for w, _ in _permission {w}]
 	retry?:      #Retry
 	on_error:    *"fail" | or(_onErrorWord)
 	lane?:       #Lane
-	concurrency: *1 | #Count // how many lanes or deployments run at once
+	concurrency: *1 | #Count // how many lanes, deployments or candies run at once
 } @owner(pipeline)
 #Lane: {over!: #Name} @owner(pipeline) // run once per item of the list a parameter holds
 #StageAlt: { // D-FLOW-1: a stage does exactly one thing
