@@ -1582,7 +1582,7 @@ _method: {
 	commit: {role: "host", input: #CommitInput, output: #Done, permit: ["own_deployment"]} // the transaction `put` cannot be
 	audit: {role: "host", input: #AuditInput, output: #Done, permit: ["always"]}
 	step: {role: "host", input: #StepInput, output: #StepOutput, permit: ["served_command"]} // D-PROTO-15: core runs a command's steps
-	closure: {role: "host", input: #ClosureInput, output: #ClosureOutput, permit: ["served_command"]} // D-PLUG-6
+	closure: {role: "host", input: #ClosureInput, output: #ClosureOutput, permit: ["always"]} // D-PLUG-6
 	lease:   {role: "host", input: #LeaseInput, output: #LeaseOutput, permit: ["served_command"]} // D-HW-4
 } @vocab(core)
 _methodWord: [for w, _ in _method {w}]
@@ -1783,8 +1783,8 @@ _store: {
 	record:  {key: #Name, value: #Opaque, list: true, permit: ["always"]}        // S10: the calling plugin's own records, keyed within it // D-PROTO-14
 	config:  {key: {}, value: #Opaque, put: false, permit: ["always"]}           // S10: the caller's own section, under its own schema (D-STORE-2)
 	grant:   {key: #GrantKey, value: #GrantReport, put: false, permit: ["project_node"]} // D-HW-2, D-HW-3: what a node's driver grants and what it cannot
-	document: {key: {}, value: [...#DocumentReport], put: false, permit: ["served_command"]} // D-PROTO-17: the places of nodes and repository references
-	release:  {key: #Repo, value: #Release, put: false, permit: ["served_command"]}          // D-PROTO-18: a repository's newest CalVer release
+	document: {key: {}, value: [...#DocumentReport], put: false, permit: ["always"]} // D-PROTO-17: the places of nodes and repository references
+	release:  {key: #Repo, value: #Release, put: false, permit: ["always"]}          // D-PROTO-18: a repository's newest CalVer release
 	local_document: {key: {}, value: #LocalDocument, permit: ["served_command"]}             // D-PROTO-19: the machine's own document, whole
 } @vocab(core)
 _storeWord: [for w, _ in _store {w}]

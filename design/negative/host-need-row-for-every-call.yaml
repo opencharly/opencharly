@@ -1,0 +1,7 @@
+# rule: D-ROLE-7
+# expect: host
+plugin-tool:
+  description: A command that lists a row every call may ask for.
+  module: github.com/x/plugin-tool
+  provide: {subcommand: {tool: {}}}
+  need: {host: {closure: {}}}
