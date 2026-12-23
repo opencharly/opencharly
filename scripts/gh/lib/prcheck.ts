@@ -538,7 +538,7 @@ export function signOff(f: Pick<PrFacts, "repo" | "head" | "body" | "files" | "p
   if (f.keepers === null) return {};
   const said = keeperDecision(f.prPosts, f.head, f.keepers);
   if (said?.msg!.stance === "approves") return {};
-  if (said) return { awaited: `C12: the keeper refused head ${f.head} (ANSWER ${said.id}): push a head that answers it, or wait for the keeper's ANSWER approves naming this one` };
+  if (said) return { awaited: `C12: the keeper refused head ${f.head} (ANSWER ${said.id}): push a head that answers it and ask the keeper for that one, or wait for the keeper's ANSWER approves naming this one` };
   const guarded = guardedFiles(f.repo, pathsOf(f.files));
   if (!guarded.length && !keeperAsked(f.body, f.prPosts, f.head)) return {};
   const what = guarded.length ? `${guarded.slice(0, 3).join(", ")}${guarded.length > 3 ? ", …" : ""}` : "this change";

@@ -661,7 +661,7 @@ test("only the keeper's own ANSWER is an approval", () => {
 test("the keeper's latest decision on the head counts, and an ANSWER that says neither word decides nothing", () => {
   const [head, other] = ["b".repeat(40), "c".repeat(40)];
   const of = (...prPosts: PrFacts["prPosts"]) => signOff(guardedFacts({ prPosts }));
-  const refused = (id: string) => ({ awaited: `C12: the keeper refused head ${head} (ANSWER ${id}): push a head that answers it, or wait for the keeper's ANSWER approves naming this one` });
+  const refused = (id: string) => ({ awaited: `C12: the keeper refused head ${head} (ANSWER ${id}): push a head that answers it and ask the keeper for that one, or wait for the keeper's ANSWER approves naming this one` });
   const [yes, no, later] = [said("approves", "k1", head, 9), said("refuses", "k2", head, 10), said("approves", "k1", head, 11)];
   assert.deepEqual(of(no), refused(no.id));
   assert.deepEqual(of(yes, no), refused(no.id), "a no after a yes withdraws it");
