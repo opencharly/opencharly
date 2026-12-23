@@ -1438,7 +1438,7 @@ async function prCheck() {
         JSON.stringify(o.findings) === JSON.stringify([{ id: "C3", what: "D-DEMO-90 has no row in DESIGN.md" }]),
       `pr-check --json gives the item, the head, the author and each finding by its rule id, and exits 1 on a finding (exit ${pj.code}: ${pj.out.trim()} ${pj.err.trim()})`,
     );
-    // Before the pull request opens the issue is read from the description too (opencharly/opencharly#2356).
+    // Before the pull request opens the issue is read from the description too.
     for (const [line, what] of [
       ["Part of acme/widget#9.", "the description names no issue it implements"],
       ["Closes acme/widget#10.", "acme/widget#10, the issue the description names, does not exist or cannot be read"],
