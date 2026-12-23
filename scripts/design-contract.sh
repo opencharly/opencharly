@@ -2,9 +2,8 @@
 # design-contract.sh — the DESIGN.cue ↔ pinned contract control (design/checks.md A.14).
 #
 # DESIGN.cue §4 states the method table as CUE definitions (`_method`, `_role`); the contract
-# states the same table as `method` in `spec/schema/method_table.cue`, declares `_role` in
-# `spec/schema/capability.cue`, and implements the shapes in `spec/schema/*.cue`. This control
-# compares the two and checks the names against the schema package's declarations: a name of
+# states the same tables (`method`, `_role`) and implements the shapes in its schema package. This
+# control compares the two and checks the names against the schema package's declarations: a name of
 # DESIGN.cue's method table that the pinned spec schema does not declare is recorded in
 # `design/method-shape-baseline.tsv` until its tracker issue lands.
 #
@@ -62,15 +61,14 @@ if ! git --git-dir "$gitdir" cat-file -e "$pin^{commit}" 2>/dev/null; then
 	exit 2
 fi
 
-git --git-dir "$gitdir" show "$pin:schema/method_table.cue" >"$work/method-table.cue" || exit 2
-: >"$work/spec-declared.txt"
+: >"$work/contract.cue"
 while IFS= read -r f; do
 	case "$f" in
-	*.cue) git --git-dir "$gitdir" show "$pin:$f" >>"$work/spec-declared.txt" || exit 2 ;;
+	*.cue) git --git-dir "$gitdir" show "$pin:$f" >>"$work/contract.cue" || exit 2 ;;
 	esac
 done < <(git --git-dir "$gitdir" ls-tree -r --name-only "$pin" -- schema protocol/schema)
 
-args=("$root/DESIGN.cue" "$work/method-table.cue" "$work/spec-declared.txt" "$root/design/method-shape-baseline.tsv")
+args=("$root/DESIGN.cue" "$work/contract.cue" "$root/design/method-shape-baseline.tsv")
 case "$mode" in
 check) python3 "$SELF/design-contract.py" check "${args[@]}" ;;
 --self-test) python3 "$SELF/design-contract.py" --self-test "${args[@]}" ;;
