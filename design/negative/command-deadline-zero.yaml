@@ -1,0 +1,4 @@
+# rule: D-PROTO-8
+# def: #CommandDeadline
+# expect: deadline
+deadline: 0s

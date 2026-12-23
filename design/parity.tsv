@@ -236,7 +236,7 @@ rootful vs rootless daemon	capability	—	kept	M4	D-HW-7	`need: {privilege: {roo
 containerd namespace per deployment	capability	—	kept	M6	§17.7	the container venue's `namespace`	IMAGE.md IMG-HOST
 narrow seccomp profile for userns sandboxes	capability	—	kept	M4	D-HW-7 §9.1	`need: {isolation: {userns: {}}}`	CONTAINERD.md CTR-ROOTFUL-2
 snapshot and revert of a container's layer, the store, a microVM	capability	—	kept	M5	D-CAPTURE-4 D-CAPTURE-5	capture and `restore`	CONTAINERD.md CTR-ROOTFUL-8, CTR-BTRFS-6, CTR-XFS-1
-CRIU process checkpoint (rootful runc; krun in-guest)	capability	—	kept	M5	D-CAPTURE-4 D-VAL-11	`capture: process`	CONTAINERD.md CTR-STATE; LIBKRUN.md KRUN-SNAPSHOTTER
+CRIU process checkpoint (rootful runc; krun in-guest)	capability	—	kept	M5	D-CAPTURE-4	`capture: process`	CONTAINERD.md CTR-STATE; LIBKRUN.md KRUN-SNAPSHOTTER
 k3s datadir snapshot, backup and restore	capability	—	kept	M5	D-CAPTURE-5	a `kubernetes` capture and `restore`	K3S.md K3S-BACKUP, K3S-SNAP
 k3s on the shared containerd store	capability	—	kept	M8	D-STORE-10	delivery into the engine store the cluster reads	K3S.md K3S-ARCH, K3S-SNAPSHOTTER
 NVIDIA CDI rootful and rootless	capability	—	kept	M4	§9.1	the `gpu` need's `pod` grant	CONTAINERD.md CTR-GPU-2

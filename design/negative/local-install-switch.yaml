@@ -1,0 +1,12 @@
+# rule: D-IR-8
+# expect: install_opt
+workstation:
+  local:
+    description: A host install with a retired switch.
+    connect: {shell: {}}
+    disposable: true
+    require: [tools]
+    install_opt: {allow_root_task: false}
+tools:
+  description: The jq tool.
+  package: [jq]

@@ -1,0 +1,11 @@
+# rule: D-VAL-2
+# expect: skill.owner: webb does not resolve to a node
+web:
+  description: A candy that brings a skill.
+  package: [jq]
+web-skill:
+  skill:
+    description: How to use the candy.
+    location: web/SKILL.md
+    family: tools
+    owner: webb
