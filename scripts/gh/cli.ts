@@ -72,8 +72,8 @@
  *           unanswered BLOCK, a PLAN's Depends on: lines. --body-file judges a description not
  *           yet pushed; before the first push, the worktree's committed diff stands for the
  *           pull request's. --ref names the commit of `main` DESIGN.md is read at. Exits 1 with one
- *           line per finding, and 3 when there is none and a guarded change's head still awaits the
- *           keeper's approval (C12).
+ *           line per finding, and 3 when there is none and the head still awaits the keeper's approval
+ *           (C12): a guarded path changed, or the author's ASK to the keeper names the head.
  * rules     what the PR validator is given for a pull request: its system prompt (`prompt.md`) and the
  *           rules, cut to the parts scripts/gh/validator/context.tsv names, written to DIR. All of it is
  *           read from this repository at REV (`main` by default; the gate names a commit of it), never

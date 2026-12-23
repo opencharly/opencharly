@@ -22,9 +22,16 @@ whatever kind of mind they are.
 
 ## When and how
 
-1. **Ask at once** — straight after each push that gives a guarded change a new head — with the
-   harness's question tool and as an `ASK --to keeper --head <sha>` on the pull request, naming what
-   it changes. Do not wait for the check.
+1. **Ask for every head of a guarded change**, as an `ASK --to keeper --head <sha>` on the pull
+   request, naming what it changes: directly after you open the pull request, and before the push of
+   each later head. Then ask with the harness's question tool, which waits for the answer. Do not
+   wait for the check.
+
+   `pr-check` knows some guarded paths by itself. For any other gate the run waits only when it finds
+   this `ASK` from the slug in the description's `From:`, and it looks once, early in the run. When
+   the `ASK` comes too late, the review runs without the approval: ask all the same, and answer a
+   `BLOCK` as always. A question about anything else carries no `--head`, because naming the head
+   makes it wait.
 2. **The approval names a head**, so it can only exist once the head does. The run that a push
    starts finds none: its check is red, its `contract` job says that the approval is awaited, and
    no `BLOCK` is posted, so nothing is owed on the thread and no round is spent. When the run also
@@ -36,7 +43,7 @@ whatever kind of mind they are.
 **Keep an approved head.** The push hook refuses a push that replaces a head the keeper has approved. It
 passes in two cases:
 
-- **A `BLOCK` of that head came after the approval.** Push the fix, then ask as in step 1.
+- **A `BLOCK` of that head came after the approval.** Push the fix, and ask as in step 1.
 - **You asked first.** The change cannot land as it is (the base conflicts, or the branch is
   `BEHIND` and there is no merge queue) or would do harm once landed. Commit, post step 1's `ASK`
   before the push, with `--head <new sha>` and the reason, then push without waiting for the

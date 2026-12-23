@@ -279,7 +279,7 @@ if (argv.includes("--self-test")) {
     ["pr-check judges a design change against its own design", "prCheck", CLI, (s) => s.replace('const design = await fileAt(UMBRELLA, "DESIGN.md", flags.ref ?? "main");', 'const design = it ? await fileAt(UMBRELLA, "DESIGN.md", "main") : execFileSync("git", ["-C", flags.worktree, "show", `${head}:DESIGN.md`], { encoding: "utf8" });')],
     ["pr-check before the pull request opens takes the issue from elsewhere", "prCheck", CLI, (s) => s.replace("const named = implementedIssue(bodyText);", 'const named = it ? implementedIssue(bodyText) : "acme/widget#9";')],
     ["pr-check --ref reads main all the same", "prCheck", CLI, (s) => s.replace('"DESIGN.md", flags.ref ?? "main"', '"DESIGN.md", "main"')],
-    ["a push of the approved head itself is refused", "contract", P, (s) => s.replace("if (!f.pushed || f.pushed === f.head || ", "if (!f.pushed || ")],
+    ["a push of the approved head itself is refused", "contract", P, (s) => s.replace("if (!f.pushed || f.pushed === f.head) return null;", "if (!f.pushed) return null;")],
     ["a skill's sections are not judged", "contract", G, (s) => s.replace("...(sections ? sectionProblems(rel, text) : [])", "")],
     // the validator's rules
     ["the rules are read from the branch, not the commit it names", "rules", CLI, (s) => s.replace("fileAt(UMBRELLA, path, sha)", 'fileAt(UMBRELLA, path, flags.ref ?? "main")')],
@@ -299,6 +299,14 @@ if (argv.includes("--self-test")) {
     ["a moved file leaves no trace in GitHub's list", "prCheck", CLI, (s) => s.replace('...(f.status === "renamed" ? { from: f.previous_filename } : {}), ', "")],
     ["a moved file leaves no trace in a local diff", "contract", P, (s) => s.replace("...(paths.length > 1 ? { from: paths[0] } : {}), ", "")],
     ["a file moved out of a guarded place needs no sign-off", "contract", P, (s) => s.replace("const guarded = guardedFiles(f.repo, pathsOf(f.files));", "const guarded = guardedFiles(f.repo, f.files.map((x) => x.filename));")],
+    ["an ASK to the keeper makes no head wait", "contract", P, (s) => s.replace("if (!guarded.length && !keeperAsked(f.body, f.prPosts, f.head)) return {};", "if (!guarded.length) return {};")],
+    ["an ASK to another agent makes a head wait", "contract", P, (s) => s.replace('p.msg?.verb === "ASK" && p.msg.to.includes(KEEPER) && p.msg.head === head', 'p.msg?.verb === "ASK" && p.msg.head === head')],
+    ["an ASK about another head makes a head wait", "contract", P, (s) => s.replace('p.msg.to.includes(KEEPER) && p.msg.head === head', 'p.msg.to.includes(KEEPER)')],
+    ["any message to the keeper makes a head wait", "contract", P, (s) => s.replace('p.msg?.verb === "ASK" && p.msg.to.includes(KEEPER) && p.msg.head === head', 'p.msg?.to.includes(KEEPER) && p.msg.head === head')],
+    ["anyone's ASK makes a head wait", "contract", P, (s) => s.replace(" && p.msg.from === descriptionAuthor(body)", "")],
+    ["an approval on no listed path is voided unnoticed", "contract", P, (s) => s.replace("pathsOf(f.files)).length && !keeperAsked(f.body, f.prPosts, f.pushed)) return null;", "pathsOf(f.files)).length) return null;")],
+    ["an answer on a change that needs no approval stops its next push", "contract", P, (s) => s.replace("  if (!guardedFiles(f.repo, pathsOf(f.files)).length && !keeperAsked(f.body, f.prPosts, f.pushed)) return null;\n", "")],
+    ["an ASK older than the approval opens the way for a push", "contract", P, (s) => s.replace("keeperAsked(f.body, since, f.head)", "keeperAsked(f.body, f.prPosts, f.head)")],
     ["rules writes into a directory that holds files", "rules", CLI, (s) => s.replace("if (existsSync(flags.out) && readdirSync(flags.out).length) throw", "if (false) throw")],
     ["the repository is named as the caller typed it", "rules", CLI, (s) => s.replace("const repo = pull.base.repo.full_name;", "const repo = `${it.owner}/${it.repo}`;")],
     ["anyone's ANSWER is an approval", "contract", P, (s) => s.replace("p.msg.from === KEEPER && p.msg.head === head);", "p.msg.head === head);")],
@@ -343,7 +351,7 @@ if (argv.includes("--self-test")) {
     ["a push may void the keeper's approval", "prCheck", P, (s) => s.replace("if (voided) out.push(voided);", "")],
     ["a push never learns the head it replaces", "prCheck", CLI, (s) => s.replace("(await ghJson<{ head: { sha: string } }>(`/repos/${repo}/pulls/${roundKey.num}`)).head.sha", "null")],
     ["the fix of a blocked head needs the keeper's word", "contract", P, (s) => s.replace('if (since.some((p) => p.msg?.verb === "BLOCK" && p.msg.head === f.pushed)) return null;', "")],
-    ["an ASK naming the new head changes nothing", "contract", P, (s) => s.replace('if (since.some((p) => p.msg?.verb === "ASK" && p.msg.to.includes(KEEPER) && p.msg.head === f.head)) return null;', "")],
+    ["an ASK naming the new head changes nothing", "contract", P, (s) => s.replace("if (keeperAsked(f.body, since, f.head)) return null;", "")],
     ["a sign-off on another head counts", "contract", P, (s) => s.replace("p.msg.from === KEEPER && p.msg.head === head);", "p.msg.from === KEEPER);")],
     ["a sign-off from any account counts", "contract", P, (s) => s.replace("if (keeperApproval(f.prPosts, f.head, f.keepers)) return {};", "if (onHead.length) return {};")],
     ["a root Markdown file is not guarded", "contract", P, (s) => s.replace("if (/^[^/]+\\.(md|cue)$/.test(path)) return true;", "")],
@@ -1614,6 +1622,8 @@ async function prCheck() {
       servedFiles = {};
       g = await gateRun([signedBy(61, "k1", "0".repeat(40))]);
       expect(g.code === 3 && g.o?.findings.length === 0, `an approval of an earlier head leaves the head's own awaited (exit ${g.code}: ${g.said})`);
+      g = await gateRun([cm(63, msg("ASK", "author-x", { to: ["keeper"], head, body: "May this gate land?" }), iso(60))], null, { filename: "scripts/check-x.mjs" });
+      expect(g.code === 3 && g.o?.findings.length === 0 && g.o.awaited === `C12: this change awaits the keeper's ANSWER naming head ${head}`, `an ASK to the keeper naming the head makes a change on no list wait (exit ${g.code}: ${g.said})`);
       g = await gateRun([], [d1, row("D-DEMO-90", "anything")]);
       expect(g.code === 1 && g.o?.findings.length === 1 && g.o.findings[0].id === "C3" && !!g.o.awaited, `a finding beside an awaited approval exits 1, and names only the finding (exit ${g.code}: ${g.said})`);
       g = await gateRun([signedBy(62, "someone", head)]);
