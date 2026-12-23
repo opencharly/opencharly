@@ -111,6 +111,11 @@ or picking the work back up after an interruption.
 - **Anchor every command to an absolute path** (`git -C /abs/path …`). Shell variables and the
   working directory do not persist between tool calls, and a mutating command run from a
   drifted directory changes the wrong tree.
+- **A command that can grow without bound runs in a memory-capped scope of its own** (a test of code
+  you changed, a build, a gate): a memory shortage ends every session that shares a systemd unit.
+  `systemd-run --user --scope -qG -p MemoryMax=12G -p MemorySwapMax=0 -- <command>` ends that command
+  alone, with 137, or with 143 when a child of it grew. The unit that runs the sessions needs
+  `MemoryMax`, `MemorySwapMax` and `OOMPolicy=continue`: a cap without the policy ends them all.
 - **Stop only what you started, by its id** — never by a name pattern, which matches other
   sessions' processes.
 
