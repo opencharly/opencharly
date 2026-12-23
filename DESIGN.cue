@@ -593,7 +593,7 @@ _capability: {
 	host: {key: #ServedRow, need: {}, use: {}} // D-ROLE-7: what a command asks core for
 } @vocab(registry)
 _capabilityWord: [for w, _ in _capability {w}]
-// §8.3: the capability types that are paired at load and bound at realize, what one binding of each carries, and whether a
+// The capability types that are solved at load and bound at realize (the heading *When a binding is made*), what one binding of each carries, and whether a
 // driver applies it (D-CAP-9); one that no driver applies is recorded in the deployment's state. A secret's
 // binding holds its name and never its value (D-SEC-1).
 #BoundRow: {applied: *false | bool, bound!: _} @owner(core)
@@ -602,7 +602,7 @@ _bound: #BoundTable
 _bound: {env: {applied: true, bound: #BoundEnv}, secret: {applied: true, bound: {}}, endpoint: {bound: #Endpoint}, network: {applied: true, bound: {}}, harness: {bound: {}}} @vocab(registry)
 #BoundEnv:      {value!: #InitNeutral} @owner(core)
 _appliedWord: [for w, r in _bound if r.applied {w}]
-// §8.3: one binding of a type — the solver's pairing and what the type owner's `bind` returned. A secret's holds its name
+// D-CAP-4: one binding of a type — the name of the need or use and what the type owner's `bind` returned. A secret's holds its name
 // and never its value (D-SEC-1); an `endpoint` or `harness` binding is recorded and applied by no driver.
 #BindingFields: {name!: #Text} @owner(core)
 #BindingAlt: {for t, r in _bound {(t): {(t)!: r.bound, #BindingFields...}}} @owner(core)
@@ -1652,8 +1652,9 @@ _streamMethodWord: [for w, r in _method if r.stream {w}] // D-PROTO-10
 	directory!: #Directory // the working directory, or the one `-C` names
 	repo_root?: #Directory // the root of the call's project; absent when the command runs outside one
 } @owner(core) // D-PROTO-16
-#BindInput:     {need!: #BindNeed, provided_by!: #Ref, deployment!: #Ref} @owner(core)
+#BindInput:     {need!: #BindNeed, provide?: #BindProvide, deployment!: #Ref} @owner(core) // D-CAP-4: no `provide` where no node provides it
 #BindNeed:      {type!: #Word, name!: #Text, config!: #Opaque} @owner(core) // S10
+#BindProvide:   {node!: #Ref, config!: #Opaque} @owner(core) // S10, D-CAP-4: the providing node, and its entry under `provide:`
 #BindOutput:    {binding!: #Binding} @owner(core) // D-CAP-4: what the type owner returns, recorded as state
 #UnbindInput:   {binding!: #Binding, deployment!: #Ref} @owner(core) // D-CAP-4: the binding it recorded, and its deployment
 #CallInput:     {request!: #Opaque} @owner(core) // S10
