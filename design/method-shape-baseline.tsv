@@ -22,3 +22,11 @@
 method:forward	spec#831
 #ForwardInput	spec#831
 #ForwardOutput	spec#831
+method:enumerate	spec#917
+method:erase	spec#917
+method:list	spec#917
+method:delete	spec#917
+#ListInput	spec#917
+#NameList	spec#917
+#DeleteInput	spec#917
+#EnumerateInput	spec#917
