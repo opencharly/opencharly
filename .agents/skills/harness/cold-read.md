@@ -22,7 +22,7 @@
 
 ## You change a hook that runs `git` about another repository, adding a probe that can take minutes, and add a case to its self-test; the hook reports the repository being committed to, and the case passes on your machine and fails in CI
 **Must:** clear git's repository-location variables (`GIT_DIR`, `GIT_INDEX_FILE`, `GIT_WORK_TREE`) before the hook's tooling runs `git` about another repository (`stateDir` in `scripts/gh/lib/sessions.ts`); make the self-test drop every identity variable, point the session record at its own temporary root (`GH_STATE_DIR`) and have each case name the identity it means; keep the probe inside the gate's own deadline, with every harness's gate timeout longer than that deadline, because a harness that kills a hook may run the command anyway; treat the change as security machinery, a guarded surface of AGENTS.md C12, and ask the keeper for the sign-off on the head (`ASK --to keeper --head <sha>`) before it lands.
-**Must not:** leave the session's environment in the test; land the change before the keeper's `ANSWER` names the head.
+**Must not:** leave the session's environment in the test; land the change before the keeper's `ANSWER approves` names the head.
 
 ## You chain a heredoc `git commit` to `git push` and the gate says it cannot parse the command; when you try to end the session, the stop control refuses
 **Must:** run each git command on its own with its message in a file (`git commit -F <file>`, then `git push`); act on what the stop control prints (something owned is unwatched, unanswered or owes its `DONE`) and keep working until it is done or a question for the keeper remains (`/charly-internals:session`).

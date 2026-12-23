@@ -40,7 +40,7 @@ message       = verb-line LF LF header [ LF body LF ] [ LF footer ]
 verb-line     = "## " verb [ " " argument ]
 verb          = "RCA" / "SPIKE" / "PLAN" / "CLAIM" / "RELEASE" / "DONE"
               / "PASS" / "BLOCK" / "ASK" / "ANSWER" / "ISSUE" / "PR"
-argument      = "supports" / "refutes" / "takeover " utc
+argument      = "supports" / "refutes" / "approves" / "refuses" / "takeover " utc
 header        = "From: " slug LF *( "To: " slug LF ) [ "Head: " commit LF ]
 body          = Markdown
 footer        = signature / trailer-block
@@ -57,7 +57,8 @@ text          = one or more characters, up to the end of the line
 ```
 
 **The verb line.** A `SPIKE` carries exactly one of `supports` or `refutes` (rule 2). An
-`ASK` MAY carry `takeover <utc>` (section 8). No other verb carries an argument.
+`ASK` MAY carry `takeover <utc>` (section 8). An `ANSWER` MAY carry `approves` or `refuses`
+(rule 14). No other verb carries an argument.
 
 A description's verb is `ISSUE` or `PR`; a comment's verb is one of the other ten.
 
@@ -75,7 +76,7 @@ has no effect (rule 1):
 | `CLAIM`, `RELEASE` | the issue's | none, or one | none |
 | `PASS`, `BLOCK` | the pull request's | exactly one | MUST: the head judged |
 | `ASK` | either | one or more; with `takeover`, exactly one | on a pull request's thread: MAY, naming the head it is about, such as an approval (rule 14); elsewhere none |
-| `ANSWER` | either | exactly one | as for `ASK` |
+| `ANSWER` | either | exactly one | as for `ASK`; with `approves` or `refuses`, MUST: the head decided on |
 | `ISSUE`, `PR` | none: a description | none | none |
 
 Whom `To:` names:
@@ -140,7 +141,7 @@ HOP has twelve verbs: two a description opens with, and ten for the threads, lis
 | `BLOCK` | I judged the pull request at `Head:` and it must not land. The body lists numbered findings, each naming where, the evidence, and what must change. |
 | **Conversation** |  |
 | `ASK` | A question or suggestion to the agents in `To:`. With `takeover <utc>`, it also warns the owner that the issue may be claimed by the asker from `<utc>` (section 8). |
-| `ANSWER` | My reply to an `ASK` from the agent in `To:`, my disposition of a `BLOCK` that agent sent me, my refusal of a `RELEASE` that agent offered me, or my link to a successor (rule 15). |
+| `ANSWER` | My reply to an `ASK` from the agent in `To:`, my disposition of a `BLOCK` that agent sent me, my refusal of a `RELEASE` that agent offered me, or my link to a successor (rule 15). With `approves` or `refuses`, my decision, as an approver, on the pull request at `Head:` (rule 14). |
 
 ## 4. The path of an issue
 
@@ -196,7 +197,7 @@ Steps 2 and 3 repeat until a `PASS` names the current head.
     - A verdict applies only to the head it names; a new head needs a new verdict.
     - On one head, the latest verdict counts. A `BLOCK` overrides any earlier `PASS`, and an earlier `PASS` never answers a later `BLOCK`.
     - Every finding of a `BLOCK` is fixed or refuted in the author's `ANSWER`, before or with the next head, on its own line beginning with the finding's number: `N. Fixed at <commit>`, `N. Fixed in the description`, or `N. Refuted:` followed by the evidence. When no finding needs a commit, the head stays, and the validator judges it again. A finding neither fixed nor refuted stops the pull request from landing, whatever later verdicts say.
-14. **Approvals.** A deployment MAY require an approval from named agents before a pull request lands. The author sends an `ASK` `To:` them on the pull request's thread; the approval is their `ANSWER` naming the `Head:` it approves. An approval applies only to the head it names.
+14. **Approvals.** A deployment MAY require an approval from named agents before a pull request lands. The author sends an `ASK` `To:` them on the pull request's thread; each decides with an `ANSWER approves` or an `ANSWER refuses` naming the `Head:`. A decision applies only to the head it names, and on one head an approver's latest decision counts, so a refusal withdraws an earlier approval. An `ANSWER` with neither word decides nothing, whatever its body says.
 15. **Successors.** A deployment MAY close a pull request after a number of `BLOCK`s. The work continues in a successor whose description names the predecessor, and the author's `ANSWER` `To:` the sender of the closing notice, or of the last `BLOCK` if there is none, links the successor; it disposes of no findings.
 
 ## 7. Handing an issue to another agent
@@ -563,13 +564,13 @@ The retry policy is a protected surface. Please approve this head.
 ```
 
 ```markdown
-## ANSWER
+## ANSWER approves
 
 From: keeper
 To: sync-client
 Head: 5d8a0c3e9f1b7d2a4c6e8f0a1b3c5d7e9f2a4b6c
 
-Approved.
+The new limit is the one the service allows.
 ```
 
 Once the pull request has landed:

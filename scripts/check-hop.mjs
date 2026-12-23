@@ -4,7 +4,7 @@
 // What it proves, each against a committed artifact:
 //   A. HOP.cue vets as a package with the pinned CUE toolchain (design-cue.sh).
 //   B. Its vocabularies EQUAL the implementation's: the verbs, the tiers, the footer fields,
-//      the To:/Head: table, the profile (Time, the required fields, the reserved slugs) and the work classes in
+//      the To:/Head: table, the stances, the profile (Time, the required fields, the reserved slugs) and the work classes in
 //      scripts/gh/lib/hop.ts, and the watch events in watch.ts. A mismatch is drift, named on
 //      both sides.
 //   C. Its fixtures behave. The positive fixtures are HOP.md's own templates and examples — every
@@ -91,6 +91,9 @@ export function routingRows(table) {
     return `${v} ${min} ${max === undefined || max === Infinity ? "n" : max} ${r.head}`;
   });
 }
+
+/** The words each verb line says a stance with, as comparable rows: `VERB word`. */
+const stanceRows = (table) => table && Object.entries(table).flatMap(([v, words]) => words.map((w) => `${v} ${w}`));
 
 /** Vet one JSON value against a definition; returns the failure text, or "" when it unifies. */
 function vet(cue, def, value, name) {
@@ -242,6 +245,7 @@ async function gate() {
     vocabFinding("the tiers", cueExport(cue, "[for t, _ in _tier {t}]"), [...hop.TIERS], HOP_TS),
     vocabFinding("the footer fields", cueExport(cue, "[for f, _ in _field {f}]"), [...hop.FIELDS], HOP_TS),
     vocabFinding("the To:/Head: table", routingRows(cueExport(cue, "_routing")), routingRows(hop.ROUTING), HOP_TS),
+    vocabFinding("the stances", stanceRows(cueExport(cue, "{for v, words in _stance {(v): [for w, _ in words {w}]}}")), stanceRows(hop.STANCES), HOP_TS),
     vocabFinding("the work classes", cueExport(cue, "[for c, _ in _workClass {c}]"), workClass && quoted(workClass), HOP_TS),
     vocabFinding("the watch events", cueExport(cue, "[for e, _ in _watchEvent {e}]"), events && quoted(events), WATCH_TS),
     vocabFinding("Time (minutes)", profile?.replyMinutes, hop.REPLY_MINUTES, HOP_TS),

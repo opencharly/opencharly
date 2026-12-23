@@ -130,9 +130,89 @@ test("a winner without its label is refused", () => {
   assert.match(only(facts({ body: body({ map }) })).join("\n"), /C3: ### Plan conformance does not match/);
 });
 
-test("the map's winner must be the SPIKE's", () => {
-  const f = facts({ issue: { key: "acme/widget#1", body: "x", posts: issuePosts("Supports.\n\n**Winner:** (b)") } });
-  assert.match(only(f).join("\n"), /C2: the map's winning candidate \(a\) is not the SPIKE's winner \(b\)/);
+/** An issue with two rounds: the author's SPIKE, a newer one from another share, and the PLAN. */
+const twoRounds = (own: string, other: string, plan: string, stance: "supports" | "refutes" = "supports") => facts({
+  issue: {
+    key: "acme/widget#1", body: "x",
+    posts: [
+      post(msg("RCA", "author-x", "Cause."), 1),
+      post(msg("SPIKE", "author-x", own), 2),
+      post(buildMessage({ verb: "SPIKE", from: "helper-y", to: [], body: other, stance }), 3),
+      post(msg("PLAN", "author-x", plan), 4),
+      post(msg("CLAIM", "author-x", "Implementing."), 5),
+    ],
+  },
+});
+const A = "**Winner:** (a)\n\nIt passed (exit 0).", B = "**Winner:** (b)\n\nIt passed (exit 0).";
+const untold = (spike: string) => spike.replace(" (exit 0)", "");
+const planning = (...labels: string[]) => labels.map((l) => `**Winning candidate:** ${l} — a share`).join("\n");
+
+test("a map names the candidate of its own share when the PLAN names one for each", () => {
+  assert.deepEqual(only(twoRounds(A, B, planning("(b)", "(a)"))), []);
+});
+
+test("a map with a candidate the PLAN replaced is refused", () => {
+  assert.deepEqual(only(twoRounds(A, B, planning("(b)"))), ["C2: the map's winning candidate (a) is not one the latest PLAN on acme/widget#1 names: (b)"]);
+});
+
+test("a PLAN that names no winner by its label rests on the newest winning SPIKE", () => {
+  assert.deepEqual(only(twoRounds(B, A, "**Winning candidate:** the retry fix")), []);
+  assert.deepEqual(only(twoRounds(A, B, "The plan.")), ["C2: the map's winning candidate (a) is not one the newest SPIKE on acme/widget#1 names: (b)"]);
+});
+
+test("the exit code is asked of the newest SPIKE that names the map's winner", () => {
+  assert.deepEqual(only(twoRounds(A, untold(B), planning("(a)", "(b)"))), []);
+  for (const f of [twoRounds(untold(A), B, planning("(a)", "(b)")), twoRounds(A, untold(A), planning("(a)"))]) {
+    const own = f.issue!.posts.filter((p) => p.msg?.body.includes("**Winner:** (a)")).at(-1)!;
+    assert.deepEqual(only(f), [`C2: the winning SPIKE ${own.id} on acme/widget#1 pastes no exit code beside its output`]);
+  }
+});
+
+test("a planned winner that no supporting SPIKE names is refused", () => {
+  assert.deepEqual(only(twoRounds(B, A, planning("(a)", "(b)"), "refutes")), ["C2: no supporting SPIKE on acme/widget#1 names (a) as its **Winner:**"]);
+});
+
+test("without a planned label, a refuting or unlabelled SPIKE does not hide the winner before it", () => {
+  assert.deepEqual(only(twoRounds(A, B, "The plan.", "refutes")), []);
+  assert.deepEqual(only(twoRounds(A, "**Winner:** the retry fix (exit 0)", "The plan.")), []);
+});
+
+test("a SPIKE newer than the PLAN decides nothing", () => {
+  const f = twoRounds(A, A, "The plan.");
+  f.issue!.posts.push(post(msg("SPIKE", "helper-y", B), 6));
+  assert.deepEqual(only(f), []);
+});
+
+test("a label is read before punctuation, and a pasted line names no planned winner", () => {
+  assert.deepEqual(only(twoRounds(B, A.replace("(a)", "(a)."), "**Winning candidate:** (a), one share")), []);
+  const pasted = `${planning("(b)")}\n\n\`\`\`\n${planning("(a)")}\n\`\`\``;
+  assert.deepEqual(only(twoRounds(A, B, pasted)), ["C2: the map's winning candidate (a) is not one the latest PLAN on acme/widget#1 names: (b)"]);
+});
+
+test("a map without a winner is a finding of its form alone", () => {
+  const f = facts({ body: body({ map: MAP.replace("**Winning candidate:** (a) — one checker\n\n", "") }) });
+  assert.deepEqual(only(f).filter((p) => !p.startsWith("C3:")), []);
+  assert.equal(only(f).length, 1);
+});
+
+test("the PLAN decides for an issue whose description holds the spike", () => {
+  const described = (plan: string, ...spikes: string[]) => facts({
+    issue: {
+      key: "acme/widget#1", body: "## Root cause analysis\nCause.\n\n## Spike\nSupports the RCA: (a) works.",
+      posts: [...spikes.map((s) => post(msg("SPIKE", "author-x", s), 1)), post(msg("PLAN", "author-x", plan), 2), post(msg("CLAIM", "author-x", "Implementing."), 3)],
+    },
+  });
+  assert.deepEqual(only(described(planning("(a)"))), []);
+  assert.deepEqual(only(described("The plan.")), []);
+  assert.deepEqual(only(described(planning("(b)", "(a)"), B)), []);
+  assert.deepEqual(only(described(planning("(b)"))), ["C2: the map's winning candidate (a) is not one the latest PLAN on acme/widget#1 names: (b)"]);
+});
+
+test("a SPIKE that names no winner by its label is refused", () => {
+  for (const line of ["It passed", "**Winner:** the retry fix", "**Winner:**\n\n(a) passed", "**Winner:** (a)b", "The **Winner:** (a)", "```\n**Winner:** (a)\n```"]) {
+    const f = facts({ issue: { key: "acme/widget#1", body: "x", posts: issuePosts(`${line} (exit 0).`) } });
+    assert.match(only(f).join("\n"), /C2: no supporting SPIKE on acme\/widget#1 names its \*\*Winner:\*\* by its label/, line);
+  }
 });
 
 test("a cited D-id with no row, and a quote not in its row, are refused; a quote is read only right after its id", () => {
@@ -550,20 +630,22 @@ test("the marketplace's generated DISPATCHER.md is not guarded, unless the chang
   assert.match(signOff(guardedFacts({ repo: mk, files: files([...refresh, "charly.yml"]) })).awaited ?? "", /guarded change \(DISPATCHER\.md\)/);
 });
 
-const signed = (login: string, head: string, at = 9) => ({ ...post(msg("ANSWER", "keeper", "Approved.", ["author-x"], head), at), login });
+const said = (stance: "approves" | "refuses" | undefined, login: string, head: string, at = 9, from = "keeper") =>
+  ({ ...post(buildMessage({ verb: "ANSWER", from, to: ["author-x"], head, body: "Approved.", stance }), at), login });
+const signed = (login: string, head: string, at = 9) => said("approves", login, head, at);
 const guardedFacts = (o: Partial<PrFacts> = {}) =>
-  ({ repo: "acme/widget", head: "b".repeat(40), files: [{ filename: "AGENTS.md", additions: 1, deletions: 1 }], prPosts: [], keepers: ["k1", "k2"], ...o }) as PrFacts;
+  ({ repo: "acme/widget", head: "b".repeat(40), body: body(), files: [{ filename: "AGENTS.md", additions: 1, deletions: 1 }], prPosts: [], keepers: ["k1", "k2"], ...o }) as PrFacts;
 
-test("a guarded change awaits the keeper's ANSWER naming its exact head, from an account in the keeper set", () => {
+test("a guarded change awaits the keeper's ANSWER approves naming its exact head, from an account in the keeper set", () => {
   const head = "b".repeat(40);
-  const awaited = { awaited: `C12: a guarded change (AGENTS.md) awaits the keeper's ANSWER naming head ${head}` };
+  const awaited = { awaited: `C12: a guarded change (AGENTS.md) awaits the keeper's ANSWER approves naming head ${head}` };
   assert.deepEqual(signOff(guardedFacts({ prPosts: [signed("k2", head)] })), {});
   assert.deepEqual(signOff(guardedFacts()), awaited);
   assert.deepEqual(signOff(guardedFacts({ prPosts: [signed("someone", head)] })), {
-    problem: `C12: the keeper ANSWER naming head ${head} for AGENTS.md was posted by someone, not by an account in AI_REVIEW_MAINTAINER`,
+    problem: `C12: the ANSWER approves naming head ${head} for AGENTS.md was posted by someone, not by an account in AI_REVIEW_MAINTAINER`,
   });
   const hop = guardedFacts({ repo: "opencharly/plugin-hop", files: [{ filename: "candy/plugin-hop/rulings.go", additions: 1, deletions: 1 }] });
-  assert.match(signOff(hop).awaited ?? "", /awaits the keeper's ANSWER naming head/);
+  assert.match(signOff(hop).awaited ?? "", /awaits the keeper's ANSWER approves naming head/);
   assert.deepEqual(signOff({ ...hop, prPosts: [signed("k2", head)] }), {});
   // An approval of an earlier head is the state after every fix round: the new head's is awaited.
   assert.deepEqual(signOff(guardedFacts({ prPosts: [signed("k1", "c".repeat(40))] })), awaited);
@@ -582,10 +664,43 @@ test("a file moved out of a guarded place is guarded, and a design file moved be
 
 test("only the keeper's own ANSWER is an approval", () => {
   const head = "b".repeat(40);
-  const peer = { ...post(msg("ANSWER", "peer", "Approved.", ["author-x"], head), 9), login: "k1" };
-  assert.match(signOff(guardedFacts({ prPosts: [peer] })).awaited ?? "", /awaits the keeper's ANSWER/);
+  const peer = said("approves", "k1", head, 9, "peer");
+  assert.match(signOff(guardedFacts({ prPosts: [peer] })).awaited ?? "", /awaits the keeper's ANSWER approves/);
   const asks = { ...post(msg("ASK", "keeper", "Why this head?", ["author-x"], head), 9), login: "k1" };
-  assert.match(signOff(guardedFacts({ prPosts: [asks] })).awaited ?? "", /awaits the keeper's ANSWER/);
+  assert.match(signOff(guardedFacts({ prPosts: [asks] })).awaited ?? "", /awaits the keeper's ANSWER approves/);
+});
+
+test("the keeper's latest decision on the head counts, and an ANSWER that says neither word decides nothing", () => {
+  const [head, other] = ["b".repeat(40), "c".repeat(40)];
+  const of = (...prPosts: PrFacts["prPosts"]) => signOff(guardedFacts({ prPosts }));
+  const refused = (id: string) => ({ awaited: `C12: the keeper refused head ${head} (ANSWER ${id}): push a head that answers it and ask the keeper for that one, or wait for the keeper's ANSWER approves naming this one` });
+  const [yes, no, later] = [said("approves", "k1", head, 9), said("refuses", "k2", head, 10), said("approves", "k1", head, 11)];
+  assert.deepEqual(of(no), refused(no.id));
+  assert.deepEqual(of(yes, no), refused(no.id), "a no after a yes withdraws it");
+  assert.deepEqual(of(yes, no, later), {}, "a yes after a no counts");
+  assert.match(of(said(undefined, "k1", head)).awaited ?? "", /awaits the keeper's ANSWER approves/, "an answer whose text says Approved");
+  assert.deepEqual(of(yes, said(undefined, "k1", head, 10)), {}, "an answer to a side question withdraws nothing");
+  assert.deepEqual(of(yes, said("refuses", "k1", other, 10)), {}, "a no to another head");
+  assert.deepEqual(of(yes, said("refuses", "someone", head, 10)), {}, "a no from an account outside the keeper set");
+  assert.match(of(said("refuses", "someone", head)).awaited ?? "", /awaits the keeper's ANSWER approves/);
+  assert.deepEqual(signOff(guardedFacts({ files: [{ filename: "src/x.ts", additions: 1, deletions: 0 }], prPosts: [no] })), refused(no.id), "a no holds a change on any path");
+});
+
+test("an ASK to the keeper naming the head makes a change on no list await the approval too", () => {
+  const [head, other] = ["b".repeat(40), "c".repeat(40)];
+  const ask = (to: string, h: string) => post(msg("ASK", "author-x", "May this gate land?", [to], h), 8);
+  const change = (...prPosts: PrFacts["prPosts"]) =>
+    signOff(guardedFacts({ repo: "opencharly/opencharly", files: [{ filename: "scripts/check-x.mjs", additions: 1, deletions: 1 }], prPosts }));
+  assert.deepEqual(change(ask("keeper", head)), { awaited: `C12: this change awaits the keeper's ANSWER approves naming head ${head}` });
+  assert.deepEqual(change(ask("keeper", head), signed("k1", head)), {});
+  assert.deepEqual(change(ask("keeper", head), signed("someone", head)), {
+    problem: `C12: the ANSWER approves naming head ${head} for this change was posted by someone, not by an account in AI_REVIEW_MAINTAINER`,
+  });
+  assert.match(change(ask("keeper", head), signed("k1", other)).awaited ?? "", /awaits/, "an approval of another head ends no wait");
+  assert.deepEqual(change(ask("keeper", other)), {}, "a question about another head");
+  assert.deepEqual(change(ask("peer", head)), {}, "a question to another agent");
+  assert.deepEqual(change(post(msg("ASK", "stranger", "Is this safe?", ["keeper"], head), 8)), {}, "somebody else's question");
+  assert.deepEqual(change(post(msg("ANSWER", "author-x", "Done.", ["keeper"], head), 8)), {}, "a message that asks nothing");
 });
 
 test("before the push no head is signable, and an unguarded change needs no sign-off", () => {
@@ -607,11 +722,21 @@ test("a push that replaces an approved head is refused, unless the head was bloc
   // The keeper is told of the new head, by its name.
   assert.equal(round([signed("k1", old), ask("keeper", next, 10)]), null);
   assert.match(round([signed("k1", old), ask("keeper", old, 10)]) ?? "", refused);
+  assert.match(round([ask("keeper", next, 5), signed("k1", old)]) ?? "", refused, "asked before the approval");
   assert.match(round([signed("k1", old), ask("someone", next, 10)]) ?? "", refused);
-  // Nothing is lost: no approval of the pushed head, no new head, no guarded file, no keeper's account, no update round.
+  // On a path of no list the approval is one that the author asked for; any other answer is just an answer.
+  const unlisted = { files: [{ filename: "scripts/check-x.mjs", additions: 1, deletions: 0 }] };
+  assert.match(round([ask("keeper", old, 5), signed("k1", old)], unlisted) ?? "", refused);
+  assert.equal(round([ask("keeper", old, 5), signed("k1", old), ask("keeper", next, 10)], unlisted), null);
+  assert.equal(round([signed("k1", old)], unlisted), null);
+  assert.equal(round([ask("keeper", next, 5), signed("k1", old)], unlisted), null, "the author asked about another head");
+  assert.match(round([signed("k1", old), post(msg("ASK", "stranger", "And this one?", ["keeper"], next), 10)]) ?? "", refused, "somebody else's question");
+  // A push after the keeper's no loses nothing, and an answer that says neither word gave nothing.
+  assert.equal(round([signed("k1", old), said("refuses", "k1", old, 10)]), null);
+  assert.equal(round([said(undefined, "k1", old)]), null);
+  // Nothing is lost: no approval of the pushed head, no new head, no keeper's account, no update round.
   assert.equal(round([signed("k1", "d".repeat(40))]), null);
   assert.equal(round([signed("k1", old)], { pushed: next }), null);
-  assert.equal(round([signed("k1", old)], { files: [{ filename: "src/x.ts", additions: 1, deletions: 0 }] }), null);
   assert.equal(round([signed("someone", old)], { keepers: ["k1"] }), null);
   assert.equal(round([signed("k1", old)], { pushed: null }), null);
 });
@@ -645,7 +770,7 @@ test("prProblems refuses a sign-off from another account, and an awaited one is 
   const f = facts({ files: [{ filename: "AGENTS.md", additions: 1, deletions: 0 }], keepers: ["k1"] });
   assert.deepEqual(only(f), []);
   assert.deepEqual(only({ ...f, prPosts: [signed("someone", "a".repeat(40))] }), [
-    `C12: the keeper ANSWER naming head ${"a".repeat(40)} for AGENTS.md was posted by someone, not by an account in AI_REVIEW_MAINTAINER`,
+    `C12: the ANSWER approves naming head ${"a".repeat(40)} for AGENTS.md was posted by someone, not by an account in AI_REVIEW_MAINTAINER`,
   ]);
 });
 

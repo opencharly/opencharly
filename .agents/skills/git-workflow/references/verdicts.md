@@ -24,7 +24,7 @@ gh api "repos/<owner>/<repo>/commits/<head>/check-runs?filter=all&per_page=100" 
 | **PASS** | the newest `validate / validate` run succeeded; a `## PASS` naming this head | Keep watching until `MERGED`. The queue calls no model and certifies this `PASS` for the head and the description, so an edit to either needs a new verdict |
 | **BLOCK** | the newest run failed; a `## BLOCK` naming this head, its numbered findings addressed `To:` you | Read it and every new message; RCA with the missed control; fix EVERY finding in one commit; `ANSWER` it (below); push once. When no finding needs a commit, none is owed: "A body-only fix" |
 | **INCONCLUSIVE** | the check is red and the gate's message for this head is an `## RCA` notice; it carries no finding | Do not change your code. Read its diagnostics: a tool loop ending in empty final content is the review engine of the release the gate ran (its log names it, `engine_source=latest tag=…`); a timeout or an HTTP status is the provider. Both are the keeper's to fix — ask (K6), then re-run the failed run once it is fixed ("A body-only fix" has the command). It is no finding about your diff. A provider or runner failure does not count toward the round limit; a run in which the engine ran and returned an unusable review does |
-| **UNJUDGED** | the check is red and the gate posted no message for this head | Read the run. The `contract` job says the keeper's approval is awaited: ask for it if you have not, and once it names this head, cite it in the description and re-run this run once (`/charly-internals:coordination`, the keeper's approval). Any other job failed before a verdict: RCA it, and act on the cause |
+| **UNJUDGED** | the check is red and the gate posted no message for this head | Read the run. The `contract` job says the keeper's approval is awaited: ask for it if you have not, and once it names this head, cite it in the description and re-run this run once. When the job says that the keeper refused the head, fix what the refusal says and ask for the new head. For both: `/charly-internals:coordination`, the keeper's approval. Any other job failed before a verdict: RCA it, and act on the cause |
 | **Queued** | the check is pending and no run has started | Wait. The validator has its own runner pool; a queued run is delayed, never lost, and cannot be re-run while queued |
 | **Poisoned** | the newest run succeeded and an OLDER run of the same name on this head did not (failed, cancelled, timed out) | Re-run that older run (below). Never re-dispatch a new run on the same head |
 | **Superseded PASS** | the newest verdict is `BLOCK` (its check run failed) and an EARLIER `PASS` is on the thread; the watcher marks it `superseded-pass=yes` | The later `BLOCK` governs (HOP.md rule 13): fix or refute it in a fix round (below). Never re-run to recover the old `PASS` — its armed request cannot land a head whose required check is red |
@@ -56,8 +56,8 @@ newest verdict.
   in what the gate's App arms, and the run's `arm` job arms again. The head stays, and with it the
   keeper's approval. Never enqueue the pull request yourself.
 - **Without one:** push ONE empty commit ("A body-only fix" has the command), the description re-keyed to
-  it. It is a new head: a guarded change needs the keeper's approval of it, asked for straight after
-  the push, and then the UNJUDGED row's step.
+  it. It is a new head: a guarded change needs the keeper's approval of it
+  (`/charly-internals:coordination`, the keeper's approval), and then the UNJUDGED row's step.
 
 If it stalls again, ask the keeper (K6): no second re-run and no second commit.
 
@@ -77,7 +77,7 @@ fix". Every other round takes all six steps:
    round.
 5. Put everything the verdict asks for in place — each description change, the answer to each
    message — before the push. The keeper's approval of the new head is the exception: ask for it
-   straight after the push, because it names a pushed head.
+   (`/charly-internals:coordination`, the keeper's approval), and push without waiting for the answer.
 6. One new commit, the description rewritten for its head, the round's `ANSWER`, then one push
    (`pr-check` refuses the push while the `BLOCK` has no `ANSWER`):
 

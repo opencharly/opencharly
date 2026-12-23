@@ -66,8 +66,8 @@ the base it targets. You start at the umbrella root and drive every repo by abso
    `CLAIM` (or a share in the `PLAN`); every agent message is a HOP message with charly's footer
    fields; nothing addressed `To:` the author — an `ASK`, a finding of an earlier `BLOCK` — is
    left unanswered; the description's trailer block — which the squash commit carries — has its
-   `Assisted-by:` equal to its derivation; and an approval the
-   rulebook requires is the keeper's `ANSWER` for THIS head from an account in the keeper set.
+   `Assisted-by:` equal to its derivation; and an approval the rulebook requires is the keeper's
+   latest decision on THIS head, an `ANSWER approves` from an account in the keeper set.
    Any of these missing is a BLOCK.
 8. **Check what else is in flight**: open pull requests that touch the same files or depend on
    this one. Say what you found; post nothing on threads you were not asked to.

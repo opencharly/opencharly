@@ -45,8 +45,8 @@ tool or a gate is missing; and before you touch any harness configuration or hoo
    drive every repo by absolute path, or it loads none of the umbrella's configuration.
 9. **A change to a hook, a gate or a permission rule is a change to security machinery**, a
    guarded surface of AGENTS.md C12: it needs a keeper sign-off naming the head before it lands
-   (`ASK --to keeper --head <sha>`, `/charly-internals:coordination`), and until the keeper's `ANSWER` names
-   that head it does not land.
+   (`ASK --to keeper --head <sha>`, `/charly-internals:coordination`), and until the
+   keeper's `ANSWER approves` names that head it does not land.
 10. **A gate's self-test never inherits the harness identity, the session's record or live
     GitHub state.** A harness exports its own session id (`CLAUDE_CODE_SESSION_ID`,
     `COORD_HARNESS` + `COORD_SESSION`, `DSH_SESSION_ID`) and usually `COORD_AGENT`/`COORD_MODEL`,

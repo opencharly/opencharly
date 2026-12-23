@@ -12,7 +12,7 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { hasSection, issueState, KEEPER, parseMessage, parseTrailerBlock, REQUIRED_FIELDS, trailerProblems, unansweredBlocks, type Post } from "./hop.ts";
+import { hasSection, issueState, KEEPER, parseMessage, parseTrailerBlock, REQUIRED_FIELDS, sectionText, spikeSupports, trailerProblems, unansweredBlocks, type Post } from "./hop.ts";
 
 /** Whether a PLAN gives the agent a share (HOP.md section 5 step 1). No grammar writes a share, so it
  * is read as plans write it: the slug as a whole word in the `Shares` section, which runs to the next
@@ -373,10 +373,16 @@ export function statProblems(body: string, files: DiffFile[]): string[] {
   return out;
 }
 
-/** The label a SPIKE's `**Winner:**` line leads with, or null. */
-export function spikeWinner(body: string): string | null {
-  return String(body).match(/^\*\*Winner:\*\*\s*(\S+)/m)?.[1]?.replace(/[.,;:]$/, "") ?? null;
+/** The labels (HOP.cue's #Label) that the lines opening with `**<name>:**` lead with, pasted blocks aside. */
+function labelsOf(body: string, name: string): string[] {
+  const lines = String(body).replace(/\r\n?/g, "\n").split("\n");
+  const { fenced } = fences(lines);
+  const label = new RegExp(`^\\*\\*${name}:\\*\\*[ \\t]*(\\([a-z0-9]+\\))(?=[\\s.,;:]|$)`);
+  return lines.flatMap((l, i) => (fenced[i] ? [] : (l.match(label)?.[1] ?? [])));
 }
+
+/** The label a SPIKE's `**Winner:**` line leads with, or null. */
+export const spikeWinner = (body: string): string | null => labelsOf(body, "Winner")[0] ?? null;
 
 /** The `Depends on:` lines of a PLAN, as item keys. */
 export function dependencies(planBody: string): string[] {
@@ -473,16 +479,35 @@ export function guardedPath(repo: string, path: string): boolean {
   return false;
 }
 
-/** The keeper's sign-off on `head`: an ANSWER naming it, posted by an account in the keeper set (HOP.md rule 14). */
-export const keeperApproval = (posts: Post[], head: string, keepers: string[]): Post | undefined =>
-  approvalsOf(posts, head).find((p) => keepers.includes(p.login));
+/**
+ * The keeper's latest decision on `head` (HOP.md rule 14): an ANSWER that approves or refuses it, posted
+ * by an account in the keeper set, or by any account where the set is not known.
+ */
+const keeperDecision = (posts: Post[], head: string, keepers: string[] | null): Post | undefined =>
+  decisionsOf(posts, head).findLast((p) => keepers?.includes(p.login) ?? true);
+
+/** The keeper's sign-off on `head`: their latest decision on it, when that approves. */
+export const keeperApproval = (posts: Post[], head: string, keepers: string[] | null): Post | undefined => {
+  const said = keeperDecision(posts, head, keepers);
+  return said?.msg!.stance === "approves" ? said : undefined;
+};
 
 /** The accounts of the keeper set, as the org variable AI_REVIEW_MAINTAINER lists them. */
 export const keeperSet = (variable: string): string[] => variable.split(/[\s,]+/).filter(Boolean);
 
-/** The keeper's ANSWERs naming `head`, whichever account posted them. */
-const approvalsOf = (posts: Post[], head: string): Post[] =>
-  posts.filter((p) => p.msg?.verb === "ANSWER" && p.msg.from === KEEPER && p.msg.head === head);
+/**
+ * The ANSWERs From: keeper that approve or refuse `head`, whichever account posted them: no other verb
+ * says a stance about a head.
+ */
+const decisionsOf = (posts: Post[], head: string): Post[] =>
+  posts.filter((p) => p.msg?.stance !== undefined && p.msg.from === KEEPER && p.msg.head === head);
+
+/**
+ * Whether the author of the description asked the keeper about `head`: that is how an author says that
+ * the head waits for the approval. Nobody else's question holds a change.
+ */
+const keeperAsked = (body: string, posts: Post[], head: string): boolean =>
+  posts.some((p) => p.msg?.verb === "ASK" && p.msg.to.includes(KEEPER) && p.msg.head === head && p.msg.from === descriptionAuthor(body));
 
 /** The one input of the marketplace's corpus a refresh writes; every other `charly.yml` there can name a generator. */
 const CORPUS_REFS = "candy/charly-marketplace/charly.yml";
@@ -499,38 +524,44 @@ export function guardedFiles(repo: string, paths: string[]): string[] {
 }
 
 /**
- * A guarded change carries the keeper's ANSWER naming its exact head, posted by an account in the
- * keeper set (HOP.md rule 14). Decided on an opened pull request only: before the push there is no
- * head to sign, so `keepers` is null there and nothing is decided.
+ * A guarded change carries the keeper's `ANSWER approves` naming its exact head, posted by an account
+ * in the keeper set (HOP.md rule 14). So does a change whose author asked the keeper about the head:
+ * no list of paths holds every gate, so the author says that this one waits. Decided on an
+ * opened pull request only: before the push there is no head to sign, so `keepers` is null there and
+ * nothing is decided.
  *
  * `problem` is a defect of the thread: an approval of this head from an account outside the keeper
  * set. `awaited` is no defect: the approval of this head does not exist yet, as after every push that
- * moves the head. Each holds the landing.
+ * moves the head, or the keeper refused it. A refusal holds a change on any path. Each holds the landing.
  */
-export function signOff(f: Pick<PrFacts, "repo" | "head" | "files" | "prPosts" | "keepers">): { problem?: string; awaited?: string } {
+export function signOff(f: Pick<PrFacts, "repo" | "head" | "body" | "files" | "prPosts" | "keepers">): { problem?: string; awaited?: string } {
   if (f.keepers === null) return {};
+  const said = keeperDecision(f.prPosts, f.head, f.keepers);
+  if (said?.msg!.stance === "approves") return {};
+  if (said) return { awaited: `C12: the keeper refused head ${f.head} (ANSWER ${said.id}): push a head that answers it and ask the keeper for that one, or wait for the keeper's ANSWER approves naming this one` };
   const guarded = guardedFiles(f.repo, pathsOf(f.files));
-  if (!guarded.length) return {};
-  const what = `${guarded.slice(0, 3).join(", ")}${guarded.length > 3 ? ", …" : ""}`;
-  const onHead = approvalsOf(f.prPosts, f.head);
-  if (keeperApproval(f.prPosts, f.head, f.keepers)) return {};
-  if (onHead.length) return { problem: `C12: the keeper ANSWER naming head ${f.head} for ${what} was posted by ${onHead.map((p) => p.login).join(", ")}, not by an account in AI_REVIEW_MAINTAINER` };
-  return { awaited: `C12: a guarded change (${what}) awaits the keeper's ANSWER naming head ${f.head}` };
+  if (!guarded.length && !keeperAsked(f.body, f.prPosts, f.head)) return {};
+  const what = guarded.length ? `${guarded.slice(0, 3).join(", ")}${guarded.length > 3 ? ", …" : ""}` : "this change";
+  const onHead = decisionsOf(f.prPosts, f.head).filter((p) => p.msg!.stance === "approves");
+  if (onHead.length) return { problem: `C12: the ANSWER approves naming head ${f.head} for ${what} was posted by ${onHead.map((p) => p.login).join(", ")}, not by an account in AI_REVIEW_MAINTAINER` };
+  return { awaited: `C12: ${guarded.length ? `a guarded change (${what})` : what} awaits the keeper's ANSWER approves naming head ${f.head}` };
 }
 
 /**
  * A push that would void the keeper's approval of the head it replaces, by accident. The approval
  * names one head, so the author says first that the head moves: with an `ASK To: keeper` naming the
  * new head, which that head owes anyway. A `BLOCK` of the approved head posted after the approval
- * needs no word: its fix is a new head. Null when nothing is lost.
+ * needs no word: its fix is a new head. Null when nothing is lost, as when the keeper only answered a
+ * question on a change that needs no approval.
  */
-export function voidedApproval(f: Pick<PrFacts, "repo" | "head" | "files" | "prPosts" | "keepers" | "pushed">): string | null {
-  if (!f.pushed || f.pushed === f.head || !guardedFiles(f.repo, pathsOf(f.files)).length) return null;
-  const approval = approvalsOf(f.prPosts, f.pushed).findLast((p) => f.keepers?.includes(p.login) ?? true);
+export function voidedApproval(f: Pick<PrFacts, "repo" | "head" | "body" | "files" | "prPosts" | "keepers" | "pushed">): string | null {
+  if (!f.pushed || f.pushed === f.head) return null;
+  if (!guardedFiles(f.repo, pathsOf(f.files)).length && !keeperAsked(f.body, f.prPosts, f.pushed)) return null;
+  const approval = keeperApproval(f.prPosts, f.pushed, f.keepers);
   if (!approval) return null;
   const since = f.prPosts.slice(f.prPosts.indexOf(approval) + 1);
   if (since.some((p) => p.msg?.verb === "BLOCK" && p.msg.head === f.pushed)) return null;
-  if (since.some((p) => p.msg?.verb === "ASK" && p.msg.to.includes(KEEPER) && p.msg.head === f.head)) return null;
+  if (keeperAsked(f.body, since, f.head)) return null;
   return `C12: the keeper approved head ${f.pushed} (ANSWER ${approval.id}), and this push replaces it with ${f.head}: the approval is void then. Keep the approved head, or first post an ASK To: keeper naming the new head and why it is needed`;
 }
 
@@ -625,15 +656,24 @@ export function prProblems(f: PrFacts, vet: Vet): string[] {
       out.push(`L3: ${f.issue.key} is not claimed by ${t?.From ?? "the author"}, and its latest PLAN names no share for them`);
     }
     const spikes = f.issue.posts.filter((p) => p.msg?.verb === "SPIKE" && (!st.plan || p.at <= st.plan.at));
-    const label = [...spikes].reverse().map((p) => spikeWinner(p.msg!.body)).find((l) => l !== null) ?? null;
-    if (spikes.length && label === null) out.push(`C2: no SPIKE on ${f.issue.key} names its **Winner:**`);
+    const won = spikes.filter((p) => p.msg!.stance === "supports" && spikeWinner(p.msg!.body) !== null);
+    if (spikes.length && !won.length) out.push(`C2: no supporting SPIKE on ${f.issue.key} names its **Winner:** by its label`);
+    // A PLAN whose shares have a candidate each names each of them. One that names none by its label
+    // rests on the newest winning SPIKE.
+    const planned = labelsOf(st.plan?.msg!.body ?? "", "Winning candidate");
+    const winners = planned.length ? planned : won.slice(-1).map((p) => spikeWinner(p.msg!.body)!);
+    const own = won.findLast((p) => spikeWinner(p.msg!.body) === map?.winner);
+    // The Spike section of an issue's description has no form for its winner (HOP.md section 12).
+    const described = spikeSupports(sectionText(f.issue.body, "## Spike"));
+    if (winners.length && map?.winner !== undefined) {
+      if (!winners.includes(String(map.winner))) out.push(`C2: the map's winning candidate ${map.winner} is not one the ${planned.length ? "latest PLAN" : "newest SPIKE"} on ${f.issue.key} names: ${winners.join(", ")}`);
+      else if (!own && !described) out.push(`C2: no supporting SPIKE on ${f.issue.key} names ${map.winner} as its **Winner:**`);
+    }
     // The winning SPIKE pastes what it ran with the exit code, unless the change is documentation,
     // which C2 exempts.
-    const winning = [...spikes].reverse().find((p) => p.msg!.stance === "supports" && spikeWinner(p.msg!.body) !== null);
-    if (winning && !f.files.every(isDoc) && !EXIT_CODE.test(winning.msg!.body)) {
-      out.push(`C2: the winning SPIKE ${winning.id} on ${f.issue.key} pastes no exit code beside its output`);
+    if (own && !f.files.every(isDoc) && !EXIT_CODE.test(own.msg!.body)) {
+      out.push(`C2: the winning SPIKE ${own.id} on ${f.issue.key} pastes no exit code beside its output`);
     }
-    if (label !== null && map && map.winner !== undefined && map.winner !== label) out.push(`C2: the map's winning candidate ${map.winner} is not the SPIKE's winner ${label}`);
     const author = t?.From ?? "";
     for (const dep of st.plan ? dependencies(st.plan.msg!.body) : []) {
       const asked = (posts: Post[]) => posts.some((p) => p.msg?.verb === "ASK" && p.msg.from === author);

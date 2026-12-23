@@ -4,7 +4,7 @@
  * the attribution trailers, what a session owes, and the watcher. Run it with node from the
  * umbrella root:
  *
- *   node scripts/gh/cli.ts comment <VERB> <item> [supports|refutes | takeover YYYY-MM-DDTHH:MMZ|earliest] [--to SLUG …] [--head SHA] [--body T | --body-file F] [--dry-run] [identity flags]
+ *   node scripts/gh/cli.ts comment <VERB> <item> [supports|refutes | approves|refuses | takeover YYYY-MM-DDTHH:MMZ|earliest] [--to SLUG …] [--head SHA] [--body T | --body-file F] [--dry-run] [identity flags]
  *   node scripts/gh/cli.ts issue   --repo O/R --title T --category category:<v> --type type:<v> --basis basis:<v>
  *                                  --problem "<what happens, and what should happen instead>"
  *                                  --observed O --expected E [--steps S] [--inputs I] [--impact X]
@@ -42,9 +42,10 @@
  *           now, a CLAIM without a PLAN, on an owned or reserved issue, a RELEASE or DONE from a
  *           non-owner, a PLAN over an owner, a verdict from the pull request's author — each is
  *           refused with its rule. The words after the item are the verb line's argument:
- *           supports|refutes for a SPIKE, takeover <utc>|earliest for an ASK (section 8). An
- *           issue's assignee mirrors its owner. CLAIM, PLAN, RELEASE and DONE belong on the
- *           issue; PASS and BLOCK on the pull request.
+ *           supports|refutes for a SPIKE, approves|refuses for an ANSWER that decides on a head
+ *           (rule 14), takeover <utc>|earliest for an ASK (section 8). An issue's assignee
+ *           mirrors its owner. CLAIM, PLAN, RELEASE and DONE belong on the issue; PASS and BLOCK
+ *           on the pull request.
  * issue     files an issue whose description is an ISSUE message in HOP's issue template
  *           (section 12): the verb line, From:, the sections, the HOP line and this session's
  *           trailer block as its footer; the three label axes and any requires: values become
@@ -72,8 +73,8 @@
  *           unanswered BLOCK, a PLAN's Depends on: lines. --body-file judges a description not
  *           yet pushed; before the first push, the worktree's committed diff stands for the
  *           pull request's. --ref names the commit of `main` DESIGN.md is read at. Exits 1 with one
- *           line per finding, and 3 when there is none and a guarded change's head still awaits the
- *           keeper's approval (C12).
+ *           line per finding, and 3 when there is none and the head still awaits the keeper's approval
+ *           (C12): a guarded path changed, or the author's ASK to the keeper names the head.
  * rules     what the PR validator is given for a pull request: its system prompt (`prompt.md`) and the
  *           rules, cut to the parts scripts/gh/validator/context.tsv names, written to DIR. All of it is
  *           read from this repository at REV (`main` by default; the gate names a commit of it), never
@@ -171,6 +172,7 @@ import {
   utcMinute,
   mirrorAssignee,
   parseMessage,
+  isStance,
   missingIdentity,
   postComment,
   renderTrailerBlock,
@@ -183,6 +185,7 @@ import {
   type Field,
   type Identity,
   type Place,
+  type Stance,
 } from "./lib/hop.ts";
 import { currentWave, readGrid } from "./lib/grid.ts";
 import { readSession, recordSession, stateDir } from "./lib/sessions.ts";
@@ -481,14 +484,18 @@ async function cmdComment(argv: string[], out: (s: string) => void): Promise<num
 
 /**
  * The verb line's argument from the words after the item (HOP.md section 2): `supports` or
- * `refutes` for a SPIKE; `takeover <utc>` for an ASK, where `takeover earliest` is the first
+ * `refutes` for a SPIKE; `approves` or `refuses` for an ANSWER that decides on a head; `takeover <utc>` for an ASK, where `takeover earliest` is the first
  * whole minute after now + Time + one minute, so the time stays at least Time after the moment
  * the comment is posted (section 8).
  */
-export function verbArgument(verb: string, words: string[], now: number): { stance?: "supports" | "refutes"; takeover?: string } {
+export function verbArgument(verb: string, words: string[], now: number): { stance?: Stance; takeover?: string } {
   const said = words.join(" ");
   if (verb === "SPIKE") {
-    if (said !== "supports" && said !== "refutes") throw new UsageError("a SPIKE takes supports or refutes after the item (HOP.md section 2)");
+    if (!isStance(verb, said)) throw new UsageError("a SPIKE takes supports or refutes after the item (HOP.md section 2)");
+    return { stance: said };
+  }
+  if (verb === "ANSWER" && words.length) {
+    if (!isStance(verb, said)) throw new UsageError("an ANSWER takes nothing, or approves or refuses, after the item (HOP.md rule 14)");
     return { stance: said };
   }
   if (verb === "ASK" && words.length) {
@@ -1218,7 +1225,7 @@ async function cmdPrCheck(argv: string[], out: (s: string) => void, err: (s: str
   const keeperVar = process.env.AI_REVIEW_MAINTAINER;
   const keepers = it && keeperVar !== undefined ? keeperSet(keeperVar) : null;
   if (guarded && keepers === null) {
-    err(`pr-check: this change is guarded — it lands only with the keeper's ANSWER naming its head; the gate decides that (C12) once the head is pushed`);
+    err(`pr-check: this change is guarded — it lands only with the keeper's ANSWER approves naming its head; the gate decides that (C12) once the head is pushed`);
   }
   // Each filed issue, with its labels: a missing issue is a finding, any other failed read fails the check.
   const filed: PrFacts["filed"] = [];

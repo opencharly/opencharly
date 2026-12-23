@@ -259,7 +259,15 @@ if (argv.includes("--self-test")) {
     ["pr-check never vets the plan conformance map", "contract", P, (s) => s.replace('const why = vet(map.rows ? "#MapTable" : "#MapOneLine", map);', 'const why = "";')],
     ["pr-check does not say which plan row is wrong", "contract", P, (s) => s.replace('vet(map.rows ? "#MapTable" : "#MapOneLine", map)', 'vet("#PlanConformance", map)')],
     ["pr-check accepts any pasted stat", "contract", P, (s) => s.replace("if (f && f.additions + f.deletions !== Number(m[2]))", "if (false)")],
-    ["pr-check never compares the winners", "contract", P, (s) => s.replace("map.winner !== label) out.push", "false) out.push")],
+    ["pr-check asks no SPIKE for its winner", "contract", P, (s) => s.replace("spikes.length && !won.length", "false")],
+    ["pr-check never compares the winners", "contract", P, (s) => s.replace("!winners.includes(String(map.winner))", "false")],
+    ["pr-check reads no winner in the PLAN", "contract", P, (s) => s.replace("planned.length ? planned : won", "won")],
+    ["pr-check reads one winner alone in the PLAN", "contract", P, (s) => s.replace('"Winning candidate");', '"Winning candidate").slice(0, 1);')],
+    ["pr-check takes a planned winner without a SPIKE", "contract", P, (s) => s.replace("else if (!own &&", "else if (false &&")],
+    ["pr-check forgets a spike in the issue's description", "contract", P, (s) => s.replace("!own && !described", "!own")],
+    ["pr-check compares a map only where a SPIKE message won", "contract", P, (s) => s.replace("if (winners.length &&", "if (won.length &&")],
+    ["pr-check reads a pasted label", "contract", P, (s) => s.replace("fenced[i] ? [] : (l.match(label)", "false ? [] : (l.match(label)")],
+    ["pr-check reads a SPIKE newer than the PLAN", "contract", P, (s) => s.replace("(!st.plan || p.at <= st.plan.at)", "true")],
     ["pr-check never reads the citations", "contract", P, (s) => s.replace("out.push(...citationProblems(", "[].push(...citationProblems(")],
     ["a plan row needs no ID", "contract", "HOP.cue", (s) => s.replace('=~#"\\bD-[A-Z]+-[0-9]+"# & ', "")],
     ["a plan row cites a section number beside its ID", "contract", "HOP.cue", (s) => s.replace(' & =~#"^([^"“§]|"[^"]*"|“[^”]*”)*$"#', "")],
@@ -271,7 +279,7 @@ if (argv.includes("--self-test")) {
     ["pr-check judges a design change against its own design", "prCheck", CLI, (s) => s.replace('const design = await fileAt(UMBRELLA, "DESIGN.md", flags.ref ?? "main");', 'const design = it ? await fileAt(UMBRELLA, "DESIGN.md", "main") : execFileSync("git", ["-C", flags.worktree, "show", `${head}:DESIGN.md`], { encoding: "utf8" });')],
     ["pr-check before the pull request opens takes the issue from elsewhere", "prCheck", CLI, (s) => s.replace("const named = implementedIssue(bodyText);", 'const named = it ? implementedIssue(bodyText) : "acme/widget#9";')],
     ["pr-check --ref reads main all the same", "prCheck", CLI, (s) => s.replace('"DESIGN.md", flags.ref ?? "main"', '"DESIGN.md", "main"')],
-    ["a push of the approved head itself is refused", "contract", P, (s) => s.replace("if (!f.pushed || f.pushed === f.head || ", "if (!f.pushed || ")],
+    ["a push of the approved head itself is refused", "contract", P, (s) => s.replace("if (!f.pushed || f.pushed === f.head) return null;", "if (!f.pushed) return null;")],
     ["a skill's sections are not judged", "contract", G, (s) => s.replace("...(sections ? sectionProblems(rel, text) : [])", "")],
     // the validator's rules
     ["the rules are read from the branch, not the commit it names", "rules", CLI, (s) => s.replace("fileAt(UMBRELLA, path, sha)", 'fileAt(UMBRELLA, path, flags.ref ?? "main")')],
@@ -291,6 +299,14 @@ if (argv.includes("--self-test")) {
     ["a moved file leaves no trace in GitHub's list", "prCheck", CLI, (s) => s.replace('...(f.status === "renamed" ? { from: f.previous_filename } : {}), ', "")],
     ["a moved file leaves no trace in a local diff", "contract", P, (s) => s.replace("...(paths.length > 1 ? { from: paths[0] } : {}), ", "")],
     ["a file moved out of a guarded place needs no sign-off", "contract", P, (s) => s.replace("const guarded = guardedFiles(f.repo, pathsOf(f.files));", "const guarded = guardedFiles(f.repo, f.files.map((x) => x.filename));")],
+    ["an ASK to the keeper makes no head wait", "contract", P, (s) => s.replace("if (!guarded.length && !keeperAsked(f.body, f.prPosts, f.head)) return {};", "if (!guarded.length) return {};")],
+    ["an ASK to another agent makes a head wait", "contract", P, (s) => s.replace('p.msg?.verb === "ASK" && p.msg.to.includes(KEEPER) && p.msg.head === head', 'p.msg?.verb === "ASK" && p.msg.head === head')],
+    ["an ASK about another head makes a head wait", "contract", P, (s) => s.replace('p.msg.to.includes(KEEPER) && p.msg.head === head', 'p.msg.to.includes(KEEPER)')],
+    ["any message to the keeper makes a head wait", "contract", P, (s) => s.replace('p.msg?.verb === "ASK" && p.msg.to.includes(KEEPER) && p.msg.head === head', 'p.msg?.to.includes(KEEPER) && p.msg.head === head')],
+    ["anyone's ASK makes a head wait", "contract", P, (s) => s.replace(" && p.msg.from === descriptionAuthor(body)", "")],
+    ["an approval on no listed path is voided unnoticed", "contract", P, (s) => s.replace("pathsOf(f.files)).length && !keeperAsked(f.body, f.prPosts, f.pushed)) return null;", "pathsOf(f.files)).length) return null;")],
+    ["an answer on a change that needs no approval stops its next push", "contract", P, (s) => s.replace("  if (!guardedFiles(f.repo, pathsOf(f.files)).length && !keeperAsked(f.body, f.prPosts, f.pushed)) return null;\n", "")],
+    ["an ASK older than the approval opens the way for a push", "contract", P, (s) => s.replace("keeperAsked(f.body, since, f.head)", "keeperAsked(f.body, f.prPosts, f.head)")],
     ["rules writes into a directory that holds files", "rules", CLI, (s) => s.replace("if (existsSync(flags.out) && readdirSync(flags.out).length) throw", "if (false) throw")],
     ["the repository is named as the caller typed it", "rules", CLI, (s) => s.replace("const repo = pull.base.repo.full_name;", "const repo = `${it.owner}/${it.repo}`;")],
     ["anyone's ANSWER is an approval", "contract", P, (s) => s.replace("p.msg.from === KEEPER && p.msg.head === head);", "p.msg.head === head);")],
@@ -298,7 +314,7 @@ if (argv.includes("--self-test")) {
     ["an older branch is held to its own table", "contract", R, (s) => s.replace("(changed.includes(path) ? head(path) : main(path))", "head(path)")],
     ["a fence ends at a mark with text", "contract", "scripts/gh/lib/markdown.ts", (s) => s.replace('m[2].trim() === "" && ', "")],
     ["a requirement inside a fence drops in silence", "contract", R, (s) => s.replace("if (id && fenced) throw", "if (false) throw")],
-    ["any account's approval reads as the keeper's sign-off", "rules", P, (s) => s.replace("approvalsOf(posts, head).find((p) => keepers.includes(p.login))", "approvalsOf(posts, head).find(() => true)")],
+    ["any account's approval reads as the keeper's sign-off", "rules", P, (s) => s.replace("findLast((p) => keepers?.includes(p.login) ?? true)", "findLast(() => true)")],
     ["a second title inside a skill's rules is accepted", "contract", G, (s) => s.replace("l.level === 1 || l.level === 2", "l.level === 2")],
     ["a file drops out of the validator's table", "contract", "scripts/gh/validator/context.tsv", (s) => s.replace(/^HOP\.md\t.*\n/m, "")],
     ["a sign-off is stated without a keeper set", "rules", CLI, (s) => s.replace("if (!keepers.length) throw", "if (false) throw")],
@@ -317,7 +333,6 @@ if (argv.includes("--self-test")) {
     ["rules ignores --ref", "rules", CLI, (s) => s.replace('commits/${encodeURIComponent(flags.ref ?? "main")}', "commits/main")],
     ["an edited table is not judged", "contract", R, (s) => s.replace("p === RULES_TABLE || ", "")],
     ["main's own fault stops every change", "contract", R, (s) => s.replace("if (!changed.some((p) => p === RULES_TABLE", "if (false && !changed.some((p) => p === RULES_TABLE")],
-    ["any message of the keeper's is an approval", "contract", P, (s) => s.replace('p.msg?.verb === "ANSWER" && p.msg.from === KEEPER', "p.msg?.from === KEEPER")],
     ["code moved over the design lands beside it", "contract", P, (s) => s.replace("const code = pathsOf(files).filter(isCodePath);", "const code = files.map((f) => f.filename).filter(isCodePath);")],
     ["a heading named inside a taken section ends it", "contract", R, (s) => s.replace("name !== undefined && !taken", "name !== undefined")],
     ["a list marker in a fence ends it", "contract", "scripts/gh/lib/markdown.ts", (s) => s.replace("(fence ? line : line.replace(", "(false ? line : line.replace(")],
@@ -335,14 +350,24 @@ if (argv.includes("--self-test")) {
     ["a push may void the keeper's approval", "prCheck", P, (s) => s.replace("if (voided) out.push(voided);", "")],
     ["a push never learns the head it replaces", "prCheck", CLI, (s) => s.replace("(await ghJson<{ head: { sha: string } }>(`/repos/${repo}/pulls/${roundKey.num}`)).head.sha", "null")],
     ["the fix of a blocked head needs the keeper's word", "contract", P, (s) => s.replace('if (since.some((p) => p.msg?.verb === "BLOCK" && p.msg.head === f.pushed)) return null;', "")],
-    ["an ASK naming the new head changes nothing", "contract", P, (s) => s.replace('if (since.some((p) => p.msg?.verb === "ASK" && p.msg.to.includes(KEEPER) && p.msg.head === f.head)) return null;', "")],
+    ["an ASK naming the new head changes nothing", "contract", P, (s) => s.replace("if (keeperAsked(f.body, since, f.head)) return null;", "")],
     ["a sign-off on another head counts", "contract", P, (s) => s.replace("p.msg.from === KEEPER && p.msg.head === head);", "p.msg.from === KEEPER);")],
-    ["a sign-off from any account counts", "contract", P, (s) => s.replace("if (keeperApproval(f.prPosts, f.head, f.keepers)) return {};", "if (onHead.length) return {};")],
+    ["a sign-off from any account counts", "contract", P, (s) => s.replace("if (onHead.length) return { problem", "if (onHead.length) return {}; if (onHead.length) return { problem")],
+    ["any ANSWER of the keeper's is a sign-off", "contract", P, (s) => s.replace("p.msg?.stance !== undefined && p.msg.from === KEEPER", "p.msg?.from === KEEPER").replace('if (said?.msg!.stance === "approves") return {};', "if (said) return {};")],
+    ["the keeper's no is a sign-off", "contract", P, (s) => s.replace('if (said?.msg!.stance === "approves") return {};', "if (said) return {};")],
+    ["the keeper's first decision counts, not the latest", "contract", P, (s) => s.replace("decisionsOf(posts, head).findLast(", "decisionsOf(posts, head).find(")],
+    ["anyone withdraws the keeper's sign-off", "contract", P, (s) => s.replace("const said = keeperDecision(f.prPosts, f.head, f.keepers);", "const said = keeperDecision(f.prPosts, f.head, null);")],
+    ["a push after the keeper's no is refused", "contract", P, (s) => s.replace('return said?.msg!.stance === "approves" ? said : undefined;', "return said;")],
+    ["a decision needs no head", "contract", "scripts/gh/lib/hop.ts", (s) => s.replace('(r.head === "must" || decides) && !m.head', 'r.head === "must" && !m.head')],
+    ["an ANSWER takes a SPIKE's stance", "contract", "scripts/gh/lib/hop.ts", (s) => s.replace("((STANCES as Record<string, readonly string[]>)[verb] ?? []).includes(word as string)", "Object.values(STANCES).flat().includes(word as never)")],
     ["a root Markdown file is not guarded", "contract", P, (s) => s.replace("if (/^[^/]+\\.(md|cue)$/.test(path)) return true;", "")],
     ["the generated dispatcher is guarded again", "contract", P, (s) => s.replace(' || p !== "DISPATCHER.md"', "")],
     ["a change that edits the generator beside it needs no sign-off", "contract", P, (s) => s.replace("(editsGenerator || repo", "(repo")],
     ["another repository's DISPATCHER.md is not guarded", "contract", P, (s) => s.replace('editsGenerator || repo !== "opencharly/marketplace" || p', "editsGenerator || p")],
-    ["pr-check accepts a winning SPIKE with no exit code", "contract", P, (s) => s.replace("if (winning && !f.files.every(isDoc) && !EXIT_CODE.test(winning.msg!.body)) {", "if (false) {")],
+    ["pr-check accepts a winning SPIKE with no exit code", "contract", P, (s) => s.replace("if (own && !f.files.every(isDoc) &&", "if (false &&")],
+    ["pr-check asks another share's SPIKE for the exit code", "contract", P, (s) => s.replace("won.findLast((p) => spikeWinner(p.msg!.body) === map?.winner)", "won.at(-1)")],
+    ["pr-check asks the oldest SPIKE of a winner for the exit code", "contract", P, (s) => s.replace("won.findLast((p) => spikeWinner", "won.find((p) => spikeWinner")],
+    ["pr-check takes a winner from a refuting SPIKE", "contract", P, (s) => s.replace('p.msg!.stance === "supports" && spikeWinner', "spikeWinner")],
     ["pr-check judges no guidance page", "prCheck", CLI, (s) => s.replace("const problems = [...prProblems(facts, cueVet(cue, schema)), ...guidance];", "const problems = prProblems(facts, cueVet(cue, schema));")],
     ["pr-check judges a page the change deleted", "prCheck", G, (s) => s.replace("    if (!(await exists(rel))) continue; // deleted by the change: nothing left to judge\n", "")],
     ["a page of examples the design check validates counts as code", "contract", P, (s) => s.replace(" && !isDesignExamplePage(p);", ";")],
@@ -403,7 +428,37 @@ if (argv.includes("--self-test")) {
   const runGate = (dir, section) =>
     settle(spawn(process.execPath, [fileURLToPath(import.meta.url), "--root", dir, "--fail-fast", "--section", section], { stdio: ["ignore", "ignore", "pipe"] }), dir);
   const unmutated = stageCopy("unmutated", null, null);
-  const controls = [...new Set(mutations.map(([, section]) => section))].map((section) => ({ section }));
+  const runArm = async ([name, section, file, mutate]) => {
+    const mutated = mutate(original.get(file));
+    if (mutated === original.get(file)) return { name, applied: false };
+    const dir = stageCopy(name, file, mutated);
+    if (file.endsWith(".ts") && !(await loads(join(dir, file)))) return { name, loads: false };
+    return { ...(await runGate(dir, section)), name, section };
+  };
+  // Why an arm proves nothing about its rule, or null. `control` is its section's run without a mutation.
+  const armProblem = (r, control) =>
+    r.applied === false ? `mutation '${r.name}' did not APPLY (its anchor is gone)`
+    : r.loads === false ? `mutation '${r.name}' does not LOAD, so any case turns red on it`
+    : r.code === 0 ? `mutation '${r.name}' did NOT turn the section ${r.section} red`
+    : control?.code !== 0 ? `mutation '${r.name}' proves nothing: the section ${r.section} is not GREEN without it`
+    : null;
+  // A probe is a run that must be refused, and the refusal.
+  const green = { code: 0 };
+  const red = { name: "probe", section: "contract", code: 1 };
+  const probes = [
+    ["a mutation that changes nothing", /did not APPLY/, async () => armProblem(await runArm(["probe same", "contract", W, (s) => s]), green)],
+    ["a mutation that does not load", /does not LOAD/, async () => armProblem(await runArm(["probe load", "contract", W, (s) => `${s}\n}{`]), green)],
+    ["a mutation no case catches", /did NOT turn the section contract red/, async () => armProblem(await runArm(["probe harmless", "contract", W, (s) => `${s}\n// harmless\n`]), green)],
+    ["an arm whose section is red without a mutation", /proves nothing/, async () => armProblem(red, { code: 1 })],
+    ["an arm whose section never ran without a mutation", /proves nothing/, async () => armProblem(red, undefined)],
+    ["a section name that does not exist", /--section takes one of .*, not no-such-section/, async () => {
+      const r = await runGate(unmutated, "no-such-section");
+      return r.code === 0 ? null : r.err;
+    }],
+  ];
+  const probed = new Array(probes.length);
+  const sections = [...new Set(mutations.map(([, section]) => section))];
+  const controls = new Map();
   // The arms run in lanes, never all at once: each arm is a gate run (its local GitHub, its CLI
   // children or the unit suites) that peaks near 340 MiB, so starting every arm together holds every
   // arm's memory at the same moment and the peak grows with the number of arms. The lanes are the
@@ -411,14 +466,9 @@ if (argv.includes("--self-test")) {
   // verify`, which runs this self-test, inside its 8 GiB budget on a host with more CPUs.
   const results = new Array(mutations.length);
   const runs = [
-    ...controls.map((c) => async () => Object.assign(c, await runGate(unmutated, c.section))),
-    ...mutations.map(([name, section, file, mutate], i) => async () => {
-      const mutated = mutate(original.get(file));
-      if (mutated === original.get(file)) return void (results[i] = { name, applied: false });
-      const dir = stageCopy(name, file, mutated);
-      if (file.endsWith(".ts") && !(await loads(join(dir, file)))) return void (results[i] = { name, loads: false });
-      results[i] = { ...(await runGate(dir, section)), name, section };
-    }),
+    ...sections.map((section) => async () => void controls.set(section, await runGate(unmutated, section))),
+    ...probes.map(([, , probe], i) => async () => void (probed[i] = await probe())),
+    ...mutations.map((arm, i) => async () => void (results[i] = await runArm(arm))),
   ];
   const lane = async () => {
     for (let run = runs.shift(); run; run = runs.shift()) await run();
@@ -427,11 +477,18 @@ if (argv.includes("--self-test")) {
   await Promise.all(Array.from({ length: Math.min(availableParallelism(), MAX_LANES) }, lane));
   rmSync(tmp, { recursive: true, force: true });
   let stFails = 0;
-  for (const c of controls) {
-    if (c.code === 0) console.log(`  PASS  the unmutated staged copy is GREEN: ${c.section}`);
+  for (const [i, [what, refusal]] of probes.entries()) {
+    if (refusal.test(probed[i] ?? "")) console.log(`  PASS  the self-test refuses ${what}`);
     else {
       stFails += 1;
-      console.error(`  FAIL  the unmutated staged copy is not green: ${c.section}\n${tail(c.err)}`);
+      console.error(`  FAIL  the self-test does not refuse ${what}: ${probed[i] ?? "it was accepted"}`);
+    }
+  }
+  for (const [section, run] of controls) {
+    if (run.code === 0) console.log(`  PASS  the unmutated staged copy is GREEN: ${section}`);
+    else {
+      stFails += 1;
+      console.error(`  FAIL  the unmutated staged copy is not green: ${section}\n${tail(run.err)}`);
     }
   }
   // A red case of a real gate run says what its child did: this arm makes a rate-limited watch exit 0.
@@ -448,16 +505,12 @@ if (argv.includes("--self-test")) {
     console.error(`  FAIL  a red run does not end with its failed case\n${tail(evident?.err ?? "")}`);
   }
   for (const r of results) {
-    if (r.applied === false) {
+    const problem = armProblem(r, controls.get(r.section));
+    if (problem === null) console.log(`  PASS  mutation '${r.name}' is caught`);
+    else {
       stFails += 1;
-      console.error(`  FAIL  mutation '${r.name}' did not APPLY (its anchor is gone)`);
-    } else if (r.loads === false) {
-      stFails += 1;
-      console.error(`  FAIL  mutation '${r.name}' does not LOAD, so any case turns red on it`);
-    } else if (r.code === 0) {
-      stFails += 1;
-      console.error(`  FAIL  mutation '${r.name}' did NOT turn the section ${r.section} red`);
-    } else console.log(`  PASS  mutation '${r.name}' is caught`);
+      console.error(`  FAIL  ${problem}`);
+    }
   }
   if (stFails) {
     console.error(`check-gh-tools --self-test: FAIL (${stFails})`);
@@ -480,7 +533,7 @@ const H2 = "b2".repeat(20);
 const h12 = (h) => h.slice(0, 12);
 // A message in HOP.md section 2's form, written by the one builder; a SPIKE supports.
 const msg = (verb, from, o = {}) =>
-  H.buildMessage({ verb, from, to: o.to ?? [], head: o.head, stance: verb === "SPIKE" ? (o.stance ?? "supports") : undefined, takeover: o.takeover, session: o.session, body: o.body ?? "x" });
+  H.buildMessage({ verb, from, to: o.to ?? [], head: o.head, stance: verb === "SPIKE" ? (o.stance ?? "supports") : o.stance, takeover: o.takeover, session: o.session, body: o.body ?? "x" });
 
 // ── the local GitHub ───────────────────────────────────────────────────────────────
 // A fixture supplies its own harness identity; an outer Codex session is not fixture input.
@@ -1204,6 +1257,8 @@ async function trailer() {
   let r;
   r = await cli(["build", "PR", "--body-file", prBody, ...idArgs]);
   eq(r.out, "## PR\n\nFrom: slug-x\n\n## Issue\nCloses acme/widget#1.\n\nFrom: slug-x\nHarness: OpenCode\nSession: ses_x\nModel: M\nConfidence: documentation reviewed\nAssisted-by: OpenCode M\n", "build PR writes the description with its trailer block as its footer, Assisted-by derived");
+  r = await cli(["build", "ANSWER", "refuses", "--to", "peer", "--head", "a".repeat(40), "--body-file", prBody, ...idArgs]);
+  expect(r.code === 0 && r.out.startsWith("## ANSWER refuses\n\nFrom: slug-x\nTo: peer\n"), `build writes an ANSWER's decision on its verb line (exit ${r.code}: ${r.err})`);
   r = await cli(["build", "ISSUE", "--from", "a-person", "--body-file", prBody]);
   eq(r.out, "## ISSUE\n\nFrom: a-person\n\n## Issue\nCloses acme/widget#1.\n", "build --from writes a person's description, with no footer");
   r = await cli(["header", "--confidence", "syntax check only"], { env: { CLAUDE_CODE_SESSION_ID: "cc-9", COORD_AGENT: "a", COORD_MODEL: "M" } });
@@ -1366,6 +1421,8 @@ async function comment() {
   expect(r.code === 5 && /a SPIKE takes supports or refutes/.test(r.err), "comment refuses a SPIKE whose verb line states no stance");
   r = await cli(["comment", "SPIKE", "acme/widget#1", "refutes", "--body", "Tests the RCA above.\nCandidate: z.", "--dry-run", ...idArgs]);
   expect(r.code === 0 && r.out.startsWith("## SPIKE refutes\n\nFrom: slug-x\n"), "comment writes a SPIKE's stance on its verb line");
+  r = await cli(["comment", "ANSWER", "acme/widget#1", "supports", "--to", "peer", "--body", "x", "--dry-run", ...idArgs]);
+  expect(r.code === 5 && /an ANSWER takes nothing, or approves or refuses/.test(r.err), "comment refuses an ANSWER with another verb's stance");
   r = await cli(["comment", "CLAIM", "acme/widget#1", "--to", "peer", "--to", "keeper", "--dry-run", ...idArgs]);
   expect(r.code === 5 && /a CLAIM carries at most 1 To:/.test(r.err), "comment refuses a CLAIM with two To:");
   r = await cli(["comment", "ASK", "acme/widget#1", "takeover", "earliest", "--to", "peer", "--body", "x", "--dry-run", ...idArgs]);
@@ -1529,7 +1586,7 @@ async function prCheck() {
       const next = git("rev-parse", "HEAD");
       openPulls = [{ number: 12, title: "feat(gh): one script", body: keeps }];
       pullsByNumber = { 12: { number: 12, title: "feat(gh): one script", head: { ref: "feat/x", sha: head } } };
-      const approval = cm(71, msg("ANSWER", "keeper", { to: ["author-x"], head, body: "Approved." }), iso(90), "k1");
+      const approval = cm(71, msg("ANSWER", "keeper", { stance: "approves", to: ["author-x"], head, body: "Approved." }), iso(90), "k1");
       const pushOver = async (...since) => {
         thread = node("PullRequest", 12, { closes: [issue9], comments: [approval, ...since] });
         const r = await cli(["pr-check", "--push", "https://github.com/acme/widget.git"], { cwd: wt, input: `refs/heads/feat/x ${next} refs/heads/feat/x ${head}\n` });
@@ -1550,7 +1607,7 @@ async function prCheck() {
     // The gate's own run, on an opened pull request with the keeper set: a guarded change whose head no
     // keeper has approved yet exits 3 with no finding, and the approval of that head makes it 0.
     {
-      const signedBy = (id, login, at) => cm(id, msg("ANSWER", "keeper", { to: ["author-x"], head: at, body: "Approved." }), iso(60), login);
+      const signedBy = (id, login, at, stance = "approves") => cm(id, msg("ANSWER", "keeper", { stance, to: ["author-x"], head: at, body: "Approved." }), iso(60), login);
       const gateRun = async (comments, rows = null, file = { filename: "README.cue" }, item = "acme/widget#12") => {
         rows ??= [d1, row("D-DEMO-1", "Comments describe present code"), row("D-DEMO-2", "Live boundaries are tested against the real service")];
         thread = node("PullRequest", 12, { closes: [issue9], comments });
@@ -1561,7 +1618,7 @@ async function prCheck() {
         return { code: r.code, o: parsed(r.out), said: `${r.out.trim()} ${r.err.trim()}`.slice(0, 400) };
       };
       let g = await gateRun([]);
-      expect(g.code === 3 && g.o?.findings.length === 0 && g.o.awaited === `C12: a guarded change (README.cue) awaits the keeper's ANSWER naming head ${head}`, `pr-check exits 3 with no finding while the keeper's approval of the head is awaited (exit ${g.code}: ${g.said})`);
+      expect(g.code === 3 && g.o?.findings.length === 0 && g.o.awaited === `C12: a guarded change (README.cue) awaits the keeper's ANSWER approves naming head ${head}`, `pr-check exits 3 with no finding while the keeper's approval of the head is awaited (exit ${g.code}: ${g.said})`);
       g = await gateRun([], null, { filename: "docs/readme.txt", status: "renamed", previous_filename: "README.cue" });
       expect(g.code === 3 && /a guarded change \(README\.cue\)/.test(g.o?.awaited ?? ""), `a guarded file moved elsewhere awaits the approval too (exit ${g.code}: ${g.said})`);
       g = await gateRun([], null, { filename: "scripts/gh/x.ts" }, "OpenCharly/opencharly#12");
@@ -1578,8 +1635,12 @@ async function prCheck() {
       servedFiles = {};
       g = await gateRun([signedBy(61, "k1", "0".repeat(40))]);
       expect(g.code === 3 && g.o?.findings.length === 0, `an approval of an earlier head leaves the head's own awaited (exit ${g.code}: ${g.said})`);
+      g = await gateRun([cm(63, msg("ASK", "author-x", { to: ["keeper"], head, body: "May this gate land?" }), iso(60))], null, { filename: "scripts/check-x.mjs" });
+      expect(g.code === 3 && g.o?.findings.length === 0 && g.o.awaited === `C12: this change awaits the keeper's ANSWER approves naming head ${head}`, `an ASK to the keeper naming the head makes a change on no list wait (exit ${g.code}: ${g.said})`);
       g = await gateRun([], [d1, row("D-DEMO-90", "anything")]);
       expect(g.code === 1 && g.o?.findings.length === 1 && g.o.findings[0].id === "C3" && !!g.o.awaited, `a finding beside an awaited approval exits 1, and names only the finding (exit ${g.code}: ${g.said})`);
+      g = await gateRun([signedBy(64, "k1", head), signedBy(65, "k1", head, "refuses")]);
+      expect(g.code === 3 && g.o?.findings.length === 0 && g.o.awaited.startsWith(`C12: the keeper refused head ${head} (ANSWER 65)`), `the keeper's no holds the head, also after a yes (exit ${g.code}: ${g.said})`);
       g = await gateRun([signedBy(62, "someone", head)]);
       expect(g.code === 1 && g.o?.findings[0]?.id === "C12", `an approval from an account outside the keeper set is a finding (exit ${g.code}: ${g.said})`);
       g = await gateRun([signedBy(63, "k2", head)]);
@@ -1835,10 +1896,10 @@ async function rules() {
     g.o?.reference_bytes === ["AGENTS.md", "DESIGN.md", "repository.md"].reduce((n, f) => n + Buffer.byteLength(g.text(f)), 0) && g.o.files.every((f) => /^[0-9a-f]{64}$/.test(f.sha256)),
     `rules counts the bytes it wrote, the prompt apart (${g.said})`,
   );
-  // Only an ANSWER of the keeper's, on this head, by an account of the keeper set, is a sign-off.
-  const signed = (login, head = "b".repeat(40)) => node("PullRequest", 12, { comments: [cm(77, msg("ANSWER", "keeper", { to: ["slug-x"], head, body: "I approve." }), iso(60), login)] });
-  for (const [by, on, said] of [["k1", undefined, "The keeper signed it off: comment 77, by @k1."], ["someone", undefined, "The keeper has not signed it off."], ["k1", "c".repeat(40), "The keeper has not signed it off."]]) {
-    thread = signed(by, on);
+  // Only an ANSWER approves of the keeper's, on this head, by an account of the keeper set, is a sign-off.
+  const signed = (login, head = "b".repeat(40), stance = "approves") => node("PullRequest", 12, { comments: [cm(77, msg("ANSWER", "keeper", { stance, to: ["slug-x"], head, body: "I approve." }), iso(60), login)] });
+  for (const [by, on, said, stance] of [["k1", undefined, "The keeper signed it off: comment 77, by @k1."], ["someone", undefined, "The keeper has not signed it off."], ["k1", "c".repeat(40), "The keeper has not signed it off."], ["k1", undefined, "The keeper has not signed it off.", "refuses"]]) {
+    thread = signed(by, on, stance);
     g = await give("acme/widget#12");
     expect(g.code === 0 && g.text("prompt.md") === NOTE(said), `the prompt says what a script read of the sign-off: ${said} (by ${by}; exit ${g.code}: ${g.said} ${JSON.stringify(g.text("prompt.md"))})`);
   }

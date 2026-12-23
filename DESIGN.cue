@@ -89,7 +89,8 @@ _hostPattern: "[a-z0-9]([a-z0-9.-]*[a-z0-9])?" @owner(spec)
 // D-STORE-13: a host path is a literal absolute path, or relative to a root token or to `~/`.
 #HostPath:    =~"^(/|~/|\\$(CHARLY_(CONFIG|DATA|STATE|CACHE)_HOME|CHARLY_RUNTIME_DIR|XDG_(CONFIG|DATA|STATE|CACHE)_HOME|XDG_RUNTIME_DIR)(/|$))[^$]*$" @owner(core)
 #Directory:   =~"^/" @owner(core) // a directory of the host as core found it: a literal absolute path, any `$` in it a character of its name
-#RelPath:     =~"^[^/$~][^$]*$" & !~"(^|/)\\.\\.(/|$)" @owner(spec) // D-SCH-7
+#RelPath:     =~"^[^/$~][^$]*$" & !~"(^|/)\\.\\.(/|$)" @owner(spec) // D-SCH-7: below the root of a repository; in a node, a file of it
+#VolumePath:  =~"^[^/$~][^$]*$" & !~"(^|/)\\.\\.(/|$)" @owner(spec) // D-SCH-7: below the root of the volume a pull fills
 #ScalarAlt: {text: string, num: number, flag: bool} @owner(spec)
 #Scalar:    or([for _, a in #ScalarAlt {a}])
 #InitNeutral: string & !~"%[a-zA-Z(]" @owner(spec) // D-CANDY-3
@@ -152,6 +153,7 @@ _transportWord: [for w, _ in _transport {w}]
 _protocol: {http: {}, mcp: {}, grpc: {}} @vocab(core)
 _protocolWord: [for w, _ in _protocol {w}]
 #ProtocolWord: or(_protocolWord) @owner(core)
+// D-FLOW-1: what follows a stage that failed.
 _onError: {fail: {}, continue: {}, skip: {}} @vocab(pipeline)
 _onErrorWord: [for w, _ in _onError {w}]
 // An ask's outcome: the words a run settles on when its gate is answered (D-FLOW-3).
@@ -593,7 +595,7 @@ _capability: {
 	host: {key: #ServedRow, need: {}, use: {}} // D-ROLE-7: what a command asks core for
 } @vocab(registry)
 _capabilityWord: [for w, _ in _capability {w}]
-// §8.3: the capability types that are paired at load and bound at realize, what one binding of each carries, and whether a
+// The capability types that are solved at load and bound at realize (the heading *When a binding is made*), what one binding of each carries, and whether a
 // driver applies it (D-CAP-9); one that no driver applies is recorded in the deployment's state. A secret's
 // binding holds its name and never its value (D-SEC-1).
 #BoundRow: {applied: *false | bool, bound!: _} @owner(core)
@@ -602,7 +604,7 @@ _bound: #BoundTable
 _bound: {env: {applied: true, bound: #BoundEnv}, secret: {applied: true, bound: {}}, endpoint: {bound: #Endpoint}, network: {applied: true, bound: {}}, harness: {bound: {}}} @vocab(registry)
 #BoundEnv:      {value!: #InitNeutral} @owner(core)
 _appliedWord: [for w, r in _bound if r.applied {w}]
-// §8.3: one binding of a type — the solver's pairing and what the type owner's `bind` returned. A secret's holds its name
+// D-CAP-4: one binding of a type — the name of the need or use and what the type owner's `bind` returned. A secret's holds its name
 // and never its value (D-SEC-1); an `endpoint` or `harness` binding is recorded and applied by no driver.
 #BindingFields: {name!: #Text} @owner(core)
 #BindingAlt: {for t, r in _bound {(t): {(t)!: r.bound, #BindingFields...}}} @owner(core)
@@ -1050,7 +1052,7 @@ _permissionWord: [for w, _ in _permission {w}]
 	retry?:      #Retry
 	on_error:    *"fail" | or(_onErrorWord)
 	lane?:       #Lane
-	concurrency: *1 | #Count // how many lanes or deployments run at once
+	concurrency: *1 | #Count // how many lanes, deployments or candies run at once
 } @owner(pipeline)
 #Lane: {over!: #Name} @owner(pipeline) // run once per item of the list a parameter holds
 #StageAlt: { // D-FLOW-1: a stage does exactly one thing
@@ -1221,8 +1223,8 @@ _pullPolicyWord: [for w, _ in _pullPolicy {w}]
 	source:  {source!: #Ref @ref(source), #PullSourceFields...}
 } @owner(spec)
 #Pull: or([for _, a in #PullAlt {a}])
-#PullUrlFields: {to?: #RelPath, sha256?: #Sha256, secret?: #Name, extract: *false | bool} @owner(spec)
-#PullSourceFields: {to?: #RelPath} @owner(spec)
+#PullUrlFields: {to?: #VolumePath, sha256?: #Sha256, secret?: #Name, extract: *false | bool} @owner(spec)
+#PullSourceFields: {to?: #VolumePath} @owner(spec)
 #PullCommandFields: {guard!: #Guard, after?: #NameSet, background: *false | bool, timeout: *"60s" | #Duration, run_as?: #Name} @owner(spec)
 // What a deployment kind takes inside its body: `require:` candies (D-DEP-2).
 #ContentFields: {require?: #RefSet @ref(candy)} @owner(candy) // D-DEP-2
@@ -1444,13 +1446,14 @@ _detailCodeWord: [for w, _ in _detailCode {w}]
 	stack!:     {[#Ref]: [...#Ref]} // every stack of the load, and the candies it composes, by the same names
 } @owner(core)
 // A node as another node's rule sees it (D-ROLE-8): never its directory, because a rule opens only files of its own node (D-PROTO-13).
-#KindNode: {
+#KindNodeFields: {
 	identity!:       #Ref // in its own project: its foreign names derive from it (D-NEST-4)
 	kind!:           #Word // the word of its registry key: `candy` for a candy or box (§4.2)
 	body!:           #Opaque // S10: as validation sees it (§12.1 step 4)
 	reference!:      {[#Ref]: #Ref} // each node reference as the body writes it, and the name in the load of the node it links to
 	image_registry?: #ImageRegistry // the effective one of that document, absent where there is none (D-CANDY-10)
 } @owner(core)
+#KindNode: {#KindNodeFields...} @owner(core)
 #ArtifactRef: {form!: or(_formWord), digest!: #Digest} @owner(spec)
 #Done: {} @owner(core)
 
@@ -1582,7 +1585,7 @@ _method: {
 	commit: {role: "host", input: #CommitInput, output: #Done, permit: ["own_deployment"]} // the transaction `put` cannot be
 	audit: {role: "host", input: #AuditInput, output: #Done, permit: ["always"]}
 	step: {role: "host", input: #StepInput, output: #StepOutput, permit: ["served_command"]} // D-PROTO-15: core runs a command's steps
-	closure: {role: "host", input: #ClosureInput, output: #ClosureOutput, permit: ["served_command"]} // D-PLUG-6
+	closure: {role: "host", input: #ClosureInput, output: #ClosureOutput, permit: ["always"]} // D-PLUG-6
 	lease:   {role: "host", input: #LeaseInput, output: #LeaseOutput, permit: ["served_command"]} // D-HW-4
 } @vocab(core)
 _methodWord: [for w, _ in _method {w}]
@@ -1652,8 +1655,9 @@ _streamMethodWord: [for w, r in _method if r.stream {w}] // D-PROTO-10
 	directory!: #Directory // the working directory, or the one `-C` names
 	repo_root?: #Directory // the root of the call's project; absent when the command runs outside one
 } @owner(core) // D-PROTO-16
-#BindInput:     {need!: #BindNeed, provided_by!: #Ref, deployment!: #Ref} @owner(core)
+#BindInput:     {need!: #BindNeed, provide?: #BindProvide, deployment!: #Ref} @owner(core) // D-CAP-4: no `provide` where no node provides it
 #BindNeed:      {type!: #Word, name!: #Text, config!: #Opaque} @owner(core) // S10
+#BindProvide:   {node!: #Ref, config!: #Opaque} @owner(core) // S10, D-CAP-4: the providing node, and its entry under `provide:`
 #BindOutput:    {binding!: #Binding} @owner(core) // D-CAP-4: what the type owner returns, recorded as state
 #UnbindInput:   {binding!: #Binding, deployment!: #Ref} @owner(core) // D-CAP-4: the binding it recorded, and its deployment
 #CallInput:     {request!: #Opaque} @owner(core) // S10
@@ -1782,8 +1786,9 @@ _store: {
 	record:  {key: #Name, value: #Opaque, list: true, permit: ["always"]}        // S10: the calling plugin's own records, keyed within it // D-PROTO-14
 	config:  {key: {}, value: #Opaque, put: false, permit: ["always"]}           // S10: the caller's own section, under its own schema (D-STORE-2)
 	grant:   {key: #GrantKey, value: #GrantReport, put: false, permit: ["project_node"]} // D-HW-2, D-HW-3: what a node's driver grants and what it cannot
-	document: {key: {}, value: [...#DocumentReport], put: false, permit: ["served_command"]} // D-PROTO-17: the places of nodes and repository references
-	release:  {key: #Repo, value: #Release, put: false, permit: ["served_command"]}          // D-PROTO-18: a repository's newest CalVer release
+	document: {key: {}, value: [...#DocumentReport], put: false, permit: ["always"]} // D-PROTO-17: the places of nodes and repository references
+	node:     {key: #NodeKey, value: #NodeSet, put: false, permit: ["served_command"]}   // D-PROTO-21: the nodes of the whole load, by kind, and their files
+	release:  {key: #Repo, value: #Release, put: false, permit: ["always"]}          // D-PROTO-18: a repository's newest CalVer release
 	local_document: {key: {}, value: #LocalDocument, permit: ["served_command"]}             // D-PROTO-19: the machine's own document, whole
 } @vocab(core)
 _storeWord: [for w, _ in _store {w}]
@@ -1812,6 +1817,11 @@ _listStoreWord: [for w, r in _store if r.list {w}]
 	error:     {error!: #Error, #DocumentReportFields...}
 } @owner(core)
 #DocumentReport: or([for _, a in #DocumentReportAlt {a}])
+// D-PROTO-21: the nodes of the asked kinds, by their name in the load; `file` has each file of its repository that a
+// node names, by its path below that repository's root, and the digest its content has in the store.
+#NodeKey:  {kind!: [#Word, ...#Word] & list.UniqueItems()} @owner(core)
+#NodeSet:  {[#Ref]: #LoadNode} @owner(core)
+#LoadNode: {#KindNodeFields..., file!: {[#RelPath]: #Digest}} @owner(core)
 #PlaceFields: {line!: #Line, column!: #Line} @owner(core) // both count from 1
 #NodePlace:   {name!: #Ref, kind?: #Word, #PlaceFields...} @owner(core) // `name` is the node's identity and `kind` the kind word written; a candy has none (D-KIND-1)
 #ReferencePlaceFields: {repo!: #Repo, override?: #Directory, #PlaceFields...} @owner(core) // `override` stands beside the tag or rev as written (D-REF-9)

@@ -74,6 +74,8 @@ test("not a HOP message: the grammar, the argument, the footer (section 2)", () 
   assert.equal(parseMessage("## CLAIM\n\nFrom: x\nHarness: h\n\nbody\n"), null, "the old layout: a signature field in the header");
   assert.equal(parseMessage("## SPIKE\n\nFrom: x\n\nSupports the RCA.\n"), null, "a SPIKE without supports or refutes");
   assert.equal(parseMessage("## CLAIM supports\n\nFrom: x\n"), null, "an argument on a verb that takes none");
+  assert.equal(parseMessage(`## ANSWER supports\n\nFrom: x\nTo: y\nHead: ${HEAD1}\n`), null, "another verb's stance");
+  assert.equal(parseMessage("## ANSWER approves\n\nFrom: x\nTo: y\n"), null, "a decision that names no head");
   assert.equal(parseMessage("## ASK takeover 2026-12-11T15:00\n\nFrom: x\nTo: y\n"), null, "a takeover time without its Z");
   assert.equal(parseMessage("## CLAIM\n\nFrom: x\n\nb\n\nModel: m\nHarness: h\n"), null, "footer fields out of order");
   assert.equal(parseMessage("## CLAIM\n\nFrom: x\n\nb\n\nModel: m\nModel: m\n"), null, "a footer field twice");
@@ -124,6 +126,9 @@ test("messageProblems enforces section 2, the takeover time and charly's require
   assert.match(messageProblems(ask, []).join(), /an ASK carries at least 1 To:/);
   assert.match(messageProblems({ verb: "PASS", from: "v", to: ["a"], body: "" }, []).join(), /a PASS needs Head:/);
   assert.match(messageProblems({ verb: "SPIKE", from: "a", to: [], body: "x" }, []).join(), /a SPIKE's verb line says supports or refutes/);
+  assert.match(messageProblems({ verb: "ANSWER", from: "k", to: ["a"], stance: "refuses", body: "x" }, []).join(), /an ANSWER that refuses needs Head:/);
+  assert.match(messageProblems({ verb: "ANSWER", from: "k", to: ["a"], head: HEAD1, stance: "supports", body: "x" }, []).join(), /an ANSWER does not carry supports/);
+  for (const stance of ["approves", "refuses", undefined] as const) assert.deepEqual(messageProblems({ verb: "ANSWER", from: "k", to: ["a"], head: HEAD1, stance, body: "x" }, []), []);
   assert.match(messageProblems({ verb: "CLAIM", from: "a", to: [], takeover: "2026-12-13T13:00Z", body: "" }, []).join(), /only an ASK carries takeover/);
   const now = Date.parse("2026-12-13T12:00:30Z") / 1000;
   const early: Message = { ...ask, to: ["b"], takeover: "2026-12-13T13:00Z" };
