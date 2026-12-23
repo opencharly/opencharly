@@ -1,0 +1,4 @@
+# rule: D-PROTO-13
+# expect: node: field not allowed
+# def: #PutInput
+node: {}
