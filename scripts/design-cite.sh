@@ -531,7 +531,9 @@ judge() {
 
 		if [[ -z "${PIN_OF[$module]:-}" ]]; then
 			# A citation into this repository's own files: existence and range, never a baseline.
-			if [[ ! -e "$root/$path" ]]; then
+			# WHICH files are this repository's is the index's answer, as the pins are: a removed pin
+			# leaves its folder on disk, and nothing in it is a file of this repository.
+			if [[ ! -e "$root/$path" || -z "$(git -C "$root" ls-files -- ":(literal)$path")" ]]; then
 				if [[ "$path" != */* ]]; then
 					continue # prose before a `:lines` (`(plugin-omarchy schema:7-12)`) is not a citation
 				fi
@@ -854,6 +856,7 @@ self_test() {
 	printf '#FixtureAlpha: {\n\talpha?: string\n}\n' >"$work/plugin-fixture/candy/plugin-fixture/schema/fixture.cue"
 
 	printf 'one\ntwo\nthree\n' >"$work/FIXTURE.md"
+	git -C "$work" add FIXTURE.md
 	write_ledger '1-3' '5-8' ':#FixtureGamma' 'plugin-fixture/candy/plugin-fixture/schema'
 	emit_baseline "$work" >"$work/design/cite-baseline.tsv"
 	green "a correct fixture over a stale checkout"
@@ -871,6 +874,23 @@ self_test() {
 		printf 'fixture:local\t`fixture:` shows a local file\t—\tx\tsharp\t—\t%s\tnone\n' 'FIXTURE.md:2-9'
 	} >"$work/l" && mv "$work/l" "$work/design/dulling.tsv"
 	expect "a citation past the end of this repository's file" 'is not inside FIXTURE.md'
+	write_ledger '1-3' '5-8' ':#FixtureGamma' 'plugin-fixture/candy/plugin-fixture/schema'
+
+	# 0b. a file that is on disk and that the index does not track is not a file of this repository:
+	#     one nobody added, and one in the folder a removed pin left behind.
+	mkdir -p "$work/notes" "$work/plugin-gone"
+	printf 'one\n' | tee "$work/notes/untracked.md" >"$work/plugin-gone/left.cue"
+	{
+		cat "$work/design/dulling.tsv"
+		printf 'fixture:untracked\t`fixture:` shows an untracked file\t—\tx\tsharp\t—\t%s\tnone\n' 'notes/untracked.md:1'
+	} >"$work/l" && mv "$work/l" "$work/design/dulling.tsv"
+	expect "a citation of an untracked file" 'notes/untracked.md:1 identifies no file'
+	write_ledger '1-3' '5-8' ':#FixtureGamma' 'plugin-fixture/candy/plugin-fixture/schema'
+	{
+		cat "$work/design/dulling.tsv"
+		printf 'fixture:gone\t`fixture:` shows a module\t—\tx\tsharp\t—\t%s\tnone\n' 'plugin-gone/left.cue:1'
+	} >"$work/l" && mv "$work/l" "$work/design/dulling.tsv"
+	expect "a citation of a module whose pin was removed" 'plugin-gone/left.cue:1 identifies no file'
 	write_ledger '1-3' '5-8' ':#FixtureGamma' 'plugin-fixture/candy/plugin-fixture/schema'
 
 	# 1. a range whose end is past the last line at the pin
@@ -1013,6 +1033,7 @@ INSIDE2_PY
 	# file here) swallows the row before the judge sees it, and the arm proves nothing — measured by
 	# disabling the `.md` skip and watching this arm stay green.
 	printf '# fixture design\n' >"$work/DESIGN.md"
+	git -C "$work" add DESIGN.md
 	{
 		cat "$work/design/dulling.tsv"
 		printf 'fixture:docref\t`fixture:` names its requirement\t—\tx\tsharp\t—\t%s\tnone\n' 'DESIGN.md:§10.1; DESIGN.md:D-VENUE-1'
@@ -1050,6 +1071,7 @@ INSIDE2_PY
 	#     PINNED citation, so the working-tree path was never exercised). A file of this repository is
 	#     judged in the tree; the same helper must answer both ways, so both are pinned here.
 	printf '#LocalThing: {a?: bool}\n' >"$work/LOCAL.cue"
+	git -C "$work" add LOCAL.cue
 	{
 		cat "$work/design/dulling.tsv"
 		printf 'fixture:local-construct\t`fixture:` names a local construct\t—\tx\tsharp\t—\t%s\tnone\n' 'LOCAL.cue:LocalThing'
