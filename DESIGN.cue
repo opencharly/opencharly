@@ -89,7 +89,8 @@ _hostPattern: "[a-z0-9]([a-z0-9.-]*[a-z0-9])?" @owner(spec)
 // D-STORE-13: a host path is a literal absolute path, or relative to a root token or to `~/`.
 #HostPath:    =~"^(/|~/|\\$(CHARLY_(CONFIG|DATA|STATE|CACHE)_HOME|CHARLY_RUNTIME_DIR|XDG_(CONFIG|DATA|STATE|CACHE)_HOME|XDG_RUNTIME_DIR)(/|$))[^$]*$" @owner(core)
 #Directory:   =~"^/" @owner(core) // a directory of the host as core found it: a literal absolute path, any `$` in it a character of its name
-#RelPath:     =~"^[^/$~][^$]*$" & !~"(^|/)\\.\\.(/|$)" @owner(spec) // D-SCH-7
+#RelPath:     =~"^[^/$~][^$]*$" & !~"(^|/)\\.\\.(/|$)" @owner(spec) // D-SCH-7: below the root of a repository; in a node, a file of it
+#VolumePath:  =~"^[^/$~][^$]*$" & !~"(^|/)\\.\\.(/|$)" @owner(spec) // D-SCH-7: below the root of the volume a pull fills
 #ScalarAlt: {text: string, num: number, flag: bool} @owner(spec)
 #Scalar:    or([for _, a in #ScalarAlt {a}])
 #InitNeutral: string & !~"%[a-zA-Z(]" @owner(spec) // D-CANDY-3
@@ -1222,8 +1223,8 @@ _pullPolicyWord: [for w, _ in _pullPolicy {w}]
 	source:  {source!: #Ref @ref(source), #PullSourceFields...}
 } @owner(spec)
 #Pull: or([for _, a in #PullAlt {a}])
-#PullUrlFields: {to?: #RelPath, sha256?: #Sha256, secret?: #Name, extract: *false | bool} @owner(spec)
-#PullSourceFields: {to?: #RelPath} @owner(spec)
+#PullUrlFields: {to?: #VolumePath, sha256?: #Sha256, secret?: #Name, extract: *false | bool} @owner(spec)
+#PullSourceFields: {to?: #VolumePath} @owner(spec)
 #PullCommandFields: {guard!: #Guard, after?: #NameSet, background: *false | bool, timeout: *"60s" | #Duration, run_as?: #Name} @owner(spec)
 // What a deployment kind takes inside its body: `require:` candies (D-DEP-2).
 #ContentFields: {require?: #RefSet @ref(candy)} @owner(candy) // D-DEP-2
@@ -1445,13 +1446,14 @@ _detailCodeWord: [for w, _ in _detailCode {w}]
 	stack!:     {[#Ref]: [...#Ref]} // every stack of the load, and the candies it composes, by the same names
 } @owner(core)
 // A node as another node's rule sees it (D-ROLE-8): never its directory, because a rule opens only files of its own node (D-PROTO-13).
-#KindNode: {
+#KindNodeFields: {
 	identity!:       #Ref // in its own project: its foreign names derive from it (D-NEST-4)
 	kind!:           #Word // the word of its registry key: `candy` for a candy or box (§4.2)
 	body!:           #Opaque // S10: as validation sees it (§12.1 step 4)
 	reference!:      {[#Ref]: #Ref} // each node reference as the body writes it, and the name in the load of the node it links to
 	image_registry?: #ImageRegistry // the effective one of that document, absent where there is none (D-CANDY-10)
 } @owner(core)
+#KindNode: {#KindNodeFields...} @owner(core)
 #ArtifactRef: {form!: or(_formWord), digest!: #Digest} @owner(spec)
 #Done: {} @owner(core)
 
@@ -1785,6 +1787,7 @@ _store: {
 	config:  {key: {}, value: #Opaque, put: false, permit: ["always"]}           // S10: the caller's own section, under its own schema (D-STORE-2)
 	grant:   {key: #GrantKey, value: #GrantReport, put: false, permit: ["project_node"]} // D-HW-2, D-HW-3: what a node's driver grants and what it cannot
 	document: {key: {}, value: [...#DocumentReport], put: false, permit: ["always"]} // D-PROTO-17: the places of nodes and repository references
+	node:     {key: #NodeKey, value: #NodeSet, put: false, permit: ["served_command"]}   // D-PROTO-21: the nodes of the whole load, by kind, and their files
 	release:  {key: #Repo, value: #Release, put: false, permit: ["always"]}          // D-PROTO-18: a repository's newest CalVer release
 	local_document: {key: {}, value: #LocalDocument, permit: ["served_command"]}             // D-PROTO-19: the machine's own document, whole
 } @vocab(core)
@@ -1814,6 +1817,11 @@ _listStoreWord: [for w, r in _store if r.list {w}]
 	error:     {error!: #Error, #DocumentReportFields...}
 } @owner(core)
 #DocumentReport: or([for _, a in #DocumentReportAlt {a}])
+// D-PROTO-21: the nodes of the asked kinds, by their name in the load; `file` has each file of its repository that a
+// node names, by its path below that repository's root, and the digest its content has in the store.
+#NodeKey:  {kind!: [#Word, ...#Word] & list.UniqueItems()} @owner(core)
+#NodeSet:  {[#Ref]: #LoadNode} @owner(core)
+#LoadNode: {#KindNodeFields..., file!: {[#RelPath]: #Digest}} @owner(core)
 #PlaceFields: {line!: #Line, column!: #Line} @owner(core) // both count from 1
 #NodePlace:   {name!: #Ref, kind?: #Word, #PlaceFields...} @owner(core) // `name` is the node's identity and `kind` the kind word written; a candy has none (D-KIND-1)
 #ReferencePlaceFields: {repo!: #Repo, override?: #Directory, #PlaceFields...} @owner(core) // `override` stands beside the tag or rev as written (D-REF-9)
