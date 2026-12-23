@@ -163,6 +163,19 @@ def judge(design_text, contract_text, baseline_path):
     return findings
 
 
+def baseline_rows(design_text, contract_text, known):
+    """The baseline's rows for this table and contract, as (key, tracker): the tracker `known` holds,
+    or the placeholder TRACKER, which read_baseline refuses until an issue stands there."""
+    declared = declared_names(contract_text)
+    d_methods = parse_table(design_text, DESIGN_TABLE)
+    c_methods = parse_table(contract_text, CONTRACT_TABLE)
+    roles = role_words(design_text, "_role: {") - role_words(contract_text, "_role: {")
+    methods = {n for n in d_methods if n not in c_methods or row_diffs(n, d_methods[n], c_methods[n])}
+    shapes = {n for row in d_methods.values() for n in (row["input"], row["output"]) if n not in declared}
+    keys = ["role:" + r for r in sorted(roles)] + ["method:" + m for m in sorted(methods)] + ["#" + n for n in sorted(shapes)]
+    return [(k, known.get(k.lstrip("#"), "TRACKER")) for k in keys]
+
+
 def main(argv):
     mode = argv[1]
     design_path, contract_path, baseline_path = argv[2:5]
@@ -174,18 +187,6 @@ def main(argv):
     if mode == "--self-test":
         return self_test(design_text, contract_text, baseline_path)
     if mode == "--emit-baseline":
-        declared = declared_names(contract_text)
-        d_methods = parse_table(design_text, DESIGN_TABLE)
-        c_methods = parse_table(contract_text, CONTRACT_TABLE)
-        known = read_baseline(baseline_path)
-        trackers = {"CheckInput": "spec#715", "BuildInput": "spec#713", "BuildOutput": "spec#713", "VenueOutput": "spec#649"}
-        seen = []
-        for name, row in d_methods.items():
-            for n in (row["input"], row["output"]):
-                if n not in declared and n not in seen:
-                    seen.append(n)
-        ahead_roles = sorted(role_words(design_text, "_role: {") - role_words(contract_text, "_role: {"))
-        ahead_methods = sorted(n for n in d_methods if n not in c_methods or row_diffs(n, d_methods[n], c_methods[n]))
         print("# design/method-shape-baseline.tsv — what DESIGN.cue's method table states ahead of the pinned spec contract.")
         print("#")
         print("# design-contract.sh (design/checks.md A.14) reads this file. DESIGN leads and the contract follows (C3):")
@@ -194,12 +195,8 @@ def main(argv):
         print("# an input or output shape the spec schema does not declare yet. Anything else that differs fails, and a")
         print("# row whose entry the contract now matches fails (remove it). Rows leave as their tracker issues land; this")
         print("# file only shrinks. One row: key<TAB>tracker.")
-        for r in ahead_roles:
-            print("role:%s\t%s" % (r, known.get("role:" + r, "TRACKER")))
-        for m in ahead_methods:
-            print("method:%s\t%s" % (m, known.get("method:" + m, "TRACKER")))
-        for n in sorted(seen):
-            print("#%s\t%s" % (n, known.get(n, trackers.get(n, "spec#721"))))
+        for key, tracker in baseline_rows(design_text, contract_text, read_baseline(baseline_path)):
+            print("%s\t%s" % (key, tracker))
         return 0
 
     findings = judge(design_text, contract_text, baseline_path)
@@ -326,6 +323,20 @@ def self_test(design_text, contract_text, baseline_path):
         fail += 1
     except SystemExit:
         print("PASS self-test a baseline row without a tracker issue is refused")
+    # 14. the rows as they are printed: a new role, a new method, a changed one and a new shape carry the
+    # placeholder, a known row keeps its tracker, and each kind is sorted
+    new_role = drift.replace("_role: {kind: {},", "_role: {kind: {}, selftestrole: {},", 1)
+    behind = re.sub(r"(?m)^#CheckOutput:", "#CheckOutputGone:", re.sub(r"(?m)^\taudit:\s*\{.*\n", "", contract_text, count=1))
+    new = {"role:selftestrole": "TRACKER", "method:audit": "TRACKER", "method:check": "TRACKER", "#CheckOutput": "TRACKER"}
+    known = {k: t for k, t in base.items() if k not in new and "#" + k not in new}
+    want = {**{k if k.startswith(("role:", "method:")) else "#" + k: t for k, t in known.items()}, **new}
+    want = [(k, want[k]) for kind in ("role:", "method:", "#") for k in sorted(want) if k.startswith(kind)]
+    rows = baseline_rows(new_role, behind, known)
+    if rows != want:
+        print("FAIL self-test a new baseline row waits for its tracker issue: got %s, want %s" % (rows, want))
+        fail += 1
+    else:
+        print("PASS self-test a new baseline row waits for its tracker issue")
     try:
         import os
         os.remove(tmp)
