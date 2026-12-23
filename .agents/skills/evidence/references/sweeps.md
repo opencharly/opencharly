@@ -30,10 +30,14 @@ prose about it stale. A sweep finds both.
   body accounts for.
 - **Calibrate the pattern**: show it matching a known positive before trusting its empty result.
 - **Cross every repo the claim reached**, not the files the finding named. `git grep` does not
-  cross a gitlink: run it per repo, `git -C <repo> grep …`. For an org-wide claim, list the
-  org (`gh repo list opencharly --limit 1000 --no-archived`), clone each repo's tip into the
-  scratchpad, and grep the clones: the umbrella materializes only a working set, and GitHub
-  code search does not index every file, so neither one can back "no other repo".
+  cross a gitlink. From the umbrella's root, `bash scripts/pin-grep.sh -nE '<pattern>' -- '<pathspec>'`
+  searches the pinned commit of every repository, prints how many it read, and when it cannot
+  read one, names it, fails and prints no match. `git submodule foreach`, `git grep --recurse-submodules` and
+  `git -C <repo> grep` do not: most repositories have no checkout, and all three pass over them
+  without a word. A pin can be behind its repository's tip, and not every repository is pinned.
+  For a claim about the whole org, list it (`gh repo list opencharly --limit 1000 --no-archived`),
+  clone each repo's tip into the scratchpad, and grep the clones: GitHub code search does not
+  index every file, so it cannot back "no other repo".
 - **Count the surfaces before declaring it done**: a skill, a README, a comment in code, a
   schema comment, the PR body.
 - **Audit what a regeneration or a merge removed**, against the base the squash will land on:
