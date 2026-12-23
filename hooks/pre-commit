@@ -64,10 +64,17 @@ ROOT="$(git rev-parse --show-toplevel)"
 # repository's own — is the set of paths the commit carries. It is captured here,
 # BEFORE the scrub, and handed to the gate, which reads the staged diff from it: a
 # gate that decided on the repository's own index would judge a superset of the
-# commit.
+# commit. `git commit -a` commits from a temporary index too.
 COMMIT_INDEX="${GIT_INDEX_FILE:-}"
 unset GIT_DIR GIT_INDEX_FILE GIT_WORK_TREE GIT_COMMON_DIR GIT_OBJECT_DIRECTORY GIT_ALTERNATE_OBJECT_DIRECTORIES
 cd "$ROOT"
+
+# The checks of the guidance pages and of the moved pins read the index, so they run through
+# this function. The rest runs without it: a check that builds its own scratch repository
+# would write into the commit's index.
+on_commit_index() {
+  if [ -n "$COMMIT_INDEX" ]; then GIT_INDEX_FILE="$COMMIT_INDEX" "$@"; else "$@"; fi
+}
 
 # FIRST, before any other leg: every check below judges the DIFF, and none of them can
 # make a commit on the default branch visible to the org. The clone-level guards are
@@ -100,8 +107,8 @@ node "$ROOT/scripts/check-pre-commit-gate.mjs"
 node "$ROOT/scripts/check-design-gate.mjs"
 node "$ROOT/scripts/check-code-rules.mjs"
 node "$ROOT/scripts/check-retired-names.mjs"
-node "$ROOT/scripts/check-guidance-facts.mjs" --staged
-node "$ROOT/scripts/check-toolchain.mjs" --touched HEAD
+on_commit_index node "$ROOT/scripts/check-guidance-facts.mjs" --staged
+on_commit_index node "$ROOT/scripts/check-toolchain.mjs" --touched HEAD
 bash "$ROOT/scripts/check-bed-watch.sh" --self-test
 
 echo "pre-commit: OK"
