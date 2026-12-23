@@ -288,7 +288,10 @@ test("a PLAN's Depends on: needs the author's ASK on both threads", () => {
 });
 
 test("a description that is not on an issue's path is refused", () => {
-  assert.match(only(facts({ issue: null })).join("\n"), /L3: the description names no issue it implements/);
+  const none = body().replace("Closes acme/widget#1.", "Part of acme/widget#1.");
+  assert.deepEqual(only(facts({ issue: null, body: none })), ["L3: the description names no issue it implements"]);
+  // A wrong number is told apart from a missing line.
+  assert.deepEqual(only(facts({ issue: null })), ["L3: acme/widget#1, the issue the description names, does not exist or cannot be read"]);
   const unclaimed = issuePosts().slice(0, 3);
   assert.match(only(facts({ issue: { key: "acme/widget#1", body: "x", posts: unclaimed } })).join("\n"), /L3: acme\/widget#1 is not claimed by author-x/);
 });
