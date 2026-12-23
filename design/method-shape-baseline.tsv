@@ -1,15 +1,16 @@
 # design/method-shape-baseline.tsv — what DESIGN.cue's method table states ahead of the pinned spec contract.
+#
 # design-contract.sh (design/checks.md A.14) reads this file. DESIGN leads and the contract follows (C3):
 # a `role:<word>` row admits a role DESIGN.cue states and the contract does not serve yet; a `method:<word>`
 # row admits a method row DESIGN.cue states that the contract lacks or states otherwise; a `#Name` row admits
 # an input or output shape the spec schema does not declare yet. Anything else that differs fails, and a
 # row whose entry the contract now matches fails (remove it). Rows leave as their tracker issues land; this
 # file only shrinks. One row: key<TAB>tracker.
+method:delete	spec#917
 method:enumerate	spec#917
 method:erase	spec#917
 method:list	spec#917
-method:delete	spec#917
-#ListInput	spec#917
-#NameList	spec#917
 #DeleteInput	spec#917
 #EnumerateInput	spec#917
+#ListInput	spec#917
+#NameList	spec#917
