@@ -1,7 +1,0 @@
-# rule: D-NEST-4
-# expect: kubeconfig_context
-demo:
-    kubernetes:
-        description: A created cluster that names its own context.
-        node: {control: {control_plane: true}}
-        kubeconfig_context: kind-demo

@@ -629,13 +629,14 @@ The build writes the resolved stack into the image's OCI labels — one label pe
 `ai.opencharly.<word>`, each value the JSON form of the same schema the source was written in. A label
 carries the checks only, because the install actions are already in the image. These are the labels
 `hello-box` carries, decoded and listed by their word (`box` is the label `ai.opencharly.box`, `step`
-is `ai.opencharly.step`). `os:` names the operating system the checks look for,
-the most specific name first:
+is `ai.opencharly.step`). `os:` names the distro box the image's operating system comes from, written
+as the import's namespace and the box's name — here `cachyos-os`, the box of the repository imported
+as `distro-cachyos`:
 
 <!-- example: grievance-labels labels -->
 ```yaml
 box: hello-box
-os: [cachyos, arch]
+os: distro-cachyos.cachyos-os
 service:
     hello-web:
         exec: python -m http.server 8080 --directory /srv/hello

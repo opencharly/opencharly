@@ -94,8 +94,8 @@ Each line is a class of BLOCK the validator returns and the author can see first
 10. **The required headings exist as headings** in the LIVE body:
     `grep -c '^## Filed issues$'`, not a substring test.
 11. **`## Issue` names the issue** with `Closes <owner>/<repo>#<n>`, or `Implements` for one
-    share of a `PLAN` that spans several pull requests — the validator reads that issue's
-    thread, with its `PLAN` and the `SPIKE` round, from this line (`/charly-internals:spike`).
+    share of a `PLAN` that spans several pull requests — `pr-check` and the validator find
+    that issue, with its `PLAN` and the `SPIKE` round, by this line (`/charly-internals:spike`).
 
 12. **Run `pr-check`** on the body and the committed tree, and fix every finding it prints: it
     decides the facts above a script can decide — the sections and the lines a section must
@@ -128,7 +128,7 @@ Each line is a class of BLOCK the validator returns and the author can see first
     earlier head does not count. Run it by hand to see the findings early:
 
     ```sh
-    node scripts/gh/cli.ts pr-check --body-file <body.md> --repo <owner>/<repo> --issue <owner>/<repo>#<n> --worktree <worktree> --title "<subject>"   # before the first push
+    node scripts/gh/cli.ts pr-check --body-file <body.md> --repo <owner>/<repo> --worktree <worktree> --title "<subject>"   # before the first push
     node scripts/gh/cli.ts pr-check <owner>/<repo>#<pr> --body-file <body.md>                                                      # before every later push
     ```
 

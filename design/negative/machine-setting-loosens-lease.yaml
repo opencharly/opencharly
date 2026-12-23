@@ -1,5 +1,0 @@
-# rule: D-DOC-5
-# expect: lease
-deployment:
-  example/lab:
-    models: {lease: shared}

@@ -1,0 +1,7 @@
+# rule: D-ROLE-7
+# expect: host
+plugin-tool:
+  description: A command that asks for a method core alone calls.
+  module: github.com/x/plugin-tool
+  provide: {subcommand: {tool: {}}}
+  need: {host: {bind: {}}}

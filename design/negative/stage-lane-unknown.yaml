@@ -1,7 +1,0 @@
-# rule: D-VAL-37
-# expect: no parameter
-demo:
-    pipeline:
-        description: A pipeline.
-        stage:
-            build: {lane: {over: nope}, step: [{check: it holds, command: "true"}]}

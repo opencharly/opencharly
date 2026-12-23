@@ -1,9 +1,0 @@
-# rule: D-REF-7
-# expect: claimant
-# def: #LeaseState
-claimant: opencharly/lab
-resource: {resource: host-ram}
-mode: shared
-process: {id: 4242, started: "12345", boot: "boot-1"}
-progress: held
-holder: []

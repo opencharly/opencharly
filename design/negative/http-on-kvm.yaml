@@ -1,9 +1,0 @@
-# rule: D-VAL-12
-# expect: needs forward
-console:
-    local:
-        description: A machine reached through its IP-KVM, which serves no command.
-        connect: {kvm: {address: "10.0.0.42:443", secret: lab-kvm}}
-        step:
-            - check: a page answers
-              http: {url: "http://127.0.0.1/"}

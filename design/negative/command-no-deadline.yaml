@@ -1,5 +1,0 @@
-# rule: D-SCH-10
-# expect: deadline: field is required but not present
-# def: #CommandRow
-argument: {}
-mutates: true

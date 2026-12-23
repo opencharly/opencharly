@@ -2,7 +2,7 @@
 # expect: process: field is required but not present
 # def: #LeaseState
 claimant: check-web
-resource: {resource: gpu0}
+resource: gpu0
 mode: exclusive
 progress: held
 holder: []

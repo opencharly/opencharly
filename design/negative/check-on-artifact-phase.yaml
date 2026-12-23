@@ -1,0 +1,10 @@
+# rule: D-VERB-7
+# expect: phase
+tools:
+  description: A check on the host that says it observes the artifact.
+  package: [jq]
+  step:
+    - check: the tool runs on the host
+      on: {host: {}}
+      phase: artifact
+      command: jq --version

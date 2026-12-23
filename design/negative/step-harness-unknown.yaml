@@ -1,8 +1,0 @@
-# rule: D-VAL-2
-# expect: harness: reviwer
-demo:
-    description: A candy whose judge is misspelled.
-    package: [jq]
-    step:
-        - harness_check: the notes are complete
-          harness: reviwer

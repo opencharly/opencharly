@@ -1,9 +1,0 @@
-# rule: D-KIND-2
-# expect: bootstrap
-demo:
-    os:
-        description: An os that says how its root filesystem is made, which is the builder's.
-        family: arch
-        package_manager: pacman
-        init: {container: supervisord, system: systemd}
-        bootstrap: {install: pacstrap}

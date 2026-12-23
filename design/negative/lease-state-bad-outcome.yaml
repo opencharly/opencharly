@@ -2,7 +2,7 @@
 # expect: outcome: 2 errors in empty disjunction
 # def: #LeaseState
 claimant: check-web
-resource: {resource: gpu0}
+resource: gpu0
 mode: exclusive
 process: {id: 4242, started: "12345", boot: "boot-1"}
 progress: ending

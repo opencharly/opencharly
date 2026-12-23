@@ -20,7 +20,7 @@ command:alias	command	plugin-alias	kept	M6	§22 D-CLI-3	`alias`: host wrappers o
 command:bpf	command	plugin-bpf	non-first-party	M6	D-PLUG-7 D-CLI-3	`bpf.<command>` or `charly cmd <deployment> bpf`	candy manifest providers
 command:build:box	command	plugin-box	kept	M2	§22	`box build`	candy manifest providers
 command:cache	command	plugin-cache	kept	M8	§22	`cache`	candy manifest providers
-command:candy	command	plugin-candy	kept	authoring	§22 D-CLI-2	`candy set`, `candy add-<fmt>`, `candy params`	candy manifest providers
+command:candy	command	plugin-candy	merged	authoring	§22 §16.1	`box set`, and `parameter:`/`with:` for parameters	candy manifest providers
 command:cardwire	command	plugin-cardwire	non-first-party	M6	D-PLUG-7 D-CLI-3	`cardwire.<command>` or `charly cmd <deployment> cardwire`	candy manifest providers
 command:cat:box	command	plugin-authoring	kept	authoring	§22 D-CLI-2	`box cat`	candy manifest providers
 command:check	command	plugin-check	kept	M7	§22	`check …`	candy manifest providers
@@ -77,7 +77,7 @@ command:strata	command	plugin-strata	non-first-party	M6	D-PLUG-7 D-CLI-3	`strata
 command:task	command	plugin-task	merged	workflow	D-FLOW-1	`pipeline run`	candy manifest providers
 command:tmux	command	plugin-agent	merged	M6	D-VENUE-1	`agent terminal` (the `console` access); the agent runtime is a driver row	candy manifest providers
 command:tui	command	plugin-agent	kept	workflow	§22	`tui`	candy manifest providers
-command:udev	command	plugin-udev	merged	M4	§9.1	the `device` grant and `doctor`	candy manifest providers
+command:udev	command	plugin-udev	merged	M4	§9.1	the `device` grant	candy manifest providers
 command:update	command	plugin-pod	kept	M5	§22 D-CLI-1	`update`	candy manifest providers
 command:validate:box	command	plugin-box	kept	M2	§22	`box validate`	candy manifest providers
 command:vm	command	plugin-vm	merged	M5	D-CLI-1	the kind-neutral deployment commands (see the `vm` subcommand rows)	candy manifest providers
@@ -225,7 +225,7 @@ agent runtime|session|run|followup|steer|dispatch|delegate|team|federation|termi
 tmux attach|capture|cmd|kill|list|run|send|shell	subcommand	—	merged	M6	D-VENUE-1	`agent terminal`	Kong command tree
 alias add|install|list|remove|uninstall	subcommand	—	merged	M6	§22	`alias …`	Kong command tree
 udev generate|install|remove|status	subcommand	—	merged	M4	§9.1	the `device` grant and `doctor`	Kong command tree
-candy set|params	subcommand	—	kept	authoring	D-CLI-2	`candy set`, `candy params`	Kong command tree
+candy set|params	subcommand	—	merged	authoring	§16.1	`box set`, `parameter:`/`with:`	Kong command tree
 feature list|pending|validate	subcommand	—	merged	M7	§22	`check harness`, `check list-harness`	Kong command tree
 preempt status|restore	subcommand	—	merged	M5	D-HW-4	`preempt`	Kong command tree
 settings get|set|list|path|reset	subcommand	—	merged	M3	D-STORE-2	`config …`	Kong command tree
@@ -236,8 +236,8 @@ rootful vs rootless daemon	capability	—	kept	M4	D-HW-7	`need: {privilege: {roo
 containerd namespace per deployment	capability	—	kept	M6	§17.7	the container venue's `namespace`	IMAGE.md IMG-HOST
 narrow seccomp profile for userns sandboxes	capability	—	kept	M4	D-HW-7 §9.1	`need: {isolation: {userns: {}}}`	CONTAINERD.md CTR-ROOTFUL-2
 snapshot and revert of a container's layer, the store, a microVM	capability	—	kept	M5	D-CAPTURE-4 D-CAPTURE-5	capture and `restore`	CONTAINERD.md CTR-ROOTFUL-8, CTR-BTRFS-6, CTR-XFS-1
-CRIU process checkpoint (rootful runc; krun in-guest)	capability	—	kept	M5	D-CAPTURE-4 D-VAL-11	`capture: process`	CONTAINERD.md CTR-STATE; LIBKRUN.md KRUN-SNAPSHOTTER
-k3s datadir snapshot, backup and restore	capability	—	retired	M5	D-VAL-2	a capture of the `pod` or `vm` the cluster is written inside	K3S.md K3S-BACKUP, K3S-SNAP
+CRIU process checkpoint (rootful runc; krun in-guest)	capability	—	kept	M5	D-CAPTURE-4	`capture: process`	CONTAINERD.md CTR-STATE; LIBKRUN.md KRUN-SNAPSHOTTER
+k3s datadir snapshot, backup and restore	capability	—	kept	M5	D-CAPTURE-5	a `kubernetes` capture and `restore`	K3S.md K3S-BACKUP, K3S-SNAP
 k3s on the shared containerd store	capability	—	kept	M8	D-STORE-10	delivery into the engine store the cluster reads	K3S.md K3S-ARCH, K3S-SNAPSHOTTER
 NVIDIA CDI rootful and rootless	capability	—	kept	M4	§9.1	the `gpu` need's `pod` grant	CONTAINERD.md CTR-GPU-2
 krun virtio-gpu; no NVIDIA in krun	capability	—	kept	M4	D-HW-7	`device: render` under microVM isolation	CONTAINERD.md CTR-GPU-3; LIBKRUN.md KRUN-OTHER
@@ -250,5 +250,5 @@ local registry mirror for build inputs	capability	—	kept	M8	D-STORE-10	the sto
 pooled fan-out (lanes)	capability	—	kept	workflow	D-FLOW-1	a stage's `lane:`	spec#264
 skill and agent bodies under .agents/	capability	—	kept	authoring	§15 D-KIND-6	`skill:` node, file path authored	spec#247, spec#256
 repo-wide box defaults (`defaults:` box fields)	capability	—	retired	authoring	D-DEF-2	each box states its fields, or composes a shared base box or candy (`from:`, `require:`)	spec/schema/node.cue
-build tunables in `defaults:` (jobs, stage_parallelism, cache, context_ignore, buildkit)	capability	—	renamed	M8	D-STORE-15 D-STORE-17	the sections of `plugin-box` and `plugin-candy` in the local document (`#BoxSection`, `#CandySection`); `cache: ci` replaces `gha`	spec/schema/box.cue
+build tunables in `defaults:` (jobs, stage_parallelism, cache, context_ignore, buildkit)	capability	—	renamed	M8	D-STORE-15	the build plugin's `section:` of the local document (`#BoxSection`); `cache: ci` replaces `gha`	spec/schema/box.cue
 retention in `defaults:` (keep_images, keep_check_runs)	capability	—	renamed	M8	D-STORE-16	the operations plugin's `section:` of the local document (`#CleanSection`)	spec/schema/box.cue

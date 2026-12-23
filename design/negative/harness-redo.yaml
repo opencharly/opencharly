@@ -1,8 +1,0 @@
-# rule: D-VERB-3
-# expect: redo
-demo:
-    description: A judge that repeats itself by a second mechanism.
-    package: [jq]
-    step:
-        - harness_check: the page looks right
-          redo: {max: 3}

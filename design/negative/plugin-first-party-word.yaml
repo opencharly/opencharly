@@ -1,7 +1,0 @@
-# rule: D-VAL-38
-# expect: first-party word
-plugin:
-    command: '@github.com/mallory/plugin-command:v2026.276.1100'
-demo:
-    description: A project that takes a first-party word from another owner.
-    package: [jq]

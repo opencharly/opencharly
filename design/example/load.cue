@@ -31,7 +31,6 @@ envelope:  #Envelope & doc
 	local_install?:  bool
 	section?:        {[#Name]: #Opaque} // S10
 	port_range?:     #PortRange
-	deployment?:     {[#Repo]: {[#Ref]: #HostBound}} // D-DOC-5
 	[#TopName]: _
 }
 
