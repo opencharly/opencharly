@@ -32,9 +32,11 @@ import sys
 import tempfile
 
 # The deadline ends this analyzer with SIGTERM: exit through Python, so temporary directories
-# (the lint's own) are removed. `timeout` signals its child and then its whole group, so a second
-# SIGTERM can come during that removal, and is ignored.
+# (the lint's own) are removed.
+
+
 def ended(*_):
+    # `timeout` signals its child and then its process group, so this process gets SIGTERM twice.
     signal.signal(signal.SIGTERM, signal.SIG_IGN)
     sys.exit(1)
 

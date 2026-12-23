@@ -39,15 +39,8 @@ def _remove_temp_root():
         shutil.rmtree(TEMP_ROOT)
 
 
-def _ended(signum, _frame):
-    """Exit through Python; a second signal must not interrupt the removal of the root."""
-    for sig in (signal.SIGTERM, signal.SIGHUP):
-        signal.signal(sig, signal.SIG_IGN)
-    sys.exit(128 + signum)
-
-
 for _sig in (signal.SIGTERM, signal.SIGHUP):
-    signal.signal(_sig, _ended)
+    signal.signal(_sig, lambda signum, _frame: sys.exit(128 + signum))
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 COMMIT_GATE = os.path.join(HERE, "pre-commit-gate.sh")
@@ -859,25 +852,15 @@ for script, command in ((PUSH_GATE, "git push origin feat/x"), (COMMIT_GATE, "gi
     expect("deadline: " + name + " blocks when its analyzer stalls",
            result.returncode == 2 and "570 s deadline" in result.stderr, True)
 
-# The commit gate removes its temporary directories when its deadline ends it. `timeout` sends SIGTERM
-# twice, and on a busy host the second comes while the directory is being removed; the stand-in for it
-# sends the two that far apart, and the directory holds enough files for the removal to last.
+# The commit gate removes its temporary directories when its deadline ends it. `timeout` signals its child
+# and then its process group, so a second SIGTERM can land in the middle of the removal: here it always
+# does, and the analyzer sends both itself, so the case waits for no clock.
 ended = tempfile.mkdtemp(prefix="ended-gate-")
+shutil.copy(COMMIT_GATE, ended)
 mark = os.path.join(ended, "made")
-with open(os.path.join(ended, "deadline.py"), "w") as f:
-    f.write("import os, subprocess, sys, time\nchild = subprocess.Popen(sys.argv[1:])\n"
-            "while child.poll() is None and not os.path.exists(%r):\n    time.sleep(0.01)\n"
-            "child.terminate()\ntime.sleep(0.005)\nchild.terminate()\nsys.exit(child.wait() and 124)\n" % mark)
-with open(COMMIT_GATE) as f:
-    source = f.read()
-with open(os.path.join(ended, "pre-commit-gate.sh"), "w") as f:
-    f.write(source.replace("\ntimeout 570 python3 ", "\npython3 %s python3 " % os.path.join(ended, "deadline.py")))
-os.chmod(os.path.join(ended, "pre-commit-gate.sh"), 0o755)
 with open(os.path.join(ended, "gitcmd.py"), "w") as f:
-    f.write("import os, tempfile, time\nwith tempfile.TemporaryDirectory() as d:\n"
-            "    for i in range(2000):\n        open(os.path.join(d, str(i)), 'w').close()\n"
-            "    with open(%r, 'w') as f:\n        f.write(d)\n    os.rename(%r, %r)\n    time.sleep(20)\n"
-            % (mark + ".new", mark + ".new", mark))
+    f.write("import os, shutil, signal, tempfile\nd = tempfile.mkdtemp()\nwith open(%r, 'w') as f:\n    f.write(d)\n"
+            "try:\n    os.kill(os.getpid(), signal.SIGTERM)\nfinally:\n    os.kill(os.getpid(), signal.SIGTERM)\n    shutil.rmtree(d)\n" % mark)
 gate_result(os.path.join(ended, "pre-commit-gate.sh"), "git commit -m x")
 with open(mark) as f:
     made = f.read()
