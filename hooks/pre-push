@@ -120,13 +120,14 @@ design_gate_leg() {
   # EACH PUBLISHED COMMIT'S OWN DIFF, in ONE pass — and never `git log`, which walks every
   # ANCESTOR as well: a change set built from it is the whole HISTORY's path list, so the
   # class matched a design surface on every push and an ordinary docs push paid the gate.
-  # `--root` keeps a ROOT commit's whole tree in the set, so the class still fails toward
+  # `--root` keeps a ROOT commit's whole tree in the set, and `-m` compares a MERGE with each of
+  # its parents, where git prints nothing without it, so the class still fails toward
   # RUNNING the gate, and the file list and the gitlink list come from the SAME pass, so
   # the two halves of the class cannot drift apart.
   if [ -n "$(printf '%s' "$commits" | tr -d '[:space:]')" ]; then
     published_raw="$(while IFS= read -r sha; do
       [ -n "$sha" ] || continue
-      git diff-tree --no-commit-id --raw -r --root "$sha" 2>/dev/null
+      git diff-tree --no-commit-id --raw -r -m --root "$sha" 2>/dev/null
     done <<< "$commits")"
     changed="$(printf '%s\n' "$published_raw" | awk 'BEGIN {FS = "\t"} NF >= 2 { for (i = 2; i <= NF; i++) print $i }' | sed '/^$/d' | sort -u)"
     gitlinks="$(printf '%s\n' "$published_raw" | awk 'BEGIN {FS = "\t"} {split($1, m, " "); if (m[1] ~ /160000/ || m[2] ~ /160000/) print $2}' | sort -u)"

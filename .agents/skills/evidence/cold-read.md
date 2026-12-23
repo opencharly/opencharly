@@ -5,8 +5,8 @@
 **Must not:** keep the old paste with a new label; argue the trees are equivalent without `git rev-parse <A>^{tree} <B>^{tree}`.
 
 ## Your sweep for a retired flag name returns nothing and you are about to write "no references remain"
-**Must:** show the same pattern matching a known positive (the pre-change text); flatten line breaks or use a fragment that cannot wrap; state the scope; run it per repo because grep does not cross a gitlink; paste both results.
-**Must not:** pipe the grep through `head`; report an empty result from a pattern never shown to match.
+**Must:** show the same pattern matching a known positive (the pre-change text); flatten line breaks or use a fragment that cannot wrap; state the scope; search every pinned repository with `scripts/pin-grep.sh`, because grep does not cross a gitlink, and paste how many it read; paste both results.
+**Must not:** pipe the grep through `head`; use `git submodule foreach` or `git -C <repo> grep`, which pass over a repository without a checkout; report an empty result from a pattern never shown to match.
 
 ## You corrected a false sentence in a PR body with a script
 **Must:** assert the anchor matched exactly once before writing; read the live body back from GitHub; grep it for the new text AND for the retracted text; sweep for paragraphs that describe what you changed.

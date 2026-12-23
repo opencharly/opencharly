@@ -30,6 +30,7 @@ BUILDERS=(
   scripts/sync-dispatcher.sh
   scripts/init-submodules.sh
   scripts/measure-clone.sh
+  scripts/pin-grep.sh
 )
 
 for builder in "${BUILDERS[@]}"; do

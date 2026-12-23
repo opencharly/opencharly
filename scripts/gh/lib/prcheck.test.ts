@@ -109,12 +109,20 @@ test("a required line inside another section does not count for its own", () => 
 
 test("a bare `conforms` is refused by #PlanConformance", () => {
   const map = MAP.replace("conforms — a failed read is a failure", "conforms");
-  assert.match(only(facts({ body: body({ map }) })).join("\n"), /C3: ### Plan conformance does not match/);
+  assert.match(only(facts({ body: body({ map }) })).join("\n"), /C3: ### Plan conformance does not match HOP\.cue's #PlanConformance: rows\.0\.disposition: invalid value "conforms"/);
 });
 
 test("a two-column map is refused: it has no disposition column", () => {
   const map = ["**Winning candidate:** (a) — one", "", "| Planned change | Governing requirement |", "|---|---|", '| x | D-DEMO-5 — "no retry loop" |'].join("\n");
   assert.match(only(facts({ body: body({ map }) })).join("\n"), /C3: ### Plan conformance does not match/);
+});
+
+test("a row cites a requirement by its ID; a section number stands only inside a quotation", () => {
+  const row = (requirement: string) => ({ change: "x", requirement, disposition: "conforms — y" });
+  for (const ok of ["D-DEMO-5", 'D-DEMO-5 — "as §14.2 gives it"', "D-DEMO-5 — “as §14.2 gives it”"]) assert.equal(vet("#MapRow", row(ok)), "", ok);
+  for (const no of ['§14.2 — "one box"', 'A.6 — "the order"', "the design", "XD-DEMO-5", "D-DEMO-5, §14.2", 'D-DEMO-5 — "one box" (§14.2)', 'D-DEMO-5 — "one box (§14.2)', "D-DEMO-5 — “one box (§14.2)"]) assert.match(vet("#MapRow", row(no)), /requirement/, no);
+  const map = MAP.replace('D-DEMO-1 — "Comments describe present code"', "§14.2");
+  assert.match(only(facts({ body: body({ map }) })).join("\n"), /C3: ### Plan conformance does not match HOP\.cue's #PlanConformance: rows\.1\.requirement: invalid value "§14\.2"/);
 });
 
 test("a winner without its label is refused", () => {
