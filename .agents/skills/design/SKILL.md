@@ -100,10 +100,10 @@ doubt, or the work needs a feature the code lacks or DESIGN lacks.
     new row of a table included, takes all four items. Two statements that disagree take item 1's review, then 3 and 4:
     the one the rest of DESIGN speaks against is corrected; only if the rest favours neither is it keeper question K4. A change that
     says nothing new (a rule or an explanation given its requirement, a rule its one home, a citation its ID) takes 3 and 4.
-    1. Review all of `DESIGN.md` and `DESIGN.cue`, and spike each way to meet the need with what they already
-       have; the refuting `SPIKE`s show that none works without violating DESIGN. A way that works is built instead.
+    1. Name who fails today without it. Read all of `DESIGN.md` and `DESIGN.cue` yourself: a worker's report is
+       never the source of a verdict. Spike each way to meet the need with what they already have; the refuting `SPIKE`s show that none works without violating DESIGN. A way that works is built instead.
     2. Name the mechanism (D-LAW-8) it extends; shape it for every instance it will serve, not the one
-       at hand, and judge it by P1–P4 (step 2).
+       at hand, and judge it by P1–P4 (step 2). Say what it deletes: requests about one mechanism are one amendment.
     3. Make it its own cutover, in the order of design/checks.md, *Changing the design* (an RFC first when the
        call is contested): `DESIGN.cue`, then examples (those of
        `GRIEVANCES.md` that show the shape too) and negatives, then prose. A new entry path also gets a

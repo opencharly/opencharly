@@ -23,7 +23,8 @@ filed, when the project's keeper names a label combination to work through, and 
    filing goes on the thread.
 3. **A blocker is yours.** If the finding blocks YOUR progress, take it down its path yourself —
    in this change, or producer-first in its repo. You never wait on your own issue.
-4. **What is filed and what is fixed is AGENTS.md's C1.** A filed finding stays unclaimed:
+4. **What is filed and what is fixed is AGENTS.md's C1.** The problem statement names who
+   fails today. A filed finding stays unclaimed:
    claiming what you will not start hides it from the session that would.
 5. **Exactly one value on each of three required axes** — `category:`, `type:`, `basis:` — decided
    by the tests in `references/labels.md`, never by the repository's name; plus any number of
