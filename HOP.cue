@@ -253,7 +253,7 @@ _watchEvent: {
 #Ref: =~"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+#[0-9]+$"
 
 // #Disposition is a map row's last column: conformance with its evidence, or a filed debt.
-#Disposition: =~"^conforms — [^ ]" | =~"^debt filed [A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+#[0-9]+ — [^ ]"
+#Disposition: =~"^(conforms|debt filed [A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+#[0-9]+) — [^ ]"
 
 // mapColumns are the plan conformance table's header cells, in order.
 mapColumns: ["Planned change", "Governing requirement", "Disposition"]

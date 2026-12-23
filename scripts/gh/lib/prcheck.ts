@@ -575,7 +575,8 @@ export function prProblems(f: PrFacts, vet: Vet): string[] {
   const map = planConformance(f.body);
   if (!map) out.push("C3: no ### Plan conformance section");
   else {
-    const why = vet("#PlanConformance", map);
+    // The form that is there is vetted, so the first error names the row and its value.
+    const why = vet(map.rows ? "#MapTable" : "#MapOneLine", map);
     if (why) out.push(`C3: ### Plan conformance does not match HOP.cue's #PlanConformance: ${why}`);
     if (Array.isArray(map.rows)) out.push(...citationProblems(map.rows as Array<{ requirement: string }>, f.design));
   }
