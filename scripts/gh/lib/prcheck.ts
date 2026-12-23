@@ -461,7 +461,7 @@ export function mixedDesignProblems(files: DiffFile[]): string[] {
 
 /**
  * The surfaces a change lands on only with the keeper's sign-off on its head (AGENTS.md, the one list):
- * any Markdown or CUE file in a repository's root, the design text, the umbrella's hooks and HOP
+ * any Markdown or CUE file in a repository's root (`guardedFiles` holds the one exception), the design text, the umbrella's hooks and HOP
  * tooling, the label taxonomy and the review workflows of opencharly/.github, and every file of the
  * validator's own repositories.
  */
@@ -484,6 +484,20 @@ export const keeperSet = (variable: string): string[] => variable.split(/[\s,]+/
 const approvalsOf = (posts: Post[], head: string): Post[] =>
   posts.filter((p) => p.msg?.verb === "ANSWER" && p.msg.from === KEEPER && p.msg.head === head);
 
+/** The one input of the marketplace's corpus a refresh writes; every other `charly.yml` there can name a generator. */
+const CORPUS_REFS = "candy/charly-marketplace/charly.yml";
+
+/**
+ * The guarded files of one change. The marketplace's `DISPATCHER.md` is generated, and the org's
+ * required `config` check fails when the committed file is not the generator's output, so it is
+ * not guarded. That proof is worth what the generator is worth, and the marketplace's own tree
+ * names the generator: a change that edits it as well keeps the file guarded.
+ */
+export function guardedFiles(repo: string, paths: string[]): string[] {
+  const editsGenerator = paths.some((p) => /^tools\/marketplace-cli\/|(^|\/)(charly\.yml|go\.work)$/.test(p) && p !== CORPUS_REFS);
+  return paths.filter((p) => guardedPath(repo, p) && (editsGenerator || repo !== "opencharly/marketplace" || p !== "DISPATCHER.md"));
+}
+
 /**
  * A guarded change carries the keeper's ANSWER naming its exact head, posted by an account in the
  * keeper set (HOP.md rule 14). Decided on an opened pull request only: before the push there is no
@@ -495,7 +509,7 @@ const approvalsOf = (posts: Post[], head: string): Post[] =>
  */
 export function signOff(f: Pick<PrFacts, "repo" | "head" | "files" | "prPosts" | "keepers">): { problem?: string; awaited?: string } {
   if (f.keepers === null) return {};
-  const guarded = pathsOf(f.files).filter((p) => guardedPath(f.repo, p));
+  const guarded = guardedFiles(f.repo, pathsOf(f.files));
   if (!guarded.length) return {};
   const what = `${guarded.slice(0, 3).join(", ")}${guarded.length > 3 ? ", …" : ""}`;
   const onHead = approvalsOf(f.prPosts, f.head);
@@ -511,7 +525,7 @@ export function signOff(f: Pick<PrFacts, "repo" | "head" | "files" | "prPosts" |
  * needs no word: its fix is a new head. Null when nothing is lost.
  */
 export function voidedApproval(f: Pick<PrFacts, "repo" | "head" | "files" | "prPosts" | "keepers" | "pushed">): string | null {
-  if (!f.pushed || f.pushed === f.head || !pathsOf(f.files).some((p) => guardedPath(f.repo, p))) return null;
+  if (!f.pushed || f.pushed === f.head || !guardedFiles(f.repo, pathsOf(f.files)).length) return null;
   const approval = approvalsOf(f.prPosts, f.pushed).findLast((p) => f.keepers?.includes(p.login) ?? true);
   if (!approval) return null;
   const since = f.prPosts.slice(f.prPosts.indexOf(approval) + 1);
@@ -600,7 +614,9 @@ export function prProblems(f: PrFacts, vet: Vet): string[] {
 
   for (const b of unansweredBlocks(f.prPosts, t?.From ?? "")) out.push(`C1: BLOCK ${b.id} has no ANSWER from ${t?.From}`);
 
-  if (!f.issue) out.push("L3: the description names no issue it implements");
+  const named = implementedIssue(f.body);
+  if (!named) out.push("L3: the description names no issue it implements");
+  else if (!f.issue) out.push(`L3: ${named}, the issue the description names, does not exist or cannot be read`);
   else {
     const st = issueState(f.issue.body, f.issue.posts);
     if (!st.plan) out.push(`L3: ${f.issue.key} has no valid PLAN`);

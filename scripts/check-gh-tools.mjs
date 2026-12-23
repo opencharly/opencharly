@@ -53,7 +53,7 @@ process.env.NODE_COMPILE_CACHE ??= mkdtempSync(join(tmpdir(), "compile-cache-"))
 // the gate goes RED, so they stop there.
 // --section <name>: run that section alone. An arm names the one that catches it.
 const failFast = argv.includes("--fail-fast");
-let failures = 0;
+const failed = [];
 // The last child the suite ran and how many cases ended since: a red case prints both, because one
 // red run is often all the evidence there is. Several cases can judge one run, and a case can judge
 // none, so the count helps a reader place the run and does not prove it is the case's own.
@@ -68,12 +68,18 @@ const describeRun = (run, since) =>
     `    stdout: ${JSON.stringify(tail(run.out))}`,
     `    stderr: ${JSON.stringify(tail(run.err))}`,
   ].join("\n");
+// A red run ends with its failed cases: whoever runs this gate may show only the end of its output.
+const endRed = () => {
+  console.error(`check-gh-tools: ${failed.length} finding(s)`);
+  for (const m of failed) console.error(`  FAILED: ${m}`);
+  process.exit(1);
+};
 const fail = (m) => {
-  failures += 1;
+  failed.push(m.length > 160 ? `${m.slice(0, 160)}…` : m);
   console.error(`  FAIL  ${m}`);
   if (lastRun) console.error(describeRun(lastRun, casesSince));
   casesSince += 1;
-  if (failFast) process.exit(1);
+  if (failFast) endRed();
 };
 const ok = (m) => {
   console.log(`  PASS  ${m}`);
@@ -255,10 +261,12 @@ if (argv.includes("--self-test")) {
     ["pr-check never compares the winners", "contract", P, (s) => s.replace("map.winner !== label) out.push", "false) out.push")],
     ["pr-check never reads the citations", "contract", P, (s) => s.replace("out.push(...citationProblems(", "[].push(...citationProblems(")],
     ["pr-check never checks a section's required lines", "contract", P, (s) => s.replace("if (!lines.some((l) => l.startsWith(p))) out.push", "if (false) out.push")],
+    ["pr-check calls an issue it cannot find a missing line", "contract", P, (s) => s.replace("if (!named) out.push(", "if (!f.issue) out.push(")],
     ["pr-check reads only a Closes issue", "contract", P, (s) => s.replace("(?:Closes|Implements)", "(?:Closes)")],
     ["pr-check never reads HOP's notice", "contract", P, (s) => s.replace("if (footerLine(f.body) !== f.footer) out.push(", "if (false) out.push(")],
     ["pr-check accepts a design change beside code", "contract", P, (s) => s.replace("const out: string[] = mixedDesignProblems(f.files);", "const out: string[] = [];")],
     ["pr-check judges a design change against its own design", "prCheck", CLI, (s) => s.replace('const design = await fileAt(UMBRELLA, "DESIGN.md", flags.ref ?? "main");', 'const design = it ? await fileAt(UMBRELLA, "DESIGN.md", "main") : execFileSync("git", ["-C", flags.worktree, "show", `${head}:DESIGN.md`], { encoding: "utf8" });')],
+    ["pr-check before the pull request opens takes the issue from elsewhere", "prCheck", CLI, (s) => s.replace("const named = implementedIssue(bodyText);", 'const named = it ? implementedIssue(bodyText) : "acme/widget#9";')],
     ["pr-check --ref reads main all the same", "prCheck", CLI, (s) => s.replace('"DESIGN.md", flags.ref ?? "main"', '"DESIGN.md", "main"')],
     ["a push of the approved head itself is refused", "contract", P, (s) => s.replace("if (!f.pushed || f.pushed === f.head || ", "if (!f.pushed || ")],
     ["a skill's sections are not judged", "contract", G, (s) => s.replace("...(sections ? sectionProblems(rel, text) : [])", "")],
@@ -279,7 +287,7 @@ if (argv.includes("--self-test")) {
     ["a second file may overwrite the first", "contract", R, (s) => s.replace("if (names.has(row.file)) throw", "if (false) throw")],
     ["a moved file leaves no trace in GitHub's list", "prCheck", CLI, (s) => s.replace('...(f.status === "renamed" ? { from: f.previous_filename } : {}), ', "")],
     ["a moved file leaves no trace in a local diff", "contract", P, (s) => s.replace("...(paths.length > 1 ? { from: paths[0] } : {}), ", "")],
-    ["a file moved out of a guarded place needs no sign-off", "contract", P, (s) => s.replace("pathsOf(f.files).filter((p) => guardedPath(f.repo, p))", "f.files.map((x) => x.filename).filter((p) => guardedPath(f.repo, p))")],
+    ["a file moved out of a guarded place needs no sign-off", "contract", P, (s) => s.replace("const guarded = guardedFiles(f.repo, pathsOf(f.files));", "const guarded = guardedFiles(f.repo, f.files.map((x) => x.filename));")],
     ["rules writes into a directory that holds files", "rules", CLI, (s) => s.replace("if (existsSync(flags.out) && readdirSync(flags.out).length) throw", "if (false) throw")],
     ["the repository is named as the caller typed it", "rules", CLI, (s) => s.replace("const repo = pull.base.repo.full_name;", "const repo = `${it.owner}/${it.repo}`;")],
     ["anyone's ANSWER is an approval", "contract", P, (s) => s.replace("p.msg.from === KEEPER && p.msg.head === head);", "p.msg.head === head);")],
@@ -297,7 +305,7 @@ if (argv.includes("--self-test")) {
     ["another repository's change is held to the validator's table", "prCheck", CLI, (s) => s.replace("if (repo === UMBRELLA) {", "if (true) {")],
     ["the validator's table is read at main, not at --ref", "prCheck", CLI, (s) => s.replace("return await fileAt(UMBRELLA, path, flags.ref ??", "return await fileAt(UMBRELLA, path, null ??")],
     ["a file the table names and nobody has stops pr-check", "prCheck", CLI, (s) => s.replace("e.status === 404) return null; throw e; }\n    };\n    guidance", "false) return null; throw e; }\n    };\n    guidance")],
-    ["a guarded file moved away is not announced", "prCheck", CLI, (s) => s.replace("const guarded = pathsOf(files).some((p) =>", "const guarded = files.map((f) => f.filename).some((p) =>")],
+    ["a guarded file moved away is not announced", "prCheck", CLI, (s) => s.replace("guardedFiles(repo, pathsOf(files))", "guardedFiles(repo, files.map((f) => f.filename))")],
     ["a description's other fence ends one", "contract", P, (s) => s.replace("fences(lines).fenced.map((f) => !f)", "((o) => lines.map((l) => { const m = /^\\s*(```|~~~)/.test(l); const i = o || m; if (m) o = !o; return !i; }))(false)")],
     ["code moved over the design is a design change", "contract", P, (s) => s.replace("!pathsOf(files).some(isCodePath)", "!files.some((f) => isCodePath(f.filename))")],
     ["a list item's fence is no fence", "contract", "scripts/gh/lib/markdown.ts", (s) => s.replace("(fence ? line : line.replace(", "(true ? line : line.replace(")],
@@ -328,6 +336,9 @@ if (argv.includes("--self-test")) {
     ["a sign-off on another head counts", "contract", P, (s) => s.replace("p.msg.from === KEEPER && p.msg.head === head);", "p.msg.from === KEEPER);")],
     ["a sign-off from any account counts", "contract", P, (s) => s.replace("if (keeperApproval(f.prPosts, f.head, f.keepers)) return {};", "if (onHead.length) return {};")],
     ["a root Markdown file is not guarded", "contract", P, (s) => s.replace("if (/^[^/]+\\.(md|cue)$/.test(path)) return true;", "")],
+    ["the generated dispatcher is guarded again", "contract", P, (s) => s.replace(' || p !== "DISPATCHER.md"', "")],
+    ["a change that edits the generator beside it needs no sign-off", "contract", P, (s) => s.replace("(editsGenerator || repo", "(repo")],
+    ["another repository's DISPATCHER.md is not guarded", "contract", P, (s) => s.replace('editsGenerator || repo !== "opencharly/marketplace" || p', "editsGenerator || p")],
     ["pr-check accepts a winning SPIKE with no exit code", "contract", P, (s) => s.replace("if (winning && !f.files.every(isDoc) && !EXIT_CODE.test(winning.msg!.body)) {", "if (false) {")],
     ["pr-check judges no guidance page", "prCheck", CLI, (s) => s.replace("const problems = [...prProblems(facts, cueVet(cue, schema)), ...guidance];", "const problems = prProblems(facts, cueVet(cue, schema));")],
     ["pr-check judges a page the change deleted", "prCheck", G, (s) => s.replace("    if (!(await exists(rel))) continue; // deleted by the change: nothing left to judge\n", "")],
@@ -427,6 +438,11 @@ if (argv.includes("--self-test")) {
   else {
     stFails += 1;
     console.error(`  FAIL  a red case does not print the child run it judged\n${tail(evident?.err ?? "")}`);
+  }
+  if (/\ncheck-gh-tools: 1 finding\(s\)\n  FAILED: a rate limit whose reset .*\n$/.test(evident?.err ?? "")) console.log("  PASS  a red run ends with its failed case");
+  else {
+    stFails += 1;
+    console.error(`  FAIL  a red run does not end with its failed case\n${tail(evident?.err ?? "")}`);
   }
   for (const r of results) {
     if (r.applied === false) {
@@ -1419,7 +1435,7 @@ async function prCheck() {
     ] });
     const run = async (rows) => {
       writeFileSync(join(wt, "body.md"), description(rows));
-      return cli(["pr-check", "--body-file", join(wt, "body.md"), "--repo", "acme/widget", "--issue", "acme/widget#9", "--worktree", wt, "--base", base, "--title", "feat(gh): one script", "--json"]);
+      return cli(["pr-check", "--body-file", join(wt, "body.md"), "--repo", "acme/widget", "--worktree", wt, "--base", base, "--title", "feat(gh): one script", "--json"]);
     };
     const parsed = (out) => {
       try {
@@ -1436,13 +1452,25 @@ async function prCheck() {
         JSON.stringify(o.findings) === JSON.stringify([{ id: "C3", what: "D-DEMO-90 has no row in DESIGN.md" }]),
       `pr-check --json gives the item, the head, the author and each finding by its rule id, and exits 1 on a finding (exit ${pj.code}: ${pj.out.trim()} ${pj.err.trim()})`,
     );
+    // Before the pull request opens the issue is read from the description too.
+    for (const [line, what] of [
+      ["Part of acme/widget#9.", "the description names no issue it implements"],
+      ["Closes acme/widget#10.", "acme/widget#10, the issue the description names, does not exist or cannot be read"],
+    ]) {
+      writeFileSync(join(wt, "other.md"), description([d1]).replace("Closes acme/widget#9.", line));
+      const got = await cli(["pr-check", "--body-file", join(wt, "other.md"), "--repo", "acme/widget", "--worktree", wt, "--base", base, "--title", "feat(gh): one script", "--json"]);
+      expect(
+        got.code === 1 && JSON.stringify(parsed(got.out)?.findings) === JSON.stringify([{ id: "L3", what }]),
+        `pr-check judges '${line}' by the description before its pull request opens (exit ${got.code}: ${got.out.trim()} ${got.err.trim()})`,
+      );
+    }
     pj = await run([d1, row("D-DEMO-1", "Comments describe present code"), row("D-DEMO-2", "Live boundaries are tested against the real service")]);
     // An automation's block (HOP.md section 9, L1's automation example) carries no Model and no
     // Assisted-by; pr-check must not report the missing Model (opencharly/opencharly#1790).
     const autoDesc = description([d1]).replace(/Model: [^\n]*\n/, "").replace(/Assisted-by: [^\n]*\n?/, "");
     writeFileSync(join(wt, "auto.md"), autoDesc);
     {
-      const pa = await cli(["pr-check", "--body-file", join(wt, "auto.md"), "--repo", "acme/widget", "--issue", "acme/widget#9", "--worktree", wt, "--base", base, "--title", "feat(gh): one script", "--json"]);
+      const pa = await cli(["pr-check", "--body-file", join(wt, "auto.md"), "--repo", "acme/widget", "--worktree", wt, "--base", base, "--title", "feat(gh): one script", "--json"]);
       let ao = null;
       try { ao = JSON.parse(pa.out); } catch {}
       const ws = JSON.stringify(ao?.findings ?? []);
@@ -1676,7 +1704,7 @@ async function prCheck() {
     writeFileSync(join(wt, "body.md"), body);
     thread = node("Issue", 9, { comments: [cm(1, msg("RCA", "slug-x", { session: "ses_x" })), cm(2, msg("SPIKE", "slug-x", { session: "ses_x", body: "Tests the RCA above.\n\n**Winner:** (a)\n\n`make check` printed ok (exit 0)." })), cm(3, msg("PLAN", "slug-x", { session: "ses_x" })), cm(4, msg("CLAIM", "slug-x", { session: "ses_x" }))] });
     contentsReads.length = 0;
-    const pj = await cli(["pr-check", "--body-file", join(wt, "body.md"), "--repo", "opencharly/opencharly", "--issue", "acme/widget#9", "--worktree", wt, "--base", base, "--title", "docs(design): one row", "--json"]);
+    const pj = await cli(["pr-check", "--body-file", join(wt, "body.md"), "--repo", "opencharly/opencharly", "--worktree", wt, "--base", base, "--title", "docs(design): one row", "--json"]);
     let o = null;
     try { o = JSON.parse(pj.out); } catch {}
     expect(
@@ -1688,18 +1716,18 @@ async function prCheck() {
       [`opencharly/opencharly/scripts/gh/validator/context.tsv?ref=${"7".repeat(40)}`]: rulesTable,
       [`opencharly/opencharly/scripts/gh/validator/prompt.md?ref=${"7".repeat(40)}`]: "You judge.\n",
     };
-    const named = await cli(["pr-check", "--body-file", join(wt, "body.md"), "--repo", "opencharly/opencharly", "--issue", "acme/widget#9", "--worktree", wt, "--base", base, "--title", "docs(design): one row", "--ref", "7".repeat(40), "--json"]);
+    const named = await cli(["pr-check", "--body-file", join(wt, "body.md"), "--repo", "opencharly/opencharly", "--worktree", wt, "--base", base, "--title", "docs(design): one row", "--ref", "7".repeat(40), "--json"]);
     // The table at that commit names one file more, and the file is nowhere.
     servedFiles[`opencharly/opencharly/scripts/gh/validator/context.tsv?ref=${"7".repeat(40)}`] = `${rulesTable}NONE.md\tNONE.md\twhole\n`;
-    const more = await cli(["pr-check", "--body-file", join(wt, "body.md"), "--repo", "opencharly/opencharly", "--issue", "acme/widget#9", "--worktree", wt, "--base", base, "--title", "docs(design): one row", "--ref", "7".repeat(40)]);
+    const more = await cli(["pr-check", "--body-file", join(wt, "body.md"), "--repo", "opencharly/opencharly", "--worktree", wt, "--base", base, "--title", "docs(design): one row", "--ref", "7".repeat(40)]);
     servedFiles[`opencharly/opencharly/scripts/gh/validator/prompt.md?ref=${"7".repeat(40)}`] = null;
-    const unread = await cli(["pr-check", "--body-file", join(wt, "body.md"), "--repo", "opencharly/opencharly", "--issue", "acme/widget#9", "--worktree", wt, "--base", base, "--title", "docs(design): one row", "--ref", "7".repeat(40)]);
+    const unread = await cli(["pr-check", "--body-file", join(wt, "body.md"), "--repo", "opencharly/opencharly", "--worktree", wt, "--base", base, "--title", "docs(design): one row", "--ref", "7".repeat(40)]);
     expect(unread.code === 5 && /403/.test(unread.err), `a file of main's that GitHub does not give stops pr-check: it is not missing (exit ${unread.code}: ${unread.out.trim()} ${unread.err.trim().slice(0, 300)})`);
     servedFiles = {};
     expect(more.code === 1 && /NONE\.md is missing, and the validator is given it/.test(more.out), `pr-check --ref reads the validator's table there too, and a file that is nowhere is a finding (exit ${more.code}: ${more.out.trim()} ${more.err.trim().slice(0, 300)})`);
     expect(named.code === 0, `pr-check --ref reads DESIGN.md at the commit it names (exit ${named.code}: ${named.out.trim()} ${named.err.trim()})`);
     writeFileSync(join(wt, "body.md"), body.replace(/\| Planned change[\s\S]*?it holds \|/, "Design change — one row the design lacked."));
-    const oneLine = await cli(["pr-check", "--body-file", join(wt, "body.md"), "--repo", "opencharly/opencharly", "--issue", "acme/widget#9", "--worktree", wt, "--base", base, "--title", "docs(design): one row", "--json"]);
+    const oneLine = await cli(["pr-check", "--body-file", join(wt, "body.md"), "--repo", "opencharly/opencharly", "--worktree", wt, "--base", base, "--title", "docs(design): one row", "--json"]);
     expect(oneLine.code === 0, `the one-line form carries a design change's own rows (exit ${oneLine.code}: ${oneLine.out.trim()} ${oneLine.err.trim()})`);
     // The same change on a tree that gives the validator its rules, once with DESIGN.md whole and once
     // without the table of rows the validator is given: that one would stop every review of the org.
@@ -1709,7 +1737,7 @@ async function prCheck() {
     const rulesFindings = async (repo = "opencharly/opencharly") => {
       git("add", "DESIGN.md", "scripts");
       git("commit", "-q", "--allow-empty", "-m", "rules");
-      const got = await cli(["pr-check", "--body-file", join(wt, "body.md"), "--repo", repo, "--issue", "acme/widget#9", "--worktree", wt, "--base", base, "--title", "docs(design): one row", "--json"]);
+      const got = await cli(["pr-check", "--body-file", join(wt, "body.md"), "--repo", repo, "--worktree", wt, "--base", base, "--title", "docs(design): one row", "--json"]);
       try { return JSON.parse(got.out).findings.filter((f) => f.id === "C1").map((f) => f.what); } catch { return [got.out + got.err]; }
     };
     let gives = await rulesFindings();
@@ -1729,7 +1757,7 @@ async function prCheck() {
     mkdirSync(join(wt, "docs"));
     git("mv", "scripts/gh/validator/context.tsv", "docs/rules.tsv");
     git("commit", "-q", "-m", "moved");
-    const moved = await cli(["pr-check", "--body-file", join(wt, "body.md"), "--repo", "opencharly/opencharly", "--issue", "acme/widget#9", "--worktree", wt, "--base", withTable, "--title", "docs(design): one row", "--json"], { env: { AI_REVIEW_MAINTAINER: "k1" } });
+    const moved = await cli(["pr-check", "--body-file", join(wt, "body.md"), "--repo", "opencharly/opencharly", "--worktree", wt, "--base", withTable, "--title", "docs(design): one row", "--json"], { env: { AI_REVIEW_MAINTAINER: "k1" } });
     expect(/context\.tsv is deleted or moved/.test(moved.out), `moving the table away is a finding (exit ${moved.code}: ${moved.out.trim().slice(0, 300)})`);
     expect(/this change is guarded/.test(moved.err), `the author is told that a guarded file moved elsewhere needs the sign-off (${moved.err.trim().slice(0, 300)})`);
     git("reset", "-q", "--hard", head);
@@ -1741,7 +1769,7 @@ async function prCheck() {
     git("add", "scripts/x.ts");
     git("commit", "-q", "-m", "code");
     contentsReads.length = 0;
-    const mixed = await cli(["pr-check", "--body-file", join(wt, "body.md"), "--repo", "opencharly/opencharly", "--issue", "acme/widget#9", "--worktree", wt, "--base", base, "--title", "docs(design): one row", "--json"]);
+    const mixed = await cli(["pr-check", "--body-file", join(wt, "body.md"), "--repo", "opencharly/opencharly", "--worktree", wt, "--base", base, "--title", "docs(design): one row", "--json"]);
     let mo = null;
     try { mo = JSON.parse(mixed.out); } catch {}
     const mixedFindings = JSON.stringify(mo?.findings ?? []);
@@ -2189,9 +2217,6 @@ try {
   rmSync(runtime, { recursive: true, force: true });
 }
 
-if (failures) {
-  console.error(`check-gh-tools: ${failures} finding(s)`);
-  process.exit(1);
-}
+if (failed.length) endRed();
 console.log("check-gh-tools: OK");
 process.exit(0);

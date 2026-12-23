@@ -23,7 +23,7 @@
  *   node scripts/gh/cli.ts pr-check <pr> [--body-file F] [--json] [--ref REV]
  *   node scripts/gh/cli.ts pr-check --push <remote-url>      (the git pre-push hooks: refs on stdin)
  *   node scripts/gh/cli.ts pr-check --draft <body-file> [--worktree D] [--title T] [--repo R] [--pr N | --head B]   (gh pr create / edit)
- *                                  | --body-file F --repo O/R --issue O/R#N --worktree DIR --title SUBJECT [--base REF]
+ *                                  | --body-file F --repo O/R --worktree DIR --title SUBJECT [--base REF]
  *   node scripts/gh/cli.ts rules   <pr> --out DIR [--ref REV] [--body-file F]
  *   node scripts/gh/cli.ts profile --from-doctor [--write] [--profile FILE]
  *   node scripts/gh/cli.ts session start | stop | end | scratch   [--agent A]   (the harness's session controls)
@@ -206,7 +206,7 @@ import {
   type SearchResult,
 } from "./lib/owned.ts";
 import {
-  asFinding, citedIds, cueVet, descriptionAuthor, filedKeys, gitlinkMove, guardedPath, implementedIssue, isDesignChange, keeperApproval, keeperSet, localDiff, localProducerDocs, pathsOf, prProblems, remoteProducerDocs, signOff,
+  asFinding, citedIds, cueVet, descriptionAuthor, filedKeys, gitlinkMove, guardedFiles, implementedIssue, isDesignChange, keeperApproval, keeperSet, localDiff, localProducerDocs, pathsOf, prProblems, remoteProducerDocs, signOff,
   type DiffFile, type PrFacts,
 } from "./lib/prcheck.ts";
 
@@ -290,7 +290,7 @@ export const COMMAND_FLAGS: Record<string, readonly string[]> = {
   "worklist": ["label", "repo", "org", "json", "capable", "profile", "capability"],
   "profile": ["from-doctor", "write", "profile"],
   "watch": ["events", "interval", "landmin", "timeout", "session", "workflow", "check", "no-arm-wake", "owned", "agent", "org"],
-  "pr-check": ["body-file", "repo", "issue", "worktree", "base", "json", "title", "push", "draft", "pr", "head", "ref"],
+  "pr-check": ["body-file", "repo", "worktree", "base", "json", "title", "push", "draft", "pr", "head", "ref"],
   "rules": ["out", "ref", "body-file"],
   "status": ["workflow", "check"],
   "session": ["agent", "model", "parent", "session", "org", "over"],
@@ -1048,14 +1048,9 @@ async function prCheckDraft(
     );
   }
   const title = named.title || pr?.title;
-  const issue = implementedIssue(readFileSync(bodyFile, "utf8"));
-  if (!issue) {
-    out("FINDING  L3: the description names no issue it implements");
-    return EXIT.FINDING;
-  }
   if (!title) throw new UsageError("pr-check --draft: name the pull request's --title — gh pr create gives it");
   const update = pr ? ["--pr", String(pr.number)] : [];
-  return await cmdPrCheck(["--body-file", bodyFile, "--repo", repo, "--issue", issue, "--worktree", top, "--title", title, ...update], out, err);
+  return await cmdPrCheck(["--body-file", bodyFile, "--repo", repo, "--worktree", top, "--title", title, ...update], out, err);
 }
 
 async function prCheckPush(url: string, out: (s: string) => void, err: (s: string) => void): Promise<number> {
@@ -1082,19 +1077,12 @@ async function prCheckPush(url: string, out: (s: string) => void, err: (s: strin
       rc = EXIT.USAGE;
       continue;
     }
-    const body = pr.body ?? "";
-    const issue = implementedIssue(body);
-    if (!issue) {
-      out(`FINDING  L3: the description of ${repo}#${pr.number} names no issue it implements`);
-      rc = Math.max(rc, EXIT.FINDING);
-      continue;
-    }
     const dir = mkdtempSync(join(process.env.TMPDIR || tmpdir(), "pr-check-push-"));
     try {
       const file = join(dir, "body.md");
-      writeFileSync(file, body);
+      writeFileSync(file, pr.body ?? "");
       out(`pr-check: ${repo}#${pr.number} — the pushed commits against its live description`);
-      const r = await cmdPrCheck(["--body-file", file, "--repo", repo, "--issue", issue, "--worktree", top, "--title", pr.title, "--pr", String(pr.number)], out, err);
+      const r = await cmdPrCheck(["--body-file", file, "--repo", repo, "--worktree", top, "--title", pr.title, "--pr", String(pr.number)], out, err);
       rc = Math.max(rc, r);
     } finally {
       rmSync(dir, { recursive: true, force: true });
@@ -1169,11 +1157,11 @@ async function cmdPrCheck(argv: string[], out: (s: string) => void, err: (s: str
   if (flags.draft) {
     return await prCheckDraft(flags.draft, flags.worktree ?? process.cwd(), { title: flags.title, repo: flags.repo, pr: flags.pr, head: flags.head }, out, err);
   }
-  // Before the first push there is no pull request: the description, the repository, the issue
+  // Before the first push there is no pull request: the description, the repository
   // and the worktree whose committed diff it describes are named instead.
   const local = pos.length === 0;
-  if (local && !(flags["body-file"] && flags.repo && flags.issue && flags.worktree && flags.title)) {
-    throw new UsageError("pr-check: name a pull request, or --body-file, --repo, --issue, --worktree and --title for one not yet opened");
+  if (local && !(flags["body-file"] && flags.repo && flags.worktree && flags.title)) {
+    throw new UsageError("pr-check: name a pull request, or --body-file, --repo, --worktree and --title for one not yet opened");
   }
   const it = local ? null : items(pos)[0];
   let repo = it ? `${it.owner}/${it.repo}` : flags.repo;
@@ -1210,15 +1198,9 @@ async function cmdPrCheck(argv: string[], out: (s: string) => void, err: (s: str
   const design = await fileAt(UMBRELLA, "DESIGN.md", flags.ref ?? "main");
   // The issue is the one the description's `## Issue` names, by `Closes` or `Implements`.
   const bodyText = flags["body-file"] ? readFileSync(flags["body-file"], "utf8") : pr!.body;
-  const named = it ? implementedIssue(bodyText) : null;
+  const named = implementedIssue(bodyText);
   const namedKey = named ? parseItem(named) : null;
-  let issue = namedKey ? await readThread(namedKey) : null;
-  if (!it) {
-    const key = parseItem(flags.issue);
-    if (!key) throw new UsageError(`malformed --issue '${flags.issue}'`);
-    issue = await readThread(key);
-    if (!issue) throw new Error(`${flags.issue} could not be read`);
-  }
+  const issue = namedKey ? await readThread(namedKey) : null;
   const dependencies: PrFacts["dependencies"] = {};
   const cue = pinnedCue();
   const schema = new URL("../../HOP.cue", import.meta.url).pathname;
@@ -1232,7 +1214,7 @@ async function cmdPrCheck(argv: string[], out: (s: string) => void, err: (s: str
   // The keeper's sign-off (C12) is decided where the keeper set is configured: the gate passes the org
   // variable AI_REVIEW_MAINTAINER, and an opened pull request has a head to sign. An author's run before
   // the keeper has signed is not refused for it; it is told the sign-off is due.
-  const guarded = pathsOf(files).some((p) => guardedPath(repo, p));
+  const guarded = guardedFiles(repo, pathsOf(files)).length > 0;
   const keeperVar = process.env.AI_REVIEW_MAINTAINER;
   const keepers = it && keeperVar !== undefined ? keeperSet(keeperVar) : null;
   if (guarded && keepers === null) {
