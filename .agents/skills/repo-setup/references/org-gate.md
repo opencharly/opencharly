@@ -31,12 +31,15 @@ repository in exactly one class:
 | plugin, package | `plugin-`, `charly-`, `pkg-` | `go`, `config` |
 | config-only | `layer-`, `pod-`, `distro-`, `vm-`, `box-`, `cloud-`, `asset-` | `config` |
 | core, product | the names the file lists, as in `ORG.md` | `go`, `config` |
+| corpus | `marketplace` | `go`, `config` with the corpus proof |
 | fork | GitHub's fork flag | none: a fork runs its upstream's workflows |
 
-`go` is build, vet, gofmt and test of every Go module outside `testdata/`. `config` is
-`charly box validate`, then the `ci` task where `charly.yml` declares one. A check runs where its
-subject exists. Every repository also runs the description contract and its declared
-golangci-lint.
+`go` is build, vet, gofmt and test of every Go module outside `testdata/`; `config` is `charly box
+validate`. The corpus proof, a step of the `config` job, runs `charly marketplace generate` and
+fails when a generated file, a skill page or `DISPATCHER.md`, differs from the commit. It calls no
+script of the marketplace, whose tree holds the generator (`tools/marketplace-cli/`) and the refs
+list, and without a `charly.yml` it fails. Any other check runs where its subject exists. Every
+repository also runs the description contract and its declared golangci-lint.
 
 ## The landing chain
 
@@ -44,23 +47,24 @@ golangci-lint.
    the reusable `pr-validator.yml`, and produces `validate / validate`.
 2. On a PASS the same workflow enables native auto-merge, squash.
 3. The merge is a `push` to the default branch, on which the repo's `tag-on-merge` caller invokes
-   the org's reusable workflow, one run per repository at a time. It tags the merge commit `v<YYYY.DDD.HHMM>`. Every repo's squash settings make that commit carry
-   the PR title and body (`squash_merge_commit_title=PR_TITLE`, `…_message=PR_BODY`, set by
-   `scripts/org-ruleset.sh`); nothing is written to `main` after the merge.
-   The Go-module repos — `sdk`, `spec`, `plugin-gh`, root modules with an external Go-module
-   consumer — are tagged in Go's form `v0.<YYYYDDD>.<HHMM>`; every other repo gets the plain
-   `v<YYYY>.<DDD>.<HHMM>`. A `plugin-` repo whose module is a SUBDIRECTORY additionally gets
-   `candy/<repo>/v0.<YYYYDDD>.<HHMM>` (`plugin-gh`'s module is at the root, so it does not). Each
-   run tags every untagged merge of the last 24 hours (`SWEEP_WINDOW_HOURS`), so a merge-queue
-   batch is tagged by its one run, and a merge without a tag after its run finished is a finding.
+   the org's reusable workflow, one run per repository at a time. It tags the merge commit
+   `v<YYYY.DDD.HHMM>`. Every repo's squash settings make that commit carry the PR title and body
+   (`squash_merge_commit_title=PR_TITLE`, `…_message=PR_BODY`, set by `scripts/org-ruleset.sh`);
+   nothing is written to `main` after the merge. The Go-module repos — `sdk`, `spec`, `plugin-gh`,
+   root modules with an external Go-module consumer — are tagged in Go's form `v0.<YYYYDDD>.<HHMM>`;
+   every other repo gets the plain `v<YYYY>.<DDD>.<HHMM>`. A `plugin-` repo whose module is a
+   SUBDIRECTORY additionally gets `candy/<repo>/v0.<YYYYDDD>.<HHMM>` (`plugin-gh`'s module is at the
+   root, so it does not). Each run tags every untagged merge of the last 24 hours
+   (`SWEEP_WINDOW_HOURS`), so a merge-queue batch is tagged by its one run, and a merge without a
+   tag after its run finished is a finding.
 4. In a repository that carries the `merge queue` ruleset, the armed request puts the PR in the
    queue, which runs the required workflow on its own head (a `merge_group` run): the deterministic
    checks on the merged tree, then `certify`, which calls no model and passes only when the latest
-   verdict is the gate's `PASS` for the head and the description. A queue entry is its own concurrency subject: the required workflow's group is
-   `pr-validator-<repo>-<pull_request number || merge_group head_ref>`, because a `merge_group`
-   run carries no pull request — without the fallback every entry in a repository shares the
-   empty-number group, each entry's run cancels another's, and GitHub removes the cancelled entry
-   from the queue.
+   verdict is the gate's `PASS` for the head and the description. A queue entry is its own
+   concurrency subject: the required workflow's group is `pr-validator-<repo>-<pull_request number
+   || merge_group head_ref>`, because a `merge_group` run carries no pull request — without the
+   fallback every entry in a repository shares the empty-number group, each entry's run cancels
+   another's, and GitHub removes the cancelled entry from the queue.
 
 ## A caller may not grant less than a job of the reusable declares
 
@@ -144,19 +148,15 @@ only those the compose loads).
 
 ## Action versioning: a policy, not a reflex
 
-A workflow's `uses:` may name a major-version tag (`actions/checkout@v5`) or a full commit SHA.
-The two are a deliberate trade-off:
+A workflow's `uses:` names a major-version tag (`actions/checkout@v5`) or a full commit SHA, a
+deliberate trade-off:
 
-- a **version tag** follows the action's own patch and security fixes; the workflow stays
-  future-proof without maintenance, at the cost of accepting the action owner's releases;
-- a **full SHA** is immutable — it cannot be retargeted — at the cost of a manual bump for
-  every fix, which left undone is a stale action.
+- a **version tag** follows the action's own fixes, at the cost of accepting its owner's releases;
+- a **full SHA** cannot be retargeted, at the cost of a manual bump for every fix.
 
 The repository that runs the org's action-runtime pin control requires the SHA form for its own
-workflows. A repository that does not run that control should not acquire SHA pins by accident:
-a lint finding about `unpinned-uses` is a reason to DECIDE the repository's policy (and, if
-needed, adopt the control), never to hard-pin a change silently. Never pin as a drive-by in a
-fix for an unrelated behaviour.
+workflows. Elsewhere, a lint finding about `unpinned-uses` is a reason to DECIDE the repository's
+policy (and, if needed, adopt the control), never to pin silently or as a drive-by.
 
 ## The fleet's module egress
 

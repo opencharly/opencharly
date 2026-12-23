@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { buildMessage, parseMessage, type Message, type Post } from "./hop.ts";
-import { asFinding, breakingSubject, cueVet, descriptionAuthor, filedKeys, footerLine, githubProducer, gitlinkMove, guardedPath, implementedIssue, isDesignChange, isDesignExamplePage, localDiff, localProducerDocs, prProblems, producerFilesDoc, remoteProducerDocs, signOff, statProblems, submoduleUrl, voidedApproval, type PrFacts } from "./prcheck.ts";
+import { asFinding, breakingSubject, cueVet, descriptionAuthor, filedKeys, footerLine, githubProducer, gitlinkMove, guardedFiles, guardedPath, implementedIssue, isDesignChange, isDesignExamplePage, localDiff, localProducerDocs, prProblems, producerFilesDoc, remoteProducerDocs, signOff, statProblems, submoduleUrl, voidedApproval, type PrFacts } from "./prcheck.ts";
 
 // The schema is HOP.cue, vetted by the pinned CUE binary — the same pair pr-check uses.
 const cue = execFileSync("bash", [new URL("../../design-cue.sh", import.meta.url).pathname], { encoding: "utf8" }).trim().split("\n").pop()!;
@@ -498,6 +498,20 @@ test("the guarded surfaces: any root Markdown or CUE, the design, the umbrella's
     ["acme/widget", "docs/guide.md"], ["acme/widget", ".agents/skills/x/SKILL.md"], ["acme/widget", "schema/x.cue"],
     ["opencharly/opencharly", "design/dulling-admission.tsv"], ["acme/widget", "hooks/pre-push"], ["opencharly/.github", "scripts/x.sh"],
   ]) assert.equal(guardedPath(repo, path), false, `${repo} ${path}`);
+});
+
+test("the marketplace's generated DISPATCHER.md is not guarded, unless the change also edits its generator", () => {
+  const mk = "opencharly/marketplace";
+  const refresh = ["DISPATCHER.md", "candy/charly-marketplace/charly.yml", "tools/skills/cue/SKILL.md", "vm/.claude-plugin/plugin.json"];
+  assert.deepEqual(guardedFiles(mk, refresh), []);
+  for (const generator of ["tools/marketplace-cli/go.mod", "tools/marketplace-cli/cmd/serve/main.go", "charly.yml", "tools/other/charly.yml", "go.work"]) {
+    assert.deepEqual(guardedFiles(mk, [...refresh, generator]), ["DISPATCHER.md"], generator);
+  }
+  assert.deepEqual(guardedFiles(mk, [...refresh, "AGENTS.md", "README.md"]), ["AGENTS.md", "README.md"]);
+  assert.deepEqual(guardedFiles("acme/widget", ["DISPATCHER.md"]), ["DISPATCHER.md"]);
+  const files = (names: string[]) => names.map((filename) => ({ filename, additions: 1, deletions: 0 }));
+  assert.deepEqual(signOff(guardedFacts({ repo: mk, files: files(refresh) })), {});
+  assert.match(signOff(guardedFacts({ repo: mk, files: files([...refresh, "charly.yml"]) })).awaited ?? "", /guarded change \(DISPATCHER\.md\)/);
 });
 
 const signed = (login: string, head: string, at = 9) => ({ ...post(msg("ANSWER", "keeper", "Approved.", ["author-x"], head), at), login });

@@ -195,7 +195,7 @@ import {
   type SearchResult,
 } from "./lib/owned.ts";
 import {
-  asFinding, cueVet, descriptionAuthor, filedKeys, gitlinkMove, guardedPath, implementedIssue, isDesignChange, localDiff, localProducerDocs, prProblems, remoteProducerDocs, signOff,
+  asFinding, cueVet, descriptionAuthor, filedKeys, gitlinkMove, guardedFiles, implementedIssue, isDesignChange, localDiff, localProducerDocs, prProblems, remoteProducerDocs, signOff,
   type DiffFile, type PrFacts,
 } from "./lib/prcheck.ts";
 
@@ -1175,7 +1175,7 @@ async function cmdPrCheck(argv: string[], out: (s: string) => void, err: (s: str
   // The keeper's sign-off (C12) is decided where the keeper set is configured: the gate passes the org
   // variable AI_REVIEW_MAINTAINER, and an opened pull request has a head to sign. An author's run before
   // the keeper has signed is not refused for it; it is told the sign-off is due.
-  const guarded = files.some((f) => guardedPath(repo, f.filename));
+  const guarded = guardedFiles(repo, files.map((f) => f.filename)).length > 0;
   const keeperVar = process.env.AI_REVIEW_MAINTAINER;
   const keepers = it && keeperVar !== undefined ? keeperVar.split(/[\s,]+/).filter(Boolean) : null;
   if (guarded && keepers === null) {
