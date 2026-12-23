@@ -29,7 +29,8 @@ claim is backed by output pasted in the description.
 - **The problem statement, root cause analysis and spike summarise the issue** in a few lines each,
   so the squash commit can be understood without its thread (HOP.md section 12). The Spike's first
   line begins with `Supports`. The full evidence stays on the issue, and the issue's record holds
-  where the two differ. A section left as the template's comment or bare prompts counts as missing.
+  where the two differ: a summary that contradicts it is a finding, and a short one is not. A
+  section left as the template's comment or bare prompts counts as missing.
 - **The head is known before the push**: `git rev-parse HEAD`. Write the body from the
   committed tree, name that head, then push.
 - **Under a `!` subject** the `- Breaking change:` line of `## Changes` carries a real answer: what breaks for this
