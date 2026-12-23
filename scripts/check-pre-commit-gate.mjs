@@ -33,10 +33,11 @@
 // exit 0 clean · 1 finding
 
 import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { inLanes } from "./lib/lanes.mjs";
 import { useTempRoot } from "./lib/temp-root.mjs";
 
 useTempRoot("check-pre-commit-gate");
@@ -498,26 +499,26 @@ if (argv.includes("--self-test")) {
     console.error(`check-pre-commit-gate --self-test: ${gateRel} or ${hookRel} missing`);
     process.exit(1);
   }
-  const tmp = mkdtempSync(join(tmpdir(), "check-pre-commit-gate-self-"));
-  mkdirSync(join(tmp, "hooks"), { recursive: true });
-  mkdirSync(join(tmp, "scripts"), { recursive: true });
-  // The synthetic root must carry the SHAPE of the repo the gate watches: the
-  // manifest that declares the pin contract and the declared path set. Without
-  // them the fixture's own existence reading would fail here, and the arms
-  // would measure the harness instead of the gate.
-  writeFileSync(join(tmp, "charly.yml"), "pins: {}\n");
-  writeFileSync(join(tmp, ".gitmodules"), '[submodule "distro-example"]\n\tpath = distro-example\n\turl = https://example.invalid/distro-example\n');
   const gateSrc = readFileSync(gateFile, "utf8");
   const hookSrc = readFileSync(hookFile, "utf8");
   const inputsSrc = readFileSync(inputsFile, "utf8");
-  const install = (gate, hook, inputs = inputsSrc) => {
-    writeFileSync(join(tmp, gateRel), gate, "utf8");
-    chmodSync(join(tmp, gateRel), 0o755);
-    writeFileSync(join(tmp, hookRel), hook, "utf8");
-    chmodSync(join(tmp, hookRel), 0o755);
-    writeFileSync(join(tmp, inputsRel), inputs, "utf8");
+  // Each arm has a root of its own, so arms run at once. The root must carry the SHAPE of the repo
+  // the gate watches: the manifest that declares the pin contract and the declared path set. Without
+  // them the fixture's own existence reading would fail here, and the arms would measure the harness
+  // instead of the gate.
+  const runFixture = async (gate, hook, inputs) => {
+    const tmp = mkdtempSync(join(tmpdir(), "check-pre-commit-gate-self-"));
+    for (const d of ["hooks", "scripts"]) mkdirSync(join(tmp, d));
+    writeFileSync(join(tmp, "charly.yml"), "pins: {}\n");
+    writeFileSync(join(tmp, ".gitmodules"), '[submodule "distro-example"]\n\tpath = distro-example\n\turl = https://example.invalid/distro-example\n');
+    writeFileSync(join(tmp, gateRel), gate, { mode: 0o755 });
+    writeFileSync(join(tmp, hookRel), hook, { mode: 0o755 });
+    writeFileSync(join(tmp, inputsRel), inputs);
+    const status = await new Promise((done) =>
+      spawn(process.execPath, [fileURLToPath(import.meta.url), "--root", tmp], { stdio: "ignore" }).on("close", done));
+    rmSync(tmp, { recursive: true, force: true });
+    return status;
   };
-  const runFixture = () => spawnSync(process.execPath, [fileURLToPath(import.meta.url), "--root", tmp], { encoding: "utf8" });
 
   const mutations = [
     [
@@ -600,34 +601,27 @@ if (argv.includes("--self-test")) {
   ];
 
   let stFails = 0;
-  for (const [name, target, mutate] of mutations) {
-    install(gateSrc, hookSrc);
-    const src = target === "gate" ? gateSrc : target === "inputs" ? inputsSrc : hookSrc;
-    const mutated = mutate(src);
-    if (mutated === src) {
-      stFails += 1;
-      console.error(`  FAIL  mutation '${name}' did not apply (the source it targets moved)`);
-      continue;
+  const run = async ([name, target, mutate]) => {
+    const src = { gate: gateSrc, hook: hookSrc, inputs: inputsSrc };
+    if (target) {
+      const mutated = mutate(src[target]);
+      if (mutated === src[target]) return `mutation '${name}' did not apply (the source it targets moved)`;
+      src[target] = mutated;
     }
-    if (target === "gate") install(mutated, hookSrc);
-    else if (target === "inputs") install(gateSrc, hookSrc, mutated);
-    else install(gateSrc, mutated);
-    const r = runFixture();
-    if (r.status === 0) {
+    const status = await runFixture(src.gate, src.hook, src.inputs);
+    // Red is exit 1, a finding: a run that was killed or crashed has caught nothing.
+    if (target) return status === 1 ? "" : `mutation '${name}' did NOT go red (exit ${status})`;
+    return status === 0 ? "" : "the unmutated copy is not green";
+  };
+  const arms = [...mutations, ["the unmutated copy is GREEN"]];
+  const results = new Array(arms.length);
+  await inLanes(arms.map((arm, i) => async () => void (results[i] = await run(arm))));
+  for (const [i, [name, target]] of arms.entries()) {
+    if (results[i]) {
       stFails += 1;
-      console.error(`  FAIL  mutation '${name}' did NOT go red (the gate stayed green)`);
-    } else {
-      console.log(`  PASS  mutation '${name}' is caught (gate red)`);
-    }
+      console.error(`  FAIL  ${results[i]}`);
+    } else console.log(target ? `  PASS  mutation '${name}' is caught (gate red)` : `  PASS  ${name}`);
   }
-  install(gateSrc, hookSrc);
-  if (runFixture().status !== 0) {
-    stFails += 1;
-    console.error("  FAIL  the unmutated copy is not green");
-  } else {
-    console.log("  PASS  the unmutated copy is GREEN");
-  }
-  rmSync(tmp, { recursive: true, force: true });
   if (stFails) {
     console.error(`check-pre-commit-gate --self-test: FAIL (${stFails})`);
     process.exit(1);
