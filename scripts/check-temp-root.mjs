@@ -12,7 +12,7 @@
 //
 // Usage: node scripts/check-temp-root.mjs [--self-test]
 //   --self-test proves both assertions can go RED: a temp-root module with no exit handler,
-//   and a gate that leaks, must each be reported.
+//   and a gate that leaks, must each be reported, and a red gate with the end of its output.
 // exit 0 clean · 1 finding
 
 import { spawn } from "node:child_process";
@@ -31,26 +31,29 @@ const GATES = [
   ["python3", ".claude/hooks/gate_test.py"],
 ];
 
-/** Run `argv` with TMPDIR set to `dir`; resolve with its exit code. `term` sends SIGTERM once
- *  the child prints READY. */
+/** Run `argv` with TMPDIR set to `dir`; resolve with its exit code and its output, stdout and
+ *  stderr together. `term` sends SIGTERM once the child prints READY. */
 function run(argv, dir, { cwd = root, term = false } = {}) {
   return new Promise((done) => {
-    const child = spawn(argv[0], argv.slice(1), { cwd, env: { ...process.env, TMPDIR: dir }, stdio: ["ignore", "pipe", "ignore"] });
+    const child = spawn(argv[0], argv.slice(1), { cwd, env: { ...process.env, TMPDIR: dir }, stdio: ["ignore", "pipe", "pipe"] });
     let out = "";
     child.stdout.on("data", (d) => {
       out += d;
       if (term && out.includes("READY")) child.kill("SIGTERM");
     });
-    child.on("exit", (code, signal) => done(code ?? (signal ? 128 : -1)));
+    child.stderr.on("data", (d) => {
+      out += d;
+    });
+    child.on("close", (code, signal) => done({ code: code ?? (signal ? 128 : -1), out }));
   });
 }
 
-/** What a run of `argv` leaves in a fresh TMPDIR, and its exit code. */
+/** What a run of `argv` leaves in a fresh TMPDIR, its exit code and its output. */
 async function leaves(argv, opts) {
   const dir = mkdtempSync(join(tmpdir(), "check-temp-root-probe-"));
   try {
-    const code = await run(argv, dir, opts);
-    return { code, left: readdirSync(dir) };
+    const { code, out } = await run(argv, dir, opts);
+    return { code, out, left: readdirSync(dir) };
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -86,12 +89,13 @@ async function mechanismFindings(lib) {
   }
 }
 
-/** B. Each gate in `gates`, run from the umbrella root. */
+/** B. Each gate in `gates`, run from the umbrella root. A red gate is reported with the end of its
+ *  output, which names the case that failed. */
 async function gateFindings(gates) {
   const findings = [];
   for (const argv of gates) {
     const r = await leaves(argv);
-    if (r.code !== 0) findings.push(`${argv.join(" ")} exits ${r.code} — the gate itself is red`);
+    if (r.code !== 0) findings.push(`${argv.join(" ")} exits ${r.code} — the gate itself is red\n${r.out.trimEnd().split("\n").slice(-10).join("\n")}`);
     if (r.left.length) findings.push(`${argv.join(" ")} leaves ${r.left.join(", ")}`);
   }
   return findings;
@@ -122,6 +126,11 @@ if (process.argv.includes("--self-test")) {
     const b = await gateFindings([["node", leaky]]);
     expect(b.length === 1 && /leaves leak-/.test(b[0]), `a gate that leaks a temp is RED (${b.join("; ") || "no finding"})`);
     expect((await gateFindings([["node", clean]])).length === 0, "the same gate on useTempRoot is GREEN");
+    // A gate that fails must be reported with what it said on both streams.
+    const red = join(scratch, "red.mjs");
+    writeFileSync(red, `console.log("FAILED: a case"); console.error("a stack trace"); process.exitCode = 1;\n`);
+    const c = await gateFindings([["node", red]]);
+    expect(c.length === 1 && c[0].includes("exits 1") && c[0].includes("FAILED: a case") && c[0].includes("a stack trace"), "a gate that fails is RED, with the end of its stdout and stderr");
   } finally {
     rmSync(scratch, { recursive: true, force: true });
   }
