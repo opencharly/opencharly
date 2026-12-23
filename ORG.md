@@ -425,8 +425,8 @@ merge mints a CalVer tag at its squash commit. Upstream sync runs through
 | `plugin-port/` | [opencharly/plugin-port](https://github.com/opencharly/plugin-port) |
 | `plugin-process/` | [opencharly/plugin-process](https://github.com/opencharly/plugin-process) |
 | `plugin-resource/` | [opencharly/plugin-resource](https://github.com/opencharly/plugin-resource) |
+| `plugin-secret/` | [opencharly/plugin-secret](https://github.com/opencharly/plugin-secret) |
 | `plugin-secret-service/` | [opencharly/plugin-secret-service](https://github.com/opencharly/plugin-secret-service) |
-| `plugin-secrets/` | [opencharly/plugin-secrets](https://github.com/opencharly/plugin-secrets) |
 | `plugin-service/` | [opencharly/plugin-service](https://github.com/opencharly/plugin-service) |
 | `plugin-sidecar/` | [opencharly/plugin-sidecar](https://github.com/opencharly/plugin-sidecar) |
 | `plugin-ssh/` | [opencharly/plugin-ssh](https://github.com/opencharly/plugin-ssh) |
