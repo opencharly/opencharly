@@ -12,7 +12,7 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { hasSection, issueState, KEEPER, parseMessage, parseTrailerBlock, REQUIRED_FIELDS, trailerProblems, unansweredBlocks, type Post } from "./hop.ts";
+import { hasSection, issueState, KEEPER, parseMessage, parseTrailerBlock, REQUIRED_FIELDS, sectionText, spikeSupports, trailerProblems, unansweredBlocks, type Post } from "./hop.ts";
 
 /** Whether a PLAN gives the agent a share (HOP.md section 5 step 1). No grammar writes a share, so it
  * is read as plans write it: the slug as a whole word in the `Shares` section, which runs to the next
@@ -373,10 +373,16 @@ export function statProblems(body: string, files: DiffFile[]): string[] {
   return out;
 }
 
-/** The label a SPIKE's `**Winner:**` line leads with, or null. */
-export function spikeWinner(body: string): string | null {
-  return String(body).match(/^\*\*Winner:\*\*\s*(\S+)/m)?.[1]?.replace(/[.,;:]$/, "") ?? null;
+/** The labels (HOP.cue's #Label) that the lines opening with `**<name>:**` lead with, pasted blocks aside. */
+function labelsOf(body: string, name: string): string[] {
+  const lines = String(body).replace(/\r\n?/g, "\n").split("\n");
+  const { fenced } = fences(lines);
+  const label = new RegExp(`^\\*\\*${name}:\\*\\*[ \\t]*(\\([a-z0-9]+\\))(?=[\\s.,;:]|$)`);
+  return lines.flatMap((l, i) => (fenced[i] ? [] : (l.match(label)?.[1] ?? [])));
 }
+
+/** The label a SPIKE's `**Winner:**` line leads with, or null. */
+export const spikeWinner = (body: string): string | null => labelsOf(body, "Winner")[0] ?? null;
 
 /** The `Depends on:` lines of a PLAN, as item keys. */
 export function dependencies(planBody: string): string[] {
@@ -625,15 +631,24 @@ export function prProblems(f: PrFacts, vet: Vet): string[] {
       out.push(`L3: ${f.issue.key} is not claimed by ${t?.From ?? "the author"}, and its latest PLAN names no share for them`);
     }
     const spikes = f.issue.posts.filter((p) => p.msg?.verb === "SPIKE" && (!st.plan || p.at <= st.plan.at));
-    const label = [...spikes].reverse().map((p) => spikeWinner(p.msg!.body)).find((l) => l !== null) ?? null;
-    if (spikes.length && label === null) out.push(`C2: no SPIKE on ${f.issue.key} names its **Winner:**`);
+    const won = spikes.filter((p) => p.msg!.stance === "supports" && spikeWinner(p.msg!.body) !== null);
+    if (spikes.length && !won.length) out.push(`C2: no supporting SPIKE on ${f.issue.key} names its **Winner:** by its label`);
+    // A PLAN whose shares have a candidate each names each of them. One that names none by its label
+    // rests on the newest winning SPIKE.
+    const planned = labelsOf(st.plan?.msg!.body ?? "", "Winning candidate");
+    const winners = planned.length ? planned : won.slice(-1).map((p) => spikeWinner(p.msg!.body)!);
+    const own = won.findLast((p) => spikeWinner(p.msg!.body) === map?.winner);
+    // The Spike section of an issue's description has no form for its winner (HOP.md section 12).
+    const described = spikeSupports(sectionText(f.issue.body, "## Spike"));
+    if (winners.length && map?.winner !== undefined) {
+      if (!winners.includes(String(map.winner))) out.push(`C2: the map's winning candidate ${map.winner} is not one the ${planned.length ? "latest PLAN" : "newest SPIKE"} on ${f.issue.key} names: ${winners.join(", ")}`);
+      else if (!own && !described) out.push(`C2: no supporting SPIKE on ${f.issue.key} names ${map.winner} as its **Winner:**`);
+    }
     // The winning SPIKE pastes what it ran with the exit code, unless the change is documentation,
     // which C2 exempts.
-    const winning = [...spikes].reverse().find((p) => p.msg!.stance === "supports" && spikeWinner(p.msg!.body) !== null);
-    if (winning && !f.files.every(isDoc) && !EXIT_CODE.test(winning.msg!.body)) {
-      out.push(`C2: the winning SPIKE ${winning.id} on ${f.issue.key} pastes no exit code beside its output`);
+    if (own && !f.files.every(isDoc) && !EXIT_CODE.test(own.msg!.body)) {
+      out.push(`C2: the winning SPIKE ${own.id} on ${f.issue.key} pastes no exit code beside its output`);
     }
-    if (label !== null && map && map.winner !== undefined && map.winner !== label) out.push(`C2: the map's winning candidate ${map.winner} is not the SPIKE's winner ${label}`);
     const author = t?.From ?? "";
     for (const dep of st.plan ? dependencies(st.plan.msg!.body) : []) {
       const asked = (posts: Post[]) => posts.some((p) => p.msg?.verb === "ASK" && p.msg.from === author);

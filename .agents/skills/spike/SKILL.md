@@ -53,7 +53,7 @@ nothing has proven — a composition at its latest versions, a new mechanism, "t
     that is only prose, the reverted commit, or the test's two runs or the bed run; for a single
     obvious candidate it also says why no other candidate exists. Like every supporting `SPIKE`,
     it labels its candidate, ends with the `**Winner:**` line naming that label, and pastes each
-    run with its exit code, because the PR map's winning candidate is checked against it. Every
+    run with its exit code; `pr-check` asks both of the newest `SPIKE` the PR's candidate won. Every
     other change spikes every plausible candidate.
 
 ## The procedure
@@ -97,8 +97,11 @@ nothing has proven — a composition at its latest versions, a new mechanism, "t
    **Winner:** (<label>) — <why it wins>      ← the winner's SPIKE only
    ```
 
-   - **The winner's `SPIKE`** carries the `**Winner:**` line. The plan conformance map's
-     `**Winning candidate:**` names the same label, and `pr-check` compares the two.
+   - **The winner's `SPIKE`** carries the `**Winner:**` line. The `PLAN` and the pull request's plan
+     conformance map name the same label in a `**Winning candidate:** (<label>)` line. When the
+     shares of a `PLAN` have a candidate each, it has one such line per share, and each pull request
+     names the candidate of its own share. `pr-check` holds the pull request to the latest `PLAN`,
+     or to the newest winning `SPIKE` when that `PLAN` names no label.
    - **A candidate that works but loses** is posted `supports` without the `**Winner:**` line,
      saying why the winner beat it.
    - **A refuted candidate** is posted `refutes`: this candidate does not support the `RCA`

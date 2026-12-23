@@ -118,9 +118,89 @@ test("a winner without its label is refused", () => {
   assert.match(only(facts({ body: body({ map }) })).join("\n"), /C3: ### Plan conformance does not match/);
 });
 
-test("the map's winner must be the SPIKE's", () => {
-  const f = facts({ issue: { key: "acme/widget#1", body: "x", posts: issuePosts("Supports.\n\n**Winner:** (b)") } });
-  assert.match(only(f).join("\n"), /C2: the map's winning candidate \(a\) is not the SPIKE's winner \(b\)/);
+/** An issue with two rounds: the author's SPIKE, a newer one from another share, and the PLAN. */
+const twoRounds = (own: string, other: string, plan: string, stance: "supports" | "refutes" = "supports") => facts({
+  issue: {
+    key: "acme/widget#1", body: "x",
+    posts: [
+      post(msg("RCA", "author-x", "Cause."), 1),
+      post(msg("SPIKE", "author-x", own), 2),
+      post(buildMessage({ verb: "SPIKE", from: "helper-y", to: [], body: other, stance }), 3),
+      post(msg("PLAN", "author-x", plan), 4),
+      post(msg("CLAIM", "author-x", "Implementing."), 5),
+    ],
+  },
+});
+const A = "**Winner:** (a)\n\nIt passed (exit 0).", B = "**Winner:** (b)\n\nIt passed (exit 0).";
+const untold = (spike: string) => spike.replace(" (exit 0)", "");
+const planning = (...labels: string[]) => labels.map((l) => `**Winning candidate:** ${l} — a share`).join("\n");
+
+test("a map names the candidate of its own share when the PLAN names one for each", () => {
+  assert.deepEqual(only(twoRounds(A, B, planning("(b)", "(a)"))), []);
+});
+
+test("a map with a candidate the PLAN replaced is refused", () => {
+  assert.deepEqual(only(twoRounds(A, B, planning("(b)"))), ["C2: the map's winning candidate (a) is not one the latest PLAN on acme/widget#1 names: (b)"]);
+});
+
+test("a PLAN that names no winner by its label rests on the newest winning SPIKE", () => {
+  assert.deepEqual(only(twoRounds(B, A, "**Winning candidate:** the retry fix")), []);
+  assert.deepEqual(only(twoRounds(A, B, "The plan.")), ["C2: the map's winning candidate (a) is not one the newest SPIKE on acme/widget#1 names: (b)"]);
+});
+
+test("the exit code is asked of the newest SPIKE that names the map's winner", () => {
+  assert.deepEqual(only(twoRounds(A, untold(B), planning("(a)", "(b)"))), []);
+  for (const f of [twoRounds(untold(A), B, planning("(a)", "(b)")), twoRounds(A, untold(A), planning("(a)"))]) {
+    const own = f.issue!.posts.filter((p) => p.msg?.body.includes("**Winner:** (a)")).at(-1)!;
+    assert.deepEqual(only(f), [`C2: the winning SPIKE ${own.id} on acme/widget#1 pastes no exit code beside its output`]);
+  }
+});
+
+test("a planned winner that no supporting SPIKE names is refused", () => {
+  assert.deepEqual(only(twoRounds(B, A, planning("(a)", "(b)"), "refutes")), ["C2: no supporting SPIKE on acme/widget#1 names (a) as its **Winner:**"]);
+});
+
+test("without a planned label, a refuting or unlabelled SPIKE does not hide the winner before it", () => {
+  assert.deepEqual(only(twoRounds(A, B, "The plan.", "refutes")), []);
+  assert.deepEqual(only(twoRounds(A, "**Winner:** the retry fix (exit 0)", "The plan.")), []);
+});
+
+test("a SPIKE newer than the PLAN decides nothing", () => {
+  const f = twoRounds(A, A, "The plan.");
+  f.issue!.posts.push(post(msg("SPIKE", "helper-y", B), 6));
+  assert.deepEqual(only(f), []);
+});
+
+test("a label is read before punctuation, and a pasted line names no planned winner", () => {
+  assert.deepEqual(only(twoRounds(B, A.replace("(a)", "(a)."), "**Winning candidate:** (a), one share")), []);
+  const pasted = `${planning("(b)")}\n\n\`\`\`\n${planning("(a)")}\n\`\`\``;
+  assert.deepEqual(only(twoRounds(A, B, pasted)), ["C2: the map's winning candidate (a) is not one the latest PLAN on acme/widget#1 names: (b)"]);
+});
+
+test("a map without a winner is a finding of its form alone", () => {
+  const f = facts({ body: body({ map: MAP.replace("**Winning candidate:** (a) — one checker\n\n", "") }) });
+  assert.deepEqual(only(f).filter((p) => !p.startsWith("C3:")), []);
+  assert.equal(only(f).length, 1);
+});
+
+test("the PLAN decides for an issue whose description holds the spike", () => {
+  const described = (plan: string, ...spikes: string[]) => facts({
+    issue: {
+      key: "acme/widget#1", body: "## Root cause analysis\nCause.\n\n## Spike\nSupports the RCA: (a) works.",
+      posts: [...spikes.map((s) => post(msg("SPIKE", "author-x", s), 1)), post(msg("PLAN", "author-x", plan), 2), post(msg("CLAIM", "author-x", "Implementing."), 3)],
+    },
+  });
+  assert.deepEqual(only(described(planning("(a)"))), []);
+  assert.deepEqual(only(described("The plan.")), []);
+  assert.deepEqual(only(described(planning("(b)", "(a)"), B)), []);
+  assert.deepEqual(only(described(planning("(b)"))), ["C2: the map's winning candidate (a) is not one the latest PLAN on acme/widget#1 names: (b)"]);
+});
+
+test("a SPIKE that names no winner by its label is refused", () => {
+  for (const line of ["It passed", "**Winner:** the retry fix", "**Winner:**\n\n(a) passed", "**Winner:** (a)b", "The **Winner:** (a)", "```\n**Winner:** (a)\n```"]) {
+    const f = facts({ issue: { key: "acme/widget#1", body: "x", posts: issuePosts(`${line} (exit 0).`) } });
+    assert.match(only(f).join("\n"), /C2: no supporting SPIKE on acme\/widget#1 names its \*\*Winner:\*\* by its label/, line);
+  }
 });
 
 test("a cited D-id with no row, and a quote not in its row, are refused; a quote is read only right after its id", () => {

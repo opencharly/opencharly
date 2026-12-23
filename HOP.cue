@@ -245,8 +245,10 @@ _watchEvent: {
 
 // --- charly's description facts: the shapes `node scripts/gh/cli.ts pr-check` vets ----------
 
-// #Label names one candidate of a spike round: a SPIKE's `**Winner:**` line and a plan
-// conformance map's `**Winning candidate:**` line both lead with it, so the two compare.
+// #Label names one candidate of a spike round. A SPIKE's `**Winner:**` line leads with it, and so do
+// the `**Winning candidate:**` lines of a PLAN, one per share with its own candidate, and the one of
+// a pull request's plan conformance map. The map's label is one the latest PLAN names, or the newest
+// winning SPIKE's when that PLAN names none.
 #Label: =~"^\\([a-z0-9]+\\)$"
 
 // #Ref is an issue or pull request by its full name.
