@@ -354,15 +354,15 @@ map:
 # -----------------------------------------------------------------------------
 # pins — the ONE pin-contract pin operation: a single canonical definition, not copy-pasted.
 # `pin-check`, `ff` and `verify`
-# are thin wrappers selecting the mode -- and `pins` itself carries `MODE=currency` -- so the 6-entry map exists exactly once.
+# are thin wrappers selecting the mode -- and `pins` itself carries `MODE=currency` -- so the map exists exactly once.
 # -----------------------------------------------------------------------------
 pins:
   task:
-    description: The pin operation (mode via param) — the `distro-*` paths are its EDGE subset (the `pin_map`), MODE=ff fast-forwards the pins in SCOPE (every pin when SCOPE is empty, the local sync) onto the tip of their branches, MODE=currency asks whether every pin is at that tip, and its Message IS the answer
+    description: The pin operation (mode via param) — the `distro-*` paths are its EDGE subset (the `pin_map`), MODE=ff moves the pins in SCOPE (every pin when SCOPE is empty, the local sync), each onto the tip of its declared branch and an EDGE onto what the pinned charly records, MODE=currency asks whether every pin is there, and its Message IS the answer
     dir: .
     params:
       MODE:
-        description: status|ff|verify|currency (the git-submodules mode) — ff fast-forwards the pins in SCOPE and does not commit
+        description: status|ff|verify|currency (the git-submodules mode) — ff moves the pins in SCOPE and does not commit
         default: verify
       SCOPE:
         description: MODE=ff only — a comma-separated submodule path list to move (the adoption pass a repinning PR carries). Empty moves EVERY pin (the local sync). A name that is not declared is refused; a pin_map edge needs its pinned_from source in the same scope
@@ -372,8 +372,7 @@ pins:
         # The runner's per-attempt never-hang floor is 90s, and this verb's cost
         # scales with the ORG: MODE=currency asks every remote what they serve
         # (measured 4m00s–5m15s on 2026-10-23, umbrella trees f2c7db1 and 4f0777a)
-        # and MODE=ff fast-forwards every leaf submodule onto its branch tip and re-pins
-        # the edge ones (distro-*) to their source's twin.
+        # and MODE=ff asks the remote of every pin it moves.
         # A step the floor cuts short is KILLED mid-run, so the ceiling is declared
         # here — the mechanism's own parameter, not a sleep and not a retry.
         timeout: 30m
@@ -464,7 +463,7 @@ hooks:
 #   CHARLY_INIT_MODE=list   charly task init                  print it, change nothing
 #   CHARLY_INIT_PATHS=a,b   charly task init                  the named paths
 #
-# MODE=all is for a FULL tree, not for a wave: the fast-forward advances an unmaterialized
+# MODE=all is for a FULL tree, not for a wave: MODE=ff advances an unmaterialized
 # pin IN THE INDEX (so a wave needs no full set), and it still fails loud, by
 # design, for every path it CANNOT advance (a wave over a tree it could not fully
 # advance must never report success). The daily tree is light, and so is a wave.
@@ -547,34 +546,17 @@ worktree:
         context: [runtime]
 
 # -----------------------------------------------------------------------------
-# ff — fast-forward EVERY submodule pin this repo declares onto its branch tip.
-# The wave is an ORG-WIDE operation, not a way to move one pin: it advances EVERY
-# declared path. Phase 1 fast-forwards every leaf submodule that HAS a checkout onto
-# the tip of the branch its `.gitmodules` entry declares and stages its gitlink (a path with NO checkout is
-# advanced IN THE INDEX, because the pin IS the index entry), and phase 2
-# re-pins the `pin_map` edges — the six distro-* repos — from charly's NEW
-# gitlinks, charly rolling FIRST (the verb's phase order).
-#
-# It does not commit and does not open a PR: it moves checkouts and stages the
-# gitlinks, and the wave lands as a PR.
-#
-# A WAVE NEEDS NO FULL SET: the fast-forward advances a path with no checkout IN THE
-# INDEX (a leaf to the tip its remote serves for its `branch=`, an edge to the
-# twin the source's tree records), and a path WITH a checkout is still rolled in
-# that checkout, so the two keep agreeing. It still fails loud for every path it
-# CANNOT advance (a wave over a tree it could not fully advance must never
-# report success). A wave's order is FF → INIT → VERIFY: the ff writes the
-# pins, the init materializes the checkouts AT those pins, and the verify
-# judges them. The daily tree stays light, and so does a wave.
+# ff — the LOCAL SYNC: every pin moves, and the harness bindings follow the corpus. It stages
+# the gitlinks and commits nothing. The steps of a pin pass are in the umbrella skill; how a pin
+# moves and what is refused are in its page on pins.
 # -----------------------------------------------------------------------------
 ff:
   task:
-    description: Fast-forward EVERY submodule pin this repo declares onto the tip of its branch — the LOCAL SYNC (it advances the checkouts that exist, stages the gitlinks, refuses a move that is not a fast-forward, and does not commit). A repinning PR uses `task pins --param MODE=ff --param SCOPE=<repo>[,<repo>]` instead, and commits the index
+    description: The LOCAL SYNC — move EVERY submodule pin this repo declares onto the tip of its branch, and a `distro-*` pin onto what the pinned charly records (it advances the checkouts that exist, stages the gitlinks, refuses a checkout it cannot fast-forward, and does not commit). A repinning PR uses `task pins --param MODE=ff --param SCOPE=<repo>[,<repo>]` instead, and commits the index
     dir: .
     plan:
-      - run: fast-forward EVERY submodule pin this repo declares (charly first, then distro-* from its new gitlinks)
-        # The fast-forward advances every leaf submodule onto its branch tip and re-pins the
-        # edge ones (distro-*) to their source's twin, so the hop's own attempt
+      - run: move EVERY submodule pin this repo declares (charly first, then distro-* from its new gitlinks)
+        # The pass asks the remote of every pin, so the hop's own attempt
         # carries a declared ceiling above the runner's 90s floor — a hop the floor
         # cuts short leaves the wave HALF done and still reporting success.
         timeout: 30m
@@ -582,7 +564,7 @@ ff:
           task: pins
           param: [MODE=ff]
         context: [runtime]
-      - run: re-derive the harness skill bindings from the corpus the fast-forward just advanced (the DSH farm, .claude/settings.json's enabledPlugins, and .pi/settings.json's marketplace package pin — a pin advance that skips this leaves them a family behind)
+      - run: re-derive the harness skill bindings from the corpus the pass just advanced (the DSH farm, .claude/settings.json's enabledPlugins, and .pi/settings.json's marketplace package pin — a pin advance that skips this leaves them a family behind)
         # --require-corpus: an unmaterialized corpus must FAIL this step, not silently SKIP it.
         # The script's default is skip-visible because the GATE runs it on light/partial trees
         # where a skip is correct; here the corpus IS the input this step exists to read, so a
@@ -609,7 +591,7 @@ verify:
       # the pin contract in a single call — half 1 the derived EDGE (every `pin_map` entry
       # equals `pinned_from`'s twin) and half 2 the checkout audit over EVERY `.gitmodules`
       # path — so the verb is composed HERE once, through the `pins` task that is its ONE
-      # canonical definition (the 6-entry map exists exactly once, in `pins`).
+      # canonical definition (the map exists exactly once, in `pins`).
       #
       # WHAT THIS REPLACES, and why the old shape was a defect rather than a style choice:
       # this task used to compose the verb TWICE — the `task: pins` wrapper for the edge half,
@@ -634,6 +616,12 @@ verify:
         timeout: 15m
         task:
           task: pins-touched
+        context: [runtime]
+      # A redirect serves a renamed repository's old name, so every other step reads such a pin as
+      # current. This one asks GitHub for the names the repositories have now.
+      - check: every pinned opencharly/ name is the name of a repository
+        timeout: 5m
+        command: node scripts/check-pins.mjs --names
         context: [runtime]
       - check: the pin contract holds — every distro-* gitlink equals charly's own box/* gitlink (the EDGE), and every submodule is clean and checked out at its recorded gitlink (the CHECKOUT AUDIT), composed ONCE through `pins`
         # The composed run walks every checkout, so the hop's own attempt carries a
