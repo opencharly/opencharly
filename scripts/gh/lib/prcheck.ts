@@ -600,7 +600,9 @@ export function prProblems(f: PrFacts, vet: Vet): string[] {
 
   for (const b of unansweredBlocks(f.prPosts, t?.From ?? "")) out.push(`C1: BLOCK ${b.id} has no ANSWER from ${t?.From}`);
 
-  if (!f.issue) out.push("L3: the description names no issue it implements");
+  const named = implementedIssue(f.body);
+  if (!named) out.push("L3: the description names no issue it implements");
+  else if (!f.issue) out.push(`L3: ${named}, the issue the description names, does not exist or cannot be read`);
   else {
     const st = issueState(f.issue.body, f.issue.posts);
     if (!st.plan) out.push(`L3: ${f.issue.key} has no valid PLAN`);
