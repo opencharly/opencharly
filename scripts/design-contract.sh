@@ -2,12 +2,10 @@
 # design-contract.sh — the DESIGN.cue ↔ pinned contract control (design/checks.md A.14).
 #
 # DESIGN.cue §4 states the method table as CUE definitions (`_method`, `_role`); the contract
-# restates the method table in `spec/protocol/schema/schema.cue` `#MethodTable`, with the input
-# and output names as STRINGS, declares `_role` in `spec/schema/capability.cue` (exported as
-# `roleWords`, which the protocol schema reads), and implements the shapes in `spec/schema/*.cue`. This
-# control compares the two and checks the names against the schema package's declarations: 30 of
-# the names DESIGN.cue's method table states are undeclared by the pinned spec schema and are
-# recorded in `design/method-shape-baseline.tsv` until their tracker issues land.
+# states the same tables (`method`, `_role`) and implements the shapes in its schema package. This
+# control compares the two and checks the names against the schema package's declarations: a name of
+# DESIGN.cue's method table that the pinned spec schema does not declare is recorded in
+# `design/method-shape-baseline.tsv` until its tracker issue lands.
 #
 # DESIGN leads and the contract follows (C3), so the baseline admits what DESIGN.cue states AHEAD
 # of the pinned contract, each row naming the tracker issue that brings the contract up to it, and
@@ -58,20 +56,19 @@ if [[ ! -d "$gitdir" ]]; then
 	echo "design-contract: spec is pinned and has no repository at $gitdir — run \`git submodule update --init spec\`; the control cannot read the contract it judges" >&2
 	exit 2
 fi
-if ! git --git-dir "$gitdir" cat-file -e "$pin:protocol/schema/schema.cue" 2>/dev/null; then
+if ! git --git-dir "$gitdir" cat-file -e "$pin^{commit}" 2>/dev/null; then
 	echo "design-contract: spec is pinned at $pin and its repository does not have that commit — fetch it; the control cannot read the contract it judges" >&2
 	exit 2
 fi
 
-git --git-dir "$gitdir" show "$pin:protocol/schema/schema.cue" >"$work/protocol-schema.cue" || exit 2
-: >"$work/spec-declared.txt"
+: >"$work/contract.cue"
 while IFS= read -r f; do
 	case "$f" in
-	*.cue) git --git-dir "$gitdir" show "$pin:$f" >>"$work/spec-declared.txt" || exit 2 ;;
+	*.cue) git --git-dir "$gitdir" show "$pin:$f" >>"$work/contract.cue" || exit 2 ;;
 	esac
 done < <(git --git-dir "$gitdir" ls-tree -r --name-only "$pin" -- schema protocol/schema)
 
-args=("$root/DESIGN.cue" "$work/protocol-schema.cue" "$work/spec-declared.txt" "$root/design/method-shape-baseline.tsv")
+args=("$root/DESIGN.cue" "$work/contract.cue" "$root/design/method-shape-baseline.tsv")
 case "$mode" in
 check) python3 "$SELF/design-contract.py" check "${args[@]}" ;;
 --self-test) python3 "$SELF/design-contract.py" --self-test "${args[@]}" ;;
