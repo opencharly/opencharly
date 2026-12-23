@@ -109,6 +109,7 @@ test("a fence ends at a bare mark of its own kind, so no example hides a rule", 
   assert.equal(marks("- x\n    ```sh\n    y\n    ```  \nc"), ".xxx.");
   const shown = "## A\n```md\n```yaml\nx: 1\n```\n| D-A-1 | x |\n";
   assert.equal(tablesOf(shown, new Set()), "## A\n\n| D-A-1 | x |\n");
+  assert.deepEqual(fences("~~~\na\n```\n~~~\n```sh\nb\n\nc\n```\n```\n```".split("\n")).blocks, ["a\n```", "b\n\nc", ""], "the text of each fence");
   assert.throws(() => tablesOf("## A\n```\n| D-A-1 | x |\n```\n| D-A-2 | y |\n", new Set()), /the requirement D-A-1 stands inside a code fence/);
 });
 
@@ -188,6 +189,12 @@ test("the validator is given every C-rule but C0, and each skill's rules", () =>
     assert.ok(bullets.length >= 5, part);
     for (const b of bullets) assert.ok(text.includes(b), b);
   }
+  // Every rule of HOP: a heading set between two of them would end the section early.
+  const hop = rows.find((r) => r.file === "HOP.md")!;
+  const numbers = (t: string) => [...t.matchAll(/^(\d+)\. \*\*/gm)].map((m) => Number(m[1]));
+  const given = numbers(takeRow(hop, read(hop.path), new Set(), false));
+  assert.ok(given.length >= 10);
+  assert.deepEqual(given, numbers(read(hop.path).split(/^## 6\. /m)[1].split(/^## 7\. /m)[0]));
   for (const r of rows.filter((x) => x.path.endsWith("/SKILL.md"))) assert.deepEqual(r.take, ["Rules"], r.path);
 });
 
@@ -204,9 +211,12 @@ test("the prompt ranks each file by who may change it: the guarded ones are core
   const [, core, guidance] = ranks.split("\n- **");
   const named = (part: string) => new Set([...part.matchAll(/`([A-Za-z-]+\.md)`/g)].map((m) => m[1]));
   const guarded = (r: ContextRow) => (r.path.startsWith("<repository>/") ? guardedPath("acme/widget", r.path.slice("<repository>/".length)) : guardedPath("opencharly/opencharly", r.path));
+  assert.deepEqual([...named(core), ...named(guidance)].sort(), table().map((r) => r.file).sort(), "the prompt names the files the table gives, each once, and no other");
   for (const r of table()) {
     assert.equal(named(core).has(r.file), guarded(r), `${r.file} is named as core exactly when it is guarded`);
     assert.equal(named(guidance).has(r.file), !guarded(r), `${r.file} is named as guidance exactly when it is not guarded`);
   }
+  // The ids a finding may name, beside AGENTS.md's own, are defined where the validator can read them.
+  for (const id of ["S1", "S2", "S3", "S4", "L1", "L2", "L3"]) assert.match(read(RULES_PROMPT), new RegExp(`^- \\*\\*${id} — `, "m"));
   assert.ok(guardedPath("opencharly/opencharly", RULES_PROMPT) && guardedPath("opencharly/opencharly", RULES_TABLE));
 });

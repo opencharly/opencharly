@@ -288,6 +288,19 @@ if (argv.includes("--self-test")) {
     ["a fence ends at a mark with text", "contract", "scripts/gh/lib/markdown.ts", (s) => s.replace('m[2].trim() === "" && ', "")],
     ["a requirement inside a fence drops in silence", "contract", R, (s) => s.replace("if (id && fenced) throw", "if (false) throw")],
     ["any account's approval reads as the keeper's sign-off", "rules", P, (s) => s.replace("approvalsOf(posts, head).find((p) => keepers.includes(p.login))", "approvalsOf(posts, head).find(() => true)")],
+    ["a second title inside a skill's rules is accepted", "contract", G, (s) => s.replace("l.level === 1 || l.level === 2", "l.level === 2")],
+    ["a file drops out of the validator's table", "contract", "scripts/gh/validator/context.tsv", (s) => s.replace(/^HOP\.md\t.*\n/m, "")],
+    ["a sign-off is stated without a keeper set", "rules", CLI, (s) => s.replace("if (!keepers.length) throw", "if (false) throw")],
+    ["a sign-off is stated from an unread thread", "rules", CLI, (s) => s.replace("if (!thread) throw new Error(`${it.key} could not be read`);\n  const approval", "const approval")],
+    ["rules ignores --body-file", "rules", CLI, (s) => s.replace('const body = flags["body-file"] ? readFileSync(flags["body-file"], "utf8") : (pull.body ?? "");', 'const body = pull.body ?? "";')],
+    ["another repository's DESIGN.md reads as the design", "rules", CLI, (s) => s.replace("repo === UMBRELLA && ", "")],
+    ["another repository's change is held to the validator's table", "prCheck", CLI, (s) => s.replace("if (repo === UMBRELLA) {", "if (true) {")],
+    ["the validator's table is read at main, not at --ref", "prCheck", CLI, (s) => s.replace("return await fileAt(UMBRELLA, path, flags.ref ??", "return await fileAt(UMBRELLA, path, null ??")],
+    ["a file the table names and nobody has stops pr-check", "prCheck", CLI, (s) => s.replace("e.status === 404) return null; throw e; }\n    };\n    guidance", "false) return null; throw e; }\n    };\n    guidance")],
+    ["a guarded file moved away is not announced", "prCheck", CLI, (s) => s.replace("const guarded = pathsOf(files).some((p) =>", "const guarded = files.map((f) => f.filename).some((p) =>")],
+    ["a description's other fence ends one", "contract", P, (s) => s.replace("fences(lines).fenced.map((f) => !f)", "((o) => lines.map((l) => { const m = /^\\s*(```|~~~)/.test(l); const i = o || m; if (m) o = !o; return !i; }))(false)")],
+    ["code moved over the design is a design change", "contract", P, (s) => s.replace("!pathsOf(files).some(isCodePath)", "!files.some((f) => isCodePath(f.filename))")],
+    ["a tilde fence is no fence", "contract", "scripts/gh/lib/markdown.ts", (s) => s.replace("(`{3,}|~{3,})", "(`{3,})")],
     ["pr-check names the repository as it was typed", "prCheck", CLI, (s) => s.replace("if (opened) repo = ", "if (false) repo = ")],
     ["the rules may grow without limit", "contract", R, (s) => s.replace("RULES_BUDGET = 270 * 1024", "RULES_BUDGET = 1024")],
     ["pr-check never asks a '!' subject for its breaking-change line", "contract", P, (s) => s.replace("if (breakingSubject(f.title)) {", "if (false) {")],
@@ -1649,7 +1662,11 @@ async function prCheck() {
       [`opencharly/opencharly/scripts/gh/validator/prompt.md?ref=${"7".repeat(40)}`]: "You judge.\n",
     };
     const named = await cli(["pr-check", "--body-file", join(wt, "body.md"), "--repo", "opencharly/opencharly", "--issue", "acme/widget#9", "--worktree", wt, "--base", base, "--title", "docs(design): one row", "--ref", "7".repeat(40), "--json"]);
+    // The table at that commit names one file more, and the file is nowhere.
+    servedFiles[`opencharly/opencharly/scripts/gh/validator/context.tsv?ref=${"7".repeat(40)}`] = `${rulesTable}NONE.md\tNONE.md\twhole\t-\n`;
+    const more = await cli(["pr-check", "--body-file", join(wt, "body.md"), "--repo", "opencharly/opencharly", "--issue", "acme/widget#9", "--worktree", wt, "--base", base, "--title", "docs(design): one row", "--ref", "7".repeat(40)]);
     servedFiles = {};
+    expect(more.code === 1 && /NONE\.md is missing, and the validator is given it/.test(more.out), `pr-check --ref reads the validator's table there too, and a file that is nowhere is a finding (exit ${more.code}: ${more.out.trim()} ${more.err.trim().slice(0, 300)})`);
     expect(named.code === 0, `pr-check --ref reads DESIGN.md at the commit it names (exit ${named.code}: ${named.out.trim()} ${named.err.trim()})`);
     writeFileSync(join(wt, "body.md"), body.replace(/\| Planned change[\s\S]*?it holds \|/, "Design change — one row the design lacked."));
     const oneLine = await cli(["pr-check", "--body-file", join(wt, "body.md"), "--repo", "opencharly/opencharly", "--issue", "acme/widget#9", "--worktree", wt, "--base", base, "--title", "docs(design): one row", "--json"]);
@@ -1659,10 +1676,10 @@ async function prCheck() {
     mkdirSync(join(wt, "scripts", "gh", "validator"), { recursive: true });
     writeFileSync(join(wt, "scripts", "gh", "validator", "context.tsv"), rulesTable);
     writeFileSync(join(wt, "scripts", "gh", "validator", "prompt.md"), "You judge.\n");
-    const rulesFindings = async () => {
+    const rulesFindings = async (repo = "opencharly/opencharly") => {
       git("add", "DESIGN.md", "scripts");
-      git("commit", "-q", "-m", "rules");
-      const got = await cli(["pr-check", "--body-file", join(wt, "body.md"), "--repo", "opencharly/opencharly", "--issue", "acme/widget#9", "--worktree", wt, "--base", base, "--title", "docs(design): one row", "--json"]);
+      git("commit", "-q", "--allow-empty", "-m", "rules");
+      const got = await cli(["pr-check", "--body-file", join(wt, "body.md"), "--repo", repo, "--issue", "acme/widget#9", "--worktree", wt, "--base", base, "--title", "docs(design): one row", "--json"]);
       try { return JSON.parse(got.out).findings.filter((f) => f.id === "C1").map((f) => f.what); } catch { return [got.out + got.err]; }
     };
     let gives = await rulesFindings();
@@ -1670,6 +1687,8 @@ async function prCheck() {
     writeFileSync(join(wt, "DESIGN.md"), "no row\n");
     gives = await rulesFindings();
     expect(gives.join() === "the validator would be given its rules from this change: DESIGN.md: no table", `a change that leaves the validator without a rule is a finding (${gives.join("; ")})`);
+    gives = await rulesFindings("acme/widget");
+    expect(gives.length === 0, `another repository's files give the validator nothing (${gives.join("; ")})`);
     git("reset", "-q", "--hard", head);
     // The same table, moved: the diff names the old path only as where the file came from.
     mkdirSync(join(wt, "scripts", "gh", "validator"), { recursive: true });
@@ -1677,10 +1696,12 @@ async function prCheck() {
     git("add", "scripts");
     git("commit", "-q", "-m", "table");
     const withTable = git("rev-parse", "HEAD");
-    git("mv", "scripts/gh/validator/context.tsv", "scripts/gh/validator/rules.tsv");
+    mkdirSync(join(wt, "docs"));
+    git("mv", "scripts/gh/validator/context.tsv", "docs/rules.tsv");
     git("commit", "-q", "-m", "moved");
     const moved = await cli(["pr-check", "--body-file", join(wt, "body.md"), "--repo", "opencharly/opencharly", "--issue", "acme/widget#9", "--worktree", wt, "--base", withTable, "--title", "docs(design): one row", "--json"]);
     expect(/context\.tsv is deleted or moved/.test(moved.out), `moving the table away is a finding (exit ${moved.code}: ${moved.out.trim().slice(0, 300)})`);
+    expect(/this change is guarded/.test(moved.err), `the author is told that a guarded file moved elsewhere needs the sign-off (${moved.err.trim().slice(0, 300)})`);
     git("reset", "-q", "--hard", head);
     writeFileSync(join(wt, "body.md"), body);
     // The same change with ONE code file beside the design is refused, and the design it is judged
@@ -1721,11 +1742,11 @@ async function rules() {
     "acme/widget/AGENTS.md?ref=trunk": "the widget's rules\n",
   };
   const pull = { number: 12, body: "D-DEMO-2 governs it.", base: { repo: { full_name: "acme/widget", default_branch: "trunk" } }, head: { ref: "feat/x", sha: "b".repeat(40) } };
-  const give = async (item, files = all, repo = "acme/widget") => {
+  const give = async (item, files = all, repo = "acme/widget", ...more) => {
     rmSync(dir, { recursive: true, force: true });
     servedFiles = files;
     pullsByNumber = { 12: { ...pull, base: { repo: { ...pull.base.repo, full_name: repo } } } };
-    const r = await cli(["rules", item, "--out", dir], { env: { AI_REVIEW_MAINTAINER: "k1,k2" } });
+    const r = await cli(["rules", item, "--out", dir, ...more], { env: { AI_REVIEW_MAINTAINER: "k1,k2" } });
     let o = null;
     try { o = JSON.parse(r.out); } catch {}
     const text = (name) => { try { return readFileSync(join(dir, name), "utf8"); } catch { return null; } };
@@ -1770,7 +1791,23 @@ async function rules() {
   // copy of the first file, which is not given.
   g = await give("OpenCharly/opencharly#12", { ...all, "opencharly/opencharly/AGENTS.md?ref=trunk": "again\n" }, "opencharly/opencharly");
   expect(g.code === 0 && names(g) === "AGENTS.md,DESIGN.md" && g.text("DESIGN.md") === DESIGN, `a design change is given the whole design, and the umbrella's rules once (exit ${g.code}: ${g.said})`);
-  const again = await cli(["rules", "acme/widget#12", "--out", dir]);
+  g = await give("acme/widget#12", { ...all, "acme/widget/DESIGN.md?ref=trunk": "x\n" });
+  expect(g.code === 0 && !/why a/.test(g.text("DESIGN.md")), `another repository's DESIGN.md is no design change (exit ${g.code}: ${g.said})`);
+  writeFileSync(`${dir}.md`, "D-DEMO-1 governs it.");
+  g = await give("acme/widget#12", all, "acme/widget", "--body-file", `${dir}.md`);
+  rmSync(`${dir}.md`);
+  expect(/why a/.test(g.text("DESIGN.md") ?? "") && !/why b/.test(g.text("DESIGN.md") ?? ""), `--body-file is the description the citations are read from (exit ${g.code}: ${g.said})`);
+  thread = null;
+  g = await give("acme/widget#12");
+  expect(g.code === 5 && /acme\/widget#12 could not be read/.test(g.said), `a thread that cannot be read gives no statement about the sign-off (exit ${g.code}: ${g.said})`);
+  thread = node("PullRequest", 12);
+  rmSync(dir, { recursive: true, force: true });
+  for (const env of [undefined, { AI_REVIEW_MAINTAINER: "" }]) {
+    const none = await cli(["rules", "acme/widget#12", "--out", dir], { env });
+    expect(none.code === 5 && /AI_REVIEW_MAINTAINER lists no account/.test(none.err), `rules without a keeper set fails: it could not tell a signed head (exit ${none.code}: ${none.err.trim().slice(0, 200)})`);
+  }
+  await give("acme/widget#12");
+  const again = await cli(["rules", "acme/widget#12", "--out", dir], { env: { AI_REVIEW_MAINTAINER: "k1" } });
   expect(again.code === 5 && /is not empty/.test(again.err), `rules refuses a directory that holds files (exit ${again.code}: ${again.err.trim().slice(0, 200)})`);
   const bare = await cli(["rules", "acme/widget#12"]);
   expect(bare.code === 5 && /--out <dir>/.test(bare.err), `rules without --out is a usage error (exit ${bare.code}: ${bare.err.trim().slice(0, 200)})`);

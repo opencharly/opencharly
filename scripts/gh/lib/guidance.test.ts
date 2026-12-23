@@ -12,6 +12,10 @@ test("a skill has the standard's five sections in order, where the standard is a
   assert.match((await judge(SKILL, renamed, true))[0], /its sections are When to load, Rules that never bend/);
   assert.equal((await judge(SKILL, page([...SKILL_SECTIONS, "More"]), true)).length, 1);
   assert.equal((await judge(SKILL, page([...SKILL_SECTIONS].reverse()), true)).length, 1);
+  const titled = `# a — a skill\n${page(SKILL_SECTIONS)}`;
+  assert.deepEqual(await judge(SKILL, titled, true), []);
+  // A second title inside the rules would end them there.
+  assert.match((await judge(SKILL, titled.replace("## Rules\ntext\n", "## Rules\ntext\n# More rules\ntext\n"), true))[0], /Rules, # More rules, The procedure/);
   assert.deepEqual(await judge(SKILL, renamed, false), []);
 });
 

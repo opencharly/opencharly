@@ -79,7 +79,7 @@
  *           read from this repository at REV (`main` by default; the gate names a commit of it), never
  *           from the working tree or the pull request; the target repository's AGENTS.md, when it has
  *           one, comes from its default branch. The prompt ends with the head and whether the keeper
- *           signed it off, by an account AI_REVIEW_MAINTAINER lists. Prints the commit, and each file
+ *           signed it off, by an account AI_REVIEW_MAINTAINER lists; it must list one. Prints the commit, and each file
  *           with its bytes and digest, as JSON. Fails on a missing or empty file or heading.
  * worklist  a work order: the open issues carrying ALL the labels, each on its HOP path —
  *           NEEDS-RCA, NEEDS-SPIKE, NEEDS-PLAN, READY, RESERVED, CLAIMED, QUIET-OWNER, DONE-MISSING.
@@ -1121,6 +1121,9 @@ async function cmdRules(argv: string[], out: (s: string) => void): Promise<numbe
   onlyFlags(flags, COMMAND_FLAGS["rules"]);
   if (pos.length !== 1 || !flags.out) throw new UsageError("rules: name one pull request and --out <dir>");
   const it = items(pos)[0];
+  // With no account to look for, "not signed off" would be a guess stated as a fact.
+  const keepers = keeperSet(process.env.AI_REVIEW_MAINTAINER ?? "");
+  if (!keepers.length) throw new UsageError("rules: AI_REVIEW_MAINTAINER lists no account, so whether the keeper signed the head off cannot be read");
   if (existsSync(flags.out) && readdirSync(flags.out).length) throw new UsageError(`rules: ${flags.out} is not empty, and a file left there reads as a rule`);
   const pull = await ghJson<{ body: string | null; base: { repo: { full_name: string; default_branch: string } }; head: { sha: string } }>(`/repos/${it.owner}/${it.repo}/pulls/${it.num}`);
   const repo = pull.base.repo.full_name; // as GitHub spells it, whatever the caller typed
@@ -1138,7 +1141,7 @@ async function cmdRules(argv: string[], out: (s: string) => void): Promise<numbe
   if (prompt.trim() === "") throw new Error(`${RULES_PROMPT} is empty`);
   const thread = await readThread(it);
   if (!thread) throw new Error(`${it.key} could not be read`);
-  const approval = keeperApproval(postsOf(thread), pull.head.sha, keeperSet(process.env.AI_REVIEW_MAINTAINER ?? ""));
+  const approval = keeperApproval(postsOf(thread), pull.head.sha, keepers);
   const parts: Array<[string, string]> = [];
   for (const row of contextRows(await at(RULES_TABLE))) {
     const own = row.path.startsWith("<repository>/") ? row.path.slice("<repository>/".length) : null;

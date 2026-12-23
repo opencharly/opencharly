@@ -41,12 +41,18 @@ export function budgetProblems(rel: string, text: string): string[] {
 /** The sections of a SKILL.md, in order (the guidance skill's standard). The validator is given the second. */
 export const SKILL_SECTIONS = ["When to load", "Rules", "The procedure", "When it goes wrong", "References"];
 
-/** A SKILL.md has exactly the five sections, in order; a `## ` line inside a fence is an example. */
+/**
+ * After its title a SKILL.md has the five sections, in order, and no other heading of level 1 or 2: one
+ * more of either would end the section before it, and hide the rest of the rules from the validator. A
+ * `## ` line inside a fence is an example.
+ */
 export function sectionProblems(rel: string, text: string): string[] {
   if (!/^\.agents\/skills\/[^/]+\/SKILL\.md$/.test(rel)) return [];
   let found: string[];
   try {
-    found = [...leveled(text)].filter((l) => l.level === 2).map((l) => l.title.trim());
+    const heads = [...leveled(text)].filter((l) => l.level === 1 || l.level === 2);
+    if (heads[0]?.level === 1) heads.shift();
+    found = heads.map((l) => (l.level === 1 ? `# ${l.title.trim()}` : l.title.trim()));
   } catch (e) {
     return [`${rel}: ${(e as Error).message}`];
   }

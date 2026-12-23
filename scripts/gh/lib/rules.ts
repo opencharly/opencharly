@@ -130,8 +130,8 @@ export function takeRow(row: ContextRow, text: string, cited: ReadonlySet<string
  * the change.
  *
  * It judges what the change merges into: a file the change touches is read at its head, and every other
- * one, the table too, on `main`, so an older branch is held to the table of today. `changed` holds both
- * paths of a file the change moves. A reader gives null for a file that is not there.
+ * one on `main`. So an older branch is held to the table of today, and a change to the table to its own.
+ * `changed` holds both paths of a file the change moves. A reader gives null for a file that is not there.
  */
 export async function rulesProblems(changed: string[], head: (path: string) => Promise<string | null>, main: (path: string) => Promise<string | null>): Promise<string[]> {
   const read = (path: string) => (changed.includes(path) ? head(path) : main(path));

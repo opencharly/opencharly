@@ -227,6 +227,11 @@ test("'documentation reviewed' is refused on a diff with a non-documentation fil
   assert.deepEqual(only(facts({ body: body({ trailers }), files: [{ filename: "README.md", additions: 1, deletions: 0 }] })), []);
 });
 
+test("a mark of the other kind inside a fence ends no fence, so the sections after it are read", () => {
+  const shown = body().replace("## Changes", "~~~\n```\n~~~\n\n## Changes");
+  assert.deepEqual(only(facts({ body: shown })), only(facts({ body: body() })));
+});
+
 test("a pasted diff --stat must match the diff (sdk#788); paths match exactly unless git abbreviated them", () => {
   const files = [
     { filename: "deploykit/need_envelope_fill_test.go", additions: 48, deletions: 0 },
@@ -239,6 +244,7 @@ test("a pasted diff --stat must match the diff (sdk#788); paths match exactly un
   // The root charly.yml is another file than candy/docs-sources/charly.yml.
   assert.deepEqual(statProblems(pasted(" charly.yml                    | 124 +++---\n candy/docs-sources/charly.yml |   8 +--"), files), []);
   assert.equal(statProblems(pasted(" .../need_envelope_fill_test.go | 50 +++++"), files).length, 1);
+  assert.equal(statProblems(pasted(" .../need_envelope_fill_test.go | 50 +++++").replaceAll("```", "~~~"), files).length, 1, "either kind of fence");
 });
 
 test("a pasted --numstat row and a --shortstat total must match the diff, as --stat does", () => {
@@ -436,6 +442,7 @@ test("a design change is design text with its examples and censuses, and nothing
   assert.equal(is("GRIEVANCES.md"), false);
   assert.equal(is("design/schema-baseline.tsv"), false);
   assert.equal(is(), false);
+  assert.equal(isDesignChange([{ filename: "DESIGN.md", from: "scripts/x.ts", additions: 0, deletions: 0 }]), false, "code moved over the design is code");
 });
 
 test("the example pages are the documents design-examples.sh reads beside DESIGN.md", () => {

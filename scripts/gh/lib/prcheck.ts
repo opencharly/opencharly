@@ -332,7 +332,6 @@ export async function remoteProducerDocs(reader: ProducerReader, repo: string, r
 }
 
 
-/** Source code, by its extension, and a workflow file, whose steps are code: what the D-CODE rows govern. */
 /**
  * A pasted diff statistic carries the diff's own counts, in each form git prints: a `--stat` row
  * (`path | N +-`), a `--numstat` row (`adds<TAB>dels<TAB>path`), and a `--shortstat` total
@@ -341,18 +340,18 @@ export async function remoteProducerDocs(reader: ProducerReader, repo: string, r
  */
 export function statProblems(body: string, files: DiffFile[]): string[] {
   const out: string[] = [];
-  for (const block of String(body).matchAll(/```[^\n]*\n([\s\S]*?)```/g)) {
-    if (/--numstat\b/.test(block[1])) {
-      for (const m of block[1].matchAll(/^\s*(\d+)\t(\d+)\t(\S.*?)\s*$/gm)) {
+  for (const block of fences(String(body).split(/\r?\n/)).blocks) {
+    if (/--numstat\b/.test(block)) {
+      for (const m of block.matchAll(/^\s*(\d+)\t(\d+)\t(\S.*?)\s*$/gm)) {
         const f = files.find((x) => x.filename === m[3]);
         if (f && (f.additions !== Number(m[1]) || f.deletions !== Number(m[2]))) {
           out.push(`C8: the pasted numstat gives ${f.filename} +${m[1]} -${m[2]}; the diff has +${f.additions} -${f.deletions}`);
         }
       }
     }
-    const short = block[1].match(/^\$?[^\n]*--shortstat\b[^\n]*$/m);
+    const short = block.match(/^\$?[^\n]*--shortstat\b[^\n]*$/m);
     if (short && !/\s--\s/.test(short[0])) {
-      const t = block[1].match(/^\s*(\d+) files? changed(?:, (\d+) insertions?\(\+\))?(?:, (\d+) deletions?\(-\))?\s*$/m);
+      const t = block.match(/^\s*(\d+) files? changed(?:, (\d+) insertions?\(\+\))?(?:, (\d+) deletions?\(-\))?\s*$/m);
       if (t) {
         const [n, a, d] = [Number(t[1]), Number(t[2] ?? 0), Number(t[3] ?? 0)];
         const fa = files.reduce((x, f) => x + f.additions, 0), fd = files.reduce((x, f) => x + f.deletions, 0);
@@ -362,8 +361,8 @@ export function statProblems(body: string, files: DiffFile[]): string[] {
         }
       }
     }
-    if (!/\bdiff --stat\b|\bshow --stat\b/.test(block[1])) continue;
-    for (const m of block[1].matchAll(/^\s*(\S+)\s+\|\s+(\d+)\s+[+-]*\s*$/gm)) {
+    if (!/\bdiff --stat\b|\bshow --stat\b/.test(block)) continue;
+    for (const m of block.matchAll(/^\s*(\S+)\s+\|\s+(\d+)\s+[+-]*\s*$/gm)) {
       // git abbreviates a long path as `.../tail`; any other path is matched exactly.
       const abbrev = m[1].startsWith(".../");
       const p = m[1].replace(/^\.\.\.\//, "");
