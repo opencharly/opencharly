@@ -133,11 +133,11 @@ a defect in its `triggers:`.
 | Go source work (adding/modifying `charly` commands) | `/charly-internals:go` |
 | Go code quality / `golangci-lint` / `dupl` / duplication or dead-code check | `/charly-internals:go-quality`, `/charly-internals:engineering-rules` |
 | Hard cutover / rename sweeps | `/charly-internals:cutover-policy` |
-| `charly check *` / a check bed / `disposable: true` beds / ADE (a candy's `description:` and its checks) / the C11 gate by change class | `/charly-check:check` |
+| `charly check *` / a check bed / `disposable: true` beds / ADE (a candy's `description:` and its checks) | `/charly-check:check` |
 | Running a check bed — launching it, owning a long run, several beds at once, a failure only under load | `/charly-internals:bed-runs` |
 | `disposable: true` / preemptible / `requires_exclusive:` / autonomous destroy+rebuild | `/charly-internals:disposable`, `/charly-core:deploy` |
 | Making, pasting or citing a claim: a count, an absence, a gate output, a commit id, a comparison | `/charly-internals:evidence` |
-| Git/`gh` workflow — a `feat/` branch, a commit and its trailers, the PR body, a push, the validator's `PASS` or `BLOCK`, a `BEHIND` branch, landing, CalVer, close-out | `/charly-internals:git-workflow`, `/charly-internals:coordination` |
+| Git/`gh` workflow — a `feat/` branch, a commit and its trailers, the PR body, the C11 gate by change class, a push, the validator's `PASS` or `BLOCK`, a `BEHIND` branch, landing, CalVer, close-out | `/charly-internals:git-workflow`, `/charly-internals:coordination` |
 | The umbrella checkout — pins and gitlinks, `charly task ff` / `init` / `verify` / `prune`, the working set, a session worktree, cross-repo landing order | `/charly-internals:umbrella`, `/charly-internals:git-workflow` |
 | Sub-agents / workflows / agent teams / a fresh validator session / briefing or stopping a worker | `/charly-internals:delegation` |
 | Which mechanism a harness uses for a role / harness configuration / hooks | `/charly-internals:harness` |
@@ -230,10 +230,11 @@ rerun the gate, or ask the keeper when the list above allows it.
 - **C10 — Binary equals source.** Every run that proves a change uses the worktree's own
   CalVer-stamped build, never a shared install.
 - **C11 — Fresh proof on a disposable target.** **When:** before every push. **Do:** run the gate
-  `/charly-check:check` selects for the change class, on the committed tree you will push, over
+  `/charly-internals:git-workflow` selects for the change class, on the committed tree you will push, over
   everything the repository's own CI runs (every module, not only the one you edited). A runtime
   change also needs a fresh rebuild and a live `charly check run` on each affected `disposable:
-  true` target. **Done when:** the gate passed with zero warnings. *Detail:* `/charly-check:check`.
+  true` target. **Done when:** the gate passed with zero warnings.
+  *Detail:* `/charly-internals:git-workflow` (the gate matrix).
 - **C12 — Preserve user work and git safety.** **When:** before any git action. **Do:** run
   `git status` first, and never overwrite another session's work. No destructive reset or
   checkout, no force-push, no history rewrite, no hook bypass (`--no-verify`, `core.hooksPath`),
@@ -252,7 +253,7 @@ rerun the gate, or ask the keeper when the list above allows it.
   - the umbrella's `hooks/`, `.claude/hooks/` and `scripts/gh/`;
   - in `opencharly/.github`, the label taxonomy and the review workflows (`pr-validator.yml`,
     `org-wide-pr-validator-required.yml`);
-  - every file of `action-review`, `plugin-review` and `plugin-hop`;
+  - every file of `plugin-review` and `plugin-hop`;
   - any other security machinery: a gate, a hook, a ruleset, or the harness configuration that wires
     them.
 
@@ -341,12 +342,24 @@ pushed commit is the tier it earned. The five tiers and the proof each owes:
 
 A fresh `pr-validator` enforces this rulebook and never adds to it. It runs only after every
 deterministic check of the change has passed; `pr-check`, which the push hooks also run, is one of
-them. It checks S1–S4 (the security screen), C0–C12, and
-L1–L3 (the PR's form, the gate for its change class, and HOP); the full criteria are in
-`action-review/rulebook/rulebook.md`. A `BLOCK` that cites an obligation this file does not state
-is a defect in the rulebook. The ids and the validator's rulebook change together
-(`/charly-internals:repo-setup`: `references/coverage.md` holds the validator's table and the
-coverage table).
+them. It judges by the texts you work by, read at one commit of `main` that its verdict names, never
+from the pull request. `node scripts/gh/cli.ts rules <pr> --out <dir>` writes out what it is given.
+A finding opens with one of these ids, and its full wording stands where the last column says.
+
+| Id | What it holds | Where it is stated |
+|---|---|---|
+| S1–S4 | the security screen | `scripts/gh/validator/prompt.md`, the validator's instructions |
+| C0–C12 | the ground-truth rules, each mandate under the ids it names | this file, DESIGN, and the rules of the skill each names |
+| L1 | the pull request's description | `/charly-internals:git-workflow`, `references/pr-body.md` |
+| L2 | the gate for the change class | `/charly-internals:git-workflow`, `references/gate-matrix.md` |
+| L3 | the `Confidence:` tier, and HOP | `references/pr-body.md` there; [`HOP.md`](HOP.md) |
+
+The files that change only with the keeper's sign-off are strict: a break always blocks. A skill is
+guidance that should be followed: a departure needs a reason in the description, and a core rule always
+takes precedence over it.
+
+A `BLOCK` that cites an obligation none of these texts states is a defect in the validator's
+instructions. What else holds each rule: `/charly-internals:repo-setup`, `references/coverage.md`.
 
 ## Mandates
 

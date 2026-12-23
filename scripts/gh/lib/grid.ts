@@ -71,7 +71,7 @@ export interface GridSummary {
 /** The class sets of ORG.md's class table, which the mandate makes mechanical. */
 export const CORE_REPOS = new Set(["charly", "charly-lib", "docs", "marketplace", "sdk", "spec"]);
 export const PRODUCT_REPOS = new Set([
-  "Qwen3-TTS", "action-review", "charly-streamer", "clawsweeper", "crabbox", "crabhelm",
+  "Qwen3-TTS", "charly-streamer", "clawsweeper", "crabbox", "crabhelm",
   ".github", "gst-wayland-display", "openclaw", "openclaw-enterprise",
   "openclaw-plugin", "pixelflux",
 ]);

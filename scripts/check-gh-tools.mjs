@@ -317,6 +317,8 @@ if (argv.includes("--self-test")) {
     ["any account's approval reads as the keeper's sign-off", "rules", P, (s) => s.replace("findLast((p) => keepers?.includes(p.login) ?? true)", "findLast(() => true)")],
     ["a second title inside a skill's rules is accepted", "contract", G, (s) => s.replace("l.level === 1 || l.level === 2", "l.level === 2")],
     ["a file drops out of the validator's table", "contract", "scripts/gh/validator/context.tsv", (s) => s.replace(/^HOP\.md\t.*\n/m, "")],
+    ["rules drops a second pull request in silence", "rules", CLI, (s) => s.replace("if (pos.length !== 1 || !flags.out) throw", "if (!flags.out) throw")],
+    ["rules accepts a flag it does not know", "rules", CLI, (s) => s.replace('onlyFlags(flags, COMMAND_FLAGS["rules"]);', "")],
     ["a sign-off is stated without a keeper set", "rules", CLI, (s) => s.replace("if (!keepers.length) throw", "if (false) throw")],
     ["a sign-off is stated from an unread thread", "rules", CLI, (s) => s.replace("if (!thread) throw new Error(`${it.key} could not be read`);\n  const approval", "const approval")],
     ["rules ignores --body-file", "rules", CLI, (s) => s.replace('const body = flags["body-file"] ? readFileSync(flags["body-file"], "utf8") : (pull.body ?? "");', 'const body = pull.body ?? "";')],
@@ -1942,6 +1944,11 @@ async function rules() {
   expect(again.code === 5 && /is not empty/.test(again.err), `rules refuses a directory that holds files (exit ${again.code}: ${again.err.trim().slice(0, 200)})`);
   const bare = await cli(["rules", "acme/widget#12"]);
   expect(bare.code === 5 && /--out <dir>/.test(bare.err), `rules without --out is a usage error (exit ${bare.code}: ${bare.err.trim().slice(0, 200)})`);
+  rmSync(dir, { recursive: true, force: true });
+  for (const [more, said] of [[["acme/widget#13"], /name one pull request/], [["--bogus", "x"], /unknown flag --bogus/]]) {
+    const r = await cli(["rules", "acme/widget#12", ...more, "--out", dir], { env: { AI_REVIEW_MAINTAINER: "k1" } });
+    expect(r.code === 5 && said.test(r.err) && !existsSync(dir), `rules refuses ${more.join(" ")} (exit ${r.code}: ${r.err.trim().slice(0, 200)})`);
+  }
   rmSync(dir, { recursive: true, force: true });
   servedFiles = {};
   pullsByNumber = {};

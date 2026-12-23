@@ -1113,10 +1113,6 @@
 	path = charly-lib
 	url = https://github.com/opencharly/charly-lib.git
 	branch = main
-[submodule "action-review"]
-	path = action-review
-	url = https://github.com/opencharly/action-review.git
-	branch = main
 [submodule "layer-openclaw"]
 	path = layer-openclaw
 	url = https://github.com/opencharly/layer-openclaw.git

@@ -52,7 +52,7 @@ A change is done when it is proven, not when it compiles.
 - **Find the cause first.** A fix aims at the cause, never at a symptom (C1), and every
   candidate fix is tried before one is chosen (C2).
 - **Run the gate for the change class** on exactly the commit you will push (C11): the
-  `/charly-check:check` skill names it. For a runtime change that is a live
+  `/charly-internals:git-workflow` skill names it. For a runtime change that is a live
   `charly check run <bed>` on a check bed.
 - **Break things only where that is allowed.** A target marked `disposable: true` may be
   destroyed and rebuilt; any other target belongs to its keeper, who decides what may be done

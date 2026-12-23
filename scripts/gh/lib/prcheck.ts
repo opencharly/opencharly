@@ -469,10 +469,10 @@ export function mixedDesignProblems(files: DiffFile[]): string[] {
  * The surfaces a change lands on only with the keeper's sign-off on its head (AGENTS.md, the one list):
  * any Markdown or CUE file in a repository's root (`guardedFiles` holds the one exception), the design text, the umbrella's hooks and HOP
  * tooling, the label taxonomy and the review workflows of opencharly/.github, and every file of the
- * validator's own repositories.
+ * review engine's and HOP's plugins.
  */
 export function guardedPath(repo: string, path: string): boolean {
-  if (repo === "opencharly/action-review" || repo === "opencharly/plugin-review" || repo === "opencharly/plugin-hop") return true;
+  if (repo === "opencharly/plugin-review" || repo === "opencharly/plugin-hop") return true;
   if (/^[^/]+\.(md|cue)$/.test(path)) return true;
   if (repo === "opencharly/opencharly" && (isDesignPath(path) || /^(hooks|\.claude\/hooks|scripts\/gh)\//.test(path))) return true;
   if (repo === "opencharly/.github" && /^(labels\/taxonomy\.json|\.github\/workflows\/(pr-validator|org-wide-pr-validator-required)\.yml)$/.test(path)) return true;

@@ -11,7 +11,7 @@ whether a claim of "it works" is supported by evidence. A claim without evidence
 
 Read these by path before your first tool call:
 
-- `marketplace/check/skills/check/SKILL.md` — which gate a change class owes.
+- `.agents/skills/git-workflow/references/gate-matrix.md` — which gate a change class owes.
 - `marketplace/internals/skills/evidence/SKILL.md` — what counts as evidence.
 - `marketplace/internals/skills/git-workflow/references/pr-body.md` — the tiers and what each owes.
 

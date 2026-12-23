@@ -39,7 +39,8 @@ validate`. The corpus proof, a step of the `config` job, runs `charly marketplac
 fails when a generated file, a skill page or `DISPATCHER.md`, differs from the commit. It calls no
 script of the marketplace, whose tree holds the generator (`tools/marketplace-cli/`) and the refs
 list, and without a `charly.yml` it fails. Any other check runs where its subject exists. Every
-repository also runs the description contract and its declared golangci-lint.
+repository also runs the description contract and its declared golangci-lint, by the base branch's
+configuration and by the pull request's own where that differs.
 
 ## The landing chain
 
@@ -81,24 +82,22 @@ own live proof.
 
 ## Changing what the validator enforces
 
-The validator's rulebook is `opencharly/action-review`'s `rulebook/rulebook.md`: the gate checks
-that repository out at `vars.REVIEW_CONFIG_REF` (empty means `main`) and its `Load the org
-rulebook` step exports the file as the engine's `AI_REVIEW_PROMPT`, so a merge there is in force
-on the next review. The umbrella pins it. A change lands in this order:
+The validator judges by the umbrella's `AGENTS.md`, `DESIGN.md`, `HOP.md` and the rules of its
+skills, at the commit of `main` its verdict names on the line `Rules:`, and by the target
+repository's own `AGENTS.md` from its default branch. A rule changes in the pull request that edits
+its text, and is in force on the first review after the merge; no pin has to move. The merge queue
+compares the texts too: a `PASS` given before one of them changed is refused there, and the author
+re-runs the whole run. A rule that blocks too much is taken back by a pull request that reverts it.
 
-1. The `action-review` PR, with a keeper sign-off (security machinery), merges and is tagged; the
-   next review runs with it.
-2. The umbrella's next pin PR (the pin pass of
-   `/charly-internals:umbrella`, with `SCOPE=action-review`) moves the `action-review` pin onto it.
+- **What the model is given:** `scripts/gh/validator/context.tsv` names each file, the headings taken
+  from it and what is left out.
+- **How it judges:** `scripts/gh/validator/prompt.md`, its system prompt, which also states S1–S4.
+- **See it:** `node scripts/gh/cli.ts rules <pr> --out <dir>` writes both, as the gate does.
 
-The keeper serves another revision without a merge by setting `REVIEW_CONFIG_REF` to that branch
-or tag. Which rulebook a review used is read from its run: the load step prints
-`rulebook=runner-config/rulebook/rulebook.md bytes=<n> ref=<commit>`.
-
-`references/coverage.md` names every check id of that rulebook and every rule section of the
-umbrella `AGENTS.md`. A change that adds, renames or removes a check id or a rule section changes
-both tables in the umbrella PR of the same cutover; a reader of the three files checks that they
-name the same ids.
+A heading the table names is part of the gate: a rule set that cannot be read stops every review of
+the org, the repair's own included. So `pr-check` refuses a change that renames or empties one, or
+that takes the set over its budget, until the table follows in the same pull request. Were one on
+`main` all the same, the keeper names an earlier commit of `main` for the repair (below).
 
 ## When the gate cannot judge its own repair
 
@@ -108,13 +107,11 @@ The required check is never repaired by weakening it. Three invariants decide th
    resolves the pinned release, fetches its digest-verified binary and its
    `charly-plugins-linux-amd64.tar.gz` into the job's own directory, puts that binary first
    on `PATH`, exports `CHARLY_PLUGIN_DIR`, and refuses a bundle without `plugin-review` as
-   INFRA (`incomplete-bundle`). A charly installed on the runner is never run, whatever its
-   version: it is a host build, whose freshness guard refuses a checkout newer than itself
-   and whose plugin set is not the release's. The gate never builds a plugin on a runner, so
-   no runner's Go toolchain or module egress is an input to a verdict.
+   INFRA (`incomplete-bundle`). A charly installed on the runner is never run, and the gate builds
+   no plugin on a runner: neither its Go toolchain nor its module egress is an input to a verdict.
 2. **An infrastructure cause is INFRA, not a verdict.** `engine-build` (the welded plugin
-   could not be built), `config-load` (the gate's own config could not load) and the asset
-   classes set `inconclusive_infra=true` and are excluded from
+   could not be built), `context-not-loaded` and `context-missing` (the engine did not load the
+   rules it was given) and the asset classes set `inconclusive_infra=true` and are excluded from
    `AI_REVIEW_AUTO_CLOSE_AFTER`; `engine_defective` still wins.
 3. **The repair is a keeper act under the narrowest bootstrap.** The required caller reads
    `pr-validator.yml@main`, so a PR repairing it cannot be judged by its own text. Use a
@@ -132,19 +129,22 @@ The required check is never repaired by weakening it. Three invariants decide th
    as the repair merges. Never move the org pin, never add a human bypass, never patch the
    fleet's on-PATH charly, and never merge past a red required check with `--admin`.
 
+   When the step `Give the engine the rules` is what fails, the rules on the umbrella's `main` are the
+   broken input, and another engine does not help. The same commands then set and delete `RULES_COMMIT`
+   on `opencharly/opencharly`, where that repair lands. Its value is the full id of the last commit of
+   `main` that gave a verdict, from the line `Rules:` of one; the gate refuses a commit not on `main`.
+
 The repair PR carries a control that runs in an ordinary workflow (`workflow-checks`), so it is
 proven even though the required gate cannot judge it: `scripts/ensure-charly_test.sh` runs the
 shipped `Ensure charly` text against fixtures (the release's binary and bundle are fetched, an
-installed charly never runs), and `scripts/config-load-class_test.sh` covers the INFRA classes
+installed charly never runs), and `scripts/inconclusive-class_test.sh` covers the INFRA classes
 with a mutation control. The keeper signs the exact head before the run expected to produce a
-verdict (T4); its log carries the proof: the bundle fetch, `CHARLY_PLUGIN_DIR`, and a verdict.
+verdict; its log carries the proof: the bundle fetch, `CHARLY_PLUGIN_DIR`, and a verdict.
 
 **Done when:** a fresh review on a repository that inherits the org default logs
 `engine_source=latest` and the bundle fetch, and produces a `PASS` or a `BLOCK` with no host
 build; the control fails when the bundle is not supplied and passes on the merged tree; the
-blocked pull requests were re-run; the override is gone; and ONE RCA issue for the event names
-the missed control (a schema cutover's consumer census includes every config the org RUNS, not
-only those the compose loads).
+blocked pull requests were re-run; the override is gone; and ONE RCA issue names the missed control.
 
 ## Action versioning: a policy, not a reflex
 
