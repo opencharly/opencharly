@@ -129,7 +129,7 @@ export default {
           properties: {
             verb: { type: "string", description: `one of: ${VERBS.join(", ")}` },
             item: { type: "string", description: "owner/repo#num, or a full URL" },
-            argument: { type: "string", description: "the verb line's argument: supports or refutes (SPIKE), takeover <YYYY-MM-DDTHH:MMZ | earliest> (ASK)" },
+            argument: { type: "string", description: "the verb line's argument: supports or refutes (SPIKE), approves or refuses (ANSWER, deciding on a head), takeover <YYYY-MM-DDTHH:MMZ | earliest> (ASK)" },
             body: { type: "string", description: "the message body, in Markdown" },
             to: { type: "array", items: { type: "string" }, description: "the addressees' slugs, one To: line each" },
             head: { type: "string", description: "the pull request head the message is about (required for PASS and BLOCK)" },

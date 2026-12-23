@@ -108,9 +108,9 @@ doubt, or the work needs a feature the code lacks or DESIGN lacks.
        call is contested): `DESIGN.cue`, then examples (those of
        `GRIEVANCES.md` that show the shape too) and negatives, then prose. A new entry path also gets a
        row in `design/dulling-admission.tsv`. Follow the [amendment checks](references/amendment-checks.md#keep-the-amendment-narrow).
-    4. Ask the keeper for the approval of the exact commit (`/charly-internals:coordination`) before the
-       pull request opens. The body cites the link of that comment and pastes the design-check output on the
-       final tree. Work that does not depend on it continues. Once it lands: step 8.
+    4. Ask the keeper for the approval of the exact commit, when and where
+       `/charly-internals:coordination`, the keeper's approval, says. The body cites its link and pastes the
+       design-check output on the final tree. Work that does not depend on it continues. Once it lands: step 8.
 
 **Which text decides**
 

@@ -277,9 +277,10 @@ and `/charly-internals:coordination` is how charly speaks it on GitHub). Charly'
   its own reviewed entry in this list.
 - **A `BLOCK` finding** opens `N. **<id> — <what>**`, with the id of the rule it enforces.
 - **`pr-validator`** is the validator's slug; its verdicts count only when the gate's account
-  posts them. **`keeper`** is the keeper's slug; a keeper sign-off is the keeper's `ANSWER` naming
-  the `Head:`, posted by an account in the `AI_REVIEW_MAINTAINER` org variable. The account is the
-  gate, and whoever posts it does so as the keeper or at the keeper's explicit direction.
+  posts them. **`keeper`** is the keeper's slug; a keeper sign-off is the keeper's
+  `ANSWER approves` naming the `Head:`, posted by an account in the `AI_REVIEW_MAINTAINER` org
+  variable; the latest decision on a head counts (HOP.md rule 14). The account is the gate, and
+  whoever posts it does so as the keeper or at the keeper's explicit direction.
 - **The round limit** is `AI_REVIEW_AUTO_CLOSE_AFTER`; the work continues in a successor PR.
 - **Issue first.** Before non-trivial work, search the org for an issue or PR; take a fitting one
   down its path, or file one (`/charly-internals:issues`). Never claim an issue whose `requires:`

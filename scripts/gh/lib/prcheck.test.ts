@@ -618,20 +618,22 @@ test("the marketplace's generated DISPATCHER.md is not guarded, unless the chang
   assert.match(signOff(guardedFacts({ repo: mk, files: files([...refresh, "charly.yml"]) })).awaited ?? "", /guarded change \(DISPATCHER\.md\)/);
 });
 
-const signed = (login: string, head: string, at = 9) => ({ ...post(msg("ANSWER", "keeper", "Approved.", ["author-x"], head), at), login });
+const said = (stance: "approves" | "refuses" | undefined, login: string, head: string, at = 9, from = "keeper") =>
+  ({ ...post(buildMessage({ verb: "ANSWER", from, to: ["author-x"], head, body: "Approved.", stance }), at), login });
+const signed = (login: string, head: string, at = 9) => said("approves", login, head, at);
 const guardedFacts = (o: Partial<PrFacts> = {}) =>
   ({ repo: "acme/widget", head: "b".repeat(40), body: body(), files: [{ filename: "AGENTS.md", additions: 1, deletions: 1 }], prPosts: [], keepers: ["k1", "k2"], ...o }) as PrFacts;
 
-test("a guarded change awaits the keeper's ANSWER naming its exact head, from an account in the keeper set", () => {
+test("a guarded change awaits the keeper's ANSWER approves naming its exact head, from an account in the keeper set", () => {
   const head = "b".repeat(40);
-  const awaited = { awaited: `C12: a guarded change (AGENTS.md) awaits the keeper's ANSWER naming head ${head}` };
+  const awaited = { awaited: `C12: a guarded change (AGENTS.md) awaits the keeper's ANSWER approves naming head ${head}` };
   assert.deepEqual(signOff(guardedFacts({ prPosts: [signed("k2", head)] })), {});
   assert.deepEqual(signOff(guardedFacts()), awaited);
   assert.deepEqual(signOff(guardedFacts({ prPosts: [signed("someone", head)] })), {
-    problem: `C12: the keeper ANSWER naming head ${head} for AGENTS.md was posted by someone, not by an account in AI_REVIEW_MAINTAINER`,
+    problem: `C12: the ANSWER approves naming head ${head} for AGENTS.md was posted by someone, not by an account in AI_REVIEW_MAINTAINER`,
   });
   const hop = guardedFacts({ repo: "opencharly/plugin-hop", files: [{ filename: "candy/plugin-hop/rulings.go", additions: 1, deletions: 1 }] });
-  assert.match(signOff(hop).awaited ?? "", /awaits the keeper's ANSWER naming head/);
+  assert.match(signOff(hop).awaited ?? "", /awaits the keeper's ANSWER approves naming head/);
   assert.deepEqual(signOff({ ...hop, prPosts: [signed("k2", head)] }), {});
   // An approval of an earlier head is the state after every fix round: the new head's is awaited.
   assert.deepEqual(signOff(guardedFacts({ prPosts: [signed("k1", "c".repeat(40))] })), awaited);
@@ -650,10 +652,26 @@ test("a file moved out of a guarded place is guarded, and a design file moved be
 
 test("only the keeper's own ANSWER is an approval", () => {
   const head = "b".repeat(40);
-  const peer = { ...post(msg("ANSWER", "peer", "Approved.", ["author-x"], head), 9), login: "k1" };
-  assert.match(signOff(guardedFacts({ prPosts: [peer] })).awaited ?? "", /awaits the keeper's ANSWER/);
+  const peer = said("approves", "k1", head, 9, "peer");
+  assert.match(signOff(guardedFacts({ prPosts: [peer] })).awaited ?? "", /awaits the keeper's ANSWER approves/);
   const asks = { ...post(msg("ASK", "keeper", "Why this head?", ["author-x"], head), 9), login: "k1" };
-  assert.match(signOff(guardedFacts({ prPosts: [asks] })).awaited ?? "", /awaits the keeper's ANSWER/);
+  assert.match(signOff(guardedFacts({ prPosts: [asks] })).awaited ?? "", /awaits the keeper's ANSWER approves/);
+});
+
+test("the keeper's latest decision on the head counts, and an ANSWER that says neither word decides nothing", () => {
+  const [head, other] = ["b".repeat(40), "c".repeat(40)];
+  const of = (...prPosts: PrFacts["prPosts"]) => signOff(guardedFacts({ prPosts }));
+  const refused = (id: string) => ({ awaited: `C12: the keeper refused head ${head} (ANSWER ${id}): push a head that answers it and ask the keeper for that one, or wait for the keeper's ANSWER approves naming this one` });
+  const [yes, no, later] = [said("approves", "k1", head, 9), said("refuses", "k2", head, 10), said("approves", "k1", head, 11)];
+  assert.deepEqual(of(no), refused(no.id));
+  assert.deepEqual(of(yes, no), refused(no.id), "a no after a yes withdraws it");
+  assert.deepEqual(of(yes, no, later), {}, "a yes after a no counts");
+  assert.match(of(said(undefined, "k1", head)).awaited ?? "", /awaits the keeper's ANSWER approves/, "an answer whose text says Approved");
+  assert.deepEqual(of(yes, said(undefined, "k1", head, 10)), {}, "an answer to a side question withdraws nothing");
+  assert.deepEqual(of(yes, said("refuses", "k1", other, 10)), {}, "a no to another head");
+  assert.deepEqual(of(yes, said("refuses", "someone", head, 10)), {}, "a no from an account outside the keeper set");
+  assert.match(of(said("refuses", "someone", head)).awaited ?? "", /awaits the keeper's ANSWER approves/);
+  assert.deepEqual(signOff(guardedFacts({ files: [{ filename: "src/x.ts", additions: 1, deletions: 0 }], prPosts: [no] })), refused(no.id), "a no holds a change on any path");
 });
 
 test("an ASK to the keeper naming the head makes a change on no list await the approval too", () => {
@@ -661,10 +679,10 @@ test("an ASK to the keeper naming the head makes a change on no list await the a
   const ask = (to: string, h: string) => post(msg("ASK", "author-x", "May this gate land?", [to], h), 8);
   const change = (...prPosts: PrFacts["prPosts"]) =>
     signOff(guardedFacts({ repo: "opencharly/opencharly", files: [{ filename: "scripts/check-x.mjs", additions: 1, deletions: 1 }], prPosts }));
-  assert.deepEqual(change(ask("keeper", head)), { awaited: `C12: this change awaits the keeper's ANSWER naming head ${head}` });
+  assert.deepEqual(change(ask("keeper", head)), { awaited: `C12: this change awaits the keeper's ANSWER approves naming head ${head}` });
   assert.deepEqual(change(ask("keeper", head), signed("k1", head)), {});
   assert.deepEqual(change(ask("keeper", head), signed("someone", head)), {
-    problem: `C12: the keeper ANSWER naming head ${head} for this change was posted by someone, not by an account in AI_REVIEW_MAINTAINER`,
+    problem: `C12: the ANSWER approves naming head ${head} for this change was posted by someone, not by an account in AI_REVIEW_MAINTAINER`,
   });
   assert.match(change(ask("keeper", head), signed("k1", other)).awaited ?? "", /awaits/, "an approval of another head ends no wait");
   assert.deepEqual(change(ask("keeper", other)), {}, "a question about another head");
@@ -701,6 +719,9 @@ test("a push that replaces an approved head is refused, unless the head was bloc
   assert.equal(round([signed("k1", old)], unlisted), null);
   assert.equal(round([ask("keeper", next, 5), signed("k1", old)], unlisted), null, "the author asked about another head");
   assert.match(round([signed("k1", old), post(msg("ASK", "stranger", "And this one?", ["keeper"], next), 10)]) ?? "", refused, "somebody else's question");
+  // A push after the keeper's no loses nothing, and an answer that says neither word gave nothing.
+  assert.equal(round([signed("k1", old), said("refuses", "k1", old, 10)]), null);
+  assert.equal(round([said(undefined, "k1", old)]), null);
   // Nothing is lost: no approval of the pushed head, no new head, no keeper's account, no update round.
   assert.equal(round([signed("k1", "d".repeat(40))]), null);
   assert.equal(round([signed("k1", old)], { pushed: next }), null);
@@ -737,7 +758,7 @@ test("prProblems refuses a sign-off from another account, and an awaited one is 
   const f = facts({ files: [{ filename: "AGENTS.md", additions: 1, deletions: 0 }], keepers: ["k1"] });
   assert.deepEqual(only(f), []);
   assert.deepEqual(only({ ...f, prPosts: [signed("someone", "a".repeat(40))] }), [
-    `C12: the keeper ANSWER naming head ${"a".repeat(40)} for AGENTS.md was posted by someone, not by an account in AI_REVIEW_MAINTAINER`,
+    `C12: the ANSWER approves naming head ${"a".repeat(40)} for AGENTS.md was posted by someone, not by an account in AI_REVIEW_MAINTAINER`,
   ]);
 });
 

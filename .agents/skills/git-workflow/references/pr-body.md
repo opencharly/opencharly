@@ -122,7 +122,7 @@ Each line is a class of BLOCK the validator returns and the author can see first
     backslash escape, a subshell or a heredoc. A description given inline (`--body`) cannot be judged first either, so it is
     refused. Write the description to a file first, then run `gh pr` as its own command. The keeper's sign-off is the one fact these local checks never decide — it is given on
     a head after the push, so a guarded change's new head is always pushed, and the gate's check
-    is red (C12) until the keeper's `ANSWER` names that head and the run is re-run; a sign-off on an
+    is red (C12) until the keeper's `ANSWER approves` names that head and the run is re-run; a sign-off on an
     earlier head does not count. Run it by hand to see the findings early:
 
     ```sh
