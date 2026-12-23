@@ -54,7 +54,6 @@ command:gh	plugin-gh/candy/plugin-gh/cli.go	34-34	CliMain	669c46569ad203c7
 command:pipeline	plugin-pipeline/candy/plugin-pipeline/cli.go	20-26	-	913e238ae782131f
 command:preempt	plugin-preempt/candy/plugin-preempt/command.go	24-33	runPreemptCLI	b2a7ae8bc09a277c
 command:registry	charly-registry/candy/plugin-registry/charly.yml	30-32	-	a3a6333b4652f51a
-command:secrets	plugin-secrets/candy/plugin-secrets/command.go	116-127	Run	ef31a3b697310449
 command:ssh	plugin-ssh/candy/plugin-ssh/tunnel.go	27-41	SshTunnelCmd	44462a4022d4c1b2
 command:strata	plugin-strata/candy/plugin-strata/charly.yml	33-34	-	6b82fed826233983
 command:task	plugin-task/candy/plugin-task/plugin.go	50-66	NewMeta	f47d168b0d8f85d4
@@ -89,8 +88,6 @@ refs:refs	plugin-refs/candy/plugin-refs/charly.yml	21-21	-	7e30172f1cc60303
 rootful vs rootless daemon	spec/schema/deploy.cue	63-70	#DeployTraits	6425ae0ca782317d
 rootful vs rootless daemon	spec/schema/engine.cue	94-94	-	82f6f9ca1156d5f4
 runtime handler crun/krun (one switch to a microVM)	spec/container/engine.go	198-198	engineCapabilities	cc274245dbc0ce1c
-secrets get|set|list|delete|import|export|gpg|encrypt|decrypt|edit|env|recipients|setup|show|unset|doctor	plugin-secrets/candy/plugin-secrets/command.go	116-126	Run	cbfe0a60f2472af6
-secrets get|set|list|delete|import|export|gpg|encrypt|decrypt|edit|env|recipients|setup|show|unset|doctor	plugin-secrets/candy/plugin-secrets/secrets_gpg.go	25-36	SecretsGpgCmd	d929a1631d542e04
 ssh spice|vnc	plugin-ssh/candy/plugin-ssh/tunnel.go	31-41	SshTunnelCmd	a0cd71a5971bcf03
 ssh tunnel	plugin-ssh/candy/plugin-ssh/tunnel.go	31-41	SshTunnelCmd	a0cd71a5971bcf03
 step:builder	plugin-installstep/candy/plugin-installstep/charly.yml	47-47	-	e1f89f1fd3cb5613
