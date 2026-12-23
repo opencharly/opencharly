@@ -279,7 +279,7 @@ if (argv.includes("--self-test")) {
     ["pr-check judges a design change against its own design", "prCheck", CLI, (s) => s.replace('const design = await fileAt(UMBRELLA, "DESIGN.md", flags.ref ?? "main");', 'const design = it ? await fileAt(UMBRELLA, "DESIGN.md", "main") : execFileSync("git", ["-C", flags.worktree, "show", `${head}:DESIGN.md`], { encoding: "utf8" });')],
     ["pr-check before the pull request opens takes the issue from elsewhere", "prCheck", CLI, (s) => s.replace("const named = implementedIssue(bodyText);", 'const named = it ? implementedIssue(bodyText) : "acme/widget#9";')],
     ["pr-check --ref reads main all the same", "prCheck", CLI, (s) => s.replace('"DESIGN.md", flags.ref ?? "main"', '"DESIGN.md", "main"')],
-    ["a push of the approved head itself is refused", "contract", P, (s) => s.replace("if (!f.pushed || f.pushed === f.head || ", "if (!f.pushed || ")],
+    ["a push of the approved head itself is refused", "contract", P, (s) => s.replace("if (!f.pushed || f.pushed === f.head) return null;", "if (!f.pushed) return null;")],
     ["a skill's sections are not judged", "contract", G, (s) => s.replace("...(sections ? sectionProblems(rel, text) : [])", "")],
     // the validator's rules
     ["the rules are read from the branch, not the commit it names", "rules", CLI, (s) => s.replace("fileAt(UMBRELLA, path, sha)", 'fileAt(UMBRELLA, path, flags.ref ?? "main")')],
@@ -351,7 +351,7 @@ if (argv.includes("--self-test")) {
     ["a push may void the keeper's approval", "prCheck", P, (s) => s.replace("if (voided) out.push(voided);", "")],
     ["a push never learns the head it replaces", "prCheck", CLI, (s) => s.replace("(await ghJson<{ head: { sha: string } }>(`/repos/${repo}/pulls/${roundKey.num}`)).head.sha", "null")],
     ["the fix of a blocked head needs the keeper's word", "contract", P, (s) => s.replace('if (since.some((p) => p.msg?.verb === "BLOCK" && p.msg.head === f.pushed)) return null;', "")],
-    ["an ASK naming the new head changes nothing", "contract", P, (s) => s.replace('if (since.some((p) => p.msg?.verb === "ASK" && p.msg.to.includes(KEEPER) && p.msg.head === f.head)) return null;', "")],
+    ["an ASK naming the new head changes nothing", "contract", P, (s) => s.replace("if (keeperAsked(f.body, since, f.head)) return null;", "")],
     ["a sign-off on another head counts", "contract", P, (s) => s.replace("p.msg.from === KEEPER && p.msg.head === head);", "p.msg.from === KEEPER);")],
     ["a sign-off from any account counts", "contract", P, (s) => s.replace("if (keeperApproval(f.prPosts, f.head, f.keepers)) return {};", "if (onHead.length) return {};")],
     ["a root Markdown file is not guarded", "contract", P, (s) => s.replace("if (/^[^/]+\\.(md|cue)$/.test(path)) return true;", "")],
