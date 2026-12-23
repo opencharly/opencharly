@@ -572,18 +572,26 @@ export function toPosts(comments: Array<{ id: string; createdEpoch: number; logi
   return comments.map((c) => ({ id: c.id, at: c.createdEpoch, login: c.login, msg: parseMessage(c.body, { as: "comment", on }) }));
 }
 
-/** The placeholders of HOP.md's issue and pull request templates, left when a section has nothing in it yet. */
-const PLACEHOLDER: Record<string, string[]> = {
-  "## Root cause analysis": [
-    "What the filer already knows or suspects about the cause, and the evidence for it.",
-    "Why it happened, in brief, as the issue's root cause analysis found it.",
-  ],
-  "## Spike": ["Any experiment the filer has already tried", "The experiment the plan relies on, and its result, in brief."],
-};
+/** Every line of text HOP.md's two templates put in a section; check-hop.mjs holds the set to them. */
+const TEMPLATE_LINES = new Set([
+  "What happens, and what should happen instead.",
+  "- Impact: who or what is affected, and how badly",
+  "What the filer already knows or suspects about the cause, and the evidence for it.",
+  "Any experiment the filer has already tried, such as a workaround or a candidate fix,",
+  "and what happened. Its first line begins with `Supports` or `Refutes`.",
+  "Possible ways to resolve the issue that the filer can already see.",
+  "Closes <issue>.",
+  "What happened before this change, and what should happen instead, in brief.",
+  "Why it happened, in brief, as the issue's root cause analysis found it.",
+  "The experiment the plan relies on, and its result, in brief. Its first line begins with `Supports`.",
+  "What changed, accounting for every file and behaviour the diff touches.",
+  "- Breaking change: what breaks for a consumer, and how a consumer recovers; leave the line out when nothing breaks",
+  "How the change was checked: the commands, with their output.",
+]);
 
-/** Whether a section holds only what a template puts there: HTML comments and bare `- Label:` prompts. */
+/** Whether a section holds only what a template puts there: its own lines, HTML comments and bare `- Label:` prompts. */
 function unfilled(content: string): boolean {
-  return content.replace(/<!--[\s\S]*?-->/g, "").split("\n").every((l) => /^\s*(- [A-Z][^:]*:\s*)?$/.test(l));
+  return content.replace(/<!--[\s\S]*?-->/g, "").split("\n").every((l) => TEMPLATE_LINES.has(l.trim()) || /^\s*(- [A-Z][^:]*:\s*)?$/.test(l));
 }
 
 /** A description's filled template section (section 12): its text, or "" when absent or still the template's own. */
@@ -594,7 +602,7 @@ export function sectionText(description: string, heading: string): string {
   const lines = text.split("\n").slice(start + 1);
   const end = lines.findIndex((l) => /^## |^---$/.test(l.trim()));
   const content = (end === -1 ? lines : lines.slice(0, end)).join("\n").trim();
-  return unfilled(content) || PLACEHOLDER[heading]?.some((ph) => content.startsWith(ph)) ? "" : content;
+  return unfilled(content) ? "" : content;
 }
 
 /** Whether a description carries a filled template section (section 12). */

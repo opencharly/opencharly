@@ -165,8 +165,8 @@ async function fixtureFindings(cue, hop, spec, negatives) {
 
 /**
  * Findings for the two templates' sections: the `## ` headings of each template block, after its
- * verb line, equal HOP.cue's in order, and the block's own root cause analysis and spike text reads
- * as unfilled, so a description that keeps the placeholder does not pass for a filled one.
+ * verb line, equal HOP.cue's in order, and the block's own text reads as unfilled in each of them, so
+ * a description that keeps the template's text does not pass for a filled one.
  */
 function sectionFindings(spec, templates, hop) {
   const out = [];
@@ -179,8 +179,8 @@ function sectionFindings(spec, templates, hop) {
     const have = block.split("\n").filter((l) => /^## /.test(l)).slice(1);
     const want = (sections ?? []).map((s) => s.heading);
     if (JSON.stringify(have) !== JSON.stringify(want)) out.push(`HOP.md's ### ${title} sections ${JSON.stringify(have)} are not HOP.cue's ${JSON.stringify(want)}`);
-    for (const h of ["## Root cause analysis", "## Spike"]) {
-      if (hop.hasSection(block, h)) out.push(`HOP.md's ### ${title} placeholder under ${h} reads as filled: hop.ts PLACEHOLDER does not know it`);
+    for (const h of want) {
+      if (hop.hasSection(block, h)) out.push(`HOP.md's ### ${title} text under ${h} reads as filled: hop.ts TEMPLATE_LINES does not have it`);
     }
   }
   return out;
@@ -282,7 +282,9 @@ async function selfTestArms() {
   const at = spec.indexOf("### Pull request template");
   const prOnly = (from, to) => spec.slice(0, at) + spec.slice(at).replace(from, to);
   if (sectionFindings(prOnly("## Problem statement\n", ""), templates, hop).length === 0) fail("self-test: a pull request template without its problem statement did not fail");
-  if (sectionFindings(prOnly("Why it happened, in brief", "Why, in brief"), templates, hop).length === 0) fail("self-test: a placeholder hop.ts does not know did not fail");
+  for (const [from, to] of [["What happened before this change", "What happened"], ["Why it happened, in brief", "Why, in brief"], ["How the change was checked", "How it was checked"]]) {
+    if (sectionFindings(prOnly(from, to), templates, hop).length !== 1) fail(`self-test: a template text hop.ts does not know ('${to}') did not fail`);
+  }
 }
 
 await (selfTest ? selfTestArms() : gate());

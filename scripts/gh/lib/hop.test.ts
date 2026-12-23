@@ -156,6 +156,10 @@ test("a section is filled only by its author: a template's comment, prompts or p
   assert.equal(at("<!-- What happened\nbefore. -->"), false, "a comment, over two lines");
   assert.equal(at("<!-- What. -->\n- Observed behaviour:\n- Impact: <!-- who -->"), false, "bare prompts");
   assert.equal(at("Why it happened, in brief, as the issue's root cause analysis found it.", "## Root cause analysis"), false, "the pull request template's placeholder");
+  const problem = "What happened before this change, and what should happen instead, in brief.\n- Observed behaviour:\n- Expected behaviour:\n- Impact: who or what is affected, and how badly";
+  assert.equal(at(problem), false, "the pull request template's problem statement, untouched");
+  assert.equal(at(problem.replace("behaviour:\n", "behaviour: exit 1\n")), true, "the same with one prompt answered");
+  assert.equal(at("How the change was checked: the commands, with their output.", "## Verification"), false, "the same holds for every section");
   assert.equal(at("<!-- What. -->\n- Observed behaviour: exit 1"), true, "one answered prompt");
   assert.equal(at("The sync ends."), true);
 });
