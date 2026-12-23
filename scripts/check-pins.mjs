@@ -33,6 +33,9 @@ import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { promisify } from "node:util";
+import { useTempRoot } from "./lib/temp-root.mjs";
+
+useTempRoot("check-pins");
 
 const run = promisify(execFile);
 const argv = process.argv.slice(2);

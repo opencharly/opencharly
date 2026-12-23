@@ -31,6 +31,9 @@ import {
 import { tmpdir } from "node:os";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { dirname, join, resolve } from "node:path";
+import { useTempRoot } from "./lib/temp-root.mjs";
+
+useTempRoot("check-agent-progress");
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, "..");

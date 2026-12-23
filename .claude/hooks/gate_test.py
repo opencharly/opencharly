@@ -39,8 +39,15 @@ def _remove_temp_root():
         shutil.rmtree(TEMP_ROOT)
 
 
+def _end(signum, _frame):
+    """Exit once: a second signal must not interrupt the removal of the root."""
+    for sig in (signal.SIGTERM, signal.SIGHUP):
+        signal.signal(sig, signal.SIG_IGN)
+    sys.exit(128 + signum)
+
+
 for _sig in (signal.SIGTERM, signal.SIGHUP):
-    signal.signal(_sig, lambda signum, _frame: sys.exit(128 + signum))
+    signal.signal(_sig, _end)
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 COMMIT_GATE = os.path.join(HERE, "pre-commit-gate.sh")

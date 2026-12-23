@@ -34,6 +34,9 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { LIVE_MERGED_LINE, LIVE_MERGED_PR, hasGithubCredential, judgeLiveCall } from "./lib/live-github.mjs";
+import { useTempRoot } from "./lib/temp-root.mjs";
+
+useTempRoot("check-opencode-hop");
 
 const here = dirname(fileURLToPath(import.meta.url));
 const argOf = (name, dflt) => {
