@@ -1,7 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { RULES_BUDGET, RULES_PROMPT, RULES_TABLE, contextRows, rulesProblems, sectionsOf, tablesOf, takeRow, type ContextRow } from "./rules.ts";
+import { fences } from "./markdown.ts";
+import { RULES_BUDGET, RULES_PROMPT, RULES_TABLE, contextRows, rulesProblems, sectionsOf, signOffNote, tablesOf, takeRow, type ContextRow } from "./rules.ts";
 import { designRowId, guardedPath } from "./prcheck.ts";
 
 const HEAD = "file\tpath\ttake\tleave out";
@@ -68,7 +69,7 @@ prose
 an example
 | k | v |
 \`\`\`
-| D-A-9 | a row in an example |
+| D-<AREA>-<n> | a row in an example |
 \`\`\`
 ## 2. B
 more prose
@@ -99,8 +100,31 @@ test("every table is kept under its heading, and a section with a cited row is k
   assert.throws(() => tablesOf("# T\nprose\n", new Set()), /no table/);
 });
 
+test("a fence ends at a bare mark of its own kind, so no example hides a rule", () => {
+  const marks = (t: string) => fences(t.split("\n")).fenced.map((f) => (f ? "x" : ".")).join("");
+  assert.equal(marks("a\n```md\n```yaml\nb\n```\nc"), ".xxxx.", "a mark with text is content inside a fence");
+  assert.equal(marks("~~~\n```\n~~~\nc"), "xxx.");
+  assert.equal(marks("````\n```\n````\nc"), "xxx.");
+  assert.equal(marks("```a``` b\nc"), "..", "an inline code span opens nothing");
+  assert.equal(marks("- x\n    ```sh\n    y\n    ```  \nc"), ".xxx.");
+  const shown = "## A\n```md\n```yaml\nx: 1\n```\n| D-A-1 | x |\n";
+  assert.equal(tablesOf(shown, new Set()), "## A\n\n| D-A-1 | x |\n");
+  assert.throws(() => tablesOf("## A\n```\n| D-A-1 | x |\n```\n| D-A-2 | y |\n", new Set()), /the requirement D-A-1 stands inside a code fence/);
+});
+
+test("a section that holds only a comment or a rule line has nothing under it", () => {
+  assert.throws(() => sectionsOf("## Rules\n<!-- moved -->\n---\n## B\nx\n", ["Rules"], []), /nothing stands under: Rules/);
+});
+
+test("the prompt ends with what a script read about the keeper's sign-off", () => {
+  assert.match(signOffNote("a".repeat(40), { id: 7, login: "k1" }), /The head you judge is `a{40}`\. The keeper signed it off: comment 7, by @k1\.\n$/);
+  assert.match(signOffNote("a".repeat(40), undefined), /The keeper has not signed it off\.\n$/);
+  // The prompt tells the validator to decide the last item of C12's list, and where the fact stands.
+  assert.match(read(RULES_PROMPT), /any other security machinery, is yours to decide[\s\S]*The end of this prompt says whether that happened/);
+});
+
 test("a fence that never closes is refused: it would hide every row and rule after it", () => {
-  assert.throws(() => tablesOf("## A\n| D-A-1 | x |\n```\n## B\n| D-B-1 | y |\n", new Set()), /opened and never closed/);
+  assert.throws(() => tablesOf("## A\n| D-A-1 | x |\n```\n## B\n| k | v |\n", new Set()), /opened and never closed/);
   assert.throws(() => sectionsOf("## Rules\nx\n~~~\n", ["Rules"], []), /opened and never closed/);
 });
 
@@ -113,10 +137,10 @@ test("a design change is given the whole design; an empty file is refused by its
   assert.throws(() => takeRow({ ...row, take: ["Renamed"] }, DESIGN, new Set(), false), /^Error: DESIGN\.md: no heading/);
 });
 
-const noTable = async (): Promise<string> => assert.fail("main's table is read only when the tree has none");
+const nothing = async (): Promise<null> => null;
 
 test("the tree gives the validator everything the table names, every DESIGN row among it, within the budget", async () => {
-  assert.deepEqual(await rulesProblems([RULES_TABLE], async (p) => read(p), async () => true, noTable), []);
+  assert.deepEqual(await rulesProblems([RULES_TABLE, RULES_PROMPT, ...table().map((r) => r.path)], async (p) => read(p), nothing), []);
   const design = table().find((r) => r.file === "DESIGN.md")!;
   const ids = (t: string) => t.split("\n").map(designRowId).filter((id) => id !== null);
   assert.ok(ids(read(design.path)).length > 200);
@@ -129,24 +153,25 @@ test("a change that would leave the validator without a rule is a finding, and n
     [RULES_PROMPT]: "You judge.\n",
     "A.md": "## Rules\nhold\n",
   };
-  const judge = (changed: string[], over: Record<string, string | null> = {}) => {
-    const now: Record<string, string | null> = { ...tree, ...over };
-    return rulesProblems(changed, async (p) => now[p]!, async (p) => (now[p] ?? null) !== null, now[RULES_TABLE] === null ? async () => tree[RULES_TABLE] : noTable);
-  };
+  const judge = (changed: string[], head: Record<string, string | null> = {}, main: Record<string, string | null> = {}) =>
+    rulesProblems(changed, async (p) => ({ ...tree, ...head })[p] ?? null, async (p) => ({ ...tree, ...main })[p] ?? null);
   assert.deepEqual(await judge(["A.md", RULES_TABLE, RULES_PROMPT]), []);
-  assert.deepEqual(await judge(["A.md"], { "A.md": "## Renamed\nhold\n" }), ["the validator is given its rules from this tree: A.md: no heading or bullet begins with: Rules"]);
+  assert.deepEqual(await judge(["A.md"], { "A.md": "## Renamed\nhold\n" }), ["the validator would be given its rules from this change: A.md: no heading or bullet begins with: Rules"]);
   assert.deepEqual(await judge(["B.md"], { "A.md": "## Renamed\nhold\n" }), [], "the change does not touch what is given");
   assert.deepEqual(await judge(["A.md"], { "A.md": null }), ["A.md is missing, and the validator is given it"]);
-  assert.deepEqual(await judge(["A.md"], { "A.md": "## Rules\n\n## More\nx\n" }), ["the validator is given its rules from this tree: A.md: nothing stands under: Rules"]);
-  assert.deepEqual(await judge([RULES_PROMPT], { [RULES_PROMPT]: "\n" }), [`the validator is given its rules from this tree: ${RULES_PROMPT} is empty`]);
+  assert.deepEqual(await judge(["A.md"], { "A.md": "## Rules\n\n## More\nx\n" }), ["the validator would be given its rules from this change: A.md: nothing stands under: Rules"]);
+  assert.deepEqual(await judge([RULES_PROMPT], { [RULES_PROMPT]: "\n" }), [`the validator would be given its rules from this change: ${RULES_PROMPT} is empty`]);
   assert.match((await judge([RULES_TABLE], { [RULES_TABLE]: "x\n" })).join(), /^context\.tsv: the header/);
   assert.match((await judge([RULES_TABLE], { [RULES_TABLE]: null })).join(), /context\.tsv is deleted or moved/);
-  // A branch cut before the table existed has neither file; what it changes is held to main's table.
+  // An older branch is held to main's table: one it does not have, or one with a newer row.
   const older = { [RULES_TABLE]: null, [RULES_PROMPT]: null };
   assert.deepEqual(await judge(["A.md"], older), []);
   assert.match((await judge(["A.md"], { ...older, "A.md": "## Renamed\nhold\n" })).join(), /no heading or bullet begins with: Rules/);
   assert.match((await judge(["A.md"], { ...older, "A.md": null })).join(), /^A\.md is missing/);
-  assert.deepEqual(await judge(["B.md"], { ...older, "A.md": "## Renamed\nhold\n" }), []);
+  const newer = { [RULES_TABLE]: `${tree[RULES_TABLE]}C.md\tC.md\tProcedure\t-\n`, "C.md": "## Procedure\ndo\n" };
+  assert.deepEqual(await judge(["C.md"], { "C.md": "## Steps\ndo\n" }, newer), ["the validator would be given its rules from this change: C.md: no heading or bullet begins with: Procedure"]);
+  assert.deepEqual(await judge(["A.md"], {}, newer), [], "a file the branch does not have yet is read on main");
+  assert.deepEqual(await judge(["B.md"], {}, { [RULES_TABLE]: null }), [], "nothing is given where no table is");
   assert.match((await judge(["A.md"], { "A.md": "## Rules\n" + "x".repeat(RULES_BUDGET) })).join(), /^the rules the validator is given take \d+ bytes, over the 276480/);
 });
 
@@ -156,6 +181,13 @@ test("the validator is given every C-rule but C0, and each skill's rules", () =>
   const text = takeRow(agents, read(agents.path), new Set(), false);
   for (let n = 1; n <= 12; n++) assert.match(text, new RegExp(`^- \\*\\*C${n} — `, "m"));
   assert.doesNotMatch(text, /^## C0\./m);
+  // Every mandate and every umbrella rule: they are core, so none is left out.
+  const all = read(agents.path);
+  for (const part of ["## Mandates", "# The umbrella rules"]) {
+    const bullets = all.split(`${part}\n`)[1].split(/\n#/)[0].match(/^- \*\*.*$/gm)!;
+    assert.ok(bullets.length >= 5, part);
+    for (const b of bullets) assert.ok(text.includes(b), b);
+  }
   for (const r of rows.filter((x) => x.path.endsWith("/SKILL.md"))) assert.deepEqual(r.take, ["Rules"], r.path);
 });
 

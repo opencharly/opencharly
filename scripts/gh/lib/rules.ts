@@ -74,7 +74,7 @@ export function sectionsOf(text: string, take: string[], leaveOut: string[]): st
     }
     if (item) continue;
     out.push(line);
-    if (!level && line.trim() !== "") empty.delete(current);
+    if (!level && !/^\s*(<!--.*-->|-{3,})?\s*$/.test(line)) empty.delete(current);
   }
   if (unused.size) throw new Error(`no heading or bullet begins with: ${[...unused].join("; ")}`);
   if (empty.size) throw new Error(`nothing stands under: ${[...empty].join("; ")}`);
@@ -85,7 +85,7 @@ export function sectionsOf(text: string, take: string[], leaveOut: string[]): st
  * Every table of a text under its headings, and the whole of each section that holds a cited row. A row
  * may point at a table without ids, so every table is kept. Outside the tables stand the explanation
  * and the examples, and the sentences that bind until a requirement says them (D-LAW-11): those are
- * given only with a cited row.
+ * given only with a cited row. A requirement row inside a code fence throws: it would read as an example.
  */
 export function tablesOf(text: string, cited: ReadonlySet<string>): string {
   const sections: Array<{ heading: string; lines: string[]; tables: string[]; cited: boolean }> = [{ heading: "", lines: [], tables: [], cited: false }];
@@ -96,9 +96,10 @@ export function tablesOf(text: string, cited: ReadonlySet<string>): string {
     }
     const s = sections[sections.length - 1];
     s.lines.push(line);
+    const id = designRowId(line);
+    if (id && fenced) throw new Error(`the requirement ${id} stands inside a code fence, so it reads as an example`);
     if (!fenced && line.startsWith("|")) {
       s.tables.push(line);
-      const id = designRowId(line);
       if (id && cited.has(id)) s.cited = true;
     } else if (s.tables.length && s.tables[s.tables.length - 1] !== "") s.tables.push("");
   }
@@ -124,33 +125,37 @@ export function takeRow(row: ContextRow, text: string, cited: ReadonlySet<string
 
 /**
  * What a change to a file the validator is given would break: an empty, moved or missing file, a heading
- * the table names that is gone or has nothing under it, a set over its budget. `changed` holds both
- * paths of a file the change moves. Each would stop the review of every
- * pull request of the org once it is on `main`, the repair's own included, so it is a finding on the
- * change. A branch cut before the table existed is held to `main`'s, for the files it changes.
+ * the table names that is gone or has nothing under it, a set over its budget. Each would stop the review
+ * of every pull request of the org once it is on `main`, the repair's own included, so it is a finding on
+ * the change.
+ *
+ * It judges what the change merges into: a file the change touches is read at its head, and every other
+ * one, the table too, on `main`, so an older branch is held to the table of today. `changed` holds both
+ * paths of a file the change moves. A reader gives null for a file that is not there.
  */
-export async function rulesProblems(changed: string[], read: (path: string) => Promise<string>, exists: (path: string) => Promise<boolean>, mainTable: () => Promise<string>): Promise<string[]> {
-  const own = await exists(RULES_TABLE);
-  if (!own && changed.includes(RULES_TABLE)) return [`${RULES_TABLE} is deleted or moved, and the validator is given its rules by it`];
+export async function rulesProblems(changed: string[], head: (path: string) => Promise<string | null>, main: (path: string) => Promise<string | null>): Promise<string[]> {
+  const read = (path: string) => (changed.includes(path) ? head(path) : main(path));
+  const tsv = await read(RULES_TABLE);
+  if (tsv === null) return changed.includes(RULES_TABLE) ? [`${RULES_TABLE} is deleted or moved, and the validator is given its rules by it`] : [];
   let rows: ContextRow[];
   try {
-    rows = contextRows(own ? await read(RULES_TABLE) : await mainTable()).filter((r) => !r.path.startsWith("<repository>/") && (own || changed.includes(r.path)));
+    rows = contextRows(tsv).filter((r) => !r.path.startsWith("<repository>/"));
   } catch (e) {
     return [(e as Error).message];
   }
-  const given = [RULES_TABLE, RULES_PROMPT, ...rows.map((r) => r.path)];
-  if (!changed.some((p) => given.includes(p))) return [];
+  if (!changed.some((p) => p === RULES_TABLE || p === RULES_PROMPT || rows.some((r) => r.path === p))) return [];
   const out: string[] = [];
   let bytes = 0;
   const count = async (path: string, part: (text: string) => string) => {
-    if (!(await exists(path))) return void out.push(`${path} is missing, and the validator is given it`);
+    const text = await read(path);
+    if (text === null) return void out.push(`${path} is missing, and the validator is given it`);
     try {
-      bytes += Buffer.byteLength(part(await read(path)));
+      bytes += Buffer.byteLength(part(text));
     } catch (e) {
-      out.push(`the validator is given its rules from this tree: ${(e as Error).message}`);
+      out.push(`the validator would be given its rules from this change: ${(e as Error).message}`);
     }
   };
-  if (own) await count(RULES_PROMPT, (t) => {
+  await count(RULES_PROMPT, (t) => {
     if (t.trim() === "") throw new Error(`${RULES_PROMPT} is empty`);
     return t;
   });
@@ -158,3 +163,7 @@ export async function rulesProblems(changed: string[], read: (path: string) => P
   if (bytes > RULES_BUDGET) out.push(`the rules the validator is given take ${bytes} bytes, over the ${RULES_BUDGET} a call may spend on them: cut a text, or a part ${RULES_TABLE} takes`);
   return out;
 }
+
+/** The end of the prompt: what a script read about the keeper's sign-off, which no text of the pull request can claim. */
+export const signOffNote = (head: string, approval: { id: string | number; login: string } | undefined): string =>
+  `\n## The keeper's sign-off, as a script read it\n\nThe head you judge is \`${head}\`. ${approval ? `The keeper signed it off: comment ${approval.id}, by @${approval.login}.` : "The keeper has not signed it off."}\n`;

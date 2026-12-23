@@ -7,6 +7,7 @@
  * artifact — DESIGN.md, the diff, the threads. It never matches words in prose (GUIDANCE.md,
  * *Who judges a page*): a fact a reader must judge stays the reader's.
  */
+import { fences } from "./markdown.ts";
 import { execFileSync, spawnSync } from "node:child_process";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -146,13 +147,7 @@ export function sectionLines(body: string, heading: string): string[] | null {
   const lines = String(body ?? "").replace(/\r\n?/g, "\n").split("\n");
   // A line inside a fenced block is pasted text, never a heading or a rule, so it neither opens
   // nor ends a section.
-  let fenced = false;
-  const prose = lines.map((l) => {
-    const fence = /^\s*(```|~~~)/.test(l);
-    const inside = fenced || fence;
-    if (fence) fenced = !fenced;
-    return !inside;
-  });
+  const prose = fences(lines).fenced.map((f) => !f);
   const at = lines.findIndex((l, i) => prose[i] && l.trim() === heading);
   if (at === -1) return null;
   const level = heading.match(/^#+/)?.[0].length ?? 2;
@@ -479,6 +474,13 @@ export function guardedPath(repo: string, path: string): boolean {
   return false;
 }
 
+/** The keeper's sign-off on `head`: an ANSWER naming it, posted by an account in the keeper set (HOP.md rule 14). */
+export const keeperApproval = (posts: Post[], head: string, keepers: string[]): Post | undefined =>
+  approvalsOf(posts, head).find((p) => keepers.includes(p.login));
+
+/** The accounts of the keeper set, as the org variable AI_REVIEW_MAINTAINER lists them. */
+export const keeperSet = (variable: string): string[] => variable.split(/[\s,]+/).filter(Boolean);
+
 /** The keeper's ANSWERs naming `head`, whichever account posted them. */
 const approvalsOf = (posts: Post[], head: string): Post[] =>
   posts.filter((p) => p.msg?.verb === "ANSWER" && p.msg.from === KEEPER && p.msg.head === head);
@@ -498,7 +500,7 @@ export function signOff(f: Pick<PrFacts, "repo" | "head" | "files" | "prPosts" |
   if (!guarded.length) return {};
   const what = `${guarded.slice(0, 3).join(", ")}${guarded.length > 3 ? ", …" : ""}`;
   const onHead = approvalsOf(f.prPosts, f.head);
-  if (onHead.some((p) => f.keepers!.includes(p.login))) return {};
+  if (keeperApproval(f.prPosts, f.head, f.keepers)) return {};
   if (onHead.length) return { problem: `C12: the keeper ANSWER naming head ${f.head} for ${what} was posted by ${onHead.map((p) => p.login).join(", ")}, not by an account in AI_REVIEW_MAINTAINER` };
   return { awaited: `C12: a guarded change (${what}) awaits the keeper's ANSWER naming head ${f.head}` };
 }

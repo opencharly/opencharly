@@ -3,7 +3,7 @@
 # at its default branch. take: whole, tables, or headings by their first words, separated by "; ".
 # leave out: headings, or list items by their bold first words, that a pull request cannot show.
 file	path	take	leave out
-AGENTS.md	AGENTS.md	First principles; The ground-truth rules; HOP; Commit, push, land; What the validator checks; Mandates; The umbrella rules	Disposable-Only Autonomy; Delegation; Mass changes across repos; Issue labels and hives; Memory hygiene; U1; U2; U4
+AGENTS.md	AGENTS.md	First principles; The ground-truth rules; HOP; Commit, push, land; Mandates; The umbrella rules	-
 DESIGN.md	DESIGN.md	tables	-
 HOP.md	HOP.md	6. Rules	-
 root-cause-analyzer.md	.agents/skills/root-cause-analyzer/SKILL.md	Rules	-
