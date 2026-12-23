@@ -53,7 +53,7 @@ process.env.NODE_COMPILE_CACHE ??= mkdtempSync(join(tmpdir(), "compile-cache-"))
 // the gate goes RED, so they stop there.
 // --section <name>: run that section alone. An arm names the one that catches it.
 const failFast = argv.includes("--fail-fast");
-let failures = 0;
+const failed = [];
 // The last child the suite ran and how many cases ended since: a red case prints both, because one
 // red run is often all the evidence there is. Several cases can judge one run, and a case can judge
 // none, so the count helps a reader place the run and does not prove it is the case's own.
@@ -68,12 +68,18 @@ const describeRun = (run, since) =>
     `    stdout: ${JSON.stringify(tail(run.out))}`,
     `    stderr: ${JSON.stringify(tail(run.err))}`,
   ].join("\n");
+// A red run ends with its failed cases: whoever runs this gate may show only the end of its output.
+const endRed = () => {
+  console.error(`check-gh-tools: ${failed.length} finding(s)`);
+  for (const m of failed) console.error(`  FAILED: ${m}`);
+  process.exit(1);
+};
 const fail = (m) => {
-  failures += 1;
+  failed.push(m.length > 160 ? `${m.slice(0, 160)}…` : m);
   console.error(`  FAIL  ${m}`);
   if (lastRun) console.error(describeRun(lastRun, casesSince));
   casesSince += 1;
-  if (failFast) process.exit(1);
+  if (failFast) endRed();
 };
 const ok = (m) => {
   console.log(`  PASS  ${m}`);
@@ -427,6 +433,11 @@ if (argv.includes("--self-test")) {
   else {
     stFails += 1;
     console.error(`  FAIL  a red case does not print the child run it judged\n${tail(evident?.err ?? "")}`);
+  }
+  if (/\ncheck-gh-tools: 1 finding\(s\)\n  FAILED: a rate limit whose reset .*\n$/.test(evident?.err ?? "")) console.log("  PASS  a red run ends with its failed case");
+  else {
+    stFails += 1;
+    console.error(`  FAIL  a red run does not end with its failed case\n${tail(evident?.err ?? "")}`);
   }
   for (const r of results) {
     if (r.applied === false) {
@@ -2189,9 +2200,6 @@ try {
   rmSync(runtime, { recursive: true, force: true });
 }
 
-if (failures) {
-  console.error(`check-gh-tools: ${failures} finding(s)`);
-  process.exit(1);
-}
+if (failed.length) endRed();
 console.log("check-gh-tools: OK");
 process.exit(0);

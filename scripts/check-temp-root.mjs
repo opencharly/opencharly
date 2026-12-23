@@ -16,10 +16,11 @@
 // exit 0 clean · 1 finding
 
 import { spawn } from "node:child_process";
-import { mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { closeSync, existsSync, fstatSync, mkdirSync, mkdtempSync, openSync, readFileSync, readSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { useTempRoot } from "./lib/temp-root.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, "..");
@@ -31,31 +32,49 @@ const GATES = [
   ["python3", ".claude/hooks/gate_test.py"],
 ];
 
-/** Run `argv` with TMPDIR set to `dir`; resolve with its exit code and its output, stdout and
- *  stderr together. `term` sends SIGTERM once the child prints READY. */
-function run(argv, dir, { cwd = root, term = false } = {}) {
+// This check runs gates for minutes, so it keeps its own temps under one root too.
+useTempRoot("check-temp-root");
+
+/** Run `argv` with TMPDIR set to `dir` and its stdout and stderr written to the file `out`; resolve
+ *  with its exit code. `term` sends SIGTERM once the child prints READY, and writes no file. The
+ *  child is ended with this process. */
+function run(argv, dir, out, { cwd = root, term = false } = {}) {
   return new Promise((done) => {
-    const child = spawn(argv[0], argv.slice(1), { cwd, env: { ...process.env, TMPDIR: dir }, stdio: ["ignore", "pipe", "pipe"] });
-    let out = "";
-    child.stdout.on("data", (d) => {
-      out += d;
-      if (term && out.includes("READY")) child.kill("SIGTERM");
+    const child = spawn(argv[0], argv.slice(1), { cwd, env: { ...process.env, TMPDIR: dir }, stdio: term ? ["ignore", "pipe", "ignore"] : ["ignore", out, out] });
+    const stop = () => child.kill();
+    process.on("exit", stop);
+    let said = "";
+    child.stdout?.on("data", (d) => {
+      said += d;
+      if (said.includes("READY")) child.kill("SIGTERM");
     });
-    child.stderr.on("data", (d) => {
-      out += d;
+    child.on("exit", (code, signal) => {
+      process.off("exit", stop);
+      done(code ?? (signal ? 128 : -1));
     });
-    child.on("close", (code, signal) => done({ code: code ?? (signal ? 128 : -1), out }));
   });
 }
 
-/** What a run of `argv` leaves in a fresh TMPDIR, its exit code and its output. */
+/** The end of the file `out`: its last 10 lines, read from no more than its last 2000 bytes. */
+function tail(out) {
+  const { size } = fstatSync(out);
+  const end = Buffer.alloc(Math.min(size, 2000));
+  readSync(out, end, 0, end.length, size - end.length);
+  return end.toString().trimEnd().split("\n").slice(-10).join("\n");
+}
+
+/** What a run of `argv` leaves in a fresh TMPDIR, its exit code and the end of its output. */
 async function leaves(argv, opts) {
-  const dir = mkdtempSync(join(tmpdir(), "check-temp-root-probe-"));
+  const probe = mkdtempSync(join(tmpdir(), "check-temp-root-probe-"));
+  const dir = join(probe, "tmp");
+  mkdirSync(dir);
+  const out = openSync(join(probe, "out"), "w+");
   try {
-    const { code, out } = await run(argv, dir, opts);
-    return { code, out, left: readdirSync(dir) };
+    const code = await run(argv, dir, out, opts);
+    return { code, said: tail(out), left: readdirSync(dir) };
   } finally {
-    rmSync(dir, { recursive: true, force: true });
+    closeSync(out);
+    rmSync(probe, { recursive: true, force: true });
   }
 }
 
@@ -95,7 +114,7 @@ async function gateFindings(gates) {
   const findings = [];
   for (const argv of gates) {
     const r = await leaves(argv);
-    if (r.code !== 0) findings.push(`${argv.join(" ")} exits ${r.code} — the gate itself is red\n${r.out.trimEnd().split("\n").slice(-10).join("\n")}`);
+    if (r.code !== 0) findings.push(`${argv.join(" ")} exits ${r.code} — the gate itself is red\n${r.said}`);
     if (r.left.length) findings.push(`${argv.join(" ")} leaves ${r.left.join(", ")}`);
   }
   return findings;
@@ -126,11 +145,40 @@ if (process.argv.includes("--self-test")) {
     const b = await gateFindings([["node", leaky]]);
     expect(b.length === 1 && /leaves leak-/.test(b[0]), `a gate that leaks a temp is RED (${b.join("; ") || "no finding"})`);
     expect((await gateFindings([["node", clean]])).length === 0, "the same gate on useTempRoot is GREEN");
-    // A gate that fails must be reported with what it said on both streams.
+    // A gate that fails must be reported with the end of what it said on both streams, and no more.
     const red = join(scratch, "red.mjs");
-    writeFileSync(red, `console.log("FAILED: a case"); console.error("a stack trace"); process.exitCode = 1;\n`);
-    const c = await gateFindings([["node", red]]);
-    expect(c.length === 1 && c[0].includes("exits 1") && c[0].includes("FAILED: a case") && c[0].includes("a stack trace"), "a gate that fails is RED, with the end of its stdout and stderr");
+    const says = async (body) => {
+      writeFileSync(red, `${body}\nprocess.exitCode = 1;\n`);
+      const [finding, ...more] = await gateFindings([["node", red]]);
+      return more.length === 0 && finding?.includes("exits 1") ? finding.slice(finding.indexOf("\n") + 1) : "";
+    };
+    const both = await says(`console.log("FAILED: a case"); console.error("a stack trace");`);
+    expect(both === "FAILED: a case\na stack trace", `a gate that fails is RED, with its stdout and stderr (${JSON.stringify(both)})`);
+    const lines = await says(`for (let i = 1; i <= 50; i += 1) console.log("line " + i);`);
+    expect(lines.startsWith("line 41\n") && lines.endsWith("\nline 50"), "of 50 lines the finding has the last 10");
+    for (const stream of ["log", "error"]) {
+      const long = await says(`console.${stream}("start" + "x".repeat(1e6) + "end");`);
+      expect(long.length > 0 && Buffer.byteLength(long) <= 2000 && long.endsWith("xend"), `of one line of 1000008 bytes on console.${stream} it has the last 2000 bytes at most (${Buffer.byteLength(long)})`);
+    }
+    // A gate is over when its process is, though something it started still holds its output: that
+    // child writes a file when it ends, and the file must not be there yet.
+    const ended = join(scratch, "ended");
+    const held = await says(`import { spawn } from "node:child_process"; const c = spawn("sh", ["-c", 'sleep 20; : > "$0"', ${JSON.stringify(ended)}], { stdio: "inherit", detached: true }); console.log("group " + c.pid); c.unref();`);
+    const waited = existsSync(ended);
+    const group = /^group (\d+)$/.exec(held)?.[1];
+    if (group && !waited) process.kill(-Number(group));
+    expect(Boolean(group) && !waited, `a gate is judged when it ends, while a child of it still holds its output (${held})`);
+    // This check, ended while a gate runs, leaves nothing either. The gate ends it.
+    const copy = join(scratch, "scripts");
+    mkdirSync(join(copy, "lib"), { recursive: true });
+    writeFileSync(join(copy, "lib", "temp-root.mjs"), readFileSync(LIB));
+    const ender = join(scratch, "ender.mjs");
+    writeFileSync(ender, 'process.kill(process.ppid, "SIGTERM"); setTimeout(() => {}, 20000);');
+    const gates = /const GATES = \[\n[^]*?\n\];/;
+    const own = readFileSync(fileURLToPath(import.meta.url), "utf8");
+    writeFileSync(join(copy, "check.mjs"), own.replace(gates, `const GATES = [${JSON.stringify(["node", ender])}];`));
+    const ending = await leaves(["node", join(copy, "check.mjs")]);
+    expect(ending.code === 143 && ending.left.length === 0, `this check, ended while a gate runs, leaves nothing (exit ${ending.code}, ${ending.left.join(", ") || "nothing left"})`);
   } finally {
     rmSync(scratch, { recursive: true, force: true });
   }
