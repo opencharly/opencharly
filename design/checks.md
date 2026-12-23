@@ -634,7 +634,11 @@ states otherwise passes with a `method:<word>` row, each naming its tracker issu
 ahead of DESIGN always fails. Every `#Name` a row names as its input or output is declared by the
 pinned schema, or the baseline carries it with its tracker issue. A new undeclared name fails, and
 a baseline row for an entry the contract declares, or for one `DESIGN.cue` does not state, fails, so a
-row leaves as its spec issue lands. `--self-test` mutates the shipped table and the baseline and proves each arm fails.
+row leaves as its spec issue lands. `--emit-baseline` prints the file as it should stand: a row that
+is there keeps its issue, and a new one has `TRACKER`. Print it to another file and move that into
+place, because the script reads the issues from the baseline. In each new row, replace `TRACKER` with
+the `spec` issue that brings the contract to the row; the control refuses the file until then.
+`--self-test` mutates the shipped table and the baseline and proves each arm fails.
 
 ### A.15 `scripts/design-schema-check.py` — the DESIGN.cue ↔ pinned spec schema control
 
