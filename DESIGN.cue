@@ -25,7 +25,7 @@
 //   M1 content → IR      #Content, #ActionAlt               M5 lifecycle and state  _method transition, capture, restore
 //   M2 artifact          #ArtifactRef, _method.build        M6 venue                #VenueAlt, _access
 //   M3 kind × driver     _deploymentKind, _driver           M7 observation          #FactVerbAlt, #ProtocolVerbAlt
-//   M4 need → grant      _capability                        M8 store                _store, _method get, put
+//   M4 need → grant      _capability                        M8 store                _store, _method get, put, list, delete
 // A derivation has exactly one spelling per form (DESIGN D-PAT-5):
 //   D1 word list      _xWord: [for w, _ in _x {w}]
 //   D2 row subset     _qWord: [for w, r in _x if <row predicate> {w}]
@@ -185,7 +185,7 @@ _subsystem: {
 	local:      {default: "local", method: _lifecycleMethod}
 	agent:      {default: "pi", method: _lifecycleMethod}
 	volume:     {default: "volume", method: ["realize", "transition", "status"]}
-	secret:     {default: "secret_service", method: ["read", "write"]}
+	secret:     {default: "secret_service", method: ["read", "write", "enumerate", "erase"]}
 } @vocab(core)
 _subsystemWord: [for w, _ in _subsystem {w}]
 // Every deployment kind is driven: its word names a subsystem (M3); a kind with none fails `cue vet`.
@@ -1569,6 +1569,8 @@ _method: {
 	grant:      {role: "driver", input: #GrantInput, output: #GrantOutput}
 	read:       {role: "driver", input: #SecretKey, output: #SecretValue} // the secret subsystem: a secret's value
 	write:      {role: "driver", input: #SecretWrite, output: #Done}
+	enumerate:  {role: "driver", input: #EnumerateInput, output: #NameList} // D-PROTO-20: the names of the secrets it keeps for charly
+	erase:      {role: "driver", input: #SecretKey, output: #Done}
 	check:      {role: "verb", input: #CheckInput, output: #CheckOutput}
 	run:        {role: "subcommand", input: #RunInput, output: #Done, stream: true}
 	bind:       {role: "type", input: #BindInput, output: #BindOutput}
@@ -1579,6 +1581,8 @@ _method: {
 	forward: {role: "host", input: #ForwardInput, output: #ForwardOutput}
 	get:          {role: "host", input: #StoreKey, output: #StoreValue}
 	put:          {role: "host", input: #PutInput, output: #PutOutput}
+	list:         {role: "host", input: #ListInput, output: #NameList} // D-PROTO-20
+	delete:       {role: "host", input: #DeleteInput, output: #Done}
 	project:      {role: "host", input: #ProjectInput, output: #Resolved}
 	report:       {role: "host", input: #Event, output: #Done}
 	commit: {role: "host", input: #CommitInput, output: #Done} // the transaction `put` cannot be
@@ -1592,6 +1596,7 @@ _driverMethodWord: _roleMethod.driver @owner(core)
 #SecretKey:   {name!: #Name} @owner(core)
 #SecretValue: {value!: #Base64} @owner(core) // a secret's value, never stored or written out
 #SecretWrite: {name!: #Name, value!: #Base64} @owner(core)
+#EnumerateInput: {} @owner(core) // D-PROTO-20: every name, so nothing selects some
 _stepOutcome: {passed: {}, failed: {}, skipped: {}} @vocab(core) // D-PROTO-15: how one step of a `step` request ended
 _stepOutcomeWord: [for w, _ in _stepOutcome {w}]
 _roleMethod: {for k, _ in _role {(k): [for w, r in _method if r.role == k {w}]}}
@@ -1773,14 +1778,15 @@ _streamWord: [for w, _ in _stream {w}]
 // ── the host service (§4.6) ────────────────────────────────────────────────────
 // D-PROTO-13: the closed set of host methods, with their inputs and outputs. M8: one `get` and one
 // `put` reach every store a plugin may use. A store is a row: the key that names an entry, the value
-// it holds, whether its key is the digest of its value (`addressed`), and whether a plugin writes it.
-#StoreRow: {key!: _, value!: _, addressed: *false | bool, put: *true | bool} @owner(core)
+// it holds, whether its key is the digest of its value (`addressed`), whether a plugin writes it, and
+// whether a plugin may `list` its keys and `delete` an entry (`list`, D-PROTO-20).
+#StoreRow: {key!: _, value!: _, addressed: *false | bool, put: *true | bool, list: *false | bool} @owner(core)
 _store: [#Word]: #StoreRow
 _store: {
 	content: {key: #Digest, value: #Base64, addressed: true} // the content-addressed store (§4.6)
 	state:   {key: #StateKey, value: #Opaque}                // S10: the record the calling plugin's module defines (D-DEP-5)
-	secret:  {key: #Name, value: #Base64}
-	record:  {key: #Name, value: #Opaque}                    // S10: the calling plugin's own records, keyed within it // D-PROTO-14
+	secret:  {key: #Name, value: #Base64, list: true}
+	record:  {key: #Name, value: #Opaque, list: true}        // S10: the calling plugin's own records, keyed within it // D-PROTO-14
 	config:  {key: {}, value: #Opaque, put: false}           // S10: the caller's own section, under its own schema (D-STORE-2)
 	grant:   {key: #GrantKey, value: #GrantReport, put: false} // D-HW-2, D-HW-3: what a node's driver grants and what it cannot
 	document: {key: {}, value: [...#DocumentReport], put: false} // D-PROTO-17: the places of nodes and repository references
@@ -1796,6 +1802,12 @@ _storeWord: [for w, _ in _store {w}]
 // put returns the digest of its value, `local_document` that of its `content`.
 #PutInputAlt: {for s, r in _store if r.put {(s): {(s)!: r.value, if !r.addressed {key!: r.key}}}} @owner(core) // D-PROTO-13
 #PutInput: or([for _, a in #PutInputAlt {a}])
+// D-PROTO-20: `list` names a store, `delete` an entry of one, by the key a `get` names it by.
+_listStoreWord: [for w, r in _store if r.list {w}]
+#ListInput: {store!: or(_listStoreWord)} @owner(core)
+#NameList: {name: [...#Name] & list.UniqueItems()} @owner(core)
+#DeleteInputAlt: {for s, r in _store if r.list {(s): {(s)!: r.key}}} @owner(core)
+#DeleteInput: or([for _, a in #DeleteInputAlt {a}])
 #StateKey: {identity!: #Ref, name!: #Name} @owner(core)
 // D-PROTO-19: `read` is the digest of the content a `get` found, and the `put` made from that `get` carries it back.
 #LocalDocument: {content!: #Base64, read!: #Digest} @owner(core)
