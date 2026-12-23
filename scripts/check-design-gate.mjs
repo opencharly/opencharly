@@ -368,6 +368,39 @@ function fire() {
       rmSync(fixture.scratch, { recursive: true, force: true });
     }
 
+    // A PUSH WHOSE ONLY NEW COMMIT IS A MERGE: both sides are published, so the merge is all the class
+    // has to judge. The gate runs when the two sides changed different inputs, which only a diff
+    // against EACH parent shows, and when the merge itself edits one; it does not run when no side has one.
+    const mergeOf = (ours, theirs, own) => {
+      const fixture = mkRepo((scratch, repo, git) => git("commit", "-q", "-F", join(scratch, "msg.txt")));
+      const { git, repo } = fixture;
+      git("checkout", "-q", "-b", "feat/x");
+      git("update-ref", "refs/remotes/origin/feat/x", stage(fixture, ours, "ours\n"));
+      git("checkout", "-q", "main");
+      git("update-ref", "refs/remotes/origin/main", stage(fixture, theirs, "theirs\n"));
+      git("checkout", "-q", "feat/x");
+      git("merge", "-q", "--no-ff", "--no-commit", "main");
+      if (own) {
+        writeFileSync(join(repo, own), "the merge's own\n");
+        git("add", own);
+      }
+      git("commit", "-q", "-m", "merge main");
+      const fresh = git("rev-list", "HEAD", "--not", "--remotes").stdout.trim().split("\n");
+      const parents = git("rev-list", "--parents", "-1", "HEAD").stdout.trim().split(" ").length - 1;
+      expect(fresh.length === 1 && parents === 2, `the fixture publishes one new commit, a merge (${fresh.length} new, ${parents} parents)`);
+      return fixture;
+    };
+    for (const [label, runs, ...sides] of [
+      ["each side of the merge changed another input", 1, "design/parity.tsv", "DESIGN.md"],
+      ["the merge itself edits an input", 1, "notes/a.md", "notes/b.md", "DESIGN.md"],
+      ["no side of the merge changed an input", 0, "notes/a.md", "notes/b.md"],
+    ]) {
+      const fixture = mergeOf(...sides);
+      const r = runHook(fixture);
+      expect(r.ran === runs && r.code === 0, `a push of one merge commit, ${label}: the gate runs ${runs}x (ran ${r.ran}x, exit ${r.code})`);
+      rmSync(fixture.scratch, { recursive: true, force: true });
+    }
+
     // A FAILING gate BLOCKS the push.
     {
       const fixture = mkRepo((scratch, repo, git) => {
