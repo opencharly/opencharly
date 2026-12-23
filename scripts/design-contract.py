@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """design-contract.py — the judge behind design-contract.sh (design/checks.md A.14).
 
-Reads DESIGN.cue, the pinned spec protocol schema (`#MethodTable`), the pinned spec schema's
-`_role` declaration (`schema/capability.cue`, read by the protocol schema as `roleWords`) and its
-declared `#Name:` definitions, and design/method-shape-baseline.tsv.
+Reads DESIGN.cue, the pinned spec schema's method table (`method` in `schema/method_table.cue`), its
+`_role` declaration (`schema/capability.cue`) and its declared `#Name:` definitions, and
+design/method-shape-baseline.tsv.
 """
 
 import re
@@ -35,9 +35,14 @@ def block(text, opener):
     return out
 
 
-def parse_design(text):
+DESIGN_TABLE = "_method: {"
+CONTRACT_TABLE = "method: {"
+
+
+def parse_table(text, opener):
+    """The rows of a method table; DESIGN.cue and the contract write them in one form."""
     rows = {}
-    for line in block(text, "_method: {"):
+    for line in block(text, opener):
         m = ROW.match(line)
         if not m:
             continue
@@ -45,27 +50,6 @@ def parse_design(text):
         role = re.search(r'role:\s*"([a-z]+)"', body)
         inp = re.search(r"input:\s*#([A-Za-z_]+)", body)
         outp = re.search(r"output:\s*#([A-Za-z_]+)", body)
-        if not (role and inp and outp):
-            continue
-        rows[name] = {
-            "role": role.group(1),
-            "input": inp.group(1),
-            "output": outp.group(1),
-            "stream": re.search(r"stream:\s*true", body) is not None,
-        }
-    return rows
-
-
-def parse_contract(text):
-    rows = {}
-    for line in block(text, "#MethodTable: {"):
-        m = ROW.match(line)
-        if not m:
-            continue
-        name, body = m.group(1), m.group(2)
-        role = re.search(r'role:\s*"([a-z]+)"', body)
-        inp = re.search(r'input:\s*"#([A-Za-z_]+)"', body)
-        outp = re.search(r'output:\s*"#([A-Za-z_]+)"', body)
         if not (role and inp and outp):
             continue
         rows[name] = {
@@ -137,18 +121,18 @@ def judge(design_text, contract_text, declared_text, baseline_path):
     findings = []
     baseline = read_baseline(baseline_path)
     ahead_roles, ahead_methods, shapes = split_baseline(baseline)
-    d_methods = parse_design(design_text)
-    c_methods = parse_contract(contract_text)
+    d_methods = parse_table(design_text, DESIGN_TABLE)
+    c_methods = parse_table(contract_text, CONTRACT_TABLE)
     if not d_methods:
         return ["DESIGN.cue _method table parsed no rows"]
     if not c_methods:
-        return ["the pinned protocol schema #MethodTable parsed no rows"]
+        return ["the pinned spec schema's method table parsed no rows"]
 
     for name in sorted(set(d_methods) - set(c_methods)):
         if name not in ahead_methods:
-            findings.append("method %r is in DESIGN.cue _method and absent from the contract's #MethodTable (add the contract row, or add a baseline row `method:%s` with its tracker issue)" % (name, name))
+            findings.append("method %r is in DESIGN.cue _method and absent from the contract's method table (add the contract row, or add a baseline row `method:%s` with its tracker issue)" % (name, name))
     for name in sorted(set(c_methods) - set(d_methods)):
-        findings.append("method %r is in the contract's #MethodTable and absent from DESIGN.cue _method" % name)
+        findings.append("method %r is in the contract's method table and absent from DESIGN.cue _method" % name)
     for name in sorted(set(d_methods) & set(c_methods)):
         diffs = row_diffs(name, d_methods[name], c_methods[name])
         if diffs and name not in ahead_methods:
@@ -194,8 +178,8 @@ def main(argv):
         return self_test(design_text, contract_text, declared_text, baseline_path)
     if mode == "--emit-baseline":
         declared = declared_names(declared_text)
-        d_methods = parse_design(design_text)
-        c_methods = parse_contract(contract_text)
+        d_methods = parse_table(design_text, DESIGN_TABLE)
+        c_methods = parse_table(contract_text, CONTRACT_TABLE)
         known = read_baseline(baseline_path)
         trackers = {"CheckInput": "spec#715", "BuildInput": "spec#713", "BuildOutput": "spec#713", "VenueOutput": "spec#649"}
         seen = []
@@ -227,7 +211,7 @@ def main(argv):
             print("FAIL design-contract: " + f)
         print("design-contract: FAILED (%d finding(s))" % len(findings))
         return 1
-    d = parse_design(design_text)
+    d = parse_table(design_text, DESIGN_TABLE)
     ahead_roles, ahead_methods, _ = split_baseline(read_baseline(baseline_path))
     print("PASS design-contract: %d method rows, %d roles (%d role(s) and %d method row(s) DESIGN states ahead of the contract, each a baseline row); every method name the schema does not declare is a baseline row" % (len(d), len(role_words(design_text, "_role: {")), len(ahead_roles), len(ahead_methods)))
     return 0
@@ -259,8 +243,8 @@ def self_test(design_text, contract_text, declared_text, baseline_path):
 
     fail += expect_pass("the shipped table and schema pass", design_text, contract_text, declared_text)
     # 0b. the schema package's own role table is what the check reads: a drifted role word there fails,
-    # even though the protocol schema file carries no `_role: {` line (it lives in another schema file)
-    mut_decl = declared_text.replace("_role: {kind: {}, verb:", "_role: {kind: {}, verbx:", 1)
+    # even though the method table's file carries no `_role: {` line (it lives in another schema file)
+    mut_decl = declared_text.replace("_role: {kind: {},", "_role: {kindx: {},", 1)
     if mut_decl == declared_text:
         print("FAIL self-test: fixture did not mutate the schema package's _role table")
         fail += 1
@@ -274,7 +258,7 @@ def self_test(design_text, contract_text, declared_text, baseline_path):
     else:
         fail += expect_fail("a drifted role fails", mut, contract_text, declared_text, "role:")
     # 2. a missing method row: drop the `audit` row from the contract table text
-    mut = re.sub(r"(?m)^\taudit: \{.*\n", "", contract_text, count=1)
+    mut = re.sub(r"(?m)^\taudit:\s*\{.*\n", "", contract_text, count=1)
     if mut == contract_text:
         print("FAIL self-test: fixture did not remove the audit row")
         fail += 1
@@ -297,17 +281,18 @@ def self_test(design_text, contract_text, declared_text, baseline_path):
         with_rows()
     # 3. a new undeclared shape name: rename an output in both tables to an undeclared name
     mut_d = design_text.replace("output: #CheckOutput", "output: #CheckOutputX", 1)
-    mut_c = contract_text.replace('output: "#CheckOutput"', 'output: "#CheckOutputX"', 1)
+    mut_c = contract_text.replace("output: #CheckOutput", "output: #CheckOutputX", 1)
     fail += expect_fail("a new undeclared shape fails", mut_d, mut_c, declared_text, "#CheckOutputX")
-    # 4. a baseline row that is no longer needed: declare a baseline name in the schema text
-    if base:
-        one = sorted(base)[0]
-        decl = declared_text + "\n#%s: {}\n" % one
-        fail += expect_fail("a stale baseline row fails", design_text, contract_text, decl, "baseline row #%s" % one)
-        # 5. a missing baseline row for a known undeclared name: empty baseline
-        with open(tmp, "w", encoding="utf-8") as fh:
-            fh.write("")
-        fail += expect_fail("a known undeclared name without a baseline row fails", design_text, contract_text, declared_text, "#%s" % one)
+    # 4-5. a shape the schema does not declare fails without its baseline row and passes with it, and
+    # a row for a shape the schema declares is stale
+    undeclared = re.sub(r"(?m)^#CheckOutput:", "#CheckOutputGone:", declared_text)
+    if undeclared == declared_text:
+        print("FAIL self-test: fixture did not remove #CheckOutput from the schema")
+        fail += 1
+    else:
+        fail += expect_fail("an undeclared shape without a baseline row fails", design_text, contract_text, undeclared, "#CheckOutput", with_rows())
+        fail += expect_pass("an undeclared shape with its baseline row passes", design_text, contract_text, undeclared, with_rows(("#CheckOutput", "spec#1")))
+        fail += expect_fail("a stale baseline row fails", design_text, contract_text, declared_text, "baseline row #CheckOutput", with_rows(("#CheckOutput", "spec#1")))
 
     # 6-8. a role DESIGN.cue states ahead of the contract: it fails without its row, passes with it,
     # and its row fails once the contract serves the role
