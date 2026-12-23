@@ -81,8 +81,8 @@ or picking the work back up after an interruption.
 
 6. **To ask the keeper**: confirm the question is on the rulebook's list
    (`AGENTS.md`, "The work loop"); use the harness's question tool with choices —
-   the recommended one first, one decision per question and what each choice takes away, what you
-   tried, what continues meanwhile; post the same question
+   the recommended one first with its reason, one decision per question, in plain words without
+   internal names; what each choice costs and takes away, what you tried, what continues meanwhile; post the same question
    as an `ASK --to keeper` on the issue; then carry on with everything else.
 
 ### Command hygiene

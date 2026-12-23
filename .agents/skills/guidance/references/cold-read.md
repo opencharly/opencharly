@@ -36,11 +36,12 @@ touches what they are about. A job is rewritten only when what people need has c
    of what it describes: find out which, and change that.
 5. Give only the failed job, and only after such a change, to a new reader. When it fails again, the
    approach is wrong: rethink it (`rewrite-recipe.md`, or the design itself), never polish the
-   wording for a third reader. An unchanged text is never read twice.
-6. A remark outside the jobs is neither fixed nor filed.
+   wording for a third reader. An unchanged text is never read twice. What the old text failed too and
+   the rethought one still fails may stay, named as open; anything else goes back to the old text.
+6. A remark outside the jobs is neither fixed nor filed; the description gives the reason in a line.
 
-The jobs, pass or fail per item, and what changed in answer go in the PR description under
-`## Verification`.
+The jobs, pass or fail per item, what changed in answer and what stays open go in the PR description
+under `## Verification`, and with the question when the keeper has to approve the text.
 
 ## When it goes wrong
 
