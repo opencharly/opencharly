@@ -3019,7 +3019,7 @@ readiness (D-LAW-5).
 
 | Form | Example | Resolves to | Allowed in |
 |---|---|---|---|
-| short name | `redis`, `k3s-vm.cluster` | a node of this project; dots walk into inner nodes | documents and CLI |
+| short name | `redis`, `k3s-vm.cluster` | a node of this project, on the command line one of the call (D-REF-2); dots walk into inner nodes | documents and CLI |
 | namespaced name | `devtool.ripgrep` | the node of the repository the `import:` binds to that namespace | documents and CLI |
 | repository reference | `@github.com/opencharly/devtool:main` | the repository at that tag or rev (D-REF-3) | an `import:` or `plugin:` entry |
 | repository reference (CLI) | `opencharly/arch@v2026.276.1200:workstation` | the node in that repository at that tag or rev (D-REF-7) | CLI only |
@@ -3027,7 +3027,7 @@ readiness (D-LAW-5).
 | ID | Requirement | Owner |
 |---|---|---|
 | D-REF-1 | A document names a node by its short or its namespaced name, on every reference field alike; the command line also takes the form of D-REF-7. A dotted name's first segment is a namespace if one with that name exists, otherwise a node of this project (D-VAL-4). An `import:` or `plugin:` entry writes a repository reference, not a node reference (D-REF-3), and no reference field takes one: a node of another repository is reached by the namespace of the `import:` that names the repository. | core |
-| D-REF-2 | A short name never resolves outside its project: no search path, no catalog, no fallback. Outside a project, a short name on the CLI is an error. | core |
+| D-REF-2 | A short name in a document names a node of its project, and one on the command line a node of the call (D-ROLE-7), in a project and outside one. Any other is an error: there is no search path, no catalog and no fallback. | core |
 
 ### 18.2 Imports
 
@@ -3244,7 +3244,7 @@ published to — are written there, or under a `default:`, and nowhere else.
 | D-DOC-1 | A repository's `charly.yml` and the local document are one schema, `#Document`; there is no separate configuration shape. | core |
 | D-DOC-2 | A host field, and a host-bound field outside a `default:`, appear only in the local document; in a repository's document they are an error naming the field and the two places it may go. | core |
 | D-DOC-3 | The local document references repositories through `import:` and never merges into a project document. | core |
-| D-DOC-4 | The local document's writers are exactly `charly deploy add`, `charly deploy del`, `charly deploy adopt`, `charly config` (with `config setup`) and `charly migrate`, and no person writes it; D-CLI-2 refers here for them, and D-PROTO-19 says how they reach it. A candy of a plugin outside the first-party set (D-PLUG-7) that lists `local_document` is a load error naming the candy and the row. `deploy add` writes the deployment — its `description`, taken from the box, and its `from:`, or for a `local` its `connect:` and its `require:`, with the `import:` of each repository these name — and the placement of every volume it mounts that is not yet placed: for an implicit inner volume, the mount's `host` at `$CHARLY_DATA_HOME/volume/<deployment>--<mount>`; for a named one, its top-level `volume` node with `description` and `host` at `$CHARLY_DATA_HOME/volume/<name>`, which every later deployment naming it reuses. Each `host` is written in root-token form (D-STORE-13). `config` sets a host field (D-STORE-2), changes a placement or tightens a lease; `migrate` writes the same shape from an earlier document, keeping each volume's current directory. Realized values — derived and `auto` ports, resolved images, leases — live in state (D-DEP-5) and are never written into a document. | core |
+| D-DOC-4 | The local document's writers are exactly `charly deploy add`, `charly deploy del`, `charly deploy adopt`, `charly config` (with `config setup`) and `charly migrate`, and no person writes it; D-CLI-2 refers here for them, and D-PROTO-19 says how they reach it. A candy of a plugin outside the first-party set (D-PLUG-7) that lists `local_document` is a load error naming the candy and the row. `deploy add` writes the deployment — its `description`, taken from the box, and its `from:`, or for a `local` its `connect:` and its `require:`, with the `import:` of each repository these name — and the placement of every volume it mounts that is not yet placed: for an implicit inner volume, the mount's `host` at `$CHARLY_DATA_HOME/volume/<deployment>--<mount>`; for a named one, its top-level `volume` node with `description` and `host` at `$CHARLY_DATA_HOME/volume/<name>`, which every later deployment naming it reuses. Each `host` is written in root-token form (D-STORE-13). Given a box or a connection for a name that is already a node of the call (D-ROLE-7), `deploy add` is an error naming that node and its document, and writes nothing; given the name alone, it realizes the node that is there and writes no deployment. `config` sets a host field (D-STORE-2), changes a placement or tightens a lease; `migrate` writes the same shape from an earlier document, keeping each volume's current directory. Realized values — derived and `auto` ports, resolved images, leases — live in state (D-DEP-5) and are never written into a document. | core |
 
 ### 20.1 The audit record
 
