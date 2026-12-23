@@ -490,6 +490,13 @@ export const keeperSet = (variable: string): string[] => variable.split(/[\s,]+/
 const approvalsOf = (posts: Post[], head: string): Post[] =>
   posts.filter((p) => p.msg?.verb === "ANSWER" && p.msg.from === KEEPER && p.msg.head === head);
 
+/**
+ * Whether the author of the description asked the keeper about `head`: that is how an author says that
+ * the head waits for the approval. Nobody else's question holds a change.
+ */
+const keeperAsked = (body: string, posts: Post[], head: string): boolean =>
+  posts.some((p) => p.msg?.verb === "ASK" && p.msg.to.includes(KEEPER) && p.msg.head === head && p.msg.from === descriptionAuthor(body));
+
 /** The one input of the marketplace's corpus a refresh writes; every other `charly.yml` there can name a generator. */
 const CORPUS_REFS = "candy/charly-marketplace/charly.yml";
 
@@ -506,37 +513,41 @@ export function guardedFiles(repo: string, paths: string[]): string[] {
 
 /**
  * A guarded change carries the keeper's ANSWER naming its exact head, posted by an account in the
- * keeper set (HOP.md rule 14). Decided on an opened pull request only: before the push there is no
- * head to sign, so `keepers` is null there and nothing is decided.
+ * keeper set (HOP.md rule 14). So does a change whose author asked the keeper about the head:
+ * no list of paths holds every gate, so the author says that this one waits. Decided on an
+ * opened pull request only: before the push there is no head to sign, so `keepers` is null there and
+ * nothing is decided.
  *
  * `problem` is a defect of the thread: an approval of this head from an account outside the keeper
  * set. `awaited` is no defect: the approval of this head does not exist yet, as after every push that
  * moves the head. Each holds the landing.
  */
-export function signOff(f: Pick<PrFacts, "repo" | "head" | "files" | "prPosts" | "keepers">): { problem?: string; awaited?: string } {
+export function signOff(f: Pick<PrFacts, "repo" | "head" | "body" | "files" | "prPosts" | "keepers">): { problem?: string; awaited?: string } {
   if (f.keepers === null) return {};
   const guarded = guardedFiles(f.repo, pathsOf(f.files));
-  if (!guarded.length) return {};
-  const what = `${guarded.slice(0, 3).join(", ")}${guarded.length > 3 ? ", …" : ""}`;
+  if (!guarded.length && !keeperAsked(f.body, f.prPosts, f.head)) return {};
+  const what = guarded.length ? `${guarded.slice(0, 3).join(", ")}${guarded.length > 3 ? ", …" : ""}` : "this change";
   const onHead = approvalsOf(f.prPosts, f.head);
   if (keeperApproval(f.prPosts, f.head, f.keepers)) return {};
   if (onHead.length) return { problem: `C12: the keeper ANSWER naming head ${f.head} for ${what} was posted by ${onHead.map((p) => p.login).join(", ")}, not by an account in AI_REVIEW_MAINTAINER` };
-  return { awaited: `C12: a guarded change (${what}) awaits the keeper's ANSWER naming head ${f.head}` };
+  return { awaited: `C12: ${guarded.length ? `a guarded change (${what})` : what} awaits the keeper's ANSWER naming head ${f.head}` };
 }
 
 /**
  * A push that would void the keeper's approval of the head it replaces, by accident. The approval
  * names one head, so the author says first that the head moves: with an `ASK To: keeper` naming the
  * new head, which that head owes anyway. A `BLOCK` of the approved head posted after the approval
- * needs no word: its fix is a new head. Null when nothing is lost.
+ * needs no word: its fix is a new head. Null when nothing is lost, as when the keeper only answered a
+ * question on a change that needs no approval.
  */
-export function voidedApproval(f: Pick<PrFacts, "repo" | "head" | "files" | "prPosts" | "keepers" | "pushed">): string | null {
-  if (!f.pushed || f.pushed === f.head || !guardedFiles(f.repo, pathsOf(f.files)).length) return null;
+export function voidedApproval(f: Pick<PrFacts, "repo" | "head" | "body" | "files" | "prPosts" | "keepers" | "pushed">): string | null {
+  if (!f.pushed || f.pushed === f.head) return null;
+  if (!guardedFiles(f.repo, pathsOf(f.files)).length && !keeperAsked(f.body, f.prPosts, f.pushed)) return null;
   const approval = approvalsOf(f.prPosts, f.pushed).findLast((p) => f.keepers?.includes(p.login) ?? true);
   if (!approval) return null;
   const since = f.prPosts.slice(f.prPosts.indexOf(approval) + 1);
   if (since.some((p) => p.msg?.verb === "BLOCK" && p.msg.head === f.pushed)) return null;
-  if (since.some((p) => p.msg?.verb === "ASK" && p.msg.to.includes(KEEPER) && p.msg.head === f.head)) return null;
+  if (keeperAsked(f.body, since, f.head)) return null;
   return `C12: the keeper approved head ${f.pushed} (ANSWER ${approval.id}), and this push replaces it with ${f.head}: the approval is void then. Keep the approved head, or first post an ASK To: keeper naming the new head and why it is needed`;
 }
 

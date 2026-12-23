@@ -25,7 +25,7 @@
 **Must not:** keep pushing after the `RELEASE`; hand over by a body mention without `To:`.
 
 ## Your diff edits DESIGN.cue
-**Must:** ask the keeper at once — the question tool and `ASK --to keeper --head <sha>`; have the keeper's `ANSWER` for that head, from an account in the keeper set, cited in the description before the next push.
+**Must:** ask the keeper at once — `ASK --to keeper --head <sha>`, then the question tool; have the keeper's `ANSWER` for that head, from an account in the keeper set, cited in the description before the next push.
 **Must not:** post an approval yourself; treat a `From: keeper` line from any account as valid; wait for the `BLOCK` to ask.
 
 ## A peer posted `## ANSWER` on your issue, `To: release-notes`, mentioning your slug in its body

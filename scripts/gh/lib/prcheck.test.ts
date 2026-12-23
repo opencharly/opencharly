@@ -620,7 +620,7 @@ test("the marketplace's generated DISPATCHER.md is not guarded, unless the chang
 
 const signed = (login: string, head: string, at = 9) => ({ ...post(msg("ANSWER", "keeper", "Approved.", ["author-x"], head), at), login });
 const guardedFacts = (o: Partial<PrFacts> = {}) =>
-  ({ repo: "acme/widget", head: "b".repeat(40), files: [{ filename: "AGENTS.md", additions: 1, deletions: 1 }], prPosts: [], keepers: ["k1", "k2"], ...o }) as PrFacts;
+  ({ repo: "acme/widget", head: "b".repeat(40), body: body(), files: [{ filename: "AGENTS.md", additions: 1, deletions: 1 }], prPosts: [], keepers: ["k1", "k2"], ...o }) as PrFacts;
 
 test("a guarded change awaits the keeper's ANSWER naming its exact head, from an account in the keeper set", () => {
   const head = "b".repeat(40);
@@ -656,6 +656,23 @@ test("only the keeper's own ANSWER is an approval", () => {
   assert.match(signOff(guardedFacts({ prPosts: [asks] })).awaited ?? "", /awaits the keeper's ANSWER/);
 });
 
+test("an ASK to the keeper naming the head makes a change on no list await the approval too", () => {
+  const [head, other] = ["b".repeat(40), "c".repeat(40)];
+  const ask = (to: string, h: string) => post(msg("ASK", "author-x", "May this gate land?", [to], h), 8);
+  const change = (...prPosts: PrFacts["prPosts"]) =>
+    signOff(guardedFacts({ repo: "opencharly/opencharly", files: [{ filename: "scripts/check-x.mjs", additions: 1, deletions: 1 }], prPosts }));
+  assert.deepEqual(change(ask("keeper", head)), { awaited: `C12: this change awaits the keeper's ANSWER naming head ${head}` });
+  assert.deepEqual(change(ask("keeper", head), signed("k1", head)), {});
+  assert.deepEqual(change(ask("keeper", head), signed("someone", head)), {
+    problem: `C12: the keeper ANSWER naming head ${head} for this change was posted by someone, not by an account in AI_REVIEW_MAINTAINER`,
+  });
+  assert.match(change(ask("keeper", head), signed("k1", other)).awaited ?? "", /awaits/, "an approval of another head ends no wait");
+  assert.deepEqual(change(ask("keeper", other)), {}, "a question about another head");
+  assert.deepEqual(change(ask("peer", head)), {}, "a question to another agent");
+  assert.deepEqual(change(post(msg("ASK", "stranger", "Is this safe?", ["keeper"], head), 8)), {}, "somebody else's question");
+  assert.deepEqual(change(post(msg("ANSWER", "author-x", "Done.", ["keeper"], head), 8)), {}, "a message that asks nothing");
+});
+
 test("before the push no head is signable, and an unguarded change needs no sign-off", () => {
   assert.deepEqual(signOff(guardedFacts({ keepers: null })), {});
   assert.deepEqual(signOff(guardedFacts({ files: [{ filename: "src/x.ts", additions: 1, deletions: 0 }] })), {});
@@ -675,11 +692,18 @@ test("a push that replaces an approved head is refused, unless the head was bloc
   // The keeper is told of the new head, by its name.
   assert.equal(round([signed("k1", old), ask("keeper", next, 10)]), null);
   assert.match(round([signed("k1", old), ask("keeper", old, 10)]) ?? "", refused);
+  assert.match(round([ask("keeper", next, 5), signed("k1", old)]) ?? "", refused, "asked before the approval");
   assert.match(round([signed("k1", old), ask("someone", next, 10)]) ?? "", refused);
-  // Nothing is lost: no approval of the pushed head, no new head, no guarded file, no keeper's account, no update round.
+  // On a path of no list the approval is one that the author asked for; any other answer is just an answer.
+  const unlisted = { files: [{ filename: "scripts/check-x.mjs", additions: 1, deletions: 0 }] };
+  assert.match(round([ask("keeper", old, 5), signed("k1", old)], unlisted) ?? "", refused);
+  assert.equal(round([ask("keeper", old, 5), signed("k1", old), ask("keeper", next, 10)], unlisted), null);
+  assert.equal(round([signed("k1", old)], unlisted), null);
+  assert.equal(round([ask("keeper", next, 5), signed("k1", old)], unlisted), null, "the author asked about another head");
+  assert.match(round([signed("k1", old), post(msg("ASK", "stranger", "And this one?", ["keeper"], next), 10)]) ?? "", refused, "somebody else's question");
+  // Nothing is lost: no approval of the pushed head, no new head, no keeper's account, no update round.
   assert.equal(round([signed("k1", "d".repeat(40))]), null);
   assert.equal(round([signed("k1", old)], { pushed: next }), null);
-  assert.equal(round([signed("k1", old)], { files: [{ filename: "src/x.ts", additions: 1, deletions: 0 }] }), null);
   assert.equal(round([signed("someone", old)], { keepers: ["k1"] }), null);
   assert.equal(round([signed("k1", old)], { pushed: null }), null);
 });

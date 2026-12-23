@@ -56,8 +56,8 @@ newest verdict.
   in what the gate's App arms, and the run's `arm` job arms again. The head stays, and with it the
   keeper's approval. Never enqueue the pull request yourself.
 - **Without one:** push ONE empty commit ("A body-only fix" has the command), the description re-keyed to
-  it. It is a new head: a guarded change needs the keeper's approval of it, asked for straight after
-  the push, and then the UNJUDGED row's step.
+  it. It is a new head: a guarded change needs the keeper's approval of it
+  (`/charly-internals:coordination`, the keeper's approval), and then the UNJUDGED row's step.
 
 If it stalls again, ask the keeper (K6): no second re-run and no second commit.
 
@@ -77,7 +77,7 @@ fix". Every other round takes all six steps:
    round.
 5. Put everything the verdict asks for in place — each description change, the answer to each
    message — before the push. The keeper's approval of the new head is the exception: ask for it
-   straight after the push, because it names a pushed head.
+   (`/charly-internals:coordination`, the keeper's approval), and push without waiting for the answer.
 6. One new commit, the description rewritten for its head, the round's `ANSWER`, then one push
    (`pr-check` refuses the push while the `BLOCK` has no `ANSWER`):
 
