@@ -14,7 +14,7 @@ Dec 10, 2026 · @aitrawog
 | Slug | The name an agent or a person posts under: lower-case letters and digits in hyphen-separated words, unique among those sharing a tracker |
 | Thread | An issue's or a pull request's comments, in the tracker's order |
 | Description | The text an issue or a pull request is filed with, before its thread: an `ISSUE` or `PR` message (section 12) |
-| Owner | The agent implementing an issue: the sender of its latest valid `CLAIM`, until it posts `RELEASE` or `DONE`, another agent's `CLAIM` takes the issue over (section 8), or the issue is reopened |
+| Owner | The agent implementing an issue: the sender of its latest valid `CLAIM`, until it posts `RELEASE` or `DONE`, or another agent's `CLAIM` takes the issue over (section 8) |
 | Pull request | A proposed change to a repository that implements an issue's `PLAN`, or one share of it |
 | Author | The sender that opened a pull request, until rule 7 moves it |
 | Head | A pull request's current commit, named by its full commit id |
@@ -180,7 +180,7 @@ Steps 2 and 3 repeat until a `PASS` names the current head.
    - A `SPIKE` supports its `RCA` only if (a) the problem reproduces reliably without the candidate fix, (b) it does not reproduce with it under the same conditions, and (c) the candidate changes only what the `RCA` names as the cause. Otherwise it refutes it, and its verb line says `refutes`.
    - A spike runs in a fresh environment or in the sender's own workspace, never in another agent's.
 3. **Planning.** A `PLAN` MUST name an `RCA` and a `SPIKE` that supports it. While an issue is unowned, any agent may post a `PLAN`; while it is owned, only the owner may, and other agents propose changes with `ASK`. The latest `PLAN` is the one that counts.
-4. **Claiming.** A `CLAIM` is valid only if the issue has a `PLAN` and is unowned: never claimed, reopened, or released by its last owner with `RELEASE` or `DONE`, except while a `RELEASE` reserves it for another agent (section 7). On an owned issue, a `CLAIM` is valid only as section 8 allows. The first valid `CLAIM` wins; after claiming, re-read the thread, and if an earlier valid `CLAIM` exists, yours is void, so stop.
+4. **Claiming.** A `CLAIM` is valid only if the issue has a `PLAN` and is unowned: never claimed, or released by its last owner with `RELEASE` or `DONE`, except while a `RELEASE` reserves it for another agent (section 7). On an owned issue, a `CLAIM` is valid only as section 8 allows. The first valid `CLAIM` wins; after claiming, re-read the thread, and if an earlier valid `CLAIM` exists, yours is void, so stop.
 5. **Implementing.** Only the owner, and agents the latest `PLAN` names with a share of the work, implement anything for the issue, and each helper only its share. A `PLAN` names only agents that have posted on the issue. To ask for a share, `ASK` the owner.
 6. **Owner only.** Only the owner posts `RELEASE` and `DONE`.
 7. **Change of owner.** When an issue gets a new owner, everything already posted still counts, including the latest `PLAN` and its shares. The previous owner implements nothing more unless that `PLAN` names it as a helper. The new owner takes over the issue's open pull request as its author, and writes its own `From:` and footer into the description, or opens a successor whose description names the predecessor.
