@@ -403,7 +403,37 @@ if (argv.includes("--self-test")) {
   const runGate = (dir, section) =>
     settle(spawn(process.execPath, [fileURLToPath(import.meta.url), "--root", dir, "--fail-fast", "--section", section], { stdio: ["ignore", "ignore", "pipe"] }), dir);
   const unmutated = stageCopy("unmutated", null, null);
-  const controls = [...new Set(mutations.map(([, section]) => section))].map((section) => ({ section }));
+  const runArm = async ([name, section, file, mutate]) => {
+    const mutated = mutate(original.get(file));
+    if (mutated === original.get(file)) return { name, applied: false };
+    const dir = stageCopy(name, file, mutated);
+    if (file.endsWith(".ts") && !(await loads(join(dir, file)))) return { name, loads: false };
+    return { ...(await runGate(dir, section)), name, section };
+  };
+  // Why an arm proves nothing about its rule, or null. `control` is its section's run without a mutation.
+  const armProblem = (r, control) =>
+    r.applied === false ? `mutation '${r.name}' did not APPLY (its anchor is gone)`
+    : r.loads === false ? `mutation '${r.name}' does not LOAD, so any case turns red on it`
+    : r.code === 0 ? `mutation '${r.name}' did NOT turn the section ${r.section} red`
+    : control?.code !== 0 ? `mutation '${r.name}' proves nothing: the section ${r.section} is not GREEN without it`
+    : null;
+  // A probe is a run that must be refused, and the refusal.
+  const green = { code: 0 };
+  const red = { name: "probe", section: "contract", code: 1 };
+  const probes = [
+    ["a mutation that changes nothing", /did not APPLY/, async () => armProblem(await runArm(["probe same", "contract", W, (s) => s]), green)],
+    ["a mutation that does not load", /does not LOAD/, async () => armProblem(await runArm(["probe load", "contract", W, (s) => `${s}\n}{`]), green)],
+    ["a mutation no case catches", /did NOT turn the section contract red/, async () => armProblem(await runArm(["probe harmless", "contract", W, (s) => `${s}\n// harmless\n`]), green)],
+    ["an arm whose section is red without a mutation", /proves nothing/, async () => armProblem(red, { code: 1 })],
+    ["an arm whose section never ran without a mutation", /proves nothing/, async () => armProblem(red, undefined)],
+    ["a section name that does not exist", /--section takes one of .*, not no-such-section/, async () => {
+      const r = await runGate(unmutated, "no-such-section");
+      return r.code === 0 ? null : r.err;
+    }],
+  ];
+  const probed = new Array(probes.length);
+  const sections = [...new Set(mutations.map(([, section]) => section))];
+  const controls = new Map();
   // The arms run in lanes, never all at once: each arm is a gate run (its local GitHub, its CLI
   // children or the unit suites) that peaks near 340 MiB, so starting every arm together holds every
   // arm's memory at the same moment and the peak grows with the number of arms. The lanes are the
@@ -411,14 +441,9 @@ if (argv.includes("--self-test")) {
   // verify`, which runs this self-test, inside its 8 GiB budget on a host with more CPUs.
   const results = new Array(mutations.length);
   const runs = [
-    ...controls.map((c) => async () => Object.assign(c, await runGate(unmutated, c.section))),
-    ...mutations.map(([name, section, file, mutate], i) => async () => {
-      const mutated = mutate(original.get(file));
-      if (mutated === original.get(file)) return void (results[i] = { name, applied: false });
-      const dir = stageCopy(name, file, mutated);
-      if (file.endsWith(".ts") && !(await loads(join(dir, file)))) return void (results[i] = { name, loads: false });
-      results[i] = { ...(await runGate(dir, section)), name, section };
-    }),
+    ...sections.map((section) => async () => void controls.set(section, await runGate(unmutated, section))),
+    ...probes.map(([, , probe], i) => async () => void (probed[i] = await probe())),
+    ...mutations.map((arm, i) => async () => void (results[i] = await runArm(arm))),
   ];
   const lane = async () => {
     for (let run = runs.shift(); run; run = runs.shift()) await run();
@@ -427,11 +452,18 @@ if (argv.includes("--self-test")) {
   await Promise.all(Array.from({ length: Math.min(availableParallelism(), MAX_LANES) }, lane));
   rmSync(tmp, { recursive: true, force: true });
   let stFails = 0;
-  for (const c of controls) {
-    if (c.code === 0) console.log(`  PASS  the unmutated staged copy is GREEN: ${c.section}`);
+  for (const [i, [what, refusal]] of probes.entries()) {
+    if (refusal.test(probed[i] ?? "")) console.log(`  PASS  the self-test refuses ${what}`);
     else {
       stFails += 1;
-      console.error(`  FAIL  the unmutated staged copy is not green: ${c.section}\n${tail(c.err)}`);
+      console.error(`  FAIL  the self-test does not refuse ${what}: ${probed[i] ?? "it was accepted"}`);
+    }
+  }
+  for (const [section, run] of controls) {
+    if (run.code === 0) console.log(`  PASS  the unmutated staged copy is GREEN: ${section}`);
+    else {
+      stFails += 1;
+      console.error(`  FAIL  the unmutated staged copy is not green: ${section}\n${tail(run.err)}`);
     }
   }
   // A red case of a real gate run says what its child did: this arm makes a rate-limited watch exit 0.
@@ -448,16 +480,12 @@ if (argv.includes("--self-test")) {
     console.error(`  FAIL  a red run does not end with its failed case\n${tail(evident?.err ?? "")}`);
   }
   for (const r of results) {
-    if (r.applied === false) {
+    const problem = armProblem(r, controls.get(r.section));
+    if (problem === null) console.log(`  PASS  mutation '${r.name}' is caught`);
+    else {
       stFails += 1;
-      console.error(`  FAIL  mutation '${r.name}' did not APPLY (its anchor is gone)`);
-    } else if (r.loads === false) {
-      stFails += 1;
-      console.error(`  FAIL  mutation '${r.name}' does not LOAD, so any case turns red on it`);
-    } else if (r.code === 0) {
-      stFails += 1;
-      console.error(`  FAIL  mutation '${r.name}' did NOT turn the section ${r.section} red`);
-    } else console.log(`  PASS  mutation '${r.name}' is caught`);
+      console.error(`  FAIL  ${problem}`);
+    }
   }
   if (stFails) {
     console.error(`check-gh-tools --self-test: FAIL (${stFails})`);
