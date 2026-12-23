@@ -77,6 +77,12 @@ _routing: {
 	PR:      {min: 0, max: 0, head: "none"}
 }
 
+// The words a verb line says a stance with (HOP.md section 2): a SPIKE carries one, an ANSWER may.
+_stance: {
+	SPIKE: {supports: {}, refutes: {}}
+	ANSWER: {approves: {}, refuses: {}}
+}
+
 // The footer fields, in HOP.md section 2's order. A description's footer, its trailer block,
 // adds `From:` first and `Assisted-by:` last (section 9).
 _field: {
@@ -91,7 +97,7 @@ _field: {
 // body and its footer, constrained by section 2's table.
 #Message: {
 	verb:        #Verb
-	stance?:     "supports" | "refutes"
+	stance?:     string
 	takeover?:   #UTC
 	from:        #Slug
 	to:          [...#Slug] & list.MinItems(_routing[verb].min)
@@ -104,10 +110,16 @@ _field: {
 	confidence?: #Tier
 
 	if verb == "SPIKE" {
-		stance: "supports" | "refutes"
+		stance: string
 	}
-	if verb != "SPIKE" {
+	if _stance[verb] != _|_ {
+		stance?: or([for s, _ in _stance[verb] {s}])
+	}
+	if _stance[verb] == _|_ {
 		stance?: _|_
+	}
+	if verb == "ANSWER" if stance != _|_ {
+		head: #Commit
 	}
 	if verb != "ASK" {
 		takeover?: _|_

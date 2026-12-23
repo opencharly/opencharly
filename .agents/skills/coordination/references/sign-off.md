@@ -7,15 +7,22 @@ whatever kind of mind they are.
 
 ## What makes it valid
 
-- **It is an `ANSWER From: keeper` naming the `Head:` it approves**, replying to your
+- **It is an `ANSWER approves` `From: keeper` naming the `Head:`**, replying to your
   `ASK To: keeper`. It applies only to that head: a new head needs a new approval.
+- **The keeper's no is an `ANSWER refuses` naming the `Head:`.** The latest of the two on a head
+  counts, so a no after a yes withdraws it. An `ANSWER` with neither word decides nothing, whatever
+  its body says: do not take it for an approval.
 - **The posting ACCOUNT is the entire gate** (HOP.md section 11). The account must be in the
   keeper set, the `AI_REVIEW_MAINTAINER` org variable
   (`gh variable get AI_REVIEW_MAINTAINER --org opencharly`). Verify it by the comment's author,
   never by its `From:` or its wording. An account joins the set when the org's keeper adds it.
 - **An approval is the keeper's act.** Whoever posts it does so as the keeper or at the keeper's
   explicit direction, and says which. No account approves for another, and no agent posts an
-  approval the keeper did not give.
+  approval the keeper did not give. This prints the message to post on the pull request:
+
+  ```sh
+  node scripts/gh/cli.ts build ANSWER approves --from keeper --to <author> --head <sha> --body-file <file>
+  ```
 - **An approval never replaces the review.** The validator judges an approved change in full.
 - **No approval waives a hard rule.** A bed exemption, a skipped gate or a C-rule violation is
   not approval-waivable from any account.
@@ -36,7 +43,9 @@ whatever kind of mind they are.
    starts finds none: its check is red, its `contract` job says that the approval is awaited, and
    no `BLOCK` is posted, so nothing is owed on the thread and no round is spent. When the run also
    has a finding, that finding is a `BLOCK` as always.
-3. **Once the keeper has approved the head**: cite the approval in the description by its author
+3. **When the keeper has refused the head**, the check stays red and names the `ANSWER`. Fix what it
+   says and ask for the new head.
+4. **Once the keeper has approved the head**: cite the approval in the description by its author
    and URL, then re-run that run exactly once
    (`/charly-internals:git-workflow`, verdicts, "A body-only fix").
 

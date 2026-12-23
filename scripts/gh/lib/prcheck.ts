@@ -479,16 +479,28 @@ export function guardedPath(repo: string, path: string): boolean {
   return false;
 }
 
-/** The keeper's sign-off on `head`: an ANSWER naming it, posted by an account in the keeper set (HOP.md rule 14). */
-export const keeperApproval = (posts: Post[], head: string, keepers: string[]): Post | undefined =>
-  approvalsOf(posts, head).find((p) => keepers.includes(p.login));
+/**
+ * The keeper's latest decision on `head` (HOP.md rule 14): an ANSWER that approves or refuses it, posted
+ * by an account in the keeper set, or by any account where the set is not known.
+ */
+const keeperDecision = (posts: Post[], head: string, keepers: string[] | null): Post | undefined =>
+  decisionsOf(posts, head).findLast((p) => keepers?.includes(p.login) ?? true);
+
+/** The keeper's sign-off on `head`: their latest decision on it, when that approves. */
+export const keeperApproval = (posts: Post[], head: string, keepers: string[] | null): Post | undefined => {
+  const said = keeperDecision(posts, head, keepers);
+  return said?.msg!.stance === "approves" ? said : undefined;
+};
 
 /** The accounts of the keeper set, as the org variable AI_REVIEW_MAINTAINER lists them. */
 export const keeperSet = (variable: string): string[] => variable.split(/[\s,]+/).filter(Boolean);
 
-/** The keeper's ANSWERs naming `head`, whichever account posted them. */
-const approvalsOf = (posts: Post[], head: string): Post[] =>
-  posts.filter((p) => p.msg?.verb === "ANSWER" && p.msg.from === KEEPER && p.msg.head === head);
+/**
+ * The ANSWERs From: keeper that approve or refuse `head`, whichever account posted them: no other verb
+ * says a stance about a head.
+ */
+const decisionsOf = (posts: Post[], head: string): Post[] =>
+  posts.filter((p) => p.msg?.stance !== undefined && p.msg.from === KEEPER && p.msg.head === head);
 
 /**
  * Whether the author of the description asked the keeper about `head`: that is how an author says that
@@ -512,25 +524,27 @@ export function guardedFiles(repo: string, paths: string[]): string[] {
 }
 
 /**
- * A guarded change carries the keeper's ANSWER naming its exact head, posted by an account in the
- * keeper set (HOP.md rule 14). So does a change whose author asked the keeper about the head:
+ * A guarded change carries the keeper's `ANSWER approves` naming its exact head, posted by an account
+ * in the keeper set (HOP.md rule 14). So does a change whose author asked the keeper about the head:
  * no list of paths holds every gate, so the author says that this one waits. Decided on an
  * opened pull request only: before the push there is no head to sign, so `keepers` is null there and
  * nothing is decided.
  *
  * `problem` is a defect of the thread: an approval of this head from an account outside the keeper
  * set. `awaited` is no defect: the approval of this head does not exist yet, as after every push that
- * moves the head. Each holds the landing.
+ * moves the head, or the keeper refused it. A refusal holds a change on any path. Each holds the landing.
  */
 export function signOff(f: Pick<PrFacts, "repo" | "head" | "body" | "files" | "prPosts" | "keepers">): { problem?: string; awaited?: string } {
   if (f.keepers === null) return {};
+  const said = keeperDecision(f.prPosts, f.head, f.keepers);
+  if (said?.msg!.stance === "approves") return {};
+  if (said) return { awaited: `C12: the keeper refused head ${f.head} (ANSWER ${said.id}): push a head that answers it, or wait for the keeper's ANSWER approves naming this one` };
   const guarded = guardedFiles(f.repo, pathsOf(f.files));
   if (!guarded.length && !keeperAsked(f.body, f.prPosts, f.head)) return {};
   const what = guarded.length ? `${guarded.slice(0, 3).join(", ")}${guarded.length > 3 ? ", …" : ""}` : "this change";
-  const onHead = approvalsOf(f.prPosts, f.head);
-  if (keeperApproval(f.prPosts, f.head, f.keepers)) return {};
-  if (onHead.length) return { problem: `C12: the keeper ANSWER naming head ${f.head} for ${what} was posted by ${onHead.map((p) => p.login).join(", ")}, not by an account in AI_REVIEW_MAINTAINER` };
-  return { awaited: `C12: ${guarded.length ? `a guarded change (${what})` : what} awaits the keeper's ANSWER naming head ${f.head}` };
+  const onHead = decisionsOf(f.prPosts, f.head).filter((p) => p.msg!.stance === "approves");
+  if (onHead.length) return { problem: `C12: the ANSWER approves naming head ${f.head} for ${what} was posted by ${onHead.map((p) => p.login).join(", ")}, not by an account in AI_REVIEW_MAINTAINER` };
+  return { awaited: `C12: ${guarded.length ? `a guarded change (${what})` : what} awaits the keeper's ANSWER approves naming head ${f.head}` };
 }
 
 /**
@@ -543,7 +557,7 @@ export function signOff(f: Pick<PrFacts, "repo" | "head" | "body" | "files" | "p
 export function voidedApproval(f: Pick<PrFacts, "repo" | "head" | "body" | "files" | "prPosts" | "keepers" | "pushed">): string | null {
   if (!f.pushed || f.pushed === f.head) return null;
   if (!guardedFiles(f.repo, pathsOf(f.files)).length && !keeperAsked(f.body, f.prPosts, f.pushed)) return null;
-  const approval = approvalsOf(f.prPosts, f.pushed).findLast((p) => f.keepers?.includes(p.login) ?? true);
+  const approval = keeperApproval(f.prPosts, f.pushed, f.keepers);
   if (!approval) return null;
   const since = f.prPosts.slice(f.prPosts.indexOf(approval) + 1);
   if (since.some((p) => p.msg?.verb === "BLOCK" && p.msg.head === f.pushed)) return null;

@@ -39,6 +39,14 @@ export const ROUTING: Record<Verb, { to: [number, number]; head: "must" | "pr" |
   PR: { to: [0, 0], head: "none" },
 };
 
+/** The words a verb line says a stance with (section 2): a SPIKE carries one, an ANSWER may. */
+export const STANCES = { SPIKE: ["supports", "refutes"], ANSWER: ["approves", "refuses"] } as const;
+export type Stance = (typeof STANCES)[keyof typeof STANCES][number];
+
+/** Whether `word` is a stance this verb takes. */
+export const isStance = (verb: string, word: unknown): word is Stance =>
+  ((STANCES as Record<string, readonly string[]>)[verb] ?? []).includes(word as string);
+
 export const TIERS = [
   "fully tested and validated",
   "analysed on a live system",
@@ -98,8 +106,8 @@ export function isVerb(v: unknown): v is Verb {
 
 export interface Message {
   verb: Verb;
-  /** A SPIKE's argument. */
-  stance?: "supports" | "refutes";
+  /** The argument of a SPIKE, and of an ANSWER that decides on a head. */
+  stance?: Stance;
   /** A takeover ASK's argument: the UTC minute (section 8). */
   takeover?: string;
   from: string;
@@ -188,8 +196,8 @@ export function parseMessage(text: string, place: Place = {}): Message | null {
   const description = DESCRIPTION_VERBS.includes(msg.verb);
   if (place.as && (place.as === "description") !== description) return null;
   const arg = v[2];
-  if (msg.verb === "SPIKE") {
-    if (arg !== "supports" && arg !== "refutes") return null;
+  if (msg.verb === "SPIKE" || (msg.verb === "ANSWER" && arg !== undefined)) {
+    if (!isStance(msg.verb, arg)) return null;
     msg.stance = arg;
   } else if (msg.verb === "ASK" && arg !== undefined) {
     const t = /^takeover (.+)$/.exec(arg);
@@ -245,7 +253,8 @@ function routingProblems(m: Message, on?: "issue" | "pr"): string[] {
     const want = hi === 0 ? "no To:" : lo === hi ? `exactly ${lo} To:` : hi === Infinity ? `at least ${lo} To:` : `at most ${hi} To:`;
     out.push(`${aVerb(m.verb)}${m.takeover ? " with takeover" : ""} carries ${want} (section 2), not ${m.to.length}`);
   }
-  if (r.head === "must" && !m.head) out.push(`${aVerb(m.verb)} needs Head: (section 2)`);
+  const decides = m.verb === "ANSWER" && m.stance !== undefined;
+  if ((r.head === "must" || decides) && !m.head) out.push(`${aVerb(m.verb)}${decides ? ` that ${m.stance}` : ""} needs Head: (section 2)`);
   if (r.head === "none" && m.head) out.push(`${aVerb(m.verb)} carries no Head: (section 2)`);
   if (r.head === "pr" && m.head && on === "issue") out.push(`Head: belongs only on a pull request's thread (section 2)`);
   return out;
@@ -256,7 +265,7 @@ function routingProblems(m: Message, on?: "issue" | "pr"): string[] {
  * body, the footer. A description's footer is its trailer block.
  */
 export function buildMessage(m: Message): string {
-  const argument = m.verb === "SPIKE" ? m.stance : m.takeover ? `takeover ${m.takeover}` : undefined;
+  const argument = m.stance ?? (m.takeover ? `takeover ${m.takeover}` : undefined);
   const header = [`## ${m.verb}${argument ? ` ${argument}` : ""}`, "", `From: ${m.from}`, ...m.to.map((t) => `To: ${t}`)];
   if (m.head) header.push(`Head: ${m.head}`);
   const footer: string[] = [];
@@ -282,8 +291,8 @@ export function messageProblems(m: Message, required: readonly Field[] = REQUIRE
   if (!isSlug(m.from)) out.push(`From: '${m.from}' is not a slug`);
   for (const t of m.to) if (!isSlug(t)) out.push(`To: '${t}' is not a slug`);
   if (m.head !== undefined && !COMMIT.test(m.head)) out.push(`Head: '${m.head}' is not a commit id`);
-  if (m.verb === "SPIKE" && m.stance !== "supports" && m.stance !== "refutes") out.push("a SPIKE's verb line says supports or refutes (section 2)");
-  if (m.verb !== "SPIKE" && m.stance) out.push(`only a SPIKE carries supports or refutes, not ${aVerb(m.verb)}`);
+  if (m.verb === "SPIKE" && !isStance("SPIKE", m.stance)) out.push("a SPIKE's verb line says supports or refutes (section 2)");
+  else if (m.stance !== undefined && !isStance(m.verb, m.stance)) out.push(`${aVerb(m.verb)} does not carry ${m.stance} (section 2)`);
   if (m.takeover !== undefined) {
     if (m.verb !== "ASK") out.push(`only an ASK carries takeover, not ${aVerb(m.verb)}`);
     else if (!UTC.test(m.takeover)) out.push(`takeover '${m.takeover}' is not a UTC minute (YYYY-MM-DDTHH:MMZ)`);
@@ -464,7 +473,7 @@ export function messageFrom(
   id: Identity,
   verb: Verb,
   body: string,
-  opts: { to?: string[]; head?: string; stance?: "supports" | "refutes"; takeover?: string } = {},
+  opts: { to?: string[]; head?: string; stance?: Stance; takeover?: string } = {},
 ): Message {
   return {
     verb,
