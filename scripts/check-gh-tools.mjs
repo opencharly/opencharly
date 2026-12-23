@@ -260,6 +260,8 @@ if (argv.includes("--self-test")) {
     ["pr-check accepts any pasted stat", "contract", P, (s) => s.replace("if (f && f.additions + f.deletions !== Number(m[2]))", "if (false)")],
     ["pr-check never compares the winners", "contract", P, (s) => s.replace("map.winner !== label) out.push", "false) out.push")],
     ["pr-check never reads the citations", "contract", P, (s) => s.replace("out.push(...citationProblems(", "[].push(...citationProblems(")],
+    ["a plan row needs no ID", "contract", "HOP.cue", (s) => s.replace('=~#"\\bD-[A-Z]+-[0-9]+"# & ', "")],
+    ["a plan row cites a section number beside its ID", "contract", "HOP.cue", (s) => s.replace(' & =~#"^([^"“§]|"[^"]*"|“[^”]*”)*$"#', "")],
     ["pr-check never checks a section's required lines", "contract", P, (s) => s.replace("if (!lines.some((l) => l.startsWith(p))) out.push", "if (false) out.push")],
     ["pr-check calls an issue it cannot find a missing line", "contract", P, (s) => s.replace("if (!named) out.push(", "if (!f.issue) out.push(")],
     ["pr-check reads only a Closes issue", "contract", P, (s) => s.replace("(?:Closes|Implements)", "(?:Closes)")],

@@ -60,13 +60,14 @@ and whenever you must decide where a new fact belongs.
    artefact").
 4. **Scan the added lines.** Before a push that adds or rewrites prose, read the lines the diff
    ADDS for the vocabulary history and identifiers leave behind — a history word and an issue or
-   PR number are present-state findings there, and a phrase carried through a rewrite is an added line
+   PR number are present-state findings there, a section number of DESIGN is a citation to replace
+   with the requirement's ID (D-LAW-12), and a phrase carried through a rewrite is an added line
    like any other. A scan whose own pattern line is in the diff hits itself: drop that line first,
    and read whatever else it prints:
 
    ```sh
    git diff origin/main...HEAD | grep '^+' | grep -vF 'grep -nEi' | grep -nEi '\b(no longer|now|currently|formerly|previously|used to|before this|retired|superseded|replaced)\b'
-   git diff origin/main...HEAD | grep '^+' | grep -vF "grep -nE '#" | grep -nE '#[0-9]+'
+   git diff origin/main...HEAD | grep '^+' | grep -vF "grep -nE '#" | grep -nE '#[0-9]+|§'
    ```
 
    The rulebook's *Present state only* states the words; this pattern is the floor of that

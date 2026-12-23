@@ -105,6 +105,12 @@ test("a two-column map is refused: it has no disposition column", () => {
   assert.match(only(facts({ body: body({ map }) })).join("\n"), /C3: ### Plan conformance does not match/);
 });
 
+test("a row cites a requirement by its ID; a section number stands only inside a quotation", () => {
+  const row = (requirement: string) => ({ change: "x", requirement, disposition: "conforms — y" });
+  for (const ok of ["D-DEMO-5", 'D-DEMO-5 — "as §14.2 gives it"', "D-DEMO-5 — “as §14.2 gives it”"]) assert.equal(vet("#MapRow", row(ok)), "", ok);
+  for (const no of ['§14.2 — "one box"', 'A.6 — "the order"', "the design", "D-DEMO-5, §14.2", 'D-DEMO-5 — "one box" (§14.2)', 'D-DEMO-5 — "one box (§14.2)', "D-DEMO-5 — “one box (§14.2)"]) assert.match(vet("#MapRow", row(no)), /requirement/, no);
+});
+
 test("a winner without its label is refused", () => {
   const map = MAP.replace("**Winning candidate:** (a) — one checker", "**Winning candidate:** the one checker");
   assert.match(only(facts({ body: body({ map }) })).join("\n"), /C3: ### Plan conformance does not match/);
