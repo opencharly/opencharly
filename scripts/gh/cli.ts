@@ -43,8 +43,9 @@
  *           non-owner, a PLAN over an owner, a verdict from the pull request's author — each is
  *           refused with its rule. The words after the item are the verb line's argument:
  *           supports|refutes for a SPIKE, approves|refuses for an ANSWER that decides on a head
- *           (rule 14), takeover <utc>|earliest for an ASK (section 8). An issue's assignee mirrors its owner. CLAIM, PLAN, RELEASE and DONE belong on the
- *           issue; PASS and BLOCK on the pull request.
+ *           (rule 14), takeover <utc>|earliest for an ASK (section 8). An issue's assignee
+ *           mirrors its owner. CLAIM, PLAN, RELEASE and DONE belong on the issue; PASS and BLOCK
+ *           on the pull request.
  * issue     files an issue whose description is an ISSUE message in HOP's issue template
  *           (section 12): the verb line, From:, the sections, the HOP line and this session's
  *           trailer block as its footer; the three label axes and any requires: values become
