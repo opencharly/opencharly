@@ -1,0 +1,5 @@
+# rule: D-PROTO-19
+# expect: local_document.read: field is required but not present
+# def: #PutInput
+local_document: {content: "d2ViOiB7fQo="}
+key: {}

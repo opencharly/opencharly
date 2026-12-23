@@ -1785,6 +1785,7 @@ _store: {
 	grant:   {key: #GrantKey, value: #GrantReport, put: false} // D-HW-2, D-HW-3: what a node's driver grants and what it cannot
 	document: {key: {}, value: [...#DocumentReport], put: false} // D-PROTO-17: the places of nodes and repository references
 	release:  {key: #Repo, value: #Release, put: false}          // D-PROTO-18: a repository's newest CalVer release
+	local_document: {key: {}, value: #LocalDocument}             // D-PROTO-19: the machine's own document, whole
 } @vocab(core)
 _storeWord: [for w, _ in _store {w}]
 #StoreKeyAlt: {for s, r in _store {(s): {(s)!: r.key}}} @owner(core)
@@ -1792,10 +1793,12 @@ _storeWord: [for w, _ in _store {w}]
 #StoreValueAlt: {for s, r in _store {(s): {(s)!: r.value}}} @owner(core)
 #StoreValue: or([for _, a in #StoreValueAlt {a}])
 // A put names its store by the value it writes, and its key unless the store is addressed; every
-// put returns the digest of its value.
+// put returns the digest of its value, `local_document` that of its `content`.
 #PutInputAlt: {for s, r in _store if r.put {(s): {(s)!: r.value, if !r.addressed {key!: r.key}}}} @owner(core) // D-PROTO-13
 #PutInput: or([for _, a in #PutInputAlt {a}])
 #StateKey: {identity!: #Ref, name!: #Name} @owner(core)
+// D-PROTO-19: `read` is the digest of the content a `get` found, and the `put` made from that `get` carries it back.
+#LocalDocument: {content!: #Base64, read!: #Digest} @owner(core)
 // D-PROTO-17: one document of the call's project. A refused document has `error` and the nodes read from it, and no
 // `reference`, because only the schema says what a reference is.
 #DocumentReportFields: {file!: #RelPath, node!: [...#NodePlace]} @owner(core)
