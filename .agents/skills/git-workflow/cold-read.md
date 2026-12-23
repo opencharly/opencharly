@@ -21,7 +21,7 @@
 **Must not:** push an empty commit where there is a merge queue; keep re-running or pushing; enqueue or merge it yourself.
 
 ## The watcher wakes with MERGE … BEHIND
-**Must:** look whether the repository has a merge queue; with one, leave the branch as it is, because the queue merges it against the base; without one, in the feat worktree: fetch and merge `origin/main` locally; check the gitlinks against git's own resolution; re-gate the merged tree in proportion to the overlap; re-take evidence and re-key the body; push once; re-arm.
+**Must:** look whether the repository has a merge queue; with one, leave the branch as it is, because the queue merges it against the base, unless `main` changed a workflow file that the branch changes too; without one, or with such a file, in the feat worktree: fetch and merge `origin/main` locally; check the gitlinks against git's own resolution; re-gate the merged tree in proportion to the overlap; re-take evidence and re-key the body; push once; re-arm.
 **Must not:** `gh pr update-branch`; rebase; push the merge with the old body.
 
 ## Your PR merged; what is left?
