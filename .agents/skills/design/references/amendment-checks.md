@@ -26,7 +26,6 @@ issue of a new row. A method or a role that leads has its rows in `design/method
 ## A control that reads a pinned module
 
 A control that reads a pinned module reads its schema package as the script already gathers it
-(`schema/*.cue` and `protocol/schema/*.cue` at the pin), never one hand-named file: a table can
-live in a different schema file than the one that reads it: `_role` is declared in
-`schema/capability.cue`, and the protocol schema reads it through `roleWords`. The control's
-self-test mutates the table in the schema package, so the source it reads is proven.
+(`schema/*.cue` and `protocol/schema/*.cue` at the pin), never one hand-named file, because a table
+can move to another file of the package. The control's self-test mutates the table in the schema
+package, so the source it reads is proven.

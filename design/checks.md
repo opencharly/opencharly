@@ -45,10 +45,10 @@ validated with `cue vet -d '#Document' DESIGN.cue charly.yml`, the local documen
 | `design/cite-baseline.tsv` | the construct and the digest of every line citation into a pinned module, recorded when the row was affirmed (A.13) |
 | `design/dulling.tsv` | the capability ledger: every current capability, and whether the target form lands it whole (A.8) |
 | `design/dulling-admission.tsv` | the new-capability paths of the capability ledger (A.8) |
-| `scripts/design-contract.sh` | compares `DESIGN.cue`'s method table with the pinned contract's `#MethodTable`/`_role`, and checks every shape it names is declared there or a baseline row (A.14) |
-| `design/method-shape-baseline.tsv` | the method-table shapes the pinned spec schema does not declare yet, each with its tracker issue; it only shrinks (A.14) |
+| `scripts/design-contract.sh` | compares `DESIGN.cue`'s method and role tables with the pinned contract's, and checks every shape it names is declared there or a baseline row (A.14) |
+| `design/method-shape-baseline.tsv` | the method-table shapes the pinned spec schema does not declare yet, each with its tracker issue; a row leaves when the contract follows (A.14) |
 | `scripts/design-schema-check.py` | compares every `DESIGN.cue` definition marked `@owner(spec)` with the same-named pinned `spec/schema/*.cue` definition's fields and requiredness, and checks the spec-owned definitions the schema does not declare yet are baseline rows (A.15) |
-| `design/schema-baseline.tsv` | the `DESIGN.cue` `@owner(spec)` definitions that lead the pinned spec schema, each with its tracker issue; it only shrinks |
+| `design/schema-baseline.tsv` | the `DESIGN.cue` `@owner(spec)` definitions that lead the pinned spec schema, each with its tracker issue; a row leaves when the contract follows (A.15) |
 
 **Pins are not this check's.** The umbrella tracks the branch each `.gitmodules` entry declares
 (D-REF-10). Appendix ids are stable and are never renumbered.
@@ -433,8 +433,9 @@ bash scripts/design-dpat.sh --emit-census # print the census the current pins pr
 The control judges the half of
 each requirement that the pinned CUE text decides: D-PAT-1's never-table (no `close(` call, no field
 written `f?: _|_`, no open struct except the `#Opaque` definition, every use of `#Opaque` marked
-`// S10`, and no union written out alternative by alternative: a `|` disjunction outside an `or(...)`
-derivation is a violation, except a default with its one alternative (S3) and the named scalar
+`// S10` unless it is a placeholder, the whole value of a definition in `spec/schema/placeholder.cue`
+(D-SCH-12), and no union written out alternative by alternative: a `|` disjunction outside an
+`or(...)` derivation is a violation, except a default with its one alternative (S3) and the named scalar
 with one reserved word S2 permits); and D-PAT-2's one-home half (a top-level definition name is declared in exactly one pinned
 module, so no module restates a definition another already owns — D-SCH-1, D-SCH-2). The control reads this
 tree's own pin set from its index, so the schema it judges is the schema that ships, and it reads
@@ -620,19 +621,18 @@ bash scripts/design-contract.sh --emit-baseline # print design/method-shape-base
 ```
 
 `DESIGN.cue` states the method table as CUE definitions (`_method`, `_role`, §4). The contract
-restates the methods in `spec/protocol/schema/schema.cue` `#MethodTable`, with the input and output
-names as strings, and the roles in `spec/schema/capability.cue` `_role`, which the protocol schema
-reads as `roleWords`. It implements the shapes in `spec/schema/*.cue`. The control
+states the same two tables and implements the shapes in its schema package (`schema/*.cue` and
+`protocol/schema/*.cue` of `spec`). The control
 judges the pinned `spec` commit (the index gitlink, from the module store like A.11/A.13): the
 method words, role and stream flag of every row, each row's input and output name and the role
-word set are equal in `DESIGN.cue` and the contract's `#MethodTable`/`_role`, except where DESIGN
+word set are equal in `DESIGN.cue` and the contract, except where DESIGN
 leads (C3): a role `DESIGN.cue` states and the contract does not serve yet passes with a
 `role:<word>` row in `design/method-shape-baseline.tsv`, and a method row the contract lacks or
 states otherwise passes with a `method:<word>` row, each naming its tracker issue. A contract
 ahead of DESIGN always fails. Every `#Name` a row names as its input or output is declared by the
 pinned schema, or the baseline carries it with its tracker issue. A new undeclared name fails, and
-a baseline row for an entry the contract declares, or for one `DESIGN.cue` does not state, fails, so the
-baseline only shrinks as the spec issues land. `--self-test` mutates the shipped table and the baseline and proves each arm fails.
+a baseline row for an entry the contract declares, or for one `DESIGN.cue` does not state, fails, so a
+row leaves as its spec issue lands. `--self-test` mutates the shipped table and the baseline and proves each arm fails.
 
 ### A.15 `scripts/design-schema-check.py` — the DESIGN.cue ↔ pinned spec schema control
 
@@ -649,8 +649,8 @@ reads `spec/schema/*.cue` at that commit, and parses the top-level field names a
 every definition on both sides. DESIGN leads the contract, so a definition changes there first: one
 that spec does not declare, or declares with other field names or requiredness, passes only with a
 row in `design/schema-baseline.tsv` that names the issue bringing spec to it. A row whose definition
-spec declares as `DESIGN.cue` does, or which `DESIGN.cue` does not mark `@owner(spec)`, fails, so the
-baseline only shrinks as those issues land. A missing store, pinned commit or schema file is a
+spec declares as `DESIGN.cue` does, or which `DESIGN.cue` does not mark `@owner(spec)`, fails, so a
+row leaves as that issue lands. A missing store, pinned commit or schema file is a
 failure naming the remedy, never a smaller scan. `--self-test` mutates copies of `DESIGN.cue`, the
 schema and the baseline: each finding must fail for its reason, and a leading definition with its row
 must pass. The core-owned shapes `spec/schema` flattens into `#Deploy`/`#Candy` (`#MachineFields` and
