@@ -227,12 +227,12 @@ export async function judge({ root, base, head, ownRepo }) {
 // The pinned names of one owner that no repository has now. `current` is the owner's repository list;
 // an empty one was not read, and proves nothing.
 export function staleNames(gitmodules, owner, current) {
-  const now = new Set(current.map((name) => name.toLowerCase()));
+  const now = new Set(current);
   if (!now.size) throw new Error(`${owner}: the repository list is empty`);
-  const url = new RegExp(`^\\s*url\\s*=\\s*https://github\\.com/(${owner}/[\\w.-]+?)(?:\\.git)?/?\\s*$`, "gmi");
+  const url = new RegExp(`^\\s*url\\s*=\\s*https://github\\.com/(${owner}/[\\w.-]+?)(?:\\.git)?/?\\s*$`, "gm");
   const pinned = [...new Set([...gitmodules.matchAll(url)].map((m) => m[1]))];
   if (!pinned.length) throw new Error(`.gitmodules pins no repository of ${owner}`);
-  return { pinned: pinned.length, stale: pinned.filter((name) => !now.has(name.toLowerCase())).sort() };
+  return { pinned: pinned.length, stale: pinned.filter((name) => !now.has(name)).sort() };
 }
 
 async function judgeNames(root) {
@@ -319,7 +319,7 @@ async function selfTest() {
     arm("a producer that cannot be read is undecided, never a pass", r.undecided.length === 1 && r.findings.length === 0);
 
     const pinnedNames = gitmodules("lib") + gitmodules("old-name") + gitmodules("lib") + '[submodule "x"]\n\tpath = x\n\turl = https://github.com/other/x.git\n';
-    const named = staleNames(pinnedNames, "opencharly", ["opencharly/LIB", "opencharly/new-name"]);
+    const named = staleNames(pinnedNames, "opencharly", ["opencharly/lib", "opencharly/new-name"]);
     arm("a pinned name no repository has is found; another owner's pin is not judged", named.pinned === 2 && named.stale.join() === "opencharly/old-name");
     const refuses = (...a) => { try { staleNames(...a); return false; } catch { return true; } };
     arm("an empty repository list, or no pinned name, is an error, never a pass", refuses(pinnedNames, "opencharly", []) && refuses("", "opencharly", ["opencharly/lib"]));
