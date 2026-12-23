@@ -30,7 +30,7 @@ another word for one of these terms, that word usually stands under "Not" in §2
 that replaces it. The name charly also stands for more than this software; what else it names is
 [`GUIDANCE.md`](GUIDANCE.md)'s, and none of that is specified here. Where a requirement turns on
 who answers for something, the word is **keeper**: a role,
-held by a person or an agent — whoever is responsible for a project, a host or a deployment: they
+held by whoever is responsible for a project, a host or a deployment. They
 set it up, they decide what may be done to it, and the loss is theirs if it breaks. Each use says
 what is kept: the design, a project, a host, a cluster.
 
