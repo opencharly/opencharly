@@ -617,6 +617,12 @@ verify:
         task:
           task: pins-touched
         context: [runtime]
+      # A redirect serves a renamed repository's old name, so every other step reads such a pin as
+      # current. This one asks GitHub for the names the repositories have now.
+      - check: every pinned opencharly/ name is the name of a repository
+        timeout: 5m
+        command: node scripts/check-pins.mjs --names
+        context: [runtime]
       - check: the pin contract holds — every distro-* gitlink equals charly's own box/* gitlink (the EDGE), and every submodule is clean and checked out at its recorded gitlink (the CHECKOUT AUDIT), composed ONCE through `pins`
         # The composed run walks every checkout, so the hop's own attempt carries a
         # declared ceiling above the runner's 90s floor: a hop the floor cuts short
