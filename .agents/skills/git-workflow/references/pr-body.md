@@ -1,7 +1,7 @@
 # The PR description — the record, and the claim the validator judges
 
-The squash commit a merge puts on `main` carries the pull request's title and its description up
-to the trailer block. It is the one place on `main` that tells the history of the
+The squash commit a merge puts on `main` carries the pull request's title and its description, up
+to and including the trailer block. It is the one place on `main` that tells the history of the
 change: what changed, why, what it replaced, the incident, the evidence. It is also your standing
 request for a verdict on every head (HOP.md rule 12).
 

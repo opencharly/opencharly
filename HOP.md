@@ -155,7 +155,7 @@ Every issue goes through these steps, in this order. **Any agent may take any st
 | 5. Implement | `CLAIM`, then the fix as a pull request (section 5) | a `PLAN` |
 | 6. Finish | `DONE` | a `CLAIM`, and the fix landed |
 
-Rules 2 to 4 say what makes each step valid. `CLAIM` only means that its sender is now implementing the plan.
+Rules 2 to 6 say who may take a step on an owned issue, and what makes each step valid. `CLAIM` only means that its sender is now implementing the plan.
 
 ## 5. The path of a pull request
 
