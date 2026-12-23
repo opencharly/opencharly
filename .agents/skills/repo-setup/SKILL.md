@@ -39,8 +39,8 @@ gate is red for an infrastructure reason and cannot judge its own repair.
 9. **The org decides a repository's pull-request checks; a repository adds no pull-request CI of
    its own.** `ci/classes.yml` in `opencharly/.github` classes a repository by its name, and the
    required validator runs that class's checks before the model (`references/org-gate.md`, "The
-   checks before the model"); a name no class matches fails the gate. A repository's one addition
-   is the `ci` task its `charly.yml` declares, which the `config` check runs.
+   checks before the model"); a name no class matches fails the gate. A check that one
+   repository needs is a check of its class there, added by a pull request to `opencharly/.github`.
    **A job in a workflow a repository does carry** — a release, an image build, a step the gate
    does not run — runs on a long-lived fleet machine that several runners share:
    - `runs-on` is `${{ vars.CI_RUNNER_LABEL || 'ubuntu-latest' }}`, never a hardcoded label; a
