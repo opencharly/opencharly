@@ -7,7 +7,7 @@
 //   1. every backticked `references/<file>.md` in a skill's pages names a file of that skill (the docs
 //      generator resolves such a path as the skill's own child page and fails on one that is missing);
 //   2. a SKILL.md is at most 150 lines, a skill's reference at most 200, and a cold-read set holds 3 to 8
-//      tasks (the guidance skill's budgets);
+//      tasks (the guidance skill's budgets), and a SKILL.md has the standard's five sections in order;
 //   3. every `cli.ts <command> … --<flag>` a text names is a command the HOP tool dispatches and a flag
 //      that command accepts — read from `COMMAND_FLAGS`, the one list `cli.ts` itself refuses others by.
 //
@@ -22,7 +22,7 @@ import { join, relative } from "node:path";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { COMMAND_FLAGS } from "./gh/cli.ts";
-import { REFERENCE_LINES, SKILL_LINES, pageProblems } from "./gh/lib/guidance.ts";
+import { REFERENCE_LINES, SKILL_LINES, SKILL_SECTIONS, pageProblems } from "./gh/lib/guidance.ts";
 import { useTempRoot } from "./lib/temp-root.mjs";
 
 useTempRoot("check-guidance-facts");
@@ -47,7 +47,7 @@ export async function problems(root) {
   for (const f of files) {
     const rel = relative(root, f);
     const exists = (p) => existsSync(join(root, p));
-    for (const p of await pageProblems(rel, readFileSync(f, "utf8"), exists, COMMAND_FLAGS)) found.push(p.what);
+    for (const p of await pageProblems(rel, readFileSync(f, "utf8"), exists, COMMAND_FLAGS, true)) found.push(p.what);
   }
   return found;
 }
@@ -91,6 +91,7 @@ export async function stagedProblems(root) {
 
 async function selfTest() {
   const tmp = mkdtempSync(join(tmpdir(), "guidance-facts-"));
+  const SECTIONS = SKILL_SECTIONS.map((h) => `## ${h}\n`).join("");
   const expectReported = (label, got, pattern) => {
     if (!got.some((g) => pattern.test(g))) throw new Error(`${label}: not reported (${JSON.stringify(got)})`);
   };
@@ -98,14 +99,16 @@ async function selfTest() {
     const skill = join(tmp, ".agents", "skills", "a");
     mkdirSync(join(skill, "references"), { recursive: true });
     writeFileSync(join(skill, "references", "real.md"), "x\n");
-    writeFileSync(join(skill, "SKILL.md"), "see `references/real.md`; run `node scripts/gh/cli.ts comment ASK x --to keeper`\n");
+    writeFileSync(join(skill, "SKILL.md"), "see `references/real.md`; run `node scripts/gh/cli.ts comment ASK x --to keeper`\n" + SECTIONS);
     writeFileSync(join(skill, "cold-read.md"), "## one\n## two\n## three\n");
     if ((await problems(tmp)).length !== 0) throw new Error(`a clean tree was reported: ${JSON.stringify((await problems(tmp)))}`);
-    writeFileSync(join(skill, "SKILL.md"), "see `references/other.md`\n");
+    writeFileSync(join(skill, "SKILL.md"), "see `references/other.md`\n" + SECTIONS);
     expectReported("a dangling reference", (await problems(tmp)), /references\/other\.md names no file/);
     writeFileSync(join(skill, "SKILL.md"), "x\n".repeat(SKILL_LINES + 1));
     expectReported("a SKILL.md over budget", (await problems(tmp)), /over the SKILL\.md budget/);
-    writeFileSync(join(skill, "SKILL.md"), "x\n");
+    writeFileSync(join(skill, "SKILL.md"), SECTIONS.replace("## Rules\n", "## Rules that never bend\n"));
+    expectReported("a renamed section", (await problems(tmp)), /its sections are When to load, Rules that never bend/);
+    writeFileSync(join(skill, "SKILL.md"), `${SECTIONS}\`\`\`\n## An example\n\`\`\`\n`);
     writeFileSync(join(skill, "references", "real.md"), "x\n".repeat(REFERENCE_LINES + 1));
     expectReported("a reference over budget", (await problems(tmp)), /over the reference budget/);
     writeFileSync(join(skill, "references", "real.md"), "x\n");
@@ -135,9 +138,9 @@ async function selfTest() {
       git("commit", "-q", "-m", "base");
       return { repo, git, file: (f) => join(repo, ".agents", "skills", "r", f) };
     };
-    const base = { "references/real.md": "x\n", "SKILL.md": "see `references/real.md`\n", "cold-read.md": "## one\n## two\n## three\n" };
+    const base = { "references/real.md": "x\n", "SKILL.md": "see `references/real.md`\n" + SECTIONS, "cold-read.md": "## one\n## two\n## three\n" };
     const edited = repoWith("edited", base);
-    writeFileSync(edited.file("SKILL.md"), "see `references/real.md`, edited\n");
+    writeFileSync(edited.file("SKILL.md"), "see `references/real.md`, edited\n" + SECTIONS);
     edited.git("add", ".agents/skills/r/SKILL.md");
     writeFileSync(edited.file("SKILL.md"), "see `references/gone.md`\n");
     const judged = await stagedProblems(edited.repo);

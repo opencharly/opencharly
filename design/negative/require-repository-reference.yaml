@@ -1,0 +1,6 @@
+# rule: D-REF-1
+# expect: web.require.0
+web:
+    description: A box that requires another repository's candy without importing the repository.
+    from: base
+    require: ['@github.com/opencharly/devtool:v2026.276.1200']

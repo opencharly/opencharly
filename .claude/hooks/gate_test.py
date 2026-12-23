@@ -859,19 +859,15 @@ for script, command in ((PUSH_GATE, "git push origin feat/x"), (COMMIT_GATE, "gi
     expect("deadline: " + name + " blocks when its analyzer stalls",
            result.returncode == 2 and "570 s deadline" in result.stderr, True)
 
-# The commit gate removes its temporary directories when its deadline ends it, also when a second
-# SIGTERM arrives during the removal: `timeout` signals its child and then the process group.
+# The commit gate removes its temporary directories when its deadline ends it. `timeout` signals its child
+# and then its process group, so a second SIGTERM can land in the middle of the removal: here it always
+# does, and the analyzer sends both itself, so the case waits for no clock.
 ended = tempfile.mkdtemp(prefix="ended-gate-")
-with open(COMMIT_GATE) as f:
-    source = f.read()
-with open(os.path.join(ended, "pre-commit-gate.sh"), "w") as f:
-    f.write(source.replace("\ntimeout 570 python3 ", "\ntimeout 1 python3 "))
-os.chmod(os.path.join(ended, "pre-commit-gate.sh"), 0o755)
+shutil.copy(COMMIT_GATE, ended)
 mark = os.path.join(ended, "made")
 with open(os.path.join(ended, "gitcmd.py"), "w") as f:
-    f.write("import os, shutil, signal, tempfile, time\nd = tempfile.mkdtemp()\ntry:\n"
-            "    with open(%r, 'w') as f:\n        f.write(d)\n    time.sleep(20)\n"
-            "finally:\n    os.kill(os.getpid(), signal.SIGTERM)\n    shutil.rmtree(d)\n" % mark)
+    f.write("import os, shutil, signal, tempfile\nd = tempfile.mkdtemp()\nwith open(%r, 'w') as f:\n    f.write(d)\n"
+            "try:\n    os.kill(os.getpid(), signal.SIGTERM)\nfinally:\n    os.kill(os.getpid(), signal.SIGTERM)\n    shutil.rmtree(d)\n" % mark)
 gate_result(os.path.join(ended, "pre-commit-gate.sh"), "git commit -m x")
 with open(mark) as f:
     made = f.read()

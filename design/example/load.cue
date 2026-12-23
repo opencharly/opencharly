@@ -23,7 +23,7 @@ envelope:  #Envelope & doc
 	repo?:     #Repo
 	plugin?:   #PluginSet
 	import?:   {[#Namespace]: #ImportRef} // D-KIND-4: the same guard the schema states
-	discover?: [...#Text]
+	discover?: [...#RelPath] // D-LOAD-7
 	// the local document's fields (§20): one #Document schema
 	default?:        #DocumentDefault
 	driver?:         #Driver

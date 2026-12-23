@@ -21,11 +21,15 @@
 //
 // There is no hold, allowlist or baseline: a pin that fails at its tip is fixed upstream.
 //
+// --names asks another question, of every pinned repository: is the name .gitmodules writes the name
+// the repository has now? GitHub answers a renamed repository's old name by a redirect, so a pin under
+// it reads as current until another repository takes that name.
+//
 // Exit: 0 every touched pin is current; 1 a pin is not; 2 a pin could not be judged.
 // Usage: node scripts/check-pins.mjs [--root DIR] [--base REF] [--head REF] [--repo OWNER/NAME]
-//                                    [--json] [--self-test]
+//                                    [--json] [--names] [--self-test]
 import { execFile, execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { promisify } from "node:util";
@@ -223,6 +227,26 @@ export async function judge({ root, base, head, ownRepo }) {
   return { head: headSha, umbrella, pins: count, findings: findings.sort(byWhere), undecided: undecided.sort(byWhere) };
 }
 
+// The pinned names of one owner that no repository has now. `current` is the owner's repository list;
+// an empty one was not read, and proves nothing.
+export function staleNames(gitmodules, owner, current) {
+  const now = new Set(current);
+  if (!now.size) throw new Error(`${owner}: the repository list is empty`);
+  const url = new RegExp(`^\\s*url\\s*=\\s*https://github\\.com/(${owner}/[\\w.-]+?)(?:\\.git)?/?\\s*$`, "gm");
+  const pinned = [...new Set([...gitmodules.matchAll(url)].map((m) => m[1]))];
+  if (!pinned.length) throw new Error(`.gitmodules pins no repository of ${owner}`);
+  return { pinned: pinned.length, stale: pinned.filter((name) => !now.has(name)).sort() };
+}
+
+async function judgeNames(root) {
+  const owner = UMBRELLA.split("/")[0];
+  const { stdout } = await run("gh", ["api", "--paginate", `orgs/${owner}/repos?per_page=100`, "--jq", ".[].full_name"], BIG);
+  const { pinned, stale } = staleNames(readFileSync(join(root, ".gitmodules"), "utf8"), owner, stdout.split("\n").filter(Boolean));
+  for (const name of stale) console.log(`RENAMED    ${name}: no repository has this name now — pin it under the one \`gh api repos/${name} --jq .full_name\` prints`);
+  console.log(`check-pins --names: ${pinned} pinned ${owner}/ name(s), ${stale.length} that no repository has`);
+  process.exitCode = stale.length ? 1 : 0;
+}
+
 // The arms, on local repositories that stand in for the producers (git's url.insteadOf).
 async function selfTest() {
   const root = mkdtempSync(join(tmpdir(), "check-pins-test-"));
@@ -296,6 +320,12 @@ async function selfTest() {
     commit(app, "05", "charly.yml", "a: '@github.com/opencharly/absent:v2026.336.1200'\n");
     r = await umbrella();
     arm("a producer that cannot be read is undecided, never a pass", r.undecided.length === 1 && r.findings.length === 0);
+
+    const pinnedNames = gitmodules("lib") + gitmodules("old-name") + gitmodules("lib") + '[submodule "x"]\n\tpath = x\n\turl = https://github.com/other/x.git\n';
+    const named = staleNames(pinnedNames, "opencharly", ["opencharly/lib", "opencharly/new-name"]);
+    arm("a pinned name no repository has is found; another owner's pin is not judged", named.pinned === 2 && named.stale.join() === "opencharly/old-name");
+    const refuses = (...a) => { try { staleNames(...a); return false; } catch { return true; } };
+    arm("an empty repository list, or no pinned name, is an error, never a pass", refuses(pinnedNames, "opencharly", []) && refuses("", "opencharly", ["opencharly/lib"]));
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
@@ -305,6 +335,7 @@ async function selfTest() {
 
 async function main() {
   if (argv.includes("--self-test")) return selfTest();
+  if (argv.includes("--names")) return judgeNames(resolve(flag("--root", ".")));
   const result = await judge({ root: resolve(flag("--root", ".")), base: flag("--base", "origin/main"), head: flag("--head", "HEAD"), ownRepo: flag("--repo") });
   if (argv.includes("--json")) console.log(JSON.stringify(result, null, 2));
   else {

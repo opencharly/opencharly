@@ -893,9 +893,9 @@
 	path = plugin-resource
 	url = https://github.com/opencharly/plugin-resource.git
 	branch = main
-[submodule "plugin-secrets"]
-	path = plugin-secrets
-	url = https://github.com/opencharly/plugin-secrets.git
+[submodule "plugin-secret"]
+	path = plugin-secret
+	url = https://github.com/opencharly/plugin-secret.git
 	branch = main
 [submodule "plugin-service"]
 	path = plugin-service
