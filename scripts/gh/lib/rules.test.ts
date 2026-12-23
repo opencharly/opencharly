@@ -45,6 +45,7 @@ third
 test("a section is taken with what is under it", () => {
   assert.equal(sectionsOf(TEXT, ["One", "Three"]), TEXT.slice(TEXT.indexOf("## One"), TEXT.indexOf("## Two")) + "## Three\nthird\n");
   assert.equal(sectionsOf(TEXT, ["Title"]), TEXT);
+  assert.equal(sectionsOf("## One\n### Two\na\n### Three\nb\n", ["One", "Two"]), "## One\n### Two\na\n### Three\nb\n", "a named heading inside a taken section ends nothing");
 });
 
 test("a name that matches no heading is refused, never skipped", () => {
@@ -96,7 +97,9 @@ test("a fence ends at a bare mark of its own kind, so no example hides a rule", 
   assert.equal(marks("~~~\n```\n~~~\nc"), "xxx.");
   assert.equal(marks("````\n```\n````\nc"), "xxx.");
   assert.equal(marks("- ```sh\n  y\n  ```\nc"), "xxx.", "a list item's own fence");
-  assert.equal(marks("1. ~~~\n- ```\n   ~~~\nc"), "xxx.", "a list marker inside a fence is content");
+  assert.equal(marks("- 1. ```\n     ```\nc"), "xx.", "a list in a list");
+  assert.equal(marks("```\n- ```\n```\nc"), "xxx.", "a list marker inside a fence is content");
+  assert.equal(marks("~~~ a`b\nx\n~~~\nc"), "xxx.", "only a backtick mark is an inline span");
   assert.equal(marks("```a``` b\nc"), "..", "an inline code span opens nothing");
   assert.equal(marks("- x\n    ```sh\n    y\n    ```  \nc"), ".xxx.");
   const shown = "## A\n```md\n```yaml\nx: 1\n```\n| D-A-1 | x |\n";
@@ -156,6 +159,10 @@ test("a change that would leave the validator without a rule is a finding, and n
   assert.deepEqual(await judge([RULES_PROMPT], { [RULES_PROMPT]: "\n" }), [`the validator would be given its rules from this change: ${RULES_PROMPT} is empty`]);
   assert.match((await judge([RULES_TABLE], { [RULES_TABLE]: "x\n" })).join(), /^context\.tsv: the header/);
   assert.match((await judge([RULES_TABLE], { [RULES_TABLE]: null })).join(), /context\.tsv is deleted or moved/);
+  const fault = { "A.md": "## Renamed\nhold\n" };
+  assert.deepEqual(await judge(["B.md"], fault, fault), [], "a fault main has already is no other change's");
+  assert.deepEqual(await judge([RULES_TABLE], { [RULES_TABLE]: tree[RULES_TABLE].replace("Rules", "Gone") }), ["the validator would be given its rules from this change: A.md: no heading begins with: Gone"]);
+  assert.match((await judge([RULES_PROMPT], { [RULES_PROMPT]: "x".repeat(RULES_BUDGET) })).join(), /over the 276480/);
   // An older branch is held to main's table: one it does not have, or one with a newer row.
   const older = { [RULES_TABLE]: null, [RULES_PROMPT]: null };
   assert.deepEqual(await judge(["A.md"], older), []);

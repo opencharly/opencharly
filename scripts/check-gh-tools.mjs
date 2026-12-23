@@ -302,6 +302,16 @@ if (argv.includes("--self-test")) {
     ["code moved over the design is a design change", "contract", P, (s) => s.replace("!pathsOf(files).some(isCodePath)", "!files.some((f) => isCodePath(f.filename))")],
     ["a list item's fence is no fence", "contract", "scripts/gh/lib/markdown.ts", (s) => s.replace("(fence ? line : line.replace(", "(true ? line : line.replace(")],
     ["design text moved to another page is no design change", "contract", P, (s) => s.replace("pathsOf(files).some(isDesignPath) &&", "files.some((f) => isDesignPath(f.filename)) &&")],
+    ["a repository's rules that cannot be read are dropped", "rules", CLI, (s) => s.replace("if (own !== null && e instanceof GhError && e.status === 404) continue;", "if (own !== null) continue;")],
+    ["rules ignores --ref", "rules", CLI, (s) => s.replace('commits/${encodeURIComponent(flags.ref ?? "main")}', "commits/main")],
+    ["an edited table is not judged", "contract", R, (s) => s.replace("p === RULES_TABLE || ", "")],
+    ["main's own fault stops every change", "contract", R, (s) => s.replace("if (!changed.some((p) => p === RULES_TABLE", "if (false && !changed.some((p) => p === RULES_TABLE")],
+    ["any message of the keeper's is an approval", "contract", P, (s) => s.replace('p.msg?.verb === "ANSWER" && p.msg.from === KEEPER', "p.msg?.from === KEEPER")],
+    ["code moved over the design lands beside it", "contract", P, (s) => s.replace("const code = pathsOf(files).filter(isCodePath);", "const code = files.map((f) => f.filename).filter(isCodePath);")],
+    ["a heading named inside a taken section ends it", "contract", R, (s) => s.replace("name !== undefined && !taken", "name !== undefined")],
+    ["a list marker in a fence ends it", "contract", "scripts/gh/lib/markdown.ts", (s) => s.replace("(fence ? line : line.replace(", "(false ? line : line.replace(")],
+    ["only the first hundred files of a pull request are read", "prCheck", CLI, (s) => s.replace("if (part.length < 100) return files;", "return files;")],
+    ["a file GitHub does not give reads as missing", "prCheck", CLI, (s) => s.replace("e.status === 404) return false; throw e; }", "true) return false; throw e; }")],
     ["a tilde fence is no fence", "contract", "scripts/gh/lib/markdown.ts", (s) => s.replace("(`{3,}|~{3,})", "(`{3,})")],
     ["pr-check names the repository as it was typed", "prCheck", CLI, (s) => s.replace("if (opened) repo = ", "if (false) repo = ")],
     ["the rules may grow without limit", "contract", R, (s) => s.replace("RULES_BUDGET = 270 * 1024", "RULES_BUDGET = 1024")],
@@ -633,9 +643,11 @@ const server = createServer((req, res) => {
     if (req.method === "GET" && given) return json({ content: Buffer.from(given).toString("base64"), encoding: "base64" });
     const asked = req.method === "GET" && req.url.match(/^\/repos\/([^/]+\/[^/]+)\/contents\/(.+)$/);
     if (asked && servedFiles[`${asked[1]}/${asked[2]}`] !== undefined) {
+      if (servedFiles[`${asked[1]}/${asked[2]}`] === null) return json({ message: "Forbidden" }, 403); // a file GitHub does not give
       return json({ encoding: "base64", content: Buffer.from(servedFiles[`${asked[1]}/${asked[2]}`]).toString("base64") });
     }
     if (req.method === "GET" && req.url === "/repos/opencharly/opencharly/commits/main") return json({ sha: "5".repeat(40) });
+    if (req.method === "GET" && req.url === "/repos/opencharly/opencharly/commits/v1") return json({ sha: "6".repeat(40) });
     // A pull request a case names by number (`pullsByNumber`) is served before the thread fixture
     // below, which answers every other number of acme/widget and of the umbrella; any other
     // repository's is not found.
@@ -645,7 +657,10 @@ const server = createServer((req, res) => {
       // GitHub answers any spelling of a repository, and names it by its own.
       if (pr) return json({ base: { repo: { full_name: `${owner}/${name}`.toLowerCase() } }, ...pr });
     }
-    if (pullFiles && req.method === "GET" && /^\/repos\/[^/]+\/[^/]+\/pulls\/\d+\/files\?/.test(req.url)) return json(pullFiles);
+    if (pullFiles && req.method === "GET" && /^\/repos\/[^/]+\/[^/]+\/pulls\/\d+\/files\?/.test(req.url)) {
+      const page = Number(new URL(req.url, "http://x").searchParams.get("page"));
+      return json(pullFiles.slice((page - 1) * 100, page * 100));
+    }
     // REST thread reads (`comment` and `pr-check` read a thread over REST, never GraphQL): the same
     // fixture node, in REST's shape. GitHub derives a pull request's closing references from the
     // closing keywords of its description, so the local GitHub writes them there.
@@ -1507,7 +1522,7 @@ async function prCheck() {
         thread = node("PullRequest", 12, { closes: [issue9], comments });
         writeFileSync(join(wt, "gate.md"), description(rows));
         pullsByNumber = { 12: { number: 12, title: "feat(gh): one script", head: { ref: "feat/x", sha: head } } };
-        pullFiles = [{ status: "modified", additions: 1, deletions: 0, ...file }];
+        pullFiles = [file].flat().map((f) => ({ status: "modified", additions: 1, deletions: 0, ...f }));
         const r = await cli(["pr-check", item, "--body-file", join(wt, "gate.md"), "--json"], { env: { AI_REVIEW_MAINTAINER: "k1,k2" } });
         return { code: r.code, o: parsed(r.out), said: `${r.out.trim()} ${r.err.trim()}`.slice(0, 400) };
       };
@@ -1517,6 +1532,16 @@ async function prCheck() {
       expect(g.code === 3 && /a guarded change \(README\.cue\)/.test(g.o?.awaited ?? ""), `a guarded file moved elsewhere awaits the approval too (exit ${g.code}: ${g.said})`);
       g = await gateRun([], null, { filename: "scripts/gh/x.ts" }, "OpenCharly/opencharly#12");
       expect(g.code === 3 && /a guarded change \(scripts\/gh\/x\.ts\)/.test(g.o?.awaited ?? ""), `a repository's guarded paths hold however the caller spells its name (exit ${g.code}: ${g.said})`);
+      g = await gateRun([], null, [...Array.from({ length: 100 }, (_, i) => ({ filename: `docs/${i}.txt` })), { filename: "README.cue" }]);
+      expect(g.code === 3 && /a guarded change \(README\.cue\)/.test(g.o?.awaited ?? ""), `a guarded file after the first hundred is seen (exit ${g.code}: ${g.said})`);
+      // The rules of the validator, on an opened pull request: read at its head over the API.
+      const atHead = `opencharly/opencharly/DESIGN.md?ref=${head}`;
+      for (const [text, code, said] of [["no row\n", 1, /would be given its rules from this change: DESIGN\.md: no table/], [undefined, 1, /DESIGN\.md is missing, and the validator is given it/], [null, 5, /403/]]) {
+        servedFiles = text === undefined ? {} : { [atHead]: text };
+        g = await gateRun([], null, { filename: "DESIGN.md" }, "opencharly/opencharly#12");
+        expect(g.code === code && said.test(g.said), `a file the validator is given is judged at the pull request's head: ${said.source} (exit ${g.code}: ${g.said})`);
+      }
+      servedFiles = {};
       g = await gateRun([signedBy(61, "k1", "0".repeat(40))]);
       expect(g.code === 3 && g.o?.findings.length === 0, `an approval of an earlier head leaves the head's own awaited (exit ${g.code}: ${g.said})`);
       g = await gateRun([], [d1, row("D-DEMO-90", "anything")]);
@@ -1667,6 +1692,9 @@ async function prCheck() {
     // The table at that commit names one file more, and the file is nowhere.
     servedFiles[`opencharly/opencharly/scripts/gh/validator/context.tsv?ref=${"7".repeat(40)}`] = `${rulesTable}NONE.md\tNONE.md\twhole\n`;
     const more = await cli(["pr-check", "--body-file", join(wt, "body.md"), "--repo", "opencharly/opencharly", "--issue", "acme/widget#9", "--worktree", wt, "--base", base, "--title", "docs(design): one row", "--ref", "7".repeat(40)]);
+    servedFiles[`opencharly/opencharly/scripts/gh/validator/prompt.md?ref=${"7".repeat(40)}`] = null;
+    const unread = await cli(["pr-check", "--body-file", join(wt, "body.md"), "--repo", "opencharly/opencharly", "--issue", "acme/widget#9", "--worktree", wt, "--base", base, "--title", "docs(design): one row", "--ref", "7".repeat(40)]);
+    expect(unread.code === 5 && /403/.test(unread.err), `a file of main's that GitHub does not give stops pr-check: it is not missing (exit ${unread.code}: ${unread.out.trim()} ${unread.err.trim().slice(0, 300)})`);
     servedFiles = {};
     expect(more.code === 1 && /NONE\.md is missing, and the validator is given it/.test(more.out), `pr-check --ref reads the validator's table there too, and a file that is nowhere is a finding (exit ${more.code}: ${more.out.trim()} ${more.err.trim().slice(0, 300)})`);
     expect(named.code === 0, `pr-check --ref reads DESIGN.md at the commit it names (exit ${named.code}: ${named.out.trim()} ${named.err.trim()})`);
@@ -1701,7 +1729,7 @@ async function prCheck() {
     mkdirSync(join(wt, "docs"));
     git("mv", "scripts/gh/validator/context.tsv", "docs/rules.tsv");
     git("commit", "-q", "-m", "moved");
-    const moved = await cli(["pr-check", "--body-file", join(wt, "body.md"), "--repo", "opencharly/opencharly", "--issue", "acme/widget#9", "--worktree", wt, "--base", withTable, "--title", "docs(design): one row", "--json"]);
+    const moved = await cli(["pr-check", "--body-file", join(wt, "body.md"), "--repo", "opencharly/opencharly", "--issue", "acme/widget#9", "--worktree", wt, "--base", withTable, "--title", "docs(design): one row", "--json"], { env: { AI_REVIEW_MAINTAINER: "k1" } });
     expect(/context\.tsv is deleted or moved/.test(moved.out), `moving the table away is a finding (exit ${moved.code}: ${moved.out.trim().slice(0, 300)})`);
     expect(/this change is guarded/.test(moved.err), `the author is told that a guarded file moved elsewhere needs the sign-off (${moved.err.trim().slice(0, 300)})`);
     git("reset", "-q", "--hard", head);
@@ -1780,6 +1808,15 @@ async function rules() {
   thread = node("PullRequest", 12);
   g = await give("acme/widget#12", without("acme/widget/AGENTS.md?ref=trunk"));
   expect(g.code === 0 && names(g) === "AGENTS.md,DESIGN.md", `a repository with no AGENTS.md has no rules of its own to give (exit ${g.code}: ${g.said})`);
+  g = await give("acme/widget#12", { ...all, "acme/widget/AGENTS.md?ref=trunk": null });
+  expect(g.code === 5 && !existsSync(dir), `a repository's rules that GitHub does not give fail: they are not absent (exit ${g.code}: ${g.said})`);
+  const at6 = Object.fromEntries(Object.entries(all).map(([k, v]) => [k.replace(sha, "6".repeat(40)), v.replace("hold", "hold as v1 says")]));
+  g = await give("acme/widget#12", { ...all, ...at6, "acme/widget/AGENTS.md?ref=trunk": all["acme/widget/AGENTS.md?ref=trunk"] }, "acme/widget", "--ref", "v1");
+  expect(g.code === 0 && g.o.rules === `opencharly/opencharly@${"6".repeat(40)}` && /hold as v1 says/.test(g.text("AGENTS.md")), `rules --ref gives the rules of the commit it names (exit ${g.code}: ${g.said})`);
+  pull.body = null;
+  g = await give("acme/widget#12");
+  pull.body = "D-DEMO-2 governs it.";
+  expect(g.code === 0 && !/why b/.test(g.text("DESIGN.md")), `a pull request with no description cites nothing (exit ${g.code}: ${g.said})`);
   g = await give("acme/widget#12", without(rule("AGENTS.md")));
   expect(g.code === 5 && g.o === null, `a rule file that is missing at the commit fails (exit ${g.code}: ${g.said})`);
   g = await give("acme/widget#12", without(rule("DESIGN.md")));

@@ -245,6 +245,7 @@ test("a pasted diff --stat must match the diff (sdk#788); paths match exactly un
   assert.deepEqual(statProblems(pasted(" charly.yml                    | 124 +++---\n candy/docs-sources/charly.yml |   8 +--"), files), []);
   assert.equal(statProblems(pasted(" .../need_envelope_fill_test.go | 50 +++++"), files).length, 1);
   assert.equal(statProblems(pasted(" .../need_envelope_fill_test.go | 50 +++++").replaceAll("```", "~~~"), files).length, 1, "either kind of fence");
+  assert.deepEqual(statProblems("```\n candy/docs-sources/charly.yml | 99 +\n1\t2\tcandy/docs-sources/charly.yml\n```", files), [], "a block that shows no stat command holds no statistic");
   assert.equal(statProblems(`- ${pasted(" .../need_envelope_fill_test.go | 50 +++++")}`, files).length, 1, "a list item's fence");
   assert.equal(statProblems(pasted(" .../need_envelope_fill_test.go | 50 +++++").replaceAll("\n", "\r\n"), files).length, 1, "a description written in the browser");
 });
@@ -537,12 +538,15 @@ test("a file moved out of a guarded place is guarded, and a design file moved be
   const away = [{ filename: "docs/old.txt", from: "DESIGN.md", additions: 0, deletions: 0 }];
   assert.equal(isDesignChange(away), false);
   assert.equal(mixedDesignProblems(away).length, 1);
+  assert.equal(mixedDesignProblems([{ filename: "DESIGN.md", from: "scripts/x.ts", additions: 0, deletions: 0 }]).length, 1, "code moved over the design");
 });
 
 test("only the keeper's own ANSWER is an approval", () => {
   const head = "b".repeat(40);
   const peer = { ...post(msg("ANSWER", "peer", "Approved.", ["author-x"], head), 9), login: "k1" };
   assert.match(signOff(guardedFacts({ prPosts: [peer] })).awaited ?? "", /awaits the keeper's ANSWER/);
+  const asks = { ...post(msg("ASK", "keeper", "Why this head?", ["author-x"], head), 9), login: "k1" };
+  assert.match(signOff(guardedFacts({ prPosts: [asks] })).awaited ?? "", /awaits the keeper's ANSWER/);
 });
 
 test("before the push no head is signable, and an unguarded change needs no sign-off", () => {
