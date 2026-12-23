@@ -1,0 +1,13 @@
+# rule: D-VAL-2
+# expect: skill: reviewing does not resolve to a node
+judge:
+  description: A candy whose check is a judgement.
+  package: [jq]
+  step:
+    - harness_check: the page reads well
+      harness: reader
+      skill: [reviewing]
+reader:
+  harness:
+    description: A program that reads a page.
+    argv: [reader]
