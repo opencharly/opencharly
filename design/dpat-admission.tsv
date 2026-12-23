@@ -17,3 +17,9 @@ plugin-migrate/candy/plugin-migrate/schema/migration.cue	close	#RemoveListValue:
 spec/schema/buildwire.cue	union	output!: "package" | "files" | "inline" @go(Output)	1	a three-value literal value union, one of the four shapes CUE cannot derive from a table (spec#385); the two-value default exemption does not reach it	opencharly/spec#385
 plugin-migrate/candy/plugin-migrate/schema/migration.cue	close	#RemapScalar: close({op: "remap_scalar", key: string, from: string, to: string, under_kind?: string, parent?: string}) @go(-)	1	the pin advance adds the shape's parent?: string field to the same close()-written arm; the §10.1 rewrite declares the arms as plain definitions	opencharly/plugin-migrate#38
 spec/schema/doc.cue	close	#Doc: close({	1	a pattern the pinned spec release still carries; retiring it is the spec change tracked by opencharly/spec#581	opencharly/spec#581
+plugin-builder/schema/builder.cue	dup	#Builder	1	the plugin owns the definition, and spec keeps its copy until core composes its schema from the modules of the plugins	opencharly/spec#836
+spec/schema/builder.cue	dup	#Builder	1	the plugin owns the definition, and spec keeps its copy until core composes its schema from the modules of the plugins	opencharly/spec#836
+plugin-init/schema/init.cue	dup	#Init	1	the plugin owns the definition, and spec keeps its copy until core composes its schema from the modules of the plugins	opencharly/spec#836
+spec/schema/init.cue	dup	#Init	1	the plugin owns the definition, and spec keeps its copy until core composes its schema from the modules of the plugins	opencharly/spec#836
+plugin-secret/schema/secret.cue	dup	#SecretUse	1	the plugin owns the definition, and spec keeps its copy until core composes its schema from the modules of the plugins	opencharly/spec#836
+spec/schema/secret.cue	dup	#SecretUse	1	the plugin owns the definition, and spec keeps its copy until core composes its schema from the modules of the plugins	opencharly/spec#836

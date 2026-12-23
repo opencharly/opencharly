@@ -1,63 +1,54 @@
 # Cold-reader verification
 
-Guidance is accepted when a reader who has only the guidance can do the work. Its author cannot
-judge that: the author knows what the text meant to say.
+A text is accepted when a reader who has only the text can do the work it is for. The reader finds
+what they are told to look for, so the jobs decide what the reading is worth.
 
-## The task set
+## The jobs
 
-Each skill and agent definition carries `cold-read.md` beside its entry file; `AGENTS.md` and
-the validator rulebook carry their own. A set has three to eight tasks:
+A job is written by someone who has not seen the new text: a fresh agent with the old text and one
+sentence on what the thing is for. Never by the author, whose jobs only ask what the author already
+answered. Three to eight jobs cover what people do with the thing, the most common first.
 
 ```markdown
-## <a realistic situation, in the words a person or a tool would use>
-**Must:** <each command, decision or statement a correct answer contains>
-**Must not:** <each mistake the guidance exists to prevent>
+## <a real situation with a goal, in the words of the person who has it>
+**Must:** <what the person has at the end, what still works as before included>
+**Must not:** <what the person must never lose or be led to do>
 ```
 
-- A task is a situation, never a question about the text ("your PR shows PASS and has not
-  merged for twenty minutes", not "what does the verdict table say").
-- Together the tasks cover every rule under "Rules" and every row of "When it
-  goes wrong".
-- `Must` items are checkable: an exact command, a named verb, a yes or a no.
+- "Two projects use one 300 GB model folder" is a job. "What does the volume rule say" is not.
+- A job names no rule and gives no hint of the answer.
+- `Must` is what the *person* expects, never a sentence of the new text, and it can be checked: a
+  command, a decision, a yes or a no.
+
+Each skill and agent definition keeps its jobs in `cold-read.md` beside its entry file, and
+`AGENTS.md` and the validator rulebook keep their own. They are used again for every change that
+touches what they are about. A job is rewritten only when what people need has changed.
 
 ## Running it
 
-1. Start ONE fresh agent. It receives the umbrella `AGENTS.md`, the one text under test with its
-   references, and every task the change touches. It receives no repo history, no earlier
-   version, no expectations.
-2. It answers each task with the steps and exact commands it would run.
-3. A grader — a second fresh agent — receives the answers and the `Must` / `Must not` lists and
-   returns pass or fail per item, quoting the answer. The grader is not a reader.
-4. Any failed item is a defect in the text: fix the text, then give the failed tasks to a NEW
-   reader. A reader that has seen the fix is not cold.
-5. **Five readers are the total for one text change, spent one after another, never a panel.**
-   All patches of one text in one pull request are one text change, its review rounds included. A
-   baseline reader of the old text is not counted.
-   Each reader after the first exists to test the fix of what the one before it got wrong, so
-   readers never run side by side and an unchanged text is never read twice: a second reader of
-   the same text and task tests nothing new. A reader that passes every item ends the run, and
-   the readers left over are not used. A task that still fails with the fifth reader shows that
-   the text's approach is wrong. Stop reading: rethink the text's structure
-   (`rewrite-recipe.md`), or, when the text failed it before your change too, file the failing
-   item with the reader's answer. Never give the task
-   to a sixth reader of that text. A rewrite of the structure is a new approach, so it is a new
-   text change with its own five, in the same pull request; a further patch of the same text is not.
+1. A baseline reader does the jobs on the old text; a new reader does them on the new text. Each is a
+   fresh agent with the umbrella `AGENTS.md`, the one text with its references, and the jobs without
+   their `Must` lines. Neither is told that something changed.
+2. The reader does the job and reports the end state, the steps, where they got stuck and what was
+   lost. Never ask a reader for gaps, problems or improvements: they will find some in any text.
+3. A second fresh agent, the grader, compares each answer with `Must` and `Must not`, and quotes it.
+4. No job may end worse on the new text than on the old one. A failed job is a defect of the text or
+   of what it describes: find out which, and change that.
+5. Give only the failed job, and only after such a change, to a new reader. When it fails again, the
+   approach is wrong: rethink it (`rewrite-recipe.md`, or the design itself), never polish the
+   wording for a third reader. An unchanged text is never read twice. What the old text failed too and
+   the rethought one still fails may stay, named as open; anything else goes back to the old text.
+6. A remark outside the jobs is neither fixed nor filed; the description gives the reason in a line.
 
-## When it runs
-
-- Before a rewrite, against the existing text — the baseline.
-- After the rewrite — every task the baseline passed still passes, and the tasks it failed are
-  the reason for the rewrite.
-- On every later edit of that text, for the tasks whose rules the edit touches.
-
-The run's result — tasks, pass or fail per item, the reader's answers — goes in the PR
-description under `## Verification`.
+The jobs, pass or fail per item, what changed in answer and what stays open go in the PR description
+under `## Verification`, and with the question when the keeper has to approve the text.
 
 ## When it goes wrong
 
 | Symptom | Cause | The ONE action |
 |---|---|---|
-| The reader passes with a vague answer | `Must` items are not checkable | Rewrite them as exact commands or decisions |
+| Every reader passes and people still get hurt | The jobs were written from the new text | Have them written again by someone who has not seen it |
+| The reader passes with a vague answer | `Must` cannot be checked | Rewrite it as an end state, a command or a decision |
 | The reader asks for information | The text assumes context it does not give | Add the missing step; never answer the reader |
-| Every reader fails the same item | The step is missing or out of order | Fix the procedure, not the task |
-| A task passes on any text | It tests general knowledge | Replace it with a situation only this guidance resolves |
+| The report is a list of possible gaps | The reader was asked to review | Give the job again to a new reader, as a job |
+| A job passes on any text | It tests general knowledge | Replace it with a situation only this text resolves |

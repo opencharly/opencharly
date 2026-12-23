@@ -40,6 +40,9 @@ import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseTypeScript } from "./lib/ts-syntax.mjs";
 import { hasGithubCredential } from "./lib/live-github.mjs";
+import { useTempRoot } from "./lib/temp-root.mjs";
+
+useTempRoot("check-pi-watch");
 
 const here = dirname(fileURLToPath(import.meta.url));
 const argv = process.argv.slice(2);

@@ -100,10 +100,10 @@ doubt, or the work needs a feature the code lacks or DESIGN lacks.
     new row of a table included, takes all four items. Two statements that disagree take item 1's review, then 3 and 4:
     the one the rest of DESIGN speaks against is corrected; only if the rest favours neither is it keeper question K4. A change that
     says nothing new (a rule or an explanation given its requirement, a rule its one home, a citation its ID) takes 3 and 4.
-    1. Review all of `DESIGN.md` and `DESIGN.cue`, and spike each way to meet the need with what they already
-       have; the refuting `SPIKE`s show that none works without violating DESIGN. A way that works is built instead.
+    1. Name who fails today without it. Read all of `DESIGN.md` and `DESIGN.cue` yourself: a worker's report is
+       never the source of a verdict. Spike each way to meet the need with what they already have; the refuting `SPIKE`s show that none works without violating DESIGN. A way that works is built instead.
     2. Name the mechanism (D-LAW-8) it extends; shape it for every instance it will serve, not the one
-       at hand, and judge it by P1–P4 (step 2).
+       at hand, and judge it by P1–P4 (step 2). Say what it deletes: requests about one mechanism are one amendment.
     3. Make it its own cutover, in the order of design/checks.md, *Changing the design* (an RFC first when the
        call is contested): `DESIGN.cue`, then examples (those of
        `GRIEVANCES.md` that show the shape too) and negatives, then prose. A new entry path also gets a
@@ -133,7 +133,7 @@ doubt, or the work needs a feature the code lacks or DESIGN lacks.
 | A toolchain upgrade, a rename or another mechanical edit rewrites a line of a construct that diverges from DESIGN | The rewritten line takes DESIGN's form, and that form is not implemented yet | Procedure step 8 first: implement the construct to DESIGN, producer-first, merged; the change that needed the edit waits for it — or, when DESIGN's form needs the new toolchain, both land in one leg (AGENTS.md *The change chain*). Never re-spell the old form, never file it as debt |
 | A per-image or per-context value is selected from a scan-time aggregate | A boolean or map was computed once without the context the decision is made for | Resolve the value for that context (`os_override`); test a matching and a non-matching context, because a nil context resolves the base and hides the wiring |
 | A map row quotes a requirement whose condition lives outside the changed code (for example a plugin candy's `need:`/`use:` declaration beside the handler that calls the api) | The pass read the quoted sentence, not the requirement's own condition against the whole diff | Judge every quoted requirement's condition against the complete diff and the files it names (the manifest as well as the handler) before the push |
-| `design-check` fails check 7/7 with `method '<word>' is in DESIGN.cue _method and absent from the contract's #MethodTable`, `method '<word>' role: DESIGN.cue …, contract …` or `roles: DESIGN.cue […], contract […]` after you added or changed a method row or a role | DESIGN lands first, so the pinned spec does not serve the row or the role yet | Add a `role:<word>` row for each role you added and a `method:<word>` row for each method you added or moved to another role, each with its spec tracker issue, to `design/method-shape-baseline.tsv`, beside the rows for the method's `#<Name>Input`/`#<Name>Output` shapes; the rows leave in the umbrella pull request that adopts the spec leg's pin (a stale row fails). A contract ahead of DESIGN is never admitted: fix DESIGN or the contract |
+| `design-check` fails check 7/7 with `method '<word>' is in DESIGN.cue _method and absent from the contract's method table`, `method '<word>' role: DESIGN.cue …, contract …` or `roles: DESIGN.cue […], contract […]` after you added or changed a method row or a role | DESIGN lands first, so the pinned spec does not serve the row or the role yet | Add a `role:<word>` row for each role you added and a `method:<word>` row for each method you added or moved to another role, each with its spec tracker issue, to `design/method-shape-baseline.tsv`, beside the rows for the method's `#<Name>Input`/`#<Name>Output` shapes; the rows leave in the umbrella pull request that adopts the spec leg's pin (a stale row fails). A contract ahead of DESIGN is never admitted: fix DESIGN or the contract |
 
 ## References
 

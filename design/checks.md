@@ -45,10 +45,10 @@ validated with `cue vet -d '#Document' DESIGN.cue charly.yml`, the local documen
 | `design/cite-baseline.tsv` | the construct and the digest of every line citation into a pinned module, recorded when the row was affirmed (A.13) |
 | `design/dulling.tsv` | the capability ledger: every current capability, and whether the target form lands it whole (A.8) |
 | `design/dulling-admission.tsv` | the new-capability paths of the capability ledger (A.8) |
-| `scripts/design-contract.sh` | compares `DESIGN.cue`'s method table with the pinned contract's `#MethodTable`/`_role`, and checks every shape it names is declared there or a baseline row (A.14) |
-| `design/method-shape-baseline.tsv` | the method-table shapes the pinned spec schema does not declare yet, each with its tracker issue; it only shrinks (A.14) |
+| `scripts/design-contract.sh` | compares `DESIGN.cue`'s method and role tables with the pinned contract's, and checks every shape it names is declared there or a baseline row (A.14) |
+| `design/method-shape-baseline.tsv` | the method-table shapes the pinned spec schema does not declare yet, each with its tracker issue; a row leaves when the contract follows (A.14) |
 | `scripts/design-schema-check.py` | compares every `DESIGN.cue` definition marked `@owner(spec)` with the same-named pinned `spec/schema/*.cue` definition's fields and requiredness, and checks the spec-owned definitions the schema does not declare yet are baseline rows (A.15) |
-| `design/schema-baseline.tsv` | the `DESIGN.cue` `@owner(spec)` definitions that lead the pinned spec schema, each with its tracker issue; it only shrinks |
+| `design/schema-baseline.tsv` | the `DESIGN.cue` `@owner(spec)` definitions that lead the pinned spec schema, each with its tracker issue; a row leaves when the contract follows (A.15) |
 
 **Pins are not this check's.** The umbrella tracks the branch each `.gitmodules` entry declares
 (D-REF-10). Appendix ids are stable and are never renumbered.
@@ -366,6 +366,8 @@ section records those too:
 | printing a secret's value | D-SEC-1 — a secret never enters the store, artifacts, labels, IR, state or output | there is no `get`: a value reaches a consumer as a `secret:` need, never as text on a terminal |
 | an alternative loader | §3.1 — loading and linking are core's own | there is one loader, named once; a plugin does not swap it |
 | a swappable repository-fetching backend | §18.3 — repository fetching is one mechanism, not a word | one implementation, not a registry word an author can swap |
+| the switches of a `local` install | keeper decision 2026-12-23 (everything is allowed by default); no replacement | no switch keeps an install from changing repositories, running a step as root or starting services; a candy that does not fit the host is left out of its stack |
+| writing a new secret into a running deployment | D-SEC-3 — a secret is bound when a deployment is realized | a new value needs the deployment realized again; there is no `check sync-credential` |
 | a raw runtime setting on a node | D-HW-5 — no candy, box or deployment carries raw runtime settings (capability lists, security options, device paths) | the setting is a capability type with a plugin behind it, never a free field |
 | a driver's own command surface | D-DRV-1 — a driver is a row served by the plugin of its word, never a field or command of its own, and a kind only where its word already names one | a driver declares what it serves (`form`, `access`, `capture`), and its plugin answers the `driver` methods its subsystem lists (§4.2); any other operation it needs is a verb or a capability type, never a field on its row |
 | a step that runs several verbs | D-VERB-1 — a check carries exactly one verb | several checks, one per verb; a shared `input` is a parameter and an `output` is a capture |
@@ -388,7 +390,7 @@ section records those too:
 | a second way back to a known state | D-CAPTURE-5 — it is the one way back to a known state; a kind or a driver has no second one | the capture is the only way back, and it is not a deployment's knob: no mode, consistency or force-stop setting per document |
 | a file's text authored inside a node | a skill's and a hook's file is at the `location` the node authors (D-KIND-6), and its text is never authored in the node | an inline body is that rule's alternative, and it has none |
 | a driver named by an authored document | D-DRV-2 — no authored document names a driver; the driver is the local document's | a deploy names its KIND, and which driver serves that kind is the machine's choice |
-| a second path into a capture | D-VAL-11 — a deployment names a driver whose row declares process capture | what a driver can capture is its ROW's, so a path the row does not declare is not a path a document can ask for |
+| a second path into a capture | D-CAPTURE-4 — a deployment names a driver whose row declares process capture | what a driver can capture is its ROW's, so a path the row does not declare is not a path a document can ask for |
 | a runtime mode or a raw filesystem setting on a deployment | §9.1 grants only the engine's rootful mode, preflighted against the driver, and D-HW-5 bars raw settings | the mode is the driver's, not a four-word choice per document; a read-only root filesystem is a raw setting and has no field |
 | an application's own interaction path | D-VENUE-1 — a venue access is one of `exec`, `copy`, `log`, `console`, `display`, `forward`, `power`, and no kind, driver or application has one of its own | a tunnel is `forward`, a terminal channel is `console`, and the operations a channel offers are the venue's, shared by everything that reaches it that way |
 | a host's own settings in the authored model | D-VENUE-2 gives a venue only the accesses it serves, D-HW-5 bars a security option from every authored body, and D-STORE-2 holds each plugin's own section in the local document under its own schema | a host reached through an IP-KVM is declared as a venue (`#VenueKvm`: an address and a secret); its TLS trust and its console-installer recipes are the plugin's own records in the local document, and the install itself is the plugin's own namespaced word (D-PLUG-7), never a verb (D-VERB-1) |
@@ -397,7 +399,7 @@ section records those too:
 | a check verb that resolves what a check would assert and prints it without running | §22 — the checks group names the check verbs, and a check runs; a box's resolved configuration is read with `box inspect` (D-HW-2) | the checks a box declares are read from its resolved configuration; a check runs |
 | a lane driven by an earlier step's list, batched with a pause, under configurable item and index variable names | D-FLOW-1 — a stage may run once per item of the list a parameter holds (`lane:`), with at most `concurrency:` lanes or deployments at once | a lane iterates a parameter's list, `concurrency:` is the pool, and the step reads its item as `LANE_ITEM`; there is no pause between batches, no index variable and no configurable name |
 | a guest's boot medium when it is a claim the cluster already holds, and a `clone` of one | D-SRC-1 — a source has exactly one origin; the heading *The model* — a source is an external starting point, one origin plus its `os`; D-DRV-2 — a box runs unchanged under every driver of its kind | a guest's disk is that `vm`'s `from:` — a source charly fetches, or a capture; a claim is the cluster's own storage rather than an origin, so it is read with the `kube` verb's `resource` operation (D-VERB-4) instead |
-| a workload's raw `affinity` object | D-HW-5 — a `pod` or `vm` body has one open field, `config:`, and it holds only what the vehicle's own shape needs, so a scheduling payload is not its to carry; the workload's `#Placement` holds the raw payloads as S10's open struct | a workload names its own `placement` (D-DEP-1), and a finer scheduling payload is written with the cluster it constrains, in that cluster's `default: {placement: …}` (§14.5, §17.1) |
+| a workload's raw `affinity` object | D-HW-5 — a `pod` or `vm` body has one field for its driver, `config:`, and it holds only what the vehicle's own shape needs, so a scheduling payload is not its to carry; the workload's `#Placement` holds the raw payloads as S10's open struct | a workload names its own `placement` (D-DEP-1), and a finer scheduling payload is written with the cluster it constrains, in that cluster's `default: {placement: …}` (§14.5, §17.1) |
 
 Each narrowing is a trade the document makes once and states once; a ledger row that records one says
 `accept retirement` in its action and cites this section, so a reader can see the rule rather than a
@@ -433,8 +435,9 @@ bash scripts/design-dpat.sh --emit-census # print the census the current pins pr
 The control judges the half of
 each requirement that the pinned CUE text decides: D-PAT-1's never-table (no `close(` call, no field
 written `f?: _|_`, no open struct except the `#Opaque` definition, every use of `#Opaque` marked
-`// S10`, and no union written out alternative by alternative: a `|` disjunction outside an `or(...)`
-derivation is a violation, except a default with its one alternative (S3) and the named scalar
+`// S10` unless it is a placeholder, the whole value of a definition in `spec/schema/placeholder.cue`
+(D-SCH-12), and no union written out alternative by alternative: a `|` disjunction outside an
+`or(...)` derivation is a violation, except a default with its one alternative (S3) and the named scalar
 with one reserved word S2 permits); and D-PAT-2's one-home half (a top-level definition name is declared in exactly one pinned
 module, so no module restates a definition another already owns — D-SCH-1, D-SCH-2). The control reads this
 tree's own pin set from its index, so the schema it judges is the schema that ships, and it reads
@@ -620,19 +623,18 @@ bash scripts/design-contract.sh --emit-baseline # print design/method-shape-base
 ```
 
 `DESIGN.cue` states the method table as CUE definitions (`_method`, `_role`, §4). The contract
-restates the methods in `spec/protocol/schema/schema.cue` `#MethodTable`, with the input and output
-names as strings, and the roles in `spec/schema/capability.cue` `_role`, which the protocol schema
-reads as `roleWords`. It implements the shapes in `spec/schema/*.cue`. The control
+states the same two tables and implements the shapes in its schema package (`schema/*.cue` and
+`protocol/schema/*.cue` of `spec`). The control
 judges the pinned `spec` commit (the index gitlink, from the module store like A.11/A.13): the
 method words, role and stream flag of every row, each row's input and output name and the role
-word set are equal in `DESIGN.cue` and the contract's `#MethodTable`/`_role`, except where DESIGN
+word set are equal in `DESIGN.cue` and the contract, except where DESIGN
 leads (C3): a role `DESIGN.cue` states and the contract does not serve yet passes with a
 `role:<word>` row in `design/method-shape-baseline.tsv`, and a method row the contract lacks or
 states otherwise passes with a `method:<word>` row, each naming its tracker issue. A contract
 ahead of DESIGN always fails. Every `#Name` a row names as its input or output is declared by the
 pinned schema, or the baseline carries it with its tracker issue. A new undeclared name fails, and
-a baseline row for an entry the contract declares, or for one `DESIGN.cue` does not state, fails, so the
-baseline only shrinks as the spec issues land. `--self-test` mutates the shipped table and the baseline and proves each arm fails.
+a baseline row for an entry the contract declares, or for one `DESIGN.cue` does not state, fails, so a
+row leaves as its spec issue lands. `--self-test` mutates the shipped table and the baseline and proves each arm fails.
 
 ### A.15 `scripts/design-schema-check.py` — the DESIGN.cue ↔ pinned spec schema control
 
@@ -649,8 +651,8 @@ reads `spec/schema/*.cue` at that commit, and parses the top-level field names a
 every definition on both sides. DESIGN leads the contract, so a definition changes there first: one
 that spec does not declare, or declares with other field names or requiredness, passes only with a
 row in `design/schema-baseline.tsv` that names the issue bringing spec to it. A row whose definition
-spec declares as `DESIGN.cue` does, or which `DESIGN.cue` does not mark `@owner(spec)`, fails, so the
-baseline only shrinks as those issues land. A missing store, pinned commit or schema file is a
+spec declares as `DESIGN.cue` does, or which `DESIGN.cue` does not mark `@owner(spec)`, fails, so a
+row leaves as that issue lands. A missing store, pinned commit or schema file is a
 failure naming the remedy, never a smaller scan. `--self-test` mutates copies of `DESIGN.cue`, the
 schema and the baseline: each finding must fail for its reason, and a leading definition with its row
 must pass. The core-owned shapes `spec/schema` flattens into `#Deploy`/`#Candy` (`#MachineFields` and

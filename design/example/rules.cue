@@ -55,8 +55,8 @@ _refs: [
 	for n, v in _node for k, b in v if k == "kubernetes" for f, m in b if f == "node" for cn, x in m for g, r in x if g == "image" {
 		{node: n, field: "kubernetes.node.\(cn).image", ref: r, want: ["box", "source"]}
 	},
-	for n, v in _node for k, b in v if k == "local" for f, o in b if f == "install_opt" for g, r in o if g == "builder_image" {
-		{node: n, field: "local.install_opt.builder_image", ref: r, want: ["box", "source"]}
+	for n, v in _node for k, b in v if k == "local" for f, r in b if f == "builder_image" {
+		{node: n, field: "local.builder_image", ref: r, want: ["box", "source"]}
 	},
 	for n, v in _node for k, b in v if k == "volume" for f, r in b if f == "from" {
 		{node: n, field: "volume.from", ref: r, want: ["source", "box", "volume"]}
@@ -99,6 +99,12 @@ _refs: [
 	},
 	for n, v in _node for k, b in v if k == "pipeline" for f, st in b if f == "stage" for sn, x in st for g, l in x if g == "candy" for r in l {
 		{node: n, field: "pipeline.stage.\(sn).candy", ref: r, want: ["candy", "box"]}
+	},
+	for n, v in _node for k, b in v if k == "skill" for f, r in b if f == "owner" {
+		{node: n, field: "skill.owner", ref: r, want: ["candy", "box"]}
+	},
+	for n, l in _stepList for i, e in l for f, o in e.value if f == "skill" for r in o {
+		{node: n, field: "step.\(i).skill", ref: r, want: ["skill"]}
 	},
 ]
 

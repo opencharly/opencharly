@@ -21,6 +21,9 @@ import { spawnSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { useTempRoot } from "./lib/temp-root.mjs";
+
+useTempRoot("check-pi-worker");
 
 const here = dirname(fileURLToPath(import.meta.url));
 const argv = process.argv.slice(2);

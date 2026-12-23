@@ -14,6 +14,9 @@ import { spawnSync } from "node:child_process";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { tmpdir } from "node:os";
+import { useTempRoot } from "./lib/temp-root.mjs";
+
+useTempRoot("sync-skill-bindings.selftest");
 
 const here = dirname(fileURLToPath(import.meta.url));
 const SCRIPT = join(here, "sync-skill-bindings.mjs");

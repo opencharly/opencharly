@@ -55,9 +55,6 @@ plugin-bpf	candy/plugin-bpf/go.mod	yaml	gopkg.in/yaml.v3
 plugin-build	candy/plugin-build/go.mod	cue	v0.16.1
 plugin-build	candy/plugin-build/go.mod	go	1.26.8
 plugin-build	candy/plugin-build/go.mod	yaml	gopkg.in/yaml.v3
-plugin-builder	candy/plugin-builder/go.mod	cue	v0.16.1
-plugin-builder	candy/plugin-builder/go.mod	go	1.26.8
-plugin-builder	candy/plugin-builder/go.mod	yaml	gopkg.in/yaml.v3
 plugin-builder-aur	candy/plugin-builder-aur/go.mod	cue	v0.16.1
 plugin-builder-aur	candy/plugin-builder-aur/go.mod	go	1.26.8
 plugin-builder-aur	candy/plugin-builder-aur/go.mod	yaml	gopkg.in/yaml.v3
@@ -165,9 +162,6 @@ plugin-herdr	candy/plugin-herdr/go.mod	yaml	gopkg.in/yaml.v3
 plugin-http	candy/plugin-http/go.mod	cue	v0.16.1
 plugin-http	candy/plugin-http/go.mod	go	1.26.8
 plugin-http	candy/plugin-http/go.mod	yaml	gopkg.in/yaml.v3
-plugin-init	candy/plugin-init/go.mod	cue	v0.16.1
-plugin-init	candy/plugin-init/go.mod	go	1.26.8
-plugin-init	candy/plugin-init/go.mod	yaml	gopkg.in/yaml.v3
 plugin-installstep	candy/plugin-installstep/go.mod	cue	v0.16.1
 plugin-installstep	candy/plugin-installstep/go.mod	go	1.26.8
 plugin-installstep	candy/plugin-installstep/go.mod	yaml	gopkg.in/yaml.v3
@@ -249,9 +243,6 @@ plugin-resource	candy/plugin-resource/go.mod	yaml	gopkg.in/yaml.v3
 plugin-review	candy/plugin-review/go.mod	cue	v0.16.1
 plugin-review	candy/plugin-review/go.mod	go	1.26.8
 plugin-review	candy/plugin-review/go.mod	yaml	gopkg.in/yaml.v3
-plugin-secrets	candy/plugin-secrets/go.mod	cue	v0.16.1
-plugin-secrets	candy/plugin-secrets/go.mod	go	1.26.8
-plugin-secrets	candy/plugin-secrets/go.mod	yaml	gopkg.in/yaml.v3
 plugin-service	candy/plugin-service/go.mod	cue	v0.16.1
 plugin-service	candy/plugin-service/go.mod	go	1.26.8
 plugin-service	candy/plugin-service/go.mod	yaml	gopkg.in/yaml.v3
