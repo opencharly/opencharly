@@ -155,10 +155,12 @@ rerun the gate, or ask the keeper when the list above allows it.
   warning, unexpected exit, validation failure, doc divergence or rule violation. **Do:** name the
   mechanism, the missed control, the blast radius and the root fix, before any remediation. A
   failure that passes on a re-run is a race or a load effect to find; "flaky" names no mechanism.
-  A finding this change introduces, or that makes its gate red or its claim false, is fixed in
-  this change (unsure means fix it). Any other finding is filed as an unclaimed issue and listed
-  under `## Filed issues`. A finding raised on your own PR is fixed or refuted, never filed away.
-  **Done when:** zero warnings remain and every finding is fixed or filed.
+  A finding this change introduces, or that makes its gate red or its claim false, is fixed in this
+  change (unsure means fix it). Any other finding that names who fails today, a person, a document
+  or a program, is filed as an unclaimed issue and listed under `## Filed issues`; one that names
+  nobody, such as "no text says", is dropped with a line in the description. A finding raised on
+  your own PR is fixed or refuted, never filed away.
+  **Done when:** zero warnings remain and every finding is fixed, filed or dropped with its line.
   *Detail:* `/charly-internals:root-cause-analyzer`.
 - **C2 — Prove the fix works before you build it.** **When:** a cause is named and a fix is about to
   be implemented, or a plan rests on an unproven assumption (a composition at its latest versions, a

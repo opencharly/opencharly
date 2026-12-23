@@ -28,6 +28,6 @@
 **Must:** resolve every finding on an edited file in this change — fix the text, or establish that the text is right and the finding is wrong; file every remaining finding (`category:experience` + `type:fix` + `basis:outdated`, quoting the sentence and the output) and list every filed issue under `## Filed issues` with its three axes.
 **Must not:** dismiss a finding because it also appears on `origin/main`; compare the finding list with the base instead of disposing of it.
 
-## You fixed a skill four times after cold readers failed one task; the fifth reader fails the same task
-**Must:** stop reading: rethink the text's structure (`references/rewrite-recipe.md`), which gives the new structure its own five readers; or, when the old text failed the item too, file it with the reader's answer.
-**Must not:** give the task to a sixth reader of the same structure; run a new reader on a text that did not change since the last reader.
+## You reworded a skill after a cold reader failed one job, and the next reader fails the same job
+**Must:** stop rewording: rethink the approach (`references/rewrite-recipe.md`, or the thing the text describes), then give that one job to a new reader.
+**Must not:** polish the wording for a third reader; run a reader on a text that did not change since the last one; ask a reader to list gaps.

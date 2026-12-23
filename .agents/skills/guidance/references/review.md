@@ -7,31 +7,11 @@ because the corpus is published. Generated pages are reviewed at their source.
 
 ## The cold reader comes first
 
-A reviewer who knows the repo supplies everything the page forgets to say, without noticing.
-So a stranger is started, not simulated.
-
-Brief a fresh agent exactly this way:
-
-- Name the changed pages and forbid every other source — no code, no skills, no search. Its
-  value is not knowing.
-- Tell it that "I could not tell" is a good answer and a confident guess is a bad one, and that
-  praise is worthless.
-- **For a narrative page**, ask for: one sentence in its own words after the first screen, and
-  whether it would keep reading; each term the page claims to define, from memory; where it
-  got lost, with exact quotes; the claims it found unsupported, quoted; what it still cannot
-  answer — what problem this solves, for whom, at what cost, on what; and which section it
-  would delete and which is missing.
-- **For a reference page** — a skill, a catalogue — ask instead whether the page answers what it
-  claims to, and where it sends the reader next; then give it the page's cold-reader tasks.
-  For a skill this reader is the first of the five in `cold-read.md`, so it also receives what
-  that page gives a reader: the umbrella `AGENTS.md` and the skill's references.
-- Point it at a handful of pages, not a thirty-file diff.
-
-Its findings are findings. A taste disagreement is not a defect; "I could not tell what this
-does", a quoted contradiction, an unanswerable adoption question, and a misallocation of
-attention — long sections arguing with a confusion the reader never had while the one it did
-have goes unmentioned — all are. If the reader reports nothing substantive, say so explicitly.
-The reader is skipped only when the change touches no reader-facing page at all.
+A reviewer who knows the repo supplies everything the page forgets to say, without noticing. So a
+stranger does jobs with the page first (`cold-read.md`), and has no other source: no code, no
+skills, no search. For a narrative page the jobs are a newcomer's: say what this is and whether it
+is for you, decide whether to try it, take the first step. The reader is skipped only when the
+change touches no reader-facing page at all.
 
 ## The reader's checks
 

@@ -72,9 +72,7 @@ that is true today is rephrased as a present fact rather than kept as a story.
 A finding is disposed, never compared away. The validator's are fixed or refuted, never filed
 (C1). For the review's, this page asks more than C1: on a file this change edits, resolve every
 one in this change, because the whole file ships with it — fix the text, or establish that the
-text is right and the finding is wrong. The one exception is an item that the old text
-failed too and that still fails the fifth cold reader: it may be filed (`cold-read.md`, step 5). On any other file, fix it when it states
-the same claim as a text you change (`Outdated text`, step 2); file the rest under
+text is right and the finding is wrong. On any other file, fix it when it states the same claim as a text you change (`Outdated text`, step 2); file the rest under
 `## Filed issues` of the PR body (`Outdated text`, step 3: `category:experience` + `type:fix` +
 `basis:outdated`, quoting the sentence and the output). A finding is never
 dismissed because the same one appears on `origin/main`: that comparison names no owner and files nothing.

@@ -38,11 +38,9 @@ claim is backed by output pasted in the description.
   evidence is sufficient is judged by a reader: you, before the push, against this list, and the
   `pr-validator` after it — a rule with no answer, a pasted head that is not the head, an
   asserted check with no command. No script judges prose (GUIDANCE.md, *Who judges a page*).
-- **A change to Markdown is read cold before the push.** Give the changed text to one fresh
-  reader with the situations its cold-read tasks name (`/charly-internals:guidance`, the cold
-  reader), and a separate grader; fix every failed item and give the failed tasks to a new
-  reader. The `- Cold read:` line under `## Verification` says what the readers found: the
-  tasks, pass or fail per item, and what the text changed in answer.
+- **A change to Markdown is read cold before the push** (`/charly-internals:guidance`,
+  the cold reader). The `- Cold read:` line under `## Verification` says what the readers
+  found: the jobs, pass or fail per item, and what changed in answer.
 
 ## The tier the commit earned
 
