@@ -253,15 +253,17 @@ _watchEvent: {
 #Ref: =~"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+#[0-9]+$"
 
 // #Disposition is a map row's last column: conformance with its evidence, or a filed debt.
-#Disposition: =~"^conforms — [^ ]" | =~"^debt filed [A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+#[0-9]+ — [^ ]"
+#Disposition: =~"^(conforms|debt filed [A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+#[0-9]+) — [^ ]"
 
 // mapColumns are the plan conformance table's header cells, in order.
 mapColumns: ["Planned change", "Governing requirement", "Disposition"]
 
-// #MapRow is one planned change, the requirement that governs it, and its disposition.
+// #MapRow is one planned change, the requirement that governs it, and its disposition. The
+// requirement is cited by its ID (D-LAW-12): the sign § stands only inside a quotation, "…" or “…”,
+// and every quotation is closed.
 #MapRow: {
 	change:      #Text
-	requirement: #Text & =~"(D-[A-Z]+-[0-9]+|§[0-9]|A\\.[0-9])"
+	requirement: #Text & =~#"\bD-[A-Z]+-[0-9]+"# & =~#"^([^"“§]|"[^"]*"|“[^”]*”)*$"#
 	disposition: #Text & #Disposition
 }
 
