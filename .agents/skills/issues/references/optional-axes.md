@@ -6,28 +6,23 @@ set it, and restates no test.
 
 ## Where the tests are
 
-Each value's test is its label's `test` in `labels/taxonomy.json` (`opencharly/.github`; in the
-umbrella, `dotgithub/labels/taxonomy.json`). To print one axis:
-
-```sh
-jq -r --arg a hive '.labels[] | select(.axis == $a) | "\(.name)\t\(.test)"' dotgithub/labels/taxonomy.json
-```
+They are in `dotgithub/labels/taxonomy.json`. A label that names a `shared_test` has that entry of
+`shared_tests` as its test, read together with its own `test`, which holds only the label's own
+facts; any other label's own `test` is the whole test. `dotgithub/README.md`, *Issue-label
+taxonomy*, has the command that prints one axis with its shared tests; run it in `dotgithub/`.
 
 ## Two moments: filing and the PLAN
 
-At filing nobody knows the remedy yet, so each axis is decided from the issue alone: the area
-hive from the issue's own repository, a target hive from a dedicated repository or a failure the
-evidence shows on that target only, `rule:` and `design:` from what the issue names as broken,
-`origin:` from how it was found. Whoever posts the `PLAN` re-derives the values that depend on
-the remedy — the area hive and target hives from scratch (the repository the remedy lands in,
-the mechanics it changes), removing a filing-time value the remedy does not give; `rule:` and
-`design:` keep what the issue named as broken and add the obligations the remedy changes and
-the rows its C3 conformance map quotes. The `PLAN` ends with a line
+At filing nobody knows the remedy yet, so every axis is decided from the issue alone. The tests of
+`hive:`, `rule:` and `design:` state what qualifies then, and what qualifies from the `PLAN` on.
+Whoever posts the `PLAN` decides `hive:` again from scratch, removing a filing-time value the
+remedy does not give; `rule:` and `design:` keep their filing-time values and gain those the tests
+add. The `PLAN` ends with a line
 `Labels: <every label the issue carries after the relabel, all axes, comma-separated>`, and
 the planner applies the difference with `gh issue edit`. `origin:` is never re-derived, and
 between filing and the `PLAN` no label is re-derived (a missing value may still be set, and a
 wrong one corrected by a `Relabel:` `RCA`): a requirement an `RCA` first names reaches
-`design:` through the `PLAN`'s conformance map. Each test states both moments.
+`design:` through the `PLAN`'s conformance map.
 
 ## When each axis is owed
 
