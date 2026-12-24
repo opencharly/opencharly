@@ -2,7 +2,7 @@
 
 When the project's keeper names labels — "fix every `basis:outdated` issue", "clear `basis:debt` +
 `category:runtime`" — the combination is the scope. The list is read from GitHub each round;
-it is never copied into a plan. The canonical basis tests are in `labels.md`. Several sessions
+it is never copied into a plan. `labels.md` says where the tests of `basis:` are. Several sessions
 work one order together by HOP alone: each takes issues down their path, and the `PLAN` names
 any helper's share (HOP.md rule 5).
 
