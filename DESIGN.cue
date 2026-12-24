@@ -1781,6 +1781,7 @@ _streamWord: [for w, _ in _stream {w}]
 _store: [#Word]: #StoreRow
 _store: {
 	content: {key: #Digest, value: #Base64, addressed: true, permit: ["always"]} // the content-addressed store (§4.6)
+	artifact: {key: #Digest, value: #Directory, addressed: true, permit: ["always"]} // D-PROTO-22: a built image or disk, as the directory that holds it
 	state:   {key: #StateKey, value: #Opaque, permit: ["own_deployment"]}                // S10: the record the calling plugin's module defines (D-DEP-5)
 	secret:  {key: #Name, value: #Base64, list: true, permit: ["own_deployment", "served_command"]}
 	record:  {key: #Name, value: #Opaque, list: true, permit: ["always"]}        // S10: the calling plugin's own records, keyed within it // D-PROTO-14
