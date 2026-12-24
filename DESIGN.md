@@ -150,7 +150,7 @@ table, nor in any schema, code or CLI word, in the singular or the plural. A reg
 | **pipeline** | a `pipeline` node: the one workflow kind, a named set of stages run in the host venue (§15.1) | task |
 | **stage** | one entry of a pipeline: steps, another pipeline, deployments to check, candies to check, or a question to the project's keeper | — |
 | **phase** | what a check observes: `artifact` (the built artifact, in an instance of its image), `ready` (a realized deployment, as the readiness condition its realization waits on, D-LAW-5) or `deployment` (a realized deployment once it is ready) (§16.5) | — |
-| **verb** | the operation a step performs or observes: a **fact verb** (`command`, `file`, …) or a **protocol verb** (`http`, `display`, …) (§23) | probe |
+| **verb** | the observation a check makes: a **fact verb** (`command`, `file`, …) or a **protocol verb** (`http`, `display`, …) (§23) | probe |
 | **operation** | one of a multi-operation verb's choices (`kube: {node: …}`) | — |
 | **modifier** | a step field shared by every verb (`id`, `timeout`, `retry`, …) | — |
 | **matcher** | a comparison applied to a result (`{contains: …}`) | — |
@@ -2762,13 +2762,16 @@ models:
 ### 17.7 Venues
 
 A desktop that is ready when its display answers, and a workstation reached through an IP-KVM,
-which serves `display`, `console` and `power` but no `exec`:
+which serves `display`, `console` and `power` but no `exec`. A check only looks at the screen; what
+changes it is a `run:` step of the deployment, and a check then observes the effect (D-VERB-1). The
+workstation has no `exec`, so it runs no `run:` step: its keys and pointer are reached with
+`charly display` (§22):
 
 <!-- example: display-venue uses-context owner=display -->
 ```yaml
 desk-session:
     description: A Wayland desktop session, ready once its display answers.
-    package: [sway, foot]
+    package: [sway, foot, wl-clipboard]
     step:
         - check: the compositor's display answers
           phase: ready
@@ -2776,36 +2779,34 @@ desk-session:
           retry: {until: 60s}
         - check: the terminal window is open
           display: {window: {app_id: foot}}
-        - check: the terminal has focus and its clipboard answers
-          display: {focus: {target: initialtitle:foot}}
         - check: a screenshot of the desktop is not blank
           display: {screenshot: {artifact: /tmp/desktop.png, artifact_min_bytes: 4096, artifact_not_uniform: true}}
         - check: the shell prompt is on screen
           display: {screenshot: {artifact: /tmp/prompt.png, artifact_contains_text: "user@host"}}
-        - check: a key press and a typed line reach the focused window
-          display: {key: {key: Return}}
-        - check: a line is typed into the terminal
-          display: {type: {text: "echo hello"}}
         - check: the display is up
           display: {status: {}}
-        - check: a right-click lands on the top-right corner
-          display: {click: {x: 1280, y: 40, button: right}}
-        - check: the pointer moves to the centre
-          display: {mouse: {x: 640, y: 360, button: left}}
-        - check: the clipboard answers and is then set
-          display: {clipboard: {action: get}}
-        - check: the clipboard holds the copied line
-          display: {clipboard: {action: set, text: "echo hello"}}
-        - check: a desktop notification is raised
-          display: {exec: {command: "notify-send done"}}
-        - check: the settings window is minimised
-          display: {minimize: {target: initialtitle:Settings}}
-        - check: the settings window is closed
-          display: {close: {target: initialtitle:Settings}}
         - check: the bar's surface is on screen at a known size
           display: {surface: {name: omarchy-bar, present: true, width: 1280, height: 32}}
         - check: the primary output is 1280x800
           display: {screen: {name: eDP-1, width: 1280, height: 800}}
+
+desk-box:
+    description: The demo app box with the desktop session added.
+    from: demo.app
+    require: [desk-session]
+
+desk:
+    pod:
+        description: The desktop session, with one line on its clipboard.
+        from: desk-box
+        disposable: true
+        step:
+            - run: a line is copied to the clipboard
+              command: wl-copy "echo hello"
+              guard: {unless: 'wl-paste --no-newline | grep -qx "echo hello"'}
+            - check: the clipboard holds the copied line
+              display: {clipboard: {}}
+              stdout: {contains: "echo hello"}
 
 lab-workstation:
     local:
@@ -2836,15 +2837,11 @@ browser-venue:
     package: [curl]
     step:
         - check: the browser is up
-          cdp: {status: {}}
+          cdp: {status: {endpoint: browser}}
         - check: the browser lists its tabs
-          cdp: {tab: {}}
-        - check: the browser opens the local page
-          cdp: {open: {url: "http://127.0.0.1:8080/"}}
+          cdp: {tab: {endpoint: browser}}
         - check: the page renders the greeting
-          cdp: {text: {url: "http://127.0.0.1:8080/"}}
-        - check: a screencast session starts
-          cdp: {session: {action: start, fps: 5}}
+          cdp: {text: {endpoint: browser, url: "http://127.0.0.1:8080/"}}
         - check: the tool server answers
           mcp: {ping: {endpoint: toolkit}}
         - check: the tool server lists its tools

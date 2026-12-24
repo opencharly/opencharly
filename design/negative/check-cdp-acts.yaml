@@ -1,0 +1,7 @@
+# rule: D-VERB-1
+# expect: cdp.open: field not allowed
+x:
+  description: A candy.
+  step:
+    - check: the browser opens a page
+      cdp: {open: {url: "http://127.0.0.1:8080/"}}
