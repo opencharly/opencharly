@@ -44,8 +44,8 @@ HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 timeout 570 python3 -B - "$INPUT" "$HERE" <<'PY'
 import json, os, re, shlex, subprocess, sys
 sys.path.insert(0, sys.argv[2])
-from gitcmd import (git_invocations, hooks_path_override, is_force_refspec,
-                    mentions_subcommand, refspec_dst)
+from gitcmd import (commands, git_invocations, hooks_path_override, is_force_refspec,
+                    mentions_subcommand, refspec_dst, words)
 
 event = json.loads(sys.argv[1])
 cmd = event["tool_input"]["command"]
@@ -133,56 +133,19 @@ def literal(command):
     return ""
 
 
-def joined(command):
-    """The command as bash reads its words: each line continuation removed — a backslash-newline
-    outside single quotes is deleted; inside single quotes it stays, as literal text — and each
-    comment dropped up to its newline, so a backslash inside a comment continues no line."""
-    out, quote, k = [], None, 0
-    while k < len(command):
-        c = command[k]
-        if quote is None and c == "#" and (k == 0 or command[k - 1] in " \t\r\n;&|()<>"):
-            end = command.find("\n", k)
-            k = len(command) if end < 0 else end
-            continue
-        if quote != "'" and c == "\\" and command[k + 1:k + 2] == "\n":
-            k += 2
-            continue
-        if quote == "'":
-            quote = None if c == "'" else quote
-        elif c == "\\":
-            out.append(command[k:k + 2])
-            k += 2
-            continue
-        elif c in "'\"":
-            quote = None if quote == c else (c if quote is None else quote)
-        out.append(c)
-        k += 1
-    return "".join(out)
-
-
 def pr_descriptions(command):
     """The `gh pr create` / `gh pr edit` the command runs, when it gives a description: its body file,
     the target the command names (title, --repo, the edited pull request, the created one's --head) and
     the directory its `cd` steps move to. A command that runs gh pr create/edit in any other form is held."""
-    # The lexer reads the words as bash does after it removes each line continuation; literal()
-    # reads the raw command, so nothing the removal hides goes unchecked.
-    lexer = shlex.shlex(joined(command), posix=True, punctuation_chars=";&|()<>\n")
-    lexer.whitespace = " \t\r"
-    lexer.whitespace_split = True
-    lexer.commenters = ""
-    tokens = list(lexer)
+    # words() reads the command as bash does; literal() reads the raw text, so nothing that reading
+    # leaves out goes unchecked.
+    tokens = words(command)
     # The command runs gh pr create/edit/new when a simple command holds `gh pr` and the first word
     # after `pr` that is not a flag is the subcommand (before it, `gh pr` takes only -R/--repo with a
     # value): `gh pr -R a/b view 5 --jq edit` runs view. The read fails closed: wherever `gh` stands
     # in the command — after a keyword (`then`, `do`, `!`, `{`), an assignment or any command that may
     # run its arguments (`env`, `timeout`, `xargs`) — it counts, unless the command's first word is
     # one that never runs its arguments: `echo gh pr edit 5` runs echo.
-    sep = lambda t: bool(t) and set(t) <= set(";&|()<>\n")
-    commands, start = [], 0
-    for k, t in enumerate(tokens + [";"]):
-        if sep(t):
-            commands.append(tokens[start:k])
-            start = k + 1
     subs = {"create", "edit", "new"}
     keywords = {"!", "{", "}", "case", "do", "done", "elif", "else", "esac", "fi", "if", "in", "then", "until", "while"}
     quiet = {"echo", "git", "grep", "printf", "rg"}
@@ -201,7 +164,7 @@ def pr_descriptions(command):
                 if m < len(words) and words[m] in subs:
                     return True
         return False
-    runs = any(runs_pr(words) for words in commands)
+    runs = any(runs_pr(words) for words, _, _ in commands(command))
     if not runs:
         return []
     why = literal(command)
@@ -312,7 +275,7 @@ except ValueError:
               "cannot verify the push. Balance the quotes and run the push as its own command.")
     sys.exit(0)
 
-for globs, args in invocations:
+for _, globs, args in invocations:
     if hooks_path_override(globs):
         block(HOOKSPATH)
     for t in args:
