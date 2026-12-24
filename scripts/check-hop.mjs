@@ -12,7 +12,9 @@
 //      #Message, and every commit block whose last paragraph is a trailer block passes
 //      trailerProblems and unifies with #Trailers — so the examples cannot drift from the
 //      grammar. Every file under hop/negative/ fails, at the parser or at the schema.
-//   D. --self-test proves B and C can fail.
+//   D. Each template of section 12 has HOP.cue's sections in order, the HOP notice and the
+//      breaking-change line, and hop.ts reads its placeholders as unfilled.
+//   E. --self-test proves B, C and D can fail.
 //
 // It reads code blocks and constants only; no prose is word-matched (GUIDANCE.md, *Who judges
 // a page*).
@@ -165,6 +167,29 @@ async function fixtureFindings(cue, hop, spec, negatives) {
 }
 
 /**
+ * Findings for the two templates' sections: the `## ` headings of each template block, after its
+ * verb line, equal HOP.cue's in order, and the block's own text reads as unfilled in each of them, so
+ * a description that keeps the template's text does not pass for a filled one.
+ */
+function sectionFindings(spec, templates, hop) {
+  const out = [];
+  for (const [title, sections] of Object.entries(templates)) {
+    const block = spec.match(new RegExp(`^### ${title}\\n[\\s\\S]*?\`\`\`markdown\\n([\\s\\S]*?)\`\`\``, "m"))?.[1];
+    if (!block) {
+      out.push(`HOP.md has no ### ${title} code block`);
+      continue;
+    }
+    const have = block.split("\n").filter((l) => /^## /.test(l)).slice(1);
+    const want = (sections ?? []).map((s) => s.heading);
+    if (JSON.stringify(have) !== JSON.stringify(want)) out.push(`HOP.md's ### ${title} sections ${JSON.stringify(have)} are not HOP.cue's ${JSON.stringify(want)}`);
+    for (const h of want) {
+      if (hop.hasSection(block, h)) out.push(`HOP.md's ### ${title} text under ${h} reads as filled: hop.ts TEMPLATE_LINES does not have it`);
+    }
+  }
+  return out;
+}
+
+/**
  * Findings for the pull request template: the code block under HOP.md's `### Pull request template`
  * ends with HOP.cue's `prFooter` and carries `breakingChange.prefix` under its heading, so the
  * lines `pr-check` asks of a description are the template's own.
@@ -179,6 +204,10 @@ function templateFindings(spec, footer, breaking) {
   const section = at === -1 ? [] : lines.slice(at + 1, lines.findIndex((l, i) => i > at && /^## /.test(l)));
   if (!section.some((l) => l.startsWith(breaking?.prefix))) out.push(`HOP.md's pull request template has no '${breaking?.prefix}' line under ${breaking?.heading}`);
   return out;
+}
+
+function cueTemplates(cue) {
+  return { "Issue template": cueExport(cue, "issueTemplate"), "Pull request template": cueExport(cue, "pullRequestTemplate") };
 }
 
 function readText(path) {
@@ -228,6 +257,7 @@ async function gate() {
   const spec = readText(SPEC);
   if (spec) for (const f of await fixtureFindings(cue, hop, spec, negatives())) fail(f);
   if (spec) for (const f of templateFindings(spec, cueExport(cue, "prFooter"), cueExport(cue, "breakingChange"))) fail(f);
+  if (spec) for (const f of sectionFindings(spec, cueTemplates(cue), hop)) fail(f);
 }
 
 async function selfTestArms() {
@@ -251,6 +281,14 @@ async function selfTestArms() {
   if (templateFindings(spec, footer, breaking).length !== 0) fail("self-test: the committed template does not pass");
   if (templateFindings(spec.replace(footer, "All comments here should use HOP."), footer, breaking).length === 0) fail("self-test: a template without the HOP notice did not fail");
   if (templateFindings(spec.replace(`${breaking.prefix} what breaks`, "- What breaks"), footer, breaking).length === 0) fail("self-test: a template without the breaking-change line did not fail");
+  const templates = cueTemplates(cue);
+  if (sectionFindings(spec, templates, hop).length !== 0) fail("self-test: the committed templates' sections do not pass");
+  const at = spec.indexOf("### Pull request template");
+  const prOnly = (from, to) => spec.slice(0, at) + spec.slice(at).replace(from, to);
+  if (sectionFindings(prOnly("## Problem statement\n", ""), templates, hop).length === 0) fail("self-test: a pull request template without its problem statement did not fail");
+  for (const [from, to] of [["What happened before this change", "What happened"], ["Why it happened, in brief", "Why, in brief"], ["How the change was checked", "How it was checked"]]) {
+    if (sectionFindings(prOnly(from, to), templates, hop).length !== 1) fail(`self-test: a template text hop.ts does not know ('${to}') did not fail`);
+  }
 }
 
 await (selfTest ? selfTestArms() : gate());

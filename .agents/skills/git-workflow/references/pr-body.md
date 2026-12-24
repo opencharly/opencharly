@@ -1,7 +1,7 @@
 # The PR description — the record, and the claim the validator judges
 
-The squash commit a merge puts on `main` carries the pull request's title and its description up
-to the trailer block. It is the one place on `main` that tells the history of the
+The squash commit a merge puts on `main` carries the pull request's title and its description, up
+to and including the trailer block. It is the one place on `main` that tells the history of the
 change: what changed, why, what it replaced, the incident, the evidence. It is also your standing
 request for a verdict on every head (HOP.md rule 12).
 
@@ -9,8 +9,10 @@ request for a verdict on every head (HOP.md rule 12).
 
 The org's pull request template (`.github/PULL_REQUEST_TEMPLATE.md` in `opencharly/.github`,
 which GitHub fills into every new pull request) is HOP's template (HOP.md section 12) —
-`## Issue`, `## Changes`, `## Verification` — then `## Rulebook compliance`,
-`## Change classification` and `## Filed issues`, the HOP notice and the trailer block. The
+`## Issue`, `## Problem statement`, `## Root cause analysis`, `## Spike`, `## Changes`,
+`## Verification` — then `## Rulebook compliance`,
+`## Change classification`, `## Filed issues` when C1 filed or updated an issue, the HOP notice
+and the trailer block. The
 validator receives the description, the diff, the commit subjects, the threads and the issue
 named in `## Issue` — never a link's target, a run log or a file outside the diff — so every
 claim is backed by output pasted in the description.
@@ -24,6 +26,11 @@ claim is backed by output pasted in the description.
   reads it as the squash commit's trailers. `node scripts/gh/cli.ts build PR --body-file
   <sections.md>` writes it, `Assisted-by:` derived.
 
+- **The problem statement, root cause analysis and spike summarise the issue** in a few lines each,
+  so the squash commit can be understood without its thread (HOP.md section 12). The Spike's first
+  line begins with `Supports`. The full evidence stays on the issue, and the issue's record holds
+  where the two differ: a summary that contradicts it is a finding, and a short one is not.
+- **Any section** that holds only the template's own text, comments or bare prompts counts as missing.
 - **The head is known before the push**: `git rev-parse HEAD`. Write the body from the
   committed tree, name that head, then push.
 - **Under a `!` subject** the `- Breaking change:` line of `## Changes` carries a real answer: what breaks for this
@@ -90,7 +97,7 @@ Each line is a class of BLOCK the validator returns and the author can see first
    sign-off** — decided from the diff, even when it only adds a gate. When to ask:
    `/charly-internals:coordination`, the keeper's approval.
 10. **The required headings exist as headings** in the LIVE body:
-    `grep -c '^## Filed issues$'`, not a substring test.
+    `grep -c '^## Verification$'` for each, not a substring test.
 11. **`## Issue` names the issue** with `Closes <owner>/<repo>#<n>`, or `Implements` for one
     share of a `PLAN` that spans several pull requests — `pr-check` and the validator find
     that issue, with its `PLAN` and the `SPIKE` round, by this line (`/charly-internals:spike`).
