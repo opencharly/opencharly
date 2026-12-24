@@ -31,9 +31,10 @@ import { contextRows } from "./gh/lib/rules.ts";
 import { execFileSync, spawn, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
-import { availableParallelism, tmpdir } from "node:os";
+import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { inLanes } from "./lib/lanes.mjs";
 import { useTempRoot } from "./lib/temp-root.mjs";
 import { readProfile } from "./gh/lib/requires.ts";
 
@@ -459,22 +460,12 @@ if (argv.includes("--self-test")) {
   const probed = new Array(probes.length);
   const sections = [...new Set(mutations.map(([, section]) => section))];
   const controls = new Map();
-  // The arms run in lanes, never all at once: each arm is a gate run (its local GitHub, its CLI
-  // children or the unit suites) that peaks near 340 MiB, so starting every arm together holds every
-  // arm's memory at the same moment and the peak grows with the number of arms. The lanes are the
-  // host's CPUs, since more finish no sooner, and at most MAX_LANES: 16 lanes keep `charly task
-  // verify`, which runs this self-test, inside its 8 GiB budget on a host with more CPUs.
   const results = new Array(mutations.length);
-  const runs = [
+  await inLanes([
     ...sections.map((section) => async () => void controls.set(section, await runGate(unmutated, section))),
     ...probes.map(([, , probe], i) => async () => void (probed[i] = await probe())),
     ...mutations.map((arm, i) => async () => void (results[i] = await runArm(arm))),
-  ];
-  const lane = async () => {
-    for (let run = runs.shift(); run; run = runs.shift()) await run();
-  };
-  const MAX_LANES = 16;
-  await Promise.all(Array.from({ length: Math.min(availableParallelism(), MAX_LANES) }, lane));
+  ]);
   rmSync(tmp, { recursive: true, force: true });
   let stFails = 0;
   for (const [i, [what, refusal]] of probes.entries()) {
