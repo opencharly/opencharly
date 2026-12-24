@@ -502,11 +502,12 @@ if (argv.includes("--self-test")) {
   const gateSrc = readFileSync(gateFile, "utf8");
   const hookSrc = readFileSync(hookFile, "utf8");
   const inputsSrc = readFileSync(inputsFile, "utf8");
+  const gateRun = [process.execPath, fileURLToPath(import.meta.url)];
   // Each arm has a root of its own, so arms run at once. The root must carry the SHAPE of the repo
   // the gate watches: the manifest that declares the pin contract and the declared path set. Without
   // them the fixture's own existence reading would fail here, and the arms would measure the harness
   // instead of the gate.
-  const runFixture = async (gate, hook, inputs) => {
+  const runFixture = async (gate, hook, inputs, [program, ...args]) => {
     const tmp = mkdtempSync(join(tmpdir(), "check-pre-commit-gate-self-"));
     for (const d of ["hooks", "scripts"]) mkdirSync(join(tmp, d));
     writeFileSync(join(tmp, "charly.yml"), "pins: {}\n");
@@ -515,7 +516,7 @@ if (argv.includes("--self-test")) {
     writeFileSync(join(tmp, hookRel), hook, { mode: 0o755 });
     writeFileSync(join(tmp, inputsRel), inputs);
     const status = await new Promise((done) =>
-      spawn(process.execPath, [fileURLToPath(import.meta.url), "--root", tmp], { stdio: "ignore" }).on("close", done));
+      spawn(program, [...args, "--root", tmp], { stdio: "ignore" }).on("close", done));
     rmSync(tmp, { recursive: true, force: true });
     return status;
   };
@@ -601,26 +602,35 @@ if (argv.includes("--self-test")) {
   ];
 
   let stFails = 0;
-  const run = async ([name, target, mutate]) => {
+  const run = async ([name, target, mutate], start = gateRun) => {
     const src = { gate: gateSrc, hook: hookSrc, inputs: inputsSrc };
     if (target) {
       const mutated = mutate(src[target]);
       if (mutated === src[target]) return `mutation '${name}' did not apply (the source it targets moved)`;
       src[target] = mutated;
     }
-    const status = await runFixture(src.gate, src.hook, src.inputs);
+    const status = await runFixture(src.gate, src.hook, src.inputs, start);
     // Red is exit 1, a finding: a run that was killed or crashed has caught nothing.
     if (target) return status === 1 ? "" : `mutation '${name}' did NOT go red (exit ${status})`;
     return status === 0 ? "" : "the unmutated copy is not green";
   };
   const arms = [...mutations, ["the unmutated copy is GREEN"]];
   const results = new Array(arms.length);
-  await inLanes(arms.map((arm, i) => async () => void (results[i] = await run(arm))));
+  let killed;
+  await inLanes([
+    ...arms.map((arm, i) => async () => void (results[i] = await run(arm))),
+    async () => void (killed = await run(mutations[0], ["bash", "-c", "kill -9 $$"])),
+  ]);
   for (const [i, [name, target]] of arms.entries()) {
     if (results[i]) {
       stFails += 1;
       console.error(`  FAIL  ${results[i]}`);
     } else console.log(target ? `  PASS  mutation '${name}' is caught (gate red)` : `  PASS  ${name}`);
+  }
+  if (killed) console.log("  PASS  a killed run catches nothing");
+  else {
+    stFails += 1;
+    console.error("  FAIL  a killed run counts as a caught mutation");
   }
   if (stFails) {
     console.error(`check-pre-commit-gate --self-test: FAIL (${stFails})`);
