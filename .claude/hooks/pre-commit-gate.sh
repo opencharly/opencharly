@@ -5,7 +5,7 @@
 #   - no `--no-verify` / `-n` bypass;
 #   - no `core.hooksPath` override, and in the umbrella the clone's hooks must be INSTALLED
 #     (`core.hooksPath=hooks`, set by `charly task hooks`; opencharly/opencharly#1155);
-#   - commit commands must tokenize cleanly; and
+#   - a commit command must be readable, and the directory it runs in known; and
 #   - staged Go modules must be golangci-lint clean when the tool is available.
 #
 # Attribution identity/confidence, change class,
@@ -43,7 +43,7 @@ def ended(*_):
 
 signal.signal(signal.SIGTERM, ended)
 sys.path.insert(0, sys.argv[2])
-from gitcmd import dash_c_dir, git_invocations, hooks_path_override, mentions_subcommand
+from gitcmd import git_invocations, hooks_path_override, is_known, mentions_subcommand
 
 
 def block(message):
@@ -51,7 +51,8 @@ def block(message):
     sys.exit(2)
 
 
-command = json.loads(sys.argv[1])["tool_input"]["command"]
+event = json.loads(sys.argv[1])
+command = event["tool_input"]["command"]
 if not isinstance(command, str):
     raise TypeError("the hook event's tool_input.command is not a string")
 
@@ -531,12 +532,15 @@ def hooks_installed_gate(repo):
               % (path or "unset"))
 
 
-for global_args, commit_args in invocations:
+for directory, global_args, commit_args in invocations:
     if hooks_path_override(global_args):
         block("a `core.hooksPath` override bypasses project hooks.")
     if has_no_verify(commit_args):
         block("`git commit --no-verify` (or `-n`) bypasses project hooks.")
-    repo = dash_c_dir(global_args)
+    if not is_known(directory):
+        block("cannot tell which directory this commit runs in, so its staged files cannot be checked; "
+              "write the path out: git -C <worktree> commit -F <file>.")
+    repo = os.path.join(event.get("cwd") or "", directory) or None
     if repo is not None and not os.path.isdir(repo):
         continue
     hooks_installed_gate(repo)

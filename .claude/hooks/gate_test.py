@@ -186,15 +186,51 @@ for label, command, expected in (
     ("non-commit command allowed", "git add README.md", "ALLOW"),
 ):
     expect(label, gate(COMMIT_GATE, command, clean), expected)
-shutil.rmtree(clean, ignore_errors=True)
 
+
+# One reading of a command for both gates: a line break ends a command, and the text of a
+# here-document is a command only where a shell reads it.
+for label, command, expected in (
+    ("--no-verify on the second line", "echo hi\ngit commit --no-verify -m x", "BLOCK"),
+    ("--no-verify after a comment line", "echo hi # note\ngit commit --no-verify -m x", "BLOCK"),
+    ("--no-verify after a here-document's opening", "git commit -F - <<'EOF' --no-verify\nbody\nEOF", "BLOCK"),
+    ("--no-verify after a here-document with an apostrophe",
+     "cat > m <<'EOF'\ndon't\nEOF\ngit commit --no-verify -F m", "BLOCK"),
+    ("--no-verify in a script a shell reads", "bash <<'EOF'\ngit commit --no-verify -m x\nEOF", "BLOCK"),
+    ("--no-verify in a script a shell reads from a pipe", "cat <<'EOF' | sh\ngit commit --no-verify -m x\nEOF", "BLOCK"),
+    ("--no-verify in a substitution", 'echo "$(git commit --no-verify -m x)"', "BLOCK"),
+    ("--no-verify in a group", "{ git commit --no-verify -m x; }", "BLOCK"),
+    ("a here-document that never ends", "git commit -F - <<'EOF'\nbody", "BLOCK"),
+    ("a message file with an apostrophe, then the commit", "cat > m <<'EOF'\ndon't\nEOF\ngit commit -F m", "ALLOW"),
+    ("a message from a substitution, with quotes in it",
+     "git commit -m \"$(cat <<'EOF'\nit's a \"fix\"\n--no-verify\nEOF\n)\"", "ALLOW"),
+    ("a text that mentions a commit", "cat > m <<'EOF'\ndon't run\ngit commit --no-verify -m x\nEOF\necho ok", "ALLOW"),
+    ("a here-string", "cat <<< 'git commit --no-verify'", "ALLOW"),
+    ("a shift in arithmetic", "echo $((1 << 2))\ngit commit -m x", "ALLOW"),
+    ("a shift in an arithmetic command", "(( x = 1 << 2 )); git commit -m x", "ALLOW"),
+    ("--no-verify in two subshells", "((git commit --no-verify -m x))", "BLOCK"),
+    ("a here-document with tabs before its end", "cat <<-EOF\n\tdon't\n\tEOF\ngit commit -m x", "ALLOW"),
+    ("a directory only the shell knows", 'cd "$(pwd)" && git commit -m x', "BLOCK"),
+    ("a -C with a variable nothing sets", 'git -C "$GATE_TEST_UNSET" commit -m x', "BLOCK"),
+    ("a cd in a subshell before the commit", '(cd "$(pwd)" && ls); git commit -m x', "ALLOW"),
+):
+    expect("commit: " + label, gate(COMMIT_GATE, command, clean), expected)
+shutil.rmtree(clean, ignore_errors=True)
 
 if shutil.which("golangci-lint") is not None:
     bad = repo(go_module=True)
     with open(os.path.join(bad, "main.go"), "a") as stream:
         stream.write("\nfunc unused() {}\n")
     subprocess.run(["git", "-C", bad, "add", "main.go"], capture_output=True)
-    expect("commit: lint failure blocked", gate(COMMIT_GATE, f"git -C {bad} commit -m x"), "BLOCK")
+    parent, name = os.path.split(bad)
+    for form in (f"git -C {bad} commit -m x", f"cd {bad} && git commit -m x", f"cd {bad}\ngit commit -m x",
+                 f"{{ cd {bad}; }} && git commit -m x", f"if cd {bad}; then git commit -m x; fi",
+                 f"cd {parent} && git -C {name} commit -m x", f'W={bad}; git -C "$W" commit -m x'):
+        expect("commit: lint failure blocked: " + form.replace(parent, "<dir>").replace(name, "<repo>"),
+               gate(COMMIT_GATE, form), "BLOCK")
+    event = {"cwd": parent, "tool_input": {"command": f"cd {name} && git commit -m x"}}
+    expect("commit: a relative cd starts where the harness says the command does",
+           subprocess.run([COMMIT_GATE], input=json.dumps(event), capture_output=True, text=True).returncode, 2)
     shutil.rmtree(bad, ignore_errors=True)
 
     good = repo(go_module=True)
@@ -613,6 +649,13 @@ for label, command, expected in (
     ("push: direct main blocked", "git push origin main", "BLOCK"),
     ("push: explicit main destination blocked", "git push origin HEAD:refs/heads/main", "BLOCK"),
     ("push: feature branch allowed", "git push origin feat/x", "ALLOW"),
+    ("push: --force on the second line blocked", "echo hi\ngit push --force origin feat/x", "BLOCK"),
+    ("push: main on the second line blocked", "git status\ngit push origin main", "BLOCK"),
+    ("push: main after a comment line blocked", "echo hi # note\ngit push origin main", "BLOCK"),
+    ("push: --force in a script a shell reads blocked", "ssh host <<EOF\ngit push --force origin feat/x\nEOF", "BLOCK"),
+    ("push: --force after a continued line blocked", "git push origin feat/x \\\n  --force", "BLOCK"),
+    ("push: a text that mentions a forced push allowed", "cat > m <<'EOF'\ndon't git push --force\nEOF", "ALLOW"),
+    ("push: a text that mentions gh pr edit allowed", "cat > m <<'EOF'\ndon't\ngh pr edit 5 --body x\nEOF", "ALLOW"),
     ("push: main as source allowed", "git push origin main:feat/x", "ALLOW"),
 ):
     expect(label, gate(PUSH_GATE, command), expected)
