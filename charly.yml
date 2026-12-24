@@ -764,6 +764,7 @@ verify:
       - check: the commit-gate gate discriminates — each mutation turns it RED (fixtures)
         command: node scripts/check-pre-commit-gate.mjs --self-test
         context: [runtime]
+        timeout: 10m
       - check: every step of every task in this file declares a `context:` the plan runner activates — a set disjoint from [build, runtime] (the `[deploy]` this file used to carry) is a no-op in EVERY mode (fixtures)
         command: node scripts/check-task-contexts.mjs
         context: [runtime]
