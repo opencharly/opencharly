@@ -1775,8 +1775,9 @@ _streamWord: [for w, _ in _stream {w}]
 // ── the host service (§4.6) ────────────────────────────────────────────────────
 // D-PROTO-13: the closed set of host methods, with their inputs and outputs. M8: one `get` and one
 // `put` reach every store a plugin may use. A store is a row: the key that names an entry, the value
-// it holds, whether its key is the digest of its value (`addressed`), whether a plugin writes it, and
-// whether a plugin may `list` its keys and `delete` an entry (`list`, D-PROTO-20).
+// it holds, whether core gives an entry its key (`addressed`: the digest of its value, or for an
+// artifact what D-PROTO-22 says), whether a plugin writes it, and whether a plugin may `list` its keys
+// and `delete` an entry (`list`, D-PROTO-20).
 #StoreRow: {key!: _, value!: _, addressed: *false | bool, put: *true | bool, list: *false | bool, permit!: [...or(_permitWord)]} @owner(core)
 _store: [#Word]: #StoreRow
 _store: {
@@ -1798,7 +1799,7 @@ _storeWord: [for w, _ in _store {w}]
 #StoreValueAlt: {for s, r in _store {(s): {(s)!: r.value}}} @owner(core)
 #StoreValue: or([for _, a in #StoreValueAlt {a}])
 // A put names its store by the value it writes, and its key unless the store is addressed; every
-// put returns the digest of its value, `local_document` that of its `content`.
+// put returns the digest of its value, `local_document` that of its `content` and `artifact` its key.
 #PutInputAlt: {for s, r in _store if r.put {(s): {(s)!: r.value, if !r.addressed {key!: r.key}}}} @owner(core) // D-PROTO-13
 #PutInput: or([for _, a in #PutInputAlt {a}])
 // D-PROTO-20: `list` names a store, `delete` an entry of one, by the key a `get` names it by.
