@@ -241,8 +241,8 @@ except ValueError:
     # The same rule as for a push: an untokenizable command that plausibly gives a pull request a
     # description is held, never read as "no description".
     if re.search(r"\bgh\b[^\n]*\bpr\b[^\n]*\b(create|edit)\b", cmd):
-        block("cannot parse this command — an unbalanced or unquoted quote — so the gate cannot judge "
-              "the description it gives. Balance the quotes and run gh pr create/edit as its own command.")
+        block("cannot parse this command — a quote, a substitution or a here-document never ends — so the "
+              "gate cannot judge the description it gives. Run gh pr create/edit as its own command.")
     descriptions = []
 if descriptions:
     root, cli = toolset()
@@ -267,12 +267,12 @@ if descriptions:
 try:
     invocations = git_invocations(cmd, "push")
 except ValueError:
-    # An UNBALANCED or UNQUOTED quote (shlex cannot tokenize it) — never treat as
-    # "no push". FAIL CLOSED: if a `git … push` is plausibly present, block; no
+    # The command cannot be read (gitcmd.py: a quote, a substitution or a here-document
+    # never ends) — never treat as "no push". FAIL CLOSED: if a `git … push` is plausibly present, block; no
     # fallback re-parse. (Returning "no command" here is how a gate stops gating.)
     if mentions_subcommand(cmd, "push"):
-        block("cannot parse this command — an unbalanced or unquoted quote — so the gate "
-              "cannot verify the push. Balance the quotes and run the push as its own command.")
+        block("cannot parse this command — a quote, a substitution or a here-document never ends — so the "
+              "gate cannot verify the push. Run the push as its own command.")
     sys.exit(0)
 
 for _, globs, args in invocations:

@@ -74,9 +74,11 @@ def _plain(s, k, end):
             out.append(two)
             k += 2
             continue
-        elif s.startswith("$((", k) and "))" in s[k:]:
-            out.append(_UNKNOWN)
-            k = s.index("))", k) + 2
+        elif (s.startswith("$((", k) or (two == "((" and not quote)) and "))" in s[k:]:
+            # Arithmetic: its `<<` announces no here-document. Two subshells look the same, so it stays.
+            stop = s.index("))", k) + 2
+            out.append(s[k:stop])
+            k = stop
             continue
         elif two == "$(":
             inner, k = _plain(s, k + 2, ")")
@@ -145,6 +147,14 @@ def _document(s, k, tabs, delimiter):
     raise ValueError("a here-document never ends")
 
 
+def _run(words):
+    """The words from the command a simple command runs, behind keywords, modifiers and assignments."""
+    i = 0
+    while i < len(words) and (words[i] in _SKIP or _ENV_ASSIGN.match(words[i])):
+        i += 1
+    return words[i:]
+
+
 def commands(command):
     """Every simple command of `command`, as (words, directory, variables): the directory its `cd`
     steps lead to, "" where it starts, and the variables assigned before it."""
@@ -156,8 +166,9 @@ def commands(command):
             continue
         if current:
             out.append((current, directory, dict(variables)))
-            if current[0] == "cd":
-                target = next((w for w in current[1:] if w == "-" or not w.startswith("-")), "~")
+            step = _run(current)
+            if step[:1] == ["cd"]:
+                target = next((w for w in step[1:] if w == "-" or not w.startswith("-")), "~")
                 directory = os.path.join(directory, _UNKNOWN if target == "-" else expand(target, variables))
             assigned = current[1:] if current[0] == "export" else current
             if all(_ENV_ASSIGN.match(w) for w in assigned):
@@ -186,19 +197,17 @@ def git_invocations(cmd, subcommand):
     args): the directory it runs in, its `-C` included. Raises ValueError if `cmd` cannot be read —
     the caller fails closed."""
     out = []
-    for seg, directory, variables in commands(cmd):
-        i = 0
-        while i < len(seg) and (seg[i] in _SKIP or _ENV_ASSIGN.match(seg[i])):
-            i += 1
-        if i >= len(seg) or os.path.basename(seg[i]) != "git":
+    for simple, directory, variables in commands(cmd):
+        seg = _run(simple)
+        if not seg or os.path.basename(seg[0]) != "git":
             continue
-        i += 1
+        i = 1
         globs = []
         while i < len(seg) and seg[i].startswith("-"):
             globs.append(seg[i])
             i += 1
             if globs[-1] in _VALUE_OPTS and i < len(seg) and not seg[i].startswith("-"):
-                if globs[-1] == "-C":
+                if globs[-1] == "-C":  # git takes the path only as a word of its own
                     directory = os.path.join(directory, expand(seg[i], variables))
                 globs.append(seg[i])
                 i += 1

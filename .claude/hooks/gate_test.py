@@ -207,6 +207,8 @@ for label, command, expected in (
     ("a text that mentions a commit", "cat > m <<'EOF'\ndon't run\ngit commit --no-verify -m x\nEOF\necho ok", "ALLOW"),
     ("a here-string", "cat <<< 'git commit --no-verify'", "ALLOW"),
     ("a shift in arithmetic", "echo $((1 << 2))\ngit commit -m x", "ALLOW"),
+    ("a shift in an arithmetic command", "(( x = 1 << 2 )); git commit -m x", "ALLOW"),
+    ("--no-verify in two subshells", "((git commit --no-verify -m x))", "BLOCK"),
     ("a here-document with tabs before its end", "cat <<-EOF\n\tdon't\n\tEOF\ngit commit -m x", "ALLOW"),
     ("a directory only the shell knows", 'cd "$(pwd)" && git commit -m x', "BLOCK"),
     ("a -C with a variable nothing sets", 'git -C "$GATE_TEST_UNSET" commit -m x', "BLOCK"),
@@ -222,6 +224,7 @@ if shutil.which("golangci-lint") is not None:
     subprocess.run(["git", "-C", bad, "add", "main.go"], capture_output=True)
     parent, name = os.path.split(bad)
     for form in (f"git -C {bad} commit -m x", f"cd {bad} && git commit -m x", f"cd {bad}\ngit commit -m x",
+                 f"{{ cd {bad}; }} && git commit -m x", f"if cd {bad}; then git commit -m x; fi",
                  f"cd {parent} && git -C {name} commit -m x", f'W={bad}; git -C "$W" commit -m x'):
         expect("commit: lint failure blocked: " + form.replace(parent, "<dir>").replace(name, "<repo>"),
                gate(COMMIT_GATE, form), "BLOCK")
