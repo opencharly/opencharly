@@ -3,165 +3,56 @@
 The four other optional axes — `hive:`, `rule:`, `design:` and `origin:` — are in
 `optional-axes.md`.
 
-Every issue in the org carries exactly one `category:`, one `type:` and one `basis:`. The sets
-are closed and identical in every repository. The bare value sets are disjoint: no value names
-two axes. An issue MAY also carry any number of `requires:` values naming the test environment a
-fresh C11 proof needs; that axis is optional and multi-valued. Their machine authority is
-`opencharly/.github` `labels/taxonomy.json`;
-`labels.sh explain <issue>` prints the value it derives for one issue and the rule that decided
-it, and `labels.sh validate` enforces the invariants without the network.
+Every issue in the org carries exactly one `category:`, one `type:` and one `basis:`, and any
+number of `requires:` values. The sets are closed and identical in every repository.
 
-Each value is a yes/no test a reviewer can reproduce from the issue text. There are no
-severity, priority, size, status, session or owner labels: urgency and state are the issue
-text, its open or closed state, its assignee and its HOP messages.
+| Axis | It says | Values |
+|---|---|---|
+| `category:` | which capability the remedy changes or exercises | `runtime`, `delivery`, `verification`, `experience`, `governance`, `hygiene` |
+| `type:` | what the remedy is | `fix`, `feat`, `chore`, `docs`, `spec`, `decision`, `repo` |
+| `basis:` | what the issue is measured against | `behavior`, `rulebook`, `outdated`, `request`, `debt` |
+| `requires:` | what the host of the fresh C11 proof needs | hardware, privilege, substrate, engine, VM backend or host distro; `none` says "checked, needs nothing"; leaving the axis out declares no environment |
 
-## `category:` — the capability the remedy changes or exercises
+There are no severity, priority, size, status, session or owner labels: urgency and state are the
+issue text, its open or closed state, its assignee and its HOP messages.
 
-| Value | The remedy changes or exercises |
-|---|---|
-| `category:runtime` | a host or framework, loader or provider registration, an org binary, service or library that is neither build/deploy nor check, or a cross-cutting contract (DESIGN, shared wire types) |
-| `category:delivery` | a build, compose, install or deploy capability: its code, definitions, own wire schema, manifests, build and release CI, a runner or build image |
-| `category:verification` | a check, probe, grading or validation capability: its code, beds and plans, a gate over a product artifact, a pin bump whose point is a proof |
-| `category:experience` | only authored or static text: Markdown, skills, the published corpus, READMEs, the docs site's content, a prose-only config field, a documentation comment |
-| `category:governance` | org policy, config or tooling: rulesets, workflows, the landing gate and validator, coordination and pin-currency tooling, label tooling, the org rulebook |
-| `category:hygiene` | a cross-repo upkeep wave with no primary component: a dependency or pin wave, a cross-repo cleanup, a release chore |
+## Read the tests before you decide
 
-**Boundaries that decide the hard cases**
+The table above is an index, never the test. Each value's test is in
+`dotgithub/labels/taxonomy.json`, a yes/no question that a reviewer can answer from the issue's
+text. `dotgithub/README.md`, *Issue-label taxonomy*, has the command that prints one axis; run it in
+`dotgithub/`, once each for `category`, `type` and `basis`, and for `requires` when the proof needs
+a special host.
 
-- The primary action wins; named files are evidence. A remedy that edits `charly.yml` to add a
-  build step is `delivery`.
-- A capability's own schema and its provider implementations take that capability; shared
-  schema compilation and loader resolution are `runtime`, even when the symptom shows in a verb.
-- A plan splits by step kind: `check:` and probes are `verification`, `run:` and build are
-  `delivery`.
-- A gate takes its subject: org policy, pins or PR form → `governance`; a product artifact →
-  `verification`. A workflow file's subject decides, not its location.
-- Computed output belongs to the capability that computes it; `experience` is authored text.
-- Regenerating a checked-in Markdown or skill projection is `experience`; its generator's code
-  is the generator's capability.
-- A component's own source, lint, dependency manifest and CI take that component's category
-  with `type:chore`; `hygiene` is only the cross-repo wave.
-- No category is a catch-all: if none of the six fits, the issue is under-specified or split.
+The three required axes share one test, `remedy`. Read it first: it says what stands for the remedy
+before anyone knows it, and it settles the cases that several tests seem to fit, whatever a label's
+own test says.
 
-## `type:` — the remedy
+## What the tests leave to you
 
-| Value | The remedy |
-|---|---|
-| `type:fix` | corrects a named defect in existing behaviour, or a stated rule or design requirement the tree violates — including text that contradicts the tree |
-| `type:repo` | creates a repository the org does not have yet: the repo, its settings, its umbrella pin and its org-map row (`/charly-internals:repo-setup`); the category is the capability it will hold, and the content landed in it afterwards is its own issue |
-| `type:feat` | adds behaviour, coverage or a mechanism that does not exist; no defect is named |
-| `type:decision` | amends `DESIGN.md` / `DESIGN.cue` — adds or changes an architecture decision — as the primary deliverable |
-| `type:spec` | is declaration-only in the machine-checked contract, while the design already states the intent |
-| `type:docs` | is prose only and corrects no contradiction: a new or improved explanation |
-| `type:chore` | changes no behaviour, schema or prose: deps, pins, CI config, generated code, a pure refactor |
+- The primary action wins; the files an issue names are evidence.
+- A violation belongs to the code or text that violates, never to the document it violates.
+- A correction that changes only declarations of the machine-checked contract is `type:spec`, also
+  when it corrects a violation of DESIGN.
+- Prose that breaks a rule of the rulebook is `category:experience`, `type:fix`, `basis:rulebook`
+  (`category:governance` when the prose is the rulebook's own); prose that contradicts DESIGN or the
+  tree is `basis:outdated`.
+- A change to the rulebook's own policy is `category:governance`, `basis:rulebook`.
+- A new repository is `basis:request`, or `basis:rulebook` when a cited rule of the rulebook
+  demands it.
 
-**Precedence:** declaration-only in the contract → `spec`; a DESIGN amendment as the primary
-deliverable → `decision`; a new repository as the deliverable → `repo`; a named defect, a violated rule, or text the tree contradicts → `fix`;
-prose that corrects nothing → `docs`; no behaviour change → `chore`; a new capability → `feat`;
-none of these → under-specified.
+## Which issues a host can take
 
-**Boundaries:** `decision` changes intent; `spec` realises existing intent; `fix` corrects a
-violation of existing intent. `docs` is prose correcting nothing; prose that contradicts the tree
-is `fix`. `chore` is non-prose and changes no behaviour; non-prose generated output is `chore`.
-`type:docs` / `category:experience` (except the org rulebook, which is `category:governance`) and
-`type:decision` / `category:runtime` are orthogonal pairs (what vs where), not duplicate values.
-
-## `basis:` — why the issue exists
-
-| Value | The issue |
-|---|---|
-| `basis:behavior` | names an observed wrong output with a reproducing command; a cited D-id or rule may corroborate it, but the basis is the observed behaviour |
-| `basis:rulebook` | cites an `AGENTS.md` rule or mandate, or a skill/process, that code, config, tooling or process violates, with no reproduced wrong output |
-| `basis:outdated` | quotes an authored text — doc, skill, rulebook, README, comment — stating something the tree does not do, with the output that contradicts it |
-| `basis:request` | asks for a capability, repository, addition or deliberate DESIGN amendment someone needs, says who needs it and why, and names no violated requirement and no wrong output |
-| `basis:debt` | known non-conformance or cleanup with nothing observed wrong: design debt (non-conforming code a change did not touch; DESIGN lacks a shape the tree has, or the tree lacks what DESIGN requires), duplication, dead code, a legacy name, a workaround to remove, missing coverage |
-
-First match wins, top to bottom: a reproduced wrong output makes the issue `behavior` even when a
-rule or D-id is also cited — the citation is corroboration; a process or policy rule violation
-with no reproduced wrong output is `rulebook`. The issue's text names what the evidence points
-at: a D-id, a rule or skill, the file with the outdated statement. A D-id is corroboration, never
-a basis of its own.
-
-`basis:outdated` is `category:experience` + `type:fix`, except the org rulebook's own text, which
-is `category:governance`. When the CODE is the wrong side
-of a disagreement, the issue is that component's ordinary defect and carries another basis.
-
-**DESIGN has no basis of its own.** A DESIGN-cited live defect is `basis:behavior`; a deliberate
-DESIGN amendment is `basis:request`; a DESIGN gap and design debt are `basis:debt`; an authored
-text that contradicts DESIGN is `basis:outdated`. The D-id is named in the issue's text.
-
-**Boundaries:** `behavior` vs `request` = existing behaviour wrong (a repro) vs a capability that
-does not exist or a change wanted; `behavior` vs `debt` = observed wrong now vs a known
-non-conformance with no wrong output; `request` vs `debt` = a wanted addition or amendment vs an
-existing non-conformance or cleanup; `rulebook` vs `outdated` = a stated rule/policy violation vs
-a factual text/tree mismatch with no rule cited.
-
-## `requires:` — the test environment (optional, any number)
-
-Not every issue needs a special environment, so this axis is optional and multi-valued: an issue
-carries any number of `requires:` values naming the hardware, substrate, engine or VM backend, or
-host distro a fresh C11 proof needs; no value means no declared special environment, and
-`requires:none` is an explicit "checked, needs nothing". The sets are closed and identical in
-every repository (`labels.sh validate` checks them).
-
-| Value | The fresh proof needs |
-|---|---|
-| `requires:none` | no special environment (explicitly checked) |
-| `requires:amd64` / `requires:arm64` | that host architecture |
-| `requires:gpu-nvidia` / `gpu-amd` / `gpu-intel` | that GPU vendor (`_gpu`) |
-| `requires:kvm` | `/dev/kvm` (the `_device` word) |
-| `requires:vm` / `requires:kubernetes` / `requires:local` | that substrate (`_substrateKind`) |
-| `requires:rootful` | a rootful engine (`_privilege`) |
-| `requires:podman` / `docker` / `containerd` | that engine (`_engineName`; `nerdctl` is containerd's binary, never an engine word) |
-| `requires:libvirt` / `qemu` / `krun` | that VM backend (`_vmBackendName`; libkrun is spelled `krun`) |
-| `requires:distro-<id>` | a HOST of that closed distro id (`#DistroID`) |
-
-The values are the shipped schema's own words (`spec/schema/capability.cue`, `engine.cue`,
-`vm.cue`, `status.cue`, `distro_vocab.cue`), so no new vocabulary is invented; the architecture,
-which the schema does not name, is the host's (`uname -m`).
-
-A member's profile is the set of these values its own host provides, produced once with
-`node scripts/gh/cli.ts profile --from-doctor --write` (the facts come from `charly doctor
---json`). `worklist --capable` (or `--profile <file>`) keeps only the issues whose `requires:` set
-the profile satisfies; an issue whose set it does not satisfy is not claimed. `requires:distro-<id>`
-means the HOST's distro matters (a `local` deploy, host tooling, a host package), not merely that
-a container is built FROM that distro's image — any host can run a Fedora box.
-
-## Violations, in one table
-
-| Situation | category | type | basis |
-|---|---|---|---|
-| Code or config contradicts a DESIGN requirement, with an observed wrong output | the violating component's | `fix` (`spec` when declaration-only) | `behavior` |
-| A DESIGN requirement the tree does not implement, with no wrong output | the violating component's | `fix` or `feat` | `debt` |
-| DESIGN describes a capability the tree lacks | that capability's | `feat` | `debt` |
-| DESIGN itself must change | `runtime` | `decision` | `request` |
-| Non-conforming code a change did not touch (design debt) | the component's | `fix` or `chore` | `debt` |
-| A cleanup with nothing violated | the component's | `chore` | `debt` |
-| Code, config or tooling violates a rulebook rule | the violating component's | `fix` | `rulebook`, or `behavior` when a reproduced wrong output is the issue |
-| A text contradicts the tree it describes | `experience` (the org rulebook's own text is `governance`) | `fix` | `outdated` |
-| A text contradicts the rulebook | `experience` | `fix` | `rulebook` |
-| A text contradicts DESIGN | `experience` | `fix` | `outdated` |
-| The org rulebook is wrong or needs a policy change | `governance` | `fix` or `docs` | `rulebook` |
-| A feature request: a capability someone needs, nothing violated | that capability's | `feat` | `request` |
-| A new repository in the org | the capability it will hold | `repo` | `request`, or `rulebook` when a cited rule demands it |
-
-A violation is a property of the violating code or text, never of the document it violates.
-
-## Combination rules
-
-| Combination | Rule |
-|---|---|
-| `type:docs` | `category:experience`, except a prose-only org-rulebook change, which is `category:governance` |
-| `type:decision` | always `category:runtime` |
-| `basis:outdated` | `category:experience` + `type:fix`, except the org rulebook's own text, which is `category:governance` |
-| `type:repo` | the category of the capability the repository will hold |
-| `basis:debt` | may be `type:fix` (a violated requirement), `type:feat` (a capability the tree lacks) or `type:chore` (cleanup); the D-id is named in the issue's text |
+A member's profile is the set of `requires:` values its own host provides, produced once with
+`node scripts/gh/cli.ts profile --from-doctor --write` (the facts come from `charly doctor --json`).
+`worklist --capable` (or `--profile <file>`) keeps only the issues whose `requires:` set the profile
+satisfies; an issue whose set it does not satisfy is not claimed.
 
 ## Under-specified and split
 
-- **Under-specified**: the issue names no file, no failing artifact and no requested addition,
-  or presents two conflicting controls without choosing one. It is not labelled; add the
-  reproducing step, the artifact or the file first.
+- **Under-specified**: no category fits, or the issue names no file, no failing artifact and no
+  requested addition, or presents two conflicting controls without choosing one. It is not
+  labelled; add the reproducing step, the artifact or the file first.
 - **Split**: two deliverables are co-equal with no primary. File one issue per half, each
   naming the original (`Split from #N`); the second names the first (`Sibling: #N`), and a
   comment on the first names the second. Close the original as not planned with a comment

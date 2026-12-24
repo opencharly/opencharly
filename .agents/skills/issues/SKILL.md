@@ -27,7 +27,7 @@ filed, when the project's keeper names a label combination to work through, and 
    fails today. A filed finding stays unclaimed:
    claiming what you will not start hides it from the session that would.
 5. **Exactly one value on each of three required axes** — `category:`, `type:`, `basis:` — decided
-   by the tests in `references/labels.md`, never by the repository's name; plus any number of
+   by the tests that `references/labels.md` sends you to, never by the repository's name; plus any number of
    optional `requires:` values when the fresh proof needs a specific environment, and the
    optional `hive:`, `rule:`, `design:` and `origin:` values (`references/optional-axes.md`). There is no
    fallback value: an issue that cannot be decided is improved or split, never guessed.
@@ -103,7 +103,7 @@ A work order — "fix every issue labelled X and Y" — follows `references/work
 
 ## References
 
-- `references/labels.md` — step 3: every value's test, the boundaries, the violation table.
+- `references/labels.md` — step 3: the axes, where each value's test is, and what the tests leave to you.
 - `references/optional-axes.md` — step 3: when `hive:`, `rule:`, `design:` and `origin:` are
   owed, where their tests are, and how to set them after filing.
 - `references/work-orders.md` — a label combination or a backlog batch.
