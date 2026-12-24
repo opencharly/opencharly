@@ -145,12 +145,12 @@ table, nor in any schema, code or CLI word, in the singular or the plural. A reg
 | **workload** | a `pod`, `vm` or `agent` inside a `kubernetes` node | — |
 | **inner node** | a node written inside another node's body | child |
 | **alongside node** | a node written beside a `pod` or `vm` kind key | peer |
-| **step** | one entry of a `step:` list: one intent, its verb, modifiers | plan, feature |
+| **step** | one entry of a `step:` list: one intent, what that intent carries (D-VERB-5), modifiers | plan, feature |
 | **intent** | a step's kind of work: `run`, `check`, `harness_run`, `harness_check` | — |
 | **pipeline** | a `pipeline` node: the one workflow kind, a named set of stages run in the host venue (§15.1) | task |
 | **stage** | one entry of a pipeline: steps, another pipeline, deployments to check, candies to check, or a question to the project's keeper | — |
 | **phase** | what a check observes: `artifact` (the built artifact, in an instance of its image), `ready` (a realized deployment, as the readiness condition its realization waits on, D-LAW-5) or `deployment` (a realized deployment once it is ready) (§16.5) | — |
-| **verb** | the observation a check makes: a **fact verb** (`command`, `file`, …) or a **protocol verb** (`http`, `display`, …) (§23) | probe |
+| **verb** | the observation a check makes: a **fact verb** (`command`, `file`, …) or a **protocol verb** (`http`, `display`, …) (D-VERB-6) | probe |
 | **operation** | one of a multi-operation verb's choices (`kube: {node: …}`) | — |
 | **modifier** | a step field shared by every verb (`id`, `timeout`, `retry`, …) | — |
 | **matcher** | a comparison applied to a result (`{contains: …}`) | — |
@@ -2765,7 +2765,7 @@ A desktop that is ready when its display answers, and a workstation reached thro
 which serves `display`, `console` and `power` but no `exec`. A check only looks at the screen; what
 changes it is a `run:` step of the deployment, and a check then observes the effect (D-VERB-1). The
 workstation has no `exec`, so it runs no `run:` step: its keys and pointer are reached with
-`charly display` (§22):
+`charly display`:
 
 <!-- example: display-venue uses-context owner=display -->
 ```yaml
