@@ -113,6 +113,11 @@ export interface Item {
   key: string;
   /** Derived, not named: a merged pull request watched only for an answer. */
   settled?: boolean;
+  /**
+   * Whether the item is a pull request; absent while nobody has read it. The poll asks an item of
+   * unknown kind for both shapes, and a pull request's shape is what a poll costs (`itemQuery`).
+   */
+  isPr?: boolean;
 }
 
 /** Parse an item in any accepted form, or return `null` for anything malformed. */
@@ -381,23 +386,7 @@ export async function batchSnapshot(
   return { snaps: snapshotsFrom(items, data, opts), rate };
 }
 
-/** One GraphQL query over items[start, end); each alias keeps its index in `items`. */
-async function snapshotQuery(
-  items: Item[],
-  start: number,
-  end: number,
-  opts: ObserveOptions,
-): Promise<{ data: any; rate: RateInfo }> {
-  const fields: string[] = [];
-  const vars: Record<string, unknown> = { check: opts.check };
-  items.slice(start, end).forEach((it, k) => {
-    const i = start + k;
-    vars[`o${i}`] = it.owner;
-    vars[`r${i}`] = it.repo;
-    vars[`n${i}`] = it.num;
-    fields.push(
-      `i${i}: repository(owner: $o${i}, name: $r${i}) {
-        pullRequest(number: $n${i}) {
+const PR_FIELDS = `
           state merged mergeable mergeStateStatus autoMergeRequest { enabledAt } updatedAt headRefOid
           mergeQueueEntry { state position }
           body
@@ -408,12 +397,44 @@ async function snapshotQuery(
           commits(last: 1) { nodes { commit { oid
             checkSuites(last: 20) { nodes { status workflowRun { workflow { name } }
               allRuns: checkRuns(first: 50) { nodes { name status conclusion } }
-              checkRuns(first: 20, filterBy: { checkName: $check }) { nodes { databaseId status conclusion startedAt completedAt } } } } } } }
-        }
-        issue(number: $n${i}) { state stateReason updatedAt body comments(last: 30) { nodes { databaseId author { login } body createdAt } } }
-        mergeQueue { configuration { mergeMethod } }
-      }`,
-    );
+              checkRuns(first: 20, filterBy: { checkName: $check }) { nodes { databaseId status conclusion startedAt completedAt } } } } } } }`;
+
+/**
+ * The query of one item, in the shape of its kind. GitHub prices a query by the connections it
+ * could open, whatever it finds: ten items in the pull request shape cost six points and ten in
+ * the issue shape cost one, and every session of an account spends from one hourly budget.
+ */
+export function itemQuery(it: Item, i: number): string {
+  const pr = it.isPr === false ? "" : `pullRequest(number: $n${i}) { ${PR_FIELDS} }
+        mergeQueue { configuration { mergeMethod } }`;
+  const issue = it.isPr === true ? "" : `issue(number: $n${i}) { state stateReason updatedAt body comments(last: 30) { nodes { databaseId author { login } body createdAt } } }`;
+  return `i${i}: repository(owner: $o${i}, name: $r${i}) { ${pr} ${issue} }`;
+}
+
+/** `items` with the kind each snapshot shows; an item GitHub did not return keeps what it had. */
+export function withKinds(items: Item[], snaps: Map<string, Snap>): Item[] {
+  return items.map((it) => {
+    const s = snaps.get(it.key);
+    return s && s.state !== emptySnap().state ? { ...it, isPr: s.isPr } : it;
+  });
+}
+
+/** One GraphQL query over items[start, end); each alias keeps its index in `items`. */
+async function snapshotQuery(
+  items: Item[],
+  start: number,
+  end: number,
+  opts: ObserveOptions,
+): Promise<{ data: any; rate: RateInfo }> {
+  const fields: string[] = [];
+  const vars: Record<string, unknown> = {};
+  items.slice(start, end).forEach((it, k) => {
+    const i = start + k;
+    vars[`o${i}`] = it.owner;
+    vars[`r${i}`] = it.repo;
+    vars[`n${i}`] = it.num;
+    if (it.isPr !== false) vars.check = opts.check;
+    fields.push(itemQuery(it, i));
   });
   const decl = Object.keys(vars)
     .map((k) => `$${k}: ${k.startsWith("n") ? "Int" : "String"}!`)
@@ -921,7 +942,7 @@ export interface RunOptions {
    */
   onArm?: (reports: ArmReport[]) => void;
   /**
-   * The watch set derived again (`--owned`: the owned set), read before every poll. GitHub's
+   * The items the watch may lack (`--owned`: `ownedGrowth`), read before every poll. GitHub's
    * search index lags a new thread, so the set read at arm can lack an item created moments
    * before; an item this read adds ends the watch as JOINED, with its ARM report, because it
    * was unwatched until now and may already hold what the session waits for.
@@ -975,6 +996,7 @@ export async function runWatch(items: Item[], opts: RunOptions): Promise<RunResu
     if (opts.signal?.aborted) return none;
     return { ...none, seedError: err };
   }
+  items = withKinds(items, seeds);
   opts.onArm?.(reports);
   const now = nowEpoch();
   const base = { nowEpoch: now, landMin: opts.landMin, selfSession: opts.selfSession, me: opts.me, tMin: opts.tMin };

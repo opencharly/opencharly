@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, test } from "node:test";
-import { closingKeys, readThread } from "./owned.ts";
+import { closingKeys, FULL_READ_S, INDEX_LAG_S, ownedGrowth, ownedItems, readThread } from "./owned.ts";
 import { parseItem } from "./watch.ts";
 
 // `readThread` is what `comment` judges a new message against. It reads REST only: the GraphQL
@@ -110,4 +110,80 @@ test("an issue a merged pull request closes is landed", async () => {
     ],
   });
   assert.equal((await readThread(parseItem("o/r#5")!))?.landed, true);
+});
+
+/** Answers every GraphQL search with the given nodes, and keeps the search each one asked for. */
+function stubSearch(nodes: unknown[], fail: () => boolean = () => false): string[] {
+  const asked: string[] = [];
+  globalThis.fetch = (async (_: any, init: any) => {
+    asked.push(JSON.parse(init.body).variables.q);
+    if (fail()) return new Response(JSON.stringify({ message: "Server Error" }), { status: 502 });
+    const search = { issueCount: nodes.length, pageInfo: { hasNextPage: false, endCursor: null }, nodes };
+    return new Response(JSON.stringify({ data: { search } }), { status: 200 });
+  }) as typeof fetch;
+  return asked;
+}
+
+const at = (epoch: number) => new Date(epoch * 1000).toISOString().slice(0, 19) + "Z";
+const ARMED = Date.parse("2026-12-25T17:00:00Z") / 1000;
+
+test("between two whole reads, a waiting watch asks only for the threads that changed since the first", async () => {
+  const asked = stubSearch([]);
+  const grown = ownedGrowth("o", { agent: "me", session: "" }, ARMED);
+  await grown(ARMED + 300);
+  await grown(ARMED + FULL_READ_S - 1);
+  const changed = `org:o "me" in:body,comments updated:>=${at(ARMED - INDEX_LAG_S)} sort:updated-desc`;
+  assert.deepEqual(asked, [changed, changed]);
+});
+
+test("the owned set is read whole again when the last whole read is FULL_READ_S old", async () => {
+  const asked = stubSearch([]);
+  const grown = ownedGrowth("o", { agent: "me", session: "" }, ARMED);
+  const whole = ARMED + FULL_READ_S;
+  await grown(whole);
+  await grown(whole + 300);
+  assert.equal(asked[0], 'org:o is:open "me" in:body,comments sort:updated-desc');
+  assert.match(asked[1], /^org:o is:closed "me" /);
+  assert.equal(asked[2], `org:o "me" in:body,comments updated:>=${at(whole - INDEX_LAG_S)} sort:updated-desc`);
+  assert.equal(asked.length, 3);
+});
+
+test("a whole read that failed is due again at the next poll", async () => {
+  let failing = true;
+  const asked = stubSearch([], () => failing);
+  const grown = ownedGrowth("o", { agent: "me", session: "" }, ARMED);
+  await assert.rejects(grown(ARMED + FULL_READ_S));
+  failing = false;
+  await grown(ARMED + FULL_READ_S + 300);
+  assert.equal(asked[1], asked[0]);
+});
+
+test("a thread with a new ASK to the session joins the set, with its kind", async () => {
+  const body = "## ASK\n\nFrom: peer\nTo: me\n\nWill you?\n\nHarness: Claude Code\nSession: s\nModel: Anthropic Claude\nConfidence: documentation reviewed\n";
+  stubSearch([
+    {
+      __typename: "Issue",
+      number: 7,
+      title: "t",
+      body: "",
+      state: "OPEN",
+      createdAt: at(ARMED - 9000),
+      updatedAt: at(ARMED + 100),
+      author: { login: "peer" },
+      repository: { nameWithOwner: "o/r" },
+      labels: { nodes: [] },
+      closedByPullRequestsReferences: { nodes: [] },
+      comments: { totalCount: 1, pageInfo: { hasPreviousPage: false, startCursor: null }, nodes: [{ databaseId: 1, author: { login: "peer" }, body, createdAt: at(ARMED + 100) }] },
+    },
+  ]);
+  const items = await ownedGrowth("o", { agent: "me", session: "" }, ARMED)(ARMED + 300);
+  assert.deepEqual(items.map((i) => [i.key, i.isPr]), [["o/r#7", false]]);
+});
+
+test("an owned item carries its kind into the watch", () => {
+  const owned = [
+    { key: "o/r#1", isPr: true, why: [], title: "", settled: true },
+    { key: "o/r#2", isPr: false, why: [], title: "" },
+  ];
+  assert.deepEqual(ownedItems(owned).map((i) => [i.key, i.isPr, i.settled ?? false]), [["o/r#1", true, true], ["o/r#2", false, false]]);
 });
