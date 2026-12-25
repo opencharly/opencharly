@@ -1,0 +1,4 @@
+# rule: D-PROTO-24
+# expect: host_path: invalid value "$HOME/shop"
+# def: #StoreKey
+host_path: $HOME/shop
