@@ -9,8 +9,12 @@ import { designRowId } from "./prcheck.ts";
 export const RULES_TABLE = "scripts/gh/validator/context.tsv";
 export const RULES_PROMPT = "scripts/gh/validator/prompt.md";
 
-/** The most the fixed set may hold: every file but the target repository's own and a design change's. */
-export const RULES_BUDGET = 270 * 1024;
+/**
+ * The most the rules of one review may hold, in bytes: every file but the target repository's own, with
+ * the whole design, as a design change is given it. It leaves most of the model's input to the change under
+ * review, its thread and its issues.
+ */
+export const RULES_BUDGET = 512 * 1024;
 
 export interface ContextRow { file: string; path: string; take: string[] }
 
@@ -108,9 +112,10 @@ export function takeRow(row: ContextRow, text: string, cited: ReadonlySet<string
 
 /**
  * What a change to a file the validator is given would break: an empty, moved or missing file, a heading
- * the table names that is gone or has nothing under it, a set over its budget. Each would stop the review
- * of every pull request of the org once it is on `main`, the repair's own included, so it is a finding on
- * the change.
+ * the table names that is gone or has nothing under it. Each would stop the review of every pull request
+ * of the org once it is on `main`, the repair's own included, so it is a finding on the change. A set over
+ * its budget stops only the changes to these files. It is a finding because it takes the room of the
+ * change under review.
  *
  * It judges what the change merges into: a file the change touches is read at its head, and every other
  * one on `main`. So an older branch is held to the table of today, and a change to the table to its own.
@@ -142,8 +147,13 @@ export async function rulesProblems(changed: string[], head: (path: string) => P
     if (t.trim() === "") throw new Error(`${RULES_PROMPT} is empty`);
     return t;
   });
-  for (const row of rows) await count(row.path, (t) => takeRow(row, t, new Set(), false));
-  if (bytes > RULES_BUDGET) out.push(`the rules the validator is given take ${bytes} bytes, over the ${RULES_BUDGET} a call may spend on them: cut a text, or a part ${RULES_TABLE} takes`);
+  for (const row of rows) {
+    await count(row.path, (t) => {
+      takeRow(row, t, new Set(), false); // what every other change is given throws on a fault of its own
+      return takeRow(row, t, new Set(), true);
+    });
+  }
+  if (bytes > RULES_BUDGET) out.push(`the rules the validator is given take up to ${bytes} bytes, over the ${RULES_BUDGET} a call may spend on them: cut a text (DESIGN.md counts whole), or a part ${RULES_TABLE} takes`);
   return out;
 }
 
