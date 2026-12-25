@@ -559,13 +559,14 @@ async function cmdIssue(argv: string[], out: (s: string) => void): Promise<numbe
   const id = identityFrom(flags);
   const body = issueDescription(flags, id);
   const labels = [...AXES.map((a) => flags[a].trim()), ...requires];
+  await refuseUnknownLabels(flags.repo.split("/")[0], labels);
   if (flags["dry-run"]) {
     out(body);
     out(`labels: ${labels.join(", ")}`);
     return EXIT.OK;
   }
-  // GitHub creates any label an issue names that the repo lacks — outside the taxonomy. Every
-  // label must already exist: `labels.sh sync` in opencharly/.github provisions them.
+  // GitHub creates any label an issue names that the repo lacks, without the taxonomy's color and
+  // description. Every label must already exist: `labels.sh sync` in opencharly/.github provisions them.
   const missingLabels: string[] = [];
   for (const name of labels) {
     try {
@@ -756,22 +757,22 @@ async function cmdDue(argv: string[], out: (s: string) => void, err: (s: string)
 // --- worklist and profile -------------------------------------------------------------------
 
 /**
- * A work order names labels of the org's taxonomy (`labels/taxonomy.json` in the org's `.github`):
- * a label it does not define, or one it retired, matches no issue anywhere, and an empty order
+ * An issue and a work order name labels of the org's taxonomy (`labels/taxonomy.json` in the org's
+ * `.github`). A repository may still hold a retired label, so an issue could get it; a work order
  * over it would read as "no work". It is refused by name instead.
  */
 async function refuseUnknownLabels(org: string, labels: string[]): Promise<void> {
   const file = await ghJson<{ content: string }>(`/repos/${org}/.github/contents/labels/taxonomy.json`);
   const tax = JSON.parse(Buffer.from(file.content, "base64").toString("utf8")) as {
     labels: Array<{ name: string }>;
-    retired?: Array<{ name: string; replacement?: string }>;
+    retired?: Array<{ name: string; replacement: string | null; reason: string }>;
   };
   const known = new Set(tax.labels.map((l) => l.name));
   for (const l of labels) {
     if (known.has(l)) continue;
     const retired = (tax.retired ?? []).find((r) => r.name === l);
-    if (retired) throw new UsageError(`the label '${l}' is retired${retired.replacement ? ` — use '${retired.replacement}'` : ""}`);
-    throw new UsageError(`no label '${l}' in ${org}'s taxonomy (${org}/.github labels/taxonomy.json), so no issue carries it`);
+    if (retired) throw new UsageError(`the label '${l}' is retired${retired.replacement ? ` — use '${retired.replacement}'` : ""}. ${retired.reason}`);
+    throw new UsageError(`no label '${l}' in ${org}'s taxonomy (${org}/.github labels/taxonomy.json)`);
   }
 }
 
