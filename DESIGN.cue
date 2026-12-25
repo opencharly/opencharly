@@ -1772,6 +1772,7 @@ _store: {
 	node:     {key: #NodeKey, value: #NodeSet, put: false, permit: ["served_command"]}   // D-PROTO-21: the nodes of the whole load, by kind, and their files
 	release:  {key: #Repo, value: #Release, put: false, permit: ["always"]}          // D-PROTO-18: a repository's newest CalVer release
 	local_document: {key: {}, value: #LocalDocument, permit: ["served_command"]}             // D-PROTO-19: the machine's own document, whole
+	plugin_package: {key: {}, value: [...#PluginPackage], put: false, permit: ["served_command"]} // D-PROTO-23: the OS packages the plugins need on this host
 } @vocab(core)
 _storeWord: [for w, _ in _store {w}]
 #StoreKeyAlt: {for s, r in _store {(s): {(s)!: r.key}}} @owner(core)
@@ -1804,6 +1805,8 @@ _listStoreWord: [for w, r in _store if r.list {w}]
 #NodeKey:  {kind!: [#Word, ...#Word] & list.UniqueItems()} @owner(core)
 #NodeSet:  {[#Ref]: #LoadNode} @owner(core)
 #LoadNode: {#KindNodeFields..., file!: {[#RelPath]: #Digest}} @owner(core)
+// D-PROTO-23: what one plugin needs of the host.
+#PluginPackage: {word!: #Name, repo!: #Repo, package!: [...#OsPackage] & list.UniqueItems()} @owner(core)
 #PlaceFields: {line!: #Line, column!: #Line} @owner(core) // both count from 1
 #NodePlace:   {name!: #Ref, kind?: #Word, #PlaceFields...} @owner(core) // `name` is the node's identity and `kind` the kind word written; a candy has none (D-KIND-1)
 #ReferencePlaceFields: {repo!: #Repo, override?: #Directory, #PlaceFields...} @owner(core) // `override` stands beside the tag or rev as written (D-REF-9)

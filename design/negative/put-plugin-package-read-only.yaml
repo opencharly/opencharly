@@ -1,0 +1,4 @@
+# rule: D-PROTO-13
+# expect: plugin_package: field not allowed
+# def: #PutInput
+plugin_package: []

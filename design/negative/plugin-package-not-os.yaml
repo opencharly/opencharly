@@ -1,0 +1,6 @@
+# rule: D-PROTO-23
+# expect: package
+# def: #PluginPackage
+word: secret
+repo: opencharly/plugin-secret
+package: ["cargo:gnupg"]
