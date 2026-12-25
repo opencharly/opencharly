@@ -65,10 +65,8 @@ satisfies; an issue whose set it does not satisfy is not claimed.
 labels.sh validate                     # the taxonomy's disjoint values, axes and renames[]
 labels.sh explain <issue>              # the derived values and the deciding rule
 labels.sh audit --org --state open     # missing, doubled and unknown labels, with the issues
-labels.sh verify-close <pr> <issue>    # the merged PR's paths against the issue's labels
 labels.sh migrate --all --dry-run      # the renames[] wave, planned per repo
 ```
 
-(`opencharly/.github` `scripts/labels.sh`.) A mismatch at close is a finding to fix on the
-issue, not an automatic relabel. Changing the taxonomy itself is a change to
+(`opencharly/.github` `scripts/labels.sh`.) Changing the taxonomy itself is a change to
 `opencharly/.github` and runs that repo's held-out cold-reader round.
