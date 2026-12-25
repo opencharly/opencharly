@@ -1806,7 +1806,7 @@ _listStoreWord: [for w, r in _store if r.list {w}]
 #NodeSet:  {[#Ref]: #LoadNode} @owner(core)
 #LoadNode: {#KindNodeFields..., file!: {[#RelPath]: #Digest}} @owner(core)
 // D-PROTO-23: what one plugin needs of the host.
-#PluginPackage: {word!: #Name, repo!: #Repo, package!: [...#OsPackage] & list.UniqueItems()} @owner(core)
+#PluginPackage: {repo!: #Repo, package!: [...#OsPackage] & list.UniqueItems()} @owner(core)
 #PlaceFields: {line!: #Line, column!: #Line} @owner(core) // both count from 1
 #NodePlace:   {name!: #Ref, kind?: #Word, #PlaceFields...} @owner(core) // `name` is the node's identity and `kind` the kind word written; a candy has none (D-KIND-1)
 #ReferencePlaceFields: {repo!: #Repo, override?: #Directory, #PlaceFields...} @owner(core) // `override` stands beside the tag or rev as written (D-REF-9)
