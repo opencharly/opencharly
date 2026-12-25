@@ -75,12 +75,9 @@ Rejected groupings:
 
 ## 4. Setting `hive:`
 
-The full test for every value is its label's `test` in the taxonomy. To print the hives and
-their tests:
-
-```sh
-jq -r '.labels[] | select(.axis == "hive") | "\(.name)\t\(.test)"' labels/taxonomy.json   # in opencharly/.github
-```
+The full test for every value is in the taxonomy: the shared test its label names, read
+together with the label's own `test`, which holds only the label's own facts. The README of
+`opencharly/.github` has the command that prints both for one axis.
 
 **The area hive.**
 - **Which repository** decides changes over the issue's life. At filing
@@ -88,19 +85,17 @@ jq -r '.labels[] | select(.axis == "hive") | "\(.name)\t\(.test)"' labels/taxono
   find out — so the issue's own repository decides; from the `PLAN` on, the repository the remedy
   lands in decides, and whoever posts the `PLAN` re-derives the labels and states them in it. Only
   a pinned repository gives an area hive. Its area hive is
-  the one whose test names its org-map section.
+  the one whose test names the repository, or else its org-map section.
 - **The way-of-working surfaces** are exactly those the `hive:charly` test lists.
-- **Why the map decides it.** This is the one label read from the org map. The other axes
-  decide by the remedy.
+- **Why the map decides it.** This is the one label read from the org map.
 
 **Target hives** name work on a target's own mechanics, never work that merely runs on it —
-except that a repository dedicated to a target always carries it. At filing they come from what
-the evidence shows (a failure on that target only); from the `PLAN` on, from what the remedy
-changes. So an issue can move between hives at its `PLAN`: it is in the work order of the hive
-where the problem shows while it needs its `RCA`, `SPIKE` and `PLAN`, and in that of the hive
-where the remedy lands once it is ready to claim.
-A repository dedicated to a target — one may be dedicated to several — always carries it. Each target's label test
-states exactly what qualifies, and which repositories are dedicated to it.
+except that a repository dedicated to a target always carries it, and one may be dedicated to
+several. The target hives' shared test states exactly what qualifies, at filing from what the
+issue shows and from the `PLAN` on from what the remedy changes; each target's own `test` lists
+the repositories dedicated to it. So an issue can move between hives at its `PLAN`: it is in the
+work order of the hive where the problem shows while it needs its `RCA`, `SPIKE` and `PLAN`, and
+in that of the hive where the remedy lands once it is ready to claim.
 
 **Pinned and unpinned.** A pinned repository is one the org map lists, plus the umbrella
 itself, which cannot pin itself and whose area hive is `hive:charly`. An issue with no area

@@ -1,0 +1,5 @@
+# rule: D-PROTO-22
+# expect: key: field not allowed
+# def: #PutInput
+artifact: /var/tmp/build/out
+key: "sha256:3f1c0a9d2b4e6f8091a2b3c4d5e6f708192a3b4c5d6e7f8091a2b3c4d5e6f708"

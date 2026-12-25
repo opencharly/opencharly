@@ -38,6 +38,9 @@ const body = (o: { map?: string; trailers?: string; verification?: string; chang
   [
     "## PR\n\nFrom: author-x",
     "## Issue\nCloses acme/widget#1.",
+    "## Problem statement\nThe check passed on a finding.\n- Observed behaviour: exit 0\n- Expected behaviour: exit 1",
+    "## Root cause analysis\nThe exit status was dropped.",
+    "## Spike\nSupports the root cause analysis: with the status kept, the check exits 1.",
     `## Changes\n${o.changes ?? "One checker."}`,
     `## Verification\n${o.verification ?? "- Gate: ran.\n- Changed path ran live: yes.\n- Cold read: one reader, every task passed."}`,
     `## Rulebook compliance\n- C3 — the map.\n\n### Plan conformance\n${o.map ?? MAP}`,
@@ -60,7 +63,7 @@ const facts = (o: Partial<PrFacts> = {}): PrFacts => ({
   issue: { key: "acme/widget#1", body: "## Problem statement\nx", posts: issuePosts() },
   prPosts: [],
   dependencies: {},
-  sections: ["## Issue", "## Changes", "## Verification", "## Rulebook compliance", "## Change classification"],
+  sections: ["## Issue", "## Problem statement", "## Root cause analysis", "## Spike", "## Changes", "## Verification", "## Rulebook compliance", "## Change classification"],
   lines: { "## Verification": ["- Gate:", "- Changed path ran live:"], "## Change classification": ["- Change class:"] },
   title: "feat(gh): one checker",
   footer: FOOTER,
@@ -76,6 +79,15 @@ const only = (f: PrFacts) => prProblems(f, vet);
 
 test("a description in the shape, on a claimed issue with its winner, has no finding", () => {
   assert.deepEqual(only(facts()), []);
+});
+
+test("a description without its problem statement, root cause analysis or spike has a finding for each", () => {
+  for (const h of ["## Problem statement", "## Root cause analysis", "## Spike"]) {
+    const absent = body().replace(new RegExp(`${h}\\n[\\s\\S]*?\\n\\n(?=## )`), "");
+    assert.deepEqual(only(facts({ body: absent })), [`L1: no ${h} section`]);
+    const commentOnly = body().replace(new RegExp(`(${h}\\n)[\\s\\S]*?\\n\\n(?=## )`), "$1<!-- fill me -->\n\n");
+    assert.deepEqual(only(facts({ body: commentOnly })), [`L1: no ${h} section`]);
+  }
 });
 
 test("the implemented issue is the one ## Issue names, by Closes or by Implements", () => {

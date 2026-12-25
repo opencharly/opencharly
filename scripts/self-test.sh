@@ -61,3 +61,9 @@ node --test "$ROOT/scripts/gh/lib/lock.test.ts"
 # PR the queue is already merging.
 echo "self-test: node --test scripts/gh/lib/watch.test.ts"
 node --test "$ROOT/scripts/gh/lib/watch.test.ts"
+
+# The reads behind the owned set. owned.test.ts proves a message is judged over REST alone, and
+# that a waiting watch asks only for the threads that changed, so it leaves the shared GraphQL
+# budget to the other sessions.
+echo "self-test: node --test scripts/gh/lib/owned.test.ts"
+node --test "$ROOT/scripts/gh/lib/owned.test.ts"

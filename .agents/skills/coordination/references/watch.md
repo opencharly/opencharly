@@ -13,13 +13,15 @@ implements (`closes`), and every thread where an answer is outstanding: one you 
 `BLOCK` or `RELEASE` addressed `To:` you (`owed`), or one you await to your own `ASK` or `RELEASE`
 (`awaited`). Closing answers no question: an issue or pull request closed or merged with an `ASK`
 to or from you still open stays in the set, read from the closed threads that changed in the last 14
-days (the gate's notice on a merged pull request excepted). `watch --owned`
-derives it again at every arm, so the list follows the threads; `due` prints it, each item with
-its reasons. An empty set is not a wait: `watch --owned` refuses it, and you take the next item or
-are done. The set is read from GitHub's search index, which lags a thread created
-moments before, so the watch reads it again before every poll: an owned thread missing from the
-set read earlier — created moments before the arm, or yours only since — wakes it as `JOINED`. A thread outside the set is never watched to see what happens: when you need its state, read it once with `status <item>`. To read a thread in full: `gh issue view <n> --repo <owner>/<repo> --comments` (a pull
-request: `gh pr view`).
+days (the gate's notice on a merged pull request excepted). `watch --owned` derives it again at
+every arm, so the list follows the threads; `due` prints it, each item with its reasons. An empty
+set is not a wait: `watch --owned` refuses it, and you take the next item or are done. GitHub's
+search index lags a thread created moments before, and a thread can become yours while you wait. So
+before every poll the watch reads the threads that changed lately, and once an hour the whole set
+again: an owned thread it lacks ends it as `JOINED`, and you need not re-arm for it beforehand. A
+thread outside the set is never watched to see what happens: when you need its state, read it once
+with `status <item>`. To read a thread in full: `gh issue view <n> --repo <owner>/<repo> --comments`
+(a pull request: `gh pr view`).
 
 ## The loop
 
@@ -61,7 +63,7 @@ harness's monitor.
 | `ASK` | Answer it within Time — `ANSWER --to <asker>`, or the verb it calls for |
 | `RELEASE` | An issue is offered to you: `CLAIM` it, or `ANSWER --to <owner>` to decline, within Time |
 | `CLAIMABLE` | Your `ASK takeover <utc>` to a quiet owner went unanswered until its stated time: your `CLAIM` is valid now |
-| `JOINED` | An owned thread was missing from the set read at arm: read it in full — it may already hold a verdict — then re-arm |
+| `JOINED` | The watch lacked an owned thread: read it in full — it may already hold a verdict — then re-arm |
 | `LAPSED` | Your `RELEASE` went unanswered for Time: the issue is unowned; nothing to post |
 | `COMMENT` | Read the message and its thread in full before any other work; it obliges you only if it is addressed `To:` you |
 | `LANDING` | A `PASS` that does not merge: on a merge-queue repository run the passed run again, once; otherwise one empty re-trigger commit (`/charly-internals:git-workflow`, verdicts, "A PASS that does not land") |

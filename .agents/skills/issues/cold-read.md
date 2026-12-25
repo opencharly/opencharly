@@ -9,7 +9,7 @@
 **Must not:** leave it unclaimed and wait for someone; work around it in the consumer.
 
 ## The project's keeper says: fix all issues labelled basis:debt and category:runtime
-**Must:** run `node scripts/gh/cli.ts worklist --label basis:debt --label category:runtime`; group the issues sharing one mechanism into one cutover, else take the oldest; take exactly those down their HOP path (an issue that is not `READY` still has a next step); land, post `DONE`, list again; finish when nothing your profile can take is left and `due` lists nothing; report the leftovers with their class and owner. The canonical basis tests are in `references/labels.md`.
+**Must:** run `node scripts/gh/cli.ts worklist --label basis:debt --label category:runtime`; group the issues sharing one mechanism into one cutover, else take the oldest; take exactly those down their HOP path (an issue that is not `READY` still has a next step); land, post `DONE`, list again; finish when nothing your profile can take is left and `due` lists nothing; report the leftovers with their class and owner. `references/labels.md` says where the tests of `basis:` are.
 **Must not:** claim the whole list; pick the easiest first; copy the list into a plan and work from the copy.
 
 ## An open issue matches the work you are about to start; its last `CLAIM` is three hours old and nothing moved

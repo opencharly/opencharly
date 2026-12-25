@@ -217,13 +217,7 @@ _packageManagerWord: [for w, _ in _packageManager {w}]
 _serviceFormat: {systemd: {}, supervisord: {}} @vocab(init)
 // a file observation's node type: the artifact phase can see the files an image carries
 _fileType: {file: {}, directory: {}, symlink: {}} @vocab(file)
-_displayButton: {left: {}, right: {}, middle: {}} @vocab(display)
-_clipboardAction: {get: {}, set: {}, clear: {}} @vocab(display)
-_sessionAction: {start: {}, stop: {}, status: {}} @vocab(cdp)
 _fileTypeWord: [for w, _ in _fileType {w}]
-_displayButtonWord: [for w, _ in _displayButton {w}]
-_clipboardActionWord: [for w, _ in _clipboardAction {w}]
-_sessionActionWord: [for w, _ in _sessionAction {w}]
 _serviceFormatWord: [for w, _ in _serviceFormat {w}]
 _initRole: {container: {}, system: {}} @vocab(os)
 _initRoleWord: [for w, _ in _initRole {w}]
@@ -875,18 +869,17 @@ _imageTypeWord: [for w, _ in _imageType {w}]
 #KubeCheckRaw:      {path!: #Text, value?: #Matcher} @owner(kube)
 #KubeCheckPod:      {namespace?: #Label} @owner(kube)
 #CdpCheckAlt: {
-	status:     {status!: {}}
-	tab:        {tab!: {}}
-	open:       {open!: #CdpCheckOpen}
+	status:     {status!: #CdpCheckEndpoint}
+	tab:        {tab!: #CdpCheckEndpoint}
 	text:       {text!: #CdpCheckText}
 	screenshot: {screenshot!: #CdpCheckScreenshot}
-	session:    {session!: #CdpCheckSession}
 } @owner(cdp)
 #CdpCheck: or([for _, a in #CdpCheckAlt {a}])
-#CdpCheckText:       {url!: #Url} @owner(cdp)
-#CdpCheckScreenshot: {url?: #Url} @owner(cdp)
-#CdpCheckOpen:       {url!: #Url} @owner(cdp)
-#CdpCheckSession:    {action!: *"start" | or(_sessionActionWord), fps?: #Count, tab?: #Text} @owner(cdp)
+// D-CAP-8: the browser is reached by the name of the endpoint the stack provides for it. D-VERB-1: a
+// `url` is loaded in a page of the check's own, which is gone when the check ends; no open tab changes.
+#CdpCheckEndpoint:   {endpoint!: #Name} @owner(cdp)
+#CdpCheckText:       {endpoint!: #Name, url!: #Url} @owner(cdp)
+#CdpCheckScreenshot: {endpoint!: #Name, url?: #Url} @owner(cdp)
 #DbusCheckAlt: {
 	name:     {name!: #DbusCheckName}
 	property: {property!: #DbusCheckProperty}
@@ -907,23 +900,16 @@ _imageTypeWord: [for w, _ in _imageType {w}]
 #McpCheckTool: {endpoint!: #Name, name?: #Name} @owner(mcp)
 #McpCheckCall: {endpoint!: #Name, tool!: #Name, config?: #Opaque} @owner(mcp) // S10: the tool's own input
 // One observation of a screen, over whatever display transport the venue serves (VNC, SPICE, a
-// compositor, an IP-KVM): its pixels or a window. A recording is `instrument`; a judgement about a
-// screen is a `harness_check` whose `evidence` includes `display`.
+// compositor, an IP-KVM): what it shows or holds. A recording is `instrument`; a judgement about a
+// screen is a `harness_check` whose `evidence` includes `display`. D-VERB-1: no operation presses a key,
+// moves a window or starts a program; an action on a screen is the command of a `run:` step.
 // D-VERB-4: one operation key per arm. These are the operations authored documents dispatch
 // through the display check; a compositor-specific operation stays with the compositor that owns it.
 #DisplayCheckAlt: {
 	status:     {status!: {}}
 	screenshot: {screenshot!: #DisplayScreenshot}
 	window:     {window!: #DisplayWindow}
-	key:        {key!: #DisplayKey}
-	type:       {type!: #DisplayText}
-	click:      {click!: #DisplayPointer}
-	mouse:      {mouse!: #DisplayPointer}
-	focus:      {focus!: #DisplayTarget}
-	close:      {close!: #DisplayTarget}
-	minimize:   {minimize!: #DisplayTarget}
-	clipboard:  {clipboard!: #DisplayClipboard}
-	exec:       {exec!: #DisplayCommand}
+	clipboard:  {clipboard!: {}}
 	surface:    {surface!: #DisplaySurface}
 	screen:     {screen!: #DisplayScreen}
 } @owner(display)
@@ -936,12 +922,6 @@ _imageTypeWord: [for w, _ in _imageType {w}]
 	artifact_not_uniform?:    bool
 	artifact_contains_text?:  #Text
 } @owner(display)
-#DisplayKey:      {key!: #Text, combo?: #Text} @owner(display)
-#DisplayText:     {text!: #Text} @owner(display)
-#DisplayPointer:  {x!: int & >=0, y!: int & >=0, button?: or(_displayButtonWord)} @owner(display)
-#DisplayTarget:   {target!: #Text} @owner(display)
-#DisplayClipboard: {action!: *"get" | or(_clipboardActionWord), text?: #Text} @owner(display)
-#DisplayCommand:  {command!: #Text} @owner(display)
 // The compositor's own surfaces, named as CONCEPTS rather than as one compositor's operations: a
 // layer-shell surface (a bar, a background, an overlay, a launcher) and an output. The operation
 // that lists them is the compositor's; what the design asserts is the surface itself.
@@ -1775,12 +1755,14 @@ _streamWord: [for w, _ in _stream {w}]
 // ── the host service (§4.6) ────────────────────────────────────────────────────
 // D-PROTO-13: the closed set of host methods, with their inputs and outputs. M8: one `get` and one
 // `put` reach every store a plugin may use. A store is a row: the key that names an entry, the value
-// it holds, whether its key is the digest of its value (`addressed`), whether a plugin writes it, and
-// whether a plugin may `list` its keys and `delete` an entry (`list`, D-PROTO-20).
+// it holds, whether core gives an entry its key (`addressed`: the digest of its value, or for an
+// artifact what D-PROTO-22 says), whether a plugin writes it, and whether a plugin may `list` its keys
+// and `delete` an entry (`list`, D-PROTO-20).
 #StoreRow: {key!: _, value!: _, addressed: *false | bool, put: *true | bool, list: *false | bool, permit!: [...or(_permitWord)]} @owner(core)
 _store: [#Word]: #StoreRow
 _store: {
 	content: {key: #Digest, value: #Base64, addressed: true, permit: ["always"]} // the content-addressed store (§4.6)
+	artifact: {key: #Digest, value: #Directory, addressed: true, permit: ["always"]} // D-PROTO-22: a built image or disk, as the directory that holds it
 	state:   {key: #StateKey, value: #Opaque, permit: ["own_deployment"]}                // S10: the record the calling plugin's module defines (D-DEP-5)
 	secret:  {key: #Name, value: #Base64, list: true, permit: ["own_deployment", "served_command"]}
 	record:  {key: #Name, value: #Opaque, list: true, permit: ["always"]}        // S10: the calling plugin's own records, keyed within it // D-PROTO-14
@@ -1797,7 +1779,7 @@ _storeWord: [for w, _ in _store {w}]
 #StoreValueAlt: {for s, r in _store {(s): {(s)!: r.value}}} @owner(core)
 #StoreValue: or([for _, a in #StoreValueAlt {a}])
 // A put names its store by the value it writes, and its key unless the store is addressed; every
-// put returns the digest of its value, `local_document` that of its `content`.
+// put returns the digest of its value, `local_document` that of its `content` and `artifact` its key.
 #PutInputAlt: {for s, r in _store if r.put {(s): {(s)!: r.value, if !r.addressed {key!: r.key}}}} @owner(core) // D-PROTO-13
 #PutInput: or([for _, a in #PutInputAlt {a}])
 // D-PROTO-20: `list` names a store, `delete` an entry of one, by the key a `get` names it by.

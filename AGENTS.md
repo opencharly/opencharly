@@ -230,11 +230,10 @@ rerun the gate, or ask the keeper when the list above allows it.
 - **C10 — Binary equals source.** Every run that proves a change uses the worktree's own
   CalVer-stamped build, never a shared install.
 - **C11 — Fresh proof on a disposable target.** **When:** before every push. **Do:** run the gate
-  `/charly-internals:git-workflow` selects for the change class, on the committed tree you will push, over
-  everything the repository's own CI runs (every module, not only the one you edited). A runtime
-  change also needs a fresh rebuild and a live `charly check run` on each affected `disposable:
-  true` target. **Done when:** the gate passed with zero warnings.
-  *Detail:* `/charly-internals:git-workflow` (the gate matrix).
+  `/charly-internals:git-workflow` (`gate-matrix.md`) gives the change class, on the committed tree
+  you will push, over everything the repository's own CI runs (every module, not only the one you
+  edited). A runtime change also needs a fresh rebuild and a live `charly check run` on each
+  affected `disposable: true` target. **Done when:** the gate passed with zero warnings.
 - **C12 — Preserve user work and git safety.** **When:** before any git action. **Do:** run
   `git status` first, and never overwrite another session's work. No destructive reset or
   checkout, no force-push, no history rewrite, no hook bypass (`--no-verify`, `core.hooksPath`),

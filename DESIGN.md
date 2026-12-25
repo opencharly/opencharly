@@ -145,12 +145,12 @@ table, nor in any schema, code or CLI word, in the singular or the plural. A reg
 | **workload** | a `pod`, `vm` or `agent` inside a `kubernetes` node | — |
 | **inner node** | a node written inside another node's body | child |
 | **alongside node** | a node written beside a `pod` or `vm` kind key | peer |
-| **step** | one entry of a `step:` list: one intent, its verb, modifiers | plan, feature |
+| **step** | one entry of a `step:` list: one intent, what that intent carries (D-VERB-5), modifiers | plan, feature |
 | **intent** | a step's kind of work: `run`, `check`, `harness_run`, `harness_check` | — |
 | **pipeline** | a `pipeline` node: the one workflow kind, a named set of stages run in the host venue (§15.1) | task |
 | **stage** | one entry of a pipeline: steps, another pipeline, deployments to check, candies to check, or a question to the project's keeper | — |
 | **phase** | what a check observes: `artifact` (the built artifact, in an instance of its image), `ready` (a realized deployment, as the readiness condition its realization waits on, D-LAW-5) or `deployment` (a realized deployment once it is ready) (§16.5) | — |
-| **verb** | the operation a step performs or observes: a **fact verb** (`command`, `file`, …) or a **protocol verb** (`http`, `display`, …) (§23) | probe |
+| **verb** | the observation a check makes: a **fact verb** (`command`, `file`, …) or a **protocol verb** (`http`, `display`, …) (D-VERB-6) | probe |
 | **operation** | one of a multi-operation verb's choices (`kube: {node: …}`) | — |
 | **modifier** | a step field shared by every verb (`id`, `timeout`, `retry`, …) | — |
 | **matcher** | a comparison applied to a result (`{contains: …}`) | — |
@@ -394,8 +394,8 @@ service is closed: adding a method amends this document.
 |---|---|
 | `exec` | runs a command, following `via` into a nested venue: in the venue of the `check` it serves (D-VENUE-5) or, with an `identity`, in that deployment's; streams I/O and returns the exit status |
 | `forward` | gives the address of a port of that venue (D-VENUE-5); the venue is chosen as for `exec` |
-| `get` | one entry by its key (`#StoreKey`), returned keyed by its store (`#StoreValue`): `content` by digest from the content-addressed store (D-STORE-3); `state`, a record of a deployment (D-DEP-5) in the shape the calling plugin's module defines; `secret`, a secret's value; `record`, a record of the calling plugin's own (D-PROTO-14); `config`, the caller's section of the local document (D-STORE-2); `grant`, a deployment's host needs and uses against its driver (D-HW-2, D-HW-3); `document`, where the documents of the call's project write their nodes and repository references (D-PROTO-17); `node`, the nodes of the whole load by kind, with their files (D-PROTO-21); `release`, a repository's newest release (D-PROTO-18); `local_document`, the local document (D-PROTO-19) |
-| `put` | writes a value named by its store (`#PutInput`) and returns its digest, for `local_document` that of the content (D-PROTO-19): `content`, a content-addressed entry (immutable, no key); `state` at its key, a deployment's record; `secret` at its key, a secret the caller generates for a deployment it owns (an ssh key for its venue) or the command `secret` stores (D-SEC-4), through the selected secret driver (D-SEC-1); `record` at its name, a record of the caller's own; `local_document` at the key `{}`, the local document. `config`, `grant`, `document`, `node` and `release` are read only |
+| `get` | one entry by its key (`#StoreKey`), returned keyed by its store (`#StoreValue`): `content` by digest from the content-addressed store (D-STORE-3); `artifact`, a built image or disk as a directory (D-PROTO-22); `state`, a record of a deployment (D-DEP-5) in the shape the calling plugin's module defines; `secret`, a secret's value; `record`, a record of the calling plugin's own (D-PROTO-14); `config`, the caller's section of the local document (D-STORE-2); `grant`, a deployment's host needs and uses against its driver (D-HW-2, D-HW-3); `document`, where the documents of the call's project write their nodes and repository references (D-PROTO-17); `node`, the nodes of the whole load by kind, with their files (D-PROTO-21); `release`, a repository's newest release (D-PROTO-18); `local_document`, the local document (D-PROTO-19) |
+| `put` | writes a value named by its store (`#PutInput`) and returns its digest, for `local_document` that of the content (D-PROTO-19) and for `artifact` its key (D-PROTO-22): `content`, a content-addressed entry (immutable, no key); `artifact`, a directory that holds a built image or disk (no key, D-PROTO-22); `state` at its key, a deployment's record; `secret` at its key, a secret the caller generates for a deployment it owns (an ssh key for its venue) or the command `secret` stores (D-SEC-4), through the selected secret driver (D-SEC-1); `record` at its name, a record of the caller's own; `local_document` at the key `{}`, the local document. `config`, `grant`, `document`, `node` and `release` are read only |
 | `list` | the names of the entries of a store (`#ListInput`, D-PROTO-20) |
 | `delete` | removes one entry, named by its store and key as in a `get` (`#DeleteInput`, D-PROTO-20) |
 | `project` | the resolved value of a node (§12.3) |
@@ -407,14 +407,15 @@ service is closed: adding a method amends this document.
 | `lease` | the lease records core holds (`#LeaseOutput`, D-HW-12); the request is one key of `#LeaseInput`: `recover` runs recovery (D-HW-13) and answers for every record on the host, and `end` is the named end of the one claimant it names (D-HW-14), the only key that holds a claimant, and answers for that claimant's records; the answer is the records that remain (each stranded one with its reason), the holders the call resumed, and every holder it reported without touching, left or held back, each with its reason, which stands even when the record that listed it was dropped (`charly preempt status` sends `recover`, `charly preempt resume <claimant>` sends `end`) |
 
 Every store `get` and `put` reach is one row of the store table (`_store`, S11): the key that names
-an entry, the value it holds, whether its key is the digest of its value, whether a plugin
-writes it, and whether a plugin lists and deletes its entries. `#StoreKey`, `#StoreValue`, `#PutInput`
+an entry, the value it holds, whether core gives an entry its key (the digest of its value, or for an
+artifact what D-PROTO-22 says), whether a plugin writes it, and whether a plugin lists and deletes its entries. `#StoreKey`, `#StoreValue`, `#PutInput`
 and `#DeleteInput` are derived from its rows.
 
 <!-- schema: _storeWord -->
 | Store | Key | Value | Written by `put` | Listed and deleted |
 |---|---|---|---|---|
 | `content` | its digest (D-STORE-3) | bytes, addressed by their digest and immutable | yes, without a key | no |
+| `artifact` | the `digest` of its `#ArtifactRef` | the directory that holds it (D-PROTO-22) | yes, without a key | no |
 | `state` | `#StateKey`: a deployment and a record name | the record the calling plugin's module defines (S10, D-DEP-5) | yes | no |
 | `secret` | the secret's name | bytes | yes | yes |
 | `record` | a name within the calling plugin (D-PROTO-14) | the record the calling plugin's module defines | yes | yes |
@@ -437,6 +438,7 @@ and `#DeleteInput` are derived from its rows.
 | D-PROTO-19 | A command that D-DOC-4 names reads the whole local document, and writes it, only through the `local_document` store. A `get` answers its bytes as they stand, whether they load or not, and their digest as `read`; a missing document is the same as an empty one: zero bytes, without an error. A `put` holds the whole new document and the `read` of the `get` it was made from, and returns the digest of the new content, which is the `read` of a next `put`. Core compares and writes in one step that no other `put` comes between. When the document no longer has the digest in `read`, core answers `conflict` and writes nothing; the command then reads the document again and makes its change in what it finds. When the stages up to Validate (the heading *Stages*) find an error in the new document, core answers `invalid` with the diagnostics and writes nothing, whether or not the document it replaces has one. Any of these commands may replace a document that does not load by one that does; `charly migrate` rewrites the fields a schema no longer has (D-SCH-5). A reader finds the document as it was before a `put` or as it is after it, never a part of it. | core |
 | D-PROTO-20 | A plugin lists the names of the entries of a store and deletes one with `list` and `delete`, in the stores `secret` and `record`. Core answers `list` with every name once, in the order of the names, and no value; a store without an entry answers none. Of `record` it answers the names of the calling plugin's own entries, and `delete` removes only one of those (D-PROTO-14); of `secret`, the names of those the selected secret driver keeps for charly, whichever plugin or person stored them. `delete` names its entry as a `get` does (`{"secret": "openai-key"}`). A `delete` of a name the store does not have is answered `not_found`, and after a `delete` the store has no entry of that name until one is written again. Every secret driver serves `read`, `write`, `enumerate` and `erase`. It marks in its backend what it keeps for charly, and reads, names, changes and removes no other entry: a `read` or an `erase` of a name it keeps no secret under is answered `not_found`, and a `write` adds charly's own entry beside another application's. Where its backend is locked or does not answer, the driver answers `unavailable`, and never a part of the names. | core |
 | D-PROTO-21 | A command that has to know the nodes of the whole load, those of the projects it imports included, reads the `node` store (`#NodeSet`). The key names the kinds it asks for, each as the field `kind` of an entry has it: the word without its namespace (D-PLUG-7), and `candy` for a candy or box. The answer has every node of these kinds, an inner one too, of the call's project and of every project it imports, directly or through another, by its name in the load (D-ROLE-8), and none of the local document. A kind without a node adds nothing. Each entry (`#LoadNode`) has what a rule sees of another node (`#KindNode`, D-ROLE-8), and under `file` the files of its repository that the node names (D-SCH-7), each by its path below the repository's root and the digest of its content. With each come the files below a `references/` directory next to it, where there is one. Core puts each content in the store (D-STORE-3). The command gets it there by its digest (`content`) and opens none of these files itself, in its own project or another. The answer is complete or it is the error `invalid`, with the diagnostics: outside a project; when the stages up to Validate (the heading *Stages*) find an error; when a word asked for is a kind in no project of the load; and when a file an entry would have is not there, is a directory, or is reached by a symbolic link that leads out of the repository. | core |
+| D-PROTO-22 | **A built artifact is handed over as a directory.** A plugin whose engine reads or makes a whole image or disk, such as a driver in `realize` and `capture` or the candy in `build`, gets it from core and gives it to core through the `artifact` store. `content` is for what fits in a message, such as a copied file. The key is the `digest` of its `#ArtifactRef`, a digest of all its inputs (D-LAW-7): for an artifact that `build` makes, the one D-FORM-2 gives; for a fetched one, the digest it was fetched by (D-STORE-5); for a capture, that of its image manifest, because nothing builds it and what it holds is its only input. The value is a directory of the host: an OCI Image Layout whose index names this one artifact, for one platform. The artifact of a disk holds the disk as one blob, uncompressed, so an engine opens that file as it is. The processes of a capture (D-CAPTURE-4) are handed over the same way, in a directory and under a digest of their own. **A `get` answers a view core made (D-STORE-3)**, the same directory each time. It is there as long as the store holds the artifact, and `charly clean` keeps the artifact of every deployment that state records (D-DEP-5, D-STORE-7), so an engine can read it after the call and after a restart of the host. Its files are read-only, and no account but the user charly runs as and root can open them. Neither the plugin nor its engine changes or deletes it: what a machine writes goes to its own disk (D-STORE-12). A digest the store does not hold is `not_found`. **A `put` names a directory the plugin made and has finished writing**, and returns the key of the artifact, which core derives from the call the `put` is made in (D-PROTO-12) and, for a capture, from the directory. Core copies the artifact into the store and checks every blob against the digest the directory gives it. It takes in the whole artifact or nothing: a directory that holds no artifact, more than one, or a part of one, a blob that is not what its digest says, and a symbolic link are each `invalid`. The plugin removes its directory after the answer, whatever that is. A box has the artifact its `build` put into the store only once its artifact checks have passed (the heading *Checks: artifact, ready and deployment*). | core |
 
 ### 4.7 Conformance
 
@@ -1155,7 +1157,7 @@ owner's tests.
 | D-VAL-26 | Every `${NAME}` in a path, a download URL or an `env` value is a `var` of its candy or a name charly supplies (D-SCH-7), and the path it gives is absolute. | candy | — |
 | D-VAL-27 | A skill's file exists: for every `skill:` node, an agent definition included, whose `owner:` candy a stack composes, the file at its `location` exists under the repository root of the document that defines the node, no two skills a stack composes share a moniker, nor two of its agent definitions, and every file under the `references/` directory beside it is a `<stem>.md` file. The file of any `skill:` node, whether or not a stack composes its owner, carries the moniker as `name`, a `#Name`, in its frontmatter where the file exists, and the `location` of every one ends in its moniker: `<moniker>/SKILL.md`, or `<moniker>.md` for an agent definition. So a rule knows another node's moniker from its `location` and opens no file of it. The error names the node and its owner, and for a shared moniker both nodes and their owners. The `skill` kind checks it from the nodes of its kind and the stacks core gives its `validate` (D-ROLE-8). | skill | — |
 | D-VAL-28 | Each family of a marketplace installs as its own `bundle`; the error names the families that share one. | marketplace | `rules.cue` |
-| D-VAL-29 | Within one `family` of the load, each skill has its own moniker among the family's skills, and each agent definition among its agent definitions; the error names both nodes. The `skill` kind checks it from the nodes of its kind that core gives its `validate` (D-ROLE-8). | skill | — |
+| D-VAL-29 | Within one project, each skill of a `family` has its own moniker among the family's skills, and each agent definition among its agent definitions; the error names both nodes. The `skill` kind checks it from the nodes of its kind that core gives its `validate` (D-ROLE-8). Two projects of a load, such as one repository at two revs (D-REF-6), may each have a skill with the same family and moniker: what holds for two skills of one stack is D-VAL-27's to say, and for two of one corpus D-KIND-7's. | skill | — |
 | D-VAL-31 | A `get` of the `grant` store is answered for a realized deployment from the items its driver granted (D-DEP-5), and for a deployment that is not realized — never realized, or `absent` — with the report of the preflight `grant` of the driver D-DRV-1 selects, which has no effect and takes no lease (D-HW-1); one of a box or a candy is `denied`. Of the needs and uses of the deployment (D-CAP-6), each that the driver's answer holds no item for is an `unbound` entry when it is a use and an `unmet` entry when it is a need. A deployment whose subsystem lists no `grant` method (a volume, §4.2) is answered with an empty report: nothing is granted to it. | core | — |
 | D-VAL-32 | A deployment's need of an applied type (D-CAP-9) that its driver's row omits under `bind`, and a need of a `network` that the rows of the two drivers do not allow to be shared, are unmet needs, and a node that provides `network` on a row that omits `network` is a refused provide; core refuses each after `bind` and before `admit`, an unmet need with the error D-CAP-3 names for an unbound need and a refused provide with an error naming the node, the type and the row. | core | — |
 | D-VAL-33 | A `run:` step or a `file:` entry writes a `scope` or names an account, never both: one that writes `scope` writes no `run_as` and no `owner` (D-IR-8); the error names the node and the step or the file. | core | `rules.cue` |
@@ -1225,7 +1227,7 @@ deployment needs is therefore a property of its driver row, never of its documen
 | ID | Requirement | Owner |
 |---|---|---|
 | D-FORM-1 | Every `os` gives a box its image; one that states `boot` gives it a disk too. Core checks that this includes the form the deployment's driver row declares (D-FORM-3, D-VAL-6). | box |
-| D-FORM-2 | Every artifact is content-addressed by the digests of its start artifact and its IR (D-LAW-7). | box |
+| D-FORM-2 | Every artifact that `build` makes is content-addressed by the digests of its start artifact, its IR and its form, and for a disk also of the boot content of its `os` (D-LAW-7). | box |
 | D-FORM-3 | The form a deployment consumes is the one its driver row declares (D-DRV-3): a disk or an image. A box is never written per driver. | core |
 
 ### 14.3 Realizing: one function
@@ -1388,14 +1390,15 @@ Directives: `repo`, `plugin`, `import`, `discover`.
 | D-KIND-4 | A namespace is never a kind word or a directive (`#Namespace`), so the namespace table and the kind set stay disjoint (D-VAL-4) and a plugin's kind can never shadow a first-party one. | spec |
 | D-KIND-5 | Every first-party kind and verb has a typed definition in `DESIGN.cue`; `#Opaque` appears only at S10 sites (the heading *The schema patterns*) and, in `spec`, as the placeholder of a shape core composes (D-SCH-12). | spec |
 | D-KIND-6 | A documentation node's monikers, file paths and corpus metadata are authored, never derived: a skill's or a hook's `location`, a skill's or an agent definition's moniker in its file's frontmatter, a marketplace family's `bundle`, and the marketplace's `caption`, `imprint`, `keeper`, `codebase`, `homepage` and `license`. None is derived from a node's key or a fixed path, so none is a foreign name (D-NEST-4). | doc |
+| D-KIND-7 | **What a marketplace publishes.** The corpus of a marketplace is every `skill:` node of the project that holds the marketplace node and of the projects that project's own `import:` names, each in the `family` it names. A project that only an imported project imports adds nothing, so an imported repository is published only at a rev that this `import:` names, whichever other revs the load holds (D-REF-6). When two skills of the corpus, or two of its agent definitions, share a family and a moniker, `charly marketplace generate` ends in an error naming both nodes and writes nothing. Where the two stand in different projects, that alone is no error of the load (D-VAL-29). | marketplace |
 
 The documentation kinds, each typed. A documentation node's monikers, file paths and corpus metadata are authored, never derived from a node's key or a fixed path (D-KIND-6):
 - **The node key** is the node's identity in its project, what a reference names (D-KIND-3).
 - **`location`** is the repository-relative path of the node's file: a skill's `SKILL.md`, with its `references/` files beside it, an agent definition's file when `agent:` is set, or a hook's script. The file's text is never written in the node, and a hook's script is emitted as it stands, with its `mode`: the node never names the script's language, which is the file's own.
 - **A skill's or an agent definition's moniker** is the `name` field of its file's frontmatter, and the author gives the skill's directory, or the agent definition's file, the same name (D-VAL-27). A harness reaches a skill as `/<bundle>:<moniker>`, and an agent definition by its moniker among its bundle's agent definitions, apart from the skills.
-- **The marketplace node** carries what its corpus says about itself, and each family's `bundle`. Its **corpus** is every `skill:` node of the project that holds the marketplace node, the projects it imports included, each in the `family` it names.
+- **The marketplace node** carries what its corpus says about itself, and each family's `bundle`. Its **corpus** is what D-KIND-7 says.
 
-A skill's file is content of the stack that composes the candy its `owner:` names: the file and its `references/` files compile to `file:` actions that copy them into the skill tree of each harness service the stack composes (its `skill_dir`), as `<skill_dir>/<moniker>/SKILL.md` with its `references/` beside it, an agent definition's file into each such service's `agent_dir` as `<agent_dir>/<moniker>.md`, and the skill is carried in the stack's `skill` label (§16.6). Where a stack composes the owner and the file does not exist at its `location`, that is a validation error naming the node and its owner (D-VAL-27), and a `/<bundle>:<moniker>` shared by families or by skills is an error naming each (D-VAL-28, D-VAL-29):
+A skill's file is content of the stack that composes the candy its `owner:` names: the file and its `references/` files compile to `file:` actions that copy them into the skill tree of each harness service the stack composes (its `skill_dir`), as `<skill_dir>/<moniker>/SKILL.md` with its `references/` beside it, an agent definition's file into each such service's `agent_dir` as `<agent_dir>/<moniker>.md`, and the skill is carried in the stack's `skill` label (§16.6). Where a stack composes the owner and the file does not exist at its `location`, that is a validation error naming the node and its owner (D-VAL-27). Whether a shared `/<bundle>:<moniker>` is an error is said by D-VAL-28, D-VAL-29 and D-KIND-7:
 
 <!-- example: typed-kinds uses-context owner=spec -->
 ```yaml
@@ -1953,8 +1956,8 @@ A check observes either the artifact a box builds or a deployment brought to lif
 | Observes | the built artifact | a realized deployment | a realized deployment |
 | Runs in | an instance of the artifact in a disposable container: it starts the init and services the content declares, binds no capability, publishes no port and reaches no other node; destroyed afterwards | the deployment's venue | the deployment's venue, the host's, or another node's (`on:`) |
 | Sees | files, packages, users, groups, the artifact's own binaries, and the running state of the init and services the content declares | everything a deployment has | everything the artifact has, plus running services, bound capabilities, published ports, the network and granted host capabilities |
-| Runs | at the end of `charly box build`, before the artifact is stored; `charly check box` runs them on an existing artifact | during `realize`, until it passes or its `retry` deadline ends: realization waits on it (D-LAW-5) | after the deployment is ready, in every command that realizes it |
-| Failing means | the artifact is not stored | the realization fails | the command fails; in a pipeline, the stage (D-FLOW-1) |
+| Runs | at the end of `charly box build`, before core records the artifact as the box's; `charly check box` runs them on an existing artifact | during `realize`, until it passes or its `retry` deadline ends: realization waits on it (D-LAW-5) | after the deployment is ready, in every command that realizes it |
+| Failing means | the box has no new artifact | the realization fails | the command fails; in a pipeline, the stage (D-FLOW-1) |
 
 <!-- example: check-phases uses-context owner=check -->
 ```yaml
@@ -2761,13 +2764,16 @@ models:
 ### 17.7 Venues
 
 A desktop that is ready when its display answers, and a workstation reached through an IP-KVM,
-which serves `display`, `console` and `power` but no `exec`:
+which serves `display`, `console` and `power` but no `exec`. A check only looks at the screen; what
+changes it is a `run:` step of the deployment, and a check then observes the effect (D-VERB-1). The
+workstation has no `exec`, so it runs no `run:` step: its keys and pointer are reached with
+`charly display`:
 
 <!-- example: display-venue uses-context owner=display -->
 ```yaml
 desk-session:
     description: A Wayland desktop session, ready once its display answers.
-    package: [sway, foot]
+    package: [sway, foot, wl-clipboard]
     step:
         - check: the compositor's display answers
           phase: ready
@@ -2775,36 +2781,34 @@ desk-session:
           retry: {until: 60s}
         - check: the terminal window is open
           display: {window: {app_id: foot}}
-        - check: the terminal has focus and its clipboard answers
-          display: {focus: {target: initialtitle:foot}}
         - check: a screenshot of the desktop is not blank
           display: {screenshot: {artifact: /tmp/desktop.png, artifact_min_bytes: 4096, artifact_not_uniform: true}}
         - check: the shell prompt is on screen
           display: {screenshot: {artifact: /tmp/prompt.png, artifact_contains_text: "user@host"}}
-        - check: a key press and a typed line reach the focused window
-          display: {key: {key: Return}}
-        - check: a line is typed into the terminal
-          display: {type: {text: "echo hello"}}
         - check: the display is up
           display: {status: {}}
-        - check: a right-click lands on the top-right corner
-          display: {click: {x: 1280, y: 40, button: right}}
-        - check: the pointer moves to the centre
-          display: {mouse: {x: 640, y: 360, button: left}}
-        - check: the clipboard answers and is then set
-          display: {clipboard: {action: get}}
-        - check: the clipboard holds the copied line
-          display: {clipboard: {action: set, text: "echo hello"}}
-        - check: a desktop notification is raised
-          display: {exec: {command: "notify-send done"}}
-        - check: the settings window is minimised
-          display: {minimize: {target: initialtitle:Settings}}
-        - check: the settings window is closed
-          display: {close: {target: initialtitle:Settings}}
         - check: the bar's surface is on screen at a known size
           display: {surface: {name: omarchy-bar, present: true, width: 1280, height: 32}}
         - check: the primary output is 1280x800
           display: {screen: {name: eDP-1, width: 1280, height: 800}}
+
+desk-box:
+    description: The demo app box with the desktop session added.
+    from: demo.app
+    require: [desk-session]
+
+desk:
+    pod:
+        description: The desktop session, with one line on its clipboard.
+        from: desk-box
+        disposable: true
+        step:
+            - run: a line is copied to the clipboard
+              command: wl-copy "echo hello"
+              guard: {unless: 'wl-paste --no-newline | grep -qx "echo hello"'}
+            - check: the clipboard holds the copied line
+              display: {clipboard: {}}
+              stdout: {contains: "echo hello"}
 
 lab-workstation:
     local:
@@ -2835,15 +2839,11 @@ browser-venue:
     package: [curl]
     step:
         - check: the browser is up
-          cdp: {status: {}}
+          cdp: {status: {endpoint: browser}}
         - check: the browser lists its tabs
-          cdp: {tab: {}}
-        - check: the browser opens the local page
-          cdp: {open: {url: "http://127.0.0.1:8080/"}}
+          cdp: {tab: {endpoint: browser}}
         - check: the page renders the greeting
-          cdp: {text: {url: "http://127.0.0.1:8080/"}}
-        - check: a screencast session starts
-          cdp: {session: {action: start, fps: 5}}
+          cdp: {text: {endpoint: browser, url: "http://127.0.0.1:8080/"}}
         - check: the tool server answers
           mcp: {ping: {endpoint: toolkit}}
         - check: the tool server lists its tools
@@ -3225,9 +3225,9 @@ charly deploy add hello-vm-next     # realizes and captures hello-vm first if ne
 | D-STORE-4 | The key of a plugin binary built on the host (D-PLUG-4, D-REF-9) covers its module source, `go.sum`, the toolchain and the platform; the key of a pulled binary is its plugin's repository and rev and the platform. | core |
 | D-STORE-5 | A tag resolves to a rev, and an image tag or a download that carries no `sha256` to a digest, before anything reaches the store, and state records what it resolved to. A CalVer tag never resolves again; everything else resolves again only on `--refresh`. | core |
 | D-STORE-6 | Stored payloads contain no timestamps or absolute paths unless they are inputs. Validity metadata — which necessarily carries a resolution time — lives in the entry's config blob, deliberately outside the payload digest, and that split is a requirement rather than a compromise: never "fix" it by stripping the validity record or by polluting a payload with it. | core |
-| D-STORE-7 | `charly clean` keeps what state references and evicts the rest down to its section's `budget`; locks die with their holder. It never touches the data root (D-STORE-12). | core |
+| D-STORE-7 | `charly clean` keeps what state references and what a running command uses, and evicts the rest down to its section's `budget`; locks die with their holder. It never touches the data root (D-STORE-12). | core |
 | D-STORE-9 | `local_install` is `false` by default, so charly installs nothing on the host that runs it unless the host's keeper enables it. `charly local-install` (§22) is the one command that installs OS packages on that host: those (D-CANDY-6) of every plugin of the plugin closure of the call's project or of the local document (D-PLUG-4, D-PLUG-5), and of every built-in plugin that serves any command, a word they write, an api one of these plugins calls or a driver the host selects (D-PLUG-8, D-DRV-1); it refuses while `local_install` is `false`, unless `--local-install` enables the install for that invocation. While the switch is `false` every other path reports the missing packages of the same plugins (`charly doctor`) or fails naming them — never installs. | local-install |
-| D-STORE-10 | The store is served, read-only, as an image registry to the deployments that pull images — a container engine, a cluster's nodes — and a built image reaches a cluster through that view or by delivery into the engine store the cluster reads. The registry is a view of store entries (D-STORE-3), never a second copy, and nothing it serves is fetched again from a public registry. | core |
+| D-STORE-10 | The store is served, read-only, as an image registry to what pulls images by itself, such as a cluster's nodes; a driver brings an image to its own engine as D-PROTO-22 says. A built image reaches a cluster through that view or by delivery into the engine store the cluster reads. The registry is a view of store entries (D-STORE-3), never a second copy, and nothing it serves is fetched again from a public registry. | core |
 | D-STORE-12 | `$XDG_DATA_HOME/charly` holds durable user data that cannot be re-derived — SSH keys, VM disks and per-VM state, bind and encrypted volumes (`volume/`, D-VOL-3); an encrypted volume's plaintext is a mount in the runtime root, never stored. It never holds a cached item: a built image or artifact remains the cache store's (D-STORE-3, D-STORE-10), and `charly clean` never evicts the data root (D-STORE-7). | core |
 | D-STORE-13 | A host path a document writes is a literal absolute path, or a path relative to `~/` or to a root token — `$CHARLY_CONFIG_HOME`, `$CHARLY_DATA_HOME`, `$CHARLY_STATE_HOME`, `$CHARLY_CACHE_HOME`, `$CHARLY_RUNTIME_DIR` for charly's own roots, `$XDG_CONFIG_HOME`, `$XDG_DATA_HOME`, `$XDG_STATE_HOME`, `$XDG_CACHE_HOME`, `$XDG_RUNTIME_DIR` for another application's — and one function expands it through the resolver (D-STORE-1), so a relocated root moves every path written against it. | core |
 | D-STORE-14 | A repository's document writes a host path — a field the schema types `#HostPath` — only in the token or `~/` form; a literal absolute host path is the local document's alone. A guest path, and a step's path in the venue it runs in, is not a host path. | core |
@@ -3395,7 +3395,7 @@ sshd-account:
           file: {path: /tmp/entry.md, content: {not: {contains: "10.0.0.42"}}}
         - check: the ssh daemon is enabled and the machine is otherwise healthy
           service: {name: sshd, scope: system, none_failed: true, ignore: [getty-tty1]}
-        - check: the ssh daemon is enabled in the artifact before it is stored
+        - check: the ssh daemon is enabled in the artifact before a box has it
           phase: artifact
           service: {name: sshd, scope: system}
 ```

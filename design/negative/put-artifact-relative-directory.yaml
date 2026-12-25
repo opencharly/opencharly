@@ -1,0 +1,4 @@
+# rule: D-PROTO-22
+# expect: artifact: invalid value "build/out" (out of bound =~"^/")
+# def: #PutInput
+artifact: build/out

@@ -31,9 +31,10 @@ import { contextRows } from "./gh/lib/rules.ts";
 import { execFileSync, spawn, spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
-import { availableParallelism, tmpdir } from "node:os";
+import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { inLanes } from "./lib/lanes.mjs";
 import { useTempRoot } from "./lib/temp-root.mjs";
 import { readProfile } from "./gh/lib/requires.ts";
 
@@ -395,12 +396,13 @@ if (argv.includes("--self-test")) {
     ["pr-check --json gives the text form", "prCheck", CLI, (s) => s.replace('if (flags.json === "1") {\n    out(JSON.stringify({ item: what', 'if (false) {\n    out(JSON.stringify({ item: what')],
     ["the CLI exits before its pipe took the output", "comment", CLI, (s) => s.replace('process.stdout.write("", () => process.stderr.write("", () => process.exit(code)))', "process.exit(code)")],
     ["a truncated search is reported as complete", "due", CLI, (s) => s.replace("if (r.truncated) err(", "if (false) err(")],
-    ["the third label axis is optional", "contract", CLI, (s) => s.replace('export const AXES = ["category", "type", "basis"] as const;', 'export const AXES = ["category", "type"] as const;')],
+    ["the third label axis is optional", "issue", CLI, (s) => s.replace('export const AXES = ["category", "type", "basis"] as const;', 'export const AXES = ["category", "type"] as const;')],
     ["a watch never names the owned items it omits", "due", CLI, (s) => s.replace("else for (const m of missing) err(", "else for (const m of [] as typeof missing) err(")],
     ["due --check ignores the armed record", "due", CLI, (s) => s.replace('const unwatched = flags.check === "1" ? unwatchedOf(owned, me) : [];', "const unwatched: typeof owned = [];")],
     ["the hook accepts a missing tier", "trailer", CLI, (s) => s.replace("if (!isTier(confidence)) {", "if (false) {")],
     ["the hook keeps a legacy Agent:", "trailer", CLI, (s) => s.replace("for (const k of LEGACY_TRAILERS) {", "for (const k of [] as string[]) {")],
     ["a person's commit gets trailers", "trailer", CLI, (s) => s.replace("if (!own.session) return [];", "")],
+    ["an issue may carry a label outside the taxonomy", "issue", CLI, (s) => s.replace('  await refuseUnknownLabels(flags.repo.split("/")[0], labels);\n', "")],
     ["an issue without the HOP notice", "issue", CLI, (s) => s.replace("parts.push(`---\\n\\nAll comments on this issue should use [HOP](${SPEC_URL}).`);", "")],
     ["session end keeps the scratch", "session", CLI, (s) => s.replace("    rmSync(dir, { recursive: true, force: true });\n    out(`session end: removed", "    out(`session end: removed")],
     ["session scratch never reports", "session", CLI, (s) => s.replace("if (!dir || bytes <= over) return EXIT.OK;", "return EXIT.OK;")],
@@ -461,22 +463,12 @@ if (argv.includes("--self-test")) {
   const probed = new Array(probes.length);
   const sections = [...new Set(mutations.map(([, section]) => section))];
   const controls = new Map();
-  // The arms run in lanes, never all at once: each arm is a gate run (its local GitHub, its CLI
-  // children or the unit suites) that peaks near 340 MiB, so starting every arm together holds every
-  // arm's memory at the same moment and the peak grows with the number of arms. The lanes are the
-  // host's CPUs, since more finish no sooner, and at most MAX_LANES: 16 lanes keep `charly task
-  // verify`, which runs this self-test, inside its 8 GiB budget on a host with more CPUs.
   const results = new Array(mutations.length);
-  const runs = [
+  await inLanes([
     ...sections.map((section) => async () => void controls.set(section, await runGate(unmutated, section))),
     ...probes.map(([, , probe], i) => async () => void (probed[i] = await probe())),
     ...mutations.map((arm, i) => async () => void (results[i] = await runArm(arm))),
-  ];
-  const lane = async () => {
-    for (let run = runs.shift(); run; run = runs.shift()) await run();
-  };
-  const MAX_LANES = 16;
-  await Promise.all(Array.from({ length: Math.min(availableParallelism(), MAX_LANES) }, lane));
+  ]);
   rmSync(tmp, { recursive: true, force: true });
   let stFails = 0;
   for (const [i, [what, refusal]] of probes.entries()) {
@@ -701,9 +693,12 @@ const server = createServer((req, res) => {
       if (payload.title === "reject") return json({ message: "Validation Failed", errors: [{ resource: "Issue", field: "labels" }] }, 422);
       return json({ html_url: "https://github.com/acme/widget/issues/7", number: 7 }, 201);
     }
-    // The org's label taxonomy: the closed set a work order's labels are judged against.
+    // The org's label taxonomy: the closed set the labels of an issue and of a work order are judged against.
     if (req.method === "GET" && /^\/repos\/[^/]+\/\.github\/contents\/labels\/taxonomy\.json$/.test(req.url)) {
-      const tax = { labels: ["basis:debt", "type:fix", "category:runtime"].map((name) => ({ name })), retired: [{ name: "bug", replacement: "type:fix" }] };
+      const tax = {
+        labels: ["basis:debt", "basis:behavior", "basis:missing", "type:fix", "category:runtime", "requires:kvm", "requires:podman"].map((name) => ({ name })),
+        retired: [{ name: "bug", replacement: "type:fix", reason: "Retired: renamed." }, { name: "basis:old", replacement: null, reason: "Retired: split into behavior and debt." }],
+      };
       return json({ content: Buffer.from(JSON.stringify(tax)).toString("base64") });
     }
     if (req.method === "GET" && /\/labels\/[^/]+$/.test(req.url)) {
@@ -1481,6 +1476,9 @@ async function prCheck() {
     const description = (rows) => [
       "## PR\n\nFrom: author-x",
       "## Issue\nCloses acme/widget#9.",
+      "## Problem statement\nThe check passed on a finding.\n- Observed behaviour: exit 0\n- Expected behaviour: exit 1",
+      "## Root cause analysis\nThe exit status was dropped.",
+      "## Spike\nSupports the root cause analysis: with the status kept, the check exits 1.",
       "## Changes\nOne script.",
       "## Verification\n- Gate: ran.\n- Changed path ran live: yes.",
       `## Rulebook compliance\n- C3 — the map.\n\n### Plan conformance\n**Winning candidate:** (a) — one script\n\n| Planned change | Governing requirement | Disposition |\n|---|---|---|\n${rows.join("\n")}`,
@@ -1760,6 +1758,9 @@ async function prCheck() {
     const body = [
       "## PR\n\nFrom: slug-x",
       "## Issue\nCloses acme/widget#9.",
+      "## Problem statement\nThe check passed on a finding.\n- Observed behaviour: exit 0\n- Expected behaviour: exit 1",
+      "## Root cause analysis\nThe exit status was dropped.",
+      "## Spike\nSupports the root cause analysis: with the status kept, the check exits 1.",
       "## Changes\nOne design row.",
       "## Verification\n- Gate: ran.\n- Changed path ran live: no — prose only.\n- Cold read: passed.",
       "## Rulebook compliance\n- C3 — the map.\n\n### Plan conformance\n**Winning candidate:** (a)\n\n| Planned change | Governing requirement | Disposition |\n|---|---|---|\n| one row | D-WORKTREE-7 — \"Only the worktree's own commit holds this row\" | conforms — it holds |",
@@ -1964,8 +1965,8 @@ async function issue() {
   expect(
     r.code === 0 &&
       r.out.startsWith("## ISSUE\n\nFrom: slug-x\n\n## Problem statement\nThe box build fails.\n- Observed behaviour: mkdir exits 1\n- Expected behaviour: the box builds\n\n---\n\nAll comments on this issue should use [HOP](https://github.com/opencharly/opencharly/blob/main/HOP.md).\n\nFrom: slug-x\n") &&
-      !/## Root cause analysis|category:|### /.test(r.out.split("labels:")[0]) && created.length === 0,
-    "issue --dry-run writes an ISSUE message in HOP's template — the filled sections only, the HOP notice, the trailer block — never the label axes",
+      !/## Root cause analysis|category:|### /.test(r.out.split("labels:")[0]) && r.out.endsWith("labels: category:runtime, type:fix, basis:behavior\n") && created.length === 0,
+    "issue --dry-run writes an ISSUE message in HOP's template — the filled sections only, the HOP notice, the trailer block — never the label axes, and names no requires: label the filer did not pass",
   );
   {
     // The description an issue gets ends with the trailer block, so a line the squash would split is refused there too.
@@ -1978,15 +1979,23 @@ async function issue() {
   }
   const rca = join(mkdtempSync(join(tmpdir(), "issue-rca-")), "rca.md");
   writeFileSync(rca, "The step writes before its parent exists.\n");
-  r = await cli([...issueBase, "--rca-file", rca, "--requires", "requires:kvm", ...idArgs]);
+  r = await cli([...issueBase, "--rca-file", rca, "--requires", "requires:podman,requires:kvm", ...idArgs]);
   expect(
-    r.code === 0 && created.at(-1)?.labels?.join(",") === "category:runtime,type:fix,basis:behavior,requires:kvm" && created.at(-1)?.body?.includes("## Root cause analysis\nThe step writes"),
+    r.code === 0 && created.at(-1)?.labels?.join(",") === "category:runtime,type:fix,basis:behavior,requires:podman,requires:kvm" && created.at(-1)?.body?.includes("## Root cause analysis\nThe step writes"),
     "issue POSTs the three axes and every requires: value as labels, and a given section in the body",
   );
   r = await cli(issueBase.filter((a) => a !== "--observed" && a !== "mkdir exits 1").concat(idArgs));
   expect(r.code === 5 && /--observed is required/.test(r.err), "issue refuses a problem statement without its observed behaviour");
   r = await cli(issueBase.map((a) => (a === "basis:behavior" ? "basis:missing" : a)).concat(idArgs));
   expect(r.code === 5 && /has no label basis:missing/.test(r.err), "issue refuses a label the repo lacks, so no label is created out of band");
+  for (const dry of [[], ["--dry-run"]]) {
+    const filed = created.length;
+    const how = dry.length ? "issue --dry-run" : "issue";
+    r = await cli([...issueBase.map((a) => (a === "basis:behavior" ? "basis:old" : a)), ...dry, ...idArgs]);
+    expect(r.code === 5 && r.out === "" && created.length === filed && /the label 'basis:old' is retired\. Retired: split into behavior and debt\./.test(r.err), `${how} refuses a retired label the repo still has, and says why it was retired (exit ${r.code}: ${r.err.trim().slice(0, 200)})`);
+    r = await cli([...issueBase, "--requires", "requires:unheard", ...dry, ...idArgs]);
+    expect(r.code === 5 && r.out === "" && created.length === filed && /no label 'requires:unheard' in acme's taxonomy/.test(r.err), `${how} refuses a label outside the taxonomy (exit ${r.code}: ${r.err.trim().slice(0, 200)})`);
+  }
   r = await cli(issueBase.map((a) => (a === "a defect" ? "reject" : a)).concat(idArgs));
   expect(r.code === 5 && /Validation Failed/.test(r.err), "issue surfaces an API label rejection as exit 5");
   r = await cli(issueBase.filter((a) => a !== "--basis" && a !== "basis:behavior").concat(idArgs));
@@ -2118,7 +2127,7 @@ async function due() {
   r = await cli(["worklist", "--label", "hive:nonexistent-xyz"]);
   expect(r.code === 5 && /no label 'hive:nonexistent-xyz' in opencharly's taxonomy/.test(r.err) && !/0 open/.test(r.out) && searches.length === searchesBefore, "worklist refuses a label outside the taxonomy by name, before it searches (exit 5)");
   r = await cli(["worklist", "--label", "type:fix", "--label", "bug"]);
-  expect(r.code === 5 && /the label 'bug' is retired — use 'type:fix'/.test(r.err), "worklist refuses a retired label and names its replacement");
+  expect(r.code === 5 && /the label 'bug' is retired — use 'type:fix'\. Retired: renamed\./.test(r.err), "worklist refuses a retired label, names its replacement and says why it was retired");
   r = await cli(["worklist", "--label", "type:fix", "--capability", "requires:amd64"]);
   expect(r.code === 0 && /#54\b/.test(r.out) && /#55\b/.test(r.out) && /#57\b/.test(r.out) && !/#56\b/.test(r.out), "worklist --capability keeps the subset the member can prove");
   expect(/^SKIPPED  acme\/widget#56  needs requires:gpu-nvidia/m.test(r.err), "worklist names a skipped issue and the value it lacks");

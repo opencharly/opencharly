@@ -1,0 +1,7 @@
+# rule: D-CAP-8
+# expect: cdp.status.endpoint: field is required but not present
+x:
+  description: A candy.
+  step:
+    - check: the browser is up
+      cdp: {status: {}}
