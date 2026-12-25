@@ -71,7 +71,8 @@ filed, when the project's keeper names a label combination to work through, and 
    `--dry-run` prints the description and the labels first. The wrapper writes an `ISSUE`
    message: `## ISSUE` and `From:`, the template's sections, the HOP notice and your trailer
    block as its footer, and posts the axes and every `--requires`
-   value as labels; it refuses a label the repo lacks, because GitHub would create it. A person
+   value as labels. It refuses, also with `--dry-run`, a label the taxonomy does not define or has
+   retired, and when it posts, one the repo lacks, because GitHub would create it. A person
    files the same template through the org's issue form and picks the labels; the label audit
    applies them and rewrites the body into the template, an `ISSUE` message from the filer. Then take the issue down its path
    when it blocks you (rule 3) — and after its `CLAIM`, arm the watcher (`/charly-internals:coordination`) — or leave it unclaimed.
@@ -93,7 +94,7 @@ A work order — "fix every issue labelled X and Y" — follows `references/work
 | Symptom | Cause | The ONE action |
 |---|---|---|
 | The wrapper refuses: "--observed is required" | The problem statement is incomplete | Reproduce it; write what you observed and what you expected |
-| The wrapper refuses a label | Before it files, it checks each value's axis prefix and that the repo has the label | Read `references/labels.md`; never invent a label. A taxonomy label the repo lacks is provisioned by `labels.sh sync` in opencharly/.github |
+| The wrapper refuses a label | The value has the wrong axis prefix, is not in the taxonomy, or is retired; or the repo lacks the label (step 3) | For a retired label, use what the refusal names; else read `references/labels.md`, and never invent a label. A taxonomy label the repo lacks is provisioned by `labels.sh sync` in opencharly/.github |
 | Two categories fit equally | Two co-equal deliverables | Split (`references/labels.md`): file both halves, then close the original naming both, `gh issue close <n> --reason "not planned"` |
 | No axis can be decided | The issue names no file, artifact or requested addition | Add the reproducing step and the artifact, then label |
 | The PR merged and the issue is still open | The closing keyword did not fire | Step 5 |
