@@ -11,8 +11,10 @@ export const RULES_PROMPT = "scripts/gh/validator/prompt.md";
 
 /**
  * The most the rules of one review may hold, in bytes: every file but the target repository's own, with
- * the whole design, as a design change is given it. It leaves most of the model's input to the change under
- * review, its thread and its issues.
+ * the whole design, as a design change is given it. It is just under a quarter of the model's input, so the
+ * rest is left to the change under review, its thread and its issues. That input is the org variables
+ * `AI_REVIEW_CONTEXT_TOKENS` less `AI_REVIEW_MAX_TOKENS` and `AI_REVIEW_CONTEXT_MARGIN`, in bytes at the
+ * tokens per byte `charly review` reckons with.
  */
 export const RULES_BUDGET = 512 * 1024;
 
@@ -114,8 +116,8 @@ export function takeRow(row: ContextRow, text: string, cited: ReadonlySet<string
  * What a change to a file the validator is given would break: an empty, moved or missing file, a heading
  * the table names that is gone or has nothing under it. Each would stop the review of every pull request
  * of the org once it is on `main`, the repair's own included, so it is a finding on the change. A set over
- * its budget stops only the changes to these files. It is a finding because it takes the room of the
- * change under review.
+ * its budget stops no review by itself. It is a finding because it takes the room of the change under
+ * review, and once it is on `main`, the test over the whole tree fails every commit to this repository.
  *
  * It judges what the change merges into: a file the change touches is read at its head, and every other
  * one on `main`. So an older branch is held to the table of today, and a change to the table to its own.

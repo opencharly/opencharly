@@ -178,12 +178,13 @@ test("a change that would leave the validator without a rule is a finding, and n
   const room = RULES_BUDGET - Buffer.byteLength(tree["A.md"]);
   assert.deepEqual(await judge([RULES_PROMPT], { [RULES_PROMPT]: "x".repeat(room) }), [], "the limit itself is allowed");
   assert.match((await judge([RULES_PROMPT], { [RULES_PROMPT]: "x".repeat(room + 1) })).join(), /take up to 524289 bytes/);
+  assert.match((await judge(["A.md"], {}, { [RULES_PROMPT]: "x".repeat(room + 1) })).join(), /over the 524288/, "the whole set counts, not only the file that changed");
   assert.equal((await judge(["A.md", RULES_PROMPT], { "A.md": null, [RULES_PROMPT]: "x".repeat(RULES_BUDGET + 1) })).length, 2, "the size is reported beside another fault");
   // A design change is given the whole design, so the whole of it counts, and its tables are still read.
   const design = { [RULES_TABLE]: "file\tpath\ttake\nDESIGN.md\tDESIGN.md\ttables\n" };
   const row = "## One\n\n| Id | Rule | Owner |\n|---|---|---|\n| D-LAW-1 | hold | org |\n";
   assert.deepEqual(await judge(["DESIGN.md"], { "DESIGN.md": row }, design), []);
-  assert.match((await judge(["DESIGN.md"], { "DESIGN.md": `${row}\n${"x".repeat(RULES_BUDGET)}\n` }, design)).join(), /over the 524288 .*DESIGN\.md counts whole/);
+  assert.match((await judge(["DESIGN.md"], { "DESIGN.md": `${row}\n${"x".repeat(RULES_BUDGET)}\n` }, design)).join(), /over the 524288 .*DESIGN\.md counts whole\), or a part scripts\/gh\/validator\/context\.tsv takes$/);
   assert.match((await judge(["DESIGN.md"], { "DESIGN.md": `${row}\n\`\`\`\n| D-LAW-2 | hold | org |\n\`\`\`\n` }, design)).join(), /D-LAW-2 stands inside a code fence/);
 });
 
