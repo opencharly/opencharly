@@ -404,6 +404,34 @@ export async function inFlightThreads(org: string, me: Me, nowEpoch: number, opt
   return { threads: [...open.threads, ...closed.threads], truncated: open.truncated || closed.truncated, total: open.total + closed.total };
 }
 
+/** Seconds between two whole reads of the owned set in a waiting watch. */
+export const FULL_READ_S = 3600;
+
+/** Seconds a read of the changed threads reaches back before the last whole read, because GitHub's
+ * search index shows a change late. */
+export const INDEX_LAG_S = 3600;
+
+/**
+ * The owned threads a waiting watch may lack, asked before each poll. A new message changes its
+ * thread, so the threads that changed since the last whole read are enough for most polls. What
+ * no change shows, such as a thread an earlier read skipped, the whole read finds, which comes
+ * every FULL_READ_S.
+ */
+export function ownedGrowth(org: string, me: Me, armedEpoch: number, opts: { signal?: AbortSignal } = {}): (nowEpoch: number) => Promise<Item[]> {
+  let wholeEpoch = armedEpoch;
+  return async (nowEpoch) => {
+    let threads: Thread[];
+    if (nowEpoch - wholeEpoch >= FULL_READ_S) {
+      ({ threads } = await inFlightThreads(org, me, nowEpoch, opts));
+      wholeEpoch = nowEpoch;
+    } else {
+      const since = new Date((wholeEpoch - INDEX_LAG_S) * 1000).toISOString().slice(0, 19) + "Z";
+      ({ threads } = await searchThreads(`org:${org} "${termOf(me)}" in:body,comments updated:>=${since} sort:updated-desc`, opts));
+    }
+    return ownedItems(ownedSet(threads, me, nowEpoch));
+  };
+}
+
 /** Lanes the owed read runs its thread reads in: one REST read at a time costs the push hook its
  * whole budget across a session's threads, and eight finish the same reads in a fraction of it. */
 export const OWED_LANES = 8;
@@ -461,9 +489,9 @@ export async function labelThreads(scope: string, labels: string[], opts: { sign
   return searchThreads(`${scope} is:issue is:open ${q} sort:created-asc`, opts);
 }
 
-/** The watch set as watch items, keeping which of them are settled. */
+/** The watch set as watch items, keeping the kind of each and which of them are settled. */
 export function ownedItems(owned: OwnedItem[]): Item[] {
-  return owned.flatMap((o) => toItems([o.key]).map((i) => (o.settled ? { ...i, settled: true } : i)));
+  return owned.flatMap((o) => toItems([o.key]).map((i) => ({ ...i, isPr: o.isPr, ...(o.settled ? { settled: true } : {}) })));
 }
 
 /** Item keys as watch items; a malformed key is dropped (it cannot be one GitHub returned). */
