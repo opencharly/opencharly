@@ -13,12 +13,10 @@ hello:
   from: debian
   package: [jq]
 x:
-  description: A box whose default names a box where a volume belongs; the name of its other mount is cleared.
+  description: A box whose default names a box where a volume belongs.
   from: hello
   mount:
     data: {path: /data, lease: shared}
-    cache: {path: /cache}
   default:
     mount:
       data: {name: hello}
-      cache: {name: null}

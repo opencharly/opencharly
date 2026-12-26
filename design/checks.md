@@ -368,8 +368,8 @@ section records those too:
 | a swappable repository-fetching backend | §18.3 — repository fetching is one mechanism, not a word | one implementation, not a registry word an author can swap |
 | the switches of a `local` install | keeper decision 2026-12-23 (everything is allowed by default); no replacement | no switch keeps an install from changing repositories, running a step as root or starting services; a candy that does not fit the host is left out of its stack |
 | writing a new secret into a running deployment | D-SEC-3 — a secret is bound when a deployment is realized | a new value needs the deployment realized again; there is no `check sync-credential` |
-| copying a machine's deployments to another machine | keeper decision 2026-12-26; no replacement | there is no `deploy export` and no `deploy import`; `deploy add` on the other machine writes the deployment there |
-| taking over a deployment with a command of its own | keeper decision 2026-12-26; no replacement | there is no `deploy adopt`; the author writes the deployment, and `deploy add` realizes it |
+| copying a machine's deployments to another machine | no requirement keeps it | there is no `deploy export` and no `deploy import`; `deploy add` on the other machine writes the deployment there |
+| taking over a deployment with a command of its own | no requirement keeps it | there is no `deploy adopt`; the author writes the deployment, and `deploy add` realizes it |
 | a second form of a marketplace family's MCP server | D-LAW-1 — one concept, one name, one form | `mcp_server` is the one field; a server that is started has `command` and `arg` in place of `argv` |
 | an outcome of a harness step that counts as a pass, and a step that repeats itself | D-FLOW-2 — a stage's `retry:` is the only repetition of a stage | a step that is `failed` counts as failed, whatever the reason, and its stage repeats or ends |
 | the input and output files of a pipeline | D-LAW-1 — one concept, one name, one form | a step's command names the files it reads and writes; the pipeline has no second list of them |

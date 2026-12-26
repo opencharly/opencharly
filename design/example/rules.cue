@@ -108,7 +108,7 @@ _refs: [
 	},
 	// a name without a dot that is no node yet is the volume `deploy add` writes (D-VOL-2)
 	for h in _holders for m in [for f, v in h.value if f == "mount" {at: f, value: v}, for f, d in h.value if f == "default" for g, v in d if g == "mount" {at: "\(f).\(g)", value: v}]
-	for mp, x in m.value for g, r in x if g == "name" if r != null if strings.Contains(*r | "", ".") || _node[*r | ""] != _|_ {
+	for mp, x in m.value for g, r in x if g == "name" if strings.Contains(*r | "", ".") || _node[*r | ""] != _|_ {
 		{node: h.at, field: "\(m.at).\(mp).name", ref: r, want: ["volume"]}
 	},
 ]
