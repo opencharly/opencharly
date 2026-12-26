@@ -776,7 +776,7 @@ realization and passes them in its one input (§14.3), and records every
 binding in the deployment's state (D-DEP-5). A binding ends when core moves its
 deployment to `absent`, and when in a later realization the need or use has another provide, gains or loses
 its provide, or goes without: core calls the type owner's `unbind` with the binding it recorded (D-CAP-4), for the move to `absent` before
-it calls the driver's `transition`, and for a replaced binding once that realization's `admit` has passed, before its `realize`. Where a realization fails before that, the bindings core recorded stay, and core calls `unbind` with each new one.
+it calls the driver's `transition`, and for a replaced binding once that realization's `admit` has passed, before its `realize`. Where a realization fails before its `realize`, core calls `unbind` with each binding this realization made, and the state keeps those of the last one.
 
 | ID | Requirement | Owner |
 |---|---|---|
@@ -1151,7 +1151,7 @@ owner's tests.
 | D-VAL-14 | A node names a capability at most once: under `need:` or under `use:`, never both (D-CAP-1). | core | `rules.cue` |
 | D-VAL-15 | Two endpoints of one stack never have the same address — the same port, transport, protocol, host and path (D-CAP-8); the error names both. | core | `rules.cue` |
 | D-VAL-16 | Every kind, verb, capability-type and driver word a document writes is served by a plugin of its plugin closure, by a built-in plugin, or by the project's own plugin candy (D-PLUG-4); the error names the word and the plugin that owns it. | core | `rules.cue` |
-| D-VAL-17 | A `mount` entry whose key names no declared mount point states its `path`; a `name` mount carries no `type` or `host`; a `name` and a guest-side `volume` node of one deployment never share a name. The error names the deployment and the mount. | mount | — |
+| D-VAL-17 | A `mount` entry whose key names no declared mount point states its `path`; a `name` mount carries no `type` or `host`; a mount without a `name` and a `volume` node written in the same deployment never share a name, because both would be realized as `<deployment>--<name>` (§17.8, *Name and lifetime*). The error names the deployment and the mount. | mount | — |
 | D-VAL-18 | Two mounts that take a writer's lease on one volume whose lease is `exclusive` (D-VOL-6) are an error naming both deployments, except where one deployment is written in the other and mounts the volume through it (D-VOL-8); there a writable mount of a volume that the other mounts read-only is an error naming both deployments; a volume node whose `lease: shared` meets a mount point that declares `exclusive` is an error naming the node and the box; distinct volumes placed at one host path are an error naming both volumes and the path. | volume | — |
 | D-VAL-19 | A source that a box, `pod`, `vm` or `agent` starts from names an `os` (D-SRC-2); only a volume may start from a source without one. | source | `rules.cue` |
 | D-VAL-20 | Each `node` of a candy's `on:` names a top-level node charly creates: a box, or a `pod`, `vm` or `kubernetes` node written without `connect:`. A connected node — a top-level `local` among them — or an inner node is an error naming the candy and the entry (D-CHK-1). | check | `rules.cue` |
@@ -1880,6 +1880,7 @@ arch:
         family: arch
         package_manager: pacman
         init: {container: supervisord, system: systemd}
+        boot: {} # so a `vm` can start from a box of this os (D-FORM-1)
 
 pacstrap:
     builder:
@@ -2931,7 +2932,7 @@ format never depends on how the volume is used:
 | The volume node | `R` | Lifetime | Mounted by |
 |---|---|---|---|
 | implicit, inner to a deployment: what a mount without `name` realizes | `<deployment>--<mount>` | realized with the deployment and removed with it (D-NEST-5) | that deployment |
-| written inside a `pod` or `vm` body | `<deployment>--<name>` | the same | that deployment, when its `mount:` names it (D-REF-2), and through that mount each one written inside it (D-VOL-8) |
+| written inside a `pod` or `vm` body | `<deployment>--<name>` | the same | that deployment, when its `mount:` names it (D-VOL-2), and through that mount each one written inside it (D-VOL-8) |
 | top-level, written or generated for a `name` | `<name>` | its own: removed only by `charly volume remove` | every deployment on the host whose mount names it, and through its mount each one written inside it (D-VOL-8) |
 
 A mount is realized by the deployment's driver: a bind or engine-volume mount in a `pod`, a virtiofs share in a `vm`, a claim in a cluster. Two deployments that name one volume share it, and neither owns it: the node alone holds the bytes,
