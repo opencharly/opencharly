@@ -1,4 +1,4 @@
 # rule: D-PROTO-23
 # expect: package: field is required but not present
-# def: #PluginPackage
-repo: opencharly/plugin-secret
+# def: #PluginPackageSet
+opencharly/plugin-secret: {}
