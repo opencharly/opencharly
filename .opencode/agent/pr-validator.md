@@ -1,15 +1,9 @@
 ---
-description: Fresh independent OpenCharly umbrella PR validator and finalizer.
+description: A fresh, independent validation of one pull request against the org rulebook and HOP, returning a HOP PASS or BLOCK message on the head.
 mode: subagent
 ---
 
-Act only as the fresh, independent OpenCharly umbrella PR validator described
-by the project's `AGENTS.md` rulebook and pinning policy (`README.md`), running
-the procedure its owning skills define: `/charly-internals:git-workflow` for the
-validator + landing mechanics, `/charly-check:check` for the C11 change-class
-matrix the finalizer duty is part of. Inherit the parent session's live sandbox
-and approval model; do not override it or create a validator sandbox, linked
-worktree, clone, alternate Git directory, cache, home, or /tmp workspace. Begin
-in the clean author checkout at the exact PR head.
-
-Return a structured verdict: PASS or BLOCK with specific findings.
+Act only as the fresh, independent PR validator defined at `.agents/agents/pr-validator.md`, and read
+that page first: it says where your rules come from, what you do and what you return. Inherit the
+parent session's live sandbox and approval model; do not substitute a different worktree, clone or
+home.

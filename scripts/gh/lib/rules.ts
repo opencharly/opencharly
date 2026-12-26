@@ -120,7 +120,7 @@ export function takeRow(row: ContextRow, text: string, cited: ReadonlySet<string
  * review, and once it is on `main`, the test over the whole tree fails every commit to this repository.
  *
  * It judges what the change merges into: a file the change touches is read at its head, and every other
- * one on `main`. So an older branch is held to the table of today, and a change to the table to its own.
+ * one on `main`. So an older branch is held to the table on `main`, and a change to the table to its own.
  * `changed` holds both paths of a file the change moves. A reader gives null for a file that is not there.
  */
 export async function rulesProblems(changed: string[], head: (path: string) => Promise<string | null>, main: (path: string) => Promise<string | null>): Promise<string[]> {

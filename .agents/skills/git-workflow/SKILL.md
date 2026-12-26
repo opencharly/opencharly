@@ -112,7 +112,7 @@ HOP's messages and the watcher are `/charly-internals:coordination`.
 | The gate is red "for unrelated reasons" | Unproven | `/charly-internals:evidence`: show the run reached the stage that judges your change, then RCA |
 | A validator BLOCK cites a lint finding you described but did not paste | The body summarized the tool instead of quoting it | Paste the raw output, and fix or refute every finding the `BLOCK` names (C1). Never hard-pin actions as a drive-by (`/charly-internals:repo-setup`, action versioning) |
 | The body's proof is a run that has not happened yet | A future-run promise | Post the real run's URL and output; if it is still running, say so, and post the conclusion before claiming the tier — a promise is not proof |
-| A gate repair's own validator cannot pass | The required caller reads the reusable from `main` | The repo-scoped emergency `CHARLY_VERSION` override (`/charly-internals:repo-setup`, its org gate's "When the gate cannot judge its own repair"); empty means the latest release |
+| A gate repair's own validator cannot pass | The required caller reads the reusable and the rules from `main` | The emergency override for what broke, `CHARLY_VERSION` for the engine or the workflow, `RULES_COMMIT` for the rules (`/charly-internals:repo-setup`, its org gate's "When the gate cannot judge its own repair") |
 | You have no write access to the repo | An outside contribution | Fork, push `feat/<slug>` to the fork, open the PR from it; the same rules hold |
 | A hook refuses a command | A deterministic guard | A wrong command: fix it. A withheld permission the plan needs: ask the keeper at once (`AGENTS.md`, K8). Never reshape it to pass (`/charly-internals:harness`) |
 

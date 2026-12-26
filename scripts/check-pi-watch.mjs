@@ -3,7 +3,7 @@
 // (`.pi/extensions/watch.ts`), mirroring check-pi-gates.mjs and check-pr-watch.mjs: static assertions over the SHIPPED code
 // (comments stripped), each proven to FAIL by a mutation.
 //
-// Why it exists (T3/C5/C11). The pi extension is the ONLY thing that turns a
+// Why it exists (C5, C11). The pi extension is the ONLY thing that turns a
 // harness-neutral watcher event into a pi user turn — pi has no background-completion
 // notification, so without it every wait is hand-polled or dropped. The properties this
 // gate pins, each a real defect class:

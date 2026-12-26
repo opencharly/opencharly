@@ -115,7 +115,7 @@ The canary is also the answer to "may I start the wave yet?" — it is merged or
 | A worker pushed or commented on a thread it does not own | The brief did not bound it | Correct it on the thread yourself; you answer for it |
 | A worker went quiet | A turn boundary, a denial that ended its turn, or a stall | Read its durable state — worktree changes, PR, comment — before nudging or replacing |
 | A worker was denied a tool the main session has | It was rooted in a pinned repo | Restart it at the umbrella root |
-| A local validator moved your branch under you | It checks out the base in the tree it validates | Commit and push every repo before starting one; stop it once it has reported |
+| A local validator moved your branch under you | It worked in your worktree, where its page asks for a throwaway clone | Commit and push every repo before starting one; stop it once it has reported |
 | Worker slots are exhausted | Finished workers were never stopped | Stop the finished ones; never trade oversight for headroom |
 | A fan-out of PRs starts returning BLOCKs of the same class | The wave started from a template never validated for that change class, so each round fixes an instance of a class defect | Stop the fan-out; land ONE canary of the SAME class to a PASS; re-brief the rest from its proven body, one run per corrected body (AGENTS.md "Mass changes across repos") |
 

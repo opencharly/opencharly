@@ -270,6 +270,4 @@ uses them, so it teaches the writer to dodge words instead of saying true things
     rules, `K1`–`K8` the keeper questions, `U1`–`U5` the umbrella rules, `S1`–`S4` and `L1`–`L3`
     the validator's checks; the architecture (DESIGN.md): `D-<AREA>-<n>` requirements,
     `M1`–`M8` mechanisms; the host references: `CTR-…` (CONTAINERD.md), `K3S-…` (K3S.md),
-    `KRUN-…` (LIBKRUN.md), `IMG-…` (IMAGE.md), each section's ID in its heading; the validator
-    workflow (`opencharly/.github` `pr-validator.yml`): `T<n>` guardrails — T4 the org-wide
-    merge guardrail, T13 the engine-change exception.
+    `KRUN-…` (LIBKRUN.md), `IMG-…` (IMAGE.md), each section's ID in its heading.

@@ -25,7 +25,7 @@ defined in the product README's [vocabulary](charly/README.md#vocabulary).
 | standalone boxes | `box-` | 0 | ONE box (a candy with `from:`) and its beds, for a box that belongs to no distro or product family |
 | cloud environments | `cloud-` | 0 | a cloud-environment target family: the generic cloud candy, one target candy per cloud, the setup artefacts it emits, and their beds |
 | data | `asset-` | 1 | what one pipeline publishes, and nothing authored by hand |
-| product and tooling | bare or product-specific | 12 | appliances, the org's review action, the plugin for OpenClaw, vendored upstream forks |
+| product and tooling | bare or product-specific | 11 | appliances, the org's shared workflows, the plugin for OpenClaw, vendored upstream forks |
 
 Two repositories are deliberately **not** listed as their own-name submodules:
 
@@ -95,12 +95,11 @@ a scannable index. Their themes:
 
 ### Product and tooling
 
-12 repos — appliances, the org's review action, the plugin for OpenClaw, and the vendored upstream forks.
+11 repos — appliances, the org's shared workflows, the plugin for OpenClaw, and the vendored upstream forks.
 
 | path | repo | role |
 |---|---|---|
 | `Qwen3-TTS/` | [Qwen3-TTS](https://github.com/opencharly/Qwen3-TTS) | Vendored fork of QwenLM/Qwen3-TTS: the speech library the `qwen3-tts` pod serves (patched: honest 0.6B `instruct` handling, a real `__version__`, a PEP-440 post-release). |
-| `action-review/` | [action-review](https://github.com/opencharly/action-review) | The org's AI PR-review gate: dual-runner workflow, env/secret contract, review plan. |
 | `charly-streamer/` | [charly-streamer](https://github.com/opencharly/charly-streamer) | cstream — Hyprland desktops streamed to a browser over WebRTC (Rust streamer + leader). |
 | `clawsweeper/` | [clawsweeper](https://github.com/opencharly/clawsweeper) | Vendored fork of openclaw/clawsweeper: scans the org's issues and PRs and proposes what to close. |
 | `crabbox/` | [crabbox](https://github.com/opencharly/crabbox) | Vendored fork of openclaw/crabbox: warm a box, sync the diff, run the suite (remote execution). |

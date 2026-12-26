@@ -605,7 +605,7 @@ test("the guarded surfaces: any root Markdown or CUE, the design, the umbrella's
     ["opencharly/opencharly", "design/dulling.tsv"], ["opencharly/opencharly", "hooks/pre-push"],
     ["opencharly/opencharly", ".claude/hooks/pre-push-gate.sh"], ["opencharly/opencharly", "scripts/gh/lib/prcheck.ts"],
     ["opencharly/.github", "labels/taxonomy.json"], ["opencharly/.github", ".github/workflows/pr-validator.yml"],
-    ["opencharly/action-review", "rulebook/rulebook.md"], ["opencharly/plugin-review", "main.go"],
+    ["opencharly/plugin-review", "main.go"],
     ["opencharly/plugin-hop", "candy/plugin-hop/rulings.go"],
   ]) assert.equal(guardedPath(repo, path), true, `${repo} ${path}`);
   for (const [repo, path] of [
