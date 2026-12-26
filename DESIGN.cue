@@ -1367,9 +1367,10 @@ _role: [#Word]: #RoleRow
 _role: {kind: {}, driver: {}, verb: {}, subcommand: {}, type: {}, api: {}, host: {core: true}} @vocab(core)
 _roleWord: [for w, _ in _role {w}]
 _pluginRoleWord: [for w, r in _role if !r.core {w}]
-// D-ROLE-6: a registry key is `<role>:<word>`; a key word is its part after the role.
+// D-ROLE-6: a registry key is `<role>:<word>`, the word with the namespace of its plugin where it has one (D-PLUG-7).
+// A key word is the word without it, because a plugin does not know the namespace it is bound under.
 #KeyWord: =~"^[a-z][a-z0-9_]*$" @owner(core)
-#Key:     =~"^((\(strings.Join(_roleWord, "|"))):|subcommand:[a-z][a-z0-9-]*[.])[a-z][a-z0-9_]*$" @owner(core) // D-PROTO-25: a plugin names a command with its namespace
+#Key:     =~"^((\(strings.Join(_pluginRoleWord, "|"))):([a-z][a-z0-9-]*[.])?|host:)[a-z][a-z0-9_]*$" @owner(core)
 #CallId: =~"^[0-9a-f]{32}$" @owner(core)
 
 // ── the audit record (§20.1): one append-only record per mutation and per authority decision ──
