@@ -551,7 +551,7 @@ _reserved: strings.Join(list.Concat([_kindWord, _deploymentKindWord]), "|") @own
 // ════ M4 — capabilities: one table of types; a need and a provide are rows of it (§8, §9) ════
 // A capability type: what its entries are keyed by, what a need entry and a provide entry add,
 // whether it is a leasable host resource, and — for a type whose keys name nodes — the kinds they
-// may name (`ref`, S9). Every need entry is `optional` or not; only a leasable type's entry is
+// may name (`ref`, S9). Only a leasable type's entry is
 // `exclusive` or not (D-HW-8), so `exclusive` on any other type is not a field.
 #CapabilityRow: {
 	key!:     _
@@ -739,7 +739,6 @@ _imageTypeWord: [for w, _ in _imageType {w}]
 #HarnessStepFields: {
 	harness?:  #Ref @ref(harness)
 	evidence?: [...or(_accessWord)] & list.UniqueItems()
-	fail_on?:  [...#Name] // the outcome names that count as a failure; anything else is a pass
 	artifact?: #AbsPath // the image the harness is shown; a judgement about a screen is still a harness step
 	image?:    [...#AbsPath] // further images shown beside `artifact`
 	mime?:     or(_imageTypeWord) // what the images are
@@ -751,12 +750,8 @@ _imageTypeWord: [for w, _ in _imageType {w}]
 	turn?: #Count // the turn ceiling for this run
 	cache?:    #AgentCache // reuse of a committed result between runs
 	checkout?: [...#Repo] // the repositories placed before the run
-	redo?:     #Redo      // what to do when the step fails: re-run it, and when to escalate
 	#StepFields...
 } @owner(core)
-// The redo policy a harness step may carry: which outcomes trigger a re-run, how many times, and after
-// how many failures the run escalates instead of repeating itself.
-#Redo: {on_fail?: [...#Name], max?: #Count, escalate_after?: #Count} @owner(spec)
 
 // D-VERB-5, D-VERB-1: one step alternative per intent (`_intent`): `run` carries its `command` and
 // `guard`; a check carries exactly one verb; the harness intents carry no verb. The loader selects
@@ -1018,8 +1013,6 @@ _permissionWord: [for w, _ in _permission {w}]
 	description!: #Text
 	need?:        #Need // a parameter it MUST be given
 	use?:         #Use  // a parameter it CAN be given, with its default
-	input_file?:  #TextSet
-	output_file?: #TextSet
 	schedule?:    #Schedule
 	stage!:       {[#Name]: #Stage}
 } @owner(pipeline)
@@ -1084,8 +1077,13 @@ _permissionWord: [for w, _ in _permission {w}]
 	settings?:    #MarketplaceSettings
 } @owner(marketplace)
 #MarketplaceSettings: {enabled_family?: #NameSet} @owner(marketplace) // the families a harness enables, by key
-// One entry of a family's `.mcp.json`: the server's own launch spec.
-#McpServerRow: {command?: #Text, arg?: #TextSet, env?: {[#EnvName]: #Text}, url?: #Url} @owner(marketplace)
+// One entry of a family's `.mcp.json`: a server the harness starts, or one it reaches.
+#McpCommandFields: {arg?: [...#Text], env?: {[#EnvName]: #Text}} @owner(marketplace)
+#McpServerAlt: {
+	command: {command!: #Text, #McpCommandFields...}
+	url:     {url!: #Url}
+} @owner(marketplace)
+#McpServer: or([for _, a in #McpServerAlt {a}]) // D-LAW-1
 // A grader needs a liveness signal as well as a deadline: the interval it is sampled at, and the window
 // without progress that ends the run.
 #HarnessProgress: {interval?: #Duration, no_improvement?: #Duration} @owner(harness)
@@ -1093,17 +1091,11 @@ _permissionWord: [for w, _ in _permission {w}]
 	bundle!:      #Name // D-KIND-6: the family as a harness installs it: the first segment of `/<bundle>:<moniker>`
 	caption?:     #Text // the words a harness shows for the family
 	category:     *"development" | #SkillCategoryWord
-	mcp_server?:  {[#Name]: #McpServerRow}
+	mcp_server?:  {[#Name]: #McpServer} // the MCP servers the family ships to a harness
 	description?: #Text
 	keyword?:     #TextSet
 	profile?:     [...or(_profileWord)] & list.UniqueItems()
-	server?:      {[#Name]: #Server} // the MCP servers the family ships to a harness
 } @owner(marketplace)
-#ServerAlt: {
-	url:  {url!: #Url}
-	argv: {argv!: [...#Text]}
-} @owner(marketplace)
-#Server: or([for _, a in #ServerAlt {a}])
 #Doc: {
 	description!:   #Text
 	release_repo?:  #RepoSet
@@ -1131,11 +1123,11 @@ _permissionWord: [for w, _ in _permission {w}]
 #Instrument: {record!: or(_recorderWord)} @owner(core) // D-REC-1: one recording attached to a deployment's run
 #Ephemeral: {ttl!: #Duration} @owner(core)
 // A mount (D-VOL-2): how a pod or vm mounts one volume. Its key is a declared mount point, or any name
-// with its own `path`. `name` mounts a top-level volume node; without it the mount realizes an implicit
+// with its own `path`. `name` mounts that volume node; without it the mount realizes an implicit
 // inner node, which `type` and `host` configure.
 #Mount: {
 	path?:     #GuestPath
-	name?:     #Name | null // null clears an inherited name (§14.5)
+	name?:     (#Ref | null) @ref(volume) // null clears an inherited name (§14.5)
 	writable?: bool
 	type?:     or(_volumeBackingWord)
 	host?:     #HostPath

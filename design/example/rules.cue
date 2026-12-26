@@ -106,6 +106,9 @@ _refs: [
 	for n, l in _stepList for i, e in l for f, o in e.value if f == "skill" for r in o {
 		{node: n, field: "step.\(i).skill", ref: r, want: ["skill"]}
 	},
+	for h in _holders for f, m in h.value if f == "mount" for mp, x in m for g, r in x if g == "name" if r != null {
+		{node: h.at, field: "mount.\(mp).name", ref: r, want: ["volume"]}
+	},
 ]
 
 // The project paths a dotted reference may name: top-level nodes, their inner nodes, and the
