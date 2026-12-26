@@ -1,5 +1,5 @@
 # rule: D-VAL-2
-# expect: mount.data.name: hello is a box, want volume
+# expect: default.mount.data.name: hello is a box, want volume
 debian:
   source: {description: A source., oci: docker.io/library/debian:13, os: debian-13}
 debian-13:
