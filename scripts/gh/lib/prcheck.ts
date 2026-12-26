@@ -142,21 +142,39 @@ export function implementedIssue(body: string): string | null {
   return null;
 }
 
-/** The lines of the section under `heading` (`## X` or `### X`), up to the next of its level or higher. */
-export function sectionLines(body: string, heading: string): string[] | null {
-  const lines = String(body ?? "").replace(/\r\n?/g, "\n").split("\n");
-  // A line inside a fenced block is pasted text, never a heading or a rule, so it neither opens
-  // nor ends a section.
-  const prose = fences(lines).fenced.map((f) => !f);
+/** The first section's body, by line bounds. Fenced examples neither open nor end a section. */
+function sectionBounds(lines: string[], prose: boolean[], heading: string): { start: number; end: number } | null {
   const at = lines.findIndex((l, i) => prose[i] && l.trim() === heading);
   if (at === -1) return null;
   const level = heading.match(/^#+/)?.[0].length ?? 2;
-  const out: string[] = [];
   for (let i = at + 1; i < lines.length; i++) {
-    const l = lines[i];
-    const m = prose[i] ? l.match(/^(#+) /) : null;
-    if ((m && m[1].length <= level) || (prose[i] && l.trim() === "---")) break;
-    out.push(l);
+    if (!prose[i]) continue;
+    const m = lines[i].match(/^(#+) /);
+    if ((m && m[1].length <= level) || lines[i].trim() === "---") return { start: at + 1, end: i };
+  }
+  return { start: at + 1, end: lines.length };
+}
+
+/** The lines of the section under `heading` (`## X` or `### X`), up to the next of its level or higher. */
+export function sectionLines(body: string, heading: string): string[] | null {
+  const lines = String(body ?? "").replace(/\r\n?/g, "\n").split("\n");
+  const bounds = sectionBounds(lines, fences(lines).fenced.map((f) => !f), heading);
+  return bounds ? lines.slice(bounds.start, bounds.end) : null;
+}
+
+/** A closing keyword before an issue reference is a tracker action, not prose. The Issue section
+ * declares the issues the change closes; the author must reverse incidental prose references. */
+function closingKeywordProblems(body: string): string[] {
+  const lines = body.replace(/\r\n?/g, "\n").split("\n");
+  const { fenced } = fences(lines);
+  const issue = sectionBounds(lines, fenced.map((f) => !f), "## Issue");
+  const out: string[] = [];
+  for (const [i, line] of lines.entries()) {
+    if (fenced[i] || (issue && i >= issue.start && i < issue.end)) continue;
+    // A code span is quoted text, not an issue-closing directive.
+    const prose = line.replace(/(`+)(?!`)[^\n]*?(?<!`)\1(?!`)/g, "\uFFFC");
+    const directive = /\b(?:close[sd]?|fix(?:es|ed)?|resolve[sd]?):?\s+(?:[\w.-]+\/[\w.-]+)?#\d+/gi;
+    for (const m of prose.matchAll(directive)) out.push(`L1: closing keyword outside ## Issue at line ${i+1}: ${m[0]}`);
   }
   return out;
 }
@@ -589,6 +607,7 @@ export function filedKeys(body: string): string[] {
 /** Every decidable problem of one pull request. */
 export function prProblems(f: PrFacts, vet: Vet): string[] {
   const out: string[] = mixedDesignProblems(f.files);
+  out.push(...closingKeywordProblems(f.body));
   for (const h of f.sections) if (!hasSection(f.body, h)) out.push(`L1: no ${h} section`);
   for (const [h, prefixes] of Object.entries(f.lines)) {
     const lines = sectionLines(f.body, h);

@@ -784,3 +784,35 @@ test("the approved head itself is no push that voids its approval", () => {
   const head = "b".repeat(40);
   assert.equal(voidedApproval({ ...guardedFacts({ prPosts: [signed("k1", head)] }), pushed: head }), null);
 });
+
+test("a closing keyword outside Issue is a finding, not a second closure", () => {
+  for (const [changes, references] of [
+    ["I closed acme/widget#2570.", ["closed acme/widget#2570"]],
+    ["This closes #2570.", ["closes #2570"]],
+    ["Fixes acme/widget#2, resolves acme/widget#3.", ["Fixes acme/widget#2", "resolves acme/widget#3"]],
+    ["CLOSES: #2570", ["CLOSES: #2570"]],
+    ["Fixes: acme/widget#2570", ["Fixes: acme/widget#2570"]],
+  ] as const) {
+    const findings = only(facts({ body: body({ changes }) }));
+    assert.equal(findings.length, references.length, JSON.stringify(findings));
+    for (const reference of references) {
+      assert.ok(findings.some((f) => f.endsWith(reference)), JSON.stringify(findings));
+    }
+  }
+});
+
+test("a closing keyword in a literal example or after its issue reference is not a closure", () => {
+  for (const changes of [
+    "acme/widget#2570 was filed for it and is closed as not planned.",
+    "Example: `closed acme/widget#2570`.",
+    "Example: ``closed acme/widget#2570``.",
+    "The word `close` #2570.",
+    "Fixed `schema` acme/widget#2570.",
+    "Example:\n\n```text\nCloses acme/widget#2570\n```",
+  ]) assert.deepEqual(only(facts({ body: body({ changes }) })), []);
+});
+
+test("two explicit issue closures under Issue stay permitted", () => {
+  const b = body().replace("Closes acme/widget#1.", "Closes acme/widget#1.\nCloses acme/widget#2.");
+  assert.deepEqual(only(facts({ body: b })), []);
+});
