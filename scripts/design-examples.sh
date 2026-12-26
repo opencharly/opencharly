@@ -58,14 +58,16 @@ shape() {
 	return "$rc"
 }
 
-# plain <doc> <out>: the document as the schema sees it (D-DEF-5). Each `null` is taken out, after "any
-# value" in its place has shown that its key is a field or an entry of a map. A `null` where a node
-# stands stays, so the schema refuses it. Prints the diagnostics; fails on any.
-fields="$("$cue" export "$schema" "$load" "$rules" -e '{node: _candyFieldSet, body: _deployFieldSet, kind: {for k, _ in _innerTable {(k): true}}}')"
+# plain <doc> <out>: the document without its `null`s, because each clears a value and is none itself
+# (D-DEF-5). "Any value" in the place of each `null` first shows that its key is a field or an entry of
+# a map. A `null` where a node stands, or in a list, stays, so the schema refuses it. One inside an
+# `#Opaque` value goes too, which changes no verdict: such a value admits anything. A document without a
+# `null`, or one CUE cannot read, stays as it is. Prints the diagnostics; fails on any.
+fields="$("$cue" export "$schema" "$load" "$rules" -e '{document: _directiveSet, node: _candyFieldSet, body: _deployFieldSet, kind: {for k, _ in #KindAlt {(k): _innerTable[k] != _|_}}}')"
 plain() {
 	cp "$1" "$2"
-	grep -qE '(:|-|\[|,)[ \t]*(null|~)([ \t,}#]|\]|$)' "$1" || return 0
-	"$cue" export "$1" --out json > "$work/written.json" || return 1
+	rm -f "$work/key.cue"
+	"$cue" export "$1" --out json > "$work/written.json" 2>/dev/null || return 0
 	python3 - "$fields" "$work" "$2" <<'PY' || return 1
 import json, sys
 field, work, out = json.loads(sys.argv[1]), sys.argv[2], sys.argv[3]
@@ -77,14 +79,17 @@ def read(v, at, drop):
         return [read(x, None, drop) for x in v]
     if not isinstance(v, dict):
         return v
+    known = field.get(at, {})
+    if at == "node":  # beside its kind key a node has no other field; without one it is a candy
+        known = [k for k in field["kind"] if v.get(k) is not None] or known
     got = {}
     for k, x in v.items():
-        inner = at == "document" or at in ("node", "body") and k not in field[at] and k not in field["kind"]
+        inner = at is not None and k not in known
         if x is None and not inner:
             if not drop:
                 got[k] = ANY
             continue
-        below = "node" if inner else "body" if at == "node" and k in field["kind"] else None
+        below = "node" if inner else "body" if at == "node" and field["kind"].get(k) else None
         got[k] = read(x, below, drop)
     return got
 
@@ -92,16 +97,21 @@ def cue(v):
     if v is ANY:
         return "_"
     if isinstance(v, dict):
-        return "{" + ", ".join(json.dumps(k) + ": " + cue(x) for k, x in v.items()) + "}"
+        return "{" + ", ".join(text(k) + ": " + cue(x) for k, x in v.items()) + "}"
     if isinstance(v, list):
         return "[" + ", ".join(map(cue, v)) + "]"
-    return json.dumps(v)
+    return text(v)
+
+def text(v):
+    return json.dumps(v, ensure_ascii=False)
 
 doc = json.load(open(work + "/written.json"))
-open(work + "/key.cue", "w").write("package design\ndoc: " + cue(read(doc, "document", False)) + "\n")
-json.dump(read(doc, "document", True), open(out, "w"), indent=1)
+rest = read(doc, "document", True)
+if rest != doc:
+    open(work + "/key.cue", "w").write("package design\ndoc: " + cue(read(doc, "document", False)) + "\n")
+    open(out, "w").write(text(rest))
 PY
-	"$cue" vet -c=false "$schema" "$load" "$work/key.cue" 2>&1
+	[[ ! -f "$work/key.cue" ]] || "$cue" vet -c=false "$schema" "$load" "$work/key.cue" 2>&1
 }
 
 # ── extract ──────────────────────────────────────────────────────────────────
@@ -244,7 +254,10 @@ for n in "$root"/design/negative/*.yaml; do
 		continue
 	fi
 	if [[ "$def" == "#Document" ]] && ! out="$(plain "$n" "$work/plain.yaml")"; then
-		grep -qF -- "$expect" <<<"$out" || bad "design/negative/$name ($rule): rejected, but not with '$expect': $out"
+		if [[ "$rule" == D-VAL-* ]] || ! grep -qF -- "$expect" <<<"$out"; then
+			bad "design/negative/$name ($rule): a null stands where none may, and the case expects '$expect':"
+			echo "$out" | sed -n '1,12s/^/    /p'
+		fi
 		continue
 	fi
 	[[ "$def" != "#Document" ]] || n="$work/plain.yaml"
