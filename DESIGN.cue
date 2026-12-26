@@ -1359,9 +1359,10 @@ _role: [#Word]: #RoleRow
 _role: {kind: {}, driver: {}, verb: {}, subcommand: {}, type: {}, api: {}, host: {core: true}} @vocab(core)
 _roleWord: [for w, _ in _role {w}]
 _pluginRoleWord: [for w, r in _role if !r.core {w}]
-// D-ROLE-6: a registry key is `<role>:<word>`; a key word is its part after the role.
+// D-ROLE-6: a registry key is `<role>:<word>`, the word with the namespace of its plugin where it has one (D-PLUG-7).
+// A key word is the word without it, because a plugin does not know the namespace it is bound under.
 #KeyWord: =~"^[a-z][a-z0-9_]*$" @owner(core)
-#Key:     =~"^(\(strings.Join(_roleWord, "|"))):[a-z][a-z0-9_]*$" @owner(core)
+#Key:     =~"^((\(strings.Join(_pluginRoleWord, "|"))):([a-z][a-z0-9-]*[.])?|host:)[a-z][a-z0-9_]*$" @owner(core)
 #CallId: =~"^[0-9a-f]{32}$" @owner(core)
 
 // ── the audit record (§20.1): one append-only record per mutation and per authority decision ──
@@ -1541,7 +1542,7 @@ _method: {
 	enumerate:  {role: "driver", input: #EnumerateInput, output: #NameList} // D-PROTO-20: the names of the secrets it keeps for charly
 	erase:      {role: "driver", input: #SecretKey, output: #Done}
 	check:      {role: "verb", input: #CheckInput, output: #CheckOutput}
-	run:        {role: "subcommand", input: #RunInput, output: #Done, stream: true}
+	run:        {role: "subcommand", input: #RunInput, output: #Done, stream: true, permit: ["served_command"]} // D-PROTO-25
 	bind:       {role: "type", input: #BindInput, output: #BindOutput}
 	unbind:     {role: "type", input: #UnbindInput, output: #Done}
 	call:       {role: "api", input: #CallInput, output: #CallOutput}
@@ -1633,9 +1634,10 @@ _streamMethodWord: [for w, r in _method if r.stream {w}] // D-PROTO-10
 	endpoint?:    {[#Name]: #ResolvedEndpoint}
 } @owner(core)
 #RunInput: {
-	config!:    #Opaque    // S10: the subcommand's arguments
+	config!:    #Opaque    // S10: the arguments, in the form D-CLI-8 gives them
 	directory!: #Directory // the working directory, or the one `-C` names
 	repo_root?: #Directory // the root of the call's project; absent when the command runs outside one
+	format: *"text" | "json" // D-CLI-4: the form of what the command prints
 } @owner(core) // D-PROTO-16
 #BindInput:     {need!: #BindNeed, provide?: #BindProvide, deployment!: #Ref} @owner(core) // D-CAP-4: no `provide` where no node provides it
 #BindNeed:      {type!: #Word, name!: #Text, config!: #Opaque} @owner(core) // S10
@@ -1680,8 +1682,35 @@ _pluginMethodWord: [for w, _ in _pluginMethod {w}]
 	method!: {for _, w in _pluginRoleWord {(w)?: {[#KeyWord]: [...or(_roleMethod[w])] & list.UniqueItems()}}}
 } @owner(core)
 
-// D-PROTO-8: the deadline of a command, in its argument definition; never an argument of the call.
+// D-PROTO-8: the deadline of a command, in its definition (#CommandRow); never an argument of the call.
 #CommandDeadline: {deadline!: #Duration & !~"^0+(ms|s|m|h)$"} @owner(spec)
+
+// D-CLI-8: what a command plugin defines for its word: the one command it is, or its subcommands.
+#CommandAlt:   {row: #CommandRow, table: #CommandTable} @owner(spec)
+#Command:      or([for _, a in #CommandAlt {a}])
+#CommandTable: {[#CommandPath]: #CommandRow} @owner(spec)
+#CommandPath:  =~"^[a-z][a-z0-9-]*( [a-z][a-z0-9-]*)*$" @owner(spec) // the words typed after the command word
+#CommandRow: {
+	#CommandDeadline...
+	mutates:   *false | bool
+	argument!: #Opaque // S10: a closed definition of the plugin, with a field for each argument
+	place?:    [_, ...] & [...#ArgumentName] & list.UniqueItems() // the arguments typed by place, in this order
+	rest?:     #ArgumentName // the list that takes every word after those, as typed
+} @owner(spec)
+#ArgumentName: =~"^[a-z][a-z0-9]*(_[a-z0-9]+)*$" @owner(spec)
+// D-PROTO-25: one command of the call, as the store `command` reports it.
+#CommandReport: {
+	word!:        #KeyWord
+	namespace?:   #Name
+	path?:        #CommandPath
+	summary!:     #Text // of the word
+	description!: #Text // of this command
+	argument!:    #Opaque // S10: the JSON Schema core derives from the definition
+	place?:       [...#ArgumentName]
+	rest?:        #ArgumentName
+	deadline!:    #Duration
+	mutates!:     bool
+} @owner(core)
 
 // D-PROTO-8: every call carries its deadline, and the grace its cancellation allows.
 #CallHeader: {
@@ -1771,6 +1800,7 @@ _store: {
 	grant:   {key: #GrantKey, value: #GrantReport, put: false, permit: ["project_node"]} // D-HW-2, D-HW-3: what a node's driver grants and what it cannot
 	document: {key: {}, value: [...#DocumentReport], put: false, permit: ["always"]} // D-PROTO-17: the places of nodes and repository references
 	node:     {key: #NodeKey, value: #NodeSet, put: false, permit: ["served_command"]}   // D-PROTO-21: the nodes of the whole load, by kind, and their files
+	command:  {key: {}, value: [...#CommandReport], put: false, permit: ["served_command"]} // D-PROTO-25: every command of the call
 	release:  {key: #Repo, value: #Release, put: false, permit: ["always"]}          // D-PROTO-18: a repository's newest CalVer release
 	host_path: {key: #HostPath, value: #Directory, put: false, permit: ["always"]}   // D-PROTO-24: the directory a host path stands for
 	local_document: {key: {}, value: #LocalDocument, permit: ["served_command"]}             // D-PROTO-19: the machine's own document, whole

@@ -1,0 +1,4 @@
+# rule: D-CLI-4
+# def: #RunInput
+# expect: format
+{config: {}, directory: /srv/project, format: yaml}
