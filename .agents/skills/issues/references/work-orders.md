@@ -42,8 +42,8 @@ the tool says the result is incomplete, narrow it with `--repo` and work repo by
 Add `--capable` (the profile at `$XDG_CONFIG_HOME/charly/hive-capabilities.json`, or
 `$CHARLY_HIVE_PROFILE`) or `--profile <file>` to narrow the order to the issues whose `requires:`
 set the member's own profile satisfies; `--capability requires:<v>` adds one value ad hoc. The
-profile is produced once with `node scripts/gh/cli.ts profile --from-doctor --write`, from
-`charly doctor --json`. An issue with no `requires:` label always matches; a skipped one is named
+profile is written there once with `node scripts/gh/cli.ts profile --write`; without `--write` the
+command only prints it. An issue with no `requires:` label always matches; a skipped one is named
 on stderr with the values it lacks. An issue whose `requires:` your profile does not satisfy is
 not yours to claim, whatever its class.
 

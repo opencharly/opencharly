@@ -17,7 +17,7 @@ issue someone filed, or the work order the keeper named — and each session tak
   `#TerminalProfile` (JSON or `@file`) whose runtime is one `charly agent runtime list` reports. Each starts with its own slug, model, worktrees and
   watcher, and a discovery brief: the work order and the commands that print it, never an item
   chosen for it, and how its capability profile is produced
-  (`node scripts/gh/cli.ts profile --from-doctor`), so the order it lists is the one its host can
+  (`node scripts/gh/cli.ts profile --write`), so the order it lists is the one its host can
   prove. A worker delegated inside a session is different: its brief names its one task and the
   issue it belongs to (`brief.md`).
 - **Grow while the measurements hold**: two sessions, then four, then more only while the wave

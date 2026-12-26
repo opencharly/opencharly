@@ -47,7 +47,7 @@ or picking the work back up after an interruption.
    settings file — that slug applies to every session rooted in the checkout, and two sessions
    then answer for each other. Commands run from the root of an umbrella checkout: the clone
    itself before your worktree exists and after you removed it. Declare the host's capability
-   profile once — `node scripts/gh/cli.ts profile --from-doctor --write` — so `worklist --capable`
+   profile once — `node scripts/gh/cli.ts profile --write` — so `worklist --capable`
    lists only the work this host can prove (`/charly-internals:issues`, work orders).
 2. **Read what you own and what is due** — on a fresh start and after every interruption:
 
@@ -87,9 +87,6 @@ or picking the work back up after an interruption.
 
 ### Command hygiene
 
-- **A coordination command runs the checkout's own binary.** `scripts/gh/cli.ts` resolves `charly`
-  as `CHARLY_BIN`, then this checkout's `charly/bin/charly`, then PATH (`lib/charlybin.ts`), so a
-  session's profile and probes read the build its source produced (C10).
 - **Bound every output.** `grep -m N`, never `grep | head`: broken pipes flood the output.
   Redirect a large output to a file and read it in bounded pieces.
 - **Small scratch lives in the session's scratch directory; anything large lives on disk under
