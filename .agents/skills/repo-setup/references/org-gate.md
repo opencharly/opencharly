@@ -91,8 +91,8 @@ re-runs the whole run. A rule that blocks too much is taken back by a pull reque
 
 - **What the model is given:** `scripts/gh/validator/context.tsv` names each file, the headings taken
   from it and what is left out.
-- **How it judges:** `scripts/gh/validator/prompt.md`, its system prompt, which also states S1–S4.
-- **See it:** `node scripts/gh/cli.ts rules <pr> --out <dir>` writes both, as the gate does.
+- **How it judges:** `scripts/gh/validator/prompt.md`, its system prompt, which also defines S1–S4 and L1–L3.
+- **See it:** the command in `.agents/agents/pr-validator.md` writes both, as the gate does.
 
 A heading the table names is part of the gate: a rule set that cannot be read stops every review of
 the org, the repair's own included. So `pr-check` refuses a change that renames or empties one, or
@@ -129,8 +129,8 @@ The required check is never repaired by weakening it. Three invariants decide th
    as the repair merges. Never move the org pin, never add a human bypass, never patch the
    fleet's on-PATH charly, and never merge past a red required check with `--admin`.
 
-   When the step `Give the engine the rules` is what fails, the rules on the umbrella's `main` are the
-   broken input, and another engine does not help. The same commands then set and delete `RULES_COMMIT`
+   When the step `Give the engine the rules` names a file or heading, the rules on the umbrella's `main`
+   are the broken input, and another engine does not help. The same commands then set and delete `RULES_COMMIT`
    on `opencharly/opencharly`, where that repair lands. Its value is the full id of the last commit of
    `main` that gave a verdict, from the line `Rules:` of one; the gate refuses a commit not on `main`.
 

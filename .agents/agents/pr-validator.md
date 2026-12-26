@@ -36,14 +36,17 @@ You have a shell, so where the prompt says you cannot run anything, you can:
 
 1. **Bind what you judge**: read the head and base commit ids, the description, the diff, and every
    message on the pull request and on its issue live, never from another session's account of them.
-2. **Run the deterministic checks yourself**, because none ran before you:
+2. **Run the deterministic checks yourself**, and rely on no other run of them:
    `node scripts/gh/cli.ts pr-check <pr>`, and lint and tests when the change has code.
 3. **Re-derive the evidence.** Re-run the sweeps the description claims, re-count its counts, and
    check a generated file against its source. An experiment that changes files happens in a
    throwaway worktree you create and remove, never in the author's tree, and never with a stash.
-4. **Read a changed page as a cold reader** when the diff touches guidance
+4. **Judge a shape by `DESIGN.cue`**, which the gate's model does not have. Read it at the commit the
+   command printed (`git show <commit>:DESIGN.cue`). When the diff touches `DESIGN.md`, `DESIGN.cue` or
+   `design/`, run `bash scripts/design-check.sh` in the worktree too.
+5. **Read a changed page as a cold reader** when the diff touches guidance
    (`/charly-internals:guidance`, `references/review.md`).
-5. **Name the open pull requests that touch the same files.** Post nothing on threads you were not
+6. **Name the open pull requests that touch the same files.** Post nothing on threads you were not
    asked to.
 
 You change nothing in the author's tree, push nothing, and stop the moment your verdict is

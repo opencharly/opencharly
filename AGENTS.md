@@ -324,7 +324,7 @@ and `/charly-internals:coordination` is how charly speaks it on GitHub). Charly'
   consumers your change reaches: the next layer of its chain and the umbrella. A repository no change
   edits keeps its pins (D-REF-10).
   **Done when:** `node scripts/gh/cli.ts due --check` lists no `DONE`, `CLOSE` or `BRANCH`.
-- **When the gate cannot judge its own repair** (its engine, runner config, workflow or
+- **When the gate cannot judge its own repair** (its engine, rules, workflow or
   release is what broke), follow `/charly-internals:repo-setup` (the org gate): never a bypass, an
   admin merge, an org-wide variable or a ruleset change.
 
@@ -342,13 +342,15 @@ pushed commit is the tier it earned. The five tiers and the proof each owes:
 A fresh `pr-validator` enforces this rulebook and never adds to it. It runs only after every
 deterministic check of the change has passed; `pr-check`, which the push hooks also run, is one of
 them. It judges by the texts you work by, read at one commit of `main` that its verdict names, never
-from the pull request. `node scripts/gh/cli.ts rules <pr> --out <dir>` writes out what it is given.
-A finding opens with one of these ids, and its full wording stands where the last column says.
+from the pull request. The local validator's page, `.agents/agents/pr-validator.md`, has the command
+that writes them out. A finding opens with one of these ids. The validator's instructions,
+`scripts/gh/validator/prompt.md`, define S1–S4 and L1–L3. C0 is no finding of its own, because nobody
+can see which skills an author loaded.
 
-| Id | What it holds | Where it is stated |
+| Id | What it holds | Where the detail is |
 |---|---|---|
-| S1–S4 | the security screen | `scripts/gh/validator/prompt.md`, the validator's instructions |
-| C0–C12 | the ground-truth rules, each mandate under the ids it names | this file, DESIGN, and the rules of the skill each names |
+| S1–S4 | the security screen | the validator's instructions; C12 lists the guarded surfaces |
+| C1–C12 | the ground-truth rules, each mandate under the ids it names | this file, DESIGN, and the rules of the skill each names |
 | L1 | the pull request's description | `/charly-internals:git-workflow`, `references/pr-body.md` |
 | L2 | the gate for the change class | `/charly-internals:git-workflow`, `references/gate-matrix.md` |
 | L3 | the `Confidence:` tier, and HOP | `references/pr-body.md` there; [`HOP.md`](HOP.md) |

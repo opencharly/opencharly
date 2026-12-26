@@ -21,7 +21,7 @@ answered. Three to eight jobs cover what people do with the thing, the most comm
   command, a decision, a yes or a no.
 
 Each skill and agent definition keeps its jobs in `cold-read.md` beside its entry file, and
-`AGENTS.md` and the validator rulebook keep their own. They are used again for every change that
+`AGENTS.md` keeps its own. They are used again for every change that
 touches what they are about. A job is rewritten only when what people need has changed.
 
 ## Running it
