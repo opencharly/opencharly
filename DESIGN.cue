@@ -1128,7 +1128,7 @@ _permissionWord: [for w, _ in _permission {w}]
 // inner node, which `type` and `host` configure.
 #Mount: {
 	path?:     #GuestPath
-	name?:     (#Ref | null) @ref(volume) // D-VOL-2: a short one may name no node yet; null clears an inherited name (§14.5)
+	name?:     (#Ref | null) @ref(volume) // D-VOL-2: one without a dot may name no node yet; null clears an inherited name (D-DEF-5)
 	writable?: bool
 	type?:     or(_volumeBackingWord)
 	host?:     #HostPath

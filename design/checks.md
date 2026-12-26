@@ -371,7 +371,7 @@ section records those too:
 | copying a machine's deployments to another machine | keeper decision 2026-12-26; no replacement | there is no `deploy export` and no `deploy import`; `deploy add` on the other machine writes the deployment there |
 | taking over a deployment with a command of its own | keeper decision 2026-12-26; no replacement | there is no `deploy adopt`; the author writes the deployment, and `deploy add` realizes it |
 | a second form of a marketplace family's MCP server | D-LAW-1 — one concept, one name, one form | `mcp_server` is the one field; a server that is started has `command` and `arg` in place of `argv` |
-| an outcome of a harness step that counts as a pass, and a step that repeats itself | D-FLOW-2 — a stage's `retry:` is the only repetition of a stage | a step that is not `passed` is failed, whatever the reason, and the stage repeats or ends |
+| an outcome of a harness step that counts as a pass, and a step that repeats itself | D-FLOW-2 — a stage's `retry:` is the only repetition of a stage | a step that is `failed` counts as failed, whatever the reason, and its stage repeats or ends |
 | the input and output files of a pipeline | D-LAW-1 — one concept, one name, one form | a step's command names the files it reads and writes; the pipeline has no second list of them |
 | each round's tree kept as a commit on a branch of its own | no requirement keeps it | a stage under `retry:` works on one tree; a pipeline that keeps each round commits it in a step |
 | a run's own secret value in a check's text | no field, because a check's `command` can do it | the check's command makes a random value, stores it and reads it back, so no agent can know it beforehand |
