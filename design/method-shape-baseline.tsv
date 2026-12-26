@@ -6,11 +6,3 @@
 # an input or output shape the spec schema does not declare yet. Anything else that differs fails, and a
 # row whose entry the contract now matches fails (remove it). Rows leave as their tracker issues land; this
 # file only shrinks. One row: key<TAB>tracker.
-method:delete	spec#917
-method:enumerate	spec#917
-method:erase	spec#917
-method:list	spec#917
-#DeleteInput	spec#917
-#EnumerateInput	spec#917
-#ListInput	spec#917
-#NameList	spec#917

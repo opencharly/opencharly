@@ -53,6 +53,7 @@ import (
 #Label:       =~"^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$" @owner(spec) // an external system's DNS label
 #Text:        string & !="" @owner(spec)
 #Count:       int & >0 @owner(spec)
+#AccountNumber: int & >=0 @owner(spec) // D-VERB-11: the number of a user or a group in a check; `root` has 0
 #Line:        int & >=1 @owner(core)
 #Fraction:    number & >=0 & <=1 @owner(core)
 #Port:        int & >0 & <65536 @owner(spec)
@@ -88,7 +89,7 @@ _hostPattern: "[a-z0-9]([a-z0-9.-]*[a-z0-9])?" @owner(spec)
 #GuestPath:   =~"^(/|~/)[^$]*$" @owner(spec)
 // D-STORE-13: a host path is a literal absolute path, or relative to a root token or to `~/`.
 #HostPath:    =~"^(/|~/|\\$(CHARLY_(CONFIG|DATA|STATE|CACHE)_HOME|CHARLY_RUNTIME_DIR|XDG_(CONFIG|DATA|STATE|CACHE)_HOME|XDG_RUNTIME_DIR)(/|$))[^$]*$" @owner(core)
-#Directory:   =~"^/" @owner(core) // a directory of the host as core found it: a literal absolute path, any `$` in it a character of its name
+#Directory:   =~"^/" @owner(core) // a directory of the host, or of the venue a volume is realized in (D-VOL-8): a literal absolute path, any `$` in it a character of its name
 #RelPath:     =~"^[^/$~][^$]*$" & !~"(^|/)\\.\\.(/|$)" @owner(spec) // D-SCH-7: below the root of a repository; in a node, a file of it
 #VolumePath:  =~"^[^/$~][^$]*$" & !~"(^|/)\\.\\.(/|$)" @owner(spec) // D-SCH-7: below the root of the volume a pull fills
 #ScalarAlt: {text: string, num: number, flag: bool} @owner(spec)
@@ -815,13 +816,13 @@ _imageTypeWord: [for w, _ in _imageType {w}]
 // matcher per attribute it observes (D-ROLE-5).
 #PresenceFields: {present: *true | bool} @owner(spec)
 #CommandCheck:     #Text @owner(command)
-#FileCheck:        {path!: #AbsPath, #PresenceFields..., content?: #Matcher, mode?: #FileMode, owner?: #Name, group_of?: #Name, sha256?: #Matcher, size?: #Matcher, link_target?: #Matcher, filetype?: or(_fileTypeWord)} @owner(file)
+#FileCheck:        {path!: #AbsPath, #PresenceFields..., content?: #Matcher, mode?: #FileMode, owner?: #Text, group_of?: #Text, sha256?: #Matcher, size?: #Matcher, link_target?: #Matcher, filetype?: or(_fileTypeWord)} @owner(file)
 #PackageCheck: {name!: #Package, #PresenceFields..., version?: #Matcher, package_map?: {[#Name]: #Package}, revision?: #Matcher, hash?: #Matcher} @owner(package) // an OS or a manager package
 // `revision` and `hash` are a MANAGER package's own identity: a helm release's revision and the digest of
 // the values it was rendered from. An OS package names neither.
 // `package_map` is the per-OS name override the check resolves BEFORE reading the package, so one
 // authored check spans operating systems whose package names differ (`openssh` here, `openssh-server` there).
-#ServiceCheck:     {name!: #Name, #PresenceFields..., enabled?: bool, scope?: *"system" | #ScopeWord, none_failed?: bool, ignore?: #NameSet} @owner(service)
+#ServiceCheck:     {name!: #Text, #PresenceFields..., enabled?: bool, scope?: *"system" | #ScopeWord, none_failed?: bool, ignore?: #TextSet} @owner(service)
 #ProcessCheck:     {name!: #Text, #PresenceFields...} @owner(process)
 // D-VERB-10: a port that a program listens on where the check runs, or an endpoint the stack provides.
 #PortCheckAlt: {
@@ -829,12 +830,12 @@ _imageTypeWord: [for w, _ in _imageType {w}]
 	endpoint: {endpoint!: #Name, #PresenceFields...}
 } @owner(port)
 #PortCheck: or([for _, a in #PortCheckAlt {a}])
-#UserCheck:        {name!: #Name, #PresenceFields..., uid?: #Count, gid?: #Count, group?: #NameSet, not_group?: #NameSet, home?: #AbsPath, shell?: #AbsPath, linger?: bool} @owner(user)
-#GroupCheck:       {name!: #Name, #PresenceFields..., gid?: #Count, user?: #NameSet} @owner(group)
+#UserCheck:        {name!: #Text, #PresenceFields..., uid?: #AccountNumber, gid?: #AccountNumber, group?: #TextSet, not_group?: #TextSet, home?: #AbsPath, shell?: #AbsPath, linger?: bool} @owner(user)
+#GroupCheck:       {name!: #Text, #PresenceFields..., gid?: #AccountNumber, user?: #TextSet} @owner(group)
 #MountCheck:       {path!: #AbsPath, #PresenceFields..., fstype?: #Matcher, writable?: bool, opt?: #TextSet, source?: #Text} @owner(mount)
 #KernelParamCheck: {name!: #Text, #PresenceFields..., value?: #Matcher} @owner(kernel-param)
 #DnsCheck:         {name!: #Hostname, #PresenceFields..., address?: #AddressChecks, server?: #Text} @owner(dns)
-#InterfaceCheck:   {name!: #Name, #PresenceFields..., address?: #AddressChecks, mtu?: #Matcher} @owner(interface)
+#InterfaceCheck:   {name!: #Text, #PresenceFields..., address?: #AddressChecks, mtu?: #Matcher} @owner(interface)
 // D-VERB-8: an http check reaches a URL, or a provided endpoint by its name: the endpoint form takes
 // its scheme, host, port and path from that endpoint where the check runs, never from the author.
 #HttpRequestFields: {
@@ -1276,6 +1277,7 @@ _pluginRunWord: [for w, _ in _pluginRun {w}]
 	top:      [...or(_placementWord)] & list.UniqueItems()
 	admit:    [...string]
 	beside:   [...string]
+	drive:    [...or(admit)] // D-DRV-1: those it admits whose inner nodes its own driver drives
 	content:  *false | bool
 	host?:    #Need // D-NEST-7: host capabilities only
 	// A connected deployment that ALSO carries the fields its kind defines for creating it: a local
@@ -1291,7 +1293,7 @@ _deploymentKind: [#Word]: #DeploymentKindRow
 _deploymentKind: {
 	pod:        {create: #MachineFields, top: ["create"], admit: ["pod", "vm", "local", "kubernetes", "agent", "volume"], beside: ["pod", "vm", "local"], host: #EngineHost}
 	vm:         {create: #MachineFields, top: ["create"], admit: ["pod", "vm", "local", "kubernetes", "agent", "volume"], beside: ["pod", "vm", "local"], host: _#HypervisorHost}
-	kubernetes: {create: #KubernetesFields, connect: ["kube"], top: ["create", "connect"], admit: ["pod", "vm", "agent"], host: #EngineHost}
+	kubernetes: {create: #KubernetesFields, connect: ["kube"], top: ["create", "connect"], admit: ["pod", "vm", "agent"], drive: ["pod", "vm"], host: #EngineHost}
 	local:      {create: #LocalFields, connect: ["shell", "ssh", "kvm"], top: ["connect"], admit: ["candy", "kubernetes"], content: true, connect_create: true}
 	agent:      {create: #AgentFields, top: []}
 	volume:     {create: #VolumeFields, top: ["create"]} // §17.8
@@ -1367,9 +1369,10 @@ _role: [#Word]: #RoleRow
 _role: {kind: {}, driver: {}, verb: {}, subcommand: {}, type: {}, api: {}, host: {core: true}} @vocab(core)
 _roleWord: [for w, _ in _role {w}]
 _pluginRoleWord: [for w, r in _role if !r.core {w}]
-// D-ROLE-6: a registry key is `<role>:<word>`; a key word is its part after the role.
+// D-ROLE-6: a registry key is `<role>:<word>`, the word with the namespace of its plugin where it has one (D-PLUG-7).
+// A key word is the word without it, because a plugin does not know the namespace it is bound under.
 #KeyWord: =~"^[a-z][a-z0-9_]*$" @owner(core)
-#Key:     =~"^(\(strings.Join(_roleWord, "|"))):[a-z][a-z0-9_]*$" @owner(core)
+#Key:     =~"^((\(strings.Join(_pluginRoleWord, "|"))):([a-z][a-z0-9-]*[.])?|host:)[a-z][a-z0-9_]*$" @owner(core)
 #CallId: =~"^[0-9a-f]{32}$" @owner(core)
 
 // ── the audit record (§20.1): one append-only record per mutation and per authority decision ──
@@ -1549,7 +1552,7 @@ _method: {
 	enumerate:  {role: "driver", input: #EnumerateInput, output: #NameList} // D-PROTO-20: the names of the secrets it keeps for charly
 	erase:      {role: "driver", input: #SecretKey, output: #Done}
 	check:      {role: "verb", input: #CheckInput, output: #CheckOutput}
-	run:        {role: "subcommand", input: #RunInput, output: #Done, stream: true}
+	run:        {role: "subcommand", input: #RunInput, output: #Done, stream: true, permit: ["served_command"]} // D-PROTO-25
 	bind:       {role: "type", input: #BindInput, output: #BindOutput}
 	unbind:     {role: "type", input: #UnbindInput, output: #Done}
 	call:       {role: "api", input: #CallInput, output: #CallOutput}
@@ -1600,9 +1603,19 @@ _streamMethodWord: [for w, r in _method if r.stream {w}] // D-PROTO-10
 } @owner(core)
 #SelectedDriver: or([for _, a in #SelectedDriverAlt {a}])
 // §14.3: what a realization runs, the same input for `admit` and `realize` (S6); its digest is the revision.
-#RealizationFields: {#NodeInput..., artifact?: #ArtifactRef, ir?: [...#Action], parent?: #VenueOutput, driver?: #SelectedDriver, binding!: [...#Binding]} @owner(core) // D-CAP-9: the bindings core derived, in the one input admit and realize receive
+#RealizationFields: {#NodeInput..., artifact?: #ArtifactRef, ir?: [...#Action], parent?: #VenueOutput, driver?: #SelectedDriver, binding!: [...#Binding], volume?: {[#Name]: #VolumePlace}} @owner(core) // D-CAP-9: the bindings core derived, in the one input admit and realize receive; D-VOL-8: the place of each volume it mounts, by the name of the mount
 #RealizeInput:   {#RealizationFields...} @owner(core)
-#RealizeOutput:  {venue!: #VenueOutput} @owner(core)
+// D-VOL-8: a deployment is entered through its venue; a volume has a place instead.
+#RealizeOutputAlt: {
+	venue:  {venue!: #VenueOutput}
+	volume: {volume!: #VolumePlace}
+} @owner(core)
+#RealizeOutput: or([for _, a in #RealizeOutputAlt {a}])
+#VolumePlaceAlt: {
+	directory:     {directory!: #Directory}
+	engine_volume: {engine_volume!: #Text}
+} @owner(core)
+#VolumePlace: or([for _, a in #VolumePlaceAlt {a}])
 // M5: one method moves a deployment to a target state — running, stopped, or absent (destroyed).
 #TransitionInput: {#NodeInput..., to!: or(_targetStateWord)} @owner(core)
 // §14.3: a realization is admitted (validated without effect; its revision is returned), then realized, then its
@@ -1631,9 +1644,10 @@ _streamMethodWord: [for w, r in _method if r.stream {w}] // D-PROTO-10
 	endpoint?:    {[#Name]: #ResolvedEndpoint}
 } @owner(core)
 #RunInput: {
-	config!:    #Opaque    // S10: the subcommand's arguments
+	config!:    #Opaque    // S10: the arguments, in the form D-CLI-8 gives them
 	directory!: #Directory // the working directory, or the one `-C` names
 	repo_root?: #Directory // the root of the call's project; absent when the command runs outside one
+	format: *"text" | "json" // D-CLI-4: the form of what the command prints
 } @owner(core) // D-PROTO-16
 #BindInput:     {need!: #BindNeed, provide?: #BindProvide, deployment!: #Ref} @owner(core) // D-CAP-4: no `provide` where no node provides it
 #BindNeed:      {type!: #Word, name!: #Text, config!: #Opaque} @owner(core) // S10
@@ -1678,8 +1692,35 @@ _pluginMethodWord: [for w, _ in _pluginMethod {w}]
 	method!: {for _, w in _pluginRoleWord {(w)?: {[#KeyWord]: [...or(_roleMethod[w])] & list.UniqueItems()}}}
 } @owner(core)
 
-// D-PROTO-8: the deadline of a command, in its argument definition; never an argument of the call.
+// D-PROTO-8: the deadline of a command, in its definition (#CommandRow); never an argument of the call.
 #CommandDeadline: {deadline!: #Duration & !~"^0+(ms|s|m|h)$"} @owner(spec)
+
+// D-CLI-8: what a command plugin defines for its word: the one command it is, or its subcommands.
+#CommandAlt:   {row: #CommandRow, table: #CommandTable} @owner(spec)
+#Command:      or([for _, a in #CommandAlt {a}])
+#CommandTable: {[#CommandPath]: #CommandRow} @owner(spec)
+#CommandPath:  =~"^[a-z][a-z0-9-]*( [a-z][a-z0-9-]*)*$" @owner(spec) // the words typed after the command word
+#CommandRow: {
+	#CommandDeadline...
+	mutates:   *false | bool
+	argument!: #Opaque // S10: a closed definition of the plugin, with a field for each argument
+	place?:    [_, ...] & [...#ArgumentName] & list.UniqueItems() // the arguments typed by place, in this order
+	rest?:     #ArgumentName // the list that takes every word after those, as typed
+} @owner(spec)
+#ArgumentName: =~"^[a-z][a-z0-9]*(_[a-z0-9]+)*$" @owner(spec)
+// D-PROTO-25: one command of the call, as the store `command` reports it.
+#CommandReport: {
+	word!:        #KeyWord
+	namespace?:   #Name
+	path?:        #CommandPath
+	summary!:     #Text // of the word
+	description!: #Text // of this command
+	argument!:    #Opaque // S10: the JSON Schema core derives from the definition
+	place?:       [...#ArgumentName]
+	rest?:        #ArgumentName
+	deadline!:    #Duration
+	mutates!:     bool
+} @owner(core)
 
 // D-PROTO-8: every call carries its deadline, and the grace its cancellation allows.
 #CallHeader: {
@@ -1690,7 +1731,6 @@ _pluginMethodWord: [for w, _ in _pluginMethod {w}]
 	grace:     #Duration | *"10s"
 } @owner(core)
 #RequestFields: {header!: #CallHeader} @owner(core) // D-PROTO-12
-#CallFields: {call_id!: #CallId} @owner(core)
 // A request: the call header plus one key — the method — holding that method's input (S4).
 #RequestAlt: {for m, r in _method {(m): {(m)!: r.input, #RequestFields...}}} @owner(core)
 #Request: or([for _, a in #RequestAlt {a}])
@@ -1713,8 +1753,8 @@ _callerRequest: {
 
 // D-PROTO-7: a reply holds exactly one of the method's output or an error.
 #ReplyAlt: {
-	for m, r in _method {(m): {(m)!: r.output, #CallFields...}}
-	error: {error!: #Error, #CallFields...}
+	for m, r in _method {(m): {(m)!: r.output}}
+	error: {error!: #Error}
 } @owner(core)
 #Reply: or([for _, a in #ReplyAlt {a}])
 
@@ -1743,9 +1783,9 @@ _errorCodeWord: [for w, _ in _errorCode {w}]
 _stream: {stdin: {}, stdout: {}, stderr: {}} @vocab(core)
 _streamWord: [for w, _ in _stream {w}]
 #StreamAlt: {
-	chunk:  {chunk!: #StreamChunk, #CallFields...}
-	resize: {resize!: #StreamResize, #CallFields...}
-	exit:   {exit!: #StreamExit, #CallFields...}
+	chunk:  {chunk!: #StreamChunk}
+	resize: {resize!: #StreamResize}
+	exit:   {exit!: #StreamExit}
 } @owner(core)
 #Stream: or([for _, a in #StreamAlt {a}])
 #StreamChunk:  {stream!: or(_streamWord), data!: #Base64} @owner(core)
@@ -1770,8 +1810,11 @@ _store: {
 	grant:   {key: #GrantKey, value: #GrantReport, put: false, permit: ["project_node"]} // D-HW-2, D-HW-3: what a node's driver grants and what it cannot
 	document: {key: {}, value: [...#DocumentReport], put: false, permit: ["always"]} // D-PROTO-17: the places of nodes and repository references
 	node:     {key: #NodeKey, value: #NodeSet, put: false, permit: ["served_command"]}   // D-PROTO-21: the nodes of the whole load, by kind, and their files
+	command:  {key: {}, value: [...#CommandReport], put: false, permit: ["served_command"]} // D-PROTO-25: every command of the call
 	release:  {key: #Repo, value: #Release, put: false, permit: ["always"]}          // D-PROTO-18: a repository's newest CalVer release
+	host_path: {key: #HostPath, value: #Directory, put: false, permit: ["always"]}   // D-PROTO-24: the directory a host path stands for
 	local_document: {key: {}, value: #LocalDocument, permit: ["served_command"]}             // D-PROTO-19: the machine's own document, whole
+	plugin_package: {key: {}, value: #PluginPackageSet, put: false, permit: ["served_command"]} // D-PROTO-23: the OS packages the plugins need on this host
 } @vocab(core)
 _storeWord: [for w, _ in _store {w}]
 #StoreKeyAlt: {for s, r in _store {(s): {(s)!: r.key}}} @owner(core)
@@ -1804,6 +1847,9 @@ _listStoreWord: [for w, r in _store if r.list {w}]
 #NodeKey:  {kind!: [#Word, ...#Word] & list.UniqueItems()} @owner(core)
 #NodeSet:  {[#Ref]: #LoadNode} @owner(core)
 #LoadNode: {#KindNodeFields..., file!: {[#RelPath]: #Digest}} @owner(core)
+// D-PROTO-23: what each plugin needs of the host, by the plugin's repository.
+#PluginPackageSet: {[#Repo]: #PluginPackage} @owner(core)
+#PluginPackage: {package!: [...#OsPackage] & list.UniqueItems()} @owner(core)
 #PlaceFields: {line!: #Line, column!: #Line} @owner(core) // both count from 1
 #NodePlace:   {name!: #Ref, kind?: #Word, #PlaceFields...} @owner(core) // `name` is the node's identity and `kind` the kind word written; a candy has none (D-KIND-1)
 #ReferencePlaceFields: {repo!: #Repo, override?: #Directory, #PlaceFields...} @owner(core) // `override` stands beside the tag or rev as written (D-REF-9)

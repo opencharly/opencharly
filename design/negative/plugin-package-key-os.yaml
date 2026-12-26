@@ -1,0 +1,4 @@
+# rule: D-PROTO-23
+# expect: plugin_package.os: field not allowed
+# def: #StoreKey
+plugin_package: {os: debian}

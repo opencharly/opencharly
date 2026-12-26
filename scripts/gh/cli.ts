@@ -108,7 +108,7 @@
  * wake. Re-arm after acting on a wake; arming the same watch again takes over the old one.
  *
  * EXIT  0 event / success · 1 a finding (due --check) · 2 the stop control refuses · 3 the keeper's approval is awaited (pr-check) · 4 timeout · 5 usage or API error ·
- *       6 lock (a peer would not yield) · 7 rate limit with no reset named within the hour · 8 the initial poll failed · 143 terminated
+ *       6 lock (a peer would not yield) · 7 rate limit with no reset named within the hour · 8 the initial poll failed, or the owned set could not be read at two polls in a row · 143 terminated
  */
 import { guidanceProblems } from "./lib/guidance.ts";
 import { RULES_PROMPT, RULES_TABLE, contextRows, rulesProblems, signOffNote, takeRow } from "./lib/rules.ts";
