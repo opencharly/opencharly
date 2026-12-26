@@ -1,0 +1,6 @@
+# rule: D-DRV-1
+# def: #DeploymentKindRow
+# expect: drive.0: conflicting values
+create: {}
+admit: [pod]
+drive: [vm]
