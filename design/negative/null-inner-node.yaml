@@ -1,0 +1,15 @@
+# rule: D-DEF-5
+# expect: pubish
+debian:
+  source: {description: A source., oci: docker.io/library/debian:13, os: debian-13}
+debian-13:
+  os: {description: An os., family: debian, package_manager: apt, init: {container: supervisord, system: systemd}}
+supervisord:
+  init: {description: An init., format: supervisord}
+systemd:
+  init: {description: An init., format: systemd}
+web:
+  pod:
+    description: A pod.
+    from: debian
+    pubish: null

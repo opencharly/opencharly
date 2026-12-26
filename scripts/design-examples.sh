@@ -58,6 +58,52 @@ shape() {
 	return "$rc"
 }
 
+# plain <doc> <out>: the document as the schema sees it (D-DEF-5). Each `null` is taken out, after "any
+# value" in its place has shown that its key is a field or an entry of a map. A `null` where a node
+# stands stays, so the schema refuses it. Prints the diagnostics; fails on any.
+fields="$("$cue" export "$schema" "$load" "$rules" -e '{node: _candyFieldSet, body: _deployFieldSet, kind: {for k, _ in _innerTable {(k): true}}}')"
+plain() {
+	cp "$1" "$2"
+	grep -qE '(:|-|\[|,)[ \t]*(null|~)([ \t,}#]|\]|$)' "$1" || return 0
+	"$cue" export "$1" --out json > "$work/written.json" || return 1
+	python3 - "$fields" "$work" "$2" <<'PY' || return 1
+import json, sys
+field, work, out = json.loads(sys.argv[1]), sys.argv[2], sys.argv[3]
+ANY = object()
+
+def read(v, at, drop):
+    """at: the kind of mapping v is — `document`, `node`, `body`, or None below a field."""
+    if isinstance(v, list):
+        return [read(x, None, drop) for x in v]
+    if not isinstance(v, dict):
+        return v
+    got = {}
+    for k, x in v.items():
+        inner = at == "document" or at in ("node", "body") and k not in field[at] and k not in field["kind"]
+        if x is None and not inner:
+            if not drop:
+                got[k] = ANY
+            continue
+        below = "node" if inner else "body" if at == "node" and k in field["kind"] else None
+        got[k] = read(x, below, drop)
+    return got
+
+def cue(v):
+    if v is ANY:
+        return "_"
+    if isinstance(v, dict):
+        return "{" + ", ".join(json.dumps(k) + ": " + cue(x) for k, x in v.items()) + "}"
+    if isinstance(v, list):
+        return "[" + ", ".join(map(cue, v)) + "]"
+    return json.dumps(v)
+
+doc = json.load(open(work + "/written.json"))
+open(work + "/key.cue", "w").write("package design\ndoc: " + cue(read(doc, "document", False)) + "\n")
+json.dump(read(doc, "document", True), open(out, "w"), indent=1)
+PY
+	"$cue" vet -c=false "$schema" "$load" "$work/key.cue" 2>&1
+}
+
 # ── extract ──────────────────────────────────────────────────────────────────
 # The documents whose yaml blocks are examples. DESIGN.md holds the shared project's `context`
 # blocks; every other document is a second project of its own uses-context blocks plus those
@@ -157,6 +203,12 @@ for src in "${docs[@]}"; do
 			;;
 		esac
 		count=$((count + 1))
+		if ! out="$(plain "$y" "$work/plain.yaml")"; then
+			bad "$src:$line: example '$id' has a null where none may stand:"
+			echo "$out" | sed -n '1,20s/^/    /p'
+			continue
+		fi
+		doc="$work/plain.yaml"
 		if ! out="$(shape "$doc")"; then
 			bad "$src:$line: example '$id' does not validate:"
 			echo "$out" | sed -n '1,20s/^/    /p'
@@ -191,6 +243,11 @@ for n in "$root"/design/negative/*.yaml; do
 		bad "design/negative/$name: missing '# rule:' or '# expect:' header"
 		continue
 	fi
+	if [[ "$def" == "#Document" ]] && ! out="$(plain "$n" "$work/plain.yaml")"; then
+		grep -qF -- "$expect" <<<"$out" || bad "design/negative/$name ($rule): rejected, but not with '$expect': $out"
+		continue
+	fi
+	[[ "$def" != "#Document" ]] || n="$work/plain.yaml"
 	if [[ "$rule" == D-VAL-* ]]; then
 		# a §12.4 case breaks its whole-document rule and nothing else: the schema must accept it
 		if ! out="$("$cue" vet -c -d '#Document' "$schema" "$n" 2>&1)"; then

@@ -406,6 +406,7 @@ _reserved: strings.Join(list.Concat([_kindWord, _deploymentKindWord]), "|") @own
 // One schema for a repository's document and the local document (§20). The host fields — driver,
 // resource, local_install, section, port_range — are written only in the local
 // document (§12.4).
+// D-DEF-5: `null` is a value of no shape, so a document is checked without it.
 #Document: {
 	repo?:     #Repo
 	plugin?:   #PluginSet // D-PLUG-4

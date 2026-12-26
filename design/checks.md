@@ -21,7 +21,8 @@ needed, and in particular no Go.
 `DESIGN.cue`, beside `DESIGN.md`, is the single copy of the schema: the authoring schema of
 Part III and the core↔plugin protocol of §4. It is written with the patterns of §10.1.
 When implemented, its definitions move into their owning modules (§10.2, §3.1). Any document can be
-validated with `cue vet -d '#Document' DESIGN.cue charly.yml`, the local document included.
+validated with `cue vet -d '#Document' DESIGN.cue charly.yml`, the local document included, once each
+`null` is taken out of it (D-DEF-5).
 
 | File | Role |
 |---|---|
@@ -192,7 +193,8 @@ the same check under the same markers. Its examples are complete documents, each
 imports what it uses, so each is validated alone and none can drift from the design; a
 `uses-context` block there would join the `context` blocks of `DESIGN.md` as a second project.
 Every document is extracted into a temporary directory — no copy is kept — and must
-pass each stage below, in order:
+pass each stage below, in order. A document with a `null` is first read as D-DEF-5 says: each key that
+holds one must be a field or an entry of a map, and the stages get the document without it:
 
 1. **The loader's view** (`design/example/load.cue`), as §11.1 stage 3 and D-LOAD-5 specify: the
    directives are checked against the envelope, beside the data (a value selected out of a

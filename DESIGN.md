@@ -1356,6 +1356,12 @@ def-web:
     pod:
         description: A deployment that takes every default and pins nothing.
         from: def-web-box
+def-web-private:
+    pod:
+        description: The same page without its cache, on no port of the host.
+        from: def-web-box
+        publish: null
+        mount: {cache: null}
 ```
 
 | ID | Requirement | Owner |
@@ -1364,7 +1370,7 @@ def-web:
 | D-DEF-2 | A node `default:` is a `#NodeDefault`: a partial of the fields a `pod` or `vm` writes; a document's is a `#DocumentDefault`, which adds the one document-level host-bound value, `image_registry` (D-CANDY-10). It never defaults identity or authorization — `from`, `connect`, `disposable`, `preemptible`, `ephemeral` — and a value the governed node cannot write itself is a policy of its owner, never a default. A box's own fields — its platform, user, tag, candies — are never defaulted: a repository shares them through a base box or candy its boxes compose (`from:`, `require:`), never through a document `default:`. | core |
 | D-DEF-3 | Every field is resolved in the order above, once, before any plugin sees the node; a plugin receives resolved values and keeps no precedence chain of its own. Resolution merges the node's own fields with each step's `default:` partial by the composed schema's shape — maps per key, lists of named entries per name, any other value replaced, an explicit `null` clearing (D-DEF-5) — and names no kind, verb or capability word (D-CORE-2). It is core's (D-LAW-3), not a behaviour of a kind. | core |
 | D-DEF-4 | The key `default` in a map of named entries is that map's entry default; it is reserved, and no user name may be `default`. | core |
-| D-DEF-5 | An explicit `null` clears the value a less specific step supplied, for any field and any entry of a map. No shape names it: core checks a node against the schema without its `null`s, and a `null` at a key that is neither a field of its shape nor an entry of a map is an error. | core |
+| D-DEF-5 | An explicit `null` clears the value a less specific step supplied, the schema's own default included, for any field and any entry of a map. No shape names it: core takes it out before it checks a node against the schema. At any other key, an inner node's included, it is an error; what an `#Opaque` value holds stays as written. | core |
 | D-DEF-6 | An entry default expands over the declarations its map covers (§14.5): every declared name the map does not itself name becomes an entry carrying the default's fields alone. The covered set is schema data — the field's cover marking (S9) — so the expansion is part of that resolution (D-DEF-3), changes no field's precedence, and adds no second merge. One rule serves every map and every declaration kind; a map the schema does not mark covers nothing and keeps its own entries alone. | core |
 
 ## 15. Kinds and directives
