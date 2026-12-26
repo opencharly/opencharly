@@ -173,13 +173,15 @@ _state: {absent: {target: true}, stopped: {target: true}, running: {target: true
 _stateWord: [for w, _ in _state {w}]
 _targetStateWord: [for w, r in _state if r.target {w}]
 // What a venue serves (§17.7); a venue lacking one refuses it (D-VENUE-2).
-_access: {exec: {}, copy: {}, log: {}, console: {}, display: {}, forward: {}, power: {}} @vocab(core)
+_access: {exec: {}, copy: {}, log: {}, console: {}, display: {}, forward: {}} @vocab(core)
 _accessWord: [for w, _ in _access {w}]
+// A plugin reaches each access through a method of its name; `display` through the endpoint the venue output carries (D-VENUE-5).
+_accessWay: {for w in _accessWord if w != "display" {(w): w & or(_methodWord)}} @owner(core)
 // Every pluggable subsystem whose driver the local document chooses (D-DRV-1), and the `driver`
 // methods its drivers serve (§4.2). A deployment kind's subsystem is the subsystem of its word.
 // D-DRV-1: a subsystem's `default` selects one of its own drivers (the selection form of §14.5).
 #SubsystemRow: {default!: #DriverWord, method!: [...or(_driverMethodWord)] & list.UniqueItems()} @owner(core)
-_lifecycleMethod: ["realize", "transition", "status", "admit", "activate", "log", "venue", "capture", "restore", "grant"] @owner(core)
+_lifecycleMethod: ["realize", "transition", "status", "admit", "activate", "log", "copy", "console", "venue", "capture", "restore", "grant"] @owner(core)
 _subsystem: [#Word]: #SubsystemRow
 _subsystem: {
 	pod:        {default: "podman", method: _lifecycleMethod}
@@ -306,8 +308,8 @@ _driver: {
 	docker:         {subsystem: "pod", bind: ["env", "secret", "network"], network_share: ["pod"], tool: "docker", form: ["image"], access: ["exec", "copy", "log", "console", "forward"], capture: ["filesystem"], grant: {gpu: "shared", device: "shared"}, outbound: ["internet"]}
 	containerd:     {subsystem: "pod", bind: ["env", "secret", "network"], network_share: ["pod"], form: ["image"], access: ["exec", "copy", "log", "console", "forward"], capture: ["filesystem"], grant: {gpu: "shared", device: "shared"}, outbound: ["internet"]}
 	bubblewrap:     {subsystem: "pod", bind: ["env", "secret"], tool: "bwrap", form: ["image"], access: ["exec", "log", "console"]}
-	libvirt:        {subsystem: "vm", bind: ["env", "secret", "network"], network_share: ["vm"], tool: "virsh", form: ["disk"], access: ["exec", "copy", "log", "console", "display", "forward", "power"], capture: ["filesystem", "process"], grant: {gpu: "exclusive", device: "exclusive"}, outbound: ["internet"]}
-	qemu:           {subsystem: "vm", bind: ["env", "secret", "network"], network_share: ["vm"], form: ["disk"], access: ["exec", "copy", "log", "console", "display", "forward", "power"], capture: ["filesystem"], grant: {gpu: "exclusive", device: "exclusive"}, outbound: ["internet"]}
+	libvirt:        {subsystem: "vm", bind: ["env", "secret", "network"], network_share: ["vm"], tool: "virsh", form: ["disk"], access: ["exec", "copy", "log", "console", "display", "forward"], capture: ["filesystem", "process"], grant: {gpu: "exclusive", device: "exclusive"}, outbound: ["internet"]}
+	qemu:           {subsystem: "vm", bind: ["env", "secret", "network"], network_share: ["vm"], form: ["disk"], access: ["exec", "copy", "log", "console", "display", "forward"], capture: ["filesystem"], grant: {gpu: "exclusive", device: "exclusive"}, outbound: ["internet"]}
 	krun:           {subsystem: "vm", bind: ["env", "secret"], form: ["image"], access: ["copy", "log", "console", "forward"], capture: ["filesystem"], grant: {gpu: "shared"}, outbound: ["internet"]}
 	kind:           {subsystem: "kubernetes", bind: ["env", "secret", "network"], network_share: ["kubernetes"], tool: "kind", access: ["exec", "copy", "log", "forward"], capture: ["filesystem"], outbound: ["internet"]}
 	k3s:            {subsystem: "kubernetes", bind: ["env", "secret", "network"], network_share: ["kubernetes"], tool: "k3s", access: ["exec", "copy", "log", "forward"], capture: ["filesystem"], outbound: ["internet"]}
@@ -1483,7 +1485,7 @@ _connectAccess: [or(_venueWord)]: [...or(_accessWord)] & list.UniqueItems()
 _connectAccess: {
 	shell: ["exec", "copy", "log", "forward"]
 	ssh:   ["exec", "copy", "log", "forward"]
-	kvm:   ["console", "display", "power"]
+	kvm:   ["console", "display"]
 	kube:  ["exec", "copy", "log", "forward"]
 } @vocab(core)
 // Every venue a deployment kind may connect through has its access row; one without fails `cue vet`.
@@ -1536,6 +1538,8 @@ _method: {
 	admit:      {role: "driver", input: #AdmitInput, output: #AdmitOutput}
 	activate:   {role: "driver", input: #ActivateInput, output: #Done}
 	log:        {role: "driver", input: #LogInput, output: #Done, stream: true, permit: ["project_node"]}
+	copy:       {role: "driver", input: #CopyInput, output: #Done, stream: true, permit: ["served_command"]}
+	console:    {role: "driver", input: #NodeInput, output: #Done, stream: true, permit: ["served_command"]}
 	venue:      {role: "driver", input: #NodeInput, output: #VenueOutput, permit: ["project_node"]}
 	capture:    {role: "driver", input: #CaptureInput, output: #CaptureOutput, stream: true, permit: ["served_command"]}
 	restore:    {role: "driver", input: #RestoreInput, output: #Done, stream: true, permit: ["served_command"]}
@@ -1586,6 +1590,7 @@ _streamMethodWord: [for w, r in _method if r.stream {w}] // D-PROTO-10
 #NodeRequest:       {identity!: #Ref} @owner(core)
 #BuildRequest:      {identity!: #Ref, form!: or(_formWord)} @owner(core)
 #TransitionRequest: {identity!: #Ref, to!: or(_targetStateWord)} @owner(core)
+#CopyRequest:       {identity!: #Ref, #CopyFields...} @owner(core)
 #LogRequest:        {identity!: #Ref, follow: *false | bool} @owner(core)
 #CaptureRequest:    {identity!: #Ref, capture: *"filesystem" | or(_captureWord)} @owner(core)
 #RestoreRequest:    {identity!: #Ref, from!: #Ref} @owner(core) // `from`: a capture of the deployment it returns to (D-CAPTURE-5)
@@ -1616,6 +1621,13 @@ _streamMethodWord: [for w, r in _method if r.stream {w}] // D-PROTO-10
 #AdmitInput:    {#RealizationFields...} @owner(core)
 #AdmitOutput:   {revision!: #Digest, diagnostic: [...#Diagnostic]} @owner(core)
 #ActivateInput: {identity!: #Ref, revision!: #Digest} @owner(core)
+// D-VENUE-1: a copy goes one way, and its files travel on the call's stream as one tar archive.
+#CopyFieldsAlt: {
+	into: {into!: #AbsPath}
+	from: {from!: #AbsPath}
+} @owner(core)
+#CopyFields: or([for _, a in #CopyFieldsAlt {a}])
+#CopyInput:     {#NodeInput..., #CopyFields...} @owner(core)
 #LogInput:      {#NodeInput..., follow: *false | bool} @owner(core)
 // M5: a capture takes the deployment's filesystem, or also its processes; restore returns a
 // deployment to a capture it took.
@@ -1737,6 +1749,8 @@ _callerRequest: {
 	transition: #TransitionRequest
 	status:     #NodeRequest
 	log:        #LogRequest
+	copy:       #CopyRequest
+	console:    #NodeRequest
 	venue:      #NodeRequest
 	capture:    #CaptureRequest
 	restore:    #RestoreRequest

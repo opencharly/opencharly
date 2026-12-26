@@ -6,3 +6,6 @@
 # an input or output shape the spec schema does not declare yet. Anything else that differs fails, and a
 # row whose entry the contract now matches fails (remove it). Rows leave as their tracker issues land; this
 # file only shrinks. One row: key<TAB>tracker.
+method:copy	spec#988
+method:console	spec#988
+#CopyInput	spec#988

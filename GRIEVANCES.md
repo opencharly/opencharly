@@ -670,13 +670,12 @@ step:
 ```
 
 Every phase is written out, so a reader needs neither the source nor the defaults to know where a
-check runs. `charly check box` and `charly deploy from-box` read these labels and nothing else, so
-anyone who pulls the image can verify it and deploy it without the source repository:
+check runs. `charly check box` reads these labels and nothing else, so anyone who pulls the image can
+verify it without the source repository:
 
 ```bash
 charly check box <box>          # the artifact checks, on the built image
 charly check live <deployment>  # the deployment checks, on the running deployment
-charly deploy from-box <box>    # the deployment those labels describe, placed without the source
 charly check run <deployment>   # realize a disposable deployment from a fresh build and run every phase
 ```
 
