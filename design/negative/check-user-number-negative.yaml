@@ -1,0 +1,4 @@
+# rule: D-VERB-11
+# expect: invalid value -1 (out of bound >=0)
+# def: #UserCheck
+{name: root, uid: -1}

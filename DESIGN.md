@@ -3349,6 +3349,8 @@ sshd-account:
           user: {name: sshd, gid: 74, home: /run/sshd, shell: /usr/sbin/nologin, not_group: [wheel], linger: false}
         - check: the sshd group holds the account
           group: {name: sshd, gid: 74, user: [sshd]}
+        - check: root has the number 0
+          user: {name: root, uid: 0, gid: 0}
         - check: the loopback interface is up with a known MTU and both of its addresses
           interface: {name: lo, mtu: {equals: 65536}, address: [{equals: 127.0.0.1}, {contains: "::1"}]}
         - check: localhost resolves to every address it must
@@ -3393,7 +3395,7 @@ sshd-account:
         - check: the rendered entry does not mention an internal host
           file: {path: /tmp/entry.md, content: {not: {contains: "10.0.0.42"}}}
         - check: the ssh daemon is enabled and the machine is otherwise healthy
-          service: {name: sshd, scope: system, none_failed: true, ignore: [getty-tty1]}
+          service: {name: sshd, scope: system, none_failed: true, ignore: [getty@tty1]}
         - check: the ssh daemon is enabled in the artifact before a box has it
           phase: artifact
           service: {name: sshd, scope: system}
@@ -3411,6 +3413,7 @@ sshd-account:
 | D-VERB-8 | An `http` check names either a `url` or an `endpoint` its stack provides. A `url` is reached, and a `ca_file` read, from where the check runs, as the program there would. The endpoint form takes the scheme from the endpoint's `protocol`, and the host, port and path from its address, resolved where the check runs and reached as D-VERB-9 says — the published host port when the check runs on the host, which for a check instance is the port its `auto` publication leased (D-CHK-2) — so the address is written once, where the endpoint is provided (D-CAP-8). | http |
 | D-VERB-9 | A verb's `check` receives `#CheckInput`. Its `config` holds exactly one key: the verb's word without its namespace (D-PLUG-7). The key's value is what the check writes for the verb, with the defaults of its schema filled in, and the verb's definition describes this value alone (D-SCH-10). So `command: echo hi` is sent as `{"command": "echo hi"}`, `port: {port: 8080}` as `{"port": {"port": 8080, "present": true}}`, and `strata.status: {}` as `{"status": {}}`. No step modifier is in `config`: `phase` and `run_as` stand beside it, and core applies the others itself (D-ROLE-5). A plugin answers `invalid` to a key that is not the word of the verb called (D-PROTO-6). Beside `config` and the resolved `venue`, `#CheckInput` carries the context core resolves for the run: the check's `phase` (D-VERB-7); the observed OS words `os`, most specific first (D-SRC-2), which `package_map` resolves against; the host-side TCP dial ceiling `dial_timeout` (declared default `3s`); and `endpoint`, the stack's provided endpoints each resolved where the check runs (`#ResolvedEndpoint`, D-VERB-8, D-CAP-8); its port is one of the venue the check runs in, and a verb reaches every port of that venue by `forward` (D-VENUE-5). | core |
 | D-VERB-10 | A `port` check names exactly one of a `port` and an `endpoint` its stack provides, and `present`, true by default, says whether the check expects a program there. With `port` it observes whether a program listens on that TCP port where the check runs, on any address, loopback alone included. With `endpoint` it opens one TCP connection to the endpoint and watches it for at most `dial_timeout`: a program is there when the connection carries a byte from it or is still open when the time ends, and none is there when the connection is refused, does not come about in that time, or closes without a byte. The last is how a forwarder answers when no program is behind it, so a program that closes every connection at once is not found this way. The endpoint is resolved and reached as D-VERB-8 says; a check on the host therefore uses its published port. The check is an error, whatever `present` says, when the stack does not provide the endpoint, when the endpoint's `transport` is not `tcp`, or when only a published port would reach it and it is not published. The `endpoint` form observes `ready` and `deployment` only, as an `http` check does (D-VERB-7). | port |
+| D-VERB-11 | What a check writes for its verb (D-VERB-9) names each user, group, service and interface as the system calls it, also in a list, and as the owner or the group of a file. Such a name is any text that is not empty (`getty@tty1`, `eth0.10`): a system gives its own names, so the form of a name the user chooses (D-NAME-2) does not bind it. The number of a user or a group there is 0 or more (`#AccountNumber`), because `root` has 0. | spec |
 
 ## 24. Repositories
 
