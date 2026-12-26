@@ -40,11 +40,12 @@ You have a shell, so where the prompt says you cannot run anything, you can:
    message on the pull request and on its issue live, never from another session's account of them.
 2. **Run the deterministic checks yourself**, and rely on no other run of them:
    `node scripts/gh/cli.ts pr-check <pr>`, and the gate `gate-matrix.md` names for the change. The
-   prompt takes `pr-check` as passed, because the gate asks no model before it has. Here each line
-   `FINDING` it prints is a finding, under the id it names.
-3. **Compare with the base as it is now**, not only with the merge base: what it has since deleted,
-   moved or solved can leave the change without a purpose, or make it bring back what is gone (C6).
-   A conflict alone is a note.
+   prompt takes `pr-check` as passed, because the gate asks no model before it has. Here what
+   it prints as `FINDING` is one: take the id from the line, quote the line instead of a rule, and put
+   lines with one remedy into one finding.
+3. **Compare with the base as it is now**, not only with the merge base; fetch it in a throwaway
+   clone. A change that would bring back what the base has since deleted is a C6 finding. A conflict,
+   or a purpose the base has since fulfilled, is a note.
 4. **Re-derive the evidence.** Re-run the sweeps the description claims, re-count its counts, and
    check a generated file against its source. An experiment that changes files happens in a
    throwaway worktree you create and remove, never in the author's tree, and never with a stash.
