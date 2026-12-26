@@ -1,0 +1,4 @@
+# rule: D-ROLE-6
+# def: #Key
+# expect: out of bound
+"host:strata.core"
