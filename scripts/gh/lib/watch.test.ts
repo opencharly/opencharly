@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { armNotable, emptySnap, formatWake, hopTimer, landingState, mergeChange, newItems, parseItem, passSuperseded, reviewClassOf, seenComment, snapshotsFrom, stateSummary, watchEvent, type CommentSeen } from "./watch.ts";
+import { armNotable, emptySnap, formatWake, hopTimer, itemQuery, landingState, mergeChange, newItems, parseItem, passSuperseded, reviewClassOf, runWatch, seenComment, snapshotsFrom, stateSummary, watchEvent, withKinds, type CommentSeen } from "./watch.ts";
 import { buildMessage, type Message } from "./hop.ts";
 
 // A PASSed, open, mergeable PR whose verdict completed a while ago: the shape landingState
@@ -291,4 +291,38 @@ test("an issue that closes after the seed fires CLOSED", () => {
 test("a first arm still reports an item that is already closed", () => {
   assert.equal(armNotable(closedIssue(), { nowEpoch: 3000, landMin: 5 }), true);
   assert.equal(armNotable(closedIssue(), { nowEpoch: 3000, landMin: 5, events: new Set(["comment"]) }), false);
+});
+
+test("an item is asked in the shape of its kind, and in both only while its kind is unknown", () => {
+  const it = parseItem("o/r#1")!;
+  const shapes = (q: string) => [/pullRequest\(number: \$n0\)/.test(q), /issue\(number: \$n0\)/.test(q)];
+  assert.deepEqual(shapes(itemQuery({ ...it, isPr: false }, 0)), [false, true]);
+  assert.deepEqual(shapes(itemQuery({ ...it, isPr: true }, 0)), [true, false]);
+  assert.deepEqual(shapes(itemQuery(it, 0)), [true, true]);
+});
+
+test("a watch learns each item's kind from its first read, and keeps an unread item unknown", async () => {
+  const [a, b, c] = ["o/r#1", "o/r#2", "o/r#3"].map((k) => parseItem(k)!);
+  const snaps = snapshotsFrom([a, b, c], { i0: { issue: { state: "OPEN" } }, i1: { pullRequest: { state: "OPEN" } }, i2: {} }, { workflow: "w", check: "c" });
+  assert.deepEqual(withKinds([a, b, c], snaps).map((i) => i.isPr), [false, true, undefined]);
+});
+
+test("after its first read, a watch of an issue asks for the issue alone", async () => {
+  const realFetch = globalThis.fetch;
+  process.env.GH_TOKEN = "test-token";
+  const asked: any[] = [];
+  let updated = 0;
+  globalThis.fetch = (async (_: any, init: any) => {
+    asked.push(JSON.parse(init.body));
+    const state = updated++ === 0 ? "OPEN" : "CLOSED";
+    return new Response(JSON.stringify({ data: { i0: { issue: { state, stateReason: "COMPLETED", updatedAt: "2026-12-25T17:00:00Z", body: "", comments: { nodes: [] } } } } }), { status: 200 });
+  }) as typeof fetch;
+  try {
+    const res = await runWatch([parseItem("o/r#1")!], { events: new Set(["closed"]), intervalSec: 0.01, landMin: 10, selfSession: "", me: "", tMin: 60, workflow: "w", check: "c", timeoutSec: 0 });
+    assert.equal(res.fire?.event, "closed");
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+  assert.deepEqual(asked.map((q) => q.query.includes("pullRequest(")), [true, false]);
+  assert.equal("check" in asked[1].variables, false, "a query with no pull request must not declare a variable it does not use");
 });

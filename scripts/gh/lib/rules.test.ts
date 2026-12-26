@@ -162,7 +162,7 @@ test("a change that would leave the validator without a rule is a finding, and n
   const fault = { "A.md": "## Renamed\nhold\n" };
   assert.deepEqual(await judge(["B.md"], fault, fault), [], "a fault main has already is no other change's");
   assert.deepEqual(await judge([RULES_TABLE], { [RULES_TABLE]: tree[RULES_TABLE].replace("Rules", "Gone") }), ["the validator would be given its rules from this change: A.md: no heading begins with: Gone"]);
-  assert.match((await judge([RULES_PROMPT], { [RULES_PROMPT]: "x".repeat(RULES_BUDGET) })).join(), /over the 276480/);
+  assert.match((await judge([RULES_PROMPT], { [RULES_PROMPT]: "x".repeat(RULES_BUDGET) })).join(), /over the 524288/);
   // An older branch is held to main's table: one it does not have, or one with a newer row.
   const older = { [RULES_TABLE]: null, [RULES_PROMPT]: null };
   assert.deepEqual(await judge(["A.md"], older), []);
@@ -172,7 +172,20 @@ test("a change that would leave the validator without a rule is a finding, and n
   assert.deepEqual(await judge(["C.md"], { "C.md": "## Steps\ndo\n" }, newer), ["the validator would be given its rules from this change: C.md: no heading begins with: Procedure"]);
   assert.deepEqual(await judge(["A.md"], {}, newer), [], "a file the branch does not have yet is read on main");
   assert.deepEqual(await judge(["B.md"], {}, { [RULES_TABLE]: null }), [], "nothing is given where no table is");
-  assert.match((await judge(["A.md"], { "A.md": "## Rules\n" + "x".repeat(RULES_BUDGET) })).join(), /^the rules the validator is given take \d+ bytes, over the 276480/);
+  assert.match((await judge(["A.md"], { "A.md": "## Rules\n" + "x".repeat(RULES_BUDGET) })).join(), /^the rules the validator is given take up to \d+ bytes, over the 524288/);
+  assert.match((await judge(["A.md"], { "A.md": "## Rules\n" + "é".repeat(RULES_BUDGET / 2) })).join(), /over the 524288/, "bytes count, not characters");
+  assert.deepEqual(await judge(["A.md"], { "A.md": `## Rules\nhold\n\n## More\n${"x".repeat(RULES_BUDGET)}\n` }), [], "a section that is not taken does not count");
+  const room = RULES_BUDGET - Buffer.byteLength(tree["A.md"]);
+  assert.deepEqual(await judge([RULES_PROMPT], { [RULES_PROMPT]: "x".repeat(room) }), [], "the limit itself is allowed");
+  assert.match((await judge([RULES_PROMPT], { [RULES_PROMPT]: "x".repeat(room + 1) })).join(), /take up to 524289 bytes/);
+  assert.match((await judge(["A.md"], {}, { [RULES_PROMPT]: "x".repeat(room + 1) })).join(), /over the 524288/, "the whole set counts, not only the file that changed");
+  assert.equal((await judge(["A.md", RULES_PROMPT], { "A.md": null, [RULES_PROMPT]: "x".repeat(RULES_BUDGET + 1) })).length, 2, "the size is reported beside another fault");
+  // A design change is given the whole design, so the whole of it counts, and its tables are still read.
+  const design = { [RULES_TABLE]: "file\tpath\ttake\nDESIGN.md\tDESIGN.md\ttables\n" };
+  const row = "## One\n\n| Id | Rule | Owner |\n|---|---|---|\n| D-LAW-1 | hold | org |\n";
+  assert.deepEqual(await judge(["DESIGN.md"], { "DESIGN.md": row }, design), []);
+  assert.match((await judge(["DESIGN.md"], { "DESIGN.md": `${row}\n${"x".repeat(RULES_BUDGET)}\n` }, design)).join(), /over the 524288 .*DESIGN\.md counts whole\), or a part scripts\/gh\/validator\/context\.tsv takes$/);
+  assert.match((await judge(["DESIGN.md"], { "DESIGN.md": `${row}\n\`\`\`\n| D-LAW-2 | hold | org |\n\`\`\`\n` }, design)).join(), /D-LAW-2 stands inside a code fence/);
 });
 
 test("the validator is given every C-rule but C0, and each skill's rules", () => {

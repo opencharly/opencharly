@@ -197,6 +197,7 @@ import {
   obligations,
   inFlightThreads,
   owedThreads,
+  ownedGrowth,
   ownedItems,
   ownedSet,
   postsOf,
@@ -869,9 +870,17 @@ async function cmdWatch(argv: string[], out: (s: string) => void, err: (s: strin
   // item the read missed (the search index lags a new thread).
   const marks = flags.owned === "1" ? ownedMarks(me) : [];
   if (marks.length) recordArmed([...marks, ...explicit.map((i) => i.key)]);
+  let armedEpoch = nowEpoch();
   if (flags.owned === "1" || me.agent) {
     try {
-      const open = await afterReset(() => inFlightThreads(flags.org ?? DEFAULT_ORG, me, nowEpoch(), { signal: abort.signal }), abort.signal, err);
+      const open = await afterReset(
+        () => {
+          armedEpoch = nowEpoch();
+          return inFlightThreads(flags.org ?? DEFAULT_ORG, me, armedEpoch, { signal: abort.signal });
+        },
+        abort.signal,
+        err,
+      );
       noteTruncated("the owned set", open, err);
       const mine = ownedItems(ownedSet(open.threads, me, nowEpoch()));
       const have = new Set(explicit.map((i) => i.key));
@@ -889,10 +898,8 @@ async function cmdWatch(argv: string[], out: (s: string) => void, err: (s: strin
     );
   const forget = recordArmed(its.map((i) => i.key));
   const org = flags.org ?? DEFAULT_ORG;
-  const grow =
-    flags.owned === "1"
-      ? async () => ownedItems(ownedSet((await inFlightThreads(org, me, nowEpoch(), { signal: abort.signal })).threads, me, nowEpoch()))
-      : undefined;
+  const changed = ownedGrowth(org, me, armedEpoch, { signal: abort.signal });
+  const grow = flags.owned === "1" ? () => changed(nowEpoch()) : undefined;
   const notable = { landMin, me: me.agent, tMin: REPLY_MINUTES, events };
   try {
     const res = await runWatch(its, {

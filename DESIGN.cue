@@ -1700,7 +1700,6 @@ _pluginMethodWord: [for w, _ in _pluginMethod {w}]
 	grace:     #Duration | *"10s"
 } @owner(core)
 #RequestFields: {header!: #CallHeader} @owner(core) // D-PROTO-12
-#CallFields: {call_id!: #CallId} @owner(core)
 // A request: the call header plus one key — the method — holding that method's input (S4).
 #RequestAlt: {for m, r in _method {(m): {(m)!: r.input, #RequestFields...}}} @owner(core)
 #Request: or([for _, a in #RequestAlt {a}])
@@ -1723,8 +1722,8 @@ _callerRequest: {
 
 // D-PROTO-7: a reply holds exactly one of the method's output or an error.
 #ReplyAlt: {
-	for m, r in _method {(m): {(m)!: r.output, #CallFields...}}
-	error: {error!: #Error, #CallFields...}
+	for m, r in _method {(m): {(m)!: r.output}}
+	error: {error!: #Error}
 } @owner(core)
 #Reply: or([for _, a in #ReplyAlt {a}])
 
@@ -1753,9 +1752,9 @@ _errorCodeWord: [for w, _ in _errorCode {w}]
 _stream: {stdin: {}, stdout: {}, stderr: {}} @vocab(core)
 _streamWord: [for w, _ in _stream {w}]
 #StreamAlt: {
-	chunk:  {chunk!: #StreamChunk, #CallFields...}
-	resize: {resize!: #StreamResize, #CallFields...}
-	exit:   {exit!: #StreamExit, #CallFields...}
+	chunk:  {chunk!: #StreamChunk}
+	resize: {resize!: #StreamResize}
+	exit:   {exit!: #StreamExit}
 } @owner(core)
 #Stream: or([for _, a in #StreamAlt {a}])
 #StreamChunk:  {stream!: or(_streamWord), data!: #Base64} @owner(core)
@@ -1783,6 +1782,7 @@ _store: {
 	release:  {key: #Repo, value: #Release, put: false, permit: ["always"]}          // D-PROTO-18: a repository's newest CalVer release
 	host_path: {key: #HostPath, value: #Directory, put: false, permit: ["always"]}   // D-PROTO-24: the directory a host path stands for
 	local_document: {key: {}, value: #LocalDocument, permit: ["served_command"]}             // D-PROTO-19: the machine's own document, whole
+	plugin_package: {key: {}, value: #PluginPackageSet, put: false, permit: ["served_command"]} // D-PROTO-23: the OS packages the plugins need on this host
 } @vocab(core)
 _storeWord: [for w, _ in _store {w}]
 #StoreKeyAlt: {for s, r in _store {(s): {(s)!: r.key}}} @owner(core)
@@ -1815,6 +1815,9 @@ _listStoreWord: [for w, r in _store if r.list {w}]
 #NodeKey:  {kind!: [#Word, ...#Word] & list.UniqueItems()} @owner(core)
 #NodeSet:  {[#Ref]: #LoadNode} @owner(core)
 #LoadNode: {#KindNodeFields..., file!: {[#RelPath]: #Digest}} @owner(core)
+// D-PROTO-23: what each plugin needs of the host, by the plugin's repository.
+#PluginPackageSet: {[#Repo]: #PluginPackage} @owner(core)
+#PluginPackage: {package!: [...#OsPackage] & list.UniqueItems()} @owner(core)
 #PlaceFields: {line!: #Line, column!: #Line} @owner(core) // both count from 1
 #NodePlace:   {name!: #Ref, kind?: #Word, #PlaceFields...} @owner(core) // `name` is the node's identity and `kind` the kind word written; a candy has none (D-KIND-1)
 #ReferencePlaceFields: {repo!: #Repo, override?: #Directory, #PlaceFields...} @owner(core) // `override` stands beside the tag or rev as written (D-REF-9)
