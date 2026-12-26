@@ -778,8 +778,11 @@ await new Promise((r) => server.listen(0, "127.0.0.1", r));
 process.env.GITHUB_API_URL = `http://127.0.0.1:${server.address().port}`;
 const runtime = mkdtempSync(join(tmpdir(), "check-gh-tools-rt-"));
 
-/** Run the CLI as a real child process (the server lives in this process). No test reads or writes the clone's real session records. */
-function cli(args, { env = {}, timeoutMs = 20000, onErr = null, cwd = undefined, input = undefined, entrypoint = CLI } = {}) {
+/**
+ * Run the CLI as a real child process (the server lives in this process). No test reads or writes the clone's real session records.
+ * The guard only ends a child that hangs: it counts the time a loaded host gives to others too, so no case may rely on it.
+ */
+function cli(args, { env = {}, timeoutMs = 300000, onErr = null, cwd = undefined, input = undefined, entrypoint = CLI } = {}) {
   const child = spawn(process.execPath, [entrypoint, ...args], {
     cwd,
     env: { ...process.env, ALLOW_FAST_POLL: "1", GH_WATCH_RUNTIME_DIR: runtime, GH_STATE_DIR: join(runtime, "state"), CLAUDE_CODE_SESSION_ID: "", DSH_SESSION_ID: "", PI_SESSION_ID: "", ...env },
@@ -1230,7 +1233,7 @@ async function watcher() {
   gqlCalls = 0;
   scenario = (n) => (n === 1 ? { http: 403, body: { message: "You have exceeded a secondary rate limit." }, headers: { "retry-after": "1" } } : { merged: true });
   r = await cli(watch("--events", "merged,closed", "acme/widget#1"));
-  expect(r.code === 0 && /^MERGED   acme\/widget#1/.test(r.out), "a secondary limit with quota left is waited out for its retry-after");
+  expect(r.code === 0 && /^MERGED   acme\/widget#1/.test(r.out) && / waiting \ds for the reset/.test(r.err), "a secondary limit with quota left is waited out for its retry-after, and not for the minute without one");
   scenario = () => ({ http: 403, body: { message: "rate limit" }, headers: { "x-ratelimit-remaining": "0", "x-ratelimit-resource": "graphql" } });
   r = await cli(watch("acme/widget#1"));
   expect(r.code === 7 && /RATE-LIMITED \(graphql\).*resource=graphql remaining=0/.test(r.err), "a refused GraphQL request names its limit, resource and quota");
@@ -2261,7 +2264,7 @@ async function session() {
   let lateReads = 0;
   search = (q) => (/is:merged/.test(q) ? [] : ++lateReads === 1 ? quiet : [...quiet, lateThread]);
   scenario = () => ({ issue: { state: "OPEN", updatedAt: new Date().toISOString(), comments: [askedLater] } });
-  r = await cli(["watch", "--owned", "--no-arm-wake", "--interval", "1", "--timeout", "8", ...meArgs], { timeoutMs: 60000 });
+  r = await cli(["watch", "--owned", "--no-arm-wake", "--interval", "1", "--timeout", "8", ...meArgs]);
   expect(r.code === 0 && /^JOINED  acme\/widget#50 /m.test(r.out),
     `a waiting --owned watch takes in a thread that became the session's after the arm, through an ASK addressed to it, and wakes as JOINED (exit ${r.code}: ${r.out.trim().split("\n").at(-1) ?? ""})`);
   scenario = () => ({ issue: { state: "OPEN", updatedAt: new Date().toISOString() } });
@@ -2272,7 +2275,7 @@ async function session() {
 
   // The lock comes before the owned-set read, so a re-arm replaces a watcher that is still waiting.
   search = () => ({ http: 429, body: { message: "API rate limit exceeded" }, headers: { "x-ratelimit-remaining": "0", "x-ratelimit-reset": String(Math.floor(Date.now() / 1000) + 30) } });
-  const waiting = cliReady(["watch", "--owned", "--interval", "1", "--timeout", "3", ...meArgs], /RATE-LIMITED/, { timeoutMs: 60000 });
+  const waiting = cliReady(["watch", "--owned", "--interval", "1", "--timeout", "3", ...meArgs], /RATE-LIMITED/);
   const waitingForReset = await waiting.ready;
   search = (q) => (/is:merged/.test(q) ? [] : quiet);
   const rearm = await cli(["watch", "--owned", "--interval", "1", "--timeout", "2", ...meArgs]);
