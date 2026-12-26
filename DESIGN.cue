@@ -1277,6 +1277,7 @@ _pluginRunWord: [for w, _ in _pluginRun {w}]
 	top:      [...or(_placementWord)] & list.UniqueItems()
 	admit:    [...string]
 	beside:   [...string]
+	drive:    [...or(admit)] // D-DRV-1: those it admits whose inner nodes its own driver drives
 	content:  *false | bool
 	host?:    #Need // D-NEST-7: host capabilities only
 	// A connected deployment that ALSO carries the fields its kind defines for creating it: a local
@@ -1292,7 +1293,7 @@ _deploymentKind: [#Word]: #DeploymentKindRow
 _deploymentKind: {
 	pod:        {create: #MachineFields, top: ["create"], admit: ["pod", "vm", "local", "kubernetes", "agent", "volume"], beside: ["pod", "vm", "local"], host: #EngineHost}
 	vm:         {create: #MachineFields, top: ["create"], admit: ["pod", "vm", "local", "kubernetes", "agent", "volume"], beside: ["pod", "vm", "local"], host: _#HypervisorHost}
-	kubernetes: {create: #KubernetesFields, connect: ["kube"], top: ["create", "connect"], admit: ["pod", "vm", "agent"], host: #EngineHost}
+	kubernetes: {create: #KubernetesFields, connect: ["kube"], top: ["create", "connect"], admit: ["pod", "vm", "agent"], drive: ["pod", "vm"], host: #EngineHost}
 	local:      {create: #LocalFields, connect: ["shell", "ssh", "kvm"], top: ["connect"], admit: ["candy", "kubernetes"], content: true, connect_create: true}
 	agent:      {create: #AgentFields, top: []}
 	volume:     {create: #VolumeFields, top: ["create"]} // §17.8
