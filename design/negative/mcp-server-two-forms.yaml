@@ -1,0 +1,15 @@
+# rule: D-LAW-1
+# expect: mcp_server.s.url: field not allowed
+x:
+  marketplace:
+    description: d
+    caption: c
+    imprint: i
+    keeper: k
+    codebase: example/x
+    license: MIT
+    family:
+      f:
+        bundle: b
+        mcp_server:
+          s: {command: charly, url: "https://example.org/mcp"}
