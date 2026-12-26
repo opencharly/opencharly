@@ -1690,7 +1690,6 @@ _pluginMethodWord: [for w, _ in _pluginMethod {w}]
 	grace:     #Duration | *"10s"
 } @owner(core)
 #RequestFields: {header!: #CallHeader} @owner(core) // D-PROTO-12
-#CallFields: {call_id!: #CallId} @owner(core)
 // A request: the call header plus one key — the method — holding that method's input (S4).
 #RequestAlt: {for m, r in _method {(m): {(m)!: r.input, #RequestFields...}}} @owner(core)
 #Request: or([for _, a in #RequestAlt {a}])
@@ -1713,8 +1712,8 @@ _callerRequest: {
 
 // D-PROTO-7: a reply holds exactly one of the method's output or an error.
 #ReplyAlt: {
-	for m, r in _method {(m): {(m)!: r.output, #CallFields...}}
-	error: {error!: #Error, #CallFields...}
+	for m, r in _method {(m): {(m)!: r.output}}
+	error: {error!: #Error}
 } @owner(core)
 #Reply: or([for _, a in #ReplyAlt {a}])
 
@@ -1743,9 +1742,9 @@ _errorCodeWord: [for w, _ in _errorCode {w}]
 _stream: {stdin: {}, stdout: {}, stderr: {}} @vocab(core)
 _streamWord: [for w, _ in _stream {w}]
 #StreamAlt: {
-	chunk:  {chunk!: #StreamChunk, #CallFields...}
-	resize: {resize!: #StreamResize, #CallFields...}
-	exit:   {exit!: #StreamExit, #CallFields...}
+	chunk:  {chunk!: #StreamChunk}
+	resize: {resize!: #StreamResize}
+	exit:   {exit!: #StreamExit}
 } @owner(core)
 #Stream: or([for _, a in #StreamAlt {a}])
 #StreamChunk:  {stream!: or(_streamWord), data!: #Base64} @owner(core)

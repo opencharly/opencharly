@@ -341,7 +341,11 @@ if (argv.includes("--self-test")) {
     ["a file GitHub does not give reads as missing", "prCheck", CLI, (s) => s.replace("e.status === 404) return false; throw e; }", "true) return false; throw e; }")],
     ["a tilde fence is no fence", "contract", "scripts/gh/lib/markdown.ts", (s) => s.replace("(`{3,}|~{3,})", "(`{3,})")],
     ["pr-check names the repository as it was typed", "prCheck", CLI, (s) => s.replace("if (opened) repo = ", "if (false) repo = ")],
-    ["the rules may grow without limit", "contract", R, (s) => s.replace("RULES_BUDGET = 270 * 1024", "RULES_BUDGET = 1024")],
+    ["the rules may grow without limit", "contract", R, (s) => s.replace("if (bytes > RULES_BUDGET)", "if (false)")],
+    ["the limit counts the design's tables only", "contract", R, (s) => s.replace("return takeRow(row, t, new Set(), true);", "return takeRow(row, t, new Set(), false);")],
+    ["the limit counts every file whole", "contract", R, (s) => s.replace("return takeRow(row, t, new Set(), true);", "return t;")],
+    ["the limit counts characters, not bytes", "contract", R, (s) => s.replace("bytes += Buffer.byteLength(part(text));", "bytes += part(text).length;")],
+    ["the check no longer reads the design's tables", "contract", R, (s) => s.replace("takeRow(row, t, new Set(), false); //", "//")],
     ["pr-check never asks a '!' subject for its breaking-change line", "contract", P, (s) => s.replace("if (breakingSubject(f.title)) {", "if (false) {")],
     // the facts decided before the push and before the model (opencharly/opencharly#2135)
     ["pr-check never reads a filed issue's labels", "contract", P, (s) => s.replace("out.push(...filedProblems(f.filed));", "")],
