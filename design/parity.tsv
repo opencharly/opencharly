@@ -212,7 +212,7 @@ check-roster (a set of beds as one gate)	subcommand	—	merged	workflow	D-CHK-3	
 iterate (an agent loop over a bed)	subcommand	—	merged	workflow	D-FLOW-2	a `pipeline` stage repeating a `harness_run` step and a `candy:` stage under `retry: {stall: <n>}`	Kong command tree
 deploy path|show|status	subcommand	—	merged	M5	§22	`status --format json`	Kong command tree
 deploy reset	subcommand	—	merged	M5	§22	`deploy del` then `deploy add`	Kong command tree
-deploy from-box|export|import	subcommand	—	merged	M5	§22 D-CANDY-7	`deploy from-box`, `deploy export`, `deploy import`	Kong command tree
+deploy from-box|export|import	subcommand	—	merged	M5	§22 D-CANDY-7	`deploy from-box`	Kong command tree
 cache status|clear|refresh|bypass|push|pull|ingest	subcommand	—	merged	M8	§22 D-STORE-5	`cache`, `clean`, `--refresh`	Kong command tree
 secrets get|set|list|delete|import|export|gpg|encrypt|decrypt|edit|env|recipients|setup|show|unset|doctor	subcommand	—	merged	M4	§22 D-SEC-1	`secret …`	Kong command tree
 ssh tunnel	subcommand	—	merged	M6	D-VENUE-1	`forward`	Kong command tree

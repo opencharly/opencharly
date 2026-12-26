@@ -215,7 +215,7 @@ names an **`os` node**: the operating system's **family** (`arch`, `fedora`, `de
 manager, and its init systems. The `os` node is data that the plugins read, so the same IR becomes
 `pacman` commands on CachyOS and `dnf` commands on Fedora without the candy saying which.
 
-When a package's name differs, the candy says so with **`os_override:`**, which replaces only what
+When a package's name differs, the candy says so with **`os_override:`**, which adds only what
 differs, for the operating systems where it differs. layer-example ships the Python GObject bindings
 this way:
 
@@ -226,9 +226,10 @@ plugin:
 
 python-gobject:
     description: The GObject bindings for the system Python.
-    package:
-        - python-gobject
     os_override:
+        arch:
+            package:
+                - python-gobject
         fedora:
             package:
                 - python3-gobject
@@ -237,9 +238,10 @@ python-gobject:
                 - python3-gi
 ```
 
-A key of `os_override:` is an operating system's family or its node name, and the most specific key
-wins: Ubuntu matches the `debian` family, and a `cachyos:` key would beat the `arch` family CachyOS
-belongs to. On CachyOS this candy compiles to one action, `package python-gobject`.
+A key of `os_override:` is an operating system's family, its node name or a name it inherits, and
+every key that matches adds its content: CachyOS takes the `arch` list, and a `cachyos:` key would
+add to it. So a package that has another name in each family stands under each, and in no list for
+all. On CachyOS this candy compiles to one action, `package python-gobject`.
 
 Your project's box now requires it too, and never thinks about the name again:
 

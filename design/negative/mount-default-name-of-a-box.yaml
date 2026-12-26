@@ -1,0 +1,24 @@
+# rule: D-VAL-2
+# expect: default.mount.data.name: hello is a box, want volume
+debian:
+  source: {description: A source., oci: docker.io/library/debian:13, os: debian-13}
+debian-13:
+  os: {description: An os., family: debian, package_manager: apt, init: {container: supervisord, system: systemd}}
+supervisord:
+  init: {description: An init., format: supervisord}
+systemd:
+  init: {description: An init., format: systemd}
+hello:
+  description: A box.
+  from: debian
+  package: [jq]
+x:
+  description: A box whose default names a box where a volume belongs; the name of its other mount is cleared.
+  from: hello
+  mount:
+    data: {path: /data, lease: shared}
+    cache: {path: /cache}
+  default:
+    mount:
+      data: {name: hello}
+      cache: {name: null}
