@@ -461,7 +461,7 @@ _reserved: strings.Join(list.Concat([_kindWord, _deploymentKindWord]), "|") @own
 	use?:         #CandyUse
 	provide?:     #Provide
 	#Content...
-	os_override?: {[#Name]: #Content} // per `os` family or node; the most specific key wins
+	os_override?: {[#Name]: #Content} // per `os` family or node (D-SRC-2)
 	alias?:       {[#Name]: #Alias}   // D-CANDY-12: host names for commands of a deployment of the box
 	module?:      #Module             // a plugin candy (§4.1)
 	packaging?:   #Packaging
@@ -1834,7 +1834,7 @@ _hostMethodWord: _roleMethod.host @owner(core)
 #StepInput:   {node!: #Ref, step!: [...#Step], env?: {[#EnvName]: #Text}} @owner(core)
 #StepOutput:  {result!: [...#StepVerdict]} @owner(core)
 // `step` is the step's position in the request, counted from 1.
-#StepVerdict:  {step!: #Count, outcome!: or(_stepOutcomeWord), message?: #Text, observed?: #CheckOutput} @owner(core)
+#StepVerdict:  {step!: #Count, outcome!: or(_stepOutcomeWord), message?: #Text, observed?: #CheckOutput, error?: #Error} @owner(core) // `error`: its call ended in one and not in a verdict (D-FLOW-1)
 // D-HW-12: the durable record core keeps in the state root (D-DEP-5), one per leased resource of a claim: who
 // claims the resource at which mode, which process owns the claim, how far it has progressed, and the running
 // holders it means to stop (listed before any is stopped).
