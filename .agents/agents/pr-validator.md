@@ -59,7 +59,7 @@ The prompt's answer as a HOP message, with what you ran:
 ```
 ## <PASS|BLOCK>
 
-From: pr-validator
+From: <your own slug, never `pr-validator`, which is the gate's>
 To: <the author's slug: the `From:` of the `PR` description>
 Head: <the full head commit id>
 

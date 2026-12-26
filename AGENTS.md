@@ -359,8 +359,9 @@ The files that change only with the keeper's sign-off are strict: a break always
 guidance that should be followed: a departure needs a reason in the description, and a core rule always
 takes precedence over it.
 
-A `BLOCK` that cites an obligation none of these texts states is a defect in the validator's
-instructions. What else holds each rule: `/charly-internals:repo-setup`, `references/coverage.md`.
+The validator's instructions add no duty of their own beyond S1–S4. A `BLOCK` that cites an obligation
+none of the other texts states is a defect in them: answer it with that, and file it against
+`opencharly/opencharly`. What else holds each rule: `/charly-internals:repo-setup`, `references/coverage.md`.
 
 ## Mandates
 

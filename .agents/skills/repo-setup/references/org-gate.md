@@ -111,12 +111,13 @@ The required check is never repaired by weakening it. Three invariants decide th
    no plugin on a runner: neither its Go toolchain nor its module egress is an input to a verdict.
 2. **An infrastructure cause is INFRA, not a verdict.** `engine-build` (the welded plugin
    could not be built), `context-not-loaded` and `context-missing` (the engine did not load the
-   rules it was given) and the asset classes set `inconclusive_infra=true` and are excluded from
-   `AI_REVIEW_AUTO_CLOSE_AFTER`; `engine_defective` still wins.
+   rules it was given) and the asset classes set `inconclusive_infra=true` and do not count toward
+   the round limit (`AI_REVIEW_AUTO_CLOSE_AFTER`); `engine_defective` still wins.
 3. **The repair is a keeper act under the narrowest bootstrap.** The required caller reads
    `pr-validator.yml@main`, so a PR repairing it cannot be judged by its own text. Use a
-   **repo-scoped** emergency `CHARLY_VERSION` on the repairing repo, pointing at a published
-   release already proven to produce a verdict (empty means the latest release):
+   **repo-scoped** emergency `CHARLY_VERSION` on the repository that holds the repair: `opencharly/.github`
+   for the workflow, `opencharly/plugin-review` for the engine. Its value is a published release that
+   gave a verdict; the log of such a run names it, `engine_source=latest tag=…`:
 
    ```sh
    gh variable list --repo opencharly/.github          # record the current value
@@ -125,9 +126,8 @@ The required check is never repaired by weakening it. Three invariants decide th
    gh variable delete CHARLY_VERSION --repo opencharly/.github   # immediately after the merge
    ```
 
-   The override is one repo, recorded in the PR body with its removal, and deleted as soon
-   as the repair merges. Never move the org pin, never add a human bypass, never patch the
-   fleet's on-PATH charly, and never merge past a red required check with `--admin`.
+   The PR body records the override and its removal. Never move the org pin, add a human bypass, patch
+   the fleet's on-PATH charly, or merge past a red required check with `--admin`.
 
    When the step `Give the engine the rules` names a file or heading, the rules on the umbrella's `main`
    are the broken input, and another engine does not help. The same commands then set and delete `RULES_COMMIT`
