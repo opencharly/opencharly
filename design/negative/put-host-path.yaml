@@ -1,0 +1,5 @@
+# rule: D-PROTO-24
+# expect: host_path: field not allowed
+# def: #PutInput
+host_path: /x
+key: /x

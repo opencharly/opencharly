@@ -1,4 +1,4 @@
-# rule: D-PROTO-24
+# rule: D-PROTO-25
 # def: #CommandReport
 # expect: argument
 {word: box, path: build, summary: Boxes, description: Build a box, deadline: 6h, mutates: true}

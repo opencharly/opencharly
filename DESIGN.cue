@@ -88,7 +88,7 @@ _hostPattern: "[a-z0-9]([a-z0-9.-]*[a-z0-9])?" @owner(spec)
 #GuestPath:   =~"^(/|~/)[^$]*$" @owner(spec)
 // D-STORE-13: a host path is a literal absolute path, or relative to a root token or to `~/`.
 #HostPath:    =~"^(/|~/|\\$(CHARLY_(CONFIG|DATA|STATE|CACHE)_HOME|CHARLY_RUNTIME_DIR|XDG_(CONFIG|DATA|STATE|CACHE)_HOME|XDG_RUNTIME_DIR)(/|$))[^$]*$" @owner(core)
-#Directory:   =~"^/" @owner(core) // a directory of the host as core found it: a literal absolute path, any `$` in it a character of its name
+#Directory:   =~"^/" @owner(core) // a directory of the host, or of the venue a volume is realized in (D-VOL-8): a literal absolute path, any `$` in it a character of its name
 #RelPath:     =~"^[^/$~][^$]*$" & !~"(^|/)\\.\\.(/|$)" @owner(spec) // D-SCH-7: below the root of a repository; in a node, a file of it
 #VolumePath:  =~"^[^/$~][^$]*$" & !~"(^|/)\\.\\.(/|$)" @owner(spec) // D-SCH-7: below the root of the volume a pull fills
 #ScalarAlt: {text: string, num: number, flag: bool} @owner(spec)
@@ -1369,7 +1369,7 @@ _roleWord: [for w, _ in _role {w}]
 _pluginRoleWord: [for w, r in _role if !r.core {w}]
 // D-ROLE-6: a registry key is `<role>:<word>`; a key word is its part after the role.
 #KeyWord: =~"^[a-z][a-z0-9_]*$" @owner(core)
-#Key:     =~"^((\(strings.Join(_roleWord, "|"))):|subcommand:[a-z][a-z0-9-]*[.])[a-z][a-z0-9_]*$" @owner(core) // D-PROTO-24: a plugin names a command with its namespace
+#Key:     =~"^((\(strings.Join(_roleWord, "|"))):|subcommand:[a-z][a-z0-9-]*[.])[a-z][a-z0-9_]*$" @owner(core) // D-PROTO-25: a plugin names a command with its namespace
 #CallId: =~"^[0-9a-f]{32}$" @owner(core)
 
 // ── the audit record (§20.1): one append-only record per mutation and per authority decision ──
@@ -1549,7 +1549,7 @@ _method: {
 	enumerate:  {role: "driver", input: #EnumerateInput, output: #NameList} // D-PROTO-20: the names of the secrets it keeps for charly
 	erase:      {role: "driver", input: #SecretKey, output: #Done}
 	check:      {role: "verb", input: #CheckInput, output: #CheckOutput}
-	run:        {role: "subcommand", input: #RunInput, output: #Done, stream: true, permit: ["served_command"]} // D-PROTO-24
+	run:        {role: "subcommand", input: #RunInput, output: #Done, stream: true, permit: ["served_command"]} // D-PROTO-25
 	bind:       {role: "type", input: #BindInput, output: #BindOutput}
 	unbind:     {role: "type", input: #UnbindInput, output: #Done}
 	call:       {role: "api", input: #CallInput, output: #CallOutput}
@@ -1600,9 +1600,19 @@ _streamMethodWord: [for w, r in _method if r.stream {w}] // D-PROTO-10
 } @owner(core)
 #SelectedDriver: or([for _, a in #SelectedDriverAlt {a}])
 // §14.3: what a realization runs, the same input for `admit` and `realize` (S6); its digest is the revision.
-#RealizationFields: {#NodeInput..., artifact?: #ArtifactRef, ir?: [...#Action], parent?: #VenueOutput, driver?: #SelectedDriver, binding!: [...#Binding]} @owner(core) // D-CAP-9: the bindings core derived, in the one input admit and realize receive
+#RealizationFields: {#NodeInput..., artifact?: #ArtifactRef, ir?: [...#Action], parent?: #VenueOutput, driver?: #SelectedDriver, binding!: [...#Binding], volume?: {[#Name]: #VolumePlace}} @owner(core) // D-CAP-9: the bindings core derived, in the one input admit and realize receive; D-VOL-8: the place of each volume it mounts, by the name of the mount
 #RealizeInput:   {#RealizationFields...} @owner(core)
-#RealizeOutput:  {venue!: #VenueOutput} @owner(core)
+// D-VOL-8: a deployment is entered through its venue; a volume has a place instead.
+#RealizeOutputAlt: {
+	venue:  {venue!: #VenueOutput}
+	volume: {volume!: #VolumePlace}
+} @owner(core)
+#RealizeOutput: or([for _, a in #RealizeOutputAlt {a}])
+#VolumePlaceAlt: {
+	directory:     {directory!: #Directory}
+	engine_volume: {engine_volume!: #Text}
+} @owner(core)
+#VolumePlace: or([for _, a in #VolumePlaceAlt {a}])
 // M5: one method moves a deployment to a target state — running, stopped, or absent (destroyed).
 #TransitionInput: {#NodeInput..., to!: or(_targetStateWord)} @owner(core)
 // §14.3: a realization is admitted (validated without effect; its revision is returned), then realized, then its
@@ -1695,7 +1705,7 @@ _pluginMethodWord: [for w, _ in _pluginMethod {w}]
 	rest?:     #ArgumentName // the list that takes every word after those, as typed
 } @owner(spec)
 #ArgumentName: =~"^[a-z][a-z0-9]*(_[a-z0-9]+)*$" @owner(spec)
-// D-PROTO-24: one command of the call, as the store `command` reports it.
+// D-PROTO-25: one command of the call, as the store `command` reports it.
 #CommandReport: {
 	word!:        #KeyWord
 	namespace?:   #Name
@@ -1797,8 +1807,9 @@ _store: {
 	grant:   {key: #GrantKey, value: #GrantReport, put: false, permit: ["project_node"]} // D-HW-2, D-HW-3: what a node's driver grants and what it cannot
 	document: {key: {}, value: [...#DocumentReport], put: false, permit: ["always"]} // D-PROTO-17: the places of nodes and repository references
 	node:     {key: #NodeKey, value: #NodeSet, put: false, permit: ["served_command"]}   // D-PROTO-21: the nodes of the whole load, by kind, and their files
-	command:  {key: {}, value: [...#CommandReport], put: false, permit: ["served_command"]} // D-PROTO-24: every command of the call
+	command:  {key: {}, value: [...#CommandReport], put: false, permit: ["served_command"]} // D-PROTO-25: every command of the call
 	release:  {key: #Repo, value: #Release, put: false, permit: ["always"]}          // D-PROTO-18: a repository's newest CalVer release
+	host_path: {key: #HostPath, value: #Directory, put: false, permit: ["always"]}   // D-PROTO-24: the directory a host path stands for
 	local_document: {key: {}, value: #LocalDocument, permit: ["served_command"]}             // D-PROTO-19: the machine's own document, whole
 	plugin_package: {key: {}, value: #PluginPackageSet, put: false, permit: ["served_command"]} // D-PROTO-23: the OS packages the plugins need on this host
 } @vocab(core)
