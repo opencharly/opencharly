@@ -789,7 +789,7 @@ export default function (pi: ExtensionAPI) {
           scriptPresent = false;
         }
         if (!scriptPresent) {
-          // FAIL CLOSED (T3/C5): the gate cannot run because its script is absent —
+          // FAIL CLOSED (C5): the gate cannot run because its script is absent —
           // a wiring that silently proceeds (continue) is a bypass path. Block,
           // naming the missing script.
           return {
@@ -804,7 +804,7 @@ export default function (pi: ExtensionAPI) {
             cwd: ctx.cwd,
           });
         } catch (err) {
-          // FAIL CLOSED (T3/C5): an unexpected execution error means the gate
+          // FAIL CLOSED (C5): an unexpected execution error means the gate
           // could not run — a wiring that silently proceeds on its own script's
           // failure is a bypass path. Block, naming the error.
           return {

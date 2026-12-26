@@ -4,7 +4,7 @@
 // check-pr-watch.mjs: static assertions over the SHIPPED code (comments stripped),
 // each proven to FAIL by a mutation.
 //
-// Why it exists (T3/C5/C11): the pi extension is the harness's git-workflow gate
+// Why it exists (C5, C11): the pi extension is the harness's git-workflow gate
 // wiring — it intercepts every `tool_call` and blocks commands the gate scripts
 // reject. `check-harness-config.mjs` only asserts the surfaces PARSE and are wired;
 // it does NOT catch a broken gate, so without this file the extension's behaviour is

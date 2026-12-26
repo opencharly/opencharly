@@ -89,10 +89,10 @@ its text, and is in force on the first review after the merge; no pin has to mov
 compares the texts too: a `PASS` given before one of them changed is refused there, and the author
 re-runs the whole run. A rule that blocks too much is taken back by a pull request that reverts it.
 
-- **What the model is given:** `scripts/gh/validator/context.tsv` names each file, the headings taken
-  from it and what is left out.
+- **What the model is given:** `scripts/gh/validator/context.tsv` names each file and the parts taken from it, no others.
 - **How it judges:** `scripts/gh/validator/prompt.md`, its system prompt, which also defines S1–S4 and L1–L3.
 - **See it:** the command in `.agents/agents/pr-validator.md` writes both, as the gate does.
+- **Whether a finished review used your umbrella rule:** the line `Rules: opencharly/opencharly@<commit> …` of its message names the commit it judged by. It did when, in a fetched umbrella checkout, `git merge-base --is-ancestor <your merge> <that commit>` exits 0.
 
 A heading the table names is part of the gate: a rule set that cannot be read stops every review of
 the org, the repair's own included. So `pr-check` refuses a change that renames or empties one, or

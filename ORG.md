@@ -95,7 +95,7 @@ a scannable index. Their themes:
 
 ### Product and tooling
 
-11 repos — appliances, the plugin for OpenClaw, and the vendored upstream forks.
+11 repos — appliances, the org's shared workflows, the plugin for OpenClaw, and the vendored upstream forks.
 
 | path | repo | role |
 |---|---|---|
