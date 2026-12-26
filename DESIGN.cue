@@ -1679,7 +1679,7 @@ _pluginMethodWord: [for w, _ in _pluginMethod {w}]
 	method!: {for _, w in _pluginRoleWord {(w)?: {[#KeyWord]: [...or(_roleMethod[w])] & list.UniqueItems()}}}
 } @owner(core)
 
-// D-PROTO-8: the deadline of a command, in its argument definition; never an argument of the call.
+// D-PROTO-8: the deadline of a command, in its definition (#CommandRow); never an argument of the call.
 #CommandDeadline: {deadline!: #Duration & !~"^0+(ms|s|m|h)$"} @owner(spec)
 
 // D-CLI-8: what a command plugin defines for its word: the one command it is, or its subcommands.
