@@ -61,8 +61,8 @@ configuration and by the pull request's own where that differs. So a wanted loos
 4. In a repository that carries the `merge queue` ruleset, the armed request puts the PR in the
    queue, which runs the required workflow on its own head (a `merge_group` run): the deterministic
    checks on the merged tree, then `certify`, which calls no model and passes only when the latest
-   verdict is the gate's `PASS` for the head and the description. A queue entry is its own
-   concurrency subject: the required workflow's group is `pr-validator-<repo>-<pull_request number
+   verdict is the gate's `PASS` for the head, the description, the rules and the keeper's sign-off. A
+   queue entry is its own concurrency subject: the required workflow's group is `pr-validator-<repo>-<pull_request number
    || merge_group head_ref>`, because a `merge_group` run carries no pull request — without the
    fallback every entry in a repository shares the empty-number group, each entry's run cancels
    another's, and GitHub removes the cancelled entry from the queue.
@@ -115,15 +115,15 @@ The required check is never repaired by weakening it. Three invariants decide th
    the round limit (`AI_REVIEW_AUTO_CLOSE_AFTER`); `engine_defective` still wins.
 3. **The repair is a keeper act under the narrowest bootstrap.** The required caller reads
    `pr-validator.yml@main`, so a PR repairing it cannot be judged by its own text. Use a
-   **repo-scoped** emergency `CHARLY_VERSION` on the repository that holds the repair: `opencharly/.github`
-   for the workflow, `opencharly/plugin-review` for the engine. Its value is a published release that
-   gave a verdict; the log of such a run names it, `engine_source=latest tag=…`:
+   **repo-scoped** emergency `CHARLY_VERSION` on each repository a pull request of the repair is in:
+   `opencharly/.github` for the workflow; for the engine `opencharly/plugin-review`, and `opencharly/charly`,
+   whose release carries it. Its value is a published release that gave a verdict; the log of such a run names it, `engine_source=latest tag=…`:
 
    ```sh
    gh variable list --repo opencharly/.github          # record the current value
    gh variable set CHARLY_VERSION --repo opencharly/.github --body <published-tag>
    # rerun the required check on the repair head (REST rerun)
-   gh variable delete CHARLY_VERSION --repo opencharly/.github   # after the merge: unset means the latest release
+   gh variable delete CHARLY_VERSION --repo opencharly/.github   # once the latest release, which unset means, gives a verdict
    ```
 
    The PR body records the override and its removal. Never move the org pin, add a human bypass, patch

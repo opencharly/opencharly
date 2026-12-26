@@ -25,7 +25,7 @@ defined in the product README's [vocabulary](charly/README.md#vocabulary).
 | standalone boxes | `box-` | 0 | ONE box (a candy with `from:`) and its beds, for a box that belongs to no distro or product family |
 | cloud environments | `cloud-` | 0 | a cloud-environment target family: the generic cloud candy, one target candy per cloud, the setup artefacts it emits, and their beds |
 | data | `asset-` | 1 | what one pipeline publishes, and nothing authored by hand |
-| product and tooling | bare or product-specific | 12 | appliances, the org's review action, the plugin for OpenClaw, vendored upstream forks |
+| product and tooling | bare or product-specific | 11 | appliances, the org's shared workflows, the plugin for OpenClaw, vendored upstream forks |
 
 Two repositories are deliberately **not** listed as their own-name submodules:
 
