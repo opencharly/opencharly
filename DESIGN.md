@@ -178,7 +178,7 @@ table, nor in any schema, code or CLI word, in the singular or the plural. A reg
 | **on-demand plugin** | a plugin the release binary does not carry, which a document declares (D-PLUG-11) | — |
 | **repository reference** | a repository at a tag or a rev, in one written form (D-REF-3): an `import:` or `plugin:` entry | — |
 | **rev** | a commit of a repository, by its forty hexadecimal digits: what a tag resolves to and what runs (D-REF-11) | — |
-| **plugin closure** | the plugins a project and its imports declare and, recursively, the plugins each one's own repository document declares at its rev (D-PLUG-4) | — |
+| **plugin closure** | the plugins that a project and every project of its `import:` closure declare and, recursively, the plugins each one's own repository document declares at its rev (D-PLUG-4) | — |
 | **moniker** | the name a harness knows a skill or an agent definition by: the `name` field of the frontmatter of the file at its `location` | — |
 | **bundle** | a marketplace family as a harness installs it: the first segment of `/<bundle>:<moniker>`, by which a harness reaches a skill | — |
 | **location** | a skill's, an agent definition's or a hook's file: its repository-relative path | — |
@@ -776,18 +776,18 @@ realization and passes them in its one input (§14.3), and records every
 binding in the deployment's state (D-DEP-5). A binding ends when core moves its
 deployment to `absent`, and when in a later realization the need or use has another provide, gains or loses
 its provide, or goes without: core calls the type owner's `unbind` with the binding it recorded (D-CAP-4), for the move to `absent` before
-it calls the driver's `transition`, and for a replaced binding once that realization's `admit` has passed, before its `realize`.
+it calls the driver's `transition`, and for a replaced binding once that realization's `admit` has passed, before its `realize`. Where a realization fails before that, the bindings core recorded stay, and core calls `unbind` with each new one.
 
 | ID | Requirement | Owner |
 |---|---|---|
 | D-CAP-1 | A capability's strength is the key it is written under: a `need:` must be bound, and when it is not the deployment stops at the time its type binds (the heading *When a binding is made*); a `use:` that nothing sets is bound to its `default:` where it has one, and otherwise goes without. No entry carries a strength of its own, and a `need:` entry carries no `default:`. | core |
 | D-CAP-2 | Each capability type is one row of the capability table and has exactly one owner (§3.1): the plugin of its word (D-LAW-10), which defines it and binds it through its `type` role; a host capability is provided by the deployment's driver's `grant`, and an `endpoint` also by publishing; the role words are core's (D-CORE-2) and provided by its registry. | core |
-| D-CAP-3 | One solver binds every need and use, by the visibility of §8.2 and at the time of §8.3. Two visible provides of one capability are an error naming both, and so are two uses of one capability with different `default:`s where nothing provides it. An unbound need is an error naming what was searched; an unbound use is recorded, with its node, in the deployment's state. | core |
+| D-CAP-3 | One solver binds every need and use, by the visibility of §8.2 and at the time of §8.3. Two visible provides of one capability are an error naming both, and so are two uses of one capability in one deployment (D-CAP-6) with different `default:`s where nothing provides it. An unbound need is an error naming what was searched; an unbound use is recorded, with its node, in the deployment's state. | core |
 | D-CAP-4 | Bindings are state, returned by the type's `bind`, applied by the deployment's driver and ended by the type's `unbind` (the heading *When a binding is made*), both of the plugin that serves the need or use (D-REF-6); they never appear in an authored file. `bind` is given (`#BindInput`) the entry under `need:` or `use:` and, as `provide`, the node that provides the capability with its entry under `provide:`, both resolved (D-DEF-3); the entry is `{}` for a type whose providing node writes none. Without a providing node there is no `provide`: the binding is then that of a `use:` with its `default:`, which stands in its entry, or of a secret (D-SEC-1). A use that goes without (D-CAP-1) has no binding, and `bind` is not called for it. | core |
 | D-CAP-5 | A plugin calls another plugin's api only when its candy lists that api under `need:` or `use:` (D-API-2). | core |
 | D-CAP-6 | The needs and uses of a deployment are the union of those of the deployment, its box and all their candies, and the host needs its inner nodes derive (D-NEST-7). Where one of them needs what another uses, the deployment needs it. | core |
 | D-CAP-7 | A capability says what a node is given, never where it runs: no capability type names a kind of deployment or a nesting of one. A deployment inside another is expressed by tree position alone (D-NEST-1), and the host capabilities it requires of its parent are derived from it (D-NEST-7). | core |
-| D-CAP-8 | An endpoint's address is its port, transport, protocol, host and path together. Several endpoints may share a port and transport, told apart by their `path` or `host` — a server that answers `/hello` and `/api` on one port provides two endpoints — and two endpoints of one stack never share a whole address (D-VAL-15). A check reaches a provided endpoint by its name (D-VERB-8, D-VERB-10), never by restating its address. Its `bind` answers `invalid` when the need or use states another `protocol` than the provide. | endpoint |
+| D-CAP-8 | An endpoint's address is its port, transport, protocol, host and path together. Several endpoints may share a port and transport, told apart by their `path` or `host` — a server that answers `/hello` and `/api` on one port provides two endpoints — and two endpoints of one stack never share a whole address (D-VAL-15). A check reaches a provided endpoint by its name (D-VERB-8, D-VERB-10), never by restating its address. Its `bind` answers `invalid` unless the provide states the `protocol` that the need or use states. | endpoint |
 | D-CAP-9 | A driver applies every binding of its realization input whose type its row lists under `bind`, and no driver applies the other types, which core records (D-CAP-4); a use of a type its row omits goes without (D-CAP-1), and D-VAL-32 states what core refuses. A `network` binding is shared between two deployments only when the rows of both drivers list the other's subsystem under `network_share` and apply `network`, and a row with no `network_share` shares with none; the node that provides it is realized before the nodes that use it and removed after them, and the driver of the node that provides the network creates it when that node is realized and removes it when that node is `absent`, and the driver of a node that needs or uses it attaches it. | core |
 | D-CAP-10 | A plugin candy lists under `need:` or `use:` the secrets its own calls read, such as the token of the service it speaks to. The host serves them by `get secret` to every call that plugin serves, from the selected secret driver, or from the host file a `use:` entry names with `src` (D-SEC-1); a call that needs a secret neither holds fails naming it. | core |
 
@@ -1068,7 +1068,7 @@ positions; every diagnostic carries its `file:line`.
 | # | Stage | Input → output | Owner |
 |---|---|---|---|
 | 1 | Read | the project root, its `discover:` documents (D-LOAD-7) and its `import:` closure (each fetched into the store at its rev, a `{path}` read where it is) → documents, and the **namespace table** (`import:` key → the repository reference or the `{path}` it binds) — established FIRST, because a namespaced reference resolves through it and nothing else (D-LOAD-6) | core |
-| 2 | Register | the `plugin:` declarations of the project and its imports, and each declared plugin's own, recursively (the plugin closure) → each `(repo, rev)`'s manifest and CUE module, fetched into the store and read as data, and those of the built-in plugins → the registry, one scope per project, an imported one included (D-REF-6), and one per plugin (D-PLUG-8) | core |
+| 2 | Register | the `plugin:` declarations of the project and of every project of its `import:` closure, and each declared plugin's own, recursively (the plugin closure) → each `(repo, rev)`'s manifest and CUE module, fetched into the store and read as data, and those of the built-in plugins → the registry, one scope per project, an imported one included (D-REF-6), and one per plugin (D-PLUG-8) | core |
 | 3 | Parse | documents + registry → node tree, each node dispatched to its definition by its tags (§11.2, D-LOAD-5) | core |
 | 4 | Link | node tree + the `@ref` attributes and type-table `ref` lists of the composed schema (S9) → the reference graph, checked and topologically ordered, and every node's fields resolved along the defaults chain (§12.1, D-DEF-3) | core |
 | 5 | Validate | linked nodes + composed schema → diagnostics (§12.2) | core + kind plugins |
@@ -1178,7 +1178,7 @@ namespace (D-KIND-1). None of them can be shown by a single example document.
 | D-LOAD-1 | §11–§12 are the only way a project is read. | core |
 | D-LOAD-2 | Field-versus-node classification uses only the schema. | core |
 | D-LOAD-3 | Validation is the composed CUE pass plus §12.4; every load validates every step. | core |
-| D-LOAD-4 | A load result is a store entry keyed by the digests of all documents, imports and schemas, of the files their nodes name, and the revs of the plugins of its plugin closure and of the built-in plugins it uses. | core |
+| D-LOAD-4 | A load result is a store entry keyed by the digests of all documents, imports and schemas, of every file that a rule of the load reads (D-VAL-27), and the revs of the plugins of its plugin closure and of the built-in plugins it uses. | core |
 | D-LOAD-5 | Every key-tagged union (S4) is resolved by dispatch on the tag keys the author wrote — a node by its kind key, an inner node by its kind key within what its parent's kind row admits, a step by its intent and a check by its verb, a file by its effect — and unified only with the alternative they select. No tag (where the table has no default), or two tags, is reported as "exactly one of: <tags>" at its `file:line`; the loader never reports the failures of alternatives the author did not choose. | core |
 | D-LOAD-6 | A **namespace** is a key of the `import:` map of its project's root document, and the scope a reference resolves in is the document it is written in — so a namespaced reference's first segment names an import of that root, never a node (the Read stage establishes the namespace table first). | core |
 | D-LOAD-7 | An entry of `discover:` names a directory of the project, by its path from the project root. Every `charly.yml` in it or below it, at any depth, is one document of the project, however many entries reach it; a symbolic link is not followed. A directory other than the project root whose own `charly.yml` has `repo:` is the root of another project, and nothing in or below it is read. An entry that reaches no document is an error naming it. | core |
@@ -2000,9 +2000,8 @@ restating its address (D-VERB-8).
 
 The verb is called for one check with `#CheckInput`: its `config`, the one key that says which verb
 and with which input (`{"command": "echo hi"}`), the deployment's resolved `venue`, and the context
-core resolves for the run (D-VERB-9) — the phase it observes (`phase`), the observed `os` words (the
-`os` node's name and the families it `inherit`s, most specific first) that `package_map` resolves
-against, the host-side dial ceiling (`dial_timeout`, default `3s`), and the stack's provided
+core resolves for the run (D-VERB-9) — the phase it observes (`phase`), the observed `os` words (D-SRC-2)
+that `package_map` resolves against, the host-side dial ceiling (`dial_timeout`, default `3s`), and the stack's provided
 endpoints (`endpoint`), each resolved where the check runs (D-VERB-8). A verb interacts with the
 deployment only through its venue's accesses (D-VENUE-1), each as D-VENUE-5 states. An operation a
 verb performs on another plugin is an api the verb's candy lists under `need:` or `use:` (D-VERB-6).
@@ -2217,7 +2216,7 @@ with its kind's `create` fields, or connected through one venue of `#VenueAlt` i
 | D-DEP-8 | A deployment's checks are deployment checks (§16.5). | check |
 | D-DEP-9 | A `pod` or `vm` whose `from:` names another `pod` or `vm`, and a created `kubernetes` whose `from:` names another created `kubernetes`, is an **instance** of it: the source's body is its origin step of the defaults chain (§14.5), inner and beside nodes included, but its identity-bound values — a pinned published `port`, the implicit volume nodes, and the names a cluster derives from its identity (its kube context, its nodes' foreign names) — are its own. A connected cluster has no instance (D-VAL-21). A box deployed more than once is several deployments; there is no other instance form. | core |
 | D-DEP-10 | The resolved value (§12.3) of a box and of a deployment carries under `step` the checks of its stack, in the stack's order (D-CANDY-2), each a `#ResolvedCheck`: the check as a label carries it, its phase written out (D-CANDY-9), and the node that wrote it, as a grant's entries name theirs (D-HW-2); a deployment's adds its own checks after them, those of its `step` as the defaults chain resolves it, an instance's chain holding the deployment it is `from:` (D-DEF-3, D-DEP-9). A command reads a node's checks there, through `project` (§4.6), and composes nothing; `charly check box` reads an artifact's from its labels (D-CANDY-4). | core |
-| D-DEP-11 | **What ran runs again.** Core records the state a command last moved a deployment to (D-DEP-5). When the host starts, before anyone logs in, its service manager runs `charly start` once, without a name: every deployment recorded as `running` is started, the volumes it mounts first, and every other is left as it is; an `ephemeral` one is not started. That run is a service of the host, which the `local` driver installs, as it does any other, with the first deployment core realizes there, and removes with the last; no engine that charly drives on the host starts a deployment by itself. Where the host has no service manager, or it starts nothing of the user's before a login, the command that realizes the deployment says that it will not run again by itself. One that cannot start, such as one whose encrypted volume has a key that cannot be read, is an error naming it, and the others start all the same. | core |
+| D-DEP-11 | **What ran runs again.** Core records the state a command last moved a deployment to (D-DEP-5). When the host starts, before anyone logs in, its service manager runs `charly start` once, without a name: every deployment recorded as `running` is started, after the volumes it mounts (D-VOL-8), and every other is left as it is; an `ephemeral` one is not started. That run is a service of the host, installed as every other service of a host is, with the first deployment core realizes there, and removed with the last; no engine that charly drives on the host starts a deployment by itself. Where the host has no service manager, or it starts nothing of the user's before a login, the command that realizes the deployment says that it will not run again by itself. One that cannot start, such as one whose encrypted volume has a key that cannot be read, is an error naming it, and the others start all the same. | core |
 
 **Publishing.** A deployment publishes any number of the endpoints its stack provides, each to its own
 host port, so any number of deployments may serve the same guest port. Each `publish` entry is a
@@ -2931,7 +2930,7 @@ format never depends on how the volume is used:
 | The volume node | `R` | Lifetime | Mounted by |
 |---|---|---|---|
 | implicit, inner to a deployment: what a mount without `name` realizes | `<deployment>--<mount>` | realized with the deployment and removed with it (D-NEST-5) | that deployment |
-| written inside a `pod` or `vm` body | `<deployment>--<name>` | the same | that deployment |
+| written inside a `pod` or `vm` body | `<deployment>--<name>` | the same | that deployment, when its `mount:` names it (D-REF-2), and through that mount each one written inside it (D-VOL-8) |
 | top-level, written or generated for a `name` | `<name>` | its own: removed only by `charly volume remove` | every deployment on the host whose mount names it, and through its mount each one written inside it (D-VOL-8) |
 
 A mount is realized by the deployment's driver: a bind or engine-volume mount in a `pod`, a virtiofs share in a `vm`, a claim in a cluster. Two deployments that name one volume share it, and neither owns it: the node alone holds the bytes,
@@ -2989,6 +2988,23 @@ vol-share-two:
         mount:
             models: {writable: false}
             history: {name: vol-shared-history}
+vol-share-machine:
+    vm:
+        description: A machine with a volume of its own, which goes with it; it mounts the volume, and so its two pods can.
+        from: arch.arch-image
+        site: {volume: {description: The files the two pods share.}}
+        mount:
+            site: {path: /srv/site, name: vol-share-machine.site}
+        web:
+            pod:
+                description: Serves the files.
+                from: arch.arch-image
+                mount: {site: {path: /srv, name: vol-share-machine.site, writable: false}}
+        job:
+            pod:
+                description: Writes the files.
+                from: arch.arch-image
+                mount: {site: {path: /out, name: vol-share-machine.site}}
 ```
 
 **Filling.** A volume is filled by its `from:` once, at its first realization, and then by its `pull`
