@@ -108,7 +108,7 @@ A session joins exactly one hive at a time. It may be an area hive or a target h
 session on a Fedora host with libvirt can join `hive:fedora` or `hive:libvirt` and serve that
 target across every area. The work order of a hive is a filter on its label
 (`node scripts/gh/cli.ts worklist --label hive:<h>`); `--capable` keeps the issues the host's declared capability profile can
-prove (`node scripts/gh/cli.ts profile --from-doctor --write`). The values and their tests
+prove (`node scripts/gh/cli.ts profile --write`). The values and their tests
 are in the taxonomy (`dotgithub/labels/taxonomy.json` in the umbrella).
 
 The choice follows these steps:

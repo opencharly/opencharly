@@ -44,7 +44,7 @@ own test says.
 ## Which issues a host can take
 
 A member's profile is the set of `requires:` values its own host provides, produced once with
-`node scripts/gh/cli.ts profile --from-doctor --write` (the facts come from `charly doctor --json`).
+`node scripts/gh/cli.ts profile --write`.
 `worklist --capable` (or `--profile <file>`) keeps only the issues whose `requires:` set the profile
 satisfies; an issue whose set it does not satisfy is not claimed.
 

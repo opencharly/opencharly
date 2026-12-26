@@ -22,7 +22,7 @@
 //          `issue` writes HOP's issue template with its labels; `header` writes the trailer
 //          block, and `header --apply` is the commit-msg hook; `due` derives what needs the
 //          session; `worklist` places a work order on its HOP path and narrows it by
-//          capability; `profile --from-doctor` maps the doctor's facts; the session controls.
+//          capability; `profile` keeps the facts of the host the taxonomy labels; the session controls.
 //
 // Usage: node scripts/check-gh-tools.mjs [--root <dir>] [--self-test] [--fail-fast] [--section <name>]
 // exit 0 clean · 1 finding
@@ -414,6 +414,7 @@ if (argv.includes("--self-test")) {
     ["no takeover", "session", "scripts/gh/lib/lock.ts", (s) => s.replace('process.kill(holder, "SIGTERM");', "void holder;")],
     ["a dead watcher's record still covers", "session", "scripts/gh/lib/lock.ts", (s) => s.replace("if (!alive(Number(m[1]))) {\n      rmSync(join(dir, name), { force: true });\n      continue;\n    }", "")],
     ["the watch key ignores the session", "contract", "scripts/gh/lib/lock.ts", (s) => s.replace("[who.agent, who.session, ...watching,", "[who.agent || who.session, ...watching,")],
+    ["a profile carries a label the taxonomy does not have", "due", CLI, (s) => s.replace("hostCapabilities().filter((label) => known.has(label))", "hostCapabilities()")],
     ["capability matching ignores a requirement", "due", "scripts/gh/lib/requires.ts", (s) => s.replace("const missing = required.filter((r) => r !== REQUIRES_NONE && !have.has(r));", "const missing = [];")],
   ];
   // Every arm runs its section against its OWN staged copy: each gate run owns its local GitHub (port 0)
@@ -698,7 +699,7 @@ const server = createServer((req, res) => {
     // The org's label taxonomy: the closed set the labels of an issue and of a work order are judged against.
     if (req.method === "GET" && /^\/repos\/[^/]+\/\.github\/contents\/labels\/taxonomy\.json$/.test(req.url)) {
       const tax = {
-        labels: ["basis:debt", "basis:behavior", "basis:missing", "type:fix", "category:runtime", "requires:kvm", "requires:podman"].map((name) => ({ name })),
+        labels: ["basis:debt", "basis:behavior", "basis:missing", "type:fix", "category:runtime", "requires:kvm", "requires:podman", "requires:amd64", "requires:arm64"].map((name) => ({ name })),
         retired: [{ name: "bug", replacement: "type:fix", reason: "Retired: renamed." }, { name: "basis:old", replacement: null, reason: "Retired: split into behavior and debt." }],
       };
       return json({ content: Buffer.from(JSON.stringify(tax)).toString("base64") });
@@ -777,8 +778,11 @@ await new Promise((r) => server.listen(0, "127.0.0.1", r));
 process.env.GITHUB_API_URL = `http://127.0.0.1:${server.address().port}`;
 const runtime = mkdtempSync(join(tmpdir(), "check-gh-tools-rt-"));
 
-/** Run the CLI as a real child process (the server lives in this process). No test reads or writes the clone's real session records. */
-function cli(args, { env = {}, timeoutMs = 20000, onErr = null, cwd = undefined, input = undefined, entrypoint = CLI } = {}) {
+/**
+ * Run the CLI as a real child process (the server lives in this process). No test reads or writes the clone's real session records.
+ * The guard only ends a child that hangs: it counts the time a loaded host gives to others too, so no case may rely on it.
+ */
+function cli(args, { env = {}, timeoutMs = 300000, onErr = null, cwd = undefined, input = undefined, entrypoint = CLI } = {}) {
   const child = spawn(process.execPath, [entrypoint, ...args], {
     cwd,
     env: { ...process.env, ALLOW_FAST_POLL: "1", GH_WATCH_RUNTIME_DIR: runtime, GH_STATE_DIR: join(runtime, "state"), CLAUDE_CODE_SESSION_ID: "", DSH_SESSION_ID: "", PI_SESSION_ID: "", ...env },
@@ -1229,7 +1233,7 @@ async function watcher() {
   gqlCalls = 0;
   scenario = (n) => (n === 1 ? { http: 403, body: { message: "You have exceeded a secondary rate limit." }, headers: { "retry-after": "1" } } : { merged: true });
   r = await cli(watch("--events", "merged,closed", "acme/widget#1"));
-  expect(r.code === 0 && /^MERGED   acme\/widget#1/.test(r.out), "a secondary limit with quota left is waited out for its retry-after");
+  expect(r.code === 0 && /^MERGED   acme\/widget#1/.test(r.out) && / waiting \ds for the reset/.test(r.err), "a secondary limit with quota left is waited out for its retry-after, and not for the minute without one");
   scenario = () => ({ http: 403, body: { message: "rate limit" }, headers: { "x-ratelimit-remaining": "0", "x-ratelimit-resource": "graphql" } });
   r = await cli(watch("acme/widget#1"));
   expect(r.code === 7 && /RATE-LIMITED \(graphql\).*resource=graphql remaining=0/.test(r.err), "a refused GraphQL request names its limit, resource and quota");
@@ -2130,23 +2134,19 @@ async function due() {
   expect(/^SKIPPED  acme\/widget#56  needs requires:gpu-nvidia/m.test(r.err), "worklist names a skipped issue and the value it lacks");
   r = await cli(["worklist", "--label", "type:fix", "--capability", "gpu-nvidia"]);
   expect(r.code === 5 && /--capability must be 'requires:<value>'/.test(r.err), "worklist refuses a --capability without the axis prefix");
-  const fakeBin = mkdtempSync(join(tmpdir(), "charly-bin-"));
-  const fakeCharly = join(fakeBin, "charly");
-  writeFileSync(fakeCharly, `#!/bin/sh\nprintf '%s' '{"hive":{"arch":"amd64","distro":"fedora","gpu":["nvidia"],"devices":["kvm","fuse"],"engines":["podman"],"vm_backends":["libvirt"],"vm":true,"local":true}}'\n`);
-  spawnSync("chmod", ["+x", fakeCharly]);
-  r = await cli(["profile", "--from-doctor"], { env: { CHARLY_BIN: fakeCharly } });
-  const caps = JSON.parse(r.out).capabilities;
-  expect(r.code === 0 && caps.includes("requires:amd64") && caps.includes("requires:gpu-nvidia") && caps.includes("requires:kvm") && !caps.includes("requires:fuse"), "profile --from-doctor maps the doctor's facts to requires: labels");
-  const wrote = join(fakeBin, "written-profile.json");
-  r = await cli(["profile", "--from-doctor", "--write", "--profile", wrote], { env: { CHARLY_BIN: fakeCharly } });
+  r = await cli(["profile"]);
+  const arch = { x64: "requires:amd64", arm64: "requires:arm64" }[process.arch];
+  const mine = JSON.parse(r.out).capabilities;
+  expect(r.code === 0 && mine.includes(arch) && mine.every((label) => ["requires:amd64", "requires:arm64", "requires:kvm", "requires:podman"].includes(label)), `profile keeps the facts of the host that the taxonomy labels (exit ${r.code}: ${r.err.trim().slice(0, 200)})`);
+  const profiles = mkdtempSync(join(tmpdir(), "profiles-"));
+  const wrote = join(profiles, "written-profile.json");
+  r = await cli(["profile", "--write", "--profile", wrote]);
   const written = JSON.parse(readFileSync(wrote, "utf8"));
-  expect(r.code === 0 && Object.keys(written).join(",") === "capabilities" && readProfile(wrote).join(",") === written.capabilities.join(","), "profile --write writes HOP.cue's #CapabilityProfile shape and reads it back");
-  const emptyProfile = join(fakeBin, "empty-profile.json");
+  expect(r.code === 0 && Object.keys(written).join(",") === "capabilities" && readProfile(wrote).join(",") === mine.join(","), "profile --write writes HOP.cue's #CapabilityProfile shape and reads it back");
+  const emptyProfile = join(profiles, "empty-profile.json");
   writeFileSync(emptyProfile, JSON.stringify({ capabilities: [] }));
   r = await cli(["worklist", "--label", "type:fix", "--profile", emptyProfile]);
   expect(r.code === 0 && /#54\b/.test(r.out) && /#57\b/.test(r.out) && !/#55\b/.test(r.out), "an empty declared profile narrows to the issues requiring nothing");
-  r = await cli(["profile", "--from-doctor"], { env: { CHARLY_BIN: join(fakeBin, "missing") } });
-  expect(r.code === 5 && /doctor --json.*failed/.test(r.err), "profile --from-doctor fails visibly when charly is absent");
 }
 
 /** The session controls, and the watcher over what the session owns. */
@@ -2264,7 +2264,7 @@ async function session() {
   let lateReads = 0;
   search = (q) => (/is:merged/.test(q) ? [] : ++lateReads === 1 ? quiet : [...quiet, lateThread]);
   scenario = () => ({ issue: { state: "OPEN", updatedAt: new Date().toISOString(), comments: [askedLater] } });
-  r = await cli(["watch", "--owned", "--no-arm-wake", "--interval", "1", "--timeout", "8", ...meArgs], { timeoutMs: 60000 });
+  r = await cli(["watch", "--owned", "--no-arm-wake", "--interval", "1", "--timeout", "8", ...meArgs]);
   expect(r.code === 0 && /^JOINED  acme\/widget#50 /m.test(r.out),
     `a waiting --owned watch takes in a thread that became the session's after the arm, through an ASK addressed to it, and wakes as JOINED (exit ${r.code}: ${r.out.trim().split("\n").at(-1) ?? ""})`);
   scenario = () => ({ issue: { state: "OPEN", updatedAt: new Date().toISOString() } });
@@ -2275,7 +2275,7 @@ async function session() {
 
   // The lock comes before the owned-set read, so a re-arm replaces a watcher that is still waiting.
   search = () => ({ http: 429, body: { message: "API rate limit exceeded" }, headers: { "x-ratelimit-remaining": "0", "x-ratelimit-reset": String(Math.floor(Date.now() / 1000) + 30) } });
-  const waiting = cliReady(["watch", "--owned", "--interval", "1", "--timeout", "3", ...meArgs], /RATE-LIMITED/, { timeoutMs: 60000 });
+  const waiting = cliReady(["watch", "--owned", "--interval", "1", "--timeout", "3", ...meArgs], /RATE-LIMITED/);
   const waitingForReset = await waiting.ready;
   search = (q) => (/is:merged/.test(q) ? [] : quiet);
   const rearm = await cli(["watch", "--owned", "--interval", "1", "--timeout", "2", ...meArgs]);

@@ -253,7 +253,7 @@ _watchEvent: {
 #WatchEvent: or([for e, _ in _watchEvent {e}])
 
 // #CapabilityProfile is what a session declares it can prove on its own host: the requires:
-// labels it holds, from `charly doctor --json` or an explicit list.
+// labels it holds, as `cli.ts profile` reads them from the host or as an explicit list.
 #CapabilityProfile: {
 	capabilities: [...=~"^requires:[a-z0-9-]+$"]
 }

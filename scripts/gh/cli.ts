@@ -25,7 +25,7 @@
  *   node scripts/gh/cli.ts pr-check --draft <body-file> [--worktree D] [--title T] [--repo R] [--pr N | --head B]   (gh pr create / edit)
  *                                  | --body-file F --repo O/R --worktree DIR --title SUBJECT [--base REF]
  *   node scripts/gh/cli.ts rules   <pr> --out DIR [--ref REV] [--body-file F]
- *   node scripts/gh/cli.ts profile --from-doctor [--write] [--profile FILE]
+ *   node scripts/gh/cli.ts profile [--write] [--profile FILE]
  *   node scripts/gh/cli.ts session start | stop | end | scratch   [--agent A]   (the harness's session controls)
  *   node scripts/gh/cli.ts grid    [--wave YYYY-Www | --since DATE --until DATE] [--parallel N] [--json]
  *                                  (DGM.md §5: d, s, coverage, width and the clean rate over the pinned repositories)
@@ -123,14 +123,12 @@ import {
   PROFILE_ENV,
   REQUIRES_PREFIX,
   defaultProfilePath,
-  factsToCapabilities,
+  hostCapabilities,
   readProfile,
   requiresLabels,
-  runCharlyDoctor,
   satisfied,
   writeProfile,
 } from "./lib/requires.ts";
-import { resolveCharlyBinary } from "./lib/charlybin.ts";
 import {
   DEFAULT_CHECK,
   DEFAULT_EVENTS,
@@ -292,7 +290,7 @@ export const COMMAND_FLAGS: Record<string, readonly string[]> = {
   "parse": ["file", "as", "on"],
   "due": ["agent", "session", "org", "days", "check", "json", "owed"],
   "worklist": ["label", "repo", "org", "json", "capable", "profile", "capability"],
-  "profile": ["from-doctor", "write", "profile"],
+  "profile": ["write", "profile"],
   "watch": ["events", "interval", "landmin", "timeout", "session", "workflow", "check", "no-arm-wake", "owned", "agent", "org"],
   "pr-check": ["body-file", "repo", "worktree", "base", "json", "title", "push", "draft", "pr", "head", "ref"],
   "rules": ["out", "ref", "body-file"],
@@ -763,18 +761,23 @@ async function cmdDue(argv: string[], out: (s: string) => void, err: (s: string)
  * over it would read as "no work". It is refused by name instead.
  */
 async function refuseUnknownLabels(org: string, labels: string[]): Promise<void> {
+  const { known, retired: gone } = await taxonomyLabels(org);
+  for (const l of labels) {
+    if (known.has(l)) continue;
+    const retired = gone.find((r) => r.name === l);
+    if (retired) throw new UsageError(`the label '${l}' is retired${retired.replacement ? ` — use '${retired.replacement}'` : ""}. ${retired.reason}`);
+    throw new UsageError(`no label '${l}' in ${org}'s taxonomy (${org}/.github labels/taxonomy.json)`);
+  }
+}
+
+/** The labels of the org's taxonomy, and those it has retired. */
+async function taxonomyLabels(org: string) {
   const file = await ghJson<{ content: string }>(`/repos/${org}/.github/contents/labels/taxonomy.json`);
   const tax = JSON.parse(Buffer.from(file.content, "base64").toString("utf8")) as {
     labels: Array<{ name: string }>;
     retired?: Array<{ name: string; replacement: string | null; reason: string }>;
   };
-  const known = new Set(tax.labels.map((l) => l.name));
-  for (const l of labels) {
-    if (known.has(l)) continue;
-    const retired = (tax.retired ?? []).find((r) => r.name === l);
-    if (retired) throw new UsageError(`the label '${l}' is retired${retired.replacement ? ` — use '${retired.replacement}'` : ""}. ${retired.reason}`);
-    throw new UsageError(`no label '${l}' in ${org}'s taxonomy (${org}/.github labels/taxonomy.json)`);
-  }
+  return { known: new Set(tax.labels.map((l) => l.name)), retired: tax.retired ?? [] };
 }
 
 async function cmdWorklist(argv: string[], out: (s: string) => void, err: (s: string) => void): Promise<number> {
@@ -824,11 +827,11 @@ async function cmdWorklist(argv: string[], out: (s: string) => void, err: (s: st
 }
 
 async function cmdProfile(argv: string[], out: (s: string) => void): Promise<number> {
-  const { flags, pos } = parseArgs(argv, ["from-doctor", "write"]);
+  const { flags, pos } = parseArgs(argv, ["write"]);
   onlyFlags(flags, COMMAND_FLAGS["profile"]);
   if (pos.length) throw new UsageError(`profile takes no positional argument (got '${pos[0]}')`);
-  if (flags["from-doctor"] !== "1") throw new UsageError("profile needs --from-doctor — the host facts come from `charly doctor --json`");
-  const capabilities = factsToCapabilities(await runCharlyDoctor(resolveCharlyBinary()));
+  const { known } = await taxonomyLabels(DEFAULT_ORG);
+  const capabilities = hostCapabilities().filter((label) => known.has(label));
   const path = flags.profile || process.env[PROFILE_ENV] || defaultProfilePath();
   if (flags.write === "1") {
     writeProfile(path, capabilities);
