@@ -1,0 +1,20 @@
+# rule: D-VAL-2
+# expect: mount.data.name: hello
+debian:
+  source: {description: A source., oci: docker.io/library/debian:13, os: debian-13}
+debian-13:
+  os: {description: An os., family: debian, package_manager: apt, init: {container: supervisord, system: systemd}}
+supervisord:
+  init: {description: An init., format: supervisord}
+systemd:
+  init: {description: An init., format: systemd}
+hello:
+  description: A box.
+  from: debian
+  package: [jq]
+x:
+  pod:
+    description: A pod whose mount names a box.
+    from: hello
+    mount:
+      data: {path: /data, name: hello}
