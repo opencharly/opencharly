@@ -88,7 +88,7 @@ _hostPattern: "[a-z0-9]([a-z0-9.-]*[a-z0-9])?" @owner(spec)
 #GuestPath:   =~"^(/|~/)[^$]*$" @owner(spec)
 // D-STORE-13: a host path is a literal absolute path, or relative to a root token or to `~/`.
 #HostPath:    =~"^(/|~/|\\$(CHARLY_(CONFIG|DATA|STATE|CACHE)_HOME|CHARLY_RUNTIME_DIR|XDG_(CONFIG|DATA|STATE|CACHE)_HOME|XDG_RUNTIME_DIR)(/|$))[^$]*$" @owner(core)
-#Directory:   =~"^/" @owner(core) // a directory of the host as core found it: a literal absolute path, any `$` in it a character of its name
+#Directory:   =~"^/" @owner(core) // a directory of the host, or of the venue a volume is realized in (D-VOL-8): a literal absolute path, any `$` in it a character of its name
 #RelPath:     =~"^[^/$~][^$]*$" & !~"(^|/)\\.\\.(/|$)" @owner(spec) // D-SCH-7: below the root of a repository; in a node, a file of it
 #VolumePath:  =~"^[^/$~][^$]*$" & !~"(^|/)\\.\\.(/|$)" @owner(spec) // D-SCH-7: below the root of the volume a pull fills
 #ScalarAlt: {text: string, num: number, flag: bool} @owner(spec)
@@ -1592,9 +1592,19 @@ _streamMethodWord: [for w, r in _method if r.stream {w}] // D-PROTO-10
 } @owner(core)
 #SelectedDriver: or([for _, a in #SelectedDriverAlt {a}])
 // §14.3: what a realization runs, the same input for `admit` and `realize` (S6); its digest is the revision.
-#RealizationFields: {#NodeInput..., artifact?: #ArtifactRef, ir?: [...#Action], parent?: #VenueOutput, driver?: #SelectedDriver, binding!: [...#Binding]} @owner(core) // D-CAP-9: the bindings core derived, in the one input admit and realize receive
+#RealizationFields: {#NodeInput..., artifact?: #ArtifactRef, ir?: [...#Action], parent?: #VenueOutput, driver?: #SelectedDriver, binding!: [...#Binding], volume?: {[#Name]: #VolumePlace}} @owner(core) // D-CAP-9: the bindings core derived, in the one input admit and realize receive; D-VOL-8: the place of each volume it mounts, by the name of the mount
 #RealizeInput:   {#RealizationFields...} @owner(core)
-#RealizeOutput:  {venue!: #VenueOutput} @owner(core)
+// D-VOL-8: a deployment is entered through its venue; a volume has a place instead.
+#RealizeOutputAlt: {
+	venue:  {venue!: #VenueOutput}
+	volume: {volume!: #VolumePlace}
+} @owner(core)
+#RealizeOutput: or([for _, a in #RealizeOutputAlt {a}])
+#VolumePlaceAlt: {
+	directory:     {directory!: #Directory}
+	engine_volume: {engine_volume!: #Text}
+} @owner(core)
+#VolumePlace: or([for _, a in #VolumePlaceAlt {a}])
 // M5: one method moves a deployment to a target state — running, stopped, or absent (destroyed).
 #TransitionInput: {#NodeInput..., to!: or(_targetStateWord)} @owner(core)
 // §14.3: a realization is admitted (validated without effect; its revision is returned), then realized, then its
@@ -1762,6 +1772,7 @@ _store: {
 	document: {key: {}, value: [...#DocumentReport], put: false, permit: ["always"]} // D-PROTO-17: the places of nodes and repository references
 	node:     {key: #NodeKey, value: #NodeSet, put: false, permit: ["served_command"]}   // D-PROTO-21: the nodes of the whole load, by kind, and their files
 	release:  {key: #Repo, value: #Release, put: false, permit: ["always"]}          // D-PROTO-18: a repository's newest CalVer release
+	host_path: {key: #HostPath, value: #Directory, put: false, permit: ["always"]}   // D-PROTO-24: the directory a host path stands for
 	local_document: {key: {}, value: #LocalDocument, permit: ["served_command"]}             // D-PROTO-19: the machine's own document, whole
 	plugin_package: {key: {}, value: #PluginPackageSet, put: false, permit: ["served_command"]} // D-PROTO-23: the OS packages the plugins need on this host
 } @vocab(core)
