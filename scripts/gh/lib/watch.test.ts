@@ -326,3 +326,100 @@ test("after its first read, a watch of an issue asks for the issue alone", async
   assert.deepEqual(asked.map((q) => q.query.includes("pullRequest(")), [true, false]);
   assert.equal("check" in asked[1].variables, false, "a query with no pull request must not declare a variable it does not use");
 });
+
+/** Watches one issue, which closes at the fourth read, while each read of the owned set answers what `grow` says. */
+async function watchWith(grow: (n: number) => void, reads: { polls: number; notices: string[] }) {
+  const realFetch = globalThis.fetch;
+  process.env.GH_TOKEN = "test-token";
+  let grown = 0;
+  globalThis.fetch = (async () => {
+    const state = ++reads.polls < 4 ? "OPEN" : "CLOSED";
+    return new Response(JSON.stringify({ data: { i0: { issue: { state, stateReason: "COMPLETED", updatedAt: "2026-12-25T17:00:00Z", body: "", comments: { nodes: [] } } } } }), { status: 200 });
+  }) as typeof fetch;
+  try {
+    return await runWatch([parseItem("o/r#1")!], {
+      events: new Set(["closed"]), intervalSec: 0.01, landMin: 10, selfSession: "", me: "", tMin: 60, workflow: "w", check: "c", timeoutSec: 0,
+      onNotice: (l) => reads.notices.push(l),
+      grow: async () => {
+        grow(++grown);
+        return [];
+      },
+    });
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+}
+
+test("one failed read of the owned set is told, and the watch goes on", async () => {
+  const reads = { polls: 0, notices: [] as string[] };
+  const res = await watchWith((n) => {
+    if (n !== 2) throw new Error(`dropped ${n}`);
+  }, reads);
+  assert.equal(res.fire?.event, "closed", "two failures with a read between them do not end the watch");
+  assert.equal(res.growError, undefined);
+  assert.deepEqual(reads.notices.map((l) => /dropped \d/.exec(l)?.[0]), ["dropped 1", "dropped 3"]);
+});
+
+test("a read of the owned set that fails twice in a row ends the watch", async () => {
+  const reads = { polls: 0, notices: [] as string[] };
+  const res = await watchWith((n) => {
+    throw new Error(`dropped ${n}`);
+  }, reads);
+  assert.equal(res.growError?.message, "dropped 2");
+  assert.equal(reads.polls, 2, "the poll after the first failure still ran");
+});
+
+/**
+ * Watches o/r#1, which stays open, while the owned set names o/r#2 as `named` says and the reads of
+ * o/r#2 answer what `second` says: a response, or a throw.
+ */
+async function watchNewItem(named: (n: number) => boolean, second: (n: number) => Response | void, notices: string[] = []) {
+  const realFetch = globalThis.fetch;
+  process.env.GH_TOKEN = "test-token";
+  let [grown, reads] = [0, 0];
+  globalThis.fetch = (async (_: any, init: any) => {
+    const refused = JSON.parse(init.body).variables.n0 === 2 ? second(++reads) : undefined;
+    return refused ?? new Response(JSON.stringify({ data: { i0: { issue: { state: "OPEN", updatedAt: "2026-12-25T17:00:00Z", body: "", comments: { nodes: [] } } } } }), { status: 200 });
+  }) as typeof fetch;
+  try {
+    return await runWatch([parseItem("o/r#1")!], {
+      events: new Set(["closed"]), intervalSec: 0.01, landMin: 10, selfSession: "", me: "", tMin: 60, workflow: "w", check: "c", timeoutSec: 20,
+      onNotice: (l) => notices.push(l),
+      grow: async () => (named(++grown) ? [parseItem("o/r#2")!] : []),
+    });
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+}
+const dropped = () => {
+  throw new Error("dropped");
+};
+const joinedKeys = (res: Awaited<ReturnType<typeof runWatch>>) => res.joined?.map((r) => r.item.key);
+
+test("an item the owned set names once is not forgotten when its first read fails", async () => {
+  assert.deepEqual(joinedKeys(await watchNewItem((n) => n === 1, (n) => (n === 1 ? dropped() : undefined))), ["o/r#2"]);
+});
+
+test("an item the owned set names again before its first read succeeds joins once", async () => {
+  assert.deepEqual(joinedKeys(await watchNewItem(() => true, (n) => (n === 1 ? dropped() : undefined))), ["o/r#2"]);
+});
+
+test("an item of the owned set whose first read keeps failing ends the watch", async () => {
+  const notices: string[] = [];
+  const res = await watchNewItem(() => true, dropped, notices);
+  assert.match(res.growError?.message ?? "", /dropped/);
+  assert.match(notices.join("\n"), /^gh watch: .* or an item it added could not be seeded; .*dropped/);
+  assert.equal(notices.length, 1);
+});
+
+test("an item the owned set names once is not forgotten when its first read meets a rate limit", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const limited = () => new Response(JSON.stringify({ message: "API rate limit exceeded" }), { status: 403, headers: { "x-ratelimit-remaining": "0", "x-ratelimit-reset": String(Math.floor(Date.now() / 1000)) } });
+  let running = true;
+  const watch = watchNewItem((n) => n === 1, (n) => (n === 1 ? limited() : undefined)).finally(() => (running = false));
+  while (running) {
+    t.mock.timers.tick(1000);
+    await new Promise((r) => setImmediate(r));
+  }
+  assert.deepEqual(joinedKeys(await watch), ["o/r#2"]);
+});

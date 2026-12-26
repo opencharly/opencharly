@@ -968,7 +968,7 @@ export interface RunResult {
   seedError?: Error;
   /** Items `grow` found that the watch lacked, with their ARM reports. */
   joined?: ArmReport[];
-  /** Reading the set again, or seeding an item it added, failed for a reason other than a rate limit. */
+  /** Reading the set again, or seeding an item it added, failed at two polls in a row for a reason other than a rate limit. */
   growError?: Error;
 }
 
@@ -1020,6 +1020,11 @@ export async function runWatch(items: Item[], opts: RunOptions): Promise<RunResu
   }
   const start = Date.now();
   let wait = opts.intervalSec;
+  // One failed read of the owned set is skipped, as a failed poll is; a second in a row is a fault.
+  let growFailed = false;
+  // Items the set has and the watch lacks, kept until they are seeded: a later read asks only for
+  // what changed lately, so it may not name them again.
+  const unseeded: Item[] = [];
   for (;;) {
     // Never sleep past the deadline: with the 300 s poll floor, a 60 s timeout used to wait the
     // whole interval before it was even checked (measured: `--timeout 60` returned after 300 s).
@@ -1031,17 +1036,20 @@ export async function runWatch(items: Item[], opts: RunOptions): Promise<RunResu
       return { fire: null, reports, armFired: false, timedOut: true };
     }
     if (opts.grow) {
-      let joined: ArmReport[];
+      let joined: ArmReport[] = [];
       try {
-        const added = newItems(items, await opts.grow());
-        joined = added.length ? (await seedAll(added, observe)).reports : [];
+        unseeded.push(...newItems([...items, ...unseeded], await opts.grow()));
+        if (unseeded.length) joined = (await seedAll(unseeded, observe)).reports;
+        growFailed = false;
       } catch (err: any) {
         if (err instanceof RateLimitedError) {
           if (await waitForReset(err, opts.signal, opts.onNotice)) continue;
           return { ...none, reports, rateLimited: err };
         }
         if (opts.signal?.aborted) return { ...none, reports };
-        return { ...none, reports, growError: err };
+        if (growFailed) return { ...none, reports, growError: err };
+        opts.onNotice?.(`gh watch: the owned set could not be read again, or an item it added could not be seeded; the watch tries once more at the next poll: ${err.message}`);
+        growFailed = true;
       }
       if (joined.length) return { ...none, reports, joined };
     }
