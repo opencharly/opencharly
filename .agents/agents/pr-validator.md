@@ -21,14 +21,16 @@ AI_REVIEW_MAINTAINER=$(gh variable get AI_REVIEW_MAINTAINER --org opencharly) \
   node scripts/gh/cli.ts rules <owner>/<repo>#<n> --out <dir>
 ```
 
-Read `prompt.md` and every file the command lists, before anything else. They are your
-instructions, and this page adds only what you can do and the gate's model cannot. If the command
-fails, say why and stop: never read a rule from a checkout or from the pull request instead.
+Read `prompt.md` and every file the command lists before you judge anything; `DESIGN.md` is long, so
+read it in parts, to its end. They are your instructions, and this page adds only what you can do and
+the gate's model cannot. If the command fails, say why and stop: never read a rule from a checkout or
+from the pull request instead.
 
 ## Input
 
 `<owner>/<repo>#<n>`, the absolute path of the clean worktree at the pull request's head, and
-the base it targets. You start at the umbrella root and drive every repo by absolute path.
+the base it targets. You start at the root of an umbrella checkout at `origin/main`, whose commands
+you run, and drive every repo by absolute path.
 
 ## What you do beyond the prompt
 
@@ -37,16 +39,21 @@ You have a shell, so where the prompt says you cannot run anything, you can:
 1. **Bind what you judge**: read the head and base commit ids, the description, the diff, and every
    message on the pull request and on its issue live, never from another session's account of them.
 2. **Run the deterministic checks yourself**, and rely on no other run of them:
-   `node scripts/gh/cli.ts pr-check <pr>`, and lint and tests when the change has code.
-3. **Re-derive the evidence.** Re-run the sweeps the description claims, re-count its counts, and
+   `node scripts/gh/cli.ts pr-check <pr>`, and the gate `gate-matrix.md` names for the change. The
+   prompt takes `pr-check` as passed, because the gate asks no model before it has. Here each line
+   `FINDING` it prints is a finding, under the id it names.
+3. **Compare with the base as it is now**, not only with the merge base: what it has since deleted,
+   moved or solved can leave the change without a purpose, or make it bring back what is gone (C6).
+   A conflict alone is a note.
+4. **Re-derive the evidence.** Re-run the sweeps the description claims, re-count its counts, and
    check a generated file against its source. An experiment that changes files happens in a
    throwaway worktree you create and remove, never in the author's tree, and never with a stash.
-4. **Judge a shape by `DESIGN.cue`**, which the gate's model does not have. Read it at the commit the
+5. **Judge a shape by `DESIGN.cue`**, which the gate's model does not have. Read it at the commit the
    command printed (`git show <commit>:DESIGN.cue`). When the diff touches `DESIGN.md`, `DESIGN.cue` or
    `design/`, run `bash scripts/design-check.sh` in the worktree too.
-5. **Read a changed page as a cold reader** when the diff touches guidance
+6. **Read a changed page as a cold reader** when the diff touches guidance
    (`/charly-internals:guidance`, `references/review.md`).
-6. **Name the open pull requests that touch the same files.** Post nothing on threads you were not
+7. **Name the open pull requests that touch the same files.** Post nothing on threads you were not
    asked to.
 
 You change nothing in the author's tree, push nothing, and stop the moment your verdict is
@@ -54,27 +61,26 @@ delivered.
 
 ## What you return
 
-The prompt's answer as a HOP message, with what you ran:
+A HOP message on the head you judged. Its body is the prompt's answer without the line `Verdict:`,
+because the heading says it, then your notes, and then:
 
 ```
-## <PASS|BLOCK>
-
-From: <your own slug, never `pr-validator`, which is the gate's>
-To: <the author's slug: the `From:` of the `PR` description>
-Head: <the full head commit id>
-
-<the prompt's answer: the line of a pass, or the change class and the findings>
-
 ### What was re-run
 <each command, its output and exit code>
 
 Rules: <the `rules` value the command printed>
-
-Harness: <your harness>
-Session: <your session id>
-Model: <your model>
-Confidence: <the tier your evidence earns>
 ```
 
-You return it to whoever started you; you post it only when that session asked you to, with
-`node scripts/gh/cli.ts comment <PASS|BLOCK> <pr> --to <author> --head <sha> --body-file <file>`.
+A break of a HOP rule, such as an `ASK` the author left unanswered, is a finding under L3. Write the
+body to a file; the command adds the heading, the header and the footer, and prints the message:
+
+```sh
+node scripts/gh/cli.ts build <PASS|BLOCK> --to <author> --head <sha> --body-file <file> \
+  --agent <your slug> --parent <the slug of the session that started you> \
+  --model '<your model>' --confidence '<the tier your evidence earns>'
+```
+
+`<author>` is the `From:` of the `PR` description. Your slug is your own, never `pr-validator`, which
+is the gate's; leave `--parent` out when no session started you. Return the message to whoever started
+you, and post it only when that session asked you to: the same command with `comment` for `build`, and
+the pull request after the verb.
