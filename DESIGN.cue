@@ -53,6 +53,7 @@ import (
 #Label:       =~"^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$" @owner(spec) // an external system's DNS label
 #Text:        string & !="" @owner(spec)
 #Count:       int & >0 @owner(spec)
+#AccountNumber: int & >=0 @owner(spec) // D-VERB-11: the number of a user or a group in a check; `root` has 0
 #Line:        int & >=1 @owner(core)
 #Fraction:    number & >=0 & <=1 @owner(core)
 #Port:        int & >0 & <65536 @owner(spec)
@@ -815,13 +816,13 @@ _imageTypeWord: [for w, _ in _imageType {w}]
 // matcher per attribute it observes (D-ROLE-5).
 #PresenceFields: {present: *true | bool} @owner(spec)
 #CommandCheck:     #Text @owner(command)
-#FileCheck:        {path!: #AbsPath, #PresenceFields..., content?: #Matcher, mode?: #FileMode, owner?: #Name, group_of?: #Name, sha256?: #Matcher, size?: #Matcher, link_target?: #Matcher, filetype?: or(_fileTypeWord)} @owner(file)
+#FileCheck:        {path!: #AbsPath, #PresenceFields..., content?: #Matcher, mode?: #FileMode, owner?: #Text, group_of?: #Text, sha256?: #Matcher, size?: #Matcher, link_target?: #Matcher, filetype?: or(_fileTypeWord)} @owner(file)
 #PackageCheck: {name!: #Package, #PresenceFields..., version?: #Matcher, package_map?: {[#Name]: #Package}, revision?: #Matcher, hash?: #Matcher} @owner(package) // an OS or a manager package
 // `revision` and `hash` are a MANAGER package's own identity: a helm release's revision and the digest of
 // the values it was rendered from. An OS package names neither.
 // `package_map` is the per-OS name override the check resolves BEFORE reading the package, so one
 // authored check spans operating systems whose package names differ (`openssh` here, `openssh-server` there).
-#ServiceCheck:     {name!: #Name, #PresenceFields..., enabled?: bool, scope?: *"system" | #ScopeWord, none_failed?: bool, ignore?: #NameSet} @owner(service)
+#ServiceCheck:     {name!: #Text, #PresenceFields..., enabled?: bool, scope?: *"system" | #ScopeWord, none_failed?: bool, ignore?: #TextSet} @owner(service)
 #ProcessCheck:     {name!: #Text, #PresenceFields...} @owner(process)
 // D-VERB-10: a port that a program listens on where the check runs, or an endpoint the stack provides.
 #PortCheckAlt: {
@@ -829,12 +830,12 @@ _imageTypeWord: [for w, _ in _imageType {w}]
 	endpoint: {endpoint!: #Name, #PresenceFields...}
 } @owner(port)
 #PortCheck: or([for _, a in #PortCheckAlt {a}])
-#UserCheck:        {name!: #Name, #PresenceFields..., uid?: #Count, gid?: #Count, group?: #NameSet, not_group?: #NameSet, home?: #AbsPath, shell?: #AbsPath, linger?: bool} @owner(user)
-#GroupCheck:       {name!: #Name, #PresenceFields..., gid?: #Count, user?: #NameSet} @owner(group)
+#UserCheck:        {name!: #Text, #PresenceFields..., uid?: #AccountNumber, gid?: #AccountNumber, group?: #TextSet, not_group?: #TextSet, home?: #AbsPath, shell?: #AbsPath, linger?: bool} @owner(user)
+#GroupCheck:       {name!: #Text, #PresenceFields..., gid?: #AccountNumber, user?: #TextSet} @owner(group)
 #MountCheck:       {path!: #AbsPath, #PresenceFields..., fstype?: #Matcher, writable?: bool, opt?: #TextSet, source?: #Text} @owner(mount)
 #KernelParamCheck: {name!: #Text, #PresenceFields..., value?: #Matcher} @owner(kernel-param)
 #DnsCheck:         {name!: #Hostname, #PresenceFields..., address?: #AddressChecks, server?: #Text} @owner(dns)
-#InterfaceCheck:   {name!: #Name, #PresenceFields..., address?: #AddressChecks, mtu?: #Matcher} @owner(interface)
+#InterfaceCheck:   {name!: #Text, #PresenceFields..., address?: #AddressChecks, mtu?: #Matcher} @owner(interface)
 // D-VERB-8: an http check reaches a URL, or a provided endpoint by its name: the endpoint form takes
 // its scheme, host, port and path from that endpoint where the check runs, never from the author.
 #HttpRequestFields: {
