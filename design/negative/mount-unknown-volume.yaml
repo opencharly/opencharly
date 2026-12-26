@@ -1,5 +1,5 @@
 # rule: D-VAL-2
-# expect: mount.data.name: shpo does not resolve to a node
+# expect: mount.data.name: x.shpo does not resolve to a node
 debian:
   source: {description: A source., oci: docker.io/library/debian:13, os: debian-13}
 debian-13:
@@ -14,7 +14,7 @@ hello:
   package: [jq]
 x:
   pod:
-    description: A pod that mounts a volume no document has.
+    description: A pod that mounts an inner volume it does not have.
     from: hello
     mount:
-      data: {path: /data, name: shpo}
+      data: {path: /data, name: x.shpo}

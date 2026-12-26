@@ -1140,7 +1140,7 @@ owner's tests.
 | ID | Rule | Owner | Design check |
 |---|---|---|---|
 | D-VAL-1 | A `check:` step is optional: a candy with content and no check is valid, and no loader, validator or build rejects it for having none. A candy's checks, when it has them, are its acceptance; a candy without them is proven only by the checks of the stacks that compose it. | candy | — |
-| D-VAL-2 | Every reference names a node of a kind its `@ref` attribute admits, and the attribute is the one list of those kinds: `from:` of a candy names a source, box, `pod` or `vm` (a capture); `from:` of a `pod` or `vm` a box, a source, or a `pod` or `vm` (an instance, D-DEP-9); `from:` of a `kubernetes` a `kubernetes` node; `from:` of an `agent` a box or source; `from:` of a `volume` a source, box or `volume`; a pull entry's `source:` a source; the `name` of a mount a `volume`; a cluster node's `image` and a host build's `builder_image` a box or source; `require:` candies; a source's `os:` an `os` node; an `os` node's inits `init` nodes; a bootstrap `builder` a `builder` node; a builder's `box` boxes; `build_with` `builder` nodes; `harness` references `harness` nodes; a stage's `deployment` names `pod`, `vm`, `local` or `kubernetes` nodes; a check's `on: {node}` and each `node` of a candy's `on:` name a box or a `pod`, `vm`, `local` or `kubernetes` node; a stage's `candy` names candies or boxes, and a stage's `pipeline` a `pipeline` node; a skill's `owner` a candy or box; the `skill` of a harness step names `skill` nodes. A namespaced reference resolves through its import. | core | `rules.cue` **Its proof is split:** this row is the **local** half, proven by `rules.cue` and fired only for a reference that is not namespaced; the **namespaced** half is proven by core's tests because the examples carry no second repository. |
+| D-VAL-2 | Every reference names a node of a kind its `@ref` attribute admits, and the attribute is the one list of those kinds: `from:` of a candy names a source, box, `pod` or `vm` (a capture); `from:` of a `pod` or `vm` a box, a source, or a `pod` or `vm` (an instance, D-DEP-9); `from:` of a `kubernetes` a `kubernetes` node; `from:` of an `agent` a box or source; `from:` of a `volume` a source, box or `volume`; a pull entry's `source:` a source; the `name` of a mount a `volume`, or no node yet as D-VOL-2 says; a cluster node's `image` and a host build's `builder_image` a box or source; `require:` candies; a source's `os:` an `os` node; an `os` node's inits `init` nodes; a bootstrap `builder` a `builder` node; a builder's `box` boxes; `build_with` `builder` nodes; `harness` references `harness` nodes; a stage's `deployment` names `pod`, `vm`, `local` or `kubernetes` nodes; a check's `on: {node}` and each `node` of a candy's `on:` name a box or a `pod`, `vm`, `local` or `kubernetes` node; a stage's `candy` names candies or boxes, and a stage's `pipeline` a `pipeline` node; a skill's `owner` a candy or box; the `skill` of a harness step names `skill` nodes. A namespaced reference resolves through its import. | core | `rules.cue` **Its proof is split:** this row is the **local** half, proven by `rules.cue` and fired only for a reference that is not namespaced; the **namespaced** half is proven by core's tests because the examples carry no second repository. |
 | D-VAL-3 | References form no cycle. | core | — |
 | D-VAL-4 | Namespaces and top-level node names are disjoint. | core | `rules.cue` |
 | D-VAL-6 | A deployment's form is one the `os` at the end of its box's `from:` chain gives (D-FORM-1); the error names the deployment and the `os`. | core | — |
@@ -2982,10 +2982,11 @@ vol-share-one:
             db: {type: encrypted}
 vol-share-two:
     pod:
-        description: A second deployment that reads the model store and keeps its own database.
+        description: A second deployment. It reads the model store, keeps its own database, and names a volume that `deploy add` writes.
         from: vol-share-box
         mount:
             models: {writable: false}
+            history: {name: vol-shared-history}
 ```
 
 **Filling.** A volume is filled by its `from:` once, at its first realization, and then by its `pull`
@@ -3001,7 +3002,7 @@ readiness (D-LAW-5).
 | ID | Requirement | Owner |
 |---|---|---|
 | D-VOL-1 | A candy declares mount points: a guest `path`, the `lease` mode a writer takes, whether this box writes, and how a volume mounted there is filled. It never names, places or shares a volume; that is the deployment's (D-VOL-2). | volume |
-| D-VOL-2 | A deployment's `mount:` maps a declared mount point, or any name with its own `path`, to a volume: the `volume` node its `name` references, or else an implicit inner node configured by `type` and `host`. A `name` mount carries no `type` or `host`, because a volume's backing is its node's. A declared mount point the map names no entry for is mounted on an implicit inner node (the schema default of `mount:`, §14.5). | volume |
+| D-VOL-2 | A deployment's `mount:` maps a declared mount point, or any name with its own `path`, to a volume: the `volume` node its `name` references, where a short name is looked up in the call (D-ROLE-7) and one that names no node yet is the top-level volume `deploy add` writes (D-DOC-4), or else an implicit inner node configured by `type` and `host`. A `name` mount carries no `type` or `host`, because a volume's backing is its node's. A declared mount point the map names no entry for is mounted on an implicit inner node (the schema default of `mount:`, §14.5). | volume |
 | D-VOL-3 | A volume's realized name is its node's D-NEST-4 foreign name, and it maps to storage by one rule for every backing — the engine volume `charly-<name>`, `$CHARLY_DATA_HOME/volume/<name>`, and for an encrypted volume the plaintext at `$CHARLY_RUNTIME_DIR/volume/<name>`. No volume name or path says how the volume is used. | volume |
 | D-VOL-4 | Filling a volume — `from:` and `pull` — is no-clobber and serialized under the volume node's lock; a later configuration never overwrites files already present. | volume |
 | D-VOL-5 | A `volume` node has its own lifecycle (M5). Removing a deployment removes its inner volume nodes and nothing else; `charly volume remove` refuses a node a configured deployment mounts, and never removes an `external` one. | volume |
@@ -3024,7 +3025,7 @@ readiness (D-LAW-5).
 | ID | Requirement | Owner |
 |---|---|---|
 | D-REF-1 | A document names a node by its short or its namespaced name, on every reference field alike; the command line also takes the form of D-REF-7. A dotted name's first segment is a namespace if one with that name exists, otherwise a node of this project (D-VAL-4). An `import:` or `plugin:` entry writes a repository reference, not a node reference (D-REF-3), and no reference field takes one: a node of another repository is reached by the namespace of the `import:` that names the repository. | core |
-| D-REF-2 | A short name in a document names a node of its project, and one on the command line a node of the call (D-ROLE-7), in a project and outside one. Any other is an error: there is no search path, no catalog and no fallback. | core |
+| D-REF-2 | A short name in a document names a node of its project, and one on the command line a node of the call (D-ROLE-7), in a project and outside one. Any other, except the `name` of a mount (D-VOL-2), is an error: there is no search path, no catalog and no fallback. | core |
 
 ### 18.2 Imports
 

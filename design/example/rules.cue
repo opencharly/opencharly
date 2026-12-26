@@ -106,7 +106,9 @@ _refs: [
 	for n, l in _stepList for i, e in l for f, o in e.value if f == "skill" for r in o {
 		{node: n, field: "step.\(i).skill", ref: r, want: ["skill"]}
 	},
-	for h in _holders for f, m in h.value if f == "mount" for mp, x in m for g, r in x if g == "name" if r != null {
+	// a short name that is no node yet is the volume `deploy add` writes (D-VOL-2)
+	for h in _holders for m in [for f, v in h.value if f == "mount" {v}, for f, d in h.value if f == "default" for g, v in d if g == "mount" {v}]
+	for mp, x in m for g, r in x if g == "name" if r != null if strings.Contains(*r | "", ".") || _node[*r | ""] != _|_ {
 		{node: h.at, field: "mount.\(mp).name", ref: r, want: ["volume"]}
 	},
 ]
