@@ -1,0 +1,4 @@
+# rule: D-PROTO-24
+# def: #Key
+# expect: out of bound
+"subcommand:strata.status.more"

@@ -1369,7 +1369,7 @@ _roleWord: [for w, _ in _role {w}]
 _pluginRoleWord: [for w, r in _role if !r.core {w}]
 // D-ROLE-6: a registry key is `<role>:<word>`; a key word is its part after the role.
 #KeyWord: =~"^[a-z][a-z0-9_]*$" @owner(core)
-#Key:     =~"^(\(strings.Join(_roleWord, "|"))):[a-z][a-z0-9_]*$" @owner(core)
+#Key:     =~"^((\(strings.Join(_roleWord, "|"))):|subcommand:[a-z][a-z0-9-]*[.])[a-z][a-z0-9_]*$" @owner(core) // D-PROTO-24: a plugin names a command with its namespace
 #CallId: =~"^[0-9a-f]{32}$" @owner(core)
 
 // ── the audit record (§20.1): one append-only record per mutation and per authority decision ──
@@ -1634,6 +1634,7 @@ _streamMethodWord: [for w, r in _method if r.stream {w}] // D-PROTO-10
 	config!:    #Opaque    // S10: the arguments, in the form D-CLI-8 gives them
 	directory!: #Directory // the working directory, or the one `-C` names
 	repo_root?: #Directory // the root of the call's project; absent when the command runs outside one
+	format: *"text" | "json" // D-CLI-4: the form of what the command prints
 } @owner(core) // D-PROTO-16
 #BindInput:     {need!: #BindNeed, provide?: #BindProvide, deployment!: #Ref} @owner(core) // D-CAP-4: no `provide` where no node provides it
 #BindNeed:      {type!: #Word, name!: #Text, config!: #Opaque} @owner(core) // S10
@@ -1691,7 +1692,7 @@ _pluginMethodWord: [for w, _ in _pluginMethod {w}]
 	mutates:   *false | bool
 	argument!: #Opaque // S10: a closed definition of the plugin, with a field for each argument
 	place?:    [_, ...] & [...#ArgumentName] & list.UniqueItems() // the arguments typed by place, in this order
-	rest?:     #ArgumentName // the argument that takes every word from its place on, unread
+	rest?:     #ArgumentName // the list that takes every word after those, as typed
 } @owner(spec)
 #ArgumentName: =~"^[a-z][a-z0-9]*(_[a-z0-9]+)*$" @owner(spec)
 // D-PROTO-24: one command of the call, as the store `command` reports it.
@@ -1699,7 +1700,8 @@ _pluginMethodWord: [for w, _ in _pluginMethod {w}]
 	word!:        #KeyWord
 	namespace?:   #Name
 	path?:        #CommandPath
-	description!: #Text
+	summary!:     #Text // of the word
+	description!: #Text // of this command
 	argument!:    #Opaque // S10: the JSON Schema core derives from the definition
 	place?:       [...#ArgumentName]
 	rest?:        #ArgumentName
