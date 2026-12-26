@@ -40,7 +40,7 @@ fails when a generated file, a skill page or `DISPATCHER.md`, differs from the c
 script of the marketplace, whose tree holds the generator (`tools/marketplace-cli/`) and the refs
 list, and without a `charly.yml` it fails. Any other check runs where its subject exists. Every
 repository also runs the description contract and its declared golangci-lint, by the base branch's
-configuration and by the pull request's own where that differs.
+configuration and by the pull request's own where that differs. So a wanted loosening lands alone first.
 
 ## The landing chain
 
@@ -123,28 +123,28 @@ The required check is never repaired by weakening it. Three invariants decide th
    gh variable list --repo opencharly/.github          # record the current value
    gh variable set CHARLY_VERSION --repo opencharly/.github --body <published-tag>
    # rerun the required check on the repair head (REST rerun)
-   gh variable delete CHARLY_VERSION --repo opencharly/.github   # immediately after the merge
+   gh variable delete CHARLY_VERSION --repo opencharly/.github   # after the merge: unset means the latest release
    ```
 
    The PR body records the override and its removal. Never move the org pin, add a human bypass, patch
    the fleet's on-PATH charly, or merge past a red required check with `--admin`.
 
    When the step `Give the engine the rules` names a file or heading, the rules on the umbrella's `main`
-   are the broken input, and another engine does not help. The same commands then set and delete `RULES_COMMIT`
-   on `opencharly/opencharly`, where that repair lands. Its value is the full id of the last commit of
-   `main` that gave a verdict, from the line `Rules:` of one; the gate refuses a commit not on `main`.
+   are the broken input. The same commands then set and delete `RULES_COMMIT` on
+   `opencharly/opencharly`, where that repair lands. Its value is the full id of a commit of `main` that
+   gave a verdict, from the line `Rules:` of one; the gate refuses one that is not on `main`.
 
 The repair PR carries a control that runs in an ordinary workflow (`workflow-checks`), so it is
 proven even though the required gate cannot judge it: `scripts/ensure-charly_test.sh` runs the
 shipped `Ensure charly` text against fixtures (the release's binary and bundle are fetched, an
-installed charly never runs), and `scripts/inconclusive-class_test.sh` covers the INFRA classes
-with a mutation control. The keeper signs the exact head before the run expected to produce a
-verdict; its log carries the proof: the bundle fetch, `CHARLY_PLUGIN_DIR`, and a verdict.
+installed charly never runs), and `scripts/inconclusive-class_test.sh` covers the INFRA classes. The
+keeper signs the exact head before the run that is to give a verdict; its log carries the proof.
 
 **Done when:** a fresh review on a repository that inherits the org default logs
-`engine_source=latest` and the bundle fetch, and produces a `PASS` or a `BLOCK` with no host
-build; the control fails when the bundle is not supplied and passes on the merged tree; the
-blocked pull requests were re-run; the override is gone; and ONE RCA issue names the missed control.
+`engine_source=latest` and the bundle fetch, and gives a `PASS` or a `BLOCK` with no host build (for
+the rules: its `Rules:` names a commit with the repair); the control fails without the bundle and
+passes on the merged tree; the blocked pull requests were re-run; the override is gone; and ONE RCA
+issue names the missed control.
 
 ## Action versioning: a policy, not a reflex
 

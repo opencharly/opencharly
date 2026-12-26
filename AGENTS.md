@@ -341,9 +341,10 @@ pushed commit is the tier it earned. The five tiers and the proof each owes:
 
 A fresh `pr-validator` enforces this rulebook and never adds to it. It runs only after every
 deterministic check of the change has passed; `pr-check`, which the push hooks also run, is one of
-them. It judges by the texts you work by, read at one commit of `main` that its verdict names, never
-from the pull request. The local validator's page, `.agents/agents/pr-validator.md`, has the command
-that writes them out. A finding opens with one of these ids. The validator's instructions,
+them. It judges by the texts you work by, read at one commit of the umbrella's `main` that its verdict
+names, and by the repository's own `AGENTS.md` on its default branch, never by the pull request's
+copies. The local validator's page, `.agents/agents/pr-validator.md`, has the command that writes them
+out. A finding opens with one of these ids. The validator's instructions,
 `scripts/gh/validator/prompt.md`, define S1–S4 and L1–L3. C0 is no finding of its own, because nobody
 can see which skills an author loaded.
 
@@ -360,7 +361,7 @@ guidance that should be followed: a departure needs a reason in the description,
 takes precedence over it.
 
 The validator's instructions add no duty of their own beyond S1–S4. A `BLOCK` that cites an obligation
-none of the other texts states is a defect in them: answer it with that, and file it against
+none of the other texts states is a defect in those instructions: refute it, and file it against
 `opencharly/opencharly`. What else holds each rule: `/charly-internals:repo-setup`, `references/coverage.md`.
 
 ## Mandates
