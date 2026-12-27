@@ -8,9 +8,10 @@
  * (`gh auth token`, one async `execFile`). `GITHUB_API_URL` overrides the base,
  * `https://api.github.com` (GitHub Enterprise, tests).
  *
- * COST — every read is REST, and every read names the `ETag` of the answer this host has
- * (`answers.ts`). GitHub does not count an answer that did not change, so a wait costs what
- * changes on the threads, however many sessions read them.
+ * COST — every read is REST. A read whose answer this host has, with the `ETag` it came with
+ * (`answers.ts`), names that `ETag`, and GitHub does not count it when the answer has not changed.
+ * So a wait costs what changes on the threads, however many sessions read them. A search has no
+ * `ETag` and spends a quota of its own.
  *
  * RATE LIMITS — ONE policy, used by every caller:
  *   * any 429, and a 403 that carries `retry-after`, reads a quota of 0 or names a rate limit,

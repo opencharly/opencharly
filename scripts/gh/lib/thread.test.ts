@@ -29,6 +29,9 @@ test("closingKeys reads GitHub's closing keywords, with the description's own re
   const body = "## Issue\n\nCloses opencharly/plugin-distro#31 and fixes #7; implements #9, see #12.";
   assert.deepEqual(closingKeys(body, "opencharly/charly"), ["opencharly/plugin-distro#31", "opencharly/charly#7"]);
   assert.deepEqual(closingKeys("nothing here", "o/r"), []);
+  assert.deepEqual(closingKeys("Fixes https://github.com/o/x/issues/4.", "o/r"), ["o/x#4"], "an issue named by its address");
+  assert.deepEqual(closingKeys("`Closes #1` and\n```\nCloses #2\n```\nCloses #3", "o/r"), ["o/r#3"], "GitHub reads no keyword in code");
+  assert.deepEqual(closingKeys("~~~\nCloses #1\n```\n~~~\n``a ` b`` Closes #2, closes `x` #3", "o/r"), ["o/r#2"], "a tilde fence, and code spans of either length");
 });
 
 test("an issue is read whole: labels, comments, and a bot login without its suffix", async () => {
@@ -83,6 +86,12 @@ test("a pull request carries its closed issues, merged state and head branch", a
   assert.deepEqual(t?.closes[0].labels, ["type:fix"]);
 });
 
+test("a pull request's description that closes a pull request names no issue", async () => {
+  const pr = (number: number, body: string) => ({ number, state: "open", title: "pr", body, labels: [], pull_request: { merged_at: null } });
+  stub({ "/repos/o/r/issues/8": pr(8, "Closes #9"), "/repos/o/r/issues/8/comments": [], "/repos/o/r/issues/9": pr(9, ""), "/repos/o/r/issues/9/comments": [] });
+  assert.deepEqual((await readThread(parseItem("o/r#8")!, { closes: true }))?.closes, []);
+});
+
 test("a head branch the remote no longer holds at the PR's head is empty, and a missing number is null", async () => {
   stub({
     "/repos/o/r/issues/8": { number: 8, state: "closed", title: "pr", body: "", user: { login: "a" }, created_at: "2026-12-18T00:00:00Z", updated_at: "2026-12-18T00:00:00Z", labels: [], pull_request: {} },
@@ -103,6 +112,16 @@ test("an issue a merged pull request closes is landed", async () => {
     ],
   });
   assert.equal((await readThread(parseItem("o/r#5")!, { landed: true }))?.landed, true);
+});
+
+test("a merged pull request that only mentions an issue, or an open one that closes it, does not land it", async () => {
+  const by = (body: string, merged_at: string | null) => ({ event: "cross-referenced", source: { issue: { body, repository: { full_name: "o/r" }, pull_request: { merged_at } } } });
+  stub({
+    "/repos/o/r/issues/5": { number: 5, state: "open", title: "i", body: "", labels: [] },
+    "/repos/o/r/issues/5/comments": [],
+    "/repos/o/r/issues/5/timeline": [by("See #5", "2026-12-18T02:00:00Z"), by("Closes #5", null)],
+  });
+  assert.equal((await readThread(parseItem("o/r#5")!, { landed: true }))?.landed, false);
 });
 
 test("a closed issue carries why it was closed", async () => {
@@ -128,6 +147,7 @@ test("a search reads every page, and says when GitHub has more than it returns",
   globalThis.fetch = (async (input: any) => {
     const url = new URL(String(input));
     if (url.pathname !== "/search/issues") return new Response("[]");
+    assert.deepEqual([url.searchParams.get("sort"), url.searchParams.get("order")], ["updated", "desc"], "what is cut off changed longest ago");
     const first = (Number(url.searchParams.get("page")) - 1) * 100;
     return new Response(JSON.stringify({ total_count: total, incomplete_results: false, items: Array.from({ length: 100 }, (_, i) => found(first + i + 1)) }));
   }) as typeof fetch;

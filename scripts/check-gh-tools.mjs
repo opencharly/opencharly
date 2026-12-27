@@ -238,6 +238,8 @@ if (argv.includes("--self-test")) {
     // the grid
     ["the grid counts pull requests as issues", "grid", "scripts/gh/lib/grid.ts", (s) => s.replace("!i.pull_request && ", "")],
     ["the grid reads no wave", "grid", "scripts/gh/lib/grid.ts", (s) => s.replace("i.created_at >= since && ", "")],
+    ["the grid takes an issue filed after the wave", "grid", "scripts/gh/lib/grid.ts", (s) => s.replace(" && i.created_at < until", "")],
+    ["the grid judges an issue without its pull requests' comments", "grid", "scripts/gh/lib/grid.ts", (s) => s.replace("pr.comments = await commentsOf(pr.repo, pr.number)", "pr.comments = []")],
     ["the grid misses a reopening", "grid", "scripts/gh/lib/grid.ts", (s) => s.replace('timeline.some((e) => e.event === "reopened")', "false")],
     ["the grid judges an issue without its comments", "grid", "scripts/gh/lib/grid.ts", (s) => s.replace("issue.comments = await commentsOf(issue.repo, issue.number);", "")],
     ["a pull request in an unreadable repository ends the grid", "grid", "scripts/gh/lib/grid.ts", (s) => s.replace(" && e.source.issue.repository)", ")")],
@@ -564,9 +566,9 @@ const linkedNow = new Set();
 /** The workflow runs and check runs of a head, and the rules of the base branch. */
 const checksAt = new Map();
 let branchRules = [];
-/** Every read GitHub would count against the account's hourly quota: one that was not `304 Not Modified`. */
 /** The issues the repository lists, whatever their thread. */
 let filed = [];
+/** Every read GitHub would count against the account's hourly quota: one that was not `304 Not Modified`. */
 const charged = [];
 let search = () => [];
 // The closed threads a search for work in flight reads beside the open ones (empty unless a case sets them).
@@ -853,20 +855,23 @@ async function grid() {
     issue(5, [pr(15, { title: "chore(pins): x" })]),
     issue(6, [pr(16, { hidden: true })]),
     issue(7, [pr(17)], { createdAt: "2025-12-31T00:00:00Z" }),
+    issue(9, [pr(19)], { createdAt: "2026-01-08T00:00:00Z" }),
+    issue(10, [pr(20)]),
     node("PullRequest", 8, { createdAt: "2026-01-02T00:00:00Z" }),
   ];
   filed.forEach(keep);
   for (const n of [11, 12]) keep(node("PullRequest", n));
+  keep(node("PullRequest", 20, { comments: handedBack }));
   const wave = ["grid", "--since", "2026-01-01", "--until", "2026-01-08"];
   let r = await cli([...wave, "--json"], { cwd: tree });
   const got = r.code === 0 ? JSON.parse(r.out) : {};
   expect(
-    got.repos === 1 && got.issues === 6 && got.served === 2 && got.clean === 1 && JSON.stringify(got.cells) === '{"product×runtime":{"d":6,"s":2}}',
+    got.repos === 1 && got.issues === 7 && got.served === 3 && got.clean === 1 && JSON.stringify(got.cells) === '{"product×runtime":{"d":7,"s":3}}',
     `grid reads each pinned repository's issues of the wave and no pull request, serves an issue by a merged pull request aimed at it, and judges its comments (${JSON.stringify(got)})`,
   );
   charged.length = 0;
   r = await cli(wave, { cwd: tree });
-  expect(r.code === 0 && /6 issues filed/.test(r.out) && /clean 1\/2/.test(r.out) && charged.length === 0, `a second read of an unchanged wave spends nothing (${charged.length} counted)`);
+  expect(r.code === 0 && /7 issues filed/.test(r.out) && /clean 1\/3/.test(r.out) && charged.length === 0, `a second read of an unchanged wave spends nothing (${charged.length} counted)`);
   filed = [];
 }
 

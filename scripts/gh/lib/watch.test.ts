@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { armNotable, classify, emptySnap, formatWake, hopTimer, landingState, mergeChange, newItems, observeChecks, passSuperseded, reviewClassOf, runWatch, seenComment, stateSummary, watchEvent, type CommentSeen } from "./watch.ts";
+import { armNotable, batchSnapshot, classify, emptySnap, formatWake, hopTimer, landingState, mergeChange, newItems, observeChecks, passSuperseded, reviewClassOf, runWatch, seenComment, stateSummary, watchEvent, type CommentSeen } from "./watch.ts";
 import { buildMessage, type Message } from "./hop.ts";
 import { parseItem } from "./thread.ts";
 
@@ -340,4 +340,55 @@ test("an item the owned set names once is not forgotten when its first read meet
     await new Promise((r) => setImmediate(r));
   }
   assert.deepEqual(joinedKeys(await watch), ["o/r#2"]);
+});
+
+/** Answers REST paths from a table, with `headers` on every answer. */
+async function withGitHub<T>(table: Record<string, unknown>, run: () => Promise<T>, headers: Record<string, string> = {}): Promise<T> {
+  const realFetch = globalThis.fetch;
+  process.env.GH_TOKEN = "test-token";
+  globalThis.fetch = (async (url: any) => {
+    const hit = table[new URL(String(url)).pathname];
+    return new Response(JSON.stringify(hit ?? { message: "Not Found" }), { status: hit === undefined ? 404 : 200, headers });
+  }) as typeof fetch;
+  try {
+    return await run();
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+}
+
+test("a pull request is observed with its reviews and with the descriptions and threads of the issues it closes", async () => {
+  const comment = (id: number, body: string) => ({ id, user: { login: "acct" }, body, created_at: "2026-12-18T00:30:00Z" });
+  const snaps = await withGitHub({
+    "/repos/o/r/issues/8": { number: 8, state: "open", title: "pr", body: "Closes #5", labels: [], pull_request: { merged_at: null } },
+    "/repos/o/r/issues/8/comments": [comment(1, "on the pull request")],
+    "/repos/o/r/pulls/8": { head: { ref: "feat/x", sha: HEAD, repo: { full_name: "o/r" } }, base: { ref: "main" }, mergeable_state: "clean", auto_merge: null },
+    "/repos/o/r/pulls/8/reviews": [{ id: 2, user: { login: "person" }, body: "please rename this", submitted_at: "2026-12-18T00:40:00Z" }, { id: 3, user: { login: "person" }, body: "", submitted_at: "2026-12-18T00:41:00Z" }],
+    "/repos/o/r/rules/branches/main": [],
+    "/repos/o/r/actions/runs": { workflow_runs: [] },
+    [`/repos/o/r/commits/${HEAD}/check-runs`]: { check_runs: [] },
+    "/repos/o/r/issues/5": { number: 5, state: "open", title: "i", body: "the issue", labels: [] },
+    "/repos/o/r/issues/5/comments": [comment(4, "on the issue")],
+  }, () => batchSnapshot([parseItem("o/r#8")!, parseItem("o/r#404")!], { workflow: "w", check: "c" }));
+  const s = snaps.get("o/r#8")!;
+  assert.deepEqual(s.descriptions, { "#8": "Closes #5", "o/r#5": "the issue" });
+  assert.deepEqual(s.commentLog.map((c) => [c.where, c.id, c.login]), [["#8", "1", "acct"], ["#8 review", "2", "person"], ["o/r#5", "4", "acct"]]);
+  assert.equal(snaps.get("o/r#404")?.state, "unknown", "an item GitHub does not have is unknown, and does not end the poll");
+});
+
+test("a watch backs off when GitHub's answers name a low quota", async () => {
+  const notices: string[] = [];
+  const stop = new AbortController();
+  const quota = { "x-ratelimit-resource": "core", "x-ratelimit-remaining": "150", "x-ratelimit-reset": String(Math.floor(Date.now() / 1000) + 60) };
+  await withGitHub({
+    "/repos/o/r/issues/1": { number: 1, state: "open", title: "t", body: "", labels: [] },
+    "/repos/o/r/issues/1/comments": [],
+  }, () => runWatch([parseItem("o/r#1")!], {
+    events: new Set(["closed"]), intervalSec: 0.01, landMin: 10, selfSession: "", me: "", tMin: 60, workflow: "w", check: "c", timeoutSec: 30, signal: stop.signal,
+    onNotice: (l) => {
+      notices.push(l);
+      stop.abort();
+    },
+  }), quota);
+  assert.deepEqual(notices, ["RATE-LIMIT  core remaining=150 < 200 — backing off 0.02s"]);
 });

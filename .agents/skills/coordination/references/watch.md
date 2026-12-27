@@ -81,16 +81,18 @@ GitHub counts an account's reads by the hour, and every session of the account s
 counters. A read that names the `ETag` of an unchanged answer is not counted, so the toolset keeps
 GitHub's answers for all sessions of the host (`$XDG_CACHE_HOME/charly-hop`, else
 `~/.cache/charly-hop`) and asks only whether they changed. A quiet watch therefore spends nothing
-of the 5,000 reads an hour, however many threads it holds, and a change is counted once for the host:
-about ten reads for a pull request, two for an issue. The waits of a dozen sessions fit in the
-budget, so never shorten or narrow a watch to save requests.
+of the 5,000 reads an hour, however many threads it holds; its searches spend a quota of their own. A
+change is counted once for the host, and only the answers that changed are. A thread that no session
+of the host has read yet costs its whole first read. So the waits of many sessions fit in the budget:
+never shorten or narrow a watch to save requests.
 
 What does spend the account's budget is `gh`: it counts every read, changed or not, and `gh issue
 view`, `gh pr view` and `gh pr edit` use GraphQL, a second budget that runs out by itself. Ask
 `cli.ts status` first and read the thread only when the answer needs it. A refused `cli.ts` read
-exits 7 and names the spent counter and the time it resets: wait for that time, and take it as "not
-known", never as "nothing happened". Do not judge the budget by `gh api rate_limit`: it shows one of
-the core counters, and thread reads spend another.
+exits 7 and names the spent counter and the time it resets: wait for that time, and take the thread's
+state as "not known", never as "nothing happened". A `watch` waits by itself for a reset within the
+hour. Do not judge the budget by `gh api rate_limit`: it shows one of the core counters, and thread
+reads spend another.
 
 ## Reading state without waiting
 

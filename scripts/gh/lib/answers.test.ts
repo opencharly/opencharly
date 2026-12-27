@@ -1,6 +1,6 @@
 // answers.test.ts — the answers a host keeps, and what the client does with them.
 import assert from "node:assert/strict";
-import { existsSync, mkdtempSync, readdirSync, rmSync, statSync, utimesSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, statSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, test } from "node:test";
@@ -104,6 +104,26 @@ test("an answer nobody read for KEEP_DAYS is removed, and a read keeps it", asyn
   await markRead(read, now);
   await removeUnread(answersDir(), now);
   assert.deepEqual([existsSync(read), existsSync(unread)], [true, false]);
+});
+
+test("the client itself keeps what it reads and removes what nobody read", async () => {
+  github(() => "one");
+  await ghJson("/read");
+  const [name] = readdirSync(answersDir());
+  const old = new Date(Date.now() - (KEEP_DAYS - 1) * DAY_MS);
+  utimesSync(join(answersDir(), name), old, old);
+  await ghJson("/read");
+  assert.ok(Date.now() - statSync(join(answersDir(), name)).mtimeMs < DAY_MS, "a read of an unchanged answer notes that it is in use");
+
+  // A directory is swept once in a process, by the first answer it keeps: this one is new to it.
+  process.env.XDG_CACHE_HOME = join(root, "other");
+  const unread = answerFile("t", "unread");
+  mkdirSync(answersDir(), { recursive: true });
+  writeFileSync(unread, "{}");
+  const gone = new Date(Date.now() - (KEEP_DAYS + 1) * DAY_MS);
+  utimesSync(unread, gone, gone);
+  await ghJson("/read");
+  assert.equal(existsSync(unread), false);
 });
 
 test("quotaLeft is the least any core counter has left, until that counter resets", async () => {

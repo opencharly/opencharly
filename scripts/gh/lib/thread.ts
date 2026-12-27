@@ -2,10 +2,12 @@
  * thread.ts — an issue or a pull request as HOP reads it: its description and its WHOLE thread
  * (HOP.md rule 1: a PLAN, a CLAIM or an ASK older than any window is still in force).
  *
- * Every reader of the toolset — the watch, the owned set, the work list, the message judge, the
- * demand grid — goes through this module, so a thread has one shape and one way to be read.
+ * The watch, the owned set, the work list and the message judge read a thread through this module, so
+ * it has one shape and one way to be read. The demand grid reads a repository's issue list and takes
+ * the pages from here.
  */
 import { GhError, ghJson, type GhOptions } from "./github.ts";
+import { prose } from "./markdown.ts";
 
 /** One issue or pull request, named. */
 export interface Item {
@@ -108,13 +110,16 @@ export async function restList(path: string, opts: ReadOptions, rows: (page: any
   }
 }
 
-/** The closing keywords GitHub reads in a description, each with the issue it names. */
-const CLOSING = /\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?)\b:?\s+((?:[\w.-]+\/[\w.-]+)?#\d+)/gi;
+/** A closing keyword as GitHub reads it in a description, with the issue it names, by number or by address. */
+export const CLOSING = /\b(?:close[sd]?|fix(?:e[sd])?|resolve[sd]?)\b:?\s+((?:[\w.-]+\/[\w.-]+)?#\d+|https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/issues\/\d+)/gi;
 
-/** The issues a description closes, as `owner/repo#n` keys: `#n` names the description's own repository. */
+/** The issues a description closes, as `owner/repo#n` keys: `#n` names its own repository, and code names none. */
 export function closingKeys(body: string, repo: string): string[] {
   const keys = new Set<string>();
-  for (const m of body.matchAll(CLOSING)) keys.add(m[1].startsWith("#") ? `${repo}${m[1]}` : m[1]);
+  for (const m of prose(body.split(/\r?\n/)).join("\n").matchAll(CLOSING)) {
+    const item = parseItem(m[1].startsWith("#") ? `${repo}${m[1]}` : m[1]);
+    if (item) keys.add(item.key);
+  }
   return [...keys];
 }
 
