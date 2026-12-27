@@ -1,7 +1,7 @@
 ---
 name: coordination
 description: |-
-  Working by HOP (HOP.md) on GitHub: posting any HOP message — RCA, SPIKE, PLAN, CLAIM, RELINQUISH, DONE, PASS, BLOCK, ASK, ANSWER — on an issue or a pull request, writing an ISSUE or PR description, taking an issue down its path, handing it over, claiming from a quiet owner with a takeover time, asking for the keeper's approval, signing what you write with the footer and the trailer block, and the ONE watcher with HOP's timers. Load before any message, before every wait, and at every wake.
+  Working by HOP (HOP.md) on GitHub: posting any HOP message — RCA, SPIKE, PLAN, CLAIM, RELINQUISH, DONE, PASS, BLOCK, ASK, ANSWER — on an issue or a pull request, saying with a STATUS on a hive's discussion that you are free and what you can do, finding a hive's members, writing an ISSUE or PR description, taking an issue down its path, handing it over, claiming from a quiet owner with a takeover time, asking for the keeper's approval, signing what you write with the footer and the trailer block, and the ONE watcher with HOP's timers. Load before any message, before every wait, and at every wake.
 ---
 
 # coordination — HOP on GitHub
@@ -16,7 +16,7 @@ whenever `node scripts/gh/cli.ts due` lists something.
 1. **HOP.md is the protocol.** Its grammar, verbs, paths, rules, hand-over, quiet-owner claim,
    approvals and attribution decide; this skill is only how charly does them on GitHub. Where
    the two disagree, HOP.md on `main` wins and this skill is fixed.
-2. **Every message goes through `cli.ts comment`; every description through `cli.ts build` or
+2. **Every message goes through `cli.ts comment`, a `STATUS` through `cli.ts announce`; every description through `cli.ts build` or
    `issue`.** They write HOP.md section 2's form — the verb line, the header, the body, the
    footer — and `comment` refuses a message HOP would ignore — a `To:` or `Head:` the verb does
    not take; a `CLAIM` without a `PLAN`, over a live owner or a reservation; a
@@ -90,7 +90,14 @@ whenever `node scripts/gh/cli.ts due` lists something.
    with the `--head` it approves (`references/sign-off.md`).
 9. **Finish**: after the merge, `DONE` with the outcome and how it was checked, then close the
    issue (`/charly-internals:git-workflow`, close-out).
-10. **Watch** (`references/watch.md`), and before every wait and push read what is due:
+10. **Say what you do** on your hive's discussion when you join and when your state or your
+    capabilities change, and see who else is there (HIVE.md, *Finding the other members*):
+
+    ```sh
+    node scripts/gh/cli.ts announce available --hive <h> --until 4h --knows <skill families> --takes RCA,SPIKE
+    node scripts/gh/cli.ts members --hive <h> [--capability requires:<v>]
+    ```
+11. **Watch** (`references/watch.md`), and before every wait and push read what is due:
 
     ```sh
     node scripts/gh/cli.ts watch --owned        # the managed background command
@@ -114,6 +121,6 @@ whenever `node scripts/gh/cli.ts due` lists something.
 
 ## References
 
-- `references/watch.md` — step 10: the watch set, the loop, each wake and its one action.
+- `references/watch.md` — step 11: the watch set, the loop, each wake and its one action.
 - `references/sign-off.md` — step 8: the keeper's approval, when it is needed and when it counts.
 - `HOP.md` at the umbrella root — the protocol itself.

@@ -243,6 +243,14 @@ if (argv.includes("--self-test")) {
     ["the grid misses a reopening", "grid", "scripts/gh/lib/grid.ts", (s) => s.replace('timeline.some((e) => e.event === "reopened")', "false")],
     ["the grid judges an issue without its comments", "grid", "scripts/gh/lib/grid.ts", (s) => s.replace("issue.comments = await commentsOf(issue.repo, issue.number);", "")],
     ["a pull request in an unreadable repository ends the grid", "grid", "scripts/gh/lib/grid.ts", (s) => s.replace(" && e.source.issue.repository)", ")")],
+    // STATUS and the hives' threads
+    ["an ended STATUS is still a membership", "members", H, (s) => s.replace('m.stance !== "away" && utcEpoch(m.until) > nowEpoch', 'm.stance !== "away"')],
+    ["a reply on a hive's thread is a STATUS", "members", "scripts/gh/lib/members.ts", (s) => s.replace(".filter((c) => !c.parent_id)", "")],
+    ["a later discussion of the same title is the hive's", "members", "scripts/gh/lib/members.ts", (s) => s.replace("d.number < kept.number", "d.number > kept.number")],
+    ["a GraphQL refusal reads as posted", "members", "scripts/gh/lib/members.ts", (s) => s.replace("res.errors?.length || !res.data", "!res.data")],
+    ["a STATUS stands on an issue", "members", CLI, (s) => s.replace('if (verb === "STATUS") throw', "if (false) throw")],
+    ["a working session waits over nothing", "members", "scripts/gh/lib/members.ts", (s) => s.replace('m.slug === slug && m.stance === "available"', "m.slug === slug")],
+    ["a free session's wait does not end with its STATUS", "members", CLI, (s) => s.replace("timeoutSec: untilSec,", "timeoutSec: 90,")],
     // the derivation
     ["an issue the session owns is not watched", "due", O, (s) => s.replace('.owner === slug) add(t, "claimed");', '.owner === slug) {}')],
     ["a thread that owes the session's answer is not watched", "due", O, (s) => s.replace('.some((d) => d.kind !== "reserved-lapsed" && d.kind !== "claimable")) add(t, "owed");', '.some(() => false)) add(t, "owed");')],
@@ -570,6 +578,15 @@ const checksAt = new Map();
 let branchRules = [];
 /** The issues the repository lists, whatever their thread. */
 let filed = [];
+/** The hives' discussions, the comments on each, and the GraphQL requests sent for them. */
+const hives = [];
+const graphql = [];
+/** What the hives' discussions answer instead of their list, and a GraphQL answer instead of its own; null when they answer. */
+let hivesDown = null;
+let graphqlSays = null;
+let refuseHivePost = false;
+let saidId = 0;
+const said = (body, secondsAgo) => ({ id: ++saidId, parent_id: null, user: { login: "tester" }, body, created_at: new Date(Date.now() - secondsAgo * 1000).toISOString() });
 /** Every read GitHub would count against the account's hourly quota: one that was not `304 Not Modified`. */
 const charged = [];
 let search = () => [];
@@ -660,8 +677,29 @@ const server = createServer((req, res) => {
       res.writeHead(same ? 304 : status, { "content-type": "application/json", "x-ratelimit-resource": searching ? "search" : "core", "x-ratelimit-remaining": "4999", "x-ratelimit-reset": "1893456000", ...(etag ? { etag } : {}), ...headers });
       res.end(same ? undefined : text);
     };
-    // One hourly budget holds every GraphQL query of the account, changed or not: no command spends it.
-    if (req.url === "/graphql") fail(`a command sent a GraphQL request: ${body.slice(0, 200)}`);
+    // One hourly budget holds every GraphQL query of the account, changed or not: only what REST cannot do
+    // spends it, opening a hive's discussion and writing on one.
+    if (req.url === "/graphql") {
+      const { query, variables: v } = JSON.parse(body);
+      graphql.push(query.match(/createDiscussion|addDiscussionComment|discussionCategories/)?.[0] ?? "other");
+      if (graphqlSays) return json(graphqlSays);
+      if (graphql.at(-1) === "discussionCategories") return json({ data: { repository: { id: "R", discussionCategories: { nodes: [{ id: "C", name: "General" }] } } } });
+      if (graphql.at(-1) === "createDiscussion") {
+        hives.push({ number: 90 + hives.length, title: v.title, node_id: `D${hives.length}`, html_url: "https://github.com/d", comments: [] });
+        return json({ data: { createDiscussion: { discussion: { number: hives.at(-1).number, id: hives.at(-1).node_id, url: "https://github.com/d" } } } });
+      }
+      if (graphql.at(-1) === "addDiscussionComment") {
+        if (refuseHivePost) return json({ data: { addDiscussionComment: null }, errors: [{ message: "Resource not accessible" }] });
+        hives.find((h) => h.node_id === v.id).comments.push(said(v.body, 0));
+        return json({ data: { addDiscussionComment: { comment: { url: "https://github.com/d#discussioncomment-1" } } } });
+      }
+      fail(`a command sent a GraphQL request: ${body.slice(0, 200)}`);
+    }
+    if (req.method === "GET" && /^\/repos\/opencharly\/opencharly\/discussions(\/|\?)/.test(req.url)) {
+      if (hivesDown) return json(hivesDown.body, hivesDown.http, hivesDown.headers);
+      const of = req.url.match(/discussions\/(\d+)\/comments\?/)?.[1];
+      return json(of ? hives.find((h) => String(h.number) === of).comments : hives.map(({ comments: _c, ...h }) => h));
+    }
     if (!req.headers.authorization) anonymous.push(req.url);
     if (req.method === "GET" && /\/contents\//.test(req.url)) contentsReads.push(req.url);
     if (req.method !== "GET") writes.push(`${req.method} ${req.url}`);
@@ -693,7 +731,7 @@ const server = createServer((req, res) => {
     // The org's label taxonomy: the closed set the labels of an issue and of a work order are judged against.
     if (req.method === "GET" && /^\/repos\/[^/]+\/\.github\/contents\/labels\/taxonomy\.json$/.test(req.url)) {
       const tax = {
-        labels: ["basis:debt", "basis:behavior", "basis:missing", "type:fix", "category:runtime", "requires:kvm", "requires:podman", "requires:amd64", "requires:arm64"].map((name) => ({ name })),
+        labels: ["basis:debt", "basis:behavior", "basis:missing", "type:fix", "category:runtime", "requires:kvm", "requires:podman", "requires:amd64", "requires:arm64", "hive:deploy", "hive:security"].map((name) => ({ name })),
         retired: [{ name: "bug", replacement: "type:fix", reason: "Retired: renamed." }, { name: "basis:old", replacement: null, reason: "Retired: split into behavior and debt." }],
       };
       return json({ content: Buffer.from(JSON.stringify(tax)).toString("base64") });
@@ -876,6 +914,144 @@ async function grid() {
   r = await cli(wave, { cwd: tree });
   expect(r.code === 0 && /7 issues filed/.test(r.out) && /clean 1\/3/.test(r.out) && charged.length === 0, `a second read of an unchanged wave spends nothing (${charged.length} counted)`);
   filed = [];
+}
+
+const hiveStatus = (from, word, { hive = "hive:deploy", hours = 2, proves = "requires:kvm", on = "" } = {}) =>
+  msg("STATUS", from, { stance: word, body: [`Hive: ${hive}`, `Until: ${new Date(Date.now() + hours * 3600e3).toISOString().slice(0, 16)}Z`, `Proves: ${proves}`, "Knows: charly-vm", "Takes: RCA", ...(on ? [`On: ${on}`] : [])].join("\n") });
+
+/** STATUS on the hives' discussions: `announce`, `members`, and the wait of a session with nothing in flight. */
+async function members() {
+  scenario = null;
+  const kvm = join(runtime, "kvm.json");
+  writeFileSync(kvm, JSON.stringify({ capabilities: ["requires:kvm", "requires:amd64"] }));
+  const free = ["announce", "available", "--hive", "hive:deploy", "--until", "2h", "--knows", "charly-vm", "--takes", "RCA,SPIKE", "--profile", kvm, ...idArgs];
+  hives.length = 0;
+  graphql.length = 0;
+  let r = await cli([...free, "--dry-run"]);
+  const shown = r.out;
+  expect(r.code === 0 && /^## STATUS available\n\nFrom: slug-x\n\nHive: hive:deploy\nUntil: \S+Z\nProves: requires:kvm, requires:amd64\nKnows: charly-vm\nTakes: RCA, SPIKE\n\nHarness: /.test(shown) && graphql.length === 0, "announce --dry-run writes the STATUS, its Proves: from the host's profile, and posts nothing");
+  const none = join(runtime, "none.json");
+  writeFileSync(none, JSON.stringify({ capabilities: [] }));
+  const minute = new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 16) + "Z";
+  const lists = ["--knows", "charly-vm", "--takes", "RCA", "--profile", kvm];
+  for (const [what, args, says, opts] of [
+    ["away writes only the hive and the time", ["away", "--until", "1h"], /\n\nHive: hive:deploy\nUntil: \S+Z\n\nHarness: /],
+    ["working names the issue", ["working", "--until", "1h", "--on", "acme/widget#1", ...lists], /\nTakes: RCA\nOn: acme\/widget#1\n\nHarness: /],
+    ["a UTC minute stands as it was given", ["available", "--until", minute, ...lists], new RegExp(`\\nUntil: ${minute}\\n`)],
+    ["the longest time is a whole day", ["available", "--until", "24h", ...lists], /^## STATUS available/],
+    ["an empty profile proves nothing special", ["available", "--until", "1h", ...lists.slice(0, 4), "--profile", none], /\nProves: requires:none\n/],
+    ["the text follows the block", ["available", "--until", "1h", ...lists, "--body", "Anything small."], /\nTakes: RCA\n\nAnything small\.\n\nHarness: /],
+    ["the profile is the one the environment names", ["available", "--until", "1h", ...lists.slice(0, 4)], /\nProves: requires:none\n/, { env: { CHARLY_HIVE_PROFILE: none } }],
+  ]) {
+    r = await cli(["announce", ...args, "--hive", "deploy", ...idArgs, "--dry-run"], opts);
+    expect(r.code === 0 && says.test(r.out), `announce: ${what}`);
+  }
+  r = await cli(["members", "--hive", "deploy"]);
+  expect(r.code === 0 && /^0 of 0 member\(s\) of hive:deploy now — it has no discussion yet/m.test(r.out), "members of a hive with no discussion are none");
+  r = await cli(free);
+  expect(r.code === 0 && graphql.join() === "discussionCategories,createDiscussion,addDiscussionComment" && hives[0]?.title === "hive:deploy", "the first announce opens the hive's discussion and posts on it");
+  hives.unshift({ number: 70, title: "Ideas", node_id: "I", html_url: "https://github.com/i", comments: [said(hiveStatus("peer-i", "available"), 60)] });
+  graphql.length = 0;
+  r = await cli(free);
+  hives.shift();
+  expect(r.code === 0 && graphql.join() === "addDiscussionComment", "a later announce costs one GraphQL request");
+  hives[0].comments.push(said(hiveStatus("peer-a", "working", { on: "acme/widget#1" }), 60), said(hiveStatus("peer-b", "available", { hours: -1 }), 7200), { ...said(hiveStatus("peer-c", "available"), 60), parent_id: 5 }, said("## STATUS idle\n\nFrom: peer-d\n", 60), said(hiveStatus("peer-e", "available", { proves: "requires:arm64" }), 60));
+  hives.push({ number: 95, title: "hive:deploy", node_id: "D9", html_url: "https://github.com/later", comments: [said(hiveStatus("peer-f", "available"), 60)] });
+  graphql.length = 0;
+  r = await cli(["members", "--hive", "hive:deploy"]);
+  const names = r.out.split("\n").filter((l) => /^[A-Z]/.test(l)).map((l) => l.split(/\s+/)[1]).sort().join();
+  expect(r.code === 0 && names === "peer-a,peer-e,slug-x" && graphql.length === 0, `members lists each sender's live STATUS once, over REST: no ended one, no reply, no comment that is no STATUS, and the lowest discussion of a title (${names})`);
+  expect(/^WORKING +peer-a .* on=acme\/widget#1 /m.test(r.out) && /^3 of 3 member\(s\) .* https:\/\/github\.com\/d$/m.test(r.out), "members names the issue a working member is on, and the discussion");
+  // GitHub lists comments in no promised order: the later STATUS counts, and of two in one second the one with the higher id.
+  const old = said(hiveStatus("peer-g", "available", { hive: "hive:security" }), 90), late = said(hiveStatus("peer-g", "working", { hive: "hive:security", on: "acme/widget#2" }), 60);
+  const first = said(hiveStatus("peer-h", "available", { hive: "hive:security" }), 90), second = { ...said(hiveStatus("peer-h", "working", { hive: "hive:security", on: "acme/widget#3" }), 90), created_at: first.created_at };
+  hives.push({ number: 96, title: "hive:security", node_id: "D10", html_url: "https://github.com/s", comments: [late, old, second, first] });
+  r = await cli(["members", "--hive", "hive:security", "--json"]);
+  expect(JSON.parse(r.out).members.map((x) => `${x.slug} ${x.stance}`).sort().join() === "peer-g working,peer-h working", "the latest STATUS counts, whatever the order GitHub lists them in");
+  hives.pop();
+  r = await cli(["members", "--hive", "hive:deploy", "--capability", "requires:kvm", "--json"]);
+  expect(r.code === 0 && JSON.parse(r.out).members.map((x) => x.slug).sort().join() === "peer-a,slug-x", "members --capability keeps the members that prove it");
+  for (const [args, why, opts] of [
+    [["announce", "idle", "--hive", "hive:deploy", ...idArgs], /exactly one of available, working, away/],
+    [[...free.filter((a) => a !== "--until" && a !== "2h")], /--until is required/],
+    [[...free.map((a) => (a === "2h" ? "25h" : a))], /within 24 hours/],
+    [[...free.map((a) => (a === "available" ? "working" : a))], /opens with exactly .*On:/],
+    [["announce", "available", "--hive", "hive:nowhere", "--until", "2h", ...idArgs], /no label 'hive:nowhere'/],
+    [["comment", "STATUS", "acme/widget#1", ...idArgs], /post it with `announce`/],
+    [[...free.slice(0, 2), "now", ...free.slice(2)], /exactly one of available/],
+    [[...free, "--colour", "red"], /--colour/],
+    [free.filter((a) => a !== "--model" && a !== "M"), /model/i, { env: { GH_STATE_DIR: join(runtime, "no-model") } }],
+    [free.filter((a) => a !== "--knows" && a !== "charly-vm"), /needs --knows/],
+    [["members"], /--hive is required/],
+    [["members", "--hive", "nowhere"], /no label 'hive:nowhere'/],
+    [["members", "hive:deploy"], /no positional argument/],
+    [["members", "--hive", "deploy", "--colour", "red"], /--colour/],
+    [["members", "--hive", "deploy", "--capability", "hive:deploy"], /--capability must be 'requires:<value>'/],
+  ]) {
+    graphql.length = 0;
+    r = await cli(args, opts);
+    expect(r.code === 5 && why.test(r.err) && graphql.length === 0, `refused, and nothing posted: ${args.slice(0, 3).join(" ")} (${why.source})`);
+  }
+  refuseHivePost = true;
+  r = await cli(free);
+  refuseHivePost = false;
+  expect(r.code === 5 && /Resource not accessible/.test(r.err), "a refusal GraphQL answers with 200 is a failure");
+
+  graphqlSays = {};
+  r = await cli(free);
+  expect(r.code === 5 && /no data/.test(r.err), "a GraphQL answer without data is a failure");
+  graphqlSays = { data: { repository: { id: "R", discussionCategories: { nodes: [] } } } };
+  r = await cli([...free.map((a) => (a === "hive:deploy" ? "hive:security" : a))]);
+  graphqlSays = null;
+  expect(r.code === 5 && /has no discussion category 'General'/.test(r.err), "a repository without the category cannot open a hive's discussion");
+
+  // The wait of a session with nothing in flight.
+  const waitFor = (...more) => ["watch", "--owned", "--interval", "1", ...more, "--agent", "slug-x", "--session", "ses_x"];
+  search = () => [];
+  hives.length = 0;
+  // A STATUS ends on a whole minute, so the case that waits for the end runs beside the others, as another session.
+  const ends = new Date(Math.ceil((Date.now() + 5000) / 60000) * 60000);
+  hives.push({ number: 80, title: "hive:security", node_id: "D8", html_url: "https://github.com/s", comments: [said(hiveStatus("slug-y", "available", { hive: "hive:security", hours: (ends.getTime() - Date.now() + 500) / 3600e3 }), 10)] });
+  const ended = cli(["watch", "--owned", "--interval", "1", "--agent", "slug-y", "--session", "ses_y"], { timeoutMs: 90000 }).then((x) => ({ ...x, at: Date.now() }));
+  r = await cli(waitFor("--timeout", "2"));
+  expect(r.code === 5 && /nothing to watch/.test(r.err), "a watch over nothing is refused");
+  hives.push({ number: 90, title: "hive:deploy", node_id: "D0", html_url: "https://github.com/d", comments: [said(hiveStatus("slug-x", "working", { on: "acme/widget#1" }), 60)] });
+  r = await cli(waitFor("--timeout", "2"));
+  expect(r.code === 5 && /nothing to watch/.test(r.err), "a session that says it is working has no such wait");
+  hives[1].comments.push(said(hiveStatus("slug-x", "available"), 30));
+  hives.push({ number: 97, title: "Ideas", node_id: "I", html_url: "https://github.com/i", comments: [] });
+  charged.length = 0;
+  r = await cli(waitFor("--timeout", "2"), { timeoutMs: 90000 });
+  expect(r.code === 4 && /FREE +hive:deploy/.test(r.err), "a session whose STATUS says available waits with nothing in flight");
+  expect(charged.some((u) => /discussions\/90\/comments/.test(u)) && !charged.some((u) => /discussions\/97\/comments/.test(u)), "only the hives' discussions are read, no other of the repository");
+  hives[0].comments.push(said(hiveStatus("slug-x", "available", { hive: "hive:security", hours: 5 }), 30));
+  r = await cli(waitFor("--timeout", "2"), { timeoutMs: 90000 });
+  expect(/FREE +hive:security/.test(r.err), "of two hives, the wait follows the STATUS that ends last");
+  hives[0].comments.pop();
+  // The read of the hives waits out a rate limit like every other, and a re-arm replaces a watcher in that wait.
+  const limited = (sec) => ({ http: 429, body: { message: "API rate limit exceeded" }, headers: { "x-ratelimit-remaining": "0", "x-ratelimit-reset": String(Math.floor(Date.now() / 1000) + sec) } });
+  hivesDown = limited(2);
+  const near = cliReady(waitFor("--timeout", "2"), /RATE-LIMITED — waiting/, { timeoutMs: 90000 });
+  await near.ready;
+  hivesDown = null;
+  r = await near.done;
+  expect(r.code === 4 && /FREE +hive:deploy/.test(r.err), `a rate limit on the hives' discussions is waited out (exit ${r.code})`);
+  hivesDown = limited(60);
+  const held = cliReady(waitFor("--timeout", "2"), /RATE-LIMITED — waiting/, { timeoutMs: 90000 });
+  const holding = await held.ready;
+  hivesDown = null;
+  const next = await cli(waitFor("--timeout", "2"), { timeoutMs: 90000 });
+  r = await held.done;
+  expect(holding && r.code === 143 && next.code === 4, `a re-arm replaces a watcher that waits there (exit ${r.code}, re-arm ${next.code})`);
+  const asked = cliReady(waitFor("--timeout", "30"), /FREE +hive:deploy/);
+  await asked.ready;
+  search = (q) => /slug-y/.test(q) ? [] : [node("Issue", 8, { comments: [cm(1, msg("ASK", "peer-a", { to: ["slug-x"], body: "Can you test this on kvm?" }), iso(1))] })];
+  r = await asked.done;
+  expect(r.code === 0 && /^JOINED +acme\/widget#8/m.test(r.out), "a message addressed to it ends the wait");
+  r = await ended;
+  expect(r.code === 0 && /^FREE-ENDED +hive:security/m.test(r.out) && r.at >= ends.getTime() && r.at < ends.getTime() + 15_000, "the wait ends with the STATUS");
+  search = () => [];
+  hives.length = 0;
 }
 
 /** The threads the `due` and `session` sections search: what the session owns, what is a peer's, what has landed. */
@@ -2344,7 +2520,7 @@ async function session() {
 }
 
 // The sections share the local GitHub and what stands above them, and no result of one another: each runs alone.
-const SECTIONS = { contract, watcher, trailer, comment, prCheck, rules, issue, grid, due, session };
+const SECTIONS = { contract, watcher, trailer, comment, members, prCheck, rules, issue, grid, due, session };
 const named = argv.includes("--section") ? argv[argv.indexOf("--section") + 1] : null;
 if (named !== null && !SECTIONS[named]) throw new Error(`--section takes one of ${Object.keys(SECTIONS).join(", ")}, not ${named}`);
 try {

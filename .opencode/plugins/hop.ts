@@ -43,6 +43,9 @@ import {
 } from "../../scripts/gh/lib/watch.ts";
 import { parseItem, type Item } from "../../scripts/gh/lib/thread.ts";
 
+/** The verbs of a message on an issue or a pull request. */
+const POSTED = VERBS.filter((v) => v !== "STATUS");
+
 /** The harness name this binding writes into every header. */
 export const HARNESS = "OpenCode";
 
@@ -121,12 +124,13 @@ export default {
       draft.add({
         name: "hop_message",
         description:
-          `Post ONE HOP message (HOP.md) on a GitHub issue or pull request: ${VERBS.join(" / ")}. ` +
+          `Post ONE HOP message (HOP.md) on a GitHub issue or pull request: ${POSTED.join(" / ")}. ` +
+          "A STATUS stands on a hive's discussion: post it with `node scripts/gh/cli.ts announce`. " +
           "The message is judged against the thread first and refused when HOP would ignore it.",
         input: {
           type: "object",
           properties: {
-            verb: { type: "string", description: `one of: ${VERBS.join(", ")}` },
+            verb: { type: "string", description: `one of: ${POSTED.join(", ")}` },
             item: { type: "string", description: "owner/repo#num, or a full URL" },
             argument: { type: "string", description: "the verb line's argument: supports or refutes (SPIKE), approves or refuses (ANSWER, deciding on a head), takeover <YYYY-MM-DDTHH:MMZ | earliest> (ASK)" },
             body: { type: "string", description: "the message body, in Markdown" },

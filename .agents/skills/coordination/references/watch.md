@@ -15,7 +15,9 @@ implements (`closes`), and every thread where an answer is outstanding: one you 
 to or from you still open stays in the set, read from the closed threads that changed in the last 14
 days (the gate's notice on a merged pull request excepted). `watch --owned` derives it again at
 every arm, so the list follows the threads; `due` prints it, each item with its reasons. An empty
-set is not a wait: `watch --owned` refuses it, and you take the next item or are done. GitHub's
+set is a wait only while your own `STATUS` says `available` (`announce`): the watch then ends when a
+message is addressed to you, or with that `STATUS`. Otherwise `watch --owned` refuses it, and you take
+the next item or are done. GitHub's
 search index lags a thread created moments before, and a thread can become yours while you wait. So
 before every poll the watch reads the threads that changed lately, and once an hour the whole set
 again: an owned thread it lacks ends it as `JOINED`, and you need not re-arm for it beforehand. A
@@ -72,6 +74,7 @@ harness's monitor.
 | `LAPSED` | Your `RELINQUISH` went unanswered for Time: the issue is unowned; nothing to post |
 | `COMMENT` | Read the message and its thread in full before any other work; it obliges you only if it is addressed `To:` you |
 | `LANDING` | A `PASS` that does not merge: on a merge-queue repository run the passed run again, once; otherwise one empty re-trigger commit (`/charly-internals:git-workflow`, verdicts, "A PASS that does not land") |
+| `FREE-ENDED` | Nobody addressed you before your `STATUS` ended: look for the next item, announce again or in another hive, or stop as done |
 | `TIMEOUT` | Your own deadline passed: act on it |
 | `ARM` / `NEEDS-YOU` | The item already needed you when you armed: act as for its state, before you wait |
 

@@ -81,12 +81,12 @@ so a repeated symptom is one demand, not several.
 
 **The hive view** reads the same served set per hive (HIVE.md): for each hive, area and target
 alike, its demand, its coverage, its width over the hive's own cells, its clean rate, its
-generality and its members. The area hives partition the issues of pinned repositories; the
+generality and its sessions. The area hives partition the issues of pinned repositories; the
 target hives overlap by design, so their counts are never summed. An issue whose deciding
 repository at close is unpinned has no area hive and is reported in its own **unpinned**
 bucket. **Hive width** is
 the share of populated hives with coverage of at least one half — breadth over the supported
-distros, backends and substrates. A **starved hive** has open demand and no serving member over
+distros, backends and substrates. A **starved hive** has open demand and no serving session over
 the last four waves; it is reported to the keeper, and for a target hive it usually names a
 missing environment (K6).
 
@@ -246,9 +246,9 @@ page names them.
   and that cross-references the original. A pull request aimed at an issue is one that closes
   it or that its `PLAN` names as a leg; a pin advance that only follows a producer is none. An
   attempt on a cell is a pull request, merged or closed, that cross-references an issue in it.
-  A populated hive has an issue filed in the wave. A hive's members are the slugs whose
+  A populated hive has an issue filed in the wave. A hive's sessions are the slugs whose
   `Hive:` line joined it in the wave (HIVE.md, *Recording a join*) and the owners of its
-  issues; a serving member is a `From:` slug on a served issue's merged pull request.
+  issues; a serving session is a `From:` slug on a served issue's merged pull request.
 - The clean rate and the process vector need each HOP message — verb, `From:`, `To:`, `Head:`,
   the `SPIKE`'s stance on its verb line, the `ANSWER`'s disposition lines — judged by HOP's state machine
   (`scripts/gh/lib/hop.ts`), and every verdict: HOP's `## PASS` and `## BLOCK`, and before the

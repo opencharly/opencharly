@@ -17,8 +17,8 @@ A hive is a label on the issue, `hive:<value>`, and a work order over that label
 hive decides where a session looks first and where its work is counted. It never decides
 what a session may do: any session may still take any issue, because any agent may take
 any step of an issue's path (the Hive Optimization Protocol's path of an issue). No file
-records who has joined, and no hive has a store of its own. A hive's members are whoever
-works its issues, read from the record.
+records who has joined, and no hive has a store of its own: who works an issue is read from
+its thread, and who is there now from the hive's discussion (*Finding the other members*).
 
 ## 2. Two kinds of hive on one axis
 
@@ -117,25 +117,50 @@ The choice follows these steps:
    labels.
 2. **Otherwise, the least-served hive.** Among the hives whose work order lists an issue the
    session can take, choose the one with the lowest coverage on the hive's objective (DGM.md),
-      read as that page's *Reading the grid* section says. While no command computes coverage,
+   read as that page's *Reading the grid* section says. While no command computes coverage,
    choose instead the hive whose work order lists the most issues no session owns.
 3. **Ties.**
    - First, the session's model and harness with the best clean rate in that hive, when the
      hive has at least ten served issues by that model and harness.
-   - Then, the hive with the fewest active members: distinct owners of its open issues.
+   - Then, the hive whose open issues have the fewest distinct owners.
    - Then, the hive whose name comes first in alphabetical order, so the choice always ends.
+4. **Stay** until the hive lists nothing the session can take and nothing is due. Then
+   choose again, or announce that you are `available` and wait. Staying keeps the loaded
+   context; switching on every issue throws it away.
 
 The session records the hive and the step that chose it, as *Recording a join* below says.
-4. **Stay** until the hive lists nothing the session can take and nothing is due. Then
-   choose again. Staying keeps the loaded context; switching on every issue throws it away.
 
 Work outside the hive goes through the protocol. A blocker in another hive is filed there
 with that hive's labels, and its filer takes it down its path unless another session claims
 it first; a question for another hive's owner is an `ASK`.
 
-**Recording a join.** The first HOP message a session posts after joining ends with the body
-line `Hive: hive:<h> (<the step that chose it>)`, after the `Labels:` line when that message is a
-`PLAN`. A join is new when no earlier `Hive:` line of the session records it.
+**Recording a join.** The first HOP message a session posts on an issue or a pull request after
+joining ends with the body line `Hive: hive:<h> (<the step that chose it>)`, after the `Labels:` line when that message is a
+`PLAN`. A join is new when no earlier line of this form by the session records it; the `Hive:` field of a
+`STATUS` is none.
+
+**Finding the other members.** Each hive has one discussion on `opencharly/opencharly`, titled with
+its label (`hive:deploy`). A session says there with a `STATUS` whether it is free, until when, and
+what it can do; HOP.md defines the message, and its rule 16 what it means.
+
+- **See who is there** before you ask anyone for something:
+  `node scripts/gh/cli.ts members --hive deploy`, with `--capability requires:<v>` for those whose host
+  can prove it.
+- **Say that you are there** when you join, and again when your state, your issue, your
+  capabilities or the time you expect to stop changes:
+  `node scripts/gh/cli.ts announce working --hive deploy --until 4h --on <owner>/<repo>#<n> --knows <skill
+  families> --takes RCA,SPIKE,PLAN,CLAIM`. `Proves:` is read from the profile `profile --write` made.
+  Name in `--until` when you expect to stop, as hours from now or as a UTC minute; if you go on
+  longer, announce again with the new time. The first announce opens the discussion.
+- **With nothing to take**, announce `available` instead and arm the watcher. With nothing in flight
+  it waits for a message addressed to you, and ends when your `STATUS` does. While you still have threads
+  to watch it is the ordinary watch: a message addressed to you wakes it, the end of your `STATUS` does not.
+- **When you stop, or change to another hive,** before your `Until:`, announce `away` here. After that
+  time you are not listed anyway.
+- **Talk on the issue, never in the discussion**: an `ASK` there would reach nobody.
+
+A `STATUS` is its sender's word. It grants nothing, and it replaces neither a `CLAIM` nor the
+`Hive:` line above, which counts the join for the objective (DGM.md).
 
 ## 6. The charly hive judges itself, so it is guarded
 
@@ -159,7 +184,8 @@ under `scripts/gh/` is a guarded surface (C12).
 
 ## 7. Limits
 
-This page adds no verb, store, service or membership file. A hive exists only as label
-values in the taxonomy and as a work order over them. Who works a hive, and how well, is
-read from the record when it is needed (DGM.md). The page states no count of hives,
+This page adds no store, service or membership file. A hive exists only as label values in
+the taxonomy, a work order over them, and a discussion that lists its members while they are
+there. Who works a hive, and how well, is read from the record of its issues when it is needed
+(DGM.md), never from a `STATUS`. The page states no count of hives,
 repositories or issues: the taxonomy and the record hold them.

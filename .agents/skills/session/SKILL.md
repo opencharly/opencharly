@@ -19,7 +19,9 @@ or picking the work back up after an interruption.
    awaits an external event; the ONE watcher is armed over them; nothing else is actionable —
    `due` lists no `ASK`, `BLOCK` or `RELINQUISH` addressed to you, no ready issue of the work order,
    no close-out step. Never wait for something to happen: watching nothing, there is nothing to
-   wait for, so take the next item, or you are done.
+   wait for, so take the next item. When there is none, you are done, or you `announce available` on
+   your hive's discussion and wait there until your `STATUS` ends (HIVE.md, *Finding the other
+   members*).
 3. **STOPPED has two forms only**: done — fully solved, fully upstreamed, closed out, and every
    thread you watch closed — or a question for the keeper from the rulebook's closed list, once
    nothing else is actionable.

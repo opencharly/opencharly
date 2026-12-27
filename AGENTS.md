@@ -67,7 +67,8 @@ order your capability profile satisfies.
 
 A session is always **working** (some thread it owns or posted on has a step it can take),
 **waiting** (everything it watches waits on someone else, its one watcher is armed, and `due`
-lists nothing), or **stopped**. It stops for two reasons only: **done** (everything it claimed has
+lists nothing; or nothing is left to take and its own `STATUS` says `available`, until that ends), or
+**stopped**. It stops for two reasons only: **done** (everything it claimed has
 landed and closed out, and every thread it watches is closed), or a **question for the keeper**
 from the list below. A report is never the end of a task. `/charly-internals:session` carries the
 states, the stop control and how to resume after an interruption.
@@ -124,7 +125,7 @@ a defect in its `triggers:`.
 |---|---|
 | Any task: the loop, the three states, asking the keeper, waiting, command hygiene, memory | `/charly-internals:session` |
 | Finding or filing an issue / issue labels / a label-combination work order or backlog batch | `/charly-internals:issues` |
-| Any HOP message — RCA, SPIKE, PLAN, CLAIM, RELINQUISH, DONE, ASK, ANSWER, and the ISSUE and PR descriptions — on an issue or a pull request / a hand-over, a quiet owner, an approval / arming or re-arming the watcher / what is due / the header, the footer and the trailer block | `/charly-internals:coordination` |
+| Any HOP message — RCA, SPIKE, PLAN, CLAIM, RELINQUISH, DONE, ASK, ANSWER, and the ISSUE and PR descriptions — on an issue or a pull request / a `STATUS`, and who is in a hive now / a hand-over, a quiet owner, an approval / arming or re-arming the watcher / what is due / the header, the footer and the trailer block | `/charly-internals:coordination` |
 | C1 — any unexpected failure, error, warning, anomaly, or doc-vs-reality divergence, before any remediation | `/charly-internals:root-cause-analyzer` |
 | An RCA has named a cause and a fix is about to be implemented / a spike round / a C2 exemption / a high-risk assumption (RDD) | `/charly-internals:spike` |
 | Adding or reshaping a field / shape / kind / verb / capability / mechanism / editing `DESIGN.md`, `DESIGN.cue` or `design/` / citing a `D-<AREA>-<n>` id / the C3 plan conformance pass / doubt about what the design requires / work that needs a feature DESIGN specifies and the code lacks / functionality DESIGN lacks / `charly task design-check` | `/charly-internals:design` |
@@ -271,7 +272,7 @@ and `/charly-internals:coordination` is how charly speaks it on GitHub). Charly'
 
 - **Time** is 60 minutes; the tracker is the org's GitHub issues and pull requests.
 - **Footers** (`Harness:`, `Session:`, `Model:`, `Confidence:`, and `Parent:` for a sub-agent) are
-  written by `node scripts/gh/cli.ts comment`, `issue` and `build` and by the `commit-msg` hook,
+  written by `node scripts/gh/cli.ts comment`, `announce`, `issue` and `build` and by the `commit-msg` hook,
   never by hand, except a commit's `Confidence:` trailer: you write the tier it earned, and the
   hook writes the rest. Pass `--agent` and `--model` once. `--model` is the maker and the model's name as
   the maker spells it (`Anthropic Claude Opus 5.5`), never the router that served it. **The one
@@ -291,7 +292,8 @@ and `/charly-internals:coordination` is how charly speaks it on GitHub). Charly'
   your capability profile does not satisfy. Implement only as HOP.md rule 5 allows: as the item's
   owner, or in a share the latest `PLAN` gives you. Never touch a file, branch or PR of an item that
   is not yours.
-- **Write only what HOP asks**, and only on the threads: a local file, chat or memory note is never
+- **Write only what HOP asks**, and only on the threads (a hive's discussion takes `STATUS` and nothing
+  else): a local file, chat or memory note is never
   a channel. Answer every `ASK`, `BLOCK` and `RELINQUISH` addressed to you before your next push.
 - **Watch** every issue and PR you sent a message on, with ONE watcher
   (`node scripts/gh/cli.ts watch --owned`, a managed background command), armed only when no step
@@ -421,7 +423,7 @@ Each mandate applies the rules to one area. Its skill carries the rest.
   that carries no `hive:` gets its values from the first session that posts on it. A label
   combination the keeper names is a work order. Join one hive at a time and take its work order
   (`node scripts/gh/cli.ts worklist --label hive:<h> --capable`), unless the keeper names another;
-  HIVE.md says how to choose and how to record the join. Never claim, or take a share in a `PLAN`
+  HIVE.md says how to choose, how to record the join, and how to find the other members. Never claim, or take a share in a `PLAN`
   for, work that changes rule X — its text, its validator check or its control — while you author an
   open PR with an undisposed `BLOCK` finding citing X, by its id or by a section whose ids in
   parentheses name X first. A subrepository's `AGENTS.md` carries no ids, so for it only the
