@@ -5,3 +5,4 @@ identity: own
 kind: skill
 body: {location: skill/own/SKILL.md}
 reference: {}
+repo: example/own

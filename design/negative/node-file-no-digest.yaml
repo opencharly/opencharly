@@ -6,3 +6,4 @@ kind: skill
 body: {location: skill/own/SKILL.md}
 reference: {}
 file: {skill/own/SKILL.md: "the text"}
+repo: example/own

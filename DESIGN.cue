@@ -1851,7 +1851,12 @@ _listStoreWord: [for w, r in _store if r.list {w}]
 // node names, by its path below that repository's root, and the digest its content has in the store.
 #NodeKey:  {kind!: [#Word, ...#Word] & list.UniqueItems()} @owner(core)
 #NodeSet:  {[#Ref]: #LoadNode} @owner(core)
-#LoadNode: {#KindNodeFields..., file!: {[#RelPath]: #Digest}} @owner(core)
+#LoadNode: {
+	#KindNodeFields...
+	file!: {[#RelPath]: #Digest}
+	repo!: #Repo // the repository of its project
+	rev?:  #Rev  // the rev its project was reached at; none for the call's project, one reached by a path, and an override (D-REF-9)
+} @owner(core)
 // D-PROTO-23: what each plugin needs of the host, by the plugin's repository.
 #PluginPackageSet: {[#Repo]: #PluginPackage} @owner(core)
 #PluginPackage: {package!: [...#OsPackage] & list.UniqueItems()} @owner(core)
