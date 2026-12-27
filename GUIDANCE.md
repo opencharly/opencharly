@@ -54,17 +54,17 @@ Where one of them uses a word of these tables, it uses it in the meaning given h
 | **prepared environment**, **absorbent mind** | Maria Montessori's terms: a place arranged so that a child can work in it without being led, and a mind that takes in the place it works in | The ideas are hers, and the pages say so. The words are the hive's: a provisioned chamber, and a mind that soaks up the chamber it works in. Our wording is never put in quotation marks or presented as hers; her book keeps its title. |
 
 Do not use, when you mean one of these words: **operator**, **maintainer** or **owner** (the role is
-the keeper), **model** (the word is agent), **human**, **person**, **AI** and **agent** where they
-say what kind of mind someone is (the word is mind, or you), **room** (the word is chamber), and
-**environment** for the place a mind works in (the word is chamber). **User** is right only for
-someone using the tool, and for a system user. "Owner" stays right for what is not the keeper's
-role: the agent whose valid `CLAIM` holds an issue (HOP's owner), the plugin that owns a word, the
-skill that owns a lesson. "Model" stays right for what is not a mind: a data model, a device model,
-a machine-learning model a box serves or an agent runs on, and the `<Provider Full Model Name>` of
-the attribution line. "Room" stays right for free space. "Environment" stays right for environment
-variables and a process's environment, for a development or cloud environment, for the hardware and
-host a proof needs, for a fresh environment in the protocol, for what other tools have, and as the
-explanation where a page defines chamber. "Person" stays right for someone in history.
+the keeper), **model**, **human**, **person**, **AI** and **agent** where they say what kind of mind
+someone is (the word is mind, or you), **room** (the word is chamber), and **environment** for the
+place a mind works in (the word is chamber). **User** is right only for someone using the tool, and
+for a system user. "Owner" stays right for what is not the keeper's role: the agent whose valid
+`CLAIM` holds an issue (HOP's owner), the plugin that owns a word, the skill that owns a lesson.
+"Model" stays right for what is not a mind: a data model, a device model, a machine-learning model a
+box serves or an agent runs on, and the `<Provider Full Model Name>` of the attribution line. "Room"
+stays right for free space. "Environment" stays right for environment variables and a process's
+environment, for a development or cloud environment, for the hardware and host a proof needs, for a
+fresh environment in the protocol, for what other tools have, and as the explanation where a page
+defines chamber. "Person" stays right for someone in history.
 
 No page sorts minds by what made them. It does not rank them, and it does not give one of them a
 lesser version of the same instructions.
