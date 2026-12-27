@@ -642,15 +642,15 @@ judges the pinned `spec` commit (the index gitlink, from the module store like A
 method words, role and stream flag of every row, each row's input and output name and the role
 word set are equal in `DESIGN.cue` and the contract, except where DESIGN
 leads (C3): a role `DESIGN.cue` states and the contract does not serve yet passes with a
-`role:<word>` row in `design/method-shape-baseline.tsv`, and a method row the contract lacks or
-states otherwise passes with a `method:<word>` row, each naming its tracker issue. A contract
-ahead of DESIGN always fails. Every `#Name` a row names as its input or output is declared by the
-pinned schema, or the baseline carries it with its tracker issue. A new undeclared name fails, and
-a baseline row for an entry the contract declares, or for one `DESIGN.cue` does not state, fails, so a
-row leaves as its spec issue lands. `--emit-baseline` prints the file as it should stand: a row that
-is there keeps its issue, and a new one has `TRACKER`. Print it to another file and move that into
-place, because the script reads the issues from the baseline. In each new row, replace `TRACKER` with
-the `spec` issue that brings the contract to the row; the control refuses the file until then.
+`role:<word>` row in `design/method-shape-baseline.tsv`, and a method row the contract lacks, states
+otherwise or still has after `DESIGN.cue` dropped it passes with a `method:<word>` row, each naming
+its tracker issue. Every other difference fails. Every `#Name` a row names as its input or output is
+declared by the pinned schema, or the baseline carries it with its tracker issue. A new undeclared
+name fails, and a baseline row for an entry on which the two agree fails, so a row leaves as its
+spec issue lands. `--emit-baseline` prints the file as it should stand: a row that is there keeps
+its issue, and a new one has `TRACKER`. Print it to another file and move that into place, because
+the script reads the issues from the baseline. In each new row, replace `TRACKER` with the `spec`
+issue that brings the contract to the row; the control refuses the file until then.
 `--self-test` mutates the shipped table and the baseline and proves each arm fails.
 
 ### A.15 `scripts/design-schema-check.py` — the DESIGN.cue ↔ pinned spec schema control
