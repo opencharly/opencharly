@@ -388,6 +388,8 @@ merge mints a CalVer tag at its squash commit. Upstream sync runs through
 ### Plugins: Check and control verbs
 
 16 repos — the live probes and control surfaces a `check:`/`plan:` step or a host task speaks.
+`plugin-display` is the check of a desktop: its picture, windows, surfaces, screens and clipboard. `plugin-wl`,
+`plugin-vnc` and `plugin-spice` are the older verbs that it replaces in checks.
 
 | path | repo |
 |---|---|
