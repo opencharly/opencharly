@@ -58,7 +58,7 @@ works. A profile without it runs without them.
 |---|---|---|
 | **The git gates** | Runs this repo's commit and push gates before a git command, and refuses it with the gate's own text. A gate that crashes holds the command. | yes |
 | **The SOUL** | Puts `SOUL.md` into the system prompt, byte for byte. | yes |
-| **The goal re-arm** | Re-arms an active goal when the human speaks, because DSH disarms a goal in every new agent. | no |
+| **The goal re-arm** | Re-arms an active goal when you speak, because DSH disarms a goal in every new agent. | no |
 
 The plugin is the only binding of these gates to DSH: do not enable the `dsh-hooks-claude-code`
 bridge beside it.

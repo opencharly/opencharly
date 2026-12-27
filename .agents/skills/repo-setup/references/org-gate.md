@@ -12,8 +12,8 @@
   check, `validate / validate`, with the branch required to be up to date; no non-fast-forward
   push, no deletion, no creation.
 - **The only bypass actor** is the `charly-auto-merge` GitHub App, for the protected-`main`
-  writes only it makes: creating `main` for a new repo and the fork sync. There is no person's
-  or agent's bypass and no review rule: the validator is the gate.
+  writes only it makes: creating `main` for a new repo and the fork sync. Nobody else
+  has a bypass, and there is no review rule: the validator is the gate.
 - **Per-repo settings with no org default**, which `apply` sets from the script's one
   `repo_settings()` table: `allow_auto_merge`, `delete_branch_on_merge`, update-branch
   disabled, and the squash title and body (`PR_TITLE`, `PR_BODY`).
@@ -126,7 +126,7 @@ The required check is never repaired by weakening it. Three invariants decide th
    gh variable delete CHARLY_VERSION --repo opencharly/.github   # once the latest release, which unset means, gives a verdict
    ```
 
-   The PR body records the override and its removal. Never move the org pin, add a human bypass, patch
+   The PR body records the override and its removal. Never move the org pin, add a bypass actor, patch
    the fleet's on-PATH charly, or merge past a red required check with `--admin`.
 
    When the step `Give the engine the rules` names a file or heading, the rules on the umbrella's `main`

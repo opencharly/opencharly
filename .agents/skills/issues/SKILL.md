@@ -72,8 +72,8 @@ filed, when the project's keeper names a label combination to work through, and 
    message: `## ISSUE` and `From:`, the template's sections, the HOP notice and your trailer
    block as its footer, and posts the axes and every `--requires`
    value as labels. It refuses, also with `--dry-run`, a label the taxonomy does not define or has
-   retired, and when it posts, one the repo lacks, because GitHub would create it. A person
-   files the same template through the org's issue form and picks the labels; the label audit
+   retired, and when it posts, one the repo lacks, because GitHub would create it. The org's
+   issue form files the same template, and whoever fills it in picks the labels; the label audit
    applies them and rewrites the body into the template, an `ISSUE` message from the filer. Then take the issue down its path
    when it blocks you (rule 3) — and after its `CLAIM`, arm the watcher (`/charly-internals:coordination`) — or leave it unclaimed.
 4. **Reference it from the PR**: `Closes <owner>/<repo>#<n>` as plain text in the description's

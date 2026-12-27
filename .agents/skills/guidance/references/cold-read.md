@@ -10,14 +10,14 @@ sentence on what the thing is for. Never by the author, whose jobs only ask what
 answered. Three to eight jobs cover what people do with the thing, the most common first.
 
 ```markdown
-## <a real situation with a goal, in the words of the person who has it>
-**Must:** <what the person has at the end, what still works as before included>
-**Must not:** <what the person must never lose or be led to do>
+## <a real situation with a goal, in the words of whoever has it>
+**Must:** <what they have at the end, what still works as before included>
+**Must not:** <what they must never lose or be led to do>
 ```
 
 - "Two projects use one 300 GB model folder" is a job. "What does the volume rule say" is not.
 - A job names no rule and gives no hint of the answer.
-- `Must` is what the *person* expects, never a sentence of the new text, and it can be checked: a
+- `Must` is what *whoever has the job* expects, never a sentence of the new text, and it can be checked: a
   command, a decision, a yes or a no.
 
 Each skill and agent definition keeps its jobs in `cold-read.md` beside its entry file, and

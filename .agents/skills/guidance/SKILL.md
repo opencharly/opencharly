@@ -43,7 +43,7 @@ and whenever you must decide where a new fact belongs.
    | a rule every session must obey, or a trigger → skill pointer | the umbrella `AGENTS.md` | every agent |
    | a rule only one repo needs | that repo's `AGENTS.md` | an agent working there |
    | how to do one moment of work | the skill that owns that moment | an agent doing it |
-   | what a thing is and where to go next | its `README.md` | a person who has never opened the source |
+   | what a thing is and where to go next | its `README.md` | anyone who has never opened the source |
    | what to say about charly, and which word names whom or what | the umbrella `GUIDANCE.md` | whoever explains charly |
    | how to use the product | the docs site sources | a user |
    | the wireframe and schema of the architecture, never how it is implemented | `DESIGN.md` / `DESIGN.cue` | a designer |
