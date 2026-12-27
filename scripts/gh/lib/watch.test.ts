@@ -410,17 +410,15 @@ async function watchForCalls(wanted: () => boolean, notices: string[] = []) {
   }
 }
 
-test("a rate limit on the search for calls ends the watch as one, unless its reset is near", async () => {
-  const limited = await watchForCalls(() => {
-    throw new RateLimitedError(0, "no reset named");
-  });
-  assert.equal(limited.rateLimited?.message, "no reset named");
-  const notices: string[] = [];
-  let asked = 0;
-  const waited = await watchForCalls(() => {
-    if (++asked === 1) throw new RateLimitedError(Math.floor(Date.now() / 1000) - 1, "resets now");
-    return true;
-  }, notices);
-  assert.equal(waited.wanted, true, "the watch goes on after the reset");
-  assert.match(notices.join("\n"), /^RATE-LIMITED .*resets now/);
+test("a rate limit on the search for calls is told, and the watch of the threads goes on", async () => {
+  for (const reset of [0, Math.floor(Date.now() / 1000) + 7200, Math.floor(Date.now() / 1000) + 30]) {
+    const notices: string[] = [];
+    let asked = 0;
+    const res = await watchForCalls(() => {
+      if (++asked === 1) throw new RateLimitedError(reset, "search quota spent");
+      return true;
+    }, notices);
+    assert.deepEqual([res.rateLimited, res.timedOut, res.wanted, asked], [undefined, false, true, 2], `a reset at ${reset}`);
+    assert.match(notices.join("\n"), /calls for help could not be read; the watch asks again at the next poll: search quota spent/);
+  }
 });

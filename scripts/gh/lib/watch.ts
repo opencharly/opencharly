@@ -953,11 +953,8 @@ export async function runWatch(items: Item[], opts: RunOptions): Promise<RunResu
     try {
       if (await opts.wanted?.()) return { ...none, reports, wanted: true };
     } catch (err: any) {
-      if (err instanceof RateLimitedError) {
-        if (await waitForReset(err, opts.signal, opts.onNotice)) continue;
-        return { ...none, reports, rateLimited: err };
-      }
       if (opts.signal?.aborted) return { ...none, reports };
+      // A rate limit too: the search has its own quota, and the threads are read without it.
       opts.onNotice?.(`gh watch: the calls for help could not be read; the watch asks again at the next poll: ${err.message}`);
     }
     const left = quotaLeft();

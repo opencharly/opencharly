@@ -4,9 +4,8 @@ A **hive** is several independent sessions working one backlog by HOP (HOP.md): 
 down their path, and helpers work only the shares a `PLAN` names. A **wave** is one round of a hive
 working a work order, from its start to the measurement that closes it. A hive exists to produce
 correct fixes and features, not throughput: a wave that closes fewer items right beats one that
-closes many on shaky causes. Work is shared where its parts
-stand alone (`/charly-internals:cutover-policy`), through a `HELP` on each part, and never at the cost
-of its proof.
+closes many on shaky causes. Work is shared where its parts stand alone
+(`/charly-internals:cutover-policy`), through a `HELP` on each part, and never at the cost of its proof.
 
 A hive has no queen: no session assigns another session's issue. Work arrives as a request — an
 issue someone filed, or the work order the keeper named — and each session takes its own item.

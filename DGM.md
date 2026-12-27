@@ -312,8 +312,8 @@ serves all of them; the oldest breaks a tie. The three rules with the worst recu
 proposed `hive:charly` work order against their owning skills.
 
 The hive choice is in force through the rulebook's *Issue labels and hives* mandate. The in-hive ordering and the
-proposed work order are not: `worklist` returns a hive's ready set oldest first
-(`scripts/gh/lib/owned.ts`, `worklist`), and changing the work order is the keeper's, so they are
+proposed work order are not: `worklist` returns the issues with an open call for help first and then the
+oldest (`scripts/gh/lib/owned.ts`, `worklist`), and changing the work order is the keeper's, so they are
 requested rather than assumed.
 
 ## 9. Limits

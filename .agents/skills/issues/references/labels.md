@@ -46,7 +46,8 @@ own test says.
 A member's profile is the set of `requires:` values its own host provides, produced once with
 `node scripts/gh/cli.ts profile --write`.
 `worklist --capable` (or `--profile <file>`) keeps only the issues whose `requires:` set the profile
-satisfies; an issue whose set it does not satisfy is not claimed.
+satisfies; an issue whose set it does not satisfy is not claimed. A call for help on such an issue may
+still be one the host can answer: `--calls` lists those.
 
 ## Under-specified and split
 

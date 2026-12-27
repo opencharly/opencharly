@@ -1089,6 +1089,9 @@ async function members() {
   expect(r.code === 5 && /only an owner has a share/.test(r.err) && posts.length === count, "a share of an unowned issue is refused");
   r = await cli(callFor("requires:kmv"));
   expect(r.code === 5 && /requires:kmv/.test(r.err) && posts.length === count, `a call for a label nobody can prove is refused (${r.err})`);
+  thread = node("Issue", 1, { comments: planned, state: "CLOSED" });
+  r = await cli(callFor("requires:kvm"));
+  expect(r.code === 5 && /ends when its issue closes/.test(r.err) && posts.length === count, `a call on a closed issue is refused (${r.err})`);
   thread = node("Issue", 1, { comments: [...planned, cm(4, msg("CLAIM", "peer-a"))] });
   r = await cli(callFor("requires:kvm"));
   expect(r.code === 5 && /owned by peer-a/.test(r.err) && posts.length === count, "a call on another session's issue is refused");

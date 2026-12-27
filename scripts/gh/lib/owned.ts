@@ -280,10 +280,10 @@ export function callsFor(entries: WorkEntry[], me: Member): HelpCall[] {
 }
 
 /** The calls a waiting member can answer now, read from the issues of its hive that name the verb. */
-export async function helpWanted(org: string, me: Member, nowEpoch: number, opts: ReadOptions = {}): Promise<HelpCall[]> {
-  if (utcEpoch(me.until) <= nowEpoch) return []; // its STATUS has ended
-  const { threads } = await searchThreads(`org:${org} is:issue is:open label:"${me.hive}" "HELP" "Wants" in:comments`, { landed: true }, opts);
-  return callsFor(worklist(threads, nowEpoch), me);
+export async function helpWanted(org: string, me: Member, nowEpoch: number, opts: ReadOptions = {}): Promise<{ calls: HelpCall[]; found: SearchResult }> {
+  if (utcEpoch(me.until) <= nowEpoch) return { calls: [], found: { threads: [], total: 0, truncated: false } }; // its STATUS has ended
+  const found = await searchThreads(`org:${org} is:issue is:open label:"${me.hive}" "HELP" "Wants" in:comments`, { landed: true }, opts);
+  return { calls: callsFor(worklist(found.threads, nowEpoch), me), found };
 }
 
 // --- reading GitHub ---------------------------------------------------------------------
@@ -414,6 +414,7 @@ export function prepareMessage(thread: Thread, msg: Message, nowEpoch: number, r
   if (PR_VERBS.has(msg.verb) && authored(thread, { agent: msg.from, session: msg.session ?? "" })) {
     return { problems: [`a validator is never one of the pull request's authors (HOP.md section 1): ${msg.from} authored ${key}`] };
   }
+  if (msg.verb === "HELP" && thread.state !== "open") return { problems: [`a HELP ends when its issue closes (HOP.md rule 17), and ${key} is ${thread.state}`] };
   let ownerAfter: string | null = null;
   if (!thread.isPr && ISSUE_VERBS.has(msg.verb)) {
     const st = issueState(thread.body, [...postsOf(thread), { id: "new", at: nowEpoch, login: "", msg }]);

@@ -88,14 +88,14 @@ test("a session whose STATUS has ended hears no call, and asks GitHub for none",
   let asked = 0;
   globalThis.fetch = (async () => {
     asked++;
-    return new Response(JSON.stringify({ total_count: 0, items: [] }), { status: 200 });
+    return new Response(JSON.stringify({ total_count: 7, incomplete_results: true, items: [] }), { status: 200 });
   }) as typeof fetch;
   try {
     const free = { slug: "me", hive: "hive:deploy", until: "2026-01-01T10:00Z", proves: [], takes: ["SPIKE"] } as any;
     const at = Date.parse("2026-01-01T10:00:00Z") / 1000;
-    assert.deepEqual(await helpWanted("a", free, at), []);
+    assert.deepEqual((await helpWanted("a", free, at)).calls, []);
     assert.equal(asked, 0);
-    await helpWanted("a", free, at - 60);
+    assert.equal((await helpWanted("a", free, at - 60)).found.truncated, true, "and it says when the search was incomplete");
     assert.equal(asked > 0, true, "before that minute it asks");
   } finally {
     globalThis.fetch = realFetch;

@@ -928,11 +928,8 @@ async function cmdWorklist(argv: string[], out: (s: string) => void, err: (s: st
     if (skipped.length > 10) err(`SKIPPED  ... ${skipped.length - 10} more`);
   }
   let entries = worklist(threads, nowEpoch());
-  if (flags.calls === "1") {
-    entries = entries
-      .map((e) => ({ ...e, calls: filterRequested ? e.calls.filter((c) => provable(e, c, capabilities)) : e.calls }))
-      .filter((e) => e.calls.length > 0);
-  }
+  if (filterRequested) entries = entries.map((e) => ({ ...e, calls: e.calls.filter((c) => provable(e, c, capabilities)) }));
+  if (flags.calls === "1") entries = entries.filter((e) => e.calls.length > 0);
   if (flags.json === "1") {
     out(JSON.stringify(entries.map((e) => ({ ...e, missing: satisfied(e.requires, capabilities).missing }))));
     return EXIT.OK;
@@ -1035,11 +1032,12 @@ async function cmdWatch(argv: string[], out: (s: string) => void, err: (s: strin
       "nothing to watch — this session sent no message on an open issue or pull request, and owes or awaits no answer, and no item was named: there is nothing to wait for, so take the next item (`due`, then the work order's `worklist --capable`), or `announce available` and wait until your STATUS ends, or stop as done",
     );
   }
-  const wait = idle && free ? freeWait(free, timeoutSec, nowEpoch()) : { sec: timeoutSec, ends: false };
+  const wait = freeWait(free, idle, timeoutSec, nowEpoch());
   const known = new Set<string>();
   const freshCalls = async (): Promise<HelpCall[]> => {
     if (!free) return [];
-    const calls = await helpWanted(flags.org ?? DEFAULT_ORG, free, nowEpoch(), { signal: abort.signal });
+    const { calls, found } = await helpWanted(flags.org ?? DEFAULT_ORG, free, nowEpoch(), { signal: abort.signal });
+    noteTruncated("the calls for help", found, err);
     return calls.filter((c) => !known.has(callLine(c)) && known.add(callLine(c)));
   };
   if (free) {
