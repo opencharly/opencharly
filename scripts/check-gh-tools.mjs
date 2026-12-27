@@ -393,6 +393,7 @@ if (argv.includes("--self-test")) {
     ["pr-check judges a page the change deleted", "prCheck", G, (s) => s.replace("    if (!(await exists(rel))) continue; // deleted by the change: nothing left to judge\n", "")],
     ["a page of examples the design check validates counts as code", "contract", P, (s) => s.replace(" && !isDesignExamplePage(p);", ";")],
     ["pr-check never asks a Markdown change for its cold read", "contract", P, (s) => s.replace("if (md && verification !== null && !verification.some((l) => l.startsWith(\"- Cold read:\"))) {", "if (false) {")],
+    ["an .mdx page is not a Markdown documentation page", "contract", P, (s) => s.replace("const MD_PAGE = /\\.mdx?$/i;", "const MD_PAGE = /\\.md$/i;")],
     ["a sub-agent signs as its parent", "trailer", CLI, (s) => s.replace("if (parent && child && child !== parent && child !== KEEPER && child !== VALIDATOR) {", "if (false) {")],
     ["a sub-agent may name any parent", "trailer", CLI, (s) => s.replace("if (rec.agent && rec.agent !== parent) {\n      throw new UsageError(", "if (false) {\n      throw new UsageError(")],
     ["session refuses --model", "trailer", CLI, (s) => s.replace('"session": ["agent", "model", "parent", "session", "org", "over"],', '"session": ["agent", "session", "org", "over"],')],

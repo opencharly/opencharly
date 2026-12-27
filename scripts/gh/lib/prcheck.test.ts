@@ -327,6 +327,24 @@ test("'documentation reviewed' is refused on a diff with a non-documentation fil
   assert.deepEqual(only(facts({ body: body({ trailers }), files: [{ filename: "README.md", additions: 1, deletions: 0 }] })), []);
 });
 
+test("an .mdx page is a Markdown documentation page, and its change asks for the cold read", () => {
+  const trailers = TRAILERS.replace("Confidence: analysed on a live system", "Confidence: documentation reviewed");
+  const page = { filename: "src/content/docs/work/the-hive.mdx", additions: 4, deletions: 2 };
+  assert.deepEqual(only(facts({ body: body({ trailers }), files: [page] })), [], "an .mdx page takes the documentation tier");
+  assert.equal(producerFilesDoc([{ filename: "guide/x.mdx" }]), true, "a producer's .mdx page is documentation in a gitlink move");
+  const noCold = body({ trailers: TRAILERS, verification: "- Gate: ran.\n- Changed path ran live: yes." });
+  assert.match(
+    only(facts({ body: noCold, files: [page] })).join("\n"),
+    /L1: the diff changes Markdown \(src\/content\/docs\/work\/the-hive\.mdx\), and ## Verification has no '- Cold read:' line/,
+    "a change to an .mdx page is a change to Markdown and asks for the cold read",
+  );
+  assert.match(
+    only(facts({ body: body({ trailers }), files: [{ filename: "src/components/Thing.tsx", additions: 1, deletions: 0 }] })).join("\n"),
+    /L3: 'documentation reviewed' with a non-documentation file in the diff: src\/components\/Thing\.tsx/,
+    "a .tsx component stays code",
+  );
+});
+
 test("a mark of the other kind inside a fence ends no fence, so the sections after it are read", () => {
   const shown = body().replace("## Changes", "~~~\n```\n~~~\n\n## Changes");
   assert.deepEqual(only(facts({ body: shown })), only(facts({ body: body() })));
