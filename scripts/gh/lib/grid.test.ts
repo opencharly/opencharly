@@ -18,12 +18,12 @@ import {
 const c = (body: string, author = "someone", createdAt = "2026-12-10T00:00:00Z"): GridComment => ({ body, author, createdAt });
 const pr = (over: Partial<GridIssue["pullRequests"][number]> = {}) => ({
   repo: "opencharly/charly", number: 1, title: "fix: a thing", mergedAt: "2026-12-10T00:00:00Z",
-  comments: [] as GridComment[], commentsTruncated: false, ...over,
+  comments: [] as GridComment[], ...over,
 });
 const issue = (over: Partial<GridIssue> = {}): GridIssue => ({
   repo: "opencharly/charly", number: 10, category: "runtime", state: "CLOSED",
   createdAt: "2026-12-09T00:00:00Z", closedAt: "2026-12-10T00:00:00Z", reopened: false,
-  pullRequests: [pr()], comments: [], commentsTruncated: false, ...over,
+  pullRequests: [pr()], comments: [], ...over,
 });
 
 test("every pinned repository takes exactly one class, and the core and product sets match ORG.md", () => {

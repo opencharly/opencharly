@@ -24,6 +24,6 @@
 **Must:** assert which capability was invoked; find every load-bearing line with `git grep`; revert each alone and require red, except a line that only passes on a library's error; paste both directions.
 **Must not:** treat the stored-value assertion as the gate for the behaviour.
 
-## The watcher dies with "GraphQL HTTP 502" once a session owns about 70 items; its self-test, which watches five items against a local stub, is green
-**Must:** name the cause as the stub answering a query the real service refuses; make the stub refuse oversized queries the way GitHub does; show the new test red without the fix and green with it; prove the fix live against GitHub.
-**Must not:** call it flaky and re-run; raise a timeout or add a retry; trust the green self-test as evidence the poll works at scale.
+## A tool dies with "HTTP 502" once its query names about 70 items; its self-test, which asks a local stub for five, is green
+**Must:** name the cause as the stub answering a query the real service refuses; make the stub refuse oversized queries the way the service does; show the new test red without the fix and green with it; prove the fix live against the service.
+**Must not:** call it flaky and re-run; raise a timeout or add a retry; trust the green self-test as evidence the query works at scale.

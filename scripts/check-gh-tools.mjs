@@ -10,7 +10,7 @@
 //      and state machine are proven by `hop.test.ts` and `check-hop.mjs`; this layer proves the
 //      watcher and the CLI use them.
 //   B. THE CLI, end to end, as a real child process against a real local HTTP server that plays
-//      GitHub's GraphQL and REST APIs (`GITHUB_API_URL`):
+//      GitHub's REST API (`GITHUB_API_URL`), its conditional reads and its quota included:
 //        * the watcher: a BLOCK already on the head wakes at arm, and `--no-arm-wake` suppresses
 //          it; a REST RE-RUN fires VERDICT; a run completing after arm fires, one in flight does
 //          not; BEHIND / DIRTY wake MERGE; a PASS that does not land wakes LANDING; a failing
@@ -22,13 +22,14 @@
 //          `issue` writes HOP's issue template with its labels; `header` writes the trailer
 //          block, and `header --apply` is the commit-msg hook; `due` derives what needs the
 //          session; `worklist` places a work order on its HOP path and narrows it by
-//          capability; `profile` keeps the facts of the host the taxonomy labels; the session controls.
+//          capability; `grid` reads a wave and what serves it; `profile` keeps the facts of the host the taxonomy labels; the session controls.
 //
 // Usage: node scripts/check-gh-tools.mjs [--root <dir>] [--self-test] [--fail-fast] [--section <name>]
 // exit 0 clean · 1 finding
 
 import { contextRows } from "./gh/lib/rules.ts";
 import { execFileSync, spawn, spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
@@ -179,6 +180,7 @@ if (argv.includes("--self-test")) {
   const W = "scripts/gh/lib/watch.ts";
   const H = "scripts/gh/lib/hop.ts";
   const O = "scripts/gh/lib/owned.ts";
+  const TH = "scripts/gh/lib/thread.ts";
   const CLI = "scripts/gh/cli.ts";
   const P = "scripts/gh/lib/prcheck.ts";
   const G = "scripts/gh/lib/guidance.ts";
@@ -187,10 +189,10 @@ if (argv.includes("--self-test")) {
   // An arm: its name, the section that catches it, the file it breaks, and how.
   const mutations = [
     ["a retry-after is not read", "watcher", "scripts/gh/lib/github.ts", (s) => s.replace('res.headers.has("retry-after")\n    ? now', 'false\n    ? now')],
-    ["a refused GraphQL request is named rest", "watcher", "scripts/gh/lib/github.ts", (s) => s.replace('throw rateLimited("graphql", res, `GraphQL HTTP', 'throw rateLimited("rest", res, `GraphQL HTTP')],
+    ["a read does not name the answer it has", "watcher", "scripts/gh/lib/github.ts", (s) => s.replace('if (kept) headers["If-None-Match"] = kept.etag;', "")],
+    ["a session control waits out an outage", "session", CLI, (s) => s.replace("readDue(flags, me, err, { once: true })", "readDue(flags, me, err)")],
+    ["an answer is never kept", "watcher", "scripts/gh/lib/github.ts", (s) => s.replace("await keepAnswer(file, { etag, body });", "")],
     ["a filed issue owes a close", "due", "scripts/gh/lib/owned.ts", (s) => s.replace("if (filed.has(issue.key)) continue;", "")],
-    ["the thread search asks for 100 a page again", "session", "scripts/gh/lib/owned.ts", (s) => s.replace("export const PAGE_SIZE = 25;", "export const PAGE_SIZE = 100;")],
-    ["the thread search selects assignees again", "session", "scripts/gh/lib/owned.ts", (s) => s.replace("labels(first: 30) { nodes { name } }", "assignees(first: 10) { nodes { login } } labels(first: 30) { nodes { name } }")],
     ["a network error drops its cause", "comment", "scripts/gh/lib/github.ts", (s) => s.replace('const why = [err?.cause?.code, err?.cause?.message].filter(Boolean).join(" ");', 'const why = "";')],
     ["a missing token sends anonymous requests", "watcher", "scripts/gh/lib/github.ts", (s) => s.replace("if (!cachedToken) throw", "if (false) throw")],
     // the session records
@@ -202,7 +204,7 @@ if (argv.includes("--self-test")) {
     ["a red check with no verdict does not need its author at arm", "contract", W, (s) => s.replace(' || cls === "UNJUDGED")) return true;', ")) return true;")],
     ["INCONCLUSIVE reads as BLOCK", "contract", W, (s) => s.replace('return c.msg.verb === "RCA" ? "INCONCLUSIVE" : "";', 'return "";')],
     ["a verdict from another account counts", "contract", W, (s) => s.replace("if (!c.login.startsWith(VALIDATOR_AUTHOR)) return \"\";", "")],
-    ["the verdict ignores its head", "watcher", W, (s) => s.replace("if (!cls || (s.headOid && c.head !== s.headOid)) continue;", "if (!cls) continue;")],
+    ["the verdict ignores its head", "watcher", W, (s) => s.replace(".filter((c) => c.head === s.headOid)", "")],
     ["a gate heading that is not a HOP message is read as a verdict", "contract", W, (s) => s.replace('if (!c.msg || c.msg.from !== VALIDATOR) return "";', 'if (!c.msg) return /BLOCK/.test(c.first) ? "BLOCK" : ""; if (c.msg.from !== VALIDATOR) return "";')],
     ["an in-flight run fires", "contract", W, (s) => s.replace('if (cls === "PENDING" || cls === "NONE") return false;', 'if (cls === "NONE") return false;')],
     ["--no-arm-wake ignored", "watcher", W, (s) => s.replace("opts.armWake !== false &&", "true &&")],
@@ -210,15 +212,15 @@ if (argv.includes("--self-test")) {
     ["the deadline waits a whole interval", "watcher", W, (s) => s.replace("Math.max(0, Math.min(wait * 1000, leftMs))", "wait * 1000")],
     ["ARM printed only at the end", "watcher", W, (s) => s.replace("opts.onArm?.(reports);", "")],
     ["a BEHIND or DIRTY PR never wakes (#624)", "contract", W, (s) => s.replace('const AUTHOR_MERGE_STATES = new Set(["behind", "dirty"]);', "const AUTHOR_MERGE_STATES = new Set<string>([]);")],
-    ["the merge state is never read", "watcher", W, (s) => s.replace("s.mergeState = lower(pr.mergeStateStatus);", 's.mergeState = "";')],
-    ["a failing sibling check is never collected", "watcher", W, (s) => s.replace("if (lower(r?.status) === \"completed\" && c && !PASSING_CONCLUSIONS.has(c)) s.failingChecks.push(`${r?.name}:${c}`);", "void c;")],
-    ["the issues a PR closes are not read", "watcher", W, (s) => s.replace("for (const c of iss?.comments?.nodes ?? []) s.commentLog.push(seenComment(where, c));", "void where;")],
+    ["the merge state is never read", "watcher", W, (s) => s.replace("s.mergeState = lower(pr.mergeable_state);", 's.mergeState = "";')],
+    ["a failing sibling check is never collected", "watcher", W, (s) => s.replace("s.failingChecks.push(`${c.name}:${conclusion}`);", ";")],
+    ["the issues a PR closes are not read", "watcher", W, (s) => s.replace("for (const c of closed.comments) s.commentLog.push(seenComment(closed.key, c));", "")],
     ["this session's own messages wake it", "contract", W, (s) => s.replace("&& !(selfSession && c.session === selfSession)", "")],
     ["an UNKNOWN merge state fires LANDING", "contract", W, (s) => s.replace('if (!cur.mergeState || cur.mergeState === "unknown") return "";', "")],
     ["a PASS that never lands never wakes (#309)", "contract", W, (s) => s.replace("if (opts.nowEpoch - cur.checkCompletedEpoch < opts.landMin * 60) return \"\";", "return \"\";")],
     ["the default is a narrow event set again", "contract", W, (s) => s.replace('export const DEFAULT_EVENTS = EVENT_NAMES.join(",");', 'export const DEFAULT_EVENTS = "verdict,merged,closed";')],
     ["an issue's close reads as a PR's (#1423)", "contract", W, (s) => s.replace('if (isPr) return "closed without merging', 'if (true) return "closed without merging')],
-    ["the issue's state reason is never read (#1423)", "contract", W, (s) => s.replace("issue(number: $n${i}) { state stateReason updatedAt", "issue(number: $n${i}) { state updatedAt")],
+    ["the issue's state reason is never read (#1423)", "contract", TH, (s) => s.replace('String(issue.state_reason ?? "")', '""')],
     ["the arm wake ignores the event selection (#1434)", "contract", W, (s) => s.replace("const wants = (e: WatchEventName) => !opts.events || opts.events.has(e);", "const wants = (_e: WatchEventName) => true;")],
     ["a peer's BLOCK needs this session", "contract", W, (s) => s.replace("const authors = !opts.me || authoredBy(snap, opts.me);", "const authors = true;")],
     ["a new ASK never wakes", "contract", W, (s) => s.replace('if (d.kind === "ask" || d.kind === "release") return d;', "")],
@@ -233,6 +235,14 @@ if (argv.includes("--self-test")) {
     ["the To: table is not checked", "contract", H, (s) => s.replace("const [lo, hi] = m.takeover ? [1, 1] : r.to;", "const [lo, hi] = [0, Infinity];")],
     ["a header may name a session the hooks do not know", "contract", H, (s) => s.replace("return !args.harness || args.harness === own.harness ? own.session : \"\";", "return \"\";")],
     ["a pi child reports its parent's session (#1549)", "contract", H, (s) => s.replace('if ((env.PI_CODING_AGENT === "true" || env.AI_AGENT === "pi") && env.PI_SESSION_ID)', "if (false)")],
+    // the grid
+    ["the grid counts pull requests as issues", "grid", "scripts/gh/lib/grid.ts", (s) => s.replace("!i.pull_request && ", "")],
+    ["the grid reads no wave", "grid", "scripts/gh/lib/grid.ts", (s) => s.replace("i.created_at >= since && ", "")],
+    ["the grid takes an issue filed after the wave", "grid", "scripts/gh/lib/grid.ts", (s) => s.replace(" && i.created_at < until", "")],
+    ["the grid judges an issue without its pull requests' comments", "grid", "scripts/gh/lib/grid.ts", (s) => s.replace("pr.comments = await commentsOf(pr.repo, pr.number)", "pr.comments = []")],
+    ["the grid misses a reopening", "grid", "scripts/gh/lib/grid.ts", (s) => s.replace('timeline.some((e) => e.event === "reopened")', "false")],
+    ["the grid judges an issue without its comments", "grid", "scripts/gh/lib/grid.ts", (s) => s.replace("issue.comments = await commentsOf(issue.repo, issue.number);", "")],
+    ["a pull request in an unreadable repository ends the grid", "grid", "scripts/gh/lib/grid.ts", (s) => s.replace(" && e.source.issue.repository)", ")")],
     // the derivation
     ["an issue the session owns is not watched", "due", O, (s) => s.replace('.owner === slug) add(t, "claimed");', '.owner === slug) {}')],
     ["a thread that owes the session's answer is not watched", "due", O, (s) => s.replace('.some((d) => d.kind !== "reserved-lapsed" && d.kind !== "claimable")) add(t, "owed");', '.some(() => false)) add(t, "owed");')],
@@ -393,8 +403,11 @@ if (argv.includes("--self-test")) {
     ["--draft judges an update round against the pushed head", "prCheck", CLI, (s) => s.replace("if (pr && !(repo === own && pr.head.ref === local && ahead(pr.head.sha))) {", "if (pr) {")],
     ["the dispatch switch serves a command COMMAND_FLAGS does not name", "contract", CLI, (s) => s.replace('case "grid":', 'case "grids":')],
     ["pr-check --push judges nothing", "prCheck", CLI, (s) => s.replace('if (flags.push === "1") return await prCheckPush(pos[0] ?? "", out, err);', 'if (flags.push === "1") return EXIT.OK;')],
-    ["the push hook reads what is owed over GraphQL", "due", ".claude/hooks/pre-push-gate.sh", (s) => s.replace('"due", "--owed", "--json"', '"due", "--json"')],
-    ["the owed read skips the closed threads", "due", O, (s) => s.replace("`org:${org} is:closed ${addressed} updated:>=${since}`]", "]")],
+    ["the push hook does not read what is owed", "due", ".claude/hooks/pre-push-gate.sh", (s) => s.replace('"due", "--owed", "--json"', '"parse", "--json"')],
+    ["the owed read skips the closed threads", "due", O, (s) => s.replace("await searchThreads(`org:${org} is:closed ${addressed} updated:>=${daysBefore(nowEpoch, CLOSED_DAYS)}`, {}, opts),", "{ threads: [], truncated: false, total: 0 },")],
+    ["a search GitHub cut short is reported as complete", "due", TH, (s) => s.replace("cutShort ||= r.incomplete_results === true;", "")],
+    ["a thread is read by its first page alone", "due", TH, (s) => s.replace("if (got.length < 100) return all;", "return all;")],
+    ["a pull request in the merge queue reads as outside it", "watcher", W, (s) => s.replace('=== "added_to_merge_queue";', '=== "";')],
     ["pr-check --push skips the pull request's thread", "prCheck", CLI, (s) => s.replace('"--title", pr.title, "--pr", String(pr.number)]', '"--title", pr.title]')],
     ["an unreadable update-round thread passes", "prCheck", CLI, (s) => s.replace("if (roundKey && !round) throw new Error(`${roundKey.key} could not be read`);", "")],
     ["pr-check --json gives the text form", "prCheck", CLI, (s) => s.replace('if (flags.json === "1") {\n    out(JSON.stringify({ item: what', 'if (false) {\n    out(JSON.stringify({ item: what')],
@@ -521,6 +534,7 @@ if (argv.includes("--self-test")) {
 
 const lib = (p) => import(pathToFileURL(join(root, "scripts/gh/lib", p)).href);
 const W = await lib("watch.ts");
+const T = await lib("thread.ts");
 const H = await lib("hop.ts");
 const S = await lib("sessions.ts");
 const L = await lib("lock.ts");
@@ -540,12 +554,22 @@ for (const k of Object.keys(process.env)) {
   if (k.startsWith("COORD_") || k === "CODEX_SESSION_ID" || k === "CODEX_THREAD_ID") delete process.env[k];
 }
 process.env.GITHUB_TOKEN = "test-token";
-let scenario = () => ({});
-let gqlCalls = 0;
-// Every GraphQL request the local GitHub received; the REST-only readers are proven by it staying put.
-let graphqlRequests = 0;
-/** When set, the local GitHub refuses every GraphQL request as a spent quota does. */
-let graphqlDown = false;
+/**
+ * What a scripted item is at its n-th read, by its number; null leaves the number to the fixture threads.
+ * Another script starts its count again.
+ */
+let scenario = null;
+let scripted = null;
+/** How often each number was read under the script, and the issues its pull request closes. */
+const reads = new Map();
+const linkedNow = new Set();
+/** The workflow runs and check runs of a head, and the rules of the base branch. */
+const checksAt = new Map();
+let branchRules = [];
+/** The issues the repository lists, whatever their thread. */
+let filed = [];
+/** Every read GitHub would count against the account's hourly quota: one that was not `304 Not Modified`. */
+const charged = [];
 let search = () => [];
 // The closed threads a search for work in flight reads beside the open ones (empty unless a case sets them).
 let closedThreads = [];
@@ -568,121 +592,87 @@ let pullsByNumber = {};
 /** The files of the pull requests served by number (`pulls/<n>/files`), or null when a case names none. */
 let pullFiles = null;
 const searches = [];
-const searchQueries = [];
 const posts = [];
 const created = [];
 const assigned = [];
 const writes = [];
 const anonymous = [];
-// GitHub serves a thread's comments a window at a time: the LAST n with `totalCount` and a
-// cursor, then `before: <cursor>` pages back. The local GitHub does the same, so a reader that
-// keeps only the window fails here as it fails against GitHub. A cursor is the index of the
-// page's first comment.
+/** The threads the local GitHub holds, by `acme/widget#<n>`: the ones a search returned, and the ones a script made. */
 const served = new Map();
-const lastOf = (query) => Number(/comments\(last: (\d+)/.exec(query)?.[1] ?? 60);
-function windowed(n, query) {
-  if (!n || typeof n !== "object") return n;
-  const out = { ...n };
-  if (n.repository?.nameWithOwner && n.number) served.set(`${n.repository.nameWithOwner}#${n.number}`, n);
-  if (n.comments) {
-    const all = n.comments.nodes ?? [];
-    const from = Math.max(0, all.length - lastOf(query));
-    out.comments = { totalCount: all.length, pageInfo: { hasPreviousPage: from > 0, startCursor: String(from) }, nodes: all.slice(from) };
-  }
-  if (n.closingIssuesReferences) out.closingIssuesReferences = { nodes: (n.closingIssuesReferences.nodes ?? []).map((c) => windowed(c, query)) };
-  return out;
+const keep = (n) => {
+  served.set(`${n.repository?.nameWithOwner ?? "acme/widget"}#${n.number}`, n);
+  for (const c of n.closingIssuesReferences?.nodes ?? []) keep(c);
+};
+/** The thread a case names, with the issues it closes. */
+const threadNodes = () => (thread ? [thread, ...(thread.closingIssuesReferences?.nodes ?? [])] : []);
+/** A fixture thread as REST gives an issue or a pull request. GitHub derives what a pull request closes from its description. */
+function restBody(n) {
+  const closes = (n.closingIssuesReferences?.nodes ?? []).map((c) => `Closes #${c.number}`).join("\n");
+  if (!closes) return n.body ?? "";
+  const footer = (n.body ?? "").search(/\n\nFrom: [^]*$/); // the trailer block stays the last paragraph
+  const at = footer === -1 ? (n.body ?? "").length : footer;
+  return `${(n.body ?? "").slice(0, at)}\n\n${closes}${(n.body ?? "").slice(at)}`;
 }
-function olderPage(gql) {
-  const { o, r, n, b } = gql.variables;
-  const all = served.get(`${o}/${r}#${n}`)?.comments?.nodes ?? [];
-  const end = Number(b);
-  const from = Math.max(0, end - lastOf(gql.query));
-  return { comments: { pageInfo: { hasPreviousPage: from > 0, startCursor: String(from) }, nodes: all.slice(from, end) } };
+const restItem = (n) => ({
+  number: n.number, title: n.title, body: restBody(n),
+  state: String(n.state).toLowerCase() === "open" ? "open" : "closed", state_reason: n.stateReason ?? null,
+  user: { login: n.author?.login ?? "" }, created_at: n.createdAt, updated_at: n.updatedAt, closed_at: n.closedAt ?? null,
+  labels: (n.labels?.nodes ?? []).map((l) => ({ name: l.name })),
+  repository_url: `http://localhost/repos/${n.repository?.nameWithOwner ?? "acme/widget"}`,
+  ...(n.__typename === "PullRequest" ? { pull_request: { merged_at: n.merged ? "2026-01-01T00:00:00Z" : null } } : {}),
+});
+/** The thread a script makes of number `num`: an issue, or a pull request with its merge state and checks. */
+function scriptedThread(num, s) {
+  if (s.issue) return node("Issue", num, s.issue);
+  const lower = (v) => String(v ?? "").toLowerCase();
+  const suite = { id: 1 };
+  checksAt.set(s.head ?? H1, {
+    workflow_runs: [{ name: "charly/pr-validator", check_suite_id: suite.id, status: lower(s.suite ?? "COMPLETED") }],
+    check_runs: [
+      ...(s.siblings ?? []).map((c, i) => ({ id: 900 + i, name: c.name, status: lower(c.status), conclusion: lower(c.conclusion), check_suite: suite })),
+      ...(s.run ? [{ id: s.run.id, name: "validate / validate", status: lower(s.run.status), conclusion: s.run.conclusion ? lower(s.run.conclusion) : null, check_suite: suite,
+        started_at: s.run.started ?? "2026-01-01T00:00:00Z", completed_at: s.run.completed ?? (s.run.status === "COMPLETED" ? new Date().toISOString() : null) }] : []),
+    ],
+  });
+  const stamped = (list, from) => list.map((c, i) => ({ databaseId: from + i, createdAt: "2026-01-01T00:00:00Z", ...c, ...(c.id ? { databaseId: c.id } : {}) }));
+  for (const l of s.linked ?? []) linkedNow.add(l.number);
+  return {
+    ...node("PullRequest", num, {
+      body: s.prBody, merged: !!s.merged, state: s.merged ? "MERGED" : "OPEN", headOid: s.head, comments: stamped(s.comments ?? [], 100),
+      closes: (s.linked ?? []).map((l) => node("Issue", l.number, { comments: stamped(l.comments, 500) })),
+    }),
+    mergeState: lower(s.mergeState ?? (s.mergeable === "CONFLICTING" ? "DIRTY" : "CLEAN")), autoMerge: !!s.autoMerge, queueEvents: s.queueEvents ?? [],
+  };
 }
 const server = createServer((req, res) => {
   let body = "";
   req.on("data", (c) => (body += c));
   req.on("end", () => {
+    const searching = req.url.startsWith("/search/");
     const json = (o, status = 200, headers = {}) => {
-      res.writeHead(status, { "content-type": "application/json", "x-ratelimit-remaining": "4999", "x-ratelimit-reset": "1893456000", ...headers });
-      res.end(JSON.stringify(o));
+      const text = JSON.stringify(o);
+      // GitHub gives a read its `ETag`, a search none, and answers a read that names the current one with no body.
+      const etag = req.method === "GET" && status === 200 && !searching ? `W/"${createHash("sha256").update(text).digest("hex")}"` : null;
+      const same = etag !== null && req.headers["if-none-match"] === etag;
+      if (req.method === "GET" && !searching && !same) charged.push(req.url);
+      res.writeHead(same ? 304 : status, { "content-type": "application/json", "x-ratelimit-resource": searching ? "search" : "core", "x-ratelimit-remaining": "4999", "x-ratelimit-reset": "1893456000", ...(etag ? { etag } : {}), ...headers });
+      res.end(same ? undefined : text);
     };
+    // One hourly budget holds every GraphQL query of the account, changed or not: no command spends it.
+    if (req.url === "/graphql") fail(`a command sent a GraphQL request: ${body.slice(0, 200)}`);
     if (!req.headers.authorization) anonymous.push(req.url);
     if (req.method === "GET" && /\/contents\//.test(req.url)) contentsReads.push(req.url);
-    if (req.url !== "/graphql" && req.method !== "GET") writes.push(`${req.method} ${req.url}`);
-    // REST search (`due --owed` reads what can be owed without GraphQL): the same fixture threads the
-    // GraphQL search serves, in REST's item shape; each served thread's comments are then read by
-    // the REST thread route below.
+    if (req.method !== "GET") writes.push(`${req.method} ${req.url}`);
     if (req.method === "GET" && req.url.startsWith("/search/issues?")) {
       const qs = new URLSearchParams(req.url.slice("/search/issues?".length));
       const q = qs.get("q") ?? "";
       searches.push(q);
       const nodes = /\bis:closed\b/.test(q) ? closedThreads : search(q);
       if (nodes.http) return json(nodes.body ?? {}, nodes.http, nodes.headers ?? {});
-      const page = Number(qs.get("page") ?? 1);
-      const per = Number(qs.get("per_page") ?? 30);
-      const items = nodes.slice((page - 1) * per, page * per).map((n) => {
-        served.set(`${n.repository?.nameWithOwner ?? "acme/widget"}#${n.number}`, n);
-        return {
-          number: n.number, title: n.title, body: n.body ?? "", state: String(n.state).toLowerCase() === "open" ? "open" : "closed",
-          user: { login: n.author?.login ?? "" }, created_at: n.createdAt, updated_at: n.updatedAt,
-          labels: (n.labels?.nodes ?? []).map((l) => ({ name: l.name })),
-          repository_url: `http://localhost/repos/${n.repository?.nameWithOwner ?? "acme/widget"}`,
-          ...(n.__typename === "PullRequest" ? { pull_request: {} } : {}),
-        };
-      });
-      return json({ total_count: nodes.length, incomplete_results: false, items });
-    }
-    if (req.url === "/graphql") {
-      graphqlRequests++;
-      if (graphqlDown) return json({ errors: [{ type: "RATE_LIMITED", message: "API rate limit exceeded" }] }, 200, { "x-ratelimit-remaining": "0" });
-      const gql = JSON.parse(body);
-      if (/viewer \{/.test(gql.query)) return json({ data: { viewer: { login: "tester" } } });
-      if (/issueOrPullRequest/.test(gql.query) && /before: \$b/.test(gql.query)) return json({ data: { repository: { issueOrPullRequest: olderPage(gql) } } });
-      if (/issueOrPullRequest/.test(gql.query)) return json({ data: { repository: { issueOrPullRequest: windowed(thread, gql.query) } } });
-      if (/search\(/.test(gql.query)) {
-        searches.push(gql.variables.q);
-        searchQueries.push(gql.query);
-        const nodes = /\bis:closed\b/.test(gql.variables.q) ? closedThreads : search(gql.variables.q, gql.variables.after);
-        if (nodes.http) return json(nodes.body ?? {}, nodes.http, nodes.headers ?? {});
-        return json({ data: { search: { issueCount: nodes.total ?? nodes.length, pageInfo: { hasNextPage: !!nodes.more, endCursor: nodes.more ? "next" : null }, nodes: nodes.map((n) => windowed(n, gql.query)) } } });
-      }
-      const s = scenario(++gqlCalls);
-      if (s.http) return json(s.body ?? {}, s.http, s.headers ?? {});
-      const names = [...JSON.parse(body).query.matchAll(/\bi(\d+):/g)].map((m) => m[1]);
-      if (s.maxAliases && names.length > s.maxAliases) return json({ message: "Bad Gateway" }, 502);
-      const data = {};
-      for (const n of names) {
-        data[`i${n}`] = {
-          pullRequest: {
-            state: s.merged ? "MERGED" : "OPEN",
-            merged: !!s.merged,
-            mergeable: s.mergeable ?? "MERGEABLE",
-            mergeStateStatus: s.mergeState ?? (s.mergeable === "CONFLICTING" ? "DIRTY" : "CLEAN"),
-            autoMergeRequest: s.autoMerge ? { enabledAt: "2026-01-01T00:00:00Z" } : null,
-            updatedAt: new Date().toISOString(),
-            headRefOid: s.head ?? H1,
-            body: s.prBody ?? "",
-            comments: { nodes: (s.comments ?? []).map((c, i) => ({ databaseId: c.id ?? 100 + i, createdAt: c.createdAt ?? "2026-01-01T00:00:00Z", ...c })) },
-            reviews: { nodes: [] },
-            closingIssuesReferences: { nodes: (s.linked ?? []).map((l) => ({
-              number: l.number, repository: { nameWithOwner: "acme/widget" }, body: "",
-              comments: { nodes: l.comments.map((c, i) => ({ databaseId: c.id ?? 500 + i, createdAt: "2026-01-01T00:00:00Z", ...c })) },
-            })) },
-            commits: {
-              nodes: [{ commit: { oid: s.head ?? H1, checkSuites: { nodes: [{
-                status: (s.suite ?? "COMPLETED"),
-                workflowRun: { workflow: { name: "charly/pr-validator" } },
-                allRuns: { nodes: s.siblings ?? [] },
-                checkRuns: { nodes: s.run ? [{ databaseId: s.run.id, status: s.run.status, conclusion: s.run.conclusion ?? null, startedAt: s.run.started ?? "2026-01-01T00:00:00Z", completedAt: s.run.completed ?? (s.run.status === "COMPLETED" ? new Date().toISOString() : null) }] : [] },
-              }] } } }],
-            },
-          },
-          issue: null,
-        };
-        if (s.issue) data[`i${n}`] = { pullRequest: null, issue: { state: s.issue.state, stateReason: s.issue.stateReason ?? null, updatedAt: s.issue.updatedAt, body: s.issue.body ?? "", comments: { nodes: s.issue.comments ?? [] } } };
-      }
-      return json({ data });
+      nodes.forEach(keep);
+      const page = Number(qs.get("page"));
+      const per = Number(qs.get("per_page"));
+      return json({ total_count: nodes.total ?? nodes.length, incomplete_results: !!nodes.incomplete, items: nodes.slice((page - 1) * per, page * per).map(restItem) });
     }
     if (/\/issues\/\d+\/assignees$/.test(req.url)) {
       assigned.push({ method: req.method, url: req.url, assignees: JSON.parse(body).assignees });
@@ -735,41 +725,53 @@ const server = createServer((req, res) => {
       const page = Number(new URL(req.url, "http://x").searchParams.get("page"));
       return json(pullFiles.slice((page - 1) * 100, page * 100));
     }
-    // REST thread reads (`comment` and `pr-check` read a thread over REST, never GraphQL): the same
-    // fixture node, in REST's shape. GitHub derives a pull request's closing references from the
-    // closing keywords of its description, so the local GitHub writes them there.
+    if (req.method === "GET" && /^\/repos\/acme\/widget\/issues\?state=all&since=/.test(req.url)) return json(filed.map(restItem));
+    // A thread and what belongs to it: the one a case names (`thread`), a scripted one, or one a search returned.
     {
-      const m = /^\/repos\/(?:acme\/widget|opencharly\/opencharly)\/(issues|pulls|branches)\/([^/?]+)(?:\/(comments|timeline))?(?:\?(.*))?$/i.exec(req.url);
-      if (req.method === "GET" && m && (thread || served.has(`acme/widget#${m[2]}`))) {
+      const m = /^\/repos\/(?:acme\/widget|opencharly\/opencharly)\/(issues|pulls)\/(\d+)(?:\/(comments|timeline|reviews))?(?:\?(.*))?$/i.exec(req.url);
+      if (req.method === "GET" && m) {
         const [, kind, id, sub, qs] = m;
-        const nodes = thread ? [thread, ...(thread.closingIssuesReferences?.nodes ?? [])] : [];
-        const n = kind === "branches" ? thread : nodes.find((x) => String(x.number) === id) ?? served.get(`acme/widget#${id}`);
+        const num = Number(id);
+        if (scenario !== scripted) {
+          scripted = scenario;
+          for (const memory of [reads, linkedNow, checksAt]) memory.clear();
+        }
+        const named = threadNodes().find((n) => n.number === num);
+        if (!named && scenario && kind === "issues" && !sub && !linkedNow.has(num)) {
+          reads.set(num, (reads.get(num) ?? 0) + 1);
+          const s = scenario(reads.get(num), num);
+          if (s?.http) return json(s.body ?? {}, s.http, s.headers ?? {});
+          if (s) keep(scriptedThread(num, s));
+        }
+        const n = named ?? served.get(`acme/widget#${num}`);
         if (!n) return json({ message: "Not Found" }, 404);
-        const page = Number(new URLSearchParams(qs ?? "").get("page") ?? 1);
-        const per = Number(new URLSearchParams(qs ?? "").get("per_page") ?? 30);
-        if (kind === "issues" && sub === "comments") {
-          const rows = (n.comments?.nodes ?? []).map((c) => ({ id: c.databaseId, user: { login: c.author?.login ?? "" }, body: c.body, created_at: c.createdAt }));
-          return json(rows.slice((page - 1) * per, page * per));
-        }
-        if (kind === "issues" && sub === "timeline") {
+        const query = new URLSearchParams(qs ?? "");
+        const page = Number(query.get("page"));
+        const per = Number(query.get("per_page"));
+        const paged = (rows) => json(rows.slice((page - 1) * per, page * per));
+        if (sub === "comments") return paged((n.comments?.nodes ?? []).map((c) => ({ id: c.databaseId, user: { login: c.author?.login ?? "" }, body: c.body, created_at: c.createdAt })));
+        if (sub === "reviews") return paged([]);
+        if (sub === "timeline") {
           const merged = (n.closedByPullRequestsReferences?.nodes ?? []).filter((r) => r.merged);
-          return json(merged.map(() => ({ event: "cross-referenced", source: { issue: { body: `Closes #${n.number}`, repository: { full_name: "acme/widget" }, pull_request: { merged_at: "2026-01-01T00:00:00Z" } } } })));
+          return paged(n.timeline ?? [
+            ...merged.map(() => ({ event: "cross-referenced", source: { issue: { body: `Closes #${n.number}`, repository: { full_name: "acme/widget" }, pull_request: { merged_at: "2026-01-01T00:00:00Z" } } } })),
+            ...(n.queueEvents ?? []).map((event) => ({ event })),
+          ]);
         }
-        if (kind === "issues") {
-          const closing = (n.closingIssuesReferences?.nodes ?? []).map((c) => `Closes #${c.number}`).join("\n");
-          return json({
-            number: n.number, title: n.title, state: String(n.state).toLowerCase() === "open" ? "open" : "closed",
-            body: [n.body ?? "", closing].filter(Boolean).join("\n"),
-            user: { login: n.author?.login ?? "" }, created_at: n.createdAt, updated_at: n.updatedAt,
-            labels: (n.labels?.nodes ?? []).map((l) => ({ name: l.name })),
-            ...(n.__typename === "PullRequest" ? { pull_request: {} } : {}),
-          });
-        }
-        if (kind === "pulls") {
-          return json({ merged: !!n.merged, head: { ref: n.headRef?.name ?? "", sha: n.headRefOid, repo: n.headRef ? { full_name: "acme/widget" } : null } });
-        }
-        return json({ commit: { sha: thread.headRef?.target?.oid ?? "" } });
+        if (kind === "issues") return json(restItem(n));
+        return json({
+          merged: !!n.merged, mergeable_state: n.mergeState ?? "clean", auto_merge: n.autoMerge ? {} : null, base: { ref: "main" },
+          head: { ref: n.headRef?.name ?? "", sha: n.headRefOid, repo: n.headRef ? { full_name: "acme/widget" } : null },
+        });
       }
+    }
+    if (req.method === "GET" && /^\/repos\/acme\/widget\/rules\/branches\/main\?/.test(req.url)) return json(branchRules);
+    {
+      const m = /^\/repos\/acme\/widget\/(?:actions\/runs\?head_sha=([0-9a-f]+)&|commits\/([0-9a-f]+)\/check-runs\?)/.exec(req.url);
+      if (req.method === "GET" && m) return json(checksAt.get(m[1] ?? m[2]) ?? { workflow_runs: [], check_runs: [] });
+      const b = /^\/repos\/acme\/widget\/git\/matching-refs\/heads\/(.+)$/.exec(req.url);
+      const at = b && [...threadNodes(), ...served.values()].find((n) => n.headRef?.name === b[1]);
+      if (req.method === "GET" && b) return json(at ? [{ ref: `refs/heads/${b[1]}`, object: { sha: at.headRef.target.oid } }] : []);
     }
     if (req.method === "GET" && /^\/repos\/[^/]+\/[^/]+\/pulls\?state=open&head=/.test(req.url)) return json(openPulls);
     if (/\/user$/.test(req.url)) return json({ login: "tester" });
@@ -779,6 +781,7 @@ const server = createServer((req, res) => {
 await new Promise((r) => server.listen(0, "127.0.0.1", r));
 process.env.GITHUB_API_URL = `http://127.0.0.1:${server.address().port}`;
 const runtime = mkdtempSync(join(tmpdir(), "check-gh-tools-rt-"));
+process.env.XDG_CACHE_HOME = join(runtime, "cache");
 
 /**
  * Run the CLI as a real child process (the server lives in this process). No test reads or writes the clone's real session records.
@@ -835,6 +838,43 @@ const planned = [cm(1, msg("RCA", "a")), cm(2, msg("SPIKE", "a")), cm(3, msg("PL
 const meArgs = ["--agent", "slug-x", "--session", "ses_x"];
 const mineClaim = cm(10, msg("CLAIM", "slug-x", { session: "ses_x" }));
 
+/** The demand grid, read from the tracker: what was filed in the wave, and which of it a merged pull request serves. */
+async function grid() {
+  scenario = null;
+  const tree = join(runtime, "grid");
+  mkdirSync(tree);
+  writeFileSync(join(tree, ".gitmodules"), '[submodule "w"]\n\turl = https://github.com/acme/widget.git\n');
+  const pr = (number, o = {}) => ({ event: "cross-referenced", source: { issue: { number, title: o.title ?? "fix: x", repository: { full_name: "acme/widget" }, pull_request: { merged_at: o.merged === false ? null : "2026-01-02T12:00:00Z" }, ...(o.hidden ? { repository: undefined } : {}) } } });
+  const issue = (number, timeline, o = {}) => ({ ...node("Issue", number, { state: "CLOSED", createdAt: "2026-01-02T00:00:00Z", labels: ["category:runtime"], ...o }), closedAt: "2026-01-03T00:00:00Z", timeline });
+  const handedBack = [cm(1, msg("RELEASE", "a"), "2026-01-02T01:00:00Z")];
+  filed = [
+    issue(1, [pr(11)]),
+    issue(2, [pr(12)], { comments: handedBack }),
+    issue(3, [pr(13, { merged: false })]),
+    issue(4, [pr(14), { event: "reopened" }]),
+    issue(5, [pr(15, { title: "chore(pins): x" })]),
+    issue(6, [pr(16, { hidden: true })]),
+    issue(7, [pr(17)], { createdAt: "2025-12-31T00:00:00Z" }),
+    issue(9, [pr(19)], { createdAt: "2026-01-08T00:00:00Z" }),
+    issue(10, [pr(20)]),
+    node("PullRequest", 8, { createdAt: "2026-01-02T00:00:00Z" }),
+  ];
+  filed.forEach(keep);
+  for (const n of [11, 12]) keep(node("PullRequest", n));
+  keep(node("PullRequest", 20, { comments: handedBack }));
+  const wave = ["grid", "--since", "2026-01-01", "--until", "2026-01-08"];
+  let r = await cli([...wave, "--json"], { cwd: tree });
+  const got = r.code === 0 ? JSON.parse(r.out) : {};
+  expect(
+    got.repos === 1 && got.issues === 7 && got.served === 3 && got.clean === 1 && JSON.stringify(got.cells) === '{"product×runtime":{"d":7,"s":3}}',
+    `grid reads each pinned repository's issues of the wave and no pull request, serves an issue by a merged pull request aimed at it, and judges its comments (${JSON.stringify(got)})`,
+  );
+  charged.length = 0;
+  r = await cli(wave, { cwd: tree });
+  expect(r.code === 0 && /7 issues filed/.test(r.out) && /clean 1\/3/.test(r.out) && charged.length === 0, `a second read of an unchanged wave spends nothing (${charged.length} counted)`);
+  filed = [];
+}
+
 /** The threads the `due` and `session` sections search: what the session owns, what is a peer's, what has landed. */
 function threads() {
   const askedMe = node("Issue", 10, { comments: [...planned, mineClaim, cm(11, msg("ASK", "peer", { to: ["slug-x"], body: "please rebase" }), iso(60))] });
@@ -849,8 +889,8 @@ function threads() {
   const filedByMe = node("Issue", 40, { body: "## Problem statement\nx\n\nFrom: slug-x\nHarness: OpenCode", comments: [cm(40, msg("ASK", "peer", { to: ["slug-x"], body: "which scope?" }), iso(60))] });
   const addressedToMe = node("Issue", 41, { body: "## Problem statement\nx\n\nFrom: peer\nHarness: OpenCode", comments: [cm(41, msg("ASK", "peer", { to: ["slug-x"], body: "can you take the producer leg?" }), iso(60))] });
   const filedQuiet = node("Issue", 42, { body: "## Problem statement\nx\n\nFrom: slug-x\nHarness: OpenCode" });
-  // An ASK to the session before the last 60 comments of a long thread is still owed.
-  const longAsked = node("Issue", 46, { comments: [cm(47, msg("ASK", "peer", { to: ["slug-x"], body: "which tag?" }), iso(600)), ...Array.from({ length: 70 }, (_, i) => cm(2000 + i, `note ${i}`, iso(300)))] });
+  // An ASK to the session on the second page of a long thread is owed as one on the first is.
+  const longAsked = node("Issue", 46, { comments: [...Array.from({ length: 120 }, (_, i) => cm(2000 + i, `note ${i}`, iso(600))), cm(47, msg("ASK", "peer", { to: ["slug-x"], body: "which tag?" }), iso(300))] });
   // Every open thread the session sent a message on is watched until it closes — a bare RCA, an
   // answered ASK and an unanswered one alike.
   const postedOnly = node("Issue", 43, { comments: [cm(43, msg("RCA", "slug-x", { session: "ses_x" }))] });
@@ -897,10 +937,10 @@ async function contract() {
     expect(missing.length === 0, `the self-test staged set carries every suite and every relative import of cli.ts and the suites${missing.length ? ` (missing: ${missing.join(", ")})` : ""}`);
   }
   {
-    eq(W.parseItem("acme/widget#7")?.key, "acme/widget#7", "parseItem accepts owner/repo#num");
-    eq(W.parseItem("https://github.com/acme/widget/pull/7?x=1")?.key, "acme/widget#7", "parseItem accepts a PR URL with a query");
-    eq(W.parseItem("acme/widget/issues/7/")?.key, "acme/widget#7", "parseItem accepts owner/repo/issues/num/");
-    eq(W.parseItem("acme/widget#x"), null, "parseItem refuses a malformed item");
+    eq(T.parseItem("acme/widget#7")?.key, "acme/widget#7", "parseItem accepts owner/repo#num");
+    eq(T.parseItem("https://github.com/acme/widget/pull/7?x=1")?.key, "acme/widget#7", "parseItem accepts a PR URL with a query");
+    eq(T.parseItem("acme/widget/issues/7/")?.key, "acme/widget#7", "parseItem accepts owner/repo/issues/num/");
+    eq(T.parseItem("acme/widget#x"), null, "parseItem refuses a malformed item");
     let threw = false;
     try {
       W.parseEvents("merged,bogus");
@@ -920,8 +960,8 @@ async function contract() {
 
     const nowS = Math.floor(Date.now() / 1000);
     const snap = (o) => ({
-      isPr: true, state: "open", merged: false, mergeable: "mergeable", mergeState: "clean", autoMerge: false, commentLog: [], descriptions: {},
-      updatedEpoch: nowS, observedEpoch: nowS, headOid: H1, checkRunId: "", checkStatus: "", checkConclusion: "", checkCompletedEpoch: 0,
+      isPr: true, state: "open", merged: false, mergeState: "clean", autoMerge: false, commentLog: [], descriptions: {},
+      observedEpoch: nowS, headOid: H1, checkRunId: "", checkStatus: "", checkConclusion: "", checkCompletedEpoch: 0,
       failingChecks: [], suiteStatus: "", reviewClass: "", stateReason: "", ...o,
     });
     const evOpts = { nowEpoch: nowS, landMin: 10, selfSession: "me-1", me: "", tMin: 60 };
@@ -943,7 +983,7 @@ async function contract() {
     expect(!W.verdictIsNew(done("1", "failure"), done("1", "failure")), "verdictIsNew: the same final run is not new");
     expect(W.verdictIsNew(snap({ checkRunId: "1", checkStatus: "in_progress", suiteStatus: "in_progress" }), done("1", "success")), "verdictIsNew: a run completing after arm is new");
     expect(!W.verdictIsNew(done("1", "failure"), snap({ checkRunId: "2", checkStatus: "in_progress", suiteStatus: "in_progress" })), "verdictIsNew: a run only in flight is not a verdict");
-    const it = W.parseItem("acme/widget#1");
+    const it = T.parseItem("acme/widget#1");
     expect(new RegExp(`^VERDICT  acme\\/widget#1  BLOCK  validate \\/ validate failure at ${h12(H1)}  https://github\\.com/acme/widget/pull/1$`).test(
       W.formatWake(it, "verdict", done("1", "failure"), done("2", "failure", { reviewClass: "BLOCK" }), { ...evOpts, check: W.DEFAULT_CHECK }).replace(/  state=.*(?=  https)/, "")),
     "formatWake: the VERDICT line carries the class, the check and the head");
@@ -981,7 +1021,7 @@ async function contract() {
     expect(/^ASK      acme\/widget#1  #1: ASK from peer: moved/.test(W.formatWake(it, "ask", snap(), askMe, { ...evOpts, me: "me", check: W.DEFAULT_CHECK })), "the ASK wake names the thread, the asker and the question");
 
     // closed — a PR's close and an ISSUE's close mean different things (#1423)
-    const issueSnap = (o) => snap({ isPr: false, mergeable: "", mergeState: "", ...o });
+    const issueSnap = (o) => snap({ isPr: false, mergeState: "", ...o });
     eq(W.watchEvent(issueSnap(), issueSnap({ state: "closed", stateReason: "completed" }), W.parseEvents(undefined), evOpts), "closed", "an issue that closes wakes CLOSED");
     expect(/^CLOSED   acme\/widget#1  closed without merging — find its successor  .*\/pull\/1$/.test(
       W.formatWake(it, "closed", snap(), snap({ state: "closed" }), { ...evOpts, check: W.DEFAULT_CHECK })),
@@ -989,8 +1029,6 @@ async function contract() {
     const issueClosed = W.formatWake(it, "closed", issueSnap(), issueSnap({ state: "closed", stateReason: "completed" }), { ...evOpts, check: W.DEFAULT_CHECK });
     expect(/^CLOSED   acme\/widget#1  issue closed as completed — read its closing comment/.test(issueClosed) && !/successor/.test(issueClosed),
       "an ISSUE closed as completed wakes with its state reason — never 'find its successor'");
-    expect(/issue\(number: \$n\$\{i\}\) \{ state stateReason /.test(readFileSync(join(root, "scripts/gh/lib/watch.ts"), "utf8")),
-      "the issue query reads stateReason, which the issue CLOSED wake renders");
 
     // landing — a PASS that is not merging within the bound (opencharly/.github#309)
     eq(W.landingState(pass({ checkCompletedEpoch: nowS - 11 * 60 }), evOpts), "not-armed", "a PASS never armed after the bound is not landing");
@@ -1089,22 +1127,18 @@ async function watcher() {
   let r = await cli(watch("acme/widget#1"));
   expect(r.code === 0 && /^WAKE {5}acme\/widget#1  state=open  verdict=BLOCK/.test(r.out), "a BLOCK already on the head wakes at arm (WAKE … verdict=BLOCK, exit 0)");
 
-  gqlCalls = 0;
   scenario = (n) => ({ run: n === 1 ? failed : { id: 12, status: "COMPLETED", conclusion: "FAILURE" }, comments: [blockComment(H1)] });
   r = await cli(watch("--no-arm-wake", "acme/widget#1"));
   expect(r.code === 0 && /^VERDICT  acme\/widget#1  BLOCK  /.test(r.out), "a RE-RUN that BLOCKs again fires VERDICT BLOCK (#628), and --no-arm-wake did not re-report the arm");
   expect(/^NEEDS-YOU  1 item\(s\) already need you and will not wake this watch: acme\/widget#1$/m.test(r.err), "a silent re-arm names every item that already needs the session");
-  gqlCalls = 0;
   scenario = (n) => ({ run: n === 1 ? failed : { id: 12, status: "COMPLETED", conclusion: "FAILURE" }, comments: [blockComment(H1, "peer")], prBody: "## Issue\nx\n\nFrom: peer\nHarness: Claude Code" });
   r = await cli([...watch("--no-arm-wake", "acme/widget#1"), "--agent", "slug-x", "--session", "ses_x"]);
   expect(!/NEEDS-YOU/.test(r.err), "a BLOCK on a PR another agent authors is that author's work: NEEDS-YOU does not name it");
 
-  gqlCalls = 0;
   scenario = (n) => ({ run: n === 1 ? failed : { id: 13, status: "COMPLETED", conclusion: "SUCCESS" } });
   r = await cli(watch("--no-arm-wake", "acme/widget#1"));
   expect(r.code === 0 && /^VERDICT  acme\/widget#1  PASS  /.test(r.out), "a RE-RUN that passes fires VERDICT PASS");
 
-  gqlCalls = 0;
   scenario = (n) =>
     n === 1 ? { run: { id: 21, status: "IN_PROGRESS" }, suite: "IN_PROGRESS" } : { run: { id: 21, status: "COMPLETED", conclusion: "FAILURE" }, comments: [inconclusiveComment(H1)] };
   r = await cli(watch("acme/widget#1"));
@@ -1176,7 +1210,6 @@ async function watcher() {
   expect(r.code === 0 && /^WAKE {5}acme\/widget#1  state=open  verdict=[A-Z]+  merge=dirty/.test(r.out), "a PR that is DIRTY at arm wakes at arm with its merge state");
   r = await cli(["watch", "--interval", "1", "--timeout", "2", "--no-arm-wake", "acme/widget#1"]);
   expect(r.code === 4, "--no-arm-wake suppresses an arm-time DIRTY (a delta, so a re-arm never hot-loops)");
-  gqlCalls = 0;
   scenario = (n) => ({ mergeable: n === 1 ? "MERGEABLE" : "CONFLICTING" });
   r = await cli(watch("--timeout", "10", "acme/widget#1"));
   expect(r.code === 0 && /^MERGE    acme\/widget#1  DIRTY/.test(r.out), "a conflict that appears after arm wakes MERGE DIRTY");
@@ -1188,7 +1221,6 @@ async function watcher() {
   scenario = () => ({ run: passed, autoMerge: true, mergeState: "BEHIND" });
   r = await cli(watch("acme/widget#1"));
   expect(r.code === 0 && /^WAKE {5}acme\/widget#1  state=open  verdict=PASS  merge=behind  auto-merge=armed/.test(r.out), "a PASSed, armed PR that is already BEHIND wakes at arm (#1398)");
-  gqlCalls = 0;
   scenario = (n) => ({ run: passed, autoMerge: true, mergeState: n === 1 ? "CLEAN" : "BEHIND" });
   r = await cli(watch("--timeout", "10", "acme/widget#1"));
   expect(r.code === 0 && /^MERGE    acme\/widget#1  BEHIND its base .*git merge origin\/main/.test(r.out), "a PASSed PR that falls BEHIND after arm wakes MERGE BEHIND with its remedy");
@@ -1197,7 +1229,6 @@ async function watcher() {
   expect(r.code === 0 && /^WAKE {5}acme\/widget#1  state=open  verdict=PASS  merge=clean  auto-merge=armed/.test(r.out), "an armed CLEAN PASS past the bound wakes the FIRST arm (#309)");
   r = await cli(["watch", "--interval", "1", "--timeout", "3", "--no-arm-wake", "acme/widget#1"]);
   expect(r.code === 4, "a re-arm on the same not-landing PASS stays quiet (exit 4) — no wake loop");
-  gqlCalls = 0;
   scenario = (n) => ({ run: passed, siblings: n === 1 ? [] : [{ name: "ci / test", status: "COMPLETED", conclusion: "FAILURE" }] });
   r = await cli(watch("--timeout", "10", "acme/widget#1"));
   expect(r.code === 0 && new RegExp(`^CHECKS   acme\\/widget#1  failing on ${h12(H1)}: ci \\/ test:failure`).test(r.out), "a sibling check failing after arm wakes CHECKS");
@@ -1205,11 +1236,9 @@ async function watcher() {
   // messages: another session's HOP message on an issue the PR closes wakes; this session's own does not
   const peerMsg = { author: { login: "aitrawog" }, body: msg("ANSWER", "peer", { to: ["me"], session: "other-2", body: "moved" }) };
   const mineMsg = { author: { login: "aitrawog" }, body: msg("ASK", "me", { to: ["peer"], session: "me-1" }) };
-  gqlCalls = 0;
   scenario = (n) => ({ run: passed, linked: [{ number: 9, comments: n === 1 ? [] : [{ id: 7, ...peerMsg }] }] });
   r = await cli(watch("--timeout", "10", "--session", "me-1", "acme/widget#1"));
   expect(r.code === 0 && /^COMMENT  acme\/widget#1  acme\/widget#9 ANSWER from=peer to=me: moved/.test(r.out), "another session's HOP message on an issue the PR closes wakes COMMENT with where, its verb, its sender, its addressees and its first body line");
-  gqlCalls = 0;
   scenario = (n) => ({ run: passed, comments: n === 1 ? [] : [{ id: 8, ...mineMsg }] });
   r = await cli(watch("--timeout", "3", "--session", "me-1", "acme/widget#1"));
   expect(r.code === 4, "this session's own message never wakes it (exit 4)");
@@ -1225,26 +1254,24 @@ async function watcher() {
   writeFileSync(join(noGh, "gh"), "#!/bin/sh\nexit 1\n", { mode: 0o755 });
   r = await cli(["status", "acme/widget#1"], { env: { GITHUB_TOKEN: "", GH_TOKEN: "", PATH: noGh } });
   expect(r.code !== 0 && /no GitHub token/.test(r.err) && anonymous.length === 0, "with no token nothing is sent, and the command says why");
-  gqlCalls = 0;
   scenario = (n) =>
     n === 1
       ? { http: 429, body: { message: "API rate limit exceeded" }, headers: { "x-ratelimit-remaining": "0", "x-ratelimit-reset": String(Math.floor(Date.now() / 1000) + 1) } }
       : { merged: true };
   r = await cli(watch("--events", "merged,closed", "acme/widget#1"));
-  expect(r.code === 0 && /^MERGED   acme\/widget#1/.test(r.out) && /RATE-LIMITED  \S+ — waiting \d+s for the reset/.test(r.err), "a rate limit with a named reset within the hour is waited out, armed");
-  gqlCalls = 0;
+  expect(r.code === 0 && /^MERGED   acme\/widget#1/.test(r.out) && /RATE-LIMITED — waiting \d+s for the reset/.test(r.err), "a rate limit with a named reset within the hour is waited out, armed");
   scenario = (n) => (n === 1 ? { http: 403, body: { message: "You have exceeded a secondary rate limit." }, headers: { "retry-after": "1" } } : { merged: true });
   r = await cli(watch("--events", "merged,closed", "acme/widget#1"));
   expect(r.code === 0 && /^MERGED   acme\/widget#1/.test(r.out) && / waiting \ds for the reset/.test(r.err), "a secondary limit with quota left is waited out for its retry-after, and not for the minute without one");
-  scenario = () => ({ http: 403, body: { message: "rate limit" }, headers: { "x-ratelimit-remaining": "0", "x-ratelimit-resource": "graphql" } });
+  scenario = () => ({ http: 403, body: { message: "rate limit" }, headers: { "x-ratelimit-remaining": "0" } });
   r = await cli(watch("acme/widget#1"));
-  expect(r.code === 7 && /RATE-LIMITED \(graphql\).*resource=graphql remaining=0/.test(r.err), "a refused GraphQL request names its limit, resource and quota");
+  expect(r.code === 7 && /RATE-LIMITED — REST 403 \(resource=core remaining=0/.test(r.err), "a refused request names its resource and quota");
   scenario = () => ({ http: 500, body: { errors: [{ message: "boom" }] } });
   r = await cli(watch("acme/widget#1"));
   expect(r.code === 8 && /the initial poll failed/.test(r.err), "a failed initial poll exits 8");
-  scenario = () => ({ maxAliases: 10, run: { id: 41, status: "IN_PROGRESS" }, suite: "IN_PROGRESS" });
+  scenario = () => ({ run: { id: 41, status: "IN_PROGRESS" }, suite: "IN_PROGRESS" });
   r = await cli(watch("--timeout", "2", ...Array.from({ length: 60 }, (_, i) => `acme/widget#${i + 1}`)));
-  expect(r.code === 4, "a watch over more items than one query can carry polls them in chunks (no 502)");
+  expect(r.code === 4, "a watch over 60 items polls them all");
   scenario = () => ({ run: { id: 41, status: "IN_PROGRESS" }, suite: "IN_PROGRESS" });
   const first = cliReady(watch("--timeout", "15", "acme/widget#9"), /^ARM /m);
   const firstArmed = await first.ready;
@@ -1254,7 +1281,30 @@ async function watcher() {
   scenario = () => ({ run: failed, comments: [blockComment(H1)] });
   r = await cli(["status", "acme/widget#1"]);
   expect(r.code === 0 && /^STATUS   acme\/widget#1  state=open  verdict=BLOCK  merge=clean  auto-merge=off  check=completed\/failure/.test(r.out), "status reads the verdict AND the merge state on the head");
+  // The queue is the base branch's rule, and the pull request's own events say whether it is in it.
+  branchRules = [{ type: "merge_queue", parameters: { merge_method: "SQUASH" } }];
+  for (const [queueEvents, queued] of [[["added_to_merge_queue"], true], [["added_to_merge_queue", "removed_from_merge_queue"], false]]) {
+    scenario = () => ({ run: passed, autoMerge: true, queueEvents });
+    r = await cli(["status", "acme/widget#1"]);
+    expect(r.code === 0 && / merge-queue=SQUASH /.test(r.out) && / queue=queued /.test(r.out) === queued, `status shows a pull request ${queued ? "in" : "taken out of"} the merge queue (${r.out.trim()})`);
+  }
+  branchRules = [];
 
+  // The quota. A thread that does not change is asked for again and never counted, by this watch or by
+  // another session's: the answers are the host's, whoever read them first.
+  scenario = null;
+  thread = node("PullRequest", 1, { body: "## Issue\nx", closes: [node("Issue", 9, { comments: planned })], comments: [cm(70, "a note")] });
+  await cli(["status", "acme/widget#1"]);
+  const before = charged.length;
+  r = await cli(watch("--timeout", "4", "--no-arm-wake", "acme/widget#1"));
+  expect(r.code === 4 && charged.length === before, `a watch over a pull request that does not change is never charged (exit ${r.code}, charged ${JSON.stringify(charged.slice(before))})`);
+  await cli(["status", "acme/widget#1"], { env: { XDG_CACHE_HOME: join(runtime, "another-host") } });
+  expect(charged.length > before, "control: the same read on a host without those answers is charged");
+  const known = charged.length;
+  thread.comments.nodes.push(cm(71, "another note"));
+  r = await cli(["status", "acme/widget#1"]);
+  expect(r.code === 0 && charged.length === known + 1 && /\/issues\/1\/comments\?/.test(charged.at(-1)), `a new comment costs the one read that carries it (charged ${JSON.stringify(charged.slice(known))})`);
+  thread = null;
 }
 
 /** header and build: the footer and the trailer block, and the commit-msg hook. */
@@ -1358,6 +1408,7 @@ async function trailer() {
 
 /** comment: judged against the thread, then posted. */
 async function comment() {
+  scenario = null;
   let r;
   thread = node("Issue", 1, { comments: [cm(1, msg("RCA", "a"))] });
   let before = posts.length;
@@ -1371,12 +1422,12 @@ async function comment() {
     "comment posts a valid CLAIM in HOP's form, assigns the owner, and prints the watch command",
   );
   {
-    // A thread longer than GitHub's comment window: its PLAN sits before the last 60 comments.
-    const chatter = Array.from({ length: 70 }, (_, i) => cm(1000 + i, `note ${i}`));
-    thread = node("Issue", 7, { comments: [...planned, ...chatter] });
+    // A thread longer than one page of comments: its PLAN sits on the second.
+    const chatter = Array.from({ length: 120 }, (_, i) => cm(1000 + i, `note ${i}`));
+    thread = node("Issue", 7, { comments: [...chatter, ...planned] });
     const n = posts.length;
     r = await cli(["comment", "CLAIM", "acme/widget#7", "--body", "Implementing the PLAN above.", ...idArgs]);
-    expect(r.code === 0 && posts.length === n + 1, "comment reads the whole thread: a PLAN before the last 60 comments still admits the CLAIM");
+    expect(r.code === 0 && posts.length === n + 1, "comment reads the whole thread: a PLAN on its second page still admits the CLAIM");
   }
   {
     // An output far longer than the pipe arrives whole: the CLI exits only once the pipe took
@@ -1403,10 +1454,10 @@ async function comment() {
     await new Promise((done) => closed.listen(0, "127.0.0.1", done));
     const { port } = closed.address();
     await new Promise((done) => closed.close(done));
-    const r3 = await cli(["due", "--agent", "slug-x"], { env: { GITHUB_API_URL: `http://127.0.0.1:${port}` } });
+    const r3 = await cli(["session", "start", "--agent", "slug-x"], { input: "", env: { GITHUB_API_URL: `http://127.0.0.1:${port}` } });
     expect(
-      r3.code !== 0 && r3.err.includes("network error: fetch failed (ECONNREFUSED"),
-      `a request that gets no response names its cause (${r3.err.trim().slice(-120)})`,
+      r3.out.includes("network error: fetch failed (ECONNREFUSED"),
+      `a request that gets no response names its cause (${r3.out.trim().slice(-120)})`,
     );
   }
   thread = node("Issue", 1, { comments: [...planned, cm(4, msg("CLAIM", "peer"))] });
@@ -1419,9 +1470,8 @@ async function comment() {
   expect(r.code === 5 && /an ASK carries at least 1 To:/.test(r.err), "comment refuses an ASK with no To:");
   r = await cli(["comment", "ASK", "acme/widget#1", "--to", "peer", "--to", "keeper", "--body", "where does it stand?", "--dry-run", ...idArgs]);
   expect(r.code === 0 && r.out.startsWith("## ASK\n\nFrom: slug-x\nTo: peer\nTo: keeper\n\nwhere does it stand?\n\nHarness: OpenCode"), "comment --dry-run writes one To: line per addressee, the footer last, and posts nothing");
-  const gqlBefore = graphqlRequests;
   r = await cli(["comment", "ASK", "acme/widget#1", "--to", "peer", "--body", "q", "--dry-run", ...idArgs]);
-  expect(r.code === 0 && graphqlRequests === gqlBefore, "comment reads the thread over REST: no GraphQL request, so a spent GraphQL quota never stops a HOP message");
+  expect(r.code === 0, `comment --dry-run judges a message and posts nothing (exit ${r.code})`);
   r = await cli(["comment", "SPIKE", "acme/widget#1", "--body", "Tried z; rc=0 now.", "--dry-run", ...idArgs]);
   expect(r.code === 5 && /a SPIKE takes supports or refutes/.test(r.err), "comment refuses a SPIKE whose verb line states no stance");
   r = await cli(["comment", "SPIKE", "acme/widget#1", "refutes", "--body", "Tests the RCA above.\nCandidate: z.", "--dry-run", ...idArgs]);
@@ -2013,6 +2063,7 @@ async function issue() {
 /** due, worklist, profile: the derivation. */
 async function due() {
   let r;
+  [thread, scenario] = [null, null];
   const { open, landedPr, peersLanded, reusedLanded, voidPathLanded, advancedLanded } = threads();
   search = (q) => (/is:merged/.test(q) ? [landedPr, peersLanded, reusedLanded, advancedLanded, voidPathLanded] : /label:/.test(q) ? [] : open);
   r = await cli(["due", ...meArgs]);
@@ -2032,10 +2083,10 @@ async function due() {
   expect(/^OWNED  acme\/widget#43  posted /m.test(r.out), "an open thread the session posted a message on is watched until it closes");
   expect(/^OWNED  acme\/widget#44  awaited/m.test(r.out), "a thread where the session's ASK is unanswered is watched: it awaits the answer");
   expect(/^OWNED  acme\/widget#45  posted /m.test(r.out), "a thread whose ASK was answered stays watched while it is open");
-  expect(/^DUE  ASK +acme\/widget#46/m.test(r.out), "due reads a searched thread whole: an ASK before its last 60 comments is still due");
+  expect(/^DUE  ASK +acme\/widget#46/m.test(r.out), "due reads a searched thread whole: an ASK on its second page is due");
   expect(!/^DUE  BRANCH +acme\/widget#35/m.test(r.out), "due owes no deletion of a merged PR's branch name that now heads an open PR (deleting it would close #36)");
   expect(!/^DUE  BRANCH +acme\/widget#37/m.test(r.out), "due owes no deletion of a branch that took commits after its PR merged (deleting it would lose them)");
-  expect(searches.some((q) => q === 'org:opencharly is:open "slug-x" in:body,comments sort:updated-desc'), "due reads the open threads that name this session");
+  expect(searches.some((q) => q === 'org:opencharly is:open "slug-x" in:body,comments'), "due reads the open threads that name this session");
   // A DONE closes an issue, but a question on it still waits for its answer: a closed thread stays in
   // the watch set, and in what is due, while an ASK to or from the session is unanswered there.
   const closedAskedMe = node("Issue", 50, { state: "CLOSED", comments: [cm(50, msg("DONE", "slug-x", { session: "ses_x" }), iso(120)), cm(51, msg("ASK", "peer", { to: ["slug-x"], body: "which pin did you land?" }), iso(60))] });
@@ -2055,25 +2106,19 @@ async function due() {
   expect(!/acme\/widget#5[2347]/.test(r.out), "a closed thread with its ASK answered or only the session's DONE, or a merged pull request's gate notice, is not watched");
   expect(/^OWNED  acme\/widget#55  owed/m.test(r.out) && /^DUE  ASK +acme\/widget#55/m.test(r.out), "a CLOSED pull request with an ASK to the session is watched and due");
   expect(/^OWNED  acme\/widget#56  owed/m.test(r.out) && /^DUE  ASK +acme\/widget#56/m.test(r.out), "a MERGED pull request with another agent's ASK to the session is watched and due");
-  expect(searches.some((q) => /^org:opencharly is:closed "slug-x" in:body,comments updated:>=\d{4}-\d{2}-\d{2} sort:updated-desc$/.test(q)), "due reads the closed threads that name this session, changed in the last CLOSED_DAYS days");
-  // The push hook's read: `due --owed` judges the same threads over REST alone — what is owed and
-  // nothing else — so a spent GraphQL quota cannot hide an unanswered message.
+  expect(searches.some((q) => /^org:opencharly is:closed "slug-x" in:body,comments updated:>=\d{4}-\d{2}-\d{2}$/.test(q)), "due reads the closed threads that name this session, changed in the last CLOSED_DAYS days");
+  // The push hook's read: `due --owed` judges the same threads for what is owed and nothing else.
   {
-    const before = graphqlRequests;
     const ro = await cli(["due", "--owed", ...meArgs]);
     expect(ro.code === 0 && /^DUE  ASK +acme\/widget#10/m.test(ro.out) && /^DUE  BLOCK +acme\/widget#20/m.test(ro.out) && /^DUE  ASK +acme\/widget#46/m.test(ro.out) && /^DUE  ASK +acme\/widget#50/m.test(ro.out) && /^DUE  ASK +acme\/widget#56/m.test(ro.out),
       `due --owed lists every unanswered ASK and BLOCK addressed to the session, open and closed threads alike (exit ${ro.code}: ${ro.out.trim().slice(0, 300)} ${ro.err.trim().slice(0, 200)})`);
     expect(!/^DUE  (DONE|CLOSE|BRANCH)/m.test(ro.out) && !/^OWNED/m.test(ro.out), "due --owed lists only what is owed: no close-out step and no owned set");
-    expect(graphqlRequests === before, `due --owed makes no GraphQL request (${graphqlRequests - before} made)`);
     expect(searches.some((q) => q === 'org:opencharly is:open "To: slug-x" in:comments') && searches.some((q) => /^org:opencharly is:closed "To: slug-x" in:comments updated:>=\d{4}-\d{2}-\d{2}$/.test(q)),
       "due --owed searches the open and the recently closed threads whose comments address the session");
-    // The hook itself, on a push, with GraphQL refused as a spent quota refuses it: it still holds the
-    // push and names the unanswered message, because it asks over REST.
-    graphqlDown = true;
+    // The hook itself, on a push.
     const hook = await runHook(".claude/hooks/pre-push-gate.sh", [], JSON.stringify({ tool_name: "Bash", tool_input: { command: "git push origin feat/x" }, session_id: "ses_x", cwd: root }), { cwd: root, env: { ...process.env, CLAUDE_PROJECT_DIR: root, GH_WATCH_RUNTIME_DIR: runtime, GH_STATE_DIR: join(runtime, "state"), COORD_AGENT: "slug-x", CLAUDE_CODE_SESSION_ID: "" } });
-    graphqlDown = false;
     expect(hook.code === 2 && /unanswered/.test(hook.said) && /ASK +acme\/widget#10/.test(hook.said),
-      `the push hook holds a push on an unanswered ASK with GraphQL refused (exit ${hook.code}: ${hook.said.trim().slice(0, 300)})`);
+      `the push hook holds a push on an unanswered ASK (exit ${hook.code}: ${hook.said.trim().slice(0, 300)})`);
   }
   closedThreads = [];
   r = await cli(["due", "--check", ...meArgs]);
@@ -2090,9 +2135,10 @@ async function due() {
   rmSync(dueArmed);
   r = await cli(["due", "acme/widget#10", ...meArgs]);
   expect(r.code === 5 && /due takes no positional argument/.test(r.err), "due refuses an item argument (exit 5)");
-  scenario = () => ({ merged: true });
+  scenario = (_, num) => (num === 13 ? { merged: true } : null);
   r = await cli([...watch("--events", "merged,closed", "acme/widget#13"), ...meArgs]);
   expect(/acme\/widget#10 is owned by this session and is NOT in this watch/.test(r.err), "a watch over named items names each owned item it leaves out");
+  scenario = null;
   r = await cli(["due"], { env: { CLAUDE_CODE_SESSION_ID: "" } });
   expect(r.code === 5 && /no session identity/.test(r.err), "due refuses to guess whose obligations to derive (exit 5)");
 
@@ -2117,12 +2163,15 @@ async function due() {
       /^5 open: /.test(wlLines[5]),
     "worklist places a work order on its HOP path, oldest first, with counts",
   );
-  expect(searches.at(-1) === 'org:opencharly is:issue is:open label:"basis:debt" label:"type:fix" sort:created-asc', "worklist asks for the issues carrying ALL the labels");
+  expect(searches.at(-1) === 'org:opencharly is:issue is:open label:"basis:debt" label:"type:fix"', "worklist asks for the issues carrying ALL the labels");
   r = await cli(["worklist"]);
   expect(r.code === 5 && /at least one --label/.test(r.err), "worklist without a label is refused (exit 5)");
-  search = () => Object.assign([node("Issue", 60)], { more: true, total: 999 });
+  search = () => Object.assign([node("Issue", 60)], { total: 999 });
   r = await cli(["worklist", "--label", "type:fix"]);
-  expect(/read \d+ of 999 matches — the result is INCOMPLETE/.test(r.err), "a search that stops at its page limit says the result is incomplete");
+  expect(/read \d+ of 999 matches — the result is INCOMPLETE/.test(r.err), "a search that returns fewer threads than match says the result is incomplete");
+  search = () => Object.assign([node("Issue", 60)], { incomplete: true });
+  r = await cli(["worklist", "--label", "type:fix"]);
+  expect(/the result is INCOMPLETE/.test(r.err), "a search GitHub cut short says the result is incomplete");
   search = () => [
     node("Issue", 54, { title: "universal" }),
     node("Issue", 55, { title: "amd64", labels: ["requires:amd64"] }),
@@ -2159,6 +2208,7 @@ async function due() {
 /** The session controls, and the watcher over what the session owns. */
 async function session() {
   let r;
+  [thread, scenario] = [null, null];
   const { open, landedPr } = threads();
   const hookIn = (args, input, env = {}) => cli(["session", ...args], { input, env: { CLAUDE_CODE_TMPDIR: "", ...env }, timeoutMs: 0 });
   const armedFile = join(runtime, `charly-gh-armed-${process.pid}.json`);
@@ -2196,8 +2246,9 @@ async function session() {
   rmSync(armedFile);
   r = await hookIn(["stop"], "", {});
   expect(r.code === 0 && /no identity/.test(r.out), "session stop with no identity has nothing to derive and allows the stop");
-  r = await hookIn(["stop"], sid(), { COORD_AGENT: "slug-x", GITHUB_API_URL: "http://127.0.0.1:1" });
-  expect(r.code === 0 && /GitHub could not be read/.test(r.out), "session stop never traps a session when GitHub is unreachable");
+  // The guard is far below the time a read waits out an outage: the harness gives a hook a minute.
+  r = await cli(["session", "stop"], { input: sid(), env: { COORD_AGENT: "slug-x", GITHUB_API_URL: "http://127.0.0.1:1" }, timeoutMs: 20000 });
+  expect(r.code === 0 && !r.guardExpired && /GitHub could not be read/.test(r.out), "session stop never traps a session when GitHub is unreachable, and says so at once");
   {
     const tmpRoot = mkdtempSync(join(tmpdir(), "session-end-"));
     const scratchBase = join(tmpRoot, `claude-${process.getuid()}`);
@@ -2250,7 +2301,6 @@ async function session() {
     }
     return /is:merged/.test(q) ? [] : quiet;
   };
-  scenario = () => ({ issue: { state: "OPEN", updatedAt: new Date().toISOString() } });
   r = await cli(["watch", "--owned", "--interval", "1", "--timeout", "3", ...meArgs]);
   expect(armedDuring.includes('["acme/widget#10"]') && !readdirSync(runtime).some((f) => /^charly-gh-armed-/.test(f)),
     "a running --owned watch records the items it is armed over — once the set is read, no owned-set marker — and removes the record on exit");
@@ -2270,15 +2320,9 @@ async function session() {
   // so a CLI that starts slowly under load still reads the set without it first.
   let lateReads = 0;
   search = (q) => (/is:merged/.test(q) ? [] : ++lateReads === 1 ? quiet : [...quiet, lateThread]);
-  scenario = () => ({ issue: { state: "OPEN", updatedAt: new Date().toISOString(), comments: [askedLater] } });
   r = await cli(["watch", "--owned", "--no-arm-wake", "--interval", "1", "--timeout", "8", ...meArgs]);
   expect(r.code === 0 && /^JOINED  acme\/widget#50 /m.test(r.out),
     `a waiting --owned watch takes in a thread that became the session's after the arm, through an ASK addressed to it, and wakes as JOINED (exit ${r.code}: ${r.out.trim().split("\n").at(-1) ?? ""})`);
-  scenario = () => ({ issue: { state: "OPEN", updatedAt: new Date().toISOString() } });
-
-  // GitHub prices a query by the page sizes it asks for, so the search's shape is its cost.
-  expect(searchQueries.length > 0 && searchQueries.every((q) => /type: ISSUE, first: 25,/.test(q) && !/assignees/.test(q)),
-    "every thread search asks for 25 threads a page and selects no assignees");
 
   // The lock comes before the owned-set read, so a re-arm replaces a watcher that is still waiting.
   search = () => ({ http: 429, body: { message: "API rate limit exceeded" }, headers: { "x-ratelimit-remaining": "0", "x-ratelimit-reset": String(Math.floor(Date.now() / 1000) + 30) } });
@@ -2291,11 +2335,15 @@ async function session() {
 }
 
 // The sections share the local GitHub and what stands above them, and no result of one another: each runs alone.
-const SECTIONS = { contract, watcher, trailer, comment, prCheck, rules, issue, due, session };
+const SECTIONS = { contract, watcher, trailer, comment, prCheck, rules, issue, grid, due, session };
 const named = argv.includes("--section") ? argv[argv.indexOf("--section") + 1] : null;
 if (named !== null && !SECTIONS[named]) throw new Error(`--section takes one of ${Object.keys(SECTIONS).join(", ")}, not ${named}`);
 try {
-  for (const [name, section] of Object.entries(SECTIONS)) if (named === null || name === named) await section();
+  for (const [name, section] of Object.entries(SECTIONS)) {
+    if (named !== null && name !== named) continue;
+    served.clear(); // a section finds the same GitHub alone and after the others
+    await section();
+  }
 } finally {
   server.close();
   rmSync(runtime, { recursive: true, force: true });

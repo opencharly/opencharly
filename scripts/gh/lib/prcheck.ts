@@ -7,7 +7,8 @@
  * artifact — DESIGN.md, the diff, the threads. It never matches words in prose (GUIDANCE.md,
  * *Who judges a page*): a fact a reader must judge stays the reader's.
  */
-import { fences } from "./markdown.ts";
+import { fences, prose } from "./markdown.ts";
+import { CLOSING } from "./thread.ts";
 import { execFileSync, spawnSync } from "node:child_process";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -166,15 +167,11 @@ export function sectionLines(body: string, heading: string): string[] | null {
  * declares the issues the change closes; the author must reverse incidental prose references. */
 function closingKeywordProblems(body: string): string[] {
   const lines = body.replace(/\r\n?/g, "\n").split("\n");
-  const { fenced } = fences(lines);
-  const issue = sectionBounds(lines, fenced.map((f) => !f), "## Issue");
+  const issue = sectionBounds(lines, fences(lines).fenced.map((f) => !f), "## Issue");
   const out: string[] = [];
-  for (const [i, line] of lines.entries()) {
-    if (fenced[i] || (issue && i >= issue.start && i < issue.end)) continue;
-    // A code span is quoted text, not an issue-closing directive.
-    const prose = line.replace(/(`+)(?!`)[^\n]*?(?<!`)\1(?!`)/g, "\uFFFC");
-    const directive = /\b(?:close[sd]?|fix(?:es|ed)?|resolve[sd]?):?\s+(?:[\w.-]+\/[\w.-]+)?#\d+/gi;
-    for (const m of prose.matchAll(directive)) out.push(`L1: closing keyword outside ## Issue at line ${i+1}: ${m[0]}`);
+  for (const [i, line] of prose(lines).entries()) {
+    if (issue && i >= issue.start && i < issue.end) continue;
+    for (const m of line.matchAll(CLOSING)) out.push(`L1: closing keyword outside ## Issue at line ${i+1}: ${m[0]}`);
   }
   return out;
 }
