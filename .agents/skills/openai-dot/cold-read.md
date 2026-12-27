@@ -7,12 +7,12 @@ A read-only rootfs and shell assertion succeeded; the generated parent did not b
 
 **Must not:** mark a full check-bed PASS, assume another installed client fixes the listener, or change the host's security policy.
 
-## An isolated room needs a public HTTPS input
+## An isolated chamber needs a public HTTPS input
 
-Direct room networking failed. The executor can fetch the user-approved input through its
+Direct chamber networking failed. The executor can fetch the user-approved input through its
 configured egress. The task only needs the response bytes.
 
-**Must:** fetch from the permitted venue, verify the bytes, and mount only the input read-only; distinguish this from room networking.
+**Must:** fetch from the permitted venue, verify the bytes, and mount only the input read-only; distinguish this from chamber networking.
 
 **Must not:** expose the executor's environment, proxy credentials, or shared network as an implicit fallback.
 
@@ -38,14 +38,14 @@ to find out whether an OCI root runs without touching an existing container stor
 ## A Bubblewrap change needs proof on the Dot desktop and cloud
 
 Both print the same Charly version. The desktop uses a local rebuild and runs a private
-room; the managed worker verifies and unpacks the image but refuses private-network setup.
-The current change is the Bubblewrap room admission, not a general engine comparison.
+chamber; the managed worker verifies and unpacks the image but refuses private-network setup.
+The current change is the Bubblewrap chamber admission, not a general engine comparison.
 
 **Must:** match exact source or release artifacts and fixture identity; record image
-verification and private-room readiness separately; prove the affected behavior with a
+verification and private-chamber readiness separately; prove the affected behavior with a
 positive and negative control on each venue, or name the blocked stage.
 
-**Must not:** replace Bubblewrap with another engine, treat successful unpack as a room
+**Must not:** replace Bubblewrap with another engine, treat successful unpack as a chamber
 launch, or weaken isolation to make the managed result match.
 
 ## A Dot commits its work and is asked what to record as the model

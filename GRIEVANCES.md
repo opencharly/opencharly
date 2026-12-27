@@ -370,9 +370,9 @@ runner is the usual example — the common answers are `--privileged` or bind-mo
 Docker socket into it. Both amount to handing the container a root shell on the host. Ask for a VM
 inside a container, or a container inside a VM, and the usual answer is "don't".
 
-So the moment you want a genuinely disposable environment — one you can hand to an automated agent,
-then destroy and rebuild without a second thought — the boundary is either too weak to trust or too
-rigid to nest.
+So the moment you want a genuinely disposable place to work — one you can hand over in full, then
+destroy and rebuild without a second thought — the boundary is either too weak to trust or too rigid
+to nest.
 
 ### What OpenCharly does
 
@@ -464,10 +464,10 @@ inside a VM are both ordinary trees — **candyboxing**. A box that is running, 
 boundary, is a **candybox**.
 
 **Why this is the load-bearing one.** It lets the security model be *"secure the candybox, not the
-candy"*. If the boundary is kernel-enforced, rootless and nests, you can hand an agent the entire
-toolset inside a disposable environment instead of whitelisting the commands it may run. Command
-allowlists fail because the interesting attacks are compositions of boring commands. A wall does not
-care.
+candy"*. If the boundary is kernel-enforced, rootless and nests, you can hand any mind the entire
+toolset inside a disposable **chamber** — the place it works in, with everything it holds — instead
+of whitelisting the commands it may run. Command allowlists fail because the interesting attacks are
+compositions of boring commands. A wall does not care.
 
 ### The honest limits
 
@@ -693,22 +693,22 @@ system you must not destroy is a smaller, different claim.
 
 ## What this adds up to
 
-Each grievance is survivable alone. Together they produce an environment written in one tool's
-fixed words, translated separately for every target, copied between images, rewritten per
-distribution, described twice for containers and VMs, running as root because nesting was too hard,
-and whose proof does not travel with it — an environment nobody can reproduce, that only one person
-can rebuild, and that nobody dares hand to an automated agent.
+Each grievance is survivable alone. Together they produce an environment written in one tool's fixed
+words, translated separately for every target, copied between images, rewritten per distribution,
+described twice for containers and VMs, running as root because nesting was too hard, and whose
+proof does not travel with it — an environment nobody can reproduce, that only one mind can rebuild,
+and that nobody dares hand over.
 
-The six answers compose into one property — **a described environment that is disposable**. You can
+The six answers compose into one property — **a described chamber that is disposable**. You can
 destroy it because you can rebuild it; you can rebuild it because the description is complete and
-written in words that plugins serve, compiled to one IR; you can hand it over because it is rootless and
-nests; and the description is complete because it is composed of candies that each carry their own
-proof.
+written in words that plugins serve, compiled to one IR; you can hand it over because it is rootless
+and nests; and the description is complete because it is composed of candies that each carry their
+own proof.
 
-Two things follow from it. Nothing has to be withheld to keep such an environment safe: its
-worst day costs a rebuild, so it can be handed over in full, to a colleague or to an agent. And
-because the description carries its own proof, what one person learned about building it is
-something anyone can run, not a habit in one head.
+Two things follow from it. Nothing has to be withheld to keep such a chamber safe: its worst day
+costs a rebuild, so it can be handed over in full, to any mind. And because the description carries
+its own proof, what one mind learned about building it is something anyone can run, not a habit in
+one head.
 
 Where that leads is the vision's to say;[^vision] how it works is the architecture's,[^design]
 the skills'[^skills] and the site's, [opencharly.ai](https://opencharly.ai).

@@ -1,11 +1,11 @@
 # Shared network and egress criteria
 
 - **Prove peer networking.** Use the deployment's granted named network. Test two
-  running rooms with distinct addresses; have each resolve the other by name and
-  exchange a TCP payload. A private bridge and routed per-room links can both
-  support this behavior. A single shared loopback does not prove distinct room
+  running chambers with distinct addresses; have each resolve the other by name and
+  exchange a TCP payload. A private bridge and routed per-chamber links can both
+  support this behavior. A single shared loopback does not prove distinct chamber
   addresses or name resolution. Verify cleanup and record the actual network owner.
-- **Prove each outbound path.** From each room, check public DNS and a
+- **Prove each outbound path.** From each chamber, check public DNS and a
   verified HTTPS response when required. Test UDP separately if the workload
   needs it. A proxied download or UDP DNS query does not prove general egress. A narrow authorized HTTP gateway can hand off a verified
   public input without guest internet access. Keep the authorization, TLS and

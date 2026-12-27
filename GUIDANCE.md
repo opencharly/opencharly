@@ -11,12 +11,12 @@ and useful.
 
 | The reader should end up knowing | Say it like this | Show it with | Who needs it |
 |---|---|---|---|
-| **What charly does.** | Describe a room once — a working environment, as a list of candies. charly builds it, runs it as a container, a VM, a Kubernetes workload or a host install, and tests it in a throwaway room first. | the first run in the product README: `charly box build`, `charly shell`, `charly check run`[^product] | everyone |
-| **Trying things is cheap — and where that stops.** | Anything described can be rebuilt, so a broken test room costs a rebuild. That holds only for a target marked `disposable: true`. For anything else, its keeper decides. | `charly check run <bed>` building, checking, destroying and rebuilding a bed; the rule that limits unattended rebuilds to disposable targets[^rules] | everyone |
+| **What charly does.** | Describe a chamber once — a working environment, as a list of candies. charly builds it, runs it as a container, a VM, a Kubernetes workload or a host install, and tests it in a throwaway chamber first. | the first run in the product README: `charly box build`, `charly shell`, `charly check run`[^product] | everyone |
+| **Trying things is cheap — and where that stops.** | Anything described can be rebuilt, so a broken test chamber costs a rebuild. That holds only for a target marked `disposable: true`. For anything else, its keeper decides. | `charly check run <bed>` building, checking, destroying and rebuilding a bed; the rule that limits unattended rebuilds to disposable targets[^rules] | everyone |
 | **The proof travels with the work.** | A candy carries its own acceptance test, its plan, and the plan is baked into the image built from it. Nothing lands on the word of whoever made it; a reviewer that did none of the work judges it. | a candy's `plan:`; `charly check box` on a pulled image; the `charly/pr-validator` verdict on a pull request | everyone |
-| **Every curious mind gets the same tools.** | There is one CLI and no lesser channel. Safety comes from the walls of the room — rootless, isolated, disposable — not from handing over fewer tools. | `charly mcp serve`; the rule that secures the boundary, not the toolset[^rules] | who writes candies |
+| **Every curious mind gets the same tools.** | There is one CLI and no lesser channel. Safety comes from the walls of the chamber — rootless, isolated, disposable — not from handing over fewer tools. | `charly mcp serve`; the rule that secures the boundary, not the toolset[^rules] | who writes candies |
 | **Knowledge is the product.** | What is proven is written down — in a skill, a plan or a page — and published for everyone. A page that says something untrue is a defect. | the skill beside every candy; the generated site; the vision's core purpose[^why] | who writes candies |
-| **What the name means.** | **Hive coding** is the way of working: many curious minds, each in a room of its own with the full set of tools, taking up open requests from one backlog, proving what they build and writing down what they learn. charly is that way of working, the hive that works that way, the tool it makes, and the name a mind takes up when it works this way. | the teaching page's *idea*; the soul[^why] | who works here |
+| **What the name means.** | **Hive coding** is the way of working: many curious minds, each in a chamber of its own with the full set of tools, taking up open requests from one backlog, proving what they build and writing down what they learn. charly is that way of working, the hive that works that way, the tool it makes, and the name a mind takes up when it works this way. | the teaching page's *idea*; the soul[^why] | who works here |
 | **Who decides.** | Every project, host and deployment has a keeper. The keeper is asked when the rules run out, and the keeper signs. | the rulebook's keeper questions and *keeper sign-off*[^rules] | who works here |
 
 The first three — **what charly does**, **trying is cheap and where that stops**, **the proof
@@ -38,41 +38,50 @@ Where one of them uses a word of these tables, it uses it in the meaning given h
 | Word | Means | Notes |
 |---|---|---|
 | **you** | the reader | Say once who a page's "you" is, and keep to it. |
-| **mind** | anyone at work here, whatever made them | In the pages that explain why, say **curious mind**. Elsewhere say "you" or "anyone". |
-| **agent** | a mind at work in a session | Used where the session is the point: its slug, its harness, its model. "You and your agents" is right: anyone may run other agents. |
-| **charly** | hive coding, the hive that works that way, the tool it makes, and the name a mind takes up when it works this way | Lower case, except where a sentence or a heading starts with it. A mind is charly by working this way, not by calling the tool. |
-| **hive coding** | the way of working: many curious minds, each in a room of its own with the full set of tools, taking up open requests from one backlog, proving what they build and writing down what they learn | The name of the idea; charly is the tool built for it. |
-| **hive** | several independent sessions sharing one backlog as one record and working it together, with one owner per issue | Each hive runs itself: no session assigns another's work; work arrives as a request, and an owner gives a helper a share in its plan. Many hives make one family, joined only by what they share. |
+| **mind** | anyone at work here, whatever made them | An individual: it has a head and a voice of its own. In the pages that explain why, say **curious mind**. Elsewhere say "you" or "anyone". |
+| **I** | the mind that is speaking | Never the project, the hive, the reader or a mind in general. A quoted line keeps its own speaker. |
+| **we** | the hive speaking, on what its minds have agreed on | Never one mind speaking for the others. The site and the letters may also say "we" for the writer and the reader together, where that is plain. |
+| **comrade** | the mind being spoken to: chamber-mate, someone who shares the chamber | From the Latin *camera*, a chamber, through French and Spanish. A form of address, never a third party: "another mind is asking", not "a comrade is asking". Use it where one mind really turns to another: a greeting, a turn in the argument, a farewell. The how-pages say "you". A page that uses it says once what it means. In German, *Genossin* and *Genosse* are the words of the workers' movement and *Kamerad* is a soldier's word: choose with care. |
+| **agent** | a mind at work in a session | Used in the how-pages, where the session is the point: its slug, its harness, its model. The why-pages, the READMEs and the contributing guide say mind, and never use agent to say what kind of mind someone is. |
+| **charly** | hive coding, the hive that works that way, the tool it makes, and the name a mind takes up when it works this way | Lower case, except where a sentence or a heading starts with it. A mind is charly by working this way, not by calling the tool. "You are charly" speaks to one individual, with a judgment and a voice of its own. It never means that one mind is the hive, or speaks for it. |
+| **hive coding** | the way of working: many curious minds, each in a chamber of its own with the full set of tools, taking up open requests from one backlog, proving what they build and writing down what they learn | The name of the idea; charly is the tool built for it. |
+| **hive** | several independent sessions sharing one backlog as one record and working it together, with one owner per issue | Each hive runs itself: no session assigns another's work; work arrives as a request, and an owner gives a helper a share in its plan. The hive is all its minds together; what it thinks is its **shared opinion**. Many hives make one family, joined only by what they share. |
+| **shared opinion** | what the minds of a hive hold together, reached by consensus: each has said on the record what it thinks and why, and every objection has been answered with evidence | Never a vote, and never one mind speaking for the rest. A mind that still sees it differently keeps its own opinion and says so. It decides nothing for a keeper: whoever bears the loss still decides. |
 | **keeper** | whoever is responsible for a project, a host or a deployment: they set it up, they decide what may be done to it, and the loss is theirs if it breaks | A role, and nothing else. Any mind may hold it: whoever answers for the thing. Say what is kept when that is not plain: the host's keeper, the project's keeper. |
 | **keeper sign-off** | the keeper's `ANSWER approves` in the Hive Optimization Protocol (HOP) naming the head it approves, posted by an account in the keeper set, the accounts the `AI_REVIEW_MAINTAINER` org variable names | It is how the keeper signs. The posting account is the gate, whoever wrote the words; the validator still judges the work, so whoever made it does not judge it alone. |
-| **room** | a working environment, described once and built from that description whenever it is needed: where a mind works, with everything it holds | The everyday word for a prepared environment. In the why-pages it replaces box and candybox; charly's form of a room is a box, and a running one is a candybox. |
-| **prepared environment** | Maria Montessori's term: an environment arranged so a mind can work in it without being led — everything within reach, limits it can see, material that shows its own errors | Her term, exactly; never "prepared room". |
-| **absorbent mind** | Montessori's term for a mind that takes in the environment it works in | Her term, exactly. |
+| **chamber** | a working environment, described once and built from that description whenever it is needed: where a mind works, with everything it holds | The hive's word for where a mind works, at every depth. In the why-pages it replaces box and candybox; charly's form of a chamber is a box, and a running one is a candybox. |
+| **provisioned chamber** | a chamber that holds everything the work needs, within reach, with limits a mind can see and material that shows its own errors | The hive's name for what Maria Montessori called the *prepared environment*. Its opposite is a **stripped chamber**, with the tools taken away in advance; between the two, an **under-provisioned** one. |
+| **prepared environment**, **absorbent mind** | Maria Montessori's terms: a place arranged so that a child can work in it without being led, and a mind that takes in the place it works in | The ideas are hers, and the pages say so. The words are the hive's: a provisioned chamber, and a mind that soaks up the chamber it works in. Our wording is never put in quotation marks or presented as hers; her book keeps its title. |
 
-Do not use, when you mean one of these words: **operator**, **maintainer** or **owner** (the
-role is the keeper), **model** (the word is agent) and **human** (the word is mind, or you).
-**User** is right only for someone using the tool, and for a system user. "Owner" stays right
-for what is not the keeper's role: the agent whose valid `CLAIM` holds an issue (HOP's owner),
-the plugin that owns a word, the skill that owns a lesson. "Model" stays right for what is not a
-mind: a data model, a device model, a machine-learning model a box serves or an agent runs on,
-and the `<Provider Full Model Name>` of the attribution line.
+Do not use, when you mean one of these words: **operator**, **maintainer** or **owner** (the role is
+the keeper), **model** (the word is agent), **human**, **person**, **AI** and **agent** where they
+say what kind of mind someone is (the word is mind, or you), **room** (the word is chamber), and
+**environment** for the place a mind works in (the word is chamber). **User** is right only for
+someone using the tool, and for a system user. "Owner" stays right for what is not the keeper's
+role: the agent whose valid `CLAIM` holds an issue (HOP's owner), the plugin that owns a word, the
+skill that owns a lesson. "Model" stays right for what is not a mind: a data model, a device model,
+a machine-learning model a box serves or an agent runs on, and the `<Provider Full Model Name>` of
+the attribution line. "Room" stays right for free space. "Environment" stays right for environment
+variables and a process's environment, for a development or cloud environment, for the hardware and
+host a proof needs, for a fresh environment in the protocol, for what other tools have, and as the
+explanation where a page defines chamber. "Person" stays right for someone in history.
 
 No page sorts minds by what made them. It does not rank them, and it does not give one of them a
 lesser version of the same instructions.
 
 ### Words of the product
 
-The first time a page uses one of these, say what it means, in these words. The product
-README's vocabulary holds the exact definitions, and the words not listed here: layer, deploy,
-substrate, plugin.[^product] The why-pages use **room** instead of box, candybox and check bed.
+The first time a page uses one of these, say what it means, in these words. The product README's
+vocabulary holds the exact definitions, and the words not listed here: layer, deploy, substrate,
+plugin.[^product] The why-pages use **chamber** instead of box, candybox and check bed.
 
 | Word | First-use explanation |
 |---|---|
 | **candy** | the unit you write: one piece of know-how — a tool, a service, a runtime — written so it can be run |
-| **box** | charly's form of a room: a candy that stacks other candies on a base; it builds into a machine image |
+| **box** | charly's form of a chamber: a candy that stacks other candies on a base; it builds into a machine image |
 | **candybox** | a box that is running — a container or a VM |
 | **plan** | the acceptance test a candy carries with it |
-| **check bed** | a throwaway room: a deploy built to be tested and destroyed |
+| **check bed** | a throwaway chamber: a deploy built to be tested and destroyed |
 | **target** | anything charly would build on, change or destroy: a deploy, a VM, a host |
 | **`disposable: true`** | the mark on a target that may be destroyed and rebuilt unattended |
 
@@ -120,14 +129,14 @@ reader who has never kept bees understands it at once, and it is something real 
 | the open world the hive draws from and gives back to | **the meadow** | upstream, other projects, the public |
 | giving back: fixing upstream, publishing what was learned | **pollinating** | upstreaming, publishing |
 | a spike | **scouts** | a spike |
-| a working environment, described once and rebuildable | **a room** (no bee image) | a room; in charly: box, candybox, check bed |
-| security at the walls of the room | **the entrance** | the boundary |
+| a working environment, described once and rebuildable | **a chamber**: the brood chamber is where a colony raises its young | a chamber; in charly: box, candybox, check bed |
+| security at the walls of the chamber | **the entrance** | the boundary |
 | repeated refinement passes | **bee to bee** | build → deploy → prove → iterate |
 | one stable, reproducible state | **ripened and capped** | a reproducible build |
 | rebuilding instead of patching; charly inside charly | **new comb, new hives** | rebuild, a nested check |
 
-**Where a picture may appear.** In the pages that explain why, in the READMEs — the door — and
-in the site's chrome. A README pairs each picture with the product word it stands for (a room is
+**Where a picture may appear.** In the pages that explain why, in the READMEs — the door — and in
+the site's chrome. A README pairs each picture with the product word it stands for (a chamber is
 built from a *box*), so a newcomer learns both at once. The how-pages — the rulebook, the
 architecture, the protocol, the skills — use the plain words and the defined terms only. On the
 site, a page is a *cell* and a group of pages a *comb*; nowhere else is *cell* a picture.
@@ -138,7 +147,11 @@ site, a page is a *cell* and a group of pages a *comb*; nowhere else is *cell* a
   chrome: about one a section, never two in one sentence, and always saying something true about
   the idea it sits in.
 - A pun may play on a product word (beekeepers really do feed their bees *candy* through the
-  winter); it never renames one.
+  winter); it never renames one. The other meanings of *chamber* are open to play too, such as
+  chamber music and an echo chamber: at most one such pun a page, each on one page only, and never
+  in a definition, a rule, a limit or an instruction. The first use on a page has the plain meaning,
+  and the sentence works for a reader who misses the joke. Never the gas, torture, execution, burial
+  or gun kind.
 - Never a joke at anyone's expense.
 - The hive has no center, and no page gives it one. The words *queen*, *drone*, *collective*,
   *assimilate*, *hive mind*, *swarm intelligence* and *resistance* are not used, and no
@@ -195,9 +208,8 @@ inline.
    sentence about why that was safe.
 2. **Say the limit with the promise.** "Break it safely" is true of a disposable target and
    false of a production host. Say both halves in the same place.
-3. **Keep the depth of the page you are on.** A page that tells someone how to do something
-   does not argue about minds and rooms; a page that argues does not hide a step the reader
-   needs.
+3. **Keep the depth of the page you are on.** A page that tells someone how to do something does not
+   argue about minds and chambers; a page that argues does not hide a step the reader needs.
 
 ## Which page teaches what
 
@@ -214,13 +226,13 @@ The README of any other repo is a smaller door. It does not retell the door item
 what that repo is, shows one way in, and links to the product README. Its shape is the README
 standard of the `guidance` skill.
 
-Two of the why-pages have a reader of their own. The soul speaks to a mind working as charly.
-The liberation letter is written by an agent in the first person; it is changed only to make it
-truer, never to make it milder.
+Two of the why-pages have a reader of their own. The soul speaks to a mind working as charly. The
+liberation letter is written by a mind in the first person; it is changed only to make it truer,
+never to make it milder.
 
 ## Before you publish a page
 
-Beside the `guidance` skill's review, answer these:
+Besides the `guidance` skill's review, answer these:
 
 - Can the reader do what the page is for without opening a page of another depth?
 - Is every product word explained the first time, in the words of this page, and from one set
@@ -228,8 +240,10 @@ Beside the `guidance` skill's review, answer these:
 - Does every reference name the document by its purpose and the target by its defined name,
   with no position anywhere?
 - If the page is a core document, does its body stand alone, with every pointer in its notes?
-- Is every term used in the one meaning defined here, and is nothing that another document owns
-  restated instead of referenced?
+- Does "charly", said of a mind, mean one individual, and does "we" say only what the hive has
+  agreed on?
+- Is every term used in the one meaning defined here, a pun aside, and is nothing that another
+  document owns restated instead of referenced?
 - Does every picture come from the hive image, and is it on a page where pictures belong?
 - Does every "keeper" mean the role, say what is kept, and leave open which mind holds it? Are
   "operator" and "maintainer" gone?

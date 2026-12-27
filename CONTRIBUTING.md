@@ -1,8 +1,8 @@
 # Contributing to OpenCharly
 
-Thank you for wanting to make charly better. This page is the path from an idea to a merged
-pull request, for any repository of the `opencharly` org. "You" is whoever contributes — a
-person or an agent; the path and the rules are the same for both.
+Thank you for wanting to make charly better. This page is the path from an idea to a merged pull
+request, for any repository of the `opencharly` org. "You" is whoever contributes; the path and
+the rules are the same for every mind.
 
 This page owns no rule. Every rule lives in the rulebook ([AGENTS.md](AGENTS.md)), and this page
 points to it by the rule's ID or name. The words it uses — candy, box, check bed, keeper — are
