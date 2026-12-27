@@ -13,10 +13,10 @@
 #   1 TABLE   every method word is in both tables with the same role, stream flag, input and
 #             output, and both role word sets are equal. A role DESIGN.cue states and the contract
 #             does not serve passes only with a `role:<word>` row; a method row DESIGN.cue states
-#             that the contract lacks or states otherwise passes only with a `method:<word>` row.
-#             A contract ahead of DESIGN (a role or a method DESIGN.cue does not state) always
-#             fails, and a `role:`/`method:` row the contract now matches, or that names nothing
-#             DESIGN.cue states, fails.
+#             that the contract lacks or states otherwise, and one the contract still has after
+#             DESIGN.cue dropped it, passes only with a `method:<word>` row. A role the contract
+#             serves and DESIGN.cue does not state always fails, and so does a `role:`/`method:`
+#             row whose word the two sides agree on.
 #   2 SHAPES  every `#Name` the DESIGN table names as an input or output is declared by the pinned
 #             spec schema (`schema/*.cue`, `protocol/schema/*.cue`). A name the schema does not
 #             declare yet is allowed only when `design/method-shape-baseline.tsv` carries it with
