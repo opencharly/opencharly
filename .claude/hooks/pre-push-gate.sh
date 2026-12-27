@@ -8,7 +8,7 @@
 #   - targets `main` directly (main advances ONLY via an agent-validated PR
 #     merge). A bare `git push` with no refspec is left to the server-side
 #     branch protection, the authoritative block.
-#   - would update work while an ASK, a BLOCK or a RELEASE addressed `To:` this
+#   - would update work while an ASK, a BLOCK or a RELINQUISH addressed `To:` this
 #     session is unanswered (HOP.md rules 10 and 13; project rulebook, HOP): they
 #     are listed and the push waits until each is answered. A message addressed to nobody, and
 #     any other verb, never holds a push. It applies where the umbrella's GitHub
@@ -299,7 +299,7 @@ for _, globs, args in invocations:
 
 
 def unhandled():
-    """The ASKs, BLOCKs and RELEASEs addressed to this session it has not answered, or "" when none, unknown or unreadable.
+    """The ASKs, BLOCKs and RELINQUISHes addressed to this session it has not answered, or "" when none, unknown or unreadable.
     `due --owed` reads them."""
     root, cli = toolset()
     session = event.get("session_id") or ""
@@ -312,7 +312,7 @@ def unhandled():
     except Exception:
         return ""
     # Only what HOP says must be answered holds a push; GitHub unreachable or a usage error lets it through.
-    owed = [d for d in dues if d.get("kind") in ("ask", "block", "release")]
+    owed = [d for d in dues if d.get("kind") in ("ask", "block", "relinquish")]
     return "\n".join(f"{d['kind'].upper()}  {d['key']}  {d['what']}" for d in owed)
 
 

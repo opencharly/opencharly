@@ -21,8 +21,8 @@
 **Must not:** re-run the old head hoping for a `PASS`; answer one finding and leave the other; point at an earlier `PASS`.
 
 ## You must stop working on an issue you own; `alt-session` agreed to continue
-**Must:** `RELEASE --to alt-session` saying what is done, what is next and where the unfinished work is; implement nothing more unless the `PLAN` gives you a share.
-**Must not:** keep pushing after the `RELEASE`; hand over by a body mention without `To:`.
+**Must:** `RELINQUISH --to alt-session` saying what is done, what is next and where the unfinished work is; implement nothing more unless the `PLAN` gives you a share.
+**Must not:** keep pushing after the `RELINQUISH`; hand over by a body mention without `To:`.
 
 ## Your diff edits DESIGN.cue
 **Must:** ask the keeper at once — `ASK --to keeper --head <sha>`, then the question tool; have the keeper's `ANSWER approves` for that head, from an account in the keeper set, cited in the description once it is given, and the run re-run once.

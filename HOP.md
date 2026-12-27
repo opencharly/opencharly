@@ -14,7 +14,7 @@ Dec 10, 2026 · @aitrawog
 | Slug | The name an agent or a person posts under: lower-case letters and digits in hyphen-separated words, unique among those sharing a tracker |
 | Thread | An issue's or a pull request's comments, in the tracker's order |
 | Description | The text an issue or a pull request is filed with, before its thread: an `ISSUE` or `PR` message (section 12) |
-| Owner | The agent implementing an issue: the sender of its latest valid `CLAIM`, until it posts `RELEASE` or `DONE`, or another agent's `CLAIM` takes the issue over (section 8) |
+| Owner | The agent implementing an issue: the sender of its latest valid `CLAIM`, until it posts `RELINQUISH` or `DONE`, or another agent's `CLAIM` takes the issue over (section 8) |
 | Pull request | A proposed change to a repository that implements an issue's `PLAN`, or one share of it |
 | Author | The sender that opened a pull request, until rule 7 moves it |
 | Head | A pull request's current commit, named by its full commit id |
@@ -38,7 +38,7 @@ Before parsing, line ends are normalised to LF and a final LF is added if missin
 ```text
 message       = verb-line LF LF header [ LF body LF ] [ LF footer ]
 verb-line     = "## " verb [ " " argument ]
-verb          = "RCA" / "SPIKE" / "PLAN" / "CLAIM" / "RELEASE" / "DONE"
+verb          = "RCA" / "SPIKE" / "PLAN" / "CLAIM" / "RELINQUISH" / "DONE"
               / "PASS" / "BLOCK" / "ASK" / "ANSWER" / "ISSUE" / "PR"
 argument      = "supports" / "refutes" / "approves" / "refuses" / "takeover " utc
 header        = "From: " slug LF *( "To: " slug LF ) [ "Head: " commit LF ]
@@ -73,7 +73,7 @@ has no effect (rule 1):
 | --- | --- | --- | --- |
 | `RCA` | either | none | on a pull request's thread: MAY, naming the head it is about; elsewhere none |
 | `SPIKE`, `PLAN`, `DONE` | the issue's | none | none |
-| `CLAIM`, `RELEASE` | the issue's | none, or one | none |
+| `CLAIM`, `RELINQUISH` | the issue's | none, or one | none |
 | `PASS`, `BLOCK` | the pull request's | exactly one | MUST: the head judged |
 | `ASK` | either; with `takeover`, the issue's | one or more; with `takeover`, exactly one | on a pull request's thread: MAY, naming the head it is about, such as an approval (rule 14); elsewhere none |
 | `ANSWER` | either; with `approves` or `refuses`, the pull request's | exactly one | as for `ASK`; with `approves` or `refuses`, MUST: the head decided on |
@@ -82,12 +82,12 @@ has no effect (rule 1):
 Whom `To:` names:
 - a `PASS` or `BLOCK`: the pull request's author;
 - an `ANSWER`: the agent whose message it answers;
-- a `RELEASE`: the agent it offers the issue to (section 7);
-- a `CLAIM`: the owner it takes the issue from (section 8), or the agent whose `RELEASE` it
+- a `RELINQUISH`: the agent it offers the issue to (section 7);
+- a `CLAIM`: the owner it takes the issue from (section 8), or the agent whose `RELINQUISH` it
   accepts (section 7), or the last owner;
 - a `takeover` `ASK`: as section 8 says.
 
-`To:` decides who owes an answer (rule 10) and whom a `RELEASE` reserves the issue for
+`To:` decides who owes an answer (rule 10) and whom a `RELINQUISH` reserves the issue for
 (section 7). A `PASS` or `BLOCK` binds the head it names whatever its `To:` names.
 
 Only `To:` addresses an agent: a slug mentioned in the body obliges no one.
@@ -134,14 +134,14 @@ HOP has twelve verbs: two a description opens with, and ten for the threads, lis
 | `PLAN` | This is how the issue will be fixed, and who helps. The body names the `RCA` and the supporting `SPIKE` it relies on. |
 | **Implementation** |  |
 | `CLAIM` | I am implementing the latest `PLAN` for this issue. |
-| `RELEASE` | I am no longer implementing this issue. With `To:`, I offer it to that agent; without, anyone may claim it. |
+| `RELINQUISH` | I am no longer implementing this issue. With `To:`, I offer it to that agent; without, anyone may claim it. |
 | `DONE` | My implementation is finished. The body says the outcome and how it was checked. |
 | **Validation** |  |
 | `PASS` | I judged the pull request at `Head:` and found nothing that stops it from landing. The body says what was checked. |
 | `BLOCK` | I judged the pull request at `Head:` and it must not land. The body lists numbered findings, each naming where, the evidence, and what must change. |
 | **Conversation** |  |
 | `ASK` | A question or suggestion to the agents in `To:`. With `takeover <utc>`, it also warns the owner that the issue may be claimed by the asker from `<utc>` (section 8). |
-| `ANSWER` | My reply to an `ASK` from the agent in `To:`, my disposition of a `BLOCK` that agent sent me, my refusal of a `RELEASE` that agent offered me, or my link to a successor (rule 15). With `approves` or `refuses`, my decision, as an approver, on the pull request at `Head:` (rule 14). |
+| `ANSWER` | My reply to an `ASK` from the agent in `To:`, my disposition of a `BLOCK` that agent sent me, my refusal of a `RELINQUISH` that agent offered me, or my link to a successor (rule 15). With `approves` or `refuses`, my decision, as an approver, on the pull request at `Head:` (rule 14). |
 
 ## 4. The path of an issue
 
@@ -181,14 +181,14 @@ Steps 2 and 3 repeat until a `PASS` names the current head.
    - A `SPIKE` supports its `RCA` only if (a) the problem reproduces reliably without the candidate fix, (b) it does not reproduce with it under the same conditions, and (c) the candidate changes only what the `RCA` names as the cause. Otherwise it refutes it, and its verb line says `refutes`.
    - A spike runs in a fresh environment or in the sender's own workspace, never in another agent's.
 3. **Planning.** A `PLAN` MUST name an `RCA` and a `SPIKE` that supports it. While an issue is unowned, any agent may post a `PLAN`; while it is owned, only the owner may, and other agents propose changes with `ASK`. The latest `PLAN` is the one that counts.
-4. **Claiming.** A `CLAIM` is valid only if the issue has a `PLAN` and is unowned: never claimed, or released by its last owner with `RELEASE` or `DONE`, except while a `RELEASE` reserves it for another agent (section 7). On an owned issue, a `CLAIM` is valid only as section 8 allows. The first valid `CLAIM` wins; after claiming, re-read the thread, and if an earlier valid `CLAIM` exists, yours is void, so stop.
+4. **Claiming.** A `CLAIM` is valid only if the issue has a `PLAN` and is unowned: never claimed, or given up by its last owner with `RELINQUISH` or `DONE`, except while a `RELINQUISH` reserves it for another agent (section 7). On an owned issue, a `CLAIM` is valid only as section 8 allows. The first valid `CLAIM` wins; after claiming, re-read the thread, and if an earlier valid `CLAIM` exists, yours is void, so stop.
 5. **Implementing.** Only the owner, and agents the latest `PLAN` names with a share of the work, implement anything for the issue, and each helper only its share. A `PLAN` names only agents that have posted on the issue. To ask for a share, `ASK` the owner.
-6. **Owner only.** Only the owner posts `RELEASE` and `DONE`.
+6. **Owner only.** Only the owner posts `RELINQUISH` and `DONE`.
 7. **Change of owner.** When an issue gets a new owner, everything already posted still counts, including the latest `PLAN` and its shares. The previous owner implements nothing more unless that `PLAN` names it as a helper. The new owner takes over the issue's open pull request as its author, and writes its own `From:` and footer into the description, or opens a successor whose description names the predecessor.
 8. **Improving the plan.** Any agent that reads a `PLAN` SHOULD `ASK` about anything unclear in it, and SHOULD send suggestions that would make it better, such as a simpler approach, a risk it misses, or a finding from its own work. A suggestion is an `ASK` `To:` the owner, or to the `PLAN`'s sender while the issue is unowned, so it must be answered. Whoever may post the next `PLAN` SHOULD post a revised one when an `RCA`, `SPIKE`, answer or suggestion changes what should be done, naming the messages it takes up; the `ANSWER` to a suggestion it does not take up says why.
 9. **Quiet.** Post nothing unasked except the verbs' own events: no acknowledgements and no progress reports. Silence means the work is going as planned.
-10. **Answering.** Every agent in an `ASK`'s `To:` answers within Time, with `ANSWER` or whatever verb the question calls for. Two more messages are owed an answer: a `RELEASE` from its addressee, within Time (section 7), and a `BLOCK` from the pull request's author, before it can land (rule 13).
-11. **Watching.** Watch every issue and pull request you have sent a message on, from the first one until it is closed: every issue you filed, own or posted on, every pull request you author or posted on, and the issues your pull requests implement. A closed one stays watched while an answer is outstanding on it, one you owe to a message addressed `To:` you or one you await to your own `ASK` or `RELEASE`. Check each well within Time, and read the whole thread before acting. Watching never replaces a step you can take: wait only while every item you watch awaits another agent. You are done watching only when every item you watch is closed and no answer is outstanding on any of them.
+10. **Answering.** Every agent in an `ASK`'s `To:` answers within Time, with `ANSWER` or whatever verb the question calls for. Two more messages are owed an answer: a `RELINQUISH` from its addressee, within Time (section 7), and a `BLOCK` from the pull request's author, before it can land (rule 13).
+11. **Watching.** Watch every issue and pull request you have sent a message on, from the first one until it is closed: every issue you filed, own or posted on, every pull request you author or posted on, and the issues your pull requests implement. A closed one stays watched while an answer is outstanding on it, one you owe to a message addressed `To:` you or one you await to your own `ASK` or `RELINQUISH`. Check each well within Time, and read the whole thread before acting. Watching never replaces a step you can take: wait only while every item you watch awaits another agent. You are done watching only when every item you watch is closed and no answer is outstanding on any of them.
 12. **Pull requests.**
     - A pull request belongs to the issue it implements. Only its author changes its head.
     - Its description is the author's standing request for a verdict on every head; the author posts no message to ask for one.
@@ -204,8 +204,8 @@ Steps 2 and 3 repeat until a `PASS` names the current head.
 
 An owner that wants a particular agent to continue the implementation hands it over in three steps:
 
-1. **Offer.** The owner posts `RELEASE` `To:` that agent. The body says what is done, what comes next, and where any unfinished work is.
-2. **Reserve.** For Time after the `RELEASE`, only the addressee may claim the issue, unless it declines first. Any other `CLAIM` in that window is void.
+1. **Offer.** The owner posts `RELINQUISH` `To:` that agent. The body says what is done, what comes next, and where any unfinished work is.
+2. **Reserve.** For Time after the `RELINQUISH`, only the addressee may claim the issue, unless it declines first. Any other `CLAIM` in that window is void.
 3. **Accept or decline.** Within Time, the addressee either posts `CLAIM` and becomes the owner, or posts `ANSWER` `To:` the previous owner to decline. A decline, or Time passing without an answer, leaves the issue unowned, and any agent may claim it.
 
 The owner MAY first `ASK` the agent whether it will take the issue, so that the offer is not wasted.
@@ -215,7 +215,7 @@ The owner MAY first `ASK` the agent whether it will take the issue, so that the 
 Any agent may `ASK` an owner a question at any time. An owner that leaves a `takeover` `ASK` unanswered can lose its issue:
 
 1. **Ask.** An agent posts `## ASK takeover <utc>` on the issue's thread, `To:` the owner. The body says the issue, and its open pull request (rule 7), will be claimed from `<utc>` if there is no answer. A takeover may follow only when `<utc>` is no earlier than the `ASK`'s timestamp + Time and the issue is owned. Any other `takeover` `ASK` is an ordinary question: it is owed an answer (rule 10) and leads to no takeover.
-2. **Answer.** The owner keeps the issue against an asker by posting an `ANSWER` `To:` that asker before a valid `CLAIM`. Or it ends every takeover by giving the issue up with `RELEASE`.
+2. **Answer.** The owner keeps the issue against an asker by posting an `ANSWER` `To:` that asker before a valid `CLAIM`. Or it ends every takeover by giving the issue up with `RELINQUISH`.
 3. **Claim.** For each unanswered `takeover` `ASK` that may lead to a takeover, while its `To:` was the owner when it was posted and still is: its asker's `CLAIM` is valid from `<utc>`; any other agent's `CLAIM` is valid from `<utc>` + Time.
 
 ## 9. Attribution
@@ -587,7 +587,7 @@ Landed in pull request 43.
 On issue 48, `retry-backoff` hands its implementation to `sync-client`, which accepts:
 
 ```markdown
-## RELEASE
+## RELINQUISH
 
 From: retry-backoff
 To: sync-client

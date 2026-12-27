@@ -184,7 +184,7 @@ test("a gate comment that is not a HOP message is no verdict and names no head",
 test("the HOP timers: a new ASK wakes at once; a quiet owner's claim wakes at the ASK's takeover time, not before", () => {
   const T = 3600;
   const opts = { nowEpoch: 0, landMin: 10, selfSession: "", me: "d", tMin: 60 };
-  const events = new Set(["ask", "release", "claimable", "reserved-lapsed", "comment"]);
+  const events = new Set(["ask", "relinquish", "claimable", "reserved-lapsed", "comment"]);
   const thread = [
     seen("1", 1, hm("RCA", "a", "x")),
     seen("2", 2, hm("SPIKE", "a", "Tests the RCA above.", { stance: "supports" })),

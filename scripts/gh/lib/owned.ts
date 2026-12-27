@@ -8,8 +8,8 @@
  *               message on, until it closes — every issue it owns, every pull request it
  *               authors and every issue those pull requests implement included — and every
  *               thread where an answer is outstanding: one owed to a message addressed `To:`
- *               it, or one it awaits to its own ASK or RELEASE;
- *   obligations what needs the session now: an unanswered ASK or BLOCK, a RELEASE to answer,
+ *               it, or one it awaits to its own ASK or RELINQUISH;
+ *   obligations what needs the session now: an unanswered ASK or BLOCK, a RELINQUISH to answer,
  *               a claim that became valid, a lapsed reservation, and what landed work still
  *               owes — a DONE, an open issue, a remote branch;
  *   worklist    the open issues of a work order, each placed on its HOP path.
@@ -102,7 +102,7 @@ export interface OwnedItem {
 
 /**
  * Whether the slug awaits an answer on a thread: an ASK it sent that an addressee has not
- * answered since, or a RELEASE `To:` an agent that is still reserved for it.
+ * answered since, or a RELINQUISH `To:` an agent that is still reserved for it.
  */
 export function awaiting(t: Thread, slug: string, nowEpoch: number, tMin = REPLY_MINUTES): boolean {
   if (!slug) return false;
@@ -111,7 +111,7 @@ export function awaiting(t: Thread, slug: string, nowEpoch: number, tMin = REPLY
     (p, i) =>
       p.msg?.verb === "ASK" &&
       p.msg.from === slug &&
-      p.msg.to.some((to) => !posts.slice(i + 1).some((q) => q.msg && q.msg.from === to && (q.msg.to.includes(slug) || q.msg.verb === "RELEASE" || q.msg.verb === "CLAIM"))),
+      p.msg.to.some((to) => !posts.slice(i + 1).some((q) => q.msg && q.msg.from === to && (q.msg.to.includes(slug) || q.msg.verb === "RELINQUISH" || q.msg.verb === "CLAIM"))),
   );
   if (asked) return true;
   if (t.isPr) return false;
@@ -307,7 +307,7 @@ export function ownedGrowth(org: string, me: Me, armedEpoch: number, opts: ReadO
 }
 
 /**
- * The threads that can owe this session an answer — an `ASK`, `BLOCK` or `RELEASE` addressed `To:`
+ * The threads that can owe this session an answer — an `ASK`, `BLOCK` or `RELINQUISH` addressed `To:`
  * it — open, and closed in the last `CLOSED_DAYS` days. It is the push hook's question only, so it
  * reads each thread's comments and nothing beside them.
  */
@@ -344,7 +344,7 @@ export function toItems(keys: string[]): Item[] {
  * The verbs that belong on an issue, and the ones that judge a pull request head (HOP.md
  * sections 4, 5). An RCA belongs on either: the gate's no-verdict notice is one on a pull request.
  */
-const ISSUE_VERBS = new Set(["SPIKE", "PLAN", "CLAIM", "RELEASE", "DONE"]);
+const ISSUE_VERBS = new Set(["SPIKE", "PLAN", "CLAIM", "RELINQUISH", "DONE"]);
 const PR_VERBS = new Set(["PASS", "BLOCK"]);
 
 /** A message judged ready to post: its text, and the issue's owner once it is posted ("" = unowned, null = not an issue verb). */
@@ -357,7 +357,7 @@ export interface Prepared {
  * Judge a message against the thread it goes on, as HOP.md would, and return its text — or the
  * problems that would make it have no effect (rule 1): a description verb; the grammar, a
  * takeover time earlier than Time from now, and the deployment's required fields; an issue verb on a pull request or a verdict on an issue; a verdict from the
- * pull request's author; a CLAIM without a PLAN, over a live owner or a reservation; a RELEASE
+ * pull request's author; a CLAIM without a PLAN, over a live owner or a reservation; a RELINQUISH
  * or DONE from a non-owner; a PLAN over an owner. The CLI and every in-process binding post
  * through this one judge.
  */

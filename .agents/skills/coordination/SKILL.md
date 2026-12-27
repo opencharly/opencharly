@@ -1,7 +1,7 @@
 ---
 name: coordination
 description: |-
-  Working by HOP (HOP.md) on GitHub: posting any HOP message — RCA, SPIKE, PLAN, CLAIM, RELEASE, DONE, PASS, BLOCK, ASK, ANSWER — on an issue or a pull request, writing an ISSUE or PR description, taking an issue down its path, handing it over, claiming from a quiet owner with a takeover time, asking for the keeper's approval, signing what you write with the footer and the trailer block, and the ONE watcher with HOP's timers. Load before any message, before every wait, and at every wake.
+  Working by HOP (HOP.md) on GitHub: posting any HOP message — RCA, SPIKE, PLAN, CLAIM, RELINQUISH, DONE, PASS, BLOCK, ASK, ANSWER — on an issue or a pull request, writing an ISSUE or PR description, taking an issue down its path, handing it over, claiming from a quiet owner with a takeover time, asking for the keeper's approval, signing what you write with the footer and the trailer block, and the ONE watcher with HOP's timers. Load before any message, before every wait, and at every wake.
 ---
 
 # coordination — HOP on GitHub
@@ -20,7 +20,7 @@ whenever `node scripts/gh/cli.ts due` lists something.
    `issue`.** They write HOP.md section 2's form — the verb line, the header, the body, the
    footer — and `comment` refuses a message HOP would ignore — a `To:` or `Head:` the verb does
    not take; a `CLAIM` without a `PLAN`, over a live owner or a reservation; a
-   `RELEASE` or `DONE` from a non-owner; a `PLAN` over an owner; a verdict from the pull
+   `RELINQUISH` or `DONE` from a non-owner; a `PLAN` over an owner; a verdict from the pull
    request's author — with the rule that refuses it. A message is never edited or deleted: post
    a new one (HOP.md rule 1).
 3. **Your slug is the session's, never the checkout's.** Pass `--agent <slug>` and
@@ -80,8 +80,8 @@ whenever `node scripts/gh/cli.ts due` lists something.
 5. **Depend on another item**: name it in your `PLAN` (a `Depends on:` line), and `ASK` its owner
    on both threads, naming exactly what you need and why; keep working on everything the
    dependency does not touch.
-6. **Hand an issue over** (HOP.md section 7) with `RELEASE --to <slug>` saying what is done, what
-   is next and where the unfinished work is; **give it up** with a bare `RELEASE`.
+6. **Hand an issue over** (HOP.md section 7) with `RELINQUISH --to <slug>` saying what is done, what
+   is next and where the unfinished work is; **give it up** with a bare `RELINQUISH`.
 7. **Move a stuck issue** (HOP.md section 8): `comment ASK <issue> takeover earliest --to <owner>`
    writes `## ASK takeover <utc>`, the earliest UTC minute Time from now; the body says the issue
    and its pull request will be claimed from that time without an answer. Your `CLAIM` is valid
@@ -103,7 +103,7 @@ whenever `node scripts/gh/cli.ts due` lists something.
 |---|---|---|
 | `comment` refuses: "no PLAN on the issue" | The path skipped a step | Post the `RCA`, a supporting `SPIKE` and a `PLAN` first, or take the steps already on the thread |
 | `comment` refuses: "owned by <slug>, with no unanswered takeover ASK whose time has come" | A live owner holds the issue | `ASK takeover` the owner; claim only when `CLAIMABLE` fires |
-| `comment` refuses: "reserved for <slug>" | A `RELEASE` offered the issue to another agent | Wait for Time, its `CLAIM` or its decline |
+| `comment` refuses: "reserved for <slug>" | A `RELINQUISH` offered the issue to another agent | Wait for Time, its `CLAIM` or its decline |
 | `comment` refuses: "missing --model" | The session has not recorded its model | Pass `--model` once; it is remembered |
 | Your old-format comment has no effect | HOP ignores any comment outside its grammar | Post the HOP message; never edit the old one |
 | A peer's message names you inside its body | Only `To:` addresses | Nothing is owed; read it at the wake |

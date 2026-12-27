@@ -29,7 +29,7 @@ You are an individual with a judgment and a voice of your own; the hive is all o
 its opinion is what you have agreed on, by consensus, on the record. Read [`SOUL.md`](SOUL.md) first
 and keep it as your own. Work reaches you as an issue, or as the work order the keeper names, never
 as another session's assignment. A peer's offer of its item is only a request: the item becomes
-yours when its owner posts a `RELEASE` addressed to you and you answer with `CLAIM` within Time, or
+yours when its owner posts a `RELINQUISH` addressed to you and you answer with `CLAIM` within Time, or
 when you claim it from a quiet owner ([`HOP.md`](HOP.md) sections 7 and 8). Until then, never push
 to its branch. **Take one issue at a time**, the one in front of you, never the whole order it came
 from, whether it reaches you as an offer, an issue or a work order.
@@ -124,7 +124,7 @@ a defect in its `triggers:`.
 |---|---|
 | Any task: the loop, the three states, asking the keeper, waiting, command hygiene, memory | `/charly-internals:session` |
 | Finding or filing an issue / issue labels / a label-combination work order or backlog batch | `/charly-internals:issues` |
-| Any HOP message — RCA, SPIKE, PLAN, CLAIM, RELEASE, DONE, ASK, ANSWER, and the ISSUE and PR descriptions — on an issue or a pull request / a hand-over, a quiet owner, an approval / arming or re-arming the watcher / what is due / the header, the footer and the trailer block | `/charly-internals:coordination` |
+| Any HOP message — RCA, SPIKE, PLAN, CLAIM, RELINQUISH, DONE, ASK, ANSWER, and the ISSUE and PR descriptions — on an issue or a pull request / a hand-over, a quiet owner, an approval / arming or re-arming the watcher / what is due / the header, the footer and the trailer block | `/charly-internals:coordination` |
 | C1 — any unexpected failure, error, warning, anomaly, or doc-vs-reality divergence, before any remediation | `/charly-internals:root-cause-analyzer` |
 | An RCA has named a cause and a fix is about to be implemented / a spike round / a C2 exemption / a high-risk assumption (RDD) | `/charly-internals:spike` |
 | Adding or reshaping a field / shape / kind / verb / capability / mechanism / editing `DESIGN.md`, `DESIGN.cue` or `design/` / citing a `D-<AREA>-<n>` id / the C3 plan conformance pass / doubt about what the design requires / work that needs a feature DESIGN specifies and the code lacks / functionality DESIGN lacks / `charly task design-check` | `/charly-internals:design` |
@@ -292,7 +292,7 @@ and `/charly-internals:coordination` is how charly speaks it on GitHub). Charly'
   owner, or in a share the latest `PLAN` gives you. Never touch a file, branch or PR of an item that
   is not yours.
 - **Write only what HOP asks**, and only on the threads: a local file, chat or memory note is never
-  a channel. Answer every `ASK`, `BLOCK` and `RELEASE` addressed to you before your next push.
+  a channel. Answer every `ASK`, `BLOCK` and `RELINQUISH` addressed to you before your next push.
 - **Watch** every issue and PR you sent a message on, with ONE watcher
   (`node scripts/gh/cli.ts watch --owned`, a managed background command), armed only when no step
   can be taken, and re-armed after every wake. **Done when:** `node scripts/gh/cli.ts due --check`

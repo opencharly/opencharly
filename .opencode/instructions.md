@@ -114,7 +114,7 @@ hand-writing a header or a footer:
 - **`hop_header`** — this session's `From:` line and footer fields; it posts nothing.
 - **`hop_build`** — an issue or pull request description as a HOP `ISSUE` or `PR` message, its
   trailer block written; it posts nothing.
-- **`hop_due`** — what needs this session now: an unanswered `ASK` or `BLOCK`, a `RELEASE` to
+- **`hop_due`** — what needs this session now: an unanswered `ASK` or `BLOCK`, a `RELINQUISH` to
   answer, a claim that became valid, and what landed work still owes.
 - **`hop_watch`** — a bounded, session-invoked one-shot wait (`events`/`timeout`) that runs the
   shared engine in process and returns the **ARM report** plus the wake line. The BACKGROUND

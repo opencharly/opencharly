@@ -35,7 +35,7 @@ issue someone filed, or the work order the keeper named — and each session tak
 
 Each wave is read from the threads, not from memory: reopened issues, reverted fixes, `BLOCK`s per
 pull request, `CLAIM`s HOP voided (two agents on one issue), refuting `SPIKE`s and revised `PLAN`s,
-`RELEASE`s and section-8 claims, and issues closed against issues filed. Read them each wave; no
+`RELINQUISH` messages and section-8 claims, and issues closed against issues filed. Read them each wave; no
 page carries a figure that would go stale.
 
 A wave is healthy when no `CLAIM` was voided, no reopened fix traces to a wrong `RCA`, and `BLOCK`s
