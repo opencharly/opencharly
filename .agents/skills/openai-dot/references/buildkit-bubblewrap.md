@@ -11,7 +11,7 @@
 
 If a managed worker refuses nested user namespaces, RootlessKit runtime state
 or its named Unix listener, build on a supported host. Verify archive
-execution separately from worker capability. Do not mount another room's
+execution separately from worker capability. Do not mount another chamber's
 socket, weaken process isolation, or substitute QEMU for a native Bubblewrap proof.
 
 ## Build the synthetic proof image on a supported host
