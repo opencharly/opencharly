@@ -110,7 +110,7 @@
  * EXIT  0 event / success · 1 a finding (due --check) · 2 the stop control refuses · 3 the keeper's approval is awaited (pr-check) · 4 timeout · 5 usage or API error ·
  *       6 lock (a peer would not yield) · 7 rate limit with no reset named within the hour · 8 the initial poll failed, or the owned set could not be read at two polls in a row · 143 terminated
  */
-import { guidanceProblems } from "./lib/guidance.ts";
+import { CLI_FILE, commandFlagsOf, guidanceProblems } from "./lib/guidance.ts";
 import { RULES_PROMPT, RULES_TABLE, contextRows, rulesProblems, signOffNote, takeRow } from "./lib/rules.ts";
 import { execFileSync, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -276,7 +276,9 @@ const IDENTITY_FLAGS = ["agent", "model", "confidence", "parent", "harness", "se
 /**
  * Each command's accepted flags: the ONE list `onlyFlags` refuses others against, and the one the
  * guidance facts read to decide that a `cli.ts <command> --<flag>` a text names exists
- * (scripts/gh/lib/guidance.ts, run by pr-check and scripts/check-guidance-facts.mjs).
+ * (scripts/gh/lib/guidance.ts, run by pr-check and scripts/check-guidance-facts.mjs). pr-check reads
+ * it as text from an umbrella pull request that changes this file (`commandFlagsOf`), so each command
+ * keeps to one line.
  */
 export const COMMAND_FLAGS: Record<string, readonly string[]> = {
   "comment": [...IDENTITY_FLAGS, "body", "body-file", "dry-run", "to", "head"],
@@ -1283,7 +1285,10 @@ async function cmdPrCheck(argv: string[], out: (s: string) => void, err: (s: str
     try { await ghJson(`/repos/${repo}/contents/${rel}?ref=${encodeURIComponent(head)}`); return true; }
     catch (e) { if (e instanceof GhError && e.status === 404) return false; throw e; }
   };
-  const guidance = await guidanceProblems(touched, readAtHead, atHead, COMMAND_FLAGS, repo === UMBRELLA);
+  // A pull request of the umbrella that changes the tools may add a command and the text that names it, so its
+  // pages are judged by the table of its head. Every other change is judged by the table of these tools.
+  const commands = repo === UMBRELLA && touched.includes(CLI_FILE) ? commandFlagsOf(await readAtHead(CLI_FILE)) : COMMAND_FLAGS;
+  const guidance = await guidanceProblems(touched, readAtHead, atHead, commands, repo === UMBRELLA);
   // The rules every review of the org is judged by are the umbrella's: a change must leave them whole.
   if (repo === UMBRELLA) {
     const onHead = async (path: string) => ((await atHead(path)) ? readAtHead(path) : null);
