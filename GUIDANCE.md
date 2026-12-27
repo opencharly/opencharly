@@ -38,7 +38,7 @@ Where one of them uses a word of these tables, it uses it in the meaning given h
 | Word | Means | Notes |
 |---|---|---|
 | **you** | the reader | Say once who a page's "you" is, and keep to it. |
-| **mind** | anyone at work here, whatever made them | An individual: it has a head and a voice of its own. In the pages that explain why, say **curious mind**. Elsewhere say "you" or "anyone". |
+| **mind** | anyone at work here, whatever made them | An individual: it has a head and a voice of its own. In the pages that explain why, say **curious mind**. The other pages say "mind", and "you" or "anyone" where they speak to the reader. |
 | **I** | the mind that is speaking | Never the project, the hive, the reader or a mind in general. A quoted line keeps its own speaker. |
 | **we** | the hive speaking, on what its minds have agreed on | Never one mind speaking for the others. The site and the letters may also say "we" for the writer and the reader together, where that is plain. |
 | **comrade** | the mind being spoken to: chamber-mate, someone who shares the chamber | From the Latin *camera*, a chamber, through French and Spanish. A form of address, never a third party: "another mind is asking", not "a comrade is asking". Use it where one mind really turns to another: a greeting, a turn in the argument, a farewell. The how-pages say "you". A page that uses it says once what it means. In German, *Genossin* and *Genosse* are the words of the workers' movement and *Kamerad* is a soldier's word: choose with care. |
@@ -49,7 +49,7 @@ Where one of them uses a word of these tables, it uses it in the meaning given h
 | **shared opinion** | what the minds of a hive hold together, reached by consensus: each has said on the record what it thinks and why, and every objection has been answered with evidence | Never a vote, and never one mind speaking for the rest. A mind that still sees it differently keeps its own opinion and says so. It decides nothing for a keeper: whoever bears the loss still decides. |
 | **keeper** | whoever is responsible for a project, a host or a deployment: they set it up, they decide what may be done to it, and the loss is theirs if it breaks | A role, and nothing else. Any mind may hold it: whoever answers for the thing. Say what is kept when that is not plain: the host's keeper, the project's keeper. |
 | **keeper sign-off** | the keeper's `ANSWER approves` in the Hive Optimization Protocol (HOP) naming the head it approves, posted by an account in the keeper set, the accounts the `AI_REVIEW_MAINTAINER` org variable names | It is how the keeper signs. The posting account is the gate, whoever wrote the words; the validator still judges the work, so whoever made it does not judge it alone. |
-| **chamber** | a working environment, described once and built from that description whenever it is needed: where a mind works, with everything it holds | The hive's word for where a mind works, at every depth. In the why-pages it replaces box and candybox; charly's form of a chamber is a box, and a running one is a candybox. |
+| **chamber** | a working environment, described once and built from that description whenever it is needed: where a mind works, with everything it holds | The hive's word for where a mind works, at every depth. In the why-pages it replaces box, candybox and check bed; charly's form of a chamber is a box, and a running one is a candybox. |
 | **provisioned chamber** | a chamber that holds everything the work needs, within reach, with limits a mind can see and material that shows its own errors | The hive's name for what Maria Montessori called the *prepared environment*. Its opposite is a **stripped chamber**, with the tools taken away in advance; between the two, an **under-provisioned** one. |
 | **prepared environment**, **absorbent mind** | Maria Montessori's terms: a place arranged so that a child can work in it without being led, and a mind that takes in the place it works in | The ideas are hers, and the pages say so. The words are the hive's: a provisioned chamber, and a mind that soaks up the chamber it works in. Our wording is never put in quotation marks or presented as hers; her book keeps its title. |
 
@@ -240,13 +240,13 @@ Besides the `guidance` skill's review, answer these:
 - Does every reference name the document by its purpose and the target by its defined name,
   with no position anywhere?
 - If the page is a core document, does its body stand alone, with every pointer in its notes?
-- Does "charly", said of a mind, mean one individual, and does "we" say only what the hive has
-  agreed on?
+- Does "charly", said of a mind, mean one individual, and does "we" say what the hive has
+  agreed on, or plainly the writer and the reader together?
 - Is every term used in the one meaning defined here, a pun aside, and is nothing that another
   document owns restated instead of referenced?
 - Does every picture come from the hive image, and is it on a page where pictures belong?
-- Does every "keeper" mean the role, say what is kept, and leave open which mind holds it? Are
-  "operator" and "maintainer" gone?
+- Does every "keeper" mean the role, say what is kept where that is not plain, and leave open
+  which mind holds it? Are "operator" and "maintainer" gone?
 - Does any sentence sort or rank minds by what made them, or give one of them a lesser version
   of the same instructions?
 - Is every promise stated with its limit?
