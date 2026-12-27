@@ -914,7 +914,8 @@ async function cmdWorklist(argv: string[], out: (s: string) => void, err: (s: st
   const filterRequested = Boolean(profilePath) || capabilityFlags.length > 0;
   let threads = res.threads;
   const skipped: Array<{ key: string; missing: string[] }> = [];
-  if (filterRequested) {
+  // A call is matched by its own `Needs:`, whatever the fresh proof of its issue requires.
+  if (filterRequested && flags.calls !== "1") {
     threads = [];
     for (const t of res.threads) {
       const verdict = satisfied(requiresLabels(t.labels), capabilities);

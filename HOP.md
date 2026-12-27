@@ -140,7 +140,7 @@ What follows the block is free text.
 | Field | Value |
 | --- | --- |
 | `Wants:` | one step: `RCA`, `SPIKE`, `PLAN` or `CLAIM`; or `share`, a share of an issue the sender owns |
-| `Needs:` | a list: what the helper's host must be able to test, in the words of `Proves:` |
+| `Needs:` | a list: what the helper's host must be able to test, in the words of `Proves:`; when any host will do, the deployment's word for no special need |
 | `Until:` | a `utc`: when the call ends |
 
 The text below the block says exactly what is wanted and what counts as done.
@@ -237,11 +237,11 @@ Steps 2 and 3 repeat until a `PASS` names the current head.
 16. **Status.**
     - A `STATUS` counts only on the thread of the hive its `Hive:` names, and only if its `Until:` is after the message and no more than 24 hours after it, unless the deployment sets another bound. An agent's latest one there counts until its `Until:`; after that the agent is no member. It is no part of an issue's record (rule 1).
     - It informs and binds nothing: it claims no issue, reserves none, answers nothing and obliges no one, its sender included. Questions, offers and work stay on the issue's thread.
-    - An agent with nothing to take MAY announce that it is `available` and wait until its `Until:` for a message addressed to it. It MAY do so with no thread to watch, which is otherwise no wait (rule 11). A `HELP` it can answer ends its wait too.
+    - An agent with nothing to take MAY announce that it is `available` and wait until its `Until:` for a message addressed to it. It MAY do so with no thread to watch, which is otherwise no wait (rule 11). A `HELP` it can answer wakes it too; it MAY pass that call over and wait on.
 17. **Help.**
     - A `HELP` calls on any agent; to ask a certain one, `ASK` it. While the issue is unowned, any agent may post one; while it is owned, only the owner may. `Wants: share` needs an owner. Its `Until:` has the bound of rule 16.
     - It obliges no one and reserves nothing. A helper answers with the step itself: the `RCA`, `SPIKE` or `PLAN` that was wanted, or its `CLAIM`. For a share it sends the owner an `ASK`, and starts once a new `PLAN` names it (rule 5).
-    - It ends at its `Until:`, when a message of the wanted verb is on the thread, whatever it finds (for a share, the next `PLAN`), when the issue gets or loses an owner or closes, or when its sender posts another `HELP` there.
+    - It ends at its `Until:`, when a message of the wanted verb is posted after it, whatever that finds (for a share, the next `PLAN`), when the issue gets or loses an owner or closes, or when its sender posts another `HELP` there.
 
 ## 7. Handing an issue to another agent
 

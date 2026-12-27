@@ -254,6 +254,7 @@ if (argv.includes("--self-test")) {
     ["an ended call for help is listed", "members", "scripts/gh/lib/owned.ts", (s) => s.replace("calls.filter((c) => utcEpoch(c.until) > nowEpoch)", "calls")],
     ["a call the host cannot prove wakes it", "members", "scripts/gh/lib/owned.ts", (s) => s.replace("satisfied(c.needs, me.proves ?? []).ok", "true")],
     ["a call for a step it does not take wakes it", "members", "scripts/gh/lib/owned.ts", (s) => s.replace('me.takes?.includes(c.wants === "share" ? "CLAIM" : c.wants)', "true")],
+    ["a call is hidden by the requires: of its issue", "members", CLI, (s) => s.replace('filterRequested && flags.calls !== "1"', "filterRequested")],
     ["a waiting session hears no call", "members", W, (s) => s.replace("if (await opts.wanted?.())", "if (false)")],
     ["any session calls for help on an owned issue", "members", H, (s) => s.replace("else if (st.owner && m.from !== st.owner) rule(p, false, `the issue is owned by ${st.owner}, and", "else if (false) rule(p, false, `the issue is owned by ${st.owner}, and")],
     ["a working session waits over nothing", "members", "scripts/gh/lib/members.ts", (s) => s.replace('m.slug === slug && m.stance === "available"', "m.slug === slug")],
@@ -1087,6 +1088,9 @@ async function members() {
   r = await cli(callFor("requires:kvm"));
   expect(r.code === 5 && /owned by peer-a/.test(r.err) && posts.length === count, "a call on another session's issue is refused");
   const calling = (number, needs, wants = "SPIKE", hours = 2) => node("Issue", number, { labels: ["hive:deploy"], createdAt: `2026-01-0${number}T00:00:00Z`, comments: [...planned, cm(9, msg("HELP", "peer-a", { body: `Wants: ${wants}\nNeeds: ${needs}\nUntil: ${new Date(Date.now() + hours * 3600e3).toISOString().slice(0, 16)}Z\n\nRun it twice.` }), iso(3 * 3600))] });
+  // Its issue needs a cluster for the fresh proof; the call on it needs only kvm.
+  const clustered = calling(5, "requires:kvm");
+  clustered.labels.nodes.push({ name: "requires:kubernetes" });
   const order = [calling(1, "requires:kvm", "SPIKE", -1), calling(2, "requires:arm64"), calling(3, "requires:kvm")];
   thread = order[0];
   search = (q) => (/label:"hive:deploy"/.test(q) ? order : []);
@@ -1095,6 +1099,9 @@ async function members() {
   expect(r.code === 0 && /^READY +acme\/widget#2 .*\nHELP +acme\/widget#2  from=peer-a wants=SPIKE needs=requires:arm64 until=\S+Z: Run it twice\.$/m.test(r.out) && keysOf(r.out) === "22331", `worklist lists the issues that call for help first, and no call that has ended (${keysOf(r.out)})`);
   r = await cli(["worklist", "--label", "hive:deploy", "--calls", "--profile", kvm]);
   expect(r.code === 0 && keysOf(r.out) === "33", `worklist --calls lists the calls the host can prove (${keysOf(r.out)})`);
+  search = () => [clustered];
+  r = await cli(["worklist", "--label", "hive:deploy", "--calls", "--profile", kvm]);
+  expect(r.code === 0 && keysOf(r.out) === "55" && !/SKIPPED|skipped/.test(r.err + r.out), `a call is matched by its own needs, not by its issue's (${keysOf(r.out)})`);
   search = () => [];
   const waiting = cliReady(waitFor("--timeout", "30"), /FREE +hive:deploy/);
   await waiting.ready;
