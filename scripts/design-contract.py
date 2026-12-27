@@ -210,7 +210,7 @@ def main(argv):
         return 1
     d = parse_table(design_text, DESIGN_TABLE)
     ahead_roles, ahead_methods, _ = split_baseline(read_baseline(baseline_path))
-    print("PASS design-contract: %d method rows, %d roles (%d role(s) and %d method row(s) where DESIGN is ahead of the contract, each a baseline row); every method name the schema does not declare is a baseline row" % (len(d), len(role_words(design_text, "_role: {")), len(ahead_roles), len(ahead_methods)))
+    print("PASS design-contract: %d method rows, %d roles (%d role(s) and %d method row(s) in which the contract does not follow DESIGN yet, each a baseline row); every method name the schema does not declare is a baseline row" % (len(d), len(role_words(design_text, "_role: {")), len(ahead_roles), len(ahead_methods)))
     return 0
 
 
