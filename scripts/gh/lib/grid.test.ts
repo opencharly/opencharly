@@ -73,16 +73,16 @@ test("a BLOCK by the gate disqualifies the round; a BLOCK by anyone else does no
   assert.equal(block("some-agent").blocked, false);
 });
 
-test("a bare RELEASE disqualifies; an addressed RELEASE answered by a CLAIM within Time does not", () => {
-  const bare = c("## RELEASE\n\nFrom: a\n\ndone\n", "a");
-  assert.equal(judgeThread([bare]).bareRelease, true);
-  const addressed = c("## RELEASE\n\nFrom: a\nTo: b\n\ndone\n", "a", "2026-12-10T00:00:00Z");
+test("a bare RELINQUISH disqualifies; an addressed RELINQUISH answered by a CLAIM within Time does not", () => {
+  const bare = c("## RELINQUISH\n\nFrom: a\n\ndone\n", "a");
+  assert.equal(judgeThread([bare]).bareRelinquish, true);
+  const addressed = c("## RELINQUISH\n\nFrom: a\nTo: b\n\ndone\n", "a", "2026-12-10T00:00:00Z");
   const claim = c("## CLAIM\n\nFrom: b\n\nmine\n", "b", "2026-12-10T00:30:00Z");
-  assert.equal(judgeThread([addressed, claim]).bareRelease, false);
+  assert.equal(judgeThread([addressed, claim]).bareRelinquish, false);
   const late = c("## CLAIM\n\nFrom: b\n\nmine\n", "b", "2026-12-10T02:00:00Z");
-  assert.equal(judgeThread([addressed, late]).bareRelease, true);
+  assert.equal(judgeThread([addressed, late]).bareRelinquish, true);
   const declined = c("## ANSWER\n\nFrom: b\n\nno\n", "b", "2026-12-10T00:10:00Z");
-  assert.equal(judgeThread([addressed, declined]).bareRelease, true);
+  assert.equal(judgeThread([addressed, declined]).bareRelinquish, true);
 });
 
 test("an aimed pull request that did not merge disqualifies a served issue", () => {

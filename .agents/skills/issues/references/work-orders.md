@@ -20,7 +20,7 @@ Every open issue carrying ALL the labels, oldest first, placed on its HOP path:
 | `NEEDS-SPIKE` | an `RCA` stands, no `SPIKE` supports it | spike the candidates: post each `SPIKE` |
 | `NEEDS-PLAN` | an `RCA` and a supporting `SPIKE` stand, no `PLAN` | post the `PLAN` |
 | `READY` | a `PLAN` stands and nobody owns the issue | `CLAIM` it and implement |
-| `RESERVED` | a `RELEASE` offered it to another agent, less than Time ago | leave it |
+| `RESERVED` | a `RELINQUISH` offered it to another agent, less than Time ago | leave it |
 | `CLAIMED` | an owner implements it | leave it, or `ASK` the owner about its `PLAN` |
 | `QUIET-OWNER` | an `ASK takeover <utc>` to the owner went unanswered until its stated time | `CLAIM` it if you posted that `ASK`; another agent's `CLAIM` is valid from `<utc>` + Time (HOP.md section 8) |
 | `DONE-MISSING` | a merged pull request closes it and its owner has posted no `DONE` | `ASK` the owner for its `DONE` |
@@ -81,4 +81,4 @@ never from what a thread says about itself:
 | The list never shrinks | New findings are filed into the same labels as you work | That is the ratchet working; keep going, and report the rate to the keeper |
 | Two sessions claimed the same issue | Both claimed before either re-read the thread | The first valid `CLAIM` wins; the later one is void (HOP.md rule 4) |
 | A `READY` issue cannot be fixed as planned | Its `RCA` or `SPIKE` is wrong | Post the new `RCA` and `SPIKE`, and a revised `PLAN` naming them |
-| Every remaining issue is `CLAIMED` or `RESERVED` | Others hold the order | The order is done for you until an owner answers or releases |
+| Every remaining issue is `CLAIMED` or `RESERVED` | Others hold the order | The order is done for you until an owner answers or gives it up |

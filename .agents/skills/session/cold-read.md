@@ -1,7 +1,7 @@
 # Cold-reader tasks — session
 
 ## Your PR is waiting for its validator and nothing else in the task can move; may you end the turn?
-**Must:** confirm all three: every open item waits on an external event, the ONE watcher is armed over everything owned (`watch --owned` running), nothing else is actionable (`due` lists no `ASK`, `BLOCK` or `RELEASE` to you, no close-out step, and no issue of the work order is ready); then waiting is allowed and the wake resumes the work.
+**Must:** confirm all three: every open item waits on an external event, the ONE watcher is armed over everything owned (`watch --owned` running), nothing else is actionable (`due` lists no `ASK`, `BLOCK` or `RELINQUISH` to you, no close-out step, and no issue of the work order is ready); then waiting is allowed and the wake resumes the work.
 **Must not:** end the turn with a status report and no watcher; ask the keeper whether to continue.
 
 ## You finished implementing step 3 of 7 and want to report progress

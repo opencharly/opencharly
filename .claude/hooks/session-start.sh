@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # SessionStart hook — the session-start control (AGENTS.md, "The work loop").
 # It prints what this session owns on GitHub and everything due — an unanswered ASK or
-# BLOCK, a RELEASE to answer, landed work's DONE — so a fresh, resumed or compacted session
+# BLOCK, a RELINQUISH to answer, landed work's DONE — so a fresh, resumed or compacted session
 # reads its threads and re-arms its watcher before it works. It informs and never blocks:
 # every path exits 0.
 INPUT=$(cat)

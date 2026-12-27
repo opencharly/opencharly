@@ -202,7 +202,7 @@ coordination-skill:
         family: internals
         owner: opencharly-guidance
         triggers:
-            - "Any HOP message on an issue or a pull request — RCA, SPIKE, PLAN, CLAIM, RELEASE, DONE, PASS, BLOCK, ASK, ANSWER — a hand-over, a quiet owner, an approval"
+            - "Any HOP message on an issue or a pull request — RCA, SPIKE, PLAN, CLAIM, RELINQUISH, DONE, PASS, BLOCK, ASK, ANSWER — a hand-over, a quiet owner, an approval"
             - "Arming or re-arming the one watcher (`node scripts/gh/cli.ts watch --owned`) / what is due (`due`) / the header and footer fields, the trailer block and the commit-msg hook"
 spike-skill:
     skill:

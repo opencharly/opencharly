@@ -120,12 +120,12 @@ export function isServed(issue: GridIssue): boolean {
 
 interface ThreadVerdict {
   blocked: boolean;
-  bareRelease: boolean;
+  bareRelinquish: boolean;
 }
 
 /**
  * Judge one thread's HOP messages for the clean rule: a `BLOCK` by the gate's account
- * disqualifies the round, a bare `RELEASE` disqualifies it, and an addressed `RELEASE`
+ * disqualifies the round, a bare `RELINQUISH` disqualifies it, and an addressed `RELINQUISH`
  * that its target neither `CLAIM`ed within Time nor declined is the same as a bare one.
  * A declined address (an `ANSWER` that does not claim) counts as bare, as DGM.md states.
  */
@@ -135,29 +135,29 @@ export function judgeThread(comments: GridComment[]): ThreadVerdict {
     .filter((x) => x.m !== null)
     .sort((a, b) => Date.parse(a.c.createdAt) - Date.parse(b.c.createdAt));
   let blocked = false;
-  let bareRelease = false;
+  let bareRelinquish = false;
   for (let i = 0; i < msgs.length; i++) {
     const { m, c, who } = msgs[i] as { m: NonNullable<ReturnType<typeof parseMessage>>; c: GridComment; who: string };
     if (m.verb === "BLOCK" && who === VALIDATOR) blocked = true;
-    if (m.verb !== "RELEASE") continue;
+    if (m.verb !== "RELINQUISH") continue;
     if (m.to.length === 0) {
-      bareRelease = true;
+      bareRelinquish = true;
       continue;
     }
-    // An addressed RELEASE is a hand-over only when its target CLAIMed within Time;
+    // An addressed RELINQUISH is a hand-over only when its target CLAIMed within Time;
     // a decline or an expiry is a bare one (DGM.md §5).
     const limit = Date.parse(c.createdAt) / 1000 + REPLY_MINUTES * 60;
     const answered = msgs.some(
       (x) => x !== msgs[i] && m.to.includes(x.who) && Date.parse(x.c.createdAt) / 1000 <= limit && (x.m!.verb === "CLAIM" || x.m!.verb === "ANSWER"),
     );
     if (!answered) {
-      bareRelease = true;
+      bareRelinquish = true;
     } else {
       const claimed = msgs.some((x) => m.to.includes(x.who) && x.m!.verb === "CLAIM" && Date.parse(x.c.createdAt) / 1000 <= limit);
-      if (!claimed) bareRelease = true;
+      if (!claimed) bareRelinquish = true;
     }
   }
-  return { blocked, bareRelease };
+  return { blocked, bareRelinquish };
 }
 
 /** Judge one issue: served, and clean when every clean condition holds. */
@@ -175,9 +175,9 @@ export function judgeIssue(issue: GridIssue): { served: boolean; clean: boolean;
   if (prs.some((p) => !p.mergedAt)) reasons.push("a pull request aimed at it did not merge");
   const prThread = judgeThread(prs.flatMap((p) => p.comments));
   if (prThread.blocked) reasons.push("a BLOCK precedes the PASS in a round");
-  if (prThread.bareRelease) reasons.push("a bare RELEASE on a pull request");
+  if (prThread.bareRelinquish) reasons.push("a bare RELINQUISH on a pull request");
   const issueThread = judgeThread(issue.comments);
-  if (issueThread.bareRelease) reasons.push("a bare RELEASE on the issue");
+  if (issueThread.bareRelinquish) reasons.push("a bare RELINQUISH on the issue");
   // A CLAIM that HOP voided never reaches the tracker: `cli.ts comment` refuses it, so
   // there is nothing to see here for that clause.
   return { served: true, clean: reasons.length === 0, reasons };

@@ -184,7 +184,7 @@ export default {
       draft.add({
         name: "hop_due",
         description:
-          "What needs this session now: an unanswered ASK or BLOCK, a RELEASE to answer, a claim " +
+          "What needs this session now: an unanswered ASK or BLOCK, a RELINQUISH to answer, a claim " +
           "that became valid, a lapsed reservation, and what landed work still owes (a DONE, an open " +
           "issue, a remote branch). Use it at session start and before ending a turn.",
         input: { type: "object", properties: { agent: idProps.agent }, required: [] },
@@ -199,7 +199,7 @@ export default {
         name: "hop_watch",
         description:
           "Wait (one-shot, bounded) for the first new GitHub information on one or more pull " +
-          "requests or issues — merged / closed / verdict / merge / checks / a HOP ASK, RELEASE, " +
+          "requests or issues — merged / closed / verdict / merge / checks / a HOP ASK, RELINQUISH, " +
           "claimable issue or lapsed reservation / comment (other sessions only) / landing — and " +
           "return the ARM baseline plus the wake line, or a TIMEOUT notice. Pass NO events: the " +
           "default is every event.",

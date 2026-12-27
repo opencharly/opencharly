@@ -13,7 +13,7 @@ import type { Item } from "./thread.ts";
 
 // --- vocabulary (HOP.md sections 1-3; equal to HOP.cue) -----------------------------------
 
-export const VERBS = ["RCA", "SPIKE", "PLAN", "CLAIM", "RELEASE", "DONE", "PASS", "BLOCK", "ASK", "ANSWER", "ISSUE", "PR"] as const;
+export const VERBS = ["RCA", "SPIKE", "PLAN", "CLAIM", "RELINQUISH", "DONE", "PASS", "BLOCK", "ASK", "ANSWER", "ISSUE", "PR"] as const;
 export type Verb = (typeof VERBS)[number];
 
 /** A description's verbs (section 2): a comment's verb is one of the other ten. */
@@ -29,7 +29,7 @@ export const ROUTING: Record<Verb, { to: [number, number]; head: "must" | "pr" |
   SPIKE: { to: [0, 0], head: "none" },
   PLAN: { to: [0, 0], head: "none" },
   CLAIM: { to: [0, 1], head: "none" },
-  RELEASE: { to: [0, 1], head: "none" },
+  RELINQUISH: { to: [0, 1], head: "none" },
   DONE: { to: [0, 0], head: "none" },
   PASS: { to: [1, 1], head: "must" },
   BLOCK: { to: [1, 1], head: "must" },
@@ -627,7 +627,7 @@ export function spikeSupports(text: string): boolean {
   return /^Supports\b/.test(firstLine(text));
 }
 
-/** Why a claim, release or plan took effect or did not. */
+/** Why a CLAIM, RELINQUISH or PLAN took effect or did not. */
 export interface Ruling {
   post: Post;
   valid: boolean;
@@ -638,7 +638,7 @@ export interface Ruling {
 export interface IssueState {
   owner: string;
   ownerSince: number;
-  /** A RELEASE To: an agent, and when its reservation ends. */
+  /** A RELINQUISH To: an agent, and when its reservation ends. */
   reservation: { to: string; from: string; until: number } | null;
   plan: Post | null;
   planAuthor: string;
@@ -659,12 +659,12 @@ export interface Takeover {
 
 /** Whether `from` sent a message `To:` `to` strictly after `since`. */
 function answeredSince(posts: Post[], from: string, to: string, since: number, before: number): boolean {
-  return posts.some((p) => p.msg && p.at > since && p.at <= before && p.msg.from === from && (p.msg.to.includes(to) || p.msg.verb === "RELEASE"));
+  return posts.some((p) => p.msg && p.at > since && p.at <= before && p.msg.from === from && (p.msg.to.includes(to) || p.msg.verb === "RELINQUISH"));
 }
 
 /**
  * Read an issue's thread in order and apply rules 3-7 and sections 7-8: who owns it, its
- * plan, its reservation, and why each CLAIM, RELEASE, PLAN and DONE did or did not count.
+ * plan, its reservation, and why each CLAIM, RELINQUISH, PLAN and DONE did or did not count.
  */
 export function issueState(description: string, posts: Post[], tMin = REPLY_MINUTES): IssueState {
   const t = tMin * 60;
@@ -715,7 +715,7 @@ export function issueState(description: string, posts: Post[], tMin = REPLY_MINU
           break;
         }
         if (!st.owner && st.reservation && st.reservation.to !== m.from) {
-          rule(p, false, `reserved for ${st.reservation.to} until the RELEASE is Time old`);
+          rule(p, false, `reserved for ${st.reservation.to} until the RELINQUISH is Time old`);
           break;
         }
         st.owner = m.from;
@@ -726,15 +726,15 @@ export function issueState(description: string, posts: Post[], tMin = REPLY_MINU
         rule(p, true, "the first valid CLAIM");
         break;
       }
-      case "RELEASE":
+      case "RELINQUISH":
         if (m.from !== st.owner) {
-          rule(p, false, "only the owner releases");
+          rule(p, false, "only the owner relinquishes");
           break;
         }
         st.owner = "";
         st.takeovers = [];
         st.reservation = m.to.length ? { to: m.to[0], from: m.from, until: p.at + t } : null;
-        rule(p, true, m.to.length ? `offered to ${m.to[0]}` : "released");
+        rule(p, true, m.to.length ? `offered to ${m.to[0]}` : "relinquished");
         break;
       case "DONE":
         if (m.from !== st.owner) {
@@ -779,14 +779,14 @@ export function unansweredBlocks(posts: Post[], author: string): Post[] {
 
 // --- obligations: what needs an agent, and when (rules 10, 11, 13; sections 7, 8) ----------
 
-export type DueKind = "ask" | "release" | "block" | "claimable" | "reserved-lapsed";
+export type DueKind = "ask" | "relinquish" | "block" | "claimable" | "reserved-lapsed";
 
 /** One thing an agent owes or may now do, and the moment it is due. */
 export interface Due {
   kind: DueKind;
   key: string;
   post: Post;
-  /** Unix seconds: when it is due (an ASK, a RELEASE) or becomes possible (a claim). */
+  /** Unix seconds: when it is due (an ASK, a RELINQUISH) or becomes possible (a claim). */
   at: number;
   what: string;
 }
@@ -794,10 +794,10 @@ export interface Due {
 /**
  * Everything on one thread that needs `me`:
  *   ask             an ASK To: me I have not answered — due at Time;
- *   release         a RELEASE To: me, still reserved — CLAIM or ANSWER within Time;
+ *   relinquish      a RELINQUISH To: me, still reserved — CLAIM or ANSWER within Time;
  *   block           a BLOCK To: me I have not answered;
  *   claimable       my takeover ASK to the owner, unanswered: my CLAIM is valid from its stated time (section 8);
- *   reserved-lapsed my RELEASE To: an agent that neither claimed nor answered within Time.
+ *   reserved-lapsed my RELINQUISH To: an agent that neither claimed nor answered within Time.
  */
 export function duesOn(key: string, description: string, posts: Post[], me: string, nowEpoch: number, tMin = REPLY_MINUTES): Due[] {
   const t = tMin * 60;
@@ -818,9 +818,9 @@ export function duesOn(key: string, description: string, posts: Post[], me: stri
   }
   if (st.reservation) {
     const r = st.reservation;
-    const rel = [...posts].reverse().find((p) => p.msg?.verb === "RELEASE" && p.msg.from === r.from)!;
-    if (r.to === me) out.push({ kind: "release", key, post: rel, at: r.until, what: `${r.from} offers this issue: CLAIM or ANSWER` });
-    if (r.from === me && nowEpoch >= r.until) out.push({ kind: "reserved-lapsed", key, post: rel, at: r.until, what: `${r.to} did not answer the RELEASE` });
+    const rel = [...posts].reverse().find((p) => p.msg?.verb === "RELINQUISH" && p.msg.from === r.from)!;
+    if (r.to === me) out.push({ kind: "relinquish", key, post: rel, at: r.until, what: `${r.from} offers this issue: CLAIM or ANSWER` });
+    if (r.from === me && nowEpoch >= r.until) out.push({ kind: "reserved-lapsed", key, post: rel, at: r.until, what: `${r.to} did not answer the RELINQUISH` });
   }
   return out;
 }

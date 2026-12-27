@@ -660,7 +660,7 @@ for label, command, expected in (
 ):
     expect(label, gate(PUSH_GATE, command), expected)
 
-# The read-everything precondition: a push waits while an ASK, a BLOCK or a RELEASE addressed to the
+# The read-everything precondition: a push waits while an ASK, a BLOCK or a RELINQUISH addressed to the
 # session is unanswered (HOP.md rules 10 and 13). A fake project root carries the toolset path and a
 # stub `node` plays `due --json`.
 DUE_ASK = '{"dues":[{"kind":"ask","key":"acme/widget#10","what":"ASK from peer: please rebase"}]}'
