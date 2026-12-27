@@ -791,6 +791,7 @@ test("a closing keyword outside Issue is a finding, not a second closure", () =>
     ["This closes #2570.", ["closes #2570"]],
     ["Fixes acme/widget#2, resolves acme/widget#3.", ["Fixes acme/widget#2", "resolves acme/widget#3"]],
     ["CLOSES: #2570", ["CLOSES: #2570"]],
+    ["Fixes https://github.com/acme/widget/issues/3.", ["Fixes https://github.com/acme/widget/issues/3"]],
     ["Fixes: acme/widget#2570", ["Fixes: acme/widget#2570"]],
   ] as const) {
     const findings = only(facts({ body: body({ changes }) }));

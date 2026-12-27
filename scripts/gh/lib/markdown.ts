@@ -1,4 +1,4 @@
-// The one reader of a Markdown text's headings and fences.
+// The one reader of a Markdown text's headings, fences and code spans.
 
 /**
  * Which lines of a Markdown text stand in a code fence, its two marks included; the text of each
@@ -22,6 +22,12 @@ export function fences(lines: string[]): { fenced: boolean[]; blocks: string[]; 
     return true;
   });
   return { fenced, blocks: blocks.map((b) => b.join("\n")), open: fence !== "" };
+}
+
+/** The lines of a Markdown text with its code taken out: a mark stands for a fenced line and for a code span. */
+export function prose(lines: string[]): string[] {
+  const { fenced } = fences(lines);
+  return lines.map((line, i) => (fenced[i] ? "\uFFFC" : line.replace(/(`+)(?!`)[^\n]*?(?<!`)\1(?!`)/g, "\uFFFC")));
 }
 
 /**

@@ -20,9 +20,8 @@ import {
   DEFAULT_WORKFLOW,
   batchSnapshot,
   classify,
-  parseItem,
-  type Item,
 } from "../../scripts/gh/lib/watch.ts";
+import { parseItem, type Item } from "../../scripts/gh/lib/thread.ts";
 
 const text = (t: string) => ({ content: [{ type: "text" as const, text: t }], details: {} });
 
@@ -51,7 +50,7 @@ export default function (pi: ExtensionAPI) {
         items.push(it);
       }
       try {
-        const { snaps } = await batchSnapshot(items, {
+        const snaps = await batchSnapshot(items, {
           workflow: DEFAULT_WORKFLOW,
           check: DEFAULT_CHECK,
           signal,

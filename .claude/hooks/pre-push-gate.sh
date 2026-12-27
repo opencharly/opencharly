@@ -300,7 +300,7 @@ for _, globs, args in invocations:
 
 def unhandled():
     """The ASKs, BLOCKs and RELEASEs addressed to this session it has not answered, or "" when none, unknown or unreadable.
-    `due --owed` reads them over REST alone, so a spent GraphQL quota does not make them unknown."""
+    `due --owed` reads them."""
     root, cli = toolset()
     session = event.get("session_id") or ""
     if not cli or not (session or os.environ.get("COORD_AGENT")):

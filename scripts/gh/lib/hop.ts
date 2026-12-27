@@ -9,7 +9,7 @@
  * section it implements.
  */
 import { ghJson } from "./github.ts";
-import type { Item } from "./watch.ts";
+import type { Item } from "./thread.ts";
 
 // --- vocabulary (HOP.md sections 1-3; equal to HOP.cue) -----------------------------------
 

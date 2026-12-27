@@ -102,7 +102,7 @@ const stripComments = (src) =>
 const code = stripComments(readFileSync(pluginPath, "utf8"));
 ok(/from "\.\.\/\.\.\/scripts\/gh\/cli\.ts"/.test(code) && /\bmain\(/.test(code), "the plugin runs the shared CLI in process (scripts/gh/cli.ts main)");
 ok(!/spawnSync|Bun\.spawn|child_process|\.sh\b/.test(code), "the plugin spawns no shell");
-ok(!/ghJson|ghGraphql|fetch\(/.test(code), "the plugin makes no GitHub request of its own");
+ok(!/ghJson|fetch\(/.test(code), "the plugin makes no GitHub request of its own");
 ok(!/\[\s*"(CLAIM|PLAN|RCA|ASK)"/.test(code) && !/parseMessage|buildMessage|issueState/.test(code), "the plugin carries no verb table, grammar or judge of its own");
 
 // --- A. the definition ----------------------------------------------------------------------
@@ -136,26 +136,21 @@ for (const raw of ["eager-orchid-ses_DE66902b9fA1", "ses_0abc", "Weird__Name--x"
 const REAL_ENV = { ...process.env };
 for (const k of Object.keys(process.env)) if (k.startsWith("COORD_") || k === "CLAUDE_CODE_SESSION_ID" || k === "PI_SESSION_ID") delete process.env[k];
 process.env.GH_STATE_DIR = mkdtempSync(join(tmpdir(), "check-opencode-hop-state-"));
+process.env.XDG_CACHE_HOME = mkdtempSync(join(tmpdir(), "check-opencode-hop-cache-"));
 const iso = new Date().toISOString();
-const issue = {
-  __typename: "Issue", number: 7, title: "t", body: "## Problem statement\nx\n", state: "OPEN", createdAt: iso, updatedAt: iso,
-  author: { login: "tester" }, repository: { nameWithOwner: "o/r" }, assignees: { nodes: [] }, labels: { nodes: [] },
-  closedByPullRequestsReferences: { nodes: [] }, comments: { nodes: [] },
-};
 const writes = [];
 const server = createServer((req, res) => {
   let raw = "";
   req.on("data", (c) => (raw += c));
   req.on("end", () => {
     res.setHeader("content-type", "application/json");
-    if (req.method !== "GET" && req.url !== "/graphql") writes.push(`${req.method} ${req.url}`);
+    if (req.method !== "GET") writes.push(`${req.method} ${req.url}`);
     // A thread is read over REST: the issue and its comments, as REST gives them.
     if (req.method === "GET" && /^\/repos\/o\/r\/issues\/7(\?|$)/.test(req.url)) {
-      return res.end(JSON.stringify({ number: 7, title: "t", body: issue.body, state: "open", created_at: iso, updated_at: iso, user: { login: "tester" }, labels: [] }));
+      return res.end(JSON.stringify({ number: 7, title: "t", body: "## Problem statement\nx\n", state: "open", created_at: iso, updated_at: iso, user: { login: "tester" }, labels: [] }));
     }
-    if (req.method === "GET" && /^\/repos\/o\/r\/issues\/7\/(comments|timeline)/.test(req.url)) return res.end("[]");
-    const q = String(JSON.parse(raw || "{}").query ?? "");
-    if (/search\(/.test(q)) return res.end(JSON.stringify({ data: { search: { issueCount: 0, pageInfo: { hasNextPage: false, endCursor: null }, nodes: [] } } }));
+    if (req.method === "GET" && /^\/repos\/o\/r\/issues\/7\/comments/.test(req.url)) return res.end("[]");
+    if (req.method === "GET" && req.url.startsWith("/search/issues?")) return res.end(JSON.stringify({ total_count: 0, incomplete_results: false, items: [] }));
     res.statusCode = 404;
     res.end(JSON.stringify({ message: `unexpected ${req.method} ${req.url}` }));
   });

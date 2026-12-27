@@ -27,7 +27,7 @@
  *   node scripts/gh/cli.ts rules   <pr> --out DIR [--ref REV] [--body-file F]
  *   node scripts/gh/cli.ts profile [--write] [--profile FILE]
  *   node scripts/gh/cli.ts session start | stop | end | scratch   [--agent A]   (the harness's session controls)
- *   node scripts/gh/cli.ts grid    [--wave YYYY-Www | --since DATE --until DATE] [--parallel N] [--json]
+ *   node scripts/gh/cli.ts grid    [--wave YYYY-Www | --since DATE --until DATE] [--json]
  *                                  (DGM.md §5: d, s, coverage, width and the clean rate over the pinned repositories)
  *
  * Identity flags: --agent, --harness, --session, --model, --confidence, --parent. A session
@@ -64,8 +64,8 @@
  *           RELEASE to answer, a claim that became valid, a lapsed reservation, a DONE, an issue
  *           or a branch that landed work still owes. --check exits 1 while any is due, and also
  *           names every owned item no live watcher on this host covers (UNWATCHED). --owed reads
- *           only the threads that address the session, over REST alone, and lists what is due
- *           there — the push hook's question — so a spent GraphQL quota does not hide it.
+ *           only the threads that address the session, and lists what is due there: the push
+ *           hook's question.
  * pr-check  the facts of a pull request a script decides without reading for meaning
  *           (lib/prcheck.ts): the description's sections, its plan conformance map against
  *           HOP.cue's #PlanConformance and against DESIGN.md, the trailer block and its tier
@@ -117,6 +117,7 @@ import { createHash } from "node:crypto";
 import { existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
+import { text as readText } from "node:stream/consumers";
 import { pathToFileURL } from "node:url";
 import { GhError, RateLimitedError, ghJson, rateLimitMessage } from "./lib/github.ts";
 import {
@@ -143,11 +144,10 @@ import {
   batchSnapshot,
   checkInterval,
   parseEvents,
-  parseItem,
   runWatch,
   stateSummary,
-  type Item,
 } from "./lib/watch.ts";
+import { parseItem, readThread, type Item, type ReadOptions, type SearchResult } from "./lib/thread.ts";
 import {
   FIELDS,
   LEGACY_TRAILERS,
@@ -200,12 +200,9 @@ import {
   ownedSet,
   postsOf,
   prepareMessage,
-  readThread,
-  toItems,
   worklist,
   type Me,
   type Obligation,
-  type SearchResult,
 } from "./lib/owned.ts";
 import {
   asFinding, citedIds, cueVet, descriptionAuthor, filedKeys, gitlinkMove, guardedFiles, implementedIssue, isDesignChange, keeperApproval, keeperSet, localDiff, localProducerDocs, pathsOf, prProblems, remoteProducerDocs, signOff,
@@ -296,7 +293,7 @@ export const COMMAND_FLAGS: Record<string, readonly string[]> = {
   "rules": ["out", "ref", "body-file"],
   "status": ["workflow", "check"],
   "session": ["agent", "model", "parent", "session", "org", "over"],
-  "grid": ["wave", "since", "until", "parallel", "json"],
+  "grid": ["wave", "since", "until", "json"],
 };
 
 /**
@@ -713,17 +710,17 @@ const dueLine = (o: Obligation, now: number): string =>
   `DUE  ${o.kind.toUpperCase().padEnd(15)} ${o.key}  ${o.what}${o.at > now ? `  (from ${new Date(o.at * 1000).toISOString()})` : ""}`;
 
 /** What needs the session now, and what is unwatched. */
-async function readDue(flags: Record<string, string>, me: Me, err: (s: string) => void) {
+async function readDue(flags: Record<string, string>, me: Me, err: (s: string) => void, opts: ReadOptions = {}) {
   const org = flags.org ?? DEFAULT_ORG;
   const now = nowEpoch();
-  const open = await inFlightThreads(org, me, now);
-  const merged = await mergedThreads(org, me, uint(flags.days, 14, "days"), now);
+  const open = await inFlightThreads(org, me, now, opts);
+  const merged = await mergedThreads(org, me, uint(flags.days, 14, "days"), now, opts);
   noteTruncated("the threads in flight", open, err);
   noteTruncated("the merged pull requests", merged, err);
   return { now, owned: ownedSet(open.threads, me, now), dues: obligations(open.threads, merged.threads, me, now) };
 }
 
-// The push hook's question, over REST alone: what is due on the threads that address this session.
+// The push hook's question: what is due on the threads that address this session.
 // The same judgment as `due` (obligations), over those threads read by their comments, with no
 // merged pull request, so no close-out step comes out and no owned set is read.
 async function readOwed(flags: Record<string, string>, me: Me, err: (s: string) => void) {
@@ -1320,7 +1317,7 @@ async function cmdStatus(argv: string[], out: (s: string) => void): Promise<numb
   const { flags, pos } = parseArgs(argv);
   onlyFlags(flags, COMMAND_FLAGS["status"]);
   const its = items(pos);
-  const { snaps } = await batchSnapshot(its, { workflow: flags.workflow ?? DEFAULT_WORKFLOW, check: flags.check ?? DEFAULT_CHECK });
+  const snaps = await batchSnapshot(its, { workflow: flags.workflow ?? DEFAULT_WORKFLOW, check: flags.check ?? DEFAULT_CHECK });
   for (const it of its) {
     const s = snaps.get(it.key);
     if (!s) continue;
@@ -1332,11 +1329,28 @@ async function cmdStatus(argv: string[], out: (s: string) => void): Promise<numb
 
 // --- session controls -----------------------------------------------------------------------
 
-function readStdinJson(): Record<string, unknown> {
+/** How long a session control waits for the end of its input: half of the time a hook may take. */
+const INPUT_DEADLINE_MS = 30_000;
+
+/**
+ * The JSON a hook sends on stdin, read to its end: on a loaded host it arrives late. A terminal, no
+ * input and invalid JSON give an empty object; an input that does not end by the deadline is an error.
+ */
+async function readStdinJson(): Promise<Record<string, unknown>> {
   if (process.stdin.isTTY) return {};
+  const deadline = Number(process.env.GH_INPUT_DEADLINE_MS || INPUT_DEADLINE_MS);
+  let late: NodeJS.Timeout | undefined;
+  const text = await Promise.race([
+    readText(process.stdin),
+    new Promise<never>((_, reject) => {
+      late = setTimeout(() => {
+        process.stdin.destroy();
+        reject(new UsageError(`session: the input on stdin did not end within ${deadline} ms — end it, or give an empty one with </dev/null`));
+      }, deadline);
+    }),
+  ]).finally(() => clearTimeout(late));
   try {
-    const text = readFileSync(0, "utf8").trim();
-    return text ? JSON.parse(text) : {};
+    return text.trim() ? JSON.parse(text) : {};
   } catch {
     return {};
   }
@@ -1410,7 +1424,7 @@ async function cmdSession(argv: string[], out: (s: string) => void, err: (s: str
   const { flags, pos } = parseArgs(rest);
   onlyFlags(flags, COMMAND_FLAGS["session"]);
   if (pos.length || !["start", "stop", "end", "scratch"].includes(action)) throw new UsageError("session takes start | stop | end | scratch");
-  const hook = readStdinJson();
+  const hook = await readStdinJson();
   if (!flags.session && typeof hook.session_id === "string") flags.session = hook.session_id;
   if (action === "scratch") {
     const over = flags.over === undefined ? SCRATCH_REPORT_BYTES : Number(flags.over);
@@ -1441,7 +1455,7 @@ async function cmdSession(argv: string[], out: (s: string) => void, err: (s: str
   }
   let state;
   try {
-    state = await readDue(flags, me, err);
+    state = await readDue(flags, me, err, { once: true });
   } catch (e: any) {
     if (e instanceof UsageError) throw e;
     out(`session: GitHub could not be read (${e?.message ?? e}) — the check did not run`);
@@ -1474,7 +1488,7 @@ async function cmdSession(argv: string[], out: (s: string) => void, err: (s: str
 
 // --- grid -----------------------------------------------------------------------------------
 
-/** `grid [--wave YYYY-Www | --since D --until D] [--parallel N] [--json]` — DGM.md §5. */
+/** `grid [--wave YYYY-Www | --since D --until D] [--json]` — DGM.md §5. */
 async function cmdGrid(argv: string[], out: (s: string) => void): Promise<number> {
   const { flags, pos } = parseArgs(argv, ["json"]);
   onlyFlags(flags, COMMAND_FLAGS["grid"]);
@@ -1490,9 +1504,7 @@ async function cmdGrid(argv: string[], out: (s: string) => void): Promise<number
   } else {
     ({ since, until } = currentWave());
   }
-  const parallel = flags.parallel === undefined ? 4 : Number(flags.parallel);
-  if (!Number.isInteger(parallel) || parallel < 1) throw new UsageError(`--parallel needs a positive integer (got '${flags.parallel}')`);
-  const { summary } = await readGrid({ since, until, root: process.cwd(), parallel });
+  const { summary } = await readGrid({ since, until, root: process.cwd() });
   if (flags.json === "1") {
     out(JSON.stringify(summary, null, 2));
     return EXIT.OK;
@@ -1502,8 +1514,7 @@ async function cmdGrid(argv: string[], out: (s: string) => void): Promise<number
     out(`  ${cell.padEnd(30)} d=${String(c.d).padStart(3)}  s=${String(c.s).padStart(3)}  ${(c.s / c.d).toFixed(2)}`);
   }
   out(
-    `populated ${summary.populated}  coverage ${summary.coverage}  width ${summary.width}  clean ${summary.clean}/${summary.served} = ${summary.cleanRate}` +
-      (summary.incomplete ? `  (${summary.incomplete} served thread(s) truncated)` : ""),
+    `populated ${summary.populated}  coverage ${summary.coverage}  width ${summary.width}  clean ${summary.clean}/${summary.served} = ${summary.cleanRate}`,
   );
   return EXIT.OK;
 }

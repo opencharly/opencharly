@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { armNotable, emptySnap, formatWake, hopTimer, itemQuery, landingState, mergeChange, newItems, parseItem, passSuperseded, reviewClassOf, runWatch, seenComment, snapshotsFrom, stateSummary, watchEvent, withKinds, type CommentSeen } from "./watch.ts";
+import { armNotable, batchSnapshot, classify, emptySnap, formatWake, hopTimer, landingState, mergeChange, newItems, observeChecks, passSuperseded, reviewClassOf, runWatch, seenComment, stateSummary, watchEvent, type CommentSeen } from "./watch.ts";
 import { buildMessage, type Message } from "./hop.ts";
+import { parseItem } from "./thread.ts";
 
 // A PASSed, open, mergeable PR whose verdict completed a while ago: the shape landingState
 // judges. The merge-queue entry is the only variable the cases below add.
@@ -11,7 +11,6 @@ function passSnap() {
   s.isPr = true;
   s.state = "open";
   s.merged = false;
-  s.mergeable = "mergeable";
   s.mergeState = "clean";
   s.autoMerge = true;
   s.headOid = "abc";
@@ -20,7 +19,6 @@ function passSnap() {
   s.checkConclusion = "success";
   s.checkCompletedEpoch = 1000;
   s.observedEpoch = 2000;
-  s.updatedEpoch = 2000;
   return s;
 }
 
@@ -32,7 +30,7 @@ const hm = (verb: Message["verb"], from: string, body: string, o: { to?: string[
 
 // A comment log entry as the watcher records it: the HOP message it parsed, and when.
 function seen(id: string, at: number, text: string, login = "acct", where = "#1"): CommentSeen {
-  return seenComment(where, { databaseId: id, author: { login }, createdAt: new Date(at * 1000).toISOString(), body: text });
+  return seenComment(where, { id, login, createdEpoch: at, body: text });
 }
 
 // A validator verdict on HEAD, posted by the gate's account.
@@ -75,8 +73,7 @@ test("a later PASS after the BLOCK clears the supersession", () => {
 
 test("a queued PR is progress, not a landing stall", () => {
   const queued = passSnap();
-  queued.queueState = "awaiting_checks";
-  queued.queuePosition = 1;
+  queued.queued = true;
   assert.equal(landingState(queued, { nowEpoch: 3000, landMin: 5 }), "");
 });
 test("the queue entry is what suppresses the landing alarm", () => {
@@ -85,78 +82,28 @@ test("the queue entry is what suppresses the landing alarm", () => {
   assert.equal(landingState(passSnap(), { nowEpoch: 3000, landMin: 5 }), "armed-clean");
 });
 
-test("the state summary names the queue and its position", () => {
+test("the state summary says that a pull request is queued", () => {
   const queued = passSnap();
-  queued.queueState = "queued";
-  queued.queuePosition = 2;
-  assert.match(stateSummary(queued), /queue=queued@2/);
+  queued.queued = true;
+  assert.match(stateSummary(queued), /queue=queued/);
 });
 
-test("the snapshot carries the entry from the query data", () => {
-  const data = {
-    i0: {
-      pullRequest: {
-        state: "OPEN",
-        merged: false,
-        mergeable: "MERGEABLE",
-        mergeStateStatus: "CLEAN",
-        autoMergeRequest: { enabledAt: "2026-12-08T14:41:00Z" },
-        mergeQueueEntry: { state: "AWAITING_CHECKS", position: 1 },
-        updatedAt: "2026-12-08T14:41:00Z",
-        headRefOid: "abc",
-        comments: { nodes: [] },
-        reviews: { nodes: [] },
-        closingIssuesReferences: { nodes: [] },
-        commits: { nodes: [] },
-      },
-    },
-  };
-  const items = [{ owner: "opencharly", repo: "opencharly", num: 1655, key: "opencharly/opencharly#1655" }];
-  const s = snapshotsFrom(items, data, { check: "validate / validate" } as never).get("opencharly/opencharly#1655");
-  assert.ok(s, "the snapshot was not built");
-  assert.equal(s.isPr, true);
-  assert.equal(s.queueState, "awaiting_checks");
-  assert.equal(s.queuePosition, 1);
+const OPTS = { workflow: "charly/pr-validator", check: "validate / validate" };
+const run = (id: number, o: object = {}) => ({ id, name: OPTS.check, status: "completed", conclusion: "failure", check_suite: { id: 1 }, started_at: `2026-12-08T14:4${id}:00Z`, completed_at: "2026-12-08T15:00:00Z", ...o });
+
+test("the verdict is the newest check of the validator's own workflow", () => {
+  const s = emptySnap();
+  const runs = [{ name: OPTS.workflow, check_suite_id: 1, status: "completed" }, { name: "other", check_suite_id: 2, status: "completed" }];
+  observeChecks(s, runs, [run(1), run(3, { conclusion: "success" }), run(2), run(4, { check_suite: { id: 2 } })], OPTS);
+  assert.deepEqual([s.checkRunId, s.checkConclusion, s.suiteStatus], ["3", "success", "completed"]);
+  assert.deepEqual(s.failingChecks, ["validate / validate:failure"], "the same name in another workflow is a sibling check");
 });
 
-test("the snapshot carries the repository's queue configuration", () => {
-  // The ENQUEUE-remedy branch reads these two fields: without the mapping they stay default
-  // (false / "") and the remedy silently degrades to the non-queue one.
-  const data = {
-    i0: {
-      mergeQueue: { configuration: { mergeMethod: "SQUASH" } },
-      pullRequest: {
-        state: "OPEN",
-        merged: false,
-        mergeable: "MERGEABLE",
-        mergeStateStatus: "BEHIND",
-        autoMergeRequest: { enabledAt: "2026-12-08T15:00:00Z" },
-        mergeQueueEntry: null,
-        updatedAt: "2026-12-08T15:00:00Z",
-        headRefOid: "abc",
-        comments: { nodes: [] },
-        reviews: { nodes: [] },
-        closingIssuesReferences: { nodes: [] },
-        commits: { nodes: [] },
-      },
-    },
-  };
-  const items = [{ owner: "opencharly", repo: "opencharly", num: 1, key: "opencharly/opencharly#1" }];
-  const s = snapshotsFrom(items, data, { check: "validate / validate" } as never).get("opencharly/opencharly#1");
-  assert.ok(s, "the snapshot was not built");
-  assert.equal(s.queueEnabled, true);
-  assert.equal(s.queueMethod, "SQUASH");
-  // and the two fields reach the wake through the query → snapshot → formatWake chain
-  const line = formatWake(items[0], "landing", emptySnap(), s, { check: "validate / validate", nowEpoch: 9999, landMin: 5 } as never);
-  assert.match(line, /re-run the passed run once/);
-});
-
-test("the shipped observe query selects the queue entry", () => {
-  // The mapping above can only ever see a field the query asks for: a snapshot that reads
-  // `mergeQueueEntry` from data GitHub was never asked to return is always empty.
-  const src = readFileSync(new URL("./watch.ts", import.meta.url), "utf8");
-  assert.match(src, /mergeQueueEntry \{ state position \}/, "the observe query must select mergeQueueEntry");
-  assert.match(src, /mergeQueue \{ configuration \{ mergeMethod \} \}/, "the observe query must select the repository's mergeQueue");
+test("a re-run is pending from the moment it is queued", () => {
+  const s = emptySnap();
+  s.isPr = true;
+  observeChecks(s, [{ name: OPTS.workflow, check_suite_id: 1, status: "completed" }, { name: OPTS.workflow, check_suite_id: 5, status: "queued" }], [run(1)], OPTS);
+  assert.equal(classify(s), "PENDING");
 });
 
 function behindSnap() {
@@ -293,48 +240,21 @@ test("a first arm still reports an item that is already closed", () => {
   assert.equal(armNotable(closedIssue(), { nowEpoch: 3000, landMin: 5, events: new Set(["comment"]) }), false);
 });
 
-test("an item is asked in the shape of its kind, and in both only while its kind is unknown", () => {
-  const it = parseItem("o/r#1")!;
-  const shapes = (q: string) => [/pullRequest\(number: \$n0\)/.test(q), /issue\(number: \$n0\)/.test(q)];
-  assert.deepEqual(shapes(itemQuery({ ...it, isPr: false }, 0)), [false, true]);
-  assert.deepEqual(shapes(itemQuery({ ...it, isPr: true }, 0)), [true, false]);
-  assert.deepEqual(shapes(itemQuery(it, 0)), [true, true]);
-});
-
-test("a watch learns each item's kind from its first read, and keeps an unread item unknown", async () => {
-  const [a, b, c] = ["o/r#1", "o/r#2", "o/r#3"].map((k) => parseItem(k)!);
-  const snaps = snapshotsFrom([a, b, c], { i0: { issue: { state: "OPEN" } }, i1: { pullRequest: { state: "OPEN" } }, i2: {} }, { workflow: "w", check: "c" });
-  assert.deepEqual(withKinds([a, b, c], snaps).map((i) => i.isPr), [false, true, undefined]);
-});
-
-test("after its first read, a watch of an issue asks for the issue alone", async () => {
-  const realFetch = globalThis.fetch;
-  process.env.GH_TOKEN = "test-token";
-  const asked: any[] = [];
-  let updated = 0;
-  globalThis.fetch = (async (_: any, init: any) => {
-    asked.push(JSON.parse(init.body));
-    const state = updated++ === 0 ? "OPEN" : "CLOSED";
-    return new Response(JSON.stringify({ data: { i0: { issue: { state, stateReason: "COMPLETED", updatedAt: "2026-12-25T17:00:00Z", body: "", comments: { nodes: [] } } } } }), { status: 200 });
-  }) as typeof fetch;
-  try {
-    const res = await runWatch([parseItem("o/r#1")!], { events: new Set(["closed"]), intervalSec: 0.01, landMin: 10, selfSession: "", me: "", tMin: 60, workflow: "w", check: "c", timeoutSec: 0 });
-    assert.equal(res.fire?.event, "closed");
-  } finally {
-    globalThis.fetch = realFetch;
-  }
-  assert.deepEqual(asked.map((q) => q.query.includes("pullRequest(")), [true, false]);
-  assert.equal("check" in asked[1].variables, false, "a query with no pull request must not declare a variable it does not use");
-});
+/** GitHub's REST answer for an issue with no comments. */
+function issueAnswer(url: string, state: string): Response {
+  const issue = { state, state_reason: "completed", title: "t", body: "", labels: [], created_at: "2026-12-25T17:00:00Z", updated_at: "2026-12-25T17:00:00Z" };
+  return new Response(JSON.stringify(isIssue(url) ? issue : []), { status: 200 });
+}
+const isIssue = (url: string) => /\/issues\/\d+$/.test(url);
 
 /** Watches one issue, which closes at the fourth read, while each read of the owned set answers what `grow` says. */
 async function watchWith(grow: (n: number) => void, reads: { polls: number; notices: string[] }) {
   const realFetch = globalThis.fetch;
   process.env.GH_TOKEN = "test-token";
   let grown = 0;
-  globalThis.fetch = (async () => {
-    const state = ++reads.polls < 4 ? "OPEN" : "CLOSED";
-    return new Response(JSON.stringify({ data: { i0: { issue: { state, stateReason: "COMPLETED", updatedAt: "2026-12-25T17:00:00Z", body: "", comments: { nodes: [] } } } } }), { status: 200 });
+  globalThis.fetch = (async (url: any) => {
+    if (isIssue(String(url))) reads.polls++;
+    return issueAnswer(String(url), reads.polls < 4 ? "open" : "closed");
   }) as typeof fetch;
   try {
     return await runWatch([parseItem("o/r#1")!], {
@@ -371,15 +291,15 @@ test("a read of the owned set that fails twice in a row ends the watch", async (
 
 /**
  * Watches o/r#1, which stays open, while the owned set names o/r#2 as `named` says and the reads of
- * o/r#2 answer what `second` says: a response, or a throw.
+ * o/r#2 answer what `second` says, where it says anything.
  */
 async function watchNewItem(named: (n: number) => boolean, second: (n: number) => Response | void, notices: string[] = []) {
   const realFetch = globalThis.fetch;
   process.env.GH_TOKEN = "test-token";
   let [grown, reads] = [0, 0];
-  globalThis.fetch = (async (_: any, init: any) => {
-    const refused = JSON.parse(init.body).variables.n0 === 2 ? second(++reads) : undefined;
-    return refused ?? new Response(JSON.stringify({ data: { i0: { issue: { state: "OPEN", updatedAt: "2026-12-25T17:00:00Z", body: "", comments: { nodes: [] } } } } }), { status: 200 });
+  globalThis.fetch = (async (url: any) => {
+    const refused = /\/issues\/2$/.test(String(url)) ? second(++reads) : undefined;
+    return refused ?? issueAnswer(String(url), "open");
   }) as typeof fetch;
   try {
     return await runWatch([parseItem("o/r#1")!], {
@@ -391,9 +311,7 @@ async function watchNewItem(named: (n: number) => boolean, second: (n: number) =
     globalThis.fetch = realFetch;
   }
 }
-const dropped = () => {
-  throw new Error("dropped");
-};
+const dropped = () => new Response("dropped", { status: 500 });
 const joinedKeys = (res: Awaited<ReturnType<typeof runWatch>>) => res.joined?.map((r) => r.item.key);
 
 test("an item the owned set names once is not forgotten when its first read fails", async () => {
@@ -422,4 +340,55 @@ test("an item the owned set names once is not forgotten when its first read meet
     await new Promise((r) => setImmediate(r));
   }
   assert.deepEqual(joinedKeys(await watch), ["o/r#2"]);
+});
+
+/** Answers REST paths from a table, with `headers` on every answer. */
+async function withGitHub<T>(table: Record<string, unknown>, run: () => Promise<T>, headers: Record<string, string> = {}): Promise<T> {
+  const realFetch = globalThis.fetch;
+  process.env.GH_TOKEN = "test-token";
+  globalThis.fetch = (async (url: any) => {
+    const hit = table[new URL(String(url)).pathname];
+    return new Response(JSON.stringify(hit ?? { message: "Not Found" }), { status: hit === undefined ? 404 : 200, headers });
+  }) as typeof fetch;
+  try {
+    return await run();
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+}
+
+test("a pull request is observed with its reviews and with the descriptions and threads of the issues it closes", async () => {
+  const comment = (id: number, body: string) => ({ id, user: { login: "acct" }, body, created_at: "2026-12-18T00:30:00Z" });
+  const snaps = await withGitHub({
+    "/repos/o/r/issues/8": { number: 8, state: "open", title: "pr", body: "Closes #5", labels: [], pull_request: { merged_at: null } },
+    "/repos/o/r/issues/8/comments": [comment(1, "on the pull request")],
+    "/repos/o/r/pulls/8": { head: { ref: "feat/x", sha: HEAD, repo: { full_name: "o/r" } }, base: { ref: "main" }, mergeable_state: "clean", auto_merge: null },
+    "/repos/o/r/pulls/8/reviews": [{ id: 2, user: { login: "person" }, body: "please rename this", submitted_at: "2026-12-18T00:40:00Z" }, { id: 3, user: { login: "person" }, body: "", submitted_at: "2026-12-18T00:41:00Z" }],
+    "/repos/o/r/rules/branches/main": [],
+    "/repos/o/r/actions/runs": { workflow_runs: [] },
+    [`/repos/o/r/commits/${HEAD}/check-runs`]: { check_runs: [] },
+    "/repos/o/r/issues/5": { number: 5, state: "open", title: "i", body: "the issue", labels: [] },
+    "/repos/o/r/issues/5/comments": [comment(4, "on the issue")],
+  }, () => batchSnapshot([parseItem("o/r#8")!, parseItem("o/r#404")!], { workflow: "w", check: "c" }));
+  const s = snaps.get("o/r#8")!;
+  assert.deepEqual(s.descriptions, { "#8": "Closes #5", "o/r#5": "the issue" });
+  assert.deepEqual(s.commentLog.map((c) => [c.where, c.id, c.login]), [["#8", "1", "acct"], ["#8 review", "2", "person"], ["o/r#5", "4", "acct"]]);
+  assert.equal(snaps.get("o/r#404")?.state, "unknown", "an item GitHub does not have is unknown, and does not end the poll");
+});
+
+test("a watch backs off when GitHub's answers name a low quota", async () => {
+  const notices: string[] = [];
+  const stop = new AbortController();
+  const quota = { "x-ratelimit-resource": "core", "x-ratelimit-remaining": "150", "x-ratelimit-reset": String(Math.floor(Date.now() / 1000) + 60) };
+  await withGitHub({
+    "/repos/o/r/issues/1": { number: 1, state: "open", title: "t", body: "", labels: [] },
+    "/repos/o/r/issues/1/comments": [],
+  }, () => runWatch([parseItem("o/r#1")!], {
+    events: new Set(["closed"]), intervalSec: 0.01, landMin: 10, selfSession: "", me: "", tMin: 60, workflow: "w", check: "c", timeoutSec: 30, signal: stop.signal,
+    onNotice: (l) => {
+      notices.push(l);
+      stop.abort();
+    },
+  }), quota);
+  assert.deepEqual(notices, ["RATE-LIMIT  core remaining=150 < 200 — backing off 0.02s"]);
 });
