@@ -214,6 +214,9 @@ rerun the gate, or ask the keeper when the list above allows it.
   occurrence and every sibling of the same mechanism together (code, tests, schemas, generated
   files, docs), and delete old names, shims, aliases and stale text in the same PR. No dual path,
   no deferred half. A cutover too big for one PR is split into issues, each a complete slice.
+  Generated text whose generator cannot run is a slice of its own: its issue names the dependency
+  its generator waits for, the generated outputs, their consumer and acceptance, and the
+  regeneration checkpoint.
   **Present state only:** text describes what is, in the present tense; history lives only in the
   PR body. A text the tree contradicts is a C1 finding. **Done when:** a claim-keyed grep finds no
   legacy, and the body names what got simpler.
