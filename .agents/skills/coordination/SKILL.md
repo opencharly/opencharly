@@ -90,8 +90,8 @@ whenever `node scripts/gh/cli.ts due` lists something.
    with the `--head` it approves (`references/sign-off.md`).
 9. **Finish**: after the merge, `DONE` with the outcome and how it was checked, then close the
    issue (`/charly-internals:git-workflow`, close-out).
-10. **Say what you do** on your hive's discussion when you join and when your state or your
-    capabilities change, and see who else is there (HIVE.md, *Finding the other members*):
+10. **Say what you do** on your hive's discussion when you join and whenever HOP.md
+    rule 9 names an event for it, and see who else is there (HIVE.md, *Finding the other members*):
 
     ```sh
     node scripts/gh/cli.ts announce available --hive <h> --until 4h --knows <skill families> --takes RCA,SPIKE

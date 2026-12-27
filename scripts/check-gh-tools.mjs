@@ -252,7 +252,7 @@ if (argv.includes("--self-test")) {
     ["a GraphQL refusal reads as posted", "members", "scripts/gh/lib/members.ts", (s) => s.replace("res.errors?.length || !res.data", "!res.data")],
     ["a STATUS stands on an issue", "members", CLI, (s) => s.replace('if (verb === "STATUS") throw', "if (false) throw")],
     ["a working session waits over nothing", "members", "scripts/gh/lib/members.ts", (s) => s.replace('m.slug === slug && m.stance === "available"', "m.slug === slug")],
-    ["a free session's wait does not end with its STATUS", "members", CLI, (s) => s.replace("timeoutSec: untilSec,", "timeoutSec: 90,")],
+    ["a free session's wait does not end with its STATUS", "members", CLI, (s) => s.replace("timeoutSec: wait.sec,", "timeoutSec: 90,")],
     // the derivation
     ["an issue the session owns is not watched", "due", O, (s) => s.replace('.owner === slug) add(t, "claimed");', '.owner === slug) {}')],
     ["a thread that owes the session's answer is not watched", "due", O, (s) => s.replace('.some((d) => d.kind !== "reserved-lapsed" && d.kind !== "claimable")) add(t, "owed");', '.some(() => false)) add(t, "owed");')],
@@ -2381,6 +2381,8 @@ async function due() {
   expect(/^SKIPPED  acme\/widget#56  needs requires:gpu-nvidia/m.test(r.err), "worklist names a skipped issue and the value it lacks");
   r = await cli(["worklist", "--label", "type:fix", "--capability", "gpu-nvidia"]);
   expect(r.code === 5 && /--capability must be 'requires:<value>'/.test(r.err), "worklist refuses a --capability without the axis prefix");
+  r = await cli(["worklist", "--label", "type:fix", "--capability", "requires:"]);
+  expect(r.code === 5 && /--capability must be 'requires:<value>'/.test(r.err), "worklist refuses a --capability that names no value");
   r = await cli(["profile"]);
   const arch = { x64: "requires:amd64", arm64: "requires:arm64" }[process.arch];
   const mine = JSON.parse(r.out).capabilities;

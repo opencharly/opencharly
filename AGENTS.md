@@ -67,8 +67,8 @@ order your capability profile satisfies.
 
 A session is always **working** (some thread it owns or posted on has a step it can take),
 **waiting** (everything it watches waits on someone else, its one watcher is armed, and `due`
-lists nothing; or nothing is left to take and its own `STATUS` says `available`, until that ends), or
-**stopped**. It stops for two reasons only: **done** (everything it claimed has
+lists nothing; or nothing is left to take, its own `STATUS` says `available` and its watcher is armed,
+until that `STATUS` ends), or **stopped**. It stops for two reasons only: **done** (everything it claimed has
 landed and closed out, and every thread it watches is closed), or a **question for the keeper**
 from the list below. A report is never the end of a task. `/charly-internals:session` carries the
 states, the stop control and how to resume after an interruption.

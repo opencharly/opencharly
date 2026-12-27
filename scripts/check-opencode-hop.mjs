@@ -120,6 +120,8 @@ await plugin.setup({
           names.push(t.name);
           HANDLERS[t.name] = t.execute;
           ok(typeof t.description === "string" && t.description.length > 40, `${t.name}: has a when-to-use description`);
+          const verb = t.input?.properties?.verb?.description;
+          if (verb) ok(/\bASK\b/.test(verb) && !/\bSTATUS\b/.test(verb), `${t.name}: offers the verbs it can write, and STATUS is none of them`);
         },
       }),
   },

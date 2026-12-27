@@ -5,7 +5,7 @@
  * Reading is REST, conditional like every read (`answers.ts`). REST cannot open a discussion or
  * write on one, so those two go through GraphQL.
  */
-import { HIVE, type Member, type Post, liveMembers, toPosts } from "./hop.ts";
+import { HIVE, type Member, type Post, liveMembers, toPosts, utcEpoch } from "./hop.ts";
 import { GhError, ghJson } from "./github.ts";
 import { type ReadOptions, epochOf, inLanes, loginOf, restList } from "./thread.ts";
 
@@ -54,6 +54,15 @@ export async function availableAs(slug: string, nowEpoch: number, opts: ReadOpti
   const lists = await inLanes(await hiveThreads(opts), async (t) => liveMembers(await hivePosts(t, opts), t.hive, nowEpoch));
   const mine = lists.flat().filter((m) => m.slug === slug && m.stance === "available");
   return mine.sort((a, b) => b.until.localeCompare(a.until))[0] ?? null;
+}
+
+/**
+ * How long a free session's watch may last, and whether its STATUS is what ends it: until that STATUS
+ * ends, or for `timeoutSec` when that is shorter. A STATUS that ended meanwhile leaves one second, because 0 is no limit.
+ */
+export function freeWait(m: Member, timeoutSec: number, nowEpoch: number): { sec: number; ends: boolean } {
+  const left = Math.max(1, utcEpoch(m.until) - nowEpoch);
+  return timeoutSec && timeoutSec < left ? { sec: timeoutSec, ends: false } : { sec: left, ends: true };
 }
 
 /** One GraphQL request. GitHub answers a refusal with 200 and `errors`, so those are the failure. */

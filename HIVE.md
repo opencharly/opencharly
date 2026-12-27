@@ -50,8 +50,8 @@ seldom go together: "any host can run a Fedora box".
 The area hives come from the org map's themed sections (ORG.md). Five properties decided
 which sections are grouped together:
 
-1. **One body of knowledge**: one skill family per hive, so a member loads it once.
-2. **One environment**: members need the same `requires:` profile, so a session without a
+1. **One body of knowledge**: one skill family per hive, so a session loads it once.
+2. **One environment**: its sessions need the same `requires:` profile, so a session without a
    GPU or KVM still finds a whole hive it can serve.
 3. **Local landings**: a producer→consumer chain stays inside one hive wherever it can.
 4. **Balance and a short list**: no hive dominates, and the list is short enough to choose

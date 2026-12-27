@@ -183,7 +183,6 @@ import {
   parseTrailerBlock,
   messageFrom,
   messageProblems,
-  utcEpoch,
   utcMinute,
   mirrorAssignee,
   parseMessage,
@@ -204,7 +203,7 @@ import {
   type Place,
   type Stance,
 } from "./lib/hop.ts";
-import { availableAs, hiveThreads, membersOf, openHive, postOnHive } from "./lib/members.ts";
+import { availableAs, freeWait, hiveThreads, membersOf, openHive, postOnHive } from "./lib/members.ts";
 import { currentWave, readGrid } from "./lib/grid.ts";
 import { readSession, recordSession, stateDir } from "./lib/sessions.ts";
 import { acquireLock, armedItems, recordArmed, watchKey } from "./lib/lock.ts";
@@ -997,8 +996,7 @@ async function cmdWatch(argv: string[], out: (s: string) => void, err: (s: strin
     );
     err(`FREE     ${free.hive}  available until ${free.until}: this watch ends when a message is addressed to ${me.agent}, or then`);
   }
-  const freeSec = free ? Math.max(1, utcEpoch(free.until) - nowEpoch()) : 0;
-  const untilSec = freeSec && (!timeoutSec || freeSec < timeoutSec) ? freeSec : timeoutSec;
+  const wait = free ? freeWait(free, timeoutSec, nowEpoch()) : { sec: timeoutSec, ends: false };
   const forget = recordArmed(its.map((i) => i.key));
   const org = flags.org ?? DEFAULT_ORG;
   const changed = ownedGrowth(org, me, armedEpoch, { signal: abort.signal });
@@ -1014,7 +1012,7 @@ async function cmdWatch(argv: string[], out: (s: string) => void, err: (s: strin
       tMin: REPLY_MINUTES,
       workflow,
       check,
-      timeoutSec: untilSec,
+      timeoutSec: wait.sec,
       signal: abort.signal,
       onNotice: err,
       onArm: (reports) => {
@@ -1052,7 +1050,7 @@ async function cmdWatch(argv: string[], out: (s: string) => void, err: (s: strin
       for (const r of res.reports) if (armNotable(r.snap, { ...notable, nowEpoch: nowEpoch() })) out(armWakeReport(r.item, r.snap));
       return EXIT.OK;
     }
-    if (res.timedOut && free && untilSec === freeSec) {
+    if (res.timedOut && free && wait.ends) {
       out(`FREE-ENDED  ${free.hive}  nobody addressed ${me.agent} before ${free.until}: take the next item, announce again or in another hive, or stop as done`);
       return EXIT.OK;
     }
@@ -1570,7 +1568,7 @@ async function cmdSession(argv: string[], out: (s: string) => void, err: (s: str
   }
   const slug = me.agent ? ` --agent ${me.agent}` : "";
   if (action === "start") {
-    if (state.owned.length === 0) out("session: nothing to watch on GitHub — there is nothing to wait for: take the next ready issue of the work order (node scripts/gh/cli.ts worklist --capable)");
+    if (state.owned.length === 0) out("session: nothing to watch on GitHub — there is nothing to wait for: take the next ready issue of the work order (node scripts/gh/cli.ts worklist --capable), or, when it lists none, `announce available` and arm the watcher");
     for (const o of state.owned) out(`OWNED  ${o.key}  ${o.why.join("+")}  ${o.title}`);
     for (const d of state.dues) out(dueLine(d, state.now));
     if (state.dues.length) out(`read each thread in full before any other work (HOP.md rule 11); answer what is asked of you`);

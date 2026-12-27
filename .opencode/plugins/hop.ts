@@ -43,7 +43,7 @@ import {
 } from "../../scripts/gh/lib/watch.ts";
 import { parseItem, type Item } from "../../scripts/gh/lib/thread.ts";
 
-/** The verbs of a message on an issue or a pull request. */
+/** The verbs the message tools write: a STATUS goes out with `cli.ts announce`. */
 const POSTED = VERBS.filter((v) => v !== "STATUS");
 
 /** The harness name this binding writes into every header. */
@@ -168,7 +168,7 @@ export default {
         input: {
           type: "object",
           properties: {
-            verb: { type: "string", description: `one of: ${VERBS.join(", ")}` },
+            verb: { type: "string", description: `one of: ${POSTED.join(", ")}` },
             argument: { type: "string", description: "the verb line's argument, as for hop_message" },
             bodyFile: { type: "string", description: "the path of the body, in Markdown" },
             to: { type: "array", items: { type: "string" }, description: "the addressees' slugs, one To: line each" },
