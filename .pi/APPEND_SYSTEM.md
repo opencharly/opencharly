@@ -89,7 +89,7 @@ ends it with the trailer block; a commit carries the same trailers, written by t
 hook from your `Confidence:`. The pi branch in
 `scripts/gh/lib/hop.ts` reads `PI_SESSION_ID`/`PI_MODEL`, and the worker wrapper also sets
 `COORD_AGENT`/`COORD_PARENT`/`COORD_HARNESS`/`COORD_SESSION`. Answer every `ASK`, `BLOCK` and
-`RELEASE` addressed to you, and post nothing else unasked — no acknowledgements, no progress.
+`RELINQUISH` addressed to you, and post nothing else unasked — no acknowledgements, no progress.
 The watcher supplies the wake.
 
 ## Workers (`pi -p`)

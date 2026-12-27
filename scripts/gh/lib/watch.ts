@@ -27,11 +27,11 @@
  *       checks   DELTA  a check run on the head OTHER than the verdict check completed with a
  *                       failing conclusion it did not carry before
  *       ask      DELTA  a HOP `ASK` To: this agent that it has not answered (HOP.md rule 10)
- *       release  DELTA  a HOP `RELEASE` To: this agent, still reserving the issue (HOP.md
+ *       relinquish DELTA  a HOP `RELINQUISH` To: this agent, still reserving the issue (HOP.md
  *                       section 7): CLAIM or ANSWER within Time
  *       claimable DELTA this agent's unanswered `ASK takeover <utc>` to an issue's owner
  *                       reached its stated time, so a section-8 CLAIM is now valid
- *       reserved-lapsed DELTA this agent's `RELEASE` To: an agent passed Time unanswered
+ *       reserved-lapsed DELTA this agent's `RELINQUISH` To: an agent passed Time unanswered
  *       comment  DELTA  a new comment or review on the PR — or a new comment on an issue the
  *                       PR closes — that THIS session did not post (its HOP header names another
  *                       session, or none); the wake line names where, the verb, who, and its
@@ -88,7 +88,7 @@ export const EVENT_NAMES = [
   "checks",
   "verdict",
   "ask",
-  "release",
+  "relinquish",
   "claimable",
   "reserved-lapsed",
   "comment",
@@ -439,14 +439,14 @@ export function duesOf(s: Snap, me: string, nowEpoch: number, tMin: number): Due
 const dueKey = (d: Due) => `${d.kind}|${d.key}|${d.post.id}`;
 
 /**
- * The HOP timer that fires between `seed` and `cur`: an `ask` or `release` that is new, or a
+ * The HOP timer that fires between `seed` and `cur`: an `ask` or `relinquish` that is new, or a
  * `claimable` or `reserved-lapsed` whose moment passed since the seed was observed.
  */
 export function hopTimer(seed: Snap, cur: Snap, events: Set<string>, opts: EventOptions): Due | null {
-  const before = new Set(duesOf(seed, opts.me, seed.observedEpoch, opts.tMin).filter((d) => d.at <= seed.observedEpoch || d.kind === "ask" || d.kind === "release").map(dueKey));
+  const before = new Set(duesOf(seed, opts.me, seed.observedEpoch, opts.tMin).filter((d) => d.at <= seed.observedEpoch || d.kind === "ask" || d.kind === "relinquish").map(dueKey));
   for (const d of duesOf(cur, opts.me, opts.nowEpoch, opts.tMin)) {
     if (!events.has(d.kind) || before.has(dueKey(d))) continue;
-    if (d.kind === "ask" || d.kind === "release") return d;
+    if (d.kind === "ask" || d.kind === "relinquish") return d;
     if (d.at <= opts.nowEpoch) return d;
   }
   return null;
@@ -596,7 +596,7 @@ export function formatWake(
     case "checks":
       return `CHECKS   ${it.key}  failing on ${cur.headOid.slice(0, 12)}: ${newFailingChecks(seed, cur).join(", ")} — read the run; a red check holds the merge${tail}`;
     case "ask":
-    case "release":
+    case "relinquish":
     case "claimable":
     case "reserved-lapsed": {
       const d = hopTimer(seed, cur, new Set([event]), opts);
@@ -651,7 +651,7 @@ export function armWakeReport(it: Item, cur: Snap): string {
 /**
  * An arm baseline that already needs its author: a BLOCK, INCONCLUSIVE or UNJUDGED verdict, a BEHIND or
  * DIRTY merge state, a failing check on the head, a PASS that is not landing, or a HOP due
- * already in force (an unanswered ASK or BLOCK, a RELEASE to answer, a claim now valid). It
+ * already in force (an unanswered ASK or BLOCK, a RELINQUISH to answer, a claim now valid). It
  * wakes the FIRST arm once; a re-arm passes `armWake: false`.
  */
 export function armNotable(

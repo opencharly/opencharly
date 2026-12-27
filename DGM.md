@@ -104,10 +104,10 @@ them served when the read is taken. Over the whole grid:
   carries exactly one, and every one merged — a cross-repo remedy is one pull request in each
   repository, and a repository that needed a second attempt disqualifies the issue; no `BLOCK`
   precedes the `PASS` in any of them; nothing reopens the issue; no **escape** names it;
-  and its thread carries no bare `RELEASE`, no `CLAIM` that HOP voided and no claim from a
-  quiet owner (HOP.md, *Handing an issue to another agent* and *Claiming an issue from a quiet owner*). A `RELEASE` `To:` an agent that the agent `CLAIM`ed
+  and its thread carries no bare `RELINQUISH`, no `CLAIM` that HOP voided and no claim from a
+  quiet owner (HOP.md, *Handing an issue to another agent* and *Claiming an issue from a quiet owner*). A `RELINQUISH` `To:` an agent that the agent `CLAIM`ed
   within Time is a hand-over, the protocol working as designed, and does not count against it; an
-  addressed `RELEASE` declined or left to expire counts as a bare one. A successor pull request
+  addressed `RELINQUISH` declined or left to expire counts as a bare one. A successor pull request
   the new owner opens under HOP's *Change of owner* rule replaces its predecessor and is no
   second attempt; a successor opened under HOP's *Successors* rule, after the deployment's round
   limit, is one.
@@ -159,7 +159,7 @@ guards it.
 | spikes per planned issue; refuted share | `SPIKE` messages before the valid `PLAN`; their outcome line | spiking for show → a band, not a target |
 | plan churn | valid `PLAN`s per served issue (HOP's rulings) | — |
 | protocol error rate | invalid rulings ÷ HOP messages (`issueState`) | — |
-| hand-overs; quiet-owner claims | `RELEASE To:` followed by `CLAIM`; claims under HOP.md, *Claiming an issue from a quiet owner* | — |
+| hand-overs; quiet-owner claims | `RELINQUISH To:` followed by `CLAIM`; claims under HOP.md, *Claiming an issue from a quiet owner* | — |
 | rounds per merged pull request | heads judged before the `PASS` (`Head:`) | — |
 | finding persistence; fixed-versus-refuted share | the same rule id on the next head's `BLOCK`; the `ANSWER`'s numbered disposition lines | refuting everything → persistence and escapes rise |
 | validator yield; escape rate | `origin:block` issues; escapes ÷ `PASS`es | a soft validator → escapes; a harsh one → rounds and refutations |

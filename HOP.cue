@@ -45,7 +45,7 @@ _verb: {
 	SPIKE:   {}
 	PLAN:    {}
 	CLAIM:   {}
-	RELEASE: {}
+	RELINQUISH: {}
 	DONE:    {}
 	PASS:    {}
 	BLOCK:   {}
@@ -67,7 +67,7 @@ _routing: {
 	SPIKE:   {min: 0, max: 0, head: "none"}
 	PLAN:    {min: 0, max: 0, head: "none"}
 	CLAIM:   {min: 0, max: 1, head: "none"}
-	RELEASE: {min: 0, max: 1, head: "none"}
+	RELINQUISH: {min: 0, max: 1, head: "none"}
 	DONE:    {min: 0, max: 0, head: "none"}
 	PASS:    {min: 1, max: 1, head: "must"}
 	BLOCK:   {min: 1, max: 1, head: "must"}
@@ -246,7 +246,7 @@ _watchEvent: {
 	comment:           {}
 	verdict:           {}
 	ask:               {}
-	release:           {}
+	relinquish:        {}
 	claimable:         {}
 	"reserved-lapsed": {}
 }

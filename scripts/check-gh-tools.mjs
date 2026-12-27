@@ -223,7 +223,7 @@ if (argv.includes("--self-test")) {
     ["the issue's state reason is never read (#1423)", "contract", TH, (s) => s.replace('String(issue.state_reason ?? "")', '""')],
     ["the arm wake ignores the event selection (#1434)", "contract", W, (s) => s.replace("const wants = (e: WatchEventName) => !opts.events || opts.events.has(e);", "const wants = (_e: WatchEventName) => true;")],
     ["a peer's BLOCK needs this session", "contract", W, (s) => s.replace("const authors = !opts.me || authoredBy(snap, opts.me);", "const authors = true;")],
-    ["a new ASK never wakes", "contract", W, (s) => s.replace('if (d.kind === "ask" || d.kind === "release") return d;', "")],
+    ["a new ASK never wakes", "contract", W, (s) => s.replace('if (d.kind === "ask" || d.kind === "relinquish") return d;', "")],
     ["a quiet owner's claim wakes before its stated time", "contract", W, (s) => s.replace("if (d.at <= opts.nowEpoch) return d;", "return d;")],
     // HOP's state machine and attribution
     ["a CLAIM over a live owner counts", "contract", H, (s) => s.replace("if (st.owner && !st.takeovers.some(", "if (false && !st.takeovers.some(")],
@@ -849,7 +849,7 @@ async function grid() {
   writeFileSync(join(tree, ".gitmodules"), '[submodule "w"]\n\turl = https://github.com/acme/widget.git\n');
   const pr = (number, o = {}) => ({ event: "cross-referenced", source: { issue: { number, title: o.title ?? "fix: x", repository: { full_name: "acme/widget" }, pull_request: { merged_at: o.merged === false ? null : "2026-01-02T12:00:00Z" }, ...(o.hidden ? { repository: undefined } : {}) } } });
   const issue = (number, timeline, o = {}) => ({ ...node("Issue", number, { state: "CLOSED", createdAt: "2026-01-02T00:00:00Z", labels: ["category:runtime"], ...o }), closedAt: "2026-01-03T00:00:00Z", timeline });
-  const handedBack = [cm(1, msg("RELEASE", "a"), "2026-01-02T01:00:00Z")];
+  const handedBack = [cm(1, msg("RELINQUISH", "a"), "2026-01-02T01:00:00Z")];
   filed = [
     issue(1, [pr(11)]),
     issue(2, [pr(12)], { comments: handedBack }),

@@ -39,12 +39,12 @@
  * comment   writes one HOP message (HOP.md section 2) — its header, the body, and this session's
  *           signature fields as its footer — after judging it against the thread as it stands
  *           (lib/hop.ts): a To: or Head: the verb does not take, a takeover time earlier than Time from
- *           now, a CLAIM without a PLAN, on an owned or reserved issue, a RELEASE or DONE from a
+ *           now, a CLAIM without a PLAN, on an owned or reserved issue, a RELINQUISH or DONE from a
  *           non-owner, a PLAN over an owner, a verdict from the pull request's author — each is
  *           refused with its rule. The words after the item are the verb line's argument:
  *           supports|refutes for a SPIKE, approves|refuses for an ANSWER that decides on a head
  *           (rule 14), takeover <utc>|earliest for an ASK (section 8). An issue's assignee
- *           mirrors its owner. CLAIM, PLAN, RELEASE and DONE belong on the issue; PASS and BLOCK
+ *           mirrors its owner. CLAIM, PLAN, RELINQUISH and DONE belong on the issue; PASS and BLOCK
  *           on the pull request.
  * issue     files an issue whose description is an ISSUE message in HOP's issue template
  *           (section 12): the verb line, From:, the sections, the HOP line and this session's
@@ -61,7 +61,7 @@
  *           without a Confidence: tier or with a legacy Agent: trailer, and leaves a commit made
  *           without an agent session alone.
  * due       what needs this session (lib/owned.ts `obligations`): an unanswered ASK or BLOCK, a
- *           RELEASE to answer, a claim that became valid, a lapsed reservation, a DONE, an issue
+ *           RELINQUISH to answer, a claim that became valid, a lapsed reservation, a DONE, an issue
  *           or a branch that landed work still owes. --check exits 1 while any is due, and also
  *           names every owned item no live watcher on this host covers (UNWATCHED). --owed reads
  *           only the threads that address the session, and lists what is due there: the push
@@ -96,9 +96,9 @@
  *   MERGE    <item>  BEHIND|DIRTY|auto-merge DISARMED — and what to do about it
  *   CHECKS   <item>  failing on <head>: <check>:<conclusion>, …
  *   ASK      <item>  <thread>: ASK from <slug>: <first line> (due <time>)
- *   RELEASE  <item>  <thread>: <slug> offers this issue: CLAIM or ANSWER (due <time>)
+ *   RELINQUISH <item>  <thread>: <slug> offers this issue: CLAIM or ANSWER (due <time>)
  *   CLAIMABLE <item> <thread>: <owner> has not answered: a CLAIM is valid from <the ASK's takeover time>
- *   LAPSED   <item>  <thread>: <slug> did not answer the RELEASE
+ *   LAPSED   <item>  <thread>: <slug> did not answer the RELINQUISH
  *   COMMENT  <item>  <where> <VERB> from=<slug> to=<slug,…|-> [head=<sha>]: <first line> | …
  *   LANDING  <item>  PASS but not merged after <m>m (not armed / armed and silent) — what to do
  *   ARM      <item>  <state>   (the baseline; an item that already needs you wakes once at arm)
@@ -473,7 +473,7 @@ async function cmdComment(argv: string[], out: (s: string) => void): Promise<num
   out(await postComment(item, prepared.text));
   // The assignee mirrors the owner: the account posts for the session; the record decides.
   if (verb === "CLAIM" && prepared.ownerAfter === id.agent) await mirrorAssignee(item, true);
-  if ((verb === "RELEASE" || verb === "DONE") && prepared.ownerAfter === "") await mirrorAssignee(item, false);
+  if ((verb === "RELINQUISH" || verb === "DONE") && prepared.ownerAfter === "") await mirrorAssignee(item, false);
   if (verb === "CLAIM" || verb === "ASK") out(`watch it: node scripts/gh/cli.ts watch --owned`);
   return EXIT.OK;
 }
@@ -1407,7 +1407,7 @@ export function treeBytes(dir: string): number {
 }
 
 /** The kinds of obligation that stop a session from ending its turn while due. */
-const STOPS = new Set(["ask", "release", "block", "done", "close", "branch", "claimable", "reserved-lapsed"]);
+const STOPS = new Set(["ask", "relinquish", "block", "done", "close", "branch", "claimable", "reserved-lapsed"]);
 
 /**
  * `session start` — what the session owns and what is due, so a fresh, resumed or compacted

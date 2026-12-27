@@ -10,7 +10,7 @@ HOP.md rule 11: every open issue and pull request you sent a message on, until i
 (`posted`: a comment you posted, or the description you filed or opened), with the reasons that
 add to it — an issue you own (`claimed`), a pull request you author (`pr`) and the open issues it
 implements (`closes`), and every thread where an answer is outstanding: one you owe to an `ASK`,
-`BLOCK` or `RELEASE` addressed `To:` you (`owed`), or one you await to your own `ASK` or `RELEASE`
+`BLOCK` or `RELINQUISH` addressed `To:` you (`owed`), or one you await to your own `ASK` or `RELINQUISH`
 (`awaited`). Closing answers no question: an issue or pull request closed or merged with an `ASK`
 to or from you still open stays in the set, read from the closed threads that changed in the last 14
 days (the gate's notice on a merged pull request excepted). `watch --owned` derives it again at
@@ -66,10 +66,10 @@ harness's monitor.
 | `MERGE … auto-merge DISARMED` | Read the pull request and its checks: something removed the arm |
 | `CHECKS` | Read the failing run in full; fix it, or RCA it if it is not your change's |
 | `ASK` | Answer it within Time — `ANSWER --to <asker>`, or the verb it calls for |
-| `RELEASE` | An issue is offered to you: `CLAIM` it, or `ANSWER --to <owner>` to decline, within Time |
+| `RELINQUISH` | An issue is offered to you: `CLAIM` it, or `ANSWER --to <owner>` to decline, within Time |
 | `CLAIMABLE` | Your `ASK takeover <utc>` to a quiet owner went unanswered until its stated time: your `CLAIM` is valid now |
 | `JOINED` | The watch lacked an owned thread: read it in full — it may already hold a verdict — then re-arm |
-| `LAPSED` | Your `RELEASE` went unanswered for Time: the issue is unowned; nothing to post |
+| `LAPSED` | Your `RELINQUISH` went unanswered for Time: the issue is unowned; nothing to post |
 | `COMMENT` | Read the message and its thread in full before any other work; it obliges you only if it is addressed `To:` you |
 | `LANDING` | A `PASS` that does not merge: on a merge-queue repository run the passed run again, once; otherwise one empty re-trigger commit (`/charly-internals:git-workflow`, verdicts, "A PASS that does not land") |
 | `TIMEOUT` | Your own deadline passed: act on it |

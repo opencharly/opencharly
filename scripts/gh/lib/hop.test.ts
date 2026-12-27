@@ -89,7 +89,7 @@ test("To: and Head: exactly as section 2's table says", () => {
   assert.equal(parseMessage(m("ANSWER", "a", { to: ["b", "c"] })), null, "an ANSWER has exactly one To:");
   assert.equal(parseMessage(m("CLAIM", "a", { to: ["b", "c"] })), null, "a CLAIM has at most one To:");
   assert.ok(parseMessage(m("CLAIM", "a", { to: ["b"] })), "a CLAIM may address the owner it takes over from");
-  assert.ok(parseMessage(m("RELEASE", "a", { to: ["b"] })) && parseMessage(m("RELEASE", "a")), "a RELEASE offers or releases");
+  assert.ok(parseMessage(m("RELINQUISH", "a", { to: ["b"] })) && parseMessage(m("RELINQUISH", "a")), "a RELINQUISH offers an issue or gives it up");
   assert.equal(parseMessage(m("ASK", "a", { to: ["b", "c"], takeover: "2026-12-11T15:00Z" })), null, "a takeover ASK addresses one agent");
   assert.equal(parseMessage(m("PLAN", "a", { head: HEAD1 })), null, "a PLAN carries no Head:");
   assert.ok(parseMessage(m("ASK", "a", { to: ["keeper"], head: HEAD1 }), { on: "pr" }), "an ASK on a pull request's thread may name a head");
@@ -185,15 +185,15 @@ test("only a supporting spike admits a PLAN: the SPIKE's verb line says supports
   assert.ok(issueState(`${rca}## Spike\nSupports the RCA above: adding the tenant fixes 5 of 5.\n`, [post(1, m("PLAN", "a"))]).plan, "a Spike section whose first line is Supports counts as the filer's supporting SPIKE");
 });
 
-test("while owned, only the owner posts PLAN, RELEASE and DONE", () => {
-  const st = issueState("", [...withPlan(), post(10, m("CLAIM", "c")), post(11, m("PLAN", "x")), post(12, m("DONE", "x")), post(13, m("RELEASE", "x"))]);
+test("while owned, only the owner posts PLAN, RELINQUISH and DONE", () => {
+  const st = issueState("", [...withPlan(), post(10, m("CLAIM", "c")), post(11, m("PLAN", "x")), post(12, m("DONE", "x")), post(13, m("RELINQUISH", "x"))]);
   assert.equal(st.owner, "c");
   assert.equal(st.planAuthor, "b");
   assert.ok(st.rulings.slice(-3).every((r) => !r.valid));
 });
 
-test("a RELEASE To: an agent reserves the issue for Time (section 7)", () => {
-  const base = [...withPlan(), post(10, m("CLAIM", "c")), post(20, m("RELEASE", "c", { to: ["d"] }))];
+test("a RELINQUISH To: an agent reserves the issue for Time (section 7)", () => {
+  const base = [...withPlan(), post(10, m("CLAIM", "c")), post(20, m("RELINQUISH", "c", { to: ["d"] }))];
   assert.equal(issueState("", [...base, post(30, m("CLAIM", "e"))]).owner, "", "another agent's CLAIM inside Time is void");
   assert.equal(issueState("", [...base, post(30, m("CLAIM", "d", { to: ["c"] }))]).owner, "d", "the addressee may claim");
   assert.equal(issueState("", [...base, post(20 + T + 1, m("CLAIM", "e"))]).owner, "e", "after Time anyone may");
@@ -219,9 +219,9 @@ test("a quiet owner loses the issue from the takeover ASK's stated time: the ask
   // e's stated time is the first whole minute at or after 130 + Time: 3780.
   const two = [...owned, takeoverAsk(130, "e", "c"), post(200, m("ANSWER", "c", { to: ["d"] })), post(3780, m("CLAIM", "e"))];
   assert.equal(issueState("", two).owner, "e", "an ANSWER to one asker leaves another asker's takeover standing");
-  const released = [...owned, post(200, m("RELEASE", "c")), post(300, m("CLAIM", "x")), post(120 + T, m("CLAIM", "d"))];
-  assert.equal(issueState("", released).owner, "x", "a RELEASE ends every takeover");
-  const handedOver = [...owned, post(200, m("RELEASE", "c", { to: ["x"] })), post(210, m("CLAIM", "x", { to: ["c"] })), post(120 + 2 * T, m("CLAIM", "d"))];
+  const relinquished = [...owned, post(200, m("RELINQUISH", "c")), post(300, m("CLAIM", "x")), post(120 + T, m("CLAIM", "d"))];
+  assert.equal(issueState("", relinquished).owner, "x", "a RELINQUISH ends every takeover");
+  const handedOver = [...owned, post(200, m("RELINQUISH", "c", { to: ["x"] })), post(210, m("CLAIM", "x", { to: ["c"] })), post(120 + 2 * T, m("CLAIM", "d"))];
   assert.equal(issueState("", handedOver).owner, "x", "after a change of owner, an ASK To: the previous owner leads to no takeover");
   const unowned = [...withPlan(), takeoverAsk(120, "d", "c"), post(120 + T, m("CLAIM", "e"))];
   assert.equal(issueState("", unowned).owner, "e", "a takeover ASK on an unowned issue is an ordinary question");
@@ -241,16 +241,16 @@ test("verdicts apply to their head; the latest on a head counts; a BLOCK is answ
 });
 
 test("duesOn lists what needs an agent and when", () => {
-  const posts = [...withPlan(), post(10, m("CLAIM", "c")), takeoverAsk(120, "d", "c", 2 * T), post(200, m("RELEASE", "x"))];
+  const posts = [...withPlan(), post(10, m("CLAIM", "c")), takeoverAsk(120, "d", "c", 2 * T), post(200, m("RELINQUISH", "x"))];
   const forC = duesOn("o/r#1", "", posts, "c", 300);
   assert.deepEqual(forC.map((d) => [d.kind, d.at]), [["ask", 120 + T]]);
   const forD = duesOn("o/r#1", "", posts, "d", 300);
   assert.deepEqual(forD.map((d) => [d.kind, d.at]), [["claimable", 120 + 2 * T]], "claimable at the stated time");
   const plain = [...withPlan(), post(10, m("CLAIM", "c")), post(100, m("ASK", "d", { to: ["c"] }))];
   assert.deepEqual(duesOn("o/r#1", "", plain, "d", 300).map((d) => d.kind), [], "an ASK without takeover makes nothing claimable");
-  const released = [...withPlan(), post(10, m("CLAIM", "c")), post(20, m("RELEASE", "c", { to: ["d"] }))];
-  assert.deepEqual(duesOn("o/r#1", "", released, "d", 30).map((d) => d.kind), ["release"]);
-  assert.deepEqual(duesOn("o/r#1", "", released, "c", 20 + T + 1).map((d) => d.kind), ["reserved-lapsed"]);
+  const relinquished = [...withPlan(), post(10, m("CLAIM", "c")), post(20, m("RELINQUISH", "c", { to: ["d"] }))];
+  assert.deepEqual(duesOn("o/r#1", "", relinquished, "d", 30).map((d) => d.kind), ["relinquish"]);
+  assert.deepEqual(duesOn("o/r#1", "", relinquished, "c", 20 + T + 1).map((d) => d.kind), ["reserved-lapsed"]);
 });
 
 test("workClass places an issue on its path", () => {
