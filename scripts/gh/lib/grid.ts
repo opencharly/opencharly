@@ -12,8 +12,9 @@
  * comments of the issue and of those pull requests.
  */
 import { readFileSync } from "node:fs";
-import { parseMessage, accountSlug, VALIDATOR, REPLY_MINUTES } from "./hop.ts";
+import { parseMessage, REPLY_MINUTES } from "./hop.ts";
 import { inLanes, loginOf, restList } from "./thread.ts";
+import { reviewClassOf } from "./watch.ts";
 
 /** One comment, as the grid judges it. */
 export interface GridComment {
@@ -131,29 +132,32 @@ interface ThreadVerdict {
  */
 export function judgeThread(comments: GridComment[]): ThreadVerdict {
   const msgs = comments
-    .map((c) => ({ m: parseMessage(c.body, {}), c, who: accountSlug(c.author) }))
+    .map((c) => ({ m: parseMessage(c.body, {}), c }))
     .filter((x) => x.m !== null)
     .sort((a, b) => Date.parse(a.c.createdAt) - Date.parse(b.c.createdAt));
   let blocked = false;
   let bareRelinquish = false;
   for (let i = 0; i < msgs.length; i++) {
-    const { m, c, who } = msgs[i] as { m: NonNullable<ReturnType<typeof parseMessage>>; c: GridComment; who: string };
-    if (m.verb === "BLOCK" && who === VALIDATOR) blocked = true;
+    const { m, c } = msgs[i] as { m: NonNullable<ReturnType<typeof parseMessage>>; c: GridComment };
+    // The verdict is the gate's — its account and `From: pr-validator` — read by the engine's one
+    // test for it, so the grid and the watcher agree on what a verdict is (DGM.md §6).
+    if (reviewClassOf({ login: c.author, msg: m }) === "BLOCK") blocked = true;
     if (m.verb !== "RELINQUISH") continue;
     if (m.to.length === 0) {
       bareRelinquish = true;
       continue;
     }
     // An addressed RELINQUISH is a hand-over only when its target CLAIMed within Time;
-    // a decline or an expiry is a bare one (DGM.md §5).
+    // a decline or an expiry is a bare one (DGM.md §5). The target is the agent slug a
+    // message's `From:` names, never the login that posted it (HOP.md section 2).
     const limit = Date.parse(c.createdAt) / 1000 + REPLY_MINUTES * 60;
     const answered = msgs.some(
-      (x) => x !== msgs[i] && m.to.includes(x.who) && Date.parse(x.c.createdAt) / 1000 <= limit && (x.m!.verb === "CLAIM" || x.m!.verb === "ANSWER"),
+      (x) => x !== msgs[i] && m.to.includes(x.m!.from) && Date.parse(x.c.createdAt) / 1000 <= limit && (x.m!.verb === "CLAIM" || x.m!.verb === "ANSWER"),
     );
     if (!answered) {
       bareRelinquish = true;
     } else {
-      const claimed = msgs.some((x) => m.to.includes(x.who) && x.m!.verb === "CLAIM" && Date.parse(x.c.createdAt) / 1000 <= limit);
+      const claimed = msgs.some((x) => m.to.includes(x.m!.from) && x.m!.verb === "CLAIM" && Date.parse(x.c.createdAt) / 1000 <= limit);
       if (!claimed) bareRelinquish = true;
     }
   }
