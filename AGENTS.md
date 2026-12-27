@@ -60,10 +60,11 @@ feature that does not pay for itself is a defect to fix in the open.
 ## The work loop
 
 Find or file the issue → RCA what you found (C1) → spike the candidate fixes (C2) → conform the
-winner to DESIGN (C3) → `PLAN` and `CLAIM` it ([HOP](#hop)) → schema first if a shape changes →
-implement → prove it (C8, C11) → land it through a pull request → close out with `DONE` → take
-the next item: what `node scripts/gh/cli.ts due` lists, then the next ready issue of the work
-order your capability profile satisfies.
+winner to DESIGN (C3) → `PLAN` it ([HOP](#hop)); when parts of it stand alone, file each as its own
+issue (C6) and call for `HELP` on the ones that can start → `CLAIM` the part you do → schema first
+if a shape changes → implement → prove it (C8, C11) → land it through a pull request → close out
+with `DONE` → take the next item: what `node scripts/gh/cli.ts due` lists, then a call for `HELP` or
+the next ready issue of the work order that your capability profile satisfies.
 
 A session is always **working** (some thread it owns or posted on has a step it can take),
 **waiting** (everything it watches waits on someone else, its one watcher is armed, and `due`
@@ -125,7 +126,7 @@ a defect in its `triggers:`.
 |---|---|
 | Any task: the loop, the three states, asking the keeper, waiting, command hygiene, memory | `/charly-internals:session` |
 | Finding or filing an issue / issue labels / a label-combination work order or backlog batch | `/charly-internals:issues` |
-| Any HOP message — RCA, SPIKE, PLAN, CLAIM, RELINQUISH, DONE, ASK, ANSWER, and the ISSUE and PR descriptions — on an issue or a pull request / a `STATUS`, and who is in a hive now / a hand-over, a quiet owner, an approval / arming or re-arming the watcher / what is due / the header, the footer and the trailer block | `/charly-internals:coordination` |
+| Any HOP message — RCA, SPIKE, PLAN, CLAIM, RELINQUISH, DONE, HELP, ASK, ANSWER, and the ISSUE and PR descriptions — on an issue or a pull request / a `STATUS`, and who is in a hive now / a hand-over, a quiet owner, an approval / arming or re-arming the watcher / what is due / the header, the footer and the trailer block | `/charly-internals:coordination` |
 | C1 — any unexpected failure, error, warning, anomaly, or doc-vs-reality divergence, before any remediation | `/charly-internals:root-cause-analyzer` |
 | An RCA has named a cause and a fix is about to be implemented / a spike round / a C2 exemption / a high-risk assumption (RDD) | `/charly-internals:spike` |
 | Adding or reshaping a field / shape / kind / verb / capability / mechanism / editing `DESIGN.md`, `DESIGN.cue` or `design/` / citing a `D-<AREA>-<n>` id / the C3 plan conformance pass / doubt about what the design requires / work that needs a feature DESIGN specifies and the code lacks / functionality DESIGN lacks / `charly task design-check` | `/charly-internals:design` |
@@ -214,7 +215,8 @@ rerun the gate, or ask the keeper when the list above allows it.
   replaces, renames or reshapes anything. **Do:** **Hard Cutover by Default:** move every in-scope
   occurrence and every sibling of the same mechanism together (code, tests, schemas, generated
   files, docs), and delete old names, shims, aliases and stale text in the same PR. No dual path,
-  no deferred half. A cutover too big for one PR is split into issues, each a complete slice.
+  no deferred half. A cutover too big for one PR is split into issues, each a complete slice
+  (`/charly-internals:cutover-policy`, *A part that stands alone*).
   Generated text whose generator cannot run is a slice of its own: its issue names the dependency
   its generator waits for, the generated outputs, their consumer and acceptance, and the
   regeneration checkpoint.

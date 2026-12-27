@@ -12,7 +12,8 @@
  *   obligations what needs the session now: an unanswered ASK or BLOCK, a RELINQUISH to answer,
  *               a claim that became valid, a lapsed reservation, and what landed work still
  *               owes — a DONE, an open issue, a remote branch;
- *   worklist    the open issues of a work order, each placed on its HOP path.
+ *   worklist    the open issues of a work order, each placed on its HOP path, with the calls for
+ *               help that stand on it.
  *
  * A session is named by its work SLUG (`From:`) and its harness SESSION id (`Session:`); a
  * message or a trailer block naming either one is this session's. GitHub search only finds the
@@ -29,13 +30,17 @@ import {
   REPLY_MINUTES,
   REQUIRED_FIELDS,
   toPosts,
+  utcEpoch,
   workClass,
   type Due,
   type Field,
+  type Member,
   type Message,
+  type OpenCall,
   type Post,
   type WorkClass,
 } from "./hop.ts";
+import { satisfied } from "./requires.ts";
 import { parseItem, searchThreads, type Item, type ReadOptions, type SearchResult, type Thread } from "./thread.ts";
 
 export const DEFAULT_ORG = "opencharly";
@@ -224,23 +229,50 @@ export interface WorkEntry {
   owner: string;
   createdEpoch: number;
   title: string;
+  /** The calls for help that stand on it now (rule 17). */
+  calls: OpenCall[];
 }
 
-/** The open issues of a work order, oldest first, each placed on its HOP path. */
+/** The open issues of a work order, each placed on its HOP path: the ones that call for help first, then the oldest. */
 export function worklist(threads: Thread[], nowEpoch: number, tMin = REPLY_MINUTES): WorkEntry[] {
   return threads
     .filter((t) => !t.isPr && t.state === "open")
     .map((t) => {
       const posts = postsOf(t);
+      const { owner, calls } = issueState(t.body, posts, tMin);
       return {
         key: t.key,
         cls: workClass(t.body, posts, t.landed, nowEpoch, tMin),
-        owner: issueState(t.body, posts, tMin).owner,
+        owner,
         createdEpoch: t.createdEpoch,
         title: t.title,
+        calls: calls.filter((c) => utcEpoch(c.until) > nowEpoch),
       };
     })
-    .sort((a, b) => a.createdEpoch - b.createdEpoch);
+    .sort((a, b) => Number(b.calls.length > 0) - Number(a.calls.length > 0) || a.createdEpoch - b.createdEpoch);
+}
+
+/** One call for help on an open issue. */
+export interface HelpCall extends OpenCall {
+  key: string;
+}
+
+/**
+ * The calls of a hive's issues that a member can answer: another session's, its host proves
+ * everything in `Needs:`, and it takes the wanted step. A share is implementation, so it needs `CLAIM`.
+ */
+export function callsFor(entries: WorkEntry[], me: Member): HelpCall[] {
+  return entries.flatMap((e) =>
+    e.calls
+      .filter((c) => c.from !== me.slug && satisfied(c.needs, me.proves ?? []).ok && me.takes?.includes(c.wants === "share" ? "CLAIM" : c.wants))
+      .map((c) => ({ ...c, key: e.key })),
+  );
+}
+
+/** The calls a waiting member can answer now, read from the issues of its hive that name the verb. */
+export async function helpWanted(org: string, me: Member, nowEpoch: number, opts: ReadOptions = {}): Promise<HelpCall[]> {
+  const { threads } = await searchThreads(`org:${org} is:issue is:open label:"${me.hive}" "HELP" "Wants" in:comments`, { landed: true }, opts);
+  return callsFor(worklist(threads, nowEpoch), me);
 }
 
 // --- reading GitHub ---------------------------------------------------------------------
@@ -344,7 +376,7 @@ export function toItems(keys: string[]): Item[] {
  * The verbs that belong on an issue, and the ones that judge a pull request head (HOP.md
  * sections 4, 5). An RCA belongs on either: the gate's no-verdict notice is one on a pull request.
  */
-const ISSUE_VERBS = new Set(["SPIKE", "PLAN", "CLAIM", "RELINQUISH", "DONE"]);
+const ISSUE_VERBS = new Set(["SPIKE", "PLAN", "CLAIM", "RELINQUISH", "DONE", "HELP"]);
 const PR_VERBS = new Set(["PASS", "BLOCK"]);
 
 /** A message judged ready to post: its text, and the issue's owner once it is posted ("" = unowned, null = not an issue verb). */

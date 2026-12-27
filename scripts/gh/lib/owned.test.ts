@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, test } from "node:test";
-import { FULL_READ_S, INDEX_LAG_S, ownedGrowth, ownedItems } from "./owned.ts";
+import { FULL_READ_S, INDEX_LAG_S, callsFor, ownedGrowth, ownedItems } from "./owned.ts";
 
 const realFetch = globalThis.fetch;
 beforeEach(() => {
@@ -71,4 +71,13 @@ test("an owned item says in the watch whether it is settled", () => {
     { key: "o/r#2", isPr: false, why: [], title: "" },
   ];
   assert.deepEqual(ownedItems(owned).map((i) => [i.key, i.settled ?? false]), [["o/r#1", true], ["o/r#2", false]]);
+});
+
+test("a member is offered the calls it can answer, never its own, and a share needs CLAIM", () => {
+  const call = (from: string, wants: string, needs = ["requires:kvm"]) => ({ from, wants, needs, until: "2026-12-25T20:00Z", text: "x" }) as any;
+  const entries = [{ key: "a/b#1", calls: [call("me", "SPIKE"), call("y", "SPIKE"), call("y", "share"), call("y", "SPIKE", ["requires:arm64"])] }] as any;
+  const offered = (takes: string[]) => callsFor(entries, { slug: "me", proves: ["requires:kvm"], takes } as any).map((c) => `${c.key} ${c.from} ${c.wants}`);
+  assert.deepEqual(offered(["SPIKE"]), ["a/b#1 y SPIKE"]);
+  assert.deepEqual(offered(["CLAIM"]), ["a/b#1 y share"]);
+  assert.deepEqual(offered(["RCA"]), []);
 });

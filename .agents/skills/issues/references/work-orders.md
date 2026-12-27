@@ -9,10 +9,11 @@ any helper's share (HOP.md rule 5).
 ## Read the order
 
 ```sh
-node scripts/gh/cli.ts worklist --label <a> [--label <b>…] [--repo <owner>/<repo>]
+node scripts/gh/cli.ts worklist --label <a> [--label <b>…] [--repo <owner>/<repo>] [--calls]
 ```
 
-Every open issue carrying ALL the labels, oldest first, placed on its HOP path:
+Every open issue carrying ALL the labels, placed on its HOP path, the ones with an open call for help
+first and then the oldest. `--calls` lists only those:
 
 | Class | Means | What you do |
 |---|---|---|

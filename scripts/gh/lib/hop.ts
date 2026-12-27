@@ -13,7 +13,7 @@ import type { Item } from "./thread.ts";
 
 // --- vocabulary (HOP.md sections 1-3; equal to HOP.cue) -----------------------------------
 
-export const VERBS = ["RCA", "SPIKE", "PLAN", "CLAIM", "RELINQUISH", "DONE", "PASS", "BLOCK", "ASK", "ANSWER", "STATUS", "ISSUE", "PR"] as const;
+export const VERBS = ["RCA", "SPIKE", "PLAN", "CLAIM", "RELINQUISH", "DONE", "HELP", "PASS", "BLOCK", "ASK", "ANSWER", "STATUS", "ISSUE", "PR"] as const;
 export type Verb = (typeof VERBS)[number];
 
 /** A description's verbs (section 2): a comment's verb is one of the others. */
@@ -31,6 +31,7 @@ export const ROUTING: Record<Verb, { to: [number, number]; head: "must" | "pr" |
   CLAIM: { to: [0, 1], head: "none" },
   RELINQUISH: { to: [0, 1], head: "none" },
   DONE: { to: [0, 0], head: "none" },
+  HELP: { to: [0, 0], head: "none" },
   PASS: { to: [1, 1], head: "must" },
   BLOCK: { to: [1, 1], head: "must" },
   ASK: { to: [1, Infinity], head: "pr" },
@@ -240,7 +241,7 @@ export function parseMessage(text: string, place: Place = {}): Message | null {
     bodyLines = rest;
   }
   msg.body = bodyLines.join("\n").replace(/\s+$/, "");
-  return msg.verb === "STATUS" && !capabilityOf(msg) ? null : msg;
+  return (msg.verb === "STATUS" && !capabilityOf(msg)) || (msg.verb === "HELP" && !callOf(msg)) ? null : msg;
 }
 
 /** A verb with its article, as the problems name it. */
@@ -251,6 +252,7 @@ function aVerb(v: Verb): string {
 /** What breaks section 2's `To:` and `Head:` table for this message, on the thread named. */
 function routingProblems(m: Message, on?: On): string[] {
   const out: string[] = [];
+  if (on === "pr" && m.verb === "HELP") out.push("a HELP stands on the issue that needs the work (section 2)");
   if (on && (on === "hive") !== (m.verb === "STATUS")) out.push(`${aVerb(m.verb)} does not stand on ${on === "hive" ? "a hive's thread" : "an issue's or a pull request's thread"} (section 2)`);
   const r = ROUTING[m.verb];
   const [lo, hi] = m.takeover ? [1, 1] : r.to;
@@ -307,6 +309,7 @@ export function messageProblems(m: Message, required: readonly Field[] = REQUIRE
   }
   out.push(...routingProblems(m, on));
   if (m.verb === "STATUS" && isStance(m.verb, m.stance)) out.push(...capabilityProblems(m, nowEpoch));
+  if (m.verb === "HELP") out.push(...callProblems(m, nowEpoch));
   for (const f of FIELDS) {
     const val = m[KEY[f]];
     if (typeof val === "string" && !fieldValueOk(f, val)) out.push(`${f}: '${val}' is not valid`);
@@ -339,10 +342,47 @@ export interface Capability {
   on?: string;
 }
 
-const CAPABILITY_FORM: Record<(typeof CAPABILITY_FIELDS)[number], { key: keyof Capability; list: boolean; form: RegExp }> = {
+/** How a block's field is written: the key it is read into, whether it is a list, and one value's form. */
+interface FieldForm {
+  key: string;
+  list: boolean;
+  form: RegExp;
+}
+const REQUIREMENTS = { list: true, form: /^requires:[a-z0-9-]+$/ };
+
+/**
+ * The block that opens a body: exactly the fields `want` names, one line each, in order; null
+ * when the first paragraph is anything else.
+ */
+function readBlock(body: string, forms: Record<string, FieldForm>, want: readonly string[]): Record<string, unknown> | null {
+  const lines = body.split("\n");
+  const end = lines.indexOf("");
+  const block = end === -1 ? lines : lines.slice(0, end);
+  if (block.length !== want.length) return null;
+  const out: Record<string, unknown> = {};
+  for (const [i, f] of want.entries()) {
+    const { key, list, form } = forms[f];
+    if (!block[i].startsWith(`${f}: `)) return null;
+    const said = block[i].slice(f.length + 2);
+    const values = list ? said.split(", ") : [said];
+    if (!values.every((v) => form.test(v))) return null;
+    out[key] = list ? values : said;
+  }
+  return out;
+}
+
+/** Write a block, its fields in the order `forms` lists them. */
+function writeBlock(forms: Record<string, FieldForm>, values: object): string {
+  return Object.entries(forms).flatMap(([f, { key }]) => {
+    const v = (values as Record<string, unknown>)[key];
+    return v === undefined ? [] : [`${f}: ${Array.isArray(v) ? v.join(", ") : v}`];
+  }).join("\n");
+}
+
+const CAPABILITY_FORM: Record<(typeof CAPABILITY_FIELDS)[number], FieldForm> = {
   Hive: { key: "hive", list: false, form: HIVE },
   Until: { key: "until", list: false, form: UTC },
-  Proves: { key: "proves", list: true, form: /^requires:[a-z0-9-]+$/ },
+  Proves: { key: "proves", ...REQUIREMENTS },
   Knows: { key: "knows", list: true, form: SLUG },
   Takes: { key: "takes", list: true, form: new RegExp(`^(${TAKES.join("|")})$`) },
   On: { key: "on", list: false, form: /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+#[1-9][0-9]*$/ },
@@ -355,30 +395,11 @@ const carries = (stance: Stance, f: (typeof CAPABILITY_FIELDS)[number]): boolean
 /** The capability block of a STATUS, or null when its body does not open with a valid one. */
 export function capabilityOf(m: Message): Capability | null {
   if (m.verb !== "STATUS" || !m.stance) return null;
-  const lines = m.body.split("\n");
-  const end = lines.indexOf("");
-  const block = end === -1 ? lines : lines.slice(0, end);
-  const want = CAPABILITY_FIELDS.filter((f) => carries(m.stance!, f));
-  if (block.length !== want.length) return null;
-  const out: Record<string, unknown> = {};
-  for (const [i, f] of want.entries()) {
-    const { key, list, form } = CAPABILITY_FORM[f];
-    if (!block[i].startsWith(`${f}: `)) return null;
-    const said = block[i].slice(f.length + 2);
-    const values = list ? said.split(", ") : [said];
-    if (!values.every((v) => form.test(v))) return null;
-    out[key] = list ? values : said;
-  }
-  return out as unknown as Capability;
+  return readBlock(m.body, CAPABILITY_FORM, CAPABILITY_FIELDS.filter((f) => carries(m.stance!, f))) as Capability | null;
 }
 
 /** Write a capability block, its fields in order. */
-export function capabilityBlock(c: Capability): string {
-  return CAPABILITY_FIELDS.flatMap((f) => {
-    const v = c[CAPABILITY_FORM[f].key];
-    return v === undefined ? [] : [`${f}: ${Array.isArray(v) ? v.join(", ") : v}`];
-  }).join("\n");
-}
+export const capabilityBlock = (c: Capability): string => writeBlock(CAPABILITY_FORM, c);
 
 /** What a STATUS lacks before it may be written, or at the time it was posted (section 2). */
 function capabilityProblems(m: Message, atEpoch?: number): string[] {
@@ -387,14 +408,56 @@ function capabilityProblems(m: Message, atEpoch?: number): string[] {
     const want = CAPABILITY_FIELDS.filter((f) => carries(m.stance!, f)).map((f) => `${f}:`).join(", ");
     return [`a STATUS ${m.stance} opens with exactly ${want}, one line each, in this order and with valid values (section 2)`];
   }
-  return atEpoch !== undefined && !stands(c, atEpoch) ? [`Until: ${c.until} is not within ${STATUS_HOURS} hours after the message (section 2)`] : [];
+  return untilProblems(c.until, atEpoch);
 }
 
-/** Whether a STATUS posted then names an `Until:` it may: later than the message, by at most a day. */
-const stands = (c: Capability, atEpoch: number): boolean => {
-  const until = utcEpoch(c.until);
+/** Whether a message posted then names an `Until:` it may: later than the message, by at most a day. */
+const stands = ({ until: v }: { until: string }, atEpoch: number): boolean => {
+  const until = utcEpoch(v);
   return until > atEpoch && until <= atEpoch + STATUS_HOURS * 3600;
 };
+const untilProblems = (until: string, atEpoch?: number): string[] =>
+  atEpoch !== undefined && !stands({ until }, atEpoch) ? [`Until: ${until} is not within ${STATUS_HOURS} hours after the message (section 2)`] : [];
+
+// --- the call block of a HELP (HOP.md section 2) ---------------------------------------------
+
+/** The block's fields, in their order. */
+export const CALL_FIELDS = ["Wants", "Needs", "Until"] as const;
+/** What a HELP may want: a step of the issue's path, or a share of an issue its sender owns. */
+export const WANTS = [...TAKES, "share"] as const;
+
+/** What a HELP asks for: the block that opens its body. */
+export interface Call {
+  wants: (typeof WANTS)[number];
+  needs: string[];
+  until: string;
+}
+
+const CALL_FORM: Record<(typeof CALL_FIELDS)[number], FieldForm> = {
+  Wants: { key: "wants", list: false, form: new RegExp(`^(${WANTS.join("|")})$`) },
+  Needs: { key: "needs", ...REQUIREMENTS },
+  Until: { key: "until", list: false, form: UTC },
+};
+
+/** The call of a HELP, or null when its body does not open with a valid one. */
+export const callOf = (m: Message): Call | null => (m.verb === "HELP" ? (readBlock(m.body, CALL_FORM, CALL_FIELDS) as Call | null) : null);
+
+/** Write a call block, its fields in order. */
+export const callBlock = (c: Call): string => writeBlock(CALL_FORM, c);
+
+/** What a HELP lacks before it may be written: its block, its time, and the words that say what is wanted. */
+function callProblems(m: Message, atEpoch?: number): string[] {
+  const c = callOf(m);
+  if (!c) return [`a HELP opens with exactly ${CALL_FIELDS.map((f) => `${f}:`).join(", ")}, one line each, in this order and with valid values (section 2)`];
+  const said = m.body.split("\n\n").slice(1).join("").trim() !== "";
+  return [...(said ? [] : ["a HELP says below its block what is wanted and what counts as done (section 2)"]), ...untilProblems(c.until, atEpoch)];
+}
+
+/** A HELP that stands on an issue (rule 17). */
+export interface OpenCall extends Call {
+  from: string;
+  text: string;
+}
 
 /** One member of a hive, as its STATUS states it. */
 export interface Member extends Capability {
@@ -752,6 +815,8 @@ export interface IssueState {
   done: Post | null;
   /** The takeover ASKs that may still lead to a takeover of the current owner (section 8). */
   takeovers: Takeover[];
+  /** The HELPs nothing on the thread has ended yet; each still ends at its `until` (rule 17). */
+  calls: OpenCall[];
   rulings: Ruling[];
 }
 
@@ -769,7 +834,8 @@ function answeredSince(posts: Post[], from: string, to: string, since: number, b
 
 /**
  * Read an issue's thread in order and apply rules 3-7 and sections 7-8: who owns it, its
- * plan, its reservation, and why each CLAIM, RELINQUISH, PLAN and DONE did or did not count.
+ * plan, its reservation, its open calls for help, and why each CLAIM, RELINQUISH, PLAN, DONE and
+ * HELP did or did not count.
  */
 export function issueState(description: string, posts: Post[], tMin = REPLY_MINUTES): IssueState {
   const t = tMin * 60;
@@ -783,9 +849,11 @@ export function issueState(description: string, posts: Post[], tMin = REPLY_MINU
     hasSpike: spikeSupports(sectionText(description, "## Spike")),
     done: null,
     takeovers: [],
+    calls: [],
     rulings: [],
   };
   const rule = (post: Post, valid: boolean, why: string) => st.rulings.push({ post, valid, why });
+  const answered = (...wants: Array<Call["wants"]>) => (st.calls = st.calls.filter((c) => !wants.includes(c.wants)));
   for (const p of posts) {
     const m = p.msg;
     if (!m) continue;
@@ -793,9 +861,11 @@ export function issueState(description: string, posts: Post[], tMin = REPLY_MINU
     switch (m.verb) {
       case "RCA":
         st.hasRca = true;
+        answered("RCA");
         break;
       case "SPIKE":
         if (st.hasRca && m.stance === "supports") st.hasSpike = true;
+        answered("SPIKE");
         break;
       case "PLAN":
         if (!st.hasRca || !st.hasSpike) rule(p, false, "no RCA and supporting SPIKE before it");
@@ -803,6 +873,7 @@ export function issueState(description: string, posts: Post[], tMin = REPLY_MINU
         else {
           st.plan = p;
           st.planAuthor = m.from;
+          answered("PLAN", "share");
           rule(p, true, "the latest PLAN");
         }
         break;
@@ -828,6 +899,7 @@ export function issueState(description: string, posts: Post[], tMin = REPLY_MINU
         st.reservation = null;
         st.done = null;
         st.takeovers = [];
+        st.calls = [];
         rule(p, true, "the first valid CLAIM");
         break;
       }
@@ -838,6 +910,7 @@ export function issueState(description: string, posts: Post[], tMin = REPLY_MINU
         }
         st.owner = "";
         st.takeovers = [];
+        st.calls = [];
         st.reservation = m.to.length ? { to: m.to[0], from: m.from, until: p.at + t } : null;
         rule(p, true, m.to.length ? `offered to ${m.to[0]}` : "relinquished");
         break;
@@ -848,9 +921,21 @@ export function issueState(description: string, posts: Post[], tMin = REPLY_MINU
         }
         st.owner = "";
         st.takeovers = [];
+        st.calls = [];
         st.done = p;
         rule(p, true, "done");
         break;
+      case "HELP": {
+        const call = callOf(m);
+        if (!call || !stands(call, p.at)) rule(p, false, "its block or its Until: is not valid");
+        else if (st.owner && m.from !== st.owner) rule(p, false, `the issue is owned by ${st.owner}, and only the owner calls for help on it`);
+        else if (call.wants === "share" && !st.owner) rule(p, false, "only an owner has a share to give");
+        else {
+          st.calls = [...st.calls.filter((c) => c.from !== m.from), { ...call, from: m.from, text: firstLine(m.body.split("\n\n").slice(1).join("\n")) }];
+          rule(p, true, "the sender's call");
+        }
+        break;
+      }
       case "ASK":
         // Section 8: a takeover ASK To: the current owner, stating a time at least Time after it.
         if (m.takeover && st.owner && m.to[0] === st.owner && m.from !== st.owner && utcEpoch(m.takeover) >= p.at + t) {

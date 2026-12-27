@@ -94,6 +94,18 @@ working on its own pins, and moves onto it in one hard cutover when its reposito
 - **Splitting a surface into halves** — one change's own scope trimmed to avoid doing all of it
   now — is always forbidden. Splitting the WORK into issues, one per coherent slice and each
   complete for what it names, is the mechanism for size and never a way to stop.
+- **A part that stands alone** passes all four tests, and only such a part is an issue of its own:
+  1. it lands by itself and leaves `main` whole, with no old form beside the new one;
+  2. its own gate proves it, without another part;
+  3. it edits no file that another open part edits;
+  4. explaining it to another session costs less than doing it.
+
+  What fails a test stays in the part it belongs to. These tests hold for every kind of work, a purely
+  additive change included.
+
+  Decide it at the `PLAN`. A part that waits for another names it with `Depends on:`. Parts that must
+  be judged together stay one issue. How to file them and find helpers: `/charly-internals:issues`,
+  labels, "Under-specified and split".
 - **The gate is sized the same way**: the beds that can fail on the change. A whole roster is
   for a change to genuinely shared state.
 

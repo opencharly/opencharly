@@ -5,6 +5,7 @@ import {
   accountSlug,
   assistedBy,
   buildMessage,
+  callOf,
   capabilityBlock,
   capabilityOf,
   duesOn,
@@ -354,4 +355,36 @@ test("a hive's members: the latest STATUS of each, until its Until: (rule 16)", 
   assert.deepEqual(names(posts, at + 60, "hive:security"), [], "another hive's STATUS counts nowhere else");
   assert.deepEqual(names([on(at, status("available", BLOCK.replace("01-01T10", "01-03T10")))], at + 60), [], "one that would stand longer than 24 hours has no effect");
   assert.deepEqual(names([on(10 * T + 1, status("available", BLOCK))], 10 * T + 2), [], "one that had ended when it was posted has no effect");
+});
+
+const help = (from: string, wants = "SPIKE", until = "1970-01-01T10:00Z", needs = "requires:kvm") => `## HELP\n\nFrom: ${from}\n\nWants: ${wants}\nNeeds: ${needs}\nUntil: ${until}\n\nTry it on a virtual machine.\n`;
+
+test("HELP: its thread and its call block (section 2)", () => {
+  const msg = parseMessage(help("a"), { on: "issue" })!;
+  assert.deepEqual(callOf(msg), { wants: "SPIKE", needs: ["requires:kvm"], until: "1970-01-01T10:00Z" });
+  assert.equal(parseMessage(help("a"), { on: "pr" }), null, "a HELP stands on the issue");
+  assert.equal(parseMessage(help("a"), { on: "hive" }), null);
+  assert.equal(parseMessage(help("a").replace("From: a", "From: a\nTo: b")), null, "to ask one session is an ASK");
+  assert.equal(parseMessage(help("a", "DONE")), null);
+  assert.deepEqual(messageProblems(msg, [], 9 * T, 60, "issue"), []);
+  assert.match(messageProblems({ ...msg, body: msg.body.split("\n\n")[0] }, [], 9 * T).join(), /what counts as done/);
+  assert.match(messageProblems(msg, [], 10 * T).join(), /within 24 hours/);
+});
+
+test("a call for help stands until its answer, a change of owner or the sender's next call (rule 17)", () => {
+  const at = 9 * T;
+  const open = (posts: Post[]) => issueState("", posts).calls.map((c) => `${c.from} ${c.wants}`);
+  const called = [...withPlan(), post(at, help("x"))];
+  assert.deepEqual(open(called), ["x SPIKE"]);
+  assert.deepEqual(open([...called, post(at + 1, m("RCA", "y"))]), ["x SPIKE"], "another step does not answer it");
+  assert.deepEqual(open([...called, post(at + 1, m("SPIKE", "y", { stance: "refutes" }))]), [], "the wanted step ends it, whatever it finds");
+  assert.deepEqual(open([...called, post(at + 1, help("x", "RCA")), post(at + 2, help("z"))]), ["x RCA", "z SPIKE"], "one call stands for each sender");
+  assert.deepEqual(open([...called, post(at + 1, m("CLAIM", "y"))]), [], "a new owner ends it");
+  assert.deepEqual(open([post(at, help("x", "share"))]), [], "nobody has a share of an unowned issue to give");
+  const owned = [...withPlan(), post(at, m("CLAIM", "o"))];
+  assert.deepEqual(open([...owned, post(at + 1, help("x"))]), [], "on an owned issue only the owner calls");
+  assert.deepEqual(open([...owned, post(at + 1, help("o", "share"))]), ["o share"]);
+  assert.deepEqual(open([...owned, post(at + 1, help("o", "share")), post(at + 2, m("PLAN", "o"))]), [], "the next PLAN ends a call for a share");
+  assert.deepEqual(open([...owned, post(at + 1, help("o", "share")), post(at + 2, m("RELINQUISH", "o"))]), []);
+  assert.deepEqual(open([post(8 * T - 86400, help("x"))]), [], "an Until: more than a day ahead has no effect");
 });

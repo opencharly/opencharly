@@ -56,7 +56,13 @@ satisfies; an issue whose set it does not satisfy is not claimed.
 - **Split**: two deliverables are co-equal with no primary. File one issue per half, each
   naming the original (`Split from #N`); the second names the first (`Sibling: #N`), and a
   comment on the first names the second. Close the original as not planned with a comment
-  naming both. The halves do not overlap. Split an issue another session owns only with its
+  naming both. The halves do not overlap. Work that a `PLAN` finds to have parts that stand alone
+  (`/charly-internals:cutover-policy`) is split the same way, into as many issues, each with its own
+  labels and `requires:`. Give each the root cause analysis and the spike of its part when you file it
+  (`--rca-file`, `--spike-file`) and post its `PLAN`, because nothing on the closed original counts for
+  it. `CLAIM` the part you start on and leave the others unclaimed. On each one that can start at once,
+  post a `HELP` that wants its `CLAIM` (`/charly-internals:coordination`); a part that still waits for
+  another gets none. A call nobody answers ends by itself: take that part when yours has landed. Split an issue another session owns only with its
   owner, on the thread.
 
 ## Checking labels
