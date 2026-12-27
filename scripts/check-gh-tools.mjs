@@ -243,6 +243,8 @@ if (argv.includes("--self-test")) {
     ["the grid misses a reopening", "grid", "scripts/gh/lib/grid.ts", (s) => s.replace('timeline.some((e) => e.event === "reopened")', "false")],
     ["the grid judges an issue without its comments", "grid", "scripts/gh/lib/grid.ts", (s) => s.replace("issue.comments = await commentsOf(issue.repo, issue.number);", "")],
     ["a pull request in an unreadable repository ends the grid", "grid", "scripts/gh/lib/grid.ts", (s) => s.replace(" && e.source.issue.repository)", ")")],
+    ["the grid counts a BLOCK by another account as the gate's", "grid", "scripts/gh/lib/grid.ts", (s) => s.replace('reviewClassOf({ login: c.author, msg: m }) === "BLOCK"', 'm.verb === "BLOCK"')],
+    ["the grid matches a hand-over on the poster's login, not the agent slug", "grid", "scripts/gh/lib/grid.ts", (s) => s.replace("m.to.includes(x.m!.from)", "m.to.includes(x.c.author)")],
     // the derivation
     ["an issue the session owns is not watched", "due", O, (s) => s.replace('.owner === slug) add(t, "claimed");', '.owner === slug) {}')],
     ["a thread that owes the session's answer is not watched", "due", O, (s) => s.replace('.some((d) => d.kind !== "reserved-lapsed" && d.kind !== "claimable")) add(t, "owed");', '.some(() => false)) add(t, "owed");')],
@@ -850,6 +852,10 @@ async function grid() {
   const pr = (number, o = {}) => ({ event: "cross-referenced", source: { issue: { number, title: o.title ?? "fix: x", repository: { full_name: "acme/widget" }, pull_request: { merged_at: o.merged === false ? null : "2026-01-02T12:00:00Z" }, ...(o.hidden ? { repository: undefined } : {}) } } });
   const issue = (number, timeline, o = {}) => ({ ...node("Issue", number, { state: "CLOSED", createdAt: "2026-01-02T00:00:00Z", labels: ["category:runtime"], ...o }), closedAt: "2026-01-03T00:00:00Z", timeline });
   const handedBack = [cm(1, msg("RELINQUISH", "a"), "2026-01-02T01:00:00Z")];
+  const gateBlock = [cm(101, msg("BLOCK", "pr-validator", { to: ["slug-x"], head: H1, body: "1. fix it" }), "2026-01-02T02:00:00Z", "github-actions")];
+  const peerBlock = [cm(102, msg("BLOCK", "pr-validator", { to: ["slug-x"], head: H1, body: "1. fix it" }), "2026-01-02T02:00:00Z", "some-agent")];
+  // A hand-over answered within Time: the slug `b` CLAIMs, posted by the login `tester`.
+  const handOver = [cm(103, msg("RELINQUISH", "a", { to: ["b"], body: "done" }), "2026-01-02T01:00:00Z"), cm(104, msg("CLAIM", "b", { body: "mine" }), "2026-01-02T01:30:00Z")];
   filed = [
     issue(1, [pr(11)]),
     issue(2, [pr(12)], { comments: handedBack }),
@@ -860,21 +866,27 @@ async function grid() {
     issue(7, [pr(17)], { createdAt: "2025-12-31T00:00:00Z" }),
     issue(9, [pr(19)], { createdAt: "2026-01-08T00:00:00Z" }),
     issue(10, [pr(20)]),
+    issue(18, [pr(28)]),
+    issue(19, [pr(29)]),
+    issue(21, [pr(31)]),
     node("PullRequest", 8, { createdAt: "2026-01-02T00:00:00Z" }),
   ];
   filed.forEach(keep);
   for (const n of [11, 12]) keep(node("PullRequest", n));
   keep(node("PullRequest", 20, { comments: handedBack }));
+  keep(node("PullRequest", 28, { comments: gateBlock }));
+  keep(node("PullRequest", 29, { comments: peerBlock }));
+  keep(node("PullRequest", 31, { comments: handOver }));
   const wave = ["grid", "--since", "2026-01-01", "--until", "2026-01-08"];
   let r = await cli([...wave, "--json"], { cwd: tree });
   const got = r.code === 0 ? JSON.parse(r.out) : {};
   expect(
-    got.repos === 1 && got.issues === 7 && got.served === 3 && got.clean === 1 && JSON.stringify(got.cells) === '{"product×runtime":{"d":7,"s":3}}',
+    got.repos === 1 && got.issues === 10 && got.served === 6 && got.clean === 3 && JSON.stringify(got.cells) === '{"product×runtime":{"d":10,"s":6}}',
     `grid reads each pinned repository's issues of the wave and no pull request, serves an issue by a merged pull request aimed at it, and judges its comments (${JSON.stringify(got)})`,
   );
   charged.length = 0;
   r = await cli(wave, { cwd: tree });
-  expect(r.code === 0 && /7 issues filed/.test(r.out) && /clean 1\/3/.test(r.out) && charged.length === 0, `a second read of an unchanged wave spends nothing (${charged.length} counted)`);
+  expect(r.code === 0 && /10 issues filed/.test(r.out) && /clean 3\/6/.test(r.out) && charged.length === 0, `a second read of an unchanged wave spends nothing (${charged.length} counted)`);
   filed = [];
 }
 
