@@ -91,9 +91,6 @@ plugin-clean	candy/plugin-clean/go.mod	yaml	gopkg.in/yaml.v3
 plugin-cmd	candy/plugin-cmd/go.mod	cue	v0.16.1
 plugin-cmd	candy/plugin-cmd/go.mod	go	1.26.8
 plugin-cmd	candy/plugin-cmd/go.mod	yaml	gopkg.in/yaml.v3
-plugin-command	candy/plugin-command/go.mod	cue	v0.16.1
-plugin-command	candy/plugin-command/go.mod	go	1.26.8
-plugin-command	candy/plugin-command/go.mod	yaml	gopkg.in/yaml.v3
 plugin-containerd	candy/plugin-containerd/go.mod	cue	v0.16.1
 plugin-containerd	candy/plugin-containerd/go.mod	go	1.26.8
 plugin-containerd	candy/plugin-containerd/go.mod	yaml	gopkg.in/yaml.v3
