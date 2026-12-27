@@ -117,6 +117,7 @@ import { createHash } from "node:crypto";
 import { existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
+import { text as readText } from "node:stream/consumers";
 import { pathToFileURL } from "node:url";
 import { GhError, RateLimitedError, ghJson, rateLimitMessage } from "./lib/github.ts";
 import {
@@ -1328,11 +1329,28 @@ async function cmdStatus(argv: string[], out: (s: string) => void): Promise<numb
 
 // --- session controls -----------------------------------------------------------------------
 
-function readStdinJson(): Record<string, unknown> {
+/** How long a session control waits for the end of its input: half of the time a hook may take. */
+const INPUT_DEADLINE_MS = 30_000;
+
+/**
+ * The JSON a hook sends on stdin, read to its end: on a loaded host it arrives late. A terminal, no
+ * input and invalid JSON give an empty object; an input that does not end by the deadline is an error.
+ */
+async function readStdinJson(): Promise<Record<string, unknown>> {
   if (process.stdin.isTTY) return {};
+  const deadline = Number(process.env.GH_INPUT_DEADLINE_MS || INPUT_DEADLINE_MS);
+  let late: NodeJS.Timeout | undefined;
+  const text = await Promise.race([
+    readText(process.stdin),
+    new Promise<never>((_, reject) => {
+      late = setTimeout(() => {
+        process.stdin.destroy();
+        reject(new UsageError(`session: the input on stdin did not end within ${deadline} ms — end it, or give an empty one with </dev/null`));
+      }, deadline);
+    }),
+  ]).finally(() => clearTimeout(late));
   try {
-    const text = readFileSync(0, "utf8").trim();
-    return text ? JSON.parse(text) : {};
+    return text.trim() ? JSON.parse(text) : {};
   } catch {
     return {};
   }
@@ -1406,7 +1424,7 @@ async function cmdSession(argv: string[], out: (s: string) => void, err: (s: str
   const { flags, pos } = parseArgs(rest);
   onlyFlags(flags, COMMAND_FLAGS["session"]);
   if (pos.length || !["start", "stop", "end", "scratch"].includes(action)) throw new UsageError("session takes start | stop | end | scratch");
-  const hook = readStdinJson();
+  const hook = await readStdinJson();
   if (!flags.session && typeof hook.session_id === "string") flags.session = hook.session_id;
   if (action === "scratch") {
     const over = flags.over === undefined ? SCRATCH_REPORT_BYTES : Number(flags.over);

@@ -263,6 +263,8 @@ if (argv.includes("--self-test")) {
     ["the stop control ignores unwatched owned items", "session", CLI, (s) => s.replace("const missing = unwatchedOf(state.owned, me);", "const missing: typeof state.owned = [];")],
     ["the stop control ignores what is due", "session", CLI, (s) => s.replace("if (due.length) problems.push(", "if (false) problems.push(")],
     ["the stop control can loop", "session", CLI, (s) => s.replace("if (hook.stop_hook_active === true) return EXIT.OK;", "")],
+    ["a session control does not wait for its input", "session", CLI, (s) => s.replace("  const text = await Promise.race([", '  let text = "";\n  try {\n    text = readFileSync(0, "utf8");\n  } catch {}\n  if (deadline) return text ? JSON.parse(text) : {};\n  await Promise.race([')],
+    ["a session control waits for its input without a deadline", "session", CLI, (s) => s.replace("        process.stdin.destroy();\n        reject(", "        void (")],
     ["the stop control traps a session when GitHub is down", "session", CLI, (s) => s.replace("out(`session: GitHub could not be read (${e?.message ?? e}) — the check did not run`);\n    return EXIT.OK;", "throw e;")],
     ["a watch records nothing", "session", CLI, (s) => s.replace("const forget = recordArmed(its.map((i) => i.key));", "const forget = () => {};")],
     ["a read watch keeps the owned marker", "session", CLI, (s) => s.replace("const forget = recordArmed(its.map((i) => i.key));", "const forget = recordArmed([...marks, ...its.map((i) => i.key)]);")],
@@ -787,12 +789,13 @@ process.env.XDG_CACHE_HOME = join(runtime, "cache");
  * Run the CLI as a real child process (the server lives in this process). No test reads or writes the clone's real session records.
  * The guard only ends a child that hangs: it counts the time a loaded host gives to others too, so no case may rely on it.
  */
-function cli(args, { env = {}, timeoutMs = 300000, onErr = null, cwd = undefined, input = undefined, entrypoint = CLI } = {}) {
+function cli(args, { env = {}, timeoutMs = 300000, onErr = null, cwd = undefined, input = undefined, inputAfterMs = 0, entrypoint = CLI } = {}) {
   const child = spawn(process.execPath, [entrypoint, ...args], {
     cwd,
     env: { ...process.env, ALLOW_FAST_POLL: "1", GH_WATCH_RUNTIME_DIR: runtime, GH_STATE_DIR: join(runtime, "state"), CLAUDE_CODE_SESSION_ID: "", DSH_SESSION_ID: "", PI_SESSION_ID: "", ...env },
   });
-  if (input !== undefined) child.stdin.end(input);
+  if (input !== undefined && inputAfterMs) setTimeout(() => child.stdin.end(input), inputAfterMs);
+  else if (input !== undefined) child.stdin.end(input);
   return settle(child, args.join(" "), { timeoutMs, onErr });
 }
 /** A hook script's run on `input`. */
@@ -1355,7 +1358,7 @@ async function trailer() {
       expect(r.code === 0 && r.out.startsWith("From: slug-one\n") && !/\nParent:/.test(r.out), "a sub-agent never rewrites the session's record: the parent still signs as itself, with no Parent:");
       r = await cli(["header", "--agent", "child-y", "--parent", "other-z", "--confidence", "documentation reviewed"], ro);
       expect(r.code === 5 && /acts as 'slug-one', so a sub-agent it starts names --parent 'slug-one'/.test(r.err), "a sub-agent whose parent is not the session's own slug is refused (exit 5)");
-      r = await cli(["session", "start", "--agent", "slug-one", "--model", "M2"], ro);
+      r = await cli(["session", "start", "--agent", "slug-one", "--model", "M2"], { ...ro, input: "" });
       expect(r.code !== 5 && !/unknown flag/.test(r.err), `session takes --model like every command (exit ${r.code}: ${r.err.trim()})`);
       r = await cli(["header", "--confidence", "documentation reviewed"], ro);
       expect(r.code === 0 && /\nModel: M2\n/.test(r.out), "the --model session start was given is recorded for the session");
@@ -2239,6 +2242,12 @@ async function session() {
   rmSync(armedFile);
   r = await hookIn(["stop"], sid({ stop_hook_active: true }), { COORD_AGENT: "slug-x" });
   expect(r.code === 0, "session stop never refuses a stop that already results from its own refusal — it cannot loop");
+  // A host under load starts the CLI before the hook's input is there. The pause only has to outlast a
+  // start: where the start takes longer, the input is there first and the case passes.
+  r = await cli(["session", "stop"], { input: sid({ stop_hook_active: true }), inputAfterMs: 1500, env: { COORD_AGENT: "slug-x" } });
+  expect(r.code === 0, "a session control waits for input that arrives late");
+  r = await cli(["session", "stop"], { env: { COORD_AGENT: "slug-x", GH_INPUT_DEADLINE_MS: "300" }, timeoutMs: 60000 });
+  expect(!r.guardExpired && r.code === 5 && /the input on stdin did not end within 300 ms/.test(r.err), "a session control whose input never ends fails at its deadline and says so");
   writeFileSync(armedFile, JSON.stringify(["acme/widget#10"]));
   search = (q) => (/is:merged/.test(q) ? [landedPr] : quiet);
   r = await hookIn(["stop"], sid(), { COORD_AGENT: "slug-x" });
