@@ -67,22 +67,35 @@ test("a merged aimed pull request serves the issue; a reopen or a revert does no
   assert.equal(isServed(issue({ pullRequests: [pr({ title: "chore(pins): advance sdk" })] })), false);
 });
 
-test("a BLOCK by the gate disqualifies the round; a BLOCK by anyone else does not", () => {
-  const block = (author: string) => judgeThread([c("## BLOCK\n\nFrom: pr-validator\nTo: somebody\nHead: 0123456789abcdef0123456789abcdef01234567\n\n1. **C1 — x**\n", author)]);
-  assert.equal(block("pr-validator").blocked, true);
-  assert.equal(block("some-agent").blocked, false);
+test("a BLOCK by the gate's account disqualifies the round; a BLOCK by another account or slug does not", () => {
+  const block = (author: string, from = "pr-validator") =>
+    judgeThread([c(`## BLOCK\n\nFrom: ${from}\nTo: somebody\nHead: 0123456789abcdef0123456789abcdef01234567\n\n1. **C1 — x**\n`, author)]);
+  assert.equal(block("github-actions").blocked, true, "the gate posts its verdict from the gate's account");
+  assert.equal(block("github-actions[bot]").blocked, true, "a bot suffix on the gate's account is the same account");
+  assert.equal(block("some-agent").blocked, false, "From: pr-validator on another account is not the gate's verdict");
+  assert.equal(block("github-actions", "some-agent").blocked, false, "the gate's account with another From: is not a verdict");
 });
 
 test("a bare RELINQUISH disqualifies; an addressed RELINQUISH answered by a CLAIM within Time does not", () => {
   const bare = c("## RELINQUISH\n\nFrom: a\n\ndone\n", "a");
   assert.equal(judgeThread([bare]).bareRelinquish, true);
-  const addressed = c("## RELINQUISH\n\nFrom: a\nTo: b\n\ndone\n", "a", "2026-12-10T00:00:00Z");
-  const claim = c("## CLAIM\n\nFrom: b\n\nmine\n", "b", "2026-12-10T00:30:00Z");
-  assert.equal(judgeThread([addressed, claim]).bareRelinquish, false);
-  const late = c("## CLAIM\n\nFrom: b\n\nmine\n", "b", "2026-12-10T02:00:00Z");
+  const addressed = c("## RELINQUISH\n\nFrom: a\nTo: b\n\ndone\n", "aitrawog", "2026-12-10T00:00:00Z");
+  const claim = c("## CLAIM\n\nFrom: b\n\nmine\n", "aitrawog-dot", "2026-12-10T00:30:00Z");
+  assert.equal(judgeThread([addressed, claim]).bareRelinquish, false, "the target is the agent slug From:, not the account");
+  const other = c("## CLAIM\n\nFrom: c\n\nmine\n", "b", "2026-12-10T00:30:00Z");
+  assert.equal(judgeThread([addressed, other]).bareRelinquish, true, "an account named b whose From: is another agent was not addressed");
+  const late = c("## CLAIM\n\nFrom: b\n\nmine\n", "aitrawog-dot", "2026-12-10T02:00:00Z");
   assert.equal(judgeThread([addressed, late]).bareRelinquish, true);
-  const declined = c("## ANSWER\n\nFrom: b\n\nno\n", "b", "2026-12-10T00:10:00Z");
+  const declined = c("## ANSWER\n\nFrom: b\n\nno\n", "aitrawog-dot", "2026-12-10T00:10:00Z");
   assert.equal(judgeThread([addressed, declined]).bareRelinquish, true);
+});
+
+test("a gate BLOCK on an aimed merged pull request makes the served issue not clean", () => {
+  const block = c("## BLOCK\n\nFrom: pr-validator\nTo: somebody\nHead: 0123456789abcdef0123456789abcdef01234567\n\n1. **C1 — x**\n", "github-actions");
+  const v = judgeIssue(issue({ pullRequests: [pr({ comments: [block] })] }));
+  assert.equal(v.served, true);
+  assert.equal(v.clean, false);
+  assert.match(v.reasons.join(" "), /a BLOCK precedes the PASS in a round/);
 });
 
 test("an aimed pull request that did not merge disqualifies a served issue", () => {
