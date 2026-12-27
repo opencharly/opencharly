@@ -6,7 +6,7 @@ change proves nothing, and a changed path no gate ran is unproven.
 | Change class | The gate | Tier it earns |
 |---|---|---|
 | **Documentation**: Markdown, comments, a pin whose whole range is documentation | `node scripts/check-guidance-facts.mjs` for the umbrella's guidance, the cold read of a changed Markdown page, and a sweep of every claim the change retires; no bed | `documentation reviewed` |
-| **Design**: `DESIGN.md`, `DESIGN.cue` and `design/` | `charly task design-check`, which runs the schema against its examples and negative cases and checks the tables beside it; for changed Markdown the gate of the row above as well | `fully tested and validated`; `documentation reviewed` when nothing but Markdown changed |
+| **Design**: `DESIGN.md`, `DESIGN.cue` and `design/` | `charly task design-check`, which runs the schema against its examples and negative cases and checks the tables beside it, all but `retired-names.tsv`, whose check is `charly task retired-names`; for changed Markdown the gate of the row above as well | `fully tested and validated`; `documentation reviewed` when nothing but Markdown changed |
 | **Hook, script or workflow** | run the changed script itself and its test (a prompt: an agent carries out a task with it); run a workflow's changed step on the text taken out of the workflow, or live | `fully tested and validated` |
 | **Harness configuration** | the harness and binding checks, and one run of each changed validator | `fully tested and validated` |
 | **Go library** with nothing to deploy (`spec`, `sdk`) | the module's own suite, with a test that executes the changed path. A behaviour only a consumer can show is proven on the consumer's pull request, which the body names | `fully tested and validated` |
