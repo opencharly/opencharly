@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, test } from "node:test";
-import { FULL_READ_S, INDEX_LAG_S, callsFor, ownedGrowth, ownedItems } from "./owned.ts";
+import { FULL_READ_S, INDEX_LAG_S, callsFor, helpWanted, ownedGrowth, ownedItems } from "./owned.ts";
 
 const realFetch = globalThis.fetch;
 beforeEach(() => {
@@ -80,4 +80,24 @@ test("a member is offered the calls it can answer, never its own, and a share ne
   assert.deepEqual(offered(["SPIKE"]), ["a/b#1 y SPIKE"]);
   assert.deepEqual(offered(["CLAIM"]), ["a/b#1 y share"]);
   assert.deepEqual(offered(["RCA"]), []);
+});
+
+test("a session whose STATUS has ended hears no call, and asks GitHub for none", async () => {
+  const realFetch = globalThis.fetch;
+  process.env.GH_TOKEN = "test-token";
+  let asked = 0;
+  globalThis.fetch = (async () => {
+    asked++;
+    return new Response(JSON.stringify({ total_count: 0, items: [] }), { status: 200 });
+  }) as typeof fetch;
+  try {
+    const free = { slug: "me", hive: "hive:deploy", until: "2026-01-01T10:00Z", proves: [], takes: ["SPIKE"] } as any;
+    const at = Date.parse("2026-01-01T10:00:00Z") / 1000;
+    assert.deepEqual(await helpWanted("a", free, at), []);
+    assert.equal(asked, 0);
+    await helpWanted("a", free, at - 60);
+    assert.equal(asked > 0, true, "before that minute it asks");
+  } finally {
+    globalThis.fetch = realFetch;
+  }
 });

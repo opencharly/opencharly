@@ -148,6 +148,10 @@ const server = createServer((req, res) => {
   req.on("end", () => {
     res.setHeader("content-type", "application/json");
     if (req.method !== "GET") writes.push(`${req.method} ${req.url}`);
+    if (/\/\.github\/contents\/labels\/taxonomy\.json$/.test(req.url)) {
+      const labels = ["requires:kvm", "requires:amd64"].map((name) => ({ name }));
+      return res.end(JSON.stringify({ content: Buffer.from(JSON.stringify({ labels })).toString("base64") }));
+    }
     // A thread is read over REST: the issue and its comments, as REST gives them.
     if (req.method === "GET" && /^\/repos\/o\/r\/issues\/7(\?|$)/.test(req.url)) {
       return res.end(JSON.stringify({ number: 7, title: "t", body: "## Problem statement\nx\n", state: "open", created_at: iso, updated_at: iso, user: { login: "tester" }, labels: [] }));

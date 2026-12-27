@@ -927,9 +927,19 @@ export function issueState(description: string, posts: Post[], tMin = REPLY_MINU
         break;
       case "HELP": {
         const call = callOf(m);
+        // A call is valid only for what a helper may do now: a step with what section 4 puts before it, and on
+        // an owned issue none that is the owner's alone (rules 3 and 4).
+        const missing: Partial<Record<Call["wants"], string | false>> = {
+          SPIKE: !st.hasRca && "an RCA to test",
+          PLAN: !(st.hasRca && st.hasSpike) && "an RCA and a supporting SPIKE",
+          CLAIM: !st.plan && "a PLAN",
+        };
         if (!call || !stands(call, p.at)) rule(p, false, "its block or its Until: is not valid");
         else if (st.owner && m.from !== st.owner) rule(p, false, `the issue is owned by ${st.owner}, and only the owner calls for help on it`);
         else if (call.wants === "share" && !st.owner) rule(p, false, "only an owner has a share to give");
+        else if (st.owner && (call.wants === "PLAN" || call.wants === "CLAIM")) rule(p, false, `the issue is owned, and its ${call.wants} is the owner's; want an RCA, a SPIKE or a share`);
+        else if (missing[call.wants]) rule(p, false, `a ${call.wants} needs ${missing[call.wants]} before it (section 4)`);
+        else if (call.wants === "CLAIM" && st.reservation) rule(p, false, `reserved for ${st.reservation.to} until the RELINQUISH is Time old`);
         else {
           st.calls = [...st.calls.filter((c) => c.from !== m.from), { ...call, from: m.from, text: firstLine(m.body.split("\n\n").slice(1).join("\n")) }];
           rule(p, true, "the sender's call");

@@ -252,7 +252,10 @@ if (argv.includes("--self-test")) {
     ["a GraphQL refusal reads as posted", "members", "scripts/gh/lib/members.ts", (s) => s.replace("res.errors?.length || !res.data", "!res.data")],
     ["a STATUS stands on an issue", "members", CLI, (s) => s.replace('if (verb === "STATUS") throw', "if (false) throw")],
     ["an ended call for help is listed", "members", "scripts/gh/lib/owned.ts", (s) => s.replace("calls.filter((c) => utcEpoch(c.until) > nowEpoch)", "calls")],
-    ["a call the host cannot prove wakes it", "members", "scripts/gh/lib/owned.ts", (s) => s.replace("satisfied(c.needs, me.proves ?? []).ok", "true")],
+    ["a call the host cannot prove wakes it", "members", "scripts/gh/lib/owned.ts", (s) => s.replace("provable(e, c, me.proves ?? [])", "true")],
+    ["a call for a CLAIM forgets what the issue requires", "members", "scripts/gh/lib/owned.ts", (s) => s.replace('...(c.wants === "CLAIM" ? e.requires : [])', "")],
+    ["a first arm waits over a call that stands", "members", CLI, (s) => s.replace('if (calls.length && flags["no-arm-wake"] !== "1") return EXIT.OK;', "")],
+    ["a call names a label that does not exist", "members", CLI, (s) => s.replace('if (verb === "HELP") await refuseUnknownLabels', 'if (false) await refuseUnknownLabels')],
     ["a call for a step it does not take wakes it", "members", "scripts/gh/lib/owned.ts", (s) => s.replace('me.takes?.includes(c.wants === "share" ? "CLAIM" : c.wants)', "true")],
     ["a call is hidden by the requires: of its issue", "members", CLI, (s) => s.replace('filterRequested && flags.calls !== "1"', "filterRequested")],
     ["a waiting session hears no call", "members", W, (s) => s.replace("if (await opts.wanted?.())", "if (false)")],
@@ -1084,6 +1087,8 @@ async function members() {
   expect(r.code === 5 && /--wants belongs to a HELP/.test(r.err) && posts.length === count, "another verb takes no field of a call");
   r = await cli(callFor("requires:kvm", "share"));
   expect(r.code === 5 && /only an owner has a share/.test(r.err) && posts.length === count, "a share of an unowned issue is refused");
+  r = await cli(callFor("requires:kmv"));
+  expect(r.code === 5 && /requires:kmv/.test(r.err) && posts.length === count, `a call for a label nobody can prove is refused (${r.err})`);
   thread = node("Issue", 1, { comments: [...planned, cm(4, msg("CLAIM", "peer-a"))] });
   r = await cli(callFor("requires:kvm"));
   expect(r.code === 5 && /owned by peer-a/.test(r.err) && posts.length === count, "a call on another session's issue is refused");
@@ -1099,9 +1104,14 @@ async function members() {
   expect(r.code === 0 && /^READY +acme\/widget#2 .*\nHELP +acme\/widget#2  from=peer-a wants=SPIKE needs=requires:arm64 until=\S+Z: Run it twice\.$/m.test(r.out) && keysOf(r.out) === "22331", `worklist lists the issues that call for help first, and no call that has ended (${keysOf(r.out)})`);
   r = await cli(["worklist", "--label", "hive:deploy", "--calls", "--profile", kvm]);
   expect(r.code === 0 && keysOf(r.out) === "33", `worklist --calls lists the calls the host can prove (${keysOf(r.out)})`);
-  search = () => [clustered];
+  search = (q) => (/label:"hive:deploy"/.test(q) ? [clustered] : []);
   r = await cli(["worklist", "--label", "hive:deploy", "--calls", "--profile", kvm]);
   expect(r.code === 0 && keysOf(r.out) === "55" && !/SKIPPED|skipped/.test(r.err + r.out), `a call is matched by its own needs, not by its issue's (${keysOf(r.out)})`);
+  const claimable = calling(5, "requires:kvm", "CLAIM");
+  claimable.labels.nodes.push({ name: "requires:kubernetes" });
+  search = (q) => (/label:"hive:deploy"/.test(q) ? [claimable] : []);
+  r = await cli(["worklist", "--label", "hive:deploy", "--calls", "--profile", kvm]);
+  expect(r.code === 0 && keysOf(r.out) === "", `a call for a CLAIM is shown only to a host that proves what the issue requires (${keysOf(r.out)})`);
   search = () => [];
   const waiting = cliReady(waitFor("--timeout", "30"), /FREE +hive:deploy/);
   await waiting.ready;
@@ -1116,6 +1126,8 @@ async function members() {
   search = (q) => (/label:"hive:deploy"/.test(q) ? order : []);
   r = await hears.done;
   expect(r.code === 0 && /^HELP +acme\/widget#3  from=peer-a wants=SPIKE/m.test(r.out) && !/widget#[12]/.test(r.out), "a call it can answer ends the wait");
+  r = await cli(waitFor("--timeout", "2"));
+  expect(r.code === 0 && /^HELP +acme\/widget#3/m.test(r.out), `a first arm ends at once at a call that stands (${r.code})`);
   r = await cli(waitFor("--no-arm-wake", "--timeout", "2"));
   expect(r.code === 4 && /^HELP +acme\/widget#3/m.test(r.err), "a re-arm reports a call it has reported before and waits on");
   // With a thread to watch, a call wakes the free session too, and what cannot be read never ends that watch.
@@ -1135,7 +1147,7 @@ async function members() {
   expect(r.code === 4 && /could not be read; the watch asks again at its first poll/.test(r.err) && /asks again at the next poll/.test(r.err), `calls that cannot be read do not end it (${r.code})`);
 
   r = await ended;
-  expect(r.code === 0 && /^FREE-ENDED +hive:security/m.test(r.out) && r.at >= ends.getTime() && r.at < ends.getTime() + 15_000, "the wait ends with the STATUS");
+  expect(r.code === 0 && /^FREE-ENDED +hive:security/m.test(r.out) && r.at >= ends.getTime() && r.at < ends.getTime() + 15_000, `the wait ends with the STATUS (${r.code}, ${r.at - ends.getTime()} ms after it: ${r.out}${r.err})`);
   search = () => [];
   hives.length = 0;
 }

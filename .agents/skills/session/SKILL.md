@@ -17,7 +17,8 @@ or picking the work back up after an interruption.
    a summary, an ended goal, "out of scope" and silence are never the end of a task.
 2. **WAITING needs all three**: every thread you watch (every open one you sent a message on)
    awaits an external event; the ONE watcher is armed over them; nothing else is actionable —
-   `due` lists no `ASK`, `BLOCK` or `RELINQUISH` addressed to you, no ready issue and no `HELP` of the work order,
+   `due` lists no `ASK`, `BLOCK` or `RELINQUISH` addressed to you, no ready issue and no `HELP` of the work order you will take
+   (which work is split for one: `/charly-internals:cutover-policy`),
    no close-out step. Never wait for something to happen: watching nothing, there is nothing to
    wait for, so take the next item. When there is none, you are done, or you `announce available` on
    your hive's discussion and wait there until your `STATUS` ends (HIVE.md, *Finding the other

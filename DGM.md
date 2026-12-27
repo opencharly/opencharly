@@ -111,7 +111,7 @@ them served when the read is taken. Over the whole grid:
   the new owner opens under HOP's *Change of owner* rule replaces its predecessor and is no
   second attempt; a successor opened under HOP's *Successors* rule, after the deployment's round
   limit, is one.
-  The path's own messages — `RCA`, `SPIKE`, `PLAN`, `CLAIM`, `DONE`, `ASK`, `ANSWER` — are the
+  The path's own messages — `RCA`, `SPIKE`, `PLAN`, `CLAIM`, `DONE`, `HELP`, `ASK`, `ANSWER` — are the
   normal record and do not count against it.
 - **Generality = G** — the credit a fix earns for serving several requests at once. For each
   served issue, `k` is the number of served issues its merged pull request served, the issue

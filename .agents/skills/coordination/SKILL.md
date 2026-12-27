@@ -77,8 +77,10 @@ whenever `node scripts/gh/cli.ts due` lists something.
 
    Each finding is `fixed at <commit>`, `fixed in the description` or refuted with evidence; the
    round's `RCA` names the missed control. An earlier `PASS` never answers a later `BLOCK`.
-5. **Call for help**, on an issue you own or nobody owns, with a step you cannot take on this host, or that another session can do beside
-   you (HOP.md rule 17); answer a call with the step itself, or with an `ASK` for a share. The flags write the call's block; `--needs` takes `requires:` labels, and `requires:none` when any host will do:
+5. **Call for help**, on an issue you own or nobody owns, with a step you cannot take on this host, or
+   that another session can do beside you (HOP.md rule 17); which work is split for that:
+   `/charly-internals:cutover-policy`. Answer a call with the step itself, or with an `ASK` for a share.
+   The flags write the call's block; `--needs` takes `requires:` labels, and `requires:none` when any host will do:
 
    ```sh
    node scripts/gh/cli.ts comment HELP <owner>/<repo>#<n> --wants SPIKE --needs requires:kvm --until 4h --body "<what is wanted, and what counts as done>" --confidence "<tier>"

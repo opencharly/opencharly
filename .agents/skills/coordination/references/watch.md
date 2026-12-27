@@ -16,7 +16,7 @@ to or from you still open stays in the set, read from the closed threads that ch
 days (the gate's notice on a merged pull request excepted). `watch --owned` derives it again at
 every arm, so the list follows the threads; `due` prints it, each item with its reasons. An empty
 set is a wait only while your own `STATUS` says `available` (`announce`): the watch then ends when a
-message is addressed to you, or with that `STATUS`. Otherwise `watch --owned` refuses it, and you take
+message is addressed to you, at a call for help you can answer, or with that `STATUS`. Otherwise `watch --owned` refuses it, and you take
 the next item or are done. GitHub's
 search index lags a thread created moments before, and a thread can become yours while you wait. So
 before every poll the watch reads the threads that changed lately, and once an hour the whole set

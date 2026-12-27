@@ -385,6 +385,15 @@ test("a call for help stands until its answer, a change of owner or the sender's
   const owned = [...withPlan(), post(at, m("CLAIM", "o"))];
   assert.deepEqual(open([...owned, post(at + 1, help("x"))]), [], "on an owned issue only the owner calls");
   assert.deepEqual(open([...owned, post(at + 1, help("o", "share"))]), ["o share"]);
+  for (const step of ["PLAN", "CLAIM"]) assert.deepEqual(open([...owned, post(at + 1, help("o", step))]), [], `on an owned issue nobody else can answer with a ${step}`);
+  for (const step of ["RCA", "SPIKE"]) assert.deepEqual(open([...owned, post(at + 1, help("o", step))]), [`o ${step}`]);
+  const [rca, spike, plan] = withPlan();
+  const calls = (before: Post[], step: string) => open([...before, post(at, help("x", step))]).length;
+  assert.deepEqual([calls([], "RCA"), calls([], "SPIKE"), calls([rca], "SPIKE")], [1, 0, 1], "a SPIKE needs an RCA before it");
+  assert.deepEqual([calls([spike], "PLAN"), calls([rca], "PLAN"), calls([rca, spike], "PLAN")], [0, 0, 1], "a PLAN needs both");
+  assert.deepEqual([calls([rca, spike], "CLAIM"), calls([rca, spike, plan], "CLAIM")], [0, 1], "a CLAIM needs a PLAN");
+  const offered = [...owned, post(at + 1, m("RELINQUISH", "o", { to: ["y"] }))];
+  assert.deepEqual(open([...offered, post(at + 2, help("x", "CLAIM"))]), [], "a reserved issue is nobody else's to claim");
   assert.deepEqual(open([...owned, post(at + 1, help("o", "share")), post(at + 2, m("PLAN", "o"))]), [], "the next PLAN ends a call for a share");
   assert.deepEqual(open([...owned, post(at + 1, help("o", "share")), post(at + 2, m("RELINQUISH", "o"))]), []);
   assert.deepEqual(open([post(8 * T - 86400, help("x"))]), [], "an Until: more than a day ahead has no effect");

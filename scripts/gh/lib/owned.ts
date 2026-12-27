@@ -40,7 +40,7 @@ import {
   type Post,
   type WorkClass,
 } from "./hop.ts";
-import { satisfied } from "./requires.ts";
+import { requiresLabels, satisfied } from "./requires.ts";
 import { parseItem, searchThreads, type Item, type ReadOptions, type SearchResult, type Thread } from "./thread.ts";
 
 export const DEFAULT_ORG = "opencharly";
@@ -229,6 +229,8 @@ export interface WorkEntry {
   owner: string;
   createdEpoch: number;
   title: string;
+  /** Its `requires:` labels: what the host of its owner must prove. */
+  requires: string[];
   /** The calls for help that stand on it now (rule 17). */
   calls: OpenCall[];
 }
@@ -246,6 +248,7 @@ export function worklist(threads: Thread[], nowEpoch: number, tMin = REPLY_MINUT
         owner,
         createdEpoch: t.createdEpoch,
         title: t.title,
+        requires: requiresLabels(t.labels),
         calls: calls.filter((c) => utcEpoch(c.until) > nowEpoch),
       };
     })
@@ -258,19 +261,27 @@ export interface HelpCall extends OpenCall {
 }
 
 /**
- * The calls of a hive's issues that a member can answer: another session's, its host proves
- * everything in `Needs:`, and it takes the wanted step. A share is implementation, so it needs `CLAIM`.
+ * Whether a host can answer a call: it proves everything in `Needs:`, and for a `CLAIM` also what the
+ * issue `requires:`, which its owner must prove.
+ */
+export const provable = (e: WorkEntry, c: OpenCall, proves: string[]): boolean =>
+  satisfied([...c.needs, ...(c.wants === "CLAIM" ? e.requires : [])], proves).ok;
+
+/**
+ * The calls of a hive's issues that a member can answer: another session's, its host can answer it,
+ * and it takes the wanted step. A share is implementation, so it needs `CLAIM`.
  */
 export function callsFor(entries: WorkEntry[], me: Member): HelpCall[] {
   return entries.flatMap((e) =>
     e.calls
-      .filter((c) => c.from !== me.slug && satisfied(c.needs, me.proves ?? []).ok && me.takes?.includes(c.wants === "share" ? "CLAIM" : c.wants))
+      .filter((c) => c.from !== me.slug && provable(e, c, me.proves ?? []) && me.takes?.includes(c.wants === "share" ? "CLAIM" : c.wants))
       .map((c) => ({ ...c, key: e.key })),
   );
 }
 
 /** The calls a waiting member can answer now, read from the issues of its hive that name the verb. */
 export async function helpWanted(org: string, me: Member, nowEpoch: number, opts: ReadOptions = {}): Promise<HelpCall[]> {
+  if (utcEpoch(me.until) <= nowEpoch) return []; // its STATUS has ended
   const { threads } = await searchThreads(`org:${org} is:issue is:open label:"${me.hive}" "HELP" "Wants" in:comments`, { landed: true }, opts);
   return callsFor(worklist(threads, nowEpoch), me);
 }

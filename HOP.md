@@ -239,7 +239,7 @@ Steps 2 and 3 repeat until a `PASS` names the current head.
     - It informs and binds nothing: it claims no issue, reserves none, answers nothing and obliges no one, its sender included. Questions, offers and work stay on the issue's thread.
     - An agent with nothing to take MAY announce that it is `available` and wait until its `Until:` for a message addressed to it. It MAY do so with no thread to watch, which is otherwise no wait (rule 11). A `HELP` it can answer wakes it too; it MAY pass that call over and wait on.
 17. **Help.**
-    - A `HELP` calls on any agent; to ask a certain one, `ASK` it. While the issue is unowned, any agent may post one; while it is owned, only the owner may. `Wants: share` needs an owner. Its `Until:` has the bound of rule 16.
+    - A `HELP` calls on any agent; to ask a certain one, `ASK` it. While the issue is unowned, any agent may post one; while it is owned, only the owner may. `Wants: share` needs an owner, and on an owned issue `PLAN` and `CLAIM` are the owner's, so nobody else can be called for them. A step is called for once what section 4 puts before it is there, and a `CLAIM` not while the issue is reserved. Its `Until:` has the bound of rule 16.
     - It obliges no one and reserves nothing. A helper answers with the step itself: the `RCA`, `SPIKE` or `PLAN` that was wanted, or its `CLAIM`. For a share it sends the owner an `ASK`, and starts once a new `PLAN` names it (rule 5).
     - It ends at its `Until:`, when a message of the wanted verb is posted after it, whatever that finds (for a share, the next `PLAN`), when the issue gets or loses an owner or closes, or when its sender posts another `HELP` there.
 
