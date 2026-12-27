@@ -2,10 +2,10 @@
 #
 # design-contract.sh (design/checks.md A.14) reads this file. DESIGN leads and the contract follows (C3):
 # a `role:<word>` row admits a role DESIGN.cue states and the contract does not serve yet; a `method:<word>`
-# row admits a method row DESIGN.cue states that the contract lacks or states otherwise; a `#Name` row admits
+# row admits a method row that the contract lacks, states otherwise or still has after DESIGN.cue dropped it; a `#Name` row admits
 # an input or output shape the spec schema does not declare yet. Anything else that differs fails, and a
 # row whose entry the contract now matches fails (remove it). A row is added with its tracker issue when
-# DESIGN.cue states what the contract lacks, and leaves when the contract follows. One row: key<TAB>tracker.
+# DESIGN.cue goes ahead of the contract, and leaves when the contract follows. One row: key<TAB>tracker.
 method:console	spec#988
 method:copy	spec#988
 #CopyInput	spec#988
