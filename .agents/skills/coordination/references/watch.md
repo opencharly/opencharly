@@ -73,11 +73,11 @@ harness's monitor.
 
 GitHub counts an account's reads by the hour, and every session of the account spends from the same
 counters. A read that names the `ETag` of an unchanged answer is not counted, so the toolset keeps
-GitHub's answers for all sessions of the host (`$XDG_CACHE_HOME/charly/github`, else
-`~/.cache/charly/github`) and asks only whether they changed. A quiet watch therefore spends nothing
+GitHub's answers for all sessions of the host (`$XDG_CACHE_HOME/charly-hop`, else
+`~/.cache/charly-hop`) and asks only whether they changed. A quiet watch therefore spends nothing
 of the 5,000 reads an hour, however many threads it holds, and a change is counted once for the host:
-about ten reads for a pull request, three for an issue. The waits of a dozen sessions fit in the budget
-with room to spare, so never shorten or narrow a watch to save requests.
+about ten reads for a pull request, three for an issue. The waits of a dozen sessions fit in the
+budget, so never shorten or narrow a watch to save requests.
 
 What does spend the account's budget is `gh`: it counts every read, changed or not, and `gh issue
 view`, `gh pr view` and `gh pr edit` use GraphQL, a second budget that runs out by itself. Ask

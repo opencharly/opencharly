@@ -24,9 +24,12 @@ export const KEEP_DAYS = 14;
 
 const DAY_MS = 86_400_000;
 
-/** Where the answers are: `$XDG_CACHE_HOME/charly/github`, else `~/.cache/charly/github`. */
+/**
+ * Where the answers are: `$XDG_CACHE_HOME/charly-hop`, else `~/.cache/charly-hop`. The tools have a
+ * directory of their own, because `charly`'s cache root holds its one store and nothing else (D-STORE-3).
+ */
 export function answersDir(env: Record<string, string | undefined> = process.env): string {
-  return join(env.XDG_CACHE_HOME || join(homedir(), ".cache"), "charly", "github");
+  return join(env.XDG_CACHE_HOME || join(homedir(), ".cache"), "charly-hop");
 }
 
 /** The file of one token's answer to one URL. The name is a digest, so it shows neither. */
