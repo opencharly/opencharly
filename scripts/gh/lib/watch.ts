@@ -227,7 +227,7 @@ export function firstNonBlankLine(body: unknown): string {
  * the gate's `RCA` notice that no verdict was produced; "" for anything else. Only a HOP message
  * from `pr-validator`, posted by the gate's account, counts (HOP.md section 11).
  */
-export function reviewClassOf(c: CommentSeen): string {
+export function reviewClassOf(c: Pick<CommentSeen, "login" | "msg">): string {
   if (!c.login.startsWith(VALIDATOR_AUTHOR)) return "";
   if (!c.msg || c.msg.from !== VALIDATOR) return "";
   if (c.msg.verb === "PASS" || c.msg.verb === "BLOCK") return c.msg.verb;
