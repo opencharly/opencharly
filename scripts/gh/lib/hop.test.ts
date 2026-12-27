@@ -5,8 +5,11 @@ import {
   accountSlug,
   assistedBy,
   buildMessage,
+  capabilityBlock,
+  capabilityOf,
   duesOn,
   issueState,
+  liveMembers,
   messageProblems,
   normalised,
   parseMessage,
@@ -24,6 +27,7 @@ import {
   workClass,
   type Identity,
   type Message,
+  type On,
   type Post,
 } from "./hop.ts";
 
@@ -45,7 +49,7 @@ const m = (verb: Message["verb"], from: string, o: Opts = {}): string =>
   });
 
 let seq = 0;
-function post(at: number, text: string, on: "issue" | "pr" = "issue"): Post {
+function post(at: number, text: string, on: On = "issue"): Post {
   const msg = parseMessage(text, { as: "comment", on });
   assert.ok(msg, `fixture does not parse: ${text}`);
   return { id: String(++seq), at, login: "acct", msg };
@@ -307,4 +311,47 @@ test("a sub-agent with COORD_PARENT takes its own COORD_AGENT over the parent's 
   const top = resolveIdentity({}, { CLAUDE_CODE_SESSION_ID: "sess-parent" }, rec, {}, { harness: "Claude Code", session: "sess-parent" });
   assert.equal(top.agent, "parent-slug");
   assert.equal(top.parent, undefined);
+});
+
+const BLOCK = "Hive: hive:deploy\nUntil: 1970-01-01T10:00Z\nProves: requires:kvm\nKnows: charly-vm\nTakes: RCA, SPIKE";
+const AWAY = "Hive: hive:deploy\nUntil: 1970-01-01T10:00Z";
+const status = (word: string, body: string, from = "a") => `## STATUS ${word}\n\nFrom: ${from}\n\n${body}\n`;
+
+test("STATUS: its argument, its thread and its capability block (section 2)", () => {
+  const free = parseMessage(status("available", `${BLOCK}\n\nAnything small.`))!;
+  assert.deepEqual(capabilityOf(free), { hive: "hive:deploy", until: "1970-01-01T10:00Z", proves: ["requires:kvm"], knows: ["charly-vm"], takes: ["RCA", "SPIKE"] });
+  assert.equal(capabilityBlock(capabilityOf(free)!), BLOCK);
+  assert.ok(parseMessage(status("working", `${BLOCK}\nOn: opencharly/charly#7`), { on: "hive" }));
+  assert.ok(parseMessage(status("away", AWAY), { on: "hive" }));
+  for (const [why, text] of [
+    ["an unknown argument", status("idle", BLOCK)],
+    ["no argument", status("available", BLOCK).replace(" available", "")],
+    ["working without On:", status("working", BLOCK)],
+    ["away with Proves:", status("away", BLOCK)],
+    ["a step no path has", status("available", BLOCK.replace("SPIKE", "DONE"))],
+    ["a field of another name", status("available", BLOCK.replace("Knows:", "Skill:"))],
+    ["an empty list", status("available", BLOCK.replace("charly-vm", ""))],
+    ["a field twice", status("available", `${BLOCK}\nTakes: RCA`)],
+    ["a To:", status("available", BLOCK).replace("From: a", "From: a\nTo: b")],
+  ]) assert.equal(parseMessage(text), null, why);
+  for (const on of ["issue", "pr"] as const) assert.equal(parseMessage(status("available", BLOCK), { on }), null, `a STATUS on ${on}`);
+  assert.equal(parseMessage(m("ASK", "a", { to: ["b"] }), { on: "hive" }), null, "an ASK has no effect on a hive's thread");
+  assert.match(messageProblems({ ...free, body: BLOCK.replace("Until: 1970-01-01T10:00Z\n", "") }, []).join(), /opens with exactly Hive:, Until:/);
+  assert.match(messageProblems(free, [], 11 * T, 60, "hive").join(), /Until:/, "an Until: before the message");
+  assert.match(messageProblems({ ...free, body: BLOCK.replace("01-01T10", "01-03T10") }, [], 9 * T, 60, "hive").join(), /within 24 hours/);
+  assert.deepEqual(messageProblems({ ...free, body: BLOCK.replace("01-01T10", "01-02T09") }, [], 9 * T, 60, "hive"), [], "exactly 24 hours");
+  assert.match(messageProblems({ ...free, stance: undefined }, []).join(), /says available or working or away/);
+});
+
+test("a hive's members: the latest STATUS of each, until its Until: (rule 16)", () => {
+  const on = (at: number, text: string) => post(at, text, "hive");
+  const at = 9 * T;
+  const posts = [on(at, status("available", BLOCK)), on(at + 1, status("available", BLOCK, "b")), on(at + 2, status("working", `${BLOCK}\nOn: opencharly/charly#7`, "b"))];
+  const names = (ps: Post[], now: number, hive = "hive:deploy") => liveMembers(ps, hive, now).map((x) => `${x.slug} ${x.stance}`);
+  assert.deepEqual(names(posts, at + 60), ["a available", "b working"], "the latest one counts");
+  assert.deepEqual(names(posts, 10 * T), [], "an expired STATUS is no membership");
+  assert.deepEqual(names([...posts, on(at + 3, status("away", AWAY))], at + 60), ["b working"], "away ends it");
+  assert.deepEqual(names(posts, at + 60, "hive:security"), [], "another hive's STATUS counts nowhere else");
+  assert.deepEqual(names([on(at, status("available", BLOCK.replace("01-01T10", "01-03T10")))], at + 60), [], "one that would stand longer than 24 hours has no effect");
+  assert.deepEqual(names([on(10 * T + 1, status("available", BLOCK))], 10 * T + 2), [], "one that had ended when it was posted has no effect");
 });

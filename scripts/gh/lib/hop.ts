@@ -13,10 +13,10 @@ import type { Item } from "./thread.ts";
 
 // --- vocabulary (HOP.md sections 1-3; equal to HOP.cue) -----------------------------------
 
-export const VERBS = ["RCA", "SPIKE", "PLAN", "CLAIM", "RELINQUISH", "DONE", "PASS", "BLOCK", "ASK", "ANSWER", "ISSUE", "PR"] as const;
+export const VERBS = ["RCA", "SPIKE", "PLAN", "CLAIM", "RELINQUISH", "DONE", "PASS", "BLOCK", "ASK", "ANSWER", "STATUS", "ISSUE", "PR"] as const;
 export type Verb = (typeof VERBS)[number];
 
-/** A description's verbs (section 2): a comment's verb is one of the other ten. */
+/** A description's verbs (section 2): a comment's verb is one of the others. */
 export const DESCRIPTION_VERBS: readonly Verb[] = ["ISSUE", "PR"];
 
 /**
@@ -35,12 +35,13 @@ export const ROUTING: Record<Verb, { to: [number, number]; head: "must" | "pr" |
   BLOCK: { to: [1, 1], head: "must" },
   ASK: { to: [1, Infinity], head: "pr" },
   ANSWER: { to: [1, 1], head: "pr" },
+  STATUS: { to: [0, 0], head: "none" },
   ISSUE: { to: [0, 0], head: "none" },
   PR: { to: [0, 0], head: "none" },
 };
 
-/** The words a verb line says a stance with (section 2): a SPIKE carries one, an ANSWER may. */
-export const STANCES = { SPIKE: ["supports", "refutes"], ANSWER: ["approves", "refuses"] } as const;
+/** The words a verb line says a stance with (section 2): a SPIKE and a STATUS carry one, an ANSWER may. */
+export const STANCES = { SPIKE: ["supports", "refutes"], ANSWER: ["approves", "refuses"], STATUS: ["available", "working", "away"] } as const;
 export type Stance = (typeof STANCES)[keyof typeof STANCES][number];
 
 /** Whether `word` is a stance this verb takes. */
@@ -70,15 +71,15 @@ export const PLACEHOLDER_SLUG = "your-slug";
 
 const SLUG = /^[a-z][a-z0-9]*(-[a-z0-9]+)*$/;
 const COMMIT = /^([0-9a-f]{40}|[0-9a-f]{64})$/;
-/** A takeover time: a minute in UTC (section 2). */
+/** A `utc`: a minute in UTC (section 2). */
 const UTC = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}Z$/;
 
-/** A takeover time as Unix seconds, or NaN when it is not one. */
+/** A `utc` as Unix seconds, or NaN when it is not one. */
 export function utcEpoch(v: string): number {
   return UTC.test(v) ? Date.parse(v) / 1000 : NaN;
 }
 
-/** Unix seconds as a takeover time: the first whole minute at or after it. */
+/** Unix seconds as a `utc`: the first whole minute at or after it. */
 export function utcMinute(epoch: number): string {
   return new Date(Math.ceil(epoch / 60) * 60 * 1000).toISOString().slice(0, 16) + "Z";
 }
@@ -106,7 +107,7 @@ export function isVerb(v: unknown): v is Verb {
 
 export interface Message {
   verb: Verb;
-  /** The argument of a SPIKE, and of an ANSWER that decides on a head. */
+  /** The argument of a SPIKE, of a STATUS, and of an ANSWER that decides on a head. */
   stance?: Stance;
   /** A takeover ASK's argument: the UTC minute (section 8). */
   takeover?: string;
@@ -136,10 +137,13 @@ function fieldValueOk(f: Field, v: string): boolean {
   return true;
 }
 
-/** Where a text is read: as a comment or a description, on an issue's or a pull request's thread. */
+/** The threads a message stands on: an issue's, a pull request's, or a hive's (section 2). */
+export type On = "issue" | "pr" | "hive";
+
+/** Where a text is read: as a comment or a description, on which thread. */
 export interface Place {
   as?: "comment" | "description";
-  on?: "issue" | "pr";
+  on?: On;
 }
 
 /** Split a text's lines at its last paragraph (section 2: a run of non-blank lines). */
@@ -196,7 +200,7 @@ export function parseMessage(text: string, place: Place = {}): Message | null {
   const description = DESCRIPTION_VERBS.includes(msg.verb);
   if (place.as && (place.as === "description") !== description) return null;
   const arg = v[2];
-  if (msg.verb === "SPIKE" || (msg.verb === "ANSWER" && arg !== undefined)) {
+  if (msg.verb === "SPIKE" || msg.verb === "STATUS" || (msg.verb === "ANSWER" && arg !== undefined)) {
     if (!isStance(msg.verb, arg)) return null;
     msg.stance = arg;
   } else if (msg.verb === "ASK" && arg !== undefined) {
@@ -236,7 +240,7 @@ export function parseMessage(text: string, place: Place = {}): Message | null {
     bodyLines = rest;
   }
   msg.body = bodyLines.join("\n").replace(/\s+$/, "");
-  return msg;
+  return msg.verb === "STATUS" && !capabilityOf(msg) ? null : msg;
 }
 
 /** A verb with its article, as the problems name it. */
@@ -245,8 +249,9 @@ function aVerb(v: Verb): string {
 }
 
 /** What breaks section 2's `To:` and `Head:` table for this message, on the thread named. */
-function routingProblems(m: Message, on?: "issue" | "pr"): string[] {
+function routingProblems(m: Message, on?: On): string[] {
   const out: string[] = [];
+  if (on && (on === "hive") !== (m.verb === "STATUS")) out.push(`${aVerb(m.verb)} does not stand on ${on === "hive" ? "a hive's thread" : "an issue's or a pull request's thread"} (section 2)`);
   const r = ROUTING[m.verb];
   const [lo, hi] = m.takeover ? [1, 1] : r.to;
   if (m.to.length < lo || m.to.length > hi) {
@@ -286,12 +291,12 @@ export function buildMessage(m: Message): string {
  * deployment's required footer fields, and, for a takeover ASK, a time Time after `nowEpoch`
  * at the earliest (section 8).
  */
-export function messageProblems(m: Message, required: readonly Field[] = REQUIRED_FIELDS, nowEpoch?: number, tMin = REPLY_MINUTES, on?: "issue" | "pr"): string[] {
+export function messageProblems(m: Message, required: readonly Field[] = REQUIRED_FIELDS, nowEpoch?: number, tMin = REPLY_MINUTES, on?: On): string[] {
   const out: string[] = [];
   if (!isSlug(m.from)) out.push(`From: '${m.from}' is not a slug`);
   for (const t of m.to) if (!isSlug(t)) out.push(`To: '${t}' is not a slug`);
   if (m.head !== undefined && !COMMIT.test(m.head)) out.push(`Head: '${m.head}' is not a commit id`);
-  if (m.verb === "SPIKE" && !isStance("SPIKE", m.stance)) out.push("a SPIKE's verb line says supports or refutes (section 2)");
+  if ((m.verb === "SPIKE" || m.verb === "STATUS") && !isStance(m.verb, m.stance)) out.push(`a ${m.verb}'s verb line says ${STANCES[m.verb].join(" or ")} (section 2)`);
   else if (m.stance !== undefined && !isStance(m.verb, m.stance)) out.push(`${aVerb(m.verb)} does not carry ${m.stance} (section 2)`);
   if (m.takeover !== undefined) {
     if (m.verb !== "ASK") out.push(`only an ASK carries takeover, not ${aVerb(m.verb)}`);
@@ -301,6 +306,7 @@ export function messageProblems(m: Message, required: readonly Field[] = REQUIRE
     }
   }
   out.push(...routingProblems(m, on));
+  if (m.verb === "STATUS" && isStance(m.verb, m.stance)) out.push(...capabilityProblems(m, nowEpoch));
   for (const f of FIELDS) {
     const val = m[KEY[f]];
     if (typeof val === "string" && !fieldValueOk(f, val)) out.push(`${f}: '${val}' is not valid`);
@@ -310,6 +316,105 @@ export function messageProblems(m: Message, required: readonly Field[] = REQUIRE
     out.push("the message does not round-trip through the grammar (section 2)");
   }
   return out;
+}
+
+// --- the capability block of a STATUS (HOP.md section 2) ------------------------------------
+
+/** The block's fields, in their order. */
+export const CAPABILITY_FIELDS = ["Hive", "Until", "Proves", "Knows", "Takes", "On"] as const;
+/** The steps of an issue's path a session can take (section 4). */
+export const TAKES = ["RCA", "SPIKE", "PLAN", "CLAIM"] as const;
+/** A hive's label, which is also the title of its thread. */
+export const HIVE = /^hive:[a-z0-9-]+$/;
+/** How long a STATUS may stand, in hours. */
+export const STATUS_HOURS = 24;
+
+/** What a session announces: the block that opens a STATUS's body. */
+export interface Capability {
+  hive: string;
+  until: string;
+  proves?: string[];
+  knows?: string[];
+  takes?: string[];
+  on?: string;
+}
+
+const CAPABILITY_FORM: Record<(typeof CAPABILITY_FIELDS)[number], { key: keyof Capability; list: boolean; form: RegExp }> = {
+  Hive: { key: "hive", list: false, form: HIVE },
+  Until: { key: "until", list: false, form: UTC },
+  Proves: { key: "proves", list: true, form: /^requires:[a-z0-9-]+$/ },
+  Knows: { key: "knows", list: true, form: SLUG },
+  Takes: { key: "takes", list: true, form: new RegExp(`^(${TAKES.join("|")})$`) },
+  On: { key: "on", list: false, form: /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+#[1-9][0-9]*$/ },
+};
+
+/** Whether a STATUS with this argument carries the field; one it does not name is not allowed. */
+const carries = (stance: Stance, f: (typeof CAPABILITY_FIELDS)[number]): boolean =>
+  f === "Hive" || f === "Until" || (f === "On" ? stance === "working" : stance !== "away");
+
+/** The capability block of a STATUS, or null when its body does not open with a valid one. */
+export function capabilityOf(m: Message): Capability | null {
+  if (m.verb !== "STATUS" || !m.stance) return null;
+  const lines = m.body.split("\n");
+  const end = lines.indexOf("");
+  const block = end === -1 ? lines : lines.slice(0, end);
+  const want = CAPABILITY_FIELDS.filter((f) => carries(m.stance!, f));
+  if (block.length !== want.length) return null;
+  const out: Record<string, unknown> = {};
+  for (const [i, f] of want.entries()) {
+    const { key, list, form } = CAPABILITY_FORM[f];
+    if (!block[i].startsWith(`${f}: `)) return null;
+    const said = block[i].slice(f.length + 2);
+    const values = list ? said.split(", ") : [said];
+    if (!values.every((v) => form.test(v))) return null;
+    out[key] = list ? values : said;
+  }
+  return out as unknown as Capability;
+}
+
+/** Write a capability block, its fields in order. */
+export function capabilityBlock(c: Capability): string {
+  return CAPABILITY_FIELDS.flatMap((f) => {
+    const v = c[CAPABILITY_FORM[f].key];
+    return v === undefined ? [] : [`${f}: ${Array.isArray(v) ? v.join(", ") : v}`];
+  }).join("\n");
+}
+
+/** What a STATUS lacks before it may be written, or at the time it was posted (section 2). */
+function capabilityProblems(m: Message, atEpoch?: number): string[] {
+  const c = capabilityOf(m);
+  if (!c) {
+    const want = CAPABILITY_FIELDS.filter((f) => carries(m.stance!, f)).map((f) => `${f}:`).join(", ");
+    return [`a STATUS ${m.stance} opens with exactly ${want}, one line each, in this order and with valid values (section 2)`];
+  }
+  return atEpoch !== undefined && !stands(c, atEpoch) ? [`Until: ${c.until} is not within ${STATUS_HOURS} hours after the message (section 2)`] : [];
+}
+
+/** Whether a STATUS posted then names an `Until:` it may: later than the message, by at most a day. */
+const stands = (c: Capability, atEpoch: number): boolean => {
+  const until = utcEpoch(c.until);
+  return until > atEpoch && until <= atEpoch + STATUS_HOURS * 3600;
+};
+
+/** One member of a hive, as its STATUS states it. */
+export interface Member extends Capability {
+  slug: string;
+  stance: Stance;
+  at: number;
+}
+
+/**
+ * The members of a hive now: each sender's latest valid STATUS for that hive, while its `Until:`
+ * has not come. One that says `away` ends the sender's membership.
+ */
+export function liveMembers(posts: Post[], hive: string, nowEpoch: number): Member[] {
+  const latest = new Map<string, Member>();
+  for (const p of posts) {
+    const c = p.msg ? capabilityOf(p.msg) : null;
+    if (!c || c.hive !== hive || !stands(c, p.at)) continue;
+    latest.set(p.msg!.from, { ...c, slug: p.msg!.from, stance: p.msg!.stance!, at: p.at });
+  }
+  return [...latest.values()].filter((m) => m.stance !== "away" && utcEpoch(m.until) > nowEpoch);
 }
 
 /** A message as `parseMessage` returns it: unset fields absent, the body trimmed at its end. */
@@ -577,7 +682,7 @@ export interface Post {
 }
 
 /** A thread's comments as posts, each read as a comment on that thread (section 2). */
-export function toPosts(comments: Array<{ id: string; createdEpoch: number; login: string; body: string }>, on?: "issue" | "pr"): Post[] {
+export function toPosts(comments: Array<{ id: string; createdEpoch: number; login: string; body: string }>, on?: On): Post[] {
   return comments.map((c) => ({ id: c.id, at: c.createdEpoch, login: c.login, msg: parseMessage(c.body, { as: "comment", on }) }));
 }
 
