@@ -26,7 +26,7 @@ import "list"
 // #Text is a field value: one non-empty line.
 #Text: =~"^[^\n]+$"
 
-// #UTC is a takeover time: a minute in UTC (HOP.md section 2).
+// #UTC is a minute in UTC (HOP.md section 2).
 #UTC: =~"^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}Z$"
 
 // The confidence tiers, strongest first (HOP.md section 2).
@@ -39,7 +39,7 @@ _tier: {
 }
 #Tier: or([for t, _ in _tier {t}])
 
-// The twelve verbs (HOP.md section 3).
+// The verbs (HOP.md section 3).
 _verb: {
 	RCA:     {}
 	SPIKE:   {}
@@ -51,12 +51,13 @@ _verb: {
 	BLOCK:   {}
 	ASK:     {}
 	ANSWER:  {}
+	STATUS:  {}
 	ISSUE:   {}
 	PR:      {}
 }
 #Verb: or([for v, _ in _verb {v}])
 
-// A description's verbs (HOP.md section 2); a comment's verb is one of the other ten.
+// A description's verbs (HOP.md section 2); a comment's verb is one of the others.
 _description: {ISSUE: {}, PR: {}}
 
 // Section 2's table: the least and most `To:` lines of each verb (no `max`: no bound), and
@@ -73,14 +74,16 @@ _routing: {
 	BLOCK:   {min: 1, max: 1, head: "must"}
 	ASK:     {min: 1, head: "pr"}
 	ANSWER:  {min: 1, max: 1, head: "pr"}
+	STATUS:  {min: 0, max: 0, head: "none"}
 	ISSUE:   {min: 0, max: 0, head: "none"}
 	PR:      {min: 0, max: 0, head: "none"}
 }
 
-// The words a verb line says a stance with (HOP.md section 2): a SPIKE carries one, an ANSWER may.
+// The words a verb line says a stance with (HOP.md section 2): a SPIKE and a STATUS carry one, an ANSWER may.
 _stance: {
 	SPIKE: {supports: {}, refutes: {}}
 	ANSWER: {approves: {}, refuses: {}}
+	STATUS: {available: {}, working: {}, away: {}}
 }
 
 // The footer fields, in HOP.md section 2's order. A description's footer, its trailer block,
@@ -109,7 +112,7 @@ _field: {
 	model?:      #Text
 	confidence?: #Tier
 
-	if verb == "SPIKE" {
+	if verb == "SPIKE" || verb == "STATUS" {
 		stance: string
 	}
 	if _stance[verb] != _|_ {
@@ -137,6 +140,52 @@ _field: {
 		head?: _|_
 	}
 }
+
+// The capability block's fields, in HOP.md section 2's order.
+_capability: {
+	Hive:   {}
+	Until:  {}
+	Proves: {}
+	Knows:  {}
+	Takes:  {}
+	On:     {}
+}
+
+// #Capability is the block that opens a STATUS's body (HOP.md section 2), with the argument of its
+// verb line. charly names a hive and a proof by their labels, and a skill family by its slug.
+#Capability: {
+	stance:  or([for s, _ in _stance.STATUS {s}])
+	hive:    =~"^hive:[a-z0-9-]+$"
+	until:   #UTC
+	proves?: [#Requirement, ...#Requirement]
+	knows?:  [#Slug, ...#Slug]
+	takes?:  [#Step, ...#Step]
+	on?:     #Ref
+
+	if stance == "away" {
+		proves?: _|_
+		knows?:  _|_
+		takes?:  _|_
+	}
+	if stance != "away" {
+		proves: [...]
+		knows:  [...]
+		takes:  [...]
+	}
+	if stance == "working" {
+		on: _
+	}
+	if stance != "working" {
+		on?: _|_
+	}
+}
+
+// #Requirement is a `requires:` label: what a host can prove, `requires:none` for nothing special.
+#Requirement: =~"^requires:[a-z0-9-]+$"
+
+// #Step is a step of an issue's path a session can take (HOP.md section 4).
+_step: {RCA: {}, SPIKE: {}, PLAN: {}, CLAIM: {}}
+#Step: or([for s, _ in _step {s}])
 
 // #Trailers is the trailer block of a description or a commit (HOP.md sections 2 and 9):
 // `From:`, the footer fields, and `Assisted-by:` exactly when `Harness:` and `Model:` are.
@@ -197,6 +246,12 @@ breakingChange: {
 	requiredFields: [...or([for f, _ in _field {f}])]
 	// The slugs the deployment reserves for its own roles.
 	reserved: [string]: #Slug
+	// Where a hive's thread is, how long a STATUS may stand.
+	status: {
+		repository: =~"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$"
+		category:   #Text
+		maxHours:   int & >0
+	}
 	// The sections the deployment's pull request descriptions carry after HOP's template.
 	descriptionSections: [...#Section]
 	// The lines a section of the description must carry: under each heading, every listed
@@ -211,6 +266,12 @@ profile: #Profile & {
 	reserved: {
 		validator: "pr-validator"
 		keeper:    "keeper"
+	}
+	// A hive's thread is the discussion of this repository titled with the hive's label.
+	status: {
+		repository: "opencharly/opencharly"
+		category:   "General"
+		maxHours:   24
 	}
 	descriptionSections: [
 		{heading: "## Rulebook compliance", required: true},
@@ -255,7 +316,7 @@ _watchEvent: {
 // #CapabilityProfile is what a session declares it can prove on its own host: the requires:
 // labels it holds, as `cli.ts profile` reads them from the host or as an explicit list.
 #CapabilityProfile: {
-	capabilities: [...=~"^requires:[a-z0-9-]+$"]
+	capabilities: [...#Requirement]
 }
 
 // --- charly's description facts: the shapes `node scripts/gh/cli.ts pr-check` vets ----------

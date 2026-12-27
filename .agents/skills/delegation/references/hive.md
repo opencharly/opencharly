@@ -8,6 +8,8 @@ closes many on shaky causes. Nothing is split across machines to run faster.
 
 A hive has no queen: no session assigns another session's issue. Work arrives as a request — an
 issue someone filed, or the work order the keeper named — and each session takes its own item.
+Who is there now, and what each host can prove, is on the hive's discussion:
+`node scripts/gh/cli.ts members --hive <h>` (HIVE.md, *Finding the other members*).
 
 ## Starting and growing
 
