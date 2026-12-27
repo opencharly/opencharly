@@ -1,0 +1,5 @@
+# rule: D-VENUE-1
+# expect: from: invalid value "out"
+# def: #CopyRequest
+identity: web
+from: out
