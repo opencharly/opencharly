@@ -13,7 +13,8 @@ replacement, if any), or the keeper decides to retire it.
    defines entities. `charly task verify` passes, and the removed path is neither `unpinned`
    nor reported behind.
 3. **Tombstone its `README.md`** with a RETIRED notice naming the retiring issue and the
-   replacement repository or candy; land it by pull request in that repository.
+   replacement repository or candy — the status the wording rule allows
+   (`/charly-internals:guidance`); land it by pull request in that repository.
 4. **Record it in the corpus**: add `"github.com/opencharly/<name>"` to `retired.cue` at the root
    of `opencharly/marketplace` (with a comment naming the retirement issue), never by deleting a
    pin alone. The generator's `#Retired` schema validates it; a retired repository still named by

@@ -34,6 +34,11 @@ real").
 | a count, version, pin or size nobody re-derives | it goes stale silently | the command that prints it |
 | "TODO", "temporary", "for now", "until" | it describes a plan, not the tree | finish it, or file the issue and describe what is |
 
+**A status the thing itself carries is present state.** The tombstone notice of a retired
+repository's README — that it is retired, with the retiring issue and the replacement repository or
+candy — states that repository, not a tree that is gone: the table above does not forbid it, and the
+retirement procedure (`/charly-internals:repo-setup`) asks for it.
+
 **One allowance: a measured figure.** A figure that a committed script re-measures is data,
 and its reading date is part of the datum: beside it, a date and "measured on" are allowed, and
 the text names the script; everything else in this table still applies there. A figure no
