@@ -396,5 +396,6 @@ test("a call for help stands until its answer, a change of owner or the sender's
   assert.deepEqual(open([...offered, post(at + 2, help("x", "CLAIM"))]), [], "a reserved issue is nobody else's to claim");
   assert.deepEqual(open([...owned, post(at + 1, help("o", "share")), post(at + 2, m("PLAN", "o"))]), [], "the next PLAN ends a call for a share");
   assert.deepEqual(open([...owned, post(at + 1, help("o", "share")), post(at + 2, m("RELINQUISH", "o"))]), []);
-  assert.deepEqual(open([post(8 * T - 86400, help("x"))]), [], "an Until: more than a day ahead has no effect");
+  assert.deepEqual(open([post(8 * T - 86400, help("x", "RCA"))]), [], "an Until: more than a day ahead has no effect");
+  assert.deepEqual(open([post(9 * T, help("x", "RCA"))]), ["x RCA"], "the same call within the day stands");
 });
