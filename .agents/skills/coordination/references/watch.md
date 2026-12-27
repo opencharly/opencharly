@@ -20,8 +20,7 @@ search index lags a thread created moments before, and a thread can become yours
 before every poll the watch reads the threads that changed lately, and once an hour the whole set
 again: an owned thread it lacks ends it as `JOINED`, and you need not re-arm for it beforehand. A
 thread outside the set is never watched to see what happens: when you need its state, read it once
-with `status <item>`. To read a thread in full: `gh issue view <n> --repo <owner>/<repo> --comments`
-(a pull request: `gh pr view`).
+with `status <item>`. To read a thread in full: `gh api --paginate repos/<owner>/<repo>/issues/<n>/comments --jq '.[].body'`, for a pull request too.
 
 ## The loop
 
@@ -69,6 +68,23 @@ harness's monitor.
 | `LANDING` | A `PASS` that does not merge: on a merge-queue repository run the passed run again, once; otherwise one empty re-trigger commit (`/charly-internals:git-workflow`, verdicts, "A PASS that does not land") |
 | `TIMEOUT` | Your own deadline passed: act on it |
 | `ARM` / `NEEDS-YOU` | The item already needed you when you armed: act as for its state, before you wait |
+
+## What a wait costs
+
+GitHub counts an account's reads by the hour, and every session of the account spends from the same
+counters. A read that names the `ETag` of an unchanged answer is not counted, so the toolset keeps
+GitHub's answers for all sessions of the host (`$XDG_CACHE_HOME/charly/github`, else
+`~/.cache/charly/github`) and asks only whether they changed. A quiet watch therefore spends nothing
+of the 5,000 reads an hour, however many threads it holds, and a change is counted once for the host:
+about ten reads for a pull request, three for an issue. The waits of a dozen sessions fit in the budget
+with room to spare, so never shorten or narrow a watch to save requests.
+
+What does spend the account's budget is `gh`: it counts every read, changed or not, and `gh issue
+view`, `gh pr view` and `gh pr edit` use GraphQL, a second budget that runs out by itself. Ask
+`cli.ts status` first and read the thread only when the answer needs it. A refused `cli.ts` read
+exits 7 and names the spent counter and the time it resets: wait for that time, and take it as "not
+known", never as "nothing happened". Do not judge the budget by `gh api rate_limit`: it shows one of
+the core counters, and thread reads spend another.
 
 ## Reading state without waiting
 

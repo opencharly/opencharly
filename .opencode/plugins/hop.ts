@@ -39,10 +39,9 @@ import {
   armWakeReport,
   checkInterval,
   parseEvents,
-  parseItem,
   runWatch,
-  type Item,
 } from "../../scripts/gh/lib/watch.ts";
+import { parseItem, type Item } from "../../scripts/gh/lib/thread.ts";
 
 /** The harness name this binding writes into every header. */
 export const HARNESS = "OpenCode";

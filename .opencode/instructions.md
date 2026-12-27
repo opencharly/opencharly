@@ -148,9 +148,10 @@ read-only store handle `agent-progress` uses; a session with no row degrades to 
 session id, never to an invented slug. An explicit `agent` still wins when a stable work
 slug is wanted (the `coord.conf.example` deliberately ships no `agent=` line).
 
-**API efficiency and rate limits.** ONE batched GraphQL request per poll for N items. The
-remaining quota is read from that response's header; below 200 the watch backs off (×2,
-capped at 600 s) visibly. A rate-limit signal (REST 403/429, GraphQL `RATE_LIMITED`) whose
+**API efficiency and rate limits.** Every read is REST and names the `ETag` of the answer the
+host has, and GitHub does not count an answer that did not change. The remaining quota is read
+from the responses' own headers; below 200 the watch backs off (×2,
+capped at 600 s) visibly. A rate-limit signal (REST 403/429) whose
 reset GitHub names within the hour is waited out with the watch armed; any other is FATAL: the
 tool returns a `RATE-LIMITED …` message and the watch stops. `POLL_FLOOR = 300`:
 a shorter interval is refused.

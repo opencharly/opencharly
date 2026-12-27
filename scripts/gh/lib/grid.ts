@@ -7,13 +7,13 @@
  * repositories each a class of their own (ORG.md, the class table). The HOP judgement is
  * `parseMessage`'s, so the read and `cli.ts comment` agree on what a message is.
  *
- * The read is one GraphQL query per pinned repository: its issues filed in the wave with
- * their labels, their cross-referenced pull requests, the comments those pull requests and
- * the issue carry, and the timeline's reopen events.
+ * The read is each pinned repository's issues filed in the wave, with their labels and their
+ * timeline (the pull requests that name them, and a reopening), and, for the served ones, the
+ * comments of the issue and of those pull requests.
  */
 import { readFileSync } from "node:fs";
-import { ghGraphql } from "./github.ts";
 import { parseMessage, accountSlug, VALIDATOR, REPLY_MINUTES } from "./hop.ts";
+import { inLanes, loginOf, restList } from "./thread.ts";
 
 /** One comment, as the grid judges it. */
 export interface GridComment {
@@ -29,7 +29,6 @@ export interface GridPullRequest {
   title: string;
   mergedAt: string | null;
   comments: GridComment[];
-  commentsTruncated: boolean;
 }
 
 /** One issue filed in the wave, with what the grid judges it by. */
@@ -42,7 +41,6 @@ export interface GridIssue {
   reopened: boolean;
   pullRequests: GridPullRequest[];
   comments: GridComment[];
-  commentsTruncated: boolean;
 }
 
 /** One cell's demand and served counts. */
@@ -59,8 +57,6 @@ export interface GridSummary {
   issues: number;
   served: number;
   clean: number;
-  /** Served issues whose thread could not be read in full (a page cap was hit). */
-  incomplete: number;
   populated: number;
   coverage: number;
   width: number;
@@ -165,15 +161,14 @@ export function judgeThread(comments: GridComment[]): ThreadVerdict {
 }
 
 /** Judge one issue: served, and clean when every clean condition holds. */
-export function judgeIssue(issue: GridIssue): { served: boolean; clean: boolean; reasons: string[]; incomplete: boolean } {
+export function judgeIssue(issue: GridIssue): { served: boolean; clean: boolean; reasons: string[] } {
   const reasons: string[] = [];
   const prs = issue.pullRequests.filter(aimed);
   const merged = prs.filter((p) => p.mergedAt);
   if (issue.reopened) reasons.push("the issue was reopened");
   if (merged.some((p) => p.title.startsWith("Revert"))) reasons.push("a merged revert names it");
-  if (!isServed(issue)) return { served: false, clean: false, reasons, incomplete: false };
+  if (!isServed(issue)) return { served: false, clean: false, reasons };
 
-  const incomplete = issue.commentsTruncated || prs.some((p) => p.commentsTruncated);
   const byRepo = new Map<string, number>();
   for (const p of prs) byRepo.set(p.repo, (byRepo.get(p.repo) ?? 0) + 1);
   if ([...byRepo.values()].some((n) => n > 1)) reasons.push("a repository carries a second attempt");
@@ -185,7 +180,7 @@ export function judgeIssue(issue: GridIssue): { served: boolean; clean: boolean;
   if (issueThread.bareRelease) reasons.push("a bare RELEASE on the issue");
   // A CLAIM that HOP voided never reaches the tracker: `cli.ts comment` refuses it, so
   // there is nothing to see here for that clause.
-  return { served: true, clean: reasons.length === 0, reasons, incomplete };
+  return { served: true, clean: reasons.length === 0, reasons };
 }
 
 /** Fold the wave's issues into the cells and the shares. */
@@ -193,7 +188,6 @@ export function summarise(issues: GridIssue[], since: string, until: string, rep
   const cells: Record<string, GridCell> = {};
   let served = 0;
   let clean = 0;
-  let incomplete = 0;
   for (const issue of issues) {
     const key = `${repoClass(issue.repo)}×${issue.category}`;
     const cell = (cells[key] ??= { d: 0, s: 0 });
@@ -203,7 +197,6 @@ export function summarise(issues: GridIssue[], since: string, until: string, rep
     cell.s++;
     served++;
     if (v.clean) clean++;
-    if (v.incomplete) incomplete++;
   }
   const populated = Object.keys(cells).length;
   const sumD = Object.values(cells).reduce((n, c) => n + c.d, 0);
@@ -216,7 +209,6 @@ export function summarise(issues: GridIssue[], since: string, until: string, rep
     issues: issues.length,
     served,
     clean,
-    incomplete,
     populated,
     coverage: sumD > 0 ? round(sumS / sumD) : 0,
     width: populated > 0 ? round(wide / populated) : 0,
@@ -237,146 +229,51 @@ export function currentWave(now = new Date()): { since: string; until: string } 
   return { since: monday.toISOString().replace(/\.\d{3}Z$/, "Z"), until: next.toISOString().replace(/\.\d{3}Z$/, "Z") };
 }
 
-const QUERY = `query($owner: String!, $name: String!, $since: DateTime!, $after: String) {
-  repository(owner: $owner, name: $name) {
-    issues(first: 100, after: $after, states: [OPEN, CLOSED], filterBy: {since: $since}, orderBy: {field: CREATED_AT, direction: DESC}) {
-      pageInfo { hasNextPage endCursor }
-      nodes {
-        number closedAt createdAt
-        labels(first: 20) { nodes { name } }
-        timelineItems(first: 100, itemTypes: [CROSS_REFERENCED_EVENT, REOPENED_EVENT]) {
-          pageInfo { hasNextPage }
-          nodes {
-            __typename
-            ... on CrossReferencedEvent {
-              source {
-                ... on PullRequest {
-                  number mergedAt title
-                  repository { nameWithOwner }
-                }
-              }
-            }
-          }
-        }
-      }
-    }
-  }
-}`;
-
-const COMMENT_QUERY = `query($owner: String!, $name: String!, $number: Int!) {
-  repository(owner: $owner, name: $name) {
-    issueOrPullRequest(number: $number) {
-      ... on Issue { comments(first: 100) { pageInfo { hasNextPage } nodes { body createdAt author { login } } } }
-      ... on PullRequest { comments(first: 100) { pageInfo { hasNextPage } nodes { body createdAt author { login } } } }
-    }
-  }
-}`;
-
-interface ReadOptions {
-  since: string;
-  until: string;
-  root: string;
-  parallel?: number;
-  signal?: AbortSignal;
+/** One repository's issues filed in the wave, as REST lists them. */
+export async function filedIn(repo: string, since: string, until: string): Promise<any[]> {
+  const rows = await restList(`/repos/${repo}/issues?state=all&since=${since}`, {});
+  return rows.filter((i) => !i.pull_request && i.created_at >= since && i.created_at < until);
 }
 
-function commentsOf(conn: any): { comments: GridComment[]; truncated: boolean } {
-  const nodes: any[] = conn?.nodes ?? [];
+/** One filed issue with what its timeline says, and without its comments. */
+export async function gridIssue(repo: string, issue: any): Promise<GridIssue> {
+  const timeline = await restList(`/repos/${repo}/issues/${issue.number}/timeline`, {});
+  const labels: string[] = issue.labels.map((l: any) => l.name);
   return {
-    comments: nodes.map((c) => ({ body: String(c.body ?? ""), author: String(c.author?.login ?? ""), createdAt: String(c.createdAt ?? "") })),
-    truncated: Boolean(conn?.pageInfo?.hasNextPage),
+    repo,
+    number: issue.number,
+    category: labels.find((l) => l.startsWith("category:"))?.slice("category:".length) ?? "uncategorised",
+    createdAt: issue.created_at,
+    closedAt: issue.closed_at,
+    reopened: timeline.some((e) => e.event === "reopened"),
+    pullRequests: timeline
+      .filter((e) => e.event === "cross-referenced" && e.source?.issue?.pull_request)
+      .map(({ source: { issue: pr } }) => ({
+        repo: pr.repository.full_name,
+        number: pr.number,
+        title: pr.title,
+        mergedAt: pr.pull_request.merged_at,
+        comments: [],
+      })),
+    comments: [],
   };
 }
 
-/** Read one repository's issues filed in the wave. */
-export async function readRepo(repo: string, since: string, signal?: AbortSignal): Promise<GridIssue[]> {
-  const [owner, name] = repo.split("/");
-  const out: GridIssue[] = [];
-  let after: string | null = null;
-  do {
-    const { data } = await ghGraphql(QUERY, { owner, name, since, after }, { signal });
-    const conn = data?.repository?.issues;
-    if (!conn) throw new Error(`grid: no issues connection for ${repo}`);
-    for (const node of conn.nodes ?? []) {
-      const labels: string[] = (node.labels?.nodes ?? []).map((l: any) => String(l.name));
-      const category = labels.find((l) => l.startsWith("category:"))?.slice("category:".length) ?? "uncategorised";
-      const timeline: any[] = node.timelineItems?.nodes ?? [];
-      const pullRequests: GridPullRequest[] = timeline
-        .filter((e) => e !== null && e.__typename === "CrossReferencedEvent" && e.source && e.source.number !== undefined)
-        .map((e) => ({
-          repo: String(e.source.repository?.nameWithOwner ?? repo),
-          number: Number(e.source.number),
-          title: String(e.source.title ?? ""),
-          mergedAt: e.source.mergedAt ?? null,
-          comments: [],
-          commentsTruncated: false,
-        }));
-      out.push({
-        repo,
-        number: Number(node.number),
-        category,
-        createdAt: String(node.createdAt ?? ""),
-        closedAt: node.closedAt ?? null,
-        reopened: timeline.some((e) => e !== null && e.__typename === "ReopenedEvent"),
-        pullRequests,
-        comments: [],
-        commentsTruncated: Boolean(node.timelineItems?.pageInfo?.hasNextPage),
-      });
-    }
-    after = conn.pageInfo?.hasNextPage ? conn.pageInfo.endCursor : null;
-  } while (after);
-  return out;
+/** Every comment of one issue or pull request. */
+async function commentsOf(repo: string, number: number): Promise<GridComment[]> {
+  const rows = await restList(`/repos/${repo}/issues/${number}/comments`, {});
+  return rows.map((c) => ({ body: String(c.body ?? ""), author: loginOf(c.user), createdAt: c.created_at }));
 }
 
 /** Read the grid over the wave: every pinned repository, then the cells and the shares. */
-export async function readGrid(opts: ReadOptions): Promise<{ summary: GridSummary; issues: GridIssue[] }> {
-  const text = readFileSync(`${opts.root}/.gitmodules`, "utf8");
-  const repos = parsePinnedRepos(text);
-  const parallel = Math.max(1, opts.parallel ?? 4);
-  const issues: GridIssue[] = [];
-  let index = 0;
-  await Promise.all(
-    Array.from({ length: parallel }, async () => {
-      while (index < repos.length) {
-        const repo = repos[index++];
-        const list = await readRepo(repo, opts.since, opts.signal);
-        for (const issue of list) {
-          if (issue.createdAt >= opts.since && issue.createdAt < opts.until) issues.push(issue);
-        }
-      }
-    }),
-  );
-  // The clean rate judges HOP messages, so a served issue's thread and its pull requests'
-  // threads are read in a second, small query each — the one query per repository above
-  // would otherwise carry every comment in the wave and time out.
-  const cache = new Map<string, { comments: GridComment[]; truncated: boolean }>();
-  const thread = async (repo: string, number: number) => {
-    const key = `${repo}#${number}`;
-    const hit = cache.get(key);
-    if (hit) return hit;
-    const [owner, name] = repo.split("/");
-    const { data } = await ghGraphql(COMMENT_QUERY, { owner, name, number }, { signal: opts.signal });
-    const value = commentsOf(data?.repository?.issueOrPullRequest?.comments);
-    cache.set(key, value);
-    return value;
-  };
-  const toJudge = issues.filter((i) => i.closedAt !== null && i.pullRequests.some((p) => aimed(p) && p.mergedAt));
-  await Promise.all(
-    Array.from({ length: parallel }, async () => {
-      while (toJudge.length) {
-        const issue = toJudge.shift();
-        if (!issue) return;
-        const own = await thread(issue.repo, issue.number);
-        issue.comments = own.comments;
-        issue.commentsTruncated = issue.commentsTruncated || own.truncated;
-        for (const pr of issue.pullRequests) {
-          if (!aimed(pr)) continue;
-          const t = await thread(pr.repo, pr.number);
-          pr.comments = t.comments;
-          pr.commentsTruncated = t.truncated;
-        }
-      }
-    }),
-  );
+export async function readGrid(opts: { since: string; until: string; root: string }): Promise<{ summary: GridSummary; issues: GridIssue[] }> {
+  const repos = parsePinnedRepos(readFileSync(`${opts.root}/.gitmodules`, "utf8"));
+  const filed = await inLanes(repos, async (repo) => (await filedIn(repo, opts.since, opts.until)).map((issue) => ({ repo, issue })));
+  const issues = await inLanes(filed.flat(), ({ repo, issue }) => gridIssue(repo, issue));
+  // Only a served issue is judged clean or not, so only its threads are read.
+  await inLanes(issues.filter(isServed), async (issue) => {
+    issue.comments = await commentsOf(issue.repo, issue.number);
+    for (const pr of issue.pullRequests.filter(aimed)) pr.comments = await commentsOf(pr.repo, pr.number);
+  });
   return { summary: summarise(issues, opts.since, opts.until, repos.length), issues };
 }
