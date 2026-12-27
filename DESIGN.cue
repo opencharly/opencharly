@@ -256,7 +256,8 @@ _hookEvent: {
 	stop:               {native: "Stop"}
 } @vocab(hook)
 _hookEventWord: [for w, _ in _hookEvent {w}]
-_docProjection: {recipe: {}, cli: {}, registry: {}, candy: {}, box: {}, plugin: {}, landing: {}} @vocab(doc)
+// One page for each skill (`recipe`), command (`cli`), candy, box and plugin; `registry` is one page of all words that plugins serve.
+_docProjection: {recipe: {}, cli: {}, registry: {}, candy: {}, box: {}, plugin: {}} @vocab(doc)
 _docProjectionWord: [for w, _ in _docProjection {w}]
 
 // M4: the host words a need may name (§9).
@@ -1099,10 +1100,10 @@ _permissionWord: [for w, _ in _permission {w}]
 	profile?:     [...or(_profileWord)] & list.UniqueItems()
 } @owner(marketplace)
 #Doc: {
-	description!:   #Text
-	projection:     *_docProjectionWord | [...or(_docProjectionWord)] & list.UniqueItems()
-	hand_authored?: #TextSet
-	landing:        *"README.md" | #Text
+	description!: #Text
+	projection:   *_docProjectionWord | [...or(_docProjectionWord)] & list.UniqueItems()
+	landing?:     #RelPath            // D-KIND-8: the file of the home page
+	document?:    {[#Name]: #RelPath} // D-KIND-8: the file of each page it adds, by the page's name
 } @owner(doc)
 
 // ════ M3 — deployments (§17) ════

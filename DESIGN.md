@@ -1407,6 +1407,7 @@ Directives: `repo`, `plugin`, `import`, `discover`, `default`; the local documen
 | D-KIND-5 | Every first-party kind and verb has a typed definition in `DESIGN.cue`; `#Opaque` appears only at S10 sites (the heading *The schema patterns*) and, in `spec`, as the placeholder of a shape core composes (D-SCH-12). | spec |
 | D-KIND-6 | A documentation node's monikers, file paths and corpus metadata are authored, never derived: a skill's or a hook's `location`, a skill's or an agent definition's moniker in its file's frontmatter, a marketplace family's `bundle`, and the marketplace's `caption`, `imprint`, `keeper`, `codebase`, `homepage` and `license`. None is derived from a node's key or a fixed path, so none is a foreign name (D-NEST-4). | doc |
 | D-KIND-7 | **What a marketplace publishes.** The corpus of a marketplace is every `skill:` node of the project that holds the marketplace node and of the projects that project's own `import:` names, each in the `family` it names. A project that only an imported project imports adds nothing, so an imported repository is published only at a rev that this `import:` names, whichever other revs the load holds (D-REF-6). When two skills of the corpus, or two of its agent definitions, share a family and a moniker, `charly marketplace generate` ends in an error naming both nodes and writes nothing. Where the two stand in different projects, that alone is no error of the load (D-VAL-29). | marketplace |
+| D-KIND-8 | **What a documentation site shows.** `charly doc generate <directory>` writes the generated pages of a site below that directory. The `doc` nodes of the call's project name in `projection` the reference pages, which it makes from every node and command of the load. The `doc` nodes of that project and of every project it imports name the files of the other pages: `landing` the home page, and each entry of `document` a page of that name. Two files for one page are an error naming both nodes, and so is a page in whose place a file stands that the command did not generate; after an error it has written nothing. It removes the generated pages that it no longer makes, and changes no other file. | doc |
 
 The documentation kinds, each typed. A documentation node's monikers, file paths and corpus metadata are authored, never derived from a node's key or a fixed path (D-KIND-6):
 - **The node key** is the node's identity in its project, what a reference names (D-KIND-3).
@@ -1448,6 +1449,8 @@ site:
     doc:
         description: The generated half of the documentation site.
         projection: [registry, recipe]
+        landing: README.md
+        document: {soul: SOUL.md}
 
 opencharly:
     marketplace:
