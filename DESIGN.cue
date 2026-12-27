@@ -53,6 +53,7 @@ import (
 #Label:       =~"^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$" @owner(spec) // an external system's DNS label
 #Text:        string & !="" @owner(spec)
 #Count:       int & >0 @owner(spec)
+#Account:     =~"^[^-$:\\s][^:\\s]*$" @owner(spec) // D-NAME-2: an account a system already has: never an option of a command, never a `${NAME}`
 #AccountNumber: int & >=0 @owner(spec) // D-VERB-11: the number of a user or a group in a check; `root` has 0
 #Line:        int & >=1 @owner(core)
 #Fraction:    number & >=0 & <=1 @owner(core)
@@ -106,7 +107,6 @@ _hostPattern: "[a-z0-9]([a-z0-9.-]*[a-z0-9])?" @owner(spec)
 #RefSet:  [...#Ref] & list.UniqueItems() @owner(spec) // D-REF-1: a list of node references, never a repository reference
 #NameSet: [...#Name] & list.UniqueItems() @owner(spec)
 #TextSet: [...#Text] & list.UniqueItems() @owner(spec)
-#RepoSet: [...#Repo] & list.UniqueItems() @owner(doc)
 
 // The one open value: a field whose schema another system or plugin owns (S10, D-PAT-1), and in
 // `spec` the placeholder of a struct core composes (D-SCH-12).
@@ -233,7 +233,7 @@ _firmware: {uefi: {}, bios: {}, uefi_secure: {}} @vocab(os)
 _firmwareWord: [for w, _ in _firmware {w}]
 // D-REC-1: the recorder words — what an `instrument:` entry records; the check run calls the
 // `record` api with the deployment venue's resolved `#VenueOutput` (D-VENUE-5).
-_recorder: {display: {}, console: {}, log: {}, audio: {}} @vocab(core)
+_recorder: {display: {}, console: {}, log: {}} @vocab(core)
 _recorderWord: [for w, _ in _recorder {w}]
 _requestMethod: [#Word]: #NativeRow
 _requestMethod: {get: {native: "GET"}, post: {native: "POST"}, put: {native: "PUT"}, delete: {native: "DELETE"}, head: {native: "HEAD"}} @vocab(http)
@@ -527,7 +527,7 @@ _reserved: strings.Join(list.Concat([_kindWord, _deploymentKindWord]), "|") @own
 #Download: {url!: #Url, sha256?: #Sha256} @owner(spec)
 
 // D-IR-8: whose the file is: `scope`, or an `owner` by name, never both (D-VAL-33).
-#FileFields: {mode?: #FileMode, scope?: #ScopeWord, owner?: #Name, linux_capability?: #NameSet} @owner(spec)
+#FileFields: {mode?: #FileMode, scope?: #ScopeWord, owner?: #Account, linux_capability?: #NameSet} @owner(spec)
 #FileAlt: { // D-IR-4
 	content:  {content!: string, #FileFields...}
 	copy:     {copy!: #RelPath, #FileFields...} // D-SCH-7
@@ -668,7 +668,7 @@ _leasableWord: [for w, r in _capability if r.lease {w}]
 
 #StepFields: {
 	id?:     #Name
-	run_as?: #Name
+	run_as?: #Account
 	timeout: *"60s" | #Duration
 } @owner(core)
 // The one repetition model of a check and a stage: until a deadline, for a bounded attempt count, or
@@ -815,9 +815,7 @@ _imageTypeWord: [for w, _ in _imageType {w}]
 #PresenceFields: {present: *true | bool} @owner(spec)
 #CommandCheck:     #Text @owner(command)
 #FileCheck:        {path!: #AbsPath, #PresenceFields..., content?: #Matcher, mode?: #FileMode, owner?: #Text, group_of?: #Text, sha256?: #Matcher, size?: #Matcher, link_target?: #Matcher, filetype?: or(_fileTypeWord)} @owner(file)
-#PackageCheck: {name!: #Package, #PresenceFields..., version?: #Matcher, package_map?: {[#Name]: #Package}, revision?: #Matcher, hash?: #Matcher} @owner(package) // an OS or a manager package
-// `revision` and `hash` are a MANAGER package's own identity: a helm release's revision and the digest of
-// the values it was rendered from. An OS package names neither.
+#PackageCheck: {name!: #OsPackage, #PresenceFields..., version?: #Matcher, package_map?: {[#Name]: #OsPackage}} @owner(package) // D-VERB-2
 // `package_map` is the per-OS name override the check resolves BEFORE reading the package, so one
 // authored check spans operating systems whose package names differ (`openssh` here, `openssh-server` there).
 #ServiceCheck:     {name!: #Text, #PresenceFields..., enabled?: bool, scope?: *"system" | #ScopeWord, none_failed?: bool, ignore?: #TextSet} @owner(service)
@@ -896,8 +894,8 @@ _imageTypeWord: [for w, _ in _imageType {w}]
 #McpCheckEndpoint: {endpoint!: #Name} @owner(mcp)
 // `name` absent lists the server's tools; present asserts that tool exists (D-NAME-1: a list-valued
 // observation keeps its singular key).
-#McpCheckTool: {endpoint!: #Name, name?: #Name} @owner(mcp)
-#McpCheckCall: {endpoint!: #Name, tool!: #Name, config?: #Opaque} @owner(mcp) // S10: the tool's own input
+#McpCheckTool: {endpoint!: #Name, name?: #Text} @owner(mcp)
+#McpCheckCall: {endpoint!: #Name, tool!: #Text, config?: #Opaque} @owner(mcp) // S10: the tool's own input
 // One observation of a screen, over whatever display transport the venue serves (VNC, SPICE, a
 // compositor, an IP-KVM): what it shows or holds. A recording is `instrument`; a judgement about a
 // screen is a `harness_check` whose `evidence` includes `display`. D-VERB-1: no operation presses a key,
@@ -1102,8 +1100,6 @@ _permissionWord: [for w, _ in _permission {w}]
 } @owner(marketplace)
 #Doc: {
 	description!:   #Text
-	release_repo?:  #RepoSet
-	extra_repo?:    #RepoSet
 	projection:     *_docProjectionWord | [...or(_docProjectionWord)] & list.UniqueItems()
 	hand_authored?: #TextSet
 	landing:        *"README.md" | #Text
@@ -1201,7 +1197,7 @@ _pullPolicyWord: [for w, _ in _pullPolicy {w}]
 #Pull: or([for _, a in #PullAlt {a}])
 #PullUrlFields: {to?: #VolumePath, sha256?: #Sha256, secret?: #Name, extract: *false | bool} @owner(spec)
 #PullSourceFields: {to?: #VolumePath} @owner(spec)
-#PullCommandFields: {guard!: #Guard, after?: #NameSet, background: *false | bool, timeout: *"60s" | #Duration, run_as?: #Name} @owner(spec)
+#PullCommandFields: {guard!: #Guard, after?: #NameSet, background: *false | bool, timeout: *"60s" | #Duration, run_as?: #Account} @owner(spec)
 // What a deployment kind takes inside its body: `require:` candies (D-DEP-2).
 #ContentFields: {require?: #RefSet @ref(candy)} @owner(candy) // D-DEP-2
 
@@ -1462,7 +1458,7 @@ _detailCodeWord: [for w, _ in _detailCode {w}]
 #ActionService:     {name!: #Name, #Service...} @owner(spec)
 #ActionUser:        {name!: #Name, #User...} @owner(spec)
 #ActionEnv:         {name!: #EnvName, value!: #InitNeutral, append: *false | bool} @owner(spec) // `append`: after what the variable holds
-#ActionCommand:     {command!: #Text, guard!: #Guard, run_as?: #Name} @owner(spec)
+#ActionCommand:     {command!: #Text, guard!: #Guard, run_as?: #Account} @owner(spec)
 
 // ── M6 venues: one table; `connect:` writes an arm, a driver's `venue` returns it resolved ──
 // D-VENUE-2: a resolved venue declares what it serves (a created deployment's from its driver row, an
@@ -1492,7 +1488,7 @@ _connectAccess: {
 _connectAccessWord: [for w, _ in _connectAccess {w}]
 _connectVenue: {for _, r in _deploymentKind for v in r.connect {(v): v & or(_connectAccessWord)}} @owner(core)
 #VenueContainer: {driver!: or(_subsystemDriver.pod), name!: #Text, namespace: *"default" | #Label, isolation?: #IsolationWord} @owner(core)
-#VenueSsh:       {host!: #Hostname, port: *22 | #Port, user?: #Name, option?: {[#SshOption]: #Text}, #SecretFields...} @owner(core) // D-VENUE-4
+#VenueSsh:       {host!: #Hostname, port: *22 | #Port, user?: #Account, option?: {[#SshOption]: #Text}, #SecretFields...} @owner(core) // D-VENUE-4
 #SshOption:      =~"^[A-Z][A-Za-z0-9]*$" @owner(core) // an ssh client option keyword (ssh_config(5)), passed as `-o <option>=<value>`
 #VenueKvm:       {address!: #Address, #SecretFields...} @owner(core)
 #VenueKube:      {context!: #Text, namespace: *"default" | #Label} @owner(core)
@@ -1642,7 +1638,7 @@ _streamMethodWord: [for w, r in _method if r.stream {w}] // D-PROTO-10
 #CheckInput: {
 	config!:      #Opaque & struct.MinFields(1) & struct.MaxFields(1) // S10: the verb's word without its namespace, and what the check writes for it
 	venue!:       #VenueOutput
-	run_as?:      #Name
+	run_as?:      #Account
 	phase!:       or(_phaseWord)
 	os?:          [...#Name]
 	dial_timeout: *"3s" | #Duration
@@ -1673,6 +1669,7 @@ _streamMethodWord: [for w, r in _method if r.stream {w}] // D-PROTO-10
 // The `grant` store (§4.6, D-VAL-31): a deployment's host needs and uses against its driver. Every entry names the
 // node that wrote the need or use (D-HW-2).
 #GrantKey:      {identity!: #Ref} @owner(core)
+#PublicationSet: {[#Name]: #Address} @owner(core)
 #GrantReported: {#GrantItem..., node!: #Ref} @owner(core)
 #GrantNamed:    {need!: #Text, node!: #Ref} @owner(core) // `need` names a need or a use, as in a `#GrantItem`
 #GrantReport:   {item: [...#GrantReported], unbound: [...#GrantNamed], unmet: [...#GrantNamed]} @owner(core)
@@ -1785,8 +1782,7 @@ _errorCodeWord: [for w, _ in _errorCode {w}]
 	rule?:     #RuleId
 } @owner(core)
 
-// D-PROTO-10: the stream of a `stream` method (terminal I/O for `run`, output for every other
-// `stream` row), tagged by kind.
+// D-PROTO-10: the stream of a `stream` method, tagged by kind.
 _stream: {stdin: {}, stdout: {}, stderr: {}} @vocab(core)
 _streamWord: [for w, _ in _stream {w}]
 #StreamAlt: {
@@ -1815,6 +1811,7 @@ _store: {
 	record:  {key: #Name, value: #Opaque, list: true, permit: ["always"]}        // S10: the calling plugin's own records, keyed within it // D-PROTO-14
 	config:  {key: {}, value: #Opaque, put: false, permit: ["always"]}           // S10: the caller's own section, under its own schema (D-STORE-2)
 	grant:   {key: #GrantKey, value: #GrantReport, put: false, permit: ["project_node"]} // D-HW-2, D-HW-3: what a node's driver grants and what it cannot
+	publication: {key: #GrantKey, value: #PublicationSet, put: false, permit: ["project_node"]} // D-PUB-4: the addresses a deployment is reached at
 	document: {key: {}, value: [...#DocumentReport], put: false, permit: ["always"]} // D-PROTO-17: the places of nodes and repository references
 	node:     {key: #NodeKey, value: #NodeSet, put: false, permit: ["served_command"]}   // D-PROTO-21: the nodes of the whole load, by kind, and their files
 	command:  {key: {}, value: [...#CommandReport], put: false, permit: ["served_command"]} // D-PROTO-25: every command of the call
@@ -1868,7 +1865,7 @@ _listStoreWord: [for w, r in _store if r.list {w}]
 _hostMethodWord: _roleMethod.host @owner(core)
 #HostMethod: or(_hostMethodWord) @owner(core) // D-PROTO-13: the closed set core serves
 // D-VENUE-5: without an `identity`, `exec` and `forward` act in the venue core resolved for the `check` the request serves.
-#ExecInput:     {identity?: #Ref, command!: [...#Text], run_as?: #Name} @owner(core)
+#ExecInput:     {identity?: #Ref, command!: [...#Text], run_as?: #Account} @owner(core)
 #ExecOutput:    {exit_status!: int} @owner(core)
 #ForwardInput:  {identity?: #Ref, host: *"127.0.0.1" | #Hostname, port!: #Port} @owner(core)
 #ForwardOutput: {address!: #Address} @owner(core)
