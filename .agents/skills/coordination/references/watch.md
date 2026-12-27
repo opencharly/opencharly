@@ -20,7 +20,13 @@ search index lags a thread created moments before, and a thread can become yours
 before every poll the watch reads the threads that changed lately, and once an hour the whole set
 again: an owned thread it lacks ends it as `JOINED`, and you need not re-arm for it beforehand. A
 thread outside the set is never watched to see what happens: when you need its state, read it once
-with `status <item>`. To read a thread in full: `gh api --paginate repos/<owner>/<repo>/issues/<n>/comments --jq '.[].body'`, for a pull request too.
+with `status <item>`. To read a thread in full, an issue's or a pull request's, read its description
+and then its messages:
+
+```sh
+gh api repos/<owner>/<repo>/issues/<n> --jq .body
+gh api --paginate repos/<owner>/<repo>/issues/<n>/comments --jq '.[].body'
+```
 
 ## The loop
 
@@ -76,7 +82,7 @@ counters. A read that names the `ETag` of an unchanged answer is not counted, so
 GitHub's answers for all sessions of the host (`$XDG_CACHE_HOME/charly-hop`, else
 `~/.cache/charly-hop`) and asks only whether they changed. A quiet watch therefore spends nothing
 of the 5,000 reads an hour, however many threads it holds, and a change is counted once for the host:
-about ten reads for a pull request, three for an issue. The waits of a dozen sessions fit in the
+about ten reads for a pull request, two for an issue. The waits of a dozen sessions fit in the
 budget, so never shorten or narrow a watch to save requests.
 
 What does spend the account's budget is `gh`: it counts every read, changed or not, and `gh issue

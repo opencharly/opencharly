@@ -12,7 +12,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import { mkdir, readdir, readFile, rename, rm, stat, utimes, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
-import { dirname, join } from "node:path";
+import { dirname, isAbsolute, join } from "node:path";
 
 export interface Answer {
   etag: string;
@@ -25,11 +25,12 @@ export const KEEP_DAYS = 14;
 const DAY_MS = 86_400_000;
 
 /**
- * Where the answers are: `$XDG_CACHE_HOME/charly-hop`, else `~/.cache/charly-hop`. The tools have a
- * directory of their own, because `charly`'s cache root holds its one store and nothing else (D-STORE-3).
+ * Where the answers are: `$XDG_CACHE_HOME/charly-hop`, else `~/.cache/charly-hop`; a relative
+ * `XDG_CACHE_HOME` counts as unset, as the XDG specification says. The tools have a directory of their own, because `charly`'s cache root holds its one store and nothing else (D-STORE-3).
  */
 export function answersDir(env: Record<string, string | undefined> = process.env): string {
-  return join(env.XDG_CACHE_HOME || join(homedir(), ".cache"), "charly-hop");
+  const cache = env.XDG_CACHE_HOME ?? "";
+  return join(isAbsolute(cache) ? cache : join(homedir(), ".cache"), "charly-hop");
 }
 
 /** The file of one token's answer to one URL. The name is a digest, so it shows neither. */

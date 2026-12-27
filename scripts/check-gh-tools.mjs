@@ -22,7 +22,7 @@
 //          `issue` writes HOP's issue template with its labels; `header` writes the trailer
 //          block, and `header --apply` is the commit-msg hook; `due` derives what needs the
 //          session; `worklist` places a work order on its HOP path and narrows it by
-//          capability; `profile` keeps the facts of the host the taxonomy labels; the session controls.
+//          capability; `grid` reads a wave and what serves it; `profile` keeps the facts of the host the taxonomy labels; the session controls.
 //
 // Usage: node scripts/check-gh-tools.mjs [--root <dir>] [--self-test] [--fail-fast] [--section <name>]
 // exit 0 clean · 1 finding
@@ -235,6 +235,12 @@ if (argv.includes("--self-test")) {
     ["the To: table is not checked", "contract", H, (s) => s.replace("const [lo, hi] = m.takeover ? [1, 1] : r.to;", "const [lo, hi] = [0, Infinity];")],
     ["a header may name a session the hooks do not know", "contract", H, (s) => s.replace("return !args.harness || args.harness === own.harness ? own.session : \"\";", "return \"\";")],
     ["a pi child reports its parent's session (#1549)", "contract", H, (s) => s.replace('if ((env.PI_CODING_AGENT === "true" || env.AI_AGENT === "pi") && env.PI_SESSION_ID)', "if (false)")],
+    // the grid
+    ["the grid counts pull requests as issues", "grid", "scripts/gh/lib/grid.ts", (s) => s.replace("!i.pull_request && ", "")],
+    ["the grid reads no wave", "grid", "scripts/gh/lib/grid.ts", (s) => s.replace("i.created_at >= since && ", "")],
+    ["the grid misses a reopening", "grid", "scripts/gh/lib/grid.ts", (s) => s.replace('timeline.some((e) => e.event === "reopened")', "false")],
+    ["the grid judges an issue without its comments", "grid", "scripts/gh/lib/grid.ts", (s) => s.replace("issue.comments = await commentsOf(issue.repo, issue.number);", "")],
+    ["a pull request in an unreadable repository ends the grid", "grid", "scripts/gh/lib/grid.ts", (s) => s.replace(" && e.source.issue.repository)", ")")],
     // the derivation
     ["an issue the session owns is not watched", "due", O, (s) => s.replace('.owner === slug) add(t, "claimed");', '.owner === slug) {}')],
     ["a thread that owes the session's answer is not watched", "due", O, (s) => s.replace('.some((d) => d.kind !== "reserved-lapsed" && d.kind !== "claimable")) add(t, "owed");', '.some(() => false)) add(t, "owed");')],
@@ -559,6 +565,8 @@ const linkedNow = new Set();
 const checksAt = new Map();
 let branchRules = [];
 /** Every read GitHub would count against the account's hourly quota: one that was not `304 Not Modified`. */
+/** The issues the repository lists, whatever their thread. */
+let filed = [];
 const charged = [];
 let search = () => [];
 // The closed threads a search for work in flight reads beside the open ones (empty unless a case sets them).
@@ -606,7 +614,7 @@ function restBody(n) {
 const restItem = (n) => ({
   number: n.number, title: n.title, body: restBody(n),
   state: String(n.state).toLowerCase() === "open" ? "open" : "closed", state_reason: n.stateReason ?? null,
-  user: { login: n.author?.login ?? "" }, created_at: n.createdAt, updated_at: n.updatedAt,
+  user: { login: n.author?.login ?? "" }, created_at: n.createdAt, updated_at: n.updatedAt, closed_at: n.closedAt ?? null,
   labels: (n.labels?.nodes ?? []).map((l) => ({ name: l.name })),
   repository_url: `http://localhost/repos/${n.repository?.nameWithOwner ?? "acme/widget"}`,
   ...(n.__typename === "PullRequest" ? { pull_request: { merged_at: n.merged ? "2026-01-01T00:00:00Z" : null } } : {}),
@@ -715,6 +723,7 @@ const server = createServer((req, res) => {
       const page = Number(new URL(req.url, "http://x").searchParams.get("page"));
       return json(pullFiles.slice((page - 1) * 100, page * 100));
     }
+    if (req.method === "GET" && /^\/repos\/acme\/widget\/issues\?state=all&since=/.test(req.url)) return json(filed.map(restItem));
     // A thread and what belongs to it: the one a case names (`thread`), a scripted one, or one a search returned.
     {
       const m = /^\/repos\/(?:acme\/widget|opencharly\/opencharly)\/(issues|pulls)\/(\d+)(?:\/(comments|timeline|reviews))?(?:\?(.*))?$/i.exec(req.url);
@@ -742,7 +751,7 @@ const server = createServer((req, res) => {
         if (sub === "reviews") return paged([]);
         if (sub === "timeline") {
           const merged = (n.closedByPullRequestsReferences?.nodes ?? []).filter((r) => r.merged);
-          return paged([
+          return paged(n.timeline ?? [
             ...merged.map(() => ({ event: "cross-referenced", source: { issue: { body: `Closes #${n.number}`, repository: { full_name: "acme/widget" }, pull_request: { merged_at: "2026-01-01T00:00:00Z" } } } })),
             ...(n.queueEvents ?? []).map((event) => ({ event })),
           ]);
@@ -826,6 +835,40 @@ const node = (type, number, o = {}) => ({
 const planned = [cm(1, msg("RCA", "a")), cm(2, msg("SPIKE", "a")), cm(3, msg("PLAN", "a"))];
 const meArgs = ["--agent", "slug-x", "--session", "ses_x"];
 const mineClaim = cm(10, msg("CLAIM", "slug-x", { session: "ses_x" }));
+
+/** The demand grid, read from the tracker: what was filed in the wave, and which of it a merged pull request serves. */
+async function grid() {
+  scenario = null;
+  const tree = join(runtime, "grid");
+  mkdirSync(tree);
+  writeFileSync(join(tree, ".gitmodules"), '[submodule "w"]\n\turl = https://github.com/acme/widget.git\n');
+  const pr = (number, o = {}) => ({ event: "cross-referenced", source: { issue: { number, title: o.title ?? "fix: x", repository: { full_name: "acme/widget" }, pull_request: { merged_at: o.merged === false ? null : "2026-01-02T12:00:00Z" }, ...(o.hidden ? { repository: undefined } : {}) } } });
+  const issue = (number, timeline, o = {}) => ({ ...node("Issue", number, { state: "CLOSED", createdAt: "2026-01-02T00:00:00Z", labels: ["category:runtime"], ...o }), closedAt: "2026-01-03T00:00:00Z", timeline });
+  const handedBack = [cm(1, msg("RELEASE", "a"), "2026-01-02T01:00:00Z")];
+  filed = [
+    issue(1, [pr(11)]),
+    issue(2, [pr(12)], { comments: handedBack }),
+    issue(3, [pr(13, { merged: false })]),
+    issue(4, [pr(14), { event: "reopened" }]),
+    issue(5, [pr(15, { title: "chore(pins): x" })]),
+    issue(6, [pr(16, { hidden: true })]),
+    issue(7, [pr(17)], { createdAt: "2025-12-31T00:00:00Z" }),
+    node("PullRequest", 8, { createdAt: "2026-01-02T00:00:00Z" }),
+  ];
+  filed.forEach(keep);
+  for (const n of [11, 12]) keep(node("PullRequest", n));
+  const wave = ["grid", "--since", "2026-01-01", "--until", "2026-01-08"];
+  let r = await cli([...wave, "--json"], { cwd: tree });
+  const got = r.code === 0 ? JSON.parse(r.out) : {};
+  expect(
+    got.repos === 1 && got.issues === 6 && got.served === 2 && got.clean === 1 && JSON.stringify(got.cells) === '{"product×runtime":{"d":6,"s":2}}',
+    `grid reads each pinned repository's issues of the wave and no pull request, serves an issue by a merged pull request aimed at it, and judges its comments (${JSON.stringify(got)})`,
+  );
+  charged.length = 0;
+  r = await cli(wave, { cwd: tree });
+  expect(r.code === 0 && /6 issues filed/.test(r.out) && /clean 1\/2/.test(r.out) && charged.length === 0, `a second read of an unchanged wave spends nothing (${charged.length} counted)`);
+  filed = [];
+}
 
 /** The threads the `due` and `session` sections search: what the session owns, what is a peer's, what has landed. */
 function threads() {
@@ -2287,7 +2330,7 @@ async function session() {
 }
 
 // The sections share the local GitHub and what stands above them, and no result of one another: each runs alone.
-const SECTIONS = { contract, watcher, trailer, comment, prCheck, rules, issue, due, session };
+const SECTIONS = { contract, watcher, trailer, comment, prCheck, rules, issue, grid, due, session };
 const named = argv.includes("--section") ? argv[argv.indexOf("--section") + 1] : null;
 if (named !== null && !SECTIONS[named]) throw new Error(`--section takes one of ${Object.keys(SECTIONS).join(", ")}, not ${named}`);
 try {

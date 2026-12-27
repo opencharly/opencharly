@@ -247,7 +247,8 @@ export async function gridIssue(repo: string, issue: any): Promise<GridIssue> {
     closedAt: issue.closed_at,
     reopened: timeline.some((e) => e.event === "reopened"),
     pullRequests: timeline
-      .filter((e) => e.event === "cross-referenced" && e.source?.issue?.pull_request)
+      // A pull request in a repository the account cannot read comes without one, and is no service it can judge.
+      .filter((e) => e.event === "cross-referenced" && e.source?.issue?.pull_request && e.source.issue.repository)
       .map(({ source: { issue: pr } }) => ({
         repo: pr.repository.full_name,
         number: pr.number,

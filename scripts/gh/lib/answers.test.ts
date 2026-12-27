@@ -120,3 +120,8 @@ test("quotaLeft is the least any core counter has left, until that counter reset
   await ghJson("/issues");
   assert.equal(quotaLeft(now + 60), 4000, "the counter that was low has reset");
 });
+
+test("a relative XDG_CACHE_HOME counts as unset", () => {
+  assert.equal(answersDir({ XDG_CACHE_HOME: "cache" }), answersDir({}));
+  assert.equal(answersDir({ XDG_CACHE_HOME: "/c" }), "/c/charly-hop");
+});
