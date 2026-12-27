@@ -6,6 +6,6 @@
 # an input or output shape the spec schema does not declare yet. Anything else that differs fails, and a
 # row whose entry the contract now matches fails (remove it). A row is added with its tracker issue when
 # DESIGN.cue states what the contract lacks, and leaves when the contract follows. One row: key<TAB>tracker.
-method:copy	spec#988
 method:console	spec#988
+method:copy	spec#988
 #CopyInput	spec#988

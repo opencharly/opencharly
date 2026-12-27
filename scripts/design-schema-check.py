@@ -10,7 +10,7 @@ top-level field names and requiredness of every definition on both sides, and fa
   * an @owner(spec) definition differs from the same-named spec/schema definition in its top-level
     field names or requiredness, or has none, and design/schema-baseline.tsv has no row for it;
   * a baseline row names a definition spec/schema declares as DESIGN.cue does, or one DESIGN.cue does
-    not mark @owner(spec) — the baseline only shrinks.
+    not mark @owner(spec).
 
 DESIGN leads the contract, so a definition changes there first; its row names the issue that brings
 the contract to it.
@@ -26,21 +26,6 @@ import subprocess
 import sys
 
 BASELINE = "design/schema-baseline.tsv"
-
-BASELINE_HEADER = """# design/schema-baseline.tsv — the DESIGN.cue @owner(spec) definitions that lead the pinned contract schema.
-#
-# `scripts/design-schema-check.py` compares every DESIGN.cue definition marked `@owner(spec)` with the
-# same-named definition of spec/schema/*.cue at the pinned spec commit (field names and
-# requiredness). DESIGN leads the contract: a definition the contract does not declare, or declares
-# with other fields, is recorded here as a census row naming the issue that brings the contract to
-# it; the gate is green while a row covers the definition and red otherwise. The file can only shrink:
-#   * a definition that leads spec/schema and has no row is a finding;
-#   * a row whose definition spec/schema declares as DESIGN.cue does, or which DESIGN.cue does not
-#     mark @owner(spec), is a finding — lower it in the change that brings the contract to it.
-#
-# A row is definition, issue: the `#Name` DESIGN.cue defines and the full `owner/repo#n` of its
-# tracker. The header is the one this script emits with `--emit-baseline`.
-"""
 
 
 def owner_spec_units(design):
@@ -253,6 +238,11 @@ def run_check(root):
     return pin, check(design, spec_definitions(texts), baseline_text, pin)
 
 
+def baseline_header(text):
+    """The comment lines of a baseline. The file states them and this script has no second copy."""
+    return "".join(line + "\n" for line in text.splitlines() if line == "#" or line.startswith("# "))
+
+
 def emit_baseline(root):
     design = open(os.path.join(root, "DESIGN.cue")).read()
     pin, texts, problems = load_pinned_schema(root)
@@ -263,11 +253,10 @@ def emit_baseline(root):
     defs = spec_definitions(texts)
     units = owner_spec_units(design)
     baseline_path = os.path.join(root, BASELINE)
-    existing = {}
-    if os.path.exists(baseline_path):
-        rows, _ = parse_baseline(open(baseline_path).read())
-        existing = {n: i for n, i in rows}
-    sys.stdout.write(BASELINE_HEADER)
+    baseline_text = open(baseline_path).read() if os.path.exists(baseline_path) else ""
+    rows, _ = parse_baseline(baseline_text)
+    existing = {n: i for n, i in rows}
+    sys.stdout.write(baseline_header(baseline_text))
     for name in sorted(units):
         if name in defs and fields_of(units[name]) == defs[name][1]:
             continue
@@ -290,6 +279,12 @@ def self_test(root):
     if base:
         print("FAIL self-test: the unmutated DESIGN.cue, spec schema and baseline do not pass: " + "; ".join(base))
         return False
+    notes = "# selftest: the first line\n#\n# selftest: the last line\n"
+    if baseline_header(notes + "#ZzzRow\topencharly/opencharly#1\n") != notes:
+        print("FAIL self-test: the printed baseline does not keep the header of the file")
+        ok = False
+    else:
+        print("  self-test %-58s passes as designed" % "a printed baseline, with the header of the file,")
     units = owner_spec_units(design)
     paired = [k for k in sorted(units) if k in defs and defs[k][1] and fields_of(units[k]) == defs[k][1]]
     target = paired[0] if paired else None

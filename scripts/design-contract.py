@@ -5,6 +5,7 @@ Reads DESIGN.cue, the pinned spec schema package (its `method` table, its `_role
 declared `#Name:` definitions) and design/method-shape-baseline.tsv.
 """
 
+import os
 import re
 import sys
 
@@ -87,6 +88,17 @@ def read_baseline(path):
     except FileNotFoundError:
         pass
     return rows
+
+
+def baseline_text(design_text, contract_text, path):
+    """The baseline for this table and contract: the file's own header, which has no second copy, then the rows."""
+    header = []
+    try:
+        with open(path, encoding="utf-8") as fh:
+            header = [line for line in fh if line == "#\n" or line.startswith("# ")]
+    except FileNotFoundError:
+        pass
+    return "".join(header) + "".join("%s\t%s\n" % row for row in baseline_rows(design_text, contract_text, read_baseline(path)))
 
 
 def split_baseline(baseline):
@@ -187,16 +199,7 @@ def main(argv):
     if mode == "--self-test":
         return self_test(design_text, contract_text, baseline_path)
     if mode == "--emit-baseline":
-        print("# design/method-shape-baseline.tsv — what DESIGN.cue's method table states ahead of the pinned spec contract.")
-        print("#")
-        print("# design-contract.sh (design/checks.md A.14) reads this file. DESIGN leads and the contract follows (C3):")
-        print("# a `role:<word>` row admits a role DESIGN.cue states and the contract does not serve yet; a `method:<word>`")
-        print("# row admits a method row DESIGN.cue states that the contract lacks or states otherwise; a `#Name` row admits")
-        print("# an input or output shape the spec schema does not declare yet. Anything else that differs fails, and a")
-        print("# row whose entry the contract now matches fails (remove it). Rows leave as their tracker issues land; this")
-        print("# file only shrinks. One row: key<TAB>tracker.")
-        for key, tracker in baseline_rows(design_text, contract_text, read_baseline(baseline_path)):
-            print("%s\t%s" % (key, tracker))
+        print(baseline_text(design_text, contract_text, baseline_path), end="")
         return 0
 
     findings = judge(design_text, contract_text, baseline_path)
@@ -337,8 +340,16 @@ def self_test(design_text, contract_text, baseline_path):
         fail += 1
     else:
         print("PASS self-test a new baseline row waits for its tracker issue")
+    # 15. the printed baseline keeps every comment line of the file, whatever it says
+    notes = ["# selftest: the first line\n", "#\n", "# selftest: the last line\n"]
+    with open(tmp, "w", encoding="utf-8") as fh:
+        fh.write("".join(notes) + "role:selftestrole\tspec#1\n")
+    if not baseline_text(design_text, contract_text, tmp).startswith("".join(notes)):
+        print("FAIL self-test the printed baseline does not keep the header of the file")
+        fail += 1
+    else:
+        print("PASS self-test the printed baseline keeps the header of the file")
     try:
-        import os
         os.remove(tmp)
     except OSError:
         pass
