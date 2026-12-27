@@ -141,8 +141,9 @@ const BLOCK = { hive: "hive:deploy", until: "2026-12-28T14:00Z" };
 const CAN = { proves: ["requires:kvm"], knows: ["charly-vm"], takes: ["RCA"] };
 const ON = "opencharly/charly#1";
 const STATUS = { verb: "STATUS", from: "a", to: [], body: "x" };
-/** What the schema itself accepts and refuses of a STATUS: the parser stops most of it before the schema sees it. */
-const CAPABILITY_ROWS = [
+const CALL = { wants: "SPIKE", needs: ["requires:kvm"], until: "2026-12-28T14:00Z" };
+/** What the schema itself accepts and refuses of a STATUS and a HELP: the parser stops most of it before the schema sees it. */
+const BLOCK_ROWS = [
   ["#Capability", true, { stance: "available", ...BLOCK, ...CAN }],
   ["#Capability", true, { stance: "working", ...BLOCK, ...CAN, on: ON }],
   ["#Capability", true, { stance: "away", ...BLOCK }],
@@ -166,10 +167,16 @@ const CAPABILITY_ROWS = [
   ["#Capability", false, { stance: "available", ...BLOCK, ...CAN, knows: ["Charly VM"] }],
   ["#Capability", false, { stance: "available", ...BLOCK, ...CAN, takes: ["DONE"] }],
   ["#Capability", false, { stance: "available", ...BLOCK, ...CAN, takes: [] }],
+  ["#Call", true, CALL],
+  ["#Call", true, { ...CALL, wants: "share", needs: ["requires:none"] }],
+  ["#Call", false, { ...CALL, wants: "DONE" }],
+  ["#Call", false, { ...CALL, needs: ["kvm"] }],
+  ["#Call", false, { ...CALL, needs: [] }],
+  ["#Call", false, { ...CALL, until: "14:00" }],
 ];
-function capabilityFindings(cue) {
-  return CAPABILITY_ROWS.flatMap(([def, ok, value], i) =>
-    (vet(cue, def, value, `capability-${i}`) === "") === ok ? [] : [`${def} ${ok ? "refuses" : "accepts"} ${JSON.stringify(value)}`]);
+function blockFindings(cue) {
+  return BLOCK_ROWS.flatMap(([def, ok, value], i) =>
+    (vet(cue, def, value, `block-${i}`) === "") === ok ? [] : [`${def} ${ok ? "refuses" : "accepts"} ${JSON.stringify(value)}`]);
 }
 
 /** Findings for the fixtures: every example must pass, every negative must fail. */
@@ -307,7 +314,7 @@ async function gate() {
   }
   const spec = readText(SPEC);
   if (spec) for (const f of await fixtureFindings(cue, hop, spec, negatives())) fail(f);
-  for (const f of capabilityFindings(cue)) fail(f);
+  for (const f of blockFindings(cue)) fail(f);
   if (spec) for (const f of templateFindings(spec, cueExport(cue, "prFooter"), cueExport(cue, "breakingChange"))) fail(f);
   if (spec) for (const f of sectionFindings(spec, cueTemplates(cue), hop)) fail(f);
 }

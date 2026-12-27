@@ -380,6 +380,7 @@ test("a call for help stands until its answer, a change of owner or the sender's
   assert.deepEqual(open([...called, post(at + 1, m("SPIKE", "y", { stance: "refutes" }))]), [], "the wanted step ends it, whatever it finds");
   assert.deepEqual(open([...called, post(at + 1, help("x", "RCA")), post(at + 2, help("z"))]), ["x RCA", "z SPIKE"], "one call stands for each sender");
   assert.deepEqual(open([...called, post(at + 1, m("CLAIM", "y"))]), [], "a new owner ends it");
+  assert.deepEqual(open([post(at, help("x", "RCA")), post(at + 1, m("RCA", "y"))]), [], "an RCA answers a call for one");
   assert.deepEqual(open([post(at, help("x", "share"))]), [], "nobody has a share of an unowned issue to give");
   const owned = [...withPlan(), post(at, m("CLAIM", "o"))];
   assert.deepEqual(open([...owned, post(at + 1, help("x"))]), [], "on an owned issue only the owner calls");
