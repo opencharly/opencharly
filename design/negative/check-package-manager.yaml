@@ -1,4 +1,4 @@
-# rule: D-VERB-3
+# rule: D-VERB-2
 # expect: name
 # def: #PackageCheck
 name: "npm:typescript"

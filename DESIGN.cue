@@ -815,7 +815,7 @@ _imageTypeWord: [for w, _ in _imageType {w}]
 #PresenceFields: {present: *true | bool} @owner(spec)
 #CommandCheck:     #Text @owner(command)
 #FileCheck:        {path!: #AbsPath, #PresenceFields..., content?: #Matcher, mode?: #FileMode, owner?: #Text, group_of?: #Text, sha256?: #Matcher, size?: #Matcher, link_target?: #Matcher, filetype?: or(_fileTypeWord)} @owner(file)
-#PackageCheck: {name!: #OsPackage, #PresenceFields..., version?: #Matcher, package_map?: {[#Name]: #OsPackage}} @owner(package)
+#PackageCheck: {name!: #OsPackage, #PresenceFields..., version?: #Matcher, package_map?: {[#Name]: #OsPackage}} @owner(package) // D-VERB-2
 // `package_map` is the per-OS name override the check resolves BEFORE reading the package, so one
 // authored check spans operating systems whose package names differ (`openssh` here, `openssh-server` there).
 #ServiceCheck:     {name!: #Text, #PresenceFields..., enabled?: bool, scope?: *"system" | #ScopeWord, none_failed?: bool, ignore?: #TextSet} @owner(service)
