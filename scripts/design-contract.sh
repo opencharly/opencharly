@@ -22,7 +22,7 @@
 #             declare yet is allowed only when `design/method-shape-baseline.tsv` carries it with
 #             its tracker issue: a NEW undeclared name FAILS, and a baseline row whose name the
 #             schema now declares FAILS.
-# Every row is `key<TAB>tracker`, the tracker an issue (`spec#721`); the baseline only shrinks.
+# Every row is `key<TAB>tracker`, the tracker an issue (`spec#721`).
 #
 # Usage:
 #   bash scripts/design-contract.sh                # the control design-check.sh runs (root = $PWD)
