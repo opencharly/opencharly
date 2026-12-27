@@ -389,6 +389,9 @@ if (argv.includes("--self-test")) {
     ["pr-check asks another share's SPIKE for the exit code", "contract", P, (s) => s.replace("won.findLast((p) => spikeWinner(p.msg!.body) === map?.winner)", "won.at(-1)")],
     ["pr-check asks the oldest SPIKE of a winner for the exit code", "contract", P, (s) => s.replace("won.findLast((p) => spikeWinner", "won.find((p) => spikeWinner")],
     ["pr-check takes a winner from a refuting SPIKE", "contract", P, (s) => s.replace('p.msg!.stance === "supports" && spikeWinner', "spikeWinner")],
+    ["pr-check judges the umbrella's pages by its own commands", "prCheck", CLI, (s) => s.replace("commandFlagsOf(await readAtHead(CLI_FILE))", "COMMAND_FLAGS")],
+    ["a file of any repository adds commands", "prCheck", CLI, (s) => s.replace("repo === UMBRELLA && touched.includes(CLI_FILE)", "touched.includes(CLI_FILE)")],
+    ["a branch behind main brings back a command main has removed", "prCheck", CLI, (s) => s.replace(" && touched.includes(CLI_FILE)", "")],
     ["pr-check judges no guidance page", "prCheck", CLI, (s) => s.replace("const problems = [...prProblems(facts, cueVet(cue, schema)), ...guidance];", "const problems = prProblems(facts, cueVet(cue, schema));")],
     ["pr-check judges a page the change deleted", "prCheck", G, (s) => s.replace("    if (!(await exists(rel))) continue; // deleted by the change: nothing left to judge\n", "")],
     ["a page of examples the design check validates counts as code", "contract", P, (s) => s.replace(" && !isDesignExamplePage(p);", ";")],
@@ -821,6 +824,8 @@ const gate = { author: { login: "github-actions" } };
 const blockComment = (head, to = "slug-x") => ({ ...gate, body: msg("BLOCK", "pr-validator", { to: [to], head, body: "1. fix it" }) });
 const inconclusiveComment = (head) => ({ ...gate, body: msg("RCA", "pr-validator", { head, body: "no review verdict was produced" }) });
 const watch = (...items) => ["watch", "--interval", "1", ...items];
+/** A `cli.ts` that states a command table and nothing else. */
+const tools = (...rows) => ['const IDENTITY_FLAGS = ["agent"];', "export const COMMAND_FLAGS: Record<string, readonly string[]> = {", '  "due": [...IDENTITY_FLAGS, "owed"],', ...rows, "};", ""].join("\n");
 
 // ── B. the CLI, end to end ─────────────────────────────────────────────────────────
 // What more than one section uses.
@@ -1818,7 +1823,9 @@ async function prCheck() {
     const git = (...a) => execFileSync("git", ["-C", wt, ...a], { encoding: "utf8", env: { ...process.env, ...ident } }).trim();
     git("init", "-q", "-b", "main");
     writeFileSync(join(wt, "README.md"), "x\n");
-    git("add", "README.md");
+    mkdirSync(join(wt, "scripts", "gh"), { recursive: true });
+    writeFileSync(join(wt, "scripts", "gh", "cli.ts"), tools());
+    git("add", "README.md", "scripts");
     git("commit", "-q", "-m", "base");
     const base = git("rev-parse", "HEAD");
     writeFileSync(join(wt, "DESIGN.md"), "| D-WORKTREE-7 | Only the worktree's own commit holds this row. |\n");
@@ -1874,11 +1881,11 @@ async function prCheck() {
     mkdirSync(join(wt, "scripts", "gh", "validator"), { recursive: true });
     writeFileSync(join(wt, "scripts", "gh", "validator", "context.tsv"), rulesTable);
     writeFileSync(join(wt, "scripts", "gh", "validator", "prompt.md"), "You judge.\n");
-    const rulesFindings = async (repo = "opencharly/opencharly") => {
+    const rulesFindings = async (repo = "opencharly/opencharly", id = "C1") => {
       git("add", "DESIGN.md", "scripts");
       git("commit", "-q", "--allow-empty", "-m", "rules");
       const got = await cli(["pr-check", "--body-file", join(wt, "body.md"), "--repo", repo, "--worktree", wt, "--base", base, "--title", "docs(design): one row", "--json"]);
-      try { return JSON.parse(got.out).findings.filter((f) => f.id === "C1").map((f) => f.what); } catch { return [got.out + got.err]; }
+      try { return JSON.parse(got.out).findings.filter((f) => f.id === id).map((f) => f.what); } catch { return [got.out + got.err]; }
     };
     let gives = await rulesFindings();
     expect(gives.length === 0, `a tree that gives the validator every rule has no finding (${gives.join("; ")})`);
@@ -1887,6 +1894,22 @@ async function prCheck() {
     expect(gives.join() === "the validator would be given its rules from this change: DESIGN.md: no table", `a change that leaves the validator without a rule is a finding (${gives.join("; ")})`);
     gives = await rulesFindings("acme/widget");
     expect(gives.length === 0, `another repository's files give the validator nothing (${gives.join("; ")})`);
+    // A page of the umbrella names the commands of the tools it lands with: the head's table decides, not the one of
+    // the tools that run the check. A page of any other repository names the umbrella's commands.
+    writeFileSync(join(wt, "scripts", "gh", "cli.ts"), tools('  "newcomer": [...IDENTITY_FLAGS, "hive"],'));
+    writeFileSync(join(wt, "PAGE.md"), "`cli.ts newcomer --agent a --hive b`\n`cli.ts newcomer --colour`\n`cli.ts nobody`\n");
+    git("add", "PAGE.md");
+    gives = await rulesFindings(undefined, "C7");
+    expect(gives.join("; ") === "PAGE.md:2: cli.ts newcomer takes no --colour; PAGE.md:3: cli.ts nobody is not a command", `a command and its page land in one change, and one the head does not have is a finding (${gives.join("; ")})`);
+    const stale = git("rev-parse", "HEAD");
+    writeFileSync(join(wt, "PAGE.md"), "`cli.ts newcomer --agent a`\n");
+    git("add", "PAGE.md");
+    git("commit", "-q", "-m", "a page alone");
+    const alone = await cli(["pr-check", "--body-file", join(wt, "body.md"), "--repo", "opencharly/opencharly", "--worktree", wt, "--base", stale, "--title", "docs(design): one row", "--json"]);
+    expect(/PAGE\.md:1: cli\.ts newcomer is not a command/.test(alone.out), `a page alone is judged by the tools that run the check, whatever table its branch holds (${alone.out.trim().slice(0, 300)})`);
+    git("reset", "-q", "--hard", stale);
+    gives = await rulesFindings("acme/widget", "C7");
+    expect(gives.length === 3 && gives.every((w) => /is not a command$/.test(w)), `a file of another repository adds no command (${gives.join("; ")})`);
     git("reset", "-q", "--hard", head);
     // The same table, moved: the diff names the old path only as where the file came from.
     mkdirSync(join(wt, "scripts", "gh", "validator"), { recursive: true });

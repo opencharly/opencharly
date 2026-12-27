@@ -59,6 +59,25 @@ export function sectionProblems(rel: string, text: string): string[] {
   return found.join("|") === SKILL_SECTIONS.join("|") ? [] : [`${rel}: its sections are ${found.join(", ") || "none"}, not ${SKILL_SECTIONS.join(", ")}`];
 }
 
+/** The file whose command table the umbrella's texts are judged by. */
+export const CLI_FILE = "scripts/gh/cli.ts";
+
+/**
+ * The command table a `cli.ts` source states, read as text: a pull request's own tools are never run to
+ * judge it. The table is `COMMAND_FLAGS`, one command to a line. Throws when the source states none.
+ */
+export function commandFlagsOf(source: string): Record<string, readonly string[]> {
+  const identity = /^const IDENTITY_FLAGS = (\[.*\]);$/m.exec(source)?.[1];
+  const table = /^export const COMMAND_FLAGS\b.* = \{\n([\s\S]*?)^\};$/m.exec(source)?.[1];
+  if (!identity || !table) throw new Error(`${CLI_FILE}: no command table can be read from it`);
+  const rows = table.trimEnd().split("\n").map((line) => {
+    const m = /^ {2}"([a-z][\w-]*)": (\[.*\]),$/.exec(line);
+    if (!m) throw new Error(`${CLI_FILE}: this line of the command table cannot be read: ${JSON.stringify(line.trim())}`);
+    return [m[1], JSON.parse(m[2].replace("...IDENTITY_FLAGS", identity.slice(1, -1))) as string[]] as const;
+  });
+  return Object.fromEntries(rows);
+}
+
 /** Every `cli.ts <command> … --<flag>` names a dispatched command and a flag it accepts. */
 export function cliProblems(rel: string, text: string, commandFlags: Record<string, readonly string[]>): string[] {
   const found: string[] = [];
@@ -66,7 +85,7 @@ export function cliProblems(rel: string, text: string, commandFlags: Record<stri
     for (const m of line.matchAll(/cli\.ts ([a-z][\w-]*)([^`|]*)/g)) {
       const [, cmd, rest] = m;
       if (cmd === "help") continue;
-      const accepted = commandFlags[cmd];
+      const accepted = Object.hasOwn(commandFlags, cmd) ? commandFlags[cmd] : null;
       if (!accepted) {
         found.push(`${rel}:${i + 1}: cli.ts ${cmd} is not a command`);
         continue;
