@@ -154,7 +154,7 @@ verb:generate	verb	plugin-pipeline	merged	workflow	§22	a `command` step running
 verb:gh	verb	plugin-gh	merged	M8	§3	sdk repository fetching	candy manifest providers
 verb:git-submodules	verb	plugin-task	non-first-party	M7	D-PLUG-7	a namespaced verb of the repository-maintenance plugin	candy manifest providers
 verb:gpu	verb	plugin-gpu	merged	M4	D-HW-3 D-HW-4	the `gpu` need's preflight and lease	candy manifest providers
-verb:helm	verb	plugin-helm	merged	M7	§23 D-VERB-6	fact verb `package` on a `helm:` package	candy manifest providers
+verb:helm	verb	plugin-helm	merged	M7	§23 D-VERB-6	a `command` check that runs `helm`	candy manifest providers
 verb:herdr	verb	plugin-herdr	non-first-party	M7	D-PLUG-7 D-VERB-6	`herdr.<verb>` or `http`/`command`	candy manifest providers
 verb:http	verb	plugin-http	kept	M7	§23 D-VERB-6	protocol verb `http`	candy manifest providers
 verb:interface	verb	plugin-interface	kept	M7	§23 D-VERB-6	fact verb `interface`	candy manifest providers

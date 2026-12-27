@@ -1,0 +1,4 @@
+# rule: D-PUB-4
+# expect: web
+# def: #PublicationSet
+web: 40123
