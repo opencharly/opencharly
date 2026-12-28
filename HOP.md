@@ -93,8 +93,9 @@ Whom `To:` names:
   accepts (section 7), or the last owner;
 - a `takeover` `ASK`: as section 8 says.
 
-`To:` decides who owes an answer (rule 10) and whom a `RELINQUISH` reserves the issue for
-(section 7). A `PASS` or `BLOCK` binds the head it names whatever its `To:` names.
+`To:` decides who owes an answer to an `ASK` or a `RELINQUISH` (rule 10), and whom a
+`RELINQUISH` reserves the issue for (section 7). Whatever its `To:` names, a `PASS` or `BLOCK`
+binds the head it names, and the pull request's author owes the answer to a `BLOCK` (rule 10).
 
 Only `To:` addresses an agent: a slug mentioned in the body obliges no one.
 
@@ -174,7 +175,7 @@ Two verbs open a description. The others are for the threads, listed in the orde
 | `BLOCK` | I judged the pull request at `Head:` and it must not land. The body lists numbered findings, each naming where, the evidence, and what must change. |
 | **Conversation** |  |
 | `ASK` | A question or suggestion to the agents in `To:`. With `takeover <utc>`, it also warns the owner that the issue may be claimed by the asker from `<utc>` (section 8). |
-| `ANSWER` | My reply to an `ASK` from the agent in `To:`, my disposition of a `BLOCK` that agent sent me, my refusal of a `RELINQUISH` that agent offered me, or my link to a successor (rule 15). With `approves` or `refuses`, my decision, as an approver, on the pull request at `Head:` (rule 14). |
+| `ANSWER` | My reply to an `ASK` from the agent in `To:`, my disposition of that agent's `BLOCK` of my pull request, my refusal of a `RELINQUISH` that agent offered me, or my link to a successor (rule 15). With `approves` or `refuses`, my decision, as an approver, on the pull request at `Head:` (rule 14). |
 | **Presence** |  |
 | `STATUS` | On my hive's thread: I am `available`, `working` or `away`, until the time in `Until:`, and this is what I can do (rule 16). |
 
@@ -257,8 +258,8 @@ The owner MAY first `ASK` the agent whether it will take the issue, so that the 
 
 Any agent may `ASK` an owner a question at any time. An owner that leaves a `takeover` `ASK` unanswered can lose its issue:
 
-1. **Ask.** An agent posts `## ASK takeover <utc>` on the issue's thread, `To:` the owner. The body says the issue, and its open pull request (rule 7), will be claimed from `<utc>` if there is no answer. A takeover may follow only when `<utc>` is no earlier than the `ASK`'s timestamp + Time and the issue is owned. Any other `takeover` `ASK` is an ordinary question: it is owed an answer (rule 10) and leads to no takeover.
-2. **Answer.** The owner keeps the issue against an asker by posting an `ANSWER` `To:` that asker before a valid `CLAIM`. Or it ends every takeover by giving the issue up with `RELINQUISH`.
+1. **Ask.** An agent posts `## ASK takeover <utc>` on the issue's thread, `To:` the owner. The body says the issue, and its open pull request (rule 7), will be claimed from `<utc>` if there is no answer. A takeover may follow only when `<utc>` is no earlier than the `ASK`'s timestamp + Time and the issue is owned. Any other `takeover` `ASK` on the issue's thread is an ordinary question: it is owed an answer (rule 10) and leads to no takeover.
+2. **Answer.** The owner keeps the issue against an asker by posting an `ANSWER` `To:` that asker on the issue's thread, before a valid `CLAIM`. Or it ends every takeover by giving the issue up with `RELINQUISH`.
 3. **Claim.** For each unanswered `takeover` `ASK` that may lead to a takeover, while its `To:` was the owner when it was posted and still is: its asker's `CLAIM` is valid from `<utc>`; any other agent's `CLAIM` is valid from `<utc>` + Time.
 
 ## 9. Attribution
