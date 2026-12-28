@@ -161,7 +161,7 @@ function stageFiles(root) {
     "scripts/design-cue.sh",
     // prcheck.test.ts reads the documents whose examples the design check validates.
     "scripts/design-examples.sh",
-    // The update round runs both hooks as the harness and git run them.
+    // The cases of the push gate and of the update round run the hooks as the harness and git do.
     ".claude/hooks/pre-push-gate.sh",
     ".claude/hooks/gitcmd.py",
     "hooks/pr-check-push",
@@ -409,13 +409,20 @@ if (argv.includes("--self-test")) {
     ["session refuses --model", "trailer", CLI, (s) => s.replace('"session": ["agent", "model", "parent", "session", "org", "over"],', '"session": ["agent", "session", "org", "over"],')],
     ["a command refuses a flag its table lists", "comment", CLI, (s) => s.replace('onlyFlags(flags, COMMAND_FLAGS["comment"]);', 'onlyFlags(flags, COMMAND_FLAGS["comment"].filter((f) => f !== "to"));')],
     ["the guarded notice breaks pr-check --json", "prCheck", CLI, (s) => s.replace("err(`pr-check: this change is guarded", "out(`pr-check: this change is guarded")],
-    ["--draft ignores the named pull request", "prCheck", CLI, (s) => s.replace("if (named.pr) pr = await ghJson(", "if (false) pr = await ghJson(")],
-    ["--draft judges an update round under the pull request's old title", "prCheck", CLI, (s) => s.replace("const title = named.title || pr?.title;", "const title = pr ? pr.title : named.title;")],
-    ["--draft judges a create against the commits of another repository or branch", "prCheck", CLI, (s) => s.replace("if (repo !== own || (named.head && named.head !== local)) {", "if (false) {")],
-    ["--draft takes any other pushed head for an update round", "prCheck", CLI, (s) => s.replace('spawnSync("git", ["-C", top, "merge-base", "--is-ancestor", sha, localHead]).status === 0', "true")],
-    ["--draft labels an update round as not yet opened", "prCheck", CLI, (s) => s.replace("flags.pr ? `${repo}#${flags.pr} (update round: the commits about to be pushed)` : ", "")],
-    ["--draft takes another repository's same-named branch for the worktree's", "prCheck", CLI, (s) => s.replace("if (pr && !(repo === own && pr.head.ref === local", "if (pr && !(pr.head.ref === local")],
-    ["--draft judges an update round against the pushed head", "prCheck", CLI, (s) => s.replace("if (pr && !(repo === own && pr.head.ref === local && ahead(pr.head.sha))) {", "if (pr) {")],
+    ["pr sends a description with a finding", "prCheck", CLI, (s) => s.replace("if (judged !== EXIT.OK) {", "if (false) {")],
+    ["pr edit judges an update round under the pull request's old title", "prCheck", CLI, (s) => s.replace("local(repo, flags.title || pr.title,", "local(repo, pr.title,")],
+    ["pr edit judges a pushed head under the pull request's old title", "prCheck", CLI, (s) => s.replace("const title = flags.title ?? opened!.title;", "const title = opened ? opened.title : flags.title;")],
+    ["pr edit takes any other pushed head for an update round", "prCheck", CLI, (s) => s.replace('spawnSync("git", ["-C", top, "merge-base", "--is-ancestor", pr.head.sha, head]).status === 0', "true")],
+    ["pr edit takes the pushed head itself for an update round", "prCheck", CLI, (s) => s.replace("pr.head.sha !== head && spawnSync", "spawnSync")],
+    ["pr edit labels an update round as not yet opened", "prCheck", CLI, (s) => s.replace("flags.pr ? `${repo}#${flags.pr} (update round: the commits about to be pushed)` : ", "")],
+    ["pr edit takes another repository's same-named branch for the worktree's", "prCheck", CLI, (s) => s.replace("judged = repo === own && ", "judged = ")],
+    ["pr edit takes another branch for the worktree's", "prCheck", CLI, (s) => s.replace("pr.head.ref === branch && ahead", "ahead")],
+    ["pr edit judges an update round against the pushed head", "prCheck", CLI, (s) => s.replace("pr.head.ref === branch && ahead", "false")],
+    ["pr edit drops the new title", "prCheck", CLI, (s) => s.replace("...(flags.title ? { title: flags.title } : {})", "")],
+    ["pr create opens every pull request into main", "prCheck", CLI, (s) => s.replace("head: branch, base, body", 'head: branch, base: "main", body')],
+    ["pr judges every branch against main", "prCheck", CLI, (s) => s.replace('"--base", `origin/${into}`, ', "")],
+    ["pr sends what a second read of the file gives", "prCheck", CLI, (s) => s.replace("head: branch, base, body", 'head: branch, base, body: readFileSync(flags["body-file"], "utf8")')],
+    ["pr create never opens a draft", "prCheck", CLI, (s) => s.replace('draft: flags.draft === "1" }', "draft: false }")],
     ["the dispatch switch serves a command COMMAND_FLAGS does not name", "contract", CLI, (s) => s.replace('case "grid":', 'case "grids":')],
     ["pr-check --push judges nothing", "prCheck", CLI, (s) => s.replace('if (flags.push === "1") return await prCheckPush(pos[0] ?? "", out, err);', 'if (flags.push === "1") return EXIT.OK;')],
     ["the push hook does not read what is owed", "due", ".claude/hooks/pre-push-gate.sh", (s) => s.replace('"due", "--owed", "--json"', '"parse", "--json"')],
@@ -618,6 +625,10 @@ let pullFiles = null;
 const searches = [];
 const posts = [];
 const created = [];
+/** The branch acme/widget has as its default. */
+let defaultBranch = "main";
+/** Each pull request opened or edited: where the request went, and its fields. */
+const sent = [];
 const assigned = [];
 const writes = [];
 const anonymous = [];
@@ -727,6 +738,10 @@ const server = createServer((req, res) => {
       posts.push(JSON.parse(body).body);
       return json({ html_url: "https://github.com/acme/widget/issues/1#issuecomment-9" }, 201);
     }
+    if ((req.method === "POST" && /\/pulls$/.test(req.url)) || (req.method === "PATCH" && /\/pulls\/\d+$/.test(req.url))) {
+      sent.push({ to: `${req.method} ${req.url}`, ...JSON.parse(body) });
+      return json({ html_url: "https://github.com/acme/widget/pull/12" }, req.method === "POST" ? 201 : 200);
+    }
     if (req.method === "POST" && /\/issues$/.test(req.url)) {
       const payload = JSON.parse(body);
       created.push(payload);
@@ -757,6 +772,7 @@ const server = createServer((req, res) => {
     }
     if (req.method === "GET" && req.url === "/repos/opencharly/opencharly/commits/main") return json({ sha: "5".repeat(40) });
     if (req.method === "GET" && req.url === "/repos/opencharly/opencharly/commits/v1") return json({ sha: "6".repeat(40) });
+    if (req.method === "GET" && req.url === "/repos/acme/widget") return json({ default_branch: defaultBranch });
     // A pull request a case names by number (`pullsByNumber`) is served before the thread fixture
     // below, which answers every other number of acme/widget and of the umbrella; any other
     // repository's is not found.
@@ -764,7 +780,7 @@ const server = createServer((req, res) => {
       const [, , owner, name, , num] = req.url.split("/");
       const pr = pullsByNumber[num];
       // GitHub answers any spelling of a repository, and names it by its own.
-      if (pr) return json({ base: { repo: { full_name: `${owner}/${name}`.toLowerCase() } }, ...pr });
+      if (pr) return json({ base: { ref: "main", repo: { full_name: `${owner}/${name}`.toLowerCase() } }, ...pr });
     }
     if (pullFiles && req.method === "GET" && /^\/repos\/[^/]+\/[^/]+\/pulls\/\d+\/files\?/.test(req.url)) {
       const page = Number(new URL(req.url, "http://x").searchParams.get("page"));
@@ -1900,52 +1916,97 @@ async function prCheck() {
       pullsByNumber = {};
       thread = node("PullRequest", 12, { closes: [issue9] });
     }
-    // --draft judges the pull request the command NAMES: with --pr it is that pull request, judged
-    // against its pushed head unless the worktree holds an update round of it.
+    // `pr edit` and `pr create` give a description to GitHub only once pr-check passes it, over REST.
     {
-      pullsByNumber = { 12: { number: 12, title: "feat(gh): one script", head: { ref: "feat/other", sha: "0".repeat(40) } } };
-      const named = await cli(["pr-check", "--draft", join(wt, "body.md"), "--worktree", wt, "--repo", "acme/widget", "--pr", "12"], { cwd: wt });
-      const said = `${named.out}${named.err}`;
-      expect(named.code === 5 && /GET \/repos\/acme\/widget\/pulls\/12\/files/.test(said) && !/not yet opened|update round/.test(said), `--draft --pr routes to the named pull request's pushed head, never the working tree's branch: the remote mode reads acme/widget#12's files, which the local GitHub does not serve (exit ${named.code}: ${said.trim().slice(0, 200)})`);
+      const pr = async (...args) => {
+        sent.length = writes.length = 0;
+        const r = await cli(["pr", ...args], { cwd: wt });
+        return { code: r.code, said: `${r.out}${r.err}`.trim(), sent: [...sent], writes: [...writes] };
+      };
+      const text = readFileSync(join(wt, "body.md"), "utf8");
+      const bad = join(wt, "bad.md");
+      writeFileSync(bad, text.replace("## Changes", "## Change"));
+      const pull = (ref, sha) => { pullsByNumber = { 12: { number: 12, title: "feat(gh): one script", head: { ref, sha } } }; };
+      const refused = (r, code, said, what) => expect(r.code === code && said.test(r.said) && r.writes.length === 0, `${what} (exit ${r.code}, sent ${JSON.stringify(r.writes)}: ${r.said.slice(0, 300)})`);
+      const remote = /GET \/repos\/acme\/widget\/pulls\/12\/files/;
+      const edit = ["edit", "acme/widget#12", "--body-file", join(wt, "body.md")];
+      const create = ["create", "--title", "feat(gh): one script", "--body-file", join(wt, "body.md")];
+
       // An UPDATE round: the worktree holds the pull request's branch ahead of its pushed head, so the
       // new description is judged against the commits about to be pushed, as the push hook judges them.
-      pullsByNumber = { 12: { number: 12, title: "feat(gh): one script", head: { ref: "main", sha: base } } };
-      const ahead = await cli(["pr-check", "--draft", join(wt, "body.md"), "--worktree", wt, "--repo", "acme/widget", "--pr", "12"], { cwd: wt });
-      expect(ahead.code === 0 && /pr-check: OK — acme\/widget#12 \(update round: the commits about to be pushed\) at /.test(ahead.out), `--draft judges an update round's description against the worktree's commits, and names the pull request (exit ${ahead.code}: ${ahead.out.trim()} ${ahead.err.trim()})`);
-      // An update round that gives a new title is judged under that title: a `!` subject owes its
-      // breaking-change line, whatever the pull request's old title says.
-      const titled = await cli(["pr-check", "--draft", join(wt, "body.md"), "--worktree", wt, "--repo", "acme/widget", "--pr", "12", "--title", "feat(gh)!: one script"], { cwd: wt });
-      expect(titled.code === 1 && /declares a breaking change/.test(titled.out), `--draft judges an update round under the title the command gives (exit ${titled.code}: ${titled.out.trim().slice(0, 200)})`);
-      // A worktree whose head does NOT descend from the pushed head (behind or diverged) is not an
-      // update round of it: the description is judged against the pushed head.
+      pull("main", base);
+      let r = await pr(...edit);
+      expect(r.code === 0 && /pr-check: OK — acme\/widget#12 \(update round: the commits about to be pushed\) at /.test(r.said) && r.said.endsWith("https://github.com/acme/widget/pull/12"), `pr edit judges an update round against the worktree's commits, and prints the pull request (exit ${r.code}: ${r.said})`);
+      expect(JSON.stringify(r.sent) === JSON.stringify([{ to: "PATCH /repos/acme/widget/pulls/12", body: text }]) && r.writes.length === 1, `pr edit sends the file's text in one REST request and leaves the title alone (${JSON.stringify(r.writes)})`);
+      r = await pr(...edit, "--title", "feat(gh): another");
+      expect(r.code === 0 && r.sent[0]?.title === "feat(gh): another", `pr edit gives the pull request a new title (exit ${r.code}: ${r.said})`);
+      refused(await pr("edit", "acme/widget#12", "--body-file", bad), 1, /no ## Changes section[\s\S]*nothing was sent/, "pr edit sends nothing on a finding");
+      refused(await pr(...edit, "--title", "feat(gh)!: one script"), 1, /declares a breaking change/, "pr edit judges the description under the new title");
+      // Any other pull request is judged against its pushed head, whose files the local GitHub does not serve.
       const side = git("commit-tree", git("rev-parse", "HEAD^{tree}"), "-p", base, "-m", "a diverged pushed head");
-      pullsByNumber = { 12: { number: 12, title: "feat(gh): one script", head: { ref: "main", sha: side } } };
-      const diverged = await cli(["pr-check", "--draft", join(wt, "body.md"), "--worktree", wt, "--repo", "acme/widget", "--pr", "12"], { cwd: wt });
-      expect(diverged.code === 5 && /GET \/repos\/acme\/widget\/pulls\/12\/files/.test(`${diverged.out}${diverged.err}`), `--draft routes a pushed head the worktree does not descend from to the remote mode, which reads its files (exit ${diverged.code}: ${`${diverged.out}${diverged.err}`.trim().slice(0, 200)})`);
-      pullsByNumber = { 12: { number: 12, title: "feat(gh): one script", head: { ref: "main", sha: base } } };
-      // The same branch name in ANOTHER repository: the worktree is not that pull request's, so its
-      // description is judged against that pull request's own pushed head, never this worktree's commits.
-      const other = await cli(["pr-check", "--draft", join(wt, "body.md"), "--worktree", wt, "--repo", "acme/other", "--pr", "12"], { cwd: wt });
-      expect(other.code === 5 && /acme\/other#12 is not a pull request/.test(`${other.out}${other.err}`), `--draft routes another repository's pull request to its pushed head, whatever the branch name: the remote mode reads acme/other#12, which the local GitHub does not serve (exit ${other.code}: ${`${other.out}${other.err}`.trim().slice(0, 200)})`);
+      for (const [ref, sha, what] of [["feat/other", base, "of another branch"], ["main", side, "the worktree does not descend from"], ["main", head, "the worktree stands at"]]) {
+        pull(ref, sha);
+        refused(await pr(...edit), 5, remote, `pr edit judges a pull request ${what} against its pushed head`);
+      }
+      pull("main", base);
+      refused(await pr("edit", "acme/other#12", "--body-file", join(wt, "body.md")), 5, /acme\/other#12 is not a pull request/, "a branch of the same name in another repository is not the worktree's");
+      // At the pushed head, a new title is what the description is judged under too.
+      pull("main", head);
+      pullFiles = [{ filename: "scripts/x.ts", status: "modified", additions: 1, deletions: 0 }];
+      refused(await pr(...edit, "--title", "feat(gh)!: one script"), 1, /declares a breaking change/, "pr edit judges a pushed head under the new title");
+      pullFiles = null;
       pullsByNumber = {};
-      // A create in the local mode judges this worktree's commits, so it is held for any repository or
-      // branch the worktree is not: never an sdk pull request judged with the umbrella's commits.
-      openPulls = [];
-      const elsewhere = await cli(["pr-check", "--draft", join(wt, "body.md"), "--worktree", wt, "--repo", "acme/other", "--title", "t"], { cwd: wt });
-      expect(elsewhere.code === 5 && /the worktree .* is acme\/widget on main, not acme\/other on main/.test(elsewhere.err), `--draft holds a create for a repository the worktree is not (exit ${elsewhere.code}: ${elsewhere.err.trim().slice(0, 200)})`);
-      const otherBranch = await cli(["pr-check", "--draft", join(wt, "body.md"), "--worktree", wt, "--repo", "acme/widget", "--head", "feat/no-such", "--title", "t"], { cwd: wt });
-      expect(otherBranch.code === 5 && /not acme\/widget on feat\/no-such/.test(otherBranch.err), `--draft holds a create for a branch the worktree is not on (exit ${otherBranch.code}: ${otherBranch.err.trim().slice(0, 200)})`);
+
+      git("checkout", "-q", "-b", "feat/new");
+      r = await pr(...create);
+      expect(r.code === 0 && JSON.stringify(r.sent) === JSON.stringify([{ to: "POST /repos/acme/widget/pulls", title: "feat(gh): one script", head: "feat/new", base: "main", body: text, draft: false }]) && r.writes.length === 1, `pr create opens the pull request of the worktree's branch in one REST request (exit ${r.code}: ${r.said}; ${JSON.stringify(r.writes)})`);
+      r = await pr(...create, "--draft");
+      expect(r.code === 0 && r.sent[0]?.draft === true, `pr create --draft opens a draft (exit ${r.code}: ${r.said})`);
+      refused(await pr("create", "--title", "feat(gh): one script", "--body-file", bad), 1, /no ## Changes section[\s\S]*nothing was sent/, "pr create sends nothing on a finding");
+      // A repository whose default branch has another name, and that has no `main`.
+      defaultBranch = "trunk";
+      git("update-ref", "refs/remotes/origin/trunk", base);
+      git("update-ref", "-d", "refs/remotes/origin/main");
+      r = await pr(...create);
+      expect(r.code === 0 && r.sent[0]?.base === "trunk", `pr create opens into the default branch, and judges the commits since it (exit ${r.code}: ${r.said})`);
+      git("update-ref", "refs/remotes/origin/main", base);
+      git("update-ref", "-d", "refs/remotes/origin/trunk");
+      defaultBranch = "main";
+      // A pipe gives its text once. This one gives another text to a second reader.
+      const pipe = join(wt, "pipe");
+      execFileSync("mkfifo", [pipe]);
+      const writer = spawn("sh", ["-c", 'cat "$1" > "$2"; echo other > "$2"', "sh", join(wt, "body.md"), pipe], { stdio: "ignore" });
+      r = await pr("create", "--title", "feat(gh): one script", "--body-file", pipe);
+      writer.kill();
+      rmSync(pipe);
+      expect(r.code === 0 && r.sent[0]?.body === text, `the text pr sends is the one it judged, read once (exit ${r.code}, ${r.sent[0]?.body?.length} characters: ${r.said})`);
+      for (const [args, said] of [
+        [["close"], /pr takes create or edit/], [[], /pr takes create or edit/], [["create", "--title", "t"], /pr create: --body-file is required/],
+        [["create", "--body-file", bad], /pr create: --title is required/], [[...create, "acme/widget#12"], /pr create takes no pull request/],
+        [["edit", "--body-file", bad], /pr edit: name one pull request/], [[...edit, "acme/widget#13"], /pr edit: name one pull request/],
+        [[...edit, "--draft"], /pr edit takes no --draft/], [[...create, "--repo", "acme/other"], /unknown flag --repo/],
+      ]) refused(await pr(...args), 5, said, `pr ${args.map((a) => a.replace(wt, "")).join(" ")} is refused`);
+      // Run elsewhere, --worktree names the tree; a clone of no GitHub repository opens nothing.
+      const away = await cli(["pr", ...create, "--worktree", wt], { cwd: root });
+      expect(away.code === 0 && /acme\/widget \(not yet opened\) at /.test(away.out), `pr create --worktree judges and opens that tree's branch (exit ${away.code}: ${away.out} ${away.err})`);
+      git("remote", "set-url", "origin", "https://example.invalid/acme/widget.git");
+      refused(await pr(...create), 5, /is not a GitHub repository/, "pr create needs a GitHub repository");
+      git("remote", "set-url", "origin", "https://github.com/acme/widget.git");
+      git("checkout", "-q", "main");
+      rmSync(bad);
     }
-    // ONE UPDATE ROUND THROUGH BOTH HOOKS TOGETHER. The pull request's
-    // pushed head carries the live description; a new commit changes the diff's stat; the harness
-    // gate judges the new description before `gh pr edit`, the edit replaces the live description,
+    // ONE UPDATE ROUND, THROUGH `pr edit` AND THE PUSH HOOK. The pull request's
+    // pushed head carries the live description; a new commit changes the diff's stat; `pr edit`
+    // judges the new description before it replaces the live one,
     // and the git push hook judges that live description against the commits being pushed. Each
-    // hook refuses the stale description and passes the one written for the new head.
+    // refuses the stale description and passes the one written for the new head.
     {
       const withStat = (n) =>
         keeps.replace("## Changes\nOne script.", `## Changes\nOne script.\n\n\`\`\`\n$ git diff --stat origin/main...HEAD\n scripts/x.ts | ${n} ${"+".repeat(n)}\n\`\`\``);
-      const harnessGate = (bodyFile) =>
-        runHook(".claude/hooks/pre-push-gate.sh", [], JSON.stringify({ tool_name: "Bash", tool_input: { command: `gh pr edit 12 --repo acme/widget --body-file ${bodyFile}` }, cwd: wt }), { cwd: wt, env: { ...process.env, CLAUDE_PROJECT_DIR: root, GH_WATCH_RUNTIME_DIR: runtime, GH_STATE_DIR: join(runtime, "state") } });
+      const edit = async (bodyFile) => {
+        const r = await cli(["pr", "edit", "acme/widget#12", "--body-file", bodyFile], { cwd: wt });
+        return { code: r.code, said: `${r.out}${r.err}` };
+      };
       const pushHook = (from, to) =>
         runHook("hooks/pr-check-push", ["origin", "https://github.com/acme/widget.git"], `refs/heads/main ${to} refs/heads/main ${from}\n`, { cwd: wt, env: { ...process.env, GH_WATCH_RUNTIME_DIR: runtime, GH_STATE_DIR: join(runtime, "state") } });
       // The pushed state: head carries scripts/x.ts's one line, and the live description pastes it.
@@ -1960,15 +2021,15 @@ async function prCheck() {
       git("commit", "-q", "-m", "update");
       const head2 = git("rev-parse", "HEAD");
       writeFileSync(bodyB, withStat(3));
-      let g = await harnessGate(bodyA);
-      expect(g.code === 2 && /pasted stat gives scripts\/x\.ts 1 lines; the diff has 3/.test(g.said), `the harness gate refuses an update round's stale description, judged against the commits about to be pushed (exit ${g.code}: ${g.said.trim().slice(0, 300)})`);
-      g = await harnessGate(bodyB);
-      expect(g.code === 0, `the harness gate passes the description written for the new head (exit ${g.code}: ${g.said.trim().slice(0, 300)})`);
+      let g = await edit(bodyA);
+      expect(g.code === 1 && /pasted stat gives scripts\/x\.ts 1 lines; the diff has 3/.test(g.said), `pr edit refuses an update round's stale description, judged against the commits about to be pushed (exit ${g.code}: ${g.said.trim().slice(0, 300)})`);
+      g = await edit(bodyB);
+      expect(g.code === 0, `pr edit passes the description written for the new head (exit ${g.code}: ${g.said.trim().slice(0, 300)})`);
       let h = await pushHook(head, head2);
       expect(h.code === 1 && /pasted stat gives scripts\/x\.ts 1 lines; the diff has 3/.test(h.said), `the push hook refuses the push while the live description is the stale one (exit ${h.code}: ${h.said.trim().slice(0, 300)})`);
-      openPulls = [{ number: 12, title: "feat(gh): one script", body: withStat(3) }]; // the gh pr edit the harness gate passed
+      openPulls = [{ number: 12, title: "feat(gh): one script", body: withStat(3) }]; // what pr edit gave it
       h = await pushHook(head, head2);
-      expect(h.code === 0 && /pr-check: OK/.test(h.said), `the push hook passes the push once the edited description is live: one update round goes through both hooks (exit ${h.code}: ${h.said.trim().slice(0, 300)})`);
+      expect(h.code === 0 && /pr-check: OK/.test(h.said), `the push hook passes the push once the edited description is live: one update round goes through both (exit ${h.code}: ${h.said.trim().slice(0, 300)})`);
       openPulls = [];
       pullsByNumber = {};
     }

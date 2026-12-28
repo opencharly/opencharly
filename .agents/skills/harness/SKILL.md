@@ -30,8 +30,8 @@ tool or a gate is missing; and before you touch any harness configuration or hoo
    answer proves the corpus loads; a settings file or a plugin listing does not.
 6. **Hooks enforce what a script decides**: hook bypass, force-push, a direct push to `main`,
    an untokenizable command, the session controls, an unanswered message before a push, the
-   commit gate's code rules and lint, and the org gate's `pr-check` before a push and on
-   `gh pr create` / `gh pr edit --body-file`. What a reader must judge — whether prose is true,
+   commit gate's code rules and lint, and the org gate's `pr-check` before a push; they
+   refuse `gh pr create`, `edit` and `new`, whose place `cli.ts pr` takes. What a reader must judge — whether prose is true,
    whether a proof proves — is judged by a cold reader, by agents and by the validator, never by
    a hook's word pattern. A harness that kills a hook at its timeout may run the command anyway, so
    each gate ends at its own deadline, and a harness binding's gate timeout must be longer than it.

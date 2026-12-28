@@ -23,10 +23,11 @@
  *                                  [--capable | --profile FILE] [--capability requires:<v>…]
  *   node scripts/gh/cli.ts watch   [--owned] [--agent A] [--events E] [--interval S] [--landmin M] [--timeout S] [--session S] [--no-arm-wake] [<item>…]
  *   node scripts/gh/cli.ts status  <item>…
- *   node scripts/gh/cli.ts pr-check <pr> [--body-file F] [--json] [--ref REV]
+ *   node scripts/gh/cli.ts pr-check <pr> [--body-file F] [--title T] [--json] [--ref REV]
  *   node scripts/gh/cli.ts pr-check --push <remote-url>      (the git pre-push hooks: refs on stdin)
- *   node scripts/gh/cli.ts pr-check --draft <body-file> [--worktree D] [--title T] [--repo R] [--pr N | --head B]   (gh pr create / edit)
- *                                  | --body-file F --repo O/R --worktree DIR --title SUBJECT [--base REF]
+ *   node scripts/gh/cli.ts pr-check --body-file F --repo O/R --worktree DIR --title SUBJECT [--base REF]   (before the first push)
+ *   node scripts/gh/cli.ts pr create --title T --body-file F [--draft] [--worktree D]
+ *   node scripts/gh/cli.ts pr edit <pr> --body-file F [--title T] [--worktree D]
  *   node scripts/gh/cli.ts rules   <pr> --out DIR [--ref REV] [--body-file F]
  *   node scripts/gh/cli.ts profile [--write] [--profile FILE]
  *   node scripts/gh/cli.ts session start | stop | end | scratch   [--agent A]   (the harness's session controls)
@@ -78,6 +79,12 @@
  *           pull request's. --ref names the commit of `main` DESIGN.md is read at. Exits 1 with one
  *           line per finding, and 3 when there is none and the head still awaits the keeper's approval
  *           (C12): a guarded path changed, or the author's ASK to the keeper names the head.
+ * pr        gives a pull request its description, and prints its URL. pr-check judges the file first,
+ *           and a finding exits 1 and sends nothing. It is all REST, which answers when the GraphQL
+ *           budget of `gh pr` is spent. --worktree names the worktree of the pull request (default: the
+ *           working directory). `create` opens the pull request of its branch into the repository's
+ *           default branch; push the branch before it. `edit` replaces the description, and the title when --title gives one; a
+ *           worktree ahead of the pushed head has it judged against the commits about to be pushed.
  * rules     what the PR validator is given for a pull request: its system prompt (`prompt.md`) and the
  *           rules, cut to the parts scripts/gh/validator/context.tsv names, written to DIR. All of it is
  *           read from this repository at REV (`main` by default; the gate names a commit of it), never
@@ -312,7 +319,8 @@ export const COMMAND_FLAGS: Record<string, readonly string[]> = {
   "worklist": ["label", "repo", "org", "json", "capable", "profile", "capability"],
   "profile": ["write", "profile"],
   "watch": ["events", "interval", "landmin", "timeout", "session", "workflow", "check", "no-arm-wake", "owned", "agent", "org"],
-  "pr-check": ["body-file", "repo", "worktree", "base", "json", "title", "push", "draft", "pr", "head", "ref"],
+  "pr-check": ["body-file", "repo", "worktree", "base", "json", "title", "push", "pr", "ref"],
+  "pr": ["title", "body-file", "draft", "worktree"],
   "rules": ["out", "ref", "body-file"],
   "status": ["workflow", "check"],
   "session": ["agent", "model", "parent", "session", "org", "over"],
@@ -1088,13 +1096,12 @@ async function fileAt(repo: string, path: string, ref: string): Promise<string> 
  * them on stdin. For each branch pushed to GitHub that has an open pull request, the worktree's
  * committed diff is judged against the pull request's live description in the local mode — exactly
  * what the gate decides before its model, so a push the gate would refuse is refused here. A branch
- * with no pull request has nothing to judge yet: `gh pr create --body-file` is judged by the harness
- * gate.
+ * with no pull request has nothing to judge yet: `pr create` judges the description it gives.
  */
 /**
- * The --push and --draft modes judge BEFORE the gate. A keeper's sign-off is given on a head after it
- * is pushed (HOP.md rule 14), so these modes never decide it, whatever the environment holds: a new
- * head can always be published for its approval, and the gate refuses it until it is signed (C12).
+ * pr-check --push and `pr` judge BEFORE the gate. A keeper's sign-off is given on a head after it is
+ * pushed (HOP.md rule 14), so neither decides it, whatever the environment holds: a new head can always
+ * be published for its approval, and the gate refuses it until it is signed (C12).
  */
 function beforeTheGate(): void {
   delete process.env.AI_REVIEW_MAINTAINER;
@@ -1116,63 +1123,70 @@ async function openPullOf(repo: string, branch: string): Promise<{ number: numbe
 }
 
 /**
- * pr-check --draft <body-file> [--worktree D] [--repo R] [--pr N] [--head B] [--title T]: a description
- * about to be given to a pull request by `gh pr edit` or `gh pr create`, judged before it is given, by
- * the same rules the gate decides before its model. The pull request judged is the one the command
- * names (`--pr`), else the open one of `--head`, else of the worktree's branch; a create with none open
- * is judged in the local mode. An update round — the worktree is the pull request's own repository and
- * holds its branch ahead of its pushed head — is judged against the worktree's commits.
+ * pr create | edit: judge the description by the rules the gate decides before its model, then give it
+ * to GitHub over REST. Nothing is sent on a finding, or when the check cannot decide.
  */
-async function prCheckDraft(
-  bodyFile: string,
-  worktree: string,
-  named: { title?: string; repo?: string; pr?: string; head?: string },
-  out: (s: string) => void,
-  err: (s: string) => void,
-): Promise<number> {
+async function cmdPr(argv: string[], out: (s: string) => void, err: (s: string) => void): Promise<number> {
   beforeTheGate();
-  // The pull request the command NAMES is the one judged: `gh pr edit <n> [--repo R]`, or
-  // `gh pr create [--repo R] [--head B]`. Only what the command leaves unnamed is read from the
-  // working tree: its origin for the repository, its branch for the head.
-  const top = execFileSync("git", ["-C", worktree, "rev-parse", "--show-toplevel"], { encoding: "utf8" }).trim();
-  const origin = () => execFileSync("git", ["-C", top, "remote", "get-url", "origin"], { encoding: "utf8" }).trim();
-  const repo = named.repo || githubRepo(origin());
-  if (!repo) {
-    out(`pr-check: ${origin()} is not a GitHub repository — nothing to judge`);
-    return EXIT.OK;
+  const { flags, pos } = parseArgs(argv, ["draft"]);
+  onlyFlags(flags, COMMAND_FLAGS["pr"]);
+  const [verb, ...named] = pos;
+  if (!["create", "edit"].includes(verb)) throw new UsageError("pr takes create or edit");
+  if (!flags["body-file"]) throw new UsageError(`pr ${verb}: --body-file is required`);
+  const git = (...a: string[]) => execFileSync("git", ["-C", flags.worktree ?? process.cwd(), ...a], { encoding: "utf8" }).trim();
+  const top = git("rev-parse", "--show-toplevel");
+  const branch = git("rev-parse", "--abbrev-ref", "HEAD");
+  const origin = git("remote", "get-url", "origin");
+  const own = githubRepo(origin);
+  // The file is read once, and the text sent is the text judged: a pipe gives it only once, and a file
+  // can change meanwhile.
+  const body = readFileSync(flags["body-file"], "utf8");
+  const check = async (args: string[]): Promise<number> => {
+    const dir = mkdtempSync(join(tmpdir(), "pr-body-"));
+    try {
+      writeFileSync(join(dir, "body.md"), body);
+      return await cmdPrCheck([...args, "--body-file", join(dir, "body.md")], out, err);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  };
+  const local = (repo: string, title: string, into: string, round: string[] = []) =>
+    check(["--repo", repo, "--worktree", top, "--title", title, "--base", `origin/${into}`, ...round]);
+
+  let judged: number;
+  let request: { path: string; method: string; body: Record<string, unknown> };
+  if (verb === "create") {
+    if (named.length) throw new UsageError(`pr create takes no pull request (got '${named[0]}')`);
+    if (!flags.title) throw new UsageError("pr create: --title is required");
+    if (!own) throw new UsageError(`pr create: ${origin} is not a GitHub repository`);
+    const { default_branch: base } = await ghJson<{ default_branch: string }>(`/repos/${own}`);
+    judged = await local(own, flags.title, base);
+    request = { path: `/repos/${own}/pulls`, method: "POST", body: { title: flags.title, head: branch, base, body, draft: flags.draft === "1" } };
+  } else {
+    if (named.length !== 1) throw new UsageError("pr edit: name one pull request");
+    if (flags.draft) throw new UsageError("pr edit takes no --draft");
+    const it = items(named)[0];
+    const repo = `${it.owner}/${it.repo}`;
+    const pr = await ghJson<{ title: string; base: { ref: string }; head: { ref: string; sha: string } }>(`/repos/${repo}/pulls/${it.num}`);
+    // An UPDATE round's description is written for the commits about to be pushed (git-workflow, the
+    // body before the push), so when the working tree is the pull request's own repository and branch,
+    // and its head descends from the pushed head, the description is judged against the worktree's
+    // committed diff — as the push hook judges it. Any other pull request is judged against its pushed
+    // head: a branch name alone never makes a worktree the pull request's.
+    const head = git("rev-parse", "HEAD");
+    const ahead = pr.head.sha !== head && spawnSync("git", ["-C", top, "merge-base", "--is-ancestor", pr.head.sha, head]).status === 0;
+    judged = repo === own && pr.head.ref === branch && ahead
+      ? await local(repo, flags.title || pr.title, pr.base.ref, ["--pr", String(it.num)])
+      : await check([it.key, "--title", flags.title || pr.title]);
+    request = { path: `/repos/${repo}/pulls/${it.num}`, method: "PATCH", body: { body, ...(flags.title ? { title: flags.title } : {}) } };
   }
-  const local = execFileSync("git", ["-C", top, "rev-parse", "--abbrev-ref", "HEAD"], { encoding: "utf8" }).trim();
-  const localHead = execFileSync("git", ["-C", top, "rev-parse", "HEAD"], { encoding: "utf8" }).trim();
-  // The pull request judged: the one named, else the open one of --head, else of the working tree's branch.
-  let pr: { number: number; title: string; head: { ref: string; sha: string } } | null = null;
-  if (named.pr) pr = await ghJson(`/repos/${repo}/pulls/${named.pr}`);
-  else {
-    const open = await openPullOf(repo, named.head || local);
-    if (open) pr = await ghJson(`/repos/${repo}/pulls/${open.number}`);
+  if (judged !== EXIT.OK) {
+    err(`pr ${verb}: the description breaks what the gate decides before its model, so nothing was sent`);
+    return judged;
   }
-  // An UPDATE round's description is written for the commits about to be pushed (git-workflow, the
-  // body before the push), so when the working tree is the pull request's own repository and branch, and
-  // its head descends from the pushed head, the description is judged against the worktree's committed
-  // diff — as the push hook judges it. Any other open pull request is judged against its pushed head: a
-  // branch name alone never makes a worktree the pull request's.
-  const own = githubRepo(origin());
-  const ahead = (sha: string) =>
-    sha !== localHead && spawnSync("git", ["-C", top, "merge-base", "--is-ancestor", sha, localHead]).status === 0;
-  if (pr && !(repo === own && pr.head.ref === local && ahead(pr.head.sha))) {
-    return await cmdPrCheck([`${repo}#${pr.number}`, "--body-file", bodyFile], out, err);
-  }
-  // The local mode judges this worktree's commits, so it judges only a pull request of this worktree's
-  // own repository and branch; any other is held, never judged against the wrong commits.
-  if (repo !== own || (named.head && named.head !== local)) {
-    throw new UsageError(
-      `pr-check --draft: the worktree ${top} is ${own ?? "not a GitHub repository"} on ${local}, not ${repo} on ${named.head ?? local}: ` +
-        "run the command in that pull request's own worktree (cd <worktree> && gh pr …)",
-    );
-  }
-  const title = named.title || pr?.title;
-  if (!title) throw new UsageError("pr-check --draft: name the pull request's --title — gh pr create gives it");
-  const update = pr ? ["--pr", String(pr.number)] : [];
-  return await cmdPrCheck(["--body-file", bodyFile, "--repo", repo, "--worktree", top, "--title", title, ...update], out, err);
+  const res = await ghJson<{ html_url: string }>(request.path, { method: request.method, body: request.body });
+  out(res.html_url);
+  return EXIT.OK;
 }
 
 async function prCheckPush(url: string, out: (s: string) => void, err: (s: string) => void): Promise<number> {
@@ -1191,7 +1205,7 @@ async function prCheckPush(url: string, out: (s: string) => void, err: (s: strin
     const branch = remoteRef.slice("refs/heads/".length);
     const pr = await openPullOf(repo, branch);
     if (!pr) {
-      out(`pr-check: ${branch} has no open pull request on ${repo} — nothing to judge before gh pr create`);
+      out(`pr-check: ${branch} has no open pull request on ${repo} — nothing to judge before pr create`);
       continue;
     }
     if (localSha !== headSha) {
@@ -1276,9 +1290,6 @@ async function cmdPrCheck(argv: string[], out: (s: string) => void, err: (s: str
   const { flags, pos } = parseArgs(argv, ["json", "push"]);
   onlyFlags(flags, COMMAND_FLAGS["pr-check"]);
   if (flags.push === "1") return await prCheckPush(pos[0] ?? "", out, err);
-  if (flags.draft) {
-    return await prCheckDraft(flags.draft, flags.worktree ?? process.cwd(), { title: flags.title, repo: flags.repo, pr: flags.pr, head: flags.head }, out, err);
-  }
   // Before the first push there is no pull request: the description, the repository
   // and the worktree whose committed diff it describes are named instead.
   const local = pos.length === 0;
@@ -1299,7 +1310,7 @@ async function cmdPrCheck(argv: string[], out: (s: string) => void, err: (s: str
   if (opened) repo = opened.base.repo.full_name; // as GitHub spells it: the guarded paths are named by it
   const pushed = roundKey ? (await ghJson<{ head: { sha: string } }>(`/repos/${repo}/pulls/${roundKey.num}`)).head.sha : null;
   const head = opened ? opened.head.sha : execFileSync("git", ["-C", flags.worktree, "rev-parse", "HEAD"], { encoding: "utf8" }).trim();
-  const title = opened ? opened.title : flags.title;
+  const title = flags.title ?? opened!.title;
   const files = it ? await pullFiles(repo, it.num) : localDiff(flags.worktree, flags.base ?? "origin/main");
   // A gitlink move's tier class is the producer's diff between the two commits: documentation when
   // every file it changed is documentation, code otherwise or when that diff cannot be read.
@@ -1688,6 +1699,8 @@ export async function main(
         return await cmdStatus(rest, out);
       case "pr-check":
         return await cmdPrCheck(rest, out, err);
+      case "pr":
+        return await cmdPr(rest, out, err);
       case "rules":
         return await cmdRules(rest, out);
       case "profile":
@@ -1703,7 +1716,7 @@ export async function main(
         return EXIT.OK;
       default:
         err(usage());
-        err(`gh: unknown command '${cmd ?? ""}' — comment | issue | header | build | parse | slug | announce | members | due | worklist | watch | status | pr-check | rules | profile | session | grid`);
+        err(`gh: unknown command '${cmd ?? ""}' — comment | issue | header | build | parse | slug | announce | members | due | worklist | watch | status | pr-check | pr | rules | profile | session | grid`);
         return EXIT.USAGE;
     }
   } catch (e: any) {

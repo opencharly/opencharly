@@ -214,7 +214,7 @@ fi
 if ! printf '%s\n' "$PUSH_REFS" | "$ROOT/hooks/pr-check-push" "${1:-}" "${2:-}"; then
   echo "pre-push: BLOCKED — the description of this branch's pull request breaks the contract the" >&2
   echo "pre-push: org gate decides before its model (the findings above, by rule id). Fix the" >&2
-  echo "pre-push: commits or the description (gh pr edit --body-file), then push again." >&2
+  echo "pre-push: commits or the description (node scripts/gh/cli.ts pr edit), then push again." >&2
   exit 1
 fi
 exit 0
