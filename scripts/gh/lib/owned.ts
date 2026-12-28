@@ -75,11 +75,12 @@ export function postedOn(t: Thread, me: Me): boolean {
 /**
  * The messages of a thread that can still ask for an answer: on a merged pull request the gate's
  * notice is moot, since a pull request lands only with no `ASK` to its author unanswered (HOP.md
- * section 5) and this one has landed.
+ * section 5) and this one has landed. With `push`, the notice that closed a pull request is left out
+ * too: its `ANSWER` links the successor (rule 15), which exists only after a push.
  */
-function answerable(t: Thread): Post[] {
+function answerable(t: Thread, push = false): Post[] {
   const posts = postsOf(t);
-  return t.state === "merged" ? posts.filter((p) => !(p.msg?.verb === "ASK" && p.msg.from === "pr-validator")) : posts;
+  return t.state === "merged" || (push && t.isPr && t.state === "closed") ? posts.filter((p) => !(p.msg?.verb === "ASK" && p.msg.from === "pr-validator")) : posts;
 }
 
 /** The slug this session posts under on a thread set: `me.agent`, else the one its session id names. */
@@ -180,16 +181,17 @@ function filedOnly(body: string): Set<string> {
 /**
  * Everything that needs `me`: the HOP dues on every owned open thread and on the issues its
  * pull requests implement, and — for each of its pull requests that merged — the issue's DONE,
- * the issue itself while still open, and the remote branch while it exists.
+ * the issue itself while still open, and the remote branch while it exists. With `push`, only what
+ * a push has to wait for.
  */
-export function obligations(open: Thread[], merged: Thread[], me: Me, nowEpoch: number, tMin = REPLY_MINUTES): Obligation[] {
+export function obligations(open: Thread[], merged: Thread[], me: Me, nowEpoch: number, push = false): Obligation[] {
   const slug = slugOf([...open, ...merged], me);
   const out: Obligation[] = [];
   const seen = new Set<string>();
   const dueOn = (t: Thread, only?: Due["kind"]) => {
     if (seen.has(t.key) || !slug) return;
     seen.add(t.key);
-    for (const d of duesOn(t.key, t.body, answerable(t), slug, nowEpoch, tMin)) if (!only || d.kind === only) out.push({ kind: d.kind, key: t.key, at: d.at, what: d.what });
+    for (const d of duesOn(t.key, t.body, answerable(t, push), slug, nowEpoch)) if (!only || d.kind === only) out.push({ kind: d.kind, key: t.key, at: d.at, what: d.what });
   };
   for (const t of open) {
     if (t.state !== "open") {

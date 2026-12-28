@@ -821,7 +821,7 @@ async function readOwed(flags: Record<string, string>, me: Me, err: (s: string) 
   const now = nowEpoch();
   const res = await owedThreads(flags.org ?? DEFAULT_ORG, me, now);
   noteTruncated("the threads that address this session", res, err);
-  return { now, owned: [] as ReturnType<typeof ownedSet>, dues: obligations(res.threads, [], me, now) };
+  return { now, owned: [] as ReturnType<typeof ownedSet>, dues: obligations(res.threads, [], me, now, true) };
 }
 
 async function cmdDue(argv: string[], out: (s: string) => void, err: (s: string) => void): Promise<number> {
