@@ -1,4 +1,4 @@
 # rule: D-DRV-1
 # expect: driver.vm
 driver:
-    vm: bubblewrap
+    vm: containerd

@@ -14,7 +14,7 @@ builder:mise	builder	plugin-mise	merged	M1	D-PLUG-2 §15	a `builder:` data node	
 builder:npm	builder	plugin-builder-npm	merged	M1	D-PLUG-2 §15	a `builder:` data node	candy manifest providers
 builder:pixi	builder	plugin-builder-pixi	merged	M1	D-PLUG-2 §15	a `builder:` data node	candy manifest providers
 command:add-candy:box	command	plugin-authoring	kept	authoring	§22 D-CLI-2	`box add-candy`	candy manifest providers
-command:agent	command	plugin-agent	kept	workflow	§22	`agent …`	candy manifest providers
+command:agent	command	plugin-agent	retired	workflow	D-CLI-1	none: an agent is reached like every deployment, with `cmd`, `shell` and `console`	candy manifest providers
 command:agentteams	command	plugin-agentteams	non-first-party	M6	D-PLUG-7 D-CLI-3	`agentteams.<command>` or `charly cmd <deployment> agentteams`	candy manifest providers
 command:alias	command	plugin-alias	kept	M6	§22 D-CLI-3	`alias`: host wrappers over `charly cmd`	candy manifest providers
 command:bpf	command	plugin-bpf	non-first-party	M6	D-PLUG-7 D-CLI-3	`bpf.<command>` or `charly cmd <deployment> bpf`	candy manifest providers
@@ -49,12 +49,12 @@ command:lobster	command	plugin-lobster	merged	workflow	D-FLOW-1	`pipeline` (doct
 command:logs	command	plugin-pod	renamed	M6	D-VENUE-1	`log`	candy manifest providers
 command:marketplace	command	plugin-marketplace	kept	authoring	§22	`marketplace generate`	candy manifest providers
 command:mcp	command	plugin-mcp	kept	workflow	§22	`mcp serve`	candy manifest providers
-command:merge:box	command	plugin-box	kept	M2	§22	`box merge`	candy manifest providers
+command:merge:box	command	plugin-box	retired	M2	§22	none: no requirement describes it	candy manifest providers
 command:migrate	command	plugin-migrate	kept	authoring	§22 D-SCH-5	`migrate`	candy manifest providers
 command:new:box	command	plugin-box	kept	M2	§22	`box new`	candy manifest providers
 command:ollama	command	plugin-ollama	non-first-party	M6	D-PLUG-7 D-CLI-3	`ollama.<command>` or `charly cmd <deployment> ollama`	candy manifest providers
 command:pipeline	command	plugin-pipeline	kept	workflow	§22 D-FLOW-1	`pipeline`	candy manifest providers
-command:preempt	command	plugin-preempt	kept	M5	§22 D-HW-4	`preempt`	candy manifest providers
+command:preempt	command	plugin-preempt	retired	M5	D-HW-12	none: a lease that a crash leaves behind holds nothing	candy manifest providers
 command:pull:box	command	plugin-box	kept	M2	§22	`box pull`	candy manifest providers
 command:qdrant	command	plugin-qdrant	non-first-party	M6	D-PLUG-7 D-CLI-3	`qdrant.<command>` or `charly cmd <deployment> qdrant`	candy manifest providers
 command:reconcile:box	command	plugin-box	kept	M2	§22	`box reconcile`	candy manifest providers
@@ -75,8 +75,8 @@ command:status	command	plugin-status	kept	M5	§22 D-HW-2	`status`	candy manifest
 command:stop	command	plugin-pod	kept	M5	§22 D-CLI-1	`stop` (`transition` to stopped)	candy manifest providers
 command:strata	command	plugin-strata	non-first-party	M6	D-PLUG-7 D-CLI-3	`strata.<command>` or `charly cmd <deployment> strata`	candy manifest providers
 command:task	command	plugin-task	merged	workflow	D-FLOW-1	`pipeline run`	candy manifest providers
-command:tmux	command	plugin-agent	merged	M6	D-VENUE-1	`agent terminal` (the `console` access); the agent runtime is a driver row	candy manifest providers
-command:tui	command	plugin-agent	kept	workflow	§22	`tui`	candy manifest providers
+command:tmux	command	plugin-agent	merged	M6	D-VENUE-1	`console`; the agent runtime is a driver row	candy manifest providers
+command:tui	command	plugin-agent	retired	workflow	D-CLI-1	none: no requirement describes it	candy manifest providers
 command:udev	command	plugin-udev	merged	M4	§9.1	the `device` grant	candy manifest providers
 command:update	command	plugin-pod	kept	M5	§22 D-CLI-1	`update`	candy manifest providers
 command:validate:box	command	plugin-box	kept	M2	§22	`box validate`	candy manifest providers
@@ -128,7 +128,7 @@ step:service-packaged	step	plugin-installstep	merged	M1	§14.4	IR `service` acti
 step:shell-hook	step	plugin-installstep	merged	M1	§14.4 D-IR-2	IR `command` action with its guard	candy manifest providers
 step:shell-snippet	step	plugin-installstep	merged	M1	§14.4	IR `env` or `command` action	candy manifest providers
 step:system-packages	step	plugin-installstep	merged	M1	§14.4	IR `package` action	candy manifest providers
-terminal:tmux	terminal	plugin-tmux	merged	M6	D-VENUE-1	the `console` venue access (`agent terminal`)	candy manifest providers
+terminal:tmux	terminal	plugin-tmux	merged	M6	D-VENUE-1	the `console` venue access	candy manifest providers
 verb:addr	verb	plugin-addr	merged	M7	§23 D-VERB-6	`port: {endpoint: <name>}` with `on: {host: {}}`	candy manifest providers
 verb:ade	verb	plugin-pipeline	merged	workflow	D-VERB-5	a `harness_check` step	candy manifest providers
 verb:agent	verb	plugin-pipeline	merged	workflow	D-VERB-5	a `harness_run` step	candy manifest providers
@@ -202,10 +202,10 @@ vm gpu status|list|mode	subcommand	—	merged	M4	D-HW-4	the `gpu` need and `stat
 vm bake|build|import|import-container-disk|clone|cp-box|retag|seed	subcommand	—	merged	M2	§14.2 §14.3	`box build`, a `source:` node, a capture	Kong command tree
 vm create|start|stop|destroy|list	subcommand	—	merged	M5	§22	`deploy add`, `start`, `stop`, `deploy del`, `status`	Kong command tree
 kubevirt create|build|start|stop|restart|destroy|console|ssh|snapshot|migrate|gpu	subcommand	—	merged	M5	D-CLI-1	the same kind-neutral commands	Kong command tree
-check read|append	subcommand	—	merged	M7	§22	`check report`, `check note`	Kong command tree
+check read|append	subcommand	—	merged	M7	§22	`check report`	Kong command tree
 check plan	subcommand	—	merged	M7	§22	`check box`	Kong command tree
 check run-local	subcommand	—	merged	M7	§22	`check live` on a `local` deployment; a candy's checks on the host are `on: [{host: {}}]` (D-CHK-1)	Kong command tree
-check list-agent	subcommand	—	merged	M7	§22	`check list-harness`	Kong command tree
+check list-agent	subcommand	—	retired	M7	§22	none: no requirement describes it	Kong command tree
 check feature	subcommand	—	merged	M7	§22	`check harness`	Kong command tree
 check run --anchor	subcommand	—	merged	M5	D-CAPTURE-5	`restore` between runs	Kong command tree
 check-roster (a set of beds as one gate)	subcommand	—	merged	workflow	D-CHK-3	a `pipeline` stage `candy: […]` with `concurrency:`, each candy checked on its check instances	Kong command tree
@@ -221,13 +221,13 @@ tunnel start|stop|setup|plan	subcommand	—	merged	M6	D-VENUE-1	`forward`	Kong c
 marketplace generate|drift|extract	subcommand	—	merged	authoring	§22	`marketplace generate` (drift is its reproducibility gate)	Kong command tree
 pipeline run|validate|resume|schedule|agent|probe	subcommand	—	merged	workflow	D-FLOW-1	`pipeline …`; a schedule is the pipeline's `schedule:`	Kong command tree
 lobster doctor|import	subcommand	—	merged	workflow	§22	`doctor`, `migrate`	Kong command tree
-agent runtime|session|run|followup|steer|dispatch|delegate|team|federation|terminal|incident|rca|recover|new|launch|show	subcommand	—	merged	workflow	§22	`agent …`	Kong command tree
-tmux attach|capture|cmd|kill|list|run|send|shell	subcommand	—	merged	M6	D-VENUE-1	`agent terminal`	Kong command tree
+agent runtime|session|run|followup|steer|dispatch|delegate|team|federation|terminal|incident|rca|recover|new|launch|show	subcommand	—	retired	workflow	D-CLI-1	none: an agent is reached like every deployment, with `cmd`, `shell` and `console`	Kong command tree
+tmux attach|capture|cmd|kill|list|run|send|shell	subcommand	—	merged	M6	D-VENUE-1	`console`	Kong command tree
 alias add|install|list|remove|uninstall	subcommand	—	merged	M6	§22	`alias …`	Kong command tree
 udev generate|install|remove|status	subcommand	—	merged	M4	§9.1	the `device` grant and `doctor`	Kong command tree
 candy set|params	subcommand	—	merged	authoring	§16.1	`box set`, `parameter:`/`with:`	Kong command tree
-feature list|pending|validate	subcommand	—	merged	M7	§22	`check harness`, `check list-harness`	Kong command tree
-preempt status|restore	subcommand	—	merged	M5	D-HW-4	`preempt`	Kong command tree
+feature list|pending|validate	subcommand	—	merged	M7	§22	`check harness`	Kong command tree
+preempt status|restore	subcommand	—	retired	M5	D-HW-12	none: a lease that a crash leaves behind holds nothing	Kong command tree
 settings get|set|list|path|reset	subcommand	—	merged	M3	D-STORE-2	`config …`	Kong command tree
 runtime handler crun/krun (one switch to a microVM)	capability	—	kept	M4	D-HW-7 §9.1	`need: {isolation: {microvm: {}}}`	CONTAINERD.md CTR-PRIN, CTR-RUNTIME; K3S.md K3S-RUNTIME
 krun annotations ram_mib/cpus	capability	—	kept	M3	§8 §9.1	`need: {cpu: {core: …}, memory: {ram: …}}`, leased host capacity	CONTAINERD.md CTR-RUNTIME-2; LIBKRUN.md KRUN-ANNOT

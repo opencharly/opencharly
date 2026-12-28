@@ -5,5 +5,5 @@ identity: room
 body: {}
 reference: {}
 driver:
-  pod: bubblewrap
+  pod: containerd
   vm: qemu

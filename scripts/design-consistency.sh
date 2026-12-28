@@ -36,8 +36,7 @@
 #              forbidden field ?: _|_, exactly one open struct {...} (#Opaque), and every other use of
 #              #Opaque marks itself `// S10` — no first-party word is left untyped (D-KIND-5)
 #   7 shape    every table row of DESIGN.md has its header's cell count and ends with |
-#   8 grammar  DESIGN.cue vets as a package; every list comprehension is one of the derivation forms
-#              of D-PAT-5; no word beside a word union, and a default word is a row of its table;
+#   8 grammar  DESIGN.cue vets as a package; no word beside a word union, and a default word is a row of its table;
 #              no inline enum of 3+ words, no @go(, no retired suffix; every table has an @vocab owner;
 #              schema words are snake_case; no inline struct with named fields besides its S4 tag, at
 #              any depth (C1); no row writes an inline struct into a shape slot (S11)
@@ -326,6 +325,7 @@ done < "$work/negrules"
 # or a command of §22
 {
 	words _kindWord
+	words _deploymentKindWord
 	words _verbWord
 	words 'keys(_capability)'
 	# the command table's own rows only: a requirement row of §22 (`| D-…`) is prose, and a backticked
@@ -391,7 +391,7 @@ owner_arm() { # owner_arm <name> <expected pattern> <sed program>
 if [[ -s "$work/own" ]]; then cat "$work/own"; fail=1; fi
 
 # D-REPO-4: every top-level definition of DESIGN.cue names one owner — @owner(<word>), or its
-# @vocab(<word>) — and a derived word list or map (D-PAT-5 D1-D3) states none, taking its source
+# @vocab(<word>) — and a derived word list or map states none, taking its source
 # table's. The owner words are the same set the §12.4 column, the requirement rows and the
 # examples use: org, core, spec, sdk and a plugin's word.
 d_owner() { python3 "$root/scripts/design-owner-check.py" "$1" "$work/owners"; }
@@ -576,7 +576,7 @@ shape "$md" > "$work/shape"
 if [[ -s "$work/shape" ]]; then cat "$work/shape"; fail=1; fi
 
 # ── 8 grammar (§10.1) ─────────────────────────────────────────────────────────
-# Every shape is spelled one way (D-PAT-5, D-NAME-2).
+# Every shape is spelled one way (S3, D-NAME-2).
 # The schema itself evaluates: a package-level vet checks the invariants of its own tables (one
 # default driver per subsystem, D-DRV-1), which a document vet does not reach.
 "$cue" vet "$schema" > "$work/pkgvet" 2>&1 || { sed -n '1,5s/^/FAIL DESIGN.cue: /p' "$work/pkgvet"; fail=1; }
@@ -586,16 +586,6 @@ g -n '' "$schema" | sed 's|//.*$||' > "$work/code"
 	# a word list is derived from its table, never written out (S3)
 	g '^[0-9]*:_[a-zA-Z]*Word: \[' "$work/code" | g -v '\[for ' |
 		while IFS=: read -r ln _; do echo "FAIL DESIGN.cue:$ln: a hand-written word list; derive it from its table: [for w, _ in _x {w}] (S3)"; done
-	# every list comprehension is one of the derivation forms of D-PAT-5: strip each form where
-	# it may stand, and whatever comprehension is left is spelled some other way
-	sed -E \
-		-e 's/^([0-9]+):_[a-zA-Z]+Word: \[for w, _ in [_#][a-zA-Z]+ \{w\}\][[:space:]]*$/\1:D1/' \
-		-e 's/^([0-9]+):_[a-zA-Z]+Word: \[for w, r in _[a-zA-Z]+ if [^][{}]+ \{w\}\][[:space:]]*$/\1:D2/' \
-		-e 's/^([0-9]+):_[a-zA-Z]+: \{for k, _ in _[a-zA-Z]+ \{\(k\): \[for w, r in _[a-zA-Z]+ if [^][{}]+ \{w\}\]( & [^{}]+)?\}\}[[:space:]]*$/\1:D3/' \
-		-e 's/or\(\[for _, a in #[A-Za-z]+Alt \{a\}\]\)/D4/g' \
-		-e 's/or\(\[for ([a-z]) in r\.[a-z_]+ \{[_#A-Za-z]+(\[[a-z]\])?\[\1\]\}\]\)/D6/g' \
-		"$work/code" | g -E '\[(for|if) ' |
-		while IFS=: read -r ln _; do echo "FAIL DESIGN.cue:$ln: a list comprehension outside the derivation forms of D-PAT-5; name the filter as a D2 or D3 word list (D-PAT-5)"; done
 	# a word union admits only its table's words: no word written beside it, and a default is a row (S3)
 	g -nE '(^|[^*])"[a-z_]+" *\| *or\(_|or\(_[^)]*\) *\| *"' "$work/code" |
 		while IFS=: read -r ln _; do echo "FAIL DESIGN.cue:$ln: a word written beside a word union; make it a row of the table (S3)"; done

@@ -5,4 +5,4 @@ identity: room
 body: {}
 reference: {}
 driver:
-  vm: bubblewrap
+  vm: containerd
