@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { armNotable, batchSnapshot, classify, emptySnap, formatWake, hopTimer, landingState, mergeChange, newItems, observeChecks, passSuperseded, reviewClassOf, runWatch, seenComment, stateSummary, watchEvent, type CommentSeen } from "./watch.ts";
 import { buildMessage, type Message } from "./hop.ts";
+import { RateLimitedError } from "./github.ts";
 import { parseItem } from "./thread.ts";
 
 // A PASSed, open, mergeable PR whose verdict completed a while ago: the shape landingState
@@ -391,4 +392,33 @@ test("a watch backs off when GitHub's answers name a low quota", async () => {
     },
   }), quota);
   assert.deepEqual(notices, ["RATE-LIMIT  core remaining=150 < 200 — backing off 0.02s"]);
+});
+
+/** Watches one open issue while the search for calls answers what `wanted` says. */
+async function watchForCalls(wanted: () => boolean, notices: string[] = []) {
+  const realFetch = globalThis.fetch;
+  process.env.GH_TOKEN = "test-token";
+  globalThis.fetch = (async (url: any) => issueAnswer(String(url), "open")) as typeof fetch;
+  try {
+    return await runWatch([parseItem("o/r#1")!], {
+      events: new Set(["closed"]), intervalSec: 0.01, landMin: 10, selfSession: "", me: "", tMin: 60, workflow: "w", check: "c", timeoutSec: 20,
+      onNotice: (l) => notices.push(l),
+      wanted: async () => wanted(),
+    });
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+}
+
+test("a rate limit on the search for calls is told, and the watch of the threads goes on", async () => {
+  for (const reset of [0, Math.floor(Date.now() / 1000) + 7200, Math.floor(Date.now() / 1000) + 30]) {
+    const notices: string[] = [];
+    let asked = 0;
+    const res = await watchForCalls(() => {
+      if (++asked === 1) throw new RateLimitedError(reset, "search quota spent");
+      return true;
+    }, notices);
+    assert.deepEqual([res.rateLimited, res.timedOut, res.wanted, asked], [undefined, false, true, 2], `a reset at ${reset}`);
+    assert.match(notices.join("\n"), /calls for help could not be read; the watch asks again at the next poll: search quota spent/);
+  }
 });

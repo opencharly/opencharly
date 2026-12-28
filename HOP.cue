@@ -47,6 +47,7 @@ _verb: {
 	CLAIM:   {}
 	RELINQUISH: {}
 	DONE:    {}
+	HELP:    {}
 	PASS:    {}
 	BLOCK:   {}
 	ASK:     {}
@@ -70,6 +71,7 @@ _routing: {
 	CLAIM:   {min: 0, max: 1, head: "none"}
 	RELINQUISH: {min: 0, max: 1, head: "none"}
 	DONE:    {min: 0, max: 0, head: "none"}
+	HELP:    {min: 0, max: 0, head: "none"}
 	PASS:    {min: 1, max: 1, head: "must"}
 	BLOCK:   {min: 1, max: 1, head: "must"}
 	ASK:     {min: 1, head: "pr"}
@@ -178,6 +180,20 @@ _capability: {
 	if stance != "working" {
 		on?: _|_
 	}
+}
+
+// The call block's fields, in HOP.md section 2's order.
+_call: {
+	Wants: {}
+	Needs: {}
+	Until: {}
+}
+
+// #Call is the block that opens a HELP's body (HOP.md section 2).
+#Call: {
+	wants: #Step | "share"
+	needs: [#Requirement, ...#Requirement]
+	until: #UTC
 }
 
 // #Requirement is a `requires:` label: what a host can prove, `requires:none` for nothing special.

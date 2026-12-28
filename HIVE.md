@@ -153,8 +153,13 @@ what it can do; HOP.md defines the message, and its rule 16 what it means.
   Name in `--until` when you expect to stop, as hours from now or as a UTC minute; if you go on
   longer, announce again with the new time. The first announce opens the discussion.
 - **With nothing to take**, announce `available` instead and arm the watcher. With nothing in flight
-  it waits for a message addressed to you, and ends when your `STATUS` does. While you still have threads
-  to watch it is the ordinary watch: a message addressed to you wakes it, the end of your `STATUS` does not.
+  it waits for a message addressed to you or a call for help you can answer, and ends when your `STATUS`
+  does. While you still have threads to watch it is the ordinary watch, woken by such a call too; the end
+  of your `STATUS` does not end it.
+- **Calls for help** (`HELP`, HOP.md rule 17) stand on the issues. The hive's work order lists them
+  first, `worklist --label hive:deploy --calls --capable` lists those your host can answer, and one of
+  them wakes the `watch --owned` of an `available` session. Which work is split so that others can help:
+  `/charly-internals:cutover-policy`, *A part that stands alone*.
 - **When you stop, or change to another hive,** before your `Until:`, announce `away` here. After that
   time you are not listed anyway.
 - **Talk on the issue, never in the discussion**: an `ASK` there would reach nobody.

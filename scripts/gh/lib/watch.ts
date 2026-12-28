@@ -823,6 +823,8 @@ export interface RunOptions {
    * was unwatched until now and may already hold what the session waits for.
    */
   grow?: () => Promise<Item[]>;
+  /** Asked after each quiet poll: whether something beside the items has come that ends the wait. */
+  wanted?: () => Promise<boolean>;
   /**
    * Whether an item that already needs its author at arm (`armNotable`) ends the watch at once
    * (default true). A continuous watcher re-arms after every wake, so it passes false after
@@ -841,6 +843,8 @@ export interface RunResult {
   rateLimited?: RateLimitedError;
   /** The seed failed for a reason other than a rate limit. */
   seedError?: Error;
+  /** `wanted` said that the wait is over. */
+  wanted?: boolean;
   /** Items `grow` found that the watch lacked, with their ARM reports. */
   joined?: ArmReport[];
   /** Reading the set again, or seeding an item it added, failed at two polls in a row for a reason other than a rate limit. */
@@ -946,6 +950,13 @@ export async function runWatch(items: Item[], opts: RunOptions): Promise<RunResu
       continue; // a transient API failure skips this poll
     }
     if (fire) return { fire, reports, armFired: false, timedOut: false };
+    try {
+      if (await opts.wanted?.()) return { ...none, reports, wanted: true };
+    } catch (err: any) {
+      if (opts.signal?.aborted) return { ...none, reports };
+      // A rate limit too: the search has its own quota, and the threads are read without it.
+      opts.onNotice?.(`gh watch: the calls for help could not be read; the watch asks again at the next poll: ${err.message}`);
+    }
     const left = quotaLeft();
     if (left !== null && left < RATE_FLOOR) {
       wait = Math.min(opts.intervalSec * BACKOFF_FACTOR, MAX_BACKOFF_S);

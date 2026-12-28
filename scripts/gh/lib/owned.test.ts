@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, test } from "node:test";
-import { FULL_READ_S, INDEX_LAG_S, ownedGrowth, ownedItems } from "./owned.ts";
+import { FULL_READ_S, INDEX_LAG_S, callsFor, helpWanted, ownedGrowth, ownedItems } from "./owned.ts";
 
 const realFetch = globalThis.fetch;
 beforeEach(() => {
@@ -71,4 +71,33 @@ test("an owned item says in the watch whether it is settled", () => {
     { key: "o/r#2", isPr: false, why: [], title: "" },
   ];
   assert.deepEqual(ownedItems(owned).map((i) => [i.key, i.settled ?? false]), [["o/r#1", true], ["o/r#2", false]]);
+});
+
+test("a member is offered the calls it can answer, never its own, and a share needs CLAIM", () => {
+  const call = (from: string, wants: string, needs = ["requires:kvm"]) => ({ from, wants, needs, until: "2026-12-25T20:00Z", text: "x" }) as any;
+  const entries = [{ key: "a/b#1", calls: [call("me", "SPIKE"), call("y", "SPIKE"), call("y", "share"), call("y", "SPIKE", ["requires:arm64"])] }] as any;
+  const offered = (takes: string[]) => callsFor(entries, { slug: "me", proves: ["requires:kvm"], takes } as any).map((c) => `${c.key} ${c.from} ${c.wants}`);
+  assert.deepEqual(offered(["SPIKE"]), ["a/b#1 y SPIKE"]);
+  assert.deepEqual(offered(["CLAIM"]), ["a/b#1 y share"]);
+  assert.deepEqual(offered(["RCA"]), []);
+});
+
+test("a session whose STATUS has ended hears no call, and asks GitHub for none", async () => {
+  const realFetch = globalThis.fetch;
+  process.env.GH_TOKEN = "test-token";
+  let asked = 0;
+  globalThis.fetch = (async () => {
+    asked++;
+    return new Response(JSON.stringify({ total_count: 7, incomplete_results: true, items: [] }), { status: 200 });
+  }) as typeof fetch;
+  try {
+    const free = { slug: "me", hive: "hive:deploy", until: "2026-01-01T10:00Z", proves: [], takes: ["SPIKE"] } as any;
+    const at = Date.parse("2026-01-01T10:00:00Z") / 1000;
+    assert.deepEqual((await helpWanted("a", free, at)).calls, []);
+    assert.equal(asked, 0);
+    assert.equal((await helpWanted("a", free, at - 60)).found.truncated, true, "and it says when the search was incomplete");
+    assert.equal(asked > 0, true, "before that minute it asks");
+  } finally {
+    globalThis.fetch = realFetch;
+  }
 });

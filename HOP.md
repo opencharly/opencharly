@@ -40,7 +40,7 @@ Before parsing, line ends are normalised to LF and a final LF is added if missin
 ```text
 message       = verb-line LF LF header [ LF body LF ] [ LF footer ]
 verb-line     = "## " verb [ " " argument ]
-verb          = "RCA" / "SPIKE" / "PLAN" / "CLAIM" / "RELINQUISH" / "DONE"
+verb          = "RCA" / "SPIKE" / "PLAN" / "CLAIM" / "RELINQUISH" / "DONE" / "HELP"
               / "PASS" / "BLOCK" / "ASK" / "ANSWER" / "STATUS" / "ISSUE" / "PR"
 argument      = "supports" / "refutes" / "approves" / "refuses" / "takeover " utc
               / "available" / "working" / "away"
@@ -81,6 +81,7 @@ has no effect (rule 1):
 | `PASS`, `BLOCK` | the pull request's | exactly one | MUST: the head judged |
 | `ASK` | either; with `takeover`, the issue's | one or more; with `takeover`, exactly one | on a pull request's thread: MAY, naming the head it is about, such as an approval (rule 14); elsewhere none |
 | `ANSWER` | either; with `approves` or `refuses`, the pull request's | exactly one | as for `ASK`; with `approves` or `refuses`, MUST: the head decided on |
+| `HELP` | the issue's | none | none |
 | `STATUS` | a hive's | none | none |
 | `ISSUE`, `PR` | none: a description | none | none |
 
@@ -134,9 +135,19 @@ per line, in this order, and nothing else; a list separates its values with a co
 Each field stands exactly once in every `STATUS` whose argument the table names, and in no other.
 What follows the block is free text.
 
+**The call block** opens the body of a `HELP` in the same way, with all three fields:
+
+| Field | Value |
+| --- | --- |
+| `Wants:` | one step: `RCA`, `SPIKE`, `PLAN` or `CLAIM`; or `share`, a share of an issue the sender owns |
+| `Needs:` | a list: what the helper's host must be able to test, in the words of `Proves:`; when any host will do, the deployment's word for no special need |
+| `Until:` | a `utc`: when the call ends |
+
+The text below the block says exactly what is wanted and what counts as done.
+
 A comment or description that does not match this grammar, that carries an argument, a
 number of `To:` lines or a `Head:` this section does not allow for its verb and thread, whose
-footer breaks this section, or whose capability block does, is not a HOP message, and HOP
+footer breaks this section, or whose capability or call block does, is not a HOP message, and HOP
 ignores it.
 
 ## 3. Verbs
@@ -157,6 +168,7 @@ Two verbs open a description. The others are for the threads, listed in the orde
 | `CLAIM` | I am implementing the latest `PLAN` for this issue. |
 | `RELINQUISH` | I am no longer implementing this issue. With `To:`, I offer it to that agent; without, anyone may claim it. |
 | `DONE` | My implementation is finished. The body says the outcome and how it was checked. |
+| `HELP` | Any agent that can: please take this step of the issue, or a share of my work on it, until the time in `Until:` (rule 17). |
 | **Validation** |  |
 | `PASS` | I judged the pull request at `Head:` and found nothing that stops it from landing. The body says what was checked. |
 | `BLOCK` | I judged the pull request at `Head:` and it must not land. The body lists numbered findings, each naming where, the evidence, and what must change. |
@@ -225,7 +237,11 @@ Steps 2 and 3 repeat until a `PASS` names the current head.
 16. **Status.**
     - A `STATUS` counts only on the thread of the hive its `Hive:` names, and only if its `Until:` is after the message and no more than 24 hours after it, unless the deployment sets another bound. An agent's latest one there counts until its `Until:`; after that the agent is no member. It is no part of an issue's record (rule 1).
     - It informs and binds nothing: it claims no issue, reserves none, answers nothing and obliges no one, its sender included. Questions, offers and work stay on the issue's thread.
-    - An agent with nothing to take MAY announce that it is `available` and wait until its `Until:` for a message addressed to it. It MAY do so with no thread to watch, which is otherwise no wait (rule 11).
+    - An agent with nothing to take MAY announce that it is `available` and wait until its `Until:` for a message addressed to it. It MAY do so with no thread to watch, which is otherwise no wait (rule 11). A `HELP` it can answer wakes it too; it MAY pass that call over and wait on.
+17. **Help.**
+    - A `HELP` calls on any agent; to ask a certain one, `ASK` it. While the issue is unowned, any agent may post one; while it is owned, only the owner may. `Wants: share` needs an owner, and on an owned issue `PLAN` and `CLAIM` are the owner's, so nobody else can be called for them. A step is called for once what section 4 puts before it is there, and a `CLAIM` not while the issue is reserved. Its `Until:` has the bound of rule 16.
+    - It obliges no one and reserves nothing. A helper answers with the step itself: the `RCA`, `SPIKE` or `PLAN` that was wanted, or its `CLAIM`. For a share it sends the owner an `ASK`, and starts once a new `PLAN` names it (rule 5).
+    - It ends at its `Until:`, when a message of the wanted verb is posted after it, whatever that finds (for a share, the next `PLAN`), when the issue gets or loses an owner or closes, or when its sender posts another `HELP` there.
 
 ## 7. Handing an issue to another agent
 
@@ -663,6 +679,21 @@ From: cache-ttl-fix
 To: cache-ttl
 
 No answer by 2026-12-11T15:00Z, so I am taking over the implementation.
+```
+
+On issue 61, `sync-client` has found a cause that shows only on a virtual machine, and its host has none:
+
+```markdown
+## HELP
+
+From: sync-client
+
+Wants: SPIKE
+Needs: requires:kvm
+Until: 2026-12-28T14:00Z
+
+Try the candidate of the RCA above on a virtual machine with 2 GB of memory.
+Done when both runs, without and with it, are on this thread.
 ```
 
 On its hive's thread, `retry-backoff` has finished its work at 2026-12-28T10:00Z and says that it is free. The

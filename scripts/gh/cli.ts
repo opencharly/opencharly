@@ -5,6 +5,7 @@
  * umbrella root:
  *
  *   node scripts/gh/cli.ts comment <VERB> <item> [supports|refutes | approves|refuses | takeover YYYY-MM-DDTHH:MMZ|earliest] [--to SLUG …] [--head SHA] [--body T | --body-file F] [--dry-run] [identity flags]
+ *   node scripts/gh/cli.ts comment HELP <item> --wants RCA|SPIKE|PLAN|CLAIM|share --needs requires:<v>[,…] --until UTC|<n>h --body T [--dry-run] [identity flags]
  *   node scripts/gh/cli.ts issue   --repo O/R --title T --category category:<v> --type type:<v> --basis basis:<v>
  *                                  --problem "<what happens, and what should happen instead>"
  *                                  --observed O --expected E [--steps S] [--inputs I] [--impact X]
@@ -20,7 +21,7 @@
  *   node scripts/gh/cli.ts members --hive H [--capability requires:<v>…] [--json]
  *   node scripts/gh/cli.ts due     [--agent A] [--org O] [--days N] [--check | --owed] [--json]
  *   node scripts/gh/cli.ts worklist --label L [--label L…] [--repo O/R | --org O] [--json]
- *                                  [--capable | --profile FILE] [--capability requires:<v>…]
+ *                                  [--calls] [--capable | --profile FILE] [--capability requires:<v>…]
  *   node scripts/gh/cli.ts watch   [--owned] [--agent A] [--events E] [--interval S] [--landmin M] [--timeout S] [--session S] [--no-arm-wake] [<item>…]
  *   node scripts/gh/cli.ts status  <item>…
  *   node scripts/gh/cli.ts pr-check <pr> [--body-file F] [--json] [--ref REV]
@@ -43,11 +44,11 @@
  *           signature fields as its footer — after judging it against the thread as it stands
  *           (lib/hop.ts): a To: or Head: the verb does not take, a takeover time earlier than Time from
  *           now, a CLAIM without a PLAN, on an owned or reserved issue, a RELINQUISH or DONE from a
- *           non-owner, a PLAN over an owner, a verdict from the pull request's author — each is
+ *           non-owner, a PLAN over an owner, a HELP for a step nobody may take now, a verdict from the pull request's author — each is
  *           refused with its rule. The words after the item are the verb line's argument:
  *           supports|refutes for a SPIKE, approves|refuses for an ANSWER that decides on a head
  *           (rule 14), takeover <utc>|earliest for an ASK (section 8). An issue's assignee
- *           mirrors its owner. CLAIM, PLAN, RELINQUISH and DONE belong on the issue; PASS and BLOCK
+ *           mirrors its owner. CLAIM, PLAN, RELINQUISH, DONE and HELP belong on the issue; PASS and BLOCK
  *           on the pull request.
  * issue     files an issue whose description is an ISSUE message in HOP's issue template
  *           (section 12): the verb line, From:, the sections, the HOP line and this session's
@@ -86,6 +87,8 @@
  *           signed it off, by an account AI_REVIEW_MAINTAINER lists; it must list one. Prints the commit, and each file
  *           with its bytes and digest, as JSON. Fails on a missing or empty file or heading.
  * worklist  a work order: the open issues carrying ALL the labels, each on its HOP path —
+ *           the ones with a call for help first, each call on a HELP line under its issue; --calls lists
+ *           only those; with a profile only the calls it can answer count and are shown —
  *           NEEDS-RCA, NEEDS-SPIKE, NEEDS-PLAN, READY, RESERVED, CLAIMED, QUIET-OWNER, DONE-MISSING.
  *
  * announce  a STATUS on the hive's discussion (lib/members.ts), opening the discussion when the hive
@@ -98,7 +101,7 @@
  * WHAT TO ARM: ONE watch over every open thread the session sent a message on — `watch --owned`
  * derives the set — with NO `--events`: the default is every event. It refuses an empty set,
  * except while the session's own STATUS says `available`: then it waits for a message addressed
- * to the session, until that STATUS ends. `watch` prints the ARM baseline to stderr,
+ * to the session or a call for help it can answer, until that STATUS ends. `watch` prints the ARM baseline to stderr,
  * then ONE wake line to stdout and exits. Every line ends with the item's full state:
  *   MERGED   <item>  (unblocked)
  *   CLOSED   <item>  closed without merging — find its successor   (a PR)
@@ -114,6 +117,7 @@
  *   LANDING  <item>  PASS but not merged after <m>m (not armed / armed and silent) — what to do
  *   ARM      <item>  <state>   (the baseline; an item that already needs you wakes once at arm)
  *   NEEDS-YOU  <n> item(s) …: <item>, …   (stderr, at a --no-arm-wake re-arm)
+ *   HELP     <item>  from=<slug> wants=<step> needs=<labels> until=<time>: <first line>   (the STATUS says available)
  *   FREE-ENDED  <hive>  the STATUS of a session with nothing in flight has ended
  *   TIMEOUT  no event within <n>s
  * Run it as the harness's MANAGED background command (never `&`/`disown`): its exit is the
@@ -134,6 +138,7 @@ import { pathToFileURL } from "node:url";
 import { GhError, RateLimitedError, ghJson, rateLimitMessage } from "./lib/github.ts";
 import {
   PROFILE_ENV,
+  REQUIRES_NONE,
   REQUIRES_PREFIX,
   defaultProfilePath,
   hostCapabilities,
@@ -168,9 +173,11 @@ import {
   STANCES,
   STATUS_HOURS,
   TAKES,
+  WANTS,
   TIERS,
   VERBS,
   buildMessage,
+  callBlock,
   capabilityBlock,
   foreignSession,
   harnessSession,
@@ -197,12 +204,13 @@ import {
   trailerFields,
   trailerWidthProblems,
   VALIDATOR,
+  type Call,
   type Capability,
   type Field,
   type Identity,
-  type Member,
   type Place,
   type Stance,
+  type Member,
 } from "./lib/hop.ts";
 import { availableAs, freeWait, hiveThreads, membersOf, openHive, postOnHive } from "./lib/members.ts";
 import { currentWave, readGrid } from "./lib/grid.ts";
@@ -210,6 +218,7 @@ import { readSession, recordSession, stateDir } from "./lib/sessions.ts";
 import { acquireLock, armedItems, recordArmed, watchKey } from "./lib/lock.ts";
 import {
   DEFAULT_ORG,
+  helpWanted,
   labelThreads,
   mergedThreads,
   obligations,
@@ -221,6 +230,7 @@ import {
   postsOf,
   prepareMessage,
   worklist,
+  type HelpCall,
   type Me,
   type Obligation,
 } from "./lib/owned.ts";
@@ -301,7 +311,7 @@ const IDENTITY_FLAGS = ["agent", "model", "confidence", "parent", "harness", "se
  * keeps to one line.
  */
 export const COMMAND_FLAGS: Record<string, readonly string[]> = {
-  "comment": [...IDENTITY_FLAGS, "body", "body-file", "dry-run", "to", "head"],
+  "comment": [...IDENTITY_FLAGS, "body", "body-file", "dry-run", "to", "head", "wants", "needs", "until"],
   "issue": [...IDENTITY_FLAGS, "repo", "title", "category", "type", "basis", "requires", "dry-run", "problem", "observed", "expected", "steps", "inputs", "impact", "rca-file", "spike-file", "remedies"],
   "header": [...IDENTITY_FLAGS, "apply"],
   "build": [...IDENTITY_FLAGS, "from", "to", "head", "body-file"],
@@ -310,7 +320,7 @@ export const COMMAND_FLAGS: Record<string, readonly string[]> = {
   "announce": [...IDENTITY_FLAGS, "hive", "until", "on", "knows", "takes", "profile", "body", "dry-run"],
   "members": ["hive", "capability", "json"],
   "due": ["agent", "session", "org", "days", "check", "json", "owed"],
-  "worklist": ["label", "repo", "org", "json", "capable", "profile", "capability"],
+  "worklist": ["label", "repo", "org", "json", "capable", "profile", "capability", "calls"],
   "profile": ["write", "profile"],
   "watch": ["events", "interval", "landmin", "timeout", "session", "workflow", "check", "no-arm-wake", "owned", "agent", "org"],
   "pr-check": ["body-file", "repo", "worktree", "base", "json", "title", "push", "draft", "pr", "head", "ref"],
@@ -491,10 +501,13 @@ async function cmdComment(argv: string[], out: (s: string) => void): Promise<num
   const verb = pos[0].toUpperCase();
   if (!isVerb(verb)) throw new UsageError(`invalid verb '${pos[0]}' — one of: ${VERBS.join(", ")} (HOP.md section 3)`);
   const [item] = items([pos[1]]);
-  const body = flags["body-file"] ? readFileSync(flags["body-file"], "utf8") : (flags.body ?? "");
+  const text = flags["body-file"] ? readFileSync(flags["body-file"], "utf8") : (flags.body ?? "");
   const to = listFlag(flags.to);
   const id = identityFrom(flags);
   const now = nowEpoch();
+  if (verb === "HELP") await refuseUnknownLabels(item.owner, listFlag(flags.needs));
+  const body = verb === "HELP" ? [callBlock(callFlags(flags, now)), text.trim()].filter(Boolean).join("\n\n") : text;
+  if (verb !== "HELP") for (const f of ["wants", "needs", "until"]) if (flags[f] !== undefined) throw new UsageError(`--${f} belongs to a HELP`);
   const msg = messageFrom(id, verb, body, { to, head: flags.head, ...verbArgument(verb, pos.slice(2), now) });
   const thread = await readThread(item);
   if (!thread) throw new UsageError(`${item.key} is neither an issue nor a pull request`);
@@ -510,6 +523,19 @@ async function cmdComment(argv: string[], out: (s: string) => void): Promise<num
   if ((verb === "RELINQUISH" || verb === "DONE") && prepared.ownerAfter === "") await mirrorAssignee(item, false);
   if (verb === "CLAIM" || verb === "ASK") out(`watch it: node scripts/gh/cli.ts watch --owned`);
   return EXIT.OK;
+}
+
+/** The call block of a HELP, from its flags. */
+function callFlags(flags: Record<string, string>, now: number): Call {
+  if (!flags.wants || !flags.needs) throw new UsageError(`a HELP needs --wants <${WANTS.join(" | ")}>, --needs <requires: labels, or ${REQUIRES_NONE}> and --until`);
+  return { wants: flags.wants as Call["wants"], needs: listFlag(flags.needs), until: untilFlag(flags, now) };
+}
+
+/** `--until` as a UTC minute: one that is given, or hours from now, cut to the minute before so that a whole day fits. */
+function untilFlag(flags: Record<string, string>, now: number): string {
+  if (!flags.until) throw new UsageError(`--until is required: a UTC minute, or hours from now such as 4h, at most ${STATUS_HOURS} hours ahead`);
+  const hours = /^([1-9][0-9]?)h$/.exec(flags.until);
+  return hours ? utcMinute(now + Number(hours[1]) * 3600 - 59) : flags.until;
 }
 
 /**
@@ -554,10 +580,7 @@ async function cmdAnnounce(argv: string[], out: (s: string) => void): Promise<nu
   await refuseUnknownLabels(DEFAULT_ORG, [hive]);
   const id = identityFrom(flags);
   const now = nowEpoch();
-  const hours = /^([1-9][0-9]?)h$/.exec(flags.until ?? "");
-  if (!flags.until) throw new UsageError(`--until is required: a UTC minute, or hours from now such as 4h, at most ${STATUS_HOURS} hours ahead`);
-  // Hours are cut to the minute before, so the whole day stays within the bound.
-  const block: Capability = { hive, until: hours ? utcMinute(now + Number(hours[1]) * 3600 - 59) : flags.until };
+  const block: Capability = { hive, until: untilFlag(flags, now) };
   if (stance !== "away") {
     const proves = readProfile(flags.profile || process.env[PROFILE_ENV] || defaultProfilePath());
     block.proves = proves.length ? proves : [`${REQUIRES_PREFIX}none`];
@@ -877,8 +900,11 @@ async function taxonomyLabels(org: string) {
   return { known: new Set(tax.labels.map((l) => l.name)), retired: tax.retired ?? [] };
 }
 
+/** One call for help, as the work list and the watch print it. */
+const callLine = (c: HelpCall): string => `HELP          ${c.key}  from=${c.from} wants=${c.wants} needs=${c.needs.join(",")} until=${c.until}: ${c.text}`;
+
 async function cmdWorklist(argv: string[], out: (s: string) => void, err: (s: string) => void): Promise<number> {
-  const { flags, pos } = parseArgs(argv, ["json", "capable"]);
+  const { flags, pos } = parseArgs(argv, ["json", "capable", "calls"]);
   onlyFlags(flags, COMMAND_FLAGS["worklist"]);
   const labels = listFlag(flags.label);
   if (pos.length) throw new UsageError(`worklist takes no positional argument (got '${pos[0]}')`);
@@ -895,7 +921,8 @@ async function cmdWorklist(argv: string[], out: (s: string) => void, err: (s: st
   const filterRequested = Boolean(profilePath) || capabilityFlags.length > 0;
   let threads = res.threads;
   const skipped: Array<{ key: string; missing: string[] }> = [];
-  if (filterRequested) {
+  // A call is matched by what it wants done (`provable`), not by the fresh proof its issue requires.
+  if (filterRequested && flags.calls !== "1") {
     threads = [];
     for (const t of res.threads) {
       const verdict = satisfied(requiresLabels(t.labels), capabilities);
@@ -905,16 +932,16 @@ async function cmdWorklist(argv: string[], out: (s: string) => void, err: (s: st
     for (const s of skipped.slice(0, 10)) err(`SKIPPED  ${s.key}  needs ${s.missing.join(", ")}`);
     if (skipped.length > 10) err(`SKIPPED  ... ${skipped.length - 10} more`);
   }
-  const entries = worklist(threads, nowEpoch());
+  let entries = worklist(threads, nowEpoch(), REPLY_MINUTES, filterRequested ? capabilities : undefined);
+  if (flags.calls === "1") entries = entries.filter((e) => e.calls.length > 0);
   if (flags.json === "1") {
-    const byKey = new Map(threads.map((t) => [t.key, t]));
-    out(JSON.stringify(entries.map((e) => {
-      const need = requiresLabels(byKey.get(e.key)?.labels ?? []);
-      return { ...e, requires: need, missing: satisfied(need, capabilities).missing };
-    })));
+    out(JSON.stringify(entries.map((e) => ({ ...e, missing: satisfied(e.requires, capabilities).missing }))));
     return EXIT.OK;
   }
-  for (const e of entries) out(`${e.cls.toUpperCase().padEnd(12)}  ${e.key}  ${e.owner ? "owner=" + e.owner + "  " : ""}${e.title}`);
+  for (const e of entries) {
+    out(`${e.cls.toUpperCase().padEnd(12)}  ${e.key}  ${e.owner ? "owner=" + e.owner + "  " : ""}${e.title}`);
+    for (const c of e.calls) out(callLine({ ...c, key: e.key }));
+  }
   const counts = [...new Set(entries.map((e) => e.cls))].map((c) => `${entries.filter((e) => e.cls === c).length} ${c}`);
   out(`${entries.length} open: ${counts.join(" · ") || "none"}${skipped.length ? ` · ${skipped.length} skipped (capability)` : ""}`);
   return EXIT.OK;
@@ -990,25 +1017,51 @@ async function cmdWatch(argv: string[], out: (s: string) => void, err: (s: strin
       err(`gh watch: the owned set could not be read (${e?.message ?? e}); watching the named items only`);
     }
   }
-  // With nothing in flight, only a session that has announced itself available waits, until its STATUS ends.
+  // A session that has announced itself available also waits for a call of its hive it can answer. With
+  // nothing in flight that is the only wait there is, and it ends with the STATUS.
+  const idle = its.length === 0;
   let free: Member | null = null;
-  if (its.length === 0) {
+  if (flags.owned === "1" && me.agent) {
+    const read = () => availableAs(me.agent, nowEpoch(), { signal: abort.signal });
     try {
-      free = await afterReset(() => availableAs(me.agent, nowEpoch(), { signal: abort.signal }), abort.signal, err);
-    } catch (e) {
+      free = await (idle ? afterReset(read, abort.signal, err) : read());
+    } catch (e: any) {
       if (abort.signal.aborted) return 143;
-      throw e;
+      if (idle) throw e;
+      err(`gh watch: your STATUS could not be read (${e?.message ?? e}); this watch does not end at a call for help`);
     }
-    if (!free) throw new UsageError(
+  }
+  if (idle && !free) {
+    throw new UsageError(
       "nothing to watch — this session sent no message on an open issue or pull request, and owes or awaits no answer, and no item was named: there is nothing to wait for, so take the next item (`due`, then the work order's `worklist --capable`), or `announce available` and wait until your STATUS ends, or stop as done",
     );
-    err(`FREE     ${free.hive}  available until ${free.until}: this watch ends when a message is addressed to ${me.agent}, or then`);
   }
-  const wait = free ? freeWait(free, timeoutSec, nowEpoch()) : { sec: timeoutSec, ends: false };
+  const wait = freeWait(free, idle, timeoutSec, nowEpoch());
+  const known = new Set<string>();
+  const freshCalls = async (): Promise<HelpCall[]> => {
+    if (!free) return [];
+    const { calls, found } = await helpWanted(flags.org ?? DEFAULT_ORG, free, nowEpoch(), { signal: abort.signal });
+    noteTruncated("the calls for help", found, err);
+    return calls.filter((c) => !known.has(callLine(c)) && known.add(callLine(c)));
+  };
+  if (free) {
+    let calls: HelpCall[] = [];
+    try {
+      calls = await freshCalls();
+    } catch (e: any) {
+      if (abort.signal.aborted) return 143;
+      err(`gh watch: the calls for help could not be read; the watch asks again at its first poll: ${e?.message ?? e}`);
+    }
+    err(`FREE     ${free.hive}  available until ${free.until}: this watch also ends at a call for help you can answer${idle ? `, at a message addressed to ${me.agent}, or then` : ""}`);
+    for (const c of calls) (flags["no-arm-wake"] === "1" ? err : out)(callLine(c));
+    if (calls.length && flags["no-arm-wake"] !== "1") return EXIT.OK;
+  }
   const forget = recordArmed(its.map((i) => i.key));
   const org = flags.org ?? DEFAULT_ORG;
   const changed = ownedGrowth(org, me, armedEpoch, { signal: abort.signal });
+  let called: HelpCall[] = [];
   const grow = flags.owned === "1" ? () => changed(nowEpoch()) : undefined;
+  const wanted = free ? async () => (called = await freshCalls()).length > 0 : undefined;
   const notable = { landMin, me: me.agent, tMin: REPLY_MINUTES, events };
   try {
     const res = await runWatch(its, {
@@ -1032,6 +1085,7 @@ async function cmdWatch(argv: string[], out: (s: string) => void, err: (s: strin
       },
       armWake: flags["no-arm-wake"] !== "1",
       grow,
+      wanted,
     });
     if (abort.signal.aborted) return 143;
     if (res.rateLimited) {
@@ -1041,6 +1095,10 @@ async function cmdWatch(argv: string[], out: (s: string) => void, err: (s: strin
     if (res.seedError) {
       err(`gh watch: the initial poll failed: ${res.seedError.message}`);
       return EXIT.POLL;
+    }
+    if (res.wanted) {
+      for (const c of called) out(callLine(c));
+      return EXIT.OK;
     }
     if (res.fire) {
       out(res.fire.line);

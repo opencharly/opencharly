@@ -251,6 +251,15 @@ if (argv.includes("--self-test")) {
     ["a later discussion of the same title is the hive's", "members", "scripts/gh/lib/members.ts", (s) => s.replace("d.number < kept.number", "d.number > kept.number")],
     ["a GraphQL refusal reads as posted", "members", "scripts/gh/lib/members.ts", (s) => s.replace("res.errors?.length || !res.data", "!res.data")],
     ["a STATUS stands on an issue", "members", CLI, (s) => s.replace('if (verb === "STATUS") throw', "if (false) throw")],
+    ["an ended call for help is listed", "members", "scripts/gh/lib/owned.ts", (s) => s.replace("utcEpoch(c.until) > nowEpoch && (!proves", "(!proves")],
+    ["a call the host cannot prove wakes it", "members", "scripts/gh/lib/owned.ts", (s) => s.replace("provable(e.requires, c, me.proves ?? [])", "true")],
+    ["a call for a CLAIM forgets what the issue requires", "members", "scripts/gh/lib/owned.ts", (s) => s.replace('...(c.wants === "CLAIM" ? requires : [])', "")],
+    ["a first arm waits over a call that stands", "members", CLI, (s) => s.replace('if (calls.length && flags["no-arm-wake"] !== "1") return EXIT.OK;', "")],
+    ["a call names a label that does not exist", "members", CLI, (s) => s.replace('if (verb === "HELP") await refuseUnknownLabels', 'if (false) await refuseUnknownLabels')],
+    ["a call for a step it does not take wakes it", "members", "scripts/gh/lib/owned.ts", (s) => s.replace('me.takes?.includes(c.wants === "share" ? "CLAIM" : c.wants)', "true")],
+    ["a call is hidden by the requires: of its issue", "members", CLI, (s) => s.replace('filterRequested && flags.calls !== "1"', "filterRequested")],
+    ["a waiting session hears no call", "members", W, (s) => s.replace("if (await opts.wanted?.())", "if (false)")],
+    ["any session calls for help on an owned issue", "members", H, (s) => s.replace("else if (st.owner && m.from !== st.owner) rule(p, false, `the issue is owned by ${st.owner}, and", "else if (false) rule(p, false, `the issue is owned by ${st.owner}, and")],
     ["a working session waits over nothing", "members", "scripts/gh/lib/members.ts", (s) => s.replace('m.slug === slug && m.stance === "available"', "m.slug === slug")],
     ["a free session's wait does not end with its STATUS", "members", CLI, (s) => s.replace("timeoutSec: wait.sec,", "timeoutSec: 90,")],
     // the derivation
@@ -263,7 +272,7 @@ if (argv.includes("--self-test")) {
     ["a landed PR's open issue owes nothing", "due", O, (s) => s.replace('if (issue.state === "open") out.push(', "if (false) out.push(")],
     ["a remote branch left is ignored", "due", O, (s) => s.replace("if (pr.headBranch) out.push(", "if (false) out.push(")],
     ["a peer's merged PR is judged", "due", O, (s) => s.replace(' || pr.state !== "merged" || !authored(pr, me)) continue;', ' || pr.state !== "merged") continue;')],
-    ["the work order is not oldest first", "due", O, (s) => s.replace(".sort((a, b) => a.createdEpoch - b.createdEpoch);", ";")],
+    ["the work order is not oldest first", "due", O, (s) => s.replace(" || a.createdEpoch - b.createdEpoch);", " || b.createdEpoch - a.createdEpoch);")],
     ["the judge lets an invalid CLAIM through", "comment", O, (s) => s.replace("if (ruling && !ruling.valid) return { problems:", "if (false) return { problems:")],
     ["a verdict from the PR's author passes", "comment", O, (s) => s.replace("if (PR_VERBS.has(msg.verb) && authored(thread, {", "if (false && authored(thread, {")],
     // the CLI
@@ -278,7 +287,7 @@ if (argv.includes("--self-test")) {
     ["the stop control traps a session when GitHub is down", "session", CLI, (s) => s.replace("out(`session: GitHub could not be read (${e?.message ?? e}) — the check did not run`);\n    return EXIT.OK;", "throw e;")],
     ["a watch records nothing", "session", CLI, (s) => s.replace("const forget = recordArmed(its.map((i) => i.key));", "const forget = () => {};")],
     ["a read watch keeps the owned marker", "session", CLI, (s) => s.replace("const forget = recordArmed(its.map((i) => i.key));", "const forget = recordArmed([...marks, ...its.map((i) => i.key)]);")],
-    ["a watch never reads its owned set again", "session", CLI, (s) => s.replace("      grow,\n    });", "    });")],
+    ["a watch never reads its owned set again", "session", CLI, (s) => s.replace("      grow,\n", "")],
     ["pr-check never vets the plan conformance map", "contract", P, (s) => s.replace('const why = vet(map.rows ? "#MapTable" : "#MapOneLine", map);', 'const why = "";')],
     ["pr-check does not say which plan row is wrong", "contract", P, (s) => s.replace('vet(map.rows ? "#MapTable" : "#MapOneLine", map)', 'vet("#PlanConformance", map)')],
     ["pr-check accepts any pasted stat", "contract", P, (s) => s.replace("if (f && f.additions + f.deletions !== Number(m[2]))", "if (false)")],
@@ -938,7 +947,7 @@ async function grid() {
 }
 
 const hiveStatus = (from, word, { hive = "hive:deploy", hours = 2, proves = "requires:kvm", on = "" } = {}) =>
-  msg("STATUS", from, { stance: word, body: [`Hive: ${hive}`, `Until: ${new Date(Date.now() + hours * 3600e3).toISOString().slice(0, 16)}Z`, `Proves: ${proves}`, "Knows: charly-vm", "Takes: RCA", ...(on ? [`On: ${on}`] : [])].join("\n") });
+  msg("STATUS", from, { stance: word, body: [`Hive: ${hive}`, `Until: ${new Date(Date.now() + hours * 3600e3).toISOString().slice(0, 16)}Z`, `Proves: ${proves}`, "Knows: charly-vm", "Takes: RCA, SPIKE", ...(on ? [`On: ${on}`] : [])].join("\n") });
 
 /** STATUS on the hives' discussions: `announce`, `members`, and the wait of a session with nothing in flight. */
 async function members() {
@@ -1034,6 +1043,10 @@ async function members() {
   const ends = new Date(Math.ceil((Date.now() + 5000) / 60000) * 60000);
   hives.push({ number: 80, title: "hive:security", node_id: "D8", html_url: "https://github.com/s", comments: [said(hiveStatus("slug-y", "available", { hive: "hive:security", hours: (ends.getTime() - Date.now() + 500) / 3600e3 }), 10)] });
   const ended = cli(["watch", "--owned", "--interval", "1", "--agent", "slug-y", "--session", "ses_y"], { timeoutMs: 90000 }).then((x) => ({ ...x, at: Date.now() }));
+  // The same end, for a session that has a thread to watch: it ends nothing.
+  hives.at(-1).comments.push(said(hiveStatus("slug-w", "available", { hive: "hive:security", hours: (ends.getTime() - Date.now() + 500) / 3600e3 }), 10));
+  keep(node("Issue", 77, { comments: planned }));
+  const pastEnd = cli(["watch", "acme/widget#77", "--owned", "--interval", "1", "--no-arm-wake", "--timeout", String(Math.ceil((ends.getTime() - Date.now()) / 1000) + 3), "--agent", "slug-w", "--session", "ses_w"], { timeoutMs: 90000 }).then((x) => ({ ...x, at: Date.now() }));
   r = await cli(waitFor("--timeout", "2"));
   expect(r.code === 5 && /nothing to watch/.test(r.err), "a watch over nothing is refused");
   hives.push({ number: 90, title: "hive:deploy", node_id: "D0", html_url: "https://github.com/d", comments: [said(hiveStatus("slug-x", "working", { on: "acme/widget#1" }), 60)] });
@@ -1069,8 +1082,90 @@ async function members() {
   search = (q) => /slug-y/.test(q) ? [] : [node("Issue", 8, { comments: [cm(1, msg("ASK", "peer-a", { to: ["slug-x"], body: "Can you test this on kvm?" }), iso(1))] })];
   r = await asked.done;
   expect(r.code === 0 && /^JOINED +acme\/widget#8/m.test(r.out), "a message addressed to it ends the wait");
+  // A call for help: posted, listed, and heard by a waiting session that can answer it.
+  search = () => [];
+  thread = node("Issue", 1, { comments: planned });
+  const callFor = (needs, wants = "SPIKE") => ["comment", "HELP", "acme/widget#1", "--wants", wants, "--needs", needs, "--until", "2h", "--body", "Run it twice.", ...idArgs];
+  r = await cli(callFor("requires:kvm"));
+  expect(r.code === 0 && /^## HELP\n\nFrom: slug-x\n\nWants: SPIKE\nNeeds: requires:kvm\nUntil: \S+Z\n\nRun it twice\.\n/.test(posts.at(-1)), "comment HELP writes the call block from its flags");
+  let count = posts.length;
+  r = await cli(["comment", "HELP", "acme/widget#1", "--wants", "SPIKE", "--until", "2h", "--body", "Run it twice.", ...idArgs]);
+  expect(r.code === 5 && /a HELP needs --wants .* --needs/.test(r.err) && posts.length === count, "a call that names no need is refused");
+  r = await cli(["comment", "ASK", "acme/widget#1", "--to", "peer-a", "--wants", "SPIKE", "--body", "Run it twice.", ...idArgs]);
+  expect(r.code === 5 && /--wants belongs to a HELP/.test(r.err) && posts.length === count, "another verb takes no field of a call");
+  r = await cli(callFor("requires:kvm", "share"));
+  expect(r.code === 5 && /only an owner has a share/.test(r.err) && posts.length === count, "a share of an unowned issue is refused");
+  r = await cli(callFor("requires:kmv"));
+  expect(r.code === 5 && /requires:kmv/.test(r.err) && posts.length === count, `a call for a label nobody can prove is refused (${r.err})`);
+  thread = node("Issue", 1, { comments: planned, state: "CLOSED" });
+  r = await cli(callFor("requires:kvm"));
+  expect(r.code === 5 && /ends when its issue closes/.test(r.err) && posts.length === count, `a call on a closed issue is refused (${r.err})`);
+  thread = node("Issue", 1, { comments: [...planned, cm(4, msg("CLAIM", "peer-a"))] });
+  r = await cli(callFor("requires:kvm"));
+  expect(r.code === 5 && /owned by peer-a/.test(r.err) && posts.length === count, "a call on another session's issue is refused");
+  const calling = (number, needs, wants = "SPIKE", hours = 2) => node("Issue", number, { labels: ["hive:deploy"], createdAt: `2026-01-0${number}T00:00:00Z`, comments: [...planned, cm(9, msg("HELP", "peer-a", { body: `Wants: ${wants}\nNeeds: ${needs}\nUntil: ${new Date(Date.now() + hours * 3600e3).toISOString().slice(0, 16)}Z\n\nRun it twice.` }), iso(3 * 3600))] });
+  // Its issue needs a cluster for the fresh proof; the call on it needs only kvm.
+  const clustered = calling(5, "requires:kvm");
+  clustered.labels.nodes.push({ name: "requires:kubernetes" });
+  const order = [calling(1, "requires:kvm", "SPIKE", -1), calling(2, "requires:arm64"), calling(3, "requires:kvm")];
+  thread = order[0];
+  search = (q) => (/label:"hive:deploy"/.test(q) ? order : []);
+  const keysOf = (out) => [...out.matchAll(/^[A-Z-]+ +acme\/widget#(\d) /gm)].map((x) => x[1]).join("");
+  r = await cli(["worklist", "--label", "hive:deploy"]);
+  expect(r.code === 0 && /^READY +acme\/widget#2 .*\nHELP +acme\/widget#2  from=peer-a wants=SPIKE needs=requires:arm64 until=\S+Z: Run it twice\.$/m.test(r.out) && keysOf(r.out) === "22331", `worklist lists the issues that call for help first, and no call that has ended (${keysOf(r.out)})`);
+  r = await cli(["worklist", "--label", "hive:deploy", "--profile", kvm]);
+  expect(r.code === 0 && keysOf(r.out) === "3312", `a work list for a host puts first and shows only the calls that host can answer (${keysOf(r.out)})`);
+  r = await cli(["worklist", "--label", "hive:deploy", "--calls", "--profile", kvm]);
+  expect(r.code === 0 && keysOf(r.out) === "33", `worklist --calls lists the calls the host can prove (${keysOf(r.out)})`);
+  search = (q) => (/label:"hive:deploy"/.test(q) ? [clustered] : []);
+  r = await cli(["worklist", "--label", "hive:deploy", "--calls", "--profile", kvm]);
+  expect(r.code === 0 && keysOf(r.out) === "55" && !/SKIPPED|skipped/.test(r.err + r.out), `a call is matched by its own needs, not by its issue's (${keysOf(r.out)})`);
+  const claimable = calling(5, "requires:kvm", "CLAIM");
+  claimable.labels.nodes.push({ name: "requires:kubernetes" });
+  search = (q) => (/label:"hive:deploy"/.test(q) ? [claimable] : []);
+  r = await cli(["worklist", "--label", "hive:deploy", "--calls", "--profile", kvm]);
+  expect(r.code === 0 && keysOf(r.out) === "", `a call for a CLAIM is shown only to a host that proves what the issue requires (${keysOf(r.out)})`);
+  search = () => [];
+  const waiting = cliReady(waitFor("--timeout", "30"), /FREE +hive:deploy/);
+  await waiting.ready;
+  search = (q) => (/label:"hive:deploy"/.test(q) ? [calling(2, "requires:arm64"), calling(4, "requires:kvm", "PLAN")] : []);
+  const deaf = cli(waitFor("--timeout", "3"));
+  r = await waiting.done;
+  expect(r.code === 143, `a re-arm replaces the wait (${r.code})`);
+  r = await deaf;
+  expect(r.code === 4, `a call it cannot prove, or for a step it does not take, wakes no one (${r.code})`);
+  const hears = cliReady(waitFor("--timeout", "30"), /FREE +hive:deploy/);
+  await hears.ready;
+  search = (q) => (/label:"hive:deploy"/.test(q) ? order : []);
+  r = await hears.done;
+  expect(r.code === 0 && /^HELP +acme\/widget#3  from=peer-a wants=SPIKE/m.test(r.out) && !/widget#[12]/.test(r.out), "a call it can answer ends the wait");
+  r = await cli(waitFor("--timeout", "2"));
+  expect(r.code === 0 && /^HELP +acme\/widget#3/m.test(r.out), `a first arm ends at once at a call that stands (${r.code})`);
+  r = await cli(waitFor("--no-arm-wake", "--timeout", "2"));
+  expect(r.code === 4 && /^HELP +acme\/widget#3/m.test(r.err), "a re-arm reports a call it has reported before and waits on");
+  // With a thread to watch, a call wakes the free session too, and what cannot be read never ends that watch.
+  const busy = (...more) => ["watch", "acme/widget#1", ...waitFor("--no-arm-wake", ...more).slice(1)];
+  search = () => [];
+  const both = cliReady(busy("--timeout", "30"), /FREE +hive:deploy/);
+  await both.ready;
+  search = (q) => (/label:"hive:deploy"/.test(q) ? order : []);
+  r = await both.done;
+  expect(r.code === 0 && /^HELP +acme\/widget#3/m.test(r.out), `a call wakes a free session that has threads to watch (${r.code})`);
+  hivesDown = { http: 500, body: { message: "down" } };
+  r = await cli(busy("--timeout", "2"));
+  hivesDown = null;
+  expect(r.code === 4 && /your STATUS could not be read/.test(r.err), `a STATUS that cannot be read does not end the watch of its threads (${r.code})`);
+  search = (q) => (/label:"hive:deploy"/.test(q) ? Object.assign([], { incomplete: true, total: 7 }) : []);
+  r = await cli(busy("--timeout", "2"));
+  expect(r.code === 4 && /the calls for help read 0 of 7 matches — the result is INCOMPLETE/.test(r.err), `a search for calls that GitHub cut short is told (${r.err})`);
+  search = (q) => (/label:"hive:deploy"/.test(q) ? { http: 500, body: { message: "down" } } : []);
+  r = await cli(busy("--timeout", "3"));
+  expect(r.code === 4 && /could not be read; the watch asks again at its first poll/.test(r.err) && /asks again at the next poll/.test(r.err), `calls that cannot be read do not end it (${r.code})`);
+
   r = await ended;
-  expect(r.code === 0 && /^FREE-ENDED +hive:security/m.test(r.out) && r.at >= ends.getTime() && r.at < ends.getTime() + 15_000, "the wait ends with the STATUS");
+  expect(r.code === 0 && /^FREE-ENDED +hive:security/m.test(r.out) && r.at >= ends.getTime() && r.at < ends.getTime() + 15_000, `the wait ends with the STATUS (${r.code}, ${r.at - ends.getTime()} ms after it: ${r.out}${r.err})`);
+  r = await pastEnd;
+  expect(r.code === 4 && /^FREE +hive:security/m.test(r.err) && !/FREE-ENDED/.test(r.out) && r.at > ends.getTime(), `the end of the STATUS does not end a watch with threads (${r.code}: ${r.out}${r.err})`);
   search = () => [];
   hives.length = 0;
 }
