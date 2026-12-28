@@ -872,8 +872,14 @@ const server = createServer((req, res) => {
     return json({ message: "not found" }, 404);
   });
 });
+server.keepAliveTimeout = 0; // never closes an idle connection: a write sent at that moment would be lost
 await new Promise((r) => server.listen(0, "127.0.0.1", r));
 process.env.GITHUB_API_URL = `http://127.0.0.1:${server.address().port}`;
+{
+  // Node announces in this header when it will close an idle connection.
+  const closesAfter = (await fetch(`${process.env.GITHUB_API_URL}/user`, { headers: { authorization: "token test" } })).headers.get("keep-alive");
+  expect(closesAfter === null, `the test server announces no end of an idle connection [${closesAfter}]`);
+}
 const runtime = mkdtempSync(join(tmpdir(), "check-gh-tools-rt-"));
 process.env.XDG_CACHE_HOME = join(runtime, "cache");
 
