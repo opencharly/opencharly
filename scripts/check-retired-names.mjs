@@ -255,6 +255,12 @@ function selfTest() {
       "a mention in a comment BEHIND code is out of scope too",
       fixture(join(scratch, "g"), (dir) => writeFileSync(join(dir, "spec", "packet.go"), "package spec\n\nfunc Form(b byte) int {\n\tif b == '\"' { // the legacy form of a packet\n\t\treturn 1\n\t}\n\treturn 0\n}\n")),
       true,
+      2, // this comment, and the one of the census file
+    ]);
+    cases.push([
+      "a retired name behind a DIVISION turns the gate RED",
+      fixture(join(scratch, "l"), (dir) => writeFileSync(join(dir, "spec", "ratio.go"), "package spec\n\nvar ratio = total / legacyCount\n")),
+      false,
     ]);
     cases.push([
       "a retired name in a STRING behind a // of its own turns the gate RED",
@@ -286,12 +292,16 @@ function selfTest() {
   }
 
   let reds = 0;
-  for (const [title, root, wantClean] of cases) {
+  for (const [title, root, wantClean, wantComments] of cases) {
     failed = 0;
     const r = scan(root, "main");
     const out = judge(`\n== ${title}`, r, loadBaseline(root));
     const clean = failed === 0;
     let armOk = clean === wantClean;
+    if (armOk && wantComments !== undefined && r.comments !== wantComments) {
+      armOk = false;
+      console.log(`  FAIL  self-test: ${r.comments} comment(s) counted, want ${wantComments}`);
+    }
     const wantSkip = title.startsWith("a missing checkout");
     if (armOk && wantSkip && !out.includes("SKIP  sdk:")) {
       armOk = false;

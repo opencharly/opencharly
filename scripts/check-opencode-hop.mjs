@@ -162,8 +162,14 @@ const server = createServer((req, res) => {
     res.end(JSON.stringify({ message: `unexpected ${req.method} ${req.url}` }));
   });
 });
+server.keepAliveTimeout = 0; // never closes an idle connection: a write sent at that moment would be lost
 await new Promise((r) => server.listen(0, "127.0.0.1", r));
 process.env.GITHUB_API_URL = `http://127.0.0.1:${server.address().port}`;
+{
+  // Node announces in this header when it will close an idle connection.
+  const closesAfter = (await fetch(`${process.env.GITHUB_API_URL}/user`, { headers: { authorization: "token test" } })).headers.get("keep-alive");
+  ok(closesAfter === null, `the test server announces no end of an idle connection [${closesAfter}]`);
+}
 process.env.GITHUB_TOKEN = "test-token";
 const ctx = { sessionID: "ses_opencode_gate" };
 const id = { agent: "gate-slug", model: "Provider Model", confidence: "documentation reviewed" };

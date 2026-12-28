@@ -1614,7 +1614,7 @@ _streamMethodWord: [for w, r in _method if r.stream {w}] // D-PROTO-10
 #BindNeed:      {type!: #Word, name!: #Text, config!: #Opaque} @owner(core) // S10
 #BindProvide:   {node!: #Ref, config!: #Opaque} @owner(core) // S10, D-CAP-4: the providing node, and its entry under `provide:`
 #BindOutput:    {binding!: #Binding} @owner(core) // D-CAP-4: what the type owner returns, recorded as state
-#UnbindInput:   {binding!: #Binding, deployment!: #Ref} @owner(core) // D-CAP-4: the binding it recorded, and its deployment
+#UnbindInput:   {binding!: #Binding, deployment!: #Ref} @owner(core) // D-CAP-11: the binding it recorded, and its deployment
 #CallInput:     {request!: #Opaque} @owner(core) // S10
 #CallOutput:    {reply!: #Opaque} @owner(core) // S10
 // One granted item. A grant that holds a host resource names it and the lease mode its mechanism
