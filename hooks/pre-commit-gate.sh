@@ -38,10 +38,7 @@
 #
 #      That set is DEFINED ONCE — scripts/pin-contract-inputs.sh — and this file
 #      only MEASURES it: which of the staged paths are gitlinks, and which are
-#      declaration files. The wave body's coverage decision (scripts/ff-evidence.sh)
-#      reads the SAME definition, because it asks the SAME question — can this diff
-#      violate the pin check? — and a second, narrower copy of that question is how
-#      the shipped class came to be wrong in the first place.
+#      declaration files.
 #
 #      A commit that changes NONE of them leaves every value the check reads as it
 #      was, so it cannot violate the check. The class is a deliberate SUPERSET of
@@ -71,8 +68,8 @@ cd "$ROOT"
 
 INDEX="${1:-}"
 
-# The pin contract's commit-carried inputs: ONE definition, shared with the wave
-# body's coverage decision (scripts/pin-contract-inputs.sh). It is sourced, not
+# The pin contract's commit-carried inputs: ONE definition
+# (scripts/pin-contract-inputs.sh). It is sourced, not
 # executed — and a missing file must fail LOUD, because a gate that could not read
 # the rule would decide "nothing changed" and skip the check.
 if [ ! -f "$ROOT/scripts/pin-contract-inputs.sh" ]; then
@@ -117,7 +114,7 @@ STAGED_NAMES="$(staged_names)"
 # introduces a pin — so match either.
 #
 # What the class needs is the PATHS of those entries, not their count: the RULE
-# that decides is shared (scripts/pin-contract-inputs.sh), so this file only has to
+# that decides is defined in scripts/pin-contract-inputs.sh, so this file only has to
 # MEASURE — it must never re-state what the class is.
 #
 # `awk`, not `grep -c`: the path is the field after the TAB, so a path carrying a
