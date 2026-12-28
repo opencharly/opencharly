@@ -102,7 +102,7 @@ what a reader types and sees. The table has the ones a page meets most. When a r
 architecture's word, the old name of that concept leaves the table, *Words of the product* and
 every page.
 
-| The shipped tool | In the architecture and the grievances page |
+| The shipped tool | In the architecture and the examples of the grievances page |
 |---|---|
 | plan (`plan:`) | a candy's checks: the `check` steps of its `step:` list |
 | check bed: a deploy you write and mark `disposable: true` | check instance: generated from the candy, never written |
@@ -112,8 +112,9 @@ every page.
 | `base:` with a candy list | `from:` with `require:` |
 
 The registry lists more words under "Not". Where the shipped tool does not spell such a word, no page
-uses it: instead of *layer*, say candy; instead of *substrate*, say deployment kind, or venue for the
-place a deployment is reached.
+uses it for that concept: a *layer* that means a candy is a candy, and a *substrate* is a deployment
+kind, or a venue where the page means the place a deployment is reached. A word keeps its other
+senses: a container image has layers.
 
 Keep to the set of the page you are on, and do not mix the two on one page. The architecture
 uses the right column only: its own check fails on every word that its closed term registry lists
