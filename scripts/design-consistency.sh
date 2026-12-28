@@ -25,12 +25,13 @@
 #              files and the parity and capability ledgers resolves, and every § reference in
 #              DESIGN.md, DESIGN.cue and each ledger's requirement column; the parity
 #              ledger's mechanism column is a §1.1 mechanism id, workflow or authoring
-#   5 words    no "Not" term of the §2 registry (or its plural) appears outside §2; every key in DESIGN.cue is
-#              singular (keys ending in `s` must be listed in D-NAME-1); every S<n> pattern
-#              reference is defined in §10.1; no prose states a set's size (A.6); a backticked
-#              protocol method is spelled as its word list spells it; kind words,
-#              directives and the field names of node-bearing bodies are disjoint (D-SCH-6); every
-#              backticked `#…`/`_…` name in DESIGN.md prose is a definition of DESIGN.cue
+#   5 words    no "Not" term of the §2 registry (or its plural) appears outside §2, nor inside the name
+#              of a definition or a hidden field; every key in DESIGN.cue is singular (keys ending in
+#              `s` must be listed in D-NAME-1); every S<n> pattern reference is defined in §10.1; no
+#              prose states a set's size (A.6); a backticked protocol method is spelled as its word
+#              list spells it; kind words, directives and the field names of node-bearing bodies are
+#              disjoint (D-SCH-6); every backticked `#…`/`_…` name in DESIGN.md prose is a definition
+#              of DESIGN.cue
 #   6 patterns DESIGN.cue uses only §10.1's constructs (D-PAT-1): no close(), no matchN, no
 #              forbidden field ?: _|_, exactly one open struct {...} (#Opaque), and every other use of
 #              #Opaque marks itself `// S10` — no first-party word is left untyped (D-KIND-5)
@@ -420,16 +421,40 @@ awk '/^## [0-9]+\. Vocabulary /{s=1} s && /^#{2,3} [0-9.]+ Naming rules$/{s=0} s
 } | tr -d '`' | sed 's/^ *//; s/ *$//' | g -v '^—\?$' | g -v '^$' | sort -u > "$work/banned"
 # the prose outside §2, as "<line>:<text>" — the file name is never part of the matched text
 awk '/^## [0-9]+\. Vocabulary /{s=1} s && /^#{2,3} [0-9.]+ Naming rules$/{s=0} { if (!s) print FNR ":" $0 }' "$md" > "$work/prose"
-awk '{ print FNR ":" $0 }' "$schema" > "$work/schema-lines"
-while read -r term; do
-	pat="(^|[^[:alnum:]_-])$(sed 's/[][\.*^$]/\\&/g' <<<"$term")(s|es)?([^[:alnum:]_-]|$)"
-	g -iE -- "$pat" "$work/prose" | cut -d: -f1 | while read -r ln; do
-		echo "FAIL DESIGN.md:$ln: '$term' is a §2 \"Not\" term"
-	done
-	g -iE -- "$pat" "$work/schema-lines" | cut -d: -f1 | while read -r ln; do
-		echo "FAIL DESIGN.cue:$ln: '$term' is a §2 \"Not\" term"
-	done
-done < "$work/banned" > "$work/wording"
+# schema_lines: DESIGN.cue on stdin as "<line>:<text>", and behind the text the parts of each definition and hidden
+# field in it. The design chose those names, so their parts are words too: `_peerNeedsNetwork` has `peer`. Any other
+# compound name may be one that another system gave, such as `VirtualMachineSnapshot` (D-NAME-2).
+schema_lines() {
+	awk '{
+		text = FNR ":" $0; rest = $0
+		while (match(rest, /[#A-Za-z0-9_]+/)) {
+			name = substr(rest, RSTART, RLENGTH); rest = substr(rest, RSTART + RLENGTH)
+			if (name !~ /^[#_]/) continue
+			gsub(/[A-Z]|[0-9]+/, " &", name); gsub(/_/, " ", name); text = text " " name
+		}
+		print text
+	}'
+}
+# banned_words <DESIGN.md|DESIGN.cue> <lines>: one line per banned term of a "<line>:<text>" file. A term with a hyphen
+# is found with a space too, as no name can have a hyphen.
+banned_words() {
+	while read -r term; do
+		pat="(^|[^[:alnum:]_-])$(sed 's/[][\.*^$]/\\&/g; s/-/[ -]/g' <<<"$term")(s|es)?([^[:alnum:]_-]|$)"
+		g -iE -- "$pat" "$2" | cut -d: -f1 | while read -r ln; do
+			echo "FAIL $1:$ln: '$term' is a §2 \"Not\" term"
+		done
+	done < "$work/banned"
+}
+schema_lines < "$schema" > "$work/schema-lines"
+{
+	banned_words DESIGN.md "$work/prose"
+	banned_words DESIGN.cue "$work/schema-lines"
+	# the leg's own arms: the first six names have a term as one of their parts, the other three have none
+	arms=(_peerNeedsNetwork _peer '#HostProbe' '#Probe2' _golden_image '#ImageCandy' VirtualMachineSnapshot volume_snapshot _scopedPeerless)
+	printf '%s: true\n' "${arms[@]}" | schema_lines > "$work/arm.lines"
+	found="$(banned_words DESIGN.cue "$work/arm.lines" | cut -d: -f2 | sort -u | paste -sd' ')"
+	[[ "$found" == "1 2 3 4 5 6" ]] || echo "FAIL words self-test: a §2 \"Not\" term is in the names 1 2 3 4 5 6 of ${arms[*]}, and was found in: $found"
+} > "$work/wording"
 if [[ -s "$work/wording" ]]; then cat "$work/wording"; fail=1; fi
 
 # singular keys: every json field of every generated struct and every registry key
