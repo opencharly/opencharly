@@ -57,10 +57,11 @@ export async function availableAs(slug: string, nowEpoch: number, opts: ReadOpti
 }
 
 /**
- * How long a free session's watch may last, and whether its STATUS is what ends it: until that STATUS
- * ends, or for `timeoutSec` when that is shorter. A STATUS that ended meanwhile leaves one second, because 0 is no limit.
+ * How long a watch may last, and whether the STATUS of a free session is what ends it. With threads to
+ * watch only `timeoutSec` does. With none it lasts until that STATUS ends, or for `timeoutSec` when that is shorter. A STATUS that ended meanwhile leaves one second, because 0 is no limit.
  */
-export function freeWait(m: Member, timeoutSec: number, nowEpoch: number): { sec: number; ends: boolean } {
+export function freeWait(m: Member | null, idle: boolean, timeoutSec: number, nowEpoch: number): { sec: number; ends: boolean } {
+  if (!m || !idle) return { sec: timeoutSec, ends: false };
   const left = Math.max(1, utcEpoch(m.until) - nowEpoch);
   return timeoutSec && timeoutSec < left ? { sec: timeoutSec, ends: false } : { sec: left, ends: true };
 }

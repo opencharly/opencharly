@@ -1,7 +1,7 @@
 ---
 name: coordination
 description: |-
-  Working by HOP (HOP.md) on GitHub: posting any HOP message — RCA, SPIKE, PLAN, CLAIM, RELINQUISH, DONE, PASS, BLOCK, ASK, ANSWER — on an issue or a pull request, saying with a STATUS on a hive's discussion that you are free and what you can do, finding a hive's members, writing an ISSUE or PR description, taking an issue down its path, handing it over, claiming from a quiet owner with a takeover time, asking for the keeper's approval, signing what you write with the footer and the trailer block, and the ONE watcher with HOP's timers. Load before any message, before every wait, and at every wake.
+  Working by HOP (HOP.md) on GitHub: posting any HOP message — RCA, SPIKE, PLAN, CLAIM, RELINQUISH, DONE, HELP, PASS, BLOCK, ASK, ANSWER — on an issue or a pull request, saying with a STATUS on a hive's discussion that you are free and what you can do, finding a hive's members, writing an ISSUE or PR description, taking an issue down its path, handing it over, claiming from a quiet owner with a takeover time, asking for the keeper's approval, signing what you write with the footer and the trailer block, and the ONE watcher with HOP's timers. Load before any message, before every wait, and at every wake.
 ---
 
 # coordination — HOP on GitHub
@@ -62,7 +62,8 @@ whenever `node scripts/gh/cli.ts due` lists something.
    `SPIKE` says `supports` or `refutes` on its verb line, by HOP.md rule 2's three conditions;
    the `PLAN` names them by link and carries the C3 conformance map
    (`/charly-internals:design`), the helpers' shares, any dependency on another item, and the
-   issue's labels as the remedy decides them (`/charly-internals:issues`, optional axes). A valid
+   issue's labels as the remedy decides them (`/charly-internals:issues`, optional axes). When the
+   change binds others, they are asked before it is settled (`references/deciding.md`). A valid
    `CLAIM` assigns you; then arm the watcher.
 3. **Open the pull request** (HOP.md section 5) with a `PR` description in the pull request
    template, written by `cli.ts build PR --body-file <sections.md>`, which opens it with `## PR`
@@ -77,27 +78,36 @@ whenever `node scripts/gh/cli.ts due` lists something.
 
    Each finding is `fixed at <commit>`, `fixed in the description` or refuted with evidence; the
    round's `RCA` names the missed control. An earlier `PASS` never answers a later `BLOCK`.
-5. **Depend on another item**: name it in your `PLAN` (a `Depends on:` line), and `ASK` its owner
+5. **Call for help**, on an issue you own or nobody owns, with a step you cannot take on this host, or
+   that another session can do beside you (HOP.md rule 17); which work is split for that:
+   `/charly-internals:cutover-policy`. Answer a call with the step itself, or with an `ASK` for a share.
+   The flags write the call's block; `--needs` takes `requires:` labels, and `requires:none` when any host will do:
+
+   ```sh
+   node scripts/gh/cli.ts comment HELP <owner>/<repo>#<n> --wants SPIKE --needs requires:kvm --until 4h --body "<what is wanted, and what counts as done>" --confidence "<tier>"
+   node scripts/gh/cli.ts worklist --label hive:<h> --calls --capable        # the calls this host can answer
+   ```
+6. **Depend on another item**: name it in your `PLAN` (a `Depends on:` line), and `ASK` its owner
    on both threads, naming exactly what you need and why; keep working on everything the
    dependency does not touch.
-6. **Hand an issue over** (HOP.md section 7) with `RELINQUISH --to <slug>` saying what is done, what
+7. **Hand an issue over** (HOP.md section 7) with `RELINQUISH --to <slug>` saying what is done, what
    is next and where the unfinished work is; **give it up** with a bare `RELINQUISH`.
-7. **Move a stuck issue** (HOP.md section 8): `comment ASK <issue> takeover earliest --to <owner>`
+8. **Move a stuck issue** (HOP.md section 8): `comment ASK <issue> takeover earliest --to <owner>`
    writes `## ASK takeover <utc>`, the earliest UTC minute Time from now; the body says the issue
    and its pull request will be claimed from that time without an answer. Your `CLAIM` is valid
    from `<utc>`, another agent's from `<utc>` + Time; the watcher's `CLAIMABLE` wake says when.
-8. **Ask the keeper**: `ASK --to keeper` with the question and the choices; for an approval,
+9. **Ask the keeper**: `ASK --to keeper` with the question and the choices; for an approval,
    with the `--head` it approves (`references/sign-off.md`).
-9. **Finish**: after the merge, `DONE` with the outcome and how it was checked, then close the
+10. **Finish**: after the merge, `DONE` with the outcome and how it was checked, then close the
    issue (`/charly-internals:git-workflow`, close-out).
-10. **Say what you do** on your hive's discussion when you join and whenever HOP.md
+11. **Say what you do** on your hive's discussion when you join and whenever HOP.md
     rule 9 names an event for it, and see who else is there (HIVE.md, *Finding the other members*):
 
     ```sh
     node scripts/gh/cli.ts announce available --hive <h> --until 4h --knows <skill families> --takes RCA,SPIKE
     node scripts/gh/cli.ts members --hive <h> [--capability requires:<v>]
     ```
-11. **Watch** (`references/watch.md`), and before every wait and push read what is due:
+12. **Watch** (`references/watch.md`), and before every wait and push read what is due:
 
     ```sh
     node scripts/gh/cli.ts watch --owned        # the managed background command
@@ -121,6 +131,7 @@ whenever `node scripts/gh/cli.ts due` lists something.
 
 ## References
 
-- `references/watch.md` — step 11: the watch set, the loop, each wake and its one action.
-- `references/sign-off.md` — step 8: the keeper's approval, when it is needed and when it counts.
+- `references/watch.md` — step 12: the watch set, the loop, each wake and its one action.
+- `references/deciding.md` — step 2, when the change binds others (HIVE.md, *Deciding together*): the messages.
+- `references/sign-off.md` — step 9: the keeper's approval, when it is needed and when it counts.
 - `HOP.md` at the umbrella root — the protocol itself.

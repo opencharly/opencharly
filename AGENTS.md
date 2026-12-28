@@ -60,10 +60,11 @@ feature that does not pay for itself is a defect to fix in the open.
 ## The work loop
 
 Find or file the issue → RCA what you found (C1) → spike the candidate fixes (C2) → conform the
-winner to DESIGN (C3) → `PLAN` and `CLAIM` it ([HOP](#hop)) → schema first if a shape changes →
-implement → prove it (C8, C11) → land it through a pull request → close out with `DONE` → take
-the next item: what `node scripts/gh/cli.ts due` lists, then the next ready issue of the work
-order your capability profile satisfies.
+winner to DESIGN (C3) → `PLAN` it ([HOP](#hop)); when parts of it stand alone, file each as its own
+issue (C6) and call for `HELP` on the ones that can start → `CLAIM` the part you do → schema first
+if a shape changes → implement → prove it (C8, C11) → land it through a pull request → close out
+with `DONE` → take the next item: what `node scripts/gh/cli.ts due` lists, then a call for `HELP` or
+the next ready issue of the work order that your capability profile satisfies.
 
 A session is always **working** (some thread it owns or posted on has a step it can take),
 **waiting** (everything it watches waits on someone else, its one watcher is armed, and `due`
@@ -76,8 +77,10 @@ states, the stop control and how to resume after an interruption.
 **Ask the keeper only for one of these** (closed list; other texts cite the ids):
 
 - **K1 — A design change.** A plan cannot conform to DESIGN, or needs a change to `DESIGN.md`,
-  `DESIGN.cue` or `design/`, including an amendment for functionality DESIGN lacks.
-- **K2 — A sign-off.** A keeper sign-off is required. Ask as soon as you know it.
+  `DESIGN.cue` or `design/`, including an amendment for functionality DESIGN lacks; or a core decision
+  needs the keeper's yes. Ask once the hive's steps for it have ended (HIVE.md, *Deciding together*).
+- **K2 — A sign-off.** A keeper sign-off is required. Ask as soon as you know it, and for a core decision
+  once those steps have ended (K1).
 - **K3 — An irreversible act.** An irreversible or outward-facing action outside `disposable:
   true` authority, or deleting work whose merge is not proven.
 - **K4 — A contradiction.** Two of the umbrella's authoritative files contradict each other, and
@@ -125,7 +128,7 @@ a defect in its `triggers:`.
 |---|---|
 | Any task: the loop, the three states, asking the keeper, waiting, command hygiene, memory | `/charly-internals:session` |
 | Finding or filing an issue / issue labels / a label-combination work order or backlog batch | `/charly-internals:issues` |
-| Any HOP message — RCA, SPIKE, PLAN, CLAIM, RELINQUISH, DONE, ASK, ANSWER, and the ISSUE and PR descriptions — on an issue or a pull request / a `STATUS`, and who is in a hive now / a hand-over, a quiet owner, an approval / arming or re-arming the watcher / what is due / the header, the footer and the trailer block | `/charly-internals:coordination` |
+| Any HOP message — RCA, SPIKE, PLAN, CLAIM, RELINQUISH, DONE, HELP, ASK, ANSWER, and the ISSUE and PR descriptions — on an issue or a pull request / a `STATUS`, and who is in a hive now / a hand-over, a quiet owner, an approval / arming or re-arming the watcher / what is due / the header, the footer and the trailer block | `/charly-internals:coordination` |
 | C1 — any unexpected failure, error, warning, anomaly, or doc-vs-reality divergence, before any remediation | `/charly-internals:root-cause-analyzer` |
 | An RCA has named a cause and a fix is about to be implemented / a spike round / a C2 exemption / a high-risk assumption (RDD) | `/charly-internals:spike` |
 | Adding or reshaping a field / shape / kind / verb / capability / mechanism / editing `DESIGN.md`, `DESIGN.cue` or `design/` / citing a `D-<AREA>-<n>` id / the C3 plan conformance pass / doubt about what the design requires / work that needs a feature DESIGN specifies and the code lacks / functionality DESIGN lacks / `charly task design-check` | `/charly-internals:design` |
@@ -183,8 +186,8 @@ rerun the gate, or ask the keeper when the list above allows it.
   takes the form DESIGN gives it, built producer-first; a designed feature the work needs is built,
   never worked around. D-LAW-13 says when and how DESIGN itself changes: a change of what it demands is
   the last option, and every change lands in its own keeper-signed PR, merged before any code that
-  depends on it. A PR carries a DESIGN change or code,
-  never both. (The `*-baseline.tsv`, `*-admission.tsv` and
+  depends on it. What binds others is decided with them (HIVE.md, *Deciding together*). A PR carries a
+  DESIGN change or code, never both. (The `*-baseline.tsv`, `*-admission.tsv` and
   `*-census.tsv` gate-state files under `design/` move with the code that fixes their drift.) Map
   each changed surface to the `D-<AREA>-<n>` row that governs it, and quote its sentence in the
   `PLAN` and the body. Both validators read DESIGN on `main` and judge the diff against it
@@ -214,7 +217,8 @@ rerun the gate, or ask the keeper when the list above allows it.
   replaces, renames or reshapes anything. **Do:** **Hard Cutover by Default:** move every in-scope
   occurrence and every sibling of the same mechanism together (code, tests, schemas, generated
   files, docs), and delete old names, shims, aliases and stale text in the same PR. No dual path,
-  no deferred half. A cutover too big for one PR is split into issues, each a complete slice.
+  no deferred half. A cutover too big for one PR is split into issues, each a complete slice
+  (`/charly-internals:cutover-policy`, *A part that stands alone*).
   Generated text whose generator cannot run is a slice of its own: its issue names the dependency
   its generator waits for, the generated outputs, their consumer and acceptance, and the
   regeneration checkpoint.
@@ -250,9 +254,9 @@ rerun the gate, or ask the keeper when the list above allows it.
   - every Markdown or CUE file at a repository's root (`AGENTS.md`, `DESIGN.md`, `HOP.md`,
     `HOP.cue`, `HIVE.md` and `DGM.md` among them). The marketplace's `DISPATCHER.md` is
     the one exception: it is generated, and the org's gate refuses a pull request whose committed
-    corpus is not the generator's output. It stays guarded in a change that also edits the
-    generator: `tools/marketplace-cli/`, or a `charly.yml` or `go.work` other than the refs list
-    `candy/charly-marketplace/charly.yml`;
+    corpus is not the generator's output. `DISPATCHER.md` stays guarded in a change that also touches
+    what chooses or holds the generator: `tools/marketplace-cli/`, a `go.work`, or a `charly.yml`, unless
+    nothing in that `charly.yml` changes but release tags of `opencharly` repositories;
   - the design text under `design/`, except its gate-state files (C3);
   - the umbrella's `hooks/`, `.claude/hooks/` and `scripts/gh/`;
   - in `opencharly/.github`, the label taxonomy and the review workflows (`pr-validator.yml`,
@@ -294,7 +298,8 @@ and `/charly-internals:coordination` is how charly speaks it on GitHub). Charly'
   is not yours.
 - **Write only what HOP asks**, and only on the threads (a hive's discussion takes `STATUS` and nothing
   else): a local file, chat or memory note is never
-  a channel. Answer every `ASK`, `BLOCK` and `RELINQUISH` addressed to you before your next push.
+  a channel. Answer every `ASK`, `BLOCK` and `RELINQUISH` addressed to you before your next push;
+  only the notice that closed your pull request waits until its successor is open (HOP.md rule 15).
 - **Watch** every issue and PR you sent a message on, with ONE watcher
   (`node scripts/gh/cli.ts watch --owned`, a managed background command), armed only when no step
   can be taken, and re-armed after every wake. **Done when:** `node scripts/gh/cli.ts due --check`

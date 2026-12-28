@@ -75,12 +75,13 @@ HOP's messages and the watcher are `/charly-internals:coordination`.
 
    ```sh
    git -C <worktree> push origin feat/<slug>
-   gh pr create --repo <owner>/<repo> --base main --head feat/<slug> --title "<subject>" --body-file <body.md>
+   node scripts/gh/cli.ts pr create --worktree <worktree> --title "<subject>" --body-file <body.md>
    ```
 
-   On a later push the body of the open PR is replaced BEFORE the push, and read back:
-   `gh pr edit <n> --repo <owner>/<repo> --body-file <body.md>`, then
-   `gh pr view <n> --repo <owner>/<repo> --json body --jq .body`.
+   On a later push the body of the open PR is replaced BEFORE the push, and after the `ANSWER` to a
+   `BLOCK`, because an unanswered one is a finding:
+   `node scripts/gh/cli.ts pr edit <owner>/<repo>#<n> --worktree <worktree> --body-file <body.md>`.
+   Both run `pr-check` first and send nothing on a finding.
 
 7. **Watch it** — `node scripts/gh/cli.ts watch --owned`. The pull request names the issue it
    closes, so the push needs no comment.

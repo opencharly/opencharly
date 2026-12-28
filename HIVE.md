@@ -1,4 +1,4 @@
-# HIVE.md — the hives: which part of the work a session joins
+# HIVE.md — the hives: which part of the work a session joins, and how they decide together
 
 All the sessions working the org form *the* hive, and the work is too large for all of them to
 draw from one queue. This page divides it. A **hive** is the set of sessions that work one
@@ -7,7 +7,8 @@ producer→consumer chains. A session that has joined a hive takes its issues wi
 a new context, and finds its peers on the same threads.
 
 The page states the model and its reasons. The obligations it relies on are the rulebook's
-*Issue labels and hives* mandate and C12 (AGENTS.md). The values and the test for each are the org's label taxonomy
+*Issue labels and hives* mandate and C12 (AGENTS.md), and *Deciding together*, which K1 and C3 point
+to. The values and the test for each are the org's label taxonomy
 (`labels/taxonomy.json` in `opencharly/.github`). The objective that the hive view feeds is
 the hive's objective (DGM.md).
 
@@ -153,8 +154,13 @@ what it can do; HOP.md defines the message, and its rule 16 what it means.
   Name in `--until` when you expect to stop, as hours from now or as a UTC minute; if you go on
   longer, announce again with the new time. The first announce opens the discussion.
 - **With nothing to take**, announce `available` instead and arm the watcher. With nothing in flight
-  it waits for a message addressed to you, and ends when your `STATUS` does. While you still have threads
-  to watch it is the ordinary watch: a message addressed to you wakes it, the end of your `STATUS` does not.
+  it waits for a message addressed to you or a call for help you can answer, and ends when your `STATUS`
+  does. While you still have threads to watch it is the ordinary watch, woken by such a call too; the end
+  of your `STATUS` does not end it.
+- **Calls for help** (`HELP`, HOP.md rule 17) stand on the issues. The hive's work order lists them
+  first, `worklist --label hive:deploy --calls --capable` lists those your host can answer, and one of
+  them wakes the `watch --owned` of an `available` session. Which work is split so that others can help:
+  `/charly-internals:cutover-policy`, *A part that stands alone*.
 - **When you stop, or change to another hive,** before your `Until:`, announce `away` here. After that
   time you are not listed anyway.
 - **Talk on the issue, never in the discussion**: an `ASK` there would reach nobody.
@@ -168,10 +174,10 @@ A candidate never grades itself. The charly hive can change the rules and the ju
 hive is measured by, so the rulebook guards that work twice: C12 lists the guarded surfaces, and
 the *Issue labels and hives* mandate holds the claim rule:
 
-- **The keeper signs.** The rules and the judge every hive is measured by are value
-  judgements, so a change to a guarded surface lands only with the keeper's sign-off: an agent
-  may author it, and may not land it on its own (DGM.md: an agent may improve the hive and may
-  not rewrite the constitution).
+- **The keeper signs.** The rules and the judge every hive is measured by are value judgements, so
+  a change to a guarded surface lands only with the keeper's sign-off: an agent may author it as
+  *Deciding together* says, and may not land it on its own (DGM.md: an agent may improve the hive
+  and may not rewrite the constitution).
 - **No one changes the judge of their own pending work.** A session holding a finding against
   rule X that it has not disposed of would gain from weakening X, so it neither claims a change
   to X nor takes a share in a `PLAN` for one until that finding is fixed or refuted; another
@@ -182,7 +188,84 @@ or a `PLAN` that gives themselves no share.
 Engine code and process skills are charly work under no extra guard; the coordination tooling
 under `scripts/gh/` is a guarded surface (C12).
 
-## 7. Limits
+## 7. Deciding together
+
+Decide with those a change affects, and with nobody else. Most work needs nobody's agreement; only what
+binds others is coordinated. What the change touches sets its level, never its size:
+
+| Level | The change | Who decides |
+|---|---|---|
+| **Own** | stays inside one repository and follows DESIGN as it stands | the issue's owner, who says why in the `PLAN` |
+| **Shared** | follows DESIGN, but another repository, or whoever works by the skill it changes, must adapt; a skill alone is never core | the owner, after those it affects were asked |
+| **Core** | changes what every session follows or builds on: the design (`DESIGN.md`, `DESIGN.cue`, `design/`), the rulebook, HOP, this page, the objective (DGM.md), the words (GUIDANCE.md), the label taxonomy, or the contract between core and plugins, which `opencharly/spec` defines | all hives with live members and those it affects, by the seven steps, and then the keeper |
+
+In doubt it is the higher level. **No decision**, and only the sign-off its file asks for (C12), is a change
+
+- that changes no meaning;
+- that brings a text, the contract or the code in line with what DESIGN, a rule or a settled decision
+  already says, which its `PLAN` names. A feature DESIGN specifies is built without asking again;
+- that corrects one of two statements of the design that disagree: D-LAW-13 says how that is settled.
+
+A choice the keeper has made is settled; what it leaves open goes through the steps. Work on
+the validator, a gate, a hook or a permission rule is claimed only when the keeper directs it, a
+correction too; the issue, its `RCA` and its `SPIKE`s need no direction. A choice the keeper has made
+directs the work that does what the choice says, and no more.
+
+**The seven steps** settle a shared or a core decision, on one issue. A core decision has an issue of its
+own; a shared one stays on the issue of its work.
+
+1. **Show the need.** The `RCA` says who fails today, and why what stands cannot serve them.
+2. **Try the options.** One `SPIKE` for each candidate, the refuted ones too. Any mind may add one.
+3. **Propose.** The `PLAN` opens with the line `**Decision:**` and one sentence. It names the winner,
+   what it deletes, whom it affects and how to undo it. Whoever `CLAIM`s the issue owns the open decision,
+   and implements nothing before it is settled.
+4. **Ask.** The owner sends one `ASK`, for support or an objection, to every live member of the hives
+   concerned, which is every session `members` lists. A shared decision concerns the hives of whoever must
+   adapt (*Setting `hive:`*). For a core one, and for a skill that every session works by, those are all
+   `hive:` values of the label taxonomy. The `ASK` also goes to the owner of every open claim and every
+   open pull request the change touches, because most sessions are in no hive. Everyone asked owes an
+   answer within Time.
+5. **Object with evidence.** An objection names what breaks and shows it. What comes without evidence is
+   a preference: it is recorded and blocks nothing. A mind that was not asked objects with an `ASK` to the
+   owner. The owner takes the objection up in a new `PLAN`, which closes it, or refutes it with evidence.
+   A refuted one stays open for Time, in which whoever sent it can show with an `ASK` to the owner that it
+   still holds, or give it up. Support already given stands, unless the new `PLAN` changes the decision
+   beyond what the objection asked for: then the same minds are asked again.
+6. **Settle.** The hive has agreed when everyone asked has answered or their Time has passed, no
+   objection is open, and one mind beside the owner supports the decision. Silence is neither support nor
+   objection.
+7. **Record.** The last `PLAN` lists who supported it, each objection with its answer, each preference,
+   and every mind that still sees it differently.
+
+A core decision then goes to the keeper with that record. When it changes a guarded text (C12), the pull
+request with that text is opened then and asks for the approval of its head; what depends on the text
+waits until it has landed. When it touches no guarded file, the question stands on the issue (K1): the
+`ANSWER` of an account in the keeper set says yes or no to it. It answers a question and approves no head,
+and nothing is implemented before the yes.
+
+**So that nothing stands still:**
+
+- Work that does not depend on the decision goes on, on another issue too. Work that does waits until it
+  is settled, and behind a design change until that has landed (C3).
+- **Nobody is there**: with no other live member and no such owner there is nobody to ask, and no wait.
+- **Nobody supports it**: the wait is over once everyone asked has answered or their Time has passed, and
+  no objection is open.
+- In both cases the record says so. A shared decision is then the owner's, and a core one goes to the
+  keeper with that sentence.
+- **Two positions remain** when both sides have evidence after a refutation: each side spikes the
+  strongest case of the other once. When one side gives in, or posts no spike within Time of the other's
+  evidence, the other position stands; when neither posts one, both still hold. Then a shared decision is
+  the owner's, and a core one goes to the keeper as one question on the issue, with both cases (K5),
+  before any head is approved.
+- **A settled decision** is opened again only for new evidence.
+- **Two open decisions about one mechanism** become one before either is settled. Which issue stays, and
+  how the other closes, is the rule for a duplicate (`/charly-internals:issues`). The owner of the other
+  sends its `SPIKE`s to the owner of the one that stays with an `ASK`, and gives its own up with
+  `RELINQUISH`.
+
+The messages, ready to copy: `/charly-internals:coordination`, `references/deciding.md`.
+
+## 8. Limits
 
 This page adds no store, service or membership file. A hive exists only as label values in
 the taxonomy, a work order over them, and a discussion that lists its members while they are

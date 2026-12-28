@@ -9,7 +9,7 @@
 //      both sides.
 //   C. Its fixtures behave. The positive fixtures are HOP.md's own templates and examples — every
 //      fenced block of sections 12 and 13 that opens with a verb line parses with hop.ts, round-trips, and unifies with
-//      #Message (a STATUS's block with #Capability too), and every commit block whose last paragraph is a trailer block passes
+//      #Message (the block of a STATUS or a HELP with #Capability or #Call too), and every commit block whose last paragraph is a trailer block passes
 //      trailerProblems and unifies with #Trailers — so the examples cannot drift from the
 //      grammar. Every file under hop/negative/ fails, at the parser or at the schema.
 //   D. Each template of section 12 has HOP.cue's sections in order, the HOP notice and the
@@ -128,21 +128,22 @@ function trailersJson(t) {
   return out;
 }
 
-/** Why a parsed message breaks the schema, or "": #Message, and #Capability for a STATUS's block. */
+/** Why a parsed message breaks the schema, or "": #Message, and #Capability or #Call for the block of a STATUS or a HELP. */
 function schemaProblem(cue, hop, m, name) {
   const why = vet(cue, "#Message", messageJson(m), name);
   if (why) return `#Message: ${why}`;
-  const block = hop.capabilityOf(m);
-  const bad = block ? vet(cue, "#Capability", { stance: m.stance, ...block }, `${name}-block`) : "";
-  return bad ? `#Capability: ${bad}` : "";
+  const [def, block] = m.verb === "HELP" ? ["#Call", hop.callOf(m)] : ["#Capability", m.verb === "STATUS" && { stance: m.stance, ...hop.capabilityOf(m) }];
+  const bad = block ? vet(cue, def, block, `${name}-block`) : "";
+  return bad ? `${def}: ${bad}` : "";
 }
 
 const BLOCK = { hive: "hive:deploy", until: "2026-12-28T14:00Z" };
 const CAN = { proves: ["requires:kvm"], knows: ["charly-vm"], takes: ["RCA"] };
 const ON = "opencharly/charly#1";
 const STATUS = { verb: "STATUS", from: "a", to: [], body: "x" };
-/** What the schema itself accepts and refuses of a STATUS: the parser stops most of it before the schema sees it. */
-const CAPABILITY_ROWS = [
+const CALL = { wants: "SPIKE", needs: ["requires:kvm"], until: "2026-12-28T14:00Z" };
+/** What the schema itself accepts and refuses of a STATUS and a HELP: the parser stops most of it before the schema sees it. */
+const BLOCK_ROWS = [
   ["#Capability", true, { stance: "available", ...BLOCK, ...CAN }],
   ["#Capability", true, { stance: "working", ...BLOCK, ...CAN, on: ON }],
   ["#Capability", true, { stance: "away", ...BLOCK }],
@@ -166,10 +167,16 @@ const CAPABILITY_ROWS = [
   ["#Capability", false, { stance: "available", ...BLOCK, ...CAN, knows: ["Charly VM"] }],
   ["#Capability", false, { stance: "available", ...BLOCK, ...CAN, takes: ["DONE"] }],
   ["#Capability", false, { stance: "available", ...BLOCK, ...CAN, takes: [] }],
+  ["#Call", true, CALL],
+  ["#Call", true, { ...CALL, wants: "share", needs: ["requires:none"] }],
+  ["#Call", false, { ...CALL, wants: "DONE" }],
+  ["#Call", false, { ...CALL, needs: ["kvm"] }],
+  ["#Call", false, { ...CALL, needs: [] }],
+  ["#Call", false, { ...CALL, until: "14:00" }],
 ];
-function capabilityFindings(cue) {
-  return CAPABILITY_ROWS.flatMap(([def, ok, value], i) =>
-    (vet(cue, def, value, `capability-${i}`) === "") === ok ? [] : [`${def} ${ok ? "refuses" : "accepts"} ${JSON.stringify(value)}`]);
+function blockFindings(cue) {
+  return BLOCK_ROWS.flatMap(([def, ok, value], i) =>
+    (vet(cue, def, value, `block-${i}`) === "") === ok ? [] : [`${def} ${ok ? "refuses" : "accepts"} ${JSON.stringify(value)}`]);
 }
 
 /** Findings for the fixtures: every example must pass, every negative must fail. */
@@ -295,6 +302,7 @@ async function gate() {
     vocabFinding("the work classes", cueExport(cue, "[for c, _ in _workClass {c}]"), workClass && quoted(workClass), HOP_TS),
     vocabFinding("the watch events", cueExport(cue, "[for e, _ in _watchEvent {e}]"), events && quoted(events), WATCH_TS),
     vocabFinding("the capability block's fields", cueExport(cue, "[for f, _ in _capability {f}]"), [...hop.CAPABILITY_FIELDS], HOP_TS),
+    vocabFinding("the call block's fields", cueExport(cue, "[for f, _ in _call {f}]"), [...hop.CALL_FIELDS], HOP_TS),
     vocabFinding("the steps a STATUS takes", cueExport(cue, "[for s, _ in _step {s}]"), [...hop.TAKES], HOP_TS),
     vocabFinding("the longest STATUS (hours)", profile?.status.maxHours, hop.STATUS_HOURS, HOP_TS),
     vocabFinding("the hives' threads", profile && [profile.status.repository, profile.status.category], [members.HIVES_REPO, members.HIVES_CATEGORY], MEMBERS_TS),
@@ -306,7 +314,7 @@ async function gate() {
   }
   const spec = readText(SPEC);
   if (spec) for (const f of await fixtureFindings(cue, hop, spec, negatives())) fail(f);
-  for (const f of capabilityFindings(cue)) fail(f);
+  for (const f of blockFindings(cue)) fail(f);
   if (spec) for (const f of templateFindings(spec, cueExport(cue, "prFooter"), cueExport(cue, "breakingChange"))) fail(f);
   if (spec) for (const f of sectionFindings(spec, cueTemplates(cue), hop)) fail(f);
 }

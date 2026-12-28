@@ -10,8 +10,10 @@ whatever kind of mind they are.
 - **It is an `ANSWER approves` `From: keeper` naming the `Head:`**, replying to your
   `ASK To: keeper`. It applies only to that head: a new head needs a new approval.
 - **The keeper's no is an `ANSWER refuses` naming the `Head:`.** The latest of the two on a head
-  counts, so a no after a yes withdraws it. An `ANSWER` with neither word decides nothing, whatever
-  its body says: do not take it for an approval.
+  counts, so a no after a yes withdraws it. An `ANSWER` with neither word decides nothing about
+  a head, whatever its body says: do not take it for an approval.
+- **The keeper's yes to a decision that changes no guarded file** is a plain `ANSWER` on the issue (HIVE.md,
+  *Deciding together*). It answers a question and approves no head; the rule for the account holds for it too.
 - **The posting ACCOUNT makes the decision valid** (HOP.md section 11). The account must be in the
   keeper set, the `AI_REVIEW_MAINTAINER` org variable
   (`gh variable get AI_REVIEW_MAINTAINER --org opencharly`). Verify it by the comment's author,

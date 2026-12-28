@@ -749,6 +749,10 @@
 	path = plugin-deploy-vm
 	url = https://github.com/opencharly/plugin-deploy-vm.git
 	branch = main
+[submodule "plugin-display"]
+	path = plugin-display
+	url = https://github.com/opencharly/plugin-display.git
+	branch = main
 [submodule "plugin-distro"]
 	path = plugin-distro
 	url = https://github.com/opencharly/plugin-distro.git

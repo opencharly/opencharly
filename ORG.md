@@ -19,7 +19,7 @@ defined in the product README's [vocabulary](charly/README.md#vocabulary).
 | distro image families | `distro-` | 5 | a distro's base and builder, its OS-exclusive candies, its VMs and beds |
 | package repositories | `charly-`, `pkg-` | 8 | the published native package repos, the packaging sources they are built from, and the plugin that generates them |
 | candies | `layer-` | 107 | ONE candy with its own files beside it — and for a family, its box, VM and beds |
-| plugins | `plugin-` | 101 | the provider candy: the words charly speaks — kinds, deploys, verbs, steps, builders, commands, engines |
+| plugins | `plugin-` | 102 | the provider candy: the words charly speaks — kinds, deploys, verbs, steps, builders, commands, engines |
 | pods | `pod-` | 45 | a candy with a `service:`, i.e. something that runs |
 | virtual machines | `vm-` | 2 | `kind: vm` definitions for a family that has no image repo |
 | standalone boxes | `box-` | 0 | ONE box (a candy with `from:`) and its beds, for a box that belongs to no distro or product family |
@@ -387,7 +387,9 @@ merge mints a CalVer tag at its squash commit. Upstream sync runs through
 
 ### Plugins: Check and control verbs
 
-15 repos — the live probes and control surfaces a `check:`/`plan:` step or a host task speaks.
+16 repos — the live probes and control surfaces a `check:`/`plan:` step or a host task speaks.
+`plugin-display` is the check of a desktop: its picture, windows, surfaces, screens and clipboard. `plugin-wl`,
+`plugin-vnc` and `plugin-spice` are the older verbs that it replaces in checks.
 
 | path | repo |
 |---|---|
@@ -397,6 +399,7 @@ merge mints a CalVer tag at its squash commit. Upstream sync runs through
 | `plugin-check/` | [opencharly/plugin-check](https://github.com/opencharly/plugin-check) |
 | `plugin-cstream/` | [opencharly/plugin-cstream](https://github.com/opencharly/plugin-cstream) |
 | `plugin-dbus/` | [opencharly/plugin-dbus](https://github.com/opencharly/plugin-dbus) |
+| `plugin-display/` | [opencharly/plugin-display](https://github.com/opencharly/plugin-display) |
 | `plugin-helm/` | [opencharly/plugin-helm](https://github.com/opencharly/plugin-helm) |
 | `plugin-kube/` | [opencharly/plugin-kube](https://github.com/opencharly/plugin-kube) |
 | `plugin-media/` | [opencharly/plugin-media](https://github.com/opencharly/plugin-media) |

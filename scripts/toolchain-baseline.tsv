@@ -79,9 +79,6 @@ plugin-candy-kind	candy/plugin-candy-kind/go.mod	yaml	gopkg.in/yaml.v3
 plugin-cardwire	candy/plugin-cardwire/go.mod	cue	v0.16.1
 plugin-cardwire	candy/plugin-cardwire/go.mod	go	1.26.8
 plugin-cardwire	candy/plugin-cardwire/go.mod	yaml	gopkg.in/yaml.v3
-plugin-cdp	candy/plugin-cdp/go.mod	cue	v0.16.1
-plugin-cdp	candy/plugin-cdp/go.mod	go	1.26.8
-plugin-cdp	candy/plugin-cdp/go.mod	yaml	gopkg.in/yaml.v3
 plugin-check	candy/plugin-check/go.mod	cue	v0.16.1
 plugin-check	candy/plugin-check/go.mod	go	1.26.8
 plugin-check	candy/plugin-check/go.mod	yaml	gopkg.in/yaml.v3
@@ -100,9 +97,6 @@ plugin-crabbox	candy/plugin-crabbox/go.mod	yaml	gopkg.in/yaml.v3
 plugin-cstream	candy/plugin-cstream/go.mod	cue	v0.16.1
 plugin-cstream	candy/plugin-cstream/go.mod	go	1.26.8
 plugin-cstream	candy/plugin-cstream/go.mod	yaml	gopkg.in/yaml.v3
-plugin-dbus	candy/plugin-dbus/go.mod	cue	v0.16.1
-plugin-dbus	candy/plugin-dbus/go.mod	go	1.26.8
-plugin-dbus	candy/plugin-dbus/go.mod	yaml	gopkg.in/yaml.v3
 plugin-deploy-local	candy/plugin-deploy-local/go.mod	cue	v0.16.1
 plugin-deploy-local	candy/plugin-deploy-local/go.mod	go	1.26.4
 plugin-deploy-local	candy/plugin-deploy-local/go.mod	yaml	gopkg.in/yaml.v3

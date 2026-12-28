@@ -5,6 +5,7 @@
  * umbrella root:
  *
  *   node scripts/gh/cli.ts comment <VERB> <item> [supports|refutes | approves|refuses | takeover YYYY-MM-DDTHH:MMZ|earliest] [--to SLUG …] [--head SHA] [--body T | --body-file F] [--dry-run] [identity flags]
+ *   node scripts/gh/cli.ts comment HELP <item> --wants RCA|SPIKE|PLAN|CLAIM|share --needs requires:<v>[,…] --until UTC|<n>h --body T [--dry-run] [identity flags]
  *   node scripts/gh/cli.ts issue   --repo O/R --title T --category category:<v> --type type:<v> --basis basis:<v>
  *                                  --problem "<what happens, and what should happen instead>"
  *                                  --observed O --expected E [--steps S] [--inputs I] [--impact X]
@@ -20,13 +21,14 @@
  *   node scripts/gh/cli.ts members --hive H [--capability requires:<v>…] [--json]
  *   node scripts/gh/cli.ts due     [--agent A] [--org O] [--days N] [--check | --owed] [--json]
  *   node scripts/gh/cli.ts worklist --label L [--label L…] [--repo O/R | --org O] [--json]
- *                                  [--capable | --profile FILE] [--capability requires:<v>…]
+ *                                  [--calls] [--capable | --profile FILE] [--capability requires:<v>…]
  *   node scripts/gh/cli.ts watch   [--owned] [--agent A] [--events E] [--interval S] [--landmin M] [--timeout S] [--session S] [--no-arm-wake] [<item>…]
  *   node scripts/gh/cli.ts status  <item>…
- *   node scripts/gh/cli.ts pr-check <pr> [--body-file F] [--json] [--ref REV]
+ *   node scripts/gh/cli.ts pr-check <pr> [--body-file F] [--title T] [--json] [--ref REV]
  *   node scripts/gh/cli.ts pr-check --push <remote-url>      (the git pre-push hooks: refs on stdin)
- *   node scripts/gh/cli.ts pr-check --draft <body-file> [--worktree D] [--title T] [--repo R] [--pr N | --head B]   (gh pr create / edit)
- *                                  | --body-file F --repo O/R --worktree DIR --title SUBJECT [--base REF]
+ *   node scripts/gh/cli.ts pr-check --body-file F --repo O/R --worktree DIR --title SUBJECT [--base REF]   (before the first push)
+ *   node scripts/gh/cli.ts pr create --title T --body-file F [--draft] [--worktree D]
+ *   node scripts/gh/cli.ts pr edit <pr> --body-file F [--title T] [--worktree D]
  *   node scripts/gh/cli.ts rules   <pr> --out DIR [--ref REV] [--body-file F]
  *   node scripts/gh/cli.ts profile [--write] [--profile FILE]
  *   node scripts/gh/cli.ts session start | stop | end | scratch   [--agent A]   (the harness's session controls)
@@ -43,11 +45,11 @@
  *           signature fields as its footer — after judging it against the thread as it stands
  *           (lib/hop.ts): a To: or Head: the verb does not take, a takeover time earlier than Time from
  *           now, a CLAIM without a PLAN, on an owned or reserved issue, a RELINQUISH or DONE from a
- *           non-owner, a PLAN over an owner, a verdict from the pull request's author — each is
+ *           non-owner, a PLAN over an owner, a HELP for a step nobody may take now, a verdict from the pull request's author — each is
  *           refused with its rule. The words after the item are the verb line's argument:
  *           supports|refutes for a SPIKE, approves|refuses for an ANSWER that decides on a head
  *           (rule 14), takeover <utc>|earliest for an ASK (section 8). An issue's assignee
- *           mirrors its owner. CLAIM, PLAN, RELINQUISH and DONE belong on the issue; PASS and BLOCK
+ *           mirrors its owner. CLAIM, PLAN, RELINQUISH, DONE and HELP belong on the issue; PASS and BLOCK
  *           on the pull request.
  * issue     files an issue whose description is an ISSUE message in HOP's issue template
  *           (section 12): the verb line, From:, the sections, the HOP line and this session's
@@ -78,6 +80,12 @@
  *           pull request's. --ref names the commit of `main` DESIGN.md is read at. Exits 1 with one
  *           line per finding, and 3 when there is none and the head still awaits the keeper's approval
  *           (C12): a guarded path changed, or the author's ASK to the keeper names the head.
+ * pr        gives a pull request its description, and prints its URL. pr-check judges the file first,
+ *           and a finding exits 1 and sends nothing. It is all REST, which answers when the GraphQL
+ *           budget of `gh pr` is spent. --worktree names the worktree of the pull request (default: the
+ *           working directory). `create` opens the pull request of its branch into the repository's
+ *           default branch; push the branch before it. `edit` replaces the description, and the title when --title gives one; a
+ *           worktree ahead of the pushed head has it judged against the commits about to be pushed.
  * rules     what the PR validator is given for a pull request: its system prompt (`prompt.md`) and the
  *           rules, cut to the parts scripts/gh/validator/context.tsv names, written to DIR. All of it is
  *           read from this repository at REV (`main` by default; the gate names a commit of it), never
@@ -86,6 +94,8 @@
  *           signed it off, by an account AI_REVIEW_MAINTAINER lists; it must list one. Prints the commit, and each file
  *           with its bytes and digest, as JSON. Fails on a missing or empty file or heading.
  * worklist  a work order: the open issues carrying ALL the labels, each on its HOP path —
+ *           the ones with a call for help first, each call on a HELP line under its issue; --calls lists
+ *           only those; with a profile only the calls it can answer count and are shown —
  *           NEEDS-RCA, NEEDS-SPIKE, NEEDS-PLAN, READY, RESERVED, CLAIMED, QUIET-OWNER, DONE-MISSING.
  *
  * announce  a STATUS on the hive's discussion (lib/members.ts), opening the discussion when the hive
@@ -98,7 +108,7 @@
  * WHAT TO ARM: ONE watch over every open thread the session sent a message on — `watch --owned`
  * derives the set — with NO `--events`: the default is every event. It refuses an empty set,
  * except while the session's own STATUS says `available`: then it waits for a message addressed
- * to the session, until that STATUS ends. `watch` prints the ARM baseline to stderr,
+ * to the session or a call for help it can answer, until that STATUS ends. `watch` prints the ARM baseline to stderr,
  * then ONE wake line to stdout and exits. Every line ends with the item's full state:
  *   MERGED   <item>  (unblocked)
  *   CLOSED   <item>  closed without merging — find its successor   (a PR)
@@ -114,6 +124,7 @@
  *   LANDING  <item>  PASS but not merged after <m>m (not armed / armed and silent) — what to do
  *   ARM      <item>  <state>   (the baseline; an item that already needs you wakes once at arm)
  *   NEEDS-YOU  <n> item(s) …: <item>, …   (stderr, at a --no-arm-wake re-arm)
+ *   HELP     <item>  from=<slug> wants=<step> needs=<labels> until=<time>: <first line>   (the STATUS says available)
  *   FREE-ENDED  <hive>  the STATUS of a session with nothing in flight has ended
  *   TIMEOUT  no event within <n>s
  * Run it as the harness's MANAGED background command (never `&`/`disown`): its exit is the
@@ -134,6 +145,7 @@ import { pathToFileURL } from "node:url";
 import { GhError, RateLimitedError, ghJson, rateLimitMessage } from "./lib/github.ts";
 import {
   PROFILE_ENV,
+  REQUIRES_NONE,
   REQUIRES_PREFIX,
   defaultProfilePath,
   hostCapabilities,
@@ -168,12 +180,15 @@ import {
   STANCES,
   STATUS_HOURS,
   TAKES,
+  WANTS,
   TIERS,
   VERBS,
   buildMessage,
+  callBlock,
   capabilityBlock,
   foreignSession,
   harnessSession,
+  hasSection,
   inheritedDefaultAgent,
   accountSlug,
   isSlug,
@@ -196,12 +211,13 @@ import {
   trailerFields,
   trailerWidthProblems,
   VALIDATOR,
+  type Call,
   type Capability,
   type Field,
   type Identity,
-  type Member,
   type Place,
   type Stance,
+  type Member,
 } from "./lib/hop.ts";
 import { availableAs, freeWait, hiveThreads, membersOf, openHive, postOnHive } from "./lib/members.ts";
 import { currentWave, readGrid } from "./lib/grid.ts";
@@ -209,6 +225,7 @@ import { readSession, recordSession, stateDir } from "./lib/sessions.ts";
 import { acquireLock, armedItems, recordArmed, watchKey } from "./lib/lock.ts";
 import {
   DEFAULT_ORG,
+  helpWanted,
   labelThreads,
   mergedThreads,
   obligations,
@@ -220,6 +237,7 @@ import {
   postsOf,
   prepareMessage,
   worklist,
+  type HelpCall,
   type Me,
   type Obligation,
 } from "./lib/owned.ts";
@@ -300,7 +318,7 @@ const IDENTITY_FLAGS = ["agent", "model", "confidence", "parent", "harness", "se
  * keeps to one line.
  */
 export const COMMAND_FLAGS: Record<string, readonly string[]> = {
-  "comment": [...IDENTITY_FLAGS, "body", "body-file", "dry-run", "to", "head"],
+  "comment": [...IDENTITY_FLAGS, "body", "body-file", "dry-run", "to", "head", "wants", "needs", "until"],
   "issue": [...IDENTITY_FLAGS, "repo", "title", "category", "type", "basis", "requires", "dry-run", "problem", "observed", "expected", "steps", "inputs", "impact", "rca-file", "spike-file", "remedies"],
   "header": [...IDENTITY_FLAGS, "apply"],
   "build": [...IDENTITY_FLAGS, "from", "to", "head", "body-file"],
@@ -309,10 +327,11 @@ export const COMMAND_FLAGS: Record<string, readonly string[]> = {
   "announce": [...IDENTITY_FLAGS, "hive", "until", "on", "knows", "takes", "profile", "body", "dry-run"],
   "members": ["hive", "capability", "json"],
   "due": ["agent", "session", "org", "days", "check", "json", "owed"],
-  "worklist": ["label", "repo", "org", "json", "capable", "profile", "capability"],
+  "worklist": ["label", "repo", "org", "json", "capable", "profile", "capability", "calls"],
   "profile": ["write", "profile"],
   "watch": ["events", "interval", "landmin", "timeout", "session", "workflow", "check", "no-arm-wake", "owned", "agent", "org"],
-  "pr-check": ["body-file", "repo", "worktree", "base", "json", "title", "push", "draft", "pr", "head", "ref"],
+  "pr-check": ["body-file", "repo", "worktree", "base", "json", "title", "push", "pr", "ref"],
+  "pr": ["title", "body-file", "draft", "worktree"],
   "rules": ["out", "ref", "body-file"],
   "status": ["workflow", "check"],
   "session": ["agent", "model", "parent", "session", "org", "over"],
@@ -490,10 +509,13 @@ async function cmdComment(argv: string[], out: (s: string) => void): Promise<num
   const verb = pos[0].toUpperCase();
   if (!isVerb(verb)) throw new UsageError(`invalid verb '${pos[0]}' — one of: ${VERBS.join(", ")} (HOP.md section 3)`);
   const [item] = items([pos[1]]);
-  const body = flags["body-file"] ? readFileSync(flags["body-file"], "utf8") : (flags.body ?? "");
+  const text = flags["body-file"] ? readFileSync(flags["body-file"], "utf8") : (flags.body ?? "");
   const to = listFlag(flags.to);
   const id = identityFrom(flags);
   const now = nowEpoch();
+  if (verb === "HELP") await refuseUnknownLabels(item.owner, listFlag(flags.needs));
+  const body = verb === "HELP" ? [callBlock(callFlags(flags, now)), text.trim()].filter(Boolean).join("\n\n") : text;
+  if (verb !== "HELP") for (const f of ["wants", "needs", "until"]) if (flags[f] !== undefined) throw new UsageError(`--${f} belongs to a HELP`);
   const msg = messageFrom(id, verb, body, { to, head: flags.head, ...verbArgument(verb, pos.slice(2), now) });
   const thread = await readThread(item);
   if (!thread) throw new UsageError(`${item.key} is neither an issue nor a pull request`);
@@ -509,6 +531,19 @@ async function cmdComment(argv: string[], out: (s: string) => void): Promise<num
   if ((verb === "RELINQUISH" || verb === "DONE") && prepared.ownerAfter === "") await mirrorAssignee(item, false);
   if (verb === "CLAIM" || verb === "ASK") out(`watch it: node scripts/gh/cli.ts watch --owned`);
   return EXIT.OK;
+}
+
+/** The call block of a HELP, from its flags. */
+function callFlags(flags: Record<string, string>, now: number): Call {
+  if (!flags.wants || !flags.needs) throw new UsageError(`a HELP needs --wants <${WANTS.join(" | ")}>, --needs <requires: labels, or ${REQUIRES_NONE}> and --until`);
+  return { wants: flags.wants as Call["wants"], needs: listFlag(flags.needs), until: untilFlag(flags, now) };
+}
+
+/** `--until` as a UTC minute: one that is given, or hours from now, cut to the minute before so that a whole day fits. */
+function untilFlag(flags: Record<string, string>, now: number): string {
+  if (!flags.until) throw new UsageError(`--until is required: a UTC minute, or hours from now such as 4h, at most ${STATUS_HOURS} hours ahead`);
+  const hours = /^([1-9][0-9]?)h$/.exec(flags.until);
+  return hours ? utcMinute(now + Number(hours[1]) * 3600 - 59) : flags.until;
 }
 
 /**
@@ -553,10 +588,7 @@ async function cmdAnnounce(argv: string[], out: (s: string) => void): Promise<nu
   await refuseUnknownLabels(DEFAULT_ORG, [hive]);
   const id = identityFrom(flags);
   const now = nowEpoch();
-  const hours = /^([1-9][0-9]?)h$/.exec(flags.until ?? "");
-  if (!flags.until) throw new UsageError(`--until is required: a UTC minute, or hours from now such as 4h, at most ${STATUS_HOURS} hours ahead`);
-  // Hours are cut to the minute before, so the whole day stays within the bound.
-  const block: Capability = { hive, until: hours ? utcMinute(now + Number(hours[1]) * 3600 - 59) : flags.until };
+  const block: Capability = { hive, until: untilFlag(flags, now) };
   if (stance !== "away") {
     const proves = readProfile(flags.profile || process.env[PROFILE_ENV] || defaultProfilePath());
     block.proves = proves.length ? proves : [`${REQUIRES_PREFIX}none`];
@@ -627,6 +659,11 @@ export function issueDescription(flags: Record<string, string>, id: Identity): s
   checkedTrailerBlock(id); // refuses a trailer line a squash commit would split
   const msg = messageFrom(id, "ISSUE", parts.join("\n\n"));
   const problems = messageProblems(msg);
+  // A section ends at the next heading, so a file that begins with one leaves its section empty, and no
+  // SPIKE, PLAN or CLAIM after it would count.
+  for (const [key, heading] of [["rca-file", "## Root cause analysis"], ["spike-file", "## Spike"]]) {
+    if (flags[key] && !hasSection(msg.body, heading)) problems.push(`--${key}: ${flags[key]} leaves the section '${heading}' empty; the command writes that heading, so begin the file with the text below it`);
+  }
   if (problems.length) throw new UsageError(problems.join("; "));
   return buildMessage(msg);
 }
@@ -821,7 +858,7 @@ async function readOwed(flags: Record<string, string>, me: Me, err: (s: string) 
   const now = nowEpoch();
   const res = await owedThreads(flags.org ?? DEFAULT_ORG, me, now);
   noteTruncated("the threads that address this session", res, err);
-  return { now, owned: [] as ReturnType<typeof ownedSet>, dues: obligations(res.threads, [], me, now) };
+  return { now, owned: [] as ReturnType<typeof ownedSet>, dues: obligations(res.threads, [], me, now, true) };
 }
 
 async function cmdDue(argv: string[], out: (s: string) => void, err: (s: string) => void): Promise<number> {
@@ -871,8 +908,11 @@ async function taxonomyLabels(org: string) {
   return { known: new Set(tax.labels.map((l) => l.name)), retired: tax.retired ?? [] };
 }
 
+/** One call for help, as the work list and the watch print it. */
+const callLine = (c: HelpCall): string => `HELP          ${c.key}  from=${c.from} wants=${c.wants} needs=${c.needs.join(",")} until=${c.until}: ${c.text}`;
+
 async function cmdWorklist(argv: string[], out: (s: string) => void, err: (s: string) => void): Promise<number> {
-  const { flags, pos } = parseArgs(argv, ["json", "capable"]);
+  const { flags, pos } = parseArgs(argv, ["json", "capable", "calls"]);
   onlyFlags(flags, COMMAND_FLAGS["worklist"]);
   const labels = listFlag(flags.label);
   if (pos.length) throw new UsageError(`worklist takes no positional argument (got '${pos[0]}')`);
@@ -889,7 +929,8 @@ async function cmdWorklist(argv: string[], out: (s: string) => void, err: (s: st
   const filterRequested = Boolean(profilePath) || capabilityFlags.length > 0;
   let threads = res.threads;
   const skipped: Array<{ key: string; missing: string[] }> = [];
-  if (filterRequested) {
+  // A call is matched by what it wants done (`provable`), not by the fresh proof its issue requires.
+  if (filterRequested && flags.calls !== "1") {
     threads = [];
     for (const t of res.threads) {
       const verdict = satisfied(requiresLabels(t.labels), capabilities);
@@ -899,16 +940,16 @@ async function cmdWorklist(argv: string[], out: (s: string) => void, err: (s: st
     for (const s of skipped.slice(0, 10)) err(`SKIPPED  ${s.key}  needs ${s.missing.join(", ")}`);
     if (skipped.length > 10) err(`SKIPPED  ... ${skipped.length - 10} more`);
   }
-  const entries = worklist(threads, nowEpoch());
+  let entries = worklist(threads, nowEpoch(), REPLY_MINUTES, filterRequested ? capabilities : undefined);
+  if (flags.calls === "1") entries = entries.filter((e) => e.calls.length > 0);
   if (flags.json === "1") {
-    const byKey = new Map(threads.map((t) => [t.key, t]));
-    out(JSON.stringify(entries.map((e) => {
-      const need = requiresLabels(byKey.get(e.key)?.labels ?? []);
-      return { ...e, requires: need, missing: satisfied(need, capabilities).missing };
-    })));
+    out(JSON.stringify(entries.map((e) => ({ ...e, missing: satisfied(e.requires, capabilities).missing }))));
     return EXIT.OK;
   }
-  for (const e of entries) out(`${e.cls.toUpperCase().padEnd(12)}  ${e.key}  ${e.owner ? "owner=" + e.owner + "  " : ""}${e.title}`);
+  for (const e of entries) {
+    out(`${e.cls.toUpperCase().padEnd(12)}  ${e.key}  ${e.owner ? "owner=" + e.owner + "  " : ""}${e.title}`);
+    for (const c of e.calls) out(callLine({ ...c, key: e.key }));
+  }
   const counts = [...new Set(entries.map((e) => e.cls))].map((c) => `${entries.filter((e) => e.cls === c).length} ${c}`);
   out(`${entries.length} open: ${counts.join(" · ") || "none"}${skipped.length ? ` · ${skipped.length} skipped (capability)` : ""}`);
   return EXIT.OK;
@@ -984,25 +1025,51 @@ async function cmdWatch(argv: string[], out: (s: string) => void, err: (s: strin
       err(`gh watch: the owned set could not be read (${e?.message ?? e}); watching the named items only`);
     }
   }
-  // With nothing in flight, only a session that has announced itself available waits, until its STATUS ends.
+  // A session that has announced itself available also waits for a call of its hive it can answer. With
+  // nothing in flight that is the only wait there is, and it ends with the STATUS.
+  const idle = its.length === 0;
   let free: Member | null = null;
-  if (its.length === 0) {
+  if (flags.owned === "1" && me.agent) {
+    const read = () => availableAs(me.agent, nowEpoch(), { signal: abort.signal });
     try {
-      free = await afterReset(() => availableAs(me.agent, nowEpoch(), { signal: abort.signal }), abort.signal, err);
-    } catch (e) {
+      free = await (idle ? afterReset(read, abort.signal, err) : read());
+    } catch (e: any) {
       if (abort.signal.aborted) return 143;
-      throw e;
+      if (idle) throw e;
+      err(`gh watch: your STATUS could not be read (${e?.message ?? e}); this watch does not end at a call for help`);
     }
-    if (!free) throw new UsageError(
+  }
+  if (idle && !free) {
+    throw new UsageError(
       "nothing to watch — this session sent no message on an open issue or pull request, and owes or awaits no answer, and no item was named: there is nothing to wait for, so take the next item (`due`, then the work order's `worklist --capable`), or `announce available` and wait until your STATUS ends, or stop as done",
     );
-    err(`FREE     ${free.hive}  available until ${free.until}: this watch ends when a message is addressed to ${me.agent}, or then`);
   }
-  const wait = free ? freeWait(free, timeoutSec, nowEpoch()) : { sec: timeoutSec, ends: false };
+  const wait = freeWait(free, idle, timeoutSec, nowEpoch());
+  const known = new Set<string>();
+  const freshCalls = async (): Promise<HelpCall[]> => {
+    if (!free) return [];
+    const { calls, found } = await helpWanted(flags.org ?? DEFAULT_ORG, free, nowEpoch(), { signal: abort.signal });
+    noteTruncated("the calls for help", found, err);
+    return calls.filter((c) => !known.has(callLine(c)) && known.add(callLine(c)));
+  };
+  if (free) {
+    let calls: HelpCall[] = [];
+    try {
+      calls = await freshCalls();
+    } catch (e: any) {
+      if (abort.signal.aborted) return 143;
+      err(`gh watch: the calls for help could not be read; the watch asks again at its first poll: ${e?.message ?? e}`);
+    }
+    err(`FREE     ${free.hive}  available until ${free.until}: this watch also ends at a call for help you can answer${idle ? `, at a message addressed to ${me.agent}, or then` : ""}`);
+    for (const c of calls) (flags["no-arm-wake"] === "1" ? err : out)(callLine(c));
+    if (calls.length && flags["no-arm-wake"] !== "1") return EXIT.OK;
+  }
   const forget = recordArmed(its.map((i) => i.key));
   const org = flags.org ?? DEFAULT_ORG;
   const changed = ownedGrowth(org, me, armedEpoch, { signal: abort.signal });
+  let called: HelpCall[] = [];
   const grow = flags.owned === "1" ? () => changed(nowEpoch()) : undefined;
+  const wanted = free ? async () => (called = await freshCalls()).length > 0 : undefined;
   const notable = { landMin, me: me.agent, tMin: REPLY_MINUTES, events };
   try {
     const res = await runWatch(its, {
@@ -1026,6 +1093,7 @@ async function cmdWatch(argv: string[], out: (s: string) => void, err: (s: strin
       },
       armWake: flags["no-arm-wake"] !== "1",
       grow,
+      wanted,
     });
     if (abort.signal.aborted) return 143;
     if (res.rateLimited) {
@@ -1035,6 +1103,10 @@ async function cmdWatch(argv: string[], out: (s: string) => void, err: (s: strin
     if (res.seedError) {
       err(`gh watch: the initial poll failed: ${res.seedError.message}`);
       return EXIT.POLL;
+    }
+    if (res.wanted) {
+      for (const c of called) out(callLine(c));
+      return EXIT.OK;
     }
     if (res.fire) {
       out(res.fire.line);
@@ -1088,13 +1160,12 @@ async function fileAt(repo: string, path: string, ref: string): Promise<string> 
  * them on stdin. For each branch pushed to GitHub that has an open pull request, the worktree's
  * committed diff is judged against the pull request's live description in the local mode — exactly
  * what the gate decides before its model, so a push the gate would refuse is refused here. A branch
- * with no pull request has nothing to judge yet: `gh pr create --body-file` is judged by the harness
- * gate.
+ * with no pull request has nothing to judge yet: `pr create` judges the description it gives.
  */
 /**
- * The --push and --draft modes judge BEFORE the gate. A keeper's sign-off is given on a head after it
- * is pushed (HOP.md rule 14), so these modes never decide it, whatever the environment holds: a new
- * head can always be published for its approval, and the gate refuses it until it is signed (C12).
+ * pr-check --push and `pr` judge BEFORE the gate. A keeper's sign-off is given on a head after it is
+ * pushed (HOP.md rule 14), so neither decides it, whatever the environment holds: a new head can always
+ * be published for its approval, and the gate refuses it until it is signed (C12).
  */
 function beforeTheGate(): void {
   delete process.env.AI_REVIEW_MAINTAINER;
@@ -1116,63 +1187,70 @@ async function openPullOf(repo: string, branch: string): Promise<{ number: numbe
 }
 
 /**
- * pr-check --draft <body-file> [--worktree D] [--repo R] [--pr N] [--head B] [--title T]: a description
- * about to be given to a pull request by `gh pr edit` or `gh pr create`, judged before it is given, by
- * the same rules the gate decides before its model. The pull request judged is the one the command
- * names (`--pr`), else the open one of `--head`, else of the worktree's branch; a create with none open
- * is judged in the local mode. An update round — the worktree is the pull request's own repository and
- * holds its branch ahead of its pushed head — is judged against the worktree's commits.
+ * pr create | edit: judge the description by the rules the gate decides before its model, then give it
+ * to GitHub over REST. Nothing is sent on a finding, or when the check cannot decide.
  */
-async function prCheckDraft(
-  bodyFile: string,
-  worktree: string,
-  named: { title?: string; repo?: string; pr?: string; head?: string },
-  out: (s: string) => void,
-  err: (s: string) => void,
-): Promise<number> {
+async function cmdPr(argv: string[], out: (s: string) => void, err: (s: string) => void): Promise<number> {
   beforeTheGate();
-  // The pull request the command NAMES is the one judged: `gh pr edit <n> [--repo R]`, or
-  // `gh pr create [--repo R] [--head B]`. Only what the command leaves unnamed is read from the
-  // working tree: its origin for the repository, its branch for the head.
-  const top = execFileSync("git", ["-C", worktree, "rev-parse", "--show-toplevel"], { encoding: "utf8" }).trim();
-  const origin = () => execFileSync("git", ["-C", top, "remote", "get-url", "origin"], { encoding: "utf8" }).trim();
-  const repo = named.repo || githubRepo(origin());
-  if (!repo) {
-    out(`pr-check: ${origin()} is not a GitHub repository — nothing to judge`);
-    return EXIT.OK;
+  const { flags, pos } = parseArgs(argv, ["draft"]);
+  onlyFlags(flags, COMMAND_FLAGS["pr"]);
+  const [verb, ...named] = pos;
+  if (!["create", "edit"].includes(verb)) throw new UsageError("pr takes create or edit");
+  if (!flags["body-file"]) throw new UsageError(`pr ${verb}: --body-file is required`);
+  const git = (...a: string[]) => execFileSync("git", ["-C", flags.worktree ?? process.cwd(), ...a], { encoding: "utf8" }).trim();
+  const top = git("rev-parse", "--show-toplevel");
+  const branch = git("rev-parse", "--abbrev-ref", "HEAD");
+  const origin = git("remote", "get-url", "origin");
+  const own = githubRepo(origin);
+  // The file is read once, and the text sent is the text judged: a pipe gives it only once, and a file
+  // can change meanwhile.
+  const body = readFileSync(flags["body-file"], "utf8");
+  const check = async (args: string[]): Promise<number> => {
+    const dir = mkdtempSync(join(tmpdir(), "pr-body-"));
+    try {
+      writeFileSync(join(dir, "body.md"), body);
+      return await cmdPrCheck([...args, "--body-file", join(dir, "body.md")], out, err);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  };
+  const local = (repo: string, title: string, into: string, round: string[] = []) =>
+    check(["--repo", repo, "--worktree", top, "--title", title, "--base", `origin/${into}`, ...round]);
+
+  let judged: number;
+  let request: { path: string; method: string; body: Record<string, unknown> };
+  if (verb === "create") {
+    if (named.length) throw new UsageError(`pr create takes no pull request (got '${named[0]}')`);
+    if (!flags.title) throw new UsageError("pr create: --title is required");
+    if (!own) throw new UsageError(`pr create: ${origin} is not a GitHub repository`);
+    const { default_branch: base } = await ghJson<{ default_branch: string }>(`/repos/${own}`);
+    judged = await local(own, flags.title, base);
+    request = { path: `/repos/${own}/pulls`, method: "POST", body: { title: flags.title, head: branch, base, body, draft: flags.draft === "1" } };
+  } else {
+    if (named.length !== 1) throw new UsageError("pr edit: name one pull request");
+    if (flags.draft) throw new UsageError("pr edit takes no --draft");
+    const it = items(named)[0];
+    const repo = `${it.owner}/${it.repo}`;
+    const pr = await ghJson<{ title: string; base: { ref: string }; head: { ref: string; sha: string } }>(`/repos/${repo}/pulls/${it.num}`);
+    // An UPDATE round's description is written for the commits about to be pushed (git-workflow, the
+    // body before the push), so when the working tree is the pull request's own repository and branch,
+    // and its head descends from the pushed head, the description is judged against the worktree's
+    // committed diff — as the push hook judges it. Any other pull request is judged against its pushed
+    // head: a branch name alone never makes a worktree the pull request's.
+    const head = git("rev-parse", "HEAD");
+    const ahead = pr.head.sha !== head && spawnSync("git", ["-C", top, "merge-base", "--is-ancestor", pr.head.sha, head]).status === 0;
+    judged = repo === own && pr.head.ref === branch && ahead
+      ? await local(repo, flags.title || pr.title, pr.base.ref, ["--pr", String(it.num)])
+      : await check([it.key, "--title", flags.title || pr.title]);
+    request = { path: `/repos/${repo}/pulls/${it.num}`, method: "PATCH", body: { body, ...(flags.title ? { title: flags.title } : {}) } };
   }
-  const local = execFileSync("git", ["-C", top, "rev-parse", "--abbrev-ref", "HEAD"], { encoding: "utf8" }).trim();
-  const localHead = execFileSync("git", ["-C", top, "rev-parse", "HEAD"], { encoding: "utf8" }).trim();
-  // The pull request judged: the one named, else the open one of --head, else of the working tree's branch.
-  let pr: { number: number; title: string; head: { ref: string; sha: string } } | null = null;
-  if (named.pr) pr = await ghJson(`/repos/${repo}/pulls/${named.pr}`);
-  else {
-    const open = await openPullOf(repo, named.head || local);
-    if (open) pr = await ghJson(`/repos/${repo}/pulls/${open.number}`);
+  if (judged !== EXIT.OK) {
+    err(`pr ${verb}: the description breaks what the gate decides before its model, so nothing was sent`);
+    return judged;
   }
-  // An UPDATE round's description is written for the commits about to be pushed (git-workflow, the
-  // body before the push), so when the working tree is the pull request's own repository and branch, and
-  // its head descends from the pushed head, the description is judged against the worktree's committed
-  // diff — as the push hook judges it. Any other open pull request is judged against its pushed head: a
-  // branch name alone never makes a worktree the pull request's.
-  const own = githubRepo(origin());
-  const ahead = (sha: string) =>
-    sha !== localHead && spawnSync("git", ["-C", top, "merge-base", "--is-ancestor", sha, localHead]).status === 0;
-  if (pr && !(repo === own && pr.head.ref === local && ahead(pr.head.sha))) {
-    return await cmdPrCheck([`${repo}#${pr.number}`, "--body-file", bodyFile], out, err);
-  }
-  // The local mode judges this worktree's commits, so it judges only a pull request of this worktree's
-  // own repository and branch; any other is held, never judged against the wrong commits.
-  if (repo !== own || (named.head && named.head !== local)) {
-    throw new UsageError(
-      `pr-check --draft: the worktree ${top} is ${own ?? "not a GitHub repository"} on ${local}, not ${repo} on ${named.head ?? local}: ` +
-        "run the command in that pull request's own worktree (cd <worktree> && gh pr …)",
-    );
-  }
-  const title = named.title || pr?.title;
-  if (!title) throw new UsageError("pr-check --draft: name the pull request's --title — gh pr create gives it");
-  const update = pr ? ["--pr", String(pr.number)] : [];
-  return await cmdPrCheck(["--body-file", bodyFile, "--repo", repo, "--worktree", top, "--title", title, ...update], out, err);
+  const res = await ghJson<{ html_url: string }>(request.path, { method: request.method, body: request.body });
+  out(res.html_url);
+  return EXIT.OK;
 }
 
 async function prCheckPush(url: string, out: (s: string) => void, err: (s: string) => void): Promise<number> {
@@ -1191,7 +1269,7 @@ async function prCheckPush(url: string, out: (s: string) => void, err: (s: strin
     const branch = remoteRef.slice("refs/heads/".length);
     const pr = await openPullOf(repo, branch);
     if (!pr) {
-      out(`pr-check: ${branch} has no open pull request on ${repo} — nothing to judge before gh pr create`);
+      out(`pr-check: ${branch} has no open pull request on ${repo} — nothing to judge before pr create`);
       continue;
     }
     if (localSha !== headSha) {
@@ -1276,9 +1354,6 @@ async function cmdPrCheck(argv: string[], out: (s: string) => void, err: (s: str
   const { flags, pos } = parseArgs(argv, ["json", "push"]);
   onlyFlags(flags, COMMAND_FLAGS["pr-check"]);
   if (flags.push === "1") return await prCheckPush(pos[0] ?? "", out, err);
-  if (flags.draft) {
-    return await prCheckDraft(flags.draft, flags.worktree ?? process.cwd(), { title: flags.title, repo: flags.repo, pr: flags.pr, head: flags.head }, out, err);
-  }
   // Before the first push there is no pull request: the description, the repository
   // and the worktree whose committed diff it describes are named instead.
   const local = pos.length === 0;
@@ -1299,7 +1374,7 @@ async function cmdPrCheck(argv: string[], out: (s: string) => void, err: (s: str
   if (opened) repo = opened.base.repo.full_name; // as GitHub spells it: the guarded paths are named by it
   const pushed = roundKey ? (await ghJson<{ head: { sha: string } }>(`/repos/${repo}/pulls/${roundKey.num}`)).head.sha : null;
   const head = opened ? opened.head.sha : execFileSync("git", ["-C", flags.worktree, "rev-parse", "HEAD"], { encoding: "utf8" }).trim();
-  const title = opened ? opened.title : flags.title;
+  const title = flags.title ?? opened!.title;
   const files = it ? await pullFiles(repo, it.num) : localDiff(flags.worktree, flags.base ?? "origin/main");
   // A gitlink move's tier class is the producer's diff between the two commits: documentation when
   // every file it changed is documentation, code otherwise or when that diff cannot be read.
@@ -1336,7 +1411,7 @@ async function cmdPrCheck(argv: string[], out: (s: string) => void, err: (s: str
   // The keeper's sign-off (C12) is decided where the keeper set is configured: the gate passes the org
   // variable AI_REVIEW_MAINTAINER, and an opened pull request has a head to sign. An author's run before
   // the keeper has signed is not refused for it; it is told the sign-off is due.
-  const guarded = guardedFiles(repo, pathsOf(files)).length > 0;
+  const guarded = guardedFiles(repo, files).length > 0;
   const keeperVar = process.env.AI_REVIEW_MAINTAINER;
   const keepers = it && keeperVar !== undefined ? keeperSet(keeperVar) : null;
   if (guarded && keepers === null) {
@@ -1688,6 +1763,8 @@ export async function main(
         return await cmdStatus(rest, out);
       case "pr-check":
         return await cmdPrCheck(rest, out, err);
+      case "pr":
+        return await cmdPr(rest, out, err);
       case "rules":
         return await cmdRules(rest, out);
       case "profile":
@@ -1703,7 +1780,7 @@ export async function main(
         return EXIT.OK;
       default:
         err(usage());
-        err(`gh: unknown command '${cmd ?? ""}' — comment | issue | header | build | parse | slug | announce | members | due | worklist | watch | status | pr-check | rules | profile | session | grid`);
+        err(`gh: unknown command '${cmd ?? ""}' — comment | issue | header | build | parse | slug | announce | members | due | worklist | watch | status | pr-check | pr | rules | profile | session | grid`);
         return EXIT.USAGE;
     }
   } catch (e: any) {

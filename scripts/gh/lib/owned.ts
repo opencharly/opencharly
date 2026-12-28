@@ -12,7 +12,8 @@
  *   obligations what needs the session now: an unanswered ASK or BLOCK, a RELINQUISH to answer,
  *               a claim that became valid, a lapsed reservation, and what landed work still
  *               owes — a DONE, an open issue, a remote branch;
- *   worklist    the open issues of a work order, each placed on its HOP path.
+ *   worklist    the open issues of a work order, each placed on its HOP path, with the calls for
+ *               help that stand on it.
  *
  * A session is named by its work SLUG (`From:`) and its harness SESSION id (`Session:`); a
  * message or a trailer block naming either one is this session's. GitHub search only finds the
@@ -29,13 +30,17 @@ import {
   REPLY_MINUTES,
   REQUIRED_FIELDS,
   toPosts,
+  utcEpoch,
   workClass,
   type Due,
   type Field,
+  type Member,
   type Message,
+  type OpenCall,
   type Post,
   type WorkClass,
 } from "./hop.ts";
+import { requiresLabels, satisfied } from "./requires.ts";
 import { parseItem, searchThreads, type Item, type ReadOptions, type SearchResult, type Thread } from "./thread.ts";
 
 export const DEFAULT_ORG = "opencharly";
@@ -75,11 +80,12 @@ export function postedOn(t: Thread, me: Me): boolean {
 /**
  * The messages of a thread that can still ask for an answer: on a merged pull request the gate's
  * notice is moot, since a pull request lands only with no `ASK` to its author unanswered (HOP.md
- * section 5) and this one has landed.
+ * section 5) and this one has landed. With `push`, the notice that closed a pull request is left out
+ * too: its `ANSWER` links the successor (rule 15), which exists only after a push.
  */
-function answerable(t: Thread): Post[] {
+function answerable(t: Thread, push = false): Post[] {
   const posts = postsOf(t);
-  return t.state === "merged" ? posts.filter((p) => !(p.msg?.verb === "ASK" && p.msg.from === "pr-validator")) : posts;
+  return t.state === "merged" || (push && t.isPr && t.state === "closed") ? posts.filter((p) => !(p.msg?.verb === "ASK" && p.msg.from === "pr-validator")) : posts;
 }
 
 /** The slug this session posts under on a thread set: `me.agent`, else the one its session id names. */
@@ -180,16 +186,17 @@ function filedOnly(body: string): Set<string> {
 /**
  * Everything that needs `me`: the HOP dues on every owned open thread and on the issues its
  * pull requests implement, and — for each of its pull requests that merged — the issue's DONE,
- * the issue itself while still open, and the remote branch while it exists.
+ * the issue itself while still open, and the remote branch while it exists. With `push`, only what
+ * a push has to wait for.
  */
-export function obligations(open: Thread[], merged: Thread[], me: Me, nowEpoch: number, tMin = REPLY_MINUTES): Obligation[] {
+export function obligations(open: Thread[], merged: Thread[], me: Me, nowEpoch: number, push = false): Obligation[] {
   const slug = slugOf([...open, ...merged], me);
   const out: Obligation[] = [];
   const seen = new Set<string>();
   const dueOn = (t: Thread, only?: Due["kind"]) => {
     if (seen.has(t.key) || !slug) return;
     seen.add(t.key);
-    for (const d of duesOn(t.key, t.body, answerable(t), slug, nowEpoch, tMin)) if (!only || d.kind === only) out.push({ kind: d.kind, key: t.key, at: d.at, what: d.what });
+    for (const d of duesOn(t.key, t.body, answerable(t, push), slug, nowEpoch)) if (!only || d.kind === only) out.push({ kind: d.kind, key: t.key, at: d.at, what: d.what });
   };
   for (const t of open) {
     if (t.state !== "open") {
@@ -224,23 +231,62 @@ export interface WorkEntry {
   owner: string;
   createdEpoch: number;
   title: string;
+  /** Its `requires:` labels: what the host of its owner must prove. */
+  requires: string[];
+  /** The calls for help that stand on it now (rule 17). */
+  calls: OpenCall[];
 }
 
-/** The open issues of a work order, oldest first, each placed on its HOP path. */
-export function worklist(threads: Thread[], nowEpoch: number, tMin = REPLY_MINUTES): WorkEntry[] {
+/** The open issues of a work order, each placed on its HOP path: the ones that call for help first, then the oldest. */
+export function worklist(threads: Thread[], nowEpoch: number, tMin = REPLY_MINUTES, proves?: string[]): WorkEntry[] {
   return threads
     .filter((t) => !t.isPr && t.state === "open")
     .map((t) => {
       const posts = postsOf(t);
+      const { owner, calls } = issueState(t.body, posts, tMin);
+      const requires = requiresLabels(t.labels);
       return {
         key: t.key,
         cls: workClass(t.body, posts, t.landed, nowEpoch, tMin),
-        owner: issueState(t.body, posts, tMin).owner,
+        owner,
         createdEpoch: t.createdEpoch,
         title: t.title,
+        requires,
+        calls: calls.filter((c) => utcEpoch(c.until) > nowEpoch && (!proves || provable(requires, c, proves))),
       };
     })
-    .sort((a, b) => a.createdEpoch - b.createdEpoch);
+    .sort((a, b) => Number(b.calls.length > 0) - Number(a.calls.length > 0) || a.createdEpoch - b.createdEpoch);
+}
+
+/** One call for help on an open issue. */
+export interface HelpCall extends OpenCall {
+  key: string;
+}
+
+/**
+ * Whether a host can answer a call: it proves everything in `Needs:`, and for a `CLAIM` also what the
+ * issue `requires:`, which its owner must prove.
+ */
+export const provable = (requires: string[], c: OpenCall, proves: string[]): boolean =>
+  satisfied([...c.needs, ...(c.wants === "CLAIM" ? requires : [])], proves).ok;
+
+/**
+ * The calls of a hive's issues that a member can answer: another session's, its host can answer it,
+ * and it takes the wanted step. A share is implementation, so it needs `CLAIM`.
+ */
+export function callsFor(entries: WorkEntry[], me: Member): HelpCall[] {
+  return entries.flatMap((e) =>
+    e.calls
+      .filter((c) => c.from !== me.slug && provable(e.requires, c, me.proves ?? []) && me.takes?.includes(c.wants === "share" ? "CLAIM" : c.wants))
+      .map((c) => ({ ...c, key: e.key })),
+  );
+}
+
+/** The calls a waiting member can answer now, read from the issues of its hive that name the verb. */
+export async function helpWanted(org: string, me: Member, nowEpoch: number, opts: ReadOptions = {}): Promise<{ calls: HelpCall[]; found: SearchResult }> {
+  if (utcEpoch(me.until) <= nowEpoch) return { calls: [], found: { threads: [], total: 0, truncated: false } }; // its STATUS has ended
+  const found = await searchThreads(`org:${org} is:issue is:open label:"${me.hive}" "HELP" "Wants" in:comments`, { landed: true }, opts);
+  return { calls: callsFor(worklist(found.threads, nowEpoch), me), found };
 }
 
 // --- reading GitHub ---------------------------------------------------------------------
@@ -344,7 +390,7 @@ export function toItems(keys: string[]): Item[] {
  * The verbs that belong on an issue, and the ones that judge a pull request head (HOP.md
  * sections 4, 5). An RCA belongs on either: the gate's no-verdict notice is one on a pull request.
  */
-const ISSUE_VERBS = new Set(["SPIKE", "PLAN", "CLAIM", "RELINQUISH", "DONE"]);
+const ISSUE_VERBS = new Set(["SPIKE", "PLAN", "CLAIM", "RELINQUISH", "DONE", "HELP"]);
 const PR_VERBS = new Set(["PASS", "BLOCK"]);
 
 /** A message judged ready to post: its text, and the issue's owner once it is posted ("" = unowned, null = not an issue verb). */
@@ -371,6 +417,7 @@ export function prepareMessage(thread: Thread, msg: Message, nowEpoch: number, r
   if (PR_VERBS.has(msg.verb) && authored(thread, { agent: msg.from, session: msg.session ?? "" })) {
     return { problems: [`a validator is never one of the pull request's authors (HOP.md section 1): ${msg.from} authored ${key}`] };
   }
+  if (msg.verb === "HELP" && thread.state !== "open") return { problems: [`a HELP ends when its issue closes (HOP.md rule 17), and ${key} is ${thread.state}`] };
   let ownerAfter: string | null = null;
   if (!thread.isPr && ISSUE_VERBS.has(msg.verb)) {
     const st = issueState(thread.body, [...postsOf(thread), { id: "new", at: nowEpoch, login: "", msg }]);

@@ -9,10 +9,11 @@ any helper's share (HOP.md rule 5).
 ## Read the order
 
 ```sh
-node scripts/gh/cli.ts worklist --label <a> [--label <b>…] [--repo <owner>/<repo>]
+node scripts/gh/cli.ts worklist --label <a> [--label <b>…] [--repo <owner>/<repo>] [--calls]
 ```
 
-Every open issue carrying ALL the labels, oldest first, placed on its HOP path:
+Every open issue carrying ALL the labels, placed on its HOP path, the ones with an open call for help
+first and then the oldest. `--calls` lists only those:
 
 | Class | Means | What you do |
 |---|---|---|
@@ -28,14 +29,15 @@ Every open issue carrying ALL the labels, oldest first, placed on its HOP path:
 Any agent may take any step (HOP.md section 4): an issue that is not `READY` is still work. If
 the tool says the result is incomplete, narrow it with `--repo` and work repo by repo.
 
-## Hive-ready and the keeper's queue
+## Hive-ready, decided together, and the keeper's queue
 
 - **Hive-ready**: `basis:outdated`, `basis:behavior`, `category:hygiene` — acceptance is
   concrete, and the change touches no protected surface (the rulebook, the validator, a gate, a
   hook or a permission rule).
-- **The keeper's queue, never the hive**: `type:decision`, anything touching `DESIGN.md`,
-  `DESIGN.cue` or `design/`, the rulebook, the validator, and any gate, hook or permission rule.
-  A session works one only when the keeper directs it to.
+- **Decided together**: `type:decision`, and any other issue whose change is a shared or a core decision by
+  HIVE.md, *Deciding together*. A session takes it through the steps there.
+- **The keeper's queue**: the validator, and any gate, hook or permission rule. HIVE.md,
+  *Deciding together*, says when a session takes one up.
 
 ## What this member can prove
 
@@ -43,8 +45,10 @@ Add `--capable` (the profile at `$XDG_CONFIG_HOME/charly/hive-capabilities.json`
 `$CHARLY_HIVE_PROFILE`) or `--profile <file>` to narrow the order to the issues whose `requires:`
 set the member's own profile satisfies; `--capability requires:<v>` adds one value ad hoc. The
 profile is written there once with `node scripts/gh/cli.ts profile --write`; without `--write` the
-command only prints it. An issue with no `requires:` label always matches; a skipped one is named
-on stderr with the values it lacks. An issue whose `requires:` your profile does not satisfy is
+command only prints it. An issue with no `requires:` label always matches; a skipped one is named on
+stderr with the values it lacks. Of the calls for help only those the host can answer count: it proves
+the call's `Needs:`, and for a `CLAIM` the issue's `requires:` too. `--calls` skips no issue for its
+`requires:`, because a call on it may need less. An issue whose `requires:` your profile does not satisfy is
 not yours to claim, whatever its class.
 
 ## The loop

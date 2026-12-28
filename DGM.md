@@ -111,7 +111,7 @@ them served when the read is taken. Over the whole grid:
   the new owner opens under HOP's *Change of owner* rule replaces its predecessor and is no
   second attempt; a successor opened under HOP's *Successors* rule, after the deployment's round
   limit, is one.
-  The path's own messages — `RCA`, `SPIKE`, `PLAN`, `CLAIM`, `DONE`, `ASK`, `ANSWER` — are the
+  The path's own messages — `RCA`, `SPIKE`, `PLAN`, `CLAIM`, `DONE`, `HELP`, `ASK`, `ANSWER` — are the
   normal record and do not count against it.
 - **Generality = G** — the credit a fix earns for serving several requests at once. For each
   served issue, `k` is the number of served issues its merged pull request served, the issue
@@ -312,8 +312,8 @@ serves all of them; the oldest breaks a tie. The three rules with the worst recu
 proposed `hive:charly` work order against their owning skills.
 
 The hive choice is in force through the rulebook's *Issue labels and hives* mandate. The in-hive ordering and the
-proposed work order are not: `worklist` returns a hive's ready set oldest first
-(`scripts/gh/lib/owned.ts`, `worklist`), and changing the work order is the keeper's, so they are
+proposed work order are not: `worklist` returns the issues with an open call for help first and then the
+oldest (`scripts/gh/lib/owned.ts`, `worklist`), and changing the work order is the keeper's, so they are
 requested rather than assumed.
 
 ## 9. Limits

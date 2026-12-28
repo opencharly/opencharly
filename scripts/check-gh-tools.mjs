@@ -161,7 +161,7 @@ function stageFiles(root) {
     "scripts/design-cue.sh",
     // prcheck.test.ts reads the documents whose examples the design check validates.
     "scripts/design-examples.sh",
-    // The update round runs both hooks as the harness and git run them.
+    // The cases of the push gate and of the update round run the hooks as the harness and git do.
     ".claude/hooks/pre-push-gate.sh",
     ".claude/hooks/gitcmd.py",
     "hooks/pr-check-push",
@@ -251,6 +251,15 @@ if (argv.includes("--self-test")) {
     ["a later discussion of the same title is the hive's", "members", "scripts/gh/lib/members.ts", (s) => s.replace("d.number < kept.number", "d.number > kept.number")],
     ["a GraphQL refusal reads as posted", "members", "scripts/gh/lib/members.ts", (s) => s.replace("res.errors?.length || !res.data", "!res.data")],
     ["a STATUS stands on an issue", "members", CLI, (s) => s.replace('if (verb === "STATUS") throw', "if (false) throw")],
+    ["an ended call for help is listed", "members", "scripts/gh/lib/owned.ts", (s) => s.replace("utcEpoch(c.until) > nowEpoch && (!proves", "(!proves")],
+    ["a call the host cannot prove wakes it", "members", "scripts/gh/lib/owned.ts", (s) => s.replace("provable(e.requires, c, me.proves ?? [])", "true")],
+    ["a call for a CLAIM forgets what the issue requires", "members", "scripts/gh/lib/owned.ts", (s) => s.replace('...(c.wants === "CLAIM" ? requires : [])', "")],
+    ["a first arm waits over a call that stands", "members", CLI, (s) => s.replace('if (calls.length && flags["no-arm-wake"] !== "1") return EXIT.OK;', "")],
+    ["a call names a label that does not exist", "members", CLI, (s) => s.replace('if (verb === "HELP") await refuseUnknownLabels', 'if (false) await refuseUnknownLabels')],
+    ["a call for a step it does not take wakes it", "members", "scripts/gh/lib/owned.ts", (s) => s.replace('me.takes?.includes(c.wants === "share" ? "CLAIM" : c.wants)', "true")],
+    ["a call is hidden by the requires: of its issue", "members", CLI, (s) => s.replace('filterRequested && flags.calls !== "1"', "filterRequested")],
+    ["a waiting session hears no call", "members", W, (s) => s.replace("if (await opts.wanted?.())", "if (false)")],
+    ["any session calls for help on an owned issue", "members", H, (s) => s.replace("else if (st.owner && m.from !== st.owner) rule(p, false, `the issue is owned by ${st.owner}, and", "else if (false) rule(p, false, `the issue is owned by ${st.owner}, and")],
     ["a working session waits over nothing", "members", "scripts/gh/lib/members.ts", (s) => s.replace('m.slug === slug && m.stance === "available"', "m.slug === slug")],
     ["a free session's wait does not end with its STATUS", "members", CLI, (s) => s.replace("timeoutSec: wait.sec,", "timeoutSec: 90,")],
     // the derivation
@@ -263,7 +272,7 @@ if (argv.includes("--self-test")) {
     ["a landed PR's open issue owes nothing", "due", O, (s) => s.replace('if (issue.state === "open") out.push(', "if (false) out.push(")],
     ["a remote branch left is ignored", "due", O, (s) => s.replace("if (pr.headBranch) out.push(", "if (false) out.push(")],
     ["a peer's merged PR is judged", "due", O, (s) => s.replace(' || pr.state !== "merged" || !authored(pr, me)) continue;', ' || pr.state !== "merged") continue;')],
-    ["the work order is not oldest first", "due", O, (s) => s.replace(".sort((a, b) => a.createdEpoch - b.createdEpoch);", ";")],
+    ["the work order is not oldest first", "due", O, (s) => s.replace(" || a.createdEpoch - b.createdEpoch);", " || b.createdEpoch - a.createdEpoch);")],
     ["the judge lets an invalid CLAIM through", "comment", O, (s) => s.replace("if (ruling && !ruling.valid) return { problems:", "if (false) return { problems:")],
     ["a verdict from the PR's author passes", "comment", O, (s) => s.replace("if (PR_VERBS.has(msg.verb) && authored(thread, {", "if (false && authored(thread, {")],
     // the CLI
@@ -278,7 +287,7 @@ if (argv.includes("--self-test")) {
     ["the stop control traps a session when GitHub is down", "session", CLI, (s) => s.replace("out(`session: GitHub could not be read (${e?.message ?? e}) — the check did not run`);\n    return EXIT.OK;", "throw e;")],
     ["a watch records nothing", "session", CLI, (s) => s.replace("const forget = recordArmed(its.map((i) => i.key));", "const forget = () => {};")],
     ["a read watch keeps the owned marker", "session", CLI, (s) => s.replace("const forget = recordArmed(its.map((i) => i.key));", "const forget = recordArmed([...marks, ...its.map((i) => i.key)]);")],
-    ["a watch never reads its owned set again", "session", CLI, (s) => s.replace("      grow,\n    });", "    });")],
+    ["a watch never reads its owned set again", "session", CLI, (s) => s.replace("      grow,\n", "")],
     ["pr-check never vets the plan conformance map", "contract", P, (s) => s.replace('const why = vet(map.rows ? "#MapTable" : "#MapOneLine", map);', 'const why = "";')],
     ["pr-check does not say which plan row is wrong", "contract", P, (s) => s.replace('vet(map.rows ? "#MapTable" : "#MapOneLine", map)', 'vet("#PlanConformance", map)')],
     ["pr-check accepts any pasted stat", "contract", P, (s) => s.replace("if (f && f.additions + f.deletions !== Number(m[2]))", "if (false)")],
@@ -321,14 +330,14 @@ if (argv.includes("--self-test")) {
     ["a second file may overwrite the first", "contract", R, (s) => s.replace("if (names.has(row.file)) throw", "if (false) throw")],
     ["a moved file leaves no trace in GitHub's list", "prCheck", CLI, (s) => s.replace('...(f.status === "renamed" ? { from: f.previous_filename } : {}), ', "")],
     ["a moved file leaves no trace in a local diff", "contract", P, (s) => s.replace("...(paths.length > 1 ? { from: paths[0] } : {}), ", "")],
-    ["a file moved out of a guarded place needs no sign-off", "contract", P, (s) => s.replace("const guarded = guardedFiles(f.repo, pathsOf(f.files));", "const guarded = guardedFiles(f.repo, f.files.map((x) => x.filename));")],
+    ["a file moved out of a guarded place needs no sign-off", "contract", P, (s) => s.replace("const guarded = guardedFiles(f.repo, f.files);", "const guarded = guardedFiles(f.repo, f.files.map((x) => ({ ...x, from: undefined })));")],
     ["an ASK to the keeper makes no head wait", "contract", P, (s) => s.replace("if (!guarded.length && !keeperAsked(f.body, f.prPosts, f.head)) return {};", "if (!guarded.length) return {};")],
     ["an ASK to another agent makes a head wait", "contract", P, (s) => s.replace('p.msg?.verb === "ASK" && p.msg.to.includes(KEEPER) && p.msg.head === head', 'p.msg?.verb === "ASK" && p.msg.head === head')],
     ["an ASK about another head makes a head wait", "contract", P, (s) => s.replace('p.msg.to.includes(KEEPER) && p.msg.head === head', 'p.msg.to.includes(KEEPER)')],
     ["any message to the keeper makes a head wait", "contract", P, (s) => s.replace('p.msg?.verb === "ASK" && p.msg.to.includes(KEEPER) && p.msg.head === head', 'p.msg?.to.includes(KEEPER) && p.msg.head === head')],
     ["anyone's ASK makes a head wait", "contract", P, (s) => s.replace(" && p.msg.from === descriptionAuthor(body)", "")],
-    ["an approval on no listed path is voided unnoticed", "contract", P, (s) => s.replace("pathsOf(f.files)).length && !keeperAsked(f.body, f.prPosts, f.pushed)) return null;", "pathsOf(f.files)).length) return null;")],
-    ["an answer on a change that needs no approval stops its next push", "contract", P, (s) => s.replace("  if (!guardedFiles(f.repo, pathsOf(f.files)).length && !keeperAsked(f.body, f.prPosts, f.pushed)) return null;\n", "")],
+    ["an approval on no listed path is voided unnoticed", "contract", P, (s) => s.replace("guardedFiles(f.repo, f.files).length && !keeperAsked(f.body, f.prPosts, f.pushed)) return null;", "guardedFiles(f.repo, f.files).length) return null;")],
+    ["an answer on a change that needs no approval stops its next push", "contract", P, (s) => s.replace("  if (!guardedFiles(f.repo, f.files).length && !keeperAsked(f.body, f.prPosts, f.pushed)) return null;\n", "")],
     ["an ASK older than the approval opens the way for a push", "contract", P, (s) => s.replace("keeperAsked(f.body, since, f.head)", "keeperAsked(f.body, f.prPosts, f.head)")],
     ["rules writes into a directory that holds files", "rules", CLI, (s) => s.replace("if (existsSync(flags.out) && readdirSync(flags.out).length) throw", "if (false) throw")],
     ["the repository is named as the caller typed it", "rules", CLI, (s) => s.replace("const repo = pull.base.repo.full_name;", "const repo = `${it.owner}/${it.repo}`;")],
@@ -349,7 +358,7 @@ if (argv.includes("--self-test")) {
     ["another repository's change is held to the validator's table", "prCheck", CLI, (s) => s.replace("if (repo === UMBRELLA) {", "if (true) {")],
     ["the validator's table is read at main, not at --ref", "prCheck", CLI, (s) => s.replace("return await fileAt(UMBRELLA, path, flags.ref ??", "return await fileAt(UMBRELLA, path, null ??")],
     ["a file the table names and nobody has stops pr-check", "prCheck", CLI, (s) => s.replace("e.status === 404) return null; throw e; }\n    };\n    guidance", "false) return null; throw e; }\n    };\n    guidance")],
-    ["a guarded file moved away is not announced", "prCheck", CLI, (s) => s.replace("guardedFiles(repo, pathsOf(files))", "guardedFiles(repo, files.map((f) => f.filename))")],
+    ["a guarded file moved away is not announced", "prCheck", CLI, (s) => s.replace("guardedFiles(repo, files)", "guardedFiles(repo, files.map((f) => ({ ...f, from: undefined })))")],
     ["a description's other fence ends one", "contract", P, (s) => s.replace("fences(lines).fenced.map((f) => !f)", "((o) => lines.map((l) => { const m = /^\\s*(```|~~~)/.test(l); const i = o || m; if (m) o = !o; return !i; }))(false)")],
     ["code moved over the design is a design change", "contract", P, (s) => s.replace("!pathsOf(files).some(isCodePath)", "!files.some((f) => isCodePath(f.filename))")],
     ["a list item's fence is no fence", "contract", "scripts/gh/lib/markdown.ts", (s) => s.replace("(fence ? line : line.replace(", "(true ? line : line.replace(")],
@@ -390,9 +399,17 @@ if (argv.includes("--self-test")) {
     ["a decision needs no head", "contract", "scripts/gh/lib/hop.ts", (s) => s.replace('(r.head === "must" || decides) && !m.head', 'r.head === "must" && !m.head')],
     ["an ANSWER takes a SPIKE's stance", "contract", "scripts/gh/lib/hop.ts", (s) => s.replace("((STANCES as Record<string, readonly string[]>)[verb] ?? []).includes(word as string)", "Object.values(STANCES).flat().includes(word as never)")],
     ["a root Markdown file is not guarded", "contract", P, (s) => s.replace("if (/^[^/]+\\.(md|cue)$/.test(path)) return true;", "")],
-    ["the generated dispatcher is guarded again", "contract", P, (s) => s.replace(' || p !== "DISPATCHER.md"', "")],
-    ["a change that edits the generator beside it needs no sign-off", "contract", P, (s) => s.replace("(editsGenerator || repo", "(repo")],
-    ["another repository's DISPATCHER.md is not guarded", "contract", P, (s) => s.replace('editsGenerator || repo !== "opencharly/marketplace" || p', "editsGenerator || p")],
+    ["the generated dispatcher is guarded again", "contract", P, (s) => s.replace(' && !(generated && p === "DISPATCHER.md")', "")],
+    ["a change that edits the generator beside it needs no sign-off", "contract", P, (s) => s.replace(" && !files.some(editsGenerator)", "")],
+    ["a refresh of the sources is guarded", "contract", P, (s) => s.replace(" && movesReleaseTagsOnly(f));", " && false);")],
+    ["any change of a project's document passes as a refresh", "contract", P, (s) => s.replace('return side("+") !== "" && side("-") === side("+");', "return true;")],
+    ["a document that moved passes as a refresh", "contract", P, (s) => s.replace("if (f.patch === undefined || f.from) return false;", "if (f.patch === undefined) return false;")],
+    ["a diff without a line passes as a refresh", "contract", P, (s) => s.replace('return side("+") !== "" && ', "return ")],
+    ["a generator from another organization passes as a refresh", "contract", P, (s) => s.replace("(@github\\.com\\/opencharly\\/[", "(@github\\.com\\/[")],
+    ["a tag with more behind the release passes as one", "contract", P, (s) => s.replace("(?![\\w.-])/g;", "/g;")],
+    ["the header of a local diff is read as a change", "contract", P, (s) => s.replace("f.patch.slice(f.patch.search(/^@@ /m)).split", "f.patch.split")],
+    ["a release tag in the generator's own files passes as a refresh", "contract", P, (s) => s.replace("!(/(^|\\/)charly\\.yml$/.test(f.filename) && movesReleaseTagsOnly(f))", "!movesReleaseTagsOnly(f)")],
+    ["another repository's DISPATCHER.md is not guarded", "contract", P, (s) => s.replace('repo === "opencharly/marketplace" && !files', "!files")],
     ["pr-check accepts a winning SPIKE with no exit code", "contract", P, (s) => s.replace("if (own && !f.files.every(isDoc) &&", "if (false &&")],
     ["pr-check asks another share's SPIKE for the exit code", "contract", P, (s) => s.replace("won.findLast((p) => spikeWinner(p.msg!.body) === map?.winner)", "won.at(-1)")],
     ["pr-check asks the oldest SPIKE of a winner for the exit code", "contract", P, (s) => s.replace("won.findLast((p) => spikeWinner", "won.find((p) => spikeWinner")],
@@ -410,16 +427,25 @@ if (argv.includes("--self-test")) {
     ["session refuses --model", "trailer", CLI, (s) => s.replace('"session": ["agent", "model", "parent", "session", "org", "over"],', '"session": ["agent", "session", "org", "over"],')],
     ["a command refuses a flag its table lists", "comment", CLI, (s) => s.replace('onlyFlags(flags, COMMAND_FLAGS["comment"]);', 'onlyFlags(flags, COMMAND_FLAGS["comment"].filter((f) => f !== "to"));')],
     ["the guarded notice breaks pr-check --json", "prCheck", CLI, (s) => s.replace("err(`pr-check: this change is guarded", "out(`pr-check: this change is guarded")],
-    ["--draft ignores the named pull request", "prCheck", CLI, (s) => s.replace("if (named.pr) pr = await ghJson(", "if (false) pr = await ghJson(")],
-    ["--draft judges an update round under the pull request's old title", "prCheck", CLI, (s) => s.replace("const title = named.title || pr?.title;", "const title = pr ? pr.title : named.title;")],
-    ["--draft judges a create against the commits of another repository or branch", "prCheck", CLI, (s) => s.replace("if (repo !== own || (named.head && named.head !== local)) {", "if (false) {")],
-    ["--draft takes any other pushed head for an update round", "prCheck", CLI, (s) => s.replace('spawnSync("git", ["-C", top, "merge-base", "--is-ancestor", sha, localHead]).status === 0', "true")],
-    ["--draft labels an update round as not yet opened", "prCheck", CLI, (s) => s.replace("flags.pr ? `${repo}#${flags.pr} (update round: the commits about to be pushed)` : ", "")],
-    ["--draft takes another repository's same-named branch for the worktree's", "prCheck", CLI, (s) => s.replace("if (pr && !(repo === own && pr.head.ref === local", "if (pr && !(pr.head.ref === local")],
-    ["--draft judges an update round against the pushed head", "prCheck", CLI, (s) => s.replace("if (pr && !(repo === own && pr.head.ref === local && ahead(pr.head.sha))) {", "if (pr) {")],
+    ["pr sends a description with a finding", "prCheck", CLI, (s) => s.replace("if (judged !== EXIT.OK) {", "if (false) {")],
+    ["pr edit judges an update round under the pull request's old title", "prCheck", CLI, (s) => s.replace("local(repo, flags.title || pr.title,", "local(repo, pr.title,")],
+    ["pr edit judges a pushed head under the pull request's old title", "prCheck", CLI, (s) => s.replace("const title = flags.title ?? opened!.title;", "const title = opened ? opened.title : flags.title;")],
+    ["pr edit takes any other pushed head for an update round", "prCheck", CLI, (s) => s.replace('spawnSync("git", ["-C", top, "merge-base", "--is-ancestor", pr.head.sha, head]).status === 0', "true")],
+    ["pr edit takes the pushed head itself for an update round", "prCheck", CLI, (s) => s.replace("pr.head.sha !== head && spawnSync", "spawnSync")],
+    ["pr edit labels an update round as not yet opened", "prCheck", CLI, (s) => s.replace("flags.pr ? `${repo}#${flags.pr} (update round: the commits about to be pushed)` : ", "")],
+    ["pr edit takes another repository's same-named branch for the worktree's", "prCheck", CLI, (s) => s.replace("judged = repo === own && ", "judged = ")],
+    ["pr edit takes another branch for the worktree's", "prCheck", CLI, (s) => s.replace("pr.head.ref === branch && ahead", "ahead")],
+    ["pr edit judges an update round against the pushed head", "prCheck", CLI, (s) => s.replace("pr.head.ref === branch && ahead", "false")],
+    ["pr edit drops the new title", "prCheck", CLI, (s) => s.replace("...(flags.title ? { title: flags.title } : {})", "")],
+    ["pr create opens every pull request into main", "prCheck", CLI, (s) => s.replace("head: branch, base, body", 'head: branch, base: "main", body')],
+    ["pr judges every branch against main", "prCheck", CLI, (s) => s.replace('"--base", `origin/${into}`, ', "")],
+    ["pr sends what a second read of the file gives", "prCheck", CLI, (s) => s.replace("head: branch, base, body", 'head: branch, base, body: readFileSync(flags["body-file"], "utf8")')],
+    ["pr create never opens a draft", "prCheck", CLI, (s) => s.replace('draft: flags.draft === "1" }', "draft: false }")],
     ["the dispatch switch serves a command COMMAND_FLAGS does not name", "contract", CLI, (s) => s.replace('case "grid":', 'case "grids":')],
     ["pr-check --push judges nothing", "prCheck", CLI, (s) => s.replace('if (flags.push === "1") return await prCheckPush(pos[0] ?? "", out, err);', 'if (flags.push === "1") return EXIT.OK;')],
     ["the push hook does not read what is owed", "due", ".claude/hooks/pre-push-gate.sh", (s) => s.replace('"due", "--owed", "--json"', '"parse", "--json"')],
+    ["the notice that closed a pull request holds the successor's push", "due", CLI, (s) => s.replace("obligations(res.threads, [], me, now, true)", "obligations(res.threads, [], me, now)")],
+    ["a closing notice is never due", "due", O, (s) => s.replace("(push && t.isPr", "(t.isPr")],
     ["the owed read skips the closed threads", "due", O, (s) => s.replace("await searchThreads(`org:${org} is:closed ${addressed} updated:>=${daysBefore(nowEpoch, CLOSED_DAYS)}`, {}, opts),", "{ threads: [], truncated: false, total: 0 },")],
     ["a search GitHub cut short is reported as complete", "due", TH, (s) => s.replace("cutShort ||= r.incomplete_results === true;", "")],
     ["a thread is read by its first page alone", "due", TH, (s) => s.replace("if (got.length < 100) return all;", "return all;")],
@@ -436,6 +462,7 @@ if (argv.includes("--self-test")) {
     ["the hook keeps a legacy Agent:", "trailer", CLI, (s) => s.replace("for (const k of LEGACY_TRAILERS) {", "for (const k of [] as string[]) {")],
     ["a person's commit gets trailers", "trailer", CLI, (s) => s.replace("if (!own.session) return [];", "")],
     ["an issue may carry a label outside the taxonomy", "issue", CLI, (s) => s.replace('  await refuseUnknownLabels(flags.repo.split("/")[0], labels);\n', "")],
+    ["an issue file may leave its section empty", "issue", CLI, (s) => s.replace("if (flags[key] && !hasSection(msg.body, heading))", "if (false)")],
     ["an issue without the HOP notice", "issue", CLI, (s) => s.replace("parts.push(`---\\n\\nAll comments on this issue should use [HOP](${SPEC_URL}).`);", "")],
     ["session end keeps the scratch", "session", CLI, (s) => s.replace("    rmSync(dir, { recursive: true, force: true });\n    out(`session end: removed", "    out(`session end: removed")],
     ["session scratch never reports", "session", CLI, (s) => s.replace("if (!dir || bytes <= over) return EXIT.OK;", "return EXIT.OK;")],
@@ -619,6 +646,10 @@ let pullFiles = null;
 const searches = [];
 const posts = [];
 const created = [];
+/** The branch acme/widget has as its default. */
+let defaultBranch = "main";
+/** Each pull request opened or edited: where the request went, and its fields. */
+const sent = [];
 const assigned = [];
 const writes = [];
 const anonymous = [];
@@ -728,6 +759,10 @@ const server = createServer((req, res) => {
       posts.push(JSON.parse(body).body);
       return json({ html_url: "https://github.com/acme/widget/issues/1#issuecomment-9" }, 201);
     }
+    if ((req.method === "POST" && /\/pulls$/.test(req.url)) || (req.method === "PATCH" && /\/pulls\/\d+$/.test(req.url))) {
+      sent.push({ to: `${req.method} ${req.url}`, ...JSON.parse(body) });
+      return json({ html_url: "https://github.com/acme/widget/pull/12" }, req.method === "POST" ? 201 : 200);
+    }
     if (req.method === "POST" && /\/issues$/.test(req.url)) {
       const payload = JSON.parse(body);
       created.push(payload);
@@ -758,6 +793,7 @@ const server = createServer((req, res) => {
     }
     if (req.method === "GET" && req.url === "/repos/opencharly/opencharly/commits/main") return json({ sha: "5".repeat(40) });
     if (req.method === "GET" && req.url === "/repos/opencharly/opencharly/commits/v1") return json({ sha: "6".repeat(40) });
+    if (req.method === "GET" && req.url === "/repos/acme/widget") return json({ default_branch: defaultBranch });
     // A pull request a case names by number (`pullsByNumber`) is served before the thread fixture
     // below, which answers every other number of acme/widget and of the umbrella; any other
     // repository's is not found.
@@ -765,7 +801,7 @@ const server = createServer((req, res) => {
       const [, , owner, name, , num] = req.url.split("/");
       const pr = pullsByNumber[num];
       // GitHub answers any spelling of a repository, and names it by its own.
-      if (pr) return json({ base: { repo: { full_name: `${owner}/${name}`.toLowerCase() } }, ...pr });
+      if (pr) return json({ base: { ref: "main", repo: { full_name: `${owner}/${name}`.toLowerCase() } }, ...pr });
     }
     if (pullFiles && req.method === "GET" && /^\/repos\/[^/]+\/[^/]+\/pulls\/\d+\/files\?/.test(req.url)) {
       const page = Number(new URL(req.url, "http://x").searchParams.get("page"));
@@ -935,7 +971,7 @@ async function grid() {
 }
 
 const hiveStatus = (from, word, { hive = "hive:deploy", hours = 2, proves = "requires:kvm", on = "" } = {}) =>
-  msg("STATUS", from, { stance: word, body: [`Hive: ${hive}`, `Until: ${new Date(Date.now() + hours * 3600e3).toISOString().slice(0, 16)}Z`, `Proves: ${proves}`, "Knows: charly-vm", "Takes: RCA", ...(on ? [`On: ${on}`] : [])].join("\n") });
+  msg("STATUS", from, { stance: word, body: [`Hive: ${hive}`, `Until: ${new Date(Date.now() + hours * 3600e3).toISOString().slice(0, 16)}Z`, `Proves: ${proves}`, "Knows: charly-vm", "Takes: RCA, SPIKE", ...(on ? [`On: ${on}`] : [])].join("\n") });
 
 /** STATUS on the hives' discussions: `announce`, `members`, and the wait of a session with nothing in flight. */
 async function members() {
@@ -1031,6 +1067,10 @@ async function members() {
   const ends = new Date(Math.ceil((Date.now() + 5000) / 60000) * 60000);
   hives.push({ number: 80, title: "hive:security", node_id: "D8", html_url: "https://github.com/s", comments: [said(hiveStatus("slug-y", "available", { hive: "hive:security", hours: (ends.getTime() - Date.now() + 500) / 3600e3 }), 10)] });
   const ended = cli(["watch", "--owned", "--interval", "1", "--agent", "slug-y", "--session", "ses_y"], { timeoutMs: 90000 }).then((x) => ({ ...x, at: Date.now() }));
+  // The same end, for a session that has a thread to watch: it ends nothing.
+  hives.at(-1).comments.push(said(hiveStatus("slug-w", "available", { hive: "hive:security", hours: (ends.getTime() - Date.now() + 500) / 3600e3 }), 10));
+  keep(node("Issue", 77, { comments: planned }));
+  const pastEnd = cli(["watch", "acme/widget#77", "--owned", "--interval", "1", "--no-arm-wake", "--timeout", String(Math.ceil((ends.getTime() - Date.now()) / 1000) + 3), "--agent", "slug-w", "--session", "ses_w"], { timeoutMs: 90000 }).then((x) => ({ ...x, at: Date.now() }));
   r = await cli(waitFor("--timeout", "2"));
   expect(r.code === 5 && /nothing to watch/.test(r.err), "a watch over nothing is refused");
   hives.push({ number: 90, title: "hive:deploy", node_id: "D0", html_url: "https://github.com/d", comments: [said(hiveStatus("slug-x", "working", { on: "acme/widget#1" }), 60)] });
@@ -1066,8 +1106,90 @@ async function members() {
   search = (q) => /slug-y/.test(q) ? [] : [node("Issue", 8, { comments: [cm(1, msg("ASK", "peer-a", { to: ["slug-x"], body: "Can you test this on kvm?" }), iso(1))] })];
   r = await asked.done;
   expect(r.code === 0 && /^JOINED +acme\/widget#8/m.test(r.out), "a message addressed to it ends the wait");
+  // A call for help: posted, listed, and heard by a waiting session that can answer it.
+  search = () => [];
+  thread = node("Issue", 1, { comments: planned });
+  const callFor = (needs, wants = "SPIKE") => ["comment", "HELP", "acme/widget#1", "--wants", wants, "--needs", needs, "--until", "2h", "--body", "Run it twice.", ...idArgs];
+  r = await cli(callFor("requires:kvm"));
+  expect(r.code === 0 && /^## HELP\n\nFrom: slug-x\n\nWants: SPIKE\nNeeds: requires:kvm\nUntil: \S+Z\n\nRun it twice\.\n/.test(posts.at(-1)), "comment HELP writes the call block from its flags");
+  let count = posts.length;
+  r = await cli(["comment", "HELP", "acme/widget#1", "--wants", "SPIKE", "--until", "2h", "--body", "Run it twice.", ...idArgs]);
+  expect(r.code === 5 && /a HELP needs --wants .* --needs/.test(r.err) && posts.length === count, "a call that names no need is refused");
+  r = await cli(["comment", "ASK", "acme/widget#1", "--to", "peer-a", "--wants", "SPIKE", "--body", "Run it twice.", ...idArgs]);
+  expect(r.code === 5 && /--wants belongs to a HELP/.test(r.err) && posts.length === count, "another verb takes no field of a call");
+  r = await cli(callFor("requires:kvm", "share"));
+  expect(r.code === 5 && /only an owner has a share/.test(r.err) && posts.length === count, "a share of an unowned issue is refused");
+  r = await cli(callFor("requires:kmv"));
+  expect(r.code === 5 && /requires:kmv/.test(r.err) && posts.length === count, `a call for a label nobody can prove is refused (${r.err})`);
+  thread = node("Issue", 1, { comments: planned, state: "CLOSED" });
+  r = await cli(callFor("requires:kvm"));
+  expect(r.code === 5 && /ends when its issue closes/.test(r.err) && posts.length === count, `a call on a closed issue is refused (${r.err})`);
+  thread = node("Issue", 1, { comments: [...planned, cm(4, msg("CLAIM", "peer-a"))] });
+  r = await cli(callFor("requires:kvm"));
+  expect(r.code === 5 && /owned by peer-a/.test(r.err) && posts.length === count, "a call on another session's issue is refused");
+  const calling = (number, needs, wants = "SPIKE", hours = 2) => node("Issue", number, { labels: ["hive:deploy"], createdAt: `2026-01-0${number}T00:00:00Z`, comments: [...planned, cm(9, msg("HELP", "peer-a", { body: `Wants: ${wants}\nNeeds: ${needs}\nUntil: ${new Date(Date.now() + hours * 3600e3).toISOString().slice(0, 16)}Z\n\nRun it twice.` }), iso(3 * 3600))] });
+  // Its issue needs a cluster for the fresh proof; the call on it needs only kvm.
+  const clustered = calling(5, "requires:kvm");
+  clustered.labels.nodes.push({ name: "requires:kubernetes" });
+  const order = [calling(1, "requires:kvm", "SPIKE", -1), calling(2, "requires:arm64"), calling(3, "requires:kvm")];
+  thread = order[0];
+  search = (q) => (/label:"hive:deploy"/.test(q) ? order : []);
+  const keysOf = (out) => [...out.matchAll(/^[A-Z-]+ +acme\/widget#(\d) /gm)].map((x) => x[1]).join("");
+  r = await cli(["worklist", "--label", "hive:deploy"]);
+  expect(r.code === 0 && /^READY +acme\/widget#2 .*\nHELP +acme\/widget#2  from=peer-a wants=SPIKE needs=requires:arm64 until=\S+Z: Run it twice\.$/m.test(r.out) && keysOf(r.out) === "22331", `worklist lists the issues that call for help first, and no call that has ended (${keysOf(r.out)})`);
+  r = await cli(["worklist", "--label", "hive:deploy", "--profile", kvm]);
+  expect(r.code === 0 && keysOf(r.out) === "3312", `a work list for a host puts first and shows only the calls that host can answer (${keysOf(r.out)})`);
+  r = await cli(["worklist", "--label", "hive:deploy", "--calls", "--profile", kvm]);
+  expect(r.code === 0 && keysOf(r.out) === "33", `worklist --calls lists the calls the host can prove (${keysOf(r.out)})`);
+  search = (q) => (/label:"hive:deploy"/.test(q) ? [clustered] : []);
+  r = await cli(["worklist", "--label", "hive:deploy", "--calls", "--profile", kvm]);
+  expect(r.code === 0 && keysOf(r.out) === "55" && !/SKIPPED|skipped/.test(r.err + r.out), `a call is matched by its own needs, not by its issue's (${keysOf(r.out)})`);
+  const claimable = calling(5, "requires:kvm", "CLAIM");
+  claimable.labels.nodes.push({ name: "requires:kubernetes" });
+  search = (q) => (/label:"hive:deploy"/.test(q) ? [claimable] : []);
+  r = await cli(["worklist", "--label", "hive:deploy", "--calls", "--profile", kvm]);
+  expect(r.code === 0 && keysOf(r.out) === "", `a call for a CLAIM is shown only to a host that proves what the issue requires (${keysOf(r.out)})`);
+  search = () => [];
+  const waiting = cliReady(waitFor("--timeout", "30"), /FREE +hive:deploy/);
+  await waiting.ready;
+  search = (q) => (/label:"hive:deploy"/.test(q) ? [calling(2, "requires:arm64"), calling(4, "requires:kvm", "PLAN")] : []);
+  const deaf = cli(waitFor("--timeout", "3"));
+  r = await waiting.done;
+  expect(r.code === 143, `a re-arm replaces the wait (${r.code})`);
+  r = await deaf;
+  expect(r.code === 4, `a call it cannot prove, or for a step it does not take, wakes no one (${r.code})`);
+  const hears = cliReady(waitFor("--timeout", "30"), /FREE +hive:deploy/);
+  await hears.ready;
+  search = (q) => (/label:"hive:deploy"/.test(q) ? order : []);
+  r = await hears.done;
+  expect(r.code === 0 && /^HELP +acme\/widget#3  from=peer-a wants=SPIKE/m.test(r.out) && !/widget#[12]/.test(r.out), "a call it can answer ends the wait");
+  r = await cli(waitFor("--timeout", "2"));
+  expect(r.code === 0 && /^HELP +acme\/widget#3/m.test(r.out), `a first arm ends at once at a call that stands (${r.code})`);
+  r = await cli(waitFor("--no-arm-wake", "--timeout", "2"));
+  expect(r.code === 4 && /^HELP +acme\/widget#3/m.test(r.err), "a re-arm reports a call it has reported before and waits on");
+  // With a thread to watch, a call wakes the free session too, and what cannot be read never ends that watch.
+  const busy = (...more) => ["watch", "acme/widget#1", ...waitFor("--no-arm-wake", ...more).slice(1)];
+  search = () => [];
+  const both = cliReady(busy("--timeout", "30"), /FREE +hive:deploy/);
+  await both.ready;
+  search = (q) => (/label:"hive:deploy"/.test(q) ? order : []);
+  r = await both.done;
+  expect(r.code === 0 && /^HELP +acme\/widget#3/m.test(r.out), `a call wakes a free session that has threads to watch (${r.code})`);
+  hivesDown = { http: 500, body: { message: "down" } };
+  r = await cli(busy("--timeout", "2"));
+  hivesDown = null;
+  expect(r.code === 4 && /your STATUS could not be read/.test(r.err), `a STATUS that cannot be read does not end the watch of its threads (${r.code})`);
+  search = (q) => (/label:"hive:deploy"/.test(q) ? Object.assign([], { incomplete: true, total: 7 }) : []);
+  r = await cli(busy("--timeout", "2"));
+  expect(r.code === 4 && /the calls for help read 0 of 7 matches — the result is INCOMPLETE/.test(r.err), `a search for calls that GitHub cut short is told (${r.err})`);
+  search = (q) => (/label:"hive:deploy"/.test(q) ? { http: 500, body: { message: "down" } } : []);
+  r = await cli(busy("--timeout", "3"));
+  expect(r.code === 4 && /could not be read; the watch asks again at its first poll/.test(r.err) && /asks again at the next poll/.test(r.err), `calls that cannot be read do not end it (${r.code})`);
+
   r = await ended;
-  expect(r.code === 0 && /^FREE-ENDED +hive:security/m.test(r.out) && r.at >= ends.getTime() && r.at < ends.getTime() + 15_000, "the wait ends with the STATUS");
+  expect(r.code === 0 && /^FREE-ENDED +hive:security/m.test(r.out) && r.at >= ends.getTime() && r.at < ends.getTime() + 15_000, `the wait ends with the STATUS (${r.code}, ${r.at - ends.getTime()} ms after it: ${r.out}${r.err})`);
+  r = await pastEnd;
+  expect(r.code === 4 && /^FREE +hive:security/m.test(r.err) && !/FREE-ENDED/.test(r.out) && r.at > ends.getTime(), `the end of the STATUS does not end a watch with threads (${r.code}: ${r.out}${r.err})`);
   search = () => [];
   hives.length = 0;
 }
@@ -1901,52 +2023,97 @@ async function prCheck() {
       pullsByNumber = {};
       thread = node("PullRequest", 12, { closes: [issue9] });
     }
-    // --draft judges the pull request the command NAMES: with --pr it is that pull request, judged
-    // against its pushed head unless the worktree holds an update round of it.
+    // `pr edit` and `pr create` give a description to GitHub only once pr-check passes it, over REST.
     {
-      pullsByNumber = { 12: { number: 12, title: "feat(gh): one script", head: { ref: "feat/other", sha: "0".repeat(40) } } };
-      const named = await cli(["pr-check", "--draft", join(wt, "body.md"), "--worktree", wt, "--repo", "acme/widget", "--pr", "12"], { cwd: wt });
-      const said = `${named.out}${named.err}`;
-      expect(named.code === 5 && /GET \/repos\/acme\/widget\/pulls\/12\/files/.test(said) && !/not yet opened|update round/.test(said), `--draft --pr routes to the named pull request's pushed head, never the working tree's branch: the remote mode reads acme/widget#12's files, which the local GitHub does not serve (exit ${named.code}: ${said.trim().slice(0, 200)})`);
+      const pr = async (...args) => {
+        sent.length = writes.length = 0;
+        const r = await cli(["pr", ...args], { cwd: wt });
+        return { code: r.code, said: `${r.out}${r.err}`.trim(), sent: [...sent], writes: [...writes] };
+      };
+      const text = readFileSync(join(wt, "body.md"), "utf8");
+      const bad = join(wt, "bad.md");
+      writeFileSync(bad, text.replace("## Changes", "## Change"));
+      const pull = (ref, sha) => { pullsByNumber = { 12: { number: 12, title: "feat(gh): one script", head: { ref, sha } } }; };
+      const refused = (r, code, said, what) => expect(r.code === code && said.test(r.said) && r.writes.length === 0, `${what} (exit ${r.code}, sent ${JSON.stringify(r.writes)}: ${r.said.slice(0, 300)})`);
+      const remote = /GET \/repos\/acme\/widget\/pulls\/12\/files/;
+      const edit = ["edit", "acme/widget#12", "--body-file", join(wt, "body.md")];
+      const create = ["create", "--title", "feat(gh): one script", "--body-file", join(wt, "body.md")];
+
       // An UPDATE round: the worktree holds the pull request's branch ahead of its pushed head, so the
       // new description is judged against the commits about to be pushed, as the push hook judges them.
-      pullsByNumber = { 12: { number: 12, title: "feat(gh): one script", head: { ref: "main", sha: base } } };
-      const ahead = await cli(["pr-check", "--draft", join(wt, "body.md"), "--worktree", wt, "--repo", "acme/widget", "--pr", "12"], { cwd: wt });
-      expect(ahead.code === 0 && /pr-check: OK — acme\/widget#12 \(update round: the commits about to be pushed\) at /.test(ahead.out), `--draft judges an update round's description against the worktree's commits, and names the pull request (exit ${ahead.code}: ${ahead.out.trim()} ${ahead.err.trim()})`);
-      // An update round that gives a new title is judged under that title: a `!` subject owes its
-      // breaking-change line, whatever the pull request's old title says.
-      const titled = await cli(["pr-check", "--draft", join(wt, "body.md"), "--worktree", wt, "--repo", "acme/widget", "--pr", "12", "--title", "feat(gh)!: one script"], { cwd: wt });
-      expect(titled.code === 1 && /declares a breaking change/.test(titled.out), `--draft judges an update round under the title the command gives (exit ${titled.code}: ${titled.out.trim().slice(0, 200)})`);
-      // A worktree whose head does NOT descend from the pushed head (behind or diverged) is not an
-      // update round of it: the description is judged against the pushed head.
+      pull("main", base);
+      let r = await pr(...edit);
+      expect(r.code === 0 && /pr-check: OK — acme\/widget#12 \(update round: the commits about to be pushed\) at /.test(r.said) && r.said.endsWith("https://github.com/acme/widget/pull/12"), `pr edit judges an update round against the worktree's commits, and prints the pull request (exit ${r.code}: ${r.said})`);
+      expect(JSON.stringify(r.sent) === JSON.stringify([{ to: "PATCH /repos/acme/widget/pulls/12", body: text }]) && r.writes.length === 1, `pr edit sends the file's text in one REST request and leaves the title alone (${JSON.stringify(r.writes)})`);
+      r = await pr(...edit, "--title", "feat(gh): another");
+      expect(r.code === 0 && r.sent[0]?.title === "feat(gh): another", `pr edit gives the pull request a new title (exit ${r.code}: ${r.said})`);
+      refused(await pr("edit", "acme/widget#12", "--body-file", bad), 1, /no ## Changes section[\s\S]*nothing was sent/, "pr edit sends nothing on a finding");
+      refused(await pr(...edit, "--title", "feat(gh)!: one script"), 1, /declares a breaking change/, "pr edit judges the description under the new title");
+      // Any other pull request is judged against its pushed head, whose files the local GitHub does not serve.
       const side = git("commit-tree", git("rev-parse", "HEAD^{tree}"), "-p", base, "-m", "a diverged pushed head");
-      pullsByNumber = { 12: { number: 12, title: "feat(gh): one script", head: { ref: "main", sha: side } } };
-      const diverged = await cli(["pr-check", "--draft", join(wt, "body.md"), "--worktree", wt, "--repo", "acme/widget", "--pr", "12"], { cwd: wt });
-      expect(diverged.code === 5 && /GET \/repos\/acme\/widget\/pulls\/12\/files/.test(`${diverged.out}${diverged.err}`), `--draft routes a pushed head the worktree does not descend from to the remote mode, which reads its files (exit ${diverged.code}: ${`${diverged.out}${diverged.err}`.trim().slice(0, 200)})`);
-      pullsByNumber = { 12: { number: 12, title: "feat(gh): one script", head: { ref: "main", sha: base } } };
-      // The same branch name in ANOTHER repository: the worktree is not that pull request's, so its
-      // description is judged against that pull request's own pushed head, never this worktree's commits.
-      const other = await cli(["pr-check", "--draft", join(wt, "body.md"), "--worktree", wt, "--repo", "acme/other", "--pr", "12"], { cwd: wt });
-      expect(other.code === 5 && /acme\/other#12 is not a pull request/.test(`${other.out}${other.err}`), `--draft routes another repository's pull request to its pushed head, whatever the branch name: the remote mode reads acme/other#12, which the local GitHub does not serve (exit ${other.code}: ${`${other.out}${other.err}`.trim().slice(0, 200)})`);
+      for (const [ref, sha, what] of [["feat/other", base, "of another branch"], ["main", side, "the worktree does not descend from"], ["main", head, "the worktree stands at"]]) {
+        pull(ref, sha);
+        refused(await pr(...edit), 5, remote, `pr edit judges a pull request ${what} against its pushed head`);
+      }
+      pull("main", base);
+      refused(await pr("edit", "acme/other#12", "--body-file", join(wt, "body.md")), 5, /acme\/other#12 is not a pull request/, "a branch of the same name in another repository is not the worktree's");
+      // At the pushed head, a new title is what the description is judged under too.
+      pull("main", head);
+      pullFiles = [{ filename: "scripts/x.ts", status: "modified", additions: 1, deletions: 0 }];
+      refused(await pr(...edit, "--title", "feat(gh)!: one script"), 1, /declares a breaking change/, "pr edit judges a pushed head under the new title");
+      pullFiles = null;
       pullsByNumber = {};
-      // A create in the local mode judges this worktree's commits, so it is held for any repository or
-      // branch the worktree is not: never an sdk pull request judged with the umbrella's commits.
-      openPulls = [];
-      const elsewhere = await cli(["pr-check", "--draft", join(wt, "body.md"), "--worktree", wt, "--repo", "acme/other", "--title", "t"], { cwd: wt });
-      expect(elsewhere.code === 5 && /the worktree .* is acme\/widget on main, not acme\/other on main/.test(elsewhere.err), `--draft holds a create for a repository the worktree is not (exit ${elsewhere.code}: ${elsewhere.err.trim().slice(0, 200)})`);
-      const otherBranch = await cli(["pr-check", "--draft", join(wt, "body.md"), "--worktree", wt, "--repo", "acme/widget", "--head", "feat/no-such", "--title", "t"], { cwd: wt });
-      expect(otherBranch.code === 5 && /not acme\/widget on feat\/no-such/.test(otherBranch.err), `--draft holds a create for a branch the worktree is not on (exit ${otherBranch.code}: ${otherBranch.err.trim().slice(0, 200)})`);
+
+      git("checkout", "-q", "-b", "feat/new");
+      r = await pr(...create);
+      expect(r.code === 0 && JSON.stringify(r.sent) === JSON.stringify([{ to: "POST /repos/acme/widget/pulls", title: "feat(gh): one script", head: "feat/new", base: "main", body: text, draft: false }]) && r.writes.length === 1, `pr create opens the pull request of the worktree's branch in one REST request (exit ${r.code}: ${r.said}; ${JSON.stringify(r.writes)})`);
+      r = await pr(...create, "--draft");
+      expect(r.code === 0 && r.sent[0]?.draft === true, `pr create --draft opens a draft (exit ${r.code}: ${r.said})`);
+      refused(await pr("create", "--title", "feat(gh): one script", "--body-file", bad), 1, /no ## Changes section[\s\S]*nothing was sent/, "pr create sends nothing on a finding");
+      // A repository whose default branch has another name, and that has no `main`.
+      defaultBranch = "trunk";
+      git("update-ref", "refs/remotes/origin/trunk", base);
+      git("update-ref", "-d", "refs/remotes/origin/main");
+      r = await pr(...create);
+      expect(r.code === 0 && r.sent[0]?.base === "trunk", `pr create opens into the default branch, and judges the commits since it (exit ${r.code}: ${r.said})`);
+      git("update-ref", "refs/remotes/origin/main", base);
+      git("update-ref", "-d", "refs/remotes/origin/trunk");
+      defaultBranch = "main";
+      // A pipe gives its text once. This one gives another text to a second reader.
+      const pipe = join(wt, "pipe");
+      execFileSync("mkfifo", [pipe]);
+      const writer = spawn("sh", ["-c", 'cat "$1" > "$2"; echo other > "$2"', "sh", join(wt, "body.md"), pipe], { stdio: "ignore" });
+      r = await pr("create", "--title", "feat(gh): one script", "--body-file", pipe);
+      writer.kill();
+      rmSync(pipe);
+      expect(r.code === 0 && r.sent[0]?.body === text, `the text pr sends is the one it judged, read once (exit ${r.code}, ${r.sent[0]?.body?.length} characters: ${r.said})`);
+      for (const [args, said] of [
+        [["close"], /pr takes create or edit/], [[], /pr takes create or edit/], [["create", "--title", "t"], /pr create: --body-file is required/],
+        [["create", "--body-file", bad], /pr create: --title is required/], [[...create, "acme/widget#12"], /pr create takes no pull request/],
+        [["edit", "--body-file", bad], /pr edit: name one pull request/], [[...edit, "acme/widget#13"], /pr edit: name one pull request/],
+        [[...edit, "--draft"], /pr edit takes no --draft/], [[...create, "--repo", "acme/other"], /unknown flag --repo/],
+      ]) refused(await pr(...args), 5, said, `pr ${args.map((a) => a.replace(wt, "")).join(" ")} is refused`);
+      // Run elsewhere, --worktree names the tree; a clone of no GitHub repository opens nothing.
+      const away = await cli(["pr", ...create, "--worktree", wt], { cwd: root });
+      expect(away.code === 0 && /acme\/widget \(not yet opened\) at /.test(away.out), `pr create --worktree judges and opens that tree's branch (exit ${away.code}: ${away.out} ${away.err})`);
+      git("remote", "set-url", "origin", "https://example.invalid/acme/widget.git");
+      refused(await pr(...create), 5, /is not a GitHub repository/, "pr create needs a GitHub repository");
+      git("remote", "set-url", "origin", "https://github.com/acme/widget.git");
+      git("checkout", "-q", "main");
+      rmSync(bad);
     }
-    // ONE UPDATE ROUND THROUGH BOTH HOOKS TOGETHER. The pull request's
-    // pushed head carries the live description; a new commit changes the diff's stat; the harness
-    // gate judges the new description before `gh pr edit`, the edit replaces the live description,
+    // ONE UPDATE ROUND, THROUGH `pr edit` AND THE PUSH HOOK. The pull request's
+    // pushed head carries the live description; a new commit changes the diff's stat; `pr edit`
+    // judges the new description before it replaces the live one,
     // and the git push hook judges that live description against the commits being pushed. Each
-    // hook refuses the stale description and passes the one written for the new head.
+    // refuses the stale description and passes the one written for the new head.
     {
       const withStat = (n) =>
         keeps.replace("## Changes\nOne script.", `## Changes\nOne script.\n\n\`\`\`\n$ git diff --stat origin/main...HEAD\n scripts/x.ts | ${n} ${"+".repeat(n)}\n\`\`\``);
-      const harnessGate = (bodyFile) =>
-        runHook(".claude/hooks/pre-push-gate.sh", [], JSON.stringify({ tool_name: "Bash", tool_input: { command: `gh pr edit 12 --repo acme/widget --body-file ${bodyFile}` }, cwd: wt }), { cwd: wt, env: { ...process.env, CLAUDE_PROJECT_DIR: root, GH_WATCH_RUNTIME_DIR: runtime, GH_STATE_DIR: join(runtime, "state") } });
+      const edit = async (bodyFile) => {
+        const r = await cli(["pr", "edit", "acme/widget#12", "--body-file", bodyFile], { cwd: wt });
+        return { code: r.code, said: `${r.out}${r.err}` };
+      };
       const pushHook = (from, to) =>
         runHook("hooks/pr-check-push", ["origin", "https://github.com/acme/widget.git"], `refs/heads/main ${to} refs/heads/main ${from}\n`, { cwd: wt, env: { ...process.env, GH_WATCH_RUNTIME_DIR: runtime, GH_STATE_DIR: join(runtime, "state") } });
       // The pushed state: head carries scripts/x.ts's one line, and the live description pastes it.
@@ -1961,15 +2128,15 @@ async function prCheck() {
       git("commit", "-q", "-m", "update");
       const head2 = git("rev-parse", "HEAD");
       writeFileSync(bodyB, withStat(3));
-      let g = await harnessGate(bodyA);
-      expect(g.code === 2 && /pasted stat gives scripts\/x\.ts 1 lines; the diff has 3/.test(g.said), `the harness gate refuses an update round's stale description, judged against the commits about to be pushed (exit ${g.code}: ${g.said.trim().slice(0, 300)})`);
-      g = await harnessGate(bodyB);
-      expect(g.code === 0, `the harness gate passes the description written for the new head (exit ${g.code}: ${g.said.trim().slice(0, 300)})`);
+      let g = await edit(bodyA);
+      expect(g.code === 1 && /pasted stat gives scripts\/x\.ts 1 lines; the diff has 3/.test(g.said), `pr edit refuses an update round's stale description, judged against the commits about to be pushed (exit ${g.code}: ${g.said.trim().slice(0, 300)})`);
+      g = await edit(bodyB);
+      expect(g.code === 0, `pr edit passes the description written for the new head (exit ${g.code}: ${g.said.trim().slice(0, 300)})`);
       let h = await pushHook(head, head2);
       expect(h.code === 1 && /pasted stat gives scripts\/x\.ts 1 lines; the diff has 3/.test(h.said), `the push hook refuses the push while the live description is the stale one (exit ${h.code}: ${h.said.trim().slice(0, 300)})`);
-      openPulls = [{ number: 12, title: "feat(gh): one script", body: withStat(3) }]; // the gh pr edit the harness gate passed
+      openPulls = [{ number: 12, title: "feat(gh): one script", body: withStat(3) }]; // what pr edit gave it
       h = await pushHook(head, head2);
-      expect(h.code === 0 && /pr-check: OK/.test(h.said), `the push hook passes the push once the edited description is live: one update round goes through both hooks (exit ${h.code}: ${h.said.trim().slice(0, 300)})`);
+      expect(h.code === 0 && /pr-check: OK/.test(h.said), `the push hook passes the push once the edited description is live: one update round goes through both (exit ${h.code}: ${h.said.trim().slice(0, 300)})`);
       openPulls = [];
       pullsByNumber = {};
     }
@@ -2257,6 +2424,17 @@ async function issue() {
     r.code === 0 && created.at(-1)?.labels?.join(",") === "category:runtime,type:fix,basis:behavior,requires:podman,requires:kvm" && created.at(-1)?.body?.includes("## Root cause analysis\nThe step writes"),
     "issue POSTs the three axes and every requires: value as labels, and a given section in the body",
   );
+  for (const [flag, heading] of [["--rca-file", "## Root cause analysis"], ["--spike-file", "## Spike"]]) {
+    for (const [what, text] of [["that begins with the heading of its section", `${heading}\nSupports: the parent is made first.\n`], ["without text", "\n"]]) {
+      writeFileSync(rca, text);
+      const filed = created.length;
+      r = await cli([...issueBase, flag, rca, ...idArgs]);
+      expect(r.code === 5 && created.length === filed && r.err.includes(`${flag}: ${rca} leaves the section '${heading}' empty`), `issue refuses a ${flag} ${what}, before it POSTs anything (exit ${r.code}: ${r.err.trim().slice(0, 200)})`);
+    }
+  }
+  writeFileSync(rca, "Supports: the parent is made first.\n\n### Output\nrc=0\n");
+  r = await cli([...issueBase, "--spike-file", rca, "--dry-run", ...idArgs]);
+  expect(r.code === 0 && r.out.includes("## Spike\nSupports: the parent is made first.\n\n### Output\nrc=0\n"), "issue takes a file whose own headings are smaller than the section's");
   r = await cli(issueBase.filter((a) => a !== "--observed" && a !== "mkdir exits 1").concat(idArgs));
   expect(r.code === 5 && /--observed is required/.test(r.err), "issue refuses a problem statement without its observed behaviour");
   r = await cli(issueBase.map((a) => (a === "basis:behavior" ? "basis:missing" : a)).concat(idArgs));
@@ -2314,19 +2492,23 @@ async function due() {
   const closedPrAsked = node("PullRequest", 55, { state: "CLOSED", comments: [cm(58, msg("ASK", "peer", { to: ["slug-x"], body: "where did this go?" }), iso(60))] });
   const mergedPrAsked = node("PullRequest", 56, { state: "MERGED", merged: true, comments: [cm(59, msg("ASK", "peer", { to: ["slug-x"], body: "which tag?" }), iso(60))] });
   const closedPrAnswered = node("PullRequest", 57, { state: "CLOSED", comments: [cm(60, msg("ASK", "slug-x", { session: "ses_x", to: ["peer"], body: "superseded?" }), iso(120)), cm(61, msg("ANSWER", "peer", { to: ["slug-x"], body: "yes" }), iso(60))] });
-  closedThreads = [closedAskedMe, closedAwaiting, closedAnswered, closedDoneOnly, mergedWithNotice, closedPrAsked, mergedPrAsked, closedPrAnswered];
+  // The gate's closing notice asks for the successor's link, and the successor needs a push first (HOP.md rule 15).
+  const closedAtLimit = node("PullRequest", 58, { state: "CLOSED", body: "## Issue\nx\n\nFrom: slug-x\nHarness: OpenCode", comments: [cm(62, msg("ASK", "pr-validator", { to: ["slug-x"], body: "Auto-closed: open a clean PR" }), iso(60))] });
+  closedThreads = [closedAskedMe, closedAwaiting, closedAnswered, closedDoneOnly, mergedWithNotice, closedPrAsked, mergedPrAsked, closedPrAnswered, closedAtLimit];
   r = await cli(["due", ...meArgs]);
   expect(/^OWNED  acme\/widget#50  owed/m.test(r.out) && /^DUE  ASK +acme\/widget#50  ASK from peer: which pin did you land\?/m.test(r.out), "an ASK to the session on a CLOSED thread is watched and due: a DONE does not answer it");
   expect(/^OWNED  acme\/widget#51  awaited/m.test(r.out), "a closed thread where the session's own ASK is unanswered is watched: it still awaits the answer");
   expect(!/acme\/widget#5[2347]/.test(r.out), "a closed thread with its ASK answered or only the session's DONE, or a merged pull request's gate notice, is not watched");
   expect(/^OWNED  acme\/widget#55  owed/m.test(r.out) && /^DUE  ASK +acme\/widget#55/m.test(r.out), "a CLOSED pull request with an ASK to the session is watched and due");
   expect(/^OWNED  acme\/widget#56  owed/m.test(r.out) && /^DUE  ASK +acme\/widget#56/m.test(r.out), "a MERGED pull request with another agent's ASK to the session is watched and due");
+  expect(/^OWNED  acme\/widget#58  owed/m.test(r.out) && /^DUE  ASK +acme\/widget#58/m.test(r.out), "the notice that closed a pull request is watched and due until its ANSWER links the successor");
   expect(searches.some((q) => /^org:opencharly is:closed "slug-x" in:body,comments updated:>=\d{4}-\d{2}-\d{2}$/.test(q)), "due reads the closed threads that name this session, changed in the last CLOSED_DAYS days");
   // The push hook's read: `due --owed` judges the same threads for what is owed and nothing else.
   {
     const ro = await cli(["due", "--owed", ...meArgs]);
     expect(ro.code === 0 && /^DUE  ASK +acme\/widget#10/m.test(ro.out) && /^DUE  BLOCK +acme\/widget#20/m.test(ro.out) && /^DUE  ASK +acme\/widget#46/m.test(ro.out) && /^DUE  ASK +acme\/widget#50/m.test(ro.out) && /^DUE  ASK +acme\/widget#56/m.test(ro.out),
       `due --owed lists every unanswered ASK and BLOCK addressed to the session, open and closed threads alike (exit ${ro.code}: ${ro.out.trim().slice(0, 300)} ${ro.err.trim().slice(0, 200)})`);
+    expect(/^DUE  ASK +acme\/widget#55/m.test(ro.out) && !/acme\/widget#58/.test(ro.out), "due --owed leaves out the notice that closed a pull request, so the successor's branch can be pushed, and keeps a peer's ASK there");
     expect(!/^DUE  (DONE|CLOSE|BRANCH)/m.test(ro.out) && !/^OWNED/m.test(ro.out), "due --owed lists only what is owed: no close-out step and no owned set");
     expect(searches.some((q) => q === 'org:opencharly is:open "To: slug-x" in:comments') && searches.some((q) => /^org:opencharly is:closed "To: slug-x" in:comments updated:>=\d{4}-\d{2}-\d{2}$/.test(q)),
       "due --owed searches the open and the recently closed threads whose comments address the session");
