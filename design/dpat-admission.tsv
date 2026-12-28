@@ -68,3 +68,9 @@ plugin-source/schema/source.cue	dup	#SourceBootstrap	1	the plugin owns the defin
 spec/schema/source.cue	dup	#SourceBootstrap	1	the plugin owns the definition, and spec keeps its copy until core composes its schema from the modules of the plugins	opencharly/spec#836
 plugin-volume/schema/volume.cue	dup	#VolumeFields	1	the plugin owns the definition, and spec keeps its copy until core composes its schema from the modules of the plugins	opencharly/spec#836
 spec/schema/default.cue	dup	#VolumeFields	1	the plugin owns the definition, and spec keeps its copy until core composes its schema from the modules of the plugins	opencharly/spec#836
+plugin-marketplace/schema/marketplace.cue	dup	#Marketplace	1	the plugin owns the definition, and spec keeps its copy until core composes its schema from the modules of the plugins	opencharly/spec#836
+spec/schema/marketplace.cue	dup	#Marketplace	1	the plugin owns the definition, and spec keeps its copy until core composes its schema from the modules of the plugins	opencharly/spec#836
+plugin-marketplace/schema/marketplace.cue	dup	#MarketplaceFamily	1	the plugin owns the definition, and spec keeps its copy until core composes its schema from the modules of the plugins	opencharly/spec#836
+spec/schema/marketplace.cue	dup	#MarketplaceFamily	1	the plugin owns the definition, and spec keeps its copy until core composes its schema from the modules of the plugins	opencharly/spec#836
+plugin-marketplace/schema/marketplace.cue	dup	#MarketplaceSettings	1	the plugin owns the definition, and spec keeps its copy until core composes its schema from the modules of the plugins	opencharly/spec#836
+spec/schema/marketplace.cue	dup	#MarketplaceSettings	1	the plugin owns the definition, and spec keeps its copy until core composes its schema from the modules of the plugins	opencharly/spec#836
