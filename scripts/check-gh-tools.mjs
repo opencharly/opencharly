@@ -2079,13 +2079,13 @@ async function prCheck() {
       git("update-ref", "refs/remotes/origin/main", base);
       git("update-ref", "-d", "refs/remotes/origin/trunk");
       defaultBranch = "main";
-      // A pipe gives its text once. This one gives another text to a second reader.
+      // A pipe gives its text once. This one is gone as soon as it is open, so a second reading fails.
       const pipe = join(wt, "pipe");
       execFileSync("mkfifo", [pipe]);
-      const writer = spawn("sh", ["-c", 'cat "$1" > "$2"; echo other > "$2"', "sh", join(wt, "body.md"), pipe], { stdio: "ignore" });
+      const writer = spawn("sh", ["-c", 'exec 3> "$2"; rm "$2"; cat "$1" >&3', "sh", join(wt, "body.md"), pipe], { stdio: "ignore" });
       r = await pr("create", "--title", "feat(gh): one script", "--body-file", pipe);
       writer.kill();
-      rmSync(pipe);
+      rmSync(pipe, { force: true });
       expect(r.code === 0 && r.sent[0]?.body === text, `the text pr sends is the one it judged, read once (exit ${r.code}, ${r.sent[0]?.body?.length} characters: ${r.said})`);
       for (const [args, said] of [
         [["close"], /pr takes create or edit/], [[], /pr takes create or edit/], [["create", "--title", "t"], /pr create: --body-file is required/],
