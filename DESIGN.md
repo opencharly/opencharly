@@ -1238,13 +1238,13 @@ deployment needs is therefore a property of its driver row, never of its documen
 | ID | Requirement | Owner |
 |---|---|---|
 | D-FORM-1 | Every `os` gives a box its image; one that states `boot` gives it a disk too. Core checks that this includes the form the deployment's driver row declares (D-FORM-3, D-VAL-6). | box |
-| D-FORM-2 | Every artifact that `build` makes is content-addressed by the digests of its start artifact, its IR and its form, and for a disk also of the boot content of its `os` (D-LAW-7). | box |
+| D-FORM-2 | Every artifact that `build` makes is content-addressed by the digest of its input, which holds everything the artifact is made of (D-LAW-7): its start artifact, its IR, its form, the values of its `os` and of the init its `os` names for that form, and the box's `entrypoint` and labels (D-CANDY-8). `build` reads nothing else that changes the artifact. | box |
 | D-FORM-3 | The form a deployment consumes is the one its driver row declares (D-DRV-3): a disk or an image. A box is never written per driver. | core |
 
 ### 14.3 Realizing: one function
 
 ```
-build(start artifact, IR, form)            → artifact         (kind:candy, `plugin-candy`)
+build(start artifact, IR, form, …)         → artifact         (kind:candy, `plugin-candy`)
 grant(node, needs and uses)                → granted items    (the deployment's driver)
 bind(need or use, its provide if any)      → binding          (the capability type's owner)
 admit(node, artifact | IR, parent, volume places, bindings) → revision       (the deployment's driver)
@@ -1254,7 +1254,7 @@ capture(deployment, scope)                 → artifact         (the deployment'
 restore(deployment, artifact)              → running venue    (the deployment's driver)
 ```
 
-- **build** applies the IR on the start artifact in a disposable build environment of the form
+- **build** gets everything the artifact is made of (D-FORM-2), and applies the IR on the start artifact in a disposable build environment of the form
   (an isolated filesystem for an image, a VM for a disk) and produces a store entry (M8). For
   the image form, the artifact is an OCI filesystem image. Its consumer requires the artifact's
   form and metadata, not a particular producer. A dependent build reads the store

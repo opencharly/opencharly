@@ -253,6 +253,7 @@ function aVerb(v: Verb): string {
 function routingProblems(m: Message, on?: On): string[] {
   const out: string[] = [];
   if (on === "pr" && m.verb === "HELP") out.push("a HELP stands on the issue that needs the work (section 2)");
+  if (on === "pr" && m.takeover) out.push("an ASK with takeover stands on the issue the pull request implements (section 2)");
   if (on && (on === "hive") !== (m.verb === "STATUS")) out.push(`${aVerb(m.verb)} does not stand on ${on === "hive" ? "a hive's thread" : "an issue's or a pull request's thread"} (section 2)`);
   const r = ROUTING[m.verb];
   const [lo, hi] = m.takeover ? [1, 1] : r.to;

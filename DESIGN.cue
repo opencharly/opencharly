@@ -1582,7 +1582,17 @@ _streamMethodWord: [for w, r in _method if r.stream {w}] // D-PROTO-10
 // D-SCH-5: `release` is what the document's entry gave, absent for a built-in plugin; `referrer` is every node that references this one.
 #MigrateInput:   {identity!: #Ref, body!: #Opaque, tag?: #RepositoryTag, rev?: #Rev, referrer: [...#KindNode]} @owner(core) // S10
 #MigrateOutput:  {body!: #Opaque, change: [...#Text], absorb: [...#Ref]} @owner(core) // S10; `absorb`: the referrers this body takes over, which core removes
-#BuildInput:     {identity!: #Ref, start!: #ArtifactRef, ir!: [...#Action], form!: or(_formWord)} @owner(core)
+// D-FORM-2; os, init: the values of the box's os and of the init it has for this form.
+#BuildInput: {
+	identity!:   #Ref
+	start!:      #ArtifactRef
+	ir!:         [...#Action]
+	form!:       or(_formWord)
+	os!:         #Opaque // S10
+	init!:       #Opaque // S10
+	entrypoint?: [...#Text]
+	label!:      #Labels
+} @owner(core)
 // D-ROLE-7: the caller's own arguments; core derives the rest of the method's input.
 #NodeRequest:       {identity!: #Ref} @owner(core)
 #BuildRequest:      {identity!: #Ref, form!: or(_formWord)} @owner(core)
