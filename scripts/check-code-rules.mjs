@@ -38,9 +38,8 @@ const rootIdx = argv.indexOf("--root");
 const ROOT = rootIdx === -1 ? resolve(here, "..") : resolve(argv[rootIdx + 1]);
 const REPOS = ["charly", "sdk", "spec"];
 
-// The readiness-wait allowlist — the sdk readiness waits plus the two
-// bounded polls whose tool exposes no sync primitive: the legitimate pattern
-// `/charly-internals:go-quality` names. `count` is the EXACT number of non-test
+// The readiness-wait allowlist — each a wait with a bound whose tool exposes no sync
+// primitive: the legitimate pattern `/charly-internals:go-quality` names. `count` is the EXACT number of non-test
 // `time.Sleep` sites the file carries at the pin: an extra one, or a vanished one, fails.
 const ALLOW = [
   {
@@ -60,12 +59,6 @@ const ALLOW = [
     file: "deploykit/enc_passphrase.go",
     count: 1,
     why: "passphrase poll bounded by `EncMountDeadline`, fails listing every remediation",
-  },
-  {
-    repo: "spec",
-    file: "lock/filelock.go",
-    count: 1,
-    why: "AcquireFileLock — flock poll bounded by `deadline := time.Now().Add(timeout)`, fails naming the holder",
   },
   {
     repo: "spec",
@@ -187,7 +180,6 @@ const FIXTURE_FILES = [
   ["charly/charly/plugin_activity.go", "package main\n\nfunc seam(gate int) {\n\tif gate > 0 {\n\t\ttime.Sleep(gate)\n\t}\n}\n"],
   ["sdk/agentkit/store.go", "package agentkit\n\nfunc bounded() {\n\tfor {\n\t\ttime.Sleep(50 * time.Millisecond)\n\t}\n}\n"],
   ["sdk/deploykit/enc_passphrase.go", "package deploykit\n\nfunc poll() {\n\ttime.Sleep(period)\n}\n"],
-  ["spec/lock/filelock.go", "package lock\n\nfunc Acquire() {\n\ttime.Sleep(50 * time.Millisecond)\n}\n"],
   ["spec/refs/git.go", "package refs\n\nfunc runGitOp() {\n\tfor attempt := 0; attempt <= retries; attempt++ {\n\t\ttime.Sleep(backoff)\n\t}\n}\n"],
   ["sdk/kit/exercise_test.go", "package kit\n\nfunc testWait() {\n\ttime.Sleep(time.Second)\n}\n"],
   ["scripts/check-code-rules.mjs", "// the gate's OWN source carries the pattern; it must never be scanned\nconst re = /time\\.Sleep\\(/;\n"],
@@ -226,8 +218,8 @@ function selfTest() {
     cases.push(["an UNLISTED non-test sleep turns the gate RED", unlisted, false]);
 
     const extra = fixture(join(scratch, "b"), (dir) => {
-      const p = join(dir, "spec", "lock", "filelock.go");
-      writeFileSync(p, "package lock\n\nfunc Acquire() {\n\ttime.Sleep(50 * time.Millisecond)\n\ttime.Sleep(50 * time.Millisecond)\n}\n");
+      const p = join(dir, "spec", "refs", "git.go");
+      writeFileSync(p, "package refs\n\nfunc runGitOp() {\n\ttime.Sleep(backoff)\n\ttime.Sleep(backoff)\n}\n");
       execFileSync("git", ["-C", join(dir, "spec"), "add", "-A"]);
       execFileSync("git", ["-C", join(dir, "spec"), "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "mutant"]);
     });
