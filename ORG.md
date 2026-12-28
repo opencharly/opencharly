@@ -19,7 +19,7 @@ defined in the product README's [vocabulary](charly/README.md#vocabulary).
 | distro image families | `distro-` | 5 | a distro's base and builder, its OS-exclusive candies, its VMs and beds |
 | package repositories | `charly-`, `pkg-` | 8 | the published native package repos, the packaging sources they are built from, and the plugin that generates them |
 | candies | `layer-` | 107 | ONE candy with its own files beside it — and for a family, its box, VM and beds |
-| plugins | `plugin-` | 102 | the provider candy: the words charly speaks — kinds, deploys, verbs, steps, builders, commands, engines |
+| plugins | `plugin-` | 105 | the provider candy: the words charly speaks — kinds, deploys, verbs, steps, builders, commands, engines |
 | pods | `pod-` | 45 | a candy with a `service:`, i.e. something that runs |
 | virtual machines | `vm-` | 2 | `kind: vm` definitions for a family that has no image repo |
 | standalone boxes | `box-` | 0 | ONE box (a candy with `from:`) and its beds, for a box that belongs to no distro or product family |
@@ -440,7 +440,7 @@ merge mints a CalVer tag at its squash commit. Upstream sync runs through
 
 ### Plugins: Core plumbing
 
-15 repos — the kernel's own seams: loading, matching, the OCI cache, refs, settings and lifecycle verbs.
+18 repos — the kernel's own seams: loading, matching, the OCI cache, refs, settings, and the commands that start, stop and restart a deployment.
 
 | path | repo |
 |---|---|
@@ -457,8 +457,11 @@ merge mints a CalVer tag at its squash commit. Upstream sync runs through
 | `plugin-migrate/` | [opencharly/plugin-migrate](https://github.com/opencharly/plugin-migrate) |
 | `plugin-oci/` | [opencharly/plugin-oci](https://github.com/opencharly/plugin-oci) |
 | `plugin-refs/` | [opencharly/plugin-refs](https://github.com/opencharly/plugin-refs) |
+| `plugin-restart/` | [opencharly/plugin-restart](https://github.com/opencharly/plugin-restart) |
 | `plugin-settings/` | [opencharly/plugin-settings](https://github.com/opencharly/plugin-settings) |
+| `plugin-start/` | [opencharly/plugin-start](https://github.com/opencharly/plugin-start) |
 | `plugin-status/` | [opencharly/plugin-status](https://github.com/opencharly/plugin-status) |
+| `plugin-stop/` | [opencharly/plugin-stop](https://github.com/opencharly/plugin-stop) |
 
 ### Plugins: Agents, terminals and automation
 
