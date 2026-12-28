@@ -131,7 +131,7 @@
  * wake. Re-arm after acting on a wake; arming the same watch again takes over the old one.
  *
  * EXIT  0 event / success · 1 a finding (due --check) · 2 the stop control refuses · 3 the keeper's approval is awaited (pr-check) · 4 timeout · 5 usage or API error ·
- *       6 lock (a peer would not yield) · 7 rate limit with no reset named within the hour · 8 the initial poll failed, or the owned set could not be read at two polls in a row · 143 terminated
+ *       6 this session's earlier watcher did not exit · 7 rate limit with no reset named within the hour · 8 the initial poll failed, or the owned set could not be read at two polls in a row · 143 terminated
  */
 import { CLI_FILE, commandFlagsOf, guidanceProblems } from "./lib/guidance.ts";
 import { RULES_PROMPT, RULES_TABLE, contextRows, rulesProblems, signOffNote, takeRow } from "./lib/rules.ts";
@@ -989,8 +989,8 @@ async function cmdWatch(argv: string[], out: (s: string) => void, err: (s: strin
   // which may be waiting out a rate limit. The owned watch's key names no item.
   const key = watchKey({ agent: me.agent, session: me.session }, { owned: flags.owned === "1", items: explicit.map((i) => i.key), events, workflow, check });
   const release = await acquireLock(key);
-  if (!release) {
-    err("gh watch: could not take over the watch lock — a peer watching the same items would not exit");
+  if (typeof release === "number") {
+    err(`gh watch: this session's earlier watcher, process ${release}, did not exit; stop that process and arm again`);
     return EXIT.LOCK;
   }
   const abort = new AbortController();

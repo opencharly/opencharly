@@ -20,8 +20,9 @@
 # and whether a collection with identities is a map — is a design fact no line of text decides. So this
 # control judges the FORM, and the design prose names the rest.
 #
-# WHAT IT READS. The tree's own pin set, from the INDEX (`git ls-files --stage`), so the schema
-# judged is the schema that ships: `spec` and every `plugin-*` gitlink. A pinned repository is read
+# WHAT IT READS. `DESIGN.cue` from the working tree, and the tree's own pin set, from the INDEX
+# (`git ls-files --stage`), so the schema judged is the schema that ships: `spec` and every
+# `plugin-*` gitlink. A pinned repository is read
 # from its own object store, `<git-common-dir>/modules/<path>`, at the pinned commit — never from a
 # checkout, which can be stale, dirty, or absent (a session worktree materializes no gitlink).
 # Every `.cue` file in the pinned tree is in scope except a `vendor/` tree, which mirrors another
@@ -173,13 +174,14 @@ stream_pins() {
 	done < <(pins "$root")
 }
 
-# stream_design <root> — the design's own schema, from the INDEX like the pins (§10.1). Appended
-# after stream_pins, in the same shell, so IN_SCOPE counts it.
+# stream_design <root> — the design's own schema (§10.1), from the working tree like every other
+# step of design-check.sh, so an edit that is not staged is judged too. Appended after stream_pins,
+# in the same shell, so IN_SCOPE counts it.
 stream_design() {
-	git -C "$1" cat-file -e :DESIGN.cue 2>/dev/null || return 0
+	[[ -f "$1/DESIGN.cue" ]] || return 0
 	IN_SCOPE=$((IN_SCOPE + 1))
 	printf '@@FILE\tDESIGN.cue\n'
-	git -C "$1" show :DESIGN.cue | awk '1'
+	awk '1' "$1/DESIGN.cue"
 }
 
 # emit_file <display> <gitdir> <commit> <path in the tree> — one stream entry, or nothing when a
@@ -865,8 +867,9 @@ EOF
 
 	# ── DESIGN.cue is judged like a module, and restating its names is no duplicate (D-PAT-2)
 	git init -q "$work/design"
-	printf '#Endpoint: {a: int}\n#Three: "a" | "b" | "c"\n' >"$work/design/DESIGN.cue"
+	printf '#Endpoint: {a: int}\n' >"$work/design/DESIGN.cue"
 	git -C "$work/design" add DESIGN.cue
+	printf '#Three: "a" | "b" | "c"\n' >>"$work/design/DESIGN.cue" # not staged, and judged all the same
 	(IN_SCOPE=0; stream_design "$work/design") >"$work/design.stream"
 	cases_up
 	if ! grep -q '^@@FILE.DESIGN.cue$' "$work/design.stream"; then

@@ -279,6 +279,7 @@ if (argv.includes("--self-test")) {
     ["a verdict from the PR's author passes", "comment", O, (s) => s.replace("if (PR_VERBS.has(msg.verb) && authored(thread, {", "if (false && authored(thread, {")],
     // the CLI
     ["an --owned watcher's marker does not cover the owned set", "due", CLI, (s) => s.replace("return ownedMarks(me).some((m) => covered.has(m)) ? [] : owned.filter(", "return false ? [] : owned.filter(")],
+    ["a watcher that does not exit is not named", "watcher", CLI, (s) => s.replace("if (typeof release === \"number\") {", "if (!release) {")],
     ["a rate limit is not exit 7", "watcher", CLI, (s) => s.replace("      return EXIT.RATE;\n    }\n    if (res.seedError)", "      return EXIT.OK;\n    }\n    if (res.seedError)")],
     ["a silent re-arm hides what already needs the session", "watcher", CLI, (s) => s.replace("if (needs.length) err(", "if (false) err(")],
     ["the stop control ignores unwatched owned items", "session", CLI, (s) => s.replace("const missing = unwatchedOf(state.owned, me);", "const missing: typeof state.owned = [];")],
@@ -1536,6 +1537,19 @@ async function watcher() {
     child.kill("SIGTERM");
     await exited;
     expect(armedWhileRunning, "the ARM baseline is printed when the watch arms, while it is still running");
+  }
+  {
+    // The holder of this watch's lock is a process that ignores the signal.
+    const key = L.watchKey({ agent: "slug-x", session: "ses_x" }, { owned: false, items: ["acme/widget#1"], events: W.parseEvents(undefined), workflow: W.DEFAULT_WORKFLOW, check: W.DEFAULT_CHECK });
+    const path = L.lockPath(key, { GH_WATCH_RUNTIME_DIR: runtime });
+    const holder = spawn(process.execPath, ["-e", 'process.on("SIGTERM", () => {}); console.log("ready"); setInterval(() => {}, 1000);'], { stdio: ["ignore", "pipe", "ignore"] });
+    await new Promise((res) => holder.stdout.once("data", res));
+    writeFileSync(path, `${holder.pid}\n`);
+    r = await cli([...watch("acme/widget#1"), "--agent", "slug-x", "--session", "ses_x"]);
+    holder.kill("SIGKILL");
+    rmSync(path, { force: true });
+    expect(r.code === 6 && r.err === `gh watch: this session's earlier watcher, process ${holder.pid}, did not exit; stop that process and arm again\n`,
+      `an earlier watcher that does not exit is named by its process id (exit ${r.code})`);
   }
 
   scenario = () => ({ merged: true });

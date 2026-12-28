@@ -143,13 +143,9 @@ function check() {
   const nodeGates = countOf(hook, 'node "$ROOT/scripts/check-');
   if (nodeGates < 12) fail(`hooks/pre-commit keeps its node gates (found ${nodeGates}, expected at least 12)`);
 
-  // 7. The change class watches EVERY commit-carried input of the pin check
-  //    (opencharly/opencharly#661), and the RULE that says which lives in ONE
-  //    place: scripts/pin-contract-inputs.sh. The gate SOURCES it, and the wave
-  //    body's coverage decision (scripts/ff-evidence.sh) sources the same
-  //    file — because both ask the same question, "can this diff violate the pin
-  //    check?", and a second copy of that question is how the shipped class came
-  //    to be wrong. The verb reads the index's gitlinks, the manifest that
+  // 7. The change class watches EVERY commit-carried input of the pin check, and
+  //    the RULE that says which lives in ONE place: scripts/pin-contract-inputs.sh.
+  //    The gate SOURCES it. The verb reads the index's gitlinks, the manifest that
   //    DECLARES the pin contract, and the declared path set — a class that
   //    watched only the gitlinks would skip the check on a commit that edits the
   //    declaration, which is exactly what the verb exists to catch. Each watched

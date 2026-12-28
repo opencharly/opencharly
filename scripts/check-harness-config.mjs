@@ -104,14 +104,15 @@ const MAX_UNROUTED = 173;
 
 // ── --self-test: prove the discriminating/structural split by executing it ──────────
 // Copies every surface this gate reads into a temp tree, asserts the gate is GREEN there
-// (so the copy is faithful), then applies ONE mutation at a time and asserts the gate goes
-// RED with that check's own message. Every mutation is reverted by re-copying all surfaces
-// from this tree first, so the mutations never compound. Runs BEFORE the checks and exits,
-// so `--self-test` output is exactly the self-test's.
+// (so the copy is faithful), then asserts for ONE mutation in each further copy that the gate goes
+// RED with that check's own message. Every arm has a copy of its own, so the mutations never
+// compound and the arms run in lanes. Runs BEFORE the checks and exits, so `--self-test` output is
+// exactly the self-test's.
 if (argv.includes("--self-test")) {
   const { cpSync, mkdtempSync, mkdirSync, rmSync, writeFileSync, chmodSync } = await import("node:fs");
-  const { spawnSync } = await import("node:child_process");
+  const { execFile } = await import("node:child_process");
   const { tmpdir } = await import("node:os");
+  const { inLanes } = await import("./lib/lanes.mjs");
 
   const surfaces = [
     "AGENTS.md",
@@ -141,9 +142,8 @@ if (argv.includes("--self-test")) {
   ];
 
   const tmp = mkdtempSync(join(tmpdir(), "check-harness-config-"));
-  const tree = join(tmp, "tree");
-  const stage = () => {
-    rmSync(tree, { recursive: true, force: true });
+  const pristine = join(tmp, "pristine");
+  const stagePristine = (tree) => {
     for (const p of surfaces) {
       const src = join(root, p);
       // A SUBMODULE surface (`marketplace/DISPATCHER.md`) is ABSENT in a checkout that did not
@@ -182,7 +182,7 @@ if (argv.includes("--self-test")) {
       // so nothing reports it), and a directory-name oracle turns that leftover into a skill
       // the corpus does not have, so the unmutated copy would count more skills than the corpus
       // holds and read RED while the live tree is GREEN.
-      // The guard below is what keeps this oracle faithful; `stage()` also plants one
+      // The guard below is what keeps this oracle faithful; `stagePristine()` also plants one
       // deliberate empty directory so the base-green assertion keeps proving it.
       for (const fam of readdirSync(mkt, { withFileTypes: true })) {
         if (!fam.isDirectory()) continue;
@@ -251,11 +251,21 @@ if (argv.includes("--self-test")) {
       g("tag", pinnedTag);
     }
   };
-  const runGate = () => {
-    const r = spawnSync(process.execPath, [fileURLToPath(import.meta.url), "--root", tree], {
-      encoding: "utf8",
+  const runGate = (tree) =>
+    new Promise((done) => {
+      execFile(process.execPath, [fileURLToPath(import.meta.url), "--root", tree], { encoding: "utf8", maxBuffer: Infinity }, (err, stdout, stderr) =>
+        done({ code: err ? err.code : 0, out: `${stdout}${stderr}` }));
     });
-    return { code: r.status, out: `${r.stdout ?? ""}${r.stderr ?? ""}` };
+  // One arm: a copy of the pristine tree, changed by `change`, and what the gate says of it. The
+  // copy goes with its arm, so the disk holds the copies of the running arms and no more.
+  let copies = 0;
+  const judge = async (change) => {
+    const tree = join(tmp, `arm-${(copies += 1)}`);
+    cpSync(pristine, tree, { recursive: true, verbatimSymlinks: true });
+    change(tree);
+    const r = await runGate(tree);
+    rmSync(tree, { recursive: true, force: true });
+    return r;
   };
 
   let failures = 0;
@@ -264,8 +274,8 @@ if (argv.includes("--self-test")) {
     console.error(`  FAIL  ${m}`);
   };
 
-  stage();
-  const base = runGate();
+  stagePristine(pristine);
+  const base = await runGate(pristine);
   if (base.code !== 0) bad(`the unmutated copy of this tree is not green:\n${base.out}`);
   else console.log("  PASS  the unmutated copy of this tree is GREEN (the copy is faithful)");
 
@@ -317,47 +327,50 @@ if (argv.includes("--self-test")) {
     [".dsh/skills", (p) => rmSync(join(p, readdirSync(p).sort()[0]), { recursive: true, force: true }), "matches its derivation", "HC-DSH (coverage — an unbound corpus skill must FAIL)", true],
     // COLLISION: a second family offering the same skill directory name. A flat
     // farm is keyed by name, so this would silently shadow one of the two.
-    ["marketplace", (p) => { const name = readdirSync(join(tree, ".dsh/skills")).sort()[0]; const dst = join(p, "zzz-collision", "skills", name); mkdirSync(dst, { recursive: true }); writeFileSync(join(dst, "SKILL.md"), ""); }, "collisions", "HC-DSH (collision — a duplicate skill name across families must FAIL)", true],
+    ["marketplace", (p) => { const name = readdirSync(join(dirname(p), ".dsh/skills")).sort()[0]; const dst = join(p, "zzz-collision", "skills", name); mkdirSync(dst, { recursive: true }); writeFileSync(join(dst, "SKILL.md"), ""); }, "collisions", "HC-DSH (collision — a duplicate skill name across families must FAIL)", true],
   ];
   // The four corpus-measured arms (HC-DISPATCH's two, HC-DSH's coverage + collision) are
   // measured against `marketplace/DISPATCHER.md`, so they can only be exercised where that
   // submodule is materialized — the same precondition the GATE guards at HC-DISPATCH and HC-DSH.
   const corpus = existsSync(join(root, "marketplace/DISPATCHER.md"));
+  const skips = ([surface, , , , needsCorpus]) => !existsSync(join(pristine, surface)) || (needsCorpus && !corpus);
+  const results = new Map();
+  const absent = new Map();
+  // THE CORPUS-ABSENT ARM — the one arm here that must NOT turn the gate red. A session worktree that
+  // did not populate its submodules (U2) must leave every corpus-dependent check SKIPPING
+  // VISIBLY. It catches a check that loses its skip, and so turns red on every such tree.
+  // Both surviving derivations read the shared corpus: the farm needs skill FILES, the Claude arm
+  // needs the catalog, and this fixture holds neither.
+  const visible = ["carries no skills", "carries no catalog", "the .dsh/skills derivation check skipped", "enabledPlugins derivation check skipped"];
+  // BOTH non-materialised shapes, because they are not the same tree and the difference is the defect:
+  // `git worktree add` creates the submodule MOUNT POINT, so a session worktree (U2) has
+  // `marketplace/` PRESENT and EMPTY, not absent. A test of the absent directory alone leaves the empty
+  // one unguarded, and a writer that takes an empty corpus for a state empties the skill farm.
+  const states = ["absent", "present-but-empty"];
+  const emptied = (state) => (tree) => {
+    rmSync(join(tree, "marketplace"), { recursive: true, force: true });
+    if (state === "present-but-empty") mkdirSync(join(tree, "marketplace"), { recursive: true });
+  };
+
+  await inLanes([
+    ...mutations.filter((m) => !skips(m)).map((m) => async () => void results.set(m, await judge((tree) => m[1](join(tree, m[0]))))),
+    ...states.map((state) => async () => void absent.set(state, await judge(emptied(state)))),
+  ]);
+
   let skipped = 0;
-  for (const [surface, mutate, expect, check, needsCorpus] of mutations) {
-    stage(); // revert everything, then apply exactly this mutation
-    const target = join(tree, surface);
-    if (!existsSync(target) || (needsCorpus && !corpus)) {
+  for (const m of mutations) {
+    const [surface, , expect, check] = m;
+    const r = results.get(m);
+    if (!r) {
       console.log(`  NOTICE  ${check}: ${surface} is not materialized in this checkout — arm skipped`);
       skipped += 1;
-      continue;
-    }
-    mutate(target);
-    const r = runGate();
-    if (r.code === 0) bad(`${check}: mutating ${surface} did NOT make the gate fail`);
+    } else if (r.code === 0) bad(`${check}: mutating ${surface} did NOT make the gate fail`);
     else if (!r.out.includes(expect)) bad(`${check}: mutating ${surface} failed, but without "${expect}":\n${r.out}`);
     else console.log(`  PASS  ${check}: mutating ${surface} is caught (${expect})`);
   }
-
-  // THE CORPUS-ABSENT ARM — the one arm here that must NOT turn the gate red. A session worktree that
-  // did not populate its submodules (U2) must leave every corpus-dependent check SKIPPING
-  // VISIBLY. The regression this exists for is a check that silently loses its skip and inverts from
-  // PASS to RED on every such tree, which is what HC-CLAUDE and HC-DSH did when their coverage arms were
-  // replaced by an unconditional generator call.
-  stage();
-  // Both surviving derivations read the shared corpus: the farm needs skill FILES, the Claude arm
-  // needs the catalog, and this fixture holds neither.
-  const skips = ["carries no skills", "carries no catalog", "the .dsh/skills derivation check skipped", "enabledPlugins derivation check skipped"];
-  for (const state of ["absent", "present-but-empty"]) {
-    // BOTH non-materialised shapes, because they are not the same tree and the difference is the defect:
-    // `git worktree add` creates the submodule MOUNT POINT, so a session worktree (U2) has
-    // `marketplace/` PRESENT and EMPTY, not absent. Testing only the removed directory left the empty
-    // one unguarded — and with it the writer published a zero-skill corpus as a state, emptying the
-    // 353-entry farm (opencharly/opencharly#508).
-    rmSync(join(tree, "marketplace"), { recursive: true, force: true });
-    if (state === "present-but-empty") mkdirSync(join(tree, "marketplace"), { recursive: true });
-    const r = runGate();
-    const missing = skips.filter((m) => !r.out.includes(m));
+  for (const state of states) {
+    const r = absent.get(state);
+    const missing = visible.filter((m) => !r.out.includes(m));
     if (r.code !== 0) {
       bad(`a tree whose corpus is ${state} is not GREEN — every corpus-dependent check must SKIP, not fail:\n${r.out}`);
     } else if (missing.length) {

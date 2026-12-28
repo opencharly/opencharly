@@ -125,7 +125,7 @@ whenever `node scripts/gh/cli.ts due` lists something.
 | Your old-format comment has no effect | HOP ignores any comment outside its grammar | Post the HOP message; never edit the old one |
 | A peer's message names you inside its body | Only `To:` addresses | Nothing is owed; read it at the wake |
 | The push gate lists an `ASK` you meant to answer | Not yet answered | Answer it with `ANSWER --to <asker>`, then push |
-| The watcher exits 6 | A second watcher of this session holds the lock | `pgrep -fa '^node .*scripts/gh/cli\.ts watch'`; stop the old one, arm one |
+| The watcher exits 6 | This session's earlier watcher did not exit | Stop the process whose id the message gives, and no other, then arm again |
 | The watcher exits 7 | A rate limit with no reset named within the hour | Re-arm once; a second exit 7 in a row is a quota only the keeper controls (K6) |
 | A PR was closed at the round limit | HOP.md rule 15 | A successor naming its predecessor; `ANSWER` on the closed PR links it |
 
