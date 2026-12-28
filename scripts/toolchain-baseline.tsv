@@ -40,6 +40,9 @@ plugin-agent-pi	candy/plugin-agent-pi/go.mod	yaml	gopkg.in/yaml.v3
 plugin-agentteams	candy/plugin-agentteams/go.mod	cue	v0.16.1
 plugin-agentteams	candy/plugin-agentteams/go.mod	go	1.26.8
 plugin-agentteams	candy/plugin-agentteams/go.mod	yaml	gopkg.in/yaml.v3
+plugin-alias	candy/plugin-alias/go.mod	cue	v0.16.1
+plugin-alias	candy/plugin-alias/go.mod	go	1.26.8
+plugin-alias	candy/plugin-alias/go.mod	yaml	gopkg.in/yaml.v3
 plugin-authoring	candy/plugin-authoring/go.mod	cue	v0.16.1
 plugin-authoring	candy/plugin-authoring/go.mod	go	1.26.8
 plugin-authoring	candy/plugin-authoring/go.mod	yaml	gopkg.in/yaml.v3
@@ -171,6 +174,9 @@ plugin-kubevirt	candy/plugin-kubevirt/go.mod	yaml	gopkg.in/yaml.v3
 plugin-loader	candy/plugin-loader/go.mod	cue	v0.16.1
 plugin-loader	candy/plugin-loader/go.mod	go	1.26.8
 plugin-loader	candy/plugin-loader/go.mod	yaml	gopkg.in/yaml.v3
+plugin-marketplace	candy/plugin-marketplace/go.mod	cue	v0.16.1
+plugin-marketplace	candy/plugin-marketplace/go.mod	go	1.26.8
+plugin-marketplace	candy/plugin-marketplace/go.mod	yaml	gopkg.in/yaml.v3
 plugin-matching	candy/plugin-matching/go.mod	cue	v0.16.1
 plugin-matching	candy/plugin-matching/go.mod	go	1.26.8
 plugin-matching	candy/plugin-matching/go.mod	yaml	gopkg.in/yaml.v3

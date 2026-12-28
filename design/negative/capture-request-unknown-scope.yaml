@@ -1,4 +1,4 @@
-# rule: D-ROLE-7
+# rule: D-ROLE-10
 # expect: capture: 3 errors in empty disjunction
 # def: #CaptureRequest
 identity: pod.web
