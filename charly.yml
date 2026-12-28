@@ -778,7 +778,9 @@ verify:
       - check: the gh-tools gate discriminates — each mutation of the toolset turns it RED
         command: node scripts/check-gh-tools.mjs --self-test
         context: [runtime]
-        timeout: 10m
+        # The step costs 12 to 14 CPU minutes, and this limit is wall time: on a host that several
+        # sessions share, a healthy run takes longer than 10 minutes.
+        timeout: 30m
       - check: HOP.cue vets, HOP.md's examples and the negative fixtures behave, and its vocabularies equal hop.ts's — the HOP gate the `hop-check` task also runs
         command: node scripts/check-hop.mjs
         context: [runtime]
