@@ -1,6 +1,11 @@
 # rule: D-ROLE-7
 # expect: start: field is required but not present
 # def: #BuildInput
-identity: pod.web
+identity: web
 form: image
 ir: []
+os: {}
+init: {}
+label:
+    box: web
+    os: debian
