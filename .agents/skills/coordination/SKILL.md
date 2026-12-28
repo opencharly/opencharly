@@ -62,7 +62,8 @@ whenever `node scripts/gh/cli.ts due` lists something.
    `SPIKE` says `supports` or `refutes` on its verb line, by HOP.md rule 2's three conditions;
    the `PLAN` names them by link and carries the C3 conformance map
    (`/charly-internals:design`), the helpers' shares, any dependency on another item, and the
-   issue's labels as the remedy decides them (`/charly-internals:issues`, optional axes). A valid
+   issue's labels as the remedy decides them (`/charly-internals:issues`, optional axes). When the
+   change binds others, they are asked before it is settled (`references/deciding.md`). A valid
    `CLAIM` assigns you; then arm the watcher.
 3. **Open the pull request** (HOP.md section 5) with a `PR` description in the pull request
    template, written by `cli.ts build PR --body-file <sections.md>`, which opens it with `## PR`
@@ -131,5 +132,6 @@ whenever `node scripts/gh/cli.ts due` lists something.
 ## References
 
 - `references/watch.md` — step 12: the watch set, the loop, each wake and its one action.
+- `references/deciding.md` — step 2, when the change binds others (HIVE.md, *Deciding together*): the messages.
 - `references/sign-off.md` — step 9: the keeper's approval, when it is needed and when it counts.
 - `HOP.md` at the umbrella root — the protocol itself.

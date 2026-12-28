@@ -29,14 +29,15 @@ first and then the oldest. `--calls` lists only those:
 Any agent may take any step (HOP.md section 4): an issue that is not `READY` is still work. If
 the tool says the result is incomplete, narrow it with `--repo` and work repo by repo.
 
-## Hive-ready and the keeper's queue
+## Hive-ready, decided together, and the keeper's queue
 
 - **Hive-ready**: `basis:outdated`, `basis:behavior`, `category:hygiene` — acceptance is
   concrete, and the change touches no protected surface (the rulebook, the validator, a gate, a
   hook or a permission rule).
-- **The keeper's queue, never the hive**: `type:decision`, anything touching `DESIGN.md`,
-  `DESIGN.cue` or `design/`, the rulebook, the validator, and any gate, hook or permission rule.
-  A session works one only when the keeper directs it to.
+- **Decided together**: `type:decision`, and any other issue whose change is a shared or a core decision by
+  HIVE.md, *Deciding together*. A session takes it through the steps there.
+- **The keeper's queue**: the validator, and any gate, hook or permission rule. HIVE.md,
+  *Deciding together*, says when a session takes one up.
 
 ## What this member can prove
 

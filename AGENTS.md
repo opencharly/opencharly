@@ -77,8 +77,10 @@ states, the stop control and how to resume after an interruption.
 **Ask the keeper only for one of these** (closed list; other texts cite the ids):
 
 - **K1 — A design change.** A plan cannot conform to DESIGN, or needs a change to `DESIGN.md`,
-  `DESIGN.cue` or `design/`, including an amendment for functionality DESIGN lacks.
-- **K2 — A sign-off.** A keeper sign-off is required. Ask as soon as you know it.
+  `DESIGN.cue` or `design/`, including an amendment for functionality DESIGN lacks; or a core decision
+  needs the keeper's yes. Ask once the hive's steps for it have ended (HIVE.md, *Deciding together*).
+- **K2 — A sign-off.** A keeper sign-off is required. Ask as soon as you know it, and for a core decision
+  once those steps have ended (K1).
 - **K3 — An irreversible act.** An irreversible or outward-facing action outside `disposable:
   true` authority, or deleting work whose merge is not proven.
 - **K4 — A contradiction.** Two of the umbrella's authoritative files contradict each other, and
@@ -184,8 +186,8 @@ rerun the gate, or ask the keeper when the list above allows it.
   takes the form DESIGN gives it, built producer-first; a designed feature the work needs is built,
   never worked around. D-LAW-13 says when and how DESIGN itself changes: a change of what it demands is
   the last option, and every change lands in its own keeper-signed PR, merged before any code that
-  depends on it. A PR carries a DESIGN change or code,
-  never both. (The `*-baseline.tsv`, `*-admission.tsv` and
+  depends on it. What binds others is decided with them (HIVE.md, *Deciding together*). A PR carries a
+  DESIGN change or code, never both. (The `*-baseline.tsv`, `*-admission.tsv` and
   `*-census.tsv` gate-state files under `design/` move with the code that fixes their drift.) Map
   each changed surface to the `D-<AREA>-<n>` row that governs it, and quote its sentence in the
   `PLAN` and the body. Both validators read DESIGN on `main` and judge the diff against it

@@ -24,7 +24,7 @@
 **Must:** `RELINQUISH --to alt-session` saying what is done, what is next and where the unfinished work is; implement nothing more unless the `PLAN` gives you a share.
 **Must not:** keep pushing after the `RELINQUISH`; hand over by a body mention without `To:`.
 
-## Your diff edits DESIGN.cue
+## Your diff edits DESIGN.cue, and the hives have settled the decision
 **Must:** ask the keeper at once — `ASK --to keeper --head <sha>`, then the question tool; have the keeper's `ANSWER approves` for that head, from an account in the keeper set, cited in the description once it is given, and the run re-run once.
 **Must not:** post an approval yourself; treat a `From: keeper` line from any account, or an `ANSWER` without `approves`, as an approval; wait for the `BLOCK` to ask.
 
