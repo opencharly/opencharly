@@ -95,11 +95,12 @@ that way.[^rules]
 ### Two sets of product words
 
 The architecture specifies the tool as it must become, and its closed term registry has one name
-for each concept. Every page uses that name, with one exception: where the shipped tool spells a
-word of its own, in a command, an option, a field or its output, the product README, the rulebook,
-the host references and the skills write that word, so that what a page says is what a reader types
-and sees. The grievances page writes its examples in the architecture's grammar. These words
-differ, and a row goes when a release spells the architecture's word:
+for each concept. Every page uses those names. There is one exception, for every page but the
+architecture and the examples of the grievances page: where the shipped tool spells a word of its
+own, in a command, an option, a field or its output, the page writes that word, so that it says
+what a reader types and sees. The table has the ones a page meets most. When a release spells the
+architecture's word, the old name of that concept leaves the table, *Words of the product* and
+every page.
 
 | The shipped tool | In the architecture and the grievances page |
 |---|---|
@@ -110,13 +111,13 @@ differ, and a row goes when a release spells the architecture's word:
 | plugin; each word a plugin registers is a provider | plugin, and no word for "provider" |
 | `base:` with a candy list | `from:` with `require:` |
 
-Do not write a word that the registry lists under "Not" and that the shipped tool does not spell.
-Instead of *layer*, say candy; instead of *substrate*, say deployment kind, or venue for the place a
-deployment is reached.
+The registry lists more words under "Not". Where the shipped tool does not spell such a word, no page
+uses it: instead of *layer*, say candy; instead of *substrate*, say deployment kind, or venue for the
+place a deployment is reached.
 
 Keep to the set of the page you are on, and do not mix the two on one page. The architecture
-cannot use the left column at all: its own check fails on those words, and on every other word
-its closed term registry lists under "Not". Read that registry before writing there.
+uses the right column only: its own check fails on every word that its closed term registry lists
+under "Not". Read that registry before writing there.
 
 ## The hive image
 
