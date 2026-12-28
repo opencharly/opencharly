@@ -174,6 +174,7 @@ import {
   capabilityBlock,
   foreignSession,
   harnessSession,
+  hasSection,
   inheritedDefaultAgent,
   accountSlug,
   isSlug,
@@ -627,6 +628,11 @@ export function issueDescription(flags: Record<string, string>, id: Identity): s
   checkedTrailerBlock(id); // refuses a trailer line a squash commit would split
   const msg = messageFrom(id, "ISSUE", parts.join("\n\n"));
   const problems = messageProblems(msg);
+  // A section ends at the next heading, so a file that begins with one leaves its section empty, and no
+  // SPIKE, PLAN or CLAIM after it would count.
+  for (const [key, heading] of [["rca-file", "## Root cause analysis"], ["spike-file", "## Spike"]]) {
+    if (flags[key] && !hasSection(msg.body, heading)) problems.push(`--${key}: ${flags[key]} leaves the section '${heading}' empty; the command writes that heading, so begin the file with the text below it`);
+  }
   if (problems.length) throw new UsageError(problems.join("; "));
   return buildMessage(msg);
 }
