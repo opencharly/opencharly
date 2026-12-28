@@ -76,6 +76,10 @@ const rootIdx = argv.indexOf("--root");
 const root = rootIdx === -1 ? resolve(here, "..") : resolve(argv[rootIdx + 1]);
 const rel = ".pi/extensions/charly-gates.ts";
 const file = join(root, rel);
+// The generated skill table, which only a checkout with the working set has. Without it the checks
+// that read the shipped skills cannot judge, and one finding says so.
+const corpusTable = join(root, "marketplace", "DISPATCHER.md");
+const noCorpus = "the shipped skills cannot be checked: marketplace is not checked out; run `charly task init` for the working set";
 
 let failures = 0;
 const fail = (m) => {
@@ -619,9 +623,11 @@ export default { Type };
     // reports is compared against something the extension did not produce.
     // TWO layers, as the tool reads them: the curated rows under AGENTS.md's `Skill Dispatcher`
     // heading, and the generated region of `marketplace/DISPATCHER.md` (opencharly/opencharly#1377).
-    const generatedText = existsSync(join(root, "marketplace", "DISPATCHER.md"))
-      ? readFileSync(join(root, "marketplace", "DISPATCHER.md"), "utf8")
-      : "";
+    if (!existsSync(corpusTable)) {
+      fail(noCorpus);
+      return;
+    }
+    const generatedText = readFileSync(corpusTable, "utf8");
     const tableRows = (text, startPattern) => {
       const at = text.search(startPattern);
       if (at === -1) return [];
@@ -746,7 +752,7 @@ if (argv.includes("--self-test")) {
     const r = spawnSync(process.execPath, [fileURLToPath(import.meta.url), "--root", tmp], {
       encoding: "utf8",
     });
-    return r.status;
+    return { status: r.status, out: r.stdout + r.stderr };
   };
   const mutations = [
     ["fail-open", (s) => s.replace(/return\s*\{\s*block:\s*true,\s*reason:\s*`charly gate \(\$\{rel\}\) could not run[\s\S]*?\};/, "continue;"), `failing closed`],
@@ -920,8 +926,7 @@ if (argv.includes("--self-test")) {
   let stFails = 0;
   for (const [name, mutate, expect] of mutations) {
     writeFileSync(join(tmp, rel), mutate(original), "utf8");
-    const code = runGate();
-    if (code === 0) {
+    if (runGate().status === 0) {
       stFails += 1;
       console.error(`  FAIL  mutation '${name}' did NOT go red (expected a '${expect}' finding)`);
     } else {
@@ -929,11 +934,19 @@ if (argv.includes("--self-test")) {
     }
   }
   writeFileSync(join(tmp, rel), original, "utf8");
-  if (runGate() !== 0) {
+  if (runGate().status !== 0) {
     stFails += 1;
     console.error("  FAIL  the unmutated copy is not green");
   } else {
     console.log("  PASS  the unmutated copy is GREEN");
+  }
+  rmSync(join(tmp, "marketplace"), { force: true });
+  const bare = runGate();
+  if (bare.status !== 1 || !bare.out.includes(noCorpus) || !bare.out.includes("check-pi-gates: 1 finding(s)")) {
+    stFails += 1;
+    console.error("  FAIL  a copy without the corpus does not report exactly that");
+  } else {
+    console.log("  PASS  a copy without the corpus has ONE finding, which names the step that brings it");
   }
   rmSync(tmp, { recursive: true, force: true });
   if (stFails) {
