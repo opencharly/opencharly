@@ -85,8 +85,8 @@ fix". Every other round takes all six steps:
    node scripts/gh/cli.ts comment ANSWER <owner>/<repo>#<n> --to pr-validator --head <new sha> --body-file answer.md
    ```
 
-   One numbered line per finding — `fixed at <commit>`, `fixed in the description`, or refuted with the evidence — and the
-   missed control the RCA named.
+   One line per finding that begins `N. Fixed at <commit>` or `N. Fixed in the description`, or
+   `N. Refuted:` followed by the evidence — and the missed control the RCA named.
 
 ## A body-only fix
 

@@ -45,8 +45,9 @@
  *           signature fields as its footer — after judging it against the thread as it stands
  *           (lib/hop.ts): a To: or Head: the verb does not take, a takeover time earlier than Time from
  *           now, a CLAIM without a PLAN, on an owned or reserved issue, a RELINQUISH or DONE from a
- *           non-owner, a PLAN over an owner, a HELP for a step nobody may take now, a verdict from the pull request's author — each is
- *           refused with its rule. The words after the item are the verb line's argument:
+ *           non-owner, a PLAN over an owner, a SPIKE without an RCA, a HELP for a step nobody may take
+ *           now, a verdict from the pull request's author, an ANSWER that leaves a finding of the BLOCK
+ *           open — each is refused with its rule. The words after the item are the verb line's argument:
  *           supports|refutes for a SPIKE, approves|refuses for an ANSWER that decides on a head
  *           (rule 14), takeover <utc>|earliest for an ASK (section 8). An issue's assignee
  *           mirrors its owner. CLAIM, PLAN, RELINQUISH, DONE and HELP belong on the issue; PASS and BLOCK

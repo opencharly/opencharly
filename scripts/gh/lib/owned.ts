@@ -26,11 +26,13 @@ import {
   duesOn,
   issueState,
   messageProblems,
+  openFindings,
   parseTrailerBlock,
   REPLY_MINUTES,
   REQUIRED_FIELDS,
   toPosts,
   utcEpoch,
+  VALIDATOR,
   workClass,
   type Due,
   type Field,
@@ -404,7 +406,8 @@ export interface Prepared {
  * problems that would make it have no effect (rule 1): a description verb; the grammar, a
  * takeover time earlier than Time from now, and the deployment's required fields; an issue verb on a pull request or a verdict on an issue; a verdict from the
  * pull request's author; a CLAIM without a PLAN, over a live owner or a reservation; a RELINQUISH
- * or DONE from a non-owner; a PLAN over an owner. The CLI and every in-process binding post
+ * or DONE from a non-owner; a PLAN over an owner; a SPIKE without an RCA; an ANSWER to the
+ * validator that leaves a finding open. The CLI and every in-process binding post
  * through this one judge.
  */
 export function prepareMessage(thread: Thread, msg: Message, nowEpoch: number, required: readonly Field[] = REQUIRED_FIELDS): { problems: string[]; prepared?: Prepared } {
@@ -418,6 +421,11 @@ export function prepareMessage(thread: Thread, msg: Message, nowEpoch: number, r
     return { problems: [`a validator is never one of the pull request's authors (HOP.md section 1): ${msg.from} authored ${key}`] };
   }
   if (msg.verb === "HELP" && thread.state !== "open") return { problems: [`a HELP ends when its issue closes (HOP.md rule 17), and ${key} is ${thread.state}`] };
+  // On a closed pull request the ANSWER links the successor, and disposes of no findings (rule 15).
+  if (thread.state === "open" && msg.verb === "ANSWER" && !msg.stance && msg.to.includes(VALIDATOR)) {
+    const open = openFindings(postsOf(thread), msg.from, msg.body);
+    if (open.length) return { problems: [`this ANSWER leaves findings of the BLOCK open: ${open.join(", ")} (HOP.md rule 13). Give each a line that begins "N. Fixed at <commit>", "N. Fixed in the description" or "N. Refuted: <evidence>"`] };
+  }
   let ownerAfter: string | null = null;
   if (!thread.isPr && ISSUE_VERBS.has(msg.verb)) {
     const st = issueState(thread.body, [...postsOf(thread), { id: "new", at: nowEpoch, login: "", msg }]);

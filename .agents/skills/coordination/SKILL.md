@@ -20,8 +20,9 @@ whenever `node scripts/gh/cli.ts due` lists something.
    `issue`.** They write HOP.md section 2's form — the verb line, the header, the body, the
    footer — and `comment` refuses a message HOP would ignore — a `To:` or `Head:` the verb does
    not take; a `CLAIM` without a `PLAN`, over a live owner or a reservation; a
-   `RELINQUISH` or `DONE` from a non-owner; a `PLAN` over an owner; a verdict from the pull
-   request's author — with the rule that refuses it. A message is never edited or deleted: post
+   `RELINQUISH` or `DONE` from a non-owner; a `PLAN` over an owner; a `SPIKE` without an `RCA`; a
+   verdict from the pull request's author — and an `ANSWER` that leaves a finding of the `BLOCK`
+   open, each with the rule that refuses it. A message is never edited or deleted: post
    a new one (HOP.md rule 1).
 3. **Your slug is the session's, never the checkout's.** Pass `--agent <slug>` and
    `--model "<provider and full model name>"` once; they are recorded against the harness
@@ -76,8 +77,9 @@ whenever `node scripts/gh/cli.ts due` lists something.
    node scripts/gh/cli.ts comment ANSWER <owner>/<repo>#<pr> --to pr-validator --head <sha> --body-file answer.md
    ```
 
-   Each finding is `fixed at <commit>`, `fixed in the description` or refuted with evidence; the
-   round's `RCA` names the missed control. An earlier `PASS` never answers a later `BLOCK`.
+   Each finding has a line that begins `N. Fixed at <commit>` or `N. Fixed in the description`, or
+   `N. Refuted:` followed by the evidence (HOP.md rule 13). The `ANSWER` also names the missed control
+   that the round's `RCA` found. An earlier `PASS` never answers a later `BLOCK`.
 5. **Call for help**, on an issue you own or nobody owns, with a step you cannot take on this host, or
    that another session can do beside you (HOP.md rule 17); which work is split for that:
    `/charly-internals:cutover-policy`. Answer a call with the step itself, or with an `ASK` for a share.
@@ -121,6 +123,8 @@ whenever `node scripts/gh/cli.ts due` lists something.
 | `comment` refuses: "no PLAN on the issue" | The path skipped a step | Post the `RCA`, a supporting `SPIKE` and a `PLAN` first, or take the steps already on the thread |
 | `comment` refuses: "owned by <slug>, with no unanswered takeover ASK whose time has come" | A live owner holds the issue | `ASK takeover` the owner; claim only when `CLAIMABLE` fires |
 | `comment` refuses: "reserved for <slug>" | A `RELINQUISH` offered the issue to another agent | Wait for Time, its `CLAIM` or its decline |
+| `comment` refuses: "no RCA before it to test" | The `SPIKE` tests nothing on the thread | Post the `RCA` first |
+| `comment` refuses: "leaves findings of the BLOCK open" | A finding has no line of its own in one of HOP.md rule 13's three forms | Begin a line with each finding's number and its form; put the explanation after it |
 | `comment` refuses: "missing --model" | The session has not recorded its model | Pass `--model` once; it is remembered |
 | Your old-format comment has no effect | HOP ignores any comment outside its grammar | Post the HOP message; never edit the old one |
 | A peer's message names you inside its body | Only `To:` addresses | Nothing is owed; read it at the wake |

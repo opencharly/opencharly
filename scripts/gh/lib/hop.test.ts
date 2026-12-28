@@ -13,6 +13,7 @@ import {
   liveMembers,
   messageProblems,
   normalised,
+  openFindings,
   parseMessage,
   parseTrailerBlock,
   renderTrailerBlock,
@@ -191,6 +192,26 @@ test("only a supporting spike admits a PLAN: the SPIKE's verb line says supports
   const thenSupported = issueState("", [post(1, m("RCA", "a")), post(2, m("SPIKE", "b", { stance: "refutes" })), post(3, m("SPIKE", "b")), post(4, m("PLAN", "b"))]);
   assert.ok(thenSupported.plan, "a later supporting SPIKE admits the PLAN");
   assert.ok(issueState(`${rca}## Spike\nSupports the RCA above: adding the tenant fixes 5 of 5.\n`, [post(1, m("PLAN", "a"))]).plan, "a Spike section whose first line is Supports counts as the filer's supporting SPIKE");
+});
+
+test("a SPIKE counts only after an RCA, and is ruled on when there is none", () => {
+  const early = issueState("", [post(1, m("SPIKE", "b"))]);
+  assert.equal(early.hasSpike, false);
+  assert.deepEqual(early.rulings.map((r) => [r.valid, r.why]), [[false, "no RCA before it to test"]]);
+  assert.deepEqual(issueState("", [post(1, m("RCA", "a")), post(2, m("SPIKE", "b", { stance: "refutes" }))]).rulings, [], "a refuting SPIKE after an RCA is no fault");
+});
+
+test("an ANSWER disposes of a finding only by its number and one of the three forms of rule 13", () => {
+  const block = post(1, m("BLOCK", "pr-validator", { to: ["a"], head: HEAD1, body: "1. **C1 — x**\n   2. nested\n\n2. **L1 — y**\n\n3. **C8 — z**" }), "pr");
+  const all = `1. Fixed at ${HEAD2}: x.\n2. Fixed in the description.\n3. Refuted: the test fails without it.`;
+  const open = (answer: string, posts = [block]) => openFindings(posts, "a", answer);
+  assert.deepEqual(open(all), []);
+  assert.deepEqual(open(all.replace(HEAD2, `\`${HEAD2.slice(0, 7)}\``)), [], "a commit may be short and in backticks");
+  assert.deepEqual(open("All fixed."), ["1", "2", "3"]);
+  assert.deepEqual(open(`1. Fixed.\n2. **L1:** fixed in the description.\n3. Refuted:`), ["1", "2", "3"], "no commit, another form, no evidence");
+  assert.deepEqual(open("1. Refuted:\n2. Fixed in the description.\n3. Refuted: rc=0"), ["1"], "the next line is no evidence");
+  assert.deepEqual(open("Later.", [block, post(2, m("ANSWER", "a", { to: ["pr-validator"], head: HEAD2, body: all }), "pr")]), [], "an answered BLOCK asks for nothing more");
+  assert.deepEqual(open("x", []), [], "without a BLOCK nothing is open");
 });
 
 test("while owned, only the owner posts PLAN, RELINQUISH and DONE", () => {
