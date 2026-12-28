@@ -251,7 +251,7 @@ if (argv.includes("--self-test")) {
     ["a later discussion of the same title is the hive's", "members", "scripts/gh/lib/members.ts", (s) => s.replace("d.number < kept.number", "d.number > kept.number")],
     ["a GraphQL refusal reads as posted", "members", "scripts/gh/lib/members.ts", (s) => s.replace("res.errors?.length || !res.data", "!res.data")],
     ["a STATUS stands on an issue", "members", CLI, (s) => s.replace('if (verb === "STATUS") throw', "if (false) throw")],
-    ["an ended call for help is listed", "members", "scripts/gh/lib/owned.ts", (s) => s.replace("calls.filter((c) => utcEpoch(c.until) > nowEpoch)", "calls")],
+    ["an ended call for help is listed", "members", "scripts/gh/lib/owned.ts", (s) => s.replace("utcEpoch(c.until) > nowEpoch && (!proves", "(!proves")],
     ["a call the host cannot prove wakes it", "members", "scripts/gh/lib/owned.ts", (s) => s.replace("provable(e.requires, c, me.proves ?? [])", "true")],
     ["a call for a CLAIM forgets what the issue requires", "members", "scripts/gh/lib/owned.ts", (s) => s.replace('...(c.wants === "CLAIM" ? requires : [])', "")],
     ["a first arm waits over a call that stands", "members", CLI, (s) => s.replace('if (calls.length && flags["no-arm-wake"] !== "1") return EXIT.OK;', "")],
