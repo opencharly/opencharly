@@ -29,7 +29,8 @@ its thread, and who is there now from the hive's discussion (*Finding the other 
   to. The area hives partition the work: every issue in a pinned repository is in exactly
   one.
 - **Target hives: any number per issue.** They name the supported distro, backend or
-  deployment kind the work is specific to. An issue about libvirt's own shutdown path in `plugin-vm`
+  deployment kind the work is specific to. A **deployment kind** says what a box or a candy is
+  deployed as: a pod, a VM, a Kubernetes workload, or an install on the host itself. An issue about libvirt's own shutdown path in `plugin-vm`
   is in its area hive `hive:deploy`, in `hive:vm` (the repository is dedicated to it) and in
   `hive:libvirt` (the remedy changes libvirt's own code path), so each of those hives finds it.
 

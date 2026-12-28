@@ -119,8 +119,9 @@ When a release spells only the registry's name for a concept, the old name leave
 every other.
 
 The registry also lists, under "Not", the words it refuses for each concept. Where the shipped tool
-does not spell such a word, no page uses it for that concept. A *layer* that means a candy is a
-candy. A *substrate* is a deployment kind, or a venue where the page means the place a deployment is
+does not spell such a word, no page uses it for that concept. For a *layer* that means a candy, write
+candy. For a *substrate*, write deployment kind where you mean what a box or a candy is deployed as
+(a pod, a VM, a Kubernetes workload), and venue where you mean the place in which a deployment is
 reached. A word keeps its other senses: a container image has layers.
 
 Read the registry before you write in the architecture: its own check fails there on every word
