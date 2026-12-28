@@ -26,14 +26,6 @@
 //   M2 artifact          #ArtifactRef, _method.build        M6 venue                #VenueAlt, _access
 //   M3 kind × driver     _deploymentKind, _driver           M7 observation          #FactVerbAlt, #ProtocolVerbAlt
 //   M4 need → grant      _capability                        M8 store                _store, _method get, put, list, delete
-// A derivation has exactly one spelling per form (DESIGN D-PAT-5):
-//   D1 word list      _xWord: [for w, _ in _x {w}]
-//   D2 row subset     _qWord: [for w, r in _x if <row predicate> {w}]
-//   D3 row grouping   _yX: {for k, _ in _y {(k): [for w, r in _x if <row predicate on k> {w}]}}
-//   D4 tag union      #X: or([for _, a in #XAlt {a}])
-//   D5 word union     or(_xWord), or(_yX[k]); a default is `*"w" | or(_xWord)` with w a row of _x
-//   D6 row selection  or([for v in r.<field> {T[v]}]) inside a definition derived from the rows of r
-// and a fragment is composed by spreading it (`#XFields...`, language v0.18.0 strict embedding).
 // A `// D-…` comment marks the line that enforces that requirement; every tag has a negative case
 // in design/negative/. Rules a single document cannot express are indexed in DESIGN §12.4.
 package design
@@ -79,7 +71,6 @@ _hostPattern: "[a-z0-9]([a-z0-9.-]*[a-z0-9])?" @owner(spec)
 #RuleId:      =~"^D-[A-Z]+-[0-9]+$" @owner(core)
 #Size:        =~"^[0-9]+(Ki|Mi|Gi|Ti)$" @owner(spec)
 #Duration:    =~"^[0-9]+(ms|s|m|h)$" @owner(spec)
-#Timestamp:   =~"^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]+)?Z$" @owner(audit)
 #Cron:        =~"^(\\S+\\s+){4}\\S+$" @owner(pipeline)
 #EnvName:     =~"^[A-Za-z_][A-Za-z0-9_]*$" @owner(spec)
 #HeaderName:  =~"^[A-Za-z0-9-]+$" @owner(spec)
@@ -139,11 +130,6 @@ _captureWord: [for w, _ in _capture {w}]
 _leaseMode: {shared: {}, exclusive: {}} @vocab(core)
 _leaseModeWord: [for w, _ in _leaseMode {w}]
 #LeaseModeWord: or(_leaseModeWord) @owner(core)
-// D-HW-12: how far a lease's claim has progressed, written to the state root before and after every ownership change.
-_leaseProgress: {planned: {}, cleared: {}, held: {}, ending: {}} @vocab(core)
-_leaseProgressWord: [for w, _ in _leaseProgress {w}]
-_leaseOutcome: {success: {}, failure: {}} @vocab(core)
-_leaseOutcomeWord: [for w, _ in _leaseOutcome {w}]
 // D-VOL-3: the backing a volume node is stored on — the engine's own volume, a host directory, or an
 // encrypted store.
 _volumeBacking: {volume: {}, bind: {}, encrypted: {}} @vocab(core)
@@ -280,10 +266,6 @@ _isolationWord: [for w, _ in _isolation {w}]
 #IsolationWord: or(_isolationWord) @owner(core)
 _privilege: {rootful: {}} @vocab(privilege)
 _privilegeWord: [for w, _ in _privilege {w}]
-// D-HW-15: what a deployment reaches beyond loopback and the networks bound to it.
-_outbound: {internet: {}} @vocab(core)
-_outboundWord: [for w, _ in _outbound {w}]
-#OutboundWord: or(_outboundWord) @owner(core)
 _memory: {ram: {}, shm: {}} @vocab(memory)
 _memoryWord: [for w, _ in _memory {w}]
 _cpu: {core: {}} @vocab(cpu)
@@ -298,28 +280,26 @@ _storageWord: [for w, _ in _storage {w}]
 	access?:    [...or(_accessWord)] & list.UniqueItems()
 	capture?:   [...or(_captureWord)] & list.UniqueItems()
 	grant?:     {[or(_leasableWord)]: or(_leaseModeWord)}
-	outbound?:  [...#OutboundWord] & list.UniqueItems() // D-HW-15: the reach it can grant
 	bind?:      [...or(_appliedWord)] & list.UniqueItems()  // D-CAP-9: the bound types it applies
 	network_share?: [...or(_subsystemWord)] & list.UniqueItems() // D-CAP-9: the subsystems whose networks it shares
 	tool?:      #Text
 } @owner(core)
 _driver: [#Word]: #DriverRow
 _driver: {
-	podman:         {subsystem: "pod", bind: ["env", "secret", "network"], network_share: ["pod"], tool: "podman", form: ["image"], access: ["exec", "copy", "log", "console", "forward"], capture: ["filesystem", "process"], grant: {gpu: "shared", device: "shared"}, outbound: ["internet"]}
-	docker:         {subsystem: "pod", bind: ["env", "secret", "network"], network_share: ["pod"], tool: "docker", form: ["image"], access: ["exec", "copy", "log", "console", "forward"], capture: ["filesystem"], grant: {gpu: "shared", device: "shared"}, outbound: ["internet"]}
-	containerd:     {subsystem: "pod", bind: ["env", "secret", "network"], network_share: ["pod"], form: ["image"], access: ["exec", "copy", "log", "console", "forward"], capture: ["filesystem"], grant: {gpu: "shared", device: "shared"}, outbound: ["internet"]}
-	bubblewrap:     {subsystem: "pod", bind: ["env", "secret"], tool: "bwrap", form: ["image"], access: ["exec", "log", "console"]}
-	libvirt:        {subsystem: "vm", bind: ["env", "secret", "network"], network_share: ["vm"], tool: "virsh", form: ["disk"], access: ["exec", "copy", "log", "console", "display", "forward"], capture: ["filesystem", "process"], grant: {gpu: "exclusive", device: "exclusive"}, outbound: ["internet"]}
-	qemu:           {subsystem: "vm", bind: ["env", "secret", "network"], network_share: ["vm"], form: ["disk"], access: ["exec", "copy", "log", "console", "display", "forward"], capture: ["filesystem"], grant: {gpu: "exclusive", device: "exclusive"}, outbound: ["internet"]}
-	krun:           {subsystem: "vm", bind: ["env", "secret"], form: ["image"], access: ["copy", "log", "console", "forward"], capture: ["filesystem"], grant: {gpu: "shared"}, outbound: ["internet"]}
-	kind:           {subsystem: "kubernetes", bind: ["env", "secret", "network"], network_share: ["kubernetes"], tool: "kind", access: ["exec", "copy", "log", "forward"], capture: ["filesystem"], outbound: ["internet"]}
-	k3s:            {subsystem: "kubernetes", bind: ["env", "secret", "network"], network_share: ["kubernetes"], tool: "k3s", access: ["exec", "copy", "log", "forward"], capture: ["filesystem"], outbound: ["internet"]}
-	pi:             {subsystem: "agent", bind: ["env", "secret"], tool: "pi", form: ["image"], access: ["exec", "console"], outbound: ["internet"]}
-	tmux:           {subsystem: "agent", bind: ["env", "secret"], tool: "tmux", form: ["image"], access: ["exec", "console"], outbound: ["internet"]}
+	podman:         {subsystem: "pod", bind: ["env", "secret", "network"], network_share: ["pod"], tool: "podman", form: ["image"], access: ["exec", "copy", "log", "console", "forward"], capture: ["filesystem", "process"], grant: {gpu: "shared", device: "shared"}}
+	docker:         {subsystem: "pod", bind: ["env", "secret", "network"], network_share: ["pod"], tool: "docker", form: ["image"], access: ["exec", "copy", "log", "console", "forward"], capture: ["filesystem"], grant: {gpu: "shared", device: "shared"}}
+	containerd:     {subsystem: "pod", bind: ["env", "secret", "network"], network_share: ["pod"], form: ["image"], access: ["exec", "copy", "log", "console", "forward"], capture: ["filesystem"], grant: {gpu: "shared", device: "shared"}}
+	libvirt:        {subsystem: "vm", bind: ["env", "secret", "network"], network_share: ["vm"], tool: "virsh", form: ["disk"], access: ["exec", "copy", "log", "console", "display", "forward"], capture: ["filesystem", "process"], grant: {gpu: "exclusive", device: "exclusive"}}
+	qemu:           {subsystem: "vm", bind: ["env", "secret", "network"], network_share: ["vm"], form: ["disk"], access: ["exec", "copy", "log", "console", "display", "forward"], capture: ["filesystem"], grant: {gpu: "exclusive", device: "exclusive"}}
+	krun:           {subsystem: "vm", bind: ["env", "secret"], form: ["image"], access: ["copy", "log", "console", "forward"], capture: ["filesystem"], grant: {gpu: "shared"}}
+	kind:           {subsystem: "kubernetes", bind: ["env", "secret", "network"], network_share: ["kubernetes"], tool: "kind", access: ["exec", "copy", "log", "forward"], capture: ["filesystem"]}
+	k3s:            {subsystem: "kubernetes", bind: ["env", "secret", "network"], network_share: ["kubernetes"], tool: "k3s", access: ["exec", "copy", "log", "forward"], capture: ["filesystem"]}
+	pi:             {subsystem: "agent", bind: ["env", "secret"], tool: "pi", form: ["image"], access: ["exec", "console"]}
+	tmux:           {subsystem: "agent", bind: ["env", "secret"], tool: "tmux", form: ["image"], access: ["exec", "console"]}
 	secret_service: {subsystem: "secret"}
 	gpg:            {subsystem: "secret", tool: "gpg"}
 	file:           {subsystem: "secret"}
-	local:          {subsystem: "local", bind: ["env", "secret"], outbound: ["internet"]}
+	local:          {subsystem: "local", bind: ["env", "secret"]}
 	volume:         {subsystem: "volume"}
 } @vocab(registry)
 _driverWord: [for w, _ in _driver {w}]
@@ -390,7 +370,7 @@ _subsystemDefault: {for k, r in _subsystem {(k): r.default & or(_subsystemDriver
 // Field names of the bodies that can hold named nodes. Optional fields cannot be enumerated
 // inside CUE, so these lists are written out; each names exactly the fields of its definitions.
 _candyField: ["description", "from", "step", "on", "require", "need", "use", "provide", "package", "os_override", "file", "package_repo", "path_append", "var", "service", "user", "mount", "export", "alias", "module", "packaging", "default", "platform", "build_with", "entrypoint", "tag", "capture"] @owner(core)
-_deployField: ["description", "step", "disposable", "preemptible", "resume", "update_gate", "concurrency", "instrument", "ephemeral", "need", "use", "provide", "require", "create", "connect", "from", "publish", "mount", "placement", "node", "config", "env", "builder_image", "default", "admission_policy", "kubeconfig_context", "storage", "ingress", "kubeconfig", "kubevirt", "label", "annotation", "type", "host", "lease", "external", "pull"] @owner(core)
+_deployField: ["description", "step", "disposable", "update_gate", "concurrency", "instrument", "ephemeral", "need", "use", "provide", "require", "create", "connect", "from", "publish", "mount", "placement", "node", "config", "env", "builder_image", "default", "admission_policy", "kubeconfig_context", "storage", "ingress", "kubeconfig", "kubevirt", "label", "annotation", "type", "host", "lease", "external", "pull"] @owner(core)
 
 _kindWord: [for w, _ in #KindAlt {w}]
 _verbWord: [for w, _ in #VerbAlt {w}]
@@ -588,10 +568,8 @@ _capability: {
 	storage:    {key: or(_storageWord), need: #SizeNeed, use: #SizeNeed, lease: true}
 	isolation:  {key: #IsolationWord, need: {}, use: {}} // D-HW-7: a boundary is a need, never a runtime setting
 	privilege:  {key: or(_privilegeWord), need: {}, use: {}}
-	outbound:   {key: #OutboundWord, need: {}, use: {}} // D-HW-15: reach beyond the bound networks is a need or a use
 	driver_api: {key: #DriverWord, need: {}, use: {}}
 	for _, r in _pluginRoleWord {(r): {key: #Word, need: {}, use: {}, provide: {}}}
-	host: {key: #ServedRow, need: {}, use: {}} // D-ROLE-7: what a command asks core for
 } @vocab(registry)
 _capabilityWord: [for w, _ in _capability {w}]
 // The capability types that are solved at load and bound at realize (the heading *When a binding is made*), what one binding of each carries, and whether a
@@ -1111,8 +1089,6 @@ _permissionWord: [for w, _ in _permission {w}]
 	description!: #Text
 	step?:        [...#DeploymentStep]
 	disposable:   *false | bool
-	preemptible:  *false | bool
-	resume:       *"always" | "on_success" // D-HW-4: when a preemptible holder a lease stopped is started again
 	update_gate:  *"full" | or(_updateGateWord)
 	concurrency:  *1 | #Count // how many alongside nodes realize at once (D-NEST-5)
 	instrument?:  {[#Name]: #Instrument} // recordings attached to the run
@@ -1367,33 +1343,15 @@ _pluginRoleWord: [for w, r in _role if !r.core {w}]
 #Key:     =~"^((\(strings.Join(_pluginRoleWord, "|"))):([a-z][a-z0-9-]*[.])?|host:)[a-z][a-z0-9_]*$" @owner(core)
 #CallId: =~"^[0-9a-f]{32}$" @owner(core)
 
-// ── the audit record (§20.1): one append-only record per mutation and per authority decision ──
-_auditEvent: {mutate: {}, authorize: {}, admit: {}, activate: {}, teardown: {}} @vocab(core)
-_auditEventWord: [for w, _ in _auditEvent {w}]
-#AuditEventWord: or(_auditEventWord) @owner(core)
-_auditOutcome: {ok: {}, refused: {}, failed: {}} @vocab(core)
-_auditOutcomeWord: [for w, _ in _auditOutcome {w}]
-#AuditOutcomeWord: or(_auditOutcomeWord) @owner(core)
 _detailCode: {reason: {}, path: {}, field: {}, ref: {}, count: {}, duration: {}} @vocab(core)
 _detailCodeWord: [for w, _ in _detailCode {w}]
-#AuditEvent: {
-	at!:        #Timestamp
-	event!:     #AuditEventWord
-	outcome!:   #AuditOutcomeWord
-	identity!:  #Ref       // who acted (D-AUDIT-2)
-	target?:    #Ref       // what was acted on
-	action?:    #Word      // a charly verb or mutation word (D-AUDIT-5)
-	namespace?: #Namespace // where it held
-	revision?:  #Digest
-	detail?:    [...#AuditDetail] & list.MaxItems(32)
-} @owner(audit)
-#AuditDetail: {
+#ErrorDetail: {
 	code!:  or(_detailCodeWord)
 	text!:  #Text
 	value?: #Redacted
-} @owner(spec)
-// A record says a value was there without holding it (D-AUDIT-3).
-#Redacted: {redacted!: true} @owner(spec)
+} @owner(core)
+// It says a value was there without holding it (D-SEC-1).
+#Redacted: {redacted!: true} @owner(core)
 
 // What a kind observes. A revision is a digest (P3): admitted (validated, no effect), then active.
 #StatusOutput: {
@@ -1515,55 +1473,46 @@ _connectVenue: {for _, r in _deploymentKind for v in r.connect {(v): v & or(_con
 // ── the method table: every method, the role that serves it, its input and output ──
 // D-ROLE-1, D-ROLE-2. A `stream` method also carries a stream (D-PROTO-10).
 #CallRow: {input!: _, output!: _, stream: *false | bool} @owner(core)
-// D-ROLE-7: who may ask core for a row; a row with several words takes any of them.
-_permit: {always: {}, project_node: {}, own_deployment: {}, served_command: {}} @vocab(core)
-_permitWord: [for w, _ in _permit {w}]
-#MethodRow: {#CallRow..., role!: or(_roleWord), permit: [...or(_permitWord)]} @owner(core)
-_servedMethodWord: [for w, r in _method if list.Contains(r.permit, "served_command") {w}]
-_servedStoreWord: [for w, r in _store if list.Contains(r.permit, "served_command") {w}]
-#ServedRowAlt: {method: or(_servedMethodWord), store: or(_servedStoreWord)} @owner(core)
-#ServedRow: or([for _, a in #ServedRowAlt {a}])
+#MethodRow: {#CallRow..., role!: or(_roleWord)} @owner(core)
 _method: [#Word]: #MethodRow
 _method: {
-	validate:   {role: "kind", input: #ValidateInput, output: #ValidateOutput, permit: ["project_node"]}
-	resolve:    {role: "kind", input: #NodeInput, output: #ResolveOutput, permit: ["project_node"]}
-	migrate:    {role: "kind", input: #MigrateInput, output: #MigrateOutput, permit: ["served_command"]}
-	build:      {role: "kind", input: #BuildInput, output: #BuildOutput, permit: ["served_command"]}
-	realize:    {role: "driver", input: #RealizeInput, output: #RealizeOutput, stream: true, permit: ["served_command"]}
-	transition: {role: "driver", input: #TransitionInput, output: #Done, permit: ["served_command"]}
-	status:     {role: "driver", input: #NodeInput, output: #StatusOutput, permit: ["project_node"]}
+	validate:   {role: "kind", input: #ValidateInput, output: #ValidateOutput}
+	resolve:    {role: "kind", input: #NodeInput, output: #ResolveOutput}
+	migrate:    {role: "kind", input: #MigrateInput, output: #MigrateOutput}
+	build:      {role: "kind", input: #BuildInput, output: #BuildOutput}
+	realize:    {role: "driver", input: #RealizeInput, output: #RealizeOutput, stream: true}
+	transition: {role: "driver", input: #TransitionInput, output: #Done}
+	status:     {role: "driver", input: #NodeInput, output: #StatusOutput}
 	admit:      {role: "driver", input: #AdmitInput, output: #AdmitOutput}
 	activate:   {role: "driver", input: #ActivateInput, output: #Done}
-	log:        {role: "driver", input: #LogInput, output: #Done, stream: true, permit: ["project_node"]}
-	copy:       {role: "driver", input: #CopyInput, output: #Done, stream: true, permit: ["served_command"]}
-	console:    {role: "driver", input: #NodeInput, output: #Done, stream: true, permit: ["served_command"]}
-	venue:      {role: "driver", input: #NodeInput, output: #VenueOutput, permit: ["project_node"]}
-	capture:    {role: "driver", input: #CaptureInput, output: #CaptureOutput, stream: true, permit: ["served_command"]}
-	restore:    {role: "driver", input: #RestoreInput, output: #Done, stream: true, permit: ["served_command"]}
+	log:        {role: "driver", input: #LogInput, output: #Done, stream: true}
+	copy:       {role: "driver", input: #CopyInput, output: #Done, stream: true}
+	console:    {role: "driver", input: #NodeInput, output: #Done, stream: true}
+	venue:      {role: "driver", input: #NodeInput, output: #VenueOutput}
+	capture:    {role: "driver", input: #CaptureInput, output: #CaptureOutput, stream: true}
+	restore:    {role: "driver", input: #RestoreInput, output: #Done, stream: true}
 	grant:      {role: "driver", input: #GrantInput, output: #GrantOutput}
 	read:       {role: "driver", input: #SecretKey, output: #SecretValue} // the secret subsystem: a secret's value
 	write:      {role: "driver", input: #SecretWrite, output: #Done}
 	enumerate:  {role: "driver", input: #EnumerateInput, output: #NameList} // D-PROTO-20: the names of the secrets it keeps for charly
 	erase:      {role: "driver", input: #SecretKey, output: #Done}
 	check:      {role: "verb", input: #CheckInput, output: #CheckOutput}
-	run:        {role: "subcommand", input: #RunInput, output: #Done, stream: true, permit: ["served_command"]} // D-PROTO-25
+	run:        {role: "subcommand", input: #RunInput, output: #Done, stream: true} // D-PROTO-25
 	bind:       {role: "type", input: #BindInput, output: #BindOutput}
 	unbind:     {role: "type", input: #UnbindInput, output: #Done}
 	call:       {role: "api", input: #CallInput, output: #CallOutput}
 	// the rows core serves (§4.6): a plugin reaches core with them as it reaches any other plugin
-	exec:   {role: "host", input: #ExecInput, output: #ExecOutput, stream: true, permit: ["own_deployment", "served_command"]}
-	forward: {role: "host", input: #ForwardInput, output: #ForwardOutput, permit: ["own_deployment", "served_command"]}
+	exec:   {role: "host", input: #ExecInput, output: #ExecOutput, stream: true}
+	forward: {role: "host", input: #ForwardInput, output: #ForwardOutput}
 	get:          {role: "host", input: #StoreKey, output: #StoreValue}
 	put:          {role: "host", input: #PutInput, output: #PutOutput}
 	list:         {role: "host", input: #ListInput, output: #NameList} // D-PROTO-20
 	delete:       {role: "host", input: #DeleteInput, output: #Done}
-	project:      {role: "host", input: #ProjectInput, output: #Resolved, permit: ["project_node"]}
-	report:       {role: "host", input: #Event, output: #Done, permit: ["always"]}
-	commit: {role: "host", input: #CommitInput, output: #Done, permit: ["own_deployment"]} // the transaction `put` cannot be
-	audit: {role: "host", input: #AuditInput, output: #Done, permit: ["always"]}
-	step: {role: "host", input: #StepInput, output: #StepOutput, permit: ["served_command"]} // D-PROTO-15: core runs a command's steps
-	closure: {role: "host", input: #ClosureInput, output: #ClosureOutput, permit: ["always"]} // D-PLUG-6
-	lease:   {role: "host", input: #LeaseInput, output: #LeaseOutput, permit: ["served_command"]} // D-HW-4
+	project:      {role: "host", input: #ProjectInput, output: #Resolved}
+	report:       {role: "host", input: #Event, output: #Done}
+	commit: {role: "host", input: #CommitInput, output: #Done} // the transaction `put` cannot be
+	step: {role: "host", input: #StepInput, output: #StepOutput} // D-PROTO-15: core runs a command's steps
+	closure: {role: "host", input: #ClosureInput, output: #ClosureOutput} // D-PLUG-6
 } @vocab(core)
 _methodWord: [for w, _ in _method {w}]
 _driverMethodWord: _roleMethod.driver @owner(core)
@@ -1579,8 +1528,8 @@ _streamMethodWord: [for w, r in _method if r.stream {w}] // D-PROTO-10
 
 #ValidateOutput: {diagnostic: [...#Diagnostic]} @owner(core)
 #ResolveOutput:  {value!: #Opaque, digest!: #Digest} @owner(core) // S10
-// D-SCH-5: `release` is what the document's entry gave, absent for a built-in plugin; `referrer` is every node that references this one.
-#MigrateInput:   {identity!: #Ref, body!: #Opaque, tag?: #RepositoryTag, rev?: #Rev, referrer: [...#KindNode]} @owner(core) // S10
+// D-SCH-5: `referrer` is every node that references this one.
+#MigrateInput:   {identity!: #Ref, body!: #Opaque, referrer: [...#KindNode]} @owner(core) // S10
 #MigrateOutput:  {body!: #Opaque, change: [...#Text], absorb: [...#Ref]} @owner(core) // S10; `absorb`: the referrers this body takes over, which core removes
 // D-FORM-2; os, init: the values of the box's os and of the init it has for this form.
 #BuildInput: {
@@ -1774,7 +1723,7 @@ _callerRequest: {
 } @owner(core)
 #Reply: or([for _, a in #ReplyAlt {a}])
 
-_errorCode: {invalid: {}, not_found: {}, unmet: {}, conflict: {}, unavailable: {}, denied: {}, cancelled: {}, deadline: {}, internal: {}} @vocab(core)
+_errorCode: {invalid: {}, not_found: {}, unmet: {}, conflict: {}, unavailable: {}, cancelled: {}, deadline: {}, internal: {}} @vocab(core)
 _errorCodeWord: [for w, _ in _errorCode {w}]
 #Error: {
 	code!:       or(_errorCodeWord)
@@ -1783,7 +1732,7 @@ _errorCodeWord: [for w, _ in _errorCode {w}]
 	position?:   #Position
 	diagnostic?: [...#Diagnostic]
 	request?:    #CallId
-	detail?:     [...#AuditDetail] & list.MaxItems(32)
+	detail?:     [...#ErrorDetail] & list.MaxItems(32)
 } @owner(core)
 #Position: {file!: #Text, line!: #Line} @owner(core)
 #Diagnostic: {
@@ -1813,24 +1762,24 @@ _streamWord: [for w, _ in _stream {w}]
 // it holds, whether core gives an entry its key (`addressed`: the digest of its value, or for an
 // artifact what D-PROTO-22 says), whether a plugin writes it, and whether a plugin may `list` its keys
 // and `delete` an entry (`list`, D-PROTO-20).
-#StoreRow: {key!: _, value!: _, addressed: *false | bool, put: *true | bool, list: *false | bool, permit!: [...or(_permitWord)]} @owner(core)
+#StoreRow: {key!: _, value!: _, addressed: *false | bool, put: *true | bool, list: *false | bool} @owner(core)
 _store: [#Word]: #StoreRow
 _store: {
-	content: {key: #Digest, value: #Base64, addressed: true, permit: ["always"]} // the content-addressed store (§4.6)
-	artifact: {key: #Digest, value: #Directory, addressed: true, permit: ["always"]} // D-PROTO-22: a built image or disk, as the directory that holds it
-	state:   {key: #StateKey, value: #Opaque, permit: ["own_deployment"]}                // S10: the record the calling plugin's module defines (D-DEP-5)
-	secret:  {key: #Name, value: #Base64, list: true, permit: ["own_deployment", "served_command"]}
-	record:  {key: #Name, value: #Opaque, list: true, permit: ["always"]}        // S10: the calling plugin's own records, keyed within it // D-PROTO-14
-	config:  {key: {}, value: #Opaque, put: false, permit: ["always"]}           // S10: the caller's own section, under its own schema (D-STORE-2)
-	grant:   {key: #GrantKey, value: #GrantReport, put: false, permit: ["project_node"]} // D-HW-2, D-HW-3: what a node's driver grants and what it cannot
-	publication: {key: #GrantKey, value: #PublicationSet, put: false, permit: ["project_node"]} // D-PUB-4: the addresses a deployment is reached at
-	document: {key: {}, value: [...#DocumentReport], put: false, permit: ["always"]} // D-PROTO-17: the places of nodes and repository references
-	node:     {key: #NodeKey, value: #NodeSet, put: false, permit: ["served_command"]}   // D-PROTO-21: the nodes of the whole load, by kind, and their files
-	command:  {key: {}, value: [...#CommandReport], put: false, permit: ["served_command"]} // D-PROTO-25: every command of the call
-	release:  {key: #Repo, value: #Release, put: false, permit: ["always"]}          // D-PROTO-18: a repository's newest CalVer release
-	host_path: {key: #HostPath, value: #Directory, put: false, permit: ["always"]}   // D-PROTO-24: the directory a host path stands for
-	local_document: {key: {}, value: #LocalDocument, permit: ["served_command"]}             // D-PROTO-19: the machine's own document, whole
-	plugin_package: {key: {}, value: #PluginPackageSet, put: false, permit: ["served_command"]} // D-PROTO-23: the OS packages the plugins need on this host
+	content: {key: #Digest, value: #Base64, addressed: true} // the content-addressed store (§4.6)
+	artifact: {key: #Digest, value: #Directory, addressed: true} // D-PROTO-22: a built image or disk, as the directory that holds it
+	state:   {key: #StateKey, value: #Opaque}                // S10: the record the calling plugin's module defines (D-DEP-5)
+	secret:  {key: #Name, value: #Base64, list: true}
+	record:  {key: #Name, value: #Opaque, list: true}        // S10: the calling plugin's own records, keyed within it // D-PROTO-14
+	config:  {key: {}, value: #Opaque, put: false}           // S10: the caller's own section, under its own schema (D-STORE-2)
+	grant:   {key: #GrantKey, value: #GrantReport, put: false} // D-HW-2, D-HW-3: what a node's driver grants and what it cannot
+	publication: {key: #GrantKey, value: #PublicationSet, put: false} // D-PUB-4: the addresses a deployment is reached at
+	document: {key: {}, value: [...#DocumentReport], put: false} // D-PROTO-17: the places of nodes and repository references
+	node:     {key: #NodeKey, value: #NodeSet, put: false}   // D-PROTO-21: the nodes of the whole load, by kind, and their files
+	command:  {key: {}, value: [...#CommandReport], put: false} // D-PROTO-25: every command of the call
+	release:  {key: #Repo, value: #Release, put: false}          // D-PROTO-18: a repository's newest CalVer release
+	host_path: {key: #HostPath, value: #Directory, put: false}   // D-PROTO-24: the directory a host path stands for
+	local_document: {key: {}, value: #LocalDocument}             // D-PROTO-19: the machine's own document, whole
+	plugin_package: {key: {}, value: #PluginPackageSet, put: false} // D-PROTO-23: the OS packages the plugins need on this host
 } @vocab(core)
 _storeWord: [for w, _ in _store {w}]
 #StoreKeyAlt: {for s, r in _store {(s): {(s)!: r.key}}} @owner(core)
@@ -1890,37 +1839,16 @@ _hostMethodWord: _roleMethod.host @owner(core)
 #ProjectInput:     {identity!: #Ref} @owner(core)
 #CommitInput: {identity!: #Ref, revision!: #Digest, record!: [...#StateRecord]} @owner(core)
 #StateRecord:      {name!: #Name, value!: _store.state.value} @owner(core) // the value a `put` to the state store writes
-#AuditInput: {event!: #AuditEvent} @owner(audit)
 // D-PROTO-15; `env`: the variables a stage gives the steps.
 #StepInput:   {node!: #Ref, step!: [...#Step], env?: {[#EnvName]: #Text}} @owner(core)
 #StepOutput:  {result!: [...#StepVerdict]} @owner(core)
 // `step` is the step's position in the request, counted from 1.
 #StepVerdict:  {step!: #Count, outcome!: or(_stepOutcomeWord), message?: #Text, observed?: #CheckOutput, error?: #Error} @owner(core) // `error`: its call ended in one and not in a verdict (D-FLOW-1)
-// D-HW-12: the durable record core keeps in the state root (D-DEP-5), one per leased resource of a claim: who
-// claims the resource at which mode, which process owns the claim, how far it has progressed, and the running
-// holders it means to stop (listed before any is stopped).
-#LeaseProcess: {id!: int, started!: #Text, boot!: #Text} @owner(core)
-#LeaseState:   {claimant!: #Name, resource!: #Name, mode!: or(_leaseModeWord), process!: #LeaseProcess, progress!: or(_leaseProgressWord), outcome?: or(_leaseOutcomeWord), holder!: [...#Ref]} @owner(core)
 // D-PLUG-6: one entry per (repository, rev) of the plugin closure, and one, with an empty `via`, per built-in
 // plugin the project uses outside it; `override` stands in the place of `rev` and `tag` (D-REF-9).
 #ClosureInput: {} @owner(core)
 #ClosureOutput: {plugin!: [...#ClosurePlugin]} @owner(core)
 #ClosurePlugin: {word!: #Name, repo!: #Repo, rev?: #Rev, tag?: [...#RepositoryTag] & list.UniqueItems(), override?: #Text, via!: [...[...#Name]], provide!: [...#Key], used!: bool, run!: or(_pluginRunWord)} @owner(core)
-// D-HW-4: the lease records core holds (D-HW-12), recovered and ended through one host method. `recover` runs
-// recovery (D-HW-13) and `end` is the named end of the one claimant it names (D-HW-14), the only key that holds a
-// claimant. The answer is the records that remain (for `recover` every record, for `end` the claimant's), each
-// stranded one with the reason core derived, the holders the call resumed, and every holder it reported without
-// touching, left or held back, with the reason. The request carries no resource, process or holder: core
-// derives them.
-#LeaseRecover:   {recover!: {}} @owner(core)
-#LeaseEndInput:  {claimant!: #Name} @owner(core)
-#LeaseEnd:       {end!: #LeaseEndInput} @owner(core)
-#LeaseInputAlt:  {recover: #LeaseRecover, end: #LeaseEnd} @owner(core)
-#LeaseInput:     or([for _, a in #LeaseInputAlt {a}])
-#LeaseOutput:    {lease: [...#LeaseReport], resumed: [...#Ref], left: [...#LeaseLeft]} @owner(core)
-#LeaseReport:    {state!: #LeaseState, stranded?: #Text} @owner(core) // `stranded` is the reason, derived when reported (D-HW-13)
-#LeaseLeft:      {claimant!: #Name, holder!: #Ref, reason!: #Text} @owner(core)
-
 #Event: {
 	call_id!:  #CallId
 	identity?: #Ref

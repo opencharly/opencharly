@@ -162,8 +162,7 @@ Each check below names, on failure, the file, the line, and both disagreeing sid
    header's cell count and ends with `|`, so a stray cell cannot silently misalign a normative
    table.
 8. **Grammar (§10.1).** `cue vet DESIGN.cue` passes as a package, so the schema's own table
-   invariants hold (one default driver per subsystem, D-DRV-1). Every list comprehension is one of
-   the derivation forms of D-PAT-5, and no word is written beside a word union
+   invariants hold (one default driver per subsystem, D-DRV-1). No word is written beside a word union
    (`or(_xWord) | "w"`); every default word of a word union is a row of its table; no inline enum has
    three or more words (S3); no `@go(` attribute appears (D-LAW-9); no definition ends in a retired
    suffix (D-NAME-4); every vocabulary table names an `@vocab` owner that is `core`, `registry`
@@ -349,6 +348,10 @@ cites a decision of the design's keeper, with its date.
 | `step:plugin-tree` | keeper decision 2026-12-13 (the firecracker family is retired); no replacement — it was declared by the retired deploy plugin alone | 0 of 180 |
 | `verb:firecracker` | keeper decision 2026-12-13 (the firecracker family is retired); no replacement — the driver it reported leaves | 0 of 180 |
 | `step:apk-install` | keeper decision 2026-11-27 (Android removed completely); no replacement — the step leaves with the platform | 0 of 121 |
+| `command:agent` | keeper decision 2026-12-28 (the design keeps what the core and the missing plugins need); an agent is reached with `cmd`, `shell` and `console`, as every deployment is (D-CLI-1) | not counted |
+| `command:tui` | keeper decision 2026-12-28 (the design keeps what the core and the missing plugins need); no replacement | not counted |
+| `command:merge:box` | keeper decision 2026-12-28 (the design keeps what the core and the missing plugins need); no replacement | not counted |
+| `command:preempt` | keeper decision 2026-12-28 (the design keeps what the core and the missing plugins need); no replacement: a conflict names the holder, and whoever runs it stops it (D-HW-8) | not counted |
 
 The count column is information for whoever migrates documents, never a test: a capability retires
 because a requirement or a decision of the design's keeper leaves it out of the design, and one the
@@ -388,6 +391,9 @@ section records those too:
 | a second on-disk cache | D-STORE-3 — one content-addressed store holds every cached item, and no other on-disk cache | `clear`, `refresh` and `bypass` act on the STORE, so a cache command that managed a second disk cache has nothing to manage |
 | a udev rule manager | the `device` grant is a leasable capability type that declares what a node takes | the rules are the grant's, so no operation generates, installs or removes them separately |
 | a parameter regeneration step | a `parameter:` field is a declaration, and D-CLI-2's writer list already names what may write | the value is declared where it is used, so nothing has to regenerate it afterwards |
+| a lease that takes a resource from a deployment that runs | D-HW-8 — a conflicting request names the holder, which charly never stops for it | whoever wants the resource stops the holder and starts it again; a deployment has no `preemptible` and no `resume` |
+| capture, kill, list and send of an agent's terminal | D-CLI-1 allows no command for one kind alone | `console` attaches to it, and `stop` ends it |
+| a note added to a finished check run, a list of the harnesses, and the commands that stop a check run, name its scope or its last tag, or evaluate it | no requirement keeps it | a check run is read with `check report` |
 | a document that selects its driver | D-DRV-2 — no authored document names a driver; the local document's `driver:` word chooses it, and the same box runs under every driver of its kind | a vm's `config:` holds what the BOUND driver understands (D-HW-5), but which driver is bound is the host keeper's one word, never a field |
 | a host driver mode set by a document | D-HW-9 — the solver chooses the GPU and the lease names it, so the host's vfio/native mode is the host keeper's | readiness and the list of what is leasable are `charly doctor` and `status`; setting the host's driver mode is a host operation, never an authored field, and a dry run is `charly box inspect` |
 | a second pipeline engine | D-FLOW-1 — `charly pipeline run <name>` is the only runner, and no subsystem row offers another | the engine is the PIPELINE KIND's own implementation, so no alternative engine can be provided and the engine's workflow surface does not enter the registry |
