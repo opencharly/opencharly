@@ -501,9 +501,7 @@ greeter:
 
 ## 8. Capabilities: provide, need and use
 
-Every node has an **interface**: the capabilities it sets and the capabilities it takes from
-outside. A capability is a type and a name, and a node relates to one by exactly one of the keys below, with
-the same syntax for every type:
+A capability is a type and a name. A node sets one or takes one from outside, by exactly one of these keys:
 
 | Key | Says | When nothing provides it |
 |---|---|---|
@@ -516,20 +514,6 @@ provide: {<type>: {<name>: <attributes>}}
 need:    {<type>: {<name>: <attributes>}}
 use:     {<type>: {<name>: <attributes>}}
 ```
-
-Every type is one row of the capability table (`_capability`, S11): what its entries are keyed by,
-what a need entry and a provide entry of it carry, the shape of a `use:` entry's `default:` where the
-type has one, whether it is a leasable host resource, and — for a type whose keys name nodes — the
-kinds they may name. `#Need`, `#Use` and `#Provide` are derived from the rows. The key is an entry's
-whole strength: no entry carries an `optional` flag, a `need:` entry carries no `default:`, and an
-entry of a leasable type is `exclusive` or not under either key (`#LeaseFields`, D-HW-8). `require:`
-is composition (D-CANDY-2), not a capability.
-
-**A need is never a place.** `need:` and `use:` say what a node must or can be *given* to run: a
-value, an endpoint or a secret another node provides, or a resource of the host it runs on. Where a
-node runs is said by where it is written (§17.2): a deployment that runs inside another deployment
-is written inside its body, never declared as a need, and what it requires from its parent follows
-from that position (D-NEST-7). There is no capability for "runs a container" or "runs a VM".
 
 <!-- example: provide-need uses-context owner=core -->
 ```yaml
@@ -564,12 +548,10 @@ search-pod:
         disposable: true
 ```
 
-`OPENAI_API_KEY` must be set, and the pod sets it. `SEARCH_LOG_LEVEL` can be set: the pod sets it
-to `debug`, and a deployment that does not set it gets `info`. `SEARCH_URL` is set by the agent
-itself, for every node that needs or uses it. The `docs` endpoint is registered when a node in the
-deployment provides it, and the agent runs without it otherwise.
-
 ### 8.1 Types
+
+The types are the rows of the capability table (`_capability`, S11), from which `#Need`, `#Use` and
+`#Provide` are derived. `use:` takes the types of `need:`.
 
 <!-- schema: #Need -->
 | Type | Names | Provided by |
@@ -591,8 +573,6 @@ deployment provides it, and the agent runs without it otherwise.
 | `kind`, `driver`, `verb`, `subcommand`, `type` | role words | a plugin manifest, through the registry |
 | `api` | api names | a plugin manifest, through the registry (§5) |
 
-`use:` takes the same types; an `env` or `parameter` entry under `use:` may carry a `default:`.
-
 <!-- schema: #Provide -->
 | Provide type | Names |
 |---|---|
@@ -609,8 +589,8 @@ deployment provides it, and the agent runs without it otherwise.
 
 ### 8.2 Which provide binds
 
-Where a node, the registry or a grant provides a capability, a need or use of it is bound by the one provide of the
-same type and name it can see. It sees:
+Where a node, the registry or a grant provides a capability, a need or use of it is bound by the one provide of its
+type and name that it can see. It sees:
 
 1. the provides of its own stack — the `from:` chain, the `require:`d candies and the inner
    candies (D-CANDY-2);
@@ -620,8 +600,7 @@ same type and name it can see. It sees:
 4. the registry, for role words and apis (§5);
 5. its driver's grant, for host capabilities (§9).
 
-A provide is fixed: nothing replaces it. A capability a deployment should be able to change is a
-`use:` with a `default:`, never a provide that something later overrides.
+Nothing replaces a provide. A capability a deployment should be able to change is a `use:` with a `default:`.
 
 ### 8.3 When a binding is made
 
@@ -634,7 +613,7 @@ The type decides, never the author:
 | the types of the table below | solved at load, bound at realize | the type owner's `bind` returns the binding before `admit` (D-CAP-4) |
 | host capabilities | at grant | the deployment's driver's `grant` (§9.1) |
 
-The types that bind at realize, and what a binding of each carries:
+What a **binding** (`#Binding`) of each type bound at realize carries:
 
 <!-- schema: keys(#BindingAlt) -->
 | Type | A binding carries |
@@ -645,7 +624,7 @@ The types that bind at realize, and what a binding of each carries:
 | `network` | nothing beyond its name |
 | `harness` | nothing beyond its name |
 
-The types a driver applies (D-CAP-9); core records a binding of any other type and no driver applies it:
+The types a driver applies (D-CAP-9):
 
 <!-- schema: _appliedWord -->
 | Type |
@@ -654,38 +633,23 @@ The types a driver applies (D-CAP-9); core records a binding of any other type a
 | `secret` |
 | `network` |
 
-The first table above says what a **binding** (`#Binding`) of each type carries. Core derives the bindings of a
-realization and passes them in its one input (§14.3), and records every
-binding in the deployment's state (D-DEP-5). A binding ends when core moves its
-deployment to `absent`, and when in a later realization the need or use has another provide, gains or loses
-its provide, or goes without: core calls the type owner's `unbind` with the binding it recorded (D-CAP-4, which also has the realization that fails), for the move to `absent` before
-it calls the driver's `transition`, and for a replaced binding once that realization's `admit` has passed, before its `realize`.
-
 | ID | Requirement | Owner |
 |---|---|---|
-| D-CAP-1 | A capability's strength is the key it is written under: a `need:` must be bound, and when it is not the deployment stops at the time its type binds (the heading *When a binding is made*); a `use:` that nothing sets is bound to its `default:` where it has one, and otherwise goes without. No entry carries a strength of its own, and a `need:` entry carries no `default:`. | core |
-| D-CAP-2 | Each capability type is one row of the capability table and has exactly one owner (D-PLUG-1): the plugin of its word (D-LAW-10), which defines it and binds it through its `type` role; a host capability is provided by the deployment's driver's `grant`, and an `endpoint` also by publishing; the role words are core's (D-CORE-2) and provided by its registry. | core |
-| D-CAP-3 | One solver binds every need and use, by the visibility and at the time that the headings *Which provide binds* and *When a binding is made* give. Two visible provides of one capability are an error naming both, and so are two uses of one capability in one deployment (D-CAP-6) with different `default:`s where nothing provides it. An unbound need is an error naming what was searched; an unbound use is recorded, with its node, in the deployment's state. | core |
-| D-CAP-4 | Bindings are state, returned by the type's `bind`, applied by the deployment's driver and ended by the type's `unbind` (the heading *When a binding is made*), both of the plugin that serves the need or use (D-REF-6); they never appear in an authored file. `bind` is given (`#BindInput`) the entry under `need:` or `use:` and, as `provide`, the node that provides the capability with its entry under `provide:`, both resolved (D-DEF-3); the entry is `{}` for a type whose providing node writes none. Without a providing node there is no `provide`: the binding is then that of a `use:` with its `default:`, which stands in its entry, or of a secret (D-SEC-1). A use that goes without (D-CAP-1) has no binding, and `bind` is not called for it. Where a realization fails before its `admit` has passed, core calls `unbind` with each binding it made that the deployment's state did not have before this realization, and the state keeps the bindings it had. | core |
+| D-CAP-1 | The key an entry is written under is its whole strength. A `need:` must be bound: when it is not, the deployment stops at the time its type binds (the heading *When a binding is made*). A `use:` that nothing sets is bound to its `default:` where it has one, and otherwise goes without. A `need:` entry has no `default:`, and no entry has a flag for its strength. | core |
+| D-CAP-2 | Each capability type is one row of the capability table and has one owner, the plugin of its word (D-LAW-10), which defines it and binds it through its `type` role. A host capability is provided by the `grant` of the deployment's driver, and an `endpoint` also by publishing. The role words are core's, and its registry provides them (D-CORE-2). | core |
+| D-CAP-3 | One solver binds every need and use, by the headings *Which provide binds* and *When a binding is made*. Two visible provides of one capability are an error naming both, and so are two uses of one capability in one deployment (D-CAP-6) with different `default:`s where nothing provides it. An unbound need is an error naming what was searched. An unbound use is recorded, with its node, in the deployment's state. | core |
+| D-CAP-4 | **`bind`.** A binding is made by the type's `bind` and ended by its `unbind`, both of the plugin that serves the need or use (D-REF-6), and is applied by the deployment's driver where D-CAP-9 says so. Core passes the bindings of a realization in its input (§14.3) and records each in the deployment's state (D-DEP-5); none is ever in an authored file. `bind` is given (`#BindInput`) the entry under `need:` or `use:` and, as `provide`, the node that provides the capability with its entry under `provide:`, both resolved (D-DEF-3); a providing node that writes no such entry gives `{}`. Without a providing node there is no `provide`: the binding is that of the `default:`, which stands in the entry, or of a secret (D-SEC-1). Core does not call `bind` for a use that goes without. | core |
 | D-CAP-5 | A plugin calls another plugin's api only when its candy lists that api under `need:` or `use:` (D-API-2). | core |
 | D-CAP-6 | The needs and uses of a deployment are the union of those of the deployment, its box and all their candies, and the host needs its inner nodes derive (D-NEST-7). Where one of them needs what another uses, the deployment needs it. | core |
-| D-CAP-7 | A capability says what a node is given, never where it runs: no capability type names a kind of deployment or a nesting of one. A deployment inside another is expressed by tree position alone (D-NEST-1), and the host capabilities it requires of its parent are derived from it (D-NEST-7). | core |
-| D-CAP-8 | An endpoint's address is its port, transport, protocol, host and path together. Several endpoints may share a port and transport, told apart by their `path` or `host` — a server that answers `/hello` and `/api` on one port provides two endpoints — and two endpoints of one stack never share a whole address (D-VAL-15). A check reaches a provided endpoint by its name (D-VERB-8, D-VERB-10), never by restating its address. Its `bind` answers `invalid` unless the provide states the `protocol` that the need or use states. | endpoint |
-| D-CAP-9 | A driver applies every binding of its realization input whose type its row lists under `bind`, and no driver applies the other types, which core records (D-CAP-4); a use of a type its row omits goes without (D-CAP-1), and D-VAL-32 states what core refuses. A `network` binding is shared between two deployments only when the rows of both drivers list the other's subsystem under `network_share` and apply `network`, and a row with no `network_share` shares with none; the node that provides it is realized before the nodes that use it and removed after them, and the driver of the node that provides the network creates it when that node is realized and removes it when that node is `absent`, and the driver of a node that needs or uses it attaches it. | core |
-| D-CAP-10 | A plugin candy lists under `need:` or `use:` the secrets its own calls read, such as the token of the service it speaks to. The plugin gets them by `get secret`, from the selected secret driver, or from the host file a `use:` entry names with `src` (D-SEC-1); a call that needs a secret neither holds fails naming it. | core |
+| D-CAP-7 | A capability says what a node is given, never where it runs: no capability type names a kind of deployment or a nesting of one. That a deployment is inside another is said by tree position alone (D-NEST-1), and the host capabilities it requires of its parent follow from it (D-NEST-7). | core |
+| D-CAP-8 | An endpoint's address is its port, transport, protocol, host and path together. Endpoints of one stack may share a port and transport where their `path` or `host` differs, and never a whole address (D-VAL-15). A check reaches a provided endpoint by its name (D-VERB-8, D-VERB-10), never by its address. The `bind` of `endpoint` answers `invalid` unless the provide states the `protocol` that the need or use states. | endpoint |
+| D-CAP-9 | A driver applies every binding of its realization input whose type its row lists under `bind`. A use of a type its row omits goes without (D-CAP-1); D-VAL-32 says what core refuses. A type outside the table of applied types is applied by no driver; core only records its bindings. Two deployments share a `network` only when the rows of both drivers list the other's subsystem under `network_share` and apply `network`; a row without `network_share` shares with none. The node that provides a network is realized before those that use it and removed after them. Its driver creates the network when that node is realized and removes it when the node is `absent`; the driver of a node that needs or uses it attaches it. | core |
+| D-CAP-10 | A plugin candy lists under `need:` or `use:` the secrets its own calls read, such as the token of the service it speaks to. The plugin gets them by `get secret`, from the selected secret driver, or from the host file a `use:` entry names with `src` (D-SEC-1). A call that needs a secret neither holds fails naming it. | core |
+| D-CAP-11 | **`unbind`.** When a binding ends, core calls `unbind` with the binding it recorded. A binding ends when the deployment moves to `absent`: `unbind` runs before the driver's `transition`. It also ends when a later realization gives the need or use another provide, a first one or none: `unbind` runs after that realization's `admit` has passed and before its `realize`. When a realization fails before its `admit` has passed, core calls `unbind` with each binding it made that the state did not have before, and the state keeps the bindings it had. | core |
 
 ## 9. Host capabilities
 
-A deployment runs **rootless** unless its stack needs `privilege: rootful`: a `pod` on the engine's
-rootless mode as the box's user, a `vm` under the user's own hypervisor session, a `local` as the
-user it connects as. Nothing is privileged by default, and no runtime setting widens it (D-HW-10).
-
-A deployment gets no host capability unless a need or use in its stack asks for it (D-HW-1). The need
-or use says **what**; the deployment's driver's `grant` decides **how**, as the minimal grant for that
-deployment. A host capability under `need:` that the host cannot grant stops the
-deployment before anything is realized; one under `use:` is granted when the host can, and the
-deployment runs without it otherwise. `use: {gpu: {}}` is content that runs without a GPU and takes
-any the host can lease (D-HW-9).
+A need or use says **what** a deployment takes from its host; the `grant` of its driver decides **how**.
 
 <!-- example: host-need owner=core -->
 ```yaml
@@ -723,7 +687,7 @@ lab-signing:
           command: printenv LAB_SIGNING_KEY >/dev/null || true
 ```
 
-The boundary a deployment runs behind is a need too — never a runtime setting (D-HW-7):
+The boundary a deployment runs behind is a need too (D-HW-7):
 
 <!-- example: boundary-need owner=core -->
 ```yaml
@@ -764,9 +728,7 @@ checkpoint-ready:
 
 ### 9.1 Grants
 
-The matrix below has a host
-capability on the left, the deployment kinds across the top, each cell the mechanism by which the drivers
-of that kind's subsystem grant it where their row admits it, at the lease mode the row gives (D-DRV-3, D-HW-8).
+How the drivers of each kind grant a host capability, where their row admits it:
 
 | Host capability | `pod` | `vm` | `local` | `kubernetes` workload |
 |---|---|---|---|---|
@@ -782,29 +744,23 @@ of that kind's subsystem grant it where their row admits it, at the lease mode t
 
 | ID | Requirement | Owner |
 |---|---|---|
-| D-HW-1 | Nothing is granted without a need or use; detection only answers whether the host can grant one. The network needs no grant: every deployment reaches the internet when its host does. | core |
-| D-HW-2 | The grant of a deployment covers the host capabilities it needs and uses (D-CAP-6); `charly status` shows a deployment's granted items, unbound uses and the node that named each, as the `grant` store reports them (§4.6), and `charly box inspect` shows a box's needs and uses from its resolved value (§12.3), which a plugin reads through `project`. | core |
-| D-HW-3 | A host need the host cannot grant fails before anything is realized (D-CAP-3). `charly doctor <node>` reports every host need and use of the node: of a deployment against the host, as the `grant` store reports them (§4.6, D-VAL-31), so a plugin command never calls the `grant` method itself (D-ROLE-7); of a box or a candy, the needs and uses of its resolved value (§12.3), which a plugin reads through `project`, as `charly box inspect` does. | core |
-| D-HW-4 | A lease names the concrete host resource the solver chose — one listed in the local document's `resource:`, written as the need it satisfies with that need's attributes as its capacity (`{memory: ram, size: 64Gi}`) — and only it is granted. | core |
-| D-HW-5 | No candy, box or deployment carries raw runtime settings (capability lists, security options, device paths, libvirt XML); a grant that no host capability type expresses is added as a new type by its plugin. **One exception, and it is S10's.** A `pod` or `vm` body may carry `config:`, whose fields the OWNING driver's plugin defines and this document never types — holding only what the vehicle's own shape needs and no grant expresses (a domain definition, a machine type, a firmware; a KubeVirt guest's instancetype and preference are its `placement`'s, never `config:`'s). A `config:` never names a driver (D-DRV-2), never restates a grant or a size (D-HW-4), and never carries a capability list, a security option or a device path, which stay needs and capability types. Two consequences are deliberate, not oversights: because D-DRV-2 keeps the driver out of the document, `config:` is validated against the schema the BOUND driver's plugin defines before anything is realized and fails naming that driver when its plugin defines none — so this check happens at preflight rather than at authoring time as D-IR-6 otherwise requires; and a document that carries `config:` is portable only across drivers whose plugins define a config schema, which narrows D-DRV-2's "a box runs unchanged under every driver of its kind" to payload-free documents. | core |
-| D-HW-6 | A driver grants a versioned host capability only after a **preflight** of the version it needs: its own (a kernel for `isolation`, a driver's API for `driver_api`) or the server's (a cluster's API version). The rule is stated on the capability, so every driver follows it. | core |
-| D-HW-7 | `isolation` (`microvm`, `userns`) and `privilege` are host capabilities like any other: a driver grants each by its mechanism (a runtime, a RuntimeClass, a seccomp profile) and preflights it (D-HW-6). Under `isolation: microvm` a leased GPU is not grantable — `device: render` is granted as a paravirtual GPU — and the venue's accesses are D-VENUE-2's. | core |
-| D-HW-8 | Every need or use entry of a leasable type (a `_capability` row with `lease: true`: `gpu`, `device`, `cpu`, `memory`, `storage`) is `exclusive: true` or shares by default; no other type has the field. A grant that holds a host resource returns the lease mode its mechanism imposes, declared by the driver row (D-DRV-3), `shared` where the row names none — `exclusive` where it takes the resource from the host (VFIO passthrough, a passed-through device, a published host port), `shared` where the resource stays the host's (CDI, a paravirtual GPU, a device node) — and core leases the resource at the stricter of the two. On one resource, `shared` leases coexist and an `exclusive` lease coexists with none; a conflicting request is a `conflict` before anything is realized or started, and the error names every holder. Charly never stops a holder for another deployment. | core |
-| D-HW-9 | A `gpu` need or use that names no vendor (`gpu: {}`) is satisfied by any GPU the local document lists as leasable, at the lease mode its grant's mechanism imposes (D-HW-8); the solver chooses the GPU and the lease names it (D-HW-4). A card that is not in the mode the mechanism needs cannot be granted; the host's keeper sets the mode. | gpu |
-| D-HW-10 | A deployment is rootless unless a need in its stack is `privilege: rootful`: its driver's grant runs it in the driver's rootless mode — a rootless engine, the user's own hypervisor session, the user a `local` connects as — with the box's workload as the box's user, and no other field, setting or default makes it privileged (D-HW-5). | privilege |
-| D-HW-11 | A `gpu` need may name the device `memory` it needs. The grant leases that capacity on the card at the need's lease mode, and realization waits for it as a declared readiness condition (D-LAW-5); no deployment measures free device memory by script. | gpu |
-| D-HW-12 | Core takes the leases of a deployment before it realizes, starts or restores it, all of them or none, and records them with the deployment's state (D-DEP-5). A start or a restore takes the resources that the realization recorded. Core compares and records in one step for each resource, so that of two claims at the same moment one gets the `conflict`. A lease counts while a command holds the deployment's lock (D-DEP-4), and after that until the `status` of its driver says `stopped` or `absent`; without an answer it counts. | core |
+| D-HW-1 | A deployment gets nothing from its host without a need or use, and then the least that satisfies it. Detection only answers whether the host can grant one. The network needs no grant: every deployment reaches the internet when its host does. | core |
+| D-HW-2 | The grant of a deployment covers the host capabilities it needs and uses (D-CAP-6). `charly status` shows its granted items, its unbound uses and the node that named each, as the `grant` store reports them. `charly box inspect` shows the needs and uses of a box from its resolved value (`project`, §12.3). | core |
+| D-HW-3 | A host need the host cannot grant fails before anything is realized (D-CAP-3); a use is granted when the host can, and otherwise goes without. `charly doctor <node>` reports every host need and use of the node: of a deployment as the `grant` store reports them (D-VAL-31), of a box or a candy as `charly box inspect` does. | core |
+| D-HW-4 | A lease names one concrete host resource, and only it is granted. It is one that the local document's `resource:` lists, written as the need it satisfies with that need's attributes as its capacity (`{memory: ram, size: 64Gi}`). | core |
+| D-HW-5 | No candy, box or deployment carries raw runtime settings: capability lists, security options, device paths, libvirt XML. A grant that no host capability type expresses is a new type by its plugin. **One exception:** the `config:` (S10) of a `pod` or `vm` holds what the vehicle's own shape needs and no grant expresses, such as a domain definition, a machine type or a firmware. The plugin of the bound driver defines its fields, and it never names a driver (D-DRV-2), never repeats a grant or a size (D-HW-4) and never carries a capability list, a security option or a device path. Core validates `config:` before anything is realized, not at authoring time as D-IR-6 has it for everything else, because the document names no driver. A bound driver whose plugin defines no such schema is an error naming it. So a document with a `config:` runs only on drivers whose plugins define one, which is the one limit to D-DRV-2. The instancetype and preference of a cluster guest are its `placement`'s. | core |
+| D-HW-6 | A driver grants a versioned host capability only after a **preflight** of the version it needs: its own (a kernel for `isolation`, a driver's API for `driver_api`) or the server's (a cluster's API version). The capability states the rule, so every driver follows it. | core |
+| D-HW-7 | `isolation` (`microvm`, `userns`) and `privilege` are host capabilities like any other, preflighted by D-HW-6. Under `isolation: microvm` a leased GPU is not grantable, `device: render` is granted as a paravirtual GPU, and D-VENUE-2 says what the venue serves. | core |
+| D-HW-8 | **`exclusive` or shared.** An entry of a leasable type (a `_capability` row with `lease: true`) shares its resource unless it says `exclusive: true`; no other type has the field. A grant that holds a host resource has the lease mode the driver's row gives its mechanism (D-DRV-3), `shared` where the row names none: `exclusive` where it takes the resource from the host (VFIO passthrough, a passed-through device, a published host port), `shared` where the resource stays the host's (CDI, a paravirtual GPU, a device node). Core leases the resource at the stricter of the entry's mode and the mechanism's. On one resource `shared` leases coexist, and an `exclusive` lease coexists with none. A conflicting request is a `conflict` before anything is realized or started, and the error names every holder. Charly never stops a holder for another deployment. | core |
+| D-HW-9 | A `gpu` entry that names no vendor (`gpu: {}`) is satisfied by any GPU the local document lists as leasable. A card that is not in the mode the mechanism needs cannot be granted; the host's keeper sets the mode. | gpu |
+| D-HW-10 | A deployment is **rootless** unless a need in its stack is `privilege: rootful`. A rootless deployment runs in its driver's rootless mode (a rootless engine, the user's own hypervisor session, the user a `local` connects as), with the workload as the box's user. No other field, setting or default makes it privileged. | privilege |
+| D-HW-11 | A `gpu` need may name the device `memory` it needs. Core leases that capacity on the card by D-HW-8. Realization then waits, as a declared readiness condition (D-LAW-5), until the card has it free; no deployment measures free device memory by script. | gpu |
+| D-HW-12 | **When core leases.** Core takes the leases of a deployment before it realizes, starts or restores it, all of them or none, and records them with the deployment's state (D-DEP-5). A start or a restore takes the resources that the realization recorded. Core compares and records in one step for each resource, so that of two claims at the same moment one gets the `conflict`. A lease counts while a command holds the deployment's lock (D-DEP-4), and after that until the `status` of its driver says `stopped` or `absent`; without an answer it counts. | core |
 
 ### 9.2 Leases
 
-Exclusivity is one generic rule for every held resource, never an attribute of one type (D-HW-8).
-A need says what it needs, and `exclusive: true` only when the workload must hold the resource alone
-even where sharing is possible; the grant's mechanism says whether sharing is possible at all. A
-CUDA candy needs an NVIDIA GPU and says nothing more: as a `pod` the GPU is granted through CDI and
-stays the host's, so any number of such pods share it; as a `vm` it is passed through with VFIO,
-which takes it from the host, so that VM holds it alone. The same rule decides a passed-through USB
-device, a published host port, a writable mount or a share of the host's memory and CPUs, and the
-same box gets the right lease on every kind and driver.
+The candy says only what it needs, and the driver's mechanism says whether sharing is possible at all (D-HW-8): the two pods
+share the GPU, the VM holds it alone.
 
 <!-- example: leases uses-context owner=core -->
 ```yaml
@@ -1130,7 +1086,7 @@ restore(deployment, artifact)              → running venue    (the deployment'
   `status` reports the active `revision`, and the `admitted` one while it is not yet active; `commit`
   records the deployment's state at a revision. A driver that leaves `admit` and `activate` out of
   `describe` (D-ROLE-1) realizes in one step, and core records as its revision the digest of the input
-  it realized. Core's stage sequencer alone calls `grant`, `bind`, `admit` and `activate`, and `unbind` when D-CAP-4 says (D-ROLE-7);
+  it realized. Core's stage sequencer alone calls `grant`, `bind`, `admit` and `activate`, and `unbind` when D-CAP-11 says (D-ROLE-7);
 - **realize** brings a deployment to life from an artifact (`pod`, `vm`), or applies the IR live
   through the parent's venue (`local`, and inner `local` nodes of a running
   deployment); a nested deployment receives its parent's venue. A `kubernetes` cluster's
@@ -2609,7 +2565,7 @@ models:
 |---|---|---|
 | D-DRV-1 | Every subsystem (`_subsystem`) takes its driver from the local document's `driver:` (`#Driver`): one word among that subsystem's rows of the driver table, defaulting to the subsystem row's `default` — one of its own drivers, so a subsystem has exactly one default. A driver is a row served by the plugin of its word (D-LAW-10), never a field or command of its own, and a kind only where its word already names one (`local`, `volume`, D-PLUG-1). A driver of a plugin outside the first-party set is written in the local document's `driver:` under its plugin's namespace (`openshell.openshell`, D-PLUG-7), and its row is the one its plugin's CUE module declares, added to the driver table from the registry beside the first-party rows `_driver` holds. Until a driver has realized a deployment, every `driver` method of it — a preflight `grant`, `admit`, `realize`, a `status` or `venue` of a deployment never realized — goes to the driver its subsystem selects: core resolves the keeper's selection before any effects, calls that driver's plugin, and passes the selection — the subsystem and its driver word — as internal `#SelectedDriver` input to `admit` and `realize`. The authored node cannot supply or override it. The driver of an inner node whose kind is under `drive` in the row of the kind it is written in is the driver of that outer node: a `pod` or `vm` inside a `kubernetes` node is driven by that cluster's driver, which grants as the column *`kubernetes` workload* of the table under *Grants* says. Every other inner node, an `agent` there included, has the driver its own subsystem selects. Every later `driver` method of the deployment, a re-realization by `update` included, goes to the driver that realized it, recorded with its state, through its owned realized venue (D-DEP-5, D-VENUE-2), never to a newly selected one; once the deployment is `absent`, its next realization takes the selection again. | core |
 | D-DRV-2 | No authored document selects a driver: only the local document does (D-DRV-1), and a `driver_api` need names the API a box speaks to, never the driver that runs it. A box runs unchanged under every driver of its kind; a need its driver cannot grant is an unmet need (D-HW-3). | core |
-| D-DRV-3 | A driver row declares what it gives: the form it consumes (§14.2), the accesses the venue of a deployment it creates serves (§17.7, D-VENUE-2), the capture scopes it supports (D-CAPTURE-4), the lease mode each grant of a host resource imposes (D-HW-8), the bound types it applies and the subsystems whose networks it shares (D-CAP-9); it grants `isolation` and `privilege` by its mechanism (§9.1, D-HW-7). The driver's plugin serves the methods its subsystem lists, each optional as D-ROLE-1 states, and reads its row; a difference between two drivers is a row value, never a code branch outside the row. | core |
+| D-DRV-3 | A driver row declares what it gives: the form it consumes (§14.2), the accesses the venue of a deployment it creates serves (§17.7, D-VENUE-2), the capture scopes it supports (D-CAPTURE-4), the lease mode each grant of a host resource imposes (D-HW-8), the bound types it applies and the subsystems whose networks it shares (D-CAP-9); it grants `isolation` and `privilege` by its mechanism (§9.1). The driver's plugin serves the methods its subsystem lists, each optional as D-ROLE-1 states, and reads its row; a difference between two drivers is a row value, never a code branch outside the row. | core |
 
 ### 17.7 Venues
 
