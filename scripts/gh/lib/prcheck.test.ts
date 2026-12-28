@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { buildMessage, parseMessage, type Message, type Post } from "./hop.ts";
-import { asFinding, breakingSubject, cueVet, descriptionAuthor, filedKeys, footerLine, githubProducer, gitlinkMove, guardedFiles, guardedPath, implementedIssue, isDesignChange, isDesignExamplePage, localDiff, localProducerDocs, mixedDesignProblems, prProblems, producerFilesDoc, remoteProducerDocs, signOff, statProblems, submoduleUrl, voidedApproval, type PrFacts } from "./prcheck.ts";
+import { asFinding, breakingSubject, cueVet, descriptionAuthor, filedKeys, footerLine, githubProducer, gitlinkMove, guardedFiles, guardedPath, implementedIssue, isDesignChange, isDesignExamplePage, localDiff, localProducerDocs, mixedDesignProblems, prProblems, producerFilesDoc, remoteProducerDocs, signOff, statProblems, submoduleUrl, voidedApproval, type DiffFile, type PrFacts } from "./prcheck.ts";
 
 // The schema is HOP.cue, vetted by the pinned CUE binary — the same pair pr-check uses.
 const cue = execFileSync("bash", [new URL("../../design-cue.sh", import.meta.url).pathname], { encoding: "utf8" }).trim().split("\n").pop()!;
@@ -634,18 +634,46 @@ test("the guarded surfaces: any root Markdown or CUE, the design, the umbrella's
 
 test("the marketplace's generated DISPATCHER.md is not guarded, unless the change also edits its generator", () => {
   const mk = "opencharly/marketplace";
-  const refresh = ["DISPATCHER.md", "candy/charly-marketplace/charly.yml", "tools/skills/cue/SKILL.md", "vm/.claude-plugin/plugin.json"];
-  assert.deepEqual(guardedFiles(mk, refresh), []);
-  for (const generator of ["tools/marketplace-cli/go.mod", "tools/marketplace-cli/cmd/serve/main.go", "charly.yml", "tools/other/charly.yml", "go.work"]) {
-    assert.deepEqual(guardedFiles(mk, [...refresh, generator]), ["DISPATCHER.md"], generator);
-  }
-  const moved = [...refresh.map((filename) => ({ filename, additions: 1, deletions: 0 })), { filename: "x/go.mod", from: "tools/marketplace-cli/go.mod", additions: 0, deletions: 0 }];
-  assert.match(signOff(guardedFacts({ repo: mk, files: moved })).awaited ?? "", /DISPATCHER/, "a renamed generator file is an edit of the generator");
-  assert.deepEqual(guardedFiles(mk, [...refresh, "AGENTS.md", "README.md"]), ["AGENTS.md", "README.md"]);
-  assert.deepEqual(guardedFiles("acme/widget", ["DISPATCHER.md"]), ["DISPATCHER.md"]);
-  const files = (names: string[]) => names.map((filename) => ({ filename, additions: 1, deletions: 0 }));
-  assert.deepEqual(signOff(guardedFacts({ repo: mk, files: files(refresh) })), {});
-  assert.match(signOff(guardedFacts({ repo: mk, files: files([...refresh, "charly.yml"]) })).awaited ?? "", /guarded change \(DISPATCHER\.md\)/);
+  const named = (...names: string[]): DiffFile[] => names.map((filename) => ({ filename, additions: 1, deletions: 1 }));
+  const corpus = named("DISPATCHER.md", "tools/skills/cue/SKILL.md", "vm/.claude-plugin/plugin.json");
+  const line = "  marketplace: '@github.com/opencharly/plugin-marketplace:v2026.361.1400'";
+  const refs = (minus: string, plus: string): DiffFile => ({ filename: "charly.yml", additions: 1, deletions: 1, patch: `@@ -3 +3 @@ plugin:\n${minus && `-${minus}\n`}${plus && `+${plus}`}` });
+  const release = refs(line, line.replace("1400", "1500"));
+  const guarded = (...files: DiffFile[]) => guardedFiles(mk, [...corpus, ...files]);
+
+  assert.deepEqual(guarded(), []);
+  assert.deepEqual(guarded(release), [], "a refresh moves references to releases");
+  assert.deepEqual(guarded({ ...release, filename: "candy/charly-marketplace/charly.yml" }), [], "wherever the list of sources stands");
+  assert.deepEqual(guarded({ ...release, patch: `diff --git a/charly.yml b/charly.yml\n--- a/charly.yml\n+++ b/charly.yml\n${release.patch}` }), [], "a local diff has a header");
+  assert.deepEqual(guarded(refs("  sdk: '@github.com/opencharly/sdk:v0.2026361.943'", "  sdk: '@github.com/opencharly/sdk:v0.2026362.141'")), [], "a tag of a Go module");
+  assert.deepEqual(guarded({ ...release, patch: `${release.patch}\n@@ -9,2 +9,2 @@ import:\n   a: b\n-  x: '@github.com/opencharly/layer-x/candy/x:v2026.1.1'\n+  x: '@github.com/opencharly/layer-x/candy/x:v2026.2.2'` }), [], "every hunk is read, and a line that stays counts for nothing");
+
+  for (const [what, file] of Object.entries<DiffFile>({
+    "a branch": refs(line, line.replace("v2026.361.1400", "main")),
+    "a tag that is no release": refs(line, line.replace("1400", "1400-rc1")),
+    "a move between tags that are no releases": refs(line.replace("1400", "1400-rc1"), line.replace("1400", "1500-rc1")),
+    "another repository": refs(line, line.replace("plugin-marketplace", "plugin-x")),
+    "another organization": refs(line, line.replace("opencharly/", "acme/")),
+    "a tag of another organization": refs(line.replace("opencharly/", "acme/"), line.replace("opencharly/", "acme/").replace("1400", "1500")),
+    "text beside the tag": refs(line, `${line.replace("1400", "1500")} # x`),
+    "another field": refs("    family: vm", "    family: tools"),
+    "a new source": refs("", line),
+    "a source less": refs(line, ""),
+    "a second hunk with more than a tag": { ...release, patch: `${release.patch}\n@@ -9 +9 @@\n-    family: vm\n+    family: tools` },
+    "a diff GitHub leaves out": named("charly.yml")[0],
+    "a diff without a hunk": { ...release, patch: "" },
+    "a renamed document": { ...release, from: "old/charly.yml" },
+    "a document that moves away": { ...release, filename: "old.yml", from: "charly.yml" },
+    "the generator's module": named("tools/marketplace-cli/go.mod")[0],
+    "a release tag in the generator's own files": { ...release, filename: "tools/marketplace-cli/go.mod" },
+    "a generator's file that moves away": { ...named("x/go.mod")[0], from: "tools/marketplace-cli/go.mod" },
+    "the workspace": { ...release, filename: "go.work" },
+  })) assert.deepEqual(guarded(file), ["DISPATCHER.md"], what);
+
+  assert.deepEqual(guarded(release, ...named("AGENTS.md", "README.md")), ["AGENTS.md", "README.md"]);
+  assert.deepEqual(guardedFiles("acme/widget", named("DISPATCHER.md")), ["DISPATCHER.md"]);
+  assert.deepEqual(signOff(guardedFacts({ repo: mk, files: [...corpus, release] })), {});
+  assert.match(signOff(guardedFacts({ repo: mk, files: [...corpus, refs(line, line.replace("v2026.361.1400", "main"))] })).awaited ?? "", /guarded change \(DISPATCHER\.md\)/);
 });
 
 const said = (stance: "approves" | "refuses" | undefined, login: string, head: string, at = 9, from = "keeper") =>

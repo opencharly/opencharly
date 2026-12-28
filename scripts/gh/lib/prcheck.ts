@@ -527,18 +527,32 @@ const decisionsOf = (posts: Post[], head: string): Post[] =>
 const keeperAsked = (body: string, posts: Post[], head: string): boolean =>
   posts.some((p) => p.msg?.verb === "ASK" && p.msg.to.includes(KEEPER) && p.msg.head === head && p.msg.from === descriptionAuthor(body));
 
-/** The one input of the marketplace's corpus a refresh writes; every other `charly.yml` there can name a generator. */
-const CORPUS_REFS = "candy/charly-marketplace/charly.yml";
+/** A reference to a repository of the org at a release; the group is the reference without its tag. */
+const RELEASE_REF = /(@github\.com\/opencharly\/[\w./-]+):v\d+\.\d+\.\d+(?![\w.-])/g;
+
+/** Whether the file's patch moves nothing but the release tags of the org's repositories. */
+function movesReleaseTagsOnly(f: DiffFile): boolean {
+  if (f.patch === undefined || f.from) return false;
+  const lines = f.patch.slice(f.patch.search(/^@@ /m)).split("\n");
+  const side = (sign: string) => lines.filter((l) => l.startsWith(sign)).map((l) => l.slice(1).replace(RELEASE_REF, "$1")).join("\n");
+  return side("+") !== "" && side("-") === side("+");
+}
+
+/** Whether a file of the marketplace names or holds the generator, and this change does more to it than move a release. */
+const editsGenerator = (f: DiffFile): boolean =>
+  pathsOf([f]).some((p) => /^tools\/marketplace-cli\/|(^|\/)(charly\.yml|go\.work)$/.test(p)) &&
+  !(/(^|\/)charly\.yml$/.test(f.filename) && movesReleaseTagsOnly(f));
 
 /**
  * The guarded files of one change. The marketplace's `DISPATCHER.md` is generated, and the org's
  * required `config` check fails when the committed file is not the generator's output, so it is
  * not guarded. That proof is worth what the generator is worth, and the marketplace's own tree
- * names the generator: a change that edits it as well keeps the file guarded.
+ * names the generator: a change that edits it as well keeps the file guarded. A move to a release is no
+ * such edit, because the producer landed what it released.
  */
-export function guardedFiles(repo: string, paths: string[]): string[] {
-  const editsGenerator = paths.some((p) => /^tools\/marketplace-cli\/|(^|\/)(charly\.yml|go\.work)$/.test(p) && p !== CORPUS_REFS);
-  return paths.filter((p) => guardedPath(repo, p) && (editsGenerator || repo !== "opencharly/marketplace" || p !== "DISPATCHER.md"));
+export function guardedFiles(repo: string, files: DiffFile[]): string[] {
+  const generated = repo === "opencharly/marketplace" && !files.some(editsGenerator);
+  return pathsOf(files).filter((p) => guardedPath(repo, p) && !(generated && p === "DISPATCHER.md"));
 }
 
 /**
@@ -557,7 +571,7 @@ export function signOff(f: Pick<PrFacts, "repo" | "head" | "body" | "files" | "p
   const said = keeperDecision(f.prPosts, f.head, f.keepers);
   if (said?.msg!.stance === "approves") return {};
   if (said) return { awaited: `C12: the keeper refused head ${f.head} (ANSWER ${said.id}): push a head that answers it and ask the keeper for that one, or wait for the keeper's ANSWER approves naming this one` };
-  const guarded = guardedFiles(f.repo, pathsOf(f.files));
+  const guarded = guardedFiles(f.repo, f.files);
   if (!guarded.length && !keeperAsked(f.body, f.prPosts, f.head)) return {};
   const what = guarded.length ? `${guarded.slice(0, 3).join(", ")}${guarded.length > 3 ? ", …" : ""}` : "this change";
   const onHead = decisionsOf(f.prPosts, f.head).filter((p) => p.msg!.stance === "approves");
@@ -574,7 +588,7 @@ export function signOff(f: Pick<PrFacts, "repo" | "head" | "body" | "files" | "p
  */
 export function voidedApproval(f: Pick<PrFacts, "repo" | "head" | "body" | "files" | "prPosts" | "keepers" | "pushed">): string | null {
   if (!f.pushed || f.pushed === f.head) return null;
-  if (!guardedFiles(f.repo, pathsOf(f.files)).length && !keeperAsked(f.body, f.prPosts, f.pushed)) return null;
+  if (!guardedFiles(f.repo, f.files).length && !keeperAsked(f.body, f.prPosts, f.pushed)) return null;
   const approval = keeperApproval(f.prPosts, f.pushed, f.keepers);
   if (!approval) return null;
   const since = f.prPosts.slice(f.prPosts.indexOf(approval) + 1);

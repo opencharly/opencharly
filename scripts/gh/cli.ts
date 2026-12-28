@@ -1400,7 +1400,7 @@ async function cmdPrCheck(argv: string[], out: (s: string) => void, err: (s: str
   // The keeper's sign-off (C12) is decided where the keeper set is configured: the gate passes the org
   // variable AI_REVIEW_MAINTAINER, and an opened pull request has a head to sign. An author's run before
   // the keeper has signed is not refused for it; it is told the sign-off is due.
-  const guarded = guardedFiles(repo, pathsOf(files)).length > 0;
+  const guarded = guardedFiles(repo, files).length > 0;
   const keeperVar = process.env.AI_REVIEW_MAINTAINER;
   const keepers = it && keeperVar !== undefined ? keeperSet(keeperVar) : null;
   if (guarded && keepers === null) {
