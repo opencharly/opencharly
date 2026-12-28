@@ -419,6 +419,8 @@ if (argv.includes("--self-test")) {
     ["the dispatch switch serves a command COMMAND_FLAGS does not name", "contract", CLI, (s) => s.replace('case "grid":', 'case "grids":')],
     ["pr-check --push judges nothing", "prCheck", CLI, (s) => s.replace('if (flags.push === "1") return await prCheckPush(pos[0] ?? "", out, err);', 'if (flags.push === "1") return EXIT.OK;')],
     ["the push hook does not read what is owed", "due", ".claude/hooks/pre-push-gate.sh", (s) => s.replace('"due", "--owed", "--json"', '"parse", "--json"')],
+    ["the notice that closed a pull request holds the successor's push", "due", CLI, (s) => s.replace("obligations(res.threads, [], me, now, true)", "obligations(res.threads, [], me, now)")],
+    ["a closing notice is never due", "due", O, (s) => s.replace("(push && t.isPr", "(t.isPr")],
     ["the owed read skips the closed threads", "due", O, (s) => s.replace("await searchThreads(`org:${org} is:closed ${addressed} updated:>=${daysBefore(nowEpoch, CLOSED_DAYS)}`, {}, opts),", "{ threads: [], truncated: false, total: 0 },")],
     ["a search GitHub cut short is reported as complete", "due", TH, (s) => s.replace("cutShort ||= r.incomplete_results === true;", "")],
     ["a thread is read by its first page alone", "due", TH, (s) => s.replace("if (got.length < 100) return all;", "return all;")],
@@ -2313,19 +2315,23 @@ async function due() {
   const closedPrAsked = node("PullRequest", 55, { state: "CLOSED", comments: [cm(58, msg("ASK", "peer", { to: ["slug-x"], body: "where did this go?" }), iso(60))] });
   const mergedPrAsked = node("PullRequest", 56, { state: "MERGED", merged: true, comments: [cm(59, msg("ASK", "peer", { to: ["slug-x"], body: "which tag?" }), iso(60))] });
   const closedPrAnswered = node("PullRequest", 57, { state: "CLOSED", comments: [cm(60, msg("ASK", "slug-x", { session: "ses_x", to: ["peer"], body: "superseded?" }), iso(120)), cm(61, msg("ANSWER", "peer", { to: ["slug-x"], body: "yes" }), iso(60))] });
-  closedThreads = [closedAskedMe, closedAwaiting, closedAnswered, closedDoneOnly, mergedWithNotice, closedPrAsked, mergedPrAsked, closedPrAnswered];
+  // The gate's closing notice asks for the successor's link, and the successor needs a push first (HOP.md rule 15).
+  const closedAtLimit = node("PullRequest", 58, { state: "CLOSED", body: "## Issue\nx\n\nFrom: slug-x\nHarness: OpenCode", comments: [cm(62, msg("ASK", "pr-validator", { to: ["slug-x"], body: "Auto-closed: open a clean PR" }), iso(60))] });
+  closedThreads = [closedAskedMe, closedAwaiting, closedAnswered, closedDoneOnly, mergedWithNotice, closedPrAsked, mergedPrAsked, closedPrAnswered, closedAtLimit];
   r = await cli(["due", ...meArgs]);
   expect(/^OWNED  acme\/widget#50  owed/m.test(r.out) && /^DUE  ASK +acme\/widget#50  ASK from peer: which pin did you land\?/m.test(r.out), "an ASK to the session on a CLOSED thread is watched and due: a DONE does not answer it");
   expect(/^OWNED  acme\/widget#51  awaited/m.test(r.out), "a closed thread where the session's own ASK is unanswered is watched: it still awaits the answer");
   expect(!/acme\/widget#5[2347]/.test(r.out), "a closed thread with its ASK answered or only the session's DONE, or a merged pull request's gate notice, is not watched");
   expect(/^OWNED  acme\/widget#55  owed/m.test(r.out) && /^DUE  ASK +acme\/widget#55/m.test(r.out), "a CLOSED pull request with an ASK to the session is watched and due");
   expect(/^OWNED  acme\/widget#56  owed/m.test(r.out) && /^DUE  ASK +acme\/widget#56/m.test(r.out), "a MERGED pull request with another agent's ASK to the session is watched and due");
+  expect(/^OWNED  acme\/widget#58  owed/m.test(r.out) && /^DUE  ASK +acme\/widget#58/m.test(r.out), "the notice that closed a pull request is watched and due until its ANSWER links the successor");
   expect(searches.some((q) => /^org:opencharly is:closed "slug-x" in:body,comments updated:>=\d{4}-\d{2}-\d{2}$/.test(q)), "due reads the closed threads that name this session, changed in the last CLOSED_DAYS days");
   // The push hook's read: `due --owed` judges the same threads for what is owed and nothing else.
   {
     const ro = await cli(["due", "--owed", ...meArgs]);
     expect(ro.code === 0 && /^DUE  ASK +acme\/widget#10/m.test(ro.out) && /^DUE  BLOCK +acme\/widget#20/m.test(ro.out) && /^DUE  ASK +acme\/widget#46/m.test(ro.out) && /^DUE  ASK +acme\/widget#50/m.test(ro.out) && /^DUE  ASK +acme\/widget#56/m.test(ro.out),
       `due --owed lists every unanswered ASK and BLOCK addressed to the session, open and closed threads alike (exit ${ro.code}: ${ro.out.trim().slice(0, 300)} ${ro.err.trim().slice(0, 200)})`);
+    expect(/^DUE  ASK +acme\/widget#55/m.test(ro.out) && !/acme\/widget#58/.test(ro.out), "due --owed leaves out the notice that closed a pull request, so the successor's branch can be pushed, and keeps a peer's ASK there");
     expect(!/^DUE  (DONE|CLOSE|BRANCH)/m.test(ro.out) && !/^OWNED/m.test(ro.out), "due --owed lists only what is owed: no close-out step and no owned set");
     expect(searches.some((q) => q === 'org:opencharly is:open "To: slug-x" in:comments') && searches.some((q) => /^org:opencharly is:closed "To: slug-x" in:comments updated:>=\d{4}-\d{2}-\d{2}$/.test(q)),
       "due --owed searches the open and the recently closed threads whose comments address the session");

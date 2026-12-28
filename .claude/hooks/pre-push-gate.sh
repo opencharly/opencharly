@@ -10,8 +10,9 @@
 #     branch protection, the authoritative block.
 #   - would update work while an ASK, a BLOCK or a RELINQUISH addressed `To:` this
 #     session is unanswered (HOP.md rules 10 and 13; project rulebook, HOP): they
-#     are listed and the push waits until each is answered. A message addressed to nobody, and
-#     any other verb, never holds a push. It applies where the umbrella's GitHub
+#     are listed and the push waits until each is answered. The notice that closed a pull
+#     request, whose answer links the successor this push opens (rule 15), a message addressed
+#     to nobody, and any other verb never hold a push. It applies where the umbrella's GitHub
 #     toolset is present and the session is known; GitHub being unreachable never
 #     blocks a push.
 #   - would give a pull request a description the org gate refuses: `gh pr create` and

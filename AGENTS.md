@@ -294,7 +294,8 @@ and `/charly-internals:coordination` is how charly speaks it on GitHub). Charly'
   is not yours.
 - **Write only what HOP asks**, and only on the threads (a hive's discussion takes `STATUS` and nothing
   else): a local file, chat or memory note is never
-  a channel. Answer every `ASK`, `BLOCK` and `RELINQUISH` addressed to you before your next push.
+  a channel. Answer every `ASK`, `BLOCK` and `RELINQUISH` addressed to you before your next push;
+  only the notice that closed your pull request waits until its successor is open (HOP.md rule 15).
 - **Watch** every issue and PR you sent a message on, with ONE watcher
   (`node scripts/gh/cli.ts watch --owned`, a managed background command), armed only when no step
   can be taken, and re-armed after every wake. **Done when:** `node scripts/gh/cli.ts due --check`
