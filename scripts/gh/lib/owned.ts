@@ -236,20 +236,21 @@ export interface WorkEntry {
 }
 
 /** The open issues of a work order, each placed on its HOP path: the ones that call for help first, then the oldest. */
-export function worklist(threads: Thread[], nowEpoch: number, tMin = REPLY_MINUTES): WorkEntry[] {
+export function worklist(threads: Thread[], nowEpoch: number, tMin = REPLY_MINUTES, proves?: string[]): WorkEntry[] {
   return threads
     .filter((t) => !t.isPr && t.state === "open")
     .map((t) => {
       const posts = postsOf(t);
       const { owner, calls } = issueState(t.body, posts, tMin);
+      const requires = requiresLabels(t.labels);
       return {
         key: t.key,
         cls: workClass(t.body, posts, t.landed, nowEpoch, tMin),
         owner,
         createdEpoch: t.createdEpoch,
         title: t.title,
-        requires: requiresLabels(t.labels),
-        calls: calls.filter((c) => utcEpoch(c.until) > nowEpoch),
+        requires,
+        calls: calls.filter((c) => utcEpoch(c.until) > nowEpoch && (!proves || provable(requires, c, proves))),
       };
     })
     .sort((a, b) => Number(b.calls.length > 0) - Number(a.calls.length > 0) || a.createdEpoch - b.createdEpoch);
@@ -264,8 +265,8 @@ export interface HelpCall extends OpenCall {
  * Whether a host can answer a call: it proves everything in `Needs:`, and for a `CLAIM` also what the
  * issue `requires:`, which its owner must prove.
  */
-export const provable = (e: WorkEntry, c: OpenCall, proves: string[]): boolean =>
-  satisfied([...c.needs, ...(c.wants === "CLAIM" ? e.requires : [])], proves).ok;
+export const provable = (requires: string[], c: OpenCall, proves: string[]): boolean =>
+  satisfied([...c.needs, ...(c.wants === "CLAIM" ? requires : [])], proves).ok;
 
 /**
  * The calls of a hive's issues that a member can answer: another session's, its host can answer it,
@@ -274,7 +275,7 @@ export const provable = (e: WorkEntry, c: OpenCall, proves: string[]): boolean =
 export function callsFor(entries: WorkEntry[], me: Member): HelpCall[] {
   return entries.flatMap((e) =>
     e.calls
-      .filter((c) => c.from !== me.slug && provable(e, c, me.proves ?? []) && me.takes?.includes(c.wants === "share" ? "CLAIM" : c.wants))
+      .filter((c) => c.from !== me.slug && provable(e.requires, c, me.proves ?? []) && me.takes?.includes(c.wants === "share" ? "CLAIM" : c.wants))
       .map((c) => ({ ...c, key: e.key })),
   );
 }

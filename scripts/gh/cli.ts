@@ -88,7 +88,7 @@
  *           with its bytes and digest, as JSON. Fails on a missing or empty file or heading.
  * worklist  a work order: the open issues carrying ALL the labels, each on its HOP path —
  *           the ones with a call for help first, each call on a HELP line under its issue; --calls lists
- *           only those, and with a profile only the calls it can answer —
+ *           only those; with a profile only the calls it can answer count and are shown —
  *           NEEDS-RCA, NEEDS-SPIKE, NEEDS-PLAN, READY, RESERVED, CLAIMED, QUIET-OWNER, DONE-MISSING.
  *
  * announce  a STATUS on the hive's discussion (lib/members.ts), opening the discussion when the hive
@@ -225,7 +225,6 @@ import {
   owedThreads,
   ownedGrowth,
   ownedItems,
-  provable,
   ownedSet,
   postsOf,
   prepareMessage,
@@ -927,8 +926,7 @@ async function cmdWorklist(argv: string[], out: (s: string) => void, err: (s: st
     for (const s of skipped.slice(0, 10)) err(`SKIPPED  ${s.key}  needs ${s.missing.join(", ")}`);
     if (skipped.length > 10) err(`SKIPPED  ... ${skipped.length - 10} more`);
   }
-  let entries = worklist(threads, nowEpoch());
-  if (filterRequested) entries = entries.map((e) => ({ ...e, calls: e.calls.filter((c) => provable(e, c, capabilities)) }));
+  let entries = worklist(threads, nowEpoch(), REPLY_MINUTES, filterRequested ? capabilities : undefined);
   if (flags.calls === "1") entries = entries.filter((e) => e.calls.length > 0);
   if (flags.json === "1") {
     out(JSON.stringify(entries.map((e) => ({ ...e, missing: satisfied(e.requires, capabilities).missing }))));

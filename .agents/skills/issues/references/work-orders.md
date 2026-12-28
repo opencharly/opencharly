@@ -44,9 +44,10 @@ Add `--capable` (the profile at `$XDG_CONFIG_HOME/charly/hive-capabilities.json`
 `$CHARLY_HIVE_PROFILE`) or `--profile <file>` to narrow the order to the issues whose `requires:`
 set the member's own profile satisfies; `--capability requires:<v>` adds one value ad hoc. The
 profile is written there once with `node scripts/gh/cli.ts profile --write`; without `--write` the
-command only prints it. With `--calls` it is the call's `Needs:` that must be satisfied, and the
-issue's `requires:` only when the call wants its `CLAIM`. An issue with no `requires:` label always
-matches; a skipped one is named on stderr with the values it lacks. An issue whose `requires:` your profile does not satisfy is
+command only prints it. An issue with no `requires:` label always matches; a skipped one is named on
+stderr with the values it lacks. Of the calls for help only those the host can answer count: it proves
+the call's `Needs:`, and for a `CLAIM` the issue's `requires:` too. `--calls` skips no issue for its
+`requires:`, because a call on it may need less. An issue whose `requires:` your profile does not satisfy is
 not yours to claim, whatever its class.
 
 ## The loop
