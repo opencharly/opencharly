@@ -322,8 +322,8 @@ cut -d: -f2 "$work/tags" | cat - "$work/valrules" | sort -u > "$work/testable"
 while read -r r; do
 	grep -qx "$r" "$work/testable" || bad "design/negative: '# rule: $r' is neither a DESIGN.cue tag nor a §12.4 rule"
 done < "$work/negrules"
-# owners (D-REPO-4): org, core, spec, sdk, or the plugin of a word — a kind (`candy` among them), a
-# deployment kind, a verb, a capability type or a command of §22
+# owners (D-REPO-4): org, core, spec, sdk, or the plugin of a word — `candy`, a kind, a deployment
+# kind, a verb, a capability type or a command of §22
 {
 	words 'keys(#NodeAlt)'
 	words _deploymentKindWord
