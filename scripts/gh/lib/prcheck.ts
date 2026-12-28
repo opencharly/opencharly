@@ -260,8 +260,11 @@ export function producerFilesDoc(files: Array<{ filename: string; patch?: string
   return files.length > 0 && files.every(baseDoc);
 }
 
-/** The base documentation rule: a Markdown file, or a change only to comments. */
-const baseDoc = (f: { filename: string; patch?: string }) => /\.md$/i.test(f.filename) || commentOnly(f);
+/** A Markdown page: `.md`, or an `.mdx` page (the docs site's pages are `.mdx`, docs/STYLE.md). */
+const MD_PAGE = /\.mdx?$/i;
+
+/** The base documentation rule: a Markdown page, or a change only to comments. */
+const baseDoc = (f: { filename: string; patch?: string }) => MD_PAGE.test(f.filename) || commentOnly(f);
 
 /** Documentation, as the tier table defines it: the base rule, or a gitlink move whose producer changed only documentation. */
 const isDoc = (f: DiffFile) => baseDoc(f) || (gitlinkMove(f) !== null && f.producerDoc === true);
@@ -273,7 +276,7 @@ function gitDiffFiles(git: string[], from: string, to: string): Array<{ filename
     const names = run(["diff", "--name-only", from, to]).split("\n").filter(Boolean);
     if (names.length === 0) return null;
     return names.map((filename) => {
-      if (/\.md$/i.test(filename)) return { filename };
+      if (MD_PAGE.test(filename)) return { filename };
       try {
         return { filename, patch: run(["diff", "-U0", from, to, "--", filename]) };
       } catch {
@@ -654,7 +657,7 @@ export function prProblems(f: PrFacts, vet: Vet): string[] {
 
   // Prose is judged by a reader, never by a script (GUIDANCE.md, *Who judges a page*): a change to
   // Markdown is read cold before it is pushed, and the description says what the reader found.
-  const md = f.files.find((x) => /\.md$/i.test(x.filename));
+  const md = f.files.find((x) => MD_PAGE.test(x.filename));
   const verification = sectionLines(f.body, "## Verification");
   if (md && verification !== null && !verification.some((l) => l.startsWith("- Cold read:"))) {
     out.push(`L1: the diff changes Markdown (${md.filename}), and ## Verification has no '- Cold read:' line`);
