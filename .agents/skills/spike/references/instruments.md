@@ -8,7 +8,7 @@ A spike round runs on the instrument where the candidates live. Step 3 of the pr
 | add or change a shape (SDD) | schema shapes | the CUE toolchain: the def compiles, the generated type round-trips, the gate accepts and rejects as intended |
 | move or fold existing code | the target layouts | the toolchain's own output — the compiler's or linter's call graph and sizes, file by file — never a reading, and never the shape a brief asserts |
 | edit on a high-risk assumption | — (one claim; the block's "RCA claim" is the assumption) | a disposable bed, before the edits that depend on it |
-| release a candy of its own — a product with no `base:` of its own, in a repo that declares no box | the releases or versions in play | a fresh run of a bed that COMPOSES it in a consumer, pasted with what it resolved; the producer repo has no build of its own |
+| release a candy of its own — a product with no `base:`, in a repo that declares no box | the releases or versions in play | a fresh run of a bed that COMPOSES it in a consumer, pasted with what it resolved; the producer repo has no build of its own |
 
 The live boundary of such a candy is the consuming bed: its own gate is the static `box validate`.
 When the consumer already references the release being advanced (for another reason), that bed's run

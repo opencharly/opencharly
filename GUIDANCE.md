@@ -92,15 +92,15 @@ The words of the method — spike, Risk Driven Development, Agent Driven Evaluat
 Driven Design — are rules, so the rulebook defines them, and the vision says why the hive works
 that way.[^rules]
 
-### Two sets of product words
+### The architecture's words and the tool's own
 
 The architecture specifies the tool as it must become, and its closed term registry has one name
 for each concept. Every page uses those names. There is one exception, for every page but the
 architecture and the examples of the grievances page: where the shipped tool spells a word of its
 own, in a command, an option, a field or its output, the page writes that word, so that it says
-what a reader types and sees. The table has the ones a page meets most. When a release spells the
-architecture's word, the old name of that concept leaves the table, *Words of the product* and
-every page.
+what a reader types and sees. The table has the ones a page meets most. When a release
+spells only the architecture's word for a concept, the old name leaves the table, *Words of the
+product* and every page.
 
 | The shipped tool | In the architecture and the examples of the grievances page |
 |---|---|
@@ -116,9 +116,8 @@ uses it for that concept: a *layer* that means a candy is a candy, and a *substr
 kind, or a venue where the page means the place a deployment is reached. A word keeps its other
 senses: a container image has layers.
 
-Keep to the set of the page you are on, and do not mix the two on one page. The architecture
-uses the right column only: its own check fails on every word that its closed term registry lists
-under "Not". Read that registry before writing there.
+The architecture itself uses the right column only: its own check fails on every word that its
+closed term registry lists under "Not". Read that registry before writing there.
 
 ## The hive image
 
@@ -240,8 +239,9 @@ never to make it milder.
 Besides the `guidance` skill's review, answer these:
 
 - Can the reader do what the page is for without opening a page of another depth?
-- Is every product word explained the first time, in the words of this page, and from one set
-  only?
+- Is every product word explained the first time, in the words of this page or, where it has
+  none, of the product README's vocabulary? Is it the architecture's name or a word that the shipped
+  tool spells?
 - Does every reference name the document by its purpose and the target by its defined name,
   with no position anywhere?
 - If the page is a core document, does its body stand alone, with every pointer in its notes?
