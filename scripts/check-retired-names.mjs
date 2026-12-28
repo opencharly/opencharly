@@ -262,6 +262,21 @@ function selfTest() {
       false,
     ]);
     cases.push([
+      "a comment behind a string with an escaped quote is out of scope",
+      fixture(join(scratch, "i"), (dir) => writeFileSync(join(dir, "spec", "quote.go"), "package spec\n\nconst quote = \"a\\\"b\" // the legacy form\n")),
+      true,
+    ]);
+    cases.push([
+      "a retired name behind a // in a RAW string turns the gate RED",
+      fixture(join(scratch, "j"), (dir) => writeFileSync(join(dir, "spec", "raw.go"), "package spec\n\nconst raw = `https://example.org/legacy`\n")),
+      false,
+    ]);
+    cases.push([
+      "a comment behind a RAW string that ends in a backslash is out of scope",
+      fixture(join(scratch, "k"), (dir) => writeFileSync(join(dir, "spec", "path.go"), "package spec\n\nconst path = `C:\\` // the legacy form\n")),
+      true,
+    ]);
+    cases.push([
       "a missing checkout is a VISIBLE skip, not a silent pass",
       fixture(join(scratch, "f"), (dir) => rmSync(join(dir, "sdk"), { recursive: true, force: true })),
       true,
