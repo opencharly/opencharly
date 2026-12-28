@@ -1836,6 +1836,13 @@ async function comment() {
   expect(r.code === 5 && /leaves findings of the BLOCK open: 1 /.test(r.err), "comment refuses an ANSWER that leaves a finding of the BLOCK open (HOP.md rule 13)");
   r = await answerTo(`1. Fixed at ${"b".repeat(40)}.`);
   expect(r.code === 0, `comment takes an ANSWER that disposes of every finding (exit ${r.code})`);
+  const answer = (...args) => cli(["comment", "ANSWER", "acme/widget#12", ...args, "--head", "b".repeat(40), "--dry-run", ...idArgs]);
+  r = await answer("--to", "peer", "--body", "The branch is free.");
+  expect(r.code === 0, `comment takes an ANSWER to a peer while a finding of the BLOCK is open (exit ${r.code})`);
+  r = await answer("approves", "--to", "pr-validator", "--body", "I read the change at this head.");
+  expect(r.code === 0, `comment takes an ANSWER approves while a finding of the BLOCK is open (exit ${r.code})`);
+  r = await cli(["comment", "ASK", "acme/widget#12", "--to", "pr-validator", "--body", "Which line?", "--dry-run", ...idArgs]);
+  expect(r.code === 0, `comment takes an ASK to the validator while a finding of the BLOCK is open (exit ${r.code})`);
   thread = { ...thread, state: "CLOSED" };
   r = await answerTo("The work goes on in acme/widget#13.");
   expect(r.code === 0, `comment takes the ANSWER on a closed pull request that links its successor (exit ${r.code})`);

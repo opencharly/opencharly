@@ -422,7 +422,7 @@ export function prepareMessage(thread: Thread, msg: Message, nowEpoch: number, r
   }
   if (msg.verb === "HELP" && thread.state !== "open") return { problems: [`a HELP ends when its issue closes (HOP.md rule 17), and ${key} is ${thread.state}`] };
   // On a closed pull request the ANSWER links the successor, and disposes of no findings (rule 15).
-  if (thread.isPr && thread.state === "open" && msg.verb === "ANSWER" && !msg.stance && msg.to.includes(VALIDATOR)) {
+  if (thread.state === "open" && msg.verb === "ANSWER" && !msg.stance && msg.to.includes(VALIDATOR)) {
     const open = openFindings(postsOf(thread), msg.from, msg.body);
     if (open.length) return { problems: [`this ANSWER leaves findings of the BLOCK open: ${open.join(", ")} (HOP.md rule 13). Give each a line that begins "N. Fixed at <commit>", "N. Fixed in the description" or "N. Refuted: <evidence>"`] };
   }
