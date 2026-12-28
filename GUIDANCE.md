@@ -231,7 +231,7 @@ document under its depth.[^owners]
 
 | Depth | Teaches | Does not |
 |---|---|---|
-| **the door** — the product README, the umbrella README, the contributing guide | the door items, every word explained: in full in the product README, in one paragraph in the umbrella's; the contributing guide the path of a first contribution | argue why; restate a rule |
+| **the door** — the product README, the umbrella README, the joining guide, the contributing guide | the door items, every word explained: in full in the product README, in one paragraph in the umbrella's; the joining guide the way into a hive; the contributing guide the path of a first contribution | argue why; restate a rule |
 | **the why** — the soul, the vision, the grievances, the liberation letter, the teaching page | the other four items, and the reasons for all seven | restate a rule; walk the reader through commands |
 | **the how** — the rulebook, the architecture, the Hive Optimization Protocol, this page, the host references, the org map, the skills | the rules, the architecture, the measured configuration | argue why |
 

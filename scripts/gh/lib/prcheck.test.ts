@@ -5,11 +5,20 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { buildMessage, parseMessage, type Message, type Post } from "./hop.ts";
-import { asFinding, breakingSubject, cueVet, descriptionAuthor, filedKeys, footerLine, githubProducer, gitlinkMove, guardedFiles, guardedPath, implementedIssue, isDesignChange, isDesignExamplePage, localDiff, localProducerDocs, mixedDesignProblems, prProblems, producerFilesDoc, remoteProducerDocs, signOff, statProblems, submoduleUrl, voidedApproval, type DiffFile, type PrFacts } from "./prcheck.ts";
+import { DESIGN_EXAMPLE_PAGES, asFinding, breakingSubject, cueVet, descriptionAuthor, filedKeys, footerLine, githubProducer, gitlinkMove, guardedFiles, guardedPath, implementedIssue, isDesignChange, localDiff, localProducerDocs, mixedDesignProblems, prProblems, producerFilesDoc, remoteProducerDocs, signOff, statProblems, submoduleUrl, voidedApproval, type DiffFile, type PrFacts } from "./prcheck.ts";
 
 // The schema is HOP.cue, vetted by the pinned CUE binary — the same pair pr-check uses.
 const cue = execFileSync("bash", [new URL("../../design-cue.sh", import.meta.url).pathname], { encoding: "utf8" }).trim().split("\n").pop()!;
-const vet = cueVet(cue, new URL("../../../HOP.cue", import.meta.url).pathname);
+// The cases vary one part of a description, so most of what they vet is the same value again. CUE
+// answers each value once; `check-gh-tools.mjs --self-test` runs this suite for more than a hundred arms.
+const askCue = cueVet(cue, new URL("../../../HOP.cue", import.meta.url).pathname);
+const answers = new Map<string, string>();
+const vet: typeof askCue = (definition, value) => {
+  const key = `${definition} ${JSON.stringify(value)}`;
+  const answer = answers.get(key) ?? askCue(definition, value);
+  answers.set(key, answer);
+  return answer;
+};
 
 const DESIGN = [
   '| D-DEMO-5 | D-DEMO-5 holds in code: no `sleep` outside the sdk readiness waits, no retry loop, no suppressed error; a gate enforces it. |',
@@ -572,10 +581,8 @@ test("a design change is design text with its examples and censuses, and nothing
 
 test("the example pages are the documents design-examples.sh reads beside DESIGN.md", () => {
   const script = readFileSync(new URL("../../design-examples.sh", import.meta.url), "utf8");
-  const docs = script.match(/^docs=\(([^)]*)\)$/m)![1].split(/\s+/).filter((d) => d !== "DESIGN.md");
-  assert.ok(docs.length > 0);
-  for (const d of docs) assert.equal(isDesignExamplePage(d), true, d);
-  assert.equal(isDesignExamplePage("DESIGN.md"), false);
+  const docs = script.match(/^docs=\(([^)]*)\)$/m)![1].split(/\s+/);
+  assert.deepEqual(["DESIGN.md", ...DESIGN_EXAMPLE_PAGES].sort(), docs.sort());
 });
 
 test("DESIGN.md beside a census alone is a design change and nothing else", () => {
