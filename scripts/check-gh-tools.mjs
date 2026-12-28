@@ -872,6 +872,7 @@ const server = createServer((req, res) => {
     return json({ message: "not found" }, 404);
   });
 });
+server.keepAliveTimeout = 0; // never closes an idle connection: a write sent at that moment would be lost
 await new Promise((r) => server.listen(0, "127.0.0.1", r));
 process.env.GITHUB_API_URL = `http://127.0.0.1:${server.address().port}`;
 const runtime = mkdtempSync(join(tmpdir(), "check-gh-tools-rt-"));

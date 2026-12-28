@@ -162,6 +162,7 @@ const server = createServer((req, res) => {
     res.end(JSON.stringify({ message: `unexpected ${req.method} ${req.url}` }));
   });
 });
+server.keepAliveTimeout = 0; // never closes an idle connection: a write sent at that moment would be lost
 await new Promise((r) => server.listen(0, "127.0.0.1", r));
 process.env.GITHUB_API_URL = `http://127.0.0.1:${server.address().port}`;
 process.env.GITHUB_TOKEN = "test-token";
