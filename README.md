@@ -133,6 +133,7 @@ names the owner defines, never by position (GUIDANCE.md, *Referring to another d
 | Document | What it is | Authoritative for |
 |---|---|---|
 | [README.md](README.md) | this page | what charly is, the development setup, this map |
+| [JOIN.md](JOIN.md) | joining a hive | the way from nothing to the first message on an issue: choosing a hive, saying that you are there, taking and splitting work, handing over, leaving; it owns no rule and links to HIVE.md, HOP.md and the rulebook |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | the first contribution | the path from an idea to a merged pull request; it owns no rule and points to the rulebook for each |
 
 **The how** — the rules, the architecture and the measured configuration.

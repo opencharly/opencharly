@@ -24,13 +24,13 @@
 //          session; `worklist` places a work order on its HOP path and narrows it by
 //          capability; `grid` reads a wave and what serves it; `profile` keeps the facts of the host the taxonomy labels; the session controls.
 //
-// Usage: node scripts/check-gh-tools.mjs [--root <dir>] [--self-test] [--fail-fast] [--section <name>]
+// Usage: node scripts/check-gh-tools.mjs [--root <dir>] [--self-test] [--fail-fast] [--section <name>] [--broken <file>]
 // exit 0 clean · 1 finding
 
 import { contextRows } from "./gh/lib/rules.ts";
 import { execFileSync, spawn, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
@@ -55,6 +55,8 @@ process.env.NODE_COMPILE_CACHE ??= mkdtempSync(join(tmpdir(), "compile-cache-"))
 // the gate goes RED, so they stop there.
 // --section <name>: run that section alone. An arm names the one that catches it.
 const failFast = argv.includes("--fail-fast");
+// --broken <file>: the file an arm broke; the unit suite beside it runs first.
+const suiteFirst = argv.includes("--broken") ? join(root, argv[argv.indexOf("--broken") + 1].replace(/\.ts$/, ".test.ts")) : null;
 const failed = [];
 // The last child the suite ran and how many cases ended since: a red case prints both, because one
 // red run is often all the evidence there is. Several cases can judge one run, and a case can judge
@@ -310,7 +312,7 @@ if (argv.includes("--self-test")) {
     ["pr-check accepts a design change beside code", "contract", P, (s) => s.replace("const out: string[] = mixedDesignProblems(f.files);", "const out: string[] = [];")],
     ["pr-check judges a design change against its own design", "prCheck", CLI, (s) => s.replace('const design = await fileAt(UMBRELLA, "DESIGN.md", flags.ref ?? "main");', 'const design = it ? await fileAt(UMBRELLA, "DESIGN.md", "main") : execFileSync("git", ["-C", flags.worktree, "show", `${head}:DESIGN.md`], { encoding: "utf8" });')],
     ["pr-check before the pull request opens takes the issue from elsewhere", "prCheck", CLI, (s) => s.replace("const named = implementedIssue(bodyText);", 'const named = it ? implementedIssue(bodyText) : "acme/widget#9";')],
-    ["pr-check --ref reads main all the same", "prCheck", CLI, (s) => s.replace('"DESIGN.md", flags.ref ?? "main"', '"DESIGN.md", "main"')],
+    ["pr-check --ref reads main all the same", "prCheckTexts", CLI, (s) => s.replace('"DESIGN.md", flags.ref ?? "main"', '"DESIGN.md", "main"')],
     ["a push of the approved head itself is refused", "contract", P, (s) => s.replace("if (!f.pushed || f.pushed === f.head) return null;", "if (!f.pushed) return null;")],
     ["a skill's sections are not judged", "contract", G, (s) => s.replace("...(sections ? sectionProblems(rel, text) : [])", "")],
     // the validator's rules
@@ -324,7 +326,7 @@ if (argv.includes("--self-test")) {
     ["the cited sections are not given", "rules", CLI, (s) => s.replace("takeRow(row, text, cited, wholeDesign)", "takeRow(row, text, new Set(), wholeDesign)")],
     ["an empty rule file is accepted", "contract", R, (s) => s.replace('if (text.trim() === "") throw', "if (false) throw")],
     ["a renamed heading drops its rules in silence", "contract", R, (s) => s.replace("if (unused.size) throw", "if (false) throw")],
-    ["a change may leave the validator without a rule", "prCheck", CLI, (s) => s.replace("guidance.push(...(await rulesProblems(", "[].push(...(await rulesProblems(")],
+    ["a change may leave the validator without a rule", "prCheckTexts", CLI, (s) => s.replace("guidance.push(...(await rulesProblems(", "[].push(...(await rulesProblems(")],
     ["an emptied section drops its rules in silence", "contract", R, (s) => s.replace("if (empty.size) throw", "if (false) throw")],
     ["a table row may take nothing", "contract", R, (s) => s.replace("if (!row.take.length) throw", "if (false) throw")],
     ["a second file may overwrite the first", "contract", R, (s) => s.replace("if (names.has(row.file)) throw", "if (false) throw")],
@@ -353,10 +355,10 @@ if (argv.includes("--self-test")) {
     ["a sign-off is stated from an unread thread", "rules", CLI, (s) => s.replace("if (!thread) throw new Error(`${it.key} could not be read`);\n  const approval", "const approval")],
     ["rules ignores --body-file", "rules", CLI, (s) => s.replace('const body = flags["body-file"] ? readFileSync(flags["body-file"], "utf8") : (pull.body ?? "");', 'const body = pull.body ?? "";')],
     ["another repository's DESIGN.md reads as the design", "rules", CLI, (s) => s.replace("repo === UMBRELLA && ", "")],
-    ["another repository's change is held to the validator's table", "prCheck", CLI, (s) => s.replace("if (repo === UMBRELLA) {", "if (true) {")],
-    ["the validator's table is read at main, not at --ref", "prCheck", CLI, (s) => s.replace("return await fileAt(UMBRELLA, path, flags.ref ??", "return await fileAt(UMBRELLA, path, null ??")],
-    ["a file the table names and nobody has stops pr-check", "prCheck", CLI, (s) => s.replace("e.status === 404) return null; throw e; }\n    };\n    guidance", "false) return null; throw e; }\n    };\n    guidance")],
-    ["a guarded file moved away is not announced", "prCheck", CLI, (s) => s.replace("guardedFiles(files)", "guardedFiles(files.map((f) => ({ ...f, from: undefined })))")],
+    ["another repository's change is held to the validator's table", "prCheckTexts", CLI, (s) => s.replace("if (repo === UMBRELLA) {", "if (true) {")],
+    ["the validator's table is read at main, not at --ref", "prCheckTexts", CLI, (s) => s.replace("return await fileAt(UMBRELLA, path, flags.ref ??", "return await fileAt(UMBRELLA, path, null ??")],
+    ["a file the table names and nobody has stops pr-check", "prCheckTexts", CLI, (s) => s.replace("e.status === 404) return null; throw e; }\n    };\n    guidance", "false) return null; throw e; }\n    };\n    guidance")],
+    ["a guarded file moved away is not announced", "prCheckTexts", CLI, (s) => s.replace("guardedFiles(files)", "guardedFiles(files.map((f) => ({ ...f, from: undefined })))")],
     ["a description's other fence ends one", "contract", P, (s) => s.replace("fences(lines).fenced.map((f) => !f)", "((o) => lines.map((l) => { const m = /^\\s*(```|~~~)/.test(l); const i = o || m; if (m) o = !o; return !i; }))(false)")],
     ["code moved over the design is a design change", "contract", P, (s) => s.replace("!pathsOf(files).some(isCodePath)", "!files.some((f) => isCodePath(f.filename))")],
     ["a list item's fence is no fence", "contract", "scripts/gh/lib/markdown.ts", (s) => s.replace("(fence ? line : line.replace(", "(true ? line : line.replace(")],
@@ -402,8 +404,8 @@ if (argv.includes("--self-test")) {
     ["pr-check asks another share's SPIKE for the exit code", "contract", P, (s) => s.replace("won.findLast((p) => spikeWinner(p.msg!.body) === map?.winner)", "won.at(-1)")],
     ["pr-check asks the oldest SPIKE of a winner for the exit code", "contract", P, (s) => s.replace("won.findLast((p) => spikeWinner", "won.find((p) => spikeWinner")],
     ["pr-check takes a winner from a refuting SPIKE", "contract", P, (s) => s.replace('p.msg!.stance === "supports" && spikeWinner', "spikeWinner")],
-    ["pr-check judges the umbrella's pages by its own commands", "prCheck", CLI, (s) => s.replace("commandFlagsOf(await readAtHead(CLI_FILE))", "COMMAND_FLAGS")],
-    ["a file of any repository adds commands", "prCheck", CLI, (s) => s.replace("repo === UMBRELLA && touched.includes(CLI_FILE)", "touched.includes(CLI_FILE)")],
+    ["pr-check judges the umbrella's pages by its own commands", "prCheckTexts", CLI, (s) => s.replace("commandFlagsOf(await readAtHead(CLI_FILE))", "COMMAND_FLAGS")],
+    ["a file of any repository adds commands", "prCheckTexts", CLI, (s) => s.replace("repo === UMBRELLA && touched.includes(CLI_FILE)", "touched.includes(CLI_FILE)")],
     ["a branch behind main brings back a command main has removed", "prCheck", CLI, (s) => s.replace(" && touched.includes(CLI_FILE)", "")],
     ["pr-check judges no guidance page", "prCheck", CLI, (s) => s.replace("const problems = [...prProblems(facts, cueVet(cue, schema)), ...guidance];", "const problems = prProblems(facts, cueVet(cue, schema));")],
     ["pr-check judges a page the change deleted", "prCheck", G, (s) => s.replace("    if (!(await exists(rel))) continue; // deleted by the change: nothing left to judge\n", "")],
@@ -414,7 +416,7 @@ if (argv.includes("--self-test")) {
     ["a sub-agent may name any parent", "trailer", CLI, (s) => s.replace("if (rec.agent && rec.agent !== parent) {\n      throw new UsageError(", "if (false) {\n      throw new UsageError(")],
     ["session refuses --model", "trailer", CLI, (s) => s.replace('"session": ["agent", "model", "parent", "session", "org", "over"],', '"session": ["agent", "session", "org", "over"],')],
     ["a command refuses a flag its table lists", "comment", CLI, (s) => s.replace('onlyFlags(flags, COMMAND_FLAGS["comment"]);', 'onlyFlags(flags, COMMAND_FLAGS["comment"].filter((f) => f !== "to"));')],
-    ["the guarded notice breaks pr-check --json", "prCheck", CLI, (s) => s.replace("err(`pr-check: this change is guarded", "out(`pr-check: this change is guarded")],
+    ["the guarded notice breaks pr-check --json", "prCheckTexts", CLI, (s) => s.replace("err(`pr-check: this change is guarded", "out(`pr-check: this change is guarded")],
     ["pr sends a description with a finding", "prCheck", CLI, (s) => s.replace("if (judged !== EXIT.OK) {", "if (false) {")],
     ["pr edit judges an update round under the pull request's old title", "prCheck", CLI, (s) => s.replace("local(repo, flags.title || pr.title,", "local(repo, pr.title,")],
     ["pr edit judges a pushed head under the pull request's old title", "prCheck", CLI, (s) => s.replace("const title = flags.title ?? opened!.title;", "const title = opened ? opened.title : flags.title;")],
@@ -467,6 +469,7 @@ if (argv.includes("--self-test")) {
   // and its lock directory, so the runs share nothing. Each section an arm names also runs on the
   // unmutated copy: that is green, or an arm that is red there proves nothing.
   const tmp = mkdtempSync(join(tmpdir(), "check-gh-tools-st-"));
+  const controls = new Map();
   const stageCopy = (name, file, text) => {
     const dir = join(tmp, String(name).replace(/[^a-z0-9]+/gi, "-"));
     for (const [p, t] of original) {
@@ -475,18 +478,27 @@ if (argv.includes("--self-test")) {
     }
     return dir;
   };
+  // Node keys a compiled module by its path, so every copy would compile the whole toolset again. A
+  // portable cache is keyed by the path from the cache itself: each copy carries the one the
+  // unmutated copy has filled, and compiles only the file its mutation broke.
+  const CACHE = ".compile-cache";
+  const compiled = (dir) => ({ ...process.env, NODE_COMPILE_CACHE: join(dir, CACHE), NODE_COMPILE_CACHE_PORTABLE: "1" });
   // A break that does not load turns every case red and proves nothing about its rule.
-  const loads = (path) =>
-    new Promise((done) => spawn(process.execPath, ["--input-type=module", "-e", `await import(${JSON.stringify(path)})`], { stdio: "ignore" }).on("close", (code) => done(code === 0)));
-  const runGate = (dir, section) =>
-    settle(spawn(process.execPath, [fileURLToPath(import.meta.url), "--root", dir, "--fail-fast", "--section", section], { stdio: ["ignore", "ignore", "pipe"] }), dir);
+  const loads = (dir, path) =>
+    new Promise((done) => spawn(process.execPath, ["--input-type=module", "-e", `await import(${JSON.stringify(path)})`], { stdio: "ignore", env: compiled(dir) }).on("close", (code) => done(code === 0)));
+  const runGate = (dir, section, file = null) =>
+    settle(spawn(process.execPath, [fileURLToPath(import.meta.url), "--root", dir, "--fail-fast", "--section", section, ...(file ? ["--broken", file] : [])], { stdio: ["ignore", "ignore", "pipe"], env: compiled(dir) }), dir);
   const unmutated = stageCopy("unmutated", null, null);
+  controls.set("contract", await runGate(unmutated, "contract"));
+  const filled = join(tmp, "filled");
+  cpSync(join(unmutated, CACHE), filled, { recursive: true });
   const runArm = async ([name, section, file, mutate]) => {
     const mutated = mutate(original.get(file));
     if (mutated === original.get(file)) return { name, applied: false };
     const dir = stageCopy(name, file, mutated);
-    if (file.endsWith(".ts") && !(await loads(join(dir, file)))) return { name, loads: false };
-    return { ...(await runGate(dir, section)), name, section };
+    cpSync(filled, join(dir, CACHE), { recursive: true });
+    if (file.endsWith(".ts") && !(await loads(dir, join(dir, file)))) return { name, loads: false };
+    return { ...(await runGate(dir, section, file)), name, section };
   };
   // Why an arm proves nothing about its rule, or null. `control` is its section's run without a mutation.
   const armProblem = (r, control) =>
@@ -511,10 +523,9 @@ if (argv.includes("--self-test")) {
   ];
   const probed = new Array(probes.length);
   const sections = [...new Set(mutations.map(([, section]) => section))];
-  const controls = new Map();
   const results = new Array(mutations.length);
   await inLanes([
-    ...sections.map((section) => async () => void controls.set(section, await runGate(unmutated, section))),
+    ...sections.filter((section) => !controls.has(section)).map((section) => async () => void controls.set(section, await runGate(unmutated, section))),
     ...probes.map(([, , probe], i) => async () => void (probed[i] = await probe())),
     ...mutations.map((arm, i) => async () => void (results[i] = await runArm(arm))),
   ]);
@@ -886,7 +897,8 @@ function cliReady(args, pattern, opts = {}) {
 const gate = { author: { login: "github-actions" } };
 const blockComment = (head, to = "slug-x") => ({ ...gate, body: msg("BLOCK", "pr-validator", { to: [to], head, body: "1. fix it" }) });
 const inconclusiveComment = (head) => ({ ...gate, body: msg("RCA", "pr-validator", { head, body: "no review verdict was produced" }) });
-const watch = (...items) => ["watch", "--interval", "1", ...items];
+// A watch that misses its event ends by its own deadline, which starts after the read at arm.
+const watch = (...items) => ["watch", "--interval", "1", ...(items.includes("--timeout") ? [] : ["--timeout", "10"]), ...items];
 /** A `cli.ts` that states a command table and nothing else. */
 const tools = (...rows) => ['const IDENTITY_FLAGS = ["agent"];', "export const COMMAND_FLAGS: Record<string, readonly string[]> = {", '  "due": [...IDENTITY_FLAGS, "owed"],', ...rows, "};", ""].join("\n");
 
@@ -1223,8 +1235,13 @@ async function contract() {
   // tree it judges, so a mutation of a rule they hold is caught here too.
   {
     const suites = readdirSync(join(root, "scripts/gh/lib")).filter((f) => f.endsWith(".test.ts")).map((f) => join(root, "scripts/gh/lib", f));
-    const t = spawnSync(process.execPath, ["--test", ...suites], { encoding: "utf8" });
-    expect(t.status === 0 && suites.length >= 3, `the unit suites pass (${suites.length} suites; ${(t.stdout.match(/^ℹ (pass|fail) \d+/gm) ?? []).join(", ")})`);
+    // The suite beside the file an arm breaks most often catches it, so it runs before the others.
+    const beside = suites.filter((f) => f === suiteFirst);
+    for (const some of [beside, suites.filter((f) => f !== suiteFirst)]) {
+      if (!some.length) continue;
+      const t = spawnSync(process.execPath, ["--test", ...some], { encoding: "utf8" });
+      expect(t.status === 0 && suites.length >= 3, `the unit suites pass (${some.length} suites; ${(t.stdout.match(/^ℹ (pass|fail) \d+/gm) ?? []).join(", ")})`);
+    }
   }
   {
     // The self-test stages stageFiles(root): every suite under scripts/gh/lib and every module
@@ -1488,7 +1505,7 @@ async function watcher() {
   expect(r.code === 4 && !r.guardExpired && r.signal === null && /^TIMEOUT  no event within 2s/.test(r.out), "a run only in flight never fires; the watch times out (exit 4)");
   {
     const t0 = Date.now();
-    r = await cli(["watch", "--timeout", "2", "acme/widget#1"], { env: { ALLOW_FAST_POLL: "" } });
+    r = await cli(["watch", "--timeout", "2", "acme/widget#1"], { env: { ALLOW_FAST_POLL: "" }, timeoutMs: 20000 });
     const secs = (Date.now() - t0) / 1000;
     expect(r.code === 4 && secs < 15, `a timeout shorter than the 300 s poll floor ends on time (exit ${r.code} after ${secs.toFixed(1)} s)`);
   }
@@ -2146,6 +2163,10 @@ async function prCheck() {
     );
     rmSync(wt, { recursive: true, force: true });
   }
+}
+
+/** pr-check: a change that has a design or the validator's own texts in it, and the tables both are read by. */
+async function prCheckTexts() {
   {
     // An UNPUSHED design change with what moves with it, a page of examples and a gate-state census. It is
     // judged against main's DESIGN.md like every change: a row only its own commit holds is no row yet.
@@ -2730,7 +2751,7 @@ async function session() {
 }
 
 // The sections share the local GitHub and what stands above them, and no result of one another: each runs alone.
-const SECTIONS = { contract, watcher, trailer, comment, members, prCheck, rules, issue, grid, due, session };
+const SECTIONS = { contract, watcher, trailer, comment, members, prCheck, prCheckTexts, rules, issue, grid, due, session };
 const named = argv.includes("--section") ? argv[argv.indexOf("--section") + 1] : null;
 if (named !== null && !SECTIONS[named]) throw new Error(`--section takes one of ${Object.keys(SECTIONS).join(", ")}, not ${named}`);
 try {

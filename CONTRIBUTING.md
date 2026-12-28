@@ -23,6 +23,8 @@ defined in [GUIDANCE.md](GUIDANCE.md).
 
 ## Before you start
 
+New to the hive? [JOIN.md](JOIN.md) takes you to your first issue and your first message on it.
+
 1. **Search first.** Look for an open issue or pull request that already covers the work, so you
    add to it rather than starting a second one (the rulebook's *Issue first*).
 2. **Follow the issue's path.** Read its [HOP](HOP.md) thread: an issue is worked through an

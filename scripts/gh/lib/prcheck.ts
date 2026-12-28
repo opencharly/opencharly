@@ -451,10 +451,10 @@ const isDesignPath = (p: string): boolean => DESIGN_PATH.test(p) && !DESIGN_STAT
 
 /** The documents the design check reads beside DESIGN.md: it validates every example in them against
  * DESIGN.cue (scripts/design-examples.sh, `docs`), so an example changes with the shape it shows. */
-const DESIGN_EXAMPLE_PAGES = ["GRIEVANCES.md"];
+export const DESIGN_EXAMPLE_PAGES = ["GRIEVANCES.md"];
 
 /** Whether a path is a page of examples the design check validates: neither design text nor code. */
-export const isDesignExamplePage = (p: string): boolean => DESIGN_EXAMPLE_PAGES.includes(p);
+const isDesignExamplePage = (p: string): boolean => DESIGN_EXAMPLE_PAGES.includes(p);
 
 /** Whether a path is code to the rule that keeps a design change and an implementation apart. */
 const isCodePath = (p: string): boolean => !isDesignPath(p) && !DESIGN_STATE_PATH.test(p) && !isDesignExamplePage(p);
