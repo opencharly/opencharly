@@ -87,7 +87,7 @@ _hostPattern: "[a-z0-9]([a-z0-9.-]*[a-z0-9])?" @owner(spec)
 #ScalarAlt: {text: string, num: number, flag: bool} @owner(spec)
 #Scalar:    or([for _, a in #ScalarAlt {a}])
 #InitNeutral: string & !~"%[a-zA-Z(]" @owner(spec) // D-CANDY-3
-// A package is an OS package name, or `<manager>:<locator>` for a non-OS manager (§3.1); the
+// A package is an OS package name, or `<manager>:<locator>` for a non-OS manager (§14.4); the
 // locator is whatever that manager installs from (a name, or a URL).
 #OsPackage:      =~"^[^: ]+$" @owner(spec)
 #ManagerLocator: =~"^[a-z][a-z0-9_]*:[^ ]+$" @owner(spec) // D-IR-7: whether the manager has a builder is checked at load
@@ -105,7 +105,7 @@ _hostPattern: "[a-z0-9]([a-z0-9.-]*[a-z0-9])?" @owner(spec)
 
 // ── S3 vocabulary tables ─────────────────────────────────────────────────────
 // Every closed set of words is a table keyed by word; its rows carry the word's data, and its word
-// list is derived. `@vocab` names who owns the set (§3.1): `core`, or a word whose plugin owns it; those are closed sets
+// list is derived. `@vocab` names who owns the set (D-REPO-4): `core`, or a word whose plugin owns it; those are closed sets
 // that owner fixes; `registry` is composed from the loaded plugins. An external system's
 // own identifier for a word is its row's `native` (D-NAME-3).
 #NativeRow: {native?: #Text} @owner(org)
@@ -1494,7 +1494,7 @@ _method: {
 	grant:      {role: "driver", input: #GrantInput, output: #GrantOutput}
 	read:       {role: "driver", input: #SecretKey, output: #SecretValue} // the secret subsystem: a secret's value
 	write:      {role: "driver", input: #SecretWrite, output: #Done}
-	enumerate:  {role: "driver", input: #EnumerateInput, output: #NameList} // D-PROTO-20: the names of the secrets it keeps for charly
+	enumerate:  {role: "driver", input: #EnumerateInput, output: #NameList} // the names of the secrets it keeps for charly (D-PROTO-27)
 	erase:      {role: "driver", input: #SecretKey, output: #Done}
 	check:      {role: "verb", input: #CheckInput, output: #CheckOutput}
 	run:        {role: "subcommand", input: #RunInput, output: #Done, stream: true} // D-PROTO-25
@@ -1519,7 +1519,7 @@ _driverMethodWord: _roleMethod.driver @owner(core)
 #SecretKey:   {name!: #Name} @owner(core)
 #SecretValue: {value!: #Base64} @owner(core) // a secret's value, never stored or written out
 #SecretWrite: {name!: #Name, value!: #Base64} @owner(core)
-#EnumerateInput: {} @owner(core) // D-PROTO-20: every name, so nothing selects some
+#EnumerateInput: {} @owner(core) // every name, so nothing selects some
 _stepOutcome: {passed: {}, failed: {}, skipped: {}} @vocab(core) // D-PROTO-15: how one step of a `step` request ended
 _stepOutcomeWord: [for w, _ in _stepOutcome {w}]
 _roleMethod: {for k, _ in _role {(k): [for w, r in _method if r.role == k {w}]}}
@@ -1542,7 +1542,7 @@ _streamMethodWord: [for w, r in _method if r.stream {w}] // D-PROTO-10
 	entrypoint?: [...#Text]
 	label!:      #Labels
 } @owner(core)
-// D-ROLE-7: the caller's own arguments; core derives the rest of the method's input.
+// D-ROLE-10: the caller's own arguments; core derives the rest of the method's input.
 #NodeRequest:       {identity!: #Ref} @owner(core)
 #BuildRequest:      {identity!: #Ref, form!: or(_formWord)} @owner(core)
 #TransitionRequest: {identity!: #Ref, to!: or(_targetStateWord)} @owner(core)
@@ -1697,7 +1697,7 @@ _pluginMethodWord: [for w, _ in _pluginMethod {w}]
 // A request: the call header plus one key — the method — holding that method's input (S4).
 #RequestAlt: {for m, r in _method {(m): {(m)!: r.input, #RequestFields...}}} @owner(core)
 #Request: or([for _, a in #RequestAlt {a}])
-// D-ROLE-7: the request that starts each kind or driver method a plugin may start.
+// D-ROLE-10: the request that starts each kind or driver method a plugin may start.
 _callerRequest: {
 	validate:   #NodeRequest
 	resolve:    #NodeRequest
