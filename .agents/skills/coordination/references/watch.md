@@ -91,7 +91,7 @@ of the host has read yet costs its whole first read. So the waits of many sessio
 never shorten or narrow a watch to save requests.
 
 What does spend the account's budget is `gh`: it counts every read, changed or not, and `gh issue
-view`, `gh pr view` and `gh pr edit` use GraphQL, a second budget that runs out by itself. Ask
+view` and `gh pr view` use GraphQL, a second budget that runs out by itself. Ask
 `cli.ts status` first and read the thread only when the answer needs it. A refused `cli.ts` read
 exits 7 and names the spent counter and the time it resets: wait for that time, and take the thread's
 state as "not known", never as "nothing happened". A `watch` waits by itself for a reset within the

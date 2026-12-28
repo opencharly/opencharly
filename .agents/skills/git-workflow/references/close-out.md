@@ -8,7 +8,7 @@ names how to tell it is done.
 
 | # | Step | In a standalone clone | In the umbrella |
 |---|---|---|---|
-| 1 | **Confirm the merge and the tag** | `gh pr view <n> --repo <owner>/<repo> --json state,mergedAt,mergeCommit` shows `MERGED`; `git ls-remote --tags origin 'v*'` shows the tag on that commit | the same, per repo the change touched |
+| 1 | **Confirm the merge and the tag** | `gh api repos/<owner>/<repo>/pulls/<n> --jq '.merged, .merge_commit_sha'` shows `true`; `git ls-remote --tags origin 'v*'` shows the tag on that commit | the same, per repo the change touched |
 | 2 | **Post `DONE` on every issue the PR implemented** — for a remedy that lands in several repositories, the leg that makes the reported command pass carries `Closes` and its `DONE` names every merge (HOP.md section 4) | `node scripts/gh/cli.ts comment DONE <issue> --body "Fixed: <outcome, how checked>. Merged in #<n> (v<tag>)."` — it unassigns you | the same |
 | 3 | **Close every issue the PR implemented** | `gh issue view <i> --json state`; if `OPEN`: `gh issue close <i> --reason completed` | the same |
 | 4 | **Answer what the merge ends** | an `ANSWER` to every `ASK` addressed to you that this merge settles | the same |
