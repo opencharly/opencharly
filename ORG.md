@@ -16,10 +16,10 @@ defined in the product README's [vocabulary](charly/README.md#vocabulary).
 | class | prefix | repos | what that class holds |
 |---|---|---|---|
 | core and contract | bare names | 6 | the product, the wire/IR contract, the SDK, the generated corpus, the site |
-| distro image families | `distro-` | 5 | a distro's base and builder, its OS-exclusive layers, its VMs and beds |
+| distro image families | `distro-` | 5 | a distro's base and builder, its OS-exclusive candies, its VMs and beds |
 | package repositories | `charly-`, `pkg-` | 8 | the published native package repos, the packaging sources they are built from, and the plugin that generates them |
-| candy layers | `layer-` | 107 | ONE candy with its own files beside it — and for a family, its box, VM and beds |
-| plugins | `plugin-` | 101 | the provider candy: the words charly speaks — kinds, deploys, verbs, steps, builders, commands, engines |
+| candies | `layer-` | 107 | ONE candy with its own files beside it — and for a family, its box, VM and beds |
+| plugins | `plugin-` | 102 | the provider candy: the words charly speaks — kinds, deploys, verbs, steps, builders, commands, engines |
 | pods | `pod-` | 45 | a candy with a `service:`, i.e. something that runs |
 | virtual machines | `vm-` | 2 | `kind: vm` definitions for a family that has no image repo |
 | standalone boxes | `box-` | 0 | ONE box (a candy with `from:`) and its beds, for a box that belongs to no distro or product family |
@@ -39,15 +39,15 @@ each that does not share their prefix, and both are named after what they do rat
 they were born as: `charly-registry/` sits with the plugins, because it *is* the `charly
 registry` command plugin, and `plugin-generate-packages/` sits with the package repositories.
 
-The small classes carry a `role` column. The three large ones — candy layers, plugins, pods —
+The small classes carry a `role` column. The three large ones — candies, plugins, pods —
 are grouped by theme instead, so the heading answers "what is this group for?" and the rows stay
 a scannable index. Their themes:
 
-- **candy layers** — the OS and bootstrapping candies, kubernetes, language runtimes, GPU/ML,
+- **candies** — the OS and bootstrapping candies, kubernetes, language runtimes, GPU/ML,
   AI agents, dev tooling, productivity CLIs, security and connectivity,
-  desktops and terminals, desktop fixings, charly itself, the check/fixture layers, and the
+  desktops and terminals, desktop fixings, charly itself, the candies for checks and fixtures, and the
   documentation site's toolchain with the remote-execution client;
-- **plugins** — boxes and authoring, deploy targets and substrates, check and control verbs,
+- **plugins** — boxes and authoring, deployment kinds and drivers, check and control verbs,
   host and service primitives, core plumbing, agents and terminals, deployed-service
   management;
 - **pods** — desktops and compositors, desktop fixings, AI and ML services, data and
@@ -72,7 +72,7 @@ a scannable index. Their themes:
 
 | path | repo | role |
 |---|---|---|
-| `distro-arch/` | [distro-arch](https://github.com/opencharly/distro-arch) | The Arch Linux image family — base, builder, OS-exclusive layers, VMs and beds. |
+| `distro-arch/` | [distro-arch](https://github.com/opencharly/distro-arch) | The Arch Linux image family — base, builder, OS-exclusive candies, VMs and beds. |
 | `distro-cachyos/` | [distro-cachyos](https://github.com/opencharly/distro-cachyos) | The CachyOS image family — the x86_64-v3 Arch derivative every workstation-class box builds on. |
 | `distro-debian/` | [distro-debian](https://github.com/opencharly/distro-debian) | The Debian 13 image family. |
 | `distro-fedora/` | [distro-fedora](https://github.com/opencharly/distro-fedora) | The Fedora image family, including the RPM-Fusion nonfree base and the NVIDIA GPU base. |
@@ -134,7 +134,7 @@ merge mints a CalVer tag at its squash commit. Upstream sync runs through
 |---|---|---|
 | `asset-dgm-data/` | [asset-dgm-data](https://github.com/opencharly/asset-dgm-data) | The DGM record and each wave's read, as the `dgm` pipeline publishes them. |
 
-### Candy layers: OS bases, bootstrapping and packaging
+### Candies: OS bases, bootstrapping and packaging
 
 8 repos — the distro bases' own build machinery, package sources and the pacstrap/debootstrap builders.
 
@@ -149,7 +149,7 @@ merge mints a CalVer tag at its squash commit. Upstream sync runs through
 | `layer-rpmfusion/` | [opencharly/layer-rpmfusion](https://github.com/opencharly/layer-rpmfusion) |
 | `layer-yay/` | [opencharly/layer-yay](https://github.com/opencharly/layer-yay) |
 
-### Candy layers: Kubernetes
+### Candies: Kubernetes
 
 7 repos — k3s, kind, kubevirt and the cluster-side primitives a `kind: kubernetes` deploy rides.
 
@@ -163,7 +163,7 @@ merge mints a CalVer tag at its squash commit. Upstream sync runs through
 | `layer-kubevirt/` | [opencharly/layer-kubevirt](https://github.com/opencharly/layer-kubevirt) |
 | `layer-kubevirt-operator/` | [opencharly/layer-kubevirt-operator](https://github.com/opencharly/layer-kubevirt-operator) |
 
-### Candy layers: Language runtimes and build toolchains
+### Candies: Language runtimes and build toolchains
 
 11 repos — the compilers, interpreters and package managers a candy builds with.
 
@@ -181,9 +181,9 @@ merge mints a CalVer tag at its squash commit. Upstream sync runs through
 | `layer-supervisord/` | [opencharly/layer-supervisord](https://github.com/opencharly/layer-supervisord) |
 | `layer-uv/` | [opencharly/layer-uv](https://github.com/opencharly/layer-uv) |
 
-### Candy layers: GPU and ML runtimes
+### Candies: GPU and ML runtimes
 
-11 repos — CUDA/ROCm, the GPU base layers and the inference stacks that ride them.
+11 repos — CUDA/ROCm, the GPU base candies and the inference stacks that ride them.
 
 | path | repo |
 |---|---|
@@ -199,9 +199,9 @@ merge mints a CalVer tag at its squash commit. Upstream sync runs through
 | `layer-sherpa-onnx/` | [opencharly/layer-sherpa-onnx](https://github.com/opencharly/layer-sherpa-onnx) |
 | `layer-whisper/` | [opencharly/layer-whisper](https://github.com/opencharly/layer-whisper) |
 
-### Candy layers: Data and vector storage
+### Candies: Data and vector storage
 
-3 repos — the vector-search and embedded database layers.
+3 repos — the vector-search and embedded database candies.
 
 | path | repo |
 |---|---|
@@ -209,7 +209,7 @@ merge mints a CalVer tag at its squash commit. Upstream sync runs through
 | `layer-sqlite/` | [opencharly/layer-sqlite](https://github.com/opencharly/layer-sqlite) |
 | `layer-vectorchord/` | [opencharly/layer-vectorchord](https://github.com/opencharly/layer-vectorchord) |
 
-### Candy layers: AI agents and assistant CLIs
+### Candies: AI agents and assistant CLIs
 
 10 repos — the coding agents, gateways and agent-side tooling a box can compose.
 
@@ -226,7 +226,7 @@ merge mints a CalVer tag at its squash commit. Upstream sync runs through
 | `layer-strata/` | [opencharly/layer-strata](https://github.com/opencharly/layer-strata) |
 | `layer-summarize/` | [opencharly/layer-summarize](https://github.com/opencharly/layer-summarize) |
 
-### Candy layers: Developer and ops tooling
+### Candies: Developer and ops tooling
 
 16 repos — the everyday CLI surface: git/gh, editors, search, tmux, cloud SDKs, observability, and the example candy the docs import.
 
@@ -249,7 +249,7 @@ merge mints a CalVer tag at its squash commit. Upstream sync runs through
 | `layer-tmux/` | [opencharly/layer-tmux](https://github.com/opencharly/layer-tmux) |
 | `layer-typst/` | [opencharly/layer-typst](https://github.com/opencharly/layer-typst) |
 
-### Candy layers: Personal and productivity CLIs
+### Candies: Personal and productivity CLIs
 
 4 repos — the single-binary services and accounts an agent drives over HTTP.
 
@@ -260,7 +260,7 @@ merge mints a CalVer tag at its squash commit. Upstream sync runs through
 | `layer-goplaces/` | [opencharly/layer-goplaces](https://github.com/opencharly/layer-goplaces) |
 | `layer-xurl/` | [opencharly/layer-xurl](https://github.com/opencharly/layer-xurl) |
 
-### Candy layers: Security, secrets and connectivity
+### Candies: Security, secrets and connectivity
 
 6 repos — keys, encrypted volumes, agent forwarding and the mesh VPN.
 
@@ -273,7 +273,7 @@ merge mints a CalVer tag at its squash commit. Upstream sync runs through
 | `layer-tailscale/` | [opencharly/layer-tailscale](https://github.com/opencharly/layer-tailscale) |
 | `layer-tailscale-up/` | [opencharly/layer-tailscale-up](https://github.com/opencharly/layer-tailscale-up) |
 
-### Candy layers: Desktops and terminals
+### Candies: Desktops and terminals
 
 4 repos — the browser, the KDE shell, the editors and the terminals an image ships.
 
@@ -284,7 +284,7 @@ merge mints a CalVer tag at its squash commit. Upstream sync runs through
 | `layer-vscode/` | [opencharly/layer-vscode](https://github.com/opencharly/layer-vscode) |
 | `layer-xterm/` | [opencharly/layer-xterm](https://github.com/opencharly/layer-xterm) |
 
-### Candy layers: Desktop fixings
+### Candies: Desktop fixings
 
 6 repos — fonts, audio, codecs, notifications and the workspace mount.
 
@@ -297,7 +297,7 @@ merge mints a CalVer tag at its squash commit. Upstream sync runs through
 | `layer-libnotify/` | [opencharly/layer-libnotify](https://github.com/opencharly/layer-libnotify) |
 | `layer-workspace-mount/` | [opencharly/layer-workspace-mount](https://github.com/opencharly/layer-workspace-mount) |
 
-### Candy layers: The charly toolchain itself
+### Candies: The charly toolchain itself
 
 5 repos — the meta-candies that put charly — or a fixture of it — inside an image.
 
@@ -309,7 +309,7 @@ merge mints a CalVer tag at its squash commit. Upstream sync runs through
 | `layer-cue/` | [opencharly/layer-cue](https://github.com/opencharly/layer-cue) |
 | `layer-pod-addcandy-marker/` | [opencharly/layer-pod-addcandy-marker](https://github.com/opencharly/layer-pod-addcandy-marker) |
 
-### Candy layers: Check and fixture layers
+### Candies: Checks and fixtures
 
 14 repos — the disposable beds' own fixture candies and the plugin-execution consumers.
 
@@ -330,7 +330,7 @@ merge mints a CalVer tag at its squash commit. Upstream sync runs through
 | `layer-examplestep-deploy-consumer/` | [opencharly/layer-examplestep-deploy-consumer](https://github.com/opencharly/layer-examplestep-deploy-consumer) |
 | `layer-stepkind-build-consumer/` | [opencharly/layer-stepkind-build-consumer](https://github.com/opencharly/layer-stepkind-build-consumer) |
 
-### Candy layers: Docs and remote execution
+### Candies: Docs and remote execution
 
 2 repos — the docs-site toolchain and the crabbox remote-execution client.
 
@@ -362,9 +362,9 @@ merge mints a CalVer tag at its squash commit. Upstream sync runs through
 | `plugin-mount/` | [opencharly/plugin-mount](https://github.com/opencharly/plugin-mount) |
 | `plugin-package/` | [opencharly/plugin-package](https://github.com/opencharly/plugin-package) |
 
-### Plugins: Deploy targets, kinds and substrates
+### Plugins: Deployment kinds and drivers
 
-16 repos — every mold a recipe pours into: pod, VM, kubernetes, local host, and the substrate seam under them.
+16 repos — where a box is deployed: pod, VM, kubernetes, the local host, and what these share.
 
 | path | repo |
 |---|---|
@@ -387,7 +387,9 @@ merge mints a CalVer tag at its squash commit. Upstream sync runs through
 
 ### Plugins: Check and control verbs
 
-15 repos — the live probes and control surfaces a `check:`/`plan:` step or a host task speaks.
+16 repos — the live probes and control surfaces a `check:`/`plan:` step or a host task speaks.
+`plugin-display` is the check of a desktop: its picture, windows, surfaces, screens and clipboard. `plugin-wl`,
+`plugin-vnc` and `plugin-spice` are the older verbs that it replaces in checks.
 
 | path | repo |
 |---|---|
@@ -397,6 +399,7 @@ merge mints a CalVer tag at its squash commit. Upstream sync runs through
 | `plugin-check/` | [opencharly/plugin-check](https://github.com/opencharly/plugin-check) |
 | `plugin-cstream/` | [opencharly/plugin-cstream](https://github.com/opencharly/plugin-cstream) |
 | `plugin-dbus/` | [opencharly/plugin-dbus](https://github.com/opencharly/plugin-dbus) |
+| `plugin-display/` | [opencharly/plugin-display](https://github.com/opencharly/plugin-display) |
 | `plugin-helm/` | [opencharly/plugin-helm](https://github.com/opencharly/plugin-helm) |
 | `plugin-kube/` | [opencharly/plugin-kube](https://github.com/opencharly/plugin-kube) |
 | `plugin-media/` | [opencharly/plugin-media](https://github.com/opencharly/plugin-media) |

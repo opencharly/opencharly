@@ -5,7 +5,7 @@ with crun as the runtime family and krun for microVM pods — plus a tested back
 procedure for the whole cluster.
 
 This is one of charly's host references. It is for whoever prepares a host for charly's
-containerd substrate; "you" on this page is that reader. [IMAGE.md](IMAGE.md) specifies the
+containerd driver; "you" on this page is that reader. [IMAGE.md](IMAGE.md) specifies the
 images that prepare such a host. The measurements on this page come from two machines, the
 **measured hosts**: the **btrfs host** and the **XFS host**, with the filesystem layouts of
 CONTAINERD.md `CTR-BTRFS` and CONTAINERD.md `CTR-XFS`.

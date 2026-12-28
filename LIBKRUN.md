@@ -5,7 +5,7 @@ libkrun's virtio device model, and how to set up and use **virtio-vsock** and **
 through libkrun's C API directly.
 
 This is one of charly's host references. It is for whoever prepares a host for charly's
-containerd substrate, and for whoever writes a libkrun launcher in C; "you" on this page is
+containerd driver, and for whoever writes a libkrun launcher in C; "you" on this page is
 either reader. [IMAGE.md](IMAGE.md) specifies the images that prepare such a host. `KRUN-TESTLOG`
 lists the versions of the host its measured test log comes from; the page names no other
 measured host.
