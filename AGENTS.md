@@ -250,9 +250,9 @@ rerun the gate, or ask the keeper when the list above allows it.
   - every Markdown or CUE file at a repository's root (`AGENTS.md`, `DESIGN.md`, `HOP.md`,
     `HOP.cue`, `HIVE.md` and `DGM.md` among them). The marketplace's `DISPATCHER.md` is
     the one exception: it is generated, and the org's gate refuses a pull request whose committed
-    corpus is not the generator's output. It stays guarded in a change that also edits the
-    generator: `tools/marketplace-cli/`, or a `charly.yml` or `go.work` other than the refs list
-    `candy/charly-marketplace/charly.yml`;
+    corpus is not the generator's output. `DISPATCHER.md` stays guarded in a change that also touches
+    what chooses or holds the generator: `tools/marketplace-cli/`, a `go.work`, or a `charly.yml`, unless
+    nothing in that `charly.yml` changes but release tags of `opencharly` repositories;
   - the design text under `design/`, except its gate-state files (C3);
   - the umbrella's `hooks/`, `.claude/hooks/` and `scripts/gh/`;
   - in `opencharly/.github`, the label taxonomy and the review workflows (`pr-validator.yml`,
