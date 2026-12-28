@@ -79,7 +79,7 @@
  *           yet pushed; before the first push, the worktree's committed diff stands for the
  *           pull request's. --ref names the commit of `main` DESIGN.md is read at. Exits 1 with one
  *           line per finding, and 3 when there is none and the head still awaits the keeper's approval
- *           (C12): a guarded path changed, or the author's ASK to the keeper names the head.
+ *           (C12), which only a guarded path needs.
  * pr        gives a pull request its description, and prints its URL. pr-check judges the file first,
  *           and a finding exits 1 and sends nothing. It is all REST, which answers when the GraphQL
  *           budget of `gh pr` is spent. --worktree names the worktree of the pull request (default: the
@@ -1361,7 +1361,7 @@ async function cmdPrCheck(argv: string[], out: (s: string) => void, err: (s: str
     throw new UsageError("pr-check: name a pull request, or --body-file, --repo, --worktree and --title for one not yet opened");
   }
   const it = local ? null : items(pos)[0];
-  let repo = it ? `${it.owner}/${it.repo}` : flags.repo;
+  const repo = it ? `${it.owner}/${it.repo}` : flags.repo;
   const pr = it ? await readThread(it) : null;
   // An update round names its open pull request: its thread is judged as the gate judges it, so an
   // ASK or BLOCK addressed to the author with no ANSWER holds the push. A thread that cannot be read
@@ -1370,8 +1370,7 @@ async function cmdPrCheck(argv: string[], out: (s: string) => void, err: (s: str
   const round = roundKey ? await readThread(roundKey) : null;
   if (roundKey && !round) throw new Error(`${roundKey.key} could not be read`);
   if (it && (!pr || !pr.isPr)) throw new UsageError(`${it.key} is not a pull request`);
-  const opened = it ? await ghJson<{ head: { sha: string }; title: string; base: { repo: { full_name: string } } }>(`/repos/${repo}/pulls/${it.num}`) : null;
-  if (opened) repo = opened.base.repo.full_name; // as GitHub spells it: the guarded paths are named by it
+  const opened = it ? await ghJson<{ head: { sha: string }; title: string }>(`/repos/${repo}/pulls/${it.num}`) : null;
   const pushed = roundKey ? (await ghJson<{ head: { sha: string } }>(`/repos/${repo}/pulls/${roundKey.num}`)).head.sha : null;
   const head = opened ? opened.head.sha : execFileSync("git", ["-C", flags.worktree, "rev-parse", "HEAD"], { encoding: "utf8" }).trim();
   const title = flags.title ?? opened!.title;
@@ -1411,7 +1410,7 @@ async function cmdPrCheck(argv: string[], out: (s: string) => void, err: (s: str
   // The keeper's sign-off (C12) is decided where the keeper set is configured: the gate passes the org
   // variable AI_REVIEW_MAINTAINER, and an opened pull request has a head to sign. An author's run before
   // the keeper has signed is not refused for it; it is told the sign-off is due.
-  const guarded = guardedFiles(repo, files).length > 0;
+  const guarded = guardedFiles(files).length > 0;
   const keeperVar = process.env.AI_REVIEW_MAINTAINER;
   const keepers = it && keeperVar !== undefined ? keeperSet(keeperVar) : null;
   if (guarded && keepers === null) {

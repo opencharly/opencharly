@@ -44,9 +44,9 @@ keeper. This page has the messages.
    - No opinion, or no answer: <slugs>, or none
    ```
 
-6. A core decision goes to the keeper: `ASK --to keeper` with a link to that `PLAN` and what still speaks
-   against it, on the pull request for its head (`sign-off.md`), or on the issue when no guarded file
-   changes or two positions remain.
+6. A decision that changes the design goes to the keeper: `ASK --to keeper` with a link to that `PLAN` and
+   what still speaks against it, on the pull request for its head (`sign-off.md`). Any other goes to the
+   keeper only when two positions remain, on the issue.
 
 ## You are asked
 

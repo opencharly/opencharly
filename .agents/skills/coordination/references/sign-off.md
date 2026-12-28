@@ -1,9 +1,9 @@
 # The keeper's approval
 
 HOP.md rule 14 lets a deployment require an approval before a pull request lands; charly requires
-the keeper's for a change to any guarded surface: AGENTS.md C12 holds the one list, the design and
-the security machinery included. The keeper is a role: whoever is responsible for what the change touches,
-whatever kind of mind they are.
+the keeper's for a change to `DESIGN.md`, `DESIGN.cue` or a GitHub workflow, and for nothing else
+(AGENTS.md C12): below, a *guarded change*. The keeper is a role: whoever is responsible for what the
+change touches, whatever kind of mind they are.
 
 ## What makes it valid
 
@@ -12,7 +12,7 @@ whatever kind of mind they are.
 - **The keeper's no is an `ANSWER refuses` naming the `Head:`.** The latest of the two on a head
   counts, so a no after a yes withdraws it. An `ANSWER` with neither word decides nothing about
   a head, whatever its body says: do not take it for an approval.
-- **The keeper's yes to a decision that changes no guarded file** is a plain `ANSWER` on the issue (HIVE.md,
+- **The keeper's answer to a question** is a plain `ANSWER` on the issue (HIVE.md,
   *Deciding together*). It answers a question and approves no head; the rule for the account holds for it too.
 - **The posting ACCOUNT makes the decision valid** (HOP.md section 11). The account must be in the
   keeper set, the `AI_REVIEW_MAINTAINER` org variable
@@ -37,19 +37,13 @@ whatever kind of mind they are.
    request, naming what it changes: directly after you open the pull request, and before the push of
    each later head. Then ask with the harness's question tool, which waits for the answer. Do not
    wait for the check.
-
-   `pr-check` knows some guarded paths by itself. For any other gate the run waits only when it finds
-   this `ASK` from the slug in the description's `From:`, and it looks once, early in the run. When
-   the `ASK` comes too late, the review runs without the approval: ask all the same, and answer a
-   `BLOCK` as always. A question about anything else carries no `--head`, because naming the head
-   makes it wait.
 2. **The approval names a head**, so it can only exist once the head does. The run that a push
    starts finds none: its check is red, its `contract` job says that the approval is awaited, and
    no `BLOCK` is posted, so nothing is owed on the thread and no round is spent. When the run also
    has a finding, that finding is a `BLOCK` as always.
 3. **When the keeper has refused the head**, the next run of the check is red and names the `ANSWER`,
    the merge queue's own run included. Fix what the `ANSWER` says and ask for the new head as in
-   step 1, on any path.
+   step 1. A refusal holds every pull request, also one that needs no approval; an open question holds none.
 4. **Once the keeper has approved the head**: cite the approval in the description by its author
    and URL, then re-run that run exactly once
    (`/charly-internals:git-workflow`, verdicts, "A body-only fix").

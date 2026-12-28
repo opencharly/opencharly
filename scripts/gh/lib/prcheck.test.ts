@@ -617,89 +617,39 @@ test("the filed issues are the bullet-leading full references, never a reference
   assert.deepEqual(filedKeys(b), ["acme/widget#7", "acme/other#3"]);
 });
 
-test("the guarded surfaces: any root Markdown or CUE, the design, the umbrella's hooks and HOP tooling, the taxonomy and review workflows, the validator's repositories", () => {
-  for (const [repo, path] of [
-    ["acme/widget", "AGENTS.md"], ["acme/widget", "README.md"], ["acme/widget", "schema.cue"],
-    ["opencharly/opencharly", "design/dulling.tsv"], ["opencharly/opencharly", "hooks/pre-push"],
-    ["opencharly/opencharly", ".claude/hooks/pre-push-gate.sh"], ["opencharly/opencharly", "scripts/gh/lib/prcheck.ts"],
-    ["opencharly/.github", "labels/taxonomy.json"], ["opencharly/.github", ".github/workflows/pr-validator.yml"],
-    ["opencharly/plugin-review", "main.go"],
-    ["opencharly/plugin-hop", "candy/plugin-hop/rulings.go"],
-  ]) assert.equal(guardedPath(repo, path), true, `${repo} ${path}`);
-  for (const [repo, path] of [
-    ["acme/widget", "docs/guide.md"], ["acme/widget", ".agents/skills/x/SKILL.md"], ["acme/widget", "schema/x.cue"],
-    ["opencharly/opencharly", "design/dulling-admission.tsv"], ["acme/widget", "hooks/pre-push"], ["opencharly/.github", "scripts/x.sh"],
-  ]) assert.equal(guardedPath(repo, path), false, `${repo} ${path}`);
-});
-
-test("the marketplace's generated DISPATCHER.md is not guarded, unless the change also edits its generator", () => {
-  const mk = "opencharly/marketplace";
-  const named = (...names: string[]): DiffFile[] => names.map((filename) => ({ filename, additions: 1, deletions: 1 }));
-  const corpus = named("DISPATCHER.md", "tools/skills/cue/SKILL.md", "vm/.claude-plugin/plugin.json");
-  const line = "  marketplace: '@github.com/opencharly/plugin-marketplace:v2026.361.1400'";
-  const refs = (minus: string, plus: string): DiffFile => ({ filename: "charly.yml", additions: 1, deletions: 1, patch: `@@ -3 +3 @@ plugin:\n${minus && `-${minus}\n`}${plus && `+${plus}`}` });
-  const release = refs(line, line.replace("1400", "1500"));
-  const guarded = (...files: DiffFile[]) => guardedFiles(mk, [...corpus, ...files]);
-
-  assert.deepEqual(guarded(), []);
-  assert.deepEqual(guarded(release), [], "a refresh moves references to releases");
-  assert.deepEqual(guarded({ ...release, filename: "candy/charly-marketplace/charly.yml" }), [], "wherever the list of sources stands");
-  assert.deepEqual(guarded({ ...release, patch: `diff --git a/charly.yml b/charly.yml\n--- a/charly.yml\n+++ b/charly.yml\n${release.patch}` }), [], "a local diff has a header");
-  assert.deepEqual(guarded(refs("  sdk: '@github.com/opencharly/sdk:v0.2026361.943'", "  sdk: '@github.com/opencharly/sdk:v0.2026362.141'")), [], "a tag of a Go module");
-  assert.deepEqual(guarded({ ...release, patch: `${release.patch}\n@@ -9,2 +9,2 @@ import:\n   a: b\n-  x: '@github.com/opencharly/layer-x/candy/x:v2026.1.1'\n+  x: '@github.com/opencharly/layer-x/candy/x:v2026.2.2'` }), [], "every hunk is read, and a line that stays counts for nothing");
-
-  for (const [what, file] of Object.entries<DiffFile>({
-    "a branch": refs(line, line.replace("v2026.361.1400", "main")),
-    "a tag that is no release": refs(line, line.replace("1400", "1400-rc1")),
-    "a move between tags that are no releases": refs(line.replace("1400", "1400-rc1"), line.replace("1400", "1500-rc1")),
-    "another repository": refs(line, line.replace("plugin-marketplace", "plugin-x")),
-    "another organization": refs(line, line.replace("opencharly/", "acme/")),
-    "a tag of another organization": refs(line.replace("opencharly/", "acme/"), line.replace("opencharly/", "acme/").replace("1400", "1500")),
-    "text beside the tag": refs(line, `${line.replace("1400", "1500")} # x`),
-    "another field": refs("    family: vm", "    family: tools"),
-    "a new source": refs("", line),
-    "a source less": refs(line, ""),
-    "a second hunk with more than a tag": { ...release, patch: `${release.patch}\n@@ -9 +9 @@\n-    family: vm\n+    family: tools` },
-    "a diff GitHub leaves out": named("charly.yml")[0],
-    "a diff without a hunk": { ...release, patch: "" },
-    "a renamed document": { ...release, from: "old/charly.yml" },
-    "a document that moves away": { ...release, filename: "old.yml", from: "charly.yml" },
-    "the generator's module": named("tools/marketplace-cli/go.mod")[0],
-    "a release tag in the generator's own files": { ...release, filename: "tools/marketplace-cli/go.mod" },
-    "a generator's file that moves away": { ...named("x/go.mod")[0], from: "tools/marketplace-cli/go.mod" },
-    "the workspace": { ...release, filename: "go.work" },
-  })) assert.deepEqual(guarded(file), ["DISPATCHER.md"], what);
-
-  assert.deepEqual(guarded(release, ...named("AGENTS.md", "README.md")), ["AGENTS.md", "README.md"]);
-  assert.deepEqual(guardedFiles("acme/widget", named("DISPATCHER.md")), ["DISPATCHER.md"]);
-  assert.deepEqual(signOff(guardedFacts({ repo: mk, files: [...corpus, release] })), {});
-  assert.match(signOff(guardedFacts({ repo: mk, files: [...corpus, refs(line, line.replace("v2026.361.1400", "main"))] })).awaited ?? "", /guarded change \(DISPATCHER\.md\)/);
+test("the guarded surfaces: a DESIGN file in a repository's root and a GitHub workflow, in every repository, and nothing else", () => {
+  for (const path of ["DESIGN.md", "DESIGN.cue", ".github/workflows/pr-validator.yml", ".github/workflows/go.yml"]) assert.equal(guardedPath(path), true, path);
+  for (const path of [
+    "AGENTS.md", "HOP.md", "HOP.cue", "HIVE.md", "README.md", "DISPATCHER.md", "schema.cue", "design/dulling.tsv", "design/checks.md", "docs/DESIGN.md",
+    "DESIGNS.md", "hooks/pre-push", ".claude/hooks/pre-push-gate.sh", "scripts/gh/lib/prcheck.ts", "scripts/gh/validator/prompt.md",
+    "labels/taxonomy.json", ".github/dependabot.yml", "x/.github/workflows/go.yml", "main.go",
+  ]) assert.equal(guardedPath(path), false, path);
 });
 
 const said = (stance: "approves" | "refuses" | undefined, login: string, head: string, at = 9, from = "keeper") =>
   ({ ...post(buildMessage({ verb: "ANSWER", from, to: ["author-x"], head, body: "Approved.", stance }), at), login });
 const signed = (login: string, head: string, at = 9) => said("approves", login, head, at);
 const guardedFacts = (o: Partial<PrFacts> = {}) =>
-  ({ repo: "acme/widget", head: "b".repeat(40), body: body(), files: [{ filename: "AGENTS.md", additions: 1, deletions: 1 }], prPosts: [], keepers: ["k1", "k2"], ...o }) as PrFacts;
+  ({ repo: "acme/widget", head: "b".repeat(40), body: body(), files: [{ filename: "DESIGN.md", additions: 1, deletions: 1 }], prPosts: [], keepers: ["k1", "k2"], ...o }) as PrFacts;
 
 test("a guarded change awaits the keeper's ANSWER approves naming its exact head, from an account in the keeper set", () => {
   const head = "b".repeat(40);
-  const awaited = { awaited: `C12: a guarded change (AGENTS.md) awaits the keeper's ANSWER approves naming head ${head}` };
+  const awaited = { awaited: `C12: a guarded change (DESIGN.md) awaits the keeper's ANSWER approves naming head ${head}` };
   assert.deepEqual(signOff(guardedFacts({ prPosts: [signed("k2", head)] })), {});
   assert.deepEqual(signOff(guardedFacts()), awaited);
   assert.deepEqual(signOff(guardedFacts({ prPosts: [signed("someone", head)] })), {
-    problem: `C12: the ANSWER approves naming head ${head} for AGENTS.md was posted by someone, not by an account in AI_REVIEW_MAINTAINER`,
+    problem: `C12: the ANSWER approves naming head ${head} for DESIGN.md was posted by someone, not by an account in AI_REVIEW_MAINTAINER`,
   });
-  const hop = guardedFacts({ repo: "opencharly/plugin-hop", files: [{ filename: "candy/plugin-hop/rulings.go", additions: 1, deletions: 1 }] });
-  assert.match(signOff(hop).awaited ?? "", /awaits the keeper's ANSWER approves naming head/);
-  assert.deepEqual(signOff({ ...hop, prPosts: [signed("k2", head)] }), {});
+  const flow = guardedFacts({ files: [{ filename: ".github/workflows/go.yml", additions: 1, deletions: 1 }] });
+  assert.match(signOff(flow).awaited ?? "", /awaits the keeper's ANSWER approves naming head/);
+  assert.deepEqual(signOff({ ...flow, prPosts: [signed("k2", head)] }), {});
   // An approval of an earlier head is the state after every fix round: the new head's is awaited.
   assert.deepEqual(signOff(guardedFacts({ prPosts: [signed("k1", "c".repeat(40))] })), awaited);
 });
 
 test("a file moved out of a guarded place is guarded, and a design file moved beside code is mixed", () => {
-  const moved = { files: [{ filename: "tools/x.ts", from: "scripts/gh/x.ts", additions: 0, deletions: 0 }], repo: "opencharly/opencharly" };
-  assert.match(signOff(guardedFacts(moved)).awaited ?? "", /a guarded change \(scripts\/gh\/x\.ts\)/);
+  const moved = { files: [{ filename: "tools/x.yml", from: ".github/workflows/x.yml", additions: 0, deletions: 0 }] };
+  assert.match(signOff(guardedFacts(moved)).awaited ?? "", /a guarded change \(\.github\/workflows\/x\.yml\)/);
   const old = "c".repeat(40);
   assert.match(voidedApproval(guardedFacts({ ...moved, pushed: old, prPosts: [signed("k1", old)] })) ?? "", /^C12: the keeper approved head/);
   const away = [{ filename: "docs/old.txt", from: "DESIGN.md", additions: 0, deletions: 0 }];
@@ -732,21 +682,10 @@ test("the keeper's latest decision on the head counts, and an ANSWER that says n
   assert.deepEqual(signOff(guardedFacts({ files: [{ filename: "src/x.ts", additions: 1, deletions: 0 }], prPosts: [no] })), refused(no.id), "a no holds a change on any path");
 });
 
-test("an ASK to the keeper naming the head makes a change on no list await the approval too", () => {
-  const [head, other] = ["b".repeat(40), "c".repeat(40)];
-  const ask = (to: string, h: string) => post(msg("ASK", "author-x", "May this gate land?", [to], h), 8);
-  const change = (...prPosts: PrFacts["prPosts"]) =>
-    signOff(guardedFacts({ repo: "opencharly/opencharly", files: [{ filename: "scripts/check-x.mjs", additions: 1, deletions: 1 }], prPosts }));
-  assert.deepEqual(change(ask("keeper", head)), { awaited: `C12: this change awaits the keeper's ANSWER approves naming head ${head}` });
-  assert.deepEqual(change(ask("keeper", head), signed("k1", head)), {});
-  assert.deepEqual(change(ask("keeper", head), signed("someone", head)), {
-    problem: `C12: the ANSWER approves naming head ${head} for this change was posted by someone, not by an account in AI_REVIEW_MAINTAINER`,
-  });
-  assert.match(change(ask("keeper", head), signed("k1", other)).awaited ?? "", /awaits/, "an approval of another head ends no wait");
-  assert.deepEqual(change(ask("keeper", other)), {}, "a question about another head");
-  assert.deepEqual(change(ask("peer", head)), {}, "a question to another agent");
-  assert.deepEqual(change(post(msg("ASK", "stranger", "Is this safe?", ["keeper"], head), 8)), {}, "somebody else's question");
-  assert.deepEqual(change(post(msg("ANSWER", "author-x", "Done.", ["keeper"], head), 8)), {}, "a message that asks nothing");
+test("a question to the keeper holds no change that needs no sign-off", () => {
+  const head = "b".repeat(40);
+  const asked = post(msg("ASK", "author-x", "Which of the two?", ["keeper"], head), 8);
+  assert.deepEqual(signOff(guardedFacts({ files: [{ filename: "scripts/check-x.mjs", additions: 1, deletions: 1 }], prPosts: [asked] })), {});
 });
 
 test("before the push no head is signable, and an unguarded change needs no sign-off", () => {
@@ -770,13 +709,11 @@ test("a push that replaces an approved head is refused, unless the head was bloc
   assert.match(round([signed("k1", old), ask("keeper", old, 10)]) ?? "", refused);
   assert.match(round([ask("keeper", next, 5), signed("k1", old)]) ?? "", refused, "asked before the approval");
   assert.match(round([signed("k1", old), ask("someone", next, 10)]) ?? "", refused);
-  // On a path of no list the approval is one that the author asked for; any other answer is just an answer.
+  // Where no sign-off is needed, a push loses none.
   const unlisted = { files: [{ filename: "scripts/check-x.mjs", additions: 1, deletions: 0 }] };
-  assert.match(round([ask("keeper", old, 5), signed("k1", old)], unlisted) ?? "", refused);
-  assert.equal(round([ask("keeper", old, 5), signed("k1", old), ask("keeper", next, 10)], unlisted), null);
-  assert.equal(round([signed("k1", old)], unlisted), null);
-  assert.equal(round([ask("keeper", next, 5), signed("k1", old)], unlisted), null, "the author asked about another head");
+  assert.equal(round([ask("keeper", old, 5), signed("k1", old)], unlisted), null, "an approval that nothing needed is not lost");
   assert.match(round([signed("k1", old), post(msg("ASK", "stranger", "And this one?", ["keeper"], next), 10)]) ?? "", refused, "somebody else's question");
+  assert.match(round([signed("k1", old), post(msg("ANSWER", "author-x", "This is the new head.", ["keeper"], next), 10)]) ?? "", refused, "a message that asks nothing");
   // A push after the keeper's no loses nothing, and an answer that says neither word gave nothing.
   assert.equal(round([signed("k1", old), said("refuses", "k1", old, 10)]), null);
   assert.equal(round([said(undefined, "k1", old)]), null);
@@ -813,10 +750,10 @@ test("a section runs past a fenced paste whose lines begin with '#' or '---'", (
 });
 
 test("prProblems refuses a sign-off from another account, and an awaited one is no finding", () => {
-  const f = facts({ files: [{ filename: "AGENTS.md", additions: 1, deletions: 0 }], keepers: ["k1"] });
+  const f = facts({ files: [{ filename: "DESIGN.md", additions: 1, deletions: 0 }], keepers: ["k1"] });
   assert.deepEqual(only(f), []);
   assert.deepEqual(only({ ...f, prPosts: [signed("someone", "a".repeat(40))] }), [
-    `C12: the ANSWER approves naming head ${"a".repeat(40)} for AGENTS.md was posted by someone, not by an account in AI_REVIEW_MAINTAINER`,
+    `C12: the ANSWER approves naming head ${"a".repeat(40)} for DESIGN.md was posted by someone, not by an account in AI_REVIEW_MAINTAINER`,
   ]);
 });
 

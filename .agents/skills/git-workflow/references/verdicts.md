@@ -56,7 +56,7 @@ newest verdict.
   in what the gate's App arms, and the run's `arm` job arms again. The head stays, and with it the
   keeper's approval. Never enqueue the pull request yourself.
 - **Without one:** push ONE empty commit ("A body-only fix" has the command), the description re-keyed to
-  it. It is a new head: a guarded change needs the keeper's approval of it
+  it. It is a new head: a change that needs the keeper's approval (C12) needs it again
   (`/charly-internals:coordination`, the keeper's approval), and then the UNJUDGED row's step.
 
 If it stalls again, ask the keeper (K6): no second re-run and no second commit.

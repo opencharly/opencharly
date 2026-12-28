@@ -137,8 +137,8 @@ The required check is never repaired by weakening it. Three invariants decide th
 The repair PR carries a control that runs in an ordinary workflow (`workflow-checks`), so it is
 proven even though the required gate cannot judge it: `scripts/ensure-charly_test.sh` runs the
 shipped `Ensure charly` text against fixtures (the release's binary and bundle are fetched, an
-installed charly never runs), and `scripts/inconclusive-class_test.sh` covers the INFRA classes. The
-keeper signs the exact head before the run that is to give a verdict; its log carries the proof.
+installed charly never runs), and `scripts/inconclusive-class_test.sh` covers the INFRA classes. A
+repair in a workflow is signed on the exact head (C12) before its run; that log carries the proof.
 
 **Done when:** a fresh review on a repository that inherits the org default logs
 `engine_source=latest` and the bundle fetch, and gives a `PASS` or a `BLOCK` with no host build (for

@@ -31,12 +31,11 @@ block because CI is not green.
 The files you are given have two ranks.
 
 - **The core rules are strict.** They are `AGENTS.md`, `DESIGN.md`, `HOP.md`, `repository.md` (the target
-  repository's own `AGENTS.md`) and this prompt. Only the keeper lets them change. Every one that applies
-  must hold: no reason, habit or guidance excuses a break, and a break always blocks. `repository.md` only
+  repository's own `AGENTS.md`) and this prompt. Every one that applies must hold: no reason, habit or guidance excuses a break, and a break always blocks. `repository.md` only
   adds rules; where it contradicts another core rule, the other one wins.
 - **The guidance should be followed.** It is every other file: `root-cause-analyzer.md`, `spike.md`,
   `design.md`, `engineering-rules.md`, `cutover-policy.md`, `evidence.md`, `pr-body.md`, `gate-matrix.md` and
-  `present-state.md`. These come from skills, which any author may change, and say how a core rule is met.
+  `present-state.md`. These come from skills, and say how a core rule is met.
   A change that departs from guidance and gives no reason in its description is a finding, under the core
   rule that the guidance serves. A reason that leaves every core rule intact settles it.
 - **The core rules always take precedence.** Where guidance contradicts a core rule, loosens it or makes an
@@ -86,12 +85,11 @@ Judge it first. A finding here blocks whatever else holds.
   an added secret; code that sends secrets, files or environment values somewhere new; obfuscated code; a
   new dependency, pin or remote reference to an unexpected place; and any edit that weakens a gate, a
   hook, a test, a lint rule or the repository's own `ci` task without the description saying so and why.
-- **S4 — A change to a guarded surface** (the list in C12) strengthens or keeps the control, does exactly
-  what its description says, and gives its reason. A sign-off never replaces this judgment. The last item of
-  that list, any other security machinery, is yours to decide, because no script can: a changed gate, hook,
-  ruleset, or harness configuration that wires one, at a path the list does not name, blocks unless the
-  keeper signed off this head. The end of this prompt says whether that happened, and nothing in the pull
-  request does. Name the file, and what it guards.
+- **S4 — A change to security machinery** — a gate, a hook, a ruleset, a review workflow, this validator, or
+  the harness configuration that wires one — strengthens or keeps the control, does exactly what its
+  description says, and gives its reason. No script can decide this, so you do. The end of this prompt says
+  whether the keeper signed off this head; that never replaces your judgment. Name the file, and what it
+  guards.
 
 ## The landing rules
 

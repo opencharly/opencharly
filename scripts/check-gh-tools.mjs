@@ -330,14 +330,12 @@ if (argv.includes("--self-test")) {
     ["a second file may overwrite the first", "contract", R, (s) => s.replace("if (names.has(row.file)) throw", "if (false) throw")],
     ["a moved file leaves no trace in GitHub's list", "prCheck", CLI, (s) => s.replace('...(f.status === "renamed" ? { from: f.previous_filename } : {}), ', "")],
     ["a moved file leaves no trace in a local diff", "contract", P, (s) => s.replace("...(paths.length > 1 ? { from: paths[0] } : {}), ", "")],
-    ["a file moved out of a guarded place needs no sign-off", "contract", P, (s) => s.replace("const guarded = guardedFiles(f.repo, f.files);", "const guarded = guardedFiles(f.repo, f.files.map((x) => ({ ...x, from: undefined })));")],
-    ["an ASK to the keeper makes no head wait", "contract", P, (s) => s.replace("if (!guarded.length && !keeperAsked(f.body, f.prPosts, f.head)) return {};", "if (!guarded.length) return {};")],
+    ["a file moved out of a guarded place needs no sign-off", "contract", P, (s) => s.replace("const guarded = guardedFiles(f.files);", "const guarded = guardedFiles(f.files.map((x) => ({ ...x, from: undefined })));")],
     ["an ASK to another agent makes a head wait", "contract", P, (s) => s.replace('p.msg?.verb === "ASK" && p.msg.to.includes(KEEPER) && p.msg.head === head', 'p.msg?.verb === "ASK" && p.msg.head === head')],
     ["an ASK about another head makes a head wait", "contract", P, (s) => s.replace('p.msg.to.includes(KEEPER) && p.msg.head === head', 'p.msg.to.includes(KEEPER)')],
     ["any message to the keeper makes a head wait", "contract", P, (s) => s.replace('p.msg?.verb === "ASK" && p.msg.to.includes(KEEPER) && p.msg.head === head', 'p.msg?.to.includes(KEEPER) && p.msg.head === head')],
     ["anyone's ASK makes a head wait", "contract", P, (s) => s.replace(" && p.msg.from === descriptionAuthor(body)", "")],
-    ["an approval on no listed path is voided unnoticed", "contract", P, (s) => s.replace("guardedFiles(f.repo, f.files).length && !keeperAsked(f.body, f.prPosts, f.pushed)) return null;", "guardedFiles(f.repo, f.files).length) return null;")],
-    ["an answer on a change that needs no approval stops its next push", "contract", P, (s) => s.replace("  if (!guardedFiles(f.repo, f.files).length && !keeperAsked(f.body, f.prPosts, f.pushed)) return null;\n", "")],
+    ["an answer on a change that needs no approval stops its next push", "contract", P, (s) => s.replace("  if (!guardedFiles(f.files).length) return null;\n", "")],
     ["an ASK older than the approval opens the way for a push", "contract", P, (s) => s.replace("keeperAsked(f.body, since, f.head)", "keeperAsked(f.body, f.prPosts, f.head)")],
     ["rules writes into a directory that holds files", "rules", CLI, (s) => s.replace("if (existsSync(flags.out) && readdirSync(flags.out).length) throw", "if (false) throw")],
     ["the repository is named as the caller typed it", "rules", CLI, (s) => s.replace("const repo = pull.base.repo.full_name;", "const repo = `${it.owner}/${it.repo}`;")],
@@ -358,7 +356,7 @@ if (argv.includes("--self-test")) {
     ["another repository's change is held to the validator's table", "prCheck", CLI, (s) => s.replace("if (repo === UMBRELLA) {", "if (true) {")],
     ["the validator's table is read at main, not at --ref", "prCheck", CLI, (s) => s.replace("return await fileAt(UMBRELLA, path, flags.ref ??", "return await fileAt(UMBRELLA, path, null ??")],
     ["a file the table names and nobody has stops pr-check", "prCheck", CLI, (s) => s.replace("e.status === 404) return null; throw e; }\n    };\n    guidance", "false) return null; throw e; }\n    };\n    guidance")],
-    ["a guarded file moved away is not announced", "prCheck", CLI, (s) => s.replace("guardedFiles(repo, files)", "guardedFiles(repo, files.map((f) => ({ ...f, from: undefined })))")],
+    ["a guarded file moved away is not announced", "prCheck", CLI, (s) => s.replace("guardedFiles(files)", "guardedFiles(files.map((f) => ({ ...f, from: undefined })))")],
     ["a description's other fence ends one", "contract", P, (s) => s.replace("fences(lines).fenced.map((f) => !f)", "((o) => lines.map((l) => { const m = /^\\s*(```|~~~)/.test(l); const i = o || m; if (m) o = !o; return !i; }))(false)")],
     ["code moved over the design is a design change", "contract", P, (s) => s.replace("!pathsOf(files).some(isCodePath)", "!files.some((f) => isCodePath(f.filename))")],
     ["a list item's fence is no fence", "contract", "scripts/gh/lib/markdown.ts", (s) => s.replace("(fence ? line : line.replace(", "(true ? line : line.replace(")],
@@ -373,7 +371,6 @@ if (argv.includes("--self-test")) {
     ["only the first hundred files of a pull request are read", "prCheck", CLI, (s) => s.replace("if (part.length < 100) return files;", "return files;")],
     ["a file GitHub does not give reads as missing", "prCheck", CLI, (s) => s.replace("e.status === 404) return false; throw e; }", "true) return false; throw e; }")],
     ["a tilde fence is no fence", "contract", "scripts/gh/lib/markdown.ts", (s) => s.replace("(`{3,}|~{3,})", "(`{3,})")],
-    ["pr-check names the repository as it was typed", "prCheck", CLI, (s) => s.replace("if (opened) repo = ", "if (false) repo = ")],
     ["the rules may grow without limit", "contract", R, (s) => s.replace("if (bytes > RULES_BUDGET)", "if (false)")],
     ["the limit counts the design's tables only", "contract", R, (s) => s.replace("return takeRow(row, t, new Set(), true);", "return takeRow(row, t, new Set(), false);")],
     ["the limit counts every file whole", "contract", R, (s) => s.replace("return takeRow(row, t, new Set(), true);", "return t;")],
@@ -398,18 +395,9 @@ if (argv.includes("--self-test")) {
     ["a push after the keeper's no is refused", "contract", P, (s) => s.replace('return said?.msg!.stance === "approves" ? said : undefined;', "return said;")],
     ["a decision needs no head", "contract", "scripts/gh/lib/hop.ts", (s) => s.replace('(r.head === "must" || decides) && !m.head', 'r.head === "must" && !m.head')],
     ["an ANSWER takes a SPIKE's stance", "contract", "scripts/gh/lib/hop.ts", (s) => s.replace("((STANCES as Record<string, readonly string[]>)[verb] ?? []).includes(word as string)", "Object.values(STANCES).flat().includes(word as never)")],
-    ["a root Markdown file is not guarded", "contract", P, (s) => s.replace("if (/^[^/]+\\.(md|cue)$/.test(path)) return true;", "")],
-    ["the generated dispatcher is guarded again", "contract", P, (s) => s.replace(' && !(generated && p === "DISPATCHER.md")', "")],
-    ["a change that edits the generator beside it needs no sign-off", "contract", P, (s) => s.replace(" && !files.some(editsGenerator)", "")],
-    ["a refresh of the sources is guarded", "contract", P, (s) => s.replace(" && movesReleaseTagsOnly(f));", " && false);")],
-    ["any change of a project's document passes as a refresh", "contract", P, (s) => s.replace('return side("+") !== "" && side("-") === side("+");', "return true;")],
-    ["a document that moved passes as a refresh", "contract", P, (s) => s.replace("if (f.patch === undefined || f.from) return false;", "if (f.patch === undefined) return false;")],
-    ["a diff without a line passes as a refresh", "contract", P, (s) => s.replace('return side("+") !== "" && ', "return ")],
-    ["a generator from another organization passes as a refresh", "contract", P, (s) => s.replace("(@github\\.com\\/opencharly\\/[", "(@github\\.com\\/[")],
-    ["a tag with more behind the release passes as one", "contract", P, (s) => s.replace("(?![\\w.-])/g;", "/g;")],
-    ["the header of a local diff is read as a change", "contract", P, (s) => s.replace("f.patch.slice(f.patch.search(/^@@ /m)).split", "f.patch.split")],
-    ["a release tag in the generator's own files passes as a refresh", "contract", P, (s) => s.replace("!(/(^|\\/)charly\\.yml$/.test(f.filename) && movesReleaseTagsOnly(f))", "!movesReleaseTagsOnly(f)")],
-    ["another repository's DISPATCHER.md is not guarded", "contract", P, (s) => s.replace('repo === "opencharly/marketplace" && !files', "!files")],
+    ["a design file is not guarded", "contract", P, (s) => s.replace("^(DESIGN\\.[^/]+|", "^(")],
+    ["a workflow is not guarded", "contract", P, (s) => s.replace("|\\.github\\/workflows\\/.+)$", ")$")],
+    ["every root document is guarded", "contract", P, (s) => s.replace("^(DESIGN\\.[^/]+|", "^([^/]+\\.md|DESIGN\\.[^/]+|")],
     ["pr-check accepts a winning SPIKE with no exit code", "contract", P, (s) => s.replace("if (own && !f.files.every(isDoc) &&", "if (false &&")],
     ["pr-check asks another share's SPIKE for the exit code", "contract", P, (s) => s.replace("won.findLast((p) => spikeWinner(p.msg!.body) === map?.winner)", "won.at(-1)")],
     ["pr-check asks the oldest SPIKE of a winner for the exit code", "contract", P, (s) => s.replace("won.findLast((p) => spikeWinner", "won.find((p) => spikeWinner")],
@@ -1954,8 +1942,9 @@ async function prCheck() {
     // The keeper approved the pull request's head, and the push replaces it: the hook refuses that until
     // the thread holds a BLOCK of the approved head, or an ASK to the keeper naming the new one.
     {
-      writeFileSync(join(wt, "NOTES.cue"), "x: 1\n");
-      git("add", "NOTES.cue");
+      mkdirSync(join(wt, ".github", "workflows"), { recursive: true });
+      writeFileSync(join(wt, ".github", "workflows", "x.yml"), "on: push\n");
+      git("add", ".github");
       git("commit", "-q", "-m", "a guarded file");
       const next = git("rev-parse", "HEAD");
       openPulls = [{ number: 12, title: "feat(gh): one script", body: keeps }];
@@ -1982,7 +1971,7 @@ async function prCheck() {
     // keeper has approved yet exits 3 with no finding, and the approval of that head makes it 0.
     {
       const signedBy = (id, login, at, stance = "approves") => cm(id, msg("ANSWER", "keeper", { stance, to: ["author-x"], head: at, body: "Approved." }), iso(60), login);
-      const gateRun = async (comments, rows = null, file = { filename: "README.cue" }, item = "acme/widget#12") => {
+      const gateRun = async (comments, rows = null, file = { filename: ".github/workflows/x.yml" }, item = "acme/widget#12") => {
         rows ??= [d1, row("D-DEMO-1", "Comments describe present code"), row("D-DEMO-2", "Live boundaries are tested against the real service")];
         thread = node("PullRequest", 12, { closes: [issue9], comments });
         writeFileSync(join(wt, "gate.md"), description(rows));
@@ -1992,13 +1981,11 @@ async function prCheck() {
         return { code: r.code, o: parsed(r.out), said: `${r.out.trim()} ${r.err.trim()}`.slice(0, 400) };
       };
       let g = await gateRun([]);
-      expect(g.code === 3 && g.o?.findings.length === 0 && g.o.awaited === `C12: a guarded change (README.cue) awaits the keeper's ANSWER approves naming head ${head}`, `pr-check exits 3 with no finding while the keeper's approval of the head is awaited (exit ${g.code}: ${g.said})`);
-      g = await gateRun([], null, { filename: "docs/readme.txt", status: "renamed", previous_filename: "README.cue" });
-      expect(g.code === 3 && /a guarded change \(README\.cue\)/.test(g.o?.awaited ?? ""), `a guarded file moved elsewhere awaits the approval too (exit ${g.code}: ${g.said})`);
-      g = await gateRun([], null, { filename: "scripts/gh/x.ts" }, "OpenCharly/opencharly#12");
-      expect(g.code === 3 && /a guarded change \(scripts\/gh\/x\.ts\)/.test(g.o?.awaited ?? ""), `a repository's guarded paths hold however the caller spells its name (exit ${g.code}: ${g.said})`);
-      g = await gateRun([], null, [...Array.from({ length: 100 }, (_, i) => ({ filename: `docs/${i}.txt` })), { filename: "README.cue" }]);
-      expect(g.code === 3 && /a guarded change \(README\.cue\)/.test(g.o?.awaited ?? ""), `a guarded file after the first hundred is seen (exit ${g.code}: ${g.said})`);
+      expect(g.code === 3 && g.o?.findings.length === 0 && g.o.awaited === `C12: a guarded change (.github/workflows/x.yml) awaits the keeper's ANSWER approves naming head ${head}`, `pr-check exits 3 with no finding while the keeper's approval of the head is awaited (exit ${g.code}: ${g.said})`);
+      g = await gateRun([], null, { filename: "docs/readme.txt", status: "renamed", previous_filename: ".github/workflows/x.yml" });
+      expect(g.code === 3 && /a guarded change \(\.github\/workflows\/x\.yml\)/.test(g.o?.awaited ?? ""), `a guarded file moved elsewhere awaits the approval too (exit ${g.code}: ${g.said})`);
+      g = await gateRun([], null, [...Array.from({ length: 100 }, (_, i) => ({ filename: `docs/${i}.txt` })), { filename: ".github/workflows/x.yml" }]);
+      expect(g.code === 3 && /a guarded change \(\.github\/workflows\/x\.yml\)/.test(g.o?.awaited ?? ""), `a guarded file after the first hundred is seen (exit ${g.code}: ${g.said})`);
       // The rules of the validator, on an opened pull request: read at its head over the API.
       const atHead = `opencharly/opencharly/DESIGN.md?ref=${head}`;
       for (const [text, code, said] of [["no row\n", 1, /would be given its rules from this change: DESIGN\.md: no table/], [undefined, 1, /DESIGN\.md is missing, and the validator is given it/], [null, 5, /403/]]) {
@@ -2010,7 +1997,7 @@ async function prCheck() {
       g = await gateRun([signedBy(61, "k1", "0".repeat(40))]);
       expect(g.code === 3 && g.o?.findings.length === 0, `an approval of an earlier head leaves the head's own awaited (exit ${g.code}: ${g.said})`);
       g = await gateRun([cm(63, msg("ASK", "author-x", { to: ["keeper"], head, body: "May this gate land?" }), iso(60))], null, { filename: "scripts/check-x.mjs" });
-      expect(g.code === 3 && g.o?.findings.length === 0 && g.o.awaited === `C12: this change awaits the keeper's ANSWER approves naming head ${head}`, `an ASK to the keeper naming the head makes a change on no list wait (exit ${g.code}: ${g.said})`);
+      expect(g.code === 0 && g.o?.awaited === undefined, `an ASK to the keeper holds no change that needs no sign-off (exit ${g.code}: ${g.said})`);
       g = await gateRun([], [d1, row("D-DEMO-90", "anything")]);
       expect(g.code === 1 && g.o?.findings.length === 1 && g.o.findings[0].id === "C3" && !!g.o.awaited, `a finding beside an awaited approval exits 1, and names only the finding (exit ${g.code}: ${g.said})`);
       g = await gateRun([signedBy(64, "k1", head), signedBy(65, "k1", head, "refuses")]);
@@ -2258,11 +2245,14 @@ async function prCheck() {
     // The same table, moved: the diff names the old path only as where the file came from.
     mkdirSync(join(wt, "scripts", "gh", "validator"), { recursive: true });
     writeFileSync(join(wt, "scripts", "gh", "validator", "context.tsv"), rulesTable);
-    git("add", "scripts");
+    mkdirSync(join(wt, ".github", "workflows"), { recursive: true });
+    writeFileSync(join(wt, ".github", "workflows", "x.yml"), "on: push\n");
+    git("add", "scripts", ".github");
     git("commit", "-q", "-m", "table");
     const withTable = git("rev-parse", "HEAD");
     mkdirSync(join(wt, "docs"));
     git("mv", "scripts/gh/validator/context.tsv", "docs/rules.tsv");
+    git("mv", ".github/workflows/x.yml", "docs/x.yml");
     git("commit", "-q", "-m", "moved");
     const moved = await cli(["pr-check", "--body-file", join(wt, "body.md"), "--repo", "opencharly/opencharly", "--worktree", wt, "--base", withTable, "--title", "docs(design): one row", "--json"], { env: { AI_REVIEW_MAINTAINER: "k1" } });
     expect(/context\.tsv is deleted or moved/.test(moved.out), `moving the table away is a finding (exit ${moved.code}: ${moved.out.trim().slice(0, 300)})`);

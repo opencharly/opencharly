@@ -32,8 +32,8 @@ the tool says the result is incomplete, narrow it with `--repo` and work repo by
 ## Hive-ready, decided together, and the keeper's queue
 
 - **Hive-ready**: `basis:outdated`, `basis:behavior`, `category:hygiene` — acceptance is
-  concrete, and the change touches no protected surface (the rulebook, the validator, a gate, a
-  hook or a permission rule).
+  concrete, and the change is no core decision and touches no workflow, validator, gate, hook or
+  permission rule.
 - **Decided together**: `type:decision`, and any other issue whose change is a shared or a core decision by
   HIVE.md, *Deciding together*. A session takes it through the steps there.
 - **The keeper's queue**: the validator, and any gate, hook or permission rule. HIVE.md,

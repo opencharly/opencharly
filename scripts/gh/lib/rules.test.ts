@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { fences } from "./markdown.ts";
 import { RULES_BUDGET, RULES_PROMPT, RULES_TABLE, contextRows, rulesProblems, sectionsOf, signOffNote, tablesOf, takeRow, type ContextRow } from "./rules.ts";
-import { designRowId, guardedPath } from "./prcheck.ts";
+import { designRowId } from "./prcheck.ts";
 
 const HEAD = "file\tpath\ttake";
 const read = (rel: string) => readFileSync(new URL(`../../../${rel}`, import.meta.url), "utf8");
@@ -115,8 +115,8 @@ test("a section that holds only a comment or a rule line has nothing under it", 
 test("the prompt ends with what a script read about the keeper's sign-off", () => {
   assert.match(signOffNote("a".repeat(40), { id: 7, login: "k1" }), /The head you judge is `a{40}`\. The keeper signed it off: comment 7, by @k1\.\n$/);
   assert.match(signOffNote("a".repeat(40), undefined), /The keeper has not signed it off\.\n$/);
-  // The prompt tells the validator to decide the last item of C12's list, and where the fact stands.
-  assert.match(read(RULES_PROMPT), /any other security machinery, is yours to decide[\s\S]*The end of this prompt says whether that happened/);
+  // The prompt tells the validator to judge security machinery itself, and where the fact stands.
+  assert.match(read(RULES_PROMPT), /No script can decide this, so you do\. The end of this prompt says\s+whether the keeper signed off this head/);
 });
 
 test("a fence that never closes is refused: it would hide every row and rule after it", () => {
@@ -210,21 +210,22 @@ test("the validator is given every C-rule but C0, and each skill's rules", () =>
   for (const r of rows.filter((x) => x.path.endsWith("/SKILL.md"))) assert.deepEqual(r.take, ["Rules"], r.path);
 });
 
-test("a page is taken in parts only where its headings are held: by the keeper, or as a skill's sections", () => {
-  for (const r of table().filter((x) => !guardedPath("opencharly/opencharly", x.path) && !x.path.endsWith("/SKILL.md"))) assert.deepEqual(r.take, ["whole"], r.path);
+/** A document in a repository's root: what every session follows. The rest of the table comes from skills. */
+const isCore = (r: ContextRow): boolean => !r.path.replace("<repository>/", "").includes("/");
+
+test("a page is taken in parts only where its headings are held: in a root document, or as a skill's sections", () => {
+  for (const r of table().filter((x) => !isCore(x) && !x.path.endsWith("/SKILL.md"))) assert.deepEqual(r.take, ["whole"], r.path);
 });
 
-test("the prompt ranks each file by who may change it: the guarded ones are core, every other is guidance", () => {
+test("the prompt ranks each file: a root document is core, every other is guidance", () => {
   const ranks = read(RULES_PROMPT).split("## Which rule wins")[1].split("\n## ")[0];
   const [, core, guidance] = ranks.split("\n- **");
   const named = (part: string) => new Set([...part.matchAll(/`([A-Za-z-]+\.md)`/g)].map((m) => m[1]));
-  const guarded = (r: ContextRow) => (r.path.startsWith("<repository>/") ? guardedPath("acme/widget", r.path.slice("<repository>/".length)) : guardedPath("opencharly/opencharly", r.path));
   assert.deepEqual([...named(core), ...named(guidance)].sort(), table().map((r) => r.file).sort(), "the prompt names the files the table gives, each once, and no other");
   for (const r of table()) {
-    assert.equal(named(core).has(r.file), guarded(r), `${r.file} is named as core exactly when it is guarded`);
-    assert.equal(named(guidance).has(r.file), !guarded(r), `${r.file} is named as guidance exactly when it is not guarded`);
+    assert.equal(named(core).has(r.file), isCore(r), `${r.file} is named as core exactly when it is a root document`);
+    assert.equal(named(guidance).has(r.file), !isCore(r), `${r.file} is named as guidance exactly when it is not a root document`);
   }
   // The ids a finding may name, beside AGENTS.md's own, are defined where the validator can read them.
   for (const id of ["S1", "S2", "S3", "S4", "L1", "L2", "L3"]) assert.match(read(RULES_PROMPT), new RegExp(`^- \\*\\*${id} — `, "m"));
-  assert.ok(guardedPath("opencharly/opencharly", RULES_PROMPT) && guardedPath("opencharly/opencharly", RULES_TABLE));
 });

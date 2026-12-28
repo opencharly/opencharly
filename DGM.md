@@ -33,7 +33,7 @@ must *prove* a rewrite raises expected utility, which no real system computes; D
 proof with a measured benchmark, and inherits reward hacking. The hive splits the question
 instead: where it is reproducible, the gate is the proof (C11); where it is a value judgement
 — what the product should be — only the keeper's signature decides (C3, K1/K2). That split is
-why an agent may improve the hive and may not rewrite the constitution.
+why an agent may improve the hive and may not change the design on its own.
 
 ## 2. The parts, mapped once
 
@@ -195,8 +195,8 @@ itself* — the recursion a Darwin Gödel machine is named for.
   each side counted in the same two windows; undefined when either side has fewer than ten
   pull requests or the author's drop is zero. A lesson that helps only its author is a local
   trick, not an improvement of the hive.
-- **The guard surface**: every merged change to a guarded surface (the rulebook's C12
-  lists them) carries the keeper's sign-off on its head, and no claim broke the
+- **The keeper's part**: every merged change to `DESIGN.md`, `DESIGN.cue` or a GitHub workflow
+  (the rulebook's C12) carries the keeper's sign-off on its head, and no claim broke the
   *Issue labels and hives* mandate's claim rule. Both counts are zero, or the wave reports which.
 
 A wave's **self-improvement claim** holds when, against the previous wave, the score did not
@@ -294,10 +294,11 @@ measured:
 - **the fresh validator** — a context that never authored the change, re-deriving every claim
   from the pull request, the tree and the rulebook (S1–S4). It is why a rewritten detection
   rule cannot pay: the reviewer's instructions come from `main`, not from the diff.
-- **the pinned rulebook and the keeper's signature** (*Is the hive improving itself?*) — recurrence is counted against the
-  rules as they stood, and every change to the rules, the protocol, this objective or the judge
-  carries the keeper's sign-off. Deleting the marker that detects a failure — the cheat DGM
-  caught its own agent making — shows up as an unresolved rule, not as an improvement.
+- **the pinned rulebook** (*Is the hive improving itself?*) — recurrence is counted against the
+  rules as they stood, and a GitHub workflow, the one that runs the judge included, changes only
+  with the keeper's sign-off.
+  Deleting the marker that detects a failure — the cheat DGM caught its own agent making — shows up as an
+  unresolved rule, not as an improvement.
 
 ## 8. Selection: which request next
 

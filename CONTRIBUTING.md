@@ -65,8 +65,8 @@ A change is done when it is proven, not when it compiles.
   written. The body follows the org's pull-request template and ends with the attribution
   lines the rulebook's *AI attribution (Fedora policy compliant)* section describes: the trailer
   block, with `Assisted-by:` derived from it.
-- A fresh validator that did none of the work judges it against the rulebook. A change to a
-  guarded surface (the rulebook's C12 lists them) also needs a keeper sign-off.
+- A fresh validator that did none of the work judges it against the rulebook. A change to
+  `DESIGN.md`, `DESIGN.cue` or a GitHub workflow also needs a keeper sign-off.
 - Each review round is one new commit, or none when no finding needs one; nothing is force-pushed or
   rebased after the first push.
 - Nobody merges by hand. A passing verdict arms the merge, and the merge is tagged.

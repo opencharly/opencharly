@@ -76,11 +76,12 @@ states, the stop control and how to resume after an interruption.
 
 **Ask the keeper only for one of these** (closed list; other texts cite the ids):
 
-- **K1 — A design change.** A plan cannot conform to DESIGN, or needs a change to `DESIGN.md`,
-  `DESIGN.cue` or `design/`, including an amendment for functionality DESIGN lacks; or a core decision
-  needs the keeper's yes. Ask once the hive's steps for it have ended (HIVE.md, *Deciding together*).
-- **K2 — A sign-off.** A keeper sign-off is required. Ask as soon as you know it, and for a core decision
-  once those steps have ended (K1).
+- **K1 — A design change.** A plan cannot conform to DESIGN, or needs a change to `DESIGN.md`
+  or `DESIGN.cue`, including an amendment for functionality DESIGN lacks. Ask once the hive's steps for
+  it have ended (HIVE.md, *Deciding together*); a core decision that they leave with two positions is a
+  question too.
+- **K2 — A sign-off.** A keeper sign-off is required (C12). Ask as soon as you know it, and for a change of
+  the design once those steps have ended (K1).
 - **K3 — An irreversible act.** An irreversible or outward-facing action outside `disposable:
   true` authority, or deleting work whose merge is not proven.
 - **K4 — A contradiction.** Two of the umbrella's authoritative files contradict each other, and
@@ -249,25 +250,16 @@ rerun the gate, or ask the keeper when the list above allows it.
   no direct push to `main`, and no agent merges. Hooks enforce what a script decides: these
   mechanics, the code gates, and before a push the org gate's `pr-check`. What a reader must judge
   belongs to agents and the fresh `pr-validator`. Install the umbrella's hooks once with
-  `./charly/bin/charly task hooks`. **The guarded surfaces** land only with the keeper's sign-off
-  on the head (HOP, below):
-  - every Markdown or CUE file at a repository's root (`AGENTS.md`, `DESIGN.md`, `HOP.md`,
-    `HOP.cue`, `HIVE.md` and `DGM.md` among them). The marketplace's `DISPATCHER.md` is
-    the one exception: it is generated, and the org's gate refuses a pull request whose committed
-    corpus is not the generator's output. `DISPATCHER.md` stays guarded in a change that also touches
-    what chooses or holds the generator: `tools/marketplace-cli/`, a `go.work`, or a `charly.yml`, unless
-    nothing in that `charly.yml` changes but release tags of `opencharly` repositories;
-  - the design text under `design/`, except its gate-state files (C3);
-  - the umbrella's `hooks/`, `.claude/hooks/` and `scripts/gh/`;
-  - in `opencharly/.github`, the label taxonomy and the review workflows (`pr-validator.yml`,
-    `org-wide-pr-validator-required.yml`);
-  - every file of `plugin-review` and `plugin-hop`;
-  - any other security machinery: a gate, a hook, a ruleset, or the harness configuration that wires
-    them.
+  `./charly/bin/charly task hooks`.
 
-  `pr-check` decides the listed paths before the model; the validator judges the last item (S4).
-  This is the one list of what needs the keeper's sign-off. A pin advance that only follows a
-  guarded producer, already landed with its sign-off, needs none of its own. *Detail:* `/charly-internals:git-workflow`.
+  **Two things land only with the keeper's sign-off** on the head (HOP, below), in every repository, and
+  nothing else needs one:
+  - `DESIGN.md` and `DESIGN.cue`;
+  - a GitHub workflow, which is every file under `.github/workflows/`.
+
+  `pr-check` decides this before the model. Whether a change to a gate, a hook, a ruleset or other security
+  machinery keeps the control is the validator's to judge, signed or not (S4); such work is claimed only
+  when the keeper directs it (HIVE.md, *Deciding together*). *Detail:* `/charly-internals:git-workflow`.
 
 ## HOP
 
@@ -361,13 +353,13 @@ can see which skills an author loaded.
 
 | Id | What it holds | Where the detail is |
 |---|---|---|
-| S1–S4 | the security screen | the validator's instructions; C12 lists the guarded surfaces |
+| S1–S4 | the security screen | the validator's instructions |
 | C1–C12 | the ground-truth rules, each mandate under the ids it names | this file, DESIGN, and the rules of the skill each names |
 | L1 | the pull request's description | `/charly-internals:git-workflow`, `references/pr-body.md` |
 | L2 | the gate for the change class | `/charly-internals:git-workflow`, `references/gate-matrix.md` |
 | L3 | the `Confidence:` tier, and HOP | `references/pr-body.md` there; [`HOP.md`](HOP.md) |
 
-The files that change only with the keeper's sign-off are strict: a break always blocks. A skill is
+This file, DESIGN, HOP and a repository's own `AGENTS.md` are strict: a break always blocks. A skill is
 guidance that should be followed: a departure needs a reason in the description, and a core rule always
 takes precedence over it.
 
@@ -431,8 +423,7 @@ Each mandate applies the rules to one area. Its skill carries the rest.
   HIVE.md says how to choose, how to record the join, and how to find the other members. Never claim, or take a share in a `PLAN`
   for, work that changes rule X — its text, its validator check or its control — while you author an
   open PR with an undisposed `BLOCK` finding citing X, by its id or by a section whose ids in
-  parentheses name X first. A subrepository's `AGENTS.md` carries no ids, so for it only the
-  sign-off applies.
+  parentheses name X first.
 - **Memory hygiene** (C1, C8). Save a fact about the system only once it is proven, and correct a memory
   the live system contradicts. A lesson belongs in its owning skill.
   *Detail:* `/charly-internals:session`.

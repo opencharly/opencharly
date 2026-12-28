@@ -93,8 +93,8 @@ Each line is a class of BLOCK the validator returns and the author can see first
    constant is quoted by its source, not as a measurement.
 8. **Re-read the whole unit you edited**, and its siblings, for a sentence your change made
    false.
-9. **A change to a gate, a hook, the validator or the rulebook's landing rules needs a
-   sign-off** — decided from the diff, even when it only adds a gate. When to ask:
+9. **A change to `DESIGN.md`, `DESIGN.cue` or a GitHub workflow needs a sign-off**, and nothing else
+   does (AGENTS.md C12). When to ask:
    `/charly-internals:coordination`, the keeper's approval.
 10. **The required headings exist as headings** in the LIVE body:
     `grep -c '^## Verification$'` for each, not a substring test.
@@ -112,7 +112,7 @@ Each line is a class of BLOCK the validator returns and the author can see first
     entry, an unanswered `BLOCK`, a `PLAN`'s `Depends on:` lines, on each guidance page the diff
     touches and the head still holds (anything under `.agents/`, and a root `.md`; a page the
     diff deletes is not judged) the facts `charly task verify` decides there — its `references/`
-    names resolve, its line and cold-read budgets, every `cli.ts` command and flag it names — and on the pushed head the keeper's sign-off for a guarded change. The gate runs the same command before its model,
+    names resolve, its line and cold-read budgets, every `cli.ts` command and flag it names — and on the pushed head the keeper's sign-off where C12 asks for it. The gate runs the same command before its model,
     and the tools run it for you: the git pre-push hook judges the commits you push against the
     open pull request's description, and `cli.ts pr create` and `cli.ts pr edit` judge a new
     description before they send it. `pr create` judges it against the worktree's commits. So does
@@ -121,7 +121,7 @@ Each line is a class of BLOCK the validator returns and the author can see first
     refuses the push, or sends nothing. The harness gate refuses `gh pr create`, `edit` and `new`:
     they judge nothing, and they need the GraphQL budget that every session of the account shares.
     The keeper's sign-off is the one fact these local checks never decide — it is given on
-    a head after the push, so a guarded change's new head is always pushed, and the gate's check
+    a head after the push, so the new head of such a change is always pushed, and the gate's check
     is red (C12) until the keeper's `ANSWER approves` names that head and the run is re-run; a sign-off on an
     earlier head does not count. Run it by hand to see the findings early:
 

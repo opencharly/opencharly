@@ -484,18 +484,13 @@ export function mixedDesignProblems(files: DiffFile[]): string[] {
 }
 
 /**
- * The surfaces a change lands on only with the keeper's sign-off on its head (AGENTS.md, the one list):
- * any Markdown or CUE file in a repository's root (`guardedFiles` holds the one exception), the design text, the umbrella's hooks and HOP
- * tooling, the label taxonomy and the review workflows of opencharly/.github, and every file of the
- * review engine's and HOP's plugins.
+ * What lands only with the keeper's sign-off on its head (AGENTS.md C12, the one list): a `DESIGN.*` file
+ * in a repository's root, and a GitHub workflow.
  */
-export function guardedPath(repo: string, path: string): boolean {
-  if (repo === "opencharly/plugin-review" || repo === "opencharly/plugin-hop") return true;
-  if (/^[^/]+\.(md|cue)$/.test(path)) return true;
-  if (repo === "opencharly/opencharly" && (isDesignPath(path) || /^(hooks|\.claude\/hooks|scripts\/gh)\//.test(path))) return true;
-  if (repo === "opencharly/.github" && /^(labels\/taxonomy\.json|\.github\/workflows\/(pr-validator|org-wide-pr-validator-required)\.yml)$/.test(path)) return true;
-  return false;
-}
+export const guardedPath = (path: string): boolean => /^(DESIGN\.[^/]+|\.github\/workflows\/.+)$/.test(path);
+
+/** The guarded files of one change, the old place of a moved one included. */
+export const guardedFiles = (files: DiffFile[]): string[] => pathsOf(files).filter(guardedPath);
 
 /**
  * The keeper's latest decision on `head` (HOP.md rule 14): an ANSWER that approves or refuses it, posted
@@ -521,62 +516,31 @@ const decisionsOf = (posts: Post[], head: string): Post[] =>
   posts.filter((p) => p.msg?.stance !== undefined && p.msg.from === KEEPER && p.msg.head === head);
 
 /**
- * Whether the author of the description asked the keeper about `head`: that is how an author says that
- * the head waits for the approval. Nobody else's question holds a change.
+ * Whether the author of the description asked the keeper about `head`.
  */
 const keeperAsked = (body: string, posts: Post[], head: string): boolean =>
   posts.some((p) => p.msg?.verb === "ASK" && p.msg.to.includes(KEEPER) && p.msg.head === head && p.msg.from === descriptionAuthor(body));
 
-/** A reference to a repository of the org at a release; the group is the reference without its tag. */
-const RELEASE_REF = /(@github\.com\/opencharly\/[\w./-]+):v\d+\.\d+\.\d+(?![\w.-])/g;
-
-/** Whether the file's patch moves nothing but the release tags of the org's repositories. */
-function movesReleaseTagsOnly(f: DiffFile): boolean {
-  if (f.patch === undefined || f.from) return false;
-  const lines = f.patch.slice(f.patch.search(/^@@ /m)).split("\n");
-  const side = (sign: string) => lines.filter((l) => l.startsWith(sign)).map((l) => l.slice(1).replace(RELEASE_REF, "$1")).join("\n");
-  return side("+") !== "" && side("-") === side("+");
-}
-
-/** Whether a file of the marketplace names or holds the generator, and this change does more to it than move a release. */
-const editsGenerator = (f: DiffFile): boolean =>
-  pathsOf([f]).some((p) => /^tools\/marketplace-cli\/|(^|\/)(charly\.yml|go\.work)$/.test(p)) &&
-  !(/(^|\/)charly\.yml$/.test(f.filename) && movesReleaseTagsOnly(f));
-
-/**
- * The guarded files of one change. The marketplace's `DISPATCHER.md` is generated, and the org's
- * required `config` check fails when the committed file is not the generator's output, so it is
- * not guarded. That proof is worth what the generator is worth, and the marketplace's own tree
- * names the generator: a change that edits it as well keeps the file guarded. A move to a release is no
- * such edit, because the producer landed what it released.
- */
-export function guardedFiles(repo: string, files: DiffFile[]): string[] {
-  const generated = repo === "opencharly/marketplace" && !files.some(editsGenerator);
-  return pathsOf(files).filter((p) => guardedPath(repo, p) && !(generated && p === "DISPATCHER.md"));
-}
-
 /**
  * A guarded change carries the keeper's `ANSWER approves` naming its exact head, posted by an account
- * in the keeper set (HOP.md rule 14). So does a change whose author asked the keeper about the head:
- * no list of paths holds every gate, so the author says that this one waits. Decided on an
- * opened pull request only: before the push there is no head to sign, so `keepers` is null there and
- * nothing is decided.
+ * in the keeper set (HOP.md rule 14). Decided on an opened pull request only: before the push there is
+ * no head to sign, so `keepers` is null there and nothing is decided.
  *
  * `problem` is a defect of the thread: an approval of this head from an account outside the keeper
  * set. `awaited` is no defect: the approval of this head does not exist yet, as after every push that
  * moves the head, or the keeper refused it. A refusal holds a change on any path. Each holds the landing.
  */
-export function signOff(f: Pick<PrFacts, "repo" | "head" | "body" | "files" | "prPosts" | "keepers">): { problem?: string; awaited?: string } {
+export function signOff(f: Pick<PrFacts, "head" | "files" | "prPosts" | "keepers">): { problem?: string; awaited?: string } {
   if (f.keepers === null) return {};
   const said = keeperDecision(f.prPosts, f.head, f.keepers);
   if (said?.msg!.stance === "approves") return {};
   if (said) return { awaited: `C12: the keeper refused head ${f.head} (ANSWER ${said.id}): push a head that answers it and ask the keeper for that one, or wait for the keeper's ANSWER approves naming this one` };
-  const guarded = guardedFiles(f.repo, f.files);
-  if (!guarded.length && !keeperAsked(f.body, f.prPosts, f.head)) return {};
-  const what = guarded.length ? `${guarded.slice(0, 3).join(", ")}${guarded.length > 3 ? ", …" : ""}` : "this change";
+  const guarded = guardedFiles(f.files);
+  if (!guarded.length) return {};
+  const what = `${guarded.slice(0, 3).join(", ")}${guarded.length > 3 ? ", …" : ""}`;
   const onHead = decisionsOf(f.prPosts, f.head).filter((p) => p.msg!.stance === "approves");
   if (onHead.length) return { problem: `C12: the ANSWER approves naming head ${f.head} for ${what} was posted by ${onHead.map((p) => p.login).join(", ")}, not by an account in AI_REVIEW_MAINTAINER` };
-  return { awaited: `C12: ${guarded.length ? `a guarded change (${what})` : what} awaits the keeper's ANSWER approves naming head ${f.head}` };
+  return { awaited: `C12: a guarded change (${what}) awaits the keeper's ANSWER approves naming head ${f.head}` };
 }
 
 /**
@@ -586,9 +550,9 @@ export function signOff(f: Pick<PrFacts, "repo" | "head" | "body" | "files" | "p
  * needs no word: its fix is a new head. Null when nothing is lost, as when the keeper only answered a
  * question on a change that needs no approval.
  */
-export function voidedApproval(f: Pick<PrFacts, "repo" | "head" | "body" | "files" | "prPosts" | "keepers" | "pushed">): string | null {
+export function voidedApproval(f: Pick<PrFacts, "head" | "body" | "files" | "prPosts" | "keepers" | "pushed">): string | null {
   if (!f.pushed || f.pushed === f.head) return null;
-  if (!guardedFiles(f.repo, f.files).length && !keeperAsked(f.body, f.prPosts, f.pushed)) return null;
+  if (!guardedFiles(f.files).length) return null;
   const approval = keeperApproval(f.prPosts, f.pushed, f.keepers);
   if (!approval) return null;
   const since = f.prPosts.slice(f.prPosts.indexOf(approval) + 1);
