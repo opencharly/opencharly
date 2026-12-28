@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { buildMessage, parseMessage, type Message, type Post } from "./hop.ts";
-import { asFinding, breakingSubject, cueVet, descriptionAuthor, filedKeys, footerLine, githubProducer, gitlinkMove, guardedFiles, guardedPath, implementedIssue, isDesignChange, isDesignExamplePage, localDiff, localProducerDocs, mixedDesignProblems, prProblems, producerFilesDoc, remoteProducerDocs, signOff, statProblems, submoduleUrl, voidedApproval, type DiffFile, type PrFacts } from "./prcheck.ts";
+import { DESIGN_EXAMPLE_PAGES, asFinding, breakingSubject, cueVet, descriptionAuthor, filedKeys, footerLine, githubProducer, gitlinkMove, guardedFiles, guardedPath, implementedIssue, isDesignChange, localDiff, localProducerDocs, mixedDesignProblems, prProblems, producerFilesDoc, remoteProducerDocs, signOff, statProblems, submoduleUrl, voidedApproval, type DiffFile, type PrFacts } from "./prcheck.ts";
 
 // The schema is HOP.cue, vetted by the pinned CUE binary — the same pair pr-check uses.
 const cue = execFileSync("bash", [new URL("../../design-cue.sh", import.meta.url).pathname], { encoding: "utf8" }).trim().split("\n").pop()!;
@@ -572,10 +572,8 @@ test("a design change is design text with its examples and censuses, and nothing
 
 test("the example pages are the documents design-examples.sh reads beside DESIGN.md", () => {
   const script = readFileSync(new URL("../../design-examples.sh", import.meta.url), "utf8");
-  const docs = script.match(/^docs=\(([^)]*)\)$/m)![1].split(/\s+/).filter((d) => d !== "DESIGN.md");
-  assert.ok(docs.length > 0);
-  for (const d of docs) assert.equal(isDesignExamplePage(d), true, d);
-  assert.equal(isDesignExamplePage("DESIGN.md"), false);
+  const docs = script.match(/^docs=\(([^)]*)\)$/m)![1].split(/\s+/);
+  assert.deepEqual(["DESIGN.md", ...DESIGN_EXAMPLE_PAGES].sort(), docs.sort());
 });
 
 test("DESIGN.md beside a census alone is a design change and nothing else", () => {
