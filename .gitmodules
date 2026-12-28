@@ -1238,3 +1238,87 @@
 	path = plugin-stop
 	url = https://github.com/opencharly/plugin-stop.git
 	branch = main
+[submodule "plugin-cpu"]
+	path = plugin-cpu
+	url = https://github.com/opencharly/plugin-cpu.git
+	branch = main
+[submodule "plugin-deploy"]
+	path = plugin-deploy
+	url = https://github.com/opencharly/plugin-deploy.git
+	branch = main
+[submodule "plugin-device"]
+	path = plugin-device
+	url = https://github.com/opencharly/plugin-device.git
+	branch = main
+[submodule "plugin-doc"]
+	path = plugin-doc
+	url = https://github.com/opencharly/plugin-doc.git
+	branch = main
+[submodule "plugin-driver-api"]
+	path = plugin-driver-api
+	url = https://github.com/opencharly/plugin-driver-api.git
+	branch = main
+[submodule "plugin-endpoint"]
+	path = plugin-endpoint
+	url = https://github.com/opencharly/plugin-endpoint.git
+	branch = main
+[submodule "plugin-env"]
+	path = plugin-env
+	url = https://github.com/opencharly/plugin-env.git
+	branch = main
+[submodule "plugin-group"]
+	path = plugin-group
+	url = https://github.com/opencharly/plugin-group.git
+	branch = main
+[submodule "plugin-harness"]
+	path = plugin-harness
+	url = https://github.com/opencharly/plugin-harness.git
+	branch = main
+[submodule "plugin-hook"]
+	path = plugin-hook
+	url = https://github.com/opencharly/plugin-hook.git
+	branch = main
+[submodule "plugin-isolation"]
+	path = plugin-isolation
+	url = https://github.com/opencharly/plugin-isolation.git
+	branch = main
+[submodule "plugin-memory"]
+	path = plugin-memory
+	url = https://github.com/opencharly/plugin-memory.git
+	branch = main
+[submodule "plugin-network"]
+	path = plugin-network
+	url = https://github.com/opencharly/plugin-network.git
+	branch = main
+[submodule "plugin-os"]
+	path = plugin-os
+	url = https://github.com/opencharly/plugin-os.git
+	branch = main
+[submodule "plugin-outbound"]
+	path = plugin-outbound
+	url = https://github.com/opencharly/plugin-outbound.git
+	branch = main
+[submodule "plugin-parameter"]
+	path = plugin-parameter
+	url = https://github.com/opencharly/plugin-parameter.git
+	branch = main
+[submodule "plugin-privilege"]
+	path = plugin-privilege
+	url = https://github.com/opencharly/plugin-privilege.git
+	branch = main
+[submodule "plugin-skill"]
+	path = plugin-skill
+	url = https://github.com/opencharly/plugin-skill.git
+	branch = main
+[submodule "plugin-source"]
+	path = plugin-source
+	url = https://github.com/opencharly/plugin-source.git
+	branch = main
+[submodule "plugin-storage"]
+	path = plugin-storage
+	url = https://github.com/opencharly/plugin-storage.git
+	branch = main
+[submodule "plugin-volume"]
+	path = plugin-volume
+	url = https://github.com/opencharly/plugin-volume.git
+	branch = main
