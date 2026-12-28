@@ -72,7 +72,7 @@ lesser version of the same instructions.
 ### Words of the product
 
 The first time a page uses one of these, say what it means, in these words. The product README's
-vocabulary holds the exact definitions, and the words not listed here: layer, deploy, substrate,
+vocabulary holds the exact definitions, and the words not listed here, such as deploy and
 plugin.[^product] The why-pages use **chamber** instead of box, candybox and check bed.
 
 | Word | First-use explanation |
@@ -94,10 +94,12 @@ that way.[^rules]
 
 ### Two sets of product words
 
-The words of the product are the shipped tool's; the product README, the rulebook, the host
-references and the skills use them. The architecture specifies the tool as it must become, in
-its closed term registry, and the grievances page writes its examples in that grammar. Where
-they differ:
+The architecture specifies the tool as it must become, and its closed term registry has one name
+for each concept. Every page uses that name, with one exception: where the shipped tool spells a
+word of its own, in a command, an option, a field or its output, the product README, the rulebook,
+the host references and the skills write that word, so that what a page says is what a reader types
+and sees. The grievances page writes its examples in the architecture's grammar. These words
+differ, and a row goes when a release spells the architecture's word:
 
 | The shipped tool | In the architecture and the grievances page |
 |---|---|
@@ -105,10 +107,12 @@ they differ:
 | check bed: a deploy you write and mark `disposable: true` | check instance: generated from the candy, never written |
 | deploy, or deployment: the two mean the same | deployment |
 | candybox | no single word: a deployment, and the guest inside a `pod` or `vm` |
-| layer: a candy with no base | candy |
-| substrate | deployment kind; venue for where a deployment is reached |
 | plugin; each word a plugin registers is a provider | plugin, and no word for "provider" |
 | `base:` with a candy list | `from:` with `require:` |
+
+Do not write a word that the registry lists under "Not" and that the shipped tool does not spell.
+Instead of *layer*, say candy; instead of *substrate*, say deployment kind, or venue for the place a
+deployment is reached.
 
 Keep to the set of the page you are on, and do not mix the two on one page. The architecture
 cannot use the left column at all: its own check fails on those words, and on every other word
@@ -138,8 +142,7 @@ reader who has never kept bees understands it at once, and it is something real 
 **Where a picture may appear.** In the pages that explain why, in the READMEs — the door — and in
 the site's chrome. A README pairs each picture with the product word it stands for (a chamber is
 built from a *box*), so a newcomer learns both at once. The how-pages — the rulebook, the
-architecture, the protocol, the skills — use the plain words and the defined terms only. On the
-site, a page is a *cell* and a group of pages a *comb*; nowhere else is *cell* a picture.
+architecture, the protocol, the skills — use the plain words and the defined terms only.
 
 **The tone.** Friendly, curious, busy, warm: a light read, with a smile.
 

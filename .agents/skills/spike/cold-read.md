@@ -12,11 +12,11 @@
 **Must:** prove it by rule 10's spike-equivalent: a regression test that fails on the unmodified tree and passes with the fix, posted as the `SPIKE` that names the class, says why no other candidate exists and pastes both runs.
 **Must not:** post no `SPIKE` at all; claim "obvious" without the test's two runs.
 
-## Your plan composes four layers at their latest versions; a skill says they work together
+## Your plan composes four candies at their latest versions; a skill says they work together
 **Must:** treat it as a high-risk assumption: build, deploy and check the composition on a disposable bed before the edits that depend on it; if the bed contradicts the skill, fix the skill in the same change.
 **Must not:** defer the proof to the final gate; add a version pin or a guard "to be safe" without proving the danger.
 
-## You only need to know roughly what the `pixi` layer installs
+## You only need to know roughly what the `pixi` candy installs
 **Must:** look it up in the skill; no bed.
 **Must not:** spend a bed run on a low-risk orientation question.
 

@@ -28,18 +28,18 @@ its thread, and who is there now from the hive's discussion (*Finding the other 
   to. The area hives partition the work: every issue in a pinned repository is in exactly
   one.
 - **Target hives: any number per issue.** They name the supported distro, backend or
-  substrate the work is specific to. An issue about libvirt's own shutdown path in `plugin-vm`
+  deployment kind the work is specific to. An issue about libvirt's own shutdown path in `plugin-vm`
   is in its area hive `hive:deploy`, in `hive:vm` (the repository is dedicated to it) and in
   `hive:libvirt` (the remedy changes libvirt's own code path), so each of those hives finds it.
 
 A target value is the shipped schema's own closed word, without a prefix or a suffix. The
 words come from the distro vocabulary (`#Distros`), the container engines (`_engineName`),
-the VM backends (`_vmBackendName`) and the substrate kinds (`_substrateKind`). A new distro,
-engine, backend or substrate in the schema is the one trigger for a new target hive.
+the VM backends (`_vmBackendName`) and the deployment kinds (`_substrateKind`). A new distro,
+engine, backend or deployment kind in the schema is the one trigger for a new target hive.
 
 A target hive and a `requires:` value can name the same thing, and the axis says which role
 it plays: `hive:podman` says the work is about podman, `requires:podman` says the proof's host
-needs podman. The engines, the VM backends and the substrates `vm`, `kubernetes` and `local`
+needs podman. The engines, the VM backends and the deployment kinds `vm`, `kubernetes` and `local`
 are the same bare word on both axes,
 which the taxonomy declares (`shares_values_with`); every query names the full `axis:value`.
 A distro is `hive:fedora` on one axis and `requires:distro-fedora` on the other, and the two
@@ -68,7 +68,7 @@ tool, or the generic probe verbs and fixtures that other hives' beds use.
 
 Rejected groupings:
 - **One hive per repository class** repeats the grid's mechanical column and splits one
-  domain's work across layers, plugins and pods.
+  domain's work across candies, plugins and pods.
 - **One hive per category** repeats `category:`.
 - **One hive per skill family** gives too many to choose from.
 - **One hive for everything** is the undivided queue this page replaces.

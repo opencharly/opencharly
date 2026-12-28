@@ -113,7 +113,7 @@ nothing has proven — a composition at its latest versions, a new mechanism, "t
      as the filer's `SPIKE` only when its first line begins `Supports`; a section that only
      reproduces the failure admits no `PLAN`.
 
-The round on other instruments — a schema shape, a move of code, a high-risk assumption, a layer
+The round on other instruments — a schema shape, a move of code, a high-risk assumption, a candy
 release — is `references/instruments.md`.
 
 Running a bed — which one, launching it, reading its verdict: `/charly-internals:bed-runs`.
@@ -136,7 +136,7 @@ failing as written and running as corrected.
 | Two repos' gates are each red only through the other's tag | A mutual import cycle, presented as an exemption | Spike each side against the other's BRANCH ref in a throwaway checkout: the carriers that fall name the ordered pair and prove the fix; then break the cycle (see `/charly-internals:cutover-policy`) — a red gate is never landed by attribution |
 | The spike passed, so its code is being committed | Spike code is shipping | Discard it; implement fresh; C11 still runs |
 | A guard, a fallback or a pinned-back version is added "to be safe" | An unproven caution | Prove the danger on a bed, or remove the guard |
-| The layers "probably compose" and the plan proceeds | The riskiest unknown is deferred to the most expensive moment | Build, deploy and check the composition now |
+| The candies "probably compose" and the plan proceeds | The riskiest unknown is deferred to the most expensive moment | Build, deploy and check the composition now |
 | A bed is spent confirming what a skill already says, with nothing depending on it | Low risk | Use the skill lookup |
 | A candidate fails and dropping part of the plan looks easier | A scope change dressed as a result | Spike the next candidate; when none works the RCA is redone. Scope is never cut on a spike result |
 | A candidate "fails" and its changed code was never proven to run | The instrument could not see the change: a stale binary, or the fix in a function the failing path never enters | Print a marker from the replaced path, rebuild, re-run; every result read before the marker appeared is void |

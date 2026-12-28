@@ -1,4 +1,4 @@
-# IMAGE.md — the image contract for the containerd substrate
+# IMAGE.md — the image contract for the containerd driver
 
 `CONTAINERD.md`, `K3S.md` and `LIBKRUN.md` describe what a **prepared host** must look
 like. This file describes the **images** that prepare one, and the **lease images** a
@@ -150,7 +150,7 @@ names the image (`pod-crabbox-<variant>:<tag>`), so the image tag and the git ta
 same build.
 
 The measured recipes for the `nested`, `k3s`, `k3s-krun` and `k3s-gpu` rows were exercised on
-fedora:43 guests. Rebasing them on CachyOS is a change of substrate: each image's bed
+fedora:43 guests. Rebasing them on CachyOS is a change of operating system: each image's bed
 re-proves its row rather than inheriting the measurement.
 
 | Image | Contents and requirements |
