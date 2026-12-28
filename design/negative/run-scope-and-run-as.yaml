@@ -1,0 +1,11 @@
+# rule: D-VAL-33
+# expect: step.0: writes both scope and run_as
+x:
+  description: A candy.
+  package: [jq]
+  step:
+    - run: the marker is made
+      command: touch /srv/marker
+      scope: user
+      run_as: redis
+      guard: {creates: /srv/marker}

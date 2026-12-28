@@ -1,7 +1,6 @@
 # What the org configures by itself
 
-`opencharly/.github` is the one source of the landing gate. Its owner script is
-`scripts/org-ruleset.sh` (`apply` / `verify`).
+`opencharly/.github` is the one source of the landing gate: `scripts/org-ruleset.sh` (`apply`, `verify`).
 
 ## The rulesets
 
@@ -13,8 +12,8 @@
   check, `validate / validate`, with the branch required to be up to date; no non-fast-forward
   push, no deletion, no creation.
 - **The only bypass actor** is the `charly-auto-merge` GitHub App, for the protected-`main`
-  writes only it makes: creating `main` for a new repo and the fork sync. There is no person's
-  or agent's bypass and no review rule: the validator is the gate.
+  writes only it makes: creating `main` for a new repo and the fork sync. Nobody else
+  has a bypass, and there is no review rule: the validator is the gate.
 - **Per-repo settings with no org default**, which `apply` sets from the script's one
   `repo_settings()` table: `allow_auto_merge`, `delete_branch_on_merge`, update-branch
   disabled, and the squash title and body (`PR_TITLE`, `PR_BODY`).
@@ -30,14 +29,18 @@ repository in exactly one class:
 | Class | Repositories | Checks |
 |---|---|---|
 | plugin, package | `plugin-`, `charly-`, `pkg-` | `go`, `config` |
-| config-only | `layer-`, `pod-`, `distro-`, `vm-`, `box-`, `cloud-` | `config` |
+| config-only | `layer-`, `pod-`, `distro-`, `vm-`, `box-`, `cloud-`, `asset-` | `config` |
 | core, product | the names the file lists, as in `ORG.md` | `go`, `config` |
+| corpus | `marketplace` | `go`, `config` with the corpus proof |
 | fork | GitHub's fork flag | none: a fork runs its upstream's workflows |
 
-`go` is build, vet, gofmt and test of every Go module outside `testdata/`. `config` is
-`charly box validate`, then the `ci` task where `charly.yml` declares one. A check runs where its
-subject exists. Every repository also runs the retired-name sweep, the description contract and
-its declared golangci-lint.
+`go` is build, vet, gofmt and test of every Go module outside `testdata/`; `config` is `charly box
+validate`. The corpus proof, a step of the `config` job, runs `charly marketplace generate` and
+fails when a generated file, a skill page or `DISPATCHER.md`, differs from the commit. It calls no
+script of the marketplace, whose tree holds the generator (`tools/marketplace-cli/`) and the refs
+list, and without a `charly.yml` it fails. Any other check runs where its subject exists. Every
+repository also runs the description contract and its declared golangci-lint, by the base branch's
+configuration and by the pull request's own where that differs. So a wanted loosening lands alone first.
 
 ## The landing chain
 
@@ -45,23 +48,24 @@ its declared golangci-lint.
    the reusable `pr-validator.yml`, and produces `validate / validate`.
 2. On a PASS the same workflow enables native auto-merge, squash.
 3. The merge is a `push` to the default branch, on which the repo's `tag-on-merge` caller invokes
-   the org's reusable workflow, one run per repository at a time. It tags the merge commit `v<YYYY.DDD.HHMM>`. Every repo's squash settings make that commit carry
-   the PR title and body (`squash_merge_commit_title=PR_TITLE`, `…_message=PR_BODY`, set by
-   `scripts/org-ruleset.sh`); nothing is written to `main` after the merge.
-   The Go-module repos — `sdk`, `spec`, `plugin-gh`, root modules with an external Go-module
-   consumer — are tagged in Go's form `v0.<YYYYDDD>.<HHMM>`; every other repo gets the plain
-   `v<YYYY>.<DDD>.<HHMM>`. A `plugin-` repo whose module is a SUBDIRECTORY additionally gets
-   `candy/<repo>/v0.<YYYYDDD>.<HHMM>` (`plugin-gh`'s module is at the root, so it does not). Each
-   run tags every untagged merge of the last 24 hours (`SWEEP_WINDOW_HOURS`), so a merge-queue
-   batch is tagged by its one run, and a merge without a tag after its run finished is a finding.
+   the org's reusable workflow, one run per repository at a time. It tags the merge commit
+   `v<YYYY.DDD.HHMM>`. Every repo's squash settings make that commit carry the PR title and body
+   (`squash_merge_commit_title=PR_TITLE`, `…_message=PR_BODY`, set by `scripts/org-ruleset.sh`);
+   nothing is written to `main` after the merge. The Go-module repos — `sdk`, `spec`, `plugin-gh`,
+   root modules with an external Go-module consumer — are tagged in Go's form `v0.<YYYYDDD>.<HHMM>`;
+   every other repo gets the plain `v<YYYY>.<DDD>.<HHMM>`. A `plugin-` repo whose module is a
+   SUBDIRECTORY additionally gets `candy/<repo>/v0.<YYYYDDD>.<HHMM>` (`plugin-gh`'s module is at the
+   root, so it does not). Each run tags every untagged merge of the last 24 hours
+   (`SWEEP_WINDOW_HOURS`), so a merge-queue batch is tagged by its one run, and a merge without a
+   tag after its run finished is a finding.
 4. In a repository that carries the `merge queue` ruleset, the armed request puts the PR in the
    queue, which runs the required workflow on its own head (a `merge_group` run): the deterministic
    checks on the merged tree, then `certify`, which calls no model and passes only when the latest
-   verdict is the gate's `PASS` for the head and the description. A queue entry is its own concurrency subject: the required workflow's group is
-   `pr-validator-<repo>-<pull_request number || merge_group head_ref>`, because a `merge_group`
-   run carries no pull request — without the fallback every entry in a repository shares the
-   empty-number group, each entry's run cancels another's, and GitHub removes the cancelled entry
-   from the queue.
+   verdict is the gate's `PASS` for the head, the description, the rules and the keeper's sign-off. When
+   one of the last three changed, `certify` fails and starts the validator's run on the pull request
+   again. A queue entry is its own concurrency subject: the group of the required workflow ends in the
+   pull request's number, or in `merge_group.head_ref`, because a `merge_group` run carries no pull
+   request. Without that, the entries of a repository would cancel each other's runs and leave the queue.
 
 ## A caller may not grant less than a job of the reusable declares
 
@@ -78,24 +82,22 @@ own live proof.
 
 ## Changing what the validator enforces
 
-The validator's rulebook is `opencharly/action-review`'s `rulebook/rulebook.md`: the gate checks
-that repository out at `vars.REVIEW_CONFIG_REF` (empty means `main`) and its `Load the org
-rulebook` step exports the file as the engine's `AI_REVIEW_PROMPT`, so a merge there is in force
-on the next review. The umbrella pins it. A change lands in this order:
+The validator judges by the umbrella's `AGENTS.md`, `DESIGN.md`, `HOP.md` and the rules of its
+skills, at the commit of `main` its verdict names on the line `Rules:`, and by the target
+repository's own `AGENTS.md` from its default branch. A rule changes in the pull request that edits
+its text, and is in force on the first review after the merge; no pin has to move. The merge queue
+compares the texts too: it refuses a `PASS` given before one of them changed, and starts the review
+again (step 4 above). A rule that blocks too much is taken back by a pull request that reverts it.
 
-1. The `action-review` PR, with a keeper sign-off (security machinery), merges and is tagged; the
-   next review runs with it.
-2. The umbrella's next pin PR (`charly task pins --param MODE=ff --param SCOPE=action-review` →
-   `init` → `verify`, landed by PR) moves the `action-review` pin onto it.
+- **What the model is given:** `scripts/gh/validator/context.tsv` names each file and the parts taken from it, no others.
+- **How it judges:** `scripts/gh/validator/prompt.md`, its system prompt, which also defines S1–S4 and L1–L3.
+- **See it:** the command in `.agents/agents/pr-validator.md` writes both, as the gate does.
+- **Whether a finished review used your umbrella rule:** the line `Rules: opencharly/opencharly@<commit> …` of its message names the commit it judged by. It did when, in a fetched umbrella checkout, `git merge-base --is-ancestor <your merge> <that commit>` exits 0.
 
-The keeper serves another revision without a merge by setting `REVIEW_CONFIG_REF` to that branch
-or tag. Which rulebook a review used is read from its run: the load step prints
-`rulebook=runner-config/rulebook/rulebook.md bytes=<n> ref=<commit>`.
-
-The umbrella `AGENTS.md` names every check id of that rulebook in "What the validator checks",
-and every rule section in its coverage table. A change that adds, renames or removes a check id
-changes those two tables in the umbrella PR of the same cutover; a reader of the three files
-checks that they name the same ids.
+A heading the table names is part of the gate: a rule set that cannot be read stops every review of
+the org, the repair's own included. So `pr-check` refuses a change that renames or empties one, or
+that takes the set over its budget, until the table follows in the same pull request. Were one on
+`main` all the same, the keeper names an earlier commit of `main` for the repair (below).
 
 ## When the gate cannot judge its own repair
 
@@ -105,58 +107,56 @@ The required check is never repaired by weakening it. Three invariants decide th
    resolves the pinned release, fetches its digest-verified binary and its
    `charly-plugins-linux-amd64.tar.gz` into the job's own directory, puts that binary first
    on `PATH`, exports `CHARLY_PLUGIN_DIR`, and refuses a bundle without `plugin-review` as
-   INFRA (`incomplete-bundle`). A charly installed on the runner is never run, whatever its
-   version: it is a host build, whose freshness guard refuses a checkout newer than itself
-   and whose plugin set is not the release's. The gate never builds a plugin on a runner, so
-   no runner's Go toolchain or module egress is an input to a verdict.
+   INFRA (`incomplete-bundle`). A charly installed on the runner is never run, and the gate builds
+   no plugin on a runner: neither its Go toolchain nor its module egress is an input to a verdict.
 2. **An infrastructure cause is INFRA, not a verdict.** `engine-build` (the welded plugin
-   could not be built), `config-load` (the gate's own config could not load) and the asset
-   classes set `inconclusive_infra=true` and are excluded from
-   `AI_REVIEW_AUTO_CLOSE_AFTER`; `engine_defective` still wins.
+   could not be built), `context-not-loaded` and `context-missing` (the engine did not load the
+   rules it was given) and the asset classes set `inconclusive_infra=true` and do not count toward
+   the round limit (`AI_REVIEW_AUTO_CLOSE_AFTER`); `engine_defective` still wins.
 3. **The repair is a keeper act under the narrowest bootstrap.** The required caller reads
    `pr-validator.yml@main`, so a PR repairing it cannot be judged by its own text. Use a
-   **repo-scoped** emergency `CHARLY_VERSION` on the repairing repo, pointing at a published
-   release already proven to produce a verdict (empty means the latest release):
+   **repo-scoped** emergency `CHARLY_VERSION` on each repository a pull request of the repair is in:
+   `opencharly/.github` for the workflow; for the engine `opencharly/plugin-review`, and `opencharly/charly`,
+   whose release carries it. Its value is a published release that gave a verdict; the log of such a run names it, `engine_source=latest tag=…`:
 
    ```sh
    gh variable list --repo opencharly/.github          # record the current value
    gh variable set CHARLY_VERSION --repo opencharly/.github --body <published-tag>
    # rerun the required check on the repair head (REST rerun)
-   gh variable delete CHARLY_VERSION --repo opencharly/.github   # immediately after the merge
+   gh variable delete CHARLY_VERSION --repo opencharly/.github   # once the latest release, which unset means, gives a verdict
    ```
 
-   The override is one repo, recorded in the PR body with its removal, and deleted as soon
-   as the repair merges. Never move the org pin, never add a human bypass, never patch the
-   fleet's on-PATH charly, and never merge past a red required check with `--admin`.
+   The PR body records the override and its removal. Never move the org pin, add a bypass actor, patch
+   the fleet's on-PATH charly, or merge past a red required check with `--admin`.
 
-The repair PR carries a control that runs in an ordinary workflow (`workflow-checks`), so it
-is proven even though the required gate cannot judge it: `scripts/ensure-charly_test.sh`
-extracts the shipped `Ensure charly` text and runs it against fixtures, asserting that the
-release's binary and bundle are fetched and an installed charly is never executed; `scripts/config-load-class_test.sh` covers the INFRA classes with a
-mutation control. The keeper signs the exact head before the run expected to produce a verdict
-(T4), and the run's own log carries the proof: the bundle fetch, `CHARLY_PLUGIN_DIR`, and a
-verdict.
+   When the step `Give the engine the rules` names a file or heading, the rules on the umbrella's `main`
+   are the broken input. The same commands then set and delete `RULES_COMMIT` on
+   `opencharly/opencharly`, where that repair lands. Its value is the full id of a commit of `main` that
+   gave a verdict, from the line `Rules:` of one; the gate refuses one that is not on `main`.
 
-The permanent removal of the bootstrap is to move the gate's orchestration out of the mutable
-required-workflow file into released code (the latest release, or the emergency `CHARLY_VERSION`
-pin), so a future gate behaviour fix is a producer release, which the keeper controls and no PR has
-to self-judge.
+The repair PR carries a control that runs in an ordinary workflow (`workflow-checks`), so it is
+proven even though the required gate cannot judge it: `scripts/ensure-charly_test.sh` runs the
+shipped `Ensure charly` text against fixtures (the release's binary and bundle are fetched, an
+installed charly never runs), and `scripts/inconclusive-class_test.sh` covers the INFRA classes. The
+keeper signs the exact head before the run that is to give a verdict; its log carries the proof.
+
+**Done when:** a fresh review on a repository that inherits the org default logs
+`engine_source=latest` and the bundle fetch, and gives a `PASS` or a `BLOCK` with no host build (for
+the rules: its `Rules:` names a commit with the repair); the control fails without the bundle and
+passes on the merged tree; the blocked pull requests were re-run; the override is gone; and ONE RCA
+issue names the missed control.
 
 ## Action versioning: a policy, not a reflex
 
-A workflow's `uses:` may name a major-version tag (`actions/checkout@v5`) or a full commit SHA.
-The two are a deliberate trade-off:
+A workflow's `uses:` names a major-version tag (`actions/checkout@v5`) or a full commit SHA, a
+deliberate trade-off:
 
-- a **version tag** follows the action's own patch and security fixes; the workflow stays
-  future-proof without maintenance, at the cost of accepting the action owner's releases;
-- a **full SHA** is immutable — it cannot be retargeted — at the cost of a manual bump for
-  every fix, which left undone is a stale action.
+- a **version tag** follows the action's own fixes, at the cost of accepting its owner's releases;
+- a **full SHA** cannot be retargeted, at the cost of a manual bump for every fix.
 
 The repository that runs the org's action-runtime pin control requires the SHA form for its own
-workflows. A repository that does not run that control should not acquire SHA pins by accident:
-a lint finding about `unpinned-uses` is a reason to DECIDE the repository's policy (and, if
-needed, adopt the control), never to hard-pin a change silently. Never pin as a drive-by in a
-fix for an unrelated behaviour.
+workflows. Elsewhere, a lint finding about `unpinned-uses` is a reason to DECIDE the repository's
+policy (and, if needed, adopt the control), never to pin silently or as a drive-by.
 
 ## The fleet's module egress
 

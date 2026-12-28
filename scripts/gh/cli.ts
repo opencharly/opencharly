@@ -4,41 +4,53 @@
  * the attribution trailers, what a session owes, and the watcher. Run it with node from the
  * umbrella root:
  *
- *   node scripts/gh/cli.ts comment <VERB> <item> [supports|refutes | takeover YYYY-MM-DDTHH:MMZ|earliest] [--to SLUG …] [--head SHA] [--body T | --body-file F] [--dry-run] [identity flags]
+ *   node scripts/gh/cli.ts comment <VERB> <item> [supports|refutes | approves|refuses | takeover YYYY-MM-DDTHH:MMZ|earliest] [--to SLUG …] [--head SHA] [--body T | --body-file F] [--dry-run] [identity flags]
+ *   node scripts/gh/cli.ts comment HELP <item> --wants RCA|SPIKE|PLAN|CLAIM|share --needs requires:<v>[,…] --until UTC|<n>h --body T [--dry-run] [identity flags]
  *   node scripts/gh/cli.ts issue   --repo O/R --title T --category category:<v> --type type:<v> --basis basis:<v>
  *                                  --problem "<what happens, and what should happen instead>"
  *                                  --observed O --expected E [--steps S] [--inputs I] [--impact X]
- *                                  [--rca-file F] [--spike-file F] [--remedies R] [--requires requires:<v>…]
+ *                                  [--rca-file F] [--spike-file F] [--remedies R]
+ *                                  [--requires requires:<v>…]   (optional: omit it unless the proof was checked)
  *                                  [--dry-run] [identity flags]
  *   node scripts/gh/cli.ts header  [identity flags]  |  --apply <commit-msg-file>
  *   node scripts/gh/cli.ts build   <VERB> [argument] [--to SLUG …] [--head SHA] --body-file F [--from SLUG | identity flags]
  *   node scripts/gh/cli.ts parse   [--file F] [--as comment|description] [--on issue|pr]
  *   node scripts/gh/cli.ts slug    <account>
- *   node scripts/gh/cli.ts due     [--agent A] [--org O] [--days N] [--check] [--json]
+ *   node scripts/gh/cli.ts announce available|working|away --hive H --until UTC|<n>h [--on O/R#N] [--knows F,…] [--takes RCA,…]
+ *                                  [--profile FILE] [--body T] [--dry-run] [identity flags]
+ *   node scripts/gh/cli.ts members --hive H [--capability requires:<v>…] [--json]
+ *   node scripts/gh/cli.ts due     [--agent A] [--org O] [--days N] [--check | --owed] [--json]
  *   node scripts/gh/cli.ts worklist --label L [--label L…] [--repo O/R | --org O] [--json]
- *                                  [--capable | --profile FILE] [--capability requires:<v>…]
+ *                                  [--calls] [--capable | --profile FILE] [--capability requires:<v>…]
  *   node scripts/gh/cli.ts watch   [--owned] [--agent A] [--events E] [--interval S] [--landmin M] [--timeout S] [--session S] [--no-arm-wake] [<item>…]
  *   node scripts/gh/cli.ts status  <item>…
- *   node scripts/gh/cli.ts pr-check <pr> [--body-file F] [--json]
- *                                  | --body-file F --repo O/R --issue O/R#N --worktree DIR --title SUBJECT [--base REF]
- *   node scripts/gh/cli.ts profile --from-doctor [--write] [--profile FILE]
+ *   node scripts/gh/cli.ts pr-check <pr> [--body-file F] [--title T] [--json] [--ref REV]
+ *   node scripts/gh/cli.ts pr-check --push <remote-url>      (the git pre-push hooks: refs on stdin)
+ *   node scripts/gh/cli.ts pr-check --body-file F --repo O/R --worktree DIR --title SUBJECT [--base REF]   (before the first push)
+ *   node scripts/gh/cli.ts pr create --title T --body-file F [--draft] [--worktree D]
+ *   node scripts/gh/cli.ts pr edit <pr> --body-file F [--title T] [--worktree D]
+ *   node scripts/gh/cli.ts rules   <pr> --out DIR [--ref REV] [--body-file F]
+ *   node scripts/gh/cli.ts profile [--write] [--profile FILE]
  *   node scripts/gh/cli.ts session start | stop | end | scratch   [--agent A]   (the harness's session controls)
+ *   node scripts/gh/cli.ts grid    [--wave YYYY-Www | --since DATE --until DATE] [--json]
+ *                                  (DGM.md §5: d, s, coverage, width and the clean rate over the pinned repositories)
  *
  * Identity flags: --agent, --harness, --session, --model, --confidence, --parent. A session
  * passes --agent and --model ONCE: they are recorded against its harness session id
  * (lib/sessions.ts), so every later command — and the commit-msg hook — resolves them.
- * --no-model (comment, build) writes an automation's message, which runs no model and so
+ * --no-model (comment, announce, build) writes an automation's message, which runs no model and so
  * carries no Model: (HOP.md section 9); every other required footer field stays required.
  *
  * comment   writes one HOP message (HOP.md section 2) — its header, the body, and this session's
  *           signature fields as its footer — after judging it against the thread as it stands
  *           (lib/hop.ts): a To: or Head: the verb does not take, a takeover time earlier than Time from
- *           now, a CLAIM without a PLAN, on an owned or reserved issue, a RELEASE or DONE from a
- *           non-owner, a PLAN over an owner, a verdict from the pull request's author — each is
+ *           now, a CLAIM without a PLAN, on an owned or reserved issue, a RELINQUISH or DONE from a
+ *           non-owner, a PLAN over an owner, a HELP for a step nobody may take now, a verdict from the pull request's author — each is
  *           refused with its rule. The words after the item are the verb line's argument:
- *           supports|refutes for a SPIKE, takeover <utc>|earliest for an ASK (section 8). An
- *           issue's assignee mirrors its owner. CLAIM, PLAN, RELEASE and DONE belong on the
- *           issue; PASS and BLOCK on the pull request.
+ *           supports|refutes for a SPIKE, approves|refuses for an ANSWER that decides on a head
+ *           (rule 14), takeover <utc>|earliest for an ASK (section 8). An issue's assignee
+ *           mirrors its owner. CLAIM, PLAN, RELINQUISH, DONE and HELP belong on the issue; PASS and BLOCK
+ *           on the pull request.
  * issue     files an issue whose description is an ISSUE message in HOP's issue template
  *           (section 12): the verb line, From:, the sections, the HOP line and this session's
  *           trailer block as its footer; the three label axes and any requires: values become
@@ -54,48 +66,81 @@
  *           without a Confidence: tier or with a legacy Agent: trailer, and leaves a commit made
  *           without an agent session alone.
  * due       what needs this session (lib/owned.ts `obligations`): an unanswered ASK or BLOCK, a
- *           RELEASE to answer, a claim that became valid, a lapsed reservation, a DONE, an issue
+ *           RELINQUISH to answer, a claim that became valid, a lapsed reservation, a DONE, an issue
  *           or a branch that landed work still owes. --check exits 1 while any is due, and also
- *           names every owned item no live watcher on this host covers (UNWATCHED).
+ *           names every owned item no live watcher on this host covers (UNWATCHED). --owed reads
+ *           only the threads that address the session, and lists what is due there: the push
+ *           hook's question.
  * pr-check  the facts of a pull request a script decides without reading for meaning
  *           (lib/prcheck.ts): the description's sections, its plan conformance map against
  *           HOP.cue's #PlanConformance and against DESIGN.md, the trailer block and its tier
  *           against the diff, a pasted diff --stat, the issue's PLAN, CLAIM and SPIKE winner, an
  *           unanswered BLOCK, a PLAN's Depends on: lines. --body-file judges a description not
  *           yet pushed; before the first push, the worktree's committed diff stands for the
- *           pull request's. Exits 1 with one line per finding.
+ *           pull request's. --ref names the commit of `main` DESIGN.md is read at. Exits 1 with one
+ *           line per finding, and 3 when there is none and the head still awaits the keeper's approval
+ *           (C12): a guarded path changed, or the author's ASK to the keeper names the head.
+ * pr        gives a pull request its description, and prints its URL. pr-check judges the file first,
+ *           and a finding exits 1 and sends nothing. It is all REST, which answers when the GraphQL
+ *           budget of `gh pr` is spent. --worktree names the worktree of the pull request (default: the
+ *           working directory). `create` opens the pull request of its branch into the repository's
+ *           default branch; push the branch before it. `edit` replaces the description, and the title when --title gives one; a
+ *           worktree ahead of the pushed head has it judged against the commits about to be pushed.
+ * rules     what the PR validator is given for a pull request: its system prompt (`prompt.md`) and the
+ *           rules, cut to the parts scripts/gh/validator/context.tsv names, written to DIR. All of it is
+ *           read from this repository at REV (`main` by default; the gate names a commit of it), never
+ *           from the working tree or the pull request; the target repository's AGENTS.md, when it has
+ *           one, comes from its default branch. The prompt ends with the head and whether the keeper
+ *           signed it off, by an account AI_REVIEW_MAINTAINER lists; it must list one. Prints the commit, and each file
+ *           with its bytes and digest, as JSON. Fails on a missing or empty file or heading.
  * worklist  a work order: the open issues carrying ALL the labels, each on its HOP path —
+ *           the ones with a call for help first, each call on a HELP line under its issue; --calls lists
+ *           only those; with a profile only the calls it can answer count and are shown —
  *           NEEDS-RCA, NEEDS-SPIKE, NEEDS-PLAN, READY, RESERVED, CLAIMED, QUIET-OWNER, DONE-MISSING.
  *
+ * announce  a STATUS on the hive's discussion (lib/members.ts), opening the discussion when the hive
+ *           has none. Proves: comes from the host's profile (`profile --write`, or --profile), never
+ *           from words typed here.
+ *           --until takes a UTC minute or hours from now (4h), at most 24 hours ahead.
+ * members   the hive's members now: each sender's latest STATUS whose Until: has not come, `away`
+ *           ones left out. --capability keeps those that prove every label named.
+ *
  * WHAT TO ARM: ONE watch over every open thread the session sent a message on — `watch --owned`
- * derives the set, and refuses an empty one: watching nothing is nothing to wait for — with NO `--events`: the default
- * is every event. `watch` prints the ARM baseline to stderr,
+ * derives the set — with NO `--events`: the default is every event. It refuses an empty set,
+ * except while the session's own STATUS says `available`: then it waits for a message addressed
+ * to the session or a call for help it can answer, until that STATUS ends. `watch` prints the ARM baseline to stderr,
  * then ONE wake line to stdout and exits. Every line ends with the item's full state:
  *   MERGED   <item>  (unblocked)
  *   CLOSED   <item>  closed without merging — find its successor   (a PR)
  *   CLOSED   <item>  issue closed as <reason> — read its closing comment …   (an issue)
- *   VERDICT  <item>  PASS|BLOCK|INCONCLUSIVE  <check> <conclusion> at <head>
+ *   VERDICT  <item>  PASS|BLOCK|INCONCLUSIVE|UNJUDGED  <check> <conclusion> at <head>
  *   MERGE    <item>  BEHIND|DIRTY|auto-merge DISARMED — and what to do about it
  *   CHECKS   <item>  failing on <head>: <check>:<conclusion>, …
  *   ASK      <item>  <thread>: ASK from <slug>: <first line> (due <time>)
- *   RELEASE  <item>  <thread>: <slug> offers this issue: CLAIM or ANSWER (due <time>)
+ *   RELINQUISH <item>  <thread>: <slug> offers this issue: CLAIM or ANSWER (due <time>)
  *   CLAIMABLE <item> <thread>: <owner> has not answered: a CLAIM is valid from <the ASK's takeover time>
- *   LAPSED   <item>  <thread>: <slug> did not answer the RELEASE
+ *   LAPSED   <item>  <thread>: <slug> did not answer the RELINQUISH
  *   COMMENT  <item>  <where> <VERB> from=<slug> to=<slug,…|-> [head=<sha>]: <first line> | …
  *   LANDING  <item>  PASS but not merged after <m>m (not armed / armed and silent) — what to do
  *   ARM      <item>  <state>   (the baseline; an item that already needs you wakes once at arm)
  *   NEEDS-YOU  <n> item(s) …: <item>, …   (stderr, at a --no-arm-wake re-arm)
+ *   HELP     <item>  from=<slug> wants=<step> needs=<labels> until=<time>: <first line>   (the STATUS says available)
+ *   FREE-ENDED  <hive>  the STATUS of a session with nothing in flight has ended
  *   TIMEOUT  no event within <n>s
  * Run it as the harness's MANAGED background command (never `&`/`disown`): its exit is the
  * wake. Re-arm after acting on a wake; arming the same watch again takes over the old one.
  *
- * EXIT  0 event / success · 1 a finding (due --check) · 2 the stop control refuses · 4 timeout · 5 usage or API error ·
- *       6 lock (a peer would not yield) · 7 rate limit with no reset named within the hour · 8 the initial poll failed · 143 terminated
+ * EXIT  0 event / success · 1 a finding (due --check) · 2 the stop control refuses · 3 the keeper's approval is awaited (pr-check) · 4 timeout · 5 usage or API error ·
+ *       6 lock (a peer would not yield) · 7 rate limit with no reset named within the hour · 8 the initial poll failed, or the owned set could not be read at two polls in a row · 143 terminated
  */
-import { execFileSync } from "node:child_process";
-import { existsSync, lstatSync, readFileSync, readdirSync, realpathSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { CLI_FILE, commandFlagsOf, guidanceProblems } from "./lib/guidance.ts";
+import { RULES_PROMPT, RULES_TABLE, contextRows, rulesProblems, signOffNote, takeRow } from "./lib/rules.ts";
+import { execFileSync, spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
+import { existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
+import { text as readText } from "node:stream/consumers";
 import { pathToFileURL } from "node:url";
 import { GhError, RateLimitedError, ghJson, rateLimitMessage } from "./lib/github.ts";
 import {
@@ -103,10 +148,9 @@ import {
   REQUIRES_NONE,
   REQUIRES_PREFIX,
   defaultProfilePath,
-  factsToCapabilities,
+  hostCapabilities,
   readProfile,
   requiresLabels,
-  runCharlyDoctor,
   satisfied,
   writeProfile,
 } from "./lib/requires.ts";
@@ -124,21 +168,27 @@ import {
   batchSnapshot,
   checkInterval,
   parseEvents,
-  parseItem,
   runWatch,
   stateSummary,
-  type Item,
 } from "./lib/watch.ts";
+import { parseItem, readThread, type Item, type ReadOptions, type SearchResult } from "./lib/thread.ts";
 import {
   FIELDS,
   LEGACY_TRAILERS,
   REPLY_MINUTES,
   REQUIRED_FIELDS,
+  STANCES,
+  STATUS_HOURS,
+  TAKES,
+  WANTS,
   TIERS,
   VERBS,
   buildMessage,
+  callBlock,
+  capabilityBlock,
   foreignSession,
   harnessSession,
+  hasSection,
   inheritedDefaultAgent,
   accountSlug,
   isSlug,
@@ -151,6 +201,7 @@ import {
   utcMinute,
   mirrorAssignee,
   parseMessage,
+  isStance,
   missingIdentity,
   postComment,
   renderTrailerBlock,
@@ -160,31 +211,42 @@ import {
   trailerFields,
   trailerWidthProblems,
   VALIDATOR,
+  type Call,
+  type Capability,
   type Field,
   type Identity,
   type Place,
+  type Stance,
+  type Member,
 } from "./lib/hop.ts";
+import { availableAs, freeWait, hiveThreads, membersOf, openHive, postOnHive } from "./lib/members.ts";
+import { currentWave, readGrid } from "./lib/grid.ts";
 import { readSession, recordSession, stateDir } from "./lib/sessions.ts";
 import { acquireLock, armedItems, recordArmed, watchKey } from "./lib/lock.ts";
 import {
   DEFAULT_ORG,
+  helpWanted,
   labelThreads,
   mergedThreads,
   obligations,
   inFlightThreads,
+  owedThreads,
+  ownedGrowth,
+  ownedItems,
   ownedSet,
   postsOf,
   prepareMessage,
-  readThread,
-  toItems,
   worklist,
+  type HelpCall,
   type Me,
   type Obligation,
-  type SearchResult,
 } from "./lib/owned.ts";
-import { asFinding, cueVet, descriptionAuthor, implementedIssue, prProblems, type DiffFile, type PrFacts } from "./lib/prcheck.ts";
+import {
+  asFinding, citedIds, cueVet, descriptionAuthor, filedKeys, gitlinkMove, guardedFiles, implementedIssue, isDesignChange, keeperApproval, keeperSet, localDiff, localProducerDocs, pathsOf, prProblems, remoteProducerDocs, signOff,
+  type DiffFile, type PrFacts,
+} from "./lib/prcheck.ts";
 
-export const EXIT = { OK: 0, FINDING: 1, BLOCK: 2, TIMEOUT: 4, USAGE: 5, LOCK: 6, RATE: 7, POLL: 8 } as const;
+export const EXIT = { OK: 0, FINDING: 1, BLOCK: 2, AWAITED: 3, TIMEOUT: 4, USAGE: 5, LOCK: 6, RATE: 7, POLL: 8 } as const;
 
 function usage(): string {
   const src = readFileSync(new URL(import.meta.url), "utf8");
@@ -222,7 +284,7 @@ export function parseArgs(argv: string[], booleans: string[] = []): { flags: Rec
   return { flags, pos };
 }
 
-function onlyFlags(flags: Record<string, string>, allowed: string[]): void {
+function onlyFlags(flags: Record<string, string>, allowed: readonly string[]): void {
   for (const k of Object.keys(flags)) if (!allowed.includes(k)) throw new UsageError(`unknown flag --${k}`);
 }
 
@@ -247,6 +309,34 @@ const nowEpoch = () => Math.floor(Date.now() / 1000);
 // --- identity -------------------------------------------------------------------------------
 
 const IDENTITY_FLAGS = ["agent", "model", "confidence", "parent", "harness", "session", "no-model"];
+
+/**
+ * Each command's accepted flags: the ONE list `onlyFlags` refuses others against, and the one the
+ * guidance facts read to decide that a `cli.ts <command> --<flag>` a text names exists
+ * (scripts/gh/lib/guidance.ts, run by pr-check and scripts/check-guidance-facts.mjs). pr-check reads
+ * it as text from an umbrella pull request that changes this file (`commandFlagsOf`), so each command
+ * keeps to one line.
+ */
+export const COMMAND_FLAGS: Record<string, readonly string[]> = {
+  "comment": [...IDENTITY_FLAGS, "body", "body-file", "dry-run", "to", "head", "wants", "needs", "until"],
+  "issue": [...IDENTITY_FLAGS, "repo", "title", "category", "type", "basis", "requires", "dry-run", "problem", "observed", "expected", "steps", "inputs", "impact", "rca-file", "spike-file", "remedies"],
+  "header": [...IDENTITY_FLAGS, "apply"],
+  "build": [...IDENTITY_FLAGS, "from", "to", "head", "body-file"],
+  "slug": [],
+  "parse": ["file", "as", "on"],
+  "announce": [...IDENTITY_FLAGS, "hive", "until", "on", "knows", "takes", "profile", "body", "dry-run"],
+  "members": ["hive", "capability", "json"],
+  "due": ["agent", "session", "org", "days", "check", "json", "owed"],
+  "worklist": ["label", "repo", "org", "json", "capable", "profile", "capability", "calls"],
+  "profile": ["write", "profile"],
+  "watch": ["events", "interval", "landmin", "timeout", "session", "workflow", "check", "no-arm-wake", "owned", "agent", "org"],
+  "pr-check": ["body-file", "repo", "worktree", "base", "json", "title", "push", "pr", "ref"],
+  "pr": ["title", "body-file", "draft", "worktree"],
+  "rules": ["out", "ref", "body-file"],
+  "status": ["workflow", "check"],
+  "session": ["agent", "model", "parent", "session", "org", "over"],
+  "grid": ["wave", "since", "until", "json"],
+};
 
 /**
  * The slug this CHECKOUT pins for every session rooted in it — `.claude/settings.local.json` or
@@ -310,6 +400,31 @@ function remember(harness: string, session: string, flags: Record<string, string
 function agentFor(flags: Record<string, string>): string {
   const [harness, session] = sessionPair(flags);
   const rec = recorded(harness, session);
+  // A SUB-AGENT shares its parent's harness session, so the session's record is the PARENT's. A
+  // stated parent (--parent or COORD_PARENT) with a slug of its own (--agent or COORD_AGENT) is that
+  // sub-agent: it signs as itself, with Parent: naming the parent (HOP.md section 9), and never
+  // rewrites the record, which stays the parent's. Its parent is the session's own slug.
+  const parent = flags.parent || process.env.COORD_PARENT || "";
+  const child = flags.agent || process.env.COORD_AGENT || "";
+  if (parent && child && child !== parent && child !== KEEPER && child !== VALIDATOR) {
+    if (rec.agent && rec.agent !== parent) {
+      throw new UsageError(
+        `harness session ${session} acts as '${rec.agent}', so a sub-agent it starts names --parent '${rec.agent}', not '${parent}'`,
+      );
+    }
+    return child;
+  }
+  // ONE harness session, ONE slug. Two processes that share a harness session id (a background
+  // agent, a shell of the same session) share its environment too, so a second slug passed as
+  // --agent would silently take the record over and every hook would resolve the wrong identity.
+  // A second slug gets its own harness session; a reserved slug (keeper, pr-validator) is the one
+  // message it is passed for and never changes the record.
+  if (flags.agent && flags.agent !== KEEPER && flags.agent !== VALIDATOR && rec.agent && flags.agent !== rec.agent) {
+    throw new UsageError(
+      `harness session ${session} already acts as '${rec.agent}': one harness session carries one slug, so '${flags.agent}' cannot take it over. ` +
+        `Run as '${rec.agent}', or start your own harness session so '${flags.agent}' has its own id`,
+    );
+  }
   const agent = resolveAgent({ arg: flags.agent, recorded: rec.agent, env: process.env.COORD_AGENT, projectDefault: projectDefaultAgent() });
   const own = agent === KEEPER || agent === VALIDATOR ? (rec.agent ?? "") : agent;
   if ((own && own !== rec.agent) || (flags.model && flags.model !== rec.model) || (flags.parent && flags.parent !== rec.parent)) {
@@ -377,17 +492,30 @@ function noteTruncated(what: string, r: SearchResult, err: (s: string) => void):
 
 // --- comment --------------------------------------------------------------------------------
 
+/** The values of a flag that takes a list. */
+const listFlag = (v: string | undefined): string[] => (v ?? "").split(",").map((x) => x.trim()).filter(Boolean);
+
+/** The `requires:` labels a flag lists. */
+function requiresFlag(flags: Record<string, string>, key: string): string[] {
+  const labels = listFlag(flags[key]);
+  for (const v of labels) if (!v.startsWith(REQUIRES_PREFIX) || v === REQUIRES_PREFIX) throw new UsageError(`--${key} must be '${REQUIRES_PREFIX}<value>', got '${v}'`);
+  return labels;
+}
+
 async function cmdComment(argv: string[], out: (s: string) => void): Promise<number> {
   const { flags, pos } = parseArgs(argv, ["dry-run", "no-model"]);
-  onlyFlags(flags, [...IDENTITY_FLAGS, "body", "body-file", "dry-run", "to", "head"]);
+  onlyFlags(flags, COMMAND_FLAGS["comment"]);
   if (pos.length < 2) throw new UsageError("comment takes <VERB> <item> [argument]");
   const verb = pos[0].toUpperCase();
   if (!isVerb(verb)) throw new UsageError(`invalid verb '${pos[0]}' — one of: ${VERBS.join(", ")} (HOP.md section 3)`);
   const [item] = items([pos[1]]);
-  const body = flags["body-file"] ? readFileSync(flags["body-file"], "utf8") : (flags.body ?? "");
-  const to = (flags.to ?? "").split(",").map((t) => t.trim()).filter(Boolean);
+  const text = flags["body-file"] ? readFileSync(flags["body-file"], "utf8") : (flags.body ?? "");
+  const to = listFlag(flags.to);
   const id = identityFrom(flags);
   const now = nowEpoch();
+  if (verb === "HELP") await refuseUnknownLabels(item.owner, listFlag(flags.needs));
+  const body = verb === "HELP" ? [callBlock(callFlags(flags, now)), text.trim()].filter(Boolean).join("\n\n") : text;
+  if (verb !== "HELP") for (const f of ["wants", "needs", "until"]) if (flags[f] !== undefined) throw new UsageError(`--${f} belongs to a HELP`);
   const msg = messageFrom(id, verb, body, { to, head: flags.head, ...verbArgument(verb, pos.slice(2), now) });
   const thread = await readThread(item);
   if (!thread) throw new UsageError(`${item.key} is neither an issue nor a pull request`);
@@ -400,21 +528,39 @@ async function cmdComment(argv: string[], out: (s: string) => void): Promise<num
   out(await postComment(item, prepared.text));
   // The assignee mirrors the owner: the account posts for the session; the record decides.
   if (verb === "CLAIM" && prepared.ownerAfter === id.agent) await mirrorAssignee(item, true);
-  if ((verb === "RELEASE" || verb === "DONE") && prepared.ownerAfter === "") await mirrorAssignee(item, false);
+  if ((verb === "RELINQUISH" || verb === "DONE") && prepared.ownerAfter === "") await mirrorAssignee(item, false);
   if (verb === "CLAIM" || verb === "ASK") out(`watch it: node scripts/gh/cli.ts watch --owned`);
   return EXIT.OK;
 }
 
+/** The call block of a HELP, from its flags. */
+function callFlags(flags: Record<string, string>, now: number): Call {
+  if (!flags.wants || !flags.needs) throw new UsageError(`a HELP needs --wants <${WANTS.join(" | ")}>, --needs <requires: labels, or ${REQUIRES_NONE}> and --until`);
+  return { wants: flags.wants as Call["wants"], needs: listFlag(flags.needs), until: untilFlag(flags, now) };
+}
+
+/** `--until` as a UTC minute: one that is given, or hours from now, cut to the minute before so that a whole day fits. */
+function untilFlag(flags: Record<string, string>, now: number): string {
+  if (!flags.until) throw new UsageError(`--until is required: a UTC minute, or hours from now such as 4h, at most ${STATUS_HOURS} hours ahead`);
+  const hours = /^([1-9][0-9]?)h$/.exec(flags.until);
+  return hours ? utcMinute(now + Number(hours[1]) * 3600 - 59) : flags.until;
+}
+
 /**
  * The verb line's argument from the words after the item (HOP.md section 2): `supports` or
- * `refutes` for a SPIKE; `takeover <utc>` for an ASK, where `takeover earliest` is the first
+ * `refutes` for a SPIKE; `approves` or `refuses` for an ANSWER that decides on a head; `takeover <utc>` for an ASK, where `takeover earliest` is the first
  * whole minute after now + Time + one minute, so the time stays at least Time after the moment
  * the comment is posted (section 8).
  */
-export function verbArgument(verb: string, words: string[], now: number): { stance?: "supports" | "refutes"; takeover?: string } {
+export function verbArgument(verb: string, words: string[], now: number): { stance?: Stance; takeover?: string } {
   const said = words.join(" ");
+  if (verb === "STATUS") throw new UsageError("a STATUS stands on a hive's thread, not on an issue or a pull request: post it with `announce`");
   if (verb === "SPIKE") {
-    if (said !== "supports" && said !== "refutes") throw new UsageError("a SPIKE takes supports or refutes after the item (HOP.md section 2)");
+    if (!isStance(verb, said)) throw new UsageError("a SPIKE takes supports or refutes after the item (HOP.md section 2)");
+    return { stance: said };
+  }
+  if (verb === "ANSWER" && words.length) {
+    if (!isStance(verb, said)) throw new UsageError("an ANSWER takes nothing, or approves or refuses, after the item (HOP.md rule 14)");
     return { stance: said };
   }
   if (verb === "ASK" && words.length) {
@@ -423,6 +569,64 @@ export function verbArgument(verb: string, words: string[], now: number): { stan
   }
   if (words.length) throw new UsageError(`a ${verb} takes no argument (HOP.md section 2), got '${said}'`);
   return {};
+}
+
+// --- announce and members --------------------------------------------------------------------
+
+function hiveFlag(flags: Record<string, string>): string {
+  if (!flags.hive) throw new UsageError("--hive is required: the hive's label, such as hive:charly");
+  return flags.hive.startsWith("hive:") ? flags.hive : `hive:${flags.hive}`;
+}
+
+/** Post the session's STATUS on its hive's discussion, opening the discussion when the hive has none. */
+async function cmdAnnounce(argv: string[], out: (s: string) => void): Promise<number> {
+  const { flags, pos } = parseArgs(argv, ["dry-run", "no-model"]);
+  onlyFlags(flags, COMMAND_FLAGS["announce"]);
+  if (pos.length !== 1 || !isStance("STATUS", pos[0])) throw new UsageError(`announce takes exactly one of ${STANCES.STATUS.join(", ")}`);
+  const stance = pos[0];
+  const hive = hiveFlag(flags);
+  await refuseUnknownLabels(DEFAULT_ORG, [hive]);
+  const id = identityFrom(flags);
+  const now = nowEpoch();
+  const block: Capability = { hive, until: untilFlag(flags, now) };
+  if (stance !== "away") {
+    const proves = readProfile(flags.profile || process.env[PROFILE_ENV] || defaultProfilePath());
+    block.proves = proves.length ? proves : [`${REQUIRES_PREFIX}none`];
+    block.knows = listFlag(flags.knows);
+    block.takes = listFlag(flags.takes);
+    if (!block.knows.length || !block.takes.length) throw new UsageError(`a STATUS ${stance} needs --knows <skill families> and --takes <${TAKES.join(",")}>`);
+  }
+  if (flags.on !== undefined) block.on = flags.on;
+  const body = [capabilityBlock(block), (flags.body ?? "").trim()].filter(Boolean).join("\n\n");
+  const msg = messageFrom(id, "STATUS", body, { stance });
+  const problems = messageProblems(msg, requiredFor(flags), now, REPLY_MINUTES, "hive");
+  if (problems.length) throw new UsageError(problems.join("; "));
+  if (flags["dry-run"]) {
+    out(buildMessage(msg));
+    return EXIT.OK;
+  }
+  const thread = (await hiveThreads()).find((t) => t.hive === hive) ?? (await openHive(hive));
+  out(await postOnHive(thread, buildMessage(msg)));
+  return EXIT.OK;
+}
+
+/** List a hive's members now, each with what its STATUS states. */
+async function cmdMembers(argv: string[], out: (s: string) => void): Promise<number> {
+  const { flags, pos } = parseArgs(argv, ["json"]);
+  onlyFlags(flags, COMMAND_FLAGS["members"]);
+  if (pos.length) throw new UsageError(`members takes no positional argument (got '${pos[0]}')`);
+  const hive = hiveFlag(flags);
+  const need = requiresFlag(flags, "capability");
+  await refuseUnknownLabels(DEFAULT_ORG, [hive, ...need]);
+  const { thread, members } = await membersOf(hive, nowEpoch());
+  const listed = members.filter((m) => satisfied(need, m.proves ?? []).ok);
+  if (flags.json === "1") {
+    out(JSON.stringify({ hive, url: thread?.url ?? "", members: listed }));
+    return EXIT.OK;
+  }
+  for (const m of listed) out(`${m.stance.toUpperCase().padEnd(9)}  ${m.slug}  until=${m.until}${m.on ? `  on=${m.on}` : ""}  takes=${m.takes!.join(",")}  proves=${m.proves!.join(",")}  knows=${m.knows!.join(",")}`);
+  out(`${listed.length} of ${members.length} member(s) of ${hive} now${thread ? `  ${thread.url}` : " — it has no discussion yet; the first announce opens it"}`);
+  return EXIT.OK;
 }
 
 // --- issue ----------------------------------------------------------------------------------
@@ -455,16 +659,18 @@ export function issueDescription(flags: Record<string, string>, id: Identity): s
   checkedTrailerBlock(id); // refuses a trailer line a squash commit would split
   const msg = messageFrom(id, "ISSUE", parts.join("\n\n"));
   const problems = messageProblems(msg);
+  // A section ends at the next heading, so a file that begins with one leaves its section empty, and no
+  // SPIKE, PLAN or CLAIM after it would count.
+  for (const [key, heading] of [["rca-file", "## Root cause analysis"], ["spike-file", "## Spike"]]) {
+    if (flags[key] && !hasSection(msg.body, heading)) problems.push(`--${key}: ${flags[key]} leaves the section '${heading}' empty; the command writes that heading, so begin the file with the text below it`);
+  }
   if (problems.length) throw new UsageError(problems.join("; "));
   return buildMessage(msg);
 }
 
 async function cmdIssue(argv: string[], out: (s: string) => void): Promise<number> {
   const { flags, pos } = parseArgs(argv, ["dry-run"]);
-  onlyFlags(flags, [
-    ...IDENTITY_FLAGS, "repo", "title", "category", "type", "basis", "requires", "dry-run",
-    "problem", "observed", "expected", "steps", "inputs", "impact", "rca-file", "spike-file", "remedies",
-  ]);
+  onlyFlags(flags, COMMAND_FLAGS["issue"]);
   if (pos.length) throw new UsageError(`issue takes no positional argument (got '${pos[0]}')`);
   if (!/^[^/\s]+\/[^/\s]+$/.test(flags.repo ?? "")) throw new UsageError("--repo must be owner/repo");
   if (!(flags.title ?? "").trim()) throw new UsageError("--title is required");
@@ -472,9 +678,7 @@ async function cmdIssue(argv: string[], out: (s: string) => void): Promise<numbe
     const v = (flags[axis] ?? "").trim();
     if (!v.startsWith(`${axis}:`) || v === `${axis}:`) throw new UsageError(`--${axis} must be '${axis}:<value>', one value from the closed set`);
   }
-  const requires = (flags.requires ?? "").split(",").map((v) => v.trim()).filter(Boolean);
-  if (requires.length === 0) requires.push(REQUIRES_NONE);
-  for (const v of requires) if (!v.startsWith(REQUIRES_PREFIX) || v === REQUIRES_PREFIX) throw new UsageError(`--requires must be '${REQUIRES_PREFIX}<value>', got '${v}'`);
+  const requires = requiresFlag(flags, "requires");
   for (const k of ["problem", "observed", "expected"]) {
     if (!(flags[k] ?? "").trim()) throw new UsageError(`--${k} is required: the problem statement is the one required section (HOP.md section 12)`);
   }
@@ -482,13 +686,14 @@ async function cmdIssue(argv: string[], out: (s: string) => void): Promise<numbe
   const id = identityFrom(flags);
   const body = issueDescription(flags, id);
   const labels = [...AXES.map((a) => flags[a].trim()), ...requires];
+  await refuseUnknownLabels(flags.repo.split("/")[0], labels);
   if (flags["dry-run"]) {
     out(body);
     out(`labels: ${labels.join(", ")}`);
     return EXIT.OK;
   }
-  // GitHub creates any label an issue names that the repo lacks — outside the taxonomy. Every
-  // label must already exist: `labels.sh sync` in opencharly/.github provisions them.
+  // GitHub creates any label an issue names that the repo lacks, without the taxonomy's color and
+  // description. Every label must already exist: `labels.sh sync` in opencharly/.github provisions them.
   const missingLabels: string[] = [];
   for (const name of labels) {
     try {
@@ -558,7 +763,7 @@ export function applyTrailers(file: string, env: Record<string, string | undefin
 
 function cmdHeader(argv: string[], out: (s: string) => void, err: (s: string) => void): number {
   const { flags, pos } = parseArgs(argv);
-  onlyFlags(flags, [...IDENTITY_FLAGS, "apply"]);
+  onlyFlags(flags, COMMAND_FLAGS["header"]);
   if (pos.length) throw new UsageError(`header takes no positional argument (got '${pos[0]}')`);
   if (flags.apply) {
     const problems = applyTrailers(flags.apply, process.env, flags);
@@ -583,13 +788,13 @@ function requiredFor(flags: Record<string, string>): readonly Field[] {
  */
 function cmdBuild(argv: string[], out: (s: string) => void): number {
   const { flags, pos } = parseArgs(argv, ["no-model"]);
-  onlyFlags(flags, [...IDENTITY_FLAGS, "from", "to", "head", "body-file"]);
+  onlyFlags(flags, COMMAND_FLAGS["build"]);
   if (pos.length < 1) throw new UsageError("build takes <VERB> [argument]");
   const verb = pos[0].toUpperCase();
   if (!isVerb(verb)) throw new UsageError(`invalid verb '${pos[0]}' — one of: ${VERBS.join(", ")} (HOP.md section 2)`);
   if (!flags["body-file"]) throw new UsageError("build needs --body-file");
   const body = readFileSync(flags["body-file"], "utf8");
-  const to = (flags.to ?? "").split(",").map((t) => t.trim()).filter(Boolean);
+  const to = listFlag(flags.to);
   const argument = verbArgument(verb, pos.slice(1), nowEpoch());
   const person = flags.from !== undefined;
   const id: Identity = person ? { agent: flags.from, harness: "", session: "", model: "", confidence: "" } : identityFrom(flags);
@@ -604,7 +809,7 @@ function cmdBuild(argv: string[], out: (s: string) => void): number {
 /** `slug` prints an account name written as a slug (HOP.md section 12), or exits 1 when none can be. */
 function cmdSlug(argv: string[], out: (s: string) => void): number {
   const { flags, pos } = parseArgs(argv);
-  onlyFlags(flags, []);
+  onlyFlags(flags, COMMAND_FLAGS["slug"]);
   if (pos.length !== 1) throw new UsageError("slug takes <account>");
   const slug = accountSlug(pos[0]);
   if (!isSlug(slug)) return EXIT.FINDING;
@@ -618,7 +823,7 @@ function cmdSlug(argv: string[], out: (s: string) => void): number {
  */
 function cmdParse(argv: string[], out: (s: string) => void): number {
   const { flags, pos } = parseArgs(argv);
-  onlyFlags(flags, ["file", "as", "on"]);
+  onlyFlags(flags, COMMAND_FLAGS["parse"]);
   if (pos.length) throw new UsageError(`parse takes no positional argument (got '${pos[0]}')`);
   if (flags.as && flags.as !== "comment" && flags.as !== "description") throw new UsageError("--as is comment or description");
   if (flags.on && flags.on !== "issue" && flags.on !== "pr") throw new UsageError("--on is issue or pr");
@@ -636,22 +841,33 @@ const dueLine = (o: Obligation, now: number): string =>
   `DUE  ${o.kind.toUpperCase().padEnd(15)} ${o.key}  ${o.what}${o.at > now ? `  (from ${new Date(o.at * 1000).toISOString()})` : ""}`;
 
 /** What needs the session now, and what is unwatched. */
-async function readDue(flags: Record<string, string>, me: Me, err: (s: string) => void) {
+async function readDue(flags: Record<string, string>, me: Me, err: (s: string) => void, opts: ReadOptions = {}) {
   const org = flags.org ?? DEFAULT_ORG;
   const now = nowEpoch();
-  const open = await inFlightThreads(org, me, now);
-  const merged = await mergedThreads(org, me, uint(flags.days, 14, "days"), now);
+  const open = await inFlightThreads(org, me, now, opts);
+  const merged = await mergedThreads(org, me, uint(flags.days, 14, "days"), now, opts);
   noteTruncated("the threads in flight", open, err);
   noteTruncated("the merged pull requests", merged, err);
   return { now, owned: ownedSet(open.threads, me, now), dues: obligations(open.threads, merged.threads, me, now) };
 }
 
+// The push hook's question: what is due on the threads that address this session.
+// The same judgment as `due` (obligations), over those threads read by their comments, with no
+// merged pull request, so no close-out step comes out and no owned set is read.
+async function readOwed(flags: Record<string, string>, me: Me, err: (s: string) => void) {
+  const now = nowEpoch();
+  const res = await owedThreads(flags.org ?? DEFAULT_ORG, me, now);
+  noteTruncated("the threads that address this session", res, err);
+  return { now, owned: [] as ReturnType<typeof ownedSet>, dues: obligations(res.threads, [], me, now, true) };
+}
+
 async function cmdDue(argv: string[], out: (s: string) => void, err: (s: string) => void): Promise<number> {
-  const { flags, pos } = parseArgs(argv, ["check", "json"]);
-  onlyFlags(flags, ["agent", "session", "org", "days", "check", "json"]);
+  const { flags, pos } = parseArgs(argv, ["check", "json", "owed"]);
+  onlyFlags(flags, COMMAND_FLAGS["due"]);
   if (pos.length) throw new UsageError(`due takes no positional argument (got '${pos[0]}')`);
   const me = requireMe(flags);
-  const { now, owned, dues } = await readDue(flags, me, err);
+  if (flags.owed === "1" && flags.check === "1") throw new UsageError("due --owed answers what is owed, not what is watched: it takes no --check");
+  const { now, owned, dues } = flags.owed === "1" ? await readOwed(flags, me, err) : await readDue(flags, me, err);
   const unwatched = flags.check === "1" ? unwatchedOf(owned, me) : [];
   if (flags.json === "1") {
     out(JSON.stringify({ owned, dues, unwatched }));
@@ -668,29 +884,37 @@ async function cmdDue(argv: string[], out: (s: string) => void, err: (s: string)
 // --- worklist and profile -------------------------------------------------------------------
 
 /**
- * A work order names labels of the org's taxonomy (`labels/taxonomy.json` in the org's `.github`):
- * a label it does not define, or one it retired, matches no issue anywhere, and an empty order
+ * An issue and a work order name labels of the org's taxonomy (`labels/taxonomy.json` in the org's
+ * `.github`). A repository may still hold a retired label, so an issue could get it; a work order
  * over it would read as "no work". It is refused by name instead.
  */
 async function refuseUnknownLabels(org: string, labels: string[]): Promise<void> {
-  const file = await ghJson<{ content: string }>(`/repos/${org}/.github/contents/labels/taxonomy.json`);
-  const tax = JSON.parse(Buffer.from(file.content, "base64").toString("utf8")) as {
-    labels: Array<{ name: string }>;
-    retired?: Array<{ name: string; replacement?: string }>;
-  };
-  const known = new Set(tax.labels.map((l) => l.name));
+  const { known, retired: gone } = await taxonomyLabels(org);
   for (const l of labels) {
     if (known.has(l)) continue;
-    const retired = (tax.retired ?? []).find((r) => r.name === l);
-    if (retired) throw new UsageError(`the label '${l}' is retired${retired.replacement ? ` — use '${retired.replacement}'` : ""}`);
-    throw new UsageError(`no label '${l}' in ${org}'s taxonomy (${org}/.github labels/taxonomy.json), so no issue carries it`);
+    const retired = gone.find((r) => r.name === l);
+    if (retired) throw new UsageError(`the label '${l}' is retired${retired.replacement ? ` — use '${retired.replacement}'` : ""}. ${retired.reason}`);
+    throw new UsageError(`no label '${l}' in ${org}'s taxonomy (${org}/.github labels/taxonomy.json)`);
   }
 }
 
+/** The labels of the org's taxonomy, and those it has retired. */
+async function taxonomyLabels(org: string) {
+  const file = await ghJson<{ content: string }>(`/repos/${org}/.github/contents/labels/taxonomy.json`);
+  const tax = JSON.parse(Buffer.from(file.content, "base64").toString("utf8")) as {
+    labels: Array<{ name: string }>;
+    retired?: Array<{ name: string; replacement: string | null; reason: string }>;
+  };
+  return { known: new Set(tax.labels.map((l) => l.name)), retired: tax.retired ?? [] };
+}
+
+/** One call for help, as the work list and the watch print it. */
+const callLine = (c: HelpCall): string => `HELP          ${c.key}  from=${c.from} wants=${c.wants} needs=${c.needs.join(",")} until=${c.until}: ${c.text}`;
+
 async function cmdWorklist(argv: string[], out: (s: string) => void, err: (s: string) => void): Promise<number> {
-  const { flags, pos } = parseArgs(argv, ["json", "capable"]);
-  onlyFlags(flags, ["label", "repo", "org", "json", "capable", "profile", "capability"]);
-  const labels = (flags.label ?? "").split(",").map((l) => l.trim()).filter(Boolean);
+  const { flags, pos } = parseArgs(argv, ["json", "capable", "calls"]);
+  onlyFlags(flags, COMMAND_FLAGS["worklist"]);
+  const labels = listFlag(flags.label);
   if (pos.length) throw new UsageError(`worklist takes no positional argument (got '${pos[0]}')`);
   if (labels.length === 0) throw new UsageError("worklist needs at least one --label — a work order is a label combination");
   if (flags.repo && !/^[^/\s]+\/[^/\s]+$/.test(flags.repo)) throw new UsageError("--repo must be owner/repo");
@@ -700,15 +924,13 @@ async function cmdWorklist(argv: string[], out: (s: string) => void, err: (s: st
   // The capability filter: an issue matches iff every requires: label on it is in the declared set.
   const profilePath = flags.profile || (flags.capable === "1" ? process.env[PROFILE_ENV] || defaultProfilePath() : "");
   const capabilities = profilePath ? readProfile(profilePath) : [];
-  const capabilityFlags = (flags.capability ?? "").split(",").map((v) => v.trim()).filter(Boolean);
-  for (const c of capabilityFlags) {
-    if (!c.startsWith(REQUIRES_PREFIX)) throw new UsageError(`--capability must be '${REQUIRES_PREFIX}<value>', got '${c}'`);
-    capabilities.push(c);
-  }
+  const capabilityFlags = requiresFlag(flags, "capability");
+  capabilities.push(...capabilityFlags);
   const filterRequested = Boolean(profilePath) || capabilityFlags.length > 0;
   let threads = res.threads;
   const skipped: Array<{ key: string; missing: string[] }> = [];
-  if (filterRequested) {
+  // A call is matched by what it wants done (`provable`), not by the fresh proof its issue requires.
+  if (filterRequested && flags.calls !== "1") {
     threads = [];
     for (const t of res.threads) {
       const verdict = satisfied(requiresLabels(t.labels), capabilities);
@@ -718,27 +940,27 @@ async function cmdWorklist(argv: string[], out: (s: string) => void, err: (s: st
     for (const s of skipped.slice(0, 10)) err(`SKIPPED  ${s.key}  needs ${s.missing.join(", ")}`);
     if (skipped.length > 10) err(`SKIPPED  ... ${skipped.length - 10} more`);
   }
-  const entries = worklist(threads, nowEpoch());
+  let entries = worklist(threads, nowEpoch(), REPLY_MINUTES, filterRequested ? capabilities : undefined);
+  if (flags.calls === "1") entries = entries.filter((e) => e.calls.length > 0);
   if (flags.json === "1") {
-    const byKey = new Map(threads.map((t) => [t.key, t]));
-    out(JSON.stringify(entries.map((e) => {
-      const need = requiresLabels(byKey.get(e.key)?.labels ?? []);
-      return { ...e, requires: need, missing: satisfied(need, capabilities).missing };
-    })));
+    out(JSON.stringify(entries.map((e) => ({ ...e, missing: satisfied(e.requires, capabilities).missing }))));
     return EXIT.OK;
   }
-  for (const e of entries) out(`${e.cls.toUpperCase().padEnd(12)}  ${e.key}  ${e.owner ? "owner=" + e.owner + "  " : ""}${e.title}`);
+  for (const e of entries) {
+    out(`${e.cls.toUpperCase().padEnd(12)}  ${e.key}  ${e.owner ? "owner=" + e.owner + "  " : ""}${e.title}`);
+    for (const c of e.calls) out(callLine({ ...c, key: e.key }));
+  }
   const counts = [...new Set(entries.map((e) => e.cls))].map((c) => `${entries.filter((e) => e.cls === c).length} ${c}`);
   out(`${entries.length} open: ${counts.join(" · ") || "none"}${skipped.length ? ` · ${skipped.length} skipped (capability)` : ""}`);
   return EXIT.OK;
 }
 
 async function cmdProfile(argv: string[], out: (s: string) => void): Promise<number> {
-  const { flags, pos } = parseArgs(argv, ["from-doctor", "write"]);
-  onlyFlags(flags, ["from-doctor", "write", "profile"]);
+  const { flags, pos } = parseArgs(argv, ["write"]);
+  onlyFlags(flags, COMMAND_FLAGS["profile"]);
   if (pos.length) throw new UsageError(`profile takes no positional argument (got '${pos[0]}')`);
-  if (flags["from-doctor"] !== "1") throw new UsageError("profile needs --from-doctor — the host facts come from `charly doctor --json`");
-  const capabilities = factsToCapabilities(await runCharlyDoctor(process.env.CHARLY_BIN || "charly"));
+  const { known } = await taxonomyLabels(DEFAULT_ORG);
+  const capabilities = hostCapabilities().filter((label) => known.has(label));
   const path = flags.profile || process.env[PROFILE_ENV] || defaultProfilePath();
   if (flags.write === "1") {
     writeProfile(path, capabilities);
@@ -752,7 +974,7 @@ async function cmdProfile(argv: string[], out: (s: string) => void): Promise<num
 
 async function cmdWatch(argv: string[], out: (s: string) => void, err: (s: string) => void): Promise<number> {
   const { flags, pos } = parseArgs(argv, ["no-arm-wake", "owned"]);
-  onlyFlags(flags, ["events", "interval", "landmin", "timeout", "session", "workflow", "check", "no-arm-wake", "owned", "agent", "org"]);
+  onlyFlags(flags, COMMAND_FLAGS["watch"]);
   const explicit = pos.length || flags.owned !== "1" ? items(pos) : [];
   const me = meFrom(flags);
   let its = explicit;
@@ -780,11 +1002,19 @@ async function cmdWatch(argv: string[], out: (s: string) => void, err: (s: strin
   // item the read missed (the search index lags a new thread).
   const marks = flags.owned === "1" ? ownedMarks(me) : [];
   if (marks.length) recordArmed([...marks, ...explicit.map((i) => i.key)]);
+  let armedEpoch = nowEpoch();
   if (flags.owned === "1" || me.agent) {
     try {
-      const open = await afterReset(() => inFlightThreads(flags.org ?? DEFAULT_ORG, me, nowEpoch(), { signal: abort.signal }), abort.signal, err);
+      const open = await afterReset(
+        () => {
+          armedEpoch = nowEpoch();
+          return inFlightThreads(flags.org ?? DEFAULT_ORG, me, armedEpoch, { signal: abort.signal });
+        },
+        abort.signal,
+        err,
+      );
       noteTruncated("the owned set", open, err);
-      const mine = toItems(ownedSet(open.threads, me, nowEpoch()).map((o) => o.key));
+      const mine = ownedItems(ownedSet(open.threads, me, nowEpoch()));
       const have = new Set(explicit.map((i) => i.key));
       const missing = mine.filter((i) => !have.has(i.key));
       if (flags.owned === "1") its = [...explicit, ...missing];
@@ -795,15 +1025,51 @@ async function cmdWatch(argv: string[], out: (s: string) => void, err: (s: strin
       err(`gh watch: the owned set could not be read (${e?.message ?? e}); watching the named items only`);
     }
   }
-  if (its.length === 0) throw new UsageError(
-      "nothing to watch — this session sent no message on an open issue or pull request, and owes or awaits no answer, and no item was named: there is nothing to wait for, so take the next item (`due`, then the work order's `worklist --capable`) or stop as done",
+  // A session that has announced itself available also waits for a call of its hive it can answer. With
+  // nothing in flight that is the only wait there is, and it ends with the STATUS.
+  const idle = its.length === 0;
+  let free: Member | null = null;
+  if (flags.owned === "1" && me.agent) {
+    const read = () => availableAs(me.agent, nowEpoch(), { signal: abort.signal });
+    try {
+      free = await (idle ? afterReset(read, abort.signal, err) : read());
+    } catch (e: any) {
+      if (abort.signal.aborted) return 143;
+      if (idle) throw e;
+      err(`gh watch: your STATUS could not be read (${e?.message ?? e}); this watch does not end at a call for help`);
+    }
+  }
+  if (idle && !free) {
+    throw new UsageError(
+      "nothing to watch — this session sent no message on an open issue or pull request, and owes or awaits no answer, and no item was named: there is nothing to wait for, so take the next item (`due`, then the work order's `worklist --capable`), or `announce available` and wait until your STATUS ends, or stop as done",
     );
+  }
+  const wait = freeWait(free, idle, timeoutSec, nowEpoch());
+  const known = new Set<string>();
+  const freshCalls = async (): Promise<HelpCall[]> => {
+    if (!free) return [];
+    const { calls, found } = await helpWanted(flags.org ?? DEFAULT_ORG, free, nowEpoch(), { signal: abort.signal });
+    noteTruncated("the calls for help", found, err);
+    return calls.filter((c) => !known.has(callLine(c)) && known.add(callLine(c)));
+  };
+  if (free) {
+    let calls: HelpCall[] = [];
+    try {
+      calls = await freshCalls();
+    } catch (e: any) {
+      if (abort.signal.aborted) return 143;
+      err(`gh watch: the calls for help could not be read; the watch asks again at its first poll: ${e?.message ?? e}`);
+    }
+    err(`FREE     ${free.hive}  available until ${free.until}: this watch also ends at a call for help you can answer${idle ? `, at a message addressed to ${me.agent}, or then` : ""}`);
+    for (const c of calls) (flags["no-arm-wake"] === "1" ? err : out)(callLine(c));
+    if (calls.length && flags["no-arm-wake"] !== "1") return EXIT.OK;
+  }
   const forget = recordArmed(its.map((i) => i.key));
   const org = flags.org ?? DEFAULT_ORG;
-  const grow =
-    flags.owned === "1"
-      ? async () => toItems(ownedSet((await inFlightThreads(org, me, nowEpoch(), { signal: abort.signal })).threads, me, nowEpoch()).map((o) => o.key))
-      : undefined;
+  const changed = ownedGrowth(org, me, armedEpoch, { signal: abort.signal });
+  let called: HelpCall[] = [];
+  const grow = flags.owned === "1" ? () => changed(nowEpoch()) : undefined;
+  const wanted = free ? async () => (called = await freshCalls()).length > 0 : undefined;
   const notable = { landMin, me: me.agent, tMin: REPLY_MINUTES, events };
   try {
     const res = await runWatch(its, {
@@ -815,7 +1081,7 @@ async function cmdWatch(argv: string[], out: (s: string) => void, err: (s: strin
       tMin: REPLY_MINUTES,
       workflow,
       check,
-      timeoutSec,
+      timeoutSec: wait.sec,
       signal: abort.signal,
       onNotice: err,
       onArm: (reports) => {
@@ -827,6 +1093,7 @@ async function cmdWatch(argv: string[], out: (s: string) => void, err: (s: strin
       },
       armWake: flags["no-arm-wake"] !== "1",
       grow,
+      wanted,
     });
     if (abort.signal.aborted) return 143;
     if (res.rateLimited) {
@@ -836,6 +1103,10 @@ async function cmdWatch(argv: string[], out: (s: string) => void, err: (s: strin
     if (res.seedError) {
       err(`gh watch: the initial poll failed: ${res.seedError.message}`);
       return EXIT.POLL;
+    }
+    if (res.wanted) {
+      for (const c of called) out(callLine(c));
+      return EXIT.OK;
     }
     if (res.fire) {
       out(res.fire.line);
@@ -851,6 +1122,10 @@ async function cmdWatch(argv: string[], out: (s: string) => void, err: (s: strin
     }
     if (res.armFired) {
       for (const r of res.reports) if (armNotable(r.snap, { ...notable, nowEpoch: nowEpoch() })) out(armWakeReport(r.item, r.snap));
+      return EXIT.OK;
+    }
+    if (res.timedOut && free && wait.ends) {
+      out(`FREE-ENDED  ${free.hive}  nobody addressed ${me.agent} before ${free.until}: take the next item, announce again or in another hive, or stop as done`);
       return EXIT.OK;
     }
     if (res.timedOut) {
@@ -880,58 +1155,249 @@ async function fileAt(repo: string, path: string, ref: string): Promise<string> 
   return Buffer.from(f.content, f.encoding as BufferEncoding).toString("utf8");
 }
 
-/** The committed diff of a worktree against its base, as `git diff --numstat` gives it. */
-function localDiff(worktree: string, base: string): DiffFile[] {
-  const text = execFileSync("git", ["-C", worktree, "diff", "--numstat", `${base}...HEAD`], { encoding: "utf8" });
-  return text
-    .split("\n")
-    .filter(Boolean)
-    .map((l) => {
-      const [a, d, ...name] = l.split("\t");
-      const filename = name.join("\t");
-      const patch = execFileSync("git", ["-C", worktree, "diff", "-U0", `${base}...HEAD`, "--", filename], { encoding: "utf8" });
-      return { filename, additions: Number(a) || 0, deletions: Number(d) || 0, patch };
-    });
+/**
+ * pr-check --push <remote-url>: the same check, run by the git pre-push hooks over the refs git hands
+ * them on stdin. For each branch pushed to GitHub that has an open pull request, the worktree's
+ * committed diff is judged against the pull request's live description in the local mode — exactly
+ * what the gate decides before its model, so a push the gate would refuse is refused here. A branch
+ * with no pull request has nothing to judge yet: `pr create` judges the description it gives.
+ */
+/**
+ * pr-check --push and `pr` judge BEFORE the gate. A keeper's sign-off is given on a head after it is
+ * pushed (HOP.md rule 14), so neither decides it, whatever the environment holds: a new head can always
+ * be published for its approval, and the gate refuses it until it is signed (C12).
+ */
+function beforeTheGate(): void {
+  delete process.env.AI_REVIEW_MAINTAINER;
+}
+
+/** The `owner/repo` a GitHub remote URL names, or null. */
+function githubRepo(url: string): string | null {
+  const m = url.match(/github\.com[:/]([\w.-]+)\/([\w.-]+?)(?:\.git)?\/?$/);
+  return m ? `${m[1]}/${m[2]}` : null;
+}
+
+/** The open pull request whose head is `branch` on `repo`, or null. */
+async function openPullOf(repo: string, branch: string): Promise<{ number: number; title: string; body: string | null } | null> {
+  const owner = repo.split("/")[0];
+  const open = await ghJson<Array<{ number: number; title: string; body: string | null }>>(
+    `/repos/${repo}/pulls?state=open&head=${encodeURIComponent(`${owner}:${branch}`)}`,
+  );
+  return open[0] ?? null;
+}
+
+/**
+ * pr create | edit: judge the description by the rules the gate decides before its model, then give it
+ * to GitHub over REST. Nothing is sent on a finding, or when the check cannot decide.
+ */
+async function cmdPr(argv: string[], out: (s: string) => void, err: (s: string) => void): Promise<number> {
+  beforeTheGate();
+  const { flags, pos } = parseArgs(argv, ["draft"]);
+  onlyFlags(flags, COMMAND_FLAGS["pr"]);
+  const [verb, ...named] = pos;
+  if (!["create", "edit"].includes(verb)) throw new UsageError("pr takes create or edit");
+  if (!flags["body-file"]) throw new UsageError(`pr ${verb}: --body-file is required`);
+  const git = (...a: string[]) => execFileSync("git", ["-C", flags.worktree ?? process.cwd(), ...a], { encoding: "utf8" }).trim();
+  const top = git("rev-parse", "--show-toplevel");
+  const branch = git("rev-parse", "--abbrev-ref", "HEAD");
+  const origin = git("remote", "get-url", "origin");
+  const own = githubRepo(origin);
+  // The file is read once, and the text sent is the text judged: a pipe gives it only once, and a file
+  // can change meanwhile.
+  const body = readFileSync(flags["body-file"], "utf8");
+  const check = async (args: string[]): Promise<number> => {
+    const dir = mkdtempSync(join(tmpdir(), "pr-body-"));
+    try {
+      writeFileSync(join(dir, "body.md"), body);
+      return await cmdPrCheck([...args, "--body-file", join(dir, "body.md")], out, err);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  };
+  const local = (repo: string, title: string, into: string, round: string[] = []) =>
+    check(["--repo", repo, "--worktree", top, "--title", title, "--base", `origin/${into}`, ...round]);
+
+  let judged: number;
+  let request: { path: string; method: string; body: Record<string, unknown> };
+  if (verb === "create") {
+    if (named.length) throw new UsageError(`pr create takes no pull request (got '${named[0]}')`);
+    if (!flags.title) throw new UsageError("pr create: --title is required");
+    if (!own) throw new UsageError(`pr create: ${origin} is not a GitHub repository`);
+    const { default_branch: base } = await ghJson<{ default_branch: string }>(`/repos/${own}`);
+    judged = await local(own, flags.title, base);
+    request = { path: `/repos/${own}/pulls`, method: "POST", body: { title: flags.title, head: branch, base, body, draft: flags.draft === "1" } };
+  } else {
+    if (named.length !== 1) throw new UsageError("pr edit: name one pull request");
+    if (flags.draft) throw new UsageError("pr edit takes no --draft");
+    const it = items(named)[0];
+    const repo = `${it.owner}/${it.repo}`;
+    const pr = await ghJson<{ title: string; base: { ref: string }; head: { ref: string; sha: string } }>(`/repos/${repo}/pulls/${it.num}`);
+    // An UPDATE round's description is written for the commits about to be pushed (git-workflow, the
+    // body before the push), so when the working tree is the pull request's own repository and branch,
+    // and its head descends from the pushed head, the description is judged against the worktree's
+    // committed diff — as the push hook judges it. Any other pull request is judged against its pushed
+    // head: a branch name alone never makes a worktree the pull request's.
+    const head = git("rev-parse", "HEAD");
+    const ahead = pr.head.sha !== head && spawnSync("git", ["-C", top, "merge-base", "--is-ancestor", pr.head.sha, head]).status === 0;
+    judged = repo === own && pr.head.ref === branch && ahead
+      ? await local(repo, flags.title || pr.title, pr.base.ref, ["--pr", String(it.num)])
+      : await check([it.key, "--title", flags.title || pr.title]);
+    request = { path: `/repos/${repo}/pulls/${it.num}`, method: "PATCH", body: { body, ...(flags.title ? { title: flags.title } : {}) } };
+  }
+  if (judged !== EXIT.OK) {
+    err(`pr ${verb}: the description breaks what the gate decides before its model, so nothing was sent`);
+    return judged;
+  }
+  const res = await ghJson<{ html_url: string }>(request.path, { method: request.method, body: request.body });
+  out(res.html_url);
+  return EXIT.OK;
+}
+
+async function prCheckPush(url: string, out: (s: string) => void, err: (s: string) => void): Promise<number> {
+  beforeTheGate();
+  const repo = githubRepo(url);
+  if (!repo) {
+    out(`pr-check: ${url || "the remote"} is not a GitHub repository — nothing to judge`);
+    return EXIT.OK;
+  }
+  const top = execFileSync("git", ["rev-parse", "--show-toplevel"], { encoding: "utf8" }).trim();
+  const headSha = execFileSync("git", ["-C", top, "rev-parse", "HEAD"], { encoding: "utf8" }).trim();
+  let rc: number = EXIT.OK;
+  for (const line of readFileSync(0, "utf8").split("\n")) {
+    const [, localSha, remoteRef] = line.trim().split(/\s+/);
+    if (!remoteRef?.startsWith("refs/heads/") || /^0+$/.test(localSha ?? "")) continue;
+    const branch = remoteRef.slice("refs/heads/".length);
+    const pr = await openPullOf(repo, branch);
+    if (!pr) {
+      out(`pr-check: ${branch} has no open pull request on ${repo} — nothing to judge before pr create`);
+      continue;
+    }
+    if (localSha !== headSha) {
+      err(`pr-check: the push sends ${localSha} for ${branch}, and the worktree's HEAD is ${headSha} — push the branch from the worktree that holds it, so the diff judged is the diff pushed`);
+      rc = EXIT.USAGE;
+      continue;
+    }
+    const dir = mkdtempSync(join(process.env.TMPDIR || tmpdir(), "pr-check-push-"));
+    try {
+      const file = join(dir, "body.md");
+      writeFileSync(file, pr.body ?? "");
+      out(`pr-check: ${repo}#${pr.number} — the pushed commits against its live description`);
+      const r = await cmdPrCheck(["--body-file", file, "--repo", repo, "--worktree", top, "--title", pr.title, "--pr", String(pr.number)], out, err);
+      rc = Math.max(rc, r);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  }
+  return rc;
+}
+
+/** The repository that holds the rules. */
+const UMBRELLA = "opencharly/opencharly";
+
+/** The files a pull request changes, as GitHub lists them. */
+async function pullFiles(repo: string, num: number): Promise<DiffFile[]> {
+  const files: DiffFile[] = [];
+  for (let page = 1; ; page++) {
+    const part = await ghJson<Array<DiffFile & { status: string; previous_filename?: string }>>(`/repos/${repo}/pulls/${num}/files?per_page=100&page=${page}`);
+    files.push(...part.map((f) => ({ filename: f.filename, ...(f.status === "renamed" ? { from: f.previous_filename } : {}), additions: f.additions, deletions: f.deletions, patch: f.patch })));
+    if (part.length < 100) return files;
+  }
+}
+
+async function cmdRules(argv: string[], out: (s: string) => void): Promise<number> {
+  const { flags, pos } = parseArgs(argv);
+  onlyFlags(flags, COMMAND_FLAGS["rules"]);
+  if (pos.length !== 1 || !flags.out) throw new UsageError("rules: name one pull request and --out <dir>");
+  const it = items(pos)[0];
+  // With no account to look for, "not signed off" would be a guess stated as a fact.
+  const keepers = keeperSet(process.env.AI_REVIEW_MAINTAINER ?? "");
+  if (!keepers.length) throw new UsageError("rules: AI_REVIEW_MAINTAINER lists no account, so whether the keeper signed the head off cannot be read");
+  if (existsSync(flags.out) && readdirSync(flags.out).length) throw new UsageError(`rules: ${flags.out} is not empty, and a file left there reads as a rule`);
+  const pull = await ghJson<{ body: string | null; base: { repo: { full_name: string; default_branch: string } }; head: { sha: string } }>(`/repos/${it.owner}/${it.repo}/pulls/${it.num}`);
+  const repo = pull.base.repo.full_name; // as GitHub spells it, whatever the caller typed
+  const body = flags["body-file"] ? readFileSync(flags["body-file"], "utf8") : (pull.body ?? "");
+  const cited = citedIds(body);
+  const wholeDesign = repo === UMBRELLA && isDesignChange(await pullFiles(repo, it.num));
+  const { sha } = await ghJson<{ sha: string }>(`/repos/${UMBRELLA}/commits/${encodeURIComponent(flags.ref ?? "main")}`);
+  const at = (path: string) => fileAt(UMBRELLA, path, sha);
+  const write = (name: string, text: string) => {
+    const path = resolve(flags.out, name);
+    writeFileSync(path, text);
+    return { path, bytes: Buffer.byteLength(text), sha256: createHash("sha256").update(text).digest("hex") };
+  };
+  const prompt = await at(RULES_PROMPT);
+  if (prompt.trim() === "") throw new Error(`${RULES_PROMPT} is empty`);
+  const thread = await readThread(it);
+  if (!thread) throw new Error(`${it.key} could not be read`);
+  const approval = keeperApproval(postsOf(thread), pull.head.sha, keepers);
+  const parts: Array<[string, string]> = [];
+  for (const row of contextRows(await at(RULES_TABLE))) {
+    const own = row.path.startsWith("<repository>/") ? row.path.slice("<repository>/".length) : null;
+    if (own !== null && repo === UMBRELLA) continue; // its own AGENTS.md is the first file already
+    let text: string;
+    try {
+      text = own === null ? await at(row.path) : await fileAt(repo, own, pull.base.repo.default_branch);
+    } catch (e) {
+      if (own !== null && e instanceof GhError && e.status === 404) continue; // a repository may have no rules of its own
+      throw e;
+    }
+    parts.push([row.file, takeRow(row, text, cited, wholeDesign)]);
+  }
+  // Written once every part is there, so a failure leaves nothing a caller could take for the rules.
+  mkdirSync(flags.out, { recursive: true });
+  const files = parts.map(([name, text]) => write(name, text));
+  out(JSON.stringify({ rules: `${UMBRELLA}@${sha}`, prompt: write("prompt.md", prompt.trimEnd() + "\n" + signOffNote(pull.head.sha, approval)), files, reference_bytes: files.reduce((n, f) => n + f.bytes, 0) }));
+  return EXIT.OK;
 }
 
 async function cmdPrCheck(argv: string[], out: (s: string) => void, err: (s: string) => void): Promise<number> {
-  const { flags, pos } = parseArgs(argv, ["json"]);
-  onlyFlags(flags, ["body-file", "repo", "issue", "worktree", "base", "json", "title"]);
-  // Before the first push there is no pull request: the description, the repository, the issue
+  const { flags, pos } = parseArgs(argv, ["json", "push"]);
+  onlyFlags(flags, COMMAND_FLAGS["pr-check"]);
+  if (flags.push === "1") return await prCheckPush(pos[0] ?? "", out, err);
+  // Before the first push there is no pull request: the description, the repository
   // and the worktree whose committed diff it describes are named instead.
   const local = pos.length === 0;
-  if (local && !(flags["body-file"] && flags.repo && flags.issue && flags.worktree && flags.title)) {
-    throw new UsageError("pr-check: name a pull request, or --body-file, --repo, --issue, --worktree and --title for one not yet opened");
+  if (local && !(flags["body-file"] && flags.repo && flags.worktree && flags.title)) {
+    throw new UsageError("pr-check: name a pull request, or --body-file, --repo, --worktree and --title for one not yet opened");
   }
   const it = local ? null : items(pos)[0];
-  const repo = it ? `${it.owner}/${it.repo}` : flags.repo;
+  let repo = it ? `${it.owner}/${it.repo}` : flags.repo;
   const pr = it ? await readThread(it) : null;
+  // An update round names its open pull request: its thread is judged as the gate judges it, so an
+  // ASK or BLOCK addressed to the author with no ANSWER holds the push. A thread that cannot be read
+  // fails the check rather than passing it.
+  const roundKey = !it && flags.pr ? parseItem(`${repo}#${flags.pr}`) : null;
+  const round = roundKey ? await readThread(roundKey) : null;
+  if (roundKey && !round) throw new Error(`${roundKey.key} could not be read`);
   if (it && (!pr || !pr.isPr)) throw new UsageError(`${it.key} is not a pull request`);
-  const opened = it ? await ghJson<{ head: { sha: string }; title: string }>(`/repos/${repo}/pulls/${it.num}`) : null;
+  const opened = it ? await ghJson<{ head: { sha: string }; title: string; base: { repo: { full_name: string } } }>(`/repos/${repo}/pulls/${it.num}`) : null;
+  if (opened) repo = opened.base.repo.full_name; // as GitHub spells it: the guarded paths are named by it
+  const pushed = roundKey ? (await ghJson<{ head: { sha: string } }>(`/repos/${repo}/pulls/${roundKey.num}`)).head.sha : null;
   const head = opened ? opened.head.sha : execFileSync("git", ["-C", flags.worktree, "rev-parse", "HEAD"], { encoding: "utf8" }).trim();
-  const title = opened ? opened.title : flags.title;
-  const files: DiffFile[] = [];
-  if (!it) files.push(...localDiff(flags.worktree, flags.base ?? "origin/main"));
-  else
-    for (let page = 1; ; page++) {
-      const part = await ghJson<DiffFile[]>(`/repos/${repo}/pulls/${it.num}/files?per_page=100&page=${page}`);
-      files.push(...part.map((f) => ({ filename: f.filename, additions: f.additions, deletions: f.deletions, patch: f.patch })));
-      if (part.length < 100) break;
-    }
-  // A pull request that changes the design is judged against its own DESIGN.md.
-  const umbrella = "opencharly/opencharly";
-  const design = await fileAt(umbrella, "DESIGN.md", repo === umbrella && files.some((f) => f.filename === "DESIGN.md") ? head : "main");
+  const title = flags.title ?? opened!.title;
+  const files = it ? await pullFiles(repo, it.num) : localDiff(flags.worktree, flags.base ?? "origin/main");
+  // A gitlink move's tier class is the producer's diff between the two commits: documentation when
+  // every file it changed is documentation, code otherwise or when that diff cannot be read.
+  const producerReader = {
+    file: (r: string, p: string, ref: string) => fileAt(r, p, ref),
+    compare: async (producer: string, old: string, next: string) =>
+      (await ghJson<{ files?: Array<{ filename: string; patch?: string }> }>(`/repos/${producer}/compare/${old}...${next}`)).files ?? [],
+  };
+  for (const f of files) {
+    const move = gitlinkMove(f);
+    if (!move) continue;
+    f.producerDoc = it
+      ? await remoteProducerDocs(producerReader, repo, head, f.filename, move)
+      : localProducerDocs(flags.worktree, f.filename, move) === true;
+  }
+  // The design every change is judged against is `main`'s, or the commit of it the gate names (--ref).
+  // A design change cites the rows `main` has and takes the one-line form for the ones it adds.
+  const design = await fileAt(UMBRELLA, "DESIGN.md", flags.ref ?? "main");
   // The issue is the one the description's `## Issue` names, by `Closes` or `Implements`.
   const bodyText = flags["body-file"] ? readFileSync(flags["body-file"], "utf8") : pr!.body;
-  const named = it ? implementedIssue(bodyText) : null;
+  const named = implementedIssue(bodyText);
   const namedKey = named ? parseItem(named) : null;
-  let issue = namedKey ? await readThread(namedKey) : null;
-  if (!it) {
-    const key = parseItem(flags.issue);
-    if (!key) throw new UsageError(`malformed --issue '${flags.issue}'`);
-    issue = await readThread(key);
-    if (!issue) throw new Error(`${flags.issue} could not be read`);
-  }
+  const issue = namedKey ? await readThread(namedKey) : null;
   const dependencies: PrFacts["dependencies"] = {};
   const cue = pinnedCue();
   const schema = new URL("../../HOP.cue", import.meta.url).pathname;
@@ -942,12 +1408,38 @@ async function cmdPrCheck(argv: string[], out: (s: string) => void, err: (s: str
   const lines: PrFacts["lines"] = exported("profile.descriptionLines");
   const footer: string = exported("prFooter");
   const breaking: PrFacts["breaking"] = exported("breakingChange");
+  // The keeper's sign-off (C12) is decided where the keeper set is configured: the gate passes the org
+  // variable AI_REVIEW_MAINTAINER, and an opened pull request has a head to sign. An author's run before
+  // the keeper has signed is not refused for it; it is told the sign-off is due.
+  const guarded = guardedFiles(repo, files).length > 0;
+  const keeperVar = process.env.AI_REVIEW_MAINTAINER;
+  const keepers = it && keeperVar !== undefined ? keeperSet(keeperVar) : null;
+  if (guarded && keepers === null) {
+    err(`pr-check: this change is guarded — it lands only with the keeper's ANSWER approves naming its head; the gate decides that (C12) once the head is pushed`);
+  }
+  // Each filed issue, with its labels: a missing issue is a finding, any other failed read fails the check.
+  const filed: PrFacts["filed"] = [];
+  for (const key of filedKeys(bodyText)) {
+    const k = parseItem(key)!;
+    try {
+      const got = await ghJson<{ labels: Array<{ name: string }> }>(`/repos/${k.owner}/${k.repo}/issues/${k.num}`);
+      filed.push({ key, labels: got.labels.map((l) => l.name) });
+    } catch (e) {
+      if (e instanceof GhError && e.status === 404) filed.push({ key, labels: null });
+      else throw e;
+    }
+  }
   const facts: PrFacts = {
+    repo,
+    head,
+    filed,
+    keepers,
+    pushed,
     body: bodyText,
     files,
     design,
     issue: issue ? { key: issue.key, body: issue.body, posts: postsOf(issue) } : null,
-    prPosts: pr ? postsOf(pr) : [],
+    prPosts: pr ? postsOf(pr) : round ? postsOf(round) : [],
     dependencies,
     sections,
     lines,
@@ -964,27 +1456,53 @@ async function cmdPrCheck(argv: string[], out: (s: string) => void, err: (s: str
       dependencies[t.key] = postsOf(t);
     }
   }
-  const problems = prProblems(facts, cueVet(cue, schema));
-  const what = it ? it.key : `${repo} (not yet opened)`;
+  // The guidance pages the change touches, judged by the same facts `charly task verify` decides.
+  const touched = files.map((f) => f.filename);
+  const readAtHead = async (rel: string) =>
+    it ? fileAt(repo, rel, head) : execFileSync("git", ["-C", flags.worktree, "show", `${head}:${rel}`], { encoding: "utf8", maxBuffer: 1 << 26 });
+  const atHead = async (rel: string) => {
+    if (!it) return spawnSync("git", ["-C", flags.worktree, "cat-file", "-e", `${head}:${rel}`]).status === 0;
+    try { await ghJson(`/repos/${repo}/contents/${rel}?ref=${encodeURIComponent(head)}`); return true; }
+    catch (e) { if (e instanceof GhError && e.status === 404) return false; throw e; }
+  };
+  // A pull request of the umbrella that changes the tools may add a command and the text that names it, so its
+  // pages are judged by the table of its head. Every other change is judged by the table of these tools.
+  const commands = repo === UMBRELLA && touched.includes(CLI_FILE) ? commandFlagsOf(await readAtHead(CLI_FILE)) : COMMAND_FLAGS;
+  const guidance = await guidanceProblems(touched, readAtHead, atHead, commands, repo === UMBRELLA);
+  // The rules every review of the org is judged by are the umbrella's: a change must leave them whole.
+  if (repo === UMBRELLA) {
+    const onHead = async (path: string) => ((await atHead(path)) ? readAtHead(path) : null);
+    const onMain = async (path: string) => {
+      try { return await fileAt(UMBRELLA, path, flags.ref ?? "main"); }
+      catch (e) { if (e instanceof GhError && e.status === 404) return null; throw e; }
+    };
+    guidance.push(...(await rulesProblems(pathsOf(files), onHead, onMain)).map((what) => `C1: ${what}`));
+  }
+  const problems = [...prProblems(facts, cueVet(cue, schema)), ...guidance];
+  const what = it ? it.key : flags.pr ? `${repo}#${flags.pr} (update round: the commits about to be pushed)` : `${repo} (not yet opened)`;
+  // An approval still awaited is a state of the check and never a finding: the change has no defect.
+  const { awaited } = signOff(facts);
   // The gate's form: the facts its BLOCK is written from, so it parses no text of its own.
   if (flags.json === "1") {
-    out(JSON.stringify({ item: what, head, author: descriptionAuthor(bodyText), findings: problems.map(asFinding) }));
-    return problems.length ? EXIT.FINDING : EXIT.OK;
+    out(JSON.stringify({ item: what, head, author: descriptionAuthor(bodyText), findings: problems.map(asFinding), awaited }));
+    return problems.length ? EXIT.FINDING : awaited ? EXIT.AWAITED : EXIT.OK;
   }
   for (const p of problems) out(`FINDING  ${p}`);
+  if (awaited) out(`AWAITED  ${awaited}`);
   if (problems.length) {
     err(`pr-check: ${problems.length} finding(s) on ${what} at ${head}`);
     return EXIT.FINDING;
   }
+  if (awaited) return EXIT.AWAITED;
   out(`pr-check: OK — ${what} at ${head}`);
   return EXIT.OK;
 }
 
 async function cmdStatus(argv: string[], out: (s: string) => void): Promise<number> {
   const { flags, pos } = parseArgs(argv);
-  onlyFlags(flags, ["workflow", "check"]);
+  onlyFlags(flags, COMMAND_FLAGS["status"]);
   const its = items(pos);
-  const { snaps } = await batchSnapshot(its, { workflow: flags.workflow ?? DEFAULT_WORKFLOW, check: flags.check ?? DEFAULT_CHECK });
+  const snaps = await batchSnapshot(its, { workflow: flags.workflow ?? DEFAULT_WORKFLOW, check: flags.check ?? DEFAULT_CHECK });
   for (const it of its) {
     const s = snaps.get(it.key);
     if (!s) continue;
@@ -996,11 +1514,28 @@ async function cmdStatus(argv: string[], out: (s: string) => void): Promise<numb
 
 // --- session controls -----------------------------------------------------------------------
 
-function readStdinJson(): Record<string, unknown> {
+/** How long a session control waits for the end of its input: half of the time a hook may take. */
+const INPUT_DEADLINE_MS = 30_000;
+
+/**
+ * The JSON a hook sends on stdin, read to its end: on a loaded host it arrives late. A terminal, no
+ * input and invalid JSON give an empty object; an input that does not end by the deadline is an error.
+ */
+async function readStdinJson(): Promise<Record<string, unknown>> {
   if (process.stdin.isTTY) return {};
+  const deadline = Number(process.env.GH_INPUT_DEADLINE_MS || INPUT_DEADLINE_MS);
+  let late: NodeJS.Timeout | undefined;
+  const text = await Promise.race([
+    readText(process.stdin),
+    new Promise<never>((_, reject) => {
+      late = setTimeout(() => {
+        process.stdin.destroy();
+        reject(new UsageError(`session: the input on stdin did not end within ${deadline} ms — end it, or give an empty one with </dev/null`));
+      }, deadline);
+    }),
+  ]).finally(() => clearTimeout(late));
   try {
-    const text = readFileSync(0, "utf8").trim();
-    return text ? JSON.parse(text) : {};
+    return text.trim() ? JSON.parse(text) : {};
   } catch {
     return {};
   }
@@ -1057,7 +1592,7 @@ export function treeBytes(dir: string): number {
 }
 
 /** The kinds of obligation that stop a session from ending its turn while due. */
-const STOPS = new Set(["ask", "release", "block", "done", "close", "branch", "claimable", "reserved-lapsed"]);
+const STOPS = new Set(["ask", "relinquish", "block", "done", "close", "branch", "claimable", "reserved-lapsed"]);
 
 /**
  * `session start` — what the session owns and what is due, so a fresh, resumed or compacted
@@ -1072,9 +1607,9 @@ const STOPS = new Set(["ask", "release", "block", "done", "close", "branch", "cl
 async function cmdSession(argv: string[], out: (s: string) => void, err: (s: string) => void): Promise<number> {
   const [action, ...rest] = argv;
   const { flags, pos } = parseArgs(rest);
-  onlyFlags(flags, ["agent", "session", "org", "over"]);
+  onlyFlags(flags, COMMAND_FLAGS["session"]);
   if (pos.length || !["start", "stop", "end", "scratch"].includes(action)) throw new UsageError("session takes start | stop | end | scratch");
-  const hook = readStdinJson();
+  const hook = await readStdinJson();
   if (!flags.session && typeof hook.session_id === "string") flags.session = hook.session_id;
   if (action === "scratch") {
     const over = flags.over === undefined ? SCRATCH_REPORT_BYTES : Number(flags.over);
@@ -1105,7 +1640,7 @@ async function cmdSession(argv: string[], out: (s: string) => void, err: (s: str
   }
   let state;
   try {
-    state = await readDue(flags, me, err);
+    state = await readDue(flags, me, err, { once: true });
   } catch (e: any) {
     if (e instanceof UsageError) throw e;
     out(`session: GitHub could not be read (${e?.message ?? e}) — the check did not run`);
@@ -1113,7 +1648,7 @@ async function cmdSession(argv: string[], out: (s: string) => void, err: (s: str
   }
   const slug = me.agent ? ` --agent ${me.agent}` : "";
   if (action === "start") {
-    if (state.owned.length === 0) out("session: nothing to watch on GitHub — there is nothing to wait for: take the next ready issue of the work order (node scripts/gh/cli.ts worklist --capable)");
+    if (state.owned.length === 0) out("session: nothing to watch on GitHub — there is nothing to wait for: take the next ready issue of the work order (node scripts/gh/cli.ts worklist --capable), or, when it lists none, `announce available` and arm the watcher");
     for (const o of state.owned) out(`OWNED  ${o.key}  ${o.why.join("+")}  ${o.title}`);
     for (const d of state.dues) out(dueLine(d, state.now));
     if (state.dues.length) out(`read each thread in full before any other work (HOP.md rule 11); answer what is asked of you`);
@@ -1134,6 +1669,61 @@ async function cmdSession(argv: string[], out: (s: string) => void, err: (s: str
   err("The session may not stop yet (AGENTS.md, The work loop):");
   for (const p of problems) err(`- ${p}`);
   return EXIT.BLOCK;
+}
+
+// --- grid -----------------------------------------------------------------------------------
+
+/** `grid [--wave YYYY-Www | --since D --until D] [--json]` — DGM.md §5. */
+async function cmdGrid(argv: string[], out: (s: string) => void): Promise<number> {
+  const { flags, pos } = parseArgs(argv, ["json"]);
+  onlyFlags(flags, COMMAND_FLAGS["grid"]);
+  if (pos.length) throw new UsageError(`grid takes no positional argument (got '${pos[0]}')`);
+  let since: string;
+  let until: string;
+  if (flags.since !== undefined || flags.until !== undefined) {
+    if (flags.since === undefined || flags.until === undefined) throw new UsageError("grid --since and --until go together");
+    since = utcInstant(flags.since);
+    until = utcInstant(flags.until);
+  } else if (flags.wave !== undefined) {
+    ({ since, until } = isoWeek(flags.wave));
+  } else {
+    ({ since, until } = currentWave());
+  }
+  const { summary } = await readGrid({ since, until, root: process.cwd() });
+  if (flags.json === "1") {
+    out(JSON.stringify(summary, null, 2));
+    return EXIT.OK;
+  }
+  out(`wave ${summary.since} .. ${summary.until} — ${summary.repos} pinned repositories, ${summary.issues} issues filed`);
+  for (const [cell, c] of Object.entries(summary.cells).sort(([a], [b]) => a.localeCompare(b))) {
+    out(`  ${cell.padEnd(30)} d=${String(c.d).padStart(3)}  s=${String(c.s).padStart(3)}  ${(c.s / c.d).toFixed(2)}`);
+  }
+  out(
+    `populated ${summary.populated}  coverage ${summary.coverage}  width ${summary.width}  clean ${summary.clean}/${summary.served} = ${summary.cleanRate}`,
+  );
+  return EXIT.OK;
+}
+
+/** A date or an instant, as an ISO instant in UTC. */
+function utcInstant(v: string): string {
+  const full = /^\d{4}-\d{2}-\d{2}$/.test(v) ? `${v}T00:00:00Z` : v;
+  if (Number.isNaN(Date.parse(full))) throw new UsageError(`not a date or instant: '${v}'`);
+  return new Date(full).toISOString().replace(/\.\d{3}Z$/, "Z");
+}
+
+/** One ISO week in UTC (`YYYY-Www`), as its Monday 00:00Z .. the next Monday 00:00Z. */
+function isoWeek(v: string): { since: string; until: string } {
+  const m = /^(\d{4})-W(\d{2})$/.exec(v);
+  if (!m) throw new UsageError(`--wave needs YYYY-Www (got '${v}')`);
+  const year = Number(m[1]);
+  const week = Number(m[2]);
+  if (week < 1 || week > 53) throw new UsageError(`--wave week out of range: '${v}'`);
+  const jan4 = new Date(Date.UTC(year, 0, 4));
+  const dow = (jan4.getUTCDay() + 6) % 7;
+  const mondayW1 = new Date(jan4.getTime() - dow * 86400000);
+  const monday = new Date(mondayW1.getTime() + (week - 1) * 7 * 86400000);
+  const iso = (d: Date) => d.toISOString().replace(/\.\d{3}Z$/, "Z");
+  return { since: iso(monday), until: iso(new Date(monday.getTime() + 7 * 86400000)) };
 }
 
 // --- main -----------------------------------------------------------------------------------
@@ -1159,6 +1749,10 @@ export async function main(
         return cmdParse(rest, out);
       case "slug":
         return cmdSlug(rest, out);
+      case "announce":
+        return await cmdAnnounce(rest, out);
+      case "members":
+        return await cmdMembers(rest, out);
       case "due":
         return await cmdDue(rest, out, err);
       case "worklist":
@@ -1169,10 +1763,16 @@ export async function main(
         return await cmdStatus(rest, out);
       case "pr-check":
         return await cmdPrCheck(rest, out, err);
+      case "pr":
+        return await cmdPr(rest, out, err);
+      case "rules":
+        return await cmdRules(rest, out);
       case "profile":
         return await cmdProfile(rest, out);
       case "session":
         return await cmdSession(rest, out, err);
+      case "grid":
+        return await cmdGrid(rest, out);
       case "-h":
       case "--help":
       case "help":
@@ -1180,7 +1780,7 @@ export async function main(
         return EXIT.OK;
       default:
         err(usage());
-        err(`gh: unknown command '${cmd ?? ""}' — comment | issue | header | build | parse | slug | due | worklist | watch | status | pr-check | profile | session`);
+        err(`gh: unknown command '${cmd ?? ""}' — comment | issue | header | build | parse | slug | announce | members | due | worklist | watch | status | pr-check | pr | rules | profile | session | grid`);
         return EXIT.USAGE;
     }
   } catch (e: any) {

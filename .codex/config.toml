@@ -29,7 +29,9 @@ matcher = "Bash"
 [[hooks.PreToolUse.hooks]]
 type = "command"
 command = 'bash "$(git rev-parse --show-toplevel)/.claude/hooks/pre-commit-gate.sh"'
+timeout = 600
 
 [[hooks.PreToolUse.hooks]]
 type = "command"
 command = 'bash "$(git rev-parse --show-toplevel)/.claude/hooks/pre-push-gate.sh"'
+timeout = 600

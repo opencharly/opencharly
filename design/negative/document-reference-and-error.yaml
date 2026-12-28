@@ -1,0 +1,7 @@
+# rule: D-PROTO-17
+# expect: error: field not allowed
+# def: #DocumentReport
+file: charly.yml
+node: [{name: web, kind: pod, line: 4, column: 1}]
+reference: []
+error: {code: invalid, message: "web.pod: field not allowed"}

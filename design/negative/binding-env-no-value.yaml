@@ -1,0 +1,5 @@
+# rule: D-CAP-9
+# def: #Binding
+# expect: env.value: field is required but not present
+env: {}
+name: OPENAI_API_KEY

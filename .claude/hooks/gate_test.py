@@ -11,6 +11,7 @@ import stat
 import subprocess
 import sys
 import tempfile
+import tomllib
 
 sys.dont_write_bytecode = True
 
@@ -38,8 +39,15 @@ def _remove_temp_root():
         shutil.rmtree(TEMP_ROOT)
 
 
+def _end(signum, _frame):
+    """Exit once: a second signal must not interrupt the removal of the root."""
+    for sig in (signal.SIGTERM, signal.SIGHUP):
+        signal.signal(sig, signal.SIG_IGN)
+    sys.exit(128 + signum)
+
+
 for _sig in (signal.SIGTERM, signal.SIGHUP):
-    signal.signal(_sig, lambda signum, _frame: sys.exit(128 + signum))
+    signal.signal(_sig, _end)
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 COMMIT_GATE = os.path.join(HERE, "pre-commit-gate.sh")
@@ -178,15 +186,51 @@ for label, command, expected in (
     ("non-commit command allowed", "git add README.md", "ALLOW"),
 ):
     expect(label, gate(COMMIT_GATE, command, clean), expected)
-shutil.rmtree(clean, ignore_errors=True)
 
+
+# One reading of a command for both gates: a line break ends a command, and the text of a
+# here-document is a command only where a shell reads it.
+for label, command, expected in (
+    ("--no-verify on the second line", "echo hi\ngit commit --no-verify -m x", "BLOCK"),
+    ("--no-verify after a comment line", "echo hi # note\ngit commit --no-verify -m x", "BLOCK"),
+    ("--no-verify after a here-document's opening", "git commit -F - <<'EOF' --no-verify\nbody\nEOF", "BLOCK"),
+    ("--no-verify after a here-document with an apostrophe",
+     "cat > m <<'EOF'\ndon't\nEOF\ngit commit --no-verify -F m", "BLOCK"),
+    ("--no-verify in a script a shell reads", "bash <<'EOF'\ngit commit --no-verify -m x\nEOF", "BLOCK"),
+    ("--no-verify in a script a shell reads from a pipe", "cat <<'EOF' | sh\ngit commit --no-verify -m x\nEOF", "BLOCK"),
+    ("--no-verify in a substitution", 'echo "$(git commit --no-verify -m x)"', "BLOCK"),
+    ("--no-verify in a group", "{ git commit --no-verify -m x; }", "BLOCK"),
+    ("a here-document that never ends", "git commit -F - <<'EOF'\nbody", "BLOCK"),
+    ("a message file with an apostrophe, then the commit", "cat > m <<'EOF'\ndon't\nEOF\ngit commit -F m", "ALLOW"),
+    ("a message from a substitution, with quotes in it",
+     "git commit -m \"$(cat <<'EOF'\nit's a \"fix\"\n--no-verify\nEOF\n)\"", "ALLOW"),
+    ("a text that mentions a commit", "cat > m <<'EOF'\ndon't run\ngit commit --no-verify -m x\nEOF\necho ok", "ALLOW"),
+    ("a here-string", "cat <<< 'git commit --no-verify'", "ALLOW"),
+    ("a shift in arithmetic", "echo $((1 << 2))\ngit commit -m x", "ALLOW"),
+    ("a shift in an arithmetic command", "(( x = 1 << 2 )); git commit -m x", "ALLOW"),
+    ("--no-verify in two subshells", "((git commit --no-verify -m x))", "BLOCK"),
+    ("a here-document with tabs before its end", "cat <<-EOF\n\tdon't\n\tEOF\ngit commit -m x", "ALLOW"),
+    ("a directory only the shell knows", 'cd "$(pwd)" && git commit -m x', "BLOCK"),
+    ("a -C with a variable nothing sets", 'git -C "$GATE_TEST_UNSET" commit -m x', "BLOCK"),
+    ("a cd in a subshell before the commit", '(cd "$(pwd)" && ls); git commit -m x', "ALLOW"),
+):
+    expect("commit: " + label, gate(COMMIT_GATE, command, clean), expected)
+shutil.rmtree(clean, ignore_errors=True)
 
 if shutil.which("golangci-lint") is not None:
     bad = repo(go_module=True)
     with open(os.path.join(bad, "main.go"), "a") as stream:
         stream.write("\nfunc unused() {}\n")
     subprocess.run(["git", "-C", bad, "add", "main.go"], capture_output=True)
-    expect("commit: lint failure blocked", gate(COMMIT_GATE, f"git -C {bad} commit -m x"), "BLOCK")
+    parent, name = os.path.split(bad)
+    for form in (f"git -C {bad} commit -m x", f"cd {bad} && git commit -m x", f"cd {bad}\ngit commit -m x",
+                 f"{{ cd {bad}; }} && git commit -m x", f"if cd {bad}; then git commit -m x; fi",
+                 f"cd {parent} && git -C {name} commit -m x", f'W={bad}; git -C "$W" commit -m x'):
+        expect("commit: lint failure blocked: " + form.replace(parent, "<dir>").replace(name, "<repo>"),
+               gate(COMMIT_GATE, form), "BLOCK")
+    event = {"cwd": parent, "tool_input": {"command": f"cd {name} && git commit -m x"}}
+    expect("commit: a relative cd starts where the harness says the command does",
+           subprocess.run([COMMIT_GATE], input=json.dumps(event), capture_output=True, text=True).returncode, 2)
     shutil.rmtree(bad, ignore_errors=True)
 
     good = repo(go_module=True)
@@ -220,8 +264,33 @@ if shutil.which("golangci-lint") is not None:
     )
     expect("commit: lint-clean Go with redirected HOME allowed",
            "BLOCK" if result.returncode == 2 else "ALLOW", "ALLOW")
-    expect("commit: lint cache dir created under the redirected HOME",
-           os.path.isdir(os.path.join(cache_home, ".cache", "charly-gate-lint")), True)
+    kept = os.path.join(cache_home, ".cache", "charly-gate-lint")
+    expect("commit: the lint keeps its compile cache under the redirected HOME, and nothing else",
+           sorted(os.listdir(kept)) if os.path.isdir(kept) else [], ["go-build", "golangci-lint"])
+
+    # A lint that does not finish, or cannot start, holds the commit. The copy's own limits on the
+    # lint are cut to 1 s and the linter takes 3 s, so a limit that lets the commit through shows.
+    slow = tempfile.mkdtemp(prefix="slow-lint-")
+    with open(COMMIT_GATE) as stream:
+        source = stream.read()
+    with open(os.path.join(slow, "pre-commit-gate.sh"), "w") as stream:
+        stream.write(source.replace("timeout=180", "timeout=1"))
+    os.chmod(os.path.join(slow, "pre-commit-gate.sh"), 0o755)
+    shutil.copy(os.path.join(HERE, "gitcmd.py"), slow)
+    linter = os.path.join(slow, "golangci-lint")
+    # The stub is the only linter on PATH: a program that cannot start makes the lookup go on.
+    os.symlink(shutil.which("go"), os.path.join(slow, "go"))
+    env["PATH"] = os.pathsep.join([slow] + [d for d in env["PATH"].split(os.pathsep)
+                                            if not os.path.exists(os.path.join(d, "golangci-lint"))])
+    for label, text in (("takes long", "#!/bin/sh\nsleep 3\necho 'a finding'\nexit 1\n"),
+                        ("cannot start", "#!/no/such/interpreter\n")):
+        with open(linter, "w") as stream:
+            stream.write(text)
+        os.chmod(linter, 0o755)
+        expect("commit: a lint that %s holds the commit" % label,
+               gate(os.path.join(slow, "pre-commit-gate.sh"), f"git -C {cached} commit -m x", env=env),
+               "BLOCK")
+    shutil.rmtree(slow, ignore_errors=True)
     shutil.rmtree(cached, ignore_errors=True)
     shutil.rmtree(cache_home, ignore_errors=True)
 
@@ -580,11 +649,18 @@ for label, command, expected in (
     ("push: direct main blocked", "git push origin main", "BLOCK"),
     ("push: explicit main destination blocked", "git push origin HEAD:refs/heads/main", "BLOCK"),
     ("push: feature branch allowed", "git push origin feat/x", "ALLOW"),
+    ("push: --force on the second line blocked", "echo hi\ngit push --force origin feat/x", "BLOCK"),
+    ("push: main on the second line blocked", "git status\ngit push origin main", "BLOCK"),
+    ("push: main after a comment line blocked", "echo hi # note\ngit push origin main", "BLOCK"),
+    ("push: --force in a script a shell reads blocked", "ssh host <<EOF\ngit push --force origin feat/x\nEOF", "BLOCK"),
+    ("push: --force after a continued line blocked", "git push origin feat/x \\\n  --force", "BLOCK"),
+    ("push: a text that mentions a forced push allowed", "cat > m <<'EOF'\ndon't git push --force\nEOF", "ALLOW"),
+    ("push: a text that mentions gh pr edit allowed", "cat > m <<'EOF'\ndon't\ngh pr edit 5 --body x\nEOF", "ALLOW"),
     ("push: main as source allowed", "git push origin main:feat/x", "ALLOW"),
 ):
     expect(label, gate(PUSH_GATE, command), expected)
 
-# The read-everything precondition: a push waits while an ASK, a BLOCK or a RELEASE addressed to the
+# The read-everything precondition: a push waits while an ASK, a BLOCK or a RELINQUISH addressed to the
 # session is unanswered (HOP.md rules 10 and 13). A fake project root carries the toolset path and a
 # stub `node` plays `due --json`.
 DUE_ASK = '{"dues":[{"kind":"ask","key":"acme/widget#10","what":"ASK from peer: please rebase"}]}'
@@ -627,6 +703,119 @@ os.environ["COORD_MODEL"] = "Harness Model"
 isolate_identity()
 expect("push: a harness-exported COORD_AGENT does not reach the cases (isolate_identity drops it)",
        push_with_due(0, session="", pop_identity=False)[0], "ALLOW")
+
+# gh pr create, edit and new give a pull request a description nothing judged: held however the shell
+# comes to run them, and nothing else is.
+for command in (
+    "gh pr create --repo acme/widget --title t --body-file b.md", "gh pr edit 12 --body-file /tmp/b.md", "gh pr new --title t --body x",
+    "gh pr edit 12 --add-label x", "cd /abs/wt && gh pr edit 12 --body-file b.md", "gh pr view 12; gh pr edit 12 --title t",
+    "gh pr -R acme/w edit 5 --title t", "gh pr --repo acme/w edit 5 --title t", "GH_REPO=acme/w gh pr edit 5 --title t",
+    "gh -R acme/w pr edit 5 --title t", "gh --repo acme/w pr create --title t", "gh --repo=acme/w pr new --title t",
+    "gh pr edit 5 --title -h --body x", "gh pr edit 5 --body-file b.md --title --help", "gh pr create -t --help -b x", "gh pr edit 5 --body x -- --help",
+    "env gh pr edit 5 --title t", "timeout 9 gh pr edit 5 --title t", "/usr/bin/gh pr edit 5 --title t",
+    '"g"h pr edit 5 --title t', "g\\h pr edit 5 --body BAD", "gh pr edit $(cat n) --body-file b.md",
+    "for n in 1; do gh pr edit 5 --title t; done", "if true; then gh pr edit 5 --title t; fi", "! gh pr edit 5 --title t",
+    "{ gh pr edit 5 --title t; }", "(cd /abs/wt && gh pr edit 12 --body-file b.md)", "cat > b.md <<'EOF'\n(x)\nEOF\ngh pr edit 12 --body-file b.md",
+    "gh pr edit 5 --title 'never ends", "gh pr create --title 'never ends", "gh pr new --title 'never ends",
+):
+    result = gate_result(PUSH_GATE, command)
+    expect("pr: held: " + command, (result.returncode, "scripts/gh/cli.ts pr create" in result.stderr), (2, True))
+for command in (
+    "gh pr view 12 --json body", "gh pr view 5 --json title --jq edit", "gh pr -R acme/w view 5 --json title --jq edit", "gh -R pr issue edit 5",
+    "gh pr view 5 && gh issue edit 6 --add-label x", "gh pr view 5; gh issue create --title t --body-file /abs/b.md",
+    "gh issue create --title pr --body-file /abs/b.md", "gh pr create --help", "gh pr edit -h", "gh pr", "echo gh pr edit 5",
+    "git commit -m 'fix gh pr edit routing' && git log -1", "git status # then gh pr edit 5", "gh pr view 5 --jq 'never ends",
+    "node scripts/gh/cli.ts pr edit acme/widget#12 --body-file b.md", "node scripts/gh/cli.ts pr create --title t --body-file b.md",
+):
+    expect("pr: not held: " + command, gate(PUSH_GATE, command), "ALLOW")
+
+# A broken gate holds the command: each hook runs beside a gitcmd.py that raises, which stands in for
+# any defect of its analyzer, and a PreToolUse hook blocks only on exit 2.
+for script, command in ((PUSH_GATE, "git push origin feat/x"), (COMMIT_GATE, "git commit -m x")):
+    broken = tempfile.mkdtemp(prefix="broken-gate-")
+    shutil.copy(script, broken)
+    shutil.copy(os.path.join(HERE, "gitcmd.py"), broken)
+    with open(os.path.join(broken, "gitcmd.py"), "w") as f:
+        f.write('raise RuntimeError("analyzer defect")\n')
+    result = gate_result(os.path.join(broken, os.path.basename(script)), command)
+    expect("fail closed: " + os.path.basename(script) + " blocks when its analyzer fails",
+           result.returncode == 2 and "the gate's own analyzer failed" in result.stderr, True)
+
+# An event a gate cannot read holds the command: it mentions the subcommand, so it passes the fast
+# path, and is not the hook event shape.
+for script, command in ((PUSH_GATE, "git push"), (COMMIT_GATE, "git commit")):
+    for label, event in (("invalid JSON", command + " {bad json"), ("a list", json.dumps([command])),
+                         ("a string tool_input", json.dumps({"tool_input": command})),
+                         ("without tool_input", json.dumps({"command": command})),
+                         ("without a command", json.dumps({"tool_input": {"cmd": command}})),
+                         ("a null command", json.dumps({"tool_input": {"command": None, "d": command}}))):
+        result = subprocess.run([script], input=event, capture_output=True, text=True)
+        expect("fail closed: %s blocks a bad event: %s" % (os.path.basename(script), label),
+               result.returncode == 2 and "the gate's own analyzer failed" in result.stderr, True)
+
+# A stalled analyzer holds the command at the gate's own deadline; the copy's deadline is cut to 1 s.
+for script, command in ((PUSH_GATE, "git push origin feat/x"), (COMMIT_GATE, "git commit -m x")):
+    stalled = tempfile.mkdtemp(prefix="stalled-gate-")
+    name = os.path.basename(script)
+    with open(script) as f:
+        source = f.read()
+    with open(os.path.join(stalled, name), "w") as f:
+        f.write(source.replace("\ntimeout 570 python3 ", "\ntimeout 1 python3 "))
+    os.chmod(os.path.join(stalled, name), 0o755)
+    with open(os.path.join(stalled, "gitcmd.py"), "w") as f:
+        f.write("import time\ntime.sleep(20)\n")
+    result = gate_result(os.path.join(stalled, name), command)
+    expect("deadline: " + name + " blocks when its analyzer stalls",
+           result.returncode == 2 and "570 s deadline" in result.stderr, True)
+
+# The commit gate removes its temporary directories when its deadline ends it. `timeout` signals its child
+# and then its process group, so a second SIGTERM can land in the middle of the removal: here it always
+# does, and the analyzer sends both itself, so the case waits for no clock.
+ended = tempfile.mkdtemp(prefix="ended-gate-")
+shutil.copy(COMMIT_GATE, ended)
+mark = os.path.join(ended, "made")
+with open(os.path.join(ended, "gitcmd.py"), "w") as f:
+    f.write("import os, shutil, signal, tempfile\nd = tempfile.mkdtemp()\nwith open(%r, 'w') as f:\n    f.write(d)\n"
+            "try:\n    os.kill(os.getpid(), signal.SIGTERM)\nfinally:\n    os.kill(os.getpid(), signal.SIGTERM)\n    shutil.rmtree(d)\n" % mark)
+gate_result(os.path.join(ended, "pre-commit-gate.sh"), "git commit -m x")
+with open(mark) as f:
+    made = f.read()
+expect("deadline: pre-commit-gate.sh removes its temporary directory when ended", os.path.exists(made), False)
+
+# The Claude Code, Codex and OpenCode bindings each give a gate more time than its own deadline.
+ROOT = os.path.dirname(os.path.dirname(HERE))
+with open(os.path.join(ROOT, ".claude", "settings.json")) as f:
+    settings = json.load(f)
+with open(os.path.join(ROOT, ".codex", "config.toml"), "rb") as f:
+    codex = tomllib.load(f)
+with open(os.path.join(ROOT, ".opencode", "plugins", "umbrella-gates.ts")) as f:
+    opencode = int(re.search(r"^const GATE_TIMEOUT_MS = (\d+);", f.read(), re.M).group(1)) // 1000
+per_hook = {harness: {os.path.basename(hook["command"].rstrip('"')): hook.get("timeout")
+                      for group in config["hooks"]["PreToolUse"] for hook in group["hooks"]}
+            for harness, config in (("claude", settings), ("codex", codex))}
+per_hook["opencode"] = {os.path.basename(script): opencode for script in (PUSH_GATE, COMMIT_GATE)}
+for harness, limits in per_hook.items():
+    for script in (PUSH_GATE, COMMIT_GATE):
+        name = os.path.basename(script)
+        with open(script) as f:
+            deadline = re.search(r"^timeout (\d+) python3 ", f.read(), re.M)
+        expect("deadline: %s gives %s more time than its deadline" % (harness, name),
+               deadline is not None and (limits.get(name) or 0) > int(deadline.group(1)), True)
+
+# The installer gives every module store the hooks, a retired submodule's included: its store keeps a
+# core.worktree that is gone.
+clone = tempfile.mkdtemp(prefix="install-hooks-")
+subprocess.run(["git", "init", "-q", clone], check=True)
+stores = [os.path.join(clone, ".git", "modules", name) for name in ("live", "retired")]
+for store in stores:
+    subprocess.run(["git", "init", "-q", "--bare", store], check=True)
+for key, value in (("core.bare", "false"), ("core.worktree", "../../../retired")):
+    subprocess.run(["git", "config", "--file", os.path.join(stores[1], "config"), key, value], check=True)
+result = subprocess.run(["bash", os.path.join(ROOT, "scripts", "install-hooks.sh"), clone], capture_output=True, text=True)
+expect("install-hooks: a store whose worktree is gone does not stop it (%s)" % result.stderr.strip(), result.returncode, 0)
+expect("install-hooks: every store runs the clone's hooks",
+       [subprocess.run(["git", "config", "--file", os.path.join(store, "config"), "core.hooksPath"], capture_output=True, text=True).stdout.strip() for store in stores],
+       [os.path.join(os.path.realpath(clone), "hooks", "hop")] * 2)
 
 print("\n%d case(s), %d failure(s)" % (ran, len(failures)))
 for failure in failures:

@@ -272,6 +272,9 @@ bounded_rows() {
     bytes=$((bytes + bytes_line)); rows=$((rows + 1))
   done
   if [ "$truncated" -eq 1 ]; then
+    # Read the rest: a producer piped in must never write into a closed pipe, which under
+    # `set -o pipefail` aborts the caller.
+    cat > /dev/null
     echo "  ... $rows of $total rows shown; the remaining $((total - rows)) are in ${where}"
   fi
 }
@@ -479,6 +482,10 @@ charly.yml" "" || fail "a manifest edit among plain files must still touch an in
   grep -q '^aaaaaaa$' <<< "$rows_cap" || fail "bounded_rows must emit at least the first row at a tiny budget"
   grep -q 'rows shown' <<< "$rows_cap" || fail "bounded_rows must emit an elision notice when truncating"
   grep -q '3 rows shown\|1 of 4 rows shown\|1 of 4' <<< "$rows_cap" || fail "elision notice must name shown/total"
+  # A producer piped in past the budget must not die writing into a closed pipe: 50000 rows
+  # overflow any pipe buffer, so the producer is still writing when the budget is spent.
+  rows_big=$(seq 1 50000 | bounded_rows 10 50000) || fail "bounded_rows must read a piped producer to its end"
+  grep -q 'of 50000 rows shown' <<< "$rows_big" || fail "bounded_rows over a large piped producer must still emit the elision notice"
   # The elision notice must name the CALLER's evidence file, never a CI run artifact:
   # the ff is hand-run (`charly task ff` + a PR), so no workflow run exists to
   # attach an `ff-evidence` artifact to.

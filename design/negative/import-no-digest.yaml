@@ -1,4 +1,0 @@
-# rule: D-REF-3
-# expect: envelope.import.fedora.digest: field is required but not present
-import:
-  fedora: {repo: gitlab.com/opencharly/fedora, release: v2026.276.1200}

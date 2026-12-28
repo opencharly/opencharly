@@ -1,0 +1,4 @@
+# rule: D-CAP-9
+# def: #Binding
+# expect: incomplete value
+name: app

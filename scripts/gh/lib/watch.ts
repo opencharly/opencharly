@@ -27,11 +27,11 @@
  *       checks   DELTA  a check run on the head OTHER than the verdict check completed with a
  *                       failing conclusion it did not carry before
  *       ask      DELTA  a HOP `ASK` To: this agent that it has not answered (HOP.md rule 10)
- *       release  DELTA  a HOP `RELEASE` To: this agent, still reserving the issue (HOP.md
+ *       relinquish DELTA  a HOP `RELINQUISH` To: this agent, still reserving the issue (HOP.md
  *                       section 7): CLAIM or ANSWER within Time
  *       claimable DELTA this agent's unanswered `ASK takeover <utc>` to an issue's owner
  *                       reached its stated time, so a section-8 CLAIM is now valid
- *       reserved-lapsed DELTA this agent's `RELEASE` To: an agent passed Time unanswered
+ *       reserved-lapsed DELTA this agent's `RELINQUISH` To: an agent passed Time unanswered
  *       comment  DELTA  a new comment or review on the PR — or a new comment on an issue the
  *                       PR closes — that THIS session did not post (its HOP header names another
  *                       session, or none); the wake line names where, the verb, who, and its
@@ -45,19 +45,23 @@
  *                       is merely queued or in progress never fires.
  *   * A verdict carries its CLASS: PASS (the check run succeeded), INCONCLUSIVE (it failed
  *     and the validator's message for this head is an `RCA`, the gate's notice that no
- *     verdict was produced), or BLOCK (any other failing conclusion). The validator's messages
+ *     verdict was produced), BLOCK (it failed and that message is a `BLOCK`), or UNJUDGED (it
+ *     failed and posted no verdict for this head: the keeper's approval is awaited, or a job
+ *     before the model failed). The validator's messages
  *     are HOP messages `From: pr-validator`, trusted only from the gate's account (HOP.md
  *     section 11).
  *   * The ARM report is the first emission per item: its full state. A PR that ALREADY needs
- *     its author at arm — a BLOCK or INCONCLUSIVE verdict, a BEHIND or DIRTY merge state, or a
+ *     its author at arm — a BLOCK, INCONCLUSIVE or UNJUDGED verdict, a BEHIND or DIRTY merge state, or a
  *     failing check on the head — wakes at arm with that report, so nothing that happened
  *     before the watch armed is missed; an item already closed without a merge wakes there too.
  *     A re-arm after acting passes `armWake: false`, and a closed item stays watched.
- *   * One batched GraphQL request per poll for all items; the poll FLOOR is 300 s and a
- *     shorter interval is REFUSED (`ALLOW_FAST_POLL=1` exists for tests only).
+ *   * A poll reads every item over REST, conditionally (`answers.ts`), so an item that did not
+ *     change costs none of the account's quota; the poll FLOOR is 300 s and a shorter interval is
+ *     REFUSED (`ALLOW_FAST_POLL=1` exists for tests only).
  */
 import { duesOn, firstBodyLine, parseMessage, parseTrailerBlock, REPLY_MINUTES, VALIDATOR, type Due, type Message, type Post } from "./hop.ts";
-import { ghGraphql, RateLimitedError, RATE_FLOOR, BACKOFF_FACTOR, MAX_BACKOFF_S, rateLimitMessage, type RateInfo } from "./github.ts";
+import { ghJson, quotaLeft, RateLimitedError, RATE_FLOOR, BACKOFF_FACTOR, MAX_BACKOFF_S, rateLimitMessage } from "./github.ts";
+import { epochOf, inLanes, loginOf, readThread, restList, type Item, type ThreadComment } from "./thread.ts";
 
 /** The poll-interval FLOOR, seconds. */
 export const POLL_FLOOR = 300;
@@ -84,7 +88,7 @@ export const EVENT_NAMES = [
   "checks",
   "verdict",
   "ask",
-  "release",
+  "relinquish",
   "claimable",
   "reserved-lapsed",
   "comment",
@@ -100,31 +104,6 @@ export class UsageError extends Error {
     super(message);
     this.name = "UsageError";
   }
-}
-
-/** One normalised watch target. */
-export interface Item {
-  owner: string;
-  repo: string;
-  num: number;
-  /** Canonical `owner/repo#num` — the wake-line item and the seed-map key. */
-  key: string;
-}
-
-/** Parse an item in any accepted form, or return `null` for anything malformed. */
-export function parseItem(raw: unknown): Item | null {
-  let s = String(raw ?? "").trim();
-  s = s.replace(/^https?:\/\/github\.com\//i, "");
-  s = s.replace(/^github\.com\//i, "");
-  s = s.split("?")[0].replace(/\/+$/, "");
-  let m = /^([^/\s#]+)\/([^/\s#]+)#([0-9]+)$/.exec(s);
-  if (!m) m = /^([^/\s]+)\/([^/\s]+)\/(?:pull|issues)\/([0-9]+)(?:#.*)?$/.exec(s);
-  if (!m) return null;
-  const owner = m[1];
-  const repo = m[2];
-  const num = Number(m[3]);
-  if (!owner || !repo || !Number.isInteger(num) || num <= 0) return null;
-  return { owner, repo, num, key: `${owner}/${repo}#${num}` };
 }
 
 /** Parse a comma-separated event list; an unknown name is a usage error. */
@@ -159,7 +138,7 @@ export function checkInterval(sec: unknown, env: Record<string, string | undefin
 // --- one observation ----------------------------------------------------------------
 
 /** The validator verdict class on a PR head. */
-export type VerdictClass = "PASS" | "BLOCK" | "INCONCLUSIVE" | "PENDING" | "NONE";
+export type VerdictClass = "PASS" | "BLOCK" | "INCONCLUSIVE" | "UNJUDGED" | "PENDING" | "NONE";
 
 /** One comment or review an observation saw. */
 export interface CommentSeen {
@@ -185,26 +164,20 @@ export interface Snap {
   state: string;
   merged: boolean;
   /**
-   * GitHub's mergeability of an open PR against its base: "mergeable", "conflicting" or
-   * "unknown" (not yet computed); "" for an issue. A CONFLICTING PR gets no test merge, so
+   * GitHub's merge state of an open PR ("behind", "dirty", "clean", "blocked", …; "unknown" while
+   * not computed, "" for an issue). A DIRTY PR conflicts with its base and gets no test merge, so
    * no `pull_request` workflow — the validator included — ever runs on it.
    */
-  mergeable: string;
-  /** GitHub's merge state of an open PR, lower-case ("behind", "dirty", "clean", "blocked", …; "" for an issue). */
   mergeState: string;
   /** Whether native auto-merge is armed on the PR. */
   autoMerge: boolean;
   /**
-   * The PR's merge-queue entry state, lower-case ("queued", "awaiting_checks", "locked",
-   * "mergeable"), or "" when the PR has no entry (or the repository carries no queue). A
-   * non-empty state means the QUEUE is working: the PR is not stalled and the author has
-   * nothing to re-trigger.
+   * Whether the PR is in its base branch's merge queue: the QUEUE is working, the PR is not
+   * stalled, and the author has nothing to re-trigger.
    */
-  queueState: string;
-  /** The entry's position in the queue (0 when there is no entry). */
-  queuePosition: number;
+  queued: boolean;
   /**
-   * Whether the repository carries a merge queue (its `mergeQueue` is set). A queue-enabled
+   * Whether the base branch carries a merge queue. A queue-enabled
    * repository lands by ENQUEUE: the queue merges against the current base, so a BEHIND head is
    * not the author's act there.
    */
@@ -218,7 +191,6 @@ export interface Snap {
   commentLog: CommentSeen[];
   /** The description of each thread in `commentLog`, by its `where`. */
   descriptions: Record<string, string>;
-  updatedEpoch: number;
   /** When this observation was taken (Unix seconds): a transition is judged at each side's own time. */
   observedEpoch: number;
   headOid: string;
@@ -239,10 +211,6 @@ export interface Snap {
 }
 
 const nowEpoch = () => Math.floor(Date.now() / 1000);
-const toEpoch = (iso: unknown): number => {
-  const ms = Date.parse(String(iso ?? ""));
-  return Number.isFinite(ms) ? Math.floor(ms / 1000) : 0;
-};
 const lower = (v: unknown) => String(v ?? "").trim().toLowerCase();
 
 /** The first non-blank (trimmed) line of a body, or "". */
@@ -259,7 +227,7 @@ export function firstNonBlankLine(body: unknown): string {
  * the gate's `RCA` notice that no verdict was produced; "" for anything else. Only a HOP message
  * from `pr-validator`, posted by the gate's account, counts (HOP.md section 11).
  */
-export function reviewClassOf(c: CommentSeen): string {
+export function reviewClassOf(c: Pick<CommentSeen, "login" | "msg">): string {
   if (!c.login.startsWith(VALIDATOR_AUTHOR)) return "";
   if (!c.msg || c.msg.from !== VALIDATOR) return "";
   if (c.msg.verb === "PASS" || c.msg.verb === "BLOCK") return c.msg.verb;
@@ -284,17 +252,16 @@ export const SUPERSEDED_PASS_NOTE =
 const PASSING_CONCLUSIONS = new Set(["success", "neutral", "skipped"]);
 
 /** A comment as an observation records it: where, who, when, and its HOP message. */
-export function seenComment(where: string, c: any): CommentSeen {
-  const body = String(c?.body ?? "");
-  const msg = parseMessage(body, { as: "comment" });
+export function seenComment(where: string, c: ThreadComment): CommentSeen {
+  const msg = parseMessage(c.body, { as: "comment" });
   return {
-    id: String(c?.databaseId ?? ""),
+    id: c.id,
     where,
-    login: String(c?.author?.login ?? ""),
-    at: toEpoch(c?.createdAt),
+    login: c.login,
+    at: c.createdEpoch,
     msg,
     session: msg?.session ?? "",
-    first: msg ? firstBodyLine(msg) : firstNonBlankLine(body),
+    first: msg ? firstBodyLine(msg) : firstNonBlankLine(c.body),
     head: msg?.head ?? "",
   };
 }
@@ -312,8 +279,8 @@ export function classify(s: Snap): VerdictClass {
   if (s.suiteStatus && s.suiteStatus !== "completed") return "PENDING";
   if (s.checkStatus !== "completed") return "PENDING";
   if (s.checkConclusion === "success") return "PASS";
-  if (s.reviewClass === "INCONCLUSIVE") return "INCONCLUSIVE";
-  return "BLOCK";
+  if (s.reviewClass === "INCONCLUSIVE" || s.reviewClass === "BLOCK") return s.reviewClass;
+  return "UNJUDGED";
 }
 
 export function emptySnap(): Snap {
@@ -321,16 +288,13 @@ export function emptySnap(): Snap {
     isPr: false,
     state: "unknown",
     merged: false,
-    mergeable: "",
     mergeState: "",
     autoMerge: false,
-    queueState: "",
-    queuePosition: 0,
+    queued: false,
     queueEnabled: false,
     queueMethod: "",
     commentLog: [],
     descriptions: {},
-    updatedEpoch: nowEpoch(),
     observedEpoch: nowEpoch(),
     headOid: "",
     checkRunId: "",
@@ -350,148 +314,84 @@ export interface ObserveOptions {
   signal?: AbortSignal;
 }
 
-/**
- * The most items one GraphQL query carries. GitHub answers a query it cannot resolve within
- * its ~10 s limit with a bare HTTP 502, and each item of this query shape adds its comments,
- * reviews and check suites to the work; ten items keep a query well inside the limit.
- */
-export const SNAPSHOT_CHUNK = 10;
+/** Observe every item. One read that fails fails the whole poll: a caller never takes a part for the whole. */
+export async function batchSnapshot(items: Item[], opts: ObserveOptions): Promise<Map<string, Snap>> {
+  const snaps = await inLanes(items, (it) => observe(it, opts));
+  return new Map(items.map((it, i) => [it.key, snaps[i]]));
+}
 
-/**
- * Observe EVERY item, in GraphQL queries of at most SNAPSHOT_CHUNK items each (one alias
- * per item), run in turn. Partial data with field errors (an issue number queried as a pull
- * request) is tolerated. The rate returned is the last query's, the lowest remaining.
- */
-export async function batchSnapshot(
-  items: Item[],
-  opts: ObserveOptions,
-): Promise<{ snaps: Map<string, Snap>; rate: RateInfo }> {
-  const data: Record<string, any> = {};
-  // No query runs for an empty item list, so the quota is unknown, not stale.
-  let rate: RateInfo = { remaining: null, resetAt: 0 };
-  for (let start = 0; start < items.length; start += SNAPSHOT_CHUNK) {
-    const part = await snapshotQuery(items, start, Math.min(start + SNAPSHOT_CHUNK, items.length), opts);
-    Object.assign(data, part.data ?? {});
-    rate = part.rate;
+/** Observe one item: its thread, the threads a pull request closes, and a pull request's own state. */
+async function observe(it: Item, opts: ObserveOptions): Promise<Snap> {
+  const s = emptySnap();
+  const thread = await readThread(it, { closes: true }, opts);
+  if (!thread) return s;
+  s.isPr = thread.isPr;
+  s.state = thread.state;
+  s.stateReason = thread.stateReason;
+  s.merged = thread.state === "merged";
+  const own = `#${it.num}`;
+  s.descriptions[own] = thread.body;
+  for (const c of thread.comments) s.commentLog.push(seenComment(own, c));
+  if (thread.isPr) await observePull(s, it, opts);
+  for (const closed of thread.closes) {
+    s.descriptions[closed.key] = closed.body;
+    for (const c of closed.comments) s.commentLog.push(seenComment(closed.key, c));
   }
-  return { snaps: snapshotsFrom(items, data, opts), rate };
+  return s;
 }
 
-/** One GraphQL query over items[start, end); each alias keeps its index in `items`. */
-async function snapshotQuery(
-  items: Item[],
-  start: number,
-  end: number,
-  opts: ObserveOptions,
-): Promise<{ data: any; rate: RateInfo }> {
-  const fields: string[] = [];
-  const vars: Record<string, unknown> = { check: opts.check };
-  items.slice(start, end).forEach((it, k) => {
-    const i = start + k;
-    vars[`o${i}`] = it.owner;
-    vars[`r${i}`] = it.repo;
-    vars[`n${i}`] = it.num;
-    fields.push(
-      `i${i}: repository(owner: $o${i}, name: $r${i}) {
-        pullRequest(number: $n${i}) {
-          state merged mergeable mergeStateStatus autoMergeRequest { enabledAt } updatedAt headRefOid
-          mergeQueueEntry { state position }
-          body
-          comments(last: 30) { nodes { databaseId author { login } body createdAt } }
-          reviews(last: 10) { nodes { databaseId author { login } body createdAt } }
-          closingIssuesReferences(first: 10) { nodes { number repository { nameWithOwner } body
-            comments(last: 30) { nodes { databaseId author { login } body createdAt } } } }
-          commits(last: 1) { nodes { commit { oid
-            checkSuites(last: 20) { nodes { status workflowRun { workflow { name } }
-              allRuns: checkRuns(first: 50) { nodes { name status conclusion } }
-              checkRuns(first: 20, filterBy: { checkName: $check }) { nodes { databaseId status conclusion startedAt completedAt } } } } } } }
-        }
-        issue(number: $n${i}) { state stateReason updatedAt body comments(last: 30) { nodes { databaseId author { login } body createdAt } } }
-        mergeQueue { configuration { mergeMethod } }
-      }`,
-    );
-  });
-  const decl = Object.keys(vars)
-    .map((k) => `$${k}: ${k.startsWith("n") ? "Int" : "String"}!`)
-    .join(", ");
-  return ghGraphql(`query(${decl}) { ${fields.join("\n")} }`, vars, { signal: opts.signal });
+/** What a pull request has beside its thread: reviews, head, merge state, queue and check runs. */
+async function observePull(s: Snap, it: Item, opts: ObserveOptions): Promise<void> {
+  const repo = `/repos/${it.owner}/${it.repo}`;
+  const pr = await ghJson<any>(`${repo}/pulls/${it.num}`, opts);
+  s.headOid = pr.head.sha;
+  s.mergeState = lower(pr.mergeable_state);
+  s.autoMerge = !!pr.auto_merge;
+  const [reviews, rules, runs, checks] = await Promise.all([
+    restList(`${repo}/pulls/${it.num}/reviews`, opts),
+    restList(`${repo}/rules/branches/${encodeURIComponent(pr.base.ref)}`, opts),
+    restList(`${repo}/actions/runs?head_sha=${s.headOid}`, opts, (page) => page.workflow_runs),
+    restList(`${repo}/commits/${s.headOid}/check-runs`, opts, (page) => page.check_runs),
+  ]);
+  for (const r of reviews) {
+    if (!String(r.body ?? "").trim()) continue;
+    s.commentLog.push(seenComment(`#${it.num} review`, { id: String(r.id), login: loginOf(r.user), body: r.body, createdEpoch: epochOf(r.submitted_at) }));
+  }
+  const queue = rules.find((r) => r.type === "merge_queue");
+  s.queueEnabled = !!queue;
+  s.queueMethod = String(queue?.parameters?.merge_method ?? "").toUpperCase();
+  if (queue && s.state === "open") {
+    const events = await restList(`${repo}/issues/${it.num}/timeline`, opts);
+    s.queued = events.filter((e) => /^(added_to|removed_from)_merge_queue$/.test(e.event)).pop()?.event === "added_to_merge_queue";
+  }
+  // The validator's message for THIS head: the newest one naming it in its Head: field.
+  s.reviewClass = s.commentLog.filter((c) => c.head === s.headOid).map(reviewClassOf).filter(Boolean).pop() ?? "";
+  observeChecks(s, runs, checks, opts);
 }
 
-/** The snapshots of `items` from the merged query data (alias `i<index>` per item). */
-export function snapshotsFrom(items: Item[], data: Record<string, any>, opts: ObserveOptions): Map<string, Snap> {
-  const snaps = new Map<string, Snap>();
-  items.forEach((it, i) => {
-    const node = data?.[`i${i}`] ?? {};
-    const pr = node.pullRequest;
-    const issue = node.issue;
-    const s = emptySnap();
-    if (pr) {
-      s.isPr = true;
-      s.state = lower(pr.state) || "unknown";
-      s.merged = pr.merged === true;
-      s.mergeable = lower(pr.mergeable);
-      s.mergeState = lower(pr.mergeStateStatus);
-      s.autoMerge = !!pr.autoMergeRequest;
-      s.queueState = lower(pr.mergeQueueEntry?.state) || "";
-      s.queuePosition = Number(pr.mergeQueueEntry?.position) || 0;
-      s.queueEnabled = !!node.mergeQueue;
-      s.queueMethod = String(node.mergeQueue?.configuration?.mergeMethod ?? "").trim().toUpperCase();
-      s.updatedEpoch = toEpoch(pr.updatedAt) || s.updatedEpoch;
-      s.descriptions[`#${it.num}`] = String(pr.body ?? "");
-      for (const c of pr.comments?.nodes ?? []) s.commentLog.push(seenComment(`#${it.num}`, c));
-      for (const r of pr.reviews?.nodes ?? []) if (String(r?.body ?? "").trim()) s.commentLog.push(seenComment(`#${it.num} review`, r));
-      for (const iss of pr.closingIssuesReferences?.nodes ?? []) {
-        const where = `${iss?.repository?.nameWithOwner ?? "?"}#${iss?.number ?? "?"}`;
-        s.descriptions[where] = String(iss?.body ?? "");
-        for (const c of iss?.comments?.nodes ?? []) s.commentLog.push(seenComment(where, c));
-      }
-      s.headOid = String(pr.headRefOid ?? "");
-      // The validator's message for THIS head: the newest one naming it in its Head: field.
-      for (const c of [...s.commentLog].reverse()) {
-        const cls = reviewClassOf(c);
-        if (!cls || (s.headOid && c.head !== s.headOid)) continue;
-        s.reviewClass = cls;
-        break;
-      }
-      // The newest verdict check run of the validator workflow's suites on the head commit.
-      const commit = pr.commits?.nodes?.[0]?.commit;
-      let newest: any = null;
-      let newestStarted = -1;
-      for (const suite of commit?.checkSuites?.nodes ?? []) {
-        const isVerdictSuite = suite?.workflowRun?.workflow?.name === opts.workflow;
-        for (const r of suite?.allRuns?.nodes ?? []) {
-          if (isVerdictSuite && r?.name === opts.check) continue;
-          const c = lower(r?.conclusion);
-          if (lower(r?.status) === "completed" && c && !PASSING_CONCLUSIONS.has(c)) s.failingChecks.push(`${r?.name}:${c}`);
-        }
-        if (!isVerdictSuite) continue;
-        const status = lower(suite?.status);
-        if (status && status !== "completed") s.suiteStatus = status;
-        else if (!s.suiteStatus) s.suiteStatus = status;
-        for (const run of suite?.checkRuns?.nodes ?? []) {
-          const started = toEpoch(run?.startedAt);
-          if (started >= newestStarted) {
-            newest = run;
-            newestStarted = started;
-          }
-        }
-      }
-      if (newest) {
-        s.checkRunId = String(newest.databaseId ?? "");
-        s.checkStatus = lower(newest.status);
-        s.checkConclusion = lower(newest.conclusion);
-        s.checkCompletedEpoch = toEpoch(newest.completedAt);
-      }
-    } else if (issue) {
-      s.state = lower(issue.state) || "unknown";
-      s.stateReason = lower(issue.stateReason);
-      s.updatedEpoch = toEpoch(issue.updatedAt) || s.updatedEpoch;
-      s.descriptions[`#${it.num}`] = String(issue.body ?? "");
-      for (const c of issue.comments?.nodes ?? []) s.commentLog.push(seenComment(`#${it.num}`, c));
+/** The verdict check of the validator's workflow on the head, and every other check that failed there. */
+export function observeChecks(s: Snap, runs: any[], checks: any[], opts: Pick<ObserveOptions, "workflow" | "check">): void {
+  const verdictRuns = runs.filter((r) => r.name === opts.workflow);
+  const suites = new Set(verdictRuns.map((r) => r.check_suite_id));
+  // A re-run is pending from the moment it is queued, before it has a check run of its own.
+  const statuses = verdictRuns.map((r) => lower(r.status));
+  s.suiteStatus = statuses.find((status) => status !== "completed") ?? statuses[0] ?? "";
+  let newestStarted = -1;
+  for (const c of checks) {
+    const status = lower(c.status);
+    const conclusion = lower(c.conclusion);
+    if (!suites.has(c.check_suite?.id) || c.name !== opts.check) {
+      if (status === "completed" && conclusion && !PASSING_CONCLUSIONS.has(conclusion)) s.failingChecks.push(`${c.name}:${conclusion}`);
+      continue;
     }
-    snaps.set(it.key, s);
-  });
-  return snaps;
+    const started = epochOf(c.started_at);
+    if (started < newestStarted) continue;
+    newestStarted = started;
+    s.checkRunId = String(c.id);
+    s.checkStatus = status;
+    s.checkConclusion = conclusion;
+    s.checkCompletedEpoch = epochOf(c.completed_at);
+  }
 }
 
 // --- deciding ----------------------------------------------------------------------
@@ -507,6 +407,8 @@ export interface EventOptions {
   me: string;
   /** Time, in minutes (HOP.md section 1; charly's profile). */
   tMin: number;
+  /** The item is a merged pull request watched only for an answer: its merge is not an event. */
+  settled?: boolean;
 }
 
 /** Whether `me` authors the pull request a snapshot observes: its description's trailer block names it (HOP.md section 9). */
@@ -537,14 +439,14 @@ export function duesOf(s: Snap, me: string, nowEpoch: number, tMin: number): Due
 const dueKey = (d: Due) => `${d.kind}|${d.key}|${d.post.id}`;
 
 /**
- * The HOP timer that fires between `seed` and `cur`: an `ask` or `release` that is new, or a
+ * The HOP timer that fires between `seed` and `cur`: an `ask` or `relinquish` that is new, or a
  * `claimable` or `reserved-lapsed` whose moment passed since the seed was observed.
  */
 export function hopTimer(seed: Snap, cur: Snap, events: Set<string>, opts: EventOptions): Due | null {
-  const before = new Set(duesOf(seed, opts.me, seed.observedEpoch, opts.tMin).filter((d) => d.at <= seed.observedEpoch || d.kind === "ask" || d.kind === "release").map(dueKey));
+  const before = new Set(duesOf(seed, opts.me, seed.observedEpoch, opts.tMin).filter((d) => d.at <= seed.observedEpoch || d.kind === "ask" || d.kind === "relinquish").map(dueKey));
   for (const d of duesOf(cur, opts.me, opts.nowEpoch, opts.tMin)) {
     if (!events.has(d.kind) || before.has(dueKey(d))) continue;
-    if (d.kind === "ask" || d.kind === "release") return d;
+    if (d.kind === "ask" || d.kind === "relinquish") return d;
     if (d.at <= opts.nowEpoch) return d;
   }
   return null;
@@ -560,7 +462,7 @@ export function landingState(cur: Snap, opts: { nowEpoch: number; landMin: numbe
   // running the required checks on its own head, and GitHub removes the entry itself when they
   // fail — so a queued PR is never "armed and silent", and the non-queue remedy (an empty
   // re-trigger commit) would move the head and REMOVE the entry being awaited.
-  if (cur.queueState) return "";
+  if (cur.queued) return "";
   if (AUTHOR_MERGE_STATES.has(cur.mergeState) || !cur.checkCompletedEpoch) return "";
   // GitHub reports UNKNOWN while it is still computing mergeability: that is no evidence that a
   // mergeable PR is not merging (measured: a BEHIND PR read `merge=unknown` and woke LANDING with
@@ -612,7 +514,7 @@ export function watchEvent(
   events: Set<string>,
   opts: EventOptions,
 ): WatchEventName | null {
-  if (events.has("merged") && cur.merged) return "merged";
+  if (events.has("merged") && cur.merged && !opts.settled) return "merged";
   // CLOSED is the act of closing: the owned set keeps a closed issue while an answer is owed or
   // awaited on it, so a thread already closed at the seed stays watched for that answer.
   if (events.has("closed") && seed.state !== "closed" && cur.state === "closed" && !cur.merged) return "closed";
@@ -644,7 +546,7 @@ export function stateSummary(cur: Snap): string {
   if (classify(cur) === "BLOCK" && passSuperseded(cur)) parts.push("superseded-pass=yes");
   if (!cur.merged && cur.state === "open") {
     parts.push(`merge=${cur.mergeState || "unknown"}`, `auto-merge=${cur.autoMerge ? "armed" : "off"}`);
-    if (cur.queueState) parts.push(`queue=${cur.queueState}${cur.queuePosition ? `@${cur.queuePosition}` : ""}`);
+    if (cur.queued) parts.push("queue=queued");
     if (cur.queueEnabled) parts.push(`merge-queue=${cur.queueMethod || "on"}`);
     if (cur.failingChecks.length) parts.push(`failing=${cur.failingChecks.join(",")}`);
   }
@@ -694,7 +596,7 @@ export function formatWake(
     case "checks":
       return `CHECKS   ${it.key}  failing on ${cur.headOid.slice(0, 12)}: ${newFailingChecks(seed, cur).join(", ")} — read the run; a red check holds the merge${tail}`;
     case "ask":
-    case "release":
+    case "relinquish":
     case "claimable":
     case "reserved-lapsed": {
       const d = hopTimer(seed, cur, new Set([event]), opts);
@@ -714,11 +616,12 @@ export function formatWake(
         why === "not-armed"
           ? `PASS but auto-merge never armed after ${opts.landMin}m`
           : `PASS, auto-merge armed and ${why.slice("armed-".length)}, yet not merged after ${opts.landMin}m`;
-      // TWO LANDING PATHS, TWO REMEDIES: a queue-enabled repository lands by ENQUEUE, and an
-      // empty re-trigger commit there would move the head and remove any queue entry; only a
-      // repository without the queue takes the empty commit.
+      // TWO LANDING PATHS, TWO REMEDIES: the queue takes in what the gate's App arms, and the App
+      // arms again when the passed run is run again. An empty re-trigger commit there would move the
+      // head, and with it the queue entry, the verdict and the keeper's approval; only a repository
+      // without the queue takes it.
       const act = cur.queueEnabled
-        ? `enqueue the PR (\`enqueuePullRequest\`); the queue re-runs its checks on its own head`
+        ? "re-run the passed run once (`gh api -X POST repos/<owner>/<repo>/actions/runs/<run-id>/rerun`): its arm job puts the head in the merge queue again"
         : "push one empty re-trigger commit with the body re-keyed (opencharly/.github#309)";
       return `LANDING  ${it.key}  ${detail} — ${act}${tail}`;
     }
@@ -746,9 +649,9 @@ export function armWakeReport(it: Item, cur: Snap): string {
 }
 
 /**
- * An arm baseline that already needs its author: a BLOCK or INCONCLUSIVE verdict, a BEHIND or
+ * An arm baseline that already needs its author: a BLOCK, INCONCLUSIVE or UNJUDGED verdict, a BEHIND or
  * DIRTY merge state, a failing check on the head, a PASS that is not landing, or a HOP due
- * already in force (an unanswered ASK or BLOCK, a RELEASE to answer, a claim now valid). It
+ * already in force (an unanswered ASK or BLOCK, a RELINQUISH to answer, a claim now valid). It
  * wakes the FIRST arm once; a re-arm passes `armWake: false`.
  */
 export function armNotable(
@@ -764,7 +667,7 @@ export function armNotable(
   // work: it needs this agent only when the agent authors it (or is unknown). HOP's dues need it
   // wherever it is addressed.
   const authors = !opts.me || authoredBy(snap, opts.me);
-  if (authors && wants("verdict") && (cls === "BLOCK" || cls === "INCONCLUSIVE")) return true;
+  if (authors && wants("verdict") && (cls === "BLOCK" || cls === "INCONCLUSIVE" || cls === "UNJUDGED")) return true;
   const dues = duesOf(snap, opts.me ?? "", opts.nowEpoch, opts.tMin ?? REPLY_MINUTES);
   if (dues.some((d) => (d.kind === "block" ? wants("verdict") : wants(d.kind as WatchEventName)) && (d.kind !== "claimable" && d.kind !== "reserved-lapsed" ? true : d.at <= opts.nowEpoch))) return true;
   if (!authors || !snap.isPr || snap.merged || snap.state !== "open") return false;
@@ -801,28 +704,28 @@ export interface PollOptions extends ObserveOptions {
 }
 
 /**
- * One batched poll over every item, returning the first fire and updating `seeds` in
+ * One poll over every item, returning the first fire and updating `seeds` in
  * place. An item with no seed adopts its observation as the baseline without firing.
  */
 export async function pollOnce(
   items: Item[],
   seeds: Map<string, Snap>,
   opts: PollOptions,
-): Promise<{ fire: Fire | null; rate: RateInfo }> {
+): Promise<Fire | null> {
   const now = nowEpoch();
-  const { snaps, rate } = await batchSnapshot(items, opts);
+  const snaps = await batchSnapshot(items, opts);
   let fire: Fire | null = null;
   for (const it of items) {
     const cur = snaps.get(it.key) ?? emptySnap();
     const seed = seeds.get(it.key);
-    const evOpts = { nowEpoch: now, landMin: opts.landMin, selfSession: opts.selfSession, me: opts.me, tMin: opts.tMin };
+    const evOpts = { nowEpoch: now, landMin: opts.landMin, selfSession: opts.selfSession, me: opts.me, tMin: opts.tMin, settled: it.settled };
     const ev = seed ? watchEvent(seed, cur, opts.events, evOpts) : null;
     seeds.set(it.key, cur);
     if (ev && !fire) {
       fire = { item: it, event: ev, seed: seed as Snap, snap: cur, line: formatWake(it, ev, seed as Snap, cur, { ...evOpts, check: opts.check }) };
     }
   }
-  return { fire, rate };
+  return fire;
 }
 
 /** Seed the baseline for every item and build its ARM report. */
@@ -830,7 +733,7 @@ export async function seedAll(
   items: Item[],
   opts: ObserveOptions,
 ): Promise<{ seeds: Map<string, Snap>; reports: ArmReport[] }> {
-  const { snaps } = await batchSnapshot(items, opts);
+  const snaps = await batchSnapshot(items, opts);
   const reports: ArmReport[] = [];
   for (const it of items) {
     const snap = snaps.get(it.key);
@@ -857,7 +760,7 @@ export async function waitForReset(
   const left = err.resetAt - Math.floor(Date.now() / 1000);
   if (err.resetAt <= 0 || left > MAX_RESET_WAIT_S) return false;
   const waitS = Math.max(0, left) + RESET_MARGIN_S;
-  notice?.(`RATE-LIMITED  ${err.kind} — waiting ${waitS}s for the reset at ${new Date(err.resetAt * 1000).toISOString()}; the watch stays armed  ${err.message}`);
+  notice?.(`RATE-LIMITED — waiting ${waitS}s for the reset at ${new Date(err.resetAt * 1000).toISOString()}; the watch stays armed  ${err.message}`);
   await sleepAbortable(waitS * 1000, signal);
   return !signal?.aborted;
 }
@@ -914,12 +817,14 @@ export interface RunOptions {
    */
   onArm?: (reports: ArmReport[]) => void;
   /**
-   * The watch set derived again (`--owned`: the owned set), read before every poll. GitHub's
+   * The items the watch may lack (`--owned`: `ownedGrowth`), read before every poll. GitHub's
    * search index lags a new thread, so the set read at arm can lack an item created moments
    * before; an item this read adds ends the watch as JOINED, with its ARM report, because it
    * was unwatched until now and may already hold what the session waits for.
    */
   grow?: () => Promise<Item[]>;
+  /** Asked after each quiet poll: whether something beside the items has come that ends the wait. */
+  wanted?: () => Promise<boolean>;
   /**
    * Whether an item that already needs its author at arm (`armNotable`) ends the watch at once
    * (default true). A continuous watcher re-arms after every wake, so it passes false after
@@ -938,9 +843,11 @@ export interface RunResult {
   rateLimited?: RateLimitedError;
   /** The seed failed for a reason other than a rate limit. */
   seedError?: Error;
+  /** `wanted` said that the wait is over. */
+  wanted?: boolean;
   /** Items `grow` found that the watch lacked, with their ARM reports. */
   joined?: ArmReport[];
-  /** Reading the set again, or seeding an item it added, failed for a reason other than a rate limit. */
+  /** Reading the set again, or seeding an item it added, failed at two polls in a row for a reason other than a rate limit. */
   growError?: Error;
 }
 
@@ -975,7 +882,7 @@ export async function runWatch(items: Item[], opts: RunOptions): Promise<RunResu
   for (const it of items) {
     const snap = seeds.get(it.key);
     if (!snap) continue;
-    const evOpts = evBase;
+    const evOpts = { ...evBase, settled: it.settled };
     const ev = watchEvent(snap, snap, opts.events, evOpts);
     if (ev) {
       return {
@@ -991,6 +898,11 @@ export async function runWatch(items: Item[], opts: RunOptions): Promise<RunResu
   }
   const start = Date.now();
   let wait = opts.intervalSec;
+  // One failed read of the owned set is skipped, as a failed poll is; a second in a row is a fault.
+  let growFailed = false;
+  // Items the set has and the watch lacks, kept until they are seeded: a later read asks only for
+  // what changed lately, so it may not name them again.
+  const unseeded: Item[] = [];
   for (;;) {
     // Never sleep past the deadline: with the 300 s poll floor, a 60 s timeout used to wait the
     // whole interval before it was even checked (measured: `--timeout 60` returned after 300 s).
@@ -1002,23 +914,26 @@ export async function runWatch(items: Item[], opts: RunOptions): Promise<RunResu
       return { fire: null, reports, armFired: false, timedOut: true };
     }
     if (opts.grow) {
-      let joined: ArmReport[];
+      let joined: ArmReport[] = [];
       try {
-        const added = newItems(items, await opts.grow());
-        joined = added.length ? (await seedAll(added, observe)).reports : [];
+        unseeded.push(...newItems([...items, ...unseeded], await opts.grow()));
+        if (unseeded.length) joined = (await seedAll(unseeded, observe)).reports;
+        growFailed = false;
       } catch (err: any) {
         if (err instanceof RateLimitedError) {
           if (await waitForReset(err, opts.signal, opts.onNotice)) continue;
           return { ...none, reports, rateLimited: err };
         }
         if (opts.signal?.aborted) return { ...none, reports };
-        return { ...none, reports, growError: err };
+        if (growFailed) return { ...none, reports, growError: err };
+        opts.onNotice?.(`gh watch: the owned set could not be read again, or an item it added could not be seeded; the watch tries once more at the next poll: ${err.message}`);
+        growFailed = true;
       }
       if (joined.length) return { ...none, reports, joined };
     }
-    let outcome;
+    let fire: Fire | null;
     try {
-      outcome = await pollOnce(items, seeds, {
+      fire = await pollOnce(items, seeds, {
         ...observe,
         events: opts.events,
         landMin: opts.landMin,
@@ -1034,10 +949,18 @@ export async function runWatch(items: Item[], opts: RunOptions): Promise<RunResu
       if (opts.signal?.aborted) return { ...none, reports };
       continue; // a transient API failure skips this poll
     }
-    if (outcome.fire) return { fire: outcome.fire, reports, armFired: false, timedOut: false };
-    if (outcome.rate.remaining !== null && outcome.rate.remaining < RATE_FLOOR) {
+    if (fire) return { fire, reports, armFired: false, timedOut: false };
+    try {
+      if (await opts.wanted?.()) return { ...none, reports, wanted: true };
+    } catch (err: any) {
+      if (opts.signal?.aborted) return { ...none, reports };
+      // A rate limit too: the search has its own quota, and the threads are read without it.
+      opts.onNotice?.(`gh watch: the calls for help could not be read; the watch asks again at the next poll: ${err.message}`);
+    }
+    const left = quotaLeft();
+    if (left !== null && left < RATE_FLOOR) {
       wait = Math.min(opts.intervalSec * BACKOFF_FACTOR, MAX_BACKOFF_S);
-      opts.onNotice?.(`RATE-LIMIT  core remaining=${outcome.rate.remaining} < ${RATE_FLOOR} — backing off ${wait}s`);
+      opts.onNotice?.(`RATE-LIMIT  core remaining=${left} < ${RATE_FLOOR} — backing off ${wait}s`);
     }
   }
 }

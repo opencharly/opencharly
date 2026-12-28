@@ -1,0 +1,4 @@
+# rule: D-PROTO-20
+# expect: store: 2 errors in empty disjunction
+# def: #ListInput
+store: state

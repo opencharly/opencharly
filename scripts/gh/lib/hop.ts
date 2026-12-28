@@ -9,14 +9,14 @@
  * section it implements.
  */
 import { ghJson } from "./github.ts";
-import type { Item } from "./watch.ts";
+import type { Item } from "./thread.ts";
 
 // --- vocabulary (HOP.md sections 1-3; equal to HOP.cue) -----------------------------------
 
-export const VERBS = ["RCA", "SPIKE", "PLAN", "CLAIM", "RELEASE", "DONE", "PASS", "BLOCK", "ASK", "ANSWER", "ISSUE", "PR"] as const;
+export const VERBS = ["RCA", "SPIKE", "PLAN", "CLAIM", "RELINQUISH", "DONE", "HELP", "PASS", "BLOCK", "ASK", "ANSWER", "STATUS", "ISSUE", "PR"] as const;
 export type Verb = (typeof VERBS)[number];
 
-/** A description's verbs (section 2): a comment's verb is one of the other ten. */
+/** A description's verbs (section 2): a comment's verb is one of the others. */
 export const DESCRIPTION_VERBS: readonly Verb[] = ["ISSUE", "PR"];
 
 /**
@@ -29,15 +29,25 @@ export const ROUTING: Record<Verb, { to: [number, number]; head: "must" | "pr" |
   SPIKE: { to: [0, 0], head: "none" },
   PLAN: { to: [0, 0], head: "none" },
   CLAIM: { to: [0, 1], head: "none" },
-  RELEASE: { to: [0, 1], head: "none" },
+  RELINQUISH: { to: [0, 1], head: "none" },
   DONE: { to: [0, 0], head: "none" },
+  HELP: { to: [0, 0], head: "none" },
   PASS: { to: [1, 1], head: "must" },
   BLOCK: { to: [1, 1], head: "must" },
   ASK: { to: [1, Infinity], head: "pr" },
   ANSWER: { to: [1, 1], head: "pr" },
+  STATUS: { to: [0, 0], head: "none" },
   ISSUE: { to: [0, 0], head: "none" },
   PR: { to: [0, 0], head: "none" },
 };
+
+/** The words a verb line says a stance with (section 2): a SPIKE and a STATUS carry one, an ANSWER may. */
+export const STANCES = { SPIKE: ["supports", "refutes"], ANSWER: ["approves", "refuses"], STATUS: ["available", "working", "away"] } as const;
+export type Stance = (typeof STANCES)[keyof typeof STANCES][number];
+
+/** Whether `word` is a stance this verb takes. */
+export const isStance = (verb: string, word: unknown): word is Stance =>
+  ((STANCES as Record<string, readonly string[]>)[verb] ?? []).includes(word as string);
 
 export const TIERS = [
   "fully tested and validated",
@@ -62,15 +72,15 @@ export const PLACEHOLDER_SLUG = "your-slug";
 
 const SLUG = /^[a-z][a-z0-9]*(-[a-z0-9]+)*$/;
 const COMMIT = /^([0-9a-f]{40}|[0-9a-f]{64})$/;
-/** A takeover time: a minute in UTC (section 2). */
+/** A `utc`: a minute in UTC (section 2). */
 const UTC = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}Z$/;
 
-/** A takeover time as Unix seconds, or NaN when it is not one. */
+/** A `utc` as Unix seconds, or NaN when it is not one. */
 export function utcEpoch(v: string): number {
   return UTC.test(v) ? Date.parse(v) / 1000 : NaN;
 }
 
-/** Unix seconds as a takeover time: the first whole minute at or after it. */
+/** Unix seconds as a `utc`: the first whole minute at or after it. */
 export function utcMinute(epoch: number): string {
   return new Date(Math.ceil(epoch / 60) * 60 * 1000).toISOString().slice(0, 16) + "Z";
 }
@@ -98,8 +108,8 @@ export function isVerb(v: unknown): v is Verb {
 
 export interface Message {
   verb: Verb;
-  /** A SPIKE's argument. */
-  stance?: "supports" | "refutes";
+  /** The argument of a SPIKE, of a STATUS, and of an ANSWER that decides on a head. */
+  stance?: Stance;
   /** A takeover ASK's argument: the UTC minute (section 8). */
   takeover?: string;
   from: string;
@@ -128,10 +138,13 @@ function fieldValueOk(f: Field, v: string): boolean {
   return true;
 }
 
-/** Where a text is read: as a comment or a description, on an issue's or a pull request's thread. */
+/** The threads a message stands on: an issue's, a pull request's, or a hive's (section 2). */
+export type On = "issue" | "pr" | "hive";
+
+/** Where a text is read: as a comment or a description, on which thread. */
 export interface Place {
   as?: "comment" | "description";
-  on?: "issue" | "pr";
+  on?: On;
 }
 
 /** Split a text's lines at its last paragraph (section 2: a run of non-blank lines). */
@@ -188,8 +201,8 @@ export function parseMessage(text: string, place: Place = {}): Message | null {
   const description = DESCRIPTION_VERBS.includes(msg.verb);
   if (place.as && (place.as === "description") !== description) return null;
   const arg = v[2];
-  if (msg.verb === "SPIKE") {
-    if (arg !== "supports" && arg !== "refutes") return null;
+  if (msg.verb === "SPIKE" || msg.verb === "STATUS" || (msg.verb === "ANSWER" && arg !== undefined)) {
+    if (!isStance(msg.verb, arg)) return null;
     msg.stance = arg;
   } else if (msg.verb === "ASK" && arg !== undefined) {
     const t = /^takeover (.+)$/.exec(arg);
@@ -228,7 +241,7 @@ export function parseMessage(text: string, place: Place = {}): Message | null {
     bodyLines = rest;
   }
   msg.body = bodyLines.join("\n").replace(/\s+$/, "");
-  return msg;
+  return (msg.verb === "STATUS" && !capabilityOf(msg)) || (msg.verb === "HELP" && !callOf(msg)) ? null : msg;
 }
 
 /** A verb with its article, as the problems name it. */
@@ -237,15 +250,18 @@ function aVerb(v: Verb): string {
 }
 
 /** What breaks section 2's `To:` and `Head:` table for this message, on the thread named. */
-function routingProblems(m: Message, on?: "issue" | "pr"): string[] {
+function routingProblems(m: Message, on?: On): string[] {
   const out: string[] = [];
+  if (on === "pr" && m.verb === "HELP") out.push("a HELP stands on the issue that needs the work (section 2)");
+  if (on && (on === "hive") !== (m.verb === "STATUS")) out.push(`${aVerb(m.verb)} does not stand on ${on === "hive" ? "a hive's thread" : "an issue's or a pull request's thread"} (section 2)`);
   const r = ROUTING[m.verb];
   const [lo, hi] = m.takeover ? [1, 1] : r.to;
   if (m.to.length < lo || m.to.length > hi) {
     const want = hi === 0 ? "no To:" : lo === hi ? `exactly ${lo} To:` : hi === Infinity ? `at least ${lo} To:` : `at most ${hi} To:`;
     out.push(`${aVerb(m.verb)}${m.takeover ? " with takeover" : ""} carries ${want} (section 2), not ${m.to.length}`);
   }
-  if (r.head === "must" && !m.head) out.push(`${aVerb(m.verb)} needs Head: (section 2)`);
+  const decides = m.verb === "ANSWER" && m.stance !== undefined;
+  if ((r.head === "must" || decides) && !m.head) out.push(`${aVerb(m.verb)}${decides ? ` that ${m.stance}` : ""} needs Head: (section 2)`);
   if (r.head === "none" && m.head) out.push(`${aVerb(m.verb)} carries no Head: (section 2)`);
   if (r.head === "pr" && m.head && on === "issue") out.push(`Head: belongs only on a pull request's thread (section 2)`);
   return out;
@@ -256,7 +272,7 @@ function routingProblems(m: Message, on?: "issue" | "pr"): string[] {
  * body, the footer. A description's footer is its trailer block.
  */
 export function buildMessage(m: Message): string {
-  const argument = m.verb === "SPIKE" ? m.stance : m.takeover ? `takeover ${m.takeover}` : undefined;
+  const argument = m.stance ?? (m.takeover ? `takeover ${m.takeover}` : undefined);
   const header = [`## ${m.verb}${argument ? ` ${argument}` : ""}`, "", `From: ${m.from}`, ...m.to.map((t) => `To: ${t}`)];
   if (m.head) header.push(`Head: ${m.head}`);
   const footer: string[] = [];
@@ -277,13 +293,13 @@ export function buildMessage(m: Message): string {
  * deployment's required footer fields, and, for a takeover ASK, a time Time after `nowEpoch`
  * at the earliest (section 8).
  */
-export function messageProblems(m: Message, required: readonly Field[] = REQUIRED_FIELDS, nowEpoch?: number, tMin = REPLY_MINUTES, on?: "issue" | "pr"): string[] {
+export function messageProblems(m: Message, required: readonly Field[] = REQUIRED_FIELDS, nowEpoch?: number, tMin = REPLY_MINUTES, on?: On): string[] {
   const out: string[] = [];
   if (!isSlug(m.from)) out.push(`From: '${m.from}' is not a slug`);
   for (const t of m.to) if (!isSlug(t)) out.push(`To: '${t}' is not a slug`);
   if (m.head !== undefined && !COMMIT.test(m.head)) out.push(`Head: '${m.head}' is not a commit id`);
-  if (m.verb === "SPIKE" && m.stance !== "supports" && m.stance !== "refutes") out.push("a SPIKE's verb line says supports or refutes (section 2)");
-  if (m.verb !== "SPIKE" && m.stance) out.push(`only a SPIKE carries supports or refutes, not ${aVerb(m.verb)}`);
+  if ((m.verb === "SPIKE" || m.verb === "STATUS") && !isStance(m.verb, m.stance)) out.push(`a ${m.verb}'s verb line says ${STANCES[m.verb].join(" or ")} (section 2)`);
+  else if (m.stance !== undefined && !isStance(m.verb, m.stance)) out.push(`${aVerb(m.verb)} does not carry ${m.stance} (section 2)`);
   if (m.takeover !== undefined) {
     if (m.verb !== "ASK") out.push(`only an ASK carries takeover, not ${aVerb(m.verb)}`);
     else if (!UTC.test(m.takeover)) out.push(`takeover '${m.takeover}' is not a UTC minute (YYYY-MM-DDTHH:MMZ)`);
@@ -292,6 +308,8 @@ export function messageProblems(m: Message, required: readonly Field[] = REQUIRE
     }
   }
   out.push(...routingProblems(m, on));
+  if (m.verb === "STATUS" && isStance(m.verb, m.stance)) out.push(...capabilityProblems(m, nowEpoch));
+  if (m.verb === "HELP") out.push(...callProblems(m, nowEpoch));
   for (const f of FIELDS) {
     const val = m[KEY[f]];
     if (typeof val === "string" && !fieldValueOk(f, val)) out.push(`${f}: '${val}' is not valid`);
@@ -301,6 +319,165 @@ export function messageProblems(m: Message, required: readonly Field[] = REQUIRE
     out.push("the message does not round-trip through the grammar (section 2)");
   }
   return out;
+}
+
+// --- the capability block of a STATUS (HOP.md section 2) ------------------------------------
+
+/** The block's fields, in their order. */
+export const CAPABILITY_FIELDS = ["Hive", "Until", "Proves", "Knows", "Takes", "On"] as const;
+/** The steps of an issue's path a session can take (section 4). */
+export const TAKES = ["RCA", "SPIKE", "PLAN", "CLAIM"] as const;
+/** A hive's label, which is also the title of its thread. */
+export const HIVE = /^hive:[a-z0-9-]+$/;
+/** How long a STATUS may stand, in hours. */
+export const STATUS_HOURS = 24;
+
+/** What a session announces: the block that opens a STATUS's body. */
+export interface Capability {
+  hive: string;
+  until: string;
+  proves?: string[];
+  knows?: string[];
+  takes?: string[];
+  on?: string;
+}
+
+/** How a block's field is written: the key it is read into, whether it is a list, and one value's form. */
+interface FieldForm {
+  key: string;
+  list: boolean;
+  form: RegExp;
+}
+const REQUIREMENTS = { list: true, form: /^requires:[a-z0-9-]+$/ };
+
+/**
+ * The block that opens a body: exactly the fields `want` names, one line each, in order; null
+ * when the first paragraph is anything else.
+ */
+function readBlock(body: string, forms: Record<string, FieldForm>, want: readonly string[]): Record<string, unknown> | null {
+  const lines = body.split("\n");
+  const end = lines.indexOf("");
+  const block = end === -1 ? lines : lines.slice(0, end);
+  if (block.length !== want.length) return null;
+  const out: Record<string, unknown> = {};
+  for (const [i, f] of want.entries()) {
+    const { key, list, form } = forms[f];
+    if (!block[i].startsWith(`${f}: `)) return null;
+    const said = block[i].slice(f.length + 2);
+    const values = list ? said.split(", ") : [said];
+    if (!values.every((v) => form.test(v))) return null;
+    out[key] = list ? values : said;
+  }
+  return out;
+}
+
+/** Write a block, its fields in the order `forms` lists them. */
+function writeBlock(forms: Record<string, FieldForm>, values: object): string {
+  return Object.entries(forms).flatMap(([f, { key }]) => {
+    const v = (values as Record<string, unknown>)[key];
+    return v === undefined ? [] : [`${f}: ${Array.isArray(v) ? v.join(", ") : v}`];
+  }).join("\n");
+}
+
+const CAPABILITY_FORM: Record<(typeof CAPABILITY_FIELDS)[number], FieldForm> = {
+  Hive: { key: "hive", list: false, form: HIVE },
+  Until: { key: "until", list: false, form: UTC },
+  Proves: { key: "proves", ...REQUIREMENTS },
+  Knows: { key: "knows", list: true, form: SLUG },
+  Takes: { key: "takes", list: true, form: new RegExp(`^(${TAKES.join("|")})$`) },
+  On: { key: "on", list: false, form: /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+#[1-9][0-9]*$/ },
+};
+
+/** Whether a STATUS with this argument carries the field; one it does not name is not allowed. */
+const carries = (stance: Stance, f: (typeof CAPABILITY_FIELDS)[number]): boolean =>
+  f === "Hive" || f === "Until" || (f === "On" ? stance === "working" : stance !== "away");
+
+/** The capability block of a STATUS, or null when its body does not open with a valid one. */
+export function capabilityOf(m: Message): Capability | null {
+  if (m.verb !== "STATUS" || !m.stance) return null;
+  return readBlock(m.body, CAPABILITY_FORM, CAPABILITY_FIELDS.filter((f) => carries(m.stance!, f))) as Capability | null;
+}
+
+/** Write a capability block, its fields in order. */
+export const capabilityBlock = (c: Capability): string => writeBlock(CAPABILITY_FORM, c);
+
+/** What a STATUS lacks before it may be written, or at the time it was posted (section 2). */
+function capabilityProblems(m: Message, atEpoch?: number): string[] {
+  const c = capabilityOf(m);
+  if (!c) {
+    const want = CAPABILITY_FIELDS.filter((f) => carries(m.stance!, f)).map((f) => `${f}:`).join(", ");
+    return [`a STATUS ${m.stance} opens with exactly ${want}, one line each, in this order and with valid values (section 2)`];
+  }
+  return untilProblems(c.until, atEpoch);
+}
+
+/** Whether a message posted then names an `Until:` it may: later than the message, by at most a day. */
+const stands = ({ until: v }: { until: string }, atEpoch: number): boolean => {
+  const until = utcEpoch(v);
+  return until > atEpoch && until <= atEpoch + STATUS_HOURS * 3600;
+};
+const untilProblems = (until: string, atEpoch?: number): string[] =>
+  atEpoch !== undefined && !stands({ until }, atEpoch) ? [`Until: ${until} is not within ${STATUS_HOURS} hours after the message (section 2)`] : [];
+
+// --- the call block of a HELP (HOP.md section 2) ---------------------------------------------
+
+/** The block's fields, in their order. */
+export const CALL_FIELDS = ["Wants", "Needs", "Until"] as const;
+/** What a HELP may want: a step of the issue's path, or a share of an issue its sender owns. */
+export const WANTS = [...TAKES, "share"] as const;
+
+/** What a HELP asks for: the block that opens its body. */
+export interface Call {
+  wants: (typeof WANTS)[number];
+  needs: string[];
+  until: string;
+}
+
+const CALL_FORM: Record<(typeof CALL_FIELDS)[number], FieldForm> = {
+  Wants: { key: "wants", list: false, form: new RegExp(`^(${WANTS.join("|")})$`) },
+  Needs: { key: "needs", ...REQUIREMENTS },
+  Until: { key: "until", list: false, form: UTC },
+};
+
+/** The call of a HELP, or null when its body does not open with a valid one. */
+export const callOf = (m: Message): Call | null => (m.verb === "HELP" ? (readBlock(m.body, CALL_FORM, CALL_FIELDS) as Call | null) : null);
+
+/** Write a call block, its fields in order. */
+export const callBlock = (c: Call): string => writeBlock(CALL_FORM, c);
+
+/** What a HELP lacks before it may be written: its block, its time, and the words that say what is wanted. */
+function callProblems(m: Message, atEpoch?: number): string[] {
+  const c = callOf(m);
+  if (!c) return [`a HELP opens with exactly ${CALL_FIELDS.map((f) => `${f}:`).join(", ")}, one line each, in this order and with valid values (section 2)`];
+  const said = m.body.split("\n\n").slice(1).join("").trim() !== "";
+  return [...(said ? [] : ["a HELP says below its block what is wanted and what counts as done (section 2)"]), ...untilProblems(c.until, atEpoch)];
+}
+
+/** A HELP that stands on an issue (rule 17). */
+export interface OpenCall extends Call {
+  from: string;
+  text: string;
+}
+
+/** One member of a hive, as its STATUS states it. */
+export interface Member extends Capability {
+  slug: string;
+  stance: Stance;
+  at: number;
+}
+
+/**
+ * The members of a hive now: each sender's latest valid STATUS for that hive, while its `Until:`
+ * has not come. One that says `away` ends the sender's membership.
+ */
+export function liveMembers(posts: Post[], hive: string, nowEpoch: number): Member[] {
+  const latest = new Map<string, Member>();
+  for (const p of posts) {
+    const c = p.msg ? capabilityOf(p.msg) : null;
+    if (!c || c.hive !== hive || !stands(c, p.at)) continue;
+    latest.set(p.msg!.from, { ...c, slug: p.msg!.from, stance: p.msg!.stance!, at: p.at });
+  }
+  return [...latest.values()].filter((m) => m.stance !== "away" && utcEpoch(m.until) > nowEpoch);
 }
 
 /** A message as `parseMessage` returns it: unset fields absent, the body trimmed at its end. */
@@ -341,15 +518,21 @@ export interface Identity {
 
 /**
  * The harness's OWN session, read from its environment. Both halves come from one source or
- * neither does, so a named harness never borrows another harness's session id. A pi process
- * exports its own session to its shell tools and wins over an inherited one.
+ * neither does, so a named harness never borrows another harness's session id.
+ *
+ * The order is fixed because nothing in the environment says which harness is innermost: the
+ * harnesses that mint their own id come before Claude Code, whose id is the one a harness
+ * launched from a Claude Code session inherits. Nesting two of the others picks the first here.
  */
 export function harnessSession(env: Record<string, string | undefined>): { harness: string; session: string } {
   if (env.COORD_HARNESS && env.COORD_SESSION) return { harness: env.COORD_HARNESS, session: env.COORD_SESSION };
+  const codex = env.CODEX_SESSION_ID || env.CODEX_THREAD_ID;
+  if (codex) return { harness: "Codex", session: codex };
+  if (env.OPENCODE && env.OPENCODE_SESSION_ID) return { harness: "OpenCode", session: env.OPENCODE_SESSION_ID };
   if ((env.PI_CODING_AGENT === "true" || env.AI_AGENT === "pi") && env.PI_SESSION_ID)
     return { harness: "pi", session: env.PI_SESSION_ID };
-  if (env.CLAUDE_CODE_SESSION_ID) return { harness: "Claude Code", session: env.CLAUDE_CODE_SESSION_ID };
   if (env.DSH_SESSION_ID) return { harness: "DeepSeek Harness", session: env.DSH_SESSION_ID };
+  if (env.CLAUDE_CODE_SESSION_ID) return { harness: "Claude Code", session: env.CLAUDE_CODE_SESSION_ID };
   return { harness: "", session: "" };
 }
 
@@ -383,13 +566,18 @@ export function resolveIdentity(
     harness = harness || live.harness;
   }
   const pi = env.PI_CODING_AGENT === "true" || env.AI_AGENT === "pi";
+  const parent = pick(args.parent, env.COORD_PARENT, rec.parent, conf.parent);
+  // A sub-agent shares its parent's harness session, so the recorded slug is the PARENT's. When a
+  // parent is stated, the child's own COORD_AGENT wins over that record; otherwise a child would
+  // post as its parent with no Parent: line.
+  const agent = parent ? pick(args.agent, env.COORD_AGENT, rec.agent, conf.agent) : pick(args.agent, rec.agent, env.COORD_AGENT, conf.agent);
   return {
-    agent: pick(args.agent, rec.agent, env.COORD_AGENT, conf.agent),
+    agent,
     harness,
     session,
     model: pick(args.model, env.COORD_MODEL, pi ? env.PI_MODEL : undefined, rec.model, conf.model),
     confidence: pick(args.confidence, env.COORD_CONFIDENCE, conf.confidence),
-    parent: pick(args.parent, env.COORD_PARENT, rec.parent, conf.parent) || undefined,
+    parent: parent || undefined,
   };
 }
 
@@ -453,7 +641,7 @@ export function messageFrom(
   id: Identity,
   verb: Verb,
   body: string,
-  opts: { to?: string[]; head?: string; stance?: "supports" | "refutes"; takeover?: string } = {},
+  opts: { to?: string[]; head?: string; stance?: Stance; takeover?: string } = {},
 ): Message {
   return {
     verb,
@@ -557,17 +745,33 @@ export interface Post {
 }
 
 /** A thread's comments as posts, each read as a comment on that thread (section 2). */
-export function toPosts(comments: Array<{ id: string; createdEpoch: number; login: string; body: string }>, on?: "issue" | "pr"): Post[] {
+export function toPosts(comments: Array<{ id: string; createdEpoch: number; login: string; body: string }>, on?: On): Post[] {
   return comments.map((c) => ({ id: c.id, at: c.createdEpoch, login: c.login, msg: parseMessage(c.body, { as: "comment", on }) }));
 }
 
-/** The template placeholders a filer leaves when a section has nothing in it yet. */
-const PLACEHOLDER: Record<string, string> = {
-  "## Root cause analysis": "What the filer already knows or suspects about the cause, and the evidence for it.",
-  "## Spike": "Any experiment the filer has already tried",
-};
+/** Every line of text HOP.md's two templates put in a section; check-hop.mjs holds the set to them. */
+const TEMPLATE_LINES = new Set([
+  "What happens, and what should happen instead.",
+  "- Impact: who or what is affected, and how badly",
+  "What the filer already knows or suspects about the cause, and the evidence for it.",
+  "Any experiment the filer has already tried, such as a workaround or a candidate fix,",
+  "and what happened. Its first line begins with `Supports` or `Refutes`.",
+  "Possible ways to resolve the issue that the filer can already see.",
+  "Closes <issue>.",
+  "What happened before this change, and what should happen instead, in brief.",
+  "Why it happened, in brief, as the issue's root cause analysis found it.",
+  "The experiment the plan relies on, and its result, in brief. Its first line begins with `Supports`.",
+  "What changed, accounting for every file and behaviour the diff touches.",
+  "- Breaking change: what breaks for a consumer, and how a consumer recovers; leave the line out when nothing breaks",
+  "How the change was checked: the commands, with their output.",
+]);
 
-/** A description's filled template section (section 12): its text, or "" when absent or the placeholder. */
+/** Whether a section holds only what a template puts there: its own lines, HTML comments and bare `- Label:` prompts. */
+function unfilled(content: string): boolean {
+  return content.replace(/<!--[\s\S]*?-->/g, "").split("\n").every((l) => TEMPLATE_LINES.has(l.trim()) || /^\s*(- [A-Z][^:]*:\s*)?$/.test(l));
+}
+
+/** A description's filled template section (section 12): its text, or "" when absent or still the template's own. */
 export function sectionText(description: string, heading: string): string {
   const text = String(description ?? "").replace(/\r\n?/g, "\n");
   const start = text.split("\n").findIndex((l) => l.trim() === heading);
@@ -575,8 +779,7 @@ export function sectionText(description: string, heading: string): string {
   const lines = text.split("\n").slice(start + 1);
   const end = lines.findIndex((l) => /^## |^---$/.test(l.trim()));
   const content = (end === -1 ? lines : lines.slice(0, end)).join("\n").trim();
-  const ph = PLACEHOLDER[heading];
-  return ph && content.startsWith(ph) ? "" : content;
+  return unfilled(content) ? "" : content;
 }
 
 /** Whether a description carries a filled template section (section 12). */
@@ -592,7 +795,7 @@ export function spikeSupports(text: string): boolean {
   return /^Supports\b/.test(firstLine(text));
 }
 
-/** Why a claim, release or plan took effect or did not. */
+/** Why a CLAIM, RELINQUISH or PLAN took effect or did not. */
 export interface Ruling {
   post: Post;
   valid: boolean;
@@ -603,7 +806,7 @@ export interface Ruling {
 export interface IssueState {
   owner: string;
   ownerSince: number;
-  /** A RELEASE To: an agent, and when its reservation ends. */
+  /** A RELINQUISH To: an agent, and when its reservation ends. */
   reservation: { to: string; from: string; until: number } | null;
   plan: Post | null;
   planAuthor: string;
@@ -612,6 +815,8 @@ export interface IssueState {
   done: Post | null;
   /** The takeover ASKs that may still lead to a takeover of the current owner (section 8). */
   takeovers: Takeover[];
+  /** The HELPs nothing on the thread has ended yet; each still ends at its `until` (rule 17). */
+  calls: OpenCall[];
   rulings: Ruling[];
 }
 
@@ -624,12 +829,13 @@ export interface Takeover {
 
 /** Whether `from` sent a message `To:` `to` strictly after `since`. */
 function answeredSince(posts: Post[], from: string, to: string, since: number, before: number): boolean {
-  return posts.some((p) => p.msg && p.at > since && p.at <= before && p.msg.from === from && (p.msg.to.includes(to) || p.msg.verb === "RELEASE"));
+  return posts.some((p) => p.msg && p.at > since && p.at <= before && p.msg.from === from && (p.msg.to.includes(to) || p.msg.verb === "RELINQUISH"));
 }
 
 /**
  * Read an issue's thread in order and apply rules 3-7 and sections 7-8: who owns it, its
- * plan, its reservation, and why each CLAIM, RELEASE, PLAN and DONE did or did not count.
+ * plan, its reservation, its open calls for help, and why each CLAIM, RELINQUISH, PLAN, DONE and
+ * HELP did or did not count.
  */
 export function issueState(description: string, posts: Post[], tMin = REPLY_MINUTES): IssueState {
   const t = tMin * 60;
@@ -643,9 +849,11 @@ export function issueState(description: string, posts: Post[], tMin = REPLY_MINU
     hasSpike: spikeSupports(sectionText(description, "## Spike")),
     done: null,
     takeovers: [],
+    calls: [],
     rulings: [],
   };
   const rule = (post: Post, valid: boolean, why: string) => st.rulings.push({ post, valid, why });
+  const answered = (...wants: Array<Call["wants"]>) => (st.calls = st.calls.filter((c) => !wants.includes(c.wants)));
   for (const p of posts) {
     const m = p.msg;
     if (!m) continue;
@@ -653,9 +861,11 @@ export function issueState(description: string, posts: Post[], tMin = REPLY_MINU
     switch (m.verb) {
       case "RCA":
         st.hasRca = true;
+        answered("RCA");
         break;
       case "SPIKE":
         if (st.hasRca && m.stance === "supports") st.hasSpike = true;
+        answered("SPIKE");
         break;
       case "PLAN":
         if (!st.hasRca || !st.hasSpike) rule(p, false, "no RCA and supporting SPIKE before it");
@@ -663,6 +873,7 @@ export function issueState(description: string, posts: Post[], tMin = REPLY_MINU
         else {
           st.plan = p;
           st.planAuthor = m.from;
+          answered("PLAN", "share");
           rule(p, true, "the latest PLAN");
         }
         break;
@@ -680,7 +891,7 @@ export function issueState(description: string, posts: Post[], tMin = REPLY_MINU
           break;
         }
         if (!st.owner && st.reservation && st.reservation.to !== m.from) {
-          rule(p, false, `reserved for ${st.reservation.to} until the RELEASE is Time old`);
+          rule(p, false, `reserved for ${st.reservation.to} until the RELINQUISH is Time old`);
           break;
         }
         st.owner = m.from;
@@ -688,18 +899,20 @@ export function issueState(description: string, posts: Post[], tMin = REPLY_MINU
         st.reservation = null;
         st.done = null;
         st.takeovers = [];
+        st.calls = [];
         rule(p, true, "the first valid CLAIM");
         break;
       }
-      case "RELEASE":
+      case "RELINQUISH":
         if (m.from !== st.owner) {
-          rule(p, false, "only the owner releases");
+          rule(p, false, "only the owner relinquishes");
           break;
         }
         st.owner = "";
         st.takeovers = [];
+        st.calls = [];
         st.reservation = m.to.length ? { to: m.to[0], from: m.from, until: p.at + t } : null;
-        rule(p, true, m.to.length ? `offered to ${m.to[0]}` : "released");
+        rule(p, true, m.to.length ? `offered to ${m.to[0]}` : "relinquished");
         break;
       case "DONE":
         if (m.from !== st.owner) {
@@ -708,9 +921,31 @@ export function issueState(description: string, posts: Post[], tMin = REPLY_MINU
         }
         st.owner = "";
         st.takeovers = [];
+        st.calls = [];
         st.done = p;
         rule(p, true, "done");
         break;
+      case "HELP": {
+        const call = callOf(m);
+        // A call is valid only for what a helper may do now: a step with what section 4 puts before it, and on
+        // an owned issue none that is the owner's alone (rules 3 and 4).
+        const missing: Partial<Record<Call["wants"], string | false>> = {
+          SPIKE: !st.hasRca && "an RCA to test",
+          PLAN: !(st.hasRca && st.hasSpike) && "an RCA and a supporting SPIKE",
+          CLAIM: !st.plan && "a PLAN",
+        };
+        if (!call || !stands(call, p.at)) rule(p, false, "its block or its Until: is not valid");
+        else if (st.owner && m.from !== st.owner) rule(p, false, `the issue is owned by ${st.owner}, and only the owner calls for help on it`);
+        else if (call.wants === "share" && !st.owner) rule(p, false, "only an owner has a share to give");
+        else if (st.owner && (call.wants === "PLAN" || call.wants === "CLAIM")) rule(p, false, `the issue is owned, and its ${call.wants} is the owner's; want an RCA, a SPIKE or a share`);
+        else if (missing[call.wants]) rule(p, false, `a ${call.wants} needs ${missing[call.wants]} before it (section 4)`);
+        else if (call.wants === "CLAIM" && st.reservation) rule(p, false, `reserved for ${st.reservation.to} until the RELINQUISH is Time old`);
+        else {
+          st.calls = [...st.calls.filter((c) => c.from !== m.from), { ...call, from: m.from, text: firstLine(m.body.split("\n\n").slice(1).join("\n")) }];
+          rule(p, true, "the sender's call");
+        }
+        break;
+      }
       case "ASK":
         // Section 8: a takeover ASK To: the current owner, stating a time at least Time after it.
         if (m.takeover && st.owner && m.to[0] === st.owner && m.from !== st.owner && utcEpoch(m.takeover) >= p.at + t) {
@@ -744,14 +979,14 @@ export function unansweredBlocks(posts: Post[], author: string): Post[] {
 
 // --- obligations: what needs an agent, and when (rules 10, 11, 13; sections 7, 8) ----------
 
-export type DueKind = "ask" | "release" | "block" | "claimable" | "reserved-lapsed";
+export type DueKind = "ask" | "relinquish" | "block" | "claimable" | "reserved-lapsed";
 
 /** One thing an agent owes or may now do, and the moment it is due. */
 export interface Due {
   kind: DueKind;
   key: string;
   post: Post;
-  /** Unix seconds: when it is due (an ASK, a RELEASE) or becomes possible (a claim). */
+  /** Unix seconds: when it is due (an ASK, a RELINQUISH) or becomes possible (a claim). */
   at: number;
   what: string;
 }
@@ -759,10 +994,10 @@ export interface Due {
 /**
  * Everything on one thread that needs `me`:
  *   ask             an ASK To: me I have not answered — due at Time;
- *   release         a RELEASE To: me, still reserved — CLAIM or ANSWER within Time;
+ *   relinquish      a RELINQUISH To: me, still reserved — CLAIM or ANSWER within Time;
  *   block           a BLOCK To: me I have not answered;
  *   claimable       my takeover ASK to the owner, unanswered: my CLAIM is valid from its stated time (section 8);
- *   reserved-lapsed my RELEASE To: an agent that neither claimed nor answered within Time.
+ *   reserved-lapsed my RELINQUISH To: an agent that neither claimed nor answered within Time.
  */
 export function duesOn(key: string, description: string, posts: Post[], me: string, nowEpoch: number, tMin = REPLY_MINUTES): Due[] {
   const t = tMin * 60;
@@ -783,9 +1018,9 @@ export function duesOn(key: string, description: string, posts: Post[], me: stri
   }
   if (st.reservation) {
     const r = st.reservation;
-    const rel = [...posts].reverse().find((p) => p.msg?.verb === "RELEASE" && p.msg.from === r.from)!;
-    if (r.to === me) out.push({ kind: "release", key, post: rel, at: r.until, what: `${r.from} offers this issue: CLAIM or ANSWER` });
-    if (r.from === me && nowEpoch >= r.until) out.push({ kind: "reserved-lapsed", key, post: rel, at: r.until, what: `${r.to} did not answer the RELEASE` });
+    const rel = [...posts].reverse().find((p) => p.msg?.verb === "RELINQUISH" && p.msg.from === r.from)!;
+    if (r.to === me) out.push({ kind: "relinquish", key, post: rel, at: r.until, what: `${r.from} offers this issue: CLAIM or ANSWER` });
+    if (r.from === me && nowEpoch >= r.until) out.push({ kind: "reserved-lapsed", key, post: rel, at: r.until, what: `${r.to} did not answer the RELINQUISH` });
   }
   return out;
 }

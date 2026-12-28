@@ -21,6 +21,9 @@
 import { existsSync, readFileSync, rmSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { useTempRoot } from "./lib/temp-root.mjs";
+
+useTempRoot("check-pr-watch");
 
 const here = dirname(fileURLToPath(import.meta.url));
 const argv = process.argv.slice(2);

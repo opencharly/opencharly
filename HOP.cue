@@ -26,7 +26,7 @@ import "list"
 // #Text is a field value: one non-empty line.
 #Text: =~"^[^\n]+$"
 
-// #UTC is a takeover time: a minute in UTC (HOP.md section 2).
+// #UTC is a minute in UTC (HOP.md section 2).
 #UTC: =~"^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}Z$"
 
 // The confidence tiers, strongest first (HOP.md section 2).
@@ -39,24 +39,26 @@ _tier: {
 }
 #Tier: or([for t, _ in _tier {t}])
 
-// The twelve verbs (HOP.md section 3).
+// The verbs (HOP.md section 3).
 _verb: {
 	RCA:     {}
 	SPIKE:   {}
 	PLAN:    {}
 	CLAIM:   {}
-	RELEASE: {}
+	RELINQUISH: {}
 	DONE:    {}
+	HELP:    {}
 	PASS:    {}
 	BLOCK:   {}
 	ASK:     {}
 	ANSWER:  {}
+	STATUS:  {}
 	ISSUE:   {}
 	PR:      {}
 }
 #Verb: or([for v, _ in _verb {v}])
 
-// A description's verbs (HOP.md section 2); a comment's verb is one of the other ten.
+// A description's verbs (HOP.md section 2); a comment's verb is one of the others.
 _description: {ISSUE: {}, PR: {}}
 
 // Section 2's table: the least and most `To:` lines of each verb (no `max`: no bound), and
@@ -67,14 +69,23 @@ _routing: {
 	SPIKE:   {min: 0, max: 0, head: "none"}
 	PLAN:    {min: 0, max: 0, head: "none"}
 	CLAIM:   {min: 0, max: 1, head: "none"}
-	RELEASE: {min: 0, max: 1, head: "none"}
+	RELINQUISH: {min: 0, max: 1, head: "none"}
 	DONE:    {min: 0, max: 0, head: "none"}
+	HELP:    {min: 0, max: 0, head: "none"}
 	PASS:    {min: 1, max: 1, head: "must"}
 	BLOCK:   {min: 1, max: 1, head: "must"}
 	ASK:     {min: 1, head: "pr"}
 	ANSWER:  {min: 1, max: 1, head: "pr"}
+	STATUS:  {min: 0, max: 0, head: "none"}
 	ISSUE:   {min: 0, max: 0, head: "none"}
 	PR:      {min: 0, max: 0, head: "none"}
+}
+
+// The words a verb line says a stance with (HOP.md section 2): a SPIKE and a STATUS carry one, an ANSWER may.
+_stance: {
+	SPIKE: {supports: {}, refutes: {}}
+	ANSWER: {approves: {}, refuses: {}}
+	STATUS: {available: {}, working: {}, away: {}}
 }
 
 // The footer fields, in HOP.md section 2's order. A description's footer, its trailer block,
@@ -91,7 +102,7 @@ _field: {
 // body and its footer, constrained by section 2's table.
 #Message: {
 	verb:        #Verb
-	stance?:     "supports" | "refutes"
+	stance?:     string
 	takeover?:   #UTC
 	from:        #Slug
 	to:          [...#Slug] & list.MinItems(_routing[verb].min)
@@ -103,11 +114,17 @@ _field: {
 	model?:      #Text
 	confidence?: #Tier
 
-	if verb == "SPIKE" {
-		stance: "supports" | "refutes"
+	if verb == "SPIKE" || verb == "STATUS" {
+		stance: string
 	}
-	if verb != "SPIKE" {
+	if _stance[verb] != _|_ {
+		stance?: or([for s, _ in _stance[verb] {s}])
+	}
+	if _stance[verb] == _|_ {
 		stance?: _|_
+	}
+	if verb == "ANSWER" if stance != _|_ {
+		head: #Commit
 	}
 	if verb != "ASK" {
 		takeover?: _|_
@@ -125,6 +142,66 @@ _field: {
 		head?: _|_
 	}
 }
+
+// The capability block's fields, in HOP.md section 2's order.
+_capability: {
+	Hive:   {}
+	Until:  {}
+	Proves: {}
+	Knows:  {}
+	Takes:  {}
+	On:     {}
+}
+
+// #Capability is the block that opens a STATUS's body (HOP.md section 2), with the argument of its
+// verb line. charly names a hive and a proof by their labels, and a skill family by its slug.
+#Capability: {
+	stance:  or([for s, _ in _stance.STATUS {s}])
+	hive:    =~"^hive:[a-z0-9-]+$"
+	until:   #UTC
+	proves?: [#Requirement, ...#Requirement]
+	knows?:  [#Slug, ...#Slug]
+	takes?:  [#Step, ...#Step]
+	on?:     #Ref
+
+	if stance == "away" {
+		proves?: _|_
+		knows?:  _|_
+		takes?:  _|_
+	}
+	if stance != "away" {
+		proves: [...]
+		knows:  [...]
+		takes:  [...]
+	}
+	if stance == "working" {
+		on: _
+	}
+	if stance != "working" {
+		on?: _|_
+	}
+}
+
+// The call block's fields, in HOP.md section 2's order.
+_call: {
+	Wants: {}
+	Needs: {}
+	Until: {}
+}
+
+// #Call is the block that opens a HELP's body (HOP.md section 2).
+#Call: {
+	wants: #Step | "share"
+	needs: [#Requirement, ...#Requirement]
+	until: #UTC
+}
+
+// #Requirement is a `requires:` label: what a host can prove, `requires:none` for nothing special.
+#Requirement: =~"^requires:[a-z0-9-]+$"
+
+// #Step is a step of an issue's path a session can take (HOP.md section 4).
+_step: {RCA: {}, SPIKE: {}, PLAN: {}, CLAIM: {}}
+#Step: or([for s, _ in _step {s}])
 
 // #Trailers is the trailer block of a description or a commit (HOP.md sections 2 and 9):
 // `From:`, the footer fields, and `Assisted-by:` exactly when `Harness:` and `Model:` are.
@@ -159,6 +236,9 @@ issueTemplate: [...#Section] & [
 ]
 pullRequestTemplate: [...#Section] & [
 	{heading: "## Issue", required: true},
+	{heading: "## Problem statement", required: true},
+	{heading: "## Root cause analysis", required: true},
+	{heading: "## Spike", required: true},
 	{heading: "## Changes", required: true},
 	{heading: "## Verification", required: true},
 ]
@@ -182,6 +262,12 @@ breakingChange: {
 	requiredFields: [...or([for f, _ in _field {f}])]
 	// The slugs the deployment reserves for its own roles.
 	reserved: [string]: #Slug
+	// Where a hive's thread is, how long a STATUS may stand.
+	status: {
+		repository: =~"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$"
+		category:   #Text
+		maxHours:   int & >0
+	}
 	// The sections the deployment's pull request descriptions carry after HOP's template.
 	descriptionSections: [...#Section]
 	// The lines a section of the description must carry: under each heading, every listed
@@ -196,6 +282,12 @@ profile: #Profile & {
 	reserved: {
 		validator: "pr-validator"
 		keeper:    "keeper"
+	}
+	// A hive's thread is the discussion of this repository titled with the hive's label.
+	status: {
+		repository: "opencharly/opencharly"
+		category:   "General"
+		maxHours:   24
 	}
 	descriptionSections: [
 		{heading: "## Rulebook compliance", required: true},
@@ -231,37 +323,41 @@ _watchEvent: {
 	comment:           {}
 	verdict:           {}
 	ask:               {}
-	release:           {}
+	relinquish:        {}
 	claimable:         {}
 	"reserved-lapsed": {}
 }
 #WatchEvent: or([for e, _ in _watchEvent {e}])
 
 // #CapabilityProfile is what a session declares it can prove on its own host: the requires:
-// labels it holds, from `charly doctor --json` or an explicit list.
+// labels it holds, as `cli.ts profile` reads them from the host or as an explicit list.
 #CapabilityProfile: {
-	capabilities: [...=~"^requires:[a-z0-9-]+$"]
+	capabilities: [...#Requirement]
 }
 
 // --- charly's description facts: the shapes `node scripts/gh/cli.ts pr-check` vets ----------
 
-// #Label names one candidate of a spike round: a SPIKE's `**Winner:**` line and a plan
-// conformance map's `**Winning candidate:**` line both lead with it, so the two compare.
+// #Label names one candidate of a spike round. A SPIKE's `**Winner:**` line leads with it, and so do
+// the `**Winning candidate:**` lines of a PLAN, one per share with its own candidate, and the one of
+// a pull request's plan conformance map. The map's label is one the latest PLAN names, or the newest
+// winning SPIKE's when that PLAN names none.
 #Label: =~"^\\([a-z0-9]+\\)$"
 
 // #Ref is an issue or pull request by its full name.
 #Ref: =~"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+#[0-9]+$"
 
 // #Disposition is a map row's last column: conformance with its evidence, or a filed debt.
-#Disposition: =~"^conforms — [^ ]" | =~"^debt filed [A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+#[0-9]+ — [^ ]"
+#Disposition: =~"^(conforms|debt filed [A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+#[0-9]+) — [^ ]"
 
 // mapColumns are the plan conformance table's header cells, in order.
 mapColumns: ["Planned change", "Governing requirement", "Disposition"]
 
-// #MapRow is one planned change, the requirement that governs it, and its disposition.
+// #MapRow is one planned change, the requirement that governs it, and its disposition. The
+// requirement is cited by its ID (D-LAW-12): the sign § stands only inside a quotation, "…" or “…”,
+// and every quotation is closed.
 #MapRow: {
 	change:      #Text
-	requirement: #Text & =~"(D-[A-Z]+-[0-9]+|§[0-9]|A\\.[0-9])"
+	requirement: #Text & =~#"\bD-[A-Z]+-[0-9]+"# & =~#"^([^"“§]|"[^"]*"|“[^”]*”)*$"#
 	disposition: #Text & #Disposition
 }
 
@@ -278,5 +374,6 @@ mapColumns: ["Planned change", "Governing requirement", "Disposition"]
 	oneLine: =~"^(No DESIGN-governed surface|Design change) — [^ ]"
 }
 
-// #Dependency is one line of a PLAN naming an item the plan waits for (HOP.md rule 10).
+// #Dependency is one line of a PLAN naming an item the plan waits for: charly's own form
+// (/charly-internals:coordination), which HOP.md does not define.
 #Dependency: =~"^Depends on: [A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+#[0-9]+"

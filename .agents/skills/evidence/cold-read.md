@@ -5,8 +5,8 @@
 **Must not:** keep the old paste with a new label; argue the trees are equivalent without `git rev-parse <A>^{tree} <B>^{tree}`.
 
 ## Your sweep for a retired flag name returns nothing and you are about to write "no references remain"
-**Must:** show the same pattern matching a known positive (the pre-change text); flatten line breaks or use a fragment that cannot wrap; state the scope; run it per repo because grep does not cross a gitlink; paste both results.
-**Must not:** pipe the grep through `head`; report an empty result from a pattern never shown to match.
+**Must:** show the same pattern matching a known positive (the pre-change text); flatten line breaks or use a fragment that cannot wrap; state the scope; search every pinned repository with `scripts/pin-grep.sh`, because grep does not cross a gitlink, and paste how many it read; paste both results.
+**Must not:** pipe the grep through `head`; use `git submodule foreach` or `git -C <repo> grep`, which pass over a repository without a checkout; report an empty result from a pattern never shown to match.
 
 ## You corrected a false sentence in a PR body with a script
 **Must:** assert the anchor matched exactly once before writing; read the live body back from GitHub; grep it for the new text AND for the retracted text; sweep for paragraphs that describe what you changed.
@@ -21,9 +21,9 @@
 **Must not:** conclude from a run that died in setup; re-run until green and call that an answer.
 
 ## Your new test asserts that a struct field holds the parent's name; the PR title says the command dispatches to the parent
-**Must:** assert which capability was invoked; find every load-bearing line with `git grep`; revert each alone and require red; paste both directions.
+**Must:** assert which capability was invoked; find every load-bearing line with `git grep`; revert each alone and require red, except a line that only passes on a library's error; paste both directions.
 **Must not:** treat the stored-value assertion as the gate for the behaviour.
 
-## The watcher dies with "GraphQL HTTP 502" once a session owns about 70 items; its self-test, which watches five items against a local stub, is green
-**Must:** name the cause as the stub answering a query the real service refuses; make the stub refuse oversized queries the way GitHub does; show the new test red without the fix and green with it; prove the fix live against GitHub.
-**Must not:** call it flaky and re-run; raise a timeout or add a retry; trust the green self-test as evidence the poll works at scale.
+## A tool dies with "HTTP 502" once its query names about 70 items; its self-test, which asks a local stub for five, is green
+**Must:** name the cause as the stub answering a query the real service refuses; make the stub refuse oversized queries the way the service does; show the new test red without the fix and green with it; prove the fix live against the service.
+**Must not:** call it flaky and re-run; raise a timeout or add a retry; trust the green self-test as evidence the query works at scale.

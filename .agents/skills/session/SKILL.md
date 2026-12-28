@@ -1,7 +1,7 @@
 ---
 name: session
 description: |-
-  Running a session: the work loop and its three states, when a session may wait or stop, how to ask the keeper, how the threads carry the loop, command hygiene, memory, and a goal's round budget. Load at the start of every task and whenever you are about to wait, stop, ask, or resume after an interruption.
+  Running a session: the work loop and its three states, when a session may wait or stop, how to ask the keeper, how the threads carry the loop, command hygiene, and memory. Load at the start of every task and whenever you are about to wait, stop, ask, or resume after an interruption.
 ---
 
 # session — the loop, the threads, and when to stop
@@ -9,39 +9,40 @@ description: |-
 ## When to load
 
 At the start of every task; and the moment you think of waiting, stopping, asking the project's keeper,
-or picking the work back up after an interruption or a compaction.
+or picking the work back up after an interruption.
 
-## Rules that never bend
+## Rules
 
 1. **You are WORKING while a thread you own or posted on holds a step you can take.** A report,
-   a summary, a spent budget, "out of scope" and silence are never the end of a task.
+   a summary, an ended goal, "out of scope" and silence are never the end of a task.
 2. **WAITING needs all three**: every thread you watch (every open one you sent a message on)
    awaits an external event; the ONE watcher is armed over them; nothing else is actionable —
-   `due` lists no `ASK`, `BLOCK` or `RELEASE` addressed to you, no ready issue of the work order,
+   `due` lists no `ASK`, `BLOCK` or `RELINQUISH` addressed to you, no ready issue and no `HELP` of the work order you will take
+   (which work is split for one: `/charly-internals:cutover-policy`),
    no close-out step. Never wait for something to happen: watching nothing, there is nothing to
-   wait for, so take the next item, or you are done.
+   wait for, so take the next item. When there is none, you are done, or you `announce available` on
+   your hive's discussion and wait there until your `STATUS` ends (HIVE.md, *Finding the other
+   members*).
 3. **STOPPED has two forms only**: done — fully solved, fully upstreamed, closed out, and every
    thread you watch closed — or a question for the keeper from the rulebook's closed list, once
    nothing else is actionable.
-4. **Scope, difficulty and budget are never questions.** First principles, the skills and the
-   spike round answer them; a choice between candidates that all work is yours to make.
-5. **Asking never stops the rest.** Everything that does not depend on the answer continues.
-6. **The threads are the record, and an interruption only adds to it** (HOP.md rule 1). A new
-   message, a wake, a worker's report, a compaction: none resets it. Work that is on no thread yet
-   is filed as an issue first, so it is never only in your head.
-7. **Read the threads first, then act.** On every interruption, read what you own and what is
+4. **What a question for the keeper is, and what an ask leaves running, are AGENTS.md's** (*The
+   work loop*: the closed list K1 to K8, and what is never a question).
+5. **The threads are the record, and an interruption only adds to it** (HOP.md rule 1). A new
+   message, a wake, a worker's report: none resets it. Work that is on no thread yet is filed as
+   an issue first (AGENTS.md, *Issue first*).
+6. **Read the threads first, then act.** On every interruption, read what you own and what is
    due before doing anything else.
-8. **A status is read from the artifact, never from memory.** Re-read the thread, the tree or
-   the run before you report on it: what you remember is a claim about an earlier moment.
-9. **One writer per artifact.** Two sessions writing one file or one thread's body lose an
+7. **A status is read from the artifact, never from memory** (`/charly-internals:evidence`).
+8. **One writer per artifact.** Two sessions writing one file or one thread's body lose an
    update silently; hand the work over through a comment instead.
-10. **A memory is a claim.** Save a fact about the system only once it is proven; when the live
-    system contradicts a memory, the system wins and the memory is corrected in that change.
+9. **A memory is a claim** (AGENTS.md, *Memory hygiene*): when the live system contradicts it,
+   the memory is corrected in that change.
 
 ## The procedure
 
 1. **Start.** Load the skills (C0). Choose the work slug: it names the branch (`feat/<slug>`)
-   and the worktree (`.worktrees/<slug>/`), so after a compaction the path you stand in gives
+   and the worktree (`.worktrees/<slug>/`), so the path you stand in gives
    it back. Pass it once as `--agent <slug>` on any `cli.ts` command and it is recorded against
    the harness session id — pass `--model` once beside it — and every later command, hook and
    control resolves them from there, so the Stop and push gates and the `commit-msg` hook answer
@@ -49,7 +50,7 @@ or picking the work back up after an interruption or a compaction.
    settings file — that slug applies to every session rooted in the checkout, and two sessions
    then answer for each other. Commands run from the root of an umbrella checkout: the clone
    itself before your worktree exists and after you removed it. Declare the host's capability
-   profile once — `node scripts/gh/cli.ts profile --from-doctor --write` — so `worklist --capable`
+   profile once — `node scripts/gh/cli.ts profile --write` — so `worklist --capable`
    lists only the work this host can prove (`/charly-internals:issues`, work orders).
 2. **Read what you own and what is due** — on a fresh start and after every interruption:
 
@@ -83,7 +84,8 @@ or picking the work back up after an interruption or a compaction.
 
 6. **To ask the keeper**: confirm the question is on the rulebook's list
    (`AGENTS.md`, "The work loop"); use the harness's question tool with choices —
-   the recommended one first, what you tried, what continues meanwhile; post the same question
+   the recommended one first with its reason, one decision per question, in plain words without
+   internal names; what each choice costs and takes away, what you tried, what continues meanwhile; post the same question
    as an `ASK --to keeper` on the issue; then carry on with everything else.
 
 ### Command hygiene
@@ -109,6 +111,11 @@ or picking the work back up after an interruption or a compaction.
 - **Anchor every command to an absolute path** (`git -C /abs/path …`). Shell variables and the
   working directory do not persist between tool calls, and a mutating command run from a
   drifted directory changes the wrong tree.
+- **A command that can grow without bound runs in a memory-capped scope of its own** (a test of code
+  you changed, a build, a gate): a memory shortage ends every session that shares a systemd unit.
+  `systemd-run --user --scope -qG -p MemoryMax=12G -p MemorySwapMax=0 -- <command>` ends that command
+  alone, with 137, or with 143 when a child of it grew. The unit that runs the sessions needs
+  `MemoryMax`, `MemorySwapMax` and `OOMPolicy=continue`: a cap without the policy ends them all.
 - **Stop only what you started, by its id** — never by a name pattern, which matches other
   sessions' processes.
 
@@ -117,26 +124,19 @@ or picking the work back up after an interruption or a compaction.
 - A preference, a goal, who the user is: save it narrow, dated, one fact per entry.
 - A fact about how the system behaves: save it only once it is established by what you
   observed, never by a code reading; a high-risk one — a plan would rest on it — only after
-  a spike proved it (`/charly-internals:spike`). Save exactly what was shown, no more.
+  a spike on a disposable bed proved its exact scope (`/charly-internals:spike`). Save exactly
+  what the bed showed, no more.
 - Verify a recalled file, flag or symbol still exists before you use it.
 - A proven lesson a stranger cloning the repo would want belongs in its owning skill, in the
   same change — memory is never its only home.
-
-### A goal's round budget
-
-Size it to the work — about one turn per PR per review round, plus one per bed run — and never
-below the harness default without a stated reason. A budget running low means re-plan or
-simplify, and never spend rounds on waiting: the watcher waits for free. Work that will not fit
-continues in a new goal sized to it, the issue's thread carrying where it stands.
 
 ## When it goes wrong
 
 | Symptom | Cause | The ONE action |
 |---|---|---|
 | You are about to write a summary and end the turn | `due` or a claimed issue still holds an actionable step | Take the step |
-| A stop is refused by the harness's stop control | Something you own is unwatched, an `ASK`, `BLOCK` or `RELEASE` to you is unanswered, or landed work owes its `DONE` | Act on each item it prints; a message not addressed to you obliges nothing |
-| The stop control says an item is unwatched right after you armed the watcher | The watcher records its items once it has read GitHub and printed its `ARM` lines | Wait for the `ARM` lines, then ask again |
-| After a compaction you do not know what is in flight | The state was kept in your head, not on the threads | Step 2: read what you own and what is due |
+| A stop is refused by the harness's stop control | Something you own is unwatched, an `ASK`, `BLOCK` or `RELINQUISH` to you is unanswered, or landed work owes its `DONE` | Act on each item it prints; a message not addressed to you obliges nothing |
+| The stop control names an item unwatched while the watcher runs | The watcher records the owned marker at once, and then, once it has read GitHub, only the items it holds; an item the search has not indexed yet is missing from that read | Re-arm after the thread appears (the watcher's `JOINED` line says when) |
 | A wake arrives mid-task | — | Finish the step in hand if it is atomic, then read the thread and act on the wake |
 | You want to ask "should I continue?" | It is not a question | Continue |
 | A gate refuses an action the plan needs | A permission was withheld | RCA it, ask the keeper for the permission at once, keep everything else moving; never park the step or shrink the fix |

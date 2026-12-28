@@ -1,0 +1,4 @@
+# rule: D-PROTO-23
+# expect: gnupg: field not allowed
+# def: #PluginPackageSet
+gnupg: {package: [gnupg]}

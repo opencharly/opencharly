@@ -26,7 +26,8 @@ import { join } from "node:path";
 import { SQL, databasePath, openReadonly } from "./agent-progress.ts";
 import { main } from "../../scripts/gh/cli.ts";
 import { rateLimitMessage } from "../../scripts/gh/lib/github.ts";
-import { REPLY_MINUTES, TIERS, VERBS, parseConf } from "../../scripts/gh/lib/hop.ts";
+import { REPLY_MINUTES, TIERS, VERBS, WANTS, parseConf } from "../../scripts/gh/lib/hop.ts";
+import { REQUIRES_NONE } from "../../scripts/gh/lib/requires.ts";
 import {
   DEFAULT_CHECK,
   DEFAULT_EVENTS,
@@ -39,10 +40,12 @@ import {
   armWakeReport,
   checkInterval,
   parseEvents,
-  parseItem,
   runWatch,
-  type Item,
 } from "../../scripts/gh/lib/watch.ts";
+import { parseItem, type Item } from "../../scripts/gh/lib/thread.ts";
+
+/** The verbs the message tools write: a STATUS goes out with `cli.ts announce`. */
+const POSTED = VERBS.filter((v) => v !== "STATUS");
 
 /** The harness name this binding writes into every header. */
 export const HARNESS = "OpenCode";
@@ -122,17 +125,21 @@ export default {
       draft.add({
         name: "hop_message",
         description:
-          `Post ONE HOP message (HOP.md) on a GitHub issue or pull request: ${VERBS.join(" / ")}. ` +
+          `Post ONE HOP message (HOP.md) on a GitHub issue or pull request: ${POSTED.join(" / ")}. ` +
+          "A STATUS stands on a hive's discussion: post it with `node scripts/gh/cli.ts announce`. " +
           "The message is judged against the thread first and refused when HOP would ignore it.",
         input: {
           type: "object",
           properties: {
-            verb: { type: "string", description: `one of: ${VERBS.join(", ")}` },
+            verb: { type: "string", description: `one of: ${POSTED.join(", ")}` },
             item: { type: "string", description: "owner/repo#num, or a full URL" },
-            argument: { type: "string", description: "the verb line's argument: supports or refutes (SPIKE), takeover <YYYY-MM-DDTHH:MMZ | earliest> (ASK)" },
+            argument: { type: "string", description: "the verb line's argument: supports or refutes (SPIKE), approves or refuses (ANSWER, deciding on a head), takeover <YYYY-MM-DDTHH:MMZ | earliest> (ASK)" },
             body: { type: "string", description: "the message body, in Markdown" },
             to: { type: "array", items: { type: "string" }, description: "the addressees' slugs, one To: line each" },
             head: { type: "string", description: "the pull request head the message is about (required for PASS and BLOCK)" },
+            wants: { type: "string", description: `what a HELP calls for (required for it): ${WANTS.join(", ")}` },
+            needs: { type: "array", items: { type: "string" }, description: `the requires: labels the helper's host must prove (required for a HELP); ${REQUIRES_NONE} when any host will do` },
+            until: { type: "string", description: "when a HELP ends (required for it): a UTC minute, or hours from now such as 4h" },
             dryRun: { type: "boolean", description: "return the message; do NOT post it" },
             ...idProps,
           },
@@ -143,6 +150,7 @@ export default {
           if (input.body) argv.push("--body", String(input.body));
           for (const t of Array.isArray(input.to) ? input.to : input.to ? [input.to] : []) argv.push("--to", String(t));
           if (input.head) argv.push("--head", String(input.head));
+          for (const k of ["wants", "needs", "until"]) if (input[k]?.length) argv.push(`--${k}`, String(input[k]));
           if (input.dryRun) argv.push("--dry-run");
           return { content: (await runCli([...argv, ...(await identityArgs(input, conf, String(toolCtx?.sessionID ?? "")))])).text };
         },
@@ -165,7 +173,7 @@ export default {
         input: {
           type: "object",
           properties: {
-            verb: { type: "string", description: `one of: ${VERBS.join(", ")}` },
+            verb: { type: "string", description: `one of: ${POSTED.join(", ")}` },
             argument: { type: "string", description: "the verb line's argument, as for hop_message" },
             bodyFile: { type: "string", description: "the path of the body, in Markdown" },
             to: { type: "array", items: { type: "string" }, description: "the addressees' slugs, one To: line each" },
@@ -185,7 +193,7 @@ export default {
       draft.add({
         name: "hop_due",
         description:
-          "What needs this session now: an unanswered ASK or BLOCK, a RELEASE to answer, a claim " +
+          "What needs this session now: an unanswered ASK or BLOCK, a RELINQUISH to answer, a claim " +
           "that became valid, a lapsed reservation, and what landed work still owes (a DONE, an open " +
           "issue, a remote branch). Use it at session start and before ending a turn.",
         input: { type: "object", properties: { agent: idProps.agent }, required: [] },
@@ -200,7 +208,7 @@ export default {
         name: "hop_watch",
         description:
           "Wait (one-shot, bounded) for the first new GitHub information on one or more pull " +
-          "requests or issues — merged / closed / verdict / merge / checks / a HOP ASK, RELEASE, " +
+          "requests or issues — merged / closed / verdict / merge / checks / a HOP ASK, RELINQUISH, " +
           "claimable issue or lapsed reservation / comment (other sessions only) / landing — and " +
           "return the ARM baseline plus the wake line, or a TIMEOUT notice. Pass NO events: the " +
           "default is every event.",

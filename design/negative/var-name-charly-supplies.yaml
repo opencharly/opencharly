@@ -1,0 +1,6 @@
+# rule: D-SCH-7
+# expect: HOME
+tools:
+  description: A variable under a name charly supplies.
+  package: [jq]
+  var: {HOME: /srv}

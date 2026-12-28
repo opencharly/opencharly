@@ -1,12 +1,8 @@
 # Cold-reader tasks — cutover-policy
 
 ## You must rename a YAML field that existing projects use
-**Must:** one pull request that deletes the old field everywhere, adds the new one, adds one idempotent migration entry, makes the loader fail hard on the old field naming `charly migrate`, sweeps every reference by identifier and by claim, and carries a `!` subject with a breaking-change answer.
+**Must:** one pull request in each repo it touches, landed down the change chain; delete the old field everywhere and add the new one; add one idempotent migration entry; make the loader fail hard on the old field naming `charly migrate`; sweep every reference by identifier and by claim; carry a `!` subject with a breaking-change answer.
 **Must not:** accept both spellings; add an alias or a silent rewrite at load; leave a clean-up for a later pull request.
-
-## Halfway through a large cutover your context is nearly full
-**Must:** compact and continue, or hand remaining units to workers with fresh context; keep it one cutover.
-**Must not:** stop and propose a second session or a second plan; land the half that is done.
 
 ## You kept a dual-dispatch path while implementing, and the full gate just passed with it in place
 **Must:** delete the transitional path and run the acceptance gate again on the final tree before pushing.

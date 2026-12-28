@@ -5,10 +5,10 @@
 # for D-PAT-1 and D-PAT-2, over the half of each that the pinned CUE text decides:
 #
 #   D-PAT-1  no `close(` call, no field written `f?: _|_`, no open struct except the `#Opaque`
-#            definition, every use of `#Opaque` marks itself `// S10`, and no union is written out
-#            alternative by alternative: a `|` disjunction outside an `or(...)` is a violation, except
-#            a default with the one alternative beside it (S3) and the named scalar with one reserved
-#            word S2 permits (`#Port | "auto"`).
+#            definition, every use of `#Opaque` marks itself `// S10` or is a placeholder of spec
+#            (D-SCH-12), and no union is written out alternative by alternative: a `|` disjunction
+#            outside an `or(...)` is a violation, except a default with the one alternative beside it
+#            (S3) and the named scalar with one reserved word S2 permits (`#Port | "auto"`).
 #   D-PAT-2  one name, one home: a top-level definition is declared in exactly one pinned module,
 #            so no module restates a definition another module already owns (D-SCH-1, D-SCH-2).
 #
@@ -54,7 +54,8 @@
 #   close    a `close(` call
 #   absence  a field written `f?: _|_`, on one line or wrapped onto the next
 #   open     an open struct that is not the `#Opaque` definition
-#   opaque   a `#Opaque` use whose line does not mark itself `// S10`
+#   opaque   a `#Opaque` use whose line does not mark itself `// S10`, other than a placeholder: a
+#            definition of spec/schema/placeholder.cue whose whole value is `#Opaque` (D-SCH-12)
 #   dup      a top-level definition name declared in a second pinned module (D-PAT-2)
 #   union    a `|` disjunction outside `or(...)`, other than a default with its one
 #            alternative or a named scalar with one reserved word (D-PAT-1)
@@ -336,8 +337,10 @@ scan() {
 		if (code ~ /\?[ \t]*:[ \t]*_\|_/) emit("absence", norm(KEEP))
 		if (code ~ /\?[ \t]*:[ \t]*$/) { pending = 1; pendingkeep = norm(KEEP) }
 
-		# a #Opaque use outside its own definition marks itself // S10
-		if (code ~ /#Opaque/ && code !~ /^[ \t]*#Opaque[ \t]*:/ && raw !~ /\/\/ *S10/) emit("opaque", norm(KEEP))
+		# a #Opaque use outside its own definition marks itself // S10, or is a placeholder: spec
+		# declares those in one file, and a placeholder is nothing but #Opaque (D-KIND-5, D-SCH-12)
+		placeholder = (file == "spec/schema/placeholder.cue" && code ~ /^#[A-Za-z0-9_]+[ \t]*:[ \t]*#Opaque[ \t]*(@go\([^)]*\))?[ \t]*$/)
+		if (code ~ /#Opaque/ && code !~ /^[ \t]*#Opaque[ \t]*:/ && raw !~ /\/\/ *S10/ && !placeholder) emit("opaque", norm(KEEP))
 
 		# a TOP-LEVEL definition is one that starts in column 1; a definition nested in a struct is
 		# its parent shape, so it is not a home of its own. CODE has comments and strings
@@ -615,8 +618,8 @@ baseline_header() {
 # `scripts/design-dpat.sh` checks DESIGN.cue and every pinned plugin CUE module against the §10.1 patterns and
 # fails on each violation. It judges the half of each requirement that the pinned CUE text decides:
 # D-PAT-1's never-table (`close(`, `f?: _|_`, an open struct that is not #Opaque, a #Opaque use with
-# no `// S10`, a `|` disjunction outside `or(...)` other than a default with its one alternative or a
-# named scalar with one reserved word) and D-PAT-2's one-name-one-home (a top-level definition declared in a
+# no `// S10` that is no placeholder of spec, a `|` disjunction outside `or(...)` other than a default
+# with its one alternative or a named scalar with one reserved word) and D-PAT-2's one-name-one-home (a top-level definition declared in a
 # second pinned module). The tree carries violations of both — rewriting them is
 # opencharly/opencharly#945 — and a gate that is red on landing enforces nothing, so they are
 # recorded here as a census: the gate is green on this tree, and red on every new violation.
@@ -844,6 +847,21 @@ EOF
 	cases_up
 	pass_like "a #Opaque use marked // S10"
 	head -n -1 "$work/tree/fixture/schema/ok.cue" >"$work/trim" && mv "$work/trim" "$work/tree/fixture/schema/ok.cue"
+
+	# a placeholder is a whole definition of spec's one placeholder file: not a field there, and not
+	# the same definition in another file
+	mkdir -p "$work/tree/spec/schema"
+	printf '#Need: #Opaque\n#Step:  #Opaque @go(-)\n' >"$work/tree/spec/schema/placeholder.cue"
+	cases_up
+	pass_like "a placeholder of spec whose value is #Opaque"
+	printf '#Need: {payload?: #Opaque}\n' >"$work/tree/spec/schema/placeholder.cue"
+	cases_up
+	fail_like "a #Opaque field in the placeholder file" 'placeholder.cue:1: opaque:'
+	rm "$work/tree/spec/schema/placeholder.cue"
+	printf '#Need: #Opaque\n' >"$work/tree/spec/schema/need.cue"
+	cases_up
+	fail_like "a definition that is #Opaque in another file" 'need.cue:1: opaque:'
+	rm -r "$work/tree/spec"
 
 	# ── DESIGN.cue is judged like a module, and restating its names is no duplicate (D-PAT-2)
 	git init -q "$work/design"

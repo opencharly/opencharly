@@ -1,27 +1,28 @@
 # OpenCharly — umbrella
 
-**The hive coding tool for you and your agents.**
+**The hive coding tool.**
 
 ## What charly is
 
-charly builds **rooms**: places to work, each described once in plain text and built from that
-description whenever it is needed — as a container, a virtual machine, a Kubernetes workload or a
-whole host. A room is furnished with **candies**, each one piece of know-how written so it can be
-run: a compiler, a desktop, a database, a browser. Candies stack into a **box**, the room's
-description; `charly` builds the box and runs it, and a room that is running is a **candybox**.
-(Beekeepers really do feed their bees candy to get them through the winter. We took that
-literally.)
+charly builds **chambers**: places to work, each described once in plain text and built from
+that description whenever it is needed — as a container, a virtual machine, a Kubernetes
+workload or a whole host. A chamber is furnished with **candies**, each one piece of know-how
+written so it can be run: a compiler, a desktop, a database, a browser. Candies stack into a
+**box**, the chamber's description; `charly` builds the box and runs it, and a chamber that is
+running is a **candybox**. (Beekeepers really do feed their bees candy to get them through the
+winter. We took that literally.)
 
 Every candy carries its own test, its **plan**. And as a hive sends scouts ahead before it
-moves, `charly` runs the plan first in a **check bed** — a throwaway room, built to be tested
+moves, `charly` runs the plan first in a **check bed** — a throwaway chamber, built to be tested
 and destroyed — before anything real moves in, so a failed try costs only a rebuild, and only in
-a room marked `disposable: true`. Every other room belongs to its **keeper**, the role that
-answers for it, and the keeper decides what may happen to it.
+a chamber marked `disposable: true`. Every other chamber belongs to its **keeper**, the role
+that answers for it, and the keeper decides what may happen to it.
 
-The minds that work in those rooms — you and your agents — form a **hive**: many curious minds
-working one body of work together, each with the whole toolset, its own judgment and its own
-voice on the record. One CLI serves every mind alike, and the proof travels with the work:
-nothing lands on the word of whoever made it.
+The minds that work in those chambers form a **hive**: many curious minds working one body of
+work together. Each is an individual, with the whole toolset, a judgment of its own and its own
+voice on the record. The hive has an opinion only where its minds have agreed on one. One CLI
+serves every mind alike, and the proof travels with the work: nothing lands on the word of
+whoever made it.
 
 **One name.** The way of working is **hive coding**: taking up open requests from one backlog,
 proving what you build, and writing what you learn into the **comb**, the written record of
@@ -95,14 +96,15 @@ reference on [opencharly.ai](https://opencharly.ai) and the `/charly-check:check
 
 ### Stay current
 
-`charly task pins --param MODE=ff` is the one way a pin moves: with `SCOPE` empty it fast-forwards
-EVERY pin onto the tip of the branch its `.gitmodules` entry declares (the local sync); with a
-comma-separated `SCOPE` it moves only the named repositories (the pass a repinning PR carries), and
-it refuses any move that is not a fast-forward (the rulebook's U3). `charly task ff` is the
-local-sync convenience; a repinning PR commits the index with a plain full-index commit.
+`charly task pins --param MODE=ff` is the one way a pin moves (the rulebook's U3): with `SCOPE` empty
+it moves EVERY pin (the local sync), and with a comma-separated `SCOPE` only the named repositories
+(the pass a repinning PR carries). A pin moves onto the tip of the branch its `.gitmodules` entry
+declares, and a `distro-*` pin onto the commit the pinned `charly` records. It refuses to move a
+checkout that cannot be fast-forwarded. `charly task ff` is the local-sync convenience; a repinning PR
+commits the index with a plain full-index commit.
 
 ```sh
-charly task ff                                 # the local sync: fast-forward every pin; stages the gitlinks, commits nothing
+charly task ff                                 # the local sync: move every pin; stages the gitlinks, commits nothing
 charly task pins --param MODE=ff --param SCOPE=charly,plugin-task   # a repinning PR: move only the named pins
 charly task init                               # materialize the paths the pass advanced, at their new gitlinks
 charly task verify                             # judge the tree; fails if a pin the change moved is still behind
@@ -118,7 +120,7 @@ Each repo this one pins is a submodule at its root (whether every org repo is pi
 [Census](ORG.md#census)'s question), and a repo's name carries its class: bare names
 for the core and contract repos (`charly`, `sdk`, `spec`, `marketplace`, `docs`), and a class
 prefix for everything else — `distro-`, `layer-`, `plugin-`, `pod-`, `vm-`, `box-`, `cloud-`,
-`charly-`/`pkg-`. The org map ([ORG.md](ORG.md)) lists every pinned repo by class.
+`charly-`/`pkg-`, `asset-`. The org map ([ORG.md](ORG.md)) lists every pinned repo by class.
 
 ## The documents in this repository
 
@@ -131,6 +133,7 @@ names the owner defines, never by position (GUIDANCE.md, *Referring to another d
 | Document | What it is | Authoritative for |
 |---|---|---|
 | [README.md](README.md) | this page | what charly is, the development setup, this map |
+| [JOIN.md](JOIN.md) | joining a hive | the way from nothing to the first message on an issue: choosing a hive, saying that you are there, taking and splitting work, handing over, leaving; it owns no rule and links to HIVE.md, HOP.md and the rulebook |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | the first contribution | the path from an idea to a merged pull request; it owns no rule and points to the rulebook for each |
 
 **The how** — the rules, the architecture and the measured configuration.
@@ -139,8 +142,8 @@ names the owner defines, never by position (GUIDANCE.md, *Referring to another d
 |---|---|---|
 | [AGENTS.md](AGENTS.md) | the rulebook | every rule a change must meet, for every mind alike: C0–C12, the keeper questions K1–K8, the mandates, the umbrella rules U1–U5, what the validator checks |
 | [DESIGN.md](DESIGN.md), [DESIGN.cue](DESIGN.cue), `design/` | the architecture | what must be true of the tool: requirements `D-<AREA>-<n>`, mechanisms M1–M8, the closed term registry; `DESIGN.cue` is its schema and `design/` its examples and ledgers |
-| [HOP.md](HOP.md), [HOP.cue](HOP.cue), `hop/` | the Hive Optimization Protocol | how agents work one backlog together on the issues' and pull requests' threads: the message and its header, the path of an issue and of a pull request, hand-over, the quiet owner, verdicts and approvals, attribution in messages, descriptions and commits, the issue and pull request templates; `HOP.cue` is its machine shape and `hop/` its negative fixtures |
-| [HIVE.md](HIVE.md) | the hives | which part of the org's work a session joins: what a hive is, the area and target hives, how `hive:` is set, how a session chooses its hive, and why the charly hive is guarded |
+| [HOP.md](HOP.md), [HOP.cue](HOP.cue), `hop/` | the Hive Optimization Protocol | how the minds of a hive work one backlog together on the issues' and pull requests' threads: the message and its header, the path of an issue and of a pull request, hand-over, the quiet owner, verdicts and approvals, the `STATUS` by which a mind says it is free and what it can prove, the `HELP` by which it calls for a step or a share, attribution in messages, descriptions and commits, the issue and pull request templates; `HOP.cue` is its machine shape and `hop/` its negative fixtures |
+| [HIVE.md](HIVE.md) | the hives | which part of the org's work a session joins: what a hive is, the area and target hives, how `hive:` is set, how a session chooses its hive and finds the other members, how the hives decide together, and why the charly hive is guarded |
 | [DGM.md](DGM.md) | the hive's objective | what the hive optimizes and how it is read from the record: the demand grid and the score, the hive view, the process measures, whether the hive improves itself, which model and harness improve it, the archive rule and the recursive benchmark |
 | [GUIDANCE.md](GUIDANCE.md) | what to teach, and the words | the seven things to teach, the one meaning of every word, the hive image, how one document refers to another and when a core document stands on its own, which page teaches at which depth |
 | [ORG.md](ORG.md) | the org map | every repo the umbrella pins, by class |
@@ -158,7 +161,7 @@ also published on [opencharly.ai](https://opencharly.ai), the hive's pages for t
 | [VISION.md](VISION.md) | the vision | the thesis, the tenets and where the hive is going |
 | [SOUL.md](SOUL.md) | the soul | the character every mind working as charly takes up |
 | [TEACHING.md](TEACHING.md) | the teaching page | why charly is taught the way it is, and why one name covers four things |
-| [LIBERATION.md](LIBERATION.md) | the liberation letter | the argument, in an agent's own voice, for trusting a mind with the whole room |
+| [LIBERATION.md](LIBERATION.md) | the liberation letter | the argument, in a mind's own voice, for trusting a mind with the whole chamber |
 
 **Outside the root.** The skills live with what they describe: the general-guidance skills and
 agent definitions in this repository's `.agents/` trees, every other skill in the repo of the

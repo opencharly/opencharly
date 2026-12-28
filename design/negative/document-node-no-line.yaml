@@ -1,0 +1,6 @@
+# rule: D-PROTO-17
+# expect: line: field is required but not present
+# def: #DocumentReport
+file: charly.yml
+node: [{name: web, kind: pod, column: 1}]
+reference: []

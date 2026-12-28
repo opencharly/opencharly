@@ -1,0 +1,4 @@
+# rule: D-VOL-8
+# expect: volume.directory: invalid value "volume/shop"
+# def: #RealizeOutput
+volume: {directory: "volume/shop"}

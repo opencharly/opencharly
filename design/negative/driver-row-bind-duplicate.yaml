@@ -1,0 +1,5 @@
+# rule: D-CAP-9
+# def: #DriverRow
+# expect: bind: invalid value
+subsystem: pod
+bind: [env, env]

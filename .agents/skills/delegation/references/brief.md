@@ -16,11 +16,12 @@ plan the task for yourself.
    artifacts — never a directory under `/tmp` (`/charly-internals:session`, Command hygiene) —
    and that the worker deletes both when its work has merged.
 5. **The deliverable and its acceptance**: the artifact, the gate that proves it, and the form
-   of the report — commands, outputs and exit codes verbatim.
+   of the report — commands, outputs and exit codes verbatim. A reviewer says first whether the
+   change is needed; "nothing to change" is a full answer.
 6. **The pre-push self-audit** (`/charly-internals:git-workflow`), when the worker prepares a
    pull request.
 7. **Discovery commands for every moving fact**: the repo's current gate
-   (`/charly-check:check` selects it for the change class), a pin, a tag, the base's head.
+   (the gate matrix of `/charly-internals:git-workflow` selects it for the change class), a pin, a tag, the base's head.
 8. **The stop conditions**: what the worker reports instead of deciding — a premise the tree
    contradicts, a conflict with the work order the keeper named, a scope question.
 9. **Its identity**: the slug it uses, and the parent slug its `Parent:` footer field names.

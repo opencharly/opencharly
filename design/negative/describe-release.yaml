@@ -1,0 +1,6 @@
+# rule: D-PROTO-5
+# expect: release: field not allowed
+# def: #DescribeOutput
+module: m
+release: v2026.276.1100
+method: {verb: {http: [check]}}

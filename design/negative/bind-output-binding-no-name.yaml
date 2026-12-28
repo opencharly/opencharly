@@ -1,0 +1,4 @@
+# rule: D-CAP-4
+# def: #BindOutput
+# expect: binding.name: field is required but not present
+binding: {secret: {}}

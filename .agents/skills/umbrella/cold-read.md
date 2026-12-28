@@ -1,8 +1,8 @@
 # Cold-reader tasks — umbrella
 
 ## A plugin repo merged your PR and the umbrella must now use it
-**Must:** in a session worktree current with `origin/main`: `charly task pins --param MODE=ff --param SCOPE=<the repo that merged>`, then `charly task init`, then `charly task verify`, with no other git command in that worktree during the pass; paste `verify`; land the index (a plain full-index commit) by PR.
-**Must not:** `git -C <sub> checkout main` or `reset --hard origin/main`; hand-edit a gitlink; pin the PR's head commit.
+**Must:** in a session worktree current with `origin/main`: `charly task pins --param MODE=ff --param SCOPE=<the repo that merged>`, then `charly task init`, then a plain full-index commit, then `charly task verify` on that commit, with no other git command in that worktree during the pass; paste `verify`; land it by PR.
+**Must not:** run `verify` only before the commit (it judges no moved pin); `git -C <sub> checkout main` or `reset --hard origin/main`; hand-edit a gitlink; pin the PR's head commit.
 
 ## You need to fix a typo in plugin-vm's README while working in the umbrella
 **Must:** create `<umbrella>/.worktrees/<slug>/plugin-vm` off that repo's fresh `origin/main`; edit and commit there with `git -C <absolute-path>`; open a PR to `plugin-vm`.

@@ -34,6 +34,9 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { LIVE_MERGED_LINE, LIVE_MERGED_PR, hasGithubCredential, judgeLiveCall } from "./lib/live-github.mjs";
+import { useTempRoot } from "./lib/temp-root.mjs";
+
+useTempRoot("check-opencode-hop");
 
 const here = dirname(fileURLToPath(import.meta.url));
 const argOf = (name, dflt) => {
@@ -60,6 +63,7 @@ if (process.argv.includes("--self-test")) {
     ["a private verb table", (s) => s.replace("export const HARNESS", 'export const MY_VERBS = ["CLAIM", "PLAN"];\nexport const HARNESS')],
     ["the CLI is not run in process", (s) => s.replace('import { main } from "../../scripts/gh/cli.ts";', 'const main = async (..._a: any[]) => 0;')],
     ["a slug outside HOP's grammar", (s) => s.replace('.replace(/[^a-z0-9]+/g, "-")', '.replace(/[^a-z0-9_]+/g, "-")')],
+    ["a call for help without its fields", (s) => s.replace('for (const k of ["wants", "needs", "until"])', "for (const k of [])")],
     ["a tool lost", (s) => s.replace('name: "hop_due"', 'name: "hop_due_gone"')],
   ];
   let bad = 0;
@@ -99,7 +103,7 @@ const stripComments = (src) =>
 const code = stripComments(readFileSync(pluginPath, "utf8"));
 ok(/from "\.\.\/\.\.\/scripts\/gh\/cli\.ts"/.test(code) && /\bmain\(/.test(code), "the plugin runs the shared CLI in process (scripts/gh/cli.ts main)");
 ok(!/spawnSync|Bun\.spawn|child_process|\.sh\b/.test(code), "the plugin spawns no shell");
-ok(!/ghJson|ghGraphql|fetch\(/.test(code), "the plugin makes no GitHub request of its own");
+ok(!/ghJson|fetch\(/.test(code), "the plugin makes no GitHub request of its own");
 ok(!/\[\s*"(CLAIM|PLAN|RCA|ASK)"/.test(code) && !/parseMessage|buildMessage|issueState/.test(code), "the plugin carries no verb table, grammar or judge of its own");
 
 // --- A. the definition ----------------------------------------------------------------------
@@ -117,6 +121,8 @@ await plugin.setup({
           names.push(t.name);
           HANDLERS[t.name] = t.execute;
           ok(typeof t.description === "string" && t.description.length > 40, `${t.name}: has a when-to-use description`);
+          const verb = t.input?.properties?.verb?.description;
+          if (verb) ok(/\bASK\b/.test(verb) && !/\bSTATUS\b/.test(verb), `${t.name}: offers the verbs it can write, and STATUS is none of them`);
         },
       }),
   },
@@ -133,22 +139,25 @@ for (const raw of ["eager-orchid-ses_DE66902b9fA1", "ses_0abc", "Weird__Name--x"
 const REAL_ENV = { ...process.env };
 for (const k of Object.keys(process.env)) if (k.startsWith("COORD_") || k === "CLAUDE_CODE_SESSION_ID" || k === "PI_SESSION_ID") delete process.env[k];
 process.env.GH_STATE_DIR = mkdtempSync(join(tmpdir(), "check-opencode-hop-state-"));
+process.env.XDG_CACHE_HOME = mkdtempSync(join(tmpdir(), "check-opencode-hop-cache-"));
 const iso = new Date().toISOString();
-const issue = {
-  __typename: "Issue", number: 7, title: "t", body: "## Problem statement\nx\n", state: "OPEN", createdAt: iso, updatedAt: iso,
-  author: { login: "tester" }, repository: { nameWithOwner: "o/r" }, assignees: { nodes: [] }, labels: { nodes: [] },
-  closedByPullRequestsReferences: { nodes: [] }, comments: { nodes: [] },
-};
 const writes = [];
 const server = createServer((req, res) => {
   let raw = "";
   req.on("data", (c) => (raw += c));
   req.on("end", () => {
     res.setHeader("content-type", "application/json");
-    if (req.method !== "GET" && req.url !== "/graphql") writes.push(`${req.method} ${req.url}`);
-    const q = String(JSON.parse(raw || "{}").query ?? "");
-    if (/issueOrPullRequest/.test(q)) return res.end(JSON.stringify({ data: { repository: { issueOrPullRequest: issue } } }));
-    if (/search\(/.test(q)) return res.end(JSON.stringify({ data: { search: { issueCount: 0, pageInfo: { hasNextPage: false, endCursor: null }, nodes: [] } } }));
+    if (req.method !== "GET") writes.push(`${req.method} ${req.url}`);
+    if (/\/\.github\/contents\/labels\/taxonomy\.json$/.test(req.url)) {
+      const labels = ["requires:kvm", "requires:amd64"].map((name) => ({ name }));
+      return res.end(JSON.stringify({ content: Buffer.from(JSON.stringify({ labels })).toString("base64") }));
+    }
+    // A thread is read over REST: the issue and its comments, as REST gives them.
+    if (req.method === "GET" && /^\/repos\/o\/r\/issues\/7(\?|$)/.test(req.url)) {
+      return res.end(JSON.stringify({ number: 7, title: "t", body: "## Problem statement\nx\n", state: "open", created_at: iso, updated_at: iso, user: { login: "tester" }, labels: [] }));
+    }
+    if (req.method === "GET" && /^\/repos\/o\/r\/issues\/7\/comments/.test(req.url)) return res.end("[]");
+    if (req.method === "GET" && req.url.startsWith("/search/issues?")) return res.end(JSON.stringify({ total_count: 0, incomplete_results: false, items: [] }));
     res.statusCode = 404;
     res.end(JSON.stringify({ message: `unexpected ${req.method} ${req.url}` }));
   });
@@ -175,6 +184,8 @@ try {
   ok(/no PLAN on the issue/.test(claim.content), `hop_message refuses a CLAIM without a PLAN (HOP.md rule 4) [${claim.content}]`);
   const ask = await HANDLERS.hop_message({ verb: "ASK", item: "o/r#7", to: ["peer"], body: "where does it stand?", dryRun: true, ...id }, ctx);
   ok(ask.content.startsWith("## ASK\n\nFrom: gate-slug\nTo: peer\n\nwhere does it stand?\n\nHarness: OpenCode\nSession: ses_opencode_gate"), `hop_message builds a HOP ASK [${ask.content.split("\n").slice(0, 7).join(" | ")}]`);
+  const help = await HANDLERS.hop_message({ verb: "HELP", item: "o/r#7", wants: "RCA", needs: ["requires:kvm", "requires:amd64"], until: "4h", body: "Find the cause.", dryRun: true, ...id }, ctx);
+  ok(/^## HELP\n\nFrom: gate-slug\n\nWants: RCA\nNeeds: requires:kvm, requires:amd64\nUntil: \S+Z\n\nFind the cause\.\n/.test(help.content), `hop_message builds a HELP with its call block [${help.content.split("\n").slice(0, 9).join(" | ")}]`);
   const due = await HANDLERS.hop_due({ agent: "gate-slug" }, ctx);
   ok(/OK {2}nothing is due/.test(due.content), `hop_due runs the derivation [${due.content}]`);
   ok(writes.length === 0, `nothing was written to GitHub (dry runs and reads only) [${writes.join(", ")}]`);

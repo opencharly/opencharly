@@ -1,0 +1,4 @@
+# rule: D-PROTO-21
+# expect: node.kind
+# def: #StoreKey
+node: {kind: []}

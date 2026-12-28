@@ -7,30 +7,11 @@ because the corpus is published. Generated pages are reviewed at their source.
 
 ## The cold reader comes first
 
-A reviewer who knows the repo supplies everything the page forgets to say, without noticing.
-So a stranger is started, not simulated.
-
-Brief a fresh agent exactly this way:
-
-- Name the changed pages and forbid every other source — no code, no skills, no search. Its
-  value is not knowing.
-- Tell it that "I could not tell" is a good answer and a confident guess is a bad one, and that
-  praise is worthless.
-- **For a narrative page**, ask for: one sentence in its own words after the first screen, and
-  whether it would keep reading; each term the page claims to define, from memory; where it
-  got lost, with exact quotes; the claims it found unsupported, quoted; what it still cannot
-  answer — what problem this solves, for whom, at what cost, on what; and which section it
-  would delete and which is missing.
-- **For a reference page** — a skill, a catalogue — ask instead whether the page answers what it
-  claims to, and where it sends the reader next; then give it the page's cold-reader tasks
-  (`cold-read.md`).
-- Point it at a handful of pages, not a thirty-file diff.
-
-Its findings are findings. A taste disagreement is not a defect; "I could not tell what this
-does", a quoted contradiction, an unanswerable adoption question, and a misallocation of
-attention — long sections arguing with a confusion the reader never had while the one it did
-have goes unmentioned — all are. If the reader reports nothing substantive, say so explicitly.
-The reader is skipped only when the change touches no reader-facing page at all.
+A reviewer who knows the repo supplies everything the page forgets to say, without noticing. So a
+stranger does jobs with the page first (`cold-read.md`), and has no other source: no code, no
+skills, no search. For a narrative page the jobs are a newcomer's: say what this is and whether it
+is for you, decide whether to try it, take the first step. The reader is skipped only when the
+change touches no reader-facing page at all.
 
 ## The reader's checks
 
@@ -58,8 +39,9 @@ reader decides what each one means.
 7. **Every sweep the body claims** is run again: whole tree, per repo (a grep does not cross a
    gitlink), with extended patterns where the pattern alternates.
 8. **Commands work with only the `charly` binary** on `PATH`, outside an install section (C7).
-9. **Excerpts are real.** Every fenced configuration block traces to a committed file; search
-   its distinctive lines. Invented illustrative configuration is a finding.
+9. **Excerpts are real.** Every fenced configuration block traces to a committed file (search its
+   distinctive lines), or you load it with the artefact that accepts it (`present-state.md`).
+   A block that does neither is a finding.
 10. **Surfaces that duplicate each other agree.** Where one page projects another, compare
     them; a claim updated in one is drift already under way.
 11. **The source is landed.** For each generated page, its source is committed in the owning
@@ -69,7 +51,8 @@ reader decides what each one means.
     them after removing fenced and inline code, which hold identifiers rather than prose.
 13. **Present state.** A date, an incident, "formerly", "no longer", an issue number given as
     the reason: each is read, and restated as a present fact with its reason or moved to the
-    PR body (`present-state.md`). A dated figure the text says was measured is fine.
+    PR body (`present-state.md`). A dated figure is fine when a committed script
+    re-measures it and the text names the script.
 14. **Links resolve.** Every relative link, and every root file or path a page names, is
     followed and exists in the tree the page ships in.
 15. **Figures agree.** A figure stated twice — a table and the prose that quotes it — is the
@@ -81,9 +64,10 @@ reader decides what each one means.
     id list) is stated by its owner; every other page points to it rather than repeating it.
 18. **Commands are written to be safe as read.** A git path argument whose text is not fixed is
     in the literal pathspec form (`/charly-internals:git-workflow`); a page that presents
-    `charly task ff` states that it advances EVERY pin (`/charly-internals:umbrella`).
-19. **The words are GUIDANCE.md's.** keeper, agent, person; no operator, maintainer, model or
-    human for who is involved; a keeper is never assumed to be a person.
+    `charly task ff` states that an empty scope advances every pin and a named scope only the repositories it names (`/charly-internals:umbrella`).
+19. **The words are GUIDANCE.md's.** mind, keeper and chamber; agent only for a session, in the
+    how-pages; no operator, maintainer, model, human or person for who is involved, and no room
+    for a chamber; "charly" is one individual and "we" is what the hive agreed on.
 
 ## Two questions to answer in the verdict
 

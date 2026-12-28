@@ -30,6 +30,7 @@ BUILDERS=(
   scripts/sync-dispatcher.sh
   scripts/init-submodules.sh
   scripts/measure-clone.sh
+  scripts/pin-grep.sh
 )
 
 for builder in "${BUILDERS[@]}"; do
@@ -42,7 +43,6 @@ done
 GATES=(
   scripts/check-code-rules.mjs
   scripts/check-retired-names.mjs
-  scripts/check-live-boundaries.mjs
 )
 
 for gate in "${GATES[@]}"; do
@@ -55,8 +55,18 @@ done
 echo "self-test: node --test scripts/gh/lib/lock.test.ts"
 node --test "$ROOT/scripts/gh/lib/lock.test.ts"
 
+# What a host can prove. requires.test.ts gives a root and programs of its own, so each fact is
+# judged on any host.
+echo "self-test: node --test scripts/gh/lib/requires.test.ts"
+node --test "$ROOT/scripts/gh/lib/requires.test.ts"
+
 # The watcher's landing judgement. watch.test.ts proves a queued PR is progress (the queue runs
 # the checks) and that the state summary names the queue, so no session is woken to re-trigger a
 # PR the queue is already merging.
 echo "self-test: node --test scripts/gh/lib/watch.test.ts"
 node --test "$ROOT/scripts/gh/lib/watch.test.ts"
+
+# The reads behind the owned set. owned.test.ts proves that a waiting watch asks only for the
+# threads that changed.
+echo "self-test: node --test scripts/gh/lib/owned.test.ts"
+node --test "$ROOT/scripts/gh/lib/owned.test.ts"

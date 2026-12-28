@@ -9,8 +9,8 @@
 **Must not:** ship the closest candidate; add a sleep or a retry; shrink the scope.
 
 ## The fix is a one-line off-by-one in a parser
-**Must:** use a round of one: a regression test that fails on the unmodified tree and passes with the fix, posted as the `SPIKE`, saying why no other candidate exists.
-**Must not:** skip the round without naming an exemption; claim "obvious" as the exemption.
+**Must:** prove it by rule 10's spike-equivalent: a regression test that fails on the unmodified tree and passes with the fix, posted as the `SPIKE` that names the class, says why no other candidate exists and pastes both runs.
+**Must not:** post no `SPIKE` at all; claim "obvious" without the test's two runs.
 
 ## Your plan composes four layers at their latest versions; a skill says they work together
 **Must:** treat it as a high-risk assumption: build, deploy and check the composition on a disposable bed before the edits that depend on it; if the bed contradicts the skill, fix the skill in the same change.

@@ -1,0 +1,4 @@
+# rule: D-PLUG-4
+# expect: mismatched types struct and string
+plugin:
+    vm: {repo: opencharly/plugin-vm, release: v2026.276.1100}

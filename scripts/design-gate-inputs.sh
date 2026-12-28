@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
 # design-gate-inputs.sh — the DESIGN gate's COMMIT-CARRIED INPUTS: ONE definition.
 #
-# `bash scripts/design-check.sh` is six controls over ONE tree (design/checks.md A.2): the
+# `bash scripts/design-check.sh` is seven controls over ONE tree (design/checks.md A.2): the
 # CUE toolchain, the DESIGN.md ↔ DESIGN.cue consistency, the examples and their
 # negative cases, the capability ledger, every citation into a pinned module resolved
-# at its pin, and the schema patterns of every pinned plugin CUE module. Each control
+# at its pin, the schema patterns of every pinned plugin CUE module, and DESIGN.cue's
+# method table against the pinned contract's (A.14). Each control
 # reads a surface that a commit can change, and
 # those surfaces are what this file names:
 #

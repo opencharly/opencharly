@@ -1,22 +1,22 @@
 ---
 name: repo-setup
 description: |-
-  Creating or onboarding a repository in the opencharly org: choosing its class and name, creating main under the org ruleset, the settings and files a repo must carry (its README, an AGENTS.md only when it has rules of its own), adding it to the umbrella, what the org gate configures by itself, and how to repair the gate when it cannot produce a verdict. Load before creating, renaming or onboarding a repo or a fork, when a repo is outside the landing gate, and when the required gate is red for an infrastructure reason.
+  Creating or onboarding a repository in the opencharly org: choosing its class and name, creating main under the org ruleset, the settings and files a repo must carry (its README, an AGENTS.md only when it has rules of its own), adding it to the umbrella, what the org gate configures by itself, and how to repair the gate when it cannot produce a verdict. Load before creating, renaming, onboarding or retiring a repo or a fork, when a repo is outside the landing gate, and when the required gate is red for an infrastructure reason.
 ---
 
 # repo-setup — a new repository in the org
 
 ## When to load
 
-Before you create, name, fill, rename or onboard a repository or a fork, when a repository
+Before you create, name, fill, rename, onboard or retire a repository or a fork, when a repository
 merges without a tag or without the required check, and when the required `validate / validate`
 gate is red for an infrastructure reason and cannot judge its own repair.
 
-## Rules that never bend
+## Rules
 
-1. **The name carries the class, and the class decides what the repo may hold** (DESIGN §24).
+1. **The name carries the class, and the class decides what the repo may hold** (D-REPO-1 to D-REPO-5).
    Bare names are for core and contract repos and appliances only; everything else takes its
-   prefix — `distro-`, `charly-`/`pkg-`, `layer-`, `plugin-`, `pod-`, `vm-`, `box-`, `cloud-`, `assets-` —
+   prefix — `distro-`, `charly-`/`pkg-`, `layer-`, `plugin-`, `pod-`, `vm-`, `box-`, `cloud-`, `asset-` —
    and a product family is a `layer-<family>` repo.
 2. **One owner per behaviour.** Every other repo references the owner; none copies it.
 3. **A repo holds what its name promises, with its skills beside it.** A repo whose only
@@ -39,8 +39,8 @@ gate is red for an infrastructure reason and cannot judge its own repair.
 9. **The org decides a repository's pull-request checks; a repository adds no pull-request CI of
    its own.** `ci/classes.yml` in `opencharly/.github` classes a repository by its name, and the
    required validator runs that class's checks before the model (`references/org-gate.md`, "The
-   checks before the model"); a name no class matches fails the gate. A repository's one addition
-   is the `ci` task its `charly.yml` declares, which the `config` check runs.
+   checks before the model"); a name no class matches fails the gate. A check that one
+   repository needs is a check of its class there, added by a pull request to `opencharly/.github`.
    **A job in a workflow a repository does carry** — a release, an image build, a step the gate
    does not run — runs on a long-lived fleet machine that several runners share:
    - `runs-on` is `${{ vars.CI_RUNNER_LABEL || 'ubuntu-latest' }}`, never a hardcoded label; a
@@ -108,12 +108,17 @@ A fork follows `references/org-gate.md`, "Onboarding a fork".
 
 ### When the gate cannot judge its own repair
 
-When the validator's own input is the broken one — the workflow that runs it, the runner-config
-it checks out (`opencharly/action-review` at `vars.REVIEW_CONFIG_REF`, empty meaning `main`), or
-the `charly` release it runs — every run is verdict-less, the repair's own included. The rule and
-its order are `AGENTS.md`'s "When the gate cannot judge its own repair"; the invariants and the
-bootstrap commands are that section of `references/org-gate.md`. A runner-config is repaired in
-`action-review` under the schema the gate's engine reads, never under the author's binary.
+When the validator's own input is the broken one — the workflow that runs it, the rules on the
+umbrella's `main`, or the `charly` release it runs — every run is verdict-less, the repair's own
+included. The invariants and the bootstrap commands are `references/org-gate.md`, "When the gate cannot
+judge its own repair".
+
+### Retire a repo
+
+**When:** a repository is retired. **Do:** confirm the decision on the retiring issue, unpin it
+from the umbrella, tombstone its `README.md`, add its `github.com/opencharly/<name>` entry to
+`opencharly/marketplace`'s `retired.cue`, and ask the keeper to archive it (K3 — the keeper's
+act); the steps are `references/retire.md`. **Done when:** all four hold and `charly task verify` passes.
 
 ## When it goes wrong
 
@@ -130,7 +135,7 @@ bootstrap commands are that section of `references/org-gate.md`. A runner-config
 | A gitlink, a `.gitmodules` URL or a text names a repository by a name GitHub answers only through a redirect | Renaming a repository renames only the repository; every place that names it keeps the old name until it is renamed too, and the redirect hides it | `gh search code "<old name>" --owner opencharly`, and rename every hit in one cutover: the umbrella's gitlink path, `.gitmodules` and `ORG.md` row (a moved pin advances to its tip), the `design/` ledgers that cite its path (keeper sign-off), and every repository that names it |
 | A repo ships its own issue template | It overrides the org form | Delete it, or give it exactly the org form's fields |
 | Every pull request in the org shows no `validate / validate`, and the validator run is `startup_failure` | The caller grants less than a job of the reusable declares; GitHub compares declarations, not API usage | Restore the caller's grant, then reduce both surfaces together |
-| Every pull request's `validate / validate` is `INCONCLUSIVE` and the run log carries `loading charly.yml:` | The runner-config does not load under the engine the gate runs | "When the gate cannot judge its own repair": pin around it with `REVIEW_CONFIG_REF` (or the repo-scoped emergency `CHARLY_VERSION`), repair `action-review/charly.yml`, re-run the failed runs, then unpin |
+| Every pull request's `review` job fails in `Give the engine the rules` | `main` of the umbrella does not give the validator a file or heading `scripts/gh/validator/context.tsv` names, so no review can start | "When the gate cannot judge its own repair": the step names the file; the keeper sets `RULES_COMMIT` on the umbrella for the repair (K6); find out why `pr-check` let the change through |
 | Every pull request's `validate / validate` is `INCONCLUSIVE` and the log carries `welded plugin …: go build … exit status 1` / `go.mod requires go >=` | The engine host-built a plugin with the job's Go, so `Ensure charly` did not supply the release's plugin bundle | "When the gate cannot judge its own repair": `Ensure charly` must always fetch the release binary and bundle (a bundle without `plugin-review` is INFRA), the `ensure-charly` control must fail on the broken text, bootstrap with the repo-scoped emergency `CHARLY_VERSION`, merge, delete |
 | shellcheck reports SC2337 on `cmd \| grep -q PATTERN` in a workflow step or a script | Under `pipefail`, `grep -q` exits at the first match, the writer can die of SIGPIPE, and the pipeline then reports the writer's failure for a line that matched | Read the command through `grep -q PATTERN < <(cmd)`, or `grep -q PATTERN <<<"$(cmd)"` for a short output; never `\|\| true` |
 | The lint step fails on every module root with `file requires newer Go version` or `could not import strings`, while the code is unchanged | The linter binary was built with an older Go than the toolchain it lints, so it cannot read that toolchain's standard library | Move the linter pin forward to a release built with that Go — `golangci-lint version` prints the Go it was built with: in the same change as the toolchain pin, or, when the toolchain pin has already moved alone, as the next change. Never move the toolchain back |
@@ -138,6 +143,7 @@ bootstrap commands are that section of `references/org-gate.md`. A runner-config
 
 ## References
 
-- `references/org-gate.md` — what the org configures by itself: the rulesets, the checks
-  before the model, the landing chain, forks, what stays outside the gate, when the gate cannot judge its own repair, action
-  versioning, and the fleet's module egress.
+- `references/org-gate.md` — what the org configures by itself: the rulesets, the checks before
+  the model, the landing chain, forks, what stays outside the gate, the gate's own repair, action versioning, module egress.
+- `references/coverage.md` — what holds each rule section of `AGENTS.md`.
+- `references/retire.md` — retiring a repository: unpin, tombstone, the `retired.cue` entry, and the keeper's archive step.

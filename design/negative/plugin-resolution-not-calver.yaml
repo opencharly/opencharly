@@ -1,0 +1,6 @@
+# rule: D-CORE-4
+# def: #PluginResolution
+# expect: tag: invalid value
+repo: opencharly/plugin-example
+rev: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+tag: main

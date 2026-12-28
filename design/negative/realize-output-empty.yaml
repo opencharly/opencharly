@@ -1,0 +1,4 @@
+# rule: D-VOL-8
+# expect: incomplete value {venue!:
+# def: #RealizeOutput
+{}

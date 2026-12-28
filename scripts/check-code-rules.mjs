@@ -28,6 +28,9 @@ import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { useTempRoot } from "./lib/temp-root.mjs";
+
+useTempRoot("check-code-rules");
 
 const here = dirname(fileURLToPath(import.meta.url));
 const argv = process.argv.slice(2);

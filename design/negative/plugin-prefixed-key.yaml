@@ -1,4 +1,4 @@
 # rule: D-PLUG-4
-# expect: out of bound =~"(^|/)plugin-plugin-vm$"
+# expect: out of bound =~"/plugin-plugin-vm:"
 plugin:
-  plugin-vm: {repo: opencharly/plugin-vm, release: v2026.276.1100}
+  plugin-vm: '@github.com/opencharly/plugin-vm:v2026.276.1100'

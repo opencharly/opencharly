@@ -33,10 +33,14 @@
 // exit 0 clean · 1 finding
 
 import { chmodSync, cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { inLanes } from "./lib/lanes.mjs";
+import { useTempRoot } from "./lib/temp-root.mjs";
+
+useTempRoot("check-pre-commit-gate");
 
 const here = dirname(fileURLToPath(import.meta.url));
 const argv = process.argv.slice(2);
@@ -401,32 +405,121 @@ function fire() {
   }
 }
 
+/** The checks the hook runs on the commit's index, and the arguments that make them read it. */
+const INDEX_READERS = { "check-guidance-facts.mjs": "--staged", "check-toolchain.mjs": "--touched HEAD" };
+
+/** A check that records its arguments, whether it was given an index and what that index stages, and fails when it is told to. */
+const recorder = (name) =>
+  name.endsWith(".mjs")
+    ? `import { execFileSync } from "node:child_process";
+import { appendFileSync } from "node:fs";
+const staged = execFileSync("git", ["diff", "--cached", "--name-only"], { encoding: "utf8" }).trim();
+appendFileSync(process.env.RECORD, JSON.stringify({ name: ${JSON.stringify(name)}, given: "GIT_INDEX_FILE" in process.env, staged, args: process.argv.slice(2).join(" ") }) + "\\n");
+if (process.env.RECORD_FAIL === ${JSON.stringify(name)}) process.exit(1);
+`
+    : `printf '{"name":"${name}","given":%s,"staged":""}\\n' "$([ -n "\${GIT_INDEX_FILE+x}" ] && echo true || echo false)" >> "$RECORD"\n`;
+
+/**
+ * The REAL hook, run by real commits in a scratch repository whose checks are recorders. Git commits
+ * from a temporary index for `git commit -a` and `git commit <path>`, so only a real commit shows
+ * which index a check reads.
+ */
+function fireHook() {
+  const scratch = mkdtempSync(join(tmpdir(), "check-pre-commit-hook-"));
+  const repo = join(scratch, "repo");
+  const record = join(scratch, "record");
+  try {
+    const hook = readFileSync(hookFile, "utf8");
+    const checks = [...new Set([...stripComments(hook).matchAll(/\$ROOT\/scripts\/([\w.-]+)/g)].map((m) => m[1]))];
+    for (const r of Object.keys(INDEX_READERS)) if (!checks.includes(r)) fail(`${hookRel} runs ${r}`);
+    for (const d of ["hooks", "scripts"]) mkdirSync(join(repo, d), { recursive: true });
+    for (const c of checks) writeFileSync(join(repo, "scripts", c), recorder(c));
+    writeFileSync(join(repo, "hooks", "pre-commit-gate.sh"), "exit 0\n");
+    const env = { ...process.env, RECORD: record, GIT_CONFIG_GLOBAL: "/dev/null", GIT_CONFIG_SYSTEM: "/dev/null" };
+    const run = (extra, ...a) =>
+      spawnSync("git", ["-c", "user.name=gate", "-c", "user.email=gate@gate", ...a], { cwd: repo, encoding: "utf8", env: { ...env, ...extra } });
+    const git = (...a) => {
+      const r = run({}, ...a);
+      if (r.status !== 0) throw new Error(`git ${a.join(" ")}: ${r.stderr}`);
+    };
+    git("init", "-q", "-b", "main");
+    const edit = (f, text) => writeFileSync(join(repo, f), `${text}\n`);
+    for (const f of ["a", "b"]) edit(f, "base");
+    git("add", "-A");
+    git("commit", "-q", "-m", "base");
+    cpSync(hookFile, join(repo, ".git", "hooks", "pre-commit"));
+    chmodSync(join(repo, ".git", "hooks", "pre-commit"), 0o755);
+
+    // Each commit records `a` alone. In the last one `b` is staged and stays behind.
+    const forms = [
+      ["git commit", () => git("add", "a"), ["-m", "plain"]],
+      ["git commit -a", () => {}, ["-a", "-m", "all"]],
+      ["git commit <path>", () => (edit("b", "staged"), git("add", "b")), ["-m", "path", "--", "a"]],
+    ];
+    for (const [form, prepare, args] of forms) {
+      edit("a", form);
+      prepare();
+      rmSync(record, { force: true });
+      git("commit", "-q", ...args);
+      const seen = readFileSync(record, "utf8").trim().split("\n").map((l) => JSON.parse(l));
+      const wrong = [
+        ...checks.filter((c) => !seen.some((r) => r.name === c)).map((c) => `${c} did not run`),
+        ...seen
+          .filter((r) => r.name in INDEX_READERS && r.staged !== "a")
+          .map((r) => `${r.name} read an index that stages '${r.staged.replace(/\n/g, " ")}', and the commit records 'a'`),
+        ...seen
+          .filter((r) => r.name in INDEX_READERS && r.args !== INDEX_READERS[r.name])
+          .map((r) => `${r.name} runs with '${r.args}', not with '${INDEX_READERS[r.name]}'`),
+        ...seen.filter((r) => !(r.name in INDEX_READERS) && r.given).map((r) => `${r.name} was given the commit's index`),
+      ];
+      if (wrong.length) for (const w of wrong) fail(`the hook FIRED by \`${form}\`: ${w}`);
+      else ok(`the hook FIRED by \`${form}\`: the two checks on the index read the commit's own, and no other check is given it`);
+    }
+
+    // A check that refuses stops the commit, with a temporary index and with the repository's own.
+    for (const name of Object.keys(INDEX_READERS)) {
+      for (const [form, args] of [["git commit", []], ["git commit -a", ["-a"]]]) {
+        edit("a", `${name} ${form}`);
+        git("add", "a");
+        const r = run({ RECORD_FAIL: name }, "commit", "-q", ...args, "-m", "refused");
+        if (r.status !== 0) ok(`the hook FIRED by \`${form}\`: a finding of ${name} stops the commit`);
+        else fail(`the hook FIRED by \`${form}\`: a finding of ${name} does not stop the commit`);
+      }
+    }
+  } catch (err) {
+    fail(`firing ${hookRel} (${err instanceof Error ? err.message : String(err)})`);
+  } finally {
+    rmSync(scratch, { recursive: true, force: true });
+  }
+}
+
 // ── --self-test: prove each assertion goes RED on a mutation ──────────────────────
 if (argv.includes("--self-test")) {
   if (!existsSync(gateFile) || !existsSync(hookFile)) {
     console.error(`check-pre-commit-gate --self-test: ${gateRel} or ${hookRel} missing`);
     process.exit(1);
   }
-  const tmp = mkdtempSync(join(tmpdir(), "check-pre-commit-gate-self-"));
-  mkdirSync(join(tmp, "hooks"), { recursive: true });
-  mkdirSync(join(tmp, "scripts"), { recursive: true });
-  // The synthetic root must carry the SHAPE of the repo the gate watches: the
-  // manifest that declares the pin contract and the declared path set. Without
-  // them the fixture's own existence reading would fail here, and the arms
-  // would measure the harness instead of the gate.
-  writeFileSync(join(tmp, "charly.yml"), "pins: {}\n");
-  writeFileSync(join(tmp, ".gitmodules"), '[submodule "distro-example"]\n\tpath = distro-example\n\turl = https://example.invalid/distro-example\n');
   const gateSrc = readFileSync(gateFile, "utf8");
   const hookSrc = readFileSync(hookFile, "utf8");
   const inputsSrc = readFileSync(inputsFile, "utf8");
-  const install = (gate, hook, inputs = inputsSrc) => {
-    writeFileSync(join(tmp, gateRel), gate, "utf8");
-    chmodSync(join(tmp, gateRel), 0o755);
-    writeFileSync(join(tmp, hookRel), hook, "utf8");
-    chmodSync(join(tmp, hookRel), 0o755);
-    writeFileSync(join(tmp, inputsRel), inputs, "utf8");
+  const gateRun = [process.execPath, fileURLToPath(import.meta.url)];
+  // Each arm has a root of its own, so arms run at once. The root must carry the SHAPE of the repo
+  // the gate watches: the manifest that declares the pin contract and the declared path set. Without
+  // them the fixture's own existence reading would fail here, and the arms would measure the harness
+  // instead of the gate.
+  const runFixture = async (gate, hook, inputs, [program, ...args]) => {
+    const tmp = mkdtempSync(join(tmpdir(), "check-pre-commit-gate-self-"));
+    for (const d of ["hooks", "scripts"]) mkdirSync(join(tmp, d));
+    writeFileSync(join(tmp, "charly.yml"), "pins: {}\n");
+    writeFileSync(join(tmp, ".gitmodules"), '[submodule "distro-example"]\n\tpath = distro-example\n\turl = https://example.invalid/distro-example\n');
+    writeFileSync(join(tmp, gateRel), gate, { mode: 0o755 });
+    writeFileSync(join(tmp, hookRel), hook, { mode: 0o755 });
+    writeFileSync(join(tmp, inputsRel), inputs);
+    const status = await new Promise((done) =>
+      spawn(program, [...args, "--root", tmp], { stdio: "ignore" }).on("close", done));
+    rmSync(tmp, { recursive: true, force: true });
+    return status;
   };
-  const runFixture = () => spawnSync(process.execPath, [fileURLToPath(import.meta.url), "--root", tmp], { encoding: "utf8" });
 
   const mutations = [
     [
@@ -488,37 +581,57 @@ if (argv.includes("--self-test")) {
       "hook",
       (s) => s.replace('bash "$ROOT/hooks/pre-commit-gate.sh" "$COMMIT_INDEX"', 'bash "$ROOT/hooks/pre-commit-gate.sh" "$COMMIT_INDEX"\nCHARLY_PLUGIN_ONLY=1 "$ROOT/charly/bin/charly" task pin-check'),
     ],
+    ...Object.entries(INDEX_READERS).flatMap(([r, args]) => {
+      const line = `on_commit_index node "$ROOT/scripts/${r}" ${args}`;
+      return [
+        [`${r} reads the repository's own index`, "hook", (s) => s.replace(line, line.replace("on_commit_index ", ""))],
+        [`${r} loses its arguments`, "hook", (s) => s.replace(line, line.replace(` ${args}`, ""))],
+        [`a finding of ${r} is ignored`, "hook", (s) => s.replace(line, `${line} || true`)],
+      ];
+    }),
+    [
+      "a finding on the commit's index is ignored",
+      "hook",
+      (s) => s.replace('GIT_INDEX_FILE="$COMMIT_INDEX" "$@"; else', 'GIT_INDEX_FILE="$COMMIT_INDEX" "$@" || true; else'),
+    ],
+    [
+      "every check is given the commit's index",
+      "hook",
+      (s) => s.replace("unset GIT_DIR GIT_INDEX_FILE", "unset GIT_DIR"),
+    ],
   ];
 
   let stFails = 0;
-  for (const [name, target, mutate] of mutations) {
-    install(gateSrc, hookSrc);
-    const src = target === "gate" ? gateSrc : target === "inputs" ? inputsSrc : hookSrc;
-    const mutated = mutate(src);
-    if (mutated === src) {
-      stFails += 1;
-      console.error(`  FAIL  mutation '${name}' did not apply (the source it targets moved)`);
-      continue;
+  const run = async ([name, target, mutate], start = gateRun) => {
+    const src = { gate: gateSrc, hook: hookSrc, inputs: inputsSrc };
+    if (target) {
+      const mutated = mutate(src[target]);
+      if (mutated === src[target]) return `mutation '${name}' did not apply (the source it targets moved)`;
+      src[target] = mutated;
     }
-    if (target === "gate") install(mutated, hookSrc);
-    else if (target === "inputs") install(gateSrc, hookSrc, mutated);
-    else install(gateSrc, mutated);
-    const r = runFixture();
-    if (r.status === 0) {
+    const status = await runFixture(src.gate, src.hook, src.inputs, start);
+    // Red is exit 1, a finding: a run that was killed or crashed has caught nothing.
+    if (target) return status === 1 ? "" : `mutation '${name}' did NOT go red (exit ${status})`;
+    return status === 0 ? "" : "the unmutated copy is not green";
+  };
+  const arms = [...mutations, ["the unmutated copy is GREEN"]];
+  const results = new Array(arms.length);
+  let killed;
+  await inLanes([
+    ...arms.map((arm, i) => async () => void (results[i] = await run(arm))),
+    async () => void (killed = await run(mutations[0], ["bash", "-c", "kill -9 $$"])),
+  ]);
+  for (const [i, [name, target]] of arms.entries()) {
+    if (results[i]) {
       stFails += 1;
-      console.error(`  FAIL  mutation '${name}' did NOT go red (the gate stayed green)`);
-    } else {
-      console.log(`  PASS  mutation '${name}' is caught (gate red)`);
-    }
+      console.error(`  FAIL  ${results[i]}`);
+    } else console.log(target ? `  PASS  mutation '${name}' is caught (gate red)` : `  PASS  ${name}`);
   }
-  install(gateSrc, hookSrc);
-  if (runFixture().status !== 0) {
+  if (killed) console.log("  PASS  a killed run catches nothing");
+  else {
     stFails += 1;
-    console.error("  FAIL  the unmutated copy is not green");
-  } else {
-    console.log("  PASS  the unmutated copy is GREEN");
+    console.error("  FAIL  a killed run counts as a caught mutation");
   }
-  rmSync(tmp, { recursive: true, force: true });
   if (stFails) {
     console.error(`check-pre-commit-gate --self-test: FAIL (${stFails})`);
     process.exit(1);
@@ -529,6 +642,7 @@ if (argv.includes("--self-test")) {
 
 await check();
 await fire();
+fireHook();
 if (failures) {
   console.error(`check-pre-commit-gate: ${failures} finding(s)`);
   process.exit(1);

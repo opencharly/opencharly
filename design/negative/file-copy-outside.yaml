@@ -1,0 +1,6 @@
+# rule: D-SCH-7
+# expect: invalid value "../shared/motd"
+outside-copy:
+    description: A copied file outside the repository of its document.
+    file:
+        /etc/motd: {copy: ../shared/motd}

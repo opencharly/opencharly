@@ -6,7 +6,7 @@ workstation:
     connect: {shell: {}}
     disposable: true
     require: [tools]
-    install_opt: {builder_image: "ghcr.io/x/y:tag"}
+    builder_image: "ghcr.io/x/y:tag"
 tools:
   description: The jq tool.
   package: [jq]

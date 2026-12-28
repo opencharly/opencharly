@@ -34,6 +34,11 @@ real").
 | a count, version, pin or size nobody re-derives | it goes stale silently | the command that prints it |
 | "TODO", "temporary", "for now", "until" | it describes a plan, not the tree | finish it, or file the issue and describe what is |
 
+**A status the thing itself carries is present state.** The tombstone notice of a retired
+repository's README — that it is retired, with the retiring issue and the replacement repository or
+candy — states that repository, not a tree that is gone: the table above does not forbid it, and the
+retirement procedure (`/charly-internals:repo-setup`) asks for it.
+
 **One allowance: a measured figure.** A figure that a committed script re-measures is data,
 and its reading date is part of the datum: beside it, a date and "measured on" are allowed, and
 the text names the script; everything else in this table still applies there. A figure no
@@ -69,9 +74,10 @@ on the pull request. A word from the table above is a reason to read the sentenc
 verdict: a fenced block, a code span and a quoted word are mentions, not uses, and a sentence
 that is true today is rephrased as a present fact rather than kept as a story.
 
-A finding — from the review or the validator — is disposed, never compared away. On a file this
-change edits, resolve it in this change: fix the text, or establish that the text is right and
-the finding is wrong. On a file this change does not edit, file it under `## Filed issues` of the
-PR body (`Outdated text`, step 3: `category:experience` + `type:fix` + `basis:outdated`, quoting
-the sentence and the output). A finding is never dismissed because the same one appears on
-`origin/main`: that comparison names no owner and files nothing.
+A finding is disposed, never compared away. The validator's are fixed or refuted, never filed
+(C1). For the review's, this page asks more than C1: on a file this change edits, resolve every
+one in this change, because the whole file ships with it — fix the text, or establish that the
+text is right and the finding is wrong. On any other file, fix it when it states the same claim as a text you change (`Outdated text`, step 2); file the rest under
+`## Filed issues` of the PR body (`Outdated text`, step 3: `category:experience` + `type:fix` +
+`basis:outdated`, quoting the sentence and the output). A finding is never
+dismissed because the same one appears on `origin/main`: that comparison names no owner and files nothing.

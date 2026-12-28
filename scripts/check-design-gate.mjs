@@ -32,6 +32,9 @@ import { spawnSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { useTempRoot } from "./lib/temp-root.mjs";
+
+useTempRoot("check-design-gate");
 
 const here = dirname(fileURLToPath(import.meta.url));
 const argv = process.argv.slice(2);
@@ -238,6 +241,13 @@ printf 'design-check\\n' >> "$FAKE_DESIGN_LOG"
 exit "\${FAKE_DESIGN_EXIT:-0}"
 `;
 
+// hooks/pre-push's second leg, the org gate's contract, is a recorder too: it logs the remote URL and
+// the refs it is handed, and exits as FAKE_PRCHECK_EXIT says.
+const FAKE_PRCHECK = `#!/usr/bin/env bash
+{ printf 'pr-check-push %s\\n' "$2"; cat; } >> "$FAKE_PRCHECK_LOG"
+exit "\${FAKE_PRCHECK_EXIT:-0}"
+`;
+
 const GITLINK_SHA = "2222222222222222222222222222222222222222";
 
 function fire() {
@@ -263,23 +273,28 @@ function fire() {
     cpSync(inputsFile, join(repo, "scripts", "design-gate-inputs.sh"));
     writeFileSync(join(repo, "scripts", "design-check.sh"), FAKE_GATE);
     chmodSync(join(repo, "scripts", "design-check.sh"), 0o755);
+    writeFileSync(join(repo, "hooks", "pr-check-push"), FAKE_PRCHECK);
+    chmodSync(join(repo, "hooks", "pr-check-push"), 0o755);
     writeFileSync(join(scratch, "msg.txt"), "c\n");
     commit(scratch, repo, git);
     return { scratch, repo, git };
   };
 
   /** Run the shipped hook the way git runs it: by path, cwd = the repository. */
-  const runHook = (fixture, { refs = "", exit = 0 } = {}) => {
+  const runHook = (fixture, { refs = "", exit = 0, prcheckExit = 0 } = {}) => {
     const log = join(fixture.scratch, "design.log");
+    const prlog = join(fixture.scratch, "prcheck.log");
     rmSync(log, { force: true });
+    rmSync(prlog, { force: true });
     const r = spawnSync("bash", [join(fixture.repo, "hooks", "pre-push"), "origin", "https://example.invalid/x"], {
       cwd: fixture.repo,
       encoding: "utf8",
       input: refs,
-      env: { ...process.env, FAKE_DESIGN_LOG: log, FAKE_DESIGN_EXIT: String(exit) },
+      env: { ...process.env, FAKE_DESIGN_LOG: log, FAKE_DESIGN_EXIT: String(exit), FAKE_PRCHECK_LOG: prlog, FAKE_PRCHECK_EXIT: String(prcheckExit) },
     });
     const ran = existsSync(log) ? readFileSync(log, "utf8").split("\n").filter((l) => l.trim() !== "").length : 0;
-    return { code: r.status, out: `${r.stdout ?? ""}${r.stderr ?? ""}`, ran };
+    const prcheck = existsSync(prlog) ? readFileSync(prlog, "utf8") : "";
+    return { code: r.status, out: `${r.stdout ?? ""}${r.stderr ?? ""}`, ran, prcheck };
   };
 
   const stage = (fixture, path, content) => {
@@ -304,7 +319,7 @@ function fire() {
       ["a DESIGN.cue change", (f) => stage(f, "DESIGN.cue", "x\n")],
       ["a design/ change", (f) => stage(f, "design/parity.tsv", "row\n")],
       ["a scripts/design-*.sh change", (f) => stage(f, "scripts/design-dpat.sh", "#!/bin/sh\n")],
-      ["a pinned-module gitlink", (f) => stageGitlink(f, "plugin-example")],
+      ["a pinned-module gitlink", (f) => stageGitlink(f, "plugin-box")],
     ];
     for (const [label, mutate] of inputs) {
       const fixture = mkRepo((scratch, repo, git) => {
@@ -353,6 +368,39 @@ function fire() {
       rmSync(fixture.scratch, { recursive: true, force: true });
     }
 
+    // A PUSH WHOSE ONLY NEW COMMIT IS A MERGE: both sides are published, so the merge is all the class
+    // has to judge. The gate runs when the two sides changed different inputs, which only a diff
+    // against EACH parent shows, and when the merge itself edits one; it does not run when no side has one.
+    const mergeOf = (ours, theirs, own) => {
+      const fixture = mkRepo((scratch, repo, git) => git("commit", "-q", "-F", join(scratch, "msg.txt")));
+      const { git, repo } = fixture;
+      git("checkout", "-q", "-b", "feat/x");
+      git("update-ref", "refs/remotes/origin/feat/x", stage(fixture, ours, "ours\n"));
+      git("checkout", "-q", "main");
+      git("update-ref", "refs/remotes/origin/main", stage(fixture, theirs, "theirs\n"));
+      git("checkout", "-q", "feat/x");
+      git("merge", "-q", "--no-ff", "--no-commit", "main");
+      if (own) {
+        writeFileSync(join(repo, own), "the merge's own\n");
+        git("add", own);
+      }
+      git("commit", "-q", "-m", "merge main");
+      const fresh = git("rev-list", "HEAD", "--not", "--remotes").stdout.trim().split("\n");
+      const parents = git("rev-list", "--parents", "-1", "HEAD").stdout.trim().split(" ").length - 1;
+      expect(fresh.length === 1 && parents === 2, `the fixture publishes one new commit, a merge (${fresh.length} new, ${parents} parents)`);
+      return fixture;
+    };
+    for (const [label, runs, ...sides] of [
+      ["each side of the merge changed another input", 1, "design/parity.tsv", "DESIGN.md"],
+      ["the merge itself edits an input", 1, "notes/a.md", "notes/b.md", "DESIGN.md"],
+      ["no side of the merge changed an input", 0, "notes/a.md", "notes/b.md"],
+    ]) {
+      const fixture = mergeOf(...sides);
+      const r = runHook(fixture);
+      expect(r.ran === runs && r.code === 0, `a push of one merge commit, ${label}: the gate runs ${runs}x (ran ${r.ran}x, exit ${r.code})`);
+      rmSync(fixture.scratch, { recursive: true, force: true });
+    }
+
     // A FAILING gate BLOCKS the push.
     {
       const fixture = mkRepo((scratch, repo, git) => {
@@ -398,6 +446,23 @@ function fire() {
       fixture.git("reset", "-q", "--hard", "HEAD~1");
       const r = runHook(fixture, { refs: `refs/heads/feat/x ${published} refs/heads/feat/x ${"0".repeat(40)}\n` });
       expect(/NOT\b[\s\S]*the commit this push publishes/.test(r.out), "the refusal says the tree is not the pushed one");
+      rmSync(fixture.scratch, { recursive: true, force: true });
+    }
+
+    // The second leg: the org gate's contract runs on every push, handed the remote URL and the
+    // refs git published, and its refusal is the push's refusal.
+    {
+      const fixture = mkRepo((scratch, repo, git) => {
+        writeFileSync(join(scratch, "msg.txt"), "c\n");
+        git("commit", "-q", "-F", join(scratch, "msg.txt"));
+      });
+      const sha = stage(fixture, "notes/README.md", "notes\n");
+      const refs = `refs/heads/feat/x ${sha} refs/heads/feat/x ${"0".repeat(40)}\n`;
+      let r = runHook(fixture, { refs });
+      expect(r.code === 0 && r.prcheck.includes("pr-check-push https://example.invalid/x") && r.prcheck.includes(`refs/heads/feat/x ${sha}`),
+        `the contract leg is handed the remote URL and the pushed refs (exit ${r.code}: ${r.prcheck.trim()})`);
+      r = runHook(fixture, { refs, prcheckExit: 1 });
+      expect(r.code === 1 && /breaks the contract the/.test(r.out), `a refusing contract leg BLOCKS the push (exit ${r.code})`);
       rmSync(fixture.scratch, { recursive: true, force: true });
     }
 

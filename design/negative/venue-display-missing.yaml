@@ -1,0 +1,5 @@
+# rule: D-VENUE-5
+# expect: display: field is required but not present
+# def: #VenueOutput
+shell: {}
+access: [display]

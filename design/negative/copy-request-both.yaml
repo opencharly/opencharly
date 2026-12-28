@@ -1,0 +1,6 @@
+# rule: D-VENUE-1
+# expect: into: field not allowed
+# def: #CopyRequest
+identity: web
+into: /in
+from: /out

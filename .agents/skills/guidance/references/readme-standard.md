@@ -7,15 +7,17 @@ It is not the manual (the docs site), not the rulebook (`AGENTS.md`), and not a 
 
 A reader who wants to use charly goes to the docs site, opencharly.ai; one who wants to
 develop it goes to the umbrella `README.md`. Every other document — the rulebook, the
-architecture, the hive spec, the words, the why — is named, with what it owns, in the umbrella
+architecture, HIVE.md, the words, the why — is named, with what it owns, in the umbrella
 README's map of the documents, and nowhere else.
 
 ## One description of OpenCharly
 
 The product is described in one voice. The tagline's one source is the product README
-(`charly/README.md`), and the README footer's is the umbrella's `brand/readme-footer.md`. A
-README never paraphrases either; a change to the tagline changes every page that carries it in
-the same cutover.
+(`charly/README.md`). Only the core repositories carry it, word for word: `charly`, the
+umbrella, `docs` and `marketplace`. Every other repo says what it is in its own plain sentence.
+The README footer's one source is the umbrella's `brand/readme-footer.md`; it holds links and no
+tagline. A README never paraphrases either; a change to the tagline changes every page that
+carries it in the same cutover.
 
 ## A subrepo README — about 60 lines
 
@@ -66,8 +68,8 @@ In this order:
 
 ## CONTRIBUTING.md
 
-The umbrella's `CONTRIBUTING.md` is the path from an idea to a merged pull request, for a person
-or an agent: ways to contribute, before you start, the first change, proving it, the pull
+The umbrella's `CONTRIBUTING.md` is the path from an idea to a merged pull request, for every
+mind alike: ways to contribute, before you start, the first change, proving it, the pull
 request, working beside other sessions, where history lives, the license. It owns no rule: each
 step names the rulebook rule it follows by ID or name and never restates it.
 

@@ -1,0 +1,9 @@
+# rule: D-HW-12
+# expect: resource: conflicting values
+# def: #LeaseState
+claimant: check-web
+resource: [gpu0, cpu0]
+mode: exclusive
+process: {id: 4242, started: "12345", boot: "boot-1"}
+progress: held
+holder: []

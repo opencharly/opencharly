@@ -1,0 +1,5 @@
+# rule: D-VERB-9
+# expect: phase: field is required but not present
+# def: #CheckInput
+config: {command: "true"}
+venue: {shell: {}, access: [exec]}

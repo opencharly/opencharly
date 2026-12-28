@@ -5,7 +5,7 @@
 #   - no `--no-verify` / `-n` bypass;
 #   - no `core.hooksPath` override, and in the umbrella the clone's hooks must be INSTALLED
 #     (`core.hooksPath=hooks`, set by `charly task hooks`; opencharly/opencharly#1155);
-#   - commit commands must tokenize cleanly; and
+#   - a commit command must be readable, and the directory it runs in known; and
 #   - staged Go modules must be golangci-lint clean when the tool is available.
 #
 # Attribution identity/confidence, change class,
@@ -19,17 +19,31 @@ case "$INPUT" in
 esac
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-python3 -B - "$INPUT" "$HERE" <<'PY'
+# The analyzer has its own deadline, shorter than the harness timeout: a harness that kills a
+# hook lets the command run, while this deadline ends in the status check below.
+timeout 570 python3 -B - "$INPUT" "$HERE" <<'PY'
 import json
 import os
 import re
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
 
+# The deadline ends this analyzer with SIGTERM: exit through Python, so temporary directories
+# (the lint's own) are removed.
+
+
+def ended(*_):
+    # `timeout` signals its child and then its process group, so this process gets SIGTERM twice.
+    signal.signal(signal.SIGTERM, signal.SIG_IGN)
+    sys.exit(1)
+
+
+signal.signal(signal.SIGTERM, ended)
 sys.path.insert(0, sys.argv[2])
-from gitcmd import dash_c_dir, git_invocations, hooks_path_override, mentions_subcommand
+from gitcmd import git_invocations, hooks_path_override, is_known, mentions_subcommand
 
 
 def block(message):
@@ -37,10 +51,10 @@ def block(message):
     sys.exit(2)
 
 
-try:
-    command = json.loads(sys.argv[1]).get("tool_input", {}).get("command", "")
-except Exception:
-    sys.exit(0)
+event = json.loads(sys.argv[1])
+command = event["tool_input"]["command"]
+if not isinstance(command, str):
+    raise TypeError("the hook event's tool_input.command is not a string")
 
 try:
     invocations = git_invocations(command, "commit")
@@ -247,8 +261,7 @@ def toolchain_usable(version, root, env):
     switches (and downloads) the toolchain before it runs any subcommand, so a
     successful probe means the lint leg really runs under the named compiler.
     A failed probe is an ENVIRONMENT problem, not a code problem — the lint leg
-    is skipped with a NOTE instead of blocking a commit on it, the same
-    fail-open the timeout and the exception path already take, and the
+    is skipped with a NOTE instead of blocking a commit on it, and the
     pr-validator remains the gate.
     """
     if shutil.which("go") is None:
@@ -257,8 +270,8 @@ def toolchain_usable(version, root, env):
     probe["GOTOOLCHAIN"] = "go" + version
     try:
         result = subprocess.run(["go", "version"], cwd=root, env=probe,
-                                capture_output=True, text=True, timeout=180)
-    except (subprocess.TimeoutExpired, OSError):
+                                capture_output=True, text=True)
+    except OSError:
         return False
     if result.returncode != 0:
         return False
@@ -304,17 +317,11 @@ def lint_staged_go(repo):
     roots = sorted(touched_go_modules(repo))
     if not roots:
         return
-    # The lint cache must live on a real filesystem, not the system temp dir:
-    # /tmp is frequently a small tmpfs (or a sandbox caps its writes), and
-    # golangci-lint's Go build needs far more than a tmpfs can hold. A
-    # per-user cache dir on the root fs keeps the gate working on any host.
+    # The compile cache is kept between runs, so only what changed is compiled again. It lives
+    # on a real filesystem, never in the system temp dir: /tmp is frequently a small tmpfs, and
+    # golangci-lint's Go build needs far more than a tmpfs can hold.
     cache_root = os.path.join(os.path.expanduser("~"), ".cache", "charly-gate-lint")
-    try:
-        os.makedirs(cache_root, exist_ok=True)
-    except OSError:
-        # A HOME that cannot be written must not block the commit (fail-open):
-        # fall back to the system temp dir, exactly as the pre-fix hook did.
-        cache_root = None
+    os.makedirs(cache_root, exist_ok=True)
     for root in roots:
         env = dict(os.environ)
         is_member = os.path.abspath(root) in workspace_members
@@ -332,31 +339,16 @@ def lint_staged_go(repo):
                 )
                 continue
             env["GOTOOLCHAIN"] = "go" + pinned
-        try:
-            with tempfile.TemporaryDirectory(prefix="charly-gate-lint-", dir=cache_root) as cache:
-                env["GOCACHE"] = os.path.join(cache, "go-build")
-                env["GOLANGCI_LINT_CACHE"] = os.path.join(cache, "golangci-lint")
-                env["GOTMPDIR"] = os.path.join(cache, "go-work")
-                env["TMPDIR"] = os.path.join(cache, "tmp")
-                # golangci-lint v2 locks at $TMPDIR/golangci-lint.lock and Go's
-                # build cache needs $GOTMPDIR to exist; create the subdirs so the
-                # lock open and the build work (a missing TMPDIR makes golangci-lint
-                # report "parallel golangci-lint is running" — its ENOENT lock-open
-                # error, not a real parallel run).
-                for sub in ("go-build", "golangci-lint", "go-work", "tmp"):
-                    os.makedirs(os.path.join(cache, sub), exist_ok=True)
-                result = subprocess.run(
-                    ["golangci-lint", "run"], cwd=root, env=env,
-                    capture_output=True, text=True, timeout=180,
-                )
-        except subprocess.TimeoutExpired:
-            sys.stderr.write(
-                "pre-commit-gate NOTE: golangci-lint timed out in %s; "
-                "the pr-validator remains the gate.\n" % root
-            )
-            continue
-        except Exception:
-            continue
+        env["GOCACHE"] = os.path.join(cache_root, "go-build")
+        env["GOLANGCI_LINT_CACHE"] = os.path.join(cache_root, "golangci-lint")
+        # No limit of its own: a lint that does not finish meets the gate's deadline, and one that
+        # cannot start fails the analyzer. Both hold the commit.
+        with tempfile.TemporaryDirectory(prefix="run-", dir=cache_root) as scratch:
+            # golangci-lint v2 locks at $TMPDIR/golangci-lint.lock, and Go needs $GOTMPDIR to
+            # exist: a missing TMPDIR reads as "parallel golangci-lint is running".
+            env["GOTMPDIR"] = env["TMPDIR"] = scratch
+            result = subprocess.run(["golangci-lint", "run"], cwd=root, env=env,
+                                    capture_output=True, text=True)
         if result.returncode != 0:
             detail = ((result.stdout or "") + (result.stderr or "")).strip()
             # A linter BUILT with an older Go than the module targets cannot load the
@@ -365,7 +357,7 @@ def lint_staged_go(repo):
             # go1.26.8, a module naming go 1.27.4 -> "can't load config: the Go
             # language version (go1.26) used to build golangci-lint is lower than the
             # targeted Go version (1.27.4)". It is the environment class above (an
-            # unobtainable toolchain, a timeout): a visible NOTE, never a block.
+            # unobtainable toolchain): a visible NOTE, never a block.
             if LINTER_TOO_OLD.search(detail):
                 sys.stderr.write(
                     "pre-commit-gate NOTE: golangci-lint cannot load %s — it was built with an "
@@ -540,12 +532,15 @@ def hooks_installed_gate(repo):
               % (path or "unset"))
 
 
-for global_args, commit_args in invocations:
+for directory, global_args, commit_args in invocations:
     if hooks_path_override(global_args):
         block("a `core.hooksPath` override bypasses project hooks.")
     if has_no_verify(commit_args):
         block("`git commit --no-verify` (or `-n`) bypasses project hooks.")
-    repo = dash_c_dir(global_args)
+    if not is_known(directory):
+        block("cannot tell which directory this commit runs in, so its staged files cannot be checked; "
+              "write the path out: git -C <worktree> commit -F <file>.")
+    repo = os.path.join(event.get("cwd") or "", directory) or None
     if repo is not None and not os.path.isdir(repo):
         continue
     hooks_installed_gate(repo)
@@ -554,3 +549,14 @@ for global_args, commit_args in invocations:
 
 sys.exit(0)
 PY
+status=$?
+# A PreToolUse hook blocks only on exit 2: an analyzer that fails (an exception, a syntax error, no
+# python3) must hold the command, never let it run unjudged.
+case "$status" in
+  0|2) exit "$status" ;;
+  124)
+    echo "pre-commit-gate BLOCKED: the gate did not finish within its own 570 s deadline, so it has not judged this command." >&2
+    exit 2 ;;
+esac
+echo "pre-commit-gate BLOCKED: the gate's own analyzer failed (exit $status), so it cannot judge this command; fix the gate (.claude/hooks/pre-commit-gate.sh)." >&2
+exit 2

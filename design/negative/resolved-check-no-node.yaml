@@ -1,0 +1,4 @@
+# rule: D-DEP-10
+# expect: node: field is required but not present
+# def: #ResolvedCheck
+step: {check: the page is served, phase: deployment, command: curl -fsS http://127.0.0.1:8080/}

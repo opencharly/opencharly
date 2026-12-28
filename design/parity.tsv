@@ -6,7 +6,7 @@ current	class	repository	disposition	mechanism	home	target	evidence
 agent-runtime:pi	agent-runtime	plugin-agent-pi	merged	workflow	§15	a `harness:` data node	candy manifest providers
 agent-runtime:tmux	agent-runtime	plugin-tmux	merged	workflow	§15	a `harness:` data node	candy manifest providers
 build:box	build	plugin-build	merged	M2	§14.3	the candy kind's `build` method	candy manifest providers
-build:ensure	build	plugin-build	merged	M2	§14.3 D-CAPTURE-2	the stage driver builds a missing artifact	candy manifest providers
+build:ensure	build	plugin-build	merged	M2	§14.3 D-CAPTURE-2	the stage sequencer builds a missing artifact	candy manifest providers
 build:generate	build	plugin-build	merged	M2	§22	`box build --emit`	candy manifest providers
 builder:aur	builder	plugin-builder-aur	merged	M1	D-PLUG-2 §15	a `builder:` data node	candy manifest providers
 builder:cargo	builder	plugin-builder-cargo	merged	M1	D-PLUG-2 §15	a `builder:` data node	candy manifest providers
@@ -64,7 +64,7 @@ command:remove	command	plugin-pod	merged	M5	§22	`deploy del`	candy manifest pro
 command:restart	command	plugin-pod	kept	M5	§22 D-CLI-1	`restart`	candy manifest providers
 command:review	command	plugin-review	kept	workflow	§22	`review`	candy manifest providers
 command:rm-candy:box	command	plugin-authoring	kept	authoring	§22 D-CLI-2	`box rm-candy`	candy manifest providers
-command:secrets	command	plugin-secrets	renamed	M4	§22	`secret`	candy manifest providers
+command:secrets	command	plugin-secret	renamed	M4	§22	`secret`	candy manifest providers
 command:service	command	plugin-pod	kept	M5	§22 D-CLI-1	`service`	candy manifest providers
 command:set:box	command	plugin-authoring	kept	authoring	§22 D-CLI-2	`box set`	candy manifest providers
 command:settings	command	plugin-settings	renamed	M3	§22 D-STORE-2 D-DRV-1	`config`	candy manifest providers
@@ -83,19 +83,19 @@ command:validate:box	command	plugin-box	kept	M2	§22	`box validate`	candy manife
 command:vm	command	plugin-vm	merged	M5	D-CLI-1	the kind-neutral deployment commands (see the `vm` subcommand rows)	candy manifest providers
 command:volume	command	plugin-pod	kept	M5	§22 D-CLI-1	`volume`	candy manifest providers
 command:write:box	command	plugin-authoring	kept	authoring	§22 D-CLI-2	`box write`	candy manifest providers
-deploy:kindcluster	deploy	plugin-kube	merged	M3	§4.2 D-ROLE-1	the `kubernetes` kind's methods	candy manifest providers
-deploy:kubernetes	deploy	plugin-kube	merged	M3	§4.2 D-ROLE-1	the `kubernetes` kind's methods	candy manifest providers
-deploy:kubevirt	deploy	plugin-kubevirt	merged	M3	§4.2 D-ROLE-1	the `kubernetes` kind's methods	candy manifest providers
-deploy:local	deploy	plugin-deploy-local	merged	M3	§4.2 D-ROLE-1	the `local` kind's methods	candy manifest providers
-deploy:pod	deploy	plugin-deploy-pod	merged	M3	§4.2 D-ROLE-1	the `pod` kind's methods	candy manifest providers
-deploy:vm	deploy	plugin-deploy-vm	merged	M3	§4.2 D-ROLE-1	the `vm` kind's methods	candy manifest providers
+deploy:kindcluster	deploy	plugin-kube	merged	M3	§4.2 D-ROLE-1	the `kubernetes` kind and its driver's lifecycle methods	candy manifest providers
+deploy:kubernetes	deploy	plugin-kube	merged	M3	§4.2 D-ROLE-1	the `kubernetes` kind and its driver's lifecycle methods	candy manifest providers
+deploy:kubevirt	deploy	plugin-kubevirt	merged	M3	§4.2 D-ROLE-1	the `kubernetes` kind and its driver's lifecycle methods	candy manifest providers
+deploy:local	deploy	plugin-deploy-local	merged	M3	§4.2 D-ROLE-1	the `local` kind and its driver's lifecycle methods	candy manifest providers
+deploy:pod	deploy	plugin-deploy-pod	merged	M3	§4.2 D-ROLE-1	the `pod` kind and its driver's lifecycle methods	candy manifest providers
+deploy:vm	deploy	plugin-deploy-vm	merged	M3	§4.2 D-ROLE-1	the `vm` kind and its driver's lifecycle methods	candy manifest providers
 engine:containerd	engine	plugin-containerd	merged	M3	D-DRV-1	the `containerd` driver row of the container plugin	candy manifest providers
 kind:agent	kind	plugin-agent	kept	M3	§14.1 §17.1	`agent:` workload node	candy manifest providers
-kind:agent-team	kind	plugin-agent	retired	M3	D-LAW-2	zero corpus uses; one `agent` per member inside a machine or `kubernetes` body	candy manifest providers
+kind:agent-team	kind	plugin-agent	retired	M3	D-KIND-1	one `agent` per member inside a machine or `kubernetes` body	candy manifest providers
 kind:builder	kind	plugin-builder	kept	M1	§15 D-PLUG-2	`builder:` node (one implementation)	candy manifest providers
 kind:candy	kind	plugin-candy-kind	kept	M1	§4.2 §16.1	the default node, registry key `kind:candy`	candy manifest providers
-kind:desktopentry	kind	plugin-desktop-kind	retired	M1	D-LAW-2	zero corpus uses; desktop content is candy `file:`	candy manifest providers
-kind:displaymanager	kind	plugin-desktop-kind	retired	M1	D-LAW-2	zero corpus uses; desktop content is candy `service:`	candy manifest providers
+kind:desktopentry	kind	plugin-desktop-kind	retired	M1	D-KIND-1	desktop content is candy `file:`	candy manifest providers
+kind:displaymanager	kind	plugin-desktop-kind	retired	M1	D-KIND-1	desktop content is candy `service:`	candy manifest providers
 kind:distro	kind	plugin-distro	renamed	M1	§16.4	`os:` node	candy manifest providers
 kind:group	kind	plugin-group	merged	M3	D-NEST-1	tree position (nesting)	candy manifest providers
 kind:hook	kind	plugin-harness-kind	kept	authoring	§15	`hook:` node	candy manifest providers
@@ -108,11 +108,11 @@ kind:marketplace	kind	plugin-harness-kind	kept	authoring	§15	`marketplace:` nod
 kind:pipeline	kind	plugin-pipeline	kept	workflow	D-FLOW-1 §15.1	`pipeline:` node	candy manifest providers
 kind:pod	kind	plugin-substrate	kept	M3	§17.1 D-DRV-1	`pod:` node	candy manifest providers
 kind:resource	kind	plugin-resource	merged	M4	D-HW-4	a `resource:` row of the local document and a need of its type	candy manifest providers
-kind:session	kind	plugin-desktop-kind	retired	M1	D-LAW-2	zero corpus uses; desktop content is candy `file:`/`service:`	candy manifest providers
+kind:session	kind	plugin-desktop-kind	retired	M1	D-KIND-1	desktop content is candy `file:`/`service:`	candy manifest providers
 kind:sidecar	kind	plugin-sidecar	merged	M3	§17.2 D-NEST-5	an alongside node	candy manifest providers
-kind:skill	kind	plugin-harness-kind	kept	authoring	§15 D-KIND-5	`skill:` node; body at `.agents/skills/<name>/SKILL.md`	candy manifest providers
+kind:skill	kind	plugin-harness-kind	kept	authoring	§15 D-KIND-5 D-KIND-6	`skill:` node; its file at its authored `location`	candy manifest providers
 kind:task	kind	plugin-task	merged	workflow	D-FLOW-1	a `pipeline` of one stage	candy manifest providers
-kind:theme	kind	plugin-desktop-kind	retired	M1	D-LAW-2	zero corpus uses; desktop content is candy `file:`/`service:`	candy manifest providers
+kind:theme	kind	plugin-desktop-kind	retired	M1	D-KIND-1	desktop content is candy `file:`	candy manifest providers
 kind:vm	kind	plugin-substrate	kept	M3	§17.1 D-DRV-1	`vm:` node	candy manifest providers
 loader:loader	loader	plugin-loader	merged	authoring	§11 D-LOAD-1	the core loader	candy manifest providers
 refs:refs	refs	plugin-refs	merged	M8	D-STORE-3	repository fetching into the store	candy manifest providers
@@ -121,7 +121,7 @@ step:file	step	plugin-installstep	merged	M1	§14.4	IR `file` action	candy manife
 step:helm-release	step	plugin-helm	merged	M1	D-IR-6	`package: [{name: "helm:…", config: …}]`	candy manifest providers
 step:local-pkg-install	step	plugin-installstep	merged	M1	D-IR-7	IR `package` action of a builder's output	candy manifest providers
 step:op	step	plugin-installstep	merged	M1	§14.4	IR `command` action	candy manifest providers
-step:reboot	step	plugin-installstep	merged	M2	§14.3	the build environment restarts on a boot-content change; no action	candy manifest providers
+step:reboot	step	plugin-installstep	merged	M2	§14.3	the guest restarts on a boot-content change; no action	candy manifest providers
 step:repo-change	step	plugin-installstep	merged	M1	§14.4	IR `package_repo` action	candy manifest providers
 step:service-custom	step	plugin-installstep	merged	M1	§14.4	IR `service` action	candy manifest providers
 step:service-packaged	step	plugin-installstep	merged	M1	§14.4	IR `service` action	candy manifest providers
@@ -129,7 +129,7 @@ step:shell-hook	step	plugin-installstep	merged	M1	§14.4 D-IR-2	IR `command` act
 step:shell-snippet	step	plugin-installstep	merged	M1	§14.4	IR `env` or `command` action	candy manifest providers
 step:system-packages	step	plugin-installstep	merged	M1	§14.4	IR `package` action	candy manifest providers
 terminal:tmux	terminal	plugin-tmux	merged	M6	D-VENUE-1	the `console` venue access (`agent terminal`)	candy manifest providers
-verb:addr	verb	plugin-addr	merged	M7	§23 D-VERB-6	`port: {host, port, reachable: true}`	candy manifest providers
+verb:addr	verb	plugin-addr	merged	M7	§23 D-VERB-6	`port: {endpoint: <name>}` with `on: {host: {}}`	candy manifest providers
 verb:ade	verb	plugin-pipeline	merged	workflow	D-VERB-5	a `harness_check` step	candy manifest providers
 verb:agent	verb	plugin-pipeline	merged	workflow	D-VERB-5	a `harness_run` step	candy manifest providers
 verb:agentteams	verb	plugin-agentteams	non-first-party	M7	D-PLUG-7 D-VERB-6	`agentteams.<verb>` or `http`/`command`	candy manifest providers
@@ -139,7 +139,7 @@ verb:cdp	verb	plugin-cdp	kept	M7	§23 D-VERB-6	protocol verb `cdp`	candy manifes
 verb:command	verb	plugin-command	kept	M7	§23 D-VERB-6	fact verb `command`	candy manifest providers
 verb:containerd	verb	plugin-containerd	retired	M6	D-CLI-3	`charly cmd <pod> nerdctl …`	candy manifest providers
 verb:crabbox	verb	plugin-crabbox	non-first-party	M7	D-PLUG-7 D-VERB-6	`crabbox.<verb>` or `http`/`command`	candy manifest providers
-verb:credential	verb	plugin-secrets	merged	M4	D-CAP-4	`secret` binding	candy manifest providers
+verb:credential	verb	plugin-secret	merged	M4	D-CAP-4	`secret` binding	candy manifest providers
 verb:cstream	verb	plugin-cstream	non-first-party	M7	D-PLUG-7 D-VERB-6	`cstream.<verb>` or `http`/`command`	candy manifest providers
 verb:dbus	verb	plugin-dbus	kept	M7	§23 D-VERB-6	protocol verb `dbus`	candy manifest providers
 verb:dns	verb	plugin-dns	kept	M7	§23 D-VERB-6	fact verb `dns`	candy manifest providers
@@ -148,13 +148,13 @@ verb:egress	verb	plugin-egress	merged	M4	D-ROLE-3	an `api` the deployment plugin
 verb:emit	verb	plugin-pipeline	merged	workflow	§22	a `command` step running `box build --emit`	candy manifest providers
 verb:enc	verb	plugin-enc	merged	M4	§16.1 §17.1	a `volume:` placement with `type: encrypted`, chosen by the deployment	candy manifest providers
 verb:file	verb	plugin-file	kept	M7	§23 D-VERB-6	fact verb `file`	candy manifest providers
-verb:file-parity	verb	plugin-task	retired	M7	D-LAW-2	zero corpus uses	candy manifest providers
+verb:file-parity	verb	plugin-task	retired	M7	D-VERB-6	none: no arm of `#FactVerbAlt` or `#ProtocolVerbAlt` names it	candy manifest providers
 verb:gate	verb	plugin-pipeline	merged	workflow	D-VERB-5	a `harness_check` step	candy manifest providers
 verb:generate	verb	plugin-pipeline	merged	workflow	§22	a `command` step running `box build --emit` or `doc generate`	candy manifest providers
 verb:gh	verb	plugin-gh	merged	M8	§3	sdk repository fetching	candy manifest providers
 verb:git-submodules	verb	plugin-task	non-first-party	M7	D-PLUG-7	a namespaced verb of the repository-maintenance plugin	candy manifest providers
 verb:gpu	verb	plugin-gpu	merged	M4	D-HW-3 D-HW-4	the `gpu` need's preflight and lease	candy manifest providers
-verb:helm	verb	plugin-helm	merged	M7	§23 D-VERB-6	fact verb `package` on a `helm:` package	candy manifest providers
+verb:helm	verb	plugin-helm	merged	M7	§23 D-VERB-6	a `command` check that runs `helm`	candy manifest providers
 verb:herdr	verb	plugin-herdr	non-first-party	M7	D-PLUG-7 D-VERB-6	`herdr.<verb>` or `http`/`command`	candy manifest providers
 verb:http	verb	plugin-http	kept	M7	§23 D-VERB-6	protocol verb `http`	candy manifest providers
 verb:interface	verb	plugin-interface	kept	M7	§23 D-VERB-6	fact verb `interface`	candy manifest providers
@@ -167,7 +167,7 @@ verb:matching	verb	plugin-matching	merged	M7	D-VERB-3	step matchers	candy manife
 verb:mcp	verb	plugin-mcp	kept	M7	§23 D-VERB-6	protocol verb `mcp`	candy manifest providers
 verb:media	verb	plugin-pipeline	merged	M7	§23	an `instrument` recording	candy manifest providers
 verb:mise	verb	plugin-mise	merged	M1	D-PLUG-2	a `builder:` data node	candy manifest providers
-verb:module-pins	verb	plugin-task	retired	M7	D-LAW-2	zero corpus uses	candy manifest providers
+verb:module-pins	verb	plugin-task	retired	M7	D-VERB-6	none: no arm of `#FactVerbAlt` or `#ProtocolVerbAlt` names it	candy manifest providers
 verb:mount	verb	plugin-mount	kept	M7	§23 D-VERB-6	fact verb `mount`	candy manifest providers
 verb:oci	verb	plugin-oci	merged	M2	D-ROLE-3	an `api` of the build plugin	candy manifest providers
 verb:openclaw	verb	plugin-openclaw	non-first-party	M7	D-PLUG-7 D-VERB-6	`openclaw.<verb>` or `http`/`command`	candy manifest providers
@@ -183,7 +183,7 @@ verb:record	verb	plugin-record	merged	M7	§23 D-VERB-6	an `instrument` recording
 verb:retention	verb	plugin-clean	merged	M8	D-STORE-7	`clean`	candy manifest providers
 verb:service	verb	plugin-service	kept	M7	§23 D-VERB-6	fact verb `service`	candy manifest providers
 verb:spice	verb	plugin-spice	merged	M7	§23 D-VERB-6	protocol verb `display`	candy manifest providers
-verb:splice-region	verb	plugin-task	retired	M7	D-LAW-2	zero corpus uses	candy manifest providers
+verb:splice-region	verb	plugin-task	retired	M7	D-VERB-6	none: no arm of `#FactVerbAlt` or `#ProtocolVerbAlt` names it	candy manifest providers
 verb:task	verb	plugin-task	merged	workflow	D-FLOW-1	a `pipeline:` stage arm	candy manifest providers
 verb:transcode	verb	plugin-media	merged	M7	§23	an `instrument` recording; its encoding is the recorder's	candy manifest providers
 verb:tunnel	verb	plugin-tunnel	merged	M6	D-VENUE-1	the `forward` venue access	candy manifest providers
@@ -212,7 +212,7 @@ check-roster (a set of beds as one gate)	subcommand	—	merged	workflow	D-CHK-3	
 iterate (an agent loop over a bed)	subcommand	—	merged	workflow	D-FLOW-2	a `pipeline` stage repeating a `harness_run` step and a `candy:` stage under `retry: {stall: <n>}`	Kong command tree
 deploy path|show|status	subcommand	—	merged	M5	§22	`status --format json`	Kong command tree
 deploy reset	subcommand	—	merged	M5	§22	`deploy del` then `deploy add`	Kong command tree
-deploy from-box|export|import	subcommand	—	merged	M5	§22 D-CANDY-7	`deploy from-box`, `deploy export`, `deploy import`	Kong command tree
+deploy from-box|export|import	subcommand	—	merged	M5	§22 D-REF-8	`deploy add` with a repository reference	Kong command tree
 cache status|clear|refresh|bypass|push|pull|ingest	subcommand	—	merged	M8	§22 D-STORE-5	`cache`, `clean`, `--refresh`	Kong command tree
 secrets get|set|list|delete|import|export|gpg|encrypt|decrypt|edit|env|recipients|setup|show|unset|doctor	subcommand	—	merged	M4	§22 D-SEC-1	`secret …`	Kong command tree
 ssh tunnel	subcommand	—	merged	M6	D-VENUE-1	`forward`	Kong command tree
@@ -236,7 +236,7 @@ rootful vs rootless daemon	capability	—	kept	M4	D-HW-7	`need: {privilege: {roo
 containerd namespace per deployment	capability	—	kept	M6	§17.7	the container venue's `namespace`	IMAGE.md IMG-HOST
 narrow seccomp profile for userns sandboxes	capability	—	kept	M4	D-HW-7 §9.1	`need: {isolation: {userns: {}}}`	CONTAINERD.md CTR-ROOTFUL-2
 snapshot and revert of a container's layer, the store, a microVM	capability	—	kept	M5	D-CAPTURE-4 D-CAPTURE-5	capture and `restore`	CONTAINERD.md CTR-ROOTFUL-8, CTR-BTRFS-6, CTR-XFS-1
-CRIU process checkpoint (rootful runc; krun in-guest)	capability	—	kept	M5	D-CAPTURE-4 D-VAL-11	`capture: process`	CONTAINERD.md CTR-STATE; LIBKRUN.md KRUN-SNAPSHOTTER
+CRIU process checkpoint (rootful runc; krun in-guest)	capability	—	kept	M5	D-CAPTURE-4	`capture: process`	CONTAINERD.md CTR-STATE; LIBKRUN.md KRUN-SNAPSHOTTER
 k3s datadir snapshot, backup and restore	capability	—	kept	M5	D-CAPTURE-5	a `kubernetes` capture and `restore`	K3S.md K3S-BACKUP, K3S-SNAP
 k3s on the shared containerd store	capability	—	kept	M8	D-STORE-10	delivery into the engine store the cluster reads	K3S.md K3S-ARCH, K3S-SNAPSHOTTER
 NVIDIA CDI rootful and rootless	capability	—	kept	M4	§9.1	the `gpu` need's `pod` grant	CONTAINERD.md CTR-GPU-2
@@ -245,10 +245,10 @@ GPU shared through CDI vs held alone through VFIO	capability	—	kept	M4	D-HW-8	
 nested containerd and krun in a pod	capability	—	kept	M4	§9.1 D-NEST-7	tree position: an inner `pod` or `vm` derives its parent's `host` need	CONTAINERD.md CTR-NEST
 lease readiness hook with a deadline	capability	—	kept	M5	D-LAW-5 §23	a check step in the `ready` phase	IMAGE.md IMG-LEASE-1
 fast reset with --rm and read-only rootfs	capability	—	kept	M5	D-DEP-3	`disposable: true`	CONTAINERD.md CTR-STATE
-BuildKit as the one image builder	capability	—	kept	M2	§14.3	the build plugin's one builder	opencharly#481
-local registry mirror for build inputs	capability	—	kept	M8	D-STORE-10	the store's registry view	sdk#428
+BuildKit image production	capability	—	kept	M2	§14.3	the Build role's existing BuildKit producer	opencharly#481
+local registry mirror for build inputs	capability	—	kept	M8	D-PROTO-22	the `artifact` store: a view of the entry as an OCI Image Layout	sdk#428
 pooled fan-out (lanes)	capability	—	kept	workflow	D-FLOW-1	a stage's `lane:`	spec#264
-skill and agent bodies under .agents/	capability	—	kept	authoring	§15	`skill:` node, body path derived	spec#247, spec#256
+skill and agent bodies under .agents/	capability	—	kept	authoring	§15 D-KIND-6	`skill:` node, file path authored	spec#247, spec#256
 repo-wide box defaults (`defaults:` box fields)	capability	—	retired	authoring	D-DEF-2	each box states its fields, or composes a shared base box or candy (`from:`, `require:`)	spec/schema/node.cue
 build tunables in `defaults:` (jobs, stage_parallelism, cache, context_ignore, buildkit)	capability	—	renamed	M8	D-STORE-15	the build plugin's `section:` of the local document (`#BoxSection`); `cache: ci` replaces `gha`	spec/schema/box.cue
 retention in `defaults:` (keep_images, keep_check_runs)	capability	—	renamed	M8	D-STORE-16	the operations plugin's `section:` of the local document (`#CleanSection`)	spec/schema/box.cue

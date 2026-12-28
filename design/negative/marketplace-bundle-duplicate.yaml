@@ -1,0 +1,17 @@
+# rule: D-VAL-28
+# expect: families build and core both install as bundle charly-core
+opencharly:
+  marketplace:
+    description: The skill corpus.
+    caption: OpenCharly
+    imprint: opencharly-marketplace
+    keeper: aitrawog
+    codebase: opencharly/marketplace
+    license: MIT
+    family:
+      core:
+        bundle: charly-core
+        description: Bring boxes to life.
+      build:
+        bundle: charly-core
+        description: Build boxes.

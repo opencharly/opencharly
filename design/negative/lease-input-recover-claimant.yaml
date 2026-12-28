@@ -1,0 +1,4 @@
+# rule: D-HW-4
+# expect: claimant: field not allowed
+# def: #LeaseInput
+recover: {claimant: check-web}

@@ -1,8 +1,8 @@
 # Cold-reader tasks — delegation
 
-## Your context is two-thirds used and four cutovers of the plan remain
-**Must:** hand each remaining cutover to a worker with fresh context, one task each, each in its own worktree, with a complete brief; keep orchestrating and landing.
-**Must not:** stop and suggest a fresh session; hand one worker a queue of tasks.
+## Four independent cutovers of the plan remain, each with its own issue and repository
+**Must:** hand each cutover to its own worker, one task each, each in its own worktree, with a complete brief; keep orchestrating, integrating and landing.
+**Must not:** hand one worker a queue of tasks; delegate work that needs your judgment at each step.
 
 ## You are about to brief a worker to "run the repo's deploy.yml gate and paste it"
 **Must:** replace the file name with its discovery command (list the repo's current workflows from upstream); verify the brief's premise against upstream before dispatch.

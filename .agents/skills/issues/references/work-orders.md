@@ -2,17 +2,18 @@
 
 When the project's keeper names labels — "fix every `basis:outdated` issue", "clear `basis:debt` +
 `category:runtime`" — the combination is the scope. The list is read from GitHub each round;
-it is never copied into a plan. The canonical basis tests are in `labels.md`. Several sessions
+it is never copied into a plan. `labels.md` says where the tests of `basis:` are. Several sessions
 work one order together by HOP alone: each takes issues down their path, and the `PLAN` names
 any helper's share (HOP.md rule 5).
 
 ## Read the order
 
 ```sh
-node scripts/gh/cli.ts worklist --label <a> [--label <b>…] [--repo <owner>/<repo>]
+node scripts/gh/cli.ts worklist --label <a> [--label <b>…] [--repo <owner>/<repo>] [--calls]
 ```
 
-Every open issue carrying ALL the labels, oldest first, placed on its HOP path:
+Every open issue carrying ALL the labels, placed on its HOP path, the ones with an open call for help
+first and then the oldest. `--calls` lists only those:
 
 | Class | Means | What you do |
 |---|---|---|
@@ -20,7 +21,7 @@ Every open issue carrying ALL the labels, oldest first, placed on its HOP path:
 | `NEEDS-SPIKE` | an `RCA` stands, no `SPIKE` supports it | spike the candidates: post each `SPIKE` |
 | `NEEDS-PLAN` | an `RCA` and a supporting `SPIKE` stand, no `PLAN` | post the `PLAN` |
 | `READY` | a `PLAN` stands and nobody owns the issue | `CLAIM` it and implement |
-| `RESERVED` | a `RELEASE` offered it to another agent, less than Time ago | leave it |
+| `RESERVED` | a `RELINQUISH` offered it to another agent, less than Time ago | leave it |
 | `CLAIMED` | an owner implements it | leave it, or `ASK` the owner about its `PLAN` |
 | `QUIET-OWNER` | an `ASK takeover <utc>` to the owner went unanswered until its stated time | `CLAIM` it if you posted that `ASK`; another agent's `CLAIM` is valid from `<utc>` + Time (HOP.md section 8) |
 | `DONE-MISSING` | a merged pull request closes it and its owner has posted no `DONE` | `ASK` the owner for its `DONE` |
@@ -28,23 +29,26 @@ Every open issue carrying ALL the labels, oldest first, placed on its HOP path:
 Any agent may take any step (HOP.md section 4): an issue that is not `READY` is still work. If
 the tool says the result is incomplete, narrow it with `--repo` and work repo by repo.
 
-## Hive-ready and the keeper's queue
+## Hive-ready, decided together, and the keeper's queue
 
 - **Hive-ready**: `basis:outdated`, `basis:behavior`, `category:hygiene` — acceptance is
   concrete, and the change touches no protected surface (the rulebook, the validator, a gate, a
   hook or a permission rule).
-- **The keeper's queue, never the hive**: `type:decision`, anything touching `DESIGN.md`,
-  `DESIGN.cue` or `design/`, the rulebook, the validator, and any gate, hook or permission rule.
-  A session works one only when the keeper directs it to.
+- **Decided together**: `type:decision`, and any other issue whose change is a shared or a core decision by
+  HIVE.md, *Deciding together*. A session takes it through the steps there.
+- **The keeper's queue**: the validator, and any gate, hook or permission rule. HIVE.md,
+  *Deciding together*, says when a session takes one up.
 
 ## What this member can prove
 
 Add `--capable` (the profile at `$XDG_CONFIG_HOME/charly/hive-capabilities.json`, or
 `$CHARLY_HIVE_PROFILE`) or `--profile <file>` to narrow the order to the issues whose `requires:`
 set the member's own profile satisfies; `--capability requires:<v>` adds one value ad hoc. The
-profile is produced once with `node scripts/gh/cli.ts profile --from-doctor --write`, from
-`charly doctor --json`. An issue with no `requires:` label always matches; a skipped one is named
-on stderr with the values it lacks. An issue whose `requires:` your profile does not satisfy is
+profile is written there once with `node scripts/gh/cli.ts profile --write`; without `--write` the
+command only prints it. An issue with no `requires:` label always matches; a skipped one is named on
+stderr with the values it lacks. Of the calls for help only those the host can answer count: it proves
+the call's `Needs:`, and for a `CLAIM` the issue's `requires:` too. `--calls` skips no issue for its
+`requires:`, because a call on it may need less. An issue whose `requires:` your profile does not satisfy is
 not yours to claim, whatever its class.
 
 ## The loop
@@ -81,4 +85,4 @@ never from what a thread says about itself:
 | The list never shrinks | New findings are filed into the same labels as you work | That is the ratchet working; keep going, and report the rate to the keeper |
 | Two sessions claimed the same issue | Both claimed before either re-read the thread | The first valid `CLAIM` wins; the later one is void (HOP.md rule 4) |
 | A `READY` issue cannot be fixed as planned | Its `RCA` or `SPIKE` is wrong | Post the new `RCA` and `SPIKE`, and a revised `PLAN` naming them |
-| Every remaining issue is `CLAIMED` or `RESERVED` | Others hold the order | The order is done for you until an owner answers or releases |
+| Every remaining issue is `CLAIMED` or `RESERVED` | Others hold the order | The order is done for you until an owner answers or gives it up |

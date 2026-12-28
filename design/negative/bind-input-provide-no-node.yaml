@@ -1,0 +1,6 @@
+# rule: D-CAP-4
+# def: #BindInput
+# expect: provide.node: field is required but not present
+need: {type: env, name: SEARCH_LOG_LEVEL, config: {default: info}}
+provide: {config: {value: debug}}
+deployment: web

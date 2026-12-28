@@ -1,0 +1,4 @@
+# rule: D-CAP-4
+# def: #UnbindInput
+# expect: deployment: field is required but not present
+binding: {env: {value: x}, name: OPENAI_API_KEY}

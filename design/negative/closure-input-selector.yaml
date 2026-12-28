@@ -1,0 +1,4 @@
+# rule: D-PLUG-6
+# expect: project: field not allowed
+# def: #ClosureInput
+project: "sha256:0000000000000000000000000000000000000000000000000000000000000000"

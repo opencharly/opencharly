@@ -1,0 +1,5 @@
+# rule: D-PROTO-20
+# expect: value: field not allowed
+# def: #DeleteInput
+secret: api-key
+value: c2VjcmV0

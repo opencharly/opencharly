@@ -3,8 +3,8 @@
 import:
     distro-cachyos: '@github.com/opencharly/distro-cachyos:v2026.327.0930'
 plugin:
-    candy: {repo: opencharly/plugin-candy, release: v2026.276.1100}
-    pod:   {repo: opencharly/plugin-pod, release: v2026.200.0900}
+    candy: '@github.com/opencharly/plugin-candy:v2026.276.1100'
+    pod:   '@github.com/opencharly/plugin-pod:v2026.200.0900'
 
 web-box:
     description: A box whose command verb two declared plugins pin at different releases.

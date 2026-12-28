@@ -11,32 +11,28 @@ description: |-
 Before you write or touch a skill, an agent definition, a rulebook, a README, a doc or a comment,
 and whenever you must decide where a new fact belongs.
 
-## Rules that never bend
+## Rules
 
-1. **Present state only.** Text describes what IS — the behaviour, the rule, and the reasoning
-   behind it — in the present tense, true of the tree it ships in. History has one home: the PR
-   body, which the squash commit on `main` carries. A reader who never saw an earlier version must
-   lose nothing.
-2. **Outdated text is a rulebook violation.** A statement the current code, config or schema
-   contradicts is a C1 finding. Decide which side is wrong first: a product defect is fixed in
-   the product (C7), a wrong sentence in the text.
-3. **One owner per fact.** Every fact lives on exactly one surface; every other surface points
+1. **`AGENTS.md` C6 (*Present state only*) and C7 hold here.** Two tests they do not state: a
+   reader who never saw an earlier version loses nothing, and you establish which side is wrong,
+   the product or the text, before you fix either. C7 decides the order when it is the product.
+2. **One owner per fact.** Every fact lives on exactly one surface; every other surface points
    to it. A second copy is a defect even while both copies agree, because only one of them is
    kept current.
-4. **A rule is stated as When / Do / Done when**, followed by one sentence of reasoning. A rule
+3. **A rule is stated as When / Do / Done when**, followed by one sentence of reasoning. A rule
    with no "Done when" cannot be checked, and a rule with no reason is not kept.
-5. **Order of use, then priority.** Sections follow the order the reader does the work; inside a
+4. **Order of use, then priority.** Sections follow the order the reader does the work; inside a
    section the irreversible or push-blocking item comes first, the normal path next, the rare
    case last.
-6. **Nothing the reader can get elsewhere for free.** No tool reference the tool prints in
+5. **Nothing the reader can get elsewhere for free.** No tool reference the tool prints in
    `--help`, no restated rulebook rule, no fact derivable from one command.
-7. **No volatile facts.** Counts, versions, pins and issue numbers go stale; name the command
+6. **No volatile facts.** Counts, versions, pins and issue numbers go stale; name the command
    that prints them.
-8. **Budgets hold.** A `SKILL.md` has at most 150 lines, a reference 200, a subrepo `AGENTS.md`
-   150. Over budget means split by phase or cut — never waive.
-9. **Guidance is tested by a cold reader**, not by its author rereading it.
-10. **Edit the source, never a projection.** Corpus files, generated doc pages and generated
-    tables are rebuilt from their sources.
+7. **Budgets hold.** A `SKILL.md` has at most 150 lines, a reference 200, a subrepo `AGENTS.md`
+   150, a cold-read set 3–8 tasks. Over budget means split by phase or cut — never waive.
+   `scripts/check-guidance-facts.mjs` holds the skill budgets in the commit hook and in
+   `charly task verify`, with every `cli.ts` command and flag a text names.
+8. **Guidance is tested by a cold reader**, not by its author rereading it.
 
 ## The procedure
 
@@ -47,7 +43,7 @@ and whenever you must decide where a new fact belongs.
    | a rule every session must obey, or a trigger → skill pointer | the umbrella `AGENTS.md` | every agent |
    | a rule only one repo needs | that repo's `AGENTS.md` | an agent working there |
    | how to do one moment of work | the skill that owns that moment | an agent doing it |
-   | what a thing is and where to go next | its `README.md` | a person who has never opened the source |
+   | what a thing is and where to go next | its `README.md` | anyone who has never opened the source |
    | what to say about charly, and which word names whom or what | the umbrella `GUIDANCE.md` | whoever explains charly |
    | how to use the product | the docs site sources | a user |
    | the wireframe and schema of the architecture, never how it is implemented | `DESIGN.md` / `DESIGN.cue` | a designer |
@@ -64,14 +60,19 @@ and whenever you must decide where a new fact belongs.
    artefact").
 4. **Scan the added lines.** Before a push that adds or rewrites prose, read the lines the diff
    ADDS for the vocabulary history and identifiers leave behind — a history word and an issue or
-   PR number are present-state findings there, and a phrase carried through a rewrite is an added line
+   PR number are present-state findings there, a section number of DESIGN is a citation to replace
+   with the requirement's ID (D-LAW-12), and a phrase carried through a rewrite is an added line
    like any other. A scan whose own pattern line is in the diff hits itself: drop that line first,
    and read whatever else it prints:
 
    ```sh
-   git diff origin/main...HEAD | grep '^+' | grep -vF 'grep -nEi' | grep -nEi '\b(no longer|now|currently|formerly|previously|used to|before this)\b'
-   git diff origin/main...HEAD | grep '^+' | grep -vF "grep -nE '#" | grep -nE '#[0-9]+'
+   git diff origin/main...HEAD | grep '^+' | grep -vF 'grep -nEi' | grep -nEi '\b(no longer|now|currently|formerly|previously|used to|before this|retired|superseded|replaced)\b'
+   git diff origin/main...HEAD | grep '^+' | grep -vF "grep -nE '#" | grep -nE '#[0-9]+|§'
    ```
+
+   The rulebook's *Present state only* states the words; this pattern is the floor of that
+   list, and a history verb it cannot match — a bare past-tense verb, a date, an incident
+   narrative — is the reader's to catch.
 
 5. **Sweep the claim.** Grep the org for every other statement of the same fact, and replace
    each with a pointer in the same change (C4, C6). Search by the claim's shortest distinctive
@@ -79,9 +80,10 @@ and whenever you must decide where a new fact belongs.
 6. **Run the review** (`references/review.md`) over every text you changed: its checklist holds
    all four standards, and you run it as a reader, not a script. No script judges prose — a
    check that matches words passes a false sentence that avoids them and blocks a true one that
-   uses them (GUIDANCE.md section 5).
-7. **Run the cold-reader tasks** for every text you changed (`references/cold-read.md`).
-8. **Regenerate what projects from it** (`/charly-internals:marketplace` for the skill corpus,
+   uses them (GUIDANCE.md, *Before you publish a page*, its paragraph *Who judges a page*).
+7. **Have a cold reader do its jobs** with every text you changed (`references/cold-read.md`).
+8. **Regenerate what projects from it**, and never edit a projection: a corpus file, a generated
+   doc page or table (`/charly-internals:marketplace` for the skill corpus,
    `/charly-build:docs` for the site), and put the history of the change in the PR body.
 
 Rewriting an existing body of guidance follows `references/rewrite-recipe.md`; reviewing a
@@ -96,7 +98,7 @@ reader-facing page follows `references/review.md`.
 | The same rule appears in two files | Each incident was written where the author stood | Keep it in the owner the table in step 1 names; make the other a pointer |
 | A skill keeps growing | Evidence, history and tool reference are being stored as guidance | Classify each paragraph with `references/rewrite-recipe.md`; keep rules and procedures only |
 | A text and the code disagree | One of them is wrong | Establish which holds the intent; fix that side; file the rest with `basis:outdated` |
-| A cold reader fails a task | The text omits a step or orders it badly | Fix the text, then re-run with a NEW reader: one at a time, five in total per text change (`references/cold-read.md`) |
+| A cold reader fails a task | The text omits a step or orders it badly | Change the text or what it describes, then give only that job to a NEW reader; a second failure means the approach is wrong (`references/cold-read.md`) |
 | A reviewer reads a sentence that is true today as history | The sentence is phrased as a story | Restate it as a present fact with its reason |
 | Two skills both need a topic | The boundary is in the wrong place | One owns it; the other points — or the topic is its own skill |
 | A gate fails on a file you moved, renamed or deleted (the governance register in `opencharly/.github`) | The gate reads guidance by path | Move its rows to the file that states the claim on both main and your tree, in the gate's own repo first; run it with `--root` on both trees before either lands |
@@ -107,7 +109,7 @@ reader-facing page follows `references/review.md`.
 - `references/skill-standard.md` — step 2, for a skill or an agent definition.
 - `references/agents-md-standard.md` — step 2, for a subrepo `AGENTS.md`.
 - `references/readme-standard.md` — step 2, for a README.
-- `references/cold-read.md` — step 6.
+- `references/cold-read.md` — step 7.
 - `references/rewrite-recipe.md` — when rewriting existing guidance.
-- `references/review.md` — step 5, and whenever you review prose someone else, or you, wrote:
+- `references/review.md` — step 6, and whenever you review prose someone else, or you, wrote:
   the cold reader and the reader's checks.

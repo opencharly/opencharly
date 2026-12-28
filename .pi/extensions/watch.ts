@@ -11,7 +11,7 @@
  * IT IS DELIBERATELY THIN (C4). It contains NO watching logic: it SPAWNS the umbrella's
  * ONE watcher CLI and turns each line it prints into a user turn. All the real behaviour —
  * the verdict, the poll floor, the single-instance lock, the rate-limit back-off, HOP's
- * timers (an ASK or a RELEASE to answer, a claim that became valid), the exit codes — lives in
+ * timers (an ASK or a RELINQUISH to answer, a claim that became valid), the exit codes — lives in
  * the shared tools every harness uses:
  *
  *   - `scripts/gh/cli.ts watch`             — PRs + issues (`scripts/gh/lib/watch.ts`)

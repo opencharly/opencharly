@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+# pr-check-push — before a push, the check the org gate decides before its model.
+#
+# git hands a pre-push hook the remote's name and URL as $1 and $2, and on stdin one line per ref
+# the push publishes (`<local ref> <local sha> <remote ref> <remote sha>`). For each branch with an
+# open pull request on GitHub, `node scripts/gh/cli.ts pr-check --push` judges the commits being
+# pushed against the pull request's live description, by the same rules the gate's contract step
+# decides (opencharly/.github, pr-validator.yml): a push the gate would refuse with a no-model BLOCK
+# is refused here, with the same rule ids. A branch with no pull request has nothing to judge yet.
+#
+# It runs for the umbrella from hooks/pre-push, and for every module store — so every subrepo
+# session worktree — as hooks/hop/pre-push, a link to this file (scripts/install-hooks.sh).
+set -euo pipefail
+root="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/.." && pwd)"
+# git exports these to hooks, naming this repository's git dir; the check runs git in the worktree
+# it judges, so they are cleared at the boundary, as hooks/pre-push and hooks/pre-commit do.
+unset GIT_DIR GIT_INDEX_FILE GIT_WORK_TREE GIT_COMMON_DIR GIT_OBJECT_DIRECTORY GIT_ALTERNATE_OBJECT_DIRECTORIES
+exec node "$root/scripts/gh/cli.ts" pr-check --push "${2:-}"

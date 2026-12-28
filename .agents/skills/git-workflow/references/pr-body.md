@@ -1,7 +1,7 @@
 # The PR description — the record, and the claim the validator judges
 
-The squash commit a merge puts on `main` carries the pull request's title and its description up
-to the trailer block. It is the one place on `main` that tells the history of the
+The squash commit a merge puts on `main` carries the pull request's title and its description, up
+to and including the trailer block. It is the one place on `main` that tells the history of the
 change: what changed, why, what it replaced, the incident, the evidence. It is also your standing
 request for a verdict on every head (HOP.md rule 12).
 
@@ -9,8 +9,10 @@ request for a verdict on every head (HOP.md rule 12).
 
 The org's pull request template (`.github/PULL_REQUEST_TEMPLATE.md` in `opencharly/.github`,
 which GitHub fills into every new pull request) is HOP's template (HOP.md section 12) —
-`## Issue`, `## Changes`, `## Verification` — then `## Rulebook compliance`,
-`## Change classification` and `## Filed issues`, the HOP notice and the trailer block. The
+`## Issue`, `## Problem statement`, `## Root cause analysis`, `## Spike`, `## Changes`,
+`## Verification` — then `## Rulebook compliance`,
+`## Change classification`, `## Filed issues` when C1 filed or updated an issue, the HOP notice
+and the trailer block. The
 validator receives the description, the diff, the commit subjects, the threads and the issue
 named in `## Issue` — never a link's target, a run log or a file outside the diff — so every
 claim is backed by output pasted in the description.
@@ -24,6 +26,11 @@ claim is backed by output pasted in the description.
   reads it as the squash commit's trailers. `node scripts/gh/cli.ts build PR --body-file
   <sections.md>` writes it, `Assisted-by:` derived.
 
+- **The problem statement, root cause analysis and spike summarise the issue** in a few lines each,
+  so the squash commit can be understood without its thread (HOP.md section 12). The Spike's first
+  line begins with `Supports`. The full evidence stays on the issue, and the issue's record holds
+  where the two differ: a summary that contradicts it is a finding, and a short one is not.
+- **Any section** that holds only the template's own text, comments or bare prompts counts as missing.
 - **The head is known before the push**: `git rev-parse HEAD`. Write the body from the
   committed tree, name that head, then push.
 - **Under a `!` subject** the `- Breaking change:` line of `## Changes` carries a real answer: what breaks for this
@@ -34,10 +41,13 @@ claim is backed by output pasted in the description.
   links any `close`/`fix`/`resolve` form before a reference, so "the closed #N" makes the PR
   close #N, and close-out then owes it a `DONE`.
 - **A successor's body is re-derived**, never copied from the PR it supersedes.
-- The body is judged by a reader: you, before the push, against this list, and the
-  `pr-validator` after it — the sections, the trailer block's position, a rule with no answer,
-  a pasted head that is not the head, an asserted check with no command, and whether the
-  evidence is sufficient. No script judges it (GUIDANCE.md section 5).
+- `pr-check` decides the body's facts (step 12); whether what it says is true and whether its
+  evidence is sufficient is judged by a reader: you, before the push, against this list, and the
+  `pr-validator` after it — a rule with no answer, a pasted head that is not the head, an
+  asserted check with no command. No script judges prose (GUIDANCE.md, *Who judges a page*).
+- **A change to Markdown is read cold before the push** (`/charly-internals:guidance`,
+  the cold reader). The `- Cold read:` line under `## Verification` says what the readers
+  found: the jobs, pass or fail per item, and what changed in answer.
 
 ## The tier the commit earned
 
@@ -49,16 +59,19 @@ claim is backed by output pasted in the description.
 | `syntax check only` | compile, unit or dry-run proof only — local commits, never pushed |
 | `theoretical suggestion` | no validation — local commits, never pushed |
 
-The tier on a pushed commit is the one it earned, and it only ever moves up as proof arrives.
+The tier on a pushed commit is the one it earned, and it only ever moves up as proof arrives. A tier
+above the proof is a defect that stops the landing; one below it understates the work and stops nothing.
 Every commit in the pushed range carries the trailers, a base merge you made included.
 
 ## The change class comes from the diff
 
-`git diff --stat $(git merge-base origin/main HEAD)..HEAD` decides it, never the intent. A
-change is documentation-only when every path is prose, a comment-only edit, or a gitlink whose
+`git diff --diff-algorithm=myers --stat $(git merge-base origin/main HEAD)..HEAD` decides it, never
+the intent. Myers is pinned because the gate's facts are GitHub's, which counts with Myers: an
+unpinned count follows the clone's `diff.algorithm` and disagrees with the gate on a large rewrite.
+A change is documentation-only when every path is prose, a comment-only edit, or a gitlink whose
 own range is all documentation. A pin the diff cannot resolve — a commit id inside a
 configuration value — is a configuration change with its own gate. When the diff cannot
-decide, the class is the heavier one. The matrix of class → gate: `/charly-check:check`.
+decide, the class is the heavier one. The gate for each class: [the gate matrix](gate-matrix.md).
 
 ## The self-audit, before the first push
 
@@ -81,25 +94,40 @@ Each line is a class of BLOCK the validator returns and the author can see first
 8. **Re-read the whole unit you edited**, and its siblings, for a sentence your change made
    false.
 9. **A change to a gate, a hook, the validator or the rulebook's landing rules needs a
-   sign-off** — decided from the diff, even when it only adds a gate. Ask before the push
-   (`/charly-internals:coordination`, the keeper's approval).
+   sign-off** — decided from the diff, even when it only adds a gate. When to ask:
+   `/charly-internals:coordination`, the keeper's approval.
 10. **The required headings exist as headings** in the LIVE body:
-    `grep -c '^## Filed issues$'`, not a substring test.
+    `grep -c '^## Verification$'` for each, not a substring test.
 11. **`## Issue` names the issue** with `Closes <owner>/<repo>#<n>`, or `Implements` for one
-    share of a `PLAN` that spans several pull requests — the validator reads that issue's
-    thread, with its `PLAN` and the `SPIKE` round, from this line (`/charly-internals:spike`).
+    share of a `PLAN` that spans several pull requests — `pr-check` and the validator find
+    that issue, with its `PLAN` and the `SPIKE` round, by this line (`/charly-internals:spike`).
 
 12. **Run `pr-check`** on the body and the committed tree, and fix every finding it prints: it
     decides the facts above a script can decide — the sections and the lines a section must
-    carry (`- Gate:`, `- Changed path ran live:`, `- Change class:`, and `- Breaking change:`
-    under a `!` subject), HOP's notice before the trailer block, the plan conformance map and
-    its citations, the trailer block and its tier, a pasted `diff --stat`, the issue's path
-    and the SPIKE's winner, an unanswered `BLOCK`, a `PLAN`'s `Depends on:` lines — and the
-    gate reads the same command's result:
+    carry (`- Gate:`, `- Changed path ran live:`, `- Change class:`, `- Breaking change:` under
+    a `!` subject, and `- Cold read:` when the diff changes Markdown), HOP's notice before the
+    trailer block, the plan conformance map and its citations, the trailer block and its tier,
+    a pasted `diff --stat`, the issue's path, the SPIKE's winner and the exit code its output
+    pastes (a documentation-only diff is exempt), the three labels of each `## Filed issues`
+    entry, an unanswered `BLOCK`, a `PLAN`'s `Depends on:` lines, on each guidance page the diff
+    touches and the head still holds (anything under `.agents/`, and a root `.md`; a page the
+    diff deletes is not judged) the facts `charly task verify` decides there — its `references/`
+    names resolve, its line and cold-read budgets, every `cli.ts` command and flag it names — and on the pushed head the keeper's sign-off for a guarded change. The gate runs the same command before its model,
+    and the tools run it for you: the git pre-push hook judges the commits you push against the
+    open pull request's description, and `cli.ts pr create` and `cli.ts pr edit` judge a new
+    description before they send it. `pr create` judges it against the worktree's commits. So does
+    `pr edit` before a later push, when the worktree is that pull request's own repository and branch,
+    ahead of its pushed head; any other pull request is judged against its pushed head. A finding
+    refuses the push, or sends nothing. The harness gate refuses `gh pr create`, `edit` and `new`:
+    they judge nothing, and they need the GraphQL budget that every session of the account shares.
+    The keeper's sign-off is the one fact these local checks never decide — it is given on
+    a head after the push, so a guarded change's new head is always pushed, and the gate's check
+    is red (C12) until the keeper's `ANSWER approves` names that head and the run is re-run; a sign-off on an
+    earlier head does not count. Run it by hand to see the findings early:
 
     ```sh
-    node scripts/gh/cli.ts pr-check --body-file <body.md> --repo <owner>/<repo> --issue <owner>/<repo>#<n> --worktree <worktree> --title "<subject>"   # before the first push
-    node scripts/gh/cli.ts pr-check <owner>/<repo>#<pr> --body-file <body.md>                                                      # before every later push
+    node scripts/gh/cli.ts pr-check --body-file <body.md> --repo <owner>/<repo> --worktree <worktree> --title "<subject>"   # before the first push
+    node scripts/gh/cli.ts pr-check <owner>/<repo>#<pr> --body-file <body.md>                                                      # an open one, at its pushed head
     ```
 
 How to make each of these claims true: `/charly-internals:evidence`.

@@ -186,6 +186,26 @@ build_body() {
     echo
     echo "Closes ${FF_ISSUE}."
     echo
+    echo "## Problem statement"
+    echo
+    echo "The umbrella's snapshot is older than the repositories it pins."
+    echo
+    echo "- Observed behaviour: ${MOVED_TOTAL} path(s) recorded in the umbrella differ from what the pin"
+    echo "  contract requires; the evidence table below names each one."
+    echo "- Expected behaviour: every pin is what the pin contract requires."
+    echo "- Impact: a checkout of the umbrella builds and tests superseded commits."
+    echo
+    echo "## Root cause analysis"
+    echo
+    echo "A gitlink is a fixed commit. Each pinned repository merges on its own, and nothing moves the"
+    echo "umbrella's record until a wave does, so the pins fall behind between waves."
+    echo
+    echo "## Spike"
+    echo
+    echo "Supports the root cause analysis: this wave ran the producer and changed only the recorded"
+    echo "paths, and the table under \`## Verification\` compares each staged pin with its remote."
+    echo "The issue's own \`SPIKE\` is on the thread of ${FF_ISSUE}."
+    echo
     echo "## Changes"
     echo
     echo "Gitlink sync: every umbrella submodule pin advanced to what **the pin contract** requires"
@@ -679,13 +699,14 @@ if [ "${1:-}" = "--self-test" ]; then
     || fail "the changed-path section must name the removed shape"
 
   # THE ACCEPTANCE SURFACE. A description follows HOP's pull request template — `## Issue`,
-  # `## Changes`, `## Verification` — then charly's `## Rulebook compliance` and
+  # `## Problem statement`, `## Root cause analysis`, `## Spike`, `## Changes`,
+  # `## Verification` — then charly's `## Rulebook compliance` and
   # `## Change classification`, with the trailer block LAST, and the validator judges a body
   # against exactly that.
   # This builder's own output is code, so its contract is asserted here: the heading is
   # `## Rulebook compliance` and never `## Harness rulebook compliance`, and
   # `## Change classification` carries the verification gate and the attribution tier.
-  for want in "## Issue" "## Changes" "## Verification" "## Rulebook compliance" "## Change classification"; do
+  for want in "## Issue" "## Problem statement" "## Root cause analysis" "## Spike" "## Changes" "## Verification" "## Rulebook compliance" "## Change classification"; do
     grep -qxF "$want" "$tmp/body" || fail "body must carry the required heading '${want}'"
   done
   grep -qxF "### Plan conformance" "$tmp/body" \
@@ -777,7 +798,7 @@ if [ "${1:-}" = "--self-test" ]; then
   grep -q 'below the fleet-scale floor' "$tmp/err-fleet" \
     || fail "the floor guard must name the floor, on stderr"
 
-  echo "ff-body: self-test OK (fleet-scale BODY — the umbrella's live submodule count, read from .gitmodules — carries the COMPLETE compact evidence table — every path named, no elision — and stays under the ${PR_BODY_CAP_BYTES}-byte cap; the caller's evidence file keeps a convenience copy; neither names a CI run artifact; small input names its paths with no elision; the producer excerpt is verbatim for BOTH the historical per-pin form and the CURRENT summary shape (pinned N pin_map entr(y|ies) (…; P moved) after rolling R leaf submodule(s) to their default-branch HEAD (RM moved) and advancing A leaf pin(s) in the index (AM moved); T pin(s) moved); the body carries HOP's pull request sections (Issue, Changes, Verification) and charly's two, the wave's issue and PLAN (a wave that names none fails loud), the Change classification's change class + verification gate + attribution tier, HOP's notice, opens as a `## PR` message the parser reads, and ends with the trailer block build PR writes as its LAST paragraph — git reads it as the squash commit's trailers, the derived Assisted-by the FINAL line, and exactly ONE literal 'Assisted-by:' in the body; an unset FF_CONFIDENCE or a word that is not a tier fails loud; over-cap trips the hard guard; a .gitmodules with no submodule entry counts as 0 and reaches the floor guard's own message instead of aborting on grep's exit status)"
+  echo "ff-body: self-test OK (fleet-scale BODY — the umbrella's live submodule count, read from .gitmodules — carries the COMPLETE compact evidence table — every path named, no elision — and stays under the ${PR_BODY_CAP_BYTES}-byte cap; the caller's evidence file keeps a convenience copy; neither names a CI run artifact; small input names its paths with no elision; the producer excerpt is verbatim for BOTH the historical per-pin form and the CURRENT summary shape (pinned N pin_map entr(y|ies) (…; P moved) after rolling R leaf submodule(s) to their default-branch HEAD (RM moved) and advancing A leaf pin(s) in the index (AM moved); T pin(s) moved); the body carries HOP's pull request sections (Issue, Problem statement, Root cause analysis, Spike, Changes, Verification) and charly's two, the wave's issue and PLAN (a wave that names none fails loud), the Change classification's change class + verification gate + attribution tier, HOP's notice, opens as a `## PR` message the parser reads, and ends with the trailer block build PR writes as its LAST paragraph — git reads it as the squash commit's trailers, the derived Assisted-by the FINAL line, and exactly ONE literal 'Assisted-by:' in the body; an unset FF_CONFIDENCE or a word that is not a tier fails loud; over-cap trips the hard guard; a .gitmodules with no submodule entry counts as 0 and reaches the floor guard's own message instead of aborting on grep's exit status)"
   exit 0
 fi
 

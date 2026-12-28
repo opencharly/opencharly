@@ -1,0 +1,8 @@
+# rule: D-REC-1
+# expect: record
+x:
+  pod:
+    description: A pod whose instrument names a recorder word the recorder table does not carry.
+    from: y
+    instrument:
+      session: {record: vnc}

@@ -3,8 +3,8 @@
 # `scripts/design-dpat.sh` checks DESIGN.cue and every pinned plugin CUE module against the §10.1 patterns and
 # fails on each violation. It judges the half of each requirement that the pinned CUE text decides:
 # D-PAT-1's never-table (`close(`, `f?: _|_`, an open struct that is not #Opaque, a #Opaque use with
-# no `// S10`, a `|` disjunction outside `or(...)` other than a default with its one alternative or a
-# named scalar with one reserved word) and D-PAT-2's one-name-one-home (a top-level definition declared in a
+# no `// S10` that is no placeholder of spec, a `|` disjunction outside `or(...)` other than a default
+# with its one alternative or a named scalar with one reserved word) and D-PAT-2's one-name-one-home (a top-level definition declared in a
 # second pinned module). The tree carries violations of both — rewriting them is
 # opencharly/opencharly#945 — and a gate that is red on landing enforces nothing, so they are
 # recorded here as a census: the gate is green on this tree, and red on every new violation.
@@ -35,16 +35,12 @@ file	rule	symbol	count
 plugin-agent/candy/plugin-agent/schema/agent.cue	open	readiness?: {...}	1
 plugin-agent-pi/candy/plugin-agent-pi/schema/pi.cue	open	#PiRPCEvent: {	1
 plugin-agentteams/candy/plugin-agentteams/schema/agentteams.cue	union	method: ("status" | "manager-running" | "worker-running" | "worker-list") @go(Method,type=string)	1
-plugin-builder/candy/plugin-builder/schema/builder.cue	union	sharing?: *"locked" | "shared" | "private"	1
-plugin-builder/candy/plugin-builder/schema/builder.cue	union	#BdStrMap: {[string]: (string | number | bool)}	1
 plugin-crabbox/candy/plugin-crabbox/schema/crabbox.cue	union	method: "version" | "providers" | "describe" | "config" | "doctor" | "health" | "ready" | "leases" | "usage" | "events" | "logs" | "containerd-preflight"	1
 plugin-crabbox/candy/plugin-crabbox/schema/crabbox.cue	open	containerd?: {...} @go(Containerd)	1
 plugin-crabbox/candy/plugin-crabbox/schema/crabbox.cue	open	firecracker?: {...} @go(Firecracker)	1
 plugin-cstream/candy/plugin-cstream/schema/cstream.cue	union	method: "status" | "login" | "frame" | "type" | "key" | "move" | "click" | "scroll"	1
 plugin-cstream/candy/plugin-cstream/schema/cstream.cue	union	expect?: "accept" | "reject"	1
 plugin-dbus/candy/plugin-dbus/schema/dbus.cue	union	method: "list" | "call" | "introspect" | "notify"	1
-plugin-distro/candy/plugin-distro/schema/distro.cue	union	section_field?: {[string]: "list" | "list_of_maps"}	1
-plugin-distro/candy/plugin-distro/schema/distro.cue	union	sharing?: *"locked" | "shared" | "private"	1
 plugin-dsh/candy/plugin-dsh/schema/dsh.cue	union	method: ("version" | "web-running" | "profile-list" | "plugin-list") @go(Method,type=string)	1
 plugin-egress/candy/plugin-egress/egress-schemas/egress_cloud_init.cue	close	#CloudInitMeta: close({	1
 plugin-egress/candy/plugin-egress/egress-schemas/egress_cloud_init.cue	close	#NetworkConfigV2: close({	1
@@ -104,38 +100,18 @@ plugin-egress/candy/plugin-egress/egress-schemas/egress_traefik.cue	open	loadBal
 plugin-egress/candy/plugin-egress/egress-schemas/egress_traefik.cue	open	services?: null | {[string]: {	1
 plugin-egress/candy/plugin-egress/egress-schemas/egress_traefik.cue	open	http: {	1
 plugin-egress/candy/plugin-egress/egress-schemas/egress_traefik.cue	open	#TraefikRoutes: {	1
-plugin-example-dispatch/candy/plugin-example-dispatch/schema/exampledispatch.cue	union	kind: "shell" | "ssh"	1
 plugin-file/candy/plugin-file/schema/file.cue	union	filetype?: ("file" | "directory" | "symlink") @go(Filetype)	1
 plugin-file/candy/plugin-file/schema/file.cue	union	#FileContains: (#FileMatcher | [...#FileMatcher])	1
 plugin-file/candy/plugin-file/schema/file.cue	union	#FileMatcher: (string | bool | number | #FileMatchOp)	1
 plugin-file/candy/plugin-file/schema/file.cue	union	#FileMatchOp: {equals: _} | {not_equals: _} | {contains: _} | {not_contains: _} | {matches: _} | {not_matches: _} | {lt: _} | {le: _} | {gt: _} | {ge: _}	1
-plugin-harness-kind/candy/plugin-harness-kind/schema/hook.cue	close	#HookInput: close({	1
-plugin-harness-kind/candy/plugin-harness-kind/schema/marketplace.cue	close	#MarketplaceInput: close({	1
-plugin-harness-kind/candy/plugin-harness-kind/schema/marketplace.cue	close	#MarketplaceFamilyInput: close({	1
-plugin-harness-kind/candy/plugin-harness-kind/schema/marketplace.cue	union	category?: *"images" | "commands" | "kind" | "development"	1
-plugin-harness-kind/candy/plugin-harness-kind/schema/marketplace.cue	union	profiles?: [...("developer" | "user" | "container")]	1
-plugin-harness-kind/candy/plugin-harness-kind/schema/marketplace.cue	close	#MarketplaceMCPServerInput: close({	1
-plugin-harness-kind/candy/plugin-harness-kind/schema/marketplace.cue	close	#MarketplaceSettingsInput: close({	1
-plugin-harness-kind/candy/plugin-harness-kind/schema/skill.cue	close	#SkillInput: close({	1
-plugin-harness-kind/candy/plugin-harness-kind/schema/skill.cue	union	category?: *"development" | "commands" | "kind" | "images"	1
-plugin-harness-kind/candy/plugin-harness-kind/schema/skill.cue	close	#SkillReferenceInput: close({	1
 plugin-helm/candy/plugin-helm/schema/helm.cue	union	method: ("release-exists" | "status" | "revision" | "values-hash")	1
 plugin-http/candy/plugin-http/schema/http.cue	union	#HttpMatcherList: (#HttpMatcher | [...#HttpMatcher])	1
 plugin-http/candy/plugin-http/schema/http.cue	union	#HttpMatcher: (string | bool | number | #HttpMatchOp)	1
 plugin-http/candy/plugin-http/schema/http.cue	union	#HttpMatchOp: {equals: _} | {not_equals: _} | {contains: _} | {not_contains: _} | {matches: _} | {not_matches: _} | {lt: _} | {le: _} | {gt: _} | {ge: _}	1
-plugin-init/candy/plugin-init/schema/init.cue	union	model: "fragment_assembly" | "file_copy"	1
 plugin-kernel-param/candy/plugin-kernel-param/schema/kernel_param.cue	union	#KernelParamMatcherList: (#KernelParamMatcher | [...#KernelParamMatcher])	1
 plugin-kernel-param/candy/plugin-kernel-param/schema/kernel_param.cue	union	#KernelParamMatcher: (string | bool | number | #KernelParamMatchOp)	1
 plugin-kernel-param/candy/plugin-kernel-param/schema/kernel_param.cue	union	#KernelParamMatchOp: {equals: _} | {not_equals: _} | {contains: _} | {not_contains: _} | {matches: _} | {not_matches: _} | {lt: _} | {le: _} | {gt: _} | {ge: _}	1
 plugin-kubevirt/candy/plugin-kubevirt/schema/kubevirt.cue	union	method: ("vm" | "vmi" | "wait-ready" | "printable-status" | "guest-info" | "migration" | "datavolume" | "snapshot" | "start" | "stop" | "restart" | "console" | "port-forward") @go(Method,type=string)	1
-plugin-lobster/candy/plugin-lobster/schema/lobster.cue	union	on_error?: "stop" | "continue" | "skip_rest"	1
-plugin-lobster/candy/plugin-lobster/schema/lobster.cue	union	on_fail?: [...string] | string	1
-plugin-lobster/candy/plugin-lobster/schema/lobster.cue	union	backoff?: "fixed" | "exponential"	1
-plugin-lobster/candy/plugin-lobster/schema/lobster.cue	union	wait?: "all" | "any"	1
-plugin-lobster/candy/plugin-lobster/schema/lobster.cue	union	#LobsterApproval: bool | string | #LobsterApprovalObject	1
-plugin-lobster/candy/plugin-lobster/schema/lobster.cue	union	status: "ok" | "needs_approval" | "needs_input" | "cancelled"	1
-plugin-lobster/candy/plugin-lobster/schema/lobster.cue	union	action?: "warn" | "stop"	1
-plugin-lobster/candy/plugin-lobster/schema/lobster.cue	union	model: string | null	1
 plugin-matching/candy/plugin-matching/schema/matching.cue	union	#MatchingContains: (#MatchingMatcher | [...#MatchingMatcher])	1
 plugin-matching/candy/plugin-matching/schema/matching.cue	union	#MatchingMatcher: (string | bool | number | #MatchingMatchOp)	1
 plugin-matching/candy/plugin-matching/schema/matching.cue	union	#MatchingMatchOp: {equals: _} | {not_equals: _} | {contains: _} | {not_contains: _} | {matches: _} | {not_matches: _} | {lt: _} | {le: _} | {gt: _} | {ge: _}	1
@@ -186,21 +162,15 @@ plugin-substrate/candy/plugin-substrate/schema/vm.cue	union	#VmValue: (#Vm | sch
 plugin-task/candy/plugin-task/schema/task.cue	absence	env?: {PATH?: _|_, [string]: schema.#StrVal} @go(Env,type=map[string]string)	1
 plugin-unit/candy/plugin-unit/schema/unit.cue	union	scope?: "system" | "user"	1
 plugin-vision/candy/plugin-vision/schema/vision.cue	union	mime?: *"image/png" | "image/jpeg" | "image/webp" | "image/gif"	1
-plugin-vnc/candy/plugin-vnc/schema/vnc.cue	union	method: "status" | "screenshot" | "click" | "mouse" | "type" | "key" | "rfb" | "session"	1
-plugin-vnc/candy/plugin-vnc/schema/vnc.cue	union	action?: "start" | "stop" | "status" @go(Action)	1
 plugin-wl/candy/plugin-wl/schema/wl.cue	union	method: "status" | "toplevel" | "windows" | "geometry" | "xprop" | "atspi" | "screenshot" | "ocr" | "clipboard" | "click" | "double-click" | "mouse" | "scroll" | "drag" | "type" | "key" | "key-combo" | "focus" | "close" | "fullscreen" | "minimize" | "exec" | "resolution" | "overlay-list" | "overlay-status" | "overlay-show" | "overlay-hide" | "hypr-monitors" | "hypr-clients" | "hypr-layers" | "hypr-workspaces" | "hypr-systeminfo" | "hypr-dispatch" | "hypr-eval" | "sway-tree" | "sway-workspaces" | "sway-outputs" | "sway-msg" | "sway-focus" | "sway-move" | "sway-resize" | "sway-layout" | "sway-workspace" | "sway-kill" | "sway-floating" | "sway-reload"	1
 spec/schema/agent_control.cue	open	params?: {...} @go(Params,type=map[string]any)	1
 spec/schema/agent_control.cue	open	payload?: {...} @go(Payload,type=map[string]any)	1
 spec/schema/agent_control.cue	open	readiness?: {...} @go(Readiness,type=map[string]any)	1
-spec/schema/box.cue	union	build?: (#BuildFormat | [...#BuildFormat]) @go(Build,type=[]string)	1
 spec/schema/box.cue	absence	env?: {PATH?: _|_, [string]: #StrVal} @go(Env,type=map[string]string)	1
 spec/schema/boxmetadata.cue	open	tunnel?: {...} @go(Tunnel,type=*TunnelYAML)	1
 spec/schema/buildctx.cue	open	repos?: [...{...}] @go(Repos)	1
 spec/schema/buildwire.cue	open	context?: {...} @go(Context,type=map[string]any)	2
 spec/schema/candy.cue	absence	env?: {PATH?: _|_, [string]: #StrVal} @go(Env,type=map[string]string)	1
-spec/schema/candy.cue	union	stop_timeout?: (string & !="") | int @go(StopTimeout,type=string)	1
-spec/schema/candy.cue	union	unit_options?: {[string]: {[string]: string | [...string]}} @go(UnitOptions)	1
-spec/schema/candy.cue	union	timeout?: (string & !="") | int @go(Timeout,type=string)	1
 spec/schema/candy.cue	close	#Plugin: close({	1
 spec/schema/candy.cue	union	#PluginSource: #GithubRef | #OciRef	1
 spec/schema/candy.cue	close	#PluginRequirement: close({	1
@@ -209,19 +179,13 @@ spec/schema/deploy.cue	absence	env?: {PATH?: _|_, [string]: #StrVal} @go(Env,typ
 spec/schema/deploy.cue	union	#Tunnel: (("tailscale" | "cloudflare") | {	1
 spec/schema/deploy.cue	union	#PortScope: ("all" | [...int] | {[=~"^[0-9]+$"]: string}) @go(-)	1
 spec/schema/deploy.cue	open	#VmDeployState: {	1
-spec/schema/deploy.cue	open	ephemeral?: {	2
+spec/schema/deploy.cue	open	ephemeral?: {	1
 spec/schema/deploy.cue	open	#KubeVirtDeployState: {	1
 spec/schema/deploy.cue	open	#KubeVirtDeploySnapshot: {	1
-spec/schema/deploy.cue	open	#FirecrackerDeployState: {	1
-spec/schema/deploy.cue	open	#FirecrackerDeploySnapshot: {	1
-spec/schema/deploy.cue	union	#Ephemeral: (true | {	1
 spec/schema/deploy.cue	union	#Preemptible: ([...(string & !="")] | {	1
 spec/schema/deploy.cue	open	repos?: [...{...}] @go(Repos)	1
 spec/schema/deploy.cue	open	raw_install_context?: {...} @go(RawInstallContext,type=map[string]any)	1
 spec/schema/deploy.cue	open	raw_stage_context?: {...} @go(RawStageContext,type=map[string]any)	1
-spec/schema/hook.cue	close	#Hook: close({	1
-spec/schema/init.cue	union	unit_options?: {[string]: {[string]: string | [...string]}} @go(UnitOptions)	1
-spec/schema/instrument.cue	union	phase?: *["live"] | [...#Phase] @go(Phase,type=[]string)	1
 spec/schema/instrument.cue	open	#EvidenceSegment: {	1
 spec/schema/instrument.cue	open	validators?: {...}	1
 spec/schema/llm.cue	close	#LLMSpec: close({	1
@@ -234,19 +198,11 @@ spec/schema/llm.cue	close	#LLMReasoning: close({	1
 spec/schema/llm.cue	close	#LLMStreamOptions: close({	1
 spec/schema/llm.cue	close	#LLMNamedToolChoice: close({	1
 spec/schema/llm.cue	close	function: close({name: string})	1
-spec/schema/marketplace.cue	close	#Marketplace: close({	1
-spec/schema/marketplace.cue	close	#MarketplaceFamily: close({	1
-spec/schema/marketplace.cue	close	#MarketplaceMCPServer: close({	1
-spec/schema/marketplace.cue	close	#MarketplaceSettings: close({	1
-spec/schema/node.cue	union	#Image: #Box & ({base: string & !=""} | {from: string & !=""})	1
 spec/schema/node.cue	union	#CandyValue: (*#Candy | #Image) @go(-)	1
 spec/schema/node.cue	absence	#DeployValue: #Deploy & {nested?: _|_, peer?: _|_, target?: _|_, member_of?: _|_, inside?: _|_, descent?: _|_}	1
 spec/schema/node.cue	open	#Node: {...}	1
-spec/schema/node.cue	close	#NodeDoc: close({	1
 spec/schema/oci.cue	close	#PluginArtifactMetadata: close({	1
 spec/schema/resolvedproject.cue	absence	env?: {PATH?: _|_, [string]: #StrVal} @go(Env,type=map[string]string)	1
-spec/schema/skill.cue	close	#Skill: close({	1
-spec/schema/skill.cue	close	#SkillReference: close({	1
 spec/schema/validateproject.cue	open	diagnostics?: {...} @go(Diagnostics,type=Diagnostics)	1
 spec/schema/vm.cue	absence	box?: _|_	6
 spec/schema/vm.cue	absence	transport?: _|_	4
@@ -280,8 +236,3 @@ spec/schema/deploy.cue	dup	#DeployRecord	1
 spec/schema/deploy.cue	dup	#CandyRecord	1
 spec/schemaparams/testdata/import/schema/tunnel.cue	dup	#TunnelInput	1
 spec/schemaparams/testdata/twin/schema/tunnel.cue	dup	#TunnelInput	1
-spec/schema/00_common.cue	union	#MatchOpMap: {equals: _} | {not_equals: _} | {contains: _} | {not_contains: _} | {matches: _} | {not_matches: _} | {lt: _} | {le: _} | {gt: _} | {ge: _}	1
-spec/schema/00_common.cue	union	#Matcher: (string | bool | number | #MatchOpMap) @go(-)	1
-spec/schema/00_common.cue	union	#MatcherList: (#Matcher | [...#Matcher]) @go(-)	1
-spec/schema/00_common.cue	union	#StrVal: string | number | bool	1
-spec/schema/00_common.cue	union	#PackageItem: ((string & !="") | {	1

@@ -4,20 +4,23 @@ A **hive** is several independent sessions working one backlog by HOP (HOP.md): 
 down their path, and helpers work only the shares a `PLAN` names. A **wave** is one round of a hive
 working a work order, from its start to the measurement that closes it. A hive exists to produce
 correct fixes and features, not throughput: a wave that closes fewer items right beats one that
-closes many on shaky causes. Nothing is split across machines to run faster.
+closes many on shaky causes. Work is shared where its parts stand alone
+(`/charly-internals:cutover-policy`), through a `HELP` on each part, and never at the cost of its proof.
 
 A hive has no queen: no session assigns another session's issue. Work arrives as a request — an
 issue someone filed, or the work order the keeper named — and each session takes its own item.
+Who is there now, and what each host can prove, is on the hive's discussion:
+`node scripts/gh/cli.ts members --hive <h>` (HIVE.md, *Finding the other members*).
 
 ## Starting and growing
 
 - **Start sessions, not assignments.** The keeper, or one orchestrator session that claims no
   issue itself, starts standalone sessions with `charly deploy add` and
-  `charly agent terminal launch <runtime> --target <deployment>`, where the runtime is one
-  `charly agent runtime list` reports. Each starts with its own slug, model, worktrees and
+  `charly agent terminal launch <profile> --target <deployment>`, where `<profile>` is a
+  `#TerminalProfile` (JSON or `@file`) whose runtime is one `charly agent runtime list` reports. Each starts with its own slug, model, worktrees and
   watcher, and a discovery brief: the work order and the commands that print it, never an item
   chosen for it, and how its capability profile is produced
-  (`node scripts/gh/cli.ts profile --from-doctor`), so the order it lists is the one its host can
+  (`node scripts/gh/cli.ts profile --write`), so the order it lists is the one its host can
   prove. A worker delegated inside a session is different: its brief names its one task and the
   issue it belongs to (`brief.md`).
 - **Grow while the measurements hold**: two sessions, then four, then more only while the wave
@@ -35,7 +38,7 @@ issue someone filed, or the work order the keeper named — and each session tak
 
 Each wave is read from the threads, not from memory: reopened issues, reverted fixes, `BLOCK`s per
 pull request, `CLAIM`s HOP voided (two agents on one issue), refuting `SPIKE`s and revised `PLAN`s,
-`RELEASE`s and section-8 claims, and issues closed against issues filed. Read them each wave; no
+`RELINQUISH` messages and section-8 claims, and issues closed against issues filed. Read them each wave; no
 page carries a figure that would go stale.
 
 A wave is healthy when no `CLAIM` was voided, no reopened fix traces to a wrong `RCA`, and `BLOCK`s

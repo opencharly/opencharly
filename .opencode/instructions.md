@@ -114,7 +114,7 @@ hand-writing a header or a footer:
 - **`hop_header`** — this session's `From:` line and footer fields; it posts nothing.
 - **`hop_build`** — an issue or pull request description as a HOP `ISSUE` or `PR` message, its
   trailer block written; it posts nothing.
-- **`hop_due`** — what needs this session now: an unanswered `ASK` or `BLOCK`, a `RELEASE` to
+- **`hop_due`** — what needs this session now: an unanswered `ASK` or `BLOCK`, a `RELINQUISH` to
   answer, a claim that became valid, and what landed work still owes.
 - **`hop_watch`** — a bounded, session-invoked one-shot wait (`events`/`timeout`) that runs the
   shared engine in process and returns the **ARM report** plus the wake line. The BACKGROUND
@@ -148,9 +148,11 @@ read-only store handle `agent-progress` uses; a session with no row degrades to 
 session id, never to an invented slug. An explicit `agent` still wins when a stable work
 slug is wanted (the `coord.conf.example` deliberately ships no `agent=` line).
 
-**API efficiency and rate limits.** ONE batched GraphQL request per poll for N items. The
-remaining quota is read from that response's header; below 200 the watch backs off (×2,
-capped at 600 s) visibly. A rate-limit signal (REST 403/429, GraphQL `RATE_LIMITED`) whose
+**API efficiency and rate limits.** Every read is REST. A read whose answer
+the host has, with the `ETag` it came with, names that `ETag`, and GitHub does not count it when the
+answer has not changed. A search has no `ETag` and spends a quota of its own. The remaining quota is
+read from the responses' own headers; below 200 the watch backs off (×2,
+capped at 600 s) visibly. A rate-limit signal (REST 403/429) whose
 reset GitHub names within the hour is waited out with the watch armed; any other is FATAL: the
 tool returns a `RATE-LIMITED …` message and the watch stops. `POLL_FLOOR = 300`:
 a shorter interval is refused.

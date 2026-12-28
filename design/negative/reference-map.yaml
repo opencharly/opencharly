@@ -1,0 +1,4 @@
+# rule: D-REF-3
+# expect: field not allowed
+import:
+    arch: {repo: opencharly/arch, tag: main}

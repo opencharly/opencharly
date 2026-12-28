@@ -4,7 +4,7 @@
 // check-pr-watch.mjs: static assertions over the SHIPPED code (comments stripped),
 // each proven to FAIL by a mutation.
 //
-// Why it exists (T3/C5/C11): the pi extension is the harness's git-workflow gate
+// Why it exists (C5, C11): the pi extension is the harness's git-workflow gate
 // wiring — it intercepts every `tool_call` and blocks commands the gate scripts
 // reject. `check-harness-config.mjs` only asserts the surfaces PARSE and are wired;
 // it does NOT catch a broken gate, so without this file the extension's behaviour is
@@ -66,6 +66,9 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseTypeScript } from "./lib/ts-syntax.mjs";
+import { useTempRoot } from "./lib/temp-root.mjs";
+
+useTempRoot("check-pi-gates");
 
 const here = dirname(fileURLToPath(import.meta.url));
 const argv = process.argv.slice(2);
@@ -407,9 +410,9 @@ export default { Type };
     expect(
       agentsMd.length > 0 &&
         wanted.every((h) => agentsMd.includes(`\n${h}\n`) && prompt.includes(h)) &&
-        prompt.includes("**C1 — RCA every anomaly") &&
+        prompt.includes("**C1 — Find the cause of every anomaly") &&
         !prompt.includes("the rulebook changed shape"),
-      `${rel} FIRED: before_agent_start injects every INJECTED_SECTIONS section (the loop, C0, C1–C12, Watch, landing, close-out) READ from AGENTS.md`,
+      `${rel} FIRED: before_agent_start injects every INJECTED_SECTIONS section (the loop, C0, C1–C12, HOP, landing) READ from AGENTS.md`,
     );
 
     // 3. Fixtures — one real repository per state the tool must tell apart.

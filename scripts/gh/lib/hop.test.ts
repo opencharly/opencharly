@@ -1,16 +1,22 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
+  hasSection,
   accountSlug,
   assistedBy,
   buildMessage,
+  callOf,
+  capabilityBlock,
+  capabilityOf,
   duesOn,
   issueState,
+  liveMembers,
   messageProblems,
   normalised,
   parseMessage,
   parseTrailerBlock,
   renderTrailerBlock,
+  resolveIdentity,
   sameMessage,
   SQUASH_WRAP,
   trailerFields,
@@ -22,6 +28,7 @@ import {
   workClass,
   type Identity,
   type Message,
+  type On,
   type Post,
 } from "./hop.ts";
 
@@ -43,7 +50,7 @@ const m = (verb: Message["verb"], from: string, o: Opts = {}): string =>
   });
 
 let seq = 0;
-function post(at: number, text: string, on: "issue" | "pr" = "issue"): Post {
+function post(at: number, text: string, on: On = "issue"): Post {
   const msg = parseMessage(text, { as: "comment", on });
   assert.ok(msg, `fixture does not parse: ${text}`);
   return { id: String(++seq), at, login: "acct", msg };
@@ -72,6 +79,8 @@ test("not a HOP message: the grammar, the argument, the footer (section 2)", () 
   assert.equal(parseMessage("## CLAIM\n\nFrom: x\nHarness: h\n\nbody\n"), null, "the old layout: a signature field in the header");
   assert.equal(parseMessage("## SPIKE\n\nFrom: x\n\nSupports the RCA.\n"), null, "a SPIKE without supports or refutes");
   assert.equal(parseMessage("## CLAIM supports\n\nFrom: x\n"), null, "an argument on a verb that takes none");
+  assert.equal(parseMessage(`## ANSWER supports\n\nFrom: x\nTo: y\nHead: ${HEAD1}\n`), null, "another verb's stance");
+  assert.equal(parseMessage("## ANSWER approves\n\nFrom: x\nTo: y\n"), null, "a decision that names no head");
   assert.equal(parseMessage("## ASK takeover 2026-12-11T15:00\n\nFrom: x\nTo: y\n"), null, "a takeover time without its Z");
   assert.equal(parseMessage("## CLAIM\n\nFrom: x\n\nb\n\nModel: m\nHarness: h\n"), null, "footer fields out of order");
   assert.equal(parseMessage("## CLAIM\n\nFrom: x\n\nb\n\nModel: m\nModel: m\n"), null, "a footer field twice");
@@ -85,7 +94,7 @@ test("To: and Head: exactly as section 2's table says", () => {
   assert.equal(parseMessage(m("ANSWER", "a", { to: ["b", "c"] })), null, "an ANSWER has exactly one To:");
   assert.equal(parseMessage(m("CLAIM", "a", { to: ["b", "c"] })), null, "a CLAIM has at most one To:");
   assert.ok(parseMessage(m("CLAIM", "a", { to: ["b"] })), "a CLAIM may address the owner it takes over from");
-  assert.ok(parseMessage(m("RELEASE", "a", { to: ["b"] })) && parseMessage(m("RELEASE", "a")), "a RELEASE offers or releases");
+  assert.ok(parseMessage(m("RELINQUISH", "a", { to: ["b"] })) && parseMessage(m("RELINQUISH", "a")), "a RELINQUISH offers an issue or gives it up");
   assert.equal(parseMessage(m("ASK", "a", { to: ["b", "c"], takeover: "2026-12-11T15:00Z" })), null, "a takeover ASK addresses one agent");
   assert.equal(parseMessage(m("PLAN", "a", { head: HEAD1 })), null, "a PLAN carries no Head:");
   assert.ok(parseMessage(m("ASK", "a", { to: ["keeper"], head: HEAD1 }), { on: "pr" }), "an ASK on a pull request's thread may name a head");
@@ -122,6 +131,9 @@ test("messageProblems enforces section 2, the takeover time and charly's require
   assert.match(messageProblems(ask, []).join(), /an ASK carries at least 1 To:/);
   assert.match(messageProblems({ verb: "PASS", from: "v", to: ["a"], body: "" }, []).join(), /a PASS needs Head:/);
   assert.match(messageProblems({ verb: "SPIKE", from: "a", to: [], body: "x" }, []).join(), /a SPIKE's verb line says supports or refutes/);
+  assert.match(messageProblems({ verb: "ANSWER", from: "k", to: ["a"], stance: "refuses", body: "x" }, []).join(), /an ANSWER that refuses needs Head:/);
+  assert.match(messageProblems({ verb: "ANSWER", from: "k", to: ["a"], head: HEAD1, stance: "supports", body: "x" }, []).join(), /an ANSWER does not carry supports/);
+  for (const stance of ["approves", "refuses", undefined] as const) assert.deepEqual(messageProblems({ verb: "ANSWER", from: "k", to: ["a"], head: HEAD1, stance, body: "x" }, []), []);
   assert.match(messageProblems({ verb: "CLAIM", from: "a", to: [], takeover: "2026-12-13T13:00Z", body: "" }, []).join(), /only an ASK carries takeover/);
   const now = Date.parse("2026-12-13T12:00:30Z") / 1000;
   const early: Message = { ...ask, to: ["b"], takeover: "2026-12-13T13:00Z" };
@@ -149,6 +161,19 @@ test("a PLAN needs an RCA and a supporting SPIKE — or the description's sectio
   assert.equal(issueState(placeholder, [post(1, m("PLAN", "a"))]).plan, null, "an unfilled template section is not an RCA");
 });
 
+test("a section is filled only by its author: a template's comment, prompts or placeholder leave it empty", () => {
+  const at = (text: string, h = "## Problem statement") => hasSection(`${h}\n${text}\n\n## Changes\nx`, h);
+  assert.equal(at("<!-- What happened\nbefore. -->"), false, "a comment, over two lines");
+  assert.equal(at("<!-- What. -->\n- Observed behaviour:\n- Impact: <!-- who -->"), false, "bare prompts");
+  assert.equal(at("Why it happened, in brief, as the issue's root cause analysis found it.", "## Root cause analysis"), false, "the pull request template's placeholder");
+  const problem = "What happened before this change, and what should happen instead, in brief.\n- Observed behaviour:\n- Expected behaviour:\n- Impact: who or what is affected, and how badly";
+  assert.equal(at(problem), false, "the pull request template's problem statement, untouched");
+  assert.equal(at(problem.replace("behaviour:\n", "behaviour: exit 1\n")), true, "the same with one prompt answered");
+  assert.equal(at("How the change was checked: the commands, with their output.", "## Verification"), false, "the same holds for every section");
+  assert.equal(at("<!-- What. -->\n- Observed behaviour: exit 1"), true, "one answered prompt");
+  assert.equal(at("The sync ends."), true);
+});
+
 test("only a supporting spike admits a PLAN: the SPIKE's verb line says supports, the Spike section's first line Supports", () => {
   const rca = "## Problem statement\nx\n\n## Root cause analysis\nThe cache key omits the tenant.\n\n";
   const reproOnly = `${rca}## Spike\nThe failure, reproduced:\n\n\`\`\`\nrc=1\n\`\`\`\n`;
@@ -165,15 +190,15 @@ test("only a supporting spike admits a PLAN: the SPIKE's verb line says supports
   assert.ok(issueState(`${rca}## Spike\nSupports the RCA above: adding the tenant fixes 5 of 5.\n`, [post(1, m("PLAN", "a"))]).plan, "a Spike section whose first line is Supports counts as the filer's supporting SPIKE");
 });
 
-test("while owned, only the owner posts PLAN, RELEASE and DONE", () => {
-  const st = issueState("", [...withPlan(), post(10, m("CLAIM", "c")), post(11, m("PLAN", "x")), post(12, m("DONE", "x")), post(13, m("RELEASE", "x"))]);
+test("while owned, only the owner posts PLAN, RELINQUISH and DONE", () => {
+  const st = issueState("", [...withPlan(), post(10, m("CLAIM", "c")), post(11, m("PLAN", "x")), post(12, m("DONE", "x")), post(13, m("RELINQUISH", "x"))]);
   assert.equal(st.owner, "c");
   assert.equal(st.planAuthor, "b");
   assert.ok(st.rulings.slice(-3).every((r) => !r.valid));
 });
 
-test("a RELEASE To: an agent reserves the issue for Time (section 7)", () => {
-  const base = [...withPlan(), post(10, m("CLAIM", "c")), post(20, m("RELEASE", "c", { to: ["d"] }))];
+test("a RELINQUISH To: an agent reserves the issue for Time (section 7)", () => {
+  const base = [...withPlan(), post(10, m("CLAIM", "c")), post(20, m("RELINQUISH", "c", { to: ["d"] }))];
   assert.equal(issueState("", [...base, post(30, m("CLAIM", "e"))]).owner, "", "another agent's CLAIM inside Time is void");
   assert.equal(issueState("", [...base, post(30, m("CLAIM", "d", { to: ["c"] }))]).owner, "d", "the addressee may claim");
   assert.equal(issueState("", [...base, post(20 + T + 1, m("CLAIM", "e"))]).owner, "e", "after Time anyone may");
@@ -199,9 +224,9 @@ test("a quiet owner loses the issue from the takeover ASK's stated time: the ask
   // e's stated time is the first whole minute at or after 130 + Time: 3780.
   const two = [...owned, takeoverAsk(130, "e", "c"), post(200, m("ANSWER", "c", { to: ["d"] })), post(3780, m("CLAIM", "e"))];
   assert.equal(issueState("", two).owner, "e", "an ANSWER to one asker leaves another asker's takeover standing");
-  const released = [...owned, post(200, m("RELEASE", "c")), post(300, m("CLAIM", "x")), post(120 + T, m("CLAIM", "d"))];
-  assert.equal(issueState("", released).owner, "x", "a RELEASE ends every takeover");
-  const handedOver = [...owned, post(200, m("RELEASE", "c", { to: ["x"] })), post(210, m("CLAIM", "x", { to: ["c"] })), post(120 + 2 * T, m("CLAIM", "d"))];
+  const relinquished = [...owned, post(200, m("RELINQUISH", "c")), post(300, m("CLAIM", "x")), post(120 + T, m("CLAIM", "d"))];
+  assert.equal(issueState("", relinquished).owner, "x", "a RELINQUISH ends every takeover");
+  const handedOver = [...owned, post(200, m("RELINQUISH", "c", { to: ["x"] })), post(210, m("CLAIM", "x", { to: ["c"] })), post(120 + 2 * T, m("CLAIM", "d"))];
   assert.equal(issueState("", handedOver).owner, "x", "after a change of owner, an ASK To: the previous owner leads to no takeover");
   const unowned = [...withPlan(), takeoverAsk(120, "d", "c"), post(120 + T, m("CLAIM", "e"))];
   assert.equal(issueState("", unowned).owner, "e", "a takeover ASK on an unowned issue is an ordinary question");
@@ -221,16 +246,16 @@ test("verdicts apply to their head; the latest on a head counts; a BLOCK is answ
 });
 
 test("duesOn lists what needs an agent and when", () => {
-  const posts = [...withPlan(), post(10, m("CLAIM", "c")), takeoverAsk(120, "d", "c", 2 * T), post(200, m("RELEASE", "x"))];
+  const posts = [...withPlan(), post(10, m("CLAIM", "c")), takeoverAsk(120, "d", "c", 2 * T), post(200, m("RELINQUISH", "x"))];
   const forC = duesOn("o/r#1", "", posts, "c", 300);
   assert.deepEqual(forC.map((d) => [d.kind, d.at]), [["ask", 120 + T]]);
   const forD = duesOn("o/r#1", "", posts, "d", 300);
   assert.deepEqual(forD.map((d) => [d.kind, d.at]), [["claimable", 120 + 2 * T]], "claimable at the stated time");
   const plain = [...withPlan(), post(10, m("CLAIM", "c")), post(100, m("ASK", "d", { to: ["c"] }))];
   assert.deepEqual(duesOn("o/r#1", "", plain, "d", 300).map((d) => d.kind), [], "an ASK without takeover makes nothing claimable");
-  const released = [...withPlan(), post(10, m("CLAIM", "c")), post(20, m("RELEASE", "c", { to: ["d"] }))];
-  assert.deepEqual(duesOn("o/r#1", "", released, "d", 30).map((d) => d.kind), ["release"]);
-  assert.deepEqual(duesOn("o/r#1", "", released, "c", 20 + T + 1).map((d) => d.kind), ["reserved-lapsed"]);
+  const relinquished = [...withPlan(), post(10, m("CLAIM", "c")), post(20, m("RELINQUISH", "c", { to: ["d"] }))];
+  assert.deepEqual(duesOn("o/r#1", "", relinquished, "d", 30).map((d) => d.kind), ["relinquish"]);
+  assert.deepEqual(duesOn("o/r#1", "", relinquished, "c", 20 + T + 1).map((d) => d.kind), ["reserved-lapsed"]);
 });
 
 test("workClass places an issue on its path", () => {
@@ -274,4 +299,104 @@ test("the trailer block: Assisted-by is derived, Agent: is refused, a --- line i
   assert.match(trailerProblems({ ...t, "Assisted-by": "Fake (fully tested and validated)" }).join(), /must be its derivation/);
   assert.match(trailerProblems({ ...t, Agent: "x" }).join(), /'Agent:' is not a HOP trailer/);
   assert.equal(parseTrailerBlock(`${msg}\n---\n_Generated by [Claude Code](https://claude.ai/code)_\n`), null, "text after the block hides it");
+});
+
+test("a sub-agent with COORD_PARENT takes its own COORD_AGENT over the parent's recorded slug", () => {
+  const env = { CLAUDE_CODE_SESSION_ID: "sess-parent", COORD_AGENT: "child-slug", COORD_PARENT: "parent-slug" };
+  const rec = { agent: "parent-slug" }; // the session record belongs to the parent's harness session
+  const child = resolveIdentity({}, env, rec, {}, { harness: "Claude Code", session: "sess-parent" });
+  assert.equal(child.agent, "child-slug");
+  assert.equal(child.parent, "parent-slug");
+  assert.equal(child.session, "sess-parent");
+  // without a parent stated, the recorded slug still wins over COORD_AGENT as before
+  const top = resolveIdentity({}, { CLAUDE_CODE_SESSION_ID: "sess-parent" }, rec, {}, { harness: "Claude Code", session: "sess-parent" });
+  assert.equal(top.agent, "parent-slug");
+  assert.equal(top.parent, undefined);
+});
+
+const BLOCK = "Hive: hive:deploy\nUntil: 1970-01-01T10:00Z\nProves: requires:kvm\nKnows: charly-vm\nTakes: RCA, SPIKE";
+const AWAY = "Hive: hive:deploy\nUntil: 1970-01-01T10:00Z";
+const status = (word: string, body: string, from = "a") => `## STATUS ${word}\n\nFrom: ${from}\n\n${body}\n`;
+
+test("STATUS: its argument, its thread and its capability block (section 2)", () => {
+  const free = parseMessage(status("available", `${BLOCK}\n\nAnything small.`))!;
+  assert.deepEqual(capabilityOf(free), { hive: "hive:deploy", until: "1970-01-01T10:00Z", proves: ["requires:kvm"], knows: ["charly-vm"], takes: ["RCA", "SPIKE"] });
+  assert.equal(capabilityBlock(capabilityOf(free)!), BLOCK);
+  assert.ok(parseMessage(status("working", `${BLOCK}\nOn: opencharly/charly#7`), { on: "hive" }));
+  assert.ok(parseMessage(status("away", AWAY), { on: "hive" }));
+  for (const [why, text] of [
+    ["an unknown argument", status("idle", BLOCK)],
+    ["no argument", status("available", BLOCK).replace(" available", "")],
+    ["working without On:", status("working", BLOCK)],
+    ["away with Proves:", status("away", BLOCK)],
+    ["a step no path has", status("available", BLOCK.replace("SPIKE", "DONE"))],
+    ["a field of another name", status("available", BLOCK.replace("Knows:", "Skill:"))],
+    ["an empty list", status("available", BLOCK.replace("charly-vm", ""))],
+    ["a field twice", status("available", `${BLOCK}\nTakes: RCA`)],
+    ["a To:", status("available", BLOCK).replace("From: a", "From: a\nTo: b")],
+  ]) assert.equal(parseMessage(text), null, why);
+  for (const on of ["issue", "pr"] as const) assert.equal(parseMessage(status("available", BLOCK), { on }), null, `a STATUS on ${on}`);
+  assert.equal(parseMessage(m("ASK", "a", { to: ["b"] }), { on: "hive" }), null, "an ASK has no effect on a hive's thread");
+  assert.match(messageProblems({ ...free, body: BLOCK.replace("Until: 1970-01-01T10:00Z\n", "") }, []).join(), /opens with exactly Hive:, Until:/);
+  assert.match(messageProblems(free, [], 11 * T, 60, "hive").join(), /Until:/, "an Until: before the message");
+  assert.match(messageProblems({ ...free, body: BLOCK.replace("01-01T10", "01-03T10") }, [], 9 * T, 60, "hive").join(), /within 24 hours/);
+  assert.deepEqual(messageProblems({ ...free, body: BLOCK.replace("01-01T10", "01-02T09") }, [], 9 * T, 60, "hive"), [], "exactly 24 hours");
+  assert.match(messageProblems({ ...free, stance: undefined }, []).join(), /says available or working or away/);
+});
+
+test("a hive's members: the latest STATUS of each, until its Until: (rule 16)", () => {
+  const on = (at: number, text: string) => post(at, text, "hive");
+  const at = 9 * T;
+  const posts = [on(at, status("available", BLOCK)), on(at + 1, status("available", BLOCK, "b")), on(at + 2, status("working", `${BLOCK}\nOn: opencharly/charly#7`, "b"))];
+  const names = (ps: Post[], now: number, hive = "hive:deploy") => liveMembers(ps, hive, now).map((x) => `${x.slug} ${x.stance}`);
+  assert.deepEqual(names(posts, at + 60), ["a available", "b working"], "the latest one counts");
+  assert.deepEqual(names(posts, 10 * T), [], "an expired STATUS is no membership");
+  assert.deepEqual(names([...posts, on(at + 3, status("away", AWAY))], at + 60), ["b working"], "away ends it");
+  assert.deepEqual(names(posts, at + 60, "hive:security"), [], "another hive's STATUS counts nowhere else");
+  assert.deepEqual(names([on(at, status("available", BLOCK.replace("01-01T10", "01-03T10")))], at + 60), [], "one that would stand longer than 24 hours has no effect");
+  assert.deepEqual(names([on(10 * T + 1, status("available", BLOCK))], 10 * T + 2), [], "one that had ended when it was posted has no effect");
+});
+
+const help = (from: string, wants = "SPIKE", until = "1970-01-01T10:00Z", needs = "requires:kvm") => `## HELP\n\nFrom: ${from}\n\nWants: ${wants}\nNeeds: ${needs}\nUntil: ${until}\n\nTry it on a virtual machine.\n`;
+
+test("HELP: its thread and its call block (section 2)", () => {
+  const msg = parseMessage(help("a"), { on: "issue" })!;
+  assert.deepEqual(callOf(msg), { wants: "SPIKE", needs: ["requires:kvm"], until: "1970-01-01T10:00Z" });
+  assert.equal(parseMessage(help("a"), { on: "pr" }), null, "a HELP stands on the issue");
+  assert.equal(parseMessage(help("a"), { on: "hive" }), null);
+  assert.equal(parseMessage(help("a").replace("From: a", "From: a\nTo: b")), null, "to ask one session is an ASK");
+  assert.equal(parseMessage(help("a", "DONE")), null);
+  assert.deepEqual(messageProblems(msg, [], 9 * T, 60, "issue"), []);
+  assert.match(messageProblems({ ...msg, body: msg.body.split("\n\n")[0] }, [], 9 * T).join(), /what counts as done/);
+  assert.match(messageProblems(msg, [], 10 * T).join(), /within 24 hours/);
+});
+
+test("a call for help stands until its answer, a change of owner or the sender's next call (rule 17)", () => {
+  const at = 9 * T;
+  const open = (posts: Post[]) => issueState("", posts).calls.map((c) => `${c.from} ${c.wants}`);
+  const called = [...withPlan(), post(at, help("x"))];
+  assert.deepEqual(open(called), ["x SPIKE"]);
+  assert.deepEqual(open([...called, post(at + 1, m("RCA", "y"))]), ["x SPIKE"], "another step does not answer it");
+  assert.deepEqual(open([...called, post(at + 1, m("SPIKE", "y", { stance: "refutes" }))]), [], "the wanted step ends it, whatever it finds");
+  assert.deepEqual(open([...called, post(at + 1, help("x", "RCA")), post(at + 2, help("z"))]), ["x RCA", "z SPIKE"], "one call stands for each sender");
+  assert.deepEqual(open([...called, post(at + 1, m("CLAIM", "y"))]), [], "a new owner ends it");
+  assert.deepEqual(open([post(at, help("x", "RCA")), post(at + 1, m("RCA", "y"))]), [], "an RCA answers a call for one");
+  assert.deepEqual(open([post(at, help("x", "share"))]), [], "nobody has a share of an unowned issue to give");
+  const owned = [...withPlan(), post(at, m("CLAIM", "o"))];
+  assert.deepEqual(open([...owned, post(at + 1, help("x"))]), [], "on an owned issue only the owner calls");
+  assert.deepEqual(open([...owned, post(at + 1, help("o", "share"))]), ["o share"]);
+  for (const step of ["PLAN", "CLAIM"]) assert.deepEqual(open([...owned, post(at + 1, help("o", step))]), [], `on an owned issue nobody else can answer with a ${step}`);
+  for (const step of ["RCA", "SPIKE"]) assert.deepEqual(open([...owned, post(at + 1, help("o", step))]), [`o ${step}`]);
+  const [rca, spike, plan] = withPlan();
+  const calls = (before: Post[], step: string) => open([...before, post(at, help("x", step))]).length;
+  assert.deepEqual([calls([], "RCA"), calls([], "SPIKE"), calls([rca], "SPIKE")], [1, 0, 1], "a SPIKE needs an RCA before it");
+  assert.deepEqual([calls([spike], "PLAN"), calls([rca], "PLAN"), calls([rca, spike], "PLAN")], [0, 0, 1], "a PLAN needs both");
+  assert.deepEqual([calls([rca, spike], "CLAIM"), calls([rca, spike, plan], "CLAIM")], [0, 1], "a CLAIM needs a PLAN");
+  const offered = [...owned, post(at + 1, m("RELINQUISH", "o", { to: ["y"] }))];
+  assert.deepEqual(open([...offered, post(at + 2, help("x", "CLAIM"))]), [], "a reserved issue is nobody else's to claim");
+  assert.deepEqual(open([...owned, post(at + 1, help("o", "share")), post(at + 2, m("PLAN", "o"))]), [], "the next PLAN ends a call for a share");
+  assert.deepEqual(open([...owned, post(at + 1, help("o", "share")), post(at + 2, m("RELINQUISH", "o"))]), []);
+  assert.deepEqual(open([...owned, post(at + 1, help("o", "share")), post(at + 2, m("DONE", "o"))]), [], "and so does DONE");
+  assert.deepEqual(open([post(8 * T - 86400, help("x", "RCA"))]), [], "an Until: more than a day ahead has no effect");
+  assert.deepEqual(open([post(9 * T, help("x", "RCA"))]), ["x RCA"], "the same call within the day stands");
 });

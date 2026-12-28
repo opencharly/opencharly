@@ -49,10 +49,11 @@ of structural words: the **directives** `import:` and `plugin:`, and the shape o
 §6 introduces (`check:`, `retry:`, and matchers such as `contains:`). Everything else is a
 plugin's.
 
-A project says which plugins it uses in `plugin:`, by repository and release, with a digest when it
-wants one pinned, the same way it imports anything else. A word that no declared plugin serves is
-an error at the line it is written on. So what a project can say is exactly the sum of the plugins it declares: a new concept is a new
-plugin, not a new release of charly.
+The plugins of charly's own words come with it. A project says in `plugin:` which version of one it
+wants, and names there every other plugin it uses, each a repository at a tag or a commit, the same
+way it imports anything else. A word that no plugin serves is an error at the line it is written on.
+So what a project can say is exactly the sum of its plugins: a new concept is a new plugin, not a
+change to the core.
 
 The smallest unit of content is a **candy**: one concern, with its packages, files, services and
 checks. This is a candy that the opencharly/layer-example repository ships, as it appears there:
@@ -60,7 +61,7 @@ checks. This is a candy that the opencharly/layer-example repository ships, as i
 <!-- example: grievance-words -->
 ```yaml
 plugin:
-    candy: {repo: opencharly/plugin-candy, release: v2026.276.1100}
+    candy: '@github.com/opencharly/plugin-candy:v2026.276.1100'
 
 search-tools:
     description: Two command-line search tools, installed as packages and nothing else.
@@ -70,8 +71,8 @@ search-tools:
 ```
 
 `search-tools` is a node with no kind key, which makes it a candy, and the candy's body — its
-`description:` and its `package:` list — is served by `opencharly/plugin-candy`, so the document
-declares that plugin. `package:` is a list of names for the operating system's package manager.
+`description:` and its `package:` list — is served by `opencharly/plugin-candy`, and the document
+chooses the version of that plugin. `package:` is a list of names for the operating system's package manager.
 
 **Everything compiles to one IR.** Whatever a candy says, the plugin that owns it compiles it into the
 **IR**: an ordered list of install **actions**, each one small, repeatable and reversible. There are
@@ -102,7 +103,7 @@ reader, and a new concern is one more candy.
 
 ### The honest limits
 
-Declared plugins are dependencies you choose, pin and update, like any other import. A word is only
+A plugin is a dependency whose version you can choose, pin and update, like any other import. A word is only
 as good as the plugin that serves it. And an action has to be repeatable and reversible, which rules
 out some imperative tricks on purpose: what cannot be written as an action has to become a guarded
 `command`, and you have to say how it is guarded.
@@ -134,8 +135,8 @@ starting point. `require:` adds another candy to it, with everything that candy 
 packages, files, services and checks. The box's IR is the IR of its starting point, then of every
 candy it requires, then of its own content, in that order.
 
-This is where your own project starts. It imports two repositories and declares the two plugins its
-words need:
+This is where your own project starts. It imports two repositories and chooses the version of the
+plugin its words need:
 
 <!-- example: grievance-require -->
 ```yaml
@@ -144,7 +145,7 @@ import: # new in §2
     layer-example: '@github.com/opencharly/layer-example:v2026.327.1754' # new in §2
 
 plugin: # new in §2
-    candy: {repo: opencharly/plugin-candy, release: v2026.276.1100} # new in §2
+    candy: '@github.com/opencharly/plugin-candy:v2026.276.1100' # new in §2
 
 my-box: # new in §2
     description: A CachyOS box with the example search tools. # new in §2
@@ -153,15 +154,15 @@ my-box: # new in §2
         - layer-example.search-tools # new in §2
 ```
 
-**`import:`** names the repositories the project builds on, each at a **release** (a CalVer tag) whose
-**digest** the loader verifies, so the same file always means the same content. A GitHub repository
-is written as the manifest string `'@github.com/owner/name:<release>'`; one on any other host writes
-the map with its host, as in `gitlab.com/owner/name`.
+**`import:`** names the repositories the project builds on, each at a **tag** or a
+**rev**, in one form for every host: `'@github.com/owner/name:<tag or rev>'`. A tag is a CalVer
+release, `latest`, a branch such as `main`, or any other; a rev is a commit, and a file that names
+revs always means the same content.
 Each import binds a **namespace**, here the repository's own name, and a dotted reference walks into
 it: `distro-cachyos.cachyos` is the `cachyos` box of the repository imported as `distro-cachyos`, and
 `layer-example.search-tools` is the candy from §1.
 
-**`plugin:`** has the same shape. `my-box` is a candy body, so it needs `opencharly/plugin-candy`
+**`plugin:`** has the same shape. `my-box` is a candy body, so it is served by `opencharly/plugin-candy`
 again; a box is a candy with a `from:`, so one plugin serves both.
 
 The IR of `my-box` is the IR of the CachyOS box it starts from, followed by the two actions of
@@ -214,20 +215,21 @@ names an **`os` node**: the operating system's **family** (`arch`, `fedora`, `de
 manager, and its init systems. The `os` node is data that the plugins read, so the same IR becomes
 `pacman` commands on CachyOS and `dnf` commands on Fedora without the candy saying which.
 
-When a package's name differs, the candy says so with **`os_override:`**, which replaces only what
+When a package's name differs, the candy says so with **`os_override:`**, which adds only what
 differs, for the operating systems where it differs. layer-example ships the Python GObject bindings
 this way:
 
 <!-- example: grievance-os-override -->
 ```yaml
 plugin:
-    candy: {repo: opencharly/plugin-candy, release: v2026.276.1100}
+    candy: '@github.com/opencharly/plugin-candy:v2026.276.1100'
 
 python-gobject:
     description: The GObject bindings for the system Python.
-    package:
-        - python-gobject
     os_override:
+        arch:
+            package:
+                - python-gobject
         fedora:
             package:
                 - python3-gobject
@@ -236,9 +238,10 @@ python-gobject:
                 - python3-gi
 ```
 
-A key of `os_override:` is an operating system's family or its node name, and the most specific key
-wins: Ubuntu matches the `debian` family, and a `cachyos:` key would beat the `arch` family CachyOS
-belongs to. On CachyOS this candy compiles to one action, `package python-gobject`.
+A key of `os_override:` is an operating system's family, its node name or a name it inherits, and
+every key that matches adds its content: CachyOS takes the `arch` list, and a `cachyos:` key would
+add to it. So a package that has another name in each family stands under each, and in no list for
+all. On CachyOS this candy compiles to one action, `package python-gobject`.
 
 Your project's box now requires it too, and never thinks about the name again:
 
@@ -249,7 +252,7 @@ import:
     layer-example: '@github.com/opencharly/layer-example:v2026.327.1754'
 
 plugin:
-    candy: {repo: opencharly/plugin-candy, release: v2026.276.1100}
+    candy: '@github.com/opencharly/plugin-candy:v2026.276.1100'
 
 my-box:
     description: A CachyOS box with the example search tools.
@@ -302,9 +305,9 @@ import:
     layer-example: '@github.com/opencharly/layer-example:v2026.327.1754'
 
 plugin:
-    candy: {repo: opencharly/plugin-candy, release: v2026.276.1100}
-    pod:   {repo: opencharly/plugin-pod, release: v2026.276.1100}
-    vm:    {repo: opencharly/plugin-vm, release: v2026.276.1100}
+    candy: '@github.com/opencharly/plugin-candy:v2026.276.1100'
+    pod:   '@github.com/opencharly/plugin-pod:v2026.276.1100'
+    vm:    '@github.com/opencharly/plugin-vm:v2026.276.1100'
 
 my-box:
     description: A CachyOS box with the example search tools.
@@ -325,7 +328,7 @@ my-vm: # new in §4
 ```
 
 The words are a plugin's like any other. `opencharly/plugin-pod` serves the `pod` kind and
-`opencharly/plugin-vm` the `vm` kind, so the project declares both.
+`opencharly/plugin-vm` the `vm` kind, and the project chooses the version of both.
 
 `from:` of a deployment names the box it runs. Each kind decides which **form** of that box it needs:
 a `pod` runs an image, a `vm` boots a disk. Both are built from the same IR, and the same IR is what a
@@ -367,9 +370,9 @@ runner is the usual example — the common answers are `--privileged` or bind-mo
 Docker socket into it. Both amount to handing the container a root shell on the host. Ask for a VM
 inside a container, or a container inside a VM, and the usual answer is "don't".
 
-So the moment you want a genuinely disposable environment — one you can hand to an automated agent,
-then destroy and rebuild without a second thought — the boundary is either too weak to trust or too
-rigid to nest.
+So the moment you want a genuinely disposable place to work — one you can hand over in full, then
+destroy and rebuild without a second thought — the boundary is either too weak to trust or too rigid
+to nest.
 
 ### What OpenCharly does
 
@@ -377,7 +380,8 @@ rigid to nest.
 every VM under your own hypervisor session, with no `--privileged` and no host socket. Root is never
 implicit. A deployment gets root only through a **need** — a statement of what it requires from the
 host or from other deployments in order to run — for `privilege: rootful`, and only when the host can
-**grant** it.
+**grant** it. A deployment asks for it with a `need:` entry naming `privilege: rootful`; a host that
+cannot grant it refuses the run rather than running it unprivileged.
 
 **Nesting is where you write it.** A deployment written *inside* another one runs inside it, and that
 position is the whole declaration. layer-example ships a candy with a container engine and a
@@ -386,7 +390,7 @@ hypervisor:
 <!-- example: grievance-nesting-candy -->
 ```yaml
 plugin:
-    candy: {repo: opencharly/plugin-candy, release: v2026.276.1100}
+    candy: '@github.com/opencharly/plugin-candy:v2026.276.1100'
 
 agent-tools:
     description: A container engine and a hypervisor for an agent's work.
@@ -406,9 +410,9 @@ import:
     layer-example: '@github.com/opencharly/layer-example:v2026.327.1754'
 
 plugin:
-    candy: {repo: opencharly/plugin-candy, release: v2026.276.1100}
-    pod:   {repo: opencharly/plugin-pod, release: v2026.276.1100}
-    vm:    {repo: opencharly/plugin-vm, release: v2026.276.1100}
+    candy: '@github.com/opencharly/plugin-candy:v2026.276.1100'
+    pod:   '@github.com/opencharly/plugin-pod:v2026.276.1100'
+    vm:    '@github.com/opencharly/plugin-vm:v2026.276.1100'
 
 my-box:
     description: A CachyOS box with the example search tools.
@@ -460,10 +464,10 @@ inside a VM are both ordinary trees — **candyboxing**. A box that is running, 
 boundary, is a **candybox**.
 
 **Why this is the load-bearing one.** It lets the security model be *"secure the candybox, not the
-candy"*. If the boundary is kernel-enforced, rootless and nests, you can hand an agent the entire
-toolset inside a disposable environment instead of whitelisting the commands it may run. Command
-allowlists fail because the interesting attacks are compositions of boring commands. A wall does not
-care.
+candy"*. If the boundary is kernel-enforced, rootless and nests, you can hand any mind the entire
+toolset inside a disposable **chamber** — the place it works in, with everything it holds — instead
+of whitelisting the commands it may run. Command allowlists fail because the interesting attacks are
+compositions of boring commands. A wall does not care.
 
 ### The honest limits
 
@@ -498,10 +502,10 @@ ships a small web server with two:
 <!-- example: grievance-checks -->
 ```yaml
 plugin:
-    candy:    {repo: opencharly/plugin-candy, release: v2026.276.1100}
-    endpoint: {repo: opencharly/plugin-endpoint, release: v2026.318.2233}
-    file:     {repo: opencharly/plugin-file, release: v2026.314.0713}
-    http:     {repo: opencharly/plugin-http, release: v2026.314.0714}
+    candy:    '@github.com/opencharly/plugin-candy:v2026.276.1100'
+    endpoint: '@github.com/opencharly/plugin-endpoint:v2026.318.2233'
+    file:     '@github.com/opencharly/plugin-file:v2026.314.0713'
+    http:     '@github.com/opencharly/plugin-http:v2026.314.0714'
 
 hello-web:
     description: A web server whose page is in the artifact and is served once it runs.
@@ -573,9 +577,9 @@ import:
     layer-example: '@github.com/opencharly/layer-example:v2026.327.1754'
 
 plugin:
-    candy: {repo: opencharly/plugin-candy, release: v2026.276.1100}
-    pod:   {repo: opencharly/plugin-pod, release: v2026.276.1100}
-    vm:    {repo: opencharly/plugin-vm, release: v2026.276.1100}
+    candy: '@github.com/opencharly/plugin-candy:v2026.276.1100'
+    pod:   '@github.com/opencharly/plugin-pod:v2026.276.1100'
+    vm:    '@github.com/opencharly/plugin-vm:v2026.276.1100'
 
 my-box:
     description: A CachyOS box with the example search tools.
@@ -620,14 +624,16 @@ hello-box: # new in §6
         - layer-example.hello-web # new in §6
 ```
 
-The project writes no check verb itself, so it declares no check plugin: the checks arrive inside
-the candy, and the plugins that run them are declared by layer-example.
+The project writes no check verb itself, so it chooses no version of a check plugin: the checks arrive
+inside the candy, and the versions that run them are the ones layer-example declares.
 
 The build writes the resolved stack into the image's OCI labels — one label per concern, named
 `ai.opencharly.<word>`, each value the JSON form of the same schema the source was written in. A label
 carries the checks only, because the install actions are already in the image. These are the labels
 `hello-box` carries, decoded and listed by their word (`box` is the label `ai.opencharly.box`, `step`
-is `ai.opencharly.step`):
+is `ai.opencharly.step`). `os:` names the distro box the image's operating system comes from, written
+as the import's namespace and the box's name — here `cachyos-os`, the box of the repository imported
+as `distro-cachyos`:
 
 <!-- example: grievance-labels labels -->
 ```yaml
@@ -664,8 +670,8 @@ step:
 ```
 
 Every phase is written out, so a reader needs neither the source nor the defaults to know where a
-check runs. `charly check box` and `charly deploy from-box` read these labels and nothing else, so
-anyone who pulls the image can verify it and deploy it without the source repository:
+check runs. `charly check box` reads these labels and nothing else, so anyone who pulls the image can
+verify it without the source repository:
 
 ```bash
 charly check box <box>          # the artifact checks, on the built image
@@ -686,22 +692,22 @@ system you must not destroy is a smaller, different claim.
 
 ## What this adds up to
 
-Each grievance is survivable alone. Together they produce an environment written in one tool's
-fixed words, translated separately for every target, copied between images, rewritten per
-distribution, described twice for containers and VMs, running as root because nesting was too hard,
-and whose proof does not travel with it — an environment nobody can reproduce, that only one person
-can rebuild, and that nobody dares hand to an automated agent.
+Each grievance is survivable alone. Together they produce an environment written in one tool's fixed
+words, translated separately for every target, copied between images, rewritten per distribution,
+described twice for containers and VMs, running as root because nesting was too hard, and whose
+proof does not travel with it — an environment nobody can reproduce, that only one mind can rebuild,
+and that nobody dares hand over.
 
-The six answers compose into one property — **a described environment that is disposable**. You can
+The six answers compose into one property — **a described chamber that is disposable**. You can
 destroy it because you can rebuild it; you can rebuild it because the description is complete and
-written in words you declared, compiled to one IR; you can hand it over because it is rootless and
-nests; and the description is complete because it is composed of candies that each carry their own
-proof.
+written in words that plugins serve, compiled to one IR; you can hand it over because it is rootless
+and nests; and the description is complete because it is composed of candies that each carry their
+own proof.
 
-Two things follow from it. Nothing has to be withheld to keep such an environment safe: its
-worst day costs a rebuild, so it can be handed over in full, to a colleague or to an agent. And
-because the description carries its own proof, what one person learned about building it is
-something anyone can run, not a habit in one head.
+Two things follow from it. Nothing has to be withheld to keep such a chamber safe: its worst day
+costs a rebuild, so it can be handed over in full, to any mind. And because the description carries
+its own proof, what one mind learned about building it is something anyone can run, not a habit in
+one head.
 
 Where that leads is the vision's to say;[^vision] how it works is the architecture's,[^design]
 the skills'[^skills] and the site's, [opencharly.ai](https://opencharly.ai).

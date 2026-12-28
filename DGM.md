@@ -42,7 +42,7 @@ why an agent may improve the hive and may not rewrite the constitution.
 | proposal | an issue's RCA and its spike round (C1, C2) | the rulebook, *The work loop* |
 | evaluation | the change-class gate on an instance the hive destroys after the run, plus a fresh validator that never authored the change | C11, D-CHK-2, S1–S4 |
 | archive and lineage | the record, never the code (*The archive is the record, not the code*); the trailers name who made each change (*Who improves the hive*) | C2, C6, D-LAW-2, HOP.md, *Attribution* |
-| parent selection | the hive a session joins, then the issue inside it (*Selection*) | HIVE.md; the rulebook's *Hives* mandate |
+| parent selection | the hive a session joins, then the issue inside it (*Selection*) | HIVE.md; the rulebook's *Issue labels and hives* mandate |
 | objective | stated on this page; no other page owns it | this page |
 
 ## 3. The archive is the record, not the code
@@ -81,12 +81,12 @@ so a repeated symptom is one demand, not several.
 
 **The hive view** reads the same served set per hive (HIVE.md): for each hive, area and target
 alike, its demand, its coverage, its width over the hive's own cells, its clean rate, its
-generality and its members. The area hives partition the issues of pinned repositories; the
+generality and its sessions. The area hives partition the issues of pinned repositories; the
 target hives overlap by design, so their counts are never summed. An issue whose deciding
 repository at close is unpinned has no area hive and is reported in its own **unpinned**
 bucket. **Hive width** is
 the share of populated hives with coverage of at least one half — breadth over the supported
-distros, backends and substrates. A **starved hive** has open demand and no serving member over
+distros, backends and substrates. A **starved hive** has open demand and no serving session over
 the last four waves; it is reported to the keeper, and for a target hive it usually names a
 missing environment (K6).
 
@@ -104,14 +104,14 @@ them served when the read is taken. Over the whole grid:
   carries exactly one, and every one merged — a cross-repo remedy is one pull request in each
   repository, and a repository that needed a second attempt disqualifies the issue; no `BLOCK`
   precedes the `PASS` in any of them; nothing reopens the issue; no **escape** names it;
-  and its thread carries no bare `RELEASE`, no `CLAIM` that HOP voided and no claim from a
-  quiet owner (HOP.md, *Handing an issue to another agent* and *Claiming an issue from a quiet owner*). A `RELEASE` `To:` an agent that the agent `CLAIM`ed
+  and its thread carries no bare `RELINQUISH`, no `CLAIM` that HOP voided and no claim from a
+  quiet owner (HOP.md, *Handing an issue to another agent* and *Claiming an issue from a quiet owner*). A `RELINQUISH` `To:` an agent that the agent `CLAIM`ed
   within Time is a hand-over, the protocol working as designed, and does not count against it; an
-  addressed `RELEASE` declined or left to expire counts as a bare one. A successor pull request
+  addressed `RELINQUISH` declined or left to expire counts as a bare one. A successor pull request
   the new owner opens under HOP's *Change of owner* rule replaces its predecessor and is no
   second attempt; a successor opened under HOP's *Successors* rule, after the deployment's round
   limit, is one.
-  The path's own messages — `RCA`, `SPIKE`, `PLAN`, `CLAIM`, `DONE`, `ASK`, `ANSWER` — are the
+  The path's own messages — `RCA`, `SPIKE`, `PLAN`, `CLAIM`, `DONE`, `HELP`, `ASK`, `ANSWER` — are the
   normal record and do not count against it.
 - **Generality = G** — the credit a fix earns for serving several requests at once. For each
   served issue, `k` is the number of served issues its merged pull request served, the issue
@@ -159,7 +159,7 @@ guards it.
 | spikes per planned issue; refuted share | `SPIKE` messages before the valid `PLAN`; their outcome line | spiking for show → a band, not a target |
 | plan churn | valid `PLAN`s per served issue (HOP's rulings) | — |
 | protocol error rate | invalid rulings ÷ HOP messages (`issueState`) | — |
-| hand-overs; quiet-owner claims | `RELEASE To:` followed by `CLAIM`; claims under HOP.md, *Claiming an issue from a quiet owner* | — |
+| hand-overs; quiet-owner claims | `RELINQUISH To:` followed by `CLAIM`; claims under HOP.md, *Claiming an issue from a quiet owner* | — |
 | rounds per merged pull request | heads judged before the `PASS` (`Head:`) | — |
 | finding persistence; fixed-versus-refuted share | the same rule id on the next head's `BLOCK`; the `ANSWER`'s numbered disposition lines | refuting everything → persistence and escapes rise |
 | validator yield; escape rate | `origin:block` issues; escapes ÷ `PASS`es | a soft validator → escapes; a harsh one → rounds and refutations |
@@ -195,9 +195,9 @@ itself* — the recursion a Darwin Gödel machine is named for.
   each side counted in the same two windows; undefined when either side has fewer than ten
   pull requests or the author's drop is zero. A lesson that helps only its author is a local
   trick, not an improvement of the hive.
-- **The guard surface**: every merged change to a guarded surface (the rulebook's *Hives*
-  mandate lists them) carries the keeper's sign-off on its head, and no claim broke the
-  mandate's conflict-of-interest rule. Both counts are zero, or the wave reports which.
+- **The guard surface**: every merged change to a guarded surface (the rulebook's C12
+  lists them) carries the keeper's sign-off on its head, and no claim broke the
+  *Issue labels and hives* mandate's claim rule. Both counts are zero, or the wave reports which.
 
 A wave's **self-improvement claim** holds when, against the previous wave, the score did not
 fall and self-defect inflow did not rise; recurrence is below one for every rule its
@@ -246,9 +246,9 @@ page names them.
   and that cross-references the original. A pull request aimed at an issue is one that closes
   it or that its `PLAN` names as a leg; a pin advance that only follows a producer is none. An
   attempt on a cell is a pull request, merged or closed, that cross-references an issue in it.
-  A populated hive has an issue filed in the wave. A hive's members are the slugs whose
-  `Hive:` line joined it in the wave (the rulebook's *Hives* mandate) and the owners of its
-  issues; a serving member is a `From:` slug on a served issue's merged pull request.
+  A populated hive has an issue filed in the wave. A hive's sessions are the slugs whose
+  `Hive:` line joined it in the wave (HIVE.md, *Recording a join*) and the owners of its
+  issues; a serving session is a `From:` slug on a served issue's merged pull request.
 - The clean rate and the process vector need each HOP message — verb, `From:`, `To:`, `Head:`,
   the `SPIKE`'s stance on its verb line, the `ANSWER`'s disposition lines — judged by HOP's state machine
   (`scripts/gh/lib/hop.ts`), and every verdict: HOP's `## PASS` and `## BLOCK`, and before the
@@ -311,9 +311,9 @@ plus the open issues in the hive sharing one of its `design:` or `rule:` labels,
 serves all of them; the oldest breaks a tie. The three rules with the worst recurrence form a
 proposed `hive:charly` work order against their owning skills.
 
-The hive choice is in force through the rulebook's *Hives* mandate. The in-hive ordering and the
-proposed work order are not: `worklist` returns a hive's ready set oldest first
-(`scripts/gh/lib/owned.ts`, `worklist`), and changing the work order is the keeper's, so they are
+The hive choice is in force through the rulebook's *Issue labels and hives* mandate. The in-hive ordering and the
+proposed work order are not: `worklist` returns the issues with an open call for help first and then the
+oldest (`scripts/gh/lib/owned.ts`, `worklist`), and changing the work order is the keeper's, so they are
 requested rather than assumed.
 
 ## 9. Limits

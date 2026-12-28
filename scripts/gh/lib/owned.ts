@@ -8,18 +8,18 @@
  *               message on, until it closes — every issue it owns, every pull request it
  *               authors and every issue those pull requests implement included — and every
  *               thread where an answer is outstanding: one owed to a message addressed `To:`
- *               it, or one it awaits to its own ASK or RELEASE;
- *   obligations what needs the session now: an unanswered ASK or BLOCK, a RELEASE to answer,
+ *               it, or one it awaits to its own ASK or RELINQUISH;
+ *   obligations what needs the session now: an unanswered ASK or BLOCK, a RELINQUISH to answer,
  *               a claim that became valid, a lapsed reservation, and what landed work still
  *               owes — a DONE, an open issue, a remote branch;
- *   worklist    the open issues of a work order, each placed on its HOP path.
+ *   worklist    the open issues of a work order, each placed on its HOP path, with the calls for
+ *               help that stand on it.
  *
  * A session is named by its work SLUG (`From:`) and its harness SESSION id (`Session:`); a
  * message or a trailer block naming either one is this session's. GitHub search only finds the
  * candidate threads — it is not an exact match on `From:` — so ownership is decided here, by
  * parsing.
  */
-import { ghGraphql } from "./github.ts";
 import {
   buildMessage,
   DESCRIPTION_VERBS,
@@ -30,61 +30,25 @@ import {
   REPLY_MINUTES,
   REQUIRED_FIELDS,
   toPosts,
+  utcEpoch,
   workClass,
   type Due,
   type Field,
+  type Member,
   type Message,
+  type OpenCall,
   type Post,
   type WorkClass,
 } from "./hop.ts";
-import { parseItem, type Item } from "./watch.ts";
+import { requiresLabels, satisfied } from "./requires.ts";
+import { parseItem, searchThreads, type Item, type ReadOptions, type SearchResult, type Thread } from "./thread.ts";
 
 export const DEFAULT_ORG = "opencharly";
-
-/**
- * Threads one search page asks for. GitHub prices a query by the page sizes it asks for, not
- * by what comes back, so a page is kept near what one session's search returns.
- */
-export const PAGE_SIZE = 25;
-
-/** Search pages read before the result is reported as truncated (`PAGE_SIZE` threads a page). */
-export const MAX_PAGES = 20;
 
 /** Who is asking: the work slug and the harness session id (either may be ""). */
 export interface Me {
   agent: string;
   session: string;
-}
-
-export interface ThreadComment {
-  id: string;
-  login: string;
-  body: string;
-  createdEpoch: number;
-}
-
-/** One issue or pull request as the derivation reads it. */
-export interface Thread {
-  key: string;
-  isPr: boolean;
-  /** Lower-case: open | closed | merged. */
-  state: string;
-  title: string;
-  /** The description. */
-  body: string;
-  authorLogin: string;
-  createdEpoch: number;
-  updatedEpoch: number;
-  labels: string[];
-  comments: ThreadComment[];
-  /** A PR: the issues it implements, with their descriptions and threads. */
-  closes: Thread[];
-  /** A PR: its head branch, while the remote branch still holds this PR's head. GitHub resolves
-   * `headRef` by name, so a branch reused by a later PR, or advanced after the merge, is not this
-   * PR's: its ref no longer points at `headRefOid`, and the field is empty. */
-  headBranch: string;
-  /** An issue: a merged pull request closes it. */
-  landed: boolean;
 }
 
 /** The posts of a thread, in order. */
@@ -113,6 +77,17 @@ export function postedOn(t: Thread, me: Me): boolean {
   return postsOf(t).some((p) => p.msg && names(me, p.msg.from, p.msg.session));
 }
 
+/**
+ * The messages of a thread that can still ask for an answer: on a merged pull request the gate's
+ * notice is moot, since a pull request lands only with no `ASK` to its author unanswered (HOP.md
+ * section 5) and this one has landed. With `push`, the notice that closed a pull request is left out
+ * too: its `ANSWER` links the successor (rule 15), which exists only after a push.
+ */
+function answerable(t: Thread, push = false): Post[] {
+  const posts = postsOf(t);
+  return t.state === "merged" || (push && t.isPr && t.state === "closed") ? posts.filter((p) => !(p.msg?.verb === "ASK" && p.msg.from === "pr-validator")) : posts;
+}
+
 /** The slug this session posts under on a thread set: `me.agent`, else the one its session id names. */
 export function slugOf(threads: Thread[], me: Me): string {
   if (me.agent) return me.agent;
@@ -126,12 +101,14 @@ export interface OwnedItem {
   key: string;
   isPr: boolean;
   why: OwnedWhy[];
+  /** A merged pull request, kept only for an outstanding answer: its merge is not news. */
+  settled?: boolean;
   title: string;
 }
 
 /**
  * Whether the slug awaits an answer on a thread: an ASK it sent that an addressee has not
- * answered since, or a RELEASE `To:` an agent that is still reserved for it.
+ * answered since, or a RELINQUISH `To:` an agent that is still reserved for it.
  */
 export function awaiting(t: Thread, slug: string, nowEpoch: number, tMin = REPLY_MINUTES): boolean {
   if (!slug) return false;
@@ -140,7 +117,7 @@ export function awaiting(t: Thread, slug: string, nowEpoch: number, tMin = REPLY
     (p, i) =>
       p.msg?.verb === "ASK" &&
       p.msg.from === slug &&
-      p.msg.to.some((to) => !posts.slice(i + 1).some((q) => q.msg && q.msg.from === to && (q.msg.to.includes(slug) || q.msg.verb === "RELEASE" || q.msg.verb === "CLAIM"))),
+      p.msg.to.some((to) => !posts.slice(i + 1).some((q) => q.msg && q.msg.from === to && (q.msg.to.includes(slug) || q.msg.verb === "RELINQUISH" || q.msg.verb === "CLAIM"))),
   );
   if (asked) return true;
   if (t.isPr) return false;
@@ -160,14 +137,14 @@ export function ownedSet(threads: Thread[], me: Me, nowEpoch: number, tMin = REP
   const add = (t: Thread, why: OwnedWhy) => {
     const cur = out.get(t.key) ?? { key: t.key, isPr: t.isPr, why: [], title: t.title };
     if (!cur.why.includes(why)) cur.why.push(why);
+    if (t.state === "merged") cur.settled = true;
     out.set(t.key, cur);
   };
   for (const t of threads) {
     if (t.state !== "open") {
-      // A closed issue stays watched only while an answer is owed or awaited on it. A pull
-      // request's watch ends at its merge or close, which the close-out covers.
-      if (t.isPr) continue;
-      if (slug && duesOn(t.key, t.body, postsOf(t), slug, nowEpoch, tMin).some((d) => d.kind === "ask")) add(t, "owed");
+      // A closed thread, issue or pull request, stays watched while an answer is owed or awaited
+      // on it (HOP.md rule 11).
+      if (slug && duesOn(t.key, t.body, answerable(t), slug, nowEpoch, tMin).some((d) => d.kind === "ask")) add(t, "owed");
       if (awaiting(t, slug, nowEpoch, tMin)) add(t, "awaited");
       continue;
     }
@@ -209,21 +186,22 @@ function filedOnly(body: string): Set<string> {
 /**
  * Everything that needs `me`: the HOP dues on every owned open thread and on the issues its
  * pull requests implement, and — for each of its pull requests that merged — the issue's DONE,
- * the issue itself while still open, and the remote branch while it exists.
+ * the issue itself while still open, and the remote branch while it exists. With `push`, only what
+ * a push has to wait for.
  */
-export function obligations(open: Thread[], merged: Thread[], me: Me, nowEpoch: number, tMin = REPLY_MINUTES): Obligation[] {
+export function obligations(open: Thread[], merged: Thread[], me: Me, nowEpoch: number, push = false): Obligation[] {
   const slug = slugOf([...open, ...merged], me);
   const out: Obligation[] = [];
   const seen = new Set<string>();
   const dueOn = (t: Thread, only?: Due["kind"]) => {
     if (seen.has(t.key) || !slug) return;
     seen.add(t.key);
-    for (const d of duesOn(t.key, t.body, postsOf(t), slug, nowEpoch, tMin)) if (!only || d.kind === only) out.push({ kind: d.kind, key: t.key, at: d.at, what: d.what });
+    for (const d of duesOn(t.key, t.body, answerable(t, push), slug, nowEpoch)) if (!only || d.kind === only) out.push({ kind: d.kind, key: t.key, at: d.at, what: d.what });
   };
   for (const t of open) {
     if (t.state !== "open") {
-      // On a closed issue only a question addressed to the session is still due.
-      if (!t.isPr && (postedOn(t, me) || authored(t, me) || addressedTo(t, slug))) dueOn(t, "ask");
+      // On a closed thread only a question addressed to the session is still due.
+      if (postedOn(t, me) || authored(t, me) || addressedTo(t, slug)) dueOn(t, "ask");
       continue;
     }
     if (postedOn(t, me) || authored(t, me) || addressedTo(t, slug)) dueOn(t);
@@ -253,155 +231,154 @@ export interface WorkEntry {
   owner: string;
   createdEpoch: number;
   title: string;
+  /** Its `requires:` labels: what the host of its owner must prove. */
+  requires: string[];
+  /** The calls for help that stand on it now (rule 17). */
+  calls: OpenCall[];
 }
 
-/** The open issues of a work order, oldest first, each placed on its HOP path. */
-export function worklist(threads: Thread[], nowEpoch: number, tMin = REPLY_MINUTES): WorkEntry[] {
+/** The open issues of a work order, each placed on its HOP path: the ones that call for help first, then the oldest. */
+export function worklist(threads: Thread[], nowEpoch: number, tMin = REPLY_MINUTES, proves?: string[]): WorkEntry[] {
   return threads
     .filter((t) => !t.isPr && t.state === "open")
     .map((t) => {
       const posts = postsOf(t);
+      const { owner, calls } = issueState(t.body, posts, tMin);
+      const requires = requiresLabels(t.labels);
       return {
         key: t.key,
         cls: workClass(t.body, posts, t.landed, nowEpoch, tMin),
-        owner: issueState(t.body, posts, tMin).owner,
+        owner,
         createdEpoch: t.createdEpoch,
         title: t.title,
+        requires,
+        calls: calls.filter((c) => utcEpoch(c.until) > nowEpoch && (!proves || provable(requires, c, proves))),
       };
     })
-    .sort((a, b) => a.createdEpoch - b.createdEpoch);
+    .sort((a, b) => Number(b.calls.length > 0) - Number(a.calls.length > 0) || a.createdEpoch - b.createdEpoch);
+}
+
+/** One call for help on an open issue. */
+export interface HelpCall extends OpenCall {
+  key: string;
+}
+
+/**
+ * Whether a host can answer a call: it proves everything in `Needs:`, and for a `CLAIM` also what the
+ * issue `requires:`, which its owner must prove.
+ */
+export const provable = (requires: string[], c: OpenCall, proves: string[]): boolean =>
+  satisfied([...c.needs, ...(c.wants === "CLAIM" ? requires : [])], proves).ok;
+
+/**
+ * The calls of a hive's issues that a member can answer: another session's, its host can answer it,
+ * and it takes the wanted step. A share is implementation, so it needs `CLAIM`.
+ */
+export function callsFor(entries: WorkEntry[], me: Member): HelpCall[] {
+  return entries.flatMap((e) =>
+    e.calls
+      .filter((c) => c.from !== me.slug && provable(e.requires, c, me.proves ?? []) && me.takes?.includes(c.wants === "share" ? "CLAIM" : c.wants))
+      .map((c) => ({ ...c, key: e.key })),
+  );
+}
+
+/** The calls a waiting member can answer now, read from the issues of its hive that name the verb. */
+export async function helpWanted(org: string, me: Member, nowEpoch: number, opts: ReadOptions = {}): Promise<{ calls: HelpCall[]; found: SearchResult }> {
+  if (utcEpoch(me.until) <= nowEpoch) return { calls: [], found: { threads: [], total: 0, truncated: false } }; // its STATUS has ended
+  const found = await searchThreads(`org:${org} is:issue is:open label:"${me.hive}" "HELP" "Wants" in:comments`, { landed: true }, opts);
+  return { calls: callsFor(worklist(found.threads, nowEpoch), me), found };
 }
 
 // --- reading GitHub ---------------------------------------------------------------------
 
-const epoch = (iso: unknown): number => {
-  const n = Date.parse(String(iso ?? ""));
-  return Number.isFinite(n) ? Math.floor(n / 1000) : 0;
-};
+/** The day `days` before `nowEpoch`, as GitHub search takes a date. */
+const daysBefore = (nowEpoch: number, days: number): string => new Date((nowEpoch - days * 86400) * 1000).toISOString().slice(0, 10);
 
-// A thread is read in two steps: its newest comments come with the thread itself, and
-// `wholeThread` pages back to its first comment. HOP's record is the WHOLE thread (HOP.md
-// rule 1): a PLAN, a CLAIM or a WAITING older than any window is still in force.
-const COMMENT_NODES = `nodes { databaseId author { login } body createdAt }`;
-const COMMENTS = `comments(last: 60) { totalCount pageInfo { hasPreviousPage startCursor } ${COMMENT_NODES} }`;
-const OLDER_COMMENTS = `comments(last: 100, before: $b) { pageInfo { hasPreviousPage startCursor } ${COMMENT_NODES} }`;
-
-const THREAD_FIELDS = `
-  __typename
-  ... on Issue {
-    number title body state createdAt updatedAt author { login } repository { nameWithOwner }
-    labels(first: 30) { nodes { name } }
-    closedByPullRequestsReferences(first: 5, includeClosedPrs: true) { nodes { merged } }
-    ${COMMENTS}
-  }
-  ... on PullRequest {
-    number title body state merged createdAt updatedAt author { login } repository { nameWithOwner }
-    labels(first: 30) { nodes { name } }
-    headRefOid headRef { name target { oid } }
-    ${COMMENTS}
-    closingIssuesReferences(first: 10) { nodes {
-      number title body state createdAt updatedAt author { login } repository { nameWithOwner }
-      ${COMMENTS} } }
-  }`;
-
-function toThread(n: any, isPr: boolean): Thread {
-  const key = `${n?.repository?.nameWithOwner ?? ""}#${n?.number ?? 0}`;
-  const state = n?.merged ? "merged" : String(n?.state ?? "").toLowerCase();
-  return {
-    key,
-    isPr,
-    state,
-    title: String(n?.title ?? ""),
-    body: String(n?.body ?? ""),
-    authorLogin: String(n?.author?.login ?? ""),
-    createdEpoch: epoch(n?.createdAt),
-    updatedEpoch: epoch(n?.updatedAt),
-    labels: (n?.labels?.nodes ?? []).map((l: any) => String(l?.name ?? "")),
-    comments: (n?.comments?.nodes ?? []).map((c: any) => ({
-      id: String(c?.databaseId ?? ""),
-      login: String(c?.author?.login ?? ""),
-      body: String(c?.body ?? ""),
-      createdEpoch: epoch(c?.createdAt),
-    })),
-    closes: (n?.closingIssuesReferences?.nodes ?? []).map((c: any) => toThread(c, false)),
-    headBranch: n?.headRef && n.headRef.target?.oid === n.headRefOid ? String(n.headRef.name) : "",
-    landed: (n?.closedByPullRequestsReferences?.nodes ?? []).some((r: any) => r?.merged === true),
-  };
-}
-
-export interface SearchResult {
-  threads: Thread[];
-  /** More matches exist than were read: the result is a window, and the caller says so. */
-  truncated: boolean;
-  total: number;
-}
-
-/** Run one GitHub search to its end (up to `MAX_PAGES`), as threads. */
-export async function searchThreads(query: string, opts: { signal?: AbortSignal } = {}): Promise<SearchResult> {
-  const threads: Thread[] = [];
-  let after: string | null = null;
-  let total = 0;
-  for (let page = 0; page < MAX_PAGES; page++) {
-    const { data } = await ghGraphql(
-      `query($q: String!, $after: String) { search(query: $q, type: ISSUE, first: ${PAGE_SIZE}, after: $after) {
-         issueCount pageInfo { hasNextPage endCursor } nodes { ${THREAD_FIELDS} } } }`,
-      { q: query, after },
-      opts,
-    );
-    const s = data?.search ?? {};
-    total = Number(s.issueCount ?? 0);
-    for (const n of s.nodes ?? []) {
-      if (n?.__typename !== "Issue" && n?.__typename !== "PullRequest") continue;
-      await wholeThread(n, opts);
-      threads.push(toThread(n, n.__typename === "PullRequest"));
-    }
-    if (!s.pageInfo?.hasNextPage) return { threads, truncated: false, total };
-    after = s.pageInfo.endCursor;
-  }
-  return { threads, truncated: true, total };
-}
-
-/** The authenticated account's login. */
-export async function viewerLogin(opts: { signal?: AbortSignal } = {}): Promise<string> {
-  const { data } = await ghGraphql(`query { viewer { login } }`, {}, opts);
-  return String(data?.viewer?.login ?? "");
-}
+/** Two searches as one result. */
+const both = (a: SearchResult, b: SearchResult): SearchResult => ({
+  threads: [...a.threads, ...b.threads],
+  truncated: a.truncated || b.truncated,
+  total: a.total + b.total,
+});
 
 /** The search term that finds a session's candidate threads: its slug, else its session id. */
 function termOf(me: Me): string {
   return (me.agent || me.session).replace(/"/g, "");
 }
 
-/**
- * Every open thread that may be this session's — the input of `ownedSet` and `obligations`.
- * Many sessions share one account, so the account's threads are not the session's: the search
- * is keyed on the session's own header values, in descriptions and comments.
- */
 /** How long a closed thread stays in reach: an answer owed or awaited on it keeps it watched. */
 export const CLOSED_DAYS = 14;
 
 /**
- * The threads this session may watch (HOP.md rule 11): the open ones that name
- * it, and the closed issues that name it and changed in the last CLOSED_DAYS days, where an ASK
- * it sent or received may still wait for its answer after a DONE closed the issue.
+ * The threads this session may watch (HOP.md rule 11), the input of `ownedSet` and `obligations`:
+ * the open ones that name it, and the closed ones that name it and changed in the last CLOSED_DAYS
+ * days, where an ASK it sent or received may still wait for its answer after a DONE closed the
+ * issue. Many sessions share one account, so the search is keyed on the session's own header
+ * values, never on the account.
  */
-export async function inFlightThreads(org: string, me: Me, nowEpoch: number, opts: { signal?: AbortSignal } = {}): Promise<SearchResult> {
-  const since = new Date((nowEpoch - CLOSED_DAYS * 86400) * 1000).toISOString().slice(0, 10);
-  const open = await searchThreads(`org:${org} is:open "${termOf(me)}" in:body,comments sort:updated-desc`, opts);
-  const closed = await searchThreads(`org:${org} is:issue is:closed "${termOf(me)}" in:body,comments updated:>=${since} sort:updated-desc`, opts);
-  return { threads: [...open.threads, ...closed.threads], truncated: open.truncated || closed.truncated, total: open.total + closed.total };
+export async function inFlightThreads(org: string, me: Me, nowEpoch: number, opts: ReadOptions = {}): Promise<SearchResult> {
+  const named = `"${termOf(me)}" in:body,comments`;
+  return both(
+    await searchThreads(`org:${org} is:open ${named}`, { closes: true }, opts),
+    await searchThreads(`org:${org} is:closed ${named} updated:>=${daysBefore(nowEpoch, CLOSED_DAYS)}`, {}, opts),
+  );
+}
+
+/** Seconds between two whole reads of the owned set in a waiting watch. */
+export const FULL_READ_S = 3600;
+
+/** Seconds a read of the changed threads reaches back before the last whole read, because GitHub's
+ * search index shows a change late. */
+export const INDEX_LAG_S = 3600;
+
+/**
+ * The owned threads a waiting watch may lack, asked before each poll. A new message changes its
+ * thread, so the threads that changed since the last whole read are enough for most polls. What
+ * no change shows, such as a thread an earlier read skipped, the whole read finds, which comes
+ * every FULL_READ_S.
+ */
+export function ownedGrowth(org: string, me: Me, armedEpoch: number, opts: ReadOptions = {}): (nowEpoch: number) => Promise<Item[]> {
+  let wholeEpoch = armedEpoch;
+  return async (nowEpoch) => {
+    let threads: Thread[];
+    if (nowEpoch - wholeEpoch >= FULL_READ_S) {
+      ({ threads } = await inFlightThreads(org, me, nowEpoch, opts));
+      wholeEpoch = nowEpoch;
+    } else {
+      const since = new Date((wholeEpoch - INDEX_LAG_S) * 1000).toISOString().slice(0, 19) + "Z";
+      ({ threads } = await searchThreads(`org:${org} "${termOf(me)}" in:body,comments updated:>=${since}`, { closes: true }, opts));
+    }
+    return ownedItems(ownedSet(threads, me, nowEpoch));
+  };
+}
+
+/**
+ * The threads that can owe this session an answer — an `ASK`, `BLOCK` or `RELINQUISH` addressed `To:`
+ * it — open, and closed in the last `CLOSED_DAYS` days. It is the push hook's question only, so it
+ * reads each thread's comments and nothing beside them.
+ */
+export async function owedThreads(org: string, me: Me, nowEpoch: number, opts: ReadOptions = {}): Promise<SearchResult> {
+  const addressed = `"To: ${termOf(me)}" in:comments`;
+  return both(
+    await searchThreads(`org:${org} is:open ${addressed}`, {}, opts),
+    await searchThreads(`org:${org} is:closed ${addressed} updated:>=${daysBefore(nowEpoch, CLOSED_DAYS)}`, {}, opts),
+  );
 }
 
 /** This session's pull requests merged in the last `days` days — the input of the close-out obligations. */
-export async function mergedThreads(org: string, me: Me, days: number, nowEpoch: number, opts: { signal?: AbortSignal } = {}): Promise<SearchResult> {
-  const since = new Date((nowEpoch - days * 86400) * 1000).toISOString().slice(0, 10);
-  return searchThreads(`org:${org} is:pr is:merged "${termOf(me)}" in:body merged:>=${since} sort:updated-desc`, opts);
+export async function mergedThreads(org: string, me: Me, days: number, nowEpoch: number, opts: ReadOptions = {}): Promise<SearchResult> {
+  return searchThreads(`org:${org} is:pr is:merged "${termOf(me)}" in:body merged:>=${daysBefore(nowEpoch, days)}`, { closes: true, headBranch: true }, opts);
 }
 
 /** The open issues of a work order: every label must be present. */
-export async function labelThreads(scope: string, labels: string[], opts: { signal?: AbortSignal } = {}): Promise<SearchResult> {
+export async function labelThreads(scope: string, labels: string[], opts: ReadOptions = {}): Promise<SearchResult> {
   const q = labels.map((l) => `label:"${l.replace(/"/g, "")}"`).join(" ");
-  return searchThreads(`${scope} is:issue is:open ${q} sort:created-asc`, opts);
+  return searchThreads(`${scope} is:issue is:open ${q}`, { landed: true }, opts);
+}
+
+/** The watch set as watch items, keeping which of them are settled. */
+export function ownedItems(owned: OwnedItem[]): Item[] {
+  return owned.flatMap((o) => toItems([o.key]).map((i) => ({ ...i, ...(o.settled ? { settled: true } : {}) })));
 }
 
 /** Item keys as watch items; a malformed key is dropped (it cannot be one GitHub returned). */
@@ -409,50 +386,11 @@ export function toItems(keys: string[]): Item[] {
   return keys.map((k) => parseItem(k)).filter((i): i is Item => i !== null);
 }
 
-/** One issue or pull request, read whole: what `comment` judges a new message against. */
-export async function readThread(it: Item, opts: { signal?: AbortSignal } = {}): Promise<Thread | null> {
-  const { data } = await ghGraphql(
-    `query($o: String!, $r: String!, $n: Int!) { repository(owner: $o, name: $r) { issueOrPullRequest(number: $n) { ${THREAD_FIELDS} } } }`,
-    { o: it.owner, r: it.repo, n: it.num },
-    opts,
-  );
-  const n = data?.repository?.issueOrPullRequest;
-  if (n?.__typename !== "Issue" && n?.__typename !== "PullRequest") return null;
-  await wholeThread(n, opts);
-  return toThread(n, n.__typename === "PullRequest");
-}
-
-/**
- * Prepend every comment older than a node's window, and do the same for each issue a pull
- * request closes. A node whose window holds its whole thread costs no call.
- */
-async function wholeThread(n: any, opts: { signal?: AbortSignal }): Promise<void> {
-  for (const closed of n?.closingIssuesReferences?.nodes ?? []) await wholeThread(closed, opts);
-  const comments = n?.comments;
-  if (!comments?.pageInfo?.hasPreviousPage) return;
-  const [o, r] = String(n.repository.nameWithOwner).split("/");
-  let page = comments.pageInfo;
-  while (page.hasPreviousPage) {
-    const { data } = await ghGraphql(
-      `query($o: String!, $r: String!, $n: Int!, $b: String!) { repository(owner: $o, name: $r) { issueOrPullRequest(number: $n) {
-         ... on Issue { ${OLDER_COMMENTS} } ... on PullRequest { ${OLDER_COMMENTS} } } } }`,
-      { o, r, n: n.number, b: page.startCursor },
-      opts,
-    );
-    const older = data?.repository?.issueOrPullRequest?.comments;
-    if (!older) throw new Error(`${n.repository.nameWithOwner}#${n.number}: the comments before ${page.startCursor} could not be read`);
-    comments.nodes = [...(older.nodes ?? []), ...comments.nodes];
-    page = older.pageInfo;
-  }
-  if (comments.nodes.length !== comments.totalCount)
-    throw new Error(`${n.repository.nameWithOwner}#${n.number}: read ${comments.nodes.length} of ${comments.totalCount} comments`);
-}
-
 /**
  * The verbs that belong on an issue, and the ones that judge a pull request head (HOP.md
  * sections 4, 5). An RCA belongs on either: the gate's no-verdict notice is one on a pull request.
  */
-const ISSUE_VERBS = new Set(["SPIKE", "PLAN", "CLAIM", "RELEASE", "DONE"]);
+const ISSUE_VERBS = new Set(["SPIKE", "PLAN", "CLAIM", "RELINQUISH", "DONE", "HELP"]);
 const PR_VERBS = new Set(["PASS", "BLOCK"]);
 
 /** A message judged ready to post: its text, and the issue's owner once it is posted ("" = unowned, null = not an issue verb). */
@@ -465,7 +403,7 @@ export interface Prepared {
  * Judge a message against the thread it goes on, as HOP.md would, and return its text — or the
  * problems that would make it have no effect (rule 1): a description verb; the grammar, a
  * takeover time earlier than Time from now, and the deployment's required fields; an issue verb on a pull request or a verdict on an issue; a verdict from the
- * pull request's author; a CLAIM without a PLAN, over a live owner or a reservation; a RELEASE
+ * pull request's author; a CLAIM without a PLAN, over a live owner or a reservation; a RELINQUISH
  * or DONE from a non-owner; a PLAN over an owner. The CLI and every in-process binding post
  * through this one judge.
  */
@@ -479,6 +417,7 @@ export function prepareMessage(thread: Thread, msg: Message, nowEpoch: number, r
   if (PR_VERBS.has(msg.verb) && authored(thread, { agent: msg.from, session: msg.session ?? "" })) {
     return { problems: [`a validator is never one of the pull request's authors (HOP.md section 1): ${msg.from} authored ${key}`] };
   }
+  if (msg.verb === "HELP" && thread.state !== "open") return { problems: [`a HELP ends when its issue closes (HOP.md rule 17), and ${key} is ${thread.state}`] };
   let ownerAfter: string | null = null;
   if (!thread.isPr && ISSUE_VERBS.has(msg.verb)) {
     const st = issueState(thread.body, [...postsOf(thread), { id: "new", at: nowEpoch, login: "", msg }]);

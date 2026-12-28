@@ -32,6 +32,9 @@ import { spawnSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { useTempRoot } from "./lib/temp-root.mjs";
+
+useTempRoot("check-verify-branch-audit");
 
 const here = dirname(fileURLToPath(import.meta.url));
 const argv = process.argv.slice(2);

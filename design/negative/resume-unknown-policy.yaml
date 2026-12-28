@@ -1,0 +1,8 @@
+# rule: D-HW-4
+# expect: pod.resume: 2 errors in empty disjunction
+web:
+  pod:
+    description: A pod that yields its GPU.
+    from: cuda-box
+    preemptible: true
+    resume: sometimes

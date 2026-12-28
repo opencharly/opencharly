@@ -1,0 +1,4 @@
+# rule: D-ROLE-6
+# expect: out of bound
+# def: #Key
+subcommand:box:generate

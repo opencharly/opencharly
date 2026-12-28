@@ -4,15 +4,17 @@
 // What it proves, each against a committed artifact:
 //   A. HOP.cue vets as a package with the pinned CUE toolchain (design-cue.sh).
 //   B. Its vocabularies EQUAL the implementation's: the verbs, the tiers, the footer fields,
-//      the To:/Head: table, the profile (Time, the required fields, the reserved slugs) and the work classes in
+//      the To:/Head: table, the stances, the profile (Time, the required fields, the reserved slugs) and the work classes in
 //      scripts/gh/lib/hop.ts, and the watch events in watch.ts. A mismatch is drift, named on
 //      both sides.
 //   C. Its fixtures behave. The positive fixtures are HOP.md's own templates and examples — every
 //      fenced block of sections 12 and 13 that opens with a verb line parses with hop.ts, round-trips, and unifies with
-//      #Message, and every commit block whose last paragraph is a trailer block passes
+//      #Message (the block of a STATUS or a HELP with #Capability or #Call too), and every commit block whose last paragraph is a trailer block passes
 //      trailerProblems and unifies with #Trailers — so the examples cannot drift from the
 //      grammar. Every file under hop/negative/ fails, at the parser or at the schema.
-//   D. --self-test proves B and C can fail.
+//   D. Each template of section 12 has HOP.cue's sections in order, the HOP notice and the
+//      breaking-change line, and hop.ts reads its placeholders as unfilled.
+//   E. --self-test proves B, C and D can fail.
 //
 // It reads code blocks and constants only; no prose is word-matched (GUIDANCE.md, *Who judges
 // a page*).
@@ -25,6 +27,9 @@ import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSy
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { useTempRoot } from "./lib/temp-root.mjs";
+
+useTempRoot("check-hop");
 
 const here = dirname(fileURLToPath(import.meta.url));
 const argOf = (name, dflt) => {
@@ -38,6 +43,7 @@ const SCHEMA = "HOP.cue";
 const SPEC = p("HOP.md");
 const HOP_TS = p("scripts", "gh", "lib", "hop.ts");
 const WATCH_TS = p("scripts", "gh", "lib", "watch.ts");
+const MEMBERS_TS = p("scripts", "gh", "lib", "members.ts");
 const NEGATIVE = p("hop", "negative");
 
 const findings = [];
@@ -87,6 +93,9 @@ export function routingRows(table) {
   });
 }
 
+/** The words each verb line says a stance with, as comparable rows: `VERB word`. */
+const stanceRows = (table) => table && Object.entries(table).flatMap(([v, words]) => words.map((w) => `${v} ${w}`));
+
 /** Vet one JSON value against a definition; returns the failure text, or "" when it unifies. */
 function vet(cue, def, value, name) {
   const file = join(tmp, `${name.replace(/[^A-Za-z0-9._-]/g, "_")}.json`);
@@ -119,6 +128,57 @@ function trailersJson(t) {
   return out;
 }
 
+/** Why a parsed message breaks the schema, or "": #Message, and #Capability or #Call for the block of a STATUS or a HELP. */
+function schemaProblem(cue, hop, m, name) {
+  const why = vet(cue, "#Message", messageJson(m), name);
+  if (why) return `#Message: ${why}`;
+  const [def, block] = m.verb === "HELP" ? ["#Call", hop.callOf(m)] : ["#Capability", m.verb === "STATUS" && { stance: m.stance, ...hop.capabilityOf(m) }];
+  const bad = block ? vet(cue, def, block, `${name}-block`) : "";
+  return bad ? `${def}: ${bad}` : "";
+}
+
+const BLOCK = { hive: "hive:deploy", until: "2026-12-28T14:00Z" };
+const CAN = { proves: ["requires:kvm"], knows: ["charly-vm"], takes: ["RCA"] };
+const ON = "opencharly/charly#1";
+const STATUS = { verb: "STATUS", from: "a", to: [], body: "x" };
+const CALL = { wants: "SPIKE", needs: ["requires:kvm"], until: "2026-12-28T14:00Z" };
+/** What the schema itself accepts and refuses of a STATUS and a HELP: the parser stops most of it before the schema sees it. */
+const BLOCK_ROWS = [
+  ["#Capability", true, { stance: "available", ...BLOCK, ...CAN }],
+  ["#Capability", true, { stance: "working", ...BLOCK, ...CAN, on: ON }],
+  ["#Capability", true, { stance: "away", ...BLOCK }],
+  ["#Message", true, { ...STATUS, stance: "away" }],
+  ["#Message", false, STATUS],
+  ["#Message", false, { ...STATUS, stance: "idle" }],
+  ["#Capability", false, { stance: "idle", ...BLOCK, ...CAN }],
+  ["#Capability", false, { stance: "away", ...BLOCK, proves: CAN.proves }],
+  ["#Capability", false, { stance: "away", ...BLOCK, knows: CAN.knows }],
+  ["#Capability", false, { stance: "away", ...BLOCK, takes: CAN.takes }],
+  ["#Capability", false, { stance: "available", ...BLOCK, knows: CAN.knows, takes: CAN.takes }],
+  ["#Capability", false, { stance: "available", ...BLOCK, proves: CAN.proves, takes: CAN.takes }],
+  ["#Capability", false, { stance: "available", ...BLOCK, proves: CAN.proves, knows: CAN.knows }],
+  ["#Capability", false, { stance: "working", ...BLOCK, ...CAN }],
+  ["#Capability", false, { stance: "available", ...BLOCK, ...CAN, on: ON }],
+  ["#Capability", false, { stance: "away", ...BLOCK, on: ON }],
+  ["#Capability", false, { stance: "away", ...BLOCK, hive: "deploy" }],
+  ["#Capability", false, { stance: "away", ...BLOCK, until: "14:00" }],
+  ["#Capability", false, { stance: "working", ...BLOCK, ...CAN, on: "charly#1" }],
+  ["#Capability", false, { stance: "available", ...BLOCK, ...CAN, proves: ["kvm"] }],
+  ["#Capability", false, { stance: "available", ...BLOCK, ...CAN, knows: ["Charly VM"] }],
+  ["#Capability", false, { stance: "available", ...BLOCK, ...CAN, takes: ["DONE"] }],
+  ["#Capability", false, { stance: "available", ...BLOCK, ...CAN, takes: [] }],
+  ["#Call", true, CALL],
+  ["#Call", true, { ...CALL, wants: "share", needs: ["requires:none"] }],
+  ["#Call", false, { ...CALL, wants: "DONE" }],
+  ["#Call", false, { ...CALL, needs: ["kvm"] }],
+  ["#Call", false, { ...CALL, needs: [] }],
+  ["#Call", false, { ...CALL, until: "14:00" }],
+];
+function blockFindings(cue) {
+  return BLOCK_ROWS.flatMap(([def, ok, value], i) =>
+    (vet(cue, def, value, `block-${i}`) === "") === ok ? [] : [`${def} ${ok ? "refuses" : "accepts"} ${JSON.stringify(value)}`]);
+}
+
 /** Findings for the fixtures: every example must pass, every negative must fail. */
 async function fixtureFindings(cue, hop, spec, negatives) {
   const out = [];
@@ -130,8 +190,8 @@ async function fixtureFindings(cue, hop, spec, negatives) {
     const m = hop.parseMessage(b.text);
     if (!m) return out.push(`HOP.md example ${i + 1} does not parse: ${first(b.text, 1)}`);
     if (!hop.sameMessage(hop.parseMessage(hop.buildMessage(m)), hop.normalised(m))) out.push(`HOP.md example ${i + 1} (${m.verb}) does not round-trip`);
-    const why = vet(cue, "#Message", messageJson(m), `example-${i}`);
-    if (why) out.push(`HOP.md example ${i + 1} (${m.verb}) does not unify with #Message: ${why}`);
+    const why = schemaProblem(cue, hop, m, `example-${i}`);
+    if (why) out.push(`HOP.md example ${i + 1} (${m.verb}) does not unify with ${why}`);
   });
   let trailerExamples = 0;
   commits.forEach((b, i) => {
@@ -152,9 +212,32 @@ async function fixtureFindings(cue, hop, spec, negatives) {
       continue;
     }
     const m = hop.parseMessage(text);
-    if (m && vet(cue, "#Message", messageJson(m), name) === "") out.push(`hop/negative/${name} must fail, but it parses and unifies`);
+    if (m && schemaProblem(cue, hop, m, name) === "") out.push(`hop/negative/${name} must fail, but it parses and unifies`);
   }
   if (negatives.length === 0) out.push("hop/negative/ holds no fixtures");
+  return out;
+}
+
+/**
+ * Findings for the two templates' sections: the `## ` headings of each template block, after its
+ * verb line, equal HOP.cue's in order, and the block's own text reads as unfilled in each of them, so
+ * a description that keeps the template's text does not pass for a filled one.
+ */
+function sectionFindings(spec, templates, hop) {
+  const out = [];
+  for (const [title, sections] of Object.entries(templates)) {
+    const block = spec.match(new RegExp(`^### ${title}\\n[\\s\\S]*?\`\`\`markdown\\n([\\s\\S]*?)\`\`\``, "m"))?.[1];
+    if (!block) {
+      out.push(`HOP.md has no ### ${title} code block`);
+      continue;
+    }
+    const have = block.split("\n").filter((l) => /^## /.test(l)).slice(1);
+    const want = (sections ?? []).map((s) => s.heading);
+    if (JSON.stringify(have) !== JSON.stringify(want)) out.push(`HOP.md's ### ${title} sections ${JSON.stringify(have)} are not HOP.cue's ${JSON.stringify(want)}`);
+    for (const h of want) {
+      if (hop.hasSection(block, h)) out.push(`HOP.md's ### ${title} text under ${h} reads as filled: hop.ts TEMPLATE_LINES does not have it`);
+    }
+  }
   return out;
 }
 
@@ -173,6 +256,10 @@ function templateFindings(spec, footer, breaking) {
   const section = at === -1 ? [] : lines.slice(at + 1, lines.findIndex((l, i) => i > at && /^## /.test(l)));
   if (!section.some((l) => l.startsWith(breaking?.prefix))) out.push(`HOP.md's pull request template has no '${breaking?.prefix}' line under ${breaking?.heading}`);
   return out;
+}
+
+function cueTemplates(cue) {
+  return { "Issue template": cueExport(cue, "issueTemplate"), "Pull request template": cueExport(cue, "pullRequestTemplate") };
 }
 
 function readText(path) {
@@ -198,6 +285,7 @@ async function gate() {
   if (v.status !== 0) return fail(`${SCHEMA} does not vet: ${first(v.stderr || v.stdout, 3)}`);
 
   const hop = await import(pathToFileURL(HOP_TS).href);
+  const members = await import(pathToFileURL(MEMBERS_TS).href);
   const watch = readText(WATCH_TS);
   const events = watch && watch.match(/export const EVENT_NAMES = \[([\s\S]*?)\] as const;/);
   const workClass = readText(HOP_TS)?.match(/export type WorkClass = ([^;]+);/);
@@ -210,8 +298,14 @@ async function gate() {
     vocabFinding("the tiers", cueExport(cue, "[for t, _ in _tier {t}]"), [...hop.TIERS], HOP_TS),
     vocabFinding("the footer fields", cueExport(cue, "[for f, _ in _field {f}]"), [...hop.FIELDS], HOP_TS),
     vocabFinding("the To:/Head: table", routingRows(cueExport(cue, "_routing")), routingRows(hop.ROUTING), HOP_TS),
+    vocabFinding("the stances", stanceRows(cueExport(cue, "{for v, words in _stance {(v): [for w, _ in words {w}]}}")), stanceRows(hop.STANCES), HOP_TS),
     vocabFinding("the work classes", cueExport(cue, "[for c, _ in _workClass {c}]"), workClass && quoted(workClass), HOP_TS),
     vocabFinding("the watch events", cueExport(cue, "[for e, _ in _watchEvent {e}]"), events && quoted(events), WATCH_TS),
+    vocabFinding("the capability block's fields", cueExport(cue, "[for f, _ in _capability {f}]"), [...hop.CAPABILITY_FIELDS], HOP_TS),
+    vocabFinding("the call block's fields", cueExport(cue, "[for f, _ in _call {f}]"), [...hop.CALL_FIELDS], HOP_TS),
+    vocabFinding("the steps a STATUS takes", cueExport(cue, "[for s, _ in _step {s}]"), [...hop.TAKES], HOP_TS),
+    vocabFinding("the longest STATUS (hours)", profile?.status.maxHours, hop.STATUS_HOURS, HOP_TS),
+    vocabFinding("the hives' threads", profile && [profile.status.repository, profile.status.category], [members.HIVES_REPO, members.HIVES_CATEGORY], MEMBERS_TS),
     vocabFinding("Time (minutes)", profile?.replyMinutes, hop.REPLY_MINUTES, HOP_TS),
     vocabFinding("the required fields", profile?.requiredFields, [...hop.REQUIRED_FIELDS], HOP_TS),
     vocabFinding("the reserved slugs", profile && Object.values(profile.reserved), [hop.VALIDATOR, hop.KEEPER], HOP_TS),
@@ -220,7 +314,9 @@ async function gate() {
   }
   const spec = readText(SPEC);
   if (spec) for (const f of await fixtureFindings(cue, hop, spec, negatives())) fail(f);
+  for (const f of blockFindings(cue)) fail(f);
   if (spec) for (const f of templateFindings(spec, cueExport(cue, "prFooter"), cueExport(cue, "breakingChange"))) fail(f);
+  if (spec) for (const f of sectionFindings(spec, cueTemplates(cue), hop)) fail(f);
 }
 
 async function selfTestArms() {
@@ -244,6 +340,14 @@ async function selfTestArms() {
   if (templateFindings(spec, footer, breaking).length !== 0) fail("self-test: the committed template does not pass");
   if (templateFindings(spec.replace(footer, "All comments here should use HOP."), footer, breaking).length === 0) fail("self-test: a template without the HOP notice did not fail");
   if (templateFindings(spec.replace(`${breaking.prefix} what breaks`, "- What breaks"), footer, breaking).length === 0) fail("self-test: a template without the breaking-change line did not fail");
+  const templates = cueTemplates(cue);
+  if (sectionFindings(spec, templates, hop).length !== 0) fail("self-test: the committed templates' sections do not pass");
+  const at = spec.indexOf("### Pull request template");
+  const prOnly = (from, to) => spec.slice(0, at) + spec.slice(at).replace(from, to);
+  if (sectionFindings(prOnly("## Problem statement\n", ""), templates, hop).length === 0) fail("self-test: a pull request template without its problem statement did not fail");
+  for (const [from, to] of [["What happened before this change", "What happened"], ["Why it happened, in brief", "Why, in brief"], ["How the change was checked", "How it was checked"]]) {
+    if (sectionFindings(prOnly(from, to), templates, hop).length !== 1) fail(`self-test: a template text hop.ts does not know ('${to}') did not fail`);
+  }
 }
 
 await (selfTest ? selfTestArms() : gate());

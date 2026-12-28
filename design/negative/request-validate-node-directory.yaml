@@ -1,0 +1,5 @@
+# rule: D-PROTO-13
+# expect: repo_root: field not allowed
+# def: #Request
+header: {call_id: "0123456789abcdef0123456789abcdef", key: "kind:skill", project: "sha256:0000000000000000000000000000000000000000000000000000000000000000", deadline: "60s"}
+validate: {identity: guide, body: {location: skills/guide/SKILL.md}, reference: {}, repo_root: /srv/demo, stack: {}, node: {arch.tour: {identity: tour, kind: skill, body: {location: skills/tour/SKILL.md}, reference: {}, repo_root: /srv/arch}}}

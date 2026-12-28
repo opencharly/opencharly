@@ -55,8 +55,8 @@ _refs: [
 	for n, v in _node for k, b in v if k == "kubernetes" for f, m in b if f == "node" for cn, x in m for g, r in x if g == "image" {
 		{node: n, field: "kubernetes.node.\(cn).image", ref: r, want: ["box", "source"]}
 	},
-	for n, v in _node for k, b in v if k == "local" for f, o in b if f == "install_opt" for g, r in o if g == "builder_image" {
-		{node: n, field: "local.install_opt.builder_image", ref: r, want: ["box", "source"]}
+	for n, v in _node for k, b in v if k == "local" for f, r in b if f == "builder_image" {
+		{node: n, field: "local.builder_image", ref: r, want: ["box", "source"]}
 	},
 	for n, v in _node for k, b in v if k == "volume" for f, r in b if f == "from" {
 		{node: n, field: "volume.from", ref: r, want: ["source", "box", "volume"]}
@@ -100,6 +100,17 @@ _refs: [
 	for n, v in _node for k, b in v if k == "pipeline" for f, st in b if f == "stage" for sn, x in st for g, l in x if g == "candy" for r in l {
 		{node: n, field: "pipeline.stage.\(sn).candy", ref: r, want: ["candy", "box"]}
 	},
+	for n, v in _node for k, b in v if k == "skill" for f, r in b if f == "owner" {
+		{node: n, field: "skill.owner", ref: r, want: ["candy", "box"]}
+	},
+	for n, l in _stepList for i, e in l for f, o in e.value if f == "skill" for r in o {
+		{node: n, field: "step.\(i).skill", ref: r, want: ["skill"]}
+	},
+	// a name without a dot that is no node yet is the volume `deploy add` writes (D-VOL-2)
+	for h in _holders for m in [for f, v in h.value if f == "mount" {at: f, value: v}, for f, d in h.value if f == "default" for g, v in d if g == "mount" {at: "\(f).\(g)", value: v}]
+	for mp, x in m.value for g, r in x if g == "name" if strings.Contains(*r | "", ".") || _node[*r | ""] != _|_ {
+		{node: h.at, field: "\(m.at).\(mp).name", ref: r, want: ["volume"]}
+	},
 ]
 
 // The project paths a dotted reference may name: top-level nodes, their inner nodes, and the
@@ -137,8 +148,8 @@ _endpoints: [
 	},
 ]
 
-// D-VAL-16 (D-PLUG-4): every kind, verb and capability-type word a document writes is owned by a plugin of
-// its plugin closure: the plugin of that word, `plugin-<word>` with each `_` written `-` (D-PLUG-1). A box is a
+// D-VAL-16 (D-PLUG-4): every kind, verb, capability-type and driver word a document writes is served by a built-in
+// plugin (D-PLUG-11) or by a plugin of its plugin closure: the plugin of that word, `plugin-<word>` with each `_` written `-` (D-PLUG-1). A box is a
 // candy with `from:`, so its word is the candy's.
 _pluginOf: {for w, _ in _writtenWord {
 	(w): "opencharly/plugin-" + strings.Replace([if w == "box" {"candy"}, w][0], "_", "-", -1)
@@ -152,7 +163,7 @@ _pluginDocument: {
 	"opencharly/plugin-pod@v2026.276.1100": ["opencharly/plugin-candy@v2026.276.1100", "opencharly/plugin-mount@v2026.276.1100", "opencharly/plugin-volume@v2026.276.1100", "opencharly/plugin-port@v2026.276.1100", "opencharly/plugin-endpoint@v2026.276.1100", "opencharly/plugin-gpu@v2026.276.1100", "opencharly/plugin-privilege@v2026.276.1100"]
 	"opencharly/plugin-kubernetes@v2026.276.1100": ["opencharly/plugin-pod@v2026.276.1100", "opencharly/plugin-kube@v2026.276.1100"]
 	"opencharly/plugin-pipeline@v2026.276.1100": ["opencharly/plugin-agent@v2026.276.1100", "opencharly/plugin-harness@v2026.276.1100", "opencharly/plugin-mcp@v2026.276.1100", "opencharly/plugin-check@v2026.276.1100"]
-	"opencharly/plugin-doc@v2026.276.1100": ["opencharly/plugin-skill@v2026.276.1100", "opencharly/plugin-hook@v2026.276.1100", "opencharly/plugin-marketplace@v2026.276.1100"]
+	"opencharly/plugin-doc@3f1c0a9d2b4e6f8091a2b3c4d5e6f708192a3b4c": ["opencharly/plugin-skill@v2026.276.1100", "opencharly/plugin-hook@v2026.276.1100", "opencharly/plugin-marketplace@v2026.276.1100"]
 	"opencharly/plugin-candy@v2026.276.1100": ["opencharly/plugin-os@v2026.276.1100", "opencharly/plugin-source@v2026.276.1100", "opencharly/plugin-builder@v2026.276.1100", "opencharly/plugin-file@v2026.276.1100", "opencharly/plugin-check@v2026.276.1100"]
 	"opencharly/plugin-os@v2026.276.1100": ["opencharly/plugin-init@v2026.276.1100"]
 	"opencharly/plugin-check@v2026.276.1100": ["opencharly/plugin-candy@v2026.276.1100", "opencharly/plugin-command@v2026.276.1100", "opencharly/plugin-http@v2026.276.1100"]
@@ -167,29 +178,35 @@ _closureOf: {for p, ds in _pluginDocument {(p): {
 	for d in ds {(d): true}
 	for d in ds if _pluginDocument[d] != _|_ {_closureOf[d]}
 }}}
-_rootPlugin: {for _, r in *doc.plugin | {} {("\(r.repo)@\(r.release)"): true}}
+// a repository reference as `<repo>@<tag or rev>`, the repository by its name (D-REF-3). The examples
+// carry no git repository, so a tag stands for its rev here; core compares revs (D-PLUG-8)
+_pinOf: {for _, r in *doc.plugin | {} {(r): strings.Replace(strings.TrimPrefix(strings.TrimPrefix(r, "@github.com/"), "@"), ":", "@", 1)}}
+_rootPlugin: {for _, p in _pinOf {(p): true}}
 _closure: {
 	for p, _ in _rootPlugin {(p): true}
 	for p, _ in _rootPlugin if _closureOf[p] != _|_ {_closureOf[p]}
 }
-_rootRepo: {for _, r in *doc.plugin | {} {(r.repo): true}}
-// each repository of the closure, with the releases it is reached at
+_rootRepo: {for _, p in _pinOf {(strings.Split(p, "@")[0]): true}}
+// each repository of the closure, with what it is reached at
 _releaseOf: {for p, _ in _closure {(strings.Split(p, "@")[0]): (strings.Split(p, "@")[1]): true}}
 _declared: {for r, _ in _releaseOf {(r): true}}
 
 // The words a plugin candy of this document serves itself (its manifest, §4.1): a plugin's own
 // repository uses its words without declaring itself.
-_servedHere: {for n, v in _node if v.module != _|_ for f, p in v if f == "provide" for role, ws in p if role == "kind" || role == "verb" || role == "type" for w, _ in ws {(w): true}}
+_servedHere: {for n, v in _node if v.module != _|_ for f, p in v if f == "provide" for role, ws in p if role == "kind" || role == "verb" || role == "type" || role == "driver" for w, _ in ws {(w): true}}
 
 // The words a document writes, each with the first place it is written: top-level nodes (a candy
 // with `from:` is a box), placed inner nodes, inner candies, the verbs of every step and the capability types of every need,
-// use and provide (the role words are core's).
+// use and provide (the role words are core's), and the first-party driver words a local document selects.
 _written: [
 	for n, _ in _node {{word: _refKind[n], at: n}},
 	for x in _inner if x.key != _|_ {{word: x.key, at: x.at}},
 	for c in _candies {{word: "candy", at: c.at}},
 	for n, l in _stepList for i, e in l for k, _ in e.value if _verbSet[k] != _|_ {{word: k, at: "\(n).step.\(i)"}},
 	for h in _holders for f, m in h.value if f == "need" || f == "use" || f == "provide" for t, _ in m if !list.Contains(_roleWord, t) {{word: t, at: "\(h.at).\(f).\(t)"}},
+	// the driver words a local document selects (D-DRV-1); this schema holds the first-party words only, so a
+	// namespaced driver word of a non-first-party plugin (D-PLUG-7) enters only the schema core composes (§10.3)
+	for s, d in *doc.driver | {} {{word: d, at: "driver.\(s)"}},
 ]
 // every body that says what it needs: the candies, and every kind body, top-level or inner
 _holders: [
@@ -198,13 +215,25 @@ _holders: [
 	for x in _inner if x.key != _|_ for k, b in x.value if k == x.key {{at: x.at, value: b}},
 ]
 _writtenWord: {for w in _written {(w.word): true}}
+// The words the built-in plugins serve (D-PLUG-11): the candy and every kind, every verb, every capability type, and
+// the default driver of every subsystem. A word outside it is an on-demand plugin's, which a document declares; no
+// fixture has a plugin that is built in because another cannot work without it.
+_builtInWord: {
+	candy: true
+	box:   true
+	for w, _ in #KindAlt {(w): true}
+	for w, _ in _deploymentKind {(w): true}
+	for w, _ in #VerbAlt {(w): true}
+	for w, _ in _capability {(w): true}
+	for _, w in _subsystemDefault {(w): true}
+}
 _unowned: {
-	for word, _ in _writtenWord if _servedHere[word] == _|_ if _declared[_pluginOf[word]] == _|_ {
+	for word, _ in _writtenWord if _builtInWord[word] == _|_ if _servedHere[word] == _|_ if _declared[_pluginOf[word]] == _|_ {
 		(word): {at: [for w in _written if w.word == word {w.at}][0], owner: _pluginOf[word]}
 	}
 }
 // D-VAL-25 (D-PLUG-8): a word the project writes whose plugin the closure reaches at more than one
-// release, and the project's own plugin: does not declare
+// rev, and the project's own plugin: does not declare
 _ambiguous: {
 	for word, _ in _writtenWord if _servedHere[word] == _|_ if _rootRepo[_pluginOf[word]] == _|_
 	if _releaseOf[_pluginOf[word]] != _|_ if len([for v, _ in _releaseOf[_pluginOf[word]] {v}]) > 1 {
@@ -224,6 +253,13 @@ _ociRepo: {for n, v in _node for k, b in v if k == "source" for f, r in b if f =
 	(n): strings.Join(list.Concat([list.Slice(seg, 0, len(seg)-1), [strings.Split(seg[len(seg)-1], ":")[0]]]), "/")
 }}
 
+// Every `run:` step, by the node and the place it is written at (D-VAL-33).
+_stepAt: [
+	for c in _candies for f, l in c.value if f == "step" for i, s in l {{at: c.at, field: "step.\(i)", value: s}},
+	for n, l in _stepList for i, e in l if e.deployment {{at: n, field: "step.\(i)", value: e.value}},
+	for n, v in _node for k, b in v if k == "pipeline" for f, st in b if f == "stage" for sn, x in st for g, l in x if g == "step" for i, s in l {{at: n, field: "stage.\(sn).step.\(i)", value: s}},
+]
+
 violation: [
 	// D-VAL-8: a candy has substance
 	for c in _candies
@@ -238,7 +274,7 @@ violation: [
 	for x in _check if !x.namespaced && x.found && x.kind != "" && !list.Contains(x.want, x.kind) {
 		{rule: "D-VAL-2", node: x.node, message: "\(x.field): \(x.ref) is a \(x.kind), want \(strings.Join(x.want, " or "))"}
 	},
-	// D-VAL-19: a source a box, pod or vm starts from names an `os`
+	// D-VAL-19: a source a box, pod, vm or agent starts from names an `os`
 	for x in _check if !x.namespaced && x.found && x.kind == "source" && (x.field == "from" || x.field == "pod.from" || x.field == "vm.from" || x.field == "agent.from") if !strings.Contains(x.ref, ".")
 	for k, b in _node[x.ref] if k == "source" if b.os == _|_ {
 		{rule: "D-VAL-19", node: x.node, message: "\(x.field): starts from source \(x.ref), which names no `os`"}
@@ -278,9 +314,21 @@ violation: [
 	for i, a in _endpoints for j, b in _endpoints if i < j && a.at == b.at && a.key == b.key {
 		{rule: "D-VAL-15", node: a.at, message: "endpoints \(a.name) and \(b.name) have the same address (\(a.key))"}
 	},
-	// D-VAL-16: a written word's owning plugin is declared in `plugin:`
+	// D-VAL-16: a written word no built-in plugin serves has its owning plugin declared in `plugin:`
 	for w, u in _unowned {
 		{rule: "D-VAL-16", node: u.at, message: "writes the word \(w), but plugin: declares no \(u.owner)"}
+	},
+	// D-VAL-33: a run step and a file entry say their account at most once (D-IR-8)
+	for x in _stepAt if x.value.run != _|_ for a, _ in x.value if a == "scope" for b, _ in x.value if b == "run_as" {
+		{rule: "D-VAL-33", node: x.at, message: "\(x.field): writes both scope and run_as; a step says its account once"}
+	},
+	for c in _candies for f, m in c.value if f == "file" for path, e in m for a, _ in e if a == "scope" for b, _ in e if b == "owner" {
+		{rule: "D-VAL-33", node: c.at, message: "file.\(path): writes both scope and owner; a file says its account once"}
+	},
+	// D-VAL-28: each family of a marketplace installs as its own bundle
+	for n, v in _node for k, m in v if k == "marketplace" for fk, fam in m if fk == "family"
+	for a, fa in fam for pa, p in fa if pa == "bundle" for b, fb in fam if a < b for pb, q in fb if pb == "bundle" && q == p {
+		{rule: "D-VAL-28", node: n, message: "families \(a) and \(b) both install as bundle \(p)"}
 	},
 	// D-VAL-25: a written word's plugin is reached at one release, or declared by the project
 	for w, u in _ambiguous {

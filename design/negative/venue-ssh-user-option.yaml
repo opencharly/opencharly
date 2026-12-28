@@ -1,0 +1,5 @@
+# rule: D-NAME-2
+# expect: user
+# def: #VenueSsh
+host: lab
+user: "-oProxyCommand=id"

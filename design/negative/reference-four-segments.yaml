@@ -1,0 +1,4 @@
+# rule: D-REF-3
+# expect: in empty disjunction
+import:
+    fedora: '@gitlab.com/group/sub/fedora:latest'

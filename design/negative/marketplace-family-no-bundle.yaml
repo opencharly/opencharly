@@ -1,0 +1,13 @@
+# rule: D-KIND-6
+# expect: bundle: field is required but not present
+opencharly:
+  marketplace:
+    description: The skill corpus.
+    caption: OpenCharly
+    imprint: opencharly-marketplace
+    keeper: aitrawog
+    codebase: opencharly/marketplace
+    license: MIT
+    family:
+      core:
+        description: Bring boxes to life.

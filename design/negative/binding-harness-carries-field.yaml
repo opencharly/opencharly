@@ -1,0 +1,5 @@
+# rule: D-CAP-9
+# def: #Binding
+# expect: harness.extra: field not allowed
+harness: {extra: 1}
+name: claude

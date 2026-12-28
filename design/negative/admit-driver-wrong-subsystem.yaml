@@ -1,0 +1,8 @@
+# rule: D-DRV-1
+# expect: driver.vm
+# def: #AdmitInput
+identity: room
+body: {}
+reference: {}
+driver:
+  vm: bubblewrap

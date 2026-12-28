@@ -1,0 +1,10 @@
+# rule: D-HW-15
+# expect: field not allowed
+x:
+  description: A candy that asks for an outbound reach charly does not grant.
+  package: [curl]
+  need:
+    outbound: {intranet: {}}
+  step:
+    - check: curl runs
+      command: curl --version
