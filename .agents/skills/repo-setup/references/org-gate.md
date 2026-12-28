@@ -61,11 +61,11 @@ configuration and by the pull request's own where that differs. So a wanted loos
 4. In a repository that carries the `merge queue` ruleset, the armed request puts the PR in the
    queue, which runs the required workflow on its own head (a `merge_group` run): the deterministic
    checks on the merged tree, then `certify`, which calls no model and passes only when the latest
-   verdict is the gate's `PASS` for the head, the description, the rules and the keeper's sign-off. A
-   queue entry is its own concurrency subject: the required workflow's group is `pr-validator-<repo>-<pull_request number
-   || merge_group head_ref>`, because a `merge_group` run carries no pull request — without the
-   fallback every entry in a repository shares the empty-number group, each entry's run cancels
-   another's, and GitHub removes the cancelled entry from the queue.
+   verdict is the gate's `PASS` for the head, the description, the rules and the keeper's sign-off. When
+   one of the last three changed, `certify` fails and starts the validator's run on the pull request
+   again. A queue entry is its own concurrency subject: the group of the required workflow ends in the
+   pull request's number, or in `merge_group.head_ref`, because a `merge_group` run carries no pull
+   request. Without that, the entries of a repository would cancel each other's runs and leave the queue.
 
 ## A caller may not grant less than a job of the reusable declares
 
@@ -86,8 +86,8 @@ The validator judges by the umbrella's `AGENTS.md`, `DESIGN.md`, `HOP.md` and th
 skills, at the commit of `main` its verdict names on the line `Rules:`, and by the target
 repository's own `AGENTS.md` from its default branch. A rule changes in the pull request that edits
 its text, and is in force on the first review after the merge; no pin has to move. The merge queue
-compares the texts too: a `PASS` given before one of them changed is refused there, and the author
-re-runs the whole run. A rule that blocks too much is taken back by a pull request that reverts it.
+compares the texts too: it refuses a `PASS` given before one of them changed, and starts the review
+again (step 4 above). A rule that blocks too much is taken back by a pull request that reverts it.
 
 - **What the model is given:** `scripts/gh/validator/context.tsv` names each file and the parts taken from it, no others.
 - **How it judges:** `scripts/gh/validator/prompt.md`, its system prompt, which also defines S1–S4 and L1–L3.
