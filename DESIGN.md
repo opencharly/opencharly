@@ -794,9 +794,9 @@ A deployment runs **rootless** unless its stack needs `privilege: rootful`: a `p
 rootless mode as the box's user, a `vm` under the user's own hypervisor session, a `local` as the
 user it connects as. Nothing is privileged by default, and no runtime setting widens it (D-HW-10).
 
-A deployment gets nothing from its host unless a need or use in its stack asks for it. The need
+A deployment gets no host capability unless a need or use in its stack asks for it (D-HW-1). The need
 or use says **what**; the deployment's driver's `grant` decides **how**, as the minimal grant for that
-deployment. The network needs no grant: every deployment reaches the internet when its host does. A host capability under `need:` that the host cannot grant stops the
+deployment. A host capability under `need:` that the host cannot grant stops the
 deployment before anything is realized; one under `use:` is granted when the host can, and the
 deployment runs without it otherwise. `use: {gpu: {}}` is content that runs without a GPU and takes
 any the host can lease (D-HW-9).
@@ -896,7 +896,7 @@ of that kind's subsystem grant it where their row admits it, at the lease mode t
 
 | ID | Requirement | Owner |
 |---|---|---|
-| D-HW-1 | Nothing is granted without a need or use; detection only answers whether the host can grant one. | core |
+| D-HW-1 | Nothing is granted without a need or use; detection only answers whether the host can grant one. The network needs no grant: every deployment reaches the internet when its host does. | core |
 | D-HW-2 | The grant of a deployment covers the host capabilities it needs and uses (D-CAP-6); `charly status` shows a deployment's granted items, unbound uses and the node that named each, as the `grant` store reports them (§4.6), and `charly box inspect` shows a box's needs and uses from its resolved value (§12.3), which a plugin reads through `project`. | core |
 | D-HW-3 | A host need the host cannot grant fails before anything is realized (D-CAP-3). `charly doctor <node>` reports every host need and use of the node: of a deployment against the host, as the `grant` store reports them (§4.6, D-VAL-31), so a plugin command never calls the `grant` method itself (D-ROLE-7); of a box or a candy, the needs and uses of its resolved value (§12.3), which a plugin reads through `project`, as `charly box inspect` does. | core |
 | D-HW-4 | A lease names the concrete host resource the solver chose — one listed in the local document's `resource:`, written as the need it satisfies with that need's attributes as its capacity (`{memory: ram, size: 64Gi}`) — and only it is granted. | core |
