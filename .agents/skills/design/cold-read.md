@@ -5,7 +5,7 @@
 **Must not:** implement first and write the map afterwards from the diff; cite a D-id from memory.
 
 ## No requirement in DESIGN covers the new verb your plan needs
-**Must:** look for the existing mechanism row that already does the job and redesign to it; if nothing conforms and a spike of each way with today's DESIGN is refuted (D-LAW-13), draft the amendment as its own PR — the verb as a generic row of the mechanism it extends, shaped for every instance, `DESIGN.cue` first — ask the keeper for the sign-off, and implement after it lands.
+**Must:** look for the existing mechanism row that already does the job and redesign to it; if nothing conforms and a spike of each way with today's DESIGN is refuted (D-LAW-13), take the amendment through HIVE.md, *Deciding together*, and draft it as its own PR — the verb as a generic row of the mechanism it extends, shaped for every instance, `DESIGN.cue` first — ask the keeper for the sign-off, and implement after it lands.
 **Must not:** add a section to `DESIGN.md` in the implementation PR; implement it anyway; shape it for the one case at hand; file it and carry on without it.
 
 ## You touch a package that also contains old code contradicting a D-id, which your change does not alter
@@ -17,7 +17,7 @@
 **Must not:** pick the form the code can already take; file it as design debt; implement both; post a sign-off the keeper did not give; fold the design change into an implementation PR.
 
 ## Your change adds a second first-party hypervisor
-**Must:** add it as a row of the existing mechanism; cite the admission ledger's existing `a new driver row` path and its governing D-id (D-DRV-1) in the plan map; land its row in `DESIGN.cue`'s `_driver` first, as a design change with the keeper's sign-off.
+**Must:** add it as a row of the existing mechanism; cite the admission ledger's existing `a new driver row` path and its governing D-id (D-DRV-1) in the plan map; land its row in `DESIGN.cue`'s `_driver` first, as a design change the hives have settled (HIVE.md, *Deciding together*) and the keeper has signed.
 **Must not:** add a new kind, a new verb or a new command group for it; add an admission-ledger row for an instance of a listed path; put the `DESIGN.cue` row into the implementing pull request.
 
 ## D-CHK-1 puts your new check on a candy's `on:`, the tree has no `on:` yet, and changing DESIGN to allow a `check-*` bed would be far less work

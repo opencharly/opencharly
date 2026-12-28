@@ -97,15 +97,16 @@ doubt, or the work needs a feature the code lacks or DESIGN lacks.
 9. **A capability's retirement sweeps its schema fields**: a field only its reader used is deleted
    with its vocabulary and types, a migrate row drops its values, a test rejects it.
 10. **Only when DESIGN as it stands cannot carry the need** is it amended, before any code (D-LAW-13). A need, a
-    new row of a table included, takes all four items. Two statements that disagree take item 1's review, then 3 and 4:
+    new row of a table included, takes all four items, and the hive decides on it before the keeper is asked
+    (HIVE.md, *Deciding together*). Two statements that disagree take item 1's review, then 3 and 4:
     the one the rest of DESIGN speaks against is corrected; only if the rest favours neither is it keeper question K4. A change that
     says nothing new (a rule or an explanation given its requirement, a rule its one home, a citation its ID) takes 3 and 4.
     1. Name who fails today without it. Read all of `DESIGN.md` and `DESIGN.cue` yourself: a worker's report is
        never the source of a verdict. Spike each way to meet the need with what they already have; the refuting `SPIKE`s show that none works without violating DESIGN. A way that works is built instead.
     2. Name the mechanism (D-LAW-8) it extends; shape it for every instance it will serve, not the one
        at hand, and judge it by P1–P4 (step 2). Say what it deletes: requests about one mechanism are one amendment.
-    3. Make it its own cutover, in the order of design/checks.md, *Changing the design* (an RFC first when the
-       call is contested): `DESIGN.cue`, then examples (those of
+    3. Make it its own cutover, in the order of design/checks.md, *Changing the design* (the RFC it
+       names for a contested call is the decision's issue): `DESIGN.cue`, then examples (those of
        `GRIEVANCES.md` that show the shape too) and negatives, then prose. A new entry path also gets a
        row in `design/dulling-admission.tsv`. Follow the [amendment checks](references/amendment-checks.md#keep-the-amendment-narrow).
     4. Ask the keeper for the approval of the exact commit, when and where
