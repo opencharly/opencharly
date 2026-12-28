@@ -21,7 +21,7 @@ gh api "repos/<owner>/<repo>/commits/<head>/check-runs?filter=all&per_page=100" 
 
 | State | How to recognise it | The ONE action |
 |---|---|---|
-| **PASS** | the newest `validate / validate` run succeeded; a `## PASS` naming this head | Keep watching until `MERGED`. The queue calls no model and certifies this `PASS` for the head, the description, the rules and the keeper's sign-off. When one of the last three changed, the queue refuses it and says so: re-run the whole run of this head, unless the keeper refused the head (**UNJUDGED**) |
+| **PASS** | the newest `validate / validate` run succeeded; a `## PASS` naming this head | Keep watching until `MERGED`. The queue calls no model and certifies this `PASS` for the head, the description, the rules and the keeper's sign-off. When one of the last three changed, the queue refuses it and starts the whole run of this head again, and a new `PASS` puts the pull request back in the queue. When no run of this head is going, the error of the queue's `certify` job says why and gives the command. A head that the keeper refused is **UNJUDGED** instead |
 | **BLOCK** | the newest run failed; a `## BLOCK` naming this head, its numbered findings addressed `To:` you | Read it and every new message; RCA with the missed control; fix EVERY finding in one commit; `ANSWER` it (below); push once. When no finding needs a commit, none is owed: "A body-only fix" |
 | **INCONCLUSIVE** | the check is red and the gate's message for this head is an `## RCA` notice; it carries no finding | Do not change your code. Read its diagnostics: a tool loop ending in empty final content is the review engine of the release the gate ran (its log names it, `engine_source=latest tag=…`); a timeout or an HTTP status is the provider. Both are the keeper's to fix — ask (K6), then re-run the failed run once it is fixed ("A body-only fix" has the command). It is no finding about your diff. A provider or runner failure does not count toward the round limit; a run in which the engine ran and returned an unusable review does |
 | **UNJUDGED** | the check is red and the gate posted no message for this head | Read the run. The `contract` job says the keeper's approval is awaited: ask for it if you have not, and once it names this head, cite it in the description and re-run this run once. When the job says that the keeper refused the head, fix what the refusal says and ask for the new head. For both: `/charly-internals:coordination`, the keeper's approval. Any other job failed before a verdict: RCA it, and act on the cause |
@@ -112,8 +112,9 @@ gh api -X POST repos/<owner>/<repo>/actions/runs/<run-id>/rerun
   the new head before the push.
 - When the newest run PASSED and you only corrected a sentence, a repository without a merge
   queue owes no run: the body as it stands at the merge is what the squash commit carries. In a
-  repository with a merge queue, the queue certifies the description the `PASS` judged, so an
-  edit after the `PASS` needs a re-run of that run. A rule that changed on `main` needs it too.
+  repository with a merge queue, the queue certifies the description and the rules the `PASS`
+  judged, and starts that run again when one of them changed. To save the round through the queue
+  after an edit, re-run it yourself.
 
 After any body change made by a script, read the live body back before the run
 (`/charly-internals:evidence`).
