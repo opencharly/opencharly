@@ -19,7 +19,7 @@ defined in the product README's [vocabulary](charly/README.md#vocabulary).
 | distro image families | `distro-` | 5 | a distro's base and builder, its OS-exclusive candies, its VMs and beds |
 | package repositories | `charly-`, `pkg-` | 8 | the published native package repos, the packaging sources they are built from, and the plugin that generates them |
 | candies | `layer-` | 107 | ONE candy with its own files beside it — and for a family, its box, VM and beds |
-| plugins | `plugin-` | 105 | the provider candy: the words charly speaks — kinds, deploys, verbs, steps, builders, commands, engines |
+| plugins | `plugin-` | 126 | the provider candy: the words charly speaks — kinds, deploys, verbs, steps, builders, commands, engines |
 | pods | `pod-` | 45 | a candy with a `service:`, i.e. something that runs |
 | virtual machines | `vm-` | 2 | `kind: vm` definitions for a family that has no image repo |
 | standalone boxes | `box-` | 0 | ONE box (a candy with `from:`) and its beds, for a box that belongs to no distro or product family |
@@ -48,8 +48,8 @@ a scannable index. Their themes:
   desktops and terminals, desktop fixings, charly itself, the candies for checks and fixtures, and the
   documentation site's toolchain with the remote-execution client;
 - **plugins** — boxes and authoring, deployment kinds and drivers, check and control verbs,
-  host and service primitives, core plumbing, agents and terminals, deployed-service
-  management;
+  host and service primitives, capability types, core plumbing, agents and terminals,
+  deployed-service management;
 - **pods** — desktops and compositors, desktop fixings, AI and ML services, data and
   infrastructure services, charly's own tooling, and the check-bed fixtures.
 
@@ -341,7 +341,8 @@ merge mints a CalVer tag at its squash commit. Upstream sync runs through
 
 ### Plugins: Boxes, candies and authoring
 
-16 repos — the words that BUILD a project: boxes, candies, builders, files, packages.
+21 repos — the words that BUILD a project: boxes, candies, builders, files, packages, the operating systems and
+sources they start from, and the hooks, skills and documentation that a repository gives.
 
 | path | repo |
 |---|---|
@@ -355,16 +356,21 @@ merge mints a CalVer tag at its squash commit. Upstream sync runs through
 | `plugin-builder-pixi/` | [opencharly/plugin-builder-pixi](https://github.com/opencharly/plugin-builder-pixi) |
 | `plugin-candy/` | [opencharly/plugin-candy](https://github.com/opencharly/plugin-candy) |
 | `plugin-candy-kind/` | [opencharly/plugin-candy-kind](https://github.com/opencharly/plugin-candy-kind) |
+| `plugin-doc/` | [opencharly/plugin-doc](https://github.com/opencharly/plugin-doc) |
 | `plugin-docs/` | [opencharly/plugin-docs](https://github.com/opencharly/plugin-docs) |
 | `plugin-file/` | [opencharly/plugin-file](https://github.com/opencharly/plugin-file) |
+| `plugin-hook/` | [opencharly/plugin-hook](https://github.com/opencharly/plugin-hook) |
 | `plugin-http/` | [opencharly/plugin-http](https://github.com/opencharly/plugin-http) |
 | `plugin-installstep/` | [opencharly/plugin-installstep](https://github.com/opencharly/plugin-installstep) |
 | `plugin-mount/` | [opencharly/plugin-mount](https://github.com/opencharly/plugin-mount) |
+| `plugin-os/` | [opencharly/plugin-os](https://github.com/opencharly/plugin-os) |
 | `plugin-package/` | [opencharly/plugin-package](https://github.com/opencharly/plugin-package) |
+| `plugin-skill/` | [opencharly/plugin-skill](https://github.com/opencharly/plugin-skill) |
+| `plugin-source/` | [opencharly/plugin-source](https://github.com/opencharly/plugin-source) |
 
 ### Plugins: Deployment kinds and drivers
 
-16 repos — where a box is deployed: pod, VM, kubernetes, the local host, and what these share.
+18 repos — where a box is deployed: pod, VM, kubernetes, the local host, and what these share, such as volumes.
 
 | path | repo |
 |---|---|
@@ -373,6 +379,7 @@ merge mints a CalVer tag at its squash commit. Upstream sync runs through
 | `plugin-deploy-local/` | [opencharly/plugin-deploy-local](https://github.com/opencharly/plugin-deploy-local) |
 | `plugin-deploy-pod/` | [opencharly/plugin-deploy-pod](https://github.com/opencharly/plugin-deploy-pod) |
 | `plugin-deploy-vm/` | [opencharly/plugin-deploy-vm](https://github.com/opencharly/plugin-deploy-vm) |
+| `plugin-deploy/` | [opencharly/plugin-deploy](https://github.com/opencharly/plugin-deploy) |
 | `plugin-desktop-kind/` | [opencharly/plugin-desktop-kind](https://github.com/opencharly/plugin-desktop-kind) |
 | `plugin-distro/` | [opencharly/plugin-distro](https://github.com/opencharly/plugin-distro) |
 | `plugin-fleet/` | [opencharly/plugin-fleet](https://github.com/opencharly/plugin-fleet) |
@@ -384,6 +391,7 @@ merge mints a CalVer tag at its squash commit. Upstream sync runs through
 | `plugin-preempt/` | [opencharly/plugin-preempt](https://github.com/opencharly/plugin-preempt) |
 | `plugin-substrate/` | [opencharly/plugin-substrate](https://github.com/opencharly/plugin-substrate) |
 | `plugin-vm/` | [opencharly/plugin-vm](https://github.com/opencharly/plugin-vm) |
+| `plugin-volume/` | [opencharly/plugin-volume](https://github.com/opencharly/plugin-volume) |
 
 ### Plugins: Check and control verbs
 
@@ -412,7 +420,8 @@ merge mints a CalVer tag at its squash commit. Upstream sync runs through
 
 ### Plugins: Host and service primitives
 
-21 repos — the small declarative units a deploy installs on a target: services, users, udev, crypto, ssh.
+21 repos — the small declarative units a deploy installs on a target, or a check looks for there: services, users, groups,
+udev, crypto, ssh. `plugin-group` is the check of a user group; `plugin-unix-group` is the older verb that it replaces.
 
 | path | repo |
 |---|---|
@@ -421,7 +430,7 @@ merge mints a CalVer tag at its squash commit. Upstream sync runs through
 | `plugin-cmd/` | [opencharly/plugin-cmd](https://github.com/opencharly/plugin-cmd) |
 | `plugin-dns/` | [opencharly/plugin-dns](https://github.com/opencharly/plugin-dns) |
 | `plugin-enc/` | [opencharly/plugin-enc](https://github.com/opencharly/plugin-enc) |
-| `plugin-gpu/` | [opencharly/plugin-gpu](https://github.com/opencharly/plugin-gpu) |
+| `plugin-group/` | [opencharly/plugin-group](https://github.com/opencharly/plugin-group) |
 | `plugin-init/` | [opencharly/plugin-init](https://github.com/opencharly/plugin-init) |
 | `plugin-kernel-param/` | [opencharly/plugin-kernel-param](https://github.com/opencharly/plugin-kernel-param) |
 | `plugin-port/` | [opencharly/plugin-port](https://github.com/opencharly/plugin-port) |
@@ -437,6 +446,27 @@ merge mints a CalVer tag at its squash commit. Upstream sync runs through
 | `plugin-unit/` | [opencharly/plugin-unit](https://github.com/opencharly/plugin-unit) |
 | `plugin-unix-group/` | [opencharly/plugin-unix-group](https://github.com/opencharly/plugin-unix-group) |
 | `plugin-user/` | [opencharly/plugin-user](https://github.com/opencharly/plugin-user) |
+
+### Plugins: Capability types
+
+13 repos — what a deployment asks of its host or of another deployment, and what it offers to others: hardware, memory,
+storage, networks, endpoints, rights, and the values it is set up with.
+
+| path | repo |
+|---|---|
+| `plugin-cpu/` | [opencharly/plugin-cpu](https://github.com/opencharly/plugin-cpu) |
+| `plugin-device/` | [opencharly/plugin-device](https://github.com/opencharly/plugin-device) |
+| `plugin-driver-api/` | [opencharly/plugin-driver-api](https://github.com/opencharly/plugin-driver-api) |
+| `plugin-endpoint/` | [opencharly/plugin-endpoint](https://github.com/opencharly/plugin-endpoint) |
+| `plugin-env/` | [opencharly/plugin-env](https://github.com/opencharly/plugin-env) |
+| `plugin-gpu/` | [opencharly/plugin-gpu](https://github.com/opencharly/plugin-gpu) |
+| `plugin-isolation/` | [opencharly/plugin-isolation](https://github.com/opencharly/plugin-isolation) |
+| `plugin-memory/` | [opencharly/plugin-memory](https://github.com/opencharly/plugin-memory) |
+| `plugin-network/` | [opencharly/plugin-network](https://github.com/opencharly/plugin-network) |
+| `plugin-outbound/` | [opencharly/plugin-outbound](https://github.com/opencharly/plugin-outbound) |
+| `plugin-parameter/` | [opencharly/plugin-parameter](https://github.com/opencharly/plugin-parameter) |
+| `plugin-privilege/` | [opencharly/plugin-privilege](https://github.com/opencharly/plugin-privilege) |
+| `plugin-storage/` | [opencharly/plugin-storage](https://github.com/opencharly/plugin-storage) |
 
 ### Plugins: Core plumbing
 
@@ -465,7 +495,7 @@ merge mints a CalVer tag at its squash commit. Upstream sync runs through
 
 ### Plugins: Agents, terminals and automation
 
-13 repos — agent runtimes, terminal channels, workflow engines and the review/pipeline front-ends.
+14 repos — agent runtimes, terminal channels, workflow engines and the review/pipeline front-ends.
 
 | path | repo |
 |---|---|
@@ -475,6 +505,7 @@ merge mints a CalVer tag at its squash commit. Upstream sync runs through
 | `plugin-crabbox/` | [opencharly/plugin-crabbox](https://github.com/opencharly/plugin-crabbox) |
 | `plugin-dsh/` | [opencharly/plugin-dsh](https://github.com/opencharly/plugin-dsh) |
 | `plugin-feature/` | [opencharly/plugin-feature](https://github.com/opencharly/plugin-feature) |
+| `plugin-harness/` | [opencharly/plugin-harness](https://github.com/opencharly/plugin-harness) |
 | `plugin-herdr/` | [opencharly/plugin-herdr](https://github.com/opencharly/plugin-herdr) |
 | `plugin-openclaw/` | [opencharly/plugin-openclaw](https://github.com/opencharly/plugin-openclaw) |
 | `plugin-pipeline/` | [opencharly/plugin-pipeline](https://github.com/opencharly/plugin-pipeline) |
