@@ -338,17 +338,14 @@ if (argv.includes("--self-test")) {
   const absent = new Map();
   // THE CORPUS-ABSENT ARM — the one arm here that must NOT turn the gate red. A session worktree that
   // did not populate its submodules (U2) must leave every corpus-dependent check SKIPPING
-  // VISIBLY. The regression this exists for is a check that silently loses its skip and inverts from
-  // PASS to RED on every such tree, which is what HC-CLAUDE and HC-DSH did when their coverage arms were
-  // replaced by an unconditional generator call.
+  // VISIBLY. It catches a check that loses its skip, and so turns red on every such tree.
   // Both surviving derivations read the shared corpus: the farm needs skill FILES, the Claude arm
   // needs the catalog, and this fixture holds neither.
   const visible = ["carries no skills", "carries no catalog", "the .dsh/skills derivation check skipped", "enabledPlugins derivation check skipped"];
   // BOTH non-materialised shapes, because they are not the same tree and the difference is the defect:
   // `git worktree add` creates the submodule MOUNT POINT, so a session worktree (U2) has
-  // `marketplace/` PRESENT and EMPTY, not absent. Testing only the removed directory left the empty
-  // one unguarded — and with it the writer published a zero-skill corpus as a state, emptying the
-  // 353-entry farm (opencharly/opencharly#508).
+  // `marketplace/` PRESENT and EMPTY, not absent. A test of the absent directory alone leaves the empty
+  // one unguarded, and a writer that takes an empty corpus for a state empties the skill farm.
   const states = ["absent", "present-but-empty"];
   const emptied = (state) => (tree) => {
     rmSync(join(tree, "marketplace"), { recursive: true, force: true });
