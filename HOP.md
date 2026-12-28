@@ -697,7 +697,7 @@ Done when both runs, without and with it, are on this thread.
 ```
 
 On its hive's thread, `retry-backoff` has finished its work at 2026-12-28T10:00Z and says that it is free. The
-words after `Needs:`, `Hive:`, `Proves:` and `Knows:` are its deployment's:
+words after `Hive:`, `Proves:` and `Knows:` are its deployment's:
 
 ```markdown
 ## STATUS available
