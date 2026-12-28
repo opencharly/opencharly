@@ -836,7 +836,7 @@ function answeredSince(posts: Post[], from: string, to: string, since: number, b
 /**
  * Read an issue's thread in order and apply rules 3-7 and sections 7-8: who owns it, its
  * plan, its reservation, its open calls for help, and why each CLAIM, RELINQUISH, PLAN, DONE and
- * HELP did or did not count.
+ * HELP did or did not count, and why a SPIKE did not.
  */
 export function issueState(description: string, posts: Post[], tMin = REPLY_MINUTES): IssueState {
   const t = tMin * 60;
@@ -865,7 +865,8 @@ export function issueState(description: string, posts: Post[], tMin = REPLY_MINU
         answered("RCA");
         break;
       case "SPIKE":
-        if (st.hasRca && m.stance === "supports") st.hasSpike = true;
+        if (!st.hasRca) rule(p, false, "no RCA before it to test");
+        else if (m.stance === "supports") st.hasSpike = true;
         answered("SPIKE");
         break;
       case "PLAN":
@@ -976,6 +977,16 @@ export function unansweredBlocks(posts: Post[], author: string): Post[] {
   return posts.filter(
     (p) => p.msg?.verb === "BLOCK" && p.msg.to.includes(author) && !answeredSince(posts, author, p.msg.from, p.at, Infinity),
   );
+}
+
+/** A line that disposes of a finding, in the three forms of rule 13. */
+const DISPOSED = /^(\d+)\. (?:Fixed at `?[0-9a-f]{7,40}\b|Fixed in the description\b|Refuted: *\S)/gm;
+
+/** The findings, by number, of the validator's last BLOCK an author has yet to answer that `answer` leaves open (rule 13). */
+export function openFindings(posts: Post[], author: string, answer: string): string[] {
+  const block = unansweredBlocks(posts, author).filter((p) => p.msg?.from === VALIDATOR).at(-1);
+  const disposed = new Set([...answer.matchAll(DISPOSED)].map((x) => x[1]));
+  return [...(block?.msg?.body ?? "").matchAll(/^(\d+)\. /gm)].map((x) => x[1]).filter((n) => !disposed.has(n));
 }
 
 // --- obligations: what needs an agent, and when (rules 10, 11, 13; sections 7, 8) ----------
