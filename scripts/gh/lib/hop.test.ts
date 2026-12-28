@@ -96,6 +96,9 @@ test("To: and Head: exactly as section 2's table says", () => {
   assert.ok(parseMessage(m("CLAIM", "a", { to: ["b"] })), "a CLAIM may address the owner it takes over from");
   assert.ok(parseMessage(m("RELINQUISH", "a", { to: ["b"] })) && parseMessage(m("RELINQUISH", "a")), "a RELINQUISH offers an issue or gives it up");
   assert.equal(parseMessage(m("ASK", "a", { to: ["b", "c"], takeover: "2026-12-11T15:00Z" })), null, "a takeover ASK addresses one agent");
+  const takeover = m("ASK", "a", { to: ["b"], takeover: "2026-12-11T15:00Z" });
+  assert.ok(parseMessage(takeover, { on: "issue" }), "a takeover ASK stands on the issue");
+  assert.equal(parseMessage(takeover, { on: "pr" }), null, "a takeover ASK on a pull request has no effect");
   assert.equal(parseMessage(m("PLAN", "a", { head: HEAD1 })), null, "a PLAN carries no Head:");
   assert.ok(parseMessage(m("ASK", "a", { to: ["keeper"], head: HEAD1 }), { on: "pr" }), "an ASK on a pull request's thread may name a head");
   assert.equal(parseMessage(m("ASK", "a", { to: ["keeper"], head: HEAD1 }), { on: "issue" }), null, "but not on an issue's thread");
