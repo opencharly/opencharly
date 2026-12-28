@@ -50,7 +50,7 @@ command:logs	command	plugin-pod	renamed	M6	D-VENUE-1	`log`	candy manifest provid
 command:marketplace	command	plugin-marketplace	kept	authoring	§22	`marketplace generate`	candy manifest providers
 command:mcp	command	plugin-mcp	kept	workflow	§22	`mcp serve`	candy manifest providers
 command:merge:box	command	plugin-box	retired	M2	§22	none: no requirement describes it	candy manifest providers
-command:migrate	command	plugin-migrate	kept	authoring	§22 D-SCH-5	`migrate`	candy manifest providers
+command:migrate	command	plugin-migrate	kept	authoring	§22 D-SCH-13	`migrate`	candy manifest providers
 command:new:box	command	plugin-box	kept	M2	§22	`box new`	candy manifest providers
 command:ollama	command	plugin-ollama	non-first-party	M6	D-PLUG-7 D-CLI-3	`ollama.<command>` or `charly cmd <deployment> ollama`	candy manifest providers
 command:pipeline	command	plugin-pipeline	kept	workflow	§22 D-FLOW-1	`pipeline`	candy manifest providers

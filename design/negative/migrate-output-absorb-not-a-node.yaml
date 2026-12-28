@@ -1,4 +1,4 @@
-# rule: D-SCH-5
+# rule: D-SCH-13
 # def: #MigrateOutput
 # expect: absorb
 body: {}
