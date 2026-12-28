@@ -63,12 +63,12 @@ function alive(pid: number): boolean {
 
 /**
  * Acquire the lock for `key`, taking over a live holder. Returns a release function, or
- * `null` when a live holder would not exit within `graceMs`.
+ * the process id of a live holder that would not exit within `graceMs`.
  */
 export async function acquireLock(
   key: string,
   opts: { graceMs?: number; env?: Record<string, string | undefined> } = {},
-): Promise<(() => void) | null> {
+): Promise<(() => void) | number> {
   const path = lockPath(key, opts.env);
   let holder = 0;
   try {
@@ -84,7 +84,7 @@ export async function acquireLock(
     }
     const deadline = Date.now() + (opts.graceMs ?? 5000);
     while (alive(holder) && Date.now() < deadline) await new Promise((r) => setTimeout(r, 50));
-    if (alive(holder)) return null;
+    if (alive(holder)) return holder;
   }
   writeFileSync(path, `${process.pid}\n`);
   return () => {
