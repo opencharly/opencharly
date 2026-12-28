@@ -140,7 +140,7 @@ a defect in its `triggers:`.
 | Hard cutover / rename sweeps | `/charly-internals:cutover-policy` |
 | `charly check *` / a check bed / `disposable: true` beds / ADE (a candy's `description:` and its checks) | `/charly-check:check` |
 | Running a check bed — launching it, owning a long run, several beds at once, a failure only under load | `/charly-internals:bed-runs` |
-| `disposable: true` / preemptible / `requires_exclusive:` / autonomous destroy+rebuild | `/charly-internals:disposable`, `/charly-core:deploy` |
+| `disposable: true` / autonomous destroy+rebuild | `/charly-internals:disposable`, `/charly-core:deploy` |
 | Making, pasting or citing a claim: a count, an absence, a gate output, a commit id, a comparison | `/charly-internals:evidence` |
 | Git/`gh` workflow — a `feat/` branch, a commit and its trailers, the PR body, the C11 gate by change class, a push, the validator's `PASS` or `BLOCK`, a `BEHIND` branch, landing, CalVer, close-out | `/charly-internals:git-workflow`, `/charly-internals:coordination` |
 | The umbrella checkout — pins and gitlinks, `charly task ff` / `init` / `verify` / `prune`, the working set, a session worktree, cross-repo landing order | `/charly-internals:umbrella`, `/charly-internals:git-workflow` |
@@ -400,8 +400,8 @@ Each mandate applies the rules to one area. Its skill carries the rest.
   deploy or check command. Never interrupt a quiet long-running bed.
   *Detail:* `/charly-internals:disposable`.
 - **Deployments** (C3, C8). Run units rootless unless the stack declares `privilege: rootful`
-  (D-HW-10), and author mount points and leases in the candy as DESIGN's D-VOL rows give them. The
-  local document is written only by `charly` commands. *Detail:* `/charly-core:deploy`.
+  (D-HW-10), and author mount points and leases in the candy as DESIGN's D-VOL rows give them. D-DOC-4
+  says who writes the local document. *Detail:* `/charly-core:deploy`.
 - **Delegation** (C1, C8). Delegate bounded, independent work when it pays. You stay responsible
   for the brief, the integration, the evidence and every action a worker takes, and you stop every
   worker you start. Landing needs the independent `pr-validator`, never impersonated.
