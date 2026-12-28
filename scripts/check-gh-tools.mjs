@@ -435,6 +435,7 @@ if (argv.includes("--self-test")) {
     ["the hook keeps a legacy Agent:", "trailer", CLI, (s) => s.replace("for (const k of LEGACY_TRAILERS) {", "for (const k of [] as string[]) {")],
     ["a person's commit gets trailers", "trailer", CLI, (s) => s.replace("if (!own.session) return [];", "")],
     ["an issue may carry a label outside the taxonomy", "issue", CLI, (s) => s.replace('  await refuseUnknownLabels(flags.repo.split("/")[0], labels);\n', "")],
+    ["an issue file may leave its section empty", "issue", CLI, (s) => s.replace("if (flags[key] && !hasSection(msg.body, heading))", "if (false)")],
     ["an issue without the HOP notice", "issue", CLI, (s) => s.replace("parts.push(`---\\n\\nAll comments on this issue should use [HOP](${SPEC_URL}).`);", "")],
     ["session end keeps the scratch", "session", CLI, (s) => s.replace("    rmSync(dir, { recursive: true, force: true });\n    out(`session end: removed", "    out(`session end: removed")],
     ["session scratch never reports", "session", CLI, (s) => s.replace("if (!dir || bytes <= over) return EXIT.OK;", "return EXIT.OK;")],
@@ -2256,6 +2257,17 @@ async function issue() {
     r.code === 0 && created.at(-1)?.labels?.join(",") === "category:runtime,type:fix,basis:behavior,requires:podman,requires:kvm" && created.at(-1)?.body?.includes("## Root cause analysis\nThe step writes"),
     "issue POSTs the three axes and every requires: value as labels, and a given section in the body",
   );
+  for (const [flag, heading] of [["--rca-file", "## Root cause analysis"], ["--spike-file", "## Spike"]]) {
+    for (const [what, text] of [["that begins with the heading of its section", `${heading}\nSupports: the parent is made first.\n`], ["without text", "\n"]]) {
+      writeFileSync(rca, text);
+      const filed = created.length;
+      r = await cli([...issueBase, flag, rca, ...idArgs]);
+      expect(r.code === 5 && created.length === filed && r.err.includes(`${flag}: ${rca} leaves the section '${heading}' empty`), `issue refuses a ${flag} ${what}, before it POSTs anything (exit ${r.code}: ${r.err.trim().slice(0, 200)})`);
+    }
+  }
+  writeFileSync(rca, "Supports: the parent is made first.\n\n### Output\nrc=0\n");
+  r = await cli([...issueBase, "--spike-file", rca, "--dry-run", ...idArgs]);
+  expect(r.code === 0 && r.out.includes("## Spike\nSupports: the parent is made first.\n\n### Output\nrc=0\n"), "issue takes a file whose own headings are smaller than the section's");
   r = await cli(issueBase.filter((a) => a !== "--observed" && a !== "mkdir exits 1").concat(idArgs));
   expect(r.code === 5 && /--observed is required/.test(r.err), "issue refuses a problem statement without its observed behaviour");
   r = await cli(issueBase.map((a) => (a === "basis:behavior" ? "basis:missing" : a)).concat(idArgs));
