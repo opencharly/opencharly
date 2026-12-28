@@ -16,7 +16,7 @@
 # (hooks/pre-commit-gate.sh) both call THIS file, so the set of judged builders is
 # declared once and cannot drift between the two callers.
 #
-# The set is a list, not five hard-coded lines, so a builder is added or removed in
+# The set is a list, so a builder is added or removed in
 # one place — and the runner names each builder as it runs it, so a pasted transcript
 # says WHICH builder failed.
 set -euo pipefail
@@ -25,8 +25,6 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT"
 
 BUILDERS=(
-  scripts/ff-evidence.sh
-  scripts/ff-body.sh
   scripts/sync-dispatcher.sh
   scripts/init-submodules.sh
   scripts/measure-clone.sh

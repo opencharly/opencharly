@@ -418,20 +418,19 @@ pin-check:
         timeout: 30m
 
 # -----------------------------------------------------------------------------
-# self-test — exercise the two committed CI-body builder scripts (their --self-test
-# runs on every commit; the scripts stay because they are umbrella-specific PR-body
-# generators, not maintenance sweeps the generic verbs cover) and the measurement
-# script's clone path — the part of it that does NOT run in the ordinary measurement.
+# self-test — run the --self-test of each builder script the umbrella ships, as every
+# commit does, and the measurement script's clone path — the part of it that does NOT
+# run in the ordinary measurement.
 # -----------------------------------------------------------------------------
 self-test:
   task:
-    description: Self-test the committed CI body/pin-evidence builders + the dispatcher splice + the submodule initializer + the measurement's clone path
+    description: Self-test the dispatcher splice, the submodule initializer, the measurement's clone path and the pin search
     dir: .
     plan:
       # The SET is owned by scripts/self-test.sh, so the commit gate can reach it
       # without the charly binary (opencharly/opencharly#498) and the two callers
       # cannot drift (C4).
-      - run: self-test ff-evidence + ff-body + sync-dispatcher + init-submodules + measure-clone
+      - run: self-test sync-dispatcher + init-submodules + measure-clone + pin-grep
         command: bash scripts/self-test.sh
         timeout: 5m
         context: [runtime]
