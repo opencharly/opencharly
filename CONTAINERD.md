@@ -4,7 +4,7 @@ Configuration reference for containerd, nerdctl, k3s and crun/krun on one Linux 
 rootful and rootless, with and without nested instances.
 
 This is one of charly's host references. It is for whoever prepares a host for charly's
-containerd substrate; "you" on this page is that reader. [IMAGE.md](IMAGE.md) specifies the
+containerd driver; "you" on this page is that reader. [IMAGE.md](IMAGE.md) specifies the
 images that prepare such a host. The measurements on this page come from two machines, the
 **measured hosts**: the **btrfs host** has a btrfs root filesystem and the **XFS host** a
 single XFS root filesystem.

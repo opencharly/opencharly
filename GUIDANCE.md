@@ -26,10 +26,10 @@ needs the other four, or any page about why, to do that. Within an item, show it
 
 ## The words
 
-One word for one thing, the same on every page. A term is defined here and nowhere else; every
-other page uses it as defined and, where a reader may not know it, points here. Three documents
-keep a registry of their own, for the words of their own subject: the architecture (its closed
-term registry), the Hive Optimization Protocol (agent, slug, thread, description, owner, pull
+One word for one thing, the same on every page, except where this page gives two kinds of pages
+different words. A term is defined here and nowhere else; every other page uses it as defined and,
+where a reader may not know it, points here. Three documents keep a registry of their own, for
+the words of their own subject: the architecture (its closed term registry), the Hive Optimization Protocol (agent, slug, thread, description, owner, pull
 request, author, head, validator, verdict, Time) and the product README (its vocabulary).[^owners]
 Where one of them uses a word of these tables, it uses it in the meaning given here.
 
@@ -72,8 +72,8 @@ lesser version of the same instructions.
 ### Words of the product
 
 The first time a page uses one of these, say what it means, in these words. The product README's
-vocabulary holds the exact definitions, and the words not listed here: layer, deploy, substrate,
-plugin.[^product] The why-pages use **chamber** instead of box, candybox and check bed.
+vocabulary holds the exact definitions, and the words not listed here, such as deploy and
+plugin.[^product]
 
 | Word | First-use explanation |
 |---|---|
@@ -92,27 +92,40 @@ The words of the method — spike, Risk Driven Development, Agent Driven Evaluat
 Driven Design — are rules, so the rulebook defines them, and the vision says why the hive works
 that way.[^rules]
 
-### Two sets of product words
+### Which page uses which names
 
-The words of the product are the shipped tool's; the product README, the rulebook, the host
-references and the skills use them. The architecture specifies the tool as it must become, in
-its closed term registry, and the grievances page writes its examples in that grammar. Where
-they differ:
+The architecture specifies the tool as it must become, and its closed term registry has one name
+for each concept. The release that a reader has installed still spells some concepts another way.
+So the names for the parts of the tool depend on the page:
 
-| The shipped tool | In the architecture and the grievances page |
+| Page | Its names |
+|---|---|
+| the architecture, and the examples of the grievances page | the registry's names, and no other |
+| the why-pages | *chamber* for a box, a candybox and a check bed; for the rest, as on every other page |
+| every other page | the words of *Words of the product*; a word that the shipped tool spells in a command, an option, a field or its output, as the tool spells it; for the rest, the registry's name |
+
+These are the names that differ, as far as a page often meets them:
+
+| Every other page | The architecture, and the examples of the grievances page |
 |---|---|
 | plan (`plan:`) | a candy's checks: the `check` steps of its `step:` list |
 | check bed: a deploy you write and mark `disposable: true` | check instance: generated from the candy, never written |
 | deploy, or deployment: the two mean the same | deployment |
 | candybox | no single word: a deployment, and the guest inside a `pod` or `vm` |
-| layer: a candy with no base | candy |
-| substrate | deployment kind; venue for where a deployment is reached |
 | plugin; each word a plugin registers is a provider | plugin, and no word for "provider" |
 | `base:` with a candy list | `from:` with `require:` |
 
-Keep to the set of the page you are on, and do not mix the two on one page. The architecture
-cannot use the left column at all: its own check fails on those words, and on every other word
-its closed term registry lists under "Not". Read that registry before writing there.
+When a release spells only the registry's name for a concept, the old name leaves this page and
+every other.
+
+The registry also lists, under "Not", the words it refuses for each concept. Where the shipped tool
+does not spell such a word, no page uses it for that concept. For a *layer* that means a candy, write
+candy. For a *substrate*, write deployment kind where you mean what a box or a candy is deployed as
+(a pod, a VM, a Kubernetes workload), and venue where you mean the place in which a deployment is
+reached. A word keeps its other senses: a container image has layers.
+
+Read the registry before you write in the architecture: its own check fails there on every word
+listed under "Not".
 
 ## The hive image
 
@@ -138,8 +151,8 @@ reader who has never kept bees understands it at once, and it is something real 
 **Where a picture may appear.** In the pages that explain why, in the READMEs — the door — and in
 the site's chrome. A README pairs each picture with the product word it stands for (a chamber is
 built from a *box*), so a newcomer learns both at once. The how-pages — the rulebook, the
-architecture, the protocol, the skills — use the plain words and the defined terms only. On the
-site, a page is a *cell* and a group of pages a *comb*; nowhere else is *cell* a picture.
+architecture, the protocol, the skills — use the plain words and the defined terms only, and the
+architecture those of its registry.
 
 **The tone.** Friendly, curious, busy, warm: a light read, with a smile.
 
@@ -235,8 +248,9 @@ never to make it milder.
 Besides the `guidance` skill's review, answer these:
 
 - Can the reader do what the page is for without opening a page of another depth?
-- Is every product word explained the first time, in the words of this page, and from one set
-  only?
+- Is every product word explained the first time, in the words of this page or, where it has
+  none, of the product README's vocabulary? Is it the name that *Which page uses which names* gives
+  this kind of page?
 - Does every reference name the document by its purpose and the target by its defined name,
   with no position anywhere?
 - If the page is a core document, does its body stand alone, with every pointer in its notes?
