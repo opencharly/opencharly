@@ -1605,7 +1605,7 @@ _streamMethodWord: [for w, r in _method if r.stream {w}] // D-PROTO-10
 	endpoint?:    {[#Name]: #ResolvedEndpoint}
 } @owner(core)
 #RunInput: {
-	config!:    #Opaque    // S10: the arguments, in the form D-CLI-8 gives them
+	config!:    #Opaque    // S10: the arguments, in the form D-CLI-10 gives them
 	directory!: #Directory // the working directory, or the one `-C` names
 	repo_root?: #Directory // the root of the call's project; absent when the command runs outside one
 	format: *"text" | "json" // D-CLI-4: the form of what the command prints
@@ -1668,8 +1668,8 @@ _pluginMethodWord: [for w, _ in _pluginMethod {w}]
 	mutates:     *false | bool
 	interactive: *false | bool // gets each key of its terminal as typed
 	argument!:   #Opaque // S10: a closed definition of the plugin, with a field for each argument
-	place?:      [_, ...] & [...#ArgumentName] & list.UniqueItems() // the arguments typed by place, in this order
-	rest?:       #ArgumentName // the list that takes every word after those, as typed
+	place?:      [_, ...] & [...#ArgumentName] & list.UniqueItems() // D-CLI-9: the arguments typed by place, in this order
+	rest?:       #ArgumentName // D-CLI-9: the list that takes every word after those, as typed
 } @owner(spec)
 #ArgumentName: =~"^[a-z][a-z0-9]*(_[a-z0-9]+)*$" @owner(spec)
 // D-PROTO-25: one command of the call, as the store `command` reports it.
