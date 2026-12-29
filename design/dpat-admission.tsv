@@ -74,3 +74,13 @@ plugin-marketplace/schema/marketplace.cue	dup	#MarketplaceFamily	1	the plugin ow
 spec/schema/marketplace.cue	dup	#MarketplaceFamily	1	the plugin owns the definition, and spec keeps its copy until core composes its schema from the modules of the plugins	opencharly/spec#836
 plugin-marketplace/schema/marketplace.cue	dup	#MarketplaceSettings	1	the plugin owns the definition, and spec keeps its copy until core composes its schema from the modules of the plugins	opencharly/spec#836
 spec/schema/marketplace.cue	dup	#MarketplaceSettings	1	the plugin owns the definition, and spec keeps its copy until core composes its schema from the modules of the plugins	opencharly/spec#836
+plugin-mcp/schema/mcp.cue	dup	#McpCheck	1	the plugin owns the definition, and spec keeps its copy until core composes its schema from the modules of the plugins	opencharly/spec#836
+plugin-mcp/schema/mcp.cue	dup	#McpCheckAlt	1	the plugin owns the definition, and spec keeps its copy until core composes its schema from the modules of the plugins	opencharly/spec#836
+plugin-mcp/schema/mcp.cue	dup	#McpCheckEndpoint	1	the plugin owns the definition, and spec keeps its copy until core composes its schema from the modules of the plugins	opencharly/spec#836
+plugin-mcp/schema/mcp.cue	dup	#McpCheckTool	1	the plugin owns the definition, and spec keeps its copy until core composes its schema from the modules of the plugins	opencharly/spec#836
+plugin-mcp/schema/mcp.cue	dup	#McpCheckCall	1	the plugin owns the definition, and spec keeps its copy until core composes its schema from the modules of the plugins	opencharly/spec#836
+spec/schema/verb.cue	dup	#McpCheckAlt	1	the plugin owns the definition, and spec keeps its copy until core composes its schema from the modules of the plugins	opencharly/spec#836
+spec/schema/verb.cue	dup	#McpCheck	1	the plugin owns the definition, and spec keeps its copy until core composes its schema from the modules of the plugins	opencharly/spec#836
+spec/schema/verb.cue	dup	#McpCheckEndpoint	1	the plugin owns the definition, and spec keeps its copy until core composes its schema from the modules of the plugins	opencharly/spec#836
+spec/schema/verb.cue	dup	#McpCheckTool	1	the plugin owns the definition, and spec keeps its copy until core composes its schema from the modules of the plugins	opencharly/spec#836
+spec/schema/verb.cue	dup	#McpCheckCall	1	the plugin owns the definition, and spec keeps its copy until core composes its schema from the modules of the plugins	opencharly/spec#836
