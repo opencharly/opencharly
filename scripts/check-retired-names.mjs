@@ -15,8 +15,9 @@
 // Direction 3 is what makes a wrong-tree or stale baseline FAIL LOUDLY instead of silently
 // mis-freezing debt.
 //
-// SCOPE: `*_test.go` is out of scope (a test does not ship), and a comment-only line is out
-// of scope (it is prose about the code, which is 14.3's subject, not a mechanism). The gate
+// SCOPE: `*_test.go` is out of scope (a test does not ship), and a comment is out of scope,
+// on its own line or behind code (it is prose about the code, which is 14.3's subject, not a
+// mechanism). The gate
 // reads each repo's PINNED HEAD and names the revision it judged; a missing checkout is a
 // VISIBLE skip, never a silent pass.
 //
@@ -39,6 +40,23 @@ const REPOS = ["charly", "sdk", "spec"];
 const BASELINE = "design/retired-names.tsv";
 const RETIRED = /\b(compat|legacy)/; // a LEADING boundary only: `compatLayer` is a shim, `incompatible` is English
 const TEST_FILE = /(?:_test\.go)$/;
+
+/**
+ * codeOf(line) — a Go line without its trailing comment. A `//` inside a string, a raw string
+ * or a rune is code; a raw string that the line does not close runs to the line's end.
+ */
+function codeOf(line) {
+  let quote = "";
+  for (let i = 0; i < line.length; i += 1) {
+    const c = line[i];
+    if (quote !== "") {
+      if (c === "\\" && quote !== "`") i += 1;
+      else if (c === quote) quote = "";
+    } else if (c === '"' || c === "'" || c === "`") quote = c;
+    else if (c === "/" && line[i + 1] === "/") return line.slice(0, i);
+  }
+  return line;
+}
 
 let failed = 0;
 const fail = (m) => {
@@ -103,7 +121,11 @@ function scan(root, rev) {
         out.comments += 1;
         continue;
       }
-      if (!RETIRED.test(content) || TEST_FILE.test(path)) continue;
+      if (TEST_FILE.test(path)) continue;
+      if (!RETIRED.test(codeOf(content))) {
+        out.comments += 1;
+        continue;
+      }
       const key = `${repo}:${path}`;
       out.actual.set(key, (out.actual.get(key) ?? 0) + 1);
     }
@@ -141,7 +163,7 @@ function judge(title, result, baseline) {
       fail(`${key}: the census records ${want} site(s) and the tree carries NONE — lower the census to zero and delete the row (C6)`);
     }
   }
-  emit(`  info  ${result.comments} comment-only line(s) out of scope (14.3's subject); test files out of scope`);
+  emit(`  info  ${result.comments} comment(s) out of scope (14.3's subject); test files out of scope`);
   return lines.join("\n");
 }
 
@@ -230,6 +252,37 @@ function selfTest() {
       true,
     ]);
     cases.push([
+      "a mention in a comment BEHIND code is out of scope too",
+      fixture(join(scratch, "g"), (dir) => writeFileSync(join(dir, "spec", "packet.go"), "package spec\n\nfunc Form(b byte) int {\n\tif b == '\"' { // the legacy form of a packet\n\t\treturn 1\n\t}\n\treturn 0\n}\n")),
+      true,
+      2, // this comment, and the one of the census file
+    ]);
+    cases.push([
+      "a retired name behind a DIVISION turns the gate RED",
+      fixture(join(scratch, "l"), (dir) => writeFileSync(join(dir, "spec", "ratio.go"), "package spec\n\nvar ratio = total / legacyCount\n")),
+      false,
+    ]);
+    cases.push([
+      "a retired name in a STRING behind a // of its own turns the gate RED",
+      fixture(join(scratch, "h"), (dir) => writeFileSync(join(dir, "spec", "url.go"), "package spec\n\nconst url = \"https://example.org/\\\"/legacy\" // the address\n")),
+      false,
+    ]);
+    cases.push([
+      "a comment behind a string with an escaped quote is out of scope",
+      fixture(join(scratch, "i"), (dir) => writeFileSync(join(dir, "spec", "quote.go"), "package spec\n\nconst quote = \"a\\\"b\" // the legacy form\n")),
+      true,
+    ]);
+    cases.push([
+      "a retired name behind a // in a RAW string turns the gate RED",
+      fixture(join(scratch, "j"), (dir) => writeFileSync(join(dir, "spec", "raw.go"), "package spec\n\nconst raw = `https://example.org/legacy`\n")),
+      false,
+    ]);
+    cases.push([
+      "a comment behind a RAW string that ends in a backslash is out of scope",
+      fixture(join(scratch, "k"), (dir) => writeFileSync(join(dir, "spec", "path.go"), "package spec\n\nconst path = `C:\\` // the legacy form\n")),
+      true,
+    ]);
+    cases.push([
       "a missing checkout is a VISIBLE skip, not a silent pass",
       fixture(join(scratch, "f"), (dir) => rmSync(join(dir, "sdk"), { recursive: true, force: true })),
       true,
@@ -239,12 +292,16 @@ function selfTest() {
   }
 
   let reds = 0;
-  for (const [title, root, wantClean] of cases) {
+  for (const [title, root, wantClean, wantComments] of cases) {
     failed = 0;
     const r = scan(root, "main");
     const out = judge(`\n== ${title}`, r, loadBaseline(root));
     const clean = failed === 0;
     let armOk = clean === wantClean;
+    if (armOk && wantComments !== undefined && r.comments !== wantComments) {
+      armOk = false;
+      console.log(`  FAIL  self-test: ${r.comments} comment(s) counted, want ${wantComments}`);
+    }
     const wantSkip = title.startsWith("a missing checkout");
     if (armOk && wantSkip && !out.includes("SKIP  sdk:")) {
       armOk = false;

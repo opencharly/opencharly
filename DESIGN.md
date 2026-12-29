@@ -958,7 +958,7 @@ These rules need the whole load, the registry or plugin data. The last column sa
 | D-VAL-6 | A deployment's form is one the `os` at the end of its box's `from:` chain gives (D-FORM-1); the error names the deployment and the `os`. | core | — |
 | D-VAL-8 | A candy has substance: content of its own, `from:`, `require:` or an inner node. A mapping that holds only a `description` is never a node, so a misspelled field cannot pass as an inner candy. | candy | `rules.cue` |
 | D-VAL-13 | Every `publish` key names an `endpoint` that the stack of the deployment provides; the guest side is its port. Endpoints that share a guest port and transport share one publication: published to one host port they are that one, and to two different host ports they are an error naming both. | core | — |
-| D-VAL-14 | A node names a capability at most once, under `need:` or under `use:` and never under both (D-CAP-1). The error names the capability. | core | `rules.cue` |
+| D-VAL-14 | A node names a capability at most once, under `need:` or under `use:` and never under both (D-CAP-1). | core | `rules.cue` |
 | D-VAL-15 | No two endpoints of one stack have the same address (D-CAP-8). The error names both. | core | `rules.cue` |
 | D-VAL-16 | A plugin of the registry serves every kind, verb, capability type and driver word a document writes (D-PLUG-4). The error names the word and the plugin that owns it. | core | `rules.cue` |
 | D-VAL-17 | A `mount` entry whose key names no declared mount point states its `path`. A mount with a `name` has no `type` and no `host`. A mount without a `name` and a `volume` node written in the same deployment never share a name (the heading *Name and lifetime*). The error names the deployment and the mount. | mount | — |

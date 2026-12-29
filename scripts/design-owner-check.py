@@ -2,7 +2,7 @@
 """design-owner-check.py — every top-level definition of DESIGN.cue names its owner (D-REPO-4).
 
 An owner is @owner(<word>) or the definition's @vocab(<word>) (registry -> core), written once.
-A derived word list, map or union (D-PAT-5) states none and takes its source's.
+A derived word list, map or union states none and takes its source's.
 Owners are the words of the DESIGN.md Owner column: org, core, spec, sdk and a plugin's word.
 
 Usage: design-owner-check.py <DESIGN.cue> <owners-file>   (owners-file: one owner word per line)
@@ -17,7 +17,7 @@ import sys
 DERIVED_LIST = re.compile(r'^_[A-Za-z]*Word: \[for w, _ in ([_#][A-Za-z0-9]+) \{w\}')
 DERIVED_FILTERED = re.compile(r'^_[A-Za-z]*Word: \[for w, r in ([_#][A-Za-z0-9]+) if ')
 DERIVED_MAP = re.compile(r'^_[A-Za-z]+: \{for k, _ in ([_#][A-Za-z0-9]+) \{')
-# D-PAT-5 D4: a union over a tag table's arms is derived from that table
+# a union over a tag table's arms is derived from that table
 DERIVED_UNION = re.compile(r'or\(\[for _, a in ([_#][A-Za-z0-9]+) \{a\}\]\)')
 
 
