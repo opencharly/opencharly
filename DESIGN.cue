@@ -419,7 +419,7 @@ _reserved: strings.Join(list.Concat([_kindWord, _deploymentKindWord]), "|") @own
 // A package is named, once: a bare name for an OS package or a manager package, or a mapping for
 // a manager package that carries its manager's config (D-IR-6). The set is a block list of names.
 #PackageEntryAlt: {name: #Package, managed: #ManagedPackage} @owner(spec)
-#PackageSet: [...or([for _, a in #PackageEntryAlt {a}])] // D-CANDY-2: names, never a map
+#PackageSet: [...or([for _, a in #PackageEntryAlt {a}])] // D-CANDY-13: names, never a map
 #ManagedPackage: {name!: #ManagerLocator, #ManagerPackage...} @owner(spec)
 #ManagerPackage: {config?: #Opaque} @owner(spec) // S10: the owning manager plugin's config
 #Content: {
@@ -441,7 +441,7 @@ _reserved: strings.Join(list.Concat([_kindWord, _deploymentKindWord]), "|") @own
 	description!: #Text // D-KIND-3
 	step?:        [...#Step]
 	on?:          [...#CheckOn] & list.UniqueItems() // D-CHK-1: the deployments its checks run on, each realized as a check instance (D-CHK-2)
-	require?:     #RefSet @ref(candy) // D-CANDY-2: candies only, by reference
+	require?:     #RefSet @ref(candy) // D-CANDY-13: candies only, by reference
 	need?:        #CandyNeed
 	use?:         #CandyUse
 	provide?:     #Provide
@@ -452,14 +452,14 @@ _reserved: strings.Join(list.Concat([_kindWord, _deploymentKindWord]), "|") @own
 	packaging?:   #Packaging
 	default?:     #NodeDefault        // what applies to the deployments made from a box that composes it (§14.5)
 } @owner(candy)
-// The native-package metadata of charly's own packages (D-CANDY-6), which `plugin-release-package` reads.
+// The native-package metadata of charly's own packages (D-CANDY-14), which `plugin-release-package` reads.
 #Packaging: {
 	name!:    #Name
 	format!:  [...or(_packageFormatWord)] & list.UniqueItems()
 	depend?:  {[or(_packageFormatWord)]: #NameSet} // what core itself needs, per package format
-	variant?: {[#Name]: #PackagingVariant}         // D-CANDY-6
+	variant?: {[#Name]: #PackagingVariant}         // D-CANDY-14
 } @owner(spec)
-// A variant is one package of the family (D-CANDY-6). The variant keyed by the packaging `name`
+// A variant is one package of the family (D-CANDY-14). The variant keyed by the packaging `name`
 // is the package of that name; every other variant `<v>` is the package `<name>-<v>`. `plugin`
 // names the plugins the variant ships beside the binary; `depend` names the others whose packages
 // it brings (a built-in plugin, which the binary carries, D-PLUG-11). Both name a plugin by its WORD, never by its
@@ -1050,7 +1050,7 @@ _permissionWord: [for w, _ in _permission {w}]
 	description!: #Text
 	caption!:     #Text  // D-KIND-6: the words a harness shows for the marketplace
 	imprint!:     #Name  // D-KIND-6: the name its corpus is distributed under to the harnesses' installers
-	keeper!:      #Text  // D-KIND-6: who answers for the corpus, its keeper (§1)
+	keeper!:      #Text  // D-KIND-6: who answers for the corpus, its keeper (the heading *Vocabulary — the closed term registry*)
 	codebase!:    #Repo  // D-KIND-6: the repository the corpus is published in, which the harnesses' installers fetch (D-REF-3)
 	homepage?:    #Url   // D-KIND-6: the page a harness links for the marketplace
 	license!:     #Text  // D-KIND-6: the license the corpus is published under
@@ -1605,7 +1605,7 @@ _streamMethodWord: [for w, r in _method if r.stream {w}] // D-PROTO-10
 	endpoint?:    {[#Name]: #ResolvedEndpoint}
 } @owner(core)
 #RunInput: {
-	config!:    #Opaque    // S10: the arguments, in the form D-CLI-8 gives them
+	config!:    #Opaque    // S10: the arguments, in the form D-CLI-10 gives them
 	directory!: #Directory // the working directory, or the one `-C` names
 	repo_root?: #Directory // the root of the call's project; absent when the command runs outside one
 	format: *"text" | "json" // D-CLI-4: the form of what the command prints
@@ -1668,8 +1668,8 @@ _pluginMethodWord: [for w, _ in _pluginMethod {w}]
 	mutates:     *false | bool
 	interactive: *false | bool // gets each key of its terminal as typed
 	argument!:   #Opaque // S10: a closed definition of the plugin, with a field for each argument
-	place?:      [_, ...] & [...#ArgumentName] & list.UniqueItems() // the arguments typed by place, in this order
-	rest?:       #ArgumentName // the list that takes every word after those, as typed
+	place?:      [_, ...] & [...#ArgumentName] & list.UniqueItems() // D-CLI-9: the arguments typed by place, in this order
+	rest?:       #ArgumentName // D-CLI-9: the list that takes every word after those, as typed
 } @owner(spec)
 #ArgumentName: =~"^[a-z][a-z0-9]*(_[a-z0-9]+)*$" @owner(spec)
 // D-PROTO-25: one command of the call, as the store `command` reports it.

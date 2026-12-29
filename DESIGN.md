@@ -1,114 +1,74 @@
 # DESIGN.md — OpenCharly architecture
 
-> **Status: normative, and ahead.** This document and its schema `DESIGN.cue` define how charly, its
-> contract module `spec`, its author library `sdk`, every plugin and every candy repository work.
-> They lead, and code, configuration and documentation catch up with them (D-LAW-11). Read these laws first:
-> D-LAW-2 (what is dead), D-LAW-11 (what binds), D-LAW-12 (how a rule is cited) and D-LAW-13 (when
-> the design changes).
+> This document and its schema `DESIGN.cue` say what charly, `spec`, `sdk`, every plugin and every candy repository must do.
+> They lead, and code, configuration and documentation follow (D-LAW-11). Read D-LAW-2, D-LAW-11, D-LAW-12 and D-LAW-13
+> first.
 
 ## 1. Purpose and laws
 
-charly is a **plugin host**. Core reads a project, links and validates it, routes calls, binds
-capabilities and stores results, and nothing else. Every word an author writes beyond the
-directives — every kind of node, every verb a step performs, every capability type, every driver,
-every command — is served by a **plugin** over one protocol. What charly can do is
-the sum of its built-in plugins and of those a document declares, and a new capability is a new row of an existing
-mechanism, served by a plugin, never a change to core.
+charly is a **plugin host**: plugins serve every word an author writes except core's own (D-CORE-2), over one protocol, and a new capability is a new row of an existing mechanism, served by a plugin, never a change to core. The first-party plugins
+compose **candies** into **boxes**, build boxes into **artifacts**, bring them to life as **deployments**, and prove each
+result with **checks**. Every example uses a first-party word; none of them is a rule about that word.
 
-The first-party plugins are one instance of that architecture: they compose **candies** into
-**boxes**, build boxes into **artifacts**, bring them to life as **deployments** (pods, VMs,
-Kubernetes clusters, configured hosts and agent workloads), and prove each result with the **checks** its
-candies carry. Every example in this document uses a first-party word; none of them is a rule
-about that word.
+- **Part I** is the plugin architecture: core, plugins, the protocol and capabilities.
+- **Part II** is the schema that every plugin's words are written in.
+- **Part III** is what authors write with the first-party words.
+- **Part IV** is the runtime, the command line and the repositories.
 
-This document specifies the **wireframe and the schema**: what an author, a plugin writer and a
-keeper can observe — the documents, the plugin protocol, the model, the names and the guarantees
-the running system gives. It never specifies how a module achieves any of it: the structure of the
-code, code rules, tools, scripts, gates and CI are the rulebook's and the skills' (D-LAW-9). Its words are the registry of §2, which
-is stricter than the product README, the description of the shipped tool: where the README uses
-another word for one of these terms, that word usually stands under "Not" in §2, beside the term
-that replaces it. The name charly also stands for more than this software; what else it names is
-[`GUIDANCE.md`](GUIDANCE.md)'s, and none of that is specified here. Where a requirement turns on
-who answers for something, the word is **keeper**: a role,
-held by whoever is responsible for a project, a host or a deployment. They
-set it up, they decide what may be done to it, and the loss is theirs if it breaks. Each use says
-what is kept: the design, a project, a host, a cluster.
-
-The document follows the architecture. **Part I** is the plugin architecture: what core is, what a
-plugin is, how the two talk, how plugins reach each other, how a plugin is built and declared, and
-how capabilities wire plugins and nodes together. **Part II** is the schema foundation every
-plugin's words are written in. **Part III** is what authors write with the first-party words, and
-**Part IV** is the runtime, the command line and the repositories. What checks this document
-against its schema is described in [`design/checks.md`](design/checks.md).
+[`design/checks.md`](design/checks.md) says what checks this document against its schema, and
+[`GUIDANCE.md`](GUIDANCE.md) what else the name charly stands for, none of which is specified here.
 
 | ID | Law | Owner |
 |---|---|---|
 | D-LAW-1 | **One concept, one name, one form.** No synonyms, aliases, re-exports, fallback branches, dual code paths, or a second authored way to write one statement. | org |
-| D-LAW-2 | **Nothing dead.** Dead is code or documentation of a first-party word (one written without a namespace, D-PLUG-7), or of a field, a method or an operation of one, that this design does not name, and it is deleted; one that a change takes out of the design is dead with that change. A namespaced word, a shape this design states only as `#Opaque`, which the module of its plugin defines (S10), such as the arguments of a command or the messages of an api, and the way a module is built (D-LAW-9) are not this design's to name, so none of them is dead for being absent from it. What the design does name is never dead: where no code serves it or no document writes it yet, the code or the document is still to be written, and use is never the test of whether it belongs here. | org |
-| D-LAW-3 | **Core is a plugin host.** It reads, links, validates, routes, solves and stores. Every concrete kind, verb, capability type, driver and behaviour lives in a plugin (§3.1). | org |
-| D-LAW-4 | **Schema first.** Every shape has one CUE definition written with the patterns of §10.1; parsing and validation derive from it. | org |
+| D-LAW-2 | **Nothing dead.** Dead is the code or documentation of a first-party word (one written without a namespace, D-PLUG-7), or of a field, a method or an operation of one, that this design does not name. It is deleted, and what a change takes out of the design is dead with that change. This design does not name a namespaced word, what it states only as `#Opaque` (S10), or how a module is built (D-LAW-9), so none of these is dead for being absent. What the design names is never dead: where nothing serves or writes it yet, that is still to be written. Use is never the test. | org |
+| D-LAW-3 | **Core is a plugin host.** It reads, links, validates, routes, solves and stores, and nothing else. Every concrete kind, verb, capability type, driver, command and behaviour lives in a plugin (D-CORE-2). | org |
+| D-LAW-4 | **Schema first.** Every shape has one CUE definition written with the patterns of the heading *The schema patterns*, and parsing and validation derive from it. | org |
 | D-LAW-5 | **Fail loud at the source.** No hidden default in code, no degrade path, no self-healing, no blind retry or sleep. A default exists only where the schema declares it. A wait is a declared readiness condition with a deadline. | org |
-| D-LAW-6 | **Authored files are input; state is output.** charly writes authored files only through the commands whose purpose is editing them (D-CLI-2). Derived state lives in the state root (§20). | org |
+| D-LAW-6 | **Authored files are input; state is output.** charly writes authored files only through the commands D-CLI-2 names. Derived state lives in the state root (the heading *Store, state and configuration*). | org |
 | D-LAW-7 | **Content addressing.** Cache keys and artifact names are digests of all inputs, never paths, clocks or mutable names. | org |
 
-The laws fix a **shape**. The principles below decide a **proposal** — they are how a change to this
-document is judged, and a change that needs an exception to one of them is redesigned rather than amended.
+A change to this document is judged by these principles; one that needs an exception is redesigned.
 
 | # | Principle | Rules out |
 |---|---|---|
-| P1 | **Mechanism, not instance** | a rule for one deployment kind where one rule serves all: the Server-Side-Apply field manager is an *instance* of `D-NEST-4`, and a version floor an instance of the grants mechanism (§9) |
-| P2 | **One term, many instances** | a term split: `namespace` and `tenancy` would be two names for one mechanism — a named scope (§2) |
-| P3 | **Derived, never authored** | a redundant field or term: a venue already carries its scope, and a revision is a digest, not a node (§14) |
-| P4 | **No foreign concept** | a foreign system's own vocabulary: no `kubectl` subcommand, no `helm` flag, no foreign system's kind set copied as charly kinds |
+| P1 | **Mechanism, not instance** | a rule for one deployment kind where one rule serves all: the Server-Side-Apply field manager is an *instance* of D-NEST-4, and a version floor an instance of the grants mechanism |
+| P2 | **One term, many instances** | a second name for one mechanism, such as `tenancy` beside `namespace` |
+| P3 | **Derived, never authored** | a redundant field or term, one for what follows from another: a venue already carries its scope, and a revision is a digest, not a node |
+| P4 | **No foreign concept** | a foreign system's own vocabulary, such as a `kubectl` subcommand, a `helm` flag or a foreign system's kind set copied as charly kinds |
 
 ### 1.1 The model: mechanisms
 
-charly is built from the mechanisms below. Every capability it has is an **instance** of exactly one of them — a row
-of that mechanism's table in `DESIGN.cue` — and every later section of this document belongs to one
-of them. An engine, a hypervisor, a cluster tool, a recorder or an application is a row of an existing
-mechanism, served by the plugin of its word; it is never a kind, a verb, a command group or a mechanism
-of its own. This is P1 and P2 applied to the whole
-system, and it is what keeps the target small while losing no capability.
+Every capability of charly is an **instance** of exactly one of these mechanisms, a row of its table in `DESIGN.cue`
+(D-LAW-8):
 
 | # | Mechanism | The one concept | Its table | Sections |
 |---|---|---|---|---|
 | M1 | Content → IR | a candy's content compiles to the IR's actions; managers, builders, operating systems and inits are data nodes | `#Content`, `#ActionAlt` | §14.4, §16 |
 | M2 | Artifact | `build(start, IR, form)` produces an image or a disk, by one builder | `#ArtifactRef`, the `build` method | §14.2, §14.3 |
-| M3 | Deployment = kind × driver | every deployment kind is a row of the deployment-kind table and has the subsystem of its word; what drives a kind — and every other pluggable subsystem (an engine, a hypervisor, a cluster tool, an agent runtime, a secret backend, or a kind that is its own driver) — is a row of the driver table, served by the plugin of its word and chosen by the local document: the kind's plugin owns the node, the driver's plugin drives it; a deployment is created where it is written or connected through a venue | `_deploymentKind`, `_driver` | §17.1, §17.6 |
-| M4 | Need → grant | one table of capability types, each row stating what a need and a provide of it carry and whether it is a leasable host resource; capacity (cpu, memory, storage) is a need like any other; a deployment gets no host capability it does not need, and its driver decides how a need is granted; core leases the resource at the stricter of the need's request and the mode the driver's row imposes (D-HW-8) | `_capability` | §8, §9 |
-| M5 | Lifecycle and state | realize, one `transition` to a target state (running, stopped, absent), capture with a scope, restore — the methods the deployment's driver serves; leases on every held resource | `_method`, `#GrantItem` | §14.3, §17.3, §9.2 |
-| M6 | Venue | one table of venues; `connect:` writes one, the deployment's driver's `venue` method returns it resolved, and every interaction is one access it serves | `#VenueAlt`, `_access` | §17.7 |
+| M3 | Deployment = kind × driver | every deployment kind is a row of the deployment-kind table and has the subsystem of its word, and what drives a subsystem is a row of the driver table; the kind's plugin owns the node, the driver's plugin drives it | `_deploymentKind`, `_driver` | *Deployment kinds*, *Drivers* |
+| M4 | Need → grant | one table of capability types, each row stating what a need and a provide of it carry and whether it is a leasable host resource; capacity (cpu, memory, storage) is a need like any other; a deployment gets no host capability it does not need, its driver decides how a need is granted, and core leases the resource | `_capability` | *Capabilities: provide, need and use*, *Host capabilities* |
+| M5 | Lifecycle and state | realize, one `transition` to a target state, capture with a scope and restore, which the deployment's driver serves; leases on every held resource | `_method`, `#GrantItem` | *Realizing: one function*, *Captures*, *Leases* |
+| M6 | Venue | one table of venues; `connect:` writes one, the deployment's driver's `venue` method returns it resolved, and every interaction with a deployment is one access its venue serves | `#VenueAlt`, `_access` | *Venues* |
 | M7 | Observation | a step observes one fact or speaks one protocol, and matchers judge the result; a screen is one `display` protocol whatever transports it | `#FactVerbAlt`, `#ProtocolVerbAlt` | §23 |
-| M8 | Store | one content-addressed store; every fetched or built thing is an entry, every consumer reads a view; a plugin reaches it, its own state and its secrets through one `get` and one `put`, and lists and deletes the entries of a store whose row says so (D-PROTO-20); core answers a secret from the selected secret driver, or from the host file a `use:` entry names with `src` (D-SEC-1) | `_method` | §20 |
+| M8 | Store | one content-addressed store; every fetched or built thing is an entry and every consumer reads a view; a plugin reaches it, its own state and its secrets through the same methods | `_method` | *Store, state and configuration* |
 
-Above the mechanisms, and adding none, sit **workflows** (`pipeline`, §15.1), which sequence
-steps — a gate over deployments and an agent loop over a run among them — and **authoring** (projects,
-imports, plugins, skills), which supplies the rows.
-
-Every shape is written once and generically. A collection of what a node **defines** is a map from
-a name to an entry (S5), even when the entry is empty, so it can gain an attribute without a second
-form; a collection of what it **refers to** is a list. An attribute that applies to more than one
-instance — `exclusive`, a phase, a capture scope — belongs to the generic shape, never to one type.
-A capability's strength is not an attribute at all: it is the key the capability is written under,
-`need:` or `use:` (D-CAP-1).
-
-Every vocabulary is a table keyed by word, and its word list is derived from it; every table, union
-and derived shape has one spelling.
+Above the mechanisms, and adding none, sit **workflows** (`pipeline`, the heading *Workflows*), which sequence steps, a gate over deployments and an agent loop over a run among them, and **authoring** (projects, imports, plugins, skills), which supplies the rows.
 
 | ID | Law | Owner |
 |---|---|---|
-| D-LAW-8 | **Mechanism, not instance.** A capability is a row of one of the mechanisms of §1.1. A new engine, hypervisor, cluster tool, recorder or application adds a row (a driver, a need, a grant, a verb input, a data node), served by the plugin of its word where the row is a word (D-LAW-10), never a kind, verb, command group, role or mechanism of its own; a capability that fits no row amends a mechanism, here, first. | org |
-| D-LAW-9 | **Wireframe and schema, never implementation.** This document and `DESIGN.cue` state what can be observed from outside a module. A statement about how a module is built — its packages, types, libraries, code rules, generators, scripts, gates or tests — is not part of the design. | org |
-| D-LAW-10 | **One word, one plugin.** Every word — a kind, a verb, a command, a capability type, a driver — is served by the plugin of that name, in the repository `plugin-<word>`, or for a plugin outside the first-party set `plugin-<namespace>` (D-PLUG-1, §3.1); core's own words (D-CORE-2) are no plugin's. A role word is core's as the role of a key, and a key word that spells one (the driver `kind`, `driver:kind`, D-ROLE-6) is the word of the plugin that serves it. An api is not a word: it is what a plugin offers other plugins (§5). | org |
-| D-LAW-11 | **What binds.** A requirement (`D-<AREA>-<n>`), in every sentence, and a row of the mechanisms, the principles and the schema patterns (`M`, `P`, `S`) state behaviour; a definition of `DESIGN.cue` states shape. Everything else — prose, other tables, examples — explains, and what is only explained is owed a requirement when an implementation depends on it, never guessed. One exception stands until it is emptied: a sentence outside every requirement that says what must, may or must never hold, and that no requirement says yet, binds until a requirement does; each is owed its requirement, and no change adds one. Where code, configuration or documentation differs from what binds, it is the one that changes. | org |
-| D-LAW-12 | **One rule, one home, one ID.** A rule is stated once, and every other place cites it by ID: a requirement's, a mechanism's, a principle's or a pattern's, or the name of a term, a definition or an example. No place repeats a rule's words or cites it by a section number or a position; a quotation beside the rule's ID is a citation, not a repetition, and a rule still waiting for its requirement (D-LAW-11) is cited by the name of its heading. An ID is never renumbered, and a removed one is never used again. The repetitions and section numbers left in this document, in `DESIGN.cue` and in `design/` are owed this change, and no change adds one. | org |
-| D-LAW-13 | **Changing the design is the last option.** What is needed is built with the design as it stands. What the design demands changes only when a review of all of it, and a spike of each way to meet the need with what it already has, show that no way works without violating it. The change is then the best lasting one: the simplest that serves every such need, never the one case, in the form D-LAW-8 gives. It lands first and alone, with a keeper sign-off. Two statements of the design that disagree are no shorter way: nobody picks one in code, and the same review finds the reading the rest of the design supports, which stands, so that only the statement against it is corrected; where it finds none, the keeper of the design decides. A change that says nothing this document does not say already — a rule or an explanation given its requirement (D-LAW-11), a rule its one home, a citation its ID (D-LAW-12) — needs the sign-off and no such proof. | org |
+| D-LAW-8 | **Mechanism, not instance.** A capability is a row of one of the mechanisms (`M`). A new engine, hypervisor, cluster tool, recorder or application adds a row (a driver, a need, a grant, a verb input, a data node), served by the plugin of its word where the row is a word (D-LAW-10), never a kind, verb, command group, role or mechanism of its own. A capability that fits no row amends a mechanism, here, first. | org |
+| D-LAW-9 | **Wireframe and schema, never implementation.** This document and `DESIGN.cue` state what can be observed from outside a module. How a module is built, which is its packages, types, libraries, code rules, generators, scripts, gates and tests, is not part of the design. | org |
+| D-LAW-10 | **One word, one plugin.** Every word, which is a kind, a verb, a command, a capability type or a driver, is served by the plugin of that name, in the repository `plugin-<word>`, or for a plugin outside the first-party set `plugin-<namespace>` (D-PLUG-1). Core's own words (D-CORE-2) are no plugin's. A role word is core's as the role of a key; a key word that spells one (the driver `kind`, `driver:kind`, D-ROLE-6) is the word of the plugin that serves it. An api is not a word: it is what a plugin offers other plugins (the heading *How plugins interact*). | org |
+| D-LAW-11 | **What binds.** A requirement (`D-<AREA>-<n>`), in every sentence, and a row of the mechanisms, the principles and the schema patterns (`M`, `P`, `S`) state behaviour. A definition of `DESIGN.cue` states shape. Everything else explains, and what is only explained is owed a requirement when an implementation depends on it, never guessed. One exception stands until it is emptied: a sentence outside every requirement that says what must, may or must never hold, and that no requirement says yet, binds until a requirement does; each is owed its requirement, and no change adds one. Where code, configuration or documentation differs from what binds, it is the one that changes. | org |
+| D-LAW-12 | **One rule, one home, one ID.** A rule is stated once, and every other place cites it by ID: that of a requirement, a mechanism, a principle or a pattern, or the name of a term, a definition or an example. No place repeats a rule's words, or cites it by a section number or a position; a quotation beside the rule's ID is a citation, not a repetition, and a rule still waiting for its requirement (D-LAW-11) is cited by the name of its heading. An ID is never renumbered, and a removed one is never used again. The repetitions and section numbers left in this document, in `DESIGN.cue` and in `design/` are owed this change, and no change adds one. | org |
+| D-LAW-13 | **Changing the design is the last option.** What is needed is built with the design as it stands. What the design demands changes only when a review of all of it, and a spike of each way to meet the need with what it already has, show that no way works without violating it. The change is then the best lasting one: the simplest that serves every such need, never the one case, in the form D-LAW-8 gives, and lands first and alone, with a keeper sign-off. **Statements of the design that disagree** are settled by the same review, never by picking one in code: the reading the rest of the design supports stands, and only the statement against it is corrected; where there is none, the keeper of the design decides. **A change that says nothing new**, such as one that gives a rule or an explanation its requirement, its one home or its ID, needs the sign-off and no such proof. | org |
+
+An attribute that applies to more than one instance, such as `exclusive`, a phase or a capture scope, belongs to the generic shape, never to one type.
 
 ## 2. Vocabulary — the closed term registry
 
-These are the only terms for these concepts in code, schema, CLI, labels and documentation.
-The "Not" column lists words banned outright: none appears in this document outside this
-table, nor in any schema, code or CLI word, in the singular or the plural. A registered term has one meaning; a second meaning gets its own term.
+Every concept has one term (D-NAME-4).
 
 | Term | Meaning | Not |
 |---|---|---|
@@ -138,7 +98,8 @@ table, nor in any schema, code or CLI word, in the singular or the plural. A reg
 | **guest** | the system inside a `pod` (container) or `vm` | — |
 | **venue** | where a deployment is reached: a container, ssh, the host shell, an IP-KVM, or the cluster API; every interaction is one **access** it serves (§17.7) | substrate |
 | **access** | one kind of interaction a venue serves: `exec`, `copy`, `log`, `console`, `display`, `forward` (§17.7) | — |
-| **driver** | a row of the driver table: the engine, hypervisor, cluster tool, agent runtime or secret backend that drives one pluggable subsystem, or a deployment kind that is its own driver (`local`, `volume`), served by the plugin of its word and chosen by the local document (§17.6) | — |
+| **driver** | a row of the driver table: the engine, hypervisor, cluster tool, agent runtime or secret backend that drives one pluggable subsystem, or a deployment kind that is its own driver (`local`, `volume`) (the heading *Drivers*) | — |
+| **keeper** | whoever is responsible for the design, a project, a host, a deployment or a cluster. They set it up, they decide what may be done to it, and the loss is theirs if it breaks. Each use says what is kept | — |
 | **isolation** | the boundary a deployment runs behind, beyond the kind's own: `microvm`, a guest kernel of its own (§9.1) | — |
 | **restore** | returning a deployment to a capture it took (§17.3) | revert, rollback |
 | **workload** | a `pod`, `vm` or `agent` inside a `kubernetes` node | — |
@@ -148,7 +109,7 @@ table, nor in any schema, code or CLI word, in the singular or the plural. A reg
 | **intent** | a step's kind of work: `run`, `check`, `harness_run`, `harness_check` | — |
 | **pipeline** | a `pipeline` node: the one workflow kind, a named set of stages run in the host venue (§15.1) | task |
 | **stage** | one entry of a pipeline: steps, another pipeline, deployments to check, candies to check, or a question to the project's keeper | — |
-| **phase** | what a check observes: `artifact` (the built artifact, in a disposable deployment of it), `ready` (a realized deployment, as the readiness condition its realization waits on, D-LAW-5) or `deployment` (a realized deployment once it is ready) (the heading *Checks: artifact, ready and deployment*) | — |
+| **phase** | what a check observes: `artifact`, `ready` or `deployment` (the heading *Checks: artifact, ready and deployment*) | — |
 | **verb** | the observation a check makes: a **fact verb** (`command`, `file`, …) or a **protocol verb** (`http`, `display`, …) (D-VERB-6) | probe |
 | **operation** | one of a multi-operation verb's choices (`kube: {node: …}`) | — |
 | **modifier** | a step field shared by every verb (`id`, `timeout`, `retry`, …) | — |
@@ -159,10 +120,10 @@ table, nor in any schema, code or CLI word, in the singular or the plural. A reg
 | **provide** | a `provide:` entry: the node SETS the capability | — |
 | **need** | a `need:` entry: the capability MUST be set (D-CAP-1); a need of a leasable type is also `exclusive` or not | `optional need`, `required need` |
 | **use** | a `use:` entry: the capability CAN be set; when nothing sets it, the node has its `default:` or goes without | — |
-| **binding** | one need or use, with the one provide the solver chose where a node provides it, plus what the type owner's `bind` returned for it; it is state, never authored (D-CAP-4) | — |
+| **binding** | one need or use, with the provide the solver chose, where a node provides it, and what the type owner's `bind` returned (D-CAP-4) | — |
 | **endpoint** | a provided port with its transport, and the protocol, path and host name it is reached by | — |
 | **grant** | what a deployment's driver gives it to bind a need or use of a host capability (§9.1) | — |
-| **lease** | a `shared` or `exclusive` hold on a host resource by a live deployment, recorded with the state of its deployment (D-HW-12); its mode is the stricter of the need's request and the grant's mechanism (D-HW-8) | reservation |
+| **lease** | a `shared` or `exclusive` hold on a host resource by a live deployment (D-HW-8, D-HW-12) | reservation |
 | **plugin** | a candy with `module:`: the code that serves words | provider, kit |
 | **role** | one group of method-table rows, served by a plugin or, for `host`, by core; a row of `_role` (§4.2) | seam |
 | **method** | one row of the method table: one RPC, served by a plugin's role or by core (§4.2) | — |
@@ -171,7 +132,7 @@ table, nor in any schema, code or CLI word, in the singular or the plural. A reg
 | **registry** | the words of a load and the plugin that owns each | — |
 | **tag table** | the definition that holds the alternatives of a key-tagged union, keyed by tag (S4) | — |
 | **vocabulary table** | a table keyed by word whose rows carry each word's data; its word list is derived from it (S3) | — |
-| **image registry** | an OCI distribution endpoint, with an optional namespace path under it, that images are pulled from and pushed to; the effective `image_registry` of a document's `default:` is where a box is published (D-CANDY-10) | — |
+| **image registry** | an OCI distribution endpoint, with an optional namespace path under it, that images are pulled from and pushed to (D-CANDY-10) | — |
 | **manifest** | a plugin candy's `provide:` of role words | — |
 | **built-in plugin** | a plugin the release binary carries (D-PLUG-11) | `embedded plugin`, `compiled-in plugin`, `in-process plugin` |
 | **on-demand plugin** | a plugin the release binary does not carry, which a document declares (D-PLUG-11) | — |
@@ -196,9 +157,9 @@ table, nor in any schema, code or CLI word, in the singular or the plural. A reg
 | ID | Requirement | Owner |
 |---|---|---|
 | D-NAME-1 | Every authored key is singular: kind words, verb words, operation names, directives, field names, capability types, namespaces, protocol words. A list-valued field is still singular (`package:`, `step:`). Keys ending in `s` that are singular nouns, names or predicates: `os`, `alias`, `kubernetes`, `dbus`, `dns`, `bus`, `status`, `exit_status`, `process`, `progress`, `run_as`, `address`, `access`, `contains`, `matches`, `equals`, `creates`, `mutates`, `unless`, `harness`, `focus`, `ingress`, `artifact_min_bytes`, `artifact_min_dimensions`, `caps`, `fps`, `settings`, `userns`. | org |
-| D-NAME-2 | **Who chose a name decides its case.** A word charly or a plugin defines — a field, a kind, verb, intent, operation, capability-type, enum or driver word — is snake_case (`#Word`: `kernel_param`, `harness_check`, `on_failure`). A name the user chooses — a node, an import's namespace, an endpoint, a secret, a volume, a parameter — is kebab-case (`#Name`), and a top-level node's name never starts with `check-`, the prefix reserved for a check instance (D-CHK-2). Neither admits the other's separator, so a schema word never collides with a node name. A name that another system gave keeps that system's form. An account a step runs as, a file belongs to or an ssh venue is entered with is an `#Account`: no space and no colon, and neither a hyphen nor a `$` at its start, so it is never read as an option or taken for a `${NAME}`. A tool of an MCP server (`read_file`) and what D-VERB-11 lists is any text that is not empty. Environment variable names keep their own case. | org |
-| D-NAME-3 | A name says what the thing is in the user's terms. A tool name or an external system's own identifier appears only as a row value — a driver's `tool`, a word's `native` (`vhost_net: {native: "/dev/vhost-net"}`) — never as a word, except a driver word, which names the engine, hypervisor, cluster tool, agent runtime or secret backend it drives (`podman`, `kind`, `gpg`, D-DRV-1), or the kind that is its own driver (`local`, `volume`). | org |
-| D-NAME-4 | One term per concept everywhere: CLI, schema, labels, documentation (§2). A definition's name says its shape, by a closed set of suffixes: a value (`#Os`), a tag table (`#SourceAlt`), a fragment (`#StepFields`), a row schema (`#DriverRow`), a unique list (`#RefSet`), a verb input (`#FileCheck`), a protocol message (`#BuildInput`, `#BuildOutput`), and what core finds by a word and its role (D-SCH-10); a vocabulary table (`_phase`) and its derived words (`_phaseWord`); a derived definition internal to the schema (`_#Body`). | org |
+| D-NAME-2 | **Who chose a name decides its case.** A word charly or a plugin defines is snake_case (`#Word`: `kernel_param`, `harness_check`, `on_failure`): a field, a kind, verb, intent, operation, capability-type, enum or driver word. A name the user chooses is kebab-case (`#Name`): a node, an import's namespace, an endpoint, a secret, a volume, a parameter. Neither admits the other's separator. A top-level node's name never starts with `check-` (D-CHK-2). A name that another system gave keeps that system's form, and an environment variable its case. An account a step runs as, a file belongs to or an ssh venue is entered with is an `#Account`: no space and no colon, and neither a hyphen nor a `$` at its start. A tool of an MCP server (`read_file`) and what D-VERB-11 lists is any text that is not empty. | org |
+| D-NAME-3 | A name says what the thing is in the user's terms. A tool name or an external system's own identifier appears only as a row value, such as a driver's `tool` or a word's `native` (`vhost_net: {native: "/dev/vhost-net"}`). The one exception is a driver word, which names what drives the subsystem (`podman`, `kind`, `gpg`, D-DRV-1). | org |
+| D-NAME-4 | **One term per concept** in code, schema, CLI, labels and documentation, and one meaning per term, by the table of *Vocabulary — the closed term registry*. A word of its column "Not" appears nowhere else in this document, nor in any schema, code or CLI word, in the singular or the plural. The name of a definition says its shape, by a closed set of suffixes: a value (`#Os`), a tag table (`#SourceAlt`), a fragment (`#StepFields`), a row schema (`#DriverRow`), a unique list (`#RefSet`), a verb input (`#FileCheck`), a protocol message (`#BuildInput`, `#BuildOutput`), and what core finds by a word and its role (D-SCH-10); a vocabulary table (`_phase`) and its derived words (`_phaseWord`); a derived definition internal to the schema (`_#Body`). | org |
 
 ---
 
@@ -222,7 +183,7 @@ spec  ←  sdk  ←  charly (core)
 |---|---|---|
 | D-MOD-1 | The import graph is exactly the arrows above. Core imports no plugin. A plugin imports neither core nor another plugin, except the CUE definition of the messages of an api it calls (D-API-1). A release puts core and the built-in plugins (D-PLUG-11) into one binary, which changes nothing between them. | org |
 | D-CORE-2 | Core contains no domain data and no plugin's word. Its own words are the directives, the intents, the phases, the modifiers and step-level matchers, and the role words. | core |
-| D-CORE-4 | **The copy in the binary.** A built-in plugin is a plugin like any other, with its own repository and release. The binary carries a copy of it at one rev: its candy, CUE module and repository document, and its resolution (`#PluginResolution`) as one already recorded (D-STORE-5). The copy runs in the core process for a reference to that rev or its CalVer tag, without asking a host, and for a word or an api that nothing declares (D-PLUG-8). It never takes the place of another rev. The plugin the package ships beside the binary (D-CANDY-6) comes with the same files and a recorded resolution, and runs only for such a reference. A plugin's `module:` and words are read from its candy, never from the resolution. | core |
+| D-CORE-4 | **The copy in the binary.** A built-in plugin is a plugin like any other, with its own repository and release. The binary carries a copy of it at one rev: its candy, CUE module and repository document, and its resolution (`#PluginResolution`) as one already recorded (D-STORE-5). The copy runs in the core process for a reference to that rev or its CalVer tag, without asking a host, and for a word or an api that nothing declares (D-PLUG-8). It never takes the place of another rev. The plugin the package ships beside the binary (D-CANDY-14) comes with the same files and a recorded resolution, and runs only for such a reference. A plugin's `module:` and words are read from its candy, never from the resolution. | core |
 | D-CORE-5 | **What belongs to core.** A function is core's when no word names it and plugins of different words need it done once for all of them. Everything else is a plugin's: beyond its own words (D-CORE-2) core offers no kind, verb, command, capability type or driver. | core |
 | D-PLUG-1 | A plugin serves exactly one word, end to end: schema, migration, validation, behaviour, steps and documentation. Its repository is `plugin-<word>`, with each `_` of the word written `-`. A command's subcommands belong to its plugin. A word with more than one role (`mcp` is a verb and a command; `local` is a kind and its own driver) is one plugin. The word of a plugin outside the first-party set is bound under the plugin's namespace (D-PLUG-7), and its repository is `plugin-<namespace>`. | org |
 | D-PLUG-2 | A variation that is data is a node or a row of an existing word, never a new word or a new plugin. A driver is a word of its own (D-DRV-1). | org |
@@ -1402,23 +1363,23 @@ slow-start:
 | `from` | boxes only: the starting point (§14.1) |
 | `step` | the candy's steps |
 | `on` | the entries its checks run on — boxes, `pod`, `vm` and created `kubernetes` nodes, or `host` — each realized as a check instance by `charly check run` (D-CHK-1) |
-| `require` | candies this one is built from, by reference: each a whole concern with its own packages, files, services, per-OS names and checks (D-CANDY-2) |
+| `require` | candies this one is built from, by reference (D-CANDY-13) |
 | `need` | capabilities that MUST be set (§8); a `parameter` it needs is a bounded choice (D-SCH-9) |
 | `use` | capabilities that CAN be set (§8); a `parameter` it uses is a bounded choice with a default |
 | `provide` | capabilities it sets (§8), among them `env` for its own content and the parameters of the candy it is `from:` |
-| `package` | the packages this candy installs itself, a list of names (`#PackageSet`): an OS package name, or a `<manager>:<locator>`; a manager package with config is written `{name, config}` (D-IR-6); on a plugin candy, the OS packages the plugin needs in order to run (D-CANDY-6) |
-| `os_override` | the same content fields (`#Content`) per `os` family or `os` node name; which keys match, and how, is said by D-SRC-2 |
+| `package` | the packages this candy installs itself (`#PackageSet`): an OS package name, a `<manager>:<locator>`, or `{name, config}` for a manager package with config (D-IR-6); on a plugin candy, those of D-CANDY-6 |
+| `os_override` | the same content fields (`#Content`) per `os` family or `os` node name (D-SRC-2) |
 | `file` | files by absolute path (D-SCH-7), one effect each |
 | `package_repo` | package repositories by name |
 | `path_append` | directories appended to `PATH`, after what it holds |
-| `var` | a candy's declared variables, `NAME` (an uppercase identifier) to value; a `${NAME}` in a step, a path or a download URL is substituted from `var` ∪ the names charly supplies (D-SCH-14), and the same map rides the candy's metadata so a check instance's runner can supply it |
+| `var` | the candy's variables, an uppercase `NAME` to a value, for `${NAME}` (D-SCH-14); they ride the candy's metadata to a check instance's runner |
 | `service` | services by name |
 | `user` | users by name |
 | `mount` | mount points by name, each with its guest `path`, the `lease` mode its content allows, whether this box writes it, and how its volume is filled (`pull`) (D-VOL-1) |
 | `export` | files a deployment hands back to the host that runs charly, by name |
 | `alias` | names a host may install for commands of a deployment of the box, by name (D-CANDY-12) |
 | `module` | makes the candy a plugin (§4.1) |
-| `packaging` | native-package metadata for charly's own packages, owned by `plugin-release-package`. It declares only the packages core needs, and one `variant` per package of the family, whose `plugin` and `depend` are those of D-CANDY-6 |
+| `packaging` | the metadata of charly's own native packages (D-CANDY-11, D-CANDY-14) |
 | `default` | what applies to the deployments made from a box that composes this candy, where they name nothing (§14.5) |
 | `platform` | boxes only: target platforms |
 | `build_with` | boxes only: the `builder` node that builds each build-time manager's packages, when the project has more than one for that manager |
@@ -1428,18 +1389,7 @@ slow-start:
 
 #### `package:` or `require:`
 
-Both put software into a box, at different sizes, and each has one job:
-
-- **`package:` installs packages and nothing else** — a list of names the package manager installs.
-  It is right when installing the package is the whole concern: one name on every operating system
-  the candy targets, no file, service or user of its own, and no other node that needs the same.
-- **`require:` composes another candy**, and with it everything that candy carries — its packages,
-  files, services and users, its per-OS names under `os_override:`, and its checks. It is right as
-  soon as the concern is more than a package name (it brings configuration, a service, or a name that
-  differs between operating systems), or when more than one node needs it, so it is written once.
-
-A concern starts as a `package:` line and becomes a candy the moment a second node, a file, a service
-or a per-OS name joins it; a candy is never restated as the packages it installs (D-CANDY-2).
+`package:` installs a name; `require:` composes a candy with everything it carries (D-CANDY-13).
 
 <!-- example: require-or-package uses-context owner=candy -->
 ```yaml
@@ -1451,9 +1401,6 @@ jq-tools:
     require:
         - devtool.sshd
 ```
-
-`jq` is one package with one name everywhere, so the box names it. The SSH server is a package, its
-configuration, a service and its checks, shared by many boxes, so it is a candy the box requires.
 
 A candy whose application has a command line names it for the host:
 
@@ -1470,17 +1417,17 @@ ollama-host:
 
 | ID | Requirement | Owner |
 |---|---|---|
-| D-CANDY-1 | The candy definition is the only gate on candy fields; fields marked "boxes only" are an error on a candy without `from:`. | candy |
-| D-CANDY-2 | `require:` holds only candy references, and `package:` only package names: a concern that is more than a package to install is a candy, required by reference, never restated as packages. A box's stack is, in order: its `from:` chain, its `require:`d candies, its inner candies, its own fields. A candy enters a stack once, however many ways reach it: at the first place that order gives it, and after every candy it requires. Candies one list names follow each other as they are written. A candy the stack reaches at several revs enters at the rev of the import through which the box's own `require:` names it; when that names the candy at no rev or at more than one, or when the box's `from:` already carries it at another rev, that is a load error naming both paths. An inner candy (a keyless node inside the body) defines content in place and never has `from:`. | candy |
-| D-CANDY-3 | A candy never names an init system: service strings and environment values are init-neutral (no `%`-specifiers). A service without `exec` is the one its name already has a definition for, from a package or a `file:` of the stack, which is where a setting only one init system knows belongs; an init that finds none is an error naming the service. One with `exec` is installed under its name too, so it takes the place of a package's service of that name, and never runs beside it. Two candies of a stack that give one name an `exec` are an error naming both. Every service a stack declares is switched on. The init comes from the `os` (D-SRC-2). | candy |
-| D-CANDY-4 | An artifact's labels carry its stack's resolved checks, provides, needs and uses, so a pulled artifact can be checked without its project (§16.6). To deploy another project's box, `deploy add` takes it from its repository (D-REF-8). | candy |
-| D-CANDY-5 | A candy has no authored version: its digest addresses its content, and its human-readable coordinate is its repository at a tag or a rev (D-REF-11). | candy |
-| D-CANDY-6 | On a plugin candy (§4.1), `package:` and `os_override:` declare the OS packages the plugin needs in order to run, resolved against the `os` family of the host that runs it. That family is what the host's system says of itself: its own name, then the names of the systems it derives from, nearest first, and the first that is a key of the `os_override:` applies. The `packaging:` metadata that builds charly's own native packages declares only what core needs (`depend`). Each `variant` is one package of the family, and its packages are that `depend` plus the union of the `package:` of the plugins it ships beside the binary (`plugin`) and of the others it names (`depend`, such as a built-in plugin, which the binary carries, D-PLUG-11), never a transcribed list. Reporting and installing them on a host is D-STORE-9. | candy |
-| D-CANDY-7 | Every capability type that §8's type tables define appears in the OCI label contract: a check of an artifact without its project knows what its stack needs, uses and provides from the labels alone. | spec |
+| D-CANDY-1 | The definition of a candy is the only gate on its fields. A field marked "boxes only" is an error on a candy without `from:`. | candy |
+| D-CANDY-2 | **The stack of a box** is, in order: its `from:` chain, the candies it `require:`s, its inner candies, its own fields. Candies one list names follow each other as they are written. A candy enters once, however many ways reach it: at the first place that order gives it, and after every candy it requires. One reached at several revs enters at the rev of the import through which the box's own `require:` names it. When that names it at no rev or at more than one, or when the box's `from:` already carries it at another rev, that is a load error naming both paths. An inner candy (a keyless node inside the body) defines content in place and never has `from:`. | candy |
+| D-CANDY-3 | **A candy never names an init system:** its service strings and environment values have no `%`-specifiers. The init comes from the `os` (D-SRC-2), and every service a stack declares is switched on. A service without `exec` is the one its name already has a definition for, from a package or a `file:` of the stack, where a setting only one init system knows belongs; an init that finds none is an error naming the service. One with `exec` is installed under its name and takes the place of a package's service of that name. Two candies of a stack that give one name an `exec` are an error naming both. | candy |
+| D-CANDY-4 | A pulled artifact can be checked without its project: `charly check box` reads its labels and nothing else. To deploy another project's box, `deploy add` takes it from its repository (D-REF-8). | candy |
+| D-CANDY-5 | A candy has no authored version. Its digest addresses its content, and people name it by its repository at a tag or a rev (D-REF-11). | candy |
+| D-CANDY-6 | **OS packages of a plugin.** On a plugin candy (the heading *Declaration*), `package:` and `os_override:` declare the OS packages the plugin needs in order to run, for the OS of the host that runs it. That host names its own system, then those it derives from, nearest first, and the first that is a key of the `os_override:` applies. D-STORE-9 says what reports and installs them. | candy |
+| D-CANDY-7 | Every capability type of the type tables under the heading *Types* appears in the OCI label contract, so a check of an artifact without its project knows what its stack needs, uses and provides. | spec |
 
 ### 16.2 Examples
 
-The packaging of charly itself (D-CANDY-6). The variant keyed by the packaging `name` is the package `charly`, and `cloud` is `charly-cloud`, a lighter package for a cloud session. `charly` ships two on-demand plugins beside the binary, and both variants name the built-in plugins whose OS packages they bring. Each variant's packages are the format's `depend` plus the union of those plugins' own `package:`:
+The packaging of charly itself: the package `charly`, and `charly-cloud`, a lighter one for a cloud session (D-CANDY-14):
 
 <!-- example: packaging-variant uses-context owner=release-package -->
 ```yaml
@@ -1623,7 +1570,7 @@ motd-shell:
 
 ### 16.3 Sources
 
-A source has exactly one origin and names its `os` node. The nodes of the `arch` repository:
+The nodes of the `arch` repository:
 
 <!-- example: os-repository owner=os -->
 ```yaml
@@ -1700,9 +1647,9 @@ systemd:
 
 | ID | Requirement | Owner |
 |---|---|---|
-| D-SRC-1 | A source has exactly one origin. A `disk` or `iso` origin that carries a `sha256` is verified against it; an `oci` origin is a tag or a digest. An `oci`, `disk` or `iso` origin that carries neither digest nor `sha256` resolves to a digest recorded in state (D-STORE-5). | source |
-| D-SRC-2 | `os:` names an `os` node; the `os` fixes the package manager, the `os_override:` keys that match, both inits, and every form conversion. The keys that match are, most specific first, the node's own name, its `family`, and the words it `inherit`s, in their order, each followed by those the `os` node of that name adds in the same way; all of them apply to the candy's own content: a list adds to it, and of two entries with one name the most specific stands. What a plugin needs on the host that runs it follows D-CANDY-6 instead, because a host names what it derives from and inherits nothing. A source that only fills a volume — an artifact of the `volume` form — names no `os`. | source |
-| D-SRC-3 | A source's `oci` origin is the only image reference a document writes. Every other field that names what runs — the `from:` of a box, a deployment or an agent, a cluster node's `image`, a host build's `builder_image` — names what it starts from in the load: a box or a source, a deployment a box captures, or the deployment a deployment is an instance of, so every image a deployment or a check instance (D-CHK-2) runs is built from a recipe in the load or is an upstream source (D-SRC-1). A raw image reference in any of those fields is an error naming the field, and a source never names a box's own published image (D-VAL-22). | source |
+| D-SRC-1 | A source has exactly one origin. A `disk` or `iso` origin with a `sha256` is verified against it, and an `oci` origin is a tag or a digest. An `oci`, `disk` or `iso` origin without a digest or a `sha256` resolves to a digest that state records (D-STORE-5). | source |
+| D-SRC-2 | **What `os:` fixes.** It names an `os` node, which fixes the package manager, the keys of `os_override:` that match, both inits, and every form conversion. The keys that match are, most specific first, the node's own name, its `family`, and the words it `inherit`s, in their order, each followed by those the `os` node of that name adds in the same way. All of them apply to the candy's own content: a list adds to it, and of two entries with one name the most specific stands. D-CANDY-6 says which apply for a plugin on a host. A source that only fills a volume, an artifact of the `volume` form, names no `os`. | source |
+| D-SRC-3 | **A source's `oci` origin is the only image reference a document writes.** Every other field that names what runs, such as a `from:`, a cluster node's `image` or a host build's `builder_image`, names what it starts from in the load: a box or a source, a deployment a box captures, or the deployment a deployment is an instance of. So every image a deployment or a check instance (D-CHK-2) runs is built from a recipe in the load or is an upstream source. A raw image reference in any of those fields is an error naming the field, and a source never names a box's own published image (D-VAL-22). | source |
 
 ### 16.4 Operating systems
 
@@ -1728,8 +1675,7 @@ systemd:
 
 ### 16.5 Checks: artifact, ready and deployment
 
-A check observes either the artifact a box builds or a deployment brought to life from it, and its
-**phase** says which:
+The **phase** of a check says what it observes (D-VERB-7); how it reaches an endpoint is D-VERB-8 and D-CAP-8:
 
 | | `artifact` | `ready` | `deployment` |
 |---|---|---|---|
@@ -1773,33 +1719,12 @@ web-server:
           command: curl -fsS http://127.0.0.1:8080/
 ```
 
-The `file` check and the first `command` check write no phase and observe the artifact. The first `port`
-check is the readiness condition, so it says `ready`. An `http` check and a `port` check of an endpoint
-never observe an artifact, so without a phase they observe the deployment. The second `port` check runs
-on the host, so it connects to the port the endpoint is published at (D-VERB-8), which a check instance
-leases by itself (D-CHK-2). The last `command` check asks the deployed server, so it says `deployment`. The two endpoints share port 8080 and are told
-apart by their paths (D-CAP-8), and the first `http` check names the `page` endpoint instead of
-restating its address (D-VERB-8).
-
-The verb is called for one check with `#CheckInput`: its `config`, the one key that says which verb
-and with which input (`{"command": "echo hi"}`), the deployment's resolved `venue`, and the context
-core resolves for the run (D-VERB-13) — the phase it observes (`phase`), the observed `os` words (D-SRC-2)
-that `package_map` resolves against, the host-side dial ceiling (`dial_timeout`, default `3s`), and the stack's provided
-endpoints (`endpoint`), each resolved where the check runs (D-VERB-8). A verb interacts with the
-deployment only through its venue's accesses (D-VENUE-1), each as D-VENUE-5 states. An operation a
-verb performs on another plugin is an api the verb's candy lists under `need:` or `use:` (D-VERB-6, D-API-2).
-
-A deployment that has no artifact — a `local` or an inner `local` node — runs the
-artifact checks of its candies in its venue right after the IR is applied, then its ready and
-deployment checks. Every other artifact check runs on a disposable deployment (D-CHK-2, D-CHK-5), after its `ready` checks, or for a `host` entry in the host venue.
+What a verb is called with is D-VERB-9 and D-VERB-13. It reaches the deployment only through its venue's accesses
+(D-VENUE-1, D-VENUE-5), and an operation on another plugin is an api (D-VERB-6, D-API-2).
 
 ### 16.6 The OCI label contract
 
-What a box resolved is written into its artifact's labels when it is built, so the artifact can be
-checked with nothing but itself: `charly check box` reads these labels and nothing else
-(D-CANDY-4). There is one label per concern: the word
-`<word>` of the table is the OCI label `ai.opencharly.<word>`, and its value is the JSON encoding of
-the definition the concern is authored in — the label contract adds no shape of its own (D-SCH-1).
+A build writes what a box resolved into the labels of its artifact (D-CANDY-8):
 
 <!-- schema: #Labels -->
 | Label | Value |
@@ -1864,22 +1789,18 @@ skill:
 
 | ID | Requirement | Owner |
 |---|---|---|
-| D-CANDY-8 | An artifact carries exactly the labels of the `#Labels` table, each the OCI label `ai.opencharly.<word>` of its word and each value the JSON encoding of that concern's authoring definition; a concern the stack does not have has no label, and no other `ai.opencharly.` label exists. The `mount` label carries the declared mount points (`#LabelMount`), each entry carrying the name, guest path, `lease` and `writable`. The `skill` label carries the stack's skills (`#LabelSkill`), each its node's name and `#Skill` value, for the skills whose `owner:` candy the stack composes. | spec |
-| D-CANDY-9 | A label carries checks only (`#LabelStep`): the install steps are already in the artifact. The build writes every check's phase out, the default of D-VERB-7 included, so reading a label needs neither the project nor the defaults. | spec |
-| D-CANDY-10 | A box's image is published as `<image_registry>/<foreign name>:<tag>`: the effective `image_registry` (a registry host, its port, and an optional namespace path), the box's D-NEST-4 foreign name, and its `tag`. The effective `image_registry` is resolved by the one function of D-DEF-3 along §14.5's chain: the local document's `default:` overrides the project document's, so a repository declares where it publishes and a machine may redirect it. Its **published repository** is that reference without the tag. Nothing else names where a box is published, and with no effective `image_registry` no box is published. | box |
-| D-CANDY-11 | charly's own packaging is one node, `charly-packaging`, in the `opencharly/charly` repository and released with the charly it packages: its `description` and its `packaging` (D-VAL-23), so a candy that installs charly installs it by package name from a package repository and never restates the metadata. No other node declares `packaging`. | release-package |
-| D-CANDY-12 | A candy's `alias:` maps a name to a command of a deployment of a box that composes it, the name itself where no `command` is written; the names of a stack merge per key. Installing one is an explicit act on a host: `charly alias` writes a wrapper that runs that command through `charly cmd <deployment>`. No build and no deployment installs one. | alias |
+| D-CANDY-8 | **The labels.** An artifact carries exactly those of the `#Labels` table. Each is the OCI label `ai.opencharly.<word>` of its word, and its value the JSON encoding of the definition the concern is authored in, or of the definition the table names for it: the label contract adds no shape of its own (D-SCH-1). A concern the stack does not have has no label, and no other `ai.opencharly.` label exists. The `skill` label holds the skills whose `owner:` candy the stack composes. | spec |
+| D-CANDY-9 | The `step` label carries checks only (`#LabelStep`), each with its phase written out, the default of D-VERB-7 included. Reading a label needs neither the project nor the defaults. | spec |
+| D-CANDY-10 | **Where a box is published.** Its image is `<image_registry>/<foreign name>:<tag>`: the `image_registry` that D-DEF-3 gives, which is a registry host, its port and an optional namespace path; the box's foreign name (D-NEST-4); and its `tag`. Its **published repository** is that without the tag. Nothing else names where a box is published, and without an `image_registry` no box is. | box |
+| D-CANDY-11 | charly's own packaging is one node, `charly-packaging`, in the `opencharly/charly` repository and released with the charly it packages. It has a `description` and its `packaging` (D-VAL-23), and no other node declares `packaging`. A candy that installs charly installs it by package name from a package repository. | release-package |
+| D-CANDY-12 | A candy's `alias:` maps a name to a command of a deployment of a box that composes it, the name itself where no `command` is written; the names of a stack merge per key. Only `charly alias` installs one, on a host: a wrapper that runs the command through `charly cmd <deployment>`. | alias |
+| D-CANDY-13 | **`package:` or `require:`.** `package:` holds package names only, each once, and is right when installing the package is the whole concern: one name on every operating system the candy targets, no file, service or user of its own, and no second node that needs it. `require:` holds candy references only, and is right as soon as the concern is more than that. A candy is never restated as the packages it installs. | candy |
+| D-CANDY-14 | **The packages of charly.** `packaging:` declares in `depend` only the OS packages core needs. Each `variant` is one package of the family; the one keyed by the packaging `name` has that name, any other `<name>-<variant>`. Its packages are that `depend` plus the union of the `package:` of the plugins it ships beside the binary (`plugin`) and of the others it names (`depend`, such as a built-in plugin), never a transcribed list. | release-package |
 
 ### 16.7 Check instances
 
-`charly check run <candy>` runs a candy's checks on the deployments its `on:` names, and on nothing else. Each entry is a
-`#CheckOn`: a box, realized on its own; a `pod`, a `vm` or a created `kubernetes` node, together
-with its inner and beside nodes; or `host`, which realizes nothing and runs the checks in the host
-venue. `charly check run <candy>` turns every entry into a **check instance** — an ordinary
-deployment it generates, realizes, checks and removes — so a check never runs against, changes or
-removes the deployment it names, and no repository writes a deployment for its checks alone.
-
-The instance of an entry `<entry>` is the node `check-<entry>`, generated as if it were written:
+The node of the **check instance** (D-CHK-2) for the entry `<entry>` of a candy's `on:`, as if it were written, with
+`<run>` the run's own deadline:
 
 | Entry | The generated node |
 |---|---|
@@ -1888,11 +1809,7 @@ The instance of an entry `<entry>` is the node `check-<entry>`, generated as if 
 | a created `kubernetes` | `check-<entry>: {kubernetes: {from: <entry>, ephemeral: {ttl: <run>}, default: {publish: {default: {port: auto}}}}}`, an instance of the cluster with its workloads; the cluster's `default:` makes each workload publish `auto` (D-DEP-9, D-DEF-2) |
 | `host` | none: the checks run in the host venue |
 
-`<run>` is the run's own deadline. `check-` is a reserved prefix: no top-level name a document writes
-starts with it (D-NAME-2), so a check instance never shares an identity, a foreign name (D-NEST-4) or
-an implicit volume with a node a document writes, and its name stays a valid DNS label wherever the
-foreign name lands. `charly migrate` turns a hand-written `check-*` deployment into an `on:` entry of
-the candy it checks, naming the deployment or box it ran.
+`check-` is a reserved name prefix (D-NAME-2).
 
 <!-- example: check-instances uses-context owner=check -->
 ```yaml
@@ -1919,18 +1836,17 @@ candy-checks:
                 concurrency: 2
 ```
 
-`charly check run shell-search` realizes `check-web-shell` as a pod from the box,
-`check-web-shell-pod` and `check-web-shell-vm` as instances of the two deployments, runs the first
-check in all three and the second only in `check-web-shell-vm`, and removes all three whether the
-checks pass or fail.
+The first check runs in all three, the second only in `check-web-shell-vm`.
 
 | ID | Requirement | Owner |
 |---|---|---|
-| D-CHK-1 | A candy's `on:` names the deployments its checks run on, each a `#CheckOn`: a box, realized as a `pod`; a `pod`, a `vm` or a created `kubernetes` node, with its inner and beside nodes; or `host`, which realizes nothing. A connected node (`connect:`) is refused, because charly does not realize it, and so is an inner node (D-VAL-20). `on:` is optional (D-VAL-1): a candy without it is checked by the stacks that compose it. | check |
-| D-CHK-2 | `charly check run` takes a candy and nothing else; a check of a deployment that exists is `charly check live`. `charly check run <candy>` generates, for each entry of its `on:`, the check instance `check-<entry>` of the table above, realizes it, runs the candy's checks in it, and removes it whether they pass or fail. The instance is written to no document and recorded only in state (D-DOC-4); it is `ephemeral`, so disposable (D-DEP-3), and the identity-bound values of the deployment it is `from:` — a pinned published `port`, the implicit volume nodes — are its own, never inherited (D-DEP-9). A named volume it mounts is the entry's, under that volume's own lease (D-VOL-6). | check |
-| D-CHK-3 | A check step without `on:` runs in the root of each entry's check instance; a step whose `on:` names a node runs only in the check instance of the entry that is that node or holds it as an inner or beside node, in that node's venue there. Checking several candies is a pipeline stage that names them (`candy:`, D-FLOW-5), at most `concurrency:` candies at once; there is no other set of checks. | check |
-| D-CHK-4 | A check instance installs the build under test. A package that one of its candies installs and that the `charly-packaging` node of the running charly's release names — its `name`, or `<name>-<variant>` (D-CANDY-6) — is built from the running binary by `release-package`, run in that node's own project, and installed in place of the repository's copy; the repository stays configured, so the package's dependencies come from it. Every other package, and every package outside a check instance, comes from its repository. | check |
+| D-CHK-1 | **What `on:` names.** Each entry is a `#CheckOn`: a box, realized as a `pod`; a `pod`, a `vm` or a created `kubernetes` node, with its inner and beside nodes; or `host`, which realizes nothing. A connected node (`connect:`) is refused, because charly does not realize it, and so is an inner node (D-VAL-20). A candy without `on:` is checked by the stacks that compose it (D-VAL-1). | check |
+| D-CHK-2 | **`charly check run <candy>`** takes a candy and nothing else; `charly check live` checks a deployment that exists. For each entry it generates the check instance of the table above, realizes it, runs the candy's checks in it, and removes it whether they pass or fail. The instance is written to no document and recorded only in state; it is `ephemeral`, so disposable (D-DEP-3). A check run never runs against, changes or removes the deployment an entry names, and the instance does not inherit that one's pinned published `port` or implicit volume nodes (D-DEP-9). A named volume it mounts is the entry's, under that volume's own lease (D-VOL-6). | check |
+| D-CHK-3 | **Where a step runs.** A check step without `on:` runs in the root of each entry's check instance. One whose `on:` names a node runs only in the check instance of the entry that is that node or holds it as an inner or beside node, and there in the venue of that node's copy. Several candies are checked by a stage that names them (`candy:`, D-FLOW-5); there is no other set of checks. | check |
+| D-CHK-4 | **A check instance installs the build under test.** A package that one of its candies installs and that the `charly-packaging` node of the running charly's release names (D-CANDY-14) is built from the running binary by `release-package`, run in that node's own project, and installed in place of the repository's copy. The repository stays configured, so the package's dependencies come from it. Every other package, and every package outside a check instance, comes from its repository. | check |
 | D-CHK-5 | `charly check box <box>` checks a box's existing artifact on a disposable deployment of it, the node the table above generates for a box. It runs the checks of the box's stack, which the artifact's labels carry (D-CANDY-4): the `ready` checks as the deployment is realized, then the `artifact` and `deployment` checks, one with `on: {host: {}}` on the host, and none whose `on:` names another node. It removes the deployment whether they pass or fail. `charly box build` runs it on what it built before core records that as the box's: a check that fails leaves the box without the new artifact. | check |
+| D-CHK-6 | A deployment without an artifact, which is a `local` or an inner `local` node, runs the artifact checks of its candies in its venue right after the IR is applied, then its ready and deployment checks. Every other artifact check runs on a disposable deployment (D-CHK-2, D-CHK-5), after its `ready` checks, or for a `host` entry in the host venue. | check |
+| D-CHK-7 | `charly migrate` turns a hand-written `check-*` deployment into an `on:` entry of the candy it checks, naming the deployment or box it ran. No repository writes a deployment for its checks alone. | check |
 
 ## 17. Deployments
 
@@ -3060,13 +2976,11 @@ returns its binding (D-CAP-4); how it reaches the venue is D-CAP-9 and D-SEC-2. 
 | hive coordination | `hop …` |
 | host | `secret`, `config` (`config setup` writes), `cache`, `clean`, `doctor`, `local-install [--local-install]`, `alias`, `registry`, `mcp serve`, `version`, `help`, `udev install`, `udev remove`, `udev generate`, `udev status` |
 
-A capture needs no command: building a capture box realizes and checks the captured deployment if
-needed, then captures it. The interaction commands — `shell`, `cmd`, `cp`, `log`, `console`,
-`display`, `forward` — are the venue accesses of §17.7; `start`, `stop`, `restart` and
-`deploy del` are the one `transition` method, to `running`, `stopped`, both in turn, and `absent`;
-`restore` is the method of D-CAPTURE-5. `pipeline` runs a pipeline (`run`), answers the gate it
-waits on (`resume`), and installs, lists, removes or fires its `schedule:` (`schedule`), all under
-the one command group the table names.
+A capture needs no command: building a capture box realizes and checks the captured deployment if needed, then captures it.
+`shell`, `cmd`, `cp`, `log`, `console`, `display` and `forward` are the venue accesses of the heading *Venues*. `start`, `stop`,
+`restart` and `deploy del` are the one `transition` method, to `running`, `stopped`, both in turn, and `absent`; `restore` is
+the method of D-CAPTURE-5. `pipeline` runs a pipeline (`run`), answers the gate it waits on (`resume`), and installs, lists,
+removes or fires its `schedule:` (`schedule`), all under `pipeline`.
 
 | ID | Requirement | Owner |
 |---|---|---|
@@ -3076,7 +2990,9 @@ the one command group the table names.
 | D-CLI-4 | Every command supports `--format json`; help and MCP tools are generated from the same command definitions. | core |
 | D-CLI-5 | Every command works with only the `charly` binary installed, for projects whose plugins run at released revs (D-PLUG-13); the OS packages a plugin declares (D-CANDY-6) are the one further requirement, met by the host's own package manager or by `charly local-install` under D-STORE-9. | core |
 | D-CLI-6 | `--emit` renders what a command would perform instead of performing it, and prints it: `box build --emit` prints the box's build input, and `deploy add --emit` prints the POSIX script that realizes the deployments through the `script` venue (D-VENUE-3). A command run with `--emit` changes nothing where it runs. | core |
-| D-CLI-8 | **One definition per command.** A command plugin defines for its word one `#Command`: a `#CommandRow` where the word is a command itself (`status`), or a `#CommandTable` where it has subcommands, with one row for each, keyed by the words typed after it (`build`, `new project`). A row has the `deadline` (D-PROTO-8), `mutates` (D-DEP-4), `interactive` (D-PROTO-26) and `argument`, a closed definition with a field for each argument: a required one must be typed, a default fills in one that is not, and a bool is `false` until it is typed, as an option without a value. A command that mutates locks the deployment that the first argument in `place` names, where that is a reference (S9). `place` names the arguments typed by place, in order, no required one after an optional one. The last of them may be a list, which takes every further word that is no option. Otherwise `rest` may name a list that takes, after them, every word as it is typed, options included, as `charly cmd <deployment> <tool> …` needs. Every other argument is an option, `--` and its name with each `_` written `-`; a list is typed as the option once for each value. Before `rest` begins, a word that starts with `-` is always an option. The doc comments of the definition, its rows and its arguments are the help (D-SCH-4), and none is missing. Core reads the command line by the definition, each word as the type of its argument, and starts no command that the definition does not have or whose arguments it refuses. The `config` of `run` holds the arguments by name, defaults included: directly for a `#CommandRow`, and under the key of the row for a `#CommandTable`. `format` is the form `--format` asks for (D-CLI-4). An option with the name of one that charly itself has (`charly --help` lists them), a missing doc comment, and a `place` or `rest` that breaks these rules are load errors naming the command and the argument. | core |
+| D-CLI-8 | **One definition per command.** A command plugin defines for its word one `#Command`: a `#CommandRow` where the word is a command itself (`status`), or a `#CommandTable` where it has subcommands, with one row for each, keyed by the words typed after it (`build`, `new project`). A row has the `deadline` (D-PROTO-8), `mutates`, `interactive` (D-PROTO-26) and `argument`, a closed definition with a field for each argument. Core reads the command line by the `#Command`, each word as the type of its argument, and starts no command that it does not have or whose arguments it refuses. A command with `mutates: true` locks the deployment that the first argument in `place` names, where that is a reference (S9, D-DEP-4). The doc comments of the definition, its rows and its arguments are the help (D-SCH-4), and none is missing. | core |
+| D-CLI-9 | **How arguments are typed.** A required argument must be typed, a default fills in one that is not, and a bool is `false` until it is typed, as an option without a value. `place` names the arguments typed by place, in order, no required one after an optional one; the last may be a list, which takes every further word that is no option. Otherwise `rest` may name a list that takes, after them, every word as it is typed, options included, as `charly cmd <deployment> <tool> …` needs. Every other argument is an option, `--` and its name with each `_` written `-`; a list is typed as the option once for each value. Before `rest` begins, a word that starts with `-` is always an option. An option with the name of one that charly itself has (`charly --help` lists them), a missing doc comment, and a `place` or `rest` that breaks these rules are load errors naming the command and the argument. | core |
+| D-CLI-10 | **What `run` gets.** Its `config` holds the arguments by name, defaults included: directly for a `#CommandRow`, and under the key of the row for a `#CommandTable`. `format` is the form `--format` asks for (D-CLI-4). | core |
 
 ## 23. Verbs
 
