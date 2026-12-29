@@ -1,4 +1,4 @@
-# rule: D-FLOW-1
+# rule: D-FLOW-5
 # expect: stage.verify
 x:
   pipeline:

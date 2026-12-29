@@ -140,10 +140,10 @@ _transportWord: [for w, _ in _transport {w}]
 _protocol: {http: {}, mcp: {}, grpc: {}} @vocab(core)
 _protocolWord: [for w, _ in _protocol {w}]
 #ProtocolWord: or(_protocolWord) @owner(core)
-// D-FLOW-1: what follows a stage that failed.
+// What follows a stage that failed (D-FLOW-9).
 _onError: {fail: {}, continue: {}, skip: {}} @vocab(pipeline)
 _onErrorWord: [for w, _ in _onError {w}]
-// An ask's outcome: the words a run settles on when its gate is answered (D-FLOW-3).
+// An ask's outcome: the words a run settles on when its gate is answered (D-FLOW-4).
 _answer: {granted: {}, refused: {}, cancelled: {}} @vocab(pipeline)
 _answerWord: [for w, _ in _answer {w}]
 _updateGate: {full: {}, restart_only: {}, skip: {}} @vocab(core)
@@ -526,7 +526,7 @@ _reserved: strings.Join(list.Concat([_kindWord, _deploymentKindWord]), "|") @own
 	after?:       #NameSet
 	env?:         {[#EnvName]: #InitNeutral}
 	working_dir?: #AbsPath
-	skill_dir?:   #AbsPath // the skill tree this harness reads when a step names no skill; a skill installs there (§15)
+	skill_dir?:   #AbsPath // the skill tree this harness reads when a step names no skill; a skill installs there (D-KIND-10)
 	agent_dir?:   #AbsPath // the agent-definition tree this harness reads; an agent definition installs there (§15)
 	scope:        *"system" | or(_scopeWord)
 	stop_timeout?: #Duration // how long a stop waits before the process is killed
@@ -1009,8 +1009,8 @@ _permissionWord: [for w, _ in _permission {w}]
 	concurrency: *1 | #Count // how many lanes, deployments or candies run at once
 } @owner(pipeline)
 #Lane: {over!: #Name} @owner(pipeline) // run once per item of the list a parameter holds
-#StageAlt: { // D-FLOW-1: a stage does exactly one thing
-	step:     {step!: [...#DeploymentStep], #StageFields...} // D-FLOW-1: a stage observes the host venue
+#StageAlt: { // D-FLOW-5: a stage does exactly one thing
+	step:     {step!: [...#DeploymentStep], #StageFields...} // a stage observes the host venue (D-FLOW-5)
 	pipeline: {pipeline!: #Ref @ref(pipeline), #StageFields...}
 	deployment: {deployment!: #RefSet @ref(pod, vm, local, kubernetes), #StageFields...} // realize each, run its checks
 	candy:    {candy!: #RefSet @ref(candy, box), #StageFields...} // D-CHK-3: check each candy on its `on:` entries
@@ -1028,7 +1028,7 @@ _permissionWord: [for w, _ in _permission {w}]
 // frontmatter `name`.
 #SkillFields: { // a `skill` node's fields, which the label carries too
 	description!: #Text
-	location!:    #RelPath // D-KIND-6: the repository-relative path of its file: `<moniker>/SKILL.md`, or `<moniker>.md` when `agent:` is set, below any directory (D-VAL-27, §15)
+	location!:    #RelPath // D-KIND-9: the repository-relative path of its file: `<moniker>/SKILL.md`, or `<moniker>.md` when `agent:` is set, below any directory (D-VAL-27)
 	family!:      #Name
 	category:     *"development" | or(_skillCategoryWord)
 	trigger?:     #TextSet
@@ -1039,7 +1039,7 @@ _permissionWord: [for w, _ in _permission {w}]
 #SkillAgent: {model: *"inherit" | #Text, tool?: #TextSet} @owner(spec)
 #Hook: {
 	description!: #Text
-	location!:    #RelPath // D-KIND-6: the repository-relative path of the hook's script (§15)
+	location!:    #RelPath // D-KIND-9: the repository-relative path of the hook's script
 	event!:       or(_hookEventWord)
 	matcher?:     #Text
 	when?:        #Matcher // the extra settings.json condition the emitted hook carries
@@ -1843,7 +1843,7 @@ _hostMethodWord: _roleMethod.host @owner(core)
 #StepInput:   {node!: #Ref, step!: [...#Step], env?: {[#EnvName]: #Text}} @owner(core)
 #StepOutput:  {result!: [...#StepVerdict]} @owner(core)
 // `step` is the step's position in the request, counted from 1.
-#StepVerdict:  {step!: #Count, outcome!: or(_stepOutcomeWord), message?: #Text, observed?: #CheckOutput, error?: #Error} @owner(core) // `error`: its call ended in one and not in a verdict (D-FLOW-1)
+#StepVerdict:  {step!: #Count, outcome!: or(_stepOutcomeWord), message?: #Text, observed?: #CheckOutput, error?: #Error} @owner(core) // `error`: its call ended in one and not in a verdict (D-FLOW-7)
 // D-PLUG-6: one entry per (repository, rev) of the plugin closure, and one, with an empty `via`, per built-in
 // plugin the project uses outside it; `override` stands in the place of `rev` and `tag` (D-REF-9).
 #ClosureInput: {} @owner(core)

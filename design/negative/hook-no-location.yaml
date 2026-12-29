@@ -1,4 +1,4 @@
-# rule: D-KIND-6
+# rule: D-KIND-9
 # expect: location: field is required but not present
 guard-push:
   hook:

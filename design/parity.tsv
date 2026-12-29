@@ -219,7 +219,7 @@ ssh tunnel	subcommand	—	merged	M6	D-VENUE-1	`forward`	Kong command tree
 ssh spice|vnc	subcommand	—	merged	M6	D-VENUE-1	`display`	Kong command tree
 tunnel start|stop|setup|plan	subcommand	—	merged	M6	D-VENUE-1	`forward`	Kong command tree
 marketplace generate|drift|extract	subcommand	—	merged	authoring	§22	`marketplace generate` (drift is its reproducibility gate)	Kong command tree
-pipeline run|validate|resume|schedule|agent|probe	subcommand	—	merged	workflow	D-FLOW-1	`pipeline …`; a schedule is the pipeline's `schedule:`	Kong command tree
+pipeline run|validate|resume|schedule|agent|probe	subcommand	—	merged	workflow	D-FLOW-1 D-FLOW-4	`pipeline …`; a schedule is the pipeline's `schedule:`	Kong command tree
 lobster doctor|import	subcommand	—	merged	workflow	§22	`doctor`, `migrate`	Kong command tree
 agent runtime|session|run|followup|steer|dispatch|delegate|team|federation|terminal|incident|rca|recover|new|launch|show	subcommand	—	retired	workflow	D-CLI-1	none: an agent is reached like every deployment, with `cmd`, `shell` and `console`	Kong command tree
 tmux attach|capture|cmd|kill|list|run|send|shell	subcommand	—	merged	M6	D-VENUE-1	`console`	Kong command tree
@@ -247,8 +247,8 @@ lease readiness hook with a deadline	capability	—	kept	M5	D-LAW-5 §23	a check
 fast reset with --rm and read-only rootfs	capability	—	kept	M5	D-DEP-3	`disposable: true`	CONTAINERD.md CTR-STATE
 BuildKit image production	capability	—	kept	M2	§14.3	the Build role's existing BuildKit producer	opencharly#481
 local registry mirror for build inputs	capability	—	kept	M8	D-PROTO-22	the `artifact` store: a view of the entry as an OCI Image Layout	sdk#428
-pooled fan-out (lanes)	capability	—	kept	workflow	D-FLOW-1	a stage's `lane:`	spec#264
-skill and agent bodies under .agents/	capability	—	kept	authoring	§15 D-KIND-6	`skill:` node, file path authored	spec#247, spec#256
+pooled fan-out (lanes)	capability	—	kept	workflow	D-FLOW-5	a stage's `lane:`	spec#264
+skill and agent bodies under .agents/	capability	—	kept	authoring	D-KIND-9	`skill:` node, file path authored	spec#247, spec#256
 repo-wide box defaults (`defaults:` box fields)	capability	—	retired	authoring	D-DEF-2	each box states its fields, or composes a shared base box or candy (`from:`, `require:`)	spec/schema/node.cue
 build tunables in `defaults:` (jobs, stage_parallelism, cache, context_ignore, buildkit)	capability	—	renamed	M8	D-STORE-15	the build plugin's `section:` of the local document (`#BoxSection`); `cache: ci` replaces `gha`	spec/schema/box.cue
 retention in `defaults:` (keep_images, keep_check_runs)	capability	—	renamed	M8	D-STORE-16	the operations plugin's `section:` of the local document (`#CleanSection`)	spec/schema/box.cue
