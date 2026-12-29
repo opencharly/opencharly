@@ -419,7 +419,7 @@ _reserved: strings.Join(list.Concat([_kindWord, _deploymentKindWord]), "|") @own
 // A package is named, once: a bare name for an OS package or a manager package, or a mapping for
 // a manager package that carries its manager's config (D-IR-6). The set is a block list of names.
 #PackageEntryAlt: {name: #Package, managed: #ManagedPackage} @owner(spec)
-#PackageSet: [...or([for _, a in #PackageEntryAlt {a}])] // D-CANDY-2: names, never a map
+#PackageSet: [...or([for _, a in #PackageEntryAlt {a}])] // D-CANDY-13: names, never a map
 #ManagedPackage: {name!: #ManagerLocator, #ManagerPackage...} @owner(spec)
 #ManagerPackage: {config?: #Opaque} @owner(spec) // S10: the owning manager plugin's config
 #Content: {
@@ -441,7 +441,7 @@ _reserved: strings.Join(list.Concat([_kindWord, _deploymentKindWord]), "|") @own
 	description!: #Text // D-KIND-3
 	step?:        [...#Step]
 	on?:          [...#CheckOn] & list.UniqueItems() // D-CHK-1: the deployments its checks run on, each realized as a check instance (D-CHK-2)
-	require?:     #RefSet @ref(candy) // D-CANDY-2: candies only, by reference
+	require?:     #RefSet @ref(candy) // D-CANDY-13: candies only, by reference
 	need?:        #CandyNeed
 	use?:         #CandyUse
 	provide?:     #Provide
@@ -452,14 +452,14 @@ _reserved: strings.Join(list.Concat([_kindWord, _deploymentKindWord]), "|") @own
 	packaging?:   #Packaging
 	default?:     #NodeDefault        // what applies to the deployments made from a box that composes it (§14.5)
 } @owner(candy)
-// The native-package metadata of charly's own packages (D-CANDY-6), which `plugin-release-package` reads.
+// The native-package metadata of charly's own packages (D-CANDY-14), which `plugin-release-package` reads.
 #Packaging: {
 	name!:    #Name
 	format!:  [...or(_packageFormatWord)] & list.UniqueItems()
 	depend?:  {[or(_packageFormatWord)]: #NameSet} // what core itself needs, per package format
-	variant?: {[#Name]: #PackagingVariant}         // D-CANDY-6
+	variant?: {[#Name]: #PackagingVariant}         // D-CANDY-14
 } @owner(spec)
-// A variant is one package of the family (D-CANDY-6). The variant keyed by the packaging `name`
+// A variant is one package of the family (D-CANDY-14). The variant keyed by the packaging `name`
 // is the package of that name; every other variant `<v>` is the package `<name>-<v>`. `plugin`
 // names the plugins the variant ships beside the binary; `depend` names the others whose packages
 // it brings (a built-in plugin, which the binary carries, D-PLUG-11). Both name a plugin by its WORD, never by its
