@@ -1000,16 +1000,6 @@ uses (D-PLUG-6), a registry key with two owners (D-ROLE-4) and a kind outside th
 
 ## 14. The model
 
-| Concept | Written as | Definition |
-|---|---|---|
-| candy | a node with no kind key | content: packages, files, services, environment, steps, capabilities |
-| source | `source:` node | an external starting point: one origin plus the `os` it provides |
-| box | a candy with `from:` | a stack: the `from:` chain, then `require:`d candies, inner candies and own fields |
-| artifact | produced, never written | a box's built form: image or disk (§14.2) |
-| deployment | `pod:`, `vm:`, `kubernetes:` or `local:` node | a box or source brought to life (`pod`, `vm`), a cluster (`kubernetes`), or candies applied to a host (`local`) |
-| capture | a box whose `from:` names a deployment | the deployment's state after its runtime checks pass |
-| IR | compiled, never written | the ordered actions a stack compiles to (§14.4) |
-
 ### 14.1 `from:`
 
 `from:` names the starting point of a stack, by one node name.
@@ -1018,16 +1008,15 @@ uses (D-PLUG-6), a registry key with two owners (D-ROLE-4) and a kind outside th
 | Node | `from:` names | Meaning |
 |---|---|---|
 | box | a source, a box, or a `pod` or `vm` | start the stack there; from a deployment it is a capture |
-| `pod`, `vm` | a box, a source, or another `pod` or `vm` | run that box's artifact (a candy without `from:` has no starting point and is not admissible, D-VAL-2); from a deployment it is an **instance** of it (§17.1) |
+| `pod`, `vm` | a box, a source, or another `pod` or `vm` | run that artifact; from a deployment it is an **instance** of it (D-DEP-9) |
 | `kubernetes` | a created `kubernetes` node (an instance, D-DEP-9; an instance of a connected cluster is an error, D-VAL-21) | a cluster created or connected where it is written |
 | `local` | — | candies are applied to a host |
-| `agent` | a box or a source | an agent workload: deployed, started, stopped and observed like any other (§17.1) |
-| `volume` | a source, a box or a `volume` (optional) | the content the volume starts with: an artifact, a box's content at the mount's path, or a clone; without `from:` it starts empty (D-VOL-7) |
+| `agent` | a box or a source | run the agent from it |
+| `volume` | a source, a box or a `volume` (optional) | the content the volume starts with (D-VOL-7) |
 
 ### 14.2 One box, every form
 
-A box is target-neutral; the deployment decides which form is built. The `os` of the stack's
-source owns every conversion.
+The deployment decides which form of a box is built (D-FORM-3).
 
 <!-- schema: keys(#SourceAlt) -->
 | Origin of the stack's source | Image form (`pod`, workloads) | Disk form (`vm`) |
@@ -1037,15 +1026,11 @@ source owns every conversion.
 | a capture of a pod deployment | the committed image | as `oci` |
 | a capture of a vm deployment | as `disk` | the captured disk |
 
-A hypervisor driver (§17.6) decides how the disk form boots: `libvirt` and `qemu` boot the disk with
-its bootloader, and `krun` boots the image form itself, so a `vm` on `krun` consumes an image. The form a
-deployment needs is therefore a property of its driver row, never of its document.
-
 | ID | Requirement | Owner |
 |---|---|---|
-| D-FORM-1 | Every `os` gives a box its image; one that states `boot` gives it a disk too. Core checks that this includes the form the deployment's driver row declares (D-FORM-3, D-VAL-6). | box |
+| D-FORM-1 | Every `os` gives a box its image; one that states `boot` gives it a disk too. The `os` of the stack's source owns every conversion between image and disk. Core checks that the box has the form a deployment needs (D-VAL-6). | box |
 | D-FORM-2 | Every artifact that `build` makes is content-addressed by the digest of its input, which holds everything the artifact is made of (D-LAW-7): its start artifact, its IR, its form, the values of its `os` and of the init its `os` names for that form, and the box's `entrypoint` and labels (D-CANDY-8). `build` reads nothing else that changes the artifact. | box |
-| D-FORM-3 | The form a deployment consumes is the one its driver row declares (D-DRV-3): a disk or an image. A box is never written per driver. | core |
+| D-FORM-3 | The form a deployment consumes, a disk or an image, is the one its driver row declares (D-DRV-3), so a `vm` on a driver that boots images consumes an image. A box is never written per driver. | core |
 
 ### 14.3 Realizing: one function
 
@@ -1060,46 +1045,23 @@ capture(deployment, scope)                 → artifact         (the deployment'
 restore(deployment, artifact)              → running venue    (the deployment's driver)
 ```
 
-- **build** gets everything the artifact is made of (D-FORM-2), and applies the IR on the start artifact in a disposable build environment of the form
-  (an isolated filesystem for an image, a VM for a disk) and produces a store entry (M8). For
-  the image form, the artifact is an OCI filesystem image. Its consumer requires the artifact's
-  form and metadata, not a particular producer. A dependent build reads the store
-  entry, never a public registry. A change to the `os` boot content restarts the guest it is
-  applied in before anything further is applied, whether that guest is the disposable build
-  environment of a disk or a running `vm` deployment an inner `local` node applies the IR to; no
-  action asks for it;
-- **grant**, **bind**, **admit**, **realize** and **activate** are one realization, in that order, for a
-  deployment's first realization and for every later one (`charly update`) alike. `grant` grants the
-  host capabilities its needs and uses ask for (§9.1), and an ungrantable need stops it before any effect
-  (D-HW-3). `bind` returns the binding of each need and use that has one (D-CAP-4) and
-  has no effect on the deployment; core records each binding in the deployment's state (D-CAP-4). `admit` validates what the realization would run — the node, its artifact or IR, its parent
-  venue, the places of the volumes it mounts (D-VOL-8), its bindings and the selected driver, the one input `admit` and `realize` both receive — without any effect, and
-  returns its **revision**, the digest of that input (D-LAW-7), with diagnostics: an error diagnostic
-  stops the realization before any effect. `realize` then brings that same input to life, and
-  `activate` makes its revision the deployment's active one once its `ready` checks pass (§16.5).
-  `status` reports the active `revision`, and the `admitted` one while it is not yet active; `commit`
-  records the deployment's state at a revision. A driver that leaves `admit` and `activate` out of
-  `describe` (D-ROLE-1) realizes in one step, and core records as its revision the digest of the input
-  it realized. Core's stage sequencer alone calls `grant`, `bind`, `admit` and `activate`, and `unbind` when D-CAP-11 says (D-ROLE-7);
-- **realize** brings a deployment to life from an artifact (`pod`, `vm`), or applies the IR live
-  through the parent's venue (`local`, and inner `local` nodes of a running
-  deployment); a nested deployment receives its parent's venue. A `kubernetes` cluster's
-  workloads are its inner `pod` and `vm` nodes, realized the same way in the cluster's venue, so
-  every deployment kind and form consumes the one IR;
+Core's stage sequencer runs these methods for every command, in reference order and under the deployment lock (D-DEP-4).
 
-- **capture** takes a deployment's state as an artifact (a container commit, or a copy-on-write
-  disk state), and with scope `process` its running processes too (D-CAPTURE-4);
-- **restore** returns a deployment to a capture it took, in place (D-CAPTURE-5).
-
-The stage sequencer in core runs these methods for every command, in reference order, under the
-deployment lock (D-DEP-4); no command has a private path.
+| ID | Requirement | Owner |
+|---|---|---|
+| D-REAL-1 | **`build`** gets everything the artifact is made of (D-FORM-2), and applies the IR on the start artifact in a disposable build environment of the form, an isolated filesystem for an image and a VM for a disk, and its artifact is a store entry (M8). What consumes it asks for its form and its metadata, never for who made it. A dependent build reads the entry, never a public registry. | candy |
+| D-REAL-2 | A change to the boot content of the `os` restarts the guest it is applied in before anything further is applied. That guest is the build environment of a disk, or a running `vm` that an inner `local` node is applied to. No action asks for it. | core |
+| D-REAL-3 | **One realization** is `grant`, `bind`, `admit`, `realize` and `activate`, in that order, for the first one of a deployment and for every later one (`charly update`). `bind` has no effect on the deployment, and `admit` none at all. An ungrantable need (D-HW-3) and an error diagnostic of `admit` each stop it before any effect, and an unbound need stops it too (D-CAP-3). | core |
+| D-REAL-4 | **`admit`** validates what the realization would run: the node, its artifact or IR, its parent venue, the places of the volumes it mounts (D-VOL-8), its bindings and the selected driver. It returns diagnostics and the **revision**, the digest of that input (D-LAW-7). `realize` receives the same input. | core |
+| D-REAL-5 | **`realize`** brings a deployment to life from an artifact (`pod`, `vm`, `agent`), or applies the IR live through its parent's venue (`local`). The workloads of a `kubernetes` cluster are its inner `pod`, `vm` and `agent` nodes, realized the same way in the cluster's venue. | core |
+| D-REAL-6 | **`activate`** makes the admitted revision the deployment's active one once its `ready` checks pass (the heading *Checks: artifact, ready and deployment*). `status` reports the active `revision`, and the `admitted` one while it is not yet active, and `commit` records the deployment's state at a revision. A driver that leaves `admit` and `activate` out of `describe` realizes in one step, and core records the digest of the input it realized as the revision. | core |
 
 ### 14.4 The IR
 
 <!-- schema: keys(#ActionAlt) -->
 | Action | Produced by | Scope |
 |---|---|---|
-| `package` | `package:` (OS manager, or a `<manager>:` prefix, §3.1), with a manager package's own `config` (`#Opaque`, D-IR-6) | system |
+| `package` | `package:` (OS manager, or a `<manager>:` prefix, D-IR-5), with a manager package's own `config` (`#Opaque`, D-IR-6) | system |
 | `package_repo` | `package_repo:` | system |
 | `file` | `file:` (a map keyed by absolute path, D-SCH-7, one effect per entry) | system, user, or the account `owner` names (D-IR-8) |
 | `service` | `service:` (a map keyed by service name) | system or user |
@@ -1109,46 +1071,46 @@ deployment lock (D-DEP-4); no command has a private path.
 
 | ID | Requirement | Owner |
 |---|---|---|
-| D-IR-1 | The IR is the only representation of what gets installed: it is compiled once from a stack and consumed unchanged by every deployment kind and form — the image form a `pod` runs, the disk or image form a `vm`'s driver row declares (D-FORM-3), the live host of a `local` node, and the inner `pod` and `vm` of a `kubernetes` cluster; no deployment kind or form has its own action or step vocabulary, and build mode and apply mode consume the same IR. | spec |
-| D-IR-2 | Every action is idempotent and declares its reverse (or that it has none); a `run:` step declares its idempotence with a `guard` (`creates` or `unless`). Teardown in apply mode replays recorded reverses. | spec |
-| D-IR-3 | Every action has golden tests: IR in; rendered build fragment and applied effect out. | spec |
-| D-IR-4 | A `file:` entry has exactly one effect — `content`, `copy`, `dir`, `link`, `download` or `extract` — and a `download` or `extract` that carries a `sha256` is verified against it, and one that carries none resolves as D-STORE-5 says. | spec |
-| D-IR-5 | A foreign system enters the IR only as a **manager word** (`_managerWord`), a **venue** (`#VenueAlt`) or a **deployment kind**, and its own command line never becomes charly vocabulary: no foreign subcommand, flag or chart-CLI string is an authored field, a verb word or an intent (§2). | spec |
-| D-IR-6 | An action for a manager that declares a config carries it as its `config` (`#Opaque`, S10), validated against the owning plugin's schema at **authoring** time, never at execution. | spec |
-| D-IR-7 | A manager word's **work is done at its time**: a build-time manager's package is built by a `builder` node, so a `build_with` key must be a build-time manager (`#BuildManager`); an apply-time manager's package is applied by the deployment's driver, in its `realize`. A body may **declare** a package of any manager. One whose manager no plugin serves, or that is build-time and has no `builder` node in the load, is a load error naming the node, the package and the manager. | spec |
-| D-IR-8 | **Which account a step runs as, and whose a file is.** A `run:` step and a `file:` entry take `scope:`. With `user`, the step runs as the venue's user, the one `${USER}` names (D-SCH-14): the box's user in a box, and on a host the user charly runs or connects as (D-HW-10). The file is that user's, and so is every directory created for it. With `system`, the step runs as root and the file is root's. Instead of `scope:`, a step names an account with `run_as` and a file with `owner` (D-VAL-33). A candy's `run:` step or file that writes no `scope` and names no account is `system`. Every other command that runs in a venue and names no account, such as a check, a `run:` step of a deployment or a pipeline, or a `command` pull, runs as the venue's user. The missing directories above a file that is `system` or has an `owner` are created as root's. An image build and a live install follow this one rule. In the IR, an account named by `run_as` or `owner` takes precedence over the action's `scope`. Root is the venue's root and makes no deployment privileged (D-HW-10). | spec |
-| D-IR-9 | **A copied file is its content.** When core compiles a stack, it reads every file the stack copies from a repository — the one a `copy` names (D-SCH-7), and each file of a `skill:` node the stack composes, its `references/` included (the heading *Kinds and directives*) — and puts its content in the store (D-STORE-3). The `file` action holds the digest of that content as its `copy`, never a path, and a plugin that applies the IR gets the content by that digest (the heading *The host service*). So the IR is complete without the repository, and a changed file changes the digest of the IR (D-FORM-2). It is an error, naming the node and the path, when no file is there, when a directory is, and when a symbolic link leads out of the repository. | core |
+| D-IR-1 | The IR is the only representation of what gets installed. A stack is compiled to it once, and every deployment kind and form consumes it unchanged, in a build and in a live install alike. None has actions or steps of its own. | spec |
+| D-IR-2 | Every action is idempotent and declares its reverse, or that it has none; a `run:` step declares its idempotence with a `guard` (`creates` or `unless`). Teardown of a live install replays the recorded reverses. | spec |
+| D-IR-3 | Every action has golden tests: from the IR to the rendered build fragment, and to the applied effect. | spec |
+| D-IR-4 | A `file:` entry has exactly one effect: `content`, `copy`, `dir`, `link`, `download` or `extract`. A `download` or `extract` is verified against its `sha256`; without one it resolves as D-STORE-5 says. | spec |
+| D-IR-5 | A foreign system enters the IR only as a **manager word** (`_managerWord`), a **venue** (`#VenueAlt`) or a **deployment kind**. No foreign subcommand, flag or command line is an authored field, a verb word or an intent (the heading *Vocabulary — the closed term registry*). | spec |
+| D-IR-6 | An action for a manager that declares a config carries it as its `config` (S10), validated against the owning plugin's schema at authoring time, never at execution. | spec |
+| D-IR-7 | **When a manager works.** A build-time manager's package is built by a `builder` node, so a `build_with` key must be a build-time manager (`#BuildManager`). An apply-time manager's package is applied by the deployment's driver, in its `realize`. A body may declare a package of any manager. One whose manager no plugin serves, or that is build-time and has no `builder` node in the load, is a load error naming the node, the package and the manager. | spec |
+| D-IR-8 | **The account of a step and of a file.** A `run:` step and a `file:` entry take one of the forms in the table below; a candy's that writes none of them is `system`. One rule holds for an image build and a live install. Every other command that runs in a venue and names no account, such as a check, a `run:` step of a deployment or a pipeline, or a `command` pull, runs as the venue's user. Root is the venue's root and makes no deployment privileged (D-HW-10). | spec |
+| D-IR-9 | **A copied file is its content.** When core compiles a stack, it puts the content of every file the stack copies from a repository in the store (D-STORE-3): the one a `copy` names, and each file of a `skill:` node the stack composes, its `references/` included. The `file` action holds the digest of that content as its `copy`, never a path, and a plugin gets the content by that digest (the heading *The host service*). It is an error naming the node and the path when no file is there, when a directory stands in its place, and when a symbolic link leads out of the repository. | core |
+
+The forms of D-IR-8. The venue's user is the one `${USER}` names (D-SCH-14): the box's user in a box, and on a host the
+user charly runs or connects as.
+
+| Written | A step runs as | A file is owned by | Missing directories above the file |
+|---|---|---|---|
+| `scope: user` | the venue's user | the venue's user | the venue's user's |
+| `scope: system` | root | root | root's |
+| `run_as` of a step, `owner` of a file | that account, whatever the action's `scope` | that account | root's |
 
 ### 14.5 Defaults
 
-A **default** is what applies where nothing more specific names a value, and it is written `default`
-and nothing else. The one primitive takes the forms below, with one meaning:
+A **default** is what applies where nothing more specific names a value. It has these forms:
 
 | Form | Written on | Its content |
 |---|---|---|
 | value | a `use:` entry, a pipeline parameter, a command argument | a value of the entry's own type |
 | selection | the owner of a named set (a subsystem's drivers) | one key of that set |
-| node | a candy or box, a `kubernetes` cluster, a document | a partial of the fields a `pod` or `vm` writes, in their shape (`#NodeDefault`); a document's adds `image_registry`, where its boxes are published (`#DocumentDefault`, D-CANDY-10) |
+| entry | a map of named entries, such as `publish:` or `mount:` | the fields of every entry that does not name them (D-DEF-4, D-DEF-6) |
+| node | a candy or box, a `kubernetes` cluster, a document | a partial of the fields a `pod` or `vm` writes (D-DEF-2) |
 
-Inside any map of named entries — `publish:`, `mount:` — the key `default` is the entry default: its
-fields apply to every entry that does not name them, and, in a map the schema marks as covering a
-declaration, to every declared entry as well: `publish:` covers the endpoints the composed stack
-provides (§8.2), `mount:` the mount points its candies declare (D-VOL-1). A declared entry the map
-does not itself name is created carrying the entry default's fields alone, and the declaration
-supplies what the entry does not — an endpoint's `port`, a mount point's `path` (D-DEF-6). The
-schema's own default of a `pod` or `vm` `mount:` is `{default: {}}`, so every declared mount point is
-mounted unless a deployment clears its entry with `null`; `publish:` has no such default, because
-publishing opens a port and mounting does not. The
-marking is schema data, read by the one resolver (D-DEF-3), so the resolver names no kind, verb or
-capability word (D-CORE-2). `default` is therefore never a user's name.
+The order of D-DEF-3, the most specific first:
 
-A deployment's value for a field is resolved once, before any plugin sees it (D-DEF-3), most specific first: a command-line
-flag or environment override; the deployment's own field; the `default:` of the nodes it is written in,
-nearest first (a cluster for its workloads); its `from:` origin — a box's `default:`, or for an instance
-the deployment it is `from:` (D-DEP-9); the `default:` of the candies the box composes, nearest first;
-the local document's `default:`; the project document's `default:`; and last the schema's own default.
-Maps merge per key, lists of named entries per name, and any other value is replaced; an explicit
-`null` clears what a less specific step supplied.
+1. a command-line flag or an environment override;
+2. the deployment's own field;
+3. the `default:` of the nodes it is written in, nearest first, such as a cluster for its workloads;
+4. its `from:`: a box's `default:`, or for an instance the deployment it is `from:` (D-DEP-9);
+5. the `default:` of the candies the box composes, nearest first;
+6. the local document's `default:`;
+7. the project document's `default:`;
+8. the schema's own default.
 
 <!-- example: defaults uses-context owner=core -->
 ```yaml
@@ -1177,12 +1139,12 @@ def-web-private:
 
 | ID | Requirement | Owner |
 |---|---|---|
-| D-DEF-1 | A default is written `default`, and only so: no `<word>_default`, `default_<word>`, `defaults` block, boolean default flag or positional default exists. It reaches every schema and protocol shape, authored or not: a `defaults` map, a `has_default` flag beside a `default`, and a `default` word in a closed set standing for the absent value are each that same forbidden spelling, and the absent field is the default. A foreign system's own notion that only shares the word — git's default branch — is not a default, and is named for what it is (D-NAME-3). | core |
-| D-DEF-2 | A node `default:` is a `#NodeDefault`: a partial of the fields a `pod` or `vm` writes; a document's is a `#DocumentDefault`, which adds the one document-level host-bound value, `image_registry` (D-CANDY-10). It never defaults identity or authorization — `from`, `connect`, `disposable`, `ephemeral` — and a value the governed node cannot write itself is a policy of its owner, never a default. A box's own fields — its platform, user, tag, candies — are never defaulted: a repository shares them through a base box or candy its boxes compose (`from:`, `require:`), never through a document `default:`. | core |
-| D-DEF-3 | Every field is resolved in the order above, once, before any plugin sees the node; a plugin receives resolved values and keeps no precedence chain of its own. Resolution merges the node's own fields with each step's `default:` partial by the composed schema's shape — maps per key, lists of named entries per name, any other value replaced, an explicit `null` clearing (D-DEF-5) — and names no kind, verb or capability word (D-CORE-2). It is core's (D-LAW-3), not a behaviour of a kind. | core |
-| D-DEF-4 | The key `default` in a map of named entries is that map's entry default; it is reserved, and no user name may be `default`. | core |
-| D-DEF-5 | An explicit `null` clears the value a less specific step supplied, the schema's own default included, for any field and any entry of a map. No shape names it: core takes it out before it checks a node against the schema. At any other key, an inner node's included, it is an error; what an `#Opaque` value holds stays as written. | core |
-| D-DEF-6 | An entry default expands over the declarations its map covers (§14.5): every declared name the map does not itself name becomes an entry carrying the default's fields alone. The covered set is schema data — the field's cover marking (S9) — so the expansion is part of that resolution (D-DEF-3), changes no field's precedence, and adds no second merge. One rule serves every map and every declaration kind; a map the schema does not mark covers nothing and keeps its own entries alone. | core |
+| D-DEF-1 | A default is written `default`, and only so, in every schema and every message, authored or not: no `<word>_default`, `default_<word>`, `defaults` block or map, boolean default flag, positional default, or word `default` in a closed set for the absent value: the absent field is the default. A foreign system's own notion that shares the word, such as git's default branch, is named for what it is (D-NAME-3). | core |
+| D-DEF-2 | A node's `default:` is a `#NodeDefault`, a partial of the fields a `pod` or `vm` writes. A document's is a `#DocumentDefault`, which adds `image_registry`, where its boxes are published (D-CANDY-10). Neither holds identity or authorization (`from`, `connect`, `disposable`, `ephemeral`), or a box's own fields, such as its platform, user, tag and candies: boxes share those through a base box or candy (`from:`, `require:`). A value the governed node cannot write itself is a policy of its owner, never a default. | core |
+| D-DEF-3 | **Resolution.** Core resolves every field once, in the order above, before any plugin sees the node; a plugin gets resolved values and keeps no order of its own. It merges by the composed schema's shape: maps per key, lists of named entries per name, and any other value is replaced. It names no kind, verb or capability word (D-CORE-2). | core |
+| D-DEF-4 | The key `default` in a map of named entries is that map's entry default: its fields apply to every entry that does not name them. No user name may be `default`. | core |
+| D-DEF-5 | An explicit `null` clears the value a less specific step supplied, the schema's own default included, for any field and any entry of a map. Core takes it out before it checks a node against the schema, so no shape names it. At any other key, an inner node's included, it is an error; what an `#Opaque` value holds stays as written. | core |
+| D-DEF-6 | **What an entry default covers.** In a map the schema marks as covering declarations (S9), every declared name the map does not name becomes an entry with the default's fields alone, and the declaration supplies the rest, such as an endpoint's `port` or a mount point's `path`. `publish:` covers the endpoints the composed stack provides, and `mount:` the mount points its candies declare (D-VOL-1). A map that is not marked covers nothing. The schema's own default of a `pod` or `vm` `mount:` is `{default: {}}`, so every declared mount point is mounted unless its entry is `null`; `publish:` has none, because it opens a port. The expansion is part of resolution (D-DEF-3): it adds no second merge and changes no order. | core |
 
 ## 15. Kinds and directives
 

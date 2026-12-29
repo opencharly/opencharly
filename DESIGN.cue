@@ -87,7 +87,7 @@ _hostPattern: "[a-z0-9]([a-z0-9.-]*[a-z0-9])?" @owner(spec)
 #ScalarAlt: {text: string, num: number, flag: bool} @owner(spec)
 #Scalar:    or([for _, a in #ScalarAlt {a}])
 #InitNeutral: string & !~"%[a-zA-Z(]" @owner(spec) // D-CANDY-3
-// A package is an OS package name, or `<manager>:<locator>` for a non-OS manager (§14.4); the
+// A package is an OS package name, or `<manager>:<locator>` for a non-OS manager (the heading *The candy body*); the
 // locator is whatever that manager installs from (a name, or a URL).
 #OsPackage:      =~"^[^: ]+$" @owner(spec)
 #ManagerLocator: =~"^[a-z][a-z0-9_]*:[^ ]+$" @owner(spec) // D-IR-7: whether the manager has a builder is checked at load
