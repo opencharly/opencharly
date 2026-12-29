@@ -56,12 +56,14 @@ works. A profile without it runs without them.
 
 | Provided | What it does | Proven in a live session |
 |---|---|---|
-| **The git gates** | Runs this repo's commit and push gates before a git command, and refuses it with the gate's own text. A gate that crashes holds the command. | yes |
+| **The git gates** | Runs this repo's commit and push gates on every `bash` call, and refuses a command with the gate's own text. A gate that crashes holds the command. | yes |
+| **The session controls** | Runs `session-start.sh` when a session starts and `stop-gate.sh` when a turn ends. A blocked stop holds once. | yes |
 | **The SOUL** | Puts `SOUL.md` into the system prompt, byte for byte. | yes |
-| **The goal re-arm** | Re-arms an active goal when you speak, because DSH disarms a goal in every new agent. | no |
+| **The goal re-arm** | Re-arms an active goal when you speak, because DSH disarms a goal in every new agent. | yes |
 
-The plugin is the only binding of these gates to DSH: do not enable the `dsh-hooks-claude-code`
-bridge beside it.
+The plugin runs the gates through DSH's `dsh-hooks-claude-code` bridge with its own hook file. Do
+not mount that bridge a second time on `.claude/settings.json`: its `Bash` matcher matches no DSH
+tool.
 
 ## Waiting
 
