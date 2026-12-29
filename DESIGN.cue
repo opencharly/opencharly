@@ -1028,7 +1028,7 @@ _permissionWord: [for w, _ in _permission {w}]
 // frontmatter `name`.
 #SkillFields: { // a `skill` node's fields, which the label carries too
 	description!: #Text
-	location!:    #RelPath // D-KIND-9: the repository-relative path of its file: `<moniker>/SKILL.md`, or `<moniker>.md` when `agent:` is set, below any directory (D-VAL-27, §15)
+	location!:    #RelPath // D-KIND-9: the repository-relative path of its file: `<moniker>/SKILL.md`, or `<moniker>.md` when `agent:` is set, below any directory (D-VAL-27)
 	family!:      #Name
 	category:     *"development" | or(_skillCategoryWord)
 	trigger?:     #TextSet
@@ -1039,7 +1039,7 @@ _permissionWord: [for w, _ in _permission {w}]
 #SkillAgent: {model: *"inherit" | #Text, tool?: #TextSet} @owner(spec)
 #Hook: {
 	description!: #Text
-	location!:    #RelPath // D-KIND-9: the repository-relative path of the hook's script (§15)
+	location!:    #RelPath // D-KIND-9: the repository-relative path of the hook's script
 	event!:       or(_hookEventWord)
 	matcher?:     #Text
 	when?:        #Matcher // the extra settings.json condition the emitted hook carries
