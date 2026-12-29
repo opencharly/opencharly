@@ -1178,7 +1178,7 @@ Directives: `repo`, `plugin`, `import`, `discover`, `default`; the local documen
 | D-KIND-7 | **What a marketplace publishes.** Its corpus is every `skill:` node of the project that holds the marketplace node and of the projects that project's own `import:` names, each in the `family` it names. A project that only an imported project imports adds nothing, so an imported repository is published only at a rev that this `import:` names, whichever other revs the load holds (D-REF-6). When two skills of the corpus, or two of its agent definitions, share a family and a moniker, `charly marketplace generate` ends in an error naming both nodes and writes nothing. In different projects that alone is no error of the load (D-VAL-29). | marketplace |
 | D-KIND-8 | **What a documentation site shows.** `charly doc generate <directory>` writes the generated pages of a site below that directory. They show the call's project, those of its imports that a marketplace publishes from (D-KIND-7), and every command of the call. The `doc` nodes of the call's project name the reference pages in `projection`. Those of all these projects name the files of the other pages: `landing` the home page, and each entry of `document` a page of that name. Two files for one page are an error naming both nodes, and so is a page in whose place a file stands that the command did not generate; after an error it has changed nothing. It removes every generated page that it does not make, and changes no other file. | doc |
 | D-KIND-9 | **A node names its file.** `location` is a path in the repository (D-SCH-7): a skill's `SKILL.md` with its `references/` files beside it, an agent definition's file when `agent:` is set, or a hook's script. The text of the file never stands in the node. A hook's script is emitted as it stands, with its `mode`, and the node never names its language. | doc |
-| D-KIND-10 | **A skill comes with its owner.** A skill's file is content of the stack that composes the candy its `owner:` names. A stack that composes the candy a skill's `owner:` names gets the skill for each harness service it composes: the skill's file and its `references/` files compile to `file:` actions that write `<moniker>/SKILL.md` and `references/` beside it below that service's `skill_dir`, and an agent definition's file to one that writes `<moniker>.md` below its `agent_dir`. The skill stands in the stack's `skill` label (the heading *The OCI label contract*). Where a stack composes the owner and the file does not exist at its `location`, that is a validation error naming the node and its owner (D-VAL-27). | skill |
+| D-KIND-10 | **A skill comes with its owner.** A skill's file is content of the stack that composes the candy its `owner:` names. A stack that composes the candy a skill's `owner:` names gets the skill for each harness service it composes: the skill's file and its `references/` files compile to `file:` actions that write `<moniker>/SKILL.md` and `references/` beside it below that service's `skill_dir`, and an agent definition's file to one that writes `<moniker>.md` below its `agent_dir`. Where a stack composes the owner and the file does not exist at its `location`, that is a validation error naming the node and its owner (D-VAL-27). | skill |
 
 The documentation kinds:
 
@@ -3075,7 +3075,7 @@ the one command group the table names.
 
 ## 23. Verbs
 
-A **fact verb** observes the state of the system its venue reaches. A **protocol verb** speaks one generic protocol to an
+A **fact verb** observes the state of the system its venue reaches: what the content declared and what the system has. A **protocol verb** speaks one generic protocol to an
 endpoint.
 
 <!-- schema: keys(#FactVerbAlt) -->
@@ -3084,7 +3084,7 @@ endpoint.
 |---|---|
 | `command`, `file`, `package`, `service`, `process`, `port`, `user`, `group`, `mount`, `kernel_param`, `dns`, `interface` | `http`, `kube`, `display`, `cdp`, `dbus`, `mcp` |
 
-The input of a fact verb names the thing (D-VERB-12) and what to compare:
+A fact verb's mapping input names the thing (D-VERB-12) and what to compare:
 
 <!-- example: fact-verbs owner=core -->
 ```yaml
