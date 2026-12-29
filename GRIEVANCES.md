@@ -562,7 +562,7 @@ are written once, where the endpoint is provided, and the check follows them whe
 the check runs outside the deployment, the endpoint resolves to the port the deployment publishes.
 
 Every check has a **phase**, which says what it observes. An `artifact` check runs inside the built
-image, in a disposable deployment of it, before the image is stored; a `ready` check holds a deployment back
+image, in a disposable deployment of it, before the image counts as the box's; a `ready` check holds a deployment back
 until it passes; a `deployment` check runs against the live deployment — its real ports, services and
 environment. The phase follows from what the verb can observe: a `file` can be checked in the
 artifact, so that check runs there, and an `http` endpoint exists only once something serves it, so
