@@ -1322,3 +1322,7 @@
 	path = plugin-volume
 	url = https://github.com/opencharly/plugin-volume.git
 	branch = main
+[submodule "plugin-cp"]
+	path = plugin-cp
+	url = https://github.com/opencharly/plugin-cp.git
+	branch = main
