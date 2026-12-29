@@ -4,7 +4,7 @@
 # fails on each violation. It judges the half of each requirement that the pinned CUE text decides:
 # D-PAT-1's never-table (`close(`, `f?: _|_`, an open struct that is not #Opaque, a #Opaque use with
 # no `// S10` that is no placeholder of spec, a `|` disjunction outside `or(...)` other than a default
-# with its one alternative or a named scalar with one reserved word) and D-PAT-2's one-name-one-home (a top-level definition declared in a
+# with its one alternative or a named scalar with one reserved word) and D-SCH-1's one-name-one-home (a top-level definition declared in a
 # second pinned module). The tree carries violations of both — rewriting them is
 # opencharly/opencharly#945 — and a gate that is red on landing enforces nothing, so they are
 # recorded here as a census: the gate is green on this tree, and red on every new violation.
@@ -114,7 +114,6 @@ plugin-kubevirt/candy/plugin-kubevirt/schema/kubevirt.cue	union	method: ("vm" | 
 plugin-matching/candy/plugin-matching/schema/matching.cue	union	#MatchingContains: (#MatchingMatcher | [...#MatchingMatcher])	1
 plugin-matching/candy/plugin-matching/schema/matching.cue	union	#MatchingMatcher: (string | bool | number | #MatchingMatchOp)	1
 plugin-matching/candy/plugin-matching/schema/matching.cue	union	#MatchingMatchOp: {equals: _} | {not_equals: _} | {contains: _} | {not_contains: _} | {matches: _} | {not_matches: _} | {lt: _} | {le: _} | {gt: _} | {ge: _}	1
-plugin-mcp/candy/plugin-mcp/schema/mcp.cue	union	method: "ping" | "servers" | "list-tools" | "list-resources" | "list-prompts" | "call" | "read"	1
 plugin-migrate/candy/plugin-migrate/schema/migration.cue	union	#Scope: "root" | "any" @go(-)	1
 plugin-migrate/candy/plugin-migrate/schema/migration.cue	close	#RenameKey: close({op: "rename_key", from: string, to: string, scope: #Scope | *"any", under_kind?: string}) @go(-)	1
 plugin-migrate/candy/plugin-migrate/schema/migration.cue	close	#DeleteKey: close({op: "delete_key", key: string, scope: #Scope | *"any", under_kind?: string}) @go(-)	1

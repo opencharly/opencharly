@@ -756,6 +756,7 @@ How the drivers of each kind grant a host capability, where their row admits it:
 | D-HW-10 | A deployment is **rootless** unless a need in its stack is `privilege: rootful`. A rootless deployment runs in its driver's rootless mode (a rootless engine, the user's own hypervisor session, the user a `local` connects as), with the workload as the box's user. No other field, setting or default makes it privileged (D-HW-5). | privilege |
 | D-HW-11 | A `gpu` need may name the device `memory` it needs. Core leases that capacity on the card by D-HW-8. Realization then waits, as a declared readiness condition (D-LAW-5), until the card has it free; no deployment measures free device memory by script. | gpu |
 | D-HW-12 | **When core leases.** Core takes the leases of a deployment before it realizes, starts or restores it, all of them or none, and records them with the deployment's state (D-DEP-5). A start or a restore takes the resources that the realization recorded. Core compares and records in one step for each resource, so that of two claims at the same moment one gets the `conflict`. A lease counts while a command holds the deployment's lock (D-DEP-4), and after that until the `status` of its driver says `stopped` or `absent`; without an answer it counts. | core |
+| D-HW-16 | `udev install` gives the users of a host access to the device nodes of its GPUs without root rights: it writes one udev rule file on the host. `udev remove` deletes that file, `udev generate` prints it, and `udev status` says what is missing. | udev |
 
 ### 9.2 Leases
 
@@ -3050,13 +3051,12 @@ The secrets a plugin's own calls read are served to the plugin by `get secret`, 
 | Group | Commands |
 |---|---|
 | boxes | `box build <box> [--form image\|disk] [--emit]`, `box validate`, `box new`, `box pull`, `box push`, `box inspect`, `box list`, `box load <box> <deployment>`, `box reconcile`, `box set`, `box add-candy`, `box rm-candy`, `box write`, `box cat` |
-| candy | `candy set`, `candy add-<fmt>`, `candy params` |
+| candy | `candy params` |
 | deployments (every kind) | `deploy add [--emit]`, `deploy del`, `update`, `start`, `stop`, `restart`, `restore`, `status`, `log`, `shell`, `cmd`, `cp`, `console`, `display`, `forward`, `service`, `volume` |
-| vm | `vm clone`, `vm import`, `vm import-container-disk` (the authored-file writers; the VM surface itself is §17.6) |
-| checks | `check box`, `check step`, `check live`, `check harness`, `check run`, `check list`, `check report` |
+| checks | `check box`, `check step`, `check live`, `check run`, `check report` |
 | project | `pipeline`, `migrate`, `doc generate`, `marketplace generate`, `review`, `release-package` |
 | hive coordination | `hop …` |
-| host | `secret`, `config` (`config setup` writes), `cache`, `clean`, `doctor`, `local-install [--local-install]`, `alias`, `registry`, `mcp serve`, `version`, `help`, `udev install` |
+| host | `secret`, `config` (`config setup` writes), `cache`, `clean`, `doctor`, `local-install [--local-install]`, `alias`, `registry`, `mcp serve`, `version`, `help`, `udev install`, `udev remove`, `udev generate`, `udev status` |
 
 A capture needs no command: building a capture box realizes and checks the captured deployment if
 needed, then captures it. The interaction commands — `shell`, `cmd`, `cp`, `log`, `console`,
@@ -3069,7 +3069,7 @@ the one command group the table names.
 | ID | Requirement | Owner |
 |---|---|---|
 | D-CLI-1 | A command is typed as its word with each `_` written `-`. One command per operation, valid for every deployment kind and every driver; no kind- or driver-specific command groups (an application's commands: D-CLI-3). | core |
-| D-CLI-2 | Only `box new`, `box set`, `box add-candy`, `box rm-candy`, `box write`, `box reconcile`, `candy set`, `candy add-<fmt>`, `candy params`, `udev install`, `vm clone`, `vm import`, `vm import-container-disk` and `migrate` write a repository's authored files; only the commands D-DOC-4 names write the local document; and each prints what it changed. | core |
+| D-CLI-2 | Only `box new`, `box set`, `box add-candy`, `box rm-candy`, `box write`, `box reconcile`, `candy params` and `migrate` write a repository's authored files; only the commands D-DOC-4 names write the local document; and each prints what it changed. | core |
 | D-CLI-3 | Tools inside a deployment are reached with `charly cmd <deployment> <tool>`, and an application's own commands under its plugin's namespace (D-PLUG-7); there are no first-party per-application commands. | cmd |
 | D-CLI-4 | Every command supports `--format json`; help and MCP tools are generated from the same command definitions. | core |
 | D-CLI-5 | Every command works with only the `charly` binary installed, for projects whose plugins run at released revs (D-PLUG-13); the OS packages a plugin declares (D-CANDY-6) are the one further requirement, met by the host's own package manager or by `charly local-install` under D-STORE-9. | core |

@@ -174,9 +174,6 @@ plugin-loader	candy/plugin-loader/go.mod	yaml	gopkg.in/yaml.v3
 plugin-matching	candy/plugin-matching/go.mod	cue	v0.16.1
 plugin-matching	candy/plugin-matching/go.mod	go	1.26.8
 plugin-matching	candy/plugin-matching/go.mod	yaml	gopkg.in/yaml.v3
-plugin-mcp	candy/plugin-mcp/go.mod	cue	v0.16.1
-plugin-mcp	candy/plugin-mcp/go.mod	go	1.26.8
-plugin-mcp	candy/plugin-mcp/go.mod	yaml	gopkg.in/yaml.v3
 plugin-media	candy/plugin-media/go.mod	cue	v0.16.1
 plugin-media	candy/plugin-media/go.mod	go	1.26.8
 plugin-media	candy/plugin-media/go.mod	yaml	gopkg.in/yaml.v3
