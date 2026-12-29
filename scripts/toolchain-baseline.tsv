@@ -219,9 +219,6 @@ plugin-refs	candy/plugin-refs/go.mod	yaml	gopkg.in/yaml.v3
 plugin-resource	candy/plugin-resource/go.mod	cue	v0.16.1
 plugin-resource	candy/plugin-resource/go.mod	go	1.26.8
 plugin-resource	candy/plugin-resource/go.mod	yaml	gopkg.in/yaml.v3
-plugin-review	candy/plugin-review/go.mod	cue	v0.16.1
-plugin-review	candy/plugin-review/go.mod	go	1.26.8
-plugin-review	candy/plugin-review/go.mod	yaml	gopkg.in/yaml.v3
 plugin-service	candy/plugin-service/go.mod	cue	v0.16.1
 plugin-service	candy/plugin-service/go.mod	go	1.26.8
 plugin-service	candy/plugin-service/go.mod	yaml	gopkg.in/yaml.v3
