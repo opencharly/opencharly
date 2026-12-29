@@ -600,9 +600,6 @@ type and name that it can see. It sees:
 4. the registry, for role words and apis (§5);
 5. its driver's grant, for host capabilities (§9).
 
-What a deployment writes under `provide:` and the provide of the same type and name in its stack are
-one, the deployment's (§14.5).
-
 ### 8.3 When a binding is made
 
 The type decides, never the author:
@@ -638,10 +635,10 @@ The types a driver applies (D-CAP-9):
 |---|---|---|
 | D-CAP-1 | The key an entry is written under is its whole strength. A `need:` must be bound: when it is not, the deployment stops at the time its type binds (the heading *When a binding is made*). A `use:` that nothing sets is bound to its `default:` where it has one, and otherwise goes without. A `need:` entry has no `default:`, and no entry has a flag for its strength. | core |
 | D-CAP-2 | Each capability type is one row of the capability table and has one owner (D-PLUG-1), the plugin of its word (D-LAW-10), which defines it and binds it through its `type` role. A host capability is provided by the `grant` of the deployment's driver, and an `endpoint` also by publishing. The role words are core's, and its registry provides them (D-CORE-2). | core |
-| D-CAP-3 | One solver binds every need and use, by the headings *Which provide binds* and *When a binding is made*. Two visible provides of one capability are an error naming both. An unbound need is an error naming what was searched. An unbound use is recorded, with its node, in the deployment's state. | core |
+| D-CAP-3 | One solver binds every need and use, by the headings *Which provide binds* and *When a binding is made*. Two visible provides of one capability are an error naming both; what D-DEF-7 makes one is one. An unbound need is an error naming what was searched. An unbound use is recorded, with its node, in the deployment's state. | core |
 | D-CAP-4 | **`bind`.** A binding is made by the type's `bind` and ended by its `unbind`, both of the plugin that serves the need or use (D-REF-6), and is applied by the deployment's driver where D-CAP-9 says so. Core passes the bindings of a realization in its input (§14.3) and records each in the deployment's state (D-DEP-5); none is ever in an authored file. `bind` is given (`#BindInput`) the entry under `need:` or `use:` and, as `provide`, the node that provides the capability with its entry under `provide:`, both resolved (D-DEF-3); a providing node that writes no such entry gives `{}`. Without a providing node there is no `provide`: the binding is that of the `default:`, which stands in the entry, or of a secret (D-SEC-1). Core does not call `bind` for a use that goes without. | core |
 | D-CAP-5 | A plugin calls another plugin's api only when its candy lists that api under `need:` or `use:` (D-API-2). | core |
-| D-CAP-6 | The needs and uses of a deployment are those that it, its box and all their candies write, merged by type and name as every value is (§14.5): what a more specific one writes holds, `need:` or `use:` as it is written there. The host needs its inner nodes derive are added (D-NEST-7). | core |
+| D-CAP-6 | The needs and uses of a deployment are those that it, its box and all their candies write, merged as D-DEF-7 gives, `need:` or `use:` as the most specific of them writes it. The host needs its inner nodes derive are added (D-NEST-7). | core |
 | D-CAP-7 | A capability says what a node is given, never where it runs: no capability type names a kind of deployment or a nesting of one. That a deployment is inside another is said by tree position alone (D-NEST-1), and the host capabilities it requires of its parent follow from it (D-NEST-7). | core |
 | D-CAP-8 | An endpoint's address is its port, transport, protocol, host and path together. Endpoints of one stack may share a port and transport where their `path` or `host` differs, and never a whole address (D-VAL-15). A check reaches a provided endpoint by its name (D-VERB-8, D-VERB-10), never by its address. The `bind` of `endpoint` answers `invalid` unless the provide states the `protocol` that the need or use states. | endpoint |
 | D-CAP-9 | A driver applies every binding of its realization input whose type its row lists under `bind`. A use of a type its row omits goes without (D-CAP-1); D-VAL-32 says what core refuses. A type outside the table of applied types is applied by no driver; core only records its bindings. Two deployments share a `network` only when the rows of both drivers list the other's subsystem under `network_share` and apply `network`; a row without `network_share` shares with none. The node that provides a network is realized before those that use it and removed after them. Its driver creates the network when that node is realized and removes it when the node is `absent`; the driver of a node that needs or uses it attaches it. | core |
@@ -1115,9 +1112,6 @@ The order of D-DEF-3, the most specific first:
 7. the project document's `default:`;
 8. the schema's own default.
 
-Whatever a box or a candy writes is a default, of every type alike: every deployment may overwrite it,
-a value that its artifact already carries too.
-
 <!-- example: defaults uses-context owner=core -->
 ```yaml
 def-web-box:
@@ -1151,6 +1145,7 @@ def-web-private:
 | D-DEF-4 | The key `default` in a map of named entries is that map's entry default: its fields apply to every entry that does not name them. No user name may be `default`. | core |
 | D-DEF-5 | An explicit `null` clears the value a less specific step supplied, the schema's own default included, for any field and any entry of a map. Core takes it out before it checks a node against the schema, so no shape names it. At any other key, an inner node's included, it is an error; what an `#Opaque` value holds stays as written. | core |
 | D-DEF-6 | **What an entry default covers.** In a map the schema marks as covering declarations (S9), every declared name the map does not name becomes an entry with the default's fields alone, and the declaration supplies the rest, such as an endpoint's `port` or a mount point's `path`. `publish:` covers the endpoints the composed stack provides, and `mount:` the mount points its candies declare (D-VOL-1). A map that is not marked covers nothing. The schema's own default of a `pod` or `vm` `mount:` is `{default: {}}`, so every declared mount point is mounted unless its entry is `null`; `publish:` has none, because it opens a port. The expansion is part of resolution (D-DEF-3): it adds no second merge and changes no order. | core |
+| D-DEF-7 | **A box's values are defaults.** A value that a box or a candy writes, and that a deployment can write too, is a default, of every type alike: every deployment may overwrite it, a value that the box's artifact already carries too. The entries of one type and name that a deployment, its box and their candies write under `need:`, `use:` or `provide:` are one entry, merged by the order above. The checks a deployment adds stay added (D-DEP-10). | core |
 
 ## 15. Kinds and directives
 
