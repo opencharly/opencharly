@@ -24,7 +24,7 @@ fails when this file and the ledger disagree (A.10).
 | command:bpf | sharp | none | kept whole |
 | command:build:box | sharp | none | kept whole |
 | command:cache | sharp | none | kept whole |
-| command:candy | sharp | none | kept whole |
+| command:candy | dulled | accept retirement | retired (A.9) |
 | command:cardwire | sharp | none | kept whole |
 | command:cat:box | sharp | none | kept whole |
 | command:check | dulled | accept retirement | retired (A.9) |
@@ -228,7 +228,7 @@ fails when this file and the ledger disagree (A.10).
 | agent runtime\|session\|run\|followup\|steer\|dispatch\|delegate\|team\|federation\|terminal\|incident\|rca\|recover\|new\|launch\|show | dulled | accept retirement | retired (A.9) |
 | tmux attach\|capture\|cmd\|kill\|list\|run\|send\|shell | dulled | accept retirement | retired (A.9) |
 | alias add\|install\|list\|remove\|uninstall | sharp | none | kept whole |
-| udev generate\|install\|remove\|status | dulled | accept retirement | retired (A.9) |
+| udev generate\|install\|remove\|status | sharp | none | kept whole |
 | candy set\|params | dulled | accept retirement | retired (A.9) |
 | feature list\|pending\|validate | sharp | none | kept whole |
 | preempt status\|restore | dulled | accept retirement | retired (A.9) |
