@@ -1,4 +1,4 @@
-# rule: D-CANDY-2
+# rule: D-CANDY-13
 # expect: node.x.require.0: conflicting values {env:"TOKEN"}
 x:
   description: A candy.

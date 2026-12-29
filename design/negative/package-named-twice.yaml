@@ -1,4 +1,4 @@
-# rule: D-CANDY-2
+# rule: D-CANDY-13
 # expect: _packageName
 tools:
   description: One package, once plain and once with a config.

@@ -1402,23 +1402,23 @@ slow-start:
 | `from` | boxes only: the starting point (§14.1) |
 | `step` | the candy's steps |
 | `on` | the entries its checks run on — boxes, `pod`, `vm` and created `kubernetes` nodes, or `host` — each realized as a check instance by `charly check run` (D-CHK-1) |
-| `require` | candies this one is built from, by reference: each a whole concern with its own packages, files, services, per-OS names and checks (D-CANDY-2) |
+| `require` | candies this one is built from, by reference (D-CANDY-2) |
 | `need` | capabilities that MUST be set (§8); a `parameter` it needs is a bounded choice (D-SCH-9) |
 | `use` | capabilities that CAN be set (§8); a `parameter` it uses is a bounded choice with a default |
 | `provide` | capabilities it sets (§8), among them `env` for its own content and the parameters of the candy it is `from:` |
-| `package` | the packages this candy installs itself, a list of names (`#PackageSet`): an OS package name, or a `<manager>:<locator>`; a manager package with config is written `{name, config}` (D-IR-6); on a plugin candy, the OS packages the plugin needs in order to run (D-CANDY-6) |
-| `os_override` | the same content fields (`#Content`) per `os` family or `os` node name; which keys match, and how, is said by D-SRC-2 |
+| `package` | the packages this candy installs itself (`#PackageSet`): an OS package name, a `<manager>:<locator>`, or `{name, config}` for a manager package with config (D-IR-6); on a plugin candy, those of D-CANDY-6 |
+| `os_override` | the same content fields (`#Content`) per `os` family or `os` node name (D-SRC-2) |
 | `file` | files by absolute path (D-SCH-7), one effect each |
 | `package_repo` | package repositories by name |
 | `path_append` | directories appended to `PATH`, after what it holds |
-| `var` | a candy's declared variables, `NAME` (an uppercase identifier) to value; a `${NAME}` in a step, a path or a download URL is substituted from `var` ∪ the names charly supplies (D-SCH-14), and the same map rides the candy's metadata so a check instance's runner can supply it |
+| `var` | the candy's variables, an uppercase `NAME` to a value, for `${NAME}` (D-SCH-14); a check instance gets them too |
 | `service` | services by name |
 | `user` | users by name |
 | `mount` | mount points by name, each with its guest `path`, the `lease` mode its content allows, whether this box writes it, and how its volume is filled (`pull`) (D-VOL-1) |
 | `export` | files a deployment hands back to the host that runs charly, by name |
 | `alias` | names a host may install for commands of a deployment of the box, by name (D-CANDY-12) |
 | `module` | makes the candy a plugin (§4.1) |
-| `packaging` | native-package metadata for charly's own packages, owned by `plugin-release-package`. It declares only the packages core needs, and one `variant` per package of the family, whose `plugin` and `depend` are those of D-CANDY-6 |
+| `packaging` | the metadata of charly's own native packages (D-CANDY-11, D-CANDY-14) |
 | `default` | what applies to the deployments made from a box that composes this candy, where they name nothing (§14.5) |
 | `platform` | boxes only: target platforms |
 | `build_with` | boxes only: the `builder` node that builds each build-time manager's packages, when the project has more than one for that manager |
@@ -1428,18 +1428,7 @@ slow-start:
 
 #### `package:` or `require:`
 
-Both put software into a box, at different sizes, and each has one job:
-
-- **`package:` installs packages and nothing else** — a list of names the package manager installs.
-  It is right when installing the package is the whole concern: one name on every operating system
-  the candy targets, no file, service or user of its own, and no other node that needs the same.
-- **`require:` composes another candy**, and with it everything that candy carries — its packages,
-  files, services and users, its per-OS names under `os_override:`, and its checks. It is right as
-  soon as the concern is more than a package name (it brings configuration, a service, or a name that
-  differs between operating systems), or when more than one node needs it, so it is written once.
-
-A concern starts as a `package:` line and becomes a candy the moment a second node, a file, a service
-or a per-OS name joins it; a candy is never restated as the packages it installs (D-CANDY-2).
+`package:` installs a name; `require:` composes a candy with everything it carries (D-CANDY-13).
 
 <!-- example: require-or-package uses-context owner=candy -->
 ```yaml
@@ -1451,9 +1440,6 @@ jq-tools:
     require:
         - devtool.sshd
 ```
-
-`jq` is one package with one name everywhere, so the box names it. The SSH server is a package, its
-configuration, a service and its checks, shared by many boxes, so it is a candy the box requires.
 
 A candy whose application has a command line names it for the host:
 
@@ -1470,17 +1456,17 @@ ollama-host:
 
 | ID | Requirement | Owner |
 |---|---|---|
-| D-CANDY-1 | The candy definition is the only gate on candy fields; fields marked "boxes only" are an error on a candy without `from:`. | candy |
-| D-CANDY-2 | `require:` holds only candy references, and `package:` only package names: a concern that is more than a package to install is a candy, required by reference, never restated as packages. A box's stack is, in order: its `from:` chain, its `require:`d candies, its inner candies, its own fields. A candy enters a stack once, however many ways reach it: at the first place that order gives it, and after every candy it requires. Candies one list names follow each other as they are written. A candy the stack reaches at several revs enters at the rev of the import through which the box's own `require:` names it; when that names the candy at no rev or at more than one, or when the box's `from:` already carries it at another rev, that is a load error naming both paths. An inner candy (a keyless node inside the body) defines content in place and never has `from:`. | candy |
-| D-CANDY-3 | A candy never names an init system: service strings and environment values are init-neutral (no `%`-specifiers). A service without `exec` is the one its name already has a definition for, from a package or a `file:` of the stack, which is where a setting only one init system knows belongs; an init that finds none is an error naming the service. One with `exec` is installed under its name too, so it takes the place of a package's service of that name, and never runs beside it. Two candies of a stack that give one name an `exec` are an error naming both. Every service a stack declares is switched on. The init comes from the `os` (D-SRC-2). | candy |
-| D-CANDY-4 | An artifact's labels carry its stack's resolved checks, provides, needs and uses, so a pulled artifact can be checked without its project (§16.6). To deploy another project's box, `deploy add` takes it from its repository (D-REF-8). | candy |
-| D-CANDY-5 | A candy has no authored version: its digest addresses its content, and its human-readable coordinate is its repository at a tag or a rev (D-REF-11). | candy |
-| D-CANDY-6 | On a plugin candy (§4.1), `package:` and `os_override:` declare the OS packages the plugin needs in order to run, resolved against the `os` family of the host that runs it. That family is what the host's system says of itself: its own name, then the names of the systems it derives from, nearest first, and the first that is a key of the `os_override:` applies. The `packaging:` metadata that builds charly's own native packages declares only what core needs (`depend`). Each `variant` is one package of the family, and its packages are that `depend` plus the union of the `package:` of the plugins it ships beside the binary (`plugin`) and of the others it names (`depend`, such as a built-in plugin, which the binary carries, D-PLUG-11), never a transcribed list. Reporting and installing them on a host is D-STORE-9. | candy |
-| D-CANDY-7 | Every capability type that §8's type tables define appears in the OCI label contract: a check of an artifact without its project knows what its stack needs, uses and provides from the labels alone. | spec |
+| D-CANDY-1 | The definition of a candy is the only gate on its fields. A field marked "boxes only" is an error on a candy without `from:`. | candy |
+| D-CANDY-2 | **The stack of a box** is, in order: its `from:` chain, the candies it `require:`s, its inner candies, its own fields. Candies one list names follow each other as they are written. A candy enters once, however many ways reach it: at the first place that order gives it, and after every candy it requires. One reached at several revs enters at the rev of the import through which the box's own `require:` names it. When that names it at no rev or at more than one, or when the box's `from:` already carries it at another rev, that is a load error naming both paths. An inner candy (a keyless node inside the body) defines content in place and never has `from:`. | candy |
+| D-CANDY-3 | **A candy never names an init system:** its service strings and environment values have no `%`-specifiers. The init comes from the `os` (D-SRC-2), and every service a stack declares is switched on. A service without `exec` is the one its name already has a definition for, from a package or a `file:` of the stack, where a setting only one init system knows belongs; an init that finds none is an error naming the service. One with `exec` is installed under its name and takes the place of a package's service of that name. Two candies of a stack that give one name an `exec` are an error naming both. | candy |
+| D-CANDY-4 | A pulled artifact can be checked without its project: `charly check box` reads its labels and nothing else. To deploy another project's box, `deploy add` takes it from its repository (D-REF-8). | candy |
+| D-CANDY-5 | A candy has no authored version. Its digest addresses its content, and people name it by its repository at a tag or a rev (D-REF-11). | candy |
+| D-CANDY-6 | **OS packages of a plugin.** On a plugin candy (the heading *Declaration*), `package:` and `os_override:` declare the OS packages the plugin needs in order to run, for the OS of the host that runs it. That host names its own system, then those it derives from, nearest first, and the first that is a key of the `os_override:` applies. D-STORE-9 says what reports and installs them. | candy |
+| D-CANDY-7 | Every capability type of the type tables under the heading *Types* appears in the OCI label contract, so a check of an artifact without its project knows what its stack needs, uses and provides. | spec |
 
 ### 16.2 Examples
 
-The packaging of charly itself (D-CANDY-6). The variant keyed by the packaging `name` is the package `charly`, and `cloud` is `charly-cloud`, a lighter package for a cloud session. `charly` ships two on-demand plugins beside the binary, and both variants name the built-in plugins whose OS packages they bring. Each variant's packages are the format's `depend` plus the union of those plugins' own `package:`:
+The packaging of charly itself: the package `charly`, and `charly-cloud`, a lighter one for a cloud session (D-CANDY-14):
 
 <!-- example: packaging-variant uses-context owner=release-package -->
 ```yaml
@@ -1623,7 +1609,7 @@ motd-shell:
 
 ### 16.3 Sources
 
-A source has exactly one origin and names its `os` node. The nodes of the `arch` repository:
+The nodes of the `arch` repository:
 
 <!-- example: os-repository owner=os -->
 ```yaml
@@ -1700,9 +1686,9 @@ systemd:
 
 | ID | Requirement | Owner |
 |---|---|---|
-| D-SRC-1 | A source has exactly one origin. A `disk` or `iso` origin that carries a `sha256` is verified against it; an `oci` origin is a tag or a digest. An `oci`, `disk` or `iso` origin that carries neither digest nor `sha256` resolves to a digest recorded in state (D-STORE-5). | source |
-| D-SRC-2 | `os:` names an `os` node; the `os` fixes the package manager, the `os_override:` keys that match, both inits, and every form conversion. The keys that match are, most specific first, the node's own name, its `family`, and the words it `inherit`s, in their order, each followed by those the `os` node of that name adds in the same way; all of them apply to the candy's own content: a list adds to it, and of two entries with one name the most specific stands. What a plugin needs on the host that runs it follows D-CANDY-6 instead, because a host names what it derives from and inherits nothing. A source that only fills a volume — an artifact of the `volume` form — names no `os`. | source |
-| D-SRC-3 | A source's `oci` origin is the only image reference a document writes. Every other field that names what runs — the `from:` of a box, a deployment or an agent, a cluster node's `image`, a host build's `builder_image` — names what it starts from in the load: a box or a source, a deployment a box captures, or the deployment a deployment is an instance of, so every image a deployment or a check instance (D-CHK-2) runs is built from a recipe in the load or is an upstream source (D-SRC-1). A raw image reference in any of those fields is an error naming the field, and a source never names a box's own published image (D-VAL-22). | source |
+| D-SRC-1 | A source has exactly one origin. A `disk` or `iso` origin with a `sha256` is verified against it, and an `oci` origin is a tag or a digest. An `oci`, `disk` or `iso` origin without a digest or a `sha256` resolves to a digest that state records (D-STORE-5). | source |
+| D-SRC-2 | **What `os:` fixes.** It names an `os` node, which fixes the package manager, the keys of `os_override:` that match, both inits, and every form conversion. The keys that match are, most specific first, the node's own name, its `family`, and the words it `inherit`s, in their order, each followed by those the `os` node of that name adds in the same way. All of them apply to the candy's own content: a list adds to it, and of two entries with one name the most specific stands. D-CANDY-6 says which apply for a plugin on a host. A source that only fills a volume, an artifact of the `volume` form, names no `os`. | source |
+| D-SRC-3 | **A source's `oci` origin is the only image reference a document writes.** Every other field that names what runs, such as a `from:`, a cluster node's `image` or a host build's `builder_image`, names what it starts from in the load: a box or a source, a deployment a box captures, or the deployment a deployment is an instance of. So every image a deployment or a check instance (D-CHK-2) runs is built from a recipe in the load or is an upstream source. A raw image reference in any of those fields is an error naming the field, and a source never names a box's own published image (D-VAL-22). | source |
 
 ### 16.4 Operating systems
 
@@ -1728,13 +1714,12 @@ systemd:
 
 ### 16.5 Checks: artifact, ready and deployment
 
-A check observes either the artifact a box builds or a deployment brought to life from it, and its
-**phase** says which:
+The **phase** of a check says what it observes:
 
 | | `artifact` | `ready` | `deployment` |
 |---|---|---|---|
 | Observes | the built artifact | a realized deployment | a realized deployment |
-| Runs in | an instance of the artifact in a disposable container: it starts the init and services the content declares, binds no capability, publishes no port and reaches no other node; destroyed afterwards | the deployment's venue | the deployment's venue, the host's, or another node's (`on:`) |
+| Runs in | an instance of the artifact in a disposable container (D-CHK-5): it starts the init and services the content declares, binds no capability, publishes no port and reaches no other node; destroyed afterwards | the deployment's venue | the deployment's venue, the host's, or another node's (`on:`) |
 | Sees | files, packages, users, groups, the artifact's own binaries, and the running state of the init and services the content declares | everything a deployment has | everything the artifact has, plus running services, bound capabilities, published ports, the network and granted host capabilities |
 | Runs | at the end of `charly box build`, before core records the artifact as the box's; `charly check box` runs them on an existing artifact | during `realize`, until it passes or its `retry` deadline ends: realization waits on it (D-LAW-5) | after the deployment is ready, in every command that realizes it |
 | Failing means | the box has no new artifact | the realization fails | the command fails; in a pipeline, the stage (D-FLOW-7) |
@@ -1773,34 +1758,9 @@ web-server:
           command: curl -fsS http://127.0.0.1:8080/
 ```
 
-The `file` check and the first `command` check write no phase and observe the artifact. The first `port`
-check is the readiness condition, so it says `ready`. An `http` check and a `port` check of an endpoint
-never observe an artifact, so without a phase they observe the deployment. The second `port` check runs
-on the host, so it connects to the port the endpoint is published at (D-VERB-8), which a check instance
-leases by itself (D-CHK-2). The last `command` check asks the deployed server, so it says `deployment`. The two endpoints share port 8080 and are told
-apart by their paths (D-CAP-8), and the first `http` check names the `page` endpoint instead of
-restating its address (D-VERB-8).
-
-The verb is called for one check with `#CheckInput`: its `config`, the one key that says which verb
-and with which input (`{"command": "echo hi"}`), the deployment's resolved `venue`, and the context
-core resolves for the run (D-VERB-13) — the phase it observes (`phase`), the observed `os` words (D-SRC-2)
-that `package_map` resolves against, the host-side dial ceiling (`dial_timeout`, default `3s`), and the stack's provided
-endpoints (`endpoint`), each resolved where the check runs (D-VERB-8). A verb interacts with the
-deployment only through its venue's accesses (D-VENUE-1), each as D-VENUE-5 states. An operation a
-verb performs on another plugin is an api the verb's candy lists under `need:` or `use:` (D-VERB-6, D-API-2).
-
-A deployment that has no artifact — a `local` or an inner `local` node — runs the
-artifact checks of its candies in its venue right after the IR is applied, then its ready and
-deployment checks. The instance an artifact check runs in
-is a `pod` core generates from the box's image, as D-CHK-2's is generated, with nothing bound or published.
-
 ### 16.6 The OCI label contract
 
-What a box resolved is written into its artifact's labels when it is built, so the artifact can be
-checked with nothing but itself: `charly check box` reads these labels and nothing else
-(D-CANDY-4). There is one label per concern: the word
-`<word>` of the table is the OCI label `ai.opencharly.<word>`, and its value is the JSON encoding of
-the definition the concern is authored in — the label contract adds no shape of its own (D-SCH-1).
+A build writes what a box resolved into the labels of its artifact (D-CANDY-8):
 
 <!-- schema: #Labels -->
 | Label | Value |
@@ -1865,22 +1825,18 @@ skill:
 
 | ID | Requirement | Owner |
 |---|---|---|
-| D-CANDY-8 | An artifact carries exactly the labels of the `#Labels` table, each the OCI label `ai.opencharly.<word>` of its word and each value the JSON encoding of that concern's authoring definition; a concern the stack does not have has no label, and no other `ai.opencharly.` label exists. The `mount` label carries the declared mount points (`#LabelMount`), each entry carrying the name, guest path, `lease` and `writable`. The `skill` label carries the stack's skills (`#LabelSkill`), each its node's name and `#Skill` value, for the skills whose `owner:` candy the stack composes. | spec |
-| D-CANDY-9 | A label carries checks only (`#LabelStep`): the install steps are already in the artifact. The build writes every check's phase out, the default of D-VERB-7 included, so reading a label needs neither the project nor the defaults. | spec |
-| D-CANDY-10 | A box's image is published as `<image_registry>/<foreign name>:<tag>`: the effective `image_registry` (a registry host, its port, and an optional namespace path), the box's D-NEST-4 foreign name, and its `tag`. The effective `image_registry` is resolved by the one function of D-DEF-3 along §14.5's chain: the local document's `default:` overrides the project document's, so a repository declares where it publishes and a machine may redirect it. Its **published repository** is that reference without the tag. Nothing else names where a box is published, and with no effective `image_registry` no box is published. | box |
-| D-CANDY-11 | charly's own packaging is one node, `charly-packaging`, in the `opencharly/charly` repository and released with the charly it packages: its `description` and its `packaging` (D-VAL-23), so a candy that installs charly installs it by package name from a package repository and never restates the metadata. No other node declares `packaging`. | release-package |
-| D-CANDY-12 | A candy's `alias:` maps a name to a command of a deployment of a box that composes it, the name itself where no `command` is written; the names of a stack merge per key. Installing one is an explicit act on a host: `charly alias` writes a wrapper that runs that command through `charly cmd <deployment>`. No build and no deployment installs one. | alias |
+| D-CANDY-8 | **The labels.** An artifact carries exactly those of the `#Labels` table. Each is the OCI label `ai.opencharly.<word>` of its word, and its value the JSON encoding of the definition the concern is authored in, or of the definition the table names for it. A concern the stack does not have has no label, and no other `ai.opencharly.` label exists. The `skill` label holds the skills whose `owner:` candy the stack composes. | spec |
+| D-CANDY-9 | The `step` label carries checks only (`#LabelStep`), each with its phase written out, the default of D-VERB-7 included. Reading a label needs neither the project nor the defaults. | spec |
+| D-CANDY-10 | **Where a box is published.** Its image is `<image_registry>/<foreign name>:<tag>`: the `image_registry` that D-DEF-3 gives, which is a registry host, its port and an optional namespace path; the box's foreign name (D-NEST-4); and its `tag`. Its **published repository** is that without the tag. Nothing else names where a box is published, and without an `image_registry` no box is. | box |
+| D-CANDY-11 | charly's own packaging is one node, `charly-packaging`, in the `opencharly/charly` repository and released with the charly it packages. It has a `description` and its `packaging`, and no other node declares `packaging` (D-VAL-23). A candy that installs charly installs it by package name from a package repository. | release-package |
+| D-CANDY-12 | A candy's `alias:` maps a name to a command of a deployment of a box that composes it, the name itself where no `command` is written; the names of a stack merge per key. Only `charly alias` installs one, on a host: a wrapper that runs the command through `charly cmd <deployment>`. | alias |
+| D-CANDY-13 | **`package:` or `require:`.** `package:` holds package names only, and is right when installing the package is the whole concern: one name on every operating system the candy targets, no file, service or user of its own, and no second node that needs it. `require:` holds candies only, and is right as soon as the concern is more than that. A candy is never restated as the packages it installs. | candy |
+| D-CANDY-14 | **The packages of charly.** `packaging:` declares in `depend` only the OS packages core needs. Each `variant` is one package of the family; the one keyed by the packaging `name` has that name, any other `<name>-<variant>`. Its packages are that `depend` plus the union of the `package:` of the plugins it ships beside the binary (`plugin`) and of the others it names (`depend`, such as a built-in plugin), never a transcribed list. | release-package |
 
 ### 16.7 Check instances
 
-A candy's checks run on the deployments its `on:` names, and on nothing else. Each entry is a
-`#CheckOn`: a box, realized on its own; a `pod`, a `vm` or a created `kubernetes` node, together
-with its inner and beside nodes; or `host`, which realizes nothing and runs the checks in the host
-venue. `charly check run <candy>` turns every entry into a **check instance** — an ordinary
-deployment it generates, realizes, checks and removes — so a check never runs against, changes or
-removes the deployment it names, and no repository writes a deployment for its checks alone.
-
-The instance of an entry `<entry>` is the node `check-<entry>`, generated as if it were written:
+`charly check run <candy>` turns every entry of the candy's `on:` into a **check instance**, a deployment it generates,
+realizes, checks and removes. The node it generates for the entry `<entry>`, as if it were written, with `<run>` the run's own deadline:
 
 | Entry | The generated node |
 |---|---|
@@ -1888,12 +1844,6 @@ The instance of an entry `<entry>` is the node `check-<entry>`, generated as if 
 | a `pod` or `vm` | `check-<entry>: {<kind>: {from: <entry>, ephemeral: {ttl: <run>}, publish: {default: {port: auto}}}}`, an instance of the entry (D-DEP-9) |
 | a created `kubernetes` | `check-<entry>: {kubernetes: {from: <entry>, ephemeral: {ttl: <run>}, default: {publish: {default: {port: auto}}}}}`, an instance of the cluster with its workloads; the cluster's `default:` makes each workload publish `auto` (D-DEP-9, D-DEF-2) |
 | `host` | none: the checks run in the host venue |
-
-`<run>` is the run's own deadline. `check-` is a reserved prefix: no top-level name a document writes
-starts with it (D-NAME-2), so a check instance never shares an identity, a foreign name (D-NEST-4) or
-an implicit volume with a node a document writes, and its name stays a valid DNS label wherever the
-foreign name lands. `charly migrate` turns a hand-written `check-*` deployment into an `on:` entry of
-the candy it checks, naming the deployment or box it ran.
 
 <!-- example: check-instances uses-context owner=check -->
 ```yaml
@@ -1920,17 +1870,16 @@ candy-checks:
                 concurrency: 2
 ```
 
-`charly check run shell-search` realizes `check-web-shell` as a pod from the box,
-`check-web-shell-pod` and `check-web-shell-vm` as instances of the two deployments, runs the first
-check in all three and the second only in `check-web-shell-vm`, and removes all three whether the
-checks pass or fail.
+The first check runs in all three, the second only in `check-web-shell-vm`.
 
 | ID | Requirement | Owner |
 |---|---|---|
-| D-CHK-1 | A candy's `on:` names the deployments its checks run on, each a `#CheckOn`: a box, realized as a `pod`; a `pod`, a `vm` or a created `kubernetes` node, with its inner and beside nodes; or `host`, which realizes nothing. A connected node (`connect:`) is refused, because charly does not realize it, and so is an inner node (D-VAL-20). `on:` is optional (D-VAL-1): a candy without it is checked by the stacks that compose it. | check |
-| D-CHK-2 | `charly check run` takes a candy and nothing else; a check of a deployment that exists is `charly check live`. `charly check run <candy>` generates, for each entry of its `on:`, the check instance `check-<entry>` of the table above, realizes it, runs the candy's checks in it, and removes it whether they pass or fail. The instance is written to no document and recorded only in state (D-DOC-4); it is `ephemeral`, so disposable (D-DEP-3), and the identity-bound values of the deployment it is `from:` — a pinned published `port`, the implicit volume nodes — are its own, never inherited (D-DEP-9). A named volume it mounts is the entry's, under that volume's own lease (D-VOL-6). | check |
-| D-CHK-3 | A check step without `on:` runs in the root of each entry's check instance; a step whose `on:` names a node runs only in the check instance of the entry that is that node or holds it as an inner or beside node, in that node's venue there. Checking several candies is a pipeline stage that names them (`candy:`, D-FLOW-5), at most `concurrency:` candies at once; there is no other set of checks. | check |
-| D-CHK-4 | A check instance installs the build under test. A package that one of its candies installs and that the `charly-packaging` node of the running charly's release names — its `name`, or `<name>-<variant>` (D-CANDY-6) — is built from the running binary by `release-package`, run in that node's own project, and installed in place of the repository's copy; the repository stays configured, so the package's dependencies come from it. Every other package, and every package outside a check instance, comes from its repository. | check |
+| D-CHK-1 | **What `on:` names.** Each entry is a `#CheckOn`: a box, realized as a `pod`; a `pod`, a `vm` or a created `kubernetes` node, with its inner and beside nodes; or `host`, which realizes nothing. A connected node (`connect:`) is refused, because charly does not realize it, and so is an inner node (D-VAL-20). A candy without `on:` is checked by the stacks that compose it (D-VAL-1). | check |
+| D-CHK-2 | **`charly check run <candy>`** takes a candy and nothing else; `charly check live` checks a deployment that exists. For each entry it generates the check instance of the table above, realizes it, runs the candy's checks in it, and removes it whether they pass or fail. The instance is written to no document and recorded only in state; it is `ephemeral`, so disposable (D-DEP-3). A check run never runs against, changes or removes the deployment an entry names, and the instance does not inherit that one's pinned published `port` or implicit volume nodes (D-DEP-9). A named volume it mounts is the entry's, under that volume's own lease (D-VOL-6). | check |
+| D-CHK-3 | **Where a step runs.** A check step without `on:` runs in the root of each entry's check instance. One whose `on:` names a node runs only in the check instance of the entry that is that node or holds it as an inner or beside node, and there in the venue of that node's copy. Several candies are checked by a stage that names them (`candy:`, D-FLOW-5); there is no other set of checks. | check |
+| D-CHK-4 | **A check instance installs the build under test.** A package that one of its candies installs and that the `charly-packaging` node of the running charly's release names (D-CANDY-14) is built from the running binary by `release-package`, run in that node's own project, and installed in place of the repository's copy. The repository stays configured, so the package's dependencies come from it. Every other package, and every package outside a check instance, comes from its repository. | check |
+| D-CHK-5 | An artifact check runs in a `pod` that core generates from the box's image, as D-CHK-2's is generated, with nothing bound and nothing published. A deployment without an artifact, which is a `local`, runs the artifact checks of its candies in its venue right after the IR is applied, then its ready and deployment checks. | check |
+| D-CHK-6 | `charly migrate` turns a hand-written `check-*` deployment into an `on:` entry of the candy it checks, naming the deployment or box it ran. No repository writes a deployment for its checks alone. | check |
 
 ## 17. Deployments
 
