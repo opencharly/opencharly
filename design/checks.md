@@ -32,7 +32,7 @@ validated with `cue vet -d '#Document' DESIGN.cue charly.yml`, the local documen
 | `scripts/design-cue.sh` | provides the pinned CUE v0.18.0 |
 | `scripts/design-consistency.sh` | compares DESIGN.md with DESIGN.cue |
 | `scripts/design-examples.sh` | validates every example and every negative case |
-| `scripts/design-dpat.sh` | checks the schema patterns (D-PAT-1, D-PAT-2) in `DESIGN.cue` and every pinned plugin CUE module, on the half of each the pinned CUE text decides (A.11) |
+| `scripts/design-dpat.sh` | checks the schema patterns (D-PAT-1, D-SCH-1) in `DESIGN.cue` and every pinned plugin CUE module, on the half of each the pinned CUE text decides (A.11) |
 | `design/dpat-baseline.tsv` | the FROZEN census of the schema-pattern violations that gate tolerates, and the issue that retires it (A.11) |
 | `design/dpat-admission.tsv` | the known schema-pattern debt that enters the census later than the baseline, with WHY it cannot be retired yet and the issue that retires it (A.11) |
 | `design/example/load.cue` | the loader's view of a document (§11.1 stage 3, D-LOAD-5), in CUE |
@@ -413,7 +413,7 @@ section records those too:
 | a runtime mode or a raw filesystem setting on a deployment | §9.1 grants only the engine's rootful mode, preflighted against the driver, and D-HW-5 bars raw settings | the mode is the driver's, not a four-word choice per document; a read-only root filesystem is a raw setting and has no field |
 | an application's own interaction path | D-VENUE-1 — a venue access is one of `exec`, `copy`, `log`, `console`, `display`, `forward`, and no kind, driver or application has one of its own | a tunnel is `forward`, a terminal channel is `console`, and the operations a channel offers are the venue's, shared by everything that reaches it that way |
 | a host's own settings in the authored model | D-VENUE-2 gives a venue only the accesses it serves, D-HW-5 bars a security option from every authored body, and D-STORE-2 holds each plugin's own section in the local document under its own schema | a host reached through an IP-KVM is declared as a venue (`#VenueKvm`: an address and a secret); its TLS trust and its console-installer recipes are the plugin's own records in the local document, and the install itself is the plugin's own namespaced word (D-PLUG-7), never a verb (D-VERB-1) |
-| a KubeVirt guest's live migration, and a DataVolume of its own, as operations | D-VERB-1 — a verb observes and never changes state, and the one step that changes state is a `run:` step; D-SCH-5 — `migrate` names the schema reshape; D-ROLE-1 — the method table is the whole plugin contract, and every kind takes its methods from it | a KubeVirt guest is a `vm` written inside a `kubernetes` body: a migration and a DataVolume are READ with the `kube` verb's `resource` operation, the guest's disk is that `vm`'s `from:`, and neither is an operation of its own |
+| a KubeVirt guest's live migration, and a DataVolume of its own, as operations | D-VERB-1 — a verb observes and never changes state, and the one step that changes state is a `run:` step; D-SCH-13 — `migrate` names the schema reshape; D-ROLE-1 — the method table is the whole plugin contract, and every kind takes its methods from it | a KubeVirt guest is a `vm` written inside a `kubernetes` body: a migration and a DataVolume are READ with the `kube` verb's `resource` operation, the guest's disk is that `vm`'s `from:`, and neither is an operation of its own |
 | a named routine's execution model — a `dir`, a `vars` map's `${VAR}` substitution, a `depends_on` closure, its staleness model, its `silent`/`interactive` flags and its platform filters | D-FLOW-1 — a routine is a pipeline of one stage: a stage's steps run in the host venue, ordered by `after:`, and a pipeline's parameters are its needs and uses (§8) | a routine is a pipeline: order with `after:`, pass values as `need:`/`use:`, and write each command as a `run:` step; nothing skips on staleness and no document filters itself by platform |
 | a check verb that resolves what a check would assert and prints it without running | §22 — the checks group names the check verbs, and a check runs; a box's resolved configuration is read with `box inspect` (D-HW-2) | the checks a box declares are read from its resolved configuration; a check runs |
 | a lane driven by an earlier step's list, batched with a pause, under configurable item and index variable names | D-FLOW-1 — a stage may run once per item of the list a parameter holds (`lane:`), with at most `concurrency:` lanes or deployments at once | a lane iterates a parameter's list, `concurrency:` is the pool, and the step reads its item as `LANE_ITEM`; there is no pause between batches, no index variable and no configurable name |
@@ -457,7 +457,7 @@ written `f?: _|_`, no open struct except the `#Opaque` definition, every use of 
 `// S10` unless it is a placeholder, the whole value of a definition in `spec/schema/placeholder.cue`
 (D-SCH-12), and no union written out alternative by alternative: a `|` disjunction outside an
 `or(...)` derivation is a violation, except a default with its one alternative (S3) and the named scalar
-with one reserved word S2 permits); and D-PAT-2's one-home half (a top-level definition name is declared in exactly one pinned
+with one reserved word S2 permits); and D-SCH-1's one-home half (a top-level definition name is declared in exactly one pinned
 module, so no module restates a definition another already owns — D-SCH-1, D-SCH-2). The control reads this
 tree's own pin set from its index, so the schema it judges is the schema that ships, and it reads
 each pinned module from that module's repository at the pinned commit — never from a checkout, which
@@ -469,7 +469,7 @@ except a `vendor/` tree, which mirrors another system's published schema (the eg
 pipeline) rather than a shape charly owns; the run reports how many files that boundary left out,
 so the boundary is visible instead of silent.
 
-**What the gate decides, and what it does not.** D-PAT-2 demands more than one home: the one home
+**What the gate decides, and what it does not.** D-PAT-2 demands more than the one home of D-SCH-1: it
 must be the plugin that OWNS the word, and core must compose the document schema from the registry
 (§10.3). Neither is decidable from the pinned CUE text — the word-to-owner mapping is built by the
 loader from each plugin's `describe`, which is Go, and the composed instance exists only at runtime.

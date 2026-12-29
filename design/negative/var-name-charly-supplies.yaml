@@ -1,4 +1,4 @@
-# rule: D-SCH-7
+# rule: D-SCH-14
 # expect: HOME
 tools:
   description: A variable under a name charly supplies.

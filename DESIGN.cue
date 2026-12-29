@@ -75,7 +75,7 @@ _hostPattern: "[a-z0-9]([a-z0-9.-]*[a-z0-9])?" @owner(spec)
 #EnvName:     =~"^[A-Za-z_][A-Za-z0-9_]*$" @owner(spec)
 #HeaderName:  =~"^[A-Za-z0-9-]+$" @owner(spec)
 #FileMode:    =~"^0[0-7]{3}$" @owner(spec)
-#AbsPath:     =~"^(/|\\$\\{[A-Z_][A-Z0-9_]*\\})([^$]|\\$\\{[A-Z_][A-Z0-9_]*\\})*$" @owner(spec) // D-SCH-7: an absolute path, which may name `${NAME}` variables.
+#AbsPath:     =~"^(/|\\$\\{[A-Z_][A-Z0-9_]*\\})([^$]|\\$\\{[A-Z_][A-Z0-9_]*\\})*$" @owner(spec) // D-SCH-7, D-SCH-14: an absolute path, which may name `${NAME}` variables.
 // D-SCH-7: a guest path — where a mount lands in the box — is a literal absolute path, or relative to
 // the home of the box's user (`~/`), which its `os` decides (`base_user`).
 #GuestPath:   =~"^(/|~/)[^$]*$" @owner(spec)
@@ -429,9 +429,9 @@ _reserved: strings.Join(list.Concat([_kindWord, _deploymentKindWord]), "|") @own
 	file?:         {[#AbsPath]: #File}
 	path_append?:  [...#AbsPath]
 	// var: a candy's declared variables. A `${NAME}` in a step, a path or a download URL
-	// resolves from var union the names charly supplies (D-SCH-7), and the same map rides the candy's
+	// resolves from var union the names charly supplies (D-SCH-14), and the same map rides the candy's
 	// metadata so a check instance's runner can supply it to a `check:` step.
-	var?: {[=~"^[A-Z_][A-Z0-9_]*$" & !~"^(HOME|USER|UID|GID|ARCH|BUILD_ARCH)$"]: string} // D-SCH-7: never a name charly supplies
+	var?: {[=~"^[A-Z_][A-Z0-9_]*$" & !~"^(HOME|USER|UID|GID|ARCH|BUILD_ARCH)$"]: string} // D-SCH-14: never a name charly supplies
 	service?:      {[#Name]: #Service}
 	user?:         {[#Name]: #User}
 	mount?:        {[#Name]: #MountPoint}
@@ -1528,7 +1528,7 @@ _streamMethodWord: [for w, r in _method if r.stream {w}] // D-PROTO-10
 
 #ValidateOutput: {diagnostic: [...#Diagnostic]} @owner(core)
 #ResolveOutput:  {value!: #Opaque, digest!: #Digest} @owner(core) // S10
-// D-SCH-5: `referrer` is every node that references this one.
+// D-SCH-13: `referrer` is every node that references this one.
 #MigrateInput:   {identity!: #Ref, body!: #Opaque, referrer: [...#KindNode]} @owner(core) // S10
 #MigrateOutput:  {body!: #Opaque, change: [...#Text], absorb: [...#Ref]} @owner(core) // S10; `absorb`: the referrers this body takes over, which core removes
 // D-FORM-2; os, init: the values of the box's os and of the init it has for this form.
