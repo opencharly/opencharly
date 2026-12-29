@@ -1,4 +1,4 @@
-# rule: D-CANDY-6
+# rule: D-CANDY-14
 # expect: node.charly.packaging.variant.cloud.package: field not allowed
 charly:
     description: The charly CLI and its native packages.
