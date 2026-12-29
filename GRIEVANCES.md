@@ -562,7 +562,7 @@ are written once, where the endpoint is provided, and the check follows them whe
 the check runs outside the deployment, the endpoint resolves to the port the deployment publishes.
 
 Every check has a **phase**, which says what it observes. An `artifact` check runs inside the built
-image, in a disposable container, before the image is stored; a `ready` check holds a deployment back
+image, in a disposable deployment of it, before the image is stored; a `ready` check holds a deployment back
 until it passes; a `deployment` check runs against the live deployment — its real ports, services and
 environment. The phase follows from what the verb can observe: a `file` can be checked in the
 artifact, so that check runs there, and an `http` endpoint exists only once something serves it, so
@@ -674,9 +674,9 @@ check runs. `charly check box` reads these labels and nothing else, so anyone wh
 verify it without the source repository:
 
 ```bash
-charly check box <box>          # the artifact checks, on the built image
+charly check box <box>          # every check of the box, on a disposable deployment of it
 charly check live <deployment>  # the deployment checks, on the running deployment
-charly check run <deployment>   # realize a disposable deployment from a fresh build and run every phase
+charly check run <candy>        # the candy's checks, on disposable deployments of what its `on:` names
 ```
 
 Unit tests keep their place, but the acceptance is the artifact's own checks; CI is where they run.
