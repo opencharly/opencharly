@@ -449,7 +449,7 @@ udev, crypto, ssh. `plugin-group` is the check of a user group; `plugin-unix-gro
 
 ### Plugins: Capability types
 
-13 repos — what a deployment asks of its host or of another deployment, and what it offers to others: hardware, memory,
+12 repos — what a deployment asks of its host or of another deployment, and what it offers to others: hardware, memory,
 storage, networks, endpoints, rights, and the values it is set up with.
 
 | path | repo |
@@ -463,7 +463,6 @@ storage, networks, endpoints, rights, and the values it is set up with.
 | `plugin-isolation/` | [opencharly/plugin-isolation](https://github.com/opencharly/plugin-isolation) |
 | `plugin-memory/` | [opencharly/plugin-memory](https://github.com/opencharly/plugin-memory) |
 | `plugin-network/` | [opencharly/plugin-network](https://github.com/opencharly/plugin-network) |
-| `plugin-outbound/` | [opencharly/plugin-outbound](https://github.com/opencharly/plugin-outbound) |
 | `plugin-parameter/` | [opencharly/plugin-parameter](https://github.com/opencharly/plugin-parameter) |
 | `plugin-privilege/` | [opencharly/plugin-privilege](https://github.com/opencharly/plugin-privilege) |
 | `plugin-storage/` | [opencharly/plugin-storage](https://github.com/opencharly/plugin-storage) |

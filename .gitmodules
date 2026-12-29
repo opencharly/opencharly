@@ -1294,10 +1294,6 @@
 	path = plugin-os
 	url = https://github.com/opencharly/plugin-os.git
 	branch = main
-[submodule "plugin-outbound"]
-	path = plugin-outbound
-	url = https://github.com/opencharly/plugin-outbound.git
-	branch = main
 [submodule "plugin-parameter"]
 	path = plugin-parameter
 	url = https://github.com/opencharly/plugin-parameter.git
