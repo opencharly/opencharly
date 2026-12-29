@@ -2,15 +2,15 @@
 # design-dpat.sh — the schema-pattern gate over DESIGN.cue and every pinned plugin CUE module.
 #
 # §10.1 states the patterns and design/checks.md A.11 describes this gate. This script is the control
-# for D-PAT-1 and D-PAT-2, over the half of each that the pinned CUE text decides:
+# for D-PAT-1 and for one name with one home (D-SCH-1), as far as the pinned CUE text decides them:
 #
 #   D-PAT-1  no `close(` call, no field written `f?: _|_`, no open struct except the `#Opaque`
 #            definition, every use of `#Opaque` marks itself `// S10` or is a placeholder of spec
 #            (D-SCH-12), and no union is written out alternative by alternative: a `|` disjunction
 #            outside an `or(...)` is a violation, except a default with the one alternative beside it
 #            (S3) and the named scalar with one reserved word S2 permits (`#Port | "auto"`).
-#   D-PAT-2  one name, one home: a top-level definition is declared in exactly one pinned module,
-#            so no module restates a definition another module already owns (D-SCH-1, D-SCH-2).
+#   D-SCH-1  one name, one home: a top-level definition is declared in exactly one pinned module,
+#            so no module restates a definition another module already owns (D-SCH-2).
 #
 # WHAT THE GATE DOES NOT DECIDE, and does not pretend to (design/checks.md A.11 states the same split):
 # D-PAT-2's OWNERSHIP half — whether the one home is the plugin that owns the word — needs the
@@ -57,7 +57,7 @@
 #   open     an open struct that is not the `#Opaque` definition
 #   opaque   a `#Opaque` use whose line does not mark itself `// S10`, other than a placeholder: a
 #            definition of spec/schema/placeholder.cue whose whole value is `#Opaque` (D-SCH-12)
-#   dup      a top-level definition name declared in a second pinned module (D-PAT-2)
+#   dup      a top-level definition name declared in a second pinned module (D-SCH-1)
 #   union    a `|` disjunction outside `or(...)`, other than a default with its one
 #            alternative or a named scalar with one reserved word (D-PAT-1)
 #
@@ -104,7 +104,7 @@ rule_text() {
 	absence) printf '%s' 'a field written f?: _|_ — a union whose alternatives differ only by an absent field never resolves; tag the alternatives in one table and derive the union (§10.1 S4)' ;;
 	open) printf '%s' 'an open struct that is not the #Opaque definition — declare the shape as a closed definition; only #Opaque is open (§10.1 S10)' ;;
 	opaque) printf '%s' 'a #Opaque use with no // S10 marker — mark the line, or type the field (D-KIND-5)' ;;
-	dup) printf '%s' 'a definition name with a second home — one name is one S1 definition in its owning module; import the one definition instead of restating it (D-PAT-2, D-SCH-1, D-SCH-2)' ;;
+	dup) printf '%s' 'a definition name with a second home — one name is one S1 definition in its owning module; import the one definition instead of restating it (D-SCH-1, D-SCH-2)' ;;
 	union) printf '%s' 'a union written out alternative by alternative — derive it from one tag table (S4) or one vocabulary table (S3); only a default with its one alternative (S3) and a named scalar with one reserved word (S2) are written inline (D-PAT-1)' ;;
 	*) printf 'an unknown rule %s' "$1" ;;
 	esac
@@ -410,7 +410,7 @@ scan() {
 	'
 }
 
-# finish_dup <defs> — the whole-set rule: one name, one home (D-PAT-2). A name declared in two
+# finish_dup <defs> — the whole-set rule: one name, one home (D-SCH-1). A name declared in two
 # pinned MODULES is two shapes wearing one name, so it can no longer be one S1 definition in its
 # owning module; every definition site of such a name is a finding, and the report names the other
 # homes. A name declared twice inside ONE module is not a finding: CUE unifies the declarations
@@ -621,7 +621,7 @@ baseline_header() {
 # fails on each violation. It judges the half of each requirement that the pinned CUE text decides:
 # D-PAT-1's never-table (`close(`, `f?: _|_`, an open struct that is not #Opaque, a #Opaque use with
 # no `// S10` that is no placeholder of spec, a `|` disjunction outside `or(...)` other than a default
-# with its one alternative or a named scalar with one reserved word) and D-PAT-2's one-name-one-home (a top-level definition declared in a
+# with its one alternative or a named scalar with one reserved word) and D-SCH-1's one-name-one-home (a top-level definition declared in a
 # second pinned module). The tree carries violations of both — rewriting them is
 # opencharly/opencharly#945 — and a gate that is red on landing enforces nothing, so they are
 # recorded here as a census: the gate is green on this tree, and red on every new violation.
@@ -865,7 +865,7 @@ EOF
 	fail_like "a definition that is #Opaque in another file" 'need.cue:1: opaque:'
 	rm -r "$work/tree/spec"
 
-	# ── DESIGN.cue is judged like a module, and restating its names is no duplicate (D-PAT-2)
+	# ── DESIGN.cue is judged like a module, and restating its names is no duplicate (D-SCH-1)
 	git init -q "$work/design"
 	printf '#Endpoint: {a: int}\n' >"$work/design/DESIGN.cue"
 	git -C "$work/design" add DESIGN.cue
@@ -1022,7 +1022,7 @@ EOF
 	run_check "$work/b/glued" "$work/b/census.tsv" "$work/b/admission.tsv" "$work/b/fail.$cases" "$work/b/known.$cases"
 	fail_like "a marker that does not start a line" 'marker\(s\) start a line'
 
-	# ── D-PAT-2: one name, one home
+	# ── D-SCH-1: one name, one home
 	printf '#Shared: {a: int}\n' >>"$work/tree/fixture/schema/ok.cue"
 	printf '\n#Shared: {b: int}\n' >>"$work/tree/other/schema/other.cue"
 	cases_up
