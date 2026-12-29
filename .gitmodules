@@ -1322,3 +1322,7 @@
 	path = plugin-cp
 	url = https://github.com/opencharly/plugin-cp.git
 	branch = main
+[submodule "plugin-log"]
+	path = plugin-log
+	url = https://github.com/opencharly/plugin-log.git
+	branch = main
