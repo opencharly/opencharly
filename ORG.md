@@ -19,7 +19,7 @@ defined in the product README's [vocabulary](charly/README.md#vocabulary).
 | distro image families | `distro-` | 5 | a distro's base and builder, its OS-exclusive candies, its VMs and beds |
 | package repositories | `charly-`, `pkg-` | 8 | the published native package repos, the packaging sources they are built from, and the plugin that generates them |
 | candies | `layer-` | 107 | ONE candy with its own files beside it — and for a family, its box, VM and beds |
-| plugins | `plugin-` | 126 | the provider candy: the words charly speaks — kinds, deploys, verbs, steps, builders, commands, engines |
+| plugins | `plugin-` | 127 | the provider candy: the words charly speaks — kinds, deploys, verbs, steps, builders, commands, engines |
 | pods | `pod-` | 45 | a candy with a `service:`, i.e. something that runs |
 | virtual machines | `vm-` | 2 | `kind: vm` definitions for a family that has no image repo |
 | standalone boxes | `box-` | 0 | ONE box (a candy with `from:`) and its beds, for a box that belongs to no distro or product family |
@@ -470,7 +470,7 @@ storage, networks, endpoints, rights, and the values it is set up with.
 
 ### Plugins: Core plumbing
 
-18 repos — the kernel's own seams: loading, matching, the OCI cache, refs, settings, and the commands that start, stop and restart a deployment.
+19 repos — the kernel's own seams: loading, matching, the OCI cache, refs, settings, and the commands that start, stop, restart and copy files to and from a deployment.
 
 | path | repo |
 |---|---|
@@ -478,6 +478,7 @@ storage, networks, endpoints, rights, and the values it is set up with.
 | `plugin-cache/` | [opencharly/plugin-cache](https://github.com/opencharly/plugin-cache) |
 | `plugin-clean/` | [opencharly/plugin-clean](https://github.com/opencharly/plugin-clean) |
 | `plugin-command/` | [opencharly/plugin-command](https://github.com/opencharly/plugin-command) |
+| `plugin-cp/` | [opencharly/plugin-cp](https://github.com/opencharly/plugin-cp) |
 | `plugin-doctor/` | [opencharly/plugin-doctor](https://github.com/opencharly/plugin-doctor) |
 | `plugin-egress/` | [opencharly/plugin-egress](https://github.com/opencharly/plugin-egress) |
 | `plugin-interface/` | [opencharly/plugin-interface](https://github.com/opencharly/plugin-interface) |
