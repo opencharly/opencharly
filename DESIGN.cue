@@ -497,7 +497,7 @@ _reserved: strings.Join(list.Concat([_kindWord, _deploymentKindWord]), "|") @own
 // is the deployment's.
 #MountPoint: {
 	path!:    #GuestPath
-	lease:    *"exclusive" | #LeaseModeWord // D-VOL-6: one writer unless the box declares concurrent writers safe
+	lease:    *"exclusive" | #LeaseModeWord // D-VOL-6: one writer unless the box or the volume node says concurrent writers are safe
 	writable: *true | bool
 	pull?:    [...#Pull] // D-PULL-1
 } @owner(candy)
@@ -1161,7 +1161,7 @@ _pullPolicyWord: [for w, _ in _pullPolicy {w}]
 	type:     *"bind" | #VolumeBackingWord // D-VOL-3: a directory under the data root unless placed otherwise
 	host?:    #HostPath
 	config?:  #Opaque // S10: the backing's own options
-	lease?:   #LeaseModeWord // D-VOL-6: only tightens the mount points' lease; no default
+	lease?:   #LeaseModeWord // D-VOL-6: holds over the mount points' lease; no default
 	external: *false | bool
 	pull?:    [...#Pull]
 } @owner(volume)
