@@ -43,9 +43,6 @@ plugin-agentteams	candy/plugin-agentteams/go.mod	yaml	gopkg.in/yaml.v3
 plugin-authoring	candy/plugin-authoring/go.mod	cue	v0.16.1
 plugin-authoring	candy/plugin-authoring/go.mod	go	1.26.8
 plugin-authoring	candy/plugin-authoring/go.mod	yaml	gopkg.in/yaml.v3
-plugin-box	candy/plugin-box/go.mod	cue	v0.16.1
-plugin-box	candy/plugin-box/go.mod	go	1.26.8
-plugin-box	candy/plugin-box/go.mod	yaml	gopkg.in/yaml.v3
 plugin-bpf	candy/plugin-bpf/go.mod	cue	v0.16.1
 plugin-bpf	candy/plugin-bpf/go.mod	go	1.26.8
 plugin-bpf	candy/plugin-bpf/go.mod	yaml	gopkg.in/yaml.v3
