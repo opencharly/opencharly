@@ -1786,7 +1786,7 @@ core resolves for the run (D-VERB-13) — the phase it observes (`phase`), the o
 that `package_map` resolves against, the host-side dial ceiling (`dial_timeout`, default `3s`), and the stack's provided
 endpoints (`endpoint`), each resolved where the check runs (D-VERB-8). A verb interacts with the
 deployment only through its venue's accesses (D-VENUE-1), each as D-VENUE-5 states. An operation a
-verb performs on another plugin is an api the verb's candy lists under `need:` or `use:` (D-VERB-6).
+verb performs on another plugin is an api the verb's candy lists under `need:` or `use:` (D-VERB-6, D-API-2).
 
 A deployment that has no artifact — a `local` or an inner `local` node — runs the
 artifact checks of its candies in its venue right after the IR is applied, then its ready and
