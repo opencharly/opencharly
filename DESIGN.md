@@ -999,9 +999,6 @@ uses (D-PLUG-6), a registry key with two owners (D-ROLE-4) and a kind outside th
 
 ## 14. The model
 
-A stack is written once, compiled to one IR (§14.4), and then built into an artifact or applied live (§14.3). §2 defines the
-terms.
-
 ### 14.1 `from:`
 
 `from:` names the starting point of a stack, by one node name.
@@ -1056,7 +1053,7 @@ Core's stage sequencer runs these methods for every command, in reference order 
 | D-REAL-3 | **One realization** is `grant`, `bind`, `admit`, `realize` and `activate`, in that order, for the first one of a deployment and for every later one (`charly update`). `bind` has no effect on the deployment, and `admit` none at all. An ungrantable need (D-HW-3) and an error diagnostic of `admit` each stop it before any effect, and an unbound need stops it too (D-CAP-3). | core |
 | D-REAL-4 | **`admit`** validates what the realization would run: the node, its artifact or IR, its parent venue, the places of the volumes it mounts (D-VOL-8), its bindings and the selected driver. It returns diagnostics and the **revision**, the digest of that input (D-LAW-7). `realize` receives the same input. | core |
 | D-REAL-5 | **`realize`** brings a deployment to life from an artifact (`pod`, `vm`, `agent`), or applies the IR live through its parent's venue (`local`). The workloads of a `kubernetes` cluster are its inner `pod`, `vm` and `agent` nodes, realized the same way in the cluster's venue. | core |
-| D-REAL-6 | **`activate`** makes the admitted revision the deployment's active one once its `ready` checks pass (§16.5). `status` reports the active `revision`, and the `admitted` one while it is not yet active, and `commit` records the deployment's state at a revision. A driver that leaves `admit` and `activate` out of `describe` realizes in one step, and core records the digest of the input it realized as the revision. | core |
+| D-REAL-6 | **`activate`** makes the admitted revision the deployment's active one once its `ready` checks pass (the heading *Checks: artifact, ready and deployment*). `status` reports the active `revision`, and the `admitted` one while it is not yet active, and `commit` records the deployment's state at a revision. A driver that leaves `admit` and `activate` out of `describe` realizes in one step, and core records the digest of the input it realized as the revision. | core |
 
 ### 14.4 The IR
 
@@ -1077,11 +1074,11 @@ Core's stage sequencer runs these methods for every command, in reference order 
 | D-IR-2 | Every action is idempotent and declares its reverse, or that it has none; a `run:` step declares its idempotence with a `guard` (`creates` or `unless`). Teardown of a live install replays the recorded reverses. | spec |
 | D-IR-3 | Every action has golden tests: from the IR to the rendered build fragment, and to the applied effect. | spec |
 | D-IR-4 | A `file:` entry has exactly one effect: `content`, `copy`, `dir`, `link`, `download` or `extract`. A `download` or `extract` is verified against its `sha256`; without one it resolves as D-STORE-5 says. | spec |
-| D-IR-5 | A foreign system enters the IR only as a **manager word** (`_managerWord`), a **venue** (`#VenueAlt`) or a **deployment kind**. No foreign subcommand, flag or command line is an authored field, a verb word or an intent (§2). | spec |
+| D-IR-5 | A foreign system enters the IR only as a **manager word** (`_managerWord`), a **venue** (`#VenueAlt`) or a **deployment kind**. No foreign subcommand, flag or command line is an authored field, a verb word or an intent (the heading *Vocabulary — the closed term registry*). | spec |
 | D-IR-6 | An action for a manager that declares a config carries it as its `config` (S10), validated against the owning plugin's schema at authoring time, never at execution. | spec |
-| D-IR-7 | **When a manager works.** A build-time manager's package is built by a `builder` node, so a `build_with` key is a build-time manager (`#BuildManager`). An apply-time manager's package is applied by the deployment's driver, in its `realize`. A body may declare a package of any manager. One whose manager no plugin serves, or that is build-time and has no `builder` node in the load, is a load error naming the node, the package and the manager. | spec |
+| D-IR-7 | **When a manager works.** A build-time manager's package is built by a `builder` node, so a `build_with` key must be a build-time manager (`#BuildManager`). An apply-time manager's package is applied by the deployment's driver, in its `realize`. A body may declare a package of any manager. One whose manager no plugin serves, or that is build-time and has no `builder` node in the load, is a load error naming the node, the package and the manager. | spec |
 | D-IR-8 | **The account of a step and of a file.** A `run:` step and a `file:` entry take one of the forms in the table below; a candy's that writes none of them is `system`. One rule holds for an image build and a live install. Every other command that runs in a venue and names no account, such as a check, a `run:` step of a deployment or a pipeline, or a `command` pull, runs as the venue's user. Root is the venue's root and makes no deployment privileged (D-HW-10). | spec |
-| D-IR-9 | **A copied file is its content.** When core compiles a stack, it puts the content of every file the stack copies from a repository in the store (D-STORE-3): the one a `copy` names, and each file of a `skill:` node the stack composes, its `references/` included. The `file` action holds the digest of that content as its `copy`, never a path, and a plugin gets the content by that digest (§4.6). It is an error naming the node and the path when no file is there, when a directory stands in its place, and when a symbolic link leads out of the repository. | core |
+| D-IR-9 | **A copied file is its content.** When core compiles a stack, it puts the content of every file the stack copies from a repository in the store (D-STORE-3): the one a `copy` names, and each file of a `skill:` node the stack composes, its `references/` included. The `file` action holds the digest of that content as its `copy`, never a path, and a plugin gets the content by that digest (the heading *The host service*). It is an error naming the node and the path when no file is there, when a directory stands in its place, and when a symbolic link leads out of the repository. | core |
 
 The forms of D-IR-8. The venue's user is the one `${USER}` names (D-SCH-14): the box's user in a box, and on a host the
 user charly runs or connects as.
