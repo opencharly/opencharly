@@ -1621,7 +1621,8 @@ _streamMethodWord: [for w, r in _method if r.stream {w}] // D-PROTO-10
 // imposes (its driver row's `grant`); core leases it at the stricter of that mode and the need's
 // request (D-HW-8).
 #GrantItem: {
-	need!:  #Text
+	type!:  #Word
+	name?:  #Text // absent for a type that is written without one
 	grant!: #Opaque // S10: the driver's own grant record
 	lease?: #Lease
 } @owner(core)
@@ -1631,7 +1632,7 @@ _streamMethodWord: [for w, r in _method if r.stream {w}] // D-PROTO-10
 #GrantKey:      {identity!: #Ref} @owner(core)
 #PublicationSet: {[#Name]: #Address} @owner(core)
 #GrantReported: {#GrantItem..., node!: #Ref} @owner(core)
-#GrantNamed:    {need!: #Text, node!: #Ref} @owner(core) // `need` names a need or a use, as in a `#GrantItem`
+#GrantNamed:    {type!: #Word, name?: #Text, node!: #Ref} @owner(core) // a need or a use, named as in a `#GrantItem`
 #GrantReport:   {item: [...#GrantReported], unbound: [...#GrantNamed], unmet: [...#GrantNamed]} @owner(core)
 
 // D-ROLE-5: one observation; core applies the step's modifiers and step-level matchers.
