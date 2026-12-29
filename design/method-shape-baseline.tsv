@@ -6,5 +6,3 @@
 # an input or output shape the spec schema does not declare yet. Anything else that differs fails, and a
 # row whose entry the contract now matches fails (remove it). A row is added with its tracker issue when
 # DESIGN.cue goes ahead of the contract, and leaves when the contract follows. One row: key<TAB>tracker.
-method:audit	opencharly/spec#1016
-method:lease	opencharly/spec#1016

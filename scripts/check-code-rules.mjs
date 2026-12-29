@@ -60,12 +60,6 @@ const ALLOW = [
     count: 1,
     why: "passphrase poll bounded by `EncMountDeadline`, fails listing every remediation",
   },
-  {
-    repo: "spec",
-    file: "refs/git.go",
-    count: 1,
-    why: "runGitOp — bounded `gitOpRetries` attempts, each under its own `context.WithTimeout`",
-  },
 ];
 
 const SLEEP = /time\.Sleep\(/;
@@ -180,7 +174,7 @@ const FIXTURE_FILES = [
   ["charly/charly/plugin_activity.go", "package main\n\nfunc seam(gate int) {\n\tif gate > 0 {\n\t\ttime.Sleep(gate)\n\t}\n}\n"],
   ["sdk/agentkit/store.go", "package agentkit\n\nfunc bounded() {\n\tfor {\n\t\ttime.Sleep(50 * time.Millisecond)\n\t}\n}\n"],
   ["sdk/deploykit/enc_passphrase.go", "package deploykit\n\nfunc poll() {\n\ttime.Sleep(period)\n}\n"],
-  ["spec/refs/git.go", "package refs\n\nfunc runGitOp() {\n\tfor attempt := 0; attempt <= retries; attempt++ {\n\t\ttime.Sleep(backoff)\n\t}\n}\n"],
+  ["spec/spec/spec.go", "package spec\n\nfunc Noop() {}\n"],
   ["sdk/kit/exercise_test.go", "package kit\n\nfunc testWait() {\n\ttime.Sleep(time.Second)\n}\n"],
   ["scripts/check-code-rules.mjs", "// the gate's OWN source carries the pattern; it must never be scanned\nconst re = /time\\.Sleep\\(/;\n"],
 ];
@@ -218,18 +212,18 @@ function selfTest() {
     cases.push(["an UNLISTED non-test sleep turns the gate RED", unlisted, false]);
 
     const extra = fixture(join(scratch, "b"), (dir) => {
-      const p = join(dir, "spec", "refs", "git.go");
-      writeFileSync(p, "package refs\n\nfunc runGitOp() {\n\ttime.Sleep(backoff)\n\ttime.Sleep(backoff)\n}\n");
-      execFileSync("git", ["-C", join(dir, "spec"), "add", "-A"]);
-      execFileSync("git", ["-C", join(dir, "spec"), "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "mutant"]);
+      const p = join(dir, "sdk", "agentkit", "store.go");
+      writeFileSync(p, "package agentkit\n\nfunc bounded() {\n\ttime.Sleep(backoff)\n\ttime.Sleep(backoff)\n}\n");
+      execFileSync("git", ["-C", join(dir, "sdk"), "add", "-A"]);
+      execFileSync("git", ["-C", join(dir, "sdk"), "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "mutant"]);
     });
     cases.push(["a SECOND sleep in an allowlisted file turns the gate RED (the count is exact)", extra, false]);
 
     const gone = fixture(join(scratch, "c"), (dir) => {
-      const p = join(dir, "spec", "refs", "git.go");
-      writeFileSync(p, "package refs\n\nfunc runGitOp() {\n\t_ = 1\n}\n");
-      execFileSync("git", ["-C", join(dir, "spec"), "add", "-A"]);
-      execFileSync("git", ["-C", join(dir, "spec"), "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "mutant"]);
+      const p = join(dir, "sdk", "agentkit", "store.go");
+      writeFileSync(p, "package agentkit\n\nfunc bounded() {\n\t_ = 1\n}\n");
+      execFileSync("git", ["-C", join(dir, "sdk"), "add", "-A"]);
+      execFileSync("git", ["-C", join(dir, "sdk"), "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "mutant"]);
     });
     cases.push(["a VANISHED allowlisted site turns the gate RED (no slack)", gone, false]);
 
