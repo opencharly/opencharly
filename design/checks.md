@@ -366,7 +366,7 @@ section records those too:
 | Narrowing | The rule that holds it | What it means for an author |
 |---|---|---|
 | a plugin's internal operation | D-VERB-6 — a plugin's internal operation is an `api` method reached by a request to its key, never a verb | the operation still exists, for plugins; an author does not call it as a step verb |
-| a state-changing operation | D-VERB-1 — a verb observes and never changes state; a state change is a field (§14.4), and the one step that changes state is a `run:` step | the same action is a field on a node or a `run:` step's command, not a typed verb operation |
+| a state-changing operation | D-VERB-1 — a verb observes and never changes state; a state change is a field (the heading *The IR*), and the one step that changes state is a `run:` step | the same action is a field on a node or a `run:` step's command, not a typed verb operation |
 | a per-init rendering vocabulary | D-KIND-2 with the renderer rule — one renderer per unit format serves every init | a new init format is a renderer, not a vocabulary an author writes |
 | a list of matchers on one assertion | D-VERB-3 — a matcher is exactly one comparison, and `not`/`json` compose any matcher | several comparisons are several steps, or one composed matcher |
 | printing a secret's value | D-SEC-1 — a secret never enters the store, artifacts, labels, IR, state or output | there is no `get`: a value reaches a consumer as a `secret:` need, never as text on a terminal |
