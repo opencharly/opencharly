@@ -492,7 +492,7 @@ _reserved: strings.Join(list.Concat([_kindWord, _deploymentKindWord]), "|") @own
 } @owner(candy)
 
 #PackageRepo: {url!: #Url, gpgkey?: #Url} @owner(spec)
-// D-VOL-1: a mount point a candy declares — the guest path, the lease mode a writer takes, whether this
+// D-VOL-1: a mount point a candy declares — the guest path, the lease mode its content allows, whether this
 // box writes it, and how its volume is filled. Which volume it mounts, and where that volume is stored,
 // is the deployment's.
 #MountPoint: {
