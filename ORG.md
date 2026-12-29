@@ -469,7 +469,7 @@ storage, networks, endpoints, rights, and the values it is set up with.
 
 ### Plugins: Core plumbing
 
-19 repos — the kernel's own seams: loading, matching, the OCI cache, refs, settings, and the commands that start, stop, restart and copy files to and from a deployment.
+20 repos — the kernel's own seams: loading, matching, the OCI cache, refs, settings, and the commands that start, stop and restart a deployment, copy files to and from it and print its log.
 
 | path | repo |
 |---|---|
@@ -482,6 +482,7 @@ storage, networks, endpoints, rights, and the values it is set up with.
 | `plugin-egress/` | [opencharly/plugin-egress](https://github.com/opencharly/plugin-egress) |
 | `plugin-interface/` | [opencharly/plugin-interface](https://github.com/opencharly/plugin-interface) |
 | `plugin-loader/` | [opencharly/plugin-loader](https://github.com/opencharly/plugin-loader) |
+| `plugin-log/` | [opencharly/plugin-log](https://github.com/opencharly/plugin-log) |
 | `plugin-marketplace/` | [opencharly/plugin-marketplace](https://github.com/opencharly/plugin-marketplace) |
 | `plugin-matching/` | [opencharly/plugin-matching](https://github.com/opencharly/plugin-matching) |
 | `plugin-migrate/` | [opencharly/plugin-migrate](https://github.com/opencharly/plugin-migrate) |
