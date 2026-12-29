@@ -376,7 +376,7 @@ section records those too:
 | writing a new secret into a running deployment | D-SEC-3 — a secret is bound when a deployment is realized | a new value needs the deployment realized again; there is no `check sync-credential` |
 | copying a machine's deployments to another machine | no requirement keeps it | there is no `deploy export` and no `deploy import`; `deploy add` on the other machine writes the deployment there |
 | taking over a deployment with a command of its own | no requirement keeps it | there is no `deploy adopt`; the author writes the deployment, and `deploy add` realizes it |
-| deploying an image without its repository | no requirement keeps it | there is no `deploy from-box`; `deploy add` takes the box from its repository (D-REF-7) |
+| deploying an image without its repository | D-DOC-6 — the box is one of the project or a remote node name | there is no `deploy from-box`; `deploy add` takes the box from its repository (D-REF-7) |
 | switching a machine's power with a command of its own | D-DEP-12 — a stop ends by force what does not end when asked | there is no `power`: `start`, `stop` and `restart` do it for what charly runs, and a machine reached through an IP-KVM is observed and not switched |
 | a second form of a marketplace family's MCP server | D-LAW-1 — one concept, one name, one form | `mcp_server` is the one field; a server that is started has `command` and `arg` in place of `argv` |
 | an outcome of a harness step that counts as a pass, and a step that repeats itself | D-FLOW-2 — beside a stage's `retry:` nothing else repeats a stage | a step that is `failed` counts as failed, whatever the reason, and its stage repeats or ends |
