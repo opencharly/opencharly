@@ -600,8 +600,6 @@ type and name that it can see. It sees:
 4. the registry, for role words and apis (§5);
 5. its driver's grant, for host capabilities (§9).
 
-Nothing replaces a provide. A capability a deployment should be able to change is a `use:` with a `default:`.
-
 ### 8.3 When a binding is made
 
 The type decides, never the author:
@@ -637,10 +635,10 @@ The types a driver applies (D-CAP-9):
 |---|---|---|
 | D-CAP-1 | The key an entry is written under is its whole strength. A `need:` must be bound: when it is not, the deployment stops at the time its type binds (the heading *When a binding is made*). A `use:` that nothing sets is bound to its `default:` where it has one, and otherwise goes without. A `need:` entry has no `default:`, and no entry has a flag for its strength. | core |
 | D-CAP-2 | Each capability type is one row of the capability table and has one owner (D-PLUG-1), the plugin of its word (D-LAW-10), which defines it and binds it through its `type` role. A host capability is provided by the `grant` of the deployment's driver, and an `endpoint` also by publishing. The role words are core's, and its registry provides them (D-CORE-2). | core |
-| D-CAP-3 | One solver binds every need and use, by the headings *Which provide binds* and *When a binding is made*. Two visible provides of one capability are an error naming both, and so are two uses of one capability in one deployment (D-CAP-6) with different `default:`s where nothing provides it. An unbound need is an error naming what was searched. An unbound use is recorded, with its node, in the deployment's state. | core |
+| D-CAP-3 | One solver binds every need and use, by the headings *Which provide binds* and *When a binding is made*. Two visible provides of one capability are an error naming both; what D-DEF-7 makes one is one. An unbound need is an error naming what was searched. An unbound use is recorded, with its node, in the deployment's state. | core |
 | D-CAP-4 | **`bind`.** A binding is made by the type's `bind` and ended by its `unbind`, both of the plugin that serves the need or use (D-REF-6), and is applied by the deployment's driver where D-CAP-9 says so. Core passes the bindings of a realization in its input (§14.3) and records each in the deployment's state (D-DEP-5); none is ever in an authored file. `bind` is given (`#BindInput`) the entry under `need:` or `use:` and, as `provide`, the node that provides the capability with its entry under `provide:`, both resolved (D-DEF-3); a providing node that writes no such entry gives `{}`. Without a providing node there is no `provide`: the binding is that of the `default:`, which stands in the entry, or of a secret (D-SEC-1). Core does not call `bind` for a use that goes without. | core |
 | D-CAP-5 | A plugin calls another plugin's api only when its candy lists that api under `need:` or `use:` (D-API-2). | core |
-| D-CAP-6 | The needs and uses of a deployment are the union of those of the deployment, its box and all their candies, and the host needs its inner nodes derive (D-NEST-7). Where one of them needs what another uses, the deployment needs it. | core |
+| D-CAP-6 | The needs and uses of a deployment are those that it, its box and all their candies write, merged as D-DEF-7 gives, `need:` or `use:` as the most specific of them writes it, with only the fields that form has (`#Need`, `#Use`). The host needs its inner nodes derive are added (D-NEST-7). | core |
 | D-CAP-7 | A capability says what a node is given, never where it runs: no capability type names a kind of deployment or a nesting of one. That a deployment is inside another is said by tree position alone (D-NEST-1), and the host capabilities it requires of its parent follow from it (D-NEST-7). | core |
 | D-CAP-8 | An endpoint's address is its port, transport, protocol, host and path together. Endpoints of one stack may share a port and transport where their `path` or `host` differs, and never a whole address (D-VAL-15). A check reaches a provided endpoint by its name (D-VERB-8, D-VERB-10), never by its address. The `bind` of `endpoint` answers `invalid` unless the provide states the `protocol` that the need or use states. | endpoint |
 | D-CAP-9 | A driver applies every binding of its realization input whose type its row lists under `bind`. A use of a type its row omits goes without (D-CAP-1); D-VAL-32 says what core refuses. A type outside the table of applied types is applied by no driver; core only records its bindings. Two deployments share a `network` only when the rows of both drivers list the other's subsystem under `network_share` and apply `network`; a row without `network_share` shares with none. The node that provides a network is realized before those that use it and removed after them. Its driver creates the network when that node is realized and removes it when the node is `absent`; the driver of a node that needs or uses it attaches it. | core |
@@ -753,7 +751,7 @@ How the drivers of each kind grant a host capability, where their row admits it:
 | D-HW-7 | `isolation` (`microvm`, `userns`) and `privilege` are host capabilities like any other, preflighted by D-HW-6. Under `isolation: microvm` a leased GPU is not grantable, `device: render` is granted as a paravirtual GPU, and D-VENUE-2 says what the venue serves. | core |
 | D-HW-8 | **`exclusive` or shared.** An entry of a leasable type (a `_capability` row with `lease: true`) shares its resource unless it says `exclusive: true`; no other type has the field. A grant that holds a host resource has the lease mode the driver's row gives its mechanism (D-DRV-3), `shared` where the row names none: `exclusive` where it takes the resource from the host (VFIO passthrough, a passed-through device, a published host port), `shared` where the resource stays the host's (CDI, a paravirtual GPU, a device node). Core leases the resource at the stricter of the entry's mode and the mechanism's. On one resource `shared` leases coexist, and an `exclusive` lease coexists with none. A conflicting request is a `conflict` before anything is realized or started, and the error names every holder. Charly never stops a holder for another deployment. | core |
 | D-HW-9 | A `gpu` entry that names no vendor (`gpu: {}`) is satisfied by any GPU the local document lists as leasable. A card that is not in the mode the mechanism needs cannot be granted; the host's keeper sets the mode. | gpu |
-| D-HW-10 | A deployment is **rootless** unless a need in its stack is `privilege: rootful`. A rootless deployment runs in its driver's rootless mode (a rootless engine, the user's own hypervisor session, the user a `local` connects as), with the workload as the box's user. No other field, setting or default makes it privileged (D-HW-5). | privilege |
+| D-HW-10 | A deployment is **rootless** unless one of its needs (D-CAP-6) is `privilege: rootful`. A rootless deployment runs in its driver's rootless mode (a rootless engine, the user's own hypervisor session, the user a `local` connects as), with the workload as the box's user. No other field, setting or default makes it privileged (D-HW-5). | privilege |
 | D-HW-11 | A `gpu` need may name the device `memory` it needs. Core leases that capacity on the card by D-HW-8. Realization then waits, as a declared readiness condition (D-LAW-5), until the card has it free; no deployment measures free device memory by script. | gpu |
 | D-HW-12 | **When core leases.** Core takes the leases of a deployment before it realizes, starts or restores it, all of them or none, and records them with the deployment's state (D-DEP-5). A start or a restore takes the resources that the realization recorded. Core compares and records in one step for each resource, so that of two claims at the same moment one gets the `conflict`. A lease counts while a command holds the deployment's lock (D-DEP-4), and after that until the `status` of its driver says `stopped` or `absent`; without an answer it counts. | core |
 | D-HW-16 | `udev install` gives the users of a host access to the device nodes of its GPUs without root rights: it writes one udev rule file on the host. `udev remove` deletes that file, `udev generate` prints it, and `udev status` says what is missing. | udev |
@@ -963,7 +961,7 @@ These rules need the whole load, the registry or plugin data. The last column sa
 | D-VAL-15 | No two endpoints of one stack have the same address (D-CAP-8). The error names both. | core | `rules.cue` |
 | D-VAL-16 | A plugin of the registry serves every kind, verb, capability type and driver word a document writes (D-PLUG-4). The error names the word and the plugin that owns it. | core | `rules.cue` |
 | D-VAL-17 | A `mount` entry whose key names no declared mount point states its `path`. A mount with a `name` has no `type` and no `host`. A mount without a `name` and a `volume` node written in the same deployment never share a name (the heading *Name and lifetime*). The error names the deployment and the mount. | mount | — |
-| D-VAL-18 | Volumes in conflict are an error in each of these cases. Two mounts take a writer's lease on one volume whose lease is `exclusive` (D-VOL-6): it names both deployments. One deployment is written in the other and mounts the volume through it (D-VOL-8): both may write, and only a writable mount of a volume that the other mounts read-only is the error, naming both deployments. A volume node with `lease: shared` meets a mount point with `exclusive`: it names the node and the box. Distinct volumes stand at one host path: it names both and the path. | volume | — |
+| D-VAL-18 | Volumes in conflict are an error in each of these cases. Two mounts take a writer's lease on one volume whose lease is `exclusive` (D-VOL-6): it names both deployments. One deployment is written in the other and mounts the volume through it (D-VOL-8): both may write, and only a writable mount of a volume that the other mounts read-only is the error, naming both deployments. Distinct volumes stand at one host path: it names both and the path. | volume | — |
 | D-VAL-19 | A source that a box, `pod`, `vm` or `agent` starts from names an `os` (D-SRC-2); only a volume may start from a source without one. | source | `rules.cue` |
 | D-VAL-20 | Each `node` of a candy's `on:` names a top-level node charly creates (D-CHK-1): a box, or a `pod`, `vm` or `kubernetes` node without `connect:`. The error names the candy and the entry. | check | `rules.cue` |
 | D-VAL-21 | The `from:` of a `kubernetes` node never names a connected cluster (D-DEP-9). The error names both nodes. | kubernetes | `rules.cue` |
@@ -1106,8 +1104,10 @@ The order of D-DEF-3, the most specific first:
 1. a command-line flag or an environment override;
 2. the deployment's own field;
 3. the `default:` of the nodes it is written in, nearest first, such as a cluster for its workloads;
-4. its `from:`: a box's `default:`, or for an instance the deployment it is `from:` (D-DEP-9);
-5. the `default:` of the candies the box composes, nearest first;
+4. its `from:`: what a box writes and its `default:`, or for an instance the deployment it is `from:`
+   (D-DEP-9);
+5. what the candies the box composes write and their `default:`, a later candy of the stack first
+   (D-CANDY-2);
 6. the local document's `default:`;
 7. the project document's `default:`;
 8. the schema's own default.
@@ -1145,6 +1145,7 @@ def-web-private:
 | D-DEF-4 | The key `default` in a map of named entries is that map's entry default: its fields apply to every entry that does not name them. No user name may be `default`. | core |
 | D-DEF-5 | An explicit `null` clears the value a less specific step supplied, the schema's own default included, for any field and any entry of a map. Core takes it out before it checks a node against the schema, so no shape names it. At any other key, an inner node's included, it is an error; what an `#Opaque` value holds stays as written. | core |
 | D-DEF-6 | **What an entry default covers.** In a map the schema marks as covering declarations (S9), every declared name the map does not name becomes an entry with the default's fields alone, and the declaration supplies the rest, such as an endpoint's `port` or a mount point's `path`. `publish:` covers the endpoints the composed stack provides, and `mount:` the mount points its candies declare (D-VOL-1). A map that is not marked covers nothing. The schema's own default of a `pod` or `vm` `mount:` is `{default: {}}`, so every declared mount point is mounted unless its entry is `null`; `publish:` has none, because it opens a port. The expansion is part of resolution (D-DEF-3): it adds no second merge and changes no order. | core |
+| D-DEF-7 | **A box binds no deployment.** Whatever a box or a candy writes and a deployment can write too, of every type alike, identity and authorization apart (D-DEF-2), every deployment may overwrite, a value the box's artifact already carries included: the software receives the deployment's. The entries of one type and name that a deployment, its box and their candies write are merged as D-DEF-3 merges: into one under `provide:`, and into one under `need:` or `use:`. The checks a deployment adds stay added (D-DEP-10). | core |
 
 ## 15. Kinds and directives
 
@@ -1413,7 +1414,7 @@ slow-start:
 | `var` | a candy's declared variables, `NAME` (an uppercase identifier) to value; a `${NAME}` in a step, a path or a download URL is substituted from `var` ∪ the names charly supplies (D-SCH-14), and the same map rides the candy's metadata so a check instance's runner can supply it |
 | `service` | services by name |
 | `user` | users by name |
-| `mount` | mount points by name, each with its guest `path`, the `lease` mode a writer takes, whether this box writes it, and how its volume is filled (`pull`) (D-VOL-1) |
+| `mount` | mount points by name, each with its guest `path`, the `lease` mode its content allows, whether this box writes it, and how its volume is filled (`pull`) (D-VOL-1) |
 | `export` | files a deployment hands back to the host that runs charly, by name |
 | `alias` | names a host may install for commands of a deployment of the box, by name (D-CANDY-12) |
 | `module` | makes the candy a plugin (§4.1) |
@@ -1809,8 +1810,8 @@ the definition the concern is authored in — the label contract adds no shape o
 | `tag` | the tag that rev was reached by, when it was reached by one |
 | `os` | the `os` node its content was resolved against (§16.4) |
 | `service` | its services, as `service:` writes them (`#Service`) |
-| `need` | the union of its stack's needs (`#Need`, D-CAP-6) |
-| `use` | the union of its stack's uses (`#Use`) |
+| `need` | the needs of its stack, merged (`#Need`, D-CAP-6) |
+| `use` | the uses of its stack, merged (`#Use`) |
 | `provide` | its stack's provides (`#Provide`) |
 | `step` | its stack's checks, each with its phase written out (`#LabelStep`) |
 | `mount` | its declared mount points: name, guest path, `lease` and `writable` (`#LabelMount`) |
@@ -2647,7 +2648,7 @@ ticket, never its value (D-SEC-1).
 A **volume** is a node of its own, kind `volume`: a named store of bytes with its own lifecycle. No
 deployment owns a volume. A deployment **mounts** it, and how long it lives follows from where its node
 is written, by the nesting rules of §17.2. The candy declares only what its content needs: a **mount
-point**, which is the guest path, the lease mode a writer takes, whether this box writes it, and how a
+point**, which is the guest path, the lease mode its content allows, whether this box writes it, and how a
 volume mounted there is filled. Which volume a deployment mounts there, and where that volume is stored,
 belongs to the deployment.
 
@@ -2655,14 +2656,14 @@ belongs to the deployment.
 | Field | Meaning |
 |---|---|
 | `path` | the guest path the volume is mounted at: absolute, or `~/` for the home of the box's user (D-SCH-7) |
-| `lease` | the lease a writer takes: `exclusive` (default; one writer, such as a database) or `shared` (concurrent writers are safe, as for a model store or a download cache) (D-VOL-6) |
-| `writable` | `false`: this box only reads it, and the mount is read-only (default `true`) |
+| `lease` | what the content allows: `exclusive` (default; one writer, such as a database) or `shared` (concurrent writers are safe, as for a model store or a download cache); a volume node's `lease` holds over it (D-VOL-6) |
+| `writable` | `false`: this box only reads it, and the mount is read-only unless a deployment writes otherwise (default `true`) |
 | `pull` | what fills a volume mounted here, in order (D-PULL-1) |
 
 <!-- schema: #Mount -->
 | Field | Meaning |
 |---|---|
-| `path` | the guest path, for a mount the box does not declare |
+| `path` | the guest path; a mount the box does not declare states it |
 | `name` | the `volume` node it mounts |
 | `writable` | read-only when `false`; a reader never conflicts with a writer (D-VOL-6) |
 | `type` | the backing of the implicit inner node, when `name` is absent |
@@ -2675,17 +2676,17 @@ belongs to the deployment.
 | `type` | the backing: `bind` (default; a directory of the host), `volume` (engine-managed) or `encrypted` |
 | `host` | where it is stored on this host; derived from its name when absent |
 | `config` | the backing's own options (S10) |
-| `lease` | optional, and only `exclusive` takes effect: every writer of the volume then takes an exclusive lease; `shared` against a mount point that declares `exclusive` is refused (D-VOL-6, D-VAL-18) |
+| `lease` | optional: every writer of the volume takes a lease of this mode, whatever a mount point declares (D-VOL-6) |
 | `external` | `true`: it exists already, and is mounted, never created, filled or removed |
 | `pull` | what fills it, in order (D-PULL-1) |
 
-**What is shared.** What a mount point holds decides whether it is shared, and the box is the only
-one who knows it. **Reusable content** — models, download and build caches — is safe for concurrent
+**What is shared.** What a mount point holds decides what is safe to share, and the box is the one
+that knows it; a deployment may still decide otherwise (D-VOL-6). **Reusable content** — models, download and build caches — is safe for concurrent
 writers and worth sharing, because a second deployment, or a second instance of the first (D-DEP-9),
 then finds it already filled: its mount point declares `lease: shared`, and its candy's `default:`
 names the volume (`mount: {<key>: {name: <volume>}}`), so every deployment of every box that names it
-mounts one store. **Instance state** — a database, configuration, user files — is never shared: its
-mount point declares nothing, so its lease is `exclusive`, and with no name each deployment mounts an
+mounts one store. **Instance state** — a database, configuration, user files — is kept apart: its
+mount point declares nothing, which allows one writer, and with no name each deployment mounts an
 implicit inner volume of its own. A volume is shared by its name, never by its mount path, so two
 boxes share one store whatever path each mounts it at. Where a volume lives is the host's (§20).
 
@@ -2784,12 +2785,12 @@ readiness (D-LAW-5).
 
 | ID | Requirement | Owner |
 |---|---|---|
-| D-VOL-1 | A candy declares mount points: a guest `path`, the `lease` mode a writer takes, whether this box writes, and how a volume mounted there is filled. It never names, places or shares a volume; that is the deployment's (D-VOL-2). | volume |
+| D-VOL-1 | A candy declares mount points: a guest `path`, the `lease` mode its content allows, whether this box writes, and how a volume mounted there is filled. It never names, places or shares a volume; that is the deployment's (D-VOL-2). | volume |
 | D-VOL-2 | A deployment's `mount:` maps a declared mount point, or any name with its own `path`, to a volume: the `volume` node its `name` references, looked up in the call (D-ROLE-9), where a name without a dot that names no node yet is the top-level volume `deploy add` writes (D-DOC-4), or else an implicit inner node configured by `type` and `host`. A `name` mount carries no `type` or `host`, because a volume's backing is its node's. A declared mount point the map names no entry for is mounted on an implicit inner node (the schema's own default of `mount:`, the heading *Defaults*). | volume |
 | D-VOL-3 | A volume's realized name is its node's D-NEST-4 foreign name, and it maps to storage by one rule for every backing — the engine volume `charly-<name>`, `$CHARLY_DATA_HOME/volume/<name>`, and for an encrypted volume the plaintext at `$CHARLY_RUNTIME_DIR/volume/<name>`. No volume name or path says how the volume is used. | volume |
 | D-VOL-4 | Filling a volume — `from:` and `pull` — is no-clobber and serialized under the volume node's lock; a later configuration never overwrites files already present. | volume |
 | D-VOL-5 | A `volume` node has its own lifecycle (M5). Removing a deployment removes its inner volume nodes and nothing else; `charly volume remove` refuses a node a configured deployment mounts, and never removes an `external` one. | volume |
-| D-VOL-6 | A writable mount takes a lease on its volume in the strictest mode declared for it: `exclusive` when any mount point of a box that mounts it, or the volume node itself, says `exclusive`, otherwise `shared`. `exclusive` admits one writer; a `writable: false` mount takes a reader's lease that conflicts with no one. A volume node that writes `lease: shared` while a mount point of a box that mounts it declares `exclusive` is not resolved but refused (D-VAL-18). A read-only mount is enforced by the backing, never only declared; a conflict is a lease refusal naming both deployments (D-HW-8). A deployment that mounts a volume through the one it is written in (D-VOL-8) takes its lease as any other, never conflicts with that one, and cannot write where that one only reads (D-VAL-18). | volume |
+| D-VOL-6 | A writable mount takes a lease on its volume in the mode the volume node writes, and where it writes none, `exclusive` when any mount point of a box that mounts it says `exclusive`, otherwise `shared`. `exclusive` admits one writer; a `writable: false` mount takes a reader's lease that conflicts with no one. A read-only mount is enforced by the backing, never only declared; a conflict is a lease refusal naming both deployments (D-HW-8). A deployment that mounts a volume through the one it is written in (D-VOL-8) takes its lease as any other, never conflicts with that one, and cannot write where that one only reads (D-VAL-18). | volume |
 | D-VOL-7 | A volume's `from:` is optional: without it the volume starts empty; with it the volume starts as an `oci` source's artifact, a box's content at the mount's guest path, or a clone of another volume. A box's own content at a declared mount point is the implicit volume's `from:` by default. | volume |
 | D-VOL-8 | A volume has no venue: its driver's `realize` answers its place (`#VolumePlace`), the directory that holds its files (for an encrypted volume one within its plaintext, so it is missing whenever that is not mounted) or the name its engine or cluster keeps it under. Every other deployment's driver answers a venue, and core refuses an answer that does not fit the subsystem. Core realizes the volumes a deployment mounts after its `bind` and before its `admit`, sets them running before every start it makes of it, and stops or removes none while it runs. It gives the deployment's driver their places, by mount name, in the input of `admit` and `realize`; that driver never derives one, nor creates a missing one. A volume written inside a deployment is realized where that deployment itself runs: on the host, or in its parent's venue, which the volume's driver then gets as `parent`; it reads the roots of D-STORE-1 there through `exec`, as the user `exec` runs as. A deployment mounts a volume realized where it runs, or one that the deployment it is written in mounts: its place is then the directory where that one has it mounted. Core refuses any other before `admit`, naming the deployment and the volume. | volume |
 | D-PULL-1 | A `pull` entry is one row of `#PullAlt`: `url` (a download, optionally pinned by `sha256`, credentialed by a `secret` the deployment uses, optionally `extract`ed), `command` (a tool of the box, with its `guard`, the services it waits `after`, and `background` to let the deployment become ready before it completes) or `source` (a source placed under `to`). A new way to fill a volume is a row. | volume |
