@@ -1050,7 +1050,7 @@ _permissionWord: [for w, _ in _permission {w}]
 	description!: #Text
 	caption!:     #Text  // D-KIND-6: the words a harness shows for the marketplace
 	imprint!:     #Name  // D-KIND-6: the name its corpus is distributed under to the harnesses' installers
-	keeper!:      #Text  // D-KIND-6: who answers for the corpus, its keeper (§1)
+	keeper!:      #Text  // D-KIND-6: who answers for the corpus, its keeper (the heading *Vocabulary — the closed term registry*)
 	codebase!:    #Repo  // D-KIND-6: the repository the corpus is published in, which the harnesses' installers fetch (D-REF-3)
 	homepage?:    #Url   // D-KIND-6: the page a harness links for the marketplace
 	license!:     #Text  // D-KIND-6: the license the corpus is published under

@@ -1,114 +1,74 @@
 # DESIGN.md — OpenCharly architecture
 
-> **Status: normative, and ahead.** This document and its schema `DESIGN.cue` define how charly, its
-> contract module `spec`, its author library `sdk`, every plugin and every candy repository work.
-> They lead, and code, configuration and documentation catch up with them (D-LAW-11). Read these laws first:
-> D-LAW-2 (what is dead), D-LAW-11 (what binds), D-LAW-12 (how a rule is cited) and D-LAW-13 (when
-> the design changes).
+> This document and its schema `DESIGN.cue` say what charly, `spec`, `sdk`, every plugin and every candy repository must do.
+> They lead, and code, configuration and documentation follow (D-LAW-11). Read D-LAW-2, D-LAW-11, D-LAW-12 and D-LAW-13
+> first.
 
 ## 1. Purpose and laws
 
-charly is a **plugin host**. Core reads a project, links and validates it, routes calls, binds
-capabilities and stores results, and nothing else. Every word an author writes beyond the
-directives — every kind of node, every verb a step performs, every capability type, every driver,
-every command — is served by a **plugin** over one protocol. What charly can do is
-the sum of its built-in plugins and of those a document declares, and a new capability is a new row of an existing
-mechanism, served by a plugin, never a change to core.
+charly is a **plugin host**: plugins serve every word an author writes except core's own (D-CORE-2), over one protocol, and a new capability is a new row of an existing mechanism, served by a plugin, never a change to core. The first-party plugins
+compose **candies** into **boxes**, build boxes into **artifacts**, bring them to life as **deployments**, and prove each
+result with **checks**. Every example uses a first-party word; none of them is a rule about that word.
 
-The first-party plugins are one instance of that architecture: they compose **candies** into
-**boxes**, build boxes into **artifacts**, bring them to life as **deployments** (pods, VMs,
-Kubernetes clusters, configured hosts and agent workloads), and prove each result with the **checks** its
-candies carry. Every example in this document uses a first-party word; none of them is a rule
-about that word.
+- **Part I** is the plugin architecture: core, plugins, the protocol and capabilities.
+- **Part II** is the schema that every plugin's words are written in.
+- **Part III** is what authors write with the first-party words.
+- **Part IV** is the runtime, the command line and the repositories.
 
-This document specifies the **wireframe and the schema**: what an author, a plugin writer and a
-keeper can observe — the documents, the plugin protocol, the model, the names and the guarantees
-the running system gives. It never specifies how a module achieves any of it: the structure of the
-code, code rules, tools, scripts, gates and CI are the rulebook's and the skills' (D-LAW-9). Its words are the registry of §2, which
-is stricter than the product README, the description of the shipped tool: where the README uses
-another word for one of these terms, that word usually stands under "Not" in §2, beside the term
-that replaces it. The name charly also stands for more than this software; what else it names is
-[`GUIDANCE.md`](GUIDANCE.md)'s, and none of that is specified here. Where a requirement turns on
-who answers for something, the word is **keeper**: a role,
-held by whoever is responsible for a project, a host or a deployment. They
-set it up, they decide what may be done to it, and the loss is theirs if it breaks. Each use says
-what is kept: the design, a project, a host, a cluster.
-
-The document follows the architecture. **Part I** is the plugin architecture: what core is, what a
-plugin is, how the two talk, how plugins reach each other, how a plugin is built and declared, and
-how capabilities wire plugins and nodes together. **Part II** is the schema foundation every
-plugin's words are written in. **Part III** is what authors write with the first-party words, and
-**Part IV** is the runtime, the command line and the repositories. What checks this document
-against its schema is described in [`design/checks.md`](design/checks.md).
+[`design/checks.md`](design/checks.md) says what checks this document against its schema, and
+[`GUIDANCE.md`](GUIDANCE.md) what else the name charly stands for, none of which is specified here.
 
 | ID | Law | Owner |
 |---|---|---|
 | D-LAW-1 | **One concept, one name, one form.** No synonyms, aliases, re-exports, fallback branches, dual code paths, or a second authored way to write one statement. | org |
-| D-LAW-2 | **Nothing dead.** Dead is code or documentation of a first-party word (one written without a namespace, D-PLUG-7), or of a field, a method or an operation of one, that this design does not name, and it is deleted; one that a change takes out of the design is dead with that change. A namespaced word, a shape this design states only as `#Opaque`, which the module of its plugin defines (S10), such as the arguments of a command or the messages of an api, and the way a module is built (D-LAW-9) are not this design's to name, so none of them is dead for being absent from it. What the design does name is never dead: where no code serves it or no document writes it yet, the code or the document is still to be written, and use is never the test of whether it belongs here. | org |
-| D-LAW-3 | **Core is a plugin host.** It reads, links, validates, routes, solves and stores. Every concrete kind, verb, capability type, driver and behaviour lives in a plugin (§3.1). | org |
-| D-LAW-4 | **Schema first.** Every shape has one CUE definition written with the patterns of §10.1; parsing and validation derive from it. | org |
+| D-LAW-2 | **Nothing dead.** Dead is the code or documentation of a first-party word (one written without a namespace, D-PLUG-7), or of a field, a method or an operation of one, that this design does not name. It is deleted, and what a change takes out of the design is dead with that change. This design does not name a namespaced word, what it states only as `#Opaque` (S10), or how a module is built (D-LAW-9), so none of these is dead for being absent. What the design names is never dead: where nothing serves or writes it yet, that is still to be written. Use is never the test. | org |
+| D-LAW-3 | **Core is a plugin host.** It reads, links, validates, routes, solves and stores, and nothing else. Every concrete kind, verb, capability type, driver, command and behaviour lives in a plugin (D-CORE-2). | org |
+| D-LAW-4 | **Schema first.** Every shape has one CUE definition written with the patterns of the heading *The schema patterns*, and parsing and validation derive from it. | org |
 | D-LAW-5 | **Fail loud at the source.** No hidden default in code, no degrade path, no self-healing, no blind retry or sleep. A default exists only where the schema declares it. A wait is a declared readiness condition with a deadline. | org |
-| D-LAW-6 | **Authored files are input; state is output.** charly writes authored files only through the commands whose purpose is editing them (D-CLI-2). Derived state lives in the state root (§20). | org |
+| D-LAW-6 | **Authored files are input; state is output.** charly writes authored files only through the commands D-CLI-2 names. Derived state lives in the state root (the heading *Store, state and configuration*). | org |
 | D-LAW-7 | **Content addressing.** Cache keys and artifact names are digests of all inputs, never paths, clocks or mutable names. | org |
 
-The laws fix a **shape**. The principles below decide a **proposal** — they are how a change to this
-document is judged, and a change that needs an exception to one of them is redesigned rather than amended.
+A change to this document is judged by these principles; one that needs an exception is redesigned.
 
 | # | Principle | Rules out |
 |---|---|---|
-| P1 | **Mechanism, not instance** | a rule for one deployment kind where one rule serves all: the Server-Side-Apply field manager is an *instance* of `D-NEST-4`, and a version floor an instance of the grants mechanism (§9) |
-| P2 | **One term, many instances** | a term split: `namespace` and `tenancy` would be two names for one mechanism — a named scope (§2) |
-| P3 | **Derived, never authored** | a redundant field or term: a venue already carries its scope, and a revision is a digest, not a node (§14) |
-| P4 | **No foreign concept** | a foreign system's own vocabulary: no `kubectl` subcommand, no `helm` flag, no foreign system's kind set copied as charly kinds |
+| P1 | **Mechanism, not instance** | a rule for one deployment kind where one rule serves all: the Server-Side-Apply field manager is an *instance* of D-NEST-4, and a version floor an instance of the grants mechanism |
+| P2 | **One term, many instances** | a second name for one mechanism, such as `tenancy` beside `namespace` |
+| P3 | **Derived, never authored** | a redundant field or term, one for what follows from another: a venue already carries its scope, and a revision is a digest, not a node |
+| P4 | **No foreign concept** | a foreign system's own vocabulary, such as a `kubectl` subcommand, a `helm` flag or a foreign system's kind set copied as charly kinds |
 
 ### 1.1 The model: mechanisms
 
-charly is built from the mechanisms below. Every capability it has is an **instance** of exactly one of them — a row
-of that mechanism's table in `DESIGN.cue` — and every later section of this document belongs to one
-of them. An engine, a hypervisor, a cluster tool, a recorder or an application is a row of an existing
-mechanism, served by the plugin of its word; it is never a kind, a verb, a command group or a mechanism
-of its own. This is P1 and P2 applied to the whole
-system, and it is what keeps the target small while losing no capability.
+Every capability of charly is an **instance** of exactly one of these mechanisms, a row of its table in `DESIGN.cue`
+(D-LAW-8):
 
 | # | Mechanism | The one concept | Its table | Sections |
 |---|---|---|---|---|
 | M1 | Content → IR | a candy's content compiles to the IR's actions; managers, builders, operating systems and inits are data nodes | `#Content`, `#ActionAlt` | §14.4, §16 |
 | M2 | Artifact | `build(start, IR, form)` produces an image or a disk, by one builder | `#ArtifactRef`, the `build` method | §14.2, §14.3 |
-| M3 | Deployment = kind × driver | every deployment kind is a row of the deployment-kind table and has the subsystem of its word; what drives a kind — and every other pluggable subsystem (an engine, a hypervisor, a cluster tool, an agent runtime, a secret backend, or a kind that is its own driver) — is a row of the driver table, served by the plugin of its word and chosen by the local document: the kind's plugin owns the node, the driver's plugin drives it; a deployment is created where it is written or connected through a venue | `_deploymentKind`, `_driver` | §17.1, §17.6 |
-| M4 | Need → grant | one table of capability types, each row stating what a need and a provide of it carry and whether it is a leasable host resource; capacity (cpu, memory, storage) is a need like any other; a deployment gets no host capability it does not need, and its driver decides how a need is granted; core leases the resource at the stricter of the need's request and the mode the driver's row imposes (D-HW-8) | `_capability` | §8, §9 |
-| M5 | Lifecycle and state | realize, one `transition` to a target state (running, stopped, absent), capture with a scope, restore — the methods the deployment's driver serves; leases on every held resource | `_method`, `#GrantItem` | §14.3, §17.3, §9.2 |
-| M6 | Venue | one table of venues; `connect:` writes one, the deployment's driver's `venue` method returns it resolved, and every interaction is one access it serves | `#VenueAlt`, `_access` | §17.7 |
+| M3 | Deployment = kind × driver | every deployment kind is a row of the deployment-kind table and has the subsystem of its word, and what drives a subsystem is a row of the driver table; the kind's plugin owns the node, the driver's plugin drives it | `_deploymentKind`, `_driver` | *Deployment kinds*, *Drivers* |
+| M4 | Need → grant | one table of capability types, each row stating what a need and a provide of it carry and whether it is a leasable host resource; capacity (cpu, memory, storage) is a need like any other; a deployment gets no host capability it does not need, its driver decides how a need is granted, and core leases the resource | `_capability` | *Capabilities: provide, need and use*, *Host capabilities* |
+| M5 | Lifecycle and state | realize, one `transition` to a target state, capture with a scope and restore, which the deployment's driver serves; leases on every held resource | `_method`, `#GrantItem` | *Realizing: one function*, *Captures*, *Leases* |
+| M6 | Venue | one table of venues; `connect:` writes one, the deployment's driver's `venue` method returns it resolved, and every interaction with a deployment is one access its venue serves | `#VenueAlt`, `_access` | *Venues* |
 | M7 | Observation | a step observes one fact or speaks one protocol, and matchers judge the result; a screen is one `display` protocol whatever transports it | `#FactVerbAlt`, `#ProtocolVerbAlt` | §23 |
-| M8 | Store | one content-addressed store; every fetched or built thing is an entry, every consumer reads a view; a plugin reaches it, its own state and its secrets through one `get` and one `put`, and lists and deletes the entries of a store whose row says so (D-PROTO-20); core answers a secret from the selected secret driver, or from the host file a `use:` entry names with `src` (D-SEC-1) | `_method` | §20 |
+| M8 | Store | one content-addressed store; every fetched or built thing is an entry and every consumer reads a view; a plugin reaches it, its own state and its secrets through the same methods | `_method` | *Store, state and configuration* |
 
-Above the mechanisms, and adding none, sit **workflows** (`pipeline`, §15.1), which sequence
-steps — a gate over deployments and an agent loop over a run among them — and **authoring** (projects,
-imports, plugins, skills), which supplies the rows.
-
-Every shape is written once and generically. A collection of what a node **defines** is a map from
-a name to an entry (S5), even when the entry is empty, so it can gain an attribute without a second
-form; a collection of what it **refers to** is a list. An attribute that applies to more than one
-instance — `exclusive`, a phase, a capture scope — belongs to the generic shape, never to one type.
-A capability's strength is not an attribute at all: it is the key the capability is written under,
-`need:` or `use:` (D-CAP-1).
-
-Every vocabulary is a table keyed by word, and its word list is derived from it; every table, union
-and derived shape has one spelling.
+Above the mechanisms, and adding none, sit **workflows** (`pipeline`, the heading *Workflows*), which sequence steps, a gate over deployments and an agent loop over a run among them, and **authoring** (projects, imports, plugins, skills), which supplies the rows.
 
 | ID | Law | Owner |
 |---|---|---|
-| D-LAW-8 | **Mechanism, not instance.** A capability is a row of one of the mechanisms of §1.1. A new engine, hypervisor, cluster tool, recorder or application adds a row (a driver, a need, a grant, a verb input, a data node), served by the plugin of its word where the row is a word (D-LAW-10), never a kind, verb, command group, role or mechanism of its own; a capability that fits no row amends a mechanism, here, first. | org |
-| D-LAW-9 | **Wireframe and schema, never implementation.** This document and `DESIGN.cue` state what can be observed from outside a module. A statement about how a module is built — its packages, types, libraries, code rules, generators, scripts, gates or tests — is not part of the design. | org |
-| D-LAW-10 | **One word, one plugin.** Every word — a kind, a verb, a command, a capability type, a driver — is served by the plugin of that name, in the repository `plugin-<word>`, or for a plugin outside the first-party set `plugin-<namespace>` (D-PLUG-1, §3.1); core's own words (D-CORE-2) are no plugin's. A role word is core's as the role of a key, and a key word that spells one (the driver `kind`, `driver:kind`, D-ROLE-6) is the word of the plugin that serves it. An api is not a word: it is what a plugin offers other plugins (§5). | org |
-| D-LAW-11 | **What binds.** A requirement (`D-<AREA>-<n>`), in every sentence, and a row of the mechanisms, the principles and the schema patterns (`M`, `P`, `S`) state behaviour; a definition of `DESIGN.cue` states shape. Everything else — prose, other tables, examples — explains, and what is only explained is owed a requirement when an implementation depends on it, never guessed. One exception stands until it is emptied: a sentence outside every requirement that says what must, may or must never hold, and that no requirement says yet, binds until a requirement does; each is owed its requirement, and no change adds one. Where code, configuration or documentation differs from what binds, it is the one that changes. | org |
-| D-LAW-12 | **One rule, one home, one ID.** A rule is stated once, and every other place cites it by ID: a requirement's, a mechanism's, a principle's or a pattern's, or the name of a term, a definition or an example. No place repeats a rule's words or cites it by a section number or a position; a quotation beside the rule's ID is a citation, not a repetition, and a rule still waiting for its requirement (D-LAW-11) is cited by the name of its heading. An ID is never renumbered, and a removed one is never used again. The repetitions and section numbers left in this document, in `DESIGN.cue` and in `design/` are owed this change, and no change adds one. | org |
-| D-LAW-13 | **Changing the design is the last option.** What is needed is built with the design as it stands. What the design demands changes only when a review of all of it, and a spike of each way to meet the need with what it already has, show that no way works without violating it. The change is then the best lasting one: the simplest that serves every such need, never the one case, in the form D-LAW-8 gives. It lands first and alone, with a keeper sign-off. Two statements of the design that disagree are no shorter way: nobody picks one in code, and the same review finds the reading the rest of the design supports, which stands, so that only the statement against it is corrected; where it finds none, the keeper of the design decides. A change that says nothing this document does not say already — a rule or an explanation given its requirement (D-LAW-11), a rule its one home, a citation its ID (D-LAW-12) — needs the sign-off and no such proof. | org |
+| D-LAW-8 | **Mechanism, not instance.** A capability is a row of one of the mechanisms (`M`). A new engine, hypervisor, cluster tool, recorder or application adds a row (a driver, a need, a grant, a verb input, a data node), served by the plugin of its word where the row is a word (D-LAW-10), never a kind, verb, command group, role or mechanism of its own. A capability that fits no row amends a mechanism, here, first. | org |
+| D-LAW-9 | **Wireframe and schema, never implementation.** This document and `DESIGN.cue` state what can be observed from outside a module. How a module is built, which is its packages, types, libraries, code rules, generators, scripts, gates and tests, is not part of the design. | org |
+| D-LAW-10 | **One word, one plugin.** Every word, which is a kind, a verb, a command, a capability type or a driver, is served by the plugin of that name, in the repository `plugin-<word>`, or for a plugin outside the first-party set `plugin-<namespace>` (D-PLUG-1). Core's own words (D-CORE-2) are no plugin's. A role word is core's as the role of a key; a key word that spells one (the driver `kind`, `driver:kind`, D-ROLE-6) is the word of the plugin that serves it. An api is not a word: it is what a plugin offers other plugins (the heading *How plugins interact*). | org |
+| D-LAW-11 | **What binds.** A requirement (`D-<AREA>-<n>`), in every sentence, and a row of the mechanisms, the principles and the schema patterns (`M`, `P`, `S`) state behaviour. A definition of `DESIGN.cue` states shape. Everything else explains, and what is only explained is owed a requirement when an implementation depends on it, never guessed. One exception stands until it is emptied: a sentence outside every requirement that says what must, may or must never hold, and that no requirement says yet, binds until a requirement does; each is owed its requirement, and no change adds one. Where code, configuration or documentation differs from what binds, it is the one that changes. | org |
+| D-LAW-12 | **One rule, one home, one ID.** A rule is stated once, and every other place cites it by ID: that of a requirement, a mechanism, a principle or a pattern, or the name of a term, a definition or an example. No place repeats a rule's words, or cites it by a section number or a position; a quotation beside the rule's ID is a citation, not a repetition, and a rule still waiting for its requirement (D-LAW-11) is cited by the name of its heading. An ID is never renumbered, and a removed one is never used again. The repetitions and section numbers left in this document, in `DESIGN.cue` and in `design/` are owed this change, and no change adds one. | org |
+| D-LAW-13 | **Changing the design is the last option.** What is needed is built with the design as it stands. What the design demands changes only when a review of all of it, and a spike of each way to meet the need with what it already has, show that no way works without violating it. The change is then the best lasting one: the simplest that serves every such need, never the one case, in the form D-LAW-8 gives, and lands first and alone, with a keeper sign-off. **Statements of the design that disagree** are settled by the same review, never by picking one in code: the reading the rest of the design supports stands, and only the statement against it is corrected; where there is none, the keeper of the design decides. **A change that says nothing new**, such as one that gives a rule or an explanation its requirement, its one home or its ID, needs the sign-off and no such proof. | org |
+
+An attribute that applies to more than one instance, such as `exclusive`, a phase or a capture scope, belongs to the generic shape, never to one type.
 
 ## 2. Vocabulary — the closed term registry
 
-These are the only terms for these concepts in code, schema, CLI, labels and documentation.
-The "Not" column lists words banned outright: none appears in this document outside this
-table, nor in any schema, code or CLI word, in the singular or the plural. A registered term has one meaning; a second meaning gets its own term.
+Every concept has one term (D-NAME-4).
 
 | Term | Meaning | Not |
 |---|---|---|
@@ -138,7 +98,8 @@ table, nor in any schema, code or CLI word, in the singular or the plural. A reg
 | **guest** | the system inside a `pod` (container) or `vm` | — |
 | **venue** | where a deployment is reached: a container, ssh, the host shell, an IP-KVM, or the cluster API; every interaction is one **access** it serves (§17.7) | substrate |
 | **access** | one kind of interaction a venue serves: `exec`, `copy`, `log`, `console`, `display`, `forward` (§17.7) | — |
-| **driver** | a row of the driver table: the engine, hypervisor, cluster tool, agent runtime or secret backend that drives one pluggable subsystem, or a deployment kind that is its own driver (`local`, `volume`), served by the plugin of its word and chosen by the local document (§17.6) | — |
+| **driver** | a row of the driver table: the engine, hypervisor, cluster tool, agent runtime or secret backend that drives one pluggable subsystem, or a deployment kind that is its own driver (`local`, `volume`) (the heading *Drivers*) | — |
+| **keeper** | whoever is responsible for the design, a project, a host, a deployment or a cluster. They set it up, they decide what may be done to it, and the loss is theirs if it breaks. Each use says what is kept | — |
 | **isolation** | the boundary a deployment runs behind, beyond the kind's own: `microvm`, a guest kernel of its own (§9.1) | — |
 | **restore** | returning a deployment to a capture it took (§17.3) | revert, rollback |
 | **workload** | a `pod`, `vm` or `agent` inside a `kubernetes` node | — |
@@ -148,7 +109,7 @@ table, nor in any schema, code or CLI word, in the singular or the plural. A reg
 | **intent** | a step's kind of work: `run`, `check`, `harness_run`, `harness_check` | — |
 | **pipeline** | a `pipeline` node: the one workflow kind, a named set of stages run in the host venue (§15.1) | task |
 | **stage** | one entry of a pipeline: steps, another pipeline, deployments to check, candies to check, or a question to the project's keeper | — |
-| **phase** | what a check observes: `artifact` (the built artifact, in a disposable deployment of it), `ready` (a realized deployment, as the readiness condition its realization waits on, D-LAW-5) or `deployment` (a realized deployment once it is ready) (the heading *Checks: artifact, ready and deployment*) | — |
+| **phase** | what a check observes: `artifact`, `ready` or `deployment` (the heading *Checks: artifact, ready and deployment*) | — |
 | **verb** | the observation a check makes: a **fact verb** (`command`, `file`, …) or a **protocol verb** (`http`, `display`, …) (D-VERB-6) | probe |
 | **operation** | one of a multi-operation verb's choices (`kube: {node: …}`) | — |
 | **modifier** | a step field shared by every verb (`id`, `timeout`, `retry`, …) | — |
@@ -159,10 +120,10 @@ table, nor in any schema, code or CLI word, in the singular or the plural. A reg
 | **provide** | a `provide:` entry: the node SETS the capability | — |
 | **need** | a `need:` entry: the capability MUST be set (D-CAP-1); a need of a leasable type is also `exclusive` or not | `optional need`, `required need` |
 | **use** | a `use:` entry: the capability CAN be set; when nothing sets it, the node has its `default:` or goes without | — |
-| **binding** | one need or use, with the one provide the solver chose where a node provides it, plus what the type owner's `bind` returned for it; it is state, never authored (D-CAP-4) | — |
+| **binding** | one need or use, with the provide the solver chose, where a node provides it, and what the type owner's `bind` returned (D-CAP-4) | — |
 | **endpoint** | a provided port with its transport, and the protocol, path and host name it is reached by | — |
 | **grant** | what a deployment's driver gives it to bind a need or use of a host capability (§9.1) | — |
-| **lease** | a `shared` or `exclusive` hold on a host resource by a live deployment, recorded with the state of its deployment (D-HW-12); its mode is the stricter of the need's request and the grant's mechanism (D-HW-8) | reservation |
+| **lease** | a `shared` or `exclusive` hold on a host resource by a live deployment (D-HW-8, D-HW-12) | reservation |
 | **plugin** | a candy with `module:`: the code that serves words | provider, kit |
 | **role** | one group of method-table rows, served by a plugin or, for `host`, by core; a row of `_role` (§4.2) | seam |
 | **method** | one row of the method table: one RPC, served by a plugin's role or by core (§4.2) | — |
@@ -171,7 +132,7 @@ table, nor in any schema, code or CLI word, in the singular or the plural. A reg
 | **registry** | the words of a load and the plugin that owns each | — |
 | **tag table** | the definition that holds the alternatives of a key-tagged union, keyed by tag (S4) | — |
 | **vocabulary table** | a table keyed by word whose rows carry each word's data; its word list is derived from it (S3) | — |
-| **image registry** | an OCI distribution endpoint, with an optional namespace path under it, that images are pulled from and pushed to; the effective `image_registry` of a document's `default:` is where a box is published (D-CANDY-10) | — |
+| **image registry** | an OCI distribution endpoint, with an optional namespace path under it, that images are pulled from and pushed to (D-CANDY-10) | — |
 | **manifest** | a plugin candy's `provide:` of role words | — |
 | **built-in plugin** | a plugin the release binary carries (D-PLUG-11) | `embedded plugin`, `compiled-in plugin`, `in-process plugin` |
 | **on-demand plugin** | a plugin the release binary does not carry, which a document declares (D-PLUG-11) | — |
@@ -196,9 +157,9 @@ table, nor in any schema, code or CLI word, in the singular or the plural. A reg
 | ID | Requirement | Owner |
 |---|---|---|
 | D-NAME-1 | Every authored key is singular: kind words, verb words, operation names, directives, field names, capability types, namespaces, protocol words. A list-valued field is still singular (`package:`, `step:`). Keys ending in `s` that are singular nouns, names or predicates: `os`, `alias`, `kubernetes`, `dbus`, `dns`, `bus`, `status`, `exit_status`, `process`, `progress`, `run_as`, `address`, `access`, `contains`, `matches`, `equals`, `creates`, `mutates`, `unless`, `harness`, `focus`, `ingress`, `artifact_min_bytes`, `artifact_min_dimensions`, `caps`, `fps`, `settings`, `userns`. | org |
-| D-NAME-2 | **Who chose a name decides its case.** A word charly or a plugin defines — a field, a kind, verb, intent, operation, capability-type, enum or driver word — is snake_case (`#Word`: `kernel_param`, `harness_check`, `on_failure`). A name the user chooses — a node, an import's namespace, an endpoint, a secret, a volume, a parameter — is kebab-case (`#Name`), and a top-level node's name never starts with `check-`, the prefix reserved for a check instance (D-CHK-2). Neither admits the other's separator, so a schema word never collides with a node name. A name that another system gave keeps that system's form. An account a step runs as, a file belongs to or an ssh venue is entered with is an `#Account`: no space and no colon, and neither a hyphen nor a `$` at its start, so it is never read as an option or taken for a `${NAME}`. A tool of an MCP server (`read_file`) and what D-VERB-11 lists is any text that is not empty. Environment variable names keep their own case. | org |
-| D-NAME-3 | A name says what the thing is in the user's terms. A tool name or an external system's own identifier appears only as a row value — a driver's `tool`, a word's `native` (`vhost_net: {native: "/dev/vhost-net"}`) — never as a word, except a driver word, which names the engine, hypervisor, cluster tool, agent runtime or secret backend it drives (`podman`, `kind`, `gpg`, D-DRV-1), or the kind that is its own driver (`local`, `volume`). | org |
-| D-NAME-4 | One term per concept everywhere: CLI, schema, labels, documentation (§2). A definition's name says its shape, by a closed set of suffixes: a value (`#Os`), a tag table (`#SourceAlt`), a fragment (`#StepFields`), a row schema (`#DriverRow`), a unique list (`#RefSet`), a verb input (`#FileCheck`), a protocol message (`#BuildInput`, `#BuildOutput`), and what core finds by a word and its role (D-SCH-10); a vocabulary table (`_phase`) and its derived words (`_phaseWord`); a derived definition internal to the schema (`_#Body`). | org |
+| D-NAME-2 | **Who chose a name decides its case.** A word charly or a plugin defines is snake_case (`#Word`: `kernel_param`, `harness_check`, `on_failure`): a field, a kind, verb, intent, operation, capability-type, enum or driver word. A name the user chooses is kebab-case (`#Name`): a node, an import's namespace, an endpoint, a secret, a volume, a parameter. Neither admits the other's separator. A top-level node's name never starts with `check-` (D-CHK-2). A name that another system gave keeps that system's form, and an environment variable its case. An account a step runs as, a file belongs to or an ssh venue is entered with is an `#Account`: no space and no colon, and neither a hyphen nor a `$` at its start. A tool of an MCP server (`read_file`) and what D-VERB-11 lists is any text that is not empty. | org |
+| D-NAME-3 | A name says what the thing is in the user's terms. A tool name or an external system's own identifier appears only as a row value, such as a driver's `tool` or a word's `native` (`vhost_net: {native: "/dev/vhost-net"}`). The one exception is a driver word, which names what drives the subsystem (`podman`, `kind`, `gpg`, D-DRV-1). | org |
+| D-NAME-4 | **One term per concept** in code, schema, CLI, labels and documentation, and one meaning per term, by the table of *Vocabulary — the closed term registry*. A word of its column "Not" appears nowhere else in this document, nor in any schema, code or CLI word, in the singular or the plural. The name of a definition says its shape, by a closed set of suffixes: a value (`#Os`), a tag table (`#SourceAlt`), a fragment (`#StepFields`), a row schema (`#DriverRow`), a unique list (`#RefSet`), a verb input (`#FileCheck`), a protocol message (`#BuildInput`, `#BuildOutput`), and what core finds by a word and its role (D-SCH-10); a vocabulary table (`_phase`) and its derived words (`_phaseWord`); a derived definition internal to the schema (`_#Body`). | org |
 
 ---
 
