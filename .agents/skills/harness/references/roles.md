@@ -27,10 +27,10 @@ common fallback, and the way a worker loads a skill.
 | Session id for the footer | `CLAUDE_CODE_SESSION_ID` | `CODEX_SESSION_ID`, else `CODEX_THREAD_ID` | `DSH_SESSION_ID` | `OPENCODE_SESSION_ID`, present only when `OPENCODE` is set | `PI_SESSION_ID` (exported to the bash tool; also the session manager) — and `COORD_HARNESS` + `COORD_SESSION` overrides every column |
 | Header, footer and trailer writer | `node scripts/gh/cli.ts comment` / `announce` / `build` / `header` | the same | the same | the `hop_message` / `hop_build` / `hop_header` tools; a `STATUS` with `node scripts/gh/cli.ts announce` | `node scripts/gh/cli.ts comment` / `announce` / `build` / `header` (the pi branch reads `PI_SESSION_ID`/`PI_MODEL`) |
 | Commit trailers | the `commit-msg` git hook (`./charly/bin/charly task hooks`) | the same | the same | the same | the same |
-| Session-start control | the `SessionStart` hook → `session start` | — | — | — | — |
-| Stop control | the `Stop` hook → `session stop` | — | — | — | — |
+| Session-start control | the `SessionStart` hook → `session start` | — | the org plugin's `SessionStart` hook → `session start` | — | — |
+| Stop control | the `Stop` hook → `session stop` | — | the org plugin's `Stop` hook → `session stop` | — | — |
 | Session-end control | the `SessionEnd` hook → `session end` | — | — | — | — |
-| Commit and push gates | `PreToolUse` hooks → `.claude/hooks/pre-commit-gate.sh`, `pre-push-gate.sh` | `PreToolUse` hooks → the same scripts | the org plugin's pre-execute listener → the same scripts | `.opencode/plugins/umbrella-gates.ts` → the same scripts | `.pi/extensions/charly-gates.ts` |
+| Commit and push gates | `PreToolUse` hooks → `.claude/hooks/pre-commit-gate.sh`, `pre-push-gate.sh` | `PreToolUse` hooks → the same scripts | the org plugin's `PreToolUse` hooks → the same scripts | `.opencode/plugins/umbrella-gates.ts` → the same scripts | `.pi/extensions/charly-gates.ts` |
 
 **The substitutes, where a cell is "—"**
 
