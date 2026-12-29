@@ -1317,7 +1317,7 @@ _buildCacheWord: [for w, _ in _buildCache {w}]
 } @owner(clean)
 #Retention: {
 	image?:     #Count // the newest tags of each box kept
-	check_run?: #Count // the newest check-run records of each check instance kept
+	check_run?: #Count // the newest check-run records kept of each entry of an `on:`, whatever instance made them (D-CHK-2)
 } @owner(clean)
 // D-DRV-1: one driver per subsystem, a word of that subsystem's rows of the driver table.
 #Driver: {for s, d in _subsystemDefault {(s): *d | or(_subsystemDriver[s])}} @owner(core)
