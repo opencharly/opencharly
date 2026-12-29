@@ -119,7 +119,6 @@ verb:k8sgen	plugin-k8sgen/candy/plugin-k8sgen/main.go	28-40	NewMeta	12afc44a2bb4
 verb:kernel-param	plugin-kernel-param/candy/plugin-kernel-param/schema/kernel_param.cue	1-6	-	dcb24d454741cdf3
 verb:libvirt	plugin-vm/candy/plugin-vm/schema/vm.cue	1-10	-	b1f14661b1055139
 verb:matching	plugin-matching/candy/plugin-matching/schema/matching.cue	1-8	-	1712635928b0c34f
-verb:mcp	plugin-mcp/candy/plugin-mcp/schema/mcp.cue	29-29	#McpInput	92a1fa5e02efc778
 verb:mise	plugin-mise/candy/plugin-mise/schema/mise.cue	1-11	#MiseInput	819fd0a69d6408d5
 verb:mount	plugin-mount/candy/plugin-mount/schema/mount.cue	1-12	-	1ece8d31441476a7
 verb:package	plugin-package/candy/plugin-package/schema/package.cue	1-14	-	064887c282492ae8

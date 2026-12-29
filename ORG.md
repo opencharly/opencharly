@@ -19,7 +19,7 @@ defined in the product README's [vocabulary](charly/README.md#vocabulary).
 | distro image families | `distro-` | 5 | a distro's base and builder, its OS-exclusive candies, its VMs and beds |
 | package repositories | `charly-`, `pkg-` | 8 | the published native package repos, the packaging sources they are built from, and the plugin that generates them |
 | candies | `layer-` | 107 | ONE candy with its own files beside it — and for a family, its box, VM and beds |
-| plugins | `plugin-` | 127 | the provider candy: the words charly speaks — kinds, deploys, verbs, steps, builders, commands, engines |
+| plugins | `plugin-` | 128 | the provider candy: the words charly speaks — kinds, deploys, verbs, steps, builders, commands, engines |
 | pods | `pod-` | 45 | a candy with a `service:`, i.e. something that runs |
 | virtual machines | `vm-` | 2 | `kind: vm` definitions for a family that has no image repo |
 | standalone boxes | `box-` | 0 | ONE box (a candy with `from:`) and its beds, for a box that belongs to no distro or product family |
@@ -469,7 +469,7 @@ storage, networks, endpoints, rights, and the values it is set up with.
 
 ### Plugins: Core plumbing
 
-20 repos — the kernel's own seams: loading, matching, the OCI cache, refs, settings, and the commands that start, stop, restart and copy files to and from a deployment, and hold a terminal on its console.
+21 repos — the kernel's own seams: loading, matching, the OCI cache, refs, settings, and the commands that start, stop and restart a deployment, copy files to and from it, print its log and hold a terminal on its console.
 
 | path | repo |
 |---|---|
@@ -483,6 +483,7 @@ storage, networks, endpoints, rights, and the values it is set up with.
 | `plugin-egress/` | [opencharly/plugin-egress](https://github.com/opencharly/plugin-egress) |
 | `plugin-interface/` | [opencharly/plugin-interface](https://github.com/opencharly/plugin-interface) |
 | `plugin-loader/` | [opencharly/plugin-loader](https://github.com/opencharly/plugin-loader) |
+| `plugin-log/` | [opencharly/plugin-log](https://github.com/opencharly/plugin-log) |
 | `plugin-marketplace/` | [opencharly/plugin-marketplace](https://github.com/opencharly/plugin-marketplace) |
 | `plugin-matching/` | [opencharly/plugin-matching](https://github.com/opencharly/plugin-matching) |
 | `plugin-migrate/` | [opencharly/plugin-migrate](https://github.com/opencharly/plugin-migrate) |
