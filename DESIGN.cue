@@ -347,7 +347,7 @@ _subsystemDefault: {for k, r in _subsystem {(k): r.default & or(_subsystemDriver
 	port: {
 		port!: #PortCheck
 		if port.endpoint == _|_ {#ArtifactPhase...}
-		if port.endpoint != _|_ {#DeploymentPhase...} // D-VERB-10
+		if port.endpoint != _|_ {#DeploymentPhase...} // D-VERB-7
 	}
 	user:         {user!: #UserCheck, #ArtifactPhase...}
 	group:        {group!: #GroupCheck, #ArtifactPhase...}
@@ -788,7 +788,7 @@ _imageTypeWord: [for w, _ in _imageType {w}]
 #DeploymentStep: or([for _, a in #DeploymentStepAlt {a}])
 
 // The verb inputs (S1), one definition per verb, named #<Verb>Check; an operation table is
-// #<Verb>CheckAlt (D-VERB-4). A fact verb's input is the thing it identifies, whether that thing is
+// #<Verb>CheckAlt (D-VERB-4). A fact verb's input (D-VERB-12) is the thing it identifies, whether that thing is
 // `present` (exists and is active: installed, running, mounted, resolvable, up, listening), and a
 // matcher per attribute it observes (D-ROLE-5).
 #PresenceFields: {present: *true | bool} @owner(spec)
@@ -1592,7 +1592,7 @@ _streamMethodWord: [for w, r in _method if r.stream {w}] // D-PROTO-10
 #RestoreInput:  {#NodeInput..., artifact!: #ArtifactRef, process?: #Digest} @owner(core)
 #GrantInput:    {#NodeInput..., need?: #Need, use?: #Use} @owner(core)
 #GrantOutput:   {item: [...#GrantItem]} @owner(core)
-// D-VERB-9: a check's verb receives the phase it observes (D-VERB-7), the observed os words most
+// D-VERB-9, D-VERB-13: a check's verb receives the phase it observes (D-VERB-7), the observed os words most
 // specific first (the `package_map` key domain), a host-side TCP dial ceiling with its declared
 // default, and the stack's provided endpoints resolved where the check runs (D-VERB-8).
 #CheckInput: {
