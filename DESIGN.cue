@@ -1849,7 +1849,7 @@ _hostMethodWord: _roleMethod.host @owner(core)
 // plugin the project uses outside it; `override` stands in the place of `rev` and `tag` (D-REF-9).
 #ClosureInput: {} @owner(core)
 #ClosureOutput: {plugin!: [...#ClosurePlugin]} @owner(core)
-#ClosurePlugin: {word!: #Name, repo!: #Repo, rev?: #Rev, tag?: [...#RepositoryTag] & list.UniqueItems(), override?: #Text, via!: [...[...#Name]], provide!: [...#Key], used!: bool, run!: or(_pluginRunWord)} @owner(core)
+#ClosurePlugin: {repo!: #Repo, rev?: #Rev, tag?: [...#RepositoryTag] & list.UniqueItems(), override?: #Text, via!: [...[...#Name]], provide!: [...#Key], used!: bool, run!: or(_pluginRunWord)} @owner(core)
 #Event: {
 	call_id!:  #CallId
 	identity?: #Ref
