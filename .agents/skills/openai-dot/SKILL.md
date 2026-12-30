@@ -22,7 +22,7 @@ command or its proof runs. This is venue guidance for a supported harness, not a
 3. **When only an OCI artifact smoke check works,** name exactly what was built and run, including
    any base substitution. **Done when** the result is reported as smoke evidence and every
    unexercised build, deploy or check-bed step remains unproved.
-4. **When an isolated chamber needs external data,** use a permitted host fetch and give the chamber
+4. **When an isolated environment needs external data,** use a permitted host fetch and give the environment
    only the verified input it needs. **Done when** it can read the pinned bytes without
    receiving host credentials, an unrestricted request relay, or an accidental network grant.
 5. **When the required proof needs facilities the venue cannot grant,** move the proof to an
@@ -53,7 +53,7 @@ See the [Dot networking runbook](references/dot-network-runbook.md) for working 
 3. **Report each stage separately.** In the project, `charly box validate` checks authoring;
    record its result separately from `charly box generate <box>`, which only emits build input.
    If a stage did not run, mark it untested; do not infer a validation result from generation.
-   Neither command builds or deploys a chamber. If the authorized host can unpack a verified, architecture-matched OCI artifact and
+   Neither command builds or deploys an environment. If the authorized host can unpack a verified, architecture-matched OCI artifact and
    run a bounded shell assertion in an isolated root, record its digest, exact command, output
    and exit status using `/charly-internals:evidence`. For an approved desktop spike, use a
    disposable workspace or store, an isolated network and a read-only root. Mount only declared
@@ -61,8 +61,8 @@ See the [Dot networking runbook](references/dot-network-runbook.md) for working 
    runtime store alone. A Bubblewrap assertion is not a native Charly deployment or gate; use `/charly-internals:bed-runs` on a capable venue for the complete check.
 4. **Keep network boundaries meaningful.** For permitted external inputs, verify the downloaded
    bytes on the fetching side and mount just the input read-only. Report shared networking
-   separately from an isolated chamber; reaching a proxy through the executor does not prove that
-   the chamber has isolated egress. For Charly's network policy, follow `/charly-internals:egress`.
+   separately from an isolated environment; reaching a proxy through the executor does not prove that
+   the environment has isolated egress. For Charly's network policy, follow `/charly-internals:egress`.
 5. **Keep HOP on its own surface.** Use `/charly-internals:coordination` for ownership, messages
    and wake handling. Verify that a watch wakes the intended session; a connected computer or a
    process that writes stdout is not evidence that a different session will wake. Pass
@@ -96,15 +96,15 @@ See the [Dot networking runbook](references/dot-network-runbook.md) for working 
 2. **Prove the affected behavior at its next real boundary.** For HOP, distinguish an
    accepted envelope or notification from an authoritative read and a verified wake of the
    intended session. For Bubblewrap, distinguish image validation or unpacking from a
-   private chamber that becomes ready, runs the changed behavior and tears down. A Bubblewrap
+   private environment that becomes ready, runs the changed behavior and tears down. A Bubblewrap
    child-PID record, guest output, or a zero exit does not prove readiness. Require the
-   launch-owned supervisor signal while the chamber is still running, and prove cleanup.
+   launch-owned supervisor signal while the environment is still running, and prove cleanup.
    When comparing generated evidence, retain the raw output and name any clock-derived field
    normalized.
    Test the affected stages and their negative controls, not unrelated engines or hardware.
 3. **Record where the proof stops.** On each venue label the in-scope check passed, failed,
    blocked, or untested and name the first blocked operation. A plugin's named Unix
-   listener, a chamber's private network and a user's service bus are separate boundaries.
+   listener, an environment's private network and a user's service bus are separate boundaries.
    Evidence from one venue does not pass the other. Use an authorized compatible venue for
    missing proof, not shared host networking, weaker isolation, or copied credentials.
 4. **Meet the need without widening access.** If the managed command cannot create the
@@ -116,12 +116,12 @@ See the [Dot networking runbook](references/dot-network-runbook.md) for working 
      verify that managed watch with the coordination skill or report the unsupported wake.
      A same-process fixture does not establish a released provider or installed `charly hop`.
    - **Run isolated work:** verify and stage the pinned OCI artifact where that works;
-     use an authorized compatible worker for the live private chamber and cleanup. An
-     artifact check or a desktop result does not pass the managed chamber gate.
+     use an authorized compatible worker for the live private environment and cleanup. An
+     artifact check or a desktop result does not pass the managed environment gate.
    - **Supply known public input:** if direct fetch is unavailable, try the host's
      approved HTTPS proxy where configured, or use an approved connector. Pin and verify
      the object, then pass only the file read-only to the authorized worker. Do not pass
-     proxy settings into the chamber. A successful file read is not guest internet access.
+     proxy settings into the environment. A successful file read is not guest internet access.
 
 ### When a dependency failure interrupts a claimed issue
 
@@ -135,7 +135,7 @@ See the [Dot networking runbook](references/dot-network-runbook.md) for working 
 | --- | --- | --- |
 | Doctor lists an engine but its daemon will not start | Discovery found the client rather than a working runtime | Route the runtime proof to a compatible host. |
 | An OCI shell assertion prints the expected marker but a check bed never deploys | The assertion did not cover build or deployment | Report it as artifact smoke and run the actual gate on a capable venue. |
-| A private chamber cannot fetch a public input | The chamber has no approved egress | Fetch the approved input on an authorized host and mount only the verified file read-only. |
+| A private environment cannot fetch a public input | The environment has no approved egress | Fetch the approved input on an authorized host and mount only the verified file read-only. |
 | A GitHub connector writes comments but desktop Git authentication fails | Connector permission and shell login are distinct | Verify the shell's signed-in account on the authorized computer. |
 | The connected desktop lists an engine but the command cannot access its socket or write | Machine capabilities differ from the active command permissions | Use only a permitted, scoped fixture and prove what actually starts. |
 | A watch job exits with text and nothing resumes | The intended session has no supported wake route for that job | Use the supported watcher for that session under the coordination skill. |

@@ -65,9 +65,9 @@ reader decides what each one means.
 18. **Commands are written to be safe as read.** A git path argument whose text is not fixed is
     in the literal pathspec form (`/charly-internals:git-workflow`); a page that presents
     `charly task ff` states that an empty scope advances every pin and a named scope only the repositories it names (`/charly-internals:umbrella`).
-19. **The words are GUIDANCE.md's.** mind, keeper and chamber; agent only for a session, in the
-    how-pages; no operator, maintainer, model, human or person for who is involved, and no room
-    for a chamber; "charly" is one individual and "we" is what the hive agreed on.
+19. **The words are GUIDANCE.md's.** Each environment has the name its table gives it, the parts of the
+    tool have DESIGN's names, and who is involved is a mind, a hive or a keeper, with agent only for a session;
+    "charly" is one individual and "we" is what the hive agreed on.
 
 ## Two questions to answer in the verdict
 

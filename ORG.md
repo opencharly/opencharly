@@ -10,8 +10,9 @@ rule, and the class prefix in the repo name states it. The rule itself is stated
 the rulebook ([AGENTS.md](AGENTS.md), the *Repo classes and naming* mandate); this map only *places* each class. A change
 that adds, renames or retires a submodule changes its row here in the same commit.
 
-The words the classes are described in — candy, box, plugin, and bed for a check bed — are
-defined in the product README's [vocabulary](charly/README.md#vocabulary).
+The words the classes are described in — candy, box and plugin — are
+defined in [GUIDANCE.md](GUIDANCE.md). A **bed** in a repository's name or description is a
+deployment that checks run on.
 
 | class | prefix | repos | what that class holds |
 |---|---|---|---|
@@ -311,7 +312,7 @@ merge mints a CalVer tag at its squash commit. Upstream sync runs through
 
 ### Candies: Checks and fixtures
 
-14 repos — the disposable beds' own fixture candies and the plugin-execution consumers.
+14 repos — the fixture candies of the checks and the plugin-execution consumers.
 
 | path | repo |
 |---|---|
@@ -608,9 +609,9 @@ storage, networks, endpoints, rights, and the values it is set up with.
 | `pod-github-runner/` | [opencharly/pod-github-runner](https://github.com/opencharly/pod-github-runner) |
 | `pod-herdr/` | [opencharly/pod-herdr](https://github.com/opencharly/pod-herdr) |
 
-### Pods: Check-bed fixtures and composition bases
+### Pods: Check fixtures and composition bases
 
-7 repos — the thin pods the disposable beds compose.
+7 repos — the thin pods the checks compose.
 
 | path | repo |
 |---|---|

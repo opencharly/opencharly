@@ -1,6 +1,6 @@
 # OpenCharly keeps Codex constrained to this repository by default. Charly's
-# approved disposable workloads, not an unrestricted host agent, provide the
-# full candybox execution surface. Git metadata, normal host caches, network,
+# deployments, not an unrestricted host agent, provide the
+# environment in which every tool is available. Git metadata, normal host caches, network,
 # and Charly deploy/check commands cross the sandbox through exact approvals.
 sandbox_mode = "workspace-write"
 approval_policy = "on-request"

@@ -253,11 +253,11 @@ CoreDNS resolving, and pods reusing images already in the shared containerd (no 
 
 This destructive restore was executed on one of the measured hosts on its keeper's explicit direction (the
 keeper is the role of whoever is responsible for a host, any mind: they set it up,
-they decide what may be done to it, and the loss is theirs if it breaks) during the specification spikes (a spike is a throwaway
+they decide what may be done to it, and the loss is theirs if it breaks) during the specification spikes (a spike is a small
 experiment that answers one question before anything is built on the answer — AGENTS.md, C2).
-It is not something an agent validated on its own: no `disposable: true` target was used
-(`disposable: true` is the mark on a target charly may destroy and rebuild unattended —
-AGENTS.md, "Disposable-Only Autonomy").
+It is not something an agent validated on its own: these hosts are not `disposable: true`, the mark on
+a deployment that whoever works with charly may destroy and rebuild without asking
+(AGENTS.md, "Disposable-Only Autonomy").
 
 **Recreate pods that mount restored volumes.** A pod that survived the datadir loss keeps the
 kubelet bind mount of the *deleted* local-path directory, so it sees an empty or missing
