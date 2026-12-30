@@ -23,7 +23,7 @@ mandate can differ from the rule ids its parenthesis in AGENTS.md says it enforc
 | Charly CLI discipline | C5, C7 | — |
 | Forward-only toolchains and dependencies | C5, C6, C11 | `charly task toolchain` in `charly task verify`; `--touched` in the commit hook |
 | Agent Driven Evaluation (ADE) | C8 | `charly box validate` |
-| Candyboxing | C5, C11 | — |
+| Secure the environment, not the toolset | C5, C11 | — |
 | Disposable-Only Autonomy | C11, C12 | — |
 | Deployments | C3, C8 | — |
 | Delegation | C1, C8 | — |

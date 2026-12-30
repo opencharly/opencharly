@@ -14,7 +14,7 @@ to add something, copy something, wait for something, or reach around a tool.
 ## Rules
 
 1. **`AGENTS.md`'s first principles, C4, C5 and C7 and its mandates *Charly CLI discipline* and
-   *Candyboxing* hold here.** The rules below say only what they do not.
+   *Secure the environment, not the toolset* hold here.** The rules below say only what they do not.
 2. **Name who needs the new thing, and look where it would already be.** Its caller, and what
    breaks without it; then `git grep`, the `charly` verb catalogue and the DESIGN mechanism rows.
    What cannot be justified is not added.

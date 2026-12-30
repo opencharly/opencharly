@@ -18,10 +18,8 @@ The words this page relies on:
 - **crabbox** is the remote-execution tool the org vendors (ORG.md, `crabbox/`); it runs
   work in leases, and every image, path and file name in this contract that contains `crabbox` is named
   after it.
-- **Candy**, **box**, **plan** (`plan:`) and **check bed**, or bed, are the product's words;
-  the product README's [vocabulary](charly/README.md#vocabulary) defines them.
-- `disposable: true` is the mark on a target charly may destroy and rebuild unattended
-  (AGENTS.md, "Disposable-Only Autonomy").
+- **Candy**, **box**, **check** and **check instance** are charly's words;
+  [GUIDANCE.md](GUIDANCE.md) defines them.
 - **RDD7** and **RDD8** are two numbered sets of Risk Driven Development measurements
   (AGENTS.md, C2), and the code after the number names one measurement of the set. Their
   records are not kept in this repository's tree; the merged pull requests that name them,
@@ -30,7 +28,7 @@ The words this page relies on:
 Two boundaries, both deliberate:
 
 - **This is a contract, not a build.** The candies and boxes that implement it are separate
-  work; every requirement of this contract is written so it can be an image layer, a `plan:` step or a
+  work; every requirement of this contract is written so it can be an image layer, a `step:` entry or a
   `check:` assertion. Where an existing candy already promises part of a row, the row names
   it, and the gap is filed in that candy's repo rather than fixed here.
 - **Every requirement that constrains a host or a lease cites where it was measured** — the ID
@@ -39,14 +37,14 @@ Two boundaries, both deliberate:
   measurement, the row says "not recorded in the host references". This file is not a second
   repository of evidence; it is a contract over evidence stated elsewhere.
 
-An image is only "conforming" if its own `plan:` proves it (see `IMG-BED`). An image that merely
+An image is only "conforming" if its own checks prove it (see `IMG-BED`). An image that merely
 contains the packages is not conforming.
 
 ## IMG-HOST — Host images — the CachyOS box now
 
 The **CachyOS** host box (`containerd-host` in `distro-cachyos`) is the one built now.
 Other distro boxes (`distro-arch`, `distro-fedora`, `distro-debian`, `distro-ubuntu`) are
-**additive**: each is a separate build and each needs its own `disposable: true` bed before
+**additive**: each is a separate build and each needs its own checks before
 it is claimed as supported. Each host image is built twice from the same definition — once
 rootful, once with the rootless checklist — never as two divergent Dockerfiles.
 
@@ -71,7 +69,7 @@ The daemon and its config, rootful.
 | `/dev/fuse` reachable | the `fuse-overlayfs` fallback's libfuse3 client opens it | CONTAINERD.md `CTR-PREP`, `CTR-ROOTLESS-4` |
 | `net.ipv4.ip_unprivileged_port_start` configurable and documented | publishing a port below 1024 rootless needs it; the *container*-side bind does not | CONTAINERD.md `CTR-ROOTLESS-3` |
 
-**Acceptance** = CONTAINERD.md `CTR-REF-3`'s checks as the candy's `plan:` steps. A host image
+**Acceptance** = CONTAINERD.md `CTR-REF-3`'s checks as the candy's `step:` entries. A host image
 whose `check:` steps do not exercise them is not conforming.
 
 ### IMG-HOST-2 — `containerd-rootless` (new)
@@ -120,7 +118,7 @@ candy's approach here.
 
 ### IMG-HOST-6 — `layer-nerdctl` — existing candy, two gaps (opencharly/layer-nerdctl#10)
 
-The candy's `description:` promises the rootless containerd/buildkit units that no `plan:`
+The candy's `description:` promises the rootless containerd/buildkit units that no check
 step writes, and its `nerdctl-full` install runs `sha256sum -c … || true`, which makes the
 checksum advisory. Both are requirements here rather than preferences: `IMG-HOST-2`'s rootless
 checklist is written as `check:` assertions, which a candy that does not write the units
@@ -150,7 +148,7 @@ names the image (`pod-crabbox-<variant>:<tag>`), so the image tag and the git ta
 same build.
 
 The measured recipes for the `nested`, `k3s`, `k3s-krun` and `k3s-gpu` rows were exercised on
-fedora:43 guests. Rebasing them on CachyOS is a change of operating system: each image's bed
+fedora:43 guests. Rebasing them on CachyOS is a change of operating system: each image's check run
 re-proves its row rather than inheriting the measurement.
 
 | Image | Contents and requirements |
@@ -230,12 +228,12 @@ These apply to every host image and lease image of this contract and are the one
 - CUDA inside a krun guest: libkrun 1.x has no path for it. CUDA leases use crun/runc with
   CDI (CONTAINERD.md `CTR-GPU-2`).
 
-## IMG-BED — The check beds
+## IMG-BED — The checks
 
-Each image carries a `plan:` whose `check:` steps prove its row, and each variant is
-exercised under **crun and krun**, **rootful and rootless**, on a `disposable: true` target:
+Each image carries the checks that prove its row, and each variant runs them under
+**crun and krun**, **rootful and rootless**, on a check instance:
 
-| Bed | Proves |
+| Checks of | Prove |
 |---|---|
 | `containerd-host` | CONTAINERD.md `CTR-REF-3`'s acceptance checks |
 | `containerd-rootless` | the rootless checklist of CONTAINERD.md `CTR-PREP` and `CTR-ROOTLESS` end to end, including the uidmap helpers and `/dev/fuse` |
@@ -245,5 +243,5 @@ exercised under **crun and krun**, **rootful and rootless**, on a `disposable: t
 | `pod-crabbox-nested` | an inner containerd, an inner krun, and k3s, in one lease |
 | `pod-crabbox-k3s` | node Ready, a workload, a PVC round-trip, and a full snapshot → mutate → revert |
 
-A bed that cannot run on a given host skips **visibly** with its reason. It never passes
+Checks that cannot run on a given host are skipped **visibly**, with the reason. They never pass
 silently.

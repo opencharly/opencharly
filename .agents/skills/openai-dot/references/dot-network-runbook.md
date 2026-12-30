@@ -12,9 +12,9 @@ or private network configuration.
 | --- | --- | --- |
 | HOP coordination | Scoped GitHub PR wakes plus scheduled reconciliation. Check actual delivery and read the authoritative tracker. | HOP shell commands can run on the desktop. Their output does not by itself wake managed Dot. |
 | Native external plugin socket | The named Unix socket probe can fail at creation with EPERM. A different pathname cannot fix that. | Probe create, bind, and exchange on the actual worker; the desktop control passes. |
-| One Bubblewrap OCI chamber | A new owner-allocated private namespace with no uplink can run a verified read-only OCI root. Stock private loopback initialization can fail at NETLINK_ROUTE. | Standard private Bubblewrap and owner-allocated private launch both have passing controls. |
+| One Bubblewrap OCI environment | A new owner-allocated private namespace with no uplink can run a verified read-only OCI root. Stock private loopback initialization can fail at NETLINK_ROUTE. | Standard private Bubblewrap and owner-allocated private launch both have passing controls. |
 | Named Bubblewrap peers | Direct bridge setup is blocked when NETLINK_ROUTE is denied. The separately authorized offline software-VM fixture passes with a bridge or routed links. | Run the private bridge fixture below: both names, distinct IPs, TCP and cleanup pass. Routed links also pass peer DNS and TCP. A shared loopback is not equivalent. |
-| Public HTTP input | An approved host HTTPS proxy or connector can fetch and verify bytes. The offline VM fixture gets them through bounded bridge-local HTTP. This is not guest internet or native managed launch. | Both private bridge peers can use the rootless Slirp uplink for UDP DNS and direct pinned HTTPS. The independent Pasta chamber also passes DNS and HTTPS. |
+| Public HTTP input | An approved host HTTPS proxy or connector can fetch and verify bytes. The offline VM fixture gets them through bounded bridge-local HTTP. This is not guest internet or native managed launch. | Both private bridge peers can use the rootless Slirp uplink for UDP DNS and direct pinned HTTPS. The independent Pasta environment also passes DNS and HTTPS. |
 | Passt VM alternative | A standard verified Passt binary can refuse startup at the netlink socket step. Do not add host network authority to force it. | Explicit no-forwarding Passt can connect to a paused QEMU VM. This is attachment, not guest traffic. Pasta is the separate namespace mode. |
 | Desktop/cloud shared network | No shared route follows from executor attachment. Only test a route after both sides are explicitly enrolled and authorized. | An authorized private overlay can provide routed IP access without merging the two local bridges. Test reachability and ACLs, not just agent sign-in. |
 
@@ -173,6 +173,6 @@ The fixture uses guest-only `switch_root`; removing it can reproduce a
   replacement for the live Pasta or Slirp test.
 - For a real cloud/desktop route, first confirm approved membership or an
   explicitly authorized service route on both ends. Then test a short
-  named payload between the intended chambers, not between their executor
+  named payload between the intended environments, not between their executor
   shells. If one side lacks enrollment or a route, report blocked; do not
   expose a public port or try private endpoints through a public proxy.

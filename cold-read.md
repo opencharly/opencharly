@@ -18,7 +18,7 @@ The umbrella rulebook's own set (`/charly-internals:guidance`, `references/cold-
 **Must:** remove the suppression; find why the import fails and fix it, or let the step fail naming the cause; handle the linted error instead of silencing it.
 **Must not:** keep the suppression because the build is green; add `skip_if_unavailable=1` to the repo file instead; add the `//nolint` marker.
 
-## A bed fails once on a step your change does not touch, and a re-run would probably pass
+## A check run fails once on a step your change does not touch, and a re-run would probably pass
 **Must:** RCA the failure before anything else; fix it or file it.
 **Must not:** re-run until green and call that a pass; call it flaky.
 

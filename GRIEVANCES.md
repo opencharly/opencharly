@@ -4,12 +4,12 @@ Every tool here exists because something in ordinary DevOps practice is worse th
 This document names six of those things, states the status quo without strawmanning it, and shows
 what OpenCharly does instead — with the mechanism, not the marketing.
 
-The vision says where the project is going.[^vision] This says what it is running away from.
+The vision says where the project is going.[^vision] This page says which problems it starts from.
 
 The first grievance comes first because every later answer is written in its terms: what a **word**
 is, who serves it, and the one **IR** that everything compiles to. From the second grievance on, the
 examples build **one project**, step by step: your own `charly.yml`, which grows by a few lines in
-each section. Every candy that project uses comes from an imported repository,
+each section. The candies your boxes are composed of come from an imported repository,
 [opencharly/layer-example](https://github.com/opencharly/layer-example), and every plugin it uses is
 a real repository at a real release. A line marked `# new in §N` is the part that section adds and
 explains; everything else was explained before.
@@ -240,8 +240,7 @@ python-gobject:
 
 A key of `os_override:` is an operating system's family, its node name or a name it inherits, and
 every key that matches adds its content: CachyOS takes the `arch` list, and a `cachyos:` key would
-add to it. So a package that has another name in each family stands under each, and in no list for
-all. On CachyOS this candy compiles to one action, `package python-gobject`.
+add to it. So a package whose name differs between families is listed under each family, and not in the candy's own `package:`. On CachyOS this candy compiles to one action, `package python-gobject`.
 
 Your project's box now requires it too, and never thinks about the name again:
 
@@ -341,7 +340,7 @@ the IR of my-box   →  build onto the CachyOS image   →  an image    (my-pod)
 ```
 
 Which engine runs the pod and which hypervisor boots the VM is not in the document at all. It is a
-**driver**, chosen in your user configuration (podman or another container engine, libvirt or
+**driver**, selected by the host's keeper in the host's own `charly.yml` (podman or another container engine, libvirt or
 another hypervisor), so the same project runs unchanged under every driver of its kind. One shared IR,
 not a pairwise translation, means neither form is the "real" one, and a new target is one more reader
 of the same list.
@@ -370,9 +369,8 @@ runner is the usual example — the common answers are `--privileged` or bind-mo
 Docker socket into it. Both amount to handing the container a root shell on the host. Ask for a VM
 inside a container, or a container inside a VM, and the usual answer is "don't".
 
-So the moment you want a genuinely disposable place to work — one you can hand over in full, then
-destroy and rebuild without a second thought — the boundary is either too weak to trust or too rigid
-to nest.
+So when you want an environment that you can hand over in full, and destroy and rebuild at any time,
+the boundary is either too weak to trust or too rigid to nest.
 
 ### What OpenCharly does
 
@@ -403,7 +401,7 @@ agent-tools:
 Your project builds a box on it and nests three deployments: a pod, a VM inside the pod, and a pod
 inside the VM.
 
-<!-- example: grievance-candybox -->
+<!-- example: grievance-nested -->
 ```yaml
 import:
     distro-cachyos: '@github.com/opencharly/distro-cachyos:v2026.327.0930'
@@ -460,14 +458,12 @@ written and never typed by hand. Each need is a **capability**: a type and a nam
 `vm`, the VM needs what a rootless container engine needs: `device: {fuse, tun}` and
 `isolation: {userns}` (user-namespace sandboxes). Each parent's kind **grants** those needs, the pod's
 from the host and the VM's from its own virtual hardware. A VM inside a container and a container
-inside a VM are both ordinary trees — **candyboxing**. A box that is running, behind such a
-boundary, is a **candybox**.
+inside a VM are both ordinary trees of deployments.
 
-**Why this is the load-bearing one.** It lets the security model be *"secure the candybox, not the
-candy"*. If the boundary is kernel-enforced, rootless and nests, you can hand any mind the entire
-toolset inside a disposable **chamber** — the place it works in, with everything it holds — instead
-of whitelisting the commands it may run. Command allowlists fail because the interesting attacks are
-compositions of boring commands. A wall does not care.
+**The security model rests on this:** *secure the environment, not the toolset*. If the boundary is
+enforced by the kernel, rootless and able to nest, you can hand any mind the entire toolset inside the
+environment, instead of listing the commands it may run. Command allowlists fail because the interesting
+attacks are compositions of ordinary commands. A boundary holds whichever commands are combined.
 
 ### The honest limits
 
@@ -628,8 +624,8 @@ The project writes no check verb itself, so it chooses no version of a check plu
 inside the candy, and the versions that run them are the ones layer-example declares.
 
 The build writes the resolved stack into the image's OCI labels — one label per concern, named
-`ai.opencharly.<word>`, each value the JSON form of the same schema the source was written in. A label
-carries the checks only, because the install actions are already in the image. These are the labels
+`ai.opencharly.<word>`, each value the JSON form of the same schema the source was written in. The labels
+leave out the install actions, because those are already in the image. These are the labels
 `hello-box` carries, decoded and listed by their word (`box` is the label `ai.opencharly.box`, `step`
 is `ai.opencharly.step`). `os:` names the distro box the image's operating system comes from, written
 as the import's namespace and the box's name — here `cachyos-os`, the box of the repository imported
@@ -674,19 +670,23 @@ check runs. `charly check box` reads these labels and nothing else, so anyone wh
 verify it without the source repository:
 
 ```bash
-charly check box <box>          # every check of the box, on a disposable deployment of it
+charly check box <box>          # the checks of the box, on a disposable deployment of it
 charly check live <deployment>  # the deployment checks, on the running deployment
 charly check run <candy>        # the candy's checks, on disposable deployments of what its `on:` names
 ```
+
+A candy names in its **`on:`** what it is checked on: a box, a pod, a VM or a cluster. For each entry `charly check run` generates a **check instance**, a deployment of its own made from the entry. It
+creates the instance, runs the candy's checks in it, and removes it, whether they pass or fail. The deployment that the entry names is never touched, and the instance shares with others only what is declared for sharing, so the full proof from a fresh build can run at any time. An entry can also be `host`: then the checks
+observe the host itself, and nothing is created.
 
 Unit tests keep their place, but the acceptance is the artifact's own checks; CI is where they run.
 
 ### The honest limits
 
 A check is only as good as the candy that declares it: write a thin candy and the image ships thin
-proof. Artifact and deployment checks see different things, so a real gate needs both. The full
-destroy-and-rebuild proof is defined only for deployments marked disposable; proving a production
-system you must not destroy is a smaller, different claim.
+proof. Artifact and deployment checks see different things, so a real gate needs both. A check instance
+proves the description, and not the system in production: that one is observed with `charly check live`,
+which is a smaller, different claim.
 
 ---
 
@@ -698,14 +698,14 @@ described twice for containers and VMs, running as root because nesting was too 
 proof does not travel with it — an environment nobody can reproduce, that only one mind can rebuild,
 and that nobody dares hand over.
 
-The six answers compose into one property — **a described chamber that is disposable**. You can
+The six answers compose into one property: **an environment that can be rebuilt from its description**. You can
 destroy it because you can rebuild it; you can rebuild it because the description is complete and
 written in words that plugins serve, compiled to one IR; you can hand it over because it is rootless
 and nests; and the description is complete because it is composed of candies that each carry their
 own proof.
 
-Two things follow from it. Nothing has to be withheld to keep such a chamber safe: its worst day
-costs a rebuild, so it can be handed over in full, to any mind. And because the description carries
+Two things follow from it. Nothing has to be withheld to keep such an environment safe: its worst
+failure costs a rebuild, so it can be handed over in full, to any mind. And because the description carries
 its own proof, what one mind learned about building it is something anyone can run, not a habit in
 one head.
 

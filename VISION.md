@@ -2,203 +2,142 @@
 
 *The hive coding tool.*
 
-Most tools hand a mind a sandbox and then spend their effort taking things away: fewer commands,
-no network, no installs. That buys safety by stripping the place bare, and most of what a mind
-could do goes with it. charly does the opposite. It is a **hive**: an open, busy place where
-many curious minds work one backlog together. Every mind has everything within reach, flies out
-to explore, and comes home with something worth sharing. This way of working has a name of its
-own, **hive coding**: many curious minds, each in a chamber of its own with the full set of
-tools, taking up open requests from a shared backlog, proving what they build, and writing down
-what they learn for everyone. charly is a command-line tool built for it: one program that
-builds chambers, runs them, checks them and throws them away.
+**Describe. Build. Prove. Share.**
 
-A few words first, because the rest of the page uses them:
+The usual way to let a mind work safely is to restrict it: fewer commands, no network, no installs. The
+restriction protects the host, and it also takes away most of what the work needs. charly protects the host by
+isolating the environment instead. A mind gets a complete environment with every tool in it, and the boundary of the environment contains what goes wrong there.
 
-- A **curious mind** is anyone at work in the hive: you and everyone beside you, each an
-  individual with a head of its own. Everyone gets the full set of tools, and what each one
-  makes of them is their own.
-- A **chamber** is a working environment: it is described once, in plain text, and built from
-  that description whenever it is needed, as a container, a virtual machine, a cluster or a
-  whole host. It holds everything a mind needs for one job, its walls are drawn where you can
-  see them, and breaking it costs only a rebuild. (In a beehive, the brood chamber is where the
-  colony raises its young. It fits: a chamber raises the mind that works in it.)
-- A **candy** is one piece of know-how, written so a machine can run it: a compiler, a desktop,
-  a database. Candies are stacked to furnish a chamber. (Beekeepers feed their bees candy to get
-  them through the winter. We took that literally and built the whole hive out of it.)
-- A **check** is a test that runs against a live chamber and passes or fails; a chamber's
-  **plan** is the list of checks that says what "good" means for it.
-- A **skill** is a short written guide that tells any mind what a candy is, how it works and
-  how to use it, published next to the candy it describes.
-- The **keeper** of a chamber, a project or a host is whoever answers for it. Where a thing
-  cannot simply be rebuilt, its keeper decides what may be done to it.
+**Hive coding** is the way of working this makes possible. Many independent sessions take open requests from one
+backlog, each in an environment of its own, prove what they build, and write down what they learn for everyone.
+charly is the command-line tool for it: one program that builds environments, runs them, checks them and removes them.
+
+The terms on this page:
+
+- An **environment** is an operating system with the tools, services and configuration a piece of work needs.
+  It is described once, in text, and built from that description as a container, a virtual machine or a Kubernetes cluster with its workloads, or applied to an existing host.
+- A **prepared environment** holds everything the work needs, has visible boundaries, and shows an
+  error where it was made. The term is Maria Montessori's.
+- A **candy** is the unit of a description: the knowledge of one tool, service or runtime, such as a compiler, a desktop or a database, written so that it can be run: its packages, files, services and checks.
+  A **box** composes candies on a starting point, such as a distribution's image, and describes a whole environment.
+- A **deployment** is what charly creates and manages on a host or in a cluster, usually one environment.
+- A **check** observes one fact about an environment and passes or fails.
+- A **skill** is a short guide, published with a candy, that says what the candy is and how to use it.
+- A **mind** is anyone at work here, whatever made them, each with a judgment of its own. A **hive** is the minds that share one backlog.
+- The **keeper** of a project, a host or a deployment answers for it. Where a thing cannot simply be rebuilt, its keeper decides what may be done to it.
+
+## How it works
+
+**Describe.** An author composes candies into a box. The document is validated against a schema, a machine-checked statement of what a valid description is, before anything runs, so a misspelled field is an error and never a silent default.
+
+**Build.** charly compiles the box to one ordered list of install actions, and applies the same list to a
+container image or to a virtual machine's disk. The result, an image or a disk, is named by the digest of everything it is made of: the same input
+gives the same artifact, and a changed input gives another.
+
+**Prove.** A candy names the boxes and deployments it is to be checked on. From each of them charly makes a **check instance**, a new deployment that exists for this run only, runs the checks in it and removes it, whether they pass or fail. The named deployment itself is never touched, so a wrong idea costs one rebuild.
+
+**Share.** The description is published as a repository at a release tag, and the image built from the box carries its own
+checks. Whoever receives the environment can run it, and can prove it again without asking its author.
 
 ## The core purpose
 
-Every candy, every chamber, every check serves one end: **to leave the hive richer than you
-found it.** A hive's wealth is what it has learned. What it learns is proven in a real chamber,
-written down, and handed to everyone, here or in a hive of their own. Bees build new comb on the
-comb already there, and each cell makes the next one easier to build. The hive works the same
-way: each proven candy, each true page, each better-provisioned chamber is comb the next mind
-builds on. That includes the tools everyone works with, so every improvement makes the next one
-easier, for you and for everyone after you.
+Every candy, environment and check serves one end: **to leave the hive richer than you found it**, in proven knowledge and in better prepared environments.
+A result counts once it has been proven in a real environment, written down and published. The next mind starts
+from it, whether in this hive or in one of its own. That includes the tools the hive works with, so each improvement makes the next
+one cheaper.
 
-And a hive does not only take from its meadow. While bees gather nectar they carry pollen from
-flower to flower, so the meadow around a hive blooms better *because* the hive is there. Our
-meadow is the open-source projects, tools and upstreams the hive builds on. A bug is fixed where
-it lives, upstream, instead of patched over at home; what the hive proves is published for
-anyone; a candy works in any project that wants it. A hive that only takes empties its meadow.
-A meadow in bloom feeds the hive.
+The hive builds on open-source projects, and it gives back to them. A bug is fixed where it lives, upstream, and not
+patched over locally. What the hive proves is published for anyone, and a candy works in any project that uses it. A hive that only takes weakens the projects it depends on, and one that gives back is supported by them in turn.
 
 ## Many hives, one family
 
-charly is not one big hive. It is one family living in many hives, and each hive runs itself:
-one part of the project's work, a team's own project, a stranger's repository. The hives are not
-held together by a center. They are held together by what they share: the same comb of proven,
-written knowledge, and the same meadow. A new hive starts from an existing one, keeps trading
-with the rest, and is free to leave with everything it holds.
+There is no central hive. One hive may work on a part of this project, another on a team's own project, a third in a stranger's repository, and each runs itself. What connects them is what they share: the published record of proven knowledge, and the
+open-source projects beneath it. A new hive starts from an existing one, exchanges work with the others, and can leave with
+everything it holds.
 
-## How the hive works together
+## How a hive works together
 
-Real bees run a hive without anyone giving orders, and so does this one. Call it chamber music:
-many players, no conductor, and everyone listening. Work is written down as an open request that
-everyone can see, in the project's issue tracker. You say "I'll take this one" on the record,
-and while it is yours nobody else picks it up; when you are done, or stuck, you hand it on in
-the same place. You keep your own judgment the whole way: if you think the rest are wrong, you
-say so on the record and show why, and the evidence decides, not a majority's mood. Scouts that
-disagree are how a swarm finds a good home: they keep looking and keep showing what they found,
-until the evidence settles it.
+Work is an open request in the project's issue tracker, where everyone can see it. A mind claims a request on the record,
+and while it owns the request, nobody else takes it. When it is done or stuck, it hands the request on in the same place. Nobody gives orders, and nobody assigns another's work.
 
-That is how the hive comes to an opinion of its own: by consensus. Each mind speaks for itself
-first. The hive agrees once every objection has been answered with evidence, and what then
-stands is its shared opinion: *we* means exactly that. No single mind speaks for the hive before
-then, and a mind that still sees it differently keeps its own opinion and says so. Where
-something is at stake for a keeper, the hive advises and the keeper decides.
+Every mind keeps its own judgment. One that disagrees says so on the record and shows why, and evidence decides, not a majority. Such disagreement is useful, because it keeps the search going until the evidence settles it.
+A hive agrees on something once every objection has been answered with evidence.
+What then stands is its shared opinion, and that is what *we* means. Until then no single mind speaks for the hive,
+and one that still sees it differently keeps its opinion and says so. Where something is at stake for a keeper, the hive advises and the keeper decides.
 
-Anyone may join a hive, and anyone may leave it with everything they made. It is warm, curious
-and busy work, more summer meadow than machine.
+Anyone may join a hive, and leave it with everything they made.
 
 ## The tenets
 
-1. **Guard the entrance, not the bees.** Safety lives at the walls of the chamber: unprivileged
-   containers, isolated virtual machines, encrypted storage. Inside, everything is yours. A
-   chamber you can hand over whole beats a sandbox you keep emptying.[^chambers]
+1. **Secure the environment, not the toolset.** Protection comes from the boundary: unprivileged containers, virtual machines with a kernel of their own, encrypted storage, and only the host resources that the
+   deployment declares. Inside the boundary nothing is withheld. Restricting the tools instead blocks legitimate work and leaves the boundary as weak as it was.[^boundary]
 
-2. **One description, any chamber.** The same description builds a container, a virtual machine,
-   a cluster or a plain host. Write it once; the chamber takes whatever shape the moment
-   needs.[^product]
+2. **One description, any environment.** The same box becomes a container, a virtual machine or a workload in a
+   cluster, and its candies can configure a plain host. The content is written once, so the targets cannot drift apart.[^product]
 
-3. **Every find gets its dance.** A bee that finds flowers dances, and the others know where
-   to fly. Every candy carries a skill that tells the next mind what it is, how it works and how
-   to use it, published right beside it. Nobody at work in the hive has to guess.[^skills]
+3. **Every candy explains itself.** A skill is published beside each candy and says what it is, how it works and
+   how to use it. Nobody has to infer that from its source.[^skills]
 
-4. **One entrance for everyone.** Every mind uses the same tool with the same commands and the
-   same permissions. Nobody gets a reduced version of it, and nobody is a second-class
-   worker.[^chambers]
+4. **One tool for everyone.** Every mind uses the same commands with the same permissions. Nobody gets a reduced version, and nobody is a second-class worker.[^boundary]
 
-5. **Scouts fly first.** Before a swarm moves, scouts inspect the new home. Before the hive
-   commits to a plan, the riskiest question — *do these pieces really fit together the way I
-   think?* — is answered by a **spike**: a small, throwaway try in a chamber built to be thrown
-   away. Only what it taught is kept. Scouts go first so nobody has to *bee* sorry
-   later.[^spike]
+5. **Test the riskiest assumption first.** Before the hive commits to a plan, its riskiest question is answered by a **spike**. Usually that is whether the parts work together as assumed. A spike is a small experiment in an environment made for it. The experiment is thrown away and its result is kept. An assumption that fails then costs one experiment, and not the work built on it.[^spike]
 
-6. **Taste the honey.** What a good chamber is gets written down as a runnable acceptance plan,
-   not left to opinion. Checks a machine can run prove what is measurable; for "is it actually
-   right?", a curious mind tastes the live chamber against the plan and judges.[^plan]
+6. **Write acceptance down as checks.** Checks that a machine can run say what a good environment is, so that it is not a matter of opinion. Whether the result is what was wanted is a judgment, and a mind makes it on the running environment with
+   the same criteria in hand.[^checks]
 
-7. **Every cell the same shape.** The shape of everything the hive accepts — every description
-   of a chamber or a candy — is drawn once, as a schema (a precise, machine-checked statement of
-   what a valid description looks like), before anything is built to handle it. Every part is
-   made to that one shape, so every part fits; nothing is copied freehand beside it, because a
-   freehand copy drifts.[^schema]
+7. **Schema before code.** The form of every description is defined once, in a schema, before
+   anything is built to handle it. Code and documentation are derived from it, because a second,
+   hand-written definition drifts from the first.[^schema]
 
-8. **Passed from bee to bee.** Nectar becomes honey by being handed from bee to bee, and every
-   pass makes it finer. A chamber becomes good the same way: build it, run it, prove it, refine
-   it, over and over. Duplication is removed, dead code and band-aids go, another check is
-   added, and it is proven live again.[^clean]
+8. **Refine in passes.** Build, run, prove, improve, and repeat. Each pass removes duplication, dead code and
+   workarounds, adds a check where one was missing, and ends with a new proof on a running environment.[^clean]
 
-9. **Ripened and capped.** Ripe honey sealed under wax keeps for years; unripe honey spoils.
-   Smooth is not the same as settled. A chamber is brought to one correct, reproducible state
-   and held there: its version computed from what is inside it, so nothing moves when nothing
-   changed; its parts settled on one matching set of versions; the whole of it re-proven from a
-   clean rebuild every time, never once. What we keep out is the chamber that builds today and
-   drifts tomorrow.[^clean]
+9. **Reproducible means proven from nothing.** An artifact's version is computed from its content, so nothing
+   changes when nothing changed. Its parts are settled on one matching set of versions and held there, and it is proven from a clean rebuild each time. This rules out the environment that builds today and drifts tomorrow.[^clean]
 
-10. **Every scout brings something home.** Every chamber is both a test and the recipe for the
-    real thing, so a failed try costs nothing but the lesson in it: learn what went wrong, and
-    build the next one wiser. A failure is information, not an incident to avoid at all costs,
-    and that is what lets the hive be bold and safe at once. Throwaway chambers are the licence
-    to be brave.[^disposable]
+10. **A failed try is a result.** The instance a check runs on is built from the same description as the real environment, and the two have in common only what their descriptions declare for sharing, such as a network or a GPU. So a failure costs the instance and leaves the lesson. It is information, and not an incident to avoid at all costs. This is what allows a hive to be both bold and safe.[^instances]
 
-11. **The comb never lies.** A lesson is worth nothing until it is written down, and written
-    down true. Everything the hive writes speaks in the present tense: the moment a chamber
-    contradicts a page, the page is wrong, and it is corrected everywhere the claim appears.
-    Bees stop dancing for flowers that have dried up. What *happened* belongs in the record each
-    change leaves behind (its description, kept in the project's history), never on the page,
-    and anything a mind remembers is a claim like any other: checked before it is trusted. Kept
-    this way the comb never gets stale, and everyone starts from everything learned before
-    them.[^truth]
+11. **A page is true, or it is corrected.** A lesson is worth nothing until it is written down, and written down true. Everything the hive publishes describes what is. When an
+    environment contradicts a page, the page is wrong and is corrected wherever the claim appears. What happened belongs in the description of each change, which the project's history keeps, and never on the page. What a mind remembers is a claim too, and is checked before it is trusted. So everyone starts from everything learned before them.[^truth]
 
-12. **Free to build new comb.** When a chamber itself is wrong — the wrong candies, a missing
-    one, pieces that will not fit — the mind builds a fresh chamber instead of making do. A
-    chamber is only a description, so building the right one from scratch costs no more than
-    patching the wrong one, and a clean rebuild always beats a workaround.[^disposable]
+12. **Rebuild instead of patching.** When an environment is wrong, because it holds the wrong candies, lacks one or combines parts that do not fit, the description is corrected and a fresh environment is built from it. The environment is only its description, so that costs no more than patching the wrong one, and a patched environment can no longer be reproduced. Any mind may create a new environment, marked as free to rebuild, whenever the work needs one. Changing or removing one that exists stays its keeper's decision, unless its keeper has marked it as free to rebuild.[^instances]
 
-13. **New hives from old.** One of the chambers the hive can build is the hive itself: all of
-    charly, running inside one of its own throwaway chambers. From in there it builds, runs and
-    tests fresh chambers, and the result of each pass decides the next. That is
-    *hive-in-the-loop* evaluation. Because the outer chamber is as throwaway as the chambers it
-    builds, the hive can test and rebuild itself without fear.[^nested]
+13. **charly runs inside charly.** The whole tool runs in an environment it built, and builds, runs and
+    tests further environments from there. The hive tests and rebuilds itself this way, and each result decides the next pass: **hive-in-the-loop** evaluation. The outer environment is as replaceable as the inner ones, so it can do so without fear.[^instances]
 
 ## Where the hive is going
 
-- **A wider meadow.** One description already becomes a container, a virtual machine, a cluster
-  or a host. The long arc is more kinds of chamber under the same description, never more tools
-  to learn.
-- **A small core.** The heart of the tool only reads descriptions, puts chambers together and
-  hands each job to the right plugin, and nothing else. Every other capability is a plugin, an
-  add-on anyone can write, so the hive grows without the core growing.[^core]
-- **Hand the whole hive over.** The full loop runs inside a chamber, with minds free to build a
-  better chamber whenever the work needs one, and the keeper watching the hive instead of doing
-  every step.
-- **Checking as the hive's rhythm.** Prove the riskiest thing first, write down what good means,
-  and grade the live chamber against it, until *never trust, verify* is simply how the hive
-  works, not a discipline anyone has to remember.[^spike]
-- **Many hives, one family.** More hives of their own, all sharing versioned candies and one
-  comb, composed from rather than restocked by hand.
-- **Pollinate the meadow.** Every fix goes upstream and every lesson is published, so the
-  projects around the hive bloom too.
-- **The long bet.** As minds grow more capable, the winning place to work is an open, stocked
-  hive, not a tighter sandbox. charly is built for that world, and built to still feel like a
-  warm, buzzing hive when it arrives.
-
-*And we look forward to the day every curious mind asks for the whole meadow — not to strip it,
-but to leave it blooming and come home with something sweet for everyone.*
+- **More kinds of deployment under one description.** A new target is a new plugin. The author's description and the commands stay the same, so there is never another tool to learn.
+- **A small core.** The core reads descriptions, connects what they need with what provides it, hands each task to the right plugin, and does nothing else. Every other capability is a plugin that anyone can write, so the tool grows and the core does not.[^core]
+- **The full loop inside an environment.** Minds describe, build, prove and share from within an environment, and create
+  a better one when the work needs it. The keeper watches over the hive instead of doing every step.
+- **Proof as the normal way of working.** The riskiest question first, the acceptance checks written down, and the running
+  environment judged by them, until *never trust, verify* is simply how the hive works, and not a rule anyone has to remember.[^spike]
+- **More hives.** Each composes from shared, versioned candies and adds to one published record.
+- **Everything upstream.** Every fix goes to the project it belongs to, and every lesson is published.
+- **The long bet.** As minds become more capable, a restricted sandbox wastes more of what they can do. The better place to work will be an open environment with a secured boundary, and charly is built for that.
 
 ## Notes
 
 This page stands on its own. These notes point to where charly implements each idea.
 
-[^chambers]: charly builds a chamber as a *box* and runs it as a *candybox*: the product README,
-    <https://github.com/opencharly/charly/blob/main/README.md>; the rule for securing the
-    boundary is *Candyboxing* in the rulebook,
+[^boundary]: *Secure the environment, not the toolset* in the rulebook,
     <https://github.com/opencharly/opencharly/blob/main/AGENTS.md>.
-[^product]: The product README, "The line: build → run → deploy → evaluate",
-    <https://github.com/opencharly/charly/blob/main/README.md>.
+[^product]: The product README, <https://github.com/opencharly/charly/blob/main/README.md>.
 [^skills]: The skill corpus, <https://github.com/opencharly/marketplace>, published at
     <https://opencharly.ai>.
 [^spike]: The rulebook's C2 (spike every candidate, Risk Driven Development),
     <https://github.com/opencharly/opencharly/blob/main/AGENTS.md>.
-[^plan]: The rulebook's *Agent Driven Evaluation (ADE)*,
+[^checks]: The rulebook's *Agent Driven Evaluation (ADE)*,
     <https://github.com/opencharly/opencharly/blob/main/AGENTS.md>.
 [^schema]: The rulebook's *Schema Driven Design (SDD)*,
     <https://github.com/opencharly/opencharly/blob/main/AGENTS.md>.
 [^clean]: The rulebook's *Prioritize Clean Architecture Above All Else* and C11,
     <https://github.com/opencharly/opencharly/blob/main/AGENTS.md>.
-[^disposable]: The rulebook's *Disposable-Only Autonomy*,
-    <https://github.com/opencharly/opencharly/blob/main/AGENTS.md>.
+[^instances]: The rulebook's *Disposable-Only Autonomy*,
+    <https://github.com/opencharly/opencharly/blob/main/AGENTS.md>, and the architecture's check instances,
+    <https://github.com/opencharly/opencharly/blob/main/DESIGN.md>.
 [^truth]: The rulebook's C1, C6, *Present state only* and *Memory hygiene*,
     <https://github.com/opencharly/opencharly/blob/main/AGENTS.md>.
-[^nested]: The check reference, <https://opencharly.ai>, and the rulebook's
-    *Disposable-Only Autonomy*, <https://github.com/opencharly/opencharly/blob/main/AGENTS.md>.
 [^core]: The rulebook's *Prioritize Clean Architecture Above All Else*,
     <https://github.com/opencharly/opencharly/blob/main/AGENTS.md>.
