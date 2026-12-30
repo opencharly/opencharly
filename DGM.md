@@ -279,7 +279,7 @@ DGM holds its benchmark fixed so the candidate cannot grade itself: that is what
 result comparable, and it is why its benchmark cannot grow. This hive does the opposite on
 purpose: the grid is the demand its own sessions filed, the proof that a cell is served is its
 own gate, and the `verification` row of the grid is literally *how much of what charly does,
-charly can prove*. A check, a bed, a plan or a probe lands as a request like any other, so
+charly can prove*. A check, a check instance, a plan or a probe lands as a request like any other, so
 **the benchmark grows with the hive** — this is the vision's hive-in-the-loop evaluation,
 where the result of each pass decides the next.
 

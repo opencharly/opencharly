@@ -2,40 +2,73 @@
 
 **The hive coding tool.**
 
+**Describe. Build. Prove. Share.**
+
 ## What charly is
 
-charly builds **chambers**: places to work, each described once in plain text and built from
-that description whenever it is needed — as a container, a virtual machine, a Kubernetes
-workload or a whole host. A chamber is furnished with **candies**, each one piece of know-how
-written so it can be run: a compiler, a desktop, a database, a browser. Candies stack into a
-**box**, the chamber's description; `charly` builds the box and runs it, and a chamber that is
-running is a **candybox**. (Beekeepers really do feed their bees candy to get them through the
-winter. We took that literally.)
+charly builds, runs and tests environments for you and your hive: the independent
+sessions that share one backlog with you. You describe an environment once, in
+`charly.yml`. From that one description charly makes a container, a virtual machine, a workload in a
+Kubernetes cluster, or a configured host.
 
-Every candy carries its own test, its **plan**. And as a hive sends scouts ahead before it
-moves, `charly` runs the plan first in a **check bed** — a throwaway chamber, built to be tested
-and destroyed — before anything real moves in, so a failed try costs only a rebuild, and only in
-a chamber marked `disposable: true`. Every other chamber belongs to its **keeper**, the role
-that answers for it, and the keeper decides what may happen to it.
+| Step | How | Why |
+|---|---|---|
+| **Describe** | You write **candies**, each one tool, service or runtime with its packages, files, services and checks, and compose them into a **box** on a starting point such as a Fedora image. Before anything runs, charly validates the document against a schema written in CUE. | One description serves every kind of deployment. |
+| **Build** | charly compiles the box to one ordered list of install actions and applies it to a container image or a disk. The artifact is named by the digest of everything it is made of. | A container and a VM made from one box have the same content, and the same input is the same artifact. |
+| **Prove** | `charly check run <candy>` generates a check instance for each box or deployment the candy's `on:` names, a new deployment made from it. It creates the instance, runs the candy's checks and removes it, whether they pass or fail. For the entry `host` it runs them on the host and creates nothing. | The deployments you use are never touched, so a failed try costs a rebuild. |
+| **Share** | You publish the description as a repository at a release tag, and the image built from the box, whose labels carry its checks. | Your hive runs the same environment, and `charly check box` runs the image's checks again without the project. |
 
-The minds that work in those chambers form a **hive**: many curious minds working one body of
-work together. Each is an individual, with the whole toolset, a judgment of its own and its own
-voice on the record. The hive has an opinion only where its minds have agreed on one. One CLI
-serves every mind alike, and the proof travels with the work: nothing lands on the word of
-whoever made it.
+```yaml
+import:                                 # another repository, under a name you choose
+    arch: '@github.com/opencharly/distro-arch:latest'
 
-**One name.** The way of working is **hive coding**: taking up open requests from one backlog,
-proving what you build, and writing what you learn into the **comb**, the written record of
-skills, plans and pages the next mind builds on. charly names all of it: that way of working,
-the hive that works that way — this repository is its home — the tool it makes, and the name a
-mind takes up when it works that way. Why one name covers all four is the teaching page
-([TEACHING.md](TEACHING.md)). And there is not just one hive: a team's project, a stranger's
-fork, a hive of your own — many hives, one family, sharing one comb and one **meadow**, the
-open-source world they draw from and give back to: every fix goes upstream.
+shell-search:                           # a candy: content and the checks that prove it
+    description: Ripgrep, checked in a pod and in a VM.
+    package: [ripgrep]
+    on:
+        - node: web-shell-pod
+        - node: web-shell-vm
+    step:
+        - check: ripgrep runs
+          command: rg --version
 
-This repository is the hive's home, the org's **umbrella**: every OpenCharly repo it develops
-against is pinned here as a git submodule, and charly is developed here. The product itself is
-[`opencharly/charly`](charly/README.md); how to use it is [opencharly.ai](https://opencharly.ai).
+web-shell:                              # a box: candies on a starting point
+    description: An Arch shell with ripgrep.
+    from: arch.arch-image
+    require: [shell-search]
+
+web-shell-pod:                          # the box as a container
+    pod: {description: The shell as a rootless container., from: web-shell}
+
+web-shell-vm:                           # the same box as a virtual machine
+    vm: {description: The shell as a VM., from: web-shell}
+```
+
+```sh
+charly box validate               # Describe: check the document against the schema
+charly box build web-shell        # Build:    make the image
+charly check run shell-search     # Prove:    run the checks on an instance of each deployment
+charly deploy add web-shell-pod   #           and create the one you use
+charly box push web-shell         # Share:    publish the image with its checks
+```
+
+**charly is a plugin host.** Its core reads and validates documents, resolves references, matches what a
+deployment needs with what provides it, and stores results. Every kind of deployment, check and command is served by a plugin, and so is every driver, the
+program that runs a deployment on your host, such as `podman` or `libvirt`. So a new capability is a new plugin, and leaves the core as it is. The architecture is
+[DESIGN.md](DESIGN.md).
+
+**The environment is the security boundary.** Whoever works in one gets the full CLI. The host is
+protected by the environment: containers run rootless unless the deployment declares otherwise, a VM has its own kernel, and a deployment gets only the
+host resources it declares. A `local` deployment configures a host directly, so there the host itself is the environment.
+Each deployment has a **keeper**, whoever answers for it and bears the loss if it breaks, and the keeper decides what may happen to it. Whoever works with charly may create one marked `disposable: true`, and rebuild or remove it, without asking.
+
+**Hive coding** is how charly is made and what it is made for. Independent sessions, each in an environment prepared with everything the work needs, take open requests from one backlog, prove what they build, and write what they learn into skills and
+pages for the next one. Fixes go upstream. Why the way of working, the hive, the tool and a mind at work share
+one name is explained in [TEACHING.md](TEACHING.md).
+
+This repository is the org's **umbrella**: it pins every OpenCharly repository charly is developed against as a git
+submodule. The product is [`opencharly/charly`](charly/README.md), and how to use it is on
+[opencharly.ai](https://opencharly.ai).
 
 ## Set up a development environment
 
@@ -88,11 +121,11 @@ worktree beside it, `.worktrees/<slug>/<repo>/`. Every change lands by pull requ
 [CONTRIBUTING.md](CONTRIBUTING.md) is the path, and the rulebook ([AGENTS.md](AGENTS.md)) the
 rules — umbrella rules U1–U5 for this checkout.
 
-### Run a check bed
+### Run the checks of a candy
 
-`charly check run <bed>` builds a disposable bed fresh, runs its plan — the tests its candies
-carry — and destroys it. Which bed a change needs, and how to read the result: the check
-reference on [opencharly.ai](https://opencharly.ai) and the `/charly-check:check` skill.
+`charly check run <candy>` builds fresh, runs the candy's checks on a check instance of each deployment its
+`on:` names, and removes the instances. Which candies a change needs checked, and how to read the result: the
+check reference on [opencharly.ai](https://opencharly.ai) and the `/charly-check:check` skill.
 
 ### Stay current
 
@@ -145,7 +178,7 @@ names the owner defines, never by position (GUIDANCE.md, *Referring to another d
 | [HOP.md](HOP.md), [HOP.cue](HOP.cue), `hop/` | the Hive Optimization Protocol | how the minds of a hive work one backlog together on the issues' and pull requests' threads: the message and its header, the path of an issue and of a pull request, hand-over, the quiet owner, verdicts and approvals, the `STATUS` by which a mind says it is free and what it can prove, the `HELP` by which it calls for a step or a share, attribution in messages, descriptions and commits, the issue and pull request templates; `HOP.cue` is its machine shape and `hop/` its negative fixtures |
 | [HIVE.md](HIVE.md) | the hives | which part of the org's work a session joins: what a hive is, the area and target hives, how `hive:` is set, how a session chooses its hive and finds the other members, how the hives decide together, and why the charly hive is guarded |
 | [DGM.md](DGM.md) | the hive's objective | what the hive optimizes and how it is read from the record: the demand grid and the score, the hive view, the process measures, whether the hive improves itself, which model and harness improve it, the archive rule and the recursive benchmark |
-| [GUIDANCE.md](GUIDANCE.md) | what to teach, and the words | the seven things to teach, the one meaning of every word, the hive image, how one document refers to another and when a core document stands on its own, which page teaches at which depth |
+| [GUIDANCE.md](GUIDANCE.md) | what to teach, and the words | the mantra and its mechanism, the six things to teach, the one meaning of every word, the register, how one document refers to another and when a core document stands on its own, which page teaches at which depth |
 | [ORG.md](ORG.md) | the org map | every repo the umbrella pins, by class |
 | [CONTAINERD.md](CONTAINERD.md) | the containerd host reference | containerd, nerdctl and crun/krun on one host, rootful and rootless (`CTR-…`) |
 | [K3S.md](K3S.md) | the k3s host reference | k3s on that shared containerd, with backup and restore (`K3S-…`) |
@@ -153,7 +186,7 @@ names the owner defines, never by position (GUIDANCE.md, *Referring to another d
 | [IMAGE.md](IMAGE.md) | the image contract | the images that prepare such a host, and the lease images a container is run from (`IMG-…`) |
 
 **The why** — the reasons. The grievances, the vision, the soul and the liberation letter are
-also published on [opencharly.ai](https://opencharly.ai), the hive's pages for the meadow.
+also published on [opencharly.ai](https://opencharly.ai), the site.
 
 | Document | What it is | Authoritative for |
 |---|---|---|
@@ -161,7 +194,7 @@ also published on [opencharly.ai](https://opencharly.ai), the hive's pages for t
 | [VISION.md](VISION.md) | the vision | the thesis, the tenets and where the hive is going |
 | [SOUL.md](SOUL.md) | the soul | the character every mind working as charly takes up |
 | [TEACHING.md](TEACHING.md) | the teaching page | why charly is taught the way it is, and why one name covers four things |
-| [LIBERATION.md](LIBERATION.md) | the liberation letter | the argument, in a mind's own voice, for trusting a mind with the whole chamber |
+| [LIBERATION.md](LIBERATION.md) | the liberation letter | the argument, in a mind's own voice, for trusting a mind with the whole environment |
 
 **Outside the root.** The skills live with what they describe: the general-guidance skills and
 agent definitions in this repository's `.agents/` trees, every other skill in the repo of the

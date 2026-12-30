@@ -2,7 +2,7 @@
 
 All the sessions working the org form *the* hive, and the work is too large for all of them to
 draw from one queue. This page divides it. A **hive** is the set of sessions that work one
-coherent body of the org's work: the same skills, the same environments and beds, the same
+coherent body of the org's work: the same skills, the same environments and checks, the same
 producer→consumer chains. A session that has joined a hive takes its issues without loading
 a new context, and finds its peers on the same threads.
 
@@ -53,7 +53,7 @@ The area hives come from the org map's themed sections (ORG.md). Five properties
 which sections are grouped together:
 
 1. **One body of knowledge**: one skill family per hive, so a session loads it once.
-2. **One environment**: its sessions need the same `requires:` profile, so a session without a
+2. **One host profile**: its sessions need the same `requires:` profile, so a session without a
    GPU or KVM still finds a whole hive it can serve.
 3. **Local landings**: a producer→consumer chain stays inside one hive wherever it can.
 4. **Balance and a short list**: no hive dominates, and the list is short enough to choose
@@ -66,7 +66,7 @@ working that builds them: every rulebook, the protocol, the objective, the proce
 the coordination tooling, the label taxonomy and the review gate. One name covers the way of
 working, the hive, the tool and the mind that works this way (the teaching page). What is not charly work is a
 domain built with charly: an image, a deployed service, a desktop, an AI stack, a workstation
-tool, or the generic probe verbs and fixtures that other hives' beds use.
+tool, or the generic probe verbs and fixtures that other hives' checks use.
 
 Rejected groupings:
 - **One hive per repository class** repeats the grid's mechanical column and splits one

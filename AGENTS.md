@@ -138,8 +138,8 @@ a defect in its `triggers:`.
 | Go source work (adding/modifying `charly` commands) | `/charly-internals:go` |
 | Go code quality / `golangci-lint` / `dupl` / duplication or dead-code check | `/charly-internals:go-quality`, `/charly-internals:engineering-rules` |
 | Hard cutover / rename sweeps | `/charly-internals:cutover-policy` |
-| `charly check *` / a check bed / `disposable: true` beds / ADE (a candy's `description:` and its checks) | `/charly-check:check` |
-| Running a check bed — launching it, owning a long run, several beds at once, a failure only under load | `/charly-internals:bed-runs` |
+| `charly check *` / a candy's `on:` / a check instance / ADE (a candy's `description:` and its checks) | `/charly-check:check` |
+| Running checks — launching a run, owning a long one, several at once, a failure only under load | `/charly-internals:bed-runs` |
 | `disposable: true` / autonomous destroy+rebuild | `/charly-internals:disposable`, `/charly-core:deploy` |
 | Making, pasting or citing a claim: a count, an absence, a gate output, a commit id, a comparison | `/charly-internals:evidence` |
 | Git/`gh` workflow — a `feat/` branch, a commit and its trailers, the PR body, the C11 gate by change class, a push, the validator's `PASS` or `BLOCK`, a `BEHIND` branch, landing, CalVer, close-out | `/charly-internals:git-workflow`, `/charly-internals:coordination` |
@@ -173,7 +173,7 @@ rerun the gate, or ask the keeper when the list above allows it.
   or a `disposable: true` target, never by reading docs or code. A candidate that works proves the
   RCA; if none works, the RCA is wrong, so redo it. Post each candidate's result as a `SPIKE`, the
   refuted ones too. A fix with one obvious candidate is proven by a spike-equivalent: a regression
-  test that fails before the fix and passes after it, or a live bed run at the exact boundary. The
+  test that fails before the fix and passes after it, or a live check run at the exact boundary. The
   spike skill lists it with the other changes that need no candidate round, and says what their
   `SPIKE` holds. A spike never ships and never replaces C11. **Done when:** the `PLAN` names a
   `SPIKE` that supports it (HOP.md rules 2 and 3). *Detail:* `/charly-internals:spike`.
@@ -391,13 +391,15 @@ Each mandate applies the rules to one area. Its skill carries the rest.
   *Detail:* `/charly-internals:umbrella`.
 - **Agent Driven Evaluation (ADE)** (C8). A candy carries its `description:`. Its
   checks are optional (D-VAL-1), and each one it has can fail. *Detail:* `/charly-check:check`.
-- **Candyboxing** (C5, C11). Secure the candybox boundary, not its toolset: minds work with the
-  same full `charly` CLI inside rootless containers, isolated VMs, encrypted volumes and disposable
-  targets, built from one declarative recipe. A wrong disposable candybox is rebuilt from the
-  clean recipe, never patched. *Detail:* `/charly-internals:engineering-rules`.
-- **Disposable-Only Autonomy** (C12, C11). Destroy, rebuild or mutate a target on your own only
-  when it is explicitly marked `disposable: true`, never inferred, and only through its owning
-  deploy or check command. Never interrupt a quiet long-running bed.
+- **Secure the environment, not the toolset** (C5, C11). The boundary of the environment protects the host:
+  minds work with the same full `charly` CLI inside rootless containers, isolated VMs, encrypted volumes and
+  disposable targets, built from one description. A wrong disposable environment is rebuilt from its
+  description, never patched. *Detail:* `/charly-internals:engineering-rules`.
+- **Disposable-Only Autonomy** (C12, C11). Create a deployment that is `disposable: true` whenever the work
+  needs one, without asking: it interferes with no other, and shares only what is declared for sharing
+  (D-DEP-3, D-DEP-13). Destroy, rebuild or mutate a target on your own only
+  when it is explicitly marked `disposable: true`, never inferred, never while another session uses it, and
+  only through its owning deploy or check command. Never interrupt a quiet long check run.
   *Detail:* `/charly-internals:disposable`.
 - **Deployments** (C3, C8). Run units rootless unless the stack declares `privilege: rootful`
   (D-HW-10), and author mount points and leases in the candy as DESIGN's D-VOL rows give them. D-DOC-4
