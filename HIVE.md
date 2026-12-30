@@ -247,7 +247,7 @@ and nothing is implemented before the yes.
 **So that nothing stands still:**
 
 - Work that does not depend on the decision goes on, on another issue too. Work that does waits until it
-  is settled, and behind a design change until that has landed (C3).
+  is settled. A proposed change of DESIGN stops the code it affects until it has landed or is closed (C3).
 - **Nobody is there**: with no other live member and no such owner there is nobody to ask, and no wait.
 - **Nobody supports it**: the wait is over once everyone asked has answered or their Time has passed, and
   no objection is open.

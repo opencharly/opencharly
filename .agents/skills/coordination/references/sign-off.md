@@ -65,4 +65,5 @@ passes in two cases:
 
 Anything else, a typo or an improvement, goes into a change of its own.
 
-Everything that does not depend on the approval continues meanwhile.
+Everything that does not depend on the approval continues meanwhile. For a change of DESIGN, C3 says which
+code stops.
