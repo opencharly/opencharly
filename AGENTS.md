@@ -186,8 +186,15 @@ rerun the gate, or ask the keeper when the list above allows it.
   takes the form DESIGN gives it, built producer-first; a designed feature the work needs is built,
   never worked around. D-LAW-13 says when and how DESIGN itself changes: a change of what it demands is
   the last option, and every change lands in its own keeper-signed PR, merged before any code that
-  depends on it. What binds others is decided with them (HIVE.md, *Deciding together*). A PR carries a
-  DESIGN change or code, never both. (The `*-baseline.tsv`, `*-admission.tsv` and
+  depends on it. What binds others is decided with them (HIVE.md, *Deciding together*). **A proposed
+  change of DESIGN stops the code it affects**, at once and work under way included: from the issue or
+  pull request that proposes it until it is agreed and on `main`, or closed, nobody writes, pushes or
+  lands that code. It affects code when it adds, changes or removes a requirement that code maps to or
+  a shape that code uses; in doubt it does. Look for one before the `PLAN`, at every wake and before
+  every push. Every session it affects says so on the thread of the proposal and takes an active part in
+  settling it, by HOP: it answers, tests what is proposed and brings its evidence, before it goes back
+  to code. The keeper may freeze all code: then none is written, pushed or landed, affected or not, until
+  the keeper lifts the freeze. A PR carries a DESIGN change or code, never both. (The `*-baseline.tsv`, `*-admission.tsv` and
   `*-census.tsv` gate-state files under `design/` move with the code that fixes their drift.) Map
   each changed surface to the `D-<AREA>-<n>` row that governs it, and quote its sentence in the
   `PLAN` and the body. Both validators read DESIGN on `main` and judge the diff against it
