@@ -98,6 +98,30 @@ The pins live in the index, so a checkout is needed only for the repos you build
 edit; `charly task init` materializes more on demand (`CHARLY_INIT_MODE=all` materializes every
 path).
 
+**A fresh clone stops at step 3**, while building the binary, on a `plugin-…@HEAD/candy` folder that
+does not exist: the pinned `charly` reads built-in plugins at their repository's default branch, not
+at the release the clone names. Until the pinned `charly` reads them at that release, run this once
+from the clone's root, after the failed run. It checks out each release into `../overrides`, saves
+`CHARLY_REPO_OVERRIDE` in `../overrides/env.sh` and runs the bootstrap again; a repeated run keeps
+the checkouts it finds.
+
+```bash
+ov=""
+while read -r p v; do
+  [ -d "../overrides/$p" ] || git clone -q --depth 1 -c advice.detachedHead=false --branch "candy/$p/v0.$v" "https://github.com/opencharly/$p.git" "../overrides/$p"
+  ov="$ov${ov:+,}github.com/opencharly/$p=$(realpath "../overrides/$p")"
+done < <({ sed -nE 's#.*/(plugin-[a-z0-9-]+)/candy/\1 v0\.([0-9.]+).*#\1 \2#p' charly/charly/go.mod
+           sed -nE 's#^(plugin-[a-z0-9-]+)@v([0-9]{4})\.([0-9]{3})\.0*([0-9]+)$#\1 \2\3.\4#p' charly/scripts/host-command-plugins.txt
+           git -C pod-kde-vnc-cdp grep -h 'plugin-cdp:v' | sed -nE 's#.*plugin-cdp:v([0-9]{4})\.([0-9]{3})\.0*([0-9]+).*#plugin-cdp \1\2.\3#p'
+         } | sort -u -k1,1)
+printf 'export CHARLY_REPO_OVERRIDE="%s"\n' "$ov" > ../overrides/env.sh
+. ../overrides/env.sh
+bash scripts/bootstrap.sh
+```
+
+In every other shell you work in, run `. ../overrides/env.sh` from the clone's root first: `charly task`
+and the git hooks read the variable too.
+
 ### Check that it worked
 
 ```sh
