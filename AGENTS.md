@@ -173,7 +173,7 @@ rerun the gate, or ask the keeper when the list above allows it.
   or a `disposable: true` target, never by reading docs or code. A candidate that works proves the
   RCA; if none works, the RCA is wrong, so redo it. Post each candidate's result as a `SPIKE`, the
   refuted ones too. A fix with one obvious candidate is proven by a spike-equivalent: a regression
-  test that fails before the fix and passes after it, or a live bed run at the exact boundary. The
+  test that fails before the fix and passes after it, or a live check run at the exact boundary. The
   spike skill lists it with the other changes that need no candidate round, and says what their
   `SPIKE` holds. A spike never ships and never replaces C11. **Done when:** the `PLAN` names a
   `SPIKE` that supports it (HOP.md rules 2 and 3). *Detail:* `/charly-internals:spike`.

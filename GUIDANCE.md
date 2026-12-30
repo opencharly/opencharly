@@ -25,7 +25,7 @@ Six things, in this order. A reader can stop after any of them and still knows s
 | The reader should know | State it like this | Show it with | Who needs it |
 |---|---|---|---|
 | **What charly does** | charly turns one description of an environment into a container, a virtual machine, a Kubernetes workload or a configured host, and proves the result. | the four steps on one example: a box, its deployments, `charly check run` | everyone |
-| **Why trying is safe** | No deployment interferes with another. Two have in common only what is declared for sharing, and a check runs on an instance of its own. | a candy's `on:`, and the instances `charly check run` generates from it | everyone |
+| **Why trying is safe** | No deployment interferes with another. Two have in common only what is declared for sharing, and `charly check run` checks a box or a deployment on an instance of its own. | a candy's `on:`, and the instances `charly check run` generates from it | everyone |
 | **How a result is proven** | The checks travel with the candy and with the image. Work on charly is judged by a reviewer that did none of it. | `charly check box` on a pulled image; the `charly/pr-validator` verdict on a pull request | everyone |
 | **Where security comes from** | Every mind gets the same full CLI. The boundary of the environment protects the host: rootless containers, a guest kernel, only the host resources the environment declares. | `charly mcp serve`; the rule *Secure the environment, not the toolset*[^rules] | who writes candies |
 | **How a hive works** | Independent sessions share one backlog. Each owns an issue, proves its result, and writes what it learned into a skill or a page. | the path of one issue from its analysis to its merge | who works here |
@@ -50,7 +50,7 @@ Every page uses the architecture's names for the parts of the tool, with its com
 | **box** | the description of an environment: a candy with a starting point, its `from:`. A box is text; it is built, and never runs. |
 | **artifact** | what a box is built into: an **image** or a **disk** |
 | **deployment** | what charly creates and manages on a host or in a cluster, usually one environment: a `pod`, a `vm`, a `kubernetes` cluster, a `local` install, an `agent` or a `volume` |
-| **check instance** | the deployment that charly generates for one check run, and removes when the run ends |
+| **check instance** | a deployment that charly generates from one entry of a candy's `on:` for one check run, or from the box that `charly check box` checks, and removes afterwards |
 | **build environment** | where charly applies a box's actions while it builds the artifact |
 | **development environment** | the checkout and the tools for working on charly itself |
 | **environment variable** | always written in full |
@@ -96,8 +96,11 @@ Design, are rules, so the rulebook defines them.[^rules]
 ### Why charly may create environments
 
 Whoever works with charly may create a deployment that is `disposable: true` whenever the work needs one, and
-destroy or rebuild it. No permission is needed, because the new deployment changes, stops and removes no other: it has its own name, state, ports and volumes, and shares only what is declared for sharing. Sharing is the rule for
-host resources and volumes. The exceptions are what is declared `exclusive` and what only one deployment can hold, such as a published port. A disposable deployment follows the same rules as any
+destroy or rebuild it. No permission is needed, because the new deployment changes, stops and removes no other. It
+has its own name, state, ports and volumes, and has in common with another only what is declared for sharing: a host
+resource, a volume, a network, a secret by its name, the host both are installed on, or something one provides to
+the other. For host resources and volumes sharing is the rule. The exceptions are what is declared `exclusive` and
+what only one deployment can hold, such as a published port. A disposable deployment follows the same rules as any
 other. The authority ends at a deployment without the mark, and at one that another session is using.
 
 ## The register

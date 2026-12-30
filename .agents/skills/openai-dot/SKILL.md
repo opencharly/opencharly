@@ -21,7 +21,7 @@ command or its proof runs. This is venue guidance for a supported harness, not a
    the missing host facility is explicit; a client on PATH does not make its daemon usable.
 3. **When only an OCI artifact smoke check works,** name exactly what was built and run, including
    any base substitution. **Done when** the result is reported as smoke evidence and every
-   unexercised build, deploy or check-bed step remains unproved.
+   unexercised build, deploy or check step remains unproved.
 4. **When an isolated environment needs external data,** use a permitted host fetch and give the environment
    only the verified input it needs. **Done when** it can read the pinned bytes without
    receiving host credentials, an unrestricted request relay, or an accidental network grant.
@@ -134,7 +134,7 @@ See the [Dot networking runbook](references/dot-network-runbook.md) for working 
 | Symptom | Cause to check | The one action |
 | --- | --- | --- |
 | Doctor lists an engine but its daemon will not start | Discovery found the client rather than a working runtime | Route the runtime proof to a compatible host. |
-| An OCI shell assertion prints the expected marker but a check bed never deploys | The assertion did not cover build or deployment | Report it as artifact smoke and run the actual gate on a capable venue. |
+| An OCI shell assertion prints the expected marker but a check instance never starts | The assertion did not cover build or deployment | Report it as artifact smoke and run the actual gate on a capable venue. |
 | A private environment cannot fetch a public input | The environment has no approved egress | Fetch the approved input on an authorized host and mount only the verified file read-only. |
 | A GitHub connector writes comments but desktop Git authentication fails | Connector permission and shell login are distinct | Verify the shell's signed-in account on the authorized computer. |
 | The connected desktop lists an engine but the command cannot access its socket or write | Machine capabilities differ from the active command permissions | Use only a permitted, scoped fixture and prove what actually starts. |

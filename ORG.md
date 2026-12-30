@@ -11,20 +11,19 @@ the rulebook ([AGENTS.md](AGENTS.md), the *Repo classes and naming* mandate); th
 that adds, renames or retires a submodule changes its row here in the same commit.
 
 The words the classes are described in — candy, box and plugin — are
-defined in [GUIDANCE.md](GUIDANCE.md). A **bed** in a repository's name or description is a
-deployment that checks run on.
+defined in [GUIDANCE.md](GUIDANCE.md).
 
 | class | prefix | repos | what that class holds |
 |---|---|---|---|
 | core and contract | bare names | 6 | the product, the wire/IR contract, the SDK, the generated corpus, the site |
-| distro image families | `distro-` | 5 | a distro's base and builder, its OS-exclusive candies, its VMs and beds |
+| distro image families | `distro-` | 5 | a distro's base and builder, its OS-exclusive candies, its VMs and their checks |
 | package repositories | `charly-`, `pkg-` | 8 | the published native package repos, the packaging sources they are built from, and the plugin that generates them |
-| candies | `layer-` | 107 | ONE candy with its own files beside it — and for a family, its box, VM and beds |
-| plugins | `plugin-` | 128 | the provider candy: the words charly speaks — kinds, deploys, verbs, steps, builders, commands, engines |
+| candies | `layer-` | 107 | ONE candy with its own files beside it — and for a family, its box, its VM and their checks |
+| plugins | `plugin-` | 128 | the plugin that serves a word: a kind, a verb, a command, a capability type or a driver |
 | pods | `pod-` | 45 | a candy with a `service:`, i.e. something that runs |
 | virtual machines | `vm-` | 2 | `kind: vm` definitions for a family that has no image repo |
-| standalone boxes | `box-` | 0 | ONE box (a candy with `from:`) and its beds, for a box that belongs to no distro or product family |
-| cloud environments | `cloud-` | 0 | a cloud-environment target family: the generic cloud candy, one target candy per cloud, the setup artefacts it emits, and their beds |
+| standalone boxes | `box-` | 0 | ONE box (a candy with `from:`) and its checks, for a box that belongs to no distro or product family |
+| cloud environments | `cloud-` | 0 | a cloud-environment target family: the generic cloud candy, one target candy per cloud, the setup artefacts it emits, and their checks |
 | data | `asset-` | 1 | what one pipeline publishes, and nothing authored by hand |
 | product and tooling | bare or product-specific | 11 | appliances, the org's shared workflows, the plugin for OpenClaw, vendored upstream forks |
 
@@ -52,7 +51,7 @@ a scannable index. Their themes:
   host and service primitives, capability types, core plumbing, agents and terminals,
   deployed-service management;
 - **pods** — desktops and compositors, desktop fixings, AI and ML services, data and
-  infrastructure services, charly's own tooling, and the check-bed fixtures.
+  infrastructure services, charly's own tooling, and the fixtures of checks.
 
 ### Core and contract
 
@@ -73,7 +72,7 @@ a scannable index. Their themes:
 
 | path | repo | role |
 |---|---|---|
-| `distro-arch/` | [distro-arch](https://github.com/opencharly/distro-arch) | The Arch Linux image family — base, builder, OS-exclusive candies, VMs and beds. |
+| `distro-arch/` | [distro-arch](https://github.com/opencharly/distro-arch) | The Arch Linux image family — base, builder, OS-exclusive candies, VMs and their checks. |
 | `distro-cachyos/` | [distro-cachyos](https://github.com/opencharly/distro-cachyos) | The CachyOS image family — the x86_64-v3 Arch derivative every workstation-class box builds on. |
 | `distro-debian/` | [distro-debian](https://github.com/opencharly/distro-debian) | The Debian 13 image family. |
 | `distro-fedora/` | [distro-fedora](https://github.com/opencharly/distro-fedora) | The Fedora image family, including the RPM-Fusion nonfree base and the NVIDIA GPU base. |

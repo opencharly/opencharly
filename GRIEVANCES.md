@@ -624,8 +624,8 @@ The project writes no check verb itself, so it chooses no version of a check plu
 inside the candy, and the versions that run them are the ones layer-example declares.
 
 The build writes the resolved stack into the image's OCI labels — one label per concern, named
-`ai.opencharly.<word>`, each value the JSON form of the same schema the source was written in. A label
-carries the checks only, because the install actions are already in the image. These are the labels
+`ai.opencharly.<word>`, each value the JSON form of the same schema the source was written in. The labels
+leave out the install actions, because those are already in the image. These are the labels
 `hello-box` carries, decoded and listed by their word (`box` is the label `ai.opencharly.box`, `step`
 is `ai.opencharly.step`). `os:` names the distro box the image's operating system comes from, written
 as the import's namespace and the box's name — here `cachyos-os`, the box of the repository imported

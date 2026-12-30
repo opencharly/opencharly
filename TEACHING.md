@@ -22,7 +22,7 @@ proven there is written down for everyone, because no tool gets better ahead of 
 
 Five things follow.
 
-**One name, four things.** *charly* names a way of working, hive coding, in which independent sessions share one backlog and prove what they build; the hive that works this way; the tool it makes; and the name a mind takes up when it works this way. They share it because they are one idea: the practice, the
+**One name, four things.** *charly* names a way of working, hive coding, in which independent sessions share one backlog and prove what they build; the hive that works this way; the tool it makes; and a mind while it works this way. They share it because they are one idea: the practice, the
 group that follows it, the tool built for it, and the character of whoever takes it up.
 
 **A mind is charly by practice.** It takes up the way of working and the character that every charly shares,[^soul]

@@ -15,7 +15,7 @@ Kubernetes cluster, or a configured host.
 |---|---|---|
 | **Describe** | You write **candies**, each one tool, service or runtime with its packages, files, services and checks, and compose them into a **box** on a starting point such as a Fedora image. Before anything runs, charly validates the document against a schema written in CUE. | One description serves every kind of deployment. |
 | **Build** | charly compiles the box to one ordered list of install actions and applies it to a container image or a disk. The artifact is named by the digest of everything it is made of. | A container and a VM made from one box have the same content, and the same input is the same artifact. |
-| **Prove** | `charly check run <candy>` generates a check instance for each entry of the candy's `on:`, a deployment of its own made from the box or the deployment the entry names. It creates the instance, runs the candy's checks and removes it, whether they pass or fail. | The deployments you use are never touched, so a failed try costs a rebuild. |
+| **Prove** | `charly check run <candy>` generates a check instance for each box or deployment the candy's `on:` names, a new deployment made from it. It creates the instance, runs the candy's checks and removes it, whether they pass or fail. For the entry `host` it runs them on the host and creates nothing. | The deployments you use are never touched, so a failed try costs a rebuild. |
 | **Share** | You publish the description as a repository at a release tag, and the image built from the box, whose labels carry its checks. | Your hive runs the same environment, and `charly check box` runs the image's checks again without the project. |
 
 ```yaml
