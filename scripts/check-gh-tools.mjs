@@ -1012,6 +1012,8 @@ async function members() {
     r = await cli(["announce", ...args, "--hive", "deploy", ...idArgs, "--dry-run"], opts);
     expect(r.code === 0 && says.test(r.out), `announce: ${what}`);
   }
+  r = await cli(["announce", "available", "--hive", "deploy", "--knows", "none", "--takes", "RCA", "--profile", kvm, ...idArgs, "--dry-run"]);
+  expect(r.code === 0 && /Knows: none/.test(r.out), "announce accepts --knows none");
   r = await cli(["members", "--hive", "deploy"]);
   expect(r.code === 0 && /^0 of 0 member\(s\) of hive:deploy now — it has no discussion yet/m.test(r.out), "members of a hive with no discussion are none");
   r = await cli(free);

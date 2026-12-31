@@ -147,6 +147,7 @@ const BLOCK_ROWS = [
   ["#Capability", true, { stance: "available", ...BLOCK, ...CAN }],
   ["#Capability", true, { stance: "working", ...BLOCK, ...CAN, on: ON }],
   ["#Capability", true, { stance: "away", ...BLOCK }],
+  ["#Capability", true, { stance: "available", ...BLOCK, ...CAN, knows: ["none"] }],
   ["#Message", true, { ...STATUS, stance: "away" }],
   ["#Message", false, STATUS],
   ["#Message", false, { ...STATUS, stance: "idle" }],

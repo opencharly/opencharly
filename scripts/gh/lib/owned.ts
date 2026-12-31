@@ -308,8 +308,7 @@ export const CLOSED_DAYS = 14;
 /**
  * The threads this session may watch (HOP.md rule 11), the input of `ownedSet` and `obligations`:
  * the open ones that name it, and the closed ones that name it and changed in the last CLOSED_DAYS
- * days, where an ASK it sent or received may still wait for its answer after the issue closed the
- * issue. Many sessions share one account, so the search is keyed on the session's own header
+ * days, where an ASK it sent or received may still wait for its answer after the issue closed. Many sessions share one account, so the search is keyed on the session's own header
  * values, never on the account.
  */
 export async function inFlightThreads(org: string, me: Me, nowEpoch: number, opts: ReadOptions = {}): Promise<SearchResult> {

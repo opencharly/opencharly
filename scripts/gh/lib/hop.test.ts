@@ -347,6 +347,8 @@ test("STATUS: its argument, its thread and its capability block (section 2)", ()
   assert.equal(capabilityBlock(capabilityOf(free)!), BLOCK);
   assert.ok(parseMessage(status("working", `${BLOCK}\nOn: opencharly/charly#7`), { on: "hive" }));
   assert.ok(parseMessage(status("away", AWAY), { on: "hive" }));
+  const knowsNone = parseMessage(status("available", BLOCK.replace("Knows: charly-vm-worker", "Knows: none")))!;
+  assert.deepEqual(capabilityOf(knowsNone), { hive: "hive:deploy", proves: ["requires:kvm"], knows: ["none"], takes: ["RCA", "SPIKE"] }, "Knows: none is a valid sentinel");
   for (const [why, text] of [
     ["an unknown argument", status("idle", BLOCK)],
     ["no argument", status("available", BLOCK).replace(" available", "")],
