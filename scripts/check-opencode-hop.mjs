@@ -62,7 +62,7 @@ if (process.argv.includes("--self-test")) {
     ["a shell spawn", (s) => s.replace('import { readFileSync } from "node:fs";', 'import { readFileSync } from "node:fs";\nimport { spawnSync } from "node:child_process";')],
     ["a private verb table", (s) => s.replace("export const HARNESS", 'export const MY_VERBS = ["CLAIM", "PLAN"];\nexport const HARNESS')],
     ["the CLI is not run in process", (s) => s.replace('import { main } from "../../scripts/gh/cli.ts";', 'const main = async (..._a: any[]) => 0;')],
-    ["a slug outside HOP's grammar", (s) => s.replace('.replace(/[^a-z0-9]+/g, "-")', '.replace(/[^a-z0-9_]+/g, "-")')],
+    ["a slug outside HOP's grammar", (s) => s.replace('.replace(/[^a-z]+/g, "-")', '.replace(/[^a-z0-9]+/g, "-")')],
     ["a call for help without its fields", (s) => s.replace('for (const k of ["wants", "needs"])', "for (const k of [])")],
     ["a tool lost", (s) => s.replace('name: "hop_due"', 'name: "hop_due_gone"')],
   ];
@@ -130,7 +130,7 @@ await plugin.setup({
 ok(JSON.stringify(names) === JSON.stringify(["hop_message", "hop_header", "hop_build", "hop_due", "hop_watch"]), `setup registers exactly hop_message, hop_header, hop_build, hop_due, hop_watch (got ${names.join(", ")})`);
 
 // --- B. the derived slug ----------------------------------------------------------------------
-const SLUG = /^[a-z][a-z0-9]*(-[a-z0-9]+)*$/;
+const SLUG = /^(keeper|validator|pr-validator|[a-z]+-[a-z]+-[a-z]+)$/;
 for (const raw of ["eager-orchid-ses_DE66902b9fA1", "ses_0abc", "Weird__Name--x"]) {
   ok(SLUG.test(mod.toSlug(raw)), `toSlug('${raw}') is a HOP slug (${mod.toSlug(raw)})`);
 }
