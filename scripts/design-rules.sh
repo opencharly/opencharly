@@ -88,14 +88,12 @@ for kind, body in blocks:
         open(os.path.join(w, "pkg", f"p{cue_n}.cue"), 'w').write('\n'.join(out) + '\n')
 PY
 	cp "$cue_file" "$work/pkg/DESIGN.cue"
-	# -c=false: the shape is checked, not one concrete value; an example may leave a field open
-	# (optional, or filled in by another rule).
 	for f in "$work"/yaml/ex*.yaml; do
 		[ -e "$f" ] || continue
-		"$cue" vet -c=false -d '#Document' "$cue_file" "$f" || { echo "design-rules: an example does not fit #Document (${f##*/})"; return 1; }
+		"$cue" vet -c -d '#Document' "$cue_file" "$f" || { echo "design-rules: an example does not fit #Document (${f##*/})"; return 1; }
 	done
 	if ls "$work"/pkg/p*.cue >/dev/null 2>&1; then
-		(cd "$work/pkg" && "$cue" vet -c=false .) || { echo "design-rules: a cue example does not fit #Plugin"; return 1; }
+		(cd "$work/pkg" && "$cue" vet -c .) || { echo "design-rules: a cue example does not fit #Plugin"; return 1; }
 	fi
 	echo "design-rules: examples fit the shapes ($(ls "$work"/yaml/ex*.yaml 2>/dev/null | wc -l | tr -d ' ') document(s), $(ls "$work"/pkg/p*.cue 2>/dev/null | wc -l | tr -d ' ') plugin(s))"
 
@@ -136,21 +134,23 @@ if [ "$self_test" = 0 ]; then
 fi
 
 # --self-test: each refusal is exercised on a mutated copy of a small valid fixture, and one
-# unmutated copy must pass. Every arm must behave; a check deleted from the script leaves its
-# arm green instead of red, so this test fails.
+# unmutated copy must pass. An arm is red unless the check exits non-zero AND names the refusal
+# it expects, so deleting one refusal makes its own arm fail (another refusal's message, or no
+# failure at all).
 cue="$(cue_bin)"
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 fails=0
 arm() {
-	local name="$1" want="$2" r="$3" out rc
+	local name="$1" want="$2" expect="$3" r="$4" out rc last
 	out="$(checks "$r" "$cue" 2>&1)" && rc=0 || rc=$?
-	if [ "$want" = fail ] && [ "$rc" != 0 ]; then
-		echo "  PASS  $name -> ${out##*$'\n'}"
-	elif [ "$want" = pass ] && [ "$rc" = 0 ]; then
+	last="${out##*$'\n'}"
+	if [ "$want" = pass ] && [ "$rc" = 0 ]; then
 		echo "  PASS  $name"
+	elif [ "$want" = fail ] && [ "$rc" != 0 ] && [[ "$out" == *"$expect"* ]]; then
+		echo "  PASS  $name -> $last"
 	else
-		echo "  FAIL  $name (want $want, rc=$rc): ${out##*$'\n'}" >&2
+		echo "  FAIL  $name (want $want naming '$expect', rc=$rc): $last" >&2
 		fails=$((fails + 1))
 	fi
 }
@@ -185,43 +185,51 @@ CUE
 }
 
 fixture "$work/ok"
-arm "a valid tree passes" pass "$work/ok"
+arm "a valid tree passes" pass "-" "$work/ok"
 
-fixture "$work/form"
-sed -i 's/^\*\*D-CHARLY-1 /D-CHARLY-1 /' "$work/form/DESIGN.md"
-arm "a DESIGN.md without the **D-CHARLY-1 rule fails" fail "$work/form"
+# The form arm isolates the form guard: no rule at all, and a DESIGN.cue and .gitmodules the
+# other controls pass, so only the missing **D-CHARLY-1 line can fail.
+mkdir -p "$work/form"
+printf 'A text with no rule at all.\n' >"$work/form/DESIGN.md"
+printf 'package charly\n\n#Document: {\n\tname?: string\n}\n#Plugin: {\n\tname?: string\n}\n' >"$work/form/DESIGN.cue"
+printf '[submodule "plugin-candy"]\n\tpath = plugin-candy\n' >"$work/form/.gitmodules"
+arm "a DESIGN.md without any **D-CHARLY-1 rule fails on its form" fail "states no **D-CHARLY-1 rule" "$work/form"
 
 fixture "$work/missing"
 printf '\nA citation of D-NONE-9 stands here.\n' >>"$work/missing/DESIGN.md"
-arm "a cited rule that is not defined fails" fail "$work/missing"
+arm "a cited rule that is not defined fails" fail "cited rule D-NONE-9 is not defined" "$work/missing"
 
 fixture "$work/dup"
 printf '\n**D-CHARLY-2 A word is known by its properties.** Again.\n' >>"$work/dup/DESIGN.md"
-arm "a rule defined twice fails" fail "$work/dup"
+arm "a rule defined twice fails" fail "rule D-CHARLY-2 is defined 2 times" "$work/dup"
 
 fixture "$work/badyaml"
 printf '\n```yaml\nunknown_field: 1\n```\n' >>"$work/badyaml/DESIGN.md"
-arm "a yaml example outside #Document fails" fail "$work/badyaml"
+arm "a yaml example outside #Document fails" fail "does not fit #Document" "$work/badyaml"
 
 fixture "$work/badcue"
 printf '\n```cue\npackage charly\n\nx: 1\n```\n' >>"$work/badcue/DESIGN.md"
-arm "a cue example outside #Plugin fails" fail "$work/badcue"
+arm "a cue example outside #Plugin fails" fail "a cue example does not fit #Plugin" "$work/badcue"
 
 fixture "$work/word"
 printf 'candy?: string\n' >>"$work/word/DESIGN.cue"
-arm "a key after a served word that D-CHARLY-1 does not list fails" fail "$work/word"
+arm "a key after a served word that D-CHARLY-1 does not list fails" fail "names a plugin's word: key candy" "$work/word"
 
 fixture "$work/defword"
 printf '#Candy: { name?: string }\n' >>"$work/defword/DESIGN.cue"
-arm "a definition after a served word fails" fail "$work/defword"
+arm "a definition after a served word fails" fail "names a plugin's word: definition #Candy" "$work/defword"
 
 fixture "$work/nolist"
 sed -i 's/the design says so here: `build`\./the design says nothing of it./' "$work/nolist/DESIGN.md"
-arm "a core name shared with a served word needs D-CHARLY-1's list" fail "$work/nolist"
+arm "a core name shared with a served word needs D-CHARLY-1's list" fail "names a plugin's word: key build" "$work/nolist"
 
 fixture "$work/nomodules"
 rm "$work/nomodules/.gitmodules"
-arm "a tree without .gitmodules cannot derive the words" fail "$work/nomodules"
+arm "a tree without .gitmodules cannot derive the words" fail "no .gitmodules at the root" "$work/nomodules"
+
+fixture "$work/emptymodules"
+printf '[submodule "charly"]\n\tpath = charly\n' >"$work/emptymodules/.gitmodules"
+arm "a .gitmodules with no plugin-<word> entry cannot derive the words" fail "names no plugin-<word> repository" "$work/emptymodules"
 
 if [ "$fails" != 0 ]; then
 	echo "design-rules --self-test: FAILED ($fails arm(s))" >&2
