@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { buildMessage, parseMessage, type Message, type Post } from "./hop.ts";
-import { DESIGN_EXAMPLE_PAGES, asFinding, breakingSubject, cueVet, descriptionAuthor, filedKeys, footerLine, githubProducer, gitlinkMove, guardedFiles, guardedPath, implementedIssue, isDesignChange, localDiff, localProducerDocs, mixedDesignProblems, prProblems, producerFilesDoc, remoteProducerDocs, signOff, statProblems, submoduleUrl, voidedApproval, type DiffFile, type PrFacts } from "./prcheck.ts";
+import { DESIGN_EXAMPLE_PAGES, asFinding, breakingSubject, citationProblems, cueVet, descriptionAuthor, designRowId, filedKeys, footerLine, githubProducer, gitlinkMove, guardedFiles, guardedPath, implementedIssue, isDesignChange, localDiff, localProducerDocs, mixedDesignProblems, prProblems, producerFilesDoc, remoteProducerDocs, signOff, statProblems, submoduleUrl, voidedApproval, type DiffFile, type PrFacts } from "./prcheck.ts";
 
 // The schema is HOP.cue, vetted by the pinned CUE binary — the same pair pr-check uses.
 const cue = execFileSync("bash", [new URL("../../design-cue.sh", import.meta.url).pathname], { encoding: "utf8" }).trim().split("\n").pop()!;
@@ -713,6 +713,24 @@ test("a file moved out of a guarded place is guarded, and a design file moved be
   assert.equal(isDesignChange(away), false);
   assert.equal(mixedDesignProblems(away).length, 1);
   assert.equal(mixedDesignProblems([{ filename: "DESIGN.md", from: "scripts/x.ts", additions: 0, deletions: 0 }]).length, 1, "code moved over the design");
+  assert.equal(mixedDesignProblems(["DESIGN.md", "DESIGN.cue", "design/checks.md", "scripts/design-rules.sh", "toolchain.cue", "scripts/check-toolchain.mjs", "scripts/gh/lib/rules.ts", "scripts/gh/lib/rules.test.ts", "scripts/gh/validator/context.tsv"].map((filename) => ({ filename, additions: 1, deletions: 0 }))).length, 0, "design-related checks, toolchain and the validator's rule reader belong to the design change");
+  assert.equal(mixedDesignProblems([{ filename: "scripts/design-rules.sh", additions: 1, deletions: 0 }, { filename: "scripts/other.sh", additions: 1, deletions: 0 }]).length, 1);
+  const comment = [{ filename: "DESIGN.md", additions: 1, deletions: 0 }, { filename: "HOP.cue", additions: 1, deletions: 1, patch: "@@ -1 +1 @@\n-// HOP.cue — (CUE v0.18.0).\n+// HOP.cue — (CUE v0.18.1)." }];
+  assert.equal(mixedDesignProblems(comment).length, 0, "a comment-only change is documentation, not code");
+  const code = [{ filename: "DESIGN.md", additions: 1, deletions: 0 }, { filename: "HOP.cue", additions: 1, deletions: 1, patch: "@@ -1 +1 @@\n-// HOP.cue\n+// HOP.cue\n@@ -2 +2 @@\n-verb: \"PASS\"\n+verb: \"PASSING\"" }];
+  assert.equal(mixedDesignProblems(code).length, 1, "a non-comment change beside the design is code");
+});
+
+test("a bold rule paragraph is a design row for its id and its quote, and a table row still is", () => {
+  const design = "**D-LAW-1 Everything that exists is a plugin.** A plugin is the only unit.\nIt carries its own words.\n\n**D-LAW-2 Every change is part of a plan.** Text.\n";
+  assert.equal(designRowId(design.split("\n")[0]), "D-LAW-1");
+  assert.equal(designRowId("| D-LAW-3 | a table row |"), "D-LAW-3");
+  assert.equal(designRowId("**D-LAW-2 Every change is part of a plan.** Text."), "D-LAW-2");
+  assert.equal(designRowId("prose naming D-LAW-1 mid-line"), null);
+  assert.deepEqual(citationProblems([{ requirement: 'D-LAW-1 — "It carries its own words"' }, { requirement: 'D-LAW-2 — "Every change is part of a plan"' }], design), []);
+  assert.deepEqual(citationProblems([{ requirement: 'D-LAW-1 — "a sentence no rule carries"' }], design), ['C3: D-LAW-1: the quoted "a sentence no rule carries" is not in its row']);
+  assert.deepEqual(citationProblems([{ requirement: 'D-NONE-9 — "whatever"' }], design), ["C3: D-NONE-9 has no row in DESIGN.md"]);
+  assert.deepEqual(citationProblems([{ requirement: 'D-LAW-3 — "a table row"' }], design + "\n| D-LAW-3 | a table row |\n"), []);
 });
 
 test("only the keeper's own ANSWER is an approval", () => {
