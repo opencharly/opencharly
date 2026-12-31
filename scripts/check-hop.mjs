@@ -137,11 +137,11 @@ function schemaProblem(cue, hop, m, name) {
   return bad ? `${def}: ${bad}` : "";
 }
 
-const BLOCK = { hive: "hive:deploy", until: "2026-12-28T14:00Z" };
-const CAN = { proves: ["requires:kvm"], knows: ["charly-vm"], takes: ["RCA"] };
+const BLOCK = { hive: "hive:deploy" };
+const CAN = { proves: ["requires:kvm"], knows: ["charly-vm-worker"], takes: ["RCA"] };
 const ON = "opencharly/charly#1";
-const STATUS = { verb: "STATUS", from: "a", to: [], body: "x" };
-const CALL = { wants: "SPIKE", needs: ["requires:kvm"], until: "2026-12-28T14:00Z" };
+const STATUS = { verb: "STATUS", from: "a-b-c", to: [], body: "x" };
+const CALL = { wants: "SPIKE", needs: ["requires:kvm"] };
 /** What the schema itself accepts and refuses of a STATUS and a HELP: the parser stops most of it before the schema sees it. */
 const BLOCK_ROWS = [
   ["#Capability", true, { stance: "available", ...BLOCK, ...CAN }],

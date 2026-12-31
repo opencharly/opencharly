@@ -1,7 +1,7 @@
 ## CLAIM
 
-From: sync-client
-To: retry-backoff
+From: honey-swarm-drone
+To: nectar-pollen-bee
 To: keeper
 
 A CLAIM addresses at most one agent.

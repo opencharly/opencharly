@@ -1,9 +1,8 @@
 ## STATUS idle
 
-From: retry-backoff
+From: nectar-pollen-bee
 
 Hive: hive:deploy
-Until: 2026-12-28T14:00Z
 Proves: requires:kvm
-Knows: charly-vm
+Knows: charly-vm-worker
 Takes: RCA, SPIKE

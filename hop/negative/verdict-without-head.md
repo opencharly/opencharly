@@ -1,6 +1,6 @@
 ## BLOCK
 
 From: pr-validator
-To: sync-client
+To: honey-swarm-drone
 
 1. A verdict that names no head.

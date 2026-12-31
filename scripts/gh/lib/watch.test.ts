@@ -36,7 +36,7 @@ function seen(id: string, at: number, text: string, login = "acct", where = "#1"
 
 // A validator verdict on HEAD, posted by the gate's account.
 function verdict(id: string, cls: string): CommentSeen {
-  return seen(id, Number(id), hm(cls as Message["verb"], "pr-validator", "x", { to: ["sync-client"], head: HEAD }), "github-actions");
+  return seen(id, Number(id), hm(cls as Message["verb"], "pr-validator", "x-bee-x", { to: ["honey-swarm-drone"], head: HEAD }), "github-actions");
 }
 
 test("a later BLOCK supersedes an earlier PASS", () => {
@@ -49,7 +49,7 @@ test("a later BLOCK supersedes an earlier PASS", () => {
   assert.match(stateSummary(s), /verdict=BLOCK/);
   assert.match(stateSummary(s), /superseded-pass=yes/);
   const line = formatWake(
-    { key: "opencharly/x#1", owner: "opencharly", repo: "x", num: 1 },
+    { key: "opencharly/x#1", owner: "opencharly", repo: "x-bee-x", num: 1 },
     "verdict",
     emptySnap(),
     s,
@@ -169,7 +169,7 @@ test("the state summary names the repository's merge queue", () => {
 
 test("a verdict counts only From: pr-validator AND from the gate's account (HOP.md section 11)", () => {
   assert.equal(reviewClassOf(verdict("1", "BLOCK")), "BLOCK");
-  const forged = seen("2", 2, hm("PASS", "pr-validator", "x", { to: ["sync-client"], head: HEAD }), "someone");
+  const forged = seen("2", 2, hm("PASS", "pr-validator", "x-bee-x", { to: ["honey-swarm-drone"], head: HEAD }), "someone");
   assert.equal(reviewClassOf(forged), "", "a PASS posted by another account is not a verdict");
   const notice = seen("3", 3, hm("RCA", "pr-validator", "no verdict", { head: HEAD }), "github-actions");
   assert.equal(reviewClassOf(notice), "INCONCLUSIVE");
@@ -184,14 +184,14 @@ test("a gate comment that is not a HOP message is no verdict and names no head",
 
 test("the HOP timers: a new ASK wakes at once; a quiet owner's claim wakes at the ASK's takeover time, not before", () => {
   const T = 3600;
-  const opts = { nowEpoch: 0, landMin: 10, selfSession: "", me: "d", tMin: 60 };
+  const opts = { nowEpoch: 0, landMin: 10, selfSession: "", me: "d-bee-d", tMin: 60 };
   const events = new Set(["ask", "relinquish", "claimable", "reserved-lapsed", "comment"]);
   const thread = [
-    seen("1", 1, hm("RCA", "a", "x")),
-    seen("2", 2, hm("SPIKE", "a", "Tests the RCA above.", { stance: "supports" })),
-    seen("3", 3, hm("PLAN", "a", "x")),
-    seen("4", 4, hm("CLAIM", "c", "x")),
-    seen("5", 120, hm("ASK", "d", "where does it stand?", { to: ["c"], takeover: "1970-01-01T01:02Z" })),
+    seen("1", 1, hm("RCA", "a-bee-a", "x-bee-x")),
+    seen("2", 2, hm("SPIKE", "a-bee-a", "Tests the RCA above.", { stance: "supports" })),
+    seen("3", 3, hm("PLAN", "a-bee-a", "x-bee-x")),
+    seen("4", 4, hm("CLAIM", "c-bee-c", "x-bee-x")),
+    seen("5", 120, hm("ASK", "d-bee-d", "where does it stand?", { to: ["c-bee-c"], takeover: "1970-01-01T01:02Z" })),
   ];
   const at = (epoch: number) => {
     const s = emptySnap();
@@ -203,7 +203,7 @@ test("the HOP timers: a new ASK wakes at once; a quiet owner's claim wakes at th
   assert.equal(hopTimer(at(200), at(120 + T), events, { ...opts, nowEpoch: 120 + T })?.kind, "claimable", "at the takeover time");
   assert.equal(hopTimer(at(120 + T), at(120 + T + 300), events, { ...opts, nowEpoch: 120 + T + 300 }), null, "once, not again");
   const asked = emptySnap();
-  asked.commentLog = [seen("9", 50, hm("ASK", "x", "will you take it?", { to: ["d"] }))];
+  asked.commentLog = [seen("9", 50, hm("ASK", "x-bee-x", "will you take it?", { to: ["d-bee-d"] }))];
   assert.equal(hopTimer(emptySnap(), asked, events, { ...opts, nowEpoch: 60 })?.kind, "ask");
   assert.equal(armNotable(asked, { ...opts, nowEpoch: 60, events }), true, "an unanswered ASK already needs the agent at arm");
 });
@@ -243,7 +243,7 @@ test("a first arm still reports an item that is already closed", () => {
 
 /** GitHub's REST answer for an issue with no comments. */
 function issueAnswer(url: string, state: string): Response {
-  const issue = { state, state_reason: "completed", title: "t", body: "", labels: [], created_at: "2026-12-25T17:00:00Z", updated_at: "2026-12-25T17:00:00Z" };
+  const issue = { state, state_reason: "completed", title: "t-bee-t", body: "", labels: [], created_at: "2026-12-25T17:00:00Z", updated_at: "2026-12-25T17:00:00Z" };
   return new Response(JSON.stringify(isIssue(url) ? issue : []), { status: 200 });
 }
 const isIssue = (url: string) => /\/issues\/\d+$/.test(url);
@@ -259,7 +259,7 @@ async function watchWith(grow: (n: number) => void, reads: { polls: number; noti
   }) as typeof fetch;
   try {
     return await runWatch([parseItem("o/r#1")!], {
-      events: new Set(["closed"]), intervalSec: 0.01, landMin: 10, selfSession: "", me: "", tMin: 60, workflow: "w", check: "c", timeoutSec: 0,
+      events: new Set(["closed"]), intervalSec: 0.01, landMin: 10, selfSession: "", me: "", tMin: 60, workflow: "w-bee-w", check: "c-bee-c", timeoutSec: 0,
       onNotice: (l) => reads.notices.push(l),
       grow: async () => {
         grow(++grown);
@@ -304,7 +304,7 @@ async function watchNewItem(named: (n: number) => boolean, second: (n: number) =
   }) as typeof fetch;
   try {
     return await runWatch([parseItem("o/r#1")!], {
-      events: new Set(["closed"]), intervalSec: 0.01, landMin: 10, selfSession: "", me: "", tMin: 60, workflow: "w", check: "c", timeoutSec: 20,
+      events: new Set(["closed"]), intervalSec: 0.01, landMin: 10, selfSession: "", me: "", tMin: 60, workflow: "w-bee-w", check: "c-bee-c", timeoutSec: 20,
       onNotice: (l) => notices.push(l),
       grow: async () => (named(++grown) ? [parseItem("o/r#2")!] : []),
     });
@@ -368,9 +368,9 @@ test("a pull request is observed with its reviews and with the descriptions and 
     "/repos/o/r/rules/branches/main": [],
     "/repos/o/r/actions/runs": { workflow_runs: [] },
     [`/repos/o/r/commits/${HEAD}/check-runs`]: { check_runs: [] },
-    "/repos/o/r/issues/5": { number: 5, state: "open", title: "i", body: "the issue", labels: [] },
+    "/repos/o/r/issues/5": { number: 5, state: "open", title: "i-bee-i", body: "the issue", labels: [] },
     "/repos/o/r/issues/5/comments": [comment(4, "on the issue")],
-  }, () => batchSnapshot([parseItem("o/r#8")!, parseItem("o/r#404")!], { workflow: "w", check: "c" }));
+  }, () => batchSnapshot([parseItem("o/r#8")!, parseItem("o/r#404")!], { workflow: "w-bee-w", check: "c-bee-c" }));
   const s = snaps.get("o/r#8")!;
   assert.deepEqual(s.descriptions, { "#8": "Closes #5", "o/r#5": "the issue" });
   assert.deepEqual(s.commentLog.map((c) => [c.where, c.id, c.login]), [["#8", "1", "acct"], ["#8 review", "2", "person"], ["o/r#5", "4", "acct"]]);
@@ -382,10 +382,10 @@ test("a watch backs off when GitHub's answers name a low quota", async () => {
   const stop = new AbortController();
   const quota = { "x-ratelimit-resource": "core", "x-ratelimit-remaining": "150", "x-ratelimit-reset": String(Math.floor(Date.now() / 1000) + 60) };
   await withGitHub({
-    "/repos/o/r/issues/1": { number: 1, state: "open", title: "t", body: "", labels: [] },
+    "/repos/o/r/issues/1": { number: 1, state: "open", title: "t-bee-t", body: "", labels: [] },
     "/repos/o/r/issues/1/comments": [],
   }, () => runWatch([parseItem("o/r#1")!], {
-    events: new Set(["closed"]), intervalSec: 0.01, landMin: 10, selfSession: "", me: "", tMin: 60, workflow: "w", check: "c", timeoutSec: 30, signal: stop.signal,
+    events: new Set(["closed"]), intervalSec: 0.01, landMin: 10, selfSession: "", me: "", tMin: 60, workflow: "w-bee-w", check: "c-bee-c", timeoutSec: 30, signal: stop.signal,
     onNotice: (l) => {
       notices.push(l);
       stop.abort();
@@ -401,7 +401,7 @@ async function watchForCalls(wanted: () => boolean, notices: string[] = []) {
   globalThis.fetch = (async (url: any) => issueAnswer(String(url), "open")) as typeof fetch;
   try {
     return await runWatch([parseItem("o/r#1")!], {
-      events: new Set(["closed"]), intervalSec: 0.01, landMin: 10, selfSession: "", me: "", tMin: 60, workflow: "w", check: "c", timeoutSec: 20,
+      events: new Set(["closed"]), intervalSec: 0.01, landMin: 10, selfSession: "", me: "", tMin: 60, workflow: "w-bee-w", check: "c-bee-c", timeoutSec: 20,
       onNotice: (l) => notices.push(l),
       wanted: async () => wanted(),
     });

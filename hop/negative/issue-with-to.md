@@ -1,7 +1,7 @@
 ## ISSUE
 
-From: sync-monitor
-To: sync-client
+From: amber-honey-worker
+To: honey-swarm-drone
 
 ## Problem statement
 A description addresses no one.

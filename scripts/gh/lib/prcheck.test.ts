@@ -42,10 +42,10 @@ const MAP = [
   '| its live read | D-DEMO-2 — "Live boundaries are tested against the real service" | conforms — it reads GitHub |',
 ].join("\n");
 const FOOTER = "All comments on this pull request should use [HOP](https://github.com/opencharly/opencharly/blob/main/HOP.md).";
-const TRAILERS = "From: author-x\nHarness: Claude Code\nSession: s1\nModel: Anthropic Claude Opus 5.5\nConfidence: analysed on a live system\nAssisted-by: Claude Code Anthropic Claude Opus 5.5";
+const TRAILERS = "From: author-x-bee\nHarness: Claude Code\nSession: s1\nModel: Anthropic Claude Opus 5.5\nConfidence: analysed on a live system\nAssisted-by: Claude Code Anthropic Claude Opus 5.5";
 const body = (o: { map?: string; trailers?: string; verification?: string; changes?: string; footer?: string } = {}) =>
   [
-    "## PR\n\nFrom: author-x",
+    "## PR\n\nFrom: author-x-bee",
     "## Issue\nCloses acme/widget#1.",
     "## Problem statement\nThe check passed on a finding.\n- Observed behaviour: exit 0\n- Expected behaviour: exit 1",
     "## Root cause analysis\nThe exit status was dropped.",
@@ -60,10 +60,10 @@ const body = (o: { map?: string; trailers?: string; verification?: string; chang
   ].join("\n\n");
 
 const issuePosts = (spikeBody = "Tests the RCA above.\n\n**Winner:** (a)\n\n```\n$ make check; echo rc=$?\nrc=0\n```", plan = "The plan.") => [
-  post(msg("RCA", "author-x", "Cause."), 1),
-  post(msg("SPIKE", "author-x", spikeBody), 2),
-  post(msg("PLAN", "author-x", plan), 3),
-  post(msg("CLAIM", "author-x", "Implementing."), 4),
+  post(msg("RCA", "author-x-bee", "Cause."), 1),
+  post(msg("SPIKE", "author-x-bee", spikeBody), 2),
+  post(msg("PLAN", "author-x-bee", plan), 3),
+  post(msg("CLAIM", "author-x-bee", "Implementing."), 4),
 ];
 const facts = (o: Partial<PrFacts> = {}): PrFacts => ({
   body: body(),
@@ -144,11 +144,11 @@ const twoRounds = (own: string, other: string, plan: string, stance: "supports" 
   issue: {
     key: "acme/widget#1", body: "x",
     posts: [
-      post(msg("RCA", "author-x", "Cause."), 1),
-      post(msg("SPIKE", "author-x", own), 2),
-      post(buildMessage({ verb: "SPIKE", from: "helper-y", to: [], body: other, stance }), 3),
-      post(msg("PLAN", "author-x", plan), 4),
-      post(msg("CLAIM", "author-x", "Implementing."), 5),
+      post(msg("RCA", "author-x-bee", "Cause."), 1),
+      post(msg("SPIKE", "author-x-bee", own), 2),
+      post(buildMessage({ verb: "SPIKE", from: "helper-y-bee", to: [], body: other, stance }), 3),
+      post(msg("PLAN", "author-x-bee", plan), 4),
+      post(msg("CLAIM", "author-x-bee", "Implementing."), 5),
     ],
   },
 });
@@ -188,7 +188,7 @@ test("without a planned label, a refuting or unlabelled SPIKE does not hide the 
 
 test("a SPIKE newer than the PLAN decides nothing", () => {
   const f = twoRounds(A, A, "The plan.");
-  f.issue!.posts.push(post(msg("SPIKE", "helper-y", B), 6));
+  f.issue!.posts.push(post(msg("SPIKE", "helper-y-bee", B), 6));
   assert.deepEqual(only(f), []);
 });
 
@@ -208,7 +208,7 @@ test("the PLAN decides for an issue whose description holds the spike", () => {
   const described = (plan: string, ...spikes: string[]) => facts({
     issue: {
       key: "acme/widget#1", body: "## Root cause analysis\nCause.\n\n## Spike\nSupports the RCA: (a) works.",
-      posts: [...spikes.map((s) => post(msg("SPIKE", "author-x", s), 1)), post(msg("PLAN", "author-x", plan), 2), post(msg("CLAIM", "author-x", "Implementing."), 3)],
+      posts: [...spikes.map((s) => post(msg("SPIKE", "author-x-bee", s), 1)), post(msg("PLAN", "author-x-bee", plan), 2), post(msg("CLAIM", "author-x-bee", "Implementing."), 3)],
     },
   });
   assert.deepEqual(only(described(planning("(a)"))), []);
@@ -399,9 +399,9 @@ test("a pasted --numstat row and a --shortstat total must match the diff, as --s
 });
 
 test("an unanswered BLOCK is refused; an ANSWER after it answers it", () => {
-  const block = post(msg("BLOCK", "pr-validator", "1. A finding.", ["author-x"], "9f2c4e1a7b3d5f60812e4c9a0b7d3e5f1a2c4b6d"), 10);
-  assert.match(only(facts({ prPosts: [block] })).join("\n"), /C1: BLOCK \d+ has no ANSWER from author-x/);
-  const answer = post(msg("ANSWER", "author-x", "Fixed.", ["pr-validator"]), 11);
+  const block = post(msg("BLOCK", "pr-validator", "1. A finding.", ["author-x-bee"], "9f2c4e1a7b3d5f60812e4c9a0b7d3e5f1a2c4b6d"), 10);
+  assert.match(only(facts({ prPosts: [block] })).join("\n"), /C1: BLOCK \d+ has no ANSWER from author-x-bee/);
+  const answer = post(msg("ANSWER", "author-x-bee", "Fixed.", ["pr-validator"]), 11);
   assert.deepEqual(only(facts({ prPosts: [block, answer] })), []);
 });
 
@@ -409,7 +409,7 @@ test("a PLAN's Depends on: needs the author's ASK on both threads", () => {
   const posts = issuePosts(undefined, "The plan.\n\nDepends on: acme/other#7");
   const f = facts({ issue: { key: "acme/widget#1", body: "x", posts }, dependencies: { "acme/other#7": [] } });
   assert.match(only(f).join("\n"), /L3: the PLAN depends on acme\/other#7/);
-  const ask = (at: number) => post(msg("ASK", "author-x", "When?", ["peer"]), at);
+  const ask = (at: number) => post(msg("ASK", "author-x-bee", "When?", ["peer-bee-worker"]), at);
   const ok = facts({ issue: { key: "acme/widget#1", body: "x", posts: [...posts, ask(5)] }, dependencies: { "acme/other#7": [ask(6)] } });
   assert.deepEqual(only(ok), []);
 });
@@ -420,16 +420,16 @@ test("a description that is not on an issue's path is refused", () => {
   // A wrong number is told apart from a missing line.
   assert.deepEqual(only(facts({ issue: null })), ["L3: acme/widget#1, the issue the description names, does not exist or cannot be read"]);
   const unclaimed = issuePosts().slice(0, 3);
-  assert.match(only(facts({ issue: { key: "acme/widget#1", body: "x", posts: unclaimed } })).join("\n"), /L3: acme\/widget#1 is not claimed by author-x/);
+  assert.match(only(facts({ issue: { key: "acme/widget#1", body: "x", posts: unclaimed } })).join("\n"), /L3: acme\/widget#1 is not claimed by author-x-bee/);
 });
 
 test("a helper with a share in the latest PLAN opens a pull request without the claim; a mention is not a share", () => {
   const unclaimed = (plan: string) => facts({ issue: { key: "acme/widget#1", body: "x", posts: issuePosts(undefined, plan).slice(0, 3) } });
-  for (const plan of ["The plan.\n\n**Shares**\n1. The check (`author-x`).", "The plan.\n\nShares: `author-x`, the tests.", "The plan.\n\nThe fixtures are author-x's share.", "The plan.\n\nThe tests are the share of `author-x`."]) {
+  for (const plan of ["The plan.\n\n**Shares**\n1. The check (`author-x-bee`).", "The plan.\n\nShares: `author-x-bee`, the tests.", "The plan.\n\nThe fixtures are author-x-bee's share.", "The plan.\n\nThe tests are the share of `author-x-bee`."]) {
     assert.deepEqual(only(unclaimed(plan)), [], plan);
   }
-  for (const plan of ["The plan, after `author-x` asked.", "Shares: none offered.\n\nLabels: type:fix\n\n`author-x` reviews.", "Shares: `author-x-2`, the tests.", "The plan.\n\n`vm-*` is peer's share; `distro-*` is asked of author-x.", "The plan."]) {
-    assert.match(only(unclaimed(plan)).join("\n"), /L3: acme\/widget#1 is not claimed by author-x, and its latest PLAN names no share for them/, plan);
+  for (const plan of ["The plan, after `author-x-bee` asked.", "Shares: none offered.\n\nLabels: type:fix\n\n`author-x-bee` reviews.", "Shares: `author-x-bee-2`, the tests.", "The plan.\n\n`vm-*` is peer's share; `distro-*` is asked of author-x-bee.", "The plan."]) {
+    assert.match(only(unclaimed(plan)).join("\n"), /L3: acme\/widget#1 is not claimed by author-x-bee, and its latest PLAN names no share for them/, plan);
   }
 });
 
@@ -446,7 +446,7 @@ test("every finding opens with the id of the rule it enforces, as the gate's BLO
   for (const id of ids) assert.match(id, /^(L[1-3]|C(?:[0-9]|1[0-2]))$/, `a rulebook id: ${id}`);
   assert.deepEqual(asFinding("C3: D-X-1 has no row in DESIGN.md"), { id: "C3", what: "D-X-1 has no row in DESIGN.md" });
   assert.throws(() => asFinding("no id here"), /without a rule id/);
-  assert.equal(descriptionAuthor(body()), "author-x");
+  assert.equal(descriptionAuthor(body()), "author-x-bee");
   assert.equal(descriptionAuthor("## Issue\nnothing"), null);
 });
 
@@ -678,7 +678,7 @@ test("the marketplace's generated DISPATCHER.md is not guarded, unless the chang
 });
 
 const said = (stance: "approves" | "refuses" | undefined, login: string, head: string, at = 9, from = "keeper") =>
-  ({ ...post(buildMessage({ verb: "ANSWER", from, to: ["author-x"], head, body: "Approved.", stance }), at), login });
+  ({ ...post(buildMessage({ verb: "ANSWER", from, to: ["author-x-bee"], head, body: "Approved.", stance }), at), login });
 const signed = (login: string, head: string, at = 9) => said("approves", login, head, at);
 const guardedFacts = (o: Partial<PrFacts> = {}) =>
   ({ repo: "acme/widget", head: "b".repeat(40), body: body(), files: [{ filename: "AGENTS.md", additions: 1, deletions: 1 }], prPosts: [], keepers: ["k1", "k2"], ...o }) as PrFacts;
@@ -729,9 +729,9 @@ test("a bold rule paragraph is a design row for its id and its quote, and a tabl
 
 test("only the keeper's own ANSWER is an approval", () => {
   const head = "b".repeat(40);
-  const peer = said("approves", "k1", head, 9, "peer");
+  const peer = said("approves", "k1", head, 9, "peer-bee-worker");
   assert.match(signOff(guardedFacts({ prPosts: [peer] })).awaited ?? "", /awaits the keeper's ANSWER approves/);
-  const asks = { ...post(msg("ASK", "keeper", "Why this head?", ["author-x"], head), 9), login: "k1" };
+  const asks = { ...post(msg("ASK", "keeper", "Why this head?", ["author-x-bee"], head), 9), login: "k1" };
   assert.match(signOff(guardedFacts({ prPosts: [asks] })).awaited ?? "", /awaits the keeper's ANSWER approves/);
 });
 
@@ -753,7 +753,7 @@ test("the keeper's latest decision on the head counts, and an ANSWER that says n
 
 test("an ASK to the keeper naming the head makes a change on no list await the approval too", () => {
   const [head, other] = ["b".repeat(40), "c".repeat(40)];
-  const ask = (to: string, h: string) => post(msg("ASK", "author-x", "May this gate land?", [to], h), 8);
+  const ask = (to: string, h: string) => post(msg("ASK", "author-x-bee", "May this gate land?", [to], h), 8);
   const change = (...prPosts: PrFacts["prPosts"]) =>
     signOff(guardedFacts({ repo: "opencharly/opencharly", files: [{ filename: "scripts/check-x.mjs", additions: 1, deletions: 1 }], prPosts }));
   assert.deepEqual(change(ask("keeper", head)), { awaited: `C12: this change awaits the keeper's ANSWER approves naming head ${head}` });
@@ -763,9 +763,9 @@ test("an ASK to the keeper naming the head makes a change on no list await the a
   });
   assert.match(change(ask("keeper", head), signed("k1", other)).awaited ?? "", /awaits/, "an approval of another head ends no wait");
   assert.deepEqual(change(ask("keeper", other)), {}, "a question about another head");
-  assert.deepEqual(change(ask("peer", head)), {}, "a question to another agent");
-  assert.deepEqual(change(post(msg("ASK", "stranger", "Is this safe?", ["keeper"], head), 8)), {}, "somebody else's question");
-  assert.deepEqual(change(post(msg("ANSWER", "author-x", "Done.", ["keeper"], head), 8)), {}, "a message that asks nothing");
+  assert.deepEqual(change(ask("peer-bee-worker", head)), {}, "a question to another agent");
+  assert.deepEqual(change(post(msg("ASK", "stranger-bee-bee", "Is this safe?", ["keeper"], head), 8)), {}, "somebody else's question");
+  assert.deepEqual(change(post(msg("ANSWER", "author-x-bee", "Done.", ["keeper"], head), 8)), {}, "a message that asks nothing");
 });
 
 test("before the push no head is signable, and an unguarded change needs no sign-off", () => {
@@ -775,8 +775,8 @@ test("before the push no head is signable, and an unguarded change needs no sign
 
 test("a push that replaces an approved head is refused, unless the head was blocked since or the keeper was asked about the new one", () => {
   const [old, next] = ["c".repeat(40), "b".repeat(40)];
-  const ask = (to: string, head: string, at: number) => post(msg("ASK", "author-x", "The base moved.", [to], head), at);
-  const block = (head: string, at: number) => post(msg("BLOCK", "pr-validator", "1. **C1 — x**", ["author-x"], head), at);
+  const ask = (to: string, head: string, at: number) => post(msg("ASK", "author-x-bee", "The base moved.", [to], head), at);
+  const block = (head: string, at: number) => post(msg("BLOCK", "pr-validator", "1. **C1 — x**", ["author-x-bee"], head), at);
   const round = (prPosts: PrFacts["prPosts"], o: Partial<PrFacts> = {}) => voidedApproval(guardedFacts({ pushed: old, prPosts, keepers: null, ...o }));
   const refused = new RegExp(`^C12: the keeper approved head ${old} .* replaces it with ${next}`);
   assert.match(round([signed("k1", old)]) ?? "", refused);
@@ -795,7 +795,7 @@ test("a push that replaces an approved head is refused, unless the head was bloc
   assert.equal(round([ask("keeper", old, 5), signed("k1", old), ask("keeper", next, 10)], unlisted), null);
   assert.equal(round([signed("k1", old)], unlisted), null);
   assert.equal(round([ask("keeper", next, 5), signed("k1", old)], unlisted), null, "the author asked about another head");
-  assert.match(round([signed("k1", old), post(msg("ASK", "stranger", "And this one?", ["keeper"], next), 10)]) ?? "", refused, "somebody else's question");
+  assert.match(round([signed("k1", old), post(msg("ASK", "stranger-bee-bee", "And this one?", ["keeper"], next), 10)]) ?? "", refused, "somebody else's question");
   // A push after the keeper's no loses nothing, and an answer that says neither word gave nothing.
   assert.equal(round([signed("k1", old), said("refuses", "k1", old, 10)]), null);
   assert.equal(round([said(undefined, "k1", old)]), null);

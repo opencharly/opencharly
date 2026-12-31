@@ -1,5 +1,5 @@
 ## CLAIM supports
 
-From: sync-client
+From: honey-swarm-drone
 
 A verb that takes no argument, given one.

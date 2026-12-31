@@ -1,6 +1,6 @@
 ## DONE
 
-From: sync-client
+From: honey-swarm-drone
 To: keeper
 
 A DONE addresses no one.

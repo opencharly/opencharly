@@ -39,7 +39,7 @@ claim is backed by output pasted in the description.
 - **A cross-repo reference is qualified** — `<owner>/<repo>#<n>` — and a closing keyword is
   plain text, never inside backticks. Write one only before an issue the PR closes: GitHub
   links any `close`/`fix`/`resolve` form before a reference, so "the closed #N" makes the PR
-  close #N, and close-out then owes it a `DONE`.
+  close #N on merge.
 - **A successor's body is re-derived**, never copied from the PR it supersedes.
 - `pr-check` decides the body's facts (step 12); whether what it says is true and whether its
   evidence is sufficient is judged by a reader: you, before the push, against this list, and the

@@ -11,7 +11,7 @@
  *               it, or one it awaits to its own ASK or RELINQUISH;
  *   obligations what needs the session now: an unanswered ASK or BLOCK, a RELINQUISH to answer,
  *               a claim that became valid, a lapsed reservation, and what landed work still
- *               owes — a DONE, an open issue, a remote branch;
+ *               owes — an open issue, a remote branch;
  *   worklist    the open issues of a work order, each placed on its HOP path, with the calls for
  *               help that stand on it.
  *
@@ -166,7 +166,7 @@ export function ownedSet(threads: Thread[], me: Me, nowEpoch: number, tMin = REP
 
 /** One thing that needs the session: a HOP due, or a close-out step of landed work. */
 export interface Obligation {
-  kind: Due["kind"] | "done" | "close" | "branch";
+  kind: Due["kind"] | "close" | "branch";
   key: string;
   /** Unix seconds: when it is due (0 = now). */
   at: number;
@@ -187,9 +187,9 @@ function filedOnly(body: string): Set<string> {
 
 /**
  * Everything that needs `me`: the HOP dues on every owned open thread and on the issues its
- * pull requests implement, and — for each of its pull requests that merged — the issue's DONE,
- * the issue itself while still open, and the remote branch while it exists. With `push`, only what
- * a push has to wait for.
+ * pull requests implement, and — for each of its pull requests that merged — the issue itself
+ * while still open, and the remote branch while it exists. With `push`, only what a push has to
+ * wait for.
  */
 export function obligations(open: Thread[], merged: Thread[], me: Me, nowEpoch: number, push = false): Obligation[] {
   const slug = slugOf([...open, ...merged], me);
@@ -214,12 +214,6 @@ export function obligations(open: Thread[], merged: Thread[], me: Me, nowEpoch: 
     const filed = filedOnly(pr.body);
     for (const issue of pr.closes) {
       if (filed.has(issue.key)) continue;
-      // The close-out asks what this session posted, never whether the path was valid when it was
-      // walked: the validator judged that on the merged pull request, and a DONE the path state
-      // would not count could not be posted again.
-      const posts = postsOf(issue);
-      const mine = (verb: string) => posts.some((p) => p.msg?.verb === verb && names(me, p.msg.from, p.msg.session));
-      if (mine("CLAIM") && !mine("DONE")) out.push({ kind: "done", key: issue.key, at: 0, what: `post DONE — ${pr.key} landed` });
       if (issue.state === "open") out.push({ kind: "close", key: issue.key, at: 0, what: `close it — ${pr.key} landed` });
     }
     if (pr.headBranch) out.push({ kind: "branch", key: pr.key, at: 0, what: `delete the remote branch ${pr.headBranch}` });
@@ -314,7 +308,7 @@ export const CLOSED_DAYS = 14;
 /**
  * The threads this session may watch (HOP.md rule 11), the input of `ownedSet` and `obligations`:
  * the open ones that name it, and the closed ones that name it and changed in the last CLOSED_DAYS
- * days, where an ASK it sent or received may still wait for its answer after a DONE closed the
+ * days, where an ASK it sent or received may still wait for its answer after the issue closed the
  * issue. Many sessions share one account, so the search is keyed on the session's own header
  * values, never on the account.
  */
@@ -392,7 +386,7 @@ export function toItems(keys: string[]): Item[] {
  * The verbs that belong on an issue, and the ones that judge a pull request head (HOP.md
  * sections 4, 5). An RCA belongs on either: the gate's no-verdict notice is one on a pull request.
  */
-const ISSUE_VERBS = new Set(["SPIKE", "PLAN", "CLAIM", "RELINQUISH", "DONE", "HELP"]);
+const ISSUE_VERBS = new Set(["SPIKE", "PLAN", "CLAIM", "RELINQUISH", "HELP"]);
 const PR_VERBS = new Set(["PASS", "BLOCK"]);
 
 /** A message judged ready to post: its text, and the issue's owner once it is posted ("" = unowned, null = not an issue verb). */
@@ -406,7 +400,7 @@ export interface Prepared {
  * problems that would make it have no effect (rule 1): a description verb; the grammar, a
  * takeover time earlier than Time from now, and the deployment's required fields; an issue verb on a pull request or a verdict on an issue; a verdict from the
  * pull request's author; a CLAIM without a PLAN, over a live owner or a reservation; a RELINQUISH
- * or DONE from a non-owner; a PLAN over an owner; a SPIKE without an RCA; an ANSWER to the
+ * from a non-owner; a PLAN over an owner; a SPIKE without an RCA; an ANSWER to the
  * validator that leaves a finding open. The CLI and every in-process binding post
  * through this one judge.
  */

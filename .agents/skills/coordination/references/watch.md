@@ -59,7 +59,7 @@ background job; a file, log or stream is the harness's monitor.
 
 | Wake | The ONE action |
 |---|---|
-| `MERGED` | Proceed to close-out: `DONE` on the issue, then close it |
+| `MERGED` | Proceed to close-out: close the issue |
 | `CLOSED` (a pull request) | It did not land: find its successor |
 | `CLOSED` (an issue) | It closed while watched: read its closing message for the outcome or where the work went. An issue already closed at a re-arm stays watched for its open question and does not wake |
 | `VERDICT … PASS` | Nothing to fix; keep watching until `MERGED` |

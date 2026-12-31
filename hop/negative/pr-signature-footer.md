@@ -1,6 +1,6 @@
 ## PR
 
-From: sync-client
+From: honey-swarm-drone
 
 ## Issue
 Closes #42.

@@ -139,7 +139,6 @@ export default {
             head: { type: "string", description: "the pull request head the message is about (required for PASS and BLOCK)" },
             wants: { type: "string", description: `what a HELP calls for (required for it): ${WANTS.join(", ")}` },
             needs: { type: "array", items: { type: "string" }, description: `the requires: labels the helper's host must prove (required for a HELP); ${REQUIRES_NONE} when any host will do` },
-            until: { type: "string", description: "when a HELP ends (required for it): a UTC minute, or hours from now such as 4h" },
             dryRun: { type: "boolean", description: "return the message; do NOT post it" },
             ...idProps,
           },
@@ -150,7 +149,7 @@ export default {
           if (input.body) argv.push("--body", String(input.body));
           for (const t of Array.isArray(input.to) ? input.to : input.to ? [input.to] : []) argv.push("--to", String(t));
           if (input.head) argv.push("--head", String(input.head));
-          for (const k of ["wants", "needs", "until"]) if (input[k]?.length) argv.push(`--${k}`, String(input[k]));
+          for (const k of ["wants", "needs"]) if (input[k]?.length) argv.push(`--${k}`, String(input[k]));
           if (input.dryRun) argv.push("--dry-run");
           return { content: (await runCli([...argv, ...(await identityArgs(input, conf, String(toolCtx?.sessionID ?? "")))])).text };
         },

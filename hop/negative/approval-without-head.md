@@ -1,6 +1,6 @@
 ## ANSWER approves
 
 From: keeper
-To: sync-client
+To: honey-swarm-drone
 
 An approval that names no head.

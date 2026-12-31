@@ -63,7 +63,7 @@ if (process.argv.includes("--self-test")) {
     ["a private verb table", (s) => s.replace("export const HARNESS", 'export const MY_VERBS = ["CLAIM", "PLAN"];\nexport const HARNESS')],
     ["the CLI is not run in process", (s) => s.replace('import { main } from "../../scripts/gh/cli.ts";', 'const main = async (..._a: any[]) => 0;')],
     ["a slug outside HOP's grammar", (s) => s.replace('.replace(/[^a-z0-9]+/g, "-")', '.replace(/[^a-z0-9_]+/g, "-")')],
-    ["a call for help without its fields", (s) => s.replace('for (const k of ["wants", "needs", "until"])', "for (const k of [])")],
+    ["a call for help without its fields", (s) => s.replace('for (const k of ["wants", "needs"])', "for (const k of [])")],
     ["a tool lost", (s) => s.replace('name: "hop_due"', 'name: "hop_due_gone"')],
   ];
   let bad = 0;
@@ -172,27 +172,27 @@ process.env.GITHUB_API_URL = `http://127.0.0.1:${server.address().port}`;
 }
 process.env.GITHUB_TOKEN = "test-token";
 const ctx = { sessionID: "ses_opencode_gate" };
-const id = { agent: "gate-slug", model: "Provider Model", confidence: "documentation reviewed" };
+const id = { agent: "gate-slug-bee", model: "Provider Model", confidence: "documentation reviewed" };
 try {
   const header = await HANDLERS.hop_header({ ...id }, ctx);
   ok(
-    header.content.startsWith("From: gate-slug\n\nHarness: OpenCode\nSession: ses_opencode_gate"),
+    header.content.startsWith("From: gate-slug-bee\n\nHarness: OpenCode\nSession: ses_opencode_gate"),
     `hop_header returns From: and the footer of the live OpenCode session [${header.content.replace(/\n/g, " | ")}]`,
   );
   const bodyFile = join(mkdtempSync(join(tmpdir(), "opencode-hop-")), "pr.md");
   writeFileSync(bodyFile, "## Issue\nCloses o/r#7.\n");
   const pr = await HANDLERS.hop_build({ verb: "PR", bodyFile, ...id }, ctx);
   ok(
-    pr.content.startsWith("## PR\n\nFrom: gate-slug\n\n## Issue\n") && pr.content.trimEnd().endsWith("Assisted-by: OpenCode Provider Model"),
+    pr.content.startsWith("## PR\n\nFrom: gate-slug-bee\n\n## Issue\n") && pr.content.trimEnd().endsWith("Assisted-by: OpenCode Provider Model"),
     `hop_build writes a PR description with its trailer block [${pr.content.replace(/\n/g, " | ")}]`,
   );
   const claim = await HANDLERS.hop_message({ verb: "CLAIM", item: "o/r#7", dryRun: true, ...id }, ctx);
   ok(/no PLAN on the issue/.test(claim.content), `hop_message refuses a CLAIM without a PLAN (HOP.md rule 4) [${claim.content}]`);
-  const ask = await HANDLERS.hop_message({ verb: "ASK", item: "o/r#7", to: ["peer"], body: "where does it stand?", dryRun: true, ...id }, ctx);
-  ok(ask.content.startsWith("## ASK\n\nFrom: gate-slug\nTo: peer\n\nwhere does it stand?\n\nHarness: OpenCode\nSession: ses_opencode_gate"), `hop_message builds a HOP ASK [${ask.content.split("\n").slice(0, 7).join(" | ")}]`);
-  const help = await HANDLERS.hop_message({ verb: "HELP", item: "o/r#7", wants: "RCA", needs: ["requires:kvm", "requires:amd64"], until: "4h", body: "Find the cause.", dryRun: true, ...id }, ctx);
-  ok(/^## HELP\n\nFrom: gate-slug\n\nWants: RCA\nNeeds: requires:kvm, requires:amd64\nUntil: \S+Z\n\nFind the cause\.\n/.test(help.content), `hop_message builds a HELP with its call block [${help.content.split("\n").slice(0, 9).join(" | ")}]`);
-  const due = await HANDLERS.hop_due({ agent: "gate-slug" }, ctx);
+  const ask = await HANDLERS.hop_message({ verb: "ASK", item: "o/r#7", to: ["peer-bee-worker"], body: "where does it stand?", dryRun: true, ...id }, ctx);
+  ok(ask.content.startsWith("## ASK\n\nFrom: gate-slug-bee\nTo: peer-bee-worker\n\nwhere does it stand?\n\nHarness: OpenCode\nSession: ses_opencode_gate"), `hop_message builds a HOP ASK [${ask.content.split("\n").slice(0, 7).join(" | ")}]`);
+  const help = await HANDLERS.hop_message({ verb: "HELP", item: "o/r#7", wants: "RCA", needs: ["requires:kvm", "requires:amd64"], body: "Find the cause.", dryRun: true, ...id }, ctx);
+  ok(/^## HELP\n\nFrom: gate-slug-bee\n\nWants: RCA\nNeeds: requires:kvm, requires:amd64\n\nFind the cause\.\n/.test(help.content), `hop_message builds a HELP with its call block [${help.content.split("\n").slice(0, 9).join(" | ")}]`);
+  const due = await HANDLERS.hop_due({ agent: "gate-slug-bee" }, ctx);
   ok(/OK {2}nothing is due/.test(due.content), `hop_due runs the derivation [${due.content}]`);
   ok(writes.length === 0, `nothing was written to GitHub (dry runs and reads only) [${writes.join(", ")}]`);
 } finally {

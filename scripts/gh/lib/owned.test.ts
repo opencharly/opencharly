@@ -28,29 +28,29 @@ const ARMED = Date.parse("2026-12-25T17:00:00Z") / 1000;
 
 test("between two whole reads, a waiting watch asks only for the threads that changed since the first", async () => {
   const asked = stubSearch([]);
-  const grown = ownedGrowth("o", { agent: "me", session: "" }, ARMED);
+  const grown = ownedGrowth("o", { agent: "me-bee-bee", session: "" }, ARMED);
   await grown(ARMED + 300);
   await grown(ARMED + FULL_READ_S - 1);
-  const changed = `org:o "me" in:body,comments updated:>=${at(ARMED - INDEX_LAG_S)}`;
+  const changed = `org:o "me-bee-bee" in:body,comments updated:>=${at(ARMED - INDEX_LAG_S)}`;
   assert.deepEqual(asked, [changed, changed]);
 });
 
 test("the owned set is read whole again when the last whole read is FULL_READ_S old", async () => {
   const asked = stubSearch([]);
-  const grown = ownedGrowth("o", { agent: "me", session: "" }, ARMED);
+  const grown = ownedGrowth("o", { agent: "me-bee-bee", session: "" }, ARMED);
   const whole = ARMED + FULL_READ_S;
   await grown(whole);
   await grown(whole + 300);
-  assert.equal(asked[0], 'org:o is:open "me" in:body,comments');
-  assert.match(asked[1], /^org:o is:closed "me" /);
-  assert.equal(asked[2], `org:o "me" in:body,comments updated:>=${at(whole - INDEX_LAG_S)}`);
+  assert.equal(asked[0], 'org:o is:open "me-bee-bee" in:body,comments');
+  assert.match(asked[1], /^org:o is:closed "me-bee-bee" /);
+  assert.equal(asked[2], `org:o "me-bee-bee" in:body,comments updated:>=${at(whole - INDEX_LAG_S)}`);
   assert.equal(asked.length, 3);
 });
 
 test("a whole read that failed is due again at the next poll", async () => {
   let failing = true;
   const asked = stubSearch([], () => failing);
-  const grown = ownedGrowth("o", { agent: "me", session: "" }, ARMED);
+  const grown = ownedGrowth("o", { agent: "me-bee-bee", session: "" }, ARMED);
   await assert.rejects(grown(ARMED + FULL_READ_S));
   failing = false;
   await grown(ARMED + FULL_READ_S + 300);
@@ -58,10 +58,10 @@ test("a whole read that failed is due again at the next poll", async () => {
 });
 
 test("a thread with a new ASK to the session joins the set", async () => {
-  const body = "## ASK\n\nFrom: peer\nTo: me\n\nWill you?\n\nHarness: Claude Code\nSession: s\nModel: Anthropic Claude\nConfidence: documentation reviewed\n";
-  const thread = { number: 7, title: "t", body: "", state: "open", created_at: at(ARMED - 9000), updated_at: at(ARMED + 100), user: { login: "peer" }, labels: [], repository_url: "https://api.github.com/repos/o/r" };
-  stubSearch([thread], undefined, [{ id: 1, user: { login: "peer" }, body, created_at: at(ARMED + 100) }]);
-  const items = await ownedGrowth("o", { agent: "me", session: "" }, ARMED)(ARMED + 300);
+  const body = "## ASK\n\nFrom: peer-bee-worker\nTo: me-bee-bee\n\nWill you?\n\nHarness: Claude Code\nSession: s\nModel: Anthropic Claude\nConfidence: documentation reviewed\n";
+  const thread = { number: 7, title: "t", body: "", state: "open", created_at: at(ARMED - 9000), updated_at: at(ARMED + 100), user: { login: "peer-bee-worker" }, labels: [], repository_url: "https://api.github.com/repos/o/r" };
+  stubSearch([thread], undefined, [{ id: 1, user: { login: "peer-bee-worker" }, body, created_at: at(ARMED + 100) }]);
+  const items = await ownedGrowth("o", { agent: "me-bee-bee", session: "" }, ARMED)(ARMED + 300);
   assert.deepEqual(items.map((i) => i.key), ["o/r#7"]);
 });
 

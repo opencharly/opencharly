@@ -597,8 +597,9 @@ const H1 = "a1".repeat(20);
 const H2 = "b2".repeat(20);
 const h12 = (h) => h.slice(0, 12);
 // A message in HOP.md section 2's form, written by the one builder; a SPIKE supports.
+const sid = (v) => (/^[a-z]$/.test(v) ? `${v}-bee-${v}` : v === "peer" ? "peer-bee-worker" : v);
 const msg = (verb, from, o = {}) =>
-  H.buildMessage({ verb, from, to: o.to ?? [], head: o.head, stance: verb === "SPIKE" ? (o.stance ?? "supports") : o.stance, takeover: o.takeover, session: o.session, body: o.body ?? "x" });
+  H.buildMessage({ verb, from: sid(from), to: (o.to ?? []).map(sid), head: o.head, stance: verb === "SPIKE" ? (o.stance ?? "supports") : o.stance, takeover: o.takeover, session: o.session, body: o.body ?? "x" });
 
 // ── the local GitHub ───────────────────────────────────────────────────────────────
 // A fixture supplies its own harness identity; an outer Codex session is not fixture input.
@@ -911,7 +912,7 @@ function cliReady(args, pattern, opts = {}) {
   return { ready, done };
 }
 const gate = { author: { login: "github-actions" } };
-const blockComment = (head, to = "slug-x") => ({ ...gate, body: msg("BLOCK", "pr-validator", { to: [to], head, body: "1. fix it" }) });
+const blockComment = (head, to = "slug-x-bee") => ({ ...gate, body: msg("BLOCK", "pr-validator", { to: [to], head, body: "1. fix it" }) });
 const inconclusiveComment = (head) => ({ ...gate, body: msg("RCA", "pr-validator", { head, body: "no review verdict was produced" }) });
 // A watch that misses its event ends by its own deadline, which starts after the read at arm.
 const watch = (...items) => ["watch", "--interval", "1", ...(items.includes("--timeout") ? [] : ["--timeout", "10"]), ...items];
@@ -920,7 +921,7 @@ const tools = (...rows) => ['const IDENTITY_FLAGS = ["agent"];', "export const C
 
 // ── B. the CLI, end to end ─────────────────────────────────────────────────────────
 // What more than one section uses.
-const idArgs = ["--agent", "slug-x", "--harness", "OpenCode", "--session", "ses_x", "--model", "M", "--confidence", "documentation reviewed"];
+const idArgs = ["--agent", "slug-x-bee", "--harness", "OpenCode", "--session", "ses_x", "--model", "M", "--confidence", "documentation reviewed"];
 const wideModel = "Anthropic Claude Opus 5.5 Extended Thinking Prev"; // Assisted-by: Claude Code <it> = 73 columns
 const prBody = join(runtime, "pr-body.md");
 writeFileSync(prBody, "## Issue\nCloses acme/widget#1.\n");
@@ -936,8 +937,8 @@ const node = (type, number, o = {}) => ({
   ...(type === "PullRequest" ? { headRefOid: o.headOid ?? H1, headRef: o.headRef ? { name: o.headRef, target: { oid: o.refOid ?? H1 } } : null, closingIssuesReferences: { nodes: o.closes ?? [] } } : {}),
 });
 const planned = [cm(1, msg("RCA", "a")), cm(2, msg("SPIKE", "a")), cm(3, msg("PLAN", "a"))];
-const meArgs = ["--agent", "slug-x", "--session", "ses_x"];
-const mineClaim = cm(10, msg("CLAIM", "slug-x", { session: "ses_x" }));
+const meArgs = ["--agent", "slug-x-bee", "--session", "ses_x"];
+const mineClaim = cm(10, msg("CLAIM", "slug-x-bee", { session: "ses_x" }));
 
 /** The demand grid, read from the tracker: what was filed in the wave, and which of it a merged pull request serves. */
 async function grid() {
@@ -948,8 +949,8 @@ async function grid() {
   const pr = (number, o = {}) => ({ event: "cross-referenced", source: { issue: { number, title: o.title ?? "fix: x", repository: { full_name: "acme/widget" }, pull_request: { merged_at: o.merged === false ? null : "2026-01-02T12:00:00Z" }, ...(o.hidden ? { repository: undefined } : {}) } } });
   const issue = (number, timeline, o = {}) => ({ ...node("Issue", number, { state: "CLOSED", createdAt: "2026-01-02T00:00:00Z", labels: ["category:runtime"], ...o }), closedAt: "2026-01-03T00:00:00Z", timeline });
   const handedBack = [cm(1, msg("RELINQUISH", "a"), "2026-01-02T01:00:00Z")];
-  const gateBlock = [cm(101, msg("BLOCK", "pr-validator", { to: ["slug-x"], head: H1, body: "1. fix it" }), "2026-01-02T02:00:00Z", "github-actions")];
-  const peerBlock = [cm(102, msg("BLOCK", "pr-validator", { to: ["slug-x"], head: H1, body: "1. fix it" }), "2026-01-02T02:00:00Z", "some-agent")];
+  const gateBlock = [cm(101, msg("BLOCK", "pr-validator", { to: ["slug-x-bee"], head: H1, body: "1. fix it" }), "2026-01-02T02:00:00Z", "github-actions")];
+  const peerBlock = [cm(102, msg("BLOCK", "pr-validator", { to: ["slug-x-bee"], head: H1, body: "1. fix it" }), "2026-01-02T02:00:00Z", "some-agent")];
   // A hand-over answered within Time: the slug `b` CLAIMs, posted by the login `tester`.
   const handOver = [cm(103, msg("RELINQUISH", "a", { to: ["b"], body: "done" }), "2026-01-02T01:00:00Z"), cm(104, msg("CLAIM", "b", { body: "mine" }), "2026-01-02T01:30:00Z")];
   filed = [
@@ -986,32 +987,29 @@ async function grid() {
   filed = [];
 }
 
-const hiveStatus = (from, word, { hive = "hive:deploy", hours = 2, proves = "requires:kvm", on = "" } = {}) =>
-  msg("STATUS", from, { stance: word, body: [`Hive: ${hive}`, `Until: ${new Date(Date.now() + hours * 3600e3).toISOString().slice(0, 16)}Z`, `Proves: ${proves}`, "Knows: charly-vm", "Takes: RCA, SPIKE", ...(on ? [`On: ${on}`] : [])].join("\n") });
+const hiveStatus = (from, word, { hive = "hive:deploy", proves = "requires:kvm", on = "" } = {}) =>
+  msg("STATUS", from, { stance: word, body: [`Hive: ${hive}`, `Proves: ${proves}`, "Knows: charly-vm-worker", "Takes: RCA, SPIKE", ...(on ? [`On: ${on}`] : [])].join("\n") });
 
 /** STATUS on the hives' discussions: `announce`, `members`, and the wait of a session with nothing in flight. */
 async function members() {
   scenario = null;
   const kvm = join(runtime, "kvm.json");
   writeFileSync(kvm, JSON.stringify({ capabilities: ["requires:kvm", "requires:amd64"] }));
-  const free = ["announce", "available", "--hive", "hive:deploy", "--until", "2h", "--knows", "charly-vm", "--takes", "RCA,SPIKE", "--profile", kvm, ...idArgs];
+  const free = ["announce", "available", "--hive", "hive:deploy", "--knows", "charly-vm-worker", "--takes", "RCA,SPIKE", "--profile", kvm, ...idArgs];
   hives.length = 0;
   graphql.length = 0;
   let r = await cli([...free, "--dry-run"]);
   const shown = r.out;
-  expect(r.code === 0 && /^## STATUS available\n\nFrom: slug-x\n\nHive: hive:deploy\nUntil: \S+Z\nProves: requires:kvm, requires:amd64\nKnows: charly-vm\nTakes: RCA, SPIKE\n\nHarness: /.test(shown) && graphql.length === 0, "announce --dry-run writes the STATUS, its Proves: from the host's profile, and posts nothing");
+  expect(r.code === 0 && /^## STATUS available\n\nFrom: slug-x-bee\n\nHive: hive:deploy\nProves: requires:kvm, requires:amd64\nKnows: charly-vm-worker\nTakes: RCA, SPIKE\n\nHarness: /.test(shown) && graphql.length === 0, "announce --dry-run writes the STATUS, its Proves: from the host's profile, and posts nothing");
   const none = join(runtime, "none.json");
   writeFileSync(none, JSON.stringify({ capabilities: [] }));
-  const minute = new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 16) + "Z";
-  const lists = ["--knows", "charly-vm", "--takes", "RCA", "--profile", kvm];
+    const lists = ["--knows", "charly-vm-worker", "--takes", "RCA", "--profile", kvm];
   for (const [what, args, says, opts] of [
-    ["away writes only the hive and the time", ["away", "--until", "1h"], /\n\nHive: hive:deploy\nUntil: \S+Z\n\nHarness: /],
-    ["working names the issue", ["working", "--until", "1h", "--on", "acme/widget#1", ...lists], /\nTakes: RCA\nOn: acme\/widget#1\n\nHarness: /],
-    ["a UTC minute stands as it was given", ["available", "--until", minute, ...lists], new RegExp(`\\nUntil: ${minute}\\n`)],
-    ["the longest time is a whole day", ["available", "--until", "24h", ...lists], /^## STATUS available/],
-    ["an empty profile proves nothing special", ["available", "--until", "1h", ...lists.slice(0, 4), "--profile", none], /\nProves: requires:none\n/],
-    ["the text follows the block", ["available", "--until", "1h", ...lists, "--body", "Anything small."], /\nTakes: RCA\n\nAnything small\.\n\nHarness: /],
-    ["the profile is the one the environment names", ["available", "--until", "1h", ...lists.slice(0, 4)], /\nProves: requires:none\n/, { env: { CHARLY_HIVE_PROFILE: none } }],
+    ["away writes only the hive", ["away"], /\n\nHive: hive:deploy\n\nHarness: /],
+    ["working names the issue", ["working", "--on", "acme/widget#1", ...lists], /\nTakes: RCA\nOn: acme\/widget#1\n\nHarness: /],
+    ["an empty profile proves nothing special", ["available", ...lists.slice(0, 4), "--profile", none], /\nProves: requires:none\n/],
+    ["the text follows the block", ["available", ...lists, "--body", "Anything small."], /\nTakes: RCA\n\nAnything small\.\n\nHarness: /],
+    ["the profile is the one the environment names", ["available", ...lists.slice(0, 4)], /\nProves: requires:none\n/, { env: { CHARLY_HIVE_PROFILE: none } }],
   ]) {
     r = await cli(["announce", ...args, "--hive", "deploy", ...idArgs, "--dry-run"], opts);
     expect(r.code === 0 && says.test(r.out), `announce: ${what}`);
@@ -1025,33 +1023,31 @@ async function members() {
   r = await cli(free);
   hives.shift();
   expect(r.code === 0 && graphql.join() === "addDiscussionComment", "a later announce costs one GraphQL request");
-  hives[0].comments.push(said(hiveStatus("peer-a", "working", { on: "acme/widget#1" }), 60), said(hiveStatus("peer-b", "available", { hours: -1 }), 7200), { ...said(hiveStatus("peer-c", "available"), 60), parent_id: 5 }, said("## STATUS idle\n\nFrom: peer-d\n", 60), said(hiveStatus("peer-e", "available", { proves: "requires:arm64" }), 60));
+  hives[0].comments.push(said(hiveStatus("peer-a-bee", "working", { on: "acme/widget#1" }), 60), said(hiveStatus("peer-b-bee", "available"), 90000), { ...said(hiveStatus("peer-c-bee", "available"), 60), parent_id: 5 }, said("## STATUS idle\n\nFrom: peer-bee-worker-d-bee\n", 60), said(hiveStatus("peer-e-bee", "available", { proves: "requires:arm64" }), 60));
   hives.push({ number: 95, title: "hive:deploy", node_id: "D9", html_url: "https://github.com/later", comments: [said(hiveStatus("peer-f", "available"), 60)] });
   graphql.length = 0;
   r = await cli(["members", "--hive", "hive:deploy"]);
   const names = r.out.split("\n").filter((l) => /^[A-Z]/.test(l)).map((l) => l.split(/\s+/)[1]).sort().join();
-  expect(r.code === 0 && names === "peer-a,peer-e,slug-x" && graphql.length === 0, `members lists each sender's live STATUS once, over REST: no ended one, no reply, no comment that is no STATUS, and the lowest discussion of a title (${names})`);
-  expect(/^WORKING +peer-a .* on=acme\/widget#1 /m.test(r.out) && /^3 of 3 member\(s\) .* https:\/\/github\.com\/d$/m.test(r.out), "members names the issue a working member is on, and the discussion");
+  expect(r.code === 0 && names === "peer-a-bee,peer-e-bee,slug-x-bee" && graphql.length === 0, `members lists each sender's live STATUS once, over REST: no ended one, no reply, no comment that is no STATUS, and the lowest discussion of a title (${names})`);
+  expect(/^WORKING +peer-a-bee .* on=acme\/widget#1 /m.test(r.out) && /^3 of 3 member\(s\) .* https:\/\/github\.com\/d$/m.test(r.out), "members names the issue a working member is on, and the discussion");
   // GitHub lists comments in no promised order: the later STATUS counts, and of two in one second the one with the higher id.
-  const old = said(hiveStatus("peer-g", "available", { hive: "hive:security" }), 90), late = said(hiveStatus("peer-g", "working", { hive: "hive:security", on: "acme/widget#2" }), 60);
-  const first = said(hiveStatus("peer-h", "available", { hive: "hive:security" }), 90), second = { ...said(hiveStatus("peer-h", "working", { hive: "hive:security", on: "acme/widget#3" }), 90), created_at: first.created_at };
+  const old = said(hiveStatus("peer-g-bee", "available", { hive: "hive:security" }), 90), late = said(hiveStatus("peer-g-bee", "working", { hive: "hive:security", on: "acme/widget#2" }), 60);
+  const first = said(hiveStatus("peer-h-bee", "available", { hive: "hive:security" }), 90), second = { ...said(hiveStatus("peer-h-bee", "working", { hive: "hive:security", on: "acme/widget#3" }), 90), created_at: first.created_at };
   hives.push({ number: 96, title: "hive:security", node_id: "D10", html_url: "https://github.com/s", comments: [late, old, second, first] });
   r = await cli(["members", "--hive", "hive:security", "--json"]);
-  expect(JSON.parse(r.out).members.map((x) => `${x.slug} ${x.stance}`).sort().join() === "peer-g working,peer-h working", "the latest STATUS counts, whatever the order GitHub lists them in");
+  expect(JSON.parse(r.out).members.map((x) => `${x.slug} ${x.stance}`).sort().join() === "peer-g-bee working,peer-h-bee working", "the latest STATUS counts, whatever the order GitHub lists them in");
   hives.pop();
   r = await cli(["members", "--hive", "hive:deploy", "--capability", "requires:kvm", "--json"]);
-  expect(r.code === 0 && JSON.parse(r.out).members.map((x) => x.slug).sort().join() === "peer-a,slug-x", "members --capability keeps the members that prove it");
+  expect(r.code === 0 && JSON.parse(r.out).members.map((x) => x.slug).sort().join() === "peer-a-bee,slug-x-bee", "members --capability keeps the members that prove it");
   for (const [args, why, opts] of [
     [["announce", "idle", "--hive", "hive:deploy", ...idArgs], /exactly one of available, working, away/],
-    [[...free.filter((a) => a !== "--until" && a !== "2h")], /--until is required/],
-    [[...free.map((a) => (a === "2h" ? "25h" : a))], /within 24 hours/],
     [[...free.map((a) => (a === "available" ? "working" : a))], /opens with exactly .*On:/],
-    [["announce", "available", "--hive", "hive:nowhere", "--until", "2h", ...idArgs], /no label 'hive:nowhere'/],
+    [["announce", "available", "--hive", "hive:nowhere", ...idArgs], /no label 'hive:nowhere'/],
     [["comment", "STATUS", "acme/widget#1", ...idArgs], /post it with `announce`/],
     [[...free.slice(0, 2), "now", ...free.slice(2)], /exactly one of available/],
     [[...free, "--colour", "red"], /--colour/],
     [free.filter((a) => a !== "--model" && a !== "M"), /model/i, { env: { GH_STATE_DIR: join(runtime, "no-model") } }],
-    [free.filter((a) => a !== "--knows" && a !== "charly-vm"), /needs --knows/],
+    [free.filter((a) => a !== "--knows" && a !== "charly-vm-worker"), /needs --knows/],
     [["members"], /--hive is required/],
     [["members", "--hive", "nowhere"], /no label 'hive:nowhere'/],
     [["members", "hive:deploy"], /no positional argument/],
@@ -1076,29 +1072,30 @@ async function members() {
   expect(r.code === 5 && /has no discussion category 'General'/.test(r.err), "a repository without the category cannot open a hive's discussion");
 
   // The wait of a session with nothing in flight.
-  const waitFor = (...more) => ["watch", "--owned", "--interval", "1", ...more, "--agent", "slug-x", "--session", "ses_x"];
+  const waitFor = (...more) => ["watch", "--owned", "--interval", "1", ...more, "--agent", "slug-x-bee", "--session", "ses_x"];
   search = () => [];
   hives.length = 0;
   // A STATUS ends on a whole minute, so the case that waits for the end runs beside the others, as another session.
-  const ends = new Date(Math.ceil((Date.now() + 5000) / 60000) * 60000);
-  hives.push({ number: 80, title: "hive:security", node_id: "D8", html_url: "https://github.com/s", comments: [said(hiveStatus("slug-y", "available", { hive: "hive:security", hours: (ends.getTime() - Date.now() + 500) / 3600e3 }), 10)] });
-  const ended = cli(["watch", "--owned", "--interval", "1", "--agent", "slug-y", "--session", "ses_y"], { timeoutMs: 90000 }).then((x) => ({ ...x, at: Date.now() }));
+  const ends = new Date(Date.now() + 900000);
+  const ageToBound = 10;
+  hives.push({ number: 80, title: "hive:security", node_id: "D8", html_url: "https://github.com/s", comments: [said(hiveStatus("slug-y-bee", "available", { hive: "hive:security" }), ageToBound)] });
+  const ended = cli(["watch", "--owned", "--interval", "1", "--timeout", "3", "--agent", "slug-y-bee", "--session", "ses_y"], { timeoutMs: 90000 }).then((x) => ({ ...x, at: Date.now() }));
   // The same end, for a session that has a thread to watch: it ends nothing.
-  hives.at(-1).comments.push(said(hiveStatus("slug-w", "available", { hive: "hive:security", hours: (ends.getTime() - Date.now() + 500) / 3600e3 }), 10));
+  hives.at(-1).comments.push(said(hiveStatus("slug-w-bee", "available", { hive: "hive:security" }), ageToBound));
   keep(node("Issue", 77, { comments: planned }));
-  const pastEnd = cli(["watch", "acme/widget#77", "--owned", "--interval", "1", "--no-arm-wake", "--timeout", String(Math.ceil((ends.getTime() - Date.now()) / 1000) + 3), "--agent", "slug-w", "--session", "ses_w"], { timeoutMs: 90000 }).then((x) => ({ ...x, at: Date.now() }));
+  const pastEnd = cli(["watch", "acme/widget#77", "--owned", "--interval", "1", "--no-arm-wake", "--timeout", "3", "--agent", "slug-w-bee", "--session", "ses_w"], { timeoutMs: 90000 }).then((x) => ({ ...x, at: Date.now() }));
   r = await cli(waitFor("--timeout", "2"));
   expect(r.code === 5 && /nothing to watch/.test(r.err), "a watch over nothing is refused");
-  hives.push({ number: 90, title: "hive:deploy", node_id: "D0", html_url: "https://github.com/d", comments: [said(hiveStatus("slug-x", "working", { on: "acme/widget#1" }), 60)] });
+  hives.push({ number: 90, title: "hive:deploy", node_id: "D0", html_url: "https://github.com/d", comments: [said(hiveStatus("slug-x-bee", "working", { on: "acme/widget#1" }), 60)] });
   r = await cli(waitFor("--timeout", "2"));
   expect(r.code === 5 && /nothing to watch/.test(r.err), "a session that says it is working has no such wait");
-  hives[1].comments.push(said(hiveStatus("slug-x", "available"), 30));
+  hives[1].comments.push(said(hiveStatus("slug-x-bee", "available"), 30));
   hives.push({ number: 97, title: "Ideas", node_id: "I", html_url: "https://github.com/i", comments: [] });
   charged.length = 0;
   r = await cli(waitFor("--timeout", "2"), { timeoutMs: 90000 });
   expect(r.code === 4 && /FREE +hive:deploy/.test(r.err), "a session whose STATUS says available waits with nothing in flight");
   expect(charged.some((u) => /discussions\/90\/comments/.test(u)) && !charged.some((u) => /discussions\/97\/comments/.test(u)), "only the hives' discussions are read, no other of the repository");
-  hives[0].comments.push(said(hiveStatus("slug-x", "available", { hive: "hive:security", hours: 5 }), 30));
+  hives[0].comments.push(said(hiveStatus("slug-x-bee", "available", { hive: "hive:security", hours: 5 }), 30));
   r = await cli(waitFor("--timeout", "2"), { timeoutMs: 90000 });
   expect(/FREE +hive:security/.test(r.err), "of two hives, the wait follows the STATUS that ends last");
   hives[0].comments.pop();
@@ -1119,19 +1116,19 @@ async function members() {
   expect(holding && r.code === 143 && next.code === 4, `a re-arm replaces a watcher that waits there (exit ${r.code}, re-arm ${next.code})`);
   const asked = cliReady(waitFor("--timeout", "30"), /FREE +hive:deploy/);
   await asked.ready;
-  search = (q) => /slug-y/.test(q) ? [] : [node("Issue", 8, { comments: [cm(1, msg("ASK", "peer-a", { to: ["slug-x"], body: "Can you test this on kvm?" }), iso(1))] })];
+  search = (q) => /slug-y-bee/.test(q) ? [] : [node("Issue", 8, { comments: [cm(1, msg("ASK", "peer-a-bee", { to: ["slug-x-bee"], body: "Can you test this on kvm?" }), iso(1))] })];
   r = await asked.done;
   expect(r.code === 0 && /^JOINED +acme\/widget#8/m.test(r.out), "a message addressed to it ends the wait");
   // A call for help: posted, listed, and heard by a waiting session that can answer it.
   search = () => [];
   thread = node("Issue", 1, { comments: planned });
-  const callFor = (needs, wants = "SPIKE") => ["comment", "HELP", "acme/widget#1", "--wants", wants, "--needs", needs, "--until", "2h", "--body", "Run it twice.", ...idArgs];
+  const callFor = (needs, wants = "SPIKE") => ["comment", "HELP", "acme/widget#1", "--wants", wants, "--needs", needs, "--body", "Run it twice.", ...idArgs];
   r = await cli(callFor("requires:kvm"));
-  expect(r.code === 0 && /^## HELP\n\nFrom: slug-x\n\nWants: SPIKE\nNeeds: requires:kvm\nUntil: \S+Z\n\nRun it twice\.\n/.test(posts.at(-1)), "comment HELP writes the call block from its flags");
+  expect(r.code === 0 && /^## HELP\n\nFrom: slug-x-bee\n\nWants: SPIKE\nNeeds: requires:kvm\n\nRun it twice\.\n/.test(posts.at(-1)), "comment HELP writes the call block from its flags");
   let count = posts.length;
-  r = await cli(["comment", "HELP", "acme/widget#1", "--wants", "SPIKE", "--until", "2h", "--body", "Run it twice.", ...idArgs]);
+  r = await cli(["comment", "HELP", "acme/widget#1", "--wants", "SPIKE", "--body", "Run it twice.", ...idArgs]);
   expect(r.code === 5 && /a HELP needs --wants .* --needs/.test(r.err) && posts.length === count, "a call that names no need is refused");
-  r = await cli(["comment", "ASK", "acme/widget#1", "--to", "peer-a", "--wants", "SPIKE", "--body", "Run it twice.", ...idArgs]);
+  r = await cli(["comment", "ASK", "acme/widget#1", "--to", "peer-a-bee", "--wants", "SPIKE", "--body", "Run it twice.", ...idArgs]);
   expect(r.code === 5 && /--wants belongs to a HELP/.test(r.err) && posts.length === count, "another verb takes no field of a call");
   r = await cli(callFor("requires:kvm", "share"));
   expect(r.code === 5 && /only an owner has a share/.test(r.err) && posts.length === count, "a share of an unowned issue is refused");
@@ -1140,19 +1137,19 @@ async function members() {
   thread = node("Issue", 1, { comments: planned, state: "CLOSED" });
   r = await cli(callFor("requires:kvm"));
   expect(r.code === 5 && /ends when its issue closes/.test(r.err) && posts.length === count, `a call on a closed issue is refused (${r.err})`);
-  thread = node("Issue", 1, { comments: [...planned, cm(4, msg("CLAIM", "peer-a"))] });
+  thread = node("Issue", 1, { comments: [...planned, cm(4, msg("CLAIM", "peer-a-bee"))] });
   r = await cli(callFor("requires:kvm"));
-  expect(r.code === 5 && /owned by peer-a/.test(r.err) && posts.length === count, "a call on another session's issue is refused");
-  const calling = (number, needs, wants = "SPIKE", hours = 2) => node("Issue", number, { labels: ["hive:deploy"], createdAt: `2026-01-0${number}T00:00:00Z`, comments: [...planned, cm(9, msg("HELP", "peer-a", { body: `Wants: ${wants}\nNeeds: ${needs}\nUntil: ${new Date(Date.now() + hours * 3600e3).toISOString().slice(0, 16)}Z\n\nRun it twice.` }), iso(3 * 3600))] });
+  expect(r.code === 5 && /owned by peer-a-bee/.test(r.err) && posts.length === count, "a call on another session's issue is refused");
+  const calling = (number, needs, wants = "SPIKE", hours = 2) => node("Issue", number, { labels: ["hive:deploy"], createdAt: `2026-01-0${number}T00:00:00Z`, comments: [...planned, cm(9, msg("HELP", "peer-a-bee", { body: `Wants: ${wants}\nNeeds: ${needs}\n\nRun it twice.` }), iso(3 * hours * 3600))] });
   // Its issue needs a cluster for the fresh proof; the call on it needs only kvm.
   const clustered = calling(5, "requires:kvm");
   clustered.labels.nodes.push({ name: "requires:kubernetes" });
-  const order = [calling(1, "requires:kvm", "SPIKE", -1), calling(2, "requires:arm64"), calling(3, "requires:kvm")];
+  const order = [calling(1, "requires:kvm", "SPIKE", 9), calling(2, "requires:arm64"), calling(3, "requires:kvm")];
   thread = order[0];
   search = (q) => (/label:"hive:deploy"/.test(q) ? order : []);
   const keysOf = (out) => [...out.matchAll(/^[A-Z-]+ +acme\/widget#(\d) /gm)].map((x) => x[1]).join("");
   r = await cli(["worklist", "--label", "hive:deploy"]);
-  expect(r.code === 0 && /^READY +acme\/widget#2 .*\nHELP +acme\/widget#2  from=peer-a wants=SPIKE needs=requires:arm64 until=\S+Z: Run it twice\.$/m.test(r.out) && keysOf(r.out) === "22331", `worklist lists the issues that call for help first, and no call that has ended (${keysOf(r.out)})`);
+  expect(r.code === 0 && /^READY +acme\/widget#2 .*\nHELP +acme\/widget#2  from=peer-a-bee wants=SPIKE needs=requires:arm64 until=\S+Z: Run it twice\.$/m.test(r.out) && keysOf(r.out) === "22331", `worklist lists the issues that call for help first, and no call that has ended (${keysOf(r.out)})`);
   r = await cli(["worklist", "--label", "hive:deploy", "--profile", kvm]);
   expect(r.code === 0 && keysOf(r.out) === "3312", `a work list for a host puts first and shows only the calls that host can answer (${keysOf(r.out)})`);
   r = await cli(["worklist", "--label", "hive:deploy", "--calls", "--profile", kvm]);
@@ -1178,7 +1175,7 @@ async function members() {
   await hears.ready;
   search = (q) => (/label:"hive:deploy"/.test(q) ? order : []);
   r = await hears.done;
-  expect(r.code === 0 && /^HELP +acme\/widget#3  from=peer-a wants=SPIKE/m.test(r.out) && !/widget#[12]/.test(r.out), "a call it can answer ends the wait");
+  expect(r.code === 0 && /^HELP +acme\/widget#3  from=peer-a-bee wants=SPIKE/m.test(r.out) && !/widget#[12]/.test(r.out), "a call it can answer ends the wait");
   r = await cli(waitFor("--timeout", "2"));
   expect(r.code === 0 && /^HELP +acme\/widget#3/m.test(r.out), `a first arm ends at once at a call that stands (${r.code})`);
   r = await cli(waitFor("--no-arm-wake", "--timeout", "2"));
@@ -1203,44 +1200,44 @@ async function members() {
   expect(r.code === 4 && /could not be read; the watch asks again at its first poll/.test(r.err) && /asks again at the next poll/.test(r.err), `calls that cannot be read do not end it (${r.code})`);
 
   r = await ended;
-  expect(r.code === 0 && /^FREE-ENDED +hive:security/m.test(r.out) && r.at >= ends.getTime() && r.at < ends.getTime() + 15_000, `the wait ends with the STATUS (${r.code}, ${r.at - ends.getTime()} ms after it: ${r.out}${r.err})`);
+  expect(r.code === 4 && /^TIMEOUT/m.test(r.out), `a live STATUS keeps the wait open (${r.code}: ${r.out}${r.err})`);
   r = await pastEnd;
-  expect(r.code === 4 && /^FREE +hive:security/m.test(r.err) && !/FREE-ENDED/.test(r.out) && r.at > ends.getTime(), `the end of the STATUS does not end a watch with threads (${r.code}: ${r.out}${r.err})`);
+  expect(r.code === 4 && /^TIMEOUT/m.test(r.out), `a watch with threads and a live STATUS times out (${r.code}: ${r.out}${r.err})`);
   search = () => [];
   hives.length = 0;
 }
 
 /** The threads the `due` and `session` sections search: what the session owns, what is a peer's, what has landed. */
 function threads() {
-  const askedMe = node("Issue", 10, { comments: [...planned, mineClaim, cm(11, msg("ASK", "peer", { to: ["slug-x"], body: "please rebase" }), iso(60))] });
-  const myPr = node("PullRequest", 20, { body: "## Issue\nx\n\nFrom: slug-x\nHarness: OpenCode", closes: [node("Issue", 13)], comments: [cm(12, msg("BLOCK", "pr-validator", { to: ["slug-x"], head: H1 }), iso(30), "github-actions")] });
-  const peersOnly = node("Issue", 11, { comments: [cm(13, msg("CLAIM", "peer"))] });
+  const askedMe = node("Issue", 10, { comments: [...planned, mineClaim, cm(11, msg("ASK", "peer-bee-worker", { to: ["slug-x-bee"], body: "please rebase" }), iso(60))] });
+  const myPr = node("PullRequest", 20, { body: "## Issue\nx\n\nFrom: slug-x-bee\nHarness: OpenCode", closes: [node("Issue", 13)], comments: [cm(12, msg("BLOCK", "pr-validator", { to: ["slug-x-bee"], head: H1 }), iso(30), "github-actions")] });
+  const peersOnly = node("Issue", 11, { comments: [cm(13, msg("CLAIM", "peer-bee-worker"))] });
   // A merged PR's branch NAME can head something newer: the session's slug names its branch, so a
   // second PR reuses it, or the branch takes commits after the merge. GitHub resolves `headRef` by
   // name, so only the ref's own commit tells the merged head from what replaced it.
-  const reusingPr = node("PullRequest", 36, { body: "## Issue\nx\n\nFrom: slug-x\nHarness: OpenCode", headRef: "feat/y", headOid: H2, refOid: H2 });
+  const reusingPr = node("PullRequest", 36, { body: "## Issue\nx\n\nFrom: slug-x-bee\nHarness: OpenCode", headRef: "feat/y", headOid: H2, refOid: H2 });
   // A thread is the session's without a comment of its own: an issue it FILED (its description's
   // trailer block names it), and any thread where a message is addressed To: it.
-  const filedByMe = node("Issue", 40, { body: "## Problem statement\nx\n\nFrom: slug-x\nHarness: OpenCode", comments: [cm(40, msg("ASK", "peer", { to: ["slug-x"], body: "which scope?" }), iso(60))] });
-  const addressedToMe = node("Issue", 41, { body: "## Problem statement\nx\n\nFrom: peer\nHarness: OpenCode", comments: [cm(41, msg("ASK", "peer", { to: ["slug-x"], body: "can you take the producer leg?" }), iso(60))] });
-  const filedQuiet = node("Issue", 42, { body: "## Problem statement\nx\n\nFrom: slug-x\nHarness: OpenCode" });
+  const filedByMe = node("Issue", 40, { body: "## Problem statement\nx\n\nFrom: slug-x-bee\nHarness: OpenCode", comments: [cm(40, msg("ASK", "peer-bee-worker", { to: ["slug-x-bee"], body: "which scope?" }), iso(60))] });
+  const addressedToMe = node("Issue", 41, { body: "## Problem statement\nx\n\nFrom: peer-bee-worker\nHarness: OpenCode", comments: [cm(41, msg("ASK", "peer-bee-worker", { to: ["slug-x-bee"], body: "can you take the producer leg?" }), iso(60))] });
+  const filedQuiet = node("Issue", 42, { body: "## Problem statement\nx\n\nFrom: slug-x-bee\nHarness: OpenCode" });
   // An ASK to the session on the second page of a long thread is owed as one on the first is.
-  const longAsked = node("Issue", 46, { comments: [...Array.from({ length: 120 }, (_, i) => cm(2000 + i, `note ${i}`, iso(600))), cm(47, msg("ASK", "peer", { to: ["slug-x"], body: "which tag?" }), iso(300))] });
+  const longAsked = node("Issue", 46, { comments: [...Array.from({ length: 120 }, (_, i) => cm(2000 + i, `note ${i}`, iso(600))), cm(47, msg("ASK", "peer-bee-worker", { to: ["slug-x-bee"], body: "which tag?" }), iso(300))] });
   // Every open thread the session sent a message on is watched until it closes — a bare RCA, an
   // answered ASK and an unanswered one alike.
-  const postedOnly = node("Issue", 43, { comments: [cm(43, msg("RCA", "slug-x", { session: "ses_x" }))] });
-  const awaitingPeer = node("Issue", 44, { comments: [cm(44, msg("ASK", "slug-x", { session: "ses_x", to: ["peer"], body: "does #487 touch propose_basis?" }), iso(60))] });
-  const answeredMine = node("Issue", 45, { comments: [cm(45, msg("ASK", "slug-x", { session: "ses_x", to: ["peer"], body: "which leg first?" }), iso(120)), cm(46, msg("ANSWER", "peer", { to: ["slug-x"], body: "the producer" }), iso(60))] });
+  const postedOnly = node("Issue", 43, { comments: [cm(43, msg("RCA", "slug-x-bee", { session: "ses_x" }))] });
+  const awaitingPeer = node("Issue", 44, { comments: [cm(44, msg("ASK", "slug-x-bee", { session: "ses_x", to: ["peer-bee-worker"], body: "does #487 touch propose_basis?" }), iso(60))] });
+  const answeredMine = node("Issue", 45, { comments: [cm(45, msg("ASK", "slug-x-bee", { session: "ses_x", to: ["peer-bee-worker"], body: "which leg first?" }), iso(120)), cm(46, msg("ANSWER", "peer-bee-worker", { to: ["slug-x-bee"], body: "the producer" }), iso(60))] });
   const open = [askedMe, myPr, peersOnly, reusingPr, filedByMe, addressedToMe, filedQuiet, postedOnly, awaitingPeer, answeredMine, longAsked];
-  const landedIssue = node("Issue", 30, { landed: true, comments: [...planned, cm(14, msg("CLAIM", "slug-x"))] });
-  const landedPr = node("PullRequest", 31, { state: "MERGED", merged: true, body: "## Issue\nx\n\n## Filed issues\n- acme/widget#34 filed, not fixed\n\nFrom: slug-x\nHarness: OpenCode", headRef: "feat/x", closes: [landedIssue, node("Issue", 34)] });
-  const peersLanded = node("PullRequest", 32, { state: "MERGED", merged: true, body: "## Issue\nx\n\nFrom: peer\nHarness: OpenCode", headRef: "feat/peer", closes: [node("Issue", 33)] });
-  const reusedLanded = node("PullRequest", 35, { state: "MERGED", merged: true, body: "## Issue\nx\n\nFrom: slug-x\nHarness: OpenCode", headRef: "feat/y", headOid: H1, refOid: H2 });
+  const landedIssue = node("Issue", 30, { landed: true, comments: [...planned, cm(14, msg("CLAIM", "slug-x-bee"))] });
+  const landedPr = node("PullRequest", 31, { state: "MERGED", merged: true, body: "## Issue\nx\n\n## Filed issues\n- acme/widget#34 filed, not fixed\n\nFrom: slug-x-bee\nHarness: OpenCode", headRef: "feat/x", closes: [landedIssue, node("Issue", 34)] });
+  const peersLanded = node("PullRequest", 32, { state: "MERGED", merged: true, body: "## Issue\nx\n\nFrom: peer-bee-worker\nHarness: OpenCode", headRef: "feat/peer", closes: [node("Issue", 33)] });
+  const reusedLanded = node("PullRequest", 35, { state: "MERGED", merged: true, body: "## Issue\nx\n\nFrom: slug-x-bee\nHarness: OpenCode", headRef: "feat/y", headOid: H1, refOid: H2 });
   // An issue whose SPIKE the path state does not count (it refutes), so the
   // PLAN, CLAIM and DONE after it are void there: its DONE from the session is still on the thread.
-  const voidPathIssue = node("Issue", 38, { landed: true, comments: [cm(15, msg("RCA", "slug-x")), cm(16, msg("SPIKE", "slug-x", { stance: "refutes", body: "candidate (a) fails" })), cm(17, msg("PLAN", "slug-x")), cm(18, msg("CLAIM", "slug-x")), cm(19, msg("DONE", "slug-x"))] });
-  const voidPathLanded = node("PullRequest", 39, { state: "MERGED", merged: true, body: "## Issue\nx\n\nFrom: slug-x\nHarness: OpenCode", closes: [voidPathIssue] });
-  const advancedLanded = node("PullRequest", 37, { state: "MERGED", merged: true, body: "## Issue\nx\n\nFrom: slug-x\nHarness: OpenCode", headRef: "feat/z", headOid: H1, refOid: H2 });
+  const voidPathIssue = node("Issue", 38, { landed: true, comments: [cm(15, msg("RCA", "slug-x-bee")), cm(16, msg("SPIKE", "slug-x-bee", { stance: "refutes", body: "candidate (a) fails" })), cm(17, msg("PLAN", "slug-x-bee")), cm(18, msg("CLAIM", "slug-x-bee")), cm(19, msg("DONE", "slug-x-bee"))] });
+  const voidPathLanded = node("PullRequest", 39, { state: "MERGED", merged: true, body: "## Issue\nx\n\nFrom: slug-x-bee\nHarness: OpenCode", closes: [voidPathIssue] });
+  const advancedLanded = node("PullRequest", 37, { state: "MERGED", merged: true, body: "## Issue\nx\n\nFrom: slug-x-bee\nHarness: OpenCode", headRef: "feat/z", headOid: H1, refOid: H2 });
   return { open, landedPr, peersLanded, reusedLanded, voidPathLanded, advancedLanded };
 }
 
@@ -1345,20 +1342,20 @@ async function contract() {
     expect(/^WAKE {5}acme\/widget#1 {2}.*\(already needs you/.test(W.armWakeReport(it, snap())), "the ARM-WAKE line carries its own verb");
 
     // comment — another session's HOP message wakes, this session's own never does
-    const peer = (id, where = "#1") => seen(id, msg("ASK", "peer", { to: ["me", "third"], session: "other-2", body: "moved" }), "aitrawog", where);
-    const mine = (id) => seen(id, msg("ASK", "me", { to: ["peer"], session: "me-1" }));
+    const peer = (id, where = "#1") => seen(id, msg("ASK", "peer-bee-worker", { to: ["me-bee-me", "third-bee-third"], session: "other-2", body: "moved" }), "aitrawog", where);
+    const mine = (id) => seen(id, msg("ASK", "me-bee-me", { to: ["peer-bee-worker"], session: "me-1" }));
     eq(W.watchEvent(snap(), snap({ commentLog: [peer("1")] }), W.parseEvents(undefined), evOpts), "comment", "another session's new message on the PR wakes COMMENT");
     eq(W.watchEvent(snap(), snap({ commentLog: [peer("1", "acme/widget#9")] }), W.parseEvents(undefined), evOpts), "comment", "a new message on an issue the PR closes wakes COMMENT");
     eq(W.watchEvent(snap(), snap({ commentLog: [mine("1")] }), W.parseEvents(undefined), evOpts), null, "this session's own message never wakes it");
     eq(W.watchEvent(snap({ commentLog: [peer("1")] }), snap({ commentLog: [peer("1")] }), W.parseEvents(undefined), evOpts), null, "a message already seen does not wake again");
-    expect(/^COMMENT  acme\/widget#1  acme\/widget#9 ASK from=peer to=me,third: moved/.test(
+    expect(/^COMMENT  acme\/widget#1  acme\/widget#9 ASK from=peer-bee-worker to=me-bee-me,third-bee-third: moved/.test(
       W.formatWake(it, "comment", snap(), snap({ commentLog: [peer("1", "acme/widget#9")] }), { ...evOpts, check: W.DEFAULT_CHECK })),
     "the COMMENT wake names where, the verb, the sender, the addressees and the first body line");
 
     // HOP's timers: an ASK To: me wakes at once, as ASK
     const askMe = snap({ commentLog: [{ ...peer("1"), at: nowS - 60 }] });
-    eq(W.watchEvent(snap(), askMe, W.parseEvents(undefined), { ...evOpts, me: "me" }), "ask", "an ASK addressed To: this agent wakes ASK, not a bare COMMENT");
-    expect(/^ASK      acme\/widget#1  #1: ASK from peer: moved/.test(W.formatWake(it, "ask", snap(), askMe, { ...evOpts, me: "me", check: W.DEFAULT_CHECK })), "the ASK wake names the thread, the asker and the question");
+    eq(W.watchEvent(snap(), askMe, W.parseEvents(undefined), { ...evOpts, me: "me-bee-me" }), "ask", "an ASK addressed To: this agent wakes ASK, not a bare COMMENT");
+    expect(/^ASK      acme\/widget#1  #1: ASK from peer-bee-worker: moved/.test(W.formatWake(it, "ask", snap(), askMe, { ...evOpts, me: "me-bee-me", check: W.DEFAULT_CHECK })), "the ASK wake names the thread, the asker and the question");
 
     // closed — a PR's close and an ISSUE's close mean different things (#1423)
     const issueSnap = (o) => snap({ isPr: false, mergeState: "", ...o });
@@ -1389,9 +1386,9 @@ async function contract() {
     expect(!W.armNotable(done("1", "failure"), { ...evOpts, events: W.parseEvents("merged") }) && W.armNotable(done("1", "failure"), { ...evOpts, events: W.parseEvents("verdict") }),
       "armNotable: a BLOCK at arm wakes only a watch that selected `verdict` (#1434)");
     const authoredBy = (slug) => ({ "#1": `## Issue\nx\n\nFrom: ${slug}\nHarness: Claude Code` });
-    expect(!W.armNotable(done("1", "failure", { descriptions: authoredBy("peer") }), { ...evOpts, me: "me" }), "armNotable: a BLOCK on a PR another agent authors is that author's work, not this session's");
-    expect(W.armNotable(done("1", "failure", { descriptions: authoredBy("me") }), { ...evOpts, me: "me" }), "armNotable: a BLOCK on this session's own PR needs it");
-    expect(W.armNotable(snap({ commentLog: [peer("1")] }), { ...evOpts, me: "me" }), "armNotable: an unanswered ASK To: this session needs it at arm");
+    expect(!W.armNotable(done("1", "failure", { descriptions: authoredBy("peer-bee-worker") }), { ...evOpts, me: "me-bee-me" }), "armNotable: a BLOCK on a PR another agent authors is that author's work, not this session's");
+    expect(W.armNotable(done("1", "failure", { descriptions: authoredBy("me-bee-me") }), { ...evOpts, me: "me-bee-me" }), "armNotable: a BLOCK on this session's own PR needs it");
+    expect(W.armNotable(snap({ commentLog: [peer("1")] }), { ...evOpts, me: "me-bee-me" }), "armNotable: an unanswered ASK To: this session needs it at arm");
 
     // the watch lock key names WHO watches and what
     {
@@ -1471,8 +1468,8 @@ async function watcher() {
   r = await cli(watch("--no-arm-wake", "acme/widget#1"));
   expect(r.code === 0 && /^VERDICT  acme\/widget#1  BLOCK  /.test(r.out), "a RE-RUN that BLOCKs again fires VERDICT BLOCK (#628), and --no-arm-wake did not re-report the arm");
   expect(/^NEEDS-YOU  1 item\(s\) already need you and will not wake this watch: acme\/widget#1$/m.test(r.err), "a silent re-arm names every item that already needs the session");
-  scenario = (n) => ({ run: n === 1 ? failed : { id: 12, status: "COMPLETED", conclusion: "FAILURE" }, comments: [blockComment(H1, "peer")], prBody: "## Issue\nx\n\nFrom: peer\nHarness: Claude Code" });
-  r = await cli([...watch("--no-arm-wake", "acme/widget#1"), "--agent", "slug-x", "--session", "ses_x"]);
+  scenario = (n) => ({ run: n === 1 ? failed : { id: 12, status: "COMPLETED", conclusion: "FAILURE" }, comments: [blockComment(H1, "peer-bee-worker")], prBody: "## Issue\nx\n\nFrom: peer-bee-worker\nHarness: Claude Code" });
+  r = await cli([...watch("--no-arm-wake", "acme/widget#1"), "--agent", "slug-x-bee", "--session", "ses_x"]);
   expect(!/NEEDS-YOU/.test(r.err), "a BLOCK on a PR another agent authors is that author's work: NEEDS-YOU does not name it");
 
   scenario = (n) => ({ run: n === 1 ? failed : { id: 13, status: "COMPLETED", conclusion: "SUCCESS" } });
@@ -1543,12 +1540,12 @@ async function watcher() {
   }
   {
     // The holder of this watch's lock is a process that ignores the signal.
-    const key = L.watchKey({ agent: "slug-x", session: "ses_x" }, { owned: false, items: ["acme/widget#1"], events: W.parseEvents(undefined), workflow: W.DEFAULT_WORKFLOW, check: W.DEFAULT_CHECK });
+    const key = L.watchKey({ agent: "slug-x-bee", session: "ses_x" }, { owned: false, items: ["acme/widget#1"], events: W.parseEvents(undefined), workflow: W.DEFAULT_WORKFLOW, check: W.DEFAULT_CHECK });
     const path = L.lockPath(key, { GH_WATCH_RUNTIME_DIR: runtime });
     const holder = spawn(process.execPath, ["-e", 'process.on("SIGTERM", () => {}); console.log("ready"); setInterval(() => {}, 1000);'], { stdio: ["ignore", "pipe", "ignore"] });
     await new Promise((res) => holder.stdout.once("data", res));
     writeFileSync(path, `${holder.pid}\n`);
-    r = await cli([...watch("acme/widget#1"), "--agent", "slug-x", "--session", "ses_x"]);
+    r = await cli([...watch("acme/widget#1"), "--agent", "slug-x-bee", "--session", "ses_x"]);
     holder.kill("SIGKILL");
     rmSync(path, { force: true });
     expect(r.code === 6 && r.err === `gh watch: this session's earlier watcher, process ${holder.pid}, did not exit; stop that process and arm again\n`,
@@ -1587,11 +1584,11 @@ async function watcher() {
   expect(r.code === 0 && new RegExp(`^CHECKS   acme\\/widget#1  failing on ${h12(H1)}: ci \\/ test:failure`).test(r.out), "a sibling check failing after arm wakes CHECKS");
 
   // messages: another session's HOP message on an issue the PR closes wakes; this session's own does not
-  const peerMsg = { author: { login: "aitrawog" }, body: msg("ANSWER", "peer", { to: ["me"], session: "other-2", body: "moved" }) };
-  const mineMsg = { author: { login: "aitrawog" }, body: msg("ASK", "me", { to: ["peer"], session: "me-1" }) };
+  const peerMsg = { author: { login: "aitrawog" }, body: msg("ANSWER", "peer-bee-worker", { to: ["me-bee-me"], session: "other-2", body: "moved" }) };
+  const mineMsg = { author: { login: "aitrawog" }, body: msg("ASK", "me-bee-me", { to: ["peer-bee-worker"], session: "me-1" }) };
   scenario = (n) => ({ run: passed, linked: [{ number: 9, comments: n === 1 ? [] : [{ id: 7, ...peerMsg }] }] });
   r = await cli(watch("--timeout", "10", "--session", "me-1", "acme/widget#1"));
-  expect(r.code === 0 && /^COMMENT  acme\/widget#1  acme\/widget#9 ANSWER from=peer to=me: moved/.test(r.out), "another session's HOP message on an issue the PR closes wakes COMMENT with where, its verb, its sender, its addressees and its first body line");
+  expect(r.code === 0 && /^COMMENT  acme\/widget#1  acme\/widget#9 ANSWER from=peer-bee-worker to=me-bee-me: moved/.test(r.out), "another session's HOP message on an issue the PR closes wakes COMMENT with where, its verb, its sender, its addressees and its first body line");
   scenario = (n) => ({ run: passed, comments: n === 1 ? [] : [{ id: 8, ...mineMsg }] });
   r = await cli(watch("--timeout", "3", "--session", "me-1", "acme/widget#1"));
   expect(r.code === 4, "this session's own message never wakes it (exit 4)");
@@ -1664,11 +1661,11 @@ async function watcher() {
 async function trailer() {
   let r;
   r = await cli(["build", "PR", "--body-file", prBody, ...idArgs]);
-  eq(r.out, "## PR\n\nFrom: slug-x\n\n## Issue\nCloses acme/widget#1.\n\nFrom: slug-x\nHarness: OpenCode\nSession: ses_x\nModel: M\nConfidence: documentation reviewed\nAssisted-by: OpenCode M\n", "build PR writes the description with its trailer block as its footer, Assisted-by derived");
-  r = await cli(["build", "ANSWER", "refuses", "--to", "peer", "--head", "a".repeat(40), "--body-file", prBody, ...idArgs]);
-  expect(r.code === 0 && r.out.startsWith("## ANSWER refuses\n\nFrom: slug-x\nTo: peer\n"), `build writes an ANSWER's decision on its verb line (exit ${r.code}: ${r.err})`);
-  r = await cli(["build", "ISSUE", "--from", "a-person", "--body-file", prBody]);
-  eq(r.out, "## ISSUE\n\nFrom: a-person\n\n## Issue\nCloses acme/widget#1.\n", "build --from writes a person's description, with no footer");
+  eq(r.out, "## PR\n\nFrom: slug-x-bee\n\n## Issue\nCloses acme/widget#1.\n\nFrom: slug-x-bee\nHarness: OpenCode\nSession: ses_x\nModel: M\nConfidence: documentation reviewed\nAssisted-by: OpenCode M\n", "build PR writes the description with its trailer block as its footer, Assisted-by derived");
+  r = await cli(["build", "ANSWER", "refuses", "--to", "peer-bee-worker", "--head", "a".repeat(40), "--body-file", prBody, ...idArgs]);
+  expect(r.code === 0 && r.out.startsWith("## ANSWER refuses\n\nFrom: slug-x-bee\nTo: peer-bee-worker\n"), `build writes an ANSWER's decision on its verb line (exit ${r.code}: ${r.err})`);
+  r = await cli(["build", "ISSUE", "--from", "a-person-bee", "--body-file", prBody]);
+  eq(r.out, "## ISSUE\n\nFrom: a-person-bee\n\n## Issue\nCloses acme/widget#1.\n", "build --from writes a person's description, with no footer");
   r = await cli(["header", "--confidence", "syntax check only"], { env: { CLAUDE_CODE_SESSION_ID: "cc-9", COORD_AGENT: "a", COORD_MODEL: "M" } });
   expect(r.code === 0 && r.out.includes("Harness: Claude Code\nSession: cc-9\n"), "header reads Claude Code's own session id");
   r = await cli(["header", "--agent", "a", "--model", "M", "--confidence", "documentation reviewed"]);
@@ -1717,16 +1714,16 @@ async function trailer() {
     }
   }
   // A squash commit wraps a description at 72 columns: a wider trailer line would leave it with no trailer block.
-  r = await cli(["build", "PR", "--body-file", prBody, "--agent", "wide-slug", "--model", wideModel, "--confidence", "documentation reviewed"], { env: { CLAUDE_CODE_SESSION_ID: "cc-wide", COORD_AGENT: "" } });
+  r = await cli(["build", "PR", "--body-file", prBody, "--agent", "wide-slug-bee", "--model", wideModel, "--confidence", "documentation reviewed"], { env: { CLAUDE_CODE_SESSION_ID: "cc-wide", COORD_AGENT: "" } });
   expect(r.code === 5 && r.out === "" && /Assisted-by: is 73 columns, wider than the 72/.test(r.err), "build refuses a trailer line wider than the squash wrap (exit 5), and prints no description");
-  r = await cli(["build", "PR", "--body-file", prBody, "--agent", "wide-slug", "--model", wideModel.slice(0, -1), "--confidence", "documentation reviewed"], { env: { CLAUDE_CODE_SESSION_ID: "cc-wide", COORD_AGENT: "" } });
+  r = await cli(["build", "PR", "--body-file", prBody, "--agent", "wide-slug-bee", "--model", wideModel.slice(0, -1), "--confidence", "documentation reviewed"], { env: { CLAUDE_CODE_SESSION_ID: "cc-wide", COORD_AGENT: "" } });
   expect(r.code === 0 && r.out.endsWith("Assisted-by: Claude Code Anthropic Claude Opus 5.5 Extended Thinking Pre\n"), "a trailer line of exactly 72 columns is printed");
   // An automation that runs no model writes the L1 form: Harness, Session and Confidence, with no
   // Model and no Assisted-by (HOP.md section 9; the keeper's ruling on opencharly/opencharly#1790).
   {
     const autoBody = join(runtime, "auto-body.md");
-    writeFileSync(autoBody, "## Changes\nx\n\nFrom: refresh\nHarness: GitHub Actions charly-refresh\nSession: run-1\nConfidence: analysed on a live system\n");
-    r = await cli(["build", "PR", "--body-file", autoBody, "--no-model", "--agent", "refresh", "--harness", "GitHub Actions charly-refresh", "--session", "run-1", "--confidence", "analysed on a live system"]);
+    writeFileSync(autoBody, "## Changes\nx\n\nFrom: refresh-bee-worker\nHarness: GitHub Actions charly-refresh\nSession: run-1\nConfidence: analysed on a live system\n");
+    r = await cli(["build", "PR", "--body-file", autoBody, "--no-model", "--agent", "refresh-bee-worker", "--harness", "GitHub Actions charly-refresh", "--session", "run-1", "--confidence", "analysed on a live system"]);
     expect(r.code === 0 && /Harness: GitHub Actions charly-refresh\nSession: run-1\nConfidence: analysed on a live system/.test(r.out) && !/Model:|Assisted-by:/.test(r.out), "build --no-model writes the automation block with no Model and no Assisted-by");
   }
   {
@@ -1770,7 +1767,7 @@ async function comment() {
   thread = node("Issue", 1, { comments: planned });
   r = await cli(["comment", "CLAIM", "acme/widget#1", "--body", "Implementing the PLAN above.", ...idArgs]);
   expect(
-    r.code === 0 && posts.at(-1) === "## CLAIM\n\nFrom: slug-x\n\nImplementing the PLAN above.\n\nHarness: OpenCode\nSession: ses_x\nModel: M\nConfidence: documentation reviewed\n" &&
+    r.code === 0 && posts.at(-1) === "## CLAIM\n\nFrom: slug-x-bee\n\nImplementing the PLAN above.\n\nHarness: OpenCode\nSession: ses_x\nModel: M\nConfidence: documentation reviewed\n" &&
       assigned.at(-1)?.method === "POST" && /watch it: node scripts\/gh\/cli\.ts watch --owned/.test(r.out),
     "comment posts a valid CLAIM in HOP's form, assigns the owner, and prints the watch command",
   );
@@ -1789,7 +1786,7 @@ async function comment() {
     // yet, so an exit without draining loses them however fast this process reads.
     const dir = mkdtempSync(join(tmpdir(), "gh-pipe-"));
     const file = join(dir, "pr.md");
-    writeFileSync(file, `## PR\n\nFrom: author-x\n\n## Issue\nCloses acme/widget#9.\n\n## Changes\n${"a long line of the description\n".repeat(100000)}\nFrom: author-x\nHarness: h\nSession: s\nModel: m\nConfidence: theoretical suggestion\nAssisted-by: h m\n`);
+    writeFileSync(file, `## PR\n\nFrom: author-x-bee\n\n## Issue\nCloses acme/widget#9.\n\n## Changes\n${"a long line of the description\n".repeat(100000)}\nFrom: author-x-bee\nHarness: h\nSession: s\nModel: m\nConfidence: theoretical suggestion\nAssisted-by: h m\n`);
     const deferred = join(dir, "deferred.mjs");
     writeFileSync(deferred, "const real = process.stdout.write.bind(process.stdout);\nprocess.stdout.write = (chunk, encoding, callback) => { setImmediate(() => real(chunk, encoding, callback)); return true; };\n");
     const r2 = spawnSync(process.execPath, ["--import", deferred, join(root, "scripts/gh/cli.ts"), "parse", "--as", "description", "--file", file], { encoding: "utf8", maxBuffer: 1 << 27 });
@@ -1807,28 +1804,28 @@ async function comment() {
     await new Promise((done) => closed.listen(0, "127.0.0.1", done));
     const { port } = closed.address();
     await new Promise((done) => closed.close(done));
-    const r3 = await cli(["session", "start", "--agent", "slug-x"], { input: "", env: { GITHUB_API_URL: `http://127.0.0.1:${port}` } });
+    const r3 = await cli(["session", "start", "--agent", "slug-x-bee"], { input: "", env: { GITHUB_API_URL: `http://127.0.0.1:${port}` } });
     expect(
       r3.out.includes("network error: fetch failed (ECONNREFUSED"),
       `a request that gets no response names its cause (${r3.out.trim().slice(-120)})`,
     );
   }
-  thread = node("Issue", 1, { comments: [...planned, cm(4, msg("CLAIM", "peer"))] });
+  thread = node("Issue", 1, { comments: [...planned, cm(4, msg("CLAIM", "peer-bee-worker"))] });
   before = posts.length;
   r = await cli(["comment", "CLAIM", "acme/widget#1", ...idArgs]);
   expect(r.code === 5 && /owned by peer/.test(r.err) && posts.length === before, "comment refuses a CLAIM over a live owner");
   r = await cli(["comment", "DONE", "acme/widget#1", "--body", "x", ...idArgs]);
-  expect(r.code === 5 && /only the owner posts DONE/.test(r.err), "comment refuses a DONE from a non-owner (HOP.md rule 6)");
+  expect(r.code === 5 && /invalid verb 'DONE'/.test(r.err), "comment refuses the removed DONE verb (HOP.md section 3)");
   r = await cli(["comment", "ASK", "acme/widget#1", ...idArgs]);
   expect(r.code === 5 && /an ASK carries at least 1 To:/.test(r.err), "comment refuses an ASK with no To:");
-  r = await cli(["comment", "ASK", "acme/widget#1", "--to", "peer", "--to", "keeper", "--body", "where does it stand?", "--dry-run", ...idArgs]);
-  expect(r.code === 0 && r.out.startsWith("## ASK\n\nFrom: slug-x\nTo: peer\nTo: keeper\n\nwhere does it stand?\n\nHarness: OpenCode"), "comment --dry-run writes one To: line per addressee, the footer last, and posts nothing");
-  r = await cli(["comment", "ASK", "acme/widget#1", "--to", "peer", "--body", "q", "--dry-run", ...idArgs]);
+  r = await cli(["comment", "ASK", "acme/widget#1", "--to", "peer-bee-worker", "--to", "keeper", "--body", "where does it stand?", "--dry-run", ...idArgs]);
+  expect(r.code === 0 && r.out.startsWith("## ASK\n\nFrom: slug-x-bee\nTo: peer-bee-worker\nTo: keeper\n\nwhere does it stand?\n\nHarness: OpenCode"), "comment --dry-run writes one To: line per addressee, the footer last, and posts nothing");
+  r = await cli(["comment", "ASK", "acme/widget#1", "--to", "peer-bee-worker", "--body", "q", "--dry-run", ...idArgs]);
   expect(r.code === 0, `comment --dry-run judges a message and posts nothing (exit ${r.code})`);
   r = await cli(["comment", "SPIKE", "acme/widget#1", "--body", "Tried z; rc=0 now.", "--dry-run", ...idArgs]);
   expect(r.code === 5 && /a SPIKE takes supports or refutes/.test(r.err), "comment refuses a SPIKE whose verb line states no stance");
   r = await cli(["comment", "SPIKE", "acme/widget#1", "refutes", "--body", "Tests the RCA above.\nCandidate: z.", "--dry-run", ...idArgs]);
-  expect(r.code === 0 && r.out.startsWith("## SPIKE refutes\n\nFrom: slug-x\n"), "comment writes a SPIKE's stance on its verb line");
+  expect(r.code === 0 && r.out.startsWith("## SPIKE refutes\n\nFrom: slug-x-bee\n"), "comment writes a SPIKE's stance on its verb line");
   const spikeOnly = thread;
   thread = node("Issue", 1, { comments: [] });
   r = await cli(["comment", "SPIKE", "acme/widget#1", "supports", "--body", "Tried z; rc=0 now.", "--dry-run", ...idArgs]);
@@ -1840,7 +1837,7 @@ async function comment() {
   r = await answerTo(`1. Fixed at ${"b".repeat(40)}.`);
   expect(r.code === 0, `comment takes an ANSWER that disposes of every finding (exit ${r.code})`);
   const answer = (...args) => cli(["comment", "ANSWER", "acme/widget#12", ...args, "--head", "b".repeat(40), "--dry-run", ...idArgs]);
-  r = await answer("--to", "peer", "--body", "The branch is free.");
+  r = await answer("--to", "peer-bee-worker", "--body", "The branch is free.");
   expect(r.code === 0, `comment takes an ANSWER to a peer while a finding of the BLOCK is open (exit ${r.code})`);
   r = await answer("approves", "--to", "pr-validator", "--body", "I read the change at this head.");
   expect(r.code === 0, `comment takes an ANSWER approves while a finding of the BLOCK is open (exit ${r.code})`);
@@ -1850,33 +1847,33 @@ async function comment() {
   r = await answerTo("The work goes on in acme/widget#13.");
   expect(r.code === 0, `comment takes the ANSWER on a closed pull request that links its successor (exit ${r.code})`);
   thread = spikeOnly;
-  r = await cli(["comment", "ANSWER", "acme/widget#1", "supports", "--to", "peer", "--body", "x", "--dry-run", ...idArgs]);
+  r = await cli(["comment", "ANSWER", "acme/widget#1", "supports", "--to", "peer-bee-worker", "--body", "x", "--dry-run", ...idArgs]);
   expect(r.code === 5 && /an ANSWER takes nothing, or approves or refuses/.test(r.err), "comment refuses an ANSWER with another verb's stance");
-  r = await cli(["comment", "CLAIM", "acme/widget#1", "--to", "peer", "--to", "keeper", "--dry-run", ...idArgs]);
+  r = await cli(["comment", "CLAIM", "acme/widget#1", "--to", "peer-bee-worker", "--to", "keeper", "--dry-run", ...idArgs]);
   expect(r.code === 5 && /a CLAIM carries at most 1 To:/.test(r.err), "comment refuses a CLAIM with two To:");
-  r = await cli(["comment", "ASK", "acme/widget#1", "takeover", "earliest", "--to", "peer", "--body", "x", "--dry-run", ...idArgs]);
+  r = await cli(["comment", "ASK", "acme/widget#1", "takeover", "earliest", "--to", "peer-bee-worker", "--body", "x", "--dry-run", ...idArgs]);
   expect(r.code === 0 && /^## ASK takeover \d{4}-\d{2}-\d{2}T\d{2}:\d{2}Z\n/.test(r.out), "comment ASK takeover earliest writes a UTC minute on the verb line");
-  r = await cli(["comment", "ASK", "acme/widget#1", "takeover", "2020-01-01T00:00Z", "--to", "peer", "--body", "x", "--dry-run", ...idArgs]);
+  r = await cli(["comment", "ASK", "acme/widget#1", "takeover", "2020-01-01T00:00Z", "--to", "peer-bee-worker", "--body", "x", "--dry-run", ...idArgs]);
   expect(r.code === 5 && /earlier than Time from now/.test(r.err), "comment refuses a takeover time earlier than Time from now");
   r = await cli(["comment", "ISSUE", "acme/widget#1", "--body", "x", "--dry-run", ...idArgs]);
   expect(r.code === 5 && /is a description/.test(r.err), "comment refuses a description verb on a thread");
   const auto = ["--agent", "pr-validator", "--harness", "GitHub Actions", "--session", "run-1", "--confidence", "analysed on a live system"];
-  r = await cli(["comment", "ASK", "acme/widget#1", "--to", "peer", "--body", "x", "--dry-run", ...auto]);
+  r = await cli(["comment", "ASK", "acme/widget#1", "--to", "peer-bee-worker", "--body", "x", "--dry-run", ...auto]);
   expect(r.code === 5 && /missing --model/.test(r.err), "an automation's message without --no-model is refused: charly's profile requires Model:");
-  r = await cli(["comment", "ASK", "acme/widget#1", "--to", "peer", "--body", "x", "--dry-run", "--no-model", ...auto]);
+  r = await cli(["comment", "ASK", "acme/widget#1", "--to", "peer-bee-worker", "--body", "x", "--dry-run", "--no-model", ...auto]);
   expect(r.code === 0 && /\n\nHarness: GitHub Actions\nSession: run-1\nConfidence: analysed on a live system\n+$/.test(r.out) && !/Model:/.test(r.out), "comment --no-model writes an automation's message: Harness:, no Model: (HOP.md section 9)");
-  r = await cli(["build", "ASK", "--to", "peer", "--body-file", prBody, "--no-model", ...auto]);
+  r = await cli(["build", "ASK", "--to", "peer-bee-worker", "--body-file", prBody, "--no-model", ...auto]);
   expect(r.code === 0 && /\n\nHarness: GitHub Actions\nSession: run-1\nConfidence: analysed on a live system\n+$/.test(r.out) && !/Model:/.test(r.out), "build --no-model writes an automation's message: Harness:, no Model: (HOP.md section 9)");
-  r = await cli(["build", "ASK", "--to", "peer", "--body-file", prBody, ...auto]);
+  r = await cli(["build", "ASK", "--to", "peer-bee-worker", "--body-file", prBody, ...auto]);
   expect(r.code === 5 && /missing --model/.test(r.err), "build without --no-model refuses an automation's message with no Model:");
   r = await cli(["build", "PR", "--body-file", prBody, "--no-model", ...auto]);
   expect(r.code === 0 && /\n\nFrom: pr-validator\nHarness: GitHub Actions\nSession: run-1\nConfidence: analysed on a live system\n+$/.test(r.out) && !/Model:|Assisted-by:/.test(r.out), "build PR --no-model ends with a trailer block without Model: or Assisted-by:");
   r = await cli(["slug", "1Password_User"]);
-  expect(r.code === 0 && r.out === "u-1password-user\n", "slug writes an account name as a slug (HOP.md section 12)");
-  r = await cli(["comment", "PASS", "acme/widget#1", "--to", "peer", "--head", H1, ...idArgs]);
+  expect(r.code === 0 && r.out === "password-user-worker\n", "slug writes an account name as a slug (HOP.md section 12)");
+  r = await cli(["comment", "PASS", "acme/widget#1", "--to", "peer-bee-worker", "--head", H1, ...idArgs]);
   expect(r.code === 5 && /judges a pull request head/.test(r.err), "comment refuses a verdict on an issue");
-  thread = node("PullRequest", 2, { body: "## PR\n\nFrom: slug-x\n\n## Issue\nx\n\nFrom: slug-x\nHarness: OpenCode" });
-  r = await cli(["comment", "BLOCK", "acme/widget#2", "--to", "peer", "--head", H1, "--body", "1. x", ...idArgs]);
+  thread = node("PullRequest", 2, { body: "## PR\n\nFrom: slug-x-bee\n\n## Issue\nx\n\nFrom: slug-x-bee\nHarness: OpenCode" });
+  r = await cli(["comment", "BLOCK", "acme/widget#2", "--to", "peer-bee-worker", "--head", H1, "--body", "1. x", ...idArgs]);
   expect(r.code === 5 && /never one of the pull request's authors/.test(r.err), "comment refuses a verdict from the pull request's author");
   r = await cli(["comment", "CLAIM", "acme/widget#2", ...idArgs]);
   expect(r.code === 5 && /belongs on the issue/.test(r.err), "comment refuses an issue verb on a pull request");
@@ -1906,7 +1903,7 @@ async function prCheck() {
     const head = git("rev-parse", "HEAD");
     const row = (id, q) => `| the change | ${id} — "${q}" | conforms — it holds |`;
     const description = (rows) => [
-      "## PR\n\nFrom: author-x",
+      "## PR\n\nFrom: author-x-bee",
       "## Issue\nCloses acme/widget#9.",
       "## Problem statement\nThe check passed on a finding.\n- Observed behaviour: exit 0\n- Expected behaviour: exit 1",
       "## Root cause analysis\nThe exit status was dropped.",
@@ -1917,13 +1914,13 @@ async function prCheck() {
       "## Change classification\n- Change class: tooling.",
       "---",
       "All comments on this pull request should use [HOP](https://github.com/opencharly/opencharly/blob/main/HOP.md).",
-      "From: author-x\nHarness: Claude Code\nSession: s1\nModel: Anthropic Claude Opus 5.5\nConfidence: analysed on a live system\nAssisted-by: Claude Code Anthropic Claude Opus 5.5",
+      "From: author-x-bee\nHarness: Claude Code\nSession: s1\nModel: Anthropic Claude Opus 5.5\nConfidence: analysed on a live system\nAssisted-by: Claude Code Anthropic Claude Opus 5.5",
     ].join("\n\n");
     thread = node("Issue", 9, { comments: [
-      cm(1, msg("RCA", "author-x")),
-      cm(2, msg("SPIKE", "author-x", { body: "Tests the RCA above.\n\n**Winner:** (a)\n\n`make check` printed ok (exit 0)." })),
-      cm(3, msg("PLAN", "author-x")),
-      cm(4, msg("CLAIM", "author-x")),
+      cm(1, msg("RCA", "author-x-bee")),
+      cm(2, msg("SPIKE", "author-x-bee", { body: "Tests the RCA above.\n\n**Winner:** (a)\n\n`make check` printed ok (exit 0)." })),
+      cm(3, msg("PLAN", "author-x-bee")),
+      cm(4, msg("CLAIM", "author-x-bee")),
     ] });
     const run = async (rows) => {
       writeFileSync(join(wt, "body.md"), description(rows));
@@ -1940,7 +1937,7 @@ async function prCheck() {
     let pj = await run([d1, row("D-DEMO-90", "anything")]);
     let o = parsed(pj.out);
     expect(
-      pj.code === 1 && o?.item === "acme/widget (not yet opened)" && o.head === head && o.author === "author-x" &&
+      pj.code === 1 && o?.item === "acme/widget (not yet opened)" && o.head === head && o.author === "author-x-bee" &&
         JSON.stringify(o.findings) === JSON.stringify([{ id: "C3", what: "D-DEMO-90 has no row in DESIGN.md" }]),
       `pr-check --json gives the item, the head, the author and each finding by its rule id, and exits 1 on a finding (exit ${pj.code}: ${pj.out.trim()} ${pj.err.trim()})`,
     );
@@ -1971,7 +1968,7 @@ async function prCheck() {
 
     o = parsed(pj.out);
     expect(
-      pj.code === 0 && o?.author === "author-x" && o.head === head && Array.isArray(o.findings) && o.findings.length === 0,
+      pj.code === 0 && o?.author === "author-x-bee" && o.head === head && Array.isArray(o.findings) && o.findings.length === 0,
       `pr-check --json exits 0 with no findings on a description that keeps the contract (exit ${pj.code}: ${pj.out.trim()} ${pj.err.trim()})`,
     );
     // The hook mode: the git pre-push hooks hand over the refs; a branch with an open pull request is
@@ -1991,10 +1988,10 @@ async function prCheck() {
     expect(pp.code === 1 && /FINDING  C3: D-DEMO-90 has no row in DESIGN\.md/.test(pp.out), `the hook mode refuses refs whose open pull request breaks the contract, with the gate's rule id (exit ${pp.code}: ${pp.out.trim()} ${pp.err.trim()})`);
     // The pull request's thread is judged as the gate judges it: a BLOCK addressed to the author with no
     // ANSWER holds the push, so the next run cannot fail its contract check on it.
-    thread = node("PullRequest", 12, { closes: [issue9], comments: [cm(51, blockComment(head, "author-x").body, iso(60), "github-actions")] });
+    thread = node("PullRequest", 12, { closes: [issue9], comments: [cm(51, blockComment(head, "author-x-bee").body, iso(60), "github-actions")] });
     openPulls = [{ number: 12, title: "feat(gh): one script", body: keeps }];
     pp = await hookRun();
-    expect(pp.code === 1 && /FINDING  C1: BLOCK 51 has no ANSWER from author-x/.test(pp.out), `the hook mode refuses refs whose open pull request holds a BLOCK with no ANSWER from its author (exit ${pp.code}: ${pp.out.trim()} ${pp.err.trim()})`);
+    expect(pp.code === 1 && /FINDING  C1: BLOCK 51 has no ANSWER from author-x-bee/.test(pp.out), `the hook mode refuses refs whose open pull request holds a BLOCK with no ANSWER from its author (exit ${pp.code}: ${pp.out.trim()} ${pp.err.trim()})`);
     // A thread that cannot be read is no pass: with pull request 12's thread not served (the local
     // GitHub answers 404 for it), the hook mode exits non-zero and names the pull request.
     thread = issue9;
@@ -2015,7 +2012,7 @@ async function prCheck() {
       const next = git("rev-parse", "HEAD");
       openPulls = [{ number: 12, title: "feat(gh): one script", body: keeps }];
       pullsByNumber = { 12: { number: 12, title: "feat(gh): one script", head: { ref: "feat/x", sha: head } } };
-      const approval = cm(71, msg("ANSWER", "keeper", { stance: "approves", to: ["author-x"], head, body: "Approved." }), iso(90), "k1");
+      const approval = cm(71, msg("ANSWER", "keeper", { stance: "approves", to: ["author-x-bee"], head, body: "Approved." }), iso(90), "k1");
       const pushOver = async (...since) => {
         thread = node("PullRequest", 12, { closes: [issue9], comments: [approval, ...since] });
         const r = await cli(["pr-check", "--push", "https://github.com/acme/widget.git"], { cwd: wt, input: `refs/heads/feat/x ${next} refs/heads/feat/x ${head}\n` });
@@ -2024,9 +2021,9 @@ async function prCheck() {
       const lost = `FINDING  C12: the keeper approved head ${head} (ANSWER 71), and this push replaces it with ${next}`;
       let v = await pushOver();
       expect(v.code === 1 && v.said.includes(lost), `the hook mode refuses a push that voids the keeper's approval of the head it replaces (exit ${v.code}: ${v.said.slice(0, 400)})`);
-      v = await pushOver(cm(72, msg("ASK", "author-x", { to: ["keeper"], head: next, body: "Please approve this head: the base moved." }), iso(60), "author-x"));
+      v = await pushOver(cm(72, msg("ASK", "author-x-bee", { to: ["keeper"], head: next, body: "Please approve this head: the base moved." }), iso(60), "author-x-bee"));
       expect(v.code === 0, `the hook mode passes it once an ASK to the keeper names the new head (exit ${v.code}: ${v.said.slice(0, 400)})`);
-      v = await pushOver(cm(73, blockComment(head, "author-x").body, iso(60), "github-actions"), cm(74, msg("ANSWER", "author-x", { to: ["pr-validator"], head: next, body: "1. fixed." }), iso(30), "author-x"));
+      v = await pushOver(cm(73, blockComment(head, "author-x-bee").body, iso(60), "github-actions"), cm(74, msg("ANSWER", "author-x-bee", { to: ["pr-validator"], head: next, body: "1. fixed." }), iso(30), "author-x-bee"));
       expect(v.code === 0, `the hook mode passes the fix of an approved head that was blocked since (exit ${v.code}: ${v.said.slice(0, 400)})`);
       git("reset", "-q", "--hard", head);
       openPulls = [];
@@ -2036,7 +2033,7 @@ async function prCheck() {
     // The gate's own run, on an opened pull request with the keeper set: a guarded change whose head no
     // keeper has approved yet exits 3 with no finding, and the approval of that head makes it 0.
     {
-      const signedBy = (id, login, at, stance = "approves") => cm(id, msg("ANSWER", "keeper", { stance, to: ["author-x"], head: at, body: "Approved." }), iso(60), login);
+      const signedBy = (id, login, at, stance = "approves") => cm(id, msg("ANSWER", "keeper", { stance, to: ["author-x-bee"], head: at, body: "Approved." }), iso(60), login);
       const gateRun = async (comments, rows = null, file = { filename: "README.cue" }, item = "acme/widget#12") => {
         rows ??= [d1, row("D-DEMO-1", "Comments describe present code"), row("D-DEMO-2", "Live boundaries are tested against the real service")];
         thread = node("PullRequest", 12, { closes: [issue9], comments });
@@ -2064,7 +2061,7 @@ async function prCheck() {
       servedFiles = {};
       g = await gateRun([signedBy(61, "k1", "0".repeat(40))]);
       expect(g.code === 3 && g.o?.findings.length === 0, `an approval of an earlier head leaves the head's own awaited (exit ${g.code}: ${g.said})`);
-      g = await gateRun([cm(63, msg("ASK", "author-x", { to: ["keeper"], head, body: "May this gate land?" }), iso(60))], null, { filename: "scripts/check-x.mjs" });
+      g = await gateRun([cm(63, msg("ASK", "author-x-bee", { to: ["keeper"], head, body: "May this gate land?" }), iso(60))], null, { filename: "scripts/check-x.mjs" });
       expect(g.code === 3 && g.o?.findings.length === 0 && g.o.awaited === `C12: this change awaits the keeper's ANSWER approves naming head ${head}`, `an ASK to the keeper naming the head makes a change on no list wait (exit ${g.code}: ${g.said})`);
       g = await gateRun([], [d1, row("D-DEMO-90", "anything")]);
       expect(g.code === 1 && g.o?.findings.length === 1 && g.o.findings[0].id === "C3" && !!g.o.awaited, `a finding beside an awaited approval exits 1, and names only the finding (exit ${g.code}: ${g.said})`);
@@ -2238,7 +2235,7 @@ async function prCheckTexts() {
     git("commit", "-q", "-m", "design");
     const head = git("rev-parse", "HEAD");
     const body = [
-      "## PR\n\nFrom: slug-x",
+      "## PR\n\nFrom: slug-x-bee",
       "## Issue\nCloses acme/widget#9.",
       "## Problem statement\nThe check passed on a finding.\n- Observed behaviour: exit 0\n- Expected behaviour: exit 1",
       "## Root cause analysis\nThe exit status was dropped.",
@@ -2248,10 +2245,10 @@ async function prCheckTexts() {
       "## Rulebook compliance\n- C3 — the map.\n\n### Plan conformance\n**Winning candidate:** (a)\n\n| Planned change | Governing requirement | Disposition |\n|---|---|---|\n| one row | D-WORKTREE-7 — \"Only the worktree's own commit holds this row\" | conforms — it holds |",
       "## Change classification\n- Change class: docs",
       "---\n\nAll comments on this pull request should use [HOP](https://github.com/opencharly/opencharly/blob/main/HOP.md).",
-      "From: slug-x\nHarness: Claude Code\nSession: ses_x\nModel: Anthropic Claude Sonnet 5.5\nConfidence: analysed on a live system\nAssisted-by: Claude Code Anthropic Claude Sonnet 5.5",
+      "From: slug-x-bee\nHarness: Claude Code\nSession: ses_x\nModel: Anthropic Claude Sonnet 5.5\nConfidence: analysed on a live system\nAssisted-by: Claude Code Anthropic Claude Sonnet 5.5",
     ].join("\n\n");
     writeFileSync(join(wt, "body.md"), body);
-    thread = node("Issue", 9, { comments: [cm(1, msg("RCA", "slug-x", { session: "ses_x" })), cm(2, msg("SPIKE", "slug-x", { session: "ses_x", body: "Tests the RCA above.\n\n**Winner:** (a)\n\n`make check` printed ok (exit 0)." })), cm(3, msg("PLAN", "slug-x", { session: "ses_x" })), cm(4, msg("CLAIM", "slug-x", { session: "ses_x" }))] });
+    thread = node("Issue", 9, { comments: [cm(1, msg("RCA", "slug-x-bee", { session: "ses_x" })), cm(2, msg("SPIKE", "slug-x-bee", { session: "ses_x", body: "Tests the RCA above.\n\n**Winner:** (a)\n\n`make check` printed ok (exit 0)." })), cm(3, msg("PLAN", "slug-x-bee", { session: "ses_x" })), cm(4, msg("CLAIM", "slug-x-bee", { session: "ses_x" }))] });
     contentsReads.length = 0;
     const pj = await cli(["pr-check", "--body-file", join(wt, "body.md"), "--repo", "opencharly/opencharly", "--worktree", wt, "--base", base, "--title", "docs(design): one row", "--json"]);
     let o = null;
@@ -2392,7 +2389,7 @@ async function rules() {
     `rules counts the bytes it wrote, the prompt apart (${g.said})`,
   );
   // Only an ANSWER approves of the keeper's, on this head, by an account of the keeper set, is a sign-off.
-  const signed = (login, head = "b".repeat(40), stance = "approves") => node("PullRequest", 12, { comments: [cm(77, msg("ANSWER", "keeper", { stance, to: ["slug-x"], head, body: "I approve." }), iso(60), login)] });
+  const signed = (login, head = "b".repeat(40), stance = "approves") => node("PullRequest", 12, { comments: [cm(77, msg("ANSWER", "keeper", { stance, to: ["slug-x-bee"], head, body: "I approve." }), iso(60), login)] });
   for (const [by, on, said, stance] of [["k1", undefined, "The keeper signed it off: comment 77, by @k1."], ["someone", undefined, "The keeper has not signed it off."], ["k1", "c".repeat(40), "The keeper has not signed it off."], ["k1", undefined, "The keeper has not signed it off.", "refuses"]]) {
     thread = signed(by, on, stance);
     g = await give("acme/widget#12");
@@ -2462,7 +2459,7 @@ async function issue() {
   r = await cli([...issueBase, "--dry-run", ...idArgs]);
   expect(
     r.code === 0 &&
-      r.out.startsWith("## ISSUE\n\nFrom: slug-x\n\n## Problem statement\nThe box build fails.\n- Observed behaviour: mkdir exits 1\n- Expected behaviour: the box builds\n\n---\n\nAll comments on this issue should use [HOP](https://github.com/opencharly/opencharly/blob/main/HOP.md).\n\nFrom: slug-x\n") &&
+      r.out.startsWith("## ISSUE\n\nFrom: slug-x-bee\n\n## Problem statement\nThe box build fails.\n- Observed behaviour: mkdir exits 1\n- Expected behaviour: the box builds\n\n---\n\nAll comments on this issue should use [HOP](https://github.com/opencharly/opencharly/blob/main/HOP.md).\n\nFrom: slug-x-bee\n") &&
       !/## Root cause analysis|category:|### /.test(r.out.split("labels:")[0]) && r.out.endsWith("labels: category:runtime, type:fix, basis:behavior\n") && created.length === 0,
     "issue --dry-run writes an ISSUE message in HOP's template — the filled sections only, the HOP notice, the trailer block — never the label axes, and names no requires: label the filer did not pass",
   );
@@ -2522,9 +2519,9 @@ async function due() {
     /^OWNED  acme\/widget#10  claimed\+owed/m.test(r.out) && /^OWNED  acme\/widget#20  pr\+owed/m.test(r.out) && /^OWNED  acme\/widget#13  closes/m.test(r.out) && !/acme\/widget#11/.test(r.out),
     "due derives the watch set: an issue the session owns, its own PR, the issue that PR implements — never a peer's",
   );
-  expect(/^DUE  ASK +acme\/widget#10  ASK from peer: please rebase/m.test(r.out) && /^DUE  BLOCK +acme\/widget#20/m.test(r.out), "due lists the unanswered ASK and BLOCK addressed to the session");
-  expect(/^DUE  DONE +acme\/widget#30  post DONE/m.test(r.out) && /^DUE  CLOSE +acme\/widget#30/m.test(r.out) && /^DUE  BRANCH +acme\/widget#31  delete the remote branch feat\/x/m.test(r.out),
-    "due lists what landed work still owes: the DONE, the open issue, the remote branch");
+  expect(/^DUE  ASK +acme\/widget#10  ASK from peer-bee-worker: please rebase/m.test(r.out) && /^DUE  BLOCK +acme\/widget#20/m.test(r.out), "due lists the unanswered ASK and BLOCK addressed to the session");
+  expect(/^DUE  CLOSE +acme\/widget#30/m.test(r.out) && /^DUE  BRANCH +acme\/widget#31  delete the remote branch feat\/x/m.test(r.out),
+    "due lists what landed work still owes: the open issue, the remote branch");
   expect(!/acme\/widget#3[23]/.test(r.out), "due never judges a peer's merged pull request");
   expect(!/acme\/widget#34/.test(r.out), "an issue the merged PR only filed is owed no close, whatever GitHub linked");
   expect(!/^DUE  DONE +acme\/widget#38/m.test(r.out), "a landed issue carrying the session's DONE owes none, whatever the path state rules of the messages before it");
@@ -2537,30 +2534,30 @@ async function due() {
   expect(/^DUE  ASK +acme\/widget#46/m.test(r.out), "due reads a searched thread whole: an ASK on its second page is due");
   expect(!/^DUE  BRANCH +acme\/widget#35/m.test(r.out), "due owes no deletion of a merged PR's branch name that now heads an open PR (deleting it would close #36)");
   expect(!/^DUE  BRANCH +acme\/widget#37/m.test(r.out), "due owes no deletion of a branch that took commits after its PR merged (deleting it would lose them)");
-  expect(searches.some((q) => q === 'org:opencharly is:open "slug-x" in:body,comments'), "due reads the open threads that name this session");
+  expect(searches.some((q) => q === 'org:opencharly is:open "slug-x-bee" in:body,comments'), "due reads the open threads that name this session");
   // A DONE closes an issue, but a question on it still waits for its answer: a closed thread stays in
   // the watch set, and in what is due, while an ASK to or from the session is unanswered there.
-  const closedAskedMe = node("Issue", 50, { state: "CLOSED", comments: [cm(50, msg("DONE", "slug-x", { session: "ses_x" }), iso(120)), cm(51, msg("ASK", "peer", { to: ["slug-x"], body: "which pin did you land?" }), iso(60))] });
-  const closedAwaiting = node("Issue", 51, { state: "CLOSED", comments: [cm(52, msg("ASK", "slug-x", { session: "ses_x", to: ["peer"], body: "is the producer tagged?" }), iso(120)), cm(53, msg("DONE", "slug-x", { session: "ses_x" }), iso(110))] });
-  const closedAnswered = node("Issue", 52, { state: "CLOSED", comments: [cm(54, msg("ASK", "slug-x", { session: "ses_x", to: ["peer"], body: "tagged?" }), iso(120)), cm(55, msg("ANSWER", "peer", { to: ["slug-x"], body: "yes" }), iso(60))] });
-  const closedDoneOnly = node("Issue", 53, { state: "CLOSED", comments: [cm(56, msg("DONE", "slug-x", { session: "ses_x" }), iso(60))] });
+  const closedAskedMe = node("Issue", 50, { state: "CLOSED", comments: [cm(50, msg("RCA", "slug-x-bee", { session: "ses_x" }), iso(120)), cm(51, msg("ASK", "peer-bee-worker", { to: ["slug-x-bee"], body: "which pin did you land?" }), iso(60))] });
+  const closedAwaiting = node("Issue", 51, { state: "CLOSED", comments: [cm(52, msg("ASK", "slug-x-bee", { session: "ses_x", to: ["peer-bee-worker"], body: "is the producer tagged?" }), iso(120)), cm(53, msg("RCA", "slug-x-bee", { session: "ses_x" }), iso(110))] });
+  const closedAnswered = node("Issue", 52, { state: "CLOSED", comments: [cm(54, msg("ASK", "slug-x-bee", { session: "ses_x", to: ["peer-bee-worker"], body: "tagged?" }), iso(120)), cm(55, msg("ANSWER", "peer-bee-worker", { to: ["slug-x-bee"], body: "yes" }), iso(60))] });
+  const closedDoneOnly = node("Issue", 53, { state: "CLOSED", comments: [cm(56, msg("RCA", "slug-x-bee", { session: "ses_x" }), iso(60))] });
   // A merged pull request's gate notice (an ASK To: its author) ends with the merge: the close-out covers it.
-  const mergedWithNotice = node("PullRequest", 54, { state: "MERGED", merged: true, body: "## Issue\nx\n\nFrom: slug-x\nHarness: OpenCode", comments: [cm(57, msg("ASK", "pr-validator", { to: ["slug-x"], body: "Auto-merge was NOT armed" }), iso(60))] });
+  const mergedWithNotice = node("PullRequest", 54, { state: "MERGED", merged: true, body: "## Issue\nx\n\nFrom: slug-x-bee\nHarness: OpenCode", comments: [cm(57, msg("ASK", "pr-validator", { to: ["slug-x-bee"], body: "Auto-merge was NOT armed" }), iso(60))] });
   // A closed or merged pull request keeps the same rule; only the gate's notice on a merged one is moot.
-  const closedPrAsked = node("PullRequest", 55, { state: "CLOSED", comments: [cm(58, msg("ASK", "peer", { to: ["slug-x"], body: "where did this go?" }), iso(60))] });
-  const mergedPrAsked = node("PullRequest", 56, { state: "MERGED", merged: true, comments: [cm(59, msg("ASK", "peer", { to: ["slug-x"], body: "which tag?" }), iso(60))] });
-  const closedPrAnswered = node("PullRequest", 57, { state: "CLOSED", comments: [cm(60, msg("ASK", "slug-x", { session: "ses_x", to: ["peer"], body: "superseded?" }), iso(120)), cm(61, msg("ANSWER", "peer", { to: ["slug-x"], body: "yes" }), iso(60))] });
+  const closedPrAsked = node("PullRequest", 55, { state: "CLOSED", comments: [cm(58, msg("ASK", "peer-bee-worker", { to: ["slug-x-bee"], body: "where did this go?" }), iso(60))] });
+  const mergedPrAsked = node("PullRequest", 56, { state: "MERGED", merged: true, comments: [cm(59, msg("ASK", "peer-bee-worker", { to: ["slug-x-bee"], body: "which tag?" }), iso(60))] });
+  const closedPrAnswered = node("PullRequest", 57, { state: "CLOSED", comments: [cm(60, msg("ASK", "slug-x-bee", { session: "ses_x", to: ["peer-bee-worker"], body: "superseded?" }), iso(120)), cm(61, msg("ANSWER", "peer-bee-worker", { to: ["slug-x-bee"], body: "yes" }), iso(60))] });
   // The gate's closing notice asks for the successor's link, and the successor needs a push first (HOP.md rule 15).
-  const closedAtLimit = node("PullRequest", 58, { state: "CLOSED", body: "## Issue\nx\n\nFrom: slug-x\nHarness: OpenCode", comments: [cm(62, msg("ASK", "pr-validator", { to: ["slug-x"], body: "Auto-closed: open a clean PR" }), iso(60))] });
+  const closedAtLimit = node("PullRequest", 58, { state: "CLOSED", body: "## Issue\nx\n\nFrom: slug-x-bee\nHarness: OpenCode", comments: [cm(62, msg("ASK", "pr-validator", { to: ["slug-x-bee"], body: "Auto-closed: open a clean PR" }), iso(60))] });
   closedThreads = [closedAskedMe, closedAwaiting, closedAnswered, closedDoneOnly, mergedWithNotice, closedPrAsked, mergedPrAsked, closedPrAnswered, closedAtLimit];
   r = await cli(["due", ...meArgs]);
-  expect(/^OWNED  acme\/widget#50  owed/m.test(r.out) && /^DUE  ASK +acme\/widget#50  ASK from peer: which pin did you land\?/m.test(r.out), "an ASK to the session on a CLOSED thread is watched and due: a DONE does not answer it");
+  expect(/^OWNED  acme\/widget#50  owed/m.test(r.out) && /^DUE  ASK +acme\/widget#50  ASK from peer-bee-worker: which pin did you land\?/m.test(r.out), "an ASK to the session on a CLOSED thread is watched and due: a DONE does not answer it");
   expect(/^OWNED  acme\/widget#51  awaited/m.test(r.out), "a closed thread where the session's own ASK is unanswered is watched: it still awaits the answer");
   expect(!/acme\/widget#5[2347]/.test(r.out), "a closed thread with its ASK answered or only the session's DONE, or a merged pull request's gate notice, is not watched");
   expect(/^OWNED  acme\/widget#55  owed/m.test(r.out) && /^DUE  ASK +acme\/widget#55/m.test(r.out), "a CLOSED pull request with an ASK to the session is watched and due");
   expect(/^OWNED  acme\/widget#56  owed/m.test(r.out) && /^DUE  ASK +acme\/widget#56/m.test(r.out), "a MERGED pull request with another agent's ASK to the session is watched and due");
   expect(/^OWNED  acme\/widget#58  owed/m.test(r.out) && /^DUE  ASK +acme\/widget#58/m.test(r.out), "the notice that closed a pull request is watched and due until its ANSWER links the successor");
-  expect(searches.some((q) => /^org:opencharly is:closed "slug-x" in:body,comments updated:>=\d{4}-\d{2}-\d{2}$/.test(q)), "due reads the closed threads that name this session, changed in the last CLOSED_DAYS days");
+  expect(searches.some((q) => /^org:opencharly is:closed "slug-x-bee" in:body,comments updated:>=\d{4}-\d{2}-\d{2}$/.test(q)), "due reads the closed threads that name this session, changed in the last CLOSED_DAYS days");
   // The push hook's read: `due --owed` judges the same threads for what is owed and nothing else.
   {
     const ro = await cli(["due", "--owed", ...meArgs]);
@@ -2568,10 +2565,10 @@ async function due() {
       `due --owed lists every unanswered ASK and BLOCK addressed to the session, open and closed threads alike (exit ${ro.code}: ${ro.out.trim().slice(0, 300)} ${ro.err.trim().slice(0, 200)})`);
     expect(/^DUE  ASK +acme\/widget#55/m.test(ro.out) && !/acme\/widget#58/.test(ro.out), "due --owed leaves out the notice that closed a pull request, so the successor's branch can be pushed, and keeps a peer's ASK there");
     expect(!/^DUE  (DONE|CLOSE|BRANCH)/m.test(ro.out) && !/^OWNED/m.test(ro.out), "due --owed lists only what is owed: no close-out step and no owned set");
-    expect(searches.some((q) => q === 'org:opencharly is:open "To: slug-x" in:comments') && searches.some((q) => /^org:opencharly is:closed "To: slug-x" in:comments updated:>=\d{4}-\d{2}-\d{2}$/.test(q)),
+    expect(searches.some((q) => q === 'org:opencharly is:open "To: slug-x-bee" in:comments') && searches.some((q) => /^org:opencharly is:closed "To: slug-x-bee" in:comments updated:>=\d{4}-\d{2}-\d{2}$/.test(q)),
       "due --owed searches the open and the recently closed threads whose comments address the session");
     // The hook itself, on a push.
-    const hook = await runHook(".claude/hooks/pre-push-gate.sh", [], JSON.stringify({ tool_name: "Bash", tool_input: { command: "git push origin feat/x" }, session_id: "ses_x", cwd: root }), { cwd: root, env: { ...process.env, CLAUDE_PROJECT_DIR: root, GH_WATCH_RUNTIME_DIR: runtime, GH_STATE_DIR: join(runtime, "state"), COORD_AGENT: "slug-x", CLAUDE_CODE_SESSION_ID: "" } });
+    const hook = await runHook(".claude/hooks/pre-push-gate.sh", [], JSON.stringify({ tool_name: "Bash", tool_input: { command: "git push origin feat/x" }, session_id: "ses_x", cwd: root }), { cwd: root, env: { ...process.env, CLAUDE_PROJECT_DIR: root, GH_WATCH_RUNTIME_DIR: runtime, GH_STATE_DIR: join(runtime, "state"), COORD_AGENT: "slug-x-bee", CLAUDE_CODE_SESSION_ID: "" } });
     expect(hook.code === 2 && /unanswered/.test(hook.said) && /ASK +acme\/widget#10/.test(hook.said),
       `the push hook holds a push on an unanswered ASK (exit ${hook.code}: ${hook.said.trim().slice(0, 300)})`);
   }
@@ -2584,7 +2581,7 @@ async function due() {
   r = await cli(["due", "--check", ...meArgs]);
   expect(r.code === 1 && /^UNWATCHED  acme\/widget#20/m.test(r.out) && !/^UNWATCHED  acme\/widget#10 /m.test(r.out),
     "due --check reads a live watcher's armed record: the item it holds is watched, the rest are named");
-  writeFileSync(dueArmed, JSON.stringify(["owned:agent:slug-x"]));
+  writeFileSync(dueArmed, JSON.stringify(["owned:agent:slug-x-bee"]));
   r = await cli(["due", "--check", ...meArgs]);
   expect(!/^UNWATCHED/m.test(r.out), "due --check counts a live --owned watcher's marker as covering every owned item");
   rmSync(dueArmed);
@@ -2600,8 +2597,8 @@ async function due() {
   const T = 3600;
   const wl = [
     node("Issue", 50, { createdAt: "2026-01-05T00:00:00Z", title: "ready", comments: planned }),
-    node("Issue", 51, { createdAt: "2026-01-02T00:00:00Z", title: "claimed", comments: [...planned, cm(20, msg("CLAIM", "peer"))] }),
-    node("Issue", 52, { createdAt: "2026-01-01T00:00:00Z", title: "quiet", comments: [...planned, cm(21, msg("CLAIM", "peer"), iso(3 * T)), cm(22, msg("ASK", "x", { to: ["peer"], takeover: H.utcMinute(Date.now() / 1000 - T - 60) }), iso(2 * T + 60))] }),
+    node("Issue", 51, { createdAt: "2026-01-02T00:00:00Z", title: "claimed", comments: [...planned, cm(20, msg("CLAIM", "peer-bee-worker"))] }),
+    node("Issue", 52, { createdAt: "2026-01-01T00:00:00Z", title: "quiet", comments: [...planned, cm(21, msg("CLAIM", "peer-bee-worker"), iso(3 * T)), cm(22, msg("ASK", "x", { to: ["peer-bee-worker"], takeover: H.utcMinute(Date.now() / 1000 - T - 60) }), iso(2 * T + 60))] }),
     node("Issue", 53, { createdAt: "2026-01-04T00:00:00Z", title: "fresh" }),
     node("Issue", 54, { createdAt: "2026-01-03T00:00:00Z", title: "landed", landed: true, comments: planned }),
   ];
@@ -2610,9 +2607,9 @@ async function due() {
   const wlLines = r.out.trim().split("\n");
   expect(
     r.code === 0 && wlLines.length === 6 &&
-      /^QUIET-OWNER   acme\/widget#52  owner=peer/.test(wlLines[0]) &&
-      /^CLAIMED       acme\/widget#51  owner=peer/.test(wlLines[1]) &&
-      /^DONE-MISSING  acme\/widget#54/.test(wlLines[2]) &&
+      /^QUIET-OWNER   acme\/widget#52  owner=peer-bee-worker/.test(wlLines[0]) &&
+      /^CLAIMED       acme\/widget#51  owner=peer-bee-worker/.test(wlLines[1]) &&
+      /^READY         acme\/widget#54/.test(wlLines[2]) &&
       /^NEEDS-RCA     acme\/widget#53/.test(wlLines[3]) &&
       /^READY         acme\/widget#50/.test(wlLines[4]) &&
       /^5 open: /.test(wlLines[5]),
@@ -2671,46 +2668,46 @@ async function session() {
   const armedFile = join(runtime, `charly-gh-armed-${process.pid}.json`);
   const sid = (extra = {}) => JSON.stringify({ session_id: "ses_x", ...extra });
   search = (q) => (/is:merged/.test(q) ? [] : open);
-  r = await hookIn(["start"], sid(), { COORD_AGENT: "slug-x" });
+  r = await hookIn(["start"], sid(), { COORD_AGENT: "slug-x-bee" });
   expect(r.code === 0 && /^OWNED  acme\/widget#10  claimed\+owed/m.test(r.out) && /^DUE  ASK +acme\/widget#10/m.test(r.out) && /arm the watcher: node scripts\/gh\/cli\.ts watch --owned/.test(r.out),
     "session start prints what the session owns, what is due, and the watch command");
-  r = await hookIn(["stop"], sid(), { COORD_AGENT: "slug-x" });
+  r = await hookIn(["stop"], sid(), { COORD_AGENT: "slug-x-bee" });
   expect(r.code === 2 && /thing\(s\) are due/.test(r.err) && /owned item\(s\) are not watched/.test(r.err), "session stop refuses (exit 2) while something is due and owned items are unwatched");
   const quiet = [node("Issue", 10, { comments: [...planned, mineClaim] })];
   search = (q) => (/is:merged/.test(q) ? [] : quiet);
-  r = await hookIn(["stop"], sid(), { COORD_AGENT: "slug-x" });
+  r = await hookIn(["stop"], sid(), { COORD_AGENT: "slug-x-bee" });
   expect(r.code === 2 && /1 owned item\(s\) are not watched \(acme\/widget#10\)/.test(r.err) && !/are due/.test(r.err), "session stop refuses while a claimed issue is unwatched");
   writeFileSync(armedFile, JSON.stringify(["acme/widget#10"]));
-  r = await hookIn(["stop"], sid(), { COORD_AGENT: "slug-x" });
+  r = await hookIn(["stop"], sid(), { COORD_AGENT: "slug-x-bee" });
   expect(r.code === 0 && r.err === "", "session stop allows the stop once a live watcher covers everything owned and nothing is due — the session is WAITING");
   writeFileSync(join(runtime, "charly-gh-armed-999999999.json"), JSON.stringify(["acme/widget#10"]));
   rmSync(armedFile);
-  r = await hookIn(["stop"], sid(), { COORD_AGENT: "slug-x" });
+  r = await hookIn(["stop"], sid(), { COORD_AGENT: "slug-x-bee" });
   expect(r.code === 2 && !existsSync(join(runtime, "charly-gh-armed-999999999.json")), "a record left by a watcher that is gone covers nothing, and is removed");
   writeFileSync(armedFile, JSON.stringify(["owned:session:ses_x"]));
-  r = await hookIn(["stop"], sid(), { COORD_AGENT: "slug-x" });
+  r = await hookIn(["stop"], sid(), { COORD_AGENT: "slug-x-bee" });
   expect(r.code === 0 && r.err === "", "session stop counts a live --owned watcher's marker as watching every owned item");
   writeFileSync(armedFile, JSON.stringify(["owned:session:someone-else"]));
-  r = await hookIn(["stop"], sid(), { COORD_AGENT: "slug-x" });
+  r = await hookIn(["stop"], sid(), { COORD_AGENT: "slug-x-bee" });
   expect(r.code === 2 && /1 owned item\(s\) are not watched/.test(r.err), "another session's marker covers nothing of this session's");
   rmSync(armedFile);
-  r = await hookIn(["stop"], sid({ stop_hook_active: true }), { COORD_AGENT: "slug-x" });
+  r = await hookIn(["stop"], sid({ stop_hook_active: true }), { COORD_AGENT: "slug-x-bee" });
   expect(r.code === 0, "session stop never refuses a stop that already results from its own refusal — it cannot loop");
   // A host under load starts the CLI before the hook's input is there. The pause only has to outlast a
   // start: where the start takes longer, the input is there first and the case passes.
-  r = await cli(["session", "stop"], { input: sid({ stop_hook_active: true }), inputAfterMs: 1500, env: { COORD_AGENT: "slug-x" } });
+  r = await cli(["session", "stop"], { input: sid({ stop_hook_active: true }), inputAfterMs: 1500, env: { COORD_AGENT: "slug-x-bee" } });
   expect(r.code === 0, "a session control waits for input that arrives late");
-  r = await cli(["session", "stop"], { env: { COORD_AGENT: "slug-x", GH_INPUT_DEADLINE_MS: "300" }, timeoutMs: 60000 });
+  r = await cli(["session", "stop"], { env: { COORD_AGENT: "slug-x-bee", GH_INPUT_DEADLINE_MS: "300" }, timeoutMs: 60000 });
   expect(!r.guardExpired && r.code === 5 && /the input on stdin did not end within 300 ms/.test(r.err), "a session control whose input never ends fails at its deadline and says so");
   writeFileSync(armedFile, JSON.stringify(["acme/widget#10"]));
   search = (q) => (/is:merged/.test(q) ? [landedPr] : quiet);
-  r = await hookIn(["stop"], sid(), { COORD_AGENT: "slug-x" });
-  expect(r.code === 2 && /DUE  DONE +acme\/widget#30/.test(r.err), "session stop refuses while landed work owes its DONE");
+  r = await hookIn(["stop"], sid(), { COORD_AGENT: "slug-x-bee" });
+  expect(r.code === 2 && /DUE  CLOSE +acme\/widget#30/.test(r.err), "session stop refuses while landed work still owes the issue close");
   rmSync(armedFile);
   r = await hookIn(["stop"], "", {});
   expect(r.code === 0 && /no identity/.test(r.out), "session stop with no identity has nothing to derive and allows the stop");
   // The guard is far below the time a read waits out an outage: the harness gives a hook a minute.
-  r = await cli(["session", "stop"], { input: sid(), env: { COORD_AGENT: "slug-x", GITHUB_API_URL: "http://127.0.0.1:1" }, timeoutMs: 20000 });
+  r = await cli(["session", "stop"], { input: sid(), env: { COORD_AGENT: "slug-x-bee", GITHUB_API_URL: "http://127.0.0.1:1" }, timeoutMs: 20000 });
   expect(r.code === 0 && !r.guardExpired && /GitHub could not be read/.test(r.out), "session stop never traps a session when GitHub is unreachable, and says so at once");
   {
     const tmpRoot = mkdtempSync(join(tmpdir(), "session-end-"));
@@ -2777,8 +2774,8 @@ async function session() {
     "an owned thread missing from the set read at arm wakes the --owned watch as JOINED at the next read");
 
   // a thread that becomes the session's after the arm joins a waiting --owned watch, and wakes it
-  const askedLater = cm(50, msg("ASK", "peer", { to: ["slug-x"], body: "can you take this?" }), iso(30));
-  const lateThread = node("Issue", 50, { body: "## Problem statement\nx\n\nFrom: peer\nHarness: OpenCode", comments: [askedLater] });
+  const askedLater = cm(50, msg("ASK", "peer-bee-worker", { to: ["slug-x-bee"], body: "can you take this?" }), iso(30));
+  const lateThread = node("Issue", 50, { body: "## Problem statement\nx\n\nFrom: peer-bee-worker\nHarness: OpenCode", comments: [askedLater] });
   // The thread becomes the session's after the arm's read — keyed to the read, not to a clock,
   // so a CLI that starts slowly under load still reads the set without it first.
   let lateReads = 0;

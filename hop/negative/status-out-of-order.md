@@ -1,9 +1,8 @@
 ## STATUS available
 
-From: retry-backoff
+From: nectar-pollen-bee
 
-Until: 2026-12-28T14:00Z
 Hive: hive:deploy
+Knows: charly-vm-worker
 Proves: requires:kvm
-Knows: charly-vm
 Takes: RCA, SPIKE
