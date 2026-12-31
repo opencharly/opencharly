@@ -7,10 +7,14 @@ This file says what must hold and when to stop. The skills say how. Each rule ap
 as **When / Do / Done when**, with the skill that carries its detail; this file never restates
 a skill, and a skill never restates this file.
 
-**What must be true is [`DESIGN.md`](DESIGN.md)** and its schema [`DESIGN.cue`](DESIGN.cue): the
-wireframe and the schema of the system, never how it is implemented (D-LAW-9). Conforming to
+**What must be true is [`DESIGN.md`](DESIGN.md)** and its schema [`DESIGN.cue`](DESIGN.cue), the
+contract that core uses (D-TEXT-3), never how it is implemented. Conforming to
 this file while violating DESIGN is not a pass, and the reverse holds too. A disagreement between
 them is a defect, fixed in the open.
+
+**The four laws of DESIGN frame every rule here:** D-CHARLY-1 (everything is a plugin), D-CHARLY-2
+(every change is part of a plan), D-CHARLY-3 (a word is known by its properties) and D-CHARLY-4
+(CUE first).
 
 **When in doubt, the umbrella's Markdown on `main` decides.** The root documents (this file,
 DESIGN, `HOP.md`, `SOUL.md`, `GUIDANCE.md` and the rest of the map in [`README.md`](README.md))
@@ -85,7 +89,8 @@ states, the stop control and how to resume after an interruption.
   true` authority, or deleting work whose merge is not proven.
 - **K4 — A contradiction.** Two of the umbrella's authoritative files contradict each other, and
   neither can be fixed inside the change. `DESIGN.md` and `DESIGN.cue` are one design: when two of its
-  statements disagree, D-LAW-13's review comes first, and only what it cannot settle is a question.
+  statements disagree, the change follows DESIGN's own rule (D-TEXT-1, D-TEXT-2) first, and only what
+  it cannot settle is a question.
 - **K5 — An ambiguity.** A requirement allows materially different outcomes, and neither DESIGN
   nor RCA and spike settles it.
 - **K6 — The keeper's controls.** Only the keeper controls what is broken: a runner or provider
@@ -119,8 +124,8 @@ registration is a harness-profile defect (`/charly-internals:harness`).
 
 ### Skill Dispatcher
 
-This table routes the cross-cutting process work. Every domain trigger (a command, kind, distro,
-box, candy, plugin, deploy target, the docs site) is routed by the generated
+This table routes the cross-cutting process work. Every domain trigger (a command, a word served by a plugin,
+the docs site) is routed by the generated
 `marketplace/DISPATCHER.md` (`charly marketplace generate`); a domain skill with no row there has
 a defect in its `triggers:`.
 
@@ -131,14 +136,14 @@ a defect in its `triggers:`.
 | Any HOP message — RCA, SPIKE, PLAN, CLAIM, RELINQUISH, HELP, ASK, ANSWER, and the ISSUE and PR descriptions — on an issue or a pull request / a `STATUS`, and who is in a hive now / a hand-over, a quiet owner, an approval / arming or re-arming the watcher / what is due / the header, the footer and the trailer block | `/charly-internals:coordination` |
 | C1 — any unexpected failure, error, warning, anomaly, or doc-vs-reality divergence, before any remediation | `/charly-internals:root-cause-analyzer` |
 | An RCA has named a cause and a fix is about to be implemented / a spike round / a C2 exemption / a high-risk assumption (RDD) | `/charly-internals:spike` |
-| Adding or reshaping a field / shape / kind / verb / capability / mechanism / editing `DESIGN.md`, `DESIGN.cue` or `design/` / citing a `D-<AREA>-<n>` id / the C3 plan conformance pass / doubt about what the design requires / work that needs a feature DESIGN specifies and the code lacks / functionality DESIGN lacks / `charly task design-check` | `/charly-internals:design` |
-| Editing `spec/schema/*.cue` / `charly task cue-gen` / Schema Driven Design (SDD) / a schema spike | `/charly-internals:go`, `/charly-internals:plugin`, `/charly-internals:design` |
+| Adding or reshaping a field / shape / word / mechanism / editing `DESIGN.md`, `DESIGN.cue` or `design/` / citing a `D-<AREA>-<n>` id / the C3 plan conformance pass / doubt about what the design requires / work that needs a feature DESIGN specifies and the code lacks / functionality DESIGN lacks / `charly task design-check` | `/charly-internals:design` |
+| Editing the contract's CUE / `charly task cue-gen` / CUE first (D-CHARLY-4) / a schema spike | `/charly-internals:go`, `/charly-internals:plugin`, `/charly-internals:design` |
 | Writing code: a first-principles question, a duplicate pattern, a tempting shortcut or workaround, an "out of scope" framing | `/charly-internals:engineering-rules` |
-| Plugin authoring / core-vs-plugin placement / the plugin SDK (`github.com/opencharly/sdk`) / `compiled_plugins:` | `/charly-internals:plugin` |
+| Plugin authoring / core-vs-plugin placement / the plugin SDK (`github.com/opencharly/sdk`) / plugins packed with the binary | `/charly-internals:plugin` |
 | Go source work (adding/modifying `charly` commands) | `/charly-internals:go` |
 | Go code quality / `golangci-lint` / `dupl` / duplication or dead-code check | `/charly-internals:go-quality`, `/charly-internals:engineering-rules` |
 | Hard cutover / rename sweeps | `/charly-internals:cutover-policy` |
-| `charly check *` / a candy's `on:` / a check instance / ADE (a candy's `description:` and its checks) | `/charly-check:check` |
+| `charly check *` / a check word / a node's checks and its `description:` | `/charly-check:check` |
 | Running checks — launching a run, owning a long one, several at once, a failure only under load | `/charly-internals:bed-runs` |
 | `disposable: true` / autonomous destroy+rebuild | `/charly-internals:disposable`, `/charly-core:deploy` |
 | Making, pasting or citing a claim: a count, an absence, a gate output, a commit id, a comparison | `/charly-internals:evidence` |
@@ -184,7 +189,7 @@ rerun the gate, or ask the keeper when the list above allows it.
   old code says otherwise, write the shape DESIGN gives, implementing it first if the tree lacks
   it, and fix or file the text that said otherwise. Every line a change edits
   takes the form DESIGN gives it, built producer-first; a designed feature the work needs is built,
-  never worked around. D-LAW-13 says when and how DESIGN itself changes: a change of what it demands is
+  never worked around. D-TEXT-1 and D-TEXT-2 say when and how DESIGN itself changes: a change of what it demands is
   the last option, and every change lands in its own keeper-signed PR, merged before any code that
   depends on it. What binds others is decided with them (HIVE.md, *Deciding together*). **A proposed
   change of DESIGN stops the code it affects**, at once and work under way included: from the issue or
@@ -204,16 +209,16 @@ rerun the gate, or ask the keeper when the list above allows it.
 - **C4 — Reuse or delete before you add.** **When:** you are about to write something new, or a
   pattern is about to exist twice. **Do:** reuse, extend or delete first; extract a shared pattern
   and delete the copies in the same change. **Prioritize Clean Architecture Above All Else:** core
-  stays a generic plugin host, and every concrete kind, verb and capability lives in a plugin, as a
-  row of one mechanism (D-LAW-3, D-LAW-8). **Schema Driven Design (SDD):** a new shape is defined
-  once, in CUE, before any code, and the Go is generated from it (D-LAW-4). **Done when:** one
+  holds no word, and every word that somebody can write or type lives in a plugin,
+  as a row of one mechanism (D-CHARLY-1, D-CHARLY-3). **CUE first (D-CHARLY-4):** a new shape is defined
+  once, in `DESIGN.cue`, before any code, and the Go is generated from it. **Done when:** one
   implementation per behaviour. *Detail:* `/charly-internals:engineering-rules`.
 - **C5 — No workarounds.** **When:** a workaround is tempting, or the code you build on is one.
   **Do:** fix the cause. A workaround is any of: a sleep or poll where a readiness condition
-  belongs (D-LAW-5); a blind retry, a re-run hoping for green, or a refused action retried in
+  belongs (D-ERR-2, D-RUN-3); a blind retry, a re-run hoping for green, or a refused action retried in
   another shape; a suppression that hides a failure (`|| true`, `2>/dev/null`, `//nolint`,
   `skip_if_unavailable=1`, a check skipped to get green — a visible C9 skip for an absent
-  credential is not one); a fallback or degrade branch; a manual command where a `charly` verb
+  credential is not one); a fallback or degrade branch; a manual command where a `charly` command
   belongs; a magic fixture or number; a race-hiding serialization; an environment pinned to
   compensate; a disposable target patched in place; a pin held back because something fails at
   the newest version; or a stand-in for a feature DESIGN specifies or lacks. A lint finding is
@@ -333,14 +338,14 @@ and `/charly-internals:coordination` is how charly speaks it on GitHub). Charly'
 - **The change chain:** a change that crosses layers moves down DESIGN → spec → sdk → charly core
   and plugins → the `charly migrate` row → authored content → the umbrella's pins, a layer at a
   time. Each layer adopts the one above by its CalVer tag after that tag exists, except the umbrella: its
-  pins move to the merged tip of each declared branch (U3, D-REF-10). No release carries
+  pins move to the merged tip of each declared branch (U3). No release carries
   a compatibility path (no deprecated alias, shim, dual field or version switch), and a released
-  plugin keeps working on its own pins (D-PLUG-9). When DESIGN's form needs a newer toolchain, the
+  plugin keeps working on its own pins (D-PLUGIN-5). When DESIGN's form needs a newer toolchain, the
   toolchain move and the construct's DESIGN form land in the same leg.
 - **Close out** after the merge: verify the merge and tag, close each issue,
   delete your worktrees and branches, fast-forward local `main`, and advance the pins of the
   consumers your change reaches: the next layer of its chain and the umbrella. A repository no change
-  edits keeps its pins (D-REF-10).
+  edits keeps its pins.
   **Done when:** `node scripts/gh/cli.ts due --check` lists no `CLOSE` or `BRANCH`.
 - **When the gate cannot judge its own repair** (its engine, rules, workflow or
   release is what broke), follow `/charly-internals:repo-setup` (the org gate): never a bypass, an
@@ -387,30 +392,32 @@ none of the other texts states is a defect in those instructions: refute it, and
 Each mandate applies the rules to one area. Its skill carries the rest.
 
 - **Charly CLI discipline** (C5, C7). Operate charly-managed resources through the `charly` CLI,
-  never raw `podman`, `docker` or `systemctl`. A missing verb is a product defect.
-  *Detail:* `/charly-internals:engineering-rules` (the verb table).
+  never raw `podman`, `docker` or `systemctl`. A missing command is a product defect.
+  *Detail:* `/charly-internals:engineering-rules` (the command table).
 - **Forward-only toolchains and dependencies** (C5, C6, C11). A toolchain or dependency a change
-  touches moves to the release `toolchain.cue` names, as a wave down the change chain. D-REF-10
-  says which pins move with a change: every pin of a repository it edits, and in the umbrella only the
+  touches moves to the release `toolchain.cue` names, as a wave down the change chain. Which pins move
+  with a change: every pin of a repository it edits, and in the umbrella only the
   submodule pins it moves. None stays below its producer's newest release or branch tip because
   something fails there: find the cause and fix it at its owner, and the pin advances with the fix. **Done when:**
   `charly task toolchain` passes and `scripts/toolchain-baseline.tsv` only shrank.
   *Detail:* `/charly-internals:umbrella`.
-- **Agent Driven Evaluation (ADE)** (C8). A candy carries its `description:`. Its
-  checks are optional (D-VAL-1), and each one it has can fail. *Detail:* `/charly-check:check`.
+- **Checks of a node** (C8). A node carries its `description:`; its checks are optional content of
+  the node (#Node), each one a check word with its value (D-CHECK-1), and each one it has can fail.
+  *Detail:* `/charly-check:check`.
 - **Secure the environment, not the toolset** (C5, C11). The boundary of the environment protects the host:
   minds work with the same full `charly` CLI inside rootless containers, isolated VMs, encrypted volumes and
   disposable targets, built from one description. A wrong disposable environment is rebuilt from its
   description, never patched. *Detail:* `/charly-internals:engineering-rules`.
-- **Disposable-Only Autonomy** (C12, C11). Create a deployment that is `disposable: true` whenever the work
-  needs one, without asking: it interferes with no other, and shares only what is declared for sharing
-  (D-DEP-3, D-DEP-13). Destroy, rebuild or mutate a target on your own only
+- **Disposable-Only Autonomy** (C12, C11). Create a node that is marked `disposable: true` whenever the
+  work needs one, without asking (D-RUN-16): it interferes with no other, and shares only what the
+  same want and give share (D-RUN-7). Destroy, rebuild or mutate a target on your own only
   when it is explicitly marked `disposable: true`, never inferred, never while another session uses it, and
-  only through its owning deploy or check command. Never interrupt a quiet long check run.
+  only through the command that owns it. Never interrupt a quiet long check run.
   *Detail:* `/charly-internals:disposable`.
-- **Deployments** (C3, C8). Run units rootless unless the stack declares `privilege: rootful`
-  (D-HW-10), and author mount points and leases in the candy as DESIGN's D-VOL rows give them. D-DOC-4
-  says who writes the local document. *Detail:* `/charly-core:deploy`.
+- **Places and documents** (C3, C8). Programs run as whoever called charly (D-STEP-4); author mount
+  points and leases in the node as DESIGN gives them. D-CMD-8 and D-PLACE-6 say who writes the
+  project's document and the machine's document; D-STATE-1 says what core itself keeps.
+  *Detail:* `/charly-core:deploy`.
 - **Delegation** (C1, C8). Delegate bounded, independent work when it pays. You stay responsible
   for the brief, the integration, the evidence and every action a worker takes, and you stop every
   worker you start. Landing needs the independent `pr-validator`, never impersonated.
@@ -420,9 +427,9 @@ Each mandate applies the rules to one area. Its skill carries the rest.
   template for the other legs. Open them in small stages, each judged and fixed before the next
   opens. **A corrected body gets exactly one validator run**, never a run per edit. A session never
   holds more than five open pull requests. *Detail:* `/charly-internals:delegation`.
-- **Repo classes and naming** (C4, C6). One repository `plugin-<word>` per word charly serves —
-  a kind, a verb, a command, a capability type, a driver (D-LAW-10); a driver is a row of the
-  driver table whose own word has its repository, `plugin-containerd` for `containerd` (D-DRV-1).
+- **Repo classes and naming** (C4, C6). One repository `plugin-<word>` per word charly serves
+  (D-TEXT-4, D-CHARLY-1); a value that differs from system to system names the word that does the
+  work, as the nearest value counts (D-VALUE-9, D-VALUE-3).
   Bare names are for the core and contract repositories (`charly`, `sdk`, `spec`,
   `marketplace`, `docs`) and appliances only; every other repository takes its class prefix
   (`distro-`, `charly-`/`pkg-`, `layer-`, `plugin-`, `pod-`, `vm-`, `box-`, `cloud-`, and `asset-`
