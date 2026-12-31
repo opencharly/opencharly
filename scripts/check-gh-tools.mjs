@@ -161,8 +161,6 @@ function stageFiles(root) {
     // pr-check vets HOP.cue's shapes with the pinned CUE binary.
     "HOP.cue",
     "scripts/design-cue.sh",
-    // prcheck.test.ts reads the documents whose examples the design check validates.
-    "scripts/design-examples.sh",
     // The cases of the push gate and of the update round run the hooks as the harness and git do.
     ".claude/hooks/pre-push-gate.sh",
     ".claude/hooks/gitcmd.py",
@@ -363,14 +361,14 @@ if (argv.includes("--self-test")) {
     ["a file the table names and nobody has stops pr-check", "prCheckTexts", CLI, (s) => s.replace("e.status === 404) return null; throw e; }\n    };\n    guidance", "false) return null; throw e; }\n    };\n    guidance")],
     ["a guarded file moved away is not announced", "prCheckTexts", CLI, (s) => s.replace("guardedFiles(repo, files)", "guardedFiles(repo, files.map((f) => ({ ...f, from: undefined })))")],
     ["a description's other fence ends one", "contract", P, (s) => s.replace("fences(lines).fenced.map((f) => !f)", "((o) => lines.map((l) => { const m = /^\\s*(```|~~~)/.test(l); const i = o || m; if (m) o = !o; return !i; }))(false)")],
-    ["code moved over the design is a design change", "contract", P, (s) => s.replace("!pathsOf(files).some(isCodePath)", "!files.some((f) => isCodePath(f.filename))")],
+    ["code moved over the design is a design change", "contract", P, (s) => s.replace("!files.some(isCodeFile)", "!files.some((f) => isCodeFile({ ...f, from: undefined }))")],
     ["a list item's fence is no fence", "contract", "scripts/gh/lib/markdown.ts", (s) => s.replace("(fence ? line : line.replace(", "(true ? line : line.replace(")],
-    ["design text moved to another page is no design change", "contract", P, (s) => s.replace("pathsOf(files).some(isDesignPath) &&", "files.some((f) => isDesignPath(f.filename)) &&")],
+    ["design text moved to another page counts as a design change", "contract", P, (s) => s.replace("pathsOf(files).some(isDesignPath) && !files.some(isCodeFile)", "pathsOf(files).some(isDesignPath)")],
     ["a repository's rules that cannot be read are dropped", "rules", CLI, (s) => s.replace("if (own !== null && e instanceof GhError && e.status === 404) continue;", "if (own !== null) continue;")],
     ["rules ignores --ref", "rules", CLI, (s) => s.replace('commits/${encodeURIComponent(flags.ref ?? "main")}', "commits/main")],
     ["an edited table is not judged", "contract", R, (s) => s.replace("p === RULES_TABLE || ", "")],
     ["main's own fault stops every change", "contract", R, (s) => s.replace("if (!changed.some((p) => p === RULES_TABLE", "if (false && !changed.some((p) => p === RULES_TABLE")],
-    ["code moved over the design lands beside it", "contract", P, (s) => s.replace("const code = pathsOf(files).filter(isCodePath);", "const code = files.map((f) => f.filename).filter(isCodePath);")],
+    ["every path beside a design change lands beside it", "contract", P, (s) => s.replace("const code = files.filter(isCodeFile).flatMap(codePaths);", "const code = pathsOf(files);")],
     ["a heading named inside a taken section ends it", "contract", R, (s) => s.replace("name !== undefined && !taken", "name !== undefined")],
     ["a list marker in a fence ends it", "contract", "scripts/gh/lib/markdown.ts", (s) => s.replace("(fence ? line : line.replace(", "(false ? line : line.replace(")],
     ["only the first hundred files of a pull request are read", "prCheck", CLI, (s) => s.replace("if (part.length < 100) return files;", "return files;")],
@@ -422,7 +420,6 @@ if (argv.includes("--self-test")) {
     ["a branch behind main brings back a command main has removed", "prCheck", CLI, (s) => s.replace(" && touched.includes(CLI_FILE)", "")],
     ["pr-check judges no guidance page", "prCheck", CLI, (s) => s.replace("const problems = [...prProblems(facts, cueVet(cue, schema)), ...guidance];", "const problems = prProblems(facts, cueVet(cue, schema));")],
     ["pr-check judges a page the change deleted", "prCheck", G, (s) => s.replace("    if (!(await exists(rel))) continue; // deleted by the change: nothing left to judge\n", "")],
-    ["a page of examples the design check validates counts as code", "contract", P, (s) => s.replace(" && !isDesignExamplePage(p);", ";")],
     ["pr-check never asks a Markdown change for its cold read", "contract", P, (s) => s.replace("if (md && verification !== null && !verification.some((l) => l.startsWith(\"- Cold read:\"))) {", "if (false) {")],
     ["an .mdx page is not a Markdown documentation page", "contract", P, (s) => s.replace("const MD_PAGE = /\\.mdx?$/i;", "const MD_PAGE = /\\.md$/i;")],
     ["a sub-agent signs as its parent", "trailer", CLI, (s) => s.replace("if (parent && child && child !== parent && child !== KEEPER && child !== VALIDATOR) {", "if (false) {")],
@@ -2222,7 +2219,7 @@ async function prCheck() {
 /** pr-check: a change that has a design or the validator's own texts in it, and the tables both are read by. */
 async function prCheckTexts() {
   {
-    // An UNPUSHED design change with what moves with it, a page of examples and a gate-state census. It is
+    // An UNPUSHED design change with what moves with it and a gate-state census. It is
     // judged against main's DESIGN.md like every change: a row only its own commit holds is no row yet.
     const wt = mkdtempSync(join(tmpdir(), "pr-check-design-"));
     const ident = { GIT_AUTHOR_NAME: "t", GIT_AUTHOR_EMAIL: "t@example.invalid", GIT_COMMITTER_NAME: "t", GIT_COMMITTER_EMAIL: "t@example.invalid" };
@@ -2235,10 +2232,9 @@ async function prCheckTexts() {
     git("commit", "-q", "-m", "base");
     const base = git("rev-parse", "HEAD");
     writeFileSync(join(wt, "DESIGN.md"), "| D-WORKTREE-7 | Only the worktree's own commit holds this row. |\n");
-    writeFileSync(join(wt, "GRIEVANCES.md"), "x\n");
     mkdirSync(join(wt, "design"));
     writeFileSync(join(wt, "design", "schema-baseline.tsv"), "x\n");
-    git("add", "DESIGN.md", "GRIEVANCES.md", "design");
+    git("add", "DESIGN.md", "design");
     git("commit", "-q", "-m", "design");
     const head = git("rev-parse", "HEAD");
     const body = [

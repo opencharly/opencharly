@@ -465,8 +465,8 @@ export function descriptionAuthor(body: string): string | null {
   return parseTrailerBlock(body)?.From ?? null;
 }
 
-/** The paths a DESIGN change writes: the design text, its schema and its examples, its own checks and
- * toolchain, and the validator's reader of the design's rules. */
+/** The paths a DESIGN change writes: the design text, its schema, its own checks and toolchain, and
+ * the validator's reader of the design's rules (DESIGN.md D-LAW-13). */
 const DESIGN_PATH = /^DESIGN\.(md|cue)$|^design\/|^scripts\/design-[^/]*\.sh$|^toolchain\.cue$|^scripts\/check-toolchain\.mjs$|^scripts\/gh\/lib\/rules(\.test)?\.ts$|^scripts\/gh\/validator\/context\.tsv$/;
 
 /** The gate-state censuses under design/: the controls' known debt. The change that fixes the
@@ -476,15 +476,8 @@ const DESIGN_STATE_PATH = /^design\/[^/]+-(baseline|admission|census)\.tsv$/;
 /** Whether a path states the design or is its own checks and toolchain — a design change, not code (C3). */
 const isDesignPath = (p: string): boolean => DESIGN_PATH.test(p) && !DESIGN_STATE_PATH.test(p);
 
-/** The documents the design check reads beside DESIGN.md: it validates every example in them against
- * DESIGN.cue (scripts/design-examples.sh, `docs`), so an example changes with the shape it shows. */
-export const DESIGN_EXAMPLE_PAGES = ["GRIEVANCES.md"];
-
-/** Whether a path is a page of examples the design check validates: neither design text nor code. */
-const isDesignExamplePage = (p: string): boolean => DESIGN_EXAMPLE_PAGES.includes(p);
-
 /** The paths of a file that are code to the rule that keeps a design change and an implementation apart. */
-const codePaths = (f: DiffFile): string[] => pathsOf([f]).filter((p) => !isDesignPath(p) && !DESIGN_STATE_PATH.test(p) && !isDesignExamplePage(p));
+const codePaths = (f: DiffFile): string[] => pathsOf([f]).filter((p) => !isDesignPath(p) && !DESIGN_STATE_PATH.test(p));
 
 /** Whether a file is code to that rule. A comment-only change is documentation, not code (gate-matrix: a comment is documentation). */
 const isCodeFile = (f: DiffFile): boolean => codePaths(f).length > 0 && !commentOnly(f);
@@ -499,8 +492,8 @@ export const isDesignChange = (files: DiffFile[]): boolean =>
 /**
  * A design change and an implementation are two changes, and the design lands first (AGENTS.md
  * C3). A diff that edits the design beside code is refused, never judged: a gate that accepted it
- * would let code be written against a design that is not `main`'s. A gate-state census, a page of
- * examples and a comment-only change are neither: each moves with the change it follows.
+ * would let code be written against a design that is not `main`'s. A gate-state census and a
+ * comment-only change are neither: each moves with the change it follows.
  */
 export function mixedDesignProblems(files: DiffFile[]): string[] {
   const design = pathsOf(files).filter(isDesignPath);
