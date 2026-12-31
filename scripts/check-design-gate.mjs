@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 // check-design-gate.mjs — the DESIGN gate's CALLER, asserted.
 //
-// Why it exists. `bash scripts/design-check.sh` runs the two controls — the toolchain control
-// proving the pinned `cue` and design-rules.sh checking the rules and the shapes of the
-// examples (design/checks.md) — and, until this gate landed, NOTHING in the tree ran it:
-// `git grep -l design-check origin/main -- charly.yml hooks/ .github`
+// Why it exists. `bash scripts/design-check.sh` composes six controls — four with
+// `--self-test` mutations of their own rules, the examples proven by their committed
+// negative cases, the toolchain control proving the pinned `cue` (design/checks.md A.1, A.2) —
+// and, until this gate landed, NOTHING in the tree ran it: `git grep -l design-check origin/main -- charly.yml hooks/ .github`
 // returned nothing, so the controls ran only when someone remembered. That is the
 // "gate with 0 callers" defect the org has paid for twice already (candy-validate.yml,
 // and tag-on-merge failing silently). A control nobody runs enforces nothing, however
@@ -14,7 +14,7 @@
 // What it asserts, in two halves:
 //
 //   THE WIRING IS THERE — hooks/pre-push runs the gate, decided by the change class in
-//   scripts/design-gate-inputs.sh, the class watches every surface the controls
+//   scripts/design-gate-inputs.sh, the class watches every surface the six controls
 //   read, the leg blocks on a failure, and its skips are visible.
 //
 //   THE WIRING FIRES — every fixture is a REAL git repository and the REAL shipped
@@ -234,7 +234,7 @@ function check() {
 
 // ── the fired assertions ──────────────────────────────────────────────────────────
 // The real hook, the real class file, and a RECORDING gate: what is under test is the
-// CALLER's decision, not the controls (that is `bash scripts/design-check.sh`).
+// CALLER's decision, not the six controls (that is `bash scripts/design-check.sh`).
 
 const FAKE_GATE = `#!/usr/bin/env bash
 printf 'design-check\\n' >> "$FAKE_DESIGN_LOG"
@@ -318,7 +318,7 @@ function fire() {
       ["a DESIGN.md change", (f) => stage(f, "DESIGN.md", "doc\n")],
       ["a DESIGN.cue change", (f) => stage(f, "DESIGN.cue", "x\n")],
       ["a design/ change", (f) => stage(f, "design/parity.tsv", "row\n")],
-      ["a scripts/design-* change", (f) => stage(f, "scripts/design-rules.sh", "#!/bin/sh\n")],
+      ["a scripts/design-*.sh change", (f) => stage(f, "scripts/design-dpat.sh", "#!/bin/sh\n")],
       ["a pinned-module gitlink", (f) => stageGitlink(f, "plugin-box")],
     ];
     for (const [label, mutate] of inputs) {
@@ -423,7 +423,7 @@ function fire() {
     for (const [label, path] of [
       ["the normative pair", "DESIGN.md"],
       ["the design tree", "design/parity.tsv"],
-      ["the controls", "scripts/design-rules.sh"],
+      ["the controls", "scripts/design-dpat.sh"],
     ]) {
       const fixture = mkRepo((scratch, repo, git) => {
         writeFileSync(join(scratch, "msg.txt"), "c\n");
