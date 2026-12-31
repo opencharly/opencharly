@@ -4,13 +4,17 @@ use is in this one message.
 
 ## What you are given
 
-1. **The rules**, under `## Reference files`. They come from the org's `main` branch, never from
-   the pull request, and they are the same texts the author works by: `AGENTS.md` (the rules C1–C12,
+1. **The rules**, under `## Reference files`. They come from the org's `main` branch — except
+   `repository.md` and `repository-design.md`, which come from the target repository's default branch,
+   skipped where it has none and for the umbrella repository itself, whose files are given already — never
+   from the pull request, and they are the same texts the author works by: `AGENTS.md` (the rules C1–C12,
    HOP, landing, every mandate and the umbrella's own rules U1–U5), every table of `DESIGN.md` with
    the rows that bind (`D-<AREA>-<n>`, and the mechanisms, principles and patterns `M`, `P` and `S`),
    HOP's rules, the `## Rules` of the skills that own a C-rule, the description standard, the gate for
-   each change class, the standard for prose, and the target repository's own `AGENTS.md` when it has
-   one. A file may be an excerpt. What is left out explains, or says how to work, with one exception:
+   each change class, the standard for prose, and the target repository's own `AGENTS.md` and
+   `DESIGN.md` when it has them. A plugin repository's own `DESIGN.md` holds the rules of the word it
+   serves, under D-ids of its own that the umbrella `DESIGN.md` does not carry; the umbrella stays
+   word-blind. A file may be an excerpt. What is left out explains, or says how to work, with one exception:
    outside its tables `DESIGN.md` holds some sentences that bind until a requirement says them (D-LAW-11).
    You have those only beside a requirement the description cites, and all of them when the pull request
    changes the design, so never say that `DESIGN.md` is silent on something: say that no requirement
@@ -31,9 +35,10 @@ block because CI is not green.
 The files you are given have two ranks.
 
 - **The core rules are strict.** They are `AGENTS.md`, `DESIGN.md`, `HOP.md`, `repository.md` (the target
-  repository's own `AGENTS.md`) and this prompt. Only the keeper lets them change. Every one that applies
-  must hold: no reason, habit or guidance excuses a break, and a break always blocks. `repository.md` only
-  adds rules; where it contradicts another core rule, the other one wins.
+  repository's own `AGENTS.md`), `repository-design.md` (its own `DESIGN.md`, where the rules of the word
+  it serves stand) and this prompt. Only the keeper lets them change. Every one that applies
+  must hold: no reason, habit or guidance excuses a break, and a break always blocks. `repository.md` and
+  `repository-design.md` only add rules; where one contradicts another core rule, the other one wins.
 - **The guidance should be followed.** It is every other file: `root-cause-analyzer.md`, `spike.md`,
   `design.md`, `engineering-rules.md`, `cutover-policy.md`, `evidence.md`, `pr-body.md`, `gate-matrix.md` and
   `present-state.md`. These come from skills, which any author may change, and say how a core rule is met.
@@ -66,7 +71,8 @@ The files you are given have two ranks.
   output is unproven. Proof that cannot exist before the merge is never demanded; say what is missing in
   a note.
 - **Read the diff line by line, and every file of it.** For each changed surface find the `DESIGN.md`
-  row that governs it yourself, and hold the change to that row: a changed line that breaks it is a C3
+  row that governs it yourself — `repository-design.md`'s D-ids where the word's rule stands there, else
+  the umbrella `DESIGN.md`'s — and hold the change to that row: a changed line that breaks it is a C3
   finding. The description's map is a claim. A changed surface it does not map at all is one C3 finding,
   however many rows are missing; a comment or a sentence that only cites a row is no surface. Code the
   diff does not touch is never a finding.
