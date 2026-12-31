@@ -205,19 +205,45 @@ export function planConformance(body: string): Record<string, unknown> | null {
 const D_ID = /\bD-[A-Z]+-\d+\b/g;
 /** The D-ids a text cites. */
 export const citedIds = (text: string): Set<string> => new Set(text.match(D_ID) ?? []);
-/** The D-id whose row a line of DESIGN.md is, or null. */
-export const designRowId = (line: string): string | null => line.match(/^\| (D-[A-Z]+-\d+) \|/)?.[1] ?? null;
+/** The D-id whose row a line of DESIGN.md is — a table row `| D-… |` or a bold rule `**D-… …**` — or null. */
+export const designRowId = (line: string): string | null => {
+  const m = line.match(/^(?:\| (D-[A-Z]+-\d+) \||\*\*(D-[A-Z]+-\d+) )/);
+  return m?.[1] ?? m?.[2] ?? null;
+};
 const norm = (s: string) => s.replace(/[`*_]/g, "").replace(/\s+/g, " ").trim();
 const SHORTEST_FRAGMENT = 12;
+
+/** Every D-id's rule text: a table row's line, or a bold rule's whole paragraph — its line and the lines under it, up to a blank one. */
+function designRules(design: string): Map<string, string> {
+  const rules = new Map<string, string>();
+  let id: string | null = null;
+  let para: string[] = [];
+  const flush = () => {
+    if (id !== null) rules.set(id, para.join("\n"));
+    id = null;
+    para = [];
+  };
+  for (const l of design.split("\n")) {
+    if (id !== null) {
+      if (l.trim() === "") flush();
+      else para.push(l);
+      continue;
+    }
+    const rid = designRowId(l);
+    if (!rid) continue;
+    if (l.startsWith("**D-")) {
+      id = rid;
+      para = [l];
+    } else rules.set(rid, l);
+  }
+  flush();
+  return rules;
+}
 
 /** The C3 citations: every D-id's row exists, and a quote placed right after its id is in that row. */
 export function citationProblems(rows: Array<{ requirement: string }>, design: string): string[] {
   const out: string[] = [];
-  const designRows = new Map<string, string>();
-  for (const l of design.split("\n")) {
-    const id = designRowId(l);
-    if (id) designRows.set(id, l);
-  }
+  const designRows = designRules(design);
   for (const r of rows) {
     for (const m of r.requirement.matchAll(D_ID)) {
       const row = designRows.get(m[0]);
@@ -439,8 +465,9 @@ export function descriptionAuthor(body: string): string | null {
   return parseTrailerBlock(body)?.From ?? null;
 }
 
-/** The paths a DESIGN change writes: the design text, its schema and its examples. */
-const DESIGN_PATH = /^DESIGN\.(md|cue)$|^design\/|^scripts\/design-[^/]*\.sh$|^toolchain\.cue$|^scripts\/check-toolchain\.mjs$/;
+/** The paths a DESIGN change writes: the design text, its schema and its examples, its own checks and
+ * toolchain, and the validator's reader of the design's rules. */
+const DESIGN_PATH = /^DESIGN\.(md|cue)$|^design\/|^scripts\/design-[^/]*\.sh$|^toolchain\.cue$|^scripts\/check-toolchain\.mjs$|^scripts\/gh\/lib\/rules(\.test)?\.ts$|^scripts\/gh\/validator\/context\.tsv$/;
 
 /** The gate-state censuses under design/: the controls' known debt. The change that fixes the
  * drift they record lowers them, so they do not make a pull request a design change (AGENTS.md C3). */
@@ -456,25 +483,28 @@ export const DESIGN_EXAMPLE_PAGES = ["GRIEVANCES.md"];
 /** Whether a path is a page of examples the design check validates: neither design text nor code. */
 const isDesignExamplePage = (p: string): boolean => DESIGN_EXAMPLE_PAGES.includes(p);
 
-/** Whether a path is code to the rule that keeps a design change and an implementation apart. */
-const isCodePath = (p: string): boolean => !isDesignPath(p) && !DESIGN_STATE_PATH.test(p) && !isDesignExamplePage(p);
+/** The paths of a file that are code to the rule that keeps a design change and an implementation apart. */
+const codePaths = (f: DiffFile): string[] => pathsOf([f]).filter((p) => !isDesignPath(p) && !DESIGN_STATE_PATH.test(p) && !isDesignExamplePage(p));
+
+/** Whether a file is code to that rule. A comment-only change is documentation, not code (gate-matrix: a comment is documentation). */
+const isCodeFile = (f: DiffFile): boolean => codePaths(f).length > 0 && !commentOnly(f);
 
 /** Every path a diff touches: a moved file touches the path it leaves too. */
 export const pathsOf = (files: DiffFile[]): string[] => files.flatMap((f) => (f.from ? [f.from, f.filename] : [f.filename]));
 
 /** Whether a diff is a design change: it edits the design and holds no code. */
 export const isDesignChange = (files: DiffFile[]): boolean =>
-  pathsOf(files).some(isDesignPath) && !pathsOf(files).some(isCodePath);
+  pathsOf(files).some(isDesignPath) && !files.some(isCodeFile);
 
 /**
  * A design change and an implementation are two changes, and the design lands first (AGENTS.md
  * C3). A diff that edits the design beside code is refused, never judged: a gate that accepted it
- * would let code be written against a design that is not `main`'s. A gate-state census and a page of
- * examples are neither: each moves with the change it follows.
+ * would let code be written against a design that is not `main`'s. A gate-state census, a page of
+ * examples and a comment-only change are neither: each moves with the change it follows.
  */
 export function mixedDesignProblems(files: DiffFile[]): string[] {
   const design = pathsOf(files).filter(isDesignPath);
-  const code = pathsOf(files).filter(isCodePath);
+  const code = files.filter(isCodeFile).flatMap(codePaths);
   if (design.length === 0 || code.length === 0) return [];
   return [
     `C3: this change edits the design (${design.join(", ")}) beside code (${code
