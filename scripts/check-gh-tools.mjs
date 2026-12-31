@@ -161,8 +161,6 @@ function stageFiles(root) {
     // pr-check vets HOP.cue's shapes with the pinned CUE binary.
     "HOP.cue",
     "scripts/design-cue.sh",
-    // prcheck.test.ts reads the documents whose examples the design check validates.
-    "scripts/design-examples.sh",
     // The cases of the push gate and of the update round run the hooks as the harness and git do.
     ".claude/hooks/pre-push-gate.sh",
     ".claude/hooks/gitcmd.py",
@@ -422,7 +420,6 @@ if (argv.includes("--self-test")) {
     ["a branch behind main brings back a command main has removed", "prCheck", CLI, (s) => s.replace(" && touched.includes(CLI_FILE)", "")],
     ["pr-check judges no guidance page", "prCheck", CLI, (s) => s.replace("const problems = [...prProblems(facts, cueVet(cue, schema)), ...guidance];", "const problems = prProblems(facts, cueVet(cue, schema));")],
     ["pr-check judges a page the change deleted", "prCheck", G, (s) => s.replace("    if (!(await exists(rel))) continue; // deleted by the change: nothing left to judge\n", "")],
-    ["a page of examples the design check validates counts as code", "contract", P, (s) => s.replace(" && !isDesignExamplePage(p);", ";")],
     ["pr-check never asks a Markdown change for its cold read", "contract", P, (s) => s.replace("if (md && verification !== null && !verification.some((l) => l.startsWith(\"- Cold read:\"))) {", "if (false) {")],
     ["an .mdx page is not a Markdown documentation page", "contract", P, (s) => s.replace("const MD_PAGE = /\\.mdx?$/i;", "const MD_PAGE = /\\.md$/i;")],
     ["a sub-agent signs as its parent", "trailer", CLI, (s) => s.replace("if (parent && child && child !== parent && child !== KEEPER && child !== VALIDATOR) {", "if (false) {")],
@@ -2222,7 +2219,7 @@ async function prCheck() {
 /** pr-check: a change that has a design or the validator's own texts in it, and the tables both are read by. */
 async function prCheckTexts() {
   {
-    // An UNPUSHED design change with what moves with it, a page of examples and a gate-state census. It is
+    // An UNPUSHED design change with what moves with it and a gate-state census. It is
     // judged against main's DESIGN.md like every change: a row only its own commit holds is no row yet.
     const wt = mkdtempSync(join(tmpdir(), "pr-check-design-"));
     const ident = { GIT_AUTHOR_NAME: "t", GIT_AUTHOR_EMAIL: "t@example.invalid", GIT_COMMITTER_NAME: "t", GIT_COMMITTER_EMAIL: "t@example.invalid" };
@@ -2235,10 +2232,9 @@ async function prCheckTexts() {
     git("commit", "-q", "-m", "base");
     const base = git("rev-parse", "HEAD");
     writeFileSync(join(wt, "DESIGN.md"), "| D-WORKTREE-7 | Only the worktree's own commit holds this row. |\n");
-    writeFileSync(join(wt, "GRIEVANCES.md"), "x\n");
     mkdirSync(join(wt, "design"));
     writeFileSync(join(wt, "design", "schema-baseline.tsv"), "x\n");
-    git("add", "DESIGN.md", "GRIEVANCES.md", "design");
+    git("add", "DESIGN.md", "design");
     git("commit", "-q", "-m", "design");
     const head = git("rev-parse", "HEAD");
     const body = [
