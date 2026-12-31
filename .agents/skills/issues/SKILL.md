@@ -84,7 +84,6 @@ filed, when the project's keeper names a label combination to work through, and 
 
    ```sh
    gh issue close <n> --repo <owner>/<repo> --reason completed
-   gh issue close <n> --repo <owner>/<repo> --reason completed
    ```
 
 A work order — "fix every issue labelled X and Y" — follows `references/work-orders.md`.

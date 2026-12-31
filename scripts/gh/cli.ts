@@ -394,7 +394,7 @@ function remember(harness: string, session: string, flags: Record<string, string
 
 /**
  * The session's slug — the flag, its record, the environment — never the checkout's default. The
- * record keeps the slug the session works as: a reserved slug (`hive-wax-keeper`, `hive-wax-validator`) names the
+ * record keeps the slug the session works as: a reserved slug (`keeper`, `pr-validator`) names the
  * one message it is passed for, and the recorded slug stays the session's own.
  */
 function agentFor(flags: Record<string, string>): string {
@@ -417,7 +417,7 @@ function agentFor(flags: Record<string, string>): string {
   // ONE harness session, ONE slug. Two processes that share a harness session id (a background
   // agent, a shell of the same session) share its environment too, so a second slug passed as
   // --agent would silently take the record over and every hook would resolve the wrong identity.
-  // A second slug gets its own harness session; a reserved slug (hive-wax-keeper, hive-wax-validator) is the one
+  // A second slug gets its own harness session; a reserved slug (keeper, pr-validator) is the one
   // message it is passed for and never changes the record.
   if (flags.agent && flags.agent !== KEEPER && flags.agent !== VALIDATOR && rec.agent && flags.agent !== rec.agent) {
     throw new UsageError(

@@ -3,4 +3,4 @@
 From: honey-swarm-drone
 To: keeper
 
-A DONE addresses no one.
+DONE is not a verb.

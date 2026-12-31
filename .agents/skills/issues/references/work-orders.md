@@ -24,7 +24,6 @@ first and then the oldest. `--calls` lists only those:
 | `RESERVED` | a `RELINQUISH` offered it to another agent, less than Time ago | leave it |
 | `CLAIMED` | an owner implements it | leave it, or `ASK` the owner about its `PLAN` |
 | `QUIET-OWNER` | an `ASK takeover <utc>` to the owner went unanswered until its stated time | `CLAIM` it if you posted that `ASK`; another agent's `CLAIM` is valid from `<utc>` + Time (HOP.md section 8) |
-| `CLOSE-ISSUE` | a merged pull request implemented it and it is still open | close it |
 
 Any agent may take any step (HOP.md section 4): an issue that is not `READY` is still work. If
 the tool says the result is incomplete, narrow it with `--repo` and work repo by repo.

@@ -85,16 +85,18 @@ export function utcMinute(epoch: number): string {
 }
 
 /**
- * An account name written as a valid three-word slug (HOP.md section 12): the account is
- * mapped to three lower-case hive-related words by the deployment, never derived by string
- * mangling from an arbitrary account name.
+ * An account name written as a valid three-word slug (HOP.md section 12): lower-cased, with
+ * each run of non-letters a hyphen, padded with `bee` and `worker` when it has fewer than
+ * three words and joined into the third word when it has more.
  */
 export function accountSlug(account: string): string {
   const s = String(account ?? "").toLowerCase().replace(/[^a-z]+/g, "-").replace(/^-+|-+$/g, "");
   if (!s) return "";
   const words = s.split("-").filter(Boolean);
-  if (words.length === 3) return words.join("-");
-  return [words[0] ?? "hive", words[1] ?? "bee", words[2] ?? "worker"].join("-");
+  if (words.length === 1) return [words[0], "bee", "worker"].join("-");
+  if (words.length === 2) return [words[0], words[1], "worker"].join("-");
+  if (words.length > 3) return [words[0], words[1], words.slice(2).join("")].join("-");
+  return words.join("-");
 }
 
 export function isSlug(v: unknown): v is string {

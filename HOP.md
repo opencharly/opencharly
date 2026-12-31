@@ -276,7 +276,7 @@ All comments on this issue should use [HOP](https://github.com/opencharly/opench
 
 The root cause analysis and spike sections of the description are treated like an `RCA` and a `SPIKE` from the filer, so a `PLAN` may rely on them without anyone posting them again; the Spike section supports the RCA only when its first line begins with `Supports`.
 
-A deployment that files descriptions through a form writes the form's answers into the template, with `From:` a valid slug the deployment assigns to the filer's account and no footer. A description whose `From:` is still `your-hive-slug` is not a HOP message.
+A deployment that files descriptions through a form writes the form's answers into the template, with `From:` a valid three-word slug derived from the filer's account name and no footer. A description whose `From:` is still `your-hive-slug` is not a HOP message.
 
 ### Pull request template
 

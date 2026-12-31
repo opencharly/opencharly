@@ -255,7 +255,7 @@ rerun the gate, or ask the keeper when the list above allows it.
   checkout, no force-push, no history rewrite, no hook bypass (`--no-verify`, `core.hooksPath`),
   no direct push to `main`, and no agent merges. Hooks enforce what a script decides: these
   mechanics, the code gates, and before a push the org gate's `pr-check`. What a reader must judge
-  belongs to agents and the fresh `validator`. Install the umbrella's hooks once with
+  belongs to agents and the fresh `pr-validator`. Install the umbrella's hooks once with
   `./charly/bin/charly task hooks`. **The guarded surfaces** land only with the keeper's sign-off
   on the head (HOP, below):
   - every Markdown or CUE file at a repository's root (`AGENTS.md`, `DESIGN.md`, `HOP.md`,
@@ -292,7 +292,7 @@ and `/charly-internals:coordination` is how charly speaks it on GitHub). Charly'
   entry, `Harness: ChatGPT Dot` with `Model: OpenAI (model not disclosed)`; another harness needs
   its own reviewed entry in this list.
 - **A `BLOCK` finding** opens `N. **<id> — <what>**`, with the id of the rule it enforces.
-- **`validator`** is the validator's slug; its verdicts count only when the gate's account
+- **`pr-validator`** is the validator's slug; its verdicts count only when the gate's account
   posts them. **`keeper`** is the keeper's slug; a keeper sign-off is the keeper's
   `ANSWER approves` naming the `Head:`, posted by an account in the `AI_REVIEW_MAINTAINER` org
   variable; the latest decision on a head counts (HOP.md rule 14). The account is the gate, and
@@ -322,7 +322,7 @@ and `/charly-internals:coordination` is how charly speaks it on GitHub). Charly'
   complete: HOP's template, charly's sections, and your trailer block at the tier the proof earned.
   Never push at `syntax check only` or `theoretical suggestion`.
 - Never amend a pushed commit, and never force-push. Each review round is one new commit (none
-  when no finding needs one) plus one `ANSWER To: validator` that disposes of every finding.
+  when no finding needs one) plus one `ANSWER To: pr-validator` that disposes of every finding.
   A merge queue merges a `BEHIND` branch by itself; without one, merge the base locally once and
   re-gate it. Never `gh pr update-branch`, never a rebase.
 - **The latest verdict governs.** A `BLOCK` on a later head is answered on its own evidence; an
@@ -357,11 +357,11 @@ pushed commit is the tier it earned. The five tiers and the proof each owes:
 
 ## What the validator checks
 
-A fresh `validator` enforces this rulebook and never adds to it. It runs only after every
+A fresh `pr-validator` enforces this rulebook and never adds to it. It runs only after every
 deterministic check of the change has passed; `pr-check`, which the push hooks also run, is one of
 them. It judges by the texts you work by, read at one commit of the umbrella's `main` that its verdict
 names, and by the repository's own `AGENTS.md` on its default branch, never by the pull request's
-copies. The local validator's page, `.agents/agents/validator.md`, has the command that writes them
+copies. The local validator's page, `.agents/agents/pr-validator.md`, has the command that writes them
 out. A finding opens with one of these ids. The validator's instructions,
 `scripts/gh/validator/prompt.md`, define S1–S4 and L1–L3. C0 is no finding of its own, because nobody
 can see which skills an author loaded.
@@ -413,10 +413,10 @@ Each mandate applies the rules to one area. Its skill carries the rest.
   says who writes the local document. *Detail:* `/charly-core:deploy`.
 - **Delegation** (C1, C8). Delegate bounded, independent work when it pays. You stay responsible
   for the brief, the integration, the evidence and every action a worker takes, and you stop every
-  worker you start. Landing needs the independent `validator`, never impersonated.
+  worker you start. Landing needs the independent `pr-validator`, never impersonated.
   *Detail:* `/charly-internals:delegation`.
 - **Mass changes across repos** (C1, C8, C11, C12). Land one canary leg first, of the same change
-  class as the rest, merged on a `validator` PASS with no BLOCK round. Its PASSed body is the
+  class as the rest, merged on a `pr-validator` PASS with no BLOCK round. Its PASSed body is the
   template for the other legs. Open them in small stages, each judged and fixed before the next
   opens. **A corrected body gets exactly one validator run**, never a run per edit. A session never
   holds more than five open pull requests. *Detail:* `/charly-internals:delegation`.
