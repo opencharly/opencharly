@@ -214,6 +214,16 @@ test("a page is taken in parts only where its headings are held: by the keeper, 
   for (const r of table().filter((x) => !guardedPath("opencharly/opencharly", x.path) && !x.path.endsWith("/SKILL.md"))) assert.deepEqual(r.take, ["whole"], r.path);
 });
 
+test("the validator is given the target repository's own DESIGN.md, whole, when the repository has one", async () => {
+  const row = table().find((r) => r.file === "repository-design.md")!;
+  assert.deepEqual(row, { file: "repository-design.md", path: "<repository>/DESIGN.md", take: ["whole"] });
+  // A repository without one skips the row: a plugin with no DESIGN.md of its own is no fault of the table.
+  assert.deepEqual(await rulesProblems([row.path], async () => null, async () => null), []);
+  // A word's rule stands there under its own D-id, and comes through whole.
+  const design = "# DESIGN.md — plugin-word: the word `word`\n\n**D-WORDPLUG-1 The word does X.**\n";
+  assert.equal(takeRow(row, design, new Set(), false), design);
+});
+
 test("the prompt ranks each file by who may change it: the guarded ones are core, every other is guidance", () => {
   const ranks = read(RULES_PROMPT).split("## Which rule wins")[1].split("\n## ")[0];
   const [, core, guidance] = ranks.split("\n- **");
