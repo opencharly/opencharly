@@ -465,9 +465,9 @@ export function descriptionAuthor(body: string): string | null {
   return parseTrailerBlock(body)?.From ?? null;
 }
 
-/** The paths a DESIGN change writes: the design text, its schema, its own checks and scripts, the CUE
- * toolchain they run on, and the validator's reader of the design's rules. */
-const DESIGN_PATH = /^DESIGN\.(md|cue)$|^design\/|^scripts\/design-[^/]*\.(sh|py)$|^toolchain\.cue$|^scripts\/check-toolchain\.mjs$|^scripts\/gh\/lib\/rules(\.test)?\.ts$|^scripts\/gh\/validator\/context\.tsv$/;
+/** The paths a DESIGN change writes: the design text, its schema, its own checks and toolchain, and
+ * the validator's reader of the design's rules (DESIGN.md D-LAW-13). */
+const DESIGN_PATH = /^DESIGN\.(md|cue)$|^design\/|^scripts\/design-[^/]*\.sh$|^toolchain\.cue$|^scripts\/check-toolchain\.mjs$|^scripts\/gh\/lib\/rules(\.test)?\.ts$|^scripts\/gh\/validator\/context\.tsv$/;
 
 /** The gate-state censuses under design/: the controls' known debt. The change that fixes the
  * drift they record lowers them, so they do not make a pull request a design change (AGENTS.md C3). */
