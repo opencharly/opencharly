@@ -1073,11 +1073,11 @@ async function members() {
   const waitFor = (...more) => ["watch", "--owned", "--interval", "1", ...more, "--agent", "slug-x-bee", "--session", "ses_x"];
   search = () => [];
   hives.length = 0;
-  // A STATUS ends on a whole minute, so the case that waits for the end runs beside the others, as another session.
-    const ageToBound = 10;
+  // A STATUS stands until its exact Bound, so this live one keeps the wait open until the timeout.
+  const ageToBound = 10;
   hives.push({ number: 80, title: "hive:security", node_id: "D8", html_url: "https://github.com/s", comments: [said(hiveStatus("slug-y-bee", "available", { hive: "hive:security" }), ageToBound)] });
   const ended = cli(["watch", "--owned", "--interval", "1", "--timeout", "3", "--agent", "slug-y-bee", "--session", "ses_y"], { timeoutMs: 90000 }).then((x) => ({ ...x, at: Date.now() }));
-  // The same end, for a session that has a thread to watch: it ends nothing.
+  // The same live STATUS, for a session that has a thread to watch.
   hives.at(-1).comments.push(said(hiveStatus("slug-w-bee", "available", { hive: "hive:security" }), ageToBound));
   keep(node("Issue", 77, { comments: planned }));
   const pastEnd = cli(["watch", "acme/widget#77", "--owned", "--interval", "1", "--no-arm-wake", "--timeout", "3", "--agent", "slug-w-bee", "--session", "ses_w"], { timeoutMs: 90000 }).then((x) => ({ ...x, at: Date.now() }));
