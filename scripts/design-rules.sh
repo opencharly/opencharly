@@ -6,26 +6,42 @@
 #
 #   1 cited rules      every cited rule id exists, and every rule is defined once
 #   2 examples         every ```yaml block fits #Document, every ```cue block fits #Plugin
-#   3 word blind       DESIGN.cue names no definition or key after a word a plugin serves,
-#                      beyond the contract's own core vocabulary (D-CHARLY-3, D-CHARLY-4)
+#   3 word blind       DESIGN.cue names no definition or key after a word a plugin serves
+#                      (D-CHARLY-1, D-TEXT-4). The words come from the plugin repositories the
+#                      tree pins (.gitmodules: plugin-<word>), and the core names allowed to
+#                      share one are the list DESIGN.md itself states in D-CHARLY-1
 #
-# Usage: bash scripts/design-rules.sh [root]   (uses scripts/design-cue.sh for the pinned cue)
+# Usage: bash scripts/design-rules.sh [root]              (uses scripts/design-cue.sh for the pinned cue)
+#        bash scripts/design-rules.sh --self-test [root]  (mutates copies; proves each refusal fires)
 set -euo pipefail
 
-root="${1:-$(cd "$(dirname "$0")/.." && pwd)}"
-md="$root/DESIGN.md"
-cue_file="$root/DESIGN.cue"
-
-if ! grep -q '^\*\*D-CHARLY-1 ' "$md" 2>/dev/null; then
-	echo "design-rules: DESIGN.md states no **D-CHARLY-1 rule; it is not in the rules' form" >&2
-	exit 1
+self_test=0
+if [ "${1:-}" = "--self-test" ]; then
+	self_test=1
+	shift
 fi
-cue="$(bash "$root/scripts/design-cue.sh")"
-work="$(mktemp -d)"
-trap 'rm -rf "$work"' EXIT
+here="$(cd "$(dirname "$0")" && pwd)"
+root="${1:-$(cd "$here/.." && pwd)}"
 
-# 1 cited rules: definitions are `**D-AREA-n ...` at the start of a line; citations are any D-AREA-n.
-python3 - "$md" "$cue_file" <<'PY'
+# cue prints the path of the pinned CUE binary (scripts/design-cue.sh).
+cue_bin() { bash "$here/design-cue.sh"; }
+
+# checks <root> <cue> — run the four refusals against the tree at <root>; exits non-zero on the
+# first one that fires. Prints one line per control that passes.
+checks() {
+	local r="$1" cue="$2"
+	local md="$r/DESIGN.md" cue_file="$r/DESIGN.cue"
+	local work
+	work="$(mktemp -d)"
+	trap 'rm -rf "$work"' RETURN
+
+	if [ ! -f "$md" ] || ! grep -q '^\*\*D-CHARLY-1 ' "$md" 2>/dev/null; then
+		echo "design-rules: DESIGN.md states no **D-CHARLY-1 rule; it is not in the rules' form" >&2
+		return 1
+	fi
+
+	# 1 cited rules: definitions are `**D-AREA-n ...` at the start of a line; citations are any D-AREA-n.
+	python3 - "$md" "$cue_file" <<'PY' || return 1
 import re, sys
 md, cu = sys.argv[1], sys.argv[2]
 t = open(md).read()
@@ -48,9 +64,9 @@ if bad:
 print(f"design-rules: {len(ids)} rules defined once; {len(cited)} cited ids all exist")
 PY
 
-# 2 examples: each fenced yaml block is a document (#Document), each fenced cue block a plugin (#Plugin).
-mkdir -p "$work/yaml" "$work/pkg"
-python3 - "$md" "$work" <<'PY'
+	# 2 examples: each fenced yaml block is a document (#Document), each fenced cue block a plugin (#Plugin).
+	mkdir -p "$work/yaml" "$work/pkg"
+	python3 - "$md" "$work" <<'PY' || return 1
 import os, re, sys
 md, w = sys.argv[1], sys.argv[2]
 t = open(md).read()
@@ -71,32 +87,144 @@ for kind, body in blocks:
         out = ['package charly', ''] + imports + ['', '_x: #Plugin & {'] + ['\t' + l for l in rest] + ['}']
         open(os.path.join(w, "pkg", f"p{cue_n}.cue"), 'w').write('\n'.join(out) + '\n')
 PY
-cp "$cue_file" "$work/pkg/DESIGN.cue"
-for f in "$work"/yaml/ex*.yaml; do
-	[ -e "$f" ] || continue
-	"$cue" vet -c=false -d '#Document' "$cue_file" "$f" || { echo "design-rules: $f does not fit #Document"; exit 1; }
-done
-if ls "$work"/pkg/p*.cue >/dev/null 2>&1; then
-	(cd "$work/pkg" && "$cue" vet -c=false .) || { echo "design-rules: a cue example does not fit #Plugin"; exit 1; }
-fi
-echo "design-rules: examples fit the shapes ($(ls "$work"/yaml/ex*.yaml 2>/dev/null | wc -l | tr -d ' ') document(s), $(ls "$work"/pkg/p*.cue 2>/dev/null | wc -l | tr -d ' ') plugin(s))"
+	cp "$cue_file" "$work/pkg/DESIGN.cue"
+	# -c=false: the shape is checked, not one concrete value; an example may leave a field open
+	# (optional, or filled in by another rule).
+	for f in "$work"/yaml/ex*.yaml; do
+		[ -e "$f" ] || continue
+		"$cue" vet -c=false -d '#Document' "$cue_file" "$f" || { echo "design-rules: an example does not fit #Document (${f##*/})"; return 1; }
+	done
+	if ls "$work"/pkg/p*.cue >/dev/null 2>&1; then
+		(cd "$work/pkg" && "$cue" vet -c=false .) || { echo "design-rules: a cue example does not fit #Plugin"; return 1; }
+	fi
+	echo "design-rules: examples fit the shapes ($(ls "$work"/yaml/ex*.yaml 2>/dev/null | wc -l | tr -d ' ') document(s), $(ls "$work"/pkg/p*.cue 2>/dev/null | wc -l | tr -d ' ') plugin(s))"
 
-# 3 word blind: DESIGN.cue names no definition or key after a word a plugin serves, beyond core's own.
-python3 - "$cue_file" <<'PY'
+	# 3 word blind: DESIGN.cue names no definition or key after a word a plugin serves, beyond
+	# the core names DESIGN.md's D-CHARLY-1 lists. The words are the plugin repositories the
+	# tree pins (.gitmodules: plugin-<word>, D-TEXT-4).
+	python3 - "$cue_file" "$md" "$r/.gitmodules" <<'PY' || return 1
 import re, sys
-words = set("""add agent agent_line answer apt attempt begin both both_line box brief bring broken brought built catalog check chroot clean cluster command commit conf container container_secret copy deploy device directory dnf document double endpoint engine env envfile extend file folder1 forget gently gpu here host http hypervisor image image_in init inside inside1 keep kind kube kube_pod lease leftover limited log logs loud machine made manager manifest migrate motd mount nests note overlay package pacman panel panel_line part patience pipeline place1 plan play pod podman port processor program progress publish published put qemu question register remote remove renew repo report restart rewrite room root rough running said schema script secret seed service share shell shout shouted size skill sleepy slow snapshot ssh start status stop systemd talk2 test thief together tree upload versions vm volume which workload""".split())
-core = set("""check command document file forget inside keep made plan program secret status""".split())
-core_defs = {"answer", "check", "document", "plan", "size"}
-t = open(sys.argv[1]).read()
+cu, md, gm = sys.argv[1], sys.argv[2], sys.argv[3]
+try:
+    subs = re.findall(r'^\[submodule "plugin-([^"]+)"\]', open(gm).read(), re.M)
+except FileNotFoundError:
+    sys.exit("design-rules: no .gitmodules at the root; the plugin repositories are how the words a plugin serves are known")
+if not subs:
+    sys.exit("design-rules: .gitmodules names no plugin-<word> repository; the served words cannot be derived")
+words = set(subs) | {s.replace('-', '_') for s in subs}
+m = re.search(r'the design says so here:((?: `[a-z0-9_]+`[,.;]?)+)', open(md).read())
+core = set(re.findall(r'`([a-z0-9_]+)`', m.group(1))) if m else set()
+t = open(cu).read()
 bad = []
 for d in sorted(set(re.findall(r'^#([A-Za-z0-9_]+):', t, re.M))):
-    if d.lower() in words and d.lower() not in core_defs:
+    if d.lower() in words and d.lower() not in core:
         bad.append(f"definition #{d}")
 for k in sorted(set(re.findall(r'^\s*([a-z][a-z0-9_]*)\??!?:', t, re.M))):
     if k in words and k not in core:
         bad.append(f"key {k}")
 if bad:
-    print("design-rules: DESIGN.cue names a plugin's word: " + ", ".join(bad))
+    hint = "" if m else " (DESIGN.md's D-CHARLY-1 names no core list: add 'the design says so here: `…`')"
+    print("design-rules: DESIGN.cue names a plugin's word: " + ", ".join(bad) + hint)
     sys.exit(1)
-print("design-rules: DESIGN.cue names no plugin's word (definitions and keys)")
+print(f"design-rules: DESIGN.cue names no plugin's word ({len(words)} served word(s) from {len(subs)} plugin repositorie(s), {len(core)} core name(s))")
 PY
+}
+
+if [ "$self_test" = 0 ]; then
+	checks "$root" "$(cue_bin)"
+	exit 0
+fi
+
+# --self-test: each refusal is exercised on a mutated copy of a small valid fixture, and one
+# unmutated copy must pass. Every arm must behave; a check deleted from the script leaves its
+# arm green instead of red, so this test fails.
+cue="$(cue_bin)"
+work="$(mktemp -d)"
+trap 'rm -rf "$work"' EXIT
+fails=0
+arm() {
+	local name="$1" want="$2" r="$3" out rc
+	out="$(checks "$r" "$cue" 2>&1)" && rc=0 || rc=$?
+	if [ "$want" = fail ] && [ "$rc" != 0 ]; then
+		echo "  PASS  $name -> ${out##*$'\n'}"
+	elif [ "$want" = pass ] && [ "$rc" = 0 ]; then
+		echo "  PASS  $name"
+	else
+		echo "  FAIL  $name (want $want, rc=$rc): ${out##*$'\n'}" >&2
+		fails=$((fails + 1))
+	fi
+}
+fixture() {
+	local r="$1"
+	mkdir -p "$r"
+	cat >"$r/DESIGN.md" <<'MD'
+**D-CHARLY-1 Everything is a plugin.** Every word is a plugin's.
+- Where a word that a plugin serves (D-CHARLY-2) is also a name in `DESIGN.cue`, the design says so here: `build`.
+
+**D-CHARLY-2 A word is known by its properties.** Text.
+
+```yaml
+name: ok
+```
+MD
+	cat >"$r/DESIGN.cue" <<'CUE'
+package charly
+
+#Document: {
+	name?: string
+}
+#Plugin: {
+	name?: string
+}
+#Check: {
+	name?: string
+}
+build?: string
+CUE
+	printf '[submodule "plugin-build"]\n\tpath = plugin-build\n\n[submodule "plugin-candy"]\n\tpath = plugin-candy\n' >"$r/.gitmodules"
+}
+
+fixture "$work/ok"
+arm "a valid tree passes" pass "$work/ok"
+
+fixture "$work/form"
+sed -i 's/^\*\*D-CHARLY-1 /D-CHARLY-1 /' "$work/form/DESIGN.md"
+arm "a DESIGN.md without the **D-CHARLY-1 rule fails" fail "$work/form"
+
+fixture "$work/missing"
+printf '\nA citation of D-NONE-9 stands here.\n' >>"$work/missing/DESIGN.md"
+arm "a cited rule that is not defined fails" fail "$work/missing"
+
+fixture "$work/dup"
+printf '\n**D-CHARLY-2 A word is known by its properties.** Again.\n' >>"$work/dup/DESIGN.md"
+arm "a rule defined twice fails" fail "$work/dup"
+
+fixture "$work/badyaml"
+printf '\n```yaml\nunknown_field: 1\n```\n' >>"$work/badyaml/DESIGN.md"
+arm "a yaml example outside #Document fails" fail "$work/badyaml"
+
+fixture "$work/badcue"
+printf '\n```cue\npackage charly\n\nx: 1\n```\n' >>"$work/badcue/DESIGN.md"
+arm "a cue example outside #Plugin fails" fail "$work/badcue"
+
+fixture "$work/word"
+printf 'candy?: string\n' >>"$work/word/DESIGN.cue"
+arm "a key after a served word that D-CHARLY-1 does not list fails" fail "$work/word"
+
+fixture "$work/defword"
+printf '#Candy: { name?: string }\n' >>"$work/defword/DESIGN.cue"
+arm "a definition after a served word fails" fail "$work/defword"
+
+fixture "$work/nolist"
+sed -i 's/the design says so here: `build`\./the design says nothing of it./' "$work/nolist/DESIGN.md"
+arm "a core name shared with a served word needs D-CHARLY-1's list" fail "$work/nolist"
+
+fixture "$work/nomodules"
+rm "$work/nomodules/.gitmodules"
+arm "a tree without .gitmodules cannot derive the words" fail "$work/nomodules"
+
+if [ "$fails" != 0 ]; then
+	echo "design-rules --self-test: FAILED ($fails arm(s))" >&2
+	exit 1
+fi
+echo "design-rules --self-test: OK (every refusal fires)"

@@ -13,6 +13,7 @@ code such as `conflict` in brackets is the code of the error (`#Code`).
 **D-CHARLY-1 Everything is a plugin.** Every word that somebody can write or type is served by a plugin. Core serves none: none stands in
 its code, shapes, tests, messages or tables.
 - Core's own are only the names in `DESIGN.cue`, four options (D-CMD-1), the files, folders and variables that this text names, the program `true` and the number 127 (D-STEP-7), the registry `ghcr.io` and the module of the contract (D-PLUGIN-2, D-PLUGIN-3).
+- Where a word that a plugin serves (D-TEXT-4) is also a name in `DESIGN.cue`, the design says so here: `build`, `check`, `doc`, `status`, `user`.
 - The plugins that are packed with the binary, and the first document of a machine, which uses them (D-PLACE-6), are data and no
   part of core.
 
