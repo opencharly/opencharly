@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { buildMessage, parseMessage, type Message, type Post } from "./hop.ts";
-import { DESIGN_EXAMPLE_PAGES, asFinding, breakingSubject, citationProblems, cueVet, descriptionAuthor, designRowId, filedKeys, footerLine, githubProducer, gitlinkMove, guardedFiles, guardedPath, implementedIssue, isDesignChange, localDiff, localProducerDocs, mixedDesignProblems, prProblems, producerFilesDoc, remoteProducerDocs, signOff, statProblems, submoduleUrl, voidedApproval, type DiffFile, type PrFacts } from "./prcheck.ts";
+import { asFinding, breakingSubject, citationProblems, cueVet, descriptionAuthor, designRowId, filedKeys, footerLine, githubProducer, gitlinkMove, guardedFiles, guardedPath, implementedIssue, isDesignChange, localDiff, localProducerDocs, mixedDesignProblems, prProblems, producerFilesDoc, remoteProducerDocs, signOff, statProblems, submoduleUrl, voidedApproval, type DiffFile, type PrFacts } from "./prcheck.ts";
 
 // The schema is HOP.cue, vetted by the pinned CUE binary — the same pair pr-check uses.
 const cue = execFileSync("bash", [new URL("../../design-cue.sh", import.meta.url).pathname], { encoding: "utf8" }).trim().split("\n").pop()!;
@@ -559,30 +559,24 @@ const file = (filename: string) => ({ filename, additions: 1, deletions: 1 });
 const mixed = (...names: string[]) =>
   prProblems(facts({ files: names.map(file) }), vet).filter((p) => p.startsWith("C3: this change edits the design"));
 
-test("a page whose examples the design check validates moves with the design, and code beside them is still refused", () => {
-  assert.deepEqual(mixed("DESIGN.cue", "GRIEVANCES.md"), []);
-  assert.equal(mixed("DESIGN.cue", "GRIEVANCES.md", "scripts/x.ts").length, 1);
-  assert.doesNotMatch(mixed("DESIGN.cue", "GRIEVANCES.md", "scripts/x.ts")[0], /beside code \([^)]*GRIEVANCES/);
+test("a Markdown page or a python helper beside a design change is code, and the design's own script is not", () => {
+  assert.equal(mixed("DESIGN.cue", "GRIEVANCES.md").length, 1);
   assert.equal(mixed("DESIGN.cue", "README.md").length, 1);
   assert.equal(mixed("DESIGN.cue", "docs/GRIEVANCES.md").length, 1);
+  assert.equal(mixed("DESIGN.md", "scripts/design-contract.py").length, 1);
+  assert.deepEqual(mixed("DESIGN.md", "scripts/design-rules.sh"), []);
 });
 
-test("a design change is design text with its examples and censuses, and nothing else", () => {
+test("a design change is design text with its checks, toolchain and censuses, and nothing else", () => {
   const is = (...names: string[]) => isDesignChange(names.map(file));
-  assert.equal(is("DESIGN.md", "DESIGN.cue", "GRIEVANCES.md", "design/schema-baseline.tsv"), true);
+  assert.equal(is("DESIGN.md", "DESIGN.cue", "scripts/design-rules.sh", "design/schema-baseline.tsv"), true);
   assert.equal(is("DESIGN.md"), true);
   assert.equal(is("DESIGN.md", "scripts/x.ts"), false);
   assert.equal(is("GRIEVANCES.md"), false);
   assert.equal(is("design/schema-baseline.tsv"), false);
   assert.equal(is(), false);
   assert.equal(isDesignChange([{ filename: "DESIGN.md", from: "scripts/x.ts", additions: 0, deletions: 0 }]), false, "code moved over the design is code");
-  assert.equal(isDesignChange([{ filename: "GRIEVANCES.md", from: "DESIGN.md", additions: 0, deletions: 0 }]), true, "design text moved into another page is a design change");
-});
-
-test("the example pages are the documents design-examples.sh reads beside DESIGN.md", () => {
-  const script = readFileSync(new URL("../../design-examples.sh", import.meta.url), "utf8");
-  const docs = script.match(/^docs=\(([^)]*)\)$/m)![1].split(/\s+/);
-  assert.deepEqual(["DESIGN.md", ...DESIGN_EXAMPLE_PAGES].sort(), docs.sort());
+  assert.equal(isDesignChange([{ filename: "GRIEVANCES.md", from: "DESIGN.md", additions: 0, deletions: 0 }]), false, "design text moved into another page is mixed: the old path is design, the new page is code");
 });
 
 test("DESIGN.md beside a census alone is a design change and nothing else", () => {
@@ -713,7 +707,7 @@ test("a file moved out of a guarded place is guarded, and a design file moved be
   assert.equal(isDesignChange(away), false);
   assert.equal(mixedDesignProblems(away).length, 1);
   assert.equal(mixedDesignProblems([{ filename: "DESIGN.md", from: "scripts/x.ts", additions: 0, deletions: 0 }]).length, 1, "code moved over the design");
-  assert.equal(mixedDesignProblems(["DESIGN.md", "DESIGN.cue", "design/checks.md", "scripts/design-rules.sh", "toolchain.cue", "scripts/check-toolchain.mjs", "scripts/gh/lib/rules.ts", "scripts/gh/lib/rules.test.ts", "scripts/gh/validator/context.tsv"].map((filename) => ({ filename, additions: 1, deletions: 0 }))).length, 0, "design-related checks, toolchain and the validator's rule reader belong to the design change");
+  assert.equal(mixedDesignProblems(["DESIGN.md", "DESIGN.cue", "design/checks.md", "scripts/design-rules.sh", "toolchain.cue", "scripts/check-toolchain.mjs", "scripts/gh/lib/rules.ts", "scripts/gh/lib/rules.test.ts", "scripts/gh/validator/context.tsv"].map((filename) => ({ filename, additions: 1, deletions: 0 }))).length, 0, "design-related checks and scripts, toolchain and the validator's rule reader belong to the design change");
   assert.equal(mixedDesignProblems([{ filename: "scripts/design-rules.sh", additions: 1, deletions: 0 }, { filename: "scripts/other.sh", additions: 1, deletions: 0 }]).length, 1);
   const comment = [{ filename: "DESIGN.md", additions: 1, deletions: 0 }, { filename: "HOP.cue", additions: 1, deletions: 1, patch: "@@ -1 +1 @@\n-// HOP.cue — (CUE v0.18.0).\n+// HOP.cue — (CUE v0.18.1)." }];
   assert.equal(mixedDesignProblems(comment).length, 0, "a comment-only change is documentation, not code");
