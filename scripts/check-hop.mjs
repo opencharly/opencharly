@@ -332,7 +332,7 @@ async function selfTestArms() {
   if ((await fixtureFindings(cue, hop, spec, negatives())).length !== 0) fail("self-test: the committed fixtures do not pass");
   const broken = spec.replace(/^## SPIKE supports$/m, "## SPIKED supports");
   if ((await fixtureFindings(cue, hop, broken, negatives())).length === 0) fail("self-test: a broken example did not fail");
-  const passing = [["now-valid.md", "## CLAIM\n\nFrom: sync-client\n\nImplementing the PLAN above.\n"]];
+  const passing = [["now-valid.md", "## CLAIM\n\nFrom: sync-client-worker\n\nImplementing the PLAN above.\n"]];
   if ((await fixtureFindings(cue, hop, spec, passing)).length === 0) fail("self-test: a negative that passes did not fail");
   // The template arm must be able to fail on either line.
   const footer = cueExport(cue, "prFooter");
