@@ -713,6 +713,8 @@ test("a file moved out of a guarded place is guarded, and a design file moved be
   assert.equal(isDesignChange(away), false);
   assert.equal(mixedDesignProblems(away).length, 1);
   assert.equal(mixedDesignProblems([{ filename: "DESIGN.md", from: "scripts/x.ts", additions: 0, deletions: 0 }]).length, 1, "code moved over the design");
+  assert.equal(mixedDesignProblems(["DESIGN.md", "DESIGN.cue", "design/checks.md", "scripts/design-rules.sh", "toolchain.cue", "scripts/check-toolchain.mjs"].map((filename) => ({ filename, additions: 1, deletions: 0 }))).length, 0, "design-related checks and toolchain belong to the design change");
+  assert.equal(mixedDesignProblems([{ filename: "scripts/design-rules.sh", additions: 1, deletions: 0 }, { filename: "scripts/other.sh", additions: 1, deletions: 0 }]).length, 1);
 });
 
 test("only the keeper's own ANSWER is an approval", () => {
