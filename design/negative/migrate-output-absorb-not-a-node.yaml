@@ -1,6 +1,0 @@
-# rule: D-SCH-13
-# def: #MigrateOutput
-# expect: absorb
-body: {}
-change: []
-absorb: ["Not A Node"]

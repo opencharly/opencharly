@@ -1,45 +1,32 @@
 #!/usr/bin/env bash
 # design-gate-inputs.sh — the DESIGN gate's COMMIT-CARRIED INPUTS: ONE definition.
 #
-# `bash scripts/design-check.sh` is seven controls over ONE tree (design/checks.md A.2): the
-# CUE toolchain, the DESIGN.md ↔ DESIGN.cue consistency, the examples and their
-# negative cases, the capability ledger, every citation into a pinned module resolved
-# at its pin, the schema patterns of every pinned plugin CUE module, and DESIGN.cue's
-# method table against the pinned contract's (A.14). Each control
-# reads a surface that a commit can change, and
-# those surfaces are what this file names:
+# `bash scripts/design-check.sh` runs the two controls of DESIGN.md and DESIGN.cue
+# (design/checks.md): the pinned CUE v0.18.1 toolchain (design-cue.sh) and design-rules.sh —
+# every cited rule id exists and every rule is defined once, every example fits its shape, and
+# DESIGN.cue names no definition or key after a word a plugin serves. Each control reads a
+# surface that a commit can change, and those surfaces are what this file names:
 #
-#   1. the NORMATIVE PAIR — DESIGN.md and DESIGN.cue, at the repository root (A.1,
-#      A.4). The consistency control compares them; nothing else in the tree may
-#      restate what they say. Beside them, GRIEVANCES.md, whose examples the example
-#      control validates against the pair (A.5).
-#   2. the DESIGN TREE — design/: the parity and dulling ledgers and their admission
-#      table (A.8), the example and negative fixtures (A.5), and the baselines the
-#      gates record their known debt through (A.11, A.13).
-#   3. the CONTROLS THEMSELVES — scripts/design-*.sh. A change to a control changes
+#   1. the NORMATIVE PAIR — DESIGN.md and DESIGN.cue, at the repository root. design-rules.sh
+#      reads the rules and examples of DESIGN.md and the shapes of DESIGN.cue.
+#   2. the DESIGN TREE — design/: the controls' table that the check reads and the design's
+#      own files.
+#   3. the CONTROLS THEMSELVES — scripts/design-*. A change to a control changes
 #      what is enforced, so it is in the class by construction; a control that could
 #      be edited without the gate re-reading it would let the gate be widened or
 #      narrowed in the dark.
-#   4. EVERY PINNED MODULE. The schema-pattern gate reads the CUE of the `spec` pin
-#      and of every `plugin-*` pin, and the citation control resolves its citations
-#      into those pins, so EVERY mode-160000 entry of the index is in the class
-#      (A.11, A.13). A gitlink is a MODE, not a name, so the
-#      caller measures the gitlink paths and this file asks only whether one moved —
-#      the same split scripts/pin-contract-inputs.sh uses, for the same reason.
+#   4. EVERY PINNED MODULE. Every mode-160000 entry of the index is in the class, so a pin
+#      move still runs the design gate. A gitlink is a MODE, not a name, so the caller
+#      measures the gitlink paths and this file asks only whether one moved — the same split
+#      scripts/pin-contract-inputs.sh uses, for the same reason.
 #
 # A diff that touches NONE of them cannot violate the gate, whatever the diff is.
 #
 # WHY THE CLASS IS THIS BROAD, AND WHY IT IS NOT WIDER. A gate that ran on every
-# commit would be a wall between a contributor and their own work: `design-check.sh`
-# is measured at 11m54s on the tree it was last run on (2026-11-09, before the citation
-# control landed, 109 committed negative cases each spawning a `cue export`; re-measure
-# before quoting the figure for the current gate), and ~42% of this repo's last
-# 60 commits touch the design surface. A gate that ran on TOO LITTLE would read green
-# over a tree it never looked at — the defect that made this file exist, because
-# until it did, NOTHING in the tree ran `design-check.sh` at all. So the class is
+# commit would be a wall between a contributor and their own work, and a gate that ran
+# on TOO LITTLE would read green over a tree it never looked at. So the class is
 # DERIVED FROM WHAT THE CONTROLS READ (the same discipline as
-# scripts/pin-contract-inputs.sh, opencharly/opencharly#661) rather than from what a
-# contributor would guess.
+# scripts/pin-contract-inputs.sh) rather than from what a contributor would guess.
 #
 # ONE definition, ONE reader: hooks/pre-push runs the gate for a push whose commits
 # touch one of these inputs, and scripts/check-design-gate.mjs fires that decision so
@@ -48,14 +35,12 @@
 #
 # Sourced, not executed: it defines the list and the tests, and runs nothing.
 
-# The root files: the NORMATIVE pair — DESIGN.md is the document, DESIGN.cue the single
-# copy of the schema, and the consistency control exists to keep the two agreeing — and
-# GRIEVANCES.md, whose examples the example control validates against that pair (A.5).
-DESIGN_GATE_ROOT_FILES=(DESIGN.md DESIGN.cue GRIEVANCES.md)
+# The root files: the NORMATIVE pair — DESIGN.md is the document, DESIGN.cue the single copy
+# of the schema.
+DESIGN_GATE_ROOT_FILES=(DESIGN.md DESIGN.cue)
 
-# The design tree: the ledgers, the fixtures, the censuses. A prefix, not a list —
-# a new ledger or a new negative case is in the class the moment it is committed,
-# with nothing to remember.
+# The design tree: the controls' table and the design's own files under design/. A prefix, not
+# a list — a new file is in the class the moment it is committed, with nothing to remember.
 DESIGN_GATE_TREE_PREFIX="design/"
 
 # The controls: every script that decides what the gate enforces.

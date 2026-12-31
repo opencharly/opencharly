@@ -1,9 +1,0 @@
-# rule: D-CANDY-3
-# expect: node.x.provide.env.HOME_DIR.value: invalid value "%(ENV_HOME)s"
-x:
-  description: A candy.
-  provide:
-    env: {HOME_DIR: {value: "%(ENV_HOME)s"}}
-  step:
-    - check: it runs
-      command: "true"

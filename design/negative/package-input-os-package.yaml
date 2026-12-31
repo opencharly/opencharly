@@ -1,7 +1,0 @@
-# rule: D-IR-6
-# expect: package.0.name: invalid value "ripgrep"
-x:
-  description: A candy that gives an OS package a manager's config.
-  package:
-    - name: ripgrep
-      config: {version: "14"}

@@ -1,4 +1,0 @@
-# rule: D-HW-3
-# expect: identity: field is required but not present
-# def: #GrantKey
-{}

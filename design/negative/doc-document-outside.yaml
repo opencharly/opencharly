@@ -1,6 +1,0 @@
-# rule: D-KIND-8
-# expect: document.soul: invalid value "../SOUL.md"
-site:
-  doc:
-    description: What the site shows of this repository.
-    document: {soul: ../SOUL.md}

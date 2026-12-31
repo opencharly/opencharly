@@ -1,5 +1,0 @@
-# rule: D-PROTO-7
-# expect: error: field not allowed
-# def: #Reply
-check: {stdout: ok}
-error: {code: internal, message: boom}

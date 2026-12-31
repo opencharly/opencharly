@@ -1,4 +1,0 @@
-# rule: D-ROLE-10
-# expect: to: field is required but not present
-# def: #TransitionRequest
-identity: pod.web

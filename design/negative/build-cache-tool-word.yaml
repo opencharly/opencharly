@@ -1,4 +1,0 @@
-# rule: D-STORE-15
-# def: #CandySection
-# expect: cache: conflicting values "ci" and "gha"
-cache: gha

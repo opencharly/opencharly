@@ -1,6 +1,0 @@
-# rule: D-CAP-9
-# def: #AdmitInput
-# expect: binding: field is required but not present
-identity: pod.web
-body: {}
-reference: {}

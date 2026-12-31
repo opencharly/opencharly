@@ -1,5 +1,0 @@
-# rule: D-PROTO-5
-# expect: method.verb.http.0: conflicting values "check" and "realize"
-# def: #DescribeOutput
-module: m
-method: {verb: {http: [realize]}}

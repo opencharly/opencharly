@@ -18,7 +18,7 @@ package toolchain
 
 current: #Toolchain & {
 	go:            "1.27.5"
-	cue:           "v0.18.0"
+	cue:           "v0.18.1"
 	yaml:          {path: "go.yaml.in/yaml/v4", version: "v4.0.0"}
 	golangci_lint: "v2.16.0"
 }

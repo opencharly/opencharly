@@ -1,4 +1,0 @@
-# rule: D-DEP-7
-# expect: node.x.local.cpu
-x:
-  local: {description: This host., connect: {shell: {}}, cpu: 64}

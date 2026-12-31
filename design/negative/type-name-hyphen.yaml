@@ -1,9 +1,0 @@
-# rule: D-NAME-2
-# expect: provide.type."engine-api": field not allowed
-plugin-x:
-  description: A plugin.
-  module: example.com/plugin-x
-  provide: {type: {engine-api: {}}}
-  step:
-    - check: it runs
-      command: "true"

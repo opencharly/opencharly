@@ -1,18 +1,18 @@
 #!/usr/bin/env bash
-# design-cue.sh — print the path of a CUE v0.18.0 binary (design/checks.md).
+# design-cue.sh — print the path of a CUE v0.18.1 binary (design/checks.md).
 #
-# Uses `cue` from PATH only when `cue version` reports exactly v0.18.0. Otherwise fetches the
-# release archive into $XDG_CACHE_HOME/charly/tool/cue/v0.18.0/, verifies its sha256 against the
+# Uses `cue` from PATH only when `cue version` reports exactly v0.18.1. Otherwise fetches the
+# release archive into $XDG_CACHE_HOME/charly/tool/cue/v0.18.1/, verifies its sha256 against the
 # pinned table below (the digests GitHub publishes for the release assets), and unpacks it.
 # Any mismatch fails; there is no fallback to another version.
 set -euo pipefail
 
-readonly VERSION=v0.18.0
+readonly VERSION=v0.18.1
 declare -A SHA256=(
-	[linux_amd64]=6f763cc20c42174344fbead70737714d63a50c3fa7ec71179e67974c4f9c5f81
-	[linux_arm64]=20b99a70821f358413318d80c956d36214aa98f61307af19130d31c3490b8451
-	[darwin_amd64]=d122cb6717bc6b80240882a3a85ae5d364e5483e57829c185d58214bd93206e9
-	[darwin_arm64]=9f8959a8a8bee82db08facd890b138f285c0b850b8b18125086761c0fded58a5
+	[linux_amd64]=94ea726212617b7bcfaca76d93f4750828c5f4998e52f787d04f14ac159dde39
+	[linux_arm64]=a1bf67ed18efb1d8ba1d76c15246bd8e948765860add6067b0bab383b1380be1
+	[darwin_amd64]=157a2c72234f8442eed708dd78c4494c51cab497fcf9fc93413c3fde2e41e8ae
+	[darwin_arm64]=c12ca54c1badddea1422e14c5a1276abc38b107e1cf32b4aeb2df57403f78347
 )
 
 die() { echo "design-cue: $*" >&2; exit 1; }

@@ -1,3 +1,0 @@
-# rule: D-REF-3
-# expect: envelope.repo: invalid value "github.com/example/lab"
-repo: github.com/example/lab

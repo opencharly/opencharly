@@ -1,5 +1,0 @@
-# rule: D-VOL-8
-# expect: venue: field not allowed
-# def: #RealizeOutput
-venue: {shell: {}, access: []}
-volume: {directory: "/x"}

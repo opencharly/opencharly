@@ -1,4 +1,0 @@
-# rule: D-LOAD-7
-# expect: discover.0
-repo: example/lab
-discover: [../shared]

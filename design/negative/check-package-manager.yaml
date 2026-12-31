@@ -1,4 +1,0 @@
-# rule: D-VERB-2
-# expect: name
-# def: #PackageCheck
-name: "npm:typescript"

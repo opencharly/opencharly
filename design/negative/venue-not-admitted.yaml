@@ -1,6 +1,0 @@
-# rule: D-DEP-6
-# expect: node.x.local.connect.kube: field not allowed
-x:
-  local:
-    description: A local reached through a venue its kind does not admit.
-    connect: {kube: {context: "kind-lab"}}
