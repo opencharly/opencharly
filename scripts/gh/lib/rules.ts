@@ -101,36 +101,11 @@ export function tablesOf(text: string, cited: ReadonlySet<string>): string {
   return trimmed(out);
 }
 
-/** The rules of a text written as bold `**D-AREA-n …**` paragraphs: each from its line to the end of its
- * paragraph, with the bullets under it. A rule inside a code fence throws: it would read as an example. */
-export function rulesOf(text: string): string {
-  const out: string[] = [];
-  let cur: string[] = [];
-  for (const { line, fenced } of leveled(text)) {
-    const id = designRowId(line);
-    if (id && line.startsWith("**D-") && fenced) throw new Error(`the rule ${id} stands inside a code fence, so it reads as an example`);
-    if (line.startsWith("**D-") && !fenced) {
-      if (cur.length) out.push(cur.join("\n"));
-      cur = [line];
-      continue;
-    }
-    if (!cur.length) continue;
-    if (line.trim() === "") {
-      out.push(cur.join("\n"));
-      cur = [];
-    } else cur.push(line);
-  }
-  if (cur.length) out.push(cur.join("\n"));
-  if (!out.length) throw new Error("no rule");
-  return out.join("\n\n");
-}
-
 /** One row's file: the parts of `text` it takes. A design change is judged against the whole design. */
 export function takeRow(row: ContextRow, text: string, cited: ReadonlySet<string>, wholeDesign: boolean): string {
   if (text.trim() === "") throw new Error(`${row.path} is empty`);
   try {
-    if (row.take[0] === "whole" || ((row.take[0] === "tables" || row.take[0] === "rules") && wholeDesign)) return text;
-    if (row.take[0] === "rules") return rulesOf(text);
+    if (row.take[0] === "whole" || (row.take[0] === "tables" && wholeDesign)) return text;
     return row.take[0] === "tables" ? tablesOf(text, cited) : sectionsOf(text, row.take);
   } catch (e) {
     throw new Error(`${row.path}: ${(e as Error).message}`);

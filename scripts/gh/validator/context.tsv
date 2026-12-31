@@ -4,7 +4,7 @@
 # Parts are taken only where a script or the keeper holds the headings: a page with neither is given whole.
 file	path	take
 AGENTS.md	AGENTS.md	First principles; The ground-truth rules; HOP; Commit, push, land; Mandates; The umbrella rules
-DESIGN.md	DESIGN.md	rules
+DESIGN.md	DESIGN.md	whole
 HOP.md	HOP.md	6. Rules
 root-cause-analyzer.md	.agents/skills/root-cause-analyzer/SKILL.md	Rules
 spike.md	.agents/skills/spike/SKILL.md	Rules
