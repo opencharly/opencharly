@@ -157,7 +157,7 @@ _capability: {
 	stance:  or([for s, _ in _stance.STATUS {s}])
 	hive:    =~"^hive:[a-z0-9-]+$"
 	proves?: [#Requirement, ...#Requirement]
-	knows?:  [#Slug, ...#Slug]
+	knows?:  [#Slug | "none", ...(#Slug | "none")]
 	takes?:  [#Step, ...#Step]
 	on?:     #Ref
 

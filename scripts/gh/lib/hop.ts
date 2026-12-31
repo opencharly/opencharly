@@ -386,7 +386,7 @@ function writeBlock(forms: Record<string, FieldForm>, values: object): string {
 const CAPABILITY_FORM: Record<(typeof CAPABILITY_FIELDS)[number], FieldForm> = {
   Hive: { key: "hive", list: false, form: HIVE },
   Proves: { key: "proves", ...REQUIREMENTS },
-  Knows: { key: "knows", list: true, form: SLUG },
+  Knows: { key: "knows", list: true, form: /^(none|keeper|validator|pr-validator|[a-z]+-[a-z]+-[a-z]+)$/ },
   Takes: { key: "takes", list: true, form: new RegExp(`^(${TAKES.join("|")})$`) },
   On: { key: "on", list: false, form: /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+#[1-9][0-9]*$/ },
 };

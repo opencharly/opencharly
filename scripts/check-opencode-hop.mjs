@@ -62,7 +62,7 @@ if (process.argv.includes("--self-test")) {
     ["a shell spawn", (s) => s.replace('import { readFileSync } from "node:fs";', 'import { readFileSync } from "node:fs";\nimport { spawnSync } from "node:child_process";')],
     ["a private verb table", (s) => s.replace("export const HARNESS", 'export const MY_VERBS = ["CLAIM", "PLAN"];\nexport const HARNESS')],
     ["the CLI is not run in process", (s) => s.replace('import { main } from "../../scripts/gh/cli.ts";', 'const main = async (..._a: any[]) => 0;')],
-    ["a slug outside HOP's grammar", (s) => s.replace('.replace(/[^a-z]+/g, "-")', '.replace(/[^a-z0-9]+/g, "-")')],
+    ["a slug outside HOP's grammar", (s) => s.replace("return accountSlug(s);", "return accountSlug(s).replace(/-/g, \"_\");")],
     ["a call for help without its fields", (s) => s.replace('for (const k of ["wants", "needs"])', "for (const k of [])")],
     ["a tool lost", (s) => s.replace('name: "hop_due"', 'name: "hop_due_gone"')],
   ];

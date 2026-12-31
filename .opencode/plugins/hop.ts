@@ -26,7 +26,7 @@ import { join } from "node:path";
 import { SQL, databasePath, openReadonly } from "./agent-progress.ts";
 import { main } from "../../scripts/gh/cli.ts";
 import { rateLimitMessage } from "../../scripts/gh/lib/github.ts";
-import { REPLY_MINUTES, TIERS, VERBS, WANTS, parseConf } from "../../scripts/gh/lib/hop.ts";
+import { REPLY_MINUTES, TIERS, VERBS, WANTS, accountSlug, parseConf } from "../../scripts/gh/lib/hop.ts";
 import { REQUIRES_NONE } from "../../scripts/gh/lib/requires.ts";
 import {
   DEFAULT_CHECK,
@@ -53,13 +53,9 @@ export const HARNESS = "OpenCode";
 /** The default `hop_watch` deadline (seconds) — a bounded, session-invoked wait. */
 export const DEFAULT_WATCH_TIMEOUT_S = 3600;
 
-/** Normalise any string to HOP's three-word slug grammar: letters only, joined by hyphens. */
+/** Normalise any string with the shared three-word slug derivation in `scripts/gh/lib/hop.ts`. */
 export function toSlug(s: string): string {
-  const words = s.toLowerCase().replace(/[^a-z]+/g, "-").replace(/^-+|-+$/g, "").split("-").filter(Boolean);
-  if (words.length === 1) return [words[0], "bee", "worker"].join("-");
-  if (words.length === 2) return [words[0], words[1], "worker"].join("-");
-  if (words.length > 3) return [words[0], words[1], words.slice(2).join("")].join("-");
-  return words.join("-");
+  return accountSlug(s);
 }
 
 /**
