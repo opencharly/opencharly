@@ -8,11 +8,10 @@
 # surface that a commit can change, and those surfaces are what this file names:
 #
 #   1. the NORMATIVE PAIR — DESIGN.md and DESIGN.cue, at the repository root. design-rules.sh
-#      reads the rules and examples of DESIGN.md and the shapes of DESIGN.cue. Beside them,
-#      GRIEVANCES.md, a page whose examples the design check has read.
+#      reads the rules and examples of DESIGN.md and the shapes of DESIGN.cue.
 #   2. the DESIGN TREE — design/: the controls' table that the check reads and the design's
 #      own files.
-#   3. the CONTROLS THEMSELVES — scripts/design-*.sh. A change to a control changes
+#   3. the CONTROLS THEMSELVES — scripts/design-*. A change to a control changes
 #      what is enforced, so it is in the class by construction; a control that could
 #      be edited without the gate re-reading it would let the gate be widened or
 #      narrowed in the dark.
@@ -39,8 +38,8 @@
 # Sourced, not executed: it defines the list and the tests, and runs nothing.
 
 # The root files: the NORMATIVE pair — DESIGN.md is the document, DESIGN.cue the single copy
-# of the schema — and GRIEVANCES.md, a page whose examples the design check has read.
-DESIGN_GATE_ROOT_FILES=(DESIGN.md DESIGN.cue GRIEVANCES.md)
+# of the schema.
+DESIGN_GATE_ROOT_FILES=(DESIGN.md DESIGN.cue)
 
 # The design tree: the controls' table and the design's own files under design/. A prefix, not
 # a list — a new file is in the class the moment it is committed, with nothing to remember.
