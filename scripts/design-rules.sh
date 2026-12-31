@@ -109,16 +109,19 @@ except FileNotFoundError:
     sys.exit("design-rules: no .gitmodules at the root; the plugin repositories are how the words a plugin serves are known")
 if not subs:
     sys.exit("design-rules: .gitmodules names no plugin-<word> repository; the served words cannot be derived")
-words = set(subs) | {s.replace('-', '_') for s in subs}
+def norm(s):
+    # a definition is CamelCase and a key snake_case; a repository name uses '-'
+    return s.replace('-', '').replace('_', '').lower()
+words = {norm(s) for s in subs}
 m = re.search(r'the design says so here:((?: `[a-z0-9_]+`[,.;]?)+)', open(md).read())
-core = set(re.findall(r'`([a-z0-9_]+)`', m.group(1))) if m else set()
+core = {norm(c) for c in re.findall(r'`([a-z0-9_]+)`', m.group(1))} if m else set()
 t = open(cu).read()
 bad = []
 for d in sorted(set(re.findall(r'^#([A-Za-z0-9_]+):', t, re.M))):
-    if d.lower() in words and d.lower() not in core:
+    if norm(d) in words and norm(d) not in core:
         bad.append(f"definition #{d}")
 for k in sorted(set(re.findall(r'^\s*([a-z][a-z0-9_]*)\??!?:', t, re.M))):
-    if k in words and k not in core:
+    if norm(k) in words and norm(k) not in core:
         bad.append(f"key {k}")
 if bad:
     hint = "" if m else " (DESIGN.md's D-CHARLY-1 names no core list: add 'the design says so here: `…`')"
@@ -210,6 +213,19 @@ arm "a yaml example outside #Document fails" fail "does not fit #Document" "$wor
 fixture "$work/badcue"
 printf '\n```cue\npackage charly\n\nx: 1\n```\n' >>"$work/badcue/DESIGN.md"
 arm "a cue example outside #Plugin fails" fail "a cue example does not fit #Plugin" "$work/badcue"
+fixture "$work/badpkg"
+printf '\n```cue\nimport "list"\n\n#X: list\n```\n' >>"$work/badpkg/DESIGN.md"
+arm "a cue example without a package line fails" fail "has no package line" "$work/badpkg"
+
+fixture "$work/hyphen"
+printf '\n[submodule "plugin-kernel-param"]\n\tpath = plugin-kernel-param\n' >>"$work/hyphen/.gitmodules"
+printf '#KernelParam: { name?: string }\n' >>"$work/hyphen/DESIGN.cue"
+arm "a CamelCase definition of a hyphenated served word fails" fail "names a plugin's word: definition #KernelParam" "$work/hyphen"
+
+fixture "$work/hyphenkey"
+printf '\n[submodule "plugin-kernel-param"]\n\tpath = plugin-kernel-param\n' >>"$work/hyphenkey/.gitmodules"
+printf 'kernel_param?: string\n' >>"$work/hyphenkey/DESIGN.cue"
+arm "a snake_case key of a hyphenated served word fails" fail "names a plugin's word: key kernel_param" "$work/hyphenkey"
 
 fixture "$work/word"
 printf 'candy?: string\n' >>"$work/word/DESIGN.cue"

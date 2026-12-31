@@ -24,11 +24,9 @@
 #
 # WHY THE CLASS IS THIS BROAD, AND WHY IT IS NOT WIDER. A gate that ran on every
 # commit would be a wall between a contributor and their own work, and a gate that ran
-# on TOO LITTLE would read green over a tree it never looked at — the defect that made
-# this file exist, because until it did, NOTHING in the tree ran `design-check.sh` at
-# all. So the class is DERIVED FROM WHAT THE CONTROLS READ (the same discipline as
-# scripts/pin-contract-inputs.sh, opencharly/opencharly#661) rather than from what a
-# contributor would guess.
+# on TOO LITTLE would read green over a tree it never looked at. So the class is
+# DERIVED FROM WHAT THE CONTROLS READ (the same discipline as
+# scripts/pin-contract-inputs.sh) rather than from what a contributor would guess.
 #
 # ONE definition, ONE reader: hooks/pre-push runs the gate for a push whose commits
 # touch one of these inputs, and scripts/check-design-gate.mjs fires that decision so
