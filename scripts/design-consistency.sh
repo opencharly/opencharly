@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # design-consistency.sh — check that DESIGN.md and DESIGN.cue say the same thing
-# (design/checks.md). CUE v0.18.1 only; no other toolchain.
+# (design/checks.md). CUE v0.18.0 only; no other toolchain.
 #
 #   1 tables   every table under <!-- schema: <source>… [col=N] --> lists exactly the names of
 #              its sources, in both directions. A source is
@@ -63,7 +63,7 @@ g() { grep "$@" || (($? == 1)); }
 # ── sources ────────────────────────────────────────────────────────────────────
 mkdir -p "$work/gen/cue.mod"
 cp "$schema" "$work/gen/"
-printf 'module: "opencharly.dev/design"\nlanguage: version: "v0.18.1"\n' > "$work/gen/cue.mod/module.cue"
+printf 'module: "opencharly.dev/design"\nlanguage: version: "v0.18.0"\n' > "$work/gen/cue.mod/module.cue"
 (cd "$work/gen" && "$cue" exp gengotypes . >/dev/null) || { echo "FAIL gengotypes on DESIGN.cue"; exit 1; }
 gotypes="$work/gen/cue_types_gen.go"
 

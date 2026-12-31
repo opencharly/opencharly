@@ -1,9 +1,8 @@
 #!/usr/bin/env bash
-# design-rules.sh — the controls of the new DESIGN.md and DESIGN.cue: the checks that hold for
-# the four laws (everything is a plugin; every change is part of a plan; a word is known by its
-# properties; CUE first). They run only when DESIGN.md is written in the new rules (a bold
-# `**D-<AREA>-<n>` definition); the old text is skipped and its own controls in
-# design-check.sh still judge it.
+# design-rules.sh — the controls of DESIGN.md and DESIGN.cue: the checks that hold for the four
+# laws (everything is a plugin; every change is part of a plan; a word is known by its
+# properties; CUE first). Every rule is a bold `**D-<AREA>-<n>` definition; a text without them
+# fails, there is no other form.
 #
 #   1 cited rules      every cited rule id exists, and every rule is defined once
 #   2 examples         every ```yaml block fits #Document, every ```cue block fits #Plugin
@@ -18,8 +17,8 @@ md="$root/DESIGN.md"
 cue_file="$root/DESIGN.cue"
 
 if ! grep -q '^\*\*D-CHARLY-1 ' "$md" 2>/dev/null; then
-	echo "design-rules: old text, skipped"
-	exit 0
+	echo "design-rules: DESIGN.md states no **D-CHARLY-1 rule; it is not in the rules' form" >&2
+	exit 1
 fi
 cue="$(bash "$root/scripts/design-cue.sh")"
 work="$(mktemp -d)"
