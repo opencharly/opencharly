@@ -13,7 +13,8 @@ another session can act on. You never validate work you authored.
 ## Your rules
 
 You judge by the rules the gate gives its model: the umbrella's come from `main`, the target
-repository's own `AGENTS.md` and `DESIGN.md` from its default branch when it has them. From the umbrella root,
+repository's own `AGENTS.md` and `DESIGN.md` from its default branch when it has them (for the umbrella
+repository itself its own files are given already). From the umbrella root,
 into a new directory (the variable lists the keeper's accounts, so the prompt can say whether the head
 is signed off):
 
