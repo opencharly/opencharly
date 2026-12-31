@@ -137,16 +137,17 @@ function schemaProblem(cue, hop, m, name) {
   return bad ? `${def}: ${bad}` : "";
 }
 
-const BLOCK = { hive: "hive:deploy", until: "2026-12-28T14:00Z" };
-const CAN = { proves: ["requires:kvm"], knows: ["charly-vm"], takes: ["RCA"] };
+const BLOCK = { hive: "hive:deploy" };
+const CAN = { proves: ["requires:kvm"], knows: ["charly-vm-worker"], takes: ["RCA"] };
 const ON = "opencharly/charly#1";
-const STATUS = { verb: "STATUS", from: "a", to: [], body: "x" };
-const CALL = { wants: "SPIKE", needs: ["requires:kvm"], until: "2026-12-28T14:00Z" };
+const STATUS = { verb: "STATUS", from: "a-b-c", to: [], body: "x" };
+const CALL = { wants: "SPIKE", needs: ["requires:kvm"] };
 /** What the schema itself accepts and refuses of a STATUS and a HELP: the parser stops most of it before the schema sees it. */
 const BLOCK_ROWS = [
   ["#Capability", true, { stance: "available", ...BLOCK, ...CAN }],
   ["#Capability", true, { stance: "working", ...BLOCK, ...CAN, on: ON }],
   ["#Capability", true, { stance: "away", ...BLOCK }],
+  ["#Capability", true, { stance: "available", ...BLOCK, ...CAN, knows: ["none"] }],
   ["#Message", true, { ...STATUS, stance: "away" }],
   ["#Message", false, STATUS],
   ["#Message", false, { ...STATUS, stance: "idle" }],
@@ -332,7 +333,7 @@ async function selfTestArms() {
   if ((await fixtureFindings(cue, hop, spec, negatives())).length !== 0) fail("self-test: the committed fixtures do not pass");
   const broken = spec.replace(/^## SPIKE supports$/m, "## SPIKED supports");
   if ((await fixtureFindings(cue, hop, broken, negatives())).length === 0) fail("self-test: a broken example did not fail");
-  const passing = [["now-valid.md", "## CLAIM\n\nFrom: sync-client\n\nImplementing the PLAN above.\n"]];
+  const passing = [["now-valid.md", "## CLAIM\n\nFrom: sync-client-worker\n\nImplementing the PLAN above.\n"]];
   if ((await fixtureFindings(cue, hop, spec, passing)).length === 0) fail("self-test: a negative that passes did not fail");
   // The template arm must be able to fail on either line.
   const footer = cueExport(cue, "prFooter");

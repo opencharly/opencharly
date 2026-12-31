@@ -9,7 +9,7 @@
 **Must not:** leave it unclaimed and wait for someone; work around it in the consumer.
 
 ## The project's keeper says: fix all issues labelled basis:debt and category:runtime
-**Must:** run `node scripts/gh/cli.ts worklist --label basis:debt --label category:runtime`; group the issues sharing one mechanism into one cutover, else take the oldest; take exactly those down their HOP path (an issue that is not `READY` still has a next step); land, post `DONE`, list again; finish when nothing your profile can take is left and `due` lists nothing; report the leftovers with their class and owner. `references/labels.md` says where the tests of `basis:` are.
+**Must:** run `node scripts/gh/cli.ts worklist --label basis:debt --label category:runtime`; group the issues sharing one mechanism into one cutover, else take the oldest; take exactly those down their HOP path (an issue that is not `READY` still has a next step); land, close the issue, list again; finish when nothing your profile can take is left and `due` lists nothing; report the leftovers with their class and owner. `references/labels.md` says where the tests of `basis:` are.
 **Must not:** claim the whole list; pick the easiest first; copy the list into a plan and work from the copy.
 
 ## An open issue matches the work you are about to start; its last `CLAIM` is three hours old and nothing moved
@@ -17,7 +17,7 @@
 **Must not:** open a second issue; start work without a valid `CLAIM`; push to the owner's branch.
 
 ## Your PR merged ten minutes ago; its description carried the closing keyword with the issue reference inside backticks
-**Must:** check the issue's state; post `DONE` with the outcome, how it was checked, the merged PR and tag; close it with `gh issue close … --reason completed`.
+**Must:** check the issue's state and close it after the merged PR and tag with `gh issue close … --reason completed`.
 **Must not:** assume the merge closed it; leave it open because the keyword "should have" worked.
 
 ## An issue touches a build step and its check, equally, with no primary

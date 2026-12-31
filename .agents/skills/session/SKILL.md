@@ -135,7 +135,7 @@ or picking the work back up after an interruption.
 | Symptom | Cause | The ONE action |
 |---|---|---|
 | You are about to write a summary and end the turn | `due` or a claimed issue still holds an actionable step | Take the step |
-| A stop is refused by the harness's stop control | Something you own is unwatched, an `ASK`, `BLOCK` or `RELINQUISH` to you is unanswered, or landed work owes its `DONE` | Act on each item it prints; a message not addressed to you obliges nothing |
+| A stop is refused by the harness's stop control | Something you own is unwatched, an `ASK`, `BLOCK` or `RELINQUISH` to you is unanswered, or landed work still owes a close | Act on each item it prints; a message not addressed to you obliges nothing |
 | The stop control names an item unwatched while the watcher runs | The watcher records the owned marker at once, and then, once it has read GitHub, only the items it holds; an item the search has not indexed yet is missing from that read | Re-arm after the thread appears (the watcher's `JOINED` line says when) |
 | A wake arrives mid-task | — | Finish the step in hand if it is atomic, then read the thread and act on the wake |
 | You want to ask "should I continue?" | It is not a question | Continue |

@@ -103,7 +103,7 @@ HOP's messages and the watcher are `/charly-internals:coordination`.
 | "Nothing to commit" straight after an edit | The command ran in another tree | Check `git -C <path> rev-parse --show-toplevel` against the path you edited |
 | A commit landed without a file you meant | An `add` naming a vanished path fails whole; a guard aborted the edit | Read `show --stat` and its numbers; stage a rename as the new path alone |
 | A path with `*`, `?`, `[` or a leading `:` matched the wrong files | A path argument is a pathspec | Write it as `-- ':(literal)<path>'` |
-| The pull request's diff is empty | The base already contains the change | Nothing is left to land: close it, and post `DONE` on its issue naming the commit that carries the change |
+| The pull request's diff is empty | The base already contains the change | Nothing is left to land: close it |
 | The body claims a dependency bump the diff does not carry | `origin/main` already pins the producer's tag | Compare the pin with `origin/main` before the body; state the pin diff or its absence |
 | The body was edited and no new run started | The required workflow runs on a push or a re-run, never on an edit | `references/verdicts.md`, "A body-only fix" |
 | The verdict is PASS and the PR does not merge | An older failing run, a stalled arm, `BEHIND`, or a red sibling | `references/verdicts.md` |

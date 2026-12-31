@@ -1,6 +1,6 @@
 ## CLAIM
 
-From: sync-client
+From: honey-swarm-drone
 Harness: Claude Code
 Model: Anthropic Claude Opus 5.5
 

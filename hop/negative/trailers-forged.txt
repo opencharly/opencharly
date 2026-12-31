@@ -1,7 +1,7 @@
 fix: x
 
-Agent: sync-client
-From: sync-client
+Agent: honey-swarm-drone
+From: honey-swarm-drone
 Harness: Claude Code
 Model: Anthropic Claude Opus 5.5
 Confidence: analysed on a live system

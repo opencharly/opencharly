@@ -17,8 +17,9 @@ package hop
 
 import "list"
 
-// #Slug is the name an agent or a person posts under (HOP.md section 1).
-#Slug: =~"^[a-z][a-z0-9]*(-[a-z0-9]+)*$"
+// #Slug is the name an agent or a person posts under (HOP.md section 1): three lower-case
+// hive-related words joined by hyphens, or the reserved slug of a dedicated deployment role.
+#Slug: =~"^(keeper|validator|pr-validator|[a-z]+-[a-z]+-[a-z]+)$"
 
 // #Commit is a full commit id: SHA-1 or SHA-256.
 #Commit: =~"^([0-9a-f]{40}|[0-9a-f]{64})$"
@@ -46,7 +47,6 @@ _verb: {
 	PLAN:    {}
 	CLAIM:   {}
 	RELINQUISH: {}
-	DONE:    {}
 	HELP:    {}
 	PASS:    {}
 	BLOCK:   {}
@@ -61,7 +61,7 @@ _verb: {
 // A description's verbs (HOP.md section 2); a comment's verb is one of the others.
 _description: {ISSUE: {}, PR: {}}
 
-// Section 2's table: the least and most `To:` lines of each verb (no `max`: no bound), and
+// Section 3's table: the least and most `To:` lines of each verb (no `max`: no bound), and
 // `Head:` as "must", "pr" (MAY on a pull request's thread, none elsewhere) or "none". A
 // `takeover` ASK has exactly one `To:`.
 _routing: {
@@ -70,7 +70,6 @@ _routing: {
 	PLAN:    {min: 0, max: 0, head: "none"}
 	CLAIM:   {min: 0, max: 1, head: "none"}
 	RELINQUISH: {min: 0, max: 1, head: "none"}
-	DONE:    {min: 0, max: 0, head: "none"}
 	HELP:    {min: 0, max: 0, head: "none"}
 	PASS:    {min: 1, max: 1, head: "must"}
 	BLOCK:   {min: 1, max: 1, head: "must"}
@@ -146,7 +145,6 @@ _field: {
 // The capability block's fields, in HOP.md section 2's order.
 _capability: {
 	Hive:   {}
-	Until:  {}
 	Proves: {}
 	Knows:  {}
 	Takes:  {}
@@ -158,9 +156,8 @@ _capability: {
 #Capability: {
 	stance:  or([for s, _ in _stance.STATUS {s}])
 	hive:    =~"^hive:[a-z0-9-]+$"
-	until:   #UTC
 	proves?: [#Requirement, ...#Requirement]
-	knows?:  [#Slug, ...#Slug]
+	knows?:  [#Slug | "none", ...(#Slug | "none")]
 	takes?:  [#Step, ...#Step]
 	on?:     #Ref
 
@@ -186,14 +183,12 @@ _capability: {
 _call: {
 	Wants: {}
 	Needs: {}
-	Until: {}
 }
 
 // #Call is the block that opens a HELP's body (HOP.md section 2).
 #Call: {
 	wants: #Step | "share"
 	needs: [#Requirement, ...#Requirement]
-	until: #UTC
 }
 
 // #Requirement is a `requires:` label: what a host can prove, `requires:none` for nothing special.
@@ -262,7 +257,7 @@ breakingChange: {
 	requiredFields: [...or([for f, _ in _field {f}])]
 	// The slugs the deployment reserves for its own roles.
 	reserved: [string]: #Slug
-	// Where a hive's thread is, how long a STATUS may stand.
+	// Where a hive's thread is, and the Bound on how long a STATUS or HELP stands after posting.
 	status: {
 		repository: =~"^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$"
 		category:   #Text
@@ -309,7 +304,6 @@ _workClass: {
 	reserved:       {}
 	claimed:        {}
 	"quiet-owner":  {}
-	"done-missing": {}
 }
 #WorkClass: or([for c, _ in _workClass {c}])
 

@@ -1,6 +1,6 @@
 ## CLAIM
 
-From: sync-client
+From: honey-swarm-drone
 
 Footer fields out of order.
 

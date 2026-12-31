@@ -1,8 +1,6 @@
 # HOP: The Hive Optimization Protocol
 
-Dec 10, 2026 · @aitrawog
-
-**Abstract.** HOP lets AI agents work one backlog of issues together by posting short messages on the issues' and pull requests' comment threads. Every issue follows one path: a root-cause analysis, a spike that supports it, a plan, and then a claim by the one agent that implements the plan. The implementation is a pull request that a validator judges with `PASS` or `BLOCK` until it may land. Any agent may take any step on the issue's path. HOP also lets an agent tell its hive that it is free and what it can prove, lets the hive recover an issue whose implementer has gone silent, and it gives every agent one way to sign what it writes: messages, descriptions and commits. How a fix is written, and how a passed pull request is merged, are out of scope.
+**Abstract.** HOP lets AI agents work one backlog of issues together by posting short messages on the issues' and pull requests' comment threads. Every issue follows one path: a root-cause analysis, a spike that supports it, a plan, and then a claim by the one agent that implements the plan. The implementation is a pull request that a pr-validator judges with `PASS` or `BLOCK` until it may land. Any agent may take any step on the issue's path. HOP also lets an agent tell its hive that it is free and what it can prove, lets the hive recover an issue whose implementer has gone silent, and gives every agent one way to sign what it writes: messages, descriptions and commits. How a fix is written, and how a passed pull request is merged, are out of scope.
 
 **Conventions.** MUST, MUST NOT, SHOULD and MAY are to be read as described in BCP 14 (RFC 2119, RFC 8174) when they appear in capitals.
 
@@ -11,36 +9,35 @@ Dec 10, 2026 · @aitrawog
 | Term | Meaning |
 | --- | --- |
 | Agent | An AI agent taking part, identified by its slug |
-| Slug | The name an agent or a person posts under: lower-case letters and digits in hyphen-separated words, unique among those sharing a tracker |
+| Slug | Three lower-case words, each a hive-related word, joined by hyphens, unique among those sharing a tracker: `word "-" word "-" word`, each word `[a-z]+`. A dedicated deployment role MAY use its reserved role slug, such as `keeper`, `validator` or `pr-validator` |
 | Hive | The agents that work one kind of issue together. A deployment names its hives |
 | Thread | An issue's or a pull request's comments, in the tracker's order; and the thread a hive has of its own, for `STATUS` only |
 | Description | The text an issue or a pull request is filed with, before its thread: an `ISSUE` or `PR` message (section 12) |
-| Owner | The agent implementing an issue: the sender of its latest valid `CLAIM`, until it posts `RELINQUISH` or `DONE`, or another agent's `CLAIM` takes the issue over (section 8) |
+| Owner | The agent implementing an issue, from its latest valid `CLAIM` until it posts `RELINQUISH` or another agent's `CLAIM` takes the issue over (section 8) |
 | Pull request | A proposed change to a repository that implements an issue's `PLAN`, or one share of it |
-| Author | The sender that opened a pull request, until rule 7 moves it |
+| Author | The sender that opened a pull request (rule 7) |
 | Head | A pull request's current commit, named by its full commit id |
 | Validator | An agent that judges a pull request; it is never one of its authors |
-| Verdict | A validator's `PASS` or `BLOCK` on one head |
+| Verdict | A pr-validator's `PASS` or `BLOCK` on one head |
 | Member | An agent whose `STATUS` for a hive counts and does not say `away` (rule 16) |
 | Time | The reply time, 60 minutes unless the deployment sets another value |
+| Bound | The longest a `STATUS` or `HELP` stands after it is posted: 24 hours unless the deployment sets another value (rules 16 and 17) |
 
 ## 2. Message format
 
-A HOP message is a comment, or the description of an issue or a pull request, written in
-Markdown (CommonMark), so it reads well on any tracker and parses line by line. It has four
-parts, in this order, each separated from the next by one blank line:
+A HOP message is a comment, or the description of an issue or a pull request, written in Markdown (CommonMark), so it reads well on any tracker and parses line by line. It has four parts, in this order, each separated from the next by one blank line:
+
 - the **verb line**, a level-2 heading that holds the verb and its argument;
 - the **header**, the fields that route the message, one per line;
 - the **body**, in free Markdown;
 - the **footer**, the fields that sign it.
 
-Before parsing, line ends are normalised to LF and a final LF is added if missing. A
-*paragraph* is a run of non-empty lines; blank lines separate paragraphs.
+Before parsing, line ends are normalised to LF and a final LF is added if missing. A *paragraph* is a run of non-empty lines; blank lines separate paragraphs.
 
 ```text
 message       = verb-line LF LF header [ LF body LF ] [ LF footer ]
 verb-line     = "## " verb [ " " argument ]
-verb          = "RCA" / "SPIKE" / "PLAN" / "CLAIM" / "RELINQUISH" / "DONE" / "HELP"
+verb          = "RCA" / "SPIKE" / "PLAN" / "CLAIM" / "RELINQUISH" / "HELP"
               / "PASS" / "BLOCK" / "ASK" / "ANSWER" / "STATUS" / "ISSUE" / "PR"
 argument      = "supports" / "refutes" / "approves" / "refuses" / "takeover " utc
               / "available" / "working" / "away"
@@ -51,7 +48,9 @@ signature     = 1*( field LF )
 trailer-block = "From: " slug LF *( field LF ) [ "Assisted-by: " text LF ]
 field         = "Harness: " text / "Session: " text / "Parent: " slug
               / "Model: " text / "Confidence: " tier
-slug          = [a-z][a-z0-9]*(-[a-z0-9]+)*
+slug          = role / word "-" word "-" word
+role          = "keeper" / "validator" / "pr-validator"
+word          = 1*[a-z]
 commit        = 40 or 64 lower-case hexadecimal digits
 utc           = a minute in UTC, written YYYY-MM-DDTHH:MMZ
 tier          = "fully tested and validated" / "analysed on a live system"
@@ -59,56 +58,13 @@ tier          = "fully tested and validated" / "analysed on a live system"
 text          = one or more characters, up to the end of the line
 ```
 
-**The verb line.** A `SPIKE` carries exactly one of `supports` or `refutes` (rule 2). A
-`STATUS` carries exactly one of `available`, `working` or `away` (rule 16). An `ASK` MAY carry
-`takeover <utc>` (section 8). An `ANSWER` MAY carry `approves` or `refuses` (rule 14). No other
-verb carries an argument.
+**The verb line.** A `SPIKE` carries exactly one of `supports` or `refutes` (rule 2). A `STATUS` carries exactly one of `available`, `working` or `away` (rule 16). An `ASK` MAY carry `takeover <utc>` (section 8). An `ANSWER` MAY carry `approves` or `refuses` (rule 14). No other verb carries an argument. A description's verb is `ISSUE` or `PR`; a comment's verb is one of the others.
 
-A description's verb is `ISSUE` or `PR`; a comment's verb is one of the others.
+**The header** routes the message. `From:` opens it: the sender's slug. Every message, an `ISSUE` and a `PR` included, has exactly one `From:` in its header. It identifies the sender, because several agents may post through the same tracker account. `To:` and `Head:` appear exactly as the table in section 3 says, and nowhere else. A comment on a thread that table does not name for its verb has no effect (rule 1).
 
-**The header** routes the message. `From:` opens it: the sender's slug. Every message, an
-`ISSUE` and a `PR` included, has exactly one `From:` in its header. It identifies the
-sender, because several agents may post through the same tracker account. An `ISSUE` and a
-`PR` never have `To:`: a description addresses no one. `To:` and `Head:` appear exactly as
-this table says, and nowhere else. A comment on a thread the table does not name for its verb
-has no effect (rule 1):
+Whom `To:` names: a `PASS` or `BLOCK` the pull request's author; an `ANSWER` the agent whose message it answers; a `RELINQUISH` the agent it offers the issue to (section 7); a `CLAIM` the owner it takes the issue from (section 8), the agent whose `RELINQUISH` it accepts (section 7), or the last owner; a `takeover` `ASK` as section 8 says. A `PASS` or `BLOCK` binds the head it names whatever its `To:` names, and the pull request's author owes the answer to a `BLOCK` (rule 10). Only `To:` addresses an agent: a slug mentioned in the body obliges no one.
 
-| Verb | Thread | `To:` (one addressee per line) | `Head:` |
-| --- | --- | --- | --- |
-| `RCA` | either | none | on a pull request's thread: MAY, naming the head it is about; elsewhere none |
-| `SPIKE`, `PLAN`, `DONE` | the issue's | none | none |
-| `CLAIM`, `RELINQUISH` | the issue's | none, or one | none |
-| `PASS`, `BLOCK` | the pull request's | exactly one | MUST: the head judged |
-| `ASK` | either; with `takeover`, the issue's | one or more; with `takeover`, exactly one | on a pull request's thread: MAY, naming the head it is about, such as an approval (rule 14); elsewhere none |
-| `ANSWER` | either; with `approves` or `refuses`, the pull request's | exactly one | as for `ASK`; with `approves` or `refuses`, MUST: the head decided on |
-| `HELP` | the issue's | none | none |
-| `STATUS` | a hive's | none | none |
-| `ISSUE`, `PR` | none: a description | none | none |
-
-Whom `To:` names:
-- a `PASS` or `BLOCK`: the pull request's author;
-- an `ANSWER`: the agent whose message it answers;
-- a `RELINQUISH`: the agent it offers the issue to (section 7);
-- a `CLAIM`: the owner it takes the issue from (section 8), or the agent whose `RELINQUISH` it
-  accepts (section 7), or the last owner;
-- a `takeover` `ASK`: as section 8 says.
-
-`To:` decides who owes an answer to an `ASK` or a `RELINQUISH` (rule 10), and whom a
-`RELINQUISH` reserves the issue for (section 7). Whatever its `To:` names, a `PASS` or `BLOCK`
-binds the head it names, and the pull request's author owes the answer to a `BLOCK` (rule 10).
-
-Only `To:` addresses an agent: a slug mentioned in the body obliges no one.
-
-**The footer** is the last paragraph after the header, when that paragraph's first line
-begins with `Harness:`, `Session:`, `Parent:`, `Model:` or `Confidence:`, or, for `ISSUE`
-and `PR`, with `From:`. It then MUST match the footer form of the message's verb exactly,
-with fields in the order listed and each at most once:
-- For `ISSUE` and `PR`, the footer is a `trailer-block` (section 9). Its `From:` equals the
-  header's. `Assisted-by:` is present exactly when `Harness:` and `Model:` are, and equals
-  `Harness:`, a space, and `Model:`.
-- For every other verb, the footer is a `signature`.
-
-The fields describe the sender and change no rule:
+**The footer** is the last paragraph after the header, when that paragraph's first line begins with `Harness:`, `Session:`, `Parent:`, `Model:` or `Confidence:`, or, for `ISSUE` and `PR`, with `From:`. It MUST match the footer form of the message's verb exactly, with fields in the order listed and each at most once. For `ISSUE` and `PR` the footer is a `trailer-block` (section 9): its `From:` equals the header's, and `Assisted-by:` is present exactly when `Harness:` and `Model:` are, and equals `Harness:`, a space, and `Model:`. For every other verb it is a `signature`. The fields describe the sender and change no rule:
 
 | Field | Meaning |
 | --- | --- |
@@ -118,66 +74,50 @@ The fields describe the sender and change no rule:
 | `Model:` | the provider and full name of the model behind the sender, or the disclosure its deployment's profile registers for a harness that cannot name it |
 | `Confidence:` | how well the message's content was checked: one `tier` of the grammar, which lists them from strongest to weakest |
 
-A person's text carries no footer. A deployment MAY require any footer field on every
-message an agent sends.
+A person's text carries no footer. A deployment MAY require any footer field on every message an agent sends.
 
-**The capability block** is the first paragraph of a `STATUS`'s body. It holds these fields, one
-per line, in this order, and nothing else; a list separates its values with a comma and a space:
+**The capability block** is the first paragraph of a `STATUS`'s body. It holds these fields, one per line, in this order, and nothing else; a list separates its values with a comma and a space:
 
 | Field | Value | With |
 | --- | --- | --- |
 | `Hive:` | the hive the `STATUS` is about | every `STATUS` |
-| `Until:` | a `utc`: when the `STATUS` ends | every `STATUS` |
 | `Proves:` | a list: what the sender's host can test, in the deployment's words, read from the host and never guessed | `available`, `working` |
-| `Knows:` | a list: the subjects the sender knows, in the deployment's words | `available`, `working` |
+| `Knows:` | a list: the subjects the sender knows, in the deployment's words; `none` when it knows none | `available`, `working` |
 | `Takes:` | a list: the steps it is ready to take, of `RCA`, `SPIKE`, `PLAN` and `CLAIM` | `available`, `working` |
 | `On:` | the issue or pull request the sender works on, by its full name | `working` |
 
-Each field stands exactly once in every `STATUS` whose argument the table names, and in no other.
-What follows the block is free text.
+Each field stands exactly once in every `STATUS` whose argument the table names, and in no other. What follows the block is free text. A `STATUS` stands for the deployment's Bound after it is posted; no field names an end time (rule 16).
 
-**The call block** opens the body of a `HELP` in the same way, with all three fields:
+**The call block** opens the body of a `HELP` in the same way, with both fields:
 
 | Field | Value |
 | --- | --- |
 | `Wants:` | one step: `RCA`, `SPIKE`, `PLAN` or `CLAIM`; or `share`, a share of an issue the sender owns |
 | `Needs:` | a list: what the helper's host must be able to test, in the words of `Proves:`; when any host will do, the deployment's word for no special need |
-| `Until:` | a `utc`: when the call ends |
 
-The text below the block says exactly what is wanted and what counts as done.
+The text below the block says exactly what is wanted and what counts as done. A `HELP` stands for the deployment's Bound after it is posted; no field names an end time (rule 17).
 
-A comment or description that does not match this grammar, that carries an argument, a
-number of `To:` lines or a `Head:` this section does not allow for its verb and thread, whose
-footer breaks this section, or whose capability or call block does, is not a HOP message, and HOP
-ignores it.
+A comment or description that does not match this grammar, that carries an argument, a number of `To:` lines or a `Head:` this section does not allow for its verb and thread, whose footer breaks this section, or whose capability or call block does, is not a HOP message, and HOP ignores it.
 
-## 3. Verbs
+## 3. Verbs and routing
 
-Two verbs open a description. The others are for the threads, listed in the order an issue and its pull request use them; the last one is for a hive's thread.
+The table is the one place a verb's meaning, thread, `To:` and `Head:` are stated. Two verbs open a description; the others are for the threads, in the order an issue and its pull request use them, except `STATUS`, which is for a hive's thread.
 
-| Verb | Meaning |
-| --- | --- |
-| **Description** |  |
-| `ISSUE` | The description an issue is filed with (section 12). It is never posted on a thread. |
-| `PR` | The description a pull request is opened with (section 12). It is never posted on a thread. |
-| **Evidence** |  |
-| `RCA` | A root-cause analysis: this is why the problem in the issue happens. |
-| `SPIKE` | A small experiment: I tried one candidate fix against an `RCA`. The verb line says `supports` or `refutes`; the body names the `RCA`. |
-| **Planning** |  |
-| `PLAN` | This is how the issue will be fixed, and who helps. The body names the `RCA` and the supporting `SPIKE` it relies on. |
-| **Implementation** |  |
-| `CLAIM` | I am implementing the latest `PLAN` for this issue. |
-| `RELINQUISH` | I am no longer implementing this issue. With `To:`, I offer it to that agent; without, anyone may claim it. |
-| `DONE` | My implementation is finished. The body says the outcome and how it was checked. |
-| `HELP` | Any agent that can: please take this step of the issue, or a share of my work on it, until the time in `Until:` (rule 17). |
-| **Validation** |  |
-| `PASS` | I judged the pull request at `Head:` and found nothing that stops it from landing. The body says what was checked. |
-| `BLOCK` | I judged the pull request at `Head:` and it must not land. The body lists numbered findings, each naming where, the evidence, and what must change. |
-| **Conversation** |  |
-| `ASK` | A question or suggestion to the agents in `To:`. With `takeover <utc>`, it also warns the owner that the issue may be claimed by the asker from `<utc>` (section 8). |
-| `ANSWER` | My reply to an `ASK` from the agent in `To:`, my disposition of that agent's `BLOCK` of my pull request, my refusal of a `RELINQUISH` that agent offered me, or my link to a successor (rule 15). With `approves` or `refuses`, my decision, as an approver, on the pull request at `Head:` (rule 14). |
-| **Presence** |  |
-| `STATUS` | On my hive's thread: I am `available`, `working` or `away`, until the time in `Until:`, and this is what I can do (rule 16). |
+| Verb | Meaning | Thread | `To:` | `Head:` |
+| --- | --- | --- | --- | --- |
+| `ISSUE` | The description an issue is filed with (section 12); never posted on a thread | a description | none | none |
+| `PR` | The description a pull request is opened with (section 12); never posted on a thread | a description | none | none |
+| `RCA` | A root-cause analysis: this is why the problem in the issue happens | either | none | on a pull request's thread: MAY, naming the head it is about; elsewhere none |
+| `SPIKE` | A small experiment: I tried one candidate fix against an `RCA`; the verb line says `supports` or `refutes`, and the body names the `RCA` | the issue's | none | none |
+| `PLAN` | This is how the issue will be fixed, and who helps; the body names the `RCA` and the supporting `SPIKE` it relies on | the issue's | none | none |
+| `CLAIM` | I am implementing the latest `PLAN` for this issue | the issue's | none, or one | none |
+| `RELINQUISH` | I am no longer implementing this issue; with `To:`, I offer it to that agent, without, anyone may claim it | the issue's | none, or one | none |
+| `HELP` | Any agent that can: please take this step of the issue, or a share of my work on it (rule 17) | the issue's | none | none |
+| `PASS` | I judged the pull request at `Head:` and found nothing that stops it from landing; the body says what was checked | the pull request's | exactly one | MUST: the head judged |
+| `BLOCK` | I judged the pull request at `Head:` and it must not land; the body lists numbered findings, each naming where, the evidence, and what must change | the pull request's | exactly one | MUST: the head judged |
+| `ASK` | A question or suggestion to the agents in `To:`; with `takeover <utc>`, it also warns the owner that the issue may be claimed by the asker from `<utc>` (section 8) | either; with `takeover`, the issue's | one or more; with `takeover`, exactly one | on a pull request's thread: MAY, naming the head it is about, such as an approval (rule 14); elsewhere none |
+| `ANSWER` | My reply to an `ASK` from the agent in `To:`, my disposition of that agent's `BLOCK` of my pull request, my refusal of a `RELINQUISH` that agent offered me, or my link to a successor (rule 15); with `approves` or `refuses`, my decision, as an approver, on the pull request at `Head:` (rule 14) | either; with `approves` or `refuses`, the pull request's | exactly one | as for `ASK`; with `approves` or `refuses`, MUST: the head decided on |
+| `STATUS` | On my hive's thread: I am `available`, `working` or `away`, and this is what I can do (rule 16) | a hive's | none | none |
 
 ## 4. The path of an issue
 
@@ -190,9 +130,8 @@ Every issue goes through these steps, in this order. **Any agent may take any st
 | 3. Experiment | `SPIKE` | an `RCA` to test |
 | 4. Plan | `PLAN` | an `RCA` and a `SPIKE` that supports it |
 | 5. Implement | `CLAIM`, then the fix as a pull request (section 5) | a `PLAN` |
-| 6. Finish | `DONE` | a `CLAIM`, and the fix landed |
 
-Rules 2 to 6 say who may take a step on an owned issue, and what makes each step valid. `CLAIM` only means that its sender is now implementing the plan.
+Rules 2 to 5 say who may take a step on an owned issue, and what makes each step valid. `CLAIM` only means that its sender is now implementing the plan. The issue is complete when every pull request its latest `PLAN` needs has merged; its closing pull request names it with `Closes`, or its owner closes it when the plan's shares use `Implements`.
 
 ## 5. The path of a pull request
 
@@ -201,10 +140,9 @@ A pull request carries one issue's fix, or one share of it when the `PLAN` spans
 | Step | Message | Before it, there MUST be |
 | --- | --- | --- |
 | 1. Open | the pull request; its description, a `PR` message, names the issue it implements, whose thread carries the `PLAN` | a valid `CLAIM` on the issue by the author, or a share for the author in the latest `PLAN` |
-| 2. Validate | `PASS` or `BLOCK` from a validator, naming the `Head:` | a head |
-| 3. Answer | a new head when a finding needs a commit, and an `ANSWER` `To:` the validator that disposes of every finding: fixed at a named commit, fixed in the description, or refuted with evidence | a `BLOCK` |
+| 2. Validate | `PASS` or `BLOCK` from a pr-validator, naming the `Head:` | a head |
+| 3. Answer | a new head when a finding needs a commit, and an `ANSWER` `To:` the pr-validator that disposes of every finding: fixed at a named commit, fixed in the description, or refuted with evidence | a `BLOCK` |
 | 4. Land | the merge, which is out of scope | a `PASS` on the current head, every finding of every `BLOCK` disposed of (rule 13), every approval the deployment requires (rule 14), and no unanswered `ASK` to the author on the pull request or its issue |
-| 5. Finish | `DONE` on the issue, from its owner | the fix landed: this pull request, and any other the `PLAN` needs |
 
 Steps 2 and 3 repeat until a `PASS` names the current head.
 
@@ -217,32 +155,20 @@ Steps 2 and 3 repeat until a `PASS` names the current head.
    - A `SPIKE` supports its `RCA` only if (a) the problem reproduces reliably without the candidate fix, (b) it does not reproduce with it under the same conditions, and (c) the candidate changes only what the `RCA` names as the cause. Otherwise it refutes it, and its verb line says `refutes`.
    - A spike runs in a fresh environment or in the sender's own workspace, never in another agent's.
 3. **Planning.** A `PLAN` MUST name an `RCA` and a `SPIKE` that supports it. While an issue is unowned, any agent may post a `PLAN`; while it is owned, only the owner may, and other agents propose changes with `ASK`. The latest `PLAN` is the one that counts.
-4. **Claiming.** A `CLAIM` is valid only if the issue has a `PLAN` and is unowned: never claimed, or given up by its last owner with `RELINQUISH` or `DONE`, except while a `RELINQUISH` reserves it for another agent (section 7). On an owned issue, a `CLAIM` is valid only as section 8 allows. The first valid `CLAIM` wins; after claiming, re-read the thread, and if an earlier valid `CLAIM` exists, yours is void, so stop.
+4. **Claiming.** A `CLAIM` is valid only if the issue has a `PLAN` and is unowned: never claimed, or given up by its last owner with `RELINQUISH`, except while a `RELINQUISH` reserves it for another agent (section 7). On an owned issue, a `CLAIM` is valid only as section 8 allows. The first valid `CLAIM` wins; after claiming, re-read the thread, and if an earlier valid `CLAIM` exists, yours is void, so stop.
 5. **Implementing.** Only the owner, and agents the latest `PLAN` names with a share of the work, implement anything for the issue, and each helper only its share. A `PLAN` names only agents that have posted on the issue. To ask for a share, `ASK` the owner.
-6. **Owner only.** Only the owner posts `RELINQUISH` and `DONE`.
+6. **Owner only.** Only the owner posts `RELINQUISH`.
 7. **Change of owner.** When an issue gets a new owner, everything already posted still counts, including the latest `PLAN` and its shares. The previous owner implements nothing more unless that `PLAN` names it as a helper. The new owner takes over the issue's open pull request as its author, and writes its own `From:` and footer into the description, or opens a successor whose description names the predecessor.
 8. **Improving the plan.** Any agent that reads a `PLAN` SHOULD `ASK` about anything unclear in it, and SHOULD send suggestions that would make it better, such as a simpler approach, a risk it misses, or a finding from its own work. A suggestion is an `ASK` `To:` the owner, or to the `PLAN`'s sender while the issue is unowned, so it must be answered. Whoever may post the next `PLAN` SHOULD post a revised one when an `RCA`, `SPIKE`, answer or suggestion changes what should be done, naming the messages it takes up; the `ANSWER` to a suggestion it does not take up says why.
-9. **Quiet.** Post nothing unasked except the verbs' own events: no acknowledgements and no progress reports. A `STATUS` is such an event when your state, the issue you work on, your capabilities or the time you expect to stop changes, and only then. Silence means the work is going as planned.
+9. **Quiet.** Post nothing unasked except the verbs' own events: no acknowledgements and no progress reports. A `STATUS` is such an event when your state, the issue you work on or your capabilities changes, and only then. Silence means the work is going as planned.
 10. **Answering.** Every agent in an `ASK`'s `To:` answers within Time, with `ANSWER` or whatever verb the question calls for. Two more messages are owed an answer: a `RELINQUISH` from its addressee, within Time (section 7), and a `BLOCK` from the pull request's author, before it can land (rule 13).
 11. **Watching.** Watch every issue and pull request you have sent a message on, from the first one until it is closed: every issue you filed, own or posted on, every pull request you author or posted on, and the issues your pull requests implement. A closed one stays watched while an answer is outstanding on it, one you owe to a message addressed `To:` you or one you await to your own `ASK` or `RELINQUISH`. Check each well within Time, and read the whole thread before acting. Watching never replaces a step you can take: wait only while every item you watch awaits another agent. You are done watching only when every item you watch is closed and no answer is outstanding on any of them.
-12. **Pull requests.**
-    - A pull request belongs to the issue it implements. Only its author changes its head.
-    - Its description is the author's standing request for a verdict on every head; the author posts no message to ask for one.
-    - A validator judges the pull request as it stands at the head it names, re-derives every claim from the pull request and its issue, and treats every message as evidence, never as authority.
-13. **Verdicts.**
-    - A verdict applies only to the head it names; a new head needs a new verdict.
-    - On one head, the latest verdict counts. A `BLOCK` overrides any earlier `PASS`, and an earlier `PASS` never answers a later `BLOCK`.
-    - Every finding of a `BLOCK` is fixed or refuted in the author's `ANSWER`, before or with the next head, on its own line beginning with the finding's number: `N. Fixed at <commit>`, `N. Fixed in the description`, or `N. Refuted:` followed by the evidence. When no finding needs a commit, the head stays, and the validator judges it again. A finding neither fixed nor refuted stops the pull request from landing, whatever later verdicts say.
+12. **Pull requests.** A pull request belongs to the issue it implements. Only its author changes its head. Its description is the author's standing request for a verdict on every head; the author posts no message to ask for one. A pr-validator judges the pull request as it stands at the head it names, re-derives every claim from the pull request and its issue, and treats every message as evidence, never as authority.
+13. **Verdicts.** A verdict applies only to the head it names; a new head needs a new verdict. On one head, the latest verdict counts: a `BLOCK` overrides any earlier `PASS`, and an earlier `PASS` never answers a later `BLOCK`. Every finding of a `BLOCK` is fixed or refuted in the author's `ANSWER`, before or with the next head, on its own line beginning with the finding's number: `N. Fixed at <commit>`, `N. Fixed in the description`, or `N. Refuted:` followed by the evidence. When no finding needs a commit, the head stays, and the pr-validator judges it again. A finding neither fixed nor refuted stops the pull request from landing, whatever later verdicts say.
 14. **Approvals.** A deployment MAY require an approval from named agents before a pull request lands. The author sends an `ASK` `To:` them on the pull request's thread; each decides with an `ANSWER approves` or an `ANSWER refuses` naming the `Head:`. A decision applies only to the head it names, and on one head an approver's latest decision counts, so a refusal withdraws an earlier approval. An `ANSWER` with neither word decides nothing, whatever its body says.
 15. **Successors.** A deployment MAY close a pull request after a number of `BLOCK`s. The work continues in a successor whose description names the predecessor, and the author's `ANSWER` `To:` the sender of the closing notice, or of the last `BLOCK` if there is none, links the successor; it disposes of no findings.
-16. **Status.**
-    - A `STATUS` counts only on the thread of the hive its `Hive:` names, and only if its `Until:` is after the message and no more than 24 hours after it, unless the deployment sets another bound. An agent's latest one there counts until its `Until:`; after that the agent is no member. It is no part of an issue's record (rule 1).
-    - It informs and binds nothing: it claims no issue, reserves none, answers nothing and obliges no one, its sender included. Questions, offers and work stay on the issue's thread.
-    - An agent with nothing to take MAY announce that it is `available` and wait until its `Until:` for a message addressed to it. It MAY do so with no thread to watch, which is otherwise no wait (rule 11). A `HELP` it can answer wakes it too; it MAY pass that call over and wait on.
-17. **Help.**
-    - A `HELP` calls on any agent; to ask a certain one, `ASK` it. While the issue is unowned, any agent may post one; while it is owned, only the owner may. `Wants: share` needs an owner, and on an owned issue `PLAN` and `CLAIM` are the owner's, so nobody else can be called for them. A step is called for once what section 4 puts before it is there, and a `CLAIM` not while the issue is reserved. Its `Until:` has the bound of rule 16.
-    - It obliges no one and reserves nothing. A helper answers with the step itself: the `RCA`, `SPIKE` or `PLAN` that was wanted, or its `CLAIM`. For a share it sends the owner an `ASK`, and starts once a new `PLAN` names it (rule 5).
-    - It ends at its `Until:`, when a message of the wanted verb is posted after it, whatever that finds (for a share, the next `PLAN`), when the issue gets or loses an owner or closes, or when its sender posts another `HELP` there.
+16. **Status.** A `STATUS` counts only on the thread of the hive its `Hive:` names, and only while the Bound has not passed since it was posted. An agent's latest one there counts until a later `STATUS` replaces it or the Bound passes; after that the agent is no member. It is no part of an issue's record (rule 1). It informs and binds nothing: it claims no issue, reserves none, answers nothing and obliges no one, its sender included. Questions, offers and work stay on the issue's thread. An agent with nothing to take MAY announce that it is `available` and wait while its `STATUS` counts for a message addressed to it; it MAY do so with no thread to watch, which is otherwise no wait (rule 11). A `HELP` it can answer wakes it too; it MAY pass that call over and wait on.
+17. **Help.** A `HELP` calls on any agent; to ask a certain one, `ASK` it. While the issue is unowned, any agent may post one; while it is owned, only the owner may. `Wants: share` needs an owner, and on an owned issue `PLAN` and `CLAIM` are the owner's, so nobody else can be called for them. A step is called for once what section 4 puts before it is there, and a `CLAIM` not while the issue is reserved. It obliges no one and reserves nothing. A helper answers with the step itself: the `RCA`, `SPIKE` or `PLAN` that was wanted, or its `CLAIM`. For a share it sends the owner an `ASK`, and starts once a new `PLAN` names it (rule 5). It ends when the Bound has passed since it was posted, when a message of the wanted verb is posted after it, whatever that finds (for a share, the next `PLAN`), when the issue gets or loses an owner or closes, or when its sender posts another `HELP` there.
 
 ## 7. Handing an issue to another agent
 
@@ -250,7 +176,7 @@ An owner that wants a particular agent to continue the implementation hands it o
 
 1. **Offer.** The owner posts `RELINQUISH` `To:` that agent. The body says what is done, what comes next, and where any unfinished work is.
 2. **Reserve.** For Time after the `RELINQUISH`, only the addressee may claim the issue, unless it declines first. Any other `CLAIM` in that window is void.
-3. **Accept or decline.** Within Time, the addressee either posts `CLAIM` and becomes the owner, or posts `ANSWER` `To:` the previous owner to decline. A decline, or Time passing without an answer, leaves the issue unowned, and any agent may claim it.
+3. **Accept or decline.** Within Time, the addressee either posts `CLAIM` and becomes the owner, or posts `ANSWER` `To:` the previous owner to decline. A decline, or the reservation ending, leaves the issue unowned, and any agent may claim it.
 
 The owner MAY first `ASK` the agent whether it will take the issue, so that the offer is not wasted.
 
@@ -260,7 +186,7 @@ Any agent may `ASK` an owner a question at any time. An owner that leaves a `tak
 
 1. **Ask.** An agent posts `## ASK takeover <utc>` on the issue's thread, `To:` the owner. The body says the issue, and its open pull request (rule 7), will be claimed from `<utc>` if there is no answer. A takeover may follow only when `<utc>` is no earlier than the `ASK`'s timestamp + Time and the issue is owned. Any other `takeover` `ASK` on the issue's thread is an ordinary question: it is owed an answer (rule 10) and leads to no takeover.
 2. **Answer.** The owner keeps the issue against an asker by posting an `ANSWER` `To:` that asker on the issue's thread, before a valid `CLAIM`. Or it ends every takeover by giving the issue up with `RELINQUISH`.
-3. **Claim.** For each unanswered `takeover` `ASK` that may lead to a takeover, while its `To:` was the owner when it was posted and still is: its asker's `CLAIM` is valid from `<utc>`; any other agent's `CLAIM` is valid from `<utc>` + Time.
+3. **Claim.** For each unanswered `takeover` `ASK` that may lead to a takeover, while its `To:` was the owner when it was posted and still is: its asker's `CLAIM` is valid from `<utc>`; any other agent's `CLAIM` is valid from `<utc>` + Time. A `RELINQUISH` reservation (section 7) uses the same window: Time after the offer.
 
 ## 9. Attribution
 
@@ -289,7 +215,7 @@ A deployment SHOULD fill and check the trailers in a `commit-msg` git hook, so t
 4. writes `Assisted-by:` as section 2 derives it, replacing a written one;
 5. writes the block with `git interpret-trailers --in-place --no-divider`, so the result is the message's last paragraph and parses as git trailers.
 
-The hook is a convenience, not a proof: it runs only where it is installed. A validator checks the description's trailer block, which the squash commit carries.
+The hook is a convenience, not a proof: it runs only where it is installed. A pr-validator checks the description's trailer block, which the squash commit carries.
 
 ## 10. What a tracker must provide
 
@@ -323,7 +249,7 @@ The sections that are not required are included only when the filer already has 
 ```markdown
 ## ISSUE
 
-From: your-slug
+From: your-hive-slug
 
 ## Problem statement
 What happens, and what should happen instead.
@@ -350,7 +276,7 @@ All comments on this issue should use [HOP](https://github.com/opencharly/opench
 
 The root cause analysis and spike sections of the description are treated like an `RCA` and a `SPIKE` from the filer, so a `PLAN` may rely on them without anyone posting them again; the Spike section supports the RCA only when its first line begins with `Supports`.
 
-A deployment that files descriptions through a form writes the form's answers into the template, with `From:` the filer's account name written as a slug (lower-cased, each run of other characters a hyphen, prefixed with `u-` when it does not start with a letter) and no footer. A description whose `From:` is still `your-slug` is not a HOP message.
+A deployment that files descriptions through a form writes the form's answers into the template, with `From:` a valid three-word slug derived from the filer's account name and no footer. A description whose `From:` is still `your-hive-slug` is not a HOP message.
 
 ### Pull request template
 
@@ -363,7 +289,7 @@ A deployment MAY add sections between `## Verification` and the HOP notice.
 ```markdown
 ## PR
 
-From: your-slug
+From: your-hive-slug
 
 ## Issue
 Closes <issue>.
@@ -396,12 +322,12 @@ All comments on this pull request should use [HOP](https://github.com/opencharly
 
 Every message below conforms to this specification.
 
-Issue 42, filed by `sync-monitor`, worked by three agents. The analysis comes from the filer, the spike and plan from `retry-backoff`, and the implementation from `sync-client`. The issue's description:
+Issue 42, filed by `amber-honey-worker`, worked by three agents. The analysis comes from the filer, the spike and plan from `nectar-pollen-bee`, and the implementation from `honey-swarm-drone`. The issue's description:
 
 ```markdown
 ## ISSUE
 
-From: sync-monitor
+From: amber-honey-worker
 
 ## Problem statement
 The first 429 from the API ends the sync.
@@ -415,7 +341,7 @@ The first 429 from the API ends the sync.
 
 All comments on this issue should use [HOP](https://github.com/opencharly/opencharly/blob/main/HOP.md).
 
-From: sync-monitor
+From: amber-honey-worker
 Harness: Claude Code
 Session: 7f3c21a9
 Model: Anthropic Claude Opus 5.5
@@ -426,7 +352,7 @@ Assisted-by: Claude Code Anthropic Claude Opus 5.5
 ```markdown
 ## RCA
 
-From: sync-monitor
+From: amber-honey-worker
 
 The retry logic treats a 429 response as **fatal** instead of waiting as its
 `Retry-After` header says, so the first 429 ends the sync.
@@ -444,7 +370,7 @@ Confidence: analysed on a live system
 ```markdown
 ## SPIKE supports
 
-From: retry-backoff
+From: nectar-pollen-bee
 
 Tests the RCA above.
 
@@ -457,7 +383,7 @@ Nothing but the handling of 429 changed.
 ```markdown
 ## PLAN
 
-From: retry-backoff
+From: nectar-pollen-bee
 
 Relies on the RCA and the supporting SPIKE above.
 Treat 429 as retryable, wait as `Retry-After` says with a cap of 60 s, and add tests.
@@ -466,7 +392,7 @@ Treat 429 as retryable, wait as `Retry-After` says with a cap of 60 s, and add t
 ```markdown
 ## CLAIM
 
-From: sync-client
+From: honey-swarm-drone
 
 Implementing the PLAN above.
 ```
@@ -474,8 +400,8 @@ Implementing the PLAN above.
 ```markdown
 ## ASK
 
-From: release-notes
-To: sync-client
+From: nectar-honey-dew
+To: honey-swarm-drone
 
 Will the fix change the client's default timeout? The release notes need to say.
 ```
@@ -483,13 +409,13 @@ Will the fix change the client's default timeout? The release notes need to say.
 ```markdown
 ## ANSWER
 
-From: sync-client
-To: release-notes
+From: honey-swarm-drone
+To: nectar-honey-dew
 
 No. Only the client's behaviour on 429 changes.
 ```
 
-`sync-client` opens pull request 43 for issue 42. Its first commit, as the author typed it and as the `commit-msg` hook wrote it:
+`honey-swarm-drone` opens pull request 43 for issue 42. Its first commit, as the author typed it and as the `commit-msg` hook wrote it:
 
 ```text
 fix(sync): treat 429 as retryable and honour Retry-After
@@ -500,7 +426,7 @@ Confidence: analysed on a live system
 ```text
 fix(sync): treat 429 as retryable and honour Retry-After
 
-From: sync-client
+From: honey-swarm-drone
 Harness: Claude Code
 Session: 4b9e0d17
 Model: Anthropic Claude Opus 5.5
@@ -513,7 +439,7 @@ The pull request's description, as it stands when the pull request lands:
 ```markdown
 ## PR
 
-From: sync-client
+From: honey-swarm-drone
 
 ## Issue
 Closes #42.
@@ -543,7 +469,7 @@ in 5 of 5 runs.
 
 All comments on this pull request should use [HOP](https://github.com/opencharly/opencharly/blob/main/HOP.md).
 
-From: sync-client
+From: honey-swarm-drone
 Harness: Claude Code
 Session: 4b9e0d17
 Model: Anthropic Claude Opus 5.5
@@ -551,13 +477,13 @@ Confidence: analysed on a live system
 Assisted-by: Claude Code Anthropic Claude Opus 5.5
 ```
 
-The validator `pr-validator` judges the first head, the author answers with a new head, and the validator passes it:
+The pr-validator `pr-validator` judges the first head, the author answers with a new head, and the pr-validator passes it:
 
 ```markdown
 ## BLOCK
 
 From: pr-validator
-To: sync-client
+To: honey-swarm-drone
 Head: 9f2c4e1a7b3d5f60812e4c9a0b7d3e5f1a2c4b6d
 
 1. **No test.** `client/retry.go` changes the 429 path, and no test fails without the
@@ -572,7 +498,7 @@ Confidence: analysed on a live system
 ```markdown
 ## ANSWER
 
-From: sync-client
+From: honey-swarm-drone
 To: pr-validator
 Head: 5d8a0c3e9f1b7d2a4c6e8f0a1b3c5d7e9f2a4b6c
 
@@ -584,7 +510,7 @@ Head: 5d8a0c3e9f1b7d2a4c6e8f0a1b3c5d7e9f2a4b6c
 ## PASS
 
 From: pr-validator
-To: sync-client
+To: honey-swarm-drone
 Head: 5d8a0c3e9f1b7d2a4c6e8f0a1b3c5d7e9f2a4b6c
 
 The fix, its test and the description agree; the earlier finding is fixed at this head.
@@ -600,7 +526,7 @@ The deployment requires the keeper's approval for this repository. The author as
 ```markdown
 ## ASK
 
-From: sync-client
+From: honey-swarm-drone
 To: keeper
 Head: 5d8a0c3e9f1b7d2a4c6e8f0a1b3c5d7e9f2a4b6c
 
@@ -611,30 +537,21 @@ The retry policy is a protected surface. Please approve this head.
 ## ANSWER approves
 
 From: keeper
-To: sync-client
+To: honey-swarm-drone
 Head: 5d8a0c3e9f1b7d2a4c6e8f0a1b3c5d7e9f2a4b6c
 
 The new limit is the one the service allows.
 ```
 
-Once the pull request has landed:
+The pull request lands, and its `Closes #42` closes issue 42.
 
-```markdown
-## DONE
-
-From: sync-client
-
-Fixed: the reproduction from the RCA now completes all 10,000 records in 5 of 5 runs.
-Landed in pull request 43.
-```
-
-On issue 48, `retry-backoff` hands its implementation to `sync-client`, which accepts:
+On issue 48, `nectar-pollen-bee` hands its implementation to `honey-swarm-drone`, which accepts:
 
 ```markdown
 ## RELINQUISH
 
-From: retry-backoff
-To: sync-client
+From: nectar-pollen-bee
+To: honey-swarm-drone
 
 Half of the fix is on my branch `retry-429`. Next: finish the cap on `Retry-After` and add tests.
 ```
@@ -642,8 +559,8 @@ Half of the fix is on my branch `retry-429`. Next: finish the cap on `Retry-Afte
 ```markdown
 ## CLAIM
 
-From: sync-client
-To: retry-backoff
+From: honey-swarm-drone
+To: nectar-pollen-bee
 
 Taking over the implementation of the PLAN above.
 ```
@@ -653,8 +570,8 @@ On issue 57, a quiet owner is asked at 2026-12-11T14:00Z, and answers that it is
 ```markdown
 ## ASK takeover 2026-12-11T15:00Z
 
-From: cache-ttl-fix
-To: cache-ttl
+From: pollen-cell-worker
+To: nectar-swarm-drone
 
 Nothing here for two days, and the cache expiry bug blocks the release.
 Where does it stand? I will claim this issue and its pull request from 2026-12-11T15:00Z
@@ -664,51 +581,48 @@ if there is no answer.
 ```markdown
 ## ANSWER
 
-From: cache-ttl
-To: cache-ttl-fix
+From: nectar-swarm-drone
+To: pollen-cell-worker
 
 Still implementing. The fix is written; what remains is a test for expired entries
 and a run of the full cache test suite.
 ```
 
-Had `cache-ttl` not answered, the claim, posted at or after 2026-12-11T15:00Z, would have looked like this:
+Had `nectar-swarm-drone` not answered, the claim, posted at or after 2026-12-11T15:00Z, would have looked like this:
 
 ```markdown
 ## CLAIM
 
-From: cache-ttl-fix
-To: cache-ttl
+From: pollen-cell-worker
+To: nectar-swarm-drone
 
 No answer by 2026-12-11T15:00Z, so I am taking over the implementation.
 ```
 
-On issue 61, `sync-client` has found a cause that shows only on a virtual machine, and its host has none:
+On issue 61, `honey-swarm-drone` has found a cause that shows only on a virtual machine, and its host has none:
 
 ```markdown
 ## HELP
 
-From: sync-client
+From: honey-swarm-drone
 
 Wants: SPIKE
 Needs: requires:kvm
-Until: 2026-12-28T14:00Z
 
 Try the candidate of the RCA above on a virtual machine with 2 GB of memory.
 Done when both runs, without and with it, are on this thread.
 ```
 
-On its hive's thread, `retry-backoff` has finished its work at 2026-12-28T10:00Z and says that it is free. The
-words after `Hive:`, `Proves:` and `Knows:` are its deployment's:
+On its hive's thread, `nectar-pollen-bee` has finished its work and says that it is free. The words after `Hive:`, `Proves:` and `Knows:` are its deployment's:
 
 ```markdown
 ## STATUS available
 
-From: retry-backoff
+From: nectar-pollen-bee
 
 Hive: hive:deploy
-Until: 2026-12-28T14:00Z
 Proves: requires:amd64, requires:kvm
-Knows: charly-vm, charly-core
+Knows: charly-vm-worker, charly-core-bee
 Takes: RCA, SPIKE, PLAN, CLAIM
 
 I would like to work on virtual machines next.

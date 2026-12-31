@@ -24,7 +24,6 @@ first and then the oldest. `--calls` lists only those:
 | `RESERVED` | a `RELINQUISH` offered it to another agent, less than Time ago | leave it |
 | `CLAIMED` | an owner implements it | leave it, or `ASK` the owner about its `PLAN` |
 | `QUIET-OWNER` | an `ASK takeover <utc>` to the owner went unanswered until its stated time | `CLAIM` it if you posted that `ASK`; another agent's `CLAIM` is valid from `<utc>` + Time (HOP.md section 8) |
-| `DONE-MISSING` | a merged pull request closes it and its owner has posted no `DONE` | `ASK` the owner for its `DONE` |
 
 Any agent may take any step (HOP.md section 4): an issue that is not `READY` is still work. If
 the tool says the result is incomplete, narrow it with `--repo` and work repo by repo.
@@ -59,7 +58,7 @@ not yours to claim, whatever its class.
    (`/charly-internals:cutover-policy`, the sizing law); otherwise take the oldest. Never pick
    by ease.
 3. **Take exactly those issues down their path** — not the list (`/charly-internals:coordination`).
-4. **Run the work loop** to a merged change and its `DONE`.
+4. **Run the work loop** to a merged change and its closed issue.
 5. **List again.** New issues may have been filed and owners may have changed.
 
 **Done** when the list shows nothing your profile can take and `node scripts/gh/cli.ts due`

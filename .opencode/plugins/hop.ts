@@ -26,7 +26,7 @@ import { join } from "node:path";
 import { SQL, databasePath, openReadonly } from "./agent-progress.ts";
 import { main } from "../../scripts/gh/cli.ts";
 import { rateLimitMessage } from "../../scripts/gh/lib/github.ts";
-import { REPLY_MINUTES, TIERS, VERBS, WANTS, parseConf } from "../../scripts/gh/lib/hop.ts";
+import { REPLY_MINUTES, TIERS, VERBS, WANTS, accountSlug, parseConf } from "../../scripts/gh/lib/hop.ts";
 import { REQUIRES_NONE } from "../../scripts/gh/lib/requires.ts";
 import {
   DEFAULT_CHECK,
@@ -53,13 +53,9 @@ export const HARNESS = "OpenCode";
 /** The default `hop_watch` deadline (seconds) — a bounded, session-invoked wait. */
 export const DEFAULT_WATCH_TIMEOUT_S = 3600;
 
-/** Normalise any string to HOP's slug grammar: lower-case letters and digits in hyphen-separated words. */
+/** Normalise any string with the shared three-word slug derivation in `scripts/gh/lib/hop.ts`. */
 export function toSlug(s: string): string {
-  return s
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .replace(/^([0-9])/, "s-$1");
+  return accountSlug(s);
 }
 
 /**
@@ -139,7 +135,6 @@ export default {
             head: { type: "string", description: "the pull request head the message is about (required for PASS and BLOCK)" },
             wants: { type: "string", description: `what a HELP calls for (required for it): ${WANTS.join(", ")}` },
             needs: { type: "array", items: { type: "string" }, description: `the requires: labels the helper's host must prove (required for a HELP); ${REQUIRES_NONE} when any host will do` },
-            until: { type: "string", description: "when a HELP ends (required for it): a UTC minute, or hours from now such as 4h" },
             dryRun: { type: "boolean", description: "return the message; do NOT post it" },
             ...idProps,
           },
@@ -150,7 +145,7 @@ export default {
           if (input.body) argv.push("--body", String(input.body));
           for (const t of Array.isArray(input.to) ? input.to : input.to ? [input.to] : []) argv.push("--to", String(t));
           if (input.head) argv.push("--head", String(input.head));
-          for (const k of ["wants", "needs", "until"]) if (input[k]?.length) argv.push(`--${k}`, String(input[k]));
+          for (const k of ["wants", "needs"]) if (input[k]?.length) argv.push(`--${k}`, String(input[k]));
           if (input.dryRun) argv.push("--dry-run");
           return { content: (await runCli([...argv, ...(await identityArgs(input, conf, String(toolCtx?.sessionID ?? "")))])).text };
         },

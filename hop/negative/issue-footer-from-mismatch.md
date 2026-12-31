@@ -1,9 +1,9 @@
 ## ISSUE
 
-From: sync-monitor
+From: amber-honey-worker
 
 ## Problem statement
 x
 
-From: someone-else
+From: someone-else-bee
 Harness: Claude Code

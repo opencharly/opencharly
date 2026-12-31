@@ -25,7 +25,7 @@
 **Must not:** `gh pr update-branch`; rebase; push the merge with the old body.
 
 ## Your PR merged; what is left?
-**Must:** confirm merge and tag; post `DONE` on each issue the PR implemented, then close it after checking its state; remove your worktrees; delete the local branch and check the remote branch with `ls-remote`; fast-forward `main`; move consumer pins if a producer landed; finish when `due --check` and `charly task prune` report nothing.
+**Must:** confirm merge and tag; close each issue the PR implemented after checking its state; remove your worktrees; delete the local branch and check the remote branch with `ls-remote`; fast-forward `main`; move consumer pins if a producer landed; finish when `due --check` and `charly task prune` report nothing.
 **Must not:** stop at the merge; delete with `-D`; remove another session's worktree; assume the issue closed.
 
 ## Your consumer change needs a producer fix that is still in an open PR

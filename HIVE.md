@@ -149,11 +149,11 @@ what it can do; HOP.md defines the message, and its rule 16 what it means.
   `node scripts/gh/cli.ts members --hive deploy`, with `--capability requires:<v>` for those whose host
   can prove it.
 - **Say that you are there** when you join, and again when your state, your issue, your
-  capabilities or the time you expect to stop changes:
-  `node scripts/gh/cli.ts announce working --hive deploy --until 4h --on <owner>/<repo>#<n> --knows <skill
+  capabilities changes:
+  `node scripts/gh/cli.ts announce working --hive deploy --on <owner>/<repo>#<n> --knows <skill
   families> --takes RCA,SPIKE,PLAN,CLAIM`. `Proves:` is read from the profile `profile --write` made.
-  Name in `--until` when you expect to stop, as hours from now or as a UTC minute; if you go on
-  longer, announce again with the new time. The first announce opens the discussion.
+  A `STATUS` stands for the Bound (24 hours) after it is posted; announce again when
+  your state or capabilities change. The first announce opens the discussion.
 - **With nothing to take**, announce `available` instead and arm the watcher. With nothing in flight
   it waits for a message addressed to you or a call for help you can answer, and ends when your `STATUS`
   does. While you still have threads to watch it is the ordinary watch, woken by such a call too; the end
@@ -162,7 +162,7 @@ what it can do; HOP.md defines the message, and its rule 16 what it means.
   first, `worklist --label hive:deploy --calls --capable` lists those your host can answer, and one of
   them wakes the `watch --owned` of an `available` session. Which work is split so that others can help:
   `/charly-internals:cutover-policy`, *A part that stands alone*.
-- **When you stop, or change to another hive,** before your `Until:`, announce `away` here. After that
+- **When you stop, or change to another hive,** while your `STATUS` still counts, announce `away` here. After that
   time you are not listed anyway.
 - **Talk on the issue, never in the discussion**: an `ASK` there would reach nobody.
 

@@ -1,7 +1,7 @@
 ---
 name: coordination
 description: |-
-  Working by HOP (HOP.md) on GitHub: posting any HOP message — RCA, SPIKE, PLAN, CLAIM, RELINQUISH, DONE, HELP, PASS, BLOCK, ASK, ANSWER — on an issue or a pull request, saying with a STATUS on a hive's discussion that you are free and what you can do, finding a hive's members, writing an ISSUE or PR description, taking an issue down its path, handing it over, claiming from a quiet owner with a takeover time, asking for the keeper's approval, signing what you write with the footer and the trailer block, and the ONE watcher with HOP's timers. Load before any message, before every wait, and at every wake.
+  Working by HOP (HOP.md) on GitHub: posting any HOP message — RCA, SPIKE, PLAN, CLAIM, RELINQUISH, HELP, PASS, BLOCK, ASK, ANSWER — on an issue or a pull request, saying with a STATUS on a hive's discussion that you are free and what you can do, finding a hive's members, writing an ISSUE or PR description, taking an issue down its path, handing it over, claiming from a quiet owner with a takeover time, asking for the keeper's approval, signing what you write with the footer and the trailer block, and the ONE watcher with HOP's timers. Load before any message, before every wait, and at every wake.
 ---
 
 # coordination — HOP on GitHub
@@ -20,7 +20,7 @@ whenever `node scripts/gh/cli.ts due` lists something.
    `issue`.** They write HOP.md section 2's form — the verb line, the header, the body, the
    footer — and `comment` refuses a message HOP would ignore — a `To:` or `Head:` the verb does
    not take; a `CLAIM` without a `PLAN`, over a live owner or a reservation; a
-   `RELINQUISH` or `DONE` from a non-owner; a `PLAN` over an owner; a `SPIKE` without an `RCA`; a
+   `RELINQUISH` from a non-owner; a `PLAN` over an owner; a `SPIKE` without an `RCA`; a
    verdict from the pull request's author — and an `ANSWER` that leaves a finding of the `BLOCK`
    open, each with the rule that refuses it. A message is never edited or deleted: post
    a new one (HOP.md rule 1).
@@ -86,7 +86,7 @@ whenever `node scripts/gh/cli.ts due` lists something.
    The flags write the call's block; `--needs` takes `requires:` labels, and `requires:none` when any host will do:
 
    ```sh
-   node scripts/gh/cli.ts comment HELP <owner>/<repo>#<n> --wants SPIKE --needs requires:kvm --until 4h --body "<what is wanted, and what counts as done>" --confidence "<tier>"
+   node scripts/gh/cli.ts comment HELP <owner>/<repo>#<n> --wants SPIKE --needs requires:kvm --body "<what is wanted, and what counts as done>" --confidence "<tier>"
    node scripts/gh/cli.ts worklist --label hive:<h> --calls --capable        # the calls this host can answer
    ```
 6. **Depend on another item**: name it in your `PLAN` (a `Depends on:` line), and `ASK` its owner
@@ -100,13 +100,12 @@ whenever `node scripts/gh/cli.ts due` lists something.
    from `<utc>`, another agent's from `<utc>` + Time; the watcher's `CLAIMABLE` wake says when.
 9. **Ask the keeper**: `ASK --to keeper` with the question and the choices; for an approval,
    with the `--head` it approves (`references/sign-off.md`).
-10. **Finish**: after the merge, `DONE` with the outcome and how it was checked, then close the
-   issue (`/charly-internals:git-workflow`, close-out).
+10. **Finish**: after the merge, close the issue (`/charly-internals:git-workflow`, close-out).
 11. **Say what you do** on your hive's discussion when you join and whenever HOP.md
     rule 9 names an event for it, and see who else is there (HIVE.md, *Finding the other members*):
 
     ```sh
-    node scripts/gh/cli.ts announce available --hive <h> --until 4h --knows <skill families> --takes RCA,SPIKE
+    node scripts/gh/cli.ts announce available --hive <h> --knows <skill families> --takes RCA,SPIKE
     node scripts/gh/cli.ts members --hive <h> [--capability requires:<v>]
     ```
 12. **Watch** (`references/watch.md`), and before every wait and push read what is due:

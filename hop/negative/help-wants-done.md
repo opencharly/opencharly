@@ -1,9 +1,8 @@
 ## HELP
 
-From: sync-client
+From: honey-swarm-drone
 
 Wants: DONE
 Needs: requires:kvm
-Until: 2026-12-28T14:00Z
 
 Try the candidate.

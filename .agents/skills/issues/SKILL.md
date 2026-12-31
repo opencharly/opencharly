@@ -83,7 +83,6 @@ filed, when the project's keeper names a label combination to work through, and 
    merge closes it only when step 4's keyword fired. The tag is the one `tag-on-merge` cut for the merge commit (`git ls-remote --tags origin 'v*'`):
 
    ```sh
-   node scripts/gh/cli.ts comment DONE <owner>/<repo>#<n> --confidence "<tier>" --body "Fixed: <outcome, how checked>. Merged in <owner>/<repo>#<pr> (v<CalVer>)."
    gh issue close <n> --repo <owner>/<repo> --reason completed
    ```
 

@@ -1,6 +1,6 @@
 # Close-out — after the merge
 
-A landing is finished when nothing it created is left behind: no issue without its `DONE`, no
+A landing is finished when nothing it created is left behind: no issue left open after its fix merged, no
 open issue it resolved, no worktree, no branch, no stale pin. Work in this order; each step
 names how to tell it is done.
 
@@ -9,8 +9,8 @@ names how to tell it is done.
 | # | Step | In a standalone clone | In the umbrella |
 |---|---|---|---|
 | 1 | **Confirm the merge and the tag** | `gh api repos/<owner>/<repo>/pulls/<n> --jq '.merged, .merge_commit_sha'` shows `true`; `git ls-remote --tags origin 'v*'` shows the tag on that commit | the same, per repo the change touched |
-| 2 | **Post `DONE` on every issue the PR implemented** — for a remedy that lands in several repositories, the leg that makes the reported command pass carries `Closes` and its `DONE` names every merge (HOP.md section 4) | `node scripts/gh/cli.ts comment DONE <issue> --body "Fixed: <outcome, how checked>. Merged in #<n> (v<tag>)."` — it unassigns you | the same |
-| 3 | **Close every issue the PR implemented** | `gh issue view <i> --json state`; if `OPEN`: `gh issue close <i> --reason completed` | the same |
+| 2 | **Close every issue the PR implemented** — for a remedy that lands in several repositories, the leg that makes the reported command pass carries `Closes` | `gh issue close <issue> --reason completed`, after verifying the merge and tag | the same |
+| 3 | **Verify the issue is closed** | `gh issue view <i> --json state`; if `OPEN`, close it with `gh issue close <i> --reason completed` | the same |
 | 4 | **Answer what the merge ends** | an `ANSWER` to every `ASK` addressed to you that this merge settles | the same |
 | 5 | **Remove your worktree** | `./charly/bin/charly task prune --param MODE=prune --param SLUG=<slug>`, from the umbrella, which sweeps its own worktrees and every submodule's — it removes only `.worktrees/<slug>/` and `feat/<slug>`, so another session's work is never in reach; it skips a worktree with modified tracked files, so check `git status --short` first | `git -C <umbrella> worktree remove .worktrees/<slug>/opencharly`, and the same per repo |
 | 6 | **Delete the branch, local and remote** | `./charly/bin/charly task prune --param MODE=prune --param SLUG=<slug>` removes the local branch (a squash merge is not an ancestor, so `git branch -d` refuses it); `git ls-remote --heads origin feat/<slug>` — if it still prints the branch at the merged PR's head (`gh pr view <n> --json headRefOid`), `git push origin --delete feat/<slug>`; then `git fetch --prune` | the same, per repo |
@@ -25,7 +25,7 @@ node scripts/gh/cli.ts due --check --agent <slug>
 ./charly/bin/charly task prune --param SLUG=<slug>
 ```
 
-`due` names what the merged pull requests of this session still owe on GitHub — a `DONE`, an
+`due` names what the merged pull requests of this session still owe on GitHub — an
 issue left open, a remote branch. `prune` names the merged worktrees and
 branches left on disk across the umbrella and every materialized repo — scoped to this
 session's slug, so another session's leftovers are not reported as yours;
@@ -54,9 +54,8 @@ session's slug, so another session's leftovers are not reported as yours;
 
 | Symptom | Cause | The ONE action |
 |---|---|---|
-| `due`: `CLOSE` | The keyword did not close it | Step 3 |
 | `due`: `BRANCH` | The remote branch survived the merge | Step 6 |
-| `due`: `DONE` | The issue never heard the outcome | Step 2 |
+| `due`: `CLOSE` | The issue is still open after its fix merged | Step 2 |
 | `worktree remove` refuses | Uncommitted changes | Read them: land them, or confirm they are in the merged PR; never force over unread work |
 | `branch -d` refuses a merged branch | A squash merge is not an ancestor | Let `prune` remove it; it proves the merge through the PR |
 | `prune` skips a worktree | It has modified tracked files | Resolve them, then run it again |

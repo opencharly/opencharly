@@ -1,10 +1,9 @@
 ## STATUS available
 
-From: retry-backoff
-To: sync-client
+From: nectar-pollen-bee
+To: honey-swarm-drone
 
 Hive: hive:deploy
-Until: 2026-12-28T14:00Z
 Proves: requires:kvm
-Knows: charly-vm
+Knows: charly-vm-worker
 Takes: RCA, SPIKE

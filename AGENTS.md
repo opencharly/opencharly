@@ -63,7 +63,7 @@ Find or file the issue → RCA what you found (C1) → spike the candidate fixes
 winner to DESIGN (C3) → `PLAN` it ([HOP](#hop)); when parts of it stand alone, file each as its own
 issue (C6) and call for `HELP` on the ones that can start → `CLAIM` the part you do → schema first
 if a shape changes → implement → prove it (C8, C11) → land it through a pull request → close out
-with `DONE` → take the next item: what `node scripts/gh/cli.ts due` lists, then a call for `HELP` or
+→ take the next item: what `node scripts/gh/cli.ts due` lists, then a call for `HELP` or
 the next ready issue of the work order that your capability profile satisfies.
 
 A session is always **working** (some thread it owns or posted on has a step it can take),
@@ -128,7 +128,7 @@ a defect in its `triggers:`.
 |---|---|
 | Any task: the loop, the three states, asking the keeper, waiting, command hygiene, memory | `/charly-internals:session` |
 | Finding or filing an issue / issue labels / a label-combination work order or backlog batch | `/charly-internals:issues` |
-| Any HOP message — RCA, SPIKE, PLAN, CLAIM, RELINQUISH, DONE, HELP, ASK, ANSWER, and the ISSUE and PR descriptions — on an issue or a pull request / a `STATUS`, and who is in a hive now / a hand-over, a quiet owner, an approval / arming or re-arming the watcher / what is due / the header, the footer and the trailer block | `/charly-internals:coordination` |
+| Any HOP message — RCA, SPIKE, PLAN, CLAIM, RELINQUISH, HELP, ASK, ANSWER, and the ISSUE and PR descriptions — on an issue or a pull request / a `STATUS`, and who is in a hive now / a hand-over, a quiet owner, an approval / arming or re-arming the watcher / what is due / the header, the footer and the trailer block | `/charly-internals:coordination` |
 | C1 — any unexpected failure, error, warning, anomaly, or doc-vs-reality divergence, before any remediation | `/charly-internals:root-cause-analyzer` |
 | An RCA has named a cause and a fix is about to be implemented / a spike round / a C2 exemption / a high-risk assumption (RDD) | `/charly-internals:spike` |
 | Adding or reshaping a field / shape / kind / verb / capability / mechanism / editing `DESIGN.md`, `DESIGN.cue` or `design/` / citing a `D-<AREA>-<n>` id / the C3 plan conformance pass / doubt about what the design requires / work that needs a feature DESIGN specifies and the code lacks / functionality DESIGN lacks / `charly task design-check` | `/charly-internals:design` |
@@ -337,11 +337,11 @@ and `/charly-internals:coordination` is how charly speaks it on GitHub). Charly'
   a compatibility path (no deprecated alias, shim, dual field or version switch), and a released
   plugin keeps working on its own pins (D-PLUG-9). When DESIGN's form needs a newer toolchain, the
   toolchain move and the construct's DESIGN form land in the same leg.
-- **Close out** after the merge: verify the merge and tag, post `DONE` and close each issue,
+- **Close out** after the merge: verify the merge and tag, close each issue,
   delete your worktrees and branches, fast-forward local `main`, and advance the pins of the
   consumers your change reaches: the next layer of its chain and the umbrella. A repository no change
   edits keeps its pins (D-REF-10).
-  **Done when:** `node scripts/gh/cli.ts due --check` lists no `DONE`, `CLOSE` or `BRANCH`.
+  **Done when:** `node scripts/gh/cli.ts due --check` lists no `CLOSE` or `BRANCH`.
 - **When the gate cannot judge its own repair** (its engine, rules, workflow or
   release is what broke), follow `/charly-internals:repo-setup` (the org gate): never a bypass, an
   admin merge, an org-wide variable or a ruleset change.

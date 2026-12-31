@@ -5,7 +5,7 @@
  * umbrella root:
  *
  *   node scripts/gh/cli.ts comment <VERB> <item> [supports|refutes | approves|refuses | takeover YYYY-MM-DDTHH:MMZ|earliest] [--to SLUG …] [--head SHA] [--body T | --body-file F] [--dry-run] [identity flags]
- *   node scripts/gh/cli.ts comment HELP <item> --wants RCA|SPIKE|PLAN|CLAIM|share --needs requires:<v>[,…] --until UTC|<n>h --body T [--dry-run] [identity flags]
+ *   node scripts/gh/cli.ts comment HELP <item> --wants RCA|SPIKE|PLAN|CLAIM|share --needs requires:<v>[,…] --body T [--dry-run] [identity flags]
  *   node scripts/gh/cli.ts issue   --repo O/R --title T --category category:<v> --type type:<v> --basis basis:<v>
  *                                  --problem "<what happens, and what should happen instead>"
  *                                  --observed O --expected E [--steps S] [--inputs I] [--impact X]
@@ -16,7 +16,7 @@
  *   node scripts/gh/cli.ts build   <VERB> [argument] [--to SLUG …] [--head SHA] --body-file F [--from SLUG | identity flags]
  *   node scripts/gh/cli.ts parse   [--file F] [--as comment|description] [--on issue|pr]
  *   node scripts/gh/cli.ts slug    <account>
- *   node scripts/gh/cli.ts announce available|working|away --hive H --until UTC|<n>h [--on O/R#N] [--knows F,…] [--takes RCA,…]
+ *   node scripts/gh/cli.ts announce available|working|away --hive H [--on O/R#N] [--knows F,…] [--takes RCA,…]
  *                                  [--profile FILE] [--body T] [--dry-run] [identity flags]
  *   node scripts/gh/cli.ts members --hive H [--capability requires:<v>…] [--json]
  *   node scripts/gh/cli.ts due     [--agent A] [--org O] [--days N] [--check | --owed] [--json]
@@ -44,13 +44,13 @@
  * comment   writes one HOP message (HOP.md section 2) — its header, the body, and this session's
  *           signature fields as its footer — after judging it against the thread as it stands
  *           (lib/hop.ts): a To: or Head: the verb does not take, a takeover time earlier than Time from
- *           now, a CLAIM without a PLAN, on an owned or reserved issue, a RELINQUISH or DONE from a
+ *           now, a CLAIM without a PLAN, on an owned or reserved issue, a RELINQUISH from a
  *           non-owner, a PLAN over an owner, a SPIKE without an RCA, a HELP for a step nobody may take
  *           now, a verdict from the pull request's author, an ANSWER that leaves a finding of the BLOCK
  *           open — each is refused with its rule. The words after the item are the verb line's argument:
  *           supports|refutes for a SPIKE, approves|refuses for an ANSWER that decides on a head
  *           (rule 14), takeover <utc>|earliest for an ASK (section 8). An issue's assignee
- *           mirrors its owner. CLAIM, PLAN, RELINQUISH, DONE and HELP belong on the issue; PASS and BLOCK
+ *           mirrors its owner. CLAIM, PLAN, RELINQUISH and HELP belong on the issue; PASS and BLOCK
  *           on the pull request.
  * issue     files an issue whose description is an ISSUE message in HOP's issue template
  *           (section 12): the verb line, From:, the sections, the HOP line and this session's
@@ -67,7 +67,7 @@
  *           without a Confidence: tier or with a legacy Agent: trailer, and leaves a commit made
  *           without an agent session alone.
  * due       what needs this session (lib/owned.ts `obligations`): an unanswered ASK or BLOCK, a
- *           RELINQUISH to answer, a claim that became valid, a lapsed reservation, a DONE, an issue
+ *           RELINQUISH to answer, a claim that became valid, a lapsed reservation, an issue
  *           or a branch that landed work still owes. --check exits 1 while any is due, and also
  *           names every owned item no live watcher on this host covers (UNWATCHED). --owed reads
  *           only the threads that address the session, and lists what is due there: the push
@@ -97,13 +97,12 @@
  * worklist  a work order: the open issues carrying ALL the labels, each on its HOP path —
  *           the ones with a call for help first, each call on a HELP line under its issue; --calls lists
  *           only those; with a profile only the calls it can answer count and are shown —
- *           NEEDS-RCA, NEEDS-SPIKE, NEEDS-PLAN, READY, RESERVED, CLAIMED, QUIET-OWNER, DONE-MISSING.
+ *           NEEDS-RCA, NEEDS-SPIKE, NEEDS-PLAN, READY, RESERVED, CLAIMED, QUIET-OWNER.
  *
  * announce  a STATUS on the hive's discussion (lib/members.ts), opening the discussion when the hive
  *           has none. Proves: comes from the host's profile (`profile --write`, or --profile), never
- *           from words typed here.
- *           --until takes a UTC minute or hours from now (4h), at most 24 hours ahead.
- * members   the hive's members now: each sender's latest STATUS whose Until: has not come, `away`
+ *           from words typed here. A STATUS stands for the Bound (24 hours) after it is posted.
+ * members   the hive's members now: each sender's latest STATUS within the Bound, `away`
  *           ones left out. --capability keeps those that prove every label named.
  *
  * WHAT TO ARM: ONE watch over every open thread the session sent a message on — `watch --owned`
@@ -319,13 +318,13 @@ const IDENTITY_FLAGS = ["agent", "model", "confidence", "parent", "harness", "se
  * keeps to one line.
  */
 export const COMMAND_FLAGS: Record<string, readonly string[]> = {
-  "comment": [...IDENTITY_FLAGS, "body", "body-file", "dry-run", "to", "head", "wants", "needs", "until"],
+  "comment": [...IDENTITY_FLAGS, "body", "body-file", "dry-run", "to", "head", "wants", "needs"],
   "issue": [...IDENTITY_FLAGS, "repo", "title", "category", "type", "basis", "requires", "dry-run", "problem", "observed", "expected", "steps", "inputs", "impact", "rca-file", "spike-file", "remedies"],
   "header": [...IDENTITY_FLAGS, "apply"],
   "build": [...IDENTITY_FLAGS, "from", "to", "head", "body-file"],
   "slug": [],
   "parse": ["file", "as", "on"],
-  "announce": [...IDENTITY_FLAGS, "hive", "until", "on", "knows", "takes", "profile", "body", "dry-run"],
+  "announce": [...IDENTITY_FLAGS, "hive", "on", "knows", "takes", "profile", "body", "dry-run"],
   "members": ["hive", "capability", "json"],
   "due": ["agent", "session", "org", "days", "check", "json", "owed"],
   "worklist": ["label", "repo", "org", "json", "capable", "profile", "capability", "calls"],
@@ -515,8 +514,8 @@ async function cmdComment(argv: string[], out: (s: string) => void): Promise<num
   const id = identityFrom(flags);
   const now = nowEpoch();
   if (verb === "HELP") await refuseUnknownLabels(item.owner, listFlag(flags.needs));
-  const body = verb === "HELP" ? [callBlock(callFlags(flags, now)), text.trim()].filter(Boolean).join("\n\n") : text;
-  if (verb !== "HELP") for (const f of ["wants", "needs", "until"]) if (flags[f] !== undefined) throw new UsageError(`--${f} belongs to a HELP`);
+  const body = verb === "HELP" ? [callBlock(callFlags(flags)), text.trim()].filter(Boolean).join("\n\n") : text;
+  if (verb !== "HELP") for (const f of ["wants", "needs"]) if (flags[f] !== undefined) throw new UsageError(`--${f} belongs to a HELP`);
   const msg = messageFrom(id, verb, body, { to, head: flags.head, ...verbArgument(verb, pos.slice(2), now) });
   const thread = await readThread(item);
   if (!thread) throw new UsageError(`${item.key} is neither an issue nor a pull request`);
@@ -529,22 +528,15 @@ async function cmdComment(argv: string[], out: (s: string) => void): Promise<num
   out(await postComment(item, prepared.text));
   // The assignee mirrors the owner: the account posts for the session; the record decides.
   if (verb === "CLAIM" && prepared.ownerAfter === id.agent) await mirrorAssignee(item, true);
-  if ((verb === "RELINQUISH" || verb === "DONE") && prepared.ownerAfter === "") await mirrorAssignee(item, false);
+  if (verb === "RELINQUISH" && prepared.ownerAfter === "") await mirrorAssignee(item, false);
   if (verb === "CLAIM" || verb === "ASK") out(`watch it: node scripts/gh/cli.ts watch --owned`);
   return EXIT.OK;
 }
 
 /** The call block of a HELP, from its flags. */
-function callFlags(flags: Record<string, string>, now: number): Call {
-  if (!flags.wants || !flags.needs) throw new UsageError(`a HELP needs --wants <${WANTS.join(" | ")}>, --needs <requires: labels, or ${REQUIRES_NONE}> and --until`);
-  return { wants: flags.wants as Call["wants"], needs: listFlag(flags.needs), until: untilFlag(flags, now) };
-}
-
-/** `--until` as a UTC minute: one that is given, or hours from now, cut to the minute before so that a whole day fits. */
-function untilFlag(flags: Record<string, string>, now: number): string {
-  if (!flags.until) throw new UsageError(`--until is required: a UTC minute, or hours from now such as 4h, at most ${STATUS_HOURS} hours ahead`);
-  const hours = /^([1-9][0-9]?)h$/.exec(flags.until);
-  return hours ? utcMinute(now + Number(hours[1]) * 3600 - 59) : flags.until;
+function callFlags(flags: Record<string, string>): Call {
+  if (!flags.wants || !flags.needs) throw new UsageError(`a HELP needs --wants <${WANTS.join(" | ")}> and --needs <requires: labels, or ${REQUIRES_NONE}>`);
+  return { wants: flags.wants as Call["wants"], needs: listFlag(flags.needs) };
 }
 
 /**
@@ -589,7 +581,7 @@ async function cmdAnnounce(argv: string[], out: (s: string) => void): Promise<nu
   await refuseUnknownLabels(DEFAULT_ORG, [hive]);
   const id = identityFrom(flags);
   const now = nowEpoch();
-  const block: Capability = { hive, until: untilFlag(flags, now) };
+  const block: Capability = { hive };
   if (stance !== "away") {
     const proves = readProfile(flags.profile || process.env[PROFILE_ENV] || defaultProfilePath());
     block.proves = proves.length ? proves : [`${REQUIRES_PREFIX}none`];
@@ -1593,7 +1585,7 @@ export function treeBytes(dir: string): number {
 }
 
 /** The kinds of obligation that stop a session from ending its turn while due. */
-const STOPS = new Set(["ask", "relinquish", "block", "done", "close", "branch", "claimable", "reserved-lapsed"]);
+const STOPS = new Set(["ask", "relinquish", "block", "close", "branch", "claimable", "reserved-lapsed"]);
 
 /**
  * `session start` — what the session owns and what is due, so a fresh, resumed or compacted
