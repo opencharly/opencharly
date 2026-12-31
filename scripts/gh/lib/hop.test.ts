@@ -91,7 +91,7 @@ test("not a HOP message: the grammar, the argument, the footer (section 2)", () 
 
 test("To: and Head: exactly as section 2's table says", () => {
   assert.equal(parseMessage(m("PASS", "v-bee-v", { to: ["a-bee-a"] })), null, "a PASS needs Head:");
-  assert.equal(parseMessage(m("DONE", "a-bee-a", { to: ["b-bee-b"] })), null, "a DONE has no To:");
+  assert.equal(parseMessage(m("DONE", "a-bee-a", { to: ["b-bee-b"] })), null, "DONE is not a verb (section 3)");
   assert.equal(parseMessage(m("ANSWER", "a-bee-a", { to: ["b-bee-b", "c-bee-c"] })), null, "an ANSWER has exactly one To:");
   assert.equal(parseMessage(m("CLAIM", "a-bee-a", { to: ["b-bee-b", "c-bee-c"] })), null, "a CLAIM has at most one To:");
   assert.ok(parseMessage(m("CLAIM", "a-bee-a", { to: ["b-bee-b"] })), "a CLAIM may address the owner it takes over from");
@@ -112,7 +112,7 @@ test("a description is an ISSUE or PR message; its footer is the trailer block",
   assert.match(text, /\n\nFrom: amber-honey-worker\nHarness: Claude Code\nSession: s-bee-s\nModel: Anthropic Claude Opus 5\.5\nConfidence: documentation reviewed\nAssisted-by: Claude Code Anthropic Claude Opus 5\.5\n$/);
   assert.ok(sameMessage(parseMessage(text, { as: "description" }), normalised(msg)));
   assert.deepEqual(trailerProblems(parseTrailerBlock(text)!), [], "its footer is the commit trailer block");
-  assert.equal(parseMessage(text.replace(/\nFrom: amber-honey-worker\nHarness/, "\nFrom: someone-bee-bee-else\nHarness")), null, "the footer's From: is the header's");
+  assert.equal(parseMessage(text.replace(/\nFrom: amber-honey-worker\nHarness/, "\nFrom: someone-else-bee\nHarness")), null, "the footer's From: is the header's");
   assert.equal(parseMessage(text.replace(/Assisted-by: .*\n$/, "Assisted-by: forged\n")), null, "Assisted-by: is its derivation");
   assert.equal(parseMessage("## PR\n\nFrom: a-bee-a\n\n## Issue\nx\n\nHarness: h\n"), null, "a description's footer opens with From:");
   assert.equal(parseMessage(m("ISSUE", "a-bee-a", { to: ["b-bee-b"] })), null, "a description addresses no one");
@@ -375,6 +375,9 @@ test("a hive's members: the latest STATUS of each, while it is within the Bound 
   assert.deepEqual(names([...posts, on(at + 3, status("away", AWAY))], at + 60), ["b-bee-b working"], "away ends it");
   assert.deepEqual(names(posts, at + 60, "hive:security"), [], "another hive's STATUS counts nowhere else");
   assert.deepEqual(names([on(10 * T + 1, status("available", BLOCK))], 10 * T + 2), ["a-bee-a available"], "the Bound starts at the posting");
+  const odd = at + 30;
+  assert.deepEqual(names([on(odd, status("available", BLOCK))], odd + 24 * T - 1), ["a-bee-a available"], "a STATUS posted mid-minute stands until the exact Bound");
+  assert.deepEqual(names([on(odd, status("available", BLOCK))], odd + 24 * T + 1), [], "and ends at the exact Bound, not at the truncated minute");
 });
 
 const help = (from: string, wants = "SPIKE", needs = "requires:kvm") => `## HELP\n\nFrom: ${from}\n\nWants: ${wants}\nNeeds: ${needs}\n\nTry it on a virtual machine.\n`;

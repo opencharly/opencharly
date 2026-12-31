@@ -267,8 +267,6 @@ if (argv.includes("--self-test")) {
     ["a thread that owes the session's answer is not watched", "due", O, (s) => s.replace('.some((d) => d.kind !== "reserved-lapsed" && d.kind !== "claimable")) add(t, "owed");', '.some(() => false)) add(t, "owed");')],
     ["a thread awaiting another's answer is not watched", "due", O, (s) => s.replace('if (awaiting(t, slug, nowEpoch, tMin)) add(t, "awaited");', "")],
     ["the issues an own PR implements are not owned", "due", O, (s) => s.replace('for (const c of t.closes) if (c.state === "open") add(c, "closes");', "")],
-    ["a landed PR owes no DONE", "due", O, (s) => s.replace('if (mine("CLAIM") && !mine("DONE")) out.push(', "if (false) out.push(")],
-    ["the close-out reads the path state for the DONE", "due", O, (s) => s.replace('&& !mine("DONE")) out.push(', "&& !issueState(issue.body, posts, tMin).done) out.push(")],
     ["a landed PR's open issue owes nothing", "due", O, (s) => s.replace('if (issue.state === "open") out.push(', "if (false) out.push(")],
     ["a remote branch left is ignored", "due", O, (s) => s.replace("if (pr.headBranch) out.push(", "if (false) out.push(")],
     ["a peer's merged PR is judged", "due", O, (s) => s.replace(' || pr.state !== "merged" || !authored(pr, me)) continue;', ' || pr.state !== "merged") continue;')],
@@ -1023,8 +1021,8 @@ async function members() {
   r = await cli(free);
   hives.shift();
   expect(r.code === 0 && graphql.join() === "addDiscussionComment", "a later announce costs one GraphQL request");
-  hives[0].comments.push(said(hiveStatus("peer-a-bee", "working", { on: "acme/widget#1" }), 60), said(hiveStatus("peer-b-bee", "available"), 90000), { ...said(hiveStatus("peer-c-bee", "available"), 60), parent_id: 5 }, said("## STATUS idle\n\nFrom: peer-bee-worker-d-bee\n", 60), said(hiveStatus("peer-e-bee", "available", { proves: "requires:arm64" }), 60));
-  hives.push({ number: 95, title: "hive:deploy", node_id: "D9", html_url: "https://github.com/later", comments: [said(hiveStatus("peer-f", "available"), 60)] });
+  hives[0].comments.push(said(hiveStatus("peer-a-bee", "working", { on: "acme/widget#1" }), 60), said(hiveStatus("peer-b-bee", "available"), 90000), { ...said(hiveStatus("peer-c-bee", "available"), 60), parent_id: 5 }, said("## STATUS idle\n\nFrom: peer-d-bee\n", 60), said(hiveStatus("peer-e-bee", "available", { proves: "requires:arm64" }), 60));
+  hives.push({ number: 95, title: "hive:deploy", node_id: "D9", html_url: "https://github.com/later", comments: [said(hiveStatus("peer-f-bee", "available"), 60)] });
   graphql.length = 0;
   r = await cli(["members", "--hive", "hive:deploy"]);
   const names = r.out.split("\n").filter((l) => /^[A-Z]/.test(l)).map((l) => l.split(/\s+/)[1]).sort().join();
@@ -1076,8 +1074,7 @@ async function members() {
   search = () => [];
   hives.length = 0;
   // A STATUS ends on a whole minute, so the case that waits for the end runs beside the others, as another session.
-  const ends = new Date(Date.now() + 900000);
-  const ageToBound = 10;
+    const ageToBound = 10;
   hives.push({ number: 80, title: "hive:security", node_id: "D8", html_url: "https://github.com/s", comments: [said(hiveStatus("slug-y-bee", "available", { hive: "hive:security" }), ageToBound)] });
   const ended = cli(["watch", "--owned", "--interval", "1", "--timeout", "3", "--agent", "slug-y-bee", "--session", "ses_y"], { timeoutMs: 90000 }).then((x) => ({ ...x, at: Date.now() }));
   // The same end, for a session that has a thread to watch: it ends nothing.
@@ -1095,7 +1092,7 @@ async function members() {
   r = await cli(waitFor("--timeout", "2"), { timeoutMs: 90000 });
   expect(r.code === 4 && /FREE +hive:deploy/.test(r.err), "a session whose STATUS says available waits with nothing in flight");
   expect(charged.some((u) => /discussions\/90\/comments/.test(u)) && !charged.some((u) => /discussions\/97\/comments/.test(u)), "only the hives' discussions are read, no other of the repository");
-  hives[0].comments.push(said(hiveStatus("slug-x-bee", "available", { hive: "hive:security", hours: 5 }), 30));
+  hives[0].comments.push(said(hiveStatus("slug-x-bee", "available", { hive: "hive:security" }), 5));
   r = await cli(waitFor("--timeout", "2"), { timeoutMs: 90000 });
   expect(/FREE +hive:security/.test(r.err), "of two hives, the wait follows the STATUS that ends last");
   hives[0].comments.pop();
@@ -1233,12 +1230,8 @@ function threads() {
   const landedPr = node("PullRequest", 31, { state: "MERGED", merged: true, body: "## Issue\nx\n\n## Filed issues\n- acme/widget#34 filed, not fixed\n\nFrom: slug-x-bee\nHarness: OpenCode", headRef: "feat/x", closes: [landedIssue, node("Issue", 34)] });
   const peersLanded = node("PullRequest", 32, { state: "MERGED", merged: true, body: "## Issue\nx\n\nFrom: peer-bee-worker\nHarness: OpenCode", headRef: "feat/peer", closes: [node("Issue", 33)] });
   const reusedLanded = node("PullRequest", 35, { state: "MERGED", merged: true, body: "## Issue\nx\n\nFrom: slug-x-bee\nHarness: OpenCode", headRef: "feat/y", headOid: H1, refOid: H2 });
-  // An issue whose SPIKE the path state does not count (it refutes), so the
-  // PLAN, CLAIM and DONE after it are void there: its DONE from the session is still on the thread.
-  const voidPathIssue = node("Issue", 38, { landed: true, comments: [cm(15, msg("RCA", "slug-x-bee")), cm(16, msg("SPIKE", "slug-x-bee", { stance: "refutes", body: "candidate (a) fails" })), cm(17, msg("PLAN", "slug-x-bee")), cm(18, msg("CLAIM", "slug-x-bee")), cm(19, msg("DONE", "slug-x-bee"))] });
-  const voidPathLanded = node("PullRequest", 39, { state: "MERGED", merged: true, body: "## Issue\nx\n\nFrom: slug-x-bee\nHarness: OpenCode", closes: [voidPathIssue] });
   const advancedLanded = node("PullRequest", 37, { state: "MERGED", merged: true, body: "## Issue\nx\n\nFrom: slug-x-bee\nHarness: OpenCode", headRef: "feat/z", headOid: H1, refOid: H2 });
-  return { open, landedPr, peersLanded, reusedLanded, voidPathLanded, advancedLanded };
+  return { open, landedPr, peersLanded, reusedLanded, advancedLanded };
 }
 
 /** What needs no CLI run: the pure functions, the unit suites, and the one list of commands. */
@@ -2512,8 +2505,8 @@ async function issue() {
 async function due() {
   let r;
   [thread, scenario] = [null, null];
-  const { open, landedPr, peersLanded, reusedLanded, voidPathLanded, advancedLanded } = threads();
-  search = (q) => (/is:merged/.test(q) ? [landedPr, peersLanded, reusedLanded, advancedLanded, voidPathLanded] : /label:/.test(q) ? [] : open);
+  const { open, landedPr, peersLanded, reusedLanded, advancedLanded } = threads();
+  search = (q) => (/is:merged/.test(q) ? [landedPr, peersLanded, reusedLanded, advancedLanded] : /label:/.test(q) ? [] : open);
   r = await cli(["due", ...meArgs]);
   expect(
     /^OWNED  acme\/widget#10  claimed\+owed/m.test(r.out) && /^OWNED  acme\/widget#20  pr\+owed/m.test(r.out) && /^OWNED  acme\/widget#13  closes/m.test(r.out) && !/acme\/widget#11/.test(r.out),
@@ -2524,7 +2517,6 @@ async function due() {
     "due lists what landed work still owes: the open issue, the remote branch");
   expect(!/acme\/widget#3[23]/.test(r.out), "due never judges a peer's merged pull request");
   expect(!/acme\/widget#34/.test(r.out), "an issue the merged PR only filed is owed no close, whatever GitHub linked");
-  expect(!/^DUE  DONE +acme\/widget#38/m.test(r.out), "a landed issue carrying the session's DONE owes none, whatever the path state rules of the messages before it");
   expect(/^OWNED  acme\/widget#40  owed/m.test(r.out) && /^DUE  ASK +acme\/widget#40/m.test(r.out), "an ASK to the session on an issue it filed is watched and due, with no comment of its own on the thread");
   expect(/^OWNED  acme\/widget#41  owed/m.test(r.out) && /^DUE  ASK +acme\/widget#41/m.test(r.out), "an ASK addressed To: the session is watched and due on a thread it never posted on");
   expect(/^OWNED  acme\/widget#42  posted /m.test(r.out), "an open issue the session filed is watched until it closes, with nothing addressed to it");
@@ -2535,12 +2527,11 @@ async function due() {
   expect(!/^DUE  BRANCH +acme\/widget#35/m.test(r.out), "due owes no deletion of a merged PR's branch name that now heads an open PR (deleting it would close #36)");
   expect(!/^DUE  BRANCH +acme\/widget#37/m.test(r.out), "due owes no deletion of a branch that took commits after its PR merged (deleting it would lose them)");
   expect(searches.some((q) => q === 'org:opencharly is:open "slug-x-bee" in:body,comments'), "due reads the open threads that name this session");
-  // A DONE closes an issue, but a question on it still waits for its answer: a closed thread stays in
-  // the watch set, and in what is due, while an ASK to or from the session is unanswered there.
+  // A closed issue stays watched while an ASK to or from the session is unanswered there.
   const closedAskedMe = node("Issue", 50, { state: "CLOSED", comments: [cm(50, msg("RCA", "slug-x-bee", { session: "ses_x" }), iso(120)), cm(51, msg("ASK", "peer-bee-worker", { to: ["slug-x-bee"], body: "which pin did you land?" }), iso(60))] });
   const closedAwaiting = node("Issue", 51, { state: "CLOSED", comments: [cm(52, msg("ASK", "slug-x-bee", { session: "ses_x", to: ["peer-bee-worker"], body: "is the producer tagged?" }), iso(120)), cm(53, msg("RCA", "slug-x-bee", { session: "ses_x" }), iso(110))] });
   const closedAnswered = node("Issue", 52, { state: "CLOSED", comments: [cm(54, msg("ASK", "slug-x-bee", { session: "ses_x", to: ["peer-bee-worker"], body: "tagged?" }), iso(120)), cm(55, msg("ANSWER", "peer-bee-worker", { to: ["slug-x-bee"], body: "yes" }), iso(60))] });
-  const closedDoneOnly = node("Issue", 53, { state: "CLOSED", comments: [cm(56, msg("RCA", "slug-x-bee", { session: "ses_x" }), iso(60))] });
+  const closedPostedOnly = node("Issue", 53, { state: "CLOSED", comments: [cm(56, msg("RCA", "slug-x-bee", { session: "ses_x" }), iso(60))] });
   // A merged pull request's gate notice (an ASK To: its author) ends with the merge: the close-out covers it.
   const mergedWithNotice = node("PullRequest", 54, { state: "MERGED", merged: true, body: "## Issue\nx\n\nFrom: slug-x-bee\nHarness: OpenCode", comments: [cm(57, msg("ASK", "pr-validator", { to: ["slug-x-bee"], body: "Auto-merge was NOT armed" }), iso(60))] });
   // A closed or merged pull request keeps the same rule; only the gate's notice on a merged one is moot.
@@ -2549,11 +2540,11 @@ async function due() {
   const closedPrAnswered = node("PullRequest", 57, { state: "CLOSED", comments: [cm(60, msg("ASK", "slug-x-bee", { session: "ses_x", to: ["peer-bee-worker"], body: "superseded?" }), iso(120)), cm(61, msg("ANSWER", "peer-bee-worker", { to: ["slug-x-bee"], body: "yes" }), iso(60))] });
   // The gate's closing notice asks for the successor's link, and the successor needs a push first (HOP.md rule 15).
   const closedAtLimit = node("PullRequest", 58, { state: "CLOSED", body: "## Issue\nx\n\nFrom: slug-x-bee\nHarness: OpenCode", comments: [cm(62, msg("ASK", "pr-validator", { to: ["slug-x-bee"], body: "Auto-closed: open a clean PR" }), iso(60))] });
-  closedThreads = [closedAskedMe, closedAwaiting, closedAnswered, closedDoneOnly, mergedWithNotice, closedPrAsked, mergedPrAsked, closedPrAnswered, closedAtLimit];
+  closedThreads = [closedAskedMe, closedAwaiting, closedAnswered, closedPostedOnly, mergedWithNotice, closedPrAsked, mergedPrAsked, closedPrAnswered, closedAtLimit];
   r = await cli(["due", ...meArgs]);
-  expect(/^OWNED  acme\/widget#50  owed/m.test(r.out) && /^DUE  ASK +acme\/widget#50  ASK from peer-bee-worker: which pin did you land\?/m.test(r.out), "an ASK to the session on a CLOSED thread is watched and due: a DONE does not answer it");
+  expect(/^OWNED  acme\/widget#50  owed/m.test(r.out) && /^DUE  ASK +acme\/widget#50  ASK from peer-bee-worker: which pin did you land\?/m.test(r.out), "an ASK to the session on a CLOSED thread is watched and due: closing the issue does not answer it");
   expect(/^OWNED  acme\/widget#51  awaited/m.test(r.out), "a closed thread where the session's own ASK is unanswered is watched: it still awaits the answer");
-  expect(!/acme\/widget#5[2347]/.test(r.out), "a closed thread with its ASK answered or only the session's DONE, or a merged pull request's gate notice, is not watched");
+  expect(!/acme\/widget#5[2347]/.test(r.out), "a closed thread with its ASK answered or only the session's own post, or a merged pull request's gate notice, is not watched");
   expect(/^OWNED  acme\/widget#55  owed/m.test(r.out) && /^DUE  ASK +acme\/widget#55/m.test(r.out), "a CLOSED pull request with an ASK to the session is watched and due");
   expect(/^OWNED  acme\/widget#56  owed/m.test(r.out) && /^DUE  ASK +acme\/widget#56/m.test(r.out), "a MERGED pull request with another agent's ASK to the session is watched and due");
   expect(/^OWNED  acme\/widget#58  owed/m.test(r.out) && /^DUE  ASK +acme\/widget#58/m.test(r.out), "the notice that closed a pull request is watched and due until its ANSWER links the successor");
@@ -2564,7 +2555,7 @@ async function due() {
     expect(ro.code === 0 && /^DUE  ASK +acme\/widget#10/m.test(ro.out) && /^DUE  BLOCK +acme\/widget#20/m.test(ro.out) && /^DUE  ASK +acme\/widget#46/m.test(ro.out) && /^DUE  ASK +acme\/widget#50/m.test(ro.out) && /^DUE  ASK +acme\/widget#56/m.test(ro.out),
       `due --owed lists every unanswered ASK and BLOCK addressed to the session, open and closed threads alike (exit ${ro.code}: ${ro.out.trim().slice(0, 300)} ${ro.err.trim().slice(0, 200)})`);
     expect(/^DUE  ASK +acme\/widget#55/m.test(ro.out) && !/acme\/widget#58/.test(ro.out), "due --owed leaves out the notice that closed a pull request, so the successor's branch can be pushed, and keeps a peer's ASK there");
-    expect(!/^DUE  (DONE|CLOSE|BRANCH)/m.test(ro.out) && !/^OWNED/m.test(ro.out), "due --owed lists only what is owed: no close-out step and no owned set");
+    expect(!/^DUE  (CLOSE|BRANCH)/m.test(ro.out) && !/^OWNED/m.test(ro.out), "due --owed lists only what is owed: no close-out step and no owned set");
     expect(searches.some((q) => q === 'org:opencharly is:open "To: slug-x-bee" in:comments') && searches.some((q) => /^org:opencharly is:closed "To: slug-x-bee" in:comments updated:>=\d{4}-\d{2}-\d{2}$/.test(q)),
       "due --owed searches the open and the recently closed threads whose comments address the session");
     // The hook itself, on a push.

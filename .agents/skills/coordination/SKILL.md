@@ -100,7 +100,7 @@ whenever `node scripts/gh/cli.ts due` lists something.
    from `<utc>`, another agent's from `<utc>` + Time; the watcher's `CLAIMABLE` wake says when.
 9. **Ask the keeper**: `ASK --to keeper` with the question and the choices; for an approval,
    with the `--head` it approves (`references/sign-off.md`).
-10. **Finish**: after the merge, close the issue; a merged fix needs no closing message (`/charly-internals:git-workflow`, close-out).
+10. **Finish**: after the merge, close the issue (`/charly-internals:git-workflow`, close-out).
 11. **Say what you do** on your hive's discussion when you join and whenever HOP.md
     rule 9 names an event for it, and see who else is there (HIVE.md, *Finding the other members*):
 

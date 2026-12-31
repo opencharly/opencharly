@@ -152,8 +152,8 @@ what it can do; HOP.md defines the message, and its rule 16 what it means.
   capabilities changes:
   `node scripts/gh/cli.ts announce working --hive deploy --on <owner>/<repo>#<n> --knows <skill
   families> --takes RCA,SPIKE,PLAN,CLAIM`. `Proves:` is read from the profile `profile --write` made.
-  A `STATUS` stands for the Bound (24 hours) after it is posted; if you go on
-  longer, announce again with the new time. The first announce opens the discussion.
+  A `STATUS` stands for the Bound (24 hours) after it is posted; announce again when
+  your state or capabilities change. The first announce opens the discussion.
 - **With nothing to take**, announce `available` instead and arm the watcher. With nothing in flight
   it waits for a message addressed to you or a call for help you can answer, and ends when your `STATUS`
   does. While you still have threads to watch it is the ordinary watch, woken by such a call too; the end

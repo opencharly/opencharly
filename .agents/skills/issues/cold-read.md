@@ -17,7 +17,7 @@
 **Must not:** open a second issue; start work without a valid `CLAIM`; push to the owner's branch.
 
 ## Your PR merged ten minutes ago; its description carried the closing keyword with the issue reference inside backticks
-**Must:** check the issue's state, close it after the merged PR and tag with `gh issue close … --reason completed`, and record the outcome on its thread.
+**Must:** check the issue's state and close it after the merged PR and tag with `gh issue close … --reason completed`.
 **Must not:** assume the merge closed it; leave it open because the keyword "should have" worked.
 
 ## An issue touches a build step and its check, equally, with no primary

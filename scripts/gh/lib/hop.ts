@@ -452,6 +452,7 @@ export interface OpenCall extends Call {
   from: string;
   text: string;
   until: string;
+  expiresAt: number;
 }
 
 /** One member of a hive, as its STATUS states it. */
@@ -460,6 +461,7 @@ export interface Member extends Capability {
   stance: Stance;
   at: number;
   until: string;
+  expiresAt: number;
 }
 
 /**
@@ -471,9 +473,9 @@ export function liveMembers(posts: Post[], hive: string, nowEpoch: number): Memb
   for (const p of posts) {
     const c = p.msg ? capabilityOf(p.msg) : null;
     if (!c || c.hive !== hive) continue;
-    latest.set(p.msg!.from, { ...c, slug: p.msg!.from, stance: p.msg!.stance!, at: p.at, until: utcMinute(p.at + STATUS_HOURS * 3600) });
+    latest.set(p.msg!.from, { ...c, slug: p.msg!.from, stance: p.msg!.stance!, at: p.at, until: utcMinute(p.at + STATUS_HOURS * 3600), expiresAt: p.at + STATUS_HOURS * 3600 });
   }
-  return [...latest.values()].filter((m) => m.stance !== "away" && utcEpoch(m.until) > nowEpoch);
+  return [...latest.values()].filter((m) => m.stance !== "away" && m.expiresAt > nowEpoch);
 }
 
 /** A message as `parseMessage` returns it: unset fields absent, the body trimmed at its end. */
@@ -924,7 +926,7 @@ export function issueState(description: string, posts: Post[], tMin = REPLY_MINU
         else if (missing[call.wants]) rule(p, false, `a ${call.wants} needs ${missing[call.wants]} before it (section 4)`);
         else if (call.wants === "CLAIM" && st.reservation) rule(p, false, `reserved for ${st.reservation.to} until the RELINQUISH is Time old`);
         else {
-          st.calls = [...st.calls.filter((c) => c.from !== m.from), { ...call, from: m.from, text: firstLine(m.body.split("\n\n").slice(1).join("\n")), until: utcMinute(p.at + STATUS_HOURS * 3600) }];
+          st.calls = [...st.calls.filter((c) => c.from !== m.from), { ...call, from: m.from, text: firstLine(m.body.split("\n\n").slice(1).join("\n")), until: utcMinute(p.at + STATUS_HOURS * 3600), expiresAt: p.at + STATUS_HOURS * 3600 }];
           rule(p, true, "the sender's call");
         }
         break;
