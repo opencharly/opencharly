@@ -139,7 +139,7 @@ test("the tree gives the validator everything the table names, every DESIGN row 
   assert.deepEqual(await rulesProblems([RULES_TABLE, RULES_PROMPT, ...table().map((r) => r.path)], async (p) => read(p), nothing), []);
   const design = table().find((r) => r.file === "DESIGN.md")!;
   const ids = (t: string) => t.split("\n").map(designRowId).filter((id) => id !== null);
-  assert.ok(ids(read(design.path)).length > 200);
+  assert.ok(ids(read(design.path)).length >= 100);
   assert.deepEqual(ids(takeRow(design, read(design.path), new Set(), false)), ids(read(design.path)));
 });
 

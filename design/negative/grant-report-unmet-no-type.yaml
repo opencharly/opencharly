@@ -1,4 +1,0 @@
-# rule: D-HW-3
-# expect: unmet.0.type: field is required but not present
-# def: #GrantReport
-unmet: [{node: pod.web}]

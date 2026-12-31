@@ -206,7 +206,7 @@ const D_ID = /\bD-[A-Z]+-\d+\b/g;
 /** The D-ids a text cites. */
 export const citedIds = (text: string): Set<string> => new Set(text.match(D_ID) ?? []);
 /** The D-id whose row a line of DESIGN.md is, or null. */
-export const designRowId = (line: string): string | null => line.match(/^\| (D-[A-Z]+-\d+) \|/)?.[1] ?? null;
+export const designRowId = (line: string): string | null => { const m = line.match(/^(?:\| (D-[A-Z]+-\d+) \||\*\*(D-[A-Z]+-\d+) )/); return m?.[1] ?? m?.[2] ?? null; };
 const norm = (s: string) => s.replace(/[`*_]/g, "").replace(/\s+/g, " ").trim();
 const SHORTEST_FRAGMENT = 12;
 

@@ -1,4 +1,0 @@
-# rule: D-STORE-16
-# def: #CleanSection
-# expect: keep_images: field not allowed
-keep_images: 3

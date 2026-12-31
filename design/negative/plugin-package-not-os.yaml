@@ -1,4 +1,0 @@
-# rule: D-PROTO-23
-# expect: package
-# def: #PluginPackageSet
-opencharly/plugin-secret: {package: ["cargo:gnupg"]}

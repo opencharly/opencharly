@@ -1,4 +1,0 @@
-# rule: D-STORE-15
-# def: #BoxSection
-# expect: stage_parallelism: field not allowed
-stage_parallelism: 2

@@ -1,4 +1,0 @@
-# rule: D-PROTO-13
-# expect: document: field not allowed
-# def: #PutInput
-document: []

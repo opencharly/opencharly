@@ -187,9 +187,9 @@ function readBaseline() {
 }
 
 function selfTest() {
-  const m = { go: "1.27.5", cue: "v0.18.0", yaml: { path: "go.yaml.in/yaml/v4", version: "v4.0.0" }, golangci_lint: "v2.16.0" };
+  const m = { go: "1.27.5", cue: "v0.18.1", yaml: { path: "go.yaml.in/yaml/v4", version: "v4.0.0" }, golangci_lint: "v2.16.0" };
   const cases = [
-    ["a current module has no finding", scanGoMod("module x\n\ngo 1.27.5\n\nrequire (\n\tcuelang.org/go v0.18.0\n\tgo.yaml.in/yaml/v4 v4.0.0\n)\n", m).length === 0],
+    ["a current module has no finding", scanGoMod("module x\n\ngo 1.27.5\n\nrequire (\n\tcuelang.org/go v0.18.1\n\tgo.yaml.in/yaml/v4 v4.0.0\n)\n", m).length === 0],
     ["a stale go directive is found", JSON.stringify(scanGoMod("module x\n\ngo 1.26.8\n", m)) === JSON.stringify([["go", "1.26.8"]])],
     ["a stale cuelang.org/go is found", scanGoMod("module x\n\ngo 1.27.5\nrequire cuelang.org/go v0.16.1\n", m).some(([a, f]) => a === "cue" && f === "v0.16.1")],
     ["gopkg.in/yaml.v3 is found", scanGoMod("module x\n\ngo 1.27.5\nrequire (\n\tgopkg.in/yaml.v3 v3.0.1\n)\n", m).some(([a, f]) => a === "yaml" && f === "gopkg.in/yaml.v3")],

@@ -1,4 +1,0 @@
-# rule: D-CLI-9
-# def: #CommandRow
-# expect: place
-{deadline: 60s, argument: {box: web}, place: [box, box]}

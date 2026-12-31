@@ -1,4 +1,0 @@
-# rule: D-ROLE-10
-# expect: from: field is required but not present
-# def: #RestoreRequest
-identity: pod.web

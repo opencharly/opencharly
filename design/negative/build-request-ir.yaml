@@ -1,6 +1,0 @@
-# rule: D-ROLE-10
-# expect: ir: field not allowed
-# def: #BuildRequest
-identity: pod.web
-form: image
-ir: []

@@ -1,4 +1,0 @@
-# rule: D-PROTO-10
-# expect: "stdlog"
-# def: #StreamAlt.chunk
-chunk: {stream: stdlog, data: aGk=}

@@ -1,5 +1,0 @@
-# rule: D-NAME-2
-# expect: tool
-# def: #McpCheckCall
-endpoint: toolkit
-tool: ""

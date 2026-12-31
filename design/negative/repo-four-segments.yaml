@@ -1,3 +1,0 @@
-# rule: D-REF-3
-# expect: envelope.repo: invalid value "gitlab.com/group/sub/lab"
-repo: gitlab.com/group/sub/lab

@@ -1,4 +1,0 @@
-# rule: D-CLI-9
-# def: #CommandRow
-# expect: rest
-{deadline: 60s, argument: {word: [ls]}, rest: Word}

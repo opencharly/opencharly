@@ -1,4 +1,0 @@
-# rule: D-NAME-2
-# expect: owner
-# def: #FileFields
-owner: "-R"

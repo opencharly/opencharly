@@ -1,4 +1,0 @@
-# rule: D-CLI-8
-# def: #CommandRow
-# expect: interactive
-{deadline: 60s, argument: {}, interactive: raw}

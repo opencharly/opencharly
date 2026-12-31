@@ -2,7 +2,7 @@
 # design-check.sh — the full DESIGN.md ↔ DESIGN.cue validation (design/checks.md).
 # Runs each control in order and stops at the first failure; it has no logic of its own.
 #
-#   1 design-cue.sh           the CUE v0.18.0 toolchain (pinned, digest-verified)
+#   1 design-cue.sh           the CUE v0.18.1 toolchain (pinned, digest-verified)
 #   2 design-consistency.sh   DESIGN.md and DESIGN.cue say the same thing
 #   3 design-examples.sh      every example validates; every negative fails for its reason
 #   4 design-ledger.sh        every parity capability has a ledger row that lands whole (A.8)
@@ -20,6 +20,15 @@ set -euo pipefail
 
 root="$PWD" # the repository root it runs in
 step() { printf '\n== %s\n' "$*"; }
+
+# The new DESIGN text has its own controls: the four laws, checked by design-rules.sh. The old
+# controls below judge the old text until it is replaced, and nothing else.
+if grep -q '^\*\*D-CHARLY-1 ' "$root/DESIGN.md" 2>/dev/null; then
+	step "the rules of the new DESIGN.md and DESIGN.cue"
+	bash "$root/scripts/design-rules.sh" "$root"
+	printf '\ndesign-check: all controls pass\n'
+	exit 0
+fi
 
 step "1/7 toolchain"
 cue="$(bash "$root/scripts/design-cue.sh")"
@@ -42,5 +51,6 @@ bash "$root/scripts/design-dpat.sh" "$root"
 
 step "7/7 DESIGN.cue ↔ the pinned contract's method table and declared shapes"
 bash "$root/scripts/design-contract.sh" "$root"
+
 
 printf '\ndesign-check: all controls pass\n'

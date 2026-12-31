@@ -1,4 +1,0 @@
-# rule: D-VERB-11
-# expect: invalid value ""
-# def: #ServiceCheck
-{name: ""}

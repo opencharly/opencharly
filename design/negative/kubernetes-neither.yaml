@@ -1,5 +1,0 @@
-# rule: D-DEP-6
-# expect: node.x.kubernetes
-x:
-  kubernetes:
-    description: A cluster.

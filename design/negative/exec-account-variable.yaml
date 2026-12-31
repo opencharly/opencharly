@@ -1,5 +1,0 @@
-# rule: D-NAME-2
-# expect: run_as
-# def: #ExecInput
-command: [id]
-run_as: "${USER}"

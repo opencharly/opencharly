@@ -1,5 +1,0 @@
-# rule: D-VAL-2
-# expect: from: nowhere does not resolve to a node
-x:
-  description: A box.
-  from: nowhere

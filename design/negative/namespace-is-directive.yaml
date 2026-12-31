@@ -1,4 +1,0 @@
-# rule: D-KIND-4
-# expect: envelope.import.plugin: field not allowed
-import:
-    plugin: {path: ../plugin-build}

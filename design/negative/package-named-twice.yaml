@@ -1,7 +1,0 @@
-# rule: D-CANDY-13
-# expect: _packageName
-tools:
-  description: One package, once plain and once with a config.
-  package:
-    - pip:demo
-    - {name: "pip:demo", config: {test: true}}
