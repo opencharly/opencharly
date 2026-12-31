@@ -89,7 +89,7 @@ test("not a HOP message: the grammar, the argument, the footer (section 2)", () 
   assert.equal(parseMessage("## CLAIM\n\nFrom: x-bee-x\n\nb\n\nModel: m\nNote: y\n"), null, "a footer that opens with a field and then breaks the form");
 });
 
-test("To: and Head: exactly as section 2's table says", () => {
+test("To: and Head: exactly as section 3's table says", () => {
   assert.equal(parseMessage(m("PASS", "v-bee-v", { to: ["a-bee-a"] })), null, "a PASS needs Head:");
   assert.equal(parseMessage(m("DONE", "a-bee-a", { to: ["b-bee-b"] })), null, "DONE is not a verb (section 3)");
   assert.equal(parseMessage(m("ANSWER", "a-bee-a", { to: ["b-bee-b", "c-bee-c"] })), null, "an ANSWER has exactly one To:");

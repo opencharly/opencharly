@@ -49,7 +49,7 @@ test("a later BLOCK supersedes an earlier PASS", () => {
   assert.match(stateSummary(s), /verdict=BLOCK/);
   assert.match(stateSummary(s), /superseded-pass=yes/);
   const line = formatWake(
-    { key: "opencharly/x#1", owner: "opencharly", repo: "x-bee-x", num: 1 },
+    { key: "opencharly/x#1", owner: "opencharly", repo: "x", num: 1 },
     "verdict",
     emptySnap(),
     s,

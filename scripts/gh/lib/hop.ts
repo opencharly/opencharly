@@ -20,7 +20,7 @@ export type Verb = (typeof VERBS)[number];
 export const DESCRIPTION_VERBS: readonly Verb[] = ["ISSUE", "PR"];
 
 /**
- * Where each verb carries `To:` and `Head:` (section 2's table): the least and most `To:`
+ * Where each verb carries `To:` and `Head:` (section 3's table): the least and most `To:`
  * lines, and `Head:` as "must", "pr" (MAY on a pull request's thread, none elsewhere) or "none".
  * A `takeover` ASK has exactly one `To:`.
  */
@@ -91,7 +91,6 @@ export function utcMinute(epoch: number): string {
  */
 export function accountSlug(account: string): string {
   const s = String(account ?? "").toLowerCase().replace(/[^a-z]+/g, "-").replace(/^-+|-+$/g, "");
-  if (!s) return "";
   const words = s.split("-").filter(Boolean);
   if (words.length === 1) return [words[0], "bee", "worker"].join("-");
   if (words.length === 2) return [words[0], words[1], "worker"].join("-");

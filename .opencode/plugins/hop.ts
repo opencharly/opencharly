@@ -56,7 +56,6 @@ export const DEFAULT_WATCH_TIMEOUT_S = 3600;
 /** Normalise any string to HOP's three-word slug grammar: letters only, joined by hyphens. */
 export function toSlug(s: string): string {
   const words = s.toLowerCase().replace(/[^a-z]+/g, "-").replace(/^-+|-+$/g, "").split("-").filter(Boolean);
-  if (words.length === 0) return "";
   if (words.length === 1) return [words[0], "bee", "worker"].join("-");
   if (words.length === 2) return [words[0], words[1], "worker"].join("-");
   if (words.length > 3) return [words[0], words[1], words.slice(2).join("")].join("-");

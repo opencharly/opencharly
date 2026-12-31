@@ -91,8 +91,8 @@ test("a session whose STATUS has ended hears no call, and asks GitHub for none",
     return new Response(JSON.stringify({ total_count: 7, incomplete_results: true, items: [] }), { status: 200 });
   }) as typeof fetch;
   try {
-    const free = { slug: "me", hive: "hive:deploy", until: "2026-01-01T10:00Z", proves: [], takes: ["SPIKE"] } as any;
     const at = Date.parse("2026-01-01T10:00:00Z") / 1000;
+    const free = { slug: "me", hive: "hive:deploy", until: "2026-01-01T10:00Z", expiresAt: at, proves: [], takes: ["SPIKE"] } as any;
     assert.deepEqual((await helpWanted("a", free, at)).calls, []);
     assert.equal(asked, 0);
     assert.equal((await helpWanted("a", free, at - 60)).found.truncated, true, "and it says when the search was incomplete");

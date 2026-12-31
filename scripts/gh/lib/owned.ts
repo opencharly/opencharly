@@ -248,7 +248,7 @@ export function worklist(threads: Thread[], nowEpoch: number, tMin = REPLY_MINUT
         createdEpoch: t.createdEpoch,
         title: t.title,
         requires,
-        calls: calls.filter((c) => (c.expiresAt ?? utcEpoch(c.until)) > nowEpoch && (!proves || provable(requires, c, proves))),
+        calls: calls.filter((c) => c.expiresAt > nowEpoch && (!proves || provable(requires, c, proves))),
       };
     })
     .sort((a, b) => Number(b.calls.length > 0) - Number(a.calls.length > 0) || a.createdEpoch - b.createdEpoch);
@@ -280,7 +280,7 @@ export function callsFor(entries: WorkEntry[], me: Member): HelpCall[] {
 
 /** The calls a waiting member can answer now, read from the issues of its hive that name the verb. */
 export async function helpWanted(org: string, me: Member, nowEpoch: number, opts: ReadOptions = {}): Promise<{ calls: HelpCall[]; found: SearchResult }> {
-  if ((me.expiresAt ?? utcEpoch(me.until)) <= nowEpoch) return { calls: [], found: { threads: [], total: 0, truncated: false } }; // its STATUS has ended
+  if (me.expiresAt <= nowEpoch) return { calls: [], found: { threads: [], total: 0, truncated: false } }; // its STATUS has ended
   const found = await searchThreads(`org:${org} is:issue is:open label:"${me.hive}" "HELP" "Wants" in:comments`, { landed: true }, opts);
   return { calls: callsFor(worklist(found.threads, nowEpoch), me), found };
 }
