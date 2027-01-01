@@ -7,18 +7,14 @@ what OpenCharly does instead — with the mechanism, not the marketing.
 The vision says where the project is going.[^vision] This page says which problems it starts from.
 
 The first grievance comes first because every later answer is written in its terms: what a **word**
-is, who serves it, and the one **IR** that everything compiles to. From the second grievance on, the
+is, who serves it, and the **plan** that every document becomes. From the second grievance on, the
 examples build **one project**, step by step: your own `charly.yml`, which grows by a few lines in
-each section. The candies your boxes are composed of come from an imported repository,
-[opencharly/layer-example](https://github.com/opencharly/layer-example), and every plugin it uses is
-a real repository at a real release. A line marked `# new in §N` is the part that section adds and
-explains; everything else was explained before.
+each section. A line marked `# new in §N` is the part that section adds and explains; everything else
+was explained before.
 
-The examples are written in the grammar of charly's architecture: the target architecture, not
-every part of it implemented yet.[^design] The repositories they import write the same candies in
-the schema today's charly reads. Each example is a complete `charly.yml` on its own, written in
-plain block YAML, and charly's design check validates every one of them against the
-architecture's schema.
+The examples are written in the form that charly's design sets.[^design] The released charly does
+not read this form. Each example is a complete document, and releases are written
+`@v1` for short.
 
 ---
 
@@ -40,73 +36,62 @@ owns its own translation.
 
 ### What OpenCharly does
 
-**The core knows no words.** Every key you write in a `charly.yml` that names a thing (`pod:`,
-`vm:`, a check's `http`) is a **word**, and every word is served by a **plugin**: a separate
-repository that owns the word end to end — its schema, its validation, its behaviour and its
-documentation. The core, charly itself, reads your files, finds the plugin that owns each word,
-validates, routes the work to that plugin and stores the results. Its own vocabulary is a handful
-of structural words: the **directives** `import:` and `plugin:`, and the shape of the check steps
-§6 introduces (`check:`, `retry:`, and matchers such as `contains:`). Everything else is a
-plugin's.
+**The core knows no words.** What you write in a `charly.yml` to name a thing (`pod:`, `vm:`, `file:`)
+is a **word**, and every word is served by a **plugin**: a folder with a file `plugin.cue`, which says
+what may be written there, how to see what is there, and how to change it, and which may bring nodes
+and files. The core, charly itself, reads your
+document, asks the words, compares what is there with what you want, runs only what differs, and
+records what it made. It has a few keys of its own, such as `use:`, `include:` and `check:`, which this
+page explains where it first needs them. Everything else is a plugin's.
 
-The plugins of charly's own words come with it. A project says in `plugin:` which version of one it
-wants, and names there every other plugin it uses, each a repository at a tag or a commit, the same
-way it imports anything else. A word that no plugin serves is an error at the line it is written on.
-So what a project can say is exactly the sum of its plugins: a new concept is a new plugin, not a
-change to the core.
+Your document names the plugins it uses under `use:`, each as a **release** whose content never
+changes. A word that none of them serves is an error at the line it is written on. So what a project
+can say is exactly the sum of its plugins: a new concept is a new plugin, not a change to the core.
 
-The smallest unit of content is a **candy**: one concern, with its packages, files, services and
-checks. This is a candy that the opencharly/layer-example repository ships, as it appears there:
+A document describes **nodes**. A node has a name and exactly one word with its value. Beside it can
+stand **content**: words with a list, each entry one thing that shall be inside the node. This document
+describes some tools and nothing else. Save it as `tools/charly.yml`:
 
-<!-- example: grievance-words -->
 ```yaml
-plugin:
-    candy: '@github.com/opencharly/plugin-candy:v2026.276.1100'
-
-search-tools:
-    description: Two command-line search tools, installed as packages and nothing else.
+project: tools
+use:
+  part: oc/part@v1
+  package: oc/package@v1
+node:
+  search-tools:
+    description: Two command-line search tools.
+    part: {}
     package:
-        - ripgrep
-        - jq
+      - {name: ripgrep}
+      - {name: jq}
 ```
 
-`search-tools` is a node with no kind key, which makes it a candy, and the candy's body — its
-`description:` and its `package:` list — is served by `opencharly/plugin-candy`, and the document
-chooses the version of that plugin. `package:` is a list of names for the operating system's package manager.
+`search-tools` is the node. Its word, `part`, makes nothing by itself: it is there to hold content that
+other nodes use. Its content is two packages.
 
-**Everything compiles to one IR.** Whatever a candy says, the plugin that owns it compiles it into the
-**IR**: an ordered list of install **actions**, each one small, repeatable and reversible. There are
-seven kinds of action, and every word that installs something compiles to them:
-
-| Action | What it does |
-|---|---|
-| `package` | install a package through the operating system's package manager, or through a language manager |
-| `package_repo` | add a package repository |
-| `file` | write a file, copy one, make a directory or a link, or download and unpack an archive |
-| `service` | install a long-running program as a service of the system's init |
-| `user` | create a user |
-| `env` | set an environment variable or extend the `PATH` |
-| `command` | run a command, guarded so that running it twice changes nothing |
-
-`search-tools` compiles to two actions:
+**Everything becomes one plan.** A word such as `package` is answered by the words it is made of, and
+those by theirs, until only **actions** are left. An action is one thing and how it shall be: this
+package installed, this file with this text, this container running. On a Debian system, `search-tools`
+becomes two of them:
 
 ```text
-package  ripgrep
-package  jq
+apt  ripgrep
+apt  jq
 ```
 
-The IR has exactly two readers. **build** applies the IR to a starting image or disk and produces an
-**artifact**: a container image, or a disk a VM boots. **realize** brings a system to life — it runs
-an artifact as a container or a VM, or applies the IR directly to a running host. Every target is one of these two
-readers of the same list, so N concerns and M targets cost N + M, not N × M: a new target is one more
-reader, and a new concern is one more candy.
+An action can look whether its thing is already as wanted, make or change it, and take it away again.
+The plan is what charly shows you, what it runs and what it records, and the three are always the same.
+
+The same content goes into every kind of place. The word of a node makes the place, a container for
+example, and its content is done inside, whatever place that is. So N concerns and M targets cost
+N + M, not N × M: a new target is one more word, and a new concern is one more piece of content.
 
 ### The honest limits
 
-A plugin is a dependency whose version you can choose, pin and update, like any other import. A word is only
-as good as the plugin that serves it. And an action has to be repeatable and reversible, which rules
-out some imperative tricks on purpose: what cannot be written as an action has to become a guarded
-`command`, and you have to say how it is guarded.
+A plugin is a dependency whose version you can choose, pin and update, like any other. A word is only
+as good as the plugin that serves it, and using a plugin means trusting it where you use it. And an
+action says how a thing shall be, never what shall be done. That rules out some imperative tricks on
+purpose: a script that sets up five things has to become five actions, so that the plan shows them.
 
 ---
 
@@ -130,66 +115,54 @@ the concern.
 
 ### What OpenCharly does
 
-A candy is one concern, and a **box** puts candies together. A box is a candy with a `from:`
-starting point. `require:` adds another candy to it, with everything that candy carries: its
-packages, files, services and checks. The box's IR is the IR of its starting point, then of every
-candy it requires, then of its own content, in that order.
+The unit is a piece of content, and **`include:`** gives a node what other nodes have: their packages,
+files and services, the nodes inside them, their checks, and the values they need and provide. Their word
+stays behind.
 
-This is where your own project starts. It imports two repositories and chooses the version of the
-plugin its words need:
+This is where your own project starts. Its `charly.yml` stands beside the folder `tools` from §1:
 
-<!-- example: grievance-require -->
 ```yaml
-import: # new in §2
-    distro-cachyos: '@github.com/opencharly/distro-cachyos:v2026.327.0930' # new in §2
-    layer-example: '@github.com/opencharly/layer-example:v2026.327.1754' # new in §2
-
-plugin: # new in §2
-    candy: '@github.com/opencharly/plugin-candy:v2026.276.1100' # new in §2
-
-my-box: # new in §2
-    description: A CachyOS box with the example search tools. # new in §2
-    from: distro-cachyos.cachyos # new in §2
-    require: # new in §2
-        - layer-example.search-tools # new in §2
+project: my-project # new in §2
+use: # new in §2
+  tools: ./tools/charly.yml # new in §2
+  image: oc/image@v1 # new in §2
+  pod: oc/pod@v1 # new in §2
+  package: oc/package@v1 # new in §2
+  apt: oc/apt@v1 # new in §2
+node: # new in §2
+  debian: # new in §2
+    image: docker.io/library/debian:trixie-slim # new in §2
+    provide: {manager: {apt: {word: apt, family: debian}}} # new in §2
+  my-pod: # new in §2
+    description: A Debian container with the search tools. # new in §2
+    pod: {image: debian} # new in §2
+    include: [tools.search-tools] # new in §2
 ```
 
-**`import:`** names the repositories the project builds on, each at a **tag** or a
-**rev**, in one form for every host: `'@github.com/owner/name:<tag or rev>'`. A tag is a CalVer
-release, `latest`, a branch such as `main`, or any other; a rev is a commit, and a file that names
-revs always means the same content.
-Each import binds a **namespace**, here the repository's own name, and a dotted reference walks into
-it: `distro-cachyos.cachyos` is the `cachyos` box of the repository imported as `distro-cachyos`, and
-`layer-example.search-tools` is the candy from §1.
+**`use:`** names what the project builds on, under names you choose: a release of a plugin, or another
+document by its path. A dotted name walks into it: `tools.search-tools` is the node from §1.
 
-**`plugin:`** has the same shape. `my-box` is a candy body, so it is served by `opencharly/plugin-candy`
-again; a box is a candy with a `from:`, so one plugin serves both.
+`debian` is a node that stands for an image, and the line `provide:` says which package manager that
+image has; §3 explains it. `package` stands under `use:` because `manager` belongs to that plugin.
+`my-pod` is a container made from that image. What it includes is done
+inside it, once, before its own content, in the order of the list.
 
-The IR of `my-box` is the IR of the CachyOS box it starts from, followed by the two actions of
-`search-tools`:
+Any node may include any set of pieces, in any combination, without one piece knowing the other
+exists. Composition is a set, not a chain. To share a piece beyond your project, publish it as a
+release: a plugin can bring nodes as well as words, and others name them in the same way.
 
-```text
-…        the actions of distro-cachyos.cachyos
-package  ripgrep
-package  jq
-```
+#### When to write content and when to include it
 
-Any box may require any set of candies, in any combination, without either candy knowing the other
-exists. Composition is a set, not a chain.
-
-#### When to write `package:` and when to write `require:`
-
-Use `package:` when the concern is the package and nothing more: the name is the same on every
-distribution you target, and it needs no configuration file, no service and no user. Use `require:`
-as soon as the concern is more than a package name, or when more than one box needs it, so that it is
-written once and shared. When in doubt, start with `package:`; the moment you want the same list in a
-second place, move it into a candy, as `search-tools` did, and require it.
+Write the package or the file directly in the node when nobody else needs it. Move it into a node of
+its own as soon as a second node wants the same, or when a concern is more than one thing, such as a
+package with its configuration and its user, so that it is written once and shared. When in doubt,
+start in the node. Moving it later changes no line of the content itself.
 
 ### The honest limits
 
-Order still matters when two candies write the same file, and candies are not hermetic: two of them
-can install conflicting packages, and you find out at build time. This buys you composability, not
-commutativity.
+Order still matters, and two pieces can disagree. If both want the same file with different text, charly
+finds that before it changes anything and names both. Two packages that do not get along are found only
+when the second one is installed. This buys you composability, not commutativity.
 
 ---
 
@@ -210,68 +183,79 @@ there".
 
 ### What OpenCharly does
 
-A concern is described once, and only what differs is written per distribution. Every starting point
-names an **`os` node**: the operating system's **family** (`arch`, `fedora`, `debian`), its package
-manager, and its init systems. The `os` node is data that the plugins read, so the same IR becomes
-`pacman` commands on CachyOS and `dnf` commands on Fedora without the candy saying which.
+**What differs from system to system is a value.** A concern is described once, and only what differs
+is written per distribution. No plugin asks which system it is on. Whoever describes a system says so
+once, with **`provide:`**, and every word inside that system that asks for it gets it.
 
-When a package's name differs, the candy says so with **`os_override:`**, which adds only what
-differs, for the operating systems where it differs. layer-example ships the Python GObject bindings
-this way:
+That is the line under `debian` in §2. Its `manager` says two things: which word installs packages
+there, `apt`, and to which **family** the system belongs, `debian`. The word `package` takes the nearest
+such value. So the same piece of content becomes `apt` on Debian and `dnf` on Fedora, and the piece does
+not say which.
 
-<!-- example: grievance-os-override -->
+When a package's name differs, the piece says so with one name for each family. Add this node to
+`tools/charly.yml`:
+
 ```yaml
-plugin:
-    candy: '@github.com/opencharly/plugin-candy:v2026.276.1100'
-
-python-gobject:
-    description: The GObject bindings for the system Python.
-    os_override:
-        arch:
-            package:
-                - python-gobject
-        fedora:
-            package:
-                - python3-gobject
-        debian:
-            package:
-                - python3-gi
+project: tools
+use:
+  part: oc/part@v1
+  package: oc/package@v1
+node:
+  search-tools:
+    description: Two command-line search tools.
+    part: {}
+    package:
+      - {name: ripgrep}
+      - {name: jq}
+  python-gobject: # new in §3
+    description: The GObject bindings for the system Python. # new in §3
+    part: {} # new in §3
+    package: # new in §3
+      - called: # new in §3
+          arch: python-gobject # new in §3
+          fedora: python3-gobject # new in §3
+          debian: python3-gi # new in §3
 ```
 
-A key of `os_override:` is an operating system's family, its node name or a name it inherits, and
-every key that matches adds its content: CachyOS takes the `arch` list, and a `cachyos:` key would
-add to it. So a package whose name differs between families is listed under each family, and not in the candy's own `package:`. On CachyOS this candy compiles to one action, `package python-gobject`.
+On a system of a family that has no name there, the word refuses and says so. It does not guess.
 
-Your project's box now requires it too, and never thinks about the name again:
+Your project now runs the same content on two distributions, and never thinks about the name again:
 
-<!-- example: grievance-distribution -->
 ```yaml
-import:
-    distro-cachyos: '@github.com/opencharly/distro-cachyos:v2026.327.0930'
-    layer-example: '@github.com/opencharly/layer-example:v2026.327.1754'
-
-plugin:
-    candy: '@github.com/opencharly/plugin-candy:v2026.276.1100'
-
-my-box:
-    description: A CachyOS box with the example search tools.
-    from: distro-cachyos.cachyos
-    require:
-        - layer-example.search-tools
-        - layer-example.python-gobject # new in §3
+project: my-project
+use:
+  tools: ./tools/charly.yml
+  image: oc/image@v1
+  pod: oc/pod@v1
+  package: oc/package@v1
+  apt: oc/apt@v1
+  dnf: oc/dnf@v1 # new in §3
+node:
+  debian:
+    image: docker.io/library/debian:trixie-slim
+    provide: {manager: {apt: {word: apt, family: debian}}}
+  fedora: # new in §3
+    image: registry.fedoraproject.org/fedora:43 # new in §3
+    provide: {manager: {dnf: {word: dnf, family: fedora}}} # new in §3
+  my-pod:
+    description: A Debian container with the search tools.
+    pod: {image: debian}
+    include: [tools.search-tools, tools.python-gobject] # new in §3
+  my-fedora-pod: # new in §3
+    description: The same content on Fedora. # new in §3
+    pod: {image: fedora} # new in §3
+    include: [tools.search-tools, tools.python-gobject] # new in §3
 ```
 
-**Init systems follow the same rule.** A candy declares a `service:` and never names an init. The
-`os` node names one init for each role: a container init for a container, a system init for a VM or a
-host. CachyOS names `supervisord` and `systemd`. The `service` action is rendered by whichever init
-the role selects, so the same candy is correct in both places.
+**Other differences follow the same rule.** Which init system runs the services, which processor is
+there, where packages come from: each is a value that the description of the system provides, and the
+word that needs it takes it.
 
 ### The honest limits
 
-A package that exists on one distribution only is still a per-distribution problem, and a candy that
-shells out to `systemctl` is still writing for one init. The claim is that the *common* cases —
-package names, services, user identity — are absorbed, so what remains is small and explicit rather
-than diffuse.
+A package that exists on one distribution only is still a per-distribution problem, and a service whose
+program calls `systemctl` itself is still written for one init. The claim is that the *common* cases are
+absorbed, so what remains is small and explicit rather than diffuse.
 
 ---
 
@@ -292,66 +276,60 @@ worth fighting inside one.
 
 ### What OpenCharly does
 
-A box describes the system once, and says nothing about where it runs. A **deployment** is a node
-whose **kind** says where it runs: `pod:` for a rootless container, `vm:` for a virtual machine,
-`local:` to apply candies to an existing host, `kubernetes:` for a cluster that runs pods and VMs
-as workloads. Changing the kind is the whole change:
+You describe what shall be inside once. The word of the node says what kind of place it is: `pod` for a
+container, `vm` for a virtual machine. The content, the values and the checks beside it stay the same:
 
-<!-- example: grievance-pod-and-vm -->
 ```yaml
-import:
-    distro-cachyos: '@github.com/opencharly/distro-cachyos:v2026.327.0930'
-    layer-example: '@github.com/opencharly/layer-example:v2026.327.1754'
-
-plugin:
-    candy: '@github.com/opencharly/plugin-candy:v2026.276.1100'
-    pod:   '@github.com/opencharly/plugin-pod:v2026.276.1100'
-    vm:    '@github.com/opencharly/plugin-vm:v2026.276.1100'
-
-my-box:
-    description: A CachyOS box with the example search tools.
-    from: distro-cachyos.cachyos
-    require:
-        - layer-example.search-tools
-        - layer-example.python-gobject
-
-my-pod: # new in §4
-    pod: # new in §4
-        description: The box as a rootless container. # new in §4
-        from: my-box # new in §4
-
-my-vm: # new in §4
-    vm: # new in §4
-        description: The same box as a virtual machine. # new in §4
-        from: my-box # new in §4
+project: my-project
+use:
+  tools: ./tools/charly.yml
+  image: oc/image@v1
+  pod: oc/pod@v1
+  package: oc/package@v1
+  apt: oc/apt@v1
+  dnf: oc/dnf@v1
+  disk: oc/disk@v1 # new in §4
+  vm: oc/vm@v1 # new in §4
+node:
+  debian:
+    image: docker.io/library/debian:trixie-slim
+    provide: {manager: {apt: {word: apt, family: debian}}}
+  fedora:
+    image: registry.fedoraproject.org/fedora:43
+    provide: {manager: {dnf: {word: dnf, family: fedora}}}
+  debian-disk: # new in §4
+    disk: https://cloud.debian.org/images/cloud/trixie/latest/debian-13-genericcloud-amd64.qcow2 # new in §4
+    provide: {manager: {apt: {word: apt, family: debian}}} # new in §4
+  my-pod:
+    description: A Debian container with the search tools.
+    pod: {image: debian}
+    include: [tools.search-tools, tools.python-gobject]
+  my-fedora-pod:
+    description: The same content on Fedora.
+    pod: {image: fedora}
+    include: [tools.search-tools, tools.python-gobject]
+  my-vm: # new in §4
+    description: The same content in a virtual machine. # new in §4
+    vm: {disk: debian-disk} # new in §4
+    include: [tools.search-tools, tools.python-gobject] # new in §4
 ```
 
-The words are a plugin's like any other. `opencharly/plugin-pod` serves the `pod` kind and
-`opencharly/plugin-vm` the `vm` kind, and the project chooses the version of both.
+Other kinds of place work in the same way. Another computer that you reach by `ssh` is a node. So is the
+machine you sit at, and there the content is done on the machine itself. A word can also **build**: it
+does the content once, keeps the result as an image or a disk, and throws the place away. Nothing in the
+content can tell which of these it is in.
 
-`from:` of a deployment names the box it runs. Each kind decides which **form** of that box it needs:
-a `pod` runs an image, a `vm` boots a disk. Both are built from the same IR, and the same IR is what a
-`local:` deployment applies to a running host:
-
-```text
-the IR of my-box   →  build onto the CachyOS image   →  an image    (my-pod)
-                   →  build onto the CachyOS disk    →  a disk      (my-vm)
-                   →  apply to a running host        →  a configured host   (a local: deployment)
-```
-
-Which engine runs the pod and which hypervisor boots the VM is not in the document at all. It is a
-**driver**, selected by the host's keeper in the host's own `charly.yml` (podman or another container engine, libvirt or
-another hypervisor), so the same project runs unchanged under every driver of its kind. One shared IR,
-not a pairwise translation, means neither form is the "real" one, and a new target is one more reader
-of the same list.
+Which engine runs the container is not in this document. It is a value too. The keeper of the machine
+writes it once in the machine's own document (podman, for example, or another engine), and the same
+project then runs there unchanged. The container is not the "real" form of your system and the virtual
+machine is not a copy of it. Both are made from the same lines.
 
 ### The honest limits
 
-A `local:` deployment changes a real machine's packages and units, which is why this project's own
-examples run it inside a disposable VM rather than on a workstation. A VM has a kernel and a boot
-sequence a container does not. What is portable is the *description*; the targets stay genuinely
-different, and charly's job is to make the difference explicit and handled rather than duplicated
-across three toolchains.
+A node that stands for your own machine changes real packages and services there, so try such a thing in
+a virtual machine first. A VM has a kernel and a boot sequence a container does not. What is portable is
+the *description*; the targets stay genuinely different, and charly's job is to make the difference
+explicit and handled rather than duplicated across three toolchains.
 
 ---
 
@@ -374,104 +352,90 @@ the boundary is either too weak to trust or too rigid to nest.
 
 ### What OpenCharly does
 
-**Rootless is the default.** Every pod runs on a rootless container engine as the box's own user,
-every VM under your own hypervisor session, with no `--privileged` and no host socket. Root is never
-implicit. A deployment gets root only through a **need** — a statement of what it requires from the
-host or from other deployments in order to run — for `privilege: rootful`, and only when the host can
-**grant** it. A deployment asks for it with a `need:` entry naming `privilege: rootful`; a host that
-cannot grant it refuses the run rather than running it unprivileged.
+**Root is never implicit.** charly itself needs one program file and one folder it can write to, and no
+root. What it starts on your machine runs as you. More rights than that are something the author of a
+node writes down, so they stand in the document where everybody can read them.
 
-**Nesting is where you write it.** A deployment written *inside* another one runs inside it, and that
-position is the whole declaration. layer-example ships a candy with a container engine and a
-hypervisor:
+**Nesting is where you write it.** A node written *inside* another one runs inside it, and that position
+is the whole declaration. Your project gets a container for an agent, a virtual machine inside that
+container, and a container inside that virtual machine:
 
-<!-- example: grievance-nesting-candy -->
 ```yaml
-plugin:
-    candy: '@github.com/opencharly/plugin-candy:v2026.276.1100'
-
-agent-tools:
-    description: A container engine and a hypervisor for an agent's work.
-    package:
-        - podman
-        - qemu-base
-        - libvirt
+project: my-project
+use:
+  tools: ./tools/charly.yml
+  image: oc/image@v1
+  pod: oc/pod@v1
+  package: oc/package@v1
+  apt: oc/apt@v1
+  dnf: oc/dnf@v1
+  disk: oc/disk@v1
+  vm: oc/vm@v1
+  device: oc/device@v1 # new in §5
+node:
+  debian:
+    image: docker.io/library/debian:trixie-slim
+    provide: {manager: {apt: {word: apt, family: debian}}}
+  fedora:
+    image: registry.fedoraproject.org/fedora:43
+    provide: {manager: {dnf: {word: dnf, family: fedora}}}
+  debian-disk:
+    disk: https://cloud.debian.org/images/cloud/trixie/latest/debian-13-genericcloud-amd64.qcow2
+    provide: {manager: {apt: {word: apt, family: debian}}}
+  my-pod:
+    description: A Debian container with the search tools.
+    pod: {image: debian}
+    include: [tools.search-tools, tools.python-gobject]
+  my-fedora-pod:
+    description: The same content on Fedora.
+    pod: {image: fedora}
+    include: [tools.search-tools, tools.python-gobject]
+  my-vm:
+    description: The same content in a virtual machine.
+    vm: {disk: debian-disk}
+    include: [tools.search-tools, tools.python-gobject]
+  agent-sandbox: # new in §5
+    description: A container an agent is handed, with a virtual machine inside it. # new in §5
+    pod: {image: debian} # new in §5
+    need: {device: {kvm: {}}} # new in §5
+    provide: {device: {kvm: {}}} # new in §5
+    include: [tools.search-tools] # new in §5
+    package: # new in §5
+      - {name: qemu-system-x86} # new in §5
+    disposable: true # new in §5
+    node: # new in §5
+      guest: # new in §5
+        vm: {disk: debian-disk} # new in §5
+        package: # new in §5
+          - {name: podman} # new in §5
+        node: # new in §5
+          worker: # new in §5
+            pod: {image: debian} # new in §5
 ```
 
-Your project builds a box on it and nests three deployments: a pod, a VM inside the pod, and a pod
-inside the VM.
+**`need:`** is how a node asks for something from outside. Here the author asks for the device `kvm`,
+which a virtual machine needs, and nothing else. A right is asked for in the same way. If the machine does
+not offer what a node needs, charly says so before it starts anything. `provide:` hands the device on to what runs inside. Everything that is not asked for
+stays outside: the container gets no socket of an engine on your machine, and no folder of yours.
 
-<!-- example: grievance-nested -->
-```yaml
-import:
-    distro-cachyos: '@github.com/opencharly/distro-cachyos:v2026.327.0930'
-    layer-example: '@github.com/opencharly/layer-example:v2026.327.1754'
-
-plugin:
-    candy: '@github.com/opencharly/plugin-candy:v2026.276.1100'
-    pod:   '@github.com/opencharly/plugin-pod:v2026.276.1100'
-    vm:    '@github.com/opencharly/plugin-vm:v2026.276.1100'
-
-my-box:
-    description: A CachyOS box with the example search tools.
-    from: distro-cachyos.cachyos
-    require:
-        - layer-example.search-tools
-        - layer-example.python-gobject
-
-my-pod:
-    pod:
-        description: The box as a rootless container.
-        from: my-box
-
-my-vm:
-    vm:
-        description: The same box as a virtual machine.
-        from: my-box
-
-agent-box: # new in §5
-    description: The box with a container engine and a hypervisor for an agent's work. # new in §5
-    from: my-box # new in §5
-    require: # new in §5
-        - layer-example.agent-tools # new in §5
-
-agent-sandbox: # new in §5
-    pod: # new in §5
-        description: A rootless pod an agent is handed, with a VM running inside it. # new in §5
-        from: agent-box # new in §5
-        guest-vm: # new in §5
-            vm: # new in §5
-                description: A VM on the pod's hypervisor, with a container on the VM's engine. # new in §5
-                from: agent-box # new in §5
-                worker: # new in §5
-                    pod: # new in §5
-                        description: A rootless container inside the VM inside the pod. # new in §5
-                        from: agent-box # new in §5
-```
-
-`agent-box` starts `from: my-box`, so it is everything `my-box` is, plus `agent-tools`.
-
-The outer deployment receives exactly what the inner one needs to run, derived from where it is
-written and never typed by hand. Each need is a **capability**: a type and a name, such as
-`device: kvm`. Because the `vm` is written inside the `pod`, the pod needs `device: {kvm, vhost_net}`
-(the host's `/dev/kvm` and `/dev/vhost-net`) and nothing wider. Because a `pod` is written inside the
-`vm`, the VM needs what a rootless container engine needs: `device: {fuse, tun}` and
-`isolation: {userns}` (user-namespace sandboxes). Each parent's kind **grants** those needs, the pod's
-from the host and the VM's from its own virtual hardware. A VM inside a container and a container
-inside a VM are both ordinary trees of deployments.
+The core has no rule about containers in containers. It knows how to get into a place, and a place inside
+a place is two steps instead of one. So this works to any depth that the kernel allows.
 
 **The security model rests on this:** *secure the environment, not the toolset*. If the boundary is
 enforced by the kernel, rootless and able to nest, you can hand any mind the entire toolset inside the
 environment, instead of listing the commands it may run. Command allowlists fail because the interesting
 attacks are compositions of ordinary commands. A boundary holds whichever commands are combined.
 
+`disposable: true` belongs to the same idea. It says that this node may be taken away and made again
+without asking anybody, because everything in it can be rebuilt from these lines.
+
 ### The honest limits
 
 Rootless nesting needs kernel support — user namespaces, and KVM for VMs — and is not free: there are
-performance costs, and some device classes cannot pass through. Some workloads genuinely need root,
-such as checkpointing a running process; they get it only by declaring it. The claim is that nesting
-and rootlessness are the *default* the boxes are built against, not an exotic configuration you are
-on your own with.
+performance costs, and some device classes cannot pass through. An engine inside a container may need
+more from outside than one device, and its author has to write each of these needs down. Some workloads
+genuinely need root, and they get it only where somebody wrote it. And no boundary judges a plugin for
+you: its commands run where you use it.
 
 ---
 
@@ -491,202 +455,113 @@ tells you how to verify it, and you cannot re-verify it, because the proof did n
 
 ### What OpenCharly does
 
-The checks are part of the candy, and the artifact carries them. They are optional — none of the
-candies so far needed one — but a candy that has them takes them everywhere it goes. layer-example
-ships a small web server with two:
+The checks stand beside what they check, under **`check:`**, and they go wherever it goes. Your
+project's last addition is a small web server:
 
-<!-- example: grievance-checks -->
 ```yaml
-plugin:
-    candy:    '@github.com/opencharly/plugin-candy:v2026.276.1100'
-    endpoint: '@github.com/opencharly/plugin-endpoint:v2026.318.2233'
-    file:     '@github.com/opencharly/plugin-file:v2026.314.0713'
-    http:     '@github.com/opencharly/plugin-http:v2026.314.0714'
-
-hello-web:
-    description: A web server whose page is in the artifact and is served once it runs.
+project: my-project
+use:
+  tools: ./tools/charly.yml
+  image: oc/image@v1
+  pod: oc/pod@v1
+  apt: oc/apt@v1
+  dnf: oc/dnf@v1
+  disk: oc/disk@v1
+  vm: oc/vm@v1
+  package: oc/package@v1
+  device: oc/device@v1
+  file: oc/file@v1 # new in §6
+  http: oc/http@v1 # new in §6
+node:
+  debian:
+    image: docker.io/library/debian:trixie-slim
+    provide: {manager: {apt: {word: apt, family: debian}}}
+  fedora:
+    image: registry.fedoraproject.org/fedora:43
+    provide: {manager: {dnf: {word: dnf, family: fedora}}}
+  debian-disk:
+    disk: https://cloud.debian.org/images/cloud/trixie/latest/debian-13-genericcloud-amd64.qcow2
+    provide: {manager: {apt: {word: apt, family: debian}}}
+  my-pod:
+    description: A Debian container with the search tools.
+    pod: {image: debian}
+    include: [tools.search-tools, tools.python-gobject]
+  my-fedora-pod:
+    description: The same content on Fedora.
+    pod: {image: fedora}
+    include: [tools.search-tools, tools.python-gobject]
+  my-vm:
+    description: The same content in a virtual machine.
+    vm: {disk: debian-disk}
+    include: [tools.search-tools, tools.python-gobject]
+  agent-sandbox:
+    description: A container an agent is handed, with a virtual machine inside it.
+    pod: {image: debian}
+    need: {device: {kvm: {}}}
+    provide: {device: {kvm: {}}}
+    include: [tools.search-tools]
     package:
-        - python
-    file:
-        /srv/hello/hello:
-            content: hello
-        /srv/hello/health:
-            content: ok
-    service:
-        hello-web:
-            exec: python -m http.server 8080 --directory /srv/hello
-    provide:
-        endpoint:
-            hello:
-                port: 8080
-                protocol: http
-                path: /hello
-            health:
-                port: 8080
-                protocol: http
-                path: /health
-    step:
-        - check: the page is in the artifact
-          file:
-              path: /srv/hello/hello
-              content:
-                  contains: hello
-        - check: the server answers at the hello endpoint
-          http:
-              endpoint: hello
-              body:
-                  contains: hello
-          retry:
-              until: 30s
+      - {name: qemu-system-x86}
+    disposable: true
+    node:
+      guest:
+        vm: {disk: debian-disk}
+        package:
+          - {name: podman}
+        node:
+          worker:
+            pod: {image: debian}
+  python: # new in §6
+    image: docker.io/library/python:3.13-slim # new in §6
+  hello: # new in §6
+    description: A web server with one page. # new in §6
+    pod: # new in §6
+      image: python # new in §6
+      run: [python3, -m, http.server, "8080", --directory, /srv/hello] # new in §6
+    file: # new in §6
+      - {path: /srv/hello/index.html, text: "hello\n"} # new in §6
+    check: # new in §6
+      - description: The server answers with the page. # new in §6
+        http: {port: 8080} # new in §6
+        is: 'status: 200, body: =~"hello"' # new in §6
+        within: 30s # new in §6
 ```
 
-What is new here:
+**What was made needs no check of its own.** After charly has written the page, it reads it again, and the
+run fails if the file is not as you wrote it. That holds for every action: whether it worked is decided by
+looking at the thing, never by what the command that made it said.
 
-- **`file:`** writes files, keyed by their path; each entry compiles to one `file` action.
-- **`service:`** declares a program that runs as a service; it compiles to one `service` action,
-  which the `os` node's init renders (§3).
-- **`provide:`** says what the candy offers to others. An **endpoint** is a port with its protocol and
-  path. The two endpoints share port 8080 and protocol `http`, and their paths tell them apart.
-- **`step:`** lists the checks. A step's `check:` is its description; its **verb** is the one key that
-  says what it observes. `file` and `http` are verbs, and like every word they are served by plugins,
-  `opencharly/plugin-file` and `opencharly/plugin-http`, which the document declares. `contains:` is
-  a matcher and `retry:` a step modifier, both core's own words: the `http` check is retried until it
-  passes or 30 seconds have gone by.
+**A check is for everything else**: something you did not write but rely on, such as that the server
+answers. It uses the same words as the rest of the document. `http` looks, `is:` says what the answer has
+to be, and `within:` gives it 30 seconds to get there. The checks of a node have to pass before anything
+else may use the node.
 
-The `http` check names the `hello` endpoint instead of restating its address, so the port and the path
-are written once, where the endpoint is provided, and the check follows them when they change. Where
-the check runs outside the deployment, the endpoint resolves to the port the deployment publishes.
-
-Every check has a **phase**, which says what it observes. An `artifact` check runs inside the built
-image, in a disposable deployment of it, before the image counts as the box's; a `ready` check holds a deployment back
-until it passes; a `deployment` check runs against the live deployment — its real ports, services and
-environment. The phase follows from what the verb can observe: a `file` can be checked in the
-artifact, so that check runs there, and an `http` endpoint exists only once something serves it, so
-that check runs on the deployment.
-
-Your project's last addition is a box that requires the web server:
-
-<!-- example: grievance-tests -->
-```yaml
-import:
-    distro-cachyos: '@github.com/opencharly/distro-cachyos:v2026.327.0930'
-    layer-example: '@github.com/opencharly/layer-example:v2026.327.1754'
-
-plugin:
-    candy: '@github.com/opencharly/plugin-candy:v2026.276.1100'
-    pod:   '@github.com/opencharly/plugin-pod:v2026.276.1100'
-    vm:    '@github.com/opencharly/plugin-vm:v2026.276.1100'
-
-my-box:
-    description: A CachyOS box with the example search tools.
-    from: distro-cachyos.cachyos
-    require:
-        - layer-example.search-tools
-        - layer-example.python-gobject
-
-my-pod:
-    pod:
-        description: The box as a rootless container.
-        from: my-box
-
-my-vm:
-    vm:
-        description: The same box as a virtual machine.
-        from: my-box
-
-agent-box:
-    description: The box with a container engine and a hypervisor for an agent's work.
-    from: my-box
-    require:
-        - layer-example.agent-tools
-
-agent-sandbox:
-    pod:
-        description: A rootless pod an agent is handed, with a VM running inside it.
-        from: agent-box
-        guest-vm:
-            vm:
-                description: A VM on the pod's hypervisor, with a container on the VM's engine.
-                from: agent-box
-                worker:
-                    pod:
-                        description: A rootless container inside the VM inside the pod.
-                        from: agent-box
-
-hello-box: # new in §6
-    description: The box with the example web server. # new in §6
-    from: my-box # new in §6
-    require: # new in §6
-        - layer-example.hello-web # new in §6
-```
-
-The project writes no check verb itself, so it chooses no version of a check plugin: the checks arrive
-inside the candy, and the versions that run them are the ones layer-example declares.
-
-The build writes the resolved stack into the image's OCI labels — one label per concern, named
-`ai.opencharly.<word>`, each value the JSON form of the same schema the source was written in. The labels
-leave out the install actions, because those are already in the image. These are the labels
-`hello-box` carries, decoded and listed by their word (`box` is the label `ai.opencharly.box`, `step`
-is `ai.opencharly.step`). `os:` names the distro box the image's operating system comes from, written
-as the import's namespace and the box's name — here `cachyos-os`, the box of the repository imported
-as `distro-cachyos`:
-
-<!-- example: grievance-labels labels -->
-```yaml
-box: hello-box
-os: distro-cachyos.cachyos-os
-service:
-    hello-web:
-        exec: python -m http.server 8080 --directory /srv/hello
-provide:
-    endpoint:
-        hello:
-            port: 8080
-            protocol: http
-            path: /hello
-        health:
-            port: 8080
-            protocol: http
-            path: /health
-step:
-    - check: the page is in the artifact
-      phase: artifact
-      file:
-          path: /srv/hello/hello
-          content:
-              contains: hello
-    - check: the server answers at the hello endpoint
-      phase: deployment
-      http:
-          endpoint: hello
-          body:
-              contains: hello
-      retry:
-          until: 30s
-```
-
-Every phase is written out, so a reader needs neither the source nor the defaults to know where a
-check runs. `charly check box` reads these labels and nothing else, so anyone who pulls the image can
-verify it without the source repository:
+The same checks answer three different questions. Commands are words too, so their names come from
+plugins; these are examples:
 
 ```bash
-charly check box <box>          # the checks of the box, on a disposable deployment of it
-charly check live <deployment>  # the deployment checks, on the running deployment
-charly check run <candy>        # the candy's checks, on disposable deployments of what its `on:` names
+charly up hello      # make it, or change what differs, and run its checks
+charly check hello   # look again at the one that is running; nothing is made or changed
+charly test hello    # make a fresh copy under another name, check that, and take it away again
 ```
 
-A candy names in its **`on:`** what it is checked on: a box, a pod, a VM or a cluster. For each entry `charly check run` generates a **check instance**, a deployment of its own made from the entry. It
-creates the instance, runs the candy's checks in it, and removes it, whether they pass or fail. The deployment that the entry names is never touched, and the instance shares with others only what is declared for sharing, so the full proof from a fresh build can run at any time. An entry can also be `host`: then the checks
-observe the host itself, and nothing is created.
+The copy has new, empty data, and the node it was made from is not touched. So the full proof from nothing
+can run at any time, also beside the one you use.
 
-Unit tests keep their place, but the acceptance is the artifact's own checks; CI is where they run.
+**The proof travels with what is built.** When a word builds an image, the checks that can only be seen on
+something running go along with it, and so does what the image needs. Whoever makes a container from that
+image gets them with it, and they run there, without your repository.
+
+Unit tests keep their place, but the acceptance is the node's own checks; CI is where they run.
 
 ### The honest limits
 
-A check is only as good as the candy that declares it: write a thin candy and the image ships thin
-proof. Artifact and deployment checks see different things, so a real gate needs both. A check instance
-proves the description, and not the system in production: that one is observed with `charly check live`,
-which is a smaller, different claim.
+A check is only as good as whoever wrote it: describe a thing without checks, and all that is proven is
+that it was made as written. So before you rely on an image that somebody else built, read what its checks
+cover: whoever published it can show you its document, and a run of a container from it names each check
+that came along. It may carry few, or none. What can be seen while an image is built and what can be seen on something
+running are different things, so a real gate needs both. A copy proves the description, and not the system
+in production: that one is looked at with a check on the running node, which is a smaller, different claim.
 
 ---
 
@@ -700,9 +575,8 @@ and that nobody dares hand over.
 
 The six answers compose into one property: **an environment that can be rebuilt from its description**. You can
 destroy it because you can rebuild it; you can rebuild it because the description is complete and
-written in words that plugins serve, compiled to one IR; you can hand it over because it is rootless
-and nests; and the description is complete because it is composed of candies that each carry their
-own proof.
+written in words that plugins serve, and becomes one plan; you can hand it over because it needs no root and
+nests; and you can trust it because each piece it is composed of carries its own proof.
 
 Two things follow from it. Nothing has to be withheld to keep such an environment safe: its worst
 failure costs a rebuild, so it can be handed over in full, to any mind. And because the description carries

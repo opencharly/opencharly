@@ -102,10 +102,11 @@ whenever `node scripts/gh/cli.ts due` lists something.
    with the `--head` it approves (`references/sign-off.md`).
 10. **Finish**: after the merge, close the issue (`/charly-internals:git-workflow`, close-out).
 11. **Say what you do** on your hive's discussion when you join and whenever HOP.md
-    rule 9 names an event for it, and see who else is there (HIVE.md, *Finding the other members*):
+    rule 9 names an event for it, and see who else is there (HIVE.md, *Finding the other members*).
+    The tiers are those of `/charly-internals:git-workflow`:
 
     ```sh
-    node scripts/gh/cli.ts announce available --hive <h> --knows <skill families> --takes RCA,SPIKE
+    node scripts/gh/cli.ts announce available --hive <h> --knows <subjects, such as charly-core-bee> --takes RCA,SPIKE --confidence "<tier>"
     node scripts/gh/cli.ts members --hive <h> [--capability requires:<v>]
     ```
 12. **Watch** (`references/watch.md`), and before every wait and push read what is due:

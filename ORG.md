@@ -5,25 +5,27 @@ submodules — gitlinks — flat at its root, so the submodule path equals the r
 but one alias: `.github` is pinned at the `dotgithub/` path. This file is the inventory of
 those pins.
 
-Every submodule is listed in this map, grouped by what it is. Every class has exactly one placement
-rule, and the class prefix in the repo name states it. The rule itself is stated once in
+Every submodule is listed in this map, grouped by what it is. Each class has its placement rule,
+stated in the repo's class or prefix where it has one, and any repo that takes none sits in the
+product-and-tooling class where its row says so. The rule itself is stated once in
 the rulebook ([AGENTS.md](AGENTS.md), the *Repo classes and naming* mandate); this map only *places* each class. A change
 that adds, renames or retires a submodule changes its row here in the same commit.
 
-The words the classes are described in — candy, box and plugin — are
-defined in [GUIDANCE.md](GUIDANCE.md).
+The words the classes are described in — word, node, plugin, release, box,
+check and copy — are taught in [GUIDANCE.md](GUIDANCE.md); [DESIGN.md](DESIGN.md) has
+their exact definitions.
 
 | class | prefix | repos | what that class holds |
 |---|---|---|---|
-| core and contract | bare names | 6 | the product, the wire/IR contract, the SDK, the generated corpus, the site |
-| distro image families | `distro-` | 5 | a distro's base and builder, its OS-exclusive candies, its VMs and their checks |
+| core and contract, with the shared plugin binary | bare names | 6 | the core binary, the shared plugin binary, the contract module, the SDK, the generated corpus, the site |
+| distro image families | `distro-` | 5 | an operating system's image: its base and builder, the words only it serves, its `vm` nodes and their checks |
 | package repositories | `charly-`, `pkg-` | 8 | the published native package repos, the packaging sources they are built from, and the plugin that generates them |
-| candies | `layer-` | 107 | ONE candy with its own files beside it — and for a family, its box, its VM and their checks |
-| plugins | `plugin-` | 128 | the plugin that serves a word: a kind, a verb, a command, a capability type or a driver |
-| pods | `pod-` | 45 | a candy with a `service:`, i.e. something that runs |
-| virtual machines | `vm-` | 2 | `kind: vm` definitions for a family that has no image repo |
-| standalone boxes | `box-` | 0 | ONE box (a candy with `from:`) and its checks, for a box that belongs to no distro or product family |
-| cloud environments | `cloud-` | 0 | a cloud-environment target family: the generic cloud candy, one target candy per cloud, the setup artefacts it emits, and their checks |
+| product families | `layer-` | 107 | ONE product family, with its own files beside it, and its image, its `vm` node and their checks where it has them |
+| plugins | `plugin-` | 128 | the plugin that serves one word, one command or one type of values, with what belongs to it, named after it (D-TEXT-4, D-CHARLY-1) |
+| pods | `pod-` | 45 | ONE node whose word is `pod` — a box that runs something |
+| virtual machines | `vm-` | 2 | nodes whose word is `vm` and that make the machines of a cluster; any other one lies with the image or product family to which it belongs |
+| standalone boxes | `box-` | 0 | ONE node that is a box, and its checks, where it belongs to no distro or product family |
+| cloud environments | `cloud-` | 0 | a cloud-environment family: the generic cloud word, one target word per cloud, what each plans and runs, and their checks |
 | data | `asset-` | 1 | what one pipeline publishes, and nothing authored by hand |
 | product and tooling | bare or product-specific | 11 | appliances, the org's shared workflows, the plugin for OpenClaw, vendored upstream forks |
 
@@ -39,32 +41,33 @@ each that does not share their prefix, and both are named after what they do rat
 they were born as: `charly-registry/` sits with the plugins, because it *is* the `charly
 registry` command plugin, and `plugin-generate-packages/` sits with the package repositories.
 
-The small classes carry a `role` column. The three large ones — candies, plugins, pods —
+The small classes carry a `role` column. The three large ones — product families, plugins, pods —
 are grouped by theme instead, so the heading answers "what is this group for?" and the rows stay
 a scannable index. Their themes:
 
-- **candies** — the OS and bootstrapping candies, kubernetes, language runtimes, GPU/ML,
+- **product families** — the OS and bootstrapping families, kubernetes, language runtimes, GPU/ML,
   AI agents, dev tooling, productivity CLIs, security and connectivity,
-  desktops and terminals, desktop fixings, charly itself, the candies for checks and fixtures, and the
-  documentation site's toolchain with the remote-execution client;
-- **plugins** — boxes and authoring, deployment kinds and drivers, check and control verbs,
-  host and service primitives, capability types, core plumbing, agents and terminals,
-  deployed-service management;
+  desktops and terminals, desktop fixings, charly itself, the families for checks and fixtures,
+  data and vector storage, and the documentation site's toolchain with the remote-execution client;
+- **plugins** — boxes and authoring, places and engines, check and control words,
+  host and service primitives, types of values, core plumbing, agents and terminals,
+  service management;
 - **pods** — desktops and compositors, desktop fixings, AI and ML services, data and
-  infrastructure services, charly's own tooling, and the fixtures of checks.
+  infrastructure services, browsers and UI automation, charly's own tooling, and the fixtures of
+  checks.
 
 ### Core and contract
 
-6 repos — the product and the contracts it consumes — bare names are reserved for exactly this class.
+6 repos — core, the shared plugin binary, the contract module, the SDK, the generated corpus and the site. Bare names are for core and contract repositories and appliances only; `charly-lib` shares the bare name of the core that it serves.
 
 | path | repo | role |
 |---|---|---|
-| `charly/` | [charly](https://github.com/opencharly/charly) | The hive coding tool — the product repo and the single source of truth. |
-| `charly-lib/` | [charly-lib](https://github.com/opencharly/charly-lib) | The shared multi-call plugin host: ONE binary serving every welded plugin (`opencharly/sdk/charlylib`). |
+| `charly/` | [charly](https://github.com/opencharly/charly) | Core — the one binary `charly`: it reads documents, asks words, compares, runs and records; core serves no word (D-CHARLY-1). |
+| `charly-lib/` | [charly-lib](https://github.com/opencharly/charly-lib) | The shared multi-call binary: ONE program of the released charly that serves every plugin packed with the binary (`opencharly/sdk/charlylib`). |
 | `docs/` | [docs](https://github.com/opencharly/docs) | The documentation site (Astro/Starlight), published at opencharly.ai; generated trees, never hand-edited. |
 | `marketplace/` | [marketplace](https://github.com/opencharly/marketplace) | The GENERATED skill/agent/workflow corpus; every supported harness loads it natively. |
-| `sdk/` | [sdk](https://github.com/opencharly/sdk) | The plugin SDK and contract repo — the wire/IR types every plugin compiles against. |
-| `spec/` | [spec](https://github.com/opencharly/spec) | The wire/IR contract module: spec + proto, generated from the CUE schema. |
+| `sdk/` | [sdk](https://github.com/opencharly/sdk) | The plugin SDK of the released core — the Go libraries a plugin's program builds on. |
+| `spec/` | [spec](https://github.com/opencharly/spec) | The contract module — the CUE schema `DESIGN.cue` and the Go types generated from it, which core uses (D-TEXT-3) and which a plugin's `plugin.cue` may import (D-PLUGIN-3). |
 
 ### Distro image families
 
@@ -72,8 +75,8 @@ a scannable index. Their themes:
 
 | path | repo | role |
 |---|---|---|
-| `distro-arch/` | [distro-arch](https://github.com/opencharly/distro-arch) | The Arch Linux image family — base, builder, OS-exclusive candies, VMs and their checks. |
-| `distro-cachyos/` | [distro-cachyos](https://github.com/opencharly/distro-cachyos) | The CachyOS image family — the x86_64-v3 Arch derivative every workstation-class box builds on. |
+| `distro-arch/` | [distro-arch](https://github.com/opencharly/distro-arch) | The Arch Linux image family — base, builder, the words only it serves, its `vm` nodes and their checks. |
+| `distro-cachyos/` | [distro-cachyos](https://github.com/opencharly/distro-cachyos) | The CachyOS image family — the x86_64-v3 Arch derivative that every workstation-class image builds on. |
 | `distro-debian/` | [distro-debian](https://github.com/opencharly/distro-debian) | The Debian 13 image family. |
 | `distro-fedora/` | [distro-fedora](https://github.com/opencharly/distro-fedora) | The Fedora image family, including the RPM-Fusion nonfree base and the NVIDIA GPU base. |
 | `distro-ubuntu/` | [distro-ubuntu](https://github.com/opencharly/distro-ubuntu) | The Ubuntu 24.04 image family. |
@@ -108,8 +111,8 @@ a scannable index. Their themes:
 | `gst-wayland-display/` | [gst-wayland-display](https://github.com/opencharly/gst-wayland-display) | A micro Wayland compositor usable as a GStreamer plugin (the streaming capture path). |
 | `openclaw/` | [openclaw](https://github.com/opencharly/openclaw) | Vendored fork of openclaw/openclaw: the agent gateway the `layer-openclaw` family packages. |
 | `openclaw-enterprise/` | [openclaw-enterprise](https://github.com/opencharly/openclaw-enterprise) | Vendored fork of openclaw/openclaw-enterprise: the enterprise control plane for that gateway family. |
-| `openclaw-plugin/` | [openclaw-plugin](https://github.com/opencharly/openclaw-plugin) | The plugin an OpenClaw Gateway installs to give its agent charly's tools. `plugin-openclaw` is the other direction: the check verb that probes a Gateway. |
-| `pixelflux/` | [pixelflux](https://github.com/opencharly/pixelflux) | Patched pixelflux wl-screenshot/record library; its `pixelflux-screenshot` binary is one of the capture tools the `wl:` check verb uses. |
+| `openclaw-plugin/` | [openclaw-plugin](https://github.com/opencharly/openclaw-plugin) | The plugin an OpenClaw Gateway installs to give its agent charly's tools. `plugin-openclaw` is the other direction: the word that checks a Gateway. |
+| `pixelflux/` | [pixelflux](https://github.com/opencharly/pixelflux) | Patched pixelflux wl-screenshot/record library; its `pixelflux-screenshot` binary is one of the capture tools the `wl` word uses. |
 
 The vendored forks are gated like every other landing repo: the org's fork ruleset
 runs the same required `charly/pr-validator`, native auto-merge arms on PASS, and a
@@ -119,12 +122,12 @@ merge mints a CalVer tag at its squash commit. Upstream sync runs through
 
 ### Virtual machines
 
-2 repos — `kind: vm` definitions for a family, plus that family's VM skills.
+2 repos — the `vm` nodes that make the machines of a k3s cluster, plus their skills.
 
 | path | repo | role |
 |---|---|---|
-| `vm-k3s-agent/` | [vm-k3s-agent](https://github.com/opencharly/vm-k3s-agent) | `kind: vm` definition for the k3s worker node. |
-| `vm-k3s-server/` | [vm-k3s-server](https://github.com/opencharly/vm-k3s-server) | `kind: vm` definition for the k3s control-plane node. |
+| `vm-k3s-agent/` | [vm-k3s-agent](https://github.com/opencharly/vm-k3s-agent) | A `vm` node for the k3s worker. |
+| `vm-k3s-server/` | [vm-k3s-server](https://github.com/opencharly/vm-k3s-server) | A `vm` node for the k3s control-plane. |
 
 ### Data
 
@@ -134,7 +137,7 @@ merge mints a CalVer tag at its squash commit. Upstream sync runs through
 |---|---|---|
 | `asset-dgm-data/` | [asset-dgm-data](https://github.com/opencharly/asset-dgm-data) | The DGM record and each wave's read, as the `dgm` pipeline publishes them. |
 
-### Candies: OS bases, bootstrapping and packaging
+### Product families: OS bases, bootstrapping and packaging
 
 8 repos — the distro bases' own build machinery, package sources and the pacstrap/debootstrap builders.
 
@@ -149,9 +152,9 @@ merge mints a CalVer tag at its squash commit. Upstream sync runs through
 | `layer-rpmfusion/` | [opencharly/layer-rpmfusion](https://github.com/opencharly/layer-rpmfusion) |
 | `layer-yay/` | [opencharly/layer-yay](https://github.com/opencharly/layer-yay) |
 
-### Candies: Kubernetes
+### Product families: Kubernetes
 
-7 repos — k3s, kind, kubevirt and the cluster-side primitives a `kind: kubernetes` deploy rides.
+7 repos — k3s, kind, kubevirt and the cluster-side words a `kubernetes` node rides.
 
 | path | repo |
 |---|---|
@@ -163,9 +166,9 @@ merge mints a CalVer tag at its squash commit. Upstream sync runs through
 | `layer-kubevirt/` | [opencharly/layer-kubevirt](https://github.com/opencharly/layer-kubevirt) |
 | `layer-kubevirt-operator/` | [opencharly/layer-kubevirt-operator](https://github.com/opencharly/layer-kubevirt-operator) |
 
-### Candies: Language runtimes and build toolchains
+### Product families: Language runtimes and build toolchains
 
-11 repos — the compilers, interpreters and package managers a candy builds with.
+11 repos — the compilers, interpreters and package managers a product family builds with.
 
 | path | repo |
 |---|---|
@@ -181,9 +184,9 @@ merge mints a CalVer tag at its squash commit. Upstream sync runs through
 | `layer-supervisord/` | [opencharly/layer-supervisord](https://github.com/opencharly/layer-supervisord) |
 | `layer-uv/` | [opencharly/layer-uv](https://github.com/opencharly/layer-uv) |
 
-### Candies: GPU and ML runtimes
+### Product families: GPU and ML runtimes
 
-11 repos — CUDA/ROCm, the GPU base candies and the inference stacks that ride them.
+11 repos — CUDA/ROCm, the GPU base families and the inference stacks that ride them.
 
 | path | repo |
 |---|---|
@@ -199,9 +202,9 @@ merge mints a CalVer tag at its squash commit. Upstream sync runs through
 | `layer-sherpa-onnx/` | [opencharly/layer-sherpa-onnx](https://github.com/opencharly/layer-sherpa-onnx) |
 | `layer-whisper/` | [opencharly/layer-whisper](https://github.com/opencharly/layer-whisper) |
 
-### Candies: Data and vector storage
+### Product families: Data and vector storage
 
-3 repos — the vector-search and embedded database candies.
+3 repos — the vector-search and embedded database families.
 
 | path | repo |
 |---|---|
@@ -209,9 +212,9 @@ merge mints a CalVer tag at its squash commit. Upstream sync runs through
 | `layer-sqlite/` | [opencharly/layer-sqlite](https://github.com/opencharly/layer-sqlite) |
 | `layer-vectorchord/` | [opencharly/layer-vectorchord](https://github.com/opencharly/layer-vectorchord) |
 
-### Candies: AI agents and assistant CLIs
+### Product families: AI agents and assistant CLIs
 
-10 repos — the coding agents, gateways and agent-side tooling a box can compose.
+10 repos — the coding agents, gateways and agent-side tooling a box can include.
 
 | path | repo |
 |---|---|
@@ -226,9 +229,9 @@ merge mints a CalVer tag at its squash commit. Upstream sync runs through
 | `layer-strata/` | [opencharly/layer-strata](https://github.com/opencharly/layer-strata) |
 | `layer-summarize/` | [opencharly/layer-summarize](https://github.com/opencharly/layer-summarize) |
 
-### Candies: Developer and ops tooling
+### Product families: Developer and ops tooling
 
-16 repos — the everyday CLI surface: git/gh, editors, search, tmux, cloud SDKs, observability, and the example candy the docs import.
+16 repos — the everyday CLI surface: git/gh, editors, search, tmux, cloud SDKs, observability, and the example family the docs import.
 
 | path | repo |
 |---|---|
@@ -249,7 +252,7 @@ merge mints a CalVer tag at its squash commit. Upstream sync runs through
 | `layer-tmux/` | [opencharly/layer-tmux](https://github.com/opencharly/layer-tmux) |
 | `layer-typst/` | [opencharly/layer-typst](https://github.com/opencharly/layer-typst) |
 
-### Candies: Personal and productivity CLIs
+### Product families: Personal and productivity CLIs
 
 4 repos — the single-binary services and accounts an agent drives over HTTP.
 
@@ -260,7 +263,7 @@ merge mints a CalVer tag at its squash commit. Upstream sync runs through
 | `layer-goplaces/` | [opencharly/layer-goplaces](https://github.com/opencharly/layer-goplaces) |
 | `layer-xurl/` | [opencharly/layer-xurl](https://github.com/opencharly/layer-xurl) |
 
-### Candies: Security, secrets and connectivity
+### Product families: Security, secrets and connectivity
 
 6 repos — keys, encrypted volumes, agent forwarding and the mesh VPN.
 
@@ -273,7 +276,7 @@ merge mints a CalVer tag at its squash commit. Upstream sync runs through
 | `layer-tailscale/` | [opencharly/layer-tailscale](https://github.com/opencharly/layer-tailscale) |
 | `layer-tailscale-up/` | [opencharly/layer-tailscale-up](https://github.com/opencharly/layer-tailscale-up) |
 
-### Candies: Desktops and terminals
+### Product families: Desktops and terminals
 
 4 repos — the browser, the KDE shell, the editors and the terminals an image ships.
 
@@ -284,7 +287,7 @@ merge mints a CalVer tag at its squash commit. Upstream sync runs through
 | `layer-vscode/` | [opencharly/layer-vscode](https://github.com/opencharly/layer-vscode) |
 | `layer-xterm/` | [opencharly/layer-xterm](https://github.com/opencharly/layer-xterm) |
 
-### Candies: Desktop fixings
+### Product families: Desktop fixings
 
 6 repos — fonts, audio, codecs, notifications and the workspace mount.
 
@@ -297,9 +300,9 @@ merge mints a CalVer tag at its squash commit. Upstream sync runs through
 | `layer-libnotify/` | [opencharly/layer-libnotify](https://github.com/opencharly/layer-libnotify) |
 | `layer-workspace-mount/` | [opencharly/layer-workspace-mount](https://github.com/opencharly/layer-workspace-mount) |
 
-### Candies: The charly toolchain itself
+### Product families: The charly toolchain itself
 
-5 repos — the meta-candies that put charly — or a fixture of it — inside an image.
+5 repos — the families that put charly — or a fixture of it — inside an image.
 
 | path | repo |
 |---|---|
@@ -309,9 +312,9 @@ merge mints a CalVer tag at its squash commit. Upstream sync runs through
 | `layer-cue/` | [opencharly/layer-cue](https://github.com/opencharly/layer-cue) |
 | `layer-pod-addcandy-marker/` | [opencharly/layer-pod-addcandy-marker](https://github.com/opencharly/layer-pod-addcandy-marker) |
 
-### Candies: Checks and fixtures
+### Product families: Checks and fixtures
 
-14 repos — the fixture candies of the checks and the plugin-execution consumers.
+14 repos — the fixture families of the checks and the plugin-execution consumers.
 
 | path | repo |
 |---|---|
@@ -330,7 +333,7 @@ merge mints a CalVer tag at its squash commit. Upstream sync runs through
 | `layer-examplestep-deploy-consumer/` | [opencharly/layer-examplestep-deploy-consumer](https://github.com/opencharly/layer-examplestep-deploy-consumer) |
 | `layer-stepkind-build-consumer/` | [opencharly/layer-stepkind-build-consumer](https://github.com/opencharly/layer-stepkind-build-consumer) |
 
-### Candies: Docs and remote execution
+### Product families: Docs and remote execution
 
 2 repos — the docs-site toolchain and the crabbox remote-execution client.
 
@@ -339,9 +342,9 @@ merge mints a CalVer tag at its squash commit. Upstream sync runs through
 | `layer-crabbox/` | [opencharly/layer-crabbox](https://github.com/opencharly/layer-crabbox) |
 | `layer-docs-site/` | [opencharly/layer-docs-site](https://github.com/opencharly/layer-docs-site) |
 
-### Plugins: Boxes, candies and authoring
+### Plugins: Boxes, nodes and authoring
 
-21 repos — the words that BUILD a project: boxes, candies, builders, files, packages, the operating systems and
+21 repos — the words that BUILD a project: boxes, nodes, builders, files, packages, the operating systems and
 sources they start from, and the hooks, skills and documentation that a repository gives.
 
 | path | repo |
@@ -368,9 +371,9 @@ sources they start from, and the hooks, skills and documentation that a reposito
 | `plugin-skill/` | [opencharly/plugin-skill](https://github.com/opencharly/plugin-skill) |
 | `plugin-source/` | [opencharly/plugin-source](https://github.com/opencharly/plugin-source) |
 
-### Plugins: Deployment kinds and drivers
+### Plugins: Places and engines
 
-18 repos — where a box is deployed: pod, VM, kubernetes, the local host, and what these share, such as volumes.
+18 repos — the places where content is done: a pod, a VM, kubernetes, the machine itself; the engines that make them, and what these share, such as volumes.
 
 | path | repo |
 |---|---|
@@ -393,11 +396,11 @@ sources they start from, and the hooks, skills and documentation that a reposito
 | `plugin-vm/` | [opencharly/plugin-vm](https://github.com/opencharly/plugin-vm) |
 | `plugin-volume/` | [opencharly/plugin-volume](https://github.com/opencharly/plugin-volume) |
 
-### Plugins: Check and control verbs
+### Plugins: Check and control words
 
-16 repos — the live probes and control surfaces a `check:`/`plan:` step or a host task speaks.
+16 repos — the live probes and control surfaces a check, a plan step or a command speaks.
 `plugin-display` is the check of a desktop: its picture, windows, surfaces, screens and clipboard. `plugin-wl`,
-`plugin-vnc` and `plugin-spice` are the older verbs that it replaces in checks.
+`plugin-vnc` and `plugin-spice` are the older words that it replaces in checks.
 
 | path | repo |
 |---|---|
@@ -420,8 +423,8 @@ sources they start from, and the hooks, skills and documentation that a reposito
 
 ### Plugins: Host and service primitives
 
-21 repos — the small declarative units a deploy installs on a target, or a check looks for there: services, users, groups,
-udev, crypto, ssh. `plugin-group` is the check of a user group; `plugin-unix-group` is the older verb that it replaces.
+21 repos — the small declarative units a run installs in a place, or a check looks for there: services, users, groups,
+udev, crypto, ssh. `plugin-group` is the check of a user group; `plugin-unix-group` is the older word that it replaces.
 
 | path | repo |
 |---|---|
@@ -447,9 +450,9 @@ udev, crypto, ssh. `plugin-group` is the check of a user group; `plugin-unix-gro
 | `plugin-unix-group/` | [opencharly/plugin-unix-group](https://github.com/opencharly/plugin-unix-group) |
 | `plugin-user/` | [opencharly/plugin-user](https://github.com/opencharly/plugin-user) |
 
-### Plugins: Capability types
+### Plugins: Types of values
 
-12 repos — what a deployment asks of its host or of another deployment, and what it offers to others: hardware, memory,
+12 repos — the types of values a node asks of the machine or of another node, and what it offers to others: hardware, memory,
 storage, networks, endpoints, rights, and the values it is set up with.
 
 | path | repo |
@@ -469,7 +472,7 @@ storage, networks, endpoints, rights, and the values it is set up with.
 
 ### Plugins: Core plumbing
 
-21 repos — the kernel's own seams: loading, matching, the OCI cache, refs, settings, and the commands that start, stop and restart a deployment, copy files to and from it, print its log and hold a terminal on its console.
+21 repos — what belongs to the core's own work: loading, matching, the OCI cache, refs, settings, and the commands that start, stop and restart a node, copy files to and from it, print its log and hold a terminal on its console.
 
 | path | repo |
 |---|---|
@@ -516,9 +519,9 @@ storage, networks, endpoints, rights, and the values it is set up with.
 | `plugin-tmux/` | [opencharly/plugin-tmux](https://github.com/opencharly/plugin-tmux) |
 | `plugin-vision/` | [opencharly/plugin-vision](https://github.com/opencharly/plugin-vision) |
 
-### Plugins: Deployed-service management CLIs
+### Plugins: Service management commands
 
-5 repos — the `charly <service>` commands that drive a RUNNING deployment, plus the MCP gateway.
+5 repos — the `charly <service>` commands that drive a running node, plus the MCP gateway.
 
 | path | repo |
 |---|---|

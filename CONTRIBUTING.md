@@ -5,7 +5,7 @@ request, for any repository of the `opencharly` org. "You" is whoever contribute
 the rules are the same for every mind.
 
 This page owns no rule. Every rule lives in the rulebook ([AGENTS.md](AGENTS.md)), and this page
-points to it by the rule's ID or name. The words it uses — candy, box, check instance, keeper — are
+points to it by the rule's ID or name. The words it uses — word, plugin, release, node, box, keeper — are
 defined in [GUIDANCE.md](GUIDANCE.md).
 
 ## Ways to contribute
@@ -13,7 +13,7 @@ defined in [GUIDANCE.md](GUIDANCE.md).
 - **Report a problem or ask for something.** File an issue through the org issue form, in the
   repository that owns the remedy. Every issue carries one `category:`, one `type:` and one
   `basis:` label — the rulebook's *Issue labels and hives* mandate says how to choose them.
-- **Fix or add a candy, a plugin or a skill.** A candy carries its own acceptance test, the checks under its `step:`; a skill lives in the repository of the thing it describes (U5).
+- **Fix or add a plugin, a release or a skill.** A plugin serves its words: each entry in its `plugin.cue` is their documentation, and a node's checks are check words (D-CHECK-1). A skill lives in the repository of the thing it describes (U5).
 - **Fix the documentation.** Edit the source, never a generated page: opencharly.ai and the
   skill corpus in `opencharly/marketplace` are generated, and a page that has gone false is a
   defect like any other.
@@ -54,9 +54,9 @@ A change is done when it is proven, not when it compiles.
   candidate fix is tried before one is chosen (C2).
 - **Run the gate for the change class** on exactly the commit you will push (C11): the
   `/charly-internals:git-workflow` skill names it. For a runtime change that is a live
-  `charly check run <candy>` for each candy the change affects.
-- **Work on a deployment of your own.** You may create one that is `disposable: true` whenever the
-  work needs it, and destroy and rebuild it. Any other deployment belongs to its keeper, who decides
+  run of each node the change affects, its checks passing.
+- **Work on a node of your own.** You may create one that is `disposable: true` whenever the
+  work needs it, and destroy and rebuild it. Any other node belongs to its keeper, who decides
   what may be done to it (the *Disposable-Only Autonomy* mandate).
 - **Keep the proof.** The commands you ran and their output go into the pull request.
 
