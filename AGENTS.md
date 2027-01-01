@@ -293,8 +293,9 @@ and `/charly-internals:coordination` is how charly speaks it on GitHub). Charly'
   hook writes the rest. Pass `--agent` and `--model` once. `--model` is the maker and the model's name as
   the maker spells it (`Anthropic Claude Opus 5.5`), never the router that served it. **The one
   register:** a harness that exposes no author model writes the disclosure registered for it here,
-  never a model guessed from a product line, an account default or a router. The register has one
-  entry, `Harness: ChatGPT Dot` with `Model: OpenAI (model not disclosed)`; another harness needs
+  never a model guessed from a product line, an account default or a router. The register has two
+  entries: `Harness: ChatGPT Dot` with `Model: OpenAI (model not disclosed)`, and
+  `Harness: Grok Bot` with `Model: undisclosed`; another harness needs
   its own reviewed entry in this list.
 - **A `BLOCK` finding** opens `N. **<id> — <what>**`, with the id of the rule it enforces.
 - **`pr-validator`** is the validator's slug; its verdicts count only when the gate's account
