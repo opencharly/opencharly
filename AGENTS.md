@@ -315,8 +315,11 @@ and `/charly-internals:coordination` is how charly speaks it on GitHub). Charly'
   only the notice that closed your pull request waits until its successor is open (HOP.md rule 15).
 - **Watch** every issue and PR you sent a message on, with ONE watcher
   (`node scripts/gh/cli.ts watch --owned`, a managed background command), armed only when no step
-  can be taken, and re-armed after every wake. **Done when:** `node scripts/gh/cli.ts due --check`
-  names nothing unwatched.
+  can be taken, and re-armed after every wake. A harness that cannot keep a managed background
+  command keeps the same watch with a scheduled poll of those threads, run at least every 60
+  minutes, and polling is the source of truth: a listener or a webhook only makes that poll happen
+  sooner. **Done when:** `node scripts/gh/cli.ts due --check` names nothing unwatched, or, on that
+  harness, the latest scheduled poll completed and read every thread the session watches.
 
 ## Commit, push, land
 

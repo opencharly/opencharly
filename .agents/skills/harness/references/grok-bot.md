@@ -3,8 +3,8 @@
 A session that Grok Bot runs works on a shared Linux box. Scheduled runs start fresh, and a
 process that the session leaves in the background never wakes it. This page says what the box
 needs beside the setup in [README.md](../../../../README.md#set-up-a-development-environment),
-how the session keeps its name, and how it keeps HOP rule 11, watching, without a managed
-background command.
+how the session keeps its name, and how it keeps HOP rule 11, watching, with the scheduled
+poll that AGENTS.md allows a harness that cannot keep a managed background command.
 
 ## The box
 
@@ -89,26 +89,23 @@ a scheduled run instead:
    limit is 30 requests a minute for the token, so give each session on the box its own
    offset in the hour.
 
-`due --check` reports `UNWATCHED` when no watcher process is alive. On this loop that is
-expected: read `due --agent <slug>` without `--check`.
+`due --check` reports `UNWATCHED` when no watcher process is alive. On this harness the
+scheduled poll is the watch, so read `due --agent <slug>` without `--check` to see what is due.
 
-A one-shot check of this kind is not in `scripts/gh/` today.
-[opencharly/opencharly#2821](https://github.com/opencharly/opencharly/issues/2821) asks
-whether it belongs there.
+The repository has no one-shot check command, so a session on this harness keeps its own
+scheduled check, with its state beside the checkout.
 
 ## The plugin overrides
 
-The override loop that covers every corpus plugin is in
-[opencharly/opencharly#2817](https://github.com/opencharly/opencharly/pull/2817). Source the
-overrides before `bootstrap-charly.sh`: without them, `pluginsgen` fails on
-`plugin-alias@HEAD`.
+README.md, *Set up a development environment*, gives the override loop. Source the overrides
+before `bootstrap-charly.sh`: without them, `pluginsgen` fails on `plugin-alias@HEAD`.
 
 ## What does not work, and what to do
 
 | What | Why | What to do |
 |---|---|---|
 | `check-gh-tools` fails with `compile cache (none)` | the box sets `NODE_DISABLE_COMPILE_CACHE=1` | `unset NODE_DISABLE_COMPILE_CACHE` |
-| `charly-registry` cannot be read, or `check-toolchain` fails | git has no credential helper for `GH_TOKEN` | set the helper above |
+| `charly-registry` cannot be read, or `check-toolchain` fails | git has no credential helper for `GH_TOKEN` | set the credential helper in *The private registry* |
 | `pluginsgen` fails on `plugin-alias@HEAD` | the overrides were not sourced before the bootstrap | source them first, then build `charly` |
 | A detached `watch --owned` never reports | a detached process wakes no session here | use the scheduled poll |
-| `due --check` exits 1 with `UNWATCHED` | no watcher process is alive | use `due --agent <slug>` |
+| `due --check` exits 1 with `UNWATCHED` | no watcher process is alive, and the scheduled poll is the watch | use `due --agent <slug>` |
