@@ -373,7 +373,7 @@ sources they start from, and the hooks, skills and documentation that a reposito
 
 ### Plugins: Places and engines
 
-18 repos — where a box runs: pod, VM, kubernetes, the machine itself, the engines that make them, and what these share, such as volumes.
+18 repos — the places where content is done: a pod, a VM, kubernetes, the machine itself; the engines that make them, and what these share, such as volumes.
 
 | path | repo |
 |---|---|
