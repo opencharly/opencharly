@@ -56,7 +56,7 @@ charly up web-pod             # make it, or change what differs, and run its che
 This is the form that [DESIGN.md](DESIGN.md) sets. The charly that is released today does not read it yet; the
 commands in the rest of this page are those of the released one.
 
-**charly is a plugin host.** Its core reads documents, asks words, compares, runs and records, and it knows no word
+**charly is a small core with plugins.** The core reads documents, asks words, compares, runs and records, and it knows no word
 itself. Every word is served by a plugin: a small text file that says what may be written, how to see what is there,
 and how to change it. So a new capability is a new plugin, and leaves the core as it is.
 

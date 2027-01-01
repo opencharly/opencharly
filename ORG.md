@@ -17,7 +17,7 @@ their exact definitions.
 
 | class | prefix | repos | what that class holds |
 |---|---|---|---|
-| core and contract, with the shared plugin host | bare names | 6 | the core binary, the shared plugin host, the contract module, the SDK, the generated corpus, the site |
+| core and contract, with the shared plugin binary | bare names | 6 | the core binary, the shared plugin binary, the contract module, the SDK, the generated corpus, the site |
 | distro image families | `distro-` | 5 | an operating system's image: its base and builder, the words only it serves, its `vm` nodes and their checks |
 | package repositories | `charly-`, `pkg-` | 8 | the published native package repos, the packaging sources they are built from, and the plugin that generates them |
 | product families | `layer-` | 107 | ONE product family, with its own files beside it — and, for a family, its box, its `vm` node and their checks |
@@ -58,12 +58,12 @@ a scannable index. Their themes:
 
 ### Core and contract
 
-6 repos — core, the shared plugin host, the contract module, the SDK, the generated corpus and the site. Bare names are for core and contract repositories and appliances only; `charly-lib` shares the bare name of the core it hosts.
+6 repos — core, the shared plugin binary, the contract module, the SDK, the generated corpus and the site. Bare names are for core and contract repositories and appliances only; `charly-lib` shares the bare name of the core that it serves.
 
 | path | repo | role |
 |---|---|---|
 | `charly/` | [charly](https://github.com/opencharly/charly) | Core — the one binary `charly`: it reads documents, asks words, compares, runs and records; core serves no word (D-CHARLY-1). |
-| `charly-lib/` | [charly-lib](https://github.com/opencharly/charly-lib) | The shared multi-call plugin host: ONE binary serving every plugin packed with the binary (`opencharly/sdk/charlylib`). |
+| `charly-lib/` | [charly-lib](https://github.com/opencharly/charly-lib) | The shared multi-call binary: ONE program serving every plugin packed with the binary (`opencharly/sdk/charlylib`). |
 | `docs/` | [docs](https://github.com/opencharly/docs) | The documentation site (Astro/Starlight), published at opencharly.ai; generated trees, never hand-edited. |
 | `marketplace/` | [marketplace](https://github.com/opencharly/marketplace) | The GENERATED skill/agent/workflow corpus; every supported harness loads it natively. |
 | `sdk/` | [sdk](https://github.com/opencharly/sdk) | The plugin SDK of the released core — the Go libraries a plugin's program builds on. |

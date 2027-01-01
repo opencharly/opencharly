@@ -6,7 +6,7 @@
 
 The terms on this page:
 
-- A **word** is a name with one **entry** — the definition one plugin writes for it — with what it may be given and what it answers. A **plugin** is a folder that serves words and may bring files. A **host** is charly itself, the one binary that serves no word of its own: every word is served by a plugin. A **command** is a word that somebody types.
+- A **word** is a name with one **entry** — the definition one plugin writes for it — with what it may be given and what it answers. A **plugin** is a folder that serves words and may bring files. The **core** is the one binary, `charly`, that serves no word of its own: every word is served by a plugin. A **command** is a word that somebody types.
 - A **release** is a plugin in one version, published in a **registry**, where releases are kept and fetched. It never changes, and any two releases of one plugin work side by side.
 - A **value** is something provided under a **type** — a word that says what it may be — and a name and taken by a word, carrying something from where it is provided to the word that takes it.
 - A **node** has one word with its value, and beside it its **content** — words written as lists and done inside it — the nodes inside it, and its **checks**, words with values that must fit. A **document** names the releases it uses and its nodes. A **project** is the document in the folder where charly is called, or the nearest folder around it, with the documents it uses. A plugin may bring nodes of its own.
@@ -20,7 +20,7 @@ The terms on this page:
 - A **mind** is anyone at work here, whatever made them, each with a judgment of its own; a **session** is one mind at work on a task. A **hive** is the minds that share one backlog, the list of open requests.
 - The **keeper** of a project or a place answers for it.
 
-**Hive coding** is the way of working this vision describes. Many independent sessions take open requests from one backlog, each in an environment of its own, prove what they build, and write down what they learn for everyone. charly is the command-line tool for it: one host that makes environments from documents, proves what they hold, and records what it made.
+**Hive coding** is the way of working this vision describes. Many independent sessions take open requests from one backlog, each in an environment of its own, prove what they build, and write down what they learn for everyone. charly is the command-line tool for it: one core that makes environments from documents, proves what they hold, and records what it made.
 
 ## How it works
 
@@ -105,8 +105,8 @@ Anyone may join a hive, and leave it with everything they made.
 ## Where the hive is going
 
 - **More words, no rebuild.** A plugin can be added, replaced or removed at any time, in any release; charly is not rebuilt, restarted or configured for it.
-- **A host, not a toolbox.** charly reads documents, asks each word to plan, to read what is there and to run what differs, compares, records, and does nothing else. Anyone can
-  write a plugin, so the host grows by nothing when a word is added; charly changes only for a property every word can have.[^core]
+- **A core, not a toolbox.** charly reads documents, asks each word to plan, to read what is there and to run what differs, compares, records, and does nothing else. Anyone can
+  write a plugin, so the core grows by nothing when a word is added; charly changes only for a property every word can have.[^core]
 - **The same programs everywhere.** What differs from machine to machine is a value a node names, so a word starts the same programs everywhere and no plugin asks which system
   it is on.
 - **More hives.** Each composes from shared releases and adds to what is published.
