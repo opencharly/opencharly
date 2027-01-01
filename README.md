@@ -90,8 +90,11 @@ export PATH="$PWD/charly/bin:$PATH"    # from here on this page reads `charly �
 The bootstrap materializes the **working set** — the repos the project builds against, not all
 of them — builds `charly/bin/charly` from the checkout, installs the clone's git hooks, and
 registers the skill corpus with each agent harness it finds on `PATH`: Claude Code, Codex,
-OpenCode, pi and the DeepSeek Harness (`dsh`). Every submodule URL is plain HTTPS, so a
-read-only clone needs no credentials. Without the `export`, the same commands run as
+OpenCode, pi and the DeepSeek Harness (`dsh`). Every submodule URL is plain HTTPS, but `charly-registry` is a private repository:
+without read access to it, step 2 of the bootstrap (`init-submodules.sh --stores`) stops with
+`init: FAIL — charly-registry: could not clone https://github.com/opencharly/charly-registry`,
+and so does `charly task worktree` at its step 3. A host without that access cannot finish the
+bootstrap as written (opencharly/opencharly#2808). Without the `export`, the same commands run as
 `./charly/bin/charly …`.
 
 The pins live in the index, so a checkout is needed only for the repos you build against or
@@ -121,6 +124,59 @@ bash scripts/bootstrap.sh
 
 In every other shell you work in, run `. ../overrides/env.sh` from the clone's root first: `charly task`
 and the git hooks read the variable too.
+
+That loop names 69 plugins. It misses corpus plugins that `charly/charly/plugin_corpus.txt` lists
+and neither `go.mod` nor `host-command-plugins.txt` pins, such as `plugin-vnc`. With only those 69,
+`charly task hooks` still panics with `compact-node-form migration: entity "plugin-vnc": two
+discriminators "description" and "module"`, because `plugin-vnc` is still read at its default
+branch (opencharly/opencharly#2778). Until that is fixed, run this loop instead. It does what the
+loop above does, then adds each other corpus plugin that the umbrella pins, at the
+`candy/<plugin>/v0.…` tag on its pinned commit. It stops, and leaves `../overrides/env.sh` as it
+was, when a clone or a tag read fails. A pinned commit with no such tag is named and left out:
+today those are `plugin-dbus` and `plugin-marketplace`. A corpus plugin the umbrella does not pin,
+such as an example plugin, is left out too.
+
+```bash
+ov=""
+add() {  # add <plugin> <tag>: check the tag out into ../overrides/<plugin>, and name it in $ov
+  if [ ! -d "../overrides/$p" ]; then
+    git clone -q --depth 1 -c advice.detachedHead=false --branch "$2" "https://github.com/opencharly/$p.git" "../overrides/$p" || return 1
+  fi
+  ov="$ov${ov:+,}opencharly/$p=$(realpath "../overrides/$p")"
+}
+while read -r p v; do
+  add "$p" "candy/$p/v0.$v" || { echo "override: could not check out $p" >&2; exit 1; }
+done < <({ sed -nE 's#.*/(plugin-[a-z0-9-]+)/candy/\1 v0\.([0-9.]+).*#\1 \2#p' charly/charly/go.mod
+           sed -nE 's#^(plugin-[a-z0-9-]+)@v([0-9]{4})\.([0-9]{3})\.0*([0-9]+)$#\1 \2\3.\4#p' charly/scripts/host-command-plugins.txt
+           git -C pod-kde-vnc-cdp grep -h 'plugin-cdp:v' | sed -nE 's#.*plugin-cdp:v([0-9]{4})\.([0-9]{3})\.0*([0-9]+).*#plugin-cdp \1\2.\3#p'
+         } | sort -u -k1,1)
+for p in $(grep '^github.com/opencharly/plugin-' charly/charly/plugin_corpus.txt | sed 's#.*/##'); do
+  case ",$ov," in *",opencharly/$p="*) continue ;; esac
+  pin="$(git ls-tree HEAD "$p" | awk '{print $3}')"
+  [ -n "$pin" ] || continue
+  tags="$(git ls-remote --tags "https://github.com/opencharly/$p.git")" || { echo "override: could not read the tags of $p" >&2; exit 1; }
+  tag="$(printf '%s\n' "$tags" | awk -v c="$pin" -v p="$p" '$1 == c && index($2, "refs/tags/candy/" p "/v0.") == 1 { sub(/^refs\/tags\//, "", $2); print $2; exit }')"
+  [ -n "$tag" ] || { echo "override: $p is pinned at $pin, which carries no candy/$p/v0.… tag; left out" >&2; continue; }
+  add "$p" "$tag" || { echo "override: could not check out $p" >&2; exit 1; }
+done
+printf 'export CHARLY_REPO_OVERRIDE="%s"\n' "$ov" > ../overrides/env.sh
+. ../overrides/env.sh
+bash scripts/bootstrap.sh
+```
+
+On one host this wrote 99 entries, and `charly task hooks` then passed.
+
+The loop ends by running `bash scripts/bootstrap.sh` again. Where step 2 cannot read
+`charly-registry`, that run stops at step 2, before the build. Then run the later steps yourself,
+from the clone's root, with the override loaded:
+
+```sh
+. ../overrides/env.sh
+./charly/scripts/bootstrap-charly.sh   # step 3: build charly/bin/charly
+export PATH="$PWD/charly/bin:$PATH"
+charly task hooks                     # step 4
+node scripts/sync-skill-bindings.mjs --check --require-corpus   # step 5
+```
 
 ### Check that it worked
 
