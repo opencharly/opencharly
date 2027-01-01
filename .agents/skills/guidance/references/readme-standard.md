@@ -27,7 +27,7 @@ carries it in the same cutover.
 <ONE sentence: what this repo is and its class — the description its `charly.yml` carries.>
 
 ## What it provides
-<the entities it defines — candies, kinds, verbs, commands — one line each>
+<what it defines — nodes, words, commands — one line each>
 
 ## Use it
 <the smallest working snippet: the import or compose line, or one command>
@@ -51,10 +51,10 @@ agent rules, a copy of the dev setup, history, a figure no committed script re-d
 
 In this order:
 
-1. **What charly is** — the tagline, then one short paragraph: what you write (candies, boxes),
-   what `charly` does with it (build, run, deploy, evaluate), why being wrong is cheap (a check
-   bed is rebuilt, not repaired); then one sentence on what the name covers. The words are
-   `GUIDANCE.md`'s. The argument is linked, not repeated.
+1. **What charly is** — the tagline, then one short paragraph: what you write (a document with
+   its nodes), what `charly` does with it (build, run, check), why being wrong is cheap (a copy
+   that serves a check is made anew, not repaired); then one sentence on what the name covers.
+   The words are `GUIDANCE.md`'s. The argument is linked, not repeated.
 2. **Set up a development environment** — complete, and first: prerequisites, the clone, the
    bootstrap and the harnesses it registers, the check that it worked, a session worktree, a
    first check bed, staying current. Every command runs as written; every other maintenance verb

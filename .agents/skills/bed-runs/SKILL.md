@@ -45,7 +45,7 @@ at once, and when a run fails in a way a single bed alone does not. What a bed i
 1. **Pick a bed that exercises your tree.** A pod bed bakes the worktree's binary into the
    image and a VM bed stages it into the guest. A host-local bed runs whatever `charly` the
    host has installed: it never tests a worktree. A changed plugin in its own repository joins the
-   override as another pair, `github.com/opencharly/<repo>=<its worktree>`, after a comma (D-REF-9).
+   override as another pair, `github.com/opencharly/<repo>=<its worktree>`, after a comma.
 2. **Build the binary** when the Go source changed: `./charly/scripts/bootstrap-charly.sh`.
 3. **Check that the bed's name is free** (rule 7).
 4. **Launch it as a managed background command**, from the worktree root, with `TMPDIR` on
@@ -69,15 +69,15 @@ at once, and when a run fails in a way a single bed alone does not. What a bed i
 
 **Authoring a bed that can run beside others**: no hard-coded host port. A deployment publishes
 its endpoints, and a `publish` entry without a port takes one derived from the deployment's
-identity (D-PUB-3), so two beds never collide; a check reaches an endpoint by its name, never by
-a host port (D-PUB-4). A pod claims a GPU as `requires_shared`;
+identity (D-PLAN-3), so two beds never collide; a check reaches an endpoint by its name, never by
+a host port. A pod claims a GPU as `requires_shared`;
 `requires_exclusive` is for a VM's device passthrough.
 
 **Speed that does not shrink the proof**: a pod bed builds its image once — the fresh update
 restarts onto it; same-base beds share cached layers, so build one first; a check-only edit
 rebuilds in seconds because labels are emitted last; the stages of one build run in parallel
 up to `action_concurrency` (ceiling `action_concurrency_limit`) in `plugin-box`'s section of
-the local document (D-STORE-15), the machine's setting, never the project's.
+the local document, the machine's setting, never the project's.
 
 ## When it goes wrong
 
@@ -86,7 +86,7 @@ the local document (D-STORE-15), the machine's setting, never the project's.
 | `database is locked` (exit 125) in several beds at once | podman's single container-store write lock under many concurrent beds | The fix is `transient_store = true` in the host's `storage.conf`, host configuration the host's keeper controls: ask them (K6). A failing bed run alone only separates load from defect; fewer concurrent beds hides the lock and is no fix (C5) |
 | `held EXCLUSIVELY by "<bed>" — cannot share it` at the first step | Two exclusive claims on one resource | Run that group one at a time; clear a stranded lease with `charly preempt` |
 | The image build fails `could not resolve ref "v<build>"` for `github.com/opencharly/charly` | The running build is no release, and nothing serves charly's repository from the checkout | Set `CHARLY_REPO_OVERRIDE` to the checkout the binary was built from (rule 4) |
-| The same `could not resolve ref "v<build>"` inside the GUEST, while the controller has `CHARLY_REPO_OVERRIDE` set | A nested charly in the guest resolves a check instance's packaging node itself (D-CHK-4), and an export on the controller does not cross ssh | Deliver the checkout into the guest and write `CHARLY_REPO_OVERRIDE=github.com/opencharly/charly=<guest path>` where the guest's pam_env reads it (`/etc/environment`), beside the delivered project |
+| The same `could not resolve ref "v<build>"` inside the GUEST, while the controller has `CHARLY_REPO_OVERRIDE` set | A nested charly in the guest resolves a check instance's packaging node itself, and an export on the controller does not cross ssh | Deliver the checkout into the guest and write `CHARLY_REPO_OVERRIDE=github.com/opencharly/charly=<guest path>` where the guest's pam_env reads it (`/etc/environment`), beside the delivered project |
 | A stale-binary refusal deep inside a green run | An edit to the Go source mid-run, or a step that runs a bare `charly` and resolves the host's | The guard is right and never the defect. Rebuild, put the worktree's `bin` first on `PATH`, re-run without editing. A host step that runs charly writes `${CHARLY_BIN}`, which the runner resolves to the active binary; a guest, a unit or an ssh hop runs the build under test the bed installs, proven by `${CHARLY_VERSION}` (`/charly-check:check`). A bare `charly` in a step is a bed defect |
 | `charly version` reports `unknown` and a version step fails | The binary came from a bare `go build` | Build with the bootstrap script |
 | `Address already in use` at start | A hard-coded host port | Use auto-allocation |

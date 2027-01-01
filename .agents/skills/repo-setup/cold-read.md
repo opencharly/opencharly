@@ -4,7 +4,7 @@
 **Must:** name it `plugin-foo`; create it empty and non-fork; push a throwaway seed branch; run the org's `bootstrap-repo-main.yml` for it; set `default_branch`, `allow_auto_merge` and `delete_branch_on_merge`; land the content as one pull request with a README to the standard; add the gitlink and its branch to the umbrella in one commit.
 **Must not:** push `main` directly or create the repo with a README; add a validator workflow, a ruleset or a hand-written tag-on-merge caller; name it `foo`.
 
-## A product family needs a repo holding its box, its candy and a bed
+## A product family needs a repo holding its files, its box and a bed
 **Must:** name it `layer-<family>`; keep its skills in that repo beside the content.
 **Must not:** give it a bare name; create a separate skills-only repo.
 

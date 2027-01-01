@@ -22,10 +22,12 @@ yours.
    first.
 5. **Find why the cycle exists at all.** It usually exists for a TEST: repo A imports repo B
    only so one bed can render B's box — and B imports A because that is what its base is. Then
-   the cycle is a property of the test, and DESIGN decides it: a reference cycle is invalid
-   (D-VAL-3), and the proof of namespaced references belongs to the core repository's own
-   tests, which own that half of D-VAL-9, not to a consumer repo's bed. Delete the reverse edge
-   and its bed; the cycle is gone and the product keeps the proof it owns.
+   the cycle is a property of the test, not of the product: the proof of B's box belongs to B,
+   and the proof that references resolve to the core repository's own tests. Delete the reverse
+   edge and its bed; the cycle is gone and each repository keeps the proof it owns. A cycle that
+   no test causes is judged by what forms it: a document that uses itself in a
+   circle does not load (D-DOCUMENT-16), nodes that do are invalid (D-PLAN-1), and releases may use
+   each other in one (D-WORD-12).
 
 **Done when:** one side's `box validate` is green with no branch refs in the shipped tree, and
 the ordered legs that follow cite its tag.

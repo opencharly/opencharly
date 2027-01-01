@@ -11,12 +11,11 @@ description: |-
 When a change removes or reshapes something that was usable — and whenever you are tempted to
 split work, keep an old path alive, or decide how much belongs in one pull request.
 
-**The plugin contract is never cut over once it has started**, with the first `spec` release of the
-one method-table service (D-PLUG-9: protocol, host and store tables, plugin repositories' document
-schema). From then nothing an existing plugin uses there is removed or changed: such a plan changes,
-or goes to the keeper. The sdk's Go API is not on that list: an existing plugin keeps building on its
-own sdk tag, so an sdk rename is an ordinary cutover in sdk's next tag. The rules below cover
-everything else, and the contract before it starts: a plugin released by then is not on it, keeps
+**The contract is never cut over: it only grows** (D-PLUGIN-5). A property of `DESIGN.cue` is added,
+never removed or given another meaning, so that each release works with every later core: a plan that
+needs otherwise changes, or goes to the keeper. The sdk's Go API is not part of the contract: an
+existing plugin keeps building on its own sdk tag, so an sdk rename is an ordinary cutover in sdk's
+next tag. The rules below cover everything else. A plugin that is not written for the contract keeps
 working on its own pins, and moves onto it in one hard cutover when its repository is changed.
 
 ## Rules
@@ -127,7 +126,7 @@ consumers see, a bug fix with no schema or API change, a docs-only change. C1, C
 | "It is secondary", "optional", "an honest scoping finding" | An excuse wearing honesty | It is in the plan's scope: do it. A real conflict in the plan is a question for the keeper |
 | Working code is reverted to create a stopping point | The worst form of the excuse | Keep it and land it |
 | DESIGN's form for a construct needs a newer toolchain than the repository's | The older toolchain cannot parse or build that form | Move the toolchain and write DESIGN's form in the same leg of that repository, merged and tagged before its consumers adopt it (AGENTS.md *The change chain*); never re-spell the old form in between |
-| A tolerance or inert no-op kept "until its last consumer goes" | A compatibility path (rule 3; D-LAW-1): a consumer on its older tag needs none | Delete it in this cutover: a consumer keeps building on its older tag and adapts when it adopts the new one. One already in the tree is filed debt, retired by the change that touches it |
+| A tolerance or inert no-op kept "until its last consumer goes" | A compatibility path (rule 3): a consumer on its older tag needs none | Delete it in this cutover: a consumer keeps building on its older tag and adapts when it adopts the new one. One already in the tree is filed debt, retired by the change that touches it |
 
 ## References
 
