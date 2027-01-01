@@ -17,15 +17,15 @@ or picking the work back up after an interruption.
    a summary, an ended goal, "out of scope" and silence are never the end of a task.
 2. **WAITING needs all three**: every thread you watch (every open one you sent a message on)
    awaits an external event; the ONE watcher is armed over them; nothing else is actionable —
-   `due` lists no `ASK`, `BLOCK` or `RELINQUISH` addressed to you, no ready issue and no `HELP` of the work order you will take
-   (which work is split for one: `/charly-internals:cutover-policy`),
+   `due` lists no `ASK`, `BLOCK` or `RELINQUISH` addressed to you; no eligible ready issue remains,
+   and the relevant hive discussion has no eligible open help request (HIVE.md, *Finding the
+   other members*),
    no close-out step. Never wait for something to happen: watching nothing, there is nothing to
    wait for, so take the next item. When there is none, you are done, or you `announce available` on
-   your hive's discussion and wait there until your `STATUS` ends (HIVE.md, *Finding the other
-   members*).
-3. **STOPPED has two forms only**: done — fully solved, fully upstreamed, closed out, and every
-   thread you watch closed — or a question for the keeper from the rulebook's closed list, once
-   nothing else is actionable.
+   your hive's discussion and wait until `STATUS` ends. Read the discussion at existing authorized checks
+   and on returning from a wait (HIVE.md, *Finding the other members*), not just the issue watcher.
+3. **STOPPED** follows AGENTS.md, *The work loop*: stop when directed or when authorization ends,
+   when done, or for a question for the keeper from the closed list once nothing else is actionable.
 4. **What a question for the keeper is, and what an ask leaves running, are AGENTS.md's** (*The
    work loop*: the closed list K1 to K8, and what is never a question).
 5. **The threads are the record, and an interruption only adds to it** (HOP.md rule 1). A new

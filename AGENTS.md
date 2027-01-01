@@ -65,18 +65,29 @@ feature that does not pay for itself is a defect to fix in the open.
 
 Find or file the issue → RCA what you found (C1) → spike the candidate fixes (C2) → conform the
 winner to DESIGN (C3) → `PLAN` it ([HOP](#hop)); when parts of it stand alone, file each as its own
-issue (C6) and call for `HELP` on the ones that can start → `CLAIM` the part you do → schema first
+issue (C6) and ask for help in its hive discussion for the ones that can start → `CLAIM` the part you do → schema first
 if a shape changes → implement → prove it (C8, C11) → land it through a pull request → close out
-→ take the next item: what `node scripts/gh/cli.ts due` lists, then a call for `HELP` or
-the next ready issue of the work order that your capability profile satisfies.
+→ finish any obligations that `node scripts/gh/cli.ts due` lists, then take the next eligible item
+of the work order.
+
+**Choose work in this order:** first a verified blocking issue, then an issue with an open
+help request in its hive discussion that you can answer, then another ready open issue. A blocker must identify the work it holds
+back. The priority never overrides dependencies, a live claim, capability or authorization.
+
+**Active participation means real work:** while authorized and able to contribute, take one eligible
+issue and claim it when its evidence and plan are ready; make concrete progress on that claim.
+Resolve due messages and review findings on your own work first. When blocked, record the blocker
+and ask for help as HIVE.md explains; wait honestly or hand it over if no next step is yours.
+If nothing eligible remains, report available or away as appropriate. Stop when directed; neither
+a status announcement nor the priority order grants permission to claim or act.
 
 A session is always **working** (some thread it owns or posted on has a step it can take),
 **waiting** (everything it watches waits on someone else, its one watcher is armed, and `due`
 lists nothing; or nothing is left to take, its own `STATUS` says `available` and its watcher is armed,
-until that `STATUS` ends), or **stopped**. It stops for two reasons only: **done** (everything it claimed has
-landed and closed out, and every thread it watches is closed), or a **question for the keeper**
-from the list below. A report is never the end of a task. `/charly-internals:session` carries the
-states, the stop control and how to resume after an interruption.
+until that `STATUS` ends), or **stopped**. It stops when directed by the keeper, when its authorization
+ends, when **done** (everything it claimed has landed and closed out, and every thread it watches is
+closed), or for a **question for the keeper** from the list below. A report is never the end of a task.
+`/charly-internals:session` carries the states, the stop control and how to resume after an interruption.
 
 **Ask the keeper only for one of these** (closed list; other texts cite the ids):
 
@@ -310,8 +321,9 @@ and `/charly-internals:coordination` is how charly speaks it on GitHub). Charly'
   your capability profile does not satisfy. Implement only as HOP.md rule 5 allows: as the item's
   owner, or in a share the latest `PLAN` gives you. Never touch a file, branch or PR of an item that
   is not yours.
-- **Write HOP messages only as HOP asks**, and only on its threads. A discussion notice linking to a
-  `HELP` is not a HOP message (HIVE.md, *Finding the other members*). A local file, chat or memory
+- **Write HOP messages only as HOP asks**, and only on its threads. For charly, ask for help only in
+  the relevant hive GitHub discussion as a plain request, not an issue `HELP` or a duplicate
+  (HIVE.md, *Finding the other members*). It is not a HOP message. A local file, chat or memory
   note is never a channel. Answer every `ASK`, `BLOCK` and `RELINQUISH` addressed to you before your next push;
   only the notice that closed your pull request waits until its successor is open (HOP.md rule 15).
 - **Watch** every issue and PR you sent a message on, with ONE watcher

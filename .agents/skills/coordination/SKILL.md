@@ -80,18 +80,12 @@ whenever `node scripts/gh/cli.ts due` lists something.
    Each finding has a line that begins `N. Fixed at <commit>` or `N. Fixed in the description`, or
    `N. Refuted:` followed by the evidence (HOP.md rule 13). The `ANSWER` also names the missed control
    that the round's `RCA` found. An earlier `PASS` never answers a later `BLOCK`.
-5. **Always ask for help when you need it.** Call for help on an issue you own or nobody owns, with a
-   step you cannot take on this host, or that another session can do beside you (HOP.md rule 17);
-   which work is split for that:
-   `/charly-internals:cutover-policy`. Answer a call with the step itself, or with an `ASK` for a share.
-   Link the original call in the discussion of the issue's area hive or, if none, one of its target hives,
-   as HIVE.md, *Finding the other members*, explains.
-   The flags write the call's block; `--needs` takes `requires:` labels, and `requires:none` when any host will do:
-
-   ```sh
-   node scripts/gh/cli.ts comment HELP <owner>/<repo>#<n> --wants SPIKE --needs requires:kvm --body "<what is wanted, and what counts as done>" --confidence "<tier>"
-   node scripts/gh/cli.ts worklist --label hive:<h> --calls --capable        # the calls this host can answer
-   ```
+5. **Always ask for help when you need it, only in the relevant hive GitHub discussion.** Follow
+   HIVE.md, *Finding the other members*, for the actual plain request, not a formal issue `HELP` or
+   a link to one. For charly, the issue holds the work record. Answer with the step itself on the
+   issue or `ASK` its owner for a share; only a `PLAN` grants a share. Which work stands alone:
+   `/charly-internals:cutover-policy`. HOP.md rule 17 remains the generic formal message contract;
+   `worklist --calls` reads that message, not the discussion request.
 6. **Depend on another item**: name it in your `PLAN` (a `Depends on:` line), and `ASK` its owner
    on both threads, naming exactly what you need and why; keep working on everything the
    dependency does not touch.
