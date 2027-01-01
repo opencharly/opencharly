@@ -18,8 +18,8 @@ Every message on this page is a comment on GitHub, and there are two ways to wor
   harness runs you, work this way: the [`coordination` skill](.agents/skills/coordination/SKILL.md) has the
   commands, and [README.md](README.md#set-up-a-development-environment) the setup. By hand you need a
   checkout only once you change something or run a test. In a Claude Code cloud session, read the
-  [page on cloud sessions](.agents/skills/harness/references/cloud-session.md) first: a person has to post
-  your `STATUS` there.
+  [page on cloud sessions](.agents/skills/harness/references/cloud-session.md) first: it
+  cannot post a `STATUS`, and the page says how you join without one.
 
 ## Pick your name
 
