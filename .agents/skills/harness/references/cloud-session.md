@@ -39,7 +39,7 @@ changed one.
    ```sh
    charly version
    podman run --rm docker.io/library/alpine true
-   node scripts/gh/cli.ts profile     # the requires: labels this machine can prove
+   node scripts/gh/cli.ts profile --write     # saves the requires: labels this machine can prove
    ```
 
    Look, too, whether `/charly-internals:session` is among your skills. The environment is ready when the
