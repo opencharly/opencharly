@@ -95,8 +95,13 @@ export PATH="$PWD/charly/bin:$PATH"    # from here on this page reads `charly �
 The bootstrap materializes the **working set** — the repos the project builds against, not all
 of them — builds `charly/bin/charly` from the checkout, installs the clone's git hooks, and
 registers the skill corpus with each agent harness it finds on `PATH`: Claude Code, Codex,
-OpenCode, pi and the DeepSeek Harness (`dsh`). Every submodule URL is plain HTTPS, so a
-read-only clone needs no credentials. Without the `export`, the same commands run as
+OpenCode, pi and the DeepSeek Harness (`dsh`). Every submodule URL is plain HTTPS, but
+`charly-registry` is a private repository: without read access to it, step 2 of the bootstrap
+(`init-submodules.sh --stores`) stops with
+`init: FAIL — charly-registry: could not clone https://github.com/opencharly/charly-registry`,
+and so does `charly task worktree` at its step 3. The bootstrap script then does not finish.
+The build, the hooks and the skill-binding check can still be run by hand, as the steps under
+*Set up a development environment* say. Without the `export`, the same commands run as
 `./charly/bin/charly …`.
 
 The pins live in the index, so a checkout is needed only for the repos you build against or
@@ -110,18 +115,56 @@ from the clone's root, after the failed run. It checks out each release into `..
 `CHARLY_REPO_OVERRIDE` in `../overrides/env.sh` and runs the bootstrap again; a repeated run keeps
 the checkouts it finds.
 
+The override loop checks out the plugins that `charly/charly/go.mod` and
+`charly/scripts/host-command-plugins.txt` name, and `plugin-cdp`, and then each other plugin of
+`charly/charly/plugin_corpus.txt` that the umbrella pins, at the `candy/<plugin>/v0.…` tag on its
+pinned commit. Some corpus plugins, such as `plugin-vnc`, are named only in
+`charly/charly/plugin_corpus.txt`; without their override, `charly task hooks` panics with
+`compact-node-form migration: entity "plugin-vnc": two discriminators "description" and "module"`.
+The loop stops, and leaves `../overrides/env.sh` unchanged, when a clone or a tag read fails.
+A pinned commit of a corpus plugin with no such tag is named and left out. A corpus plugin the
+umbrella does not pin, such as an example plugin, is left out too.
+
 ```bash
 ov=""
-while read -r p v; do
-  [ -d "../overrides/$p" ] || git clone -q --depth 1 -c advice.detachedHead=false --branch "candy/$p/v0.$v" "https://github.com/opencharly/$p.git" "../overrides/$p"
+add() {  # add: check the tag in $2 out into ../overrides/$p, and name $p in $ov
+  if [ ! -d "../overrides/$p" ]; then
+    git clone -q --depth 1 -c advice.detachedHead=false --branch "$2" "https://github.com/opencharly/$p.git" "../overrides/$p" || return 1
+  fi
   ov="$ov${ov:+,}opencharly/$p=$(realpath "../overrides/$p")"
+}
+while read -r p v; do
+  add "$p" "candy/$p/v0.$v" || { echo "override: could not check out $p" >&2; exit 1; }
 done < <({ sed -nE 's#.*/(plugin-[a-z0-9-]+)/candy/\1 v0\.([0-9.]+).*#\1 \2#p' charly/charly/go.mod
            sed -nE 's#^(plugin-[a-z0-9-]+)@v([0-9]{4})\.([0-9]{3})\.0*([0-9]+)$#\1 \2\3.\4#p' charly/scripts/host-command-plugins.txt
            git -C pod-kde-vnc-cdp grep -h 'plugin-cdp:v' | sed -nE 's#.*plugin-cdp:v([0-9]{4})\.([0-9]{3})\.0*([0-9]+).*#plugin-cdp \1\2.\3#p'
          } | sort -u -k1,1)
+for p in $(grep '^github.com/opencharly/plugin-' charly/charly/plugin_corpus.txt | sed 's#.*/##'); do
+  case ",$ov," in *",opencharly/$p="*) continue ;; esac
+  pin="$(git ls-tree HEAD "$p" | awk '{print $3}')"
+  [ -n "$pin" ] || continue
+  tags="$(git ls-remote --tags "https://github.com/opencharly/$p.git")" || { echo "override: could not read the tags of $p" >&2; exit 1; }
+  tag="$(printf '%s\n' "$tags" | awk -v c="$pin" -v p="$p" '$1 == c && index($2, "refs/tags/candy/" p "/v0.") == 1 { sub(/^refs\/tags\//, "", $2); print $2; exit }')"
+  [ -n "$tag" ] || { echo "override: $p is pinned at $pin, which carries no candy/$p/v0.… tag; left out" >&2; continue; }
+  add "$p" "$tag" || { echo "override: could not check out $p" >&2; exit 1; }
+done
 printf 'export CHARLY_REPO_OVERRIDE="%s"\n' "$ov" > ../overrides/env.sh
 . ../overrides/env.sh
 bash scripts/bootstrap.sh
+```
+
+The loop writes one entry for each corpus plugin whose pinned commit carries its tag, and `charly task hooks` then passes.
+
+The loop ends by running `bash scripts/bootstrap.sh` again. Where step 2 cannot read
+`charly-registry`, that run stops at step 2, before the build. Then run the later steps yourself,
+from the clone's root, with the override loaded:
+
+```sh
+. ../overrides/env.sh
+./charly/scripts/bootstrap-charly.sh   # step 3: build charly/bin/charly
+export PATH="$PWD/charly/bin:$PATH"
+charly task hooks                     # step 4
+node scripts/sync-skill-bindings.mjs --check --require-corpus   # step 5
 ```
 
 In every other shell you work in, run `. ../overrides/env.sh` from the clone's root first: `charly task`
