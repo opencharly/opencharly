@@ -31,7 +31,7 @@ verb owns it — `git-submodules`, from `plugin-task` — in four modes: `status
 `charly task pins --param MODE=currency` reads the recorded gitlink and the remote — no
 checkout — and reports one state per pin:
 
-`verify` judges the pins a change owes with `charly task pins-touched` (D-REF-10), against what each
+`verify` judges the pins a change owes with `charly task pins-touched` (AGENTS.md, U3), against what each
 producer serves when it runs, so a release that appears while the change is open is adopted before
 it lands:
 

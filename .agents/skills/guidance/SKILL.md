@@ -61,7 +61,7 @@ and whenever you must decide where a new fact belongs.
 4. **Scan the added lines.** Before a push that adds or rewrites prose, read the lines the diff
    ADDS for the vocabulary history and identifiers leave behind — a history word and an issue or
    PR number are present-state findings there, a section number of DESIGN is a citation to replace
-   with the requirement's ID (D-LAW-12), and a phrase carried through a rewrite is an added line
+   with the requirement's ID (D-TEXT-2), and a phrase carried through a rewrite is an added line
    like any other. A scan whose own pattern line is in the diff hits itself: drop that line first,
    and read whatever else it prints:
 

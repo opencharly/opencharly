@@ -11,7 +11,7 @@ number of `requires:` values. The sets are closed and identical in every reposit
 | `category:` | which capability the remedy changes or exercises | `runtime`, `delivery`, `verification`, `experience`, `governance`, `hygiene` |
 | `type:` | what the remedy is | `fix`, `feat`, `chore`, `docs`, `spec`, `decision`, `repo` |
 | `basis:` | what the issue is measured against | `behavior`, `rulebook`, `outdated`, `request`, `debt` |
-| `requires:` | what the host of the fresh C11 proof needs | hardware, privilege, deployment kind (what a box or a candy is deployed as, such as `vm` or `kubernetes`), engine, VM backend or host distro; `none` says "checked, needs nothing"; leaving the axis out declares no environment |
+| `requires:` | what the host of the fresh C11 proof needs | hardware, privilege, deployment kind (what the thing under test runs as, such as `vm` or `kubernetes`), engine, VM backend or host distro; `none` says "checked, needs nothing"; leaving the axis out declares no environment |
 
 There are no severity, priority, size, status, session or owner labels: urgency and state are the
 issue text, its open or closed state, its assignee and its HOP messages.
