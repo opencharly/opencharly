@@ -128,5 +128,5 @@ tool or a gate is missing; and before you touch any harness configuration or hoo
 ## References
 
 - `references/roles.md` — step 1: every role and its mechanism per harness.
-- `references/cloud-session.md` — before the first commit or message of a Claude Code cloud session.
+- `references/cloud-session.md` — before any work in a Claude Code cloud session, or when setting up its environment.
 - `references/grok-bot.md` — before any work on a Grok Bot box, or when setting up its environment.

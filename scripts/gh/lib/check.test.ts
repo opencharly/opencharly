@@ -57,7 +57,7 @@ afterEach(() => {
   globalThis.fetch = realFetch;
 });
 
-const due = () => ({ owned: [{ key: KEY, isPr: false, why: ["posted"], title: "an issue" }], dues: [] });
+const due = () => ({ owned: [{ key: KEY, isPr: false, why: ["posted"], title: "an issue" }], dues: [], unread: [] as any[] });
 const opts = (extra: Record<string, unknown> = {}) => ({ agent: SLUG, repo: REPO, state: join(dir, "state.json"), due, ...extra });
 
 test("the first run reports every item once, and the next run reports nothing new", async () => {
@@ -72,6 +72,14 @@ test("the first run reports every item once, and the next run reports nothing ne
   const second = await runCheck(opts());
   assert.equal(second.code, 0);
   assert.deepEqual(second.result.new, []);
+});
+
+test("a thread GitHub refuses leaves the run incomplete, and the last success where it was", async () => {
+  stub({ comments: [] });
+  const run = await runCheck(opts({ due: () => ({ ...due(), unread: [{ key: "opencharly/shut#1", why: "REST 403" }] }) }));
+  assert.equal(run.code, 3);
+  assert.deepEqual(run.result.incomplete, ["opencharly/shut#1: REST 403"]);
+  assert.equal(run.result.lastSuccessAt, null);
 });
 
 test("an edited comment is reported once, as edited", async () => {
@@ -200,7 +208,7 @@ function stubPr(world: ReturnType<typeof prWorld>) {
 }
 
 const prOpts = (min: number) => opts({
-  due: () => ({ owned: [{ key: KEY, isPr: true, why: ["posted"], title: "a pull request" }], dues: [] }),
+  due: () => ({ owned: [{ key: KEY, isPr: true, why: ["posted"], title: "a pull request" }], dues: [], unread: [] }),
   now: at(min),
 });
 
@@ -353,7 +361,7 @@ test("the recent comment scan tracks unowned threads that address or mention the
       return json({ message: "unexpected " + path }, 404);
     }) as typeof fetch;
   };
-  const none = () => ({ owned: [], dues: [] });
+  const none = () => ({ owned: [], dues: [], unread: [] });
   install();
   const first = await runCheck(opts({ due: none, now: at(0) }));
   assert.equal(first.code, 0, JSON.stringify(first.result.incomplete));
@@ -625,7 +633,7 @@ test("a closed thread is kept for 14 days after the check first sees it closed, 
       return base(input, init);
     }) as typeof fetch;
   };
-  const none = () => ({ owned: [], dues: [] });
+  const none = () => ({ owned: [], dues: [], unread: [] });
   const day = 24 * 60;
   const step = async (minutes: number, o: Record<string, unknown> = { due: none }) => {
     install();
@@ -715,7 +723,7 @@ function olderMentionWorld() {
   };
   const step = async (minutes: number, mention?: { thread: number; ageMin: number }, extra: Record<string, unknown> = {}) => {
     install(minutes, mention);
-    const run = await runCheck(opts({ due: () => ({ owned: [], dues: [] }), now: at(minutes), ...extra }));
+    const run = await runCheck(opts({ due: () => ({ owned: [], dues: [], unread: [] }), now: at(minutes), ...extra }));
     assert.equal(run.code, 0, JSON.stringify(run.result.incomplete));
     return run;
   };
@@ -816,7 +824,7 @@ test("runCheck without state keeps each slug's state in the default state direct
   try {
     const path = join(stateRoot, "check", SLUG + ".json");
     const other = "other-bee-bee";
-    const defaults = (agent = SLUG) => ({ agent, due: () => ({ owned: [], dues: [] }), repo: REPO });
+    const defaults = (agent = SLUG) => ({ agent, due: () => ({ owned: [], dues: [], unread: [] }), repo: REPO });
     stub({ comments: [], discussions: [{ number: 9, title: "hive:charly", updatedAt: new Date().toISOString(), comments: [dc(501)] }] });
     const first = await runCheck(defaults());
     assert.equal(first.code, 0, JSON.stringify(first.result.incomplete));

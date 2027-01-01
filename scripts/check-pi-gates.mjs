@@ -443,6 +443,19 @@ export default { Type };
     };
     const listed = (dir, slug) =>
       git(dir, "worktree", "list", "--porcelain").stdout.includes(`/.worktrees/${slug}`);
+    // Root may write a read-only directory, so a run as root hands `dirs` to `nobody` and acts as that user.
+    const asNormalUser = async (dirs, act) => {
+      if (process.geteuid() !== 0) return act();
+      const nobody = Number(spawnSync("id", ["-u", "nobody"], { encoding: "utf8" }).stdout);
+      chmodSync(process.env.TMPDIR, 0o711);
+      spawnSync("chown", ["-R", String(nobody), ...dirs]);
+      process.seteuid(nobody);
+      try {
+        return await act();
+      } finally {
+        process.seteuid(0);
+      }
+    };
     const fireRemove = (dir, slug) => remove.execute("gate", { slug }, undefined, undefined, { cwd: dir });
 
     // F1 — the ORDINARY refusal: a worktree holding an untracked file. The `--force` retry must
@@ -509,7 +522,7 @@ export default { Type };
     mkdirSync(ro, { recursive: true });
     writeFileSync(join(ro, "g.txt"), "x\n");
     chmodSync(ro, 0o500);
-    const r5 = await fireRemove(d5, "readonly");
+    const r5 = await asNormalUser([d5, w5], () => fireRemove(d5, "readonly"));
     chmodSync(ro, 0o700);
     expect(
       existsSync(w5) && r5.isError === true && r5.details?.removed === false,

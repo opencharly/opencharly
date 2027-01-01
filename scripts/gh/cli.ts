@@ -126,12 +126,13 @@
  *   ARM      <item>  <state>   (the baseline; an item that already needs you wakes once at arm)
  *   NEEDS-YOU  <n> item(s) …: <item>, …   (stderr, at a --no-arm-wake re-arm)
  *   HELP     <item>  from=<slug> wants=<step> needs=<labels> until=<time>: <first line>   (the STATUS says available)
+ *   UNREAD   <item>  GitHub refuses this session a thread that began to name it
  *   FREE-ENDED  <hive>  the STATUS of a session with nothing in flight has ended
  *   TIMEOUT  no event within <n>s
  * Run it as the harness's MANAGED background command (never `&`/`disown`): its exit is the
  * wake. Re-arm after acting on a wake; arming the same watch again takes over the old one.
  *
- * EXIT  0 event / success · 1 a finding (due --check) · 2 the stop control refuses · 3 the keeper's approval is awaited (pr-check) · 4 timeout · 5 usage or API error ·
+ * EXIT  0 event / success · 1 a finding (due --check) · 2 the stop control refuses, or GitHub refuses what `due --owed` reads · 3 the keeper's approval is awaited (pr-check) · 4 timeout · 5 usage or API error ·
  *       6 this session's earlier watcher did not exit · 7 rate limit with no reset named within the hour · 8 the initial poll failed, or the owned set could not be read at two polls in a row · 143 terminated
  */
 import { CLI_FILE, commandFlagsOf, guidanceProblems } from "./lib/guidance.ts";
@@ -143,7 +144,7 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { text as readText } from "node:stream/consumers";
 import { pathToFileURL } from "node:url";
-import { GhError, RateLimitedError, ghJson, rateLimitMessage } from "./lib/github.ts";
+import { GhError, RateLimitedError, ghJson, rateLimitMessage, refusedByGitHub } from "./lib/github.ts";
 import {
   PROFILE_ENV,
   REQUIRES_NONE,
@@ -488,9 +489,19 @@ function unwatchedOf<T extends { key: string }>(owned: T[], me: Me): T[] {
   return ownedMarks(me).some((m) => covered.has(m)) ? [] : owned.filter((o) => !covered.has(o.key));
 }
 
-/** A search that stopped at its page limit is a WINDOW: say so, loudly. */
-function noteTruncated(what: string, r: SearchResult, err: (s: string) => void): void {
-  if (r.truncated) err(`gh: ${what} read ${r.threads.length} of ${r.total} matches — the result is INCOMPLETE; narrow it with --repo or --org`);
+/** Each thread of a search that GitHub refuses to this token, on a line of its own. */
+const notRead = (r: Pick<SearchResult, "unread">): string[] => r.unread.map((u) => `not read: ${u.key}: ${u.why}`);
+
+/** What to do about them: no waiting and no narrower search brings them back. */
+const GIVE_ACCESS = "give this session access to their repositories and ask again";
+
+const unreadLine = (key: string): string => `UNREAD  ${key}  GitHub refuses it, so what it asks is not known: ${GIVE_ACCESS}`;
+
+/** A search that stopped at its page limit is a WINDOW, and so is one with threads GitHub refuses: say so, loudly. */
+function noteIncomplete(what: string, r: SearchResult, err: (s: string) => void): void {
+  for (const line of notRead(r)) err(line);
+  if (r.unread.length) err(`gh: ${what}: GitHub refuses ${r.unread.length} thread(s) — the result is INCOMPLETE; ${GIVE_ACCESS}`);
+  if (r.truncated) err(`gh: ${what} read ${r.threads.length + r.unread.length} of ${r.total} matches — the result is INCOMPLETE; narrow it with --repo or --org`);
 }
 
 // --- comment --------------------------------------------------------------------------------
@@ -842,9 +853,11 @@ async function readDue(flags: Record<string, string>, me: Me, err: (s: string) =
   const now = nowEpoch();
   const open = await inFlightThreads(org, me, now, opts);
   const merged = await mergedThreads(org, me, uint(flags.days, 14, "days"), now, opts);
-  noteTruncated("the threads in flight", open, err);
-  noteTruncated("the merged pull requests", merged, err);
-  return { now, owned: ownedSet(open.threads, me, now), dues: obligations(open.threads, merged.threads, me, now) };
+  noteIncomplete("the threads in flight", open, err);
+  noteIncomplete("the merged pull requests", merged, err);
+  // The closed threads and the merged pull requests overlap.
+  const unread = [...new Map([...open.unread, ...merged.unread].map((u) => [u.key, u])).values()];
+  return { now, owned: ownedSet(open.threads, me, now), dues: obligations(open.threads, merged.threads, me, now), unread };
 }
 
 // The push hook's question: what is due on the threads that address this session.
@@ -853,8 +866,8 @@ async function readDue(flags: Record<string, string>, me: Me, err: (s: string) =
 async function readOwed(flags: Record<string, string>, me: Me, err: (s: string) => void) {
   const now = nowEpoch();
   const res = await owedThreads(flags.org ?? DEFAULT_ORG, me, now);
-  noteTruncated("the threads that address this session", res, err);
-  return { now, owned: [] as ReturnType<typeof ownedSet>, dues: obligations(res.threads, [], me, now, true) };
+  noteIncomplete("the threads that address this session", res, err);
+  return { now, owned: [] as ReturnType<typeof ownedSet>, dues: obligations(res.threads, [], me, now, true), unread: res.unread };
 }
 
 async function cmdDue(argv: string[], out: (s: string) => void, err: (s: string) => void): Promise<number> {
@@ -862,19 +875,30 @@ async function cmdDue(argv: string[], out: (s: string) => void, err: (s: string)
   onlyFlags(flags, COMMAND_FLAGS["due"]);
   if (pos.length) throw new UsageError(`due takes no positional argument (got '${pos[0]}')`);
   const me = requireMe(flags);
-  if (flags.owed === "1" && flags.check === "1") throw new UsageError("due --owed answers what is owed, not what is watched: it takes no --check");
-  const { now, owned, dues } = flags.owed === "1" ? await readOwed(flags, me, err) : await readDue(flags, me, err);
+  const owed = flags.owed === "1";
+  if (owed && flags.check === "1") throw new UsageError("due --owed answers what is owed, not what is watched: it takes no --check");
+  let read;
+  try {
+    read = owed ? await readOwed(flags, me, err) : await readDue(flags, me, err);
+  } catch (e: any) {
+    if (!owed || !refusedByGitHub(e)) throw e;
+    err(`gh due: ${e.message}`);
+    return EXIT.BLOCK;
+  }
+  const { now, owned, dues, unread } = read;
   const unwatched = flags.check === "1" ? unwatchedOf(owned, me) : [];
   if (flags.json === "1") {
-    out(JSON.stringify({ owned, dues, unwatched }));
+    out(JSON.stringify({ owned, dues, unwatched, unread }));
   } else {
     for (const o of owned) out(`OWNED  ${o.key}  ${o.why.join("+")}  ${o.title}`);
     for (const d of dues) out(dueLine(d, now));
     for (const u of unwatched) out(`UNWATCHED  ${u.key}  ${u.why.join("+")}`);
-    if (!dues.length && !unwatched.length) out("OK  nothing is due");
+    for (const u of unread) out(unreadLine(u.key));
+    if (!dues.length && !unwatched.length && !unread.length) out("OK  nothing is due");
   }
+  if (owed) return unread.length ? EXIT.BLOCK : EXIT.OK;
   const dueNow = dues.filter((d) => d.at <= now);
-  return flags.check === "1" && (dueNow.length || unwatched.length) ? EXIT.FINDING : EXIT.OK;
+  return flags.check === "1" && (dueNow.length || unwatched.length || unread.length) ? EXIT.FINDING : EXIT.OK;
 }
 
 // --- worklist and profile -------------------------------------------------------------------
@@ -916,7 +940,7 @@ async function cmdWorklist(argv: string[], out: (s: string) => void, err: (s: st
   if (flags.repo && !/^[^/\s]+\/[^/\s]+$/.test(flags.repo)) throw new UsageError("--repo must be owner/repo");
   await refuseUnknownLabels(flags.repo ? flags.repo.split("/")[0] : flags.org ?? DEFAULT_ORG, labels);
   const res = await labelThreads(flags.repo ? `repo:${flags.repo}` : `org:${flags.org ?? DEFAULT_ORG}`, labels);
-  noteTruncated("the work order", res, err);
+  noteIncomplete("the work order", res, err);
   // The capability filter: an issue matches iff every requires: label on it is in the declared set.
   const profilePath = flags.profile || (flags.capable === "1" ? process.env[PROFILE_ENV] || defaultProfilePath() : "");
   const capabilities = profilePath ? readProfile(profilePath) : [];
@@ -999,6 +1023,7 @@ async function cmdWatch(argv: string[], out: (s: string) => void, err: (s: strin
   const marks = flags.owned === "1" ? ownedMarks(me) : [];
   if (marks.length) recordArmed([...marks, ...explicit.map((i) => i.key)]);
   let armedEpoch = nowEpoch();
+  const refused = new Set<string>();
   if (flags.owned === "1" || me.agent) {
     try {
       const open = await afterReset(
@@ -1009,7 +1034,8 @@ async function cmdWatch(argv: string[], out: (s: string) => void, err: (s: strin
         abort.signal,
         err,
       );
-      noteTruncated("the owned set", open, err);
+      noteIncomplete("the owned set", open, err);
+      for (const u of open.unread) refused.add(u.key);
       const mine = ownedItems(ownedSet(open.threads, me, nowEpoch()));
       const have = new Set(explicit.map((i) => i.key));
       const missing = mine.filter((i) => !have.has(i.key));
@@ -1037,7 +1063,9 @@ async function cmdWatch(argv: string[], out: (s: string) => void, err: (s: strin
   }
   if (idle && !free) {
     throw new UsageError(
-      "nothing to watch — this session sent no message on an open issue or pull request, and owes or awaits no answer, and no item was named: there is nothing to wait for, so take the next item (`due`, then the work order's `worklist --capable`), or `announce available` and wait until your STATUS ends, or stop as done",
+      refused.size
+        ? `no thread of this session could be read — ${GIVE_ACCESS}`
+        : "nothing to watch — this session sent no message on an open issue or pull request, and owes or awaits no answer, and no item was named: there is nothing to wait for, so take the next item (`due`, then the work order's `worklist --capable`), or `announce available` and wait until your STATUS ends, or stop as done",
     );
   }
   const wait = freeWait(free, idle, timeoutSec, nowEpoch());
@@ -1045,7 +1073,7 @@ async function cmdWatch(argv: string[], out: (s: string) => void, err: (s: strin
   const freshCalls = async (): Promise<HelpCall[]> => {
     if (!free) return [];
     const { calls, found } = await helpWanted(flags.org ?? DEFAULT_ORG, free, nowEpoch(), { signal: abort.signal });
-    noteTruncated("the calls for help", found, err);
+    noteIncomplete("the calls for help", found, err);
     return calls.filter((c) => !known.has(callLine(c)) && known.add(callLine(c)));
   };
   if (free) {
@@ -1062,10 +1090,14 @@ async function cmdWatch(argv: string[], out: (s: string) => void, err: (s: strin
   }
   const forget = recordArmed(its.map((i) => i.key));
   const org = flags.org ?? DEFAULT_ORG;
-  const changed = ownedGrowth(org, me, armedEpoch, { signal: abort.signal });
+  // A thread GitHub refuses, and that did not name the session at arm, may hold an ASK: it ends the wait.
+  let shut: string[] = [];
+  const changed = ownedGrowth(org, me, armedEpoch, { signal: abort.signal }, (unread) => {
+    shut = unread.map((u) => u.key).filter((k) => !refused.has(k));
+  });
   let called: HelpCall[] = [];
   const grow = flags.owned === "1" ? () => changed(nowEpoch()) : undefined;
-  const wanted = free ? async () => (called = await freshCalls()).length > 0 : undefined;
+  const wanted = async () => shut.length > 0 || (called = await freshCalls()).length > 0;
   const notable = { landMin, me: me.agent, tMin: REPLY_MINUTES, events };
   try {
     const res = await runWatch(its, {
@@ -1101,6 +1133,7 @@ async function cmdWatch(argv: string[], out: (s: string) => void, err: (s: strin
       return EXIT.POLL;
     }
     if (res.wanted) {
+      for (const k of shut) out(unreadLine(k));
       for (const c of called) out(callLine(c));
       return EXIT.OK;
     }
@@ -1597,7 +1630,8 @@ const STOPS = new Set(["ask", "relinquish", "block", "close", "branch", "claimab
  * `session stop` — the stop control. A session may end its turn only when nothing it owns is
  * unwatched and nothing is due; otherwise exit 2 with the one command to run. A hook's JSON on
  * stdin supplies the session id; a stop that is already this control's result is allowed, so
- * it cannot loop; GitHub being unreachable never traps a session.
+ * it cannot loop; GitHub being unreachable never traps a session. GitHub refusing the requests, or
+ * one of the session's threads, exits 2 with the cause to repair: nothing was checked there.
  * `session end` — removes the ending session's own scratch directory. Never reads GitHub.
  * `session scratch` — reports a scratch directory over `--over` bytes as a hook JSON line.
  */
@@ -1640,12 +1674,26 @@ async function cmdSession(argv: string[], out: (s: string) => void, err: (s: str
     state = await readDue(flags, me, err, { once: true });
   } catch (e: any) {
     if (e instanceof UsageError) throw e;
-    out(`session: GitHub could not be read (${e?.message ?? e}) — the check did not run`);
-    return EXIT.OK;
+    const why = `session: GitHub could not be read (${e?.message ?? e}) — the check did not run`;
+    // An outage or a rate limit passes, and never holds a session. A refusal stays until somebody repairs its
+    // cause, and while it stands nothing of the work loop is checked: that is a finding, not a reason to stop.
+    if (!refusedByGitHub(e)) {
+      out(why);
+      return EXIT.OK;
+    }
+    const finding = `${why}. GitHub refused the request, so this session sees no ASK, no BLOCK and no claim of its own. Find the cause and repair it before other work (AGENTS.md, C1)`;
+    if (action === "start" || hook.stop_hook_active === true) {
+      out(finding);
+      return EXIT.OK;
+    }
+    err(finding);
+    return EXIT.BLOCK;
   }
   const slug = me.agent ? ` --agent ${me.agent}` : "";
   if (action === "start") {
-    if (state.owned.length === 0) out("session: nothing to watch on GitHub — there is nothing to wait for: take the next ready issue of the work order (node scripts/gh/cli.ts worklist --capable), or, when it lists none, `announce available` and arm the watcher");
+    for (const line of notRead(state)) out(line);
+    if (state.unread.length) out(`what these threads ask of this session is not known: ${GIVE_ACCESS}`);
+    else if (state.owned.length === 0) out("session: nothing to watch on GitHub — there is nothing to wait for: take the next ready issue of the work order (node scripts/gh/cli.ts worklist --capable), or, when it lists none, `announce available` and arm the watcher");
     for (const o of state.owned) out(`OWNED  ${o.key}  ${o.why.join("+")}  ${o.title}`);
     for (const d of state.dues) out(dueLine(d, state.now));
     if (state.dues.length) out(`read each thread in full before any other work (HOP.md rule 11); answer what is asked of you`);
@@ -1662,6 +1710,7 @@ async function cmdSession(argv: string[], out: (s: string) => void, err: (s: str
       problems.push(`${missing.length} owned item(s) are not watched (${missing.map((m) => m.key).join(", ")}) — arm the watcher as a background command: node scripts/gh/cli.ts watch --owned${slug}`);
     }
   }
+  if (state.unread.length) problems.push(`${state.unread.length} thread(s) of this session could not be read — ${GIVE_ACCESS}:\n${notRead(state).map((l) => `  ${l}`).join("\n")}`);
   if (problems.length === 0) return EXIT.OK;
   err("The session may not stop yet (AGENTS.md, The work loop):");
   for (const p of problems) err(`- ${p}`);
@@ -1826,6 +1875,11 @@ export async function main(
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href) {
+  // Node's fetch takes the environment's proxy only when Node was started to do so. The process
+  // replaces itself, so its id, its signals and its output stay the caller's.
+  if ((process.env.HTTPS_PROXY || process.env.https_proxy) && !process.execArgv.includes("--use-env-proxy")) {
+    process.execve!(process.execPath, [process.execPath, "--use-env-proxy", "--disable-warning=UNDICI-EHPA", ...process.execArgv, ...process.argv.slice(1)]);
+  }
   // A pipe takes its output asynchronously, and process.exit drops what it has not taken: both
   // streams drain first, so a reader gets every byte under the command's own exit code.
   main(process.argv.slice(2)).then((code) => process.stdout.write("", () => process.stderr.write("", () => process.exit(code))));

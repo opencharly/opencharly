@@ -40,7 +40,7 @@ export interface CheckOptions {
   reconcile?: boolean;
   dryRun?: boolean;
   /** The owned set and the obligations, as `due --json` gives them. */
-  due?: (agent: string) => { owned: any[]; dues: any[] };
+  due?: (agent: string) => { owned: any[]; dues: any[]; unread: any[] };
   now?: () => number;
 }
 
@@ -167,11 +167,10 @@ async function pagesOf(path: string, page: number): Promise<any[]> {
   return Array.isArray(body) ? body : [];
 }
 
-function dueOf(agent: string): { owned: any[]; dues: any[] } {
+function dueOf(agent: string): { owned: any[]; dues: any[]; unread: any[] } {
   const cli = join(dirname(fileURLToPath(import.meta.url)), "..", "cli.ts");
   const out = execFileSync(process.execPath, [cli, "due", "--agent", agent, "--json"], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], timeout: 120_000 });
-  const j = JSON.parse(out);
-  return { owned: j.owned ?? [], dues: j.dues ?? [] };
+  return JSON.parse(out);
 }
 
 const TIMELINE = new Set(["closed", "reopened", "merged", "assigned", "review_requested", "head_ref_force_pushed", "head_ref_deleted", "base_ref_changed", "ready_for_review", "convert_to_draft"]);
@@ -255,6 +254,7 @@ async function check(opts: CheckOptions, ctx: { now: () => number; slug: string;
     const due = (opts.due ?? dueOf)(slug);
     for (const o of due.owned) owned.set(o.key, { isPr: !!o.isPr, why: o.why ?? [], title: o.title ?? "" });
     obligations = due.dues;
+    for (const u of due.unread) incomplete.push(`${u.key}: ${u.why}`.slice(0, 160));
   } catch (e: any) {
     incomplete.push("due --json failed: " + String(e?.message ?? e).slice(0, 160));
   }

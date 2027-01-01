@@ -194,6 +194,9 @@ if (argv.includes("--self-test")) {
     ["an answer is never kept", "watcher", "scripts/gh/lib/github.ts", (s) => s.replace("await keepAnswer(file, { etag, body });", "")],
     ["a filed issue owes a close", "due", "scripts/gh/lib/owned.ts", (s) => s.replace("if (filed.has(issue.key)) continue;", "")],
     ["a network error drops its cause", "comment", "scripts/gh/lib/github.ts", (s) => s.replace('const why = [err?.cause?.code, err?.cause?.message].filter(Boolean).join(" ");', 'const why = "";')],
+    ["a failed read leaves the other lanes reading", "contract", TH, (s) => s.replace("next = list.length;", "")],
+    ["charly sweeps the watcher's lock", "contract", "scripts/gh/lib/lock.ts", (s) => s.replace("`gh-watch-lock-", "`charly-gh-watch-lock-")],
+    ["charly sweeps the watcher's record", "contract", "scripts/gh/lib/lock.ts", (s) => s.replaceAll("gh-watch-armed-", "charly-gh-watch-armed-")],
     ["a missing token sends anonymous requests", "watcher", "scripts/gh/lib/github.ts", (s) => s.replace("if (!cachedToken) throw", "if (false) throw")],
     // the session records
     ["a hook's GIT_DIR moves the session records", "contract", SE, (s) => s.replace(", env: gitEnv }).trim();", " }).trim();")],
@@ -283,7 +286,26 @@ if (argv.includes("--self-test")) {
     ["the stop control can loop", "session", CLI, (s) => s.replace("if (hook.stop_hook_active === true) return EXIT.OK;", "")],
     ["a session control does not wait for its input", "session", CLI, (s) => s.replace("  const text = await Promise.race([", '  let text = "";\n  try {\n    text = readFileSync(0, "utf8");\n  } catch {}\n  if (deadline) return text ? JSON.parse(text) : {};\n  await Promise.race([')],
     ["a session control waits for its input without a deadline", "session", CLI, (s) => s.replace("        process.stdin.destroy();\n        reject(", "        void (")],
-    ["the stop control traps a session when GitHub is down", "session", CLI, (s) => s.replace("out(`session: GitHub could not be read (${e?.message ?? e}) — the check did not run`);\n    return EXIT.OK;", "throw e;")],
+    ["the stop control traps a session when GitHub is down", "session", CLI, (s) => s.replace("      out(why);\n      return EXIT.OK;", "      throw e;")],
+    ["the stop control lets a session go whose requests GitHub refuses", "session", CLI, (s) => s.replace("if (!refusedByGitHub(e)) {", "if (true) {")],
+    ["the stop control loops on a refusal of GitHub's", "session", CLI, (s) => s.replace('if (action === "start" || hook.stop_hook_active === true) {', 'if (action === "start") {')],
+    ["a search names no kind", "due", "scripts/gh/lib/thread.ts", (s) => s.replace("named ? [query] : KINDS.map((kind) => `${query} ${kind}`)", "[query]")],
+    ["the CLI drops Node's own options behind a proxy", "watcher", CLI, (s) => s.replace("...process.execArgv, ", "")],
+    ["a waiting watch passes over a thread GitHub refuses", "session", CLI, (s) => s.replace("shut.length > 0 || ", "")],
+    ["a thread refused at arm ends each wait", "session", CLI, (s) => s.replace("for (const u of open.unread) refused.add(u.key);", "")],
+    ["a watch calls refused threads nothing to watch", "session", CLI, (s) => s.replace("refused.size\n", "false\n")],
+    ["due passes over a merged pull request GitHub refuses", "due", CLI, (s) => s.replace("[...open.unread, ...merged.unread]", "[...open.unread]")],
+    ["due names a refused thread twice", "due", CLI, (s) => s.replace("[...new Map([...open.unread, ...merged.unread].map((u) => [u.key, u])).values()]", "[...open.unread, ...merged.unread]")],
+    ["an incomplete work order reads as whole", "due", CLI, (s) => s.replace("if (r.unread.length) err(", "if (false) err(")],
+    ["due calls a thread GitHub refuses nothing due", "due", CLI, (s) => s.replace("!unwatched.length && !unread.length", "!unwatched.length")],
+    ["due does not say which thread it could not read", "due", CLI, (s) => s.replace("for (const line of notRead(r)) err(line);", "")],
+    ["due --check passes over a thread GitHub refuses", "due", CLI, (s) => s.replace("unwatched.length || unread.length)", "unwatched.length)")],
+    ["due --owed passes over a thread GitHub refuses", "due", CLI, (s) => s.replace("if (owed) return unread.length ? EXIT.BLOCK : EXIT.OK;", "if (owed) return EXIT.OK;")],
+    ["due --owed takes a refusal for an outage", "due", CLI, (s) => s.replace("if (!owed || !refusedByGitHub(e)) throw e;", "throw e;")],
+    ["the push hook lets a push go that GitHub's refusal left unjudged", "due", ".claude/hooks/pre-push-gate.sh", (s) => s.replace("if res.returncode == 2:", "if False:")],
+    ["session start passes over a thread GitHub refuses", "session", CLI, (s) => s.replace("if (state.unread.length) out(", "if (false) out(")],
+    ["the stop control passes over a thread GitHub refuses", "session", CLI, (s) => s.replace("if (state.unread.length) problems", "if (false) problems")],
+    ["the CLI ignores the environment's proxy", "watcher", CLI, (s) => s.replace("if ((process.env.HTTPS_PROXY || process.env.https_proxy)", "if (false")],
     ["a watch records nothing", "session", CLI, (s) => s.replace("const forget = recordArmed(its.map((i) => i.key));", "const forget = () => {};")],
     ["a read watch keeps the owned marker", "session", CLI, (s) => s.replace("const forget = recordArmed(its.map((i) => i.key));", "const forget = recordArmed([...marks, ...its.map((i) => i.key)]);")],
     ["a watch never reads its owned set again", "session", CLI, (s) => s.replace("      grow,\n", "")],
@@ -602,9 +624,10 @@ const msg = (verb, from, o = {}) =>
   H.buildMessage({ verb, from: sid(from), to: (o.to ?? []).map(sid), head: o.head, stance: verb === "SPIKE" ? (o.stance ?? "supports") : o.stance, takeover: o.takeover, session: o.session, body: o.body ?? "x" });
 
 // ── the local GitHub ───────────────────────────────────────────────────────────────
-// A fixture supplies its own harness identity; an outer Codex session is not fixture input.
+// A fixture supplies its own harness identity; an outer Codex session is not fixture input. Nor is the
+// host's proxy: this GitHub is local, and behind a proxy each child run starts Node twice.
 for (const k of Object.keys(process.env)) {
-  if (k.startsWith("COORD_") || k === "CODEX_SESSION_ID" || k === "CODEX_THREAD_ID") delete process.env[k];
+  if (k.startsWith("COORD_") || k === "CODEX_SESSION_ID" || k === "CODEX_THREAD_ID" || /^https?_proxy$/i.test(k)) delete process.env[k];
 }
 process.env.GITHUB_TOKEN = "test-token";
 /**
@@ -633,6 +656,8 @@ const said = (body, secondsAgo) => ({ id: ++saidId, parent_id: null, user: { log
 /** Every read GitHub would count against the account's hourly quota: one that was not `304 Not Modified`. */
 const charged = [];
 let search = () => [];
+/** The issues whose comments GitHub refuses, as it does in a repository the token has no access to. */
+const shut = new Set();
 // The closed threads a search for work in flight reads beside the open ones (empty unless a case sets them).
 let closedThreads = [];
 let thread = null;
@@ -750,15 +775,20 @@ const server = createServer((req, res) => {
       return json(of ? hives.find((h) => String(h.number) === of).comments : hives.map(({ comments: _c, ...h }) => h));
     }
     if (!req.headers.authorization) anonymous.push(req.url);
+    if (shut.has(Number(req.url.match(/\/issues\/(\d+)\/comments\?/)?.[1]))) return json({ message: "not enabled for this session" }, 403);
     if (req.method === "GET" && /\/contents\//.test(req.url)) contentsReads.push(req.url);
     if (req.method !== "GET") writes.push(`${req.method} ${req.url}`);
     if (req.method === "GET" && req.url.startsWith("/search/issues?")) {
       const qs = new URLSearchParams(req.url.slice("/search/issues?".length));
       const q = qs.get("q") ?? "";
       searches.push(q);
-      const nodes = /\bis:closed\b/.test(q) ? closedThreads : search(q);
-      if (nodes.http) return json(nodes.body ?? {}, nodes.http, nodes.headers ?? {});
-      nodes.forEach(keep);
+      // GitHub refuses a search without a kind to an app's token.
+      const kind = q.match(/(?:^| )is:(issue|pr)(?= |$)/)?.[1];
+      if (!kind) return json({ message: "Query must include 'is:issue' or 'is:pull-request'" }, 422);
+      const found = /\bis:closed\b/.test(q) ? closedThreads : search(q);
+      if (found.http) return json(found.body ?? {}, found.http, found.headers ?? {});
+      found.forEach(keep);
+      const nodes = Object.assign(found.filter((n) => (n.__typename === "PullRequest") === (kind === "pr")), { total: found.total, incomplete: found.incomplete });
       const page = Number(qs.get("page"));
       const per = Number(qs.get("per_page"));
       return json({ total_count: nodes.total ?? nodes.length, incomplete_results: !!nodes.incomplete, items: nodes.slice((page - 1) * per, page * per).map(restItem) });
@@ -1597,6 +1627,29 @@ async function watcher() {
   scenario = () => ({ http: 429, body: { message: "API rate limit exceeded" }, headers: { "x-ratelimit-remaining": "0" } });
   r = await cli(watch("acme/widget#1"));
   expect(r.code === 7 && /FATAL gh watch: RATE-LIMITED/.test(r.err), "a rate limit whose reset lies past the hour window is FATAL (exit 7)");
+
+  // A network that is reached through a proxy, as a cloud session's is: no option and no variable of Node's is needed.
+  {
+    const tunnels = [];
+    const proxy = createServer().on("connect", (req, socket) => {
+      tunnels.push(req.url);
+      socket.end("HTTP/1.1 403 Forbidden\r\n\r\n");
+    });
+    await new Promise((ready) => proxy.listen(0, "127.0.0.1", ready));
+    for (const name of ["HTTPS_PROXY", "https_proxy"]) {
+      tunnels.length = 0;
+      const env = { HTTPS_PROXY: undefined, https_proxy: undefined, NO_PROXY: undefined, no_proxy: undefined, NODE_USE_ENV_PROXY: undefined, NODE_NO_WARNINGS: undefined, [name]: `http://127.0.0.1:${proxy.address().port}`, GITHUB_API_URL: "https://github.invalid" };
+      r = await cli(["slug", "acme"], { env });
+      expect(r.code === 0 && r.err === "", `a command behind ${name} prints no warning of Node's (${r.err.slice(0, 200)})`);
+      r = await cli(["session", "stop"], { input: "{}", env: { ...env, COORD_AGENT: "slug-x-bee" } });
+      expect(r.code === 0 && tunnels.length > 0 && tunnels.every((t) => t === "github.invalid:443"), `${name} carries the requests to GitHub (exit ${r.code}, tunnels ${tunnels.slice(0, 3)})`);
+    }
+    proxy.close();
+    const probe = join(runtime, "probe.cjs");
+    writeFileSync(probe, `require("node:fs").appendFileSync(${JSON.stringify(`${probe}.ran`)}, "x");`);
+    spawnSync(process.execPath, ["--require", probe, CLI, "slug", "acme"], { env: { ...process.env, HTTPS_PROXY: "http://127.0.0.1:1" } });
+    expect(readFileSync(`${probe}.ran`, "utf8") === "xx", "a command behind a proxy keeps the options Node was started with");
+  }
 
   // No token is a failure, never an anonymous request: GitHub gives those 60 an hour per IP.
   const noGh = mkdtempSync(join(tmpdir(), "check-gh-tools-nogh-"));
@@ -2547,7 +2600,7 @@ async function due() {
   expect(/^DUE  ASK +acme\/widget#46/m.test(r.out), "due reads a searched thread whole: an ASK on its second page is due");
   expect(!/^DUE  BRANCH +acme\/widget#35/m.test(r.out), "due owes no deletion of a merged PR's branch name that now heads an open PR (deleting it would close #36)");
   expect(!/^DUE  BRANCH +acme\/widget#37/m.test(r.out), "due owes no deletion of a branch that took commits after its PR merged (deleting it would lose them)");
-  expect(searches.some((q) => q === 'org:opencharly is:open "slug-x-bee" in:body,comments'), "due reads the open threads that name this session");
+  expect(searches.some((q) => q === 'org:opencharly is:open "slug-x-bee" in:body,comments is:pr'), "due reads the open threads that name this session");
   // A closed issue stays watched while an ASK to or from the session is unanswered there.
   const closedAskedMe = node("Issue", 50, { state: "CLOSED", comments: [cm(50, msg("RCA", "slug-x-bee", { session: "ses_x" }), iso(120)), cm(51, msg("ASK", "peer-bee-worker", { to: ["slug-x-bee"], body: "which pin did you land?" }), iso(60))] });
   const closedAwaiting = node("Issue", 51, { state: "CLOSED", comments: [cm(52, msg("ASK", "slug-x-bee", { session: "ses_x", to: ["peer-bee-worker"], body: "is the producer tagged?" }), iso(120)), cm(53, msg("RCA", "slug-x-bee", { session: "ses_x" }), iso(110))] });
@@ -2569,7 +2622,7 @@ async function due() {
   expect(/^OWNED  acme\/widget#55  owed/m.test(r.out) && /^DUE  ASK +acme\/widget#55/m.test(r.out), "a CLOSED pull request with an ASK to the session is watched and due");
   expect(/^OWNED  acme\/widget#56  owed/m.test(r.out) && /^DUE  ASK +acme\/widget#56/m.test(r.out), "a MERGED pull request with another agent's ASK to the session is watched and due");
   expect(/^OWNED  acme\/widget#58  owed/m.test(r.out) && /^DUE  ASK +acme\/widget#58/m.test(r.out), "the notice that closed a pull request is watched and due until its ANSWER links the successor");
-  expect(searches.some((q) => /^org:opencharly is:closed "slug-x-bee" in:body,comments updated:>=\d{4}-\d{2}-\d{2}$/.test(q)), "due reads the closed threads that name this session, changed in the last CLOSED_DAYS days");
+  expect(searches.some((q) => /^org:opencharly is:closed "slug-x-bee" in:body,comments updated:>=\d{4}-\d{2}-\d{2} is:issue$/.test(q)), "due reads the closed threads that name this session, changed in the last CLOSED_DAYS days");
   // The push hook's read: `due --owed` judges the same threads for what is owed and nothing else.
   {
     const ro = await cli(["due", "--owed", ...meArgs]);
@@ -2577,18 +2630,53 @@ async function due() {
       `due --owed lists every unanswered ASK and BLOCK addressed to the session, open and closed threads alike (exit ${ro.code}: ${ro.out.trim().slice(0, 300)} ${ro.err.trim().slice(0, 200)})`);
     expect(/^DUE  ASK +acme\/widget#55/m.test(ro.out) && !/acme\/widget#58/.test(ro.out), "due --owed leaves out the notice that closed a pull request, so the successor's branch can be pushed, and keeps a peer's ASK there");
     expect(!/^DUE  (CLOSE|BRANCH)/m.test(ro.out) && !/^OWNED/m.test(ro.out), "due --owed lists only what is owed: no close-out step and no owned set");
-    expect(searches.some((q) => q === 'org:opencharly is:open "To: slug-x-bee" in:comments') && searches.some((q) => /^org:opencharly is:closed "To: slug-x-bee" in:comments updated:>=\d{4}-\d{2}-\d{2}$/.test(q)),
+    expect(searches.some((q) => q === 'org:opencharly is:open "To: slug-x-bee" in:comments is:issue') && searches.some((q) => /^org:opencharly is:closed "To: slug-x-bee" in:comments updated:>=\d{4}-\d{2}-\d{2} is:pr$/.test(q)),
       "due --owed searches the open and the recently closed threads whose comments address the session");
     // The hook itself, on a push.
-    const hook = await runHook(".claude/hooks/pre-push-gate.sh", [], JSON.stringify({ tool_name: "Bash", tool_input: { command: "git push origin feat/x" }, session_id: "ses_x", cwd: root }), { cwd: root, env: { ...process.env, CLAUDE_PROJECT_DIR: root, GH_WATCH_RUNTIME_DIR: runtime, GH_STATE_DIR: join(runtime, "state"), COORD_AGENT: "slug-x-bee", CLAUDE_CODE_SESSION_ID: "" } });
+    const pushed = () => runHook(".claude/hooks/pre-push-gate.sh", [], JSON.stringify({ tool_name: "Bash", tool_input: { command: "git push origin feat/x" }, session_id: "ses_x", cwd: root }), { cwd: root, env: { ...process.env, CLAUDE_PROJECT_DIR: root, GH_WATCH_RUNTIME_DIR: runtime, GH_STATE_DIR: join(runtime, "state"), COORD_AGENT: "slug-x-bee", CLAUDE_CODE_SESSION_ID: "" } });
+    let hook = await pushed();
     expect(hook.code === 2 && /unanswered/.test(hook.said) && /ASK +acme\/widget#10/.test(hook.said),
       `the push hook holds a push on an unanswered ASK (exit ${hook.code}: ${hook.said.trim().slice(0, 300)})`);
+    // What GitHub refuses may hold an ASK, so no reader takes it for nothing due.
+    const all = search;
+    search = (q) => (/is:merged/.test(q) ? [] : [node("Issue", 10, { comments: planned })]);
+    closedThreads = [];
+    hook = await pushed();
+    expect(hook.code === 0, `the push hook lets a push go that owes nothing (exit ${hook.code}: ${hook.said.trim().slice(0, 300)})`);
+    shut.add(10);
+    r = await cli(["due", ...meArgs]);
+    expect(r.code === 0 && /^UNREAD  acme\/widget#10 /m.test(r.out) && !/nothing is due/.test(r.out) && /^not read: acme\/widget#10: .*403/m.test(r.err), "due names a thread that GitHub refuses, and never says that nothing is due");
+    r = await cli(["due", "--check", ...meArgs]);
+    expect(r.code === 1, `due --check finds a thread that GitHub refuses (exit ${r.code})`);
+    r = await cli(["due", "--owed", ...meArgs]);
+    expect(r.code === 2, `due --owed exits 2 when GitHub refuses a thread that addresses the session (exit ${r.code})`);
+    hook = await pushed();
+    expect(hook.code === 2 && /refuses/.test(hook.said) && /acme\/widget#10/.test(hook.said), `the push hook holds a push while GitHub refuses a thread that addresses the session (exit ${hook.code})`);
+    r = await cli(["worklist", "--label", "type:fix"]);
+    expect(/the work order: GitHub refuses 1 thread\(s\) .* INCOMPLETE/.test(r.err), "a work order with a refused thread says that it is incomplete");
+    // The closed search and the merged one both find a merged pull request.
+    search = (q) => (/is:merged/.test(q) ? [landedPr] : []);
+    shut.add(landedPr.number);
+    r = await cli(["due", ...meArgs]);
+    expect(r.out.match(/^UNREAD/gm)?.length === 1, "due names a merged pull request that GitHub refuses");
+    closedThreads = [landedPr];
+    r = await cli(["due", ...meArgs]);
+    expect(r.out.match(/^UNREAD/gm)?.length === 1, "due names a refused thread once, when two searches find it");
+    closedThreads = [];
+    shut.clear();
+    search = () => ({ http: 422, body: { message: "Query must include" } });
+    hook = await pushed();
+    expect(hook.code === 2 && /refuses/.test(hook.said) && /422/.test(hook.said), `the push hook holds a push while GitHub refuses its requests (exit ${hook.code})`);
+    search = () => ({ http: 403, body: { message: "rate limit" }, headers: { "x-ratelimit-remaining": "0", "x-ratelimit-reset": "9999999999" } });
+    hook = await pushed();
+    expect(hook.code === 0, `the push hook holds no push for a rate limit (exit ${hook.code})`);
+    search = all;
   }
   closedThreads = [];
   r = await cli(["due", "--check", ...meArgs]);
   expect(r.code === 1 && /^UNWATCHED  acme\/widget#10/m.test(r.out) && /^UNWATCHED  acme\/widget#20/m.test(r.out),
     "due --check with no watcher armed exits 1 and names every owned item UNWATCHED");
-  const dueArmed = join(runtime, `charly-gh-armed-${process.pid}.json`);
+  const dueArmed = join(runtime, `gh-watch-armed-${process.pid}.json`);
   writeFileSync(dueArmed, JSON.stringify(["acme/widget#10"]));
   r = await cli(["due", "--check", ...meArgs]);
   expect(r.code === 1 && /^UNWATCHED  acme\/widget#20/m.test(r.out) && !/^UNWATCHED  acme\/widget#10 /m.test(r.out),
@@ -2677,7 +2765,7 @@ async function session() {
   [thread, scenario] = [null, null];
   const { open, landedPr } = threads();
   const hookIn = (args, input, env = {}) => cli(["session", ...args], { input, env: { CLAUDE_CODE_TMPDIR: "", ...env }, timeoutMs: 0 });
-  const armedFile = join(runtime, `charly-gh-armed-${process.pid}.json`);
+  const armedFile = join(runtime, `gh-watch-armed-${process.pid}.json`);
   const sid = (extra = {}) => JSON.stringify({ session_id: "ses_x", ...extra });
   search = (q) => (/is:merged/.test(q) ? [] : open);
   r = await hookIn(["start"], sid(), { COORD_AGENT: "slug-x-bee" });
@@ -2689,13 +2777,21 @@ async function session() {
   search = (q) => (/is:merged/.test(q) ? [] : quiet);
   r = await hookIn(["stop"], sid(), { COORD_AGENT: "slug-x-bee" });
   expect(r.code === 2 && /1 owned item\(s\) are not watched \(acme\/widget#10\)/.test(r.err) && !/are due/.test(r.err), "session stop refuses while a claimed issue is unwatched");
+  shut.add(10);
+  r = await hookIn(["start"], sid(), { COORD_AGENT: "slug-x-bee" });
+  expect(r.code === 0 && /^not read: acme\/widget#10/m.test(r.out) && !/nothing to watch/.test(r.out), "session start names a thread that GitHub refuses, and never says that there is nothing to watch");
+  r = await hookIn(["stop"], sid(), { COORD_AGENT: "slug-x-bee" });
+  expect(r.code === 2 && /1 thread\(s\) of this session could not be read/.test(r.err) && /not read: acme\/widget#10/.test(r.err), "session stop refuses (exit 2) while GitHub refuses a thread of the session's");
+  r = await hookIn(["stop"], sid({ stop_hook_active: true }), { COORD_AGENT: "slug-x-bee" });
+  expect(r.code === 0, "a thread that GitHub refuses holds a session once, never in a loop");
+  shut.clear();
   writeFileSync(armedFile, JSON.stringify(["acme/widget#10"]));
   r = await hookIn(["stop"], sid(), { COORD_AGENT: "slug-x-bee" });
   expect(r.code === 0 && r.err === "", "session stop allows the stop once a live watcher covers everything owned and nothing is due — the session is WAITING");
-  writeFileSync(join(runtime, "charly-gh-armed-999999999.json"), JSON.stringify(["acme/widget#10"]));
+  writeFileSync(join(runtime, "gh-watch-armed-999999999.json"), JSON.stringify(["acme/widget#10"]));
   rmSync(armedFile);
   r = await hookIn(["stop"], sid(), { COORD_AGENT: "slug-x-bee" });
-  expect(r.code === 2 && !existsSync(join(runtime, "charly-gh-armed-999999999.json")), "a record left by a watcher that is gone covers nothing, and is removed");
+  expect(r.code === 2 && !existsSync(join(runtime, "gh-watch-armed-999999999.json")), "a record left by a watcher that is gone covers nothing, and is removed");
   writeFileSync(armedFile, JSON.stringify(["owned:session:ses_x"]));
   r = await hookIn(["stop"], sid(), { COORD_AGENT: "slug-x-bee" });
   expect(r.code === 0 && r.err === "", "session stop counts a live --owned watcher's marker as watching every owned item");
@@ -2721,6 +2817,16 @@ async function session() {
   // The guard is far below the time a read waits out an outage: the harness gives a hook a minute.
   r = await cli(["session", "stop"], { input: sid(), env: { COORD_AGENT: "slug-x-bee", GITHUB_API_URL: "http://127.0.0.1:1" }, timeoutMs: 20000 });
   expect(r.code === 0 && !r.guardExpired && /GitHub could not be read/.test(r.out), "session stop never traps a session when GitHub is unreachable, and says so at once");
+  search = () => ({ http: 422, body: { message: "Query must include" } });
+  r = await hookIn(["stop"], sid(), { COORD_AGENT: "slug-x-bee" });
+  expect(r.code === 2 && /422/.test(r.err) && /GitHub refused the request/.test(r.err), "session stop refuses (exit 2) while GitHub refuses its requests: nothing of the work loop is checked then");
+  r = await hookIn(["stop"], sid({ stop_hook_active: true }), { COORD_AGENT: "slug-x-bee" });
+  expect(r.code === 0 && /GitHub refused the request/.test(r.out), "a refusal of GitHub's holds a session once, never in a loop");
+  r = await hookIn(["start"], sid(), { COORD_AGENT: "slug-x-bee" });
+  expect(r.code === 0 && /GitHub refused the request/.test(r.out), "session start says that the session sees nothing of its own while GitHub refuses its requests");
+  search = () => ({ http: 403, body: { message: "rate limit" }, headers: { "x-ratelimit-remaining": "0" } });
+  r = await hookIn(["stop"], sid(), { COORD_AGENT: "slug-x-bee" });
+  expect(r.code === 0 && /RATE|rate|REST 403/.test(r.out), "session stop never holds a session for a rate limit");
   {
     const tmpRoot = mkdtempSync(join(tmpdir(), "session-end-"));
     const scratchBase = join(tmpRoot, `claude-${process.getuid()}`);
@@ -2768,13 +2874,13 @@ async function session() {
   const armedDuring = [];
   let recordReads = 0;
   search = (q) => {
-    if (!/is:merged/.test(q) && ++recordReads === 2) {
-      for (const f of readdirSync(runtime)) if (/^charly-gh-armed-\d+\.json$/.test(f)) armedDuring.push(readFileSync(join(runtime, f), "utf8").trim());
+    if (/ is:issue$/.test(q) && ++recordReads === 2) {
+      for (const f of readdirSync(runtime)) if (/^gh-watch-armed-\d+\.json$/.test(f)) armedDuring.push(readFileSync(join(runtime, f), "utf8").trim());
     }
     return /is:merged/.test(q) ? [] : quiet;
   };
   r = await cli(["watch", "--owned", "--interval", "1", "--timeout", "3", ...meArgs]);
-  expect(armedDuring.includes('["acme/widget#10"]') && !readdirSync(runtime).some((f) => /^charly-gh-armed-/.test(f)),
+  expect(armedDuring.includes('["acme/widget#10"]') && !readdirSync(runtime).some((f) => /^gh-watch-armed-/.test(f)),
     "a running --owned watch records the items it is armed over — once the set is read, no owned-set marker — and removes the record on exit");
 
   // GitHub's search index lags a new thread: the read at arm lacks it, a later read returns it.
@@ -2795,6 +2901,19 @@ async function session() {
   r = await cli(["watch", "--owned", "--no-arm-wake", "--interval", "1", "--timeout", "8", ...meArgs]);
   expect(r.code === 0 && /^JOINED  acme\/widget#50 /m.test(r.out),
     `a waiting --owned watch takes in a thread that became the session's after the arm, through an ASK addressed to it, and wakes as JOINED (exit ${r.code}: ${r.out.trim().split("\n").at(-1) ?? ""})`);
+
+  // A thread GitHub refuses may hold an ASK: one that begins to name the session ends the wait.
+  lateReads = 0;
+  shut.add(50);
+  r = await cli(["watch", "--owned", "--no-arm-wake", "--interval", "1", "--timeout", "8", ...meArgs]);
+  expect(r.code === 0 && /^UNREAD  acme\/widget#50 /m.test(r.out), `a refused thread that begins to name the session wakes a waiting --owned watch (exit ${r.code}: ${r.out.trim().slice(0, 200)})`);
+  lateReads = 1;
+  r = await cli(["watch", "--owned", "--no-arm-wake", "--interval", "1", "--timeout", "3", ...meArgs]);
+  expect(r.code === 4 && /^not read: acme\/widget#50/m.test(r.err), `a thread refused at arm is named there and does not end the wait (exit ${r.code})`);
+  search = (q) => (/is:merged/.test(q) ? [] : [lateThread]);
+  r = await cli(["watch", "--owned", "--interval", "1", "--timeout", "3", ...meArgs]);
+  expect(r.code === 5 && /no thread of this session could be read/.test(r.err) && !/nothing to watch/.test(r.err), `a session whose every thread is refused is not told that it has nothing to watch (exit ${r.code})`);
+  shut.clear();
 
   // The lock comes before the owned-set read, so a re-arm replaces a watcher that is still waiting.
   search = () => ({ http: 429, body: { message: "API rate limit exceeded" }, headers: { "x-ratelimit-remaining": "0", "x-ratelimit-reset": String(Math.floor(Date.now() / 1000) + 30) } });

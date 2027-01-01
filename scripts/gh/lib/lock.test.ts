@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
-import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import { acquireLock, lockDir, lockPath } from "./lock.ts";
+import { acquireLock, lockDir, lockPath, recordArmed } from "./lock.ts";
 
 // The lock directory must be the SAME for every process of the user, whatever the caller's
 // environment carries: the watcher (a session shell) and the stop hook (which may lack
@@ -31,6 +31,20 @@ test("the hook's environment (no XDG_RUNTIME_DIR) and the watcher's (XDG set) ag
   const userRuntime = uid === undefined ? "" : `/run/user/${uid}`;
   if (!userRuntime || !existsSync(userRuntime)) return; // no user runtime dir on this host: nothing to agree on
   assert.equal(lockDir({ XDG_RUNTIME_DIR: userRuntime }), lockDir({}));
+});
+
+test("the lock and the armed record stand outside the names charly sweeps from the temp dir", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "lock-test-"));
+  const env = { GH_WATCH_RUNTIME_DIR: dir };
+  try {
+    assert.equal(typeof (await acquireLock("k", { env })), "function");
+    recordArmed(["o/r#1"], env);
+    const names = readdirSync(dir);
+    assert.equal(names.length, 2);
+    assert.deepEqual(names.filter((n) => n.startsWith("charly-")), []);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });
 
 test("a holder that does not exit is named by its process id, and keeps the lock", async () => {
