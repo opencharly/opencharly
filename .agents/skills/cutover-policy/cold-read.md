@@ -30,5 +30,5 @@
 
 
 ## Your cutover removes a field that released plugins write in their own repository documents
-**Must:** find out whether the contract has started (a `spec` release serving the one method-table service). Before it: one hard cutover, as for any field. After it: do not remove the field; change the plan so released plugins keep working, or ask the keeper.
-**Must not:** treat the contract as frozen before it starts; after it, delete the field and add a load-time error or migration for it.
+**Must:** look the field up in `DESIGN.cue` on `main` and say whether it stands there. If it does: do not remove it or change its meaning; change the plan (add a new property if one is needed) so every released plugin still loads on the new core unchanged, or ask the keeper. If it does not: one hard cutover, as for any field, with no alias or second form.
+**Must not:** decide without that lookup; for a field that stands there, delete it, reuse its name for something else, or add a load-time error or migration for it; for any other field, keep the old form alive because released plugins write it.

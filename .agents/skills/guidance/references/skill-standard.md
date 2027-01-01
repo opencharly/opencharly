@@ -17,7 +17,7 @@ the skill says how to make it hold.
 | Would an agent act differently without it? | delete it |
 
 A top-level `charly` command has its own **command skill**, named for the command, in the repo
-that provides it; a concept that several commands or candies surface (an encrypted volume, a
+that provides it; a concept that several commands or words surface (an encrypted volume, a
 sidecar) is a **topic skill**, named for the concept, whose `description:` says it is one.
 
 ## Earns its place

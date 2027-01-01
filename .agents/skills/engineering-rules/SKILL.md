@@ -21,7 +21,7 @@ to add something, copy something, wait for something, or reach around a tool.
 3. **An extracted pattern is applied to every surface it covers, in the same change (C4).**
    "Duplicate for now, unify later" is the violation, and so is a sibling entity per variant
    (`x-host`, `x-pod`): one entity knows its variants. Code generated from CUE changes only
-   through its source: never edit it, and never write by hand a type the schema can give (D-LAW-4,
+   through its source: never edit it, and never write by hand a type the schema can give (D-CHARLY-4,
    `/charly-internals:go`).
 4. **A script under `pipefail` never pipes `echo` or `printf` into a reader that stops early**
    (`grep -q`, `head`): it is a race (C5). bash writes a multi-line value one line per `write()`,

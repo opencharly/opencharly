@@ -36,7 +36,7 @@ real").
 
 **A status the thing itself carries is present state.** The tombstone notice of a retired
 repository's README — that it is retired, with the retiring issue and the replacement repository or
-candy — states that repository, not a tree that is gone: the table above does not forbid it, and the
+node — states that repository, not a tree that is gone: the table above does not forbid it, and the
 retirement procedure (`/charly-internals:repo-setup`) asks for it.
 
 **One allowance: a measured figure.** A figure that a committed script re-measures is data,

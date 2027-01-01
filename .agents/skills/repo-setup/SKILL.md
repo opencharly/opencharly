@@ -14,7 +14,8 @@ gate is red for an infrastructure reason and cannot judge its own repair.
 
 ## Rules
 
-1. **The name carries the class, and the class decides what the repo may hold** (D-REPO-1 to D-REPO-5).
+1. **The name carries the class, and the class decides what the repo may hold** (AGENTS.md, *Repo
+   classes and naming*; for a plugin also D-TEXT-4).
    Bare names are for core and contract repos and appliances only; everything else takes its
    prefix — `distro-`, `charly-`/`pkg-`, `layer-`, `plugin-`, `pod-`, `vm-`, `box-`, `cloud-`, `asset-` —
    and a product family is a `layer-<family>` repo.
@@ -62,7 +63,7 @@ gate is red for an infrastructure reason and cannot judge its own repair.
 
 ## The procedure
 
-1. **Choose the class, then the name.** What is the entity — a candy, an image, a VM, a plugin,
+1. **Choose the class, then the name.** What does it hold — a plugin, an image, a pod, a VM,
    a service, a packaging repo, a distro family, a product family? Which family is it in (the
    family word is also its skill namespace)? Which repo owns it? `ORG.md` shows each class
    and what it holds.
@@ -131,7 +132,7 @@ act); the steps are `references/retire.md`. **Done when:** all four hold and `ch
 | No `validate / validate` on a new repo's pull requests | The repository settings are missing | Step 5 |
 | An approved pull request shows a failed check | Auto-merge is disabled in the repo | Step 5 |
 | `verify`: the new path is `unpinned` | `git submodule add` writes no branch | Step 7's second command, in the same commit |
-| A bare-named repo holds a box, a candy and skills | The name does not fit the class | Rename it to its class (`layer-<family>`) as a hard cutover |
+| A bare-named repo holds a product family with its box and skills | The name does not fit the class | Rename it to its class (`layer-<family>`) as a hard cutover |
 | A gitlink, a `.gitmodules` URL or a text names a repository by a name GitHub answers only through a redirect | Renaming a repository renames only the repository; every place that names it keeps the old name until it is renamed too, and the redirect hides it | `gh search code "<old name>" --owner opencharly`, and rename every hit in one cutover: the umbrella's gitlink path, `.gitmodules` and `ORG.md` row (a moved pin advances to its tip), the `design/` ledgers that cite its path (keeper sign-off), and every repository that names it |
 | A repo ships its own issue template | It overrides the org form | Delete it, or give it exactly the org form's fields |
 | Every pull request in the org shows no `validate / validate`, and the validator run is `startup_failure` | The caller grants less than a job of the reusable declares; GitHub compares declarations, not API usage | Restore the caller's grant, then reduce both surfaces together |
