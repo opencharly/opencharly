@@ -7,7 +7,7 @@
  */
 import { HIVE, type Member, type Post, liveMembers, toPosts, utcEpoch } from "./hop.ts";
 import { GhError, ghJson } from "./github.ts";
-import { type ReadOptions, epochOf, inLanes, loginOf, restList } from "./thread.ts";
+import { type ReadOptions, commentOf, inLanes, restList } from "./thread.ts";
 
 /** The repository whose discussions are the hives' threads (HOP.cue `profile.status.repository`). */
 export const HIVES_REPO = "opencharly/opencharly";
@@ -38,7 +38,7 @@ export async function hivePosts(thread: HiveThread, opts: ReadOptions = {}): Pro
   const rows = await restList(`/repos/${HIVES_REPO}/discussions/${thread.number}/comments`, opts);
   const top = rows
     .filter((c) => !c.parent_id)
-    .map((c) => ({ id: String(c.id), createdEpoch: epochOf(c.created_at), login: loginOf(c.user), body: String(c.body ?? "") }))
+    .map(commentOf)
     .sort((a, b) => a.createdEpoch - b.createdEpoch || Number(a.id) - Number(b.id));
   return toPosts(top);
 }

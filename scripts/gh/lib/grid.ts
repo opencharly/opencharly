@@ -13,7 +13,7 @@
  */
 import { readFileSync } from "node:fs";
 import { parseMessage, REPLY_MINUTES } from "./hop.ts";
-import { inLanes, loginOf, restList } from "./thread.ts";
+import { commentOf, inLanes, restList } from "./thread.ts";
 import { reviewClassOf } from "./watch.ts";
 
 /** One comment, as the grid judges it. */
@@ -265,9 +265,12 @@ export async function gridIssue(repo: string, issue: any): Promise<GridIssue> {
 }
 
 /** Every comment of one issue or pull request. */
-async function commentsOf(repo: string, number: number): Promise<GridComment[]> {
+export async function commentsOf(repo: string, number: number): Promise<GridComment[]> {
   const rows = await restList(`/repos/${repo}/issues/${number}/comments`, {});
-  return rows.map((c) => ({ body: String(c.body ?? ""), author: loginOf(c.user), createdAt: c.created_at }));
+  return rows.map((c) => {
+    const { body, login } = commentOf(c);
+    return { body, author: login, createdAt: c.created_at };
+  });
 }
 
 /** Read the grid over the wave: every pinned repository, then the cells and the shares. */

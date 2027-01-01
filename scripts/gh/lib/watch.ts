@@ -61,7 +61,7 @@
  */
 import { duesOn, firstBodyLine, parseMessage, parseTrailerBlock, REPLY_MINUTES, VALIDATOR, type Due, type Message, type Post } from "./hop.ts";
 import { ghJson, quotaLeft, RateLimitedError, RATE_FLOOR, BACKOFF_FACTOR, MAX_BACKOFF_S, rateLimitMessage } from "./github.ts";
-import { epochOf, inLanes, loginOf, readThread, restList, type Item, type ThreadComment } from "./thread.ts";
+import { commentOf, epochOf, inLanes, readThread, restList, type Item, type ThreadComment } from "./thread.ts";
 
 /** The poll-interval FLOOR, seconds. */
 export const POLL_FLOOR = 300;
@@ -353,10 +353,7 @@ async function observePull(s: Snap, it: Item, opts: ObserveOptions): Promise<voi
     restList(`${repo}/actions/runs?head_sha=${s.headOid}`, opts, (page) => page.workflow_runs),
     restList(`${repo}/commits/${s.headOid}/check-runs`, opts, (page) => page.check_runs),
   ]);
-  for (const r of reviews) {
-    if (!String(r.body ?? "").trim()) continue;
-    s.commentLog.push(seenComment(`#${it.num} review`, { id: String(r.id), login: loginOf(r.user), body: r.body, createdEpoch: epochOf(r.submitted_at) }));
-  }
+  for (const r of reviews.map(commentOf)) if (r.body.trim()) s.commentLog.push(seenComment(`#${it.num} review`, r));
   const queue = rules.find((r) => r.type === "merge_queue");
   s.queueEnabled = !!queue;
   s.queueMethod = String(queue?.parameters?.merge_method ?? "").toUpperCase();
