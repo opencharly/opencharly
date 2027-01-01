@@ -64,9 +64,10 @@
  *           comment|description and --on issue|pr say where it is read; a PR adds `implements`.
  * slug      prints an account name written as a slug (HOP.md section 12): the `From:` of a
  *           description transcribed from a form, or of a person's pull request. --apply is the commit-msg hook: it fills From:,
- *           Harness:, Session:, Parent: and Model:, derives Assisted-by:, refuses a commit
- *           without a Confidence: tier or with a legacy Agent: trailer, and leaves a commit made
- *           without an agent session alone.
+ *           Harness:, Session:, Parent: and Model:, derives Assisted-by:, takes out a foreign
+ *           signature, refuses a commit without a Confidence: tier, with a legacy Agent: trailer or
+ *           with an author for whom GitHub adds Co-authored-by: (lib/author.ts), and leaves a
+ *           commit made without an agent session alone.
  * due       what needs this session (lib/owned.ts `obligations`): an unanswered ASK or BLOCK, a
  *           RELINQUISH to answer, a claim that became valid, a lapsed reservation, an issue
  *           or a branch that landed work still owes. --check exits 1 while any is due, and also
@@ -77,7 +78,9 @@
  *           (lib/prcheck.ts): the description's sections, its plan conformance map against
  *           HOP.cue's #PlanConformance and against DESIGN.md, the trailer block and its tier
  *           against the diff, a pasted diff --stat, the issue's PLAN, CLAIM and SPIKE winner, an
- *           unanswered BLOCK, a PLAN's Depends on: lines. --body-file judges a description not
+ *           unanswered BLOCK, a PLAN's Depends on: lines. In an agent session it also judges who signs the
+ *           commits that GitHub does not have yet (lib/author.ts); --push does so for a branch with no
+ *           pull request too. --body-file judges a description not
  *           yet pushed; before the first push, the worktree's committed diff stands for the
  *           pull request's. --ref names the commit of `main` DESIGN.md is read at. Exits 1 with one
  *           line per finding, and 3 when there is none and the head still awaits the keeper's approval
@@ -173,7 +176,7 @@ import {
   runWatch,
   stateSummary,
 } from "./lib/watch.ts";
-import { ownText, parseItem, readThread, type Item, type ReadOptions, type SearchResult } from "./lib/thread.ts";
+import { branchTip, ownText, parseItem, readThread, type Item, type ReadOptions, type SearchResult } from "./lib/thread.ts";
 import {
   FIELDS,
   LEGACY_TRAILERS,
@@ -223,6 +226,7 @@ import {
 } from "./lib/hop.ts";
 import { availableAs, freeWait, hiveThreads, membersOf, openHive, postOnHive } from "./lib/members.ts";
 import { currentWave, readGrid } from "./lib/grid.ts";
+import { authorProblem, commitProblems, withoutForeign } from "./lib/author.ts";
 import { runCheck } from "./lib/check.ts";
 import { readSession, recordSession, stateDir } from "./lib/sessions.ts";
 import { acquireLock, armedItems, recordArmed, watchKey } from "./lib/lock.ts";
@@ -733,12 +737,10 @@ function checkedTrailerBlock(id: Identity): string {
 /**
  * The commit-msg hook (HOP.md section 9, "Filling trailers with a git hook"): fill the HOP
  * trailers of the message in `file`, derive `Assisted-by:`, and refuse a commit without a
- * `Confidence:` tier or with a legacy trailer. A commit without an agent session is left alone.
+ * `Confidence:` tier or with a legacy trailer. A foreign signature is taken out (`lib/author.ts`).
  */
 export function applyTrailers(file: string, env: Record<string, string | undefined>, flags: Record<string, string> = {}): string[] {
-  const own = harnessSession(env);
-  if (!own.session) return [];
-  const text = readFileSync(file, "utf8");
+  const { text } = withoutForeign(readFileSync(file, "utf8"));
   const parsed = execFileSync("git", ["interpret-trailers", "--parse", "--no-divider"], { input: text, encoding: "utf8" });
   const current: Record<string, string> = {};
   for (const line of parsed.split("\n")) {
@@ -768,13 +770,27 @@ export function applyTrailers(file: string, env: Record<string, string | undefin
   return check.includes(`Assisted-by: `) ? [] : ["the trailer block was written but git does not read it as the message's last paragraph"];
 }
 
-function cmdHeader(argv: string[], out: (s: string) => void, err: (s: string) => void): number {
+/** What is wrong with the author of the commit that git is making, or null. */
+async function commitAuthorProblem(): Promise<string | null> {
+  const ident = execFileSync("git", ["var", "GIT_AUTHOR_IDENT"], { encoding: "utf8" });
+  try {
+    return await authorProblem(/<([^>]*)>/.exec(ident)?.[1] ?? "");
+  } catch (e) {
+    return `the main branch in this clone does not show the author's address, and GitHub could not be asked about it: ${(e as Error).message}`;
+  }
+}
+
+async function cmdHeader(argv: string[], out: (s: string) => void, err: (s: string) => void): Promise<number> {
   const { flags, pos } = parseArgs(argv);
   onlyFlags(flags, COMMAND_FLAGS["header"]);
   if (pos.length) throw new UsageError(`header takes no positional argument (got '${pos[0]}')`);
   if (flags.apply) {
-    const problems = applyTrailers(flags.apply, process.env, flags);
+    if (!harnessSession(process.env).session) return EXIT.OK; // a person's commit is left alone
+    const { taken } = withoutForeign(readFileSync(flags.apply, "utf8"));
+    const author = await commitAuthorProblem();
+    const problems = author ? [author] : applyTrailers(flags.apply, process.env, flags);
     for (const p of problems) err(`commit-msg (HOP.md section 9): ${p}`);
+    if (taken.length && !problems.length) err(`commit-msg: took out ${taken.join(" and ")} — nothing but HOP's trailers signs (AGENTS.md, AI attribution)`);
     return problems.length ? EXIT.FINDING : EXIT.OK;
   }
   out(buildMessage(messageFrom(identityFrom(flags), "CLAIM", "")).split("\n").slice(2).join("\n").trimEnd());
@@ -1207,9 +1223,9 @@ function githubRepo(url: string): string | null {
 }
 
 /** The open pull request whose head is `branch` on `repo`, or null. */
-async function openPullOf(repo: string, branch: string): Promise<{ number: number; title: string; body: string | null } | null> {
+async function openPullOf(repo: string, branch: string): Promise<{ number: number; title: string; body: string | null; base: { ref: string } } | null> {
   const owner = repo.split("/")[0];
-  const open = await ghJson<Array<{ number: number; title: string; body: string | null }>>(
+  const open = await ghJson<Array<{ number: number; title: string; body: string | null; base: { ref: string } }>>(
     `/repos/${repo}/pulls?state=open&head=${encodeURIComponent(`${owner}:${branch}`)}`,
   );
   return open[0] ?? null;
@@ -1293,12 +1309,16 @@ async function prCheckPush(url: string, out: (s: string) => void, err: (s: strin
   const headSha = execFileSync("git", ["-C", top, "rev-parse", "HEAD"], { encoding: "utf8" }).trim();
   let rc: number = EXIT.OK;
   for (const line of readFileSync(0, "utf8").split("\n")) {
-    const [, localSha, remoteRef] = line.trim().split(/\s+/);
+    const [, localSha, remoteRef, remoteSha] = line.trim().split(/\s+/);
     if (!remoteRef?.startsWith("refs/heads/") || /^0+$/.test(localSha ?? "")) continue;
     const branch = remoteRef.slice("refs/heads/".length);
     const pr = await openPullOf(repo, branch);
     if (!pr) {
-      out(`pr-check: ${branch} has no open pull request on ${repo} — nothing to judge before pr create`);
+      // After this push nobody may amend these commits, so who signs them is judged now.
+      const signed = await signatureProblems(top, { pushed: remoteSha ?? null, tip: localSha });
+      for (const p of signed) err(`FINDING  ${p}`);
+      if (signed.length) rc = Math.max(rc, EXIT.FINDING);
+      out(`pr-check: ${branch} has no open pull request on ${repo} — nothing else to judge before pr create`);
       continue;
     }
     if (localSha !== headSha) {
@@ -1312,7 +1332,7 @@ async function prCheckPush(url: string, out: (s: string) => void, err: (s: strin
       // The gate takes a platform's notice off GitHub's text before it judges it, but only after this push.
       writeFileSync(file, ownText(pr.body));
       out(`pr-check: ${repo}#${pr.number} — the pushed commits against its live description`);
-      const r = await cmdPrCheck(["--body-file", file, "--repo", repo, "--worktree", top, "--title", pr.title, "--pr", String(pr.number)], out, err);
+      const r = await cmdPrCheck(["--body-file", file, "--repo", repo, "--worktree", top, "--title", pr.title, "--base", `origin/${pr.base.ref}`, "--pr", String(pr.number)], out, err);
       rc = Math.max(rc, r);
     } finally {
       rmSync(dir, { recursive: true, force: true });
@@ -1379,6 +1399,17 @@ async function cmdRules(argv: string[], out: (s: string) => void): Promise<numbe
   out(JSON.stringify({ rules: `${UMBRELLA}@${sha}`, prompt: write("prompt.md", prompt.trimEnd() + "\n" + signOffNote(pull.head.sha, approval)), files, reference_bytes: files.reduce((n, f) => n + f.bytes, 0) }));
   return EXIT.OK;
 }
+
+/** What GitHub has of the branch checked out in `worktree`, or null. */
+async function pushedTip(repo: string, worktree: string): Promise<string | null> {
+  const branch = execFileSync("git", ["-C", worktree, "rev-parse", "--abbrev-ref", "HEAD"], { encoding: "utf8" }).trim();
+  if (branch === "HEAD") return null;
+  return await branchTip(repo, branch);
+}
+
+/** Who signs the commits that GitHub does not have yet, judged for an agent session: a person's commits are left alone. */
+const signatureProblems = async (worktree: string, range: Parameters<typeof commitProblems>[1]): Promise<string[]> =>
+  harnessSession(process.env).session ? await commitProblems(worktree, range) : [];
 
 async function cmdPrCheck(argv: string[], out: (s: string) => void, err: (s: string) => void): Promise<number> {
   const { flags, pos } = parseArgs(argv, ["json", "push"]);
@@ -1508,7 +1539,8 @@ async function cmdPrCheck(argv: string[], out: (s: string) => void, err: (s: str
     };
     guidance.push(...(await rulesProblems(pathsOf(files), onHead, onMain)).map((what) => `C1: ${what}`));
   }
-  const problems = [...prProblems(facts, cueVet(cue, schema)), ...guidance];
+  const signed = it ? [] : await signatureProblems(flags.worktree, { base: flags.base ?? "origin/main", pushed: pushed ?? (await pushedTip(repo, flags.worktree)) });
+  const problems = [...prProblems(facts, cueVet(cue, schema)), ...signed, ...guidance];
   const what = it ? it.key : flags.pr ? `${repo}#${flags.pr} (update round: the commits about to be pushed)` : `${repo} (not yet opened)`;
   // An approval still awaited is a state of the check and never a finding: the change has no defect.
   const { awaited } = signOff(facts);
@@ -1817,7 +1849,7 @@ export async function main(
       case "issue":
         return await cmdIssue(rest, out);
       case "header":
-        return cmdHeader(rest, out, err);
+        return await cmdHeader(rest, out, err);
       case "build":
         return cmdBuild(rest, out);
       case "parse":

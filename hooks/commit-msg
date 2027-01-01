@@ -8,8 +8,11 @@
 #
 # It fills From:, Harness:, Session:, Parent: and Model: from the session's record and the
 # harness's environment, derives Assisted-by:, and refuses a commit without a Confidence: tier
-# or with a legacy Agent: trailer; a commit made without an agent session is left alone. The
-# logic is `node scripts/gh/cli.ts header --apply` — this file only finds it.
+# or with a legacy Agent: trailer. It takes out the signatures that AGENTS.md (*AI attribution*)
+# forbids. It refuses an author address that `main` does not have when the account has commits there,
+# because GitHub then adds `Co-authored-by:` to the squash commit; it asks GitHub only when the
+# clone's `main` does not show the address. A commit made without an agent session is left alone.
+# The logic is `node scripts/gh/cli.ts header --apply` — this file only finds it.
 set -euo pipefail
 root="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")/.." && pwd)"
 exec node "$root/scripts/gh/cli.ts" header --apply "$1"

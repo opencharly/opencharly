@@ -38,11 +38,16 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { inLanes } from "./lib/lanes.mjs";
 import { useTempRoot } from "./lib/temp-root.mjs";
 import { readProfile } from "./gh/lib/requires.ts";
+import { GIT_LOCATION_VARS } from "./gh/lib/sessions.ts";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const argv = process.argv.slice(2);
 const rootIdx = argv.indexOf("--root");
 const root = rootIdx === -1 ? resolve(here, "..") : resolve(argv[rootIdx + 1]);
+
+// A git hook names its own repository in these variables, and `git -C <dir>` obeys them first: with them
+// the cases below would write to that repository. No case and no child gets them.
+for (const name of GIT_LOCATION_VARS) delete process.env[name];
 
 // Every temp this gate creates, and every process it spawns, lives under one root removed on
 // every exit (scripts/lib/temp-root.mjs).
@@ -179,6 +184,7 @@ if (argv.includes("--self-test")) {
   const original = new Map(files.map((p) => [p, readFileSync(join(root, p), "utf8")]));
   const W = "scripts/gh/lib/watch.ts";
   const H = "scripts/gh/lib/hop.ts";
+  const A = "scripts/gh/lib/author.ts";
   const O = "scripts/gh/lib/owned.ts";
   const TH = "scripts/gh/lib/thread.ts";
   const CLI = "scripts/gh/cli.ts";
@@ -199,7 +205,7 @@ if (argv.includes("--self-test")) {
     ["charly sweeps the watcher's record", "contract", "scripts/gh/lib/lock.ts", (s) => s.replaceAll("gh-watch-armed-", "charly-gh-watch-armed-")],
     ["a missing token sends anonymous requests", "watcher", "scripts/gh/lib/github.ts", (s) => s.replace("if (!cachedToken) throw", "if (false) throw")],
     // the session records
-    ["a hook's GIT_DIR moves the session records", "contract", SE, (s) => s.replace(", env: gitEnv }).trim();", " }).trim();")],
+    ["a hook's GIT_DIR moves the session records", "contract", SE, (s) => s.replace(", env: foreignRepoEnv(env) }).trim();", " }).trim();")],
     // the watcher
     ["a re-run is invisible (#628)", "contract", W, (s) => s.replace("if (cur.checkRunId !== seed.checkRunId) return true;", "")],
     ["the floor is clamped, not refused", "contract", W, (s) => s.replace("throw new UsageError(`interval ${n}s is below", "return POLL_FLOOR; throw new UsageError(`interval ${n}s is below")],
@@ -438,7 +444,7 @@ if (argv.includes("--self-test")) {
     ["pr-check judges the umbrella's pages by its own commands", "prCheckTexts", CLI, (s) => s.replace("commandFlagsOf(await readAtHead(CLI_FILE))", "COMMAND_FLAGS")],
     ["a file of any repository adds commands", "prCheckTexts", CLI, (s) => s.replace("repo === UMBRELLA && touched.includes(CLI_FILE)", "touched.includes(CLI_FILE)")],
     ["a branch behind main brings back a command main has removed", "prCheck", CLI, (s) => s.replace(" && touched.includes(CLI_FILE)", "")],
-    ["pr-check judges no guidance page", "prCheck", CLI, (s) => s.replace("const problems = [...prProblems(facts, cueVet(cue, schema)), ...guidance];", "const problems = prProblems(facts, cueVet(cue, schema));")],
+    ["pr-check judges no guidance page", "prCheck", CLI, (s) => s.replace("const problems = [...prProblems(facts, cueVet(cue, schema)), ...signed, ...guidance];", "const problems = [...prProblems(facts, cueVet(cue, schema)), ...signed];")],
     ["pr-check judges a page the change deleted", "prCheck", G, (s) => s.replace("    if (!(await exists(rel))) continue; // deleted by the change: nothing left to judge\n", "")],
     ["pr-check never asks a Markdown change for its cold read", "contract", P, (s) => s.replace("if (md && verification !== null && !verification.some((l) => l.startsWith(\"- Cold read:\"))) {", "if (false) {")],
     ["an .mdx page is not a Markdown documentation page", "contract", P, (s) => s.replace("const MD_PAGE = /\\.mdx?$/i;", "const MD_PAGE = /\\.md$/i;")],
@@ -470,7 +476,7 @@ if (argv.includes("--self-test")) {
     ["a search GitHub cut short is reported as complete", "due", TH, (s) => s.replace("cutShort ||= r.incomplete_results === true;", "")],
     ["a thread is read by its first page alone", "due", TH, (s) => s.replace("if (got.length < 100) return all;", "return all;")],
     ["a pull request in the merge queue reads as outside it", "watcher", W, (s) => s.replace('=== "added_to_merge_queue";', '=== "";')],
-    ["pr-check --push skips the pull request's thread", "prCheck", CLI, (s) => s.replace('"--title", pr.title, "--pr", String(pr.number)]', '"--title", pr.title]')],
+    ["pr-check --push skips the pull request's thread", "prCheck", CLI, (s) => s.replace(', "--pr", String(pr.number)]', "]")],
     ["the push hook judges the platform's notice", "prCheck", CLI, (s) => s.replace("ownText(pr.body)", '(pr.body ?? "")')],
     ["the gate's run overlooks the platform's notice", "prCheck", CLI, (s) => s.replace('(opened!.body ?? "")', "pr!.body")],
     ["an unreadable update-round thread passes", "prCheck", CLI, (s) => s.replace("if (roundKey && !round) throw new Error(`${roundKey.key} could not be read`);", "")],
@@ -480,9 +486,23 @@ if (argv.includes("--self-test")) {
     ["the third label axis is optional", "issue", CLI, (s) => s.replace('export const AXES = ["category", "type", "basis"] as const;', 'export const AXES = ["category", "type"] as const;')],
     ["a watch never names the owned items it omits", "due", CLI, (s) => s.replace("else for (const m of missing) err(", "else for (const m of [] as typeof missing) err(")],
     ["due --check ignores the armed record", "due", CLI, (s) => s.replace('const unwatched = flags.check === "1" ? unwatchedOf(owned, me) : [];', "const unwatched: typeof owned = [];")],
+    ["the hook takes any author", "trailer", CLI, (s) => s.replace("const problems = author ? [author] : applyTrailers(", "const problems = applyTrailers(")],
+    ["the hook keeps a foreign signature", "trailer", CLI, (s) => s.replace('const { text } = withoutForeign(readFileSync(file, "utf8"));', 'const text = readFileSync(file, "utf8");')],
+    ["the hook takes a signature out in silence", "trailer", CLI, (s) => s.replace("if (taken.length && !problems.length) err(", "if (false) err(")],
+    ["an author nobody could judge passes", "trailer", CLI, (s) => s.replace("return `the main branch in this clone does not", "return null && `the main branch in this clone does not")],
+    ["a new account cannot commit", "trailer", A, (s) => s.replace("if (!addresses.length || addresses.includes(mine)) return null;", "if (addresses.includes(mine)) return null;")],
+    ["pr-check never reads who signs a commit", "prCheck", CLI, (s) => s.replace("...signed, ...guidance];", "...guidance];")],
+    ["pr-check judges a person's commits", "prCheck", CLI, (s) => s.replace("harnessSession(process.env).session ? await commitProblems(worktree, range) : []", "await commitProblems(worktree, range)")],
+    ["pr-check judges what GitHub has of a branch without a pull request", "prCheck", CLI, (s) => s.replace("pushed: pushed ?? (await pushedTip(repo, flags.worktree))", "pushed")],
+    ["an update round judges the pushed head's commits", "prCheck", CLI, (s) => s.replace("pushed: pushed ?? (await pushedTip(repo, flags.worktree))", "pushed: await pushedTip(repo, flags.worktree)")],
+    ["what the clone tracks of its remote is judged", "prCheck", A, (s) => s.replace('"--not", "--remotes", ', '"--not", ')],
+    ["an update round is judged against main alone", "prCheck", CLI, (s) => s.replace('"--base", `origin/${pr.base.ref}`, ', "")],
+    ["a first push is not judged", "prCheck", CLI, (s) => s.replace("if (signed.length) rc = Math.max(rc, EXIT.FINDING);", "")],
+    ["a later push judges what GitHub has", "prCheck", CLI, (s) => s.replace("pushed: remoteSha ?? null, tip: localSha", "pushed: null, tip: localSha")],
+    ["any commit of the account shows its address", "trailer", A, (s) => s.replace('commits.filter((c) => c.committer?.login === "web-flow").map(', "commits.map(")],
     ["the hook accepts a missing tier", "trailer", CLI, (s) => s.replace("if (!isTier(confidence)) {", "if (false) {")],
     ["the hook keeps a legacy Agent:", "trailer", CLI, (s) => s.replace("for (const k of LEGACY_TRAILERS) {", "for (const k of [] as string[]) {")],
-    ["a person's commit gets trailers", "trailer", CLI, (s) => s.replace("if (!own.session) return [];", "")],
+    ["a person's commit gets trailers", "trailer", CLI, (s) => s.replace("if (!harnessSession(process.env).session) return EXIT.OK;", "")],
     ["an issue may carry a label outside the taxonomy", "issue", CLI, (s) => s.replace('  await refuseUnknownLabels(flags.repo.split("/")[0], labels);\n', "")],
     ["an issue file may leave its section empty", "issue", CLI, (s) => s.replace("if (flags[key] && !hasSection(msg.body, heading))", "if (false)")],
     ["an issue without the HOP notice", "issue", CLI, (s) => s.replace("parts.push(`---\\n\\nAll comments on this issue should use [HOP](${SPEC_URL}).`);", "")],
@@ -737,6 +757,8 @@ function scriptedThread(num, s) {
     mergeState: lower(s.mergeState ?? (s.mergeable === "CONFLICTING" ? "DIRTY" : "CLEAN")), autoMerge: !!s.autoMerge, queueEvents: s.queueEvents ?? [],
   };
 }
+let authorsOnMain = [];
+let branchOnGitHub = null;
 const server = createServer((req, res) => {
   let body = "";
   req.on("data", (c) => (body += c));
@@ -833,6 +855,9 @@ const server = createServer((req, res) => {
       if (servedFiles[`${asked[1]}/${asked[2]}`] === null) return json({ message: "Forbidden" }, 403); // a file GitHub does not give
       return json({ encoding: "base64", content: Buffer.from(servedFiles[`${asked[1]}/${asked[2]}`]).toString("base64") });
     }
+    // The account of the credential, and its commits on the umbrella's main: none is a new account, null a refusal.
+    if (req.method === "GET" && req.url === "/user") return authorsOnMain ? json({ login: "me" }) : json({ message: "Resource not accessible by integration" }, 403);
+    if (req.method === "GET" && req.url === "/repos/opencharly/opencharly/commits?author=me&per_page=100") return json(authorsOnMain.map((email) => ({ committer: { login: email.startsWith("direct") ? "me" : "web-flow" }, commit: { author: { email } } })));
     if (req.method === "GET" && req.url === "/repos/opencharly/opencharly/commits/main") return json({ sha: "5".repeat(40) });
     if (req.method === "GET" && req.url === "/repos/opencharly/opencharly/commits/v1") return json({ sha: "6".repeat(40) });
     if (req.method === "GET" && req.url === "/repos/acme/widget") return json({ default_branch: defaultBranch });
@@ -893,7 +918,8 @@ const server = createServer((req, res) => {
     {
       const m = /^\/repos\/acme\/widget\/(?:actions\/runs\?head_sha=([0-9a-f]+)&|commits\/([0-9a-f]+)\/check-runs\?)/.exec(req.url);
       if (req.method === "GET" && m) return json(checksAt.get(m[1] ?? m[2]) ?? { workflow_runs: [], check_runs: [] });
-      const b = /^\/repos\/acme\/widget\/git\/matching-refs\/heads\/(.+)$/.exec(req.url);
+      const b = /^\/repos\/(?:acme\/widget|opencharly\/opencharly)\/git\/matching-refs\/heads\/(.+)$/.exec(req.url);
+      if (req.method === "GET" && b && branchOnGitHub) return json([branchOnGitHub]);
       const at = b && [...threadNodes(), ...served.values()].find((n) => n.headRef?.name === b[1]);
       if (req.method === "GET" && b) return json(at ? [{ ref: `refs/heads/${b[1]}`, object: { sha: at.headRef.target.oid } }] : []);
     }
@@ -1785,14 +1811,14 @@ async function trailer() {
       return join(dir, name);
     };
     const hookEnv = { CLAUDE_CODE_SESSION_ID: "cc-hook", COORD_AGENT: "hook-slug", COORD_MODEL: "Provider Model" };
-    const f1 = file("m1", "feat: x\n\nbody\n\n---\n\nAll comments should use HOP.\n\nClaude-Session: https://example/x\nConfidence: analysed on a live system\nAssisted-by: Fake Model\n");
+    const f1 = file("m1", "feat: x\n\nbody\n\n---\n\nAll comments should use HOP.\n\nFixes: acme/widget#3\nConfidence: analysed on a live system\nAssisted-by: Fake Model\n");
     r = await cli(["header", "--apply", f1], { env: hookEnv });
     const applied = readFileSync(f1, "utf8");
     const parsed = spawnSync("git", ["interpret-trailers", "--parse", "--no-divider"], { input: applied, encoding: "utf8" }).stdout;
     expect(
       r.code === 0 &&
-        parsed === "Claude-Session: https://example/x\nFrom: hook-slug\nHarness: Claude Code\nSession: cc-hook\nModel: Provider Model\nConfidence: analysed on a live system\nAssisted-by: Claude Code Provider Model\n",
-      "header --apply fills the HOP trailers after a foreign trailer, derives Assisted-by over a forged one, and git reads them past a --- line",
+        parsed === "Fixes: acme/widget#3\nFrom: hook-slug\nHarness: Claude Code\nSession: cc-hook\nModel: Provider Model\nConfidence: analysed on a live system\nAssisted-by: Claude Code Provider Model\n",
+      "header --apply fills the HOP trailers after another trailer, derives Assisted-by over a forged one, and git reads them past a --- line",
     );
     r = await cli(["header", "--apply", file("m2", "feat: y\n")], { env: hookEnv });
     expect(r.code === 1 && /Confidence: is missing/.test(r.err), "header --apply refuses a commit without a Confidence: tier (exit 1)");
@@ -1801,6 +1827,24 @@ async function trailer() {
     const f5 = file("m5", "feat: w\n\nConfidence: syntax check only\n");
     r = await cli(["header", "--apply", f5], { env: { ...hookEnv, COORD_MODEL: wideModel } });
     expect(r.code === 1 && /Assisted-by: is 73 columns/.test(r.err) && readFileSync(f5, "utf8") === "feat: w\n\nConfidence: syntax check only\n", "header --apply refuses a trailer line wider than the squash wrap and leaves the message as it was");
+    // Who signs a commit: the account's address on main, and no line beside HOP's trailers.
+    const plain = "feat: s\n\nbody\n\nConfidence: syntax check only\n";
+    const as = (address) => ({ ...hookEnv, GIT_AUTHOR_NAME: "t", GIT_AUTHOR_EMAIL: address });
+    const f6 = file("m6", `${plain}Co-authored-by: A <a@example.invalid>\n`);
+    r = await cli(["header", "--apply", f6], { env: as("any@example.invalid") });
+    expect(r.code === 0 && !/Co-authored-by/.test(readFileSync(f6, "utf8")) && /\nAssisted-by: [^\n]*\n$/.test(readFileSync(f6, "utf8")) && /took out Co-authored-by:/.test(r.err), `header --apply takes a foreign signature out and says so, and lets a new account commit (exit ${r.code}: ${r.err})`);
+    authorsOnMain = ["direct@example.invalid", "account@example.invalid"];
+    const f7 = file("m7", plain);
+    r = await cli(["header", "--apply", f7], { env: as("other@example.invalid") });
+    expect(r.code === 1 && /not the one that me's commits have on main/.test(r.err) && !/example\.invalid/.test(r.err) && readFileSync(f7, "utf8") === plain, `header --apply refuses an author address that main does not have, names no address and leaves the message as it was (exit ${r.code}: ${r.err})`);
+    r = await cli(["header", "--apply", f7], { env: as("direct@example.invalid") });
+    expect(r.code === 1, `header --apply takes no address of a commit that is not a squash commit (exit ${r.code}: ${r.err})`);
+    r = await cli(["header", "--apply", f7], { env: as("account@example.invalid") });
+    expect(r.code === 0, `header --apply takes the account's address on main (exit ${r.code}: ${r.err})`);
+    authorsOnMain = null;
+    r = await cli(["header", "--apply", file("m8", plain)], { env: as("other@example.invalid") });
+    expect(r.code === 1 && /GitHub could not be asked about it/.test(r.err), `header --apply refuses an author it cannot judge, with the reason (exit ${r.code}: ${r.err})`);
+    authorsOnMain = [];
     const f4 = file("m4", "fix: a person's commit\n");
     r = await cli(["header", "--apply", f4], { env: { CLAUDE_CODE_SESSION_ID: "" } });
     expect(r.code === 0 && readFileSync(f4, "utf8") === "fix: a person's commit\n", "header --apply leaves a commit made without an agent session alone");
@@ -2006,6 +2050,19 @@ async function prCheck() {
       );
     }
     pj = await run([d1, row("D-DEMO-1", "Comments describe present code"), row("D-DEMO-2", "Live boundaries are tested against the real service")]);
+    // A commit that is not on GitHub yet is judged by who signs it, in an agent session.
+    const mind = { CLAUDE_CODE_SESSION_ID: "cc-mind", COORD_AGENT: "author-x-bee", COORD_MODEL: "M" };
+    const local = ["pr-check", "--body-file", join(wt, "body.md"), "--repo", "acme/widget", "--worktree", wt, "--base", base, "--title", "feat(gh): one script", "--json"];
+    authorsOnMain = ["account@example.invalid"];
+    o = parsed((await run([d1])).out);
+    expect(o?.findings.length === 0, `pr-check leaves a person's commits alone (${JSON.stringify(o?.findings)})`);
+    branchOnGitHub = { ref: "refs/heads/main", object: { sha: head } };
+    o = parsed((await cli(local, { env: mind })).out);
+    expect(o?.findings.length === 0, `pr-check leaves the commits that GitHub has of the branch alone, before the pull request opens (${JSON.stringify(o?.findings)})`);
+    branchOnGitHub = null;
+    o = parsed((await cli(local, { env: mind })).out);
+    expect(o?.findings.length === 1 && o.findings[0].id === "L3" && /^commit [0-9a-f]+: the author's address is not the one/.test(o.findings[0].what), `pr-check names a commit here whose author's address main does not have (${JSON.stringify(o?.findings)})`);
+    authorsOnMain = [];
     // An automation's block (HOP.md section 9, L1's automation example) carries no Model and no
     // Assisted-by; pr-check must not report the missing Model (opencharly/opencharly#1790).
     const autoDesc = description([d1]).replace(/Model: [^\n]*\n/, "").replace(/Assisted-by: [^\n]*\n?/, "");
@@ -2029,7 +2086,7 @@ async function prCheck() {
     const pushed = `refs/heads/feat/x ${head} refs/heads/feat/x ${"0".repeat(40)}\n`;
     const keeps = description([d1, row("D-DEMO-1", "Comments describe present code"), row("D-DEMO-2", "Live boundaries are tested against the real service")]);
     const hookRun = () => cli(["pr-check", "--push", "https://github.com/acme/widget.git"], { cwd: wt, input: pushed });
-    openPulls = [{ number: 12, title: "feat(gh): one script", body: keeps }];
+    openPulls = [{ number: 12, title: "feat(gh): one script", base: { ref: "main" }, body: keeps }];
     // The pushed branch's open pull request is a thread of its own, closing the issue it implements.
     const issue9 = thread;
     thread = node("PullRequest", 12, { closes: [issue9] });
@@ -2037,25 +2094,25 @@ async function prCheck() {
     expect(pp.code === 0 && /acme\/widget#12 — the pushed commits/.test(pp.out) && /pr-check: OK/.test(pp.out), `the hook mode passes refs whose open pull request keeps the contract (exit ${pp.code}: ${pp.out.trim()} ${pp.err.trim()})`);
     // The platform of a Claude Code cloud session adds a notice below a description. The gate takes it
     // off GitHub's text after the push, so before the push it is no finding, and other text still is.
-    openPulls = [{ number: 12, title: "feat(gh): one script", body: keeps.trimEnd() + platformNotice }];
+    openPulls = [{ number: 12, title: "feat(gh): one script", base: { ref: "main" }, body: keeps.trimEnd() + platformNotice }];
     pp = await hookRun();
     expect(pp.code === 0 && /pr-check: OK/.test(pp.out), `the hook mode judges the text without the platform's notice (exit ${pp.code}: ${pp.out.trim()} ${pp.err.trim()})`);
-    openPulls = [{ number: 12, title: "feat(gh): one script", body: `${keeps.trimEnd()}\n\nmore text${platformNotice}` }];
+    openPulls = [{ number: 12, title: "feat(gh): one script", base: { ref: "main" }, body: `${keeps.trimEnd()}\n\nmore text${platformNotice}` }];
     pp = await hookRun();
     expect(pp.code === 1 && /FINDING  L1: /.test(pp.out), `the hook mode refuses other text below the trailer block (exit ${pp.code}: ${pp.out.trim()} ${pp.err.trim()})`);
-    openPulls = [{ number: 12, title: "feat(gh): one script", body: description([d1, row("D-DEMO-90", "anything")]) }];
+    openPulls = [{ number: 12, title: "feat(gh): one script", base: { ref: "main" }, body: description([d1, row("D-DEMO-90", "anything")]) }];
     pp = await hookRun();
     expect(pp.code === 1 && /FINDING  C3: D-DEMO-90 has no row in DESIGN\.md/.test(pp.out), `the hook mode refuses refs whose open pull request breaks the contract, with the gate's rule id (exit ${pp.code}: ${pp.out.trim()} ${pp.err.trim()})`);
     // The pull request's thread is judged as the gate judges it: a BLOCK addressed to the author with no
     // ANSWER holds the push, so the next run cannot fail its contract check on it.
     thread = node("PullRequest", 12, { closes: [issue9], comments: [cm(51, blockComment(head, "author-x-bee").body, iso(60), "github-actions")] });
-    openPulls = [{ number: 12, title: "feat(gh): one script", body: keeps }];
+    openPulls = [{ number: 12, title: "feat(gh): one script", base: { ref: "main" }, body: keeps }];
     pp = await hookRun();
     expect(pp.code === 1 && /FINDING  C1: BLOCK 51 has no ANSWER from author-x-bee/.test(pp.out), `the hook mode refuses refs whose open pull request holds a BLOCK with no ANSWER from its author (exit ${pp.code}: ${pp.out.trim()} ${pp.err.trim()})`);
     // A thread that cannot be read is no pass: with pull request 12's thread not served (the local
     // GitHub answers 404 for it), the hook mode exits non-zero and names the pull request.
     thread = issue9;
-    openPulls = [{ number: 12, title: "feat(gh): one script", body: keeps }];
+    openPulls = [{ number: 12, title: "feat(gh): one script", base: { ref: "main" }, body: keeps }];
     pp = await hookRun();
     expect(pp.code !== 0 && /acme\/widget#12 could not be read/.test(`${pp.out}${pp.err}`), `the hook mode refuses refs whose open pull request's thread cannot be read (exit ${pp.code}: ${`${pp.out}${pp.err}`.trim().slice(0, 300)})`);
     // Every update round below names pull request 12, whose thread is read: it holds no BLOCK.
@@ -2063,6 +2120,34 @@ async function prCheck() {
     openPulls = [];
     pp = await hookRun();
     expect(pp.code === 0 && /no open pull request/.test(pp.out), `the hook mode has nothing to judge on a branch with no pull request (exit ${pp.code}: ${pp.out.trim()} ${pp.err.trim()})`);
+    // The first push is the last moment at which a commit can be made again.
+    authorsOnMain = ["account@example.invalid"];
+    const pushAs = (input) => cli(["pr-check", "--push", "https://github.com/acme/widget.git"], { cwd: wt, input, env: mind });
+    pp = await pushAs(pushed);
+    expect(pp.code === 1 && /FINDING  L3: commit [0-9a-f]+: the author's address is not the one/.test(pp.err), `the hook mode refuses a first push of a commit whose author's address main does not have (exit ${pp.code}: ${pp.out.trim()} ${pp.err.trim()})`);
+    pp = await pushAs(`refs/heads/feat/x ${head} refs/heads/feat/x ${head}\n`);
+    expect(pp.code === 0, `the hook mode leaves the commits that GitHub has alone (exit ${pp.code}: ${pp.out.trim()} ${pp.err.trim()})`);
+    openPulls = [{ number: 12, title: "feat(gh): one script", base: { ref: "main" }, body: keeps }];
+    pullsByNumber = { 12: { number: 12, title: "feat(gh): one script", head: { ref: "feat/x", sha: head } } };
+    pp = await pushAs(pushed);
+    expect(pp.code === 0 && /pr-check: OK/.test(pp.out), `an update round leaves the commits of the pushed head alone (exit ${pp.code}: ${pp.out.trim()} ${pp.err.trim()})`);
+    // A repository's default branch may have another name, and a new repository has none on GitHub yet.
+    git("update-ref", "-d", "refs/remotes/origin/main");
+    git("update-ref", "refs/remotes/origin/stable", head);
+    openPulls = [];
+    pp = await pushAs(pushed);
+    expect(pp.code === 0, `the hook mode leaves the commits of a default branch with another name alone (exit ${pp.code}: ${pp.out.trim()} ${pp.err.trim()})`);
+    git("update-ref", "refs/remotes/origin/stable", base);
+    openPulls = [{ number: 12, title: "feat(gh): one script", base: { ref: "stable" }, body: keeps }];
+    pp = await pushAs(pushed);
+    expect(pp.code === 0 && /pr-check: OK/.test(pp.out), `an update round is judged against the pull request's own base (exit ${pp.code}: ${pp.out.trim()} ${pp.err.trim()})`);
+    git("update-ref", "-d", "refs/remotes/origin/stable");
+    openPulls = [];
+    pp = await pushAs(pushed);
+    expect(pp.code === 1 && (pp.err.match(/FINDING  L3/g) ?? []).length === 2, `the hook mode judges every commit of a new repository's first push (exit ${pp.code}: ${pp.out.trim()} ${pp.err.trim()})`);
+    git("update-ref", "refs/remotes/origin/main", base);
+    pullsByNumber = {};
+    authorsOnMain = [];
     // The keeper approved the pull request's head, and the push replaces it: the hook refuses that until
     // the thread holds a BLOCK of the approved head, or an ASK to the keeper naming the new one.
     {
@@ -2070,7 +2155,7 @@ async function prCheck() {
       git("add", "NOTES.cue");
       git("commit", "-q", "-m", "a guarded file");
       const next = git("rev-parse", "HEAD");
-      openPulls = [{ number: 12, title: "feat(gh): one script", body: keeps }];
+      openPulls = [{ number: 12, title: "feat(gh): one script", base: { ref: "main" }, body: keeps }];
       pullsByNumber = { 12: { number: 12, title: "feat(gh): one script", head: { ref: "feat/x", sha: head } } };
       const approval = cm(71, msg("ANSWER", "keeper", { stance: "approves", to: ["author-x-bee"], head, body: "Approved." }), iso(90), "k1");
       const pushOver = async (...since) => {
@@ -2239,7 +2324,7 @@ async function prCheck() {
       const bodyA = join(wt, "body-a.md");
       const bodyB = join(wt, "body-b.md");
       writeFileSync(bodyA, withStat(1));
-      openPulls = [{ number: 12, title: "feat(gh): one script", body: withStat(1) }];
+      openPulls = [{ number: 12, title: "feat(gh): one script", base: { ref: "main" }, body: withStat(1) }];
       pullsByNumber = { 12: { number: 12, title: "feat(gh): one script", head: { ref: "main", sha: head } } };
       // The update: a new commit makes scripts/x.ts three lines, and the new description pastes 3.
       writeFileSync(join(wt, "scripts", "x.ts"), "export const x = 1;\nexport const y = 2;\nexport const z = 3;\n");
@@ -2253,7 +2338,7 @@ async function prCheck() {
       expect(g.code === 0, `pr edit passes the description written for the new head (exit ${g.code}: ${g.said.trim().slice(0, 300)})`);
       let h = await pushHook(head, head2);
       expect(h.code === 1 && /pasted stat gives scripts\/x\.ts 1 lines; the diff has 3/.test(h.said), `the push hook refuses the push while the live description is the stale one (exit ${h.code}: ${h.said.trim().slice(0, 300)})`);
-      openPulls = [{ number: 12, title: "feat(gh): one script", body: withStat(3) }]; // what pr edit gave it
+      openPulls = [{ number: 12, title: "feat(gh): one script", base: { ref: "main" }, body: withStat(3) }]; // what pr edit gave it
       h = await pushHook(head, head2);
       expect(h.code === 0 && /pr-check: OK/.test(h.said), `the push hook passes the push once the edited description is live: one update round goes through both (exit ${h.code}: ${h.said.trim().slice(0, 300)})`);
       openPulls = [];
@@ -2925,8 +3010,22 @@ async function session() {
   expect(waitingForReset && replaced.code === 143 && rearm.code === 4, `a re-arm replaces a watcher waiting for a reset (waiting exit ${replaced.code}, re-arm exit ${rearm.code})`);
 }
 
+/** place: a run from a git hook writes to no repository but its own temporary ones. */
+async function place() {
+  const bait = mkdtempSync(join(tmpdir(), "bait-"));
+  const git = (...a) => execFileSync("git", ["-C", bait, "-c", "user.name=t", "-c", "user.email=t@example.invalid", ...a], { encoding: "utf8" });
+  git("init", "-q", "-b", "main");
+  git("commit", "-q", "--allow-empty", "-m", "bait");
+  const state = () => `${git("for-each-ref")}${readFileSync(join(bait, ".git", "config"), "utf8")}`;
+  const before = state();
+  const hook = { ...process.env, GIT_DIR: join(bait, ".git"), GIT_INDEX_FILE: join(bait, ".git", "index") };
+  const r = spawnSync(process.execPath, [fileURLToPath(import.meta.url), "--section", "prCheck", "--root", root], { encoding: "utf8", env: hook });
+  expect(r.status === 0 && state() === before, `the cases leave the repository of the hook that runs them alone (exit ${r.status}: ${tail(r.stderr)})`);
+  rmSync(bait, { recursive: true, force: true });
+}
+
 // The sections share the local GitHub and what stands above them, and no result of one another: each runs alone.
-const SECTIONS = { contract, watcher, trailer, comment, members, prCheck, prCheckTexts, rules, issue, grid, due, session };
+const SECTIONS = { contract, watcher, trailer, comment, members, prCheck, prCheckTexts, rules, issue, grid, due, session, place };
 const named = argv.includes("--section") ? argv[argv.indexOf("--section") + 1] : null;
 if (named !== null && !SECTIONS[named]) throw new Error(`--section takes one of ${Object.keys(SECTIONS).join(", ")}, not ${named}`);
 try {

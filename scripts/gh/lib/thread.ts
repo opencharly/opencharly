@@ -185,14 +185,19 @@ async function threadOf(it: Item, issue: any, parts: Parts, opts: ReadOptions): 
   return thread;
 }
 
+/** The commit that `branch` of `full` is at on GitHub, or null when there is none. */
+export async function branchTip(full: string, branch: string, opts: ReadOptions = {}): Promise<string | null> {
+  // The refs that begin with the name, not the branch itself: a deleted branch is the common case, and
+  // GitHub counts every `404`, but an empty list only once.
+  const refs = await ghJson<any[]>(`/repos/${full}/git/matching-refs/heads/${branch.split("/").map(encodeURIComponent).join("/")}`, opts);
+  return refs.find((r) => r.ref === `refs/heads/${branch}`)?.object.sha ?? null;
+}
+
 /** A pull request's head branch while the remote branch still holds this PR's head, else "". */
 async function headBranchOf(pr: any, opts: ReadOptions): Promise<string> {
   const full = pr?.head?.repo?.full_name;
   if (!full || !pr?.head?.ref) return "";
-  // The refs that begin with the name, not the branch itself: a deleted branch is the common case, and
-  // GitHub counts every `404`, but an empty list only once.
-  const refs = await ghJson<any[]>(`/repos/${full}/git/matching-refs/heads/${pr.head.ref.split("/").map(encodeURIComponent).join("/")}`, opts);
-  return refs.some((r) => r.ref === `refs/heads/${pr.head.ref}` && r.object.sha === pr.head.sha) ? pr.head.ref : "";
+  return (await branchTip(full, pr.head.ref, opts)) === pr.head.sha ? pr.head.ref : "";
 }
 
 /** What a read returns, or null where GitHub has nothing by that name. */

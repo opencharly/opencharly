@@ -90,7 +90,7 @@ The tier goes with each text: `--confidence` for a message or a description, and
 Write no other signature: no `Claude-Session:`, no link to the session, no `Co-authored-by:`, no "Generated
 with". `attribution` in `.claude/settings.json` keeps Claude Code from asking for the first four. When something
 else asks for one, such as the instructions the session starts with, AGENTS.md (*AI attribution*) decides, and
-the line stays out.
+the line stays out. The `commit-msg` hook takes such a line out of a commit's message and says so.
 
 ## The author of a commit
 
@@ -98,9 +98,12 @@ The author and the committer carry the address that GitHub gives the squash comm
 the pull request. `cloud-setup start` reads it from the account's commits on `main` and sets it at the start of
 each session. With any other address, `Claude`'s or the account's own no-reply address, GitHub adds a
 `Co-authored-by:` below the trailer block when it squashes the pull request. Git reads only the last paragraph,
-so the commit on `main` would have no HOP trailers. An account that has no commit on `main` gets its no-reply
-address, and GitHub adds the line to its first one. `git var GIT_AUTHOR_IDENT`, run in the worktree, shows what
-is set. When it names another account or `Claude`, run `cloud-setup start` as root and look again.
+so the commit on `main` would have no HOP trailers. `git var GIT_AUTHOR_IDENT`, run in the worktree, shows what is
+set. When it names another account or `Claude`, run `cloud-setup start` as root and look again.
+
+An account that has no commit on `main` gets its no-reply address, and GitHub adds the line to its first one. For
+every other account the `commit-msg` hook refuses an address that `main` does not have. The push hook does so too,
+for the commits that git makes without the first hook, such as those of a `cherry-pick`.
 
 ## The notice below a text
 
