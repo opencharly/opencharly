@@ -38,7 +38,7 @@ when it can afford its worst day: what breaks is rebuilt from its description. W
 something cannot be rebuilt or the loss would fall on someone else, its keeper decides: whoever is responsible for it.
 State this limit together with the promise, because the limit is what makes the promise credible.
 
-**Knowledge comes first, and the tool follows from it.** The hive's product is proven knowledge. A candy, the description of one tool or service, is a piece of it that runs: how one thing is installed, the checks that prove it, and the skill that explains it. No tool gets better ahead of the knowledge behind it. A lesson that was paid for and not written down was wasted, and a page that has become false is a
+**Knowledge comes first, and the tool follows from it.** The hive's product is proven knowledge. A plugin, the part that serves a word somebody can write or type, is a piece of it that runs: how one thing is installed or checked, the rules that govern it, and the skill that explains it. No tool gets better ahead of the knowledge behind it. A lesson that was paid for and not written down was wasted, and a page that has become false is a
 defect in the product.
 
 ## Who is taught

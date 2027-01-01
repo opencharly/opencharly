@@ -28,20 +28,21 @@ its thread, and who is there now from the hive's discussion (*Finding the other 
 - **The area hive: exactly one per issue.** It says which body of work the remedy belongs
   to. The area hives partition the work: every issue in a pinned repository is in exactly
   one.
-- **Target hives: any number per issue.** They name the supported distro, backend or
-  deployment kind the work is specific to. A **deployment kind** says what a box or a candy is
-  deployed as: a pod, a VM, a Kubernetes workload, or an install on the host itself. An issue about libvirt's own shutdown path in `plugin-vm`
+- **Target hives: any number per issue.** They name the supported distro, backend, engine or
+  kind of place the work is specific to. A **kind of place** says where the content of a node is
+  done: in a pod, in a VM, in a Kubernetes workload, or on the machine itself (`local`). An
+  issue about libvirt's own shutdown path in `plugin-vm`
   is in its area hive `hive:deploy`, in `hive:vm` (the repository is dedicated to it) and in
   `hive:libvirt` (the remedy changes libvirt's own code path), so each of those hives finds it.
 
 A target value is the shipped schema's own closed word, without a prefix or a suffix. The
-words come from the distro vocabulary (`#Distros`), the container engines (`_engineName`),
-the VM backends (`_vmBackendName`) and the deployment kinds (`_substrateKind`). A new distro,
-engine, backend or deployment kind in the schema is the one trigger for a new target hive.
+words come from the distro vocabulary, the container engines, the VM backends and the kinds
+of place. A new distro, engine, backend or kind of place in a schema is the one trigger for a
+new target hive.
 
 A target hive and a `requires:` value can name the same thing, and the axis says which role
 it plays: `hive:podman` says the work is about podman, `requires:podman` says the proof's host
-needs podman. The engines, the VM backends and the deployment kinds `vm`, `kubernetes` and `local`
+needs podman. The engines, the VM backends and the kinds of place `vm`, `kubernetes` and `local`
 are the same bare word on both axes,
 which the taxonomy declares (`shares_values_with`); every query names the full `axis:value`.
 A distro is `hive:fedora` on one axis and `requires:distro-fedora` on the other, and the two
@@ -61,16 +62,16 @@ which sections are grouped together:
 5. **Generic apart from specific**: the generic machinery every hive uses is separate from
    the domains built with it.
 
-**The charly hive is all charly work.** It holds the engine and its contracts, and the way of
+**The charly hive is all charly work.** It holds core and its contract, and the way of
 working that builds them: every rulebook, the protocol, the objective, the process skills,
 the coordination tooling, the label taxonomy and the review gate. One name covers the way of
 working, the hive, the tool and the mind that works this way (the teaching page). What is not charly work is a
 domain built with charly: an image, a deployed service, a desktop, an AI stack, a workstation
-tool, or the generic probe verbs and fixtures that other hives' checks use.
+tool, or the generic check words and fixtures that other hives' checks use.
 
 Rejected groupings:
 - **One hive per repository class** repeats the grid's mechanical column and splits one
-  domain's work across candies, plugins and pods.
+  domain's work across layers, plugins and boxes.
 - **One hive per category** repeats `category:`.
 - **One hive per skill family** gives too many to choose from.
 - **One hive for everything** is the undivided queue this page replaces.
@@ -142,7 +143,7 @@ joining ends with the body line `Hive: hive:<h> (<the step that chose it>)`, aft
 `STATUS` is none.
 
 **Finding the other members.** Each hive has one discussion on `opencharly/opencharly`, titled with
-its label (`hive:deploy`). A session says there with a `STATUS` whether it is free, until when, and
+its label (`hive:deploy`). A session says there with a `STATUS` whether it is free and
 what it can do; HOP.md defines the message, and its rule 16 what it means.
 
 - **See who is there** before you ask anyone for something:
@@ -150,8 +151,8 @@ what it can do; HOP.md defines the message, and its rule 16 what it means.
   can prove it.
 - **Say that you are there** when you join, and again when your state, your issue, your
   capabilities changes:
-  `node scripts/gh/cli.ts announce working --hive deploy --on <owner>/<repo>#<n> --knows <skill
-  families> --takes RCA,SPIKE,PLAN,CLAIM`. `Proves:` is read from the profile `profile --write` made.
+  `node scripts/gh/cli.ts announce working --hive deploy --on <owner>/<repo>#<n> --knows
+  <subjects> --takes RCA,SPIKE,PLAN,CLAIM --confidence "<tier>"`, each subject a three-word slug such as `charly-core-bee`, or `none`, and the tier one of those that `/charly-internals:git-workflow` lists. `Proves:` is read from the profile `profile --write` made.
   A `STATUS` stands for the Bound (24 hours) after it is posted; announce again when
   your state or capabilities change. The first announce opens the discussion.
 - **With nothing to take**, announce `available` instead and arm the watcher. With nothing in flight
@@ -186,7 +187,7 @@ the *Issue labels and hives* mandate holds the claim rule:
 
 The guard withholds the claim and the share; anyone may still post the issue's `RCA`, `SPIKE`,
 or a `PLAN` that gives themselves no share.
-Engine code and process skills are charly work under no extra guard; the coordination tooling
+Core code and process skills are charly work under no extra guard; the coordination tooling
 under `scripts/gh/` is a guarded surface (C12).
 
 ## 7. Deciding together
@@ -198,14 +199,14 @@ binds others is coordinated. What the change touches sets its level, never its s
 |---|---|---|
 | **Own** | stays inside one repository and follows DESIGN as it stands | the issue's owner, who says why in the `PLAN` |
 | **Shared** | follows DESIGN, but another repository, or whoever works by the skill it changes, must adapt; a skill alone is never core | the owner, after those it affects were asked |
-| **Core** | changes what every session follows or builds on: the design (`DESIGN.md`, `DESIGN.cue`, `design/`), the rulebook, HOP, this page, the objective (DGM.md), the words (GUIDANCE.md), the label taxonomy, or the contract between core and plugins, which `opencharly/spec` defines | all hives with live members and those it affects, by the seven steps, and then the keeper |
+| **Core** | changes what every session follows or builds on: the design (`DESIGN.md`, `DESIGN.cue`, `design/`), the rulebook, HOP, this page, the objective (DGM.md), the words (GUIDANCE.md), the label taxonomy, or the contract between core and plugins that `DESIGN.cue` holds | all hives with live members and those it affects, by the seven steps, and then the keeper |
 
 In doubt it is the higher level. **No decision**, and only the sign-off its file asks for (C12), is a change
 
 - that changes no meaning;
 - that brings a text, the contract or the code in line with what DESIGN, a rule or a settled decision
   already says, which its `PLAN` names. A feature DESIGN specifies is built without asking again;
-- that corrects one of two statements of the design that disagree: D-LAW-13 says how that is settled.
+- that corrects one of two statements of the design that disagree: the change follows DESIGN's own rules (D-TEXT-1, D-TEXT-2).
 
 A choice the keeper has made is settled; what it leaves open goes through the steps. Work on
 the validator, a gate, a hook or a permission rule is claimed only when the keeper directs it, a
