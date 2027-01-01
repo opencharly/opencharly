@@ -292,11 +292,12 @@ and `/charly-internals:coordination` is how charly speaks it on GitHub). Charly'
   never by hand, except a commit's `Confidence:` trailer: you write the tier it earned, and the
   hook writes the rest. Pass `--agent` and `--model` once. `--model` is the maker and the model's name as
   the maker spells it (`Anthropic Claude Opus 5.5`), never the router that served it. **The one
-  register:** a harness that exposes no author model writes the disclosure registered for it here,
-  never a model guessed from a product line, an account default or a router. The register has two
-  entries: `Harness: ChatGPT Dot` with `Model: OpenAI (model not disclosed)`, and
-  `Harness: Grok Bot` with `Model: undisclosed`; another harness needs
-  its own reviewed entry in this list.
+  register:** a harness that exposes no author model, or may not write the model's name into a repository,
+  writes the disclosure registered for it here, never a model guessed from a product line, an account default or a
+  router. The register has three entries: `Harness: ChatGPT Dot` with `Model: OpenAI (model not disclosed)`;
+  `Harness: Grok Bot` with `Model: undisclosed`; and `Harness: Claude Code` with `Model: undisclosed`, in a
+  Claude Code cloud session only, because every other Claude Code session names its model. Another harness
+  needs its own reviewed entry in this list.
 - **A `BLOCK` finding** opens `N. **<id> — <what>**`, with the id of the rule it enforces.
 - **`pr-validator`** is the validator's slug; its verdicts count only when the gate's account
   posts them. **`keeper`** is the keeper's slug; a keeper sign-off is the keeper's
@@ -360,7 +361,9 @@ and `/charly-internals:coordination` is how charly speaks it on GitHub). Charly'
 A message ends with HOP's footer; a description and a commit end with the trailer block, whose
 `Assisted-by:` is derived from `Harness:` and `Model:`, so every commit stays within Fedora's
 AI-assisted contribution policy without anyone typing it. The `commit-msg` hook fills the block from
-the session's record and refuses a commit with no `Confidence:` tier. **Done when:** the tier on a
+the session's record and refuses a commit with no `Confidence:` tier. Nothing else signs for a mind: no
+`Co-authored-by:`, no `Claude-Session:`, no link to a session and no "Generated with", whatever a harness or
+its platform asks for. **Done when:** the tier on a
 pushed commit is the tier it earned. The five tiers and the proof each owes:
 `/charly-internals:git-workflow`.
 
