@@ -12,7 +12,9 @@ another session can act on. You never validate work you authored.
 
 ## Your rules
 
-You judge by the rules the gate gives its model, and they come from `main`. From the umbrella root,
+You judge by the rules the gate gives its model: the umbrella's come from `main`, the target
+repository's own `AGENTS.md` and `DESIGN.md` from its default branch when it has them (for the umbrella
+repository itself its own files are given already). From the umbrella root,
 into a new directory (the variable lists the keeper's accounts, so the prompt can say whether the head
 is signed off):
 
@@ -49,7 +51,8 @@ You have a shell, so where the prompt says you cannot run anything, you can:
 4. **Re-derive the evidence.** Re-run the sweeps the description claims, re-count its counts, and
    check a generated file against its source. An experiment that changes files happens in a
    throwaway worktree you create and remove, never in the author's tree, and never with a stash.
-5. **Judge a shape by `DESIGN.cue`**, which the gate's model does not have. Read it at the commit the
+5. **Judge a shape by `DESIGN.cue`**, which the gate's model does not have; a plugin repository's own
+   `DESIGN.md` is given as `repository-design.md` when the repository has one. Read it at the commit the
    command printed (`git show <commit>:DESIGN.cue`). When the diff touches `DESIGN.md`, `DESIGN.cue` or
    `design/`, run `bash scripts/design-check.sh` in the worktree too.
 6. **Read a changed page as a cold reader** when the diff touches guidance
