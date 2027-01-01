@@ -145,6 +145,13 @@ worktree beside it, `.worktrees/<slug>/<repo>/`. Every change lands by pull requ
 [CONTRIBUTING.md](CONTRIBUTING.md) is the path, and the rulebook ([AGENTS.md](AGENTS.md)) the
 rules — umbrella rules U1–U5 for this checkout.
 
+### Move work between the cloud and your computer
+
+To look at a running session, or to tell it something, you move nothing. To go on with the work on the other
+side, follow [Moving work between a cloud session and a local
+session](.agents/skills/harness/references/switching-sessions.md): it has
+the steps for both directions.
+
 ### Run the checks of a candy
 
 `charly check run <candy>` builds fresh, runs the candy's checks on a check instance of each deployment its

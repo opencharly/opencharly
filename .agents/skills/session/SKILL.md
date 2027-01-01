@@ -145,6 +145,6 @@ or picking the work back up after an interruption.
 
 ## References
 
-This skill has no reference files. What a managed background command and the stop control are
-on your harness: `/charly-internals:harness`. The watch set and what each wake obliges:
-`/charly-internals:coordination`.
+This skill has no reference files. What a managed background command and the stop control are on your
+harness, and **how to move work between a cloud session and a local one**: `/charly-internals:harness`.
+The watch set and what each wake obliges: `/charly-internals:coordination`.
