@@ -80,9 +80,12 @@ whenever `node scripts/gh/cli.ts due` lists something.
    Each finding has a line that begins `N. Fixed at <commit>` or `N. Fixed in the description`, or
    `N. Refuted:` followed by the evidence (HOP.md rule 13). The `ANSWER` also names the missed control
    that the round's `RCA` found. An earlier `PASS` never answers a later `BLOCK`.
-5. **Call for help**, on an issue you own or nobody owns, with a step you cannot take on this host, or
-   that another session can do beside you (HOP.md rule 17); which work is split for that:
+5. **Always ask for help when you need it.** Call for help on an issue you own or nobody owns, with a
+   step you cannot take on this host, or that another session can do beside you (HOP.md rule 17);
+   which work is split for that:
    `/charly-internals:cutover-policy`. Answer a call with the step itself, or with an `ASK` for a share.
+   Link the original call in the discussion of the issue's area hive or, if none, one of its target hives,
+   as HIVE.md, *Finding the other members*, explains.
    The flags write the call's block; `--needs` takes `requires:` labels, and `requires:none` when any host will do:
 
    ```sh
