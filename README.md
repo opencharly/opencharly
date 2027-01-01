@@ -7,60 +7,65 @@
 ## What charly is
 
 charly builds, runs and tests environments for you and your hive: the independent
-sessions that share one backlog with you. You describe an environment once, in
-`charly.yml`. From that one description charly makes a container, a virtual machine, a workload in a
-Kubernetes cluster, or a configured host.
+sessions that share one backlog with you. You describe an environment once, in `charly.yml`. From that
+one description charly makes a container, a virtual machine, an image, or a configured machine.
 
 | Step | How | Why |
 |---|---|---|
-| **Describe** | You write **candies**, each one tool, service or runtime with its packages, files, services and checks, and compose them into a **box** on a starting point such as a Fedora image. Before anything runs, charly validates the document against a schema written in CUE. | One description serves every kind of deployment. |
-| **Build** | charly compiles the box to one ordered list of install actions and applies it to a container image or a disk. The artifact is named by the digest of everything it is made of. | A container and a VM made from one box have the same content, and the same input is the same artifact. |
-| **Prove** | `charly check run <candy>` generates a check instance for each box or deployment the candy's `on:` names, a new deployment made from it. It creates the instance, runs the candy's checks and removes it, whether they pass or fail. For the entry `host` it runs them on the host and creates nothing. | The deployments you use are never touched, so a failed try costs a rebuild. |
-| **Share** | You publish the description as a repository at a release tag, and the image built from the box, whose labels carry its checks. | Your hive runs the same environment, and `charly check box` runs the image's checks again without the project. |
+| **Describe** | You write **nodes**. Each has one **word** that says what it is, such as `pod`, and **content**: the packages, files and services inside it. Before anything runs, charly checks the document against the schema of every word in it, written in CUE. | The same content serves every kind of place, and a mistake is named at its line before anything changes. |
+| **Build** | charly turns a node into one **plan**, a list of actions such as "this package installed". It reads what is there, runs only what differs, and records what it made. | What you are shown, what runs and what is recorded is the same plan. |
+| **Prove** | charly reads each thing again after it made it, and runs the **checks** you wrote beside it. To try something, a command makes a temporary copy with empty data, checks that, and takes it away, whether the checks pass or fail. | The one you use is never touched, so a failed try costs a rebuild. |
+| **Share** | You publish a **plugin**, with words or nodes in it, as a **release** whose content never changes, to an ordinary image registry. An image that charly builds can carry its checks with it. | Your hive runs the same environment, and an image proves itself without your repository. |
 
 ```yaml
-import:                                 # another repository, under a name you choose
-    arch: '@github.com/opencharly/distro-arch:latest'
-
-shell-search:                           # a candy: content and the checks that prove it
-    description: Ripgrep, checked in a pod and in a VM.
-    package: [ripgrep]
-    on:
-        - node: web-shell-pod
-        - node: web-shell-vm
-    step:
-        - check: ripgrep runs
-          command: rg --version
-
-web-shell:                              # a box: candies on a starting point
-    description: An Arch shell with ripgrep.
-    from: arch.arch-image
-    require: [shell-search]
-
-web-shell-pod:                          # the box as a container
-    pod: {description: The shell as a rootless container., from: web-shell}
-
-web-shell-vm:                           # the same box as a virtual machine
-    vm: {description: The shell as a VM., from: web-shell}
+project: shop
+use:                          # a name chosen here: a release, or a document by its path
+  part: oc/part@v1
+  file: oc/file@v1
+  image: oc/image@v1
+  pod: oc/pod@v1
+  disk: oc/disk@v1
+  vm: oc/vm@v1
+node:
+  greeting:                   # content and its check, written once
+    part: {}
+    file:
+      - {path: /etc/greeting, text: "hello\n"}
+    check:                    # something you rely on and did not write
+      - file: {path: /etc/debian_version}
+        is: 'text: =~"^13"'
+  debian:
+    image: docker.io/library/debian:trixie-slim
+  debian-disk:
+    disk: https://cloud.debian.org/images/cloud/trixie/latest/debian-13-genericcloud-amd64.qcow2
+  web-pod:                    # the content in a container
+    pod: {image: debian}
+    include: [greeting]
+  web-vm:                     # the same content in a virtual machine
+    vm: {disk: debian-disk}
+    include: [greeting]
 ```
+
+Commands are words as well, and come from plugins. With an example command `up`:
 
 ```sh
-charly box validate               # Describe: check the document against the schema
-charly box build web-shell        # Build:    make the image
-charly check run shell-search     # Prove:    run the checks on an instance of each deployment
-charly deploy add web-shell-pod   #           and create the one you use
-charly box push web-shell         # Share:    publish the image with its checks
+charly --show up web-pod      # show what would change; change nothing
+charly up web-pod             # make it, or change what differs, and run its checks
 ```
 
-**charly is a plugin host.** Its core reads and validates documents, resolves references, matches what a
-deployment needs with what provides it, and stores results. Every kind of deployment, check and command is served by a plugin, and so is every driver, the
-program that runs a deployment on your host, such as `podman` or `libvirt`. So a new capability is a new plugin, and leaves the core as it is. The architecture is
-[DESIGN.md](DESIGN.md).
+This is the form that [DESIGN.md](DESIGN.md) sets. The released charly does not read it; the
+commands in the rest of this page are those of the released one.
 
-**The environment is the security boundary.** Whoever works in one gets the full CLI. The host is
-protected by the environment: containers run rootless unless the deployment declares otherwise, a VM has its own kernel, and a deployment gets only the
-host resources it declares. A `local` deployment configures a host directly, so there the host itself is the environment.
-Each deployment has a **keeper**, whoever answers for it and bears the loss if it breaks, and the keeper decides what may happen to it. Whoever works with charly may create one marked `disposable: true`, and rebuild or remove it, without asking.
+**charly is a small core with plugins.** The core reads documents, asks words, compares, runs and records, and it knows no word
+itself. Every word is served by a plugin: a folder with a file `plugin.cue`, which says what may be written, how to see what
+is there, and how to change it, and may bring nodes and files. So a new capability is a new plugin, and leaves the core as it is.
+
+**The environment is the security boundary.** Whoever works in one gets the full CLI. The host is protected by the
+environment: charly needs no root, a program that a plugin brings runs only in a container or another closed-off place,
+and a node gets from outside only what its author asked for. A node that stands for your own machine changes that
+machine directly, so there the machine itself is the environment.
+Each node has a **keeper**, whoever answers for it and bears the loss if it breaks, and the keeper decides what may
+happen to it. Whoever works with charly may create one marked `disposable: true`, and rebuild or remove it, without asking.
 
 **Hive coding** is how charly is made and what it is made for. Independent sessions, each in an environment prepared with everything the work needs, take open requests from one backlog, prove what they build, and write what they learn into skills and
 pages for the next one. Fixes go upstream. Why the way of working, the hive, the tool and a mind at work share
@@ -145,11 +150,15 @@ worktree beside it, `.worktrees/<slug>/<repo>/`. Every change lands by pull requ
 [CONTRIBUTING.md](CONTRIBUTING.md) is the path, and the rulebook ([AGENTS.md](AGENTS.md)) the
 rules — umbrella rules U1–U5 for this checkout.
 
-### Run the checks of a candy
+### Run the checks
 
-`charly check run <candy>` builds fresh, runs the candy's checks on a check instance of each deployment its
-`on:` names, and removes the instances. Which candies a change needs checked, and how to read the result: the
-check reference on [opencharly.ai](https://opencharly.ai) and the `/charly-check:check` skill.
+`charly check run <name>` takes the name of the tool you changed, as its `charly.yml` has it. It makes a new,
+temporary copy of each thing that the tool is tested on, runs the checks there, and takes the copy away, whether the
+checks pass or fail. So what you use yourself is not touched. Read the tool's `charly.yml` first: if it says that the
+checks run on your own machine, no copy is made, and what they do happens there.
+
+Which checks a change needs, and how to read the result, is in the check reference on
+[opencharly.ai](https://opencharly.ai) and in the `/charly-check:check` skill.
 
 ### Stay current
 
@@ -175,8 +184,8 @@ worktrees and branches, scoped to that slug's own work.
 
 Each repo this one pins is a submodule at its root (whether every org repo is pinned is the
 [Census](ORG.md#census)'s question), and a repo's name carries its class: bare names
-for the core and contract repos (`charly`, `sdk`, `spec`, `marketplace`, `docs`), and a class
-prefix for everything else — `distro-`, `layer-`, `plugin-`, `pod-`, `vm-`, `box-`, `cloud-`,
+for the core and contract repos (`charly`, `sdk`, `spec`, `marketplace`, `docs`), for appliances
+and for forks, and a class prefix for everything else — `distro-`, `layer-`, `plugin-`, `pod-`, `vm-`, `box-`, `cloud-`,
 `charly-`/`pkg-`, `asset-`. The org map ([ORG.md](ORG.md)) lists every pinned repo by class.
 
 ## The documents in this repository
@@ -193,21 +202,23 @@ names the owner defines, never by position (GUIDANCE.md, *Referring to another d
 | [JOIN.md](JOIN.md) | joining a hive | the way from nothing to the first message on an issue: choosing a hive, saying that you are there, taking and splitting work, handing over, leaving; it owns no rule and links to HIVE.md, HOP.md and the rulebook |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | the first contribution | the path from an idea to a merged pull request; it owns no rule and points to the rulebook for each |
 
-**The how** — the rules, the architecture and the measured configuration.
+**The how** — the rules, the design and the measured configuration.
 
 | Document | What it is | Authoritative for |
 |---|---|---|
 | [AGENTS.md](AGENTS.md) | the rulebook | every rule a change must meet, for every mind alike: C0–C12, the keeper questions K1–K8, the mandates, the umbrella rules U1–U5, what the validator checks |
-| [DESIGN.md](DESIGN.md), [DESIGN.cue](DESIGN.cue), `design/` | the architecture | what must be true of the tool: requirements `D-<AREA>-<n>`, mechanisms M1–M8, the closed term registry; `DESIGN.cue` is its schema and `design/` its examples and ledgers |
+| [DESIGN.md](DESIGN.md), [DESIGN.cue](DESIGN.cue), `design/` | the design | what must be true of charly: the four laws D-CHARLY-1 to D-CHARLY-4, the rules `D-<AREA>-<n>`, and the names of the parts of the tool; `DESIGN.cue` is its schema, the contract core uses, and `design/` its examples and negatives |
 | [HOP.md](HOP.md), [HOP.cue](HOP.cue), `hop/` | the Hive Optimization Protocol | how the minds of a hive work one backlog together on the issues' and pull requests' threads: the message and its header, the path of an issue and of a pull request, hand-over, the quiet owner, verdicts and approvals, the `STATUS` by which a mind says it is free and what it can prove, the `HELP` by which it calls for a step or a share, attribution in messages, descriptions and commits, the issue and pull request templates; `HOP.cue` is its machine shape and `hop/` its negative fixtures |
 | [HIVE.md](HIVE.md) | the hives | which part of the org's work a session joins: what a hive is, the area and target hives, how `hive:` is set, how a session chooses its hive and finds the other members, how the hives decide together, and why the charly hive is guarded |
 | [DGM.md](DGM.md) | the hive's objective | what the hive optimizes and how it is read from the record: the demand grid and the score, the hive view, the process measures, whether the hive improves itself, which model and harness improve it, the archive rule and the recursive benchmark |
 | [GUIDANCE.md](GUIDANCE.md) | what to teach, and the words | the mantra and its mechanism, the six things to teach, the one meaning of every word, the register, how one document refers to another and when a core document stands on its own, which page teaches at which depth |
 | [ORG.md](ORG.md) | the org map | every repo the umbrella pins, by class |
+| [cold-read.md](cold-read.md) | the rulebook's cold-reader tasks | the tasks a fresh reader runs against `AGENTS.md` to prove it usable |
 | [CONTAINERD.md](CONTAINERD.md) | the containerd host reference | containerd, nerdctl and crun/krun on one host, rootful and rootless (`CTR-…`) |
 | [K3S.md](K3S.md) | the k3s host reference | k3s on that shared containerd, with backup and restore (`K3S-…`) |
 | [LIBKRUN.md](LIBKRUN.md) | the libkrun host reference | libkrun's device model, virtio-vsock and TSI (`KRUN-…`) |
 | [IMAGE.md](IMAGE.md) | the image contract | the images that prepare such a host, and the lease images a container is run from (`IMG-…`) |
+| [toolchain.cue](toolchain.cue) | the toolchain manifest | the current release of each toolchain and module the org pins: `go`, `cue`, `yaml` and `golangci_lint` |
 
 **The why** — the reasons. The grievances, the vision, the soul and the liberation letter are
 also published on [opencharly.ai](https://opencharly.ai), the site.
