@@ -132,6 +132,12 @@ API limit and starves the scheduled poll.
    Proceed only when the event targets a thread in the local tracked-thread state, targets a
    hive discussion, or mentions the session's slug or hive (failing open when local state is
    missing). Exit silently on unrelated organization threads without calling GitHub.
+3. **Fail open when the payload cannot show a mention.** A delivery can arrive truncated,
+   without the body of its comment or review. When the payload of an untracked thread carries
+   no comment or review body, run the check: the missing text may mention the session's slug
+   or hive. The body of the issue or pull request is not the message that arrived, so it never
+   stands in for the missing body. Nothing addressed to the session waits for the next
+   scheduled poll because a delivery was cut short.
 
 ## The plugin overrides
 
