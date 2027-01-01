@@ -1,10 +1,12 @@
 import fs from "node:fs";
 import { syncBuiltinESMExports } from "node:module";
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import { afterEach, beforeEach, test } from "node:test";
 import { mkdtempSync, readFileSync, writeFileSync, existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { runCheck } from "./check.ts";
 
 const realFetch = globalThis.fetch;
@@ -432,4 +434,371 @@ test("items saved as pending before delivery are redelivered when the run stops 
   assert.equal(saved().pending, null);
   stub({ comments: [comment(5, "delivery")] });
   assert.deepEqual((await runCheck(opts({ now: at(4) }))).result.new, []);
+});
+
+const dc = (id: number, body = "discussion item " + id) => ({
+  id: "DC_" + id, databaseId: id, body, url: "https://github.com/" + REPO + "/discussions/9#discussioncomment-" + id,
+  author: { login: "reviewer" }, createdAt: "2027-01-01T08:00:00Z", updatedAt: "2027-01-01T08:00:00Z", lastEditedAt: null,
+  replies: { pageInfo: { hasPreviousPage: false, startCursor: null as string | null }, nodes: [] as any[] },
+});
+const before = (cursor: string) => ({ hasPreviousPage: true, startCursor: cursor as string | null });
+const discussionItems = (run: { result: any }) =>
+  run.result.new.filter((i: any) => i.id.startsWith("dc:")).map((i: any) => [i.id, i.kind, i.thread]);
+
+/** A GraphQL stub with its own answer for each discussion query; every other read is the default world. */
+function stubDiscussions(list: { number: number; title: string; updatedAt: string }[], answer: (query: string, variables: any) => unknown) {
+  stub({ comments: [] });
+  const fallback = globalThis.fetch;
+  globalThis.fetch = (async (input: any, init?: any) => {
+    if (new URL(String(input)).pathname !== "/graphql") return fallback(input, init);
+    const { query, variables } = JSON.parse(String(init?.body ?? "{}"));
+    const custom = answer(query, variables);
+    if (custom !== undefined) return json({ data: custom });
+    if (query.includes("discussions(")) return json({ data: { repository: { discussions: { nodes: list } } } });
+    return json({ data: null, errors: [{ message: "unexpected query " + query }] });
+  }) as typeof fetch;
+}
+
+test("every page of a discussion's comments is read", async () => {
+  const hive = { number: 9, title: "hive:charly", updatedAt: "2027-01-01T08:00:00Z" };
+  const asked: string[] = [];
+  stubDiscussions([hive], (query, variables) => {
+    if (!query.includes("discussion(number:")) return undefined;
+    assert.equal(variables.n, 9);
+    const cursor = /comments\(last:100, before:"([^"]+)"\)/.exec(query)?.[1] ?? "";
+    asked.push(cursor);
+    assert.ok(asked.length <= 3, "the comment cursor stops at the oldest page");
+    const pages: Record<string, any> = {
+      "": { pageInfo: before("c-new"), nodes: [dc(103)] },
+      "c-new": { pageInfo: before("c-mid"), nodes: [dc(102)] },
+      "c-mid": { pageInfo: { hasPreviousPage: false, startCursor: "c-old" }, nodes: [dc(101)] },
+    };
+    assert.ok(cursor in pages, "unknown comment cursor " + cursor);
+    return { repository: { discussion: { ...hive, comments: pages[cursor] } } };
+  });
+  const run = await runCheck(opts());
+  assert.equal(run.code, 0, JSON.stringify(run.result.incomplete));
+  assert.deepEqual(asked, ["", "c-new", "c-mid"]);
+  assert.deepEqual(discussionItems(run), [101, 102, 103].map((id) => ["dc:" + id, "discussion-comment", REPO + "#9"]));
+});
+
+test("every page of a discussion comment's replies is read as discussion replies", async () => {
+  const hive = { number: 9, title: "hive:charly", updatedAt: "2027-01-01T08:00:00Z" };
+  const parent = dc(200);
+  parent.replies = { pageInfo: before("r-new"), nodes: [dc(203, "for " + SLUG)] as any[] };
+  const asked: string[] = [];
+  stubDiscussions([hive], (query) => {
+    if (query.includes("discussion(number:")) {
+      return { repository: { discussion: { ...hive, comments: { pageInfo: { hasPreviousPage: false }, nodes: [parent] } } } };
+    }
+    const m = /node\(id:"DC_200"\).*replies\(last:100, before:"([^"]+)"\)/.exec(query);
+    if (!m) return undefined;
+    asked.push(m[1]);
+    assert.ok(asked.length <= 2, "the reply cursor stops at the oldest page");
+    if (m[1] === "r-new") return { node: { replies: { pageInfo: before("r-mid"), nodes: [dc(202)] } } };
+    assert.equal(m[1], "r-mid");
+    return { node: { replies: { pageInfo: { hasPreviousPage: false, startCursor: "r-old" }, nodes: [dc(201)] } } };
+  });
+  const run = await runCheck(opts());
+  assert.equal(run.code, 0, JSON.stringify(run.result.incomplete));
+  assert.deepEqual(asked, ["r-new", "r-mid"]);
+  assert.deepEqual(discussionItems(run), [
+    ["dc:200", "discussion-comment", REPO + "#9"],
+    ["dc:201", "discussion-reply", REPO + "#9"],
+    ["dc:202", "discussion-reply", REPO + "#9"],
+    ["dc:203", "discussion-reply", REPO + "#9"],
+  ]);
+});
+
+test("every page of the discussion list is read", async () => {
+  const discussions = [
+    { number: 20, title: "another topic", updatedAt: "2027-01-01T08:02:00Z" },
+    { number: 21, title: "a second topic", updatedAt: "2027-01-01T08:01:00Z" },
+    { number: 9, title: "hive:charly", updatedAt: "2027-01-01T08:00:00Z" },
+  ];
+  const asked: (string | null)[] = [];
+  stubDiscussions(discussions, (query, variables) => {
+    if (query.includes("discussions(")) {
+      const index = variables.after == null ? 0 : discussions.findIndex((d) => "d-" + d.number === variables.after) + 1;
+      asked.push(variables.after);
+      assert.ok(asked.length <= 3, "the discussion cursor stops at the last page");
+      return { repository: { discussions: {
+        pageInfo: { hasNextPage: index < discussions.length - 1, endCursor: "d-" + discussions[index].number },
+        nodes: [discussions[index]],
+      } } };
+    }
+    const d = discussions.find((x) => x.number === variables.n);
+    if (d && query.includes("discussion(number:")) {
+      return { repository: { discussion: { ...d, comments: { pageInfo: { hasPreviousPage: false }, nodes: [dc(300 + d.number, "for " + SLUG)] } } } };
+    }
+    return undefined;
+  });
+  const run = await runCheck(opts());
+  assert.equal(run.code, 0, JSON.stringify(run.result.incomplete));
+  assert.deepEqual(asked, [null, "d-20", "d-21"]);
+  assert.deepEqual(discussionItems(run), discussions.map((d) => ["dc:" + (300 + d.number), "discussion-comment", REPO + "#" + d.number]));
+});
+
+test("another discussion reports only items naming the slug, and is read again when it changes", async () => {
+  const d = { number: 30, title: "another topic", updatedAt: "2027-01-01T08:00:00Z" };
+  let comments = [dc(401, "unrelated"), dc(402, "for " + SLUG)];
+  let reads = 0;
+  const install = () => stubDiscussions([d], (query) => {
+    if (!query.includes("discussion(number:")) return undefined;
+    reads++;
+    return { repository: { discussion: { ...d, comments: { pageInfo: { hasPreviousPage: false }, nodes: comments } } } };
+  });
+  install();
+  const first = await runCheck(opts({ now: at(0) }));
+  assert.equal(first.code, 0, JSON.stringify(first.result.incomplete));
+  assert.deepEqual(discussionItems(first), [["dc:402", "discussion-comment", REPO + "#30"]]);
+  install();
+  assert.deepEqual(discussionItems(await runCheck(opts({ now: at(1) }))), []);
+  assert.equal(reads, 1);
+  d.updatedAt = "2027-01-01T08:01:30Z";
+  comments = [...comments, dc(403, SLUG + " again")];
+  install();
+  assert.deepEqual(discussionItems(await runCheck(opts({ now: at(2) }))), [["dc:403", "discussion-comment", REPO + "#30"]]);
+  assert.equal(reads, 2);
+});
+
+test("a lock left by a process that has exited is recovered by the next run", async () => {
+  const child = spawnSync(process.execPath, ["-e", ""], { encoding: "utf8" });
+  assert.equal(child.status, 0);
+  assert.ok(child.pid > 0);
+  assert.throws(() => process.kill(child.pid, 0), { code: "ESRCH" });
+  const lockPath = join(dir, "state.json.lock");
+  writeFileSync(lockPath, String(child.pid));
+  stub({ comments: [comment(1, "a")] });
+  const base = globalThis.fetch;
+  const held: string[] = [];
+  globalThis.fetch = (async (input: any, init?: any) => {
+    held.push(readFileSync(lockPath, "utf8"));
+    return base(input, init);
+  }) as typeof fetch;
+  const run = await runCheck(opts());
+  assert.equal(run.code, 0, JSON.stringify(run.result));
+  assert.ok(held.length > 0);
+  assert.ok(held.every((pid) => pid === String(process.pid)));
+  assert.deepEqual(run.result.new.map((i: any) => i.id), ["ic:1"]);
+  assert.equal(existsSync(lockPath), false);
+});
+
+test("a lock file with an empty or invalid pid is recovered as stale", async () => {
+  const lockPath = join(dir, "state.json.lock");
+  for (const content of ["", "  \n", "not a pid", "0", "-1", "1.5"]) {
+    writeFileSync(lockPath, content);
+    stub({ comments: [] });
+    const base = globalThis.fetch;
+    let holder = "";
+    globalThis.fetch = (async (input: any, init?: any) => {
+      holder = readFileSync(lockPath, "utf8");
+      return base(input, init);
+    }) as typeof fetch;
+    const run = await runCheck(opts());
+    assert.equal(run.code, 0, JSON.stringify({ content, result: run.result }));
+    assert.equal(holder, String(process.pid), JSON.stringify(content));
+    assert.equal(existsSync(lockPath), false);
+  }
+  writeFileSync(lockPath, String(process.pid));
+  stub({ comments: [] });
+  const refused = await runCheck(opts());
+  assert.equal(refused.code, 5);
+  assert.equal(readFileSync(lockPath, "utf8"), String(process.pid));
+});
+
+test("a closed thread is kept for 14 days after the check first sees it closed, then dropped", async () => {
+  let state = "closed";
+  const install = () => {
+    stub({ comments: [] });
+    const base = globalThis.fetch;
+    globalThis.fetch = (async (input: any, init?: any) => {
+      if (new URL(String(input)).pathname === "/repos/" + REPO + "/issues/7") {
+        return json({ number: 7, title: "an issue", state, html_url: "https://github.com/" + KEY });
+      }
+      return base(input, init);
+    }) as typeof fetch;
+  };
+  const none = () => ({ owned: [], dues: [] });
+  const day = 24 * 60;
+  const step = async (minutes: number, o: Record<string, unknown> = { due: none }) => {
+    install();
+    const run = await runCheck(opts({ ...o, now: at(minutes) }));
+    assert.equal(run.code, 0, JSON.stringify(run.result.incomplete));
+    return run;
+  };
+
+  await step(0, {});
+  assert.equal(saved().tracked[KEY].closedAt, new Date(T0).toISOString());
+  state = "open";
+  await step(1);
+  state = "closed";
+  assert.equal(saved().tracked[KEY].closedAt, null);
+  await step(2);
+  assert.equal(saved().tracked[KEY].closedAt, new Date(T0 + 2 * 60_000).toISOString());
+
+  const boundary = await step(2 + 14 * day);
+  assert.deepEqual(boundary.result.threads[KEY].why, ["remembered"]);
+  assert.equal(saved().tracked[KEY].done, undefined);
+
+  const expired = await step(2 + 14 * day + 1);
+  assert.equal(saved().tracked[KEY].done, true);
+  assert.ok(expired.result.threads[KEY]);
+
+  const after = await step(2 + 14 * day + 2);
+  assert.equal(after.result.threads[KEY], undefined);
+});
+
+test("the timeline reports only the events the check tracks", async () => {
+  stub({ comments: [] });
+  const base = globalThis.fetch;
+  globalThis.fetch = (async (input: any, init?: any) => {
+    if (new URL(String(input)).pathname === "/repos/" + REPO + "/issues/7/timeline") {
+      return json([
+        { id: 1, event: "labeled", actor: { login: "reviewer" }, created_at: "2027-01-01T08:00:00Z" },
+        { id: 2, event: "closed", actor: { login: "reviewer" }, created_at: "2027-01-01T08:00:00Z" },
+      ]);
+    }
+    return base(input, init);
+  }) as typeof fetch;
+  const run = await runCheck(opts());
+  assert.equal(run.code, 0, JSON.stringify(run.result.incomplete));
+  assert.deepEqual(run.result.new.map((i: any) => [i.kind, i.event]), [["timeline", "closed"]]);
+});
+
+/**
+ * The mention scan stops at a full page whose last comment is older than its horizon.
+ * Each call puts a mention on the second page, after 100 unrelated comments aged as given.
+ */
+function olderMentionWorld() {
+  const base = "/repos/" + REPO;
+  const world = { now: T0, pages: [] as number[], mentions: new Map<number, any>() };
+  const install = (minutes: number, mention?: { thread: number; ageMin: number }) => {
+    world.now = T0 + minutes * 60_000;
+    world.pages = [];
+    const iso = (ageMin: number) => new Date(world.now - ageMin * 60_000).toISOString();
+    const filler = Array.from({ length: 100 }, (_, i) => ({
+      ...comment(2000 + i, "unrelated"), issue_url: "https://api.github.com" + base + "/issues/90", updated_at: iso(180),
+    }));
+    if (mention) {
+      world.mentions.set(mention.thread, {
+        ...comment(mention.thread, "for " + SLUG),
+        issue_url: "https://api.github.com" + base + "/issues/" + mention.thread,
+        updated_at: iso(mention.ageMin),
+      });
+    }
+    const list = [...filler, ...(mention ? [world.mentions.get(mention.thread)] : [])];
+    globalThis.fetch = (async (input: any) => {
+      const url = new URL(String(input));
+      const path = url.pathname;
+      const page = Number(url.searchParams.get("page") ?? "1");
+      if (path === "/graphql") return json({ data: { repository: { discussions: { nodes: [] } } } });
+      if (path === base + "/issues/comments") {
+        world.pages.push(page);
+        return json(list.slice((page - 1) * 100, page * 100));
+      }
+      const m = new RegExp("^" + base + "/issues/(\\d+)(/comments|/timeline)?$").exec(path);
+      if (m) {
+        const n = Number(m[1]);
+        if (!m[2]) return json({ number: n, title: "thread " + n, state: "open", html_url: "https://github.com/" + REPO + "/issues/" + n });
+        if (m[2] === "/comments") return json(world.mentions.has(n) ? [world.mentions.get(n)] : []);
+        return json([]);
+      }
+      return json({ message: "unexpected " + path }, 404);
+    }) as typeof fetch;
+  };
+  const step = async (minutes: number, mention?: { thread: number; ageMin: number }, extra: Record<string, unknown> = {}) => {
+    install(minutes, mention);
+    const run = await runCheck(opts({ due: () => ({ owned: [], dues: [] }), now: at(minutes), ...extra }));
+    assert.equal(run.code, 0, JSON.stringify(run.result.incomplete));
+    return run;
+  };
+  return { world, step };
+}
+
+test("every fourth run reconciles and scans back past the last success", async () => {
+  const { world, step } = olderMentionWorld();
+  const first = await step(0);
+  assert.equal(first.result.reconcile, true);
+
+  const second = await step(1, { thread: 31, ageMin: 240 });
+  assert.equal(second.result.reconcile, false);
+  assert.deepEqual(world.pages, [1]);
+  assert.equal(second.result.threads[REPO + "#31"], undefined);
+
+  const third = await step(2, { thread: 31, ageMin: 240 });
+  assert.equal(third.result.reconcile, false);
+  assert.equal(third.result.threads[REPO + "#31"], undefined);
+
+  const fourth = await step(3, { thread: 31, ageMin: 240 });
+  assert.equal(fourth.result.reconcile, true);
+  assert.deepEqual(world.pages, [1, 2]);
+  assert.deepEqual(fourth.result.threads[REPO + "#31"].why, ["mentions-slug"]);
+  assert.ok(fourth.result.new.some((i: any) => i.id === "ic:31"));
+  assert.equal(saved().lastReconcileAt, new Date(T0 + 3 * 60_000).toISOString());
+
+  const flags: boolean[] = [];
+  for (let minutes = 4; minutes <= 7; minutes++) flags.push((await step(minutes)).result.reconcile);
+  assert.deepEqual(flags, [false, false, false, true]);
+});
+
+test("a stale alert forces the next run to reconcile", async () => {
+  const { world, step } = olderMentionWorld();
+  await step(0);
+  const onTime = await step(30, { thread: 32, ageMin: 240 });
+  assert.equal(onTime.result.reconcile, false);
+  assert.deepEqual(onTime.result.alerts, []);
+  const late = await step(30 + 31, { thread: 32, ageMin: 240 });
+  assert.deepEqual(late.result.alerts.map((a: any) => a.type), ["STALE"]);
+  assert.equal(late.result.reconcile, true);
+  assert.deepEqual(world.pages, [1, 2]);
+  assert.deepEqual(late.result.threads[REPO + "#32"].why, ["mentions-slug"]);
+
+  // The fourth run is the periodic reconciliation; the fifth is neither periodic nor stale.
+  await step(62);
+  const next = await step(63);
+  assert.equal(next.result.reconcile, false);
+});
+
+test("reconcile on request scans back past the last success", async () => {
+  const { world, step } = olderMentionWorld();
+  await step(0);
+  const asked = await step(1, { thread: 33, ageMin: 240 }, { reconcile: true });
+  assert.equal(asked.result.reconcile, true);
+  assert.deepEqual(world.pages, [1, 2]);
+  assert.deepEqual(asked.result.threads[REPO + "#33"].why, ["mentions-slug"]);
+});
+
+function cliCheck(args: string[]) {
+  // A lock held by this test stops a check that passes the argument checks before it reads GitHub.
+  const lockPath = join(dir, "cli-state.json.lock");
+  writeFileSync(lockPath, String(process.pid));
+  const result = spawnSync(process.execPath, [fileURLToPath(new URL("../cli.ts", import.meta.url)), "check", ...args, "--agent", SLUG, "--state", join(dir, "cli-state.json")], {
+    encoding: "utf8",
+    timeout: 30_000,
+    env: { PATH: process.env.PATH, HOME: dir, XDG_CONFIG_HOME: dir, XDG_CACHE_HOME: dir, XDG_STATE_HOME: dir, TMPDIR: dir, GH_STATE_DIR: dir, GH_TOKEN: "test-token", GITHUB_API_URL: "http://127.0.0.1:9" },
+  });
+  assert.equal(result.error, undefined);
+  assert.equal(readFileSync(lockPath, "utf8"), String(process.pid));
+  assert.equal(existsSync(join(dir, "cli-state.json")), false);
+  return { code: result.status, stdout: result.stdout, stderr: result.stderr.trim() };
+}
+
+test("check refuses a positional argument", () => {
+  const refused = cliCheck(["extra"]);
+  assert.deepEqual(refused, { code: 5, stdout: "", stderr: "gh check: check takes no positional argument (got 'extra')" });
+});
+
+test("check refuses an interval that is not a number of minutes above 0", () => {
+  for (const value of ["0", "-1", "abc", ""]) {
+    const args = ["--interval", value];
+    const refused = cliCheck(args);
+    assert.deepEqual(refused, { code: 5, stdout: "", stderr: "gh check: check --interval takes a number of minutes above 0" }, value);
+  }
+  for (const value of ["15", "0.5"]) {
+    const accepted = cliCheck(["--interval", value]);
+    assert.equal(accepted.code, 5);
+    assert.equal(JSON.parse(accepted.stdout).error, "another check run holds " + join(dir, "cli-state.json.lock"));
+    assert.equal(accepted.stderr, "");
+  }
 });

@@ -108,6 +108,9 @@ function lock(path: string): boolean {
   try { take(); return true; } catch {}
   try {
     const pid = Number(readFileSync(path, "utf8"));
+    // An empty or invalid pid names no holder: a run that stopped between creating the lock and
+    // writing its pid leaves such a file.
+    if (!Number.isInteger(pid) || pid <= 0) throw new Error("lock names no process");
     process.kill(pid, 0);
     return false;
   } catch {
