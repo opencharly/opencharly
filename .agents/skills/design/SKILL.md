@@ -1,52 +1,71 @@
 ---
 name: design
 description: |-
-  Conforming a change to DESIGN.md and DESIGN.cue (C3): finding the governing requirement, building a designed feature the work needs, drafting the amendment for functionality DESIGN lacks, the plan conformance pass, the map in the PR body, what to do when a plan cannot conform, and the design check. Load before adding or reshaping a field, shape, kind, verb, capability or mechanism, when citing a D-id, when what to do is in doubt, when the work needs a feature DESIGN specifies and the code lacks or functionality DESIGN lacks, and before touching DESIGN.md, DESIGN.cue or design/.
+  Conforming a change to DESIGN.md and DESIGN.cue (C3): finding the governing rule, placing what the change adds, the plan conformance pass, the map in the pull request, building a designed feature the code lacks, and drafting a change of the design. Load before adding or reshaping a word, field, type, property or shape, when citing a D-id, when what to do is in doubt, when the work needs a feature the code lacks or DESIGN lacks, and before touching DESIGN.md, DESIGN.cue or design/.
 ---
 
 # design — conforming to DESIGN (C3)
 
 ## When to load
 
-Once the spike named its winner, before the first implementation edit, and again over the diff
-before the push; whenever a change adds or reshapes what the design governs, what to do is in
-doubt, or the work needs a feature the code lacks or DESIGN lacks.
+Once the spike names its winner, before the first implementation edit, and again over the diff
+before the push; whenever you change the design itself.
 
 ## Rules
 
-1. **`AGENTS.md` C3 and C12 and the laws D-LAW-8, D-LAW-9 and D-LAW-13 hold here.** The rules below
-   say only what they do not.
-2. **The requirement is found, never recalled.** Grep the design for it and quote the sentence
-   the change satisfies; a row that cannot name its sentence does not conform. A change that touches
-   nothing DESIGN governs says so in the one-line form of procedure step 3; over a diff that does touch
-   a governed surface, that line is false.
-3. **"The code does it differently today" is the gap, not a reason, and step 8 closes it.** Working
-   code is reimplemented, never kept, wrapped or adapted. Until the designed form lands there is no
-   stand-in: no workaround in code, and no new content in a retired shape, such as a hand-written
-   `check-*` deployment (D-CHK-2) or a retired field.
-4. **Only code the change does not edit is design debt (`basis:debt`)**: filed, never widened, blocking only when it
-   turns the change's own gate red (C1). A defect seen live and a feature the work needs are no debt (`/charly-internals:issues`).
-   A deleted line has no form, so the surfaces C3 wants a row for are those the diff adds or rewrites: for a
-   deletion, ask whether something DESIGN requires is gone without it.
-   Two statements of DESIGN that contradict each other are never debt: they block every change that touches them,
-   and step 10 settles them. A shape the tree lacks is no contradiction and never dead (D-LAW-2).
-5. **What an amendment may not say goes to its owner** (D-LAW-9): a sentence that names a package, a
-   library, a code rule, a generator, a script, a gate or a test belongs in the rulebook or a skill. A
-   word an amendment adds is served by `plugin-<word>` (D-LAW-10).
+1. **Find every governing rule in the design; cite none from memory.** **When:** you plan a change
+   or cite a D-id. **Do:** read the opening of `DESIGN.md` on `main`, search both files of the design,
+   and quote the sentence or the comment of `DESIGN.cue` that the change satisfies (D-TEXT-2).
+   **Done when:** every governed change in the plan names an id and quotes its text. A quotation shows the
+   reviewer the same text you read.
+2. **Judge every change by the four laws.** **When:** you place or plan a change. **Do:** read
+   the whole of `DESIGN.md`, *The four laws*, and check each planned change against every rule
+   there that applies to core, plans, words, fields and CUE. **Done when:** each planned change
+   cites the rules of that part that govern it, or the plan is redesigned. The other rules of the
+   design follow from these.
+3. **Give the code the form the design gives.** **When:** the design specifies a feature that the
+   code lacks or does differently. **Do:** follow *Implement a designed feature* in the procedure
+   (the rulebook's C3 and C5). **Done when:** the work that needed the feature uses that form.
+   A stand-in would leave two forms of one thing.
+4. **Stop at a contradiction in the design.** **When:** two statements of `DESIGN.md` and
+   `DESIGN.cue`, its comments included, disagree. **Do:** stop the change that touches them, and
+   correct the design as *Change the design* in the procedure says; where the rest of the design
+   settles neither, ask the rulebook's K4. **Done when:** the correction has landed by itself.
+   Filing it as debt would let the change proceed on either reading.
 
 ## The procedure
 
-1. **Find the governing text** in both files.
+1. **Find the governing text.** From the umbrella root, fetch and read `DESIGN.md` of `origin/main`.
+   Search for the word, the field, the type and the behaviour, by more than one term:
 
    ```sh
-   grep -n '<word>' DESIGN.md DESIGN.cue; grep -n '^| D-<AREA>-' DESIGN.md   # requirement tables
+   git fetch origin main
+   git grep -n -i -e '<term>' origin/main -- DESIGN.md DESIGN.cue
+   git grep -n -A12 -e '^\*\*D-<AREA>-<n> ' origin/main -- DESIGN.md
    ```
 
-2. **Find the mechanism** the change is a row of, and judge the proposal by DESIGN's four
-   principles: P1 mechanism not instance, P2 one term for many instances, P3 derived not
-   authored, P4 no foreign concept. A proposal that needs an exception is redesigned.
-3. **Run the plan conformance pass**: one row per planned change (each field, shape, kind, verb, capability,
-   mechanism, dependency, config key and emitted artifact), with its governing requirement and sentence.
+   Read each rule found whole, with its conditions. The design's *The parts* defines its terms.
+   In a plugin's repository, search that repository's root `DESIGN.md` too, where it has one, and
+   read it with the umbrella's design.
+
+2. **Place what the change adds.** Say in plain words what somebody wants of it. Look for a word
+   or a type that plugins already serve for it (D-WORD-14). Then find the matching line in the
+   table of `DESIGN.md`, *Where something new belongs*, and write what that line says:
+   - for a word, read `DESIGN.md`, *A word*, to choose its verbs, and D-WORD-1, D-CHARLY-7 and
+     D-CHARLY-8 for its entry and its fields;
+   - for a field of an existing word, read D-CHARLY-7, D-CHARLY-8, D-WORD-3 and D-WORD-14;
+   - for a type, read D-VALUE-1 and D-VALUE-8;
+   - for another engine or another word that does what an existing one does, read D-WORD-13 and
+     D-VALUE-9;
+   - name the plugin and its repository by D-TEXT-4.
+
+   If the plan changes core or adds a property of the contract, judge it by D-CHARLY-5,
+   D-CHARLY-6 and D-PLUGIN-5. If the design cannot carry the need after a redesign, go to
+   *Change the design*.
+
+3. **Run the plan conformance pass**, before the first implementation edit: one row per planned
+   change (each word, field, type, property, shape, and every change of core), with its governing
+   requirement and sentence.
 
    ```
    ### Plan conformance
@@ -57,87 +76,68 @@ doubt, or the work needs a feature the code lacks or DESIGN lacks.
    | <lines the diff leaves alone that still diverge> | <D-id> | debt filed <owner>/<repo>#<n> — <why the gap is separable> |
    ```
 
-   A row for a line the diff adds or rewrites is `conforms` only; `debt filed` is for lines it leaves alone,
-   in the same file too. No governed surface: `No DESIGN-governed surface — <reason>`; a design cutover (step 10):
-   `Design change — <reason>`. The shape is `HOP.cue`'s `#PlanConformance`, which `pr-check` vets.
-4. **A row with no governing requirement stops the pass.** Either the change is a row of a
-   mechanism the design already has — find it and cite it — or it is redesigned. If neither
-   works, DESIGN lacks the functionality: procedure step 10.
-5. **A capability enters by a path `design/dulling-admission.tsv` lists** (one row per path — a kind, a
-   verb, an operation, a driver row, a capability type, a stage). The map cites that path's row and its
-   `guideline` D-id; an instance of a listed path edits no ledger. An engine, a hypervisor or a cluster tool
-   is a driver row (D-DRV-1). A row it adds to `DESIGN.cue` (a second
-   first-party hypervisor, in `_driver`) and a path the ledger does not list are design changes: step 10.
-   A namespaced driver's row stands in its plugin's module (D-DRV-1), so it changes no design text.
-6. **Implement**, then read the map in the issue's `PLAN` back against the diff before the push;
-   the description's `## Rulebook compliance` carries it as it reads against the diff.
-7. **Run the design check** when the diff touches a surface it reads; paste its output and rc:
+   A row for a line the diff adds or rewrites is `conforms` only; `debt filed` is for
+   untouched code that diverges, filed as `basis:debt` and left as it is (`/charly-internals:issues`). A deletion
+   needs no row of its own: check that it removes nothing the design requires. A row with no
+   governing rule stops the pass: go back to placing it, or to *Change the design*.
 
-   ```sh
-   ./charly/bin/charly task design-check      # or: bash scripts/design-check.sh
-   ```
+   Write the winning candidate line, then, instead of the table:
+   - `No DESIGN-governed surface — <reason>`, only when the diff touches nothing the design governs;
+   - `Design change — <reason>`, for the pull request that changes the design.
 
-   The check also compares the reference kinds `DESIGN.md` states in prose — D-VAL-2's clauses,
-   the `from:` table and the inline `@ref(...)` examples of S9 — with `DESIGN.cue`'s `@ref`
-   attributes field by field and subject kind by subject kind (`scripts/design-ref-prose.py`): an
-   amendment that changes an `@ref` attribute or a `_deploymentKind` `create` definition updates
-   those prose places in the same change, or the check fails. A control that reads a pinned module
-   reads its whole schema package ([amendment checks](references/amendment-checks.md#a-control-that-reads-a-pinned-module)).
-8. **A designed feature the work needs that the code lacks or does differently** (rule 3):
-   1. Read its D-ids, its `DESIGN.cue` shapes and its `design/dulling.tsv` row (how far the tree has come).
-   2. Search for its issue; claim it, or the slice its owner agrees to
-      (`/charly-internals:issues`), or file it and claim it as the blocker it is.
-   3. List the legs in the order of AGENTS.md *The change chain*: the schema in `spec` (`/charly-internals:go`),
-      then `sdk`, then the owning plugin (`/charly-internals:plugin`) and `charly`, then the `charly migrate`
-      row, then the content. Skip a leg only when the feature has nothing in it.
-   4. Land each leg as its own change through this procedure and C11, merged and tagged
-      before the next one moves (`/charly-internals:git-workflow`, producer-first order).
-   5. Resume the work that needed it, on the shape DESIGN gives. Work that does not depend on
-      the feature continues meanwhile; nothing is authored in the old shape in between.
-9. **A capability's retirement sweeps its schema fields**: a field only its reader used is deleted
-   with its vocabulary and types, a migrate row drops its values, a test rejects it.
-10. **Only when DESIGN as it stands cannot carry the need** is it amended, before any code (D-LAW-13). A need, a
-    new row of a table included, takes all four items, and the hive decides on it before the keeper is asked
-    (HIVE.md, *Deciding together*). Two statements that disagree take item 1's review, then 3 and 4:
-    the one the rest of DESIGN speaks against is corrected; only if the rest favours neither is it keeper question K4. A change that
-    says nothing new (a rule or an explanation given its requirement, a rule its one home, a citation its ID) takes 3 and 4.
-    1. Name who fails today without it. Read all of `DESIGN.md` and `DESIGN.cue` yourself: a worker's report is
-       never the source of a verdict. Spike each way to meet the need with what they already have; the refuting `SPIKE`s show that none works without violating DESIGN. A way that works is built instead.
-    2. Name the mechanism (D-LAW-8) it extends; shape it for every instance it will serve, not the one
-       at hand, and judge it by P1–P4 (step 2). Say what it deletes: requests about one mechanism are one amendment.
-    3. Make it its own cutover, in the order of design/checks.md, *Changing the design* (the RFC it
-       names for a contested call is the decision's issue): `DESIGN.cue`, then examples (those of
-       `GRIEVANCES.md` that show the shape too) and negatives, then prose. A new entry path also gets a
-       row in `design/dulling-admission.tsv`. Follow the [amendment checks](references/amendment-checks.md#keep-the-amendment-narrow).
-    4. Ask the keeper for the approval of the exact commit, when and where
-       `/charly-internals:coordination`, the keeper's approval, says. The body cites its link and pastes the
-       design-check output on the final tree. The code it affects has stopped since it was proposed (C3). Once it lands: step 8.
+   The shape is `HOP.cue`'s `#PlanConformance`, which `pr-check` vets.
 
-**Which text decides**
+4. **Implement a designed feature**, when the plan needs one that the code lacks or does differently:
+   1. Search for its issue; claim it, or the slice its owner agrees to, or file it and claim it as
+      the blocker it is (`/charly-internals:issues`).
+   2. List the legs in the order of the rulebook's *The change chain*. Skip a leg only when the
+      feature has nothing in it.
+   3. Land each leg as its own change through this procedure (`/charly-internals:git-workflow`,
+      producer-first order).
+   4. Resume the work that needed it, on the shape the design gives. Work that does not depend on
+      the feature continues meanwhile.
 
-| Surface | It is |
-|---|---|
-| `DESIGN.md` | the design: D-LAW-11 says what in it binds, and D-LAW-12 how to cite it (by ID, never by section number) |
-| `DESIGN.cue` | the schema of the design: the one copy of every target shape |
-| `spec`'s CUE packages, each plugin's CUE module | where a design shape lives once implemented; code that diverges is the defect |
-| `design/` | the design check's inputs: examples, negative cases, the capability ledger |
+5. **Implement**, then read the map in the issue's `PLAN` back against the diff before the push.
+   Judge every quoted rule with all its conditions against the complete diff, the manifest as well
+   as the code, and add a row for every surface the diff touches that the plan did not name. The
+   description's `## Rulebook compliance` carries the map as it reads against the diff.
+
+6. **Change the design** only under D-TEXT-1, in a pull request of its own that merges before the
+   code that depends on it (the rulebook's C3):
+   1. Spike each way to meet the need with the design as it stands (`/charly-internals:spike`).
+      Name who fails without the change. Read all of `DESIGN.md` and `DESIGN.cue` yourself.
+   2. Settle it with those it affects (HIVE.md, *Deciding together*).
+   3. Draft the change by reading the whole of *How this text is used* in `DESIGN.md`:
+      D-TEXT-1, D-TEXT-2, D-TEXT-3 and D-TEXT-4. Where a shape changes, edit `DESIGN.cue`, its field comments,
+      and the prose and examples of `DESIGN.md` in the same pull request. For a correction of a
+      contradiction, read the rest of the design and correct the statement that the rest speaks
+      against.
+   4. Keep the change to that need, and run the design check on the final tree:
+
+      ```sh
+      ./charly/bin/charly task design-check      # or: bash scripts/design-check.sh
+      ```
+
+      Paste its output and exit code; `design/checks.md` lists what it decides.
+   5. Write `Design change — <reason>` in the plan conformance map, directly after the winning
+      candidate line, and ask for the keeper's sign-off of the exact head
+      (`/charly-internals:coordination`, the keeper's approval, and the rulebook's K1).
+   6. Once the design change has merged, implement the code with this procedure from its start.
 
 ## When it goes wrong
 
 | Symptom | Cause | The ONE action |
 |---|---|---|
-| A comment, skill or bed shows a shape DESIGN retires | Older evidence | Follow DESIGN; fix the text or file it (`/charly-internals:issues`) |
-| No requirement governs the planned change | The plan reaches for a new mechanism | Find the existing mechanism's row; redesign to it |
-| The plan only works if DESIGN changes | Not every way with today's DESIGN was tried, or DESIGN lacks the functionality | Try them first; if each is refuted, step 10: the generic amendment (`type:decision`, `basis:request`), its own signed cutover, landed first; never a one-off, never inside the implementation PR |
-| Code is planned, claimed or written on a DESIGN change still in review | The open amendment was read as if it were `main` | Stop: plan on `DESIGN.md` on `main`, and start the code only after the amendment merges |
+| A comment, skill or test shows a form other than the design's | The other text is wrong | Follow the design; fix the text or file it (`/charly-internals:issues`) |
+| No rule names the thing you plan | The search used the thing's own name | Search by what it does, and place it by `DESIGN.md`, *Where something new belongs* |
+| The plan changes core for one word | The need is placed in the wrong place | Read D-CHARLY-5 and place the need again |
+| The plan works only if the design changes | Not every way with the design was tried, or the design lacks the functionality | Try them first; if each is refuted, *Change the design* |
+| Code is planned, claimed or written on a design change still in review | The open change was read as if it were `main` | Stop (D-TEXT-1); plan on `DESIGN.md` of `main` |
 | The body linter refuses the map | A disposition outside the two, a debt row with no issue, or a missing winning candidate | Fix the map; file the debt and list it under `## Filed issues` |
-| A toolchain upgrade, a rename or another mechanical edit rewrites a line of a construct that diverges from DESIGN | The rewritten line takes DESIGN's form, and that form is not implemented yet | Procedure step 8 first: implement the construct to DESIGN, producer-first, merged; the change that needed the edit waits for it — or, when DESIGN's form needs the new toolchain, both land in one leg (AGENTS.md *The change chain*). Never re-spell the old form, never file it as debt |
-| A per-image or per-context value is selected from a scan-time aggregate | A boolean or map was computed once without the context the decision is made for | Resolve the value for that context (`os_override`); test a matching and a non-matching context, because a nil context resolves the base and hides the wiring |
-| A map row quotes a requirement whose condition lives outside the changed code (for example a plugin candy's `need:`/`use:` declaration beside the handler that calls the api) | The pass read the quoted sentence, not the requirement's own condition against the whole diff | Judge every quoted requirement's condition against the complete diff and the files it names (the manifest as well as the handler) before the push |
-| `design-check` fails check 7/7 with `method '<word>' is in DESIGN.cue _method and absent from the contract's method table`, `method '<word>' role: DESIGN.cue …, contract …` or `roles: DESIGN.cue […], contract […]` after you added or changed a method row or a role | DESIGN lands first, so the pinned spec does not serve the row or the role yet | Add a `role:<word>` row for each role you added and a `method:<word>` row for each method you added or moved to another role, each with its spec tracker issue, to `design/method-shape-baseline.tsv`, beside the rows for the method's `#<Name>Input`/`#<Name>Output` shapes; the rows leave in the umbrella pull request that adopts the spec leg's pin (a stale row fails). A contract ahead of DESIGN is never admitted: fix DESIGN or the contract |
+| A mechanical edit rewrites a line that diverges from the design | The rewritten line takes the design's form, and that form is not implemented yet | *Implement a designed feature* first, or land both together as the rulebook's *The change chain* allows |
+| A map row quotes a rule whose condition lives outside the changed code | The pass read the quoted sentence, not the rule's own condition against the whole diff | Judge every rule's condition against the complete diff before the push |
+| The design check fails on a change of the design | The change breaks a control of `design/checks.md` | Correct what the failing control names, and run the check again |
 
 ## References
 
-- `references/crosswalk.md` — how each C-rule meets its D-law.
-- `references/word-sets.md` — a plugin schema that needs a closed word set the contract owns.
-- `references/amendment-checks.md` — steps 7 and 10: keeping an amendment narrow, a shape that leads the contract, and a control that reads a pinned module.
+None. The design is `DESIGN.md` and `DESIGN.cue`; its checks are in `design/checks.md`.
