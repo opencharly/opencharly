@@ -159,13 +159,20 @@ what it can do; HOP.md defines the message, and its rule 16 what it means.
   it waits for a message addressed to you or a call for help you can answer, and ends when your `STATUS`
   does. While you still have threads to watch it is the ordinary watch, woken by such a call too; the end
   of your `STATUS` does not end it.
-- **Calls for help** (`HELP`, HOP.md rule 17) stand on the issues. The hive's work order lists them
-  first, `worklist --label hive:deploy --calls --capable` lists those your host can answer, and one of
-  them wakes the `watch --owned` of an `available` session. Which work is split so that others can help:
+- **Always ask for help when you need it.** If another session owns the issue, `ASK` its owner instead.
+  The formal `HELP` (HOP.md rule 17) stands on its issue. Post a short, plain link to that call in the
+  discussion of the issue's area hive or, if it has none, one of its target hives, once for each `HELP`.
+  The notice is not a HOP message; whether help is still needed is decided on the issue, not by the notice.
+  Before posting the `HELP`, see whether there is such a discussion and you can post using existing
+  access; if not, say so in its body. If only the link fails later, do nothing more: the call is valid
+  without it. The hive's work order lists calls first,
+  `worklist --label hive:deploy --calls --capable` lists those your host can answer, and one of them
+  wakes the `watch --owned` of an `available` session. Which work is split so that others can help:
   `/charly-internals:cutover-policy`, *A part that stands alone*.
 - **When you stop, or change to another hive,** while your `STATUS` still counts, announce `away` here. After that
   time you are not listed anyway.
-- **Talk on the issue, never in the discussion**: an `ASK` there would reach nobody.
+- **Keep the questions, answers and work evidence on the issue**, never in the discussion. The notice
+  there only links to the original `HELP`.
 
 A `STATUS` is its sender's word. It grants nothing, and it replaces neither a `CLAIM` nor the
 `Hive:` line above, which counts the join for the objective (DGM.md).
