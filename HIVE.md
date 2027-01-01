@@ -29,20 +29,20 @@ its thread, and who is there now from the hive's discussion (*Finding the other 
   to. The area hives partition the work: every issue in a pinned repository is in exactly
   one.
 - **Target hives: any number per issue.** They name the supported distro, backend, engine or
-  kind of box the work is specific to. A **kind of box** says where the node's inside is closed
-  off: a pod, a VM or a Kubernetes workload, or a node that stands on the machine itself. An
+  kind of place the work is specific to. A **kind of place** says where the content of a node is
+  done: in a pod, in a VM, in a Kubernetes workload, or on the machine itself (`local`). An
   issue about libvirt's own shutdown path in `plugin-vm`
   is in its area hive `hive:deploy`, in `hive:vm` (the repository is dedicated to it) and in
   `hive:libvirt` (the remedy changes libvirt's own code path), so each of those hives finds it.
 
 A target value is the shipped schema's own closed word, without a prefix or a suffix. The
 words come from the distro vocabulary, the container engines, the VM backends and the kinds
-of box. A new distro, engine, backend or kind of box in a schema is the one trigger for a
+of place. A new distro, engine, backend or kind of place in a schema is the one trigger for a
 new target hive.
 
 A target hive and a `requires:` value can name the same thing, and the axis says which role
 it plays: `hive:podman` says the work is about podman, `requires:podman` says the proof's host
-needs podman. The engines, the VM backends and the kinds of box `vm`, `kubernetes` and `local`
+needs podman. The engines, the VM backends and the kinds of place `vm`, `kubernetes` and `local`
 are the same bare word on both axes,
 which the taxonomy declares (`shares_values_with`); every query names the full `axis:value`.
 A distro is `hive:fedora` on one axis and `requires:distro-fedora` on the other, and the two

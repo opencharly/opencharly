@@ -87,7 +87,7 @@ target hives overlap by design, so their counts are never summed. An issue whose
 repository at close is unpinned has no area hive and is reported in its own **unpinned**
 bucket. **Hive width** is
 the share of populated hives with coverage of at least one half — breadth over the supported
-distros, backends and kinds of box (a pod, a VM, a Kubernetes workload). A **starved hive** has open demand and no serving session over
+distros, backends and kinds of place (a pod, a VM, a Kubernetes workload). A **starved hive** has open demand and no serving session over
 the last four waves; it is reported to the keeper, and for a target hive it usually names a
 missing environment (K6).
 
