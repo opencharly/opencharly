@@ -5,8 +5,8 @@ process that the session leaves in the background never wakes it. This page says
 needs beside the setup in [README.md](../../../../README.md#set-up-a-development-environment),
 how the session keeps its name, how it keeps HOP rule 11, watching, with the scheduled poll
 that AGENTS.md allows a harness that cannot keep a managed background command, and how
-concurrent runs of one slug avoid colliding on a pull request worktree or exhausting the
-GitHub Search API limit.
+concurrent runs of one slug avoid colliding on a pull request worktree or a HOP thread, or
+exhausting the GitHub Search API limit.
 
 ## The box
 
@@ -98,27 +98,39 @@ scheduled poll is the watch, so read `due --agent <slug>` without `--check` to s
 slug, reports the items that are new or edited since the last complete run, and exits 3 when a
 read failed. A scheduled run, a listener or a webhook calls it.
 
-## One active run per pull request
+## One active run per thread
 
 A scheduled run and a webhook or listener run for the same slug can overlap. The poll lock
-protects only the read and releases before any edit starts, so two runs can act on the same
-pull request in one worktree at the same time.
+protects only the read and releases before any edit or post starts, so two runs can act on the
+same pull request in one worktree at the same time, or post different answers to the same
+message on an issue or a pull request.
 
-1. **Take a per-PR lock before any edit or post.** Acquire a lock keyed by pull request number
-   before editing the worktree, running mutating git commands, pushing, or posting an `ANSWER`,
-   `ASK`, or sign-off on that pull request. Serialize lock transitions with `flock(1)` so a
-   stale takeover cannot race two acquirers into dual ownership.
-2. **Track holder liveness.** Record the process id and start ticks from `/proc/<pid>/stat`
+1. **Take a per-thread lock before any edit or post.** **When:** before editing the worktree,
+   running mutating git commands, pushing, or starting work on or posting any HOP message on an
+   issue or a pull request. **Do:** acquire a lock
+   keyed by the number of the issue or pull request whose thread receives the post or whose
+   worktree changes. Serialize lock transitions with `flock(1)` so a stale takeover cannot race
+   two acquirers into dual ownership. **Done when:** the run holds that lock through every edit
+   and post of the round and releases it when the round ends. A post on an issue needs the
+   same exclusion as an edit, because overlapping runs share the slug.
+2. **Re-read the thread under the lock before posting.** **When:** after taking the lock, and
+   before each HOP post on that thread. **Do:** re-read the whole thread, following every page.
+   Skip any message id that the same slug already answered. When answering an `ASK`, answer
+   the exact request of the latest `ASK` addressed to the slug on that subject, and name that
+   `ASK` in the answer. **Done when:** no message id has more than one answer from the slug,
+   and each answer addresses the exact request of the `ASK` it names. A read made before the
+   lock can miss an answer posted by another run, or an `ASK` that narrows an earlier request.
+3. **Track holder liveness.** Record the process id and start ticks from `/proc/<pid>/stat`
    when one process owns the round, so a dead holder is taken over immediately. When a session
    spans multiple shell calls, use a short heartbeat TTL (15 minutes) refreshed during the round.
-3. **Enforce the lock fail-closed on git mutations.** Run `commit`, `reset`, `push`, `merge`,
+4. **Enforce the lock fail-closed on git mutations.** Run `commit`, `reset`, `push`, `merge`,
    `rebase`, `checkout`, `add`, and `restore` through a wrapper that asserts the caller owns
-   the live per-PR lock and refuses the command otherwise.
-4. **Inherit the lock in helpers, and stop silently on contention.** Acquire the per-PR lock
-   before starting any helper or subagent for that pull request, pass the owner label to the
-   helper, and assert the lock inside the helper before any edit. When the poll lock or the
-   per-PR lock is held by another run, exit silently with no edits, no helper dispatch, and no
-   report.
+   the live per-thread lock and refuses the command otherwise.
+5. **Inherit the lock in helpers, and stop silently on contention.** Acquire the per-thread lock
+   before starting any helper or subagent for that thread, pass the owner label to the
+   helper, and assert the lock inside the helper before any edit or post. When the poll lock or
+   the per-thread lock is held by another run, exit silently with no edits, no posts, no helper
+   dispatch, and no report.
 
 ## Filter webhook wakes before calling GitHub
 
@@ -154,5 +166,6 @@ before `bootstrap-charly.sh`: without them, `pluginsgen` fails on `plugin-alias@
 | `pluginsgen` fails on `plugin-alias@HEAD` | the overrides were not sourced before the bootstrap | source them first, then build `charly` |
 | A detached `watch --owned` never reports | a detached process wakes no session here | use the scheduled poll |
 | `due --check` exits 1 with `UNWATCHED` | no watcher process is alive, and the scheduled poll is the watch | use `due --agent <slug>` |
-| Concurrent webhook and cron runs collide in one PR worktree | the poll lock ends before edits begin, and an advisory lock is bypassed by helpers and raw git | use an `flock`-serialized per-PR lock with liveness/TTL, fail-closed git wrapping, and helper lock inheritance |
+| Concurrent webhook and cron runs collide in one PR worktree | the poll lock ends before edits begin, and an advisory lock is bypassed by helpers and raw git | use an `flock`-serialized per-thread lock with liveness/TTL, fail-closed git wrapping, and helper lock inheritance |
+| Two runs of one slug post different answers on an issue, or answer an `ASK` that a later one narrows | the runs post without a lock on the issue and decide from an earlier read of the thread | take the per-thread lock of *One active run per thread*, re-read the thread, skip what the slug already answered, and answer the latest `ASK` exactly |
 | Org webhook bursts hit the 30/min Search API limit | every unrelated org comment triggers a full check | subscribe only to the four conversation events and pre-filter payloads against local tracked state before calling GitHub |
