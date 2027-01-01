@@ -198,23 +198,38 @@ export interface SearchResult {
 /** The most matches GitHub returns for one search. */
 export const SEARCH_LIMIT = 1000;
 
-/** Run one GitHub search to its end, newest change first, as threads. */
+/** The kinds a search finds. GitHub refuses a search that names none to an app's token. */
+const KINDS = ["is:issue", "is:pr"];
+
+/** Run one GitHub search to its end, newest change first, as threads: one search for each kind, when it names none. */
 export async function searchThreads(query: string, parts: Parts = {}, opts: ReadOptions = {}): Promise<SearchResult> {
+  const named = query.split(" ").some((word) => KINDS.includes(word));
   const issues: any[] = [];
   let total = 0;
   let cutShort = false;
-  for (let page = 1; page <= SEARCH_LIMIT / 100; page++) {
-    const r = await ghJson<any>(`/search/issues?q=${encodeURIComponent(query)}&sort=updated&order=desc&per_page=100&page=${page}`, opts);
-    total = Number(r.total_count);
-    cutShort ||= r.incomplete_results === true;
-    issues.push(...r.items);
-    if (r.items.length < 100) break;
+  for (const q of named ? [query] : KINDS.map((kind) => `${query} ${kind}`)) {
+    for (let page = 1; page <= SEARCH_LIMIT / 100; page++) {
+      const r = await ghJson<any>(`/search/issues?q=${encodeURIComponent(q)}&sort=updated&order=desc&per_page=100&page=${page}`, opts);
+      if (page === 1) total += Number(r.total_count);
+      cutShort ||= r.incomplete_results === true;
+      issues.push(...r.items);
+      if (r.items.length < 100) break;
+    }
   }
-  const threads = await inLanes(issues, (issue) => {
+  issues.sort((a, b) => String(b.updated_at ?? "").localeCompare(String(a.updated_at ?? "")));
+  const read = await inLanes(issues, async (issue) => {
     const repo = String(issue.repository_url).replace(/^.*\/repos\//, "");
     const it = parseItem(`${repo}#${issue.number}`);
     if (!it) throw new Error(`a search result names no thread: ${repo}#${issue.number}`);
-    return threadOf(it, issue, parts, opts);
+    try {
+      return await threadOf(it, issue, parts, opts);
+    } catch (e) {
+      // A token may find what it may not read. That thread is named and counts as missing; the others are judged.
+      if (!(e instanceof GhError && e.status === 403)) throw e;
+      console.error(`not read: ${it.key}: ${e.message}`);
+      return null;
+    }
   });
+  const threads = read.filter((t) => t !== null);
   return { threads, truncated: cutShort || threads.length < total, total };
 }

@@ -23,6 +23,8 @@ function stubSearch(items: unknown[], fail: () => boolean = () => false, comment
   return asked;
 }
 
+/** The searches a query that names no kind becomes. */
+const bothKinds = (q: string) => [`${q} is:issue`, `${q} is:pr`];
 const at = (epoch: number) => new Date(epoch * 1000).toISOString().slice(0, 19) + "Z";
 const ARMED = Date.parse("2026-12-25T17:00:00Z") / 1000;
 
@@ -32,7 +34,7 @@ test("between two whole reads, a waiting watch asks only for the threads that ch
   await grown(ARMED + 300);
   await grown(ARMED + FULL_READ_S - 1);
   const changed = `org:o "me-bee-bee" in:body,comments updated:>=${at(ARMED - INDEX_LAG_S)}`;
-  assert.deepEqual(asked, [changed, changed]);
+  assert.deepEqual(asked, [changed, changed].flatMap(bothKinds));
 });
 
 test("the owned set is read whole again when the last whole read is FULL_READ_S old", async () => {
@@ -41,10 +43,9 @@ test("the owned set is read whole again when the last whole read is FULL_READ_S 
   const whole = ARMED + FULL_READ_S;
   await grown(whole);
   await grown(whole + 300);
-  assert.equal(asked[0], 'org:o is:open "me-bee-bee" in:body,comments');
-  assert.match(asked[1], /^org:o is:closed "me-bee-bee" /);
-  assert.equal(asked[2], `org:o "me-bee-bee" in:body,comments updated:>=${at(whole - INDEX_LAG_S)}`);
-  assert.equal(asked.length, 3);
+  assert.deepEqual(asked.slice(0, 2), bothKinds('org:o is:open "me-bee-bee" in:body,comments'));
+  for (const q of asked.slice(2, 4)) assert.match(q, /^org:o is:closed "me-bee-bee" /);
+  assert.deepEqual(asked.slice(4), bothKinds(`org:o "me-bee-bee" in:body,comments updated:>=${at(whole - INDEX_LAG_S)}`));
 });
 
 test("a whole read that failed is due again at the next poll", async () => {

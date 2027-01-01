@@ -89,6 +89,8 @@ checkout() {
   mkdir -p ../overrides
   # shellcheck disable=SC1090
   . <(sed -n '/^ov=""$/,/^\. ..\/overrides/p' README.md)
+  # Each login reads it from here, and each command of a session by session().
+  ln -sf "$ROOT/../overrides/env.sh" /etc/profile.d/zz-charly.sh
   ./charly/scripts/bootstrap-charly.sh
   ln -sf "$ROOT/charly/bin/charly" /usr/local/bin/charly
   bash scripts/init-submodules.sh --stores || rc=$?
@@ -103,9 +105,13 @@ session() {
   install -m 644 /root/.ccr/ca-bundle.crt "$CA"
   {
     env | grep -E '^(HTTPS_PROXY|https_proxy|NO_PROXY|no_proxy|GH_TOKEN|GITHUB_TOKEN)='
-    printf '%s\n' XDG_RUNTIME_DIR=/run/user/1000 NODE_USE_ENV_PROXY=1 NODE_NO_WARNINGS=1
+    echo XDG_RUNTIME_DIR=/run/user/1000
     printf "%s=$CA\n" SSL_CERT_FILE CURL_CA_BUNDLE GIT_SSL_CAINFO REQUESTS_CA_BUNDLE NODE_EXTRA_CA_CERTS
   } > /run/cloud.env
+  # Claude Code runs what stands in this file before each command of the session.
+  if [ -n "${CLAUDE_ENV_FILE:-}" ] && [ -r /etc/profile.d/zz-charly.sh ]; then
+    cat /etc/profile.d/zz-charly.sh >> "$CLAUDE_ENV_FILE"
+  fi
   docker info >/dev/null 2>&1 || setsid dockerd >/var/log/dockerd.log 2>&1 </dev/null &
   timeout 30 sh -c 'until docker info >/dev/null 2>&1; do sleep 1; done'
   echo "cloud-setup: the session is ready"

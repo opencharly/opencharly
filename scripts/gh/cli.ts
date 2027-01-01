@@ -142,7 +142,7 @@ import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { text as readText } from "node:stream/consumers";
 import { pathToFileURL } from "node:url";
-import { GhError, RateLimitedError, ghJson, rateLimitMessage } from "./lib/github.ts";
+import { GhError, RateLimitedError, ghJson, rateLimitMessage, refusedByGitHub } from "./lib/github.ts";
 import {
   PROFILE_ENV,
   REQUIRES_NONE,
@@ -1636,8 +1636,20 @@ async function cmdSession(argv: string[], out: (s: string) => void, err: (s: str
     state = await readDue(flags, me, err, { once: true });
   } catch (e: any) {
     if (e instanceof UsageError) throw e;
-    out(`session: GitHub could not be read (${e?.message ?? e}) — the check did not run`);
-    return EXIT.OK;
+    const why = `session: GitHub could not be read (${e?.message ?? e}) — the check did not run`;
+    // An outage or a rate limit passes, and never holds a session. A refusal stays until somebody repairs its
+    // cause, and while it stands nothing of the work loop is checked: that is a finding, not a reason to stop.
+    if (!refusedByGitHub(e)) {
+      out(why);
+      return EXIT.OK;
+    }
+    const finding = `${why}. GitHub refused the request, so this session sees no ASK, no BLOCK and no claim of its own. Find the cause and repair it before other work (AGENTS.md, C1)`;
+    if (action === "start" || hook.stop_hook_active === true) {
+      out(finding);
+      return EXIT.OK;
+    }
+    err(finding);
+    return EXIT.BLOCK;
   }
   const slug = me.agent ? ` --agent ${me.agent}` : "";
   if (action === "start") {
@@ -1791,6 +1803,11 @@ export async function main(
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href) {
+  // Node's fetch takes the environment's proxy only when Node was started to do so. The process
+  // replaces itself, so its id, its signals and its output stay the caller's.
+  if ((process.env.HTTPS_PROXY || process.env.https_proxy) && !process.env.NODE_USE_ENV_PROXY && !process.execArgv.includes("--use-env-proxy")) {
+    process.execve!(process.execPath, [process.execPath, "--use-env-proxy", "--disable-warning=UNDICI-EHPA", ...process.execArgv, ...process.argv.slice(1)]);
+  }
   // A pipe takes its output asynchronously, and process.exit drops what it has not taken: both
   // streams drain first, so a reader gets every byte under the command's own exit code.
   main(process.argv.slice(2)).then((code) => process.stdout.write("", () => process.stderr.write("", () => process.exit(code))));

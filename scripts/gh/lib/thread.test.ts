@@ -151,8 +151,37 @@ test("a search reads every page, and says when GitHub has more than it returns",
     const first = (Number(url.searchParams.get("page")) - 1) * 100;
     return new Response(JSON.stringify({ total_count: total, incomplete_results: false, items: Array.from({ length: 100 }, (_, i) => found(first + i + 1)) }));
   }) as typeof fetch;
-  const r = await searchThreads("q");
+  const r = await searchThreads("q is:issue");
   assert.deepEqual([r.threads.length, r.threads.at(-1)?.key, r.total, r.truncated], [SEARCH_LIMIT, `o/r#${SEARCH_LIMIT}`, total, true]);
+});
+
+test("a search that names no kind asks for each, and joins them newest change first", async () => {
+  const asked: string[] = [];
+  const found = (n: number, day: number) => ({ number: n, state: "open", title: "", body: "", labels: [], updated_at: `2026-12-0${day}T00:00:00Z`, repository_url: "https://api.github.com/repos/o/r" });
+  globalThis.fetch = (async (input: any) => {
+    const url = new URL(String(input));
+    if (url.pathname !== "/search/issues") return new Response("[]");
+    const q = url.searchParams.get("q")!;
+    asked.push(q);
+    // What GitHub answers an app's token: a search without a kind is refused.
+    if (!/ is:(issue|pr)$/.test(q)) return new Response("{}", { status: 422 });
+    const items = q.endsWith("is:issue") ? [found(1, 9), found(2, 3)] : [found(3, 5)];
+    return new Response(JSON.stringify({ total_count: items.length, incomplete_results: false, items }));
+  }) as typeof fetch;
+  const r = await searchThreads("q");
+  assert.deepEqual(asked, ["q is:issue", "q is:pr"]);
+  assert.deepEqual([r.threads.map((t) => t.key), r.total, r.truncated], [["o/r#1", "o/r#3", "o/r#2"], 3, false]);
+});
+
+test("a thread the token may not read is missing from a search, and the others are there", async () => {
+  const found = (repo: string) => ({ number: 1, state: "open", title: "", body: "", labels: [], repository_url: `https://api.github.com/repos/${repo}` });
+  globalThis.fetch = (async (input: any) => {
+    const url = new URL(String(input));
+    if (url.pathname === "/search/issues") return new Response(JSON.stringify({ total_count: 2, incomplete_results: false, items: [found("o/shut"), found("o/r")] }));
+    return url.pathname.startsWith("/repos/o/shut/") ? new Response('{"message":"not enabled"}', { status: 403 }) : new Response("[]");
+  }) as typeof fetch;
+  const r = await searchThreads("q is:issue");
+  assert.deepEqual([r.threads.map((t) => t.key), r.total, r.truncated], [["o/r#1"], 2, true]);
 });
 
 test("lanes keep the order and never run more than LANES reads at once", async () => {

@@ -11,7 +11,6 @@ The person who owns the environment sets this once, on claude.ai/code in the env
 | Setting | Value |
 |---|---|
 | Setup script | `bash opencharly/scripts/cloud-setup.sh` |
-| Variables | `NODE_USE_ENV_PROXY=1`: Node ignores the proxy without it, and GitHub answers 401. Only the person can set it, because the platform reserves the name. `NODE_NO_WARNINGS=1`: with the first one Node prints a warning, and the tests of the commit gate that compare error output fail on it |
 | Repositories | `opencharly/opencharly`; `opencharly/.github`, which the coordination commands read; `opencharly/charly-registry`, if you have access to it: it is private. Without it only its own history is missing, and the rest of the setup is complete; and each repository the session will work on |
 | Network | limited, with the package managers allowed. Work that pulls from another host, such as `quay.io` or a distro's mirrors, needs that host added |
 
@@ -29,14 +28,13 @@ Only a new session gets a changed setup script.
    ```sh
    charly version
    podman run --rm docker.io/library/alpine true
-   NODE_USE_ENV_PROXY=1 node scripts/gh/cli.ts profile     # the requires: labels this machine can prove
+   node scripts/gh/cli.ts profile     # the requires: labels this machine can prove
    ```
 
    Ask the session, too, whether it has the skill `/charly-internals:session`. The environment is ready when
    all four answer.
 
-4. **Before `charly task` or a push**, in each shell: `. ../overrides/env.sh` (README.md, *Clone and bootstrap*).
-5. **Join** as [JOIN.md](../../../../JOIN.md) says, with the one difference in the first row of the table below.
+4. **Join** as [JOIN.md](../../../../JOIN.md) says, without the `STATUS`: the first row of the table below.
 
 ## Working as a normal user
 
@@ -54,17 +52,14 @@ ready`, and is safe to repeat.
 ## Before the session is given up
 
 Push, finish or hand over what you own, and answer what is addressed to you (JOIN.md, *Leave, or change to another
-hive*). The `STATUS away` goes the way of the first one: you write it, and the person posts it.
+hive*).
 
 ## What does not work, and what to do
 
 | What | Why | What to do |
 |---|---|---|
-| `cli.ts announce`, and every other write to a discussion | The platform refuses GitHub's GraphQL to a session | Give the person the finished `STATUS` and the link of the hive's discussion, and ask them to post it. You have joined once it stands there |
-| `cli.ts` answers 401, or a push is refused because of the pull request's description while the output shows a 401 | `NODE_USE_ENV_PROXY` is not set in this shell | Put `NODE_USE_ENV_PROXY=1` before the command, and ask the person to add the variable |
-| The commit gate fails in `check-pi-gates` | Its test needs a directory that its own user cannot write, and root can write all | Commit as the normal user: `su - ubuntu -c 'cd <worktree> && git commit -F <file>'`, with an author set in git's configuration |
-| `cli.ts` answers 403 for a repository | It is not attached to the session | Attach it. `worklist` without `--repo` reads the whole org, so give it `--repo <owner>/<repo>` |
-| `cli.ts due` answers 422 | GitHub wants `is:issue` or `is:pull-request` in the search for this credential | Read the threads you posted on yourself, and say that `due` could not run |
+| `cli.ts announce`, and every other write to a discussion | The platform refuses GitHub's GraphQL to a session, and REST cannot write there. `members` reads the thread | Work without a `STATUS`: a `CLAIM` counts without one. Nobody can find you for a `HELP`, so read the calls of your hive yourself, with `worklist` |
+| `cli.ts` says `not read: <owner>/<repo>#<n>` | That repository is not attached to the session. The list goes on without it and says that it is incomplete | Attach it when the work needs it |
 | A download is refused with a message that the host is not allowed | The environment's network does not list the host | Ask the person to add it in the environment's settings |
 | HTTPS in a Docker container: a certificate error | The network signs TLS with its own CA. podman's containers get it, Docker's do not | Use podman, or give it to the container: `docker run -e SSL_CERT_FILE=/ca.pem -v /etc/ssl/certs/cloud-ca.pem:/ca.pem:ro …` |
 | A name does not resolve while several containers run | The network's DNS servers drop queries under load | Run fewer at once. It is no finding about the change |
