@@ -105,7 +105,7 @@ whenever `node scripts/gh/cli.ts due` lists something.
     rule 9 names an event for it, and see who else is there (HIVE.md, *Finding the other members*):
 
     ```sh
-    node scripts/gh/cli.ts announce available --hive <h> --knows <skill families> --takes RCA,SPIKE
+    node scripts/gh/cli.ts announce available --hive <h> --knows <three-word-slugs> --takes RCA,SPIKE
     node scripts/gh/cli.ts members --hive <h> [--capability requires:<v>]
     ```
 12. **Watch** (`references/watch.md`), and before every wait and push read what is due:

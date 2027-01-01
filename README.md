@@ -6,79 +6,66 @@
 
 ## What charly is
 
-charly turns one document of a project into the **environment** its nodes describe: the machines,
-boxes and nodes the work needs. It plans every change as **actions**, runs them, records what it
-made, and checks the result with the **words** it has; it serves you and your hive, the independent
-sessions that share one backlog with you. From that one document it makes what the words it names
-serve: a container, a virtual machine, a file, a package, a workload in a Kubernetes cluster, or
-something on the machine itself.
+charly builds, runs and tests environments for you and your hive: the independent
+sessions that share one backlog with you. You describe an environment once, in `charly.yml`. From that
+one description charly makes a container, a virtual machine, an image, or a configured machine.
 
 | Step | How | Why |
 |---|---|---|
-| **Describe** | You write a **document** `charly.yml`: its `project`, the `use` lines that name its **releases**, and its **nodes**. A node has one **word** with its value, **content** as lists of words, and **checks**; the schema of each word is written in CUE by the plugin that serves it, and the **contract** `DESIGN.cue` holds the shapes of everything that crosses between core, plugins and documents (D-CHARLY-4, D-DOCUMENT-1, D-WORD-1). | Every shape, default, limit, translation, comparison and check is written in CUE once (D-CHARLY-4), so a field that the word does not have is an error at any depth (D-DOCUMENT-2), and core serves no word (D-CHARLY-1). |
-| **Build** | Every change is part of a **plan** of a node (D-CHARLY-2): the `plan` of a word is answered by the words it is made of, until only **actions** remain (D-PLAN-2). An action is one word with one input in one place, and a **build** is a plan that answers `build`, whose result has in its `key` everything it is made of, such as the digest of an image and the whole content (D-PLAN-6). | A plan is typed data, and what is shown, what is recorded and what is run is the same plan (D-CHARLY-2). The same content makes an image, a disk or something running, and no word in it can tell which (D-PLAN-6). |
-| **Prove** | A **check** is a word with its value that is looked at and must fit: each action is also a check, and what was made is checked as it was written (D-CHECK-1). `is` holds limits in CUE for what `read` answers (D-CHECK-2), `within` looks again until it passes (D-CHECK-3), and the checks of a node pass before anything uses it (D-CHECK-4). A **temporary** **copy** runs a node under another name (`as`) and goes when the command ends (D-CHECK-7, D-CHECK-8). | Nothing but `read` decides whether something worked (D-RUN-3). A copy's data is new and empty (D-CHECK-7), so a failed try costs one rebuild and the node it names stays as it was. |
-| **Share** | You publish a **plugin** as a **release**: a CUE module in an ordinary image registry, `<host>/<owner>/<name>`, whose content never changes. A document uses it by changing its `use` or `replace`, and core is not rebuilt, restarted or configured for it (D-PLUGIN-1, D-PLUGIN-2). | Any two releases of one plugin work side by side, on one machine and in one project (D-PLUGIN-1), and each release works with every later core (D-PLUGIN-5). The release that made a thing hands it over to the next one (D-PLUGIN-4). |
+| **Describe** | You write **nodes**. Each has one **word** that says what it is, such as `pod`, and **content**: the packages, files and services inside it. Before anything runs, charly checks the document against the schema of every word in it, written in CUE. | The same content serves every kind of place, and a mistake is named at its line before anything changes. |
+| **Build** | charly turns a node into one **plan**, a list of actions such as "this package installed". It reads what is there, runs only what differs, and records what it made. | What you are shown, what runs and what is recorded is the same plan. |
+| **Prove** | charly reads each thing again after it made it, and runs the **checks** you wrote beside it. To try something, a command makes a temporary copy with empty data, checks that, and takes it away, whether the checks pass or fail. | The one you use is never touched, so a failed try costs a rebuild. |
+| **Share** | You publish a **plugin**, with words or nodes in it, as a **release** whose content never changes, to an ordinary image registry. An image that charly builds can carry its checks with it. | Your hive runs the same environment, and an image proves itself without your repository. |
 
 ```yaml
 project: shop
 use:                          # a name chosen here: a release, or a document by its path
-  pod: oc/pod@v1
-  image: oc/image@v1
+  part: oc/part@v1
   file: oc/file@v1
-  env: oc/env@v1
-default:                      # by word: fields for every node of that word that does not write them
-  pod: {run: [sleep, inf]}
-provide: {env: {MODE: test}}  # a value for all nodes
+  image: oc/image@v1
+  pod: oc/pod@v1
+  disk: oc/disk@v1
+  vm: oc/vm@v1
 node:
-  deb:
-    image: docker.io/library/debian:trixie-slim
-  web:
-    pod: {image: deb}         # the one word of this node, with its value
-    need: {env: {MODE: {}}}   # a key that every node can have
-    file:                     # a word with a list: content
+  greeting:                   # content and its check, written once
+    part: {}
+    file:
       - {path: /etc/greeting, text: "hello\n"}
-    check:                    # words too: something that no action has made
+    check:                    # something you rely on and did not write
       - file: {path: /etc/debian_version}
         is: 'text: =~"^13"'
+  debian:
+    image: docker.io/library/debian:trixie-slim
+  debian-disk:
+    disk: https://cloud.debian.org/images/cloud/trixie/latest/debian-13-genericcloud-amd64.qcow2
+  web-pod:                    # the content in a container
+    pod: {image: debian}
+    include: [greeting]
+  web-vm:                     # the same content in a virtual machine
+    vm: {disk: debian-disk}
+    include: [greeting]
 ```
 
-`pod`, `image`, `file` and `env` are words that plugins serve; core knows none of them (D-CHARLY-1). `web` is a node
-whose word `pod` makes a **box** — a node whose inside is closed off from the place where it stands — through an
-**engine**, such as `podman` (D-PLACE-4). Its content is a `file` word with a list of values, done inside it, and its
-`check` is a **check**: a word with its value that is looked at and must fit; `file` reads `/etc/debian_version` and
-fits when the text matches `^13` (D-CHECK-1, D-CHECK-2).
-
-**Core reads documents, asks words, compares, runs and records**: it reads the document,
-asks each word through the entry's `plan`, `read` and `run` (D-WORD-2), compares the plan with what
-is there, runs only what differs, and records what it made in the state (D-RUN-2, D-STATE-1). A
-command is a word that somebody types, served by a plugin like every other word (D-CMD-1); with the
-example command `up` from DESIGN.md:
+Commands are words as well, and come from plugins. With an example command `up`:
 
 ```sh
-charly --show up web              # show the plan of web and its actions; changes nothing (D-CMD-5)
-charly up web                     # read what is there, run only what differs, record what it made
+charly --show up web-pod      # show what would change; change nothing
+charly up web-pod             # make it, or change what differs, and run its checks
 ```
 
-A **temporary** **copy** runs a node under another name (`as`) to try something on it and goes when the command ends,
-with data new and empty, so the node it names stays as it was (D-CHECK-7, D-CHECK-8). charly changes only documents,
-what core keeps for itself and a place where a person gives a secret, and only as a plan says (D-CHARLY-2, D-STATE-1);
-what no document has any more stays until somebody removes it (D-DOCUMENT-15).
+This is the form that [DESIGN.md](DESIGN.md) sets. The charly that is released today does not read it yet; the
+commands in the rest of this page are those of the released one.
 
-**Every word is served by a plugin** (D-CHARLY-1): a folder with a file `plugin.cue`. A **release** is a plugin in one
-version, a CUE module in an ordinary image registry that never changes (D-PLUGIN-2); core is not rebuilt, restarted or
-configured to use one (D-PLUGIN-1). A word is known by its properties: two words that must be treated differently differ
-in a property of the word or in which of the verbs `plan`, `read` and `run` they have, and core holds no list of words
-(D-CHARLY-3). **CUE first** (D-CHARLY-4): what CUE can express is written in CUE once, and the **contract** `DESIGN.cue`
-holds the shapes of everything that crosses between core, plugins and documents. A new word is a new plugin, and
-core stays as it is. The design is [DESIGN.md](DESIGN.md).
+**charly is a plugin host.** Its core reads documents, asks words, compares, runs and records, and it knows no word
+itself. Every word is served by a plugin: a small text file that says what may be written, how to see what is there,
+and how to change it. So a new capability is a new plugin, and leaves the core as it is.
 
-**The environment is the security boundary.** Whoever works in one gets the full `charly` CLI. The host is protected by
-the environment: a program that a plugin brings runs only in a box and never on the machine itself (D-PLUGIN-7), a
-charly in a box reaches only what the box was given (D-PLACE-4), and outside the `read` of its type a secret is only its
-mark (D-SECRET-1). Every project, machine and node has a **keeper**, whoever answers for it and bears the loss if it
-breaks, and the keeper decides what may happen to it. Whoever works with charly may create a node marked `disposable: true`
-and take it away or rebuild it without asking (D-RUN-16).
+**The environment is the security boundary.** Whoever works in one gets the full CLI. The host is protected by the
+environment: charly needs no root, a program that a plugin brings runs only in a container or another closed-off place,
+and a node gets from outside only what its author asked for. A node that stands for your own machine changes that
+machine directly, so there the machine itself is the environment.
+Each node has a **keeper**, whoever answers for it and bears the loss if it breaks, and the keeper decides what may
+happen to it. Whoever works with charly may create one marked `disposable: true`, and rebuild or remove it, without asking.
 
 **Hive coding** is how charly is made and what it is made for. Independent sessions, each in an environment prepared with everything the work needs, take open requests from one backlog, prove what they build, and write what they learn into skills and
 pages for the next one. Fixes go upstream. Why the way of working, the hive, the tool and a mind at work share
@@ -163,12 +150,12 @@ worktree beside it, `.worktrees/<slug>/<repo>/`. Every change lands by pull requ
 [CONTRIBUTING.md](CONTRIBUTING.md) is the path, and the rulebook ([AGENTS.md](AGENTS.md)) the
 rules — umbrella rules U1–U5 for this checkout.
 
-### Run the checks of a node
+### Run the checks
 
-`charly check run <candy>` builds fresh, runs the checks of the node it names on a temporary copy, which
-goes when the command ends whether they pass or fail, and leaves the node itself as it was. Which nodes a
-change needs checked, and how to read the result: the check reference on [opencharly.ai](https://opencharly.ai)
-and the `/charly-check:check` skill.
+`charly check run <name>` takes the name of the tool you changed, as its `charly.yml` has it. It builds fresh, runs
+the tool's checks on a new instance of each place that its `on:` list names, and removes the instances, whether the
+checks pass or fail. For the entry `host` it runs them on your machine itself and creates nothing. What a change needs checked, and how to read the result: the
+check reference on [opencharly.ai](https://opencharly.ai) and the `/charly-check:check` skill.
 
 ### Stay current
 

@@ -66,7 +66,7 @@ a scannable index. Their themes:
 | `charly-lib/` | [charly-lib](https://github.com/opencharly/charly-lib) | The shared multi-call plugin host: ONE binary serving every plugin packed with the binary (`opencharly/sdk/charlylib`). |
 | `docs/` | [docs](https://github.com/opencharly/docs) | The documentation site (Astro/Starlight), published at opencharly.ai; generated trees, never hand-edited. |
 | `marketplace/` | [marketplace](https://github.com/opencharly/marketplace) | The GENERATED skill/agent/workflow corpus; every supported harness loads it natively. |
-| `sdk/` | [sdk](https://github.com/opencharly/sdk) | The plugin SDK — the Go libraries a plugin's program builds on; DESIGN names this repository `go-sdk`, module `opencharly.dev/go-sdk/<folder>` (D-PLUGIN-10). |
+| `sdk/` | [sdk](https://github.com/opencharly/sdk) | The plugin SDK of the released core — the Go libraries a plugin's program builds on. |
 | `spec/` | [spec](https://github.com/opencharly/spec) | The contract module — the CUE schema `DESIGN.cue` and the Go types generated from it, which core uses (D-TEXT-3) and which a plugin's `plugin.cue` may import (D-PLUGIN-3). |
 
 ### Distro image families

@@ -151,8 +151,8 @@ what it can do; HOP.md defines the message, and its rule 16 what it means.
   can prove it.
 - **Say that you are there** when you join, and again when your state, your issue, your
   capabilities changes:
-  `node scripts/gh/cli.ts announce working --hive deploy --on <owner>/<repo>#<n> --knows <skill
-  families> --takes RCA,SPIKE,PLAN,CLAIM`. `Proves:` is read from the profile `profile --write` made.
+  `node scripts/gh/cli.ts announce working --hive deploy --on <owner>/<repo>#<n> --knows
+  <subjects> --takes RCA,SPIKE,PLAN,CLAIM`, each subject a three-word slug such as `charly-core-bee`, or `none`. `Proves:` is read from the profile `profile --write` made.
   A `STATUS` stands for the Bound (24 hours) after it is posted; announce again when
   your state or capabilities change. The first announce opens the discussion.
 - **With nothing to take**, announce `available` instead and arm the watcher. With nothing in flight
