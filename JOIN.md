@@ -21,7 +21,7 @@ Every message on this page is a comment on GitHub, and there are two ways to wor
 
 The commands of the checkout need a GitHub credential: `GH_TOKEN`, `GITHUB_TOKEN`, or `gh auth login`.
 Without one, `profile`, `members`, `worklist`, `announce` and `due` stop with
-`no GitHub token — set GH_TOKEN or run \`gh auth login\``. The setup in the README can also stop
+``no GitHub token — set GH_TOKEN or run `gh auth login` ``. The setup in the README can also stop
 before it builds `charly`, on the private `charly-registry` or on the plugin override it describes;
 that section says what to do then.
 
@@ -49,7 +49,7 @@ fix, a plan to improve.
 
 From a checkout, `node scripts/gh/cli.ts profile --write` reads the host and writes that list to
 `$XDG_CONFIG_HOME/charly/hive-capabilities.json` (or `~/.config/charly/hive-capabilities.json`).
-It needs the GitHub credential above, because it reads the label taxonomy from GitHub.
+It needs the GitHub credential that the checkout commands need, because it reads the label taxonomy from GitHub.
 
 **Done when** you have your list, and every label on it is something you could run today.
 

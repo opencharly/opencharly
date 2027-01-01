@@ -95,8 +95,8 @@ OpenCode, pi and the DeepSeek Harness (`dsh`). Every submodule URL is plain HTTP
 (`init-submodules.sh --stores`) stops with
 `init: FAIL — charly-registry: could not clone https://github.com/opencharly/charly-registry`,
 and so does `charly task worktree` at its step 3. The bootstrap script then does not finish.
-The build, the hooks and the skill-binding check can still be run by hand, as the steps below
-say (opencharly/opencharly#2808). Without the `export`, the same commands run as
+The build, the hooks and the skill-binding check can still be run by hand, as the steps under
+*Set up a development environment* say. Without the `export`, the same commands run as
 `./charly/bin/charly …`.
 
 The pins live in the index, so a checkout is needed only for the repos you build against or
@@ -124,20 +124,18 @@ printf 'export CHARLY_REPO_OVERRIDE="%s"\n' "$ov" > ../overrides/env.sh
 bash scripts/bootstrap.sh
 ```
 
-That loop names 69 plugins. It misses corpus plugins that `charly/charly/plugin_corpus.txt` lists
-and neither `go.mod` nor `host-command-plugins.txt` pins, such as `plugin-vnc`. With only those 69,
+That loop misses corpus plugins that `charly/charly/plugin_corpus.txt` lists
+and neither `go.mod` nor `host-command-plugins.txt` pins, such as `plugin-vnc`. With only the plugins that loop names,
 `charly task hooks` still panics with `compact-node-form migration: entity "plugin-vnc": two
-discriminators "description" and "module"`, because `plugin-vnc` is still read at its default
-branch (opencharly/opencharly#2778). Until that is fixed, run this loop instead. It does what the
-loop above does, then adds each other corpus plugin that the umbrella pins, at the
-`candy/<plugin>/v0.…` tag on its pinned commit. It stops, and leaves `../overrides/env.sh` as it
-was, when a clone or a tag read fails. A pinned commit with no such tag is named and left out:
-today those are `plugin-dbus` and `plugin-marketplace`. A corpus plugin the umbrella does not pin,
+discriminators "description" and "module"`, because the pinned `charly` reads a built-in plugin at its repository's default branch. Run this loop instead. It does what the
+first loop does, then adds each other corpus plugin that the umbrella pins, at the
+`candy/<plugin>/v0.…` tag on its pinned commit. It stops, and leaves `../overrides/env.sh`
+unchanged, when a clone or a tag read fails. A pinned commit with no such tag is named and left out. A corpus plugin the umbrella does not pin,
 such as an example plugin, is left out too.
 
 ```bash
 ov=""
-add() {  # add <plugin> <tag>: check the tag out into ../overrides/<plugin>, and name it in $ov
+add() {  # add: check the tag in $2 out into ../overrides/$p, and name $p in $ov
   if [ ! -d "../overrides/$p" ]; then
     git clone -q --depth 1 -c advice.detachedHead=false --branch "$2" "https://github.com/opencharly/$p.git" "../overrides/$p" || return 1
   fi
@@ -163,7 +161,7 @@ printf 'export CHARLY_REPO_OVERRIDE="%s"\n' "$ov" > ../overrides/env.sh
 bash scripts/bootstrap.sh
 ```
 
-On one host this wrote 99 entries, and `charly task hooks` then passed.
+The loop writes one entry for each corpus plugin whose pinned commit carries its tag, and `charly task hooks` then passes.
 
 The loop ends by running `bash scripts/bootstrap.sh` again. Where step 2 cannot read
 `charly-registry`, that run stops at step 2, before the build. Then run the later steps yourself,
