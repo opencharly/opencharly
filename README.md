@@ -110,28 +110,15 @@ from the clone's root, after the failed run. It checks out each release into `..
 `CHARLY_REPO_OVERRIDE` in `../overrides/env.sh` and runs the bootstrap again; a repeated run keeps
 the checkouts it finds.
 
-```bash
-ov=""
-while read -r p v; do
-  [ -d "../overrides/$p" ] || git clone -q --depth 1 -c advice.detachedHead=false --branch "candy/$p/v0.$v" "https://github.com/opencharly/$p.git" "../overrides/$p"
-  ov="$ov${ov:+,}opencharly/$p=$(realpath "../overrides/$p")"
-done < <({ sed -nE 's#.*/(plugin-[a-z0-9-]+)/candy/\1 v0\.([0-9.]+).*#\1 \2#p' charly/charly/go.mod
-           sed -nE 's#^(plugin-[a-z0-9-]+)@v([0-9]{4})\.([0-9]{3})\.0*([0-9]+)$#\1 \2\3.\4#p' charly/scripts/host-command-plugins.txt
-           git -C pod-kde-vnc-cdp grep -h 'plugin-cdp:v' | sed -nE 's#.*plugin-cdp:v([0-9]{4})\.([0-9]{3})\.0*([0-9]+).*#plugin-cdp \1\2.\3#p'
-         } | sort -u -k1,1)
-printf 'export CHARLY_REPO_OVERRIDE="%s"\n' "$ov" > ../overrides/env.sh
-. ../overrides/env.sh
-bash scripts/bootstrap.sh
-```
-
-That loop misses corpus plugins that `charly/charly/plugin_corpus.txt` lists
-and neither `go.mod` nor `host-command-plugins.txt` pins, such as `plugin-vnc`. With only the plugins that loop names,
-`charly task hooks` still panics with `compact-node-form migration: entity "plugin-vnc": two
-discriminators "description" and "module"`, because the pinned `charly` reads a built-in plugin at its repository's default branch. Run this loop instead. It does what the
-first loop does, then adds each other corpus plugin that the umbrella pins, at the
-`candy/<plugin>/v0.…` tag on its pinned commit. It stops, and leaves `../overrides/env.sh`
-unchanged, when a clone or a tag read fails. A pinned commit with no such tag is named and left out. A corpus plugin the umbrella does not pin,
-such as an example plugin, is left out too.
+The override loop checks out the plugins that `charly/charly/go.mod` and
+`charly/scripts/host-command-plugins.txt` name, and `plugin-cdp`, and then each other plugin of
+`charly/charly/plugin_corpus.txt` that the umbrella pins, at the `candy/<plugin>/v0.…` tag on its
+pinned commit. Some corpus plugins, such as `plugin-vnc`, are named only in
+`charly/charly/plugin_corpus.txt`; without their override, `charly task hooks` panics with
+`compact-node-form migration: entity "plugin-vnc": two discriminators "description" and "module"`.
+The loop stops, and leaves `../overrides/env.sh` unchanged, when a clone or a tag read fails.
+A pinned commit of a corpus plugin with no such tag is named and left out. A corpus plugin the
+umbrella does not pin, such as an example plugin, is left out too.
 
 ```bash
 ov=""
