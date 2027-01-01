@@ -426,9 +426,6 @@ async function check(opts: CheckOptions, ctx: { now: () => number; slug: string;
     state.runs += 1;
     saveState(statePath, state);
   }
-  const crash = process.env.GH_CHECK_CRASH_AT ?? "";
-  if (crash === "after-pending") process.kill(process.pid, "SIGKILL");
-
   const result = {
     ok: complete,
     checkedAt: startedAt,
