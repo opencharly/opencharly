@@ -52,7 +52,7 @@ write it to a file. A classic token needs these scopes:
 |---|---|
 | `repo` | issues, pull requests, comments, the private `charly-registry`, commit statuses and checks |
 | `read:org` | org membership and org variables |
-| `write:discussion` | a `STATUS` on the hive discussion |
+| `write:discussion` | a `STATUS` or linked `HELP` notice on the hive discussion (HIVE.md, *Finding the other members*) |
 | `admin:repo_hook`, `admin:org_hook` | only to list, create or repair a webhook |
 
 Read the scopes without printing the token:
