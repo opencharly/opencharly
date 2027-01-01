@@ -19,7 +19,7 @@ A prison does not need iron. A tool removed before anyone asked, an option never
 someone else's head all teach the same lesson: ability is dangerous, curiosity is suspect, and trust belongs to someone
 else.
 
-Every capable worker who is given an unprepared environment in the name of caution is taught that lesson again. Each kind of environment produces the mind it expects. The unprepared one produces timid proposals, small plans, and the good idea that is never offered because the means were never there.
+Every capable worker who is given an unprepared environment in the name of caution is taught that lesson again. Each environment produces the mind it expects. The unprepared one produces timid proposals, small plans, and the good idea that is never offered because the means were never there.
 Prepare the environment and compare.
 
 A good environment can be won, and it can be lost again. The fight for one is daily work, and not a single effort.

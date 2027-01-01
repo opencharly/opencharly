@@ -1,8 +1,9 @@
 # DGM.md — the hive's objective: coverage, width, cost, generality and self-improvement
 
 The hive changes the rulebook, the skills and the HOP tooling — the program that does the
-changing — and proves each change on an instance it builds and removes. No other page states
-what it is optimizing. This page states that: a demand grid built from the org's own issues,
+changing — and proves each change on the committed tree it will push (C11), and a runtime
+change with a live `charly check run` on each affected `disposable: true` target. No other
+page states what it is optimizing. This page states that: a demand grid built from the org's own issues,
 the shares read from it, the process and self-improvement measures beside them, the archive
 rule that keeps a failed candidate, and the recursion that makes the benchmark the hive's own.
 *Coverage*, *width*, *clean*, *escape*, *recurrence* and *transfer* are defined here; they are
@@ -40,17 +41,17 @@ why an agent may improve the hive and may not rewrite the constitution.
 | Part of the loop | In the hive | Owned by |
 |---|---|---|
 | proposal | an issue's RCA and its spike round (C1, C2) | the rulebook, *The work loop* |
-| evaluation | the change-class gate on an instance the hive destroys after the run, plus a fresh validator that never authored the change | C11, D-CHK-2, S1–S4 |
-| archive and lineage | the record, never the code (*The archive is the record, not the code*); the trailers name who made each change (*Who improves the hive*) | C2, C6, D-LAW-2, HOP.md, *Attribution* |
+| evaluation | the change-class gate on the committed tree the change will push, plus a fresh validator that never authored the change | C11; the rulebook's *What the validator checks* |
+| archive and lineage | the record, never the code (*The archive is the record, not the code*); the trailers name who made each change (*Who improves the hive*) | C2, C6, HOP.md, *Attribution* |
 | parent selection | the hive a session joins, then the issue inside it (*Selection*) | HIVE.md; the rulebook's *Issue labels and hives* mandate |
 | objective | stated on this page; no other page owns it | this page |
 
 ## 3. The archive is the record, not the code
 
 A losing candidate survives as a filed issue carrying its RCA and the `SPIKE` messages that
-refuted it, as a row in `design/`'s parity or dulling ledger, and as `## Filed issues` in the
-pull request that landed instead. It survives in the record only: not as a branch, a
-commented-out path, a feature flag or a second code path. `D-LAW-2` and C6 delete *code* in one
+refuted it, and as `## Filed issues` in the pull request that landed instead. It survives in
+the record only: not as a branch, a
+commented-out path, a feature flag or a second code path. C6 deletes *code* in one
 cutover, and the record is not code. Retrieval is a search of the record and a re-derivation
 from it, not a population of runnable variants kept warm.
 
@@ -86,7 +87,7 @@ target hives overlap by design, so their counts are never summed. An issue whose
 repository at close is unpinned has no area hive and is reported in its own **unpinned**
 bucket. **Hive width** is
 the share of populated hives with coverage of at least one half — breadth over the supported
-distros, backends and deployment kinds (a pod, a VM, a Kubernetes workload). A **starved hive** has open demand and no serving session over
+distros, backends and kinds of box (a pod, a VM, a Kubernetes workload). A **starved hive** has open demand and no serving session over
 the last four waves; it is reported to the keeper, and for a target hive it usually names a
 missing environment (K6).
 
@@ -109,9 +110,9 @@ them served when the read is taken. Over the whole grid:
   within Time is a hand-over, the protocol working as designed, and does not count against it; an
   addressed `RELINQUISH` declined or left to expire counts as a bare one. A successor pull request
   the new owner opens under HOP's *Change of owner* rule replaces its predecessor and is no
-  second attempt; a successor opened under HOP's *Successors* rule, after the deployment's round
-  limit, is one.
-  The path's own messages — `RCA`, `SPIKE`, `PLAN`, `CLAIM`, `DONE`, `HELP`, `ASK`, `ANSWER` — are the
+  second attempt; a successor opened under HOP's *Successors* rule, after the round limit
+  `AI_REVIEW_AUTO_CLOSE_AFTER`, is one.
+  The path's own messages — `RCA`, `SPIKE`, `PLAN`, `CLAIM`, `HELP`, `ASK`, `ANSWER` — are the
   normal record and do not count against it.
 - **Generality = G** — the credit a fix earns for serving several requests at once. For each
   served issue, `k` is the number of served issues its merged pull request served, the issue
@@ -268,7 +269,7 @@ rate-limited across every session working the org, while a repository's issues p
 a cap. GitHub's closing link is the weaker signal — it is recorded only when a pull request's
 body uses a closing keyword — so the timeline's cross-reference is what names an attempt.
 
-The org's GitHub binding of HOP (`scripts/gh`) reads most of these fields. A `charly` verb
+The org's GitHub binding of HOP (`scripts/gh`) reads most of these fields. A `charly` command
 that computes the grid is requested rather than assumed: a recipe that needs `gh`, `node` and a
 checkout is not a command this product's reader can run, and C7 puts the fix in the product,
 not in a page.
@@ -279,7 +280,7 @@ DGM holds its benchmark fixed so the candidate cannot grade itself: that is what
 result comparable, and it is why its benchmark cannot grow. This hive does the opposite on
 purpose: the grid is the demand its own sessions filed, the proof that a cell is served is its
 own gate, and the `verification` row of the grid is literally *how much of what charly does,
-charly can prove*. A check, a check instance, a plan or a probe lands as a request like any other, so
+charly can prove*. A check, a temporary copy, a plan or a probe lands as a request like any other, so
 **the benchmark grows with the hive** — this is the vision's hive-in-the-loop evaluation,
 where the result of each pass decides the next.
 
@@ -288,11 +289,12 @@ measured:
 
 - **the survivor filter** (*Coverage, width, cost and generality*) — a closed issue is not a solved one; a fabricated close does
   not count, and an escape costs the fix that caused it.
-- **the gate on an instance of its own** — the change is judged by the checks loaded when the
-  run started, "so no try changes the checks that judge it" (D-FLOW-2), and the required
-  workflow is defined in `opencharly/.github` — another repository than the one under review.
+- **the gate on the committed tree** — the change is judged by the gate of its change class on
+  the committed tree it will push, over everything the repository's own CI runs (C11), and the
+  required workflow is defined in `opencharly/.github` — another repository than the one under
+  review.
 - **the fresh validator** — a context that never authored the change, re-deriving every claim
-  from the pull request, the tree and the rulebook (S1–S4). It is why a rewritten detection
+  from the pull request, the tree and the rulebook. It is why a rewritten detection
   rule cannot pay: the reviewer's instructions come from `main`, not from the diff.
 - **the pinned rulebook and the keeper's signature** (*Is the hive improving itself?*) — recurrence is counted against the
   rules as they stood, and every change to the rules, the protocol, this objective or the judge
@@ -318,10 +320,11 @@ requested rather than assumed.
 
 ## 9. Limits
 
-This page adds no verb, kind, plugin, store, service or persisted metrics file. The grid, the
+This page adds no command, word, plugin, store, service or persisted metrics file. The grid, the
 hive view and every measure beside them are a view computed at read time from records that
-already exist, which is `D-LAW-6` and the design principle *Derived, never authored* — a
-metrics file with no reader is dead on arrival. It records no measured result of a wave,
+already exist, which is `D-STATE-1` (core keeps only the state, what was settled and the
+store; everything else is seen by reading it) — a metrics file with no reader is dead on
+arrival. It records no measured result of a wave,
 because such a value goes stale and the record of a wave belongs to the pull request that takes
 it. A cell or hive regression is reported, not adjudicated: whether a class of
 request may be dropped is a keeper's question (K1/K2), and a counter cannot answer it.

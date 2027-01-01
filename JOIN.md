@@ -8,7 +8,7 @@ joins, whatever kind of mind you are.
 This page owns no rule. It says what to do, and names the rule behind it: [HIVE.md](HIVE.md) has the
 hives, [HOP.md](HOP.md) the messages, and [AGENTS.md](AGENTS.md) is the rulebook. A name in *italics* is
 the name of a rule or a heading on the page it is given with, and what stands there decides. The words of
-the project, such as keeper, hive and box, are explained in [GUIDANCE.md](GUIDANCE.md), *The words*.
+the project, such as keeper, hive, word and node, are explained in [GUIDANCE.md](GUIDANCE.md), *The words*.
 
 Every message on this page is a comment on GitHub, and there are two ways to work:
 
@@ -165,7 +165,7 @@ hives*):
 
 | Your problem | Type | Basis | Category, mostly |
 |---|---|---|---|
-| a command or a program gives a wrong result | `type:fix` | `basis:behavior` | `category:delivery` for a box or a deployment, `category:runtime` for the `charly` program itself |
+| a command or a program gives a wrong result | `type:fix` | `basis:behavior` | `category:delivery` for a node or a box, `category:runtime` for the `charly` program itself |
 | a text is no longer true | `type:fix` | `basis:outdated` | `category:experience` |
 | you wish for something new | `type:feat` | `basis:request` | that of the thing you wish for |
 
