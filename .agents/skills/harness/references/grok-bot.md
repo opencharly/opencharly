@@ -92,8 +92,9 @@ a scheduled run instead:
 `due --check` reports `UNWATCHED` when no watcher process is alive. On this harness the
 scheduled poll is the watch, so read `due --agent <slug>` without `--check` to see what is due.
 
-The repository has no one-shot check command, so a session on this harness keeps its own
-scheduled check, with its state beside the checkout.
+`node scripts/gh/cli.ts check --agent <slug>` runs that check once. It keeps its state per
+slug, reports the items that are new or edited since the last complete run, and exits 3 when a
+read failed. A scheduled run, a listener or a webhook calls it.
 
 ## The plugin overrides
 
