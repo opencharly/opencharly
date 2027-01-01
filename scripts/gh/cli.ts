@@ -20,6 +20,7 @@
  *                                  [--profile FILE] [--body T] [--dry-run] [identity flags]
  *   node scripts/gh/cli.ts members --hive H [--capability requires:<v>…] [--json]
  *   node scripts/gh/cli.ts due     [--agent A] [--org O] [--days N] [--check | --owed] [--json]
+ *   node scripts/gh/cli.ts check   [--agent A] [--hive H] [--repo O/R] [--interval M] [--reconcile] [--dry-run] [--state F]
  *   node scripts/gh/cli.ts worklist --label L [--label L…] [--repo O/R | --org O] [--json]
  *                                  [--calls] [--capable | --profile FILE] [--capability requires:<v>…]
  *   node scripts/gh/cli.ts watch   [--owned] [--agent A] [--events E] [--interval S] [--landmin M] [--timeout S] [--session S] [--no-arm-wake] [<item>…]
@@ -221,6 +222,7 @@ import {
 } from "./lib/hop.ts";
 import { availableAs, freeWait, hiveThreads, membersOf, openHive, postOnHive } from "./lib/members.ts";
 import { currentWave, readGrid } from "./lib/grid.ts";
+import { runCheck } from "./lib/check.ts";
 import { readSession, recordSession, stateDir } from "./lib/sessions.ts";
 import { acquireLock, armedItems, recordArmed, watchKey } from "./lib/lock.ts";
 import {
@@ -327,6 +329,7 @@ export const COMMAND_FLAGS: Record<string, readonly string[]> = {
   "announce": [...IDENTITY_FLAGS, "hive", "on", "knows", "takes", "profile", "body", "dry-run"],
   "members": ["hive", "capability", "json"],
   "due": ["agent", "session", "org", "days", "check", "json", "owed"],
+  "check": ["agent", "session", "hive", "repo", "interval", "reconcile", "dry-run", "state"],
   "worklist": ["label", "repo", "org", "json", "capable", "profile", "capability", "calls"],
   "profile": ["write", "profile"],
   "watch": ["events", "interval", "landmin", "timeout", "session", "workflow", "check", "no-arm-wake", "owned", "agent", "org"],
@@ -1719,6 +1722,35 @@ function isoWeek(v: string): { since: string; until: string } {
   return { since: iso(monday), until: iso(new Date(monday.getTime() + 7 * 86400000)) };
 }
 
+
+// --- check ----------------------------------------------------------------------------------
+
+/**
+ * One run of the check for new HOP messages and pull request progress, for a harness that cannot
+ * keep `watch` as a managed background command. It prints one JSON object and keeps its state per
+ * slug (lib/check.ts).
+ */
+async function cmdCheck(argv: string[], out: (s: string) => void): Promise<number> {
+  const { flags, pos } = parseArgs(argv, ["reconcile", "dry-run"]);
+  onlyFlags(flags, COMMAND_FLAGS["check"]);
+  if (pos.length) throw new UsageError(`check takes no positional argument (got '${pos[0]}')`);
+  const me = requireMe(flags);
+  if (!me.agent) throw new UsageError("check needs the session's slug — pass --agent <slug>");
+  const interval = flags.interval === undefined ? undefined : Number(flags.interval);
+  if (interval !== undefined && !(interval > 0)) throw new UsageError("check --interval takes a number of minutes above 0");
+  const { code, result } = await runCheck({
+    agent: me.agent,
+    hive: flags.hive,
+    repo: flags.repo,
+    state: flags.state,
+    intervalMin: interval,
+    reconcile: flags.reconcile === "1",
+    dryRun: flags["dry-run"] === "1",
+  });
+  out(JSON.stringify(result, null, 2));
+  return code;
+}
+
 // --- main -----------------------------------------------------------------------------------
 
 /** Run the CLI; returns the exit code. */
@@ -1748,6 +1780,8 @@ export async function main(
         return await cmdMembers(rest, out);
       case "due":
         return await cmdDue(rest, out, err);
+      case "check":
+        return await cmdCheck(rest, out);
       case "worklist":
         return await cmdWorklist(rest, out, err);
       case "watch":
@@ -1773,7 +1807,7 @@ export async function main(
         return EXIT.OK;
       default:
         err(usage());
-        err(`gh: unknown command '${cmd ?? ""}' — comment | issue | header | build | parse | slug | announce | members | due | worklist | watch | status | pr-check | pr | rules | profile | session | grid`);
+        err(`gh: unknown command '${cmd ?? ""}' — comment | issue | header | build | parse | slug | announce | members | due | check | worklist | watch | status | pr-check | pr | rules | profile | session | grid`);
         return EXIT.USAGE;
     }
   } catch (e: any) {
