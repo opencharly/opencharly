@@ -77,7 +77,7 @@ background job; a file, log or stream is the harness's monitor.
 | `LAPSED` | Your `RELINQUISH` went unanswered for Time: the issue is unowned; nothing to post |
 | `COMMENT` | Read the message and its thread in full before any other work; it obliges you only if it is addressed `To:` you |
 | `LANDING` | A `PASS` that does not merge: on a merge-queue repository run the passed run again, once; otherwise one empty re-trigger commit (`/charly-internals:git-workflow`, verdicts, "A PASS that does not land") |
-| `HELP` | Your `STATUS` says `available`, and an issue of your hive calls for a step your host can prove and you take: read its thread, then take the step, or for a `share`, which a session hears that takes `CLAIM`, `ASK` the owner for it; or re-arm with `--no-arm-wake` to pass it over |
+| `HELP` | A formal HOP issue call (not a plain hive discussion request); your `STATUS` says `available`, and an issue of your hive calls for a step your host can prove and you take: read its thread, then take the step, or for a `share`, which a session hears that takes `CLAIM`, `ASK` the owner for it; or re-arm with `--no-arm-wake` to pass it over |
 | `FREE-ENDED` | Nobody addressed you before your `STATUS` ended: look for the next item, announce again or in another hive, or stop as done |
 | `TIMEOUT` | Your own deadline passed: act on it |
 | `ARM` / `NEEDS-YOU` | The item already needed you when you armed: act as for its state, before you wait |

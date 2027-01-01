@@ -61,9 +61,9 @@ still be one the host can answer: `--calls` lists those.
   (`/charly-internals:cutover-policy`) is split the same way, into as many issues, each with its own
   labels and `requires:` and each naming the original; the comment that closes it names them all. Give each the root cause analysis and the spike of its part when you file it
   (`--rca-file`, `--spike-file`) and post its `PLAN`, because nothing on the closed original counts for
-  it. `CLAIM` the part you start on and leave the others unclaimed. On each one that can start at once,
-  post a `HELP` that wants its `CLAIM` (`/charly-internals:coordination`); a part that still waits for
-  others gets its `HELP` from you when they have all landed. A call nobody answers ends by itself: take that part when yours has landed. Split an issue another session owns only with its
+  it. `CLAIM` the part you start on and leave the others unclaimed. For each one that can start at once,
+  ask for help in its hive discussion only (HIVE.md, *Finding the other members*); for a part that waits,
+  ask when its dependencies have landed. Take an eligible unclaimed part when yours has landed. Split an issue another session owns only with its
   owner, on the thread.
 
 ## Checking labels

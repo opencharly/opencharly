@@ -3,7 +3,7 @@
 When the project's keeper names labels — "fix every `basis:outdated` issue", "clear `basis:debt` +
 `category:runtime`" — the combination is the scope. The list is read from GitHub each round;
 it is never copied into a plan. `labels.md` says where the tests of `basis:` are. Several sessions
-work one order together by HOP alone: each takes issues down their path, and the `PLAN` names
+record work on one order by HOP: each takes issues down their path, and the `PLAN` names
 any helper's share (HOP.md rule 5).
 
 ## Read the order
@@ -12,8 +12,9 @@ any helper's share (HOP.md rule 5).
 node scripts/gh/cli.ts worklist --label <a> [--label <b>…] [--repo <owner>/<repo>] [--calls]
 ```
 
-Every open issue carrying ALL the labels, placed on its HOP path, the ones with an open call for help
-first and then the oldest. `--calls` lists only those:
+The tool lists every open issue carrying ALL the labels, placed on its HOP path, those with an open
+formal HOP call first and then the oldest. `--calls` lists only those, not plain discussion requests.
+Choose eligible work by AGENTS.md, *The work loop*, including actual requests in the hive discussion:
 
 | Class | Means | What you do |
 |---|---|---|
