@@ -16,9 +16,9 @@ command or its proof runs. This is venue guidance for a supported harness, not a
 1. **When selecting a venue,** identify the actual computer, the project or artifact available
    there, and the requested proof. **Done when** you can name the target and the access it has;
    a connected computer and an authenticated GitHub connector need not share a shell login.
-2. **When a runtime is required,** check that its backend can perform the operation, not just
-   that Doctor or a binary lists it. **Done when** the corresponding live operation works or
-   the missing host facility is explicit; a client on PATH does not make its daemon usable.
+2. **When a runtime is required,** record Doctor or a binary listing as discovery, not readiness;
+   check that its backend performs the operation. **Done when** the corresponding live operation works
+   or the missing host facility is explicit; a client on PATH does not make its daemon usable.
 3. **When only an OCI artifact smoke check works,** name exactly what was built and run, including
    any base substitution. **Done when** the result is reported as smoke evidence and every
    unexercised build, deploy or check step remains unproved.
@@ -28,10 +28,12 @@ command or its proof runs. This is venue guidance for a supported harness, not a
 5. **When the required proof needs facilities the venue cannot grant,** move the proof to an
    authorized compatible host or CI. **Done when** the released path is exercised there or the
    missing proof is called out; don't substitute a weaker result for the required check.
-6. **When you author a HOP message, a description or a commit,** record the model that wrote it.
-   **Done when** `--model` names the exact model the Dot exposes for this contribution, or, only
-   if it exposes none, the disclosure `AGENTS.md`'s *HOP* registers for this harness; never a
-   model guessed from the product, the account's default or the routing.
+6. **When you author a HOP message, a description or a commit,** record the session and model.
+   Use the Dot's publishable native session ID. If none, ask the keeper in private Dot chat unless
+   already authorized, then allocate one public UUID in the Dot's own session record. Reuse it to
+   find and resume HOP work across authorized venues, not as a private conversation resume token.
+   Set `COORD_SESSION` and `COORD_HARNESS="ChatGPT Dot"` for the normal formatter. **Done when**
+   `Session:` stays stable without per-message ID approval and `--model` follows `AGENTS.md`'s *HOP* register.
 
 ## The procedure
 
@@ -64,9 +66,7 @@ See the [Dot networking runbook](references/dot-network-runbook.md) for working 
    separately from an isolated environment; reaching a proxy through the executor does not prove that
    the environment has isolated egress. For Charly's network policy, follow `/charly-internals:egress`.
 5. **Keep HOP on its own surface.** Use `/charly-internals:coordination` for ownership, messages
-   and wake handling. Verify that a watch wakes the intended session; a connected computer or a
-   process that writes stdout is not evidence that a different session will wake. Pass
-   `--model` as rule 6 says, once: `AGENTS.md`'s *HOP* registers this harness's disclosure.
+   and wake handling. Verify the intended session wakes; connectivity or stdout alone is not proof.
 
 ### Prove GitHub wakes for this Dot
 
