@@ -1,9 +1,11 @@
 import fs from "node:fs";
 import { syncBuiltinESMExports } from "node:module";
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
 import { afterEach, beforeEach, test } from "node:test";
-import { mkdtempSync, readFileSync, writeFileSync, existsSync } from "node:fs";
+import { cpSync, mkdtempSync, readFileSync, writeFileSync, existsSync, realpathSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -487,7 +489,11 @@ test("every page of a discussion comment's replies is read as discussion replies
   const parent = dc(200);
   parent.replies = { pageInfo: before("r-new"), nodes: [dc(203, "for " + SLUG)] as any[] };
   const asked: string[] = [];
-  stubDiscussions([hive], (query) => {
+  stubDiscussions([hive], (query, variables) => {
+    const declared = /^(query)[(]([^)]*)[)]/.exec(query)?.[2] ?? "";
+    for (const key of Object.keys(variables ?? {})) {
+      assert.ok(declared.includes("$" + key + ":"), "the query does not declare variable " + key);
+    }
     if (query.includes("discussion(number:")) {
       return { repository: { discussion: { ...hive, comments: { pageInfo: { hasPreviousPage: false }, nodes: [parent] } } } };
     }
@@ -801,4 +807,293 @@ test("check refuses an interval that is not a number of minutes above 0", () => 
     assert.equal(JSON.parse(accepted.stdout).error, "another check run holds " + join(dir, "cli-state.json.lock"));
     assert.equal(accepted.stderr, "");
   }
+});
+
+test("runCheck without state keeps each slug's state in the default state directory", async () => {
+  const previous = process.env.GH_STATE_DIR;
+  const stateRoot = join(dir, "default-state");
+  process.env.GH_STATE_DIR = stateRoot;
+  try {
+    const path = join(stateRoot, "check", SLUG + ".json");
+    const other = "other-bee-bee";
+    const defaults = (agent = SLUG) => ({ agent, due: () => ({ owned: [], dues: [] }), repo: REPO });
+    stub({ comments: [], discussions: [{ number: 9, title: "hive:charly", updatedAt: new Date().toISOString(), comments: [dc(501)] }] });
+    const first = await runCheck(defaults());
+    assert.equal(first.code, 0, JSON.stringify(first.result.incomplete));
+    assert.equal(first.result.state, path);
+    assert.deepEqual(first.result.new.map((i: any) => i.id), ["dc:501"]);
+    assert.equal(JSON.parse(readFileSync(path, "utf8")).runs, 1);
+
+    const second = await runCheck(defaults());
+    assert.equal(second.code, 0, JSON.stringify(second.result.incomplete));
+    assert.equal(second.result.state, path);
+    assert.deepEqual(second.result.new, []);
+    assert.deepEqual(second.result.alerts, []);
+    assert.equal(JSON.parse(readFileSync(path, "utf8")).runs, 2);
+
+    const separate = await runCheck(defaults(other));
+    assert.equal(separate.code, 0, JSON.stringify(separate.result.incomplete));
+    assert.equal(separate.result.state, join(stateRoot, "check", other + ".json"));
+    assert.equal(JSON.parse(readFileSync(separate.result.state, "utf8")).slug, other);
+
+    const explicit = await runCheck({ ...defaults(), state: join(dir, "explicit.json") });
+    assert.equal(explicit.code, 0, JSON.stringify(explicit.result.incomplete));
+    assert.equal(explicit.result.state, join(dir, "explicit.json"));
+    assert.equal(JSON.parse(readFileSync(path, "utf8")).runs, 2);
+    assert.equal(existsSync(path + ".lock"), false);
+  } finally {
+    if (previous === undefined) delete process.env.GH_STATE_DIR;
+    else process.env.GH_STATE_DIR = previous;
+  }
+});
+
+test("a state file of another version is set aside, and the run rescans", async () => {
+  const path = join(dir, "state.json");
+  stub({ comments: [comment(1, "a"), comment(2, "b")] });
+  await runCheck(opts({ now: at(0) }));
+  const original = saved();
+  for (const [n, version] of [2, "1", undefined].entries()) {
+    const content = JSON.stringify({ ...original, version });
+    writeFileSync(path, content);
+    const now = (n + 1) * 2;
+    const again = await runCheck(opts({ now: at(now) }));
+    assert.equal(again.code, 0, JSON.stringify(again.result.incomplete));
+    assert.deepEqual(again.result.alerts.map((a: any) => a.type), ["STATE_CORRUPT"], String(version));
+    assert.deepEqual(again.result.new.map((i: any) => [i.id, i.reconcile]), [["ic:1", true], ["ic:2", true]]);
+    assert.equal(readFileSync(path + ".corrupt-" + at(now)(), "utf8"), content);
+    assert.equal(saved().version, 1);
+    assert.equal(saved().runs, 1);
+  }
+});
+
+interface CliGithub {
+  /** Runs the CLI; without an identity it passes --agent SLUG and no --state. */
+  check(args?: string[], identity?: string[], cli?: string): Promise<{ code: number | null; body: any; stdout: string; stderr: string }>;
+  requests: string[];
+  unexpected: string[];
+  discussions: any[];
+  repo: string;
+  defaultState: string;
+  addComment: boolean;
+}
+
+async function withCliGithub(body: (g: CliGithub) => Promise<void>): Promise<void> {
+  const stateRoot = join(dir, "cli-default-state");
+  const g = {
+    requests: [] as string[],
+    unexpected: [] as string[],
+    discussions: [] as any[],
+    repo: REPO,
+    defaultState: join(stateRoot, "check", SLUG + ".json"),
+    addComment: true,
+  } as CliGithub;
+  const server = createServer(async (req, res) => {
+    let raw = "";
+    for await (const chunk of req) raw += chunk;
+    const url = new URL(req.url ?? "/", "http://127.0.0.1");
+    const path = url.pathname;
+    const send = (value: unknown, status = 200) => {
+      res.writeHead(status, { "content-type": "application/json" });
+      res.end(JSON.stringify(value));
+    };
+    g.requests.push(path);
+    const now = new Date().toISOString();
+    const mention = { ...comment(701, "for " + SLUG), issue_url: "https://api.github.com/repos/" + g.repo + "/issues/7", created_at: now, updated_at: now };
+    if (path === "/search/issues") return send({ total_count: 0, incomplete_results: false, items: [] });
+    if (path === "/graphql") {
+      const { query, variables } = JSON.parse(raw || "{}");
+      g.requests.push("graphql " + variables?.owner + "/" + variables?.name);
+      if (query.includes("discussions(")) {
+        return send({ data: { repository: { discussions: { pageInfo: { hasNextPage: false, endCursor: null }, nodes: g.discussions.map(({ comments, ...d }) => d) } } } });
+      }
+      const d = g.discussions.find((x) => x.number === variables?.n);
+      if (d && query.includes("discussion(number:")) {
+        return send({ data: { repository: { discussion: { ...d, comments: { pageInfo: { hasPreviousPage: false }, nodes: d.comments } } } } });
+      }
+    }
+    const base = "/repos/" + g.repo;
+    if (path === base + "/issues/comments") return send(g.addComment ? [mention] : []);
+    if (path === base + "/issues/7") return send({ number: 7, title: "an issue", state: "open", html_url: "https://github.com/" + g.repo + "/issues/7" });
+    if (path === base + "/issues/7/comments") return send(g.addComment ? [mention] : []);
+    if (path === base + "/issues/7/timeline") return send([]);
+    // Another repository holds nothing, so a command that reads the wrong one reports other items.
+    if (/^\/repos\/[^/]+\/[^/]+\/issues\/comments$/.test(path)) return send([]);
+    g.unexpected.push(path);
+    send({ message: "unexpected " + path }, 404);
+  });
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const address = server.address() as AddressInfo;
+  g.check = (args = [], identity = ["--agent", SLUG], cli = fileURLToPath(new URL("../cli.ts", import.meta.url))) =>
+    new Promise((resolve, reject) => {
+      const env: Record<string, string | undefined> = {
+        PATH: process.env.PATH, HOME: dir, XDG_CONFIG_HOME: dir, XDG_CACHE_HOME: dir, XDG_STATE_HOME: dir,
+        XDG_RUNTIME_DIR: dir, TMPDIR: dir, GH_STATE_DIR: stateRoot, GH_TOKEN: "test-token",
+        GITHUB_API_URL: "http://127.0.0.1:" + address.port, COORD_HARNESS: "Grok Bot",
+      };
+      if (cli !== fileURLToPath(new URL("../cli.ts", import.meta.url))) delete env.GH_STATE_DIR;
+      const child = spawn(process.execPath, [cli, "check", ...identity, ...args], { cwd: dir, env: env as NodeJS.ProcessEnv, timeout: 30_000 });
+      let stdout = "";
+      let stderr = "";
+      child.stdout.setEncoding("utf8").on("data", (s: string) => (stdout += s));
+      child.stderr.setEncoding("utf8").on("data", (s: string) => (stderr += s));
+      child.on("error", reject);
+      child.on("close", (code, signal) => {
+        if (signal) return reject(new Error("check ended with " + signal + ": " + stderr));
+        let body: any = null;
+        try { body = JSON.parse(stdout); } catch { /* a usage error prints no JSON */ }
+        resolve({ code, body, stdout, stderr });
+      });
+    });
+  try {
+    await body(g);
+    assert.deepEqual(g.unexpected, []);
+  } finally {
+    server.closeAllConnections();
+    await new Promise<void>((resolve, reject) => server.close((e) => (e ? reject(e) : resolve())));
+  }
+}
+
+const completed = (r: { code: number | null; body: any; stdout: string; stderr: string }) => {
+  assert.equal(r.code, 0, r.stdout + r.stderr);
+  assert.equal(r.stderr, "");
+  assert.deepEqual(r.body.incomplete, []);
+  return r.body;
+};
+
+test("the check command without --state keeps its state in GH_STATE_DIR, and --state overrides it", async () => {
+  await withCliGithub(async (g) => {
+    const first = completed(await g.check());
+    assert.equal(first.slug, SLUG);
+    assert.equal(first.state, g.defaultState);
+    assert.deepEqual(first.new.map((i: any) => i.id), ["ic:701"]);
+    assert.equal(JSON.parse(readFileSync(g.defaultState, "utf8")).runs, 1);
+
+    const second = completed(await g.check());
+    assert.equal(second.state, g.defaultState);
+    assert.deepEqual(second.new, []);
+    assert.deepEqual(second.alerts, []);
+    assert.equal(JSON.parse(readFileSync(g.defaultState, "utf8")).runs, 2);
+
+    const explicitPath = join(dir, "chosen.json");
+    const explicit = completed(await g.check(["--state", explicitPath]));
+    assert.equal(explicit.state, explicitPath);
+    assert.deepEqual(explicit.new.map((i: any) => i.id), ["ic:701"]);
+    assert.equal(JSON.parse(readFileSync(explicitPath, "utf8")).runs, 1);
+    assert.equal(JSON.parse(readFileSync(g.defaultState, "utf8")).runs, 2);
+  });
+});
+
+test("the check command without --state or GH_STATE_DIR keeps its state in the toolset's git directory", async () => {
+  const repo = join(dir, "toolset");
+  cpSync(fileURLToPath(new URL("..", import.meta.url)), join(repo, "scripts", "gh"), { recursive: true, filter: (p) => !p.endsWith(".test.ts") });
+  const init = spawnSync("git", ["init", "-q", repo], { encoding: "utf8", env: { PATH: process.env.PATH, HOME: dir } });
+  assert.equal(init.status, 0, init.stderr);
+  await withCliGithub(async (g) => {
+    const cli = join(repo, "scripts", "gh", "cli.ts");
+    const path = join(repo, ".git", "charly-hop", "check", SLUG + ".json");
+    const first = completed(await g.check([], ["--agent", SLUG], cli));
+    assert.equal(first.state, join(realpathSync(repo), ".git", "charly-hop", "check", SLUG + ".json"));
+    assert.deepEqual(first.new.map((i: any) => i.id), ["ic:701"]);
+    const second = completed(await g.check([], ["--agent", SLUG], cli));
+    assert.deepEqual(second.new, []);
+    assert.equal(JSON.parse(readFileSync(path, "utf8")).runs, 2);
+  });
+});
+
+test("the check command refuses a session that has no slug", async () => {
+  await withCliGithub(async (g) => {
+    // requireMe accepts a session without a slug; check itself must refuse it.
+    const refused = await g.check(["--dry-run"], ["--session", "session-without-a-slug"]);
+    assert.equal(refused.code, 5, refused.stdout + refused.stderr);
+    assert.equal(refused.stdout, "");
+    assert.equal(refused.stderr.trim(), "gh check: check needs the session's slug — pass --agent <slug>");
+
+    const nobody = await g.check(["--dry-run"], []);
+    assert.equal(nobody.code, 5, nobody.stdout + nobody.stderr);
+    assert.equal(nobody.stdout, "");
+    assert.match(nobody.stderr, /no session identity — pass --agent <slug>/);
+    assert.deepEqual(g.requests, []);
+    assert.equal(existsSync(join(dir, "cli-default-state")), false);
+  });
+});
+
+test("the check command passes --dry-run to the check", async () => {
+  await withCliGithub(async (g) => {
+    const dry = completed(await g.check(["--dry-run"]));
+    assert.deepEqual(dry.new.map((i: any) => i.id), ["ic:701"]);
+    assert.equal(existsSync(g.defaultState), false);
+
+    completed(await g.check());
+    const before = readFileSync(g.defaultState, "utf8");
+    completed(await g.check(["--dry-run", "--reconcile"]));
+    assert.equal(readFileSync(g.defaultState, "utf8"), before);
+
+    completed(await g.check());
+    assert.equal(JSON.parse(readFileSync(g.defaultState, "utf8")).runs, 2);
+  });
+});
+
+test("the check command passes --reconcile to the check", async () => {
+  await withCliGithub(async (g) => {
+    assert.equal(completed(await g.check()).reconcile, true);
+    const normal = completed(await g.check());
+    assert.equal(normal.reconcile, false);
+    const firstReconcile = JSON.parse(readFileSync(g.defaultState, "utf8")).lastReconcileAt;
+
+    const reconciled = completed(await g.check(["--reconcile"]));
+    assert.equal(reconciled.reconcile, true);
+    const after = JSON.parse(readFileSync(g.defaultState, "utf8"));
+    assert.equal(after.runs, 3);
+    assert.equal(after.lastReconcileAt, reconciled.checkedAt);
+    assert.ok(Date.parse(after.lastReconcileAt) >= Date.parse(firstReconcile));
+  });
+});
+
+test("the check command passes --hive to the check", async () => {
+  await withCliGithub(async (g) => {
+    g.addComment = false;
+    const updatedAt = new Date().toISOString();
+    g.discussions.push(
+      { number: 9, title: "hive:charly", updatedAt, comments: [dc(801, "charly hive")] },
+      { number: 10, title: "hive:deploy", updatedAt, comments: [dc(802, "deploy hive")] },
+    );
+    const normal = completed(await g.check(["--dry-run"]));
+    assert.deepEqual(normal.new.map((i: any) => i.id), ["dc:801"]);
+    for (const hive of ["deploy", "hive:deploy"]) {
+      const selected = completed(await g.check(["--dry-run", "--hive", hive]));
+      assert.deepEqual(selected.new.map((i: any) => [i.id, i.discussion]), [["dc:802", "hive:deploy"]]);
+    }
+  });
+});
+
+test("the check command passes --repo to the check", async () => {
+  await withCliGithub(async (g) => {
+    g.repo = "example-owner/example-repo";
+    const normal = completed(await g.check(["--dry-run"]));
+    assert.deepEqual(normal.new, []);
+    assert.ok(g.requests.includes("/repos/" + REPO + "/issues/comments"));
+    assert.ok(!g.requests.includes("/repos/" + g.repo + "/issues/comments"));
+
+    g.requests.length = 0;
+    const selected = completed(await g.check(["--dry-run", "--repo", g.repo]));
+    assert.deepEqual(selected.new.map((i: any) => [i.id, i.thread]), [["ic:701", g.repo + "#7"]]);
+    assert.ok(g.requests.includes("/repos/" + g.repo + "/issues/comments"));
+    assert.ok(g.requests.includes("graphql " + g.repo));
+    assert.ok(!g.requests.some((r) => r.startsWith("/repos/" + REPO + "/")));
+    assert.ok(!g.requests.includes("graphql " + REPO));
+  });
+});
+
+test("the check command passes --interval to the check", async () => {
+  await withCliGithub(async (g) => {
+    completed(await g.check());
+    const age = () => {
+      const s = JSON.parse(readFileSync(g.defaultState, "utf8"));
+      s.lastSuccessAt = new Date(Date.now() - 10 * 60_000).toISOString();
+      writeFileSync(g.defaultState, JSON.stringify(s));
+    };
+    age();
+    assert.deepEqual(completed(await g.check(["--dry-run"])).alerts, []);
+    assert.deepEqual(completed(await g.check(["--dry-run", "--interval", "2"])).alerts.map((a: any) => a.type), ["STALE"]);
+  });
 });

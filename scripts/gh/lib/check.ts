@@ -199,7 +199,7 @@ async function readDiscussion(owner: string, name: string, n: number): Promise<a
       const replies = [...c.replies.nodes];
       let rc: string | null = c.replies.pageInfo?.hasPreviousPage ? c.replies.pageInfo.startCursor : null;
       while (rc) {
-        const rg = await ghJson<any>("/graphql", { method: "POST", body: { query: replyList(c.id, rc), variables: { owner, name } } });
+        const rg = await ghJson<any>("/graphql", { method: "POST", body: { query: replyList(c.id, rc) } });
         const node = rg.data?.node;
         if (!node) break;
         replies.unshift(...node.replies.nodes);
