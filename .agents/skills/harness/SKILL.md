@@ -63,6 +63,16 @@ tool or a gate is missing; and before you touch any harness configuration or hoo
     session's own `ASK`s, and a binding that reads the ambient session for a call carrying none passes
     the suite in CI while it fails under every agent whose harness exports an id.
 
+11. **A playbook or skill a harness keeps outside the repository is not the record.**
+    **When:** you add to or change such a playbook. **Do:** compare each changed statement
+    with the repository. A statement that holds for every session on that harness, or on
+    every harness, goes into the skill that owns that moment, or into the harness's own
+    reference page, in the same piece of work, through an issue, a plan and a pull request.
+    Only what is specific to one box or one bot stays local. **Done when:** every generic
+    statement of the change is in the owning skill or harness page of a pull request from
+    that piece of work. A lesson kept only outside the repository is lost to the next
+    session.
+
 ## The procedure
 
 1. **Find the role** in `references/roles.md` and use the mechanism in your harness's column.
