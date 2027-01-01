@@ -71,7 +71,10 @@ tool or a gate is missing; and before you touch any harness configuration or hoo
     Only what is specific to one box or one bot stays local. **Done when:** every generic
     statement of the change is in the owning skill or harness page of a pull request from
     that piece of work. A lesson kept only outside the repository is lost to the next
-    session.
+    session. Keep a record of the playbook files, and of the comparison, at the last check.
+    After every change to the playbook, and on every scheduled run, look for a file that
+    changed since that record without a recorded comparison, and compare it before the work
+    is done.
 
 ## The procedure
 
