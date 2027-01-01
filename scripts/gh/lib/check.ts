@@ -374,9 +374,17 @@ async function check(opts: CheckOptions, ctx: { now: () => number; slug: string;
 
   try {
     const [owner, name] = repo.split("/");
-    const lst = await ghJson<any>("/graphql", { method: "POST", body: { query: "query($owner:String!,$name:String!){ repository(owner:$owner,name:$name){ discussions(first:30, orderBy:{field:UPDATED_AT,direction:DESC}){ nodes{ number title updatedAt } } } }", variables: { owner, name } } });
-    if (lst.errors?.length && !lst.data) throw new Error(lst.errors.map((e: any) => e.message).join("; "));
-    for (const d0 of lst.data.repository.discussions.nodes) {
+    const listed: any[] = [];
+    let after: string | null = null;
+    for (;;) {
+      const lst = await ghJson<any>("/graphql", { method: "POST", body: { query: "query($owner:String!,$name:String!,$after:String){ repository(owner:$owner,name:$name){ discussions(first:30, after:$after, orderBy:{field:UPDATED_AT,direction:DESC}){ pageInfo{ hasNextPage endCursor } nodes{ number title updatedAt } } } }", variables: { owner, name, after } } });
+      if (lst.errors?.length && !lst.data) throw new Error(lst.errors.map((e: any) => e.message).join("; "));
+      const conn = lst.data.repository.discussions;
+      listed.push(...conn.nodes);
+      if (!conn.pageInfo?.hasNextPage) break;
+      after = conn.pageInfo.endCursor;
+    }
+    for (const d0 of listed) {
       const isHive = String(d0.title).trim() === "hive:" + hive;
       const dk = "disc:" + d0.number;
       if (!isHive && state.snap[dk] === d0.updatedAt) continue;
