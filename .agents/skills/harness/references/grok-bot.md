@@ -151,6 +151,10 @@ API limit and starves the scheduled poll.
    or hive. The body of the issue or pull request is not the message that arrived, so it never
    stands in for the missing body. Nothing addressed to the session waits for the next
    scheduled poll because a delivery was cut short.
+4. **Read the GitHub event itself.** A harness can hand its webhook routine the event inside
+   a wrapper. Unwrap it before the filter decides, and when the filter still cannot identify
+   the thread, run the check. A wrapper read as the event looks like an unrelated thread, and
+   a mention inside it would then wait for the next scheduled poll.
 
 ## The plugin overrides
 
