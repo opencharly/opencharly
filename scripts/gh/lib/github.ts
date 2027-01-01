@@ -62,7 +62,7 @@ export async function resolveToken(): Promise<string> {
       resolve(err ? "" : String(stdout).trim()),
     );
   });
-  if (!cachedToken) throw new GhError(401, "no GitHub token — set GH_TOKEN or run `gh auth login`");
+  if (!cachedToken) throw new NoTokenError(401, "no GitHub token — set GH_TOKEN or run `gh auth login`");
   return cachedToken;
 }
 
@@ -75,6 +75,9 @@ export class GhError extends Error {
     this.name = "GhError";
   }
 }
+
+/** This host has no token, so no request was made. */
+export class NoTokenError extends GhError {}
 
 /** A request that got no response: `fetch` says only "fetch failed" and keeps the reason
  *  (a connect timeout, a refused connection, a failed lookup) in `cause`. */
@@ -166,6 +169,11 @@ function rateLimited(res: Response): RateLimitedError {
 /** Whether a failure says that GitHub is not serving requests, and nothing about the request. */
 export function notServed(e: unknown): e is GhError {
   return e instanceof GhError && [0, 502, 503, 504].includes(e.status);
+}
+
+/** Whether GitHub answered that it does not serve the request as it was made. That answer has a cause to find; an outage passes. */
+export function refusedByGitHub(e: unknown): e is GhError {
+  return e instanceof GhError && !(e instanceof NoTokenError) && e.status >= 400 && e.status < 500;
 }
 
 /**

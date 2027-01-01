@@ -43,7 +43,7 @@ common fallback, and the way a worker loads a skill.
 - **Session-start control** → run `node scripts/gh/cli.ts session start --agent <slug>` as the
   first command of the session.
 - **Stop control** → run `node scripts/gh/cli.ts session stop --agent <slug>` before ending a
-  turn; exit 2 names what is still owed.
+  turn; exit 2 names what is still owed, or what GitHub refused it to read.
 - **Session-end control** → before the session ends, remove the scratch it made. `session end`
   removes only the per-session scratch directory Claude Code creates
   (`<tmp>/claude-<uid>/<project>/<session id>/`). `<tmp>` is `CLAUDE_CODE_TMPDIR` when it is

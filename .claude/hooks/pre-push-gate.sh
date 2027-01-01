@@ -13,8 +13,9 @@
 #     are listed and the push waits until each is answered. The notice that closed a pull
 #     request, whose answer links the successor this push opens (rule 15), a message addressed
 #     to nobody, and any other verb never hold a push. It applies where the umbrella's GitHub
-#     toolset is present and the session is known; GitHub being unreachable never
-#     blocks a push.
+#     toolset is present and the session is known. GitHub being unreachable never
+#     blocks a push; GitHub refusing the session those messages does, because nobody then
+#     knows whether one is unanswered.
 #   Local `git commit --amend` is NOT gated — amending a branch is a normal
 #   authoring action, legal until the branch's first push. What IS gated is the
 #   FORCE-PUSH a later amend would need to deliver, forbidden on every branch
@@ -155,8 +156,8 @@ for _, globs, args in invocations:
 
 
 def unhandled():
-    """The ASKs, BLOCKs and RELINQUISHes addressed to this session it has not answered, or "" when none, unknown or unreadable.
-    `due --owed` reads them."""
+    """Why this session may not push yet, or "": the ASKs, BLOCKs and RELINQUISHes addressed to it that it has not answered,
+    which `due --owed` reads, or GitHub's refusal to let it read them."""
     root, cli = toolset()
     session = event.get("session_id") or ""
     if not cli or not (session or os.environ.get("COORD_AGENT")):
@@ -164,20 +165,26 @@ def unhandled():
     args = ["node", cli, "due", "--owed", "--json"] + (["--session", session] if session else [])
     try:
         res = subprocess.run(args, capture_output=True, text=True, timeout=25)
+        if res.returncode == 2:
+            return ("GitHub refuses this session the messages addressed to it, so nobody knows whether one is unanswered. "
+                    "Find the cause and repair it before pushing (project rulebook, C1):\n" + res.stderr.strip())
         dues = json.loads(res.stdout).get("dues", []) if res.returncode == 0 else []
     except Exception:
         return ""
     # Only what HOP says must be answered holds a push; GitHub unreachable or a usage error lets it through.
     owed = [d for d in dues if d.get("kind") in ("ask", "block", "relinquish")]
-    return "\n".join(f"{d['kind'].upper()}  {d['key']}  {d['what']}" for d in owed)
+    if not owed:
+        return ""
+    return ("messages addressed to this session are unanswered — read each thread in full and answer "
+            "each with ANSWER, or the verb it calls for (node scripts/gh/cli.ts comment …), before pushing "
+            "(HOP.md rules 10 and 13; project rulebook, HOP):\n"
+            + "\n".join(f"{d['kind'].upper()}  {d['key']}  {d['what']}" for d in owed))
 
 
 if invocations:
-    unread = unhandled()
-    if unread:
-        block("messages addressed to this session are unanswered — read each thread in full and answer "
-              "each with ANSWER, or the verb it calls for (node scripts/gh/cli.ts comment …), before pushing "
-              "(HOP.md rules 10 and 13; project rulebook, HOP):\n" + unread)
+    why = unhandled()
+    if why:
+        block(why)
 
 sys.exit(0)
 PY

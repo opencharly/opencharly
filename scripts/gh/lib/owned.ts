@@ -280,7 +280,7 @@ export function callsFor(entries: WorkEntry[], me: Member): HelpCall[] {
 
 /** The calls a waiting member can answer now, read from the issues of its hive that name the verb. */
 export async function helpWanted(org: string, me: Member, nowEpoch: number, opts: ReadOptions = {}): Promise<{ calls: HelpCall[]; found: SearchResult }> {
-  if (me.expiresAt <= nowEpoch) return { calls: [], found: { threads: [], total: 0, truncated: false } }; // its STATUS has ended
+  if (me.expiresAt <= nowEpoch) return { calls: [], found: { threads: [], total: 0, truncated: false, unread: [] } }; // its STATUS has ended
   const found = await searchThreads(`org:${org} is:issue is:open label:"${me.hive}" "HELP" "Wants" in:comments`, { landed: true }, opts);
   return { calls: callsFor(worklist(found.threads, nowEpoch), me), found };
 }
@@ -295,6 +295,7 @@ const both = (a: SearchResult, b: SearchResult): SearchResult => ({
   threads: [...a.threads, ...b.threads],
   truncated: a.truncated || b.truncated,
   total: a.total + b.total,
+  unread: [...a.unread, ...b.unread],
 });
 
 /** The search term that finds a session's candidate threads: its slug, else its session id. */
@@ -330,20 +331,21 @@ export const INDEX_LAG_S = 3600;
  * The owned threads a waiting watch may lack, asked before each poll. A new message changes its
  * thread, so the threads that changed since the last whole read are enough for most polls. What
  * no change shows, such as a thread an earlier read skipped, the whole read finds, which comes
- * every FULL_READ_S.
+ * every FULL_READ_S. `refused` gets the threads GitHub refuses, at each read.
  */
-export function ownedGrowth(org: string, me: Me, armedEpoch: number, opts: ReadOptions = {}): (nowEpoch: number) => Promise<Item[]> {
+export function ownedGrowth(org: string, me: Me, armedEpoch: number, opts: ReadOptions = {}, refused: (unread: SearchResult["unread"]) => void = () => {}): (nowEpoch: number) => Promise<Item[]> {
   let wholeEpoch = armedEpoch;
   return async (nowEpoch) => {
-    let threads: Thread[];
+    let found: SearchResult;
     if (nowEpoch - wholeEpoch >= FULL_READ_S) {
-      ({ threads } = await inFlightThreads(org, me, nowEpoch, opts));
+      found = await inFlightThreads(org, me, nowEpoch, opts);
       wholeEpoch = nowEpoch;
     } else {
       const since = new Date((wholeEpoch - INDEX_LAG_S) * 1000).toISOString().slice(0, 19) + "Z";
-      ({ threads } = await searchThreads(`org:${org} "${termOf(me)}" in:body,comments updated:>=${since}`, { closes: true }, opts));
+      found = await searchThreads(`org:${org} "${termOf(me)}" in:body,comments updated:>=${since}`, { closes: true }, opts);
     }
-    return ownedItems(ownedSet(threads, me, nowEpoch));
+    refused(found.unread);
+    return ownedItems(ownedSet(found.threads, me, nowEpoch));
   };
 }
 

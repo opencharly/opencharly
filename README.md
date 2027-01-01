@@ -79,7 +79,9 @@ submodule. The product is [`opencharly/charly`](charly/README.md), and how to us
 
 ### Prerequisites
 
-`git`, `python3`, `go` and `node` on `PATH`. Optional: `gh` (every pull-request action and the
+`git`, `python3`, `go` and `node` on `PATH`; behind a proxy, a `node` that
+knows `--use-env-proxy` (22.21 or a later 22, 24.5 or newer), which the tools turn on by
+themselves. Optional: `gh` (every pull-request action and the
 pre-push body gate) and `golangci-lint` (the lint leg of the commit gate). The bootstrap names
 each missing tool and how to install it; it installs nothing itself.
 
@@ -169,6 +171,12 @@ node scripts/sync-skill-bindings.mjs --check --require-corpus   # step 5
 
 In every other shell you work in, run `. ../overrides/env.sh` from the clone's root first: `charly task`
 and the git hooks read the variable too.
+
+### In a Claude Code cloud session
+
+The environment of a session on claude.ai/code runs `scripts/cloud-setup.sh` in place of the bootstrap. The
+[page on cloud sessions](.agents/skills/harness/references/cloud-session.md) has the settings of the
+environment, and what does not work in one.
 
 ### Check that it worked
 

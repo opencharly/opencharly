@@ -6,7 +6,9 @@
  * and waits for it to exit), which is how a re-arm REPLACES rather than adds. A peer that
  * will not exit within the grace period is a lock failure (the CLI exits 6). The lock is
  * a pid file in the user runtime dir (`$XDG_RUNTIME_DIR` when set, else `/run/user/<uid>`
- * when it exists, else the system temp dir), removed by its owner on exit.
+ * when it exists, else the system temp dir), removed by its owner on exit. No name begins with
+ * `charly-`: charly sweeps that namespace of the temp dir at its start (spec, `proc/cleanup.go`), and
+ * nothing holds these files open.
  */
 import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -33,7 +35,7 @@ export function lockDir(env: Record<string, string | undefined> = process.env): 
 
 /** The lock file for a watch key. */
 export function lockPath(key: string, env: Record<string, string | undefined> = process.env): string {
-  return join(lockDir(env), `charly-gh-watch-${createHash("sha1").update(key).digest("hex")}.pid`);
+  return join(lockDir(env), `gh-watch-lock-${createHash("sha1").update(key).digest("hex")}.pid`);
 }
 
 /**
@@ -96,7 +98,7 @@ export async function acquireLock(
   };
 }
 
-const ARMED = /^charly-gh-armed-(\d+)\.json$/;
+const ARMED = /^gh-watch-armed-(\d+)\.json$/;
 
 /**
  * Record what THIS watcher is armed over, so anything on the host can answer "is this item
@@ -104,7 +106,7 @@ const ARMED = /^charly-gh-armed-(\d+)\.json$/;
  * function that removes the record; a record whose process is gone is ignored and removed.
  */
 export function recordArmed(items: string[], env: Record<string, string | undefined> = process.env): () => void {
-  const path = join(lockDir(env), `charly-gh-armed-${process.pid}.json`);
+  const path = join(lockDir(env), `gh-watch-armed-${process.pid}.json`);
   writeFileSync(path, JSON.stringify(items) + "\n");
   return () => rmSync(path, { force: true });
 }

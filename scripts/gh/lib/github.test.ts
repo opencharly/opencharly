@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { createServer } from "node:http";
 import { test } from "node:test";
 
-import { ghJson, GhError, READ_DEADLINE_S, READ_INTERVAL_S, untilServed } from "./github.ts";
+import { ghJson, GhError, RateLimitedError, READ_DEADLINE_S, READ_INTERVAL_S, refusedByGitHub, resolveToken, untilServed } from "./github.ts";
 
 /** A clock that only `pause` moves, and what was said. */
 function clock() {
@@ -47,6 +47,19 @@ test("an answer about the request itself is never asked for again", async () => 
     const read = failing(status);
     await assert.rejects(untilServed(read, c.now, c.pause, c.say), (e: any) => e.status === status);
     assert.equal(read.calls, 1, `status ${status}`);
+  }
+});
+
+test("a refusal is GitHub's answer to the request: no outage, no rate limit and no missing token is one", async () => {
+  for (const status of [400, 401, 403, 404, 422]) assert.equal(refusedByGitHub(new GhError(status, "")), true, `status ${status}`);
+  for (const status of [0, 500, 503]) assert.equal(refusedByGitHub(new GhError(status, "")), false, `status ${status}`);
+  assert.equal(refusedByGitHub(new RateLimitedError(0, "")), false);
+  const { GH_TOKEN, GITHUB_TOKEN, PATH } = process.env;
+  try {
+    for (const name of ["GH_TOKEN", "GITHUB_TOKEN", "PATH"]) delete process.env[name];
+    await assert.rejects(resolveToken(), (e: any) => e.status === 401 && !refusedByGitHub(e));
+  } finally {
+    for (const [name, value] of Object.entries({ GH_TOKEN, GITHUB_TOKEN, PATH })) if (value !== undefined) process.env[name] = value;
   }
 });
 

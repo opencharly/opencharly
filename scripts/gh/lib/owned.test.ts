@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { afterEach, beforeEach, test } from "node:test";
-import { FULL_READ_S, INDEX_LAG_S, callsFor, helpWanted, ownedGrowth, ownedItems } from "./owned.ts";
+import { FULL_READ_S, INDEX_LAG_S, callsFor, helpWanted, inFlightThreads, ownedGrowth, ownedItems } from "./owned.ts";
 
 const realFetch = globalThis.fetch;
 beforeEach(() => {
@@ -23,6 +23,8 @@ function stubSearch(items: unknown[], fail: () => boolean = () => false, comment
   return asked;
 }
 
+/** The searches a query that names no kind becomes. */
+const bothKinds = (q: string) => [`${q} is:issue`, `${q} is:pr`];
 const at = (epoch: number) => new Date(epoch * 1000).toISOString().slice(0, 19) + "Z";
 const ARMED = Date.parse("2026-12-25T17:00:00Z") / 1000;
 
@@ -32,7 +34,7 @@ test("between two whole reads, a waiting watch asks only for the threads that ch
   await grown(ARMED + 300);
   await grown(ARMED + FULL_READ_S - 1);
   const changed = `org:o "me-bee-bee" in:body,comments updated:>=${at(ARMED - INDEX_LAG_S)}`;
-  assert.deepEqual(asked, [changed, changed]);
+  assert.deepEqual(asked, [changed, changed].flatMap(bothKinds));
 });
 
 test("the owned set is read whole again when the last whole read is FULL_READ_S old", async () => {
@@ -41,10 +43,9 @@ test("the owned set is read whole again when the last whole read is FULL_READ_S 
   const whole = ARMED + FULL_READ_S;
   await grown(whole);
   await grown(whole + 300);
-  assert.equal(asked[0], 'org:o is:open "me-bee-bee" in:body,comments');
-  assert.match(asked[1], /^org:o is:closed "me-bee-bee" /);
-  assert.equal(asked[2], `org:o "me-bee-bee" in:body,comments updated:>=${at(whole - INDEX_LAG_S)}`);
-  assert.equal(asked.length, 3);
+  assert.deepEqual(asked.slice(0, 2), bothKinds('org:o is:open "me-bee-bee" in:body,comments'));
+  for (const q of asked.slice(2, 4)) assert.match(q, /^org:o is:closed "me-bee-bee" /);
+  assert.deepEqual(asked.slice(4), bothKinds(`org:o "me-bee-bee" in:body,comments updated:>=${at(whole - INDEX_LAG_S)}`));
 });
 
 test("a whole read that failed is due again at the next poll", async () => {
@@ -63,6 +64,24 @@ test("a thread with a new ASK to the session joins the set", async () => {
   stubSearch([thread], undefined, [{ id: 1, user: { login: "peer-bee-worker" }, body, created_at: at(ARMED + 100) }]);
   const items = await ownedGrowth("o", { agent: "me-bee-bee", session: "" }, ARMED)(ARMED + 300);
   assert.deepEqual(items.map((i) => i.key), ["o/r#7"]);
+});
+
+test("the threads GitHub refuses are named, open and closed ones, and a waiting watch hears of them at each read", async () => {
+  const thread = (number: number) => ({ number, title: "t", body: "", state: "open", created_at: at(ARMED), updated_at: at(ARMED), user: { login: "x" }, labels: [], repository_url: "https://api.github.com/repos/o/shut" });
+  globalThis.fetch = (async (input: any) => {
+    const url = new URL(String(input));
+    if (url.pathname !== "/search/issues") return new Response('{"message":"not enabled"}', { status: 403 });
+    const q = url.searchParams.get("q")!;
+    const items = q.endsWith("is:pr") ? [] : [thread(q.includes("is:closed") ? 2 : 1)];
+    return new Response(JSON.stringify({ total_count: items.length, incomplete_results: false, items }));
+  }) as typeof fetch;
+  const me = { agent: "me-bee-bee", session: "" };
+  assert.deepEqual((await inFlightThreads("o", me, ARMED)).unread.map((u) => u.key), ["o/shut#1", "o/shut#2"]);
+  const heard: string[][] = [];
+  const grown = ownedGrowth("o", me, ARMED, {}, (unread) => heard.push(unread.map((u) => u.key)));
+  assert.deepEqual(await grown(ARMED + 300), []);
+  await grown(ARMED + FULL_READ_S);
+  assert.deepEqual(heard, [["o/shut#1"], ["o/shut#1", "o/shut#2"]]);
 });
 
 test("an owned item says in the watch whether it is settled", () => {
