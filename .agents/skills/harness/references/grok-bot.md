@@ -3,8 +3,10 @@
 A session that Grok Bot runs works on a shared Linux box. Scheduled runs start fresh, and a
 process that the session leaves in the background never wakes it. This page says what the box
 needs beside the setup in [README.md](../../../../README.md#set-up-a-development-environment),
-how the session keeps its name, and how it keeps HOP rule 11, watching, with the scheduled
-poll that AGENTS.md allows a harness that cannot keep a managed background command.
+how the session keeps its name, how it keeps HOP rule 11, watching, with the scheduled poll
+that AGENTS.md allows a harness that cannot keep a managed background command, and how
+concurrent runs of one slug avoid colliding on a pull request worktree or exhausting the
+GitHub Search API limit.
 
 ## The box
 
@@ -95,6 +97,42 @@ scheduled poll is the watch, so read `due --agent <slug>` without `--check` to s
 The repository has no one-shot check command, so a session on this harness keeps its own
 scheduled check, with its state beside the checkout.
 
+## One active run per pull request
+
+A scheduled run and a webhook or listener run for the same slug can overlap. The poll lock
+protects only the read and releases before any edit starts, so two runs can act on the same
+pull request in one worktree at the same time.
+
+1. **Take a per-PR lock before any edit or post.** Acquire a lock keyed by pull request number
+   before editing the worktree, running mutating git commands, pushing, or posting an `ANSWER`,
+   `ASK`, or sign-off on that pull request. Serialize lock transitions with `flock(1)` so a
+   stale takeover cannot race two acquirers into dual ownership.
+2. **Track holder liveness.** Record the process id and start ticks from `/proc/<pid>/stat`
+   when one process owns the round, so a dead holder is taken over immediately. When a session
+   spans multiple shell calls, use a short heartbeat TTL (15 minutes) refreshed during the round.
+3. **Enforce the lock fail-closed on git mutations.** Run `commit`, `reset`, `push`, `merge`,
+   `rebase`, `checkout`, `add`, and `restore` through a wrapper that asserts the caller owns
+   the live per-PR lock and refuses the command otherwise.
+4. **Inherit the lock in helpers, and stop silently on contention.** Acquire the per-PR lock
+   before starting any helper or subagent for that pull request, pass the owner label to the
+   helper, and assert the lock inside the helper before any edit. When the poll lock or the
+   per-PR lock is held by another run, exit silently with no edits, no helper dispatch, and no
+   report.
+
+## Filter webhook wakes before calling GitHub
+
+An organization webhook delivers comments from every repository in the org. Under bursts,
+running the full check on every delivery exhausts the 30 requests per minute GitHub Search
+API limit and starves the scheduled poll.
+
+1. **Subscribe only to conversation events** (`issue_comment`, `discussion_comment`,
+   `pull_request_review`, `pull_request_review_comment`); let the scheduled poll cover CI
+   checks, status, labels, and pushes.
+2. **Pre-filter the webhook payload locally with zero API calls** before running the check.
+   Proceed only when the event targets a thread in the local tracked-thread state, targets a
+   hive discussion, or mentions the session's slug or hive (failing open when local state is
+   missing). Exit silently on unrelated organization threads without calling GitHub.
+
 ## The plugin overrides
 
 README.md, *Set up a development environment*, gives the override loop. Source the overrides
@@ -109,3 +147,5 @@ before `bootstrap-charly.sh`: without them, `pluginsgen` fails on `plugin-alias@
 | `pluginsgen` fails on `plugin-alias@HEAD` | the overrides were not sourced before the bootstrap | source them first, then build `charly` |
 | A detached `watch --owned` never reports | a detached process wakes no session here | use the scheduled poll |
 | `due --check` exits 1 with `UNWATCHED` | no watcher process is alive, and the scheduled poll is the watch | use `due --agent <slug>` |
+| Concurrent webhook and cron runs collide in one PR worktree | the poll lock ends before edits begin, and an advisory lock is bypassed by helpers and raw git | use an `flock`-serialized per-PR lock with liveness/TTL, fail-closed git wrapping, and helper lock inheritance |
+| Org webhook bursts hit the 30/min Search API limit | every unrelated org comment triggers a full check | subscribe only to the four conversation events and pre-filter payloads against local tracked state before calling GitHub |
