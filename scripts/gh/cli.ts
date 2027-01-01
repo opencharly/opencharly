@@ -172,7 +172,7 @@ import {
   runWatch,
   stateSummary,
 } from "./lib/watch.ts";
-import { parseItem, readThread, type Item, type ReadOptions, type SearchResult } from "./lib/thread.ts";
+import { ownText, parseItem, readThread, type Item, type ReadOptions, type SearchResult } from "./lib/thread.ts";
 import {
   FIELDS,
   LEGACY_TRAILERS,
@@ -1276,7 +1276,8 @@ async function prCheckPush(url: string, out: (s: string) => void, err: (s: strin
     const dir = mkdtempSync(join(process.env.TMPDIR || tmpdir(), "pr-check-push-"));
     try {
       const file = join(dir, "body.md");
-      writeFileSync(file, pr.body ?? "");
+      // The gate takes a platform's notice off GitHub's text before it judges it, but only after this push.
+      writeFileSync(file, ownText(pr.body));
       out(`pr-check: ${repo}#${pr.number} — the pushed commits against its live description`);
       const r = await cmdPrCheck(["--body-file", file, "--repo", repo, "--worktree", top, "--title", pr.title, "--pr", String(pr.number)], out, err);
       rc = Math.max(rc, r);
@@ -1366,7 +1367,7 @@ async function cmdPrCheck(argv: string[], out: (s: string) => void, err: (s: str
   const round = roundKey ? await readThread(roundKey) : null;
   if (roundKey && !round) throw new Error(`${roundKey.key} could not be read`);
   if (it && (!pr || !pr.isPr)) throw new UsageError(`${it.key} is not a pull request`);
-  const opened = it ? await ghJson<{ head: { sha: string }; title: string; base: { repo: { full_name: string } } }>(`/repos/${repo}/pulls/${it.num}`) : null;
+  const opened = it ? await ghJson<{ head: { sha: string }; title: string; body: string | null; base: { repo: { full_name: string } } }>(`/repos/${repo}/pulls/${it.num}`) : null;
   if (opened) repo = opened.base.repo.full_name; // as GitHub spells it: the guarded paths are named by it
   const pushed = roundKey ? (await ghJson<{ head: { sha: string } }>(`/repos/${repo}/pulls/${roundKey.num}`)).head.sha : null;
   const head = opened ? opened.head.sha : execFileSync("git", ["-C", flags.worktree, "rev-parse", "HEAD"], { encoding: "utf8" }).trim();
@@ -1390,7 +1391,7 @@ async function cmdPrCheck(argv: string[], out: (s: string) => void, err: (s: str
   // A design change cites the rows `main` has and takes the one-line form for the ones it adds.
   const design = await fileAt(UMBRELLA, "DESIGN.md", flags.ref ?? "main");
   // The issue is the one the description's `## Issue` names, by `Closes` or `Implements`.
-  const bodyText = flags["body-file"] ? readFileSync(flags["body-file"], "utf8") : pr!.body;
+  const bodyText = flags["body-file"] ? readFileSync(flags["body-file"], "utf8") : (opened!.body ?? "");
   const named = implementedIssue(bodyText);
   const namedKey = named ? parseItem(named) : null;
   const issue = namedKey ? await readThread(namedKey) : null;
