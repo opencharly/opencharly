@@ -122,6 +122,12 @@ bash scripts/bootstrap.sh
 In every other shell you work in, run `. ../overrides/env.sh` from the clone's root first: `charly task`
 and the git hooks read the variable too.
 
+### In a Claude Code cloud session
+
+The environment of a session on claude.ai/code runs `scripts/cloud-setup.sh` in place of the bootstrap. The
+[page on cloud sessions](.agents/skills/harness/references/cloud-session.md) has the settings of the
+environment, and what does not work in one.
+
 ### Check that it worked
 
 ```sh
