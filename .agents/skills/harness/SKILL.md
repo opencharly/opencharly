@@ -78,9 +78,9 @@ tool or a gate is missing; and before you touch any harness configuration or hoo
     The record includes every mirrored copy of the playbook and of its tooling, including
     standalone copies outside the skill folder. When you, or a scheduled run, edit any copy,
     synchronize the other copies in the same edit and preserve the newer authoritative
-    content. If copies differ or a copy is missing, the check fails and names both paths,
-    and you record no comparison until the copies agree, because an edit to a copy outside
-    the record would otherwise skip the comparison.
+    content. If copies differ or a copy is missing, the check fails and names every copy
+    involved, and you record no comparison until the copies agree, because an edit to a
+    copy outside the record would otherwise skip the comparison.
 
 ## The procedure
 
