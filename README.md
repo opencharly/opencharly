@@ -152,10 +152,13 @@ rules — umbrella rules U1–U5 for this checkout.
 
 ### Run the checks
 
-`charly check run <name>` takes the name of the tool you changed, as its `charly.yml` has it. It builds fresh, runs
-the tool's checks on a new instance of each place that its `on:` list names, and removes the instances, whether the
-checks pass or fail. For the entry `host` it runs them on your machine itself and creates nothing. What a change needs checked, and how to read the result: the
-check reference on [opencharly.ai](https://opencharly.ai) and the `/charly-check:check` skill.
+`charly check run <name>` takes the name of the tool you changed, as its `charly.yml` has it. It makes a new,
+temporary copy of each thing that the tool is tested on, runs the checks there, and takes the copy away, whether the
+checks pass or fail. So what you use yourself is not touched. Read the tool's `charly.yml` first: if it says that the
+checks run on your own machine, no copy is made, and what they do happens there.
+
+Which checks a change needs, and how to read the result, is in the check reference on
+[opencharly.ai](https://opencharly.ai) and in the `/charly-check:check` skill.
 
 ### Stay current
 
