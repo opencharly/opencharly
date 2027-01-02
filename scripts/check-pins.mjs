@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// check-pins.mjs — D-REF-10: the pins a change leaves behind their producers.
+// check-pins.mjs — AGENTS.md U3: the pins a change leaves behind their producers.
 //
 // WHICH PINS A CHANGE OWES. A repository the change edits (its diff merge-base(base, head)..head
 // is not empty): every pin of its head tree. The umbrella, which only tracks the repositories it

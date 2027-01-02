@@ -1,11 +1,10 @@
 #!/usr/bin/env node
-// check-code-rules.mjs — AGENTS.md C5 (D-LAW-5 in code): every non-test `time.Sleep` in
+// check-code-rules.mjs — AGENTS.md C5: every non-test `time.Sleep` in
 // `charly`, `sdk` and `spec` must be a DECLARED, BOUNDED readiness wait — a site named in
 // the committed allowlist below, with the bound that makes it a wait and not a blind sleep.
 //
-// THE RULE. D-LAW-5: "No hidden default in code, no degrade path, no self-healing, no blind
-// retry or sleep. … A wait is a declared readiness condition with a deadline." AGENTS.md C5
-// holds it in code.
+// THE RULE. AGENTS.md C5 names "a sleep or poll where a readiness condition belongs" a
+// workaround. A wait is a declared readiness condition with a deadline.
 //
 // WHY AN ALLOWLIST AND NOT A SYNTACTIC "bounded in the same scope" TEST: the bound is a
 // property of the ENCLOSING FUNCTION (a `deadline` compared in the loop, a `gitOpRetries`
@@ -144,7 +143,7 @@ function judge(title, result) {
   for (const [key, count] of [...result.actual].sort()) {
     const a = expected.get(key);
     if (!a) {
-      fail(`${key}: ${count} non-test time.Sleep site(s) NOT in the readiness-wait allowlist — a sleep must be a declared wait with a deadline (D-LAW-5)`);
+      fail(`${key}: ${count} non-test time.Sleep site(s) NOT in the readiness-wait allowlist — a sleep must be a declared wait with a deadline (AGENTS.md C5)`);
       continue;
     }
     if (count !== a.count) {
@@ -286,7 +285,7 @@ if (argv.includes("--self-test")) {
     console.log("check-code-rules: SKIP — no pinned checkout to judge; run `charly task init` for the working set");
     process.exit(0);
   }
-  judge("check-code-rules: every non-test time.Sleep is an allowlisted bounded readiness wait (C5 / D-LAW-5)", r);
+  judge("check-code-rules: every non-test time.Sleep is an allowlisted bounded readiness wait (C5)", r);
   if (failed > 0) {
     console.error(`\ncheck-code-rules: ${failed} finding(s)`);
     process.exit(1);
