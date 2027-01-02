@@ -47,6 +47,21 @@ Full reference: <its page on opencharly.ai>
 **Never in a subrepo README:** architecture internals, an option or flag reference, a tutorial,
 agent rules, a copy of the dev setup, history, a figure no committed script re-derives.
 
+## The README of a plugin
+
+A plugin's README has the shape above. It is for somebody who has never seen the plugin, and differs in
+three things, because whoever uses a plugin writes its word into a document of their own:
+
+- **"Use it" is one complete `charly.yml`** that runs as it stands, with the command and the output that it
+  really gave. Before the README lands, its author takes the example out of it and runs it.
+- **When to take another plugin instead** stands after the first sentence.
+- **What happens when something is missing** stands there in charly's own words, and so does what has to be
+  on the computer.
+
+Two texts stand beside it. `DESIGN.md` says what must be true of the word: its purpose, what each field is
+for and what goes wrong without it, and what the plugin does not do. `AGENTS.md` says how the plugin is
+tried (`agents-md-standard.md`). No sentence stands in two of the three.
+
 ## The umbrella README
 
 In this order:

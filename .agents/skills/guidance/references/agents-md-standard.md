@@ -5,8 +5,11 @@ adds the rules only that repo has.
 
 ## When a repo has one
 
-Only when it has a rule the org-wide rulebook cannot state: a boundary law, a repo-specific gate, a build or
-tagging constraint. A repo with none ships no `AGENTS.md` — the org rulebook already binds it.
+A `plugin-` repo always: it says how the plugin is tried for real and on what, the traps of the programs
+it starts, and what must never happen on the computer of whoever tries it.
+
+Any other repo only when it has a rule the org-wide rulebook cannot state: a boundary law, a repo-specific gate,
+a build or tagging constraint. A repo with none ships no `AGENTS.md` — the org rulebook already binds it.
 A file that only points to the umbrella is a defect: delete it.
 
 ## The fixed shape
