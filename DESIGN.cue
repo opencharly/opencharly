@@ -3,7 +3,7 @@
 // A document, what is typed, a plan, and what charly records are written in one form: word: which one: how.
 //     file: {"/etc/motd": {text: "hello"}}      env: {TITLE: "shop"}      package: [jq, curl]
 // A plugin is a folder plugin-<word> with a file plugin.cue that holds word: <word>: #Word, and other words that belong to it.
-package contract
+package design
 
 // Words as they are written. package: [jq] is short for package: {jq: {}}, and gpu: nvidia for gpu: {nvidia: {}}.
 #Written: {[string]: _}

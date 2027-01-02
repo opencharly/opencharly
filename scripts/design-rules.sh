@@ -68,7 +68,7 @@ arm() {
 }
 fixture() {
 	printf '**D-CHARLY-1 Everything is a plugin.** See `#Word` and D-CHARLY-2.\n\n**D-CHARLY-2 Every change is part of a plan.** Text.\n' >"$work/DESIGN.md"
-	printf 'package contract\n\n#Word: {\n\tkey?: string\n}\n' >"$work/DESIGN.cue"
+	printf 'package design\n\n#Word: {\n\tkey?: string\n}\n' >"$work/DESIGN.cue"
 }
 
 fixture
