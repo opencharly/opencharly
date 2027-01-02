@@ -45,7 +45,7 @@ registry` command plugin, and `plugin-generate-packages/` sits with the package 
 | `docs/` | [docs](https://github.com/opencharly/docs) | The documentation site (Astro/Starlight), published at opencharly.ai; generated trees, never hand-edited. |
 | `marketplace/` | [marketplace](https://github.com/opencharly/marketplace) | The GENERATED skill/agent/workflow corpus; every supported harness loads it natively. |
 | `sdk/` | [sdk](https://github.com/opencharly/sdk) | The plugin SDK of the released core — the Go libraries a plugin's program builds on. |
-| `spec/` | [spec](https://github.com/opencharly/spec) | The schema of today's core and plugins, and the Go types generated from it. |
+| `spec/` | [spec](https://github.com/opencharly/spec) | The schema of core and plugins, and the Go types generated from it. |
 
 ### Distro image families
 

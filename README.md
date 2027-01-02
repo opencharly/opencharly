@@ -45,7 +45,7 @@ charly --show up web-pod      # show what would change; change nothing
 charly up web-pod             # make it, or change what differs, and run its checks
 ```
 
-The released charly does not read this form yet; the commands in the rest of this page are those of the released one.
+The released charly does not read this form; the commands in the rest of this page are those of the released one.
 
 This repository is the org's **umbrella**: it pins every OpenCharly repository charly is developed against as a git
 submodule. The product is [`opencharly/charly`](charly/README.md), and how to use it is on
