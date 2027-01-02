@@ -18,7 +18,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import type { Recorded } from "./hop.ts";
+import { isSlug, type Recorded } from "./hop.ts";
 
 /** Where this toolset lives: its clone holds the records, whatever directory a command runs from. */
 const TOOLSET_DIR = dirname(fileURLToPath(import.meta.url));
@@ -70,7 +70,8 @@ export function readSession(dir: string, harness: string, session: string): Reco
   try {
     const parsed = JSON.parse(readFileSync(p, "utf8"));
     const str = (v: unknown) => (typeof v === "string" && v !== "" ? v : undefined);
-    return { agent: str(parsed?.agent), model: str(parsed?.model), parent: str(parsed?.parent) };
+    // A name that HOP refuses is nobody's: it holds no session to it.
+    return { agent: isSlug(parsed?.agent) ? parsed.agent : undefined, model: str(parsed?.model), parent: str(parsed?.parent) };
   } catch {
     return {};
   }
