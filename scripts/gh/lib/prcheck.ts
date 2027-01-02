@@ -82,8 +82,10 @@ export function localDiff(worktree: string, base: string): DiffFile[] {
 export interface PrFacts {
   body: string;
   files: DiffFile[];
-  /** The DESIGN.md the map's citations are judged against. */
+  /** The texts the map's citations are judged against: the umbrella's `DESIGN.md`, and the repository's own. */
   design: string;
+  /** Which of the repository's own texts stand on its default branch, and which at the head. */
+  ownTexts: { main: string[]; head: string[] };
   /** The implemented issue's description and thread; null when the description names none. */
   issue: { key: string; body: string; posts: Post[] } | null;
   prPosts: Post[];
@@ -213,31 +215,38 @@ export const designRowId = (line: string): string | null => {
 const norm = (s: string) => s.replace(/[`*_]/g, "").replace(/\s+/g, " ").trim();
 const SHORTEST_FRAGMENT = 12;
 
-/** Every D-id's rule text: a table row's line, or a bold rule's whole paragraph — its line and the lines under it, up to a blank one. */
+/** Every D-id's rule text: a table row's line, or a bold rule with all below it, its tables and lists too, up to the next rule, heading or line that is bold as a whole. */
 function designRules(design: string): Map<string, string> {
   const rules = new Map<string, string>();
-  let id: string | null = null;
-  let para: string[] = [];
-  const flush = () => {
-    if (id !== null) rules.set(id, para.join("\n"));
-    id = null;
-    para = [];
-  };
+  let open: string | null = null;
   for (const l of design.split("\n")) {
-    if (id !== null) {
-      if (l.trim() === "") flush();
-      else para.push(l);
-      continue;
-    }
-    const rid = designRowId(l);
-    if (!rid) continue;
-    if (l.startsWith("**D-")) {
-      id = rid;
-      para = [l];
-    } else rules.set(rid, l);
+    const id = designRowId(l);
+    if (id) {
+      rules.set(id, l);
+      open = l.startsWith("**") ? id : null;
+    } else if (/^#|^\*\*[^*]+\*\*$/.test(l)) open = null;
+    else if (open) rules.set(open, `${rules.get(open)}\n${l}`);
   }
-  flush();
   return rules;
+}
+
+const UMBRELLA_REPO = "opencharly/opencharly";
+
+/** The texts a repository must have of its own (AGENTS.md): `AGENTS.md`, and a plugin's repository `DESIGN.md` too. */
+export const ownTexts = (repo: string): string[] => ["AGENTS.md", ...(/\/plugin-[^/]+$/.test(repo) ? ["DESIGN.md"] : [])];
+
+/**
+ * The validator judges by the repository's own texts on its default branch beside the umbrella's, so a change of a
+ * repository that lacks one is refused. The one exception is the change that only adds what is missing. No change takes one away; a branch that is
+ * older than the text on the default branch takes nothing away.
+ */
+export function ownTextProblems(repo: string, files: DiffFile[], there: PrFacts["ownTexts"]): string[] {
+  const missing = ownTexts(repo).filter((p) => !there.main.includes(p));
+  const only = files.length > 0 && pathsOf(files).every((p) => missing.includes(p));
+  return [
+    ...(missing.length && !only ? [`C3: ${repo} has no ${missing.join(" and no ")} on its default branch — a pull request that only adds what is missing lands first`] : []),
+    ...ownTexts(repo).filter((p) => pathsOf(files).includes(p) && !there.head.includes(p)).map((p) => `C3: this change takes ${p} away, and ${repo} must have it`),
+  ];
 }
 
 /** The C3 citations: every D-id's row exists, and a quote placed right after its id is in that row. */
@@ -491,11 +500,13 @@ export const isDesignChange = (files: DiffFile[]): boolean =>
 
 /**
  * A design change and an implementation are two changes, and the design lands first (AGENTS.md
- * C3). A diff that edits the design beside code is refused, never judged: a gate that accepted it
+ * C3). The design is the umbrella's: a plugin's own `DESIGN.md` lands with the code of its plugin.
+ * A diff that edits the design beside code is refused, never judged: a gate that accepted it
  * would let code be written against a design that is not `main`'s. A gate-state census and a
  * comment-only change are neither: each moves with the change it follows.
  */
-export function mixedDesignProblems(files: DiffFile[]): string[] {
+export function mixedDesignProblems(files: DiffFile[], repo = UMBRELLA_REPO): string[] {
+  if (repo !== UMBRELLA_REPO) return [];
   const design = pathsOf(files).filter(isDesignPath);
   const code = files.filter(isCodeFile).flatMap(codePaths);
   if (design.length === 0 || code.length === 0) return [];
@@ -508,13 +519,14 @@ export function mixedDesignProblems(files: DiffFile[]): string[] {
 
 /**
  * The surfaces a change lands on only with the keeper's sign-off on its head (AGENTS.md, the one list):
- * any Markdown or CUE file in a repository's root (`guardedFiles` holds the one exception), the design text, the umbrella's hooks and HOP
+ * any Markdown file in a repository's root (`guardedFiles` holds the one exception), any CUE file in the umbrella's, the design text, the umbrella's hooks and HOP
  * tooling, the label taxonomy and the review workflows of opencharly/.github, and every file of the
  * review engine's and HOP's plugins.
  */
 export function guardedPath(repo: string, path: string): boolean {
   if (repo === "opencharly/plugin-review" || repo === "opencharly/plugin-hop") return true;
-  if (/^[^/]+\.(md|cue)$/.test(path)) return true;
+  if (/^[^/]+\.md$/.test(path)) return true;
+  if (repo === UMBRELLA_REPO && /^[^/]+\.cue$/.test(path)) return true;
   if (repo === "opencharly/opencharly" && (isDesignPath(path) || /^(hooks|\.claude\/hooks|scripts\/gh)\//.test(path))) return true;
   if (repo === "opencharly/.github" && /^(labels\/taxonomy\.json|\.github\/workflows\/(pr-validator|org-wide-pr-validator-required)\.yml)$/.test(path)) return true;
   return false;
@@ -643,7 +655,7 @@ export function filedKeys(body: string): string[] {
 
 /** Every decidable problem of one pull request. */
 export function prProblems(f: PrFacts, vet: Vet): string[] {
-  const out: string[] = mixedDesignProblems(f.files);
+  const out: string[] = [...mixedDesignProblems(f.files, f.repo), ...ownTextProblems(f.repo, f.files, f.ownTexts)];
   out.push(...closingKeywordProblems(f.body));
   for (const h of f.sections) if (!hasSection(f.body, h)) out.push(`L1: no ${h} section`);
   for (const [h, prefixes] of Object.entries(f.lines)) {

@@ -1431,7 +1431,7 @@ async function cmdPrCheck(argv: string[], out: (s: string) => void, err: (s: str
   const round = roundKey ? await readThread(roundKey) : null;
   if (roundKey && !round) throw new Error(`${roundKey.key} could not be read`);
   if (it && (!pr || !pr.isPr)) throw new UsageError(`${it.key} is not a pull request`);
-  const opened = it ? await ghJson<{ head: { sha: string }; title: string; body: string | null; base: { repo: { full_name: string } } }>(`/repos/${repo}/pulls/${it.num}`) : null;
+  const opened = it ? await ghJson<{ head: { sha: string }; title: string; body: string | null; base: { repo: { full_name: string; default_branch: string } } }>(`/repos/${repo}/pulls/${it.num}`) : null;
   if (opened) repo = opened.base.repo.full_name; // as GitHub spells it: the guarded paths are named by it
   const pushed = roundKey ? (await ghJson<{ head: { sha: string } }>(`/repos/${repo}/pulls/${roundKey.num}`)).head.sha : null;
   const head = opened ? opened.head.sha : execFileSync("git", ["-C", flags.worktree, "rev-parse", "HEAD"], { encoding: "utf8" }).trim();
@@ -1453,7 +1453,17 @@ async function cmdPrCheck(argv: string[], out: (s: string) => void, err: (s: str
   }
   // The design every change is judged against is `main`'s, or the commit of it the gate names (--ref).
   // A design change cites the rows `main` has and takes the one-line form for the ones it adds.
-  const design = await fileAt(UMBRELLA, "DESIGN.md", flags.ref ?? "main");
+  // The repository's own DESIGN.md, from its default branch, holds the rules of the word that it serves.
+  const ownText = async (path: string) => {
+    try { return await fileAt(repo, path, opened?.base.repo.default_branch ?? "HEAD"); }
+    catch (e) { if (e instanceof GhError && e.status === 404) return null; throw e; }
+  };
+  const ownMain = new Map<string, string>();
+  for (const path of ["AGENTS.md", "DESIGN.md"]) {
+    const text = repo === UMBRELLA ? "" : await ownText(path); // the umbrella's are the ones everybody is given
+    if (text !== null) ownMain.set(path, text);
+  }
+  const design = [await fileAt(UMBRELLA, "DESIGN.md", flags.ref ?? "main"), ownMain.get("DESIGN.md") ?? ""].join("\n\n");
   // The issue is the one the description's `## Issue` names, by `Closes` or `Implements`.
   const bodyText = flags["body-file"] ? readFileSync(flags["body-file"], "utf8") : (opened!.body ?? "");
   const named = implementedIssue(bodyText);
@@ -1490,8 +1500,16 @@ async function cmdPrCheck(argv: string[], out: (s: string) => void, err: (s: str
       else throw e;
     }
   }
+  const atHead = async (rel: string) => {
+    if (!it) return spawnSync("git", ["-C", flags.worktree, "cat-file", "-e", `${head}:${rel}`]).status === 0;
+    try { await ghJson(`/repos/${repo}/contents/${rel}?ref=${encodeURIComponent(head)}`); return true; }
+    catch (e) { if (e instanceof GhError && e.status === 404) return false; throw e; }
+  };
+  const ownHead: string[] = [];
+  for (const path of ["AGENTS.md", "DESIGN.md"]) if (await atHead(path)) ownHead.push(path);
   const facts: PrFacts = {
     repo,
+    ownTexts: { main: [...ownMain.keys()], head: ownHead },
     head,
     filed,
     keepers,
@@ -1521,11 +1539,6 @@ async function cmdPrCheck(argv: string[], out: (s: string) => void, err: (s: str
   const touched = files.map((f) => f.filename);
   const readAtHead = async (rel: string) =>
     it ? fileAt(repo, rel, head) : execFileSync("git", ["-C", flags.worktree, "show", `${head}:${rel}`], { encoding: "utf8", maxBuffer: 1 << 26 });
-  const atHead = async (rel: string) => {
-    if (!it) return spawnSync("git", ["-C", flags.worktree, "cat-file", "-e", `${head}:${rel}`]).status === 0;
-    try { await ghJson(`/repos/${repo}/contents/${rel}?ref=${encodeURIComponent(head)}`); return true; }
-    catch (e) { if (e instanceof GhError && e.status === 404) return false; throw e; }
-  };
   // A pull request of the umbrella that changes the tools may add a command and the text that names it, so its
   // pages are judged by the table of its head. Every other change is judged by the table of these tools.
   const commands = repo === UMBRELLA && touched.includes(CLI_FILE) ? commandFlagsOf(await readAtHead(CLI_FILE)) : COMMAND_FLAGS;

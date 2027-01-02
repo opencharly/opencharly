@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { buildMessage, parseMessage, type Message, type Post } from "./hop.ts";
-import { asFinding, breakingSubject, citationProblems, cueVet, descriptionAuthor, designRowId, filedKeys, footerLine, githubProducer, gitlinkMove, guardedFiles, guardedPath, implementedIssue, isDesignChange, localDiff, localProducerDocs, mixedDesignProblems, prProblems, producerFilesDoc, remoteProducerDocs, signOff, statProblems, submoduleUrl, voidedApproval, type DiffFile, type PrFacts } from "./prcheck.ts";
+import { asFinding, breakingSubject, citationProblems, cueVet, descriptionAuthor, designRowId, filedKeys, footerLine, githubProducer, gitlinkMove, guardedFiles, guardedPath, implementedIssue, isDesignChange, localDiff, localProducerDocs, mixedDesignProblems, ownTextProblems, prProblems, producerFilesDoc, remoteProducerDocs, signOff, statProblems, submoduleUrl, voidedApproval, type DiffFile, type PrFacts } from "./prcheck.ts";
 import { GIT_LOCATION_VARS } from "./sessions.ts";
 
 // A git hook names its own repository in these variables, and the cases below would write to it.
@@ -73,6 +73,7 @@ const facts = (o: Partial<PrFacts> = {}): PrFacts => ({
   body: body(),
   files: [{ filename: "scripts/x.ts", additions: 3, deletions: 1 }],
   design: DESIGN,
+  ownTexts: { main: ["AGENTS.md", "DESIGN.md"], head: ["AGENTS.md", "DESIGN.md"] },
   issue: { key: "acme/widget#1", body: "## Problem statement\nx", posts: issuePosts() },
   prPosts: [],
   dependencies: {},
@@ -561,7 +562,7 @@ test("a gate-state census beside a design change is not code", () => {
 
 const file = (filename: string) => ({ filename, additions: 1, deletions: 1 });
 const mixed = (...names: string[]) =>
-  prProblems(facts({ files: names.map(file) }), vet).filter((p) => p.startsWith("C3: this change edits the design"));
+  prProblems(facts({ repo: "opencharly/opencharly", files: names.map(file) }), vet).filter((p) => p.startsWith("C3: this change edits the design"));
 
 test("a Markdown page or a python helper beside a design change is code, and the design's own script is not", () => {
   assert.equal(mixed("DESIGN.cue", "GRIEVANCES.md").length, 1);
@@ -595,6 +596,7 @@ test("DESIGN.md beside a census alone is a design change and nothing else", () =
 
 test("DESIGN.md beside code is still refused", () => {
   const f = facts({
+    repo: "opencharly/opencharly",
     files: [
       { filename: "DESIGN.md", additions: 1, deletions: 0 },
       { filename: "scripts/gh/lib/prcheck.ts", additions: 1, deletions: 0 },
@@ -622,9 +624,9 @@ test("the filed issues are the bullet-leading full references, never a reference
   assert.deepEqual(filedKeys(b), ["acme/widget#7", "acme/other#3"]);
 });
 
-test("the guarded surfaces: any root Markdown or CUE, the design, the umbrella's hooks and HOP tooling, the taxonomy and review workflows, the validator's repositories", () => {
+test("the guarded surfaces: any root Markdown, the design with the umbrella's other CUE, the umbrella's hooks and HOP tooling, the taxonomy and review workflows, the validator's repositories", () => {
   for (const [repo, path] of [
-    ["acme/widget", "AGENTS.md"], ["acme/widget", "README.md"], ["acme/widget", "schema.cue"],
+    ["acme/widget", "AGENTS.md"], ["acme/widget", "README.md"], ["opencharly/opencharly", "HOP.cue"],
     ["opencharly/opencharly", "design/dulling.tsv"], ["opencharly/opencharly", "hooks/pre-push"],
     ["opencharly/opencharly", ".claude/hooks/pre-push-gate.sh"], ["opencharly/opencharly", "scripts/gh/lib/prcheck.ts"],
     ["opencharly/.github", "labels/taxonomy.json"], ["opencharly/.github", ".github/workflows/pr-validator.yml"],
@@ -632,7 +634,7 @@ test("the guarded surfaces: any root Markdown or CUE, the design, the umbrella's
     ["opencharly/plugin-hop", "candy/plugin-hop/rulings.go"],
   ]) assert.equal(guardedPath(repo, path), true, `${repo} ${path}`);
   for (const [repo, path] of [
-    ["acme/widget", "docs/guide.md"], ["acme/widget", ".agents/skills/x/SKILL.md"], ["acme/widget", "schema/x.cue"],
+    ["acme/widget", "docs/guide.md"], ["acme/widget", ".agents/skills/x/SKILL.md"], ["acme/widget", "schema/x.cue"], ["acme/widget", "schema.cue"],
     ["opencharly/opencharly", "design/dulling-admission.tsv"], ["acme/widget", "hooks/pre-push"], ["opencharly/.github", "scripts/x.sh"],
   ]) assert.equal(guardedPath(repo, path), false, `${repo} ${path}`);
 });
@@ -887,4 +889,36 @@ test("a closing keyword in a literal example or after its issue reference is not
 test("two explicit issue closures under Issue stay permitted", () => {
   const b = body().replace("Closes acme/widget#1.", "Closes acme/widget#1.\nCloses acme/widget#2.");
   assert.deepEqual(only(facts({ body: b })), []);
+});
+
+test("a rule is read whole, with its table and its lists, and ends at the next one", () => {
+  const design = '**D-DEMO-1 One.** It says so.\n\n| What | Happens |\n|---|---|\n| fits | *kept*, as it is there |\n\n- A list below the table.\n\n**D-DEMO-2 Two.** Another one.\n\n**What follows from it**\n\nProse that belongs to no rule.\n';
+  const quote = (id: string, q: string) => citationProblems([{ requirement: `${id} — "${q}"` }], design).length;
+  for (const q of ["kept, as it is there", "A list below the table"]) assert.equal(quote("D-DEMO-1", q), 0, q);
+  for (const q of ["Another one. And more", "Prose that belongs to no rule"]) assert.equal(quote("D-DEMO-2", q), 1, q);
+});
+
+test("a plugin's DESIGN.md lands with its code, and its plugin.cue is no guarded file", () => {
+  const files = ["plugin.cue", "DESIGN.md", "README.md"].map((filename) => ({ filename, additions: 1, deletions: 0 }));
+  assert.deepEqual(mixedDesignProblems(files, "opencharly/plugin-x"), []);
+  assert.equal(mixedDesignProblems(files, "opencharly/opencharly").length, 1);
+  assert.equal(guardedPath("opencharly/plugin-x", "plugin.cue"), false);
+  assert.equal(guardedPath("opencharly/plugin-x", "DESIGN.md"), true);
+  assert.equal(guardedPath("opencharly/opencharly", "DESIGN.cue"), true);
+});
+
+test("every repository must have an AGENTS.md, and a plugin's a DESIGN.md too", () => {
+  const files = (...names: string[]) => names.map((filename) => ({ filename, additions: 1, deletions: 0 }));
+  const on = (...main: string[]) => ({ main, head: main });
+  const n = (repo: string, f: DiffFile[], t: { main: string[]; head: string[] }) => ownTextProblems(repo, f, t).length;
+  assert.equal(n("opencharly/layer-x", files("charly.yml"), on("AGENTS.md")), 0);
+  assert.equal(n("opencharly/layer-x", files("charly.yml"), on()), 1);
+  assert.equal(n("opencharly/plugin-x", files("plugin.cue"), on("AGENTS.md")), 1);
+  assert.equal(n("opencharly/plugin-x", files("plugin.cue"), on("AGENTS.md", "DESIGN.md")), 0);
+  // The one exception: the change that only adds what is missing.
+  assert.equal(n("opencharly/plugin-x", files("DESIGN.md"), { main: ["AGENTS.md"], head: ["AGENTS.md", "DESIGN.md"] }), 0);
+  assert.equal(n("opencharly/plugin-x", files("AGENTS.md", "DESIGN.md"), { main: [], head: ["AGENTS.md", "DESIGN.md"] }), 0);
+  assert.equal(n("opencharly/plugin-x", files("DESIGN.md", "plugin.cue"), { main: ["AGENTS.md"], head: ["AGENTS.md", "DESIGN.md"] }), 1);
+  assert.equal(n("opencharly/layer-x", files("AGENTS.md"), { main: ["AGENTS.md"], head: [] }), 1, "no change takes it away");
+  assert.equal(n("opencharly/layer-x", files("charly.yml"), { main: ["AGENTS.md"], head: [] }), 0, "a branch from before it takes nothing away");
 });
