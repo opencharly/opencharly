@@ -19,7 +19,7 @@ that adds, renames or retires a submodule changes its row in the same commit.
 | virtual machines | `vm-` | 2 | the machines of a cluster; any other one lies with its image or product family |
 | standalone boxes | `box-` | 0 | ONE box that belongs to no distro or product family |
 | cloud environments | `cloud-` | 0 | a cloud-environment family |
-| data | `asset-` | 1 | what one pipeline publishes, and nothing authored by hand |
+| data | `asset-` | 2 | data, pictures, models and films that other repositories use |
 | product and tooling | bare or product-specific | 11 | appliances, the org's shared workflows, the plugin for OpenClaw, vendored upstream forks |
 
 Two repositories are deliberately **not** listed as their own-name submodules:
@@ -109,10 +109,11 @@ merge mints a CalVer tag at its squash commit. Upstream sync runs through
 
 ### Data
 
-1 repo — what one pipeline publishes, and nothing authored by hand.
+2 repos — data, pictures, models and films that other repositories use.
 
 | path | repo | role |
 |---|---|---|
+| `asset-charly/` | [asset-charly](https://github.com/opencharly/asset-charly) | Charly the bee: the logo, drawings, the 3D character, the meadow, the hives, the rooms and the Blender films. |
 | `asset-dgm-data/` | [asset-dgm-data](https://github.com/opencharly/asset-dgm-data) | The DGM record and each wave's read, as the `dgm` pipeline publishes them. |
 
 ### Product families: OS bases, bootstrapping and packaging
