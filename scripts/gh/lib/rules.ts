@@ -73,7 +73,7 @@ export function sectionsOf(text: string, take: string[]): string {
 /**
  * Every table of a text under its headings, and the whole of each section that holds a cited row. A row
  * may point at a table without ids, so every table is kept. Outside the tables stand the explanation
- * and the examples, and the sentences that bind until a requirement says them (D-LAW-11): those are
+ * and the examples, and the sentences that bind until a requirement says them: those are
  * given only with a cited row. A requirement row inside a code fence throws: it would read as an example.
  */
 export function tablesOf(text: string, cited: ReadonlySet<string>): string {
