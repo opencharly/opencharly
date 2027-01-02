@@ -1,8 +1,5 @@
 # DESIGN.md: what charly is
 
-**This text holds for every repository that has a `cue.mod/`, and for the umbrella and `opencharly/.github`.** Every other repository keeps to the design before this one,
-`design/former/DESIGN.md` with `design/former/DESIGN.cue`, until it is turned; so does the umbrella's own `charly.yml`. No new repository and no new plugin is begun by that one.
-
 This text and `DESIGN.cue` say how charly must be. Where code, a document, a skill or an older text says otherwise, that one is wrong.
 Each rule has an ID, holds for every plugin whoever wrote it, and has no exception but those that this text names. If the two files say
 different things, that is an error in them, and nothing is built on it until it is corrected.

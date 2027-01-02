@@ -12,6 +12,3 @@ release, v0.18.1.
 
 Two things are checked elsewhere. Every example of the text is run with the plugins it names (D-TEXT-3), by the
 tests of charly and its plugins. That core names no word is a check of core's own repository (D-CHARLY-1).
-
-`design/former/` holds the design for the repositories that have no `cue.mod/` yet. No control reads it, and it is
-deleted with the last of them.
