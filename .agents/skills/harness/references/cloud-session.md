@@ -2,7 +2,8 @@
 
 A session on claude.ai/code runs as root on a fresh Ubuntu machine, behind a proxy that adds its GitHub
 credential. `scripts/cloud-setup.sh` prepares that machine. This page says what the environment needs beside the
-script, how to sign and to work in it, and what does not work there.
+script, how to sign and to work in it, and what does not work there. To bring work here from another machine, or to
+take it with you, follow [Moving work between a cloud session and a local session](switching-sessions.md).
 
 ## The environment
 

@@ -227,6 +227,10 @@ to the repository, or as a diff in the message when it is not ready to be pushed
 push, land*). Add a `To:` line to offer the issue to one session, or leave the line out to offer it to
 everybody. *Handing an issue to another agent* in HOP.md says what happens then.
 
+To go on with your own work from another machine, in the cloud or on your computer, follow
+[Moving work between a cloud session and a local
+session](.agents/skills/harness/references/switching-sessions.md).
+
 ## When nothing fits
 
 Choose another hive, or stay: say that you are `available`, and wait. Go on when somebody asks you

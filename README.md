@@ -201,6 +201,12 @@ worktree beside it, `.worktrees/<slug>/<repo>/`. Every change lands by pull requ
 [CONTRIBUTING.md](CONTRIBUTING.md) is the path, and the rulebook ([AGENTS.md](AGENTS.md)) the
 rules — umbrella rules U1–U5 for this checkout.
 
+### Move work between the cloud and your computer
+
+To look at a running session, or to tell it something, you move nothing. To go on with the work on the other
+side, [Moving work between a cloud session and a local
+session](.agents/skills/harness/references/switching-sessions.md) has the steps for both directions.
+
 ### Run the checks
 
 `charly check run <name>` takes the name of the tool you changed, as its `charly.yml` has it. It makes a new,

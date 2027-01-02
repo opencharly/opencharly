@@ -1,7 +1,7 @@
 ---
 name: harness
 description: |-
-  Which mechanism each agent harness (Claude Code, Codex, DeepSeek Harness, OpenCode, pi) uses for a role the rulebook names — loading skills, asking the keeper, the plan, a managed background command, the watcher, the header and footer fields and the commit-msg hook, the stop and session-start controls, the commit and push gates — and how harness configuration is kept. Load when a rule names a role and you need its mechanism, when a skill or a gate does not load, and before changing harness configuration or a hook.
+  Which mechanism each agent harness (Claude Code, Codex, DeepSeek Harness, OpenCode, pi) uses for a role the rulebook names — loading skills, asking the keeper, the plan, a managed background command, the watcher, the header and footer fields and the commit-msg hook, the stop and session-start controls, the commit and push gates — and how harness configuration is kept. Load when a rule names a role and you need its mechanism, when a skill or a gate does not load, when work moves between a cloud session and a local one, and before changing harness configuration or a hook.
 ---
 
 # harness — one rulebook, several harnesses
@@ -10,7 +10,8 @@ description: |-
 
 When `AGENTS.md` or a skill names a ROLE ("the question tool", "a managed background
 command", "the commit-msg hook") and you need the mechanism on the harness you run in; when a skill, a
-tool or a gate is missing; and before you touch any harness configuration or hook.
+tool or a gate is missing; when work moves between a cloud session and a local one; and before you
+touch any harness configuration or hook.
 
 ## Rules
 
@@ -127,6 +128,7 @@ tool or a gate is missing; and before you touch any harness configuration or hoo
 
 ## References
 
+- `references/switching-sessions.md` — when work moves between a cloud session and a local one, in either direction.
 - `references/roles.md` — step 1: every role and its mechanism per harness.
 - `references/cloud-session.md` — before any work in a Claude Code cloud session, or when setting up its environment.
 - `references/grok-bot.md` — before any work on a Grok Bot box, or when setting up its environment.
