@@ -69,7 +69,7 @@ at once, and when a run fails in a way a single bed alone does not. What a bed i
 
 **Authoring a bed that can run beside others**: no hard-coded host port. A deployment publishes
 its endpoints, and a `publish` entry without a port takes one derived from the deployment's
-identity (D-PLAN-3), so two beds never collide; a check reaches an endpoint by its name, never by
+identity, so two beds never collide; a check reaches an endpoint by its name, never by
 a host port. A pod claims a GPU as `requires_shared`;
 `requires_exclusive` is for a VM's device passthrough.
 

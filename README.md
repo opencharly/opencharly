@@ -12,64 +12,40 @@ one description charly makes a container, a virtual machine, an image, or a conf
 
 | Step | How | Why |
 |---|---|---|
-| **Describe** | You write **nodes**. Each has one **word** that says what it is, such as `pod`, and **content**: the packages, files and services inside it. Before anything runs, charly checks the document against the schema of every word in it, written in CUE. | The same content serves every kind of place, and a mistake is named at its line before anything changes. |
-| **Build** | charly turns a node into one **plan**, a list of actions such as "this package installed". It reads what is there, runs only what differs, and records what it made. | What you are shown, what runs and what is recorded is the same plan. |
-| **Prove** | charly reads each thing again after it made it, and runs the **checks** you wrote beside it. To try something, a command makes a temporary copy with empty data, checks that, and takes it away, whether the checks pass or fail. | The one you use is never touched, so a failed try costs a rebuild. |
-| **Share** | You publish a **plugin**, with words or nodes in it, as a **release** whose content never changes, to an ordinary image registry. An image that charly builds can carry its checks with it. | Your hive runs the same environment, and an image proves itself without your repository. |
+| **Describe** | You write **things**. Each has one **word** that says what it is, such as `pod`, and beside it the packages, files and services inside it. Before anything runs, charly checks the document against the schema of every word in it, written in CUE. | The same content serves every kind of place, and a mistake is named at its line before anything changes. |
+| **Build** | charly turns a thing into one **plan**, a list of pieces of work such as "this package installed". It reads what is there, runs only what differs, and records what it made. | What you are shown, what runs and what is recorded is the same plan. |
+| **Prove** | charly looks at each piece again after it made it, and at the **checks** you wrote beside it. To try something, a command makes a disposable instance with folders of its own, checks that, and takes it away, whether the checks pass or fail. | The one that runs is not touched, so a failed try costs a rebuild. |
+| **Share** | You publish a **plugin**, or content with its checks, as a **release** that never changes, to an ordinary registry. | Your hive runs the same environment, and whoever uses what you published can prove it again. |
 
 ```yaml
-project: shop
-use:                          # a name chosen here: a release, or a document by its path
-  part: oc/part@v1
-  file: oc/file@v1
-  image: oc/image@v1
-  pod: oc/pod@v1
-  disk: oc/disk@v1
-  vm: oc/vm@v1
-node:
-  greeting:                   # content and its check, written once
-    part: {}
-    file:
-      - {path: /etc/greeting, text: "hello\n"}
-    check:                    # something you rely on and did not write
-      - file: {path: /etc/debian_version}
-        is: 'text: =~"^13"'
-  debian:
-    image: docker.io/library/debian:trixie-slim
-  debian-disk:
-    disk: https://cloud.debian.org/images/cloud/trixie/latest/debian-13-genericcloud-amd64.qcow2
-  web-pod:                    # the content in a container
-    pod: {image: debian}
-    include: [greeting]
-  web-vm:                     # the same content in a virtual machine
-    vm: {disk: debian-disk}
-    include: [greeting]
+debian:                       # a system to start from: an image and a disk
+  source:
+    oci: docker.io/library/debian:trixie-slim
+    cloud_image: https://cloud.debian.org/images/cloud/trixie/latest/debian-13-genericcloud-amd64.qcow2
+    digest: sha512-4ed4ca0324d7467c10414767eb175df9f72e8e848c3d5fcc708de1809980fadbda640d108b25124ec2b575391229f24392d95e6ee3c7f4039f7c42dbf70ab4cd
+  os: {family: [debian-13, debian], package_manager: apt}
+greeting:                     # content and its check, written once
+  file:
+    /etc/greeting: {text: "hello\n"}
+  check:
+    it stands on Debian 13:   # something you rely on and did not write
+      file: {/etc/debian_version: {contains: "13"}}
+web-pod:                      # the content in a container
+  pod: {from: debian, run: [sleep, infinity]}   # in real life: your program
+  use: [greeting]
+web-vm:                       # the same content in a virtual machine
+  vm: {from: debian}
+  use: [greeting]
 ```
 
-Commands are words as well, and come from plugins. With an example command `up`:
+Commands are words as well, and come from plugins. With the command `up`:
 
 ```sh
 charly --show up web-pod      # show what would change; change nothing
 charly up web-pod             # make it, or change what differs, and run its checks
 ```
 
-This is the form that [DESIGN.md](DESIGN.md) sets. The released charly does not read it; the
-commands in the rest of this page are those of the released one.
-
-**charly is a small core with plugins.** The core reads documents, asks words, compares, runs and records, and it knows no word
-itself. Every word is served by a plugin: a folder with a file `plugin.cue`, which says what may be written, how to see what
-is there, and how to change it, and may bring nodes and files. So a new capability is a new plugin, and leaves the core as it is.
-
-**The environment is the security boundary.** Whoever works in one gets the full CLI. The host is protected by the
-environment: charly needs no root, a program that a plugin brings runs only in a container or another closed-off place,
-and a node gets from outside only what its author asked for. A node that stands for your own machine changes that
-machine directly, so there the machine itself is the environment.
-Each node has a **keeper**, whoever answers for it and bears the loss if it breaks, and the keeper decides what may
-happen to it. Whoever works with charly may create one marked `disposable: true`, and rebuild or remove it, without asking.
-
-**Hive coding** is how charly is made and what it is made for. Independent sessions, each in an environment prepared with everything the work needs, take open requests from one backlog, prove what they build, and write what they learn into skills and
-pages for the next one. Fixes go upstream. Why the way of working, the hive, the tool and a mind at work share
-one name is explained in [TEACHING.md](TEACHING.md).
+The released charly does not read this form; the commands in the rest of this page are those of the released one.
 
 This repository is the org's **umbrella**: it pins every OpenCharly repository charly is developed against as a git
 submodule. The product is [`opencharly/charly`](charly/README.md), and how to use it is on
@@ -219,13 +195,6 @@ Which checks a change needs, and how to read the result, is in the check referen
 
 ### Stay current
 
-`charly task pins --param MODE=ff` is the one way a pin moves (the rulebook's U3): with `SCOPE` empty
-it moves EVERY pin (the local sync), and with a comma-separated `SCOPE` only the named repositories
-(the pass a repinning PR carries). A pin moves onto the tip of the branch its `.gitmodules` entry
-declares, and a `distro-*` pin onto the commit the pinned `charly` records. It refuses to move a
-checkout that cannot be fast-forwarded. `charly task ff` is the local-sync convenience; a repinning PR
-commits the index with a plain full-index commit.
-
 ```sh
 charly task ff                                 # the local sync: move every pin; stages the gitlinks, commits nothing
 charly task pins --param MODE=ff --param SCOPE=charly,plugin-task   # a repinning PR: move only the named pins
@@ -239,17 +208,12 @@ worktrees and branches, scoped to that slug's own work.
 
 ## How the org is laid out
 
-Each repo this one pins is a submodule at its root (whether every org repo is pinned is the
-[Census](ORG.md#census)'s question), and a repo's name carries its class: bare names
-for the core and contract repos (`charly`, `sdk`, `spec`, `marketplace`, `docs`), for appliances
-and for forks, and a class prefix for everything else — `distro-`, `layer-`, `plugin-`, `pod-`, `vm-`, `box-`, `cloud-`,
-`charly-`/`pkg-`, `asset-`. The org map ([ORG.md](ORG.md)) lists every pinned repo by class.
+Each repo this one pins is a submodule at its root. The org map ([ORG.md](ORG.md)) lists them by class.
 
 ## The documents in this repository
 
 Each fact has one owner. This map names every root document, what it is for and what it is
-authoritative for; every other document cites the owner by its purpose and by the IDs and
-names the owner defines, never by position (GUIDANCE.md, *Referring to another document*).
+authoritative for; every other document names the owner and repeats nothing of it.
 
 **The door** — doing something that works.
 
@@ -264,7 +228,7 @@ names the owner defines, never by position (GUIDANCE.md, *Referring to another d
 | Document | What it is | Authoritative for |
 |---|---|---|
 | [AGENTS.md](AGENTS.md) | the rulebook | every rule a change must meet, for every mind alike: C0–C12, the keeper questions K1–K8, the mandates, the umbrella rules U1–U5, what the validator checks |
-| [DESIGN.md](DESIGN.md), [DESIGN.cue](DESIGN.cue), `design/` | the design | what must be true of charly: the four laws D-CHARLY-1 to D-CHARLY-4, the rules `D-<AREA>-<n>`, and the names of the parts of the tool; `DESIGN.cue` is its schema, the contract core uses, and `design/` its examples and negatives |
+| [DESIGN.md](DESIGN.md), [DESIGN.cue](DESIGN.cue), `design/` | the design | what must be true of charly, and the names of the parts of the tool; `DESIGN.cue` is its schema, the contract core uses, and `design/` its examples and negatives |
 | [HOP.md](HOP.md), [HOP.cue](HOP.cue), `hop/` | the Hive Optimization Protocol | how the minds of a hive work one backlog together on the issues' and pull requests' threads: the message and its header, the path of an issue and of a pull request, hand-over, the quiet owner, verdicts and approvals, the `STATUS` by which a mind says it is free and what it can prove, the `HELP` by which it calls for a step or a share, attribution in messages, descriptions and commits, the issue and pull request templates; `HOP.cue` is its machine shape and `hop/` its negative fixtures |
 | [HIVE.md](HIVE.md) | the hives | which part of the org's work a session joins: what a hive is, the area and target hives, how `hive:` is set, how a session chooses its hive and finds the other members, how the hives decide together, and why the charly hive is guarded |
 | [DGM.md](DGM.md) | the hive's objective | what the hive optimizes and how it is read from the record: the demand grid and the score, the hive view, the process measures, whether the hive improves itself, which model and harness improve it, the archive rule and the recursive benchmark |

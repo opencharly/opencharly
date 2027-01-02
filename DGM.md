@@ -1,7 +1,7 @@
 # DGM.md — the hive's objective: coverage, width, cost, generality and self-improvement
 
 The hive changes the rulebook, the skills and the HOP tooling — the program that does the
-changing — and proves each change on the committed tree it will push (C11), and a runtime
+changing — and proves each change on the committed tree it will push, and a runtime
 change with a live `charly check run` on each affected `disposable: true` target. No other
 page states what it is optimizing. This page states that: a demand grid built from the org's own issues,
 the shares read from it, the process and self-improvement measures beside them, the archive
@@ -33,7 +33,7 @@ The trade that makes it honest is the one a Gödel machine cannot make. Schmidhu
 must *prove* a rewrite raises expected utility, which no real system computes; DGM replaces the
 proof with a measured benchmark, and inherits reward hacking. The hive splits the question
 instead: where it is reproducible, the gate is the proof (C11); where it is a value judgement
-— what the product should be — only the keeper's signature decides (C3, K1/K2). That split is
+— what the product should be — only the keeper's signature decides. That split is
 why an agent may improve the hive and may not rewrite the constitution.
 
 ## 2. The parts, mapped once
@@ -214,7 +214,7 @@ confidence (HOP.md, *Attribution*), so the record says which configuration did w
 - **Roles.** The implementer is the merged pull request's trailer block; the analyst, the
   experimenter and the planner are the headers of the `RCA`, `SPIKE` and `PLAN`; the validator
   is the verdict's `Model:`. A description with no trailer block is a person's. A pull request
-  older than the protocol is read from its footer's `Assisted-by:` line, split by the supported harness names (U5). Calibration reads the tier of the pull request's
+  older than the protocol is read from its footer's `Assisted-by:` line, split by the supported harness names. Calibration reads the tier of the pull request's
   description.
 - **Per configuration** — model × harness, per hive and per role: volume, clean rate,
   first-head `PASS` rate, rounds, escapes, voided claims, `ASK` latency, `G`, the
@@ -290,7 +290,7 @@ measured:
 - **the survivor filter** (*Coverage, width, cost and generality*) — a closed issue is not a solved one; a fabricated close does
   not count, and an escape costs the fix that caused it.
 - **the gate on the committed tree** — the change is judged by the gate of its change class on
-  the committed tree it will push, over everything the repository's own CI runs (C11), and the
+  the committed tree it will push, over everything the repository's own CI runs, and the
   required workflow is defined in `opencharly/.github` — another repository than the one under
   review.
 - **the fresh validator** — a context that never authored the change, re-deriving every claim
@@ -322,8 +322,7 @@ requested rather than assumed.
 
 This page adds no command, word, plugin, store, service or persisted metrics file. The grid, the
 hive view and every measure beside them are a view computed at read time from records that
-already exist, which is `D-STATE-1` (core keeps only the state, what was settled and the
-store; everything else is seen by reading it) — a metrics file with no reader is dead on
+already exist; a metrics file with no reader is dead on
 arrival. It records no measured result of a wave,
 because such a value goes stale and the record of a wave belongs to the pull request that takes
 it. A cell or hive regression is reported, not adjudicated: whether a class of

@@ -5,8 +5,7 @@ like. This file describes the **images** that prepare one, and the **lease image
 container is run from, so the features those three files specify are available without
 anyone assembling the host by hand.
 
-Every section of this page carries an ID — `IMG-<AREA>` for a section, `IMG-<AREA>-<n>` for one
-inside it. An ID is never reused or renumbered; cite a section by its ID, never by its place.
+Every section has an ID that never changes.
 
 The words this page relies on:
 
@@ -18,10 +17,7 @@ The words this page relies on:
 - **crabbox** is the remote-execution tool the org vendors (ORG.md, `crabbox/`); it runs
   work in leases, and every image, path and file name in this contract that contains `crabbox` is named
   after it.
-- **Candy**, **box**, **check** and **check instance** are charly's words;
-  [GUIDANCE.md](GUIDANCE.md) defines them.
-- **RDD7** and **RDD8** are two numbered sets of Risk Driven Development measurements
-  (AGENTS.md, C2), and the code after the number names one measurement of the set. Their
+- **RDD7** and **RDD8** are two numbered sets of Risk Driven Development measurements, and the code after the number names one measurement of the set. Their
   records are not kept in this repository's tree; the merged pull requests that name them,
   at tags `v2026.295.0411`, `v2026.295.0424` and `v2026.295.0932`, are in its history.
 

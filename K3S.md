@@ -4,14 +4,9 @@ k3s configured against the **one shared containerd** from [CONTAINERD.md](CONTAI
 with crun as the runtime family and krun for microVM pods — plus a tested backup and restore
 procedure for the whole cluster.
 
-This is one of charly's host references. It is for whoever prepares a host for charly's
-containerd driver; "you" on this page is that reader. [IMAGE.md](IMAGE.md) specifies the
-images that prepare such a host. The measurements on this page come from two machines, the
-**measured hosts**: the **btrfs host** and the **XFS host**, with the filesystem layouts of
-CONTAINERD.md `CTR-BTRFS` and CONTAINERD.md `CTR-XFS`.
+The measurements come from the two **measured hosts** of CONTAINERD.md.
 
-Every section of this page carries an ID — `K3S-<AREA>` for a section, `K3S-<AREA>-<n>` for one
-inside it. An ID is never reused or renumbered; cite a section by its ID, never by its place.
+Every section has an ID that never changes.
 
 Baseline: k3s ≥ 1.30 (tested 1.36.5+k3s1), containerd ≥ 2.3 with the CRI config from
 CONTAINERD.md, cgroup v2, systemd, crun/krun.
@@ -251,13 +246,8 @@ config, e.g. `https://127.0.0.1:6444`); the cluster CA is unchanged, so a pre-ex
 kubeconfig keeps working. Measured: node `Ready` in seconds (~3 s), workloads and the PVC object back,
 CoreDNS resolving, and pods reusing images already in the shared containerd (no re-pull).
 
-This destructive restore was executed on one of the measured hosts on its keeper's explicit direction (the
-keeper is the role of whoever is responsible for a host, any mind: they set it up,
-they decide what may be done to it, and the loss is theirs if it breaks) during the specification spikes (a spike is a small
-experiment that answers one question before anything is built on the answer — AGENTS.md, C2).
-It is not something an agent validated on its own: these hosts are not `disposable: true`, the mark on
-a deployment that whoever works with charly may destroy and rebuild without asking
-(AGENTS.md, "Disposable-Only Autonomy").
+This destructive restore was executed on one of the measured hosts on its keeper's explicit
+direction. Never do it on a host that is not yours to lose.
 
 **Recreate pods that mount restored volumes.** A pod that survived the datadir loss keeps the
 kubelet bind mount of the *deleted* local-path directory, so it sees an empty or missing

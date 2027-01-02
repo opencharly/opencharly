@@ -30,7 +30,7 @@ or picking the work back up after an interruption.
    work loop*: the closed list K1 to K8, and what is never a question).
 5. **The threads are the record, and an interruption only adds to it** (HOP.md rule 1). A new
    message, a wake, a worker's report: none resets it. Work that is on no thread yet is filed as
-   an issue first (AGENTS.md, *Issue first*).
+   an issue first.
 6. **Read the threads first, then act.** On every interruption, read what you own and what is
    due before doing anything else.
 7. **A status is read from the artifact, never from memory** (`/charly-internals:evidence`).

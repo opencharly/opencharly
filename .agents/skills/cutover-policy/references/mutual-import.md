@@ -26,8 +26,7 @@ yours.
    and the proof that references resolve to the core repository's own tests. Delete the reverse
    edge and its bed; the cycle is gone and each repository keeps the proof it owns. A cycle that
    no test causes is judged by what forms it: a document that uses itself in a
-   circle does not load (D-DOCUMENT-16), nodes that do are invalid (D-PLAN-1), and releases may use
-   each other in one (D-WORD-12).
+   circle does not load.
 
 **Done when:** one side's `box validate` is green with no branch refs in the shipped tree, and
 the ordered legs that follow cite its tag.

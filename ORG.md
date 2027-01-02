@@ -5,27 +5,20 @@ submodules — gitlinks — flat at its root, so the submodule path equals the r
 but one alias: `.github` is pinned at the `dotgithub/` path. This file is the inventory of
 those pins.
 
-Every submodule is listed in this map, grouped by what it is. Each class has its placement rule,
-stated in the repo's class or prefix where it has one, and any repo that takes none sits in the
-product-and-tooling class where its row says so. The rule itself is stated once in
-the rulebook ([AGENTS.md](AGENTS.md), the *Repo classes and naming* mandate); this map only *places* each class. A change
-that adds, renames or retires a submodule changes its row here in the same commit.
-
-The words the classes are described in — word, node, plugin, release, box,
-check and copy — are taught in [GUIDANCE.md](GUIDANCE.md); [DESIGN.md](DESIGN.md) has
-their exact definitions.
+Every submodule has one row, in the class that the rulebook gives it. A change
+that adds, renames or retires a submodule changes its row in the same commit.
 
 | class | prefix | repos | what that class holds |
 |---|---|---|---|
 | core and contract, with the shared plugin binary | bare names | 6 | the core binary, the shared plugin binary, the contract module, the SDK, the generated corpus, the site |
-| distro image families | `distro-` | 5 | an operating system's image: its base and builder, the words only it serves, its `vm` nodes and their checks |
+| distro image families | `distro-` | 5 | an operating system's image: its base and builder, its machines and their checks |
 | package repositories | `charly-`, `pkg-` | 8 | the published native package repos, the packaging sources they are built from, and the plugin that generates them |
-| product families | `layer-` | 107 | ONE product family, with its own files beside it, and its image, its `vm` node and their checks where it has them |
-| plugins | `plugin-` | 128 | the plugin that serves one word, one command or one type of values, with what belongs to it, named after it (D-TEXT-4, D-CHARLY-1) |
-| pods | `pod-` | 45 | ONE node whose word is `pod` — a box that runs something |
-| virtual machines | `vm-` | 2 | nodes whose word is `vm` and that make the machines of a cluster; any other one lies with the image or product family to which it belongs |
-| standalone boxes | `box-` | 0 | ONE node that is a box, and its checks, where it belongs to no distro or product family |
-| cloud environments | `cloud-` | 0 | a cloud-environment family: the generic cloud word, one target word per cloud, what each plans and runs, and their checks |
+| product families | `layer-` | 107 | ONE product family, with its own files beside it, and its image, its machine and their checks where it has them |
+| plugins | `plugin-` | 128 | the plugin that serves one word, named after it |
+| pods | `pod-` | 45 | ONE pod |
+| virtual machines | `vm-` | 2 | the machines of a cluster; any other one lies with its image or product family |
+| standalone boxes | `box-` | 0 | ONE box that belongs to no distro or product family |
+| cloud environments | `cloud-` | 0 | a cloud-environment family |
 | data | `asset-` | 1 | what one pipeline publishes, and nothing authored by hand |
 | product and tooling | bare or product-specific | 11 | appliances, the org's shared workflows, the plugin for OpenClaw, vendored upstream forks |
 
@@ -41,33 +34,18 @@ each that does not share their prefix, and both are named after what they do rat
 they were born as: `charly-registry/` sits with the plugins, because it *is* the `charly
 registry` command plugin, and `plugin-generate-packages/` sits with the package repositories.
 
-The small classes carry a `role` column. The three large ones — product families, plugins, pods —
-are grouped by theme instead, so the heading answers "what is this group for?" and the rows stay
-a scannable index. Their themes:
-
-- **product families** — the OS and bootstrapping families, kubernetes, language runtimes, GPU/ML,
-  AI agents, dev tooling, productivity CLIs, security and connectivity,
-  desktops and terminals, desktop fixings, charly itself, the families for checks and fixtures,
-  data and vector storage, and the documentation site's toolchain with the remote-execution client;
-- **plugins** — boxes and authoring, places and engines, check and control words,
-  host and service primitives, types of values, core plumbing, agents and terminals,
-  service management;
-- **pods** — desktops and compositors, desktop fixings, AI and ML services, data and
-  infrastructure services, browsers and UI automation, charly's own tooling, and the fixtures of
-  checks.
-
 ### Core and contract
 
-6 repos — core, the shared plugin binary, the contract module, the SDK, the generated corpus and the site. Bare names are for core and contract repositories and appliances only; `charly-lib` shares the bare name of the core that it serves.
+6 repos — core, the shared plugin binary, the contract module, the SDK, the generated corpus and the site.
 
 | path | repo | role |
 |---|---|---|
-| `charly/` | [charly](https://github.com/opencharly/charly) | Core — the one binary `charly`: it reads documents, asks words, compares, runs and records; core serves no word (D-CHARLY-1). |
+| `charly/` | [charly](https://github.com/opencharly/charly) | Core — the one binary `charly`: it reads documents, asks words, compares, runs and records. |
 | `charly-lib/` | [charly-lib](https://github.com/opencharly/charly-lib) | The shared multi-call binary: ONE program of the released charly that serves every plugin packed with the binary (`opencharly/sdk/charlylib`). |
 | `docs/` | [docs](https://github.com/opencharly/docs) | The documentation site (Astro/Starlight), published at opencharly.ai; generated trees, never hand-edited. |
 | `marketplace/` | [marketplace](https://github.com/opencharly/marketplace) | The GENERATED skill/agent/workflow corpus; every supported harness loads it natively. |
 | `sdk/` | [sdk](https://github.com/opencharly/sdk) | The plugin SDK of the released core — the Go libraries a plugin's program builds on. |
-| `spec/` | [spec](https://github.com/opencharly/spec) | The contract module — the CUE schema `DESIGN.cue` and the Go types generated from it, which core uses (D-TEXT-3) and which a plugin's `plugin.cue` may import (D-PLUGIN-3). |
+| `spec/` | [spec](https://github.com/opencharly/spec) | The schema of core and plugins, and the Go types generated from it. |
 
 ### Distro image families
 

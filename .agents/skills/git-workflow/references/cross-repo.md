@@ -1,7 +1,6 @@
 # Cross-repo landing — producer first
 
-The order of the layers is AGENTS.md *The change chain* (DESIGN → spec → sdk → core and plugins →
-migrate row → content → umbrella pins); this page is how each leg lands. A consumer reads a producer
+The order of the layers is AGENTS.md *The change chain*; this page is how each leg lands. A consumer reads a producer
 from the REMOTE, at its CalVer tag. A producer change on a local branch, or in an open pull request,
 does not exist for the consumer's gate, and no producer keeps a compatibility path for a consumer
 that has not adopted its new tag.

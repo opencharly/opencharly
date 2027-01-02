@@ -15,7 +15,7 @@ before the push; whenever you change the design itself.
 
 1. **Find every governing rule in the design; cite none from memory.** **When:** you plan a change
    or cite a D-id. **Do:** read the opening of `DESIGN.md` on `main`, search both files of the design,
-   and quote the sentence or the comment of `DESIGN.cue` that the change satisfies (D-TEXT-2).
+   and quote the sentence or the comment of `DESIGN.cue` that the change satisfies.
    **Done when:** every governed change in the plan names an id and quotes its text. A quotation shows the
    reviewer the same text you read.
 2. **Judge every change by the four laws.** **When:** you place or plan a change. **Do:** read
@@ -45,23 +45,12 @@ before the push; whenever you change the design itself.
    ```
 
    Read each rule found whole, with its conditions. The design's *The parts* defines its terms.
-   In a plugin's repository, search that repository's root `DESIGN.md` too, where it has one, and
+   In a plugin's repository, search that repository's root `DESIGN.md` too, and
    read it with the umbrella's design.
 
 2. **Place what the change adds.** Say in plain words what somebody wants of it. Look for a word
-   or a type that plugins already serve for it (D-WORD-14). Then find the matching line in the
-   table of `DESIGN.md`, *Where something new belongs*, and write what that line says:
-   - for a word, read `DESIGN.md`, *A word*, to choose its verbs, and D-WORD-1, D-CHARLY-7 and
-     D-CHARLY-8 for its entry and its fields;
-   - for a field of an existing word, read D-CHARLY-7, D-CHARLY-8, D-WORD-3 and D-WORD-14;
-   - for a type, read D-VALUE-1 and D-VALUE-8;
-   - for another engine or another word that does what an existing one does, read D-WORD-13 and
-     D-VALUE-9;
-   - name the plugin and its repository by D-TEXT-4.
-
-   If the plan changes core or adds a property of the contract, judge it by D-CHARLY-5,
-   D-CHARLY-6 and D-PLUGIN-5. If the design cannot carry the need after a redesign, go to
-   *Change the design*.
+   or a type that plugins already serve for it. If there is none, `DESIGN.md` says where it belongs.
+   If the design cannot carry the need after a redesign, go to *Change the design*.
 
 3. **Run the plan conformance pass**, before the first implementation edit: one row per planned
    change (each word, field, type, property, shape, and every change of core), with its governing
@@ -102,13 +91,12 @@ before the push; whenever you change the design itself.
    as the code, and add a row for every surface the diff touches that the plan did not name. The
    description's `## Rulebook compliance` carries the map as it reads against the diff.
 
-6. **Change the design** only under D-TEXT-1, in a pull request of its own that merges before the
+6. **Change the design** only as the design itself allows, in a pull request of its own that merges before the
    code that depends on it (the rulebook's C3):
    1. Spike each way to meet the need with the design as it stands (`/charly-internals:spike`).
       Name who fails without the change. Read all of `DESIGN.md` and `DESIGN.cue` yourself.
    2. Settle it with those it affects (HIVE.md, *Deciding together*).
-   3. Draft the change by reading the whole of *How this text is used* in `DESIGN.md`:
-      D-TEXT-1, D-TEXT-2, D-TEXT-3 and D-TEXT-4. Where a shape changes, edit `DESIGN.cue`, its field comments,
+   3. Draft the change as `DESIGN.md` says that it is used. Where a shape changes, edit `DESIGN.cue`, its field comments,
       and the prose and examples of `DESIGN.md` in the same pull request. For a correction of a
       contradiction, read the rest of the design and correct the statement that the rest speaks
       against.
@@ -129,10 +117,10 @@ before the push; whenever you change the design itself.
 | Symptom | Cause | The ONE action |
 |---|---|---|
 | A comment, skill or test shows a form other than the design's | The other text is wrong | Follow the design; fix the text or file it (`/charly-internals:issues`) |
-| No rule names the thing you plan | The search used the thing's own name | Search by what it does, and place it by `DESIGN.md`, *Where something new belongs* |
-| The plan changes core for one word | The need is placed in the wrong place | Read D-CHARLY-5 and place the need again |
+| No rule names the thing you plan | The search used the thing's own name | Search by what it does, not by its name |
+| The plan changes core for one word | The need is placed in the wrong place | Place the need again |
 | The plan works only if the design changes | Not every way with the design was tried, or the design lacks the functionality | Try them first; if each is refuted, *Change the design* |
-| Code is planned, claimed or written on a design change still in review | The open change was read as if it were `main` | Stop (D-TEXT-1); plan on `DESIGN.md` of `main` |
+| Code is planned, claimed or written on a design change still in review | The open change was read as if it were `main` | Stop; plan on `DESIGN.md` of `main` |
 | The body linter refuses the map | A disposition outside the two, a debt row with no issue, or a missing winning candidate | Fix the map; file the debt and list it under `## Filed issues` |
 | A mechanical edit rewrites a line that diverges from the design | The rewritten line takes the design's form, and that form is not implemented yet | *Implement a designed feature* first, or land both together as the rulebook's *The change chain* allows |
 | A map row quotes a rule whose condition lives outside the changed code | The pass read the quoted sentence, not the rule's own condition against the whole diff | Judge every rule's condition against the complete diff before the push |

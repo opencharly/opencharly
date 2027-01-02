@@ -1,7 +1,7 @@
 ---
 name: repo-setup
 description: |-
-  Creating or onboarding a repository in the opencharly org: choosing its class and name, creating main under the org ruleset, the settings and files a repo must carry (its README; for a plugin a DESIGN.md and an AGENTS.md as well), adding it to the umbrella, what the org gate configures by itself, and how to repair the gate when it cannot produce a verdict. Load before creating, renaming, onboarding or retiring a repo or a fork, when a repo is outside the landing gate, and when the required gate is red for an infrastructure reason.
+  Creating or onboarding a repository in the opencharly org: choosing its class and name, creating main under the org ruleset, the settings and files a repo must carry (its README and its AGENTS.md; for a plugin a DESIGN.md as well), adding it to the umbrella, what the org gate configures by itself, and how to repair the gate when it cannot produce a verdict. Load before creating, renaming, onboarding or retiring a repo or a fork, when a repo is outside the landing gate, and when the required gate is red for an infrastructure reason.
 ---
 
 # repo-setup — a new repository in the org
@@ -15,10 +15,7 @@ gate is red for an infrastructure reason and cannot judge its own repair.
 ## Rules
 
 1. **The name carries the class, and the class decides what the repo may hold** (AGENTS.md, *Repo
-   classes and naming*; for a plugin also D-TEXT-4).
-   Bare names are for core and contract repos and appliances only; everything else takes its
-   prefix — `distro-`, `charly-`/`pkg-`, `layer-`, `plugin-`, `pod-`, `vm-`, `box-`, `cloud-`, `asset-` —
-   and a product family is a `layer-<family>` repo.
+   classes and naming*).
 2. **One owner per behaviour.** Every other repo references the owner; none copies it.
 3. **A repo holds what its name promises, with its skills beside it.** A repo whose only
    content is skills is not a class.
@@ -35,8 +32,7 @@ gate is red for an infrastructure reason and cannot judge its own repair.
    two repos must differ, the rule itself changes, once.
 6. **Content lands by pull request, from the first commit on.**
 7. **In the umbrella, the gitlink and its branch land in one commit.**
-8. **A repo ships a README to the standard. A `plugin-` repo also ships a `DESIGN.md` and an `AGENTS.md`;
-   any other repo ships an `AGENTS.md` only for rules of its own**
+8. **A repo ships a README and an `AGENTS.md`, and a `plugin-` repo a `DESIGN.md` as well**
    (`/charly-internals:guidance`).
 9. **The org decides a repository's pull-request checks; a repository adds no pull-request CI of
    its own.** `ci/classes.yml` in `opencharly/.github` classes a repository by its name, and the
