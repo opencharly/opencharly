@@ -6,6 +6,10 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { buildMessage, parseMessage, type Message, type Post } from "./hop.ts";
 import { asFinding, breakingSubject, citationProblems, cueVet, descriptionAuthor, designRowId, filedKeys, footerLine, githubProducer, gitlinkMove, guardedFiles, guardedPath, implementedIssue, isDesignChange, localDiff, localProducerDocs, mixedDesignProblems, prProblems, producerFilesDoc, remoteProducerDocs, signOff, statProblems, submoduleUrl, voidedApproval, type DiffFile, type PrFacts } from "./prcheck.ts";
+import { GIT_LOCATION_VARS } from "./sessions.ts";
+
+// A git hook names its own repository in these variables, and the cases below would write to it.
+for (const name of GIT_LOCATION_VARS) delete process.env[name];
 
 // The schema is HOP.cue, vetted by the pinned CUE binary — the same pair pr-check uses.
 const cue = execFileSync("bash", [new URL("../../design-cue.sh", import.meta.url).pathname], { encoding: "utf8" }).trim().split("\n").pop()!;

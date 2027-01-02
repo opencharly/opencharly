@@ -24,7 +24,11 @@ import type { Recorded } from "./hop.ts";
 const TOOLSET_DIR = dirname(fileURLToPath(import.meta.url));
 
 /** The variables by which git names a repository other than the one at the working directory. */
-const GIT_LOCATION_VARS = ["GIT_DIR", "GIT_COMMON_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_PREFIX", "GIT_OBJECT_DIRECTORY"];
+export const GIT_LOCATION_VARS = ["GIT_DIR", "GIT_COMMON_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE", "GIT_PREFIX", "GIT_OBJECT_DIRECTORY"];
+
+/** `env` without them: what git needs to answer about another repository than the one a hook runs for. */
+export const foreignRepoEnv = (env: Record<string, string | undefined>): Record<string, string | undefined> =>
+  Object.fromEntries(Object.entries(env).filter(([k]) => !GIT_LOCATION_VARS.includes(k)));
 
 /**
  * The state directory: `GH_STATE_DIR`, else `<git common dir>/charly-hop` of the clone that
@@ -35,8 +39,7 @@ const GIT_LOCATION_VARS = ["GIT_DIR", "GIT_COMMON_DIR", "GIT_WORK_TREE", "GIT_IN
  */
 export function stateDir(cwd: string = TOOLSET_DIR, env: Record<string, string | undefined> = process.env): string {
   if (env.GH_STATE_DIR) return env.GH_STATE_DIR;
-  const gitEnv = Object.fromEntries(Object.entries(env).filter(([k]) => !GIT_LOCATION_VARS.includes(k)));
-  const common = execFileSync("git", ["rev-parse", "--path-format=absolute", "--git-common-dir"], { cwd, encoding: "utf8", env: gitEnv }).trim();
+  const common = execFileSync("git", ["rev-parse", "--path-format=absolute", "--git-common-dir"], { cwd, encoding: "utf8", env: foreignRepoEnv(env) }).trim();
   return join(common, "charly-hop");
 }
 
