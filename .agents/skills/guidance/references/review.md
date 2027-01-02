@@ -58,8 +58,9 @@ reader decides what each one means.
 15. **Figures agree.** A figure stated twice — a table and the prose that quotes it — is the
     same in both; a measured figure names the command that re-measures it; a version, pin or
     count that moves names the command that prints it instead of copying it.
-16. **The shape and the budget** of the page's standard hold: `skill-standard.md`,
-    `agents-md-standard.md`, `readme-standard.md`; `wc -l` gives the budget.
+16. **The shape** of the page's standard holds: `skill-standard.md`, `agents-md-standard.md`,
+    `readme-standard.md`. Nothing stands there that its reader does not need, however short it is, and
+    nothing is missing, however long it gets.
 17. **One owner per fact.** A closed set (HOP's verbs, the brand tagline, a rule's
     id list) is stated by its owner; every other page points to it rather than repeating it.
 18. **Commands are written to be safe as read.** A git path argument whose text is not fixed is

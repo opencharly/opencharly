@@ -19,7 +19,7 @@ The README footer's one source is the umbrella's `brand/readme-footer.md`; it ho
 tagline. A README never paraphrases either; a change to the tagline changes every page that
 carries it in the same cutover.
 
-## A subrepo README — about 60 lines
+## A subrepo README
 
 ```markdown
 # <repo>
@@ -94,4 +94,4 @@ step names the rulebook rule it follows by ID or name and never restates it.
 ## How it is checked
 
 A reader checks it with the review (`review.md`): the title, the sections in order with no
-other, the `## OpenCharly` block equal to `brand/readme-footer.md` in the umbrella, the budget.
+other, the `## OpenCharly` block equal to `brand/readme-footer.md` in the umbrella.

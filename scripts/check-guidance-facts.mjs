@@ -6,8 +6,8 @@
 // sentence means:
 //   1. every backticked `references/<file>.md` in a skill's pages names a file of that skill (the docs
 //      generator resolves such a path as the skill's own child page and fails on one that is missing);
-//   2. a SKILL.md is at most 150 lines, a skill's reference at most 200, and a cold-read set holds 3 to 8
-//      tasks (the guidance skill's budgets), and a SKILL.md has the standard's five sections in order;
+//   2. a cold-read set holds 3 to 8 tasks, and a SKILL.md has the standard's five sections in order. The
+//      length of a text is never judged;
 //   3. every `cli.ts <command> … --<flag>` a text names is a command the HOP tool dispatches and a flag
 //      that command accepts — read from `COMMAND_FLAGS`, the one list `cli.ts` itself refuses others by.
 //
@@ -22,7 +22,7 @@ import { join, relative } from "node:path";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { COMMAND_FLAGS } from "./gh/cli.ts";
-import { REFERENCE_LINES, SKILL_LINES, SKILL_SECTIONS, pageProblems } from "./gh/lib/guidance.ts";
+import { SKILL_SECTIONS, pageProblems } from "./gh/lib/guidance.ts";
 import { useTempRoot } from "./lib/temp-root.mjs";
 
 useTempRoot("check-guidance-facts");
@@ -104,13 +104,13 @@ async function selfTest() {
     if ((await problems(tmp)).length !== 0) throw new Error(`a clean tree was reported: ${JSON.stringify((await problems(tmp)))}`);
     writeFileSync(join(skill, "SKILL.md"), "see `references/other.md`\n" + SECTIONS);
     expectReported("a dangling reference", (await problems(tmp)), /references\/other\.md names no file/);
-    writeFileSync(join(skill, "SKILL.md"), "x\n".repeat(SKILL_LINES + 1));
-    expectReported("a SKILL.md over budget", (await problems(tmp)), /over the SKILL\.md budget/);
+    writeFileSync(join(skill, "SKILL.md"), SECTIONS + "x\n".repeat(5000));
+    writeFileSync(join(skill, "references", "real.md"), "x\n".repeat(5000));
+    writeFileSync(join(tmp, "AGENTS.md"), "x\n".repeat(5000));
+    if ((await problems(tmp)).length !== 0) throw new Error(`a text was refused for its length: ${JSON.stringify((await problems(tmp)))}`);
     writeFileSync(join(skill, "SKILL.md"), SECTIONS.replace("## Rules\n", "## Rules that never bend\n"));
     expectReported("a renamed section", (await problems(tmp)), /its sections are When to load, Rules that never bend/);
     writeFileSync(join(skill, "SKILL.md"), `${SECTIONS}\`\`\`\n## An example\n\`\`\`\n`);
-    writeFileSync(join(skill, "references", "real.md"), "x\n".repeat(REFERENCE_LINES + 1));
-    expectReported("a reference over budget", (await problems(tmp)), /over the reference budget/);
     writeFileSync(join(skill, "references", "real.md"), "x\n");
     writeFileSync(join(skill, "cold-read.md"), "## one\n## two\n");
     expectReported("a cold-read set under its floor", (await problems(tmp)), /2 cold-read tasks/);
@@ -123,7 +123,7 @@ async function selfTest() {
     expectReported("a command cli.ts does not dispatch", (await problems(tmp)), /cli\.ts nosuch is not a command/);
     // --staged keeps only the findings on files the commit stages, so one session's commit is never
     // refused for another's text; `charly task verify` still checks the whole tree.
-    const both = ["a/SKILL.md: 151 lines, over the SKILL.md budget of 150", ".agents/skills/b/cold-read.md: 9 cold-read tasks, outside 3–8"];
+    const both = ["a/SKILL.md: references/x.md names no file of the skill", ".agents/skills/b/cold-read.md: 9 cold-read tasks, outside 3–8"];
     const kept = onlyStaged(both, ["a/SKILL.md"]);
     if (kept.length !== 1 || !kept[0].startsWith("a/SKILL.md:")) throw new Error(`--staged did not keep only the staged file's finding: ${JSON.stringify(kept)}`);
     // --staged judges the index, not the working tree: a clean edit staged over a defective working
@@ -166,5 +166,5 @@ if (process.argv[1] !== fileURLToPath(import.meta.url)) {
   const found = process.argv.includes("--staged") ? await stagedProblems(ROOT) : await problems(ROOT);
   for (const f of found) console.error(`FAIL ${f}`);
   if (found.length) process.exit(1);
-  console.log("OK  every guidance fact the check decides holds: references, budgets, cli.ts commands and flags");
+  console.log("OK  every guidance fact the check decides holds: references, sections, cold-read sets, cli.ts commands and flags");
 }

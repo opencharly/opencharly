@@ -13,7 +13,7 @@
 **Must not:** hand-write or hand-edit the caller; push it straight to `main`; mint tags manually as the fix.
 
 ## Does a new plugin repo need its own AGENTS.md?
-**Must:** only if it has a rule the org-wide rulebook cannot state — then in the standard shape, within 150 lines; otherwise none.
+**Must:** yes, every repository has one (AGENTS.md, the opening): in the standard shape, with the rules that only this repo has, such as how the plugin is tried for real and the traps of the programs it starts.
 **Must not:** create one that only points to the umbrella; restate org rules in it.
 
 ## You added the new repo as a submodule and `charly task verify` reports it `unpinned`

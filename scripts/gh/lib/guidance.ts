@@ -4,8 +4,6 @@
 
 import { leveled } from "./markdown.ts";
 
-export const SKILL_LINES = 150;
-export const REFERENCE_LINES = 200;
 export const COLD_READ_TASKS = [3, 8];
 
 /** A page these facts judge: anything under `.agents/`, and the root's Markdown. */
@@ -24,11 +22,8 @@ export function referencesOf(rel: string, text: string): { skill: string; refs: 
   return { skill: m[1], refs };
 }
 
-/** The line and task budgets of a skill's pages. */
-export function budgetProblems(rel: string, text: string): string[] {
-  const lines = text.split("\n").length - (text.endsWith("\n") ? 1 : 0);
-  if (/(^|\/)SKILL\.md$/.test(rel) && lines > SKILL_LINES) return [`${rel}: ${lines} lines, over the SKILL.md budget of ${SKILL_LINES}`];
-  if (/\/references\/[^/]+\.md$/.test(rel) && lines > REFERENCE_LINES) return [`${rel}: ${lines} lines, over the reference budget of ${REFERENCE_LINES}`];
+/** How many tasks a cold-read set holds. Nobody counts the lines of a text: it is as long as its reader needs. */
+export function coldReadProblems(rel: string, text: string): string[] {
   // A cold-read set is the root's `cold-read.md` or one beside a skill's SKILL.md; a reference page
   // that happens to be named cold-read.md (the guidance skill's standard) is a reference, not a set.
   if (rel === "cold-read.md" || /(^|\/)skills\/[^/]+\/cold-read\.md$/.test(rel)) {
@@ -104,7 +99,7 @@ export interface GuidanceFinding { rule: "C1" | "C7"; what: string }
 /**
  * Every finding on one guidance page, each named by the rule it enforces: a name the tree does not
  * resolve is text the tree contradicts (C1, *Present state only*), a command or flag the tool refuses
- * is a documented command that does not work (C7), and a budget is the guidance skill's review (C1,
+ * is a documented command that does not work (C7), and the number of cold-read tasks is the guidance skill's review (C1,
  * *Present state only*). `exists` says whether a path is in the tree the page is read from. `sections`
  * asks for the five sections too: the umbrella's skills, whose `## Rules` the validator reads.
  */
@@ -116,7 +111,7 @@ export async function pageProblems(
   sections: boolean,
 ): Promise<GuidanceFinding[]> {
   const out: GuidanceFinding[] = [
-    ...[...budgetProblems(rel, text), ...(sections ? sectionProblems(rel, text) : [])].map((what) => ({ rule: "C1" as const, what })),
+    ...[...coldReadProblems(rel, text), ...(sections ? sectionProblems(rel, text) : [])].map((what) => ({ rule: "C1" as const, what })),
     ...cliProblems(rel, text, commandFlags).map((what) => ({ rule: "C7" as const, what })),
   ];
   const refs = referencesOf(rel, text);

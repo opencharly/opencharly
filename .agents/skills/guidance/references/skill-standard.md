@@ -73,9 +73,9 @@ description: |-
 
 - **Order:** sections in order of use; inside a section, what is irreversible or blocks the push
   first, the normal path next, the rare case last.
-- **Budgets:** `SKILL.md` at most 150 lines, a reference at most 200, a cold-read set 3 to 8
-  tasks. `scripts/check-guidance-facts.mjs` holds them, in the commit hook, `charly task verify`
-  and `pr-check`. A reference covers one sub-phase, carries no frontmatter, and is loaded only at
+- **Length:** what the reader of that moment needs, and nothing else; no number of lines decides. A
+  cold-read set has 3 to 8 tasks, which `scripts/check-guidance-facts.mjs` checks in the commit hook,
+  `charly task verify` and `pr-check`. A reference covers one sub-phase, carries no frontmatter, and is loaded only at
   the step that names it.
 - **Pointers:** another skill is cited as `/charly-<family>:<skill>`; a rule by its id.
 - **Cold-reader tasks:** `cold-read.md` beside `SKILL.md` (`references/cold-read.md`).
@@ -84,7 +84,7 @@ description: |-
 
 One file, `.agents/agents/<name>.md`: its frontmatter, the role in one paragraph, its inputs,
 the steps it runs, the exact output format it returns. It points to the skill that owns its
-subject and never restates that skill or the rulebook. Budget: 150 lines.
+subject and never restates that skill or the rulebook.
 
 ## Where the file lives
 
@@ -103,5 +103,5 @@ subject and never restates that skill or the rulebook. Budget: 150 lines.
 ## How it is checked
 
 A reader checks it with the review (`review.md`): frontmatter and directory name agree, the
-five sections exist in order, the budgets hold, every listed reference exists and every
+five sections exist in order, every listed reference exists and every
 reference file is listed, the cold-reader tasks are present.
