@@ -241,8 +241,8 @@ versions of one plugin work side by side.
 changes: another content under the same version is refused.
 - The `charly.yml` beside `plugin.cue` says which other plugins it needs and in which version, and holds the boxes for its own programs, as every document does.
 
-**D-PLUGIN-11 The contract is one CUE file**, published like a plugin (`ghcr.io/opencharly/contract`) and packed into charly. An author checks a plugin against it with CUE's own tool:
-beside `plugin.cue` stands `check.cue`, which says `contract.#Plugin`. Nothing is generated from it.
+**D-PLUGIN-11 The contract is one CUE file**, published like a plugin (`ghcr.io/opencharly/design`) and packed into charly. An author checks a plugin against it with CUE's own tool:
+beside `plugin.cue` stands `check.cue`, which says `design.#Plugin`. Nothing is generated from it.
 
 **D-PLUGIN-12 The release that made something takes it away**, and hands it over when another one is used. The record names it.
 - The new one looks at what is there, in its own fields. What is as it shall be stays untouched, also if the former release called a field otherwise; but a field that
