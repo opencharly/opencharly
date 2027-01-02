@@ -6,9 +6,6 @@
 #   2 contract   DESIGN.cue is valid CUE
 #   3 shapes     every `#Name` the text cites is defined in DESIGN.cue
 #
-# That the examples run is the work of the tests of the plugins they name (D-TEXT-3), and that core
-# holds no word is checked in core's own repository (D-CHARLY-1).
-#
 # Usage: bash scripts/design-rules.sh [root]              (uses scripts/design-cue.sh for the pinned cue)
 #        bash scripts/design-rules.sh --self-test         (mutates copies; proves each refusal fires)
 set -euo pipefail
