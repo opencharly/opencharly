@@ -239,6 +239,8 @@ if (argv.includes("--self-test")) {
     ["a reservation is not honoured", "contract", H, (s) => s.replace("if (!st.owner && st.reservation && st.reservation.to !== m.from) {", "if (false) {")],
     ["another agent claims at the stated time, not Time later", "contract", H, (s) => s.replace("p.at >= k.at + (k.asker === m.from ? 0 : t)", "p.at >= k.at")],
     ["a takeover ASK states no time", "contract", H, (s) => s.replace("utcEpoch(m.takeover) >= p.at + t)", "true)")],
+    ["a name that is no slug is recorded", "trailer", CLI, (s) => s.replace("if (name && !isSlug(name)) throw", "if (false) throw")],
+    ["a recorded name that is no slug holds its session", "trailer", SE, (s) => s.replace("agent: isSlug(parsed?.agent) ? parsed.agent : undefined", "agent: str(parsed?.agent)")],
     ["a reserved slug is recorded as the session's", "trailer", CLI, (s) => s.replace("const own = agent === KEEPER || agent === VALIDATOR ? (rec.agent ?? \"\") : agent;", "const own = agent;")],
     ["Assisted-by is not checked", "contract", H, (s) => s.replace("if (t[\"Assisted-by\"] !== want) out.push(", "if (false) out.push(")],
     ["the To: table is not checked", "contract", H, (s) => s.replace("const [lo, hi] = m.takeover ? [1, 1] : r.to;", "const [lo, hi] = [0, Infinity];")],
@@ -1503,11 +1505,11 @@ async function contract() {
       const dir = mkdtempSync(join(tmpdir(), "sessions-"));
       try {
         eq(JSON.stringify(S.readSession(dir, "Claude Code", "s1")), "{}", "readSession: an unrecorded session has no record");
-        S.recordSession(dir, "Claude Code", "s1", { agent: "work-a", model: "M" });
-        eq(S.readSession(dir, "Claude Code", "s1").agent, "work-a", "recordSession and readSession round-trip the slug");
-        S.recordSession(dir, "Claude Code", "s1", { agent: "work-b" });
+        S.recordSession(dir, "Claude Code", "s1", { agent: "work-a-bee", model: "M" });
+        eq(S.readSession(dir, "Claude Code", "s1").agent, "work-a-bee", "recordSession and readSession round-trip the slug");
+        S.recordSession(dir, "Claude Code", "s1", { agent: "work-b-bee" });
         const r = S.readSession(dir, "Claude Code", "s1");
-        eq(`${r.agent}/${r.model}`, "work-b/M", "a second record replaces what it names and keeps the rest");
+        eq(`${r.agent}/${r.model}`, "work-b-bee/M", "a second record replaces what it names and keeps the rest");
         eq(JSON.stringify(S.readSession(dir, "OpenCode", "s1")), "{}", "another harness with the same session id sees no record");
         expect(/^[A-Za-z0-9._-]+$/.test(S.sessionKey("Claude Code", "a/b:c")), "sessionKey is path-safe whatever the names carry");
       } finally {
@@ -1759,17 +1761,35 @@ async function trailer() {
   expect(r.code === 0 && r.out.startsWith("## ANSWER refuses\n\nFrom: slug-x-bee\nTo: peer-bee-worker\n"), `build writes an ANSWER's decision on its verb line (exit ${r.code}: ${r.err})`);
   r = await cli(["build", "ISSUE", "--from", "a-person-bee", "--body-file", prBody]);
   eq(r.out, "## ISSUE\n\nFrom: a-person-bee\n\n## Issue\nCloses acme/widget#1.\n", "build --from writes a person's description, with no footer");
-  r = await cli(["header", "--confidence", "syntax check only"], { env: { CLAUDE_CODE_SESSION_ID: "cc-9", COORD_AGENT: "a", COORD_MODEL: "M" } });
+  r = await cli(["header", "--confidence", "syntax check only"], { env: { CLAUDE_CODE_SESSION_ID: "cc-9", COORD_AGENT: "slug-x-bee", COORD_MODEL: "M" } });
   expect(r.code === 0 && r.out.includes("Harness: Claude Code\nSession: cc-9\n"), "header reads Claude Code's own session id");
-  r = await cli(["header", "--agent", "a", "--model", "M", "--confidence", "documentation reviewed"]);
+  r = await cli(["header", "--agent", "slug-x-bee", "--model", "M", "--confidence", "documentation reviewed"]);
   expect(r.code === 5 && /missing --harness, --session/.test(r.err), "header refuses a block with no session (exit 5)");
   // A reserved slug names the one message it is passed for; the session's record keeps its own.
   const rs = { env: { CLAUDE_CODE_SESSION_ID: "cc-reserved", COORD_AGENT: "" } };
-  await cli(["header", "--agent", "own-slug", "--model", "M", "--confidence", "documentation reviewed"], rs);
+  await cli(["header", "--agent", "own-slug-bee", "--model", "M", "--confidence", "documentation reviewed"], rs);
   r = await cli(["header", "--agent", "keeper", "--model", "M", "--confidence", "documentation reviewed"], rs);
   expect(r.code === 0 && r.out.startsWith("From: keeper\n"), "a message passed --agent keeper is From: keeper");
   r = await cli(["header", "--model", "M", "--confidence", "documentation reviewed"], rs);
-  expect(r.code === 0 && r.out.startsWith("From: own-slug\n"), "a reserved slug is never recorded: the next command is the session's own slug again");
+  expect(r.code === 0 && r.out.startsWith("From: own-slug-bee\n"), "a reserved slug is never recorded: the next command is the session's own slug again");
+  // A name that is no slug is refused before it is recorded, and one that stands in a record holds no session to it.
+  {
+    const iso = mkdtempSync(join(tmpdir(), "no-slug-"));
+    const ro = { env: { CLAUDE_CODE_SESSION_ID: "cc-none", COORD_AGENT: "", GH_STATE_DIR: iso } };
+    const head = (...more) => cli(["header", ...more, "--model", "M", "--confidence", "documentation reviewed"], ro);
+    try {
+      r = await head("--agent", "two-words");
+      expect(r.code === 5 && /'two-words' is not a slug: .*such as two-words-worker/.test(r.err), `a name that is no slug is refused, with one that is (exit ${r.code}: ${r.err.trim()})`);
+      r = await head("--agent", "two-words-bee");
+      expect(r.code === 0 && r.out.startsWith("From: two-words-bee\n"), `the refused name is not recorded (exit ${r.code}: ${r.err.trim()})`);
+      const S = await lib("sessions.ts");
+      writeFileSync(S.sessionPath(iso, "Claude Code", "cc-none"), JSON.stringify({ agent: "two-words", model: "M" }));
+      r = await head("--agent", "own-slug-bee");
+      expect(r.code === 0 && r.out.startsWith("From: own-slug-bee\n"), `a recorded name that is no slug holds no session to it (exit ${r.code}: ${r.err.trim()})`);
+    } finally {
+      rmSync(iso, { recursive: true, force: true });
+    }
+  }
   // ONE harness session, ONE slug. Two processes that share a harness session id share its
   // environment, so a second --agent would silently take the record over and every hook would
   // resolve the wrong identity.
@@ -1777,28 +1797,28 @@ async function trailer() {
     const iso = mkdtempSync(join(tmpdir(), "one-slug-"));
     const ro = { env: { CLAUDE_CODE_SESSION_ID: "cc-one", COORD_AGENT: "", GH_STATE_DIR: iso } };
     try {
-      r = await cli(["header", "--agent", "slug-one", "--model", "M", "--confidence", "documentation reviewed"], ro);
-      expect(r.code === 0 && r.out.startsWith("From: slug-one\n"), "the first slug of a harness session is recorded and used");
-      r = await cli(["header", "--agent", "slug-two", "--model", "M", "--confidence", "documentation reviewed"], ro);
-      expect(r.code === 5 && /already acts as 'slug-one'/.test(r.err), "a second slug on a recorded harness session is refused (exit 5)");
+      r = await cli(["header", "--agent", "slug-one-bee", "--model", "M", "--confidence", "documentation reviewed"], ro);
+      expect(r.code === 0 && r.out.startsWith("From: slug-one-bee\n"), "the first slug of a harness session is recorded and used");
+      r = await cli(["header", "--agent", "slug-two-bee", "--model", "M", "--confidence", "documentation reviewed"], ro);
+      expect(r.code === 5 && /already acts as 'slug-one-bee'/.test(r.err), "a second slug on a recorded harness session is refused (exit 5)");
       // The hooks pass --session, so the refusal must hold with it too: an explicit id names the SAME session.
-      r = await cli(["header", "--agent", "slug-two", "--harness", "Claude Code", "--session", "cc-one", "--model", "M", "--confidence", "documentation reviewed"], ro);
-      expect(r.code === 5 && /already acts as 'slug-one'/.test(r.err), "the refusal holds when --session names the same session id");
+      r = await cli(["header", "--agent", "slug-two-bee", "--harness", "Claude Code", "--session", "cc-one", "--model", "M", "--confidence", "documentation reviewed"], ro);
+      expect(r.code === 5 && /already acts as 'slug-one-bee'/.test(r.err), "the refusal holds when --session names the same session id");
       r = await cli(["header", "--model", "M", "--confidence", "documentation reviewed"], ro);
-      expect(r.code === 0 && r.out.startsWith("From: slug-one\n"), "the refused takeover leaves the session's own slug in place");
+      expect(r.code === 0 && r.out.startsWith("From: slug-one-bee\n"), "the refused takeover leaves the session's own slug in place");
       r = await cli(["header", "--agent", "keeper", "--model", "M", "--confidence", "documentation reviewed"], ro);
       expect(r.code === 0 && r.out.startsWith("From: keeper\n"), "a reserved slug is still the one message it is passed for");
       // A SUB-AGENT shares its parent's harness session: naming its parent, it signs as itself with
       // Parent:, by the environment or by the flags, and the session's record stays the parent's.
-      r = await cli(["header", "--confidence", "documentation reviewed"], { env: { ...ro.env, COORD_AGENT: "child-y", COORD_PARENT: "slug-one" } });
-      expect(r.code === 0 && r.out.startsWith("From: child-y\n") && /\nParent: slug-one\n/.test(r.out), `a sub-agent named by COORD_AGENT and COORD_PARENT signs as itself with Parent: (exit ${r.code}: ${r.out.trim()} ${r.err.trim()})`);
-      r = await cli(["header", "--agent", "child-y", "--parent", "slug-one", "--confidence", "documentation reviewed"], ro);
-      expect(r.code === 0 && r.out.startsWith("From: child-y\n") && /\nParent: slug-one\n/.test(r.out), `a sub-agent named by --agent and --parent signs as itself with Parent: (exit ${r.code}: ${r.out.trim()} ${r.err.trim()})`);
+      r = await cli(["header", "--confidence", "documentation reviewed"], { env: { ...ro.env, COORD_AGENT: "child-y-bee", COORD_PARENT: "slug-one-bee" } });
+      expect(r.code === 0 && r.out.startsWith("From: child-y-bee\n") && /\nParent: slug-one-bee\n/.test(r.out), `a sub-agent named by COORD_AGENT and COORD_PARENT signs as itself with Parent: (exit ${r.code}: ${r.out.trim()} ${r.err.trim()})`);
+      r = await cli(["header", "--agent", "child-y-bee", "--parent", "slug-one-bee", "--confidence", "documentation reviewed"], ro);
+      expect(r.code === 0 && r.out.startsWith("From: child-y-bee\n") && /\nParent: slug-one-bee\n/.test(r.out), `a sub-agent named by --agent and --parent signs as itself with Parent: (exit ${r.code}: ${r.out.trim()} ${r.err.trim()})`);
       r = await cli(["header", "--model", "M", "--confidence", "documentation reviewed"], ro);
-      expect(r.code === 0 && r.out.startsWith("From: slug-one\n") && !/\nParent:/.test(r.out), "a sub-agent never rewrites the session's record: the parent still signs as itself, with no Parent:");
-      r = await cli(["header", "--agent", "child-y", "--parent", "other-z", "--confidence", "documentation reviewed"], ro);
-      expect(r.code === 5 && /acts as 'slug-one', so a sub-agent it starts names --parent 'slug-one'/.test(r.err), "a sub-agent whose parent is not the session's own slug is refused (exit 5)");
-      r = await cli(["session", "start", "--agent", "slug-one", "--model", "M2"], { ...ro, input: "" });
+      expect(r.code === 0 && r.out.startsWith("From: slug-one-bee\n") && !/\nParent:/.test(r.out), "a sub-agent never rewrites the session's record: the parent still signs as itself, with no Parent:");
+      r = await cli(["header", "--agent", "child-y-bee", "--parent", "other-z-bee", "--confidence", "documentation reviewed"], ro);
+      expect(r.code === 5 && /acts as 'slug-one-bee', so a sub-agent it starts names --parent 'slug-one-bee'/.test(r.err), "a sub-agent whose parent is not the session's own slug is refused (exit 5)");
+      r = await cli(["session", "start", "--agent", "slug-one-bee", "--model", "M2"], { ...ro, input: "" });
       expect(r.code !== 5 && !/unknown flag/.test(r.err), `session takes --model like every command (exit ${r.code}: ${r.err.trim()})`);
       r = await cli(["header", "--confidence", "documentation reviewed"], ro);
       expect(r.code === 0 && /\nModel: M2\n/.test(r.out), "the --model session start was given is recorded for the session");
@@ -1825,14 +1845,14 @@ async function trailer() {
       writeFileSync(join(dir, name), text);
       return join(dir, name);
     };
-    const hookEnv = { CLAUDE_CODE_SESSION_ID: "cc-hook", COORD_AGENT: "hook-slug", COORD_MODEL: "Provider Model" };
+    const hookEnv = { CLAUDE_CODE_SESSION_ID: "cc-hook", COORD_AGENT: "hook-slug-bee", COORD_MODEL: "Provider Model" };
     const f1 = file("m1", "feat: x\n\nbody\n\n---\n\nAll comments should use HOP.\n\nFixes: acme/widget#3\nConfidence: analysed on a live system\nAssisted-by: Fake Model\n");
     r = await cli(["header", "--apply", f1], { env: hookEnv });
     const applied = readFileSync(f1, "utf8");
     const parsed = spawnSync("git", ["interpret-trailers", "--parse", "--no-divider"], { input: applied, encoding: "utf8" }).stdout;
     expect(
       r.code === 0 &&
-        parsed === "Fixes: acme/widget#3\nFrom: hook-slug\nHarness: Claude Code\nSession: cc-hook\nModel: Provider Model\nConfidence: analysed on a live system\nAssisted-by: Claude Code Provider Model\n",
+        parsed === "Fixes: acme/widget#3\nFrom: hook-slug-bee\nHarness: Claude Code\nSession: cc-hook\nModel: Provider Model\nConfidence: analysed on a live system\nAssisted-by: Claude Code Provider Model\n",
       "header --apply fills the HOP trailers after another trailer, derives Assisted-by over a forged one, and git reads them past a --- line",
     );
     r = await cli(["header", "--apply", file("m2", "feat: y\n")], { env: hookEnv });

@@ -406,6 +406,10 @@ function remember(harness: string, session: string, flags: Record<string, string
  * one message it is passed for, and the recorded slug stays the session's own.
  */
 function agentFor(flags: Record<string, string>): string {
+  // Refused here, before anything is recorded: HOP refuses a message from such a name.
+  for (const [by, name] of [["--agent", flags.agent], ["--parent", flags.parent], ["COORD_AGENT", process.env.COORD_AGENT], ["COORD_PARENT", process.env.COORD_PARENT]]) {
+    if (name && !isSlug(name)) throw new UsageError(`${by} '${name}' is not a slug: pass three lower-case words joined by hyphens, such as ${accountSlug(name)} (HOP.md section 1)`);
+  }
   const [harness, session] = sessionPair(flags);
   const rec = recorded(harness, session);
   // A SUB-AGENT shares its parent's harness session, so the session's record is the PARENT's. A
