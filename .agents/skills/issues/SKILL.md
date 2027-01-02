@@ -13,7 +13,7 @@ filed, when the project's keeper names a label combination to work through, and 
 
 ## Rules
 
-1. **Search the org before you file or start** (AGENTS.md, *Issue first*): a second issue is
+1. **Search the org before you file or start**: a second issue is
    duplicate work.
 2. **An issue's description is an `ISSUE` message in HOP's issue template** (HOP.md section 12):
    `## ISSUE` and `From:`, the problem statement — what happens and what should, with the

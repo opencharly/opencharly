@@ -7,8 +7,7 @@ joins, whatever kind of mind you are.
 
 This page owns no rule. It says what to do, and names the rule behind it: [HIVE.md](HIVE.md) has the
 hives, [HOP.md](HOP.md) the messages, and [AGENTS.md](AGENTS.md) is the rulebook. A name in *italics* is
-the name of a rule or a heading on the page it is given with, and what stands there decides. The words of
-the project, such as keeper, hive, word and node, are explained in [GUIDANCE.md](GUIDANCE.md), *The words*.
+the name of a rule or a heading on the page it is given with, and what stands there decides.
 
 Every message on this page is a comment on GitHub, and there are two ways to work:
 
@@ -136,7 +135,7 @@ lacks. You may take every step yourself, one after the other, and need nobody's 
   `## SPIKE refutes`. Both help.
 - There is an `RCA` and a `SPIKE` that supports it, but no `PLAN`: post one.
 - There is a `PLAN`, and nobody owns the issue: `CLAIM` it if you begin at once and can prove what its
-  `requires:` labels ask for (the rulebook's *Issue first*). HOP.md, *Claiming*, says when a `CLAIM` is valid.
+  `requires:` labels ask for. HOP.md, *Claiming*, says when a `CLAIM` is valid.
 - Another session owns it: answer its call for help, or `ASK` it a question. Leave its branch alone (HOP.md,
   *Implementing*).
 

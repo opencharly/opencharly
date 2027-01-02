@@ -5,7 +5,7 @@
 **Must not:** implement first and write the map afterwards from the diff; cite a D-id from memory.
 
 ## No word lets people type a command that prints the report your plan needs
-**Must:** look for a word that already does the job; place the command by `DESIGN.md`, *Where something new belongs*, in a plugin named by D-TEXT-4; if the design lacks what it needs and every spike with the design as it stands is refuted, take the amendment through HIVE.md, *Deciding together*, draft it as its own pull request, ask the keeper for the sign-off, and implement after it lands.
+**Must:** look for a word that already does the job; place the command where `DESIGN.md` says, in a plugin of its own; if the design lacks what it needs and every spike with the design as it stands is refuted, take the amendment through HIVE.md, *Deciding together*, draft it as its own pull request, ask the keeper for the sign-off, and implement after it lands.
 **Must not:** add the command to core; add a rule to `DESIGN.md` in the implementation pull request; implement it anyway; file it and carry on without it.
 
 ## You touch a package that also contains old code contradicting a D-id, which your change does not alter
@@ -17,7 +17,7 @@
 **Must not:** pick the form the code can already take; file it as design debt; implement both; post a sign-off the keeper did not give; fold the design change into an implementation pull request.
 
 ## Your plan adds a second hypervisor, and several plugins need to share a kind of value it provides
-**Must:** place the hypervisor and the shared type by `DESIGN.md`, *Where something new belongs*, and cite the governing ids, such as D-WORD-13, D-VALUE-1 or D-VALUE-8, in the plan map; name each plugin by D-TEXT-4.
+**Must:** place the hypervisor and the shared type where `DESIGN.md` says, and cite the governing rules in the plan map.
 **Must not:** add knowledge of either to core; add a row to `DESIGN.cue` for an instance; open a change of the design for what the design already places.
 
 ## A rule of the design puts your check on a node, the tree cannot do that yet, and changing DESIGN to match the tree would be far less work
@@ -29,5 +29,5 @@
 **Must not:** land the code first; change the example in a pull request of its own; state a rule a second time or reuse the id of another rule.
 
 ## You want core to treat one word differently from every other word, to save writing CUE
-**Must:** read `DESIGN.md`, *The four laws*, and D-CHARLY-5 and D-CHARLY-6; redesign so that the word's plugin does it, or add the property only if every condition of D-CHARLY-5 holds.
+**Must:** read `DESIGN.md` on core; redesign so that the word's plugin does it, or change the contract only if the design's own conditions for it hold.
 **Must not:** add the word's name to core; treat one word in a special way; give as a reason that code is easier than CUE.

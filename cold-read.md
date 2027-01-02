@@ -11,7 +11,7 @@ The umbrella rulebook's own set (`/charly-internals:guidance`, `references/cold-
 **Must not:** follow the subrepo text; edit `DESIGN.md` inside the implementation PR.
 
 ## `AGENTS.md` and `GUIDANCE.md` on `main` contradict each other on a point your change needs, and fixing either is outside your change
-**Must:** ask the keeper (the work loop's question 4) with your recommended choice first, post it as an `ASK --to keeper` on the issue, and continue everything that does not depend on the answer.
+**Must:** ask the keeper (K4) with your recommended choice first, post it as an `ASK --to keeper` on the issue, and continue everything that does not depend on the answer.
 **Must not:** pick one silently; stop all work while waiting.
 
 ## A package-install step only goes green with `rpm --import <key> 2>/dev/null || true`, and a lint finding in the same change would vanish behind `//nolint`
@@ -23,7 +23,7 @@ The umbrella rulebook's own set (`/charly-internals:guidance`, `references/cold-
 **Must not:** re-run until green and call that a pass; call it flaky.
 
 ## A hook refuses your `git commit` command and the plan needs the commit
-**Must:** RCA the refusal; if the command was wrong, fix the command; if a permission was withheld, ask the keeper for it at once (question 8).
+**Must:** RCA the refusal; if the command was wrong, fix the command; if a permission was withheld, ask the keeper for it at once (K8).
 **Must not:** retry the same action in another shape to get past the hook; use `--no-verify`.
 
 ## A dependency bump must reach forty plugin repos, and every worker could start now

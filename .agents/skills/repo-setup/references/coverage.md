@@ -22,10 +22,8 @@ mandate can differ from the rule ids its parenthesis in AGENTS.md says it enforc
 | What the validator checks | — | `node scripts/gh/cli.ts pr-check` refuses a change that leaves the validator without a rule it is given; the tests of `scripts/gh/lib/rules.ts` |
 | Charly CLI discipline | C5, C7 | — |
 | Forward-only toolchains and dependencies | C5, C6, C11 | `charly task toolchain` in `charly task verify`; `--touched` in the commit hook |
-| Agent Driven Evaluation (ADE) | C8 | `charly box validate` |
 | Secure the environment, not the toolset | C5, C11 | — |
 | Disposable-Only Autonomy | C11, C12 | — |
-| Deployments | C3, C8 | — |
 | Delegation | C1, C8 | — |
 | Mass changes across repos | C1, C8, C11, C12 | — |
 | Repo classes and naming | C4, C6 | — |

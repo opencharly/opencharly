@@ -11,7 +11,7 @@ description: |-
 When a change removes or reshapes something that was usable — and whenever you are tempted to
 split work, keep an old path alive, or decide how much belongs in one pull request.
 
-**The contract is never cut over: it only grows** (D-PLUGIN-5). A property of `DESIGN.cue` is added,
+**The contract is never cut over: it only grows**. A property of `DESIGN.cue` is added,
 never removed or given another meaning, so that each release works with every later core: a plan that
 needs otherwise changes, or goes to the keeper. The sdk's Go API is not part of the contract: an
 existing plugin keeps building on its own sdk tag, so an sdk rename is an ordinary cutover in sdk's

@@ -60,8 +60,7 @@ and whenever you must decide where a new fact belongs.
    artefact").
 4. **Scan the added lines.** Before a push that adds or rewrites prose, read the lines the diff
    ADDS for the vocabulary history and identifiers leave behind — a history word and an issue or
-   PR number are present-state findings there, a section number of DESIGN is a citation to replace
-   with the requirement's ID (D-TEXT-2), and a phrase carried through a rewrite is an added line
+   PR number are present-state findings there, and a phrase carried through a rewrite is an added line
    like any other. A scan whose own pattern line is in the diff hits itself: drop that line first,
    and read whatever else it prints:
 
@@ -80,7 +79,7 @@ and whenever you must decide where a new fact belongs.
 6. **Run the review** (`references/review.md`) over every text you changed: its checklist holds
    all four standards, and you run it as a reader, not a script. No script judges prose — a
    check that matches words passes a false sentence that avoids them and blocks a true one that
-   uses them (GUIDANCE.md, *Before you publish a page*, its paragraph *Who judges a page*).
+   uses them (GUIDANCE.md).
 7. **Have a cold reader do its jobs** with every text you changed (`references/cold-read.md`).
 8. **Regenerate what projects from it**, and never edit a projection: a corpus file, a generated
    doc page or table (`/charly-internals:marketplace` for the skill corpus,

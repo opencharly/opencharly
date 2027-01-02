@@ -9,8 +9,7 @@ images that prepare such a host. The measurements on this page come from two mac
 **measured hosts**: the **btrfs host** has a btrfs root filesystem and the **XFS host** a
 single XFS root filesystem.
 
-Every section of this page carries an ID — `CTR-<AREA>` for a section, `CTR-<AREA>-<n>` for one
-inside it. An ID is never reused or renumbered; cite a section by its ID, never by its place.
+Every section has an ID that never changes.
 
 Baseline: containerd ≥ 2.3 (config version 4; on 2.1/2.2 use `version = 3`), nerdctl 2.x,
 crun with libkrun support, k3s, cgroup v2, systemd, kernel ≥ 5.13 (rootless overlayfs).
@@ -469,13 +468,8 @@ Revert: stop the services, move the current store aside, put the snapshot at
 image was back after the revert, containers and k3s pods ran) and the btrfs subvolume branch
 on a scratch store (`CTR-BTRFS-6`).
 
-The destructive swap was executed on the measured hosts on their keeper's explicit direction (the
-keeper is the role of whoever is responsible for a host, any mind: they set it up,
-they decide what may be done to it, and the loss is theirs if it breaks) during the specification spikes (a spike is a small
-experiment that answers one question before anything is built on the answer — AGENTS.md, C2).
-It is not something an agent validated on its own: these hosts are not `disposable: true`, the mark on
-a deployment that whoever works with charly may destroy and rebuild without asking
-(AGENTS.md, "Disposable-Only Autonomy").
+The destructive swap was executed on the measured hosts on their keeper's explicit
+direction. Never do it on a host that is not yours to lose.
 
 ##### The snapshotter API: discard and re-prepare
 

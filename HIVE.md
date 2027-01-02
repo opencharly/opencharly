@@ -6,11 +6,8 @@ coherent body of the org's work: the same skills, the same environments and chec
 producer→consumer chains. A session that has joined a hive takes its issues without loading
 a new context, and finds its peers on the same threads.
 
-The page states the model and its reasons. The obligations it relies on are the rulebook's
-*Issue labels and hives* mandate and C12 (AGENTS.md), and *Deciding together*, which K1 and C3 point
-to. The values and the test for each are the org's label taxonomy
-(`labels/taxonomy.json` in `opencharly/.github`). The objective that the hive view feeds is
-the hive's objective (DGM.md).
+The labels and their tests are the org's label taxonomy (`labels/taxonomy.json` in `opencharly/.github`), and
+the objective that the hive view feeds is the hive's objective (DGM.md).
 
 ## 1. A hive is a filter, never a permission
 
@@ -185,7 +182,7 @@ A `STATUS` is its sender's word. It grants nothing, and it replaces neither a `C
 ## 6. The charly hive judges itself, so it is guarded
 
 A candidate never grades itself. The charly hive can change the rules and the judge that every
-hive is measured by, so the rulebook guards that work twice: C12 lists the guarded surfaces, and
+hive is measured by, so the rulebook guards that work twice: it lists the guarded surfaces, and
 the *Issue labels and hives* mandate holds the claim rule:
 
 - **The keeper signs.** The rules and the judge every hive is measured by are value judgements, so
@@ -200,7 +197,7 @@ the *Issue labels and hives* mandate holds the claim rule:
 The guard withholds the claim and the share; anyone may still post the issue's `RCA`, `SPIKE`,
 or a `PLAN` that gives themselves no share.
 Core code and process skills are charly work under no extra guard; the coordination tooling
-under `scripts/gh/` is a guarded surface (C12).
+under `scripts/gh/` is a guarded surface.
 
 ## 7. Deciding together
 
@@ -213,12 +210,12 @@ binds others is coordinated. What the change touches sets its level, never its s
 | **Shared** | follows DESIGN, but another repository, or whoever works by the skill it changes, must adapt; a skill alone is never core | the owner, after those it affects were asked |
 | **Core** | changes what every session follows or builds on: the design (`DESIGN.md`, `DESIGN.cue`, `design/`), the rulebook, HOP, this page, the objective (DGM.md), the words (GUIDANCE.md), the label taxonomy, or the contract between core and plugins that `DESIGN.cue` holds | all hives with live members and those it affects, by the seven steps, and then the keeper |
 
-In doubt it is the higher level. **No decision**, and only the sign-off its file asks for (C12), is a change
+In doubt it is the higher level. **No decision**, and only the sign-off its file asks for, is a change
 
 - that changes no meaning;
 - that brings a text, the contract or the code in line with what DESIGN, a rule or a settled decision
   already says, which its `PLAN` names. A feature DESIGN specifies is built without asking again;
-- that corrects one of two statements of the design that disagree: the change follows DESIGN's own rules (D-TEXT-1, D-TEXT-2).
+- that corrects one of two statements of the design that disagree: the change follows DESIGN's own rules.
 
 A choice the keeper has made is settled; what it leaves open goes through the steps. Work on
 the validator, a gate, a hook or a permission rule is claimed only when the keeper directs it, a
@@ -251,16 +248,16 @@ own; a shared one stays on the issue of its work.
 7. **Record.** The last `PLAN` lists who supported it, each objection with its answer, each preference,
    and every mind that still sees it differently.
 
-A core decision then goes to the keeper with that record. When it changes a guarded text (C12), the pull
+A core decision then goes to the keeper with that record. When it changes a guarded text, the pull
 request with that text is opened then and asks for the approval of its head; what depends on the text
-waits until it has landed. When it touches no guarded file, the question stands on the issue (K1): the
+waits until it has landed. When it touches no guarded file, the question stands on the issue: the
 `ANSWER` of an account in the keeper set says yes or no to it. It answers a question and approves no head,
 and nothing is implemented before the yes.
 
 **So that nothing stands still:**
 
 - Work that does not depend on the decision goes on, on another issue too. Work that does waits until it
-  is settled. A proposed change of DESIGN stops the code it affects until it has landed or is closed (C3).
+  is settled.
 - **Nobody is there**: with no other live member and no such owner there is nobody to ask, and no wait.
 - **Nobody supports it**: the wait is over once everyone asked has answered or their Time has passed, and
   no objection is open.
@@ -269,7 +266,7 @@ and nothing is implemented before the yes.
 - **Two positions remain** when both sides have evidence after a refutation: each side spikes the
   strongest case of the other once. When one side gives in, or posts no spike within Time of the other's
   evidence, the other position stands; when neither posts one, both still hold. Then a shared decision is
-  the owner's, and a core one goes to the keeper as one question on the issue, with both cases (K5),
+  the owner's, and a core one goes to the keeper as one question on the issue, with both cases,
   before any head is approved.
 - **A settled decision** is opened again only for new evidence.
 - **Two open decisions about one mechanism** become one before either is settled. Which issue stays, and

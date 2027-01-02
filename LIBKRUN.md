@@ -10,9 +10,7 @@ either reader. [IMAGE.md](IMAGE.md) specifies the images that prepare such a hos
 lists the versions of the host its measured test log comes from; the page names no other
 measured host.
 
-Every section of this page carries an ID — `KRUN-<AREA>` for a section, `KRUN-<AREA>-<n>` for
-one inside it. An ID is never reused or renumbered; cite a section by its ID, never by its
-place.
+Every section has an ID that never changes.
 
 Baseline: libkrun 1.19.6 + libkrunfw 5.6.2 (guest kernel 6.12.109), crun 1.30.1 with
 libkrun support, Linux host with `/dev/kvm`, cgroup v2, systemd. See `KRUN-VERSION` for the two
