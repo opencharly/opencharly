@@ -1,371 +1,450 @@
 # DESIGN.md: what charly is
 
-This text and `DESIGN.cue` say how charly must be. Where code, a document, a skill or an older text says otherwise, that one is wrong.
-Each rule has an ID, holds for every plugin whoever wrote it, and has no exception but those that this text names. If the two files say
-different things, that is an error in them, and nothing is built on it until it is corrected.
+**This document and `DESIGN.cue` define charly, and everything else follows them:** every spec and plugin, all code, every check, test and example,
+every document, rule of work and skill. Whatever says or does something else is wrong, and it is changed, never the design to fit it. That something
+exists, works, passes a check or has always been so is no reason against a rule. When the design changes, everything that it touches follows.
 
-`DESIGN.cue` is the contract: it holds every shape, with a comment on each field that binds like a rule. This text says what happens.
-Words that plugins serve appear here only as examples, in *italics* or in code that is marked as an example. Core knows none of them.
+Each rule has an ID, applies to every spec and plugin whoever wrote it, and has no exceptions other than those stated here. `DESIGN.cue` is the
+**contract**: it defines every shape, and its comments are as binding as the rules. If the two contradict each other, nothing is built on that point
+until it is corrected.
 
-## 1. The four laws
+Words that specs and plugins define appear here only as examples, in *italics* or in code. The core knows none of them.
 
-**D-CHARLY-1 Everything is a plugin.** Every word that somebody can write or type is served by a plugin. Core serves none, and none
-stands in its code, messages or tables. Each word has one plugin, and each plugin has a repository of its own, `plugin-<word>`.
-- Core's own are only: the names in `DESIGN.cue`, the options `--show`, `--yes` and `-C`, a line with a `/` in its name (D-DOCUMENT-18),
-  the file names `charly.yml` and `plugin.cue`, the folders of D-STATE-6, the host `ghcr.io`, the owner of the plugins that come with charly
-  (`opencharly/`), and `local`, the name of what stands in this computer's document.
+## 1. The laws
 
-**D-CHARLY-2 Every change is part of a plan.** Whatever charly makes, wherever it reaches, stands in the plan of a thing. A plan is plain
-data; what is shown, what is recorded and what is done is the same plan.
-- What a person does by hand inside a thing, in a shell for example, is that person's and not charly's.
-- What a command does by itself, *such as a click*, is shown before like a plan, and is not recorded, as it belongs to no thing.
+**D-CHARLY-1 Everything is a plugin.** The core provides no word. Everything that somebody writes or types is made in two layers, and each has its own
+repositories:
+- A **spec** (`spec-<name>`) says what something is. It defines words: their shape, their documentation and their tests. Every word that somebody can
+  write or type is defined in a spec, without exception, and in one spec only. It is written in CUE 0.18.1 and nothing else, so CUE's own tools can
+  check, print and publish it. It does nothing.
+- A **plugin** (`plugin-<name>`) says how something is done. It does the work for words of any number of specs. What it has besides is only for
+  itself, and nobody else can use it.
 
-**D-CHARLY-3 A word is known by its properties.** What core does with a word follows from the entry that its plugin wrote. Two words that
-must be treated differently differ in a field of `#Word`, or in which questions they answer. Every word may do everything that the
-contract can say, and may ask every other word.
+**Plugins communicate only through specs.** Every plugin can use everything that any other plugin does, by using the spec that the other one
+implements. It never names, imports or expects a particular plugin. So every plugin can be replaced by another one without changing anything else.
 
-**D-CHARLY-4 CUE first.** What CUE can express is written in CUE, once: every shape, default, limit, translation and comparison. Other
-code only does what CUE cannot: starting programs, reading files, talking to a registry and a terminal, locking, and laying one value over
-another.
+The two layers are independent, and the same name may exist in both: *`spec-file` defines what a file is, and `plugin-file` is one way to write one.*
+The core's own names are only those in `DESIGN.cue`, the file names `charly.yml`, `plugin.cue` and `spec.cue`, its options (D-CMD-12), the variables
+of D-STATE-6, and `ghcr.io`, where a release comes from if nothing else is said. **Beyond these it knows no word, no spec, no plugin, no system and no
+program by name.** Whatever it has to know about one is a field that any other can have as well.
 
-**What follows from the laws**
+**D-CHARLY-2 Every change is planned.** Whatever charly changes is first written down as a plan, which is plain data. What is shown, what is done and what is recorded is the same plan. What a command does by itself, *such as a click*, is shown before and not recorded. What a person does by hand in a thing is theirs.
 
-**D-CHARLY-5 Core changes only for something that every word can have.** It says one thing that core does and can be explained without naming
-a word. Two plugins that serve different things need it, and both were run with it. Otherwise it is not built.
+**D-CHARLY-3 A word is known by its properties.** What the core does with a word follows only from its fields. Two words that must be treated
+differently differ in a field of the contract.
+- **Whatever one word can do, every word can do:** use every other word, take and offer values, hold other words, be a place, be checked, and ask for
+  consent.
+- **Every word can be written wherever words can be written:** in a thing, a check, a task and a command, and in the plan of a plugin. It works in
+  every kind of place, also in one that its author never heard of.
+- **What several words need is solved once, for all:** in the contract, or in the spec of the value they share. So a spec exists only for what no
+  other spec defines.
 
-**D-CHARLY-6 Handwritten code says why.** At the head of each file of core, and of each program that a plugin brings, stands what in it CUE
-cannot do.
+**D-CHARLY-4 CUE first.** Whatever CUE can express is written in CUE, once: every shape, default, limit, conversion and comparison. Other code does
+only what CUE cannot do: start programs, access files, networks and terminals, lock, and measure time.
 
-**D-CHARLY-7 A field describes the thing, not the work.** Its name says what it is for. No field is there for the options of a program that
-the word itself chose. What is a kind of its own is a word of its own, and not a value of a field (`kind: job`).
+**D-CHARLY-5 The core changes only for everybody.** A new field or mechanism must be explainable without naming a word, and two plugins with different
+purposes must need it. What only one kind of thing needs belongs in its spec, and how it is done belongs in the plugin.
 
-**D-CHARLY-9 A plugin decides nothing by a name that somebody else chose.** It asks the words that it needs, and takes the types that it lists. But it
-never compares the name of a thing, a system, a release or a word that was handed to it with something that it wrote itself. What differs is a
-value, and the word that does the work is named there. *So what installs packages, and what runs containers, is said once where it is true.*
+**D-CHARLY-6 Code explains itself.** Every file of the core, and every program that a plugin brings, states at its top what it does that CUE cannot.
 
-## 2. The parts
+**D-CHARLY-7 A field describes the thing, not the work.** It says what somebody wants, never which option of which program achieves it.
 
-| Name | Is |
+**D-CHARLY-9 Nobody depends on a name that somebody else chose.** A plugin never compares the name of a thing, a system, a plugin or a word with a
+name of its own. What differs is a value.
+
+## 2. Terms
+
+| Term | Meaning |
 |---|---|
-| **core** | the one binary, `charly` |
-| **contract** | `DESIGN.cue`: the shapes of all that core, plugins and documents say to each other |
-| **word** | a name with one entry in one plugin, *such as `file`* |
-| **plugin** | a folder with a file `plugin.cue`. It serves the word that it is called after, and words that belong to that one |
-| **release** | a plugin or content in one version, or in a folder |
+| **core** | the program `charly` |
+| **word** | a name that a spec defines, *such as `file`* |
+| **provider** | the plugin that does the work for a word in a particular place |
+| **release** | a published version of a repository, or a folder used in its place |
 | **document** | a file `charly.yml` |
-| **project** | the document in the folder where charly is called, or in the nearest folder around it |
-| **thing** | a part of a document with a name of its own, *such as `web`*. What is indented below it belongs to it |
-| **layer** | a thing that no word makes: content that others use, and that does not know where it will stand |
-| **to make a thing** | the one word in it that says what it is, *such as `pod` or `vm`*, makes it. A thing without one is a layer |
-| **type** | a word that says what a value is, *such as `gpu`* |
-| **instance** | the same thing once more, under a name of its own (D-VALUE-10) |
-| **this computer** | the one on which the charly runs that was called. In a container or a machine in which somebody calls charly it is that one |
-| **item** | one piece of work (`#Item`). A plan is a list of items |
-| **way** | how a program gets into a thing |
-| **record** | what charly wrote down about a thing that it made |
+| **project** | the document in the current folder, or in the nearest folder above it |
+| **thing** | a named part of a document, *such as `web`* |
+| **layer** | a thing without a word that creates it. Other things use it |
+| **group** | things that stand side by side under one name |
+| **item** | one piece of work in a plan |
+| **record** | what charly wrote down about a thing it created |
+| **way** | how a program gets inside a thing |
 
-## 3. What people write
+## 3. Documents
 
 ```yaml
-opencharly/layer-python: v2026.338.1017       # what was published elsewhere | its version
-
-debian:                                       # a thing. Its name is free
-  source: {oci: docker.io/library/debian:trixie-slim}   # a word: where it comes from
-  os: {family: [debian-13, debian], package_manager: apt}
-
-web:
-  box:                                        # a word: it says what this is
-    from: debian                              # the name from above
-  package: [nginx]                            # a word with a list of names
-  use:                                        # a word
-    layer-python: {}                          # from the first line
+use:                                     # what comes from other repositories
+  debian: opencharly/distro-debian       # a name of your own, and where it comes from
+on: web                                  # what charly check tests
+greeting:                                # a layer: it says what it needs, and not where it runs
+  package: python3                       # a program to install
+  default:                               # gives way to everything else
+    env:                                 # environment variables
+      NAME: world                        # used if nobody sets a value
+  service:                               # programs that keep running
+    greeter:                             # a name of your choice
+      run: python3  -m http.server 8000  # the command line
+  check:                                 # what must be true
+    python is installed:                 # a sentence
+      command: python3 --version         # and what proves it
+web:                                     # a thing. The name is yours
+  pod:                                   # what it is: a container
+    from: debian                         # the system it starts from, from above
+  use: greeting                          # the layer it is made of, from this document
+  env:                                   # environment variables
+    NAME: charly                         # overrides the default of the layer
+  provide:                               # what others can use
+    endpoint:                            # something that can be reached
+      page:                              # a name of your choice
+        port: 8000                       # the port inside
+  publish: page                          # reachable from this computer
 ```
-*Example. `source`, `os`, `box`, `package` and `use` are served by plugins.*
 
-**D-DOCUMENT-17 Everything is written in one form: the word, which one, and how.** `file: {/etc/motd: {text: hello}}`. Documents, what is typed,
-the answers of plugins, plans and records all have it.
-- A word whose `key` is one text is written with that as a name. If one has no more to say, a list of names is enough (`package: [nginx]`, also below *`need`, `use`, `provide` and `default`*),
-  and for a single one the name alone (`gpu: nvidia`). If the `key` has fields, or there is none, they stand beside those of `want`, and one
-  text alone is the first of them.
-- A word with `below` holds words. If one of them comes twice, they stand in a list, and are done in its order.
+**D-DOCUMENT-17 One form for everything:** the word, which one, and how. Documents, commands, plans, values and records all use it. Three short forms
+are the same thing written shorter: nothing behind a name means its defaults (*`cluster:`*), a list of names means each with its defaults, and a
+single name behind a word needs no list (*`package: jq`*). If what says which one has several fields, they stand beside the others, and a single text
+is the first of them: *`command: jq --version` means `command: {run: jq --version}`*. Where the same word is needed twice, the words stand in a list,
+and are done in its order.
 
-**D-DOCUMENT-22 A thing has at most one word that makes it.** Two are an error. Beside it stand words that are put into it, in the order in which
-they are written, things that stand in it, and nothing else. A thing without such a word is content that others use, and stands only in the document itself.
-- A name that no plugin serves is the name of a thing. One that differs from a word by one letter that is missing, too many, wrong or swapped with the next, one with nothing below it, and one inside of a
-  thing that no word makes are errors, so that a misspelt word never becomes a thing in silence.
+**D-DOCUMENT-22 Indentation says what stands inside what.** At most one word creates a thing (`create` in its spec), *such as `pod` or `vm`*. Next to
+it stand the words that are put into the thing, and the things inside it, to any depth.
+- **Things at the same level stand side by side.** They are created at the same time, unless one uses the other.
+- **A thing without a word that creates it** is a **group** if there are things in it, and otherwise a **layer**. The name of a group means everything
+  in it.
+- The work in a thing is done in the order in which it is written, after that of everything the thing uses. Whatever must be done before that stands
+  in a layer of its own.
 
-**D-DOCUMENT-21 What nobody understands is an error.** So is a field that the word does not have, at any depth; and a name that leads nowhere.
-What nobody takes: D-VALUE-6. What a thing could use and nobody provides is no error: charly says it each time.
-- What stands below another word is planned only if that one takes it. *So what a layer says for another system counts for nothing here, and no mistake of it stops anybody.*
+**D-DOCUMENT-21 Everything unknown is an error:** a word that nobody defines, a field that a word does not have, and a name that leads nowhere. A word
+that is almost right is reported as a typing mistake, never taken for the name of a thing. What is written for another system does not count here.
+Each field that names something says what it names (`@refer` in its shape), so every such name is followed before anything starts.
 
-**D-DOCUMENT-18 A line whose name has a `/` says where something comes from**: a plugin (`…/plugin-<word>`) or content. Behind it stands a version, which a registry has;
-`@<where git finds it>:<tag, commit or branch>`, its source; a folder (`./mine`); or another release that takes its place (`acme/plugin-pod@v2`).
-- A version or a source counts for this document. A folder or another release counts in the whole project, so a change is tried where it is used.
-- The plugins that come with charly need no line. Two lines that end alike are an error. A version has no zero in front of a number. A branch means the commit at its end, which is looked
-  up each time and recorded; without a way there it is the one of the last time, and charly says so.
+**D-DOCUMENT-26 `use` at the top of a document names everything that comes from elsewhere:** a name of its author's choice, and where it comes from.
+Everywhere else in the document only that name is written. It counts only in this document.
 
-**D-DOCUMENT-19 Whatever comes from elsewhere may have several origins, as a list, and they are tried in the order in which they are written**: what stands in such a line, the thing
-under `from`, the places of an image (`localhost` means that it is built here), the addresses of a file. charly says each time why it goes on to the next one, and what it took stays.
-- Only what is not there or cannot be reached is passed over. What is there and is not what it was is an error, and never a reason to take the next one.
-
-**D-DOCUMENT-20 A text that is used in several places stands once** and is written `${NAME}` there (*the word `var`*). It counts in the thing in which it is written and in those inside, before
-anybody reads them. So two contents may have the same name for two things.
-
-**D-DOCUMENT-23 The name of a thing means the one that stands nearest**: beside it, then further out, then what was published elsewhere under
-that name. `outer.inner` is a thing in a thing. What was published and brings a thing that is called like it, or like the end of its name,
-needs no second name: `pod-ollama` brings `ollama`.
-
-**D-DOCUMENT-24 The nearer one counts**, field by field: what is typed or said with `with`; the thing; the one of which it is another instance;
-what it uses; what it is built on; the `default` of all these, in the same order; the `default` of the document, for the
-words that the thing has; the defaults of the plugin. Lists are replaced whole. `null` takes
-away what stands further off, and is an error where nothing does. The words that stand below a word count in the same way. Two things that are
-equally near and say one field in two ways are an error, unless it is said nearer.
-- Names add up, as each is a field of its own, *such as the rights that a container needs*. What a thing says about itself
-  alone, such as its description, does not count for what uses it (`own`).
-
-**D-DOCUMENT-9 A project belongs to one folder.** A second folder with the same name is refused as long as the first one is there. That name is
-part of the name of each thing (D-RUN-5).
-
-**D-DOCUMENT-10 An error names file, line, word and field**, in the words of the author, and the name that was probably meant. Nothing is guessed.
-- Who writes or types a word or a field that there was before is told what to do today: the plugin that took its place says so (`former`).
-- What is used and says nothing for this one, such as content for another system, is named.
-- A document with an error makes nothing. What is there can still be looked at and taken away.
-- YAML is only a way to write plain data. Anchors, types, numbers without an end and two documents in one file are errors.
-
-**D-DOCUMENT-25 Names.** Things are `kebab-case`, words and fields `snake_case`; the repository of `run_as` is called `plugin-run-as`, and typed both may be used. Names are singular, unless what they name is called in the plural.
-
-**D-DOCUMENT-12 A field that names a file of the project** names it by its path below the folder of its document (`file` in `#Word`). Such a field
-names nothing outside of that folder.
-
-**D-DOCUMENT-14 Nothing is made, removed or started anew by itself**, unless its author wrote at that very thing that it shall, *such as `ephemeral` or `schedule`*. A command names a thing, and that one is made with what it uses and with the
-things in it. What no document names any more stays until somebody removes it, and charly says so.
-
-## 4. Words
-
-**D-WORD-2 Four questions.** `plan`: what is this made of? It starts nothing. `read`: how is it now? It changes nothing. `run`: make it so.
-`way`: how does a program get in there? Core asks a word nothing else.
-
-| It answers | So it is |
+| Source | Meaning |
 |---|---|
-| `plan` | something made of other words, or something that is said about a thing |
-| `read` and `run` | an action: it is looked at first, and `run` is asked only if something differs |
-| `read` | something to look at |
-| `run` | a command, which is typed, run by another one, or done in a test |
-| `way` | a place |
-| nothing | a type that says only which form its values have |
+| `opencharly/layer-store:v2027.1.2` | this version, from `ghcr.io` unless another registry stands in front. A digest may stand behind it |
+| `opencharly/layer-store` | the version that the nearest document names: one that uses this one, the one of this computer, or the one that ships with charly. If none does, the newest |
+| `@github.com/acme/layer-shop:main` | a tag, branch or commit in git. A branch means its latest commit, which is recorded. Without a network it is the recorded one, and charly says so |
+| `~/src/layer-shop` | a folder. It also begins with `/`, `./` or `../`. It is used in place of the release it contains in the whole project |
 
-**D-WORD-3 `key` says which thing it is, `want` how it shall be.** Without `want` it shall be gone. So making, changing and removing are one entry.
+- `provide` at the top of a document says what others get: one thing in it, by its name, or values. The values of this computer's document are for
+  every project on it.
+- In the project of a release, that release means the folder of the project.
+- `use`, `provide` and `by` are the only words that the core itself reads, because without them no plugin could be found. Their shape is `#Document`.
 
-**D-WORD-4 `read` answers from the thing itself**, in the fields of `want`, all that `run` can change. Without `is` it is not there. What cannot be seen
-on the thing may stand on it as a label.
+**D-DOCUMENT-19 Several sources are tried in order.** This applies to releases, images, disks and files alike. Only a source that is missing or
+unreachable is skipped. Content that differs from what was expected is an error.
 
-**D-WORD-5 Core compares.** It fits if each field that is wanted is there with that value.
+**D-DOCUMENT-27 `${type.name}` stands for a value in every text,** of every word: *`curl ${endpoint.page}/health`*. It works for each type that has a
+text form (`text` in its spec), so a secret has none. The name of a word with `substitute` needs no type: *`${VERSION}`, defined with `var`*. It
+applies to the thing in which the value is valid and everything inside it. A name with a dot that does not exist is an error, and anything else, *such
+as `${HOME}`*, is left for the program. What exists only while a thing runs, *such as an address*, can be used in what the thing is given when it
+starts, *such as `env`*, and not in an image that is built before.
 
-**D-WORD-8 An entry only computes.** It gives the same answer to the same question. Core asks again after each item, and what depends on an
-answer that is not there yet waits.
+**D-DOCUMENT-23 A name means the nearest thing:** next to it, then further out, then under `use` at the top. `outer.inner` is a thing inside a thing.
+A name that is also a word is an error where both could be meant.
 
-**D-WORD-16 Nothing stands in two plugins.** There are three ways to use what another one has, each for one thing.
-- What it *does* is asked: every word may use every other word. *So each word that compares an output asks `matching`.*
-- What it *defines*, such as a shape, is imported as CUE does (`import "ghcr.io/opencharly/plugin-engine:engine"`). Core finds it by the same lines as the plugin itself.
-- What every program of this computer has to know, core tells it (D-STATE-6).
+**D-DOCUMENT-24 The nearest setting wins, field by field:** what is typed; the thing; what it is an instance of; what it uses; what it is built on;
+the `default` of all these, in the same order; the document; this computer; and finally the defaults of the spec. Names add up, because each is a
+field of its own: *`package: jq` in a layer and `package: curl` in the thing install both*. A list inside a field is replaced as a whole. Two equally
+near settings that differ are an error. Whether something is missing is judged on the result, so an instance says only what differs, and takes
+something away with `present: false`.
 
-**D-WORD-17 One thing has one action.** What another word already makes is planned with that one.
+**D-DOCUMENT-9 A project is identified by its folder name.** Two folders with the same name cannot be used at the same time.
 
-**D-WORD-15 What is done once is not done again.** A command that somebody writes into a document can say by what one sees that it is done, and how it is taken back. *So
-`run` has `creates`, `unless` and `uninstall`; without the first two it leaves a mark of its own.*
+**D-DOCUMENT-10 An error names the file, the line, the word and the field,** in the terms of the person who wrote it, and suggests what was probably
+meant. YAML is only a notation for plain data, so anchors, type tags and two documents in one file are errors. A document with an error changes
+nothing. Things that already exist can still be inspected and removed.
 
-## 5. What a word can ask for
+**D-DOCUMENT-25 Names are singular.** Things are written in `kebab-case`, words and fields in `snake_case`, and verbs in their base form. *The
+repository of `run_as` is `plugin-run-as`, and typed, both are right.* A name explains itself without knowing its history.
 
-**D-STEP-15 The plan of a word is a list (`do`), and is done in its order.** Each element holds items under names of their own, and those of one element are done at the same time. What an
-item answered stands in `got` under its name. If one fails, only those that say `always` are done after it, and then the whole fails.
+**D-DOCUMENT-12 A path of the project stays inside the project.**
 
-**D-STEP-3 Only core starts programs**, where the word stands, or where the item says. On this computer they run as whoever called charly, and in the folder of the
-project. On which computer a program works is said by the word, and never by a variable of that person (`unset`).
-- One that only looks is ended after a minute, and sooner if the time is up in which something may become true (`within`). Another one is ended after its `limit`.
-- An error says what a program wrote to its error output, and never what it printed, because that may be a secret. Of a line that somebody wrote
-  for a thing that has secrets, only the number with which it ended is told (`quiet`).
+**D-DOCUMENT-14 Nothing starts or disappears by itself.** charly acts when somebody calls it. What no document names any more stays until somebody
+removes it, and charly says so. What shall happen later or repeatedly is written in the document (*`schedule`*).
 
-**D-STEP-6 A program must end with 0**, or with a number that `rc` names. `any` is only for one whose every end is an answer; one that never ended has none. If a program
-that feeds another one fails, the one that reads is ended, so that it never takes a part for the whole.
+## 4. Specs and plugins
 
-**D-STEP-13 A program that a plugin brings as a file runs only in a box**, an image that is built from the plugin's own `charly.yml`, in the network of the thing that it asks about. It never
-runs on this computer itself. There only programs run that this computer has; the plugin names each of them, and one that is missing is an error that says which
-package brings it.
+**D-WORD-18 A spec defines, a plugin implements.** A spec defines a word with `key` (which one), `want` (what people write) and `give` (what an
+implementation returns). A release is found by the words in its `spec.cue` or `plugin.cue`, never by its name. A plugin names the specs it implements
+or uses under `use` in its `charly.yml`, or imports them. It implements the words of these that its `plugin.cue` has as well.
+- A name means the word of the spec, in documents and in plugins. If two specs in use define the same word, that is an error which names both. What a
+  plugin has for itself it calls `<plugin>.<name>`: *`file` is the word, and `file.put` is a step of `plugin-file`*.
+- An implementation names the options it supports and does not repeat their shape. Any other option is refused before anything starts.
+- A spec follows from what people need. It names no provider, and no field exists for the sake of one.
+- A spec brings tests, and every implementation must pass them, in every kind of place. They are run without being named, in the things that the
+  plugin itself names for its tests, so the programs it needs are there. What an implementation does not claim, *such as `/dev/null` for a plugin that
+  only knows graphics cards*, is not checked there, and the document of that plugin tests what it does claim. Only a spec that is nothing but a value
+  has no tests.
 
-**D-STEP-14 When charly is stopped, its programs are asked to end**, with all that they started. What says `always` is done all the same.
+**D-WORD-19 `by` says which plugin does the work** for a spec, or for one of its words: *`package: apt`*, where `apt` stands under `use` of the same
+document. The nearest setting wins (D-DOCUMENT-24), and the document that ships with charly has one for every word that is work. If it names several,
+the first one that can do the work here is used: *`kubernetes` only inside a cluster, `systemd` only where it runs*. What none of them claims goes to
+the next setting further away: *on Debian `apt` installs `nginx`, and `npm` what has `registry: npm`*. If none can, the error says why, and who else
+could. A thing keeps the provider it was created with.
+
+**D-WORD-20 A word of a spec is either a value or work.** If the word that creates the thing takes this type, it is a value: *a pod takes `service`
+and starts it itself*. Otherwise it is work, and goes to the provider. Typed as a command, it goes to the provider as well.
+
+**D-WORD-2 The core asks a word four questions,** and nothing else:
+
+| Question | Meaning | Words that answer it |
+|---|---|---|
+| `plan` | what is this made of? | words that are made of other words, and those that create things |
+| `read` | how is it now? | words that can be checked |
+| `run` | make it so | with `read`: actions. Without `read`: commands |
+| `way` | how does a program get inside? | places |
+
+**D-WORD-3 `want` decides.** Without it, the thing shall not exist. Creating, changing and removing are therefore one word.
+
+**D-WORD-21 Five fields belong to every word,** and no word defines them itself: `present: false` says that it shall not exist, in a document as in a
+check; `description` says what it is for, and is shown if it is missing; `within` says how long it may take; `here` lets it happen on the computer
+where charly was called; `priority` decides between two that want it differently (`#Every`).
+
+**D-WORD-22 A word without its key shows everything there is of it, and changes nothing.** *`charly secret` shows the names of all secrets, `charly cache` everything that was downloaded, and `charly down` what could be removed.*
+
+**D-WORD-4 `read` reports the real state,** in the fields of `want`, for everything that `run` can change. The core compares both. It fits if every wanted field has the wanted value.
+
+**D-WORD-8 Answers are only computed.** The same question always gets the same answer, so the core can ask again at any time. What depends on an answer that is not there yet waits for it.
+
+**D-WORD-15 What is done once is not repeated.** A command written in a document can say how to tell that it is done, and how to undo it. Otherwise it
+leaves a mark of its own.
+
+**D-WORD-23 Nothing exists twice.** Shapes and functions that several plugins share are defined in a spec or in the contract. The CUE code of a plugin
+imports only these two and CUE's own packages.
+
+## 5. Work
+
+**D-STEP-15 A plan is a list of steps.** The steps are done in order, and the items of one step at the same time. The answers are available to the
+steps that follow. After a failure, only items marked `always` are done. An item marked `meanwhile` goes on while everything after it is done, in the
+same plan as in the same sentence of a check, *such as a recording*. Then it is stopped as charly stops every program (D-STEP-14), and only after that
+is it known whether it succeeded.
+
+**D-STEP-3 Only the core starts programs:** as the person who called charly, in the folder of the project, or inside a thing through its way. Checks
+end after a minute unless they say otherwise.
+
+**D-STEP-6 A program must succeed.** Exit codes other than 0 are errors unless the item allows them. If one program feeds another and fails, both
+fail.
+
+**D-STEP-13 A program that a plugin brings runs only in a box,** an image built from the plugin's own document. On this computer itself, only programs
+run that are already installed there. A missing one is reported together with the package that contains it.
+
+**D-STEP-14 A program ends with everything it started.** When its time is over, or charly is stopped, the core stops all of it, and nothing goes on
+unnoticed. What is marked `always` is still done.
+
+**D-STEP-16 Error messages never contain secrets.** They show what a program wrote to its error output, unless the item is marked `confidential`, and
+never what it wrote to its output.
 
 ## 6. Values
 
-**D-VALUE-12 A value has a type and a name**, and is the only way in which something gets from one thing into another. The word of its type says what
-it is, where it stands.
-- `need`: it must be there, or nothing is made, and the error names it. `use`: it is taken if it is there; charly says what a thing goes without.
-  `provide`: it is set here, for others, and for the thing itself if that says nothing else.
-- These three and `default` are answers of `plan`; the words that say them are plugins like all others.
+**D-VALUE-12 Things exchange only values.** A value has a type and a name. `need` requires one, `use` takes one if it exists, and `provide` offers one
+to others. A missing value under `need` is an error that says what it is for.
 
-**D-VALUE-13 The nearest one counts**: the thing itself, what it uses, what stands around it and beside it, this computer's document. Then the plugin of
-the type looks itself, *such as for a graphics card*. Two that are equally near are an error, unless `use` names one of them.
-- Searching ends at the first thing around into which one can get: a system, a folder or an address that is true outside is not true in there.
-- A thing that is only used and not there now is not made for a value that is only used.
+**D-VALUE-13 The nearest value is used:** of the thing itself, what it uses, what surrounds it, and this computer. Two equally near ones are an error,
+unless `use` names one of them.
 
-**D-VALUE-6 A word gets only the types that it lists under `take`.** What nobody takes is never left out in silence:
-- What a thing needs, and no word in it takes, goes along to what is built on it. Where somebody can get in and nothing takes it, it is an error.
-- What is said at a thing, and nothing in it does anything with, is an error.
-- What a layer says so is told, and charly goes on: a layer is for more than one sort of place, *and what a container loses without a mount stays on the disk of a machine.*
+**D-VALUE-6 A word receives only the types it lists in `take`.** A value that somebody wrote and nothing takes is an error at a thing, and a notice at
+a layer, because layers are used in different places.
 
-**D-VALUE-11 A word says what shall be, and the word that makes the place says how.** A layer, and every word in it, holds no choice that belongs to a place: it names no
-init system, no engine and no way in; only who writes the place itself may (*`init` at `pod`*). A service, a variable, a secret, a folder, a port, a card is told as a value, in one neutral form, and who makes the place takes it
-and carries it out with what there is. So the same text holds in a container, a machine, a cluster and on this computer, and a new sort of place changes no layer.
-- *What starts the services: one alone is the program of the container itself, several are started by supervisord, on a whole system it is systemd. `pod` and `box` decide
-  that, and `init` at them says it otherwise; a machine and a computer have theirs already.*
-- *What runs a container or a machine is named once for a computer or a cluster, under `engine` and `hypervisor`. `pod` and `vm` tell it the same in one shape, and it refuses
-  what it cannot do, by its name.*
-- What several words that make places do alike stands once, in the plugin of the value, and not in each of them.
+**D-VALUE-11 A layer never says where it runs.** It names no provider, no engine and no init system: whoever creates the place decides that. So the
+same layer works in a container, a virtual machine, a cluster and on a computer.
 
-**D-VALUE-10 The name of another thing under `use` means that thing.** Content is put in here, before one's own. What is made by itself is made first, and
-what shall be true in it has to be true before. `from` the same sort of thing makes another instance of it, with all that stands in it; who changes
-something in an inner thing names the word that makes that one again. Two instances never meet: each has
-its own name, and all that is computed from it.
+**D-VALUE-10 The name of a thing under `use` means that thing.** A layer becomes part of the thing. Anything that runs is started first, and its
+checks must be true before what uses it starts. Without checks it is enough that it runs. It stays a thing of its own, and everything it provides can
+be used: by its name alone, or as `web.page` if there are several. Two things that use each other are an error. *`from` with a thing of the same kind
+creates another instance of it, independent of the first.* Behind `from` stands a system or something that runs, and never a layer, because a layer
+does not say what it is.
 
-**D-SECRET-7 A secret goes from the program that prints it straight into the one that reads it.** It stands in no plan, record, message or command line, and in nothing that is
-built: who uses the result brings it.
-charly knows only which program prints it, and that one runs on the computer where charly was called. If it prints something else one day, what uses it is made anew.
-- A word never answers what a program printed if that may be a secret: it says that it is something else.
-- What a command says only to who typed it (`private`) is offered to nobody else, *such as an agent that works through charly*.
+**D-SECRET-7 charly never sees a secret.** It knows only the program that prints it, and connects that program to the one that reads it. The first one
+runs on the computer where charly was called. A secret is never part of a plan, a record, a message, a command line or an image. If it changes, what
+uses it is created again.
 
-## 7. Plugins
+## 7. Releases
 
-**D-PLUGIN-1 Any plugin can be replaced at any time, in any version.** Those that come with charly are found, checked and replaced like all others. Two
-versions of one plugin work side by side.
+**D-PLUGIN-1 Every release can be replaced,** at any time and in any version, including those that ship with charly. Different versions work side by
+side.
 
-**D-PLUGIN-2 A release is a CUE module in an ordinary registry**, published with CUE's own tool. It holds `plugin.cue`, `charly.yml`, or both. What was published never
-changes: another content under the same version is refused.
-- The `charly.yml` beside `plugin.cue` says which other plugins it needs and in which version, and holds the boxes for its own programs, as every document does.
+**D-PLUGIN-2 A release is a CUE module in an ordinary registry,** published with CUE's own tool as `ghcr.io/<owner>/<repository>@v<year>`. It never
+changes after publication, so it is tried first: from its folder, which takes its place in every document (D-DOCUMENT-26). Every repository has
+`cue.mod/module.cue`, with its name and the version of each release that it imports, and:
 
-**D-PLUGIN-11 The contract is one CUE file**, published like a plugin (`ghcr.io/opencharly/design`) and packed into charly. An author checks a plugin against it with CUE's own tool:
-beside `plugin.cue` stands `check.cue`, which says `design.#Plugin`. Nothing is generated from it.
+| Repository | Files |
+|---|---|
+| `spec-<name>` | `spec.cue`, CUE package `<name>` |
+| `plugin-<name>` | `plugin.cue`, CUE package `<name>`, and `charly.yml` with the specs it implements and uses, and its tests |
+| content | `charly.yml` |
 
-**D-PLUGIN-12 The release that made something takes it away**, and hands it over when another one is used. The record names it.
-- The new one looks at what is there, in its own fields. What is as it shall be stays untouched, also if the former release called a field otherwise; but a field that
-  is wanted no more and can still be seen is a difference.
+**D-PLUGIN-11 The contract is published like a release,** as `ghcr.io/opencharly/design`. A `spec.cue` says `design.#Spec` and a `plugin.cue` says
+`design.#Plugin`, so `cue vet -c=false .` checks each of them in its own folder, without charly and without another file.
 
-**D-PLUGIN-5 The contract only grows.** A field is added, never removed or given another meaning. An earlier charly refuses a plugin with a field that it does not know, and
-keeps such a field in a record as it is.
+**D-PLUGIN-5 The contract and the specs only grow** once they are published. A field is added, but never given another meaning. So a new charly works
+with every release that was published before it, and an older one refuses a release that uses a field it does not know. If a field of a spec has to
+get a better name, there is never a second way to write it: the old name stays only as an error that says the new one, *`txt?: error("it is called
+text")`*, and what exists runs on untouched, with the release that created it (D-PLUGIN-12).
 
-**D-PLUGIN-13 Using a plugin means trusting it** with the places where it is used.
+**D-PLUGIN-12 The record names every release that took part,** and these releases are kept before the first change, including those that are only
+needed to remove it. A thing is therefore changed and removed by the same releases that created it, until somebody updates it: with another version in
+the document, or by asking for the newest. So a source without a version means, for a thing that exists, the release in its record, and a newer one
+cannot make its document wrong. A new release leaves whatever already is as wanted.
 
-## 8. Making and removing
+**D-PLUGIN-13 Using a plugin means trusting it.**
 
-**D-RUN-1 charly looks at everything that it can reach before it changes anything.** What is refused, what conflicts and what somebody has to agree to is found then.
-`--show` does the same, changes nothing, and ends there; only the box of a plugin that is needed for looking is made.
+**D-PLUGIN-15 Built in is what a computer needs when nothing can be downloaded:** to fetch, to find out, to see what is wrong, to free space, and to
+check a document. These work without a network, without free space and without any other plugin, and say what they would need for more: *`check` then
+looks at what runs, and creates nothing to test it*. Which plugins they are is data in charly's own document (*the providers of `cache`, `help`,
+`doctor`, `clean`, `validate` and `check`*). Every other plugin is downloaded when its word is first used.
 
-**D-RUN-18 Each action is looked at when its turn comes.**
+**D-PLUGIN-16 Everything can describe itself.** One question (`about`) answers what a thing, a word or a release is, what it needs, what it provides
+and who implements it, also for a release that no document names. *`charly help file` shows each field of `file` with its comment, and an example.*
 
-| What is there | Who made it | What happens |
+## 8. Creating and removing
+
+**D-RUN-21 How a thing shall be is said in one way,** by a person, a document or a plugin: its name, and the fields that differ (`{web: {state:
+stopped}}`). For commands and plugins, `{}` means as its document says now, and `null` means removed.
+- *Two commands use this. `up` creates a thing or brings it in line with its document, and runs it. `down` stops it and removes everything that can be
+  recreated. Its data is kept, unless `--data` is given. It belongs to the name of the thing: the next thing of that name in the project takes it up
+  again, and `status` says where it lies.*
+- For a thing that exists, this works from its record. Its document, its secrets, its plugins and a network are not needed.
+- The word that creates a thing defines its states. The core knows none.
+
+**D-RUN-1 charly checks everything first.** Before it changes anything, it has read the state of everything it can reach, found every conflict and
+asked for every consent. `--show` stops at this point.
+
+**D-RUN-18 Nothing of somebody else is changed or lost.**
+
+| State | Created by | What happens |
 |---|---|---|
-| fits | charly | *kept* |
-| fits | charly, for another thing | *shares* it: it goes with the last one |
-| fits | somebody else | *found*, and never taken away |
-| nothing | | *made* |
-| differs | charly | *changed* |
-| differs | somebody else, in a place that charly made, *such as a file of an image* | *changed*, and it stays as it is then when it is wanted no more |
-| differs | somebody else | refused, and nothing is touched |
-| another thing wants it otherwise | | refused, and the error names it; if both are written anew and want the same now, it is changed for both |
+| as wanted | charly | it is kept |
+| as wanted | charly, for another thing | both share it, and it is removed with the last one |
+| as wanted | somebody else | it is used, and never removed |
+| missing | | it is created |
+| different | charly | it is changed |
+| different | somebody else, in a place that charly created, *such as a file of an image* | it is changed, and stays when it is no longer wanted |
+| different | somebody else, or changed by hand since | it is refused, or set aside by a word that can do so (`displace`) |
+| wanted differently by another thing | | it is refused, and both are named |
 
-**D-RUN-3 Nothing but `read` decides whether something worked.** After `run` it must fit, and after something was taken away it must be gone, at once or `within` the time that is named. Only looking and fetching
-are repeated. When all is done, all that was made is
-looked at once more, so that two that fight are found.
+**D-RUN-3 Only `read` decides whether something worked.** After a change, the core reads again, and at the end everything once more.
 
-**D-RUN-4 A run that ended anywhere is finished by running it again.** What charly will do is written down before it does it.
-- A place that went off by itself, such as a machine after the power failed, is made right before anybody looks into it.
+**D-RUN-4 An interrupted run is completed by running it again.** What charly is about to do is recorded before it does it. A place that stopped by
+itself, *such as a machine after a power failure*, is started before anybody looks into it.
 
-**D-RUN-5 Which thing an action means follows from its word, its key and its place.** Two that want one thing in two ways in one thing are an error,
-unless one is meant nearer (`far`), *as for one version of a system*.
+**D-RUN-5 An action is identified by its word, its key and its place.** Two that want the same thing differently in one thing are an error, unless one
+has a higher priority. What another word already creates is planned together with that one.
 
-**D-RUN-9 What is wanted no more is taken away, last first**, before something new is made; but only when nothing that was made with it is there any more.
+**D-RUN-10 Calls can run at the same time.** Each locks only what it changes, and nobody can remove what it uses meanwhile.
 
-**D-RUN-10 Calls may run at the same time.** Each keeps others away from the things that it makes, and for a moment from a piece of work that several share.
-Different things do not wait for each other.
+**D-RUN-12 Things are removed from the inside out,** and never while others use them: until then it is refused, and the error names them. What is no
+longer wanted is removed in reverse order, before something new is created.
 
-**D-RUN-12 A thing goes inside out**, and not before those that use it, or something in it: until then it is refused, and the error names them. What stands in a place that charly made goes with that place.
+**D-RUN-19 Data is removed only on request.** A change that would lose data says what would be lost, and asks first. What stands inside a place goes
+with it, in a container as on the disk of a machine: what shall stay is written under *`mount`*. So the same document keeps the same data in every
+kind of place.
 
-**D-RUN-19 What nobody can make again is lost only when somebody agrees.** This holds for commands as well. What holds data (`data`) goes only when a command says so, or its author beforehand at that very thing, also when its thing goes. A
-change that would lose something says what (`loses`), and is asked for before anything is touched. A place that is made anew (`anew`) takes along what stands in it, so
-that is asked for too if something in there holds data.
-
-**D-RUN-20 A thing goes only when somebody agrees**: a person at the terminal who types its name, `--yes`, or its author beforehand, with a word that stands at that thing itself
-(`disposable`). What it uses or is built on agrees to nothing for it. The question names what stands in it and goes along.
-Where nobody can answer, as in a script, and nobody agreed before, nothing goes, and the call ends with an error.
-- What somebody changed by hand since charly made it is not lost, whoever agreed, and charly says so: *a file is laid aside under another name*.
-- What was made only for this thing, and somebody else uses by now, stays, and nothing stops because of it.
-- `forget` takes a thing out of the record and leaves all as it is: the way out when nobody knows any more how to take it away.
+**D-RUN-20 A thing is removed without asking only if it is marked `disposable`** in its own document. Otherwise a person must agree, at the terminal
+or with `--yes`. Its name and who created it never decide, and the mark counts for this thing alone, never for what it uses or what uses it.
+- Nothing that was changed by hand is lost without notice: a single thing is left alone or set aside, *such as a file under another name*, and what
+  was changed inside a place that is removed is listed first.
+- What somebody else uses by now stays. Where nobody can answer, *such as in a script*, nothing is removed, and the call fails.
+- `forget` removes only the record: the way out when nobody knows any more how to remove a thing.
+- What charly creates for its own work carries the same mark, and is removed with it. What an interrupted call left behind is recognized by the mark
+  and the record, never by a name.
+- A computer whose own document says `disposable` may be changed in any way without asking.
 
 ## 9. Places
 
-**D-PLACE-2 A way is plain data.** It gets the arguments of a program and answers those that start it one place further out. So ways lead through each
-other, to any depth.
+**D-PLACE-2 Ways can be combined.** A way is plain data, and leads from one place into the next, to any depth. An inner thing is entered only through
+the outer ones.
 
-**D-PLACE-4 charly is the same everywhere.** It needs its one binary and the folders of D-STATE-6: no service, no root, and nothing in the places that it
-enters.
+**D-PLACE-10 A value is valid where it arrives.** If a thing uses a value of another one, the core asks the word of that type to say it anew for the
+place of the user (`origin`). A text with `${…}` is filled in there as well. This holds for every type and every kind of place. *So whoever uses a
+thing can reach it, side by side, one inside the other, or in different places: the plugin of `endpoint` finds the address, and where there is no
+direct way, it opens one for this user alone, through every place in between, and closes it again. Nobody writes an address or a port for this.*
 
-**D-PLACE-6 This computer has a document too** (D-STATE-6). What it provides is for every project.
+**D-PLACE-4 charly needs only its own program,** a shell, and git for content from git. It needs no service, no administrator rights, and nothing
+inside the things it enters.
 
-**D-PLACE-9 An inner thing is entered only through the outer ones**, also when somebody types its name alone. A place whose `way` answers nothing has nothing to enter: what stands
-around it is asked, and where nothing does, this computer is meant.
+**D-PLACE-6 A computer has a document too.** Its settings apply to every project on it, unless the project says otherwise.
 
-## 10. Looking
+**D-PLACE-11 A person's own computer is changed only with consent.** That holds for every word, without exception, and everything is asked for at
+once, before the first change. A word can say in a person's own terms what they agree to (`agree`); otherwise the question names the word and what it
+changes. Words that make sense only in things created by charly are refused there (`created_only`), *so a person's computer is never restarted*.
 
-**D-CHECK-11 Every word that can be read can be looked at.** An item with `look` is never changed. So what was made is checked as it was written.
+## 10. Checking
 
-**D-CHECK-12 What is looked at can be looked at again at any time**, and may take as long as `within` says; what is found later does not count. All that is not true is
-told. Looks stand in groups, each under a sentence that says what shall be true, *as below `check`*; in one group, what comes after something that failed is left out. Who asked for it gets what came of each look.
+**D-CHECK-14 Two questions are separate:** whether a document is written correctly, and whether it works. *`validate` answers the first and changes
+nothing. `check` answers the second: for what runs, if it is named (`charly check web`), and otherwise for everything that `on` names, created anew
+for the test.*
 
-**D-CHECK-9 A word that acts, *such as a click*, may stand in a test**, in its order. It is done only in a disposable thing.
+**D-CHECK-11 Everything that can be read can be checked,** with the same words that create it. Only what is written is compared, so a name alone asks
+whether it is there.
 
-**D-CHECK-13 Content is tried on a disposable instance of its own**, which goes again whether all was true or not, together with what was made only for it. *Where, it says under
-`on`.* What that instance uses and was there before, and the folders of this computer that it names, are the real ones: charly names them before it begins.
+**D-CHECK-12 A check is a sentence with the words that prove it,** done in their order, and it can be repeated at any time. After one that is not
+true, the rest of its sentence is left out, and every other sentence is still checked. `within` says how long it may take to become true. A check
+looks from inside the thing in which it is written. So one thing checks another by using it. `here` looks from the computer where charly was called,
+and in a test that is the disposable one.
 
-**D-CHECK-10 Not checked is neither true nor false.** If something only fails because this computer lacks what it needs (`lacks`), that is said, and has an end of its own. *So
-`charly check` ends with 0 if all is true, with 2 if something is not, with 1 if it could not look, and with 77 if only something was not checked.*
-No word can say so about itself: only a `need` that nobody meets.
+**D-CHECK-15 Every document is tested in isolation.** It names the things to test once, at its top, and a document with things must do so (*`on:
+web`*). Each of them is created in a disposable computer of its own, checked, recreated on its data, and removed.
+- Everything it uses and everything in it is in the same disposable computer. So things that check each other are tested together, as a group.
+- Nothing of the real computer can be changed or reached from there. The project is visible read-only, downloads can be read (D-STATE-7), and
+  something that exists only once, *such as a graphics card*, is lent if it is free (`unique`).
+- A thing that only the tests use needs no mark `disposable`, because the computer it is in has it.
+- Everything in a document must be covered. Only the document of a computer is exempt.
+
+**D-CHECK-9 Words that act, *such as a click*, are allowed in tests only.** Where something real runs, a check that contains one is left out.
+
+**D-CHECK-10 Not checked is a result of its own.** If a requirement is missing, a check has neither passed nor failed. Only that counts, and no word
+can say it about itself. *`charly check` ends with 0 if everything passed, 2 if something failed, 1 if it could not check, and 77 if something was not
+checked.* What a test cannot have, *such as a secret of a person*, its document replaces in the thing that is tested. Otherwise it is not checked.
 
 ## 11. Commands
 
-**D-CMD-12 Core has no command.** It has three options, which stand before the command: `--show`, `--yes` and `-C <folder>`. A command may use every word of every plugin: it
-runs another command and gets its answer, makes and removes things, starts programs, and changes something by itself (D-CHARLY-2), but
-nothing that somebody else made (D-RUN-18).
+**D-CMD-12 The core has no command.** It has four options, written before the command: `--show` shows what would be done and changes nothing, `--yes`
+agrees to what would be asked, `--draft <file>` reads this file in place of the document of the project, and `-C <folder>` works in that folder.
 
-**D-CMD-2 What is typed is the same as what is written.** `charly up web db` is `up: [web, db]`, and `--data` is a field. An option of which there may be several is typed
-several times. What one name does wrong does not keep the others.
+**D-CMD-2 What is typed is what is written.** *`charly up web --memory=2Gi` is the word `up`, the thing `web`, and how: `memory: 2Gi`.* A word that
+belongs to another is typed with a space or a dot: *`charly agent ask`*. An option with several values is typed once for each: *`--rule=first.md
+--rule=second.md`*. If one of several names fails, the others are still done. What stands behind `--` is taken as it is, and goes to the field that
+the spec marks for it (`@rest`): *`charly cmd web -- ls -l /srv`*.
 
-**D-CMD-11 Only the answer of a command stands in the output.** All that charly tells meanwhile goes to the error output, so that another program can read the answer.
+**D-CMD-13 No two commands overlap.** What a command does is said in one sentence, and each of its options belongs to it alone.
 
-## 12. What is kept
+**D-CMD-11 The output contains only the answer.** Everything else goes to the error output, so other programs can use the answer.
 
-**D-STATE-5 Core keeps records and releases, and nothing else.** One record for each thing that it made, which can be read as plain data. A record that is
-damaged stops charly before it does anything.
+## 12. What is stored
 
-**D-STATE-6 A person has five folders for charly, each for what its name says**, where programs of their system keep such things (XDG), or where a variable of that name leads. Nothing of
-charly lies beside them. Only that person can open what charly makes there, and a folder of somebody else is refused.
+**D-STATE-5 The core stores only records,** and the releases they name: one record for each thing, as plain data. Everything else that comes from
+outside is stored by the plugin that fetched it. The word that fetches releases is found like every other one, by a field in its spec (`fetch`).
 
-| Name | What lies there | Without the name |
+**D-STATE-6 charly uses five folders of the person,** and nothing beside them. Nobody else can open what charly puts there:
+
+| Variable | Contents | Default |
 |---|---|---|
-| `CHARLY_CONFIG_HOME` | this computer's document | `~/.config/charly` |
-| `CHARLY_DATA_HOME` | what nobody can make again, *such as volumes and disks* | `~/.local/share/charly` |
-| `CHARLY_STATE_HOME` | records and releases | `~/.local/state/charly` |
-| `CHARLY_CACHE_HOME` | what can be fetched or made again | `~/.cache/charly` |
-| `CHARLY_RUNTIME_DIR` | what goes when the computer is off | `$XDG_RUNTIME_DIR/charly` |
+| `CHARLY_CONFIG_HOME` | the document of this computer | `~/.config/charly` |
+| `CHARLY_DATA_HOME` | data that cannot be recreated | `~/.local/share/charly` |
+| `CHARLY_STATE_HOME` | records and their releases | `~/.local/state/charly` |
+| `CHARLY_CACHE_HOME` | downloads, and what can be built again | `~/.cache/charly` |
+| `CHARLY_RUNTIME_DIR` | what is valid only until the next start of the computer | `$XDG_RUNTIME_DIR/charly` |
 
-Every program that runs here gets them by these names, beside `CHARLY_BIN`, the charly that started it, and `CHARLY_VERSION`, and in its arguments and in documents `$CHARLY_DATA_HOME/…` stands for the folder itself. So no plugin works out where it lies, and
-records are true after a folder has moved. What a program needs only for a moment goes with the call.
+Every program that charly starts on this computer receives these variables, `CHARLY_BIN` and `CHARLY_VERSION`. In a document, `$CHARLY_DATA_HOME/…`
+stands for the folder itself, so records stay true when a folder is moved. A damaged record stops charly before it does anything.
 
-## 13. How this text is used
+**D-STATE-7 Downloads are stored once, by one plugin.** A test reads them and never changes them. What a test downloads is kept apart, and only
+content that is verified by its digest is added to the rest.
 
-**D-TEXT-1 This text comes first.** It is changed, by itself, before any code that needs the change, and as long as such a change is open the code that it concerns stops. Only code that tries a change, and that nobody can take for a release, may
-come before.
+## 13. This document
 
-**D-TEXT-2 A rule is stated once**, and is cited by its ID, which is never used for another rule.
+**D-TEXT-1 The design comes first.** It is changed on its own, before any code that depends on the change. As long as a change is open, the affected
+code is not written. Only throwaway code that tries a change may come before it.
 
-**D-TEXT-3 `DESIGN.cue` is the contract that core uses, not a copy of it.** Every example in this text is run.
+**D-TEXT-2 Every rule is stated once** and is cited by its ID. An ID is never reused. The IDs of this document begin with `D-`, and those of a plugin
+with `P-` and its name.
 
-**D-TEXT-5 Each plugin has a `README.md`, a `DESIGN.md` and an `AGENTS.md`.** The first says what it is for and shows it; the second says what must be true of its word and
-of each field; the third says what somebody who changes it has to know. What is true for all stands here.
+**D-TEXT-3 Every example is tested, and every check enforces this document.** A check names the rule it enforces. If the two disagree, the check is
+wrong, and a check that enforces no rule is removed. The contract is the one the core uses, not a copy.
+
+**D-TEXT-5 Every repository has a `README.md` and an `AGENTS.md` of its own,** every spec and every plugin included, and every plugin also a
+`DESIGN.md` of its own. The first explains what it is for, the second what somebody who changes it must know, and the third what must be true of what
+this plugin does. This document holds only what is true for all: a sentence that is true for one spec or one plugin stands there, and not here.
+Nothing that stands there overrides this document: it only adds to it.
