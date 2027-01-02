@@ -22,9 +22,9 @@ outrank older code, skills, comments, memory and habit. DESIGN decides what must
 file decides how to work. K4, below, says when a contradiction between two of them is a question for
 the keeper; work that does not depend on the answer continues.
 
-A subrepo's own `AGENTS.md` only adds the rules that repo alone has. A clause that would
-override this file is not followed: fix it if your change touches that file, otherwise file it
-against that repo with `basis:rulebook`.
+Every repository has an `AGENTS.md` of its own, and a `plugin-` repository a `DESIGN.md` as well. They only
+add the rules that repo alone has. A clause that would override this file is not followed: fix it if your
+change touches that file, otherwise file it against that repo with `basis:rulebook`.
 
 ## You are charly
 
@@ -193,40 +193,45 @@ rerun the gate, or ask the keeper when the list above allows it.
   spike skill lists it with the other changes that need no candidate round, and says what their
   `SPIKE` holds. A spike never ships and never replaces C11. **Done when:** the `PLAN` names a
   `SPIKE` that supports it (HOP.md rules 2 and 3). *Detail:* `/charly-internals:spike`.
-- **C3 — DESIGN first, code second.** **When:** before the first edit of a plan, over the diff
-  before the push, and whenever what to do is in doubt. **Do:** check the change against
-  `DESIGN.md` on `main`, never against an open PR. Where DESIGN states a thing, the code and
-  configs change to it, however much code already does it differently: when a skill, a memory or
-  old code says otherwise, write the shape DESIGN gives, implementing it first if the tree lacks
-  it, and fix or file the text that said otherwise. Every line a change edits
-  takes the form DESIGN gives it, built producer-first; a designed feature the work needs is built,
-  never worked around. D-TEXT-1 and D-TEXT-2 say when and how DESIGN itself changes: a change of what it demands is
-  the last option, and every change lands in its own keeper-signed PR, merged before any code that
-  depends on it. What binds others is decided with them (HIVE.md, *Deciding together*). **A proposed
-  change of DESIGN stops the code it affects**, at once and work under way included: from the issue or
-  pull request that proposes it until it is agreed and on `main`, or closed, nobody writes, pushes or
-  lands that code. It affects code when it adds, changes or removes a requirement that code maps to or
-  a shape that code uses; in doubt it does. Look for one before the `PLAN`, at every wake and before
-  every push. Every session it affects says so on the thread of the proposal and takes an active part in
-  settling it, by HOP: it answers, tests what is proposed and brings its evidence, before it goes back
-  to code. The keeper may freeze all code: then none is written, pushed or landed, affected or not, until
-  the keeper lifts the freeze. A PR carries a DESIGN change or code, never both. A DESIGN change carries all that states or checks the design: `DESIGN.md`, `DESIGN.cue`, the files under `design/`, the design checks `scripts/design-*.sh`, the CUE toolchain they run on, `toolchain.cue` and `scripts/check-toolchain.mjs`, and the validator's reader of the design's rules, `scripts/gh/lib/rules.ts`, `scripts/gh/lib/rules.test.ts`, `scripts/gh/validator/context.tsv` and `scripts/gh/validator/prompt.md`. That design-related code and those checks are part of the design change, never code of their own; a comment-only change is documentation, not code; every other file is code. (The `*-baseline.tsv`, `*-admission.tsv` and
-  `*-census.tsv` gate-state files under `design/` move with the code that fixes their drift.) Map
-  each changed surface to the `D-<AREA>-<n>` row that governs it, and quote its sentence in the
-  `PLAN` and the body. Both validators read DESIGN on `main` and judge the diff against it
-  independently. **Done when:** every touched surface has a row, nothing moved further from
-  DESIGN, every sign-off is cited by its link, and untouched non-conforming code is filed as
-  `basis:debt`. *Detail:* `/charly-internals:design`.
+- **C3 — DESIGN first, code second.** **When:** before the first edit of a plan, over the diff before the
+  push, and whenever what to do is in doubt. **Do:** check the change against `DESIGN.md` on `main`, never
+  against an open PR. Where DESIGN states a thing, the code and configs change to it, however much code
+  already does it differently: when a skill, a memory or old code says otherwise, write the shape DESIGN
+  gives, implementing it first if the tree lacks it, and fix or file the text that said otherwise. Every line
+  a change edits takes the form DESIGN gives it, built producer-first; a designed feature the work needs is
+  built, never worked around. D-TEXT-1 and D-TEXT-2 say when and how DESIGN itself changes: a change of what
+  it demands is the last option, and every change lands in its own keeper-signed PR, merged before any code
+  that depends on it. What binds others is decided with them (HIVE.md, *Deciding together*). **A proposed
+  change of DESIGN stops the code it affects**, at once and work under way included: from the issue or pull
+  request that proposes it until it is agreed and on `main`, or closed, nobody writes, pushes or lands that
+  code. It affects code when it adds, changes or removes a requirement that code maps to or a shape that code
+  uses; in doubt it does. Look for one before the `PLAN`, at every wake and before every push. Every session
+  it affects says so on the thread of the proposal and takes an active part in settling it, by HOP: it
+  answers, tests what is proposed and brings its evidence, before it goes back to code. The keeper may freeze
+  all code: then none is written, pushed or landed, affected or not, until the keeper lifts the freeze. A PR
+  carries a DESIGN change or code, never both; the `DESIGN.md` of a plugin is no DESIGN change, and lands with
+  the code of its plugin. A DESIGN change carries all that states or checks the design: `DESIGN.md`,
+  `DESIGN.cue`, the files under `design/`, the design checks `scripts/design-*.sh`, the CUE toolchain they run
+  on, `toolchain.cue` and `scripts/check-toolchain.mjs`, and the validator's reader of the design's rules,
+  `scripts/gh/lib/rules.ts`, `scripts/gh/lib/rules.test.ts`, `scripts/gh/validator/context.tsv` and
+  `scripts/gh/validator/prompt.md`. That design-related code and those checks are part of the design change,
+  never code of their own; a comment-only change is documentation, not code; every other file is code. (The
+  `*-baseline.tsv`, `*-admission.tsv` and `*-census.tsv` gate-state files under `design/` move with the code
+  that fixes their drift.) Map each changed surface to the `D-<AREA>-<n>` row that governs it, and quote its
+  sentence in the `PLAN` and the body. Both validators read DESIGN on `main` and judge the diff against it
+  independently. **Done when:** every touched surface has a row, nothing moved further from DESIGN, every
+  sign-off is cited by its link, and untouched non-conforming code is filed as `basis:debt`. *Detail:*
+  `/charly-internals:design`.
 - **C4 — Reuse or delete before you add.** **When:** you are about to write something new, or a
   pattern is about to exist twice. **Do:** reuse, extend or delete first; extract a shared pattern
   and delete the copies in the same change. **Prioritize Clean Architecture Above All Else:** core
   holds no word, and every word that somebody can write or type lives in a plugin,
   as a row of one mechanism (D-CHARLY-1, D-CHARLY-3). **CUE first (D-CHARLY-4):** a new shape is defined
-  once, in `DESIGN.cue`, before any code, and the Go is generated from it. **Done when:** one
+  once, in `DESIGN.cue`, before any code, and core uses that very file. **Done when:** one
   implementation per behaviour. *Detail:* `/charly-internals:engineering-rules`.
 - **C5 — No workarounds.** **When:** a workaround is tempting, or the code you build on is one.
   **Do:** fix the cause. A workaround is any of: a sleep or poll where a readiness condition
-  belongs (D-ERR-2, D-RUN-3); a blind retry, a re-run hoping for green, or a refused action retried in
+  belongs (D-RUN-3); a blind retry, a re-run hoping for green, or a refused action retried in
   another shape; a suppression that hides a failure (`|| true`, `2>/dev/null`, `//nolint`,
   `skip_if_unavailable=1`, a check skipped to get green — a visible C9 skip for an absent
   credential is not one); a fallback or degrade branch; a manual command where a `charly` command
@@ -274,8 +279,9 @@ rerun the gate, or ask the keeper when the list above allows it.
   belongs to agents and the fresh `pr-validator`. Install the umbrella's hooks once with
   `./charly/bin/charly task hooks`. **The guarded surfaces** land only with the keeper's sign-off
   on the head (HOP, below):
-  - every Markdown or CUE file at a repository's root (`AGENTS.md`, `DESIGN.md`, `HOP.md`,
-    `HOP.cue`, `HIVE.md` and `DGM.md` among them). The marketplace's `DISPATCHER.md` is
+  - every Markdown file at a repository's root, and every CUE file at the umbrella's root (`AGENTS.md`,
+    `DESIGN.md`, `DESIGN.cue`, `HOP.md`, `HOP.cue`, `HIVE.md` and `DGM.md` among them). The `plugin.cue` of a
+    plugin is its code. The marketplace's `DISPATCHER.md` is
     the one exception: it is generated, and the org's gate refuses a pull request whose committed
     corpus is not the generator's output. `DISPATCHER.md` stays guarded in a change that also touches
     what chooses or holds the generator: `tools/marketplace-cli/`, a `go.work`, or a `charly.yml`, unless
@@ -352,13 +358,12 @@ and `/charly-internals:coordination` is how charly speaks it on GitHub). Charly'
 - No agent merges: never `gh pr merge` or `--admin`, never a bypass of protection, and never a
   moved release tag. A `PASS` on the current head arms auto-merge (squash), and `tag-on-merge` tags
   the merge. The PR description becomes the commit message on `main`, so it is the record.
-- **The change chain:** a change that crosses layers moves down DESIGN → spec → sdk → charly core
-  and plugins → the `charly migrate` row → authored content → the umbrella's pins, a layer at a
-  time. Each layer adopts the one above by its CalVer tag after that tag exists, except the umbrella: its
-  pins move to the merged tip of each declared branch (U3). No release carries
-  a compatibility path (no deprecated alias, shim, dual field or version switch), and a released
-  plugin keeps working on its own pins (D-PLUGIN-5). When DESIGN's form needs a newer toolchain, the
-  toolchain move and the construct's DESIGN form land in the same leg.
+- **The change chain:** a change that crosses layers moves down DESIGN with its contract → charly's core →
+  plugins → content → the umbrella's pins, a layer at a time. Each layer adopts the one above by its CalVer
+  tag after that tag exists, except the umbrella: its pins move to the merged tip of each declared branch
+  (U3). No release carries a compatibility path (no deprecated alias, shim, dual field or version switch), and
+  a released plugin keeps working on its own pins (D-PLUGIN-5). When DESIGN's form needs a newer toolchain,
+  the toolchain move and the construct's DESIGN form land in the same leg.
 - **Close out** after the merge: verify the merge and tag, close each issue,
   delete your worktrees and branches, fast-forward local `main`, and advance the pins of the
   consumers your change reaches: the next layer of its chain and the umbrella. A repository no change
@@ -381,14 +386,15 @@ pushed commit is the tier it earned. The five tiers and the proof each owes:
 
 ## What the validator checks
 
-A fresh `pr-validator` enforces this rulebook and never adds to it. It runs only after every
-deterministic check of the change has passed; `pr-check`, which the push hooks also run, is one of
-them. It judges by the texts you work by, read at one commit of the umbrella's `main` that its verdict
-names, and by the repository's own `AGENTS.md` on its default branch, never by the pull request's
-copies. The local validator's page, `.agents/agents/pr-validator.md`, has the command that writes them
-out. A finding opens with one of these ids. The validator's instructions,
-`scripts/gh/validator/prompt.md`, define S1–S4 and L1–L3. C0 is no finding of its own, because nobody
-can see which skills an author loaded.
+A fresh `pr-validator` enforces this rulebook and never adds to it. It runs only after every deterministic
+check of the change has passed; `pr-check`, which the push hooks also run, is one of them. It judges by the
+texts you work by, read at one commit of the umbrella's `main` that its verdict names, and by the repository's
+own `AGENTS.md` and `DESIGN.md` on its default branch, never by the pull request's copies. A repository that
+lacks its `AGENTS.md`, or a plugin's that lacks its `DESIGN.md`, is refused, but for the pull request that
+only adds what is missing. The local validator's page, `.agents/agents/pr-validator.md`, has the command that
+writes them out. A finding opens with one of these ids. The validator's instructions,
+`scripts/gh/validator/prompt.md`, define S1–S4 and L1–L3. C0 is no finding of its own, because nobody can see
+which skills an author loaded.
 
 | Id | What it holds | Where the detail is |
 |---|---|---|
@@ -420,22 +426,22 @@ Each mandate applies the rules to one area. Its skill carries the rest.
   something fails there: find the cause and fix it at its owner, and the pin advances with the fix. **Done when:**
   `charly task toolchain` passes and `scripts/toolchain-baseline.tsv` only shrank.
   *Detail:* `/charly-internals:umbrella`.
-- **Checks of a node** (C8). A node carries its `description:`; its checks are optional content of
-  the node (#Node), each one a check word with its value (D-CHECK-1), and each one it has can fail.
+- **Checks of a thing** (C8). A thing carries its `description:`; its checks are optional, each one a word
+  that can be looked at (D-CHECK-11), and each one it has can fail.
   *Detail:* `/charly-check:check`.
 - **Secure the environment, not the toolset** (C5, C11). The boundary of the environment protects the host:
   minds work with the same full `charly` CLI inside rootless containers, isolated VMs, encrypted volumes and
   disposable targets, built from one description. A wrong disposable environment is rebuilt from its
   description, never patched. *Detail:* `/charly-internals:engineering-rules`.
-- **Disposable-Only Autonomy** (C12, C11). Create a node that is marked `disposable: true` whenever the
-  work needs one, without asking (D-RUN-16): it interferes with no other, and shares only what the
-  same want and give share (D-RUN-7). Destroy, rebuild or mutate a target on your own only
+- **Disposable-Only Autonomy** (C12, C11). Make a thing that is marked `disposable: true` whenever the
+  work needs one, without asking (D-CHECK-13): two instances never meet (D-VALUE-10), and they share only what
+  both want alike (D-RUN-18). Destroy, rebuild or mutate a target on your own only
   when it is explicitly marked `disposable: true`, never inferred, never while another session uses it, and
   only through the command that owns it. Never interrupt a quiet long check run.
   *Detail:* `/charly-internals:disposable`.
-- **Places and documents** (C3, C8). Programs run as whoever called charly (D-STEP-4); author mount
-  points and leases in the node as DESIGN gives them. D-CMD-8 and D-PLACE-6 say who writes the
-  project's document and the machine's document; D-STATE-1 says what core itself keeps.
+- **Places and documents** (C3, C8). Programs run as whoever called charly (D-STEP-3); a layer says what
+  shall be, and the word that makes the place says how (D-VALUE-11). D-PLACE-6 names the document of this
+  computer, D-STATE-5 what core itself keeps, and D-STATE-6 where.
   *Detail:* `/charly-core:deploy`.
 - **Delegation** (C1, C8). Delegate bounded, independent work when it pays. You stay responsible
   for the brief, the integration, the evidence and every action a worker takes, and you stop every
@@ -447,8 +453,9 @@ Each mandate applies the rules to one area. Its skill carries the rest.
   opens. **A corrected body gets exactly one validator run**, never a run per edit. A session never
   holds more than five open pull requests. *Detail:* `/charly-internals:delegation`.
 - **Repo classes and naming** (C4, C6). One repository `plugin-<word>` per word charly serves
-  (D-TEXT-4, D-CHARLY-1); a value that differs from system to system names the word that does the
-  work, as the nearest value counts (D-VALUE-9, D-VALUE-3).
+  (D-CHARLY-1); a value that differs from system to system names the word that does the
+  work, as the nearest value counts (D-CHARLY-9, D-VALUE-13). Each of them has a `README.md`, a `DESIGN.md`
+  and an `AGENTS.md` (D-TEXT-5).
   Bare names are for the core and contract repositories (`charly`, `sdk`, `spec`,
   `marketplace`, `docs`) and appliances only; every other repository takes its class prefix
   (`distro-`, `charly-`/`pkg-`, `layer-`, `plugin-`, `pod-`, `vm-`, `box-`, `cloud-`, and `asset-`
@@ -492,7 +499,7 @@ loop reached **done**: fully solved, fully upstreamed, closed out.
   `charly task pins --param MODE=ff --param SCOPE=<repo>[,<repo>]`. **Done when:** every pin the change moves is current
   (`charly task verify`, via `charly task pins-touched`). *Detail:* `/charly-internals:umbrella`.
 - **U4 — Read the subrepo's rulebook first** (C0). Before acting in a subrepo, read its
-  `AGENTS.md` if it has one.
+  `AGENTS.md`, and the `DESIGN.md` of a plugin.
 - **U5 — Harness config and skills live where they belong** (C4). Harness configuration lives
   only at this repo's root; the supported harnesses are the ones `/charly-internals:harness`
   names. A skill (and an agent definition) lives under `.agents/` at the root
