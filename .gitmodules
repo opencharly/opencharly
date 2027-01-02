@@ -1330,3 +1330,7 @@
 	path = plugin-log
 	url = https://github.com/opencharly/plugin-log.git
 	branch = main
+[submodule "asset-charly"]
+	path = asset-charly
+	url = https://github.com/opencharly/asset-charly.git
+	branch = main
