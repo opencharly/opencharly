@@ -86,6 +86,8 @@ export interface PrFacts {
   design: string;
   /** Which of the repository's own texts stand on its default branch, and which at the head. */
   ownTexts: { main: string[]; head: string[] };
+  /** The archived repositories of the org that the code uses at the head. */
+  archived: string[];
   /** The implemented issue's description and thread; null when the description names none. */
   issue: { key: string; body: string; posts: Post[] } | null;
   prPosts: Post[];
@@ -248,6 +250,21 @@ export function ownTextProblems(repo: string, files: DiffFile[], there: PrFacts[
     ...ownTexts(repo).filter((p) => pathsOf(files).includes(p) && !there.head.includes(p)).map((p) => `C3: this change takes ${p} away, and ${repo} must have it`),
   ];
 }
+
+/** Whether a change touches more than Markdown pages and comments. */
+export const changesCode = (files: DiffFile[]): boolean => files.some((f) => !baseDoc(f));
+
+/** The lines that a change adds to its code. */
+export const addedCode = (files: DiffFile[]): string =>
+  files.filter((f) => !baseDoc(f)).flatMap((f) => (f.patch ?? "").split("\n").filter((l) => l.startsWith("+")).map((l) => l.slice(1))).join("\n");
+
+/** The repositories of `org` that a text names by their address, such as the modules that a `go.mod` requires. */
+export const namedRepos = (org: string, text: string): string[] =>
+  [...new Set([...text.matchAll(new RegExp(`github\\.com[/:]${org}/([A-Za-z0-9_.-]*[A-Za-z0-9_-])`, "g"))].map((m) => m[1].replace(/\.git$/, "")))].sort();
+
+/** No code lands that uses a repository which the org has archived (AGENTS.md C6). Pages may still tell of it. */
+export const archivedProblems = (repo: string, archived: string[]): string[] =>
+  archived.map((r) => `C6: the code of ${repo} uses ${r}, which is archived — the change that takes it out lands first, or this one does it`);
 
 /** The C3 citations: every D-id's row exists, and a quote placed right after its id is in that row. */
 export function citationProblems(rows: Array<{ requirement: string }>, design: string): string[] {
@@ -655,7 +672,7 @@ export function filedKeys(body: string): string[] {
 
 /** Every decidable problem of one pull request. */
 export function prProblems(f: PrFacts, vet: Vet): string[] {
-  const out: string[] = [...mixedDesignProblems(f.files, f.repo), ...ownTextProblems(f.repo, f.files, f.ownTexts)];
+  const out: string[] = [...mixedDesignProblems(f.files, f.repo), ...ownTextProblems(f.repo, f.files, f.ownTexts), ...archivedProblems(f.repo, f.archived)];
   out.push(...closingKeywordProblems(f.body));
   for (const h of f.sections) if (!hasSection(f.body, h)) out.push(`L1: no ${h} section`);
   for (const [h, prefixes] of Object.entries(f.lines)) {

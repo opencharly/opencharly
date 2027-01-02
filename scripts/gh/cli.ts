@@ -249,7 +249,7 @@ import {
   type Obligation,
 } from "./lib/owned.ts";
 import {
-  asFinding, citedIds, cueVet, descriptionAuthor, filedKeys, gitlinkMove, guardedFiles, implementedIssue, isDesignChange, keeperApproval, keeperSet, localDiff, localProducerDocs, pathsOf, prProblems, remoteProducerDocs, signOff,
+  addedCode, asFinding, changesCode, citedIds, cueVet, descriptionAuthor, filedKeys, gitlinkMove, guardedFiles, implementedIssue, isDesignChange, keeperApproval, keeperSet, localDiff, localProducerDocs, namedRepos, pathsOf, prProblems, remoteProducerDocs, signOff,
   type DiffFile, type PrFacts,
 } from "./lib/prcheck.ts";
 
@@ -1507,9 +1507,27 @@ async function cmdPrCheck(argv: string[], out: (s: string) => void, err: (s: str
   };
   const ownHead: string[] = [];
   for (const path of ["AGENTS.md", "DESIGN.md"]) if (await atHead(path)) ownHead.push(path);
+  // What the code uses at the head: the modules of its go.mod files, and every address in a line that it adds.
+  const archivedUsed = async (): Promise<string[]> => {
+    const org = repo.split("/")[0];
+    const paths = it
+      ? (await ghJson<{ tree: Array<{ path: string }> }>(`/repos/${repo}/git/trees/${head}?recursive=1`)).tree.map((e) => e.path)
+      : execFileSync("git", ["-C", flags.worktree, "ls-tree", "-r", "--name-only", head], { encoding: "utf8", maxBuffer: 1 << 26 }).split("\n");
+    const texts = [addedCode(files)];
+    for (const p of paths.filter((x) => /(^|\/)go\.mod$/.test(x)))
+      texts.push(it ? await fileAt(repo, p, head) : execFileSync("git", ["-C", flags.worktree, "show", `${head}:${p}`], { encoding: "utf8" }));
+    const gone: string[] = [];
+    for (const name of namedRepos(org, texts.join("\n"))) {
+      if (`${org}/${name}` === repo) continue;
+      try { if ((await ghJson<{ archived: boolean }>(`/repos/${org}/${name}`)).archived) gone.push(`${org}/${name}`); }
+      catch (e) { if (!(e instanceof GhError && e.status === 404)) throw e; } // an address that leads nowhere, such as an example
+    }
+    return gone;
+  };
   const facts: PrFacts = {
     repo,
     ownTexts: { main: [...ownMain.keys()], head: ownHead },
+    archived: changesCode(files) ? await archivedUsed() : [],
     head,
     filed,
     keepers,

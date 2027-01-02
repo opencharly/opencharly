@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { buildMessage, parseMessage, type Message, type Post } from "./hop.ts";
-import { asFinding, breakingSubject, citationProblems, cueVet, descriptionAuthor, designRowId, filedKeys, footerLine, githubProducer, gitlinkMove, guardedFiles, guardedPath, implementedIssue, isDesignChange, localDiff, localProducerDocs, mixedDesignProblems, ownTextProblems, prProblems, producerFilesDoc, remoteProducerDocs, signOff, statProblems, submoduleUrl, voidedApproval, type DiffFile, type PrFacts } from "./prcheck.ts";
+import { addedCode, archivedProblems, asFinding, breakingSubject, citationProblems, changesCode, cueVet, descriptionAuthor, designRowId, filedKeys, footerLine, githubProducer, gitlinkMove, guardedFiles, guardedPath, implementedIssue, isDesignChange, localDiff, localProducerDocs, mixedDesignProblems, namedRepos, ownTextProblems, prProblems, producerFilesDoc, remoteProducerDocs, signOff, statProblems, submoduleUrl, voidedApproval, type DiffFile, type PrFacts } from "./prcheck.ts";
 import { GIT_LOCATION_VARS } from "./sessions.ts";
 
 // A git hook names its own repository in these variables, and the cases below would write to it.
@@ -74,6 +74,7 @@ const facts = (o: Partial<PrFacts> = {}): PrFacts => ({
   files: [{ filename: "scripts/x.ts", additions: 3, deletions: 1 }],
   design: DESIGN,
   ownTexts: { main: ["AGENTS.md", "DESIGN.md"], head: ["AGENTS.md", "DESIGN.md"] },
+  archived: [],
   issue: { key: "acme/widget#1", body: "## Problem statement\nx", posts: issuePosts() },
   prPosts: [],
   dependencies: {},
@@ -905,6 +906,16 @@ test("a plugin's DESIGN.md lands with its code, and its plugin.cue is no guarded
   assert.equal(guardedPath("opencharly/plugin-x", "plugin.cue"), false);
   assert.equal(guardedPath("opencharly/plugin-x", "DESIGN.md"), true);
   assert.equal(guardedPath("opencharly/opencharly", "DESIGN.cue"), true);
+});
+
+test("no code lands that uses an archived repository of the org", () => {
+  const f = (filename: string, ...added: string[]) => ({ filename, additions: added.length, deletions: 1, patch: ["@@ -1 +1 @@", "-github.com/acme/old v1", ...added.map((l) => `+${l}`)].join("\n") });
+  assert.deepEqual(namedRepos("acme", "require (\n\tgithub.com/acme/sdk v0.1.0 // indirect\n\tgithub.com/acme/spec/spec v2\n\tgithub.com/other/sdk v1\n)\nurl = git@github.com:acme/x.git\n\"@github.com/acme/layer-y:v1\""), ["layer-y", "sdk", "spec", "x"]);
+  assert.equal(changesCode([f("README.md", "github.com/acme/sdk")]), false, "a page may tell of it");
+  assert.equal(changesCode([f("README.md", "a"), f("main.go", "b")]), true);
+  assert.equal(addedCode([f("README.md", "github.com/acme/sdk"), f("main.go", "x")]), "x", "what a change takes away, and a page, is no use of it");
+  assert.equal(archivedProblems("acme/x", ["acme/sdk"]).length, 1);
+  assert.deepEqual(archivedProblems("acme/x", []), []);
 });
 
 test("every repository must have an AGENTS.md, and a plugin's a DESIGN.md too", () => {

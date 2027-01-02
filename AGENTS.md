@@ -213,7 +213,7 @@ rerun the gate, or ask the keeper when the list above allows it.
   replaces, renames or reshapes anything. **Do:** **Hard Cutover by Default:** move every in-scope
   occurrence and every sibling of the same mechanism together (code, tests, schemas, generated
   files, docs), and delete old names, shims, aliases and stale text in the same PR. No dual path,
-  no deferred half. A cutover too big for one PR is split into issues, each a complete slice
+  no deferred half. No code lands that uses an archived repository of the org. A cutover too big for one PR is split into issues, each a complete slice
   (`/charly-internals:cutover-policy`, *A part that stands alone*).
   Generated text whose generator cannot run is a slice of its own: its issue names the dependency
   its generator waits for, the generated outputs, their consumer and acceptance, and the
