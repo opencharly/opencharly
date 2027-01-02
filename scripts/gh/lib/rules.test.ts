@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { fences } from "./markdown.ts";
 import { RULES_BUDGET, RULES_PROMPT, RULES_TABLE, contextRows, rulesProblems, sectionsOf, signOffNote, tablesOf, takeRow, type ContextRow } from "./rules.ts";
-import { designRowId, guardedPath } from "./prcheck.ts";
+import { citedIds, designRowId, guardedPath } from "./prcheck.ts";
 
 const HEAD = "file\tpath\ttake";
 const read = (rel: string) => readFileSync(new URL(`../../../${rel}`, import.meta.url), "utf8");
@@ -222,6 +222,13 @@ test("the validator is given the target repository's own DESIGN.md, whole, when 
   // A word's rule stands there under its own D-id, and comes through whole.
   const design = "# DESIGN.md — plugin-word: the word `word`\n\n**D-WORDPLUG-1 The word does X.**\n";
   assert.equal(takeRow(row, design, new Set(), false), design);
+});
+
+test("the prompt cites only rules that the design has, and says how much of the design is given", () => {
+  const ids = new Set(read("DESIGN.md").split("\n").map(designRowId));
+  assert.deepEqual([...citedIds(read(RULES_PROMPT))].filter((id) => !ids.has(id)), []);
+  assert.deepEqual(table().find((r) => r.file === "DESIGN.md")!.take, ["whole"]);
+  assert.match(read(RULES_PROMPT), /`DESIGN\.md` whole/);
 });
 
 test("the prompt ranks each file by who may change it: the guarded ones are core, every other is guidance", () => {
