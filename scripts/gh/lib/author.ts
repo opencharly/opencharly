@@ -78,7 +78,7 @@ export async function authorProblem(
   if (!addresses.length || addresses.includes(mine)) return null;
   return `the author's address is not the one that ${login}'s commits have on main, so GitHub would put 'Co-authored-by:' below HOP's trailers — ` +
     `run: git config user.email "$(gh api '${commitsOf(login)}' --jq 'map(select(.committer.login == "web-flow"))[0].commit.author.email')" (GIT_AUTHOR_EMAIL goes before it where it is set), ` +
-    `and make the commit again, with --reset-author when it is an amend`;
+    `and make the commit again. Commits made already and not pushed: git rebase --exec 'git commit --amend --no-edit --reset-author' <the commit below them>`;
 }
 
 /**

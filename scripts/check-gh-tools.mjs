@@ -492,6 +492,7 @@ if (argv.includes("--self-test")) {
     ["an author nobody could judge passes", "trailer", CLI, (s) => s.replace("return `the main branch in this clone does not", "return null && `the main branch in this clone does not")],
     ["a new account cannot commit", "trailer", A, (s) => s.replace("if (!addresses.length || addresses.includes(mine)) return null;", "if (addresses.includes(mine)) return null;")],
     ["pr-check never reads who signs a commit", "prCheck", CLI, (s) => s.replace("...signed, ...guidance];", "...guidance];")],
+    ["pr-check judges the commits of an opened pull request", "prCheck", CLI, (s) => s.replace("it ? [] : await signatureProblems(", "await signatureProblems(")],
     ["pr-check judges a person's commits", "prCheck", CLI, (s) => s.replace("harnessSession(process.env).session ? await commitProblems(worktree, range) : []", "await commitProblems(worktree, range)")],
     ["pr-check judges what GitHub has of a branch without a pull request", "prCheck", CLI, (s) => s.replace("pushed: pushed ?? (await pushedTip(repo, flags.worktree))", "pushed")],
     ["an update round judges the pushed head's commits", "prCheck", CLI, (s) => s.replace("pushed: pushed ?? (await pushedTip(repo, flags.worktree))", "pushed: await pushedTip(repo, flags.worktree)")],
@@ -2223,6 +2224,12 @@ async function prCheck() {
         const ids = (parsed(held.out)?.findings ?? []).map((f) => f.id);
         expect(held.code === code && ids.includes("L1") === (code === 1), `the gate's run ${code ? "refuses a description that holds" : "passes a description without"} the platform's notice (exit ${held.code}: ${held.out.trim().slice(0, 400)} ${held.err.trim()})`);
       }
+      // An opened pull request is judged by what GitHub has, and nobody may amend that.
+      pullsByNumber = { 12: { ...pullsByNumber[12], body: keeps } };
+      authorsOnMain = ["account@example.invalid"];
+      const opened = await cli(["pr-check", "acme/widget#12", "--json"], { cwd: wt, env: { ...mind, AI_REVIEW_MAINTAINER: "k1,k2" } });
+      expect(opened.code === 0 && parsed(opened.out)?.findings.length === 0, `pr-check leaves the commits of an opened pull request alone (exit ${opened.code}: ${opened.out.trim().slice(0, 400)} ${opened.err.trim()})`);
+      authorsOnMain = [];
       pullFiles = null;
       pullsByNumber = {};
       thread = node("PullRequest", 12, { closes: [issue9] });

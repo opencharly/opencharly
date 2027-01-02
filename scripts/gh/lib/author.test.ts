@@ -24,6 +24,7 @@ test("an address that this clone's main does not show is decided by the account'
   assert.equal(await authorProblem("new@example.invalid", none, account()), null, "a new account has no commit on main yet");
   const why = await authorProblem("other@example.invalid", none, account("me@example.invalid"));
   assert.match(why ?? "", /not the one that a-person's commits have on main/);
+  assert.match(why ?? "", /git config user\.email [\s\S]*git rebase --exec 'git commit --amend --no-edit --reset-author' /, "the text repairs the next commit and the ones made already");
   assert.doesNotMatch(why ?? "", /example\.invalid/, "no address stands in the text");
 });
 

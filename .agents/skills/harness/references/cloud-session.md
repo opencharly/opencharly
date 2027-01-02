@@ -101,6 +101,16 @@ each session. With any other address, `Claude`'s or the account's own no-reply a
 so the commit on `main` would have no HOP trailers. `git var GIT_AUTHOR_IDENT`, run in the worktree, shows what is
 set. When it names another account or `Claude`, run `cloud-setup start` as root and look again.
 
+Then make the commits again that carry another address and are not pushed. This changes their author and committer,
+and keeps their content, their messages and the commit they start from:
+
+```sh
+git rebase --exec 'git commit --amend --no-edit --reset-author' "$(git merge-base origin/main HEAD)"
+git log --format='%h %an <%ae> | %cn <%ce>' origin/main..HEAD     # the account's name and address, twice in each line
+```
+
+A commit that is pushed stays as it is.
+
 An account that has no commit on `main` gets its no-reply address, and GitHub adds the line to its first one. For
 every other account the `commit-msg` hook refuses an address that `main` does not have. The push hook does so too,
 for the commits that git makes without the first hook, such as those of a `cherry-pick`.
