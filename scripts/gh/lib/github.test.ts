@@ -56,7 +56,8 @@ test("a refusal is GitHub's answer to the request: no outage, no rate limit and 
   assert.equal(refusedByGitHub(new RateLimitedError(0, "")), false);
   const { GH_TOKEN, GITHUB_TOKEN, PATH } = process.env;
   try {
-    for (const name of ["GH_TOKEN", "GITHUB_TOKEN", "PATH"]) delete process.env[name];
+    for (const name of ["GH_TOKEN", "GITHUB_TOKEN"]) delete process.env[name];
+    process.env.PATH = "/nonexistent"; // without a PATH at all, gh is still found in the system's default one
     await assert.rejects(resolveToken(), (e: any) => e.status === 401 && !refusedByGitHub(e));
   } finally {
     for (const [name, value] of Object.entries({ GH_TOKEN, GITHUB_TOKEN, PATH })) if (value !== undefined) process.env[name] = value;
