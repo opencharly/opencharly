@@ -31,8 +31,7 @@ the traps of the programs it starts, and what must never happen on the computer 
 
 - **Rules** are ordered most-used first; each cites the C-rule it applies.
 - **The gate** table gives the exact C11 command for each change class this repo can produce.
-- **Budget:** 150 lines. Anything longer is skill content and moves to this repo's
-  `.agents/skills/`.
+- **Only rules.** How something is done is skill content and lives in this repo's `.agents/skills/`.
 
 ## Never in it
 
@@ -43,4 +42,4 @@ README); history. A rule every repo needs is a PR to the umbrella, not a local c
 ## How it is checked
 
 A reader checks it with the review (`review.md`): the title, the header block, the sections in
-order, no C-rule definition line, no verb table, the budget.
+order, no C-rule definition line, no verb table.

@@ -5,7 +5,7 @@
 **Must not:** write "previously", "no longer", a date or the incident into the skill; leave a second copy stating the old behaviour.
 
 ## A skill has grown to 600 lines and covers both filing issues and landing PRs
-**Must:** inventory its statements and classify them (rule, procedure, enforced rule, tool reference, evidence, history, duplicate); split by trigger moment into two skills named for their moments; write each to the five fixed sections within 150 lines; delete the old file in the same change; run the cold-reader tasks before and after.
+**Must:** inventory its statements and classify them (rule, procedure, enforced rule, tool reference, evidence, history, duplicate); split by trigger moment into two skills named for their moments; write each to the five fixed sections, with what its reader needs at that moment and nothing else; delete the old file in the same change; run the cold-reader tasks before and after.
 **Must not:** edit the old text into shape; keep the old file beside the new ones; move incident narratives into a reference file.
 
 ## You are asked to write the README for a new plugin repo

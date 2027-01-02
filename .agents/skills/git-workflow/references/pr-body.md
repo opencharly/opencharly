@@ -113,7 +113,7 @@ Each line is a class of BLOCK the validator returns and the author can see first
     GitHub does not have yet, on each guidance page the diff
     touches and the head still holds (anything under `.agents/`, and a root `.md`; a page the
     diff deletes is not judged) the facts `charly task verify` decides there — its `references/`
-    names resolve, its line and cold-read budgets, every `cli.ts` command and flag it names — and on the pushed head the keeper's sign-off for a guarded change. The gate runs the same command before its model,
+    names resolve, its cold-read set, every `cli.ts` command and flag it names — and on the pushed head the keeper's sign-off for a guarded change. The gate runs the same command before its model,
     and the tools run it for you: the git pre-push hook judges the commits you push against the
     open pull request's description, and `cli.ts pr create` and `cli.ts pr edit` judge a new
     description before they send it. `pr create` judges it against the worktree's commits. So does
