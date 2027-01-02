@@ -337,6 +337,8 @@ if (argv.includes("--self-test")) {
     ["pr-check accepts a design change beside code", "contract", P, (s) => s.replace("...mixedDesignProblems(f.files, f.repo), ", "")],
     ["pr-check lets a repository without an AGENTS.md pass", "prCheck", P, (s) => s.replace("missing.length && !only ?", "false ?")],
     ["pr-check refuses the change that adds the AGENTS.md", "prCheck", P, (s) => s.replace("missing.length && !only ?", "missing.length ?")],
+    ["pr-check lets code pass that uses an archived repository", "prCheck", CLI, (s) => s.replace("changesCode(files) ? await archivedUsed() : []", "[]")],
+    ["pr-check reads no go.mod", "prCheck", CLI, (s) => s.replace("/(^|\\/)go\\.mod$/.test(x)", "false")],
     ["pr-check does not read the repository's own DESIGN.md", "prCheck", CLI, (s) => s.replace('ownMain.get("DESIGN.md") ?? ""', '""')],
     ["pr-check judges a design change against its own design", "prCheck", CLI, (s) => s.replace('const design = [await fileAt(UMBRELLA, "DESIGN.md", flags.ref ?? "main"), ownMain.get("DESIGN.md") ?? ""].join("\\n\\n");', 'const design = it ? await fileAt(UMBRELLA, "DESIGN.md", "main") : execFileSync("git", ["-C", flags.worktree, "show", `${head}:DESIGN.md`], { encoding: "utf8" });')],
     ["pr-check before the pull request opens takes the issue from elsewhere", "prCheck", CLI, (s) => s.replace("const named = implementedIssue(bodyText);", 'const named = it ? implementedIssue(bodyText) : "acme/widget#9";')],
@@ -870,6 +872,10 @@ const server = createServer((req, res) => {
     if (req.method === "GET" && req.url === "/repos/opencharly/opencharly/commits/main") return json({ sha: "5".repeat(40) });
     if (req.method === "GET" && req.url === "/repos/opencharly/opencharly/commits/v1") return json({ sha: "6".repeat(40) });
     if (req.method === "GET" && req.url === "/repos/acme/widget") return json({ default_branch: defaultBranch });
+    // What stands at a commit: the files that a case serves there. And of two repositories one is archived.
+    const tree = req.method === "GET" && req.url.match(/^\/repos\/([^/]+\/[^/]+)\/git\/trees\/([0-9a-f]+)\?recursive=1$/);
+    if (tree) return json({ tree: Object.keys(servedFiles).filter((k) => k.startsWith(`${tree[1]}/`) && k.endsWith(`?ref=${tree[2]}`)).map((k) => ({ path: k.slice(tree[1].length + 1, k.indexOf("?")) })) });
+    if (req.method === "GET" && /^\/repos\/acme\/(given-up|alive)$/.test(req.url)) return json({ archived: req.url.endsWith("given-up") });
     // A pull request a case names by number (`pullsByNumber`) is served before the thread fixture
     // below, which answers every other number of acme/widget and of the umbrella; any other
     // repository's is not found.
@@ -2228,6 +2234,12 @@ async function prCheck() {
       servedFiles = { "acme/widget/DESIGN.md?ref=HEAD": "**D-DEMOWORD-1 The word makes one thing.**\n" };
       g = await gateRun([], [d1, row("D-DEMOWORD-1", "The word makes one thing")]);
       expect(g.code === 3 && g.o?.findings.length === 0, `a rule of the repository's own DESIGN.md can be cited (exit ${g.code}: ${g.said})`);
+      // No code lands that uses an archived repository of the org; a page may tell of it, and one that leads nowhere is none.
+      servedFiles = { [`acme/widget/cmd/go.mod?ref=${head}`]: "module x\nrequire (\n\tgithub.com/acme/given-up v1.0.0\n\tgithub.com/acme/alive v1.0.0\n\tgithub.com/acme/nowhere v1.0.0\n)\n" };
+      g = await gateRun([], null, src);
+      expect(g.code === 1 && g.o?.findings.length === 1 && /the code of acme\/widget uses acme\/given-up, which is archived/.test(g.said), `code that uses an archived repository is refused (exit ${g.code}: ${g.said})`);
+      g = await gateRun([], null, { filename: "docs/page.md" });
+      expect(!/is archived/.test(g.said), `a page lands in such a repository (exit ${g.code}: ${g.said})`);
       servedFiles = {};
       g = await gateRun([], [d1, row("D-DEMO-90", "anything")]);
       expect(g.code === 1 && g.o?.findings.length === 1 && g.o.findings[0].id === "C3" && !!g.o.awaited, `a finding beside an awaited approval exits 1, and names only the finding (exit ${g.code}: ${g.said})`);
