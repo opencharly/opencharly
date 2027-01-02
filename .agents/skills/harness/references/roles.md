@@ -37,6 +37,9 @@ common fallback, and the way a worker loads a skill.
 - **Question for the keeper** → post the question as an `ASK --to keeper` on the issue, with the
   choices and the recommendation; the watcher wakes the session on the answer. This is also the
   durable copy on every harness.
+- **Todo list** → the work's record is its threads, and no list of a harness or file of your own
+  replaces it: file the issue first, and take it down its HOP path. At the start and after every interruption,
+  `node scripts/gh/cli.ts session start --agent <slug>` prints what you own and what is due.
 - **Plan** → the plan is never a harness feature. It is HOP's `PLAN` on the issue — the `RCA`
   and supporting `SPIKE` it relies on, the approach, the helpers' shares, the DESIGN
   requirements it conforms to. A harness with a plan mode drafts there and still posts it.
