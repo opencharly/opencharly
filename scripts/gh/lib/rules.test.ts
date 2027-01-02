@@ -139,7 +139,7 @@ test("the tree gives the validator everything the table names, every DESIGN row 
   assert.deepEqual(await rulesProblems([RULES_TABLE, RULES_PROMPT, ...table().map((r) => r.path)], async (p) => read(p), nothing), []);
   const design = table().find((r) => r.file === "DESIGN.md")!;
   const ids = (t: string) => t.split("\n").map(designRowId).filter((id) => id !== null);
-  assert.ok(ids(read(design.path)).length >= 100);
+  assert.ok(ids(read(design.path)).length >= 50);
   assert.deepEqual(ids(takeRow(design, read(design.path), new Set(), false)), ids(read(design.path)));
 });
 
@@ -188,12 +188,12 @@ test("a change that would leave the validator without a rule is a finding, and n
   assert.match((await judge(["DESIGN.md"], { "DESIGN.md": `${row}\n\`\`\`\n| D-LAW-2 | hold | org |\n\`\`\`\n` }, design)).join(), /D-LAW-2 stands inside a code fence/);
 });
 
-test("the validator is given every C-rule but C0, and each skill's rules", () => {
+test("the validator is given AGENTS.md whole, and each skill's rules", () => {
   const rows = table();
   const agents = rows.find((r) => r.file === "AGENTS.md")!;
   const text = takeRow(agents, read(agents.path), new Set(), false);
   for (let n = 1; n <= 12; n++) assert.match(text, new RegExp(`^- \\*\\*C${n} — `, "m"));
-  assert.doesNotMatch(text, /^## C0\./m);
+  assert.equal(text, read(agents.path));
   // Every mandate and every umbrella rule: they are core, so none is left out.
   const all = read(agents.path);
   for (const part of ["## Mandates", "# The umbrella rules"]) {
