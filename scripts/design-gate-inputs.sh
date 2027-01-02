@@ -3,12 +3,11 @@
 #
 # `bash scripts/design-check.sh` runs the two controls of DESIGN.md and DESIGN.cue
 # (design/checks.md): the pinned CUE v0.18.1 toolchain (design-cue.sh) and design-rules.sh —
-# every cited rule id exists and every rule is defined once, every example fits its shape, and
-# DESIGN.cue names no definition or key after a word a plugin serves. Each control reads a
-# surface that a commit can change, and those surfaces are what this file names:
+# DESIGN.cue is valid, every cited rule and shape exists, and every rule is defined once. Each
+# control reads a surface that a commit can change, and those surfaces are what this file names:
 #
 #   1. the NORMATIVE PAIR — DESIGN.md and DESIGN.cue, at the repository root. design-rules.sh
-#      reads the rules and examples of DESIGN.md and the shapes of DESIGN.cue.
+#      reads the rules of DESIGN.md and the shapes of DESIGN.cue.
 #   2. the DESIGN TREE — design/: the controls' table that the check reads and the design's
 #      own files.
 #   3. the CONTROLS THEMSELVES — scripts/design-*. A change to a control changes

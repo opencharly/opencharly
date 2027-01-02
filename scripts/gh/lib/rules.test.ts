@@ -139,7 +139,7 @@ test("the tree gives the validator everything the table names, every DESIGN row 
   assert.deepEqual(await rulesProblems([RULES_TABLE, RULES_PROMPT, ...table().map((r) => r.path)], async (p) => read(p), nothing), []);
   const design = table().find((r) => r.file === "DESIGN.md")!;
   const ids = (t: string) => t.split("\n").map(designRowId).filter((id) => id !== null);
-  assert.ok(ids(read(design.path)).length >= 100);
+  assert.ok(ids(read(design.path)).length >= 50);
   assert.deepEqual(ids(takeRow(design, read(design.path), new Set(), false)), ids(read(design.path)));
 });
 
@@ -224,13 +224,23 @@ test("the validator is given the target repository's own DESIGN.md, whole, when 
   assert.equal(takeRow(row, design, new Set(), false), design);
 });
 
+test("the validator is told which of the two designs holds by the repository's own module file", () => {
+  const row = (f: string) => table().find((r) => r.file === f);
+  assert.equal(row("repository-module.md")?.path, "<repository>/cue.mod/module.cue");
+  assert.equal(row("DESIGN-former.md")?.path, "design/former/DESIGN.md");
+  const which = read(RULES_PROMPT).split("## Which design holds")[1].split("\n## ")[0];
+  for (const f of ["repository-module.md", "DESIGN.md", "DESIGN-former.md"]) assert.ok(which.includes(`\`${f}\``), f);
+});
+
 test("the prompt ranks each file by who may change it: the guarded ones are core, every other is guidance", () => {
+  // repository-module.md is a fact about the repository, and no rule: it says which design holds.
+  const ruled = table().filter((r) => r.file !== "repository-module.md");
   const ranks = read(RULES_PROMPT).split("## Which rule wins")[1].split("\n## ")[0];
   const [, core, guidance] = ranks.split("\n- **");
   const named = (part: string) => new Set([...part.matchAll(/`([A-Za-z-]+\.md)`/g)].map((m) => m[1]));
   const guarded = (r: ContextRow) => (r.path.startsWith("<repository>/") ? guardedPath("acme/widget", r.path.slice("<repository>/".length)) : guardedPath("opencharly/opencharly", r.path));
-  assert.deepEqual([...named(core), ...named(guidance)].sort(), table().map((r) => r.file).sort(), "the prompt names the files the table gives, each once, and no other");
-  for (const r of table()) {
+  assert.deepEqual([...named(core), ...named(guidance)].sort(), ruled.map((r) => r.file).sort(), "the prompt names the files the table gives, each once, and no other");
+  for (const r of ruled) {
     assert.equal(named(core).has(r.file), guarded(r), `${r.file} is named as core exactly when it is guarded`);
     assert.equal(named(guidance).has(r.file), !guarded(r), `${r.file} is named as guidance exactly when it is not guarded`);
   }

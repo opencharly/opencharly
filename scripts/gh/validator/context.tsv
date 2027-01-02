@@ -5,6 +5,7 @@
 file	path	take
 AGENTS.md	AGENTS.md	First principles; The ground-truth rules; HOP; Commit, push, land; Mandates; The umbrella rules
 DESIGN.md	DESIGN.md	whole
+DESIGN-former.md	design/former/DESIGN.md	whole
 HOP.md	HOP.md	6. Rules
 root-cause-analyzer.md	.agents/skills/root-cause-analyzer/SKILL.md	Rules
 spike.md	.agents/skills/spike/SKILL.md	Rules
@@ -17,3 +18,4 @@ gate-matrix.md	.agents/skills/git-workflow/references/gate-matrix.md	whole
 present-state.md	.agents/skills/guidance/references/present-state.md	whole
 repository.md	<repository>/AGENTS.md	whole
 repository-design.md	<repository>/DESIGN.md	whole
+repository-module.md	<repository>/cue.mod/module.cue	whole
