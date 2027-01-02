@@ -492,7 +492,7 @@ export function descriptionAuthor(body: string): string | null {
 }
 
 /** The paths a DESIGN change writes: the design text, its schema, its own checks and toolchain, and
- * the validator's reader of the design's rules (DESIGN.md D-LAW-13). */
+ * the validator's reader of the design's rules (AGENTS.md C3). */
 const DESIGN_PATH = /^DESIGN\.(md|cue)$|^design\/|^scripts\/design-[^/]*\.sh$|^toolchain\.cue$|^scripts\/check-toolchain\.mjs$|^scripts\/gh\/lib\/rules(\.test)?\.ts$|^scripts\/gh\/validator\/(context\.tsv|prompt\.md)$/;
 
 /** The gate-state censuses under design/: the controls' known debt. The change that fixes the

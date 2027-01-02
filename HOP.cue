@@ -11,7 +11,7 @@
 // unifies (or fails, for a negative), and that its vocabularies equal hop.ts's.
 //
 // It is not part of DESIGN's schema: DESIGN specifies the architecture and the documents it
-// reads, and the way of working is outside it (DESIGN.md, "Purpose and laws").
+// reads, and the way of working is outside it.
 
 package hop
 
@@ -347,7 +347,7 @@ _watchEvent: {
 mapColumns: ["Planned change", "Governing requirement", "Disposition"]
 
 // #MapRow is one planned change, the requirement that governs it, and its disposition. The
-// requirement is cited by its ID (D-LAW-12): the sign § stands only inside a quotation, "…" or “…”,
+// requirement is cited by its ID (D-TEXT-2): the sign § stands only inside a quotation, "…" or “…”,
 // and every quotation is closed.
 #MapRow: {
 	change:      #Text

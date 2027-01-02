@@ -26,7 +26,7 @@ const DAY_MS = 86_400_000;
 
 /**
  * Where the answers are: `$XDG_CACHE_HOME/charly-hop`, else `~/.cache/charly-hop`; a relative
- * `XDG_CACHE_HOME` counts as unset, as the XDG specification says. The tools have a directory of their own, because `charly`'s cache root holds its one store and nothing else (D-STORE-3).
+ * `XDG_CACHE_HOME` counts as unset, as the XDG specification says. The tools have a directory of their own, because `charly`'s cache root is charly's own (DESIGN.md D-STATE-6).
  */
 export function answersDir(env: Record<string, string | undefined> = process.env): string {
   const cache = env.XDG_CACHE_HOME ?? "";
