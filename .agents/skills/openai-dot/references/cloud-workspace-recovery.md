@@ -25,7 +25,8 @@ install -d -m 0700 "$CHARLY_CONFIG_HOME" "$CHARLY_DATA_HOME" \
 export CHARLY_VOLUMES_PATH="$CHARLY_DATA_HOME/volumes"
 # Only if this workflow actually uses encrypted storage:
 # export CHARLY_ENCRYPTED_STORAGE_PATH="$CHARLY_DATA_HOME/encrypted"
-runtime_base=$(mktemp -d /tmp/charly-runtime.XXXXXXXX) || exit 1
+# Charly removes what is named charly-* in the temp dir after five minutes, so this name differs:
+runtime_base=$(mktemp -d /tmp/runtime.XXXXXXXX) || exit 1
 export CHARLY_RUNTIME_DIR="$runtime_base/dot-charly"
 install -d -m 0700 "$CHARLY_RUNTIME_DIR" || exit 1
 ```

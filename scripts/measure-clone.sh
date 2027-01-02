@@ -151,6 +151,11 @@ clone_at() {  # clone_at <dir>
   return 0
 }
 
+# The folder that a run works in. Its name never begins with charly-: each charly command removes such
+# a folder from the temp dir once it is five minutes old and nobody has it open, and --keep and a long
+# measurement need it longer.
+work_dir() { mktemp -d "${TMPDIR:-/tmp}/measure-clone.XXXXXX"; }
+
 # --- the self-test: the clone path, against a fixture of its own --------------
 # The measurement is a MANUAL tool — it needs the network, the toolchain and about ten
 # minutes — so the only place its clone path can be exercised CHEAPLY is a fixture: a
@@ -169,7 +174,7 @@ self_test() {
   local out
   local saved_root
   local saved_sha
-  fixture="$(mktemp -d "${TMPDIR:-/tmp}/charly-measure-selftest.XXXXXX")"
+  fixture="$(work_dir)"
   src="$fixture/src"
   git init --quiet -b main "$src" >/dev/null 2>&1
   git -C "$src" config user.email selftest@example.invalid
@@ -237,6 +242,15 @@ self_test() {
     fails=$((fails + 1))
   fi
 
+  # 4. charly's sweep of the temp dir leaves the folder of a run alone.
+  case "$(basename "$fixture")" in
+    charly-*)
+      echo "  FAIL  the folder of a run has a name that charly does not sweep (got: $fixture)"
+      fails=$((fails + 1))
+      ;;
+    *) echo "  PASS  the folder of a run has a name that charly does not sweep" ;;
+  esac
+
   ROOT="$saved_root"
   SHA="$saved_sha"
   rm -rf "$fixture"
@@ -257,7 +271,7 @@ SHA="$(git -C "$ROOT" rev-parse HEAD)"
 if [ -n "$REF" ]; then
   SHA="$(git -C "$ROOT" rev-parse "$REF^{commit}")" || exit 1
 fi
-WORK="$(mktemp -d "${TMPDIR:-/tmp}/charly-measure.XXXXXX")"
+WORK="$(work_dir)"
 cleanup() {
   if [ "$KEEP" = "1" ]; then
     echo "measure-clone: the clones are kept at $WORK"
